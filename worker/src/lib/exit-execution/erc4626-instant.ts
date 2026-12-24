@@ -36,6 +36,8 @@ export class Erc4626CanonicalAttemptError extends Error {
 
 /** The provider gave no usable answer, so another one may. A contract answer (revert, drift, inconsistency) is never this error. */
 export class Erc4626ProviderReadError extends Error {
+  /** The fewest issued shares any attempt read, so no older reading can stand for more than that. */
+  issuedShares?: bigint;
   constructor(reason: string, public readonly providerReason: string) {
     super(reason);
   }
@@ -78,16 +80,19 @@ export async function observeErc4626InstantExit(args: Parameters<typeof observeO
     ...(producer.externalShareToken ? [{ method: "eth_estimateGas", params: [] }] : []),
   ], args.rpcOptions).slice(0, MAX_PROVIDER_ATTEMPTS);
   let adverseAnswer = false;
+  let issuedShares: bigint | undefined;
   for (let attempt = 0; ; attempt++) {
     const url = urls[attempt];
     try {
       return await observeOnOneProvider({
         ...args, rpcOptions: { ...args.rpcOptions, onlyRpcUrl: url }, onAdverseAnswer: () => { adverseAnswer = true; },
+        onIssuedShares: (raw) => { if (issuedShares === undefined || raw < issuedShares) issuedShares = raw; },
       });
     } catch (error) {
       if (!(error instanceof Erc4626ProviderReadError) || signal?.aborted) throw error;
       const exhausted = attempt + 1 >= urls.length || (deadlineMs !== undefined && Date.now() >= deadlineMs);
       args.onProviderFailure?.({ provider: url ? new URL(url).hostname : "none", reason: error.providerReason, exhausted });
+      error.issuedShares = issuedShares;
       if (exhausted) throw adverseAnswer ? new Error(error.message) : error;
     }
   }
@@ -108,6 +113,7 @@ async function observeOnOneProvider(args: {
   refreshInputFromOutput?: boolean;
   /** The vault is paused, reverts, costs too much or cannot pay the request in full, even if a later read of this attempt fails. */
   onAdverseAnswer?: () => void;
+  onIssuedShares?: (raw: bigint) => void;
 }) {
   if (args.review.producer.kind !== "erc4626-instant") throw new Error("erc4626-model-mismatch");
   const config = args.review.producer;
@@ -205,7 +211,8 @@ async function observeOnOneProvider(args: {
       throw new Error("erc4626-asset-identity-mismatch");
     }
     if (gates.some((_, index) => values[4 + index])) throw new Error("erc4626-holder-gate-active");
-    if (values[3] === 0n || values[4 + gates.length]) args.onAdverseAnswer?.();
+    if (values[3] !== undefined) args.onIssuedShares?.(values[3]);
+    if (values[4 + gates.length]) args.onAdverseAnswer?.();
   });
   const totalSupply = uint(identity[3]!);
   const paused = config.pausedSelector ? uint(identity[4 + gates.length]!) !== 0n : false;
@@ -258,6 +265,7 @@ async function observeOnOneProvider(args: {
     };
   }
   if (!inputReference) throw new Error("erc4626-input-reference-unavailable");
+  const inputUnitValueUsd = inputReference.unitValueUsd;
   // Two distinct sentinels detect ignored overrides as well as wrong mapping layouts.
   const probe = await batch([{ to: shareToken, data: calldata("balanceOf", [HOLDER]) }], 37n);
   const probe2 = await batch([{ to: shareToken, data: calldata("balanceOf", [HOLDER]) }], 71n);
@@ -345,7 +353,7 @@ async function observeOnOneProvider(args: {
   }
   const points: ExitExecutionRequestPoint[] = [];
   const record = (point: ExitExecutionRequestPoint) => {
-    if (point.reason !== null) args.onAdverseAnswer?.();
+    if (point.reason !== null && point.reason !== "erc4626-request-clamped-to-issued-shares") args.onAdverseAnswer?.();
     points.push(point);
   };
   let provenShares = 0n;
@@ -360,7 +368,6 @@ async function observeOnOneProvider(args: {
     // only be a lower bound, and a vault without issued shares proves nothing.
     const clamped = requested > totalSupply;
     const simulated = clamped ? totalSupply : requested;
-    if (clamped) args.onAdverseAnswer?.();
     if (simulated === 0n) { record(empty("erc4626-request-exceeds-issued-shares")); continue; }
     const bounds = await batch([
       { to: vault, data: calldata("maxRedeem", [HOLDER]) }, { to: vault, data: calldata("maxWithdraw", [HOLDER]) },
@@ -398,8 +405,15 @@ async function observeOnOneProvider(args: {
     if (quoted.length !== 2 || !quoted[0]!.success) throw new Error("erc4626-quote-invalid");
     let gross = uint(quoted[0]!.returnData); let preview = quoted[1]!.success ? uint(quoted[1]!.returnData) : null;
     if (preview !== null && (preview === 0n || preview > gross)) throw new Error("erc4626-preview-max-inconsistent");
-    const tooCostly = (paid: bigint) => Number((gross - paid) * 1_000_000n / gross) / 100 > request.maxCostBps;
-    if (preview !== null && tooCostly(preview)) args.onAdverseAnswer?.();
+    /** Cost in bps of receiving `paid` for the current amount. Gas is known only at the end. */
+    const costBps = (paid: bigint, unitValueUsd = args.outputReference.unitValueUsd, gasUsd = 0n) => {
+      const inputUsd = exitRawUsd(amount, config.inputDecimals, inputUnitValueUsd);
+      const outputUsd = exitRawUsd(paid, config.outputDecimals, unitValueUsd);
+      const haircutBps = Number((gross > paid ? gross - paid : 0n) * 1_000_000n / gross) / 100;
+      return inputUsd === 0n ? haircutBps
+        : Math.max(haircutBps, Number((((inputUsd > outputUsd ? inputUsd - outputUsd : 0n) + gasUsd) * 1_000_000n + inputUsd - 1n) / inputUsd) / 100);
+    };
+    if (preview !== null && costBps(preview) > request.maxCostBps) args.onAdverseAnswer?.();
     const calls = [
       { target: underlying, allowFailure: false, callData: calldata("balanceOf", [HOLDER]) },
       { target: shareToken, allowFailure: false, callData: calldata("balanceOf", [HOLDER]) },
@@ -432,7 +446,7 @@ async function observeOnOneProvider(args: {
       revertData: results[2]!.success ? null : results[2]!.returnData,
       reason: "erc4626-realized-output-inconsistent",
     };
-    if (!results[2]!.success || tooCostly(BigInt(canonicalAttempt.receivedRawOutput ?? 0))) args.onAdverseAnswer?.();
+    if (!results[2]!.success || costBps(BigInt(canonicalAttempt.receivedRawOutput ?? 0)) > request.maxCostBps) args.onAdverseAnswer?.();
     if (!results[2]!.success) {
       if (canonicalAttempt.shareBalanceBefore !== simulated.toString() ||
           canonicalAttempt.shareBalanceAfter !== canonicalAttempt.shareBalanceBefore ||
@@ -588,15 +602,9 @@ async function observeOnOneProvider(args: {
       gasRaw = BigInt(estimate) * (BigInt(history.baseFeePerGas[0]!) + BigInt(history.reward[0]![0]!));
       if (gasRaw <= 0n || !nativeReference) throw new Error("erc4626-pinned-gas-unavailable");
     }
-    const inputUsd = exitRawUsd(amount, config.inputDecimals, inputReference.unitValueUsd);
-    const outputUsd = exitRawUsd(received, config.outputDecimals, args.outputReference.unitValueUsd);
-    const haircutBps = Number((gross > received ? gross - received : 0n) * 1_000_000n / gross) / 100;
     const gasUsd = nativeReference ? exitRawUsd(gasRaw, nativeReference.decimals, nativeReference.unitValueUsd) : 0n;
-    const cost = (outputValue: bigint) => Math.max(haircutBps, Number((((inputUsd > outputValue ? inputUsd - outputValue : 0n) + gasUsd) * 1_000_000n + inputUsd - 1n) / inputUsd) / 100);
-    const allInCostBps = cost(outputUsd);
-    const executionCostBps = externalShares
-      ? cost(exitRawUsd(received, config.outputDecimals, args.outputReference.expectedUnitValueUsd))
-      : allInCostBps;
+    const allInCostBps = costBps(received, args.outputReference.unitValueUsd, gasUsd);
+    const executionCostBps = externalShares ? costBps(received, args.outputReference.expectedUnitValueUsd, gasUsd) : allInCostBps;
     const aboveBudget = allInCostBps > request.maxCostBps || executionCostBps > request.maxCostBps;
     record({ requestedNotionalUsd: request.requestedNotionalUsd, maxCostBps: request.maxCostBps, requestedRawInput: requested.toString(), executedRawInput: amount.toString(),
       executableUsd,
