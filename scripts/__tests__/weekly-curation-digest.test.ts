@@ -175,6 +175,10 @@ describe("weekly curation coverage", () => {
     const venueGroup = venueAtBoundary.groups.find((group) => group.registry.includes("YIELD_RISK_CONFIG"));
     expect(venueGroup?.items.some((item) => item.id === sampleVenueId)).toBe(true);
 
+    const routeTerms = collectDatedReviewExpiries(Date.parse("2027-11-15T00:00:00Z")).groups
+      .find((group) => group.registry.includes("v9RouteReviewTerms"));
+    expect(routeTerms?.items).toContainEqual(expect.objectContaining({ id: "busd0-usual", expiryDate: "2027-11-23", expired: false }));
+
     const farFutureMs = Date.parse("2099-01-01T00:00:00Z");
     const wiredRegistries = buildDatedReviewRegistries(farFutureMs);
     for (const row of wiredRegistries) {
@@ -191,6 +195,7 @@ describe("weekly curation coverage", () => {
       "DEPEG_NO_PARITY_QUOTE_REVIEWS",
       "DEPEG_BLIND_EVENT_REVIEWS",
       "physicalToUsd.reviewExpiresAt",
+      "REGISTRY_DRIFT_ACCEPTED",
       "liveReservesConfig.suspended.reviewBy",
       "YIELD_RISK_CONFIG",
       "YIELD_DEPENDENCY_CONCENTRATION",

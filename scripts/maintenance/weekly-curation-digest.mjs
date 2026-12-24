@@ -29,6 +29,7 @@ import { isValidIsoDateOnly, parseIsoDateOrUtcInstantSec } from "../../shared/ty
 import { REVIEW_LEDGER_STATUSES, parseReviewLedger } from "../../shared/types/review-ledgers.ts";
 import { REDEMPTION_BACKSTOP_CONFIGS } from "../../shared/lib/redemption-backstop-configs/index.ts";
 import { PHYSICAL_TO_USD_EXIT_POLICY } from "../../shared/lib/exit-route-scoring.ts";
+import { SAME_NOTIONAL_EXIT_OBSERVATION_FRESHNESS_POLICY } from "../../shared/lib/redemption-backstop-scoring.ts";
 import { NOTICE_STALE_DAYS } from "../../shared/lib/coin-state.ts";
 import { DEX_COVERAGE_WAIVERS } from "../../shared/lib/dex-deployment-coverage.ts";
 import {
@@ -554,6 +555,14 @@ export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now(), coins 
         );
         return [{ id, expiresAt: lastAdmitted + 1 }];
       }),
+    },
+    {
+      registry: "Redemption route terms (v9RouteReviewTerms.reviewedAt)",
+      ownerSkill: "safety-score-curation",
+      entries: Object.entries(REDEMPTION_BACKSTOP_CONFIGS).flatMap(([id, { v9RouteReviewTerms: terms }]) => terms?.reviewedAt
+        // The scorer admits the last second of the age limit.
+        ? [{ id, expiresAt: parseIsoDateOrUtcInstantSec(terms.reviewedAt) + SAME_NOTIONAL_EXIT_OBSERVATION_FRESHNESS_POLICY.documentedTermsMaxAgeSec + 1 }]
+        : []),
     },
     {
       coinField: "liveReservesConfig.suspended",
