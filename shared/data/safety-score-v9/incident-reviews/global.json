@@ -6455,6 +6455,17 @@
         "location": "Executive summary",
         "excerpt": "“No other OApps, channels or transactions were compromised.”"
       }
+    },
+    {
+      "_order": 5009,
+      "id": "source:a17a33c2c17d9b63011ad732",
+      "value": {
+        "label": "LayerZero report on the KelpDAO incident",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-12-24T18:09:43Z",
+        "location": "Affected scope",
+        "excerpt": "Attack on KelpDAO rsETH, whose single verifier was LayerZero Labs; no other application, channel or transaction compromised. Breach from 2026-03-06."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -8319,6 +8330,15 @@
         "kind": "incident-tracker",
         "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
         "finding": "The report limits the April 2026 verifier compromise to the rsETH bridge, which relied on one verifier."
+      }
+    },
+    {
+      "_order": 2694,
+      "id": "surface:b7fbaa72e0a9334bea21b344",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "The final report on the April 2026 KelpDAO rsETH attack names one application whose only verifier was LayerZero Labs. It states that no other application, channel or transaction was compromised, with the breach starting on 2026-03-06."
       }
     }
   ]

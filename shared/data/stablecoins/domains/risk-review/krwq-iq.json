@@ -585,6 +585,130 @@
         "evidence": "At Fraxtal block 40054791 (2026-08-16), the KRWQ OFT 0xbe5b2eb217bb04a7ddd1a451e6a1567dc15e2fd6 returned token() = itself, approvalRequired() = false, endpoint() = the chain's LayerZero V2 endpoint, and peers(30101) = the Ethereum Adapter. owner() returned Safe 0x5493f3db, whose current threshold was 3-of-5 and getModules() was empty; guard/fallback absence is not claimed because those reads were not compatible. The Safe can setPeer. ProxyAdmin 0x3faff366c59eb98cacc6247816e98ad800f5a2fb is owned by the separately recorded single EOA 0x9feab70f3c4a944b97b7565bac4991df5b7a69ff. Follow-up 2026-10-01 at block 42013530: ProxyAdmin.owner() now equals the OFT owner Safe 0x5493f3dbe06accd1f51568213de839498a2a3b83; the separate EOA upgrade claim above describes the August observation only."
       },
       {
+        "id": "krwq-codex-oft-owner-safe",
+        "label": "KRWQ Codex OFT owner (3/5 Safe)",
+        "routeRefs": [
+          "codex:0xe898e1cffa565aae8bacc364aa7d65d6a2d20f16"
+        ],
+        "capabilities": [
+          "admin",
+          "peer-config"
+        ],
+        "controllerChain": "codex",
+        "controllerAddress": "0xa3e0b562c6fd7d6f570b2afc2cc4e240226d8b54",
+        "failureDomainKeys": [
+          "safe:codex:0xa3e0b562c6fd7d6f570b2afc2cc4e240226d8b54",
+          "protocol:layerzero-oft",
+          "protocol:layerzero-endpoint-v2",
+          "contract:ethereum:0xbdc82654f3574a113cdbd62f39cbe02e5b522d57",
+          "contract:codex:0xe898e1cffa565aae8bacc364aa7d65d6a2d20f16"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x9feab70f3c4a944b97b7565bac4991df5b7a69ff",
+            "0x0bfda3970a72557a5c785c90b0d85aad092d5a3a",
+            "0xcbc616d595d38483e6adc45c7e426f44bf230928",
+            "0xc8de9f45601da8c76158b8caf3e56e8a037f2228",
+            "0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 34619093,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "routeChecks": {
+          "trustedPeerOrRemote": "At Codex block 34619093 (2026-12-24T18:17:33Z), peers(30101) returned the Ethereum Adapter 0xbdc82654f3574a113cdbd62f39cbe02e5b522d57. The owner Safe can replace the trusted remote with setPeer(uint32,bytes32).",
+          "pausersAdminsUpgraders": "At Codex block 34619093 (2026-12-24T18:17:33Z), owner() and the Endpoint delegate are both Safe 0xa3e0b562c6fd7d6f570b2afc2cc4e240226d8b54, so it can also change the LayerZero libraries and DVN settings. No delay applies."
+        },
+        "capDescription": "The 3-of-5 Safe controls OFT peer configuration. LayerZero Endpoint delivery remains the bridge-mint caller; this control is not native Ethereum mint authority.",
+        "canRaiseCap": true,
+        "bypassSurfaces": [
+          "LayerZero Endpoint V2, ULN, DVN, and Executor governance is external to the Codex Safe and remains a shared bridge failure domain."
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 34619093,
+        "sources": [
+          {
+            "label": "KRWQ Codex OFT",
+            "url": "https://explorer.codex.xyz/address/0xe898e1cffa565aae8bacc364aa7d65d6a2d20f16"
+          },
+          {
+            "label": "Codex RPC",
+            "url": "https://rpc.codex.xyz"
+          }
+        ],
+        "evidence": "At Codex block 34619093 (2026-12-24T18:17:33Z), owner() on the KRWQ OFT 0xe898e1cffa565aae8bacc364aa7d65d6a2d20f16 returned Safe 0xa3e0b562c6fd7d6f570b2afc2cc4e240226d8b54: version 1.4.1, threshold 3 of 5, no enabled modules, zero guard and the same five signers as the Ethereum Safe 0x56398b89d53e8731bca8c1b06886cfb14bd6b654. Ownership moved from deployer key 0x9feab70f3c4a944b97b7565bac4991df5b7a69ff to this Safe on 2026-02-26 (transaction 0x0463f53ca656dbcedf7b9c74f48fab22620c6566d104959c708aa94c4192dcb9)."
+      },
+      {
+        "id": "krwq-morph-oft-owner-safe",
+        "label": "KRWQ Morph OFT owner (3/5 Safe)",
+        "routeRefs": [
+          "morph-l2:0xe898e1cffa565aae8bacc364aa7d65d6a2d20f16"
+        ],
+        "capabilities": [
+          "admin",
+          "peer-config"
+        ],
+        "controllerChain": "morph-l2",
+        "controllerAddress": "0x8d8e155b26f2e9ded254c4cc77559072f91efd84",
+        "failureDomainKeys": [
+          "safe:morph-l2:0x8d8e155b26f2e9ded254c4cc77559072f91efd84",
+          "protocol:layerzero-oft",
+          "protocol:layerzero-endpoint-v2",
+          "contract:ethereum:0xbdc82654f3574a113cdbd62f39cbe02e5b522d57",
+          "contract:morph-l2:0xe898e1cffa565aae8bacc364aa7d65d6a2d20f16"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x9feab70f3c4a944b97b7565bac4991df5b7a69ff",
+            "0x0bfda3970a72557a5c785c90b0d85aad092d5a3a",
+            "0xcbc616d595d38483e6adc45c7e426f44bf230928",
+            "0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e",
+            "0xc8de9f45601da8c76158b8caf3e56e8a037f2228"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 31915414,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "routeChecks": {
+          "trustedPeerOrRemote": "At Morph block 31915414 (2026-12-24T18:17:42Z), peers(30101) returned the Ethereum Adapter 0xbdc82654f3574a113cdbd62f39cbe02e5b522d57. The owner Safe can replace the trusted remote with setPeer(uint32,bytes32).",
+          "pausersAdminsUpgraders": "At Morph block 31915414 (2026-12-24T18:17:42Z), owner() and the Endpoint delegate are both Safe 0x8d8e155b26f2e9ded254c4cc77559072f91efd84, so it can also change the LayerZero libraries and DVN settings. No delay applies."
+        },
+        "capDescription": "The 3-of-5 Safe controls OFT peer configuration. LayerZero Endpoint delivery remains the bridge-mint caller; this control is not native Ethereum mint authority.",
+        "canRaiseCap": true,
+        "bypassSurfaces": [
+          "LayerZero Endpoint V2, ULN, DVN, and Executor governance is external to the Morph Safe and remains a shared bridge failure domain."
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 31915414,
+        "sources": [
+          {
+            "label": "KRWQ Morph OFT",
+            "url": "https://explorer.morphl2.io/address/0xe898e1cffa565aae8bacc364aa7d65d6a2d20f16"
+          },
+          {
+            "label": "Morph public RPC",
+            "url": "https://rpc.morphl2.io"
+          }
+        ],
+        "evidence": "At Morph block 31915414 (2026-12-24T18:17:42Z), owner() on the KRWQ OFT 0xe898e1cffa565aae8bacc364aa7d65d6a2d20f16 returned Safe 0x8d8e155b26f2e9ded254c4cc77559072f91efd84: version 1.4.1, threshold 3 of 5, no enabled modules, zero guard and the same five signers as the Ethereum Safe 0x56398b89d53e8731bca8c1b06886cfb14bd6b654. Ownership moved from deployer key 0x9feab70f3c4a944b97b7565bac4991df5b7a69ff to this Safe on 2026-02-26 (transaction 0xf9dab1f866a1313719790c3353cfa043af5c1c5a45b845914ab576bf52d0386b)."
+      },
+      {
         "id": "krwq-base-oft-layerzero-endpoint",
         "label": "KRWQ Base OFT LayerZero Endpoint delivery path",
         "routeRefs": [
@@ -937,6 +1061,120 @@
         }
       },
       {
+        "id": "krwq-codex-proxy-admin-safe",
+        "label": "KRWQ Codex ProxyAdmin owner (3/5 Safe)",
+        "routeRefs": [
+          "codex:0xe898e1cffa565aae8bacc364aa7d65d6a2d20f16"
+        ],
+        "capabilities": [
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "codex",
+        "controllerAddress": "0xa3e0b562c6fd7d6f570b2afc2cc4e240226d8b54",
+        "failureDomainKeys": [
+          "safe:codex:0xa3e0b562c6fd7d6f570b2afc2cc4e240226d8b54",
+          "contract:codex:0xfa82fc0ef3001945ea252441a7b7047b9adb553d",
+          "contract:codex:0xe898e1cffa565aae8bacc364aa7d65d6a2d20f16",
+          "protocol:layerzero-oft"
+        ],
+        "authorityType": "safe",
+        "capDescription": "The ProxyAdmin owner is the same 3-of-5 Safe that controls the OFT application. It can replace representation logic with no cap and no upgrade delay.",
+        "canRaiseCap": true,
+        "bypassSurfaces": [
+          "LayerZero Endpoint V2 validation remains an additional external failure domain."
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 34619093,
+        "sources": [
+          {
+            "label": "KRWQ Codex ProxyAdmin",
+            "url": "https://explorer.codex.xyz/address/0xfa82fc0ef3001945ea252441a7b7047b9adb553d"
+          },
+          {
+            "label": "Codex RPC",
+            "url": "https://rpc.codex.xyz"
+          }
+        ],
+        "evidence": "At Codex block 34619093 (2026-12-24T18:17:33Z), the KRWQ proxy's EIP-1967 admin slot held ProxyAdmin 0xfa82fc0ef3001945ea252441a7b7047b9adb553d, whose owner() returned the 3-of-5 Safe 0xa3e0b562c6fd7d6f570b2afc2cc4e240226d8b54. The implementation slot held 0x26aa7259616e760f3de20120baee8c4e0bbc7981, unchanged since deployment. Deployer key 0x9feab70f3c4a944b97b7565bac4991df5b7a69ff owned the ProxyAdmin until 2026-07-24 (transaction 0xfc26ae0036e3e7432819eff710359f7cafebc57434c5362a92d9ade554874726).",
+        "threshold": 3,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x9feab70f3c4a944b97b7565bac4991df5b7a69ff",
+            "0x0bfda3970a72557a5c785c90b0d85aad092d5a3a",
+            "0xcbc616d595d38483e6adc45c7e426f44bf230928",
+            "0xc8de9f45601da8c76158b8caf3e56e8a037f2228",
+            "0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 34619093,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        }
+      },
+      {
+        "id": "krwq-morph-proxy-admin-safe",
+        "label": "KRWQ Morph ProxyAdmin owner (3/5 Safe)",
+        "routeRefs": [
+          "morph-l2:0xe898e1cffa565aae8bacc364aa7d65d6a2d20f16"
+        ],
+        "capabilities": [
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "morph-l2",
+        "controllerAddress": "0x8d8e155b26f2e9ded254c4cc77559072f91efd84",
+        "failureDomainKeys": [
+          "safe:morph-l2:0x8d8e155b26f2e9ded254c4cc77559072f91efd84",
+          "contract:morph-l2:0xfa82fc0ef3001945ea252441a7b7047b9adb553d",
+          "contract:morph-l2:0xe898e1cffa565aae8bacc364aa7d65d6a2d20f16",
+          "protocol:layerzero-oft"
+        ],
+        "authorityType": "safe",
+        "capDescription": "The ProxyAdmin owner is the same 3-of-5 Safe that controls the OFT application. It can replace representation logic with no cap and no upgrade delay.",
+        "canRaiseCap": true,
+        "bypassSurfaces": [
+          "LayerZero Endpoint V2 validation remains an additional external failure domain."
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 31915414,
+        "sources": [
+          {
+            "label": "KRWQ Morph ProxyAdmin",
+            "url": "https://explorer.morphl2.io/address/0xfa82fc0ef3001945ea252441a7b7047b9adb553d"
+          },
+          {
+            "label": "Morph public RPC",
+            "url": "https://rpc.morphl2.io"
+          }
+        ],
+        "evidence": "At Morph block 31915414 (2026-12-24T18:17:42Z), the KRWQ proxy's EIP-1967 admin slot held ProxyAdmin 0xfa82fc0ef3001945ea252441a7b7047b9adb553d, whose owner() returned the 3-of-5 Safe 0x8d8e155b26f2e9ded254c4cc77559072f91efd84. The implementation slot held 0x26aa7259616e760f3de20120baee8c4e0bbc7981, unchanged since deployment. Deployer key 0x9feab70f3c4a944b97b7565bac4991df5b7a69ff owned the ProxyAdmin until 2026-07-24 (transaction 0x275d94072b170bc1bac162fc1793f86bc9386428b0cd82ca389b6a7db1347c0c).",
+        "threshold": 3,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x9feab70f3c4a944b97b7565bac4991df5b7a69ff",
+            "0x0bfda3970a72557a5c785c90b0d85aad092d5a3a",
+            "0xcbc616d595d38483e6adc45c7e426f44bf230928",
+            "0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e",
+            "0xc8de9f45601da8c76158b8caf3e56e8a037f2228"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 31915414,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        }
+      },
+      {
         "id": "krwq-layerzero-dvn-validation",
         "label": "KRWQ LayerZero DVN/ULN validator authority",
         "routeRefs": [
@@ -955,8 +1193,8 @@
         ],
         "authorityType": "validator-quorum",
         "routeChecks": {
-          "attestorQuorum": "The exact per-OApp send and receive ULN libraries, required and optional DVNs, confirmation thresholds, executor settings, and validator operating authorities were not independently read for the reviewed KRWQ routes.",
-          "trustedPeerOrRemote": "The exact destination Endpoints, Ethereum Adapter peer, and Base, Polygon, and Fraxtal application administrators are recorded in separate controls. Those identities do not establish the independent LayerZero validator authority; Codex and Morph also retain unresolved destination owner and upgrade-admin evidence."
+          "attestorQuorum": "The exact per-OApp send and receive ULN libraries, required and optional DVNs, confirmation thresholds, executor settings, and validator operating authorities were not independently read for the reviewed KRWQ routes. Follow-up 2026-12-24: at Codex block 34619093 and Morph block 31915414, each direction required 3 of 3 DVNs: LayerZero Labs, Twinstake and Canary on Codex; LayerZero Labs, Twinstake and Horizen on Morph. Base, Polygon and Fraxtal were not read.",
+          "trustedPeerOrRemote": "The exact destination Endpoints, Ethereum Adapter peer, and each destination's application and upgrade administrators are recorded in separate controls. Those identities do not establish the independent LayerZero validator authority."
         },
         "observedAt": "2026-08-28",
         "sources": [
