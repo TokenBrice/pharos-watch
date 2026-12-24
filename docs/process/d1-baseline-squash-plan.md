@@ -7,7 +7,7 @@ Use this procedure to consolidate the post-baseline tail in `worker/migrations/`
 The July 30, 2026 squash (S-03 / P4-01) consolidated 0001–0227. Review another squash when either condition is met:
 
 - about 12 months have passed since the previous baseline; or
-- more than 80 active migrations have accumulated after the baseline.
+- more than 30 active migrations have accumulated after the baseline. `npm run check:migrations` fails above `MAX_ACTIVE_MIGRATION_TAIL` (40).
 
 Run `npm run check:migrations` for the current active/retired inventory. Crossing a threshold starts scheduling and rehearsal; it does not authorize an unsupervised production change. Retiring a feature's tables or Time Travel expiry does not itself satisfy either condition; the [completed Telegram cleanup inventory](../../worker/migrations/MANIFEST.md) records the operated drop.
 
@@ -17,7 +17,7 @@ The #2408 baseline absorbs the [100 assigned files from 0228 through 0328](../..
 
 The signed [cleanup allowance](../../worker/migrations/MANIFEST.md#baseline-0000) applies only to fresh replay. Require the single original `blacklist_sync_state` seed, including all its values, and no other business rows. Verify the PSI unique index rejects a duplicate clock. Check 0329's nullable digits-only column and four indexes and 0330's archive constraints after both tails run. Preserve both measured-execution row tables, their indexes and the cohort tables. Physical cleanup (#2569) and archive deletion are separate operations.
 
-The [#2408 release checklist](https://github.com/TokenBrice/pharos-watch/pull/2698) owns the dated go/no-go decision, expiry checks, operator coverage and isolation from [#2403](https://github.com/TokenBrice/pharos-watch/issues/2403). A missed window requires a new decision. There is no automatic fallback date. Require enough time to complete the protected release, probes and a full tick within the agreed window. Preserve the 24-hour freeze after activation even if the release is interrupted.
+The [#2408 release checklist](https://github.com/TokenBrice/pharos-watch/pull/2698) owns the dated go/no-go decision, expiry checks, operator coverage and isolation from [#2403](https://github.com/TokenBrice/pharos-watch/issues/2403). If the December 27, 2026 window is missed, the fallback is Sunday January 3, 2027 (`DEC-20261224-1`). Missing both requires a new decision. Require enough time to complete the protected release, probes and a full tick within the agreed window. Preserve the 24-hour freeze after activation even if the release is interrupted.
 
 ## Preconditions
 

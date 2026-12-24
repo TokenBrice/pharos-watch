@@ -57,8 +57,8 @@ interface WorkerMigrationResult {
   uniqueDuplicates: string[];
 }
 
-// Lower this ratchet after the scheduled baseline squash.
-export const MAX_ACTIVE_MIGRATION_TAIL = 102;
+// Hard stop for unsquashed migrations. docs/process/d1-baseline-squash-plan.md#scheduling-gate starts the next squash earlier.
+export const MAX_ACTIVE_MIGRATION_TAIL = 40;
 export const ROLLOUT_SAFETY_ENFORCEMENT_PREFIX = "0071";
 export const REQUIRED_ROLLOUT_SAFETY_MODE = "backward-compatible";
 export const REQUIRED_DATA_MIGRATION_MODE = "reviewed";
