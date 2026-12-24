@@ -34,10 +34,19 @@ export class Erc4626CanonicalAttemptError extends Error {
   }
 }
 
+/** Cost in bps of getting `paid` of the `gross` assets behind `inputUsd` of shares: the haircut or the whole loss of value, whichever is larger. */
+export function vaultExitCostBps(gross: bigint, paid: bigint, inputUsd: bigint, paidUsd: bigint, gasUsd: bigint): number {
+  const haircutBps = Number(((gross > paid ? gross - paid : 0n) * 1_000_000n + gross - 1n) / gross) / 100;
+  return inputUsd === 0n ? haircutBps
+    : Math.max(haircutBps, Number((((inputUsd > paidUsd ? inputUsd - paidUsd : 0n) + gasUsd) * 1_000_000n + inputUsd - 1n) / inputUsd) / 100);
+}
+
 /** The provider gave no usable answer, so another one may. A contract answer (revert, drift, inconsistency) is never this error. */
 export class Erc4626ProviderReadError extends Error {
   /** The fewest issued shares any attempt read, so no older reading can stand for more than that. */
   issuedShares?: bigint;
+  /** The fewest assets per share any attempt read as rate, withdrawal limit, preview or payment. An older reading that paid more no longer holds. */
+  leastPaid?: { assets: bigint; shares: bigint };
   constructor(reason: string, public readonly providerReason: string) {
     super(reason);
   }
@@ -81,18 +90,21 @@ export async function observeErc4626InstantExit(args: Parameters<typeof observeO
   ], args.rpcOptions).slice(0, MAX_PROVIDER_ATTEMPTS);
   let adverseAnswer = false;
   let issuedShares: bigint | undefined;
+  let leastPaid: Erc4626ProviderReadError["leastPaid"];
+  const onAdverseAnswer = () => { adverseAnswer = true; };
   for (let attempt = 0; ; attempt++) {
     const url = urls[attempt];
     try {
       return await observeOnOneProvider({
-        ...args, rpcOptions: { ...args.rpcOptions, onlyRpcUrl: url }, onAdverseAnswer: () => { adverseAnswer = true; },
+        ...args, rpcOptions: { ...args.rpcOptions, onlyRpcUrl: url, onIncompleteBatch: onAdverseAnswer }, onAdverseAnswer,
         onIssuedShares: (raw) => { if (issuedShares === undefined || raw < issuedShares) issuedShares = raw; },
+        onPaid: (assets, shares) => { if (!leastPaid || assets * leastPaid.shares < leastPaid.assets * shares) leastPaid = { assets, shares }; },
       });
     } catch (error) {
       if (!(error instanceof Erc4626ProviderReadError) || signal?.aborted) throw error;
       const exhausted = attempt + 1 >= urls.length || (deadlineMs !== undefined && Date.now() >= deadlineMs);
       args.onProviderFailure?.({ provider: url ? new URL(url).hostname : "none", reason: error.providerReason, exhausted });
-      error.issuedShares = issuedShares;
+      Object.assign(error, { issuedShares, leastPaid });
       if (exhausted) throw adverseAnswer ? new Error(error.message) : error;
     }
   }
@@ -114,6 +126,7 @@ async function observeOnOneProvider(args: {
   /** The vault is paused, reverts, costs too much or cannot pay the request in full, even if a later read of this attempt fails. */
   onAdverseAnswer?: () => void;
   onIssuedShares?: (raw: bigint) => void;
+  onPaid?: (assets: bigint, shares: bigint) => void;
 }) {
   if (args.review.producer.kind !== "erc4626-instant") throw new Error("erc4626-model-mismatch");
   const config = args.review.producer;
@@ -249,6 +262,7 @@ async function observeOnOneProvider(args: {
     // can, without inventing a seed price or dollar par.
     const nav = await batch([{ to: vault, data: calldata("convertToAssets", [10n ** BigInt(config.inputDecimals)]) }]);
     const navRaw = uint(nav[0]!);
+    args.onPaid?.(navRaw + 1n, 10n ** BigInt(config.inputDecimals));
     const navUsd = exitRawUsd(navRaw, config.outputDecimals, args.outputReference.unitValueUsd);
     if (navUsd / 10n ** 12n > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error("erc4626-nav-reference-unavailable");
     const unitValueUsd = exitUsdBoundary(navUsd);
@@ -374,12 +388,14 @@ async function observeOnOneProvider(args: {
       { to: vault, data: calldata("convertToAssets", [simulated]) },
     ], simulated, ([redeemable, withdrawable, assets]) => {
       if (assets === 0n) args.onAdverseAnswer?.();
+      if (assets !== undefined) args.onPaid?.(assets, simulated);
       if (config.maxFunctions === "reviewed-non-binding-zero") {
         if (redeemable || withdrawable) throw new Error("erc4626-reviewed-max-behavior-changed");
         return;
       }
       if (redeemable !== undefined && redeemable > simulated) throw new Error("erc4626-max-redeem-inconsistent");
       if ((redeemable ?? simulated) < simulated || withdrawable === 0n) args.onAdverseAnswer?.();
+      if (withdrawable !== undefined) args.onPaid?.(withdrawable, simulated);
     });
     const maxRedeem = uint(bounds[0]!); const maxWithdraw = uint(bounds[1]!); const grossRequest = uint(bounds[2]!);
     if (paused) {
@@ -406,15 +422,11 @@ async function observeOnOneProvider(args: {
     let gross = uint(quoted[0]!.returnData); let preview = quoted[1]!.success ? uint(quoted[1]!.returnData) : null;
     if (preview !== null && (preview === 0n || preview > gross)) throw new Error("erc4626-preview-max-inconsistent");
     /** Cost in bps of receiving `paid` for the current amount. Gas is known only at the end. */
-    const costBps = (paid: bigint, unitValueUsd = args.outputReference.unitValueUsd, gasUsd = 0n) => {
-      const inputUsd = exitRawUsd(amount, config.inputDecimals, inputUnitValueUsd);
-      const outputUsd = exitRawUsd(paid, config.outputDecimals, unitValueUsd);
-      const haircutBps = Number(((gross > paid ? gross - paid : 0n) * 1_000_000n + gross - 1n) / gross) / 100;
-      return inputUsd === 0n ? haircutBps
-        : Math.max(haircutBps, Number((((inputUsd > outputUsd ? inputUsd - outputUsd : 0n) + gasUsd) * 1_000_000n + inputUsd - 1n) / inputUsd) / 100);
-    };
+    const costBps = (paid: bigint, unitValueUsd = args.outputReference.unitValueUsd, gasUsd = 0n) => vaultExitCostBps(gross, paid,
+      exitRawUsd(amount, config.inputDecimals, inputUnitValueUsd), exitRawUsd(paid, config.outputDecimals, unitValueUsd), gasUsd);
     // A reverted preview is the vault's answer too, until the simulation shows that the redeem still pays.
     if (preview === null || costBps(preview) > request.maxCostBps) args.onAdverseAnswer?.();
+    else args.onPaid?.(preview, amount);
     const calls = [
       { target: underlying, allowFailure: false, callData: calldata("balanceOf", [HOLDER]) },
       { target: shareToken, allowFailure: false, callData: calldata("balanceOf", [HOLDER]) },
@@ -447,7 +459,9 @@ async function observeOnOneProvider(args: {
       revertData: results[2]!.success ? null : results[2]!.returnData,
       reason: "erc4626-realized-output-inconsistent",
     };
-    if (!results[2]!.success || costBps(BigInt(canonicalAttempt.receivedRawOutput ?? 0)) > request.maxCostBps) args.onAdverseAnswer?.();
+    const canonicalPaid = BigInt(canonicalAttempt.receivedRawOutput ?? 0);
+    if (!results[2]!.success || costBps(canonicalPaid) > request.maxCostBps) args.onAdverseAnswer?.();
+    args.onPaid?.(canonicalPaid, amount);
     if (!results[2]!.success) {
       if (canonicalAttempt.shareBalanceBefore !== simulated.toString() ||
           canonicalAttempt.shareBalanceAfter !== canonicalAttempt.shareBalanceBefore ||

@@ -6,10 +6,11 @@ import type { V9ValidatedPolicyEnvelope } from "@shared/types/safety-score-v9";
 import { loadV9CandidateMethodologyPolicy } from "@shared/lib/safety-score-v9/policy";
 import { selectV9ExitStressRequest } from "@shared/lib/safety-score-v9/exit";
 import { CHF_INTRADAY_REFERENCE_SUFFIX, admitExitExecutionCertificate, exitExecutionEurVaultReviewDigest, exitExecutionInKindReviewDigest, exitExecutionInputGenerationId, exitExecutionReviewDigest, exitExecutionReviewDigests, resolveExitExecutionBoundPoint, resolveExitExecutionPriceLegBudget, validateExitExecutionModelReviews } from "@shared/lib/safety-score-v9/exit-execution";
+import { exitRawUsd } from "@shared/lib/safety-score-v9/exit-execution-units";
 import { domainDigest } from "@shared/lib/safety-score-v9/primitives";
 import reviewedModels from "@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json";
 import { observeSecuritizeOffRampExit } from "./securitize-offramp";
-import { Erc4626CanonicalAttemptError, Erc4626ProviderReadError, observeErc4626InstantExit, type ExitProviderFailure } from "./erc4626-instant";
+import { Erc4626CanonicalAttemptError, Erc4626ProviderReadError, observeErc4626InstantExit, vaultExitCostBps, type ExitProviderFailure } from "./erc4626-instant";
 import type { EvmRpcOptions } from "../evm-rpc";
 import { loadStablecoinsCache, type StablecoinsCacheLoadResult } from "../stablecoins-cache";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
@@ -42,27 +43,42 @@ export async function withExitExecutionTiming<T>(run: () => Promise<T>) {
  * The coin's last good reading of this vault, re-published with its own clocks and
  * prices when no provider answers (#2814). Only the source budget changes, so the
  * limit runs from the original reading however often it is held. A last run
- * without an admitted reading of the vault holds nothing, and neither does a payout
- * token that has since lost more than the request's cost budget, nor a vault seen
- * with fewer issued shares than the reading redeemed.
+ * without an admitted reading of the vault holds nothing. Neither does a reading whose
+ * payment, haircut and gas cost more than the request's budget at today's prices, nor a
+ * vault seen with fewer issued shares than it redeemed or fewer assets per share than it paid.
  */
 function holdLastVaultReading(
   previous: readonly ExitRouteObservation[] | null,
   review: ExitExecutionModelReview,
   args: Pick<Parameters<typeof admitExitExecutionCertificate>[0], "assetId" | "clockSec" | "envelope" | "request">,
-  payoutUnitValueUsd: number,
-  issuedShares: bigint | undefined,
+  payout: ExitExecutionCertificate["inputReference"],
+  shareUnitValueUsd: number,
+  { issuedShares, leastPaid }: Erc4626ProviderReadError,
 ): ExitRouteObservation | null {
   const sourceMaxAgeSec = args.envelope.policy.semantic.exit.executionModels[review.modelId]?.heldReadingMaxAgeSec;
   const digests = exitExecutionReviewDigests(review);
-  const retained = 1 - args.request.maxCostBps / 10_000;
+  const externalShares = review.producer.kind === "erc4626-instant" && review.producer.externalShareToken;
+  const payoutUnitValueUsd = externalShares ? Math.min(payout.unitValueUsd, payout.expectedUnitValueUsd) : payout.unitValueUsd;
   for (const observation of previous ?? []) {
     const last = observation.executionCertificate;
     if (sourceMaxAgeSec === undefined || !last || !observation.scoreEligible || !digests.includes(last.reviewDigest)) continue;
     const certificate = { ...last, sourceMaxAgeSec };
     const point = resolveExitExecutionBoundPoint(certificate, args.request);
-    if (point && issuedShares !== undefined && BigInt(point.executedRawInput) > issuedShares) continue;
-    if (point?.outputs.every((leg) => payoutUnitValueUsd >= leg.unitValueUsd * retained) && admitExitExecutionCertificate({
+    if (!point) continue;
+    const shares = BigInt(point.executedRawInput);
+    if (issuedShares !== undefined && shares > issuedShares) continue;
+    if (point.outputs[0]) {
+      const paid = BigInt(point.outputs[0].rawUnits);
+      const fee = (kind: string) => BigInt(point.fees.find((entry) => entry.kind === kind)?.rawUnits ?? 0);
+      const native = certificate.feeReferences[0];
+      // One millionth covers the rounding of raw units.
+      if (leastPaid && leastPaid.assets * shares * 1_000_001n < paid * leastPaid.shares * 1_000_000n) continue;
+      if (vaultExitCostBps(paid + fee("vault-withdrawal-haircut"), paid,
+        exitRawUsd(shares, certificate.inputReference.decimals, Math.max(certificate.inputReference.unitValueUsd, shareUnitValueUsd)),
+        exitRawUsd(paid, payout.decimals, payoutUnitValueUsd),
+        native ? exitRawUsd(fee("gas"), native.decimals, native.unitValueUsd) : 0n) > args.request.maxCostBps) continue;
+    }
+    if (admitExitExecutionCertificate({
       ...args, certificate, request: point, reviews: [review], inputGenerationId: certificate.inputGenerationId,
       observationGenerationId: certificate.observationGenerationId,
     }).state !== "unavailable") return { ...observation, executionCertificate: certificate };
@@ -117,6 +133,7 @@ export async function observeReviewedExitExecutionRoutes(args: {
     if (args.signal?.aborted) throw args.signal.reason;
     const finishTiming = reviewTiming.getStore()?.();
     let outputReference = args.outputReference;
+    let freshShareUnitValueUsd = 0;
     try {
       const policy = envelope.policy.semantic.exit.executionModels[review.modelId];
       if (!policy || policy.admission !== "enabled") { failures.push({ modelId: review.modelId, reason: "execution-model-unreviewed", responsibility: "method-unsupported" }); continue; }
@@ -276,6 +293,7 @@ export async function observeReviewedExitExecutionRoutes(args: {
         args.clockSec - outputReference.observedAtSec <= outputCapturePriceMaxAgeSec;
       const inputFresh = !!inputReference && inputReference.observedAtSec <= args.clockSec &&
         args.clockSec - inputReference.observedAtSec <= inputCapturePriceMaxAgeSec;
+      if (inputFresh) freshShareUnitValueUsd = inputReference!.unitValueUsd;
       // A vault without an external share token re-derives a stale share price
       // from pinned NAV and the fresh output leg instead of admitting the old leg.
       const refreshInputFromOutput = isVault && !externalShares && outputFresh && !inputFresh;
@@ -361,7 +379,7 @@ export async function observeReviewedExitExecutionRoutes(args: {
         ...(error instanceof Erc4626CanonicalAttemptError ? { canonicalAttempt: error.canonicalAttempt } : {}) });
       if (error instanceof Erc4626ProviderReadError && args.loadPreviousRoutes && outputReference) {
         const held = holdLastVaultReading(await args.loadPreviousRoutes(), review,
-          { assetId: args.assetId, clockSec: args.clockSec, envelope, request }, outputReference.unitValueUsd, error.issuedShares);
+          { assetId: args.assetId, clockSec: args.clockSec, envelope, request }, outputReference, freshShareUnitValueUsd, error);
         if (held) observations.push(held);
       }
     } finally {

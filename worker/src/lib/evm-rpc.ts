@@ -58,6 +58,8 @@ export interface EvmRpcOptions {
   rpcAffinity?: { url?: string };
   /** Pin every read to this one endpoint with no failover; the caller owns the next attempt. */
   onlyRpcUrl?: string;
+  /** An endpoint executed calls of a batch that then failed in part or was dropped, so an answer may be lost. */
+  onIncompleteBatch?: () => void;
   /** Optional streamed response-body ceiling; omitted callers retain the fetch helper's default. */
   maxResponseBytes?: number;
   /** Absolute wall-clock deadline. Each retry/fallback caps its timeout to the remaining time. */
@@ -894,6 +896,7 @@ async function runEvmRpcBatch<Value>(
     const noBatch = endpoint?.noBatch === true;
     const requestCount = noBatch ? calls.length : 1;
     const byId = new Map<number, JsonRpcEnvelope<unknown>>();
+    let used = false;
 
     try {
       for (let requestIndex = 0; requestIndex < requestCount; requestIndex += 1) {
@@ -934,8 +937,8 @@ async function runEvmRpcBatch<Value>(
           continue endpoints;
         }
         if (result.status === "parse-error") throw result.error;
-        if (result.status === "http-error" || result.status === "invalid-envelope" || result.invalidRows > 0) continue endpoints;
         for (const [id, row] of result.rows) byId.set(id, row);
+        if (result.status === "http-error" || result.status === "invalid-envelope" || result.invalidRows > 0) continue endpoints;
       }
       if (byId.size !== calls.length) continue;
       // Fail over whole-batch non-execution (Dwellir -32000 "batch did not execute")
@@ -950,6 +953,7 @@ async function runEvmRpcBatch<Value>(
       const projected = project(byId);
       if (projected !== null) {
         if (options?.rpcAffinity && !hasRateLimit) options.rpcAffinity.url = rpcUrl;
+        used = true;
         return projected;
       }
     } catch (error) {
@@ -959,6 +963,9 @@ async function runEvmRpcBatch<Value>(
         return null;
       }
       demoteFailedDwellirAttempt(options?.chainRpcs, rpcUrl);
+    } finally {
+      const executed = [...byId.values()].filter(row => row.error == null ? row.result != null : isRpcExecutionRevertError(row.error)).length;
+      if (executed > 0 && (!used || executed < calls.length)) options?.onIncompleteBatch?.();
     }
   }
 
