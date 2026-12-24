@@ -4,7 +4,7 @@
   "symbol": "sFRAX",
   "oneLiner": "sFRAX is Frax's legacy-FRAX savings vault; protocol-funded rewards accrue to shares redeemable for pro-rata FRAX, without a guaranteed yield.",
   "flags": {
-    "backing": "rwa-backed",
+    "backing": "crypto-backed",
     "governance": "centralized-dependent",
     "yieldBearing": true,
     "navToken": true
