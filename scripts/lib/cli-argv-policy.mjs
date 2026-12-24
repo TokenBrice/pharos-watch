@@ -34,6 +34,7 @@ export const CLI_ARGV_POLICY = Object.freeze({
     strict("scripts/ci/check-cron-connection-budget.ts"),
     strict("scripts/ci/check-cron-liveness.ts"),
     strict("scripts/ci/check-dex-census-provider-drift.ts"),
+    strict("scripts/ci/check-dex-drift-owner.ts"),
     strict("scripts/ci/check-doc-corpus-budget.ts"),
     strict("scripts/ci/check-editorial-content.ts"),
     strict("scripts/ci/check-env-contract.ts"),
