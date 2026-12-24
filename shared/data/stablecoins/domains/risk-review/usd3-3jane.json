@@ -1,5 +1,275 @@
 {
   "id": "usd3-3jane",
+  "bridgeRouteRisk": {
+    "tier": "external-validated-network",
+    "summary": "USD3 is issued on Ethereum and reaches Base through Chainlink CCIP. The Base token is a copy: a lockbox on Ethereum holds the same number of USD3, 43,449.81 on December 24, 2026, so the copy adds no supply. The two pools and the lockbox are owned by 3Jane's one-day timelock, and the Base token can be upgraded through its seven-day timelock. 3Jane's 3-of-5 Safe directs both timelocks and can change the bridge's rate limits directly.",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos bridge review 2026-12-24",
+    "confidence": "verified",
+    "protocols": [
+      {
+        "source": "issuer",
+        "name": "Chainlink CCIP",
+        "slug": "ccip",
+        "url": "https://docs.3jane.xyz/developers/addresses.md",
+        "bridgeTypes": [
+          "lockAndMint"
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "label": "3Jane contract addresses",
+        "url": "https://docs.3jane.xyz/developers/addresses.md"
+      },
+      {
+        "label": "Chainlink CCIP documentation",
+        "url": "https://docs.chain.link/ccip"
+      }
+    ],
+    "routes": [
+      {
+        "id": "ethereum:0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc",
+        "destinationChain": "ethereum",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc",
+        "protocol": "3Jane USD3 vault",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "USD3 shares are created only in this Ethereum vault. Lockbox 0xa035105cb2fb830da1ff77ecb24b1b9d3e650855 held 43,449.805008 of the 95,170,308.137285 USD3 outstanding at Ethereum block 26699716 (2026-12-24T10:43:35Z), equal to the supply on Base.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699716,
+        "sources": [
+          {
+            "label": "3Jane contract addresses",
+            "url": "https://docs.3jane.xyz/developers/addresses.md"
+          },
+          {
+            "label": "USD3 vault on Etherscan",
+            "url": "https://etherscan.io/address/0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc"
+          }
+        ]
+      },
+      {
+        "id": "base:0x03bd1feb4b9be3d968d2cff39422da310a8b2f31",
+        "destinationChain": "base",
+        "sourceChain": "ethereum",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x03bd1feb4b9be3d968d2cff39422da310a8b2f31",
+        "protocol": "Chainlink CCIP",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-validated-network",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "3Jane lists this token as bridged USD3 on Base, minted and burned by pool 0xe3da422e0752de84925a6483e124c5bcd71c3cde. Two RPC operators agreed at Base block 74593421 (2026-12-24T10:44:19Z): supply 43,449.805008 with 6 decimals, equal to the USD3 in the Ethereum lockbox. The pool's only remote chain is Ethereum and its remote pool is the lockbox's only authorized caller. The token is an upgradeable BurnMintERC20Transparent with no maximum supply.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "controllerChain": "base",
+        "controllerAddress": "0xe3da422e0752de84925a6483e124c5bcd71c3cde",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:base:0xe3da422e0752de84925a6483e124c5bcd71c3cde"
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 74593421,
+        "sources": [
+          {
+            "label": "3Jane contract addresses",
+            "url": "https://docs.3jane.xyz/developers/addresses.md"
+          },
+          {
+            "label": "USD3 on BaseScan",
+            "url": "https://basescan.org/address/0x03bd1feb4b9be3d968d2cff39422da310a8b2f31"
+          },
+          {
+            "label": "USD3 pool on Base",
+            "url": "https://basescan.org/address/0xe3da422e0752de84925a6483e124c5bcd71c3cde"
+          }
+        ]
+      }
+    ],
+    "controls": [
+      {
+        "id": "usd3-ethereum-ccip-lockbox",
+        "label": "USD3 Ethereum CCIP pool and lockbox",
+        "routeRefs": [
+          "ethereum:0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc"
+        ],
+        "capabilities": [
+          "escrow"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0xdeba6bd02fa37180113c2820befc85da8911599a",
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:ethereum:0xdeba6bd02fa37180113c2820befc85da8911599a"
+        ],
+        "routeChecks": {
+          "lockboxOrEscrow": "LockReleaseTokenPool 2.0.0 is the only authorized caller of ERC20LockBox 0xa035105cb2fb830da1ff77ecb24b1b9d3e650855, which holds the locked USD3.",
+          "trustedPeerOrRemote": "Base is the only supported remote chain, with pool 0xe3da422e0752de84925a6483e124c5bcd71c3cde and token 0x03bd1feb4b9be3d968d2cff39422da310a8b2f31."
+        },
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699738,
+        "sources": [
+          {
+            "label": "3Jane contract addresses",
+            "url": "https://docs.3jane.xyz/developers/addresses.md"
+          },
+          {
+            "label": "USD3 pool on Ethereum",
+            "url": "https://etherscan.io/address/0xdeba6bd02fa37180113c2820befc85da8911599a"
+          }
+        ],
+        "evidence": "At Ethereum block 26699738 (2026-12-24T10:48:11Z), two RPC operators agreed that the pool names the lockbox, that the lockbox authorizes only the pool, and that both are owned by timelock 0x1dccd4628d48a50c1a7adea3848bcc869f08f8c2."
+      },
+      {
+        "id": "usd3-base-ccip-pool",
+        "label": "USD3 Base CCIP pool",
+        "routeRefs": [
+          "base:0x03bd1feb4b9be3d968d2cff39422da310a8b2f31"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0xe3da422e0752de84925a6483e124c5bcd71c3cde",
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:base:0xe3da422e0752de84925a6483e124c5bcd71c3cde"
+        ],
+        "routeChecks": {
+          "trustedPeerOrRemote": "Ethereum is the only supported remote chain, with pool 0xdeba6bd02fa37180113c2820befc85da8911599a and token 0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc."
+        },
+        "observedAt": "2026-12-24",
+        "observedBlock": 74594799,
+        "sources": [
+          {
+            "label": "3Jane contract addresses",
+            "url": "https://docs.3jane.xyz/developers/addresses.md"
+          },
+          {
+            "label": "USD3 pool on Base",
+            "url": "https://basescan.org/address/0xe3da422e0752de84925a6483e124c5bcd71c3cde"
+          }
+        ],
+        "evidence": "At Base block 74594799 (2026-12-24T10:48:55Z), BurnMintTokenPool 2.0.0 held the mint and burn roles on the token. Two RPC operators agreed. Its rate limits were 5,000,000 USD3 outbound, refilling at 25 per second, and 5,500,000 inbound, refilling at 27.5 per second. The Ethereum pool uses the same limits."
+      },
+      {
+        "id": "usd3-ccip-owner-timelock",
+        "label": "USD3 bridge one-day timelock",
+        "routeRefs": [
+          "ethereum:0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc",
+          "base:0x03bd1feb4b9be3d968d2cff39422da310a8b2f31"
+        ],
+        "capabilities": [
+          "admin",
+          "peer-config"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0x1dccd4628d48a50c1a7adea3848bcc869f08f8c2",
+        "authorityType": "timelock",
+        "modulesOrGuardsStatus": "not-applicable",
+        "timelockDelaySec": 86400,
+        "canRaiseCap": true,
+        "capDescription": "The timelock administers the Base token and can grant mint rights. The token sets no maximum supply.",
+        "failureDomainKeys": [
+          "timelock:base:0x1dccd4628d48a50c1a7adea3848bcc869f08f8c2",
+          "safe:base:0x33333333bd7045f1a601a1e289d7ab21036fb5ef"
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 74594799,
+        "sources": [
+          {
+            "label": "3Jane contract addresses",
+            "url": "https://docs.3jane.xyz/developers/addresses.md"
+          },
+          {
+            "label": "USD3 pool on Base",
+            "url": "https://basescan.org/address/0xe3da422e0752de84925a6483e124c5bcd71c3cde"
+          }
+        ],
+        "evidence": "On both chains the timelock has a one-day minimum delay, owns the pool and is the CCIP token administrator. On Base it is also the token default admin. The 3Jane Safe is a proposer."
+      },
+      {
+        "id": "usd3-base-upgrade-timelock",
+        "label": "USD3 Base token seven-day upgrade timelock",
+        "routeRefs": [
+          "base:0x03bd1feb4b9be3d968d2cff39422da310a8b2f31"
+        ],
+        "capabilities": [
+          "upgrade"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0x3d3c41419ab401cd25055e8f9421d7d96d887885",
+        "authorityType": "timelock",
+        "modulesOrGuardsStatus": "not-applicable",
+        "timelockDelaySec": 604800,
+        "canRaiseCap": true,
+        "capDescription": "An upgrade can replace the token code, including its mint rules, after seven days.",
+        "failureDomainKeys": [
+          "timelock:base:0x3d3c41419ab401cd25055e8f9421d7d96d887885",
+          "safe:base:0x33333333bd7045f1a601a1e289d7ab21036fb5ef"
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 74593421,
+        "sources": [
+          {
+            "label": "3Jane contract addresses",
+            "url": "https://docs.3jane.xyz/developers/addresses.md"
+          },
+          {
+            "label": "USD3 on BaseScan",
+            "url": "https://basescan.org/address/0x03bd1feb4b9be3d968d2cff39422da310a8b2f31"
+          }
+        ],
+        "evidence": "The Base token proxy admin 0xf970b126548c5cf3a382d142d58aec5bece7681d is owned by this timelock, whose minimum delay is 604,800 seconds. The 3Jane Safe is a proposer."
+      },
+      {
+        "id": "usd3-ccip-rate-limit-safe",
+        "label": "3Jane Safe, bridge rate-limit admin",
+        "routeRefs": [
+          "ethereum:0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc",
+          "base:0x03bd1feb4b9be3d968d2cff39422da310a8b2f31"
+        ],
+        "capabilities": [
+          "rate-limit"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0x33333333bd7045f1a601a1e289d7ab21036fb5ef",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "none-detected",
+        "failureDomainKeys": [
+          "safe:base:0x33333333bd7045f1a601a1e289d7ab21036fb5ef"
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 74594799,
+        "sources": [
+          {
+            "label": "3Jane contract addresses",
+            "url": "https://docs.3jane.xyz/developers/addresses.md"
+          },
+          {
+            "label": "USD3 pool on Base",
+            "url": "https://basescan.org/address/0xe3da422e0752de84925a6483e124c5bcd71c3cde"
+          }
+        ],
+        "evidence": "getDynamicConfig() on both pools names this Safe as rate-limit admin and fee admin, so it can change the limits without the timelock. It is 3-of-5 with the same owners on both chains, no modules and no guard."
+      }
+    ]
+  },
   "oracleRisk": {
     "tier": "privileged-internal-pricing",
     "role": "coin-price-feed",

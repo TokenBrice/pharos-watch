@@ -45,6 +45,7 @@ export const V9_CONTAGION_BUNDLED_PREFIXES: readonly string[] = [
   "shared/lib/measured-execution-deployment-policies.ts",
   "shared/lib/methodology-versions/safety-score.ts",
   "shared/lib/methodology-versions/current-version.json",
+  "shared/lib/onchain-supply-excluded-representations.ts",
   "shared/lib/p4-exit-route-",
   "shared/lib/peg-reference-trust.ts",
   "shared/lib/peg-score.ts",

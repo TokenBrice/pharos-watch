@@ -190,7 +190,7 @@ const DUAL_INDEX_FREEZE_EVENT_FAMILY: readonly BlacklistEventDef[] = [
 ];
 
 /** WLFI-specific destroy events that live only on the USD1/U contracts, not on
- * shared dual-index-freeze implementations (FDUSD, EURI). */
+ * shared dual-index-freeze implementations (FDUSD on Arbitrum, EURI). */
 const WLFI_FREEZE_DESTROY_EVENTS: readonly BlacklistEventDef[] = [
   {
     signature: "FrozenAccountDrained(address,address,uint256)",
@@ -219,6 +219,21 @@ const WLFI_FREEZE_DESTROY_EVENTS: readonly BlacklistEventDef[] = [
 const USD1_EVENT_FAMILY: readonly BlacklistEventDef[] = [
   ...DUAL_INDEX_FREEZE_EVENT_FAMILY,
   ...WLFI_FREEZE_DESTROY_EVENTS,
+];
+
+// StablecoinV3's recoverFrozenFunds moves a frozen balance to the token owner. Supply
+// does not change, so it is a destroy only in the FrozenFundsReallocated sense: the
+// frozen account loses the tokens.
+const FDUSD_RECOVERY_EVENT_FAMILY: readonly BlacklistEventDef[] = [
+  ...DUAL_INDEX_FREEZE_EVENT_FAMILY,
+  {
+    signature: "FrozenFundsRecovered(address,address,uint256)",
+    topicHash: "0xedcd49030ac6d3af7cca7623917ba88f408bb1e8fa6980db52293707ef6c4601",
+    eventType: "destroy",
+    hasAmount: true,
+    addressTopicIndex: 2,
+    amountDataIndex: 0,
+  },
 ];
 
 // --- RLUSD event definitions (Ripple StablecoinUpgradeableV2 contract) ---
@@ -556,6 +571,7 @@ const BLACKLIST_EVENT_FAMILIES: Record<BlacklistEventFamilyId, readonly Blacklis
   paxg: PAXG_EVENT_FAMILY,
   pyusd: PYUSD_EVENT_FAMILY,
   "dual-index-freeze": DUAL_INDEX_FREEZE_EVENT_FAMILY,
+  "fdusd-recovery": FDUSD_RECOVERY_EVENT_FAMILY,
   usd1: USD1_EVENT_FAMILY,
   rlusd: RLUSD_EVENT_FAMILY,
   usdtb: USDTB_EVENT_FAMILY,

@@ -14,7 +14,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "Centrifuge V3 supports native burn-and-mint share bridging between EVM networks through Spoke. The Pharos route binds the Ethereum pool/share class through Centrifuge Spoke and its configured LayerZero and Chainlink CCIP transports; signer, cap and incident claims remain unresolved. X Layer and Arc are reviewed EVM burn/mint spokes of the same Ethereum hub/share class. Stellar is represented by the issuer-identified Ethereum escrow and is not additional native stock. The bridge guide explicitly excludes Solana and Stellar as target networks, so the Solana mint's transfer architecture remains unresolved despite verified mint and freeze authorities.",
+    "summary": "Centrifuge V3 supports native burn-and-mint share bridging between EVM networks through Spoke. The Pharos route binds the Ethereum pool/share class through Centrifuge Spoke and its configured LayerZero and Chainlink CCIP transports; signer, cap and incident claims remain unresolved. X Layer and Arc are reviewed EVM burn/mint spokes of the same Ethereum hub/share class. Stellar shares are a copy of JTRSY held in an Ethereum escrow the issuer identifies, so they add no supply; how that route is controlled is not yet reviewed. The bridge guide explicitly excludes Solana and Stellar as target networks, so the Solana mint's transfer architecture remains unresolved despite verified mint and freeze authorities.",
     "reviewedAt": "2026-07-24",
     "reviewer": "Codex bridge route review; Kimi P2 control cohort dc-4 (lead dai-makerdao); Codex V9 runtime supply audit",
     "confidence": "verified",
@@ -472,6 +472,40 @@
           "protocol:centrifuge-v3",
           "contract:arc:0x40528a15450a9347e4459cdce8fa79ef08eed4b4"
         ]
+      },
+      {
+        "id": "stellar:CBHOEKLWTB6HR2A3IXHIIMQG5FOXWXS6EG4Q5YJDRPMXPCX7M24CYR2O",
+        "destinationChain": "stellar",
+        "contractAddress": "CBHOEKLWTB6HR2A3IXHIIMQG5FOXWXS6EG4Q5YJDRPMXPCX7M24CYR2O",
+        "protocol": "Centrifuge Stellar escrow-backed JTRSY deployment; route review pending",
+        "issuanceModel": "unknown",
+        "routeClass": "unknown",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "unknown",
+        "scope": "unknown",
+        "reviewDisposition": "unresolved",
+        "reviewNote": "Centrifuge's deployment registry lists this Stellar contract. Three Soroban RPC operators returned the same contract state at ledger 66163570 (2026-12-24): symbol JTRSY, 18 decimals and total supply 4,547,091.586899. Ethereum escrow 0x528d8682856e201f014eb63eee519d489dfaf25d held 4,547,091.586898 JTRSY at Ethereum block 26699731, so the Stellar shares are already inside Ethereum supply. The contract source and the rules that tie minting to the escrow are not published, so the route stays unresolved.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 66163570,
+        "sources": [
+          {
+            "label": "Centrifuge protocol deployments",
+            "url": "https://docs.centrifuge.io/developer/protocol/deployments/"
+          },
+          {
+            "label": "Soroban RPC contract instance read at ledger 66163570",
+            "url": "https://mainnet.sorobanrpc.com"
+          },
+          {
+            "label": "JTRSY contract on stellar.expert",
+            "url": "https://stellar.expert/explorer/public/contract/CBHOEKLWTB6HR2A3IXHIIMQG5FOXWXS6EG4Q5YJDRPMXPCX7M24CYR2O"
+          },
+          {
+            "label": "JTRSY balance of the Ethereum escrow",
+            "url": "https://etherscan.io/token/0x8c213ee79581ff4984583c6a801e5263418c4b86?a=0x528d8682856e201f014eb63eee519d489dfaf25d"
+          }
+        ]
       }
     ],
     "controls": [
@@ -517,6 +551,50 @@
           }
         ],
         "evidence": "Safety unknowns campaign 2026-11-06 \u2014 k-cfg. Separate control observation reviewed 2026-11-06: exact-slot Alchemy Account Archive getAccountInfo(base64, slot=466100000, commitment=finalized) for JTRu97Z4oduVwfVBWdf1fSAz8h7CBBPqEo4Jco9fZPj and BUo4FKP1hSAZ1zcNGzJHTS1V9zcQM8fzUFpYj1NboRK4, each bracketed by matching finalized getBlock headers, binds block hash 7A1LndoD6qnDiMVtR4VcEsf41wSdfY7omKHARMrfYrma and time 2026-11-06T11:54:34Z. The mint is owned by TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb, initialized, six decimals, raw supply 0. Mint authority, freeze authority, permanent delegate and metadata authorities decode to BUo4. The authority is on the Ed25519 curve, System-owned, non-executable and zero-data: an external on-chain signature authority, not the previously observed Squads PDA or an SPL multisig account. This supersedes only the current controller binding; the October route observations remain historical evidence. The mint-authority field establishes the token mint permission; the freeze and permanent-delegate fields are retained observations, not a complete execution inventory. The bridge-mint vocabulary does not establish the unresolved transfer architecture. Off-chain key custody, human approval quorum, executable-program/source equivalence, complete reachable powers, liability/legal impairment, caps and incident state remain unproved. Observed zero token supply is not a materialSupplyShare or absence-of-risk claim."
+      },
+      {
+        "id": "jtrsy-stellar-soroban-admin",
+        "label": "JTRSY Stellar contract administrator",
+        "routeRefs": [
+          "stellar:CBHOEKLWTB6HR2A3IXHIIMQG5FOXWXS6EG4Q5YJDRPMXPCX7M24CYR2O"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "upgrade",
+          "pause"
+        ],
+        "controllerChain": "stellar",
+        "controllerAddress": "GABYBMYEJIQWRINN27MLGXW3LQP3IH22VECAZ33YHO5SNYKCWIP5NI4U",
+        "authorityType": "eoa",
+        "canRaiseCap": "unknown",
+        "capDescription": "The deployed code has mint, burn, force_burn, pause and upgrade functions and no function that sets a supply cap. Its source is not published.",
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "eoa:stellar:GABYBMYEJIQWRINN27MLGXW3LQP3IH22VECAZ33YHO5SNYKCWIP5NI4U"
+        ],
+        "routeChecks": {
+          "signingModel": "Single Ed25519 signer (weight 1, thresholds 0/0/0 on Stellar Horizon).",
+          "pausersAdminsUpgraders": "The contract state names this account as Admin. The code includes grant_role, revoke_role, pause, unpause, force_burn and upgrade."
+        },
+        "observedAt": "2026-12-24",
+        "observedBlock": 66163570,
+        "sources": [
+          {
+            "label": "Soroban RPC contract instance read at ledger 66163570",
+            "url": "https://mainnet.sorobanrpc.com"
+          },
+          {
+            "label": "JTRSY contract on stellar.expert",
+            "url": "https://stellar.expert/explorer/public/contract/CBHOEKLWTB6HR2A3IXHIIMQG5FOXWXS6EG4Q5YJDRPMXPCX7M24CYR2O"
+          },
+          {
+            "label": "Stellar Horizon administrator account",
+            "url": "https://horizon.stellar.org/accounts/GABYBMYEJIQWRINN27MLGXW3LQP3IH22VECAZ33YHO5SNYKCWIP5NI4U"
+          }
+        ],
+        "evidence": "At ledger 66163570 the contract instance stored Admin = GABYBMYEJIQWRINN27MLGXW3LQP3IH22VECAZ33YHO5SNYKCWIP5NI4U, the account that also administers JAAA on Stellar. Its code hash is 6365e9fc6983253bd858a36e8e2f8cb6d527ab1ec7a7a85ea6d206cc8f38d7e0."
       }
     ],
     "scopedQuestions": [

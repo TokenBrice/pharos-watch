@@ -740,10 +740,13 @@ const issuerNativeLiabilityScopeSchema = z
     evidenceRef: z.string().trim().min(1),
     included: z.array(z.object({
       chain: z.string().trim().min(1),
+      /** Exact deployment, required on every entry of a chain that hosts more than one. */
+      address: z.string().trim().min(1).optional(),
       reader: z.enum(LIABILITY_SUPPLY_READER_VALUES),
     }).strict()).min(1),
     excluded: z.array(z.object({
       chain: z.string().trim().min(1),
+      address: z.string().trim().min(1).optional(),
       relation: z.enum(LIABILITY_SCOPE_EXCLUSION_RELATION_VALUES),
       backedBy: z.string().trim().min(1).optional(),
       reason: z.string().trim().min(1),
@@ -752,12 +755,14 @@ const issuerNativeLiabilityScopeSchema = z
   })
   .strict()
   .superRefine((scope, ctx) => {
-    const seen = new Set<string>();
-    for (const chain of [...scope.included, ...scope.excluded].map((entry) => entry.chain)) {
-      if (seen.has(chain)) {
+    const seen = new Map<string, Set<string | undefined>>();
+    for (const [index, { chain, address }] of [...scope.included, ...scope.excluded].entries()) {
+      const addresses = seen.get(chain);
+      // One included deployment per chain; a repeat must name distinct addresses throughout.
+      if (addresses && (index < scope.included.length || !address || addresses.has(undefined) || addresses.has(address))) {
         ctx.addIssue({ code: "custom", message: `chain ${chain} is classified more than once` });
       }
-      seen.add(chain);
+      seen.set(chain, (addresses ?? new Set()).add(address));
     }
   });
 

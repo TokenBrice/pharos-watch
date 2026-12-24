@@ -20,6 +20,7 @@ import { toTokenUnits } from "@shared/lib/math";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import type { SupplyObservationProvenance } from "@shared/types/supply";
 import {
+  CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS,
   getOnchainSupplyHoldReason,
   isKinesisWrapperSupplyId,
   isProviderBackfillFencedByNativeCutover,
@@ -309,7 +310,7 @@ function selectHistoricalEvmRoster(meta: Pick<(typeof PSI_ELIGIBLE_STABLECOINS)[
   if (single) return [{ contract: single }];
   const plan = REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id];
   const legs = selectCuratedAggregateOnchainSupplyProbeContracts(meta);
-  if (!plan || !legs || plan.canonicalSupplyChain != null || plan.excludedRepresentations != null || plan.escrowResidual != null ||
+  if (!plan || !legs || plan.canonicalSupplyChain != null || CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS[meta.id] != null || plan.escrowResidual != null ||
     plan.excludedBalances != null || plan.nativeWorkflow != null || plan.aggregateContracts?.some((leg) => leg.reader != null)) return null;
   return legs.every(({ contract }) => onchainSupplyProbeFamily(contract) === "evm")
     ? legs.map(({ contract, config }) => ({ contract, allowZeroSupply: config.allowZeroSupply }))

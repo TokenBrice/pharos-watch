@@ -387,6 +387,8 @@ const LiveReserveLiabilityScopeMetadataSchema = /* @__PURE__ */ (() => z.discrim
     includedChains: z.array(z.string()),
     excludedChains: z.array(z.object({
       chain: z.string(),
+      /** Set when the chain hosts more than one deployment. */
+      address: z.string().optional(),
       relation: z.string(),
       backedBy: z.string().optional(),
       reason: z.string(),

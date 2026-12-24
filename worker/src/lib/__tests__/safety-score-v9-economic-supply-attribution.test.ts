@@ -810,6 +810,18 @@ describe("reviewed same-chain provider partition", () => {
     expect(futureReview.unreviewedRouteSupplyShare).toBeCloseTo(0.08, 8);
   });
 
+  it.each(["usdt-tether", "tusd-trueusd"])("matches the %s catalog and splits its reviewed row by observed supply", id => {
+    const review = REVIEWED_PROVIDER_CHAIN_PARTITIONS.get(id)!;
+    const clockSec = review.reviewedAtSec + 60;
+    expect(deriveReviewedProviderChainPartition({
+      review, meta: ACTIVE_META_BY_ID.get(review.assetId)!, clockSec, supplyUsd: 100,
+      observations: review.deployments.map((row, index) => ({
+        deploymentKey: row.routeId, rawTokenUnits: `${index ? 4 : 1}${"0".repeat(row.decimals)}`, decimals: row.decimals,
+        blockNumber: "100", blockHash: `0x${"a".repeat(64)}`, observedAtSec: clockSec, status: "accepted",
+      })),
+    })?.map(row => row.supplyUsd)).toEqual([20, 80]);
+  });
+
   it.each<Mutation<ReturnType<typeof chainFixture>>>([
     ["missing", input => input.observations.pop()],
     ["duplicate", ({ observations }) => { observations[1] = { ...observations[0]! }; }],

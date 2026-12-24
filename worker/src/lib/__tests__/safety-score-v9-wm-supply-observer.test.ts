@@ -741,7 +741,7 @@ describe("Centrifuge reviewed deployment observer", () => {
   it("captures the complete EVM and Solana burn/mint inventory atomically", async () => {
     const attribution = await observe();
     expect(attribution).not.toBeNull();
-    expect(attribution!.deployments).toHaveLength(currentJtrsyCoin.contracts.length);
+    expect(attribution!.deployments).toHaveLength(currentJtrsyCoin.contracts.filter(({ chain }) => chain !== "stellar").length);
     expect(attribution!.deployments.reduce((sum, r) => sum + r.currentSupplyUsd, 0)).toBe(AGGREGATE_SUPPLY_USD);
     expect(attribution!.deployments.filter((r) => r.rawSupply === "0"))
       .toEqual(["arc", "base", "solana", "xlayer"].map(chainId => expect.objectContaining({ chainId, currentSupplyUsd: 0 })));

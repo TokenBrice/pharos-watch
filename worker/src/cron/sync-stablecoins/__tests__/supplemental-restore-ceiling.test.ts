@@ -20,7 +20,7 @@ import {
   reviewedOnchainSupplyHoldFields,
   withholdUnclockedCarriedSupply,
 } from "../shared";
-import { getOnchainSupplyHoldReason } from "@shared/lib/onchain-supply-probe";
+import { CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS, getOnchainSupplyHoldReason } from "@shared/lib/onchain-supply-probe";
 
 const NOW_SEC = 1_780_000_000;
 
@@ -74,10 +74,10 @@ describe("mergeSupplementalLastKnownGood carry-forward ceiling", () => {
   it("bootstraps BUIDL before native carry", () => {
     const id = "buidl-blackrock";
     const native = asset({ id, symbol: "BUIDL", supplySource: "onchain-total-supply", supplyObservedAt: NOW_SEC,
-      circulating: { peggedUSD: 900 }, chainCirculating: Object.fromEntries(
+      circulating: { peggedUSD: 1000 }, chainCirculating: Object.fromEntries(
         metaFor(id).contracts!.map(c => [CHAIN_META[c.chain].name, { current: 100 }])) });
     const legacy = asset({ ...native, supplySource: "defillama", supplyRestored: true, supplyObservedAt: NOW_SEC - 60,
-      circulating: { peggedUSD: 800 }, chainCirculating: { ...native.chainCirculating, Tempo: { current: null } },
+      circulating: { peggedUSD: 900 }, chainCirculating: { ...native.chainCirculating, Tempo: { current: null } },
       supplyChainGuard: { reason: "supply-chain-dropout", status: "chains-unavailable", partialCoverage: true, chains: [{
         chainLabel: "Tempo", listCurrentUsd: null, baselineUsd: 100, baselineObservedAt: NOW_SEC - 60,
         baselineSource: "seed", resolution: "unavailable",
@@ -98,7 +98,9 @@ describe("mergeSupplementalLastKnownGood carry-forward ceiling", () => {
   });
   it.each(["usg-tangent", "usyc-hashnote", "jtrsy-anemoy"].map(metaFor))(
     "restores only bounded native supply for preferred $id", (meta) => {
-      const labels = [...new Set(meta.contracts!.map((contract) => CHAIN_META[contract.chain].name))];
+      const labels = [...new Set(meta.contracts!
+        .filter(({ address }) => !CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS[meta.id]?.some((copy) => copy.address === address))
+        .map((contract) => CHAIN_META[contract.chain].name))];
       for (const [source, age, admitted] of [
         ["coingecko-fallback", 60, false],
         ["onchain-total-supply", 60, true],

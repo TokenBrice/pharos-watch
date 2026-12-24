@@ -10,6 +10,7 @@ import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime
 import { supplyAttributionPinMaxAgeSec, V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import reviewedEconomicSupplyPlans from "@shared/data/safety-score-v9/supply-attribution-reviews-v1.json";
 import { isFixedDecimalDeployment } from "@shared/lib/deployment-amounts";
+import { CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS } from "@shared/lib/onchain-supply-excluded-representations";
 import type { BridgeRouteRiskProfile } from "@shared/types/stablecoin-meta-control-schemas";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { escrowBackingAccounts, ReviewedEconomicSupplyPlanEnvelopeSchema, ReviewedEconomicSupplyPlanSchema, ReviewedEconomicDeploymentPartitionSchema, ReviewedProviderChainPartitionSchema, type ReviewedProviderChainPartition, type ReviewedEconomicSupplyPlan, type ReviewedEconomicDeploymentPartition, type EconomicSupplyObservation, type EconomicSupplyReference } from "@shared/types/safety-score-v9-supply-attribution";
@@ -395,12 +396,23 @@ function routeAddress(routeId: string): string | null {
   return separator <= 0 || separator === routeId.length - 1 ? null : routeId.slice(separator + 1);
 }
 
+/** Routes and contracts whose stock is additive. An escrowed copy is already counted in its canonical register. */
+export function additiveSupplyDeployments<Route extends { id: string }, Contract extends { chain: string; address: string }>(
+  assetId: string,
+  meta: { contracts?: readonly Contract[]; bridgeRouteRisk?: { routes?: readonly Route[] } } | undefined,
+) {
+  const escrowed = new Set((CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS[assetId] ?? [])
+    .map(({ chain, address }) => normalizeDeploymentId(`${chain}:${address}`)));
+  return {
+    routes: (meta?.bridgeRouteRisk?.routes ?? []).filter((route) => !escrowed.has(normalizeDeploymentId(route.id))),
+    contracts: (meta?.contracts ?? []).filter(({ chain, address }) => !escrowed.has(normalizeDeploymentId(`${chain}:${address}`))),
+  };
+}
+
 export function buildReviewedDeploymentRouteInventory(
   assetId: string,
 ): ReviewedDeploymentRouteInventory | null {
-  const meta = WORKER_ACTIVE_META_BY_ID.get(assetId);
-  const routes = meta?.bridgeRouteRisk?.routes ?? [];
-  const contracts = meta?.contracts ?? [];
+  const { routes, contracts } = additiveSupplyDeployments(assetId, WORKER_ACTIVE_META_BY_ID.get(assetId));
   if (routes.length === 0 || routes.length !== contracts.length) return null;
   if (contracts.some(contract => !isFixedDecimalDeployment(contract))) return null;
 
@@ -541,8 +553,7 @@ function reviewedDeploymentInventoryValidationError(
 ): string | null {
   if (assetId === "wm-m0") return null;
   const identities = CENTRIFUGE_BURN_MINT_DEPLOYMENT_IDENTITIES[assetId];
-  const meta = WORKER_ACTIVE_META_BY_ID.get(assetId);
-  const routes = meta?.bridgeRouteRisk?.routes ?? [];
+  const { routes } = additiveSupplyDeployments(assetId, WORKER_ACTIVE_META_BY_ID.get(assetId));
   if (!identities || routes.length !== inventory.routes.length) {
     return `unsupported reviewed deployment attribution asset ${assetId}`;
   }
@@ -1508,7 +1519,7 @@ export function hasCompleteEligibleProviderSupply(input: {
   if (unreconciledProviderDestination(assetId, providerRows)) return false;
   const rows = canonicalEligibleProviderSupply(providerRows);
   if (!rows) return false;
-  const routes = meta.bridgeRouteRisk?.routes ?? [];
+  const { routes, contracts } = additiveSupplyDeployments(assetId, meta);
   if (routes.length === 0) return false;
   const plan = REVIEWED_ECONOMIC_SUPPLY_PLANS.get(assetId);
   const inventory = plan && buildReviewedEconomicDeploymentInventory(assetId, plan, meta);
@@ -1525,7 +1536,7 @@ export function hasCompleteEligibleProviderSupply(input: {
     routesPerChain.set(chain, (routesPerChain.get(chain) ?? 0) + 1);
   }
   if ([...routesPerChain.values()].some(count => count !== 1)) return false;
-  for (const contract of meta.contracts ?? []) {
+  for (const contract of contracts) {
     const chain = resolveChainId(contract.chain);
     if (!chain || !rows.has(chain) || !routes.some(route => resolveChainId(route.destinationChain) === chain &&
       normalizeAddress(chain, route.contractAddress) === normalizeAddress(chain, contract.address))) return false;

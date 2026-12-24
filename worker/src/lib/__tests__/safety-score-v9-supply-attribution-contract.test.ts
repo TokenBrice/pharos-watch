@@ -364,7 +364,7 @@ describe("Centrifuge burn/mint deployment supply attribution contract", () => {
   it("binds each supported asset to its complete official inventory", () => {
     expect(
       buildReviewedDeploymentRouteInventory("jtrsy-anemoy")!.routes,
-    ).toHaveLength(currentJtrsyCoin.contracts.length);
+    ).toHaveLength(currentJtrsyCoin.contracts.filter(({ chain }) => chain !== "stellar").length);
 
     const attribution = deriveCentrifuge();
     expect(attribution).not.toBeNull();

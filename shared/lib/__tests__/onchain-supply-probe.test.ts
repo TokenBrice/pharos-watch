@@ -107,7 +107,7 @@ function expectEveryLegRequired(meta: StablecoinMeta) {
 
 describe("curated on-chain supply paths", () => {
   it.each([
-    { id: "buidl-blackrock", chains: ["ethereum", "ethereum", "bsc", "optimism", "arbitrum", "avalanche", "polygon", "solana", "aptos", "tempo"], zero: [] },
+    { id: "buidl-blackrock", chains: ["ethereum", "ethereum", "bsc", "optimism", "arbitrum", "avalanche", "polygon", "solana", "aptos", "tempo", "adi"], zero: [] },
     { id: "usyc-hashnote", chains: ["ethereum", "bsc", "solana", "arc"], zero: ["arc"] },
     { id: "jtrsy-anemoy", chains: ["ethereum", "base", "arbitrum", "avalanche", "plume", "bsc", "monad", "solana", "pharos", "xlayer", "arc"], zero: ["arbitrum", "solana", "xlayer", "arc"] },
     { id: "syrupusdg-maple", chains: ["ethereum", "robinhood", "arbitrum", "ink", "solana", "xlayer"], zero: ["ink", "solana", "xlayer"], canonical: "ethereum" },
@@ -135,14 +135,16 @@ describe("curated on-chain supply paths", () => {
     { id: "dgld-gold-token-sa", chains: ["ethereum", "base", "solana"], zero: [] },
     { id: "jpym-mento", chains: ["celo", "monad"], zero: [], canonical: "celo" },
     { id: "asusdf-astherus", chains: ["bsc"], zero: [] },
-    { id: "mxnb-juno", chains: ["ethereum", "polygon", "arbitrum", "avalanche", "base", "arc"], zero: [] },
+    { id: "mxnb-juno", chains: ["ethereum", "polygon", "arbitrum", "avalanche", "base", "solana", "arc"], zero: [] },
+    { id: "usd3-3jane", chains: ["ethereum", "base"], zero: ["base"], canonical: "ethereum" },
     { id: "witry-brix", chains: ["ethereum", "megaeth", "robinhood"], zero: ["robinhood"], canonical: "ethereum" },
   ])("requires the complete reviewed NAV roster and accounting policy for $id", ({ id, chains, zero, canonical }) => {
     const meta = TRACKED_META_BY_ID.get(id)!;
     const selected = selectCuratedAggregateOnchainSupplyProbeContracts(meta);
     expect(selected?.map(({ config }) => config.chain)).toEqual(chains);
     expect(selected?.map(({ contract }) => contract).sort((a, b) => a.chain.localeCompare(b.chain)))
-      .toEqual([...meta.contracts!].sort((a, b) => a.chain.localeCompare(b.chain)));
+      .toEqual(meta.contracts!.filter(({ address }) => !CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS[id]?.some((row) => row.address === address))
+        .sort((a, b) => a.chain.localeCompare(b.chain)));
     expect(selected?.filter(({ config }) => config.allowZeroSupply).map(({ config }) => config.chain)).toEqual(zero);
     expect(CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS[id]).toBe(canonical);
     expect(hasRuntimeOnchainSupplyPath(meta)).toBe(true);

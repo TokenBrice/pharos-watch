@@ -14,7 +14,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "BUIDL has issuer-native Securitize share classes on the reviewed tracked chains, including Tempo. Wormhole provides external messaging for issuer-controlled burn-and-reissue transfers, not wrapped representations or local issuance; no Wormhole lane for Tempo was identified.",
+    "summary": "BUIDL has issuer-native Securitize share classes on the reviewed tracked chains, including Tempo and ADI Chain. Wormhole provides external messaging for issuer-controlled burn-and-reissue transfers, not wrapped representations or local issuance; no Wormhole lane for Tempo or ADI Chain was identified.",
     "reviewedAt": "2026-07-13",
     "reviewer": "Codex bridge route review",
     "confidence": "verified",
@@ -303,6 +303,36 @@
           {
             "label": "CoinGecko BUIDL platform metadata (tempo entry, accessed 2026-10-30)",
             "url": "https://api.coingecko.com/api/v3/coins/blackrock-usd-institutional-digital-liquidity-fund?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false"
+          }
+        ]
+      },
+      {
+        "id": "adi:0xe19e59c741ccf63238cb72f260e009e5d49150ce",
+        "destinationChain": "adi",
+        "contractAddress": "0xe19e59c741ccf63238cb72f260e009e5d49150ce",
+        "protocol": "Securitize",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Securitize's deployment feed lists this exact token on ADI Chain with six decimals, no bridge address and no Wormhole chain ID. At ADI block 2325918 (2026-12-24T10:20:52Z) two RPC operators read 299,763.23 BUIDL issued to one wallet. It is a locally issued Securitize share class, not a copy of shares held on another chain.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 2325918,
+        "sources": [
+          {
+            "label": "Securitize BUIDL deployment feed (ADI entry, accessed 2026-12-24)",
+            "url": "https://public-feed.securitize.io/asset-info?symbol=BUIDL"
+          },
+          {
+            "label": "ADI Foundation: BUIDL launch on ADI Chain (2026-12-15)",
+            "url": "https://6ix.com/news/adi-foundation-announces-launch-of-blackrocks-buidl-on-adi-chain"
+          },
+          {
+            "label": "ADI Chain BUIDL token",
+            "url": "https://explorer.adifoundation.ai/address/0xe19e59c741ccf63238cb72f260e009e5d49150ce"
           }
         ]
       }

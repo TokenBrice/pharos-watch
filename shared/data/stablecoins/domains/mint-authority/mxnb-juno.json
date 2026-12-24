@@ -288,6 +288,60 @@
           }
         ],
         "evidence": "At Arc block 37781569, isMinter(this address) returned true on the token. The verified FiatTokenMintBurnOFTAdapter mints on LayerZero messages from peer chains and burns on outgoing transfers. Its owner() and LayerZero delegate are EOA 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739, which is also masterMinter. Each EVM receive route requires 4 DVNs and no optional DVN."
+      },
+      {
+        "label": "MXNB Solana wallet minter",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "chain": "solana",
+        "address": "8hNDzzfSo8e3ivccihmjPMZkRPj9e3X93JttdSmY5EiE",
+        "deploymentRefs": [
+          "solana:FbvEGABKDRgbkDpsmeFAGqACXaVu9w4CYK9rx9jtBNnh"
+        ],
+        "canRaiseCap": true,
+        "capDescription": "The mint has no maximum supply.",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 485370197,
+        "sources": [
+          {
+            "label": "MXNB supported networks",
+            "url": "https://mxnb.mx/en-US/transparency"
+          },
+          {
+            "label": "MXNB mint on Solana explorer",
+            "url": "https://explorer.solana.com/address/FbvEGABKDRgbkDpsmeFAGqACXaVu9w4CYK9rx9jtBNnh"
+          }
+        ],
+        "evidence": "Mint authority GcayETKtBJDtSDrnox36UGtER2nUvBvV8HoSSqKh6Zvi is a token multisig that needs one of two signers, and this wallet is one of them. The wallet is also the freeze authority, pause authority and permanent delegate."
+      },
+      {
+        "label": "MXNB Solana LayerZero OFT store minter",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "chain": "solana",
+        "address": "DNvzXNp5gQgdkVLxvycj88Qvuwu9XQpMi8MCq1MDhFgd",
+        "deploymentRefs": [
+          "solana:FbvEGABKDRgbkDpsmeFAGqACXaVu9w4CYK9rx9jtBNnh"
+        ],
+        "canRaiseCap": true,
+        "capDescription": "The mint has no maximum supply.",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 485370197,
+        "sources": [
+          {
+            "label": "MXNB supported networks",
+            "url": "https://mxnb.mx/en-US/transparency"
+          },
+          {
+            "label": "MXNB mint on Solana explorer",
+            "url": "https://explorer.solana.com/address/FbvEGABKDRgbkDpsmeFAGqACXaVu9w4CYK9rx9jtBNnh"
+          }
+        ],
+        "evidence": "The OFT store is the second signer of the 1-of-2 mint authority. It mints on LayerZero messages from Arbitrum. Wallet GTevd8PWXWJwgYhZwcMgs3PbV45PMksZjidutcquV5Qs administers it and can upgrade its program."
       }
     ],
     "reconciliation": "periodic",

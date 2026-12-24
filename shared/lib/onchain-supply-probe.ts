@@ -8,6 +8,7 @@ import { PUBLIC_RPC_URLS, SUPPLY_RPC_DEFAULTS } from "./chain-rpc-registry";
 import { chainSupplyReconciles } from "./chains/circulating";
 import { HYPEREVM_HISTORY_RPC_URL } from "./evm-rpc-capabilities";
 import { isFixedDecimalDeployment } from "./deployment-amounts";
+import { CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS } from "./onchain-supply-excluded-representations";
 import { isKinesisWrapperSupplyId, SUPPLY_PERIMETER_CHANGES } from "./supply-perimeter-changes";
 import { XrplIssuedCurrencyAmountSchema } from "../types/deployment-amounts";
 
@@ -394,7 +395,6 @@ interface ReviewedOnchainSupplyPlan {
   repairContracts?: readonly ReviewedOnchainSupplyDeployment[];
   preferMcap?: boolean;
   canonicalSupplyChain?: string;
-  excludedRepresentations?: readonly { chain: string; address: string; canonicalChain: string }[];
   unreadableDeployments?: readonly { chain: string; address: string }[];
   escrowResidual?: CuratedAggregateEscrowResidualConfig;
   excludedBalances?: OnChainSupplyExclusionConfig;
@@ -423,6 +423,8 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // Sum 1,656,326,891.807649: last DL stock plus its omitted Tempo leg.
   // Tempo's +12,422.08 since reviewed block 47370052 reconciles to five mints
   // before Nov 11; the list-specific exclusion remains valid for list repair.
+  // Reviewed 2026-12-24: the same issuer feed lists a six-decimal ADI Chain class,
+  // 299,763.23 at block 2325918 on two operators, with no bridge address.
   // Every zero or unreadable leg rejects the aggregate under current readers.
   // A genuinely redeemed-to-zero class requires a reviewed plan change.
   "buidl-blackrock": {
@@ -433,7 +435,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "ethereum", address: "0x6a9da2d710bb9b700acde7cb81f10f1ff8c89041" },
       { chain: "bsc" }, { chain: "optimism" }, { chain: "arbitrum" },
       { chain: "avalanche" }, { chain: "polygon" }, { chain: "solana" },
-      supplyProbeChain("aptos", { reader: "buidl-aptos" }), supplyProbeChain("tempo"),
+      supplyProbeChain("aptos", { reader: "buidl-aptos" }), ...defaultDeployments("tempo", "adi"),
     ],
   },
   "hbd-hive": { nativeWorkflow: "hive-debt" },
@@ -570,13 +572,6 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       supplyProbeChain("pharos", { allowZeroSupply: true }),
       supplyProbeChain("xlayer", { allowZeroSupply: true }),
       { chain: "arc", allowZeroSupply: true },
-    ],
-    // Reviewed 2026-10-25: Stellar's issuer metadata names its Ethereum escrow;
-    // Solana burn/Ethereum release pairs identify separate conserved custody.
-    // shortcut: remote custody stays on Ethereum, split when mixed native/escrow accounting is supported.
-    excludedRepresentations: [
-      { chain: "solana", address: "AAAJXeGjpKu7W3X4QTSU4pm1Wbj4G2LPcdg7A6xJLLyG", canonicalChain: "ethereum" },
-      { chain: "stellar", address: "CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO", canonicalChain: "ethereum" },
     ],
   },
   // Reviewed 2026-10-25: native ICL deposits and CCIP burn/mint stocks sum.
@@ -742,6 +737,16 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       supplyProbeChain("ink", { allowZeroSupply: true }),
       { chain: "solana", allowZeroSupply: true },
       supplyProbeChain("xlayer", { allowZeroSupply: true }),
+    ],
+    canonicalSupplyChain: "ethereum",
+  },
+  // USD3 is issued only on Ethereum. Reviewed 2026-12-24: CCIP lockbox 0xa035…0855 held 43,449.805008
+  // of 95,170,308.137285 (block 26699716), equal to Base's supply (block 74593421).
+  // https://docs.3jane.xyz/developers/addresses.md
+  "usd3-3jane": {
+    aggregateContracts: [
+      { chain: "ethereum" },
+      { chain: "base", allowZeroSupply: true },
     ],
     canonicalSupplyChain: "ethereum",
   },
@@ -1071,6 +1076,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       supplyProbeChain("plasma"),
     ],
     canonicalSupplyChain: "ethereum",
+    // Linea (17.11 yUSD, paused at block 32978561) stays unselected: no lockbox share is confirmed for it.
     escrowResidual: {
       escrowAddress: "0x659b5bc7f2f888db3d5901b78cdb34df270e2231",
       unattributedChainLabel: "yUSD unattributed LockBox escrow",
@@ -1411,14 +1417,15 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       ...plainDeployments("ethereum", "base", "polygon", "solana"),
     ],
   },
-  // MXNB is an independently issuer-native FiatTokenV2_2 proxy across six EVMs.
+  // MXNB is an independently issuer-native FiatTokenV2_2 proxy across six EVMs, plus a
+  // Solana Token-2022 mint with its own issuer minter (500 MXNB at slot 485370197).
   // Re-verified 2026-11-25: Ethereum 1,944,524.727714 + Polygon 36,547.877689 +
   // Arbitrum 45,764,259.249495 + Avalanche 2,306,288.787538 + Base 31,381,203.788630
   // + Arc 1,198,977.257144 (block 33065279) = 82,631,801.688210 MXNB, matching
   // CoinGecko circulating (82,631,801.68821) to the displayed unit.
   "mxnb-juno": {
     aggregateContracts: [
-      ...plainDeployments("ethereum", "polygon", "arbitrum", "avalanche", "base"),
+      ...plainDeployments("ethereum", "polygon", "arbitrum", "avalanche", "base", "solana"),
       supplyProbeChain("arc"),
     ],
   },
@@ -1669,13 +1676,6 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       supplyProbeChain("arc"),
       supplyProbeChain("ink"),
     ],
-    excludedRepresentations: [
-      { chain: "polygon", address: "0x8a037dbca8134ffc72c362e394e35e0cad618f85", canonicalChain: "ethereum" },
-      { chain: "sonic", address: "0xe715cba7b5ccb33790cebff1436809d36cb17e57", canonicalChain: "ethereum" },
-      { chain: "tempo", address: "0x20c0000000000000000000001621e21f71cf12fb", canonicalChain: "ethereum" },
-      { chain: "cardano", address: "25c5de5f5b286073c593edfd77b48abc7a48e5a4f3d4cd9d428ff93545555243", canonicalChain: "ethereum" },
-      { chain: "optimism", address: "0xdcb612005417dc906ff72c87df732e5a90d49e11", canonicalChain: "ethereum" },
-    ],
   },
   // Reviewed 2026-12-22: USAT's Ethereum OFT adapter locks every remote token. Ethereum block
   // 26688604 stock 214,767,534.5 and adapter lock 37,898,785.755779 equal Avalanche
@@ -1845,11 +1845,7 @@ export const CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS: Readonly<Record<string, 
     plan.canonicalSupplyChain ? [[id, plan.canonicalSupplyChain]] : []),
 );
 
-/** Reviewed representation stock already included in its selected native register. */
-export const CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS: Readonly<Record<string, NonNullable<ReviewedOnchainSupplyPlan["excludedRepresentations"]>>> = Object.fromEntries(
-  Object.entries(REVIEWED_ONCHAIN_SUPPLY_PLANS).flatMap(([id, plan]) =>
-    plan.excludedRepresentations ? [[id, plan.excludedRepresentations]] : []),
-);
+export { CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS };
 
 export type CuratedAggregateEscrowResidualConfig = (
   | { escrowAddress: string; escrowByChain?: never }

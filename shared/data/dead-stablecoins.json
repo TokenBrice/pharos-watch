@@ -276,6 +276,10 @@
       {
         "chain": "ethereum",
         "address": "0xa774FFB4AF6B0A91331C084E1aebAE6Ad535e6F3"
+      },
+      {
+        "chain": "smartbch",
+        "address": "0x7b2B3C5308ab5b2a1d9a94d20D35CCDf61e05b72"
       }
     ]
   },

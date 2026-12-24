@@ -3125,7 +3125,7 @@
         "proxy": {
           "isProxy": true,
           "kind": "eip1967",
-          "implementation": "0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b",
+          "implementation": "0xdd97c532fe49726111d0db1a34982128cd24a200",
           "implementationSourceVerified": true
         },
         "externalMatches": [
@@ -3138,11 +3138,11 @@
           }
         ],
         "onChain": {
-          "block": 26035746,
-          "blockHash": "0x989ed6a0d01b7cf6d7741605209efb773cb9330e468703d45ced97062e776632",
+          "block": 26700157,
+          "blockHash": "0x147de06df3ac3e26e9e6d38aa53f574b378dbb7e7f58eb02f737d3013b712a2f",
           "decimals": 18,
           "symbol": "EURCV",
-          "totalSupplyRaw": "140033562000000000000000000",
+          "totalSupplyRaw": "642710888810000000000000000",
           "hasCode": true
         }
       },
@@ -3176,7 +3176,7 @@
       },
       "zeroRecipientTransferReverts": true,
       "identityIssue": null,
-      "notes": "SG Forge SmartCoin V4 behind verified ERC1967Proxy (impl 0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b verified). transfer/transferFrom redirect sends to redemption addresses into the registrar (plain transfer, no supply change, no zero address); _transfer requires from/to != address(0) (lines 236-237) -> zero-recipient transfers revert. freeze/unfreeze only gate transfers. UUPS upgradeTo/upgradeToAndCall gated by onlyTechnical + authorizeImplementation list (recorded as upgradeability fact only). CoinGecko societe-generale-forge-eurcv platforms.ethereum matches, decimal_place 18.",
+      "notes": "SG Forge SmartCoin V4 behind verified ERC1967Proxy (impl 0xdd97c532fe49726111d0db1a34982128cd24a200 verified). transfer/transferFrom redirect sends to redemption addresses into the registrar (plain transfer, no supply change, no zero address); _transfer requires from/to != address(0) (lines 236-237) -> zero-recipient transfers revert. freeze/unfreeze only gate transfers. UUPS upgradeTo/upgradeToAndCall gated by onlyTechnical + authorizeImplementation list (recorded as upgradeability fact only). CoinGecko societe-generale-forge-eurcv platforms.ethereum matches, decimal_place 18. Re-reviewed 2026-12-24: the proxy moved from 0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b to 0xdd97c532fe49726111d0db1a34982128cd24a200 at block 26441341 (2026-11-18). Both verified sources are identical; the new deployment carries new registrar, operations and technical addresses.",
       "windows": [
         {
           "fromBlock": 26028679,
@@ -3207,8 +3207,8 @@
           "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
         }
       ],
-      "reviewedAt": "2026-09-22",
-      "reviewer": "SemA32"
+      "reviewedAt": "2026-12-24",
+      "reviewer": "Pharos implementation re-review 2026-12-24"
     },
     {
       "chainId": "ethereum",
@@ -3833,7 +3833,7 @@
         "proxy": {
           "isProxy": true,
           "kind": "eip1967",
-          "implementation": "0xa6b2c3d2910246fb0adb02e5f6b39e29026e6d50",
+          "implementation": "0x7378124a4977a16ecd0fba4631ad0feb7a1926b9",
           "implementationSourceVerified": true
         },
         "externalMatches": [
@@ -3846,11 +3846,11 @@
           }
         ],
         "onChain": {
-          "block": 26035720,
-          "blockHash": "0xb68d70afabb5d7847874e5e2e520bd417f0cf26b1225926e6307682166599053",
+          "block": 26700157,
+          "blockHash": "0x147de06df3ac3e26e9e6d38aa53f574b378dbb7e7f58eb02f737d3013b712a2f",
           "decimals": 18,
           "symbol": "FDUSD",
-          "totalSupplyRaw": "214866267100000000000000000",
+          "totalSupplyRaw": "187442599180000000000000000",
           "hasCode": true
         }
       },
@@ -3884,7 +3884,7 @@
       },
       "zeroRecipientTransferReverts": true,
       "identityIssue": null,
-      "notes": "OZ v4 ERC20Upgradeable base: _transfer requires from != 0 and to != 0 (ERC20Upgradeable.sol:236-237); _mint/_burn require nonzero account and emit Transfer(0,account,amount)/Transfer(account,0,amount) with exact amount. EIP-7598 transferWithAuthorization/receiveWithAuthorization (StablecoinV2) route through _transfer (zero-safe). freeze/unfreeze only block transfers; no admin wipe/burnFrom path. Proxy: OZ TransparentUpgradeabilityProxy, impl slot verified on-chain at pinned block.",
+      "notes": "OZ v4 ERC20Upgradeable base: _transfer requires from != 0 and to != 0 (ERC20Upgradeable.sol:236-237); _mint/_burn require nonzero account and emit Transfer(0,account,amount)/Transfer(account,0,amount) with exact amount. EIP-7598 transferWithAuthorization/receiveWithAuthorization (StablecoinV2) route through _transfer (zero-safe). freeze/unfreeze only block transfers; no admin wipe/burnFrom path. StablecoinV3 (since block 26649004, 2026-12-17) adds owner-only recoverFrozenFunds, which moves a frozen balance to the owner through _transfer with a normal Transfer and no supply change; mint and burn are unchanged from StablecoinV2. Proxy: OZ TransparentUpgradeabilityProxy, impl slot verified on-chain at pinned block. From the upgrade to block 26700157 the zero-address Transfer net equals the change in totalSupply exactly.",
       "windows": [
         {
           "fromBlock": 26028679,
@@ -3915,8 +3915,8 @@
           "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
         }
       ],
-      "reviewedAt": "2026-09-22",
-      "reviewer": "SemA11"
+      "reviewedAt": "2026-12-24",
+      "reviewer": "Pharos implementation re-review 2026-12-24"
     },
     {
       "chainId": "ethereum",
@@ -9617,7 +9617,7 @@
         "proxy": {
           "isProxy": true,
           "kind": "eip1967",
-          "implementation": "0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b",
+          "implementation": "0xdd97c532fe49726111d0db1a34982128cd24a200",
           "implementationSourceVerified": true
         },
         "externalMatches": [
@@ -9630,11 +9630,11 @@
           }
         ],
         "onChain": {
-          "block": 26035728,
-          "blockHash": "0x13f6b0820817a9d57346f89ed29acb2b5c687dec43142414a851a31693983826",
+          "block": 26700157,
+          "blockHash": "0x147de06df3ac3e26e9e6d38aa53f574b378dbb7e7f58eb02f737d3013b712a2f",
           "decimals": 18,
           "symbol": "USDCV",
-          "totalSupplyRaw": "10557061000000000000000000",
+          "totalSupplyRaw": "8753736000000000000000000",
           "hasCode": true
         }
       },
@@ -9668,7 +9668,7 @@
       },
       "zeroRecipientTransferReverts": true,
       "identityIssue": null,
-      "notes": "OZ v4.7 ERC1967Proxy at token address; impl SmartCoin V4 (verified, 18 files). EIP-1967 slot read at pinned block matches 0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b. SmartCoin itself is UUPS with a two-operator upgrade gate. OZ v4 _transfer requires from/to != 0 (ERC20Upgradeable.sol:236-237); redemption-address redirect in transfer/transferFrom moves funds to registrar with a normal Transfer (SmartCoin.sol:274-306), never a zero-address one. Societe Generale–FORGE CoinVertible V4. Redemption-address redirect only reroutes balances (no supply effect).",
+      "notes": "OZ v4.7 ERC1967Proxy at token address; impl SmartCoin V4 (verified, 18 files). EIP-1967 slot read at pinned block matches 0xdd97c532fe49726111d0db1a34982128cd24a200. SmartCoin itself is UUPS with a two-operator upgrade gate. OZ v4 _transfer requires from/to != 0 (ERC20Upgradeable.sol:236-237); redemption-address redirect in transfer/transferFrom moves funds to registrar with a normal Transfer (SmartCoin.sol:274-306), never a zero-address one. Societe Generale–FORGE CoinVertible V4. Redemption-address redirect only reroutes balances (no supply effect). Re-reviewed 2026-12-24: the proxy moved from 0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b to 0xdd97c532fe49726111d0db1a34982128cd24a200 at block 26441393 (2026-11-18). Both verified sources are identical; the new deployment carries new registrar, operations and technical addresses.",
       "windows": [
         {
           "fromBlock": 26028679,
@@ -9699,8 +9699,8 @@
           "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
         }
       ],
-      "reviewedAt": "2026-09-22",
-      "reviewer": "SemA33"
+      "reviewedAt": "2026-12-24",
+      "reviewer": "Pharos implementation re-review 2026-12-24"
     },
     {
       "chainId": "ethereum",

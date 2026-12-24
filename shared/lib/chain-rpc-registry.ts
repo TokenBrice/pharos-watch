@@ -157,6 +157,8 @@ export const SUPPLY_RPC_DEFAULTS = {
   // block-hash reads verified 2026-12-07 (#1630). Kept out of PUBLIC_RPC_URLS
   // (state-only; no archive/log capability inferred).
   "elysium": { rpcUrl: "https://rpc.elysium.kinetiq.xyz" },
+  // Keyless ADI Chain endpoints; eth_chainId (36900) and hash-pinned BUIDL totalSupply() verified 2026-12-24.
+  "adi": { rpcUrl: "https://rpc.adifoundation.ai", fallbackRpcUrl: "https://adi.drpc.org" },
 } as const;
 
 // V9 reviewed Centrifuge reads use rpc1, not the supply profile's monadinfra.

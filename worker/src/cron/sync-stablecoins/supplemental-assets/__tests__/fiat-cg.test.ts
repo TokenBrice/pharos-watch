@@ -235,7 +235,7 @@ describe("fetchFiatCoinGeckoTokens", () => {
     });
     expect(asset).not.toHaveProperty("chainPartition");
     expect(asset).not.toHaveProperty("supplyUnavailableReason");
-    expect(asset.circulating?.peggedUSD).toBeCloseTo((meta === usyc ? 2_010_000_000 : 3_910_000_006) * 1.14, meta === usyc ? 6 : 4);
+    expect(asset.circulating?.peggedUSD).toBeCloseTo((meta === usyc ? 2_010_000_000 : 3_910_000_007) * 1.14, meta === usyc ? 6 : 4);
     expect(asset.circulating?.peggedUSD).not.toBe(coinGeckoCap);
     expect(asset.chainCirculating?.Ethereum?.current).toBeCloseTo((meta === usyc ? 1_900_000_000 : 3_800_000_000) * 1.14, 6);
     expect(asset.chainCirculating?.BSC?.current).toBeCloseTo(100_000_000 * 1.14, 6);
