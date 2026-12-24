@@ -69,7 +69,7 @@ export function runInheritance(rows: PegSummaryCoin[], meta: Record<string, Test
 
 export const G5_ANCHOR_ID = "gusd-gemini";
 // DEX-only active coin (no redemption backstop) so DEX quarantine yields genuine excluded-a-b exit unavailability.
-export const G5_R1_QUARANTINED_DEX_ID = "mai-qidao";
+export const G5_R1_QUARANTINED_DEX_ID = "msusd-metronome";
 export const G5_R2_ERRATUM_ID = "reusd-resupply";
 export const G5_R3_DUST_SUSPENDED_ID =
   ACTIVE_STABLECOINS.find((c) => !c.flags.navToken && getRedemptionBackstopConfig(c.id)?.routeSuspension)?.id ?? "vnxau-vnx";
