@@ -1057,7 +1057,7 @@ describe("Hermetica USDh reserve on Stacks", () => {
     expect(await read({ "get-redeem-fee": `0x${uint(5)}`, "get-whitelist": wallet(20) })).toMatchObject({ feeBps: 25, allInFeeBps: 26 });
   });
   it("records a switched-off route as closed and an empty reserve as a measured zero", async () => {
-    for (const off of [{ "check-is-enabled": "0x08010000" }, { "get-redeem-enabled": "0x04" }, { "check-is-supported-asset": "0x04" }]) {
+    for (const off of [{ "check-is-enabled": "0x08010000" }, { "get-redeem-enabled": "0x04" }, { "check-is-supported-asset": "0x04" }] as Record<string, string>[]) {
       expect(await read(off)).toMatchObject({ capacityRaw: 0n, capacityState: "closed", routeStatus: "paused" });
     }
     expect(await read({ "get-balance": `0x07${uint(0)}` })).toMatchObject({ capacityRaw: 0n, capacityState: "measured", routeStatus: "degraded" });
