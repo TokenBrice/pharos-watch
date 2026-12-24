@@ -246,8 +246,9 @@ export async function buildRedemptionBackstopEntry(
       cache.updatedAt <= now && now - cache.updatedAt <= STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC
       ? { outputAssetKey: outputKey, priceUsd: outputPrice.priceUsd, observedAt: outputPrice.observedAtSec }
       : null;
-  // Safety reads the payout discount in whole basis points, so the sale must fit after rounding it up.
-  const payoutRetention = Math.floor((executableObserverValuation?.priceUsd ?? 1) * 10_000) / 10_000;
+  // Safety rounds the payout discount to whole basis points, so the sale must fit at the real price and at the rounded one.
+  const payoutPrice = executableObserverValuation?.priceUsd ?? 1;
+  const payoutRetention = Math.min(payoutPrice, Math.round(payoutPrice * 10_000) / 10_000);
   const affordableSale = quotedObservation?.sales?.find((sale) => sale.capacityRaw === 0n || redemptionAllInCostBps(
     sale.allInFeeBps ?? 0, payoutRetention, SAME_NOTIONAL_EXIT_REQUEST_POLICY.maxCostBps) <= SAME_NOTIONAL_EXIT_REQUEST_POLICY.maxCostBps);
   const directObservation = quotedObservation && affordableSale
@@ -624,7 +625,13 @@ export async function buildRedemptionBackstopEntry(
     loadPreviousRoutes: async () => {
       try {
         const { map } = await selectAdmittedRedemptionBackstopRun(db, new Set([stablecoinId]));
-        return map[stablecoinId]?.capacityProfile?.exitRouteObservations ?? [];
+        // A redemption that is not open, or newer admitted terms that are dearer or smaller than the older exit, end the hold.
+        const { canUseCapacity, canUseFee, evidenceObservedAt, immediateRedeemableUsd, immediateRedeemableRatio, redemptionFeeBps } = liveMetadata;
+        const liveUsd = canUseCapacity ? immediateRedeemableUsd ?? (immediateRedeemableRatio ?? Infinity) * (supplyUsd ?? 0) : Infinity;
+        const liveFeeBps = canUseFee ? redemptionFeeBps ?? 0 : 0;
+        return (map[stablecoinId]?.capacityProfile?.exitRouteObservations ?? []).filter(({ allInCostBps, executableUsd, executionCertificate }) =>
+          !(liveRouteStatusImpaired || (evidenceObservedAt != null && evidenceObservedAt > (executionCertificate?.source.timestamp ?? 0) &&
+            (liveFeeBps > (allInCostBps ?? 0) || liveUsd < executableUsd))));
       } catch (error) {
         logWorkerEventArgs("lib", "warn", `[redemption-backstop] No previous vault reading to hold for ${stablecoinId}`, error);
         return null;
