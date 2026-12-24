@@ -43,6 +43,7 @@ const {
   isSplittableLogRangeError,
   usableCcipRpcEndpoints,
   fetchEvmRpcBatchDetailed,
+  evmRpcUrlsForCalls,
   fetchEvmMulticall3Aggregate3AtBlock,
   fetchEvmBlockHeader,
   fetchEvmBlockHeaderAtTag,
@@ -430,6 +431,18 @@ describe("evm-rpc helpers", () => {
     const urls = ["https://rpc.malformed", "https://rpc.error-envelope", "https://rpc.unavailable"];
     await expect(fetchEvmRpcBatch("gnosis", chainInfoCalls(), { extraRpcUrls: urls, maxRetries: 0 })).resolves.toBeNull();
     expect(attemptedUrls()).toEqual(urls);
+  });
+
+  it("never leaves a pinned endpoint, and lists only endpoints able to serve every read", async () => {
+    queueRpcResponses(null, null);
+    const [only, read] = ["https://secondary.example", { method: "eth_call", params: [{}, canonicalBlock()] }];
+    const pinned = { extraRpcUrls: primaryAndSecondary(), onlyRpcUrl: only, maxRetries: 0 };
+    expect(await fetchEvmRpcBatchDetailed("gnosis", chainInfoCalls().slice(0, 1), pinned)).toBeNull();
+    expect(await fetchEvmBlockNumber("gnosis", pinned)).toBeNull();
+    expect(attemptedUrls()).toEqual([only, only]);
+    const chainRpcs = chainRpcsWith("rootstock", [dwellirEndpoint("https://a.dwellir.example"), registryEndpoint("https://b.example")]);
+    expect(evmRpcUrlsForCalls("rootstock", [read], { chainRpcs })).toEqual(["https://a.dwellir.example", "https://b.example"]);
+    expect(evmRpcUrlsForCalls("rootstock", [read, { method: "eth_estimateGas", params: [] }], { chainRpcs })).toEqual(["https://b.example"]);
   });
 
   it.each([false, true])("preserves per-call errors in detailed batches (noBatch=%s)", async noBatch => {

@@ -79,9 +79,20 @@ export const SafetyScoreV9MechanismReviewOverlaySchema = z
         ratio: z.number().finite().nonnegative(),
         rationale: z.string().trim().min(1),
         sourceUrl: z.string().url(),
+        /** Clock of the reading, when it is not the review date of the whole overlay. */
+        measuredAt: StrictIsoDateOrUtcInstantSchema.optional(),
       })
       .strict()
       .nullable()
+      .optional(),
+    /** Why a published ratio below 1 is not a shortfall. It covers no ratio under `downToRatio`. */
+    ratioBelowOneReason: z
+      .object({
+        downToRatio: z.number().positive().max(1),
+        rationale: z.string().min(1),
+        sourceUrl: z.string().url(),
+      })
+      .strict()
       .optional(),
     venueShares: z
       .array(
@@ -130,6 +141,9 @@ export const SafetyScoreV9MechanismReviewOverlaySchema = z
     if (overlay.collateralizationMeasurement && !sourceUrls.has(overlay.collateralizationMeasurement.sourceUrl)) {
       issue(ctx, ["collateralizationMeasurement", "sourceUrl"], "Collateralization measurement sourceUrl must match an overlay source");
     }
+    if (overlay.ratioBelowOneReason && !sourceUrls.has(overlay.ratioBelowOneReason.sourceUrl)) {
+      issue(ctx, ["ratioBelowOneReason", "sourceUrl"], "Ratio reason sourceUrl must match an overlay source");
+    }
     for (const [componentKey, component] of Object.entries(overlay.components)) {
       if (component.review !== undefined) {
         const componentUrls = new Set(component.review.sources.map(source => source.url));
@@ -164,3 +178,32 @@ export const SafetyScoreV9MechanismReviewOverlayEnvelopeSchema = reviewedAssetCo
 export type SafetyScoreV9MechanismReviewOverlay = z.infer<
   typeof SafetyScoreV9MechanismReviewOverlaySchema
 >;
+
+/** Rounding and quote noise. A gap this small is neither a shortfall nor a stale haircut. */
+const COLLATERALIZATION_RATIO_TOLERANCE = 0.005;
+
+/** MUSD (Mezo) is exempt by name until its review records the reason for its ratio (#2785). */
+const RATIO_REASON_PENDING: ReadonlySet<string> = new Set(["meusd-mezo"]);
+
+/**
+ * Coins whose recorded or live collateral ratio is below 1 while Backing carries
+ * neither a haircut that covers it nor a recorded reason (#2785).
+ */
+export function uncoveredCollateralizationRatios(
+  overlays: readonly SafetyScoreV9MechanismReviewOverlay[],
+  liveRatioById: ReadonlyMap<string, number> = new Map(),
+): { assetId: string; source: "recorded" | "live"; ratio: number; haircutRatio: number | null }[] {
+  const overlayById = new Map(overlays.map((overlay) => [overlay.assetId, overlay]));
+  const ratios = [
+    ...overlays.map(({ assetId, metrics }) => ({ assetId, source: "recorded" as const, ratio: metrics.collateralizationRatio })),
+    ...[...liveRatioById].map(([assetId, ratio]) => ({ assetId, source: "live" as const, ratio })),
+  ];
+  return ratios.flatMap(({ assetId, source, ratio }) => {
+    if (ratio == null || ratio >= 1 - COLLATERALIZATION_RATIO_TOLERANCE || RATIO_REASON_PENDING.has(assetId)) return [];
+    const overlay = overlayById.get(assetId);
+    const haircutRatio = overlay?.collateralizationMeasurement?.ratio ?? null;
+    if (haircutRatio !== null && haircutRatio - ratio <= COLLATERALIZATION_RATIO_TOLERANCE) return [];
+    if (overlay?.ratioBelowOneReason && ratio >= overlay.ratioBelowOneReason.downToRatio) return [];
+    return [{ assetId, source, ratio, haircutRatio }];
+  });
+}

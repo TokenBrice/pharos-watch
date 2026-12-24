@@ -4,6 +4,7 @@ import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-fre
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getExecutableRedemptionObserver, observeExecutableRedemptionRoute } from "../redemption-backstop-capacity/observers/executable-redemption-observers";
 import { resolveCoinContractAddress } from "../reserve-observation/evm";
+import type { ExitProviderFailure } from "../exit-execution/erc4626-instant";
 import { observeReviewedExitExecutionRoutes } from "../exit-execution/runtime";
 import { buildExitOutputPriceById } from "../report-cards-snapshot";
 import {
@@ -63,6 +64,7 @@ import type { StablecoinsCachePayload } from "../stablecoins-cache";
 
 type RedemptionSourceOptions = RedemptionBackstopBuildOptions & {
   onDirectObserverExecution?: (event: DirectObserverExecutionEvent) => void;
+  onExitProviderFailure?: (failure: ExitProviderFailure) => void;
 };
 
 function redemptionFiatReferences(payload: StablecoinsCachePayload, updatedAt: number, now: number): RedemptionFiatReferenceContext {
@@ -593,6 +595,7 @@ export async function buildRedemptionBackstopEntry(
   const executionRoutes = await observeReviewedExitExecutionRoutes({
     assetId: stablecoinId, circulatingUsd: supplyUsd, clockSec: now, db, signal: options.signal, rpcOptions: options.rpcOptions,
     stablecoinsCache: options.stablecoinsCache, envelope: options.exitExecutionEnvelope, reviews: options.exitExecutionReviews,
+    onProviderFailure: options.onExitProviderFailure,
   });
   if (executionRoutes.observations.length > 0) {
     const routeObservations = [...(finalizedEntry.capacityProfile?.exitRouteObservations ?? [])];

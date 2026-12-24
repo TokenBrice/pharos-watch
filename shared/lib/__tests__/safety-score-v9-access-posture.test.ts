@@ -6,7 +6,7 @@ import {
   type V9AccessPostureAssetFacts,
 } from "../safety-score-v9/access-posture";
 import { V9_CANDIDATE_POLICY_V1, loadV9MethodologyPolicy } from "../safety-score-v9/policy";
-import { missing, notApplicable, requiredKnown, stale } from "./safety-score-v9-fixtures.test-support";
+import { boundedUnknown, missing, notApplicable, requiredKnown, stale } from "./safety-score-v9-fixtures.test-support";
 import { evaluateV9AccessLookthrough, resolveV9AccessClaimGraph } from "../safety-score-v9/access-lookthrough";
 import { makeAccessGraph } from "./safety-score-v9-access-lookthrough.test-support";
 
@@ -222,6 +222,14 @@ describe("Safety Score v9 access posture", () => {
     expect(upstream.freezeExposure).toBe("upstream");
     expect(possible.freezeExposure).toBe("possible");
     expect(unknown.freezeExposure).toBe("unknown");
+  });
+
+  it.each([
+    ["possible", boundedUnknown("blacklist"), "possible"], ["none", requiredKnown("blacklist"), "none-known"], ["possible", stale("blacklist"), "direct"],
+  ] as const)("lets only a current freeze review (%s) outrank control capabilities", (reach, status, expected) => {
+    const bridgePause = facts([control("bridge:pause", "bridge", ["freeze"], { scope: "deployment" })]);
+    expect(evaluateV9AccessPosture(args({ facts: bridgePause, freezeReviews: [] })).freezeExposure).toBe("direct");
+    expect(evaluateV9AccessPosture(args({ facts: bridgePause, freezeReviews: [{ source: "blacklist", status, reach }] })).freezeExposure).toBe(expected);
   });
 
   it("treats reviewed immutable protocol machinery as immutable alongside peripheral bridges", () => {

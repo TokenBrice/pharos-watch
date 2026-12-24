@@ -12,7 +12,14 @@ import type { ReserveSlice } from "@shared/types/reserves";
 import type { V9ExtensionRegistryMeta } from "../safety-score-v9/extension";
 import { buildSafetyScoreV9Candidate } from "../safety-score-v9/candidate";
 import { makeV9FixedInput } from "../../test-helpers/v9-fixed-input";
-import { fixtureChainSupply } from "./fixtures/safety-score-v9-full-registry-input";
+import { createNativeSafetyScoreV9FullRegistryInput, fixtureChainSupply } from "./fixtures/safety-score-v9-full-registry-input";
+import { normalizeSafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
+
+/** Cards for every active asset, for the nightly registry-wide sweeps. */
+export function compileFullRegistryCards() {
+  const fixedInput = normalizeSafetyScoreV9CompilerInput(createNativeSafetyScoreV9FullRegistryInput());
+  return buildSafetyScoreV9Candidate({ fixedInput, publishedAtSec: fixedInput.clockSec }).candidate.cards;
+}
 
 export const LIVE_RESERVES_CONFIG: NonNullable<V9ExtensionRegistryMeta["liveReservesConfig"]> = {
   adapter: "curated-validated",

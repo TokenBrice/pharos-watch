@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import mechanismReviewOverlaysAsset from "@shared/data/safety-score-v9/mechanism-review-overlays-v1.json";
 import xdaiMetaSource from "@shared/data/stablecoins/coins/xdai-gnosis.json";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
+import { isMechanismOverlayCurrent } from "@shared/lib/safety-score-v9/evidence";
 import { evaluateV9Backing } from "@shared/lib/safety-score-v9/archetypes";
 import { V9_MECHANISM_FIELDS } from "@shared/lib/safety-score-v9/mechanism-fields";
 import { V9MechanismRiskReviewSchema } from "@shared/types/safety-score-v9-backing";
@@ -19,7 +20,6 @@ import {
   getSafetyScoreV9MechanismReviewedUnavailableComponents as reviewedUnavailableComponents,
   getSafetyScoreV9MechanismOverlayEvidence as mechanismOverlayEvidence,
   MechanismReviewOverlaySchema,
-  isMechanismOverlayCurrent,
   SAFETY_SCORE_V9_MECHANISM_REVIEW_OVERLAYS_DIGEST,
   type MechanismReviewOverlay,
 } from "../safety-score-v9/extension-mechanism";
@@ -274,6 +274,9 @@ describe("buildMechanismReview", () => {
         evidenceRefIds: ["extension-evidence:mechanism:collateralization:lvusd-leverup:monad:88937390"],
       },
     });
+    const datedReading = { ...overlay.collateralizationMeasurement!, measuredAt: "2026-07-19T06:00:00Z" };
+    expect(expandOverlayReview({ ...overlay, collateralizationMeasurement: datedReading }).collateralizationMeasurement?.measuredAt)
+      .toBe("2026-07-19T06:00:00Z");
     const input = {
       ...backingAsset([exposure({
         key: "usdc",

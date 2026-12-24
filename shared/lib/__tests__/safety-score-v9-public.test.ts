@@ -909,11 +909,11 @@ describe("Safety Score v9 public projection", () => {
     Object.assign(i.trace, {
       baseAssetScore: 91.8, deploymentAdjustedScore: 88.8, preCapScore: 88.8, finalScore: 80,
       deploymentAdjustments: [{ signalKey: "signal:material-bridge:high:bridge-a", sourceSignalKeys: ["signal:material-bridge:high:bridge-a"], exposureKey: "deployment:bridge-a", riskEventKey: "bridge-failure:a", failureDomainKey: "bridge-a", nominalExposureShare: 0.1, exposureShare: 0.1, exposedScore: 61.8, scoreBefore: 91.8, scoreAfter: 88.8, adjustmentPoints: 3, reason: "Ten percent of supply inherits bridge failure risk." }],
-      unresolvedDeploymentSignals: [{ signalKey: "signal:material-bridge:medium:bridge-b", exposureKey: "deployment:bridge-b", riskEventKey: "bridge-failure:b", failureDomainKeys: ["bridge-b"], economicLossScope: "deployment", exposedScore: 75, exposureShare: null, reason: "Bridge supply share is unresolved." }],
+      unresolvedDeploymentSignals: [{ signalKey: "signal:material-bridge:medium:bridge-b", exposureKey: "deployment:bridge-b", riskEventKey: "bridge-failure:b", failureDomainKeys: ["bridge-b"], economicLossScope: "deployment", exposedScore: 74.99999999999829, exposureShare: null, reason: "Bridge supply share is unresolved." }],
       adverseAttribution: [{ source: "structural-signal", path: "structural:material-bridge:high", message: "The measured bridge exposure lowers holder safety.", responsibility: "measured-adverse" }],
     });
     const c = pc(i);
-    expect(c.scoreTrace.deploymentRisk).toEqual({ method: "holder-slice-exposure-weighted-v2", totalAdjustmentPoints: 3, adjustments: [{ ...i.trace.deploymentAdjustments[0], modeledLossPoints: 3 }], unresolvedExposures: i.trace.unresolvedDeploymentSignals });
+    expect(c.scoreTrace.deploymentRisk).toEqual({ method: "holder-slice-exposure-weighted-v2", totalAdjustmentPoints: 3, adjustments: [{ ...i.trace.deploymentAdjustments[0], modeledLossPoints: 3 }], unresolvedExposures: [{ ...i.trace.unresolvedDeploymentSignals[0], exposedScore: 75 }] });
     expect(c.scoreTrace.adverseAttribution).toEqual({ semantics: "causal-measured-adverse-v1", items: i.trace.adverseAttribution });
   });
 

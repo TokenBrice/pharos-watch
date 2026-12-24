@@ -3,6 +3,7 @@ import {
   projectV9MechanismProfile,
   type V9MechanismProfileComponentProjection,
 } from "@shared/lib/safety-score-v9/mechanism-profiles";
+import { isMechanismOverlayCurrent, MECHANISM_OVERLAY_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { compareText } from "@shared/lib/safety-score-v9/primitives";
 import { resolveV10ScopedAssuranceFragments, shouldApplyV10ReserveReportScope } from "@shared/lib/safety-score-v9/reserve-scope";
@@ -267,7 +268,7 @@ export function expandOverlayReview(
   review.collateralizationMeasurement = measurement
     ? {
         ratio: measurement.ratio,
-        measuredAt: overlay.reviewedAt,
+        measuredAt: measurement.measuredAt ?? overlay.reviewedAt,
         measurementId: measurement.measurementId,
         sourceUrl: measurement.sourceUrl,
         status: {
@@ -355,18 +356,7 @@ const MECHANISM_REVIEW_OVERLAYS = createReviewedAssetRegistry({
   rows: mechanismEnvelope.overlays, schema: SafetyScoreV9MechanismReviewOverlaySchema, path: "mechanismReviews.overlays",
 });
 
-// Reviewed claims expire from their original evidence pin. Date-only reviews
-// wait until their UTC day has elapsed; exact UTC instants admit immediately.
-// Invalid or expired reviews retain the conservative compiler path (VER2-004).
-const MECHANISM_OVERLAY_MAX_AGE_SEC =
-  V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.mechanismOverlayMaxAgeSec;
 const DAY_SEC = 86_400;
-
-export function isMechanismOverlayCurrent(overlay: Pick<MechanismReviewOverlay, "reviewedAt">, clockSec: number): boolean {
-  const reviewedAtSec = parseIsoDateOrUtcInstantSec(overlay.reviewedAt);
-  return clockSec >= reviewAdmissionSec(overlay.reviewedAt)
-    && reviewedAtSec + MECHANISM_OVERLAY_MAX_AGE_SEC > clockSec;
-}
 
 /** A family label, inherited ticker, or reserve total cannot establish a holder claim. */
 export function hasAdmittedSafetyScoreV9NativeFamily(

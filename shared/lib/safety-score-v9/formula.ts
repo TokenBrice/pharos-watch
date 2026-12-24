@@ -1004,6 +1004,7 @@ export function scoreV9Input(
     deploymentAdjustments:
       scopedRisk?.adjustments.map((adjustment) => ({
         ...adjustment,
+        exposedScore: roundTo(adjustment.exposedScore, 4),
         scoreBefore: roundTo(adjustment.scoreBefore, 4),
         scoreAfter: roundTo(adjustment.scoreAfter, 4),
         adjustmentPoints: roundTo(adjustment.adjustmentPoints, 4),

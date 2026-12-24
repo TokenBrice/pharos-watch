@@ -16,11 +16,12 @@ procedure every Tuesday at 05:45 UTC and on manual dispatch from `main` with the
 deploy pipeline's Cloudflare credentials. The `sweep` job requires
 `refs/heads/main` before checkout or credential use, so a feature-branch dispatch
 skips it. It updates or creates the "Safety Score curation expiry sweep" issue
-with registry counts, both artifact links and all eight generator statuses on its
+with registry counts, both artifact links and all nine check statuses on its
 `Command status` and `Process status` lines. The issue groups open tasks by asset
 and owner domain, then summarizes 14-day renewals by UTC week, asset and family
 with the earliest deadlines. It also excerpts sentinel verdicts, live-withheld
-results, reserve expiries and the DEP/RESV streams. The complete body, including
+results, reserve expiries, the DEP/RESV streams and every live reserve ratio below 1
+that has [neither a haircut nor a reason](./mechanism-overlay-evidence-standard.md#measured-collateralization). The complete body, including
 truncation marker and run footer, is capped at 60,000 UTF-8 bytes without splitting
 characters. See [Artifact hygiene](#artifact-hygiene) for retention and full reports.
 
@@ -298,7 +299,7 @@ calling a removed supplement safe. The replay artifact must carry
 `causeGapIds`, `sourceGapId`) and Exit `routes[].scoringDisposition` — and the registry
 fails closed when the evaluated set cannot supply the reasons it reads.
 
-Mechanism overlays and component reviews use their actual evidence pin, never the capture clock. Date-only reviews wait until the next UTC midnight and temporarily re-attribute the same-day admission gap `method-unsupported`; exact UTC timestamps admit at that instant, not earlier. Both retain the 365-day expiry from the original review start (`worker/src/lib/safety-score-v9/extension-mechanism.ts`).
+Mechanism overlays and component reviews use their actual evidence pin, never the capture clock. Date-only reviews wait until the next UTC midnight and temporarily re-attribute the same-day admission gap `method-unsupported`; exact UTC timestamps admit at that instant, not earlier. Both retain the 365-day expiry from the original review start (`shared/lib/safety-score-v9/evidence.ts`).
 
 Work one whole `claimGroupId` (one asset and `workType`) at a time. Read the embedded
 work-type definition and recommended skill, then verify all four boundaries:

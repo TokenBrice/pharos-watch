@@ -530,6 +530,16 @@ describe("syncRedemptionBackstops", () => {
     expect(meta).toMatchObject({ manifestHashEncoding: "stable-json-v1", v4ScoringParametersHash: "5e1ad540" });
   });
 
+  it("counts vault exits lost to RPC providers by provider and reason", async () => {
+    resolveRedemptionBackstopEntryMock.mockImplementationOnce(async (_db: unknown, asset: { id: string }, _dex: unknown, now: number, options: { onExitProviderFailure: (failure: object) => void }) => {
+      for (const [provider, exhausted] of [["b.example", false], ["a.example", false], ["a.example", true]]) options.onExitProviderFailure({ provider, reason: "no-answer", exhausted });
+      return makeResolvedSnapshot(asset.id, now, { executionRouteFailures: [{ modelId: "erc4626-instant", reason: "unread", responsibility: "producer-failed" }] });
+    });
+    const { meta } = await runSync();
+    expect(meta).toMatchObject({ exitExecutionProviderExhausted: 1, exitExecutionFailureReasons: { unread: 1 } });
+    expect(Object.entries(meta.exitExecutionProviderFailures as object)).toEqual([["a.example no-answer", 2], ["b.example no-answer", 1]]);
+  });
+
   it("hashes registry config content independently of row order without changing producer order", async () => {
     const forward = [...configuredIdsMock];
     const first = await runSync();

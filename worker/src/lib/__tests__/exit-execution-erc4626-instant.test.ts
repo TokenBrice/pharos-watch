@@ -30,7 +30,8 @@ const state = vi.hoisted(() => ({ liquidity: 1_000_000_000_000_000n, idleLiquidi
   deferIlliquid: false, escrow: false, optimisticMax: false, corruptOnlyFunded: false, zeroPreviewAt: 0n, preview: "ok",
   totalSupply: 1_000_000_000_000_000n, totalSupplyReadFails: false,
   feeGetter: "feeRecipient", feeRecipient: 3n, feeGetterChanged: false, feeBalanceFails: false, holderBurnMismatch: false, inverseOffset: 0n, outputDust: 0n,
-  blockTimestamp: null as number | null }));
+  blockTimestamp: null as number | null,
+  urls: [] as (string | undefined)[], faults: {} as Record<string, "ignored-override" | { code: number; message: string } | undefined> }));
 const initialState = { ...state };
 const word = (value: bigint) => `0x${value.toString(16).padStart(64, "0")}` as `0x${string}`;
 vi.mock("@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json", () => ({
@@ -39,14 +40,17 @@ vi.mock("@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json", () 
 vi.mock("../evm-rpc", async (importOriginal) => ({
   ...(await importOriginal<typeof EvmRpcModule>()),
   MULTICALL3_ADDRESS: "0xca11bde05977b3631167028862be2a173976ca11",
-  fetchEvmBlockNumber: async () => 100,
+  fetchEvmBlockNumber: async (_chain: string, options?: EvmRpcModule.EvmRpcOptions) => { state.urls.push(options?.onlyRpcUrl); return 100; },
   fetchEvmBlockHeader: async () => ({ number: 100, hash: state.reorg && state.headers++ > 0 ? `0x${"2".repeat(64)}` : HASH, timestamp: state.blockTimestamp ?? CLOCK }),
   fetchEvmCodeAtBlock: async () => state.code ? "0x6001" : "0x6000",
   fetchEvmStorageAtBlock: async () => word(0n),
-  fetchEvmRpcBatchDetailed: async (_chain: string, calls: { method: string; params: unknown[] }[]) => {
+  fetchEvmRpcBatchDetailed: async (_chain: string, calls: { method: string; params: unknown[] }[], options?: EvmRpcModule.EvmRpcOptions) => {
     const results: unknown[] = []; const errors: { index: number }[] = [];
+    state.urls.push(options?.onlyRpcUrl);
+    const fault = state.faults[options?.onlyRpcUrl ?? ""];
     for (const [index, call] of calls.entries()) {
       if (call.method === "eth_chainId") { results.push("0x1"); continue; }
+      if (typeof fault === "object") { errors.push({ index, ...fault }); results.push(undefined); continue; }
       const tx = call.params[0] as { data: `0x${string}`; to: string };
       const override = call.params[2] as Record<string, { stateDiff: Record<string, string> }> | undefined;
       const shares = override ? BigInt(Object.values(override[VAULT]!.stateDiff)[0]!) : 0n;
@@ -103,7 +107,7 @@ vi.mock("../evm-rpc", async (importOriginal) => ({
         [toFunctionSelector("asset()")]: state.identity ? 3n : 2n,
         [toFunctionSelector("decimals()")]: 6n,
         [toFunctionSelector("totalSupply()")]: state.totalSupply,
-        [toFunctionSelector("balanceOf(address)")]: tx.to === TOKEN ? state.idleLiquidity ?? state.liquidity : state.override === "ignored" ? 0n : shares,
+        [toFunctionSelector("balanceOf(address)")]: tx.to === TOKEN ? state.idleLiquidity ?? state.liquidity : state.override === "ignored" || fault === "ignored-override" ? 0n : shares,
         [toFunctionSelector("maxRedeem(address)")]: state.nonBinding ? 0n : quotedMaximum,
         [toFunctionSelector("maxWithdraw(address)")]: state.nonBinding ? 0n : quotedMaximum,
         [toFunctionSelector("convertToAssets(uint256)")]: amount === state.zeroPreviewAt ? 0n : amount,
@@ -288,43 +292,24 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
     state.preview = preview;
     await expect(observeErc4626InstantExit(args)).rejects.toThrow(`erc4626-${reason}`);
   });
-  it("clamps an ask larger than the issued supply to a measured lower bound of the stress ask", async () => {
-    state.totalSupply = 50_000_000_000n;
-    const point = await firstPoint();
-    expect(point).toMatchObject({
-      requestedNotionalUsd: 100_000, requestedRawInput: "100000000000", executedRawInput: "50000000000", executableUsd: 50_000,
-      certification: "exact-lower-bound", reason: "erc4626-request-clamped-to-issued-shares", outputs: [{ rawUnits: "50000000000" }],
+  it.each([
+    ["clamps an ask above the issued supply to a measured lower bound", 50_000_000_000n, null, {
+      executedRawInput: "50000000000", executableUsd: 50_000, certification: "exact-lower-bound", reason: "erc4626-request-clamped-to-issued-shares", outputs: [{ rawUnits: "50000000000" }],
       canonicalAttempt: { outcome: "completed", requestedRawInput: "50000000000", shareBalanceBefore: "50000000000", shareBalanceAfter: "0", totalSupplyBefore: "50000000000", totalSupplyAfter: "0" },
-    });
-    expect(point.executableUsd).not.toBe(point.requestedNotionalUsd);
-    expect(ExitExecutionRequestPointSchema.safeParse(point).success).toBe(true);
-  });
-  it("leaves a request at the issued supply unchanged and certifies it complete", async () => {
-    state.totalSupply = 100_000_000_000n;
+    }],
+    ["certifies a request at the issued supply complete and unchanged", 100_000_000_000n, null, {
+      executedRawInput: "100000000000", executableUsd: 100_000, certification: "exact-complete", reason: null, canonicalAttempt: { outcome: "completed", requestedRawInput: "100000000000" },
+    }],
+    ["names liquidity rather than the clamp when the vault serves less than its issuance", 50_000_000_000n, 20_000_000_000n, {
+      executedRawInput: "20000000000", executableUsd: 20_000, certification: "exact-lower-bound", reason: "erc4626-liquidity-limited", canonicalAttempt: { outcome: "reverted", requestedRawInput: "50000000000" },
+    }],
+    ["keeps a vault with no issued shares fail-closed", 0n, null, {
+      executedRawInput: "0", executableUsd: 0, outputs: [], certification: "diagnostic", reason: "erc4626-request-exceeds-issued-shares",
+    }],
+  ])("%s", async (_name, totalSupply, liquidity, expected) => {
+    Object.assign(state, { totalSupply }, liquidity === null ? {} : { liquidity });
     const point = await firstPoint();
-    expect(point).toMatchObject({
-      requestedRawInput: "100000000000", executedRawInput: "100000000000", executableUsd: 100_000,
-      certification: "exact-complete", reason: null, canonicalAttempt: { outcome: "completed", requestedRawInput: "100000000000" },
-    });
-    expect(ExitExecutionRequestPointSchema.safeParse(point).success).toBe(true);
-  });
-  it("names liquidity rather than the clamp when the vault serves less than its whole issuance", async () => {
-    state.totalSupply = 50_000_000_000n; state.liquidity = 20_000_000_000n;
-    const point = await firstPoint();
-    expect(point).toMatchObject({
-      requestedRawInput: "100000000000", executedRawInput: "20000000000", executableUsd: 20_000,
-      certification: "exact-lower-bound", reason: "erc4626-liquidity-limited",
-      canonicalAttempt: { outcome: "reverted", requestedRawInput: "50000000000" },
-    });
-    expect(ExitExecutionRequestPointSchema.safeParse(point).success).toBe(true);
-  });
-  it("keeps a vault with no issued shares fail-closed instead of certifying a clamped zero", async () => {
-    state.totalSupply = 0n;
-    const point = await firstPoint();
-    expect(point).toMatchObject({
-      requestedNotionalUsd: 100_000, requestedRawInput: "100000000000", executedRawInput: "0", executableUsd: 0,
-      outputs: [], certification: "diagnostic", reason: "erc4626-request-exceeds-issued-shares",
-    });
+    expect(point).toMatchObject({ requestedNotionalUsd: 100_000, requestedRawInput: "100000000000", ...expected });
     expect(ExitExecutionRequestPointSchema.safeParse(point).success).toBe(true);
   });
   it("fails closed when the issued-supply read is unavailable", async () => {
@@ -361,6 +346,32 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
   it.each(["unsupported", "ignored"])("rejects %s state override instead of relabelling a quote as a lower bound", async (mode) => {
     state.override = mode;
     await expect(observeErc4626InstantExit(args)).rejects.toThrow("erc4626-state-override-unsupported");
+  });
+  describe("provider failover", () => {
+    const [a, b, c, d] = ["a", "b", "c", "d"].map((host) => `https://${host}.example/key`) as [string, string, string, string];
+    const missing = { code: -32000, message: "header not found" };
+    const observe = async (faults: typeof state.faults, deadlineMs?: number) => {
+      Object.assign(state, { faults, urls: [] });
+      const failures: unknown[] = [];
+      const outcome = await observeErc4626InstantExit({ ...args, rpcOptions: { extraRpcUrls: [a, b, c, d], deadlineMs }, onProviderFailure: (row) => failures.push(row) })
+        .then((result) => result.points[0]!.certification, (error: Error) => error.message);
+      return { outcome, failures, providers: [...new Set(state.urls)] };
+    };
+    it.each([
+      ["rpc-error:-32000", missing, "exact-complete"], ["state-override-ignored", "ignored-override", "exact-complete"],
+      [null, { code: 3, message: "execution reverted" }, "erc4626-read-reverted:0x38d52e0f"],
+    ] as const)("repeats the whole observation elsewhere after %s, never after a revert", async (reason, fault, outcome) => {
+      expect(await observe({ [a]: fault })).toEqual({
+        outcome, failures: reason ? [{ provider: "a.example", reason, exhausted: false }] : [], providers: reason ? [a, b] : [a],
+      });
+    });
+    it("stops after three providers, or at the caller's deadline", async () => {
+      const faults = { [a]: missing, [b]: missing, [c]: missing };
+      expect(await observe(faults)).toMatchObject({
+        outcome: "erc4626-read-unavailable:0x38d52e0f", failures: [{ exhausted: false }, { exhausted: false }, { exhausted: true }], providers: [a, b, c],
+      });
+      expect(await observe(faults, Date.now())).toMatchObject({ failures: [{ exhausted: true }], providers: [a] });
+    });
   });
   it("quantifies a 50bps withdrawal fee in output units exactly once", async () => {
     state.feeBps = 50n;

@@ -4,6 +4,7 @@ import { sha256Hex } from "@shared/lib/sha256";
 import { ExitExecutionModelReviewSchema, type ExitExecutionCertificate, type ExitExecutionModelReview } from "@shared/types/exit-route";
 import { loadV9CandidateMethodologyPolicy } from "@shared/lib/safety-score-v9/policy";
 import { selectV9ExitStressRequest } from "@shared/lib/safety-score-v9/exit";
+import type * as EvmRpcModule from "../evm-rpc";
 import { observeErc4626InstantExit } from "../exit-execution/erc4626-instant";
 import { observeReviewedExitExecutionRoutes } from "../exit-execution/runtime";
 import * as execution from "@shared/lib/safety-score-v9/exit-execution";
@@ -28,7 +29,8 @@ const encodeResults = (...values: (bigint | `0x${string}`)[]) =>
   ]);
 const state = vi.hoisted(() => ({ approval: true, realizedMismatch: false, nativeAge: 0, nativeAnswer: 300_000_000_000n, gasFails: false, gasWrongBlock: false, ignoredOverride: false, changedShareCode: false }));
 const initialState = { ...state };
-vi.mock("../evm-rpc", () => ({
+vi.mock("../evm-rpc", async (importOriginal) => ({
+  ...(await importOriginal<typeof EvmRpcModule>()),
   MULTICALL3_ADDRESS: "0xca11bde05977b3631167028862be2a173976ca11",
   fetchEvmBlockNumber: async () => 100,
   fetchEvmBlockHeader: async () => ({ number: 100, hash: HASH, timestamp: CLOCK }),

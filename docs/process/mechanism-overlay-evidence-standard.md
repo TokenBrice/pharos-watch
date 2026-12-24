@@ -143,8 +143,9 @@ context, not direct coverage; these scope corrections do not refresh evidence da
 
 The optional collateralization measurement is a sourced reserve-to-liability
 pin, not a reserve-composition or surplus-credit claim. The compiler carries
-its source URL, evidence references, and `measuredAt` (the overlay's evidence-pin
-`reviewedAt` date or exact UTC instant); it uses the existing
+its source URL, evidence references, and `measuredAt` (the measurement's own
+`measuredAt` when authored, otherwise the overlay's evidence-pin `reviewedAt`
+date or exact UTC instant); it uses the existing
 `evidenceExpiry.mechanismOverlayMaxAgeSec` budget and the same admission rule as
 the overlay. An expired, undated, or unevidenced measurement is unknown and
 produces neither a haircut nor credit; a current measured ratio below one
@@ -160,6 +161,16 @@ wrapper-local shortfall remains chargeable. Copy the parent's `measurementId`
 unchanged when asserting the same measurement, even when an overlay review is
 re-pinned or its rationale is reworded; only a genuinely different measurement
 receives a new identity.
+
+A recorded `collateralizationRatio` more than 0.005 below 1 needs one of two records:
+a measurement whose ratio is at most 0.005 above it, or a `ratioBelowOneReason` with a
+source, a rationale and `downToRatio`, the lowest ratio the reason explains.
+`npm run check:safety-score-v9-data` enforces this for recorded ratios. The weekly
+[curation sweep](./safety-score-curation-expiry-sweep.md) applies the same rule to live
+reserve ratios through `--live-ratios` and lists the coins that fail. There an expired
+overlay or measurement no longer counts, as in Backing, and unreadable ratios fail the
+sweep. MUSD (Mezo) is
+exempt by name until its review records the reason for its ratio (#2785).
 
 ## Process requirements
 
