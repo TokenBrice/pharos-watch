@@ -79,7 +79,7 @@ const ICP_CANISTER_ID_RE = /^[a-z2-7]{5}(-[a-z2-7]{5}){3}-[a-z2-7]{3}$/;
  */
 export const EEARN_SUI_COIN_TYPE = "0x34469c8accdd673df02600265cbbad3688577f0e716866e257f88d448d463492::eearn::EEARN";
 
-export type OnchainSupplyProbeFamily = "evm" | "solana" | "movement" | "aptos" | "starknet" | "icp" | "sui" | "stellar" | "xrpl" | "xpr";
+export type OnchainSupplyProbeFamily = "evm" | "solana" | "movement" | "aptos" | "starknet" | "icp" | "sui" | "stellar" | "xrpl" | "xpr" | "tron";
 
 const NON_EVM_PROBE_FAMILY_BY_CHAIN: Readonly<Record<string, OnchainSupplyProbeFamily>> = {
   solana: "solana",
@@ -90,6 +90,7 @@ const NON_EVM_PROBE_FAMILY_BY_CHAIN: Readonly<Record<string, OnchainSupplyProbeF
   stellar: "stellar",
   xrpl: "xrpl",
   xpr: "xpr",
+  tron: "tron",
 };
 
 /** Owner-reviewed current-token-stock perimeter; pending/retired claims are separate diagnostics. */
@@ -1540,6 +1541,18 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "ethereum", allowZeroSupply: true },
     ],
   },
+  // KGST, reviewed 2026-12-24 (#2813): the issuer mints and burns on both chains, so the two stocks add up.
+  // 764,364,946 on BNB Chain (block 141245743) and 61,460,952 on Tron (solidified block 89151119), two
+  // operators each. The issuer's 2-of-5 Safe owns the BNB token and receives every new mint, so what it
+  // still holds (1,998) is not counted (DEC-20261224-1). CoinGecko's cap covered BNB Chain only.
+  "kgst-kyrgyz-som": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "bsc", excludedHolders: ["0xb94f9247bd181fc9aca4d8694fb3774ed99be5d5"] },
+      { chain: "tron", allowZeroSupply: true, rpcUrl: "https://tron-rpc.publicnode.com", fallbackRpcUrl: "https://api.trongrid.io" },
+    ],
+  },
   // PAXG is issuer-native on Ethereum, Solana, Base and Robinhood Chain. The Ethereum LayerZero
   // OFTWrapper 0xd09ede557ef195983c9544a5724046fbd6e8a3c6 is a burn/mint
   // SupplyController (approvalRequired false; balanceOf 0), so Ethereum
@@ -2237,6 +2250,8 @@ export function onchainSupplyProbeFamily(
         && extra === undefined && XrplIssuedCurrencyAmountSchema.safeParse({ currency, issuer, value: "0" }).success
         ? "xrpl" : null;
     }
+    case "tron":
+      return /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(contract.address) ? "tron" : null;
     case "xpr":
       return /^[a-z1-5.]{1,12}$/.test(contract.address) ? "xpr" : null;
     default:

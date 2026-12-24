@@ -132,6 +132,7 @@ Reviewed 2026-12-24 ([#2813](https://github.com/TokenBrice/pharos-watch/issues/2
 | Coin | Before | After | Chain count and basis |
 | --- | ---: | ---: | --- |
 | `xmd-metal-dollar` | $795,690 | $2.07M | 2,150,119.55 on XPR Network and 328.05 on Ethereum, [each with its own treasury](https://metaldollar.com/networks). |
+| `kgst-kyrgyz-som` | $8.62M | $9.31M | 764,362,948 on BNB Chain, without the 1,998 the issuer's Safe holds, and 61,460,952 on Tron, issued apart. |
 
 ## Provider perimeters
 

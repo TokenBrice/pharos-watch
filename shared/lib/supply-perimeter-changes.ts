@@ -610,6 +610,13 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://metaldollar.com/networks",
     marketWide: false,
   },
+  {
+    stablecoinId: "kgst-kyrgyz-som",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["bsc", "tron"],
+    evidenceUrl: "https://tronscan.org/#/token20/TN3cfcFhLrdNZhMdHZVZ4z2XFWb7uB9CXg",
+    marketWide: false,
+  },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
   // tokenized fund shares from the cutover without restating pre-cutover core-stablecoins-v1
   // history; provider-sourced /api/stablecoin-charts may still include llamaId fund shares while

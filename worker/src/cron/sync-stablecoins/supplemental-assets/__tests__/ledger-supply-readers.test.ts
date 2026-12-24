@@ -1,4 +1,8 @@
+import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { encodeFunctionResult, pad, parseAbi, toHex } from "viem/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import * as evmRpc from "../../../../lib/evm-rpc";
+import { fetchCuratedAggregateOnChainMcap } from "../onchain-supply";
 import { fetchXprSupply } from "../xpr-supply";
 
 const URLS = ["https://a.test", "https://b.test"];
@@ -9,7 +13,18 @@ const read = (fetcher: ReturnType<typeof vi.fn>) => {
   vi.stubGlobal("fetch", fetcher);
   return fetchXprSupply("xmd.token", "XMD", 6, new AbortController().signal, URLS);
 };
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+const nowSec = () => Math.floor(Date.now() / 1000);
+/** Reads a whole plan: every EVM leg returns `evmRaw`, every other leg goes through `fetcher`. */
+const readPlan = (id: string, evmRaw: (address: string, data: string) => bigint, fetcher: ReturnType<typeof vi.fn>) => {
+  vi.spyOn(console, "info").mockImplementation(() => {});
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.spyOn(evmRpc, "fetchEvmBlockNumber").mockResolvedValue(100);
+  vi.spyOn(evmRpc, "fetchEvmBlockHeader").mockResolvedValue({ number: 100, hash: `0x${"1".repeat(64)}`, timestamp: nowSec() - 20 });
+  vi.spyOn(evmRpc, "fetchEvmUint256AtBlock").mockImplementation(async (_chain, address, data) => evmRaw(address, data));
+  vi.stubGlobal("fetch", fetcher);
+  return fetchCuratedAggregateOnChainMcap(TRACKED_META_BY_ID.get(id)!, 1, undefined, new AbortController().signal);
+};
 
 describe("XPR Network supply", () => {
   it("reads the head clock first, then every digit of the supply", async () => {
@@ -37,4 +52,30 @@ describe("XPR Network supply", () => {
     const fetcher = vi.fn(async (url: string) => (url.endsWith("get_info") ? head() : stats(supply)));
     await expect(read(fetcher)).rejects.toThrow();
   });
+});
+
+describe("Tron supply", () => {
+  const word = (value: bigint) => pad(toHex(value), { size: 32 });
+  const packet = (raw: bigint, decimals: bigint, age = 60) => Response.json({ result: { result: true }, constant_result: [encodeFunctionResult({
+    abi: parseAbi(["function aggregate((address target, bytes callData)[] calls) view returns (uint256 blockNumber, bytes[] returnData)"]),
+    functionName: "aggregate", result: [89151119n, [word(raw), word(decimals), word(BigInt(nowSec() - age))]],
+  }).slice(2)] });
+  const E18 = 10n ** 18n;
+  const kgst = (fetcher: ReturnType<typeof vi.fn>) =>
+    readPlan("kgst-kyrgyz-som", (_address, data) => (data.startsWith("0x70a08231") ? 5n : 105n) * E18, fetcher);
+
+  it("adds the solidified Tron stock to BNB Chain and leaves out the issuer's Safe", async () => {
+    const fetcher = vi.fn(async (url: string) => (url.startsWith("https://tron-rpc.publicnode.com/walletsolidity/")
+      ? Response.json({ result: { result: false } }) : packet(7n * E18, 18n)));
+    const supply = await kgst(fetcher);
+    expect(supply).toMatchObject({ nativeSupply: 107, supplySource: "onchain-circulating-supply", observedAtKind: "pinned-state",
+      chainCirculating: { BSC: { current: 100 }, Tron: { current: 7 } } });
+    expect(fetcher.mock.calls.at(-1)![0]).toBe("https://api.trongrid.io/walletsolidity/triggerconstantcontract");
+    expect((await kgst(vi.fn(async () => packet(0n, 18n))))?.nativeSupply).toBe(100);
+  });
+
+  it.each([["other decimals", () => packet(7n, 6n)], ["a stale state", () => packet(7n, 18n, 301)], ["no result", () => Response.json({})]])(
+    "withholds the whole coin on %s", async (_label, response) => {
+      expect(await kgst(vi.fn(async () => response()))).toBeNull();
+    });
 });

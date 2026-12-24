@@ -62,6 +62,7 @@ import {
   CURATED_ONCHAIN_SUPPLY_EXCLUSIONS,
 } from "../../../lib/onchain-supply-exclusions";
 import { ERC4626_CONVERT_TO_ASSETS_SELECTOR } from "../../reserve-adapters/erc4626";
+import { fetchTronStateBoundErc20TotalSupply } from "../../reserve-adapters/onchain";
 import {
   fetchErc20TotalSupply,
   fetchIcrcLedgerTotalSupply,
@@ -512,6 +513,12 @@ interface ContractOnChainMcapResult {
   observedBlock?: EvmBlockHeader;
 }
 
+async function readClockedTronSupply(address: string, decimals: number, signal: AbortSignal, rpcUrls: readonly (string | undefined)[]) {
+  const state = await fetchTronStateBoundErc20TotalSupply(address, signal, undefined, rpcUrls.filter((url) => url != null));
+  if (state && state.decimals !== decimals) throw new OnchainSupplyValidationError("tron token decimals differ from the catalog");
+  return state && { rawSupply: state.raw, observedAt: state.observedAt };
+}
+
 async function fetchOnChainSupplyForContract(input: {
   meta: WorkerStablecoinMetaView;
   supplyContract: NonNullable<WorkerStablecoinMetaView["contracts"]>[number];
@@ -615,7 +622,9 @@ async function fetchOnChainSupplyForContract(input: {
               ? await fetchAptosSupply(supplyContract.address, decimals, supplySignal, "BUIDL")
               : family === "xpr"
                 ? await fetchXprSupply(supplyContract.address, input.meta.symbol, decimals, supplySignal, [rpcUrl, fallbackRpcUrl])
-                : undefined;
+                : family === "tron"
+                  ? await readClockedTronSupply(supplyContract.address, decimals, supplySignal, [rpcUrl, fallbackRpcUrl])
+                  : undefined;
     if (clockedSupply === null) return reject("state-clock-unavailable", undefined, "legs-unreadable");
     const stateClocked = observedBlock != null || clockedSupply != null;
     // A reviewed state-clocked leg never falls back to a run-clocked read.
