@@ -989,7 +989,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     },
     reviewedAt: "2026-12-24",
     costModel: documentedVariableFee(
-      "On December 24, 2026 the Stacks contract charged no redemption fee and applied no price adjustment to the approved wallets. Hermetica can change the fee, and can set an adjustment of up to 10% per wallet. The Stacks network fee is separate.",
+      "On December 24, 2026 the Stacks contract charged no redemption fee and applied no price adjustment to the approved wallets. Hermetica can set an adjustment of up to 10% per wallet, and a fee that is a share of that adjustment, not of the amount redeemed. The Stacks network fee is separate.",
       "formula",
     ),
     v9RouteReviewTerms: {

@@ -1054,7 +1054,9 @@ describe("Hermetica USDh reserve on Stacks", () => {
   };
   it("measures the USDCx reserve and the highest cost among approved wallets", async () => {
     expect(await read()).toMatchObject({ capacityRaw: 8_547_877_507n, capacityState: "measured", routeStatus: "open", settlementDelaySec: 0, feeBps: 0, allInFeeBps: 1 });
-    expect(await read({ "get-redeem-fee": `0x${uint(5)}`, "get-whitelist": wallet(20) })).toMatchObject({ feeBps: 25, allInFeeBps: 26 });
+    // The contract's fee is a share of the wallet's price adjustment: 5% of 10 bps, rounded up.
+    expect(await read({ "get-redeem-fee": `0x${uint(500)}`, "get-whitelist": wallet(10) })).toMatchObject({ feeBps: 11, allInFeeBps: 12 });
+    expect(await read({ "get-redeem-fee": `0x${uint(500)}` })).toMatchObject({ feeBps: 0, allInFeeBps: 1 });
   });
   it("records a switched-off route as closed and an empty reserve as a measured zero", async () => {
     for (const off of [{ "check-is-enabled": "0x08010000" }, { "get-redeem-enabled": "0x04" }, { "check-is-supported-asset": "0x04" }] as Record<string, string>[]) {

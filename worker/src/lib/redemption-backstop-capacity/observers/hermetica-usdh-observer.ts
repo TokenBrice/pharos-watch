@@ -50,7 +50,7 @@ export const observeHermeticaUsdh: ExecutableRedemptionObserverDescriptor["obser
   const flag = (value: string, label: string) =>
     value === TRUE ? true : value === FALSE ? false : fail(COIN_ID, `malformed ${label}`);
   const capacityRaw = uint(balance!, "0701", "reserve balance");
-  const feeBps = uint(redeemFee!, "01", "redeem fee");
+  const redeemFeeBps = uint(redeemFee!, "01", "redeem fee");
   // A newer redeem contract would not be read here, so a retired pair is unknown, not closed.
   if (![flag(activeV12!, "contract state"), flag(activeV13!, "contract state")].includes(true)) fail(COIN_ID, "reviewed redeem contracts are inactive");
   // Clarity tuples list their fields by name: "price-slippage" uint, then "redeemer" bool.
@@ -61,7 +61,9 @@ export const observeHermeticaUsdh: ExecutableRedemptionObserverDescriptor["obser
   });
   if (adjustments.length === 0) fail(COIN_ID, "no reviewed redeemer is still approved");
   const adjustmentBps = adjustments.reduce((max, value) => (value > max ? value : max), 0n);
-  if (feeBps + adjustmentBps > 10_000n) fail(COIN_ID, "redemption cost is out of range");
+  if (redeemFeeBps > 10_000n || adjustmentBps > 10_000n) fail(COIN_ID, "redemption cost is out of range");
+  // The contract takes its fee from the price adjustment, not from the redeemed amount.
+  const feeBps = Number(adjustmentBps + (adjustmentBps * redeemFeeBps + 9_999n) / 10_000n);
   const hqOpen = hqEnabled === "0x0703";
   if (!hqOpen && !hqEnabled!.startsWith("0x08")) fail(COIN_ID, "malformed protocol state");
   const enabled = [hqOpen, flag(redeemEnabled!, "redeem state"), flag(supported!, "asset state")].every(Boolean);
@@ -81,8 +83,8 @@ export const observeHermeticaUsdh: ExecutableRedemptionObserverDescriptor["obser
         : "Hermetica's redemption reserve holds no USDCx",
     underlyingDecimals: 6,
     settlementDelaySec: 0,
-    feeBps: Number(feeBps + adjustmentBps),
-    allInFeeBps: Math.min(Number(feeBps + adjustmentBps) + GAS_ALLOWANCE_BPS, 10_000),
+    feeBps: Math.min(feeBps, 10_000),
+    allInFeeBps: Math.min(feeBps + GAS_ALLOWANCE_BPS, 10_000),
     holderEligibility: "whitelisted-primary",
     outputAssetKeys: ["usdc-circle"],
     blockNumber,
@@ -94,7 +96,7 @@ export const observeHermeticaUsdh: ExecutableRedemptionObserverDescriptor["obser
     ],
     diagnostics: {
       outputAssetAddress: USDCX, reserve: `${HERMETICA}.redeeming-reserve-v1-2`,
-      reserveUsdcxRaw: capacityRaw.toString(), redeemFeeBps: Number(feeBps), maxWalletAdjustmentBps: Number(adjustmentBps),
+      reserveUsdcxRaw: capacityRaw.toString(), redeemFeeBps: Number(redeemFeeBps), maxWalletAdjustmentBps: Number(adjustmentBps),
       approvedReviewedRedeemers: adjustments.length,
     },
   };
