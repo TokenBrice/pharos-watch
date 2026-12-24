@@ -92,6 +92,8 @@ const REDEMPTION_GATEWAY = "0x8aeb9453ef22cb38abc7a3af9c208f65c1bfe31e";
 const INSTANT_REDEMPTION = "0xa31deebb3680a3007120e74bcbdf4df36f042a40";
 const PAYOUT_REGISTRY = "0xf788624278dc0d5b4e494f834932e6938aa2bdc3";
 const GATEWAY_INSTANT_MODE = 1;
+/** The verified redemption contract accepts at most $1,000,000 of reUSD per transaction (reviewed 2026-12-24). */
+const MAX_TRANSACTION_USD = 1_000_000;
 
 const ABI: Abi = parseAbi([
   "function balanceOf(address) view returns (uint256)",
@@ -156,8 +158,10 @@ function buildRedemption({ block, values }: Awaited<ReturnType<typeof readBook>>
   const open = mode === GATEWAY_INSTANT_MODE && !gatewayPaused && !modulePaused;
   // The payout leaves the vault only; the custody wallet refills it later.
   const payable = [daily, wallet].reduce((lowest, limit) => (limit < lowest ? limit : lowest), available);
-  return buildRedemptionSnapshotMetadata({
-    capacityUsd: open ? decimalNumberFromBigInt(payable, 18) * susdePrice : 0,
+  const availableUsd = open ? decimalNumberFromBigInt(payable, 18) * susdePrice : 0;
+  return { availableUsd, ...buildRedemptionSnapshotMetadata({
+    // The route is one atomic call, so inventory above the transaction limit cannot fill a larger request.
+    capacityUsd: Math.min(availableUsd, MAX_TRANSACTION_USD),
     capacityKind: "live-direct-bounded",
     freshnessKind: "same-run-onchain",
     sourceTimestamp: block.timestamp,
@@ -174,7 +178,7 @@ function buildRedemption({ block, values }: Awaited<ReturnType<typeof readBook>>
     feeBps: fee,
     outputAssetKeys: ["susde-ethena"],
     sourceUrls: ["https://docs.re.xyz/protocol/smart-contract-addresses.md", `https://etherscan.io/address/${REDEMPTION_GATEWAY}`],
-  });
+  }) };
 }
 
 /**
@@ -203,7 +207,7 @@ export const fetchReMetricsReserves: AdapterFn = async (_coin, config, signal, c
   const ethereum = books[0];
   const lpUsd = decimalNumberFromBigInt(ethereum.values["lp-balance"] as bigint, 18)
     * decimalNumberFromBigInt(ethereum.values["lp-virtual-price"] as bigint, 18);
-  const redemption = buildRedemption(ethereum, price("susde"));
+  const { availableUsd, redemption } = buildRedemption(ethereum, price("susde")) ?? {};
 
   return {
     slices: slicesFromValues([
@@ -233,8 +237,11 @@ export const fetchReMetricsReserves: AdapterFn = async (_coin, config, signal, c
       totalReserveUsd: offchainCapitalUsd + lpUsd + Object.values(tokenUsd).reduce((sum, value) => sum + value, 0),
       stableAssetUsd: tokenUsd.usdc + tokenUsd.usdt,
       ...verifiedFreshnessMetadata(feed.updatedAt),
-      ...(redemption ?? {}),
-      details: { observedBlocks: books.map(({ block }) => block) },
+      ...(redemption ? { redemption } : {}),
+      details: {
+        observedBlocks: books.map(({ block }) => block),
+        ...(availableUsd != null ? { redemptionAvailableUsd: availableUsd } : {}),
+      },
     },
   };
 };

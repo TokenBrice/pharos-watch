@@ -91,6 +91,7 @@ describe("fetchReMetricsReserves", () => {
   it.each([
     ["the remaining daily allowance", { "getRemainingDailyLimit()": 3n * E18 }, 6, "open"],
     ["the daily allowance of one wallet", { "getRemainingUserLimit(address)": 2n * E18 }, 4, "open"],
+    ["the limit of one transaction", { "availableBalance(address)": 9n * 10n ** 24n, "getRemainingDailyLimit()": 9n * 10n ** 24n, "getRemainingUserLimit(address)": 9n * 10n ** 24n }, 1_000_000, "open"],
     ["a paused redemption module", { "ethereum:0xa31deebb3680a3007120e74bcbdf4df36f042a40:paused()": true }, 0, "paused"],
     ["an open redemption window", { [`${GATEWAY}:currentMode()`]: 2 }, 0, "paused"],
   ])("bounds instant capacity by %s", async (_label, overrides, capacityUsd, routeStatus) => {
