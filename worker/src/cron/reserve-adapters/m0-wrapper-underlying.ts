@@ -251,7 +251,9 @@ export const fetchM0WrapperUnderlyingReserves: AdapterFn = async (coin, config, 
     const all = (values: Array<boolean | null>, closed: boolean) =>
       values.includes(null) ? null : values.every((value) => value === closed) ? closed : !closed;
     swapFacilityPaused = all(gates.map(({ gate }) => gate.paused), true);
-    swapperCanRedeem = all(gates.map(({ gate }) => gate.canSwap), false);
+    // A paused deployment's permission cannot stand in for one that another deployment denies.
+    const unpaused = gates.filter(({ gate }) => gate.paused !== true);
+    swapperCanRedeem = all((unpaused.length > 0 ? unpaused : gates).map(({ gate }) => gate.canSwap), false);
     if (params.holderExit) {
       const capacityRaw = gates.reduce((sum, { reads, gate }) => gate.paused === false && gate.canSwap === true
         ? sum + (reads.underlyingBalanceRaw < reads.totalSupplyRaw ? reads.underlyingBalanceRaw : reads.totalSupplyRaw)
@@ -261,14 +263,14 @@ export const fetchM0WrapperUnderlyingReserves: AdapterFn = async (coin, config, 
     if (swapFacilityPaused === true) {
       routeStatus = "paused";
       routeStatusReason = "M0 SwapFacility is paused for this extension route";
+    } else if (swapFacilityPaused == null || swapperCanRedeem == null) {
+      routeStatus = "unknown";
+      routeStatusReason = "Could not verify M0 SwapFacility redemption path status";
     } else if (swapperCanRedeem === false) {
       routeStatus = "cohort-limited";
       routeStatusReason = params.holderExit
         ? "M0 SwapFacility does not currently let holders swap this extension into the exit token"
         : "Configured M0 swapper cannot redeem this extension into M";
-    } else if (swapFacilityPaused == null || swapperCanRedeem == null) {
-      routeStatus = "unknown";
-      routeStatusReason = "Could not verify M0 SwapFacility redemption path status";
     }
   }
 
