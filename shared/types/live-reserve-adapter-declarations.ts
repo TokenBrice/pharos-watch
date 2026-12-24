@@ -694,22 +694,6 @@ const capVaultAssetSchema = z
     name: z.string(),
     ...TrackedExposureFields,
     priceUsd: z.number().positive().optional(),
-    /** Splits the vault's accounting balance into loans, idle units and reviewed yield strategies. */
-    deployment: z
-      .object({
-        reserveVault: EvmAddressSchema,
-        loans: z.object({ name: z.string(), risk: LiveReserveRiskSchema }).strict(),
-        strategies: z
-          .array(z.object({
-            ...EvmAddressFields,
-            holding: EvmAddressSchema,
-            name: z.string(),
-            ...TrackedExposureFields,
-          }).strict())
-          .min(1),
-      })
-      .strict()
-      .optional(),
   })
   .strict();
 

@@ -2,8 +2,8 @@
   "id": "cusd-cap",
   "reserves": [
     {
-      "name": "Idle USDC",
-      "pct": 0.118061822292,
+      "name": "USDC",
+      "pct": 100,
       "risk": "low",
       "coinId": "usdc-circle",
       "depType": "collateral",
@@ -15,92 +15,18 @@
         "liquidity",
         "smart-contract"
       ],
-      "liquidityHorizon": "immediate",
-      "sourceKey": "cap-vault:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
-    },
-    {
-      "name": "Loans to registered Cap borrowers",
-      "pct": 37.186419464701,
-      "risk": "high",
-      "assetClass": "private-credit",
-      "issuerOrObligor": "Borrowers registered with the Cap Lender contract",
-      "riskFactors": [
-        "credit",
-        "counterparty",
-        "liquidity",
-        "smart-contract"
-      ],
       "liquidityHorizon": "unknown",
-      "sourceKey": "cap-vault:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:loans"
-    },
-    {
-      "name": "Aave V3 USDC supply",
-      "pct": 41.501937949487,
-      "risk": "medium",
-      "coinId": "usdc-circle",
-      "depType": "collateral",
-      "assetClass": "protocol-position",
-      "issuerOrObligor": "Aave V3 USDC market / Circle Internet Financial",
-      "riskFactors": [
-        "smart-contract",
-        "counterparty",
-        "liquidity",
-        "custody"
-      ],
-      "liquidityHorizon": "immediate",
-      "sourceKey": "cap-vault:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0x7d7f72d393f242da6e22d3b970491c06742984ff"
-    },
-    {
-      "name": "Ondo rUSDY (rebasing USDY)",
-      "pct": 21.193580763518,
-      "risk": "medium",
-      "coinId": "usdy-ondo-finance",
-      "depType": "collateral",
-      "assetClass": "tokenized-security",
-      "issuerOrObligor": "Ondo USDY LLC",
-      "riskFactors": [
-        "counterparty",
-        "custody",
-        "liquidity",
-        "smart-contract",
-        "legal"
-      ],
-      "liquidityHorizon": "immediate",
-      "sourceKey": "cap-vault:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0x9939009295ead3c67259af3b93c284079ffe931e"
+      "sourceKey": "cap-vault:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-12-24",
-    "reviewer": "Pharos on-chain re-read 2026-12-24",
+    "reviewedAt": "2026-12-23",
+    "reviewer": "Pharos on-chain re-read 2026-12-23",
     "confidence": "verified",
     "sources": [
       {
         "label": "Cap Ethereum cUSD vault read interface",
         "url": "https://etherscan.io/address/0xcccc62962d17b8914c62d74ffb843d73b2a3cccc#readProxyContract"
-      },
-      {
-        "label": "Cap contract addresses: Lender, Delegation and Fractional Reserve Vault",
-        "url": "https://docs.cap.app/developers/addresses"
-      },
-      {
-        "label": "Cap Lender documentation: delegated collateral, loan-to-value and liquidation terms",
-        "url": "https://docs.cap.app/concepts/lender"
-      },
-      {
-        "label": "Ethereum block 26699631, 2026-12-24T10:26:23Z",
-        "url": "https://etherscan.io/block/26699631"
-      },
-      {
-        "label": "Cap official addresses (USDC Fractional Reserve Vault)",
-        "url": "https://docs.cap.app/developers/addresses"
-      },
-      {
-        "label": "Cap fractional reserve strategies",
-        "url": "https://docs.cap.app/concepts/vault/fractional-reserves.md"
-      },
-      {
-        "label": "Tenderly public Ethereum RPC: second operator for the same pinned reads",
-        "url": "https://gateway.tenderly.co/public/mainnet"
       },
       {
         "label": "Ethereum block 26691844, 2026-12-23T08:16:59Z",
@@ -131,21 +57,13 @@
         "url": "https://ethereum-rpc.publicnode.com"
       }
     ],
-    "rationale": "At Ethereum block 26699631 (2026-12-24T10:26:23Z; hash 0x11d5081b50d54f882872da99505d9ffeeac39044891c0dce791e0bdb577208ff), read identically from two RPC operators, assets() returned only USDC and totalSupplies(USDC) was 47231397458677 raw units. totalBorrows(USDC) was 17563665578024. loaned(USDC) was 29611969632118, held by the official USDC Fractional Reserve Vault 0x3Ed6aa32c930253fc990dE58fF882B9186cd0072, whose totalIdle() was zero. Its two strategies recorded current debt of 19601945265976 raw units (Aave V3 USDC Lender 0x7d7f72d393f242da6e22d3b970491c06742984ff, holding 19602124719514 raw aEthUSDC) and 10010024366143 raw units (OndoHolder USDC 0x9939009295ead3c67259af3b93c284079ffe931e, holding 10010121926472091979159305 raw rUSDY with 18 decimals). The remaining 55762248534 raw units stay in the vault. The four rows add up to totalSupplies(USDC). At block 26699733 (2026-12-24T10:47:11Z) a simulated withdrawal of the full Aave and Ondo strategy balances succeeded without a loss on three RPC operators, so both rows are marked as available at once; the Ondo exit depends on its InstantManager. At the same block the Cap Lender 0x15622c3dbbc5614E6DFa9446603c1779647f01FC reported loans to more than ten borrower addresses, each against delegated collateral of its own. The largest, 0x7f2165014a477f6aba532000d8088ed64dd1eba1, owed $6.14 million (13.0% of the book) against $9.81 million, and the second, 0x3fa0d4ce8c396b03beb3d8411e10b0126a1b913d, owed $5.19 million (11.0%) against $10.66 million. Pharos has not reviewed borrower solvency, borrower identity or how reliably that collateral can be collected. At Ethereum block 26691844 (2026-12-23T08:16:59Z; hash 0x406245ab9a2fa1d9b4ecef5e0558a8be6e2bd89054eb0e20c2bf8d523224aae1), assets() returned only USDC, totalSupplies(USDC) was 47460936901144 raw units and totalSupplies(WTGXX) was zero, 99.9994909% of cUSD totalSupply 47461178502996202568429588. The October 20 reading that follows is retained as history. At finalized Ethereum block 26236622 (2026-10-20T21:55:35Z; hash 0x942fd9743fc8fc922b4b1ef4058834d2a5254ce8dba3037cf1ad33f999e80fe5), assets() enumerated exactly USDC and WTGXX. totalSupplies(address) returned 79257405740616 USDC raw units (6 decimals) and 7412659588 WTGXX raw units (18 decimals). Normalizing the adapter's configured one-dollar denomination values gives 99.99999999999999% USDC and a positive WTGXX dust share of 9.352639691815362e-15%. The denomination-accounted total is 99.9994905369% of same-pin cUSD totalSupply 79257809529917609463722439 raw units. This is a reserve-category observation, not independent financial assurance or whole-chain liability reconciliation. Of the USDC accounting balance, 55993745324696 raw units are borrowed; available cash, fractional-reserve realization and borrower recoverability are not inferred from totalSupplies. The EIP-1967 slot binds the verified implementation cited above. The wrapped WTGXX contract 0x434558cb1ebe9950e8a66f1ef8a15a473dce7d8c verified underlying() === 0x1fecf3d9d4fee7f2c02917a66028a48c6706c179 (WisdomTree Treasury Money Market Digital Fund); the earlier WTGXX classification source is retained without claiming a newly observed fund portfolio.",
-    "compositionBasis": "Fixed-block Cap vault totalSupplies by accepted asset, split into borrowed units, strategy debts of the fractional reserve vault and undeployed units, at the adapter's configured one-dollar unit values",
-    "compositionAsOf": "2026-12-24",
+    "rationale": "At Ethereum block 26691844 (2026-12-23T08:16:59Z; hash 0x406245ab9a2fa1d9b4ecef5e0558a8be6e2bd89054eb0e20c2bf8d523224aae1), assets() returned only USDC, totalSupplies(USDC) was 47460936901144 raw units and totalSupplies(WTGXX) was zero, 99.9994909% of cUSD totalSupply 47461178502996202568429588. The October 20 reading that follows is retained as history. At finalized Ethereum block 26236622 (2026-10-20T21:55:35Z; hash 0x942fd9743fc8fc922b4b1ef4058834d2a5254ce8dba3037cf1ad33f999e80fe5), assets() enumerated exactly USDC and WTGXX. totalSupplies(address) returned 79257405740616 USDC raw units (6 decimals) and 7412659588 WTGXX raw units (18 decimals). Normalizing the adapter's configured one-dollar denomination values gives 99.99999999999999% USDC and a positive WTGXX dust share of 9.352639691815362e-15%. The denomination-accounted total is 99.9994905369% of same-pin cUSD totalSupply 79257809529917609463722439 raw units. This is a reserve-category observation, not independent financial assurance or whole-chain liability reconciliation. Of the USDC accounting balance, 55993745324696 raw units are borrowed; available cash, fractional-reserve realization and borrower recoverability are not inferred from totalSupplies. The EIP-1967 slot binds the verified implementation cited above. The wrapped WTGXX contract 0x434558cb1ebe9950e8a66f1ef8a15a473dce7d8c verified underlying() === 0x1fecf3d9d4fee7f2c02917a66028a48c6706c179 (WisdomTree Treasury Money Market Digital Fund); the earlier WTGXX classification source is retained without claiming a newly observed fund portfolio.",
+    "compositionBasis": "Fixed-block Cap vault totalSupplies by accepted asset, valued at the adapter's configured one-dollar unit values and normalized across the complete assets() enumeration",
+    "compositionAsOf": "2026-12-23",
     "scope": "full-composition",
-    "knownUnknownExposure": "The vault's complete assets() enumeration contains only USDC, and the split covers all of it. The financial position of individual borrowers and the collateral delegated behind their loans are a credit risk of the loan row, not an unidentified reserve slice.",
+    "knownUnknownExposure": "The vault's complete assets() enumeration contains only USDC. Borrower and fractional-reserve strategy risk, including USDC supplied to Aave V3 and capital held as Ondo rUSDY, remains a mechanism-level exposure rather than an unidentified reserve slice.",
     "knownUnknownExposurePct": 0,
-    "nonLinkDispositions": [
-      {
-        "reserveIndex": 1,
-        "reserveName": "Loans to registered Cap borrowers",
-        "pct": 37.186419464701,
-        "disposition": "untracked-exogenous-asset",
-        "rationale": "The USDC has left the vault. The holding is a loan claim on borrowers registered with the Cap Lender contract, not a tracked stablecoin."
-      }
-    ]
+    "nonLinkDispositions": []
   },
   "custodyProfile": {
     "providers": [
