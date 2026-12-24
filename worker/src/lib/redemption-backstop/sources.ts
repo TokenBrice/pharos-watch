@@ -246,7 +246,8 @@ export async function buildRedemptionBackstopEntry(
       cache.updatedAt <= now && now - cache.updatedAt <= STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC
       ? { outputAssetKey: outputKey, priceUsd: outputPrice.priceUsd, observedAt: outputPrice.observedAtSec }
       : null;
-  const payoutRetention = executableObserverValuation?.priceUsd ?? 1;
+  // Safety reads the payout discount in whole basis points, so the sale must fit after rounding it up.
+  const payoutRetention = Math.floor((executableObserverValuation?.priceUsd ?? 1) * 10_000) / 10_000;
   const affordableSale = quotedObservation?.sales?.find((sale) => sale.capacityRaw === 0n || redemptionAllInCostBps(
     sale.allInFeeBps ?? 0, payoutRetention, SAME_NOTIONAL_EXIT_REQUEST_POLICY.maxCostBps) <= SAME_NOTIONAL_EXIT_REQUEST_POLICY.maxCostBps);
   const directObservation = quotedObservation && affordableSale

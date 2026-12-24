@@ -631,7 +631,7 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     const row = await buildRedEntry({} as D1Database, id, getCfg(id)!, issued, null, clk, { executableRedemptionObservation, exitExecutionReviews: [],
       executableObserverValuation: { outputAssetKey: key, priceUsd: 1 + bps / 10_000, observedAt: clk } });
     const { comp } = compileRed(id, row, clk, "redemption:observed", f => {
-      f.pegDataById[key] = { ...f.pegDataById[id]!, id: key, currentDeviationBps: bps, priceObservedAt: clk };
+      f.pegDataById[key] = { ...f.pegDataById[id]!, id: key, currentDeviationBps: Math.round(bps), priceObservedAt: clk };
     });
     return { row, trace: evalExit({ circulatingUsd, routes: comp.exitRoutes.map(projExit), gaps: comp.gaps }, POL).routes.find(r => r.lane === RED)! };
   }
@@ -648,7 +648,7 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     expect(trace.capacityPoint!.executableUsd).toBeCloseTo(Math.min(8_547.877507, issued) * Math.min(priceUsd, 1), 1);
   });
 
-  it.each([[0, 1_161_907.79857, 148.03], [-100, 868_528.17, 181.66]])("scores the largest ONyc sale that stays affordable with USDG at %s bps, not the 7.08M vault balance", async (bps, coins, cost) => {
+  it.each([[0, 1_161_907.79857, 148.03], [-51.9, 872_739.22, 133.66], [-100, 868_528.17, 181.66]])("scores the largest ONyc sale that stays affordable with USDG at %s bps, not the 7.08M vault balance", async (bps, coins, cost) => {
     const { block, calls, identities } = readGzipJsonFixture<{ block: { number: number; timestamp: number; hash: Hex }; identities: { address: string; codeHash: Hex }[]; calls: { target: string; callData: string; returnData: Hex | null }[] }>(
       new URL("../../cron/reserve-adapters/__tests__/fixtures/onre-onyc-observer-pinned.json.gz", import.meta.url));
     const nowSec = block.timestamp + 30;
