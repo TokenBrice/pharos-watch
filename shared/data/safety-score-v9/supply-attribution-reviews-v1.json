@@ -3943,6 +3943,66 @@
           "routeId": "solana:idrxZcP8xiKkYk6XGD4uz1dxEYCWSgKDHqgjsBbwDur"
         }
       ]
+    },
+    {
+      "assetId": "gldt-gold-dao",
+      "chainId": "ethereum",
+      "reviewer": "Pharos chain partition review 2026-12-24 (Claude Opus 5.6)",
+      "reviewedAtSec": 1798151520,
+      "expiresAtSec": 1829687520,
+      "evidenceUrls": [
+        "https://api.gldt.org/v1/tokens/gldt/bridge/supply",
+        "https://ethereum-rpc.publicnode.com",
+        "https://rpc.mevblocker.io"
+      ],
+      "adapterSourceUrls": [
+        "https://raw.githubusercontent.com/TokenBrice/pharos-watch/f3c846968325356499fa71dc7ed14e0724c74900/shared/lib/onchain-supply-probe.ts"
+      ],
+      "accounting": "disjoint-same-unit-total-supplies",
+      "exhaustiveChainScope": true,
+      "rationale": "Pharos counts GLDT with its own on-chain plan, which adds exactly two Ethereum tokens and makes no Ethereum deduction: 0x084b...383b, the official token that the GLDT swap canister mints after it burns GLDT on ICP, and 0x8685...a856, the OneSec copy of GLDT locked on ICP. They are separate ERC-20 contracts with eight decimals in the same GLDT unit, so the chain row is their sum. Two operators returned the same block 26703218 and hash 0x71fc81fb09e666c0ec1da72e1e9a568d72b1929c4133ac38af3ca7c7488fed39 (2026-12-24T22:29:11Z) with 300 and 7.64444464 GLDT outstanding. This review covers only how the Ethereum row splits; each token keeps its own reviewed route and controls.",
+      "deployments": [
+        {
+          "address": "0x084b8b9819573a5ebc92b834e06608e0f41f383b",
+          "decimals": 8,
+          "routeId": "ethereum:0x084b8b9819573a5ebc92b834e06608e0f41f383b"
+        },
+        {
+          "address": "0x86856814e74456893cfc8946bedcbb472b5fa856",
+          "decimals": 8,
+          "routeId": "ethereum:0x86856814e74456893cfc8946bedcbb472b5fa856"
+        }
+      ]
+    },
+    {
+      "assetId": "gldt-gold-dao",
+      "chainId": "base",
+      "reviewer": "Pharos chain partition review 2026-12-24 (Claude Opus 5.6)",
+      "reviewedAtSec": 1798151520,
+      "expiresAtSec": 1829687520,
+      "evidenceUrls": [
+        "https://api.gldt.org/v1/tokens/gldt/bridge/supply",
+        "https://mainnet.base.org",
+        "https://base-rpc.publicnode.com"
+      ],
+      "adapterSourceUrls": [
+        "https://raw.githubusercontent.com/TokenBrice/pharos-watch/f3c846968325356499fa71dc7ed14e0724c74900/shared/lib/onchain-supply-probe.ts"
+      ],
+      "accounting": "disjoint-same-unit-total-supplies",
+      "exhaustiveChainScope": true,
+      "rationale": "Pharos counts GLDT with its own on-chain plan, which adds exactly two Base tokens and makes no Base deduction: 0x084b...383b, the official token that the GLDT swap canister mints after it burns GLDT on ICP, and 0x8685...a856, the OneSec copy of GLDT locked on ICP. They are separate ERC-20 contracts with eight decimals in the same GLDT unit, so the chain row is their sum. Two operators returned the same block 74805386 and hash 0x836fca78d0a30a0154d2233e88a320739eb38229c9eabdf0b5f53eacaf95d013 (2026-12-24T22:30:52Z) with 0 and 5,237.30834064 GLDT outstanding. This review covers only how the Base row splits; each token keeps its own reviewed route and controls.",
+      "deployments": [
+        {
+          "address": "0x084b8b9819573a5ebc92b834e06608e0f41f383b",
+          "decimals": 8,
+          "routeId": "base:0x084b8b9819573a5ebc92b834e06608e0f41f383b"
+        },
+        {
+          "address": "0x86856814e74456893cfc8946bedcbb472b5fa856",
+          "decimals": 8,
+          "routeId": "base:0x86856814e74456893cfc8946bedcbb472b5fa856"
+        }
+      ]
     }
   ],
   "providerRowExclusionReviews": [],
