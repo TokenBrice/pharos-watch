@@ -116,6 +116,7 @@ export const V9_SCORE_EVALUATOR_SOURCE_PATHS = [
   "shared/lib/safety-score-v9/backing-inheritance.ts",
   "shared/lib/safety-score-v9/backing-primitives.ts",
   "shared/lib/safety-score-v9/backing.ts",
+  "shared/lib/safety-score-v9/bridge-outsider-reach.ts",
   "shared/lib/safety-score-v9/compile.ts",
   "shared/lib/safety-score-v9/control-bridge-join.ts",
   "shared/lib/safety-score-v9/control-component-keys.ts",
