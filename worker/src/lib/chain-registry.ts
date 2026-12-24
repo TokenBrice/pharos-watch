@@ -125,6 +125,11 @@ const REVIEWED_PUBLIC_ENDPOINTS: Readonly<Record<string, readonly RpcEndpoint[]>
     url: "https://elysium-rpc.publicnode.com", operator: "public", keyed: false, position: "supplemental",
     stateHistory: "unknown", logsHistory: "none", verifiedAt: "2026-12-12",
   }],
+  // Latest-state reads for BUIDL's multichain totalSupply(); chain 36900 and that supply verified 2026-12-24.
+  adi: ["https://rpc.adifoundation.ai", "https://adi.drpc.org"].map(url => ({
+    url, operator: "public", keyed: false, position: "registry",
+    stateHistory: "unknown", logsHistory: "none", verifiedAt: "2026-12-24",
+  })),
 };
 
 export type RpcAuthProvider = "alchemy" | "dwellir";
