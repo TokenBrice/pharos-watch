@@ -247,7 +247,8 @@ function buildTrackedDeploymentCoinIds(asset: PeggedAsset): string[] {
 
 function buildPrimaryContractCoinIds(asset: PeggedAsset): string[] {
   const rawAddress = (asset.address?.trim() || TRACKED_ASSET_ADDRESS_OVERRIDES[asset.id])?.trim();
-  if (!rawAddress) return buildTrackedDeploymentCoinIds(asset);
+  // A provider address does not say which vault it means, so a per-chain share price uses reviewed contracts only.
+  if (!rawAddress || shareRateQuoteChain(asset.id)) return buildTrackedDeploymentCoinIds(asset);
   const meta = WORKER_ACTIVE_META_BY_ID.get(asset.id);
   const deployments = [...(meta?.contracts ?? []), ...(meta?.tradedContracts ?? [])];
   const separatorIndex = rawAddress.indexOf(":");

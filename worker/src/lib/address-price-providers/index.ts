@@ -1,5 +1,6 @@
 import { CG_CHAIN_MAP } from "@shared/lib/chains";
 import { resolveChainId } from "@shared/types/chain-identity";
+import { shareRateQuoteChain } from "@shared/lib/onchain-supply-probe";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { normalizePricingSourceKeys } from "@shared/lib/pricing-sources";
@@ -292,10 +293,12 @@ export function buildAddressPriceTargets(params: {
           normalizeAddressForKey(deployment.address) === hint.address)
       : [];
     const selectedDeployments = hintedDeployments.length > 0 ? hintedDeployments : deployments;
+    // Vaults with a share price per chain: only the reviewed contract the asset price quotes may price it.
+    const quoteChain = shareRateQuoteChain(asset.id);
 
     for (const deployment of selectedDeployments) {
       const chain = resolveChainId(deployment.chain);
-      if (!chain) continue;
+      if (!chain || (quoteChain && (chain !== quoteChain || deployment.origin === "asset.address"))) continue;
       const providerChainId = chainMap[chain];
       if (!providerChainId) continue;
       const address = normalizeAddressForKey(deployment.address);

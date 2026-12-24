@@ -22,6 +22,7 @@ import {
 import { measureCoingeckoMicroVolumeDeviation } from "../../lib/coingecko-simple-price";
 import { HIVE_MARKET_POLICY } from "../../lib/hive-market-price";
 import { splitCompositePriceSource } from "@shared/lib/pricing-sources";
+import { shareRateQuoteChain } from "@shared/lib/onchain-supply-probe";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   type AuthoritativeLivePriceOverrideStats,
@@ -78,9 +79,14 @@ import { abortResult, returnIfAborted } from "./runtime";
 
 const PRICE_CACHE_TTL = 6 * 60 * 60;
 
+const CONTRACT_QUOTE_SOURCES = ["defillama-contract", "dexscreener-exact", "coingecko-onchain-address"];
+
 /** A staged or cached quote that this release would no longer collect for the asset. */
-function isRetiredQuote(assetId: string, source: string | null | undefined): boolean {
+function isRetiredQuote(assetId: string, source: string | null | undefined, chain?: string): boolean {
   const parts = splitCompositePriceSource(source ?? "");
+  const quoteChain = shareRateQuoteChain(assetId);
+  // Cached rows never say which chain's vault they price, so they cannot stand in for the quoted one.
+  if (quoteChain && chain !== quoteChain && CONTRACT_QUOTE_SOURCES.some((key) => parts.includes(key))) return true;
   return isDefiLlamaContractQuoteExcluded(assetId) && (parts.includes("defillama-contract") ||
     // Its inherited price was withdrawn by the same review. Other retired routes age out on their own budget.
     (parts.includes("protocol-redeem") && !hasAuthoritativePriceRoute(assetId)));
@@ -254,7 +260,7 @@ export async function runPostEnrichmentPricePipeline(
   if (priceCacheReadAbort) return priceCacheReadAbort;
   const { byId: staged, summary: priceObservationEffectiveness } = await loadPriceCorroborationObservations(db, now, signal);
   for (const [id, observations] of staged) {
-    const admitted = observations.filter((row) => !isRetiredQuote(id, row.source));
+    const admitted = observations.filter((row) => !isRetiredQuote(id, row.source, row.chain));
     priceObservationEffectiveness.publication.policyRejected += observations.length - admitted.length;
     staged.set(id, admitted);
   }

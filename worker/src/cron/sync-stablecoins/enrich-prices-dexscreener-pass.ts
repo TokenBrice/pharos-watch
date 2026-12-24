@@ -2,6 +2,7 @@ import type { PriceCorroborationObservation } from "./price-corroboration-observ
 import { DS_CHAIN_MAP } from "@shared/lib/chains";
 import { resolveChainId } from "@shared/types/chain-identity";
 import { median } from "@shared/lib/stats";
+import { shareRateQuoteChain } from "@shared/lib/onchain-supply-probe";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { abortError, throwIfAborted } from "../../lib/abort";
@@ -100,7 +101,9 @@ function resolveDexTargetChain(rawChain: string): string | null {
 }
 
 export function buildDexScreenerTargets(asset: PeggedAsset): DexScreenerTarget[] {
-  const rawAddress = asset.address?.trim();
+  // Vaults with a share price per chain: only the reviewed contract the asset price quotes may price it.
+  const quoteChain = shareRateQuoteChain(String(asset.id));
+  const rawAddress = quoteChain ? undefined : asset.address?.trim();
 
   const targets: DexScreenerTarget[] = [];
   const seen = new Set<string>();
@@ -141,7 +144,7 @@ export function buildDexScreenerTargets(asset: PeggedAsset): DexScreenerTarget[]
   const deployments = [...(meta?.contracts ?? []), ...(meta?.tradedContracts ?? [])];
   for (const deployment of deployments) {
     const address = deployment.address?.trim();
-    if (!address) continue;
+    if (!address || (quoteChain && deployment.chain !== quoteChain)) continue;
     pushTarget(resolveChainId(deployment.chain), address, asset.symbol);
   }
 
