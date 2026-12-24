@@ -70,7 +70,7 @@ GLDY, savUSD, spUSDC, spUSDT and svZCHF, reviewed 2026-12-24 ([#2807](https://gi
 - `susdc-spark`, `susdt-spark`. Shares were valued at the Ethereum price on every chain. One spUSDC was worth 1.045305 USDC on Ethereum, 1.034412 on Avalanche and 1.009416 on X Layer. One spUSDT was worth 1.041414 USDT on Ethereum, 1.015763 on Arbitrum and 1.015296 on X Layer. Each published total was about 0.2% to 0.7% too high.
 - `svzchf-frankencoin`. [Frankencoin's address list](https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/exports/address.config.ts) names vaults on Ethereum, Gnosis, Base and Optimism; only Ethereum was counted. Shares and rates were 825,625.0915 at 1.032666, 301,503.6140 at 1.042767, 9,741.2492 at 1.016230 and 870.6473 at 1.011283, or 1,177,772.55 ZCHF. Each remote runtime equals the verified Ethereum bytecode apart from the ZCHF and Savings addresses. Sourcify verifies the Gnosis vault; it does not list the Base and Optimism vaults.
 
-Seven coins take the full chain count under owner ruling DEC-20261224-1 ([#2813](https://github.com/TokenBrice/pharos-watch/issues/2813)). Read 2026-12-24 between 13:27 and 13:44 UTC, on two RPC operators except Redbelly, Conflux, Solana and Stellar, which had one. Every leg answered a pinned read.
+Nine coins take the full chain count under owner ruling DEC-20261224-1 ([#2813](https://github.com/TokenBrice/pharos-watch/issues/2813), [#2789](https://github.com/TokenBrice/pharos-watch/issues/2789)). Read 2026-12-24 between 13:27 and 14:11 UTC, on two RPC operators except Redbelly, Conflux, Solana and Stellar, which had one. Every leg answered a pinned read.
 
 | Coin | Before | After | Chain count and basis |
 | --- | ---: | ---: | --- |
@@ -81,6 +81,8 @@ Seven coins take the full chain count under owner ruling DEC-20261224-1 ([#2813]
 | `brla-brla-digital` | $69.9M | $73.7M | 420,854,825.81 on nine chains; the six new ones hold 613,559. [Avenia](https://integration-guide.avenia.io/docs/Operations/combinations.md) also names Solana, without a mint address. |
 | `zaru-blocktower` | $2.97M | $3.08M | 54,946,825.28 on four chains, 1,300,000 of it on Arc. |
 | `audx-aussie-dollar-token` | $1.45M | $1.48M | 2,276,087.24 on seven chains, 50,000 of it on Ink. |
+| `thbill-theo` | $117.4M | $43.3M | 42,678,179.60 on Ethereum, which holds the tokens bridged to four chains. |
+| `onyc-onre` | $254.5M | $261.5M | 222,410,362.03 on Solana and Ethereum, [two separate issues](https://docs.onre.finance/technical-resources/token-configuration-and-reference.md). |
 
 ### Fund and vault reviews
 

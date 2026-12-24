@@ -1203,6 +1203,16 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       supplyProbeChain("berachain", { allowZeroSupply: true }),
     ],
   },
+  // Reviewed 2026-12-24 (DEC-20261224-1, #2789): OnRe issues ONyc separately on
+  // Solana and Ethereum, with no bridge between them, so both supplies add up.
+  // CoinGecko's circulating count is about 6M ONyc below these two supplies and
+  // does not say which wallets it leaves out.
+  // https://docs.onre.finance/technical-resources/token-configuration-and-reference.md
+  "onyc-onre": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [{ chain: "solana" }, { chain: "ethereum" }],
+  },
   // thBILL is a LayerZero OFT mesh whose Ethereum leg is the MyOFTAdapter
   // lockbox 0xfDD22Ce6D1F66bc0Ec89b20BF16CcB6670F55A5a. Verified 2026-07-29:
   // it escrows 37,999,100.42 thBILL against 37,998,884.22 minted on Arbitrum,
@@ -1211,11 +1221,16 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // now a tracked deployment (chainId 988, 35,612,981.743756 thBILL read
   // 2026-07-29 on two independent endpoints), so it reallocates out of the
   // Ethereum bucket and the per-chain split is finally true.
+  // Preferred since 2026-12-24 (DEC-20261224-1, #2789): CoinGecko still counts
+  // about 116M thBILL while Ethereum holds 42.7M.
   "thbill-theo": {
+    preferMcap: true,
+    requireStateClock: true,
     aggregateContracts: [
       ...plainDeployments("ethereum", "arbitrum"),
       { chain: "base", allowZeroSupply: true },
-      ...defaultDeployments("hyperevm", "stable"),
+      { chain: "hyperevm", fallbackRpcUrl: HYPEREVM_HISTORY_RPC_URL },
+      ...defaultDeployments("stable"),
     ],
     canonicalSupplyChain: "ethereum",
   },

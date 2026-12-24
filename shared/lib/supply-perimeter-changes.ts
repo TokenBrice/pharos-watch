@@ -524,6 +524,21 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
     marketWide: false,
   },
+  // Owner ruling DEC-20261224-1 (#2789): two funds move from CoinGecko's cap to their own contracts.
+  {
+    stablecoinId: "thbill-theo",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum", "arbitrum", "base", "hyperevm", "stable"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2789",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "onyc-onre",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["solana", "ethereum"],
+    evidenceUrl: "https://docs.onre.finance/technical-resources/token-configuration-and-reference.md",
+    marketWide: false,
+  },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
   // tokenized fund shares from the cutover without restating pre-cutover core-stablecoins-v1
   // history; provider-sourced /api/stablecoin-charts may still include llamaId fund shares while

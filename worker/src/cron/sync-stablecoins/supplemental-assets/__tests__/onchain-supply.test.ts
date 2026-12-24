@@ -68,7 +68,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("supply deployment failure reasons", () => {
   it.each([
-    "jtrsy-anemoy", "susdai-usd-ai", "myrc-blox", "usyc-hashnote",
+    "jtrsy-anemoy", "susdai-usd-ai", "myrc-blox", "usyc-hashnote", "thbill-theo", "onyc-onre",
   ])("prefers %s's reviewed complete native stock and withholds an unreadable leg", async (id) => {
     const meta = TRACKED_META_BY_ID.get(id)!;
     expect(prefersOnChainSupplyMcap(meta)).toBe(true);
@@ -77,7 +77,7 @@ describe("supply deployment failure reasons", () => {
     await expect(fetchCuratedAggregateOnChainMcap(meta, 1.04, buildChainRpcs())).resolves.toBeNull();
   });
 
-  it.each(["onyc-onre", "thbill-theo", "ustb-superstate", "gtusdcp-gauntlet"])("keeps %s outside preferred on-chain replacement", (id) => {
+  it.each(["ustb-superstate", "gtusdcp-gauntlet"])("keeps %s outside preferred on-chain replacement", (id) => {
     const meta = TRACKED_META_BY_ID.get(id);
     expect(meta).toBeDefined();
     expect(prefersOnChainSupplyMcap(meta!)).toBe(false);
