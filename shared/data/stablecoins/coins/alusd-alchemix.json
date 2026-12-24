@@ -102,6 +102,25 @@
           "url": "https://etherscan.io/address/0x2584E8b0616b3E750492c9629a3b27679C410cb9#readContract"
         }
       ]
+    },
+    {
+      "type": "info",
+      "title": "alUSD on Fantom is not counted",
+      "message": "Pharos leaves the 170,527 alUSD on Fantom out of the supply. They cannot be turned back while the hacked Multichain bridge stays dead. 153,567 of them are backed only by a Multichain token. What backs the other 16,960 is not proven.",
+      "asOf": "2026-12-24",
+      "sources": [
+        {
+          "label": "Fantom RPC: alUSD supply at block 124503978",
+          "url": "https://rpcapi.fantom.network"
+        },
+        {
+          "label": "DefiLlama: alUSD by chain",
+          "url": "https://stablecoins.llama.fi/stablecoin/20"
+        }
+      ],
+      "chains": [
+        "fantom"
+      ]
     }
   ],
   "liveReservesConfig": {

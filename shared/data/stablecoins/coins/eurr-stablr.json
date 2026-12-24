@@ -57,7 +57,7 @@
     {
       "type": "danger",
       "title": "Minting and redemption suspended",
-      "message": "StablR disclosed a May 24, 2026 cybersecurity incident affecting EURR and USDR. Minting and redemption were suspended, 4.5M unbacked EURR were minted, and StablR stated USDR/EURR were not fully backed at the 1:1 ratio required under MiCAR while recovery work continued."
+      "message": "StablR disclosed a May 24, 2026 cybersecurity incident affecting EURR and USDR. Minting and redemption were suspended, 4.5M unbacked EURR were minted, and StablR stated USDR/EURR were not fully backed at the 1:1 ratio required under MiCAR while recovery work continued. Tokens minted without authority count as supply from the day they were minted, because holders could receive and trade them. The supply history around May 24 does not show this correctly yet."
     }
   ],
   "status": "frozen",
