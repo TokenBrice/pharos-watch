@@ -200,9 +200,9 @@ writeFileSync('agents/v9-captures/historical/local-index.sql',
   `INSERT OR REPLACE INTO safety_score_capture_archive (${columns.join(',')}) VALUES (${values.join(',')});\n`);
 NODE
 
-# Only on a fresh LOCAL fixture, initialize the baseline (includes 0263) and tail.
-# Skip initialization if the local archive table already exists. For an existing
-# older database, first verify the frozen inventory per the baseline preflight.
+# On a fresh LOCAL fixture, apply the baseline (includes 0263) and tail.
+# Skip if the local archive table exists. For an older database,
+# first verify the frozen inventory per the baseline preflight.
 (cd worker && npx wrangler d1 migrations apply stablecoin-db --local)
 (cd worker && npx wrangler d1 execute stablecoin-db --local \
   --file ../agents/v9-captures/historical/local-index.sql)
