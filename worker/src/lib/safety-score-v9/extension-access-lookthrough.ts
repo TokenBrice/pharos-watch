@@ -8,6 +8,7 @@ import { transferMaterialScopeFromOnchainGeneration, transferMaterialScopeFromSi
 import { hasCompleteEligibleProviderSupply, REVIEWED_ECONOMIC_SUPPLY_PLANS } from "./supply-attribution-contract";
 import { type SafetyScoreV9CompilerInput } from "./native-input";
 import { safetyScoreV9ChainAllocation } from "./supply-attribution";
+import { canonicalProviderSupplyChainKey } from "./extension-supply";
 import { accessEvidenceObservationState, type ExtensionAsset, type V9ExtensionRegistryMeta, DEPLOYMENT_MATERIAL_SHARE_THRESHOLD } from "./extension-shared";
 import overlayJson from "@shared/data/safety-score-v9/access-lookthrough-reviews-v1.json";
 import { V9AccessClaimGraphSchema, V9AccessClaimGraphReviewSchema, V9AccessLookthroughOverlayEnvelopeSchema, type V9AccessClaimGraph, type V9AccessClaimGraphReview } from "@shared/types/safety-score-v9-access-lookthrough";
@@ -151,11 +152,13 @@ export function transferMaterialScope(
     });
   }
 
+  // The supply join and this scope must place a provider row on the same chain.
+  const providerChainId = (chain: string) => resolveChainId(canonicalProviderSupplyChainKey(assetId, chain, meta.contracts));
   const supplyByChainId = new Map<string, number>();
   let unresolvedSupplyUsd = 0;
   for (const [chain, row] of Object.entries(rows)) {
     if (excludedProviderLabels.has(chain)) continue;
-    const chainId = resolveChainId(chain);
+    const chainId = providerChainId(chain);
     if (chainId === null) {
       unresolvedSupplyUsd += row.current;
     } else {
@@ -188,7 +191,7 @@ export function transferMaterialScope(
       ...materialChainIds.filter(chainId => chainId === unreconciled),
       ...Object.entries(rows)
         .filter(([chain, row]) => !excludedProviderLabels.has(chain) &&
-          resolveChainId(chain) === null && row.current / totalSupplyUsd >= DEPLOYMENT_MATERIAL_SHARE_THRESHOLD)
+          providerChainId(chain) === null && row.current / totalSupplyUsd >= DEPLOYMENT_MATERIAL_SHARE_THRESHOLD)
         .map(([chain]) => chain.trim().toLowerCase()),
     ])].sort(compareText),
     materialDeploymentKeys,

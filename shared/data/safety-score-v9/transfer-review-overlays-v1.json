@@ -4533,7 +4533,7 @@
           ]
         },
         {
-          "chainId": "hyperliquid",
+          "chainId": "hyperevm",
           "contractOrTokenId": "0xbe65f0f410a72bec163dc65d46c83699e957d588",
           "scope": "material-bridge",
           "posture": "restrictable",

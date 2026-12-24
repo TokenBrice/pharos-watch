@@ -83,7 +83,7 @@
       "decimals": 18
     },
     {
-      "chain": "hyperliquid",
+      "chain": "hyperevm",
       "address": "0xbe65f0f410a72bec163dc65d46c83699e957d588",
       "decimals": 18
     },

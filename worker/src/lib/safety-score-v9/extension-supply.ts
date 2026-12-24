@@ -246,9 +246,12 @@ const DEFILLAMA_HYPEREVM_SUPPLY_IDENTITIES: Readonly<Record<string, {
   // 2026-12-12, peggedassets-server 3966fc41b8c1afc396c05b26575426ecdc0bd414:
   // src/peggedData/peggedData.ts: Delpho USDV id 431, hyperliquid.issued.
   "usdv-delpho": { llamaId: "431", address: "0x8c6eb3c8d1fddc752684274fb4a3eb98dbe9cd26" },
+  // 2026-12-24, peggedassets-server c61c91f121dced05d1d905a283b614f9ebead626:
+  // src/peggedData/peggedData.ts: Parallel USDp id 291, hyperliquid.issued.
+  "usdp-parallel": { llamaId: "291", address: "0xbe65f0f410a72bec163dc65d46c83699e957d588" },
 };
 
-function canonicalProviderSupplyChainKey(
+export function canonicalProviderSupplyChainKey(
   assetId: string,
   raw: string,
   contracts?: V9ExtensionRegistryMeta["contracts"],

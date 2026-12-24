@@ -6,6 +6,7 @@ import { canonicalSorobanTokenId } from "@shared/lib/dex-soroban-identity";
 import { API_ORIGIN } from "@shared/lib/runtime-origins";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { isRecord } from "@shared/lib/type-guards";
+import { isCoinSupplyTvlSource } from "@shared/lib/yield-opportunity-risk";
 import { StablecoinDataOutputSchema } from "@shared/types/supply";
 import { YieldRankingsResponseSchema } from "@shared/types/yield";
 import { z } from "zod";
@@ -17,7 +18,7 @@ export type RegistryDriftCheck = (typeof CHECKS)[number];
 
 /** CoinGecko supply may differ from ours by this share before it is reported. */
 const SUPPLY_BAND = 0.1;
-/** A source that pays every holder should hold a comparable amount to the coin's own supply. */
+/** A coin that earns the yield itself publishes its whole supply as the source's size. The two reads may be hours apart. */
 const YIELD_TVL_RATIO = { min: 0.2, max: 5 } as const;
 const UNTRACKED_MIN_USD = 5_000_000;
 const COINGECKO_API = "https://api.coingecko.com/api/v3";
@@ -38,6 +39,7 @@ export interface RegistryCoin {
   id: string;
   symbol: string;
   status?: string;
+  flags?: { yieldBearing?: boolean };
   geckoId?: string;
   llamaId?: string;
   contracts?: readonly { chain: string; address: string }[];
@@ -160,18 +162,22 @@ export function compareSupply(coins: readonly RegistryCoin[], published: readonl
   return { compared, note: missing ? `${missing} coins have no CoinGecko supply` : undefined, findings, unread: (id) => unread.has(id) };
 }
 
-export function compareYieldSources(rankings: unknown, published: readonly PublishedCoin[]): Comparison {
+export function compareYieldSources(coins: readonly RegistryCoin[], rankings: unknown, published: readonly PublishedCoin[]): Comparison {
   if (!isRecord(rankings) || !isRecord(rankings._meta)) throw new Error("yield-rankings-invalid");
   if (rankings._meta.status !== "fresh") throw new Error(`yield-rankings-${String(rankings._meta.status)}`);
-  const { id, sourceTvlUsd, sourceRole } = YieldRankingsResponseSchema.shape.rankings.element.shape;
-  const rows = z.array(z.object({ id, sourceTvlUsd, sourceRole })).min(1).parse(rankings.rankings);
+  const { id, sourceTvlUsd, sourceRole, yieldType, dataSource } = YieldRankingsResponseSchema.shape.rankings.element.shape;
+  const provenance = z.object({ sourceKey: z.string() }).nullish();
+  const rows = z.array(z.object({ id, sourceTvlUsd, sourceRole, yieldType, dataSource, provenance })).min(1).parse(rankings.rankings);
   const usdById = new Map(published.map((row) => [row.id, row.usd]));
+  const flagsById = new Map(coins.map((coin) => [coin.id, { flags: coin.flags ?? {} }]));
   const findings: Finding[] = [];
   const judged = new Set<string>();
   let compared = 0;
   for (const row of rows) {
     const supply = usdById.get(row.id);
     if (row.sourceRole !== "canonical-holder" || row.sourceTvlUsd === null || !supply) continue;
+    // A separate deposit such as BOLD's stability pool keeps its own size, which says nothing about the coin's supply.
+    if (!isCoinSupplyTvlSource(flagsById.get(row.id), { ...row, sourceKey: row.provenance?.sourceKey })) continue;
     judged.add(row.id);
     compared += 1;
     const ratio = row.sourceTvlUsd / supply;
@@ -341,7 +347,7 @@ async function readRegistryDrift(checks: readonly RegistryDriftCheck[], apiKey: 
       return compareSupply(coins, await published(),
         await fetchJson(`${COINGECKO_API}/coins/markets?vs_currency=usd&per_page=250&ids=${ids.join(",")}`));
     },
-    yield: async () => compareYieldSources(await api("/api/yield-rankings"), await published()),
+    yield: async () => compareYieldSources(coins, await api("/api/yield-rankings"), await published()),
     "untracked-supply": async () => findUntrackedSupply(coins, cemetery, await fetchJson(DEFILLAMA_LIST)),
     links: () => checkLinks(coins),
   };

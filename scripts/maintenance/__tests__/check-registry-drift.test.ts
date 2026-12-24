@@ -37,11 +37,14 @@ describe("registry drift", () => {
 
   it("flags the old sGHO source size and clears it only on a fresh holder comparison", () => {
     const supply = published([{ id: "sgho", circulating: { peggedUSD: 204e6 } }]);
-    const check = (sourceTvlUsd: number, sourceRole = "canonical-holder", status = "fresh") => {
-      const result = compareYieldSources({ _meta: { status }, rankings: [{ id: "sgho", sourceTvlUsd, sourceRole }] }, supply);
+    const check = (sourceTvlUsd: number, sourceRole = "canonical-holder", status = "fresh", yieldBearing = true) => {
+      const result = compareYieldSources([coin("sgho", { flags: { yieldBearing } })], { _meta: { status },
+        rankings: [{ id: "sgho", sourceTvlUsd, sourceRole, yieldType: "nav-appreciation", dataSource: "onchain" }] }, supply);
       return [...keys(result), result.unread!("sgho")];
     };
-    expect([check(7_769_125), check(203_652_244), check(7_769_125, "degraded-canonical")]).toEqual([["sgho", false], [false], [true]]);
+    // The last source is a separate deposit: its size is not the coin's supply.
+    expect([check(7_769_125), check(203_652_244), check(7_769_125, "degraded-canonical"), check(7_769_125, undefined, undefined, false)])
+      .toEqual([["sgho", false], [false], [true], [true]]);
     expect(() => check(1, undefined, "stale")).toThrow("yield-rankings-stale");
   });
 

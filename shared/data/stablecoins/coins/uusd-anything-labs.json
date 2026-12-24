@@ -37,6 +37,16 @@
       "chain": "robinhood",
       "address": "0x61a10e8556bed032ea176330e7f17d6a12a10000",
       "decimals": 18
+    },
+    {
+      "chain": "ethereum",
+      "address": "0x61a10e8556bed032ea176330e7f17d6a12a10000",
+      "decimals": 18
+    },
+    {
+      "chain": "base",
+      "address": "0x61a10e8556bed032ea176330e7f17d6a12a10000",
+      "decimals": 18
     }
   ],
   "collateralQuality": "exotic",

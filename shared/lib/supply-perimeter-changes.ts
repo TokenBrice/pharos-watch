@@ -541,6 +541,15 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
     marketWide: false,
   },
+  // The first drift run found five more AUDX chains with 1 AUDX between them. This entry needs its own clock if it is
+  // published later than the one above.
+  {
+    stablecoinId: "audx-aussie-dollar-token",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["bsc", "arbitrum", "morph-l2", "hyperevm", "solana"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2823",
+    marketWide: false,
+  },
   // Owner ruling DEC-20261224-1 (#2789): two funds move from CoinGecko's cap to their own contracts.
   {
     stablecoinId: "thbill-theo",

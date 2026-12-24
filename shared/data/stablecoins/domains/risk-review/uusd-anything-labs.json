@@ -46,7 +46,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "UUSD is issued natively at one CREATE2 address on BSC and Robinhood Chain. Both deployments use the same verified UUSD implementation and no bridge representation is identified; the Robinhood proxy owner is the same Safe, 4-of-7 there.",
+    "summary": "UUSD is issued natively at one CREATE2 address on BSC, Robinhood Chain, Ethereum and Base. All four deployments use the same UUSD implementation and no bridge representation is identified; the same Safe owns the token on each chain, 5-of-7 on BSC and 4-of-7 elsewhere. The Ethereum and Base deployments are paused and have no supply.",
     "reviewedAt": "2026-10-30",
     "reviewer": "Codex bridge route review",
     "confidence": "manual-review",
@@ -122,6 +122,58 @@
             "url": "https://robinhoodchain.blockscout.com/api/v2/addresses/0x61a10e8556bed032ea176330e7f17d6a12a10000"
           }
         ]
+      },
+      {
+        "id": "ethereum:0x61a10e8556bed032ea176330e7f17d6a12a10000",
+        "destinationChain": "ethereum",
+        "contractAddress": "0x61a10e8556bed032ea176330e7f17d6a12a10000",
+        "protocol": "Anything Labs UUSD (CREATE2 native issuance)",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Anything Labs' developer page links this address on Ethereum. At Ethereum block 26701357 (2026-12-24T16:14:11Z) two RPC operators returned Unity USD, UUSD, 18 decimals and a supply of zero, with the token paused. The proxy uses the implementation reviewed on BSC, 0xa4f44c290cc693fc0c985d679281c61e99d9be9a, and owner() is Safe 0x009c5467667dcD2Ab8C310E84B105cC0b570a8F4, 4-of-7 here. No bridge controller is identified.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "sources": [
+          {
+            "label": "UUSD developers page (CREATE2 multi-chain contract)",
+            "url": "https://uusd.ai/developers"
+          },
+          {
+            "label": "UUSD on Ethereum",
+            "url": "https://etherscan.io/address/0x61a10e8556bed032ea176330e7f17d6a12a10000"
+          }
+        ],
+        "observedBlock": 26701357
+      },
+      {
+        "id": "base:0x61a10e8556bed032ea176330e7f17d6a12a10000",
+        "destinationChain": "base",
+        "contractAddress": "0x61a10e8556bed032ea176330e7f17d6a12a10000",
+        "protocol": "Anything Labs UUSD (CREATE2 native issuance)",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Anything Labs' developer page links this address on Base. At Base block 74692567 (2026-12-24T16:14:49Z) two RPC operators returned Unity USD, UUSD, 18 decimals and a supply of zero, with the token paused. The proxy uses the implementation reviewed on BSC, 0xa4f44c290cc693fc0c985d679281c61e99d9be9a, and owner() is Safe 0x009c5467667dcD2Ab8C310E84B105cC0b570a8F4, 4-of-7 here. No bridge controller is identified.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "sources": [
+          {
+            "label": "UUSD developers page (CREATE2 multi-chain contract)",
+            "url": "https://uusd.ai/developers"
+          },
+          {
+            "label": "UUSD on Base",
+            "url": "https://basescan.org/address/0x61a10e8556bed032ea176330e7f17d6a12a10000"
+          }
+        ],
+        "observedBlock": 74692567
       }
     ]
   }
