@@ -3,7 +3,7 @@
   "name": "Tokenised GBP",
   "symbol": "tGBP",
   "brand": "BCP Technologies",
-  "oneLiner": "tGBP is BCP Technologies' pound stablecoin, redeemable 1:1 by eligible account holders and backed by GBP cash, money market funds and bonds.",
+  "oneLiner": "tGBP is BCP Technologies' pound stablecoin, redeemable 1:1 by eligible account holders and backed by GBP bonds and cash.",
   "flags": {
     "backing": "rwa-backed",
     "pegCurrency": "GBP",
