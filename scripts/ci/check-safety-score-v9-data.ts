@@ -25,7 +25,7 @@ const LiveRatioRowsSchema = z.array(z.object({
 })).min(1);
 
 /** What Backing applies at this clock: an expired overlay explains nothing and an expired haircut is skipped. */
-function overlaysInForce(overlays: readonly SafetyScoreV9MechanismReviewOverlay[], clockSec: number) {
+export function overlaysInForce(overlays: readonly SafetyScoreV9MechanismReviewOverlay[], clockSec: number) {
   return overlays.filter((overlay) => isMechanismOverlayCurrent(overlay, clockSec)).map((overlay) => {
     const measuredAt = overlay.collateralizationMeasurement?.measuredAt;
     return measuredAt === undefined || isMechanismOverlayCurrent({ reviewedAt: measuredAt }, clockSec)

@@ -180,8 +180,8 @@ export type SafetyScoreV9MechanismReviewOverlay = z.infer<
 /** Rounding and quote noise. A gap this small is neither a shortfall nor a stale haircut. */
 const COLLATERALIZATION_RATIO_TOLERANCE = 0.005;
 
-/** MUSD (Mezo): whether the protocol's own MUSD counts as a liability waits for the owner (#2785). */
-const RATIO_AWAITING_RULING: ReadonlySet<string> = new Set(["meusd-mezo"]);
+/** MUSD (Mezo) is exempt by name until its review records the reason for its ratio (#2785). */
+const RATIO_REASON_PENDING: ReadonlySet<string> = new Set(["meusd-mezo"]);
 
 /**
  * Coins whose recorded or live collateral ratio is below 1 while Backing carries
@@ -197,7 +197,7 @@ export function uncoveredCollateralizationRatios(
     ...[...liveRatioById].map(([assetId, ratio]) => ({ assetId, source: "live" as const, ratio })),
   ];
   return ratios.flatMap(({ assetId, source, ratio }) => {
-    if (ratio == null || ratio >= 1 - COLLATERALIZATION_RATIO_TOLERANCE || RATIO_AWAITING_RULING.has(assetId)) return [];
+    if (ratio == null || ratio >= 1 - COLLATERALIZATION_RATIO_TOLERANCE || RATIO_REASON_PENDING.has(assetId)) return [];
     const overlay = overlayById.get(assetId);
     const haircutRatio = overlay?.collateralizationMeasurement?.ratio ?? null;
     if (haircutRatio !== null && haircutRatio - ratio <= COLLATERALIZATION_RATIO_TOLERANCE) return [];

@@ -2,13 +2,25 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { parse } from "yaml";
+import { overlaysInForce } from "../../../scripts/ci/check-safety-score-v9-data";
 
 type Step = { id?: string; name?: string; uses?: string; with?: Record<string, string | number>; run?: string; env?: Record<string, string>; if?: string; "continue-on-error"?: boolean; "timeout-minutes"?: number };
 const root = resolve(import.meta.dirname, "../../..");
 const workflow = parse(readFileSync(resolve(root, ".github/workflows/curation-expiry-sweep.yml"), "utf8"));
 const steps: Step[] = workflow.jobs.sweep.steps;
+const GENERATORS: Record<string, string> = {
+  replay: "replay", worklist: "curation-worklist", queue: "expiry-queue", registry: "missing-data-registry",
+  renewals: "expiry-queue", calendar: "expiry-queue", live_withheld: "live-withheld",
+};
+const REPORTS = [...Object.keys(GENERATORS), "sentinels", "ratios"];
+
+function tempDir(): string {
+  const dir = mkdtempSync(join(tmpdir(), "curation-sweep-"));
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
 
 function stepRun(id: string): string {
   const run = steps.find((step) => step.id === id)?.run;
@@ -18,31 +30,20 @@ function stepRun(id: string): string {
 
 describe("curation sweep executable workflow contract", () => {
   it("isolates every generator and retains failure status after a timed-out report", () => {
-    const generators = [
-      ["replay", "safety-score-v9:replay", "replay_status"],
-      ["worklist", "safety-score-v9:curation-worklist", "worklist_status"],
-      ["queue", "safety-score-v9:expiry-queue", "queue_status"],
-      ["registry", "safety-score-v9:missing-data-registry", "registry_status"],
-      ["renewals", "safety-score-v9:expiry-queue", "renewals_status"],
-      ["calendar", "safety-score-v9:expiry-queue", "calendar_status"],
-      ["live_withheld", "safety-score-v9:live-withheld", "live_withheld_status"],
-    ];
     const collect = steps.find((step) => step.id === "generate")!;
     expect(workflow.jobs.sweep["timeout-minutes"]).toBe(40);
     expect(steps.find((step) => step.id === "live_withheld")!["timeout-minutes"]).toBe(25);
     expect(stepRun("live_withheld")).toContain("--workers 3");
     expect(steps.findIndex((step) => step.id === "registry"))
       .toBeLessThan(steps.findIndex((step) => step.id === "live_withheld"));
-    for (const [id, command, status] of generators) {
-      const step = steps.find((candidate) => candidate.id === id)!;
-      expect(step.run).toContain(`npm run ${command} --`);
-      expect(step["continue-on-error"]).toBe(true);
-      expect(collect.env?.[status!]).toBe(`\${{ steps.${id}.outputs.status || '1' }}`);
-      expect(collect.run).toContain(`echo "${status}=$${status}" >> "$GITHUB_OUTPUT"`);
+    for (const [id, command] of Object.entries(GENERATORS)) expect(stepRun(id)).toContain(`npm run safety-score-v9:${command} --`);
+    for (const id of REPORTS) {
+      expect(steps.find((step) => step.id === id)!["continue-on-error"]).toBe(true);
+      expect(collect.env?.[`${id}_status`]).toBe(`\${{ steps.${id}.outputs.status || '1' }}`);
+      expect(collect.run).toContain(`echo "${id}_status=$${id}_status" >> "$GITHUB_OUTPUT"`);
     }
     expect(collect.if).toContain("!cancelled()");
     const sentinels = steps.find((step) => step.id === "sentinels")!;
-    expect(sentinels["continue-on-error"]).toBe(true);
     expect(sentinels["timeout-minutes"]).toBe(10);
     expect(sentinels.env?.NODE_OPTIONS).toBe("--max-old-space-size=12288");
     // A sentinel verdict on a missing or unbound registry is not a closure claim.
@@ -53,8 +54,6 @@ describe("curation sweep executable workflow contract", () => {
     expect(sentinels.run).toContain("--replay agents/sweep/replay.json");
     expect(sentinels.run).toContain("--output agents/sweep/sentinel-resolutions.json");
     expect(sentinels.run).toContain("--markdown agents/sweep/sentinel-resolutions.md");
-    expect(collect.env?.sentinels_status).toBe("${{ steps.sentinels.outputs.status || '1' }}");
-    expect(collect.run).toContain('echo "sentinels_status=$sentinels_status"');
     const issue = steps.find((step) => step.id === "publication")!;
     const upsert = steps.find((step) => step.uses === "$/.github/actions/upsert-incident-issue")!;
     expect(issue.run).toContain("Curation sweep incomplete");
@@ -64,27 +63,54 @@ describe("curation sweep executable workflow contract", () => {
     expect(issue.run).not.toContain("gh pr merge");
   });
 
-  it.each(["replay", "worklist", "queue", "registry", "renewals", "calendar", "live_withheld"])(
+  it.each(Object.keys(GENERATORS))(
     "preserves %s failure through the successful tee", (id) => {
-      const dir = mkdtempSync(join(tmpdir(), "curation-generator-"));
-      try {
-        mkdirSync(join(dir, "agents/sweep"), { recursive: true });
-        const npmPath = join(dir, "npm");
-        writeFileSync(npmPath, "#!/bin/bash\necho generator-failed\nexit 17\n");
-        chmodSync(npmPath, 0o755);
-        const output = join(dir, "outputs");
-        const result = spawnSync("bash", ["-c", stepRun(id)], {
-          cwd: dir, encoding: "utf8",
-          env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, GITHUB_OUTPUT: output, CLOCK_SEC: "1" },
-        });
-        expect(result.status).toBe(17);
-        expect(readFileSync(output, "utf8")).toBe("status=17\n");
-        expect(result.stdout).toContain("generator-failed");
-      } finally {
-        rmSync(dir, { recursive: true, force: true });
-      }
+      const dir = tempDir();
+      mkdirSync(join(dir, "agents/sweep"), { recursive: true });
+      const npmPath = join(dir, "npm");
+      writeFileSync(npmPath, "#!/bin/bash\necho generator-failed\nexit 17\n");
+      chmodSync(npmPath, 0o755);
+      const output = join(dir, "outputs");
+      const result = spawnSync("bash", ["-c", stepRun(id)], {
+        cwd: dir, encoding: "utf8",
+        env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, GITHUB_OUTPUT: output, CLOCK_SEC: "1" },
+      });
+      expect(result.status).toBe(17);
+      expect(readFileSync(output, "utf8")).toBe("status=17\n");
+      expect(result.stdout).toContain("generator-failed");
     },
   );
+
+  // Runs the real step and check; only the Wrangler read is a stub.
+  it.each([
+    ["lists nothing for a clean set", [{ ratio: 1, ratio_type: "integer" }], 0, "Safety Score data OK"],
+    ["lists a low ratio without failing", [{ ratio: 0.5, ratio_type: "real" }], 0, "usdc-circle: live ratio 0.5"],
+    ["fails on empty rows", [], 1, "live-ratios-unavailable"],
+    ["fails on a boolean ratio", [{ ratio: 1, ratio_type: "true" }], 1, "live-ratios-unavailable"],
+  ])("live reserve ratios: %s", (_, rows, status, report) => {
+    const dir = tempDir();
+    for (const path of ["agents/sweep", "worker"]) mkdirSync(join(dir, path), { recursive: true });
+    const results = rows.map((row) => ({ stablecoin_id: "usdc-circle", ...row }));
+    writeFileSync(join(dir, "npx"), `#!/bin/bash\necho '${JSON.stringify([{ success: true, results }])}'\n`, { mode: 0o755 });
+    writeFileSync(join(dir, "npm"),
+      '#!/bin/bash\nargs=("${@/#agents/$PWD/agents}"); cd "$ROOT"; export PATH="$REAL_PATH"; exec npm "${args[@]}"\n', { mode: 0o755 });
+    const output = join(dir, "outputs");
+    const result = spawnSync("bash", ["-c", stepRun("ratios")], {
+      cwd: dir, encoding: "utf8",
+      env: { ...process.env, ROOT: root, REAL_PATH: process.env.PATH, PATH: `${dir}:${process.env.PATH}`, GITHUB_OUTPUT: output },
+    });
+    expect(result.status, result.stdout + result.stderr).toBe(status);
+    expect(readFileSync(output, "utf8")).toBe(`status=${status}\n`);
+    expect(readFileSync(join(dir, "agents/sweep/live-ratios.md"), "utf8")).toContain(report);
+  }, 60_000);
+
+  it("ignores expired reviews and haircuts when it checks live ratios", () => {
+    const overlay = (reviewedAt: string, measuredAt: string) => ({ reviewedAt, collateralizationMeasurement: { measuredAt } });
+    const [current, old] = ["2026-12-01", "2024-12-01"];
+    const inForce = overlaysInForce(
+      [overlay(current, current), overlay(current, old), overlay(old, old)] as never, Date.UTC(2026, 11, 24) / 1_000);
+    expect(inForce.map((row) => row.collateralizationMeasurement?.measuredAt)).toEqual([current, undefined]);
+  });
 
   it("opts the scheduled capture into the current-input guard before emitting the replay clock", () => {
     const run = stepRun("capture");
@@ -122,88 +148,80 @@ describe("curation sweep executable workflow contract", () => {
     expect(issue.env?.SNAPSHOT_URL).toBe("${{ steps.snapshots.outputs.artifact-url }}");
     expect(issue.env?.SNAPSHOT_STATUS).toBe("${{ steps.snapshots.outcome }}");
     expect(issue.env?.RAW_URL).toBe("${{ steps.raw.outputs.artifact-url }}");
-    const cwd = mkdtempSync(join(tmpdir(), "curation-archives-"));
-    try {
-      const source = join(cwd, "agents/sweep"), queues = join(cwd, "agents/curation-queues");
-      mkdirSync(source, { recursive: true });
-      writeFileSync(join(source, "worklist.md"), "🪙".repeat(510_000));
-      writeFileSync(join(source, "replay.json"), "{}");
-      writeFileSync(join(source, "queue-command.log"), "diagnostic");
-      for (const step of ["compact", "archive"]) {
-        const result = spawnSync("bash", ["-c", stepRun(step)], { cwd, encoding: "utf8" });
-        expect(result.status, result.stderr).toBe(0);
-      }
-      expect(readdirSync(queues)).toEqual(["worklist.md"]);
-      expect(statSync(join(queues, "worklist.md")).size).toBeLessThan(2_000_000);
-      expect(readFileSync(join(queues, "worklist.md"), "utf8")).toContain("Excerpt only");
-      const files = spawnSync("tar", ["-tzf", raw.with!.path as string], { cwd, encoding: "utf8" }).stdout;
-      for (const file of readdirSync(source)) expect(files).toContain(file);
-    } finally {
-      rmSync(cwd, { recursive: true, force: true });
+    const cwd = tempDir();
+    const source = join(cwd, "agents/sweep"), queues = join(cwd, "agents/curation-queues");
+    mkdirSync(source, { recursive: true });
+    writeFileSync(join(source, "worklist.md"), "🪙".repeat(510_000));
+    writeFileSync(join(source, "replay.json"), "{}");
+    writeFileSync(join(source, "queue-command.log"), "diagnostic");
+    for (const step of ["compact", "archive"]) {
+      const result = spawnSync("bash", ["-c", stepRun(step)], { cwd, encoding: "utf8" });
+      expect(result.status, result.stderr).toBe(0);
     }
+    expect(readdirSync(queues)).toEqual(["worklist.md"]);
+    expect(statSync(join(queues, "worklist.md")).size).toBeLessThan(2_000_000);
+    expect(readFileSync(join(queues, "worklist.md"), "utf8")).toContain("Excerpt only");
+    const files = spawnSync("tar", ["-tzf", raw.with!.path as string], { cwd, encoding: "utf8" }).stdout;
+    for (const file of readdirSync(source)) expect(files).toContain(file);
   });
 
   function publishIssue(report: string, failedStatus?: string): { status: number | null; body: string } {
-    const dir = mkdtempSync(join(tmpdir(), "curation-issue-"));
+    const dir = tempDir();
+    mkdirSync(join(dir, "agents/sweep"), { recursive: true });
+    for (const file of ["live-withheld.md", "expiry-queue.md", "worklist.md"]) {
+      writeFileSync(join(dir, "agents/sweep", file), report);
+    }
+    writeFileSync(join(dir, "agents/sweep/missing-data-registry.json"), JSON.stringify({
+      snapshot: {}, stablecoins: [{ assetId: "susdc-spark", missingItems: [{ ownerDomain: "exit" }, { ownerDomain: "exit" }] }],
+      summary: {
+        openItemCount: 42, claimGroupCount: 8, compiledFactItemCount: 35,
+        supplementalScoreItemCount: 7, affectedStablecoinCount: 6,
+      },
+    }));
+    writeFileSync(join(dir, "agents/sweep/renewals-next-14-days.md"), [
+      "| Week (Mon) | Boundary (UTC date) | Renew by | Lead-time class | Family | Asset | Scope | Supply (USD) | Disposition |",
+      "|---|---|---|---|---|---|---|---|---|",
+      "| 2026-11-23 | 2026-11-24 | 2026-11-10 | execution | execution-review | susdc-spark | a | 100 | admitted |",
+      "| 2026-11-23 | 2026-11-25 | 2026-11-11 | execution | execution-review | susdc-spark | b | 100 | admitted |",
+    ].join("\n"));
+    writeFileSync(join(dir, "agents/sweep/sentinel-resolutions.json"), JSON.stringify({
+      summary: {
+        verdictCounts: { closed: 3, "still-open": 5, "replaced-adversely": 1, unverifiable: 7 },
+        admissionCounts: { verified: 2, failed: 1, "not-applicable": 11, unverifiable: 3 },
+        closure: { groups: 3, groupsWithOpenItems: 1, openItemsInClosedGroups: 2, derivedFactsClosed: 4 },
+      },
+      inputs: { registry: { missingDataRegistryFingerprint: "abc123", binding: { asOfIso: "2026-10-29T17:17:24.000Z" } }, closureEvidence: "replay-verified" },
+    }));
+    writeFileSync(join(dir, "agents/sweep/sentinel-resolutions.md"), "Verdicts: closed 3 · still-open 5.\n");
+    for (const name of [
+      "replay", "worklist", "queue", "live-withheld", "missing-data-registry",
+      "renewals", "calendar", "sentinel-resolutions",
+    ]) {
+      writeFileSync(join(dir, `agents/sweep/${name}-command.log`), `${name} diagnostic`);
+    }
+    writeFileSync(join(dir, "agents/sweep/live-ratios.md"), "live ratio diagnostic");
+    const compact = spawnSync("bash", ["-c", stepRun("compact")], { cwd: dir, encoding: "utf8" });
+    expect(compact.status, compact.stderr).toBe(0);
+    const outputPath = join(dir, "github-output");
+    const result = spawnSync("bash", ["-c", stepRun("publication")], {
+      cwd: dir, encoding: "utf8", env: {
+        ...process.env, PATH: `${dir}:${process.env.PATH}`, GITHUB_OUTPUT: outputPath,
+        GITHUB_SHA: "test-sha", GITHUB_RUN_ID: "1", GITHUB_RUN_ATTEMPT: "1",
+        GITHUB_SERVER_URL: "https://github.com", GITHUB_REPOSITORY: "example/pharos",
+        SNAPSHOT_URL: "https://github.com/example/pharos/actions/runs/1/artifacts/2", SNAPSHOT_STATUS: "success",
+        RAW_URL: "https://github.com/example/pharos/actions/runs/1/artifacts/3", RAW_STATUS: "success",
+        ...Object.fromEntries(REPORTS.map((id) => [`${id.toUpperCase()}_STATUS`, "0"])),
+        ...(failedStatus ? { [`${failedStatus.toUpperCase()}_STATUS`]: "7" } : {}),
+      },
+    });
+    expect(result.stderr).toBe("");
+    const bodyLine = readFileSync(outputPath, "utf8").split("\n").find((line) => line.startsWith("body="));
+    const bodyFile = bodyLine?.slice("body=".length);
+    if (!bodyFile) throw new Error("Missing body output from publication step");
     try {
-      mkdirSync(join(dir, "agents/sweep"), { recursive: true });
-      for (const file of ["live-withheld.md", "expiry-queue.md", "worklist.md"]) {
-        writeFileSync(join(dir, "agents/sweep", file), report);
-      }
-      writeFileSync(join(dir, "agents/sweep/missing-data-registry.json"), JSON.stringify({
-        snapshot: {}, stablecoins: [{ assetId: "susdc-spark", missingItems: [{ ownerDomain: "exit" }, { ownerDomain: "exit" }] }],
-        summary: {
-          openItemCount: 42, claimGroupCount: 8, compiledFactItemCount: 35,
-          supplementalScoreItemCount: 7, affectedStablecoinCount: 6,
-        },
-      }));
-      writeFileSync(join(dir, "agents/sweep/renewals-next-14-days.md"), [
-        "| Week (Mon) | Boundary (UTC date) | Renew by | Lead-time class | Family | Asset | Scope | Supply (USD) | Disposition |",
-        "|---|---|---|---|---|---|---|---|---|",
-        "| 2026-11-23 | 2026-11-24 | 2026-11-10 | execution | execution-review | susdc-spark | a | 100 | admitted |",
-        "| 2026-11-23 | 2026-11-25 | 2026-11-11 | execution | execution-review | susdc-spark | b | 100 | admitted |",
-      ].join("\n"));
-      writeFileSync(join(dir, "agents/sweep/sentinel-resolutions.json"), JSON.stringify({
-        summary: {
-          verdictCounts: { closed: 3, "still-open": 5, "replaced-adversely": 1, unverifiable: 7 },
-          admissionCounts: { verified: 2, failed: 1, "not-applicable": 11, unverifiable: 3 },
-          closure: { groups: 3, groupsWithOpenItems: 1, openItemsInClosedGroups: 2, derivedFactsClosed: 4 },
-        },
-        inputs: { registry: { missingDataRegistryFingerprint: "abc123", binding: { asOfIso: "2026-10-29T17:17:24.000Z" } }, closureEvidence: "replay-verified" },
-      }));
-      writeFileSync(join(dir, "agents/sweep/sentinel-resolutions.md"), "Verdicts: closed 3 · still-open 5.\n");
-      for (const name of [
-        "replay", "worklist", "queue", "live-withheld", "missing-data-registry",
-        "renewals", "calendar", "sentinel-resolutions",
-      ]) {
-        writeFileSync(join(dir, `agents/sweep/${name}-command.log`), `${name} diagnostic`);
-      }
-      const compact = spawnSync("bash", ["-c", stepRun("compact")], { cwd: dir, encoding: "utf8" });
-      expect(compact.status, compact.stderr).toBe(0);
-      const outputPath = join(dir, "github-output");
-      const result = spawnSync("bash", ["-c", stepRun("publication")], {
-        cwd: dir, encoding: "utf8", env: {
-          ...process.env, PATH: `${dir}:${process.env.PATH}`, GITHUB_OUTPUT: outputPath,
-          GITHUB_SHA: "test-sha", GITHUB_RUN_ID: "1", GITHUB_RUN_ATTEMPT: "1",
-          GITHUB_SERVER_URL: "https://github.com", GITHUB_REPOSITORY: "example/pharos",
-          SNAPSHOT_URL: "https://github.com/example/pharos/actions/runs/1/artifacts/2", SNAPSHOT_STATUS: "success",
-          RAW_URL: "https://github.com/example/pharos/actions/runs/1/artifacts/3", RAW_STATUS: "success",
-          REPLAY_STATUS: "0", WORKLIST_STATUS: "0", QUEUE_STATUS: "0", LIVE_WITHHELD_STATUS: "0", REGISTRY_STATUS: "0",
-          RENEWALS_STATUS: "0", CALENDAR_STATUS: "0", SENTINELS_STATUS: "0",
-          ...(failedStatus ? { [failedStatus]: "7" } : {}),
-        },
-      });
-      expect(result.stderr).toBe("");
-      const bodyLine = readFileSync(outputPath, "utf8").split("\n").find((line) => line.startsWith("body="));
-      const bodyFile = bodyLine?.slice("body=".length);
-      if (!bodyFile) throw new Error("Missing body output from publication step");
-      try {
-        return { status: result.status, body: readFileSync(bodyFile, "utf8") };
-      } finally {
-        rmSync(bodyFile, { force: true });
-      }
+      return { status: result.status, body: readFileSync(bodyFile, "utf8") };
     } finally {
-      rmSync(dir, { recursive: true, force: true });
+      rmSync(bodyFile, { force: true });
     }
   }
 
@@ -215,7 +233,8 @@ describe("curation sweep executable workflow contract", () => {
     expect(body).toContain("output truncated to fit the 60,000-byte issue body budget");
     expect(body).toContain("Open task rows: **42**");
     expect(body).toContain("Command status: replay=0, worklist=0, expiry queue=0, live-withheld=0, missing-data registry=0.");
-    expect(body).toContain("Process status: renewals (next 14 days)=0, renewal calendar=0, ledger sentinels=0.");
+    expect(body).toContain("Process status: renewals (next 14 days)=0, renewal calendar=0, ledger sentinels=0, reserve ratios=0.");
+    expect(body).toContain("live ratio diagnostic");
     expect(body).toContain("## Renewals due next 14 days (by UTC week)");
     expect(body).toContain("susdc-spark — exit ×2");
     expect(body).toContain("| 2026-11-23 | susdc-spark | execution-review | 2026-11-24 | 2026-11-10 | 2 |");
@@ -241,14 +260,10 @@ describe("curation sweep executable workflow contract", () => {
     // fence is closed before the marker, so the marker and footer stay outside code.
     expect((body.match(/^```/gm) ?? []).length % 2).toBe(0);
     expect(body).toContain("\n... output truncated to fit the 60,000-byte issue body budget; download the full artifact ...\n");
-    expect(body).toContain("output truncated to fit the 60,000-byte issue body budget");
     expect(body.endsWith("Run: https://github.com/example/pharos/actions/runs/1\n")).toBe(true);
   });
 
-  it.each([
-    "REPLAY_STATUS", "WORKLIST_STATUS", "QUEUE_STATUS", "LIVE_WITHHELD_STATUS", "REGISTRY_STATUS",
-    "RENEWALS_STATUS", "CALENDAR_STATUS", "SENTINELS_STATUS",
-  ])(
+  it.each(REPORTS)(
     "publishes diagnostics and fails the run when %s failed", (statusName) => {
       const { status, body } = publishIssue("small report", statusName);
       expect(status).toBe(1);
@@ -259,24 +274,20 @@ describe("curation sweep executable workflow contract", () => {
   );
 
   it("writes a labelled partial queue and exits nonzero when a required replay join is missing", () => {
-    const dir = mkdtempSync(join(tmpdir(), "expiry-queue-cli-"));
-    try {
-      const replayPath = join(dir, "replay.json");
-      const outputPath = join(dir, "expiry-queue.md");
-      writeFileSync(replayPath, JSON.stringify({
-        pipeline: { fixedInput: { clockSec: 1_793_059_200, liveReserveMap: {}, liveToFallbackCoins: [] }, evaluatedSet: { assets: [] } },
-      }));
-      const result = spawnSync(process.execPath,
-        ["--import", "tsx", "worker/scripts/list-curation-expiry-queue.ts", "--replay", replayPath, "--output", outputPath],
-        { cwd: root, encoding: "utf8" });
-      expect(result.status).toBe(1);
-      expect(result.stderr).toContain("replay-field-missing:pipeline.compiledFacts.assets");
-      expect(existsSync(outputPath)).toBe(true);
-      const markdown = readFileSync(outputPath, "utf8");
-      expect(markdown).toContain("Report status: **partial**");
-      expect(markdown).toContain("## Census diagnostics");
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    const dir = tempDir();
+    const replayPath = join(dir, "replay.json");
+    const outputPath = join(dir, "expiry-queue.md");
+    writeFileSync(replayPath, JSON.stringify({
+      pipeline: { fixedInput: { clockSec: 1_793_059_200, liveReserveMap: {}, liveToFallbackCoins: [] }, evaluatedSet: { assets: [] } },
+    }));
+    const result = spawnSync(process.execPath,
+      ["--import", "tsx", "worker/scripts/list-curation-expiry-queue.ts", "--replay", replayPath, "--output", outputPath],
+      { cwd: root, encoding: "utf8" });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("replay-field-missing:pipeline.compiledFacts.assets");
+    expect(existsSync(outputPath)).toBe(true);
+    const markdown = readFileSync(outputPath, "utf8");
+    expect(markdown).toContain("Report status: **partial**");
+    expect(markdown).toContain("## Census diagnostics");
   }, 120_000);
 });

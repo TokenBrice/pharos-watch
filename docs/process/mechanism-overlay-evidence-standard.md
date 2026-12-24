@@ -170,7 +170,7 @@ source, a rationale and `downToRatio`, the lowest ratio the reason explains.
 reserve ratios through `--live-ratios` and lists the coins that fail. There an expired
 overlay or measurement no longer counts, as in Backing, and unreadable ratios fail the
 sweep. MUSD (Mezo) is
-exempt until the owner decides whether the protocol's own MUSD counts as a liability (#2785).
+exempt by name until its review records the reason for its ratio (#2785).
 
 ## Process requirements
 
