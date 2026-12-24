@@ -2,7 +2,7 @@
   "id": "gusdcq-galaxy",
   "name": "Galaxy USDC Quality",
   "symbol": "gUSDCq",
-  "oneLiner": "Galaxy USDC Quality is a Galaxy-curated Morpho V2 USDC lending vault; shares accrue interest, absorb losses, and redeem subject to liquidity.",
+  "oneLiner": "Ethereum Morpho V2 USDC vault run by Galaxy; shares can absorb losses. The Base vault is a separate, non-fungible token outside its market cap.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent",
