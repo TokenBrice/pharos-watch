@@ -34,7 +34,7 @@
     {
       "dateISO": "2023-06-01",
       "headline": "Fantom projects begin fleeing bridged tokens",
-      "body": "With the bridge degrading and the CEO unreachable for over a month, some Fantom-based DeFi projects started pulling away from Multichain-bridged assets. The warning was visible: a wrapped token is only as safe as the operator who can move its backing, and that operator had gone dark.",
+      "body": "With the bridge degrading and the CEO unreachable, some Fantom-based DeFi projects started pulling away from Multichain-bridged assets. The warning was visible: a wrapped token is only as safe as the operator who can move its backing, and that operator had gone dark.",
       "severity": "med"
     },
     {

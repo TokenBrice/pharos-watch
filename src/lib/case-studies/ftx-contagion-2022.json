@@ -77,8 +77,8 @@
     },
     {
       "dateISO": "2022-11-16",
-      "headline": "The survivors reclaim par; HUSD does not",
-      "body": "By mid-month USDT and USDD had returned to within a fraction of a cent of a dollar as Alameda's forced selling cleared and reserves were reinforced. HUSD stayed broken (delisted, abandoned, and routed into other assets) and was retired to the stablecoin cemetery.",
+      "headline": "USDT reclaims par and USDD recovers most of its loss; HUSD does not",
+      "body": "By mid-month USDT was back at a dollar. USDD had recovered to about $0.985 to $0.99, still a cent or more short, as Alameda's forced selling cleared and reserves were reinforced. HUSD stayed broken (delisted, abandoned, and routed into other assets) and was retired to the stablecoin cemetery.",
       "severity": "low"
     }
   ],
@@ -123,7 +123,7 @@
       "id": "lessons",
       "heading": "Lessons",
       "paragraphs": [
-        "The peg that breaks is not always the weakest design but the one nearest the failing counterparty. FTX impaired no stablecoin's reserves, yet it killed HUSD and dented USDD and USDT, because contagion travelled through Alameda's positions and the venues it traded on. Counterparty and venue proximity belong in a peg's risk picture alongside collateral quality.",
+        "The peg that breaks is not always the weakest design but the one nearest the failing counterparty. FTX impaired no stablecoin's reserves, yet it dented USDD and USDT, because contagion travelled through Alameda's positions and the venues it traded on. HUSD had already broken on October 31, after Huobi moved to delist it. Counterparty and venue proximity belong in a peg's risk picture alongside collateral quality.",
         "A custodial dollar is only as durable as the entity that runs it. HUSD had no mechanical flaw; it died because its controlling ecosystem chose to stop supporting it and pointed users at a competing token. Concentration of an issuer's distribution and redemption in a single exchange is a structural fragility, not a convenience.",
         "Distinguish a data print from a depeg. The USDT ~$0.96 quote was shallow, venue-specific, and disputed, and it reclaimed par almost immediately, a different category of event from USDD's real-collateral strain or HUSD's terminal abandonment. Treating every off-par tick as equivalent overstates contagion; reading the source, depth, and recovery of each deviation is what separates noise from a genuine break."
       ]
@@ -180,6 +180,6 @@
     }
   ],
   "metaTitle": "FTX Collapse and Stablecoins (Nov 2022): HUSD, USDD",
-  "metaDescription": "How the November 2022 FTX collapse rippled into stablecoins: HUSD died, USDD slid to ~$0.96 and recovered, and USDT's contested wobble held.",
+  "metaDescription": "Stablecoins around the November 2022 FTX collapse: HUSD had just died, USDD slid to ~$0.96 and largely recovered, and USDT's contested wobble held.",
   "datePublished": "2026-06-15"
 }

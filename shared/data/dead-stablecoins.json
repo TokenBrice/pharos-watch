@@ -136,7 +136,7 @@
     "recordedAt": "2026-02-19",
     "peakMcap": 52000000,
     "epitaph": "Infinite mint, instant death",
-    "obituary": "Missing validation code on Solana allowed an attacker to mint 2 billion CASH using a fake worthless token as collateral, draining $52M. CASH crashed from $1 to $0.00005 in minutes. The unaudited contract was a sitting duck. The hacker, Shakeeb Ahmed, was later caught and sentenced by the DOJ.",
+    "obituary": "Missing validation code on Solana allowed an attacker to mint 2 billion CASH using a fake worthless token as collateral, draining $52M. CASH crashed from $1 to $0.00005 in minutes. The unaudited contract was a sitting duck.",
     "sourceUrl": "https://www.coindesk.com/tech/2022/03/23/stablecoin-cashio-suffers-infinite-glitch-exploit-tvl-drops-by-28m",
     "sourceLabel": "CoinDesk",
     "contracts": [

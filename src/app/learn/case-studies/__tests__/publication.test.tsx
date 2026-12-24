@@ -91,9 +91,9 @@ describe("case-study publication metadata", () => {
 
     const terraHtml = renderBody("terra-ust-2022");
     expect(terraHtml).toContain("Archival record");
-    expect(terraHtml).toContain("-9,900 bps");
+    expect(terraHtml).toContain("-9,200 bps");
     expect(terraHtml).toContain("Par to low:");
-    expect(terraHtml).toContain("$0.010");
+    expect(terraHtml).toContain("$0.080");
     expect(terraHtml.split("</dl>")[0]).toMatch(/href="\/cemetery\/?#ust-terrausd-2022-05"[^>]*>Cemetery record/);
     const facts = renderBody("usr-resolv-2026").split("</dl>")[0];
     expect(facts).toMatch(/href="\/stablecoin\/usr-resolv\/?"[^>]*>Archived USR profile/);

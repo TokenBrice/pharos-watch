@@ -91,7 +91,7 @@ export const content: ArchetypeContent = {
     "Active depeg cap on the Safety Score. Severe active depegs hard-cap the grade; for CDPs this is the most common failure mode.",
     "Chain, deployment, bridge, and oracle evidence in the V10 report card. Unresolved or weak infrastructure evidence can constrain the affected pillar or publication instead of receiving a generic Decentralization penalty.",
     "Redemption Backstop route family. CDPs usually show collateral redemption or a PSM swap. Liquity-style forks expose live Liquity v1 and v2 branch adapters with on-chain capacity.",
-    "V10 dependency exposure via PSMs. DAI ↔ USDC, GHO ↔ USDC/USDT, and USDS ↔ USDC are tracked as mechanism dependencies and bound the downstream claim under the current dependency policy.",
+    "V10 dependency exposure via PSMs. DAI ↔ USDC, GHO ↔ USDC/USDT, and USDS ↔ USDC are tracked as mechanism dependencies. The stablecoins a PSM holds count as reserves in Backing; a limit from another coin's score applies only when at least 99% of the reserves are claims on that one coin.",
     "Economic Control evidence. Review the actual upgrade, mint, freeze, governance, timelock, and key-custody surfaces; V10 does not award a generic governance-label band.",
     "Live Reserve view. Systems with live-reserve telemetry (Maker, Liquity v1/v2, GHO, crvUSD) show the 4-hourly vault and PSM composition instead of a quarterly snapshot.",
   ],
@@ -148,7 +148,7 @@ export const content: ArchetypeContent = {
       name: "Acala USD",
       date: "2023-07",
       obituary:
-        "Polkadot's flagship CDP dollar, minted against overcollateralized assets through Acala's Honzon module. A misconfigured iBTC/aUSD liquidity pool minted 1.28B aUSD out of thin air in August 2022. The chain forked to burn most of the minted supply; aUSD never regained credibility and was officially decommissioned in 2023.",
+        "Polkadot's flagship CDP dollar, minted against overcollateralized assets through Acala's Honzon module. A misconfigured iBTC/aUSD liquidity pool minted about 3 billion aUSD out of thin air in August 2022. Governance votes burned most of the minted supply; aUSD never regained credibility and was officially decommissioned in 2023.",
       coinId: "ausd-acala-usd-2023-07",
     },
     {
@@ -183,7 +183,7 @@ export const content: ArchetypeContent = {
       name: "US Permissionless Dollar",
       date: "2025-12",
       obituary:
-        "Over-collateralized stETH CDP exploited via a \"Clandestine Proxy In the Middle of Proxy\" attack in December 2025, allowing the attacker to mint ~98M fraudulent USPD and drain ~237 stETH. Legitimate supply never exceeded $500K; the proxy admin surface was where the design failed, not the collateral.",
+        "Over-collateralized stETH CDP exploited via a \"Clandestine Proxy In the Middle of Proxy\" attack in December 2025, allowing the attacker to mint ~1.5B fraudulent USPD and drain ~237 stETH. Legitimate supply never exceeded $500K; the proxy admin surface was where the design failed, not the collateral.",
       coinId: "uspd-us-permissionless-dollar-2025-12",
     },
     {
