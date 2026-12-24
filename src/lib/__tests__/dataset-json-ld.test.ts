@@ -22,6 +22,8 @@ import { safeJsonLd } from "@/lib/json-ld";
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ISO_INTERVAL = /^\d{4}-\d{2}[-\d]{0,3}\/\d{4}-\d{2}[-\d]{0,3}$/;
 
+const findDataset = (slug: string) => PUBLIC_DATASET_JSON_LD_DESCRIPTORS.find((candidate) => candidate.slug === slug);
+
 describe("flagship Dataset JSON-LD", () => {
   it("dates the depeg history window from its earliest row start to the ledger capture", () => {
     const jsonLd = buildPublicDatasetMirrorJsonLd("depeg-history");
@@ -60,7 +62,7 @@ describe("flagship Dataset JSON-LD", () => {
   });
 
   it("never promises an audit-verdict column the depeg export does not carry", () => {
-    const descriptor = PUBLIC_DATASET_JSON_LD_DESCRIPTORS.find((candidate) => candidate.slug === "depeg-history")!;
+    const descriptor = findDataset("depeg-history")!;
     const fields = Object.keys(descriptor.export.rows[0] ?? {});
     expect(descriptor.description.includes("audit verdict")).toBe(fields.includes("auditVerdict"));
     expect(buildDepegHistoryDescription(["id", "source", "auditVerdict"])).toContain("audit verdict");
@@ -68,14 +70,14 @@ describe("flagship Dataset JSON-LD", () => {
   });
 
   it("describes the peg-mechanism dimension as the variant-parent field the export carries", () => {
-    const descriptor = PUBLIC_DATASET_JSON_LD_DESCRIPTORS.find((candidate) => candidate.slug === "peg-mechanism-distribution")!;
+    const descriptor = findDataset("peg-mechanism-distribution")!;
     expect(Object.keys(descriptor.export.rows[0] ?? {})).toContain("pegReferenceId");
     expect(descriptor.description).toContain("variant parent (pegReferenceId)");
     expect(descriptor.description).not.toContain("peg reference");
   });
 
   it("names the top-stablecoins population the export actually carries", () => {
-    const descriptor = PUBLIC_DATASET_JSON_LD_DESCRIPTORS.find((candidate) => candidate.slug === "top-stablecoins")!;
+    const descriptor = findDataset("top-stablecoins")!;
     const outsideRegistry = descriptor.export.rows.filter((row) => !TRACKED_META_BY_ID.has(String(row.id)));
     expect(outsideRegistry.length).toBeGreaterThan(0);
     expect(descriptor.description).not.toContain("of tracked stablecoins");
@@ -83,7 +85,7 @@ describe("flagship Dataset JSON-LD", () => {
   });
 
   it("advertises only score metrics the scores-latest export populates", () => {
-    const descriptor = PUBLIC_DATASET_JSON_LD_DESCRIPTORS.find((candidate) => candidate.slug === "scores-latest")!;
+    const descriptor = findDataset("scores-latest")!;
     const populated = new Set(
       Object.keys(descriptor.export.rows[0] ?? {}).filter((field) =>
         descriptor.export.rows.some((row) => row[field] != null),
@@ -95,7 +97,7 @@ describe("flagship Dataset JSON-LD", () => {
   });
 
   it("names the top-stablecoins export's actual final CSV column", () => {
-    const descriptor = PUBLIC_DATASET_JSON_LD_DESCRIPTORS.find((candidate) => candidate.slug === "top-stablecoins")!;
+    const descriptor = findDataset("top-stablecoins")!;
     const last = Object.keys(descriptor.export.rows[0] ?? {}).at(-1);
     expect(last).toBeDefined();
     expect(descriptor.description).toContain(`and ${last} is the final CSV column`);
@@ -119,7 +121,7 @@ describe("public dataset citations", () => {
   });
 
   it("keeps the depeg capture clock out of the dated download path", () => {
-    const committed = PUBLIC_DATASET_JSON_LD_DESCRIPTORS.find((candidate) => candidate.slug === "depeg-history");
+    const committed = findDataset("depeg-history");
     if (!committed) throw new Error("Missing depeg-history descriptor");
     // The committed capture and mirror can share a day; pin a capture clock on
     // another day so the path assertion cannot pass or fail by coincidence.

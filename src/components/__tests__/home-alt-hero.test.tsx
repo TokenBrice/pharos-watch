@@ -51,6 +51,8 @@ const mockFreshStablecoins = () => useStablecoinsMock.mockReturnValue({
   meta: { updatedAt: NOW / 1000, ageSeconds: 0, status: "fresh" },
 });
 
+const renderHero = () => render(<HomeAltHero snapshot={fallback} fallbackSelectedAtMs={NOW} />);
+
 describe("HomeAltHero producer freshness", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -71,7 +73,7 @@ describe("HomeAltHero producer freshness", () => {
       dataUpdatedAt: NOW, error: null, refetch: vi.fn(),
       meta: { updatedAt: NOW / 1000, ageSeconds: 0, status: "fresh" },
     });
-    const view = render(<HomeAltHero snapshot={fallback} fallbackSelectedAtMs={NOW} />);
+    const view = renderHero();
     expectText("Core market cap");
     expect(view.container.textContent).not.toMatch(/known|subtotal|Partial|assets observed/);
     expectText("80.0%");
@@ -83,7 +85,7 @@ describe("HomeAltHero producer freshness", () => {
   // warning; figures carry a neutral producer-generation stamp only.
   it("stamps a fresh producer generation without state words", () => {
     mockFreshStablecoins();
-    render(<HomeAltHero snapshot={fallback} fallbackSelectedAtMs={NOW} />);
+    renderHero();
     expectText(/^As of October 10, 2026/);
     const headline = screen.getByText(/^Core market cap/);
     expect(headline.getAttribute("title")).toBe("Excludes 2 off-catalog PSI historical assets");
@@ -96,7 +98,7 @@ describe("HomeAltHero producer freshness", () => {
     ["missing authority", undefined, 0],
   ] satisfies [string, ApiMeta | undefined, number][])("keeps %s data visible without a warning", (_case, meta, dataUpdatedAt) => {
     useStablecoinsMock.mockReturnValue({ data, dataUpdatedAt, error: null, meta, refetch: vi.fn() });
-    const view = render(<HomeAltHero snapshot={fallback} fallbackSelectedAtMs={NOW} />);
+    const view = renderHero();
     expectNoRole("status");
     expect(view.container.textContent).not.toMatch(/Stale|Degraded|Freshness unavailable|Refresh failed|Retained|Live ·/);
     expect(screen.getAllByText(/^\$100(?:\.0)?$/).length).toBeGreaterThan(0);
@@ -108,7 +110,7 @@ describe("HomeAltHero producer freshness", () => {
     ["warning-only", { status: "degraded", warning: "source warning" }],
   ] satisfies [string, ApiMeta | undefined][])("does not treat a recent receipt as producer time with %s metadata", (_case, meta) => {
     useStablecoinsMock.mockReturnValue({ data, dataUpdatedAt: NOW, meta, error: null, refetch: vi.fn() });
-    render(<HomeAltHero snapshot={fallback} fallbackSelectedAtMs={NOW} />);
+    renderHero();
     expectNoRole("status");
     expectNoText(/as of October 10, 2026/i);
     expect(screen.getAllByText(/^\$100(?:\.0)?$/).length).toBeGreaterThan(0);
@@ -119,7 +121,7 @@ describe("HomeAltHero producer freshness", () => {
       data, dataUpdatedAt: NOW, error: new Error("refresh failed"), refetch: vi.fn(),
       meta: { updatedAt: NOW / 1000 - 60, ageSeconds: 60, status: "fresh" },
     });
-    const view = render(<HomeAltHero snapshot={fallback} fallbackSelectedAtMs={NOW} />);
+    const view = renderHero();
     expectText(/^As of/);
     expectNoRole("status");
     expectNoRole("button", { name: /retry/i });
@@ -143,7 +145,7 @@ describe("HomeAltHero producer freshness", () => {
 
   it("ages a healthy producer generation during a long-lived page session without a warning", () => {
     mockFreshStablecoins();
-    render(<HomeAltHero snapshot={fallback} fallbackSelectedAtMs={NOW} />);
+    renderHero();
     act(() => { vi.advanceTimersByTime(DATA_HEALTH_PRESETS.stablecoins.staleTime * (FRESHNESS_RATIOS.DEGRADED + 1)); });
     expectNoText(/^Stale ·/);
     expectNoRole("status");

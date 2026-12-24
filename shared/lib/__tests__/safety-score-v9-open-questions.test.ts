@@ -90,27 +90,21 @@ const reserveScope = () => scope({ pillar: "backing", componentKey: "reserve-com
 
 const maturityScope = (exposureId: string | null) => scope({ pillar: "backing", componentKey: "reserve-exposure", factorKey: "maturity", exposureId, requiredDatum: "maturityDaysMax" });
 
+const routeQuestionKey = (routeKey: string | null) => questionKeyForScope("usdc-circle", scope({
+  pillar: "exit",
+  componentKey: "exit-route",
+  routeKey,
+}));
+
 describe("question identity", () => {
   it("keeps one route question across producer generations", () => {
-    const first = questionKeyForScope("usdc-circle", scope({
-      pillar: "exit",
-      componentKey: "exit-route",
-      routeKey: "redemption:redemption:11111111-1111-4111-8111-111111111111:redemption:usdc-circle:offchain-issuer",
-    }));
-    const second = questionKeyForScope("usdc-circle", scope({
-      pillar: "exit",
-      componentKey: "exit-route",
-      routeKey: "redemption:redemption:22222222-2222-4222-8222-222222222222:redemption:usdc-circle:offchain-issuer",
-    }));
+    const first = routeQuestionKey("redemption:redemption:11111111-1111-4111-8111-111111111111:redemption:usdc-circle:offchain-issuer");
+    const second = routeQuestionKey("redemption:redemption:22222222-2222-4222-8222-222222222222:redemption:usdc-circle:offchain-issuer");
     expect(first).toBe("usdc-circle|route|redemption|redemption:usdc-circle:offchain-issuer");
     expect(second).toBe(first);
-    expect(questionKeyForScope("usdc-circle", scope({
-      pillar: "exit", componentKey: "exit-route", routeKey: "dex:dex-liquidity-4337:uniswap-v3-usdc",
-    }))).toBe("usdc-circle|route|dex|uniswap-v3-usdc");
+    expect(routeQuestionKey("dex:dex-liquidity-4337:uniswap-v3-usdc")).toBe("usdc-circle|route|dex|uniswap-v3-usdc");
     // An unrecognized route shape stays exact rather than collapsing lanes.
-    expect(questionKeyForScope("usdc-circle", scope({
-      pillar: "exit", componentKey: "exit-route", routeKey: "dex:custom:route",
-    }))).toBe("usdc-circle|route|dex:custom:route");
+    expect(routeQuestionKey("dex:custom:route")).toBe("usdc-circle|route|dex:custom:route");
   });
 
   it("dispatches control before deployment exposure", () => {

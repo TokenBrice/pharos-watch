@@ -43,10 +43,12 @@ function makeActiveFixtures(count: number) {
 const setEvents = (events: unknown) => useActiveDepegEventsMock.mockReturnValue({ data: { events }, isLoading: false });
 const setPeg = (data: unknown, extra: Record<string, unknown> = {}) => usePegSummaryMock.mockReturnValue({ data, isLoading: false, ...extra });
 
+const depegRow = (id: string, symbol: string, pegCurrency: string, currentDeviationBps: number) => ({ id, symbol, pegCurrency, activeDepeg: true, currentDeviationBps });
+
 describe("ActiveDepegsCard", () => {
   it("filters frozen coins out of the active depeg count and list", () => {
     setEvents([makeEvent({ id: 1, stablecoinId: "usdc-circle", symbol: "USDC", peakDeviationBps: -9025 }), makeEvent({ id: 2, stablecoinId: "pmusd-piedmont", symbol: "PMUSD", peakDeviationBps: -5600 }), makeEvent({ id: 3, stablecoinId: "eur-stasis", symbol: "EURS", direction: "above", peakDeviationBps: 777 })]);
-    setPeg({ coins: [{ id: "usdc-circle", symbol: "USDC", pegCurrency: "USD", activeDepeg: true, currentDeviationBps: -120 }, { id: "pmusd-piedmont", symbol: "PMUSD", pegCurrency: "USD", activeDepeg: true, currentDeviationBps: -5568 }, { id: "eur-stasis", symbol: "EURS", pegCurrency: "EUR", activeDepeg: true, currentDeviationBps: 42 }] });
+    setPeg({ coins: [depegRow("usdc-circle", "USDC", "USD", -120), depegRow("pmusd-piedmont", "PMUSD", "USD", -5568), depegRow("eur-stasis", "EURS", "EUR", 42)] });
     render(<ActiveDepegsCard />);
     expectText("Active depegs"); expectText("USDC"); expectText("EURS");
     expectText(/120 bps/); expectNoText(/9025/); expectNoText("PMUSD");
@@ -92,7 +94,7 @@ describe("ActiveDepegsCard", () => {
     vi.useFakeTimers(); const now = 1_700_003_600; vi.setSystemTime(now * 1000);
     const atPar = { intervals: [], atParIntervals: [[now - 1_200, now - 1_200]] as Array<[number, number]>, lastObservationKind: "trusted-at-par" as const, lastTrustedObservationAt: now - 1_200, gapStartedAt: now - 1_200 };
     setEvents([{ ...makeEvent(), priceCoverage: atPar }]);
-    setPeg({ coins: [{ id: "usdc-circle", symbol: "USDC", pegCurrency: "USD", activeDepeg: true, currentDeviationBps: -3 }], openIncidents: { "usdc-circle": { eventId: 1, startedAt: 1_700_000_000, escalatedAt: null, coverage: atPar } } }, { dataUpdatedAt: 1 });
+    setPeg({ coins: [depegRow("usdc-circle", "USDC", "USD", -3)], openIncidents: { "usdc-circle": { eventId: 1, startedAt: 1_700_000_000, escalatedAt: null, coverage: atPar } } }, { dataUpdatedAt: 1 });
     render(<ActiveDepegsCard />);
     expectText("Near par · Recovery unconfirmed"); expectText("Age unavailable");
     act(() => { vi.advanceTimersByTime(0); });
@@ -114,7 +116,7 @@ describe("ActiveDepegsCard", () => {
   ] as const)("exposes recovery evidence for %s", (_label, openIncidents, expected, linkName) => {
     vi.useFakeTimers({ now: 1_700_003_600 * 1000 });
     setEvents([]);
-    setPeg({ coins: [{ id: "usdc-circle", symbol: "USDC", pegCurrency: "USD", activeDepeg: true, currentDeviationBps: -120 }], openIncidents });
+    setPeg({ coins: [depegRow("usdc-circle", "USDC", "USD", -120)], openIncidents });
     render(<ActiveDepegsCard />);
     act(() => { vi.advanceTimersByTime(0); });
     expectText(expected);
@@ -125,7 +127,7 @@ describe("ActiveDepegsCard", () => {
     const now = 1_700_000_000 + 10 * 86_400; vi.useFakeTimers({ now: now * 1000 });
     setEvents([makeEvent({ id: 1, stablecoinId: "usdc-circle", symbol: "USDC", startedAt: now - 2 * 86_400 }), makeEvent({ id: 2, stablecoinId: "eur-stasis", symbol: "EURS", startedAt: now - 9 * 86_400 })]);
     setPeg({
-      coins: [{ id: "eur-stasis", symbol: "EURS", pegCurrency: "EUR", activeDepeg: true, currentDeviationBps: -2000 }, { id: "usdc-circle", symbol: "USDC", pegCurrency: "USD", activeDepeg: true, currentDeviationBps: -100 }, { id: "fixture-coin-03", symbol: "C03", pegCurrency: "USD", activeDepeg: true, currentDeviationBps: -5000 }],
+      coins: [depegRow("eur-stasis", "EURS", "EUR", -2000), depegRow("usdc-circle", "USDC", "USD", -100), depegRow("fixture-coin-03", "C03", "USD", -5000)],
       openIncidents: { "usdc-circle": { eventId: 1, startedAt: now - 2 * 86_400, escalatedAt: null, coverage: null }, "eur-stasis": { eventId: 2, startedAt: now - 9 * 86_400, escalatedAt: null, coverage: null } },
     });
     useStablecoinsMock.mockReturnValue({ data: { peggedAssets: [{ id: "eur-stasis", circulating: { peggedEUR: 10e6 } }, { id: "usdc-circle", circulating: { peggedUSD: 500e6 } }] } } as never);

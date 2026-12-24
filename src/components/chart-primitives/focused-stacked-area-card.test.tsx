@@ -45,6 +45,11 @@ vi.mock("@/components/chart-primitives/axes", async (importOriginal) => {
   };
 });
 
+const stackedSeries = () => [
+  { dataKey: "a", color: "red", gradientId: "a", stackId: "1" },
+  { dataKey: "b", color: "blue", gradientId: "b", stackId: "1" },
+];
+
 describe("FocusedStackedAreaCard", () => {
   it("pins a raised value floor to zero, since stacked areas fill from zero", () => {
     const day = 86_400_000;
@@ -66,10 +71,7 @@ describe("FocusedStackedAreaCard", () => {
         focusedHeightClassName="h-96"
         ariaLabel="Stack chart"
         emptyMessage="Empty"
-        series={[
-          { dataKey: "a", color: "red", gradientId: "a", stackId: "1" },
-          { dataKey: "b", color: "blue", gradientId: "b", stackId: "1" },
-        ]}
+        series={stackedSeries()}
         tooltip={<span />}
         yDomain={() => [5, 10]}
         yTickFormatter={String}
@@ -99,10 +101,7 @@ describe("FocusedStackedAreaCard", () => {
         focusedHeightClassName="h-96"
         ariaLabel="Stack chart"
         emptyMessage="Empty"
-        series={[
-          { dataKey: "a", color: "red", gradientId: "a", stackId: "1" },
-          { dataKey: "b", color: "blue", gradientId: "b", stackId: "1" },
-        ]}
+        series={stackedSeries()}
         tooltip={<span />}
         yDomain={() => [0, "auto"]}
         yTickFormatter={String}
@@ -247,10 +246,7 @@ describe("FocusedStackedAreaCard stack admission", () => {
         focusedHeightClassName="h-96"
         ariaLabel="Stack chart"
         emptyMessage="Empty"
-        series={[
-          { dataKey: "a", color: "red", gradientId: "a", stackId: "1" },
-          { dataKey: "b", color: "blue", gradientId: "b", stackId: "1" },
-        ]}
+        series={stackedSeries()}
         tooltip={<span />}
         yDomain={() => [0, 10]}
         yTickFormatter={String}

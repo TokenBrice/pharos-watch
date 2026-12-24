@@ -84,6 +84,21 @@ function canonicalPayloads(
   ]);
 }
 
+const recompute = () => recomputeVerifiedSelectorSnapshot(
+  input,
+  new Request("https://pharos.watch/selector-snapshot", { method: "POST" }),
+  {
+    SITE_API_ORIGIN: "https://site-api.pharos.watch",
+    SITE_API_SHARED_SECRET: "test-secret",
+  },
+  1_700_000_000_000,
+);
+
+const siteApiMock = ([path, body]: [string, unknown]) => ({
+  match: `https://site-api.pharos.watch${path}`,
+  body,
+});
+
 describe("canonical selector snapshot recomputation", () => {
   afterEach(() => {
     // The shared helper installs a global fetch spy by default.
@@ -93,22 +108,11 @@ describe("canonical selector snapshot recomputation", () => {
 
   it("recomputes a verified selector snapshot from canonical V9 sources", async () => {
     const fetchMock = mockFetch(
-      [...canonicalPayloads()].map(([path, body]) => ({
-        match: `https://site-api.pharos.watch${path}`,
-        body,
-      })),
+      [...canonicalPayloads()].map(siteApiMock),
       { requireMatch: true, strictUrl: true },
     );
 
-    const output = await recomputeVerifiedSelectorSnapshot(
-      input,
-      new Request("https://pharos.watch/selector-snapshot", { method: "POST" }),
-      {
-        SITE_API_ORIGIN: "https://site-api.pharos.watch",
-        SITE_API_SHARED_SECRET: "test-secret",
-      },
-      1_700_000_000_000,
-    );
+    const output = await recompute();
 
     expect(output.provenance).toBe("pharos-verified");
     expect(output.recommended.map((coin) => coin.id)).toEqual(["usdc-circle"]);
@@ -136,9 +140,7 @@ describe("canonical selector snapshot recomputation", () => {
     payloads.set(API_PATHS.stablecoins(), {
       ...(payloads.get(API_PATHS.stablecoins()) as object), _meta: freshness,
     });
-    mockFetch([...payloads].map(([path, body]) => ({
-      match: `https://site-api.pharos.watch${path}`, body,
-    })), { requireMatch: true, strictUrl: true });
+    mockFetch([...payloads].map(siteApiMock), { requireMatch: true, strictUrl: true });
     const env = {
       SITE_API_ORIGIN: "https://site-api.pharos.watch", SITE_API_SHARED_SECRET: "test-secret",
       SELECTOR_SNAPSHOT_IP_HASH_SECRET: "snapshot-test-secret", SELECTOR_SNAPSHOTS: makeKV(),
@@ -201,9 +203,7 @@ describe("canonical selector snapshot recomputation", () => {
       riskFreeRate: 4, scalingFactor: 1, medianApy: 10, updatedAt: 1_700_000_000,
       methodology: methodology("yield-v8"),
     });
-    mockFetch([...payloads].map(([path, body]) => ({
-      match: `https://site-api.pharos.watch${path}`, body,
-    })), { requireMatch: true, strictUrl: true });
+    mockFetch([...payloads].map(siteApiMock), { requireMatch: true, strictUrl: true });
     const output = await recomputeVerifiedSelectorSnapshot(
       { ...input, profile: "yield", venuePreferences: ["lend"], minApy: 5, yieldNativeOnly },
       new Request("https://pharos.watch/selector-snapshot"),
@@ -260,9 +260,7 @@ describe("canonical selector snapshot recomputation", () => {
         riskFreeRate: 0, scalingFactor: 1, medianApy: 5,
         updatedAt: acquiredAt / 1000 - 86_400, methodology: methodology("yield-v8"),
       });
-      mockFetch([...payloads].map(([path, body]) => ({
-        match: `https://site-api.pharos.watch${path}`, body,
-      })), { requireMatch: true, strictUrl: true });
+      mockFetch([...payloads].map(siteApiMock), { requireMatch: true, strictUrl: true });
       const output = await recomputeVerifiedSelectorSnapshot(
         { ...input, profile: "yield", venuePreferences: rail === "primary" ? ["wrap"] : ["lend"] },
         new Request("https://pharos.watch/selector-snapshot"),
@@ -322,23 +320,12 @@ describe("canonical selector snapshot recomputation", () => {
 
   it("rejects a canonical source that does not satisfy the V9 report-card contract", async () => {
     mockFetch(
-      [...canonicalPayloads({ cards: [] })].map(([path, body]) => ({
-        match: `https://site-api.pharos.watch${path}`,
-        body,
-      })),
+      [...canonicalPayloads({ cards: [] })].map(siteApiMock),
       { requireMatch: true, strictUrl: true },
     );
 
     await expect(
-      recomputeVerifiedSelectorSnapshot(
-        input,
-        new Request("https://pharos.watch/selector-snapshot", { method: "POST" }),
-        {
-          SITE_API_ORIGIN: "https://site-api.pharos.watch",
-          SITE_API_SHARED_SECRET: "test-secret",
-        },
-        1_700_000_000_000,
-      ),
+      recompute(),
     ).rejects.toThrow("Canonical selector source contract failed: /api/report-cards/v9");
 
   });
