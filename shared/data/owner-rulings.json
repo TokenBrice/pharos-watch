@@ -102,6 +102,17 @@
         "docs/process/live-reserves-appendix.md"
       ],
       "origin": "#2261, #2726, #2734, #2421, #2817"
+    },
+    {
+      "id": "DEC-20261224-2",
+      "date": "2026-12-24",
+      "domain": "failure-scenarios",
+      "question": "Does the owner approve the corrected crvUSD failure scenario, exactly as written?",
+      "decision": "Approve crvusd-curve content 88c996b4cb28c0f2cb650da23ef2a40c9541972bce42caf1476eed7f602ce18b.",
+      "bindsTo": [
+        "data/failure-scenarios.json"
+      ],
+      "origin": "#2815. The other answers given under this id are recorded on their issues."
     }
   ]
 }
