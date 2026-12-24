@@ -1,5 +1,18 @@
 [
   {
+    "version": "7.69",
+    "title": "Solayer sUSD is priced at the fixed amount holders are paid",
+    "date": "2026-12-24",
+    "effectiveAt": 1798128000,
+    "summary": "Solayer has been winding sUSD down since October 23, 2026 and pays holders a fixed 1.147624 USDC per on-chain token unit. The price now shows that payout, about $1.15. It showed about $1.18 before, which is 2.9% more than anyone is paid.",
+    "impact": [
+      "The payout is read from Solayer's own wind-down account on Solana. If the account or its block time fails a check, this source gives no price.",
+      "The payout is an amount per token unit, not a market quote against $1, so the peg comparison stays unavailable. Published supply and the Safety Score do not change."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.68",
     "title": "Restore four native headlines and withhold mismatched supply changes",
     "date": "2026-12-23",

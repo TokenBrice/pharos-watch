@@ -235,7 +235,7 @@ const ADDITIONAL_MEASUREMENT_TARGETS: readonly CdpMeasurementTarget[] = [
         label: "Enosys Loans registry and branch state on Flare",
         url: "https://flare-explorer.flare.network/address/0x9474206bc035D03d142264fd9913d1D51246d3AC",
       },
-      { label: "Enosys Loans documentation", url: "https://help.enosys.global/enosys/enosys-ecosystem/enosys-loans" },
+      { label: "Enosys Loans product page", url: "https://www.enosys.global/products/loans" },
     ],
   },
   {
