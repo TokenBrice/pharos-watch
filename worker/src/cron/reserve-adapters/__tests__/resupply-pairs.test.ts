@@ -469,6 +469,8 @@ function marketAddress(suffix: string): `0x${string}` {
 const [WBTC, WETH, WSTETH] = ["1", "2", "3"].map(marketAddress);
 const [OP1, OP2, OP3] = ["a1", "a2", "a3"].map(marketAddress);
 const [AMM1, AMM2, AMM3] = ["b1", "b2", "b3"].map(marketAddress);
+const [REGULATOR, IDLE_PEG_KEEPER, PEG_KEEPER, PEG_POOL] = ["c1", "c2", "c3", "c4"].map(marketAddress);
+const OP_FRAX = "0x2e3d870790dc77a83dd1d18184acc7439a53f475";
 const BANDS_Y_SELECTOR = toFunctionSelector("bands_y(int256)");
 const BANDS_X_SELECTOR = toFunctionSelector("bands_x(int256)");
 
@@ -543,6 +545,8 @@ interface MoneyNetworkOptions {
   };
   /** Relabel the arbitrum WBTC market's collateral symbol. */
   wbtcSymbol?: string;
+  /** Pair an indebted optimism PegKeeper's pool with this coin. */
+  pegKeeperCoin?: `0x${string}`;
 }
 
 const ARB_SUPPLY = 5_000_000n * WAD;
@@ -575,6 +579,10 @@ function moneyNetwork(
     put(chain, CONTROLLER, CONTROLLER_ABI, "get_market_count", [], word(count));
     put(chain, CONTROLLER, CONTROLLER_ABI, "get_all_markets", [], addressListWord(markets));
     put(chain, MONEY, ERC20_ABI, "totalSupply", [], word(supply));
+    rpc[`${chain}:${CONTROLLER}:peg_keeper_regulator()`] = addressWord(REGULATOR);
+    const keepers = chain === "optimism" && options.pegKeeperCoin ? [IDLE_PEG_KEEPER, PEG_KEEPER] : [];
+    rpc[`${chain}:${REGULATOR}:get_peg_keepers_with_debt_ceilings()`] =
+      encodeAbiParameters(parseAbiParameters("address[], uint256[]"), [keepers, keepers.map(() => WAD)]);
   }
 
   function market(
@@ -614,6 +622,16 @@ function moneyNetwork(
   put("base", AMM3, LLAMMA_ABI, "bands_x", [5n], word(scenario.baseSoftLiquidatedMoney ?? 2n * WAD));
 
   controller("optimism", [], OP_SUPPLY);
+  if (options.pegKeeperCoin) Object.assign(rpc, {
+    [`optimism:${IDLE_PEG_KEEPER}:POOL()`]: addressWord(marketAddress("d9")),
+    [`optimism:${IDLE_PEG_KEEPER}:debt()`]: 0n,
+    [`optimism:${PEG_KEEPER}:POOL()`]: addressWord(PEG_POOL),
+    [`optimism:${PEG_KEEPER}:debt()`]: 1_000n * WAD,
+    [`optimism:${PEG_POOL}:coins(uint256)`]: ({ data }: AdapterRpcCall) => addressWord(data.endsWith("1") ? MONEY : options.pegKeeperCoin!),
+    [`optimism:${PEG_POOL}:get_balances()`]: encodeAbiParameters(parseAbiParameters("uint256[]"), [[600n * WAD, 400n * WAD]]),
+    [`optimism:${PEG_POOL}:totalSupply()`]: 1_000n * WAD,
+    [`optimism:${PEG_POOL}:balanceOf(address)`]: 500n * WAD,
+  });
 
   const arbAssets = [`arbitrum:${WBTC.toLowerCase()}`, `arbitrum:${WETH.toLowerCase()}`];
   const baseAsset = `base:${WSTETH.toLowerCase()}`;
@@ -644,6 +662,8 @@ function moneyNetwork(
   addPriceRoute(arbAssets);
   addPriceRoute([baseAsset]);
   addPriceRoute(moneyKeys);
+  priceMap.set(`optimism:${OP_FRAX}`, 0.99);
+  addPriceRoute([`optimism:${OP_FRAX}`]);
 
   return { rpc, json, block: { timestamp: 1_757_000_000 } };
 }
@@ -689,6 +709,23 @@ describe("money-llamma adapter", () => {
     });
     expect(output.metadata?.allChainBlocks).toHaveLength(3);
     expectWarnings(output, []);
+  });
+
+  it("backs PegKeeper-minted MONEY with the PegKeeper's share of the paired stablecoin", async () => {
+    const { result } = await runMoney(moneyNetwork({ baseSoftLiquidatedMoney: 0n }, 2, { pegKeeperCoin: OP_FRAX }));
+    // Half of a 600 FRAX / 400 MONEY pool: 300 FRAX backs, 200 MONEY is still the protocol's.
+    expect(result.slices.find((slice) => slice.sourceKey === "money-llamma:peg-keeper-frax")).toMatchObject({
+      name: "FRAX in PegKeeper Curve pools", pct: expect.closeTo(297 / 380_297 * 100, 6), coinId: "frax-frax", depType: "collateral",
+    });
+    expect(result.metadata).toMatchObject({
+      totalReserveUsd: 380_297,
+      totalLiabilitiesTokens: 1_500 + 1_000 - 200,
+      collateralizationRatio: 380_297 / 2_300,
+    });
+  });
+
+  it("stops on a PegKeeper pool coin that was not reviewed", async () => {
+    await expect(runMoney(moneyNetwork({}, 2, { pegKeeperCoin: WETH }))).rejects.toThrow("not a reviewed MONEY pair");
   });
 
   it("publishes an off-par MONEY price as info and market-values the debt", async () => {
@@ -777,11 +814,11 @@ describe("money-llamma adapter", () => {
     expect(arbitrumUrl).not.toBe("");
     // 2 048 collateral reads plus the active band's MONEY read for WBTC and
     // 3 WETH reads = 2 052 band reads on top of one validated latest header and the
-    // head/operators/metadata rounds. They must fit two Multicall3 pages
+    // head/PegKeeper roster/operators/metadata rounds. They must fit two Multicall3 pages
     // (2 000 calls each); per-band or 500-call batching would make this
     // count larger.
     const arbitrumPosts = run.network.requests.filter((request) => request.url.startsWith(arbitrumUrl)).length;
-    expect(arbitrumPosts).toBe(1 + 3 + 2);
+    expect(arbitrumPosts).toBe(1 + 4 + 2);
     expect(run.network.rpcCalls.filter((call) =>
       !call.viaMulticall && (call.selector === BANDS_Y_SELECTOR || call.selector === BANDS_X_SELECTOR)
     )).toHaveLength(0);

@@ -65,6 +65,18 @@ const MONEY_LLAMMA_ABI = parseAbi([
   "function bands_x(int256) view returns (uint256)",
   "function bands_y(int256) view returns (uint256)",
 ]);
+const MONEY_PEG_KEEPER_ABI = parseAbi([
+  "function peg_keeper_regulator() view returns (address)",
+  "function get_peg_keepers_with_debt_ceilings() view returns (address[] pegKeepers, uint256[] debtCeilings)",
+  "function POOL() view returns (address)",
+  "function debt() view returns (uint256)",
+]);
+const MONEY_CURVE_POOL_ABI = parseAbi([
+  "function coins(uint256) view returns (address)",
+  "function get_balances() view returns (uint256[])",
+  "function totalSupply() view returns (uint256)",
+  "function balanceOf(address) view returns (uint256)",
+]);
 const MONEY_ERC20_METADATA_ABI = parseAbi([
   "function symbol() view returns (string)",
   "function decimals() view returns (uint8)",
@@ -78,6 +90,28 @@ const MONEY_ERC20_METADATA_ABI = parseAbi([
 const REVIEWED_OTHER_COLLATERAL_SYMBOLS: ReadonlySet<string> = new Set([
   "AERO", "ARB", "CBBTC", "CBETH", "GMX", "OP", "PENDLE", "RDNT", "VELO",
 ]);
+
+// Reviewed coins paired with MONEY in the PegKeepers' Curve pools.
+const FRAX = { symbol: "FRAX", coinId: "frax-frax", decimals: 18 };
+const DAI = { symbol: "DAI", coinId: "dai-makerdao", decimals: 18 };
+const CRVUSD = { symbol: "crvUSD", coinId: "crvusd-curve", decimals: 18 };
+const USDC = { symbol: "USDC", coinId: "usdc-circle", decimals: 6 };
+const USDT = { symbol: "USDT", coinId: "usdt-tether", decimals: 6 };
+const PEG_KEEPER_POOL_COINS: Readonly<Record<string, typeof FRAX>> = {
+  "0x17fc002b466eec40dae837fc4be5c67993ddbd6f": FRAX,
+  "0x2e3d870790dc77a83dd1d18184acc7439a53f475": FRAX,
+  "0xda10009cbd5d07dd0cecc66161fc93d7c9000da1": DAI,
+  "0x50c5725949a6f0c72e6c4a641f24049a917db0cb": DAI,
+  "0x498bf2b1e120fed3ad3d42ea2165e9b73f99c1e5": CRVUSD,
+  "0xc52d7f23a2e460248db6ee192cb23dd12bddcbf6": CRVUSD,
+  "0x417ac0e078398c154edfadd9ef675d30be60af93": CRVUSD,
+  "0xaf88d065e77c8cc2239327c5edb3a432268e5831": USDC,
+  "0x0b2c639c533813f4aa9d7837caf62653d097ff85": USDC,
+  "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913": USDC,
+  "0xd9aaec86b65d86f6a7b5b1b0c42ffa531710b6ca": USDC, // USDbC
+  "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9": USDT,
+  "0x94b008aa00579c1307b0ef2c499ad98a8ce58e58": USDT,
+};
 
 function classifyCollateral(symbol: string): {
   name: string; sourceKey: string; risk: ReserveSlice["risk"]; unreviewed?: true;
@@ -131,8 +165,17 @@ interface MarketExposure extends MarketDescriptor {
   bandCount: number;
 }
 
+interface PegKeeperPosition {
+  coinAddress: string;
+  /** The PegKeeper's own share of the pool's other coin and of its MONEY. */
+  coinRaw: bigint;
+  moneyTokens: number;
+  debtTokens: number;
+}
+
 interface ChainCensus {
   chain: (typeof CHAIN_LEGS)[number];
+  pegKeepers: (PegKeeperPosition & { usd: number })[];
   block: { number: number; timestamp: number };
   markets: MarketExposure[];
   supplyTokens: number;
@@ -185,6 +228,73 @@ function requireResult(results: ReadonlyMap<string, `0x${string}`>, label: strin
   return data;
 }
 
+/**
+ * PegKeepers mint MONEY into Curve pools paired with another stablecoin. Their
+ * share of that coin backs the minted MONEY other people hold; the MONEY in the
+ * same share still belongs to the protocol.
+ */
+async function fetchPegKeeperPositions(
+  leg: ChainLeg,
+  regulator: string,
+  signal: AbortSignal,
+  ctx: AdapterContext | undefined,
+): Promise<PegKeeperPosition[]> {
+  const readAll = (calls: readonly OnchainMulticall3Call[]) =>
+    fetchChainMulticall(leg.chain, calls, "peg-keepers", signal, ctx, leg);
+  const roster = await readAll([{
+    label: "roster", contract: regulator,
+    data: encodeFunctionData({ abi: MONEY_PEG_KEEPER_ABI, functionName: "get_peg_keepers_with_debt_ceilings" }),
+  }]);
+  const [keepers] = decodeFunctionResult({
+    abi: MONEY_PEG_KEEPER_ABI, functionName: "get_peg_keepers_with_debt_ceilings",
+    data: requireResult(roster, "roster", "peg-keepers"),
+  });
+
+  const keeperReads = await readAll(keepers.flatMap((keeper) => (["POOL", "debt"] as const).map((functionName) => ({
+    label: `${keeper}:${functionName}`, contract: keeper,
+    data: encodeFunctionData({ abi: MONEY_PEG_KEEPER_ABI, functionName }),
+  }))));
+  const indebted = keepers.map((keeper) => ({
+    keeper,
+    pool: decodeFunctionResult({
+      abi: MONEY_PEG_KEEPER_ABI, functionName: "POOL",
+      data: requireResult(keeperReads, `${keeper}:POOL`, "peg-keepers"),
+    }),
+    debtRaw: decodeFunctionResult({
+      abi: MONEY_PEG_KEEPER_ABI, functionName: "debt",
+      data: requireResult(keeperReads, `${keeper}:debt`, "peg-keepers"),
+    }),
+  })).filter(({ debtRaw }) => debtRaw > 0n);
+
+  const poolReads = await readAll(indebted.flatMap(({ keeper, pool }) => [
+    { label: `${pool}:coin0`, contract: pool, data: encodeFunctionData({ abi: MONEY_CURVE_POOL_ABI, functionName: "coins", args: [0n] }) },
+    { label: `${pool}:coin1`, contract: pool, data: encodeFunctionData({ abi: MONEY_CURVE_POOL_ABI, functionName: "coins", args: [1n] }) },
+    { label: `${pool}:balances`, contract: pool, data: encodeFunctionData({ abi: MONEY_CURVE_POOL_ABI, functionName: "get_balances" }) },
+    { label: `${pool}:supply`, contract: pool, data: encodeFunctionData({ abi: MONEY_CURVE_POOL_ABI, functionName: "totalSupply" }) },
+    { label: `${pool}:owned`, contract: pool, data: encodeFunctionData({ abi: MONEY_CURVE_POOL_ABI, functionName: "balanceOf", args: [keeper] }) },
+  ]));
+  return indebted.map(({ pool, debtRaw }) => {
+    const data = (field: string) => requireResult(poolReads, `${pool}:${field}`, "peg-keepers");
+    const coins = ["coin0", "coin1"].map((field) => normalizeAddress(
+      decodeFunctionResult({ abi: MONEY_CURVE_POOL_ABI, functionName: "coins", data: data(field) }),
+    ));
+    const balances = decodeFunctionResult({ abi: MONEY_CURVE_POOL_ABI, functionName: "get_balances", data: data("balances") });
+    const supply = decodeFunctionResult({ abi: MONEY_CURVE_POOL_ABI, functionName: "totalSupply", data: data("supply") });
+    const owned = decodeFunctionResult({ abi: MONEY_CURVE_POOL_ABI, functionName: "balanceOf", data: data("owned") });
+    const moneyIndex = coins.indexOf(normalizeAddress(MONEY_TOKEN));
+    const coinAddress = coins[1 - moneyIndex];
+    if (moneyIndex < 0 || balances.length !== 2 || !PEG_KEEPER_POOL_COINS[coinAddress] || owned > supply || supply <= 0n) {
+      throw new Error(`${ADAPTER_KEY}: ${leg.chain} PegKeeper pool ${pool} is not a reviewed MONEY pair`);
+    }
+    return {
+      coinAddress,
+      coinRaw: balances[1 - moneyIndex] * owned / supply,
+      moneyTokens: Number(balances[moneyIndex] * owned / supply) / 1e18,
+      debtTokens: Number(debtRaw) / 1e18,
+    };
+  });
+}
+
 async function fetchChainCensus(
   leg: ChainLeg,
   signal: AbortSignal,
@@ -200,6 +310,7 @@ async function fetchChainCensus(
       { label: "market_count", contract: MONEY_CONTROLLER, data: encodeFunctionData({ abi: MONEY_CONTROLLER_ABI, functionName: "get_market_count" }) },
       { label: "all_markets", contract: MONEY_CONTROLLER, data: encodeFunctionData({ abi: MONEY_CONTROLLER_ABI, functionName: "get_all_markets" }) },
       { label: "money_supply", contract: MONEY_TOKEN, data: encodeFunctionData({ abi: MONEY_ERC20_METADATA_ABI, functionName: "totalSupply" }) },
+      { label: "regulator", contract: MONEY_CONTROLLER, data: encodeFunctionData({ abi: MONEY_PEG_KEEPER_ABI, functionName: "peg_keeper_regulator" }) },
     ],
     "head",
     signal,
@@ -232,6 +343,16 @@ async function fetchChainCensus(
   if (!Number.isFinite(supplyTokens)) {
     throw new Error(`${ADAPTER_KEY}: ${chain} MONEY supply overflows the number range`);
   }
+
+  const pegKeeperPositions = await fetchPegKeeperPositions(
+    leg,
+    decodeFunctionResult({
+      abi: MONEY_PEG_KEEPER_ABI, functionName: "peg_keeper_regulator",
+      data: requireResult(head, "regulator", "head"),
+    }),
+    signal,
+    ctx,
+  );
 
   const operatorResults = await fetchChainMulticall(
     chain,
@@ -404,15 +525,14 @@ async function fetchChainCensus(
   // Price every collateral token that holds bands (plus MONEY, fetched by the
   // caller after all chains are censused). Missing price fails closed below.
   const active = [...rawByMarket.values()].filter((entry) => entry.bandsY > 0n || entry.bandsX > 0n || entry.descriptor.debtTokens > 0);
-  if (active.length === 0) {
-    return { chain, block: { number: 0, timestamp: 0 }, markets: [], supplyTokens };
+  if (active.length === 0 && pegKeeperPositions.length === 0) {
+    return { chain, block: { number: 0, timestamp: 0 }, markets: [], pegKeepers: [], supplyTokens };
   }
   const { prices: priceMap, warnings: priceWarnings } = await fetchDefiLlamaPrices(
-    active.map((entry) => ({
-      key: entry.descriptor.collateralAddress,
-      chain,
-      address: entry.descriptor.collateralAddress,
-    })),
+    [
+      ...active.map((entry) => entry.descriptor.collateralAddress),
+      ...pegKeeperPositions.map((position) => position.coinAddress),
+    ].map((address) => ({ key: address, chain, address })),
     signal,
     ctx,
   );
@@ -432,7 +552,14 @@ async function fetchChainCensus(
     };
   });
 
-  return { chain, block: { number: 0, timestamp: 0 }, markets, supplyTokens };
+  const pegKeepers = pegKeeperPositions.map((position) => {
+    const price = priceMap.get(position.coinAddress);
+    const { symbol, decimals } = PEG_KEEPER_POOL_COINS[position.coinAddress];
+    if (price == null) throw new Error(`${ADAPTER_KEY}: missing DefiLlama price for ${chain} PegKeeper coin ${symbol}`);
+    return { ...position, usd: valueUsdFromBigIntPrice(position.coinRaw, decimals, price) };
+  });
+
+  return { chain, block: { number: 0, timestamp: 0 }, markets, pegKeepers, supplyTokens };
 }
 
 function adaptMoneyCensuses(
@@ -443,13 +570,15 @@ function adaptMoneyCensuses(
 ): AdapterResult {
   const warnings: LiveReserveWarning[] = [...extraWarnings];
 
-  const buckets = new Map<string, { name: string; usd: number; risk: ReserveSlice["risk"] }>();
+  const buckets = new Map<string, { name: string; usd: number; risk: ReserveSlice["risk"]; coinId?: string }>();
   let totalCollateralUsd = 0;
   let unreviewedCollateralUsd = 0;
   let totalDebtTokens = 0;
   let softLiquidatedMoneyTokens = 0;
   let bandReadCount = 0;
   let marketCount = 0;
+  let pegKeeperDebtTokens = 0;
+  let pegKeeperMoneyTokens = 0;
 
   for (const census of censuses) {
     for (const market of census.markets) {
@@ -470,6 +599,17 @@ function adaptMoneyCensuses(
     }
   }
 
+  for (const position of censuses.flatMap((census) => census.pegKeepers)) {
+    pegKeeperDebtTokens += position.debtTokens;
+    pegKeeperMoneyTokens += position.moneyTokens;
+    totalCollateralUsd += position.usd;
+    const { symbol, coinId } = PEG_KEEPER_POOL_COINS[position.coinAddress];
+    const sourceKey = `${ADAPTER_KEY}:peg-keeper-${symbol.toLowerCase()}`;
+    const existing = buckets.get(sourceKey);
+    if (existing) existing.usd += position.usd;
+    else buckets.set(sourceKey, { name: `${symbol} in PegKeeper Curve pools`, usd: position.usd, risk: "medium", coinId });
+  }
+
   if (totalCollateralUsd <= 0) {
     throw new Error(`${ADAPTER_KEY}: no priced LLAMMA collateral could be measured across ${censuses.length} chains`);
   }
@@ -480,12 +620,16 @@ function adaptMoneyCensuses(
       name: bucket.name,
       value: bucket.usd,
       risk: bucket.risk,
+      ...(bucket.coinId ? { coinId: bucket.coinId, depType: "collateral" as const } : {}),
     })),
   );
 
   const supplyTokens = censuses.reduce((sum, census) => sum + census.supplyTokens, 0);
-  const totalLiabilitiesUsd = totalDebtTokens * liabilityPrice;
-  const collateralizationRatio = totalDebtTokens > 0 && softLiquidatedMoneyTokens === 0
+  // Idle PegKeeper MONEY was never issued, and the MONEY inside their pool share
+  // is still the protocol's own, so neither needs backing.
+  const totalLiabilitiesTokens = totalDebtTokens + pegKeeperDebtTokens - pegKeeperMoneyTokens;
+  const totalLiabilitiesUsd = totalLiabilitiesTokens * liabilityPrice;
+  const collateralizationRatio = totalLiabilitiesTokens > 0 && softLiquidatedMoneyTokens === 0
     ? totalCollateralUsd / totalLiabilitiesUsd
     : undefined;
 
@@ -502,6 +646,9 @@ function adaptMoneyCensuses(
     softLiquidatedMoneyTokens,
     ...(softLiquidatedMoneyTokens > 0 ? { coverageUnavailableReason: "soft-liquidation-debt-unmatched" } : {}),
     bandReadCount,
+    borrowerDebtTokens: totalDebtTokens,
+    pegKeeperDebtTokens,
+    pegKeeperMoneyTokens,
   };
 
   return {
@@ -511,7 +658,7 @@ function adaptMoneyCensuses(
       ...notApplicableFreshnessMetadata(details),
       totalReserveUsd: totalCollateralUsd,
       totalLiabilitiesUsd,
-      totalLiabilitiesTokens: totalDebtTokens,
+      totalLiabilitiesTokens,
       supplyTokens,
       marketCount,
       // Every market's collateral is priced or the attempt fails; symbols
@@ -596,9 +743,9 @@ export const fetchMoneyReserves: AdapterFn = async (_coin, config, signal, ctx) 
     finalWarnings.push(
       reserveDegradedWarning(
         "reserve-undercollateralized",
-        `${ADAPTER_KEY}: LLAMMA collateral covers ${(collateralizationRatio * 100).toFixed(2)}% of ${
+        `${ADAPTER_KEY}: collateral and PegKeeper pool coins cover ${(collateralizationRatio * 100).toFixed(2)}% of ${
           liabilityValuation === "par" ? "par-valued" : "market-valued"
-        } MONEY debt`,
+        } MONEY held outside the protocol`,
       ),
     );
   }
