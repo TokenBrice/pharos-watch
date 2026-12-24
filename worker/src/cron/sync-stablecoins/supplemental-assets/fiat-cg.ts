@@ -273,16 +273,17 @@ export async function fetchFiatCoinGeckoTokens(
             : "single-source"
           : null;
         const priceQuote = { priceResolution, priceConfidence };
-        // A quote that publication would reject never values native stock. Solayer sUSD is valued at its payout instead.
-        const strictQuote = meta.id === "buidl-blackrock";
-        if (strictQuote || (priceResolution && prefersReviewedNativeFiatSupply(meta) && meta.id !== "susd-solayer")) {
+        // A quote that publication would reject never values native stock, and without the price cache that is unknown:
+        // pricing reads it again and may then refuse the quote. Solayer sUSD is valued at its payout instead.
+        const isBuidl = meta.id === "buidl-blackrock";
+        if (isBuidl || (priceResolution && prefersReviewedNativeFiatSupply(meta) && meta.id !== "susd-solayer")) {
           const candidate = buildSupplementalAsset({
             meta, ...priceQuote, nowSec, mcap: null, supplySource: "onchain-supply-withheld",
           });
-          if ((strictQuote && (replaySnapshot === null || !validateAssetPricingSourceFreshness(meta.id, {
+          if (replaySnapshot === null || (isBuidl && !validateAssetPricingSourceFreshness(meta.id, {
             source: candidate.priceSource || "defillama", observedAt: assetPriceObservationClock(candidate),
             observedAtMode: candidate.priceObservedAtMode, nowSec: syncStartSec ?? runNowSec,
-          }).accepted)) || !validatePublishedAssetPrice({
+          }).accepted) || !validatePublishedAssetPrice({
             asset: candidate, validationContext: buildPriceValidationContext({ stablecoinId: meta.id }),
             previousTrustedPrice: previousTrustedPrices.get(meta.id), validationReferences,
           }).accepted) return restorePreferredNativeSupply(candidate, previousAssetsById?.get(meta.id), nowSec);
