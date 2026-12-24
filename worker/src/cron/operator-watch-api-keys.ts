@@ -1,7 +1,7 @@
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import type { OperatorWatchCondition } from "./operator-watch-types";
 
-export const API_KEY_EXPIRY_NOTICE_SEC = 14 * DAY_SECONDS;
+const API_KEY_EXPIRY_NOTICE_SEC = 14 * DAY_SECONDS;
 
 /** Partner keys to renew or let lapse. Reads and shows no holder name or email. */
 export async function loadApiKeyExpiryWatchConditions(
