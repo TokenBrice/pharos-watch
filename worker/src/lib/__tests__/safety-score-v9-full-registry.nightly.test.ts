@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { resolveBlacklistStatus } from "@shared/lib/report-card-blacklist-matchers";
 import { v9TestClockSec } from "../../test-helpers/v9-fixed-input";
-import { compileCeilingCard as compile, compileFullRegistryCards, reviewDatedOn } from "./safety-score-v9-reserve-admission.test-support";
+import { compileCeilingCard as compile, compileFullRegistryCards, mechanismLapseTimes, reviewDatedOn } from "./safety-score-v9-reserve-admission.test-support";
 
 // The FreezeWatch chip and the Access freeze line must state the same verdict for every active asset. The rule itself, a
 // current freeze review outranks control capabilities, stays in shared/lib/__tests__/safety-score-v9-access-posture.test.ts.
@@ -22,7 +22,7 @@ it("publishes the FreezeWatch verdict of every active asset as its freeze line",
 }, 180_000);
 
 // Every real age-only expired review, compiled expired and with its review dated inside the age budget at the same clock.
-// The PR-tier cases for this sweep are in safety-score-v9-fact-set-backing.test.ts.
+// The PR-tier cases for this and the next sweep are in safety-score-v9-fact-set-backing.test.ts.
 it("caps every real age-only expired review at its own admission (v10.48)", () => {
   const sec = v9TestClockSec();
   const day = new Date((sec - 2 * 86_400) * 1_000).toISOString().slice(0, 10);
@@ -46,3 +46,19 @@ it("caps every real age-only expired review at its own admission (v10.48)", () =
   }
   expect(capped).toBeGreaterThanOrEqual(20);
 }, 60_000);
+
+it("never raises Backing when a separately dated mechanism review lapses (#2785)", () => {
+  let lapses = 0;
+  const rises: unknown[] = [];
+  for (const meta of ACTIVE_META_BY_ID.values()) {
+    const lapseTimes = mechanismLapseTimes(meta.id);
+    if (lapseTimes.size < 2) continue;
+    for (const sec of lapseTimes) {
+      const [before, after] = [sec - 1, sec + 1].map((clock) => compile(meta, clock).card.pillars.backing.score);
+      if ((after ?? 0) > (before ?? 0)) rises.push([meta.id, sec, before, after]);
+      lapses++;
+    }
+  }
+  expect(rises).toEqual([]);
+  expect(lapses).toBeGreaterThanOrEqual(80);
+}, 180_000);

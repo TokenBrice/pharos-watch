@@ -365,24 +365,19 @@ export const MECHANISM_REVIEW_OVERLAYS: V9MechanismOverlayReader = createReviewe
 
 const DAY_SEC = 86_400;
 
-/** The same review dated the day before the clock when it lapsed for age alone; otherwise unchanged. */
-export function renewLapsedReviewDate(reviewedAt: string, maxAgeSec: number, clockSec: number): string {
-  return parseIsoDateOrUtcInstantSec(reviewedAt) + maxAgeSec <= clockSec
-    ? new Date((clockSec - DAY_SEC) * 1_000).toISOString().slice(0, 10) : reviewedAt;
+/** The same review dated the day before the clock when it lapsed for age alone at or after `sinceSec`; otherwise unchanged. */
+export function renewLapsedReview<T extends { reviewedAt: string }>(review: T, maxAgeSec: number, clockSec: number, sinceSec: number): T {
+  const lapsedAtSec = parseIsoDateOrUtcInstantSec(review.reviewedAt) + maxAgeSec;
+  return lapsedAtSec >= sinceSec && lapsedAtSec <= clockSec
+    ? { ...review, reviewedAt: new Date((clockSec - DAY_SEC) * 1_000).toISOString().slice(0, 10) } : review;
 }
 
-/** Same object when neither the overlay nor a component review lapsed. */
-export function renewLapsedMechanismOverlay(overlay: MechanismReviewOverlay, clockSec: number): MechanismReviewOverlay {
-  const renew = (reviewedAt: string) => renewLapsedReviewDate(reviewedAt, MECHANISM_OVERLAY_MAX_AGE_SEC, clockSec);
-  const reviewedAt = renew(overlay.reviewedAt);
-  const components = Object.fromEntries(Object.entries(overlay.components).map(([key, component]) => {
-    const componentReviewedAt = component.review && renew(component.review.reviewedAt);
-    return [key, componentReviewedAt === component.review?.reviewedAt ? component
-      : { ...component, review: { ...component.review, reviewedAt: componentReviewedAt } }];
-  })) as MechanismReviewOverlay["components"];
-  return reviewedAt === overlay.reviewedAt &&
-    Object.entries(components).every(([key, component]) => component === overlay.components[key as keyof typeof components])
-    ? overlay : { ...overlay, reviewedAt, components };
+/** The overlay and each separately dated component lapse on their own; only those that lapsed at or after `sinceSec` are renewed. */
+export function renewLapsedMechanismOverlay(overlay: MechanismReviewOverlay, clockSec: number, sinceSec: number): MechanismReviewOverlay {
+  const components = Object.fromEntries(Object.entries(overlay.components).map(([key, component]) => [key, component.review
+    ? { ...component, review: renewLapsedReview(component.review, MECHANISM_OVERLAY_MAX_AGE_SEC, clockSec, sinceSec) } : component,
+  ])) as MechanismReviewOverlay["components"];
+  return { ...renewLapsedReview(overlay, MECHANISM_OVERLAY_MAX_AGE_SEC, clockSec, sinceSec), components };
 }
 
 /** A family label, inherited ticker, or reserve total cannot establish a holder claim. */

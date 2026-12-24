@@ -425,7 +425,7 @@ const AssetExtensionSchema = z
     expiredReviewedReserveComposition: ExpiredReviewedReserveCompositionSchema.optional(),
     // Present only when a mechanism review, reserve classification or reserve
     // composition lapsed for age alone: the backing inputs read as if the lapsed
-    // reviews were in date, one reading per combination when several lapsed. They only price a ceiling on the published reading.
+    // reviews were in date, one reading per lapse when several lapsed. They only price a ceiling on the published reading.
     inDateBackings: z.array(z.object({
       archetype: V9ResolvedMechanismArchetypeSchema,
       mechanismRiskReview: V9MechanismRiskReviewSchema.nullable(),

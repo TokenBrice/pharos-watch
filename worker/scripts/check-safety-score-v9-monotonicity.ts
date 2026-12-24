@@ -12,10 +12,11 @@
  *      quarantine fail closed, because their economic partition needs the
  *      cleared controls, are listed.
  *      Lapse of each kind of backing review for age alone (#2785): mechanism
- *      overlays, then archetype reviews and reserve classifications on top, and
- *      reserve compositions alone. Runs once, offline without live reserves so
- *      the reviewed compositions are in use: asserts 0 rises, 0 new
- *      quarantines and 0 violations.
+ *      overlays, then archetype reviews on top, then reserve classifications
+ *      beside compositions that lapsed long before, and reserve compositions
+ *      alone. Runs once, offline without live reserves so the reviewed
+ *      compositions are in use: asserts 0 rises, 0 new quarantines and 0
+ *      violations.
  *   2. Whole-profile bridge retirement (`retired` tombstone across all assets
  *      with `bridgeRouteRisk`): asserts 0 score rises, 0 preCap rises,
  *      0 monotonicity violations, and 0 new quarantines.
@@ -983,53 +984,59 @@ async function runSweeps(
     const input = captureInput.transferMaterialityGeneration !== null ? captureInput.fixedInput
       : normalizeSafetyScoreV9CompilerInput({ ...capturedInput, liveReserveMap: {}, liveReserveProvenanceMap: {} });
     const inDate = await runCandidateOnInput(input);
-    const lapsedDate = "2020-01-01";
     const daysAgo = (days: number) => new Date((sweepClockSec - days * 86_400) * 1_000).toISOString().slice(0, 10);
-    const lapseReviews = (withClassifications: boolean) => cloneMetaMap((_id, meta) => {
-      const archetype = meta.mechanismArchetypeReview, reserves = withClassifications ? meta.reserveReview : undefined;
-      return archetype || reserves ? {
+    const dateComposition = (meta: StablecoinMeta, asOfDays: number, reviewDays: number): StablecoinMeta => {
+      const review = meta.reserveReview, report = meta.proofOfReserves?.latestReport;
+      return !review?.compositionAsOf || daysAgo(asOfDays) >= review.compositionAsOf ? meta : {
         ...meta,
-        ...(archetype && { mechanismArchetypeReview: { ...archetype, reviewedAt: lapsedDate } }),
-        ...(reserves && { reserveReview: { ...reserves, reviewedAt: lapsedDate } }),
-      } : null;
-    });
+        reserveReview: { ...review, compositionAsOf: daysAgo(asOfDays), reviewedAt: daysAgo(reviewDays) },
+        ...(report?.periodEnd === review.compositionAsOf ? { proofOfReserves: { ...meta.proofOfReserves!, latestReport: {
+          ...report, periodEnd: daysAgo(asOfDays), publishedAt: daysAgo(asOfDays - 1),
+        } } } : {}),
+      };
+    };
+    // Reviews lapse in the order of their dates, so each lapse below is dated after the ones it is read beside.
+    // A book whose own composition lapsed in the three days before the clock would break that order and is left out.
+    const { evidenceExpiry } = V9_CANDIDATE_POLICY_V1.policy.semantic.evidence;
+    const compositionBudgetsSec = [evidenceExpiry.reviewedReserveCompositionMaxAgeSec + evidenceExpiry.reviewedReserveCompositionGraceSec,
+      evidenceExpiry.namedFirmReserveReportMaxAgeSec, evidenceExpiry.regulatorPeriodicFilingCompositionMaxAgeSec];
+    const lapsesInOrder = (meta: StablecoinMeta | undefined) => {
+      const ageSec = sweepClockSec - Date.parse(meta?.reserveReview?.compositionAsOf ?? "") / 1_000;
+      return !compositionBudgetsSec.some((maxAgeSec) => ageSec > maxAgeSec && ageSec <= maxAgeSec + 3 * 86_400);
+    };
+    const mechanismOverlays = { get(assetId: string): MechanismReviewOverlay | undefined {
+      const overlay = MECHANISM_REVIEW_OVERLAYS.get(assetId);
+      return overlay && lapsesInOrder(ACTIVE_META_BY_ID.get(assetId)) ? { ...overlay, reviewedAt: daysAgo(367), components: Object.fromEntries(
+        Object.entries(overlay.components).map(([key, component]) => [key, component.review
+          ? { ...component, review: { ...component.review, reviewedAt: daysAgo(367) } } : component]),
+      ) as MechanismReviewOverlay["components"] } : overlay;
+    } };
+    const lapsedArchetype = (meta: StablecoinMeta) => meta.mechanismArchetypeReview && lapsesInOrder(meta)
+      ? { ...meta, mechanismArchetypeReview: { ...meta.mechanismArchetypeReview, reviewedAt: daysAgo(366) } } : null;
     const reviewedBooks = new Set(inDate.compiledFacts.assets
       .filter((asset) => asset.reserveExposures.length > 0 && !input.liveReserveMap[asset.assetId]?.length)
       .map((asset) => asset.assetId));
-    const lapsedCompositions = cloneMetaMap((assetId, meta) => {
-      const review = meta.reserveReview, report = meta.proofOfReserves?.latestReport;
-      if (!review?.compositionAsOf || !reviewedBooks.has(assetId)) return null;
-      const reported = report?.periodEnd === review.compositionAsOf;
-      // Stay inside the separate age budget of the assurance report itself.
-      const age = reported ? 45 : 140;
-      if (daysAgo(age) >= review.compositionAsOf) return null;
-      return {
-        ...meta,
-        reserveReview: { ...review, compositionAsOf: daysAgo(age), reviewedAt: daysAgo(age - 1) },
-        ...(reported ? { proofOfReserves: { ...meta.proofOfReserves!, latestReport: {
-          ...report, periodEnd: daysAgo(age), publishedAt: daysAgo(age - 1),
-        } } } : {}),
-      };
-    });
-    const mechanismOverlays = { get(assetId: string): MechanismReviewOverlay | undefined {
-      const overlay = MECHANISM_REVIEW_OVERLAYS.get(assetId);
-      return overlay && { ...overlay, reviewedAt: lapsedDate, components: Object.fromEntries(
-        Object.entries(overlay.components).map(([key, component]) => [key, component.review
-          ? { ...component, review: { ...component.review, reviewedAt: lapsedDate } } : component]),
-      ) as MechanismReviewOverlay["components"] };
-    } };
-    // The first three lapse on top of one another: a review that lapses beside
-    // an already lapsed one must not raise the coin either.
+    // The first two lapse on top of one another. A classification is at least as old as its composition,
+    // so it lapses last, beside a composition that lapsed long before.
     let previous = inDate;
-    for (const [name, before, { metaById, mutatedCount }, reviews] of [
-      ["mechanism-review-lapse", "previous", cloneMetaMap((assetId, meta) => MECHANISM_REVIEW_OVERLAYS.get(assetId) ? meta : null), { mechanismOverlays }],
-      ["archetype-review-lapse", "previous", lapseReviews(false), { mechanismOverlays }],
-      ["reserve-classification-lapse", "previous", lapseReviews(true), { mechanismOverlays }],
-      ["reserve-composition-lapse", "in-date", lapsedCompositions, {}],
+    for (const [name, { metaById, mutatedCount }, reviews] of [
+      ["mechanism-review-lapse", cloneMetaMap((assetId, meta) => MECHANISM_REVIEW_OVERLAYS.get(assetId) && lapsesInOrder(meta) ? meta : null), { mechanismOverlays }],
+      ["archetype-review-lapse", cloneMetaMap((_id, meta) => lapsedArchetype(meta)), { mechanismOverlays }],
+      [null, cloneMetaMap((_id, meta) => dateComposition(lapsedArchetype(meta) ?? meta, 366, 300)), { mechanismOverlays }],
+      ["reserve-classification-lapse", cloneMetaMap((_id, meta) => {
+        const aged = dateComposition(lapsedArchetype(meta) ?? meta, 366, 300);
+        return aged.reserveReview ? { ...aged, reserveReview: { ...aged.reserveReview, reviewedAt: daysAgo(366) } } : aged;
+      }), { mechanismOverlays }],
+      ["reserve-composition-lapse", cloneMetaMap((assetId, meta) => {
+        // Stay inside the separate age budget of the assurance report itself.
+        const age = meta.proofOfReserves?.latestReport?.periodEnd === meta.reserveReview?.compositionAsOf ? 45 : 140;
+        const lapsed = reviewedBooks.has(assetId) ? dateComposition(meta, age, age - 1) : meta;
+        return lapsed === meta ? null : lapsed;
+      }), {}],
     ] as const) {
       if (mutatedCount === 0) throw new Error(`${name} sweep found nothing to lapse`);
       const lapsed = await runCandidateOnInput(input, metaById, true, reviews);
-      sweeps.push(summarizeSweep(name, mutatedCount, before === "previous" ? previous : inDate, lapsed));
+      if (name) sweeps.push(summarizeSweep(name, mutatedCount, name === "reserve-composition-lapse" ? inDate : previous, lapsed));
       previous = lapsed;
     }
   }

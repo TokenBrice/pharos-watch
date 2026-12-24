@@ -861,13 +861,23 @@ export function isAgeOnlyRejection(rejection: V9ReserveCompositionAdmission | un
   return rejection?.age !== undefined && rejection.reasons.length === 1 && rejection.reasons[0] === "beyond-age-budget";
 }
 
-/** Admission as the coin would have it with a composition that lapsed for age alone still in date (#2785). */
+/** When a composition rejected for age alone lapsed. */
+export function compositionLapsedAtSec(rejection: V9ReserveCompositionAdmission | undefined): number | undefined {
+  const age = isAgeOnlyRejection(rejection) ? rejection?.age : undefined;
+  return age ? age.compositionAsOfSec + age.maxAgeSec + 1 : undefined;
+}
+
+/** Admission with a composition that lapsed for age alone at or after `sinceSec` still in date (#2785). */
 export function resolveReserveAdmissionInDate(
-  input: Omit<Parameters<typeof resolveReviewedReserveAdmission>[0], "ignoreCompositionAge" | "onRejected">,
+  { onRejected, ...input }: Omit<Parameters<typeof resolveReviewedReserveAdmission>[0], "ignoreCompositionAge">,
+  sinceSec = Number.POSITIVE_INFINITY,
 ): ReviewedReserveAdmission {
   let rejection: V9ReserveCompositionAdmission | undefined;
   const admission = resolveReviewedReserveAdmission({ ...input, onRejected: (diagnostic) => { rejection = diagnostic; } });
-  return isAgeOnlyRejection(rejection) ? resolveReviewedReserveAdmission({ ...input, ignoreCompositionAge: true }) : admission;
+  const lapsedAtSec = compositionLapsedAtSec(rejection);
+  if (lapsedAtSec !== undefined && lapsedAtSec >= sinceSec) return resolveReviewedReserveAdmission({ ...input, ignoreCompositionAge: true });
+  if (rejection) onRejected?.(rejection);
+  return admission;
 }
 
 export function addReviewedStaticReserveEvidence(
