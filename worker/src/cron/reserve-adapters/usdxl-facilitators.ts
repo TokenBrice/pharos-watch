@@ -59,6 +59,10 @@ export const fetchUsdxlFacilitatorsReserves: AdapterFn = async (_coin, config, s
   if (decodeStrictAddressWord(word("underlying")) !== stabilityModule.underlyingAddress.toLowerCase()) {
     throw new Error(`${ADAPTER}: stability module underlying mismatch`);
   }
+  // Minting and burning move supply and one bucket together, so buckets above supply contradict it.
+  if (levels.reduce<bigint>((sum, level) => sum + level!, 0n) > supply) {
+    throw new Error(`${ADAPTER}: facilitator buckets exceed the token supply`);
+  }
   const [loansRaw, moduleRaw] = levels as bigint[];
   const liquidityRaw = liquidity * 10n ** BigInt(18 - stabilityModule.underlyingDecimals);
   const coveredRaw = liquidityRaw < moduleRaw! ? liquidityRaw : moduleRaw!;
