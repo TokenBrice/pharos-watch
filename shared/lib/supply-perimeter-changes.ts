@@ -611,6 +611,14 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://docs.idrx.co/introduction/supported-chain-and-contract-address.md",
     marketWide: false,
   },
+  // Owner ruling DEC-20261224-4 (#2823): 4,098,013.95 of 6,365,298.20 MYRC sit in a wallet that counts as Blox's own.
+  {
+    stablecoinId: "myrc-blox",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum", "arbitrum", "base"],
+    evidenceUrl: "https://cdn.blox.my/attestations/2026/Blox%20Attestation%20Report-2026-10-October.pdf",
+    marketWide: false,
+  },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
   // tokenized fund shares from the cutover without restating pre-cutover core-stablecoins-v1
   // history; provider-sourced /api/stablecoin-charts may still include llamaId fund shares while

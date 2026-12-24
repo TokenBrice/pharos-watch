@@ -1689,9 +1689,17 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // Verified 2026-08-19: Ethereum 1,054,500 + Arbitrum 4,099,598.66 + Base 500,000
   // + Solana 711,199.990103 = 6,365,298.650103. CoinGecko 5,310,798.650103 equals
   // the three platforms it indexes and omits Ethereum (16.57% of the true total).
+  // Reviewed 2026-12-24 (owner ruling DEC-20261224-4, #2823): the excluded wallet counts as Blox's own.
+  // No Blox page names it, but Blox's monthly reports leave tokens "authorized but not issued" out of
+  // circulation: 4,119,443.98 on 2026-10-31, when this wallet held 4,193,026.29.
+  // https://cdn.blox.my/attestations/2026/Blox%20Attestation%20Report-2026-10-October.pdf
   "myrc-blox": {
-    aggregateContracts: [{ chain: "ethereum" }, { chain: "arbitrum" }, { chain: "base" }, { chain: "solana" }],
     preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      ...["ethereum", "arbitrum", "base"].map((chain) => ({ chain, excludedHolders: ["0xce9370cfd7ebc429280d00c226b04593ba512377"] })),
+      { chain: "solana" },
+    ],
   },
   // EUROT is independently mintable on Avalanche, Ethereum and Polygon.
   // Verified 2026-08-19: Avalanche 160,000 + Ethereum 0 + Polygon 0 = 160,000,

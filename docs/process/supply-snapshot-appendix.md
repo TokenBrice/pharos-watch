@@ -86,7 +86,7 @@ Nine coins take the full chain count under owner ruling DEC-20261224-1 ([#2813](
 | `thbill-theo` | $117.4M | $43.3M | 42,678,179.60 on Ethereum, which holds the tokens bridged to four chains. |
 | `onyc-onre` | $254.5M | $261.5M | 222,410,362.03 on Solana and Ethereum, two separate issues. |
 
-Six coins leave out stock of the issuer or protocol where public evidence identifies the wallet (same ruling; DEC-20261224-3 for GGBR and IDRX's retired mint; read 2026-12-24, 14:21-15:59 UTC). See plan comments.
+Seven coins leave out stock of the issuer or protocol (same ruling; DEC-20261224-3 for GGBR and IDRX's retired mint, DEC-20261224-4 for MYRC; read 2026-12-24, 14:21-17:31 UTC). See plan comments.
 
 | Coin | Before | After | Left out, and what stays counted |
 | --- | ---: | ---: | --- |
@@ -96,8 +96,9 @@ Six coins leave out stock of the issuer or protocol where public evidence identi
 | `apxusd-apyx` | $252.8M | $201.1M | Apyx's Safe on Ethereum (47,044,357.34), Base (4,121,988.65), BNB Chain (1,421,656.77) and Monad (100), and its Solana vault (329,118.72). Pool positions stay. |
 | `ggbr-goldfish-gold` | $75.1M | $66.0M | The treasury (4,497,292.89) and the loss reserve (2,500,000). 18,001,683.90 GGBR stay. |
 | `idrx-idrx` | $1.00M | $1.11M | The issuer's minter Safe on six chains (13.63 billion). 20,563,863,278 stay, 77,853,244.27 of them on the retired Solana mint that IDRX still redeems. |
+| `myrc-blox` | $1.52M | $0.54M | 4,098,013.95 in one wallet on Ethereum, Arbitrum and Base that the owner counts as Blox's own. No Blox page names it. 2,267,284.24 MYRC stay; Blox's report has 2,245,854.67 in circulation on 2026-10-31. |
 
-Not changed: MYRC and USDQ (no public evidence names the wallets) and MUSD (its Stability Pool deposit needs another contract call).
+Not changed: USDQ (no public evidence names the wallet) and MUSD (its Stability Pool deposit needs another contract call).
 
 ### Fund and vault reviews
 

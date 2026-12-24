@@ -83,6 +83,7 @@ export const REGISTRY_DRIFT_ACCEPTED: readonly RegistryDriftAcceptance[] = [
     "jtrsy-anemoy": "CoinGecko's figure is the Ethereum supply alone. Ours counts eleven chains.",
     "krwq-iq": "CoinGecko adds Base's 447.2M, which is backed by KRWQ locked on Ethereum.",
     "mxne-real-mxn": "Five Brale deployments hold 10.3M. CoinGecko's figure matches none of them.",
+    "myrc-blox": "CoinGecko counts the 4.1M MYRC in the wallet that ours leaves out as Blox's own (DEC-20261224-4), and leaves out Ethereum.",
     "oned-gennius": "Base holds 10.7M, as in Coinbase's proof of reserves. CoinGecko shows 556.",
     "strusd-tori": "CoinGecko adds Monad, whose strUSD is locked on Ethereum.",
     "susdc-spark-v1": "CoinGecko's figure is about the Ethereum vault alone. Ours adds four separate vaults.",
@@ -94,9 +95,6 @@ export const REGISTRY_DRIFT_ACCEPTED: readonly RegistryDriftAcceptance[] = [
     "usdhl-felix": "CoinGecko counts 8.9B created in advance on HyperCore. The 289,136 on HyperEVM are the whole issue.",
     "usg-tangent": "Ours leaves out the 3.0M in two Peg Keepers, which no debt backs. CoinGecko leaves out about half of it.",
     "yousd-yield-optimizer": "CoinGecko's figure is the Base supply alone. Ours adds Ethereum and Arbitrum.",
-  }),
-  ...registryRight("supply", "2027-02-01", {
-    "myrc-blox": "CoinGecko leaves out Ethereum's 1,054,500. Whether Blox's own holdings count is an owner question in #2823.",
   }),
   {
     check: "links", key: "https://www.silvertimes.io/terms", reviewedAt: "2026-12-24", expiresAt: "2027-06-24",
