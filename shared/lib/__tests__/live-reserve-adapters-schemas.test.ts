@@ -175,9 +175,10 @@ describe("LiveReservesConfigSchema adapter policy validation", () => {
     })).toThrow();
   });
 
-  it("declares native ActivePool fee telemetry without unsupported direct capacity", () => {
+  it("gates native ActivePool capacity on params that read eligible Trove debt", () => {
     expect(LIVE_RESERVE_ADAPTER_DEFINITIONS["liquity-native-active-pool"].redemptionTelemetry).toEqual({
-      capacity: "none",
+      capacity: "direct",
+      capacityParamsGated: true,
       fee: "current-bps",
     });
   });

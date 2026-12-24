@@ -30,6 +30,7 @@ import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { encodeAddress, encodeUint256 } from "../../../lib/evm-selectors";
 import { adaptGhoFacilitators, type GhoFacilitatorData } from "../gho";
+import meusd from "@shared/data/stablecoins/coins/meusd-mezo.json";
 import usdfc from "@shared/data/stablecoins/coins/usdfc-secured-finance.json";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { NOW_SEC, WAD, v1Network } from "./fixtures/numeric-corpus-fixtures";
@@ -1331,12 +1332,14 @@ const MCR_SELECTOR = "0x794e5724";
 const TCR_SELECTOR = "0xb82f263d";
 const REDEMPTION_SELECTOR = "0x540385a3";
 const RATE_RAW = 75n * WAD / 10_000n;
+const mezoParams = meusd.liveReservesConfig.params;
 
 function networkFor(
   tcr: bigint | null = 167n * 10n ** 16n,
   invalid?: { selector: string; value: bigint | null },
+  overrides: Record<string, bigint> = {},
 ): AdapterNetworkSpec {
-  const rpc: Record<string, bigint | null> = {};
+  const rpc: NonNullable<AdapterNetworkSpec["rpc"]> = {};
   function read(address: string, selector: string, value: bigint | null) {
     rpc[`mezo:${address}:${selector}`] = invalid?.selector === selector ? invalid.value : value;
   }
@@ -1346,6 +1349,24 @@ function networkFor(
   read(TROVE_MANAGER, MCR_SELECTOR, 110n * 10n ** 16n);
   read(TROVE_MANAGER, TCR_SELECTOR, tcr);
   read(BORROWER_OPERATIONS, REDEMPTION_SELECTOR, RATE_RAW);
+  const { issuance, redemption } = mezoParams;
+  Object.assign(rpc, {
+    [`mezo:${issuance.tokenAddress}:totalSupply()`]: 22_500_000n * WAD,
+    [`mezo:${issuance.tokenAddress}:balanceOf(address)`]: 0n,
+    [`mezo:${issuance.protocolLoanAddress}:debtToPay()`]: 15_000_000n * WAD,
+    [`mezo:${issuance.stabilityPoolAddress}:getCompoundedMUSDDeposit(address)`]: 14_000_000n * WAD,
+    [`mezo:${issuance.enclaveDebtManagerAddress}:totalPrincipal()`]: 4_000_000n * WAD,
+    [`mezo:${issuance.enclaveDebtManagerAddress}:getTotalOutstandingDebt()`]: 4_000_000n * WAD,
+    [`mezo:${issuance.enclaveDebtManagerAddress}:getPositionDebt(bytes32)`]:
+      encodeAbiParameters(parseAbiParameters("uint256, uint256, uint256, uint256"), [4_000_000n * WAD, 0n, 0n, 4_000_000n * WAD]),
+    [`mezo:${issuance.enclaveDebtManagerAddress}:getPositionCollateral(bytes32)`]: 100n * WAD,
+    [`mezo:${TROVE_MANAGER}:getTroveOwnersCount()`]: 2n,
+    [`mezo:${TROVE_MANAGER}:MUSD_GAS_COMPENSATION()`]: 200n * WAD,
+    [`mezo:${TROVE_MANAGER}:getCurrentICR(address,uint256)`]: 120n * 10n ** 16n,
+    [`mezo:${BORROWER_OPERATIONS}:minNetDebt()`]: 1_800n * WAD,
+    [`mezo:${redemption.sortedTrovesAddress}:getLast()`]: 1n,
+    ...overrides,
+  });
   return {
     chains: { mezo: "https://mainnet.mezo.public.validationcloud.io" },
     block: { number: 23_000_123, timestamp: 1_800_000_000 },
@@ -1368,29 +1389,50 @@ describe("fetchLiquityNativeActivePoolReserves", () => {
     };
   }
 
-  it("emits native collateral and route telemetry without equating gross debt to executable capacity", async () => {
+  it("backs the MUSD held outside the protocol and redeems only eligible Trove debt", async () => {
     const { result } = await fetchPool();
 
+    // 22.5M supply less 14M in the protocol's own Stability Pool deposit.
+    const share = (value: number) => expect.closeTo(value / 8_500_000 * 100, 9);
     expect(result.slices).toEqual([
       expectedSlice(
         "liquity-native-active-pool:0x3012c2fe1240e3754e5c200a0946bb0e07474876", "BTC collateral in Mezo ActivePool (Trove collateral only)",
-        100, "medium",
+        share(3_500_000), "medium",
       ),
+      expectedSlice("liquity-native-active-pool:enclave-locked-btc", "BTC locked as veBTC behind Enclave loans", share(4_000_000), "high"),
+      expectedSlice("liquity-native-active-pool:bootstrap-loan", "Bootstrap-loan MUSD with no collateral", share(1_000_000), "very-high"),
     ]);
     expect(result.warnings).toBeUndefined();
     expect(result.metadata).toMatchObject({
-      totalDebtUsd: 3_500_000,
-      totalReserveUsd: 5_850_000,
-      collateralizationRatio: 5_850_000 / 3_500_000,
+      totalLiabilitiesUsd: 8_500_000,
+      totalReserveUsd: 12_350_000,
+      collateralizationRatio: 12_350_000 / 8_500_000,
       collateralPriceUsd: 65_000,
       totalCollateralRatio: 1.67,
       minimumCollateralRatio: 1.1,
-      redemption: openRedemption(75),
-      details: {
-        debtRaw: "3500000000000000000000000",
-        collateralRaw: "90000000000000000000",
-      },
+      // Two Troves keep 200 MUSD each and the last one keeps 1,800.
+      redemption: { ...openRedemption(75), capacityUsd: 3_497_800, capacityKind: "live-direct-bounded" },
     });
+  });
+
+  it("moves an Enclave collateral shortfall into the uncollateralized share", async () => {
+    const { result } = await fetchPool(networkFor(undefined, undefined, {
+      [`mezo:${mezoParams.issuance.enclaveDebtManagerAddress}:getPositionCollateral(bytes32)`]: 20n * WAD,
+    }));
+    expect(result.slices[2].pct).toBeCloseTo((8_500_000 - 3_500_000 - 1_300_000) / 8_500_000 * 100, 9);
+  });
+
+  it.each([
+    [`${mezoParams.issuance.enclaveDebtManagerAddress}:totalPrincipal()`, 4_000_001n * WAD, "outside the reviewed list"],
+    [`${mezoParams.issuance.protocolLoanAddress}:debtToPay()`, 10_000_000n * WAD, "does not reconcile"],
+  ])("fails closed when %s does not match the reviewed loans", async (read, value, message) => {
+    await expect(fetchPool(networkFor(undefined, undefined, { [`mezo:${read}`]: value }))).rejects.toThrow(message);
+  });
+
+  it("withholds capacity while a Trove sits below the minimum ratio", async () => {
+    const { result } = await fetchPool(networkFor(undefined, undefined, {
+      [`mezo:${TROVE_MANAGER}:getCurrentICR(address,uint256)`]: WAD,
+    }));
     expectNoRedemptionFields(result, "capacityUsd", "capacityKind");
   });
 
@@ -1456,7 +1498,7 @@ describe("fetchLiquityNativeActivePoolReserves", () => {
 
   it("keeps valid reserves without inventing an unavailable optional fee", async () => {
     const { result } = await fetchPool(networkFor(undefined, { selector: REDEMPTION_SELECTOR, value: null }));
-    expect(result.slices).toEqual([expectedSlice("liquity-native-active-pool:0x3012c2fe1240e3754e5c200a0946bb0e07474876", "BTC collateral in Mezo ActivePool (Trove collateral only)", 100, "medium")]);
+    expect(result.slices).toHaveLength(3);
     expect(result.metadata?.redemption?.routeStatus).toBe("open");
     expect(result.metadata).not.toHaveProperty("redemptionFeeBps");
     expectNoRedemptionFields(result, "feeBps");

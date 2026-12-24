@@ -1,6 +1,7 @@
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { encodeUint256 } from "../../lib/evm-selectors";
+import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 import {
   buildRedemptionSnapshotMetadata,
   decimalNumberFromBigInt,
@@ -11,6 +12,7 @@ import {
   reserveDegradedWarning,
   valueUsdFromBigIntPrice,
 } from "./helpers";
+import { readMezoMusdBacking, readMezoRedeemableDebt } from "./mezo-musd-issuance";
 import type { AdapterFn } from "./types";
 
 const ADAPTER_KEY = "liquity-native-active-pool";
@@ -28,9 +30,15 @@ function ratio18(raw: bigint | null): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-export const fetchLiquityNativeActivePoolReserves: AdapterFn = async (_coin, config, signal, ctx) => {
+export const fetchLiquityNativeActivePoolReserves: AdapterFn = async (_coin, config, signal, callerCtx) => {
   const input = requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   const params = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
+  // Loans outside the pool only reconcile with supply inside one block.
+  const ctx = params.issuance
+    ? (await pinnedBlockPlan({
+        chain: input.chain, signal, ctx: callerCtx, rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl,
+      })).ctx
+    : callerCtx;
   const timeoutMs = 12_000;
   const debtDecimals = params.debtDecimals ?? DEFAULT_DEBT_DECIMALS;
   const priceDecimals = params.priceDecimals ?? DEFAULT_PRICE_DECIMALS;
@@ -79,10 +87,24 @@ export const fetchLiquityNativeActivePoolReserves: AdapterFn = async (_coin, con
     throw new Error(`${ADAPTER_KEY} debt value is invalid`);
   }
 
-  const collateralizationRatio = collateralUsd / totalDebtUsd;
+  const backing = params.issuance
+    ? await readMezoMusdBacking(
+        params, params.issuance, input.chain, { debt: debtRaw, collateralUsd }, priceUsd, signal, ctx,
+      )
+    : null;
+  const collateralizationRatio = backing
+    ? backing.totalReserveUsd / backing.liabilitiesUsd
+    : collateralUsd / totalDebtUsd;
   const tcr = ratio18(tcrRaw);
   const mcr = ratio18(mcrRaw);
   const routeOpen = tcrRaw != null && tcrRaw >= mcrRaw;
+  const capacityUsd = routeOpen && params.redemption && params.borrowerOperationsAddress
+    ? await readMezoRedeemableDebt(
+        params,
+        { sortedTroves: params.redemption.sortedTrovesAddress, borrowerOperations: params.borrowerOperationsAddress },
+        input.chain, { debt: debtRaw, priceRaw, mcrRaw }, signal, ctx,
+      )
+    : undefined;
   const routeStatus = tcrRaw == null ? "unknown" : routeOpen ? "open" : "degraded";
   const routeStatusReason =
     tcrRaw == null
@@ -99,7 +121,7 @@ export const fetchLiquityNativeActivePoolReserves: AdapterFn = async (_coin, con
   }
 
   return {
-    slices: [
+    slices: backing?.slices ?? [
       {
         sourceKey: `liquity-native-active-pool:${params.activePoolAddress.toLowerCase()}`,
         name: params.collateralLabel,
@@ -114,14 +136,15 @@ export const fetchLiquityNativeActivePoolReserves: AdapterFn = async (_coin, con
       }),
       chain: input.chain,
       activePoolAddress: params.activePoolAddress,
-      totalDebtUsd,
-      totalReserveUsd: collateralUsd,
+      ...(backing ? { totalLiabilitiesUsd: backing.liabilitiesUsd } : { totalDebtUsd }),
+      totalReserveUsd: backing?.totalReserveUsd ?? collateralUsd,
       collateralizationRatio,
       collateralPriceUsd: priceUsd,
       ...(tcr != null ? { totalCollateralRatio: tcr } : {}),
       ...(mcr != null ? { minimumCollateralRatio: mcr } : {}),
       ...buildRedemptionSnapshotMetadata({
         // Gross ActivePool debt is backing diagnostics, not executable eligible Trove debt.
+        ...(capacityUsd != null ? { capacityUsd, capacityKind: "live-direct-bounded" as const } : {}),
         freshnessKind: "same-run-onchain",
         routeStatus,
         routeStatusSource: "onchain",
@@ -138,6 +161,7 @@ export const fetchLiquityNativeActivePoolReserves: AdapterFn = async (_coin, con
         priceRaw: priceRaw.toString(),
         mcrRaw: mcrRaw.toString(),
         tcrRaw: tcrRaw?.toString() ?? null,
+        ...backing?.details,
       },
     },
   };
