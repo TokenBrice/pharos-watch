@@ -12,7 +12,7 @@
       "Supply changes over 1, 7 and 30 days are withheld when the way of counting changed at any moment in between, not only at the two ends.",
       "A sudden drop on one chain is accepted when that chain itself confirms the new figure in the same run.",
       "iUSD (Initia) no longer copies the USDC price. It shows no price until it has a market quote of its own.",
-      "USDR (RISE) takes the price of M, the dollar token that backs it. The earlier quote of about $1.012 also counted yield owed to the issuer. The depeg event it opened in November stays in the history as a Pharos source error.",
+      "USDR (RISE) takes the price of M, the dollar token that backs it. The earlier quote of about $1.012 also counted yield owed to the issuer. The depeg event it opened in November came from that quote and not from the market. It stays in the history.",
       "The chart of all stablecoins no longer adds swanUSD twice. About $8M was counted double since December 3.",
       "sAID has a price and supply again. It uses DefiLlama's quote for its contract, because CoinGecko removed the coin.",
       "The JLTXX price stays usable for six days instead of five, which covers long holiday weekends. A coin with several vaults is priced only from the vault its price source quotes."
