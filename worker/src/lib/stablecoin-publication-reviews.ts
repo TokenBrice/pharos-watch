@@ -194,6 +194,24 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     reviewedAt: Date.UTC(2026, 11, 24, 10, 50) / 1000,
     expiresAt: Date.UTC(2027, 0, 8, 10, 50) / 1000,
   },
+  {
+    stablecoinId: "idrt-rupiah-token",
+    owner: "ops",
+    reason:
+      "Reviewed 2026-12-24 18:34 UTC. No usable price exists. CoinGecko's $0.00004715 ($911.69 in 24h volume) is frozen at 2026-12-15T13:10:38Z, beyond the seven-day low-volume budget, and its ticker list is empty. DefiLlama detail 505 has a null price and its coins API returned no quote for CoinGecko or the Ethereum, BNB Chain and Polygon contracts. DexScreener's pairs on those chains hold about $2,317 with $25 in 24h volume, far below the liquidity floor, and quote $0.00002 to $0.00008. The issuer's website shows no market quote. The rupiah FX rate is not used as a price. Ops rechecks for an admissible quote by expiry (DEC-20261224-5).",
+    sources: [
+      "https://api.coingecko.com/api/v3/simple/price?ids=rupiah-token&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
+      "https://api.coingecko.com/api/v3/coins/rupiah-token/tickers",
+      "https://stablecoins.llama.fi/stablecoin/505",
+      "https://coins.llama.fi/prices/current/coingecko:rupiah-token,ethereum:0x998ffe1e43facffb941dc337dd0468d52ba5b48a,bsc:0x66207e39bb77e6b99aab56795c7c340c08520d83,polygon:0x554cd6bdd03214b10aafa3e0d4d42de0c5d2937b",
+      "https://api.dexscreener.com/token-pairs/v1/polygon/0x554cd6bdd03214b10aafa3e0d4d42de0c5d2937b",
+      "https://api.dexscreener.com/token-pairs/v1/bsc/0x66207e39bb77e6b99aab56795c7c340c08520d83",
+      "https://rupiahtoken.com/",
+      "https://github.com/TokenBrice/pharos-watch/issues/2792",
+    ],
+    reviewedAt: Date.UTC(2026, 11, 24, 18, 34) / 1000,
+    expiresAt: Date.UTC(2027, 0, 7, 18, 34) / 1000,
+  },
 ];
 
 /** Standing source-calendar review, separate from temporary gap acknowledgements.
