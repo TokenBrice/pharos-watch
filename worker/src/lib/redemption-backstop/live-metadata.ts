@@ -169,10 +169,10 @@ function getAllowedSnapshotCapacityWarningReason(
     }
   }
   // Composition-classification warnings are excusable only when the producer
-  // proves it withheld unmapped LIQUID positions from capacity; retained
+  // proves it read capacity from the redemption hook's own farms; retained
   // snapshots from earlier producers carry no such proof.
   if (COMPOSITION_CLASSIFICATION_WARNING_CODES.has(warning.code) &&
-      typeof snapshot?.metadata.unmappedLiquidUsd !== "number") {
+      typeof snapshot?.metadata.hookFarmLiquidityUsd !== "number") {
     return null;
   }
   return getAllowedRedemptionCapacityWarningReason(stablecoinId, warning);

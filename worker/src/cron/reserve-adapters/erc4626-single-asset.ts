@@ -68,6 +68,8 @@ import { observeMorphoLenderBook } from "./morpho-lender-book";
 import { supportsLenderBookObservation } from "@shared/lib/safety-score-v9/lender-book-registry";
 
 const YEARN_V3_IS_SHUTDOWN_SELECTOR = "0xbf86d690";
+/** A reviewed `unheldSliceName` explains only a small gap (percent of totalAssets()); a larger one is not what was reviewed. */
+const UNHELD_SLICE_NAME_MAX_PCT = 0.1;
 
 type Erc4626WrapperProfile = Pick<LiveReserveAdapterParamsByKey["erc4626-single-asset"],
   "redemptionLiquidity" | "redemptionRoute" | "walletCashAccounting">;
@@ -551,7 +553,9 @@ export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, s
     if (unknownExposurePct > 0) {
       slices.push({
         sourceKey: `erc4626-single-asset:${primaryInput.chain}:${contractAddress.toLowerCase()}:deployed`,
-        name: `${coin.name} ${idleUnderlyingBalanceRaw == null ? "unattributed reserve exposure" : "deployed strategy positions"}`,
+        name: idleUnderlyingBalanceRaw != null && params.unheldSliceName && unknownExposurePct <= UNHELD_SLICE_NAME_MAX_PCT
+          ? params.unheldSliceName
+          : `${coin.name} ${idleUnderlyingBalanceRaw == null ? "unattributed reserve exposure" : "deployed strategy positions"}`,
         pct: unknownExposurePct,
         risk: "high",
       });

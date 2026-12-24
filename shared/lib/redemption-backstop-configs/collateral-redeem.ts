@@ -228,6 +228,7 @@ const MENTO_ROUTE_CONFIGS = defineConfigFamily(
       notes: [
         "GBPm is a mento-protocol/bold (Liquity v2 fork) CDP branch collateralized by USDm.",
         "Live reserve sync now reads the branch's ActivePool debt against GBPm total supply each run, reporting the resulting ratio as direct redemption capacity, and CollateralRegistry.getRedemptionRateWithDecay() as the current redemption fee.",
+        "Redemption works only while Mento's FX market is open: it closes from Friday 21:00 to Sunday 23:00 UTC, on December 25 and January 1, and from 22:00 UTC on December 24 and December 31. During a closure the capacity counts as delayed until the reopening.",
       ],
     },
   ],

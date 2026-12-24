@@ -533,6 +533,39 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "Fresh ERC-4626 reserve telemetry counts the vault's full totalAssets() as current direct wrapper capacity, because the DAI sits in the Dai Savings Rate Pot and redemption pulls it out atomically (the vault holds almost no idle DAI); downstream par-exit quality is inherited from DAI's own PSM-backed redemption surface.",
     ],
   }),
+  "susde-ethena": erc4626InstantConfig({
+    symbol: "USDe",
+    reviewedAt: REVIEWED_WRAPPER_WAVE_AT,
+    // One transaction while cooldownDuration() is zero (block 26699724,
+    // 2026-12-24). A positive live value moves settlement to its delay and
+    // restores the queue score cap.
+    cooldownQueue: true,
+    feeDescription:
+      "Ethena staking docs and StakedUSDeV2 contract describe unstaking as burning sUSDe for proportionate USDe, after any cooldown in force (zero since 26 November 2026), with no protocol redemption fee",
+    docs: [
+      sourceRef("Ethena staking docs", "https://docs.ethena.fi/solution-design/staking-usde", [
+        "route",
+        "capacity",
+        "settlement",
+      ]),
+      sourceRef(
+        "Ethena staking key functions",
+        "https://docs.ethena.fi/solution-design/staking-usde/staking-key-functions",
+        ["route", "access", "settlement"],
+      ),
+      sourceRef(
+        "Ethena StakedUSDeV2 contract",
+        "https://github.com/ethena-labs/code4arena-contest/blob/main/protocols/USDe/contracts/StakedUSDeV2.sol",
+        ["route", "fees"],
+      ),
+      sourceRef("Ethena key addresses", "https://docs.ethena.fi/solution-design/key-addresses", ["route"]),
+    ],
+    notes: [
+      "With a nonzero cooldown, sUSDe burns immediately into a claim on underlying USDe that the user can withdraw only after the cooldown window has elapsed; when cooldownDuration() is zero, StakedUSDeV2 disables the cooldown path and eligible holders redeem sUSDe directly for USDe through ERC-4626 withdraw or redeem",
+      "The staking contract has no holder allowlist, so any address can redeem unless Ethena has fully restricted it. A soft restriction blocks new deposits only.",
+      "Fresh reserve telemetry reads the staking contract's USDe holdings as the redeemable bound and cooldownDuration() as the settlement delay; if the live snapshot is unavailable, the route is left unrated.",
+    ],
+  }),
   "sdola-inverse-finance": erc4626InstantConfig({
     symbol: "DOLA",
     reviewedAt: "2026-05-24",
@@ -932,7 +965,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       ),
     ],
     notes: [
-      "Immediate capacity is the USDC held in the JupUSD program vault, which is refilled from custodial reserves and was about 4.5% of supply on 2026-12-22; the rest of the reserve is not reachable in the redemption transaction.",
+      "Immediate capacity is the USDC held in the JupUSD program vault, read live from Jupiter's dated reserve book; the vault is refilled from custodial reserves, and the rest of the reserve is not reachable in the redemption transaction. While that book is undated, capacity is the lower of its vault balance and 4% of supply; while it is unavailable, 4% of supply stands in (the vault held about 4.8% of supply on 2026-12-24).",
     ],
   }),
   "bbqusdc-steakhouse": erc4626InstantConfig({

@@ -23,7 +23,8 @@ import {
   unverifiedFreshnessMetadata,
   verifiedFreshnessMetadata,
 } from "./helpers";
-import { decodeUint256Word } from "../../lib/evm-abi-codec";
+import { multicallResultOrNull } from "./erc4626";
+import { decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import {
   addressObservation,
   boolObservation,
@@ -170,6 +171,12 @@ const FARM_RISK_MAP: Record<string, FarmRiskConfig> = {
   // Yearn V3 allocator lending USDC to a Flex CDP market whose collateral is
   // infiniFi's own siUSD: reflexive, so no USDC link and high risk.
   "yearn-flex-usdc":         { risk: "high" },
+  // Reviewed 2026-12-24 after these two farms (11.36% of reserves) degraded the
+  // snapshot. The Mezzanine vault borrows stablecoins against OnRe ONyc on
+  // Morpho and Kamino; its senior tranche is a leveraged claim, not ONyc itself,
+  // so it carries no dependency link. The PT pays out in stcUSD at maturity.
+  "mezzanine-onre-optimizer-senior": { risk: "high" },
+  "pendle-v3-PT-stcUSD-18MAR2027": { risk: "high", coinId: "stcusd-cap", depType: "collateral" },
 };
 
 // The protocol /data payload exposes no timestamp of its own. The transparency
@@ -252,9 +259,6 @@ export interface AdaptInfiniFiResult {
   sourceTotalGapPct: number;
   excludedProtocolFarms: string[];
   activeFarmCount: number;
-  immediateRedeemableUsd?: number;
-  /** Issuer-LIQUID assets of unmapped farms withheld from `immediateRedeemableUsd`. */
-  unmappedLiquidUsd: number;
   supplyUsd?: number;
   /** Fatal when the farm rows materially exceed the source TVL; the attempt must not publish. */
   rowsExceedTotalWarning?: LiveReserveWarning;
@@ -271,10 +275,6 @@ export function adaptInfiniFi(payload: InfiniFiProtocolData): AdaptInfiniFiResul
       sourceTotalGapPct: 0,
       excludedProtocolFarms: [],
       activeFarmCount: 0,
-      unmappedLiquidUsd: 0,
-      ...(payload.data.stats.asset.totalLiquidAssetNormalized != null
-        ? { immediateRedeemableUsd: payload.data.stats.asset.totalLiquidAssetNormalized }
-        : {}),
       ...(readReceiptSupply(payload) != null ? { supplyUsd: readReceiptSupply(payload) } : {}),
     };
   }
@@ -305,10 +305,6 @@ export function adaptInfiniFi(payload: InfiniFiProtocolData): AdaptInfiniFiResul
 
   const unknownFarms: string[] = [];
   let unknownExposurePct = 0;
-  // An unreviewed farm the issuer labels LIQUID still sits inside
-  // totalLiquidAssetNormalized; withhold it so redemption capacity stays a
-  // lower bound over reviewed liquid positions only.
-  let unmappedLiquidUsd = 0;
 
   const rawSlices: ReserveSlice[] = [];
 
@@ -318,7 +314,6 @@ export function adaptInfiniFi(payload: InfiniFiProtocolData): AdaptInfiniFiResul
     if (!config) {
       unknownFarms.push(f.name);
       unknownExposurePct += pct;
-      if (f.type === "LIQUID") unmappedLiquidUsd += f.assetsNormalized;
     }
     const risk: ReserveSlice["risk"] = config?.risk
       ?? (f.type === "LIQUID" ? "low" : "medium");
@@ -355,10 +350,6 @@ export function adaptInfiniFi(payload: InfiniFiProtocolData): AdaptInfiniFiResul
     sourceTotalGapPct,
     excludedProtocolFarms: excludedProtocolFarms.map((farm) => farm.name).sort(),
     activeFarmCount: activeFarms.length,
-    ...(payload.data.stats.asset.totalLiquidAssetNormalized != null
-      ? { immediateRedeemableUsd: Math.max(0, payload.data.stats.asset.totalLiquidAssetNormalized - unmappedLiquidUsd) }
-      : {}),
-    unmappedLiquidUsd,
     ...(readReceiptSupply(payload) != null ? { supplyUsd: readReceiptSupply(payload) } : {}),
     ...(rowsExceedTotalWarning ? { rowsExceedTotalWarning } : {}),
   };
@@ -366,10 +357,10 @@ export function adaptInfiniFi(payload: InfiniFiProtocolData): AdaptInfiniFiResul
 
 // The redemption route is Gateway.redeem() -> RedeemController.redeem(). The
 // controller's own USDC balance is dust (~$0.0007) because BeforeRedeemHook
-// unwinds liquid farms into it inside the same transaction, so no single view
-// reads the route's capacity. What the chain does expose same-run is whether
-// the route is passable at all, and how much is already queued ahead of a new
-// redeemer — which is what this probe reads.
+// unwinds farms into it inside the same transaction. The hook walks its own
+// farms(i) list, which is shorter than the issuer's LIQUID label: on 2026-12-24
+// the RockawayX vault (LIQUID, 2.0M) was not in it. So capacity is the
+// controller's liquidity plus the liquidity() of each listed, unpaused farm.
 export const INFINIFI_GATEWAY = "0x3f04b65ddbd87f9ce0a2e7eb24d80e7fb87625b5";
 export const INFINIFI_RECEIPT_TOKEN = "0x48f9e38f3070ad8945dfeae3fa70987722e3d89c"; // iUSD
 const INFINIFI_ASSET_TOKEN = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"; // USDC
@@ -400,6 +391,11 @@ const QUEUE_LENGTH_SELECTOR = "0xab91c7b0"; // queueLength()
 const TOTAL_ENQUEUED_REDEMPTIONS_SELECTOR = "0x3f3b03ca"; // totalEnqueuedRedemptions()
 const TOTAL_PENDING_CLAIMS_SELECTOR = "0x70bf2381"; // totalPendingClaims()
 const LIQUIDITY_SELECTOR = "0x1a686502"; // liquidity()
+const HOOK_FARMS_SELECTOR = "0x7da470ea"; // farms(uint256)
+const HOOK_FARM_REGISTRY_SELECTOR = "0x87418e4a"; // farmRegistry()
+const IS_FARM_SELECTOR = "0x637012c7"; // isFarm(address)
+/** farms(i) has no length getter and reverts past its end; four were listed on 2026-12-24. */
+const HOOK_FARM_SLOTS = 16;
 const RECEIPT_TO_ASSET_SELECTOR = "0xf308cf65"; // receiptToAsset(uint256)
 export const CORE_SELECTOR = "0xf2f4eb26"; // core()
 export const YIELD_SHARING_SELECTOR = "0xad0b93bd"; // yieldSharing()
@@ -423,6 +419,8 @@ export interface InfiniFiRouteProbe {
   /** Already-funded claims the controller holds for earlier redeemers. */
   pendingClaimsUsd: number;
   controllerLiquidityUsd: number;
+  /** USDC the hook can unwind in one redemption; zero while it is paused or unset. */
+  hookFarmLiquidityUsd: number;
 }
 
 /** int256 word -> bigint. unaccruedYield() is signed and negative closes the route. */
@@ -430,6 +428,50 @@ export function decodeInt256Word(raw: string | null | undefined): bigint | null 
   const unsigned = decodeUint256Word(raw);
   if (unsigned == null) return null;
   return unsigned >= 1n << 255n ? unsigned - (1n << 256n) : unsigned;
+}
+
+/**
+ * Sums what beforeRedeem() can move: listed farms that are registered, unpaused
+ * and hold USDC. Any unreadable slot or farm fails the whole probe.
+ */
+async function readHookFarmLiquidityUsd(
+  hook: string,
+  registry: string,
+  read: (calls: Parameters<typeof fetchOnchainMulticall3>[0]["calls"]) => ReturnType<typeof fetchOnchainMulticall3>,
+): Promise<number> {
+  const slots = await read(Array.from({ length: HOOK_FARM_SLOTS }, (_, index) => ({
+    label: `farm-${index}`, contract: hook, data: `${HOOK_FARMS_SELECTOR}${encodeUint256(BigInt(index))}`,
+  })));
+  // An all-reverting list looks the same as an unsupported getter, so it is
+  // unreadable, never an empty list worth zero.
+  const end = slots?.findIndex((row) => !row.success) ?? -1;
+  if (slots == null || end <= 0 || slots.slice(end).some((row) => row.success)) {
+    throw new Error("infinifi hook farm list is unreadable or longer than expected");
+  }
+  const farms = new Set(slots.slice(0, end).map((row) => {
+    const farm = decodeStrictAddressWord(row.returnData);
+    if (farm == null) throw new Error("infinifi hook farm address is malformed");
+    return farm;
+  }));
+  const rows = await read([...farms].flatMap((farm) => [
+    { label: `${farm}:listed`, contract: registry, data: `${IS_FARM_SELECTOR}${farm.slice(2).padStart(64, "0")}` },
+    { label: `${farm}:paused`, contract: farm, data: PAUSED_SELECTOR },
+    { label: `${farm}:asset`, contract: farm, data: ASSET_TOKEN_SELECTOR },
+    { label: `${farm}:liquidity`, contract: farm, data: LIQUIDITY_SELECTOR },
+  ]));
+  let total = 0n;
+  for (const farm of farms) {
+    const word = (field: string) => multicallResultOrNull(rows, `${farm}:${field}`);
+    const listed = decodeStrictBoolWord(word("listed"));
+    const paused = decodeStrictBoolWord(word("paused"));
+    const liquidity = decodeUint256Word(word("liquidity"));
+    const asset = decodeStrictAddressWord(word("asset"));
+    if (listed == null || paused == null || liquidity == null || asset == null) {
+      throw new Error(`infinifi hook farm ${farm} is unreadable`);
+    }
+    if (listed && !paused && asset === INFINIFI_ASSET_TOKEN) total += liquidity;
+  }
+  return decimalNumberFromBigInt(total, INFINIFI_ASSET_DECIMALS);
 }
 
 /**
@@ -531,17 +573,22 @@ async function probeInfiniFiRedeemRoute(
     const liquidityRaw = controller.values["rc:liquidity"];
     const receiptToAssetRaw = controller.values["rc:receipt-to-asset"];
 
-    // The hook is optional in the controller; when set, its own pause reverts
-    // redeem() before any liquidity is reached.
+    // The hook is optional in the controller. A paused hook moves nothing, so
+    // redeem() pays only the controller's dust and queues the rest.
     const hook = controller.values["rc:hook"];
     let hookPaused: boolean | null = null;
+    let hookFarmLiquidityUsd = 0;
     if (hook !== ZERO_ADDRESS) {
       const hookObservation = await executeEvmObservationPlan({
         adapterKey: "infinifi-redemption-hook",
-        fields: [boolObservation({ label: "hook:paused", contract: hook, data: PAUSED_SELECTOR })] as const,
+        fields: [
+          boolObservation({ label: "hook:paused", contract: hook, data: PAUSED_SELECTOR }),
+          addressObservation({ label: "hook:registry", contract: hook, data: HOOK_FARM_REGISTRY_SELECTOR }),
+        ] as const,
         read,
       });
       hookPaused = hookObservation.values["hook:paused"];
+      if (!hookPaused) hookFarmLiquidityUsd = await readHookFarmLiquidityUsd(hook, hookObservation.values["hook:registry"], read);
     }
 
     return {
@@ -560,6 +607,7 @@ async function probeInfiniFiRedeemRoute(
       ),
       pendingClaimsUsd: decimalNumberFromBigInt(pendingClaimsRaw, INFINIFI_ASSET_DECIMALS),
       controllerLiquidityUsd: decimalNumberFromBigInt(liquidityRaw, INFINIFI_ASSET_DECIMALS),
+      hookFarmLiquidityUsd,
     };
   } catch (error) {
     if (
@@ -662,9 +710,9 @@ export const fetchInfiniFiReserves: AdapterFn = async (_coin, config, signal, ct
   const route = routeProbe == null ? null : resolveInfiniFiRouteStatus(routeProbe);
   // A nonempty queue enqueues new redemptions behind it, so nothing settles
   // immediately for a new redeemer until the queue is funded.
-  const capacityUsd = route?.routeStatus === "paused" || route?.routeStatus === "degraded"
-    ? 0
-    : adapted.immediateRedeemableUsd;
+  const capacityUsd = routeProbe == null || route == null
+    ? null
+    : route.routeStatus === "open" ? routeProbe.controllerLiquidityUsd + routeProbe.hookFarmLiquidityUsd : 0;
   if (routeProbe == null) {
     warnings.push(reserveInfoWarning(
       "infinifi-redemption-route-unreadable",
@@ -683,9 +731,9 @@ export const fetchInfiniFiReserves: AdapterFn = async (_coin, config, signal, ct
       activeFarmCount: adapted.activeFarmCount,
       unknownFarmCount: adapted.unknownFarms.length,
       unknownExposurePct: adapted.unknownExposurePct,
-      // Proves this producer withheld unmapped LIQUID farms from capacity;
-      // the redemption reader requires it before excusing unknown exposure.
-      unmappedLiquidUsd: adapted.unmappedLiquidUsd,
+      // Proves capacity was read from the hook's own farms, not from the farm
+      // rows; the redemption reader requires it before excusing unknown exposure.
+      ...(routeProbe != null ? { hookFarmLiquidityUsd: routeProbe.hookFarmLiquidityUsd } : {}),
       sourceTotalGapPct: adapted.sourceTotalGapPct,
       ...(adapted.excludedProtocolFarms.length > 0 ? { excludedProtocolFarms: adapted.excludedProtocolFarms } : {}),
       ...freshness,
@@ -697,10 +745,9 @@ export const fetchInfiniFiReserves: AdapterFn = async (_coin, config, signal, ct
       ...(routeProbe != null && route != null && capacityUsd != null
         ? {
             ...buildRedemptionSnapshotMetadata({
-              // The honest bound is the liquid farm total the BeforeRedeemHook
-              // can unwind into the controller, not the controller's own idle
-              // balance and not a queue measurement — so this stays a proxy the
-              // same-run gate reads validate, never a live-direct capacity.
+              // The bound is what the BeforeRedeemHook can unwind in this
+              // redemption. No redemption was simulated, so this stays a proxy
+              // the same-run gate reads validate, never a live-direct capacity.
               capacityUsd,
               ...(adapted.supplyUsd != null && adapted.supplyUsd > 0
                 ? { capacityRatioOfSupply: capacityUsd / adapted.supplyUsd }
@@ -728,6 +775,7 @@ export const fetchInfiniFiReserves: AdapterFn = async (_coin, config, signal, ct
                 queuedUsd: routeProbe.queuedUsd,
                 pendingClaimsUsd: routeProbe.pendingClaimsUsd,
                 controllerLiquidityUsd: routeProbe.controllerLiquidityUsd,
+                hookFarmLiquidityUsd: routeProbe.hookFarmLiquidityUsd,
               },
             },
           }

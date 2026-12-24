@@ -101,6 +101,16 @@ describe("buildRedemptionBackstopEntry", () => {
     expect(await runCfg(id, 2e7, { reserveSnapshotMetadata })).toMatchObject({ routeStatus, resolutionState, immediateCapacityUsd: execUsd, immediateCapacityRatio: execUsd / 2e7, capacityProfile: { immediateUsd: execUsd, scoringUsd: execUsd } });
   });
 
+  it.each([
+    [0, { settlementModel: "atomic", immediateCapacityUsd: 1e7, queueEnabled: false, capsApplied: [] }],
+    [7 * 86_400, { settlementModel: "days", immediateCapacityUsd: null, queueEnabled: true, score: 70, capsApplied: expect.arrayContaining(["queue-route-cap"]) }],
+  ])("follows sUSDe's live cooldown of %s seconds", async (settlementDelaySec, expected) => {
+    const id = "susde-ethena";
+    const reserveSnapshotMetadata = snapNA(id, { capacityUsd: 1e7, capacityKind: "live-direct", freshnessKind: "same-run-onchain",
+      settlementDelaySec, routeStatus: "open", routeStatusSource: "onchain" }, { fetchedAt: now, source: "erc4626-single-asset" });
+    expect(await runCfg(id, 1e7, { reserveSnapshotMetadata })).toMatchObject({ settlementDelaySec, ...expected });
+  });
+
   const mentoEntry = (id: string, at: number, delay: number, now = at, paused = false) =>
     buildEnt(d1(), id, cfg(id), 1e5, null, now, { exitExecutionReviews: [], reserveSnapshotMetadata: snapNA(id, {
       capacityUsd: paused ? 0 : 1e4, capacityKind: delay ? "documented-bound" : "live-direct-bounded",
@@ -114,11 +124,12 @@ describe("buildRedemptionBackstopEntry", () => {
     ["2026-12-20T23:00:00Z", 0, "atomic", 100, 30],
   ] as const)("separates live FX fees and delayed FPMM bounds at %s", async (date, delay, settlementModel, settlementScore, executionCostBps) => {
     const clk = iso(date);
-    for (const id of ["ceur-celo", "chfm-mento", "jpym-mento"]) {
+    for (const id of ["ceur-celo", "chfm-mento", "gbpm-mento", "jpym-mento"]) {
       const entry = await mentoEntry(id, clk, delay);
       expect(entry).toMatchObject({ settlementModel, settlementScore, settlementDelaySec: delay, feeBps: 30,
         immediateCapacityUsd: delay ? null : 1e4, capacityProfile: { scoringHorizon: delay ? "eventual" : "immediate", scoringUsd: 1e4 } });
-      expect(entry.capacityProfile!.exitRouteObservations![0]!.executionCostBps).toBe(executionCostBps);
+      // GBPm's branch rate only decays while the market is closed, so its live fee still bounds the delayed exit.
+      expect(entry.capacityProfile!.exitRouteObservations![0]!.executionCostBps).toBe(id === "gbpm-mento" ? 30 : executionCostBps);
     }
   });
 
@@ -806,13 +817,24 @@ describe("buildRedemptionBackstopEntry", () => {
     const codes = ["unknown-position", "material-unknown-exposure"];
     if (scenario === "blocking") codes.push("stale-source-data");
     const reserveSnapshotMetadata = liveSnap(id, {
-      ...infinifiQueue(7.7e6, "open", 0), ...(scenario === "unproven" ? {} : { unmappedLiquidUsd: 0 }),
+      ...infinifiQueue(7.7e6, "open", 0), ...(scenario === "unproven" ? {} : { hookFarmLiquidityUsd: 7.7e6 }),
     }, {
       fetchedAt: now, source: "infinifi", syncStatus: "degraded", warningCount: codes.length,
       warnings: codes.map((code) => ({ code, message: code, severity: "warning", effect: "degraded" })),
     });
     expect(await runCfg(id, 6.4e7, { reserveSnapshotMetadata })).toMatchObject({ provider: "reserve-sync-metadata", ...scenario === "composition-only"
       ? { immediateCapacityUsd: 7.7e6, settlementDelaySec: 0 } : { immediateCapacityUsd: null, capacityRejectionReason: "degraded-snapshot" } });
+  });
+
+  it.each([
+    [true, 5e6, 5e6, "live-direct"], [false, 5e6, 4e6, "documented-bound"], [false, 2e5, 2e5, "documented-bound"],
+  ] as const)("lets an undated JupUSD book (dated: %s, vault %s) lower the 4%% fallback, never raise it", async (dated, vaultUsd, capacityUsd, confidence) => {
+    const clock = dated ? { sourceTimestamp: now } : {};
+    const reserveSnapshotMetadata = liveSnap("jupusd-jupiter", { freshnessMode: dated ? "verified" : "unverified", ...clock,
+      redemption: { capacityUsd: vaultUsd, capacityKind: "live-direct-bounded", freshnessKind: dated ? "verified-source-timestamp" : "unverified", ...clock,
+        routeStatus: "open", routeStatusSource: "protocol-api", outputAssetKeys: [USDC] },
+    }, { fetchedAt: now, source: "jupusd", ...(dated ? {} : { admission: { eligible: false, reasons: ["invalid-freshness"], freshness: null } }) });
+    expect(await runCfg("jupusd-jupiter", 1e8, { reserveSnapshotMetadata })).toMatchObject({ immediateCapacityUsd: capacityUsd, capacityConfidence: confidence });
   });
 
   it("uses fresh live redemption fee telemetry for fixed-fee routes", async () => {

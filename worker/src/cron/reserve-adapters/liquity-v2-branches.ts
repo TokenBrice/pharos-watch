@@ -193,6 +193,22 @@ async function fetchLiquityV2BranchState(
         raw: true,
       },
     );
+    if (branch.defaultPoolAddress) {
+      calls.push(
+        {
+          label: `branch:default-balance:${index}`,
+          contract: branch.token.address,
+          data: encodeBalanceOfCallData(branch.defaultPoolAddress),
+          allowFailure: true,
+        },
+        {
+          label: `branch:default-debt:${index}`,
+          contract: branch.defaultPoolAddress,
+          data: debtSelector,
+          allowFailure: true,
+        },
+      );
+    }
     if (!params.redemptionRateProbe) {
       calls.push({
         label: `branch:fee:${index}`,
@@ -212,15 +228,23 @@ async function fetchLiquityV2BranchState(
   }
 
   const rawByLabel = await fetchLiquityV2Observations(input, params, calls, signal, ctx, onchain);
+  // Collateral and debt of liquidated Troves wait in the DefaultPool and still
+  // belong to the branch. An unreadable pool makes the branch unreadable.
+  const readWithDefaultPool = (kind: "balance" | "debt", index: number): bigint | null => {
+    const active = decodeLiquityUint(rawByLabel.get(`branch:${kind}:${index}`));
+    if (!params.branches[index].defaultPoolAddress) return active;
+    const pending = decodeLiquityUint(rawByLabel.get(`branch:default-${kind}:${index}`));
+    return active == null || pending == null ? null : active + pending;
+  };
   const balances = params.branches.map((branch, index) => ({
     branch,
-    balanceRaw: decodeLiquityUint(rawByLabel.get(`branch:balance:${index}`)),
+    balanceRaw: readWithDefaultPool("balance", index),
   }));
   const debts = balances.map((entry, index) => {
     const shutdownRaw = rawByLabel.get(`branch:shutdown:${index}`);
     return {
       entry,
-      debtRaw: decodeLiquityUint(rawByLabel.get(`branch:debt:${index}`)),
+      debtRaw: readWithDefaultPool("debt", index),
       shutDown: decodeStrictBoolWord(typeof shutdownRaw === "string" ? shutdownRaw : null),
       redemptionFeeBps: params.redemptionRateProbe
         ? null

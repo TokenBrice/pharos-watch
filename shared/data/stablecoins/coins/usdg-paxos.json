@@ -23,18 +23,18 @@
     "attestorJurisdiction": "Singapore",
     "attestorLicense": "ACRA-registered Public Accounting Corporation",
     "latestReport": {
-      "periodEnd": "2026-10-30",
-      "publishedAt": "2026-12-10",
+      "periodEnd": "2026-11-30",
+      "publishedAt": "2026-12-23",
       "publishedAtBasis": "signed-date-standin",
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "Pharos official report review 2026-12-12 (October KPMG examination)",
+      "reviewer": "Pharos official report review 2026-12-24 (November KPMG examination)",
       "confidence": "verified",
       "sources": [
         {
-          "label": "KPMG USDG Redemption Assets Report - October 2026",
-          "url": "https://framerusercontent.com/assets/4NMxaHYuJDy57R5ExgOA8MKNBTk.pdf"
+          "label": "KPMG USDG Redemption Assets Report - November 2026",
+          "url": "https://framerusercontent.com/assets/c843uA8uUisbW2KlVFJsqHa3Vo.pdf"
         }
       ]
     }

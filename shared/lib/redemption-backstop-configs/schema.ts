@@ -342,6 +342,11 @@ export const RedemptionBackstopConfigSchema = z
      */
     totalScoreCap: z.number().gt(0).lte(100).optional(),
     /**
+     * The route is a queue whenever its cooldown is in force: the queue-redeem
+     * score cap and `queueEnabled` apply unless this run observed a zero delay.
+     */
+    cooldownQueue: z.literal(true).optional(),
+    /**
      * Concrete redemption output assets, when the documented rail names them.
      * Tracked stablecoin ids (e.g. "usdc-circle") for stable-single /
      * stable-basket outputs; canonical `asset:<symbol>` keys (e.g.

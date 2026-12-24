@@ -892,6 +892,7 @@ describe("mento redemption telemetry", () => {
       rpc: {
         [`celo:${liquity.activePoolAddress.toLowerCase()}:${LIQUITY_V2_DEBT_SELECTOR}`]: available ? 500n * 10n ** 18n : null,
         [`celo:${liquity.troveManagerAddress.toLowerCase()}:${LIQUITY_V2_SHUTDOWN_SELECTOR}`]: available ? `0x${"0".repeat(64)}` : null,
+        [`celo:${liquity.troveManagerAddress.toLowerCase()}:0x4ea15f37`]: available ? `0x${"0".repeat(191)}1` : null,
         // 5e15 of the 18-decimal rate scale = 50 bps.
         [`celo:${liquity.collateralRegistryAddress.toLowerCase()}:${LIQUITY_V2_REDEMPTION_RATE_SELECTOR}`]: available ? 5n * 10n ** 15n : null,
         [`celo:${liquity.tokenAddress.toLowerCase()}:totalSupply()`]: available ? 1_000n * 10n ** 18n : null,
@@ -926,8 +927,8 @@ describe("mento redemption telemetry", () => {
     expectWarnings(result, []);
     const posts = transport.getHistory().filter(({ method }) => method === "POST");
     expect(posts.map(({ url }) => new URL(url).hostname))
-      .toEqual([drpc, forno, publicNode, publicNode, publicNode, publicNode, publicNode].map((url) => new URL(url).hostname));
-    expect(mentoStateSelectors(network)).toEqual(Array(4).fill({ blockHash: BLOCK_12345_HASH, requireCanonical: true }));
+      .toEqual([drpc, forno, publicNode, publicNode, publicNode, publicNode, publicNode, publicNode].map((url) => new URL(url).hostname));
+    expect(mentoStateSelectors(network)).toEqual(Array(5).fill({ blockHash: BLOCK_12345_HASH, requireCanonical: true }));
   });
 
   it("fails closed when the liquity-v2-cr onchain read fails, leaving reserve slices unaffected", async () => {

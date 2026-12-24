@@ -773,6 +773,23 @@ describe("adaptOnReSchedule", () => {
       .toThrow("but the declared Total is");
   });
 
+  it("keeps zero rows, maps the vault and per-chain rows, and rejects a Total that omits the last rows", () => {
+    const sheet = (total: string) => [
+      "Asset,Amount (USD),Allocation,Snapshot date,11/12/2026", "Short-Term US T-Bills,60.00,60",
+      "Redemption Vault (Solana),5.00,5", "Redemption Vault (Ethereum),15.00,15", "syrupUSDC,0.00,0",
+      "USDG (Solana),1.00,1", "USDG (Ethereum),9.00,9", "USDC (Solana),8.00,8", "USDC (Ethereum),2.00,2",
+      `Total,${total},100`, "AUM,100.00",
+    ].join("\n");
+    const run = (total: string) => adaptOnReSchedule(parseOnReSchedule(sheet(total)));
+    const result = run("100.00");
+    expect(result.metadata?.unknownExposurePct).toBe(0);
+    expect(Object.fromEntries(result.slices.map((slice) => [slice.sourceKey, slice.pct]))).toEqual({
+      "onre-holdings-csv:us-t-bills": 60, "onre-holdings-csv:usdg": 30, "onre-holdings-csv:usdc": 10,
+    });
+    expect(() => run("80.00")).toThrow("asset amounts sum to 100.00 but the declared Total is 80.00");
+    expect(() => run("0.00")).toThrow("must be positive");
+  });
+
   it("fails closed when the Total or AUM row is missing", () => {
     const csv = CSV.replace("AUM,\"289,656,147.33\"", "Bogus,\"1.00\"");
     expect(() => adaptOnReSchedule(parseOnReSchedule(csv))).toThrow("Total and/or AUM");

@@ -3,13 +3,13 @@
   "product": "USDP",
   "profile": "usdp-v1",
   "officialIndexUrl": "https://www.paxos.com/transparency/usdp",
-  "reportUrl": "https://framerusercontent.com/assets/BgOxpoo1ulZlz8wW58pA6NRKQg.pdf",
-  "reportSha256": "930333d4156e7b0cce561e791bbe7ebcecc06b18c979cd380a04ccda7a07f9f2",
-  "reportByteLength": 512871,
-  "reportDate": "2026-10-30",
-  "reportAsOf": "2026-10-30T17:00:00-04:00",
-  "reportTimeZone": "Eastern Daylight Time (UTC-4)",
-  "reportIssuedAt": "2026-11-25T23:59:00-05:00",
+  "reportUrl": "https://framerusercontent.com/assets/VxDuqOd6jBMsdZGIdRv1rP3Hqss.pdf",
+  "reportSha256": "a1f0d415ef5fc921add64c01e4456ea7041e96a2fd5e4bb001693b9a7908eadb",
+  "reportByteLength": 511907,
+  "reportDate": "2026-11-30",
+  "reportAsOf": "2026-11-30T17:00:00-05:00",
+  "reportTimeZone": "Eastern Standard Time (UTC-5)",
+  "reportIssuedAt": "2026-12-21T23:59:00-05:00",
   "attestor": "KPMG LLP",
   "engagement": "Independent accountants examination under AICPA attestation standards",
   "conclusion": "unmodified",
@@ -18,19 +18,19 @@
     {
       "code": "cash",
       "label": "Cash",
-      "amount": "10642743"
+      "amount": "10619847"
     },
     {
       "code": "reverse-repo",
       "label": "Repurchase agreements, at fair value",
-      "amount": "11894000"
+      "amount": "11703000"
     }
   ],
   "liabilities": [
     {
       "code": "ethereum",
       "label": "USDP redeemable ethereum tokens",
-      "amount": "20587855"
+      "amount": "20573523"
     },
     {
       "code": "solana",
@@ -40,16 +40,16 @@
     {
       "code": "access-restricted",
       "label": "USDP temporarily access-restricted tokens backed by reserves",
-      "amount": "215659"
+      "amount": "14334"
     }
   ],
-  "reportedAssetTotal": "22536743",
-  "computedAssetTotal": "22536743",
-  "reportedLiabilityTotal": "22498494",
+  "reportedAssetTotal": "22322847",
+  "computedAssetTotal": "22322847",
+  "reportedLiabilityTotal": "22282837",
   "extraction": {
     "tool": "Poppler pdftotext -layout",
-    "parserVersion": "26.11.0",
-    "normalizedTextSha256": "d9994c694039df711d965c3cc4a899d72f8f1cb7363123af47ccba5dcded19f6",
+    "parserVersion": "26.12.0",
+    "normalizedTextSha256": "cc87c9b065505f31d7e5068481671b1fdd6cc32b8ede719a7d8f822126b2ad12",
     "pageCount": 9
   },
   "assuranceTier": "independent-assurance"

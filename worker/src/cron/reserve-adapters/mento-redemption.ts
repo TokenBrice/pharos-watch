@@ -249,6 +249,16 @@ const LIQUITY_V2_DEBT_SELECTOR = "0x45507998"; // getBoldDebt()
 // against 0xb38aEf2b... on 2026-07-09 (hasBeenShutDown reverts there).
 const LIQUITY_V2_SHUTDOWN_SELECTOR = "0x58569081"; // shutdownTime()
 const LIQUITY_V2_REDEMPTION_RATE_SELECTOR = "0xc52861f2"; // getRedemptionRateWithDecay()
+// CollateralRegistry prices every redemption through this TroveManager call. It
+// reverts with FXMarketClosed() outside FX hours (Celo block 85867242, Sunday
+// 2026-12-20 12:00 UTC) and returned an open branch at block 86208250.
+const LIQUITY_V2_REDEEMABILITY_SELECTOR = "0x4ea15f37"; // getUnbackedPortionPriceAndRedeemability()
+const FX_MARKET_CLOSED_SELECTOR = "0xa407143a";
+// TroveManager keeps its immutable price feed internal; read from storage slot 2
+// on 2026-12-24. The feed names the oracle adapter whose breaker can veto a closure.
+const LIQUITY_V2_FX_PRICE_FEEDS: Readonly<Record<string, string>> = {
+  "0xb38aef2bf4e34b997330d626ebcd7629de3885c9": "0xbbb144a67f4403112b4c895cc85d5ee4f90013de",
+};
 
 // The Mento V3 FPMM pool charges `lpFee + protocolFee`, both stored directly in
 // basis points on the pool's own BASIS_POINTS_DENOMINATOR = 10_000 scale and
@@ -505,7 +515,46 @@ async function fetchMentoBrokerPoolRedemption(
   });
 }
 
+/** Reads the redemption gate: how long until it opens, or a measured closure. */
+async function readLiquityV2RedemptionGate(
+  stablecoinId: string,
+  troveManager: string,
+  at: number,
+  read: (calls: Parameters<typeof fetchOnchainMulticall3>[0]["calls"]) => ReturnType<typeof fetchOnchainMulticall3>,
+): Promise<{ redeemable: boolean; settlementDelaySec: number; closedReason?: string }> {
+  const gate = (await read([{ label: "redeemability", contract: troveManager, data: LIQUITY_V2_REDEEMABILITY_SELECTOR }]))?.[0];
+  if (gate?.success && /^0x[0-9a-fA-F]{192}$/.test(gate.returnData)) {
+    const [, , redeemable] = decodeAbiParameters(parseAbiParameters("uint256,uint256,bool"), gate.returnData as `0x${string}`);
+    return { redeemable, settlementDelaySec: 0 };
+  }
+  if (gate?.success !== false || gate.returnData.toLowerCase() !== FX_MARKET_CLOSED_SELECTOR) {
+    throw new Error("mento liquity-v2-cr: could not read redemption gate");
+  }
+  const reopenSec = isReviewedMentoFpmmClosure(stablecoinId, at) ? resolveMentoFxMarketReopen(at) : null;
+  const priceFeed = LIQUITY_V2_FX_PRICE_FEEDS[troveManager.toLowerCase()];
+  if (reopenSec == null || priceFeed == null) throw new MentoFxMarketClosedError("liquity-v2-cr");
+  const { values: { oracle, feed } } = await executeEvmObservationPlan({
+    adapterKey: "mento liquity-v2-cr closure",
+    fields: [
+      addressObservation({ label: "oracle", contract: priceFeed, data: brokerCall("function oracleAdapter() view returns(address)") }),
+      addressObservation({ label: "feed", contract: priceFeed, data: brokerCall("function rateFeedID() view returns(address)") }),
+    ],
+    read,
+  });
+  const { values: { rate: [, , tradingMode] } } = await executeEvmObservationPlan({
+    adapterKey: "mento liquity-v2-cr closure",
+    fields: [customObservation({
+      label: "rate", contract: oracle, data: brokerCall("function getRate(address)", [feed]), decode: decodeFpmmDiagnosticRate,
+    })],
+    read,
+  });
+  return tradingMode === 0
+    ? { redeemable: true, settlementDelaySec: reopenSec - at }
+    : { redeemable: false, settlementDelaySec: 0, closedReason: "The rate-feed breaker has suspended trading" };
+}
+
 async function fetchMentoLiquityV2CrRedemption(
+  stablecoinId: string,
   params: MentoLiquityV2CrParams,
   signal: AbortSignal,
   ctx: AdapterContext | undefined,
@@ -541,23 +590,28 @@ async function fetchMentoLiquityV2CrRedemption(
   if (shutdownTime == null) {
     throw new Error("mento liquity-v2-cr: could not read shutdown guard");
   }
-  const routeStatus = shutdownTime > 0n ? "degraded" : "open";
-  const capacityRatioOfSupply = shutdownTime > 0n ? 0 : Math.min(
+  // A shut-down branch is a measured zero whatever the FX market does.
+  const { redeemable, settlementDelaySec, closedReason } = shutdownTime > 0n
+    ? { redeemable: false, settlementDelaySec: 0, closedReason: undefined }
+    : await readLiquityV2RedemptionGate(stablecoinId, params.troveManagerAddress, plan.observedBlock.timestamp,
+      (calls) => fetchOnchainMulticall3({ ...callOptions, calls }));
+  const capacityRatioOfSupply = !redeemable ? 0 : Math.min(
     1,
     decimalNumberFromBigInt(debtRaw, 18) / decimalNumberFromBigInt(totalSupplyRaw, 18),
   );
 
   return buildRedemptionSnapshotMetadata({
     capacityRatioOfSupply,
-    capacityKind: "live-direct-bounded",
+    capacityKind: settlementDelaySec > 0 ? "documented-bound" : "live-direct-bounded",
     freshnessKind: "same-run-onchain",
     blockNumber: plan.observedBlock.number,
     sourceTimestamp: plan.observedBlock.timestamp,
-    routeStatus,
+    routeStatus: redeemable ? "open" : "degraded",
+    ...(closedReason ? { routeStatusReason: closedReason } : {}),
     routeStatusSource: "onchain",
     routeObserved: true,
     holderEligibility: "any-holder",
-    settlementDelaySec: 0,
+    settlementDelaySec,
     feeBps,
     ...(params.sourceUrls ? { sourceUrls: params.sourceUrls } : {}),
   });
@@ -569,8 +623,8 @@ async function fetchMentoLiquityV2CrRedemption(
 // we do not infer executable capacity from an oracle quote alone.
 /** The oracle's named `FXMarketClosed()` rejection: routine weekend/holiday closure. */
 export class MentoFxMarketClosedError extends Error {
-  constructor() {
-    super("mento fpmm-pools: fx-market-closed");
+  constructor(route: "fpmm-pools" | "liquity-v2-cr" = "fpmm-pools") {
+    super(`mento ${route}: fx-market-closed`);
   }
 }
 
@@ -624,7 +678,7 @@ async function fetchMentoFpmmPoolsRedemption(
         // For an enrolled FX pool on the reviewed calendar that is a delayed
         // route, not a zero; outside it, preserve the named market-closed rejection.
         const quoteFailure = rows?.find((row) => row.label === "unitQuote" && !row.success);
-        if (quoteFailure?.returnData.toLowerCase() === "0xa407143a") {
+        if (quoteFailure?.returnData.toLowerCase() === FX_MARKET_CLOSED_SELECTOR) {
           const at = plan.observedBlock.timestamp;
           scheduledReopenSec = isReviewedMentoFpmmClosure(stablecoinId, at) ? resolveMentoFxMarketReopen(at) : null;
           if (scheduledReopenSec == null) throw new MentoFxMarketClosedError();
@@ -758,7 +812,7 @@ export function fetchMentoRedemptionMetadata(
     case "broker-pool":
       return fetchMentoBrokerPoolRedemption(redemption, signal, ctx);
     case "liquity-v2-cr":
-      return fetchMentoLiquityV2CrRedemption(redemption, signal, ctx);
+      return fetchMentoLiquityV2CrRedemption(stablecoinId, redemption, signal, ctx);
     case "fpmm-pools":
       return fetchMentoFpmmPoolsRedemption(stablecoinId, redemption, signal, ctx);
   }

@@ -1498,8 +1498,16 @@ function onchainNetwork(options: {
   stEthPrice?: number;
   wbtcPrice?: number;
   missing?: { pool: string; selector: string };
+  redeemAllowed?: boolean | null;
+  managerPaused?: boolean;
+  wbtcPaused?: boolean;
 } = {}): AdapterNetworkSpec {
+  const flag = (value: boolean | null) => value == null ? null : BigInt(value);
   const rpc: Record<string, bigint | null> = {
+    "ethereum:eth_call:0x16b334f2644cc00b85db1a1eff0c2c395e00c28d:0xc00c2ceb": flag(options.redeemAllowed === undefined ? true : options.redeemAllowed),
+    "ethereum:eth_call:0x250893ca4ba5d05626c785e8da758026928fcd24:0x5c975abb": flag(options.managerPaused ?? false),
+    [`ethereum:eth_call:${WSTETH_POOL_LOWER}:0x3cd9b53c`]: 0n,
+    [`ethereum:eth_call:${WBTC_POOL_LOWER}:0x3cd9b53c`]: flag(options.wbtcPaused ?? false),
     [`ethereum:eth_call:${WSTETH_POOL_LOWER}:${FX_COLLATERAL_SELECTOR}`]: options.wstEthRaw ?? 2n * WAD,
     [`ethereum:eth_call:${WSTETH_POOL_LOWER}:${FX_DEBT_SELECTOR}`]: options.wstEthDebt ?? 1n * WAD,
     [`ethereum:eth_call:${WBTC_POOL_LOWER}:${FX_COLLATERAL_SELECTOR}`]: options.wbtcRaw ?? 1n * WAD,
@@ -1567,11 +1575,22 @@ describe("fx", () => {
       redemption: {
         capacityKind: "live-proxy-validated",
         freshnessKind: "same-run-onchain",
-        routeStatus: "unknown",
-        routeStatusSource: "static-config",
+        routeStatus: "open",
+        routeStatusSource: "onchain",
       },
     });
     expect(result.metadata?.redemption?.capacityUsd).toBeCloseTo(totalDebtUsd, 6);
+  });
+
+  it.each([
+    ["price gate closed", { redeemAllowed: false }, "paused", 0],
+    ["manager paused", { managerPaused: true }, "paused", 0],
+    ["one pool paused", { wbtcPaused: true }, "open", 1],
+    ["gate unreadable", { redeemAllowed: null }, "unknown", undefined],
+  ] as const)("binds fxUSD capacity to the redemption gate: %s", async (_case, options, routeStatus, capacityUsd) => {
+    const { result } = await runAdapter("fx", fxCoin, { network: onchainNetwork(options), nowSec: 1_757_000_000 });
+    expect(result.metadata?.redemption).toMatchObject({ routeStatus });
+    expect(result.metadata?.redemption?.capacityUsd).toBe(capacityUsd);
   });
 });
 

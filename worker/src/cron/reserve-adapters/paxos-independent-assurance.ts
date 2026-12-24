@@ -60,13 +60,11 @@ const PAXOS_FRAMER_SITE_ORIGIN = "https://framerusercontent.com/sites/3LisDBBNdK
 // Only reviewed products are registered; absent products fail closed.
 const PAXOS_PRODUCTS: Partial<Record<PaxosProduct, { binding: PaxosProductBinding; profile: AssuranceProfileBase }>> = {
   PAXG: {
-    // Reviewed 2026-12-01: official route and October 30 KPMG report selection
-    // (script_main.Cc-iKyX0 -> kkw0nC4Cv0YbJtQV-I9u1llZMJlBulKC3X_C2pl39Tk.B9KE-a2r.mjs; MYK9AZ20FCoqgvSxOMgztIRvaM.pdf).
-    // Reviewed 2026-12-08: re-published page module lists the same 86 archived PDFs, none newer.
+    // Reviewed 2026-12-24: script_main.DwgyNylc adds only the November 30 KPMG report (l9DYLigrfO3kNBvpX7ECGtlYBXE.pdf).
     binding: {
       siteOrigin: PAXOS_FRAMER_SITE_ORIGIN,
       routePath: "/transparency/paxg",
-      pageModuleId: "avuWnv-e4HFIELSNnQP7baCWD7zHbPbWAQvl15RQSvE",
+      pageModuleId: "JdyvXkaadsCIh6NBzhirmPsHpDj92Fg1denN-Ez-fBk",
       reviewedReportAssetIds: PAXOS_REVIEWED_REPORT_ARCHIVE.PAXG,
     },
     profile: {
@@ -87,13 +85,11 @@ const PAXOS_PRODUCTS: Partial<Record<PaxosProduct, { binding: PaxosProductBindin
     },
   },
   PYUSD: {
-    // Reviewed 2026-12-01: official route and October 30 KPMG report selection
-    // (script_main.Cc-iKyX0 -> siYoAdYLZgy6gCza5ddTLVkJvAu8CvhKv0kxEM749bQ.IUYjyTJQ.mjs; VfwLRk3Dn3DTGvutNQ1mgD2e3ms.pdf).
-    // Reviewed 2026-12-08: re-published page module lists 40 archived PDFs, none newer.
+    // Reviewed 2026-12-24: script_main.DwgyNylc adds only the November 30 KPMG report (a6gPmqlTHzJPJwIGBUfLe5Nl9x0.pdf).
     binding: {
       siteOrigin: PAXOS_FRAMER_SITE_ORIGIN,
       routePath: "/transparency/pyusd",
-      pageModuleId: "SAVHUiEw0HPq6DH05ipqb0NsQ55rBrp9DKKYEGwJw58",
+      pageModuleId: "ZAEWbqmCaEOW90M0IZAb9wVy_UmTEtZSgnZMdHUpguM",
       reviewedReportAssetIds: PAXOS_REVIEWED_REPORT_ARCHIVE.PYUSD,
     },
     profile: {
@@ -107,12 +103,11 @@ const PAXOS_PRODUCTS: Partial<Record<PaxosProduct, { binding: PaxosProductBindin
     },
   },
   USDG: {
-    // Reviewed 2026-12-12: script_main.Q7iOimmU -> VCnptFUDJ9zC1XGhKVLaHKgjVwd_uoajx8isWFtlaF0.lNs2fJje.mjs
-    // adds only the October 30 KPMG report (4NMxaHYuJDy57R5ExgOA8MKNBTk.pdf).
+    // Reviewed 2026-12-24: script_main.DwgyNylc adds only the November 30 KPMG report (c843uA8uUisbW2KlVFJsqHa3Vo.pdf).
     binding: {
       siteOrigin: PAXOS_FRAMER_SITE_ORIGIN,
       routePath: "/transparency/usdg",
-      pageModuleId: "VCnptFUDJ9zC1XGhKVLaHKgjVwd_uoajx8isWFtlaF0",
+      pageModuleId: "nr-jpafgw2kP2hvXZ5EIYSsx5R_RlL3NQ9E3h_ChUSk",
       reviewedReportAssetIds: PAXOS_REVIEWED_REPORT_ARCHIVE.USDG,
     },
     profile: {
@@ -126,13 +121,11 @@ const PAXOS_PRODUCTS: Partial<Record<PaxosProduct, { binding: PaxosProductBindin
     },
   },
   USDP: {
-    // Reviewed 2026-12-01: official route and October 30 KPMG report selection
-    // (script_main.Cc-iKyX0 -> OA7EoSagNvhOsRPdhbnbLBZHFRQONMtA-SkY0N_4uxI.iMBgicdm.mjs; BgOxpoo1ulZlz8wW58pA6NRKQg.pdf).
-    // Reviewed 2026-12-08: re-published page module lists 98 archived PDFs, none newer.
+    // Reviewed 2026-12-24: script_main.DwgyNylc adds only the November 30 KPMG report (VxDuqOd6jBMsdZGIdRv1rP3Hqss.pdf).
     binding: {
       siteOrigin: PAXOS_FRAMER_SITE_ORIGIN,
       routePath: "/transparency/usdp",
-      pageModuleId: "Q_3-xrtnLJJNxvsH7wMSKf8GP9X7Npwm0qG9kcCmT8Y",
+      pageModuleId: "DxhBfrYpw63ge-_h7XwWlgXkrxsPXroWlCiuinXBkA4",
       reviewedReportAssetIds: PAXOS_REVIEWED_REPORT_ARCHIVE.USDP,
     },
     profile: {

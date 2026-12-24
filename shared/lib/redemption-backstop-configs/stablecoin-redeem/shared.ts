@@ -33,7 +33,7 @@ type Erc4626InstantOptions = {
   outputAssets?: RedemptionBackstopConfig["outputAssets"];
   feeDescription: string;
   notes?: string[];
-} & Partial<Pick<RedemptionBackstopConfig, "accessModel" | "settlementModel" | "executionModel" | "outputAssetType" | "routeExitCorrelation" | "totalScoreCap" | "v9RouteReviewTerms">>;
+} & Partial<Pick<RedemptionBackstopConfig, "accessModel" | "settlementModel" | "executionModel" | "outputAssetType" | "routeExitCorrelation" | "totalScoreCap" | "cooldownQueue" | "v9RouteReviewTerms">>;
 
 export function erc4626InstantConfig({ symbol, reviewedAt, docs, fallback, outputAssets, feeDescription, notes, ...optional }: Erc4626InstantOptions): RedemptionBackstopConfig {
   return cloneRedemptionBackstopConfig(defineStablecoinRedeemConfig({

@@ -21,17 +21,17 @@ import {
 
 const ADAPTER_KEY = "youves-tezos";
 
-// Reviewed Youves mainnet identity set (2026-09-09): the uUSD token and the
+// Reviewed Youves mainnet identity set (2026-12-24): the uUSD token and the
 // four collateral branches' engine generations. Every branch keeps its
-// v1/v2 predecessors active because their vaults still mint and back uUSD;
-// the census therefore enumerates all eight engines rather than the four
-// latest addresses (matches the reviewed reserve sidecar's full-composition
-// basis, which spans current and legacy vault contexts).
+// predecessors active because their vaults still mint and back uUSD. The nine
+// engines' minted totals add up to the uUSD supply. The token contract also
+// carries other tokens, such as uBTC, so each engine must mint token id 0.
 const UUSD_TOKEN = "KT1XRPEPXbZK25r3Htzp2o1x7xdMMmfocKNW";
 const USDT_TOKEN = "KT1XnTn74bUtxHfDtBmm2bGZAQfhPbvKWR8o";
 const TZBTC_TOKEN = "KT1PWx2mnDueood7fEmfbBDKx1D9BAnnXitn";
 const SIRS_TOKEN = "KT1AafHA1C1vk959wvHWBispY9Y2f3fxBUUo";
-const SIRS_LP_ORACLE = "KT1GqQqgLji2T5QMfzoAXgDt9T7ur1LhqfpD";
+const SIRS_POOL = "KT1TxqZ8QtKvLu3V3JH7Gx58n7Co8pgtpQU5";
+const UUSD_TOKEN_ID = "0";
 
 const UUSD_DECIMALS = 12;
 
@@ -46,20 +46,19 @@ interface YouvesEngineConfig {
   generation: "current" | "legacy";
 }
 
-// XTZ: KT1DHndgk8ah1MLfciDnCV2zPJrVbnnAH9fd (v2, 160% target ratio) and the
-// original v1 engine. tzBTC: v2 engine, v1 engine, and the pre-v1 engine
-// whose vaults the reviewed sidecar already counts. SIRS: v2 and v1 LP
-// engines. USDt: the single v3 engine. XTZ vault-context balances are held
+// XTZ: v3, v2 and v1 engines. tzBTC: v2 and v1 engines. SIRS: v3, v2 and v1
+// LP engines. USDt: the single v3 engine. XTZ vault-context balances are held
 // physically by the per-vault KT1 contracts the contexts reference, not by
 // the engine itself; the context balance reconciles exactly with that
-// contract's XTZ balance (verified 2026-09-09).
+// contract's XTZ balance (verified 2026-09-09, v3 on 2026-12-24).
 const UUSD_ENGINES: YouvesEngineConfig[] = [
-  { assetKey: "xtz", address: "KT1DHndgk8ah1MLfciDnCV2zPJrVbnnAH9fd", decimals: 6, generation: "current" },
+  { assetKey: "xtz", address: "KT1TcCSR24TmDvwTfHkyWbwMB111gtNYxEcA", decimals: 6, generation: "current" },
+  { assetKey: "xtz", address: "KT1DHndgk8ah1MLfciDnCV2zPJrVbnnAH9fd", decimals: 6, generation: "legacy" },
   { assetKey: "xtz", address: "KT1FFE2LC5JpVakVjHm5mM36QVp2p3ZzH4hH", decimals: 6, generation: "legacy" },
   { assetKey: "tzbtc", address: "KT1V9Rsc4ES3eeQTr4gEfJmNhVbeHrAZmMgC", decimals: 8, generation: "current" },
   { assetKey: "tzbtc", address: "KT1HxgqnVjGy7KsSUTEsQ6LgpD5iKSGu7QpA", decimals: 8, generation: "legacy" },
-  { assetKey: "tzbtc", address: "KT1XH5rKSd6Ae3DAMYi26gEZP1gxAoQRYRfS", decimals: 8, generation: "legacy" },
-  { assetKey: "sirs", address: "KT1F1JMgh6SfqBCK6T6o7ggRTdeTLw91KKks", decimals: 0, generation: "current" },
+  { assetKey: "sirs", address: "KT1H2514Wb6G38fmgU3vpAwkWEpFC9sq7HPH", decimals: 0, generation: "current" },
+  { assetKey: "sirs", address: "KT1F1JMgh6SfqBCK6T6o7ggRTdeTLw91KKks", decimals: 0, generation: "legacy" },
   { assetKey: "sirs", address: "KT1FzcHaNhmpdYPNTgfb8frYXx7B5pvVyowu", decimals: 0, generation: "legacy" },
   { assetKey: "usdt", address: "KT1JmfujyCYTw5krfu9bSn7YbLYuz2VbNaje", decimals: 6, generation: "current" },
 ];
@@ -108,7 +107,8 @@ export interface YouvesTezosState {
   engineMintedTokens: number;
   engineRows: YouvesEngineCensusRow[];
   collateralTokens: Record<YouvesEngineConfig["assetKey"], number>;
-  sirsTzbtcRatio: number;
+  /** The XTZ/tzBTC pool one SIRS is a share of, in whole XTZ and tzBTC. */
+  sirsPool: { xtz: number; tzbtc: number; lpSupply: number };
   prices: Record<"xtz" | "tzbtc" | "usdt" | "uusd", number>;
 }
 
@@ -120,9 +120,9 @@ export function adaptYouvesTezosState(state: YouvesTezosState): AdapterResult {
     xtz: state.collateralTokens.xtz * state.prices.xtz,
     tzbtc: state.collateralTokens.tzbtc * state.prices.tzbtc,
     usdt: state.collateralTokens.usdt * state.prices.usdt,
-    // SIRS is valued through the reviewed on-chain LP path: the SIRS LP
-    // reserve ratio (tzBTC atomic units per SIRS) times the tzBTC price.
-    sirs: state.collateralTokens.sirs * (state.sirsTzbtcRatio / 10 ** 8) * state.prices.tzbtc,
+    // One SIRS claims a share of both sides of its pool.
+    sirs: (state.collateralTokens.sirs / state.sirsPool.lpSupply) *
+      (state.sirsPool.xtz * state.prices.xtz + state.sirsPool.tzbtc * state.prices.tzbtc),
   };
   for (const [key, value] of Object.entries(values)) {
     if (!Number.isFinite(value) || value < 0) {
@@ -169,7 +169,7 @@ export function adaptYouvesTezosState(state: YouvesTezosState): AdapterResult {
       engineMintedTokens: state.engineMintedTokens,
       nonVaultOriginatedSupplyTokens: Math.max(0, state.supplyTokens - state.engineMintedTokens),
     },
-    sirsLpRatio: state.sirsTzbtcRatio,
+    sirsPool: state.sirsPool,
     prices: state.prices,
   };
 
@@ -196,9 +196,9 @@ export function adaptYouvesTezosState(state: YouvesTezosState): AdapterResult {
 
 /**
  * Reads the Youves uUSD (uusd-youves) collateral census directly off TzKT at
- * one pinned Tezos level: the uUSD token's total supply, the eight engines'
- * vault-context collateral sums (XTZ, tzBTC, SIRS, USDt), and the on-chain
- * SIRS LP reserve ratio. Collateral and the uUSD liability are valued with
+ * one pinned Tezos level: the uUSD token's total supply, the nine engines'
+ * vault-context collateral sums (XTZ, tzBTC, SIRS, USDt), and both reserves
+ * of the pool behind SIRS. Collateral and the uUSD liability are valued with
  * DefiLlama quotes; the adapter fails closed when any of the four collateral
  * assets or uUSD lacks a qualified quote, so an `independent` snapshot only
  * publishes when every material collateral has a supported valuation path.
@@ -236,6 +236,9 @@ export const fetchYouvesTezosReserves: AdapterFn = async (_coin, config, signal,
         `${ADAPTER_KEY}: engine ${engine.address} token_contract is ${String(storage.token_contract)}, expected the uUSD token ${UUSD_TOKEN}`,
       );
     }
+    if (String(storage.token_id) !== UUSD_TOKEN_ID) {
+      throw new Error(`${ADAPTER_KEY}: engine ${engine.address} mints token ${String(storage.token_id)}, not uUSD`);
+    }
     const mintedRaw = parseUnsignedIntegerString(storage.total_supply, `engine total_supply (${engine.address})`);
     const bigmapId = parseBigmapPointer(storage, "vault_contexts");
     const keys = await fetchTzktBigmapKeys(baseUrl, bigmapId, head.level, signal, ctx);
@@ -261,24 +264,20 @@ export const fetchYouvesTezosReserves: AdapterFn = async (_coin, config, signal,
     );
   }
 
-  // SIRS valuation path: the reviewed SIRS LP oracle exposes the tzBTC
-  // reserve per SIRS token at the pinned level.
-  const oracle = requireRecord(
-    await fetchTzktContractStorage(baseUrl, SIRS_LP_ORACLE, head.level, signal, ctx),
-    `${ADAPTER_KEY}: SIRS LP oracle storage is not an object`,
+  // SIRS valuation path: both reserves of the pool at the pinned level.
+  const pool = requireRecord(
+    await fetchTzktContractStorage(baseUrl, SIRS_POOL, head.level, signal, ctx),
+    `${ADAPTER_KEY}: SIRS pool storage is not an object`,
   );
-  if (oracle.lp_token_address !== SIRS_TOKEN || oracle.value_token_address !== TZBTC_TOKEN) {
-    throw new Error(`${ADAPTER_KEY}: SIRS LP oracle token addresses do not match the reviewed SIRS/tzBTC pair`);
+  if (pool.lqtAddress !== SIRS_TOKEN || pool.tokenAddress !== TZBTC_TOKEN) {
+    throw new Error(`${ADAPTER_KEY}: SIRS pool token addresses do not match the reviewed SIRS/tzBTC pair`);
   }
-  const valueTokenBalance = parseUnsignedIntegerString(oracle.value_token_balance_of, "SIRS LP value_token_balance_of");
-  const lptTotalSupply = parseUnsignedIntegerString(oracle.lpt_total_supply, "SIRS LP lpt_total_supply");
-  if (lptTotalSupply === 0n) {
-    throw new Error(`${ADAPTER_KEY}: SIRS LP total supply is zero`);
-  }
-  const sirsTzbtcRatio = Number(valueTokenBalance) / Number(lptTotalSupply);
-  if (!Number.isFinite(sirsTzbtcRatio) || sirsTzbtcRatio <= 0) {
-    throw new Error(`${ADAPTER_KEY}: SIRS LP ratio is not finite and positive`);
-  }
+  const poolAmount = (field: string, decimals: number): number => {
+    const amount = tokenUnitsOrThrow(parseUnsignedIntegerString(pool[field], `SIRS pool ${field}`), decimals, `${ADAPTER_KEY}: token amount overflows the number range`);
+    if (!(amount > 0)) throw new Error(`${ADAPTER_KEY}: SIRS pool ${field} is zero`);
+    return amount;
+  };
+  const sirsPool = { xtz: poolAmount("xtzPool", 6), tzbtc: poolAmount("tokenPool", 8), lpSupply: poolAmount("lqtTotal", 0) };
 
   // DefiLlama valuation for every material asset plus the uUSD liability.
   const { prices: priceMap, warnings: priceWarnings } = await fetchDefiLlamaPrices(
@@ -312,7 +311,7 @@ export const fetchYouvesTezosReserves: AdapterFn = async (_coin, config, signal,
     engineMintedTokens,
     engineRows,
     collateralTokens,
-    sirsTzbtcRatio,
+    sirsPool,
     prices: {
       xtz: requirePrice("xtz"),
       tzbtc: requirePrice("tzbtc"),
