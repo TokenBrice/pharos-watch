@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { base64ToBytes } from "@shared/lib/base64";
 import type { PeggedAsset } from "../pegged-asset";
 import { CIRCUIT_SOURCE } from "../constants";
 import { fetchJsonWithRetry } from "../fetch-retry";
@@ -12,64 +13,42 @@ import {
 } from "./helpers";
 
 /**
- * Solayer sUSD (`susd-solayer`) is a Solana Token-2022 interest-bearing
- * stablecoin: balances accrue through the mint's `interestBearingConfig`
- * extension, and the accrued UI amount is the token's USD value. The market
- * lanes are unusable (DefiLlama list stopped pricing the asset, CoinGecko's
- * ticker is a stale thin-market print, and the only DEX pool sits far below
- * the $50K liquidity floors). The protocol-redeem value measures accrued USD
- * per raw token for valuation. A market parity check needs a separately
- * observed price and reference in the same unit.
+ * Solayer sUSD (`susd-solayer`) has been in sunset since 2026-10-23. Its
+ * program pays a fixed USDC amount per raw token, recorded in one SunsetInfo
+ * account. The Token-2022 multiplier that wallets display is higher and no
+ * longer describes what holders receive. The payout is a valuation per raw
+ * token. A market parity check needs a separately observed price and reference
+ * in the same unit.
  */
 const SUSD_SOLAYER_ID = "susd-solayer";
-const SUSD_SOLAYER_MINT = "susdabGDNbhrnCa6ncrYo81u4s9GM8ecK2UwMyZiq4X";
-const TOKEN_2022_PROGRAM = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
-const SUSD_SOLAYER_DECIMALS = 6;
+const SUSD_PROGRAM = "s1aysqpEyZyijPybUV89oBGeooXrR22wMNLjnG2SWJA";
+const SUSD_SUNSET_ACCOUNT = "EtKFLi9f8HnUpDbc9y8KeaA1dbYeYgUq34ruAJ9P2cZh";
+// Discriminator (8), bump, flag, then four little-endian u64s. Reviewed
+// 2026-12-24 at slot 485368360 on two operators: 616,890.721093 raw sUSD at
+// byte 10 and 707,958.346338 USDC at byte 26, both with 6 decimals. The burns
+// and vault payouts of 2026-12-23 and 2026-12-24 match that ratio. The payout
+// is USDC and is published at $1 per USDC.
+const SUNSET_ACCOUNT_BYTES = 42;
+const SUNSET_RAW_SUPPLY_OFFSET = 10;
+const SUNSET_USDC_OFFSET = 26;
 
-// SPL token-2022 interest-bearing accrual constant: a 365.24-day year in seconds.
-const SPL_INTEREST_SECONDS_PER_YEAR = 31_556_736;
-
-// Mirror the ERC-4626 NAV ratio bounds: an exchange rate outside this band is
-// never published, so a compromised rate authority cannot stamp a wild NAV.
+// A payout ratio outside this band is never published.
 const SUSD_NAV_MIN_EXCHANGE_RATE = 0.5;
 const SUSD_NAV_MAX_EXCHANGE_RATE = 10;
 
 const SUSD_RPC_TIMEOUT_MS = 2_500;
-const SUSD_MINT_RESPONSE_MAX_BYTES = 32_768;
+const SUSD_SUNSET_RESPONSE_MAX_BYTES = 4_096;
 const SUSD_BLOCK_TIME_MAX_BYTES = 4_096;
-// Block-time freshness ceiling for the confirmed mint read (same window the
+// Block-time freshness ceiling for the confirmed account read (same window the
 // USDv Jupiter route uses for its Solana slot evidence).
 const SUSD_OBSERVATION_MAX_AGE_SEC = 5 * 60;
 const SUSD_MAX_FUTURE_SKEW_SEC = 60;
 
-export interface Token2022InterestBearingState {
-  currentRateBps: number;
-  initializationTimestampSec: number;
-  lastUpdateTimestampSec: number;
-  preUpdateAverageRateBps: number;
-}
-
-const InterestBearingStateSchema = z.object({
-  currentRate: z.number().int().nonnegative(),
-  initializationTimestamp: z.number().int().positive(),
-  lastUpdateTimestamp: z.number().int().positive(),
-  preUpdateAverageRate: z.number().int().nonnegative(),
-  rateAuthority: z.string(),
-});
-
-const SolanaMintAccountSchema = z.object({
+const SunsetAccountSchema = z.object({
   context: z.object({ slot: z.number().int().positive() }),
   value: z.object({
-    owner: z.string(),
-    data: z.object({
-      parsed: z.object({
-        type: z.literal("mint"),
-        info: z.object({
-          decimals: z.number().int(),
-          extensions: z.array(z.object({ extension: z.string(), state: z.unknown() })),
-        }),
-      }),
-    }),
+    owner: z.literal(SUSD_PROGRAM),
+    data: z.tuple([z.string(), z.literal("base64")]),
   }),
 });
 
@@ -79,60 +58,22 @@ const SolanaRpcEnvelopeSchema = z.object({
   error: z.object({ code: z.number().optional() }).nullable().optional(),
 });
 
-/** SPL UI conversion multiplies the pre-update and current continuous accrual factors. */
-export function computeToken2022InterestBearingExchangeRate(
-  state: Token2022InterestBearingState,
-  atTimestampSec: number,
-): number | null {
-  const { currentRateBps, initializationTimestampSec, lastUpdateTimestampSec, preUpdateAverageRateBps } = state;
-  if (!Number.isInteger(currentRateBps) || !Number.isInteger(preUpdateAverageRateBps)) return null;
-  if (currentRateBps < 0 || preUpdateAverageRateBps < 0) return null;
-  if (!Number.isInteger(atTimestampSec) || atTimestampSec <= 0) return null;
-  if (initializationTimestampSec <= 0 || lastUpdateTimestampSec < initializationTimestampSec) return null;
-  if (atTimestampSec < lastUpdateTimestampSec) return null;
-
-  const preUpdateAccrual = Math.exp(
-    (preUpdateAverageRateBps / 10_000) *
-      ((lastUpdateTimestampSec - initializationTimestampSec) / SPL_INTEREST_SECONDS_PER_YEAR),
-  );
-  const currentAccrual = Math.exp(
-    (currentRateBps / 10_000) *
-      ((atTimestampSec - lastUpdateTimestampSec) / SPL_INTEREST_SECONDS_PER_YEAR),
-  );
-  const totalAccrual = preUpdateAccrual * currentAccrual;
-  return Number.isFinite(totalAccrual) && totalAccrual > 0 ? totalAccrual : null;
-}
-
-/**
- * Validates a `getAccountInfo` jsonParsed response for the pinned sUSD mint:
- * Token-2022 program ownership, mint type, 6 decimals, and a complete
- * interest-bearing config. Returns null on any drift so callers fail closed.
- */
-export function parseSusdSolayerMintState(
-  payload: unknown,
-): { slot: number; interest: Token2022InterestBearingState } | null {
-  const parsed = SolanaMintAccountSchema.safeParse(payload);
+/** USDC paid per raw sUSD from the pinned SunsetInfo account, or null on any drift. */
+export function parseSusdSolayerSunsetPayout(payload: unknown): { slot: number; usdcPerRawToken: number } | null {
+  const parsed = SunsetAccountSchema.safeParse(payload);
   if (!parsed.success) return null;
   const { context, value } = parsed.data;
-  if (value.owner !== TOKEN_2022_PROGRAM) return null;
-  if (value.data.parsed.info.decimals !== SUSD_SOLAYER_DECIMALS) return null;
-
-  const extension = value.data.parsed.info.extensions.find(
-    (entry) => entry.extension === "interestBearingConfig",
-  );
-  if (!extension) return null;
-
-  const state = InterestBearingStateSchema.safeParse(extension.state);
-  if (!state.success) return null;
-  return {
-    slot: context.slot,
-    interest: {
-      currentRateBps: state.data.currentRate,
-      initializationTimestampSec: state.data.initializationTimestamp,
-      lastUpdateTimestampSec: state.data.lastUpdateTimestamp,
-      preUpdateAverageRateBps: state.data.preUpdateAverageRate,
-    },
-  };
+  let bytes: Uint8Array;
+  try {
+    bytes = base64ToBytes(value.data[0]);
+  } catch {
+    return null;
+  }
+  if (bytes.length !== SUNSET_ACCOUNT_BYTES) return null;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const rawSupply = Number(view.getBigUint64(SUNSET_RAW_SUPPLY_OFFSET, true));
+  if (rawSupply === 0) return null;
+  return { slot: context.slot, usdcPerRawToken: Number(view.getBigUint64(SUNSET_USDC_OFFSET, true)) / rawSupply };
 }
 
 export async function fetchSusdSolayerNavPrice(
@@ -169,30 +110,24 @@ export async function fetchSusdSolayerNavPrice(
     return null;
   }
 
-  const mint = await rpc(
+  const payout = parseSusdSolayerSunsetPayout(await rpc(
     "getAccountInfo",
-    [SUSD_SOLAYER_MINT, { encoding: "jsonParsed", commitment: "confirmed" }],
-    SUSD_MINT_RESPONSE_MAX_BYTES,
-  );
-  const state = parseSusdSolayerMintState(mint);
-  if (!state) return reject("mint-state");
+    [SUSD_SUNSET_ACCOUNT, { encoding: "base64", commitment: "confirmed" }],
+    SUSD_SUNSET_RESPONSE_MAX_BYTES,
+  ));
+  if (!payout) return reject("sunset-state");
 
-  const blockTime = await rpc("getBlockTime", [state.slot], SUSD_BLOCK_TIME_MAX_BYTES);
+  const blockTime = await rpc("getBlockTime", [payout.slot], SUSD_BLOCK_TIME_MAX_BYTES);
   if (typeof blockTime !== "number" || !Number.isInteger(blockTime) || blockTime <= 0) return reject("block-time");
 
   const nowSec = Math.floor(Date.now() / 1000);
   if (blockTime > nowSec + SUSD_MAX_FUTURE_SKEW_SEC) return reject("future-block");
   if (nowSec - blockTime > SUSD_OBSERVATION_MAX_AGE_SEC) return reject("stale-block");
-  if (state.interest.lastUpdateTimestampSec > blockTime + SUSD_MAX_FUTURE_SKEW_SEC) return reject("rate-timestamp");
-
-  const accruedUsdPerRawToken = computeToken2022InterestBearingExchangeRate(state.interest, blockTime);
-  if (accruedUsdPerRawToken == null) return reject("rate-invalid");
-  if (accruedUsdPerRawToken < SUSD_NAV_MIN_EXCHANGE_RATE || accruedUsdPerRawToken > SUSD_NAV_MAX_EXCHANGE_RATE) {
-    return reject("rate-band");
-  }
+  const price = payout.usdcPerRawToken;
+  if (price < SUSD_NAV_MIN_EXCHANGE_RATE || price > SUSD_NAV_MAX_EXCHANGE_RATE) return reject("rate-band");
 
   return {
-    price: accruedUsdPerRawToken,
+    price,
     source: PROTOCOL_REDEEM_SOURCE,
     confidence: "high",
     observedAt: blockTime,
@@ -204,7 +139,7 @@ export const susdSolayerNavProvider: PriceSourceProvider = {
   source: PROTOCOL_REDEEM_SOURCE,
   liveCircuitSource: CIRCUIT_SOURCE.SUSD_SOLAYER_NAV,
   livePriority: 1,
-  // Two serial body-consumed Solana RPC reads (mint state + block time) must
+  // Two serial body-consumed Solana RPC reads (sunset account + block time) must
   // fit inside the candidate deadline.
   liveTimeoutMs: 6_000,
   recordNullLiveResultAsCircuitFailure: true,
