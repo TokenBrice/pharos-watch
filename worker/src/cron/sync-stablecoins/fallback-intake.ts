@@ -15,6 +15,7 @@ import { validatePublishedAssetPrice, type TrustedPriceReference } from "../../l
 import type { CronResult } from "./shared";
 import { buildSyncMetadata, hydrateGeckoIdAliases, restorePreferredNativeSupply } from "./shared";
 import { filterStructurallyValidAssets, normalizeChainCirculating } from "./phase-helpers";
+import { buildPreviousTrustedPriceLookup } from "./pricing";
 import { reportStablecoinsStage } from "./runtime";
 import type { PeggedAsset } from "./enrich-prices";
 import { mergeFrozenSnapshots } from "./intake";
@@ -165,6 +166,9 @@ export async function overlayFallbackCuratedAggregateSupply(
   previousTrustedPrices?: ReadonlyMap<string, TrustedPriceReference> | null,
   validationReferences?: PriceValidationReferences,
 ): Promise<void> {
+  // Without the price cache publication judges a quote by the last publication alone; commodities and BUIDL wait for it.
+  const trustedPrices = previousTrustedPrices
+    ?? buildPreviousTrustedPriceLookup(new Map(previousAssetsById), Math.floor(Date.now() / 1000));
   for (const asset of assets) {
     throwIfAborted(signal);
     if (isKinesisWrapperSupplyId(asset.id) && !isKinesisWrapperSupplyCutoverActive(asset.id, Math.floor(Date.now() / 1000))) continue;
@@ -182,10 +186,10 @@ export async function overlayFallbackCuratedAggregateSupply(
 
     const priceUsd = toPositiveFiniteNumber(asset.price);
     let onChainMcap: OnChainMcapResult | null = null;
-    const commodity = meta.flags.pegCurrency === "GOLD" || meta.flags.pegCurrency === "SILVER";
-    if (priceUsd != null && ((!commodity && meta.id !== "buidl-blackrock") || (previousTrustedPrices !== null && validatePublishedAssetPrice({
+    const strictQuote = meta.flags.pegCurrency === "GOLD" || meta.flags.pegCurrency === "SILVER" || meta.id === "buidl-blackrock";
+    if (priceUsd != null && ((!strictQuote && !prefersOnChainSupplyMcap(meta)) || ((!strictQuote || previousTrustedPrices !== null) && validatePublishedAssetPrice({
       asset, validationContext: buildPriceValidationContext({ stablecoinId: meta.id }),
-      previousTrustedPrice: previousTrustedPrices?.get(meta.id),
+      previousTrustedPrice: trustedPrices.get(meta.id),
       validationReferences,
     }).accepted))) {
       onChainMcap = await fetchCuratedAggregateOnChainMcap(meta, priceUsd, chainRpcs, signal, dwellirNative);

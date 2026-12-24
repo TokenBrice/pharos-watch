@@ -216,6 +216,20 @@ describe("stablecoin intake admission", () => {
     },
   );
 
+  it.each([[0.998, { peggedUSD: 9_980_000 }], [9, {}]])("values lisUSD's native stock at $%s only if that quote can publish", async (usd, circulating) => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW * 1000);
+    vi.spyOn(supplementalPrices, "fetchSupplementalPriceData").mockResolvedValue({ coins: {} });
+    vi.spyOn(onchainSupply, "fetchCuratedAggregateOnChainMcap").mockImplementation(async (_meta, price) => (
+      { mcap: 1e7 * price, nativeSupply: 1e7, supplySource: "onchain-total-supply", observedAt: NOW, chainCirculating: {} }));
+    const meta = ACTIVE_META_BY_ID.get("lisusd-lista")!, originalMetas = FIAT_CG_METAS.splice(0, FIAT_CG_METAS.length, meta);
+    try {
+      const [row] = await fetchFiatCoinGeckoTokens({ [meta.geckoId!]: { usd, last_updated_at: NOW } });
+      expect(row.circulating).toEqual(circulating);
+    } finally {
+      FIAT_CG_METAS.splice(0, FIAT_CG_METAS.length, ...originalMetas);
+    }
+  });
+
   it("publishes tracked registry backing in the current pegMechanism vocabulary", async () => {
     const { db } = fixtures.open();
     // DefiLlama labels United Stables (id 336) crypto-backed while the curated
