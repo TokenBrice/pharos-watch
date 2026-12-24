@@ -34,6 +34,13 @@ export const MARKET_PERIMETER_MARKERS: readonly MarketPerimeterMarker[] = [
 ] as const;
 
 /**
+ * One clock for the seven entries first published by the 2026-12-24 release (#2807, #2813). Provisional: set it before
+ * the merge, then to the first production publication. A clock later than the deploy shows the wider supply as growth;
+ * one from an earlier UTC day than the deploy counts a daily row of the old quantity as new.
+ */
+const RELEASE_2026_12_24_CHANGED_AT = Date.parse("2026-12-24T20:00:00Z") / 1000;
+
+/**
  * changedAt is first publication of the redefined quantity; evidence may have been read earlier.
  * Fences compare observation clocks, so when the first published packet carries an earlier
  * supply observation (JLTXX: finalized-block read), changedAt sits at that observation instead.
@@ -411,6 +418,68 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://public-feed.securitize.io/asset-info?symbol=BUIDL",
     marketWide: false,
   },
+  // === 2026-12-24 provider accounting corrections (#2813) ===
+  // DefiLlama PR #1064 (merged 01:09 UTC) leaves out the 45,000,000 GHO in Aave's Avalanche GhoReserve: Avalanche
+  // block 103966976 reads 65,076,764.46 GHO, so 20,076,764.46 circulate. PR #1061 (merged 01:26 UTC) counts BtcUSD on
+  // Base by the 848,505.45 locked behind it on Bifrost, not by Base's 3,734,259.07 supply; native Bifrost supply is
+  // 2,351,056.03. The chain dropout guard has held both rows since the 03:15:35 UTC sync, so `changedAt` must be later
+  // than that.
+  {
+    stablecoinId: "gho-aave",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["avalanche"],
+    reviewedChainUsdRange: [15_000_000, 26_000_000],
+    evidenceUrl: "https://github.com/DefiLlama/peggedassets-server/pull/1064",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "btcusd-btcfi",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["base"],
+    reviewedChainUsdRange: [700_000, 1_000_000],
+    evidenceUrl: "https://github.com/DefiLlama/peggedassets-server/pull/1061",
+    marketWide: false,
+  },
+  // === 2026-12-24 settled supply plans (#2807, #2813) ===
+  // GLDY leaves a frozen CoinGecko cap for the Base total (about +24% in units) and shows its Solana part.
+  // svZCHF adds three native vaults (about +38% in units). spUSDC and spUSDT value each chain by its own
+  // share price (about -0.7% and -0.2% in USD, same units). savUSD keeps its total, names the CCIP-locked
+  // stock on Base and Arbitrum, and moves Stellar's 7.44M out of the Avalanche row.
+  {
+    stablecoinId: "gldy-streamex",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["base", "solana"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2807",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "svzchf-frankencoin",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["gnosis", "base", "optimism"],
+    evidenceUrl: "https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/exports/address.config.ts",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "susdc-spark",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["avalanche", "xlayer"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "susdt-spark",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["arbitrum", "xlayer"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "savusd-avant",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["avalanche", "base", "arbitrum", "stellar"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
+    marketWide: false,
+  },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
   // tokenized fund shares from the cutover without restating pre-cutover core-stablecoins-v1
   // history; provider-sourced /api/stablecoin-charts may still include llamaId fund shares while
@@ -438,6 +507,12 @@ export function isKinesisWrapperSupplyCutoverActive(stablecoinId: string, nowSec
 /** Intraday observations retain their strict observation timestamp. */
 export function isEarlierSupplyPerimeter(stablecoinId: string, observedAt: number): boolean {
   return SUPPLY_PERIMETER_CHANGES.some((change) => change.stablecoinId === stablecoinId && observedAt < change.changedAt);
+}
+
+/** Two observations count the same quantity only when no reviewed change took effect between them. */
+export function isSameSupplyPerimeter(stablecoinId: string, a: number, b: number): boolean {
+  return !SUPPLY_PERIMETER_CHANGES.some((change) => change.stablecoinId === stablecoinId
+    && Math.min(a, b) < change.changedAt && change.changedAt <= Math.max(a, b));
 }
 
 /** The change day's midnight label cannot identify which quantity a daily row counted. */

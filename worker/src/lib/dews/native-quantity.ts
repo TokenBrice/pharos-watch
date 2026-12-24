@@ -2,7 +2,7 @@ import { isKinesisWrapperSupplyId } from "@shared/lib/onchain-supply-probe";
 import { SUPPLY_SNAPSHOT_MAX_AGE_SEC } from "@shared/lib/supply";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { classifySupplyCoverage, parseSupplyObservationProvenance } from "@shared/lib/supply-provenance";
-import { isAmbiguousSupplyPerimeterDay, isEarlierSupplyPerimeter } from "@shared/lib/supply-perimeter-changes";
+import { isAmbiguousSupplyPerimeterDay, isSameSupplyPerimeter } from "@shared/lib/supply-perimeter-changes";
 
 export { SUPPLY_SNAPSHOT_MAX_AGE_SEC };
 
@@ -16,7 +16,7 @@ export interface NativeSupplyHistoryRow {
 export function isDailyStockObservation(id: string, day: number, observedAt: number, through: number): boolean {
   return Number.isSafeInteger(observedAt) && observedAt > 0 && observedAt <= through &&
     observedAt >= day - SUPPLY_SNAPSHOT_MAX_AGE_SEC && observedAt < day + DAY_SECONDS &&
-    !isAmbiguousSupplyPerimeterDay(id, day) && isEarlierSupplyPerimeter(id, observedAt) === isEarlierSupplyPerimeter(id, day);
+    !isAmbiguousSupplyPerimeterDay(id, day) && isSameSupplyPerimeter(id, observedAt, day);
 }
 
 /** A missing count or clock selects legacy history. Malformed reported evidence still requires admission. */
@@ -45,7 +45,7 @@ export function isComparableNativeSupplySource(id: string, source: string | null
 export function hasComparableSupplyPerimeter(stablecoinId: string, current: number, baseline: number): boolean {
   return baseline < current &&
     !isAmbiguousSupplyPerimeterDay(stablecoinId, current) && !isAmbiguousSupplyPerimeterDay(stablecoinId, baseline) &&
-    isEarlierSupplyPerimeter(stablecoinId, baseline) === isEarlierSupplyPerimeter(stablecoinId, current);
+    isSameSupplyPerimeter(stablecoinId, baseline, current);
 }
 
 export function isMissingNativeSupplyColumn(error: unknown): boolean {

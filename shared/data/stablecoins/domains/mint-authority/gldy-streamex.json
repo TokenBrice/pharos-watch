@@ -7,6 +7,9 @@
     "summary": "At Base block 52024954 on 2026-10-01, GLDY's UUPS proxy still uses implementation 0xd3a66bf0ecbf910afcc91bd2af3e724656448cb5. The active TREASURY_ROLE holder identified from grant history and verified with hasRole is 2-of-3 Safe 0xaab923eefe8f3264d08b4610c6969d6d98104165. DEFAULT_ADMIN_ROLE remains held by 3-of-5 Safe 0x05ed6826524ebe9f3df837b06803ff797f4e2130. Both the legacy treasury EOA and prior treasury Safe now return false for TREASURY_ROLE, and the legacy admin EOA returns false for DEFAULT_ADMIN_ROLE. Historical EOA paths remain documented in the earlier review evidence; they are no longer active controls at this observation.",
     "upgradeability": {
       "model": "uups",
+      "deploymentRefs": [
+        "base:0x632db1aaace73401a5dc8cde6e9062b8ec0fd819"
+      ],
       "proxyAddresses": [
         "0x632db1aaace73401a5dc8cde6e9062b8ec0fd819"
       ],
@@ -36,6 +39,9 @@
       {
         "chain": "base",
         "address": "0xaab923eefe8f3264d08b4610c6969d6d98104165",
+        "deploymentRefs": [
+          "base:0x632db1aaace73401a5dc8cde6e9062b8ec0fd819"
+        ],
         "label": "GLDY current TREASURY_ROLE 2/3 Safe",
         "role": "direct-minter",
         "authorityType": "safe",
@@ -75,6 +81,9 @@
       {
         "chain": "base",
         "address": "0x05ed6826524ebe9f3df837b06803ff797f4e2130",
+        "deploymentRefs": [
+          "base:0x632db1aaace73401a5dc8cde6e9062b8ec0fd819"
+        ],
         "label": "GLDY DEFAULT_ADMIN_ROLE 3/5 Safe",
         "role": "minter-admin",
         "authorityType": "safe",

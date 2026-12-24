@@ -1,4 +1,4 @@
-import { isAmbiguousSupplyPerimeterDay, isEarlierSupplyPerimeter } from "./supply-perimeter-changes";
+import { isAmbiguousSupplyPerimeterDay, isSameSupplyPerimeter } from "./supply-perimeter-changes";
 import { sumPegBucketsOrNull } from "./supply";
 import type { SupplyCoverage } from "./supply-provenance";
 import { DAY_SECONDS, HOUR_SECONDS } from "./time-constants";
@@ -41,7 +41,7 @@ export function getMintBurnPressureRejection(input: {
   }
   if (isAmbiguousSupplyPerimeterDay(input.stablecoinId, previous.snapshotDate)
     || isAmbiguousSupplyPerimeterDay(input.stablecoinId, current.snapshotDate)
-    || isEarlierSupplyPerimeter(input.stablecoinId, previous.snapshotDate) !== isEarlierSupplyPerimeter(input.stablecoinId, current.snapshotDate)) {
+    || !isSameSupplyPerimeter(input.stablecoinId, previous.snapshotDate, current.snapshotDate)) {
     return "supply-unavailable";
   }
   const before = previous.circulatingUsd == null ? null : sumPegBucketsOrNull({ usd: previous.circulatingUsd });

@@ -1,5 +1,5 @@
 import { logWorkerEvent, logWorkerEventArgs } from "../../../lib/structured-log";
-import { isKinesisWrapperSupplyId } from "@shared/lib/onchain-supply-probe";
+import { isKinesisWrapperSupplyId, prefersOnChainSupplyMcap } from "@shared/lib/onchain-supply-probe";
 import { isKinesisWrapperSupplyCutoverActive } from "@shared/lib/supply-perimeter-changes";
 import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isDedicatedSingleTokenGoldProtocolSlug } from "@shared/lib/commodity-protocols";
@@ -20,6 +20,7 @@ import {
 } from "../../../lib/safety-score-v9/xaut-supply-attribution-contract";
 import type { DwellirNativeCapability } from "../../../lib/dwellir-native";
 import type { PeggedAsset } from "../enrich-prices";
+import { restorePreferredNativeSupply } from "../shared";
 import {
   admitCommodityValuation,
   fetchCommodityTokens,
@@ -123,6 +124,7 @@ export async function fetchGoldTokens(
   chainRpcs?: Map<string, ChainRpcConfig>,
   dwellirNative?: DwellirNativeCapability,
   evidence?: CommodityValuationEvidence,
+  previousAssetsById?: ReadonlyMap<string, PeggedAsset>,
 ): Promise<PeggedAsset[]> {
   throwIfAborted(signal);
   const nowSec = Math.floor(Date.now() / 1000);
@@ -202,8 +204,9 @@ export async function fetchGoldTokens(
       }
     }
 
+    const prefersChainSupply = (meta: { id: string }) => prefersOnChainSupplyMcap(meta) && !isKinesisWrapperSupplyId(meta.id);
     // Aggregate probes remain serial inside the shared commodity driver.
-    return fetchCommodityTokens(GOLD_METAS, {
+    const tokens = await fetchCommodityTokens(GOLD_METAS, {
       logPrefix: "gold",
       priceData,
       cgData,
@@ -222,7 +225,7 @@ export async function fetchGoldTokens(
         }
         const aggregate = await resolveCuratedAggregateSupplementalSupply(meta, priceData, cgData, chainRpcs, signal, dwellirNative, evidence);
         if (aggregate) return aggregate;
-        if (isKinesisWrapperSupplyCutoverActive(meta.id, nowSec)) return { mcap: null, supplySource: "onchain-supply-withheld" };
+        if (prefersChainSupply(meta) || isKinesisWrapperSupplyCutoverActive(meta.id, nowSec)) return { mcap: null, supplySource: "onchain-supply-withheld" };
         const mcap = mcapMap[meta.id] ?? null;
         const cgQuote = mcap != null && mcapSourceById[meta.id] === "coingecko-fallback" && !isKinesisWrapperSupplyId(meta.id)
           ? admitCommodityValuation(meta, resolveSupplementalCoinGeckoPrice(cgData, meta.geckoId), evidence) : null;
@@ -237,6 +240,9 @@ export async function fetchGoldTokens(
         };
       },
     });
+    // A failed preferred read keeps the last chain-read supply; it never returns to the provider cap.
+    return tokens.map((token) => token.supplySource === "onchain-supply-withheld" && prefersChainSupply(token)
+      ? restorePreferredNativeSupply(token, previousAssetsById?.get(token.id), nowSec) : token);
   } catch (err) {
     if (signal?.aborted) throw err instanceof Error ? err : new Error(String(err));
     logWorkerEventArgs("handler", "error", "[gold] fetchGoldTokens failed:", err);

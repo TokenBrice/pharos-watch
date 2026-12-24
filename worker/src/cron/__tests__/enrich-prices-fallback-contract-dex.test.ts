@@ -191,6 +191,23 @@ describe("enrichMissingPrices", () => {
     expect(fetchSpy.getHistory()[0].url).not.toContain(excludedKey);
   });
 
+  it("prices svZCHF only from the Ethereum vault its price quotes, even when another vault's quote is fresher", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const ethereumKey = "ethereum:0xe5f130253ff137f9917c0107659a4c5262abf6b0";
+    const coins: Record<string, unknown> = {
+      "gnosis:0x6165946250dd04740ab1409217e95a4f38374fe9": dlQuote(1.20419, "svZCHF", { timestamp: now }),
+      [ethereumKey]: dlQuote(1.19253, "svZCHF", { timestamp: now - 60 }),
+    };
+    mockFetch([{ match: "coins.llama.fi/prices/current/", body: { coins } }]);
+    const asset = () => makePeggedAsset({ id: "svzchf-frankencoin", symbol: "svZCHF", pegType: "peggedCHF", navToken: true, price: null });
+    const [priced, unpriced] = [asset(), asset()];
+    await runDlContractPasses([priced], undefined);
+    expect(priced.price).toBe(1.19253);
+    delete coins[ethereumKey];
+    await runDlContractPasses([unpriced], undefined);
+    expect(unpriced.price).toBeNull();
+  });
+
   it("rejects unreasonable DefiLlama contract prices and allows later fallback passes to resolve", async () => {
     const assets: PeggedAsset[] = [
       makePeggedAsset({

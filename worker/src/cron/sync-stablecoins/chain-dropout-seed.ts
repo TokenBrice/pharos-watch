@@ -337,6 +337,16 @@ export const REVIEWED_CHAIN_SUPPLY_COLLAPSES: readonly ReviewedChainSupplyCollap
     reviewedAt: Date.parse("2026-12-23T08:28:50Z") / 1000,
     evidenceUrl: "https://suiscan.xyz/mainnet/coin/0xf16e6b723f242ec745dfd7634ad072c42d5c1d9ac9d62a39c381303eaa57693a::fdusd::FDUSD",
   },
+  // 2026-12-22 19:21:13 UTC: Base transaction 0x96473...14bda (block 73884489) burned 3,194,979.08 eUSD. totalSupply()
+  // reads 5,530,036.26 one block earlier and 2,335,057.18 at the held baseline's own clock (block 73914448) and at
+  // finalized block 74583477 (2026-12-24), matching the list's $2.335M. The held $5.525M baseline is a pre-burn level.
+  {
+    assetId: "eusd-electronic-usd", chainId: "base",
+    policy: "accept-observed-collapse",
+    reviewedAt: Date.parse("2026-12-24T10:45:00Z") / 1000,
+    reviewedChainUsdRange: [2_000_000, 2_700_000],
+    evidenceUrl: "https://basescan.org/tx/0x9647328ff755fbfaab76c0efc94ae99841a720a02d0742416c2c290d19814bda",
+  },
   // GHO, 2026-11-13: not a dropout. DefiLlama peggedassets-server PR #987 (merged 2026-11-12
   // 08:05 UTC) reports GHO pre-minted into Aave's GhoReserve contracts and unborrowed
   // GhoDirectMinter liquidity as unreleased. Recomputed from chain state at Ethereum block 26404723,

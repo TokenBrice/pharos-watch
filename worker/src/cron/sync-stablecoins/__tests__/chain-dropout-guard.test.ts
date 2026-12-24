@@ -2,6 +2,7 @@ import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest"
 import { pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";
 import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { SUPPLY_PERIMETER_CHANGES } from "@shared/lib/supply-perimeter-changes";
 import { aggregateChains } from "@shared/lib/chains/aggregator";
 import { chainCirculatingForDisplay } from "@shared/lib/chains/circulating";
 import { buildSupplyObservationProvenance, classifySupplyCoverage } from "@shared/lib/supply-provenance";
@@ -21,10 +22,11 @@ import { normalizeStablecoinsPayload } from "../shared";
 import { overlayCanonicalDetail } from "../../../api/stablecoin-detail/price";
 import type { PeggedAsset as Asset } from "../enrich-prices-shared";
 
-const mocks = vi.hoisted(() => ({ chart: vi.fn(), onchain: vi.fn(), solana: vi.fn(), nativeAggregate: vi.fn(), getCache: vi.fn(), setCache: vi.fn() }));
+const mocks = vi.hoisted(() => ({ chart: vi.fn(), onchain: vi.fn(), solana: vi.fn(), nativeAggregate: vi.fn(), stellar: vi.fn(), getCache: vi.fn(), setCache: vi.fn() }));
 vi.mock(import("../../../lib/fetch-retry"), async (importOriginal) => ({ ...(await importOriginal()), fetchTextWithRetry: mocks.chart }));
 vi.mock(import("../../reserve-adapters/onchain"), async (importOriginal) => ({ ...(await importOriginal()), fetchErc20TotalSupply: mocks.onchain }));
 vi.mock(import("../../../lib/chain-observation"), async (importOriginal) => ({ ...(await importOriginal()), fetchSolanaTokenSupply: mocks.solana }));
+vi.mock(import("../supplemental-assets/stellar-supply"), async (importOriginal) => ({ ...(await importOriginal()), fetchStellarSupply: mocks.stellar }));
 vi.mock(import("../../../lib/db-cache"), async (importOriginal) => ({ ...(await importOriginal()), getCache: mocks.getCache, setCacheIfNewer: mocks.setCache }));
 vi.mock(import("../supplemental-assets/onchain-supply"), async (importOriginal) => ({
   ...(await importOriginal()), fetchCuratedAggregateOnChainMcap: mocks.nativeAggregate,
@@ -174,7 +176,7 @@ async function persistForReload(result: GuardResult) {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(Date, "now").mockReturnValue(NOW * 1000);
-  for (const read of [mocks.onchain, mocks.solana, mocks.chart, mocks.nativeAggregate, mocks.getCache]) read.mockResolvedValue(null);
+  for (const read of [mocks.onchain, mocks.solana, mocks.chart, mocks.stellar, mocks.nativeAggregate, mocks.getCache]) read.mockResolvedValue(null);
   mocks.setCache.mockResolvedValue({ written: true, skippedBecauseNewer: false });
 });
 afterEach(() => vi.restoreAllMocks());
@@ -1130,10 +1132,15 @@ describe("chain dropout guard", () => {
     ["usdm-mega", "ethereum", 2_091_897.5314519221, 1_429.465063489278, "2026-12-12T11:32:00Z"],
     ["audd-novatti", "xrpl", 2_277_942.4165107533, 201_209.95778766056, "2026-12-16T22:35:00Z"],
     ["fdusd-first-digital", "sui", 23_513_008.268, 3_573_523.71, "2026-12-23T08:28:50Z"],
+    ["eusd-electronic-usd", "base", 5_525_339.55, 2_334_726.49, "2026-12-24T10:45:00Z"],
+    ["gho-aave", "avalanche", 65_017_059.88, 20_058_853.7, null],
+    ["btcusd-btcfi", "base", 3_717_861.9, 844_794.47, null],
   ] as const)("accepts only dated reviewed %s / %s reductions, not omitted or later incidents", async (assetId, chainId, baselineUsd, current, reviewDate) => {
     const chainLabel = CHAIN_META[chainId].name;
     const pegKey = pegTypeFromCurrency(ACTIVE_META_BY_ID.get(assetId)!.flags.pegCurrency)!;
-    const reviewedAt = Date.parse(reviewDate) / 1000;
+    // Null takes the release clock of the asset's latest perimeter entry, which is set at release.
+    const reviewedAt = reviewDate ? Date.parse(reviewDate) / 1000
+      : SUPPLY_PERIMETER_CHANGES.filter((change) => change.stablecoinId === assetId).at(-1)!.changedAt;
     const entry = REVIEWED_CHAIN_SUPPLY_COLLAPSES.find((r) => r.assetId === assetId && r.chainId === chainId && r.reviewedAt === reviewedAt);
     assert(entry?.policy === "accept-observed-collapse");
     const range = entry.reviewedChainUsdRange;
@@ -1155,7 +1162,11 @@ describe("chain dropout guard", () => {
     const accepted = await guardAt(asset, reviewedAt, makeState());
     expectQuarantine(accepted, []);
     expect(accepted.historyFetches).toBe(0);
-    expect(asset).toEqual(original);
+    // A provider accounting change also withholds the anchors that count the earlier quantity.
+    const perimeter = SUPPLY_PERIMETER_CHANGES.some((change) => change.stablecoinId === assetId && change.changedAt === reviewedAt);
+    const noAnchors = { circulatingPrevDay: null, circulatingPrevWeek: null, circulatingPrevMonth: null };
+    expect(asset).toEqual(perimeter ? { ...original, ...noAnchors, chainCirculating: { ...original.chainCirculating,
+      [chainLabel]: { current, ...noAnchors } } } : original);
     const pair = accepted.state.pairs[key];
     expect(pair).toMatchObject(released(current, reviewedAt));
     expect([pair.ambiguousSince, pair.heldTotalUsd]).toEqual([undefined, undefined]);
@@ -1164,8 +1175,9 @@ describe("chain dropout guard", () => {
       { now: reviewedAt - 1, state: makeState(), asset: makeAsset() },
       { now: reviewedAt + 900, state: makeState(reviewedAt + 1), asset: makeAsset() },
       { now: reviewedAt, state: makeState(), asset: makeAsset(false) },
-      // Deeper collapses stay quarantined.
-      ...(range ? [{ now: reviewedAt, state: makeState(), asset: makeAsset(true, range[0] - 1) }] : []),
+      // Collapses outside the reviewed range stay quarantined.
+      ...(range ? [range[0] - 1, range[1] + 1].filter((usd) => usd <= baselineUsd / 2)
+        .map((usd) => ({ now: reviewedAt, state: makeState(), asset: makeAsset(true, usd) })) : []),
     ]) {
       const held = await guardAt(scenario.asset, scenario.now, scenario.state);
       expectQuarantine(held, [assetId]);
@@ -1447,5 +1459,72 @@ describe("chain dropout guard", () => {
       chainCirculating: { Solana: { current: 5_900_000 }, Polygon: { current: 355_000 } },
     });
     expect(mocks.chart).not.toHaveBeenCalled();
+  });
+
+  // Replays of past incidents (#2791): held baseline, provider value, then the listed contract's total supply on chain.
+  it.each<[string, string, string, number, number | null, number | null, boolean?, number?]>([
+    ["eUSD Base burn", "eusd-electronic-usd", "base", 5_525_000, 2_334_492, 2_335_057, true],
+    ["AUDD Stellar redemption", "audd-novatti", "stellar", 2_839_000, 1_313_000, 2_024_355, true],
+    ["empty second contract", "alusd-alchemix", "ethereum", 6e6, 2e6, 2e6, true],
+    ["GHO Avalanche reserve", "gho-aave", "avalanche", 65_020_000, 20_060_153, 65_076_764],
+    ["BtcUSD Base vault", "btcusd-btcfi", "base", 3_735_793, 844_851, 3_734_259],
+    ["M Ethereum bridge lock", "m-m0", "ethereum", 248_090_000, 113_900_000, 287_468_273],
+    ["fUSD one-run spike (#2519)", "fusd-finchain", "ethereum", 1_454_041, 502_600, 1_454_436],
+    ["FDUSD Sui, no reader", "fdusd-first-digital", "sui", 23_513_000, 3_574_000, 3_582_528],
+    ["failed read", "eusd-electronic-usd", "base", 5_525_000, 2_334_492, null],
+    ["missing row", "eusd-electronic-usd", "base", 5_525_000, null, 2_335_057],
+    ["fill-default price", "eusd-electronic-usd", "base", 5_525_000, 2_334_492, 2_335_057, false, 0.6],
+    ["chain above half the baseline", "eusd-electronic-usd", "base", 5e6, 2_450_000, 2_550_000],
+  ])("accepts a lower provider value only when the chain agrees: %s", async (_name, id, chain, held, list, read, accepted = false, fill) => {
+    const label = CHAIN_META[chain].name, pegType = id === "audd-novatti" ? "peggedAUD" : "peggedUSD";
+    const { decimals } = ACTIVE_META_BY_ID.get(id)!.contracts!.find((entry) => entry.chain === chain)!;
+    const total = 5e6 + (list ?? 0);
+    const row = (): Asset => ({ ...usdAsset(total, { Other: leg(5e6), [label]: { current: list } }, id), pegType, circulating: { [pegType]: total } });
+    const heldState = () => ({ state: savedState(id, baseline(chain, held, NOW - DAY, NOW - DAY)), fxFallbackRates: { peggedAUD: 0.6486 } });
+    const asset = fill ? filled(row(), fill) : row();
+    const reader = chain === "stellar" ? mocks.stellar : mocks.onchain;
+    // Any contract after the first reads zero.
+    reader.mockImplementation(async () => (reader.mock.calls.length > 1 ? 0n : read == null ? null : BigInt(read) * 10n ** BigInt(decimals!)));
+    const result = await runGuard(asset, heldState());
+    expect(result.quarantinedAssetIds).toEqual(accepted ? [] : [id]);
+    if (accepted) {
+      expectNoGuard(asset);
+      expect([currentSupply(asset), asset.chainCirculating![label].current, asset.supplySource]).toEqual([total, list, "defillama"]);
+      expectPair(result, pairKey(id, chain), released(list!, NOW));
+      // The publication alone keeps the release when the state write failed and the chain can no longer be read.
+      reader.mockResolvedValue(null);
+      const next = row();
+      expect((await runGuard(next, { ...heldState(), now: NOW + 900, ...fromPublication(asset) })).flagged).toBe(0);
+      expectSupply(next, total);
+    } else {
+      expectSupply(asset, 5e6 + held);
+      expectPair(result, pairKey(id, chain), { baselineUsd: held, quarantinedSince: NOW - DAY });
+    }
+  });
+
+  it("reads at most four chains a run, one at a time, and starts at another coin next run", async () => {
+    const held = [["eusd-electronic-usd", "base"], ["gho-aave", "avalanche"], ["btcusd-btcfi", "base"], ["alusd-alchemix", "ethereum"], ["fdusd-first-digital", "ethereum"]];
+    let inflight = 0, peak = 0;
+    mocks.onchain.mockImplementation(async () => { peak = Math.max(peak, ++inflight); await Promise.resolve(); inflight--; return null; });
+    let state = emptyState();
+    for (const [id, chain] of held) Object.assign(state.pairs, savedState(id, baseline(chain, 3e6, NOW - DAY, NOW - DAY)).pairs);
+    const reads: string[][] = [];
+    for (const now of [NOW, NOW + 900]) {
+      mocks.onchain.mockClear();
+      const assets = held.map(([id, chain]) => usdAsset(101e6, { Other: leg(100e6), [CHAIN_META[chain].name]: leg(1e6) }, id));
+      ({ state } = await guardChainDropouts({ assets, now, state }));
+      reads.push(mocks.onchain.mock.calls.map((call) => call[1]));
+    }
+    expect([peak, ...reads.map((run) => run.length)]).toEqual([1, CHAIN_DROPOUT_POLICY.maxConfirmPairs, CHAIN_DROPOUT_POLICY.maxConfirmPairs]);
+    expect(new Set(reads.flat()).size).toBe(held.length);
+  });
+
+  it.each([true, false])("accepts a coin only when all of its flagged chains confirm (all: %s)", async (all) => {
+    // $3M moved from Avalanche to Base: carrying Avalanche next to an accepted Base row would count it twice.
+    const asset = usdAsset(25e6, { Ethereum: leg(20e6), Base: leg(4e6), Avalanche: leg(1e6) }, "gho-aave");
+    mocks.onchain.mockImplementation(async ({ chain }: { chain: string }) => (chain === "base" ? 4n * 10n ** 24n : all ? 10n ** 24n : null));
+    const result = await runGuard(asset, { state: savedState("gho-aave", baseline("ethereum", 20e6, NOW - DAY), baseline("base", 10e6, NOW - DAY, NOW - DAY), baseline("avalanche", 4e6, NOW - DAY)) });
+    expectSupply(asset, all ? 25e6 : 34e6);
+    expectQuarantine(result, all ? [] : ["gho-aave"]);
   });
 });

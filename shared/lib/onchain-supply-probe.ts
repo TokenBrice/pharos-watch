@@ -159,6 +159,12 @@ export function requiresOnchainSupplyStateClock(id: string): boolean {
   return REVIEWED_ONCHAIN_SUPPLY_PLANS[id]?.requireStateClock === true;
 }
 
+/** The chain whose vault the asset price quotes, for plans whose legs each have their own ERC-4626 rate. */
+export function shareRateQuoteChain(id: string): string | undefined {
+  const plan = REVIEWED_ONCHAIN_SUPPLY_PLANS[id];
+  return plan?.shareRates === "erc4626" ? plan.aggregateContracts?.[0]?.chain : undefined;
+}
+
 export function isPinnedNativeSharesWorkflow(meta: Pick<StablecoinMeta, "id">): boolean {
   return REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id]?.nativeWorkflow === "pinned-native-shares";
 }
@@ -405,6 +411,12 @@ interface ReviewedOnchainSupplyPlan {
    * Enable only after each leg's routed endpoints have been proven pin-capable.
    */
   requireStateClock?: boolean;
+  /**
+   * Every leg is a separate ERC-4626 vault with its own share price, and the asset price quotes the
+   * first leg's vault. Each leg is valued by its own convertToAssets rate, read at its pinned block.
+   * The legs' underlying tokens must have the same decimals: rates are compared without rescaling.
+   */
+  shareRates?: "erc4626";
 }
 
 /** Reviewed deployment stock, accounting and supply preference, owned together per asset. */
@@ -1089,6 +1101,10 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // Avalanche totalSupply already contains them and is reallocated below rather
   // than summed. Katana currently reads exactly zero and BSC/MegaETH hold
   // reviewed dust, so those legs may contribute zero.
+  // Reviewed 2026-12-24 (#2813): Base (3,777,633.84 at block 74585485) and Arbitrum
+  // (0.90 at block 536253838, may read zero) complete the CCIP roster. With them the
+  // remote supplies equal the pool's 30,594,940.32 (Avalanche block 103967326).
+  // Stellar has its own escrow, and Movement stays inside the Avalanche row; see below.
   "savusd-avant": {
     aggregateContracts: [
       ...plainDeployments("avalanche", "ethereum"),
@@ -1099,11 +1115,12 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       supplyProbeChain("megaeth", { allowZeroSupply: true }),
       supplyProbeChain("sei"),
       { chain: "stellar" },
+      { chain: "base" },
+      { chain: "arbitrum", allowZeroSupply: true },
     ],
     canonicalSupplyChain: "avalanche",
-    // Avalanche CCIP LockRelease custody includes the Base and Arbitrum
-    // representations absent from the probe roster. Keep their residual separate
-    // from Avalanche free float; pool getToken() reverified 2026-12-24.
+    // CCIP LockRelease stock that no listed chain claims stays a separate row, outside
+    // Avalanche free float; pool getToken() reverified 2026-12-24.
     // Stellar has its own LayerZero lock/mint adapter: 7,438,921.862003 savUSD
     // locked equals Stellar's supply (Avalanche 103967033, 2026-12-24). Movement's
     // adapter 0x3524609c4d8111d45afc912bf1e1270cd5a1bd85 holds 540.46 savUSD,
@@ -1319,6 +1336,18 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     ],
     canonicalSupplyChain: "arbitrum",
   },
+  // GLDY mints on Base; the Solana Token-2022 mint mirrors stock held there. Reviewed 2026-12-24
+  // (#2807): Base totalSupply 3,815.091237 at block 74585485 (two operators), of which wallet
+  // 0x02f73759d8f097cbb9b32eb91f8ffa3f56f16257 holds 2,567.545244, exactly the Solana supply at
+  // slot 485369317 (two operators). Publish the Base total once and move the Solana part to its own
+  // row. Streamex has not confirmed the wallet's role. CoinGecko's 3,077.73 has been
+  // frozen for months while Base kept minting, so it is not a fallback.
+  "gldy-streamex": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: plainDeployments("base", "solana"),
+    canonicalSupplyChain: "base",
+  },
   // PAXG is issuer-native on Ethereum, Solana, Base and Robinhood Chain. The Ethereum LayerZero
   // OFTWrapper 0xd09ede557ef195983c9544a5724046fbd6e8a3c6 is a burn/mint
   // SupplyController (approvalRequired false; balanceOf 0), so Ethereum
@@ -1391,7 +1420,11 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // local "Spark Savings USDC" vault shape (asset=0xb6ce…3061); verified
   // 2026-10-23: totalSupply 92,646,552.847606, totalAssets 92,926,672.078548.
   // Every registered contract must be probed, so this leg is required.
+  // Reviewed 2026-12-24 (#2813): each vault accrues from its own launch, so one share is worth
+  // 1.045305 USDC on Ethereum (block 26699589), 1.034412 on Avalanche (103967326) and
+  // 1.009416 on X Layer (79338362). Two operators each.
   "susdc-spark": {
+    shareRates: "erc4626",
     aggregateContracts: [{ chain: "ethereum" }, { chain: "avalanche" }, supplyProbeChain("xlayer")],
   },
   // spUSDT is a per-chain Spark ERC-4626 (USDT on Ethereum, USDT0 on Arbitrum
@@ -1400,12 +1433,26 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // 374,349,718.457184) + Arbitrum 1,273.135898 (totalAssets 1,276.509506)
   // = 364,165,518.991683. Ethereum balanceOf(self)=0. Arbitrum is dust; allow
   // a zero read.
+  // Reviewed 2026-12-24 (#2813): one share is worth 1.041414 USDT on Ethereum (block 26699589),
+  // 1.015763 USDT0 on Arbitrum (536253838) and 1.015296 on X Layer (79338362).
   "susdt-spark": {
+    shareRates: "erc4626",
     aggregateContracts: [
       { chain: "ethereum" },
       { chain: "arbitrum", allowZeroSupply: true },
       supplyProbeChain("xlayer"),
     ],
+  },
+  // svZCHF is Frankencoin's SavingsVaultZCHF_2 on four chains, each over that chain's own ZCHF and
+  // Savings module, so the shares add. Reviewed 2026-12-24 (#2813), two operators each: Ethereum
+  // 825,625.09 shares at 1.032666 ZCHF (block 26699589), Gnosis 301,503.61 at 1.042767 (49952094),
+  // Base 9,741.25 at 1.016230 (74585485), Optimism 870.65 at 1.011284 (161254318); 1,137,740.60
+  // shares, 1,177,772.55 ZCHF. The three remote runtimes equal the verified Ethereum bytecode except
+  // for the ZCHF and Savings immutables; every owner() is zero.
+  // https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/exports/address.config.ts
+  "svzchf-frankencoin": {
+    shareRates: "erc4626",
+    aggregateContracts: plainDeployments("ethereum", "gnosis", "base", "optimism"),
   },
   // sUSDD is an independent SavingsUsdd ERC-4626 on Ethereum and BSC over local USDD.
   // No Tron sUSDD token in issuer deployment/collateral pages or CoinGecko platforms.

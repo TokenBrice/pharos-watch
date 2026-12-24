@@ -18,17 +18,29 @@
       {
         "label": "Ethereum block 26506626, 2026-11-27T12:45:11Z; pinned svZCHF runtime and renounced owner read",
         "url": "https://etherscan.io/block/26506626"
+      },
+      {
+        "label": "svZCHF vault on Gnosis",
+        "url": "https://gnosisscan.io/address/0x6165946250dd04740ab1409217e95a4f38374fe9"
+      },
+      {
+        "label": "svZCHF vault on Base",
+        "url": "https://basescan.org/address/0xa09ebdf8a01b9ef04149319d64f83b9c01a5b585"
+      },
+      {
+        "label": "svZCHF vault on Optimism",
+        "url": "https://optimistic.etherscan.io/address/0x20191448fcc813d34d0bdeae5cdb1e89b3fb7b8e"
       }
     ],
-    "evidence": "At finalized Ethereum block 26506626 (2026-11-27T12:45:11Z), 0xe5f130253ff137f9917c0107659a4c5262abf6b0 matches the exact verified nonproxy SavingsVaultZCHF_2 source with zero EIP-1967 implementation and admin slots. OpenZeppelin ERC4626/ERC20 and SavingsVaultZCHF_2 expose no local holder blacklist, transfer pause, seizure, upgrade, or arbitrary-holder burn; ownership was permanently renounced to 0x0 at block 24118275 (tx 0x4033568d1bb97ab2ab9de69e3ed31e49ae55a55b945b4de3ae87ccbe72b8f3a6). However, svZCHF is a 100% wrapper claim on parent zchf-frankencoin, whose own reviewed status is possible because Frankencoin.sol permits veto-gated minter admission with minterOnly burnFrom without allowance and holds custodial collateral. svZCHF therefore carries inherited upstream exposure rather than direct share-level freezing.",
+    "evidence": "At finalized Ethereum block 26506626 (2026-11-27T12:45:11Z), 0xe5f130253ff137f9917c0107659a4c5262abf6b0 matches the exact verified nonproxy SavingsVaultZCHF_2 source with zero EIP-1967 implementation and admin slots. OpenZeppelin ERC4626/ERC20 and SavingsVaultZCHF_2 expose no local holder blacklist, transfer pause, seizure, upgrade, or arbitrary-holder burn; ownership was permanently renounced to 0x0 at block 24118275 (tx 0x4033568d1bb97ab2ab9de69e3ed31e49ae55a55b945b4de3ae87ccbe72b8f3a6). However, svZCHF is a 100% wrapper claim on parent zchf-frankencoin, whose own reviewed status is possible because Frankencoin.sol permits veto-gated minter admission with minterOnly burnFrom without allowance and holds custodial collateral. svZCHF therefore carries inherited upstream exposure rather than direct share-level freezing. The Gnosis, Base and Optimism vaults added on 2026-12-24 run the same bytecode with only the ZCHF and Savings addresses changed and have zero owners, so the same finding applies to them.",
     "reviewer": "Pharos Listing Policy v2 PR-3 primary-source review",
     "reviewedAt": "2026-11-27"
   },
   "bridgeRouteRisk": {
     "tier": "single-chain-or-native",
-    "summary": "Only the exact native Ethereum SavingsVaultZCHF_2 share contract is authored. No bridged svZCHF share representation is included; underlying ZCHF Chainlink CCIP routes remain upstream on zchf-frankencoin.",
-    "reviewedAt": "2026-11-27",
-    "reviewer": "Pharos Listing Policy v2 PR-3 primary-source review",
+    "summary": "svZCHF has four separate native savings vaults on Ethereum, Gnosis, Base and Optimism. Each mints shares locally against ZCHF on its own chain and no bridge mints or moves svZCHF. The ZCHF used outside Ethereum is itself bridged by Chainlink CCIP, which also delivers the savings rate; that dependency is recorded on zchf-frankencoin and in the BridgedSavings controls.",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos supply lane 2026-12-24 (#2807, #2813)",
     "confidence": "verified",
     "sources": [
       {
@@ -38,6 +50,132 @@
       {
         "label": "Ethereum block 26506626, 2026-11-27T12:45:11Z; pinned native svZCHF deployment read",
         "url": "https://etherscan.io/block/26506626"
+      },
+      {
+        "label": "Frankencoin address list naming svZCHF on Ethereum, Gnosis, Base and Optimism",
+        "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/exports/address.config.ts"
+      },
+      {
+        "label": "svZCHF vault on Gnosis",
+        "url": "https://gnosisscan.io/address/0x6165946250dd04740ab1409217e95a4f38374fe9"
+      },
+      {
+        "label": "svZCHF vault on Base",
+        "url": "https://basescan.org/address/0xa09ebdf8a01b9ef04149319d64f83b9c01a5b585"
+      },
+      {
+        "label": "svZCHF vault on Optimism",
+        "url": "https://optimistic.etherscan.io/address/0x20191448fcc813d34d0bdeae5cdb1e89b3fb7b8e"
+      }
+    ],
+    "routes": [
+      {
+        "id": "ethereum:0xe5f130253ff137f9917c0107659a4c5262abf6b0",
+        "destinationChain": "ethereum",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0xe5f130253ff137f9917c0107659a4c5262abf6b0",
+        "protocol": "Frankencoin savings vault",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Ethereum svZCHF vault. At Ethereum block 26699589 (2026-12-24T10:17:59Z) totalSupply() was 825,625.0915 shares at 1.032666 ZCHF per share. Shares mint only against ZCHF deposited on Ethereum.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699589,
+        "sources": [
+          {
+            "label": "Exact verified SavingsVaultZCHF_2 source on Ethereum Blockscout",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe5f130253ff137f9917c0107659a4c5262abf6b0"
+          },
+          {
+            "label": "Frankencoin address list naming svZCHF on Ethereum, Gnosis, Base and Optimism",
+            "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/exports/address.config.ts"
+          }
+        ]
+      },
+      {
+        "id": "gnosis:0x6165946250dd04740ab1409217e95a4f38374fe9",
+        "destinationChain": "gnosis",
+        "canonicalChain": "gnosis",
+        "contractAddress": "0x6165946250dd04740ab1409217e95a4f38374fe9",
+        "protocol": "Frankencoin savings vault",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Separate Gnosis svZCHF vault. At Gnosis block 49952094 (2026-12-24T10:33:00Z) totalSupply() was 301,503.6140 shares at 1.042767 ZCHF per share. Shares mint only against ZCHF deposited on Gnosis, which is the CCIP-bridged ZCHF recorded on zchf-frankencoin. The vault has no bridge or privileged mint function.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 49952094,
+        "sources": [
+          {
+            "label": "svZCHF vault on Gnosis",
+            "url": "https://gnosisscan.io/address/0x6165946250dd04740ab1409217e95a4f38374fe9"
+          },
+          {
+            "label": "Frankencoin address list naming svZCHF on Ethereum, Gnosis, Base and Optimism",
+            "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/exports/address.config.ts"
+          }
+        ]
+      },
+      {
+        "id": "base:0xa09ebdf8a01b9ef04149319d64f83b9c01a5b585",
+        "destinationChain": "base",
+        "canonicalChain": "base",
+        "contractAddress": "0xa09ebdf8a01b9ef04149319d64f83b9c01a5b585",
+        "protocol": "Frankencoin savings vault",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Separate Base svZCHF vault. At Base block 74585485 (2026-12-24T10:17:52Z) totalSupply() was 9,741.2492 shares at 1.016230 ZCHF per share. Shares mint only against ZCHF deposited on Base, which is the CCIP-bridged ZCHF recorded on zchf-frankencoin. The vault has no bridge or privileged mint function.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 74585485,
+        "sources": [
+          {
+            "label": "svZCHF vault on Base",
+            "url": "https://basescan.org/address/0xa09ebdf8a01b9ef04149319d64f83b9c01a5b585"
+          },
+          {
+            "label": "Frankencoin address list naming svZCHF on Ethereum, Gnosis, Base and Optimism",
+            "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/exports/address.config.ts"
+          }
+        ]
+      },
+      {
+        "id": "optimism:0x20191448fcc813d34d0bdeae5cdb1e89b3fb7b8e",
+        "destinationChain": "optimism",
+        "canonicalChain": "optimism",
+        "contractAddress": "0x20191448fcc813d34d0bdeae5cdb1e89b3fb7b8e",
+        "protocol": "Frankencoin savings vault",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Separate Optimism svZCHF vault. At Optimism block 161254318 (2026-12-24T10:16:53Z) totalSupply() was 870.6473 shares at 1.011283 ZCHF per share. Shares mint only against ZCHF deposited on Optimism, which is the CCIP-bridged ZCHF recorded on zchf-frankencoin. The vault has no bridge or privileged mint function.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 161254318,
+        "sources": [
+          {
+            "label": "svZCHF vault on Optimism",
+            "url": "https://optimistic.etherscan.io/address/0x20191448fcc813d34d0bdeae5cdb1e89b3fb7b8e"
+          },
+          {
+            "label": "Frankencoin address list naming svZCHF on Ethereum, Gnosis, Base and Optimism",
+            "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/exports/address.config.ts"
+          }
+        ]
       }
     ]
   },

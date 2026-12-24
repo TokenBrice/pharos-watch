@@ -24,7 +24,7 @@
     "mintPath": "wrapped-or-variant-inherited",
     "authorityPosture": "none-resolved-mint",
     "confidence": "verified",
-    "summary": "svZCHF shares mint only against deposited ZCHF forwarded into Frankencoin's immutable Savings module, with vault ownership permanently renounced. No local privileged share mint or fee-share dilution exists; underlying ZCHF issuance and Leadrate interest governance remain inherited from zchf-frankencoin.",
+    "summary": "svZCHF shares on Ethereum, Gnosis, Base and Optimism mint only against ZCHF deposited into that chain's immutable Frankencoin Savings module, and every vault's ownership is renounced. No vault has a privileged share mint. Outside Ethereum the savings rate arrives by Chainlink CCIP message from Ethereum. ZCHF issuance and rate governance remain inherited from zchf-frankencoin.",
     "headline": "Shares mint only against deposited ZCHF with renounced vault ownership; underlying issuance remains inherited from Frankencoin.",
     "inheritedFrom": "zchf-frankencoin",
     "economicCapSemantics": "bounded",
@@ -33,7 +33,10 @@
     "upgradeability": {
       "model": "immutable",
       "deploymentRefs": [
-        "ethereum:0xe5f130253ff137f9917c0107659a4c5262abf6b0"
+        "ethereum:0xe5f130253ff137f9917c0107659a4c5262abf6b0",
+        "gnosis:0x6165946250dd04740ab1409217e95a4f38374fe9",
+        "base:0xa09ebdf8a01b9ef04149319d64f83b9c01a5b585",
+        "optimism:0x20191448fcc813d34d0bdeae5cdb1e89b3fb7b8e"
       ],
       "canChangeMintLogic": false,
       "controlRef": "svZCHF immutable SavingsVaultZCHF_2 share issuance",
@@ -51,6 +54,10 @@
         {
           "label": "Ethereum block 26506626, 2026-11-27T12:45:11Z; pinned zero EIP-1967 implementation slot",
           "url": "https://etherscan.io/block/26506626"
+        },
+        {
+          "label": "Frankencoin address list naming svZCHF on Ethereum, Gnosis, Base and Optimism",
+          "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/exports/address.config.ts"
         }
       ]
     },
@@ -89,7 +96,10 @@
         "chain": "ethereum",
         "address": "0x27d9ad987bde08a0d083ef7e0e4043c857a17b38",
         "deploymentRefs": [
-          "ethereum:0xe5f130253ff137f9917c0107659a4c5262abf6b0"
+          "ethereum:0xe5f130253ff137f9917c0107659a4c5262abf6b0",
+          "gnosis:0x6165946250dd04740ab1409217e95a4f38374fe9",
+          "base:0xa09ebdf8a01b9ef04149319d64f83b9c01a5b585",
+          "optimism:0x20191448fcc813d34d0bdeae5cdb1e89b3fb7b8e"
         ],
         "label": "Frankencoin Savings Leadrate module",
         "role": "governor",
@@ -107,9 +117,197 @@
           {
             "label": "Ethereum block 26506626, 2026-11-27T12:45:11Z; pinned Savings rate and vault balance reads",
             "url": "https://etherscan.io/block/26506626"
+          },
+          {
+            "label": "Exact Sourcify verification for the Ethereum LeadrateSender",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x4d433780a16d425c5db1f725a6d104233a8ef28d?fields=all"
           }
         ],
-        "evidence": "Immutable Savings (Leadrate + AbstractSavings) holds the vault's ZCHF principal and mints accrued interest via ZCHF.coverLoss() on refresh(). Qualified FPS equity holders (200-bps quorum verified on immutable Equity 0x1ba26788dfde592fec8bcb0eaff472a42be341b2) may call proposeChange(uint24,address[]) with a seven-day delay (604,800 seconds) before applyChange() updates currentRatePPM (currently 35,000 PPM / 3.50%). If currentRatePPM is set to 0, save() reverts with ModuleDisabled() while withdraw() remains callable. Savings cannot mint arbitrary svZCHF shares."
+        "evidence": "Immutable Savings (Leadrate + AbstractSavings) holds the vault's ZCHF principal and mints accrued interest via ZCHF.coverLoss() on refresh(). Qualified FPS equity holders (200-bps quorum verified on immutable Equity 0x1ba26788dfde592fec8bcb0eaff472a42be341b2) may call proposeChange(uint24,address[]) with a seven-day delay (604,800 seconds) before applyChange() updates currentRatePPM (currently 35,000 PPM / 3.50%). If currentRatePPM is set to 0, save() reverts with ModuleDisabled() while withdraw() remains callable. Savings cannot mint arbitrary svZCHF shares. On 2026-12-24 the BridgedSavings modules on Gnosis, Base and Optimism read their rate from this contract through the Ethereum LeadrateSender (LEADRATE() returns 0x27d9ad987bde08a0d083ef7e0e4043c857a17b38), so this governance sets the rate for all four vaults."
+      },
+      {
+        "chain": "gnosis",
+        "address": "0x6165946250dd04740ab1409217e95a4f38374fe9",
+        "deploymentRefs": [
+          "gnosis:0x6165946250dd04740ab1409217e95a4f38374fe9"
+        ],
+        "label": "svZCHF Gnosis savings vault share issuance",
+        "role": "wrapper",
+        "authorityType": "contract",
+        "directMintAbility": "none",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 49952094,
+        "sources": [
+          {
+            "label": "svZCHF vault on Gnosis",
+            "url": "https://gnosisscan.io/address/0x6165946250dd04740ab1409217e95a4f38374fe9"
+          },
+          {
+            "label": "Exact Sourcify verification for the Gnosis svZCHF vault",
+            "url": "https://sourcify.dev/server/v2/contract/100/0x6165946250dd04740ab1409217e95a4f38374fe9?fields=all"
+          },
+          {
+            "label": "Exact verified SavingsVaultZCHF_2 source on Ethereum Blockscout",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe5f130253ff137f9917c0107659a4c5262abf6b0"
+          },
+          {
+            "label": "Frankencoin address list naming svZCHF on Ethereum, Gnosis, Base and Optimism",
+            "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/exports/address.config.ts"
+          }
+        ],
+        "evidence": "At Gnosis block 49952094 (2026-12-24T10:33:00Z, two RPC operators) the vault runtime is 6,416 bytes (sha256:2fb7555c5f5db633b0b1d4545df0ea4337faa605c7886c861fdb82eba148b445) and equals the verified Ethereum SavingsVaultZCHF_2 runtime once the immutable ZCHF and Savings addresses are swapped. Sourcify lists an exact match for this vault. asset() returns ZCHF 0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553, owner() and pendingOwner() return zero, and the EIP-1967 implementation and admin slots are zero. totalSupply() was 301,503.6140 shares at 1.042767 ZCHF per share."
+      },
+      {
+        "chain": "base",
+        "address": "0xa09ebdf8a01b9ef04149319d64f83b9c01a5b585",
+        "deploymentRefs": [
+          "base:0xa09ebdf8a01b9ef04149319d64f83b9c01a5b585"
+        ],
+        "label": "svZCHF Base savings vault share issuance",
+        "role": "wrapper",
+        "authorityType": "contract",
+        "directMintAbility": "none",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 74585485,
+        "sources": [
+          {
+            "label": "svZCHF vault on Base",
+            "url": "https://basescan.org/address/0xa09ebdf8a01b9ef04149319d64f83b9c01a5b585"
+          },
+          {
+            "label": "Exact verified SavingsVaultZCHF_2 source on Ethereum Blockscout",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe5f130253ff137f9917c0107659a4c5262abf6b0"
+          },
+          {
+            "label": "Frankencoin address list naming svZCHF on Ethereum, Gnosis, Base and Optimism",
+            "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/exports/address.config.ts"
+          }
+        ],
+        "evidence": "At Base block 74585485 (2026-12-24T10:17:52Z, two RPC operators) the vault runtime is 6,416 bytes (sha256:320686fbfce5a5c1756f2dba40fa03bb17df576817d93230e8e752eeb30b78d6) and equals the verified Ethereum SavingsVaultZCHF_2 runtime once the immutable ZCHF and Savings addresses are swapped. The vault itself is not verified on Sourcify, so the match rests on this bytecode comparison. asset() returns ZCHF 0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553, owner() and pendingOwner() return zero, and the EIP-1967 implementation and admin slots are zero. totalSupply() was 9,741.2492 shares at 1.016230 ZCHF per share."
+      },
+      {
+        "chain": "optimism",
+        "address": "0x20191448fcc813d34d0bdeae5cdb1e89b3fb7b8e",
+        "deploymentRefs": [
+          "optimism:0x20191448fcc813d34d0bdeae5cdb1e89b3fb7b8e"
+        ],
+        "label": "svZCHF Optimism savings vault share issuance",
+        "role": "wrapper",
+        "authorityType": "contract",
+        "directMintAbility": "none",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 161254318,
+        "sources": [
+          {
+            "label": "svZCHF vault on Optimism",
+            "url": "https://optimistic.etherscan.io/address/0x20191448fcc813d34d0bdeae5cdb1e89b3fb7b8e"
+          },
+          {
+            "label": "Exact verified SavingsVaultZCHF_2 source on Ethereum Blockscout",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe5f130253ff137f9917c0107659a4c5262abf6b0"
+          },
+          {
+            "label": "Frankencoin address list naming svZCHF on Ethereum, Gnosis, Base and Optimism",
+            "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/exports/address.config.ts"
+          }
+        ],
+        "evidence": "At Optimism block 161254318 (2026-12-24T10:16:53Z, two RPC operators) the vault runtime is 6,416 bytes (sha256:320686fbfce5a5c1756f2dba40fa03bb17df576817d93230e8e752eeb30b78d6) and equals the verified Ethereum SavingsVaultZCHF_2 runtime once the immutable ZCHF and Savings addresses are swapped. The vault itself is not verified on Sourcify, so the match rests on this bytecode comparison. asset() returns ZCHF 0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553, owner() and pendingOwner() return zero, and the EIP-1967 implementation and admin slots are zero. totalSupply() was 870.6473 shares at 1.011283 ZCHF per share."
+      },
+      {
+        "chain": "gnosis",
+        "address": "0xbf594d0fed79ae56d910cb01b5dd4f4c57b04402",
+        "deploymentRefs": [
+          "gnosis:0x6165946250dd04740ab1409217e95a4f38374fe9"
+        ],
+        "label": "Frankencoin BridgedSavings module on Gnosis",
+        "role": "governor",
+        "authorityType": "contract",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 49952094,
+        "sources": [
+          {
+            "label": "Exact Sourcify verification for BridgedSavings on Gnosis",
+            "url": "https://sourcify.dev/server/v2/contract/100/0xbf594d0fed79ae56d910cb01b5dd4f4c57b04402?fields=all"
+          },
+          {
+            "label": "Exact Sourcify verification for the Ethereum LeadrateSender",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x4d433780a16d425c5db1f725a6d104233a8ef28d?fields=all"
+          },
+          {
+            "label": "Frankencoin address list naming svZCHF on Ethereum, Gnosis, Base and Optimism",
+            "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/exports/address.config.ts"
+          }
+        ],
+        "evidence": "At Gnosis block 49952094 (2026-12-24T10:33:00Z, two RPC operators) this verified BridgedSavings contract holds the vault's ZCHF and is a ZCHF minter on Gnosis, which lets it pay accrued interest through ZCHF.coverLoss(). It has no proxy slot and cannot mint svZCHF. Its rate was 35,000 PPM (3.50%) and changes only through a Chainlink CCIP message whose sender is the Ethereum LeadrateSender 0x4d433780a16d425c5db1f725a6d104233a8ef28d, which forwards the rate of the Ethereum Savings module. A zero rate blocks new deposits; withdrawals stay callable."
+      },
+      {
+        "chain": "base",
+        "address": "0x6426324af1b14df3cd03b2d500529083c5ea61bc",
+        "deploymentRefs": [
+          "base:0xa09ebdf8a01b9ef04149319d64f83b9c01a5b585"
+        ],
+        "label": "Frankencoin BridgedSavings module on Base",
+        "role": "governor",
+        "authorityType": "contract",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 74585485,
+        "sources": [
+          {
+            "label": "Exact Sourcify verification for BridgedSavings on Base",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x6426324af1b14df3cd03b2d500529083c5ea61bc?fields=all"
+          },
+          {
+            "label": "Exact Sourcify verification for the Ethereum LeadrateSender",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x4d433780a16d425c5db1f725a6d104233a8ef28d?fields=all"
+          },
+          {
+            "label": "Frankencoin address list naming svZCHF on Ethereum, Gnosis, Base and Optimism",
+            "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/exports/address.config.ts"
+          }
+        ],
+        "evidence": "At Base block 74585485 (2026-12-24T10:17:52Z, two RPC operators) this verified BridgedSavings contract holds the vault's ZCHF and is a ZCHF minter on Base, which lets it pay accrued interest through ZCHF.coverLoss(). It has no proxy slot and cannot mint svZCHF. Its rate was 35,000 PPM (3.50%) and changes only through a Chainlink CCIP message whose sender is the Ethereum LeadrateSender 0x4d433780a16d425c5db1f725a6d104233a8ef28d, which forwards the rate of the Ethereum Savings module. A zero rate blocks new deposits; withdrawals stay callable."
+      },
+      {
+        "chain": "optimism",
+        "address": "0x6426324af1b14df3cd03b2d500529083c5ea61bc",
+        "deploymentRefs": [
+          "optimism:0x20191448fcc813d34d0bdeae5cdb1e89b3fb7b8e"
+        ],
+        "label": "Frankencoin BridgedSavings module on Optimism",
+        "role": "governor",
+        "authorityType": "contract",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 161254318,
+        "sources": [
+          {
+            "label": "Exact Sourcify verification for BridgedSavings on Optimism",
+            "url": "https://sourcify.dev/server/v2/contract/10/0x6426324af1b14df3cd03b2d500529083c5ea61bc?fields=all"
+          },
+          {
+            "label": "Exact Sourcify verification for the Ethereum LeadrateSender",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x4d433780a16d425c5db1f725a6d104233a8ef28d?fields=all"
+          },
+          {
+            "label": "Frankencoin address list naming svZCHF on Ethereum, Gnosis, Base and Optimism",
+            "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/exports/address.config.ts"
+          }
+        ],
+        "evidence": "At Optimism block 161254318 (2026-12-24T10:16:53Z, two RPC operators) this verified BridgedSavings contract holds the vault's ZCHF and is a ZCHF minter on Optimism, which lets it pay accrued interest through ZCHF.coverLoss(). It has no proxy slot and cannot mint svZCHF. Its rate was 35,000 PPM (3.50%) and changes only through a Chainlink CCIP message whose sender is the Ethereum LeadrateSender 0x4d433780a16d425c5db1f725a6d104233a8ef28d, which forwards the rate of the Ethereum Savings module. A zero rate blocks new deposits; withdrawals stay callable."
       }
     ],
     "review": {
@@ -137,9 +335,25 @@
         {
           "label": "Ethereum block 26506626, 2026-11-27T12:45:11Z; pinned svZCHF and Savings state reads",
           "url": "https://etherscan.io/block/26506626"
+        },
+        {
+          "label": "Frankencoin address list naming svZCHF on Ethereum, Gnosis, Base and Optimism",
+          "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/exports/address.config.ts"
+        },
+        {
+          "label": "svZCHF vault on Gnosis",
+          "url": "https://gnosisscan.io/address/0x6165946250dd04740ab1409217e95a4f38374fe9"
+        },
+        {
+          "label": "svZCHF vault on Base",
+          "url": "https://basescan.org/address/0xa09ebdf8a01b9ef04149319d64f83b9c01a5b585"
+        },
+        {
+          "label": "svZCHF vault on Optimism",
+          "url": "https://optimistic.etherscan.io/address/0x20191448fcc813d34d0bdeae5cdb1e89b3fb7b8e"
         }
       ],
-      "evidence": "Pinned Ethereum block 26506626 (2026-11-27T12:45:11Z; hash 0x8a14b3254f4a6a1c2454fbd9739baaf3823a59480b0200eade9f94a35bf59260) verifies exact immutable SavingsVaultZCHF_2 code, zero EIP-1967 implementation/admin slots, deposit-backed share minting, zero referral fee, and permanently renounced vault ownership (owner() = pendingOwner() = 0x0 since block 24118275). The vault's sole external dependency is immutable Frankencoin Savings (0x27d9ad987bde08a0d083ef7e0e4043c857a17b38), whose Leadrate governance and parent ZCHF minter-admission surface are inherited from zchf-frankencoin.",
+      "evidence": "Pinned Ethereum block 26506626 (2026-11-27T12:45:11Z; hash 0x8a14b3254f4a6a1c2454fbd9739baaf3823a59480b0200eade9f94a35bf59260) verifies exact immutable SavingsVaultZCHF_2 code, zero EIP-1967 implementation/admin slots, deposit-backed share minting, zero referral fee, and permanently renounced vault ownership (owner() = pendingOwner() = 0x0 since block 24118275). The vault's sole external dependency is immutable Frankencoin Savings (0x27d9ad987bde08a0d083ef7e0e4043c857a17b38), whose Leadrate governance and parent ZCHF minter-admission surface are inherited from zchf-frankencoin. On 2026-12-24 the Gnosis, Base and Optimism vaults were added after pinned reads at two RPC operators per chain: same bytecode apart from the ZCHF and Savings addresses, zero owners and zero proxy slots, each depositing into that chain's verified BridgedSavings module. The Ethereum findings were not re-read.",
       "reviewer": "Pharos Listing Policy v2 PR-3 primary-source review",
       "reviewedAt": "2026-11-27",
       "disposition": "scoreable",

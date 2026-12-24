@@ -1,4 +1,4 @@
-import { isAmbiguousSupplyPerimeterDay, isEarlierSupplyPerimeter, isKinesisWrapperSupplyCutoverActive } from "@shared/lib/supply-perimeter-changes";
+import { isAmbiguousSupplyPerimeterDay, isEarlierSupplyPerimeter, isKinesisWrapperSupplyCutoverActive, isSameSupplyPerimeter } from "@shared/lib/supply-perimeter-changes";
 import { CURATED_AGGREGATE_ESCROW_RESIDUALS, isKinesisWrapperSupplyId } from "@shared/lib/onchain-supply-probe";
 import { LEGACY_SOLOMON_USDV_ID } from "../../lib/solomon-usdv-identity";
 import { logWorkerEventArgs } from "../../lib/structured-log";
@@ -459,7 +459,7 @@ export async function fillMissingSupplyHistory(
         const point = chart[window];
         baselines[window] = comparable && point && Number.isSafeInteger(point.observedAt) && point.observedAt > 0 &&
           bucketUnixSecondsToUtcDay(point.observedAt) === bucketUnixSecondsToUtcDay(clock - days * DAY_SECONDS) &&
-          isEarlierSupplyPerimeter(asset.id, point.observedAt) === isEarlierSupplyPerimeter(asset.id, clock) &&
+          isSameSupplyPerimeter(asset.id, point.observedAt, clock) &&
           !isAmbiguousSupplyPerimeterDay(asset.id, point.observedAt) && point.circulatingUsd === readLegacy(asset) ? point : null;
         const gap = asset.supplyGapFill;
         if (gap && !baselines[window]) {
@@ -615,7 +615,7 @@ export async function fillMissingSupplyHistory(
         (!requiresDatedClose || asset.supplySource === "defillama" ||
           hasDatedUsdValuation(asset.supplySource, clock, asset.valuationPriceUsd, asset.valuationObservedAtSec, now)) &&
         getCirculatingRawOrNull(asset) != null && classifySupplyCoverage(buildSupplyObservationProvenance(asset)) === "complete";
-      const currentPerimeter = isEarlierSupplyPerimeter(asset.id, clock ?? now);
+      const perimeterClock = clock ?? now;
       for (const [window, days, field, readLegacy] of SUPPLY_WINDOWS) {
         const targetDate = clock == null ? null : bucketUnixSecondsToUtcDay(clock - days * DAY_SECONDS);
         const assessed = targetDate != null && history?.assessedDates.has(targetDate);
@@ -624,13 +624,13 @@ export async function fillMissingSupplyHistory(
         // Revalidate the carried close against its original stock. A carry cannot adopt a replacement.
         if (point && comparable && targetDate != null && matchesSupplySnapshotDay(point.observedAt, targetDate) &&
           !isAmbiguousSupplyPerimeterDay(asset.id, targetDate) &&
-          isEarlierSupplyPerimeter(asset.id, point.observedAt) === currentPerimeter && (pending || point.circulatingUsd === readLegacy(asset))) {
+          isSameSupplyPerimeter(asset.id, point.observedAt, perimeterClock) && (pending || point.circulatingUsd === readLegacy(asset))) {
           if (!assessed && !requiresDatedClose) continue;
           const close = history?.closes.find(candidate =>
             candidate.source === asset.supplySource && candidate.observedAt === point.observedAt &&
             candidate.circulatingUsd === point.circulatingUsd &&
             !isAmbiguousSupplyPerimeterDay(asset.id, candidate.snapshotDate) &&
-            isEarlierSupplyPerimeter(asset.id, candidate.snapshotDate) === currentPerimeter);
+            isSameSupplyPerimeter(asset.id, candidate.snapshotDate, perimeterClock));
           if (close) {
             if (point.circulatingNative != null && point.circulatingNative !== close.circulatingNative) {
               baselines[window] = { ...point, circulatingNative: null };
@@ -673,7 +673,7 @@ export async function fillMissingSupplyHistory(
       && asset.supplySource !== "onchain-circulating-supply";
     const keys = Object.keys(asset.circulating ?? {});
     const wrapper = isKinesisWrapperSupplyCutoverActive(asset.id, perimeterAt);
-    const currentPerimeter = isEarlierSupplyPerimeter(asset.id, clock ?? now);
+    const perimeterClock = clock ?? now;
     const sameProducerOnly = asset.id === "xaut-tether" || (asset.pegType !== "peggedUSD" && asset.supplySource === "defillama");
     for (const [window, days, field, readLegacy] of SUPPLY_WINDOWS) {
       if (baselines[window] === null || suppliedBaselines?.[window] === null) {
@@ -708,7 +708,7 @@ export async function fillMissingSupplyHistory(
       for (const candidate of history.closes) {
         if ((missingOwnedWindow || sameProducerOnly) && candidate.source !== asset.supplySource) continue;
         if (!wrapper && (isAmbiguousSupplyPerimeterDay(asset.id, candidate.snapshotDate) ||
-          isEarlierSupplyPerimeter(asset.id, candidate.snapshotDate) !== currentPerimeter)) continue;
+          !isSameSupplyPerimeter(asset.id, candidate.snapshotDate, perimeterClock))) continue;
         if (matchesSupplySnapshotDay(candidate.observedAt, targetDate, candidate.snapshotDate) && (!best || candidate.observedAt > best.observedAt)) best = candidate;
         const distance = Math.abs(candidate.observedAt - target);
         if (distance < nearestDistance || (distance === nearestDistance && nearest && candidate.observedAt < nearest.observedAt)) {

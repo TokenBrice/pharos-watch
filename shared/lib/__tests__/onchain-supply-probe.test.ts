@@ -328,7 +328,7 @@ describe("curated on-chain supply paths", () => {
 
   it("admits savUSD's full registry only with its explicit CCIP residual policy", () => {
     const selected = selectCuratedAggregateOnchainSupplyProbeContracts(TRACKED_META_BY_ID.get("savusd-avant")!);
-    expect(selected).toHaveLength(11);
+    expect(selected).toHaveLength(13);
     expect(CURATED_AGGREGATE_ESCROW_RESIDUALS["savusd-avant"]).toMatchObject({
       escrowAddress: "0x8fcc42c414e29e8e3dbfa1628cf45e8ed80c999d",
       dedicatedEscrowByChain: { stellar: "0x465eb8613fd6aab041ad92eef2abe72b2ae7e167" },
@@ -380,7 +380,7 @@ describe("curated on-chain supply paths", () => {
 
   it.each([
     { id: "yusd-yieldfi", chains: ["ethereum", "arbitrum", "base", "optimism", "sonic", "plume", "katana", "bsc", "avalanche", "plasma"], canonical: "ethereum" },
-    { id: "savusd-avant", chains: ["avalanche", "ethereum", "linea", "plasma", "berachain", "bsc", "monad", "katana", "megaeth", "sei", "stellar"],
+    { id: "savusd-avant", chains: ["avalanche", "ethereum", "linea", "plasma", "berachain", "bsc", "monad", "katana", "megaeth", "sei", "stellar", "base", "arbitrum"],
       mint: "savUSD-GBCSESJONU4FJGIRC4UTDHQFE43IL4U4I4HP5JKPKAJVNMQO76672MJJ", canonical: "avalanche", zero: ["katana"], endpoints: { megaeth: "https://mainnet.megaeth.com/rpc" } },
     { id: "cusdo-openeden", chains: ["ethereum", "base", "bsc", "solana", "klaytn"], mint: "BnANu5CtUogLqcvBNByJuwaRvRxNtVuDcAytwjsUUtqs" },
     { id: "susdai-usd-ai", chains: ["arbitrum", "ethereum", "base", "plasma", "solana", "arc", "xlayer", "ink"], mint: "sUSDai6Y3GxysDEtA9BVcEFTaog6UZpYUVxJiMhAKYE" },
@@ -402,6 +402,7 @@ describe("curated on-chain supply paths", () => {
       zero: ["hyperevm", "base"],
       endpoints: { plasma: "https://rpc.plasma.to", monad: "https://rpc.monad.xyz" } },
     { id: "idrt-rupiah-token", chains: ["ethereum", "bsc", "polygon"], prefer: true },
+    { id: "gldy-streamex", chains: ["base", "solana"], canonical: "base", mint: "GLDY1XzVxDQcByPySTcj3ZYhsV75oSMBvG23VNWHiESK", prefer: true },
     { id: "susdc-spark-v1", chains: ["ethereum", "arbitrum", "base", "optimism", "unichain"],
       zeroFlags: [true, true, true, true, true], endpoints: { unichain: "https://mainnet.unichain.org" } },
 
@@ -592,7 +593,7 @@ describe("hasRuntimeOnchainSupplyPath", () => {
 });
 
 
-it.each(["cusdo-openeden", "syzusd-yuzu", "susdc-spark", "syrupusdc-maple", "susdt-spark", "susds-sky", "sdai-sky", "scrvusd-curve", "xgld-unitas"])("covers every supply-reviewed deployment for %s and rejects a missing leg", (id) => {
+it.each(["cusdo-openeden", "syzusd-yuzu", "susdc-spark", "syrupusdc-maple", "susdt-spark", "svzchf-frankencoin", "susds-sky", "sdai-sky", "scrvusd-curve", "xgld-unitas"])("covers every supply-reviewed deployment for %s and rejects a missing leg", (id) => {
   const meta = TRACKED_META_BY_ID.get(id)!;
   const selected = selectCuratedAggregateOnchainSupplyProbeContracts(meta)!;
   expect(selected.map(({ contract }) => `${contract.chain}:${contract.address}`).sort()).toEqual(

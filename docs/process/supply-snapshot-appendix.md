@@ -1,6 +1,6 @@
 # Supply Snapshot — Review Evidence Appendix
 
-> **Agent navigation** — Start with the [supply contract](../supply-snapshot.md) and [ADR-8](../architecture.md#adr-8). Search by ticker, asset ID or issue number, or jump to [native supply](#native-supply-reviews), [provider perimeters](#provider-perimeters), [coverage](#coverage-reviews) ~27 KB or [chain dropouts](#chain-dropout-reviews).
+> **Agent navigation** — Start with the [supply contract](../supply-snapshot.md) and [ADR-8](../architecture.md#adr-8). Search by ticker, asset ID or issue number, or jump to [native supply](#native-supply-reviews), [provider perimeters](#provider-perimeters), [coverage](#coverage-reviews) ~20 KB or [chain dropouts](#chain-dropout-reviews).
 
 ## Using supply review evidence
 
@@ -63,6 +63,13 @@ sUSDai and MYRC are owner-approved native-stock preferences in `REVIEWED_ONCHAIN
 
 `usdfr-forest-road` retains normal CoinGecko-cap precedence; its dated disposition (alongside delisted assets from the same pass) is preserved in the [2026-11-04 disposition record](https://github.com/TokenBrice/pharos-watch/blob/6982c122e5e4bf9648cfc8d7dfb207f1aafa7d3f/docs/supply-snapshot.md#partition-divergence-dispositions--2026-11-04), deferred to [#1681](https://github.com/TokenBrice/pharos-watch/issues/1681) by the [#1682 owner decision](https://github.com/TokenBrice/pharos-watch/issues/1682#issuecomment-6469375968). These are evidence dispositions, not new preferences, permanent partition exclusions, inventory subtractions or historical restatements; existing absent-cap fallbacks and ratio-gated partition admission are unchanged. Do not add usdfr-forest-road vault shares or controller accrued liabilities to physical stock; vault custody remains within that stock.
 
+GLDY, savUSD, spUSDC, spUSDT and svZCHF, reviewed 2026-12-24 ([#2807](https://github.com/TokenBrice/pharos-watch/issues/2807), [#2813](https://github.com/TokenBrice/pharos-watch/issues/2813)). Pins: Ethereum 26699589, Base 74585485, Avalanche 103967326, X Layer 79338362, Arbitrum 536253838, Gnosis 49952094 and Optimism 161254318, between 10:16 and 10:37 UTC. Two RPC operators agreed on every read except Arbitrum and the Avalanche pool balance, which had one.
+
+- `gldy-streamex` (owner ruling DEC-20261224-1: supply comes from the chain). Base `totalSupply()` was 3,815.091237 against CoinGecko's 3,077.727598. Wallet `0x02f73759d8f097cbb9b32eb91f8ffa3f56f16257`, which has no code, held 2,567.545244, exactly the supply of the Solana mint at slot 485369317. The Base total is counted once and the Solana part gets its own row. Streamex has not confirmed the wallet's role.
+- `savusd-avant`. The CCIP pool held 30,594,940.318644007572367105 savUSD, equal to the wei to the sum of its eleven remote supplies once Base (3,777,633.84) and Arbitrum (0.902) are read. The Movement lock `0x3524609C4D8111d45aFC912bf1e1270Cd5A1bd85` (540.46) and Stellar's escrow are separate and stay inside the Avalanche row.
+- `susdc-spark`, `susdt-spark`. Shares were valued at the Ethereum price on every chain. One spUSDC was worth 1.045305 USDC on Ethereum, 1.034412 on Avalanche and 1.009416 on X Layer. One spUSDT was worth 1.041414 USDT on Ethereum, 1.015763 on Arbitrum and 1.015296 on X Layer. Each published total was about 0.2% to 0.7% too high.
+- `svzchf-frankencoin`. [Frankencoin's address list](https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/exports/address.config.ts) names vaults on Ethereum, Gnosis, Base and Optimism; only Ethereum was counted. Shares and rates were 825,625.0915 at 1.032666, 301,503.6140 at 1.042767, 9,741.2492 at 1.016230 and 870.6473 at 1.011283, or 1,177,772.55 ZCHF. Each remote runtime equals the verified Ethereum bytecode apart from the ZCHF and Savings addresses. Sourcify verifies the Gnosis vault; it does not list the Base and Optimism vaults.
+
 ### Fund and vault reviews
 
 sBOLD (`sbold-k3-capital`) carries the `economic-float-unreconciled` hold after its 2026-11-18 exploit: about 4.4e19 shares now claim about 4.5 BOLD, so its token stock is not an economic float. The row publishes withheld supply and cannot restore the pre-hold packet; remove the hold once K3 Capital restores the vault.
@@ -117,6 +124,8 @@ The eligible USDSC/Ethereum pair had 227,897.55 USDSC at Ethereum block 26408200
 
 **XAUT perimeter (2026-11-19; Pricing v6.96 fail-closed update).** Until [PR #2157](https://github.com/TokenBrice/pharos-watch/pull/2157), the scoped XAUT read never reached Tether's disclosure (Workers rejected its `redirect: "error"` option), so XAUT published DefiLlama's protocol cap (about $2.97B) with no token count. From the 2026-11-19 21:45:15 UTC sync it publishes `onchain-circulating-supply`: canonical Ethereum total supply minus the Tether treasury balance at a finalized block, reconciled to the issuer disclosure (749,423.564532 XAUT, about $2.71B). The `SUPPLY_PERIMETER_CHANGES` entry takes effect at that publication; the block's 21:29:59 UTC time is earlier evidence. The entry withholds XAUT's earlier anchors and is not market-wide. The step is a redefinition, not a redemption.
 
+**GHO on Avalanche and BtcUSD on Base (2026-12-24).** DefiLlama [PR #1064](https://github.com/DefiLlama/peggedassets-server/pull/1064) leaves out the GHO held by Aave's Avalanche GhoReserve `0x15f22f39FD7b3612840cF0De49b6f9C4879Aa642`. Avalanche block 103966976 reads 65,076,764.46 GHO in total and 45,000,000 in the reserve, so 20,076,764.46 circulate. [PR #1061](https://github.com/DefiLlama/peggedassets-server/pull/1061) counts BtcUSD on Base by the 848,505.45 BtcUSD locked in the Bifrost vault `0xD85EB87caB9041ad00764b95796702b1104F42D7`. Base still reports 3,734,259.07 (block 74583477) because the vault paid out about 2.89M on December 14 without a matching burn there. The whole supply is the 2,351,056.03 BtcUSD issued on Bifrost. Neither change is a dropout. The guard accepts Avalanche GHO between $15M and $26M and Base BtcUSD between $0.7M and $1.0M from the `changedAt` of their entries, which is the first publication of the lower totals.
+
 `marketWide` marks a redefinition large enough to break whole-market comparisons (GHO, about $429M); an entry without it (Quantoz USDQ and EURQ, about $1M each; Falcon USDf, about $163.6M, Ripio wPEN, about $9.4K, and Apyx apxUSD, about $18.8M, whose v6.80 reviewed gap-fill refusals take effect at their `changedAt`, 2026-11-13 23:00 UTC) withholds only its own asset's comparisons. GHO adoption is 2026-11-13 10:30 UTC (1794565800), matching v6.77 activation; the 08:03 UTC on-chain reads are earlier evidence, not adoption.
 
 ## Coverage reviews
@@ -127,41 +136,7 @@ On December 19, 2026, [CoinGecko](https://api.coingecko.com/api/v3/coins/freedom
 
 ### RWAUSDi price and circulation review
 
-**Reviewed 2026-11-10 (historical provenance; rwaUSDi delisted 2026-11-24 under listing policy 2.0).** While active, rwaUSDi retained the observed provider price and `navToken: false` ($1 was the reviewed denomination benchmark, not a permanent-par or redemption guarantee) and DefiLlama's already-USD list supply unchanged with no manual on-chain raise or holder subtraction. The catalog retains this historical 2026-11-10 review alongside the Policy 2.0 delisting record.
-
-| Question | Primary evidence | Decision / limitation |
-| --- | --- | --- |
-| Holder claim and accrual | [rwaUSDi product](https://docs.multipli.fi/rwausd/liquidity-classes-why-segmentation-by-design/rwausdi-the-institutional-credit-layer-for-tokenized-private-markets), [liquidity risk](https://docs.multipli.fi/risks/liquidity-and-redemption-risk): private credit, periodic pricing/NAV and scheduled exits | No rwaUSDi-specific permanent-par promise, price-accrual, rebasing or distribution mechanism established. Remove unsupported 1:1 redemption wording. Public rwaUSD/xToken mechanics concern different products. |
-| Terms | [Protocol terms](https://docs.multipli.fi/legal/protocol-terms-of-use), sections 7.1/7.4 | Disclaim value/redemption guarantees but name rwaUSD Units; context only, not exact rwaUSDi offering terms. |
-| NAV identity/history | [Issuer feed link](https://docs.multipli.fi/rwausd/chainlink-data-feed), [Chainlink feed](https://data.chain.link/feeds/monad/monad/rwausdi-nav): proxy `0xf72885b0c01fbc1e4db78187507576298ef7f6b9`, aggregator `0x45309f5786d09241ee4649e0753062415cfe16cc`, 18 decimals, daily heartbeat | At Monad block **121069410**, hash `0x8cf1ebb50fd3ae8c2b4f7854e19bf872f457e019a49609a1b210af12c3260087`, all 125 readable aggregator rounds were `1e18`, covering July 9–November 10. Latest update 2026-11-10 14:49:17 UTC. This is finite observed history, never proof of permanent par; no always-$1 NAV override. |
-| Current provider | [DefiLlama list](https://stablecoins.llama.fi/stablecoins?includePrices=true), [native detail 340](https://stablecoins.llama.fi/stablecoin/340), read November 10 | List: **$487,319,899.0858272**, price **$0.9997487274**, seven chains. Detail at 2026-11-10 00:00 UTC: **487,442,380 native units**. Both already include X Layer and Robinhood; preserve list USD units without multiplying by price. |
-| Narrower AFI perimeter | [Issuance feed](https://api.afiprotocol.xyz/por/multipli/rwaUSDi/issuance-parameters) | Five contracts, **479,782,100** units, `dollar_value: 1`. X Layer **3,720,140** plus Robinhood **3,940,140** equals the **7,660,280** difference. AFI does not explain these omissions; this is not a current DefiLlama omission. |
-| Deployment identity | Existing reviewed catalog/bridge identities; public pinned `owner()` reads below | All seven owners match Safe `0xf25c404c101d40d88b5dcd64b82583dbc918dd25`, supporting common issuer control rather than proof of public circulation. Ethereum/Base/Monad/Arbitrum/Pharos implementation: `0xec9c824543dd3d635c1d71029f385a6eba511dc0`; X Layer: `0x43a045f016848117c10a8d89cf99432d8112432c`; Robinhood: `0x9eb058189d7352e3e0986e3e21f6c998fbc41a22`. The current [issuer address page](https://docs.multipli.fi/technical-architecture/rwausd-contract-addresses) covers rwaUSD, so cannot independently verify rwaUSDi's whole perimeter. |
-| Disputed holders | Robinhood token's complete Transfer census through **110982973**: 31 logs, eleven nonzero wallets, balances reconcile **3,940,140**; six unlabelled EOAs hold **3,940,000**. The Safe holds zero on both disputed chains. | No reliable labels distinguish users from issuer inventory. X Layer limits public log queries to 100 blocks; explorer access failed, so its full holder census remains unavailable. Unknown circulation status cannot authorize an ADR-8 adjustment. |
-| Comparable modeling | USCC/USTB explicitly accrue per-share NAV and set `navToken`; BUIDL uses $1 NAV with distributions and no such flag | NAV-valued backing alone does not establish token-price accrual. Do not suppress depeg metrics using unproven mechanics. |
-
-Six-decimal `totalSupply()` observations around 2026-11-10 15:24 UTC sum to **487,442,380**. Pins are per-chain observations, not one atomic cross-chain state; header-hash rechecks matched on six chains, while Base's recheck failed and is not claimed verified.
-
-| Chain / public RPC | Token | Block | Native units |
-| --- | --- | ---: | ---: |
-| [Ethereum](https://ethereum-rpc.publicnode.com) | `0xa39986f96b80d04e8d7aeaaf47175f47c23fd0f4` | 26385390 | 151,666,376.486337 |
-| [Base](https://mainnet.base.org) | `0xd74fb32112b1ef5b4c428fead8da8d85a0019009` | 55669607 | 147,217,300.815046 |
-| [Monad](https://rpc.monad.xyz) | `0x650b616b46ff94000eb115926ab8393b90788d76` | 121069653 | 100,342,413.723855 |
-| [Arbitrum](https://arb1.arbitrum.io/rpc) | `0xa39986f96b80d04e8d7aeaaf47175f47c23fd0f4` | 523016492 | 77,345,868.974762 |
-| [X Layer](https://rpc.xlayer.tech) | `0x3b274e3fe48e34f032920f766f750bdeafd80068` | 75555208 | 3,720,140 |
-| [Robinhood](https://rpc.mainnet.chain.robinhood.com) | `0x9000123cb195804f35cee9553e2596978227910f` | 110982973 | 3,940,140 |
-| [Pharos](https://rpc.pharos.xyz) | `0xa39986f96b80d04e8d7aeaaf47175f47c23fd0f4` | 22665760 | 3,210,140 |
-
-The six largest Robinhood holders at block **110982973** had no deployed code and no established public identity; EOA status does not distinguish customers from issuer-controlled accounts. Their observed balances were:
-
-| Address | Native units |
-| --- | ---: |
-| `0xb24f7575f16798b6289ebed033061ea554981b2e` | 1,000,000 |
-| `0x2efebeb937d23e3e9bfaae5abf32c866abd5720b` | 750,000 |
-| `0x7f80976babe3f38fa26b07a6cadb67a401d5dc66` | 740,000 |
-| `0x6b744952c0ade0f8b2ea6a786506801a6d03df32` | 720,000 |
-| `0xba562366b26ffaf4c06f163004a2cb75aa5f8f0c` | 620,000 |
-| `0xf0e0c4a36aa57f1dfe17a97e5efe0ed30def00b1` | 110,000 |
+The 2026-11-10 review of rwaUSDi, delisted 2026-11-24 under listing policy 2.0, is preserved in the [review record](https://github.com/TokenBrice/pharos-watch/blob/6576c919cc7ac5b4de30202b0586713aea155312/docs/process/supply-snapshot-appendix.md#rwausdi-price-and-circulation-review). It kept DefiLlama's list supply unchanged, with no on-chain raise or holder subtraction.
 
 ### Wrapped M
 
@@ -267,6 +242,8 @@ The December 12 review used Ethereum `eth_call` for `totalSupply()` at the follo
 **DOLA circulating perimeter (Pricing v7.5).** DefiLlama excludes unborrowed FiRM market liquidity, anDOLA and Fed farmer inventory from circulating DOLA. A pinned Ethereum read at block 26,526,483 found 133,493,118.24 DOLA gross and 76,167,245.62 held by FiRM markets and anDOLA. The remainder, 57,325,872.62 DOLA, matches [Inverse's circulation endpoint](https://www.inverse.finance/api/dola/circulating-supply) and corroborates [DefiLlama's revised perimeter](https://github.com/DefiLlama/peggedassets-server/pull/1036). The provisional cutover is 2026-11-30 at 12:00 UTC. The reviewed release requires an observed Ethereum value of $47M–$63M that passes the fill-price check. A collapse that fails either check stays on the guard’s quarantine path. Comparisons that cross the asset-scoped cutover are withheld.
 
 **Hylo, December 12, 2026.** Finalized Solana mint reads at slots 480366400 and 480366800 bracket a net supply fall of 9,058,787.057755 hyUSD. The [gross Earn Pool burn](https://x.com/hylo_so/status/2131576257728991546) measures a different flow. Slot 480695318 and [DefiLlama detail 302](https://stablecoins.llama.fi/stablecoin/302) agree on 6,413,645.050022 tokens. The dated Solana review accepts only the provider’s observed USD value within the reviewed range around the $4.30M list observation and $0.65–$0.77 secondary prices. It supplies no fallback amount.
+
+**eUSD on Base, December 22, 2026.** [One transaction](https://basescan.org/tx/0x9647328ff755fbfaab76c0efc94ae99841a720a02d0742416c2c290d19814bda) burned 3,194,979.08 eUSD at Base block 73884489 (19:21:13 UTC), leaving 2,335,057.18. The provider still listed $5.53M at 21:01 UTC, so the guard held a level the chain had already left. Two RPC operators read 2,335,057.18 at block 73914448 (21:01:05 UTC) and at block 74583477 on December 24. The dated review accepts the provider's Base row between $2.0M and $2.7M.
 
 ### Baseline recovery
 
