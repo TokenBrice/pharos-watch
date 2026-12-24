@@ -15,6 +15,8 @@ import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import type { V9LaneIncidentClosureFailure } from "@shared/types/safety-score-v9-facts";
 import type { V9ReserveCompositionAdmission } from "@shared/types/safety-score-v9-public";
 import { createV9ControlExecutionScopeRootReuse } from "@shared/types/safety-score-v9-control-scope";
+import { MECHANISM_OVERLAY_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
+import { parseIsoDateOrUtcInstantSec } from "@shared/types/date-primitives";
 import { type SafetyScoreV9FactSetExtensionV2 } from "./fact-set";
 import { admitSafetyScoreV9ExtensionAsset, quarantinedSafetyScoreV9ExtensionAsset } from "./fact-set-schema";
 import { toErrorMessage } from "@shared/lib/error-utils";
@@ -22,7 +24,7 @@ import { createReviewedAssetRegistry, ReviewedRegistryEntryError } from "@shared
 import { SafetyScoreV9ReviewedTransferFactSchema } from "@shared/types/safety-score-v9-transfer-overlays";
 import { controlCanCarryKnownStatus } from "./fact-set-control";
 import { hydrateSafetyScoreV9ShockCoverageAsset, validateSafetyScoreV9ShockRegistryAsset } from "./extension-shock";
-import { buildSafetyScoreV9MechanismReview, MECHANISM_REVIEW_OVERLAYS, renewLapsedMechanismOverlay, renewLapsedReviewDate, type V9MechanismOverlayReader, getSafetyScoreV9MechanismExitFacts, getSafetyScoreV9MechanismComponentEvidence, getSafetyScoreV9MechanismOverlayEvidence, getSafetyScoreV9MechanismReviewGapDisposition, getSafetyScoreV9MechanismReviewedUnavailableComponents, hasAdmittedSafetyScoreV9NativeFamily, SAFETY_SCORE_V9_MECHANISM_REVIEW_OVERLAYS_DIGEST } from "./extension-mechanism";
+import { buildSafetyScoreV9MechanismReview, MECHANISM_REVIEW_OVERLAYS, renewLapsedMechanismOverlay, renewLapsedReview, type V9MechanismOverlayReader, getSafetyScoreV9MechanismExitFacts, getSafetyScoreV9MechanismComponentEvidence, getSafetyScoreV9MechanismOverlayEvidence, getSafetyScoreV9MechanismReviewGapDisposition, getSafetyScoreV9MechanismReviewedUnavailableComponents, hasAdmittedSafetyScoreV9NativeFamily, SAFETY_SCORE_V9_MECHANISM_REVIEW_OVERLAYS_DIGEST } from "./extension-mechanism";
 import { addSafetyScoreV9IncidentEvidence, addSafetyScoreV9NegativeIncidentEvidence, getSafetyScoreV9NegativeIncidentReviews, laneContributorProviderKeys, routeSafetyScoreV9NegativeIncidentReviews, getSafetyScoreV9ReviewedIncidents, routeSafetyScoreV9ControlIncidents, SAFETY_SCORE_V9_INCIDENT_REVIEWS_DIGEST, type LaneIncidentCertificateView, type LaneRouteAuthority } from "./extension-incidents";
 import { getSafetyScoreV9WrapperAllocationReview, getSafetyScoreV9WrapperLocalReviews, SAFETY_SCORE_V9_WRAPPER_ALLOCATION_REVIEWS_DIGEST, SAFETY_SCORE_V9_WRAPPER_LOCAL_REVIEWS_DIGEST } from "./extension-wrapper-reviews";
 import { computeSafetyScoreV9ReviewedTransferFactsDigest, getSafetyScoreV9ReviewedTransferFact, type SafetyScoreV9ReviewedTransferFact } from "./extension-transfer";
@@ -34,7 +36,7 @@ import { normalizeSafetyScoreV9CompilerInput, type SafetyScoreV9CompilerInput } 
 import { safetyScoreV9ChainRows, safetyScoreV9ChainSupplySourceGenerationId } from "./supply-attribution";
 import { adaptBridgeReview } from "./extension-bridge";
 import { adaptOracleReview } from "./extension-oracle";
-import { addReserveClassificationEvidence, addReviewedStaticReserveEvidence, buildReviewedReserveClassifications, buildSafetyScoreV9ReviewedAuditedFallbackReserveRows, buildSafetyScoreV9ReviewedCuratedFallbackReserveRows, buildSafetyScoreV9ReviewedStandaloneReserveRows, buildSafetyScoreV9ReviewedStaticReserveRows, isAgeOnlyRejection, resolveReserveAdmissionInDate, resolveReviewedReserveAdmission } from "./extension-reserves";
+import { addReserveClassificationEvidence, addReviewedStaticReserveEvidence, buildReviewedReserveClassifications, buildSafetyScoreV9ReviewedAuditedFallbackReserveRows, buildSafetyScoreV9ReviewedCuratedFallbackReserveRows, buildSafetyScoreV9ReviewedStandaloneReserveRows, buildSafetyScoreV9ReviewedStaticReserveRows, compositionLapsedAtSec, isAgeOnlyRejection, resolveReserveAdmissionInDate, resolveReviewedReserveAdmission } from "./extension-reserves";
 import { ReviewEvidenceBuilder } from "@shared/lib/safety-score-v9/review-evidence";
 import { sha256HexFromUtf8Chunks } from "../hash";
 import { boundedObservedAt, confidenceForResearch, maximumObservedAt, type ExtensionAsset, type V9ExtensionRegistryMeta } from "./extension-shared";
@@ -151,35 +153,37 @@ function withdrawnReviewedReserveCeilingMarker(
   return marker && { ...marker, withdrawn: true };
 }
 
-const BACKING_REVIEW_KINDS = ["archetype", "mechanism", "reserve"] as const;
-type BackingReviewKind = (typeof BACKING_REVIEW_KINDS)[number];
+/** A reserve classification is still current when it is exactly as old as its budget. */
+const RESERVE_CLASSIFICATION_LAPSE_AGE_SEC =
+  V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.reviewedReserveClassificationMaxAgeSec + 1;
 
 /**
- * A review can lapse beside one that already had, so a coin's in-date readings
- * cover every way to leave some of its lapsed reviews lapsed and read the rest
- * in date. Each is named by the kinds it leaves lapsed.
+ * The instants up to the clock at which one of the coin's backing reviews
+ * lapsed for age alone, oldest first. Reading the coin as it stood just before
+ * each of them covers every state it was published in, so a review that lapses
+ * after others cannot bring those back.
  */
-function keptLapsedCombinations(lapsed: readonly BackingReviewKind[]): string[] {
-  return lapsed.reduce<string[][]>((sets, kind) => [...sets, ...sets.map((set) => [...set, kind])], [[]])
-    .slice(0, -1).map((set) => set.join("+"));
+function backingLapseTimes(
+  { mechanismArchetypeReview, reserveReview }: V9ExtensionRegistryMeta,
+  overlay: ReturnType<V9MechanismOverlayReader["get"]>, compositionLapsedAt: number | undefined, clockSec: number,
+): number[] {
+  const mechanismReviews = [mechanismArchetypeReview, overlay, ...Object.values(overlay?.components ?? {}).map(({ review }) => review)];
+  const lapses = [
+    ...mechanismReviews.map((review) => review && parseIsoDateOrUtcInstantSec(review.reviewedAt) + MECHANISM_OVERLAY_MAX_AGE_SEC),
+    reserveReview && parseIsoDateOrUtcInstantSec(reserveReview.reviewedAt) + RESERVE_CLASSIFICATION_LAPSE_AGE_SEC,
+    compositionLapsedAt,
+  ];
+  return [...new Set(lapses.filter((lapse) => lapse !== undefined && lapse <= clockSec) as number[])].sort((left, right) => left - right);
 }
 
-/** Same object unless a reserve or archetype review of these kinds lapsed for age alone; then it is dated inside its budget. */
-function renewLapsedBackingReviews(
-  meta: V9ExtensionRegistryMeta, clockSec: number, kinds: ReadonlySet<BackingReviewKind>,
-): V9ExtensionRegistryMeta {
-  const { mechanismOverlayMaxAgeSec, reviewedReserveClassificationMaxAgeSec } =
-    V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry;
+/** The archetype and reserve reviews that lapsed for age alone at or after `sinceSec`, dated inside their budget. */
+function renewLapsedBackingReviews(meta: V9ExtensionRegistryMeta, clockSec: number, sinceSec: number): V9ExtensionRegistryMeta {
   const { mechanismArchetypeReview, reserveReview } = meta;
-  const archetypeReviewedAt = mechanismArchetypeReview && kinds.has("archetype")
-    ? renewLapsedReviewDate(mechanismArchetypeReview.reviewedAt, mechanismOverlayMaxAgeSec, clockSec) : mechanismArchetypeReview?.reviewedAt;
-  const reserveReviewedAt = reserveReview && kinds.has("reserve")
-    ? renewLapsedReviewDate(reserveReview.reviewedAt, reviewedReserveClassificationMaxAgeSec, clockSec) : reserveReview?.reviewedAt;
-  if (archetypeReviewedAt === mechanismArchetypeReview?.reviewedAt && reserveReviewedAt === reserveReview?.reviewedAt) return meta;
   return {
     ...meta,
-    ...(mechanismArchetypeReview && { mechanismArchetypeReview: { ...mechanismArchetypeReview, reviewedAt: archetypeReviewedAt! } }),
-    ...(reserveReview && { reserveReview: { ...reserveReview, reviewedAt: reserveReviewedAt! } }),
+    ...(mechanismArchetypeReview && {
+      mechanismArchetypeReview: renewLapsedReview(mechanismArchetypeReview, MECHANISM_OVERLAY_MAX_AGE_SEC, clockSec, sinceSec) }),
+    ...(reserveReview && { reserveReview: renewLapsedReview(reserveReview, RESERVE_CLASSIFICATION_LAPSE_AGE_SEC, clockSec, sinceSec) }),
   };
 }
 
@@ -188,11 +192,9 @@ function renewLapsedBackingReviews(
  * age is cured: a renewed composition keeps its date and its budget is
  * stretched to its current age.
  */
-function inDateBackingInputs(
-  asset: ExtensionAsset, clockSec: number, kinds: ReadonlySet<BackingReviewKind>,
-): NonNullable<ExtensionAsset["inDateBackings"]>[number] {
+function inDateBackingInputs(asset: ExtensionAsset, clockSec: number): NonNullable<ExtensionAsset["inDateBackings"]>[number] {
   if (asset.admissionQuarantine !== undefined) throw new Error(asset.admissionQuarantine.message);
-  const compositionKeys = new Set(!kinds.has("reserve") ? [] : asset.componentEvidence
+  const compositionKeys = new Set(asset.componentEvidence
     .filter(({ componentKey }) => componentKey === "reviewed-static-reserves").flatMap(({ evidenceKeys }) => evidenceKeys));
   return {
     archetype: asset.archetype,
@@ -222,8 +224,6 @@ export interface BuildSafetyScoreV9BaselineExtensionOptions {
   readNegativeIncidentReviews?: typeof getSafetyScoreV9NegativeIncidentReviews;
   /** Injected mechanism overlays; omitted reads the shared reviewed registry. */
   mechanismOverlays?: V9MechanismOverlayReader;
-  /** Internal: this source reads lapsed backing reviews of these kinds as if in date, to price the ceiling of the published reading. */
-  inDateReviewKinds?: ReadonlySet<BackingReviewKind>;
   /**
    * Evaluation inputs of the v10.39 lane closure, loaded by the publication
    * runner: the admitted certificate chain per lane (only `current` reads are
@@ -282,7 +282,8 @@ export interface SafetyScoreV9BaselineExtensionSource {
   extension: SafetyScoreV9FactSetExtensionV2;
   /** The selected registry stays local to compilation and never enters the extension wire format. */
   readonly metaById: ReadonlyMap<string, V9ExtensionRegistryMeta>;
-  assets(ids?: readonly string[]): IterableIterator<ExtensionAsset>;
+  /** `inDateSinceSec` is internal: backing reviews that lapsed at or after it read as if in date, to price the ceiling of the published reading. */
+  assets(ids?: readonly string[], inDateSinceSec?: number): IterableIterator<ExtensionAsset>;
 }
 
 /** Rebuild asset-local overlays per traversal; retain only the shared dependency graph. */
@@ -313,34 +314,14 @@ export function createSafetyScoreV9BaselineExtensionSource(
   const clockSec = fixedInput.clockSec;
   const asOfDate = new Date(clockSec * 1_000).toISOString().slice(0, 10);
   const activeIds = new Set(fixedInput.activeAssetIds);
-  const mechanismOverlays = options.mechanismOverlays ?? MECHANISM_REVIEW_OVERLAYS;
-  const { inDateReviewKinds } = options;
-  const readsReservesInDate = inDateReviewKinds?.has("reserve") === true;
-  const inDateSources = new Map<string, SafetyScoreV9BaselineExtensionSource>();
-  const readBackingInDate = (assetId: string, keptLapsed: string) => {
-    const kinds = new Set(BACKING_REVIEW_KINDS.filter((kind) => !keptLapsed.split("+").includes(kind)));
-    const source = inDateSources.get(keptLapsed) ?? createSafetyScoreV9BaselineExtensionSource(fixedInput, {
-      ...options,
-      registryFingerprint: localRegistryFingerprint,
-      onReserveCompositionRejected: undefined,
-      inDateReviewKinds: kinds,
-      metaById: new Map([...metaById].map(([id, meta]) => [id, renewLapsedBackingReviews(meta, clockSec, kinds)])),
-      mechanismOverlays: !kinds.has("mechanism") ? mechanismOverlays : { get(id) {
-        const overlay = mechanismOverlays.get(id);
-        return overlay && renewLapsedMechanismOverlay(overlay, clockSec);
-      } },
-    });
-    inDateSources.set(keptLapsed, source);
-    const [asset] = source.assets([assetId]);
-    return inDateBackingInputs(asset!, clockSec, kinds);
-  };
+  const reviewedOverlays = options.mechanismOverlays ?? MECHANISM_REVIEW_OVERLAYS;
   const preparedById = new Map<string, PreparedDependency>();
   const dependencyAdmissionErrors = new Map<string, unknown>();
   for (const assetId of fixedInput.activeAssetIds) {
     const meta = metaById.get(assetId);
     if (!meta) throw new Error(`Safety Score v9 baseline extension has no registry metadata for ${assetId}`);
     try {
-      preparedById.set(assetId, prepareDependency(meta, fixedInput.liveReserveMap[assetId], activeIds, clockSec, fixedInput, readsReservesInDate));
+      preparedById.set(assetId, prepareDependency(meta, fixedInput.liveReserveMap[assetId], activeIds, clockSec, fixedInput));
     } catch (error) {
       dependencyAdmissionErrors.set(assetId, error);
     }
@@ -444,7 +425,7 @@ export function createSafetyScoreV9BaselineExtensionSource(
   const assetIds = options.assetIds === undefined
       ? fixedInput.activeAssetIds
       : fixedInput.activeAssetIds.filter((assetId) => options.assetIds!.has(assetId));
-  return { extension, metaById, *assets(ids = assetIds) {
+  const source: SafetyScoreV9BaselineExtensionSource = { extension, metaById, *assets(ids = assetIds, inDateSinceSec) {
     for (const assetId of ids) {
       const reuseScopeRoot = createV9ControlExecutionScopeRootReuse();
       // Asset-local admission boundary (R8): a curation, adapter, or
@@ -463,8 +444,10 @@ export function createSafetyScoreV9BaselineExtensionSource(
         // Materialize lazy reviewed fields once for this asset's helper chain.
         // Do not retain this view in metaById: decoded profiles must be released
         // after asset admission rather than accumulating across the cohort.
-        const meta = { ...metaById.get(assetId)! };
-        const prepared = preparedById.get(assetId)!;
+        const reviewedMeta = { ...metaById.get(assetId)! };
+        const meta = inDateSinceSec === undefined ? reviewedMeta : renewLapsedBackingReviews(reviewedMeta, clockSec, inDateSinceSec);
+        const prepared = inDateSinceSec === undefined ? preparedById.get(assetId)!
+          : prepareDependency(meta, fixedInput.liveReserveMap[assetId], activeIds, clockSec, fixedInput, inDateSinceSec);
         const cycle = cycleByAsset.get(assetId);
         const dependencies: NonNullable<ExtensionAsset["dependencies"]> = {
           ...prepared.dependency,
@@ -503,12 +486,13 @@ export function createSafetyScoreV9BaselineExtensionSource(
         // attribution reads the same admission result the optional diagnostic
         // publishes, whether or not the diagnostic is requested.
         let reserveRejection: V9ReserveCompositionAdmission | undefined;
-        const reserveAdmissionInput = { meta, clockSec, fixedInput, liveReserveRows: liveReserves };
-        const reviewedReserveAdmission = readsReservesInDate
-          ? resolveReserveAdmissionInDate(reserveAdmissionInput)
-          : resolveReviewedReserveAdmission({
-              ...reserveAdmissionInput, onRejected: (diagnostic) => { reserveRejection = diagnostic; },
-            });
+        const reviewedReserveAdmission = resolveReserveAdmissionInDate({
+          meta,
+          clockSec,
+          fixedInput,
+          liveReserveRows: liveReserves,
+          onRejected: (diagnostic) => { reserveRejection = diagnostic; },
+        }, inDateSinceSec);
         const reviewedStaticReserveRows = reviewedReserveAdmission.projected;
         const reserveRows = reviewedStaticReserveRows?.rows ?? liveReserves;
         admissionPath = "reserveBoundFacts";
@@ -533,6 +517,10 @@ export function createSafetyScoreV9BaselineExtensionSource(
         admissionPath = "wrapperLocalReviews";
         const wrapperLocalReviews = getSafetyScoreV9WrapperLocalReviews(assetId);
         admissionPath = "mechanismRiskReview";
+        const reviewedOverlay = reviewedOverlays.get(assetId);
+        const overlay = inDateSinceSec === undefined ? reviewedOverlay
+          : reviewedOverlay && renewLapsedMechanismOverlay(reviewedOverlay, clockSec, inDateSinceSec);
+        const mechanismOverlays: V9MechanismOverlayReader = { get: () => overlay };
         const assurance: { source?: "report" | "overlay" } = {};
         const mechanismRiskReview = buildSafetyScoreV9MechanismReview(
           fixedInput, meta, archetype, (source) => { assurance.source = source; }, mechanismOverlays,
@@ -805,12 +793,9 @@ export function createSafetyScoreV9BaselineExtensionSource(
         admissionPath = "retainedRoutes";
         const retainedRoutes = buildSafetyScoreV9RetainedRoutes(fixedInput, assetId);
         admissionPath = "inDateBackings";
-        const overlay = mechanismOverlays.get(assetId);
-        const lapsedKinds = inDateReviewKinds !== undefined ? [] : BACKING_REVIEW_KINDS.filter((kind) =>
-          kind === "mechanism" ? overlay !== undefined && renewLapsedMechanismOverlay(overlay, clockSec) !== overlay
-            : (kind === "reserve" && compositionLapse !== undefined) || renewLapsedBackingReviews(meta, clockSec, new Set([kind])) !== meta);
-        const inDateBackings = lapsedKinds.length === 0 ? []
-          : keptLapsedCombinations(lapsedKinds).map((keptLapsed) => readBackingInDate(assetId, keptLapsed));
+        const inDateBackings = inDateSinceSec !== undefined ? []
+          : backingLapseTimes(meta, overlay, compositionLapsedAtSec(reserveRejection), clockSec)
+              .map((sinceSec) => inDateBackingInputs([...source.assets([assetId], sinceSec)][0]!, clockSec));
         const extensionAsset = admitSafetyScoreV9ExtensionAsset({
           assetId,
           assetIssuerKey,
@@ -886,7 +871,7 @@ export function createSafetyScoreV9BaselineExtensionSource(
             : null,
           ...reviewedEvidence,
         }, clockSec, reuseScopeRoot, (asset) => hydrateSafetyScoreV9ShockCoverageAsset(asset, clockSec));
-        if (reserveRejection) options.onReserveCompositionRejected?.(assetId, reserveRejection);
+        if (reserveRejection && inDateSinceSec === undefined) options.onReserveCompositionRejected?.(assetId, reserveRejection);
         yield extensionAsset;
       } catch (error) {
         yield quarantinedSafetyScoreV9ExtensionAsset(admitted, assetId, {
@@ -897,4 +882,5 @@ export function createSafetyScoreV9BaselineExtensionSource(
       }
     }
   } };
+  return source;
 }

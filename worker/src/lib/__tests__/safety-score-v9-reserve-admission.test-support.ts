@@ -9,6 +9,10 @@
  */
 
 import type { ReserveSlice } from "@shared/types/reserves";
+import { parseIsoDateOrUtcInstantSec } from "@shared/types/date-primitives";
+import { ECONOMIC_PARTITION_V1 } from "@shared/lib/safety-score-v9/economic-partition";
+import { MECHANISM_OVERLAY_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
+import { MECHANISM_REVIEW_OVERLAYS } from "../safety-score-v9/extension-mechanism";
 import type { V9ExtensionRegistryMeta } from "../safety-score-v9/extension";
 import { buildSafetyScoreV9Candidate } from "../safety-score-v9/candidate";
 import { makeV9FixedInput } from "../../test-helpers/v9-fixed-input";
@@ -19,6 +23,13 @@ import { normalizeSafetyScoreV9CompilerInput } from "../safety-score-v9/native-i
 export function compileFullRegistryCards() {
   const fixedInput = normalizeSafetyScoreV9CompilerInput(createNativeSafetyScoreV9FullRegistryInput());
   return buildSafetyScoreV9Candidate({ fixedInput, publishedAtSec: fixedInput.clockSec }).candidate.cards;
+}
+
+// None for an economic partition, which needs captured supply.
+export function mechanismLapseTimes(id: string): Set<number> {
+  const overlay = id in ECONOMIC_PARTITION_V1.inventoryByAsset ? undefined : MECHANISM_REVIEW_OVERLAYS.get(id);
+  const reviews = overlay ? [overlay, ...Object.values(overlay.components).flatMap(({ review }) => review ?? [])] : [];
+  return new Set(reviews.map(({ reviewedAt }) => Math.floor(parseIsoDateOrUtcInstantSec(reviewedAt)) + MECHANISM_OVERLAY_MAX_AGE_SEC));
 }
 
 export const LIVE_RESERVES_CONFIG: NonNullable<V9ExtensionRegistryMeta["liveReservesConfig"]> = {
@@ -196,7 +207,7 @@ export function compileCeilingCard(meta: V9ExtensionRegistryMeta, clockSec: numb
       ? reserveRows.reduce((sum, row) => sum + (row.score === null ? 0 : row.score * row.effectiveWeight), 0) / weight
       : Number.NaN;
   }
-  return { card, facts: result.compiledFacts.assets[0]!, components, reserves,
+  return { card, backing: result.evaluatedSet.assets[0]!.backing.score, facts: result.compiledFacts.assets[0]!, components, reserves,
     residual: components.find((row) => row.key.startsWith("reserve:unclassified-residual")) };
 }
 

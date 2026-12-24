@@ -1881,7 +1881,7 @@ const V9AssetFactsV3ObjectSchema = z
     expiredReviewedAdmittedReserveScore: z.number().finite().min(0).max(100).optional(),
     // Backing facts read as if a mechanism review, reserve classification or
     // reserve composition that lapsed for age alone were still in date, one
-    // reading per combination of lapsed kinds. They only price a ceiling on the
+    // reading per lapse, oldest first. They only price a ceiling on the
     // published Backing and keep its parent cap: never evidence, an exposure or
     // a dependency edge. Their evidence IDs resolve to nothing here.
     inDateBackings: z.array(z.object({
