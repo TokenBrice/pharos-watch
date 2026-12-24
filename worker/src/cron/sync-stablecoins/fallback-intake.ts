@@ -170,8 +170,9 @@ export async function overlayFallbackCuratedAggregateSupply(
     if (isKinesisWrapperSupplyId(asset.id) && !isKinesisWrapperSupplyCutoverActive(asset.id, Math.floor(Date.now() / 1000))) continue;
     const meta = WORKER_ACTIVE_META_BY_ID.get(String(asset.id));
     if (!meta) continue;
-    if (isPinnedNativeSharesWorkflow(meta)) {
+    if (isPinnedNativeSharesWorkflow(meta) || meta.id === "susd-solayer") {
       // Pinned-native-shares workflows never inherit a CoinGecko outage cap; restore an eligible native packet or withhold.
+      // Solayer sUSD neither: its raw stock is worth the fixed payout, which this lane does not read.
       Object.assign(asset, restorePreferredNativeSupply(asset, previousAssetsById?.get(meta.id), Math.floor(Date.now() / 1000)));
       continue;
     }

@@ -19,6 +19,7 @@ import type { PeggedAsset } from "../enrich-prices";
 import { buildZephyrProtocolPeggedAsset, fetchZephyrProtocolStats } from "../zephyr-zsd";
 import { fetchHiveHbdProtocolSupply } from "../../reserve-adapters/hive-hbd-protocol";
 import { getFreshSingleSourceNavParentId, resolveVaultNavSupplyPrice } from "../../../lib/authoritative-price-sources";
+import { fetchSusdSolayerNavPrice } from "../../../lib/authoritative-price-sources/susd-solayer";
 import { buildPriceReasonablenessOptions, buildPriceValidationContext, isReasonablePrice } from "../../../lib/price-validation";
 import { resolveContractFillLineageGroup, validatePublishedAssetPrice } from "../../../lib/price-publish-policy";
 import { buildPreviousTrustedPriceLookup } from "../pricing";
@@ -314,7 +315,11 @@ export async function fetchFiatCoinGeckoTokens(
             );
           }
         }
-        const priceForSupply = navLikeAsset
+        // Solayer pays a fixed USDC amount per raw token; market quotes are per displayed token and count the
+        // accrual again. Without the payout the row is restored or withheld, never valued at a quote.
+        const payout = meta.id === "susd-solayer"
+          ? await fetchSusdSolayerNavPrice({ assetsById: new Map(), chainRpcs }, signal) : undefined;
+        const priceForSupply = payout !== undefined ? payout?.price : navLikeAsset
           ? priceResolution?.price ?? navSupplyPrice
           : priceResolution?.price ?? pegReferencePrice ?? usdPegDefault;
 
@@ -449,7 +454,7 @@ export async function fetchFiatCoinGeckoTokens(
           circulatingNative,
           valuationPriceUsd: circulatingNative == null ? null : supplyValuationPrice,
           valuationObservedAtSec: circulatingNative == null ? null
-            : priceResolution ? priceResolution.observedAt : navSupplyObservedAt,
+            : payout ? payout.observedAt : priceResolution ? priceResolution.observedAt : navSupplyObservedAt,
           ...(supplySource === "coingecko-fallback" ? getCoinGeckoCapQuantity(meta, cgData[meta.geckoId!], mcap,
             supplyObservedAt, previousTrustedPrices.get(meta.id)) : {}),
           circulatingPrevDay: null,

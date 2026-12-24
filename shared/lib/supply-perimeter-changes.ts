@@ -34,7 +34,7 @@ export const MARKET_PERIMETER_MARKERS: readonly MarketPerimeterMarker[] = [
 ] as const;
 
 /**
- * One clock for the seven entries first published by the 2026-12-24 release (#2807, #2813). Provisional: set it before
+ * One clock for the eight entries first published by the 2026-12-24 release (#2340, #2807, #2813). Provisional: set it before
  * the merge, then to the first production publication. A clock later than the deploy shows the wider supply as growth;
  * one from an earlier UTC day than the deploy counts a daily row of the old quantity as new.
  */
@@ -478,6 +478,15 @@ export const SUPPLY_PERIMETER_CHANGES = [
     changedAt: RELEASE_2026_12_24_CHANGED_AT,
     chainIds: ["avalanche", "base", "arbitrum", "stellar"],
     evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
+    marketWide: false,
+  },
+  // Solayer sUSD (#2340): DefiLlama's 713,984 multiplied the displayed supply, which already holds the accrual, by a
+  // price that holds it too. The raw supply times the program's fixed payout is about 624,333 USD (-12.6%).
+  {
+    stablecoinId: "susd-solayer",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["solana"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2340",
     marketWide: false,
   },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude

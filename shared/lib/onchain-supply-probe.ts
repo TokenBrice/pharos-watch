@@ -799,6 +799,14 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     requireStateClock: true,
     aggregateContracts: [{ chain: "bsc" }],
   },
+  // Reviewed 2026-12-24 (#2340, owner ruling DEC-20261224-2): Solana is the only register. Finalized
+  // slot 485437365 read 544,022.296328 raw sUSD; the wallet multiplier shows 642,707.722307. The sunset
+  // pays 1.147624 USDC per raw token, so fiat-cg values this stock at that payout, never at a quote.
+  "susd-solayer": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [{ chain: "solana" }],
+  },
   // Reviewed 2026-11-04 (D12): Base vault stock backs the two OFT spokes.
   // https://docs.yieldpoint.io/protocol/architecture/contracts.md
   "uty-xsy": {
