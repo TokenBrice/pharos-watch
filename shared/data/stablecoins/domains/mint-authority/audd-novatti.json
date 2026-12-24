@@ -51,16 +51,16 @@
           "ethereum:0x4cce605ed955295432958d8951d0b176c10720d5"
         ],
         "chain": "ethereum",
-        "observedAt": "2026-12-16",
-        "observedBlock": 26644213,
+        "observedAt": "2026-12-24",
+        "observedBlock": 26700032,
         "directMintAbility": "direct",
         "canRaiseCap": true,
         "executionScope": {
           "controllerDeployment": "ethereum:0x4cce605ed955295432958d8951d0b176c10720d5",
-          "reviewedAt": "2026-12-16",
-          "observedAt": "2026-12-16",
-          "expiresAt": "2027-01-15",
-          "reviewer": "Pharos #945 Wave B renewal 2026-12-16",
+          "reviewedAt": "2026-12-24",
+          "observedAt": "2026-12-24",
+          "expiresAt": "2027-01-23",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "confidence": "partial",
           "sources": [
             {
@@ -68,21 +68,21 @@
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc6114a25f69c8115b1778c1c301efa9bd7154e72"
             },
             {
-              "label": "Pinned finalized ethereum block 26644213 (2026-12-16T16:54:47Z, hash 0x4e8a61638a1da4ac2c401990d0d000279ce26788c3a2af7dbed4174cac9befa2): 9 signatories, thresholds [1,3], owner, proxy implementation and admin, and runtime SHA-256 e22b... unchanged",
-              "url": "https://etherscan.io/block/26644213"
+              "label": "Pinned finalized ethereum block 26700032 (2026-12-24T11:47:35Z, hash 0x89db6a16df1210c4f97a001d2e657e5b3eb8b7a493b9bae1c135e8704eca6f5d): 9 signatories, thresholds [1,3], owner, proxy implementation and admin, swap() caller, and runtime SHA-256 e22b... unchanged",
+              "url": "https://etherscan.io/block/26700032"
             }
           ],
           "pin": {
-            "position": "26644213",
-            "hash": "0x4e8a61638a1da4ac2c401990d0d000279ce26788c3a2af7dbed4174cac9befa2",
+            "position": "26700032",
+            "hash": "0x89db6a16df1210c4f97a001d2e657e5b3eb8b7a493b9bae1c135e8704eca6f5d",
             "runtimeIdentity": "ethereum:0xc6114a25f69c8115b1778c1c301efa9bd7154e72",
-            "signerIdentity": "getSignatoryList/getThresholds at ethereum:26644213; native mint 3-of-9"
+            "signerIdentity": "getSignatoryList/getThresholds at ethereum:26700032; native mint 3-of-9"
           },
           "observedState": {
-            "position": "26644213",
-            "hash": "0x4e8a61638a1da4ac2c401990d0d000279ce26788c3a2af7dbed4174cac9befa2",
+            "position": "26700032",
+            "hash": "0x89db6a16df1210c4f97a001d2e657e5b3eb8b7a493b9bae1c135e8704eca6f5d",
             "runtimeIdentity": "ethereum:0xc6114a25f69c8115b1778c1c301efa9bd7154e72",
-            "signerIdentity": "getSignatoryList/getThresholds at ethereum:26644213; native mint 3-of-9"
+            "signerIdentity": "getSignatoryList/getThresholds at ethereum:26700032; native mint 3-of-9"
           },
           "inventory": "partial",
           "closure": {
@@ -126,10 +126,42 @@
               "permissionChangeRefs": [],
               "upgradeRefs": [],
               "bypassRefs": []
+            },
+            {
+              "id": "audr-swap-mint",
+              "targetDeployment": "ethereum:0x4cce605ed955295432958d8951d0b176c10720d5",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0xd004f0f7"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "mint"
+              ],
+              "capSemantics": {
+                "kind": "unbounded",
+                "bound": null
+              },
+              "claimImpairment": "unbounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": null,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "audd-novatti"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x4cce605ed955295432958d8951d0b176c10720d5"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
             }
           ]
         },
-        "evidence": "The swap() actor was identified on 2026-12-22 at Ethereum block 26688866: AUDR 0x381be6417fc02afd509125cdeedfe975a69c3f3e, recorded as a separate control. Re-read 2026-12-16 at pinned finalized ethereum block 26644213 (hash 0x4e8a61638a1da4ac2c401990d0d000279ce26788c3a2af7dbed4174cac9befa2, 2026-12-16T16:54:47Z, https://etherscan.io/block/26644213): getSignatoryList() still returned the same 9 signatories, getThresholds(0) still [1,3], owner, proxy implementation and admin and raw-bytes SHA-256 (e22b...) unchanged; the swap() actor, proxy-admin reach and bypasses remain unenumerated, so the scope stays partial. Re-read 2026-11-22 at pinned ethereum block 26471665 (hash 0x74c8c2a37821736862ce355c7c0995911a74bd9128d1ec2f9c0b53b817b81f68, 2026-11-22T15:50:47.000Z, https://eth-mainnet.g.alchemy.com/v2/): getSignatoryList() still returned the same 9 signatories, getThresholds(0) still [1,3], implementation/admin/owner and raw-bytes SHA-256 unchanged. Re-read 2026-10-29T18:38Z at pinned Ethereum block 26300150 (hash 0x24373f83021cb40374be9f01661192a60773b01d04c3beb547c68302e308d781, 2026-10-29T18:19:47Z, Dwellir): getSignatoryList() still returned nine signatories, getThresholds(TOKEN_SUPPLY_CONTROL) still [1,3], EIP-1967 implementation still 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 and owner() still EOA 0x59a50cbd643347296e2cf5573b40eda3099d0c54. At Ethereum block 26098746, getSignatoryList() returned nine signatories and getThresholds(TOKEN_SUPPLY_CONTROL) returned [1,3] for burn and mint. Signatory and threshold changes also require three approvals. Verified implementation 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 requires an ACCEPTED request owned by the executor before minting. owner() remains EOA 0x59a50cbd643347296e2cf5573b40eda3099d0c54, but ownership alone does not bypass the three-signatory mint path. The separate governance-token swap() and proxy-upgrade paths are not covered by this quorum. W2 observation 2026-10-09T11:38:58.965Z (Sol curation campaign 2026-10-09 (W2L22Spark)): pinned Ethereum block 26154600, hash 0x6f5eae05fc4404d38791f5998c2ade654f55e27deb163e8eab479a6d2f22b20c, timestamp 2026-10-09T11:37:47.000Z, confirms nine signatories and thresholds [1,3], EIP-1967 implementation 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 and admin 0x0ac6d3de693072bc9a3e46ea2ac3bb554619598b. Keyless provenance: https://api-ethereum-mainnet-erigon.n.dwellir.com. The recovered verified implementation separately exposes swap(address,uint256), selector 0xd004f0f7, which mints after checking msg.sender == _governanceTokenAddress; it does not require the native request quorum. The fresh getter census does not enumerate that actor, proxy-admin reach or historical bypasses, so the retained partial execution certificate and its original evidence dates are unchanged. Re-read 2026-10-27 at Ethereum block 26282940 (hash 0xb23503997091288a7391c1db5912d492b9f5139e0e401d2c739f5b0f5a475c76, ethereum-rpc.publicnode.com): getSignatoryList() returned the same nine signatories incl. owner 0x59A50CBD643347296E2CF5573b40EDa3099d0C54, getThresholds(0) returned [1,3], EIP-1967 implementation 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 and admin 0x0ac6d3de693072bc9a3e46ea2ac3bb554619598b unchanged. Only these getter, EIP-1967 slot and runtime reads were repeated; the swap() actor, proxy-admin reach and bypasses are not enumerated, so the scope stays partial.",
+        "evidence": "Re-read 2026-12-24 at pinned finalized Ethereum block 26700032 (hash 0x89db6a16df1210c4f97a001d2e657e5b3eb8b7a493b9bae1c135e8704eca6f5d, 2026-12-24T11:47:35Z, https://etherscan.io/block/26700032) on two RPC operators: getSignatoryList() returned nine signatories, getThresholds(0) [1,3], and the owner, proxy implementation, proxy admin and implementation SHA-256 (e22b...) are unchanged. The scope now lists both mint paths in the implementation. The request-based mint (0x64cc5eae) needs three signatories. swap(address,uint256) (0xd004f0f7) needs none: a simulated call from the stored governance token AUDR 0x381be6417fc02afd509125cdeedfe975a69c3f3e succeeds and a call from another address reverts with UNAUTHORIZED. AUDR supply was 93,728,132.39 against 3,904,601.04 AUDD on Ethereum. AUDR holders, the proxy-admin reach and other bypasses are not enumerated here, so the scope stays partial. Earlier reads: The swap() actor was identified on 2026-12-22 at Ethereum block 26688866: AUDR 0x381be6417fc02afd509125cdeedfe975a69c3f3e, recorded as a separate control. Re-read 2026-12-16 at pinned finalized ethereum block 26644213 (hash 0x4e8a61638a1da4ac2c401990d0d000279ce26788c3a2af7dbed4174cac9befa2, 2026-12-16T16:54:47Z, https://etherscan.io/block/26644213): getSignatoryList() still returned the same 9 signatories, getThresholds(0) still [1,3], owner, proxy implementation and admin and raw-bytes SHA-256 (e22b...) unchanged; the swap() actor, proxy-admin reach and bypasses remain unenumerated, so the scope stays partial. Re-read 2026-11-22 at pinned ethereum block 26471665 (hash 0x74c8c2a37821736862ce355c7c0995911a74bd9128d1ec2f9c0b53b817b81f68, 2026-11-22T15:50:47.000Z, https://eth-mainnet.g.alchemy.com/v2/): getSignatoryList() still returned the same 9 signatories, getThresholds(0) still [1,3], implementation/admin/owner and raw-bytes SHA-256 unchanged. Re-read 2026-10-29T18:38Z at pinned Ethereum block 26300150 (hash 0x24373f83021cb40374be9f01661192a60773b01d04c3beb547c68302e308d781, 2026-10-29T18:19:47Z, Dwellir): getSignatoryList() still returned nine signatories, getThresholds(TOKEN_SUPPLY_CONTROL) still [1,3], EIP-1967 implementation still 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 and owner() still EOA 0x59a50cbd643347296e2cf5573b40eda3099d0c54. At Ethereum block 26098746, getSignatoryList() returned nine signatories and getThresholds(TOKEN_SUPPLY_CONTROL) returned [1,3] for burn and mint. Signatory and threshold changes also require three approvals. Verified implementation 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 requires an ACCEPTED request owned by the executor before minting. owner() remains EOA 0x59a50cbd643347296e2cf5573b40eda3099d0c54, but ownership alone does not bypass the three-signatory mint path. The separate governance-token swap() and proxy-upgrade paths are not covered by this quorum. W2 observation 2026-10-09T11:38:58.965Z (Sol curation campaign 2026-10-09 (W2L22Spark)): pinned Ethereum block 26154600, hash 0x6f5eae05fc4404d38791f5998c2ade654f55e27deb163e8eab479a6d2f22b20c, timestamp 2026-10-09T11:37:47.000Z, confirms nine signatories and thresholds [1,3], EIP-1967 implementation 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 and admin 0x0ac6d3de693072bc9a3e46ea2ac3bb554619598b. Keyless provenance: https://api-ethereum-mainnet-erigon.n.dwellir.com. The recovered verified implementation separately exposes swap(address,uint256), selector 0xd004f0f7, which mints after checking msg.sender == _governanceTokenAddress; it does not require the native request quorum. The fresh getter census does not enumerate that actor, proxy-admin reach or historical bypasses, so the retained partial execution certificate and its original evidence dates are unchanged. Re-read 2026-10-27 at Ethereum block 26282940 (hash 0xb23503997091288a7391c1db5912d492b9f5139e0e401d2c739f5b0f5a475c76, ethereum-rpc.publicnode.com): getSignatoryList() returned the same nine signatories incl. owner 0x59A50CBD643347296E2CF5573b40EDa3099d0C54, getThresholds(0) returned [1,3], EIP-1967 implementation 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 and admin 0x0ac6d3de693072bc9a3e46ea2ac3bb554619598b unchanged. Only these getter, EIP-1967 slot and runtime reads were repeated; the swap() actor, proxy-admin reach and bypasses are not enumerated, so the scope stays partial.",
         "sources": [
           {
             "label": "Ethereum Blockscout AUDD contract",
@@ -199,16 +231,16 @@
           "base:0x449b3317a6d1efb1bc3ba0700c9eaa4ffff4ae65"
         ],
         "chain": "base",
-        "observedAt": "2026-12-16",
-        "observedBlock": 71248467,
+        "observedAt": "2026-12-24",
+        "observedBlock": 74612335,
         "directMintAbility": "direct",
         "canRaiseCap": true,
         "executionScope": {
           "controllerDeployment": "base:0x449b3317a6d1efb1bc3ba0700c9eaa4ffff4ae65",
-          "reviewedAt": "2026-12-16",
-          "observedAt": "2026-12-16",
-          "expiresAt": "2027-01-15",
-          "reviewer": "Pharos #945 Wave B renewal 2026-12-16",
+          "reviewedAt": "2026-12-24",
+          "observedAt": "2026-12-24",
+          "expiresAt": "2027-01-23",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "confidence": "partial",
           "sources": [
             {
@@ -216,21 +248,21 @@
               "url": "https://base.blockscout.com/api/v2/smart-contracts/0x3c9ead9ac7732b76beac828ea4ab92d8b758383b"
             },
             {
-              "label": "Pinned finalized base block 71248467 (2026-12-16T16:54:29Z, hash 0xc50189713da42116e3c1418a6d4e3606cb2a8fd6a582bd236b446041214255c1): 9 signatories, thresholds [1,3], owners, proxy implementation and admin, and runtime SHA-256 e22b... unchanged",
-              "url": "https://basescan.org/block/71248467"
+              "label": "Pinned finalized base block 74612335 (2026-12-24T11:47:22Z, hash 0x233a16a5fc8a02a0af7916c9d0facf00f5d18465c56524ee94da2a3528806454): 9 signatories, thresholds [1,3], owner, proxy implementation and admin, swap() caller, and runtime SHA-256 e22b... unchanged",
+              "url": "https://basescan.org/block/74612335"
             }
           ],
           "pin": {
-            "position": "71248467",
-            "hash": "0xc50189713da42116e3c1418a6d4e3606cb2a8fd6a582bd236b446041214255c1",
+            "position": "74612335",
+            "hash": "0x233a16a5fc8a02a0af7916c9d0facf00f5d18465c56524ee94da2a3528806454",
             "runtimeIdentity": "base:0x3c9ead9ac7732b76beac828ea4ab92d8b758383b",
-            "signerIdentity": "getSignatoryList/getThresholds at base:71248467; native mint 3-of-9"
+            "signerIdentity": "getSignatoryList/getThresholds at base:74612335; native mint 3-of-9"
           },
           "observedState": {
-            "position": "71248467",
-            "hash": "0xc50189713da42116e3c1418a6d4e3606cb2a8fd6a582bd236b446041214255c1",
+            "position": "74612335",
+            "hash": "0x233a16a5fc8a02a0af7916c9d0facf00f5d18465c56524ee94da2a3528806454",
             "runtimeIdentity": "base:0x3c9ead9ac7732b76beac828ea4ab92d8b758383b",
-            "signerIdentity": "getSignatoryList/getThresholds at base:71248467; native mint 3-of-9"
+            "signerIdentity": "getSignatoryList/getThresholds at base:74612335; native mint 3-of-9"
           },
           "inventory": "partial",
           "closure": {
@@ -274,10 +306,42 @@
               "permissionChangeRefs": [],
               "upgradeRefs": [],
               "bypassRefs": []
+            },
+            {
+              "id": "audr-swap-mint",
+              "targetDeployment": "base:0x449b3317a6d1efb1bc3ba0700c9eaa4ffff4ae65",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0xd004f0f7"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "mint"
+              ],
+              "capSemantics": {
+                "kind": "unbounded",
+                "bound": null
+              },
+              "claimImpairment": "unbounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": null,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "audd-novatti"
+              ],
+              "affectedDeployments": [
+                "base:0x449b3317a6d1efb1bc3ba0700c9eaa4ffff4ae65"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
             }
           ]
         },
-        "evidence": "The swap() actor was identified on 2026-12-22 at Base block 73937187: AUDR 0x75cf5507a7e5e2ec463b71bfc20f456d8c89e6bd, recorded as a separate control. Re-read 2026-12-16 at pinned finalized base block 71248467 (hash 0xc50189713da42116e3c1418a6d4e3606cb2a8fd6a582bd236b446041214255c1, 2026-12-16T16:54:29Z, https://basescan.org/block/71248467): getSignatoryList() still returned the same 9 signatories, getThresholds(0) still [1,3], owners, proxy implementation and admin and raw-bytes SHA-256 (e22b...) unchanged; the swap() actor, proxy-admin reach and bypasses remain unenumerated, so the scope stays partial. Re-read 2026-11-22 at pinned base block 60861112 (hash 0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59, 2026-11-22T15:49:58.000Z, https://base-mainnet.g.alchemy.com/v2/): getSignatoryList() still returned the same 9 signatories, getThresholds(0) still [1,3], implementation/admin/owner and raw-bytes SHA-256 unchanged. Re-read 2026-10-29T18:38Z at pinned Base block 53254000 (hash 0xdc863233010cf7d748817604a12e034ecec4ca1c5f06d079a5f3fcca7cf43127, 2026-10-29T18:09:07Z, Dwellir): getSignatoryList() still returned nine signatories, getThresholds(TOKEN_SUPPLY_CONTROL) still [1,3], EIP-1967 implementation still 0x3c9ead9ac7732b76beac828ea4ab92d8b758383b and owner() still 0xa375adbc3b5497f1c3eb20cbe986e115bd2b9127. At Base block 52041974, getSignatoryList() returned nine signatories and getThresholds(TOKEN_SUPPLY_CONTROL) returned [1,3] for burn and mint. Verified implementation 0x3c9ead9ac7732b76beac828ea4ab92d8b758383b requires an ACCEPTED request owned by the executor before minting. owner() remains 0xa375adbc3b5497f1c3eb20cbe986e115bd2b9127, but ownership alone does not bypass the three-signatory mint path. The separate governance-token swap() path is outside this quorum; the EOA-controlled Base proxy-upgrade path remains independently adverse. W2 observation 2026-10-09T11:40:09.762Z (Sol curation campaign 2026-10-09 (W2L22Spark)): pinned Base block 52378300, hash 0x1dd7a53476a4e2ed18100fc8c1f7424e535c0df8d078b4d13704bcb5c805d2b3, timestamp 2026-10-09T11:39:07.000Z, confirms nine signatories, thresholds [1,3], EIP-1967 implementation 0x3c9ead9ac7732b76beac828ea4ab92d8b758383b and admin 0x0bc67421c729b8cd22a725e40d1c4f5ca3d32f9f. Keyless provenance: https://api-base-mainnet-archive.n.dwellir.com. This is a current local getter census only; the swap actor and complete proxy/admin/bypass reach remain outside it. The retained partial execution certificate and original evidence dates are unchanged. Re-read 2026-10-27 at Base block 53150766 (hash 0xb999e8d0ab28990e65df96a16914e4f3b68d62a4d2c804e516f631220de575b2, base-rpc.publicnode.com): getSignatoryList() returned the same nine signatories incl. owner 0xa375adBC3B5497f1c3Eb20CBe986E115Bd2B9127, getThresholds(0) returned [1,3], EIP-1967 implementation 0x3c9ead9ac7732b76beac828ea4ab92d8b758383b and admin 0x0bc67421c729b8cd22a725e40d1c4f5ca3d32f9f unchanged. Only these getter, EIP-1967 slot and runtime reads were repeated; the swap() actor, proxy-admin reach and bypasses are not enumerated, so the scope stays partial.",
+        "evidence": "Re-read 2026-12-24 at pinned finalized Base block 74612335 (hash 0x233a16a5fc8a02a0af7916c9d0facf00f5d18465c56524ee94da2a3528806454, 2026-12-24T11:47:22Z, https://basescan.org/block/74612335) on two RPC operators: getSignatoryList() returned nine signatories, getThresholds(0) [1,3], and the owner, proxy implementation, proxy admin and implementation SHA-256 (e22b...) are unchanged. The scope now lists both mint paths in the implementation. The request-based mint (0x64cc5eae) needs three signatories. swap(address,uint256) (0xd004f0f7) needs none: a simulated call from the stored governance token AUDR 0x75cf5507a7e5e2ec463b71bfc20f456d8c89e6bd succeeds and a call from another address reverts with UNAUTHORIZED. AUDR supply was 32,798,224.55 against 3,230,683.11 AUDD on Base. AUDR holders, the proxy-admin reach and other bypasses are not enumerated here, so the scope stays partial. Earlier reads: The swap() actor was identified on 2026-12-22 at Base block 73937187: AUDR 0x75cf5507a7e5e2ec463b71bfc20f456d8c89e6bd, recorded as a separate control. Re-read 2026-12-16 at pinned finalized base block 71248467 (hash 0xc50189713da42116e3c1418a6d4e3606cb2a8fd6a582bd236b446041214255c1, 2026-12-16T16:54:29Z, https://basescan.org/block/71248467): getSignatoryList() still returned the same 9 signatories, getThresholds(0) still [1,3], owners, proxy implementation and admin and raw-bytes SHA-256 (e22b...) unchanged; the swap() actor, proxy-admin reach and bypasses remain unenumerated, so the scope stays partial. Re-read 2026-11-22 at pinned base block 60861112 (hash 0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59, 2026-11-22T15:49:58.000Z, https://base-mainnet.g.alchemy.com/v2/): getSignatoryList() still returned the same 9 signatories, getThresholds(0) still [1,3], implementation/admin/owner and raw-bytes SHA-256 unchanged. Re-read 2026-10-29T18:38Z at pinned Base block 53254000 (hash 0xdc863233010cf7d748817604a12e034ecec4ca1c5f06d079a5f3fcca7cf43127, 2026-10-29T18:09:07Z, Dwellir): getSignatoryList() still returned nine signatories, getThresholds(TOKEN_SUPPLY_CONTROL) still [1,3], EIP-1967 implementation still 0x3c9ead9ac7732b76beac828ea4ab92d8b758383b and owner() still 0xa375adbc3b5497f1c3eb20cbe986e115bd2b9127. At Base block 52041974, getSignatoryList() returned nine signatories and getThresholds(TOKEN_SUPPLY_CONTROL) returned [1,3] for burn and mint. Verified implementation 0x3c9ead9ac7732b76beac828ea4ab92d8b758383b requires an ACCEPTED request owned by the executor before minting. owner() remains 0xa375adbc3b5497f1c3eb20cbe986e115bd2b9127, but ownership alone does not bypass the three-signatory mint path. The separate governance-token swap() path is outside this quorum; the EOA-controlled Base proxy-upgrade path remains independently adverse. W2 observation 2026-10-09T11:40:09.762Z (Sol curation campaign 2026-10-09 (W2L22Spark)): pinned Base block 52378300, hash 0x1dd7a53476a4e2ed18100fc8c1f7424e535c0df8d078b4d13704bcb5c805d2b3, timestamp 2026-10-09T11:39:07.000Z, confirms nine signatories, thresholds [1,3], EIP-1967 implementation 0x3c9ead9ac7732b76beac828ea4ab92d8b758383b and admin 0x0bc67421c729b8cd22a725e40d1c4f5ca3d32f9f. Keyless provenance: https://api-base-mainnet-archive.n.dwellir.com. This is a current local getter census only; the swap actor and complete proxy/admin/bypass reach remain outside it. The retained partial execution certificate and original evidence dates are unchanged. Re-read 2026-10-27 at Base block 53150766 (hash 0xb999e8d0ab28990e65df96a16914e4f3b68d62a4d2c804e516f631220de575b2, base-rpc.publicnode.com): getSignatoryList() returned the same nine signatories incl. owner 0xa375adBC3B5497f1c3Eb20CBe986E115Bd2B9127, getThresholds(0) returned [1,3], EIP-1967 implementation 0x3c9ead9ac7732b76beac828ea4ab92d8b758383b and admin 0x0bc67421c729b8cd22a725e40d1c4f5ca3d32f9f unchanged. Only these getter, EIP-1967 slot and runtime reads were repeated; the swap() actor, proxy-admin reach and bypasses are not enumerated, so the scope stays partial.",
         "sources": [
           {
             "label": "Base Blockscout AUDD contract",
@@ -415,16 +479,16 @@
           "xdc:0x9fe4e6321eeb7c4bc537570f015e4734b15002b8"
         ],
         "chain": "xdc",
-        "observedAt": "2026-12-16",
-        "observedBlock": 110439727,
+        "observedAt": "2026-12-24",
+        "observedBlock": 110698163,
         "directMintAbility": "direct",
         "canRaiseCap": true,
         "executionScope": {
           "controllerDeployment": "xdc:0x9fe4e6321eeb7c4bc537570f015e4734b15002b8",
-          "reviewedAt": "2026-12-16",
-          "observedAt": "2026-12-16",
-          "expiresAt": "2027-01-15",
-          "reviewer": "Pharos #945 Wave B renewal 2026-12-16",
+          "reviewedAt": "2026-12-24",
+          "observedAt": "2026-12-24",
+          "expiresAt": "2027-01-23",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "confidence": "partial",
           "sources": [
             {
@@ -436,21 +500,21 @@
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc6114a25f69c8115b1778c1c301efa9bd7154e72"
             },
             {
-              "label": "Pinned finalized xdc block 110439727 (2026-12-16T17:12:52Z, hash 0x995854f4d394fb628070486666f6540b83798afd03fa891ccbc05ab4c10d0f8a): 9 signatories, thresholds [1,3], owner, proxyAdmin, proxy implementation and admin, and runtime SHA-256 e22b... unchanged",
-              "url": "https://xdcscan.com/block/110439727"
+              "label": "Pinned finalized xdc block 110698163 (2026-12-24T12:01:17Z, hash 0x880f4565d2713301a92b911831b062f9e3829956c6f1fe7ea2e5ddf77248ded8): 9 signatories, thresholds [1,3], owner, proxy implementation and admin, swap() caller, and runtime SHA-256 e22b... unchanged",
+              "url": "https://xdcscan.com/block/110698163"
             }
           ],
           "pin": {
-            "position": "110439727",
-            "hash": "0x995854f4d394fb628070486666f6540b83798afd03fa891ccbc05ab4c10d0f8a",
+            "position": "110698163",
+            "hash": "0x880f4565d2713301a92b911831b062f9e3829956c6f1fe7ea2e5ddf77248ded8",
             "runtimeIdentity": "xdc:0xbf6db4baae78071777a208924290b77601895273; runtime-sha256:e22b4723ad6d3d5cd4df41ed314e3151648760c1303fe24af44bb0d641866b97",
-            "signerIdentity": "getSignatoryList/getThresholds at xdc:110439727; native mint 3-of-9"
+            "signerIdentity": "getSignatoryList/getThresholds at xdc:110698163; native mint 3-of-9"
           },
           "observedState": {
-            "position": "110439727",
-            "hash": "0x995854f4d394fb628070486666f6540b83798afd03fa891ccbc05ab4c10d0f8a",
+            "position": "110698163",
+            "hash": "0x880f4565d2713301a92b911831b062f9e3829956c6f1fe7ea2e5ddf77248ded8",
             "runtimeIdentity": "xdc:0xbf6db4baae78071777a208924290b77601895273; runtime-sha256:e22b4723ad6d3d5cd4df41ed314e3151648760c1303fe24af44bb0d641866b97",
-            "signerIdentity": "getSignatoryList/getThresholds at xdc:110439727; native mint 3-of-9"
+            "signerIdentity": "getSignatoryList/getThresholds at xdc:110698163; native mint 3-of-9"
           },
           "inventory": "partial",
           "closure": {
@@ -494,10 +558,42 @@
               "permissionChangeRefs": [],
               "upgradeRefs": [],
               "bypassRefs": []
+            },
+            {
+              "id": "audr-swap-mint",
+              "targetDeployment": "xdc:0x9fe4e6321eeb7c4bc537570f015e4734b15002b8",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0xd004f0f7"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "mint"
+              ],
+              "capSemantics": {
+                "kind": "unbounded",
+                "bound": null
+              },
+              "claimImpairment": "unbounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": null,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "audd-novatti"
+              ],
+              "affectedDeployments": [
+                "xdc:0x9fe4e6321eeb7c4bc537570f015e4734b15002b8"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
             }
           ]
         },
-        "evidence": "The swap() actor and proxy admin were identified on 2026-12-22 at XDC block 110645408 and are recorded as separate controls. Re-read 2026-12-16 at pinned finalized xdc block 110439727 (hash 0x995854f4d394fb628070486666f6540b83798afd03fa891ccbc05ab4c10d0f8a, 2026-12-16T17:12:52Z, https://xdcscan.com/block/110439727): getSignatoryList() still returned the same 9 signatories, getThresholds(0) still [1,3], owner, proxyAdmin, proxy implementation and admin and raw-bytes SHA-256 (e22b...) unchanged; the swap() actor, proxy-admin reach and bypasses remain unenumerated, so the scope stays partial. Re-read 2026-11-22 at pinned xdc block 109634779 (hash 0x2e3abdb45cb68a35ae667fdf2001641a4c167ab7146d84cc0e091978ae9080de, 2026-11-22T16:08:23.000Z, https://rpc.ankr.com/xdc): getSignatoryList() still returned the same 9 signatories, getThresholds(0) still [1,3], implementation/admin/owner and raw-bytes SHA-256 unchanged. Re-read 2026-10-29T18:39Z at pinned XDC block 108840000 (hash 0x4eb69345df47bad1c31721870b2f017bc9dcfc9213a6f339df86cf9ea452bfd2, 2026-10-29T10:33:08Z, Dwellir): getSignatoryList() still returned nine signatories, getThresholds(TOKEN_SUPPLY_CONTROL) still [1,3], EIP-1967 implementation still 0xbf6db4baae78071777a208924290b77601895273 with runtime-sha256 e22b4723ad6d3d5cd4df41ed314e3151648760c1303fe24af44bb0d641866b97 unchanged, owner() still 0x994a586f6df51acefb6a417f13ce659a3150e30d. At XDC block 107888340, getSignatoryList() returned nine signatories and getThresholds(TOKEN_SUPPLY_CONTROL) returned [1,3] for burn and mint. EIP-1967 implementation 0xbf6db4baae78071777a208924290b77601895273 has byte-for-byte identical runtime to verified Ethereum StableCoin implementation 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 at Ethereum block 26098826. Native request minting requires distinct signatory approvals and an ACCEPTED request owned by the executor; owner() 0x994a586f6df51acefb6a417f13ce659a3150e30d does not bypass this quorum. The separate governance-token swap() and proxy-upgrade paths are outside this quorum and remain unresolved for XDC. W2 observation 2026-10-09T11:40:10.101Z (Sol curation campaign 2026-10-09 (W2L22Spark)): pinned XDC block 108160400, hash 0x7471273d3cb05f134a7e0b7916ed304f7d208912ee526be3ff9768d1cbe5cced, timestamp 2026-10-09T11:38:30.000Z, confirms nine signatories, thresholds [1,3], EIP-1967 implementation 0xbf6db4baae78071777a208924290b77601895273 and admin 0x9b0d522c3ff7a374a284c7918b426545d0b8ffdf. Keyless provenance: https://api-xdc-mainnet.n.dwellir.com. No fresh bytecode-equivalence or complete swap/proxy/admin/bypass closure is asserted from these four reads; the retained partial certificate and original evidence dates are unchanged. Re-read 2026-10-27 at XDC block 108767825 (hash 0x0936bd52f95ba8b2d296cb2bad90889b28dea2c03b10d8ee6f72c65473a88a9e, erpc.xinfin.network): getSignatoryList() returned nine signatories incl. owner 0x994A586f6df51ACEfb6a417F13cE659a3150E30d, getThresholds(0) returned [1,3], EIP-1967 implementation 0xbf6db4baae78071777a208924290b77601895273 and admin 0x9b0d522c3ff7a374a284c7918b426545d0b8ffdf unchanged; implementation runtime sha256 e22b4723ad6d3d5cd4df41ed314e3151648760c1303fe24af44bb0d641866b97 recomputed and equal to Ethereum implementation 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 runtime at Ethereum block 26282940. Only these getter, EIP-1967 slot and runtime reads were repeated; the swap() actor, proxy-admin reach and bypasses are not enumerated, so the scope stays partial.",
+        "evidence": "Re-read 2026-12-24 at pinned finalized XDC block 110698163 (hash 0x880f4565d2713301a92b911831b062f9e3829956c6f1fe7ea2e5ddf77248ded8, 2026-12-24T12:01:17Z, https://xdcscan.com/block/110698163) on three RPC operators: getSignatoryList() returned nine signatories, getThresholds(0) [1,3], and the owner, proxy implementation, proxy admin and implementation SHA-256 (e22b...) are unchanged. The scope now lists both mint paths in the implementation. The request-based mint (0x64cc5eae) needs three signatories. swap(address,uint256) (0xd004f0f7) needs none: a simulated call from the stored governance token AUDR 0xeb92e8b720664432dcc672b2097416194ab11a55 succeeds and a call from another address reverts with UNAUTHORIZED. AUDR supply was 0 against 360,643.14 AUDD on XDC. AUDR holders, the proxy-admin reach and other bypasses are not enumerated here, so the scope stays partial. Earlier reads: The swap() actor and proxy admin were identified on 2026-12-22 at XDC block 110645408 and are recorded as separate controls. Re-read 2026-12-16 at pinned finalized xdc block 110439727 (hash 0x995854f4d394fb628070486666f6540b83798afd03fa891ccbc05ab4c10d0f8a, 2026-12-16T17:12:52Z, https://xdcscan.com/block/110439727): getSignatoryList() still returned the same 9 signatories, getThresholds(0) still [1,3], owner, proxyAdmin, proxy implementation and admin and raw-bytes SHA-256 (e22b...) unchanged; the swap() actor, proxy-admin reach and bypasses remain unenumerated, so the scope stays partial. Re-read 2026-11-22 at pinned xdc block 109634779 (hash 0x2e3abdb45cb68a35ae667fdf2001641a4c167ab7146d84cc0e091978ae9080de, 2026-11-22T16:08:23.000Z, https://rpc.ankr.com/xdc): getSignatoryList() still returned the same 9 signatories, getThresholds(0) still [1,3], implementation/admin/owner and raw-bytes SHA-256 unchanged. Re-read 2026-10-29T18:39Z at pinned XDC block 108840000 (hash 0x4eb69345df47bad1c31721870b2f017bc9dcfc9213a6f339df86cf9ea452bfd2, 2026-10-29T10:33:08Z, Dwellir): getSignatoryList() still returned nine signatories, getThresholds(TOKEN_SUPPLY_CONTROL) still [1,3], EIP-1967 implementation still 0xbf6db4baae78071777a208924290b77601895273 with runtime-sha256 e22b4723ad6d3d5cd4df41ed314e3151648760c1303fe24af44bb0d641866b97 unchanged, owner() still 0x994a586f6df51acefb6a417f13ce659a3150e30d. At XDC block 107888340, getSignatoryList() returned nine signatories and getThresholds(TOKEN_SUPPLY_CONTROL) returned [1,3] for burn and mint. EIP-1967 implementation 0xbf6db4baae78071777a208924290b77601895273 has byte-for-byte identical runtime to verified Ethereum StableCoin implementation 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 at Ethereum block 26098826. Native request minting requires distinct signatory approvals and an ACCEPTED request owned by the executor; owner() 0x994a586f6df51acefb6a417f13ce659a3150e30d does not bypass this quorum. The separate governance-token swap() and proxy-upgrade paths are outside this quorum and remain unresolved for XDC. W2 observation 2026-10-09T11:40:10.101Z (Sol curation campaign 2026-10-09 (W2L22Spark)): pinned XDC block 108160400, hash 0x7471273d3cb05f134a7e0b7916ed304f7d208912ee526be3ff9768d1cbe5cced, timestamp 2026-10-09T11:38:30.000Z, confirms nine signatories, thresholds [1,3], EIP-1967 implementation 0xbf6db4baae78071777a208924290b77601895273 and admin 0x9b0d522c3ff7a374a284c7918b426545d0b8ffdf. Keyless provenance: https://api-xdc-mainnet.n.dwellir.com. No fresh bytecode-equivalence or complete swap/proxy/admin/bypass closure is asserted from these four reads; the retained partial certificate and original evidence dates are unchanged. Re-read 2026-10-27 at XDC block 108767825 (hash 0x0936bd52f95ba8b2d296cb2bad90889b28dea2c03b10d8ee6f72c65473a88a9e, erpc.xinfin.network): getSignatoryList() returned nine signatories incl. owner 0x994A586f6df51ACEfb6a417F13cE659a3150E30d, getThresholds(0) returned [1,3], EIP-1967 implementation 0xbf6db4baae78071777a208924290b77601895273 and admin 0x9b0d522c3ff7a374a284c7918b426545d0b8ffdf unchanged; implementation runtime sha256 e22b4723ad6d3d5cd4df41ed314e3151648760c1303fe24af44bb0d641866b97 recomputed and equal to Ethereum implementation 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 runtime at Ethereum block 26282940. Only these getter, EIP-1967 slot and runtime reads were repeated; the swap() actor, proxy-admin reach and bypasses are not enumerated, so the scope stays partial.",
         "sources": [
           {
             "label": "XDC RPC",
