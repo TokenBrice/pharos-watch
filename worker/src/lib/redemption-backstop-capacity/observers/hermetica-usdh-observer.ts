@@ -19,6 +19,10 @@ const REVIEWED_REDEEMER_ARGS = [
 ] as const;
 /** Rounds the STX network fee up: 1 bp of the smallest scored request (100,000 USD) is 10 USD. */
 const GAS_ALLOWANCE_BPS = 1;
+/** hq-v1's only refusal, ERR_CONTRACTS_DISABLED (err u1004). */
+const HQ_DISABLED = `0x0801${(1004).toString(16).padStart(32, "0")}`;
+/** The whole whitelist record, every field in place: block-delay, custody-address, minter, price-slippage, redeemer. */
+const WHITELIST_RECORD = /^0x0c000000050b626c6f636b2d64656c617901[0-9a-f]{32}0f637573746f64792d61646472657373(?:09|0a[0-9a-f]+)066d696e7465720[34]0e70726963652d736c69707061676501([0-9a-f]{32})0872656465656d65720([34])$/;
 const TRUE = "0x03";
 const FALSE = "0x04";
 
@@ -54,9 +58,8 @@ export const observeHermeticaUsdh: ExecutableRedemptionObserverDescriptor["obser
   const redeemFeeBps = uint(redeemFee!, "01", "redeem fee");
   // A newer redeem contract would not be read here, so a retired pair is unknown, not closed.
   if (![flag(activeV12!, "contract state"), flag(activeV13!, "contract state")].includes(true)) fail(COIN_ID, "reviewed redeem contracts are inactive");
-  // Clarity tuples list their fields by name: "price-slippage" uint, then "redeemer" bool.
   const adjustments = redeemers.flatMap((value) => {
-    const match = value.match(/0e70726963652d736c69707061676501([0-9a-f]{32})0872656465656d65720([34])$/);
+    const match = WHITELIST_RECORD.exec(value);
     if (!match) return fail(COIN_ID, "malformed redeemer record");
     return match[2] === "3" ? [BigInt(`0x${match[1]}`)] : [];
   });
@@ -66,7 +69,7 @@ export const observeHermeticaUsdh: ExecutableRedemptionObserverDescriptor["obser
   // The contract takes its fee from the price adjustment, not from the redeemed amount.
   const feeBps = Number(adjustmentBps + (adjustmentBps * redeemFeeBps + 9_999n) / 10_000n);
   const hqOpen = hqEnabled === "0x0703";
-  if (!hqOpen && !hqEnabled!.startsWith("0x08")) fail(COIN_ID, "malformed protocol state");
+  if (!hqOpen && hqEnabled !== HQ_DISABLED) fail(COIN_ID, "malformed protocol state");
   const enabled = [hqOpen, flag(redeemEnabled!, "redeem state"), flag(supported!, "asset state")].every(Boolean);
 
   return {
