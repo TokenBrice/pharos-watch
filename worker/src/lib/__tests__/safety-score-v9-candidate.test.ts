@@ -544,9 +544,10 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
 
   it("withdraws XO's M claim without crediting the replacement allocation or backdating disclosure findings", () => {
     const reviewedAt = Date.parse("2026-12-19T14:11:12Z") / 1000;
-    // Later mint-control research is outside this disclosure boundary.
+    // Later mint and bridge research is outside this disclosure boundary.
     const xo = ACTIVE_META_BY_ID.get("xo-exodus")!;
-    const meta = { ...xo, mintAuthority: JSON.parse(JSON.stringify(xo.mintAuthority).replaceAll("2026-12-24", "2026-12-18")) as typeof xo.mintAuthority };
+    const { mintAuthority, bridgeRouteRisk } = xo;
+    const meta = { ...xo, ...JSON.parse(JSON.stringify({ mintAuthority, bridgeRouteRisk }).replaceAll("2026-12-24", "2026-12-18")) as Pick<typeof xo, "mintAuthority" | "bridgeRouteRisk"> };
     for (const clockSec of [reviewedAt - 1, reviewedAt]) {
       const fixedInput = makeV9FixedInput({
         assetId: "xo-exodus", clockSec, omitLiveReserve: true, includeDexObservations: false, includeDexCoverage: false,
@@ -564,7 +565,7 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
       }
       const evaluated = result.evaluatedSet.assets[0]!;
       if (clockSec === reviewedAt) {
-        expect([evaluated.backing.score, evaluated.exit.score, evaluated.control.score, evaluated.trace.finalScore]).toEqual([35, 50, 45, 42]);
+        expect([evaluated.backing.score, evaluated.exit.score, evaluated.control.score, evaluated.trace.finalScore]).toEqual([35, 50, 50, 43]);
       }
     }
   });
