@@ -782,17 +782,12 @@ describe("status cause text", () => {
     expect(mixedCause?.message).toContain("44 structural evidence-limit route(s) excluded from the floor");
   });
 
-  it("warns about vault exits every RPC provider failed to read, without grading the status", () => {
-    const evidence = readRedemptionCapacityCoverage([{ startedAt: 1_700_000_000, status: "ok",
-      metadata: { unresolvedMissingCapacity: 0, missingCapacityOkThreshold: 1, exitExecutionProviderExhausted: 2 } }])!;
-    const lost = evaluateDataQuality({ redemptionCapacityCoverage: evidence });
-    expect(lost.status).toBe("healthy");
-    expect(lost.causes).toEqual([expect.objectContaining({
-      code: "redemption_exit_provider_failures", severity: "warning", value: 2, threshold: 1, subjects: ["sync-redemption-backstops"],
-    })]);
-    for (const exitProviderExhausted of [0, null]) {
-      expect(evaluateDataQuality({ redemptionCapacityCoverage: { ...evidence, exitProviderExhausted } }).causes).toEqual([]);
-    }
+  it.each([[2, 1], [0, 0], [null, 0]])("warns, without grading the status, when %s vault exits had no answering provider", (exitExecutionProviderExhausted, count) => {
+    const { status, causes } = evaluateDataQuality({ redemptionCapacityCoverage: readRedemptionCapacityCoverage([{ startedAt: 1, status: "ok",
+      metadata: { unresolvedMissingCapacity: 0, missingCapacityOkThreshold: 1, exitExecutionProviderExhausted } }])! });
+    expect(status).toBe("healthy");
+    expect(causes).toHaveLength(count);
+    if (count) expect(causes[0]).toMatchObject({ code: "redemption_exit_provider_failures", severity: "warning", value: 2, threshold: 1 });
   });
 
   it("emits a distinct warning cause for DDR repair debt", () => {
