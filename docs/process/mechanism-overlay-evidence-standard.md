@@ -169,8 +169,7 @@ source, a rationale and `downToRatio`, the lowest ratio the reason explains.
 [curation sweep](./safety-score-curation-expiry-sweep.md) applies the same rule to live
 reserve ratios through `--live-ratios` and lists the coins that fail. There an expired
 overlay or measurement no longer counts, as in Backing, and unreadable ratios fail the
-sweep. MUSD (Mezo) is
-exempt by name until its review records the reason for its ratio (#2785).
+sweep.
 
 ## Process requirements
 

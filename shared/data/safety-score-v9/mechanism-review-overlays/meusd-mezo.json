@@ -21,12 +21,21 @@
         {
           "label": "Mezo mainnet MUSD token supply and holders (Blockscout: StabilityPool, IdleStrategy, CLPool, and Safe MUSD balances)",
           "url": "https://api.explorer.mezo.org/api/v2/tokens/0xdD468A1DDc392dcdbEf6db6e34E89AA338F9F186/holders"
+        },
+        {
+          "label": "Mezo mainnet MUSD deployment address of the protocol-controlled value contract (PCV 0x391EcC...)",
+          "url": "https://raw.githubusercontent.com/mezo-org/musd/main/solidity/artifacts/deployments/mainnet/PCV.json"
         }
       ],
       "notes": "Re-read 2026-12-22 at Mezo block 14076626. collateralizationRatio 0.633 is all BTC collateral (250.449 BTC: 250.171 locked as veBTC #6033 and 0.277 in Troves) at 47,942 USD against the 18,967,745 MUSD total supply; Troves alone are at 2.533 and cover 0.03% of supply. liquidationCapacityRatio 0.747 is the 14,172,032 MUSD StabilityPool deposit over the same total supply; the whole pool is the protocol's own PCV deposit and it only absorbs Trove liquidations (Trove debt 5,250 MUSD). The supply outside Troves is the PCV bootstrap loan (debtToPay 14,945,148 MUSD, no collateral) and EnclaveDebtManager loans (4,000,000 MUSD principal against 250.17 BTC in veBTC #6033). Historical review: Measured on-chain 2026-07-20 at Mezo mainnet (chainId 31612) block 10543075 via journaled eth_call against https://mainnet.mezo.public.validationcloud.io. Contract graph is the official mezo-org/musd mainnet deployment (TroveManager 0x94AfB503dBca74aC3E4929BACEeDfCe19B93c193, StabilityPool 0x73245Eff485aB3AAc1158B3c4d8f4b23797B0e32, MUSD 0xdD468A1DDc392dcdbEf6db6e34E89AA338F9F186, PriceFeed 0xc5aC5A8892230E0A3e1c473881A2de7353fFcA88). The July 20 Trove-only ratio 2.266891 is TroveManager.getTCR(fetchPrice=65220.79701 USD/BTC) and reconciles exactly to getEntireSystemColl (59.540568 BTC) * price / getEntireSystemDebt (1,713,043.72 MUSD). MCR() = 1.10, CCR() = 1.50, checkRecoveryMode() = false. The July 20 liquidation capacity 0.454476 = StabilityPool.getTotalMUSDDeposits (14,175,086.10 MUSD) / MUSD.totalSupply (31,189,951.00). CENTRAL FINDING I COULD NOT REDUCE: the BTC trove system backs only 1,713,043.72 MUSD -- ~5.5% of the 31,189,951.00 total supply -- against 59.54 BTC (~$3.88M) of collateral; the remaining ~94% of supply was minted outside the trove system by other addresses on MUSD's authorized mint list, the PCV bootstrap loan and the EnclaveDebtManager, and held largely in protocol/DeFi contracts (StabilityPool ~14.18M, IdleStrategy ~5.53M, a Volatile-AMM CLPool ~5.30M, a GnosisSafe ~4.00M). Consequently the BTC hard-collateral ratio against FULL supply is only ~0.1245, not 2.27, and the StabilityPool's loss-absorption capacity is itself largely protocol/PCV-minted MUSD rather than independent user deposits. What I could NOT establish: whether Pharos canonical supply should treat protocol-held MUSD as circulating. Components are rated conservatively to reflect that the sound Liquity-v1 trove mechanism governs only a small minority of supply.",
       "metrics": {
         "collateralizationRatio": 0.633,
         "liquidationCapacityRatio": 0.747
+      },
+      "ratioBelowOneReason": {
+        "downToRatio": 0.6,
+        "rationale": "The recorded ratio divides all BTC by total supply, which includes MUSD the protocol holds itself. That MUSD needs no backing (DEC-20261224-1). At Mezo block 14113270 (2026-12-24T12:58:24Z), three public nodes showed the protocol's own PCV contract owning all 14,172,031.98 MUSD of Stability Pool deposits, out of a total supply of 18,967,774.29. The 4,795,742.31 MUSD held by others compare with about 250.45 BTC, worth about 12.14 million USD at the protocol's price of 48,477.82 USD. That BTC secures the Troves and the Enclave loan only. About 772,949 of the MUSD held by others come from the bootstrap loan, which has no collateral, so counted loan by loan the cover is 0.839. The reserve record shows those coins as their own slice. A ratio below 0.60 needs a new review.",
+        "sourceUrl": "https://raw.githubusercontent.com/mezo-org/musd/main/solidity/artifacts/deployments/mainnet/PCV.json"
       },
       "metricApplicability": {
         "collateralizationRatio": {
