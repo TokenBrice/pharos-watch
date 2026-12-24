@@ -2159,7 +2159,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // distribution wallet. The two wallets are the ones DefiLlama leaves out on every chain (PR #996).
   "wars-argentine-peso": {
     missingLegs: [
-      { ...supplyProbeChain("hyperevm", { excludedHolders: RIPIO_UNRELEASED_WALLETS }), providerChain: "hyperliquid" },
+      { chain: "hyperevm", fallbackRpcUrl: HYPEREVM_HISTORY_RPC_URL, excludedHolders: RIPIO_UNRELEASED_WALLETS, providerChain: "hyperliquid" },
       supplyProbeChain("arc", { excludedHolders: RIPIO_UNRELEASED_WALLETS }),
     ],
   },

@@ -36,7 +36,7 @@ function adoptProviderChainRow(asset: PeggedAsset, chain: string, providerChain:
 
 /**
  * ADR-8(e): adds each reviewed chain that the list provider has no row for to this run's list total. The provider's
- * rows are never changed. A leg that cannot be added stays absent, and the dropout guard treats it as an omitted chain.
+ * amounts are never changed. A leg that cannot be added stays absent, and the dropout guard treats it as an omitted chain.
  * Returns the coins whose provider rows do not add up to their total: there the leg may already be counted.
  */
 export async function addReviewedMissingLegs(input: {
