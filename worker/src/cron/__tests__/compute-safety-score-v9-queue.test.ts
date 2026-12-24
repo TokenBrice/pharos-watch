@@ -259,7 +259,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
 
   it("rejects pending reserve evidence hashes in monolithic compilation, Seed and Eval", async () => {
     const { db } = fixtures.open();
-    const id = "usdfr-forest-road";
+    const id = "lusd-liquity";
     const input = makePublishableV9Input(createNativeSafetyScoreV9CohortInput([id]));
     const clockSec = input.clockSec;
     const fixedInput = withNormalizedV9JournalProjections({

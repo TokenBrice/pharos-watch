@@ -37,7 +37,7 @@ export const PROFILE: CompilerProfile = {
   ],
   rejectedText: [{ label: "qualified/adverse/disclaimed opinion", pattern: MODIFIED_OPINION_PATTERN }],
   reportedTotals: [
-    { label: "Exhibit A redeemable tokens", expected: "2582046813", pattern: /USDG tokens as of November 30, 2026[\s\S]*?Total USDG redeemable tokens\s+d\.(?:\s+[\d,]+){7}\s+([\d,]+)\s*$/m },
+    { label: "Exhibit A redeemable tokens", expected: "2582046813", pattern: /USDG tokens as of November 30, 2026[\s\S]*?Total USDG redeemable tokens\s+d\.\s+[\d,]+\s+[\d,]+\s+[\d,]+\s+[\d,]+\s+[\d,]+\s+[\d,]+\s+[\d,]+\s+([\d,]+)\s*$/m },
     { label: "Exhibit B redemption assets", expected: "2587539431", pattern: /^\s*Total Redemption Assets\s+\$[\d,]+\s+\$([\d,]+)\s*$/m },
     { label: "Exhibit C redemption assets", expected: "2587539431", pattern: /^\s*Total Redemption assets\s+\$?[0-9][0-9,]*\s+\$?([0-9][0-9,]*)\s*$/m },
     { label: "Exhibit C redeemable tokens", expected: "2582046813", pattern: /^\s*Less: Amount of USDG redeemable tokens outstandingi\s+\$?[0-9][0-9,]*\s+\$?([0-9][0-9,]*)\s*$/m },

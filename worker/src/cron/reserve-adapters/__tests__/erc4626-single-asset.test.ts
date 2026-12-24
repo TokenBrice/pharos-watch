@@ -1007,7 +1007,7 @@ describe("Morpho V2 operational conditions and composition admission", () => {
       if (idleBalance < 100_000_000n) {
         expect(deployed).toMatchObject({ pct: expect.closeTo(Number(100_000_000n - idleBalance) / 1_000_000, 10), coinId: "usdc-circle", depType: "wrapper" });
       } else expect(deployed).toBeUndefined();
-      const clock = Date.parse("2026-10-16T00:00:00Z") / 1000;
+      const clock = Date.parse("2026-12-25T00:00:00Z") / 1000;
       const classifications = buildReviewedReserveClassifications(result.slices, coin, clock);
       for (const slice of result.slices) {
         expect(coin.reserves?.filter((reviewed) => reviewed.sourceKey === slice.sourceKey)).toHaveLength(1);
@@ -1025,7 +1025,7 @@ describe("Morpho V2 operational conditions and composition admission", () => {
     installTrackedMorphoV2(id, { idleBalance: 0n });
     const result = await runTrackedVault(id);
     const coin = TRACKED_META_BY_ID.get(id)!;
-    const clock = Date.parse("2026-10-16T00:00:00Z") / 1000;
+    const clock = Date.parse("2026-12-25T00:00:00Z") / 1000;
     const reviewed = coin.reserves!.find((row) => row.sourceKey === result.slices[0]!.sourceKey)!;
     expect(buildReviewedReserveClassifications(result.slices, { ...coin, reserves: [reviewed, reviewed] }, clock)[0]?.classificationKey).toMatch(/^source-native:/);
     expect(result.slices[0]).not.toHaveProperty("issuerOrObligor");

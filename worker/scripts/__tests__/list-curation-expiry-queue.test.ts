@@ -213,7 +213,7 @@ function rowKeys(rows: readonly { family: string; assetId: string; disposition: 
 describe("buildCurationExpiryReport evidence families", () => {
   it.each([
     ["gusd-gemini", "2027-02-07"],
-    ["usdc-circle", "2027-02-07"],
+    ["usdc-circle", "2027-03-10"],
     ["pyusd-paypal", null],
   ] as const)("queues only report-derived assurance for %s (last admitted %s)", (assetId, date) => {
     const metaById = new Map([[assetId, ACTIVE_META_BY_ID.get(assetId)!]]);
@@ -229,7 +229,7 @@ describe("buildCurationExpiryReport evidence families", () => {
     const replay = familyReplay({ extensionAssets: extension.assets, liveReserveMap: initial.liveReserveMap });
     replay.pipeline.fixedInput.clockSec = initial.clockSec;
     const sources = emptySources({ metaById });
-    const report = buildCurationExpiryReport(replay, 0, sources, initial.clockSec, parseCurationExpiryHorizon("2027-02-15"));
+    const report = buildCurationExpiryReport(replay, 0, sources, initial.clockSec, parseCurationExpiryHorizon("2027-03-15"));
     expect(report.status).toBe("complete");
     expect(report.reserveRows).toEqual([]);
     if (date === null) {
@@ -282,7 +282,7 @@ describe("buildCurationExpiryReport evidence families", () => {
       expect(report.upcoming.some((row) => row.family === "assurance-report")).toBe(false);
     } else {
       expect(report.upcoming).toContainEqual(expect.objectContaining({
-        family: "assurance-report", assetId, lastAdmittedSec: Date.parse("2027-02-07") / 1_000,
+        family: "assurance-report", assetId, lastAdmittedSec: Date.parse("2027-03-10") / 1_000,
       }));
     }
   });
