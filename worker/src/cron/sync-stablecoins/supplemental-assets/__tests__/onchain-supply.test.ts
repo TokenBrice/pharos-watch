@@ -611,14 +611,14 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
     await expectNoMcap(makeSusdeMeta(), 1);
   });
 
-  it("reallocates GLDT's canonical ICP ledger supply across its Omnity EVM legs", async () => {
+  it("reallocates GLDT's ICP ledger supply across its bridge copies and adds the tokens burned on ICP", async () => {
     fetchIcrcLedgerTotalSupplyMock.mockResolvedValue(59_450_000_000_000n);
     probeTrackedTokenSupplyMock.mockImplementation(async (_meta, input) => {
       if (input?.chain === "ethereum") return 764_444_464n;
       if (input?.chain === "base") return 534_540_392_636n;
       return null;
     });
-    fetchErc20TotalSupplyMock.mockResolvedValue(0n);
+    fetchErc20TotalSupplyMock.mockImplementation(async ({ chain }) => chain === "ethereum" ? 30_000_000_000n : 0n);
 
     const meta = TRACKED_META_BY_ID.get("gldt-gold-dao")!;
     const quote = (timestamp: number) => resolveCuratedAggregateSupplementalSupply(meta, {
@@ -627,11 +627,11 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
     const now = Math.floor(Date.now() / 1000);
     expect(await quote(now - 86400)).toBeNull();
     const result = await quote(now - 60);
-    expect(result).toMatchObject({ mcap: 594_500 * 1.2, valuationPriceUsd: 1.2, valuationObservedAtSec: now - 60 });
+    expect(result).toMatchObject({ mcap: 594_800 * 1.2, circulatingNative: 594_800, valuationPriceUsd: 1.2, valuationObservedAtSec: now - 60 });
     const chains = result?.chainCirculating;
     expect(chains?.["Internet Computer"]?.current).toBeCloseTo(589_146.951629 * 1.2, 6);
     expect(chains?.Base?.current).toBeCloseTo(5_345.40392636 * 1.2, 6);
-    expect(chains?.Ethereum?.current).toBeCloseTo(7.64444464 * 1.2, 6);
+    expect(chains?.Ethereum?.current).toBeCloseTo(307.64444464 * 1.2, 6);
     expect(chains?.Arbitrum?.current).toBe(0);
     expect(fetchIcrcLedgerTotalSupplyMock.mock.calls[0]?.[0]).toMatchObject({ canisterId: "6c7su-kiaaa-aaaar-qaira-cai" });
   });

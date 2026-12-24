@@ -29,6 +29,8 @@ export interface CuratedOnchainSupplyContractConfig {
   excludedTokenAccounts?: readonly string[];
   /** A Token-2022 mint whose scaled-UI multiplier, read in the same account snapshot, turns raw units into tokens. */
   scaledUi?: true;
+  /** Tokens here were burned on the plan's `canonicalSupplyChain`, so they come on top of its supply instead of out of it. */
+  burnedOnCanonical?: true;
   /** Issuer or protocol wallets identified by public evidence, subtracted from this EVM leg at its own pinned block, or from an XPR leg right after its supply. */
   excludedHolders?: readonly string[];
   /** Their deposits in an EVM contract that keeps its own books, read as `selector(holder)` in token units at the same block. */
@@ -1154,11 +1156,19 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // replica query and the DFINITY ICRC REST indexer agree to the unit, and
   // CoinGecko publishes exactly that figure) against Base 5,345.40392636 +
   // Ethereum 7.64444464 + Arbitrum 0, so every bridge leg is far below the 10%
-  // deployment floor.
+  // deployment floor. The official token 0x084b…f383b works the other way: the
+  // GLDT swap canister burns GLDT on ICP before it mints there. Read 2026-12-24:
+  // 494,000 on ICP and 300 on Ethereum, together the 494,300 of the issuer's own
+  // feed and exactly the 4,943 grams of locked gold.
+  // https://api.gldt.org/v1/tokens/gldt/bridge/supply
   "gldt-gold-dao": {
     aggregateContracts: [
-      ...plainDeployments("icp", "ethereum", "base"),
+      { chain: "icp" },
+      { chain: "ethereum", address: "0x86856814e74456893cfc8946bedcbb472b5fa856" },
+      { chain: "base", address: "0x86856814e74456893cfc8946bedcbb472b5fa856" },
       { chain: "arbitrum", allowZeroSupply: true },
+      { chain: "ethereum", address: "0x084b8b9819573a5ebc92b834e06608e0f41f383b", burnedOnCanonical: true, allowZeroSupply: true },
+      { chain: "base", address: "0x084b8b9819573a5ebc92b834e06608e0f41f383b", burnedOnCanonical: true, allowZeroSupply: true },
     ],
     canonicalSupplyChain: "icp",
   },
