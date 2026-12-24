@@ -53,8 +53,8 @@ async function readHeldBalances(
   chain: string,
   pools: readonly ParsedPool[],
   chainRpcs: Map<string, ChainRpcConfig>,
-  signal: AbortSignal | undefined,
-  deadlineMs: number,
+  signal?: AbortSignal,
+  deadlineMs = Infinity,
 ): Promise<ReadonlyMap<string, readonly [number, number]> | null> {
   const held = new Map<string, readonly [number, number]>();
   const answer = await fetchEvmMulticall3Aggregate3AtBlock(
@@ -103,7 +103,7 @@ export function createCgPoolValuer(
 ): CgPoolValuer {
   const prices = new Map<string, number | null>();
   const silentChains = new Set<string>();
-  return async (chain, pools, signal, deadlineMs = Infinity) => {
+  return async (chain, pools, signal, deadlineMs) => {
     const values = new Map<string, number | null>();
     const legsByPool = new Map<string, { tvlUsd: number; publishedUsd: number; legs: PoolValueLeg[]; keys: string[] }>();
     const large = pools.flatMap((pool) => {
@@ -118,7 +118,7 @@ export function createCgPoolValuer(
     const quiet = chainRpcs?.has(chain) ? large.filter(({ pool, parsed }) => needsHeldBalances(pool, parsed)) : [];
     const held = quiet.length === 0 || silentChains.has(chain) ? null
       : await readHeldBalances(chain, quiet.map(({ parsed }) => parsed), chainRpcs!, signal, deadlineMs);
-    if (quiet.length > 0 && !held && Date.now() < deadlineMs) silentChains.add(chain);
+    if (quiet.length > 0 && !held && Date.now() < (deadlineMs ?? Infinity)) silentChains.add(chain);
     for (const { parsed, sides } of large) {
       const heldSides = held?.get(parsed.poolAddress);
       if (!heldSides && quiet.some((row) => row.parsed === parsed)) {
@@ -137,7 +137,7 @@ export function createCgPoolValuer(
     }
     const missing = [...legsByPool.values()].flatMap(({ keys }) => keys).filter((key) => !prices.has(key));
     // Pools that need a price which this leaves out report null below.
-    const loaded = Date.now() >= deadlineMs ? null : await loadIndependentTokenPrices(db, new Set(missing), signal).catch((error) => {
+    const loaded = await loadIndependentTokenPrices(db, new Set(missing), signal, deadlineMs).catch((error) => {
       rethrowIfAborted(error, signal);
       return null;
     });
