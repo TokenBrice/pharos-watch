@@ -825,6 +825,7 @@ const HEAD_ID = "17fe903fa43705791a284d80ef039e7e4a740a27971ee66d4b0fdaf2bf8b750
 
 interface InstallOptions {
   supply?: string;
+  mpd?: string;
   balances?: string[];
   headBlockNum?: number;
   headBlockId?: string;
@@ -898,20 +899,22 @@ describe("fetchXprAccountBalancesReserves", () => {
 
     expect(result.metadata).toMatchObject({
       freshnessMode: "not-applicable", supplyTokens: expect.closeTo(3_070_109.941917, 4),
-      totalReserveUsd: expect.closeTo(3_070_111.961245, 4),
-      collateralizationRatio: expect.closeTo(1, 4), unknownExposurePct: 0,
+      totalReserveUsd: expect.closeTo(2_970_111.961245, 4),
+      collateralizationRatio: expect.closeTo(0.9674, 4), unknownExposurePct: expect.closeTo(3.26, 2),
       details: { headBlockNum: 402_559_039, headBlockId: HEAD_ID,
         headBlockTime: "2026-09-09T15:59:18.500", treasuryAccount: "xmd.treasury" },
     });
-    expectWarnings(result, ["bridge-wrapper-unverified"]);
+    expectWarnings(result, ["bridge-wrapper-unverified", "xpr-unmeasured-treasury"]);
   });
 
-  it("keeps supply that no measured balance covers as an unknown slice", async () => {
-    const { result } = await runAdapter(ADAPTER, COIN, { network: xprNetwork(PRIMARY, { mpd: "0.000000 MPD" }) });
+  it("names unpriced MPD only up to its own quantity", async () => {
+    const { result } = await runAdapter(ADAPTER, COIN, { network: xprNetwork(PRIMARY, { mpd: "40000.000000 MPD" }) });
 
-    expect(result.slices[1]).toMatchObject({ name: "Unmeasured xmd.treasury holdings", risk: "high", pct: expect.closeTo(3.26, 0.01) });
+    expect(result.slices).toEqual(expect.arrayContaining([
+      expect.objectContaining({ sourceKey: `xpr:${CHAIN_ID}:mpd.token:mpd`, assetClass: "other", pct: expect.closeTo(1.3, 2) }),
+      expect.objectContaining({ name: "Unmeasured xmd.treasury holdings", risk: "high", pct: expect.closeTo(1.95, 2) }),
+    ]));
     expect(result.metadata).toMatchObject({ collateralizationRatio: expect.closeTo(0.9674, 4), unknownExposurePct: expect.closeTo(3.26, 2) });
-    expectWarnings(result, ["bridge-wrapper-unverified", "xpr-unmeasured-treasury"]);
   });
 
   it("rejects missing head block identity", async () => {

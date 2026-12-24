@@ -181,7 +181,8 @@ function adaptBatch(batch: XprReadBatch, params: XprAccountBalancesParams): Adap
     return { ...slice, code, value: amount };
   });
 
-  const holdings = measured.reduce((sum, entry) => sum + entry.value, 0);
+  const holdings = measured.reduce((sum, entry) => sum + (entry.unvalued ? 0 : entry.value), 0);
+  const unvaluedSymbols = measured.filter((entry) => entry.unvalued).map((entry) => entry.symbol).join(", ");
   const supply = batch.supplyTokens;
   if (!Number.isFinite(holdings)) {
     throw new Error(`${ADAPTER_KEY}: measured holdings are not finite`);
@@ -204,22 +205,29 @@ function adaptBatch(batch: XprReadBatch, params: XprAccountBalancesParams): Adap
 
   if (uncovered > 0) {
     warnings.push(buildUnknownExposureWarning({ adapterKey: "xpr-account-balances", code: "xpr-unmeasured-treasury",
-    message: `${ADAPTER_KEY}: ${params.supplySymbol} supply not covered by measured balances of ${params.treasuryAccount}`,
+    message: `${ADAPTER_KEY}: ${params.supplySymbol} supply not covered by the counted balances of ${params.treasuryAccount}${unvaluedSymbols ? `; not counted, no independent price: ${unvaluedSymbols}` : ""}`,
     unknownExposurePct, }));
   }
 
+  // An unvalued balance names the uncovered supply, up to its own quantity.
+  // That share stays unknown exposure: naming a holding does not price it.
+  let unnamed = uncovered;
   const slices = slicesFromValues(
     [
-      ...measured.map((entry) => ({
-        sourceKey: `xpr:${batch.chainInfo.chainId}:${entry.code}:${entry.symbol.toLowerCase()}`,
-        value: entry.value,
-        name: entry.name,
-        risk: entry.risk,
-        assetClass: "stablecoin" as const,
-      })),
-      ...(uncovered > 0
+      ...measured.map((entry) => {
+        const value = entry.unvalued ? Math.min(entry.value, unnamed) : entry.value;
+        if (entry.unvalued) unnamed -= value;
+        return {
+          sourceKey: `xpr:${batch.chainInfo.chainId}:${entry.code}:${entry.symbol.toLowerCase()}`,
+          value,
+          name: entry.name,
+          risk: entry.risk,
+          assetClass: entry.unvalued ? "other" as const : "stablecoin" as const,
+        };
+      }),
+      ...(unnamed > 0
         ? [{
-            value: uncovered,
+            value: unnamed,
             name: params.unknownSlice.name,
             risk: params.unknownSlice.risk,
             assetClass: "other" as const,
@@ -259,7 +267,8 @@ function adaptBatch(batch: XprReadBatch, params: XprAccountBalancesParams): Adap
  * bracketed by `get_info` so every snapshot carries its head block number and
  * time. Emits one slice per configured measured symbol, an explicit unknown
  * slice for any supply remainder, and `collateralizationRatio = holdings /
- * supply` with an honest `unknownExposurePct`. Each configured node is tried
+ * supply` with an honest `unknownExposurePct`. An `unvalued` symbol keeps its
+ * own slice but counts as unknown, not as holdings. Each configured node is tried
  * in order and the last error is rethrown when every one fails, so a single
  * unhealthy RPC cannot silently truncate the read.
  */

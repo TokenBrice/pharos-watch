@@ -97,6 +97,7 @@
         {
           "symbol": "MPD",
           "code": "mpd.token",
+          "unvalued": true,
           "name": "MPD (Metallicus-issued mpd.token dollar token) held by the xmd.treasury contract",
           "risk": "high"
         }

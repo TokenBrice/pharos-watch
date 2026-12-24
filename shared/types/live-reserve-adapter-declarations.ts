@@ -2053,6 +2053,8 @@ const xprAccountBalanceSliceSchema = z
     symbol: z.string().trim().min(1),
     /** Token contract holding this balance when it is not `balanceCode`. */
     code: z.string().trim().min(1).max(12).optional(),
+    /** No independent price: the quantity is named, never counted as backing. */
+    unvalued: z.literal(true).optional(),
     name: z.string(),
     risk: LiveReserveRiskSchema,
   })
