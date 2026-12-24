@@ -302,7 +302,7 @@ describe("DEX census provider drift input admission", () => {
 
   it("accepts explicit empty results and the documented direct empty row array", () => {
     for (const payload of [[], { success: true, results: [] }, { result: [{ success: true, results: [] }] }]) {
-      expect(findDexCensusProviderDrift(extractCensusRows(payload))).toEqual({ scannedRowCount: 0, trackedRowCount: 0, drift: [] });
+      expect(findDexCensusProviderDrift(extractCensusRows(payload))).toEqual({ scannedRowCount: 0, trackedRowCount: 0, drift: [], pending: [] });
     }
   });
 
@@ -334,6 +334,25 @@ describe("DEX census provider drift input admission", () => {
       liveProviders: expect.arrayContaining(["curve"]),
     });
     expect(report.drift[0]?.liveProviders).not.toContain("horizon");
+  });
+
+  it("allows only rows older than a reviewed provider addition, until its date", () => {
+    const tracked = new Set(["monad", "plasma"].map((chain) => `usdc-circle|${chain}:${censusRow.contract_address}`));
+    const addedAt = Date.parse("2026-12-21T23:01:18Z") / 1000;
+    const row = { ...censusRow, chain: "plasma", outcome: "verified_no_pools", observed_at: addedAt - 1,
+      provider_set_json: '["coingecko","geckoterminal","dexscreener"]' };
+    const isPending = (overrides: Record<string, unknown> = {}, now = "2027-01-10T23:59:59Z") => {
+      const report = findDexCensusProviderDrift(extractCensusRows([{ ...row, ...overrides }]), tracked, Date.parse(now));
+      expect(report.drift.length + report.pending.length).toBe(1);
+      return report.pending.length === 1;
+    };
+    expect(isPending()).toBe(true);
+    expect(isPending({ chain: "monad", observed_at: Date.parse("2026-11-28T00:12:49Z") / 1000 })).toBe(true);
+    expect(isPending({}, "2027-01-11T00:00:00Z")).toBe(false);
+    for (const observed_at of [addedAt, addedAt - 0.5, 0, -1, null]) expect(isPending({ observed_at })).toBe(false);
+    for (const providers of [[], ["coingecko", "coingecko", "geckoterminal", "dexscreener"], ["coingecko", "geckoterminal", "dexscreener", "horizon"]]) {
+      expect(isPending({ provider_set_json: JSON.stringify(providers) })).toBe(false);
+    }
   });
 
   it("reports zero-row CLI coverage but fails invalid input before emitting evaluation output", () => {
