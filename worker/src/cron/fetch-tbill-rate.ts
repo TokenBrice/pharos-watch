@@ -23,7 +23,8 @@ export interface FetchTbillRateOptions {
   /**
    * The supplemental catch-up already spent part of this slot: a due retry waits
    * for the next slot unless a benchmark is missing, expired or in the last day
-   * of its bound, where waiting would blank the scores that depend on it.
+   * of its record bound or fetch TTL, where waiting would blank the scores that
+   * depend on it.
    */
   deferUnlessUrgent?: boolean;
 }

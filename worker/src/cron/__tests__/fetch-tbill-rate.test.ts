@@ -1632,13 +1632,14 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
   });
 
   it.each([
-    ["defers", FRED_DATE, 0],
-    ["runs", "2026-06-18", 1],
-  ] as const)("%s a retained JPY retry after a catch-up when its record is dated %s", async (_, recordDate, requests) => {
+    ["defers", FRED_DATE, 23, 0],
+    ["runs", "2026-06-18", 1, 1],
+    ["runs", FRED_DATE, 25, 1],
+  ] as const)("%s a retained JPY retry after a catch-up when its record is dated %s and %s hours old", async (_, recordDate, hours, requests) => {
     const healthy = usdEntry(FROZEN_SEC - 3600);
     seedRegistry({
       ...Object.fromEntries(YIELD_BENCHMARK_KEY_VALUES.filter(key => key !== "SGD").map(key => [key, { ...healthy, key }])),
-      JPY: { ...usdEntry(FROZEN_SEC - 3600, recordDate), key: "JPY", isFallback: true, fallbackMode: "jpy-call-rate-failed-retained" },
+      JPY: { ...usdEntry(FROZEN_SEC - hours * 3600, recordDate), key: "JPY", isFallback: true, fallbackMode: "jpy-call-rate-failed-retained" },
     }, FROZEN_SEC - 3600);
     const calls = trackRequests();
     const result = await runAfterCatchUp();
