@@ -409,3 +409,18 @@ a7cd1a631d5b002b9ad8a1178c9b23aa06fbb0a9:worker/src/lib/authoritative-price-sour
 # The first version of this comment quoted that assignment and matched the rule itself.
 982a2040dfc4d73959d56c7ed6248735905c6b91:.gitleaksignore:generic-api-key:400
 6b8850f843e087c83260577de518d2ea2816bf91:shared/lib/pricing-source-registry-dex-search.ts:generic-api-key:112
+# Reviewed 2026-12-24: public on-chain addresses named in evidence prose, a repair script and
+# its test, and an ICON pool fixture; none is a credential. The first is the bond account the
+# Etherfuse Stablebond program owns on Solana.
+11e69d02c93c27bb34e5c00550f6b85413d51d16:shared/data/stablecoins/domains/mint-authority/cetes-etherfuse.json:generic-api-key:89
+# USDT on TRON in base58 and hex form; the base58 checksum decodes to the hex form.
+6e8a08223545c3e0a415512923817161bda52538:worker/scripts/repair-tron-blacklist-amounts.ts:generic-api-key:14
+6e8a08223545c3e0a415512923817161bda52538:worker/scripts/repair-tron-blacklist-amounts.ts:generic-api-key:15
+6e8a08223545c3e0a415512923817161bda52538:worker/scripts/__tests__/repair-tron-blacklist-amounts.test.ts:generic-api-key:5
+# The sICX contract on ICON.
+94740ae217126e964284f13e71252f3a3d90306c:worker/src/cron/dex-discovery/__tests__/crawl-icon-balanced-pools.test.ts:generic-api-key:71
+94740ae217126e964284f13e71252f3a3d90306c:worker/src/cron/dex-discovery/__tests__/crawl-icon-balanced-pools.test.ts:generic-api-key:211
+# Reviewed 2026-12-24: the WEUSD token address on Movement, whose on-chain metadata names
+# WEUSD, and the reviewed public download token in Matrixdock's STBT terms link.
+061821a533fd76cd158616437f4c637b34a5d4bc:shared/data/safety-score-v9/transfer-review-overlays-v1.json:generic-api-key:2738
+926739a445e12e105118f756232abb7f397bb8c1:shared/data/stablecoins/coins/stbt-matrixdock.json:generic-api-key:117
