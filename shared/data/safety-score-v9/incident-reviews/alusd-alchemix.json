@@ -124,7 +124,52 @@
         "source:87f3b28af7fb54a0e4a27a66"
       ],
       "reviewedAt": "2026-10-11T07:51:09Z",
-      "windowEndSec": 1791705069
+      "windowEndSec": 1791705069,
+      "retired": {
+        "reviewedAt": "2026-12-24",
+        "reviewer": "Claude control-drift review 2026-12-24",
+        "reason": "The lane gained the single-key ProxyAdmin control on 2026-12-24. A review of the full control set replaces this row, which also gave the Connext bridge contract as not paused although it has been paused since 2025-09-04."
+      }
+    },
+    {
+      "_order": 918,
+      "reviewId": "ctldrift-alusd-alchemix-metis-20261224",
+      "assetId": "alusd-alchemix",
+      "scope": {
+        "kind": "control",
+        "routeId": "metis:0x303241e2b3b4aed0bb0f8623e7442368fed8faf3",
+        "controlIds": [
+          "alusd-layerzero-dvn-validation",
+          "alusd-metis-bridge-owner-safe",
+          "alusd-metis-layerzero-bridge-minter",
+          "alusd-metis-proxy-admin-eoa"
+        ]
+      },
+      "reviewedAt": "2026-12-24T18:27:07Z",
+      "reviewer": "Claude control-drift review 2026-12-24",
+      "windowStartSec": 1712480440,
+      "windowEndSec": 1798133994,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:f1504c729e362d3b58c55dfa",
+        "source:72799d6d09be56d8e2b86c34",
+        "source:236cc2bfeccff9fc186cff80",
+        "source:c91e118fb6f6616c58ac8f62",
+        "source:fd287ca636cfe6c21ef589fc",
+        "source:b7107590af1c3cd2fa4c24c5",
+        "source:a17a33c2c17d9b63011ad732",
+        "source:e826c750553f1dcf1a0f0ce7",
+        "source:41f019583695b5838ea8eecf"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0c6bd2f885fec506229181f4",
+        "surface:ab7f36e5a7b709ebe7e76619",
+        "surface:8ff9fe71afafc2cb2cebf096",
+        "surface:8b2e74f4e165b345f7ef2553",
+        "surface:b58df31aeca57055eab41360",
+        "surface:3ae1e47f1975ae0a19165e8a",
+        "surface:b7fbaa72e0a9334bea21b344"
+      ]
     }
   ],
   "sourceObservations": [
@@ -369,6 +414,94 @@
         "location": "eth_call block 23264141; hash 0x64c8716e6c5ec380d96cabb9d8557efdb45d4081bcac462a6d4e01b1ac2e0efb; block timestamp 2026-10-11T07:16:06.000Z; research/J35WEUSD-alusd-metis-emergency.json",
         "excerpt": "Pinned block 23264141: exchangesPaused=false; paused=false for LayerZero minter 0x1d60ec09d68147e511b490ff07c794b3f9ded5a9 and legacy minter 0x6b142227a277ce62808e0df93202483547ec0188. Current mint/burn capacities each 5,000 and 500,000 tokens respectively. Not a service-availability or topology-completeness certification."
       }
+    },
+    {
+      "_order": 5018,
+      "id": "source:f1504c729e362d3b58c55dfa",
+      "value": {
+        "label": "Metis state at block 23588830",
+        "url": "https://andromeda.metis.io/?owner=1088",
+        "observedAt": "2026-12-24T18:18:04Z",
+        "location": "Block 23588830, hash 0x8451d685c9cfaca1af5cf3bcda78b5c1def790d065c1cd2e5d780ec7926b28d8; same values on a second operator. Samples on 2026-03-06, 2026-04-18, 2026-05-20 and at the pinned block for verifiers",
+        "excerpt": "Supply 3,606.53 alUSD, exchangesPaused() false, implementation 0xd153b36c474cd6662a2e4194e70084e84aeccf76, ProxyAdmin 0x49000f5e208349d2fa678263418e21365208e498 owned by single key 0x886ff7a2d46dcc2276e2fd631957969441130847. Verifiers toward Ethereum: LayerZero Labs plus one of Twinstake and BWare in March and April; LayerZero Labs and Twinstake both needed from May. LayerZero Labs was never the only verifier at a sample."
+      }
+    },
+    {
+      "_order": 5019,
+      "id": "source:72799d6d09be56d8e2b86c34",
+      "value": {
+        "label": "Second Metis operator",
+        "url": "https://metis-rpc.publicnode.com",
+        "observedAt": "2026-12-24T18:18:04Z",
+        "location": "Block 23588830 and three log ranges the first operator failed to serve",
+        "excerpt": "Same state at the pinned block."
+      }
+    },
+    {
+      "_order": 5020,
+      "id": "source:236cc2bfeccff9fc186cff80",
+      "value": {
+        "label": "Connext bridge contract paused",
+        "url": "https://andromeda-explorer.metis.io/tx/0x22f23dec15025373af368fdb33690618b5dc56a9b7fac7e05639966c79fe20f1",
+        "observedAt": "2026-12-24T18:24:24Z",
+        "location": "Block 21133973, 2025-09-04T00:03:11Z",
+        "excerpt": "Paused event on 0x6b142227a277ce62808e0df93202483547ec0188. This corrects the October review, which gave it as not paused."
+      }
+    },
+    {
+      "_order": 5021,
+      "id": "source:c91e118fb6f6616c58ac8f62",
+      "value": {
+        "label": "Deployment transaction",
+        "url": "https://andromeda-explorer.metis.io/api/v2/transactions/0xba84082b9c09a7f02aa73aadd5384499a7e2084d53417b63d22c2fd1dab95e10",
+        "observedAt": "2026-10-11T07:18:31Z",
+        "location": "Block 16273890",
+        "excerpt": "Created 2024-04-07T09:00:40Z."
+      }
+    },
+    {
+      "_order": 5022,
+      "id": "source:fd287ca636cfe6c21ef589fc",
+      "value": {
+        "label": "Press report on the Metis incident",
+        "url": "https://coinalertnews.com/news/2026/12/20/metis-bridge-shortfall-unauthorized-minting",
+        "observedAt": "2026-12-24T18:26:39Z",
+        "location": "Article of 2026-12-20",
+        "excerpt": "Reports 25,975 unauthorized METIS and six other bridged assets minted, a suspended bridge and an open investigation. Secondary source; the Metis statement itself was not retrieved."
+      }
+    },
+    {
+      "_order": 5023,
+      "id": "source:b7107590af1c3cd2fa4c24c5",
+      "value": {
+        "label": "DefiLlama hacks list",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-24T17:39:54Z",
+        "location": "1,441 rows, all fields",
+        "excerpt": "Only Alchemix row: June 2021 lending bug on Ethereum."
+      }
+    },
+    {
+      "_order": 5024,
+      "id": "source:e826c750553f1dcf1a0f0ce7",
+      "value": {
+        "label": "Alchemix status page",
+        "url": "https://status.alchemix.fi/",
+        "observedAt": "2026-12-24T18:16:26Z",
+        "location": "Status page",
+        "excerpt": "Operational; covers the website only."
+      }
+    },
+    {
+      "_order": 5025,
+      "id": "source:41f019583695b5838ea8eecf",
+      "value": {
+        "label": "Alchemix newsletter archive",
+        "url": "https://alchemixfi.substack.com/archive",
+        "observedAt": "2026-12-24T18:16:26Z",
+        "location": "Archive listing",
+        "excerpt": "No 2026 bridge incident post."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -469,6 +602,60 @@
         "kind": "explorer-events",
         "url": "https://andromeda-explorer.metis.io/api/v2/addresses/0x303241e2b3b4aed0bb0f8623e7442368fed8faf3/logs",
         "finding": "Exact token JSON displays 50 decoded Transfer/Approval/BridgeLimitsSet events with pagination; latest displayed block 23185270. Successful exact-token creation block 16273890. No displayed adverse event; bounded display, not lifetime census. Pinned block 23264141: exchangesPaused=false; paused=false for LayerZero minter 0x1d60ec09d68147e511b490ff07c794b3f9ded5a9 and legacy minter 0x6b142227a277ce62808e0df93202483547ec0188. Current mint/burn capacities each 5,000 and 500,000 tokens respectively. Not a service-availability or topology-completeness certification."
+      }
+    },
+    {
+      "_order": 2700,
+      "id": "surface:0c6bd2f885fec506229181f4",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://alchemixfi.substack.com/archive",
+        "finding": "The issuer newsletter archive shows no 2026 bridge incident and nothing about alUSD on Metis being affected by the December 2026 Metis event. The archive listing may be partial."
+      }
+    },
+    {
+      "_order": 2701,
+      "id": "surface:ab7f36e5a7b709ebe7e76619",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.alchemix.fi/",
+        "finding": "Status page operational. It covers the website, not the bridge."
+      }
+    },
+    {
+      "_order": 2702,
+      "id": "surface:8ff9fe71afafc2cb2cebf096",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://andromeda.metis.io/?owner=1088",
+        "finding": "All logs of the token and its ProxyAdmin from creation at block 16273890 through block 23588830 were read. One upgrade exists (block 16795900, 2024-04-25). The ProxyAdmin never left the single key. No mint, burn, transfer or admin event followed 2026-11-15, and supply was the same before and after the December 2026 chain incident. At block 23588830 exchangesPaused() is false. The LayerZero minter has no paused() function. A separate Connext bridge contract, which still holds a 500,000 alUSD limit, has been paused since 2025-09-04."
+      }
+    },
+    {
+      "_order": 2703,
+      "id": "surface:8b2e74f4e165b345f7ef2553",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://coinalertnews.com/news/2026/12/20/metis-bridge-shortfall-unauthorized-minting",
+        "finding": "Chain incident, not a finding against these controls: on 15 and 16 December 2026 forged bridge transactions on Metis minted METIS and six other bridged assets, among them m.USDC, m.USDT and WETH, and Metis suspended its bridge. alUSD is not in the reported list, uses LayerZero instead of the Metis bridge and shows no event in that period."
+      }
+    },
+    {
+      "_order": 2704,
+      "id": "surface:b58df31aeca57055eab41360",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,441 rows and all fields searched for Alchemix, alUSD and Metis on 2026-12-24. The only Alchemix row is the June 2021 Ethereum lending bug. The December 2026 Metis incident is not listed there."
+      }
+    },
+    {
+      "_order": 2705,
+      "id": "surface:3ae1e47f1975ae0a19165e8a",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/alchemix-rekt",
+        "finding": "The June 2021 article concerns alETH loan accounting on Ethereum, before this deployment existed."
       }
     }
   ]
