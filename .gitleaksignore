@@ -420,3 +420,7 @@ a7cd1a631d5b002b9ad8a1178c9b23aa06fbb0a9:worker/src/lib/authoritative-price-sour
 # The sICX contract on ICON.
 94740ae217126e964284f13e71252f3a3d90306c:worker/src/cron/dex-discovery/__tests__/crawl-icon-balanced-pools.test.ts:generic-api-key:71
 94740ae217126e964284f13e71252f3a3d90306c:worker/src/cron/dex-discovery/__tests__/crawl-icon-balanced-pools.test.ts:generic-api-key:211
+# Reviewed 2026-12-24: the WEUSD token address on Movement, whose on-chain metadata names
+# WEUSD, and the reviewed public download token in Matrixdock's STBT terms link.
+061821a533fd76cd158616437f4c637b34a5d4bc:shared/data/safety-score-v9/transfer-review-overlays-v1.json:generic-api-key:2738
+926739a445e12e105118f756232abb7f397bb8c1:shared/data/stablecoins/coins/stbt-matrixdock.json:generic-api-key:117
