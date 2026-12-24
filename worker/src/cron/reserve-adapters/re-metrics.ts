@@ -93,8 +93,6 @@ const REDEMPTION_GATEWAY = "0x8aeb9453ef22cb38abc7a3af9c208f65c1bfe31e";
 const INSTANT_REDEMPTION = "0xa31deebb3680a3007120e74bcbdf4df36f042a40";
 const PAYOUT_REGISTRY = "0xf788624278dc0d5b4e494f834932e6938aa2bdc3";
 const GATEWAY_INSTANT_MODE = 1;
-/** The verified redemption contract accepts at most $1,000,000 of reUSD per transaction (reviewed 2026-12-24). */
-const MAX_TRANSACTION_USD = 1_000_000;
 /** Wallet balances are current state: an RPC head this far behind cannot sit beside today's off-chain report. */
 const MAX_BLOCK_AGE_SEC = 10 * 60;
 
@@ -109,6 +107,7 @@ const ABI: Abi = parseAbi([
   "function getRemainingUserLimit(address) view returns (uint256)",
   "function paused() view returns (bool)",
   "function feeBps() view returns (uint16)",
+  "function maxRedemption() view returns (uint256)",
 ]);
 
 const field = (label: string, contract: string, functionName: string, args?: readonly unknown[]) =>
@@ -138,6 +137,8 @@ async function readBook(book: (typeof BOOKS)[number], signal: AbortSignal, ctx: 
         routeField("gateway-paused", REDEMPTION_GATEWAY, "paused"),
         routeField("module-paused", INSTANT_REDEMPTION, "paused"),
         routeField("fee", INSTANT_REDEMPTION, "feeBps"),
+        // Largest reUSD value one call accepts, in USD with 18 decimals. A role holder can change it.
+        routeField("transaction", INSTANT_REDEMPTION, "maxRedemption"),
       ] : []),
     ],
     read: (calls) => fetchOnchainMulticall3({ calls, chain, signal, ctx: plan.ctx }),
@@ -152,9 +153,9 @@ async function readBook(book: (typeof BOOKS)[number], signal: AbortSignal, ctx: 
 }
 
 function buildRedemption({ block, values }: Awaited<ReturnType<typeof readBook>>, susdePrice: number) {
-  const { mode, module, payout, available, daily, wallet, fee, "gateway-paused": gatewayPaused, "module-paused": modulePaused } = values;
+  const { mode, module, payout, available, daily, wallet, fee, transaction, "gateway-paused": gatewayPaused, "module-paused": modulePaused } = values;
   if (typeof mode !== "number" || typeof fee !== "number" || typeof gatewayPaused !== "boolean" || typeof modulePaused !== "boolean" ||
-      typeof available !== "bigint" || typeof daily !== "bigint" || typeof wallet !== "bigint" ||
+      typeof available !== "bigint" || typeof daily !== "bigint" || typeof wallet !== "bigint" || typeof transaction !== "bigint" ||
       String(module).toLowerCase() !== INSTANT_REDEMPTION || String(payout).toLowerCase() !== TOKENS.susde.priceAddress) {
     return null;
   }
@@ -164,7 +165,7 @@ function buildRedemption({ block, values }: Awaited<ReturnType<typeof readBook>>
   const availableUsd = open ? decimalNumberFromBigInt(payable, 18) * susdePrice : 0;
   return { availableUsd, ...buildRedemptionSnapshotMetadata({
     // The route is one atomic call, so inventory above the transaction limit cannot fill a larger request.
-    capacityUsd: Math.min(availableUsd, MAX_TRANSACTION_USD),
+    capacityUsd: Math.min(availableUsd, decimalNumberFromBigInt(transaction, 18)),
     capacityKind: "live-direct-bounded",
     freshnessKind: "same-run-onchain",
     sourceTimestamp: block.timestamp,

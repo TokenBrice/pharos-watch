@@ -58,6 +58,7 @@ describe("fetchReMetricsReserves", () => {
     "getRemainingUserLimit(address)": 12n * E18,
     "paused()": false,
     "feeBps()": 25,
+    "maxRedemption()": 1_000_000n * E18,
     ...overrides,
   });
   const quote = (price: number) => ({ price, timestamp: nowSec, confidence: 0.99 });
@@ -92,7 +93,7 @@ describe("fetchReMetricsReserves", () => {
   it.each([
     ["the remaining daily allowance", { "getRemainingDailyLimit()": 3n * E18 }, 6, "open"],
     ["the daily allowance of one wallet", { "getRemainingUserLimit(address)": 2n * E18 }, 4, "open"],
-    ["the limit of one transaction", { "availableBalance(address)": 9n * 10n ** 24n, "getRemainingDailyLimit()": 9n * 10n ** 24n, "getRemainingUserLimit(address)": 9n * 10n ** 24n }, 1_000_000, "open"],
+    ["the limit of one transaction", { "maxRedemption()": 5n * E18 }, 5, "open"],
     ["a paused redemption module", { "ethereum:0xa31deebb3680a3007120e74bcbdf4df36f042a40:paused()": true }, 0, "paused"],
     ["an open redemption window", { [`${GATEWAY}:currentMode()`]: 2 }, 0, "paused"],
   ])("bounds instant capacity by %s", async (_label, overrides, capacityUsd, routeStatus) => {
@@ -102,6 +103,7 @@ describe("fetchReMetricsReserves", () => {
 
   it.each([
     ["an unreadable vault balance", { "availableBalance(address)": null }],
+    ["an unreadable transaction limit", { "maxRedemption()": null }],
     ["an unreadable pause flag", { "paused()": null }],
     ["a replaced redemption module", { [`${GATEWAY}:instantRedemption()`]: VAULT }],
     ["a different payout token", { "activePayoutToken()": CUSTODY }],
