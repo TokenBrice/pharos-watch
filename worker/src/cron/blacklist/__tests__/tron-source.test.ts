@@ -34,17 +34,19 @@ function makeRunBudget(subrequestLimit = 100): BlacklistRunBudget {
   };
 }
 
+const tronEvent = (id: string) => ({
+  block_number: 100,
+  block_timestamp: 1_700_000_000_000,
+  transaction_id: id.repeat(32),
+  event_index: 0,
+  event_name: "AddedBlackList",
+  result: { _blackListedUser: "0xaa".padEnd(42, "a") },
+});
+
 describe("parseTronEvent", () => {
   it("parses legacy USDT AddedBlackList via _blackListedUser key", () => {
     const config = findConfig("usdt-tether");
-    const row = parseTronEvent(config, {
-      block_number: 100,
-      block_timestamp: 1_700_000_000_000,
-      transaction_id: "ab".repeat(32),
-      event_index: 0,
-      event_name: "AddedBlackList",
-      result: { _blackListedUser: "0xaa".padEnd(42, "a") },
-    });
+    const row = parseTronEvent(config, tronEvent("ab"));
     expect(row).not.toBeNull();
     expect(row!.event_type).toBe("blacklist");
     expect(row!.address).toBe("0xaa".padEnd(42, "a"));
@@ -293,14 +295,7 @@ describe("fetchTronEventsIncremental cursor safety", () => {
         {
           body: {
             success: true,
-            data: [{
-              block_number: 100,
-              block_timestamp: 1_700_000_000_000,
-              transaction_id: "34".repeat(32),
-              event_index: 0,
-              event_name: "AddedBlackList",
-              result: { _blackListedUser: "0xaa".padEnd(42, "a") },
-            }],
+            data: [tronEvent("34")],
             meta: {},
           },
         },

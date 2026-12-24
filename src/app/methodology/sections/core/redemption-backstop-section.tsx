@@ -54,6 +54,12 @@ export function RedemptionBackstopMethodologySection() {
           from fiat proceeds. These corrections can move route scores; weights and ladders are unchanged.
         </p>
         <p>
+          Since v4.71 the exits of KRWQ, pUSD, USDnr, USDon, reUSD, MAI, USDh, ONyc and mF-ONE are read on chain.
+          JupUSD uses the USDC in its program, sYUSD its instant exit, and iUSD (infiniFi) only cash that its
+          redemption contract can withdraw. EURm counts two Celo pools and the higher of their fees, and sUSDe is a
+          direct redemption while its cooldown is zero.
+        </p>
+        <p>
           Redemption output risk follows what the selected route pays. A single reviewed stablecoin payout is
           100% of output regardless of backing allocations; basket percentages require complete admitted payout
           weights, otherwise the affected output stays identified with an unknown share. FUSD pays USDT

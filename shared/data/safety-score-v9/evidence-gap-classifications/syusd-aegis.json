@@ -38,32 +38,6 @@
         "surface:d4079a41e439a2340cdf70a9"
       ],
       "rationale": "Recovered issuer staking documentation and governing legal disclosures. Seven-day cooldown converts sYUSD to YUSD; wave-1 pinned Ethereum/BSC reads independently show different current local cooldowns and mutable bounds. Neither these token-output mechanics nor issuer terms publish a maximum whole-position final-value realization horizon for the YUSD staking-vault-share reserve slice. Exact reserve liquidityHorizon remains undisclosed, not seven-days or immediate."
-    },
-    {
-      "_order": 1425,
-      "id": "l58-syusd-aegis-queue-settlement-2026-10-10",
-      "assetId": "syusd-aegis",
-      "scope": {
-        "pillar": "exit",
-        "componentKey": "exit-route",
-        "factorKey": "settlement",
-        "routeKey": "redemption:redemption:e74745be-e79f-4554-be63-656cb935cf40:redemption:syusd-aegis:queue-redeem",
-        "exposureId": null,
-        "requiredDatum": "settlement"
-      },
-      "reviewedAt": "2026-10-10T23:35:50Z",
-      "reviewer": "Sol curation campaign 2026-10-11 (L58YUSD)",
-      "sourcesRefs": [
-        "source:757d0357868344ddeddcfaa7",
-        "source:6622ad15243d2816600dcacc"
-      ],
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "searchedSurfacesRefs": [
-        "surface:020887e73995581d75020e5a",
-        "surface:49506d8d0337723ae2a90898"
-      ],
-      "rationale": "The issuer guide publishes withdrawal eligibility after a seven-day cooldown; the verified implementation records cooldownEnd and requires a later caller-initiated unstake transaction into the YUSD silo payout. Its 90-day maximum configurable cooldown bounds eligibility, not completed receipt for an exact request. Neither the retrieved guide nor implementation publishes an elapsed request-to-completed-receipt maximum. The Ethereum instant-fee redemption is a distinct path and cannot replace the exact configured zero-fee queue route without producer/route review."
     }
   ],
   "sourceObservations": [
@@ -77,30 +51,6 @@
         "location": "Staking Flow",
         "excerpt": "Initiating unstaking triggers a 7-day cooldown before it is converted to YUSD.",
         "assertion": "Published timing ends at YUSD conversion, not full-position final-dollar realization; parent liquidity and transfer risks remain."
-      }
-    },
-    {
-      "_order": 1648,
-      "id": "source:757d0357868344ddeddcfaa7",
-      "value": {
-        "url": "https://sourcify.dev/server/v2/contract/1/0xb0c63bb1667b6e9215aee562af2957739b2676fe?fields=sources,abi",
-        "observedAt": "2026-10-10T23:35:50Z",
-        "datumAsOf": null,
-        "location": "contracts/sYUSD.sol: cooldownShares, cooldownAssets and unstake; contracts/sYUSDSilo.sol: withdraw",
-        "excerpt": "if (block.timestamp >= cooldown.cooldownEnd || cooldownDuration == 0)",
-        "assertion": "Publishes a separate eligibility/approval and payout path without an elapsed request-to-completed-receipt maximum."
-      }
-    },
-    {
-      "_order": 1649,
-      "id": "source:6622ad15243d2816600dcacc",
-      "value": {
-        "url": "https://paragraph.com/@aegis-im-2/aegis-yusd-and-syusd-income-guide",
-        "observedAt": "2026-10-10T23:35:50Z",
-        "datumAsOf": "2025-04-30",
-        "location": "sYUSD: Your Self-Improving Asset / Flexible Liquidity",
-        "excerpt": "After a 7-day cooldown, you are free to unstake any amount of sYUSD at any time",
-        "assertion": "Documents eligibility after cooldown, not a maximum timestamp for completed receipt."
       }
     }
   ],

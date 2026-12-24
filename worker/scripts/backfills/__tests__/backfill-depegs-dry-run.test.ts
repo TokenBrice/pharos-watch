@@ -58,6 +58,15 @@ import { fetchHistoricalCommodityPeers, fetchHistoricalFxRates, fetchHistoricalS
 
 stubCryptoForAuth();
 
+async function runTrustedBackfill(db: D1Database, path: string | URL) {
+  const req = makeApiRequest(path, {
+    adminKey: "secret",
+    method: "POST",
+  });
+
+  return handleBackfillDepegsTrusted({ db, url: makeApiUrl(req.url) });
+}
+
 describe("handleBackfillDepegs replay windows", () => {
   beforeEach(() => {
     mockFetch([
@@ -147,12 +156,7 @@ describe("handleBackfillDepegs replay windows", () => {
       },
     ]);
 
-    const req = makeApiRequest("/api/backfill-depegs?stablecoin=usdt-tether&dry-run=true", {
-      adminKey: "secret",
-      method: "POST",
-    });
-
-    const res = await handleBackfillDepegsTrusted({ db, url: makeApiUrl(req.url) });
+    const res = await runTrustedBackfill(db, "/api/backfill-depegs?stablecoin=usdt-tether&dry-run=true");
 
     const body = await readJsonResponse(res, 200) as {
       dryRun: boolean;
@@ -277,12 +281,7 @@ describe("handleBackfillDepegs replay windows", () => {
       },
     ]);
 
-    const req = makeApiRequest("/api/backfill-depegs?stablecoin=eurc-circle&dry-run=true", {
-      adminKey: "secret",
-      method: "POST",
-    });
-
-    const res = await handleBackfillDepegsTrusted({ db, url: makeApiUrl(req.url) });
+    const res = await runTrustedBackfill(db, "/api/backfill-depegs?stablecoin=eurc-circle&dry-run=true");
     expect(res.status).toBe(200);
 
     expect(vi.mocked(fetchMarketBackfillPriceSeries)).toHaveBeenCalledWith(
@@ -363,12 +362,7 @@ describe("handleBackfillDepegs replay windows", () => {
     insert.run(5, "usdt-tether", day1 - 86_400, day1 - 1, "backfill");
     if (gap === "clipped" || gap === "open") insert.run(6, "usdt-tether", day1 - 40 * 86_400, gap === "open" ? null : day2, "backfill");
 
-    const req = makeApiRequest("/api/backfill-depegs?stablecoin=usdt-tether&startDay=2025-01-01&endDay=2025-01-02", {
-      adminKey: "secret",
-      method: "POST",
-    });
-
-    const res = await handleBackfillDepegsTrusted({ db, url: makeApiUrl(req.url) });
+    const res = await runTrustedBackfill(db, "/api/backfill-depegs?stablecoin=usdt-tether&startDay=2025-01-01&endDay=2025-01-02");
 
     const body = await readJsonResponse(res, 200) as {
       eventsCreated: number;
@@ -403,12 +397,7 @@ describe("handleBackfillDepegs replay windows", () => {
     sqlite.exec(`INSERT INTO depeg_events (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps,
       started_at, ended_at, start_price, peg_reference, source)
       VALUES (1, 'usdt-tether', 'USDT', 'peggedUSD', 'below', -300, 1500, 3000, 0.97, 1, 'backfill')`);
-    const req = makeApiRequest("/api/backfill-depegs?stablecoin=usdt-tether", {
-      adminKey: "secret",
-      method: "POST",
-    });
-
-    const res = await handleBackfillDepegsTrusted({ db, url: makeApiUrl(req.url) });
+    const res = await runTrustedBackfill(db, "/api/backfill-depegs?stablecoin=usdt-tether");
     const body = await readJsonResponse(res, 200) as { eventsCreated: number; skipped?: string[] };
     expect(body.eventsCreated).toBe(0);
     expect(body.skipped ?? []).toEqual([]);

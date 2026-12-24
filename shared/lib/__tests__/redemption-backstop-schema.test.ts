@@ -147,7 +147,7 @@ describe("redemption backstop schema", () => {
     ["xaum-matrixdock", 1, 32.148, 25, 0],
     ["dgld-gold-token-sa", 1, 1 / 31.1034768, 0, 0],
     ["xagm-matrixdock", 0.997739727, 2100, 50, 0],
-    ["cgo-comtech", 1 / 31.1034768, 1000, 0, 0],
+    ["cgo-comtech", 1 / 31.1034768, 1000, 50, 0],
   ] as const)("values %s only above its cited lot, with published fees and the unbounded tier", (id, ounces, minimum, bps, flatUsd) => {
     const config = RedemptionBackstopConfigSchema.parse(getRedemptionBackstopConfig(id));
     const terms = config.physicalCommodityDelivery!;

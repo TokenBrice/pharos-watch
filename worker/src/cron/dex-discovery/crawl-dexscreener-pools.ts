@@ -191,6 +191,7 @@ export async function crawlDexScreenerPoolsStage({
           { chain, address },
           "dexscreener",
           "failure",
+          // A hard refusal (429 or 1015) too: a deferral, not a provider outage.
           { retryable: true },
         ));
         if (result.hardRefusal) {

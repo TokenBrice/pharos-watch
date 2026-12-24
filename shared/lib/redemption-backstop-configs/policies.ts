@@ -168,22 +168,22 @@ export const REDEMPTION_BACKSTOP_POLICY_ENTRIES: readonly RedemptionBackstopPoli
     stablecoinId: "iusd-infinifi",
     warningCode: "source-total-gap",
     capacityNote:
-      "Using InfiniFi's live liquid-farm total as redemption capacity despite unreconciled TVL, which sits entirely in illiquid positions outside the redeemable slice",
+      "Using the USDC InfiniFi's redemption hook can withdraw as capacity despite unreconciled TVL; the gap concerns backing, not that USDC",
     reason:
-      "InfiniFi's 7.84% source-total gap ($3.77M at the 2026-08-12 review) is composed wholly of illiquid farm positions the redemption route cannot draw from, while the two liquid farms reconcile to totalLiquidAssetNormalized exactly, so the liquid capacity read stays a reviewed live proxy.",
+      "A source-total gap is a mismatch between the issuer's TVL and its farm rows. Capacity uses neither: the adapter reads on-chain the RedeemController's USDC plus the liquidity of each unpaused farm in the BeforeRedeemHook's own list, so the gap cannot enlarge it.",
     owner: POLICY_OWNER,
-    reviewedAt: "2026-08-12",
+    reviewedAt: "2026-12-24",
   },
   ...(["unknown-position", "material-unknown-exposure"] as const).map((warningCode) => ({
     kind: "degraded-sync-warning-exception" as const,
     stablecoinId: "iusd-infinifi",
     warningCode,
     capacityNote:
-      "Using InfiniFi's reviewed liquid-farm total as redemption capacity despite unmapped farm risk tiers; unmapped LIQUID farms are withheld from that total",
+      "Using the USDC InfiniFi's redemption hook can withdraw as capacity despite farms with no reviewed risk tier",
     reason:
-      "An unmapped infiniFi farm is a composition-classification gap. The adapter subtracts unmapped LIQUID farms from the issuer's totalLiquidAssetNormalized, so capacity stays a lower bound over reviewed liquid positions, and same-run on-chain Gateway, RedeemController, YieldSharing and BeforeRedeemHook pause, unaccruedYield and queue reads decide whether the route is open. Backing still withholds the degraded composition through the unallowlistable reserve-scoring warnings; only the independently gated route facts stay usable (2026-12-10 review after five new farms reached 12.45%).",
+      "An unmapped infiniFi farm is a composition-classification gap. Capacity does not depend on farm labels: it is the USDC the BeforeRedeemHook can withdraw on-chain from the farms in its own list, and same-run Gateway, RedeemController, YieldSharing and BeforeRedeemHook pause, unaccruedYield and queue reads decide whether the route is open. Backing still withholds the degraded composition through the unallowlistable reserve-scoring warnings; only the independently gated route facts stay usable.",
     owner: POLICY_OWNER,
-    reviewedAt: "2026-12-10",
+    reviewedAt: "2026-12-24",
   })),
   {
     kind: "unused-live-redemption-telemetry",
@@ -200,14 +200,6 @@ export const REDEMPTION_BACKSTOP_POLICY_ENTRIES: readonly RedemptionBackstopPoli
       "Single-asset live-reserve metadata is fee-only for redemption modeling, so no executable-capacity redemption route is configured yet.",
     owner: POLICY_OWNER,
     reviewedAt: "2026-05-23",
-  },
-  {
-    kind: "unused-live-redemption-telemetry",
-    stablecoinId: "reusd-re-protocol",
-    reason:
-      "Re Metrics aggregates instant redemption vault balances. Executable reUSD capacity requires chain-specific remaining daily and wallet allowances, transaction limits, holder eligibility and spendable payout inventory.",
-    owner: POLICY_OWNER,
-    reviewedAt: "2026-12-18",
   },
   {
     kind: "unused-live-redemption-telemetry",

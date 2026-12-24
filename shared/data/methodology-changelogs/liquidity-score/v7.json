@@ -1,5 +1,18 @@
 [
   {
+    "version": "7.71",
+    "title": "A pool keeps its measured exit when one hourly check misses it",
+    "date": "2026-12-24",
+    "effectiveAt": 1798155000,
+    "summary": "Pharos measures how much can be sold in a pool, but it cannot reach every pool in every hour. A pool without a turn now keeps its last measured exit for up to three hours. Before, the exit disappeared for that hour.",
+    "impact": [
+      "The kept exit counts only if the pool's size is within 20% and both token prices are within 2% of the measured values. After three hours it is dropped.",
+      "Liquidity scores do not change. The kept exit is used by the Safety Score. In 47 publications from December 22 to 24, eight coins had changed score 30 to 32 times because of missing turns."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.70",
     "title": "Read untraded pools on chain instead of trusting a remembered balance",
     "date": "2026-12-24",

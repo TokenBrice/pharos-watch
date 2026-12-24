@@ -113,121 +113,65 @@
     "tier": "privileged-internal-pricing",
     "role": "collateral-pricing",
     "branchModel": "multi-branch",
-    "summary": "A positively evidenced funded internal-NAV borrower branch binds the worst material tier: syrupUSDC collateral pricing multiplies its embedded MaplePool.convertToAssets rate, which forwards totalAssets to issuer-governed, upgradeable MaplePoolManager and four strategy AUM reports rather than independent collateral market marks. Block 26197398 confirms nonzero lender shares in this exact market. Current manager implementation, strategy set, governor and pool delegate are pinned; principal/accounted-interest/accrued-interest ledger valuation and governor/delegate default/upgrade discretion are verified in exact published source. This does not assert an arbitrary numerical price setter or claim that impairment alone changes Morpho price: convertToAssets does not subtract unrealizedLosses. Other seven branch tiers remain explicitly opaque pending full quality classification; a known lowest-scoring material internal-NAV branch does not create external-oracle protection, independent failover, freshness guarantees or favorable credit for them. Fresh 2026-10-15 source/runtime and immutable-input reads cover all eight oracles; upstream identities now resolve to Chainlink proxy feeds, the immutable wstETH exchange-rate adapter and the upgradeable Redstone LBTC fundamental-rate feed. Identifying providers and proxy owners does not establish independently guaranteed heartbeat, fallback, signer independence or full administrator closure; the seven incomplete quality classifications remain explicitly opaque.",
-    "reviewedAt": "2026-10-15",
-    "reviewer": "Batch64 review (Rev_SenpyusdmainSentora)",
+    "summary": "At Ethereum block 26699692 (2026-12-24T10:38:47Z) the vault lends in 9 Morpho markets priced by 9 oracles. Shares of vault assets by price source: outside price feeds (55.39%), values set or recorded by the issuer or manager (14.72%), sources whose quality is not established (12.91%). No market oracle checks the age of its feeds.",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos on-chain re-read 2026-12-24",
     "confidence": "verified",
     "sources": [
       {
-        "label": "PayPal USD Main exact vault",
+        "label": "Morpho vault page",
         "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
       },
       {
-        "label": "Exact verified VaultV2 source",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
+        "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+        "url": "https://etherscan.io/block/26699692"
       },
       {
-        "label": "Exact current MorphoMarketV1AdapterV2 source",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
-      },
-      {
-        "label": "Morpho Vault V2 accounting and redemption mechanics",
-        "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-      },
-      {
-        "label": "Ethereum RPC, pinned block 26197398, 2026-10-15T10:44:47Z",
+        "label": "Ethereum RPC operator 1",
         "url": "https://ethereum-rpc.publicnode.com"
       },
       {
-        "label": "Morpho exact-vault portfolio API",
-        "url": "https://api.morpho.org/graphql"
+        "label": "Ethereum RPC operator 2",
+        "url": "https://gateway.tenderly.co/public/mainnet"
       },
       {
-        "label": "Morpho borrower liquidation and loss socialization",
+        "label": "Morpho Vault V2 accounting and redemption",
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+      },
+      {
+        "label": "VaultV2 source",
+        "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+      },
+      {
+        "label": "MorphoMarketV1AdapterV2 source",
+        "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
+      },
+      {
+        "label": "Morpho liquidation and bad debt",
         "url": "https://docs.morpho.org/learn/concepts/liquidation/"
       },
       {
-        "label": "Morpho price interface and oracle implementation",
+        "label": "Morpho market oracles",
         "url": "https://docs.morpho.org/developers/contracts/oracles/"
-      },
-      {
-        "label": "Exact MorphoChainlinkOracleV2 and included ChainlinkDataFeedLib source",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7681692a9f228fd7dac0679238d467729af4e9ca"
-      },
-      {
-        "label": "Exact MorphoChainlinkOracleV2 and included ChainlinkDataFeedLib source",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9f02d619a875b0ca383d21772e136fc18b637916"
-      },
-      {
-        "label": "Exact MorphoChainlinkOracleV2 and included ChainlinkDataFeedLib source",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe6212d05cb5af3c821fef1c1a233a678724f9e7e"
-      },
-      {
-        "label": "Exact MorphoChainlinkOracleV2 and included ChainlinkDataFeedLib source",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc8043d248551ed19b33cbc89dccd69148c827039"
-      },
-      {
-        "label": "Exact MorphoChainlinkOracleV2 and included ChainlinkDataFeedLib source",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0aeaa9320d78a5edb9387a08682d1738bcc64b1f"
-      },
-      {
-        "label": "Exact MorphoChainlinkOracleV2 and included ChainlinkDataFeedLib source",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x221898da0890fc5fb6c890fcdc051fa97946ee11"
-      },
-      {
-        "label": "Exact MorphoChainlinkOracleV2 and included ChainlinkDataFeedLib source",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x4124b5cb815a21e26ff86c8a6a0a074c7fa2dd1d"
-      },
-      {
-        "label": "Exact MorphoChainlinkOracleV2 and included ChainlinkDataFeedLib source",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x007db14ca0d171fa583955fef3917b2b9a95cf18"
-      },
-      {
-        "label": "Exact syrupUSDC MaplePool conversion source",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b"
-      },
-      {
-        "label": "Pinned current MaplePoolManager implementation: strategy-ledger NAV and upgrade/default controls",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfe02be1ad28edfd8e3dd6f29c402b244c2a258b8"
-      },
-      {
-        "label": "Funded Maple LoanManager implementation: principal and interest ledger valuation",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbad003da1e107f537ae2f687f5fe7a7affe9b241"
-      },
-      {
-        "label": "Independent archive RPC: Ethereum block 26115263, hash 0x8d5a8b65a11ca9898987c28e2de75e399af9e0fda7b12520d80513f79eb500f6",
-        "url": "https://eth.drpc.org"
       }
     ],
     "branchApplicability": {
       "disposition": "branches-required",
-      "reviewedAt": "2026-10-15",
-      "reviewer": "Batch64 review (Rev_SenpyusdmainSentora)",
-      "rationale": "Vault conversion is accounting-only, but every current funded lending market uses collateral-price-dependent liquidation. The borrower branches cannot be exempted merely because the wrapper is ERC-4626.",
+      "reviewedAt": "2026-12-24",
+      "reviewer": "Pharos on-chain re-read 2026-12-24",
+      "rationale": "Every open loan is liquidated on an oracle price, so each oracle is reviewed. The vault share itself reads no price feed.",
       "sources": [
         {
-          "label": "PayPal USD Main exact vault",
+          "label": "Morpho vault page",
           "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
         },
         {
-          "label": "Exact verified VaultV2 source",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
+          "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+          "url": "https://etherscan.io/block/26699692"
         },
         {
-          "label": "Exact current MorphoMarketV1AdapterV2 source",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
-        },
-        {
-          "label": "Morpho Vault V2 accounting and redemption mechanics",
-          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-        },
-        {
-          "label": "Ethereum RPC, pinned block 26197398, 2026-10-15T10:44:47Z",
-          "url": "https://ethereum-rpc.publicnode.com"
-        },
-        {
-          "label": "Morpho exact-vault portfolio API",
-          "url": "https://api.morpho.org/graphql"
+          "label": "Morpho liquidation and bad debt",
+          "url": "https://docs.morpho.org/learn/concepts/liquidation/"
         }
       ]
     },
@@ -239,354 +183,278 @@
         "pricingAuthority": "none",
         "applicability": {
           "disposition": "not-applicable",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Batch64 review (Rev_SenpyusdmainSentora)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "confidence": "verified",
-          "rationale": "Exact VaultV2 conversion reads underlying token balance plus adapter realAssets and accrued fee shares; it calls no external spot-price feed. This exemption is limited to the vault accounting entrypoint, not its borrowers.",
+          "rationale": "The vault values a share from its own PYUSD balance plus what its adapters report, less fees. It reads no price feed. At Ethereum block 26699692 (2026-12-24T10:38:47Z) the vault balance and the adapter reports added up to total assets exactly. This covers the vault share only, not the loans behind it.",
           "sources": [
             {
-              "label": "PayPal USD Main exact vault",
+              "label": "Morpho vault page",
               "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
             },
             {
-              "label": "Exact verified VaultV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
+              "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699692"
             },
             {
-              "label": "Exact current MorphoMarketV1AdapterV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
-            },
-            {
-              "label": "Morpho Vault V2 accounting and redemption mechanics",
+              "label": "Morpho Vault V2 accounting and redemption",
               "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
             },
             {
-              "label": "Ethereum RPC, pinned block 26197398, 2026-10-15T10:44:47Z",
-              "url": "https://ethereum-rpc.publicnode.com"
-            },
-            {
-              "label": "Morpho exact-vault portfolio API",
-              "url": "https://api.morpho.org/graphql"
+              "label": "VaultV2 source",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
             }
           ]
         }
       },
       {
-        "id": "market-0xd8a8e6667f58aa9229e8979bd619742b1660ee856c200a93e407dbccb7222323",
-        "chain": "ethereum",
-        "address": "0x7681692a9f228fd7dac0679238d467729af4e9ca",
-        "pricingAuthority": "external-price",
-        "branchId": "0xd8a8e6667f58aa9229e8979bd619742b1660ee856c200a93e407dbccb7222323",
-        "applicability": {
-          "disposition": "branches-required",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Batch64 review (Rev_SenpyusdmainSentora)",
-          "confidence": "verified",
-          "rationale": "Morpho.idToMarketParams and adapter.expectedSupplyAssets at Ethereum block 26197398 (2026-10-15T10:44:47Z) bind this oracle to collateral 0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf with 86% LLTV and 1702056124524 raw PYUSD lender assets. This is 0.426738% of vault totalAssets; local borrow shares and posted collateral are zero.",
-          "sources": [
-            {
-              "label": "PayPal USD Main exact vault",
-              "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
-            },
-            {
-              "label": "Exact verified VaultV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
-            },
-            {
-              "label": "Exact current MorphoMarketV1AdapterV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
-            },
-            {
-              "label": "Morpho Vault V2 accounting and redemption mechanics",
-              "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-            },
-            {
-              "label": "Ethereum RPC, pinned block 26197398, 2026-10-15T10:44:47Z",
-              "url": "https://ethereum-rpc.publicnode.com"
-            },
-            {
-              "label": "Morpho exact-vault portfolio API",
-              "url": "https://api.morpho.org/graphql"
-            }
-          ]
-        }
-      },
-      {
-        "id": "market-0xf5c5df23559b0fb56560a7578ea17d81e245153ba64b8132df026c9358864d27",
-        "chain": "ethereum",
-        "address": "0x9f02d619a875b0ca383d21772e136fc18b637916",
-        "pricingAuthority": "external-price",
-        "branchId": "0xf5c5df23559b0fb56560a7578ea17d81e245153ba64b8132df026c9358864d27",
-        "applicability": {
-          "disposition": "branches-required",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Batch64 review (Rev_SenpyusdmainSentora)",
-          "confidence": "verified",
-          "rationale": "Morpho.idToMarketParams and adapter.expectedSupplyAssets at Ethereum block 26197398 (2026-10-15T10:44:47Z) bind this oracle to collateral 0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0 with 86% LLTV and 110613783992 raw PYUSD lender assets. This is 0.027733% of vault totalAssets; local borrow shares and posted collateral are zero.",
-          "sources": [
-            {
-              "label": "PayPal USD Main exact vault",
-              "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
-            },
-            {
-              "label": "Exact verified VaultV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
-            },
-            {
-              "label": "Exact current MorphoMarketV1AdapterV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
-            },
-            {
-              "label": "Morpho Vault V2 accounting and redemption mechanics",
-              "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-            },
-            {
-              "label": "Ethereum RPC, pinned block 26197398, 2026-10-15T10:44:47Z",
-              "url": "https://ethereum-rpc.publicnode.com"
-            },
-            {
-              "label": "Morpho exact-vault portfolio API",
-              "url": "https://api.morpho.org/graphql"
-            }
-          ]
-        }
-      },
-      {
-        "id": "market-0x90ef0c5a0dc7c4de4ad4585002d44e9d411d212d2f6258e94948beecf8b4c0d5",
-        "chain": "ethereum",
-        "address": "0xe6212d05cb5af3c821fef1c1a233a678724f9e7e",
-        "pricingAuthority": "external-price",
-        "branchId": "0x90ef0c5a0dc7c4de4ad4585002d44e9d411d212d2f6258e94948beecf8b4c0d5",
-        "applicability": {
-          "disposition": "branches-required",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Batch64 review (Rev_SenpyusdmainSentora)",
-          "confidence": "verified",
-          "rationale": "Morpho.idToMarketParams and adapter.expectedSupplyAssets at Ethereum block 26197398 (2026-10-15T10:44:47Z) bind this oracle to collateral 0x9d39a5de30e57443bff2a8307a4256c8797a3497 with 91.5% LLTV and 109518113581333 raw PYUSD lender assets. This is 27.458279% of vault totalAssets; local borrow shares and posted collateral are zero.",
-          "sources": [
-            {
-              "label": "PayPal USD Main exact vault",
-              "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
-            },
-            {
-              "label": "Exact verified VaultV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
-            },
-            {
-              "label": "Exact current MorphoMarketV1AdapterV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
-            },
-            {
-              "label": "Morpho Vault V2 accounting and redemption mechanics",
-              "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-            },
-            {
-              "label": "Ethereum RPC, pinned block 26197398, 2026-10-15T10:44:47Z",
-              "url": "https://ethereum-rpc.publicnode.com"
-            },
-            {
-              "label": "Morpho exact-vault portfolio API",
-              "url": "https://api.morpho.org/graphql"
-            }
-          ]
-        }
-      },
-      {
-        "id": "market-0xc9629945524f3fde56c7e8854a6c3d48e76b9d97236abbe73c750fcc7aeb8501",
-        "chain": "ethereum",
-        "address": "0xc8043d248551ed19b33cbc89dccd69148c827039",
-        "pricingAuthority": "external-price",
-        "branchId": "0xc9629945524f3fde56c7e8854a6c3d48e76b9d97236abbe73c750fcc7aeb8501",
-        "applicability": {
-          "disposition": "branches-required",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Batch64 review (Rev_SenpyusdmainSentora)",
-          "confidence": "verified",
-          "rationale": "Morpho.idToMarketParams and adapter.expectedSupplyAssets at Ethereum block 26197398 (2026-10-15T10:44:47Z) bind this oracle to collateral 0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b with 91.5% LLTV and 57990335836043 raw PYUSD lender assets. This is 14.539283% of vault totalAssets; local borrow shares and posted collateral are zero.",
-          "sources": [
-            {
-              "label": "PayPal USD Main exact vault",
-              "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
-            },
-            {
-              "label": "Exact verified VaultV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
-            },
-            {
-              "label": "Exact current MorphoMarketV1AdapterV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
-            },
-            {
-              "label": "Morpho Vault V2 accounting and redemption mechanics",
-              "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-            },
-            {
-              "label": "Ethereum RPC, pinned block 26197398, 2026-10-15T10:44:47Z",
-              "url": "https://ethereum-rpc.publicnode.com"
-            },
-            {
-              "label": "Morpho exact-vault portfolio API",
-              "url": "https://api.morpho.org/graphql"
-            }
-          ]
-        }
-      },
-      {
-        "id": "market-0x6a7e36eb088bd501d73f7ab4c5b8671358559341a78ce521c9e499dc0bc642b9",
-        "chain": "ethereum",
-        "address": "0x0aeaa9320d78a5edb9387a08682d1738bcc64b1f",
-        "pricingAuthority": "external-price",
-        "branchId": "0x6a7e36eb088bd501d73f7ab4c5b8671358559341a78ce521c9e499dc0bc642b9",
-        "applicability": {
-          "disposition": "branches-required",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Batch64 review (Rev_SenpyusdmainSentora)",
-          "confidence": "verified",
-          "rationale": "Morpho.idToMarketParams and adapter.expectedSupplyAssets at Ethereum block 26197398 (2026-10-15T10:44:47Z) bind this oracle to collateral 0x8236a87084f8b84306f72007f36f2618a5634494 with 86% LLTV and 2790743292 raw PYUSD lender assets. This is 0.0007% of vault totalAssets; local borrow shares and posted collateral are zero.",
-          "sources": [
-            {
-              "label": "PayPal USD Main exact vault",
-              "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
-            },
-            {
-              "label": "Exact verified VaultV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
-            },
-            {
-              "label": "Exact current MorphoMarketV1AdapterV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
-            },
-            {
-              "label": "Morpho Vault V2 accounting and redemption mechanics",
-              "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-            },
-            {
-              "label": "Ethereum RPC, pinned block 26197398, 2026-10-15T10:44:47Z",
-              "url": "https://ethereum-rpc.publicnode.com"
-            },
-            {
-              "label": "Morpho exact-vault portfolio API",
-              "url": "https://api.morpho.org/graphql"
-            }
-          ]
-        }
-      },
-      {
-        "id": "market-0x85d59152eeeab7ca024804895b358868d8dd1e134171be400d7792d5604a212c",
-        "chain": "ethereum",
-        "address": "0x221898da0890fc5fb6c890fcdc051fa97946ee11",
-        "pricingAuthority": "external-price",
-        "branchId": "0x85d59152eeeab7ca024804895b358868d8dd1e134171be400d7792d5604a212c",
-        "applicability": {
-          "disposition": "branches-required",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Batch64 review (Rev_SenpyusdmainSentora)",
-          "confidence": "verified",
-          "rationale": "Morpho.idToMarketParams and adapter.expectedSupplyAssets at Ethereum block 26197398 (2026-10-15T10:44:47Z) bind this oracle to collateral 0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee with 86% LLTV and 29787538551323 raw PYUSD lender assets. This is 7.468304% of vault totalAssets; local borrow shares and posted collateral are zero.",
-          "sources": [
-            {
-              "label": "PayPal USD Main exact vault",
-              "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
-            },
-            {
-              "label": "Exact verified VaultV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
-            },
-            {
-              "label": "Exact current MorphoMarketV1AdapterV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
-            },
-            {
-              "label": "Morpho Vault V2 accounting and redemption mechanics",
-              "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-            },
-            {
-              "label": "Ethereum RPC, pinned block 26197398, 2026-10-15T10:44:47Z",
-              "url": "https://ethereum-rpc.publicnode.com"
-            },
-            {
-              "label": "Morpho exact-vault portfolio API",
-              "url": "https://api.morpho.org/graphql"
-            }
-          ]
-        }
-      },
-      {
-        "id": "market-0xbe50eed784490d6c32f398902b55eb5e1bd5af89e1f554993ad5fea899be090b",
-        "chain": "ethereum",
-        "address": "0x4124b5cb815a21e26ff86c8a6a0a074c7fa2dd1d",
-        "pricingAuthority": "external-price",
-        "branchId": "0xbe50eed784490d6c32f398902b55eb5e1bd5af89e1f554993ad5fea899be090b",
-        "applicability": {
-          "disposition": "branches-required",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Batch64 review (Rev_SenpyusdmainSentora)",
-          "confidence": "verified",
-          "rationale": "Morpho.idToMarketParams and adapter.expectedSupplyAssets at Ethereum block 26197398 (2026-10-15T10:44:47Z) bind this oracle to collateral 0x2260fac5e5542a773aa44fbcfedf7c193bc2c599 with 86% LLTV and 1192648336206 raw PYUSD lender assets. This is 0.29902% of vault totalAssets; local borrow shares and posted collateral are zero.",
-          "sources": [
-            {
-              "label": "PayPal USD Main exact vault",
-              "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
-            },
-            {
-              "label": "Exact verified VaultV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
-            },
-            {
-              "label": "Exact current MorphoMarketV1AdapterV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
-            },
-            {
-              "label": "Morpho Vault V2 accounting and redemption mechanics",
-              "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-            },
-            {
-              "label": "Ethereum RPC, pinned block 26197398, 2026-10-15T10:44:47Z",
-              "url": "https://ethereum-rpc.publicnode.com"
-            },
-            {
-              "label": "Morpho exact-vault portfolio API",
-              "url": "https://api.morpho.org/graphql"
-            }
-          ]
-        }
-      },
-      {
-        "id": "market-0xe51f9aaad25d0e755429cf77076b3c2d37cb1228ed81f8a5482f2102c220eef5",
+        "id": "oracle-0x007db14ca0d171fa583955fef3917b2b9a95cf18",
         "chain": "ethereum",
         "address": "0x007db14ca0d171fa583955fef3917b2b9a95cf18",
         "pricingAuthority": "external-price",
-        "branchId": "0xe51f9aaad25d0e755429cf77076b3c2d37cb1228ed81f8a5482f2102c220eef5",
+        "branchId": "oracle-0x007db14ca0d171fa583955fef3917b2b9a95cf18",
         "applicability": {
           "disposition": "branches-required",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Batch64 review (Rev_SenpyusdmainSentora)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "confidence": "verified",
-          "rationale": "Morpho.idToMarketParams and adapter.expectedSupplyAssets at Ethereum block 26197398 (2026-10-15T10:44:47Z) bind this oracle to collateral 0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98 with 86% LLTV and 177596116862159 raw PYUSD lender assets. This is 44.526732% of vault totalAssets; local borrow shares and posted collateral are zero.",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
           "sources": [
             {
-              "label": "PayPal USD Main exact vault",
+              "label": "Morpho vault page",
               "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
             },
             {
-              "label": "Exact verified VaultV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
+              "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699692"
             },
             {
-              "label": "Exact current MorphoMarketV1AdapterV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0xc8043d248551ed19b33cbc89dccd69148c827039",
+        "chain": "ethereum",
+        "address": "0xc8043d248551ed19b33cbc89dccd69148c827039",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0xc8043d248551ed19b33cbc89dccd69148c827039",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
             },
             {
-              "label": "Morpho Vault V2 accounting and redemption mechanics",
-              "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+              "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699692"
             },
             {
-              "label": "Ethereum RPC, pinned block 26197398, 2026-10-15T10:44:47Z",
-              "url": "https://ethereum-rpc.publicnode.com"
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0x5ac5fe8a8a5e29eb4046d8d7979ee6762beec8d7",
+        "chain": "ethereum",
+        "address": "0x5ac5fe8a8a5e29eb4046d8d7979ee6762beec8d7",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0x5ac5fe8a8a5e29eb4046d8d7979ee6762beec8d7",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
             },
             {
-              "label": "Morpho exact-vault portfolio API",
-              "url": "https://api.morpho.org/graphql"
+              "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699692"
+            },
+            {
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0xe6212d05cb5af3c821fef1c1a233a678724f9e7e",
+        "chain": "ethereum",
+        "address": "0xe6212d05cb5af3c821fef1c1a233a678724f9e7e",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0xe6212d05cb5af3c821fef1c1a233a678724f9e7e",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
+            },
+            {
+              "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699692"
+            },
+            {
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0x221898da0890fc5fb6c890fcdc051fa97946ee11",
+        "chain": "ethereum",
+        "address": "0x221898da0890fc5fb6c890fcdc051fa97946ee11",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0x221898da0890fc5fb6c890fcdc051fa97946ee11",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
+            },
+            {
+              "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699692"
+            },
+            {
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0x7681692a9f228fd7dac0679238d467729af4e9ca",
+        "chain": "ethereum",
+        "address": "0x7681692a9f228fd7dac0679238d467729af4e9ca",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0x7681692a9f228fd7dac0679238d467729af4e9ca",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
+            },
+            {
+              "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699692"
+            },
+            {
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0x4124b5cb815a21e26ff86c8a6a0a074c7fa2dd1d",
+        "chain": "ethereum",
+        "address": "0x4124b5cb815a21e26ff86c8a6a0a074c7fa2dd1d",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0x4124b5cb815a21e26ff86c8a6a0a074c7fa2dd1d",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
+            },
+            {
+              "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699692"
+            },
+            {
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0x0aeaa9320d78a5edb9387a08682d1738bcc64b1f",
+        "chain": "ethereum",
+        "address": "0x0aeaa9320d78a5edb9387a08682d1738bcc64b1f",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0x0aeaa9320d78a5edb9387a08682d1738bcc64b1f",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
+            },
+            {
+              "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699692"
+            },
+            {
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0x9f02d619a875b0ca383d21772e136fc18b637916",
+        "chain": "ethereum",
+        "address": "0x9f02d619a875b0ca383d21772e136fc18b637916",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0x9f02d619a875b0ca383d21772e136fc18b637916",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
+            },
+            {
+              "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699692"
+            },
+            {
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
             }
           ]
         }
@@ -594,769 +462,10 @@
     ],
     "branches": [
       {
-        "id": "0xd8a8e6667f58aa9229e8979bd619742b1660ee856c200a93e407dbccb7222323",
-        "label": "cbBTC / PYUSD lending market",
+        "id": "oracle-0x007db14ca0d171fa583955fef3917b2b9a95cf18",
+        "label": "kBTC market oracle 0x007db14c",
         "tier": "standard-external",
-        "summary": "Exact market oracle 0x7681692a9f228fd7dac0679238d467729af4e9ca: MorphoChainlinkOracleV2; immutable input configuration {\"BASE_FEED_1\":\"0x2665701293fcbeb223d11a08d826563edcce423a\",\"BASE_FEED_2\":\"0x0000000000000000000000000000000000000000\",\"QUOTE_FEED_1\":\"0x8f1df6d7f2db73eece86a18b4381f4707b918fb1\",\"QUOTE_FEED_2\":\"0x0000000000000000000000000000000000000000\",\"BASE_VAULT\":\"0x0000000000000000000000000000000000000000\",\"QUOTE_VAULT\":\"0x0000000000000000000000000000000000000000\"}. Upstream feed/embedded-vault authority is not fully closed. Fresh block 26197398 (2026-10-15T10:44:47Z) re-verifies these exact inputs and their runtime correspondence. Provider identities are recorded per feed; upstream service guarantees and full administrator/signing closure remain unestablished.",
-        "collateralAssets": [
-          "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf"
-        ],
-        "chains": [
-          "ethereum"
-        ],
-        "feeds": [
-          {
-            "provider": "MorphoChainlinkOracleV2",
-            "path": "price(): collateral/loan token conversion; scale 1e36",
-            "address": "0x7681692a9f228fd7dac0679238d467729af4e9ca",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          },
-          {
-            "provider": "Chainlink cbBTC / USD; proxy owner 0x21f73d42eb58ba49ddb685dc29d3bf5c0f0373ca; current aggregator 0x5e2420cace3650622f62b2713b2b3727fc8bcdd1",
-            "path": "BASE_FEED_1",
-            "address": "0x2665701293fcbeb223d11a08d826563edcce423a",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          },
-          {
-            "provider": "Chainlink PYUSD / USD; proxy owner 0x21f73d42eb58ba49ddb685dc29d3bf5c0f0373ca; current aggregator 0x39e31761911b9aabaef5fb81b18fd1c24a60e884",
-            "path": "QUOTE_FEED_1",
-            "address": "0x8f1df6d7f2db73eece86a18b4381f4707b918fb1",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          }
-        ],
-        "fallbackBehavior": "Verified MorphoChainlinkOracleV2 multiplies/divides fixed feed and ERC-4626 conversion inputs; no alternate fallback. Included ChainlinkDataFeedLib checks nonnegative answers but explicitly does not check staleness or min/max bounds. Upstream feed heartbeat and administrator guarantees remain unverified.",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197398,
-        "collateralParameters": [
-          {
-            "asset": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
-            "maximumLtvPct": 86,
-            "note": "Liquidation LLTV from pinned idToMarketParams, not a legal collateral-recovery guarantee."
-          }
-        ],
-        "liquidationMechanism": "Morpho protocol liquidation permits third parties to repay unhealthy debt for collateral when oracle-valued LTV exceeds LLTV; exact collateral realization capacity is unverified.",
-        "backstop": "No exact-vault funded loss backstop was identified in the reviewed vault source and protocol documentation.",
-        "shutdownOrBadDebtBehavior": "Underlying bad debt reduces reported adapter realAssets; VaultV2 recognizes losses through pro-rata share-value depreciation. No legal recovery waterfall is established.",
-        "sources": [
-          {
-            "label": "PayPal USD Main exact vault",
-            "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
-          },
-          {
-            "label": "Exact verified VaultV2 source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
-          },
-          {
-            "label": "Exact current MorphoMarketV1AdapterV2 source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
-          },
-          {
-            "label": "Morpho Vault V2 accounting and redemption mechanics",
-            "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-          },
-          {
-            "label": "Ethereum RPC, pinned block 26197398, 2026-10-15T10:44:47Z",
-            "url": "https://ethereum-rpc.publicnode.com"
-          },
-          {
-            "label": "Morpho exact-vault portfolio API",
-            "url": "https://api.morpho.org/graphql"
-          },
-          {
-            "label": "Morpho borrower liquidation and loss socialization",
-            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
-          },
-          {
-            "label": "Morpho oracle conversion interface",
-            "url": "https://docs.morpho.org/developers/contracts/oracles/"
-          },
-          {
-            "label": "Exact MorphoChainlinkOracleV2 and included ChainlinkDataFeedLib source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7681692a9f228fd7dac0679238d467729af4e9ca"
-          },
-          {
-            "label": "Exact upstream feed verified source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2665701293fcbeb223d11a08d826563edcce423a"
-          },
-          {
-            "label": "Exact upstream feed verified source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8f1df6d7f2db73eece86a18b4381f4707b918fb1"
-          }
-        ]
-      },
-      {
-        "id": "0xf5c5df23559b0fb56560a7578ea17d81e245153ba64b8132df026c9358864d27",
-        "label": "wstETH / PYUSD lending market",
-        "tier": "standard-external",
-        "summary": "Exact market oracle 0x9f02d619a875b0ca383d21772e136fc18b637916: MorphoChainlinkOracleV2; immutable input configuration {\"BASE_FEED_1\":\"0x4f67e4d9bd67efa28236013288737d39aef48e79\",\"BASE_FEED_2\":\"0x5f4ec3df9cbd43714fe2740f5e3616155c5b8419\",\"QUOTE_FEED_1\":\"0x8f1df6d7f2db73eece86a18b4381f4707b918fb1\",\"QUOTE_FEED_2\":\"0x0000000000000000000000000000000000000000\",\"BASE_VAULT\":\"0x0000000000000000000000000000000000000000\",\"QUOTE_VAULT\":\"0x0000000000000000000000000000000000000000\"}. Upstream feed/embedded-vault authority is not fully closed. Fresh block 26197398 (2026-10-15T10:44:47Z) re-verifies these exact inputs and their runtime correspondence. Provider identities are recorded per feed; upstream service guarantees and full administrator/signing closure remain unestablished.",
-        "collateralAssets": [
-          "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0"
-        ],
-        "chains": [
-          "ethereum"
-        ],
-        "feeds": [
-          {
-            "provider": "MorphoChainlinkOracleV2",
-            "path": "price(): collateral/loan token conversion; scale 1e36",
-            "address": "0x9f02d619a875b0ca383d21772e136fc18b637916",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          },
-          {
-            "provider": "Immutable WstETHPriceFeed: wstETH.getStETHByWstETH multiplied by Chainlink stETH/ETH 0x86392dc19c0b719886221c78ab11eb8cf5c52812",
-            "path": "BASE_FEED_1",
-            "address": "0x4f67e4d9bd67efa28236013288737d39aef48e79",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          },
-          {
-            "provider": "Chainlink ETH / USD; proxy owner 0x21f73d42eb58ba49ddb685dc29d3bf5c0f0373ca; current aggregator 0x7d4e742018fb52e48b08be73d041c18b21de6fb5",
-            "path": "BASE_FEED_2",
-            "address": "0x5f4ec3df9cbd43714fe2740f5e3616155c5b8419",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          },
-          {
-            "provider": "Chainlink PYUSD / USD; proxy owner 0x21f73d42eb58ba49ddb685dc29d3bf5c0f0373ca; current aggregator 0x39e31761911b9aabaef5fb81b18fd1c24a60e884",
-            "path": "QUOTE_FEED_1",
-            "address": "0x8f1df6d7f2db73eece86a18b4381f4707b918fb1",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          }
-        ],
-        "fallbackBehavior": "Verified MorphoChainlinkOracleV2 multiplies/divides fixed feed and ERC-4626 conversion inputs; no alternate fallback. Included ChainlinkDataFeedLib checks nonnegative answers but explicitly does not check staleness or min/max bounds. Upstream feed heartbeat and administrator guarantees remain unverified.",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197398,
-        "collateralParameters": [
-          {
-            "asset": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
-            "maximumLtvPct": 86,
-            "note": "Liquidation LLTV from pinned idToMarketParams, not a legal collateral-recovery guarantee."
-          }
-        ],
-        "liquidationMechanism": "Morpho protocol liquidation permits third parties to repay unhealthy debt for collateral when oracle-valued LTV exceeds LLTV; exact collateral realization capacity is unverified.",
-        "backstop": "No exact-vault funded loss backstop was identified in the reviewed vault source and protocol documentation.",
-        "shutdownOrBadDebtBehavior": "Underlying bad debt reduces reported adapter realAssets; VaultV2 recognizes losses through pro-rata share-value depreciation. No legal recovery waterfall is established.",
-        "sources": [
-          {
-            "label": "PayPal USD Main exact vault",
-            "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
-          },
-          {
-            "label": "Exact verified VaultV2 source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
-          },
-          {
-            "label": "Exact current MorphoMarketV1AdapterV2 source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
-          },
-          {
-            "label": "Morpho Vault V2 accounting and redemption mechanics",
-            "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-          },
-          {
-            "label": "Ethereum RPC, pinned block 26197398, 2026-10-15T10:44:47Z",
-            "url": "https://ethereum-rpc.publicnode.com"
-          },
-          {
-            "label": "Morpho exact-vault portfolio API",
-            "url": "https://api.morpho.org/graphql"
-          },
-          {
-            "label": "Morpho borrower liquidation and loss socialization",
-            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
-          },
-          {
-            "label": "Morpho oracle conversion interface",
-            "url": "https://docs.morpho.org/developers/contracts/oracles/"
-          },
-          {
-            "label": "Exact MorphoChainlinkOracleV2 and included ChainlinkDataFeedLib source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9f02d619a875b0ca383d21772e136fc18b637916"
-          },
-          {
-            "label": "Exact upstream feed verified source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x4f67e4d9bd67efa28236013288737d39aef48e79"
-          },
-          {
-            "label": "Exact upstream feed verified source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5f4ec3df9cbd43714fe2740f5e3616155c5b8419"
-          },
-          {
-            "label": "Exact upstream feed verified source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8f1df6d7f2db73eece86a18b4381f4707b918fb1"
-          }
-        ]
-      },
-      {
-        "id": "0x90ef0c5a0dc7c4de4ad4585002d44e9d411d212d2f6258e94948beecf8b4c0d5",
-        "label": "sUSDe / PYUSD lending market",
-        "tier": "opaque-or-unknown",
-        "summary": "Exact market oracle 0xe6212d05cb5af3c821fef1c1a233a678724f9e7e: MorphoChainlinkOracleV2; immutable input configuration {\"BASE_FEED_1\":\"0xa569d910839ae8865da8f8e70fffb0cba869f961\",\"BASE_FEED_2\":\"0x0000000000000000000000000000000000000000\",\"QUOTE_FEED_1\":\"0x8f1df6d7f2db73eece86a18b4381f4707b918fb1\",\"QUOTE_FEED_2\":\"0x0000000000000000000000000000000000000000\",\"BASE_VAULT\":\"0x9d39a5de30e57443bff2a8307a4256c8797a3497\",\"QUOTE_VAULT\":\"0x0000000000000000000000000000000000000000\"}. Upstream feed/embedded-vault authority is not fully closed. Fresh block 26197398 (2026-10-15T10:44:47Z) re-verifies these exact inputs and their runtime correspondence. Provider identities are recorded per feed; upstream service guarantees and full administrator/signing closure remain unestablished.",
-        "collateralAssets": [
-          "0x9d39a5de30e57443bff2a8307a4256c8797a3497"
-        ],
-        "chains": [
-          "ethereum"
-        ],
-        "feeds": [
-          {
-            "provider": "MorphoChainlinkOracleV2",
-            "path": "price(): collateral/loan token conversion; scale 1e36",
-            "address": "0xe6212d05cb5af3c821fef1c1a233a678724f9e7e",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          },
-          {
-            "provider": "Chainlink USDe / USD; proxy owner 0x21f73d42eb58ba49ddb685dc29d3bf5c0f0373ca; current aggregator 0xcc16f670129f965b396f2e81312f6e339ffdb18e",
-            "path": "BASE_FEED_1",
-            "address": "0xa569d910839ae8865da8f8e70fffb0cba869f961",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          },
-          {
-            "provider": "Chainlink PYUSD / USD; proxy owner 0x21f73d42eb58ba49ddb685dc29d3bf5c0f0373ca; current aggregator 0x39e31761911b9aabaef5fb81b18fd1c24a60e884",
-            "path": "QUOTE_FEED_1",
-            "address": "0x8f1df6d7f2db73eece86a18b4381f4707b918fb1",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          },
-          {
-            "provider": "Embedded ERC-4626 conversion authority, administrator unreviewed",
-            "path": "BASE_VAULT",
-            "address": "0x9d39a5de30e57443bff2a8307a4256c8797a3497",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          }
-        ],
-        "fallbackBehavior": "Verified MorphoChainlinkOracleV2 multiplies/divides fixed feed and ERC-4626 conversion inputs; no alternate fallback. Included ChainlinkDataFeedLib checks nonnegative answers but explicitly does not check staleness or min/max bounds. Upstream feed heartbeat and administrator guarantees remain unverified.",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197398,
-        "collateralParameters": [
-          {
-            "asset": "0x9d39a5de30e57443bff2a8307a4256c8797a3497",
-            "maximumLtvPct": 91.5,
-            "note": "Liquidation LLTV from pinned idToMarketParams, not a legal collateral-recovery guarantee."
-          }
-        ],
-        "liquidationMechanism": "Morpho protocol liquidation permits third parties to repay unhealthy debt for collateral when oracle-valued LTV exceeds LLTV; exact collateral realization capacity is unverified.",
-        "backstop": "No exact-vault funded loss backstop was identified in the reviewed vault source and protocol documentation.",
-        "shutdownOrBadDebtBehavior": "Underlying bad debt reduces reported adapter realAssets; VaultV2 recognizes losses through pro-rata share-value depreciation. No legal recovery waterfall is established.",
-        "sources": [
-          {
-            "label": "PayPal USD Main exact vault",
-            "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
-          },
-          {
-            "label": "Exact verified VaultV2 source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
-          },
-          {
-            "label": "Exact current MorphoMarketV1AdapterV2 source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
-          },
-          {
-            "label": "Morpho Vault V2 accounting and redemption mechanics",
-            "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-          },
-          {
-            "label": "Ethereum RPC, pinned block 26197398, 2026-10-15T10:44:47Z",
-            "url": "https://ethereum-rpc.publicnode.com"
-          },
-          {
-            "label": "Morpho exact-vault portfolio API",
-            "url": "https://api.morpho.org/graphql"
-          },
-          {
-            "label": "Morpho borrower liquidation and loss socialization",
-            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
-          },
-          {
-            "label": "Morpho oracle conversion interface",
-            "url": "https://docs.morpho.org/developers/contracts/oracles/"
-          },
-          {
-            "label": "Exact MorphoChainlinkOracleV2 and included ChainlinkDataFeedLib source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe6212d05cb5af3c821fef1c1a233a678724f9e7e"
-          },
-          {
-            "label": "Exact upstream feed verified source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa569d910839ae8865da8f8e70fffb0cba869f961"
-          },
-          {
-            "label": "Exact upstream feed verified source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8f1df6d7f2db73eece86a18b4381f4707b918fb1"
-          }
-        ]
-      },
-      {
-        "id": "0xc9629945524f3fde56c7e8854a6c3d48e76b9d97236abbe73c750fcc7aeb8501",
-        "label": "syrupUSDC / PYUSD lending market",
-        "tier": "privileged-internal-pricing",
-        "summary": "Exact oracle 0xc8043d248551ed19b33cbc89dccd69148c827039 is verified MorphoChainlinkOracleV2, with embedded BASE_VAULT syrupUSDC 0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b. Its getAssets path invokes convertToAssets, which values shares as shares * MaplePool.totalAssets / totalSupply; MaplePool.totalAssets forwards to manager 0x7ad5ffa5fdf509e30186f4609c2f6269f4b6158f, current implementation 0xfe02be1ad28edfd8e3dd6f29c402b244c2a258b8. That internal ledger sums four current strategy AUM reports, with funded LoanManager 0x6aceb4caba81fa6a8065059f3a944fb066a10fac (implementation 0xbad003da1e107f537ae2f687f5fe7a7affe9b241) valuing principalOut + accountedInterest + accruedInterest rather than independently market-priced loans. Governor 0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b and pool delegate 0xc1e18ffd8825ffb286d177ddebeba345ec70b49f participate in internal accounting/default/upgrade authority. Thus independent Chainlink price legs do not remove privileged internal NAV valuation from this collateral conversion. Position read at block 26197398 confirms this vault adapter still has nonzero supply shares. No arbitrary numerical price setter, realized loss, current mispricing or direct impairment-to-conversion effect is alleged. Fresh block 26197398 re-verifies the same manager implementation, governor, delegate, four strategy addresses and LoanManager implementation; current adapter lender assets are 57990335836043 PYUSD base units.",
-        "collateralAssets": [
-          "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b"
-        ],
-        "chains": [
-          "ethereum"
-        ],
-        "feeds": [
-          {
-            "provider": "MorphoChainlinkOracleV2",
-            "path": "price(): collateral/loan token conversion; scale 1e36",
-            "address": "0xc8043d248551ed19b33cbc89dccd69148c827039",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          },
-          {
-            "provider": "Chainlink USDC / USD; proxy owner 0x21f73d42eb58ba49ddb685dc29d3bf5c0f0373ca; current aggregator 0x54bcc589d9743e521c64233706fc8cb36d275b07",
-            "path": "BASE_FEED_1",
-            "address": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          },
-          {
-            "provider": "Chainlink PYUSD / USD; proxy owner 0x21f73d42eb58ba49ddb685dc29d3bf5c0f0373ca; current aggregator 0x39e31761911b9aabaef5fb81b18fd1c24a60e884",
-            "path": "QUOTE_FEED_1",
-            "address": "0x8f1df6d7f2db73eece86a18b4381f4707b918fb1",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          },
-          {
-            "provider": "Embedded ERC-4626 conversion authority, administrator unreviewed",
-            "path": "BASE_VAULT",
-            "address": "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          }
-        ],
-        "fallbackBehavior": "Verified MorphoChainlinkOracleV2 multiplies/divides fixed feed and ERC-4626 conversion inputs; no alternate fallback. Included ChainlinkDataFeedLib checks nonnegative answers but explicitly does not check staleness or min/max bounds. Upstream feed heartbeat and administrator guarantees remain unverified.",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197398,
-        "collateralParameters": [
-          {
-            "asset": "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b",
-            "maximumLtvPct": 91.5,
-            "note": "Liquidation LLTV from pinned idToMarketParams, not a legal collateral-recovery guarantee."
-          }
-        ],
-        "liquidationMechanism": "Morpho protocol liquidation permits third parties to repay unhealthy debt for collateral when oracle-valued LTV exceeds LLTV; exact collateral realization capacity is unverified.",
-        "backstop": "No exact-vault funded loss backstop was identified in the reviewed vault source and protocol documentation.",
-        "shutdownOrBadDebtBehavior": "Underlying bad debt reduces reported adapter realAssets; VaultV2 recognizes losses through pro-rata share-value depreciation. No legal recovery waterfall is established.",
-        "sources": [
-          {
-            "label": "PayPal USD Main exact vault",
-            "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
-          },
-          {
-            "label": "Exact verified VaultV2 source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
-          },
-          {
-            "label": "Exact current MorphoMarketV1AdapterV2 source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
-          },
-          {
-            "label": "Morpho Vault V2 accounting and redemption mechanics",
-            "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-          },
-          {
-            "label": "Ethereum RPC, pinned block 26197398, 2026-10-15T10:44:47Z",
-            "url": "https://ethereum-rpc.publicnode.com"
-          },
-          {
-            "label": "Morpho exact-vault portfolio API",
-            "url": "https://api.morpho.org/graphql"
-          },
-          {
-            "label": "Morpho borrower liquidation and loss socialization",
-            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
-          },
-          {
-            "label": "Morpho oracle conversion interface",
-            "url": "https://docs.morpho.org/developers/contracts/oracles/"
-          },
-          {
-            "label": "Exact MorphoChainlinkOracleV2 and included ChainlinkDataFeedLib source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc8043d248551ed19b33cbc89dccd69148c827039"
-          },
-          {
-            "label": "Exact embedded MaplePool conversion",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b"
-          },
-          {
-            "label": "Current MaplePoolManager implementation at pinned block 26115263",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfe02be1ad28edfd8e3dd6f29c402b244c2a258b8"
-          },
-          {
-            "label": "Current funded LoanManager principal-and-interest valuation implementation",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbad003da1e107f537ae2f687f5fe7a7affe9b241"
-          },
-          {
-            "label": "Exact upstream feed verified source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8fffffd4afb6115b954bd326cbe7b4ba576818f6"
-          },
-          {
-            "label": "Exact upstream feed verified source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8f1df6d7f2db73eece86a18b4381f4707b918fb1"
-          }
-        ]
-      },
-      {
-        "id": "0x6a7e36eb088bd501d73f7ab4c5b8671358559341a78ce521c9e499dc0bc642b9",
-        "label": "LBTC / PYUSD lending market",
-        "tier": "opaque-or-unknown",
-        "summary": "Exact market oracle 0x0aeaa9320d78a5edb9387a08682d1738bcc64b1f: MorphoChainlinkOracleV2; immutable input configuration {\"BASE_FEED_1\":\"0xb415eaa355d8440ac7ecb602d3fb67ccc1f0bc81\",\"BASE_FEED_2\":\"0xf4030086522a5beea4988f8ca5b36dbc97bee88c\",\"QUOTE_FEED_1\":\"0x8f1df6d7f2db73eece86a18b4381f4707b918fb1\",\"QUOTE_FEED_2\":\"0x0000000000000000000000000000000000000000\",\"BASE_VAULT\":\"0x0000000000000000000000000000000000000000\",\"QUOTE_VAULT\":\"0x0000000000000000000000000000000000000000\"}. Upstream feed/embedded-vault authority is not fully closed. Fresh block 26197398 (2026-10-15T10:44:47Z) re-verifies these exact inputs and their runtime correspondence. Provider identities are recorded per feed; upstream service guarantees and full administrator/signing closure remain unestablished.",
-        "collateralAssets": [
-          "0x8236a87084f8b84306f72007f36f2618a5634494"
-        ],
-        "chains": [
-          "ethereum"
-        ],
-        "feeds": [
-          {
-            "provider": "MorphoChainlinkOracleV2",
-            "path": "price(): collateral/loan token conversion; scale 1e36",
-            "address": "0x0aeaa9320d78a5edb9387a08682d1738bcc64b1f",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          },
-          {
-            "provider": "Redstone LBTC_FUNDAMENTAL feed; implementation 0x6978de4916df8cd2bf7732bedebbe7090f028555; adapter 0xd72a6ba4a87ddb33e801b3f1c7750b2d0911fc6c; ProxyAdmin 0x8223a6271d1e0bda019ee55d545d7b86eff1f573 owned by 0x6906f3a09bcc1b7cd3b0c8626724299618df4472",
-            "path": "BASE_FEED_1",
-            "address": "0xb415eaa355d8440ac7ecb602d3fb67ccc1f0bc81",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          },
-          {
-            "provider": "Chainlink BTC / USD; proxy owner 0x21f73d42eb58ba49ddb685dc29d3bf5c0f0373ca; current aggregator 0x4a3411ac2948b33c69666b35cc6d055b27ea84f1",
-            "path": "BASE_FEED_2",
-            "address": "0xf4030086522a5beea4988f8ca5b36dbc97bee88c",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          },
-          {
-            "provider": "Chainlink PYUSD / USD; proxy owner 0x21f73d42eb58ba49ddb685dc29d3bf5c0f0373ca; current aggregator 0x39e31761911b9aabaef5fb81b18fd1c24a60e884",
-            "path": "QUOTE_FEED_1",
-            "address": "0x8f1df6d7f2db73eece86a18b4381f4707b918fb1",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          }
-        ],
-        "fallbackBehavior": "Verified MorphoChainlinkOracleV2 multiplies/divides fixed feed and ERC-4626 conversion inputs; no alternate fallback. Included ChainlinkDataFeedLib checks nonnegative answers but explicitly does not check staleness or min/max bounds. Upstream feed heartbeat and administrator guarantees remain unverified.",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197398,
-        "collateralParameters": [
-          {
-            "asset": "0x8236a87084f8b84306f72007f36f2618a5634494",
-            "maximumLtvPct": 86,
-            "note": "Liquidation LLTV from pinned idToMarketParams, not a legal collateral-recovery guarantee."
-          }
-        ],
-        "liquidationMechanism": "Morpho protocol liquidation permits third parties to repay unhealthy debt for collateral when oracle-valued LTV exceeds LLTV; exact collateral realization capacity is unverified.",
-        "backstop": "No exact-vault funded loss backstop was identified in the reviewed vault source and protocol documentation.",
-        "shutdownOrBadDebtBehavior": "Underlying bad debt reduces reported adapter realAssets; VaultV2 recognizes losses through pro-rata share-value depreciation. No legal recovery waterfall is established.",
-        "sources": [
-          {
-            "label": "PayPal USD Main exact vault",
-            "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
-          },
-          {
-            "label": "Exact verified VaultV2 source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
-          },
-          {
-            "label": "Exact current MorphoMarketV1AdapterV2 source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
-          },
-          {
-            "label": "Morpho Vault V2 accounting and redemption mechanics",
-            "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-          },
-          {
-            "label": "Ethereum RPC, pinned block 26197398, 2026-10-15T10:44:47Z",
-            "url": "https://ethereum-rpc.publicnode.com"
-          },
-          {
-            "label": "Morpho exact-vault portfolio API",
-            "url": "https://api.morpho.org/graphql"
-          },
-          {
-            "label": "Morpho borrower liquidation and loss socialization",
-            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
-          },
-          {
-            "label": "Morpho oracle conversion interface",
-            "url": "https://docs.morpho.org/developers/contracts/oracles/"
-          },
-          {
-            "label": "Exact MorphoChainlinkOracleV2 and included ChainlinkDataFeedLib source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0aeaa9320d78a5edb9387a08682d1738bcc64b1f"
-          },
-          {
-            "label": "Exact upstream feed verified source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb415eaa355d8440ac7ecb602d3fb67ccc1f0bc81"
-          },
-          {
-            "label": "Exact upstream feed verified source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf4030086522a5beea4988f8ca5b36dbc97bee88c"
-          },
-          {
-            "label": "Exact upstream feed verified source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8f1df6d7f2db73eece86a18b4381f4707b918fb1"
-          },
-          {
-            "label": "Current Redstone LBTC fundamental feed implementation",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x6978de4916df8cd2bf7732bedebbe7090f028555"
-          }
-        ]
-      },
-      {
-        "id": "0x85d59152eeeab7ca024804895b358868d8dd1e134171be400d7792d5604a212c",
-        "label": "weETH / PYUSD lending market",
-        "tier": "standard-external",
-        "summary": "Exact market oracle 0x221898da0890fc5fb6c890fcdc051fa97946ee11: MorphoChainlinkOracleV2; immutable input configuration {\"BASE_FEED_1\":\"0x5c9c449bbc9a6075a2c061df312a35fd1e05ff22\",\"BASE_FEED_2\":\"0x5f4ec3df9cbd43714fe2740f5e3616155c5b8419\",\"QUOTE_FEED_1\":\"0x8f1df6d7f2db73eece86a18b4381f4707b918fb1\",\"QUOTE_FEED_2\":\"0x0000000000000000000000000000000000000000\",\"BASE_VAULT\":\"0x0000000000000000000000000000000000000000\",\"QUOTE_VAULT\":\"0x0000000000000000000000000000000000000000\"}. Upstream feed/embedded-vault authority is not fully closed. Fresh block 26197398 (2026-10-15T10:44:47Z) re-verifies these exact inputs and their runtime correspondence. Provider identities are recorded per feed; upstream service guarantees and full administrator/signing closure remain unestablished.",
-        "collateralAssets": [
-          "0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee"
-        ],
-        "chains": [
-          "ethereum"
-        ],
-        "feeds": [
-          {
-            "provider": "MorphoChainlinkOracleV2",
-            "path": "price(): collateral/loan token conversion; scale 1e36",
-            "address": "0x221898da0890fc5fb6c890fcdc051fa97946ee11",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          },
-          {
-            "provider": "Chainlink weETH / ETH; proxy owner 0x21f73d42eb58ba49ddb685dc29d3bf5c0f0373ca; current aggregator 0x0f316f6b0c2e2ebe3c3a8b23f6c61009238d51fd",
-            "path": "BASE_FEED_1",
-            "address": "0x5c9c449bbc9a6075a2c061df312a35fd1e05ff22",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          },
-          {
-            "provider": "Chainlink ETH / USD; proxy owner 0x21f73d42eb58ba49ddb685dc29d3bf5c0f0373ca; current aggregator 0x7d4e742018fb52e48b08be73d041c18b21de6fb5",
-            "path": "BASE_FEED_2",
-            "address": "0x5f4ec3df9cbd43714fe2740f5e3616155c5b8419",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          },
-          {
-            "provider": "Chainlink PYUSD / USD; proxy owner 0x21f73d42eb58ba49ddb685dc29d3bf5c0f0373ca; current aggregator 0x39e31761911b9aabaef5fb81b18fd1c24a60e884",
-            "path": "QUOTE_FEED_1",
-            "address": "0x8f1df6d7f2db73eece86a18b4381f4707b918fb1",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          }
-        ],
-        "fallbackBehavior": "Verified MorphoChainlinkOracleV2 multiplies/divides fixed feed and ERC-4626 conversion inputs; no alternate fallback. Included ChainlinkDataFeedLib checks nonnegative answers but explicitly does not check staleness or min/max bounds. Upstream feed heartbeat and administrator guarantees remain unverified.",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197398,
-        "collateralParameters": [
-          {
-            "asset": "0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee",
-            "maximumLtvPct": 86,
-            "note": "Liquidation LLTV from pinned idToMarketParams, not a legal collateral-recovery guarantee."
-          }
-        ],
-        "liquidationMechanism": "Morpho protocol liquidation permits third parties to repay unhealthy debt for collateral when oracle-valued LTV exceeds LLTV; exact collateral realization capacity is unverified.",
-        "backstop": "No exact-vault funded loss backstop was identified in the reviewed vault source and protocol documentation.",
-        "shutdownOrBadDebtBehavior": "Underlying bad debt reduces reported adapter realAssets; VaultV2 recognizes losses through pro-rata share-value depreciation. No legal recovery waterfall is established.",
-        "sources": [
-          {
-            "label": "PayPal USD Main exact vault",
-            "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
-          },
-          {
-            "label": "Exact verified VaultV2 source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
-          },
-          {
-            "label": "Exact current MorphoMarketV1AdapterV2 source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
-          },
-          {
-            "label": "Morpho Vault V2 accounting and redemption mechanics",
-            "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-          },
-          {
-            "label": "Ethereum RPC, pinned block 26197398, 2026-10-15T10:44:47Z",
-            "url": "https://ethereum-rpc.publicnode.com"
-          },
-          {
-            "label": "Morpho exact-vault portfolio API",
-            "url": "https://api.morpho.org/graphql"
-          },
-          {
-            "label": "Morpho borrower liquidation and loss socialization",
-            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
-          },
-          {
-            "label": "Morpho oracle conversion interface",
-            "url": "https://docs.morpho.org/developers/contracts/oracles/"
-          },
-          {
-            "label": "Exact MorphoChainlinkOracleV2 and included ChainlinkDataFeedLib source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x221898da0890fc5fb6c890fcdc051fa97946ee11"
-          },
-          {
-            "label": "Exact upstream feed verified source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5c9c449bbc9a6075a2c061df312a35fd1e05ff22"
-          },
-          {
-            "label": "Exact upstream feed verified source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5f4ec3df9cbd43714fe2740f5e3616155c5b8419"
-          },
-          {
-            "label": "Exact upstream feed verified source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8f1df6d7f2db73eece86a18b4381f4707b918fb1"
-          }
-        ]
-      },
-      {
-        "id": "0xbe50eed784490d6c32f398902b55eb5e1bd5af89e1f554993ad5fea899be090b",
-        "label": "WBTC / PYUSD lending market",
-        "tier": "standard-external",
-        "summary": "Exact market oracle 0x4124b5cb815a21e26ff86c8a6a0a074c7fa2dd1d: MorphoChainlinkOracleV2; immutable input configuration {\"BASE_FEED_1\":\"0xfdfd9c85ad200c506cf9e21f1fd8dd01932fbb23\",\"BASE_FEED_2\":\"0xf4030086522a5beea4988f8ca5b36dbc97bee88c\",\"QUOTE_FEED_1\":\"0x8f1df6d7f2db73eece86a18b4381f4707b918fb1\",\"QUOTE_FEED_2\":\"0x0000000000000000000000000000000000000000\",\"BASE_VAULT\":\"0x0000000000000000000000000000000000000000\",\"QUOTE_VAULT\":\"0x0000000000000000000000000000000000000000\"}. Upstream feed/embedded-vault authority is not fully closed. Fresh block 26197398 (2026-10-15T10:44:47Z) re-verifies these exact inputs and their runtime correspondence. Provider identities are recorded per feed; upstream service guarantees and full administrator/signing closure remain unestablished.",
-        "collateralAssets": [
-          "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599"
-        ],
-        "chains": [
-          "ethereum"
-        ],
-        "feeds": [
-          {
-            "provider": "MorphoChainlinkOracleV2",
-            "path": "price(): collateral/loan token conversion; scale 1e36",
-            "address": "0x4124b5cb815a21e26ff86c8a6a0a074c7fa2dd1d",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          },
-          {
-            "provider": "Chainlink WBTC / BTC; proxy owner 0x21f73d42eb58ba49ddb685dc29d3bf5c0f0373ca; current aggregator 0xa5e3a55cea42b86560a5215094981c300899199d",
-            "path": "BASE_FEED_1",
-            "address": "0xfdfd9c85ad200c506cf9e21f1fd8dd01932fbb23",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          },
-          {
-            "provider": "Chainlink BTC / USD; proxy owner 0x21f73d42eb58ba49ddb685dc29d3bf5c0f0373ca; current aggregator 0x4a3411ac2948b33c69666b35cc6d055b27ea84f1",
-            "path": "BASE_FEED_2",
-            "address": "0xf4030086522a5beea4988f8ca5b36dbc97bee88c",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          },
-          {
-            "provider": "Chainlink PYUSD / USD; proxy owner 0x21f73d42eb58ba49ddb685dc29d3bf5c0f0373ca; current aggregator 0x39e31761911b9aabaef5fb81b18fd1c24a60e884",
-            "path": "QUOTE_FEED_1",
-            "address": "0x8f1df6d7f2db73eece86a18b4381f4707b918fb1",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          }
-        ],
-        "fallbackBehavior": "Verified MorphoChainlinkOracleV2 multiplies/divides fixed feed and ERC-4626 conversion inputs; no alternate fallback. Included ChainlinkDataFeedLib checks nonnegative answers but explicitly does not check staleness or min/max bounds. Upstream feed heartbeat and administrator guarantees remain unverified.",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197398,
-        "collateralParameters": [
-          {
-            "asset": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
-            "maximumLtvPct": 86,
-            "note": "Liquidation LLTV from pinned idToMarketParams, not a legal collateral-recovery guarantee."
-          }
-        ],
-        "liquidationMechanism": "Morpho protocol liquidation permits third parties to repay unhealthy debt for collateral when oracle-valued LTV exceeds LLTV; exact collateral realization capacity is unverified.",
-        "backstop": "No exact-vault funded loss backstop was identified in the reviewed vault source and protocol documentation.",
-        "shutdownOrBadDebtBehavior": "Underlying bad debt reduces reported adapter realAssets; VaultV2 recognizes losses through pro-rata share-value depreciation. No legal recovery waterfall is established.",
-        "sources": [
-          {
-            "label": "PayPal USD Main exact vault",
-            "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
-          },
-          {
-            "label": "Exact verified VaultV2 source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
-          },
-          {
-            "label": "Exact current MorphoMarketV1AdapterV2 source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
-          },
-          {
-            "label": "Morpho Vault V2 accounting and redemption mechanics",
-            "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-          },
-          {
-            "label": "Ethereum RPC, pinned block 26197398, 2026-10-15T10:44:47Z",
-            "url": "https://ethereum-rpc.publicnode.com"
-          },
-          {
-            "label": "Morpho exact-vault portfolio API",
-            "url": "https://api.morpho.org/graphql"
-          },
-          {
-            "label": "Morpho borrower liquidation and loss socialization",
-            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
-          },
-          {
-            "label": "Morpho oracle conversion interface",
-            "url": "https://docs.morpho.org/developers/contracts/oracles/"
-          },
-          {
-            "label": "Exact MorphoChainlinkOracleV2 and included ChainlinkDataFeedLib source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x4124b5cb815a21e26ff86c8a6a0a074c7fa2dd1d"
-          },
-          {
-            "label": "Exact upstream feed verified source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfdfd9c85ad200c506cf9e21f1fd8dd01932fbb23"
-          },
-          {
-            "label": "Exact upstream feed verified source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf4030086522a5beea4988f8ca5b36dbc97bee88c"
-          },
-          {
-            "label": "Exact upstream feed verified source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8f1df6d7f2db73eece86a18b4381f4707b918fb1"
-          }
-        ]
-      },
-      {
-        "id": "0xe51f9aaad25d0e755429cf77076b3c2d37cb1228ed81f8a5482f2102c220eef5",
-        "label": "kBTC / PYUSD lending market",
-        "tier": "standard-external",
-        "summary": "Exact market oracle 0x007db14ca0d171fa583955fef3917b2b9a95cf18: MorphoChainlinkOracleV2; immutable input configuration {\"BASE_FEED_1\":\"0xf4030086522a5beea4988f8ca5b36dbc97bee88c\",\"BASE_FEED_2\":\"0x0000000000000000000000000000000000000000\",\"QUOTE_FEED_1\":\"0x8f1df6d7f2db73eece86a18b4381f4707b918fb1\",\"QUOTE_FEED_2\":\"0x0000000000000000000000000000000000000000\",\"BASE_VAULT\":\"0x0000000000000000000000000000000000000000\",\"QUOTE_VAULT\":\"0x0000000000000000000000000000000000000000\"}. Upstream feed/embedded-vault authority is not fully closed. Fresh block 26197398 (2026-10-15T10:44:47Z) re-verifies these exact inputs and their runtime correspondence. Provider identities are recorded per feed; upstream service guarantees and full administrator/signing closure remain unestablished.",
+        "summary": "At Ethereum block 26699692 (2026-12-24T10:38:47Z) this oracle prices kBTC collateral in market 0xe51f9aaad25d0e755429cf77076b3c2d37cb1228ed81f8a5482f2102c220eef5 (liquidation limit 86%, 40.39% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
         "collateralAssets": [
           "0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98"
         ],
@@ -1365,89 +474,697 @@
         ],
         "feeds": [
           {
-            "provider": "MorphoChainlinkOracleV2",
-            "path": "price(): collateral/loan token conversion; scale 1e36",
-            "address": "0x007db14ca0d171fa583955fef3917b2b9a95cf18",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
-          },
-          {
-            "provider": "Chainlink BTC / USD; proxy owner 0x21f73d42eb58ba49ddb685dc29d3bf5c0f0373ca; current aggregator 0x4a3411ac2948b33c69666b35cc6d055b27ea84f1",
+            "provider": "Chainlink BTC / USD",
             "path": "BASE_FEED_1",
             "address": "0xf4030086522a5beea4988f8ca5b36dbc97bee88c",
             "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0xf4030086522a5beea4988f8ca5b36dbc97bee88c"
+            ]
           },
           {
-            "provider": "Chainlink PYUSD / USD; proxy owner 0x21f73d42eb58ba49ddb685dc29d3bf5c0f0373ca; current aggregator 0x39e31761911b9aabaef5fb81b18fd1c24a60e884",
+            "provider": "Chainlink PYUSD / USD",
             "path": "QUOTE_FEED_1",
             "address": "0x8f1df6d7f2db73eece86a18b4381f4707b918fb1",
             "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197398
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0x8f1df6d7f2db73eece86a18b4381f4707b918fb1"
+            ]
           }
         ],
-        "fallbackBehavior": "Verified MorphoChainlinkOracleV2 multiplies/divides fixed feed and ERC-4626 conversion inputs; no alternate fallback. Included ChainlinkDataFeedLib checks nonnegative answers but explicitly does not check staleness or min/max bounds. Upstream feed heartbeat and administrator guarantees remain unverified.",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197398,
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699692,
         "collateralParameters": [
           {
             "asset": "0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98",
             "maximumLtvPct": 86,
-            "note": "Liquidation LLTV from pinned idToMarketParams, not a legal collateral-recovery guarantee."
+            "note": "Fixed liquidation limit: 86% in market 0xe51f9aaa."
           }
         ],
-        "liquidationMechanism": "Morpho protocol liquidation permits third parties to repay unhealthy debt for collateral when oracle-valued LTV exceeds LLTV; exact collateral realization capacity is unverified.",
-        "backstop": "No exact-vault funded loss backstop was identified in the reviewed vault source and protocol documentation.",
-        "shutdownOrBadDebtBehavior": "Underlying bad debt reduces reported adapter realAssets; VaultV2 recognizes losses through pro-rata share-value depreciation. No legal recovery waterfall is established.",
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
         "sources": [
           {
-            "label": "PayPal USD Main exact vault",
+            "label": "Morpho vault page",
             "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
           },
           {
-            "label": "Exact verified VaultV2 source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
+            "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+            "url": "https://etherscan.io/block/26699692"
           },
           {
-            "label": "Exact current MorphoMarketV1AdapterV2 source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
-          },
-          {
-            "label": "Morpho Vault V2 accounting and redemption mechanics",
-            "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-          },
-          {
-            "label": "Ethereum RPC, pinned block 26197398, 2026-10-15T10:44:47Z",
-            "url": "https://ethereum-rpc.publicnode.com"
-          },
-          {
-            "label": "Morpho exact-vault portfolio API",
-            "url": "https://api.morpho.org/graphql"
-          },
-          {
-            "label": "Morpho borrower liquidation and loss socialization",
+            "label": "Morpho liquidation and bad debt",
             "url": "https://docs.morpho.org/learn/concepts/liquidation/"
           },
           {
-            "label": "Morpho oracle conversion interface",
+            "label": "Morpho market oracles",
             "url": "https://docs.morpho.org/developers/contracts/oracles/"
           },
           {
-            "label": "Exact MorphoChainlinkOracleV2 and included ChainlinkDataFeedLib source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x007db14ca0d171fa583955fef3917b2b9a95cf18"
-          },
-          {
-            "label": "Exact upstream feed verified source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf4030086522a5beea4988f8ca5b36dbc97bee88c"
-          },
-          {
-            "label": "Exact upstream feed verified source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8f1df6d7f2db73eece86a18b4381f4707b918fb1"
+            "label": "MorphoChainlinkOracleV2 source for oracle 0x007db14c",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x007db14ca0d171fa583955fef3917b2b9a95cf18?fields=all"
           }
-        ]
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0xc8043d248551ed19b33cbc89dccd69148c827039",
+        "label": "syrupUSDC market oracle 0xc8043d24",
+        "tier": "privileged-internal-pricing",
+        "summary": "At Ethereum block 26699692 (2026-12-24T10:38:47Z) this oracle prices syrupUSDC collateral in market 0xc9629945524f3fde56c7e8854a6c3d48e76b9d97236abbe73c750fcc7aeb8501 (liquidation limit 91.5%, 14.72% of vault assets). The oracle uses the syrupUSDC vault conversion rate. That rate comes from the loan and strategy values Maple records in its own contracts, not from market prices of the loans.",
+        "collateralAssets": [
+          "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b"
+        ],
+        "chains": [
+          "ethereum"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink USDC / USD",
+            "path": "BASE_FEED_1",
+            "address": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0x8fffffd4afb6115b954bd326cbe7b4ba576818f6"
+            ]
+          },
+          {
+            "provider": "Chainlink PYUSD / USD",
+            "path": "QUOTE_FEED_1",
+            "address": "0x8f1df6d7f2db73eece86a18b4381f4707b918fb1",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0x8f1df6d7f2db73eece86a18b4381f4707b918fb1"
+            ]
+          },
+          {
+            "provider": "Vault conversion rate",
+            "path": "BASE_VAULT",
+            "address": "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "vault:ethereum:0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699692,
+        "collateralParameters": [
+          {
+            "asset": "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b",
+            "maximumLtvPct": 91.5,
+            "note": "Fixed liquidation limit: 91.5% in market 0xc9629945."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
+          },
+          {
+            "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+            "url": "https://etherscan.io/block/26699692"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source; oracle 0xc8043d24 runs the same code",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0x5ac5fe8a8a5e29eb4046d8d7979ee6762beec8d7",
+        "label": "USDe market oracle 0x5ac5fe8a",
+        "tier": "standard-external",
+        "summary": "At Ethereum block 26699692 (2026-12-24T10:38:47Z) this oracle prices USDe collateral in market 0xaf2e077047775d7cac1f270bba9cb4c6286114b5000d4d647a1b577c7e28d41b (liquidation limit 91.5%, 13.08% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
+        "collateralAssets": [
+          "0x4c9edd5852cd905f086c759e8383e09bff1e68b3"
+        ],
+        "chains": [
+          "ethereum"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink USDe / USD",
+            "path": "BASE_FEED_1",
+            "address": "0xa569d910839ae8865da8f8e70fffb0cba869f961",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0xa569d910839ae8865da8f8e70fffb0cba869f961"
+            ]
+          },
+          {
+            "provider": "Chainlink PYUSD / USD",
+            "path": "QUOTE_FEED_1",
+            "address": "0x8f1df6d7f2db73eece86a18b4381f4707b918fb1",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0x8f1df6d7f2db73eece86a18b4381f4707b918fb1"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699692,
+        "collateralParameters": [
+          {
+            "asset": "0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
+            "maximumLtvPct": 91.5,
+            "note": "Fixed liquidation limit: 91.5% in market 0xaf2e0770."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
+          },
+          {
+            "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+            "url": "https://etherscan.io/block/26699692"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source; oracle 0x5ac5fe8a runs the same code",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0xe6212d05cb5af3c821fef1c1a233a678724f9e7e",
+        "label": "sUSDe market oracle 0xe6212d05",
+        "tier": "opaque-or-unknown",
+        "summary": "At Ethereum block 26699692 (2026-12-24T10:38:47Z) this oracle prices sUSDe collateral in market 0x90ef0c5a0dc7c4de4ad4585002d44e9d411d212d2f6258e94948beecf8b4c0d5 (liquidation limit 91.5%, 12.91% of vault assets). The oracle multiplies the sUSDe vault conversion rate by Chainlink USDe / USD and divides by Chainlink PYUSD / USD. Who controls the vault rate has not been reviewed in full, so the quality of this source stays unknown.",
+        "collateralAssets": [
+          "0x9d39a5de30e57443bff2a8307a4256c8797a3497"
+        ],
+        "chains": [
+          "ethereum"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink USDe / USD",
+            "path": "BASE_FEED_1",
+            "address": "0xa569d910839ae8865da8f8e70fffb0cba869f961",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0xa569d910839ae8865da8f8e70fffb0cba869f961"
+            ]
+          },
+          {
+            "provider": "Chainlink PYUSD / USD",
+            "path": "QUOTE_FEED_1",
+            "address": "0x8f1df6d7f2db73eece86a18b4381f4707b918fb1",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0x8f1df6d7f2db73eece86a18b4381f4707b918fb1"
+            ]
+          },
+          {
+            "provider": "Vault conversion rate",
+            "path": "BASE_VAULT",
+            "address": "0x9d39a5de30e57443bff2a8307a4256c8797a3497",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "vault:ethereum:0x9d39a5de30e57443bff2a8307a4256c8797a3497"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699692,
+        "collateralParameters": [
+          {
+            "asset": "0x9d39a5de30e57443bff2a8307a4256c8797a3497",
+            "maximumLtvPct": 91.5,
+            "note": "Fixed liquidation limit: 91.5% in market 0x90ef0c5a."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
+          },
+          {
+            "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+            "url": "https://etherscan.io/block/26699692"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source; oracle 0xe6212d05 runs the same code",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0x221898da0890fc5fb6c890fcdc051fa97946ee11",
+        "label": "weETH market oracle 0x221898da",
+        "tier": "standard-external",
+        "summary": "At Ethereum block 26699692 (2026-12-24T10:38:47Z) this oracle prices weETH collateral in market 0x85d59152eeeab7ca024804895b358868d8dd1e134171be400d7792d5604a212c (liquidation limit 86%, 1.49% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
+        "collateralAssets": [
+          "0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee"
+        ],
+        "chains": [
+          "ethereum"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink weETH / ETH",
+            "path": "BASE_FEED_1",
+            "address": "0x5c9c449bbc9a6075a2c061df312a35fd1e05ff22",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0x5c9c449bbc9a6075a2c061df312a35fd1e05ff22"
+            ]
+          },
+          {
+            "provider": "Chainlink ETH / USD",
+            "path": "BASE_FEED_2",
+            "address": "0x5f4ec3df9cbd43714fe2740f5e3616155c5b8419",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0x5f4ec3df9cbd43714fe2740f5e3616155c5b8419"
+            ]
+          },
+          {
+            "provider": "Chainlink PYUSD / USD",
+            "path": "QUOTE_FEED_1",
+            "address": "0x8f1df6d7f2db73eece86a18b4381f4707b918fb1",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0x8f1df6d7f2db73eece86a18b4381f4707b918fb1"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699692,
+        "collateralParameters": [
+          {
+            "asset": "0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee",
+            "maximumLtvPct": 86,
+            "note": "Fixed liquidation limit: 86% in market 0x85d59152."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
+          },
+          {
+            "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+            "url": "https://etherscan.io/block/26699692"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source for oracle 0x221898da",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x221898da0890fc5fb6c890fcdc051fa97946ee11?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0x7681692a9f228fd7dac0679238d467729af4e9ca",
+        "label": "cbBTC market oracle 0x7681692a",
+        "tier": "standard-external",
+        "summary": "At Ethereum block 26699692 (2026-12-24T10:38:47Z) this oracle prices cbBTC collateral in market 0xd8a8e6667f58aa9229e8979bd619742b1660ee856c200a93e407dbccb7222323 (liquidation limit 86%, 0.42% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
+        "collateralAssets": [
+          "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf"
+        ],
+        "chains": [
+          "ethereum"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink cbBTC / USD",
+            "path": "BASE_FEED_1",
+            "address": "0x2665701293fcbeb223d11a08d826563edcce423a",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0x2665701293fcbeb223d11a08d826563edcce423a"
+            ]
+          },
+          {
+            "provider": "Chainlink PYUSD / USD",
+            "path": "QUOTE_FEED_1",
+            "address": "0x8f1df6d7f2db73eece86a18b4381f4707b918fb1",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0x8f1df6d7f2db73eece86a18b4381f4707b918fb1"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699692,
+        "collateralParameters": [
+          {
+            "asset": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
+            "maximumLtvPct": 86,
+            "note": "Fixed liquidation limit: 86% in market 0xd8a8e666."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
+          },
+          {
+            "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+            "url": "https://etherscan.io/block/26699692"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source; oracle 0x7681692a runs the same code",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0x4124b5cb815a21e26ff86c8a6a0a074c7fa2dd1d",
+        "label": "WBTC market oracle 0x4124b5cb",
+        "tier": "standard-external",
+        "summary": "At Ethereum block 26699692 (2026-12-24T10:38:47Z) this oracle prices WBTC collateral in market 0xbe50eed784490d6c32f398902b55eb5e1bd5af89e1f554993ad5fea899be090b (liquidation limit 86%, under 0.01% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
+        "collateralAssets": [
+          "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599"
+        ],
+        "chains": [
+          "ethereum"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink WBTC / BTC",
+            "path": "BASE_FEED_1",
+            "address": "0xfdfd9c85ad200c506cf9e21f1fd8dd01932fbb23",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0xfdfd9c85ad200c506cf9e21f1fd8dd01932fbb23"
+            ]
+          },
+          {
+            "provider": "Chainlink BTC / USD",
+            "path": "BASE_FEED_2",
+            "address": "0xf4030086522a5beea4988f8ca5b36dbc97bee88c",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0xf4030086522a5beea4988f8ca5b36dbc97bee88c"
+            ]
+          },
+          {
+            "provider": "Chainlink PYUSD / USD",
+            "path": "QUOTE_FEED_1",
+            "address": "0x8f1df6d7f2db73eece86a18b4381f4707b918fb1",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0x8f1df6d7f2db73eece86a18b4381f4707b918fb1"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699692,
+        "collateralParameters": [
+          {
+            "asset": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+            "maximumLtvPct": 86,
+            "note": "Fixed liquidation limit: 86% in market 0xbe50eed7."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
+          },
+          {
+            "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+            "url": "https://etherscan.io/block/26699692"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source for oracle 0x4124b5cb",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x4124b5cb815a21e26ff86c8a6a0a074c7fa2dd1d?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0x0aeaa9320d78a5edb9387a08682d1738bcc64b1f",
+        "label": "LBTC market oracle 0x0aeaa932",
+        "tier": "opaque-or-unknown",
+        "summary": "At Ethereum block 26699692 (2026-12-24T10:38:47Z) this oracle prices LBTC collateral in market 0x6a7e36eb088bd501d73f7ab4c5b8671358559341a78ce521c9e499dc0bc642b9 (liquidation limit 86%, 0% of vault assets). The oracle multiplies a Redstone LBTC rate by Chainlink BTC / USD and divides by Chainlink PYUSD / USD. Control of the Redstone feed has not been reviewed in full, so the quality of this source stays unknown.",
+        "collateralAssets": [
+          "0x8236a87084f8b84306f72007f36f2618a5634494"
+        ],
+        "chains": [
+          "ethereum"
+        ],
+        "feeds": [
+          {
+            "provider": "Redstone LBTC rate",
+            "path": "BASE_FEED_1",
+            "address": "0xb415eaa355d8440ac7ecb602d3fb67ccc1f0bc81",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0xb415eaa355d8440ac7ecb602d3fb67ccc1f0bc81"
+            ]
+          },
+          {
+            "provider": "Chainlink BTC / USD",
+            "path": "BASE_FEED_2",
+            "address": "0xf4030086522a5beea4988f8ca5b36dbc97bee88c",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0xf4030086522a5beea4988f8ca5b36dbc97bee88c"
+            ]
+          },
+          {
+            "provider": "Chainlink PYUSD / USD",
+            "path": "QUOTE_FEED_1",
+            "address": "0x8f1df6d7f2db73eece86a18b4381f4707b918fb1",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0x8f1df6d7f2db73eece86a18b4381f4707b918fb1"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699692,
+        "collateralParameters": [
+          {
+            "asset": "0x8236a87084f8b84306f72007f36f2618a5634494",
+            "maximumLtvPct": 86,
+            "note": "Fixed liquidation limit: 86% in market 0x6a7e36eb."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
+          },
+          {
+            "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+            "url": "https://etherscan.io/block/26699692"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source; oracle 0x0aeaa932 runs the same code",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0x9f02d619a875b0ca383d21772e136fc18b637916",
+        "label": "wstETH market oracle 0x9f02d619",
+        "tier": "standard-external",
+        "summary": "At Ethereum block 26699692 (2026-12-24T10:38:47Z) this oracle prices wstETH collateral in market 0xf5c5df23559b0fb56560a7578ea17d81e245153ba64b8132df026c9358864d27 (liquidation limit 86%, 0% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
+        "collateralAssets": [
+          "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0"
+        ],
+        "chains": [
+          "ethereum"
+        ],
+        "feeds": [
+          {
+            "provider": "wstETH / ETH contract rate",
+            "path": "BASE_FEED_1",
+            "address": "0x4f67e4d9bd67efa28236013288737d39aef48e79",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0x4f67e4d9bd67efa28236013288737d39aef48e79"
+            ]
+          },
+          {
+            "provider": "Chainlink ETH / USD",
+            "path": "BASE_FEED_2",
+            "address": "0x5f4ec3df9cbd43714fe2740f5e3616155c5b8419",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0x5f4ec3df9cbd43714fe2740f5e3616155c5b8419"
+            ]
+          },
+          {
+            "provider": "Chainlink PYUSD / USD",
+            "path": "QUOTE_FEED_1",
+            "address": "0x8f1df6d7f2db73eece86a18b4381f4707b918fb1",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0x8f1df6d7f2db73eece86a18b4381f4707b918fb1"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699692,
+        "collateralParameters": [
+          {
+            "asset": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+            "maximumLtvPct": 86,
+            "note": "Fixed liquidation limit: 86% in market 0xf5c5df23."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
+          },
+          {
+            "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+            "url": "https://etherscan.io/block/26699692"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source; oracle 0x9f02d619 runs the same code",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
       }
     ]
   }

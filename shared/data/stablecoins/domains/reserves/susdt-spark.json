@@ -4,12 +4,29 @@
     {
       "sourceKey": "erc4626-single-asset:ethereum:0xdac17f958d2ee523a2206206994597c13d831ec7",
       "name": "Spark Savings USDT idle underlying",
-      "pct": 11.644368745485861,
+      "pct": 40.350093536659,
       "risk": "low",
       "coinId": "usdt-tether",
       "depType": "wrapper",
       "assetClass": "stablecoin",
-      "issuerOrObligor": "Tether (USDT issuer)",
+      "issuerOrObligor": "Tether (USDT issuer); USDT0 bridge operators for the X Layer and Arbitrum vaults",
+      "riskFactors": [
+        "smart-contract",
+        "liquidity",
+        "counterparty",
+        "concentration"
+      ],
+      "liquidityHorizon": "immediate"
+    },
+    {
+      "sourceKey": "erc4626-single-asset:ethereum:0x982e90885e21cfde0557a96bac1a65fdafc0d29b:0xa3931d71877c0e7a3148cb7eb4463524fec27fbd",
+      "name": "sUSDS held by the Spark USDT vault allocator",
+      "pct": 52.012566903959,
+      "risk": "low",
+      "coinId": "susds-sky",
+      "depType": "collateral",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Sky (sUSDS) held by the spUSDT allocator contract of the Spark Liquidity Layer",
       "riskFactors": [
         "smart-contract",
         "liquidity",
@@ -21,7 +38,7 @@
     {
       "sourceKey": "erc4626-single-asset:ethereum:0xe2e7a17dff93280dec073c995595155283e3c372:deployed",
       "name": "Spark Savings USDT deployed strategy positions",
-      "pct": 88.35563125451414,
+      "pct": 7.63733955938,
       "risk": "high",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Spark Liquidity Layer / Sky ecosystem",
@@ -35,10 +52,34 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-27",
-    "reviewer": "Claude evidence renewal 2026-10-27 (D02 d02-l2)",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos on-chain re-read 2026-12-24",
     "confidence": "probable",
     "sources": [
+      {
+        "label": "Ethereum block 26702229, 2026-12-24T19:10:35Z",
+        "url": "https://etherscan.io/block/26702229"
+      },
+      {
+        "label": "X Layer vault",
+        "url": "https://www.oklink.com/xlayer/address/0xc358c90d32375721cb3924320fdc2f8b694347ca"
+      },
+      {
+        "label": "Arbitrum vault",
+        "url": "https://arbiscan.io/address/0x45d91340b3b7b96985a72b5c678f7d9e8d664b62"
+      },
+      {
+        "label": "Spark Vaults V2 developer docs: spUSDT allocator and TAKER_ROLE holder",
+        "url": "https://docs.spark.finance/dev/savings/spark-vaults-v2"
+      },
+      {
+        "label": "Spark address registry: SPUSDT_PAU_ALM_PROXY",
+        "url": "https://github.com/sparkdotfi/spark-address-registry/blob/master/src/Ethereum.sol"
+      },
+      {
+        "label": "Tenderly public Ethereum RPC: second operator for the same pinned reads",
+        "url": "https://gateway.tenderly.co/public/mainnet"
+      },
       {
         "label": "Spark V2 idle underlying availability and exact Ethereum spUSDT identity, reviewed 2026-10-03",
         "url": "https://docs.spark.finance/dev/savings/spark-vaults-v2"
@@ -68,36 +109,23 @@
         "url": "https://github.com/sparkdotfi/spark-address-registry/blob/2ec1f5c9b9d6b2f8b94a4a2f063b83d56175f265/src/Ethereum.sol"
       },
       {
-        "label": "Spark USDT strategy and May 5, 2026 deployment snapshot",
-        "url": "https://docs.spark.finance/products/spark-savings/risk-architecture/usdt-strategy"
-      },
-      {
-        "label": "Ethereum observation block 26079396",
-        "url": "https://etherscan.io/block/26079396"
-      },
-      {
         "label": "Ethereum PublicNode RPC: pinned reads at finalized block 26285088 (2026-10-27T15:57:11Z)",
         "url": "https://ethereum-rpc.publicnode.com"
       }
     ],
-    "rationale": "Fresh pinned reads at finalized Ethereum block 26285088 (hash 0xcc8cd23cedcdd85f2bd114cc1057297acbdbdb7776785585465fec8904420534, timestamp 2026-10-27T15:57:11Z): asset() is native USDT, the EIP-1967 implementation slot identifies 0x1b992302652a92611dcd5090d1cb388c6377f455, totalAssets() is 621,863,416.480183 USDT and USDT balanceOf(spUSDT) is 72,412,069.308229, so assetsOutstanding (totalAssets minus idle) is 549,451,347.171954. Weights are recomputed from these reads (11.644369% idle, 88.355631% outstanding). The October 3 classification is retained: exact spUSDT implementation documentation identifies atomic withdraw/redeem capped at the idle token balance, so the idle-underlying slice is immediately available in-kind, not a whole-vault USD exit or assurance that taker-deployed claims are immediately liquid. Deployed strategies remain protocol-position claims with unknown constituent asset, venue, custodian weights and realization maximum; no scalar maturity is fabricated for either scoring-inapplicable class.",
-    "compositionBasis": "Archive eth_call of asset(), totalAssets() and USDT balanceOf(spUSDT) at finalized Ethereum block 26285088; category-level classification from the pinned Spark vault implementation and address registry",
-    "compositionAsOf": "2026-10-27",
+    "rationale": "spUSDT has one V2 vault per chain, each with its own shares. On 2026-12-24 two RPC operators per chain agreed: the Ethereum vault (block 26702229, 19:10:35Z) held 277769642960639 raw USDT units idle of 645515855078886, the X Layer vault (block 79370640, 19:14:36Z) 5998515495763 of 59990804110521 and the Arbitrum vault (block 536373124, 19:14:48Z) 1520473502925 of 1526725256482, the last two in USDT0. The three totals add up to 707033384445889. TAKER_ROLE on the Ethereum vault has one member, 0x982e90885e21cfDE0557A96bac1a65Fdafc0D29b, which Spark's address registry names SPUSDT_PAU_ALM_PROXY and Spark's developer docs name as the spUSDT allocator. It held 375758005.522772605686125558 sUSDS, worth 421192868.85 USDS, more than the 367746212.12 USDT it took from that vault, so that part is an sUSDS row. The X Layer vault had another 53992288.61 USDT0 outstanding and the Arbitrum vault 6251.75. No source ties those amounts to the same sUSDS, and all three together are 0.13% above its value, so they stay an unknown row. At Ethereum block 26699674 sUSDS allowed the allocator to redeem its full balance in one transaction (simulated call, three RPC operators). Only the allocator can do this and turn the USDS back into USDT, so the row is not part of the vault's instant withdrawal capacity.",
+    "compositionBasis": "Idle USDT balance and totalAssets() of the Ethereum, Arbitrum and X Layer vaults and the Ethereum allocator's sUSDS balance and rate, read from two RPC operators per chain on 2026-12-24 and divided by the sum of the three totals",
+    "compositionAsOf": "2026-12-24",
     "scope": "full-composition",
-    "knownUnknownExposure": "Spark names SparkLend, Morpho, Maple syrupUSDT, Curve and sUSDS in its strategy framework and publishes a May 5, 2026 deployment snapshot. Those historical aggregate amounts do not reconcile the current spUSDT liabilities. The 88.35563125451414% non-idle position therefore retains unknown current constituent weights, downstream custody shares and maturity bounds; category-level classification does not admit the live-withheld fallback.",
-    "knownUnknownExposurePct": 88.35563125451414,
+    "knownUnknownExposure": "The 7.64% taken from the X Layer and Arbitrum vaults. The sUSDS held by the Ethereum allocator covers what it took from the Ethereum vault and would cover almost all of this too, but no source assigns it.",
+    "knownUnknownExposurePct": 7.63733955938,
     "nonLinkDispositions": [
       {
-        "reserveIndex": 1,
+        "reserveIndex": 2,
         "reserveName": "Spark Savings USDT deployed strategy positions",
-        "pct": 88.35563125451414,
+        "pct": 7.63733955938,
         "disposition": "basket-needs-split",
-        "rationale": "The disclosed SparkLend, Morpho, Maple, Curve and sUSDS strategy framework lacks a current spUSDT-specific allocation and liability reconciliation. The May 5, 2026 snapshot cannot supply September weights.",
-        "candidateCoinIds": [
-          "usdt-tether",
-          "susds-sky",
-          "syrupusdt-maple"
-        ]
+        "rationale": "The X Layer and Arbitrum vaults report what the Spark Liquidity Layer took, not what it bought with it."
       }
     ]
   },
@@ -128,7 +156,7 @@
         "url": "https://docs.spark.finance/dev/spark-liquidity-layer/spark-alm-controller"
       }
     ],
-    "uncertainty": "The pinned contract permits the taker to pull vault liquidity. Idle USDT stays in the vault, and the non-idle balance is matched by sUSDS held in the dedicated spUSDT allocation proxy 0x982e90885e21cfDE0557A96bac1a65Fdafc0D29b on Ethereum, not by assets pledged to vault holders. Segregation, insolvency treatment and successor custody are not disclosed.",
+    "uncertainty": "The pinned contract permits the taker to pull vault liquidity. Idle USDT stays in the vault. What was taken from the Ethereum vault is matched by sUSDS held in the dedicated spUSDT allocation proxy 0x982e90885e21cfDE0557A96bac1a65Fdafc0D29b on Ethereum, not by assets pledged to vault holders. What was taken from the X Layer and Arbitrum vaults is not assigned to any holding. Segregation, insolvency treatment and successor custody are not disclosed.",
     "knownUnknownExposurePct": 88.35563125451414
   }
 }

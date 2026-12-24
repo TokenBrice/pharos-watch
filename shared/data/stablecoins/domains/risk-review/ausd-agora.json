@@ -536,6 +536,33 @@
             "url": "https://explorer.injective.network/account/inj1dzyckalt7764mj529e3ddlt5jkdzjv8zd9x2wm"
           }
         ]
+      },
+      {
+        "id": "fraxtal:0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
+        "destinationChain": "fraxtal",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
+        "protocol": "Agora native AUSD",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Agora's metrics API lists AUSD on Fraxtal with a circulating supply of zero; its deployment page does not name Fraxtal. At Fraxtal block 45659070 (2026-12-24T16:14:11Z) three RPC operators returned AUSD, 6 decimals and a supply of zero. The proxy still uses the older implementation 0x0000000000000d1dd95e299c2ab8df107dc83aed, whose minter, burner, pauser and freezer are all unset, so nobody can mint until administrator 0xf0e2fe027217bd70eb4d5eb8be7a7160066cce01 names a minter. The LayerZero adapter at 0x9CaB7Ede13dc56652E44D2404E969C212f22689b has no peer for Ethereum, Avalanche, Base, Monad or Katana, so no live bridge route is claimed.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "sources": [
+          {
+            "label": "Agora AUSD issuance metrics",
+            "url": "https://api.agora.finance/v0/metrics"
+          },
+          {
+            "label": "AUSD on Fraxtal",
+            "url": "https://fraxscan.com/address/0x00000000efe302beaa2b3e6e1b18d08d69a9012a"
+          }
+        ],
+        "observedBlock": 45659070
       }
     ],
     "controls": [

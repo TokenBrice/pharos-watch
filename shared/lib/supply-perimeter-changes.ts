@@ -34,6 +34,13 @@ export const MARKET_PERIMETER_MARKERS: readonly MarketPerimeterMarker[] = [
 ] as const;
 
 /**
+ * One clock for the entries first published by the 2026-12-24 release (#2340, #2789, #2807, #2813). Provisional: set it before
+ * the merge, then to the first production publication. A clock later than the deploy shows the wider supply as growth;
+ * one from an earlier UTC day than the deploy counts a daily row of the old quantity as new.
+ */
+const RELEASE_2026_12_24_CHANGED_AT = Date.parse("2026-12-24T23:30:00Z") / 1000;
+
+/**
  * changedAt is first publication of the redefined quantity; evidence may have been read earlier.
  * Fences compare observation clocks, so when the first published packet carries an earlier
  * supply observation (JLTXX: finalized-block read), changedAt sits at that observation instead.
@@ -403,6 +410,298 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://api.htdigitalassets.com/alm-stablecoin-db/metrics/allchains_usdx_supply",
     marketWide: false,
   },
+  // The release adds the ADI Chain share class.
+  {
+    stablecoinId: "buidl-blackrock",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["adi"],
+    evidenceUrl: "https://public-feed.securitize.io/asset-info?symbol=BUIDL",
+    marketWide: false,
+  },
+  // === 2026-12-24 provider accounting corrections (#2813) ===
+  // DefiLlama PR #1064 (merged 01:09 UTC) leaves out the 45,000,000 GHO in Aave's Avalanche GhoReserve: Avalanche
+  // block 103966976 reads 65,076,764.46 GHO, so 20,076,764.46 circulate. PR #1061 (merged 01:26 UTC) counts BtcUSD on
+  // Base by the 848,505.45 locked behind it on Bifrost, not by Base's 3,734,259.07 supply; native Bifrost supply is
+  // 2,351,056.03. The chain dropout guard has held both rows since the 03:15:35 UTC sync, so `changedAt` must be later
+  // than that.
+  {
+    stablecoinId: "gho-aave",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["avalanche"],
+    reviewedChainUsdRange: [15_000_000, 26_000_000],
+    evidenceUrl: "https://github.com/DefiLlama/peggedassets-server/pull/1064",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "btcusd-btcfi",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["base"],
+    reviewedChainUsdRange: [700_000, 1_000_000],
+    evidenceUrl: "https://github.com/DefiLlama/peggedassets-server/pull/1061",
+    marketWide: false,
+  },
+  // PR #1072 (merged 01:48 UTC) leaves out Quantoz's Ethereum treasury and the contract owner. The treasury sent the owner
+  // 5,000,000 USDQ on 2026-10-30, burned on 2026-11-03. Block 26702134: 2,000,000 less 1,546,006.18. Held since 15:15:36 UTC.
+  {
+    stablecoinId: "usdq-quantoz",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum"],
+    reviewedChainUsdRange: [350_000, 600_000],
+    evidenceUrl: "https://github.com/DefiLlama/peggedassets-server/pull/1072",
+    marketWide: false,
+  },
+  // === 2026-12-24 settled supply plans (#2807, #2813) ===
+  // GLDY leaves a frozen CoinGecko cap for the Base total (about +24% in units) and shows its Solana part.
+  // svZCHF adds three native vaults (about +38% in units). spUSDC and spUSDT value each chain by its own
+  // share price (about -0.7% and -0.2% in USD, same units). savUSD keeps its total, names the CCIP-locked
+  // stock on Base and Arbitrum, and moves Stellar's 7.44M out of the Avalanche row.
+  {
+    stablecoinId: "gldy-streamex",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["base", "solana"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2807",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "svzchf-frankencoin",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["gnosis", "base", "optimism"],
+    evidenceUrl: "https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/exports/address.config.ts",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "susdc-spark",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["avalanche", "xlayer"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "susdt-spark",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["arbitrum", "xlayer"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "savusd-avant",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["avalanche", "base", "arbitrum", "stellar"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
+    marketWide: false,
+  },
+  // Solayer sUSD (#2340): DefiLlama's 713,984 multiplied the displayed supply, which already holds the accrual, by a
+  // price that holds it too. The raw supply times the program's fixed payout is about 624,333 USD (-12.6%).
+  {
+    stablecoinId: "susd-solayer",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["solana"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2340",
+    marketWide: false,
+  },
+  // DEC-20261224-1 (#2813): the full chain count replaces a provider figure for six coins, and BRLA adds six
+  // chains. CHFm and apyUSD fall because the provider counted bridged tokens twice. The others change by the
+  // chains or retired tokens the provider had wrong.
+  {
+    stablecoinId: "chfm-mento",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["celo", "monad"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "apyusd-apyx",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum", "base", "bsc", "monad", "solana"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "brz-transfero",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum", "polygon", "bsc", "base", "arbitrum", "avalanche", "solana", "celo", "chiliz", "tempo"],
+    evidenceUrl: "https://transfero.com/brz-stablecoin",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "eurau-allunity",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum", "base", "stellar", "arbitrum", "optimism", "polygon", "bsc", "solana", "arc", "tempo"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "brla-brla-digital",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["base", "ethereum", "bsc", "avalanche", "arc", "tempo"],
+    evidenceUrl: "https://integration-guide.avenia.io/docs/Operations/combinations.md",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "zaru-blocktower",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["solana", "ethereum", "base", "arc"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "audx-aussie-dollar-token",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum", "polygon", "base", "ink", "conflux", "xdc", "redbelly"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
+    marketWide: false,
+  },
+  // The first drift run found five more AUDX chains with 1 AUDX between them. This entry needs its own clock if it is
+  // published later than the one above.
+  {
+    stablecoinId: "audx-aussie-dollar-token",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["bsc", "arbitrum", "morph-l2", "hyperevm", "solana"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2823",
+    marketWide: false,
+  },
+  // Owner ruling DEC-20261224-1 (#2789): two funds move from CoinGecko's cap to their own contracts.
+  {
+    stablecoinId: "thbill-theo",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum", "arbitrum", "base", "hyperevm", "stable"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2789",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "onyc-onre",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["solana", "ethereum"],
+    evidenceUrl: "https://docs.onre.finance/technical-resources/token-configuration-and-reference.md",
+    marketWide: false,
+  },
+  // Owner ruling DEC-20261224-1 (#2813): stock held by the issuer or the protocol leaves five supplies.
+  // The plan comments in onchain-supply-probe.ts give the evidence for every wallet.
+  {
+    stablecoinId: "usdon-ondo",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum", "bsc", "solana"],
+    evidenceUrl: "https://sourcify.dev/server/v2/contract/56/0xc58584ff45b06822f49ec8871ba8af9b8943a689?fields=sources",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "money-defi-money",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["arbitrum", "optimism", "base"],
+    evidenceUrl: "https://docs.defi.money/welcome/protocol-components/peg-keepers",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "lisusd-lista",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["bsc"],
+    evidenceUrl: "https://docs.bsc.lista.org/for-developer/smart-contract",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "meusd-mezo",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["mezo", "ethereum", "base"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "apxusd-apyx",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum", "base", "bsc", "monad", "solana"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/blob/main/shared/data/stablecoins/domains/mint-authority/apxusd-apyx.json",
+    marketWide: false,
+  },
+  // Owner ruling DEC-20261224-3 (#2813): GGBR leaves out the issuer's treasury and loss reserve, and IDRX counts the
+  // retired Solana token that the issuer still redeems. IDRX's minter Safe is left out under DEC-20261224-1.
+  {
+    stablecoinId: "ggbr-goldfish-gold",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum"],
+    evidenceUrl: "https://goldfishgold.com/transparency",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "idrx-idrx",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["polygon", "base", "bsc", "celo", "klaytn", "monad", "gnosis", "worldchain", "solana"],
+    evidenceUrl: "https://docs.idrx.co/introduction/supported-chain-and-contract-address.md",
+    marketWide: false,
+  },
+  // Owner ruling DEC-20261224-4 (#2823): 4,098,013.95 of 6,365,298.20 MYRC sit in a wallet that counts as Blox's own.
+  {
+    stablecoinId: "myrc-blox",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum", "arbitrum", "base"],
+    evidenceUrl: "https://cdn.blox.my/attestations/2026/Blox%20Attestation%20Report-2026-10-October.pdf",
+    marketWide: false,
+  },
+  // cUSD (#2823): DefiLlama counted the LayerZero copies on MegaETH and Tempo twice, about 55,000 USD (-0.12%).
+  {
+    stablecoinId: "cusd-cap",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum", "megaeth", "tempo", "katana"],
+    evidenceUrl: "https://docs.cap.app/developers/addresses",
+    marketWide: false,
+  },
+  // Coins counted for the first time on chains that had no supply reader (#2813).
+  {
+    stablecoinId: "xmd-metal-dollar",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["xpr", "ethereum"],
+    evidenceUrl: "https://metaldollar.com/networks",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "kgst-kyrgyz-som",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["bsc", "tron"],
+    evidenceUrl: "https://tronscan.org/#/token20/TN3cfcFhLrdNZhMdHZVZ4z2XFWb7uB9CXg",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "usdrf-realfi",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["cardano", "ethereum"],
+    evidenceUrl: "https://etherscan.io/token/0xd75647217206052f6090678905026aa374431563",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "xaum-matrixdock",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum", "bsc", "sui", "plume", "solana", "stellar", "hyperevm", "arc"],
+    evidenceUrl: "https://www.matrixdock.com/xaum",
+    marketWide: false,
+  },
+  // ADR-8(e) (#2813): a chain the provider leaves out joins four totals. A leg starts only on this clock's UTC day.
+  {
+    stablecoinId: "wars-argentine-peso",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["hyperevm", "arc"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "frxusd-frax",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["somnia"],
+    evidenceUrl: "https://explorer.somnia.network/token/0x00000000d61733e7a393a10a5b48c311abe8f1e5",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "cusd-celo",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["polygon"],
+    evidenceUrl: "https://polygonscan.com/token/0xbc69212b8e4d445b2307c9d32dd68e2a4df00115",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "uusd-anything-labs",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["robinhood"],
+    evidenceUrl: "https://uusd.ai/developers",
+    marketWide: false,
+  },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
   // tokenized fund shares from the cutover without restating pre-cutover core-stablecoins-v1
   // history; provider-sourced /api/stablecoin-charts may still include llamaId fund shares while
@@ -430,6 +729,12 @@ export function isKinesisWrapperSupplyCutoverActive(stablecoinId: string, nowSec
 /** Intraday observations retain their strict observation timestamp. */
 export function isEarlierSupplyPerimeter(stablecoinId: string, observedAt: number): boolean {
   return SUPPLY_PERIMETER_CHANGES.some((change) => change.stablecoinId === stablecoinId && observedAt < change.changedAt);
+}
+
+/** Two observations count the same quantity only when no reviewed change took effect between them. */
+export function isSameSupplyPerimeter(stablecoinId: string, a: number, b: number): boolean {
+  return !SUPPLY_PERIMETER_CHANGES.some((change) => change.stablecoinId === stablecoinId
+    && Math.min(a, b) < change.changedAt && change.changedAt <= Math.max(a, b));
 }
 
 /** The change day's midnight label cannot identify which quantity a daily row counted. */

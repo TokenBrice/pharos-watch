@@ -151,6 +151,15 @@ function renderTrading(perInputStaleness: NonNullable<Rec["perInputStaleness"]>)
   return renderAt(tradingResult);
 }
 
+async function pickSameDay(step: string) {
+  fireEvent.click(screen.getByLabelText(/Same day/i));
+  expect(window.location.search).toContain(step);
+  expect(screen.queryByText(/in scope USD stablecoins/i)).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: /See my shortlist/i }));
+  expect(await screen.findByText(/in scope USD stablecoins/i)).toBeTruthy();
+}
+
 describe("SelectorClient — state machine", () => {
   it.each(["aborted", "superseded"] as const)("preserves %s share POST cancellation", async (kind) => {
     const error = new request.RequestFailure(kind, "/selector-snapshot/", "Cancelled share");
@@ -298,12 +307,7 @@ describe("SelectorClient — state machine", () => {
     fireEvent.click(screen.getByRole("button", { name: /Next/i }));
     expect((await screen.findAllByText(/how fast do you need to be out/i)).length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByLabelText(/Same day/i));
-    expect(window.location.search).toContain("step=6");
-    expect(screen.queryByText(/in scope USD stablecoins/i)).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: /See my shortlist/i }));
-    expect(await screen.findByText(/in scope USD stablecoins/i)).toBeTruthy();
+    await pickSameDay("step=6");
   });
 
   it("keeps mobile answer handlers local until the sticky CTA commits results", async () => {
@@ -313,13 +317,7 @@ describe("SelectorClient — state machine", () => {
     fireEvent.click(await screen.findByLabelText(/1 – 7 days/i));
     fireEvent.click(screen.getByLabelText(/Within 1%/i));
     fireEvent.click(screen.getByLabelText(/Centralized venues/i));
-    fireEvent.click(screen.getByLabelText(/Same day/i));
-
-    expect(window.location.search).toContain("step=2");
-    expect(screen.queryByText(/in scope USD stablecoins/i)).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: /See my shortlist/i }));
-    expect(await screen.findByText(/in scope USD stablecoins/i)).toBeTruthy();
+    await pickSameDay("step=2");
   });
 
   it.each([

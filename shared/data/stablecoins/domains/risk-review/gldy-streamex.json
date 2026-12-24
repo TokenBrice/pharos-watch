@@ -8,13 +8,106 @@
         "url": "https://basescan.org/address/0x632db1aaace73401a5dc8cde6e9062b8ec0fd819#code"
       },
       {
+        "label": "Solana GLDY mint account",
+        "url": "https://solscan.io/token/GLDY1XzVxDQcByPySTcj3ZYhsV75oSMBvG23VNWHiESK"
+      },
+      {
         "label": "Pharos GLDY supply (observed 2026-10-19)",
         "url": "https://api.pharos.watch/api/stablecoin/gldy-streamex"
       }
     ],
     "sourceFreeRationale": "Resolved from Pharos stablecoin metadata by the blacklistability resolver; no separate manual override source is attached.",
-    "evidence": "Base block 52800765 (2026-10-19): GLDY proxy 0x632db1aaace73401a5dc8cde6e9062b8ec0fd819 resolves to the verified GLDYTokenERC20 implementation 0xd3a66bf0ecbf910afcc91bd2af3e724656448cb5. The implementation maps _frozen and exposes setAddressFrozen(address,bool) restricted to OPERATOR_ROLE; _update rejects a frozen sender or recipient. OPERATOR_ROLE (0x97667070c54ef182b0f5858b034beac1b6f3089aa2d3188bb1e8929f4fa9b929) currently hasRole(0xa50fc96f444c2922ca80cc7e56fd8e10633ce983)=true. whitelistEnabled() is true, so canReceive(to) also requires whitelist membership and the operator can remove a holder through removeFromWhitelist; paused() is false. Base is the only authored deployment (totalSupply 3,360.805284 GLDY), so it holds 100% of supply and is material. Direct Yes.",
+    "evidence": "Base block 52800765 (2026-10-19): GLDY proxy 0x632db1aaace73401a5dc8cde6e9062b8ec0fd819 resolves to the verified GLDYTokenERC20 implementation 0xd3a66bf0ecbf910afcc91bd2af3e724656448cb5. The implementation maps _frozen and exposes setAddressFrozen(address,bool) restricted to OPERATOR_ROLE; _update rejects a frozen sender or recipient. OPERATOR_ROLE (0x97667070c54ef182b0f5858b034beac1b6f3089aa2d3188bb1e8929f4fa9b929) currently hasRole(0xa50fc96f444c2922ca80cc7e56fd8e10633ce983)=true. whitelistEnabled() is true, so canReceive(to) also requires whitelist membership and the operator can remove a holder through removeFromWhitelist; paused() is false. At that review Base was the only authored deployment (totalSupply 3,360.805284 GLDY) and held 100% of supply. Solana was added on 2026-12-24: its Token-2022 mint starts every token account frozen, can be paused, and gives a permanent delegate power over any holder's balance (finalized slot 485370618), so both deployments can restrict holders. Direct Yes.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
+  },
+  "bridgeRouteRisk": {
+    "tier": "opaque-or-unknown",
+    "summary": "Base is the canonical GLDY contract and its reserve check covers the whole Base total. Streamex says GLDY also trades on Solana. On 2026-12-24 one Base wallet held exactly as much GLDY as the Solana GLDY mint had issued, so Pharos counts the Solana tokens inside the Base total. Streamex has not described what the wallet is for, how tokens move between the chains or who controls the match, so the Solana route stays unresolved.",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos supply lane 2026-12-24 (#2807, #2813)",
+    "confidence": "manual-review",
+    "sources": [
+      {
+        "label": "Streamex GLDY product page",
+        "url": "https://www.streamex.com/GLDY"
+      },
+      {
+        "label": "Streamex GLDY liquidity release naming Solana trading venues (2026-07-23)",
+        "url": "https://markets.financialcontent.com/dailypennyalerts/article/gnwcq-2026-7-23-streamex-corp-details-gldys-liquidity-infrastructure-12-million-in-seeded-liquidity-supports-247-365-instant-trading-across-multiple-institutional-grade-venues"
+      },
+      {
+        "label": "GLDY Base proxy",
+        "url": "https://base.blockscout.com/address/0x632db1aaace73401a5dc8cde6e9062b8ec0fd819"
+      },
+      {
+        "label": "Base wallet holding 2,567.545244 GLDY",
+        "url": "https://base.blockscout.com/address/0x02f73759d8f097cbb9b32eb91f8ffa3f56f16257"
+      },
+      {
+        "label": "Solana GLDY mint account",
+        "url": "https://solscan.io/token/GLDY1XzVxDQcByPySTcj3ZYhsV75oSMBvG23VNWHiESK"
+      }
+    ],
+    "routes": [
+      {
+        "id": "base:0x632db1aaace73401a5dc8cde6e9062b8ec0fd819",
+        "destinationChain": "base",
+        "canonicalChain": "base",
+        "contractAddress": "0x632db1aaace73401a5dc8cde6e9062b8ec0fd819",
+        "protocol": "Streamex GLDY issuance on Base",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Canonical GLDY issuance. At Base block 74585485 (2026-12-24T10:17:52Z) totalSupply() was 3,815.091237 GLDY at two RPC operators. The mint function compares the whole Base total with the reported gold reserves. Mint and upgrade control is recorded under Mint Authority.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 74585485,
+        "sources": [
+          {
+            "label": "GLDY Base proxy",
+            "url": "https://base.blockscout.com/address/0x632db1aaace73401a5dc8cde6e9062b8ec0fd819"
+          },
+          {
+            "label": "Streamex GLDY product page",
+            "url": "https://www.streamex.com/GLDY"
+          }
+        ]
+      },
+      {
+        "id": "solana:GLDY1XzVxDQcByPySTcj3ZYhsV75oSMBvG23VNWHiESK",
+        "destinationChain": "solana",
+        "canonicalChain": "base",
+        "contractAddress": "GLDY1XzVxDQcByPySTcj3ZYhsV75oSMBvG23VNWHiESK",
+        "protocol": "unresolved route",
+        "issuanceModel": "unknown",
+        "routeClass": "unknown",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "unknown",
+        "scope": "unknown",
+        "reviewDisposition": "unresolved",
+        "reviewNote": "The Token-2022 mint had issued 2,567.545244 GLDY at finalized slots 485369317 and 485369318 (2026-12-24, two RPC operators). At Base block 74585485 the wallet 0x02f73759d8f097cbb9b32eb91f8ffa3f56f16257, which has no contract code, held the same 2,567.545244 GLDY. The match suggests that the Base tokens back the Solana ones, but no Streamex source reviewed here confirms the wallet's role or prints this mint address, and nothing onchain links its balance to the Solana mint. The mint authority 8c3oKDwzgtkV3GTeWUb95jg8SJpFaUdJ4Ns5qhVyDTgn is a program address whose program and signers are not identified, and it is also the permanent delegate over every Solana holder's balance.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 485370618,
+        "sources": [
+          {
+            "label": "Solana GLDY mint account",
+            "url": "https://solscan.io/token/GLDY1XzVxDQcByPySTcj3ZYhsV75oSMBvG23VNWHiESK"
+          },
+          {
+            "label": "Base wallet holding 2,567.545244 GLDY",
+            "url": "https://base.blockscout.com/address/0x02f73759d8f097cbb9b32eb91f8ffa3f56f16257"
+          },
+          {
+            "label": "Streamex GLDY liquidity release naming Solana trading venues (2026-07-23)",
+            "url": "https://markets.financialcontent.com/dailypennyalerts/article/gnwcq-2026-7-23-streamex-corp-details-gldys-liquidity-infrastructure-12-million-in-seeded-liquidity-supports-247-365-instant-trading-across-multiple-institutional-grade-venues"
+          }
+        ]
+      }
+    ]
   }
 }

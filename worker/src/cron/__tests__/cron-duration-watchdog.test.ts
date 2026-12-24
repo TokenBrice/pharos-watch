@@ -100,9 +100,12 @@ describe("runCronDurationWatchdog", () => {
     sqliteFixtures.closeAll();
   });
 
-  it("stays ok while averages sit under the 80% ceiling ratio", async () => {
+  it.each([
+    ["stays ok while averages sit under the 80% ceiling ratio", 660, 1, 0.7],
+    ["ignores jobs with too few runs for a trend", 5, 0, 0.95],
+  ] as const)("%s", async (_title, n, cap_hits, ratio) => {
     const db = watchdogDb([
-      statsMatcher("sync-stablecoins", { n: 660, avg_ms: Math.round(SYNC_TIMEOUT_MS * 0.7), max_ms: SYNC_TIMEOUT_MS, cap_hits: 1 }),
+      statsMatcher("sync-stablecoins", { n, avg_ms: Math.round(SYNC_TIMEOUT_MS * ratio), max_ms: SYNC_TIMEOUT_MS, cap_hits }),
     ]);
 
     const result = await runCronDurationWatchdog(db);
@@ -184,16 +187,6 @@ describe("runCronDurationWatchdog", () => {
     for (let i = 1; i <= n; i++) insert.run(NOW_SEC - i * 86400, CRON_TIMEOUT_MS["daily-digest"] * 0.9);
     const result = await runCronDurationWatchdog(db);
     expect(JSON.parse(result.metadata!).runtimeBreaching).toEqual(n === 5 ? ["daily-digest"] : []);
-  });
-
-  it("ignores jobs with too few runs for a trend", async () => {
-    const db = watchdogDb([
-      statsMatcher("sync-stablecoins", { n: 5, avg_ms: Math.round(SYNC_TIMEOUT_MS * 0.95), max_ms: SYNC_TIMEOUT_MS, cap_hits: 0 }),
-    ]);
-
-    const result = await runCronDurationWatchdog(db);
-
-    expect(result.status).toBe("ok");
   });
 
   it("excludes reconciled child errors and stale-reason rows from runtime statistics", async () => {
@@ -290,25 +283,34 @@ describe("runCronDurationWatchdog", () => {
     });
   });
 
-  it("degrades on scheduled slot abandonment separately from runtime pressure", async () => {
+  it.each([
+    ["degrades on scheduled slot abandonment separately from runtime pressure", { runtimeBreaching: [], slotAbandonmentBreaching: ["hourlyYieldSync"], breaching: ["hourlyYieldSync"] }, 56, 60],
+    ["keeps recovered slot abandonment history visible without degrading", {
+      slotAbandonmentRecentWindowSec: 86400,
+      slotAbandonmentBreaching: [],
+      slotStats: expect.arrayContaining([
+        expect.objectContaining({
+          scheduleKey: "hourlyYieldSync",
+          abandonedSlots: 42,
+          latestAbandonedAt: NOW_SEC - 3 * 86400,
+        }),
+      ]),
+    }, 42, 3 * 86400],
+  ] as const)("%s", async (_title, expected, error_slots, ageSec) => {
     const db = watchdogDb([
       slotStatsMatcher([{
         slot_key: "hourlyYieldSync",
         slots: 168,
-        error_slots: 56,
-        abandoned_slots: 56,
-        latest_abandoned_at: NOW_SEC - 60,
+        error_slots,
+        abandoned_slots: error_slots,
+        latest_abandoned_at: NOW_SEC - ageSec,
       }]),
     ]);
 
     const result = await runCronDurationWatchdog(db);
 
     expect(result.status).toBe("ok");
-    expect(JSON.parse(result.metadata!)).toMatchObject({
-      runtimeBreaching: [],
-      slotAbandonmentBreaching: ["hourlyYieldSync"],
-      breaching: ["hourlyYieldSync"],
-    });
+    expect(JSON.parse(result.metadata!)).toMatchObject(expected);
   });
 
   it.each([2, 3])("classifies %i takeover abandonments in 28 DEX slots", async (abandoned) => {
@@ -343,33 +345,6 @@ describe("runCronDurationWatchdog", () => {
         expect.objectContaining({ scheduleKey: "twoHourlyDexDiscovery", slots: 28, errorSlots: 0,
           abandonedSlots: abandoned, notStartedSlots: abandoned, latestAbandonedAt: NOW_SEC }),
         expect.objectContaining({ scheduleKey: "halfHourlyOffset", abandonedSlots: 4, notStartedSlots: 3 }),
-      ]),
-    });
-  });
-
-  it("keeps recovered slot abandonment history visible without degrading", async () => {
-    const db = watchdogDb([
-      slotStatsMatcher([{
-        slot_key: "hourlyYieldSync",
-        slots: 168,
-        error_slots: 42,
-        abandoned_slots: 42,
-        latest_abandoned_at: NOW_SEC - 3 * 86400,
-      }]),
-    ]);
-
-    const result = await runCronDurationWatchdog(db);
-
-    expect(result.status).toBe("ok");
-    expect(JSON.parse(result.metadata!)).toMatchObject({
-      slotAbandonmentRecentWindowSec: 86400,
-      slotAbandonmentBreaching: [],
-      slotStats: expect.arrayContaining([
-        expect.objectContaining({
-          scheduleKey: "hourlyYieldSync",
-          abandonedSlots: 42,
-          latestAbandonedAt: NOW_SEC - 3 * 86400,
-        }),
       ]),
     });
   });

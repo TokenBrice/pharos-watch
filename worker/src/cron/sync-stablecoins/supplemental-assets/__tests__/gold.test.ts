@@ -77,6 +77,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+async function expectCoingeckoFallbackGold(stubbedSupply: number) {
+  stubGoldUpstreams(stubbedSupply);
+
+  const [asset] = await fetchGoldTokens({ "pleasing-gold": { usd: PGOLD_PRICE, usd_market_cap: 78_852_290, last_updated_at: Math.floor(Date.now() / 1000) } });
+
+  expect(asset?.supplySource).toBe("coingecko-fallback");
+  expect(asset?.circulating?.peggedGOLD).toBe(78_852_290);
+  expect(asset?.chainCirculating).toEqual({});
+}
+
 describe("fetchGoldTokens curated aggregate supply", () => {
   beforeEach(() => {
     selectCuratedAggregateContractsMock.mockReset();
@@ -113,13 +123,7 @@ describe("fetchGoldTokens curated aggregate supply", () => {
 
   it("ignores a non-dedicated protocol mcap and falls back to CoinGecko market cap", async () => {
     selectCuratedAggregateContractsMock.mockReturnValue(null);
-    stubGoldUpstreams(99_000_000);
-
-    const [asset] = await fetchGoldTokens({ "pleasing-gold": { usd: PGOLD_PRICE, usd_market_cap: 78_852_290, last_updated_at: Math.floor(Date.now() / 1000) } });
-
-    expect(asset?.supplySource).toBe("coingecko-fallback");
-    expect(asset?.circulating?.peggedGOLD).toBe(78_852_290);
-    expect(asset?.chainCirculating).toEqual({});
+    await expectCoingeckoFallbackGold(99_000_000);
     expect(probeTrackedTokenSupplyMock).not.toHaveBeenCalled();
   });
 
@@ -148,12 +152,6 @@ describe("fetchGoldTokens curated aggregate supply", () => {
       const units = PGOLD_SUPPLY_UNITS[input.chain];
       return BigInt(Math.round(units * 1e6)) * 10n ** 12n;
     });
-    stubGoldUpstreams(78_852_290);
-
-    const [asset] = await fetchGoldTokens({ "pleasing-gold": { usd: PGOLD_PRICE, usd_market_cap: 78_852_290, last_updated_at: Math.floor(Date.now() / 1000) } });
-
-    expect(asset?.supplySource).toBe("coingecko-fallback");
-    expect(asset?.circulating?.peggedGOLD).toBe(78_852_290);
-    expect(asset?.chainCirculating).toEqual({});
+    await expectCoingeckoFallbackGold(78_852_290);
   });
 });

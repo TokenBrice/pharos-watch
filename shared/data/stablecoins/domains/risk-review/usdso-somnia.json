@@ -185,7 +185,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "Twenty-one reviewed native USDso deployments mint against their local frxUSD custodians. Their exact mapped CrossChainRouters redeem USDso to frxUSD, transfer the parent through Frax RemoteHopV2/LayerZero, then deposit into the destination custodian to mint USDso. Chain-local Safes govern router beacons and router administration separately from native issuance. Separately, at pinned Somnia block 484386300 (2026-12-06T22:13:57Z), 2,171,099.57 USDso (80.22% of 2,706,569.15 Somnia USDso supply) is locked in unverified Transparent Proxy 0xcEa80aEb6ed4Ed526d71f34EfED047904C0e387a (impl 0x5ff90cadbd28ce1538ff7f9c273bb44aeb57c2bb, admin 0xa29c51f5602e51fe406ff0d3446f56d82619e2d9, owner 0xe4cb7f061cecf00fbce093c8e450b4882fb6e6d1), tracked by DefiLlama as a Hyperlane warp-route synthetic to unregistered chain 'Somnia Tokyo' (chainId 50321). Both chains use the same router address, and the balance locked on Somnia equals the Somnia Tokyo supply at the reviewed pins. Inbound messages need two of three validators and an unpaused ISM, while one externally owned account, 0xe4cb7f061cecf00fbce093c8e450b4882fb6e6d1, owns both routers, their proxy admins and the pause switch. Router source remains unverified, and role-history, limit, in-flight-liability and loss-scope inventories remain unresolved.",
+    "summary": "Twenty-one reviewed native USDso deployments mint against their local frxUSD custodians. Their exact mapped CrossChainRouters redeem USDso to frxUSD, transfer the parent through Frax RemoteHopV2/LayerZero, then deposit into the destination custodian to mint USDso. Chain-local Safes govern router beacons and router administration separately from native issuance. Separately, USDso on Somnia Tokyo (chain 50321) is a copy minted against USDso locked in a Hyperlane router on Somnia. At 2026-12-24T10:32:09Z the router held 2,846,381.73 USDso, 88.7% of the 3,207,912.08 on Somnia, and the Tokyo supply was the same number, so the copy adds no supply. The router has the same address on both chains, 0xcEa80aEb6ed4Ed526d71f34EfED047904C0e387a. Inbound messages need two of three validators and an unpaused ISM, while one externally owned account, 0xe4cb7f061cecf00fbce093c8e450b4882fb6e6d1, owns both routers, their proxy admins and the pause switch. Router source remains unverified, and role-history, limit, in-flight-liability and loss-scope inventories remain unresolved. Holders on Somnia Tokyo must bridge back to Somnia before they can redeem.",
     "reviewedAt": "2026-10-15",
     "reviewer": "FixR2_UsdsoSomnia primary-source deployment review; Wave 2B Somnia Tokyo lockbox observation 2026-12-06",
     "confidence": "probable",
@@ -207,18 +207,18 @@
       },
       {
         "source": "docs",
-        "name": "Somnia Tokyo Hyperlane Warp Route (unverified lockbox; unregistered destination chain)",
+        "name": "Somnia Tokyo Hyperlane warp route",
         "slug": "hyperlane",
         "providerKey": "hyperlane",
         "providerSurfaces": [
           "ism-validator-set",
           "endpoint"
         ],
-        "url": "https://explorer.somnia.network/address/0xcEa80aEb6ed4Ed526d71f34EfED047904C0e387a",
+        "url": "https://docs.somnia.network/blockchain/bridge.md",
         "bridgeTypes": [
           "lockAndMint"
         ],
-        "note": "Pinned Somnia block 484386300 (2026-12-06T22:13:57Z, hash 0x6a7c65df2892223671c6e70743406125fc37669ae0224213cb8339e44373053f) confirms 2,171,099.573565 USDso (80.22% of Somnia supply) locked in unverified Transparent Proxy 0xcEa80aEb6ed4Ed526d71f34EfED047904C0e387a; destination chain 'Somnia Tokyo' (chainId 50321) is not registered in Pharos chain identity."
+        "note": "USDso is locked in router 0xcEa80aEb6ed4Ed526d71f34EfED047904C0e387a on Somnia and minted one for one on Somnia Tokyo. Two of three validators sign each message."
       }
     ],
     "sources": [
@@ -345,6 +345,10 @@
       {
         "label": "unichain block 61321808, 2026-10-15T13:16:07Z",
         "url": "https://api-unichain-mainnet.n.dwellir.com"
+      },
+      {
+        "label": "Somnia documentation: USDso addresses and Tokyo copy",
+        "url": "https://docs.somnia.network/settlement/usdso.md"
       }
     ],
     "routes": [
@@ -1098,6 +1102,50 @@
             "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04"
           }
         ]
+      },
+      {
+        "id": "somnia-tokyo:0xcea80aeb6ed4ed526d71f34efed047904c0e387a",
+        "sourceChain": "somnia",
+        "destinationChain": "somnia-tokyo",
+        "canonicalChain": "somnia",
+        "contractAddress": "0xcea80aeb6ed4ed526d71f34efed047904c0e387a",
+        "protocol": "Somnia Hyperlane warp route",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "external-validated-network",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "controllerChain": "somnia-tokyo",
+        "controllerAddress": "0xe4cb7f061cecf00fbce093c8e450b4882fb6e6d1",
+        "failureDomainKeys": [
+          "protocol:hyperlane-warp-route",
+          "contract:somnia:0xcea80aeb6ed4ed526d71f34efed047904c0e387a",
+          "contract:somnia-tokyo:0xcea80aeb6ed4ed526d71f34efed047904c0e387a",
+          "eoa:evm:0xe4cb7f061cecf00fbce093c8e450b4882fb6e6d1"
+        ],
+        "reviewDisposition": "reviewed",
+        "reviewNote": "At Somnia Tokyo block 48098359 (2026-12-24T10:32:09Z) the supply was 2,846,381.730239 USDso with 18 decimals. At the same second, Somnia block 499513622, the router held exactly that amount of USDso. Somnia Tokyo has one published RPC operator, so the Tokyo figure is confirmed by the Somnia lock rather than by a second Tokyo operator. The router accepts messages only from its Somnia peer, and both need two of three validators and an unpaused security module. One externally owned account owns the router, its proxy admin and the pause switch on both chains. Router source is not verified. USDso is redeemed on the chains where Frax issues it, so Tokyo holders must first bridge back to Somnia.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 48098359,
+        "sources": [
+          {
+            "label": "Somnia documentation: USDso addresses and Tokyo copy",
+            "url": "https://docs.somnia.network/settlement/usdso.md"
+          },
+          {
+            "label": "Somnia bridge documentation",
+            "url": "https://docs.somnia.network/blockchain/bridge.md"
+          },
+          {
+            "label": "Somnia Tokyo RPC, block 48098359",
+            "url": "https://api.tokyo.infra.mainnet.somnia.network"
+          },
+          {
+            "label": "Somnia RPC, block 499513622",
+            "url": "https://api.infra.mainnet.somnia.network"
+          }
+        ]
       }
     ],
     "nativeExternalTransferReviews": [
@@ -1746,7 +1794,8 @@
       {
         "id": "usdso-somnia-tokyo-warp-route-administrator",
         "routeRefs": [
-          "somnia:0x00000022da000002656c64d9ea6011ea952d008a"
+          "somnia:0x00000022da000002656c64d9ea6011ea952d008a",
+          "somnia-tokyo:0xcea80aeb6ed4ed526d71f34efed047904c0e387a"
         ],
         "providerKey": "hyperlane",
         "capabilities": [
@@ -1760,8 +1809,8 @@
         "authorityType": "eoa",
         "timelockDelaySec": 0,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-12-22",
-        "observedBlock": 498219486,
+        "observedAt": "2026-12-24",
+        "observedBlock": 499513622,
         "sources": [
           {
             "label": "Somnia RPC",
@@ -1770,9 +1819,46 @@
           {
             "label": "Somnia bridge documentation",
             "url": "https://docs.somnia.network/blockchain/bridge.md"
+          },
+          {
+            "label": "Somnia Tokyo RPC, block 48098359",
+            "url": "https://api.tokyo.infra.mainnet.somnia.network"
           }
         ],
         "evidence": "This address has no code on Somnia or Somnia Tokyo. It owns router 0xcEa80aEb6ed4Ed526d71f34EfED047904C0e387a and its ProxyAdmin 0xa29c51f5602e51fe406ff0d3446f56d82619e2d9 on both chains, and the pausable ISM 0xC6cAF9a567Bf088E03dC995922753FE2043F02F3. It can replace the router code that holds the locked USDso. It does not control native USDso issuance."
+      },
+      {
+        "id": "usdso-somnia-tokyo-router-mint",
+        "routeRefs": [
+          "somnia-tokyo:0xcea80aeb6ed4ed526d71f34efed047904c0e387a"
+        ],
+        "providerKey": "hyperlane",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn"
+        ],
+        "controllerChain": "somnia-tokyo",
+        "controllerAddress": "0xcea80aeb6ed4ed526d71f34efed047904c0e387a",
+        "label": "USDso Somnia Tokyo router mint and burn",
+        "authorityType": "contract",
+        "failureDomainKeys": [
+          "protocol:hyperlane-warp-route",
+          "contract:somnia-tokyo:0xcea80aeb6ed4ed526d71f34efed047904c0e387a"
+        ],
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 48098359,
+        "sources": [
+          {
+            "label": "Somnia bridge documentation",
+            "url": "https://docs.somnia.network/blockchain/bridge.md"
+          },
+          {
+            "label": "Somnia Tokyo RPC, block 48098359",
+            "url": "https://api.tokyo.infra.mainnet.somnia.network"
+          }
+        ],
+        "evidence": "The Somnia Tokyo token is its own Hyperlane router. It mints when a message from the Somnia router passes the security module 0xEEe4c5c29777B3AdF9c2FfF98D2aB2B0Db4e0188, which requires two of three validators and an unpaused pause module, and it burns when tokens are sent back. The account recorded in the administrator control can replace this router code."
       },
       {
         "id": "usdso-ethereum-router-administrator",

@@ -4,7 +4,7 @@
     {
       "sourceKey": "straitsx-independent-assurance:xsgd:cash",
       "name": "SGD cash",
-      "pct": 51.240622,
+      "pct": 52.049145,
       "risk": "very-low",
       "assetClass": "cash",
       "issuerOrObligor": "Undisclosed MAS-permitted safeguarding institution",
@@ -18,7 +18,7 @@
     {
       "sourceKey": "straitsx-independent-assurance:xsgd:short-dated-government-or-repo",
       "name": "Short-dated MAS/government SGD bills or eligible overnight reverse repos",
-      "pct": 48.759378,
+      "pct": 47.950855,
       "risk": "very-low",
       "assetClass": "other",
       "issuerOrObligor": "Monetary Authority of Singapore or an eligible highly rated overnight reverse-repo counterparty",
@@ -33,22 +33,22 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-24",
-    "reviewer": "Pharos reserve research; September 30 examination refresh (W1R40 maximum-maturity basis retained)",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "KK Yap & Associates XSGD SCS Reserve Account Report, 30 September 2026",
-        "url": "https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/6ad973a1e88fb48cf516f04d_XSGD%20SCS%20Reserve%20Account%20Report%20(30%20September%202026).pdf"
+        "label": "KK Yap & Associates XSGD SCS Reserve Account Report, 31 October 2026",
+        "url": "https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/6b0d2069d02f528fd6cc2caf_XSGD%20SCS%20Reserve%20Account%20Report%20(31%20October%202026).pdf"
       },
       {
         "label": "StraitsX reserve-backing disclosures",
         "url": "https://www.straitsx.com/legal/risk-warnings-regulatory-notices-disclosures"
       }
     ],
-    "rationale": "KK Yap & Associates SSAE 3000 (Revised) reasonable-assurance examination as of 30 September 2026 11:59 PM Singapore time, signed 21 October 2026: SGD11,238,024 cash and SGD10,693,841 short-dated MAS/government instruments or eligible overnight reverse repos, totaling SGD21,931,865 against SGD21,918,839 XSGD in circulation. All eleven chain supplies, including 5 XSGD on XLAYER, reconcile exactly. The reserve criteria limit every bond/note to no more than three months residual maturity and every reverse-repo agreement to overnight; 92 days is the conservative maximum length of three calendar months, not WAM. The government/repo category and safeguarding institution remain undisaggregated. The 92-day bound does not establish a whole-slice liquidation horizon.",
-    "compositionBasis": "KK Yap & Associates independent examination as of 30 September 2026",
-    "compositionAsOf": "2026-09-30",
+    "rationale": "KK Yap & Associates issued an unqualified examination opinion, signed 26 November 2026, on the reserve account report as of 31 October 2026, 11:59 PM Singapore time. It lists SGD 10,737,139 cash and SGD 9,891,709 of short-dated MAS or government instruments or eligible overnight reverse repos, for a total of SGD 20,628,848 against 20,618,070 XSGD in circulation. The reserve criteria limit every bond or note to three months of residual maturity and every reverse repo to overnight, so 92 days is the longest possible term; it is not an average maturity. The report does not split the government and repo category or name the safeguarding institution. The 92-day limit does not show how quickly the whole slice could be sold.",
+    "compositionBasis": "KK Yap & Associates independent examination as of 31 October 2026",
+    "compositionAsOf": "2026-10-31",
     "scope": "full-composition",
     "knownUnknownExposure": "The independent examination discloses the complete current reserve allocation between cash and a defined short-dated MAS/government-bill or eligible overnight-repo category. It does not split that second category between bills and repos, identify the safeguarding institution, or publish provider-level allocation.",
     "knownUnknownExposurePct": 0,
@@ -56,14 +56,14 @@
       {
         "reserveIndex": 0,
         "reserveName": "SGD cash",
-        "pct": 51.240622,
+        "pct": 52.049145,
         "disposition": "untracked-exogenous-asset",
         "rationale": "SGD cash is an external fiat reserve asset rather than a tracked stablecoin dependency."
       },
       {
         "reserveIndex": 1,
         "reserveName": "Short-dated MAS/government SGD bills or eligible overnight reverse repos",
-        "pct": 48.759378,
+        "pct": 47.950855,
         "disposition": "untracked-exogenous-asset",
         "rationale": "The independent report identifies this as a permitted SGD sovereign-bill or highly rated overnight reverse-repo reserve category; neither component is a tracked stablecoin dependency."
       }

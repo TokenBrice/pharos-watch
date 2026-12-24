@@ -49,6 +49,11 @@ const addressRefresh = (overrides: Partial<DexRefreshSummary["addressRefresh"]> 
   cappedTargets: 0, failureClasses: [], circuitOpen: false, timedOut: false, ...overrides,
 });
 
+const mockPriceCorroboration = () => mocks.runPriceCorroboration.mockResolvedValueOnce({ cohortSize: 2, cacheEntriesWritten: 2,
+addressProviderCount: 0, providerDiagnosticCount: 0, fallbackStats: { totalMissing: 2, finalMissing: 0,
+  pass1: 2, pass1b: 0, passCmc: 0, passJupiter: 0, passDex: 0, passCgLowVolume: 0,
+  failedPasses: [], providerDiagnostics: [] } });
+
 describe("hourly corroboration before the next publication", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -121,32 +126,19 @@ describe("hourly corroboration before the next publication", () => {
   it("keeps a failed DEX refresh degraded when broad collection succeeds", async () => {
     mocks.runPriceDexRefresh.mockResolvedValueOnce(dexRefreshSummary({ cohortSize: 1, attemptedBatches: 1,
       missingQuotes: 1, errorClasses: ["http-error"] }));
-    mocks.runPriceCorroboration.mockResolvedValueOnce({ cohortSize: 2, cacheEntriesWritten: 2,
-      addressProviderCount: 0, providerDiagnosticCount: 0, fallbackStats: { totalMissing: 2, finalMissing: 0,
-        pass1: 2, pass1b: 0, passCmc: 0, passJupiter: 0, passDex: 0, passCgLowVolume: 0,
-        failedPasses: [], providerDiagnostics: [] } });
+    mockPriceCorroboration();
     await runStatusSelfCheckSlot(runtime([]));
     expect(mocks.recordBudgetSurfaceTelemetry).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ outcome: "degraded" }));
   });
 
-  it("reports ok when a successful round-trip resolves only unsupported and pool-less cohort rows", async () => {
-    mocks.runPriceDexRefresh.mockResolvedValueOnce(dexRefreshSummary({ cohortSize: 10, attemptedBatches: 3,
-      unsupportedAssets: 3, missingQuotes: 6 }));
+  it.each([
+    ["reports ok when a successful round-trip resolves only unsupported and pool-less cohort rows", { cohortSize: 10, attemptedBatches: 3, unsupportedAssets: 3, missingQuotes: 6 }, "ok"],
+    ["degrades when previously resolvable routes answer without any quote", { cohortSize: 10, attemptedBatches: 3, unsupportedAssets: 3, missingQuotes: 7, hintedAttempted: 1 }, "degraded"],
+    ["keeps budget-exhaustion deferrals degraded without error classes", { cohortSize: 320, resolved: 30, attemptedBatches: 9, deferredBatches: 2 }, "degraded"],
+  ] as const)("%s", async (_title, input, outcome) => {
+    mocks.runPriceDexRefresh.mockResolvedValueOnce(dexRefreshSummary(input));
     await runStatusSelfCheckSlot(runtime([], 24));
-    expect(mocks.recordBudgetSurfaceTelemetry).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ outcome: "ok" }));
-  });
-
-  it("degrades when previously resolvable routes answer without any quote", async () => {
-    mocks.runPriceDexRefresh.mockResolvedValueOnce(dexRefreshSummary({ cohortSize: 10, attemptedBatches: 3,
-      unsupportedAssets: 3, missingQuotes: 7, hintedAttempted: 1 }));
-    await runStatusSelfCheckSlot(runtime([], 24));
-    expect(mocks.recordBudgetSurfaceTelemetry).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ outcome: "degraded" }));
-  });
-
-  it("keeps budget-exhaustion deferrals degraded without error classes", async () => {
-    mocks.runPriceDexRefresh.mockResolvedValueOnce(dexRefreshSummary({ cohortSize: 320, resolved: 30, attemptedBatches: 9, deferredBatches: 2 }));
-    await runStatusSelfCheckSlot(runtime([], 24));
-    expect(mocks.recordBudgetSurfaceTelemetry).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ outcome: "degraded" }));
+    expect(mocks.recordBudgetSurfaceTelemetry).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ outcome }));
   });
 
   it.each([
@@ -184,10 +176,7 @@ describe("hourly corroboration before the next publication", () => {
 
   it("continues hourly recovery when the DEX routing cache fails", async () => {
     mocks.runPriceDexRefresh.mockRejectedValueOnce(new Error("private cache detail"));
-    mocks.runPriceCorroboration.mockResolvedValueOnce({ cohortSize: 2, cacheEntriesWritten: 2,
-      addressProviderCount: 0, providerDiagnosticCount: 0, fallbackStats: { totalMissing: 2, finalMissing: 0,
-        pass1: 2, pass1b: 0, passCmc: 0, passJupiter: 0, passDex: 0, passCgLowVolume: 0,
-        failedPasses: [], providerDiagnostics: [] } });
+    mockPriceCorroboration();
     await runStatusSelfCheckSlot(runtime([]));
     expect(mocks.runPriceCorroboration).toHaveBeenCalledOnce();
     expect(mocks.recordBudgetSurfaceTelemetry).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ outcome: "error",

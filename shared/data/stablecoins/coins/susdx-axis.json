@@ -71,7 +71,7 @@
   "variantKind": "savings-passthrough",
   "pegReferenceId": "usdx-axis",
   "collateral": "Canonical USDx deposited into Axis's Ethereum StakedUSDx vault. Active principal and vested USDx rewards back outstanding shares; funded but unvested rewards and pending or claimable redemption liabilities are excluded from totalAssets and share pricing. Reward funding is discretionary and is not a mechanical pass-through of trading results. Upstream USDx portfolio, venue and hedge risks remain inherited.",
-  "pegMechanism": "Users deposit USDx for ERC-4626 shares whose exchange rate rises as funded rewards vest. ERC-7540 requestRedeem burns shares and reserves USDx inside the vault; after the configured cooldown, a privileged servicer makes the request claimable. At Ethereum block 26197360 (October 15, 2026, 10:37:11 UTC), the cooldown was 604800 seconds; deposits, requests, servicing and claims were unpaused, but cancellations were paused. Seven days establishes eligibility, not a completion guarantee. previewRedeem and previewWithdraw revert because exits are asynchronous. Pending-request cancellation is available only when governance unpauses it and applicable restrictions permit it.",
+  "pegMechanism": "Users deposit USDx for ERC-4626 shares whose exchange rate rises as funded rewards vest. ERC-7540 requestRedeem burns shares and reserves USDx inside the vault; after the configured cooldown, a privileged servicer makes the request claimable. At Ethereum block 26701700 (December 24, 2026, 17:23:35 UTC), the cooldown was 604800 seconds, and deposits, requests, cancellations, servicing and claims were all unpaused. Cancellations had been paused in October 2026. Seven days establishes eligibility, not a completion guarantee. previewRedeem and previewWithdraw revert because exits are asynchronous. Cancelling a pending request is open again; it works only while governance leaves it unpaused and applicable restrictions permit it.",
   "detailProvider": "coingecko",
   "geckoId": "staked-axis-usd",
   "links": [
@@ -120,8 +120,8 @@
       "url": "https://t.me/AxisFDN"
     },
     {
-      "label": "Vault state checkpoint, October 15, 2026",
-      "url": "https://etherscan.io/block/26197360"
+      "label": "Vault state checkpoint, December 24, 2026",
+      "url": "https://etherscan.io/block/26701700"
     },
     {
       "label": "Discretionary reward policy",

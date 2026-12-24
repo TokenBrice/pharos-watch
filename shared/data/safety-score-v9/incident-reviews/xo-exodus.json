@@ -41,6 +41,136 @@
         "reviewer": "Pharos XO migration review",
         "reason": "The November incident search covered the former Portal, extension mint and upgrade controls. It does not cover the new Solana mint authority or its program."
       }
+    },
+    {
+      "_order": 910,
+      "reviewId": "xo-exodus-mint-authority-20261224",
+      "assetId": "xo-exodus",
+      "scope": {
+        "kind": "control",
+        "controlId": "XO Token-2022 mint authority"
+      },
+      "reviewedAt": "2026-12-24T12:00:02Z",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "windowStartSec": 1797522182,
+      "windowEndSec": 1798113506,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:e24a2dd631fdd9cd28c2ab65",
+        "source:f9171b90f2407096b33e965e",
+        "source:8c18558222fa9e7b1a5bdc85",
+        "source:b073dfc66fa644f299ad3a9b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0025c5ebdc388159bf2997a6",
+        "surface:6614b79dd35c1299d3df2416",
+        "surface:9dad58002194bc2d13ce86ba",
+        "surface:08155fb71f74f1e05f090e0c"
+      ]
+    },
+    {
+      "_order": 911,
+      "reviewId": "xo-exodus-upgrade-key-20261224",
+      "assetId": "xo-exodus",
+      "scope": {
+        "kind": "control",
+        "controlId": "Solana program upgrade authority"
+      },
+      "reviewedAt": "2026-12-24T12:00:03Z",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "windowStartSec": 1797522182,
+      "windowEndSec": 1798113506,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:e24a2dd631fdd9cd28c2ab65",
+        "source:f9171b90f2407096b33e965e",
+        "source:8c18558222fa9e7b1a5bdc85",
+        "source:b073dfc66fa644f299ad3a9b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0025c5ebdc388159bf2997a6",
+        "surface:6614b79dd35c1299d3df2416",
+        "surface:9dad58002194bc2d13ce86ba",
+        "surface:08155fb71f74f1e05f090e0c"
+      ]
+    },
+    {
+      "_order": 912,
+      "reviewId": "xo-exodus-admin-key-20261224",
+      "assetId": "xo-exodus",
+      "scope": {
+        "kind": "control",
+        "controlId": "XO issuer program admin key"
+      },
+      "reviewedAt": "2026-12-24T12:00:04Z",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "windowStartSec": 1797522182,
+      "windowEndSec": 1798113506,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:e24a2dd631fdd9cd28c2ab65",
+        "source:f9171b90f2407096b33e965e",
+        "source:8c18558222fa9e7b1a5bdc85",
+        "source:b073dfc66fa644f299ad3a9b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0025c5ebdc388159bf2997a6",
+        "surface:6614b79dd35c1299d3df2416",
+        "surface:9dad58002194bc2d13ce86ba",
+        "surface:08155fb71f74f1e05f090e0c"
+      ]
+    },
+    {
+      "_order": 913,
+      "reviewId": "xo-exodus-proposer-key-20261224",
+      "assetId": "xo-exodus",
+      "scope": {
+        "kind": "control",
+        "controlId": "XO mint proposer key"
+      },
+      "reviewedAt": "2026-12-24T12:00:05Z",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "windowStartSec": 1797522182,
+      "windowEndSec": 1798113506,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:e24a2dd631fdd9cd28c2ab65",
+        "source:f9171b90f2407096b33e965e",
+        "source:8c18558222fa9e7b1a5bdc85",
+        "source:b073dfc66fa644f299ad3a9b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0025c5ebdc388159bf2997a6",
+        "surface:6614b79dd35c1299d3df2416",
+        "surface:9dad58002194bc2d13ce86ba",
+        "surface:08155fb71f74f1e05f090e0c"
+      ]
+    },
+    {
+      "_order": 914,
+      "reviewId": "xo-exodus-executor-key-20261224",
+      "assetId": "xo-exodus",
+      "scope": {
+        "kind": "control",
+        "controlId": "XO mint executor key"
+      },
+      "reviewedAt": "2026-12-24T12:00:06Z",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "windowStartSec": 1797522182,
+      "windowEndSec": 1798113506,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:e24a2dd631fdd9cd28c2ab65",
+        "source:f9171b90f2407096b33e965e",
+        "source:8c18558222fa9e7b1a5bdc85",
+        "source:b073dfc66fa644f299ad3a9b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0025c5ebdc388159bf2997a6",
+        "surface:6614b79dd35c1299d3df2416",
+        "surface:9dad58002194bc2d13ce86ba",
+        "surface:08155fb71f74f1e05f090e0c"
+      ]
     }
   ],
   "sourceObservations": [
@@ -120,6 +250,50 @@
         "location": "Solana slots 393956753, 394588119, and finalized slot 473166769 (2026-11-24T01:51:41.000Z)",
         "excerpt": "M0 extension program mexteGyWXgUR65XepNKtLJ2H66MmyLWrDSeA1bqzZ4C first tx at slot 393956753 (2026-01-16T20:48:07.000Z); XO mint-authority PDA F4fpAN5ZSFm9QJ5WTWemgnV6ktwwWQS5DPB4m1pCJinu initialized at slot 394588119 (2026-01-19T18:16:03.000Z, tx 29pqpxQs259SPgYYSV65NhSCDPrWMEKDjqrS5bUVZTAUf42gD8EMqWXgcVYegvEZBBvACrX92xYjogb3Dppm9AWC, err=null). At finalized slot 473166769 (2026-11-24T01:51:41.000Z, contextSlot 473166775): Token-2022 mint xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y has pausableConfig.paused=false, supply=20,241,962.934112 XO, mintAuthority=F4fpAN5ZSFm9QJ5WTWemgnV6ktwwWQS5DPB4m1pCJinu."
       }
+    },
+    {
+      "_order": 4983,
+      "id": "source:e24a2dd631fdd9cd28c2ab65",
+      "value": {
+        "label": "MoonPay status incident feed",
+        "url": "https://status.moonpay.com/api/v2/incidents.json",
+        "observedAt": "2026-12-24T11:59:21Z",
+        "location": "50 most recent incidents",
+        "excerpt": "Latest entry, December 17, 2026: “Onboarding is degraded”."
+      }
+    },
+    {
+      "_order": 4984,
+      "id": "source:f9171b90f2407096b33e965e",
+      "value": {
+        "label": "DefiLlama hacks list",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-24T11:59:11Z",
+        "location": "Full list, 1,441 records",
+        "excerpt": "No record concerns Exodus, XO or MoonPay."
+      }
+    },
+    {
+      "_order": 4985,
+      "id": "source:8c18558222fa9e7b1a5bdc85",
+      "value": {
+        "label": "Rekt leaderboard",
+        "url": "https://rekt.news/leaderboard",
+        "observedAt": "2026-12-24T11:59:21Z",
+        "location": "Published leaderboard page",
+        "excerpt": "No Exodus or MoonPay entry."
+      }
+    },
+    {
+      "_order": 4986,
+      "id": "source:b073dfc66fa644f299ad3a9b",
+      "value": {
+        "label": "XO issuer program transactions",
+        "url": "https://api.mainnet-beta.solana.com",
+        "observedAt": "2026-12-24T11:58:26Z",
+        "location": "Slots 481520900 to 485332276",
+        "excerpt": "41 proposals, 41 executions and 6 accrual mints. ProgramData still records deployment slot 481520515."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -175,6 +349,42 @@
         "kind": "explorer-events",
         "url": "https://explorer.solana.com/address/xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y",
         "finding": "Solana XO extension mint-authority PDA F4fpAN5ZSFm9QJ5WTWemgnV6ktwwWQS5DPB4m1pCJinu creation pinned at slot 394588119 (2026-01-19T18:16:03.000Z, tx 29pqpxQs259SPgYYSV65NhSCDPrWMEKDjqrS5bUVZTAUf42gD8EMqWXgcVYegvEZBBvACrX92xYjogb3Dppm9AWC, 411 lifetime PDA signatures) after M0 extension program mexteGyW... deployment at slot 393956753. At finalized slot 473166769 (2026-11-24T01:51:41.000Z): Token-2022 mint xoUSDq85... has pausableConfig.paused=false, supply=20,241,962.934112 XO, mintAuthority=F4fpAN5Z..., freezeAuthority=AgNSjv3CWETjQgcLK5MkTzRSt3KirbrBqGagjv5AKbCR, and 50 recent finalized mint signatures show normal activity with no pause or upgrade incident (bounded recent sample, not a full lifetime instruction census)."
+      }
+    },
+    {
+      "_order": 2686,
+      "id": "surface:0025c5ebdc388159bf2997a6",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://status.moonpay.com/history",
+        "finding": "The 50 most recent MoonPay incidents, from November 2025, were read. None since the December 17 migration concerns XO, minting or a compromised key."
+      }
+    },
+    {
+      "_order": 2687,
+      "id": "surface:6614b79dd35c1299d3df2416",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,441 records were searched for Exodus, XO and MoonPay. None concerns this token."
+      }
+    },
+    {
+      "_order": 2688,
+      "id": "surface:9dad58002194bc2d13ce86ba",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard",
+        "finding": "The leaderboard has no Exodus or MoonPay entry."
+      }
+    },
+    {
+      "_order": 2689,
+      "id": "surface:08155fb71f74f1e05f090e0c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.mainnet-beta.solana.com",
+        "finding": "All 93 transactions of the issuer program were read. Every mint followed the usual two-key or daily accrual pattern, and the program was not replaced."
       }
     }
   ]

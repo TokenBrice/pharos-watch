@@ -8,6 +8,14 @@
         "url": "https://etherscan.io/address/0x14913815bcfde78baead2111f463d038ac9c2949"
       },
       {
+        "label": "Verified eUSD token implementation: role-gated blacklist, balance seizure and pause",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xf145789b4ec62542f1fce6350fed7b42ea0818b2?fields=sources"
+      },
+      {
+        "label": "Polygon transaction that granted the 3-of-7 Safe the blacklister role and seized 260 eUSD",
+        "url": "https://polygonscan.com/tx/0x313049a1c5c975280c28738470977c4b0833c5c628e9a7c75177c25c967fa62d"
+      },
+      {
         "label": "Telcoin eUSD Solana mint",
         "url": "https://solscan.io/token/HQMYCZTDq9g3oZejDRUeQsFtLKgyfvBpD3yHaTnain3L"
       },
@@ -16,9 +24,9 @@
         "url": "https://bank.telco.in/terms-of-use"
       }
     ],
-    "evidence": "The reviewed Solana eUSD mint has the issuer authority as both mintAuthority and freezeAuthority, establishing direct holder-level freeze capability for a material deployment. Telcoin's current Terms also state that TDAB may block transactions to or from addresses associated with illegal activity. Ethereum and EVM bridge controls remain deployment-specific, so the reviewed status is conservatively direct capability rather than an assertion that every chain uses identical controls. At finalized Solana slot 452232859 on 2026-10-01, getMultipleAccounts confirms the Token-2022 mint still has this mint/freeze authority and a permanentDelegate plus pausableConfig controlled by the same address (paused=false). transferHook.programId is null, but its configuration authority is the issuer address.",
-    "reviewer": "Sol curation pass 2026-10-01 (CurB29BUCK)",
-    "reviewedAt": "2026-10-01"
+    "evidence": "Every deployment has a direct freeze. Ethereum, Base and Polygon share the verified implementation 0xf145789b4ec62542f1fce6350fed7b42ea0818b2: addBlackList, gated by BLACKLISTER_ROLE, moves the target's whole balance to the caller and then blocks the address from sending, receiving or spending. A 3-of-5 Safe, 0x74a0e54504ce065c2d60771ef4cddd5c23fd8c0a, has held that role on all three chains since deployment. The 3-of-7 minting and admin Safe 0x9c745cdf09cd2627290ae2db6421da451d1c8c1b has held it since 2026-12-23. On that day it used it on Polygon at block 99567307, blacklisting 0xd035d5b744aad6e2817f32cc1dd81ac12b12c91d and taking its 260 eUSD; no other blacklisting is in the token logs of the three chains. PAUSER_ROLE, which halts all transfers, is held by the 3-of-7 Safe, by the 1-of-7 Safe 0x7250a1aad81543e60730b80823f640d5a1bb7b89 and by the single key 0xbe5687122c0eedf518620f36288248df0c70f33f. Read at Ethereum block 26701700, Base block 74714600 and Polygon block 99618400 (2026-12-24), where no deployment was paused. On Solana, at finalized slot 485506962 (2026-12-24), the Token-2022 mint's freezeAuthority, mintAuthority, permanentDelegate and pausableConfig authority are all issuer account DyJseFwtoCnQWR333miA4PAv57aB5bCTxCwY6iK8kxNG, and paused is false. Telcoin's Terms state that TDAB may block transactions to or from addresses associated with illegal activity and may freeze tokens.",
+    "reviewer": "Claude control-drift review 2026-12-24",
+    "reviewedAt": "2026-12-24"
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
@@ -48,7 +56,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified on ethereum at block 25570988: eUSD token 0x14913815bcfde78baead2111f463d038ac9c2949 is Telcoin's BeaconProxy Stablecoin deployment (symbol eUSD). The verified mint-authority review confirms MINTER_ROLE and DEFAULT_ADMIN_ROLE are held by Telcoin's Gnosis Safe 1.4.1 (3-of-6) and beacon upgrades by a separate Safe (2-of-7). Bank-issued natively on this chain; no third-party bridge mints this deployment.",
+        "reviewNote": "Verified on ethereum at block 25570988: eUSD token 0x14913815bcfde78baead2111f463d038ac9c2949 is Telcoin's BeaconProxy Stablecoin deployment (symbol eUSD). The verified mint-authority review confirms MINTER_ROLE and DEFAULT_ADMIN_ROLE are held by Telcoin's Gnosis Safe 1.4.1 (3-of-7 since 2026-12-23) and beacon upgrades by a separate Safe (2-of-7). Bank-issued natively on this chain; no third-party bridge mints this deployment.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "sourceChain": "ethereum",
@@ -76,7 +84,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified on base at block 48862878: eUSD token 0x14913815bcfde78baead2111f463d038ac9c2949 is Telcoin's BeaconProxy Stablecoin deployment (symbol eUSD). The verified mint-authority review confirms MINTER_ROLE and DEFAULT_ADMIN_ROLE are held by Telcoin's Gnosis Safe 1.4.1 (3-of-6) and beacon upgrades by a separate Safe (2-of-7). Bank-issued natively on this chain; no third-party bridge mints this deployment.",
+        "reviewNote": "Verified on base at block 48862878: eUSD token 0x14913815bcfde78baead2111f463d038ac9c2949 is Telcoin's BeaconProxy Stablecoin deployment (symbol eUSD). The verified mint-authority review confirms MINTER_ROLE and DEFAULT_ADMIN_ROLE are held by Telcoin's Gnosis Safe 1.4.1 (3-of-7 since 2026-12-23) and beacon upgrades by a separate Safe (2-of-7). Bank-issued natively on this chain; no third-party bridge mints this deployment.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "sourceChain": "ethereum",
@@ -104,7 +112,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified on polygon at block 90540072: eUSD token 0x14913815bcfde78baead2111f463d038ac9c2949 is Telcoin's BeaconProxy Stablecoin deployment (symbol eUSD). DEFAULT_ADMIN_ROLE is held by Telcoin's 3-of-6 Safe 1.4.1; MINTER_ROLE is held by that Safe and by the single-key EOA 0x6bc27021c5098ac3eba70f2dac9ea11dc7c5d64f; beacon upgrades by a separate 2-of-7 Safe. Bank-issued natively on this chain; no third-party bridge mints this deployment.",
+        "reviewNote": "Verified on polygon at block 90540072: eUSD token 0x14913815bcfde78baead2111f463d038ac9c2949 is Telcoin's BeaconProxy Stablecoin deployment (symbol eUSD). DEFAULT_ADMIN_ROLE is held by Telcoin's Safe 1.4.1 (3-of-7 since 2026-12-23); MINTER_ROLE is held by that Safe and by the single-key EOA 0x6bc27021c5098ac3eba70f2dac9ea11dc7c5d64f; beacon upgrades by a separate 2-of-7 Safe. Bank-issued natively on this chain; no third-party bridge mints this deployment.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "sourceChain": "ethereum",

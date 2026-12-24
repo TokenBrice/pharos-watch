@@ -199,6 +199,11 @@
       "chain": "unichain",
       "address": "0x00000022da000002656c64d9ea6011ea952d008a",
       "decimals": 18
+    },
+    {
+      "chain": "somnia-tokyo",
+      "address": "0xcea80aeb6ed4ed526d71f34efed047904c0e387a",
+      "decimals": 18
     }
   ],
   "collateralQuality": "rwa",

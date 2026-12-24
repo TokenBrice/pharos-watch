@@ -261,7 +261,7 @@ describe("ReferenceRatesStrip", () => {
   it("uses the payload's per-key record bound instead of the default when present", () => {
     const boundedRegistry = {
       USD: makeBenchmark("USD", "USD", "USD 3M T-Bill", 3.68, "2026-05-19"),
-      // 42 days old but inside CAD's published 45-day monthly cadence.
+      // 42 days old but inside the 45-day bound that the payload carries.
       CAD: {
         ...makeBenchmark("CAD", "CAD", "CAD Bank of Canada Bank Rate", 2.75, "2026-04-08"),
         recordAgeSec: 42 * 24 * 60 * 60,

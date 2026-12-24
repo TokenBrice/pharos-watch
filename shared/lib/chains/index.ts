@@ -40,6 +40,10 @@ const CHAIN_RESILIENCE_TIER: Partial<Record<string, ChainResilienceTier>> = {
   "0g": 3,         // newer high-performance L1, like RISE/Somnia/Arc; unproven security
   canton: 3,       // permissioned 13-SV / 11-entity institutional Global Synchronizer (9-of-13 BFT)
   elysium: 3,      // newer Arbitrum Orbit L2 settling to HyperEVM
+  "xrpl-evm": 3,   // XRPL sidechain with proof-of-authority validators, mainnet 2025-06
+  adi: 3,          // newer ZKsync-based Ethereum L2
+  "somnia-tokyo": 3, // newer regional Somnia subchain
+  smartbch: 3,     // near-idle sidechain, about $38K DefiLlama TVL on 2026-12-24
 };
 
 /** Get the resilience tier for a chain (defaults to 2). */

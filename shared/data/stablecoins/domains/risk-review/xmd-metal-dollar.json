@@ -27,5 +27,81 @@
     "evidence": "Re-verified 2026-10-19 at XPR Network head block 409399641. xmd.token (issuer xmd.treasury; supply 2,889,867.523143 XMD) exposes only eosio.token close/create/issue/open/retire/transfer, so it has no native freeze or blacklist action. Its owner permission resolves to swapscold, a 2-of-4 Antelope multisig (metalcfo, swapsledger2, swapsledger3, swapsledger4; threshold 2), so that multisig can setcode and replace the token contract, adding a holder freeze at will; xmd.treasury's owner also resolves to swapscold. Under the FreezeWatch decision procedure (docs/blacklist-tracker.md), an admin-upgradeable token implementation is a direct Possible surface, not Yes. XPR Network's Antelope Leap producer API exposes set_whitelist_blacklist (actor_blacklist), but that is a chain-level elected-producer censorship power applying to every XPR account, not an issuer-held token control, so it is recorded as a Possible-class surface rather than the Yes basis. XPR Network holds over 99.9% of supply. The Ethereum deployment (about 0.015%, below the 10% materiality threshold) can freeze and seize balances through FUNDS_PROTECTION_ROLE held by a single EOA; disclosed without changing the status. No parent: variantOf and mintAuthority.inheritedFrom are null. Reserve exposure (96.22% XUSDC, 3.78% MPD) would independently exceed the 50% upstream test, but a direct Possible verdict governs.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
+  },
+  "bridgeRouteRisk": {
+    "tier": "single-chain-or-native",
+    "summary": "XMD is issued separately on XPR Network and Ethereum. Each network has its own treasury that mints against deposits and burns on redemption. No bridge with mint rights was found on either network, so the two supplies add up.",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Issue #2813 supply review",
+    "confidence": "verified",
+    "sources": [
+      {
+        "label": "Metal Dollar: networks",
+        "url": "https://metaldollar.com/networks"
+      },
+      {
+        "label": "XPR Network explorer - xmd.token",
+        "url": "https://explorer.xprnetwork.org/account/xmd.token"
+      },
+      {
+        "label": "XMD contract on Ethereum",
+        "url": "https://etherscan.io/address/0xa6707a8a00e94d1834ccda2856c9cf948941078d"
+      }
+    ],
+    "routes": [
+      {
+        "id": "xpr:xmd.token",
+        "destinationChain": "xpr",
+        "canonicalChain": "xpr",
+        "contractAddress": "xmd.token",
+        "protocol": "XMD treasury issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "global",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "The xmd.token stat table names xmd.treasury as the only issuer and shows 2,150,119.548090 XMD at head block 420866428 on 2026-12-24 (five node operators). The treasury mints against deposited reserve tokens. No bridge account is an issuer.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "sources": [
+          {
+            "label": "XPR Network explorer - xmd.token",
+            "url": "https://explorer.xprnetwork.org/account/xmd.token"
+          },
+          {
+            "label": "Metal Dollar: networks",
+            "url": "https://metaldollar.com/networks"
+          }
+        ]
+      },
+      {
+        "id": "ethereum:0xa6707a8a00e94d1834ccda2856c9cf948941078d",
+        "destinationChain": "ethereum",
+        "canonicalChain": "xpr",
+        "contractAddress": "0xa6707a8a00e94d1834ccda2856c9cf948941078d",
+        "protocol": "XMD treasury issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Metal Dollar names this contract and says XMD is minted and redeemed on Ethereum with USDC, PYUSD, USDP and RLUSD. At block 26701342 (two RPC operators) the contract lists those four tokens, reports 360.27 dollars of treasury value and 328.052875 XMD. None of the function selectors read from its runtime code belongs to a bridge.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26701342,
+        "sources": [
+          {
+            "label": "Metal Dollar: networks",
+            "url": "https://metaldollar.com/networks"
+          },
+          {
+            "label": "XMD contract on Ethereum",
+            "url": "https://etherscan.io/address/0xa6707a8a00e94d1834ccda2856c9cf948941078d"
+          }
+        ]
+      }
+    ]
   }
 }

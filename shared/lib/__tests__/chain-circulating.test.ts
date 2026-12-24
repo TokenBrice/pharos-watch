@@ -6,6 +6,13 @@ import {
 } from "../chains/circulating";
 import type { SupplyChainGuardProvenance } from "../../types/supply";
 
+const chainRow = (current: number | null, prevDay: number | null, prevWeek: number | null, prevMonth: number | null) => ({
+  current,
+  circulatingPrevDay: prevDay,
+  circulatingPrevWeek: prevWeek,
+  circulatingPrevMonth: prevMonth,
+});
+
 describe("chain-circulating", () => {
   it("preserves unknown history when aliases mix observed and unobserved supply", () => {
     const point = canonicalizeChainCirculating({
@@ -27,63 +34,28 @@ describe("chain-circulating", () => {
   });
   it("canonicalizes aliases into one chain bucket", () => {
     const chainCirculating: RawChainCirculating = {
-      hyperliquid: {
-        current: 60,
-        circulatingPrevDay: 55,
-        circulatingPrevWeek: 50,
-        circulatingPrevMonth: 45,
-      },
-      "hyperliquid-l1": {
-        current: 40,
-        circulatingPrevDay: 35,
-        circulatingPrevWeek: 30,
-        circulatingPrevMonth: 25,
-      },
+      hyperliquid: chainRow(60, 55, 50, 45),
+      "hyperliquid-l1": chainRow(40, 35, 30, 25),
     };
 
     const canonical = canonicalizeChainCirculating(chainCirculating);
-    expect(canonical.get("hyperliquid")).toEqual({
-      current: 100,
-      circulatingPrevDay: 90,
-      circulatingPrevWeek: 80,
-      circulatingPrevMonth: 70,
-    });
+    expect(canonical.get("hyperliquid")).toEqual(chainRow(100, 90, 80, 70));
   });
 
   it("finds canonical chain data for display-name inputs", () => {
     const chainCirculating: RawChainCirculating = {
-      Ethereum: {
-        current: 120,
-        circulatingPrevDay: 110,
-        circulatingPrevWeek: 100,
-        circulatingPrevMonth: 90,
-      },
+      Ethereum: chainRow(120, 110, 100, 90),
     };
 
-    expect(canonicalizeChainCirculating(chainCirculating).get("ethereum") ?? null).toEqual({
-      current: 120,
-      circulatingPrevDay: 110,
-      circulatingPrevWeek: 100,
-      circulatingPrevMonth: 90,
-    });
+    expect(canonicalizeChainCirculating(chainCirculating).get("ethereum") ?? null).toEqual(chainRow(120, 110, 100, 90));
 
     expect(
       canonicalizeChainCirculating(
         {
-          "Citrea Mainnet": {
-            current: 42,
-            circulatingPrevDay: 41,
-            circulatingPrevWeek: 40,
-            circulatingPrevMonth: 39,
-          },
+          "Citrea Mainnet": chainRow(42, 41, 40, 39),
         },
       ).get("citrea") ?? null,
-    ).toEqual({
-      current: 42,
-      circulatingPrevDay: 41,
-      circulatingPrevWeek: 40,
-      circulatingPrevMonth: 39,
-    });
+    ).toEqual(chainRow(42, 41, 40, 39));
   });
   it("prefers explicit canonical ids over compatibility labels", () => {
     const canonical = canonicalizeChainCirculating({
@@ -103,40 +75,15 @@ describe("chain-circulating", () => {
       },
     });
 
-    expect(canonical.get("ethereum")).toEqual({
-      current: 15,
-      circulatingPrevDay: 13,
-      circulatingPrevWeek: 11,
-      circulatingPrevMonth: 9,
-    });
+    expect(canonical.get("ethereum")).toEqual(chainRow(15, 13, 11, 9));
     expect(canonical.get("base")).toBeUndefined();
   });
   it("keeps DefiLlama casing variants in canonical chain buckets", () => {
     const canonical = canonicalizeChainCirculating({
-      XDC: {
-        current: 10,
-        circulatingPrevDay: 9,
-        circulatingPrevWeek: 8,
-        circulatingPrevMonth: 7,
-      },
-      "ZKsync Era": {
-        current: 20,
-        circulatingPrevDay: 19,
-        circulatingPrevWeek: 18,
-        circulatingPrevMonth: 17,
-      },
-      Abcore: {
-        current: 30,
-        circulatingPrevDay: 29,
-        circulatingPrevWeek: 28,
-        circulatingPrevMonth: 27,
-      },
-      "edgeX L1": {
-        current: 40,
-        circulatingPrevDay: 39,
-        circulatingPrevWeek: 38,
-        circulatingPrevMonth: 37,
-      },
+      XDC: chainRow(10, 9, 8, 7),
+      "ZKsync Era": chainRow(20, 19, 18, 17),
+      Abcore: chainRow(30, 29, 28, 27),
+      "edgeX L1": chainRow(40, 39, 38, 37),
     });
 
     expect(canonical.get("xdc")?.current).toBe(10);
@@ -147,12 +94,7 @@ describe("chain-circulating", () => {
 
   it("drops unknown chain keys", () => {
     const chainCirculating: RawChainCirculating = {
-      "totally-unknown-chain": {
-        current: 99,
-        circulatingPrevDay: 88,
-        circulatingPrevWeek: 77,
-        circulatingPrevMonth: 66,
-      },
+      "totally-unknown-chain": chainRow(99, 88, 77, 66),
     };
 
     expect(canonicalizeChainCirculating(chainCirculating).size).toBe(0);

@@ -258,7 +258,7 @@ const HEALTHY_BENCHMARK_ROUTES: BenchmarkFetchRoutes = {
   ),
   "api.bcb.gov.br": new Response(JSON.stringify([{ data: "25/06/2026", valor: "0.050747" }]), { status: 200 }),
   "bankofcanada.ca/valet": new Response(
-    JSON.stringify({ observations: [{ d: "2026-06-24", V122530: { v: "4.75" } }] }),
+    JSON.stringify({ observations: [{ d: "2026-06-24", V39078: { v: "4.75" } }] }),
     { status: 200 },
   ),
   "DailyInfoWebServ": new Response(
@@ -328,7 +328,7 @@ export function makeNewCurrencyFetchRoutes(overrides: BenchmarkFetchRoutes = {})
     ),
     "api.bcb.gov.br": new Response(JSON.stringify([{ data: "25/06/2026", valor: "0.050747" }]), { status: 200 }),
     "bankofcanada.ca/valet": new Response(
-      JSON.stringify({ observations: [{ d: "2026-06-24", V122530: { v: "4.75" } }] }),
+      JSON.stringify({ observations: [{ d: "2026-06-24", V39078: { v: "4.75" } }] }),
       { status: 200 },
     ),
     ...overrides,

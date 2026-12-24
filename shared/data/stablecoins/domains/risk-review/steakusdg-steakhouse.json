@@ -53,557 +53,1092 @@
     "tier": "privileged-internal-pricing",
     "role": "collateral-pricing",
     "branchModel": "multi-branch",
-    "summary": "Complete sole-adapter census at Robinhood block 89162029 (2026-10-15T10:43:17Z): five funded borrower markets, including a sub-dollar WETH residual. Current root executables are byte-identical to the prior source-reviewed block 79450688; all market parameters and configured feed/vault inputs were refreshed. Consumer pricing does not enforce feed timestamp freshness. The mGLO feed remains manually administered, so privileged internal pricing remains the aggregate tier. No Sirloin branch is in the current adapter inventory.",
-    "reviewedAt": "2026-10-15",
-    "reviewer": "Batch-64 review (Rev_SteakusdgSteakhouse)",
+    "summary": "At Robinhood Chain block 145577226 (2026-12-24T10:38:20Z) the vault lends in 17 Morpho markets priced by 17 oracles. Shares of vault assets by price source: a single or delayed price source (57.95%), values set or recorded by the issuer or manager (39.13%), outside price feeds (0.11%). No market oracle checks the age of its feeds.",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos on-chain re-read 2026-12-24",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Morpho full exact VaultV2 adapter and market inventory",
-        "url": "https://api.morpho.org/graphql"
+        "label": "Morpho vault page",
+        "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
       },
       {
-        "label": "Pinned engine market parameters and immutable oracle getters",
+        "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
         "url": "https://rpc.mainnet.chain.robinhood.com"
       },
       {
-        "label": "Morpho Blue borrower and liquidation specification",
-        "url": "https://docs.morpho.org/developers/contracts/blue/"
+        "label": "Robinhood Chain RPC operator 2",
+        "url": "https://robinhood-rpc.publicnode.com"
       },
       {
-        "label": "Exact Ethereum lending-engine source: bad debt reduces totalSupplyAssets",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
+        "label": "Morpho Vault V2 accounting and redemption",
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
       },
       {
-        "label": "Exact source-matched arithmetic and immutable input layout",
-        "url": "https://sourcify.dev/server/v2/contract/8453/0x182e072f2c9c58c6f19f144c97986f7496c6a109?fields=all"
+        "label": "VaultV2 source",
+        "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
       },
       {
-        "label": "Exact current sole-adapter executable",
-        "url": "https://sourcify.dev/server/v2/contract/4663/0x44abc1d6ccff2696d98890b92e2157af242179c2?fields=all"
+        "label": "MorphoMarketV1AdapterV2 source",
+        "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
       },
       {
-        "label": "Pinned robinhood block 89162029 state",
-        "url": "https://api-robinhood-mainnet-archive.n.dwellir.com"
+        "label": "Morpho liquidation and bad debt",
+        "url": "https://docs.morpho.org/learn/concepts/liquidation/"
       },
       {
-        "label": "Exact Robinhood MetaOracle clone implementation",
-        "url": "https://sourcify.dev/server/v2/contract/4663/0x6a16d6fe1ba26e6ba52fda03972b1fe2e31ca729?fields=all"
-      },
-      {
-        "label": "Source-matched MGlo manual-admin implementation",
-        "url": "https://sourcify.dev/server/v2/contract/8453/0x4a0a3eab5c75173c760b5a50a8570e5d20d9cc94?fields=all"
-      },
-      {
-        "label": "Robinhood block 89162029 (2026-10-15T10:43:17Z), complete market census, oracle getter refresh and old/current runtime continuity",
-        "url": "https://api-robinhood-mainnet-archive.n.dwellir.com"
+        "label": "Morpho market oracles",
+        "url": "https://docs.morpho.org/developers/contracts/oracles/"
       }
     ],
     "branchApplicability": {
       "disposition": "branches-required",
-      "reviewedAt": "2026-10-15",
-      "reviewer": "Batch-64 review (Rev_SteakusdgSteakhouse)",
-      "rationale": "At Robinhood block 89162029 (2026-10-15T10:43:17Z), marketIdsLength()=5 and all five indexed market IDs, expectedSupplyAssets and engine idToMarketParams were read. All positions hold supply shares with zero borrow shares and zero posted collateral. NAV is loan-unit accounting; borrower collateral pricing remains applicable.",
+      "reviewedAt": "2026-12-24",
+      "reviewer": "Pharos on-chain re-read 2026-12-24",
+      "rationale": "Every open loan is liquidated on an oracle price, so each oracle is reviewed. The vault share itself reads no price feed.",
       "sources": [
         {
-          "label": "Morpho full exact VaultV2 adapter and market inventory",
-          "url": "https://api.morpho.org/graphql"
+          "label": "Morpho vault page",
+          "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
         },
         {
-          "label": "Pinned engine market parameters and immutable oracle getters",
+          "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
           "url": "https://rpc.mainnet.chain.robinhood.com"
         },
         {
-          "label": "Morpho Blue borrower and liquidation specification",
-          "url": "https://docs.morpho.org/developers/contracts/blue/"
-        },
-        {
-          "label": "Exact Ethereum lending-engine source: bad debt reduces totalSupplyAssets",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
+          "label": "Morpho liquidation and bad debt",
+          "url": "https://docs.morpho.org/learn/concepts/liquidation/"
         }
       ]
     },
     "branches": [
       {
-        "id": "market-127353ba63e08f74d8e9ce8a1c2b41b5f89c7167135b1c09fbed34a71b4cb06b",
-        "label": "WETH / steakUSDG borrower market",
-        "tier": "standard-external",
-        "summary": "At robinhood block 89162029, exact market parameters identify pricing root 0x5e3645ed6ace5b212ad7cf51c75154897e2f80ad. Executable, after masking only published immutable slots and stripping the CBOR metadata trailer, exactly matches verified MorphoChainlinkOracleV2. All immutable feed/vault inputs were read at this block. No timestamp/freshness check or independent fallback is present in this consumer. Current pin timestamp is 2026-10-15T10:43:17Z; expectedSupplyAssets=223947 raw USDG units. All five root runtimes equal their prior pinned source-reviewed executables; this continuity does not certify feed timeliness or independent providers.",
-        "collateralAssets": [
-          "WETH"
-        ],
-        "chains": [
-          "robinhood"
-        ],
-        "feeds": [
-          {
-            "provider": "MorphoChainlinkOracleV2 matched executable",
-            "path": "price()",
-            "address": "0x5e3645ed6ace5b212ad7cf51c75154897e2f80ad",
-            "chain": "robinhood",
-            "observedAt": "2026-10-15",
-            "observedBlock": 89162029
-          },
-          {
-            "provider": "Pinned single feed or ERC-4626 rate input; no independent heartbeat guarantee asserted",
-            "path": "BASE_FEED_1()",
-            "address": "0x5058adee53b04e374d8bedbad634bc4778f50b22",
-            "chain": "robinhood",
-            "observedAt": "2026-10-15",
-            "observedBlock": 89162029
-          },
-          {
-            "provider": "EACAggregatorProxy current aggregator; no independent-provider credit",
-            "path": "BASE_FEED_1() / aggregator()",
-            "address": "0x6091e64eb7138eef066a80fd3a0d7427b91f2721",
-            "chain": "robinhood",
-            "observedAt": "2026-10-15",
-            "observedBlock": 89162029
-          }
-        ],
-        "fallbackBehavior": "The matched fixed arithmetic uses only recorded feed/rate inputs. Zero addresses contribute unity. ChainlinkDataFeedLib reads latestRoundData answer but not its timestamp; no consumer staleness bound, independent failover or heartbeat credit is asserted. A reverting required input reverts price().",
-        "observedAt": "2026-10-15",
-        "observedBlock": 89162029,
-        "collateralParameters": [
-          {
-            "asset": "WETH",
-            "maximumLtvPct": 86.0,
-            "note": "LLTV verified from exact chain engine idToMarketParams; no additional shutdown ratio inferred."
-          }
-        ],
-        "liquidationMechanism": "Morpho liquidate reads this market IOracle.price and rejects healthy positions; an incentivized liquidator repays debt for seized collateral. No timelocked liquidation or guaranteed keeper execution is established.",
-        "backstop": "The reviewed Morpho lending mechanism does not promise external capital covering realized borrower bad debt; this review establishes no independently funded exact-vault rescue.",
-        "shutdownOrBadDebtBehavior": "When borrower collateral reaches zero, the verified Ethereum Morpho implementation subtracts residual debt from totalSupplyAssets; VaultV2 realizes lending-position losses in NAV. Chain-local Morpho API identity does not prove byte-identical Robinhood runtime.",
-        "sources": [
-          {
-            "label": "Morpho full exact VaultV2 adapter and market inventory",
-            "url": "https://api.morpho.org/graphql"
-          },
-          {
-            "label": "Pinned engine market parameters and immutable oracle getters",
-            "url": "https://rpc.mainnet.chain.robinhood.com"
-          },
-          {
-            "label": "Morpho Blue borrower and liquidation specification",
-            "url": "https://docs.morpho.org/developers/contracts/blue/"
-          },
-          {
-            "label": "Exact Ethereum lending-engine source: bad debt reduces totalSupplyAssets",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
-          },
-          {
-            "label": "Exact oracle deployment source response",
-            "url": "https://sourcify.dev/server/v2/contract/4663/0x5e3645ed6ace5b212ad7cf51c75154897e2f80ad?fields=all"
-          },
-          {
-            "label": "Exact source-matched arithmetic and immutable input layout",
-            "url": "https://sourcify.dev/server/v2/contract/8453/0x182e072f2c9c58c6f19f144c97986f7496c6a109?fields=all"
-          },
-          {
-            "label": "Exact current sole-adapter executable",
-            "url": "https://sourcify.dev/server/v2/contract/4663/0x44abc1d6ccff2696d98890b92e2157af242179c2?fields=all"
-          },
-          {
-            "label": "Pinned robinhood block 89162029 state",
-            "url": "https://api-robinhood-mainnet-archive.n.dwellir.com"
-          },
-          {
-            "label": "Exact Robinhood MetaOracle clone implementation",
-            "url": "https://sourcify.dev/server/v2/contract/4663/0x6a16d6fe1ba26e6ba52fda03972b1fe2e31ca729?fields=all"
-          },
-          {
-            "label": "Source-matched MGlo manual-admin implementation",
-            "url": "https://sourcify.dev/server/v2/contract/8453/0x4a0a3eab5c75173c760b5a50a8570e5d20d9cc94?fields=all"
-          }
-        ]
-      },
-      {
-        "id": "market-919a9b6b94dae7c86620eaf7a08e597aae8a4c3a9e9c7671771fbaf62b6b61c7",
-        "label": "syrupUSDG / steakUSDG borrower market",
-        "tier": "privileged-internal-pricing",
-        "summary": "At robinhood block 89162029, exact market parameters identify pricing root 0x152c638fad68913739ee19ba8ef47faeb09dca91. Executable, after masking only published immutable slots and stripping the CBOR metadata trailer, exactly matches verified MorphoChainlinkOracleV2. All immutable feed/vault inputs were read at this block. No timestamp/freshness check or independent fallback is present in this consumer. Current pin timestamp is 2026-10-15T10:43:17Z; expectedSupplyAssets=131215324182392 raw USDG units. All five root runtimes equal their prior pinned source-reviewed executables; this continuity does not certify feed timeliness or independent providers.",
-        "collateralAssets": [
-          "syrupUSDG"
-        ],
-        "chains": [
-          "robinhood"
-        ],
-        "feeds": [
-          {
-            "provider": "MorphoChainlinkOracleV2 matched executable",
-            "path": "price()",
-            "address": "0x152c638fad68913739ee19ba8ef47faeb09dca91",
-            "chain": "robinhood",
-            "observedAt": "2026-10-15",
-            "observedBlock": 89162029
-          },
-          {
-            "provider": "Pinned single feed or ERC-4626 rate input; no independent heartbeat guarantee asserted",
-            "path": "BASE_FEED_1()",
-            "address": "0x3bedea9ce3ead0db4ea60dc497568dedde85dba3",
-            "chain": "robinhood",
-            "observedAt": "2026-10-15",
-            "observedBlock": 89162029
-          },
-          {
-            "provider": "EACAggregatorProxy current aggregator; no independent-provider credit",
-            "path": "BASE_FEED_1() / aggregator()",
-            "address": "0xd972eb40c14c8aba1c44c1df6e0a6e1d592c1012",
-            "chain": "robinhood",
-            "observedAt": "2026-10-15",
-            "observedBlock": 89162029
-          }
-        ],
-        "fallbackBehavior": "The matched fixed arithmetic uses only recorded feed/rate inputs. Zero addresses contribute unity. ChainlinkDataFeedLib reads latestRoundData answer but not its timestamp; no consumer staleness bound, independent failover or heartbeat credit is asserted. A reverting required input reverts price().",
-        "observedAt": "2026-10-15",
-        "observedBlock": 89162029,
-        "collateralParameters": [
-          {
-            "asset": "syrupUSDG",
-            "maximumLtvPct": 91.5,
-            "note": "LLTV verified from exact chain engine idToMarketParams; no additional shutdown ratio inferred."
-          }
-        ],
-        "liquidationMechanism": "Morpho liquidate reads this market IOracle.price and rejects healthy positions; an incentivized liquidator repays debt for seized collateral. No timelocked liquidation or guaranteed keeper execution is established.",
-        "backstop": "The reviewed Morpho lending mechanism does not promise external capital covering realized borrower bad debt; this review establishes no independently funded exact-vault rescue.",
-        "shutdownOrBadDebtBehavior": "When borrower collateral reaches zero, the verified Ethereum Morpho implementation subtracts residual debt from totalSupplyAssets; VaultV2 realizes lending-position losses in NAV. Chain-local Morpho API identity does not prove byte-identical Robinhood runtime.",
-        "sources": [
-          {
-            "label": "Morpho full exact VaultV2 adapter and market inventory",
-            "url": "https://api.morpho.org/graphql"
-          },
-          {
-            "label": "Pinned engine market parameters and immutable oracle getters",
-            "url": "https://rpc.mainnet.chain.robinhood.com"
-          },
-          {
-            "label": "Morpho Blue borrower and liquidation specification",
-            "url": "https://docs.morpho.org/developers/contracts/blue/"
-          },
-          {
-            "label": "Exact Ethereum lending-engine source: bad debt reduces totalSupplyAssets",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
-          },
-          {
-            "label": "Exact oracle deployment source response",
-            "url": "https://sourcify.dev/server/v2/contract/4663/0x152c638fad68913739ee19ba8ef47faeb09dca91?fields=all"
-          },
-          {
-            "label": "Exact source-matched arithmetic and immutable input layout",
-            "url": "https://sourcify.dev/server/v2/contract/8453/0x182e072f2c9c58c6f19f144c97986f7496c6a109?fields=all"
-          },
-          {
-            "label": "Exact current sole-adapter executable",
-            "url": "https://sourcify.dev/server/v2/contract/4663/0x44abc1d6ccff2696d98890b92e2157af242179c2?fields=all"
-          },
-          {
-            "label": "Pinned robinhood block 89162029 state",
-            "url": "https://api-robinhood-mainnet-archive.n.dwellir.com"
-          },
-          {
-            "label": "Exact Robinhood MetaOracle clone implementation",
-            "url": "https://sourcify.dev/server/v2/contract/4663/0x6a16d6fe1ba26e6ba52fda03972b1fe2e31ca729?fields=all"
-          },
-          {
-            "label": "Source-matched MGlo manual-admin implementation",
-            "url": "https://sourcify.dev/server/v2/contract/8453/0x4a0a3eab5c75173c760b5a50a8570e5d20d9cc94?fields=all"
-          }
-        ]
-      },
-      {
-        "id": "market-c845da65a020ddca5f132efa8fea79676d8edfdea504226a4c01e7a9e34cddd6",
-        "label": "USDe / steakUSDG borrower market",
+        "id": "oracle-0xe64849bd4ad03dfabbe02bb521de19997a19055f",
+        "label": "USDe market oracle 0xe64849bd",
         "tier": "single-source-or-laggy",
-        "summary": "At robinhood block 89162029, exact market parameters identify pricing root 0xe64849bd4ad03dfabbe02bb521de19997a19055f. EIP-1167 clone delegates to 0x6a16d6fe1ba26e6ba52fda03972b1fe2e31ca729; primary=0x68b60430a1e2d663ccd975be31d3d31eba8ee501, backup=0xcee05fd68fe4799dbfbb9ad14d74e073c7a194b0, current=0x68b60430a1e2d663ccd975be31d3d31eba8ee501, deviation=5000000000000000/1e18, challenge=57600s, healing=86400s. price() catches selected-oracle reverts and calls the other; persistent deviation switches require the permissionless challenge/heal timelock. No independent-provider or timestamp-freshness guarantee follows. Current pin timestamp is 2026-10-15T10:43:17Z; expectedSupplyAssets=346452471891456 raw USDG units. All five root runtimes equal their prior pinned source-reviewed executables; this continuity does not certify feed timeliness or independent providers. The primary oracle has no configured feed or vault inputs and supplies a fixed unit-price reference. Current selection remains primary; the backup is a separate configured feed path, not proof of independent pricing.",
+        "summary": "At Robinhood Chain block 145577226 (2026-12-24T10:38:20Z) this oracle prices USDe collateral in market 0xc845da65a020ddca5f132efa8fea79676d8edfdea504226a4c01e7a9e34cddd6 (liquidation limit 91.5%, 57.95% of vault assets). The main oracle has no price input and always returns one USDG per USDe. A second oracle reads Chainlink USDe / USD and takes over only after a challenge, so a fall in USDe is not seen at once.",
         "collateralAssets": [
-          "USDe"
+          "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34"
         ],
         "chains": [
           "robinhood"
         ],
         "feeds": [
           {
-            "provider": "MetaOracleDeviationTimelock EIP-1167 clone",
-            "path": "price() / currentOracle()",
-            "address": "0xe64849bd4ad03dfabbe02bb521de19997a19055f",
-            "chain": "robinhood",
-            "observedAt": "2026-10-15",
-            "observedBlock": 89162029
-          },
-          {
-            "provider": "MorphoChainlinkOracleV2",
-            "path": "primaryOracle()",
+            "provider": "Fixed price of one, no feed input",
+            "path": "main oracle price()",
             "address": "0x68b60430a1e2d663ccd975be31d3d31eba8ee501",
             "chain": "robinhood",
-            "observedAt": "2026-10-15",
-            "observedBlock": 89162029
+            "observedAt": "2026-12-24",
+            "observedBlock": 145577226
           },
           {
-            "provider": "MorphoChainlinkOracleV2",
-            "path": "backupOracle()",
-            "address": "0xcee05fd68fe4799dbfbb9ad14d74e073c7a194b0",
-            "chain": "robinhood",
-            "observedAt": "2026-10-15",
-            "observedBlock": 89162029
-          },
-          {
-            "provider": "Pinned single feed or ERC-4626 rate input; no independent heartbeat guarantee asserted",
-            "path": "backupOracle() / BASE_FEED_1()",
+            "provider": "Chainlink USDE / USD",
+            "path": "second oracle BASE_FEED_1",
             "address": "0xd9b1f2958298f25bf1289b5aab7fb6d1b7416c95",
             "chain": "robinhood",
-            "observedAt": "2026-10-15",
-            "observedBlock": 89162029
-          },
-          {
-            "provider": "EACAggregatorProxy current aggregator; backup price path",
-            "path": "backupOracle() / BASE_FEED_1() / aggregator()",
-            "address": "0xfca395953f9d4e53c2d61be67ff5337de6d8f06c",
-            "chain": "robinhood",
-            "observedAt": "2026-10-15",
-            "observedBlock": 89162029
+            "observedAt": "2026-12-24",
+            "observedBlock": 145577226,
+            "failureDomainKeys": [
+              "feed:robinhood:0xd9b1f2958298f25bf1289b5aab7fb6d1b7416c95"
+            ]
           }
         ],
-        "fallbackBehavior": "EIP-1167 clone delegates to 0x6a16d6fe1ba26e6ba52fda03972b1fe2e31ca729; primary=0x68b60430a1e2d663ccd975be31d3d31eba8ee501, backup=0xcee05fd68fe4799dbfbb9ad14d74e073c7a194b0, current=0x68b60430a1e2d663ccd975be31d3d31eba8ee501, deviation=5000000000000000/1e18, challenge=57600s, healing=86400s. price() catches selected-oracle reverts and calls the other; persistent deviation switches require the permissionless challenge/heal timelock. No independent-provider or timestamp-freshness guarantee follows.",
-        "observedAt": "2026-10-15",
-        "observedBlock": 89162029,
+        "observedAt": "2026-12-24",
+        "observedBlock": 145577226,
         "collateralParameters": [
           {
-            "asset": "USDe",
+            "asset": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
             "maximumLtvPct": 91.5,
-            "note": "LLTV verified from exact chain engine idToMarketParams; no additional shutdown ratio inferred."
+            "note": "Fixed liquidation limit: 91.5% in market 0xc845da65."
           }
         ],
-        "liquidationMechanism": "Morpho liquidate reads this market IOracle.price and rejects healthy positions; an incentivized liquidator repays debt for seized collateral. No timelocked liquidation or guaranteed keeper execution is established.",
-        "backstop": "The reviewed Morpho lending mechanism does not promise external capital covering realized borrower bad debt; this review establishes no independently funded exact-vault rescue.",
-        "shutdownOrBadDebtBehavior": "When borrower collateral reaches zero, the verified Ethereum Morpho implementation subtracts residual debt from totalSupplyAssets; VaultV2 realizes lending-position losses in NAV. Chain-local Morpho API identity does not prove byte-identical Robinhood runtime.",
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
         "sources": [
           {
-            "label": "Morpho full exact VaultV2 adapter and market inventory",
-            "url": "https://api.morpho.org/graphql"
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
           },
           {
-            "label": "Pinned engine market parameters and immutable oracle getters",
+            "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
             "url": "https://rpc.mainnet.chain.robinhood.com"
           },
           {
-            "label": "Morpho Blue borrower and liquidation specification",
-            "url": "https://docs.morpho.org/developers/contracts/blue/"
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
           },
           {
-            "label": "Exact Ethereum lending-engine source: bad debt reduces totalSupplyAssets",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
           },
           {
-            "label": "Exact oracle deployment source response",
-            "url": "https://sourcify.dev/server/v2/contract/4663/0xe64849bd4ad03dfabbe02bb521de19997a19055f?fields=all"
-          },
-          {
-            "label": "Exact source-matched arithmetic and immutable input layout",
-            "url": "https://sourcify.dev/server/v2/contract/8453/0x182e072f2c9c58c6f19f144c97986f7496c6a109?fields=all"
-          },
-          {
-            "label": "Exact current sole-adapter executable",
-            "url": "https://sourcify.dev/server/v2/contract/4663/0x44abc1d6ccff2696d98890b92e2157af242179c2?fields=all"
-          },
-          {
-            "label": "Pinned robinhood block 89162029 state",
-            "url": "https://api-robinhood-mainnet-archive.n.dwellir.com"
-          },
-          {
-            "label": "Exact Robinhood MetaOracle clone implementation",
+            "label": "MetaOracleDeviationTimelock source for oracle 0xe64849bd",
             "url": "https://sourcify.dev/server/v2/contract/4663/0x6a16d6fe1ba26e6ba52fda03972b1fe2e31ca729?fields=all"
-          },
-          {
-            "label": "Source-matched MGlo manual-admin implementation",
-            "url": "https://sourcify.dev/server/v2/contract/8453/0x4a0a3eab5c75173c760b5a50a8570e5d20d9cc94?fields=all"
           }
-        ]
+        ],
+        "fallbackBehavior": "When the active oracle fails, the price call tries the other one at once. If the two prices differ by more than 0.5%, anyone can open a challenge; the second oracle takes over after 16 hours if the gap is still there, and the first one returns after 24 hours of agreement. The first oracle was active at this block and no challenge was open."
       },
       {
-        "id": "market-1efd13a2d1dc66a2466e7c25820537028e604791f00454d9c686fdfbf70f404d",
-        "label": "mGLO / steakUSDG borrower market",
+        "id": "oracle-0x152c638fad68913739ee19ba8ef47faeb09dca91",
+        "label": "syrupUSDG market oracle 0x152c638f",
         "tier": "privileged-internal-pricing",
-        "summary": "At robinhood block 89162029, exact market parameters identify pricing root 0xcb6edd02fdb9b0f2893e590ebed889214f4df650. Executable, after masking only published immutable slots and stripping the CBOR metadata trailer, exactly matches verified MorphoChainlinkOracleV2. All immutable feed/vault inputs were read at this block. No timestamp/freshness check or independent fallback is present in this consumer. BASE_FEED_1 adjusted-feed executable matches the verified Base source; underlying proxy implementation 0x1ae32bfe8b34f718cf4129696c5a02a25ce81159 exactly matches MGloCustomAggregatorFeed, whose prices are manually submitted by feed admins. Current pin timestamp is 2026-10-15T10:43:17Z; expectedSupplyAssets=32694353424146 raw USDG units. All five root runtimes equal their prior pinned source-reviewed executables; this continuity does not certify feed timeliness or independent providers. The adjusted feed applies -600000000 on its 1e8-per-percent scale (a 6% discount). Current underlying feed and implementation getters were pinned; its manual round timestamp is not a consumer freshness bound.",
+        "summary": "At Robinhood Chain block 145577226 (2026-12-24T10:38:20Z) this oracle prices syrupUSDG collateral in market 0x919a9b6b94dae7c86620eaf7a08e597aae8a4c3a9e9c7671771fbaf62b6b61c7 (liquidation limit 91.5%, 23.95% of vault assets). The feed is the syrupUSDG exchange rate published through Chainlink. The rate itself comes from the loan values Maple records in its own contracts, not from market prices of the loans.",
         "collateralAssets": [
-          "mGLO"
+          "0x40858070814a57fdf33a613ae84fe0a8b4a874f7"
         ],
         "chains": [
           "robinhood"
         ],
         "feeds": [
           {
-            "provider": "MorphoChainlinkOracleV2 matched executable",
-            "path": "price()",
-            "address": "0xcb6edd02fdb9b0f2893e590ebed889214f4df650",
+            "provider": "Chainlink syrupUSDG / USDG Exchange Rate",
+            "path": "BASE_FEED_1",
+            "address": "0x3bedea9ce3ead0db4ea60dc497568dedde85dba3",
             "chain": "robinhood",
-            "observedAt": "2026-10-15",
-            "observedBlock": 89162029
+            "observedAt": "2026-12-24",
+            "observedBlock": 145577226,
+            "failureDomainKeys": [
+              "feed:robinhood:0x3bedea9ce3ead0db4ea60dc497568dedde85dba3"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 145577226,
+        "collateralParameters": [
+          {
+            "asset": "0x40858070814a57fdf33a613ae84fe0a8b4a874f7",
+            "maximumLtvPct": 91.5,
+            "note": "Fixed liquidation limit: 91.5% in market 0x919a9b6b."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
           },
           {
-            "provider": "Pinned single feed or ERC-4626 rate input; no independent heartbeat guarantee asserted",
-            "path": "BASE_FEED_1()",
+            "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://rpc.mainnet.chain.robinhood.com"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source; oracle 0x152c638f runs the same code",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0xd32146a0c1e4b79fd8d9ebcd4adc66b2b7397d4d",
+        "label": "mGLO market oracle 0xd32146a0",
+        "tier": "privileged-internal-pricing",
+        "summary": "At Robinhood Chain block 145577226 (2026-12-24T10:38:20Z) this oracle prices mGLO collateral in market 0x93ed7865910b09f5a2e0dbfd4670c2d3bc1da9647f7c68e7975f37f497898cdb (liquidation limit 91.5%, 10.45% of vault assets). The feed is a fixed discount on the mGLO net asset value that Midas feed administrators submit by hand. It is not an independent market price. The discount here is 2%.",
+        "collateralAssets": [
+          "0xfed493f38c1aacb4ea4e6a11f8b9287849ee0096"
+        ],
+        "chains": [
+          "robinhood"
+        ],
+        "feeds": [
+          {
+            "provider": "Midas mGLO/USD PriceLowered",
+            "path": "BASE_FEED_1",
+            "address": "0x713ba6049d09ab6e82a3d96a31e89b284f69c2f0",
+            "chain": "robinhood",
+            "observedAt": "2026-12-24",
+            "observedBlock": 145577226,
+            "failureDomainKeys": [
+              "feed:robinhood:0x713ba6049d09ab6e82a3d96a31e89b284f69c2f0"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 145577226,
+        "collateralParameters": [
+          {
+            "asset": "0xfed493f38c1aacb4ea4e6a11f8b9287849ee0096",
+            "maximumLtvPct": 91.5,
+            "note": "Fixed liquidation limit: 91.5% in market 0x93ed7865."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+          },
+          {
+            "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://rpc.mainnet.chain.robinhood.com"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source; oracle 0xd32146a0 runs the same code",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0xcb6edd02fdb9b0f2893e590ebed889214f4df650",
+        "label": "mGLO market oracle 0xcb6edd02",
+        "tier": "privileged-internal-pricing",
+        "summary": "At Robinhood Chain block 145577226 (2026-12-24T10:38:20Z) this oracle prices mGLO collateral in market 0x1efd13a2d1dc66a2466e7c25820537028e604791f00454d9c686fdfbf70f404d (liquidation limit 91.5%, 3.58% of vault assets). The feed is a fixed discount on the mGLO net asset value that Midas feed administrators submit by hand. It is not an independent market price. The discount here is 6%.",
+        "collateralAssets": [
+          "0xfed493f38c1aacb4ea4e6a11f8b9287849ee0096"
+        ],
+        "chains": [
+          "robinhood"
+        ],
+        "feeds": [
+          {
+            "provider": "Midas mGLO/USD PriceLowered",
+            "path": "BASE_FEED_1",
             "address": "0xe90f5b4a2285f2b8d9cfee2f7ad37ea3ae1bd459",
             "chain": "robinhood",
-            "observedAt": "2026-10-15",
-            "observedBlock": 89162029
-          },
-          {
-            "provider": "mGLO underlying manual-price feed proxy",
-            "path": "BASE_FEED_1() / underlyingFeed()",
-            "address": "0x49d9dd1fa6ea3709ab8a5d5f16a1cf207eb91dd0",
-            "chain": "robinhood",
-            "observedAt": "2026-10-15",
-            "observedBlock": 89162029
-          },
-          {
-            "provider": "mGLO current manual-admin implementation",
-            "path": "underlyingFeed() / EIP-1967 implementation",
-            "address": "0x1ae32bfe8b34f718cf4129696c5a02a25ce81159",
-            "chain": "robinhood",
-            "observedAt": "2026-10-15",
-            "observedBlock": 89162029
+            "observedAt": "2026-12-24",
+            "observedBlock": 145577226,
+            "failureDomainKeys": [
+              "feed:robinhood:0xe90f5b4a2285f2b8d9cfee2f7ad37ea3ae1bd459"
+            ]
           }
         ],
-        "fallbackBehavior": "The matched fixed arithmetic uses only recorded feed/rate inputs. Zero addresses contribute unity. ChainlinkDataFeedLib reads latestRoundData answer but not its timestamp; no consumer staleness bound, independent failover or heartbeat credit is asserted. A reverting required input reverts price().",
-        "observedAt": "2026-10-15",
-        "observedBlock": 89162029,
+        "observedAt": "2026-12-24",
+        "observedBlock": 145577226,
         "collateralParameters": [
           {
-            "asset": "mGLO",
+            "asset": "0xfed493f38c1aacb4ea4e6a11f8b9287849ee0096",
             "maximumLtvPct": 91.5,
-            "note": "LLTV verified from exact chain engine idToMarketParams; no additional shutdown ratio inferred."
+            "note": "Fixed liquidation limit: 91.5% in market 0x1efd13a2."
           }
         ],
-        "liquidationMechanism": "Morpho liquidate reads this market IOracle.price and rejects healthy positions; an incentivized liquidator repays debt for seized collateral. No timelocked liquidation or guaranteed keeper execution is established.",
-        "backstop": "The reviewed Morpho lending mechanism does not promise external capital covering realized borrower bad debt; this review establishes no independently funded exact-vault rescue.",
-        "shutdownOrBadDebtBehavior": "When borrower collateral reaches zero, the verified Ethereum Morpho implementation subtracts residual debt from totalSupplyAssets; VaultV2 realizes lending-position losses in NAV. Chain-local Morpho API identity does not prove byte-identical Robinhood runtime.",
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
         "sources": [
           {
-            "label": "Morpho full exact VaultV2 adapter and market inventory",
-            "url": "https://api.morpho.org/graphql"
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
           },
           {
-            "label": "Pinned engine market parameters and immutable oracle getters",
+            "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
             "url": "https://rpc.mainnet.chain.robinhood.com"
           },
           {
-            "label": "Morpho Blue borrower and liquidation specification",
-            "url": "https://docs.morpho.org/developers/contracts/blue/"
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
           },
           {
-            "label": "Exact Ethereum lending-engine source: bad debt reduces totalSupplyAssets",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
           },
           {
-            "label": "Exact oracle deployment source response",
-            "url": "https://sourcify.dev/server/v2/contract/4663/0xcb6edd02fdb9b0f2893e590ebed889214f4df650?fields=all"
-          },
-          {
-            "label": "Exact source-matched arithmetic and immutable input layout",
-            "url": "https://sourcify.dev/server/v2/contract/8453/0x182e072f2c9c58c6f19f144c97986f7496c6a109?fields=all"
-          },
-          {
-            "label": "Exact current sole-adapter executable",
-            "url": "https://sourcify.dev/server/v2/contract/4663/0x44abc1d6ccff2696d98890b92e2157af242179c2?fields=all"
-          },
-          {
-            "label": "Pinned robinhood block 89162029 state",
-            "url": "https://api-robinhood-mainnet-archive.n.dwellir.com"
-          },
-          {
-            "label": "Exact Robinhood MetaOracle clone implementation",
-            "url": "https://sourcify.dev/server/v2/contract/4663/0x6a16d6fe1ba26e6ba52fda03972b1fe2e31ca729?fields=all"
-          },
-          {
-            "label": "Source-matched MGlo manual-admin implementation",
-            "url": "https://sourcify.dev/server/v2/contract/8453/0x4a0a3eab5c75173c760b5a50a8570e5d20d9cc94?fields=all"
+            "label": "MorphoChainlinkOracleV2 source; oracle 0xcb6edd02 runs the same code",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde?fields=all"
           }
-        ]
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
       },
       {
-        "id": "market-0309c02dabf0be02682af1a2bde9a457f4df0f0b6bc889cde3f948e5315e4114",
-        "label": "spUSDG / steakUSDG borrower market",
+        "id": "oracle-0xe694c531f65c4babc88a52d7178476e095e51574",
+        "label": "spUSDG market oracle 0xe694c531",
         "tier": "privileged-internal-pricing",
-        "summary": "At robinhood block 89162029, exact market parameters identify pricing root 0xe694c531f65c4babc88a52d7178476e095e51574. Executable, after masking only published immutable slots and stripping the CBOR metadata trailer, exactly matches verified MorphoChainlinkOracleV2. All immutable feed/vault inputs were read at this block. No timestamp/freshness check or independent fallback is present in this consumer. Current pin timestamp is 2026-10-15T10:43:17Z; expectedSupplyAssets=9213554913050 raw USDG units. All five root runtimes equal their prior pinned source-reviewed executables; this continuity does not certify feed timeliness or independent providers.",
+        "summary": "At Robinhood Chain block 145577226 (2026-12-24T10:38:20Z) this oracle prices spUSDG collateral in market 0x0309c02dabf0be02682af1a2bde9a457f4df0f0b6bc889cde3f948e5315e4114 (liquidation limit 91.5%, 1.14% of vault assets). The oracle uses the conversion rate of the spUSDG vault itself, which is an internal accounting value.",
         "collateralAssets": [
-          "spUSDG"
+          "0xde770c84fe66e063336b31737cfe9790f18c4087"
         ],
         "chains": [
           "robinhood"
         ],
         "feeds": [
           {
-            "provider": "MorphoChainlinkOracleV2 matched executable",
-            "path": "price()",
-            "address": "0xe694c531f65c4babc88a52d7178476e095e51574",
-            "chain": "robinhood",
-            "observedAt": "2026-10-15",
-            "observedBlock": 89162029
-          },
-          {
-            "provider": "Pinned single feed or ERC-4626 rate input; no independent heartbeat guarantee asserted",
-            "path": "BASE_VAULT()",
+            "provider": "Vault conversion rate",
+            "path": "BASE_VAULT",
             "address": "0xde770c84fe66e063336b31737cfe9790f18c4087",
             "chain": "robinhood",
-            "observedAt": "2026-10-15",
-            "observedBlock": 89162029
+            "observedAt": "2026-12-24",
+            "observedBlock": 145577226,
+            "failureDomainKeys": [
+              "vault:robinhood:0xde770c84fe66e063336b31737cfe9790f18c4087"
+            ]
           }
         ],
-        "fallbackBehavior": "The matched fixed arithmetic uses only recorded feed/rate inputs. Zero addresses contribute unity. ChainlinkDataFeedLib reads latestRoundData answer but not its timestamp; no consumer staleness bound, independent failover or heartbeat credit is asserted. A reverting required input reverts price().",
-        "observedAt": "2026-10-15",
-        "observedBlock": 89162029,
+        "observedAt": "2026-12-24",
+        "observedBlock": 145577226,
         "collateralParameters": [
           {
-            "asset": "spUSDG",
+            "asset": "0xde770c84fe66e063336b31737cfe9790f18c4087",
             "maximumLtvPct": 91.5,
-            "note": "LLTV verified from exact chain engine idToMarketParams; no additional shutdown ratio inferred."
+            "note": "Fixed liquidation limit: 91.5% in market 0x0309c02d."
           }
         ],
-        "liquidationMechanism": "Morpho liquidate reads this market IOracle.price and rejects healthy positions; an incentivized liquidator repays debt for seized collateral. No timelocked liquidation or guaranteed keeper execution is established.",
-        "backstop": "The reviewed Morpho lending mechanism does not promise external capital covering realized borrower bad debt; this review establishes no independently funded exact-vault rescue.",
-        "shutdownOrBadDebtBehavior": "When borrower collateral reaches zero, the verified Ethereum Morpho implementation subtracts residual debt from totalSupplyAssets; VaultV2 realizes lending-position losses in NAV. Chain-local Morpho API identity does not prove byte-identical Robinhood runtime.",
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
         "sources": [
           {
-            "label": "Morpho full exact VaultV2 adapter and market inventory",
-            "url": "https://api.morpho.org/graphql"
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
           },
           {
-            "label": "Pinned engine market parameters and immutable oracle getters",
+            "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
             "url": "https://rpc.mainnet.chain.robinhood.com"
           },
           {
-            "label": "Morpho Blue borrower and liquidation specification",
-            "url": "https://docs.morpho.org/developers/contracts/blue/"
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
           },
           {
-            "label": "Exact Ethereum lending-engine source: bad debt reduces totalSupplyAssets",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
           },
           {
-            "label": "Exact oracle deployment source response",
-            "url": "https://sourcify.dev/server/v2/contract/4663/0xe694c531f65c4babc88a52d7178476e095e51574?fields=all"
-          },
-          {
-            "label": "Exact source-matched arithmetic and immutable input layout",
-            "url": "https://sourcify.dev/server/v2/contract/8453/0x182e072f2c9c58c6f19f144c97986f7496c6a109?fields=all"
-          },
-          {
-            "label": "Exact current sole-adapter executable",
-            "url": "https://sourcify.dev/server/v2/contract/4663/0x44abc1d6ccff2696d98890b92e2157af242179c2?fields=all"
-          },
-          {
-            "label": "Pinned robinhood block 89162029 state",
-            "url": "https://api-robinhood-mainnet-archive.n.dwellir.com"
-          },
-          {
-            "label": "Exact Robinhood MetaOracle clone implementation",
-            "url": "https://sourcify.dev/server/v2/contract/4663/0x6a16d6fe1ba26e6ba52fda03972b1fe2e31ca729?fields=all"
-          },
-          {
-            "label": "Source-matched MGlo manual-admin implementation",
-            "url": "https://sourcify.dev/server/v2/contract/8453/0x4a0a3eab5c75173c760b5a50a8570e5d20d9cc94?fields=all"
+            "label": "MorphoChainlinkOracleV2 source; oracle 0xe694c531 runs the same code",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde?fields=all"
           }
-        ]
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0xb245b8073ff100341b53458231e706b678a8acf8",
+        "label": "QQQ market oracle 0xb245b807",
+        "tier": "standard-external",
+        "summary": "At Robinhood Chain block 145577226 (2026-12-24T10:38:20Z) this oracle prices QQQ collateral in market 0x7508bd22c3b5623163666c34ef911c0bc36e36b4fce1a9093b7f22237e9016b0 (liquidation limit 77%, 0.05% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
+        "collateralAssets": [
+          "0xd5f3879160bc7c32ebb4dc785f8a4f505888de68"
+        ],
+        "chains": [
+          "robinhood"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink Robinhood QQQ / USD",
+            "path": "BASE_FEED_1",
+            "address": "0x41ed2c58611790af0760e31e80bb427e4e83d603",
+            "chain": "robinhood",
+            "observedAt": "2026-12-24",
+            "observedBlock": 145577226,
+            "failureDomainKeys": [
+              "feed:robinhood:0x41ed2c58611790af0760e31e80bb427e4e83d603"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 145577226,
+        "collateralParameters": [
+          {
+            "asset": "0xd5f3879160bc7c32ebb4dc785f8a4f505888de68",
+            "maximumLtvPct": 77,
+            "note": "Fixed liquidation limit: 77% in market 0x7508bd22."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+          },
+          {
+            "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://rpc.mainnet.chain.robinhood.com"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source; oracle 0xb245b807 runs the same code",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0x5e3645ed6ace5b212ad7cf51c75154897e2f80ad",
+        "label": "WETH market oracle 0x5e3645ed",
+        "tier": "standard-external",
+        "summary": "At Robinhood Chain block 145577226 (2026-12-24T10:38:20Z) this oracle prices WETH collateral in market 0x127353ba63e08f74d8e9ce8a1c2b41b5f89c7167135b1c09fbed34a71b4cb06b (liquidation limit 86%, 0.03% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
+        "collateralAssets": [
+          "0x0bd7d308f8e1639fab988df18a8011f41eacad73"
+        ],
+        "chains": [
+          "robinhood"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink ETH / USD",
+            "path": "BASE_FEED_1",
+            "address": "0x5058adee53b04e374d8bedbad634bc4778f50b22",
+            "chain": "robinhood",
+            "observedAt": "2026-12-24",
+            "observedBlock": 145577226,
+            "failureDomainKeys": [
+              "feed:robinhood:0x5058adee53b04e374d8bedbad634bc4778f50b22"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 145577226,
+        "collateralParameters": [
+          {
+            "asset": "0x0bd7d308f8e1639fab988df18a8011f41eacad73",
+            "maximumLtvPct": 86,
+            "note": "Fixed liquidation limit: 86% in market 0x127353ba."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+          },
+          {
+            "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://rpc.mainnet.chain.robinhood.com"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source; oracle 0x5e3645ed runs the same code",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0xae67ae490e82f186f34977cb6ed117b2585ecf6f",
+        "label": "SPY market oracle 0xae67ae49",
+        "tier": "standard-external",
+        "summary": "At Robinhood Chain block 145577226 (2026-12-24T10:38:20Z) this oracle prices SPY collateral in market 0xeb1739b2a69dd22a4285d366a06698a01018b37c24d2994fefe19cc72f313613 (liquidation limit 77%, 0.02% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
+        "collateralAssets": [
+          "0x117cc2133c37b721f49de2a7a74833232b3b4c0c"
+        ],
+        "chains": [
+          "robinhood"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink RHSPY / USD",
+            "path": "BASE_FEED_1",
+            "address": "0xa68ca83408be3f78d1c58a82081c619e9d21486d",
+            "chain": "robinhood",
+            "observedAt": "2026-12-24",
+            "observedBlock": 145577226,
+            "failureDomainKeys": [
+              "feed:robinhood:0xa68ca83408be3f78d1c58a82081c619e9d21486d"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 145577226,
+        "collateralParameters": [
+          {
+            "asset": "0x117cc2133c37b721f49de2a7a74833232b3b4c0c",
+            "maximumLtvPct": 77,
+            "note": "Fixed liquidation limit: 77% in market 0xeb1739b2."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+          },
+          {
+            "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://rpc.mainnet.chain.robinhood.com"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source; oracle 0xae67ae49 runs the same code",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0x75e5f0e2fa72e6633371868ec62ddeaf534914d0",
+        "label": "GOOGL market oracle 0x75e5f0e2",
+        "tier": "standard-external",
+        "summary": "At Robinhood Chain block 145577226 (2026-12-24T10:38:20Z) this oracle prices GOOGL collateral in market 0x7408b08b03e05ffd2d21c797489a0e77a28e4bb36acb4e827c69e805d06272b4 (liquidation limit 77%, under 0.01% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
+        "collateralAssets": [
+          "0x2e0847e8910a9732eb3fb1bb4b70a580adad4fe3"
+        ],
+        "chains": [
+          "robinhood"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink Robinhood GOOGL / USD",
+            "path": "BASE_FEED_1",
+            "address": "0xa04ee5c4c8827f17e82f93be9e19dea221a749a8",
+            "chain": "robinhood",
+            "observedAt": "2026-12-24",
+            "observedBlock": 145577226,
+            "failureDomainKeys": [
+              "feed:robinhood:0xa04ee5c4c8827f17e82f93be9e19dea221a749a8"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 145577226,
+        "collateralParameters": [
+          {
+            "asset": "0x2e0847e8910a9732eb3fb1bb4b70a580adad4fe3",
+            "maximumLtvPct": 77,
+            "note": "Fixed liquidation limit: 77% in market 0x7408b08b."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+          },
+          {
+            "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://rpc.mainnet.chain.robinhood.com"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source; oracle 0x75e5f0e2 runs the same code",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0xb9bde79161100a218d8b036cbf69cbcdfb71440a",
+        "label": "SPCX market oracle 0xb9bde791",
+        "tier": "standard-external",
+        "summary": "At Robinhood Chain block 145577226 (2026-12-24T10:38:20Z) this oracle prices SPCX collateral in market 0x10151e2ac82a820153520d9d77d56de1c84775e23b79bdc11e2e34282d9afa10 (liquidation limit 62.5%, under 0.01% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
+        "collateralAssets": [
+          "0x4a0e65a3eccec6dbe60ae065f2e7bb85fae35eea"
+        ],
+        "chains": [
+          "robinhood"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink Robinhood SPCX / USD",
+            "path": "BASE_FEED_1",
+            "address": "0x42a95341ff361e81fd934f39943c5c98f6991844",
+            "chain": "robinhood",
+            "observedAt": "2026-12-24",
+            "observedBlock": 145577226,
+            "failureDomainKeys": [
+              "feed:robinhood:0x42a95341ff361e81fd934f39943c5c98f6991844"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 145577226,
+        "collateralParameters": [
+          {
+            "asset": "0x4a0e65a3eccec6dbe60ae065f2e7bb85fae35eea",
+            "maximumLtvPct": 62.5,
+            "note": "Fixed liquidation limit: 62.5% in market 0x10151e2a."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+          },
+          {
+            "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://rpc.mainnet.chain.robinhood.com"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source; oracle 0xb9bde791 runs the same code",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0x418da8be2d981f152fd9fc64ed42be2cdea52c5a",
+        "label": "NVDA market oracle 0x418da8be",
+        "tier": "standard-external",
+        "summary": "At Robinhood Chain block 145577226 (2026-12-24T10:38:20Z) this oracle prices NVDA collateral in market 0x95312f02c1dae8407b2c80468a5657a9bd19c45ac277f1a61aa52c11444c5314 (liquidation limit 62.5%, under 0.01% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
+        "collateralAssets": [
+          "0xd0601ce157db5bdc3162bbac2a2c8af5320d9eec"
+        ],
+        "chains": [
+          "robinhood"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink RHNVDA / USD",
+            "path": "BASE_FEED_1",
+            "address": "0xcf169363636d73dbbf77733629cb38919d14232d",
+            "chain": "robinhood",
+            "observedAt": "2026-12-24",
+            "observedBlock": 145577226,
+            "failureDomainKeys": [
+              "feed:robinhood:0xcf169363636d73dbbf77733629cb38919d14232d"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 145577226,
+        "collateralParameters": [
+          {
+            "asset": "0xd0601ce157db5bdc3162bbac2a2c8af5320d9eec",
+            "maximumLtvPct": 62.5,
+            "note": "Fixed liquidation limit: 62.5% in market 0x95312f02."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+          },
+          {
+            "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://rpc.mainnet.chain.robinhood.com"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source; oracle 0x418da8be runs the same code",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0x21167ce53f2cd12be8bc8525e0fda8474b042158",
+        "label": "TSLA market oracle 0x21167ce5",
+        "tier": "standard-external",
+        "summary": "At Robinhood Chain block 145577226 (2026-12-24T10:38:20Z) this oracle prices TSLA collateral in market 0xe29c7d3790037800101ecbad9c45de2067698d206cbcab7c25069a9f43c9eb98 (liquidation limit 62.5%, under 0.01% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
+        "collateralAssets": [
+          "0x322f0929c4625ed5bad873c95208d54e1c003b2d"
+        ],
+        "chains": [
+          "robinhood"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink RHTSLA / USD",
+            "path": "BASE_FEED_1",
+            "address": "0xe4479f01738b4e8c428cd8eb72d47ab9bc3c7de6",
+            "chain": "robinhood",
+            "observedAt": "2026-12-24",
+            "observedBlock": 145577226,
+            "failureDomainKeys": [
+              "feed:robinhood:0xe4479f01738b4e8c428cd8eb72d47ab9bc3c7de6"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 145577226,
+        "collateralParameters": [
+          {
+            "asset": "0x322f0929c4625ed5bad873c95208d54e1c003b2d",
+            "maximumLtvPct": 62.5,
+            "note": "Fixed liquidation limit: 62.5% in market 0xe29c7d37."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+          },
+          {
+            "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://rpc.mainnet.chain.robinhood.com"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source; oracle 0x21167ce5 runs the same code",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0xc03399c6b3179859f0104be26aee6f20f83589f3",
+        "label": "AAPL market oracle 0xc03399c6",
+        "tier": "standard-external",
+        "summary": "At Robinhood Chain block 145577226 (2026-12-24T10:38:20Z) this oracle prices AAPL collateral in market 0x947ae981cc823024ea00b602f6ea72d049cac05d66ef096198ceeb998651c175 (liquidation limit 62.5%, under 0.01% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
+        "collateralAssets": [
+          "0xaf3d76f1834a1d425780943c99ea8a608f8a93f9"
+        ],
+        "chains": [
+          "robinhood"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink Robinhood AAPL / USD",
+            "path": "BASE_FEED_1",
+            "address": "0x4bdbb3150014c6ab2c6d9347b0779c49015a2f3f",
+            "chain": "robinhood",
+            "observedAt": "2026-12-24",
+            "observedBlock": 145577226,
+            "failureDomainKeys": [
+              "feed:robinhood:0x4bdbb3150014c6ab2c6d9347b0779c49015a2f3f"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 145577226,
+        "collateralParameters": [
+          {
+            "asset": "0xaf3d76f1834a1d425780943c99ea8a608f8a93f9",
+            "maximumLtvPct": 62.5,
+            "note": "Fixed liquidation limit: 62.5% in market 0x947ae981."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+          },
+          {
+            "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://rpc.mainnet.chain.robinhood.com"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source; oracle 0xc03399c6 runs the same code",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0x35d43ff0da691d4b1b5dc4de658283612cb35673",
+        "label": "MSFT market oracle 0x35d43ff0",
+        "tier": "standard-external",
+        "summary": "At Robinhood Chain block 145577226 (2026-12-24T10:38:20Z) this oracle prices MSFT collateral in market 0x6a3c410359177f0a921fc0990373c9ebb8703f079442c566e9d1b3a47dcbab09 (liquidation limit 77%, under 0.01% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
+        "collateralAssets": [
+          "0xe93237c50d904957cf27e7b1133b510c669c2e74"
+        ],
+        "chains": [
+          "robinhood"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink RHMSFT / USD",
+            "path": "BASE_FEED_1",
+            "address": "0xad6d88eab22aa4867efe807a5311ed64962f740d",
+            "chain": "robinhood",
+            "observedAt": "2026-12-24",
+            "observedBlock": 145577226,
+            "failureDomainKeys": [
+              "feed:robinhood:0xad6d88eab22aa4867efe807a5311ed64962f740d"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 145577226,
+        "collateralParameters": [
+          {
+            "asset": "0xe93237c50d904957cf27e7b1133b510c669c2e74",
+            "maximumLtvPct": 77,
+            "note": "Fixed liquidation limit: 77% in market 0x6a3c4103."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+          },
+          {
+            "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://rpc.mainnet.chain.robinhood.com"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source; oracle 0x35d43ff0 runs the same code",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0x4eb423ad51d9b63da3188fa1fd00fd307e09026b",
+        "label": "AMZN market oracle 0x4eb423ad",
+        "tier": "standard-external",
+        "summary": "At Robinhood Chain block 145577226 (2026-12-24T10:38:20Z) this oracle prices AMZN collateral in market 0xb35a172b251c20798f57c94c00533f68c55d7b887980ea859c3f8327d7879e42 (liquidation limit 77%, under 0.01% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
+        "collateralAssets": [
+          "0x12f190a9f9d7d37a250758b26824b97ce941bf54"
+        ],
+        "chains": [
+          "robinhood"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink Robinhood AMZN / USD",
+            "path": "BASE_FEED_1",
+            "address": "0x9244830430bc7d9c9a48dd47603f24ad61f7c56e",
+            "chain": "robinhood",
+            "observedAt": "2026-12-24",
+            "observedBlock": 145577226,
+            "failureDomainKeys": [
+              "feed:robinhood:0x9244830430bc7d9c9a48dd47603f24ad61f7c56e"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 145577226,
+        "collateralParameters": [
+          {
+            "asset": "0x12f190a9f9d7d37a250758b26824b97ce941bf54",
+            "maximumLtvPct": 77,
+            "note": "Fixed liquidation limit: 77% in market 0xb35a172b."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+          },
+          {
+            "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://rpc.mainnet.chain.robinhood.com"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source; oracle 0x4eb423ad runs the same code",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0x8f726c7021745668b2b014cc0fb09b40de90d5d8",
+        "label": "META market oracle 0x8f726c70",
+        "tier": "standard-external",
+        "summary": "At Robinhood Chain block 145577226 (2026-12-24T10:38:20Z) this oracle prices META collateral in market 0x54f3f301f3a45a9c3093269159a3163f321b3992a498829ed16c129d6927c31d (liquidation limit 62.5%, under 0.01% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
+        "collateralAssets": [
+          "0xc0d6457c16cc70d6790dd43521c899c87ce02f35"
+        ],
+        "chains": [
+          "robinhood"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink Robinhood META / USD",
+            "path": "BASE_FEED_1",
+            "address": "0x5cbc53d382e56cbb223f118cf8eefb6c9c2759f5",
+            "chain": "robinhood",
+            "observedAt": "2026-12-24",
+            "observedBlock": 145577226,
+            "failureDomainKeys": [
+              "feed:robinhood:0x5cbc53d382e56cbb223f118cf8eefb6c9c2759f5"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 145577226,
+        "collateralParameters": [
+          {
+            "asset": "0xc0d6457c16cc70d6790dd43521c899c87ce02f35",
+            "maximumLtvPct": 62.5,
+            "note": "Fixed liquidation limit: 62.5% in market 0x54f3f301."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+          },
+          {
+            "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://rpc.mainnet.chain.robinhood.com"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source; oracle 0x8f726c70 runs the same code",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0x0d8b5888cd45cd83752700b0b364aed1d99667a9",
+        "label": "USO market oracle 0x0d8b5888",
+        "tier": "standard-external",
+        "summary": "At Robinhood Chain block 145577226 (2026-12-24T10:38:20Z) this oracle prices USO collateral in market 0x51318ab2a26817c793a1c17965388a4f345075d605ffd282a5a496cf92622926 (liquidation limit 62.5%, under 0.01% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
+        "collateralAssets": [
+          "0xa30fa36db767ad9ed3f7a60fc79526fb4d56d344"
+        ],
+        "chains": [
+          "robinhood"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink RHUSO / USD",
+            "path": "BASE_FEED_1",
+            "address": "0x6d054decb74cf8ef3675b0abc100e02921176edf",
+            "chain": "robinhood",
+            "observedAt": "2026-12-24",
+            "observedBlock": 145577226,
+            "failureDomainKeys": [
+              "feed:robinhood:0x6d054decb74cf8ef3675b0abc100e02921176edf"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 145577226,
+        "collateralParameters": [
+          {
+            "asset": "0xa30fa36db767ad9ed3f7a60fc79526fb4d56d344",
+            "maximumLtvPct": 62.5,
+            "note": "Fixed liquidation limit: 62.5% in market 0x51318ab2."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+          },
+          {
+            "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://rpc.mainnet.chain.robinhood.com"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source; oracle 0x0d8b5888 runs the same code",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
       }
     ],
     "paths": [
@@ -614,178 +1149,502 @@
         "pricingAuthority": "internal-price",
         "applicability": {
           "disposition": "top-level-only",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Batch-64 review (Rev_SteakusdgSteakhouse)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "confidence": "verified",
-          "rationale": "Exact immutable VaultV2 accrueInterest/adapter realAssets determine the share-to-underlying rate; this local NAV path is internal accounting, not a borrower-price oracle. Borrower markets are separately enumerated below, not exempted.",
+          "rationale": "The vault values a share from its own USDG balance plus what its adapters report, less fees. It reads no price feed. At Robinhood Chain block 145577226 (2026-12-24T10:38:20Z) the vault balance and the adapter reports added up to total assets exactly. This covers the vault share only, not the loans behind it.",
           "sources": [
             {
-              "label": "Morpho exact Steakhouse USDG deployment",
-              "url": "https://app.morpho.org/robinhood-chain/vault/0xBeEff033F34C046626B8D0A041844C5d1A5409dd/steakhouse-usdg"
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
             },
             {
-              "label": "Exact verified VaultV2 source (robinhood, 0xbeeff033f34c046626b8d0a041844c5d1a5409dd)",
-              "url": "https://sourcify.dev/server/v2/contract/4663/0xbeeff033f34c046626b8d0a041844c5d1a5409dd?fields=all"
-            }
-          ]
-        }
-      },
-      {
-        "id": "market-127353ba63e08f74d8e9ce8a1c2b41b5f89c7167135b1c09fbed34a71b4cb06b",
-        "chain": "robinhood",
-        "address": "0x5e3645ed6ace5b212ad7cf51c75154897e2f80ad",
-        "pricingAuthority": "external-price",
-        "branchId": "market-127353ba63e08f74d8e9ce8a1c2b41b5f89c7167135b1c09fbed34a71b4cb06b",
-        "applicability": {
-          "disposition": "branches-required",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Batch-64 review (Rev_SteakusdgSteakhouse)",
-          "confidence": "verified",
-          "rationale": "Exact engine idToMarketParams binds this oracle to the borrower collateral, LLTV and market ID; the market is in the full sole-adapter position inventory. Borrower/liquidation oracle risk applies notwithstanding internal ERC-4626 share accounting.",
-          "sources": [
-            {
-              "label": "Morpho full exact VaultV2 adapter and market inventory",
-              "url": "https://api.morpho.org/graphql"
-            },
-            {
-              "label": "Pinned engine market parameters and immutable oracle getters",
+              "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
               "url": "https://rpc.mainnet.chain.robinhood.com"
             },
             {
-              "label": "Morpho Blue borrower and liquidation specification",
-              "url": "https://docs.morpho.org/developers/contracts/blue/"
+              "label": "Morpho Vault V2 accounting and redemption",
+              "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
             },
             {
-              "label": "Exact Ethereum lending-engine source: bad debt reduces totalSupplyAssets",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
+              "label": "VaultV2 source",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
             }
           ]
         }
       },
       {
-        "id": "market-919a9b6b94dae7c86620eaf7a08e597aae8a4c3a9e9c7671771fbaf62b6b61c7",
-        "chain": "robinhood",
-        "address": "0x152c638fad68913739ee19ba8ef47faeb09dca91",
-        "pricingAuthority": "external-price",
-        "branchId": "market-919a9b6b94dae7c86620eaf7a08e597aae8a4c3a9e9c7671771fbaf62b6b61c7",
-        "applicability": {
-          "disposition": "branches-required",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Batch-64 review (Rev_SteakusdgSteakhouse)",
-          "confidence": "verified",
-          "rationale": "Exact engine idToMarketParams binds this oracle to the borrower collateral, LLTV and market ID; the market is in the full sole-adapter position inventory. Borrower/liquidation oracle risk applies notwithstanding internal ERC-4626 share accounting.",
-          "sources": [
-            {
-              "label": "Morpho full exact VaultV2 adapter and market inventory",
-              "url": "https://api.morpho.org/graphql"
-            },
-            {
-              "label": "Pinned engine market parameters and immutable oracle getters",
-              "url": "https://rpc.mainnet.chain.robinhood.com"
-            },
-            {
-              "label": "Morpho Blue borrower and liquidation specification",
-              "url": "https://docs.morpho.org/developers/contracts/blue/"
-            },
-            {
-              "label": "Exact Ethereum lending-engine source: bad debt reduces totalSupplyAssets",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
-            }
-          ]
-        }
-      },
-      {
-        "id": "market-c845da65a020ddca5f132efa8fea79676d8edfdea504226a4c01e7a9e34cddd6",
+        "id": "oracle-0xe64849bd4ad03dfabbe02bb521de19997a19055f",
         "chain": "robinhood",
         "address": "0xe64849bd4ad03dfabbe02bb521de19997a19055f",
         "pricingAuthority": "external-price",
-        "branchId": "market-c845da65a020ddca5f132efa8fea79676d8edfdea504226a4c01e7a9e34cddd6",
+        "branchId": "oracle-0xe64849bd4ad03dfabbe02bb521de19997a19055f",
         "applicability": {
           "disposition": "branches-required",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Batch-64 review (Rev_SteakusdgSteakhouse)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "confidence": "verified",
-          "rationale": "Exact engine idToMarketParams binds this oracle to the borrower collateral, LLTV and market ID; the market is in the full sole-adapter position inventory. Borrower/liquidation oracle risk applies notwithstanding internal ERC-4626 share accounting.",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
           "sources": [
             {
-              "label": "Morpho full exact VaultV2 adapter and market inventory",
-              "url": "https://api.morpho.org/graphql"
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
             },
             {
-              "label": "Pinned engine market parameters and immutable oracle getters",
+              "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
               "url": "https://rpc.mainnet.chain.robinhood.com"
             },
             {
-              "label": "Morpho Blue borrower and liquidation specification",
-              "url": "https://docs.morpho.org/developers/contracts/blue/"
-            },
-            {
-              "label": "Exact Ethereum lending-engine source: bad debt reduces totalSupplyAssets",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
             }
           ]
         }
       },
       {
-        "id": "market-1efd13a2d1dc66a2466e7c25820537028e604791f00454d9c686fdfbf70f404d",
+        "id": "oracle-0x152c638fad68913739ee19ba8ef47faeb09dca91",
+        "chain": "robinhood",
+        "address": "0x152c638fad68913739ee19ba8ef47faeb09dca91",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0x152c638fad68913739ee19ba8ef47faeb09dca91",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+            },
+            {
+              "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://rpc.mainnet.chain.robinhood.com"
+            },
+            {
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0xd32146a0c1e4b79fd8d9ebcd4adc66b2b7397d4d",
+        "chain": "robinhood",
+        "address": "0xd32146a0c1e4b79fd8d9ebcd4adc66b2b7397d4d",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0xd32146a0c1e4b79fd8d9ebcd4adc66b2b7397d4d",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+            },
+            {
+              "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://rpc.mainnet.chain.robinhood.com"
+            },
+            {
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0xcb6edd02fdb9b0f2893e590ebed889214f4df650",
         "chain": "robinhood",
         "address": "0xcb6edd02fdb9b0f2893e590ebed889214f4df650",
         "pricingAuthority": "external-price",
-        "branchId": "market-1efd13a2d1dc66a2466e7c25820537028e604791f00454d9c686fdfbf70f404d",
+        "branchId": "oracle-0xcb6edd02fdb9b0f2893e590ebed889214f4df650",
         "applicability": {
           "disposition": "branches-required",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Batch-64 review (Rev_SteakusdgSteakhouse)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "confidence": "verified",
-          "rationale": "Exact engine idToMarketParams binds this oracle to the borrower collateral, LLTV and market ID; the market is in the full sole-adapter position inventory. Borrower/liquidation oracle risk applies notwithstanding internal ERC-4626 share accounting.",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
           "sources": [
             {
-              "label": "Morpho full exact VaultV2 adapter and market inventory",
-              "url": "https://api.morpho.org/graphql"
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
             },
             {
-              "label": "Pinned engine market parameters and immutable oracle getters",
+              "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
               "url": "https://rpc.mainnet.chain.robinhood.com"
             },
             {
-              "label": "Morpho Blue borrower and liquidation specification",
-              "url": "https://docs.morpho.org/developers/contracts/blue/"
-            },
-            {
-              "label": "Exact Ethereum lending-engine source: bad debt reduces totalSupplyAssets",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
             }
           ]
         }
       },
       {
-        "id": "market-0309c02dabf0be02682af1a2bde9a457f4df0f0b6bc889cde3f948e5315e4114",
+        "id": "oracle-0xe694c531f65c4babc88a52d7178476e095e51574",
         "chain": "robinhood",
         "address": "0xe694c531f65c4babc88a52d7178476e095e51574",
         "pricingAuthority": "external-price",
-        "branchId": "market-0309c02dabf0be02682af1a2bde9a457f4df0f0b6bc889cde3f948e5315e4114",
+        "branchId": "oracle-0xe694c531f65c4babc88a52d7178476e095e51574",
         "applicability": {
           "disposition": "branches-required",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Batch-64 review (Rev_SteakusdgSteakhouse)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "confidence": "verified",
-          "rationale": "Exact engine idToMarketParams binds this oracle to the borrower collateral, LLTV and market ID; the market is in the full sole-adapter position inventory. Borrower/liquidation oracle risk applies notwithstanding internal ERC-4626 share accounting.",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
           "sources": [
             {
-              "label": "Morpho full exact VaultV2 adapter and market inventory",
-              "url": "https://api.morpho.org/graphql"
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
             },
             {
-              "label": "Pinned engine market parameters and immutable oracle getters",
+              "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
               "url": "https://rpc.mainnet.chain.robinhood.com"
             },
             {
-              "label": "Morpho Blue borrower and liquidation specification",
-              "url": "https://docs.morpho.org/developers/contracts/blue/"
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0xb245b8073ff100341b53458231e706b678a8acf8",
+        "chain": "robinhood",
+        "address": "0xb245b8073ff100341b53458231e706b678a8acf8",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0xb245b8073ff100341b53458231e706b678a8acf8",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
             },
             {
-              "label": "Exact Ethereum lending-engine source: bad debt reduces totalSupplyAssets",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
+              "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://rpc.mainnet.chain.robinhood.com"
+            },
+            {
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0x5e3645ed6ace5b212ad7cf51c75154897e2f80ad",
+        "chain": "robinhood",
+        "address": "0x5e3645ed6ace5b212ad7cf51c75154897e2f80ad",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0x5e3645ed6ace5b212ad7cf51c75154897e2f80ad",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+            },
+            {
+              "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://rpc.mainnet.chain.robinhood.com"
+            },
+            {
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0xae67ae490e82f186f34977cb6ed117b2585ecf6f",
+        "chain": "robinhood",
+        "address": "0xae67ae490e82f186f34977cb6ed117b2585ecf6f",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0xae67ae490e82f186f34977cb6ed117b2585ecf6f",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+            },
+            {
+              "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://rpc.mainnet.chain.robinhood.com"
+            },
+            {
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0x75e5f0e2fa72e6633371868ec62ddeaf534914d0",
+        "chain": "robinhood",
+        "address": "0x75e5f0e2fa72e6633371868ec62ddeaf534914d0",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0x75e5f0e2fa72e6633371868ec62ddeaf534914d0",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+            },
+            {
+              "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://rpc.mainnet.chain.robinhood.com"
+            },
+            {
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0xb9bde79161100a218d8b036cbf69cbcdfb71440a",
+        "chain": "robinhood",
+        "address": "0xb9bde79161100a218d8b036cbf69cbcdfb71440a",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0xb9bde79161100a218d8b036cbf69cbcdfb71440a",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+            },
+            {
+              "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://rpc.mainnet.chain.robinhood.com"
+            },
+            {
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0x418da8be2d981f152fd9fc64ed42be2cdea52c5a",
+        "chain": "robinhood",
+        "address": "0x418da8be2d981f152fd9fc64ed42be2cdea52c5a",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0x418da8be2d981f152fd9fc64ed42be2cdea52c5a",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+            },
+            {
+              "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://rpc.mainnet.chain.robinhood.com"
+            },
+            {
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0x21167ce53f2cd12be8bc8525e0fda8474b042158",
+        "chain": "robinhood",
+        "address": "0x21167ce53f2cd12be8bc8525e0fda8474b042158",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0x21167ce53f2cd12be8bc8525e0fda8474b042158",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+            },
+            {
+              "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://rpc.mainnet.chain.robinhood.com"
+            },
+            {
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0xc03399c6b3179859f0104be26aee6f20f83589f3",
+        "chain": "robinhood",
+        "address": "0xc03399c6b3179859f0104be26aee6f20f83589f3",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0xc03399c6b3179859f0104be26aee6f20f83589f3",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+            },
+            {
+              "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://rpc.mainnet.chain.robinhood.com"
+            },
+            {
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0x35d43ff0da691d4b1b5dc4de658283612cb35673",
+        "chain": "robinhood",
+        "address": "0x35d43ff0da691d4b1b5dc4de658283612cb35673",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0x35d43ff0da691d4b1b5dc4de658283612cb35673",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+            },
+            {
+              "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://rpc.mainnet.chain.robinhood.com"
+            },
+            {
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0x4eb423ad51d9b63da3188fa1fd00fd307e09026b",
+        "chain": "robinhood",
+        "address": "0x4eb423ad51d9b63da3188fa1fd00fd307e09026b",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0x4eb423ad51d9b63da3188fa1fd00fd307e09026b",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+            },
+            {
+              "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://rpc.mainnet.chain.robinhood.com"
+            },
+            {
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0x8f726c7021745668b2b014cc0fb09b40de90d5d8",
+        "chain": "robinhood",
+        "address": "0x8f726c7021745668b2b014cc0fb09b40de90d5d8",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0x8f726c7021745668b2b014cc0fb09b40de90d5d8",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+            },
+            {
+              "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://rpc.mainnet.chain.robinhood.com"
+            },
+            {
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0x0d8b5888cd45cd83752700b0b364aed1d99667a9",
+        "chain": "robinhood",
+        "address": "0x0d8b5888cd45cd83752700b0b364aed1d99667a9",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0x0d8b5888cd45cd83752700b0b364aed1d99667a9",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
+            },
+            {
+              "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://rpc.mainnet.chain.robinhood.com"
+            },
+            {
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
             }
           ]
         }

@@ -5,6 +5,7 @@ import { computeLiveReserveConfigFingerprint, getLiveReserveAdapterDefinition, g
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC, resolveLiveReserveSourceAgeBudget } from "@shared/lib/live-reserve-freshness";
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
+import { REDEMPTION_BACKSTOP_PROVIDER_IDS } from "@shared/lib/redemption-backstop-providers";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { sha256Hex } from "./hash";
 import { isD1DeadlineExpiredError, isRetriableD1OverloadError, runWithOverloadRetry, type OverloadRetryOptions } from "./d1-overload-retry";
@@ -309,7 +310,19 @@ export function assessConsumedRedemptionReserves(entries: readonly RedemptionBac
       diag: { invalidFreshness: f.sourceFreshnessInvalid },
     } };
     const capacityEvidence = input.redemptionCapacityEvidence;
-    if (capacityEvidence) {
+    const undatedCapUsd = input.undatedCapacityCapUsd;
+    if (undatedCapUsd !== undefined) {
+      // An undated amount may only hold a configured fallback down. Its fetch is the one clock it has.
+      const fetchedAt = f.fetchedAt;
+      const model = getRedemptionBackstopConfig(entry.stablecoinId)?.capacityModel;
+      const fallbackRatio = model?.kind === "reserve-sync-metadata" ? model.fallbackRatio : undefined;
+      if (f.freshnessMode !== "unverified" || f.sourceFreshnessInvalid ||
+          entry.provider !== REDEMPTION_BACKSTOP_PROVIDER_IDS.RESERVE_SYNC_FALLBACK ||
+          fallbackRatio === undefined || entry.immediateCapacityRatio == null || entry.immediateCapacityRatio > fallbackRatio ||
+          entry.immediateCapacityUsd == null || entry.immediateCapacityUsd > undatedCapUsd) quarantined[entry.stablecoinId] = "freshness-unverified";
+      else if (f.stale) quarantined[entry.stablecoinId] = "stale";
+      else admitStale(entry.stablecoinId, (clockSec) => clockSec - fetchedAt > LIVE_RESERVE_FRESHNESS_SEC, fetchedAt, input.generationId);
+    } else if (capacityEvidence) {
       const model = getRedemptionBackstopConfig(entry.stablecoinId)?.capacityModel;
       const requiredOutputs = model?.kind === "reserve-sync-metadata" || model?.kind === "executable-observer"
         ? model.requiredOutputAssetKeys : undefined;

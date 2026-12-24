@@ -18,6 +18,23 @@ import {
   shouldAttemptFetchMock,
 } from "./live-reserves.test-support";
 
+function configuredCoinWith(adapter: string, warningCode: string) {
+  const coin = CONFIGURED_COINS.find((candidate) =>
+    candidate.liveReservesConfig?.adapter === adapter
+    && candidate.liveReservesConfig.scoring?.allowedDegradedWarningCodes?.includes(warningCode)
+  ) as ConfiguredCoin | undefined;
+  expect(coin).toBeDefined();
+  const db = mockLiveReserveD1();
+  return { db, coin };
+}
+
+const adapterWarning = (code: string, message: string, severity: "warning" | "info", effect: "info" | "degraded" | "fatal") => ({
+  code,
+  message,
+  severity: severity,
+  effect: effect,
+});
+
 describe("syncLiveReserves", () => {
   const fixtures = createLatestSchemaFixtureTracker();
   afterEach(() => {
@@ -353,24 +370,14 @@ describe("syncLiveReserves", () => {
     // `not-applicable`). Reservoir can only ever attest `unverified` freshness,
     // so the allowlist case is exercised on a verified-freshness adapter whose
     // coin allowlists a degraded code.
-    const coin = CONFIGURED_COINS.find((candidate) =>
-      candidate.liveReservesConfig?.adapter === "chainlink-por"
-      && candidate.liveReservesConfig.scoring?.allowedDegradedWarningCodes?.includes("partial-supply-read-failure")
-    ) as ConfiguredCoin | undefined;
-    expect(coin).toBeDefined();
-    const db = mockLiveReserveD1();
+    const { db, coin } = configuredCoinWith("chainlink-por", "partial-supply-read-failure");
     const now = Math.floor(Date.now() / 1000);
     const result = await syncReserveCoin({
       ...syncInputs(db, coin!),
       runAdapter: async () => ({
         slices: [{ name: "Aggregated reserve", pct: 100, risk: "low" as const }],
         metadata: { freshnessMode: "verified" as const, sourceTimestamp: now },
-        warnings: [{
-          code: "partial-supply-read-failure",
-          message: "Supply aggregation omits chains whose totalSupply() read failed: fixture-chain",
-          severity: "warning" as const,
-          effect: "degraded" as const,
-        }],
+        warnings: [adapterWarning("partial-supply-read-failure", "Supply aggregation omits chains whose totalSupply() read failed: fixture-chain", "warning", "degraded")],
       }),
     });
 
@@ -443,29 +450,14 @@ describe("syncLiveReserves", () => {
   }
 
   it("keeps the sync degraded when an allowlisted warning accompanies an unallowlisted warning", async () => {
-    const coin = CONFIGURED_COINS.find((candidate) =>
-      candidate.liveReservesConfig?.adapter === "reservoir"
-      && candidate.liveReservesConfig.scoring?.allowedDegradedWarningCodes?.includes("unknown-position")
-    ) as ConfiguredCoin | undefined;
-    expect(coin).toBeDefined();
-    const db = mockLiveReserveD1();
+    const { db, coin } = configuredCoinWith("reservoir", "unknown-position");
     const result = await syncReserveCoin({
       ...syncInputs(db, coin!),
       runAdapter: async () => ({
         ...unverifiedReservoirBalanceSheet(),
         warnings: [
-          {
-            code: "unknown-position",
-            message: "Unmapped reserve position: reviewed-farm",
-            severity: "warning" as const,
-            effect: "degraded" as const,
-          },
-          {
-            code: "unreviewed-position",
-            message: "Unmapped reserve position: new-farm",
-            severity: "warning" as const,
-            effect: "degraded" as const,
-          },
+          adapterWarning("unknown-position", "Unmapped reserve position: reviewed-farm", "warning", "degraded"),
+          adapterWarning("unreviewed-position", "Unmapped reserve position: new-farm", "warning", "degraded"),
         ],
       }),
     });
@@ -490,12 +482,7 @@ describe("syncLiveReserves", () => {
       ...syncInputs(db, coin!),
       runAdapter: async () => ({
         ...unverifiedReservoirBalanceSheet(),
-        warnings: [{
-          code: "newer-unreviewed-report",
-          message: "A newer report is listed on the official index",
-          severity: "warning" as const,
-          effect: "degraded" as const,
-        }],
+        warnings: [adapterWarning("newer-unreviewed-report", "A newer report is listed on the official index", "warning", "degraded")],
       }),
     });
 
@@ -504,23 +491,13 @@ describe("syncLiveReserves", () => {
   });
 
   it("fails on a fatal warning even when its code is allowlisted", async () => {
-    const coin = CONFIGURED_COINS.find((candidate) =>
-      candidate.liveReservesConfig?.adapter === "reservoir"
-      && candidate.liveReservesConfig.scoring?.allowedDegradedWarningCodes?.includes("unknown-position")
-    ) as ConfiguredCoin | undefined;
-    expect(coin).toBeDefined();
-    const db = mockLiveReserveD1();
+    const { db, coin } = configuredCoinWith("reservoir", "unknown-position");
     const result = await syncReserveCoin({
       ...syncInputs(db, coin!),
       runAdapter: async () => ({
         slices: [{ name: "Reservoir reserve", pct: 100, risk: "low" as const }],
         metadata: { freshnessMode: "verified" as const, sourceTimestamp: Math.floor(Date.now() / 1000) },
-        warnings: [{
-          code: "unknown-position",
-          message: "Fatal reserve telemetry failure",
-          severity: "warning" as const,
-          effect: "fatal" as const,
-        }],
+        warnings: [adapterWarning("unknown-position", "Fatal reserve telemetry failure", "warning", "fatal")],
       }),
     });
 
@@ -659,12 +636,7 @@ describe("syncLiveReserves", () => {
         runAdapter: async () => ({
           slices: [{ name: "Fallback API reserves", pct: 100, risk: "low" as const }],
           metadata: args.fallbackMetadata,
-          warnings: [{
-            code: "primary-fallback-used",
-            message: "Primary reserve source failed; fell through to fallback. Primary error: adapter-timeout",
-            severity: "info" as const,
-            effect: "info" as const,
-          }],
+          warnings: [adapterWarning("primary-fallback-used", "Primary reserve source failed; fell through to fallback. Primary error: adapter-timeout", "info", "info")],
         }),
         previousState: previousSuccess(coin, lastSuccessAt, previousLastSuccessAttemptId),
       });

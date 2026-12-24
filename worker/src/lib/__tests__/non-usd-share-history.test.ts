@@ -58,6 +58,14 @@ describe("non-USD share chronological sampling parity", () => {
   });
 });
 
+function seedGeneration(generationId: string) {
+  const { db, sqlite, now, date } = seedDailyHistory();
+  sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('snapshot-supply:last-write', ?, ?)").run(
+    JSON.stringify({ snapshotDate: date, generationId }), now,
+  );
+  return { db, sqlite, date, now };
+}
+
 describe("non-USD share producer aggregation", () => {
   afterEach(() => {
     fixtures.closeAll();
@@ -267,10 +275,7 @@ describe("non-USD share producer aggregation", () => {
   });
 
   it("does not publish when a concurrent replacement wins after the history read", async () => {
-    const { db, sqlite, now, date } = seedDailyHistory();
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('snapshot-supply:last-write', ?, ?)").run(
-      JSON.stringify({ snapshotDate: date, generationId: "first" }), now,
-    );
+    const { db, sqlite, date, now } = seedGeneration("first");
     const batch = db.batch.bind(db);
     vi.spyOn(db, "batch").mockImplementation(async (statements) => {
       const results = await batch(statements);
@@ -302,10 +307,7 @@ describe("non-USD share producer aggregation", () => {
   });
 
   it("atomically invalidates a published basis during historical backfill without renewing its clock", async () => {
-    const { db, sqlite, now, date } = seedDailyHistory();
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('snapshot-supply:last-write', ?, ?)").run(
-      JSON.stringify({ snapshotDate: date, generationId: "daily-generation" }), now,
-    );
+    const { db, sqlite, date, now } = seedGeneration("daily-generation");
     await publishNonUsdShareHistory(db, now);
     await writeSupplyHistoryBatch(db, [db.prepare(SUPPLY_HISTORY_UPSERT_SQL).bind("usdt-tether", date, 300, 1)]);
     expect(await readNonUsdShareHistory(db)).toMatchObject({ status: "invalid" });
@@ -316,10 +318,7 @@ describe("non-USD share producer aggregation", () => {
   });
 
   it("reports cohort-mismatch for a valid matching-marker row from a prior cohort and rebuilds on publish", async () => {
-    const { db, sqlite, now, date } = seedDailyHistory();
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('snapshot-supply:last-write', ?, ?)").run(
-      JSON.stringify({ snapshotDate: date, generationId: "cohort-rollout" }), now,
-    );
+    const { db, sqlite, now } = seedGeneration("cohort-rollout");
     await publishNonUsdShareHistory(db, now);
     const row = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(NON_USD_SHARE_HISTORY_KEY) as { value: string };
     const payload = JSON.parse(row.value) as Record<string, unknown>;

@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "BTC collateral in Mezo ActivePool (Trove collateral only)",
-      "pct": 100,
+      "pct": 0.107815,
       "risk": "medium",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Bitcoin network, Mezo collateral system, and supported BTC bridge issuers",
@@ -17,11 +17,42 @@
       ],
       "liquidityHorizon": "unknown",
       "sourceKey": "liquity-native-active-pool:0x3012c2fe1240e3754e5c200a0946bb0e07474876"
+    },
+    {
+      "name": "BTC locked as veBTC behind Enclave loans",
+      "pct": 83.774784,
+      "risk": "high",
+      "assetClass": "cryptoasset",
+      "issuerOrObligor": "One Mezo Enclave borrower position with BTC locked as veBTC #6033",
+      "riskFactors": [
+        "market",
+        "liquidity",
+        "counterparty",
+        "custody",
+        "smart-contract",
+        "concentration"
+      ],
+      "liquidityHorizon": "unknown",
+      "sourceKey": "liquity-native-active-pool:enclave-locked-btc"
+    },
+    {
+      "name": "Bootstrap-loan MUSD with no collateral",
+      "pct": 16.117401,
+      "risk": "very-high",
+      "assetClass": "private-credit",
+      "issuerOrObligor": "Mezo protocol bootstrap loan (PCV contract)",
+      "riskFactors": [
+        "credit",
+        "counterparty",
+        "liquidity"
+      ],
+      "liquidityHorizon": "unknown",
+      "sourceKey": "liquity-native-active-pool:bootstrap-loan"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-30",
-    "reviewer": "Kimi P2 reserve cohort rc-7 (lead tusd-trueusd)",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Claude reserve review 2026-12-24 (#2816)",
     "confidence": "verified",
     "sources": [
       {
@@ -33,23 +64,53 @@
         "url": "https://mezo.org/docs/users/borrow/liquidation-mechanics/"
       },
       {
-        "label": "Mezo explorer ActivePool 0x3012C2fE (2026-10-30)",
+        "label": "Mezo ActivePool 0x3012C2fE (Mezo block 14113223)",
         "url": "https://explorer.mezo.org/address/0x3012C2fE1240e3754E5C200A0946bb0E07474876"
+      },
+      {
+        "label": "MUSD token supply (Mezo block 14113223)",
+        "url": "https://explorer.mezo.org/address/0xdD468A1DDc392dcdbEf6db6e34E89AA338F9F186"
+      },
+      {
+        "label": "Protocol bootstrap loan contract, debtToPay (Mezo block 14113223)",
+        "url": "https://explorer.mezo.org/address/0x391EcC7ffEFc48cff41D0F2Bb36e38b82180B993"
+      },
+      {
+        "label": "Stability Pool, protocol deposit (Mezo block 14113223)",
+        "url": "https://explorer.mezo.org/address/0x73245Eff485aB3AAc1158B3c4d8f4b23797B0e32"
+      },
+      {
+        "label": "Enclave Debt Manager, loan and pledged BTC (Mezo block 14113223)",
+        "url": "https://explorer.mezo.org/address/0x2c5e9afbb670c4a61ac2dcad62c258ee2391389a"
       }
     ],
-    "rationale": "The live capture reports one row, BTC collateral in Mezo ActivePool (Trove collateral only), at 100% of that pool's collateral; it is not MUSD's whole backing book. This classification-only review classifies that keyed ActivePool slice and certifies no whole-book weight or liability attribution. Mezo documents the ActivePool as the collateral account for its Liquity-style CDP path; collateral returns on repayment, is paid on redemption, or moves through the StabilityPool and DefaultPool on liquidation. MUSD is also issued through an EnclaveDebtManager path whose veBTC collateral sits in a Mezo Enclave outside the ActivePool, and that weight is not included in this slice.",
-    "compositionBasis": "Mezo ActivePool live-reserve capture and MUSD collateral documentation",
-    "compositionAsOf": "2026-07-15",
-    "scope": "classification-only",
-    "knownUnknownExposure": "The ActivePool slice covers only Trove debt, 0.03% of MUSD at Mezo block 14076626. The PCV bootstrap loan (debtToPay 14,945,148 MUSD, no collateral) and EnclaveDebtManager veBTC loans (4,000,000 MUSD principal) sit outside it.",
+    "rationale": "Two Mezo RPC operators agree at block 14113223 (2026-12-24 12:55 UTC, hash 0xe6e755b2). MUSD supply is 18,967,774. The protocol holds 14,172,032 of it in the Stability Pool, minted by its own bootstrap loan, and under the 2026-12-24 owner ruling (DEC-20261224-1) those coins count neither as supply nor as needing backing. The other 4,795,742 MUSD are Trove debt (5,171), Enclave loans (4,017,623) and bootstrap-loan coins the protocol no longer holds (772,949). Weights are shares of those 4,795,742 coins. Troves hold 0.2752 BTC. The only Enclave position has 250.1715 BTC locked as veBTC #6033, and its contract has no on-chain liquidation function. The bootstrap loan has no collateral. TroveManager.pcv() and BorrowerOperations.pcv() both name the bootstrap-loan contract, which identifies it as the protocol's.",
+    "compositionBasis": "Same-block Mezo loan balances against MUSD held outside the protocol, block 14113223",
+    "compositionAsOf": "2026-12-24",
+    "scope": "full-composition",
+    "knownUnknownExposure": "None. Every MUSD held outside the protocol is attributed to a Trove, the Enclave loan or the bootstrap loan.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
         "reserveName": "BTC collateral in Mezo ActivePool (Trove collateral only)",
-        "pct": 100,
+        "pct": 0.107815,
         "disposition": "untracked-exogenous-asset",
         "rationale": "The observed BTC collateral is an external cryptoasset exposure rather than a tracked stablecoin dependency."
+      },
+      {
+        "reserveIndex": 1,
+        "reserveName": "BTC locked as veBTC behind Enclave loans",
+        "pct": 83.774784,
+        "disposition": "untracked-exogenous-asset",
+        "rationale": "Locked BTC is an external cryptoasset exposure rather than a tracked stablecoin dependency."
+      },
+      {
+        "reserveIndex": 2,
+        "reserveName": "Bootstrap-loan MUSD with no collateral",
+        "pct": 16.117401,
+        "disposition": "not-applicable",
+        "rationale": "No asset stands behind these coins, so there is no reserve dependency to link."
       }
     ]
   }

@@ -85,6 +85,11 @@
       "chain": "plasma",
       "address": "0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
       "decimals": 18
+    },
+    {
+      "chain": "linea",
+      "address": "0x4e559dbccbe87de66c6a9f3f25231096f24c2e28",
+      "decimals": 18
     }
   ],
   "collateralQuality": "exotic",

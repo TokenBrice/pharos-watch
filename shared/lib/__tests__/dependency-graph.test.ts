@@ -316,16 +316,12 @@ describe("reserve dependency templates", () => {
     expect(deriveEffectiveDependencySet(makeReserveTemplateMeta())).toMatchObject({ dependencies: [], rejectionReasons: [] });
   });
 
-  it("falls back to manual dependencies when reserves is empty", () => {
-    const deps: DependencyWeight[] = [{ id: "usdc-circle", weight: 0.5 }];
-    expect(deriveEffectiveDependencies(makeReserveTemplateMeta({ dependencies: deps, reserves: [] }))).toEqual(deps);
-  });
-
-  it("falls back to manual dependencies when no reserve has coinId", () => {
-    const deps: DependencyWeight[] = [{ id: "usdt-tether", weight: 0.3 }];
-    expect(deriveEffectiveDependencies(makeReserveTemplateMeta({
-      dependencies: deps, reserves: [slice("U.S. Treasuries", 80, { risk: "very-low" }), slice("Cash", 20, { risk: "very-low" })],
-    }))).toEqual(deps);
+  it.each([
+    ["falls back to manual dependencies when reserves is empty", "usdc-circle", 0.5, () => []],
+    ["falls back to manual dependencies when no reserve has coinId", "usdt-tether", 0.3, () => [slice("U.S. Treasuries", 80, { risk: "very-low" }), slice("Cash", 20, { risk: "very-low" })]],
+  ] as const)("%s", (_title, id, weight, reserves) => {
+    const deps: DependencyWeight[] = [{ id, weight }];
+    expect(deriveEffectiveDependencies(makeReserveTemplateMeta({ dependencies: deps, reserves: reserves() }))).toEqual(deps);
   });
 
   it("derives dependencies from reserve coinId, ignoring manual dependencies", () => {

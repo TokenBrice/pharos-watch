@@ -119,16 +119,13 @@ describe("StablecoinTable", () => {
     expect(screen.getAllByText("Yes").length).toBeGreaterThan(0);
   });
 
-  it("renders upstream FreezeWatch status without source-link affordance", () => {
+  it.each([
+    ["renders upstream FreezeWatch status without source-link affordance", () => screen.queryByLabelText(/source/i), "Upstream", dai],
+    ["renders reviewed FreezeWatch status before stale V9 freeze exposure", () => screen.queryByText("Possible"), "No", lusd],
+  ] as const)("%s", (_title, queryHidden, text, row) => {
     setCols(["name", "blacklistable"]);
-    render(<StablecoinTable data={[dai]} isLoading={false} activeFilters={[]} reportCards={reportCards} />);
-    expect([screen.getByText("Upstream"), screen.queryByLabelText(/source/i)]).toEqual([expect.anything(), null]);
-  });
-
-  it("renders reviewed FreezeWatch status before stale V9 freeze exposure", () => {
-    setCols(["name", "blacklistable"]);
-    render(<StablecoinTable data={[lusd]} isLoading={false} activeFilters={[]} reportCards={reportCards} />);
-    expect([screen.getByText("No"), screen.queryByText("Possible")]).toEqual([expect.anything(), null]);
+    render(<StablecoinTable data={[row]} isLoading={false} activeFilters={[]} reportCards={reportCards} />);
+    expect([screen.getByText(text), queryHidden()]).toEqual([expect.anything(), null]);
   });
 
   it("renders a star control when pinning is enabled", () => {

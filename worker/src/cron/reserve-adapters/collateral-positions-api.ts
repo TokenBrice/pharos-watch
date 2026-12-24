@@ -21,6 +21,7 @@ import {
 import { decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { encodeAddress, encodeBalanceOfCallData, DECIMALS_SELECTOR } from "../../lib/evm-selectors";
 import { rethrowIfAborted } from "../../lib/abort";
+import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 
 const BRIDGE_EUR_SELECTOR = "0x7439ae59";
@@ -59,6 +60,8 @@ const PositionDetailsEntrySchema = z.object({
     principal: z.unknown().optional(),
     /** dEURO: outstanding interest (`Position.getInterest()`), raw integer in deuroDecimals. */
     interest: z.unknown().optional(),
+    /** Position contract, which holds the collateral. */
+    position: z.string().optional(),
     /** dEURO: the dEURO token this position mints. */
     deuro: z.string().nullish(),
     deuroDecimals: z.unknown().optional(),
@@ -87,9 +90,14 @@ interface CollateralPositionsRedemptionOptions {
   routeStatusReason?: string;
   basketWeights?: LiveReserveRedemptionOutputValuation["basketWeights"];
   telemetryDetails?: Record<string, unknown>;
+  /** Block at which the position and bridge balances were read. */
+  blockTimestamp?: number;
+  /** Tokens held by StablecoinBridges, each backing the dEURO minted one for one against it. */
+  bridgeHoldings?: { holdings: Array<{ label: string; usd: number }>; priceTimestamp: unknown };
 }
 
 interface BridgeBasketProbe {
+  blockTimestamp: number;
   capacityEur: number;
   capacityUsd: number | null;
   eurUsdReference: number | null;
@@ -312,6 +320,23 @@ export function adaptCollateralPositions(
     );
   }
 
+  let bridgeUsd = 0;
+  for (const { label, usd } of redemptionOptions.bridgeHoldings?.holdings ?? []) {
+    if (usd <= 0) continue;
+    const assetKey = DEURO_OUTPUT_ASSET_KEY_BY_LABEL[label]!;
+    bridgeUsd += usd;
+    values.push({
+      name: `${label} held by the ${label} bridge`,
+      usd,
+      risk: "low",
+      sourceKey: `collateral-positions-api:bridge:${label.toLowerCase()}`,
+      ...(assetKey.startsWith("asset:") ? {} : { coinId: assetKey, depType: "collateral" as const }),
+    });
+  }
+  if (bridgeUsd > 0) priceTimestamps.push(redemptionOptions.bridgeHoldings!.priceTimestamp);
+  // Balances read at a pinned block are no newer than that block.
+  if (redemptionOptions.blockTimestamp !== undefined) priceTimestamps.push(redemptionOptions.blockTimestamp);
+
   const total = values.reduce((acc, value) => acc + value.usd, 0);
   if (!Number.isFinite(total)) throw new Error("collateral-positions-api invalid-collateral-total");
   if (total <= 0) return { slices: [] };
@@ -320,8 +345,9 @@ export function adaptCollateralPositions(
   // through the minted token's own price-mapping row. Both sides of the
   // assets ÷ liability ratio come from the same position payload over the same
   // scope. A minted row without a price makes the liability incomplete, so the
-  // ratio is withheld rather than overstated.
-  let mintedUsd = 0;
+  // ratio is withheld rather than overstated. Bridge holdings back an equal
+  // amount of bridge-minted supply, so they count once on each side.
+  let mintedUsd = bridgeUsd;
   let mintedCoverageComplete = true;
   const debtPriceTimestamps: unknown[] = [];
   for (const entry of Object.values(details)) {
@@ -417,6 +443,13 @@ export function adaptCollateralPositions(
   }
 
   const timestampSummary = summarizeSourceTimestampsRequiringCoverage(priceTimestamps);
+  // The oldest clock dates the mix, so a newer impossible one must be caught here.
+  const collateralClockAhead = (timestampSummary.latestSourceTimestamp ?? 0) > nowSec + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC;
+  if (collateralClockAhead) {
+    warnings.push(reserveDegradedWarning(
+      "collateral-price-clock-ahead", `A collateral price is dated more than ${MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC}s ahead`,
+    ));
+  }
   if (timestampSummary.untimestampedCount > 0) {
     warnings.push(reserveDegradedWarning("price-timestamp-coverage", "Only part of the active collateral price basket has source timestamps"));
   }
@@ -433,7 +466,7 @@ export function adaptCollateralPositions(
       totalReserveUsd: total,
       mintedCoverageComplete,
       debtPricesFresh,
-      ...(mintedUsd > 0 && mintedCoverageComplete && debtPricesFresh
+      ...(mintedUsd > 0 && mintedCoverageComplete && debtPricesFresh && !collateralClockAhead
         ? {
             totalLiabilitiesUsd: mintedUsd,
             collateralizationRatio: total / mintedUsd,
@@ -469,10 +502,20 @@ export function adaptCollateralPositions(
 
 async function fetchBridgeBasketImmediateRedeemableUsd(
   basket: NonNullable<PositionsApiParams["redemptionBridgeBasket"]>,
+  details: PositionDetailsPayload,
   prices: PriceMappingPayload,
   signal: AbortSignal,
   ctx?: AdapterContext,
 ): Promise<BridgeBasketProbe | null> {
+  // Re-read open positions beside the bridges: the API payload carries no block.
+  const openPositions = Object.values(details).flatMap((entry) => entry.positions
+    .filter((position) => !position.closed && !position.denied)
+    .map((position) => ({ token: entry.address, position })));
+  const positionCalls = openPositions.map(({ token, position }, index) => ({
+    label: `position:${index}`,
+    contract: token,
+    data: position.position ? encodeBalanceOfCallData(position.position) : "0x",
+  }));
   const calls = basket.bridges.flatMap((bridge, index) => {
     const label = `bridge:${index}`;
     return [
@@ -493,18 +536,23 @@ async function fetchBridgeBasketImmediateRedeemableUsd(
   });
 
   try {
-    const results = await fetchOnchainMulticall3({
-      calls,
-      chain: basket.chain,
-      signal,
-      ctx,
-      rpcUrl: basket.rpcUrl,
-      fallbackRpcUrl: basket.fallbackRpcUrl,
-      timeoutMs: 12_000,
-    });
+    const rpc = {
+      chain: basket.chain, signal, rpcUrl: basket.rpcUrl, fallbackRpcUrl: basket.fallbackRpcUrl, timeoutMs: 12_000,
+    };
+    const plan = await pinnedBlockPlan({ ...rpc, ctx });
+    const nowSec = ctx?.nowSec ?? Math.floor(Date.now() / 1000);
+    const blockTimestamp = plan.observedBlock.timestamp;
+    if (nowSec - blockTimestamp > LIVE_RESERVE_FRESHNESS_SEC || blockTimestamp > nowSec + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC) return null;
+    const results = await fetchOnchainMulticall3({ ...rpc, ctx: plan.ctx, calls: [...calls, ...positionCalls] });
     if (!results || results.some((result) => !result.success)) return null;
 
     const byLabel = new Map(results.map((result) => [result.label, result.returnData]));
+    const collateralBalances = positionCalls.map(({ label }) => decodeUint256Word(byLabel.get(label)));
+    if (collateralBalances.some((balance) => balance == null)) return null;
+    // A failed probe must leave the API's balances, because its block date is lost with it.
+    const admitBalances = () => openPositions.forEach(({ position }, index) => {
+      position.collateralBalance = collateralBalances[index]!.toString();
+    });
     const bridgeInventories: BridgeBasketProbe["bridgeInventories"] = [];
     let capacityEur = 0;
 
@@ -551,8 +599,9 @@ async function fetchBridgeBasketImmediateRedeemableUsd(
       ? fx.usd / fx.eur
       : null;
     if (eurUsdReference == null || !Number.isFinite(eurUsdReference) || eurUsdReference <= 0) {
+      admitBalances();
       return {
-        capacityEur, capacityUsd: capacityEur === 0 ? 0 : null, eurUsdReference: null,
+        blockTimestamp, capacityEur, capacityUsd: capacityEur === 0 ? 0 : null, eurUsdReference: null,
         basketWeights, bridgeInventories, outputValuation: null,
         outputValuationUnavailableReason: basketWeights ? "output-fx-unavailable" : null,
       };
@@ -576,7 +625,6 @@ async function fetchBridgeBasketImmediateRedeemableUsd(
       prices[basket.eurUsdPriceAddress.toLowerCase()]?.timestamp,
       ...weightedInventories.map((inventory) => prices[inventory.tokenAddress.toLowerCase()]?.timestamp),
     ]);
-    const nowSec = ctx?.nowSec ?? Math.floor(Date.now() / 1000);
     const pricesFresh = valuationTimestamps.untimestampedCount === 0
       && valuationTimestamps.sourceTimestamp != null
       && valuationTimestamps.latestSourceTimestamp != null
@@ -599,13 +647,15 @@ async function fetchBridgeBasketImmediateRedeemableUsd(
       observedUnitValueUsd != null && basketWeights
         ? {
             sourceId: `collateral-positions-api:deuro-bridge-basket:${basket.eurUsdPriceAddress.toLowerCase()}`,
-            observedAt: valuationTimestamps.sourceTimestamp!,
+            observedAt: Math.min(blockTimestamp, valuationTimestamps.sourceTimestamp!),
             unitValueUsd: observedUnitValueUsd,
             expectedUnitValueUsd: eurUsdReference,
             basketWeights,
           }
         : null;
+    admitBalances();
     return {
+      blockTimestamp,
       capacityEur,
       capacityUsd,
       eurUsdReference,
@@ -682,17 +732,32 @@ export const fetchCollateralPositionsApiReserves: AdapterFn = async (_coin, conf
     ? await fetchBridgeImmediateRedeemableUsd(params.redemptionBridge, prices.data, signal, ctx)
     : null;
   const bridgeBasketProbe = params.redemptionBridgeBasket
-    ? await fetchBridgeBasketImmediateRedeemableUsd(params.redemptionBridgeBasket, prices.data, signal, ctx)
+    ? await fetchBridgeBasketImmediateRedeemableUsd(params.redemptionBridgeBasket, details.data, prices.data, signal, ctx)
     : null;
+  const { bridgeInventories, eurUsdReference } = bridgeBasketProbe ?? {};
+  const fxTimestamp = summarizeSourceTimestampsRequiringCoverage([
+    prices.data[params.redemptionBridgeBasket?.eurUsdPriceAddress.toLowerCase() ?? ""]?.timestamp,
+  ]).sourceTimestamp;
+  const fxClockValid = fxTimestamp != null &&
+    fxTimestamp <= (ctx?.nowSec ?? Math.floor(Date.now() / 1000)) + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC;
+  // Bridge tokens are euro stablecoins taken at face value, so face times EUR/USD values them.
+  const bridgeHoldings = params.redemptionBridgeBasket && bridgeInventories && eurUsdReference != null && fxClockValid
+    ? {
+        holdings: bridgeInventories.map(({ label, inventoryEur }) => ({ label, usd: inventoryEur * eurUsdReference })),
+        priceTimestamp: fxTimestamp,
+      }
+    : undefined;
   const redemptionCapacityUsd = bridgeBasketProbe?.capacityUsd ?? immediateRedeemableUsd?.usd;
 
-  return adaptCollateralPositions(
+  const result = adaptCollateralPositions(
     details.data,
     prices.data,
     params.otherThresholdPct ?? 2,
     redemptionCapacityUsd,
     params.redemptionBridgeBasket && bridgeBasketProbe
       ? {
+          blockTimestamp: bridgeBasketProbe.blockTimestamp,
+          bridgeHoldings,
           sourceUrls: params.redemptionBridgeBasket.sourceUrls,
           basketWeights: bridgeBasketProbe.basketWeights,
           routeStatusReason: bridgeBasketProbe.capacityEur > 0
@@ -722,4 +787,13 @@ export const fetchCollateralPositionsApiReserves: AdapterFn = async (_coin, conf
       : {},
     ctx?.nowSec,
   );
+  return params.redemptionBridgeBasket && !bridgeHoldings
+    ? {
+        ...result,
+        warnings: [...(result.warnings ?? []), reserveDegradedWarning(
+          "bridge-holdings-unavailable",
+          "Bridge holdings could not be read or valued; the mix covers loan positions only",
+        )],
+      }
+    : result;
 };

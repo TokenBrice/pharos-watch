@@ -75,6 +75,11 @@ afterEach(() => {
 });
 
 
+function expectTexts(first: string, second: string) {
+  expect(screen.getAllByText(first).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(second).length).toBeGreaterThan(0);
+}
+
 describe("YieldCompareDrawer", () => {
   it.each(["selection", "reopen", "current"].flatMap((context) =>
     ["shared", "copied", "failed"].map((outcome) => [context, outcome]),
@@ -111,12 +116,9 @@ describe("YieldCompareDrawer", () => {
     render(<YieldCompareDrawer open onOpenChange={vi.fn()} rows={[usdc, usdt]} logos={{}} />);
 
     expect(screen.getByText("Compare yield sources")).toBeTruthy();
-    expect(screen.getAllByText("USDC").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("USDT").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("APY (30d)").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("4.50%").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("5.10%").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Aave").length).toBeGreaterThan(0);
+    expectTexts("USDC", "USDT");
+    expectTexts("APY (30d)", "4.50%");
+    expectTexts("5.10%", "Aave");
     expect(screen.getAllByText("Morpho").length).toBeGreaterThan(0);
 
     const shell = screen.getByTestId("yield-compare-drawer-table");
@@ -153,14 +155,10 @@ describe("YieldCompareDrawer", () => {
       />,
     );
 
-    expect(screen.getAllByText("Source posture").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Speculative").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Source risk").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("42/100 | 1.32x").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Venue tier").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Medium (3.1/5), partial confidence").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Decision reason").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Curated source preferred | 1 alternate rejected").length).toBeGreaterThan(0);
+    expectTexts("Source posture", "Speculative");
+    expectTexts("Source risk", "42/100 | 1.32x");
+    expectTexts("Venue tier", "Medium (3.1/5), partial confidence");
+    expectTexts("Decision reason", "Curated source preferred | 1 alternate rejected");
   });
 
   it("labels investment warnings and gives an unrated PYS its null-reason tooltip", async () => {
@@ -196,8 +194,7 @@ describe("YieldCompareDrawer", () => {
     window.history.replaceState(null, "", "/yield/?compare=__proto__,usdc-circle");
     render(<YieldCompareDrawer open onOpenChange={vi.fn()} rows={[usdc]} logos={{}} />);
 
-    expect(screen.getAllByText("__proto__").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("USDC").length).toBeGreaterThan(0);
+    expectTexts("__proto__", "USDC");
     expect(screen.getAllByTestId("logo")[0].getAttribute("data-src")).toBe("");
   });
 
@@ -314,8 +311,7 @@ describe("YieldCompareDrawer", () => {
       />,
     );
 
-    expect(screen.getAllByText("USD 3M T-Bill (fallback)").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("USD 3M T-Bill").length).toBeGreaterThan(0);
+    expectTexts("USD 3M T-Bill (fallback)", "USD 3M T-Bill");
   });
 
   it("shows Not graded and strips safety-unrated for tokenized fund rows in comparison", () => {

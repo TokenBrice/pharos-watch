@@ -10,6 +10,17 @@ import { DEFAULT_FETCH_RETRY_MAX_RESPONSE_BYTES, fetchTextWithRetry } from "../.
 import { fetchDefiLlamaPrices } from "../defillama";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 
+function mockPriceBody() {
+  vi.mocked(fetchTextWithRetry).mockImplementation(async (_url, _init, _retries, options) => {
+    const body = JSON.stringify({ coins: { "ethereum:0xabc": {
+      price: 2, timestamp: Math.floor(Date.now() / 1000), confidence: 1,
+    } } });
+    options?.onBodyRead?.({ intakeBytes: new TextEncoder().encode(body).byteLength, declaredBytes: null, limitBytes: DEFAULT_FETCH_RETRY_MAX_RESPONSE_BYTES, outcome: "accepted" });
+    return { response: new Response(body), body };
+  });
+  return { requestCache: new Map<string, Promise<unknown>>() };
+}
+
 describe("fetchDefiLlamaPrices", () => {
   beforeEach(() => {
     vi.mocked(fetchTextWithRetry).mockReset();
@@ -76,14 +87,7 @@ describe("fetchDefiLlamaPrices", () => {
   });
 
   it("returns each caller's logical keys while sharing one upstream fetch for the same asset", async () => {
-    vi.mocked(fetchTextWithRetry).mockImplementation(async (_url, _init, _retries, options) => {
-      const body = JSON.stringify({ coins: { "ethereum:0xabc": {
-        price: 2, timestamp: Math.floor(Date.now() / 1000), confidence: 1,
-      } } });
-      options?.onBodyRead?.({ intakeBytes: new TextEncoder().encode(body).byteLength, declaredBytes: null, limitBytes: DEFAULT_FETCH_RETRY_MAX_RESPONSE_BYTES, outcome: "accepted" });
-      return { response: new Response(body), body };
-    });
-    const ctx = { requestCache: new Map<string, Promise<unknown>>() };
+    const ctx = mockPriceBody();
     const signal = new AbortController().signal;
     expect(await fetchDefiLlamaPrices([{ key: "first", chain: "ethereum", address: "0xABC" }], signal, ctx))
       .toEqual({ prices: new Map([["first", 2]]), warnings: [], observations: new Map([["first", {
@@ -101,14 +105,7 @@ describe("fetchDefiLlamaPrices", () => {
   });
 
   it("does not let a caller's fallback prices leak into a later cached request", async () => {
-    vi.mocked(fetchTextWithRetry).mockImplementation(async (_url, _init, _retries, options) => {
-      const body = JSON.stringify({ coins: { "ethereum:0xabc": {
-        price: 2, timestamp: Math.floor(Date.now() / 1000), confidence: 1,
-      } } });
-      options?.onBodyRead?.({ intakeBytes: new TextEncoder().encode(body).byteLength, declaredBytes: null, limitBytes: DEFAULT_FETCH_RETRY_MAX_RESPONSE_BYTES, outcome: "accepted" });
-      return { response: new Response(body), body };
-    });
-    const ctx = { requestCache: new Map<string, Promise<unknown>>() };
+    const ctx = mockPriceBody();
     const signal = new AbortController().signal;
     const assets = [
       { key: "priced", chain: "ethereum", address: "0xABC" },

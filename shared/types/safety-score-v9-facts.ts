@@ -1879,6 +1879,24 @@ const V9AssetFactsV3ObjectSchema = z
     // inside its age budget. Present only on that fallback; it caps the
     // fallback's reserve component and is never a source of exposures or edges.
     expiredReviewedAdmittedReserveScore: z.number().finite().min(0).max(100).optional(),
+    // Backing facts read as if a mechanism review, reserve classification or
+    // reserve composition that lapsed for age alone were still in date, one
+    // reading per lapse, oldest first. They only price a ceiling on the
+    // published Backing and keep its parent cap: never evidence, an exposure or
+    // a dependency edge. Their evidence IDs resolve to nothing here.
+    inDateBackings: z.array(z.object({
+      archetype: V9AssetFactsBaseFields.archetype,
+      mechanismRiskReview: V9AssetFactsBaseFields.mechanismRiskReview,
+      dependencies: V9AssetFactsBaseFields.dependencies,
+      reserveStatus: V9AssetFactsBaseFields.reserveStatus,
+      reserveExposures: V9AssetFactsBaseFields.reserveExposures,
+      reserveBoundFacts: V9AssetFactsBaseFields.reserveBoundFacts,
+      reserveResiduals: canonicalArrayBy(V9ReserveResidualFactSchema, (residual) => residual.residualId),
+      reserveCompositionEvidenceClass: V9ReserveCompositionEvidenceClassSchema.optional(),
+      reserveCompositionProvenance: V9ReserveCompositionProvenanceSchema.optional(),
+      expiredReviewedAdmittedReserveScore: z.number().finite().min(0).max(100).optional(),
+      gaps: canonicalArrayBy(V9FactGapV3Schema, (gap) => gap.gapId),
+    }).strict()).min(1).optional(),
     // Historical witnesses retain their original freshness independently of
     // authority status. A retired lane may no longer have a matching control.
     controlIncidentHistory: canonicalArrayBy(z.object({

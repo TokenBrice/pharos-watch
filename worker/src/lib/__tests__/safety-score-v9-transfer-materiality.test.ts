@@ -348,17 +348,19 @@ describe("resolveSafetyScoreV9ReviewedTransferFact — non-contract-native appli
   // `contracts[]` rows stayed bounded-unknown forever and published as
   // `missing-access-review` — "we never looked" — with a complete current
   // primary-sourced review on file.
-  it("publishes the curated posture with an explicit applicability basis", () => {
+  it.each([
+    ["publishes the curated posture with an explicit applicability basis", { observationState: "known", posture: "permissionless", structuralDisposition: "non-contract-native" }, () => scope(), "zano", "86143388bd05"],
+    ["refuses an asset whose supply or contracts remain contract-addressable", { observationState: "bounded-unknown", posture: null }, () => scope({ deploymentModel: "contract-addressable" }), "zano", "86143388bd05"],
+    // A supported-chain deployment is measurable by the scope machinery, so an
+    // incomplete scope there is a curation gap, never a structural fact.
+    ["refuses a review that touches a contract-addressable chain", { observationState: "bounded-unknown", posture: null }, () => scope(), "gnosis", "0xabc"],
+  ] as const)("%s", (_title, expected, supplyScope, chainId, contractOrTokenId) => {
     const resolved = resolveSafetyScoreV9ReviewedTransferFact(
-      review([{ chainId: "zano", contractOrTokenId: "86143388bd05", posture: "permissionless" }]),
+      review([{ chainId, contractOrTokenId, posture: "permissionless" }]),
       NON_CONTRACT_CLOCK_SEC,
-      scope(),
+      supplyScope(),
     );
-    expect(resolved).toEqual({
-      observationState: "known",
-      posture: "permissionless",
-      structuralDisposition: "non-contract-native",
-    });
+    expect(resolved).toEqual(expected);
   });
 
   it("still reduces to the most restrictive reviewed deployment", () => {
@@ -371,26 +373,6 @@ describe("resolveSafetyScoreV9ReviewedTransferFact — non-contract-native appli
       scope(),
     );
     expect(resolved.posture).toBe("restrictable");
-  });
-
-  it("refuses a review that touches a contract-addressable chain", () => {
-    // A supported-chain deployment is measurable by the scope machinery, so an
-    // incomplete scope there is a curation gap, never a structural fact.
-    const resolved = resolveSafetyScoreV9ReviewedTransferFact(
-      review([{ chainId: "gnosis", contractOrTokenId: "0xabc", posture: "permissionless" }]),
-      NON_CONTRACT_CLOCK_SEC,
-      scope(),
-    );
-    expect(resolved).toEqual({ observationState: "bounded-unknown", posture: null });
-  });
-
-  it("refuses an asset whose supply or contracts remain contract-addressable", () => {
-    const resolved = resolveSafetyScoreV9ReviewedTransferFact(
-      review([{ chainId: "zano", contractOrTokenId: "86143388bd05", posture: "permissionless" }]),
-      NON_CONTRACT_CLOCK_SEC,
-      scope({ deploymentModel: "contract-addressable" }),
-    );
-    expect(resolved).toEqual({ observationState: "bounded-unknown", posture: null });
   });
 
   it("refuses unreviewed material chains outside the supported chain registry", () => {

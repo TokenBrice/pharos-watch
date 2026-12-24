@@ -49,9 +49,13 @@ describe("stress-signal current-row helpers", () => {
     await expect(loadGen(db, nowSec)).resolves.toEqual({ status: "ok", computedAt: at, rows, exactCoverageVerified: true });
   });
 
-  it("rejects a partial canonical generation instead of mixing staged rows", async () => {
-    const db = mockD1([ptrTbl(ptr(at, ["usdt-tether", "usdc-circle"])), qTbl("stress-signals:published-exact", [{ ...row("usdc-circle", at) }], { matchBinds: [at] })]);
-    await expect(loadGen(db, nowSec)).resolves.toEqual({ status: "unavailable", sourceStatus: "invalid", reason: "published generation coverage mismatch: rows=1/2" });
+  it.each([
+    ["rejects a partial canonical generation instead of mixing staged rows", "invalid", "published generation coverage mismatch: rows=1/2", () => [{ ...row("usdc-circle", at) }], { matchBinds: [at] }, ["usdt-tether", "usdc-circle"]],
+    ["fails closed when the exact published generation reads zero rows", "missing", `published generation ${at} has no rows`, () => [], { matchBinds: [at] }, ["usdt-tether", "usdc-circle"]],
+    ["reports a bounded reason when the exact generation read throws", "read-failed", "generation-read-failed:D1 exhausted", () => [], { matchBinds: [at], throwError: new Error("D1 exhausted") }, ["usdt-tether"]],
+  ])("%s", async (_title, sourceStatus, reason, rows, match, ids) => {
+    const db = mockD1([ptrTbl(ptr(at, ids)), qTbl("stress-signals:published-exact", rows(), match)]);
+    await expect(loadGen(db, nowSec)).resolves.toEqual({ status: "unavailable", sourceStatus, reason });
   });
 
   it("withholds current rows when the exact generation cannot be read", async () => {
@@ -71,11 +75,6 @@ describe("stress-signal current-row helpers", () => {
 
   it("does not read single-coin current rows when the publication pointer cannot be read", async () => {
     expect(await loadCoin(mockD1([ptrTbl(null, { throwError: new Error("D1 unavailable") })]), "usdt-tether", nowSec)).toBeNull();
-  });
-
-  it("fails closed when the exact published generation reads zero rows", async () => {
-    const db = mockD1([ptrTbl(ptr(at, ["usdt-tether", "usdc-circle"])), qTbl("stress-signals:published-exact", [], { matchBinds: [at] })]);
-    await expect(loadGen(db, nowSec)).resolves.toEqual({ status: "unavailable", sourceStatus: "missing", reason: `published generation ${at} has no rows` });
   });
 
   it("rejects a legacy pointer without coverage proof", async () => {
@@ -98,11 +97,6 @@ describe("stress-signal current-row helpers", () => {
   it("reports the pointer state when the publication pointer is missing", async () => {
     const loaded = await loadGen(mockD1([ptrTbl(null)]), nowSec);
     expect(loaded.status).toBe("unavailable"); expect(loaded.status === "unavailable" && loaded.reason).toContain("missing");
-  });
-
-  it("reports a bounded reason when the exact generation read throws", async () => {
-    const db = mockD1([ptrTbl(ptr(at, ["usdt-tether"])), qTbl("stress-signals:published-exact", [], { matchBinds: [at], throwError: new Error("D1 exhausted") })]);
-    await expect(loadGen(db, nowSec)).resolves.toEqual({ status: "unavailable", sourceStatus: "read-failed", reason: "generation-read-failed:D1 exhausted" });
   });
 
   it("rejects a same-count substituted identity in the exact canonical generation", async () => {

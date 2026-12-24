@@ -57,36 +57,17 @@ const midasLytBase: RedemptionBackstopConfig = {
   ],
 };
 
-type MidasLytTermsGap = Required<
-  Pick<RedemptionV9RouteReviewTerms, "missingScoringFields" | "rationale">
->;
-
 const MIDAS_LYT_VAULTS: readonly {
   id: string;
   ticker: string;
   productUrl: string;
   feeDisclosure?: { statement: string; feeBpsMax: number; label: string; url: string };
-  termsGap?: MidasLytTermsGap;
 }[] = [
-  {
-    id: "mf-one-midas", ticker: "mF-ONE", productUrl: "https://midas.app/mfone",
-    feeDisclosure: {
-      statement: "Standard Redemption: This is a fee-free exit option.",
-      feeBpsMax: 0,
-      label: "Midas Open Liquidity Architecture",
-      url: "https://docs.midas.app/liquidity-and-composability/open-liquidity-architecture",
-    },
-    termsGap: {
-      missingScoringFields: ["capacity", "settlement"],
-      rationale:
-        "The reviewed standard-redemption fee is retained. At Ethereum block 26103201 on 2026-10-02, the official mF-ONE vault is unpaused but greenlist-gated, charges 100 bps for instant redemption, and can source USDC through its mTBILL holdings and the upstream mTBILL vault. Those balances and a 30-million-mToken daily limit do not prove executable capacity for an authorized holder at the scoring notional. The recovered issuer documentation describes a queued fallback without product-specific binding calendar-day settlement or holdback-release terms, so capacity and settlement remain withheld.",
-    },
-  },
   {
     id: "mglobal-midas-fasanara", ticker: "mGLOBAL", productUrl: "https://midas.app/mglobal",
     feeDisclosure: {
       statement:
-        "Standard redemption, settled monthly at the official NAV with no fee; this does not apply to instant-liquidity routes. When read on December 23, 2026, instant redemption for greenlisted holders priced off a separate Midas feed at 93% of NAV and charged a 50 bps fee, about 7.5% under NAV in total.",
+        "Standard redemption, settled monthly at the official NAV with no fee; this does not apply to instant-liquidity routes. When read on December 23, 2026, instant redemption for greenlisted holders priced off a separate Midas feed at 93% of NAV and charged a 50 bps fee, about 7.5% under NAV in total. That is above the 2% cost limit of the exit test, so the instant vault is not modeled.",
       feeBpsMax: 0,
       label: "Midas mGLOBAL Aave Horizon launch (2026-06-23; reviewed 2026-10-03)",
       url: "https://blog.midas.app/mglobal-is-now-live-on-the-aave-horizon-rwa-market/",
@@ -96,7 +77,7 @@ const MIDAS_LYT_VAULTS: readonly {
 
 const MIDAS_LYT_CONFIGS = defineConfigFamily(
   MIDAS_LYT_VAULTS,
-  ({ ticker, productUrl, feeDisclosure, termsGap }) => {
+  ({ ticker, productUrl, feeDisclosure }) => {
     const docs = [
       sourceRefFull(`Midas ${ticker}`, productUrl),
       ...(feeDisclosure ? [sourceRef(feeDisclosure.label, feeDisclosure.url, ["fees"])] : []),
@@ -115,15 +96,6 @@ const MIDAS_LYT_CONFIGS = defineConfigFamily(
             `Midas token docs describe primary-market redemption through Midas rails; public materials reviewed do not publish one fixed ${ticker} redemption fee`,
           ),
       docs,
-      ...(termsGap ? {
-        v9RouteReviewTerms: {
-          scoringDisposition: "bounded-terms-gap" as const,
-          missingScoringFields: termsGap.missingScoringFields,
-          rationale: termsGap.rationale,
-          reviewedAt: "2026-09-04",
-          docs: [...docs],
-        },
-      } : {}),
       notes: [
         `${ticker} is a NAV-accreting Midas strategy token, so the route is modeled as issuer/platform NAV redemption rather than stablecoin par liquidity.`,
       ],
@@ -407,7 +379,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
     outputAssetType: "nav",
     unresolvedOutputAssetKeys: ["usdc-circle", "usdg-paxos"],
     costModel: undisclosedReviewedFee(
-      "On-chain mGLO redemption vaults keep fiat redemption paused (configured 10 bps plus 30 mGLO flat fee) and leave instant redemption and standard token requests open to greenlisted holders (USDC; USDG on Robinhood Chain). Vaults price redemptions off a separate, lower Midas redemption feed, 2% below the published NAV when read on 2026-12-22. Instant redemption also charges a 50 bps fee, about 2.5% under NAV in total, subject to available vault liquidity. Standard requests carry no configured token fee, and a vault admin sets the final rate at approval. No offering prospectus establishing binding all-in fees or settlement deadlines was recovered.",
+      "On-chain mGLO redemption vaults keep fiat redemption paused (configured 10 bps plus 30 mGLO flat fee) and leave instant redemption and standard token requests open to greenlisted holders (USDC; USDG on Robinhood Chain). Vaults price redemptions off a separate, lower Midas redemption feed, 2% below the published NAV when read on 2026-12-22. Instant redemption also charges a 50 bps fee, about 2.5% under NAV in total, subject to available vault liquidity. That is above the 2% cost limit of the exit test, so the instant vault is not modeled. Standard requests carry no configured token fee, and a vault admin sets the final rate at approval. No offering prospectus establishing binding all-in fees or settlement deadlines was recovered.",
     ),
     v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap",
@@ -528,16 +500,18 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
     outputAssetType: "nav",
     holderEligibility: "whitelisted-primary",
     settlementModel: "days",
-    costModel: undisclosedReviewedFee(
-      "Anemoy materials describe subscriptions and redemptions in stablecoins; public materials reviewed do not publish one fixed JAAA redemption fee",
+    costModel: fixedFee(
+      0,
+      "Anemoy's JAAA pool disclosure states no entry or exit fees. Redemptions paid in USDT can carry a variable USDT/USDC conversion fee, passed through to the investor",
     ),
     v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["capacity", "settlement", "cost"],
+      missingScoringFields: ["capacity", "settlement"],
       rationale:
-        "Anemoy's JAAA page and the dated 2025-06-05 launch announcement describe daily access and institutional liquidity, but the 2026-09-04 re-open found no dated governing terms establishing the scored notional's executable capacity, maximum settlement SLA, gates, or holder-paid charges.",
-      reviewedAt: "2026-09-04",
+        "Anemoy's JAAA pool disclosure, referenced onchain by the Centrifuge hub registry, states no entry or exit fees and settlement on the same day for requests by 10:00 ET or the next day for requests by 15:00 ET. It is undated, states no committed capacity, and sets no maximum settlement time or suspension terms.",
+      reviewedAt: "2026-12-22",
       docs: [
+        sourceRef("Anemoy JAAA pool disclosure (reviewed 2026-12-22)", "https://ipfs.centrifuge.io/ipfs/bafkreiauaazfd67dsxvihul4vrckaymurmxpetfaz2o77l2nnsbgv7tkry", ["fees", "access", "settlement"]),
         sourceRef("Anemoy JAAA fund", "https://www.anemoy.io/funds/jaaa", ["route", "access", "settlement"]),
         sourceRef(
           "Anemoy JAAA launch (published 2025-06-05)",
@@ -555,7 +529,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
       ]),
     ],
     notes: [
-      "Approved non-US professional investors redeem through Anemoy and Centrifuge at fund NAV.",
+      "Approved non-US professional investors redeem daily through Anemoy and Centrifuge at fund NAV. The pool disclosure states same-day settlement for requests by 10:00 ET and next-day settlement for requests by 15:00 ET.",
     ],
   },
   ...SPIKO_FUND_CONFIGS,
@@ -609,26 +583,6 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
     ],
     notes: [
       "Modeled as Malaysian eKYC and bank-account redemption through Blox/FPX rails; the route is jurisdiction- and account-limited.",
-    ],
-  },
-  "krwq-iq": {
-    ...issuerBase,
-    ...documentedBoundSupplyFull(REVIEWED_STABLECOIN_AUDIT_AT),
-    settlementModel: "days",
-    routeStatus: "open",
-    executionModel: "opaque",
-    costModel: undisclosedReviewedFee(
-      "KRWQ materials expose a Mint/Redeem flow and KYC-gated institutional controls; fees charged by partner platforms are not published. The on-chain custodian redemption fee is 25 bps (redeemFee = 2.5e15) on both the USDC and frxUSD custodians, for whitelisted callers only, and the 3-of-5 owner Safe can change it",
-    ),
-    docs: [
-      sourceRefFull("KRWQ homepage", "https://www.krwq.cash/"),
-      sourceRef("KRWQ mint/redeem", "https://www.krwq.cash/mint", ["route", "access"]),
-      sourceRef("KRWQ terms of service", "https://www.krwq.cash/terms", ["access", "settlement"]),
-      sourceRef("KRWQ whitepaper", "https://www.krwq.cash/whitepaper.pdf", ["capacity", "fees", "access"]),
-    ],
-    notes: [
-      "Modeled as KYC-gated KRWQ platform redemption; public materials still point to future formal attestations, so reserve transparency remains separate from route existence.",
-      "KRWQ describes instant wallet transfers but gives no payout deadline for redemption through whitelisted institutional partners.",
     ],
   },
   "sofid-sofi": {

@@ -1,0 +1,97 @@
+{
+  "overlays": [
+    {
+      "_order": 437,
+      "assetId": "roxusdcy-rockawayx",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-12-24",
+      "sources": [
+        {
+          "label": "Vault source verified on Sourcify",
+          "url": "https://sourcify.dev/server/v2/contract/1/0xe0181090c22579b6a217f1522cbf8c9f1f0c1965?fields=sources,compilation"
+        },
+        {
+          "label": "Lending adapter source verified on Sourcify",
+          "url": "https://sourcify.dev/server/v2/contract/1/0xce0b17e6e94c9068b760557ba11a7bb1943f5674?fields=sources,compilation"
+        },
+        {
+          "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+          "url": "https://etherscan.io/block/26699962"
+        },
+        {
+          "label": "Ethereum block 26699888: vault role reads on two operators",
+          "url": "https://etherscan.io/block/26699888"
+        },
+        {
+          "label": "Morpho: Vault V2 concepts",
+          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+        },
+        {
+          "label": "Morpho: liquidation and bad debt",
+          "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+        }
+      ],
+      "notes": "At Ethereum block 26699962 (2026-12-24T11:33:23Z, hash 0x32dcad5f63015b2fb08d4d3ddd9812d116f5a8974806bc3008b48e288e1e6f32) the vault held 26,677,768.365010 USDC of assets against 25,495,397.160476 shares. 25,676,847.724208 USDC was lent in 15 Morpho markets through adapter 0xce0b17e6e94c9068b760557ba11a7bb1943f5674, 1,000,920.640799 USDC was in fixed-term adapter 0x9f1e0fade2cb50ca9d817d3a24904a2ea4b92892, and idle USDC was 3 atomic units. The parts add up to total assets, and a second operator returned the same totals. Lending by borrower collateral, as a share of vault assets: ONyc 37.15%, fxSAVE 14.87%, PST 11.53%, PT-fxSAVE-29APR2027 8.21%, PT-stcUSD-18MAR2027 5.88%, etrUSD 4.99%, strUSD 4.99%, PT-ONyc-14JAN2027 2.58%, wFalconX 2.09%, PT-siUSD-7JAN2027 1.12%, mF-ONE 1.11%, siUSD 0.92%, PT-reUSD-10DEC2026 0.47%, PT-reUSD-20MAY2027 0.34%, PT-strUSD-26NOV2026 under 0.01%; fixed-term adapter 3.75%. Ordinary withdrawals can draw on idle USDC and on the ONyc market, which had 1,038,100.71 USDC unborrowed. Pulling USDC from other markets carries a 0.5% penalty. Holder claim, accounting and custody are rated limited: they can be read on-chain, but no RockawayX terms, independent audit of the vault's assets or legal separation was found.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "Every lending position can be read on-chain, but no vault terms from RockawayX were found that set out holders' legal rights, other creditors or what happens in an insolvency.",
+          "sourceUrl": "https://sourcify.dev/server/v2/contract/1/0xe0181090c22579b6a217f1522cbf8c9f1f0c1965?fields=sources,compilation",
+          "review": {
+            "reviewedAt": "2026-12-24",
+            "reviewer": "Pharos roxUSDCy addition review",
+            "rationale": "Every lending position can be read on-chain, but no vault terms from RockawayX were found that set out holders' legal rights, other creditors or what happens in an insolvency.",
+            "sources": [
+              {
+                "label": "Vault source verified on Sourcify",
+                "url": "https://sourcify.dev/server/v2/contract/1/0xe0181090c22579b6a217f1522cbf8c9f1f0c1965?fields=sources,compilation"
+              },
+              {
+                "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+                "url": "https://etherscan.io/block/26699962"
+              },
+              {
+                "label": "Morpho: Vault V2 concepts",
+                "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+              }
+            ]
+          }
+        },
+        "defaultRecovery": {
+          "applicability": "unavailable",
+          "rationale": "If borrower collateral does not cover a loan, lenders in that market share the loss and the vault share price falls. No insurance fund or other source of recovery was found.",
+          "sourceUrl": "https://docs.morpho.org/learn/concepts/liquidation/",
+          "review": {
+            "reviewedAt": "2026-12-24",
+            "reviewer": "Pharos roxUSDCy addition review",
+            "rationale": "If borrower collateral does not cover a loan, lenders in that market share the loss and the vault share price falls. No insurance fund or other source of recovery was found.",
+            "sources": [
+              {
+                "label": "Morpho: liquidation and bad debt",
+                "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+              },
+              {
+                "label": "Vault source verified on Sourcify",
+                "url": "https://sourcify.dev/server/v2/contract/1/0xe0181090c22579b6a217f1522cbf8c9f1f0c1965?fields=sources,compilation"
+              },
+              {
+                "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+                "url": "https://etherscan.io/block/26699962"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

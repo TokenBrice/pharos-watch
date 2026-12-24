@@ -2,17 +2,28 @@
   "id": "frax-frax",
   "reserves": [
     {
-      "sourceKey": "frax-balance-sheet:wtgxx",
-      "name": "WTGXX (WisdomTree Government Money Market)",
-      "pct": 26.437351091677293,
-      "risk": "low",
-      "coinId": "wtgxx-wisdomtree",
-      "depType": "collateral",
-      "assetClass": "money-market-fund",
-      "issuerOrObligor": "WisdomTree Government Money Market Fund",
+      "sourceKey": "frax-balance-sheet:ethereum:0x853d955acef822db058eb8505911ed77f175b99e",
+      "name": "Legacy FRAX (ethereum)",
+      "pct": 35.85068042778563,
+      "risk": "very-high",
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "Frax Protocol",
       "riskFactors": [
-        "counterparty",
-        "duration",
+        "smart-contract",
+        "liquidity",
+        "custody"
+      ],
+      "liquidityHorizon": "one-day"
+    },
+    {
+      "sourceKey": "frax-balance-sheet:ethereum:0xa663b02cf0a4b149d2ad41910cb81e23e1c41c32",
+      "name": "sFRAX",
+      "pct": 35.48696708445015,
+      "risk": "very-high",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Frax Protocol",
+      "riskFactors": [
+        "smart-contract",
         "liquidity",
         "custody"
       ],
@@ -21,7 +32,7 @@
     {
       "sourceKey": "frax-balance-sheet:frxusd",
       "name": "frxUSD",
-      "pct": 15.033286552241426,
+      "pct": 9.63894144180331,
       "risk": "low",
       "coinId": "frxusd-frax",
       "depType": "collateral",
@@ -36,72 +47,9 @@
       "liquidityHorizon": "one-day"
     },
     {
-      "sourceKey": "frax-balance-sheet:ethereum:0xa663b02cf0a4b149d2ad41910cb81e23e1c41c32",
-      "name": "sFRAX",
-      "pct": 14.617687590702788,
-      "risk": "very-high",
-      "assetClass": "protocol-position",
-      "issuerOrObligor": "Frax Protocol",
-      "riskFactors": [
-        "smart-contract",
-        "liquidity",
-        "custody"
-      ],
-      "liquidityHorizon": "one-day"
-    },
-    {
-      "sourceKey": "frax-balance-sheet:ethereum:0x853d955acef822db058eb8505911ed77f175b99e",
-      "name": "Legacy FRAX (ethereum)",
-      "pct": 14.46486167213427,
-      "risk": "very-high",
-      "assetClass": "stablecoin",
-      "issuerOrObligor": "Frax Protocol",
-      "riskFactors": [
-        "smart-contract",
-        "liquidity",
-        "custody"
-      ],
-      "liquidityHorizon": "one-day"
-    },
-    {
-      "sourceKey": "frax-balance-sheet:sfrxusd",
-      "name": "sfrxUSD",
-      "pct": 12.278158475023682,
-      "risk": "low",
-      "coinId": "sfrxusd-frax",
-      "depType": "collateral",
-      "assetClass": "stablecoin",
-      "issuerOrObligor": "Frax Protocol",
-      "riskFactors": [
-        "counterparty",
-        "smart-contract",
-        "liquidity",
-        "custody"
-      ],
-      "liquidityHorizon": "one-day"
-    },
-    {
-      "sourceKey": "frax-balance-sheet:buidl",
-      "name": "BUIDL (BlackRock tokenized T-bills)",
-      "pct": 6.198605998265219,
-      "risk": "low",
-      "coinId": "buidl-blackrock",
-      "depType": "collateral",
-      "assetClass": "fund-share",
-      "issuerOrObligor": "BlackRock USD Institutional Digital Liquidity Fund",
-      "riskFactors": [
-        "counterparty",
-        "duration",
-        "liquidity",
-        "custody",
-        "smart-contract"
-      ],
-      "liquidityHorizon": "one-day"
-    },
-    {
       "sourceKey": "frax-balance-sheet:usde",
       "name": "USDe",
-      "pct": 2.7929125670919226,
+      "pct": 6.100536508747061,
       "risk": "high",
       "coinId": "usde-ethena",
       "depType": "collateral",
@@ -117,41 +65,9 @@
       "liquidityHorizon": "one-day"
     },
     {
-      "sourceKey": "frax-balance-sheet:ustb",
-      "name": "USTB (Superstate tokenized T-bills)",
-      "pct": 1.7812785172124597,
-      "risk": "low",
-      "coinId": "ustb-superstate",
-      "depType": "collateral",
-      "assetClass": "fund-share",
-      "issuerOrObligor": "Invesco Short Duration U.S. Government Securities Fund",
-      "riskFactors": [
-        "counterparty",
-        "duration",
-        "liquidity",
-        "custody",
-        "smart-contract"
-      ],
-      "liquidityHorizon": "one-day"
-    },
-    {
-      "sourceKey": "frax-balance-sheet:erebor_usd",
-      "name": "EREBOR_USD (Erebor Bank frxUSD reserve account)",
-      "pct": 0.7806008901682052,
-      "risk": "very-low",
-      "assetClass": "bank-deposit",
-      "issuerOrObligor": "Erebor Bank (FBO frxUSD Stablecoin Reserve Account)",
-      "riskFactors": [
-        "counterparty",
-        "custody",
-        "concentration"
-      ],
-      "liquidityHorizon": "one-day"
-    },
-    {
       "sourceKey": "frax-balance-sheet:fraxtal:0xff000000000000000000000000000000000001fd",
       "name": "LFRAX",
-      "pct": 0.7559009418036587,
+      "pct": 1.83361184927762,
       "risk": "very-high",
       "assetClass": "stablecoin",
       "issuerOrObligor": "Frax Protocol",
@@ -165,7 +81,7 @@
     {
       "sourceKey": "frax-balance-sheet:frxeth",
       "name": "frxETH",
-      "pct": 0.6665155069752112,
+      "pct": 1.6948740607863408,
       "risk": "low",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Frax Protocol",
@@ -180,7 +96,7 @@
     {
       "sourceKey": "frax-balance-sheet:sfrxeth",
       "name": "sfrxETH",
-      "pct": 0.5001615612250192,
+      "pct": 1.313973654384704,
       "risk": "low",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Frax Protocol",
@@ -193,26 +109,9 @@
       "liquidityHorizon": "one-day"
     },
     {
-      "name": "USDT (Curve LP)",
-      "risk": "low",
-      "coinId": "usdt-tether",
-      "depType": "collateral",
-      "assetClass": "protocol-position",
-      "issuerOrObligor": "Tether (USDT) via Curve Finance liquidity pool",
-      "riskFactors": [
-        "credit",
-        "liquidity",
-        "counterparty",
-        "smart-contract"
-      ],
-      "liquidityHorizon": "unknown",
-      "sourceKey": "frax-balance-sheet:usdt",
-      "pct": 0.33745361383546235
-    },
-    {
       "sourceKey": "frax-balance-sheet:eth",
       "name": "ETH",
-      "pct": 0.3337465315396442,
+      "pct": 0.8705747817163462,
       "risk": "very-low",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Ethereum protocol",
@@ -226,7 +125,7 @@
     {
       "sourceKey": "frax-balance-sheet:cvx",
       "name": "CVX",
-      "pct": 0.2797064979840811,
+      "pct": 0.7109584059357346,
       "risk": "very-high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Convex Finance",
@@ -238,9 +137,9 @@
       "liquidityHorizon": "immediate"
     },
     {
-      "sourceKey": "frax-balance-sheet:arbitrum:0x17fc002b466eec40dae837fc4be5c67993ddbd6f",
-      "name": "Legacy FRAX (arbitrum)",
-      "pct": 0.2687822289289435,
+      "sourceKey": "frax-balance-sheet:bsc:0x90c97f71e18723b0cf0dfa30ee176ab653e89f40",
+      "name": "Legacy FRAX (bsc)",
+      "pct": 0.6436956295934139,
       "risk": "very-high",
       "assetClass": "stablecoin",
       "issuerOrObligor": "Frax Protocol",
@@ -252,9 +151,9 @@
       "liquidityHorizon": "one-day"
     },
     {
-      "sourceKey": "frax-balance-sheet:bsc:0x90c97f71e18723b0cf0dfa30ee176ab653e89f40",
-      "name": "Legacy FRAX (bsc)",
-      "pct": 0.2653285215727357,
+      "sourceKey": "frax-balance-sheet:arbitrum:0x17fc002b466eec40dae837fc4be5c67993ddbd6f",
+      "name": "Legacy FRAX (arbitrum)",
+      "pct": 0.6337103966024524,
       "risk": "very-high",
       "assetClass": "stablecoin",
       "issuerOrObligor": "Frax Protocol",
@@ -268,7 +167,7 @@
     {
       "sourceKey": "frax-balance-sheet:avalanche:0xd24c2ad096400b6fbcd2ad8b24e7acbc21a1da64",
       "name": "Legacy FRAX (avalanche)",
-      "pct": 0.20920685257525173,
+      "pct": 0.5121477365482325,
       "risk": "very-high",
       "assetClass": "stablecoin",
       "issuerOrObligor": "Frax Protocol",
@@ -280,27 +179,9 @@
       "liquidityHorizon": "one-day"
     },
     {
-      "sourceKey": "frax-balance-sheet:reusd",
-      "name": "reUSD",
-      "pct": 0.20211951330997907,
-      "risk": "medium",
-      "coinId": "reusd-resupply",
-      "depType": "collateral",
-      "assetClass": "hedged-crypto",
-      "issuerOrObligor": "Resupply Protocol",
-      "riskFactors": [
-        "market",
-        "basis",
-        "counterparty",
-        "custody",
-        "liquidity"
-      ],
-      "liquidityHorizon": "one-day"
-    },
-    {
       "sourceKey": "frax-balance-sheet:lzfrxeth",
       "name": "lzfrxETH",
-      "pct": 0.18455943055371124,
+      "pct": 0.48425548151624737,
       "risk": "medium",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Frax Protocol and LayerZero messaging",
@@ -316,7 +197,7 @@
     {
       "sourceKey": "frax-balance-sheet:wfrxeth",
       "name": "wfrxETH",
-      "pct": 0.16422871810835005,
+      "pct": 0.416044534484179,
       "risk": "medium",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Frax Protocol",
@@ -331,7 +212,7 @@
     {
       "sourceKey": "frax-balance-sheet:usdc",
       "name": "USDC (Circle)",
-      "pct": 0.1624307611716463,
+      "pct": 0.3941498355989215,
       "risk": "low",
       "coinId": "usdc-circle",
       "depType": "collateral",
@@ -345,23 +226,9 @@
       "liquidityHorizon": "immediate"
     },
     {
-      "sourceKey": "frax-balance-sheet:optimism:0x2e3d870790dc77a83dd1d18184acc7439a53f475",
-      "name": "Legacy FRAX (optimism)",
-      "pct": 0.1381945554509905,
-      "risk": "very-high",
-      "assetClass": "stablecoin",
-      "issuerOrObligor": "Frax Protocol",
-      "riskFactors": [
-        "smart-contract",
-        "liquidity",
-        "custody"
-      ],
-      "liquidityHorizon": "one-day"
-    },
-    {
       "sourceKey": "frax-balance-sheet:usds",
       "name": "USDS",
-      "pct": 0.13181295146773184,
+      "pct": 0.3640696214261243,
       "risk": "low",
       "coinId": "usds-sky",
       "depType": "collateral",
@@ -378,7 +245,7 @@
     {
       "sourceKey": "frax-balance-sheet:lzsfrxeth",
       "name": "lzsfrxETH",
-      "pct": 0.1316519909168269,
+      "pct": 0.34590815287390836,
       "risk": "medium",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Frax Protocol and LayerZero messaging",
@@ -392,9 +259,23 @@
       "liquidityHorizon": "one-day"
     },
     {
+      "sourceKey": "frax-balance-sheet:optimism:0x2e3d870790dc77a83dd1d18184acc7439a53f475",
+      "name": "Legacy FRAX (optimism)",
+      "pct": 0.34218521627363213,
+      "risk": "very-high",
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "Frax Protocol",
+      "riskFactors": [
+        "smart-contract",
+        "liquidity",
+        "custody"
+      ],
+      "liquidityHorizon": "one-day"
+    },
+    {
       "sourceKey": "frax-balance-sheet:fantom:0xdc301622e621166bd8e82f2ca0a26c13ad0be355",
       "name": "Legacy FRAX (fantom)",
-      "pct": 0.1219333031761101,
+      "pct": 0.3008454698744401,
       "risk": "very-high",
       "assetClass": "stablecoin",
       "issuerOrObligor": "Frax Protocol",
@@ -408,7 +289,7 @@
     {
       "sourceKey": "frax-balance-sheet:weth",
       "name": "WETH",
-      "pct": 0.11823011728856073,
+      "pct": 0.2979449823304456,
       "risk": "very-low",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Wrapped Ether contract",
@@ -421,9 +302,17 @@
       "liquidityHorizon": "immediate"
     },
     {
+      "name": "Unmapped balance-sheet assets",
+      "pct": 0.2975410900836909,
+      "risk": "high",
+      "sourceKey": "frax-balance-sheet:unknown",
+      "unclassifiedResidual": true,
+      "residualReason": "insufficient-evidence"
+    },
+    {
       "sourceKey": "frax-balance-sheet:polygon:0x45c32fa6df82ead1e2ef74d17b76547eddfaff89",
       "name": "Legacy FRAX (polygon)",
-      "pct": 0.1145366407216288,
+      "pct": 0.2804935262434111,
       "risk": "very-high",
       "assetClass": "stablecoin",
       "issuerOrObligor": "Frax Protocol",
@@ -437,7 +326,7 @@
     {
       "sourceKey": "frax-balance-sheet:crv",
       "name": "CRV",
-      "pct": 0.10552939616683887,
+      "pct": 0.26648722528246654,
       "risk": "very-high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Curve DAO",
@@ -451,7 +340,7 @@
     {
       "sourceKey": "frax-balance-sheet:fpi",
       "name": "FPI",
-      "pct": 0.08046630340150263,
+      "pct": 0.1951076782568972,
       "risk": "medium",
       "assetClass": "stablecoin",
       "issuerOrObligor": "Frax Protocol",
@@ -464,17 +353,9 @@
       "liquidityHorizon": "one-day"
     },
     {
-      "sourceKey": "frax-balance-sheet:crvusd",
-      "name": "sfrxUSD/scrvUSD Curve LP",
-      "pct": 0.06018500450730511,
-      "risk": "medium",
-      "assetClass": "protocol-position",
-      "issuerOrObligor": "Curve Finance"
-    },
-    {
       "sourceKey": "frax-balance-sheet:wbnb",
       "name": "WBNB",
-      "pct": 0.04832877585275637,
+      "pct": 0.11749136589728809,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "BNB Chain WBNB contract",
@@ -485,36 +366,6 @@
         "smart-contract"
       ],
       "liquidityHorizon": "immediate"
-    },
-    {
-      "sourceKey": "frax-balance-sheet:ausd",
-      "name": "AUSD (Agora Dollar)",
-      "pct": 0.04020045115744069,
-      "risk": "low",
-      "assetClass": "stablecoin",
-      "issuerOrObligor": "Agora"
-    },
-    {
-      "sourceKey": "frax-balance-sheet:wavax",
-      "name": "WAVAX",
-      "pct": 0.03406222712975798,
-      "risk": "high",
-      "assetClass": "cryptoasset",
-      "issuerOrObligor": "Avalanche wrapped AVAX contract"
-    },
-    {
-      "sourceKey": "frax-balance-sheet:cvxcrv",
-      "name": "cvxCRV",
-      "pct": 0.03353910111670645,
-      "risk": "very-high",
-      "assetClass": "protocol-position",
-      "issuerOrObligor": "Convex Finance and Curve DAO",
-      "riskFactors": [
-        "market",
-        "liquidity",
-        "smart-contract"
-      ],
-      "liquidityHorizon": "one-day"
     },
     {
       "name": "axlUSDC (RA LP #36)",
@@ -531,31 +382,88 @@
       ],
       "liquidityHorizon": "unknown",
       "sourceKey": "frax-balance-sheet:axlusdc",
-      "pct": 0.033369338489376885
+      "pct": 0.09803811666573509
+    },
+    {
+      "sourceKey": "frax-balance-sheet:cvxcrv",
+      "name": "cvxCRV",
+      "pct": 0.09377623446409006,
+      "risk": "very-high",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Convex Finance and Curve DAO",
+      "riskFactors": [
+        "market",
+        "liquidity",
+        "smart-contract"
+      ],
+      "liquidityHorizon": "one-day"
+    },
+    {
+      "sourceKey": "frax-balance-sheet:wavax",
+      "name": "WAVAX",
+      "pct": 0.08317191927881946,
+      "risk": "high",
+      "assetClass": "cryptoasset",
+      "issuerOrObligor": "Avalanche wrapped AVAX contract"
+    },
+    {
+      "sourceKey": "frax-balance-sheet:wtgxx",
+      "name": "WTGXX (WisdomTree Government Money Market)",
+      "pct": 0.06285404234581679,
+      "risk": "low",
+      "coinId": "wtgxx-wisdomtree",
+      "depType": "collateral",
+      "assetClass": "money-market-fund",
+      "issuerOrObligor": "WisdomTree Government Money Market Fund",
+      "riskFactors": [
+        "counterparty",
+        "duration",
+        "liquidity",
+        "custody"
+      ],
+      "liquidityHorizon": "one-day"
     },
     {
       "sourceKey": "frax-balance-sheet:op",
       "name": "OP",
-      "pct": 0.02208662601649722,
+      "pct": 0.05382181351537965,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Optimism"
     },
     {
+      "sourceKey": "frax-balance-sheet:axlfrxeth",
+      "name": "axlfrxETH",
+      "pct": 0.04696677242315539,
+      "risk": "medium",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Axelar Gateway frxETH representation and Frax Protocol"
+    },
+    {
       "sourceKey": "frax-balance-sheet:wpol",
       "name": "WPOL",
-      "pct": 0.019342536442647933,
+      "pct": 0.04482183407669366,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Polygon wrapped POL contract"
     },
     {
-      "sourceKey": "frax-balance-sheet:axlfrxeth",
-      "name": "axlfrxETH",
-      "pct": 0.017899920880673104,
-      "risk": "medium",
-      "assetClass": "protocol-position",
-      "issuerOrObligor": "Axelar Gateway frxETH representation and Frax Protocol"
+      "sourceKey": "frax-balance-sheet:ustb",
+      "name": "USTB (Superstate tokenized T-bills)",
+      "pct": 0.02569593984912566,
+      "risk": "low",
+      "coinId": "ustb-superstate",
+      "depType": "collateral",
+      "assetClass": "fund-share",
+      "issuerOrObligor": "Invesco Short Duration U.S. Government Securities Fund",
+      "riskFactors": [
+        "counterparty",
+        "duration",
+        "liquidity",
+        "custody",
+        "smart-contract"
+      ],
+      "liquidityHorizon": "one-day"
     },
     {
       "name": "DAI (sDAI in Curve/Convex and Balancer)",
@@ -572,12 +480,12 @@
       ],
       "liquidityHorizon": "unknown",
       "sourceKey": "frax-balance-sheet:dai",
-      "pct": 0.009139129658647107
+      "pct": 0.020745238760165912
     },
     {
       "sourceKey": "frax-balance-sheet:the",
       "name": "THE",
-      "pct": 0.005320724503641122,
+      "pct": 0.014203137245573778,
       "risk": "very-high",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Thena vote escrow",
@@ -586,7 +494,7 @@
     {
       "sourceKey": "frax-balance-sheet:sdt",
       "name": "SDT",
-      "pct": 0.005160660370821006,
+      "pct": 0.010086037080314088,
       "risk": "very-high",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Stake DAO vote escrow"
@@ -594,7 +502,7 @@
     {
       "sourceKey": "frax-balance-sheet:boba:0x7562f525106f5d54e891e005867bf489b5988cd9",
       "name": "Legacy FRAX (boba)",
-      "pct": 0.003926374215031857,
+      "pct": 0.009524325063283948,
       "risk": "very-high",
       "assetClass": "stablecoin",
       "issuerOrObligor": "Frax Protocol",
@@ -606,9 +514,27 @@
       "liquidityHorizon": "one-day"
     },
     {
+      "sourceKey": "frax-balance-sheet:buidl",
+      "name": "BUIDL (BlackRock tokenized T-bills)",
+      "pct": 0.009441154600762891,
+      "risk": "low",
+      "coinId": "buidl-blackrock",
+      "depType": "collateral",
+      "assetClass": "fund-share",
+      "issuerOrObligor": "BlackRock USD Institutional Digital Liquidity Fund",
+      "riskFactors": [
+        "counterparty",
+        "duration",
+        "liquidity",
+        "custody",
+        "smart-contract"
+      ],
+      "liquidityHorizon": "one-day"
+    },
+    {
       "sourceKey": "frax-balance-sheet:zksync:0xb4c1544cb4163f4c2eca1ae9ce999f63892d912a",
       "name": "Legacy FRAX (zksync)",
-      "pct": 0.0033903651871003116,
+      "pct": 0.008913606060625839,
       "risk": "very-high",
       "assetClass": "stablecoin",
       "issuerOrObligor": "Frax Protocol",
@@ -622,11 +548,28 @@
     {
       "sourceKey": "frax-balance-sheet:polygon-zkevm:0xff8544fed5379d9ffa8d47a74ce6b91e632ac44d",
       "name": "Legacy FRAX (polygon-zkevm)",
-      "pct": 0.002165249577114417,
+      "pct": 0.005252311594912124,
       "risk": "very-high",
       "assetClass": "stablecoin",
       "issuerOrObligor": "Frax Protocol",
       "riskFactors": [
+        "smart-contract",
+        "liquidity",
+        "custody"
+      ],
+      "liquidityHorizon": "one-day"
+    },
+    {
+      "sourceKey": "frax-balance-sheet:sfrxusd",
+      "name": "sfrxUSD",
+      "pct": 0.004635152477037031,
+      "risk": "low",
+      "coinId": "sfrxusd-frax",
+      "depType": "collateral",
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "Frax Protocol",
+      "riskFactors": [
+        "counterparty",
         "smart-contract",
         "liquidity",
         "custody"
@@ -636,7 +579,7 @@
     {
       "sourceKey": "frax-balance-sheet:aurora:0xe4b9e004389d91e4134a28f19bd833cba1d994b6",
       "name": "Legacy FRAX (aurora)",
-      "pct": 0.0016615887847089095,
+      "pct": 0.004030566329232625,
       "risk": "very-high",
       "assetClass": "stablecoin",
       "issuerOrObligor": "Frax Protocol",
@@ -648,9 +591,17 @@
       "liquidityHorizon": "one-day"
     },
     {
+      "sourceKey": "frax-balance-sheet:ausd",
+      "name": "AUSD (Agora Dollar)",
+      "pct": 0.003798538456017932,
+      "risk": "low",
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "Agora"
+    },
+    {
       "sourceKey": "frax-balance-sheet:stkaave",
       "name": "stkAAVE",
-      "pct": 0.0016149803888758825,
+      "pct": 0.0036819691355771344,
       "risk": "very-high",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Aave Safety Module"
@@ -658,7 +609,7 @@
     {
       "sourceKey": "frax-balance-sheet:bnb",
       "name": "BNB",
-      "pct": 0.0005397195678890196,
+      "pct": 0.001311053442204075,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "BNB Chain"
@@ -666,7 +617,7 @@
     {
       "sourceKey": "frax-balance-sheet:ram",
       "name": "RAM",
-      "pct": 0.00044747463330709736,
+      "pct": 0.001007486245603591,
       "risk": "very-high",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Ramses vote escrow",
@@ -675,7 +626,7 @@
     {
       "sourceKey": "frax-balance-sheet:avax",
       "name": "AVAX",
-      "pct": 0.00011127008116221871,
+      "pct": 0.00027690917055763343,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Avalanche"
@@ -683,7 +634,7 @@
     {
       "sourceKey": "frax-balance-sheet:zz",
       "name": "ZZ",
-      "pct": 0.0001016964061941942,
+      "pct": 0.00026851817922766237,
       "risk": "very-high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "ZigZagToken (Ethereum 0xc91a71a1ffa3d8b22ba615ba1b9c01b2bbbf55ad)"
@@ -691,7 +642,7 @@
     {
       "sourceKey": "frax-balance-sheet:matic",
       "name": "MATIC",
-      "pct": 0.00007892194304857441,
+      "pct": 0.00017542377802171115,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Polygon"
@@ -699,15 +650,32 @@
     {
       "sourceKey": "frax-balance-sheet:uscc",
       "name": "USCC (Superstate crypto arbitrage)",
-      "pct": 0.000043347458060981645,
+      "pct": 0.00010508119776780188,
       "risk": "medium",
       "assetClass": "fund-share",
       "issuerOrObligor": "Bitwise Crypto Carry Fund"
     },
     {
+      "name": "USDT",
+      "risk": "low",
+      "coinId": "usdt-tether",
+      "depType": "collateral",
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "Tether (USDT) via Curve Finance liquidity pool",
+      "riskFactors": [
+        "credit",
+        "liquidity",
+        "counterparty",
+        "smart-contract"
+      ],
+      "liquidityHorizon": "unknown",
+      "sourceKey": "frax-balance-sheet:usdt",
+      "pct": 0.00008869746684390199
+    },
+    {
       "sourceKey": "frax-balance-sheet:multi",
       "name": "MULTI",
-      "pct": 0.000024056856368536334,
+      "pct": 0.00006270275458159636,
       "risk": "very-high",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Multichain vote escrow"
@@ -715,7 +683,7 @@
     {
       "sourceKey": "frax-balance-sheet:chr",
       "name": "CHR",
-      "pct": 0.000009552351574068385,
+      "pct": 0.000024388062185283386,
       "risk": "very-high",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Chronos vote escrow"
@@ -735,29 +703,15 @@
       ],
       "liquidityHorizon": "immediate",
       "sourceKey": "frax-balance-sheet:sdai",
-      "pct": 0.0000069052671843053445
+      "pct": 0.0000167675475392515
     },
     {
       "sourceKey": "frax-balance-sheet:zk",
       "name": "ZK",
-      "pct": 0.0000032677316256901746,
+      "pct": 0.000008100739583746596,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "ZKsync"
-    },
-    {
-      "sourceKey": "frax-balance-sheet:usdb",
-      "name": "USDB (Bridge)",
-      "pct": 0.0000014389821288013733,
-      "risk": "low",
-      "assetClass": "stablecoin",
-      "issuerOrObligor": "Bridge and underlying reserve counterparties",
-      "riskFactors": [
-        "counterparty",
-        "smart-contract",
-        "custody"
-      ],
-      "liquidityHorizon": "unknown"
     },
     {
       "name": "PYUSD",
@@ -773,7 +727,7 @@
       ],
       "liquidityHorizon": "immediate",
       "sourceKey": "frax-balance-sheet:pyusd",
-      "pct": 0.0000000017542459787948494
+      "pct": 4.257898218080622e-9
     },
     {
       "sourceKey": "frax-balance-sheet:frax",
@@ -800,10 +754,18 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-12-06",
-    "reviewer": "Unknown-wave W1R53 classification; W2R28 issuer identities; W3R04 pinned VELO, THE and RAM lock liquidity; #2150 contract identity and denominator reconciliation; W2B-RESV-SLICE-1 keyed stablecoin row completion 2026-12-06",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos Legacy FRAX balance-sheet recapture 2026-12-24; Unknown-wave W1R53 classification; W2R28 issuer identities; W3R04 pinned VELO, THE and RAM lock liquidity; #2150 contract identity and denominator reconciliation; W2B-RESV-SLICE-1 keyed stablecoin row completion 2026-12-06",
     "confidence": "verified",
     "sources": [
+      {
+        "label": "Frax Legacy FRAX balance-sheet API, source as of 2026-12-24T10:23:47Z (totalAssets $105,919,248.47), observed 2026-12-24",
+        "url": "https://api.frax.finance/v2/lfrax/balance-sheet/latest"
+      },
+      {
+        "label": "Ethereum block 26699618 (2026-12-24T10:23:47Z), pinned cross-check of the largest rows",
+        "url": "https://etherscan.io/block/26699618"
+      },
       {
         "label": "Frax balance-sheet API, source as of 2026-11-20T00:43:47Z, observed 2026-11-20",
         "url": "https://api.frax.finance/v2/frax/balance-sheet/latest"
@@ -885,103 +847,103 @@
         "url": "https://api.frax.finance/v2/frax/balance-sheet/latest"
       }
     ],
-    "rationale": "Re-verified 2026-12-06 against the live Frax balance-sheet API (production adapter capture 2026-12-06T20:13:56Z; independent HTTP 200 re-read with asOfTimestamp 2026-12-06T20:43:47Z and totalAssets $257,130,221.52). The adapter now maps every positive source row to a keyed token, so the former 'Other reported Frax assets' insufficient-evidence remainder is withdrawn and replaced by the keyed rows it stood for: USDT (Curve LP) 0.33745361383546235%, axlUSDC (RA LP #36) 0.033369338489376885%, DAI (sDAI in Curve/Convex and Balancer) 0.009139129658647107%, sDAI 0.0000069052671843053445% and PYUSD 0.0000000017542459787948494%, each linked to its tracked stablecoin while classifying the LP-intermediated USDT, axlUSDC, and DAI rows as protocol-position with unknown liquidityHorizon because intervening LP/bridge exit timing is not established for the full grouped rows. All other keyed rows keep their reviewed identities, classes, liquidity tiers and pinned lock research, with weights re-measured to this capture: WTGXX 26.437351091677293%, frxUSD 15.033286552241426%, sFRAX 14.617687590702788%, Legacy FRAX (ethereum) 14.46486167213427%, sfrxUSD 12.278158475023682%, BUIDL 6.198605998265219%, USDe 2.7929125670919226% and USTB 1.7812785172124597%. Own-liability self-reserve dispositions for the Legacy FRAX deployments, sFRAX and LFRAX are re-indexed to this row order at their measured weights; FRAX and the locked VELO veNFT remain keyed zero-percent identity rows because the adapter omits zero-value keys. No favorable re-dating is applied to any standing claim: only this dated issuer capture moves compositionAsOf. Prior review (2026-11-20 and earlier, retained as history): The corrected issuer asset rows sum to totalAssets within source rounding. The mixed FRAX ticker includes $4,179,456.67 of frxUSD on Fraxtal (0xfc00000000000000000000000000000000000001). That amount joins the frxUSD row. Legacy FRAX uses one source key per verified chain and token contract. Legacy FRAX is 15.2369%, sFRAX is 14.2856%, and bridged LFRAX is 0.7391%. FPI is a distinct token. Its dependency-cycle disposition remains independent of own-liability treatment. The prior report returned errors for the Ethereum and Polygon zkEVM Ferries. The corrected rows agree with balanceOf reads of 7,085.77478002 FRAX at Ethereum block 26452796 and 5,603.41599996 FRAX at Polygon zkEVM block 33391890. Exact-key metadata for older live observations remains available. The earlier locked-position research stays scoped to its original pins. W3R04 fetched the 2026-10-04T23:23:47Z API position census and pinned exact escrow state: Velodrome V2 NFT 4976 at Optimism 157779268 is normal, non-permanent, voted and locked until 2028-11-16; Thena NFT 20521 at BSC 125766088 is voted, unattached and locked until 2027-01-28; at Arbitrum 511756169, Ramses NFT 14 is voted with two attachments and expires 2027-03-11, while NFT 1906 is not voted with zero attachments and expires 2027-04-15. Ramses EIP-1967 implementation matches the verified implementation source. The exact withdrawal code requires expiry and clearing vote/attachment restrictions. Every inventoried position in each of these three source-keyed slices is locked beyond seven days, so only the adverse over-seven-days liquidity tier is authored; it is not a promise of realization at expiry or proof of an NFT secondary-market buyer. Other whole-position liquidation routes remain unresolved; no scalar maturity or immediate liquidity is inferred.",
-    "compositionBasis": "Frax issuer balance sheet as of 2026-12-06T20:13:56Z (production adapter capture). Net issuer USD row values by chain and token contract divided by totalAssets of $257,130,221.52 (independent re-read asOfTimestamp 2026-12-06T20:43:47Z). Every positive source row maps to a keyed token.",
-    "compositionAsOf": "2026-12-06",
+    "rationale": "Frax publishes a separate balance sheet for Legacy FRAX. This capture replaces the earlier reading of Frax's combined sheet, whose WTGXX, BUIDL, USTB and Erebor Bank rows are mostly frxUSD reserves. As of 2026-12-24T10:23:47Z the Legacy FRAX sheet lists $105,919,248.47 of assets against $121,370,528.36 of liabilities. Claims on FRAX itself lead the book: Legacy FRAX on Ethereum 35.8507%, sFRAX 35.4870% and LFRAX 1.8336%. The largest other rows are frxUSD 9.6389% and USDe 6.1005%. Two RPC operators at the sheet's own Ethereum block 26699618 returned the same quantities as the issuer: 32550927.989188964 sFRAX of Compound collateral, 8079964.383427016 FRAX held directly by 0xB1748C79709f4Ba2Dd82834B8c82D4a505003f27 and 66574.529285579 WTGXX. That Compound position also owes 20001213.67 USDT, which the sheet lists as a liability. All 19 reviewed Fraxferry rows appear once each on the new sheet. FRAX and the locked VELO veNFT stay as keyed zero-percent identity rows. Prior captures of the combined sheet (2026-12-06 and earlier) are superseded. The locked-position research below keeps its original pins. W3R04 fetched the 2026-10-04T23:23:47Z API position census and pinned exact escrow state: Velodrome V2 NFT 4976 at Optimism 157779268 is normal, non-permanent, voted and locked until 2028-11-16; Thena NFT 20521 at BSC 125766088 is voted, unattached and locked until 2027-01-28; at Arbitrum 511756169, Ramses NFT 14 is voted with two attachments and expires 2027-03-11, while NFT 1906 is not voted with zero attachments and expires 2027-04-15. Ramses EIP-1967 implementation matches the verified implementation source. The exact withdrawal code requires expiry and clearing vote/attachment restrictions. Every inventoried position in each of these three source-keyed slices is locked beyond seven days, so only the adverse over-seven-days liquidity tier is authored; it is not a promise of realization at expiry or proof of an NFT secondary-market buyer. Other whole-position liquidation routes remain unresolved; no scalar maturity or immediate liquidity is inferred.",
+    "compositionBasis": "Frax issuer balance sheet for Legacy FRAX as of 2026-12-24T10:23:47Z. Net issuer USD row values by chain and token contract divided by totalAssets of $105,919,248.47.",
+    "compositionAsOf": "2026-12-24",
     "scope": "full-composition",
-    "knownUnknownExposure": "Every positive source category is keyed and named; no unreviewed remainder remains in this capture. Older ticker-only FRAX snapshots cannot identify the legacy and frxUSD split.",
-    "knownUnknownExposurePct": 0,
+    "knownUnknownExposure": "sFRAX held in Fraxferry contracts on Arbitrum, BSC, Optimism and Polygon zkEVM uses bridged token contracts outside the reviewed FRAX deployment list.",
+    "knownUnknownExposurePct": 0.2975410900836909,
     "nonLinkDispositions": [
       {
         "disposition": "self-reserve",
         "ownLiability": true,
-        "rationale": "At Ethereum block 26452796, sFRAX asset() returned Legacy FRAX 0x853d955acef822db058eb8505911ed77f175b99e. The issuer's Compound collateral and direct share balances match pinned reads.",
-        "reserveIndex": 2,
-        "reserveName": "sFRAX",
-        "pct": 14.617687590702788
+        "rationale": "The issuer reports this portion against the verified Legacy FRAX deployment ethereum:0x853d955acef822db058eb8505911ed77f175b99e.",
+        "reserveIndex": 0,
+        "reserveName": "Legacy FRAX (ethereum)",
+        "pct": 35.85068042778563
       },
       {
         "disposition": "self-reserve",
         "ownLiability": true,
-        "rationale": "The issuer reports this portion against the verified Legacy FRAX deployment ethereum:0x853d955acef822db058eb8505911ed77f175b99e.",
-        "reserveIndex": 3,
-        "reserveName": "Legacy FRAX (ethereum)",
-        "pct": 14.46486167213427
-      },
-      {
-        "reserveIndex": 8,
-        "reserveName": "EREBOR_USD (Erebor Bank frxUSD reserve account)",
-        "pct": 0.7806008901682052,
-        "disposition": "untracked-exogenous-asset",
-        "rationale": "Erebor Bank deposit account holding frxUSD reserve cash; a banking relationship, not a holding of the frxUSD token itself."
+        "rationale": "At Ethereum block 26452796, sFRAX asset() returned Legacy FRAX 0x853d955acef822db058eb8505911ed77f175b99e. The issuer's Compound collateral and direct share balances match pinned reads.",
+        "reserveIndex": 1,
+        "reserveName": "sFRAX",
+        "pct": 35.48696708445015
       },
       {
         "disposition": "self-reserve",
         "ownLiability": true,
         "rationale": "The issuer's Fraxtal bridge roster maps 0xff000000000000000000000000000000000001fd to Ethereum Legacy FRAX. The Fraxtal balance and LFRAX token identity were verified at block 44162358.",
-        "reserveIndex": 9,
+        "reserveIndex": 4,
         "reserveName": "LFRAX",
-        "pct": 0.7559009418036587
-      },
-      {
-        "disposition": "self-reserve",
-        "ownLiability": true,
-        "rationale": "The issuer reports this portion against the verified Legacy FRAX deployment arbitrum:0x17fc002b466eec40dae837fc4be5c67993ddbd6f.",
-        "reserveIndex": 15,
-        "reserveName": "Legacy FRAX (arbitrum)",
-        "pct": 0.2687822289289435
+        "pct": 1.83361184927762
       },
       {
         "disposition": "self-reserve",
         "ownLiability": true,
         "rationale": "The issuer reports this portion against the verified Legacy FRAX deployment bsc:0x90c97f71e18723b0cf0dfa30ee176ab653e89f40.",
-        "reserveIndex": 16,
+        "reserveIndex": 9,
         "reserveName": "Legacy FRAX (bsc)",
-        "pct": 0.2653285215727357
+        "pct": 0.6436956295934139
+      },
+      {
+        "disposition": "self-reserve",
+        "ownLiability": true,
+        "rationale": "The issuer reports this portion against the verified Legacy FRAX deployment arbitrum:0x17fc002b466eec40dae837fc4be5c67993ddbd6f.",
+        "reserveIndex": 10,
+        "reserveName": "Legacy FRAX (arbitrum)",
+        "pct": 0.6337103966024524
       },
       {
         "disposition": "self-reserve",
         "ownLiability": true,
         "rationale": "The issuer reports this portion against the verified Legacy FRAX deployment avalanche:0xd24c2ad096400b6fbcd2ad8b24e7acbc21a1da64.",
-        "reserveIndex": 17,
+        "reserveIndex": 11,
         "reserveName": "Legacy FRAX (avalanche)",
-        "pct": 0.20920685257525173
+        "pct": 0.5121477365482325
       },
       {
         "disposition": "self-reserve",
         "ownLiability": true,
         "rationale": "The issuer reports this portion against the verified Legacy FRAX deployment optimism:0x2e3d870790dc77a83dd1d18184acc7439a53f475.",
-        "reserveIndex": 22,
+        "reserveIndex": 17,
         "reserveName": "Legacy FRAX (optimism)",
-        "pct": 0.1381945554509905
+        "pct": 0.34218521627363213
       },
       {
         "disposition": "self-reserve",
         "ownLiability": true,
         "rationale": "The issuer reports this portion against the verified Legacy FRAX deployment fantom:0xdc301622e621166bd8e82f2ca0a26c13ad0be355.",
-        "reserveIndex": 25,
+        "reserveIndex": 18,
         "reserveName": "Legacy FRAX (fantom)",
-        "pct": 0.1219333031761101
+        "pct": 0.3008454698744401
+      },
+      {
+        "disposition": "insufficient-evidence",
+        "rationale": "The issuer lists sFRAX held in Fraxferry contracts on Arbitrum, BSC, Optimism and Polygon zkEVM. These bridged token contracts are not in the reviewed list of FRAX deployments, so the row stays unclassified.",
+        "reserveIndex": 20,
+        "reserveName": "Unmapped balance-sheet assets",
+        "pct": 0.2975410900836909
       },
       {
         "disposition": "self-reserve",
         "ownLiability": true,
         "rationale": "The issuer reports this portion against the verified Legacy FRAX deployment polygon:0x45c32fa6df82ead1e2ef74d17b76547eddfaff89.",
-        "reserveIndex": 27,
+        "reserveIndex": 21,
         "reserveName": "Legacy FRAX (polygon)",
-        "pct": 0.1145366407216288
+        "pct": 0.2804935262434111
       },
       {
-        "reserveIndex": 29,
+        "reserveIndex": 23,
         "reserveName": "FPI",
-        "pct": 0.08046630340150263,
+        "pct": 0.1951076782568972,
         "disposition": "self-reserve",
         "rationale": "FPI is a Frax-ecosystem stablecoin genesis-collateralized by FRAX itself; promoting FRAX's FPI balance-sheet holding to a dependency edge would close a circular FRAX<->FPI path."
       },
       {
-        "reserveIndex": 31,
+        "reserveIndex": 24,
         "reserveName": "WBNB",
-        "pct": 0.04832877585275637,
+        "pct": 0.11749136589728809,
         "disposition": "untracked-exogenous-asset",
         "rationale": "WBNB is an identified wrapped BNB cryptoasset held on the Frax balance sheet, not a tracked stablecoin dependency."
       },
@@ -989,43 +951,33 @@
         "disposition": "self-reserve",
         "ownLiability": true,
         "rationale": "The issuer reports this portion against the verified Legacy FRAX deployment boba:0x7562f525106f5d54e891e005867bf489b5988cd9.",
-        "reserveIndex": 42,
+        "reserveIndex": 36,
         "reserveName": "Legacy FRAX (boba)",
-        "pct": 0.003926374215031857
+        "pct": 0.009524325063283948
       },
       {
         "disposition": "self-reserve",
         "ownLiability": true,
         "rationale": "The issuer reports this portion against the verified Legacy FRAX deployment zksync:0xb4c1544cb4163f4c2eca1ae9ce999f63892d912a.",
-        "reserveIndex": 43,
+        "reserveIndex": 38,
         "reserveName": "Legacy FRAX (zksync)",
-        "pct": 0.0033903651871003116
+        "pct": 0.008913606060625839
       },
       {
         "disposition": "self-reserve",
         "ownLiability": true,
         "rationale": "The Polygon zkEVM Ferry holds the bridged Legacy FRAX contract at 0xff8544fed5379d9ffa8d47a74ce6b91e632ac44d. Its 5,603.41599996 FRAX balance at block 33391890 matches the corrected issuer row.",
-        "reserveIndex": 44,
+        "reserveIndex": 39,
         "reserveName": "Legacy FRAX (polygon-zkevm)",
-        "pct": 0.002165249577114417
+        "pct": 0.005252311594912124
       },
       {
         "disposition": "self-reserve",
         "ownLiability": true,
         "rationale": "The issuer reports this portion against the verified Legacy FRAX deployment aurora:0xe4b9e004389d91e4134a28f19bd833cba1d994b6.",
-        "reserveIndex": 45,
+        "reserveIndex": 41,
         "reserveName": "Legacy FRAX (aurora)",
-        "pct": 0.0016615887847089095
-      },
-      {
-        "reserveIndex": 57,
-        "reserveName": "USDB (Bridge)",
-        "pct": 0.0000014389821288013733,
-        "disposition": "untracked-exogenous-asset",
-        "rationale": "USDB is identified by the source but is outside the active scoring set.",
-        "candidateCoinIds": [
-          "usdb-bridge"
-        ]
+        "pct": 0.004030566329232625
       }
     ]
   },
@@ -1034,28 +986,20 @@
       {
         "name": "Frax Protocol on-chain treasury and AMO contracts",
         "role": "other"
-      },
-      {
-        "name": "BitGo Trust (Frax Inc's WTGXX trust account)",
-        "role": "custodian"
-      },
-      {
-        "name": "Erebor Bank (FBO frxUSD Stablecoin Reserve Account)",
-        "role": "bank"
       }
     ],
     "segregation": "unknown",
     "bankruptcyRemoteness": "unknown",
     "rehypothecation": "unknown",
-    "reviewedAt": "2026-10-01",
-    "reviewer": "Sol curation pass 2026-10-01 (CurA50FRAX)",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos Legacy FRAX balance-sheet recapture 2026-12-24",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Frax balance-sheet API, observation 2026-10-01T06:43:47Z",
-        "url": "https://api.frax.finance/v2/frax/balance-sheet/latest"
+        "label": "Frax Legacy FRAX balance-sheet API, observation 2026-12-24T10:23:47Z",
+        "url": "https://api.frax.finance/v2/lfrax/balance-sheet/latest"
       }
     ],
-    "uncertainty": "The issuer's balance sheet identifies on-chain treasury and AMO positions, WTGXX in Frax Inc's BitGo Trust account, and a segregated Erebor Bank account explicitly backing frxUSD. The bank account is indirect frxUSD reserve infrastructure, not evidence of a direct bank claim for legacy FRAX holders. Provider shares, portfolio-wide segregation, bankruptcy remoteness, and rehypothecation restrictions are not established. Tokenized-fund issuers have additional underlying custodians not exhaustively represented here. Source-scoped correction (2026-10-20): correct the institutional-regulated whole-book summary to mixed because the cited balance sheet evidences heterogeneous on-chain and off-chain custody. This grants no institutional tier, legal safeguard or current provider share; original October1 custody review and historical composition dates remain unchanged."
+    "uncertainty": "The Legacy FRAX sheet lists on-chain treasury and AMO positions, including a small amount of tokenized money-market and T-bill fund shares held on-chain. The BitGo Trust and Erebor Bank accounts named in the earlier review belong to frxUSD reserves and are not on this sheet. Fund issuers have their own custodians, which are not listed here, so the whole-book custody summary stays mixed. Segregation, bankruptcy remoteness and rehypothecation restrictions are not established."
   }
 }

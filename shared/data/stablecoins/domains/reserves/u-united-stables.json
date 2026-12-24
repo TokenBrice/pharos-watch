@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "USDC, USDT and USD1 stablecoins (individual and Binance-Peg weights undisclosed)",
-      "pct": 44.914639,
+      "pct": 48.575357,
       "risk": "medium",
       "assetClass": "stablecoin",
       "issuerOrObligor": "Issuers of the report's USDC, USDT and USD1 balances; Binance-Peg intermediary and individual issuer weights undisclosed",
@@ -12,7 +12,7 @@
     },
     {
       "name": "USD current-account balances and money market fund units (mix undisclosed)",
-      "pct": 24.926793,
+      "pct": 23.289219,
       "risk": "medium",
       "assetClass": "other",
       "issuerOrObligor": "Undisclosed banks, custodian and money market fund",
@@ -21,7 +21,7 @@
     },
     {
       "name": "Binance RWUSD principal-protected yield product",
-      "pct": 13.457246,
+      "pct": 12.551548,
       "risk": "high",
       "assetClass": "other",
       "issuerOrObligor": "Binance",
@@ -30,7 +30,7 @@
     },
     {
       "name": "Tokenised US Treasury fund units (fund identity undisclosed)",
-      "pct": 16.701321,
+      "pct": 15.583877,
       "risk": "medium",
       "assetClass": "fund-share",
       "issuerOrObligor": "Undisclosed tokenised US Treasury fund",
@@ -39,55 +39,51 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-20",
-    "reviewer": "FD24 bottom-up refinement 2026-10-20",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "United Stables September 30 2026 reserves report, report pages 1-2; Moore CPA Limited scanned assurance pages 1-5 (retrieved 2026-10-20)",
-        "url": "https://u.tech/assets/audit-report/USL%20-%20Assurance%20%26%20Reserves%20Report%20for%20Sep_08102026.pdf"
-      },
-      {
-        "label": "United Stables monthly independent report archive (retrieved 2026-10-20)",
+        "label": "United Stables Reserves Report as at October 31, 2026, with Moore CPA Limited assurance report signed November 13, 2026, scanned pages 1-5 read (report list, retrieved 2026-12-24; file SHA-256 4fa70cab086b5b74ffaf8de27c6b1b073235dd581a22370f57998793fa4626b9)",
         "url": "https://u.tech/transparency/audit-report/"
       },
       {
-        "label": "United Stables July 27 2026 governing reserve and redemption terms (retrieved 2026-10-20)",
+        "label": "United Stables governing reserve and redemption terms",
         "url": "https://u.tech/resources/legal-policy/terms/"
       }
     ],
-    "rationale": "The September 30 2026 report measures USD 1,511,117,427 reserves against 1,496,671,535 U, including Robinhood Chain. Four category amounts are stablecoins USD 678,712,943, cash and cash equivalents USD 376,673,120, Binance RWUSD USD 203,354,791 and tokenised US Treasury fund units USD 252,376,573. Percentages divide those exact amounts by the reported reserve total, rounded to six decimals; rounding totals 99.999999%. The stablecoin bucket includes USDC, USDT and USD1 plus Binance-Peg USDC/USDT without individual weights; no guessed dependency edges are authored. USD 667,722,196 of stablecoins and all RWUSD are held at an exchange. Cash-equivalent custody locations do not establish the split between deposits and money market fund units. RWUSD is a nontransferable Binance account balance redeemable for USDC subject to quotas and fees, not a claim on underlying assets; it is not classified as direct Treasury exposure. Fund units likewise are not directly held Treasury bills and the fund is unnamed. Moore provides ISAE 3000 limited assurance, not an audit opinion or assurance on future par values, liquidity, provider agreements or controls. Its daily MMF redemption and sub-90-day fund-holdings description does not establish a whole-basket hard maturity or stressed realization bound. This is a dated monthly composition, not a split of the newer aggregate-only live PoR endpoint.",
-    "compositionBasis": "September 30 2026 United Stables Reserves Report; exact category values divided by USD 1,511,117,427",
-    "compositionAsOf": "2026-09-30",
+    "rationale": "The October 31, 2026 report measures USD 1,624,772,697 of reserves against 1,606,644,735 U on BNB Smart Chain, Ethereum, Tron and Robinhood Chain. The four categories are stablecoins USD 789,239,139, cash and cash equivalents USD 378,396,865, Binance RWUSD USD 203,934,121 and tokenised US Treasury fund units USD 253,202,572. Percentages divide those amounts by the reported total, rounded to six decimals; rounding totals 100.000001%. The stablecoin bucket includes USDC, USDT and USD1 plus Binance-Peg USDC and USDT without individual weights, so no dependency edges are authored. USD 968,344,227 of the reserves, including USD 764,407,116 of stablecoins and all RWUSD, sat in the company's Binance accounts. Binance suspended withdrawals after a wallet incident on October 29 and resumed them in phases from November 1; the company reports withdrawing USD 50,000,500 before signing. RWUSD is a nontransferable Binance account balance redeemable for USDC subject to quotas and fees, not a claim on underlying assets. Fund units are not directly held Treasury bills and the report does not name the fund. Moore gives an unmodified ISAE 3000 limited-assurance conclusion, not an audit opinion, and no assurance on future par values, liquidity or Binance's ability to pay. The November 30 report is published without an accountant's conclusion, so it is not used here.",
+    "compositionBasis": "October 31, 2026 United Stables Reserves Report; exact category values divided by USD 1,624,772,697",
+    "compositionAsOf": "2026-10-31",
     "scope": "full-composition",
-    "knownUnknownExposure": "83.298678% remains unresolved for dependency allocation or asset-class lookthrough: stablecoin identities are named but individual and Binance-Peg weights are not; current-account versus MMF mix is not split; RWUSD is not a direct underlying-asset claim. The fund-share category is identified but its fund/provider and redemption bounds remain unknown. No category has a demonstrated full-scope liquidity or maturity maximum.",
-    "knownUnknownExposurePct": 83.298678,
+    "knownUnknownExposure": "84.416124% remains unresolved for dependency allocation or asset-class lookthrough: stablecoin identities are named but individual and Binance-Peg weights are not; current-account versus MMF mix is not split; RWUSD is not a direct underlying-asset claim. The fund-share category is identified but its fund/provider and redemption bounds remain unknown. No category has a demonstrated full-scope liquidity or maturity maximum.",
+    "knownUnknownExposurePct": 84.416124,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
         "reserveName": "USDC, USDT and USD1 stablecoins (individual and Binance-Peg weights undisclosed)",
-        "pct": 44.914639,
+        "pct": 48.575357,
         "disposition": "basket-needs-split",
         "rationale": "The report names USDC, USDT and USD1, including Binance-Peg USDC/USDT, but publishes no individual weights or exact wrapped-token exposures. No equal weighting or direct-token dependency is inferred."
       },
       {
         "reserveIndex": 1,
         "reserveName": "USD current-account balances and money market fund units (mix undisclosed)",
-        "pct": 24.926793,
+        "pct": 23.289219,
         "disposition": "basket-needs-split",
         "rationale": "The report combines current-account balances and MMF units. Custody-location amounts do not establish a complete instrument allocation."
       },
       {
         "reserveIndex": 2,
         "reserveName": "Binance RWUSD principal-protected yield product",
-        "pct": 13.457246,
+        "pct": 12.551548,
         "disposition": "insufficient-evidence",
         "rationale": "RWUSD is a nontransferable Binance account balance with quota- and fee-dependent USDC redemption, expressly not a claim on underlying assets. Neither a tracked stablecoin nor directly held Treasury collateral is established."
       },
       {
         "reserveIndex": 3,
         "reserveName": "Tokenised US Treasury fund units (fund identity undisclosed)",
-        "pct": 16.701321,
+        "pct": 15.583877,
         "disposition": "untracked-exogenous-asset",
         "rationale": "The reserve holds units of an unnamed Treasury fund, not direct Treasury bills or an identified tracked stablecoin. No specific fund identity is inferred."
       }
@@ -96,39 +92,55 @@
   "custodyProfile": {
     "providers": [
       {
-        "name": "Undisclosed accredited banking institutions",
+        "name": "BitGo Bank & Trust (money market fund shares and a deposit at Western Alliance Bank)",
+        "role": "custodian"
+      },
+      {
+        "name": "Singapore Gulf Bank",
         "role": "bank"
       },
       {
-        "name": "Undisclosed licensed and qualified digital-asset custodians",
-        "role": "custodian"
+        "name": "Banking Circle",
+        "role": "bank"
+      },
+      {
+        "name": "DK Bank",
+        "role": "bank"
       },
       {
         "name": "Ceffu (digital-asset custodian; MirrorX off-exchange settlement)",
         "role": "custodian"
+      },
+      {
+        "name": "Binance (exchange accounts and RWUSD)",
+        "role": "other"
+      },
+      {
+        "name": "Franklin Templeton (administrator of the money market fund account)",
+        "role": "other"
       }
     ],
     "segregation": "unknown",
     "bankruptcyRemoteness": "none",
     "rehypothecation": "unknown",
-    "reviewedAt": "2026-07-14",
-    "reviewer": "OpenAI Codex backing review",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "United Stables reserve disclosure",
-        "url": "https://u.tech/"
+        "label": "United Stables Reserves Report as at November 30, 2026, note 2 and management letter to Moore CPA Limited dated December 8, 2026 (report list, retrieved 2026-12-24; file SHA-256 207695d15fe4cc91192291b44fb170585bf8cf66502d73e1197796df1319ed07)",
+        "url": "https://u.tech/transparency/audit-report/"
       },
       {
-        "label": "United Stables terms and conditions",
-        "url": "https://u.tech/terms/"
+        "label": "United Stables terms and conditions, last updated November 16, 2026",
+        "url": "https://u.tech/resources/legal-policy/terms/"
       },
       {
         "label": "Ceffu custody and MirrorX announcement, February 25, 2026",
         "url": "https://www.ceffu.com/support/announcements/article/Ceffu-Selected-by-United-Stables-to-Provide-Custody-and-Off-Exchange-Settlement"
       }
     ],
-    "uncertainty": "The website describes segregated custody accounts, while the governing terms state that United Stables need not segregate reserves and that holders have no preferential, secured, or proprietary insolvency claim. Ceffu's February 25, 2026 announcement confirms digital-asset custody and MirrorX settlement, but does not disclose its share, the contracting Ceffu entity, or holder protections. Other provider identities, allocations, account terms, and rehypothecation restrictions are not disclosed.",
+    "uncertainty": "The provider names come from the November 30, 2026 report and its management letter, which carry no accountant's conclusion. The report groups balances by type of holder: USD 882,452,578 on exchange, USD 376,649,142 with the money market fund manager, USD 101,952,967 of cash with a custodian, USD 14,001,089 of stablecoins with a digital-asset custodian and USD 1,057,386 in banks. It does not split the bank total. The USD 253,920,254 of TBILL fund tokens sit in a wallet that the company controls. The letter says that USD 525,171,876 of the reserves, 32% of the total, sat in a Binance margin wallet on November 30, 2026, with no margin borrowing, leveraged position or pledge outstanding. It also says the reserves are in segregated accounts and not pledged or lent, but the terms call that segregation internal policy, not a trust, and give holders no preferential, secured or proprietary claim in insolvency. Assets subscribed to RWUSD become the property of Binance. Account terms and rehypothecation limits are not published.",
     "knownUnknownExposurePct": 100
   }
 }

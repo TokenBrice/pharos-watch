@@ -154,6 +154,22 @@ const mapUrl = (date = "2026-07-10") => `https://pharos.watch/safety-scores/map.
 const pngRes = () => new Response(new Uint8Array([0x89, 0x50, 0x4e, 0x47]), { status: 200, headers: { "Content-Type": "image/png" } });
 const deliverDaily = (db: D1Database) => deliverTelegramDigestEdition(db, creds, "daily:2026-07-10");
 
+async function expectPermanentFailure(db: D1Database, sqlite: DatabaseSync, errorClass: string) {
+  const fetchMock = mockFetch([], { requireMatch: true });
+
+  const result = await deliverDaily(db);
+
+  expect(result).toMatchObject({
+    outcome: "failed_permanent",
+    errorClass,
+  });
+  expect(loadEdition(sqlite)).toMatchObject({
+    state: "failed_permanent",
+    last_error_class: errorClass,
+  });
+  expect(fetchMock).not.toHaveBeenCalled();
+}
+
 describe("Telegram digest outbox", () => {
   it.each(["current", "previous", "legacy", "launch"] as const)("preserves later announcements with the %s finalizer/payload", async (mode) => {
     const { sqlite, db } = fixtures.open();
@@ -786,19 +802,7 @@ describe("Telegram digest outbox", () => {
         JSON.stringify(["USDT's Safety Score remains A."]),
         "daily:2026-07-10",
       );
-    const fetchMock = mockFetch([], { requireMatch: true });
-
-    const result = await deliverDaily(db);
-
-    expect(result).toMatchObject({
-      outcome: "failed_permanent",
-      errorClass: "unbound_safety_copy:safety-score",
-    });
-    expect(loadEdition(sqlite)).toMatchObject({
-      state: "failed_permanent",
-      last_error_class: "unbound_safety_copy:safety-score",
-    });
-    expect(fetchMock).not.toHaveBeenCalled();
+    await expectPermanentFailure(db, sqlite, "unbound_safety_copy:safety-score");
     expect(checkDigestSafetyContextForDelivery).not.toHaveBeenCalled();
   });
 
@@ -827,19 +831,7 @@ describe("Telegram digest outbox", () => {
       kind: "stale",
       reason: "identity-mismatch",
     });
-    const fetchMock = mockFetch([], { requireMatch: true });
-
-    const result = await deliverDaily(db);
-
-    expect(result).toMatchObject({
-      outcome: "failed_permanent",
-      errorClass: "stale_safety_identity:identity-mismatch",
-    });
-    expect(loadEdition(sqlite)).toMatchObject({
-      state: "failed_permanent",
-      last_error_class: "stale_safety_identity:identity-mismatch",
-    });
-    expect(fetchMock).not.toHaveBeenCalled();
+    await expectPermanentFailure(db, sqlite, "stale_safety_identity:identity-mismatch");
   });
 
   it.each([

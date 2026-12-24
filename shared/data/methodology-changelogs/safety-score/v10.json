@@ -1,5 +1,27 @@
 [
   {
+    "version": "10.71",
+    "title": "Known weaknesses keep counting, and many reserves, exits and supplies are read again",
+    "date": "2026-12-24",
+    "effectiveAt": 1798155000,
+    "summary": "A known shortfall, bridge weakness or weak report now keeps lowering a score when a second check is missing or a deadline passes. A measured exit is kept for a few hours when one reading fails. The evidence of many coins is also brought up to date. On December 24 figures, 32 coins change grade and 22 more change score within their grade.",
+    "impact": [
+      "Reserves below the value of the coins: a measured shortfall lowers Backing unless a written reason says why it does not count. The page of Alto DUSD now gives that reason. MUSD (Mezo) goes from 47 D to 44 D, because collateral covers 83.88% of the coins held outside the protocol. fUSD goes from 51 C- to 43 D, because its issuer reports $0.66 per coin. bnbUSD, apxUSD and apyUSD lose points in Backing only.",
+      "Bridges: a known weakness of a bridge now counts even when the incident history of that bridge has not been checked. Before, the missing check hid it. USAT goes from 77 B+ to 71 B, USDK from 50 C- to 45 D, USDe from 55 C to 54 C- and XAUT from 82 A- to 80 A-. HONEY, PYUSD, srUSDe, sUSDe and USDC lose one point each. So do frxUSD, USDso and USSD, where the larger counted supply of frxUSD adds to it.",
+      "Reviews and reports past their age limit: a Pharos review that goes out of date no longer raises Backing, and a weak assurance report stays weak after its 100 days. No score moves today.",
+      "Exits when no data provider answers: the last good reading of a vault stays for at most 13 hours, with its age shown. It is dropped as soon as any answer we still get shows that the same exit would no longer work within the 2% cost limit: a pause, a failed withdrawal, too little cash, a changed contract, a lower withdrawal limit, or a payout price, fees and gas that together cost more. If a route has no reading left, this counts as an outage and not as something the issuer hides.",
+      "Exits through trading pools: when one hourly check misses a pool, its last measured exit stays for up to three hours if size and prices still match. Before, some scores jumped up and down within a day. TUSD goes from 60 C+ to 71 B, dUSD (StandX) from 51 C- to 60 C+, uUSD (Anything Labs) from 45 D to 52 C-, U from 50 C- to 56 C, USDf from 53 C- to 59 C, sUSDf from 50 C- to 56 C and satUSD from 54 C- to 56 C.",
+      "New issuer reports and holder terms: QCAD goes from 51 C- to 63 C+, CHFAU from 51 C- to 62 C+, EURAU from 58 C to 62 C+, BRZ from 38 F to 41 D, ZARP from 53 C- to 56 C, RLUSD from 85 A to 87 A+ and tGBP from 57 C to 54 C-. The Paxos reports are read again: PAXG goes from 80 A- to 78 B+, USDG from 81 to 80 A- and USDP from 75 to 76 B+. IDRX goes from 61 to 60 C+, senRLUSDv2 from 65 to 66 B- and UTY from 53 to 50 C-, one of its points through the bridge rule. Newer documents on U, JAAA, EURQ, MXNe, USYC, syrupUSDC and bbqUSDC were read too and change no score.",
+      "Reserves read more closely: cUSD goes from 74 B to 59 C and stcUSD from 69 B- to 54 C-, because about 37% of the backing is USDC lent to borrowers. FRAX goes from 48 to 42 D and sFRAX from 45 D to 39 F, because about three quarters of the assets are claims on FRAX itself. MONEY, which mostly holds FRAX, goes from 59 C to 54 C-. USDV goes from 55 C to 54 C- and spUSDT from 71 B to 69 B-. USDM goes from 57 C to 61 C+, USDXL from 46 D to 50 C- and sGHO from 64 C+ to 65 B-. GHO, iUSD (infiniFi) and siUSD gain one point each. The reserves of spUSDC and spUSDT now cover the vaults on every chain instead of Ethereum only.",
+      "Exits measured on chain for the first time: KRWQ goes from 57 C to 65 B-, USDon from 59 C to 64 C+ and JupUSD from 71 B to 75 B+.",
+      "Other moves: iUSD (Initia) goes from 41 D to 39 F, because its vault lost at least 99.95% of its cash on December 16. ftUSD goes from 62 to 61 C+, because minting depends on an outside price feed. AUDX goes from 57 to 58 C and XAUm from 51 to 54 C-, because their supply is now read on every chain.",
+      "Control: a wallet on Sui that needs several signatures now counts as shared control. XRPL EVM, ADI Chain, Somnia Tokyo and smartBCH are registered in chain tier 3. The control and bridge records of many more coins were checked against the chain again. cNGN on Monad and Arc, siUSD on Base and Monad, cUSD on Katana and TUSD on Cronos are now listed with the wallets that control them. None of this moves a score.",
+      "The line that says whether an issuer can freeze coins now follows the freeze review. On 17 coins it changes from direct to possible."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "10.70",
     "title": "Pillar-level wrapper dominance, route-aware parent Exit ceilings, and residual wrapper deductions",
     "date": "2026-12-22",

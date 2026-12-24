@@ -122,6 +122,8 @@ function boldMechanismRpc(entries: {
   return rpc;
 }
 
+const uniformBranchDebt = (amount: bigint) => new Map(boldParams.branches.map((branch) => [branch.name, amount * WAD]));
+
 /** Every Liquity read arrives as individual eth_calls: Multicall3 is unavailable. */
 function boldFallbackNetwork(debts: Map<string, bigint | null>): AdapterNetworkSpec {
   return {
@@ -129,7 +131,7 @@ function boldFallbackNetwork(debts: Map<string, bigint | null>): AdapterNetworkS
     block: BLOCK,
     rpc: {
       ...boldBranchRpc({
-        balances: new Map(boldParams.branches.map((branch) => [branch.name, 1_000n * WAD])),
+        balances: uniformBranchDebt(1_000n),
         debts,
         feeRaw: null,
       }),
@@ -354,19 +356,20 @@ describe("reviewed plain-token branches", () => {
   });
 });
 
-it("counts Quill SCR as a liability but excludes it from redemption", async () => {
+it("counts Quill SCR and unredistributed Trove debt as liabilities but excludes SCR from redemption", async () => {
   const id = "usdq-quill";
   const { config } = resolveAdapterCoin("liquity-v2-branches", id);
   const { branches, mechanismMetrics } = parseLiveReserveAdapterParams("liquity-v2-branches", config.params);
   const scr = mechanismMetrics!.branches.find((b) => b.name === "SCR")!;
-  const holder = branches.find((b) => b.name === "SCR")!.holder;
+  const scrPools = branches.filter((b) => b.name === "SCR").flatMap((b) => [b.holder, b.defaultPoolAddress!]);
+  const defaultPools = branches.map((b) => b.defaultPoolAddress!);
   const { result } = await runAdapter("liquity-v2-branches", id, {
     nowSec: NOW, network: {
       block: BLOCK,
       rpc: {
-        "balanceOf(address)": WAD, "asset()": null, "totalSupply()": 12n * WAD,
-        [DEBT_SELECTOR]: (call) => (call.contract === holder ? 9n : 1n) * WAD,
-        [SHUTDOWN_SELECTOR]: (call) => call.contract === holder,
+        "balanceOf(address)": WAD / 2n, "asset()": null, "totalSupply()": 16n * WAD,
+        [DEBT_SELECTOR]: (call) => (defaultPools.includes(call.contract) || !scrPools.includes(call.contract) ? 1n : 9n) * WAD,
+        [SHUTDOWN_SELECTOR]: (call) => scrPools.includes(call.contract),
         [MECHANISM_PRICE_SELECTOR]: (call) => encodeMechanismPrice(WAD, call.contract !== scr.troveManagerAddress),
         [STABILITY_POOL_DEPOSITS_SELECTOR]: WAD, [REDEMPTION_RATE_SELECTOR]: 0n,
       },
@@ -376,11 +379,17 @@ it("counts Quill SCR as a liability but excludes it from redemption", async () =
     },
   });
   expect(result.metadata).toMatchObject({
-    totalDebtUsd: 12, collateralizationRatio: 1 / 3, redemption: { capacityUsd: 3, routeStatus: "degraded" },
+    totalDebtUsd: 16, collateralizationRatio: 1 / 4, redemption: { capacityUsd: 6, routeStatus: "degraded" },
     details: { nonRedeemableBranches: ["SCR"] },
   });
   expectWarningEffect(result, "liquity-v2-undercollateralized", "degraded");
 });
+
+const branchDebts = (wsteth: bigint, weth: bigint, reth: bigint) => new Map([
+  ["wstETH (Lido)", wsteth * WAD],
+  ["WETH", weth * WAD],
+  ["rETH (Rocket Pool)", reth * WAD],
+]);
 
 describe("fetchLiquityV2BranchReserves BOLD mechanism metrics", () => {
   it("binds every configured reserve branch to a TroveManager and Stability Pool", () => {
@@ -403,31 +412,15 @@ describe("fetchLiquityV2BranchReserves BOLD mechanism metrics", () => {
         block: BLOCK,
         rpc: {
           ...boldBranchRpc({
-            balances: new Map([
-              ["wstETH (Lido)", 20_000n * WAD],
-              ["WETH", 8_000n * WAD],
-              ["rETH (Rocket Pool)", 5_000n * WAD],
-            ]),
-            debts: new Map([
-              ["wstETH (Lido)", 17_000_000n * WAD],
-              ["WETH", 8_000_000n * WAD],
-              ["rETH (Rocket Pool)", 5_000_000n * WAD],
-            ]),
+            balances: branchDebts(20_000n, 8_000n, 5_000n),
+            debts: branchDebts(17_000_000n, 8_000_000n, 5_000_000n),
             feeRaw: 5n * 10n ** 15n,
           }),
           ...boldMechanismRpc({
             totalSupply: 30_000_000n * WAD,
-            prices: new Map([
-              ["wstETH (Lido)", 2_000n * WAD],
-              ["WETH", 1_800n * WAD],
-              ["rETH (Rocket Pool)", 1_900n * WAD],
-            ]),
+            prices: branchDebts(2_000n, 1_800n, 1_900n),
             redeemable: new Map([["rETH (Rocket Pool)", false]]),
-            deposits: new Map([
-              ["wstETH (Lido)", 12_000_000n * WAD],
-              ["WETH", 10_000_000n * WAD],
-              ["rETH (Rocket Pool)", 3_000_000n * WAD],
-            ]),
+            deposits: branchDebts(12_000_000n, 10_000_000n, 3_000_000n),
           }),
         },
         json: { [BOLD_LLAMA_URL]: BOLD_FULL_QUOTES },
@@ -479,15 +472,15 @@ describe("fetchLiquityV2BranchReserves BOLD mechanism metrics", () => {
         block: BLOCK,
         rpc: {
           ...boldBranchRpc({
-            balances: new Map(boldParams.branches.map((branch) => [branch.name, 1_000n * WAD])),
-            debts: new Map(boldParams.branches.map((branch) => [branch.name, 1_000_000n * WAD])),
+            balances: uniformBranchDebt(1_000n),
+            debts: uniformBranchDebt(1_000_000n),
             feeRaw: 5n * 10n ** 15n,
           }),
           ...boldMechanismRpc({
             totalSupply: 3_000_000n * WAD,
-            prices: new Map(boldParams.branches.map((branch) => [branch.name, 2_000n * WAD])),
+            prices: uniformBranchDebt(2_000n),
             redeemable: new Map(),
-            deposits: new Map(boldParams.branches.map((branch) => [branch.name, 500_000n * WAD])),
+            deposits: uniformBranchDebt(500_000n),
           }),
           [`${weth.token.address}:balanceOf(address)`]: balanceRaw,
         },
@@ -535,15 +528,15 @@ describe("fetchLiquityV2BranchReserves BOLD mechanism metrics", () => {
         block: BLOCK,
         rpc: {
           ...boldBranchRpc({
-            balances: new Map(boldParams.branches.map((branch) => [branch.name, 1_000n * WAD])),
+            balances: uniformBranchDebt(1_000n),
             debts: new Map(boldParams.branches.map((branch) => [branch.name, 1_000_000n * WAD as bigint])),
             feeRaw: 5n * 10n ** 15n,
           }),
           ...boldMechanismRpc({
             totalSupply: null,
-            prices: new Map(boldParams.branches.map((branch) => [branch.name, 2_000n * WAD])),
+            prices: uniformBranchDebt(2_000n),
             redeemable: new Map(),
-            deposits: new Map(boldParams.branches.map((branch) => [branch.name, 500_000n * WAD])),
+            deposits: uniformBranchDebt(500_000n),
           }),
         },
         json: { [BOLD_LLAMA_URL]: BOLD_FULL_QUOTES },

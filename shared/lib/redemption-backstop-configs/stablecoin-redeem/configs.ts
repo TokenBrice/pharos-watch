@@ -222,6 +222,74 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "Ethereum block 26577179 (2026-12-07T08:35:35Z) confirmed the guarded par path after the ReserveManager settlement-liquidity and USDfr points-hook gas upgrades. Native cash capacity and zero protocol fee still require separate same-notional gas evidence for Safety scoring.",
     ],
   }),
+  "krwq-iq": defineStablecoinRedeemConfig({
+    outputAssetType: "stable-basket",
+    outputAssets: ["usdc-circle", "frxusd-frax"],
+    accessModel: "whitelisted-onchain",
+    holderEligibility: "whitelisted-primary",
+    executionModel: "rules-based-nav",
+    settlementModel: "atomic",
+    capacityModel: { kind: "reserve-sync-metadata", requiredOutputAssetKeys: ["usdc-circle", "frxusd-frax"] },
+    costModel: fixedFee(
+      25,
+      "redeemFee() is 25 bps on both the USDC and the frxUSD custodian (read 2026-12-24). The 3-of-5 Safe that owns them can change it. Gas is separate",
+    ),
+    reviewedAt: "2026-12-24",
+    docs: [
+      sourceRef("KRWQ custodian verified source (reviewed 2026-12-24)", "https://sourcify.dev/server/v2/contract/1/0x281aa2e0684439ed9fee12eff0d8ff346b755a39?fields=all", ["route", "access", "capacity", "fees", "settlement"]),
+      sourceRef("KRWQ mint/redeem", "https://www.krwq.cash/mint", ["route", "access"]),
+      sourceRef("KRWQ terms of service", "https://www.krwq.cash/terms", ["access"]),
+      sourceRef("KRWQ whitepaper", "https://www.krwq.cash/whitepaper.pdf", ["access"]),
+    ],
+    notes: [
+      "Whitelisted addresses redeem KRWQ on Ethereum with custodian 0x5573b8db24043bee020c36ee0df32694dffef04c for USDC or custodian 0x7e88ac6a9c2dad21fea4de6b54c764ca4d99c05d for frxUSD. KRWQ is burned and the payout sent in the same transaction, at Chainlink's KRW/USD rate less the fee.",
+      "Capacity is the lesser of what the two custodians hold and the KRWQ on Ethereum outside the bridge. At Ethereum block 26700220 (2026-12-24) they held 90,086.15 USDC and 482,631.87 frxUSD, but only 270.32M KRWQ, worth $201,935.89 after the fee, could be redeemed at once. The other 510.34M KRWQ is locked for tokens on Base and other chains and has to be bridged back first.",
+      "USDC held by the issuer's treasury Safe on Base is not paid out by this route and is not counted. Redemption reverts when the KRW/USD price is more than 24 hours old. Holders who are not whitelisted go through the issuer's KYC-gated partners, whose fees and payout times are not published.",
+    ],
+  }),
+  "pusd-plume": defineStablecoinRedeemConfig({
+    outputAssets: ["usdc-circle"],
+    accessModel: "whitelisted-onchain",
+    holderEligibility: "whitelisted-primary",
+    settlementModel: "atomic",
+    capacityModel: { kind: "reserve-sync-metadata", requiredOutputAssetKeys: ["usdc-circle"] },
+    costModel: fixedFee(
+      0,
+      "Plume documents zero-fee redemption 1:1 for USDC, and previewInstantRedeem() deducted nothing on Ethereum and Plume (read 2026-12-24). The contract allows a fee of up to 20%. Gas is separate",
+    ),
+    reviewedAt: "2026-12-24",
+    docs: [
+      sourceRef("Plume pUSD docs", "https://docs.plume.org/plume/tokens/plume-usd", ["route", "fees", "settlement"]),
+      sourceRef("Plume pUSD page", "https://plume.org/pusd", ["route"]),
+      sourceRef("pUSD compliance proxy and vault verified source (reviewed 2026-12-24)", "https://sourcify.dev/server/v2/contract/1/0x4b8f7740acb3979b3f178fcb677d8ff5df082875?fields=all", ["route", "access", "capacity", "fees", "settlement"]),
+    ],
+    notes: [
+      "Holders redeem through compliance proxy 0xb65b65cff0ca1f3cc12fe58a13110e43dfa999f1, which needs an off-chain attestation for each transaction. Instant redemption burns pUSD and pays native USDC from the vault on the same chain in one transaction.",
+      "Each chain counts the lesser of its native USDC and its pUSD supply. At Ethereum block 26700196 and Plume block 114437857 (2026-12-24) the vaults held 217,163.47 and 101,622.88 USDC, but only 15,195.57 pUSD was on Ethereum, so 116,818.46 could be redeemed at once. Bridged USDC.e on Plume is not paid out and is not counted.",
+      "Moving pUSD to the other chain first, or using a redemption request, is not instant. Plume documents up to 12 hours.",
+    ],
+  }),
+  "usdnr-nerona": defineStablecoinRedeemConfig({
+    outputAssets: ["wm-m0"],
+    settlementModel: "atomic",
+    capacityModel: { kind: "reserve-sync-metadata", requiredOutputAssetKeys: ["wm-m0"] },
+    costModel: fixedFee(
+      0,
+      "M0 documents extension swaps without trading fees, and Nerona's fee page lists no USDnr mint or redeem fee. The 1% instant fee and the four-day unwind apply to sUSDnr, not USDnr",
+    ),
+    reviewedAt: "2026-12-24",
+    docs: [
+      sourceRef("M0 liquidity routes", "https://docs.m0.org/build/accessing-liquidity", ["route", "access", "fees", "settlement"]),
+      sourceRef("M0 SwapFacility verified source (reviewed 2026-12-24)", "https://sourcify.dev/server/v2/contract/1/0x45bf08d042a8958f01f8e8319b791e4584550da8?fields=all", ["route", "access", "fees", "settlement"]),
+      sourceRef("Nerona redemptions", "https://docs.nerona.xyz/redemptions", ["route"]),
+      sourceRef("Nerona fees and revenue", "https://docs.nerona.xyz/fees-revenue", ["fees"]),
+    ],
+    notes: [
+      "Any holder can swap USDnr 1:1 for wM in one transaction through the M0 SwapFacility 0xb6807116b3b1b321a390594e31ecd6e0076f6278, on Ethereum and on Fluent. There is no queue. Unwrapping to M itself is limited to approved swappers. Pauses, freezes and extension approval apply.",
+      "Capacity is the M each chain's USDnr contract holds, up to the USDnr supply there, and counts only chains where the swap is open to any holder.",
+      "wM is another M0 token, not USDC. Reaching USDC takes a further sale, whose liquidity and fees are not part of this route.",
+    ],
+  }),
   "usdr-rise": defineStablecoinRedeemConfig({
     reviewedAt: "2026-11-23",
     outputAssets: ["wm-m0"],
@@ -320,14 +388,20 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
   ),
   "onyc-onre": defineStablecoinRedeemConfig({
     outputAssets: ["usdg-paxos"],
-    capacityModel: { kind: "unquantified" },
+    capacityModel: {
+      kind: "executable-observer",
+      observerId: "onre-onyc-offer",
+      capacityUse: "measured",
+      requiredOutputAssetKeys: ["usdg-paxos"],
+    },
     accessModel: "permissionless-onchain",
+    holderEligibility: "any-holder",
     settlementModel: "atomic",
     executionModel: "deterministic-onchain",
     outputAssetType: "stable-single",
     costModel: {
       ...documentedVariableFee(
-        "OnRe charges a minimum 20 bps fee on instant redemptions on Solana and Ethereum, with a flat minimum of 5 ONyc on Solana and 1.5 ONyc on Ethereum, plus a state-dependent convex liquidity haircut; quote_swap_sell (Solana) or previewExecution (Ethereum) gives the executable USDG output",
+        "OnRe charges a 20 bps fee on instant redemptions, with a flat minimum of 5 ONyc on Solana and 1.5 ONyc on Ethereum, plus a liquidity haircut that climbs steeply with the size of the sale. On December 24, 2026 an Ethereum sale of 100,000 ONyc cost 21 bps in total, 1,000,000 ONyc cost 147 bps and 2,000,000 ONyc cost 889 bps.",
         "formula",
       ),
       feeBpsMin: 20,
@@ -335,24 +409,21 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     v9RouteReviewTerms: {
       settlementModel: "atomic",
       settlementDelaySec: 0,
-      scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["capacity", "cost"],
-      rationale: "The current primary channel settles atomically to USDG, but neither its available vault balance nor the same-notional liquidity haircut is measured by this reviewed documentation. The 15% management liquidity target is not executable capacity.",
-      reviewedAt: "2026-10-02",
+      reviewedAt: "2026-12-24",
       docs: [
         sourceRef("OnRe current redemption and liquidity mechanics", "https://docs.onre.finance/technical-resources/redemptions-and-onchain-liquidity", ["route", "access", "settlement", "fees"]),
+        sourceRef("OnRe Ethereum offer contract (verified source)", "https://etherscan.io/address/0xb92ea0ac8a01226cece07f7b4386a2022bb88763#code", ["route", "access", "capacity", "settlement", "fees"]),
       ],
     },
-    reviewedAt: "2026-10-02",
+    reviewedAt: "2026-12-24",
     docs: [
       sourceRef("OnRe current redemption and liquidity mechanics", "https://docs.onre.finance/technical-resources/redemptions-and-onchain-liquidity", ["route", "access", "settlement", "fees"]),
+      sourceRef("OnRe Ethereum offer contract (verified source)", "https://etherscan.io/address/0xb92ea0ac8a01226cece07f7b4386a2022bb88763#code", ["route", "access", "capacity", "settlement", "fees"]),
     ],
     notes: [
-      "Observed 2026-10-02: OnRe states that the current deployment processes redemptions entirely onchain without a backend queue. Verified holders receive a USDG quote and a single atomic burn-and-payout transaction with a minimum-output constraint.",
+      "Holders sell ONyc for USDG in one transaction. Capacity is the largest single sale on Ethereum that the contract quotes at a total cost of 2% or less, not the vault balance: on December 24, 2026 the Ethereum vault held 7,077,478 USDG, but a sale of about $1.18 million already cost 1.47% and larger sales soon cost far more.",
+      "Solana has the same route and its own vault. That vault is not counted, because its quote needs a simulated program call that Pharos does not run yet, so the measured amount is a lower bound. On December 24, 2026 the Solana vault held 8,209,830 USDG. The program quoted a sale of 750,000 ONyc at a total cost of 1.20% (about $874,000 paid out) and a sale of 1,000,000 ONyc at 2.35%.",
       "The prior monthly 2.5%-of-NAV capacity and 30-day queue terms are not the current primary channel. The approximately 15% capital liquidity reserve is a changeable management target, not an executable capacity bound.",
-      "Current quotes depend on vault balance, pressure-adjusted liquidity and demand. Global kill switch, offer/pair enablement and sufficient vault liquidity must be checked; no favorable capacity or all-in cost is inferred without that read.",
-      "Executable USDG liquidity is unquantified, not an observed zero balance; the OnRe holdings adapter has no redeemable-capacity telemetry.",
-      "Observed 2026-12-22: the onchain instant-redemption fee is 20 bps on Solana and Ethereum, matching the 0.20% minimum on the issuer's Fees and Commissions page and superseding the 30 bps recorded on 2026-10-20. The separate queued request path on Solana is configured at 25 bps. This is not a maximum fee or measured same-notional quote; capacity and cost remain withheld, and the original review start is unchanged.",
       "Observed 2026-12-22: the OnRe application requires a verified wallet (AML/ATF) to redeem through its interface, but the instant-sell functions on the Solana program and the Ethereum Diamond apply no wallet approval, so any holder can call them directly or through a router. OnRe administrators can disable the offers, change the terms or activate the kill switch.",
     ],
   }),
@@ -395,7 +466,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       sourceRefRouteCapacity("Origin Dollar (OUSD)", "https://docs.originprotocol.com/yield-bearing-tokens/origin-dollar-ousd"),
       sourceRef(
         "Verified OUSD Vault implementation",
-        "https://etherscan.io/address/0x82948060c4b72684bededec342350ab344975145#code",
+        "https://etherscan.io/address/0x279dea9abf796d59a8421b578112b6e77ec4e6f1#code",
         ["route", "fees", "settlement"],
       ),
       sourceRefRouteCapacity(
@@ -531,6 +602,39 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     notes: [
       "sDAI is the Dai Savings Rate wrapper: holders exit at the live ERC-4626 exchange rate into DAI rather than through a queued or discretionary process",
       "Fresh ERC-4626 reserve telemetry counts the vault's full totalAssets() as current direct wrapper capacity, because the DAI sits in the Dai Savings Rate Pot and redemption pulls it out atomically (the vault holds almost no idle DAI); downstream par-exit quality is inherited from DAI's own PSM-backed redemption surface.",
+    ],
+  }),
+  "susde-ethena": erc4626InstantConfig({
+    symbol: "USDe",
+    reviewedAt: REVIEWED_WRAPPER_WAVE_AT,
+    // One transaction while cooldownDuration() is zero (block 26699724,
+    // 2026-12-24). A positive live value moves settlement to its delay and
+    // restores the queue score cap.
+    cooldownQueue: true,
+    feeDescription:
+      "Ethena staking docs and StakedUSDeV2 contract describe unstaking as burning sUSDe for proportionate USDe, after any cooldown in force (zero since 26 November 2026), with no protocol redemption fee",
+    docs: [
+      sourceRef("Ethena staking docs", "https://docs.ethena.fi/solution-design/staking-usde", [
+        "route",
+        "capacity",
+        "settlement",
+      ]),
+      sourceRef(
+        "Ethena staking key functions",
+        "https://docs.ethena.fi/solution-design/staking-usde/staking-key-functions",
+        ["route", "access", "settlement"],
+      ),
+      sourceRef(
+        "Ethena StakedUSDeV2 contract",
+        "https://github.com/ethena-labs/code4arena-contest/blob/main/protocols/USDe/contracts/StakedUSDeV2.sol",
+        ["route", "fees"],
+      ),
+      sourceRef("Ethena key addresses", "https://docs.ethena.fi/solution-design/key-addresses", ["route"]),
+    ],
+    notes: [
+      "With a nonzero cooldown, sUSDe burns immediately into a claim on underlying USDe that the user can withdraw only after the cooldown window has elapsed; when cooldownDuration() is zero, StakedUSDeV2 disables the cooldown path and eligible holders redeem sUSDe directly for USDe through ERC-4626 withdraw or redeem",
+      "The staking contract has no holder allowlist, so any address can redeem unless Ethena has fully restricted it. A soft restriction blocks new deposits only.",
+      "Fresh reserve telemetry reads the staking contract's USDe holdings as the redeemable bound and cooldownDuration() as the settlement delay; if the live snapshot is unavailable, the route is left unrated.",
     ],
   }),
   "sdola-inverse-finance": erc4626InstantConfig({
@@ -903,6 +1007,111 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "The holder-facing USDC custodian is proxy 0x4f95c5ba0c7c69fb2f9340e190ccee890b3bd87c, whose EIP-1967 slot resolves to implementation 0x0a2d27a86a2ea07bcc34e457c65aeca7631c0f10 at Ethereum block 26356959 (2026-11-06T16:18:59Z), pinned via https://api-ethereum-mainnet-erigon.n.dwellir.com. Inventory and execution must target the proxy; the 10,000 bps bound covers issuer fees only, not rounding, gas, or downstream USDC redemption.",
     ],
   }),
+  "reusd-re-protocol": defineStablecoinRedeemConfig({
+    accessModel: "whitelisted-onchain",
+    holderEligibility: "verified-customer",
+    settlementModel: "atomic",
+    executionModel: "rules-based-nav",
+    outputAssets: ["susde-ethena"],
+    capacityModel: { kind: "reserve-sync-metadata", requiredOutputAssetKeys: ["susde-ethena"] },
+    reviewedAt: "2026-12-24",
+    costModel: documentedVariableFee(
+      "The Ethereum contract deducts its current fee from the sUSDe payout: 25 bps, raised from 6 bps on December 21, 2026. Issuer documentation still states 6 bps. A role holder can change the fee up to 10%. Gas is separate.",
+      "formula",
+    ),
+    v9RouteReviewTerms: {
+      settlementModel: "atomic",
+      settlementDelaySec: 0,
+      reviewedAt: "2026-12-24",
+      docs: [
+        sourceRef("Re instant redemption contract on Ethereum (verified source)", "https://etherscan.io/address/0xa31deebb3680a3007120e74bcbdf4df36f042a40#code", ["route", "access", "capacity", "fees", "settlement"]),
+        sourceRef("Re Protocol redemptions guide", "https://docs.re.xyz/minting-and-redemptions/redemptions", ["route", "access", "capacity"]),
+      ],
+    },
+    docs: [
+      sourceRef("Re instant redemption contract on Ethereum (verified source)", "https://etherscan.io/address/0xa31deebb3680a3007120e74bcbdf4df36f042a40#code", ["route", "access", "capacity", "fees", "settlement"]),
+      sourceRef("Re Protocol contract addresses", "https://docs.re.xyz/protocol/smart-contract-addresses", ["route"]),
+      sourceRef("Re Protocol redemptions guide", "https://docs.re.xyz/minting-and-redemptions/redemptions", ["route", "access", "capacity"]),
+      sourceRefFull("Re Protocol about reUSD", "https://docs.re.xyz/products/about-reusd"),
+    ],
+    notes: [
+      "KYC-approved holders can redeem reUSD for sUSDe in one Ethereum transaction. Capacity is the sUSDe free in the redemption vault, or the remaining daily or per-wallet allowance if that is lower. One transaction can redeem at most $1,000,000 of reUSD.",
+      "Avalanche, Arbitrum and Base have the same route, but together they held less than $1,200 on December 24, 2026, so they are not counted.",
+      "The issuer describes a pro rata queue with no guaranteed payout date once the buffer falls below 1% of reUSD supply, but the contracts do not switch to it automatically: a protocol administrator must open the queue window, and none had been opened on Ethereum as of 24 December 2026. Instant redemption stops while a window is open.",
+    ],
+  }),
+  "mf-one-midas": defineStablecoinRedeemConfig({
+    accessModel: "whitelisted-onchain",
+    holderEligibility: "whitelisted-primary",
+    settlementModel: "atomic",
+    executionModel: "deterministic-onchain",
+    outputAssets: ["usdc-circle"],
+    capacityModel: {
+      kind: "executable-observer",
+      observerId: "midas-mfone-instant",
+      capacityUse: "measured",
+      requiredOutputAssetKeys: ["usdc-circle"],
+    },
+    reviewedAt: "2026-12-24",
+    costModel: documentedVariableFee(
+      "On December 24, 2026 the Ethereum vault charged a 1% fee on instant redemption and priced mF-ONE at its published NAV. Midas can change the fee.",
+      "formula",
+    ),
+    v9RouteReviewTerms: {
+      settlementModel: "atomic",
+      settlementDelaySec: 0,
+      reviewedAt: "2026-12-24",
+      docs: [
+        sourceRef("Midas mF-ONE redemption vault (verified source)", "https://etherscan.io/address/0x2118d1d95f82b0778c9335eafb3a65838c4d8067#code", ["route", "access", "capacity", "fees", "settlement"]),
+      ],
+    },
+    docs: [
+      sourceRefFull("Midas mF-ONE", "https://midas.app/mfone"),
+      sourceRef("Midas mF-ONE redemption vault (verified source)", "https://etherscan.io/address/0x2118d1d95f82b0778c9335eafb3a65838c4d8067#code", ["route", "access", "capacity", "fees", "settlement"]),
+      sourceRef("Midas contracts deployment registry", "https://github.com/midas-apps/contracts/blob/main/config/constants/addresses.ts", ["route"]),
+      sourceRef("Midas Open Liquidity Architecture", "https://docs.midas.app/liquidity-and-composability/open-liquidity-architecture", ["route", "fees"]),
+    ],
+    notes: [
+      "Approved holders redeem mF-ONE for USDC in one Ethereum transaction, at NAV less a 1% fee. The vault lets out 200,000 mF-ONE a day for all holders together, about 226,900 USDC on December 24, 2026, and capacity is what is left of that limit on the day.",
+      "Midas also takes standard requests at NAV with no fee. It publishes no deadline for them, so they are not counted. Of 22 requests approved from July 9 to December 22, 2026, 18 took 34 to 46 days and the others 2 to 13 days. On December 24, 2026, 5.24 million mF-ONE was waiting.",
+    ],
+  }),
+  "usdh-hermetica": defineStablecoinRedeemConfig({
+    accessModel: "whitelisted-onchain",
+    holderEligibility: "whitelisted-primary",
+    settlementModel: "atomic",
+    executionModel: "deterministic-onchain",
+    outputAssets: ["usdc-circle"],
+    capacityModel: {
+      kind: "executable-observer",
+      observerId: "hermetica-usdh-reserve",
+      capacityUse: "measured",
+      requiredOutputAssetKeys: ["usdc-circle"],
+    },
+    reviewedAt: "2026-12-24",
+    costModel: documentedVariableFee(
+      "On December 24, 2026 the Stacks contract charged no redemption fee and applied no price adjustment to the approved wallets. Hermetica can set an adjustment of up to 10% per wallet, and a fee that is a share of that adjustment, not of the amount redeemed. The Stacks network fee is separate.",
+      "formula",
+    ),
+    v9RouteReviewTerms: {
+      settlementModel: "atomic",
+      settlementDelaySec: 0,
+      reviewedAt: "2026-12-24",
+      docs: [
+        sourceRef("Hermetica redemption contract on Stacks", "https://api.hiro.so/v2/contracts/source/SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG/minting-auto-v1-2", ["route", "access", "capacity", "fees", "settlement"]),
+      ],
+    },
+    docs: [
+      sourceRef("Hermetica redemption contract on Stacks", "https://api.hiro.so/v2/contracts/source/SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG/minting-auto-v1-2", ["route", "access", "capacity", "fees", "settlement"]),
+      sourceRef("Hermetica redemption fee and wallet approvals on Stacks", "https://api.hiro.so/v2/contracts/source/SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG/minting-auto-state-v1", ["access", "fees"]),
+      sourceRef("Hermetica approved-participant stablecoin redemptions", "https://docs.hermetica.fi/usdh/how-it-works/mint", ["route", "access"]),
+      sourceRef("Hermetica fee discretion, Terms of Service section 8.2", "https://docs.hermetica.fi/resources/legal/terms-of-service.md", ["fees"]),
+    ],
+    notes: [
+      "Approved wallets redeem USDh for USDCx in one Stacks transaction. Payouts come from a reserve contract, so its USDCx balance is the limit until Hermetica refills it: 8,547.88 USDCx on December 24, 2026, against about 2.05 million USDh in supply.",
+      "Hermetica also redeems for USDC or USDT by arrangement with approved participants. It publishes no size or time limit for that, so it is not counted.",
+    ],
+  }),
   "jupusd-jupiter": defineStablecoinRedeemConfig({
     accessModel: "whitelisted-onchain",
     outputAssets: ["usdc-circle"],
@@ -932,7 +1141,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       ),
     ],
     notes: [
-      "Immediate capacity is the USDC held in the JupUSD program vault, which is refilled from custodial reserves and was about 4.5% of supply on 2026-12-22; the rest of the reserve is not reachable in the redemption transaction.",
+      "Immediate capacity is the USDC held in the JupUSD program vault, read live from Jupiter's dated reserve book; the vault is refilled from custodial reserves, and the rest of the reserve is not reachable in the redemption transaction. While that book is undated, capacity is the lower of its vault balance and 4% of supply; while it is unavailable, 4% of supply stands in (the vault held about 4.8% of supply on 2026-12-24).",
     ],
   }),
   "bbqusdc-steakhouse": erc4626InstantConfig({
@@ -1208,6 +1417,23 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
     notes: [
       "At Plasma block 35592500, hash 0xb5e75a73effe72ae00dea4ceb6e6d84bb60dfdcdb73861e2b69de0141ae3cb56, the canonical proxy still used StakedYuzuUSDV3, asset() returned yzUSD, paused() was false and instant redemption was enabled. These truthful current state reads replace the incorrect no-fee-selectors assertion without granting measured unwind or treating idle backing as executable capacity; downstream yzUSD primary redemption remains eligibility-gated.",
+    ],
+  }),
+  "syusd-aegis": erc4626InstantConfig({
+    symbol: "YUSD",
+    reviewedAt: "2026-12-24",
+    accessModel: "permissionless-onchain",
+    feeBps: 50,
+    feeDescription: "The instant exit on Ethereum charges 0.50% (read on-chain on 2026-12-24). The 7-day cooldown exit charges no protocol fee.",
+    docs: [
+      sourceRef("Verified Ethereum sYUSD source", "https://sourcify.dev/server/v2/contract/1/0xb0c63bb1667b6e9215aee562af2957739b2676fe?fields=sources", ["route", "access", "capacity", "fees", "settlement"]),
+      sourceRef("Aegis sYUSD docs", "https://docs.aegis.im/tokens/syusd-yield-bearing-token", ["route"]),
+    ],
+    notes: [
+      "On Ethereum, any holder can redeem sYUSD for YUSD in one transaction for a 0.50% fee. The vault keeps all of its YUSD on hand, 11,364,193 YUSD at block 26700308 on 2026-12-24.",
+      "Holders can avoid the fee by starting a 7-day cooldown and collecting their YUSD afterwards. Pharos scores the instant exit, not the cooldown.",
+      "Both exits return YUSD, not cash. Redeeming YUSD itself needs Aegis approval. An Aegis admin can change the fee and the cooldown length.",
+      "The YUSD balance and the fee are read from the vault on each reserve update. Without a fresh read, the route is left unrated.",
     ],
   }),
   "susn-noon": erc4626InstantConfig({

@@ -39,11 +39,13 @@ function failedQuery(error: Error) {
 /** Successful empty DEX read; the receipt clock and refetch spy are recreated per invocation. */
 const mockEmptyDex = () => useDexLiquidityMock.mockReturnValue(queryResult({}));
 
+const renderUsdc = () => render(<DistributionSection stablecoinId="usdc-circle" />);
+
 it("keeps both distribution modules visible as unavailable when their sources fail", () => {
   useStablecoinsMock.mockReturnValue(failedQuery(new Error("list failed")));
   useDexLiquidityMock.mockReturnValue(failedQuery(new Error("liquidity failed")));
 
-  render(<DistributionSection stablecoinId="usdc-circle" />);
+  renderUsdc();
 
   expect(screen.getAllByRole("alert")).toHaveLength(2);
   expectText(/Chain distribution data is temporarily unavailable/);
@@ -69,7 +71,7 @@ it.each([
     }] }));
   mockEmptyDex();
 
-  render(<DistributionSection stablecoinId="usdc-circle" />);
+  renderUsdc();
 
   expectRole("alert");
   expectNoRole("figure");
@@ -121,14 +123,14 @@ describe("chain-dropout carry", () => {
   });
 });
 
-it.each(["not-yet-registered-chain", "sUSDe unattributed OFT escrow", "savUSD unattributed CCIP escrow"])(
+it.each(["not-yet-registered-chain", "sUSDe unattributed OFT escrow", "savUSD unattributed bridge escrow"])(
   "includes positive unattributed supply in the whole distribution denominator (%s)",
   (label) => {
     useStablecoinsMock.mockReturnValue(queryResult({ peggedAssets: [{ id: "usdc-circle", chainCirculating: {
         Ethereum: { current: 100_000 }, [label]: { current: 100_000 },
       } }] }));
     mockEmptyDex();
-    render(<DistributionSection stablecoinId="usdc-circle" />);
+    renderUsdc();
     const figure = screen.getByRole("figure");
     expect(figure.getAttribute("aria-label")).toBe("Circulating supply distribution across 1 chain, plus $100.00K Unattributed supply");
     expectText("Unattributed");
@@ -159,7 +161,7 @@ it("names the top six chains and folds the rest into a counted Other row", () =>
     }));
   mockEmptyDex();
 
-  render(<DistributionSection stablecoinId="usdc-circle" />);
+  renderUsdc();
 
   const figure = screen.getByRole("figure", { name: "Circulating supply distribution across 8 chains" });
   // The headline counts every chain; grouping changes neither the total nor the shares.
@@ -211,7 +213,7 @@ it.each([
 ])("announces underlying categories, not display groups ($name)", ({ protocolTvl, count, other, shares }) => {
   useStablecoinsMock.mockReturnValue(queryResult({ peggedAssets: [{ id: "usdc-circle", chainCirculating: { Ethereum: { current: 100_000 } } }] }));
   useDexLiquidityMock.mockReturnValue(queryResult({ "usdc-circle": { totalTvlUsd: 100_000, poolCount: count, protocolTvl } }));
-  render(<DistributionSection stablecoinId="usdc-circle" />);
+  renderUsdc();
   expectRole("figure", { name: "Circulating supply distribution across 1 chain" });
   const figure = screen.getByRole("figure", { name: `DEX liquidity TVL distribution across ${count} ${count === 1 ? "protocol" : "protocols"}` });
   const contents = within(figure.parentElement!);
@@ -222,7 +224,7 @@ it.each([
 it("names an entirely unattributed residual separately from known chains", () => {
   useStablecoinsMock.mockReturnValue(queryResult({ peggedAssets: [{ id: "usdc-circle", chainCirculating: { "unknown-chain": { current: 100_000 } } }] }));
   mockEmptyDex();
-  render(<DistributionSection stablecoinId="usdc-circle" />);
+  renderUsdc();
   expectRole("figure", { name: "Circulating supply distribution across 0 chains, plus $100.00K Unattributed supply" });
   expectText("100%");
 });
@@ -242,7 +244,7 @@ it("preserves observed positive shares alongside an explicit zero chain balance"
     }));
   mockEmptyDex();
 
-  render(<DistributionSection stablecoinId="usdc-circle" />);
+  renderUsdc();
 
   expectRole("figure", { name: "Circulating supply distribution across 2 chains" });
   expectText("60.0%");
@@ -265,7 +267,7 @@ it("keeps cached distribution visible without a notice through a failed refresh 
   useStablecoinsMock.mockReturnValue({ ...cached, error: new Error("list refresh failed") });
   mockEmptyDex();
 
-  const { rerender } = render(<DistributionSection stablecoinId="usdc-circle" />);
+  const { rerender } = renderUsdc();
 
   // Error must not win over data that is still worth showing, and a failed
   // refresh over that data is operator signal, not a reader notice.
@@ -289,7 +291,7 @@ it.each([
     data: { "usdc-circle": { ...aggregates, protocolTvl: {} } },
     isLoading: false, error: null, dataUpdatedAt: 0, refetch,
   });
-  render(<DistributionSection stablecoinId="usdc-circle" />);
+  renderUsdc();
   expect(screen.getByRole("alert").textContent).toContain("DEX protocol breakdown is temporarily unavailable");
   expectNoText(/No observed DEX liquidity pools/);
   fireEvent.click(screen.getByRole("button", { name: "Retry dex protocol breakdown" }));
@@ -299,7 +301,7 @@ it.each([
 it("omits the protocol distribution for genuinely empty observed DEX aggregates", () => {
   useStablecoinsMock.mockReturnValue(queryResult({ peggedAssets: [] }, 0));
   useDexLiquidityMock.mockReturnValue(queryResult({ "usdc-circle": { poolCount: 0, totalTvlUsd: 0, protocolTvl: {} } }, 0));
-  const { container } = render(<DistributionSection stablecoinId="usdc-circle" />);
+  const { container } = renderUsdc();
   expect(container.querySelector("[role=alert]")).toBeNull();
   expectNoText("Liquidity by protocol");
 });
@@ -321,7 +323,7 @@ it("keeps both old producer generations through a successful refetch and failed 
   const updatedAt = Math.floor(receipt / 1000) - 30 * 86_400;
   const meta: ApiMeta = { updatedAt, status: "stale", ageSeconds: 30 * 86_400 };
   mockDistributions(meta, receipt);
-  const { container, rerender } = render(<DistributionSection stablecoinId="usdc-circle" />);
+  const { container, rerender } = renderUsdc();
   const assertProducer = () => {
     expect(container.querySelectorAll('time[datetime]')).toHaveLength(2);
     for (const chip of container.querySelectorAll("time")) {
@@ -348,7 +350,7 @@ it.each([
 ] as { meta: ApiMeta; state: string | null }[])("qualifies distribution metadata independently of a fresh receipt ($state)", ({ meta, state }) => {
   const receipt = Date.now();
   mockDistributions({ updatedAt: Math.floor(receipt / 1000), ...meta } as ApiMeta, receipt);
-  const { container } = render(<DistributionSection stablecoinId="usdc-circle" />);
+  const { container } = renderUsdc();
   // Source advisories over a current generation are operator signal; only stale or missing data is public.
   expect(container.querySelectorAll(state ? `[data-health-state="${state}"]` : "[data-health-state]"))
     .toHaveLength(state ? 2 : 0);
@@ -364,7 +366,7 @@ it.each([
 it("retains the receipt fallback only when legacy distribution metadata is absent", () => {
   const receipt = Date.now();
   mockDistributions(null, receipt);
-  const { container } = render(<DistributionSection stablecoinId="usdc-circle" />);
+  const { container } = renderUsdc();
   for (const chip of container.querySelectorAll("time")) {
     expect(chip.getAttribute("datetime")).toBe(new Date(receipt).toISOString());
   }
@@ -375,7 +377,7 @@ it("ages both distribution notices in place under their served budgets", () => {
   vi.setSystemTime(new Date("2026-10-20T12:00:00Z"));
   const receipt = Date.now();
   mockDistributions({ updatedAt: receipt / 1000, ageSeconds: 0, status: "fresh", freshBudgetSec: 60, degradedBudgetSec: 120 }, receipt);
-  const { container } = render(<DistributionSection stablecoinId="usdc-circle" />);
+  const { container } = renderUsdc();
   expect(container.querySelector("[data-health-state]")).toBeNull();
   act(() => vi.advanceTimersByTime(50));
   act(() => vi.advanceTimersByTime(60_001));
@@ -391,7 +393,7 @@ it("ages both distribution notices in place under their served budgets", () => {
 it("uses served budgets for both distribution notices and freshness chips", () => {
   const receipt = Date.now();
   mockDistributions({ updatedAt: Math.floor(receipt / 1000) - 180, ageSeconds: 180, status: "fresh", freshBudgetSec: 60, degradedBudgetSec: 120 }, receipt);
-  const { container } = render(<DistributionSection stablecoinId="usdc-circle" />);
+  const { container } = renderUsdc();
   expect(container.querySelectorAll('[data-health-state="stale"]')).toHaveLength(2);
   for (const chip of container.querySelectorAll("time")) {
     expect(chip.getAttribute("data-state")).toBe("stale");
@@ -402,7 +404,7 @@ it("uses served budgets for both distribution notices and freshness chips", () =
 it("binds Supply by Chain to the one-coin distribution definition, not chain HHI", () => {
   useStablecoinsMock.mockReturnValue(failedQuery(new Error("list failed")));
   useDexLiquidityMock.mockReturnValue(failedQuery(new Error("liquidity failed")));
-  render(<DistributionSection stablecoinId="usdc-circle" />);
+  renderUsdc();
   const triggers = screen.getAllByRole("button", { name: "Explain Supply by Chain" });
   expect(triggers.length).toBeGreaterThan(0);
   expectNoRole("button", { name: "Explain Concentration" });

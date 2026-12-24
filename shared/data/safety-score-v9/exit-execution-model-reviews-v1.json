@@ -2021,22 +2021,22 @@
         "outputAssetKeys": [
           "gho-aave"
         ],
-        "implementationIdentity": "sha256:e57688ab30d96aec117ce1b2c0e536f907fc89f2c50d005b7e9fba5f3144f206"
+        "implementationIdentity": "sha256:b8e576404a2aeee13b00731f86b95f446e01c1c4202b7dd6fd8a2c4c2632f35a"
       },
       "holder": "any-holder",
-      "reviewedAt": "2026-12-16T17:19:00.000Z",
-      "expiresAt": "2027-01-15T00:00:00.000Z",
+      "reviewedAt": "2026-12-24T10:24:23.000Z",
+      "expiresAt": "2027-01-23T00:00:00.000Z",
       "evidenceIds": [
-        "verified-source:1dd4832c0c0beac408f0b7fc8240ccb1b4d4987eacbc222eced642353eb1fab5",
-        "pinned-identity:ethereum:26644213:0x4e8a61638a1da4ac2c401990d0d000279ce26788c3a2af7dbed4174cac9befa2",
+        "verified-source:fa4bcd147b98b8e5e448ce442a387b33ed0e74d413ad8d8645d05873a78f7ebe",
+        "pinned-identity:ethereum:26699621:0xe22209d81e49a26d772c61402666e6dec4c27285202ca88148c846364b536402",
         "balance-layout:account-slot:0x52c63247e1f47db19d5ce0460030c497f067ca4cebf71ba98eeadabe20bace00"
       ],
       "sourceUrls": [
-        "https://eth.blockscout.com/api/v2/smart-contracts/0xff229a0bbb614a284de8ae0e41e5974878fd7c04",
+        "https://sourcify.dev/server/v2/contract/1/0xa69112f6f7ebaf8b898f69e9d78123acaa13863b?fields=sources,compilation",
         "https://aave.com/docs/aave-v3/guides/sgho",
-        "https://governance.aave.com/t/arfc-sgho-launch-configuration/24346",
-        "https://api-ethereum-mainnet.n.dwellir.com",
-        "https://eth-mainnet.g.alchemy.com/v2/"
+        "https://governance.aave.com/t/sgho-upgrade-and-l2-deployment-update/26741",
+        "https://github.com/aave-dao/aave-proposals-v3/pull/1295",
+        "https://etherscan.io/tx/0x1d0f1ba7d1c4a92288e9457e325076fad8303f88420cb57d205eb29fd757e857"
       ],
       "producer": {
         "kind": "erc4626-instant",
@@ -2048,9 +2048,9 @@
         "outputDecimals": 18,
         "codeSha256": "1739abe8eebb34bf5d8b1231fb938ffb53ca514b3dee6f0663d151e1da91bab8",
         "implementation": {
-          "address": "0xff229a0bbb614a284de8ae0e41e5974878fd7c04",
+          "address": "0xa69112f6f7ebaf8b898f69e9d78123acaa13863b",
           "slot": "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc",
-          "codeSha256": "e57688ab30d96aec117ce1b2c0e536f907fc89f2c50d005b7e9fba5f3144f206"
+          "codeSha256": "b8e576404a2aeee13b00731f86b95f446e01c1c4202b7dd6fd8a2c4c2632f35a"
         },
         "balanceStorage": {
           "slot": "0x52c63247e1f47db19d5ce0460030c497f067ca4cebf71ba98eeadabe20bace00",

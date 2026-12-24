@@ -333,8 +333,8 @@
           "controlRef": "arc:0x3ab74ecc34760c0a81f55e0001be6068dcf1cc04",
           "question": "For this identified Keyrock Prime USDC owner parameter authority controller, what evidence establishes independent human signers/operators, actual key custody and signing policy? The address is identified on-chain, but human independence and custody procedures remain unestablished.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol mint-authority calibration v2 2026-10-03 (Refine09)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Keyrock Prime USDC exact vault identity and accounting",
@@ -353,12 +353,12 @@
               "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
             },
             {
-              "label": "arc fixed-block RPC observation 23952285",
-              "url": "https://rpc.mainnet.arc.io"
-            },
-            {
               "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
               "url": "https://blue-api.morpho.org/graphql"
+            },
+            {
+              "label": "Arc block 38036004, 2026-12-24T11:19:29Z, two RPC operators: still owner; the account has no code.",
+              "url": "https://rpc.mainnet.arc.io"
             }
           ]
         },
@@ -366,15 +366,15 @@
           "controlRef": "arc:0x26a17b96e9ca28d84c4e78f22b83a1ccea28ad21",
           "question": "For this identified Keyrock Prime USDC curator and allocator parameter authority controller, what evidence establishes independent human signers/operators, actual key custody and signing policy? The address is identified on-chain, but human independence and custody procedures remain unestablished.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol mint-authority calibration v2 2026-10-03 (Refine09)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
               "url": "https://blue-api.morpho.org/graphql"
             },
             {
-              "label": "arc RPC role/code census at block 24012549; credentials omitted",
+              "label": "Arc block 38036004, 2026-12-24T11:19:29Z, two RPC operators: still curator, allocator; the account has no code.",
               "url": "https://rpc.mainnet.arc.io"
             }
           ]
@@ -383,15 +383,15 @@
           "controlRef": "arc:0x4795276a961845eaabd98ad2595aed3c68aab37d",
           "question": "For this identified Keyrock Prime USDC sentinel 0x4795276a961845eaabd98ad2595aed3c68aab37d controller, what evidence establishes independent human signers/operators, actual key custody and signing policy? The address is identified on-chain, but human independence and custody procedures remain unestablished.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol mint-authority calibration v2 2026-10-03 (Refine09)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
               "url": "https://blue-api.morpho.org/graphql"
             },
             {
-              "label": "arc RPC role/code census at block 24012549; credentials omitted",
+              "label": "Arc block 38036004, 2026-12-24T11:19:29Z, two RPC operators: still sentinel; the account has no code.",
               "url": "https://rpc.mainnet.arc.io"
             }
           ]

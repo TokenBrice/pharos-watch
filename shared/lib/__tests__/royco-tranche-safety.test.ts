@@ -71,28 +71,14 @@ describe("computeRoycoDawnTrancheSafetyScore", () => {
     expect(result?.penalty).toBe(60);
   });
 
-  it("returns null for non-tranche rows", () => {
+  it.each([
+    ["returns null for non-tranche rows", { ...baseRisk, trancheSide: null }],
+    ["returns null when tranche side is present without the Royco venue marker", { ...baseRisk, deploymentPlace: "structured-tranche", venueProtocol: "other-protocol", trancheSide: "senior" }],
+  ] as const)("%s", (_title, sourceRisk) => {
     expect(
       computeRoycoDawnTrancheSafetyScore({
         underlyingSafetyScore: 82,
-        sourceRisk: {
-          ...baseRisk,
-          trancheSide: null,
-        },
-      }),
-    ).toBeNull();
-  });
-
-  it("returns null when tranche side is present without the Royco venue marker", () => {
-    expect(
-      computeRoycoDawnTrancheSafetyScore({
-        underlyingSafetyScore: 82,
-        sourceRisk: {
-          ...baseRisk,
-          deploymentPlace: "structured-tranche",
-          venueProtocol: "other-protocol",
-          trancheSide: "senior",
-        },
+        sourceRisk,
       }),
     ).toBeNull();
   });

@@ -167,30 +167,15 @@ describe("handleRedemptionBackstops", () => {
     } finally { sqlite.close(); }
   });
 
-  it("returns 503 when the run manifest cannot be read", async () => {
-    const db = mockD1Strict([
-      {
-        match: COMPLETED_RUNS_SQL,
-        matchBinds: [5],
-        rows: [],
-        throwError: new Error("db unavailable"),
-      },
-    ]);
-
-    await expectUnavailable(db, "Redemption backstop snapshot unavailable");
-  });
-
-  it("returns 503 without reading current rows when no completed run exists", async () => {
+  it.each([
+    ["returns 503 when the run manifest cannot be read", () => mockD1Strict([{ match: COMPLETED_RUNS_SQL, matchBinds: [5], rows: [], throwError: new Error("db unavailable") }])],
     // Covers both the fresh-database bootstrap and a failed first manifested
     // run: there is no legacy current-table fallback, so the only query is the
     // completed-run manifest read.
-    const db = mockD1Strict([
-      {
-        match: COMPLETED_RUNS_SQL,
-        matchBinds: [5],
-        rows: [],
-      },
-    ]);
+    ["returns 503 without reading current rows when no completed run exists", () => mockD1Strict([{ match: COMPLETED_RUNS_SQL, matchBinds: [5], rows: [] }])],
+    ["returns 503 when a completed run has no immutable rows", () => makeCompletedRunsDb([completedRun("run-mirror")], { "run-mirror": [] })],
+  ] as const)("%s", async (_title, openDb) => {
+    const db = openDb();
 
     await expectUnavailable(db, "Redemption backstop snapshot unavailable");
   });
@@ -216,12 +201,6 @@ describe("handleRedemptionBackstops", () => {
     expect(body.coins["cusd-cap"]?.capacityKind).toBe("live-proxy-validated");
     expect(body.coins["cusd-cap"]?.feeDescription).toContain("Fixed redemption fee");
     assertAllD1MatchesUsed(db);
-  });
-
-  it("returns 503 when a completed run has no immutable rows", async () => {
-    const db = makeCompletedRunsDb([completedRun("run-mirror")], { "run-mirror": [] });
-
-    await expectUnavailable(db, "Redemption backstop snapshot unavailable");
   });
 
   it.each([null, "not-json"])(

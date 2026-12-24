@@ -13,8 +13,8 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-01",
-    "reviewer": "Sol curation pass 2026-10-01 (RuleC06)",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
     "confidence": "verified",
     "sources": [
       {
@@ -30,15 +30,15 @@
         "url": "https://maple.finance/insights/introducing-proof-of-reserves"
       },
       {
-        "label": "Maple legal withdrawal-risk disclosure, reviewed 2026-10-01",
+        "label": "Maple legal withdrawal-risk disclosure, reviewed 2026-12-24",
         "url": "https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-risks.md"
       },
       {
-        "label": "Maple lender FAQ withdrawal terms, reviewed 2026-10-01",
+        "label": "Maple lender FAQ withdrawal terms, reviewed 2026-12-24",
         "url": "https://docs.maple.finance/syrupusdc-usdt-usdg-for-lenders/faq.md"
       },
       {
-        "label": "Maple operational withdrawal guide, reviewed 2026-10-01",
+        "label": "Maple operational withdrawal guide, reviewed 2026-12-24",
         "url": "https://docs.maple.finance/syrupusdc-usdt-usdg-for-lenders/risk.md"
       },
       {
@@ -48,12 +48,28 @@
       {
         "label": "Maple pool accounting",
         "url": "https://docs.maple.finance/technical-resources/pools/accounting/pool-accounting.md"
+      },
+      {
+        "label": "Maple syrupUSDC transparency page: strategies, loans and liquidity (read 2026-12-24)",
+        "url": "https://maple.finance/transparency/products/syrupusdc"
+      },
+      {
+        "label": "Maple documentation: managed wallets of the allocation strategy (read 2026-12-24)",
+        "url": "https://docs.maple.finance/technical-resources/strategies/allocation-strategy/managed-wallets.md"
+      },
+      {
+        "label": "Verified source of the strategy contracts (MapleStrategyManager, MapleAllocationStrategy, MapleAaveV3Strategy)",
+        "url": "https://sourcify.dev/server/v2/contract/1/0x010fce31660aac02930ffb11af3a51af0de0e2f8?fields=sources"
+      },
+      {
+        "label": "Pool, strategy and wallet reads at Ethereum block 26702159 (2026-12-24T18:56:23Z), two RPC operators",
+        "url": "https://etherscan.io/block/26702159"
       }
     ],
-    "rationale": "Maple documents a USDC-denominated claim on a segregated portfolio of institutional loans and supporting yield strategies. The legal risk disclosure states FIFO withdrawals depend on available liquidity and have no guaranteed maximum period, although the FAQ and operational withdrawal guide still mention 30 days. The static composition is a standing structural description rather than measured current allocation weights.",
-    "compositionBasis": "Standing whole-token pooled claim; pinned Ethereum accounting at block 26097123 reconciles cash and all four strategy AUM balances, but is not a look-through portfolio allocation.",
+    "rationale": "Maple documents a USDC-denominated claim on a segregated portfolio of institutional loans and supporting yield strategies. The legal risk disclosure states that FIFO withdrawals depend on available liquidity and have no guaranteed maximum period, although the FAQ and the withdrawal guide still mention 30 days. At Ethereum block 26702159 (2026-12-24T18:56:23Z) the pool held $641.26M: $297.73M in the open-term loan manager (46.43%), $343.53M in six strategy contracts (53.57%) and $100 in cash. Unrealized losses were zero. The strategies were traced to what they hold. $168.08M (26.21%) sits as 168,545,923 RLUSD in the wallet 0x0f6b3ead281c44c4f4571ab494836f9001827a11, although the contract labels the strategy U.S. Treasuries. $95.07M (14.83%) went into USTB on December 5: 8,393,929.50 USTB, worth $95.06M at the fund's NAV of $11.325101, sit in the wallet 0x1fcc47ee0f19ca0f07f8b987f0ad32ac204c03a7. $71.38M (11.13%) is supplied to Aave v3. $9.00M (1.40%) is with a wallet that provides DEX liquidity. The last two strategies are empty apart from about $2. Maple's own page names the same assets. The row stays one pooled claim, because the live reader publishes one and the mix changes daily.",
+    "compositionBasis": "Whole-token pooled claim; pool accounting at Ethereum block 26702159 matches cash, the loan manager and the six strategies to totalAssets within seven dollars, with strategy assets traced to wallets at the same block",
     "scope": "full-composition",
-    "knownUnknownExposure": "The whole-token claim covers institutional loans, pool cash and supporting strategies. USDC denomination does not establish 100% USDC cash backing or 100% private-credit look-through exposure. Strategy AUM and pool cash reconcile to totalAssets, but no reconciled underlying-asset allocation is published in the reviewed sources.",
+    "knownUnknownExposure": "Maple operates the wallets that take money out of the allocation strategies. Its documentation says the contract then has no custody of the assets and no view of them, so the contract shows the amount taken out, not what it bought, and the holdings can change without a trace there. The RLUSD and USTB above were found in wallets at one block. The USTB wallet is not on Maple's on-chain list of managed wallets; the transfers of December 5 link it to the pool. The $9.00M of DEX liquidity was not valued independently. Maple also lists a $5.02M liquidity position on Solana, which by its size sits in the loan manager; this was not confirmed. Borrowers are not named, and the loan collateral is reported by Maple.",
     "knownUnknownExposurePct": 100,
     "nonLinkDispositions": [
       {
@@ -61,7 +77,7 @@
         "reserveName": "Maple syrupUSDC pooled loans and strategy claim",
         "pct": 100,
         "disposition": "basket-needs-split",
-        "rationale": "The pooled claim is identified, but strategy AUM is not a measured look-through asset allocation. Preserve the opaque basket until the adapter owner reviews a reconciled whole-token denominator and underlying holdings."
+        "rationale": "The pooled claim is identified and its strategies are traced at one block, but the live reader does not measure them. Keep one row until it reads the strategy holdings."
       }
     ]
   },

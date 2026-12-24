@@ -90,8 +90,8 @@
         "url": "https://api.tzkt.io/v1/bigmaps/361056/keys?active=true&limit=10000"
       },
       {
-        "label": "Current Youves SIRS LP reserve ratio",
-        "url": "https://api.tzkt.io/v1/contracts/KT1GqQqgLji2T5QMfzoAXgDt9T7ur1LhqfpD/storage"
+        "label": "SIRS pool contract at Tezos level 14583835: XTZ, tzBTC and SIRS totals",
+        "url": "https://api.tzkt.io/v1/contracts/KT1TxqZ8QtKvLu3V3JH7Gx58n7Co8pgtpQU5/storage?level=14583835"
       },
       {
         "label": "Tezos head and XTZ/USD quote",
@@ -103,10 +103,10 @@
       }
     ],
     "rationale": "Tezos vault contexts at level 14583835 (2026-08-20) for all nine token_id 0 engines contain 1,606,176.066998 XTZ, 11,719,648 SIRS, 1.63079774 tzBTC and 13,408,639.257002 USDt. The SIRS pool then held 4,146,994.295532 XTZ and 12.71686244 tzBTC against 26,125,307 SIRS, so both sides give about $0.06926 per SIRS at XTZ $0.2168773476 and the BTC quote used in the original read. That values the collateral at $13,400,138.18 USDt, $811,648.98 SIRS, $348,343.21 XTZ and $116,688.47 tzBTC, for weights of 91.3014/5.5301/2.3734/0.7951.",
-    "compositionBasis": "Historical 2026-08-20 market-normalized composition. At Tezos level 15181100 on 2026-10-01, token administrator bigmap 7705 identifies nine authorized uUSD engines; the eight-engine live adapter omits KT1TcCSR24TmDvwTfHkyWbwMB111gtNYxEcA and KT1H2514Wb6G38fmgU3vpAwkWEpFC9sq7HPH and includes a different legacy tzBTC engine.",
+    "compositionBasis": "Historical 2026-08-20 market-normalized composition. At Tezos level 15181100 on 2026-10-01, token administrator bigmap 7705 identifies nine authorized uUSD engines. The live adapter reads the same nine since 2026-12-24.",
     "compositionAsOf": "2026-08-20",
     "scope": "full-composition",
-    "knownUnknownExposure": "All active uUSD engine vault contexts and collateral balances are identified; SIRS is represented as the protocol's LP token with its current on-chain tzBTC-per-SIRS reserve ratio. Savings-pool uUSD is a holder claim rather than reserve collateral and is excluded.",
+    "knownUnknownExposure": "All active uUSD engine vault contexts and collateral balances are identified; SIRS is valued at its share of both sides of its pool, XTZ and tzBTC. Savings-pool uUSD is a holder claim rather than reserve collateral and is excluded.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {

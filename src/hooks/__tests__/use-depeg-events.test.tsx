@@ -197,22 +197,25 @@ describe("useInfiniteDepegEvents", () => {
     expect(result.current.loadedCount).toBe(DEFAULT_MAX_AUTO_PAGES);
   });
 
-  it("builds active-only cursor queries", async () => {
+  it.each([
+    ["builds active-only cursor queries", "/api/depeg-events?stablecoin=usdt-tether&limit=100&active=true&includeTotal=false", () => useActiveDepegEvents({ stablecoinId: "usdt-tether" }), "usdt-tether", true, false],
+    ["requests pending incidents when enabled", "/api/depeg-events?limit=100&includeTotal=false&includePending=true", () => useInfiniteDepegEvents({ includePending: true }), null, false, true],
+  ] as const)("%s", async (_title, path, renderQuery, stablecoinId, activeOnly, includePending) => {
     useInfiniteQueryMock.mockReturnValue(makeInfiniteQueryResult([]));
 
-    renderHook(() => useActiveDepegEvents({ stablecoinId: "usdt-tether" }));
+    renderHook(() => renderQuery());
 
     const options = latestInfiniteQueryOptions(useInfiniteQueryMock);
     expect(options.queryKey).toEqual([
       "depeg-events",
       "infinite",
-      "usdt-tether",
-      { activeOnly: true, includePending: false },
+      stablecoinId,
+      { activeOnly, includePending },
     ]);
 
     await options.queryFn({ pageParam: null });
     expect(apiFetchWithMetaMock).toHaveBeenLastCalledWith(
-      "/api/depeg-events?stablecoin=usdt-tether&limit=100&active=true&includeTotal=false",
+      path,
       expect.anything(),
       { signal: undefined },
     );
@@ -253,27 +256,6 @@ describe("useInfiniteDepegEvents", () => {
     // A failed refresh keeps the complete retained pages and their exhaustion.
     expect(result.current.isFullyLoaded).toBe(false);
     expect(result.current.hasLoadedAllPages).toBe(true);
-  });
-
-  it("requests pending incidents when enabled", async () => {
-    useInfiniteQueryMock.mockReturnValue(makeInfiniteQueryResult([]));
-
-    renderHook(() => useInfiniteDepegEvents({ includePending: true }));
-
-    const options = latestInfiniteQueryOptions(useInfiniteQueryMock);
-    expect(options.queryKey).toEqual([
-      "depeg-events",
-      "infinite",
-      null,
-      { activeOnly: false, includePending: true },
-    ]);
-
-    await options.queryFn({ pageParam: null });
-    expect(apiFetchWithMetaMock).toHaveBeenLastCalledWith(
-      "/api/depeg-events?limit=100&includeTotal=false&includePending=true",
-      expect.anything(),
-      { signal: undefined },
-    );
   });
 });
 

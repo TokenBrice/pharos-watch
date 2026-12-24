@@ -1085,7 +1085,7 @@ function projectScoreTrace(
         riskEventKey: signal.riskEventKey,
         failureDomainKeys: uniqueSorted(signal.failureDomainKeys),
         economicLossScope: signal.economicLossScope,
-        exposedScore: signal.exposedScore,
+        exposedScore: round4(signal.exposedScore),
         exposureShare: signal.exposureShare,
         reason: signal.reason,
       };

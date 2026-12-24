@@ -4,7 +4,7 @@
     {
       "sourceKey": "erc4626-single-asset:base:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
       "name": "Yield Optimizer USD idle underlying",
-      "pct": 2.103664865084,
+      "pct": 17.115308171242,
       "risk": "high",
       "coinId": "usdc-circle",
       "depType": "collateral",
@@ -21,7 +21,7 @@
     {
       "sourceKey": "erc4626-single-asset:base:0x0000000f2eb9f69274678c76222b35eec7588a65:deployed",
       "name": "Yield Optimizer USD deployed strategy positions",
-      "pct": 97.896335134916,
+      "pct": 82.884691828757,
       "risk": "high",
       "coinId": "usdc-circle",
       "depType": "wrapper",
@@ -38,10 +38,22 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-27",
-    "reviewer": "Claude evidence renewal 2026-10-27 (D01-L4)",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos on-chain re-read 2026-12-24",
     "confidence": "verified",
     "sources": [
+      {
+        "label": "Ethereum block 26699674",
+        "url": "https://etherscan.io/block/26699674"
+      },
+      {
+        "label": "Base block 74592048",
+        "url": "https://basescan.org/block/74592048"
+      },
+      {
+        "label": "Arbitrum block 536258956",
+        "url": "https://arbiscan.io/block/536258956"
+      },
       {
         "label": "YO Protocol FAQ",
         "url": "https://docs.yo.xyz/welcome-to-yo/faq"
@@ -59,11 +71,11 @@
         "url": "https://api.yo.xyz/api/v1/vault/base/0x0000000f2eb9f69274678c76222b35eec7588a65"
       }
     ],
-    "rationale": "YO's live API (lastUpdated 2026-10-27) identifies the Base vault asset as USDC and lists its deployed positions as Morpho lending markets: cbBTC/USDC 64.31%, WETH/USDC 31.87%, and a wstETH/USDT market 0.55% of invested balance. The Base vault was read on-chain at block 53150776 (2026-10-27T08:48:19Z): USDC balanceOf(vault) 158,703.944184 against totalAssets 7,544,164.796309, so idle is 2.103664865084% and deployed 97.896335134916%. The idle row is direct USDC, while the deployed row is a USDC-denominated protocol position exposed to the selected markets, strategy controls, and withdrawal liquidity.",
-    "compositionBasis": "Base ERC-4626 idle USDC balance and totalAssets read at block 53150776 (2026-10-27T08:48:19Z), with vault asset and strategy identities verified against YO's first-party API",
-    "compositionAsOf": "2026-10-27",
+    "rationale": "yoUSD has one vault per chain at the same address, each with its own shares and USDC. On 2026-12-24 the Base vault (block 74592048, 10:39:45Z) held 571637456892 raw USDC units idle of 3277690217277, the Ethereum vault (block 26699674, 10:35:11Z) 2154398986618 of 12553702924995 and the Arbitrum vault (block 536258956, 10:39:44Z) 3682364004 of 117596967649. The three totals add up to 15948990109921, of which 17.12% was idle. Earlier reviews measured the Base vault only. YO's live API (lastUpdated 2026-10-27) identifies the Base vault asset as USDC and lists its deployed positions as Morpho lending markets: cbBTC/USDC 64.31%, WETH/USDC 31.87%, and a wstETH/USDT market 0.55% of invested balance. The Base vault was read on-chain at block 53150776 (2026-10-27T08:48:19Z): USDC balanceOf(vault) 158,703.944184 against totalAssets 7,544,164.796309, so idle is 2.103664865084% and deployed 97.896335134916%. The idle row is direct USDC, while the deployed row is a USDC-denominated protocol position exposed to the selected markets, strategy controls, and withdrawal liquidity.",
+    "compositionBasis": "Idle USDC balance and totalAssets() of the Base, Ethereum and Arbitrum vaults, read from two RPC operators per chain on 2026-12-24 and divided by the sum of the three totals",
+    "compositionAsOf": "2026-12-24",
     "scope": "full-composition",
-    "knownUnknownExposure": "The deployed strategy set and weights can change; the live row is classified as the USDC-denominated YO strategy envelope rather than treated as direct idle USDC.",
+    "knownUnknownExposure": "The strategies of the Ethereum and Arbitrum vaults have not been read; the Ethereum vault now holds most of the book. The Base strategy list comes from the October 27 review. Strategy sets and weights can change. As before, the deployed row is classified as a USDC-denominated YO strategy claim, not as USDC held directly.",
     "knownUnknownExposurePct": 0
   },
   "custodyProfile": {

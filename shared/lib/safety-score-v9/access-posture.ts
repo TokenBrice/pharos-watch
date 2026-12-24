@@ -81,6 +81,18 @@ function isKnown(status: V9FactStatusV2): boolean {
   return status.applicability.state !== "unresolved" && status.observationState === "known";
 }
 
+/**
+ * A current freeze review already weighs every control the asset has, and what
+ * each one can reach. A control's own capability list cannot tell a bridge pause
+ * from a holder freeze, so it speaks only when no current review does.
+ */
+function hasCurrentFreezeReview(reviews: readonly V9FreezeAccessReview[]): boolean {
+  return reviews.some(({ status, reach }) =>
+    status.applicability.state !== "not-applicable" &&
+    (status.observationState === "known" || status.observationState === "bounded-unknown") &&
+    reach !== "unknown");
+}
+
 function deriveFreezeExposure(
   controls: readonly V9DeploymentControlFactV2[],
   reviews: readonly V9FreezeAccessReview[],
@@ -303,8 +315,9 @@ export function evaluateV9AccessPosture(args: EvaluateV9AccessPostureArgs): V9Ac
   const transfer: V9TransferPosture =
     isKnown(args.transfer.status) && args.transfer.posture !== null ? args.transfer.posture : "unknown";
   const freezeLookthrough = args.claimGraph ? evaluateV9AccessLookthrough(args.claimGraph) : null;
-  const localExposure = deriveFreezeExposure(controls, args.freezeReviews.filter((review) => review.source !== "upstream"));
-  const legacyExposure = deriveFreezeExposure(controls, args.freezeReviews);
+  const freezeControls = hasCurrentFreezeReview(args.freezeReviews) ? [] : controls;
+  const localExposure = deriveFreezeExposure(freezeControls, args.freezeReviews.filter((review) => review.source !== "upstream"));
+  const legacyExposure = deriveFreezeExposure(freezeControls, args.freezeReviews);
   const freezeExposure: V9FreezeExposure = !freezeLookthrough ? legacyExposure ?? "unknown"
     : localExposure === "direct" ? "direct"
     : freezeLookthrough.authorities.some((authority) => authority.reach === "current" && authority.knownReachShare !== 0) ? "upstream"

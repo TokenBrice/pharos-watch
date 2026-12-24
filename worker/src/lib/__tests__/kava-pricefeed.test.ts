@@ -81,6 +81,14 @@ function installFixtureResponses(
   });
 }
 
+async function expectHeaderFailover() {
+  await expect(fetchKavaUsdxPrice()).resolves.toBeNull();
+  expect(fetchJsonWithRetryMock.mock.calls.map(([url]) => url)).toEqual([
+    "https://rpc.kava.io/header",
+    "https://rpc.data.kava.io/header",
+  ]);
+}
+
 describe("Kava USDX pricefeed", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -234,11 +242,7 @@ describe("Kava USDX pricefeed", () => {
     ]) {
       fetchJsonWithRetryMock.mockReset();
       installFixtureResponses({ block });
-      await expect(fetchKavaUsdxPrice()).resolves.toBeNull();
-      expect(fetchJsonWithRetryMock.mock.calls.map(([url]) => url)).toEqual([
-        "https://rpc.kava.io/header",
-        "https://rpc.data.kava.io/header",
-      ]);
+      await expectHeaderFailover();
     }
   });
 
@@ -249,11 +253,7 @@ describe("Kava USDX pricefeed", () => {
 
     fetchJsonWithRetryMock.mockReset();
     fetchJsonWithRetryMock.mockResolvedValue(fail(503));
-    await expect(fetchKavaUsdxPrice()).resolves.toBeNull();
-    expect(fetchJsonWithRetryMock.mock.calls.map(([url]) => url)).toEqual([
-      "https://rpc.kava.io/header",
-      "https://rpc.data.kava.io/header",
-    ]);
+    await expectHeaderFailover();
   });
 
   it.each(PRUNING_URLS.map((url, index) => [url, index] as const))(
@@ -322,11 +322,7 @@ describe("Kava USDX pricefeed", () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     fetchJsonWithRetryMock.mockResolvedValue(fail(502));
 
-    await expect(fetchKavaUsdxPrice()).resolves.toBeNull();
-    expect(fetchJsonWithRetryMock.mock.calls.map(([url]) => url)).toEqual([
-      "https://rpc.kava.io/header",
-      "https://rpc.data.kava.io/header",
-    ]);
+    await expectHeaderFailover();
   });
 });
 
@@ -396,6 +392,12 @@ describe("Solayer sUSD sunset payout", () => {
     const context: LivePriceContext = { assetsById: new Map() };
     await expect(fetchSusdSolayerNavPrice(context)).resolves.toBeNull();
     expect(context.lastRejectionReason).toBe(`susd-nav:${reason}`);
+  });
+
+  it("withholds the price when no RPC endpoint answers", async () => {
+    const context: LivePriceContext = { assetsById: new Map() };
+    await expect(fetchSusdSolayerNavPrice(context)).resolves.toBeNull();
+    expect(context.lastRejectionReason).toBe("susd-nav:sunset-state");
   });
 
   it("is wired into the provider registry and passes the fixed-peg publication policy", async () => {

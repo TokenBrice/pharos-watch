@@ -1,10 +1,16 @@
 import { redemptionRouteId } from "@shared/lib/redemption-route-identity";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
+import { deriveDepegSignal } from "@shared/lib/depeg-signals";
 import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getExecutableRedemptionObserver, observeExecutableRedemptionRoute } from "../redemption-backstop-capacity/observers/executable-redemption-observers";
+import { createStacksReadClient } from "../redemption-backstop-capacity/observers/stacks-read-client";
 import { resolveCoinContractAddress } from "../reserve-observation/evm";
+import { decimalNumberFromBigInt } from "../bigint";
+import type { ExitProviderFailure } from "../exit-execution/erc4626-instant";
 import { observeReviewedExitExecutionRoutes } from "../exit-execution/runtime";
+import { selectAdmittedRedemptionBackstopRun } from "../redemption-backstops-store";
+import { logWorkerEventArgs } from "../structured-log";
 import { buildExitOutputPriceById } from "../report-cards-snapshot";
 import {
   deriveModelConfidenceWithDetails,
@@ -21,7 +27,9 @@ import {
   REDEMPTION_EXECUTION_SCORES,
   computeRedemptionOutputAssetQuality,
   REDEMPTION_SETTLEMENT_SCORES,
+  SAME_NOTIONAL_EXIT_REQUEST_POLICY,
 } from "@shared/lib/redemption-backstop-scoring";
+import { redemptionAllInCostBps } from "@shared/lib/exit-route-capacity-point";
 import {
   getRedemptionBackstopConfig,
   resolveReviewedRedemptionSettlement,
@@ -63,6 +71,7 @@ import type { StablecoinsCachePayload } from "../stablecoins-cache";
 
 type RedemptionSourceOptions = RedemptionBackstopBuildOptions & {
   onDirectObserverExecution?: (event: DirectObserverExecutionEvent) => void;
+  onExitProviderFailure?: (failure: ExitProviderFailure) => void;
 };
 
 function redemptionFiatReferences(payload: StablecoinsCachePayload, updatedAt: number, now: number): RedemptionFiatReferenceContext {
@@ -214,13 +223,17 @@ export async function buildRedemptionBackstopEntry(
   if (descriptor && contractAddress && !options.executableRedemptionObservation) {
     options.onDirectObserverExecution?.("attempted");
   }
-  const directObservation = descriptor && contractAddress
+  const quotedObservation = descriptor && contractAddress
     ? options.executableRedemptionObservation ?? await observeExecutableRedemptionRoute(
         stablecoinId, contractAddress, options.signal ?? new AbortController().signal,
-        options.adapterContext, { rpcOptions: options.rpcOptions, nowSec: now }, descriptor.observerId,
+        options.adapterContext, {
+          rpcOptions: options.rpcOptions, nowSec: now,
+          // Bound here, not in the observer module: reserve adapters import that module and may only reach vetted transports.
+          ...(descriptor.chain === "stacks" ? { client: createStacksReadClient() } : {}),
+        }, descriptor.observerId,
       )
     : null;
-  if (observerModel && !directObservation) throw new Error(`${stablecoinId} executable observer unavailable`);
+  if (observerModel && !quotedObservation) throw new Error(`${stablecoinId} executable observer unavailable`);
   const cache = options.stablecoinsCache;
   const outputKey = observerModel?.requiredOutputAssetKeys.length === 1 ? observerModel.requiredOutputAssetKeys[0] : null;
   const outputAsset = cache?.kind === "ok" && outputKey
@@ -234,6 +247,14 @@ export async function buildRedemptionBackstopEntry(
       cache.updatedAt <= now && now - cache.updatedAt <= STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC
       ? { outputAssetKey: outputKey, priceUsd: outputPrice.priceUsd, observedAt: outputPrice.observedAtSec }
       : null;
+  // Safety rounds the payout discount to whole basis points, so the sale must fit at the real price and at the rounded one.
+  const payoutPrice = executableObserverValuation?.priceUsd ?? 1;
+  const payoutRetention = Math.min(payoutPrice, 1 + (deriveDepegSignal(payoutPrice, 1)?.bps ?? 0) / 10_000);
+  const affordableSale = quotedObservation?.sales?.find((sale) => sale.capacityRaw === 0n || redemptionAllInCostBps(
+    sale.allInFeeBps ?? 0, payoutRetention, SAME_NOTIONAL_EXIT_REQUEST_POLICY.maxCostBps) <= SAME_NOTIONAL_EXIT_REQUEST_POLICY.maxCostBps);
+  const directObservation = quotedObservation && affordableSale
+    ? { ...quotedObservation, ...affordableSale, diagnostics: { ...quotedObservation.diagnostics, ...affordableSale.diagnostics } }
+    : quotedObservation;
   const reserveEvidence = resolveRedemptionReserveEvidence(stablecoinId, reserveSnapshotMetadata, now,
     observerModel ? undefined : options.reserveEvidence);
   let observedLiveMetadata = reserveEvidence.live;
@@ -303,8 +324,10 @@ export async function buildRedemptionBackstopEntry(
     settlementModel = resolveMoreConservativeRedemptionSettlement(settlementModel, observedModel);
   }
   const staticFields = resolveStaticFields(stablecoinId, config, settlementModel, reserveSnapshotMetadata, now, liveMetadata, fiatReferences);
+  const cooldownQueue = config.cooldownQueue === true && settlementDelaySec !== 0;
+  const scoringFamily = cooldownQueue ? "queue-redeem" : config.routeFamily;
   const scored = computeRedemptionBackstopScore({
-    routeFamily: config.routeFamily,
+    routeFamily: scoringFamily,
     accessScore: staticFields.accessScore,
     settlementScore: staticFields.settlementScore,
     executionCertaintyScore: staticFields.executionCertaintyScore,
@@ -323,7 +346,7 @@ export async function buildRedemptionBackstopEntry(
     eventualCapacityScoring.score == null
       ? null
       : computeRedemptionBackstopScore({
-          routeFamily: config.routeFamily,
+          routeFamily: scoringFamily,
           accessScore: staticFields.accessScore,
           settlementScore: staticFields.settlementScore,
           executionCertaintyScore: staticFields.executionCertaintyScore,
@@ -410,6 +433,10 @@ export async function buildRedemptionBackstopEntry(
         ...(capacity.settlementBoundUnproven ? { settlementBoundUnproven: true as const } : {}),
       }
     : undefined;
+  // Every observer pays a dollar coin and is valued at that coin's price. The exit lane charges
+  // the payout discount itself, so its curve needs the coins paid, up to all issued coins.
+  const grossObservedCapacityUsd = directObservation && capacity.scoringCapacityUsd != null
+    ? Math.min(decimalNumberFromBigInt(directObservation.capacityRaw, directObservation.underlyingDecimals), supplyUsd ?? Infinity) : null;
   const exitRouteObservation = liveMetadata.v9SfrxusdCrosschainRouteState
     ? buildSfrxusdCrosschainV9ExitRouteObservation({
         state: liveMetadata.v9SfrxusdCrosschainRouteState,
@@ -428,7 +455,7 @@ export async function buildRedemptionBackstopEntry(
             ? { v9RouteCostTerms: undefined } : {}),
         },
         capacityProfile: baseCapacityProfile,
-        scoringCapacityUsd: capacity.scoringCapacityUsd,
+        scoringCapacityUsd: grossObservedCapacityUsd ?? capacity.scoringCapacityUsd,
         supplyUsd,
         routeStatus,
         resolutionState,
@@ -445,6 +472,7 @@ export async function buildRedemptionBackstopEntry(
         executionChain: descriptor?.chain ?? (capacity.consumedReserveCapacity ? liveMetadata.executionChain : undefined),
         ...(capacity.consumedReserveCapacity && liveMetadata.capacityValueBasis
           ? { capacityValueBasis: liveMetadata.capacityValueBasis } : {}),
+        ...(grossObservedCapacityUsd != null ? { capacityValueBasis: "gross-input" as const } : {}),
         ...(capacity.sharedResourceKey ? { sharedResourceKey: capacity.sharedResourceKey } : {}),
         resolvedFeeBps: observerModel ? (outputBound ? directObservation?.allInFeeBps ?? null : null) : staticFields.feeBps,
         fiatReferences,
@@ -487,7 +515,7 @@ export async function buildRedemptionBackstopEntry(
   const entry: RedemptionBackstopSnapshotEntry = {
     stablecoinId,
     ...(!observerModel && options.reserveInput && (
-      (!routeSuspension && capacity.consumedReserveCapacity)
+      (!routeSuspension && (capacity.consumedReserveCapacity || capacity.undatedCapacityCapUsd != null))
       || staticFields.selectedLiveFee
       || ((capacity.consumedReserveRouteStatus || config.capacityModel.kind === "unquantified") &&
         !routeSuspension && mergedRouteStatus.routeStatus === reserveRouteStatus.routeStatus && (
@@ -495,7 +523,10 @@ export async function buildRedemptionBackstopEntry(
           || (reserveRouteStatus.routeStatus === "unknown" && !reserveRouteStatus.routeStatusSource && mergedRouteStatus.routeStatusSource === "static-config")
         ))
       || (!routeSuspension && exitRouteObservation && (liveMetadata.v9SfrxusdCrosschainRouteState || liveMetadata.v9OutputValuation))
-    ) ? { reserveInput: options.reserveInput } : {}),
+    ) ? { reserveInput: {
+      ...options.reserveInput,
+      ...(!routeSuspension && capacity.undatedCapacityCapUsd != null ? { undatedCapacityCapUsd: capacity.undatedCapacityCapUsd } : {}),
+    } } : {}),
     score,
     dexLiquidityScore,
     accessScore: staticFields.accessScore,
@@ -547,7 +578,7 @@ export async function buildRedemptionBackstopEntry(
     feeDescription: staticFields.feeDescription,
     ...(staticFields.costScenarioScores ? { costScenarioScores: staticFields.costScenarioScores } : {}),
     routeExitCorrelation,
-    queueEnabled: staticFields.queueEnabled,
+    queueEnabled: staticFields.queueEnabled || cooldownQueue,
     methodologyVersion: REDEMPTION_BACKSTOP_METHODOLOGY_VERSION,
     updatedAt: now,
     ...(directObservation && outputBound ? {
@@ -591,6 +622,27 @@ export async function buildRedemptionBackstopEntry(
   const executionRoutes = await observeReviewedExitExecutionRoutes({
     assetId: stablecoinId, circulatingUsd: supplyUsd, clockSec: now, db, signal: options.signal, rpcOptions: options.rpcOptions,
     stablecoinsCache: options.stablecoinsCache, envelope: options.exitExecutionEnvelope, reviews: options.exitExecutionReviews,
+    onProviderFailure: options.onExitProviderFailure,
+    loadPreviousRoutes: async () => {
+      try {
+        const { map } = await selectAdmittedRedemptionBackstopRun(db, new Set([stablecoinId]));
+        // A redemption that is not open, or newer admitted terms that are dearer or smaller than the older exit, end the hold.
+        const { canUseCapacity, canUseFee, evidenceObservedAt, immediateRedeemableUsd, immediateRedeemableRatio, redemptionFeeBps } = liveMetadata;
+        const liveUsd = canUseCapacity ? immediateRedeemableUsd ?? (immediateRedeemableRatio ?? Infinity) * (supplyUsd ?? 0) : Infinity;
+        const liveFeeBps = canUseFee ? redemptionFeeBps ?? 0 : 0;
+        return (map[stablecoinId]?.capacityProfile?.exitRouteObservations ?? []).filter(({ executableUsd, executionCertificate, requestedNotionalUsd }) => {
+          const point = executionCertificate?.points.find((entry) => entry.requestedNotionalUsd === requestedNotionalUsd);
+          const withheld = Number(point?.fees.find(({ kind }) => kind === "vault-withdrawal-haircut")?.rawUnits ?? 0);
+          // Compare fee with fee: the total cost also holds the payout discount. Whole basis points absorb raw-unit rounding.
+          const heldFeeBps = withheld > 0 ? Math.ceil((withheld / (withheld + Number(point?.outputs[0]?.rawUnits ?? 0))) * 10_000) : 0;
+          return !liveRouteStatusImpaired && !(evidenceObservedAt != null && evidenceObservedAt > (executionCertificate?.source.timestamp ?? 0) &&
+            (liveFeeBps > heldFeeBps || liveUsd < executableUsd));
+        });
+      } catch (error) {
+        logWorkerEventArgs("lib", "warn", `[redemption-backstop] No previous vault reading to hold for ${stablecoinId}`, error);
+        return null;
+      }
+    },
   });
   if (executionRoutes.observations.length > 0) {
     const routeObservations = [...(finalizedEntry.capacityProfile?.exitRouteObservations ?? [])];

@@ -56,11 +56,6 @@ const FIXTURE_SOURCES: readonly HtmlFixtureSource[] = [
     fixture: "mento-reserve-composition.html.gz",
   },
   {
-    name: "Reserve (RE) metrics dashboard series payload",
-    url: "https://app.re.xyz/metrics",
-    fixture: "re-metrics-series.html.gz",
-  },
-  {
     name: "SG Forge EUR CoinVertible",
     url: "https://www.sgforge.com/product/coinvertible/",
     fixture: "sgforge-coinvertible-eur.html.gz",

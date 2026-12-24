@@ -232,7 +232,7 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
     notes: [
       "Modeled route is the source-reviewed eligible-investor primary-market redemption path, not ordinary secondary-market sale liquidity",
       "GLDY distributes gold-leasing yield, so redemption quality depends on both gold backing and the issuer's leasing/custody program staying current",
-      "The fund may pay U.S. dollars, unspecified stablecoins or physical gold. These conditional alternatives require a selected binding payout and its exact valuation; they are not a weighted basket. Wintermute RFQ's USDC output and instant secondary-sale execution do not describe this fund route.",
+      "The fund may pay U.S. dollars, USDC, select digital assets or physical gold (issuer app, read 2026-12-24). These conditional alternatives require a selected binding payout and its exact valuation; they are not a weighted basket. Wintermute RFQ's USDC output and instant secondary-sale execution do not describe this fund route.",
       "The July 23 disclosure allows extraordinary redemption gates and describes a longest wait of 12 calendar months for lease roll-off/full-fund liquidation. This contingent fund wait is not converted into seconds or treated as a bound on final delivered USD. No fixed funded capacity or full-supply completion is inferred.",
       "The disclosed roughly $12M liquidity and Wintermute's 1,000-GLDY/$4.5M-per-48h limit describe secondary sales, not this fund's funded redemption capacity. The issuer app states a $500 minimum redemption fee and possible 90 days' notice (read 2026-12-23) but not the fee rate; the non-primary 2% listing and Chainlink reserve feed are not redemption evidence.",
     ],

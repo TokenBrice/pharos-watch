@@ -196,7 +196,8 @@ export function resolveSupplementalCoinGeckoPrice(cgData: CoinGeckoMcapData, gec
 
 export function getSupplementalDefiLlamaContractPriceKey(
   meta: WorkerStablecoinMetaView,
-  reviewedChain = meta.id === "dusd-dialectic" ? "ethereum" : meta.id === "gldt-gold-dao" ? "icp" : undefined,
+  reviewedChain = meta.id === "dusd-dialectic" || meta.id === "svzchf-frankencoin" || meta.id === "said-gaib" ? "ethereum"
+    : meta.id === "gldt-gold-dao" ? "icp" : undefined,
 ): string | null {
   if ((meta.geckoId && !reviewedChain) || !isSolomonPriceIdentityAllowed(meta.id, "defillama-contract")) return null;
 

@@ -8,7 +8,7 @@
     "governance": "centralized-dependent",
     "rwa": true
   },
-  "collateral": "Governance-whitelisted basket of regulated dollar-denominated crypto assets; since governance removed wrapped WisdomTree Government MMF shares (wWTGXX) on October 22, 2026, USDC is the only listed Ethereum vault asset; idle reserve capital is deployed into US T-bill yield and crypto lending strategies via the protocol's fractional-reserve module. The accepted assets are governance-controlled rather than a fixed list.",
+  "collateral": "Governance-whitelisted basket of regulated dollar-denominated crypto assets; since governance removed wrapped WisdomTree Government MMF shares (wWTGXX) on October 22, 2026, USDC is the only listed Ethereum vault asset. That USDC is lent to registered borrowers, supplied to Aave V3, held as Ondo rUSDY through the protocol's fractional-reserve module, or kept idle in the vault. The accepted assets are governance-controlled rather than a fixed list.",
   "pegMechanism": "Vault: cUSD mints and redeems 1:1 with USDC at zero fee; other whitelisted reserve assets mint at oracle value under dynamic fees, and basket redemptions return a proportional mix, socializing depegs. Borrowers obtain underwriting through shared security networks such as Symbiotic and EigenLayer; redemption remains subject to available assets, strategy divestment and protocol pause controls.",
   "llamaId": "296",
   "detailProvider": "defillama",
@@ -45,7 +45,32 @@
           "risk": "low",
           "coinId": "usdc-circle",
           "depType": "collateral",
-          "priceUsd": 1
+          "priceUsd": 1,
+          "deployment": {
+            "reserveVault": "0x3ed6aa32c930253fc990de58ff882b9186cd0072",
+            "loans": {
+              "name": "Loans to registered Cap borrowers",
+              "risk": "high"
+            },
+            "strategies": [
+              {
+                "address": "0x7d7f72d393f242da6e22d3b970491c06742984ff",
+                "holding": "0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c",
+                "name": "Aave V3 USDC supply",
+                "risk": "medium",
+                "coinId": "usdc-circle",
+                "depType": "collateral"
+              },
+              {
+                "address": "0x9939009295ead3c67259af3b93c284079ffe931e",
+                "holding": "0xaf37c1167910ebc994e266949387d2c7c326b879",
+                "name": "Ondo rUSDY (rebasing USDY)",
+                "risk": "medium",
+                "coinId": "usdy-ondo-finance",
+                "depType": "collateral"
+              }
+            ]
+          }
         },
         {
           "address": "0xdac17f958d2ee523a2206206994597c13d831ec7",
@@ -111,6 +136,11 @@
       "chain": "tempo",
       "address": "0x20c0000000000000000000000520792dcccccccc",
       "decimals": 6
+    },
+    {
+      "chain": "katana",
+      "address": "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc",
+      "decimals": 18
     }
   ],
   "custodyModel": "onchain",

@@ -98,6 +98,11 @@
       "chain": "arc",
       "address": "0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
       "decimals": 6
+    },
+    {
+      "chain": "solana",
+      "address": "FbvEGABKDRgbkDpsmeFAGqACXaVu9w4CYK9rx9jtBNnh",
+      "decimals": 6
     }
   ],
   "custodyModel": "institutional-regulated",

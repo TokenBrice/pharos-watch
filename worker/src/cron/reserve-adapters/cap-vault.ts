@@ -1,5 +1,6 @@
 import { mapWithConcurrency } from "../../lib/concurrency";
-import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
+import { toFunctionSelector } from "viem/utils";
+import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import { formatAddress } from "@shared/lib/format";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { ReserveSlice } from "@shared/types/reserves";
@@ -14,12 +15,14 @@ import {
   LATEST_ROUND_DATA_SELECTOR,
   TOTAL_SUPPLY_SELECTOR,
   encodeAddress,
+  encodeBalanceOfCallData,
 } from "../../lib/evm-selectors";
 import type { AdapterFn, AdapterResult } from "./types";
 import {
   buildRedemptionSnapshotMetadata,
   decimalNumberFromBigInt,
   bindAdapterCalls,
+  fetchOnchainMulticall3,
   notApplicableFreshnessMetadata,
   reserveDegradedWarning,
   reserveInfoWarning,
@@ -27,8 +30,9 @@ import {
   slicesFromValues,
 } from "./helpers";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
-import { validateDecimals } from "./slice-math";
-import { decodeAddressArrayWord, decodeStrictBoolWord } from "../../lib/evm-abi-codec";
+import { SOURCE_TOTAL_RECONCILIATION_THRESHOLD_PCT, validateDecimals } from "./slice-math";
+import { multicallResultOrNull } from "./erc4626";
+import { decodeAbiWordAt, decodeAddressArrayWord, decodeStrictBoolWord, strictAddressDecoder, strictUint256Decoder } from "../../lib/evm-abi-codec";
 import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 
 const ADAPTER_KEY = "cap-vault";
@@ -41,6 +45,12 @@ const PAUSED_SELECTOR = "0x2e48152c";
 const GET_REDEEM_FEE_SELECTOR = "0xc6d98f1a";
 const REDEEM_FEE_RAY_SCALE = 10n ** 27n;
 const WTGXX_ASSET_ID = "wtgxx-wisdomtree";
+const FRACTIONAL_RESERVE_VAULT_SELECTOR = toFunctionSelector("fractionalReserveVault(address)");
+const LOANED_SELECTOR = toFunctionSelector("loaned(address)");
+const TOTAL_IDLE_SELECTOR = toFunctionSelector("totalIdle()");
+const STRATEGIES_SELECTOR = toFunctionSelector("strategies(address)");
+/** Yearn V3 `strategies()` returns (activation, last_report, current_debt, max_debt). */
+const STRATEGY_CURRENT_DEBT_WORD = 2;
 
 function redeemFeeBpsFromRay(raw: bigint): number {
   return Number((raw * 10_000n + REDEEM_FEE_RAY_SCALE / 2n) / REDEEM_FEE_RAY_SCALE);
@@ -53,6 +63,21 @@ interface CapVaultAssetConfig {
   coinId?: string;
   depType?: ReserveSlice["depType"];
   priceUsd?: number;
+  deployment?: CapVaultDeploymentConfig;
+}
+
+type CapVaultDeploymentConfig = NonNullable<NonNullable<
+  LiveReserveAdapterParamsByKey["cap-vault"]["assets"]
+>[number]["deployment"]>;
+
+/** Where the vault's accounting balance sits, in asset units. */
+interface CapVaultDeploymentState {
+  loans: CapVaultDeploymentConfig["loans"];
+  /** `loaned(asset)`: units the vault moved into its fractional reserve vault. */
+  invested: number;
+  /** Units the reserve vault has not placed with a strategy. */
+  uninvested: number;
+  strategies: Array<CapVaultDeploymentConfig["strategies"][number] & { debt: number; held: number }>;
 }
 
 interface CapVaultAssetState {
@@ -79,6 +104,7 @@ interface CapVaultAssetState {
    * True when the asset's paused() call returned a value that could not be decoded.
    */
   pausedStatusUnavailable: boolean;
+  deployment?: CapVaultDeploymentState;
 }
 
 function normalizeAssetConfigs(config: LiveReservesConfig): Map<string, CapVaultAssetConfig> {
@@ -93,6 +119,7 @@ function normalizeAssetConfigs(config: LiveReservesConfig): Map<string, CapVault
         ...(asset.coinId ? { coinId: asset.coinId } : {}),
         ...(asset.depType ? { depType: asset.depType } : {}),
         ...(asset.priceUsd != null ? { priceUsd: asset.priceUsd } : {}),
+        ...(asset.deployment ? { deployment: asset.deployment } : {}),
       },
     ]),
   );
@@ -121,6 +148,44 @@ function priceForCapAsset(asset: CapVaultAssetState): number {
   return 1.0;
 }
 
+/**
+ * Split one asset's accounting balance into loans, idle units and strategies.
+ * Units the reserve vault placed outside the reviewed strategies stay explicit
+ * as unknown exposure; books that contradict each other reject the snapshot.
+ */
+function deploymentRows(asset: CapVaultAssetState, deployment: CapVaultDeploymentState) {
+  // Whole millionths keep sums and thresholds exact, where float units miss them.
+  const micro = (units: number) => Math.round(units * 1e6);
+  const tolerance = micro(asset.totalSupplied) * SOURCE_TOTAL_RECONCILIATION_THRESHOLD_PCT / 100;
+  const placed = deployment.strategies.reduce((sum, strategy) => sum + micro(strategy.debt), 0);
+  if (Math.abs(micro(asset.totalSupplied) - micro(asset.totalBorrowed) - micro(asset.available)) > tolerance) {
+    throw new Error(`cap-vault: ${asset.name} loans and available balance do not add up to totalSupplies()`);
+  }
+  const unmapped = micro(deployment.invested) - micro(deployment.uninvested) - placed;
+  if (unmapped < -tolerance || micro(deployment.invested) - micro(asset.available) > tolerance) {
+    throw new Error(`cap-vault: ${asset.name} strategy debts exceed the balance the vault invested`);
+  }
+  for (const strategy of deployment.strategies) {
+    if (strategy.debt - strategy.held > strategy.debt * SOURCE_TOTAL_RECONCILIATION_THRESHOLD_PCT / 100) {
+      throw new Error(`cap-vault: strategy "${strategy.name}" holds less than its recorded debt`);
+    }
+  }
+  // The tolerance decides rejection and severity, never where units sit.
+  const unmappedUnits = Math.max(0, unmapped) / 1e6;
+  const key = `cap-vault:${asset.address.toLowerCase()}`;
+  return {
+    unmappedUnits,
+    material: unmapped > tolerance,
+    rows: [
+      { sourceKey: key, name: `Idle ${asset.name}`, units: Math.max(0, micro(asset.available) - placed - Math.max(0, unmapped)) / 1e6, exposure: asset },
+      { sourceKey: `${key}:loans`, name: deployment.loans.name, units: asset.totalBorrowed, exposure: deployment.loans },
+      ...deployment.strategies.map((strategy) => ({
+        sourceKey: `${key}:${strategy.address.toLowerCase()}`, name: strategy.name, units: strategy.debt, exposure: strategy,
+      })),
+      { sourceKey: `${key}:unmapped`, name: `${asset.name} in unreviewed Cap strategies`, units: unmappedUnits, exposure: { risk: "high" as const } },
+    ].filter((row) => row.units > 0),
+  };
+}
 
 function buildOutputValuation(args: {
   assets: readonly CapVaultAssetState[];
@@ -275,14 +340,33 @@ export function adaptCapVaultState(args: {
     ));
   }
 
+  let unmappedStrategyUsd = 0;
+  const rows = activeAssets.flatMap((asset) => {
+    if (!asset.deployment) {
+      return [{ sourceKey: `cap-vault:${asset.address}`, name: asset.name, units: asset.totalSupplied, exposure: asset, asset }];
+    }
+    const split = deploymentRows(asset, asset.deployment);
+    if (split.unmappedUnits > 0) {
+      unmappedStrategyUsd += split.unmappedUnits * priceForCapAsset(asset);
+      warnings.push((split.material ? reserveDegradedWarning : reserveInfoWarning)(
+        "cap-vault-unmapped-strategy",
+        `Cap placed ${split.unmappedUnits} ${asset.name} in strategies outside the reviewed list`,
+      ));
+    }
+    return split.rows.map((row) => ({ ...row, asset }));
+  });
+
   return {
-    slices: slicesFromValues(activeAssets.map((asset) => ({
-      sourceKey: `cap-vault:${asset.address}`,
-      name: asset.name,
-      value: asset.totalSupplied * priceForCapAsset(asset),
-      risk: asset.risk,
-      ...(asset.coinId ? { coinId: asset.coinId } : {}),
-      ...(asset.depType ? { depType: asset.depType } : {}),
+    slices: slicesFromValues(rows.map(({ sourceKey, name, units, exposure, asset }: {
+      sourceKey: string; name: string; units: number; asset: CapVaultAssetState;
+      exposure: Pick<ReserveSlice, "risk" | "coinId" | "depType">;
+    }) => ({
+      sourceKey,
+      name,
+      value: units * priceForCapAsset(asset),
+      risk: exposure.risk,
+      ...(exposure.coinId ? { coinId: exposure.coinId } : {}),
+      ...(exposure.depType ? { depType: exposure.depType } : {}),
     }))),
     ...(warnings.length > 0 ? { warnings } : {}),
     metadata: {
@@ -292,7 +376,7 @@ export function adaptCapVaultState(args: {
       pausedAssetCount: pausedAssets.length,
       totalReserveUsd,
       unknownExposurePct: totalReserveUsd > 0
-        ? unknownAssets.reduce((sum, asset) => sum + asset.totalSupplied * priceForCapAsset(asset), 0) / totalReserveUsd * 100
+        ? unknownAssets.reduce((sum, asset) => sum + asset.totalSupplied * priceForCapAsset(asset), unmappedStrategyUsd) / totalReserveUsd * 100
         : 0,
       ...(args.supplyUsd != null ? { supplyUsd: args.supplyUsd } : {}),
       assets: activeAssets.map((asset) => ({
@@ -360,6 +444,44 @@ export const fetchCapVaultReserves: AdapterFn = async (coin, config, signal, ctx
   const supplyUsd = tokenSupplyRaw != null ? decimalNumberFromBigInt(tokenSupplyRaw, decimals) : null;
   const redemptionFeeBps = redeemFeeRaw != null ? redeemFeeBpsFromRay(redeemFeeRaw) : null;
 
+  const readDeployment = async (
+    asset: string, decimals: number, deployment: CapVaultDeploymentConfig,
+  ): Promise<CapVaultDeploymentState> => {
+    const results = await fetchOnchainMulticall3({
+      calls: [
+        { label: "reserve-vault", contract: contractAddress, data: `${FRACTIONAL_RESERVE_VAULT_SELECTOR}${encodeAddress(asset)}` },
+        { label: "invested", contract: contractAddress, data: `${LOANED_SELECTOR}${encodeAddress(asset)}` },
+        { label: "uninvested", contract: deployment.reserveVault, data: TOTAL_IDLE_SELECTOR },
+        ...deployment.strategies.flatMap((strategy, index) => [
+          { label: `debt-${index}`, contract: deployment.reserveVault, data: `${STRATEGIES_SELECTOR}${encodeAddress(strategy.address)}` },
+          { label: `held-${index}`, contract: strategy.holding, data: encodeBalanceOfCallData(strategy.address) },
+          { label: `held-decimals-${index}`, contract: strategy.holding, data: DECIMALS_SELECTOR },
+        ]),
+      ],
+      signal, ctx, chain: input.chain, rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl,
+    });
+    const word = (label: string) => multicallResultOrNull(results, label);
+    const decodeUint = strictUint256Decoder(ADAPTER_KEY);
+    if (strictAddressDecoder(ADAPTER_KEY)(word("reserve-vault"), "fractionalReserveVault()") !== deployment.reserveVault.toLowerCase()) {
+      throw new Error(`${ADAPTER_KEY}: fractional reserve vault for ${asset} is not the reviewed contract`);
+    }
+    return {
+      loans: deployment.loans,
+      invested: decimalNumberFromBigInt(decodeUint(word("invested"), "loaned()"), decimals),
+      uninvested: decimalNumberFromBigInt(decodeUint(word("uninvested"), "totalIdle()"), decimals),
+      strategies: deployment.strategies.map((strategy, index) => ({
+        ...strategy,
+        debt: decimalNumberFromBigInt(
+          decodeUint(decodeAbiWordAt(word(`debt-${index}`), STRATEGY_CURRENT_DEBT_WORD), `strategies(${strategy.address})`), decimals,
+        ),
+        held: decimalNumberFromBigInt(
+          decodeUint(word(`held-${index}`), `${strategy.name} balance`),
+          validateDecimals(decodeUint(word(`held-decimals-${index}`), `${strategy.name} decimals`), `${strategy.name} decimals`),
+        ),
+      })),
+    };
+  };
+
   const assetStates = await mapWithConcurrency(assetAddresses, 4, async (address) => {
     const encodedAddress = encodeAddress(address);
     const [decimalsRaw, totalSuppliesRaw, totalBorrowsRaw, availableRaw, pausedRaw] = await Promise.all([
@@ -391,6 +513,9 @@ export const fetchCapVaultReserves: AdapterFn = async (coin, config, signal, ctx
     const pausedStatusUnavailable = paused == null;
 
     const assetConfig = resolveAssetConfig(address, assetConfigs);
+    const deployment = assetConfig.deployment && totalSuppliesRaw > 0n
+      ? await readDeployment(address, decimals, assetConfig.deployment)
+      : null;
     return {
       address,
       name: assetConfig.name,
@@ -405,6 +530,7 @@ export const fetchCapVaultReserves: AdapterFn = async (coin, config, signal, ctx
       paused,
       pausedStatusUnavailable,
       ...(assetConfig.priceUsd != null ? { priceUsd: assetConfig.priceUsd } : {}),
+      ...(deployment ? { deployment } : {}),
     } satisfies CapVaultAssetState;
   });
 

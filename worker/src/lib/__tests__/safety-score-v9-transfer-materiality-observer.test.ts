@@ -4,7 +4,7 @@ import type { SafetyScoreV9SolanaRpcFetcher, fetchSafetyScoreV9SolanaRpc } from 
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
 import { buildChainRpcs, logScanRpcEndpoints } from "../chain-registry";
-import { observeSafetyScoreV9TransferMaterialityGeneration, probeDeploymentSupply, TRANSFER_MATERIALITY_CAPTURE_BUDGET, transferMaterialityObserverResolvesRpc } from "../safety-score-v9/transfer-materiality-observer";
+import { observeSafetyScoreV9TransferMaterialityGeneration, observeSolanaChainPartitions, probeDeploymentSupply, TRANSFER_MATERIALITY_CAPTURE_BUDGET, transferMaterialityObserverResolvesRpc } from "../safety-score-v9/transfer-materiality-observer";
 import {
   exactInputBoundTransferMaterialityPacket,
   SAFETY_SCORE_V9_TRANSFER_MATERIALITY_ASSET_IDS,
@@ -229,6 +229,21 @@ describe("complete independent-liability censuses", () => {
       expect(generation.observationsByAssetId[assetId].find(row => row.deploymentKey.startsWith("solana:")))
         .toMatchObject({ status: "accepted", blockNumber: "100", observedAtSec: CLOCK - 10, rawTokenUnits: "100" });
     }
+  });
+
+  it("keeps a Solana chain split that was read before the scoring clock", async () => {
+    const mint = (observedAtSec: number) => ({
+      observeEconomicSolanaMint: async () => ({ ...(await censusDependencies().observeEconomicSolanaMint({ address: "", decimals: 2, clockSec: 0 }))!, observedAtSec }),
+      fetchSafetyScoreV9SolanaRpc: censusDependencies().fetchSafetyScoreV9SolanaRpc,
+    });
+    const scoringClockSec = 1798130760;
+    const census = async (observedAtSec: number) => (await observeCensus({
+      ...input(), scoringClockSec, activeAssetIds: ["idrx-idrx"],
+      solanaPartitionRows: await observeSolanaChainPartitions({ chainRpcs: new Map() }, mint(observedAtSec)),
+    }, { observeEconomicSolanaMint: async () => null })).observationsByAssetId["idrx-idrx"];
+    const row = { status: "accepted", blockNumber: "100", blockHash: "1".repeat(32) };
+    expect(await census(scoringClockSec)).toMatchObject([row, row]);
+    expect(await census(scoringClockSec + 1)).toMatchObject([{ status: "rejected" }, { status: "rejected" }]);
   });
 
   it.each(["unavailable", "wrong-count", "future", "decimals", "missing-mint"] as const)(

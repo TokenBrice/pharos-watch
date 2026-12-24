@@ -245,6 +245,12 @@ describe("PKT-5 current-policy lane fencing — 2026-10-14", () => {
   });
 });
 
+const baseTarget = (targetId: string, coinId: string, adapterProfileId: string, protocol: string) => target(targetId, 100_000, coinId, {
+  chain: "base",
+  adapterProfileId,
+  protocol,
+});
+
 describe("measured execution overflow admission", () => {
   const stableSwapPacket = () => [curveStableSwapTarget(0), curveStableSwapTarget(1)];
   const untrackedOutputTarget = () => target("coin-a", 100_000, "untracked-output", {
@@ -282,11 +288,7 @@ describe("measured execution overflow admission", () => {
     expect(
       estimateAdmissionCohortRpcRequests([
         target("coin-a", 100_000),
-        target("coin-b", 100_000, "coin-b", {
-          chain: "base",
-          adapterProfileId: "pancakeswap-v3-quoter-v2",
-          protocol: "pancakeswap",
-        }),
+        baseTarget("coin-b", "coin-b", "pancakeswap-v3-quoter-v2", "pancakeswap"),
       ]),
     ).toBe(22);
   });
@@ -451,11 +453,7 @@ describe("measured execution overflow admission", () => {
 
   it("admits one bounded priority without letting it advance the tail cursor", () => {
     const priority = target("coin-priority", 100_000);
-    const tail = target("coin-tail", 100_000, "coin-tail", {
-      chain: "base",
-      adapterProfileId: "pancakeswap-v3-quoter-v2",
-      protocol: "pancakeswap",
-    });
+    const tail = baseTarget("coin-tail", "coin-tail", "pancakeswap-v3-quoter-v2", "pancakeswap");
     const options = {
       cursor: "coin-priority",
       maxEstimatedRpcRequests: 11,
@@ -487,11 +485,7 @@ describe("measured execution overflow admission", () => {
     const packet = [
       curveStableSwapTarget(0),
       curveStableSwapTarget(1),
-      target("coin-extra", 100_000, "coin-extra", {
-        chain: "base",
-        adapterProfileId: "pancakeswap-v3-quoter-v2",
-        protocol: "pancakeswap",
-      }),
+      baseTarget("coin-extra", "coin-extra", "pancakeswap-v3-quoter-v2", "pancakeswap"),
     ];
     const admission = admitTargetsWithinBudget(packet, {
       maxEstimatedRpcRequests: 100,
@@ -678,20 +672,12 @@ describe("measured execution overflow admission", () => {
     expect(isDexMeasuredExecutionTargetScoreEligible(target("coin-a", 100_000))).toBe(true);
     expect(
       isDexMeasuredExecutionTargetScoreEligible(
-        target("coin-b", 100_000, "base-univ3", {
-          chain: "base",
-          adapterProfileId: "uniswap-v3-quoter-v2",
-          protocol: "uniswap-v3",
-        }),
+        baseTarget("coin-b", "base-univ3", "uniswap-v3-quoter-v2", "uniswap-v3"),
       ),
     ).toBe(false);
     expect(
       isDexMeasuredExecutionTargetScoreEligible(
-        target("coin-d", 100_000, "aero", {
-          chain: "base",
-          adapterProfileId: "aerodrome-slipstream-quoter-v2",
-          protocol: "aerodrome-slipstream",
-        }),
+        baseTarget("coin-d", "aero", "aerodrome-slipstream-quoter-v2", "aerodrome-slipstream"),
       ),
     ).toBe(true);
     expect(

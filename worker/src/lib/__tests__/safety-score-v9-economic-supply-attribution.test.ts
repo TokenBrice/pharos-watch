@@ -37,6 +37,7 @@ import { holdingObservation, pendingDeployment, pendingSupplyPlan } from "./safe
 import { chainRpcs } from "./safety-score-v9-supply-observation.test-support";
 import { createSupplyAttributionJournalV1 } from "@shared/lib/safety-score-v9-supply-attribution-journal";
 import { sha256Hex } from "@shared/lib/sha256";
+import { selectCuratedAggregateOnchainSupplyProbeContracts } from "@shared/lib/onchain-supply-probe";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import type { SafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
 import type * as SupplyAttributionGeneration from "../safety-score-v9/supply-attribution-generation";
@@ -810,6 +811,26 @@ describe("reviewed same-chain provider partition", () => {
     expect(futureReview.unreviewedRouteSupplyShare).toBeCloseTo(0.08, 8);
   });
 
+  it.each(["usdt-tether", "tusd-trueusd", "idrx-idrx"])("matches the %s catalog and splits its reviewed row by observed supply", id => {
+    const review = REVIEWED_PROVIDER_CHAIN_PARTITIONS.get(id)!;
+    const clockSec = review.reviewedAtSec + 60;
+    const split = (blockHash: string) => deriveReviewedProviderChainPartition({
+      review, meta: ACTIVE_META_BY_ID.get(review.assetId)!, clockSec, supplyUsd: 100,
+      observations: review.deployments.map((row, index) => ({
+        deploymentKey: row.routeId, rawTokenUnits: `${index ? 4 : 1}${"0".repeat(row.decimals)}`, decimals: row.decimals,
+        blockNumber: "100", blockHash, observedAtSec: clockSec, status: "accepted",
+      })),
+    })?.map(row => row.supplyUsd);
+    const hashes = [`0x${"a".repeat(64)}`, "1".repeat(44)];
+    if (review.chainId === "solana") {
+      hashes.reverse();
+      // A holder exclusion on these legs would break the reviewed sum, which no run compares.
+      expect(new Set(selectCuratedAggregateOnchainSupplyProbeContracts(ACTIVE_META_BY_ID.get(id)!)!.map(({ config }) => config).filter(({ chain }) => chain === "solana")))
+        .toEqual(new Set(review.deployments.map(({ address }) => ({ chain: "solana", address }))));
+    }
+    expect(hashes.map(split)).toEqual([[20, 80], undefined]);
+  });
+
   it.each<Mutation<ReturnType<typeof chainFixture>>>([
     ["missing", input => input.observations.pop()],
     ["duplicate", ({ observations }) => { observations[1] = { ...observations[0]! }; }],
@@ -859,6 +880,22 @@ describe("reviewed same-chain provider partition", () => {
     const review = input.supplyReview(generation);
     expect(review.selectedBridgeRoutes.find(row => row.deploymentRouteKey === `ambiguous-chain:${assetId}:xlayer`))
       .toMatchObject({ supplyUsd: 100, supplyShare: 0.1, reviewState: "unmatched" });
+  });
+
+  it("gives a Movement row to its only provider-counted token without a chain read", () => {
+    const id = "weusd-picwe", review = REVIEWED_PROVIDER_CHAIN_PARTITIONS.get(id)!, meta = structuredClone(ACTIVE_META_BY_ID.get(id)!);
+    const fixedInput = makeV9FixedInput({ assetId: id, clockSec: review.reviewedAtSec + 60 });
+    fixedInput.chainCirculatingById = { [id]: { Movement: { ...ZERO_HIST, current: 95 }, BSC: { ...ZERO_HIST, current: 5 } } };
+    fixedInput.aggregateCirculatingById = { [id]: { circulating: { peggedUSD: 100 }, observedAtSec: review.reviewedAtSec } };
+    const rows = () => buildReview(fixedInput, id, meta.bridgeRouteRisk, { meta })!.selectedBridgeRoutes
+      .filter(row => row.deploymentRouteKey.includes("movement")).map(row => [row.deploymentRouteKey, row.supplyUsd, row.reviewState]);
+    expect(rows()).toEqual([[review.deployments[0]!.routeId, 95, "selected-reviewed"]]);
+    meta.contracts!.push({ chain: "movement", address: `0x${"f".repeat(64)}`, decimals: 6 });
+    expect(rows()).toEqual([[`ambiguous-chain:${id}:movement`, 95, "unmatched"]]);
+    const accepts = (patch: object) => ReviewedProviderChainPartitionSchema.safeParse({ ...review, ...patch }).success;
+    expect(accepts({ accounting: "disjoint-same-unit-total-supplies" })).toBe(false);
+    expect(accepts({ deployments: review.deployments.map(({ countedByProvider: _, ...row }) => row) })).toBe(false);
+    expect(accepts({ chainId: "bsc", deployments: review.deployments.map(row => ({ ...row, routeId: `bsc:${row.address}` })) })).toBe(false);
   });
 
   it("bounds local censuses at eight deployments without enlarging the whole-asset economic plan", () => {

@@ -46,6 +46,11 @@ const { handleFeedback } = await import("../feedback");
 const FEEDBACK_IDEMPOTENCY_KEY = "feedback-test-key";
 const fixtures = createLatestSchemaFixtureTracker();
 
+function expectRejectedEarly(db: MockD1Database) {
+  expect(db.getHistory()).toHaveLength(0);
+  expect(fetchSpy).not.toHaveBeenCalled();
+}
+
 describe("bounded GitHub rejection evidence", () => {
   it("preserves known HTTP rejection while capping diagnostics and cancelling remainder", async () => {
     const cancel = vi.fn();
@@ -177,8 +182,7 @@ describe("handleFeedback", () => {
 
     expect(res.status).toBe(413);
     await expect(res.json()).resolves.toEqual({ error: "Request body too large" });
-    expect(db.getHistory()).toHaveLength(0);
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expectRejectedEarly(db);
   });
 
   it("returns 400 when title is missing for bug type", async () => {
@@ -219,8 +223,7 @@ describe("handleFeedback", () => {
     await expect(res.json()).resolves.toEqual({
       error: "Do not include Pharos API keys in feedback. Remove the key and resubmit, and contact the maintainer privately if a key was exposed.",
     });
-    expect(db.getHistory()).toHaveLength(0);
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expectRejectedEarly(db);
   });
 
   it("requires a well-formed idempotency key only after payload validation", async () => {
@@ -235,8 +238,7 @@ describe("handleFeedback", () => {
     expect(malformed.status).toBe(400);
     await expect(missing.json()).resolves.toEqual({ error: "A valid Idempotency-Key header is required" });
     await expect(malformed.json()).resolves.toEqual({ error: "A valid Idempotency-Key header is required" });
-    expect(db.getHistory()).toHaveLength(0);
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expectRejectedEarly(db);
   });
 
   it("silently accepts honeypot submissions", async () => {
@@ -245,8 +247,7 @@ describe("handleFeedback", () => {
 
     const body = (await readJsonResponse(res, 200)) as { ok: boolean };
     expect(body.ok).toBe(true);
-    expect(db.getHistory()).toHaveLength(0);
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expectRejectedEarly(db);
   });
 
   it("rejects oversized honeypot fields before side effects", async () => {
@@ -254,8 +255,7 @@ describe("handleFeedback", () => {
     const res = await submitFeedback(db, { website: "x".repeat(301) });
 
     expect(res.status).toBe(400);
-    expect(db.getHistory()).toHaveLength(0);
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expectRejectedEarly(db);
   });
 
   it("retries the same key after a 429 without persisting or consuming the rejected attempt", async () => {
@@ -345,8 +345,7 @@ describe("handleFeedback", () => {
     await expect(res.json()).resolves.toEqual({ error: "Too many submissions. Please wait a few minutes." });
     expect(request.bodyUsed).toBe(false);
     expect(limiter.limit).toHaveBeenCalledWith({ key: "1.2.3.4" });
-    expect(db.getHistory()).toHaveLength(0);
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expectRejectedEarly(db);
   });
 
   it("fails closed without a pre-auth rate-limit binding", async () => {
@@ -358,8 +357,7 @@ describe("handleFeedback", () => {
 
     expect(res.status).toBe(503);
     expect(res.headers.get("Retry-After")).toBe("60");
-    expect(db.getHistory()).toHaveLength(0);
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expectRejectedEarly(db);
   });
 
   it("retries the same key after pre-execution configuration recovers", async () => {

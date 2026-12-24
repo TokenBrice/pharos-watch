@@ -1,11 +1,11 @@
 {
   "id": "xo-exodus",
   "mintAuthority": {
-    "mintPath": "unknown",
-    "authorityPosture": "unknown",
-    "confidence": "unknown",
-    "summary": "The mint names a program-owned account that also controls freezing, delegation and pausing. The program is upgradeable. Account ownership alone cannot establish signing rules, key custody or reserve checks.",
-    "economicCapSemantics": "unknown",
+    "mintPath": "issuer-direct-mint",
+    "authorityPosture": "unbounded-adverse",
+    "confidence": "manual-review",
+    "summary": "XO is minted directly on Solana by MoonPay's issuer program. One wallet key proposes a mint and a second executes it about five and a half minutes later. The second key also mints a daily accrual alone. A third key assigns those roles. A fourth can replace the program at once, so no limit inside it binds. The program source is not verified, and no public report reconciles XO supply to reserves.",
+    "economicCapSemantics": "unbounded",
     "reconciliation": "unknown",
     "supervision": "unknown",
     "review": {
@@ -19,31 +19,36 @@
           "url": "https://explorer.solana.com/address/xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y"
         },
         {
-          "label": "Alchemy Solana Account Archive, finalized getAccountInfo at slots 482659991 and 483362580 (base64)",
-          "url": "https://solana-mainnet.g.alchemy.com"
-        },
-        {
           "label": "Solana ProgramData for the program that owns the XO authority account",
           "url": "https://explorer.solana.com/address/5SMbWyEkGDPnaJUmiE8zKtyuRYu69GjU5rV7c9ybK1UM"
+        },
+        {
+          "label": "Solana public RPC, operator 1",
+          "url": "https://api.mainnet-beta.solana.com"
+        },
+        {
+          "label": "Solana public RPC, operator 2",
+          "url": "https://solana-rpc.publicnode.com"
         }
       ],
-      "evidence": "Finalized getAccountInfo reads of xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y at slots 482659991 (2026-12-17T15:43:02Z, jUbi8FsTceWDgByLmwtpVGUaDhhkGb4GTgDC12SkYm1) and 483362580 (2026-12-19T10:06:07Z, 66vRTXD1gGLVx6WBx4SVWDSEBP9w5gouJ2uz6eoQEW79) show a mint authority change from F4fpAN5ZSFm9QJ5WTWemgnV6ktwwWQS5DPB4m1pCJinu to CcurmNKv1rVdUAvjVr4jsCN3eqXL5RhYeoxCjRGdG9if. The latter account belongs to 74TqqGgqLfq6MJ9oehcSBxkQTPvPmDYaQPUUm6AykAkh. Its ProgramData records deployment slot 481520515. The December 19 reads establish the token authorities and loader settings only. They cannot establish a native or bridged liability model, program semantics, signer independence, limits or incident history. Read 2026-12-22 at slot 484759278: roles are inferred from role records and the signatures on all 83 program transactions, because the program source is not verified. AgNSjv3CWETjQgcLK5MkTzRSt3KirbrBqGagjv5AKbCR holds roles 1, 2 and 3 in record 9TtmWkVQPyWe9i2gYQDRJhD5j7Pnb2hX7vGXaAaa8bUS; their powers are not verified.",
-      "reviewer": "Pharos XO migration review",
-      "reviewedAt": "2026-12-19",
-      "disposition": "unresolved",
-      "unresolvedQuestions": [
-        "Is XO issued directly or against a representation of another liability after the migration?"
-      ],
+      "evidence": "At finalized Solana slot 485389934 (2026-12-24T11:58:26Z, HC5xPYs7vXyowoTc6F3hSkSaoQA24rfc2Mtvi3eJWuES), two RPC operators returned the same mint, config, role and program accounts. All 93 transactions of program 74TqqGgqLfq6MJ9oehcSBxkQTPvPmDYaQPUUm6AykAkh were then read from one operator. Since it took over the mint on December 17, 2026, XO supply has grown only through 41 proposed mints and six accrual mints, each a direct mint with no deposit, burn or bridge message in the same transaction. Role meanings are inferred from which key signs which instruction, because the program source is not verified. AgNSjv3CWETjQgcLK5MkTzRSt3KirbrBqGagjv5AKbCR holds roles 1, 2 and 3 in record 9TtmWkVQPyWe9i2gYQDRJhD5j7Pnb2hX7vGXaAaa8bUS and has not used them, so their powers are not known. MoonPay's transparency page, read on October 29, 2026, said monthly examinations exist but limited access to approved counterparties, so reconciliation and supervision stay unknown.",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "reviewedAt": "2026-12-24",
+      "disposition": "scoreable",
       "scopedQuestions": [
         {
           "controlRef": "solana:CcurmNKv1rVdUAvjVr4jsCN3eqXL5RhYeoxCjRGdG9if",
-          "question": "What caps apply to minting, and how does issuance reconcile to distinct XO reserves?",
-          "reviewedAt": "2026-12-19",
-          "reviewer": "Pharos XO migration review",
+          "question": "What limits does the program apply to minting, and how does issuance reconcile to XO reserves?",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
           "sources": [
             {
-              "label": "Alchemy Solana Account Archive, finalized getAccountInfo at slots 482659991 and 483362580 (base64)",
-              "url": "https://solana-mainnet.g.alchemy.com"
+              "label": "Solana public RPC, operator 1",
+              "url": "https://api.mainnet-beta.solana.com"
+            },
+            {
+              "label": "Solana public RPC, operator 2",
+              "url": "https://solana-rpc.publicnode.com"
             },
             {
               "label": "XO Token-2022 mint",
@@ -53,13 +58,18 @@
         },
         {
           "controlRef": "solana:mtdMk1fmT9UuaE7NmqaVU6unuZ21F9AS9dpU4DyxYdW",
-          "question": "Who controls the upgrade key, and can program changes alter minting or bypass issuance limits?",
-          "reviewedAt": "2026-12-19",
-          "reviewer": "Pharos XO migration review",
+          "question": "Is the upgrade key held by one person, or under a shared or hardware-protected signing process?",
+          "subject": "key-custody-independence",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
           "sources": [
             {
-              "label": "Alchemy Solana Account Archive, finalized getAccountInfo at slots 482659991 and 483362580 (base64)",
-              "url": "https://solana-mainnet.g.alchemy.com"
+              "label": "Solana public RPC, operator 1",
+              "url": "https://api.mainnet-beta.solana.com"
+            },
+            {
+              "label": "Solana public RPC, operator 2",
+              "url": "https://solana-rpc.publicnode.com"
             },
             {
               "label": "Solana ProgramData for the program that owns the XO authority account",
@@ -69,7 +79,7 @@
         }
       ]
     },
-    "headline": "One key proposes XO mints and a second executes them about five minutes later. The second also mints daily accruals alone. Issuance limits remain unverified.",
+    "headline": "Single keys run XO minting and can replace the program behind it without a delay. No issuance limit has been verified.",
     "upgradeability": {
       "model": "custom",
       "implementationAddresses": [
@@ -78,20 +88,25 @@
       "adminAddresses": [
         "mtdMk1fmT9UuaE7NmqaVU6unuZ21F9AS9dpU4DyxYdW"
       ],
-      "canChangeMintLogic": "unknown",
+      "canChangeMintLogic": true,
       "controlRef": "Solana program upgrade authority",
-      "observedAt": "2026-12-19",
-      "observedBlock": 483362580,
+      "observedAt": "2026-12-24",
+      "observedBlock": 485389934,
       "sources": [
         {
-          "label": "Alchemy Solana Account Archive, finalized getAccountInfo at slots 482659991 and 483362580 (base64)",
-          "url": "https://solana-mainnet.g.alchemy.com"
+          "label": "Solana public RPC, operator 1",
+          "url": "https://api.mainnet-beta.solana.com"
+        },
+        {
+          "label": "Solana public RPC, operator 2",
+          "url": "https://solana-rpc.publicnode.com"
         },
         {
           "label": "Solana ProgramData for the program that owns the XO authority account",
           "url": "https://explorer.solana.com/address/5SMbWyEkGDPnaJUmiE8zKtyuRYu69GjU5rV7c9ybK1UM"
         }
-      ]
+      ],
+      "delaySec": 0
     },
     "controls": [
       {
@@ -102,19 +117,23 @@
         "authorityType": "contract",
         "directMintAbility": "direct",
         "canRaiseCap": "unknown",
-        "observedAt": "2026-12-19",
-        "observedBlock": 483362580,
+        "observedAt": "2026-12-24",
+        "observedBlock": 485389934,
         "sources": [
           {
-            "label": "Alchemy Solana Account Archive, finalized getAccountInfo at slots 482659991 and 483362580 (base64)",
-            "url": "https://solana-mainnet.g.alchemy.com"
+            "label": "Solana public RPC, operator 1",
+            "url": "https://api.mainnet-beta.solana.com"
+          },
+          {
+            "label": "Solana public RPC, operator 2",
+            "url": "https://solana-rpc.publicnode.com"
           },
           {
             "label": "XO Token-2022 mint",
             "url": "https://explorer.solana.com/address/xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y"
           }
         ],
-        "evidence": "The mint names this account as mint authority. Solana program 74TqqGgqLfq6MJ9oehcSBxkQTPvPmDYaQPUUm6AykAkh owns the account. Authority over the token does not prove the program’s issuance conditions."
+        "evidence": "At finalized Solana slot 485389934 (2026-12-24T11:58:26Z, HC5xPYs7vXyowoTc6F3hSkSaoQA24rfc2Mtvi3eJWuES), the mint names this account as mint authority, and program 74TqqGgqLfq6MJ9oehcSBxkQTPvPmDYaQPUUm6AykAkh owns it. The account stores a value of 300, which matches the wait seen before each mint. Two of its other fields hold the largest possible number. Their meaning is not verified, so no limit is recorded."
       },
       {
         "label": "Solana program upgrade authority",
@@ -123,20 +142,25 @@
         "role": "proxy-admin",
         "authorityType": "eoa",
         "directMintAbility": "upgrade-only",
-        "canRaiseCap": "unknown",
-        "observedAt": "2026-12-19",
-        "observedBlock": 483362580,
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 485389934,
         "sources": [
           {
-            "label": "Alchemy Solana Account Archive, finalized getAccountInfo at slots 482659991 and 483362580 (base64)",
-            "url": "https://solana-mainnet.g.alchemy.com"
+            "label": "Solana public RPC, operator 1",
+            "url": "https://api.mainnet-beta.solana.com"
+          },
+          {
+            "label": "Solana public RPC, operator 2",
+            "url": "https://solana-rpc.publicnode.com"
           },
           {
             "label": "Solana ProgramData for the program that owns the XO authority account",
             "url": "https://explorer.solana.com/address/5SMbWyEkGDPnaJUmiE8zKtyuRYu69GjU5rV7c9ybK1UM"
           }
         ],
-        "evidence": "The executable uses the Solana upgradeable loader. ProgramData 5SMbWyEkGDPnaJUmiE8zKtyuRYu69GjU5rV7c9ybK1UM names this on-curve, System Program-owned account as upgrade authority. Its signing arrangements and the reach of upgrades remain unknown."
+        "evidence": "At finalized Solana slot 485389934 (2026-12-24T11:58:26Z, HC5xPYs7vXyowoTc6F3hSkSaoQA24rfc2Mtvi3eJWuES), ProgramData 5SMbWyEkGDPnaJUmiE8zKtyuRYu69GjU5rV7c9ybK1UM names this wallet as the only upgrade authority, last deployed at slot 481520515. The Solana loader lets that key replace the program in one transaction with no waiting period. The program controls the mint authority account, so a replacement could mint without the current checks. How the key is held is unknown.",
+        "timelockDelaySec": 0
       },
       {
         "label": "XO issuer program admin key",
@@ -146,11 +170,15 @@
         "authorityType": "eoa",
         "directMintAbility": "can-authorize",
         "canRaiseCap": "unknown",
-        "observedAt": "2026-12-22",
-        "observedBlock": 484759278,
+        "observedAt": "2026-12-24",
+        "observedBlock": 485389934,
         "sources": [
           {
-            "label": "Solana public JSON-RPC",
+            "label": "Solana public RPC, operator 1",
+            "url": "https://api.mainnet-beta.solana.com"
+          },
+          {
+            "label": "Solana public RPC, operator 2",
             "url": "https://solana-rpc.publicnode.com"
           },
           {
@@ -158,7 +186,7 @@
             "url": "https://explorer.solana.com/address/xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y"
           }
         ],
-        "evidence": "The program config account 6RT6RqLGi24VTBrwHVYqujJgQiKV3FQfrnEbqB8qUNmh stores this key, and it alone signed the three role grants at slot 482661778."
+        "evidence": "At finalized Solana slot 485389934 (2026-12-24T11:58:26Z, HC5xPYs7vXyowoTc6F3hSkSaoQA24rfc2Mtvi3eJWuES), config account 6RT6RqLGi24VTBrwHVYqujJgQiKV3FQfrnEbqB8qUNmh names this wallet. It alone signed the three role grants at slot 482661778."
       },
       {
         "label": "XO mint proposer key",
@@ -168,11 +196,15 @@
         "authorityType": "eoa",
         "directMintAbility": "can-authorize",
         "canRaiseCap": "unknown",
-        "observedAt": "2026-12-22",
-        "observedBlock": 484759278,
+        "observedAt": "2026-12-24",
+        "observedBlock": 485389934,
         "sources": [
           {
-            "label": "Solana public JSON-RPC",
+            "label": "Solana public RPC, operator 1",
+            "url": "https://api.mainnet-beta.solana.com"
+          },
+          {
+            "label": "Solana public RPC, operator 2",
             "url": "https://solana-rpc.publicnode.com"
           },
           {
@@ -180,7 +212,7 @@
             "url": "https://explorer.solana.com/address/xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y"
           }
         ],
-        "evidence": "Role record C7ATBSQZKVWzGtiy96bSxzBxBpTnUumS8LdiYSPWMzXh names this key. It alone signed all 37 mint proposals."
+        "evidence": "At finalized Solana slot 485389934 (2026-12-24T11:58:26Z, HC5xPYs7vXyowoTc6F3hSkSaoQA24rfc2Mtvi3eJWuES), role record C7ATBSQZKVWzGtiy96bSxzBxBpTnUumS8LdiYSPWMzXh names this wallet. It alone signed all 41 mint proposals made since December 17, 2026. The proposals mint nothing by themselves."
       },
       {
         "label": "XO mint executor key",
@@ -190,11 +222,15 @@
         "authorityType": "eoa",
         "directMintAbility": "direct",
         "canRaiseCap": "unknown",
-        "observedAt": "2026-12-22",
-        "observedBlock": 484759278,
+        "observedAt": "2026-12-24",
+        "observedBlock": 485389934,
         "sources": [
           {
-            "label": "Solana public JSON-RPC",
+            "label": "Solana public RPC, operator 1",
+            "url": "https://api.mainnet-beta.solana.com"
+          },
+          {
+            "label": "Solana public RPC, operator 2",
             "url": "https://solana-rpc.publicnode.com"
           },
           {
@@ -202,7 +238,7 @@
             "url": "https://explorer.solana.com/address/xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y"
           }
         ],
-        "evidence": "Role record 8hAbZYJTk81GgcaRmzrTH6ykbjTn1Lg3ZQYVyZ4qp8rJ names this key. It alone signed all 37 mint executions, each 334 to 339 seconds after its proposal, and four daily accrual mints that had no proposal."
+        "evidence": "At finalized Solana slot 485389934 (2026-12-24T11:58:26Z, HC5xPYs7vXyowoTc6F3hSkSaoQA24rfc2Mtvi3eJWuES), role record 8hAbZYJTk81GgcaRmzrTH6ykbjTn1Lg3ZQYVyZ4qp8rJ names this wallet. It alone signed all 41 mint executions, each 334 to 339 seconds after its proposal. It also signed six daily accrual mints that had no proposal, 14,055.64 XO in total."
       }
     ]
   }

@@ -52,12 +52,16 @@ describe("auth helpers", () => {
     expect(await hasValidAdminCredential(malformed, false, TEST_ENV)).toBe(false);
   });
 
-  it("accepts ops-api request with valid JWT", async () => {
-    const request = new Request("https://ops-api.pharos.watch/api/status", {
+  it.each([
+    ["accepts ops-api request with valid JWT", true, "https://ops-api.pharos.watch/api/status"],
+    ["rejects Access-authenticated Worker preview requests on admin routes", false, "https://x.workers.dev/api/admin/preview-only-control"],
+    ["does not accept Access admin credentials on the public production API host", false, "https://api.pharos.watch/api/admin/preview-only-control"],
+  ] as const)("%s", async (_title, expected, url) => {
+    const request = new Request(url, {
       headers: { "Cf-Access-Jwt-Assertion": "valid-jwt" },
     });
     const result = await hasValidAdminCredential(request, false, TEST_ENV);
-    expect(result).toBe(true);
+    expect(result).toBe(expected);
   });
 
   it("rejects a configured ops request when JWT verification fails", async () => {
@@ -65,22 +69,6 @@ describe("auth helpers", () => {
       headers: { "Cf-Access-Jwt-Assertion": "invalid-jwt" },
     });
     expect(await hasValidAdminCredential(request, false, TEST_ENV)).toBe(false);
-  });
-
-  it("rejects Access-authenticated Worker preview requests on admin routes", async () => {
-    const request = new Request("https://x.workers.dev/api/admin/preview-only-control", {
-      headers: { "Cf-Access-Jwt-Assertion": "valid-jwt" },
-    });
-    const result = await hasValidAdminCredential(request, false, TEST_ENV);
-    expect(result).toBe(false);
-  });
-
-  it("does not accept Access admin credentials on the public production API host", async () => {
-    const request = new Request("https://api.pharos.watch/api/admin/preview-only-control", {
-      headers: { "Cf-Access-Jwt-Assertion": "valid-jwt" },
-    });
-    const result = await hasValidAdminCredential(request, false, TEST_ENV);
-    expect(result).toBe(false);
   });
 
   it("accepts trustedAdmin=true regardless of headers", async () => {
@@ -98,30 +86,17 @@ describe("auth helpers", () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
-  it("accepts the shared site-proxy secret on the site-api host", async () => {
+  it.each([
+    ["accepts the shared site-proxy secret on the site-api host", true, { SITE_API_SHARED_SECRET: "shared-secret" }, "shared-secret"],
+    ["accepts the previous site-proxy secret during the overlap window", true, { SITE_API_SHARED_SECRET: "shared-secret", SITE_API_SHARED_SECRET_PREVIOUS: "previous-secret" }, "previous-secret"],
+    ["accepts the previous site-proxy secret even if the current secret is temporarily absent", true, { SITE_API_SHARED_SECRET_PREVIOUS: "previous-secret" }, "previous-secret"],
+    ["rejects site-proxy auth when no usable secret is configured", false, { SITE_API_SHARED_SECRET: " ", SITE_API_SHARED_SECRET_PREVIOUS: " " }, "presented-secret"],
+    ["rejects site-proxy auth when the presented secret matches neither current nor previous", false, { SITE_API_SHARED_SECRET: "shared-secret", SITE_API_SHARED_SECRET_PREVIOUS: "previous-secret" }, "wrong-secret"],
+  ] as const)("%s", async (_title, accepted, env, secret) => {
     const request = new Request("https://site-api.pharos.watch/api/stablecoins", {
-      headers: { "X-Pharos-Site-Proxy-Secret": "shared-secret" },
+      headers: { "X-Pharos-Site-Proxy-Secret": secret },
     });
-    expect(await hasValidSiteProxyCredential(request, { SITE_API_SHARED_SECRET: "shared-secret" })).toBe(true);
-  });
-
-  it("accepts the previous site-proxy secret during the overlap window", async () => {
-    const request = new Request("https://site-api.pharos.watch/api/stablecoins", {
-      headers: { "X-Pharos-Site-Proxy-Secret": "previous-secret" },
-    });
-    expect(await hasValidSiteProxyCredential(request, {
-      SITE_API_SHARED_SECRET: "shared-secret",
-      SITE_API_SHARED_SECRET_PREVIOUS: "previous-secret",
-    })).toBe(true);
-  });
-
-  it("accepts the previous site-proxy secret even if the current secret is temporarily absent", async () => {
-    const request = new Request("https://site-api.pharos.watch/api/stablecoins", {
-      headers: { "X-Pharos-Site-Proxy-Secret": "previous-secret" },
-    });
-    expect(await hasValidSiteProxyCredential(request, {
-      SITE_API_SHARED_SECRET_PREVIOUS: "previous-secret",
-    })).toBe(true);
+    expect(await hasValidSiteProxyCredential(request, env)).toBe(accepted);
   });
 
   it("accepts the shared site-proxy secret on the same worker preview host", async () => {
@@ -141,26 +116,6 @@ describe("auth helpers", () => {
     expect(await hasValidSiteProxyCredential(request, { SITE_API_SHARED_SECRET: "shared-secret" })).toBe(false);
     expect(await hasValidSiteProxyCredential(request, { SITE_API_SHARED_SECRET: " " })).toBe(false);
     expect(await hasValidSiteProxyCredential(undefined, { SITE_API_SHARED_SECRET: "shared-secret" })).toBe(false);
-  });
-
-  it("rejects site-proxy auth when no usable secret is configured", async () => {
-    const request = new Request("https://site-api.pharos.watch/api/stablecoins", {
-      headers: { "X-Pharos-Site-Proxy-Secret": "presented-secret" },
-    });
-    expect(await hasValidSiteProxyCredential(request, {
-      SITE_API_SHARED_SECRET: " ",
-      SITE_API_SHARED_SECRET_PREVIOUS: " ",
-    })).toBe(false);
-  });
-
-  it("rejects site-proxy auth when the presented secret matches neither current nor previous", async () => {
-    const request = new Request("https://site-api.pharos.watch/api/stablecoins", {
-      headers: { "X-Pharos-Site-Proxy-Secret": "wrong-secret" },
-    });
-    expect(await hasValidSiteProxyCredential(request, {
-      SITE_API_SHARED_SECRET: "shared-secret",
-      SITE_API_SHARED_SECRET_PREVIOUS: "previous-secret",
-    })).toBe(false);
   });
 
   it("rejects malformed site-proxy request URLs", async () => {

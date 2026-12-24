@@ -2,7 +2,7 @@
   "id": "gldy-streamex",
   "name": "Streamex Gold Yield",
   "symbol": "GLDY",
-  "oneLiner": "GLDY is Streamex's tokenized gold ounce on Base, backed by physical bullion and gold-leasing receivables with Chainlink Proof of Reserve.",
+  "oneLiner": "GLDY is Streamex's tokenized gold ounce on Base and Solana, backed by physical bullion and gold-leasing receivables with Chainlink Proof of Reserve.",
   "flags": {
     "backing": "rwa-backed",
     "pegCurrency": "GOLD",
@@ -11,7 +11,7 @@
     "rwa": true
   },
   "collateral": "Physical gold bullion backing with issuer-managed gold leasing through Monetary Metals; Streamex presents one GLDY as one troy ounce of gold exposure with yield paid in additional gold",
-  "pegMechanism": "Commodity-backed gold token with Chainlink proof-of-reserves on Base; eligible investors can redeem through the issuer for U.S. dollars, stablecoins or physical gold. Streamex reserves the right to gate extraordinary large-scale redemptions while gold leases roll off, with a stated maximum wait of 12 months. Redemptions may require 90 days' notice, and proceeds are paid after the redemption date net of a fee of at least $500 and other costs; secondary-market liquidity is not an unconditional redemption guarantee",
+  "pegMechanism": "Commodity-backed gold token with Chainlink proof-of-reserves on Base; eligible investors can redeem through the issuer for U.S. dollars, USDC, select digital assets or physical gold. Streamex reserves the right to gate extraordinary large-scale redemptions while gold leases roll off, with a stated maximum wait of 12 months. Redemptions may require 90 days' notice, and proceeds are paid after the redemption date net of a fee of at least $500 and other costs; secondary-market liquidity is not an unconditional redemption guarantee",
   "mechanismArchetype": "rwa-credit-fund",
   "commodityOunces": 1,
   "detailProvider": "commodity",
@@ -66,6 +66,11 @@
       "chain": "base",
       "address": "0x632db1aaace73401a5dc8cde6e9062b8ec0fd819",
       "decimals": 18
+    },
+    {
+      "chain": "solana",
+      "address": "GLDY1XzVxDQcByPySTcj3ZYhsV75oSMBvG23VNWHiESK",
+      "decimals": 9
     }
   ],
   "collateralQuality": "rwa",

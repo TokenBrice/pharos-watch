@@ -45,6 +45,56 @@ async function dispatchFromDepegCache(row: ReturnType<typeof activeDepeg>, previ
 
 const bilira = { stablecoin_id: "tryb-bilira", symbol: "TRYB", peg_type: "peggedTRY", source: "live" };
 
+async function closedDepegEvents(closeReason: string) {
+  const db = makeNoopD1({
+    prepare: vi.fn(() => ({
+      bind: vi.fn(() => ({
+        all: vi.fn(async () => ({
+          results: [{
+            stablecoin_id: "coin-depeg",
+            symbol: "DPG",
+            peak_deviation_bps: 310,
+            started_at: 1_000,
+            ended_at: 1_600,
+            recovery_price: null,
+            close_reason: closeReason,
+          }],
+        })),
+      })),
+    })),
+  });
+
+  const { events } = await buildTelegramDispatchEvents(
+    db,
+    eventSources({ dewsRows: [], activeDepegRows: [] }),
+    eventSnapshots({
+      safeDepegSnapshot: {
+        "coin-depeg": {
+          stablecoinId: "coin-depeg",
+          symbol: "DPG",
+          direction: "below",
+          deviationBps: 310,
+          price: 0.969,
+          pegReference: 1,
+        },
+      },
+    }),
+    () => "DPG",
+  );
+  return events;
+}
+
+const safetyExplanation = (exitScore: number) => ({
+  reasons: [],
+  bindingCap: null,
+  weakestPillar: { pillar: "exit", score: exitScore },
+  pillars: {
+    backing: { score: 72, evidenceLevel: "adequate", freshness: "current" },
+    exit: { score: exitScore, evidenceLevel: "adequate", freshness: "current" },
+    control: { score: 72, evidenceLevel: "adequate", freshness: "current" },
+  },
+});
+
 describe("buildTelegramDispatchEvents", () => {
   beforeEach(() => {
     mocks.buildAlertContextLines.mockResolvedValue(new Map([
@@ -82,16 +132,7 @@ describe("buildTelegramDispatchEvents", () => {
             ratingStatus: "rated",
             partialEvidence: null,
             methodologyVersion: "9.0",
-            v9Explain: {
-              reasons: [],
-              bindingCap: null,
-              weakestPillar: { pillar: "exit", score: 61 },
-              pillars: {
-                backing: { score: 72, evidenceLevel: "adequate", freshness: "current" },
-                exit: { score: 61, evidenceLevel: "adequate", freshness: "current" },
-                control: { score: 72, evidenceLevel: "adequate", freshness: "current" },
-              },
-            },
+            v9Explain: safetyExplanation(61),
           },
         },
         safeSafetySnapshot: {
@@ -104,16 +145,7 @@ describe("buildTelegramDispatchEvents", () => {
             // The severe drop has already held for the full dwell.
             pendingKind: "severe-downgrade",
             pendingSinceSec: 1_800_000_000 - TELEGRAM_ALERT_POLICY.safety.dwellSec,
-            v9Explain: {
-              reasons: [],
-              bindingCap: null,
-              weakestPillar: { pillar: "exit", score: 72 },
-              pillars: {
-                backing: { score: 72, evidenceLevel: "adequate", freshness: "current" },
-                exit: { score: 72, evidenceLevel: "adequate", freshness: "current" },
-                control: { score: 72, evidenceLevel: "adequate", freshness: "current" },
-              },
-            },
+            v9Explain: safetyExplanation(72),
           },
         },
         safeDewsAlertable: { "coin-dews": "WATCH" },
@@ -198,14 +230,17 @@ describe("buildTelegramDispatchEvents", () => {
     }
   });
 
-  it("resolves the exact disappeared snapshot event rather than a newer closure", async () => {
-    const { sqlite, db, insertClosed } = createClosedDepegFixture("recovered-primary");
+  it.each([
+    ["resolves the exact disappeared snapshot event rather than a newer closure", () => createClosedDepegFixture("recovered-primary"), null, "coverage-lost-supply", () => priorDepeg()],
+    ["preserves the latest-closed-event resolution fallback for legacy snapshots", () => createClosedDepegFixture("coverage-lost-supply", null), 1, "recovered-primary", () => priorDepeg(null)],
+  ] as const)("%s", async (_title, fixture, closedPrice, closedReason, snapshot) => {
+    const { sqlite, db, insertClosed } = fixture();
     try {
-      insertClosed.run(3, 1_200, 1_800, null, "coverage-lost-supply");
+      insertClosed.run(3, 1_200, 1_800, closedPrice, closedReason);
       const { events } = await buildTelegramDispatchEvents(
         db,
         eventSources(),
-        eventSnapshots({ safeDepegSnapshot: priorDepeg() }),
+        eventSnapshots({ safeDepegSnapshot: snapshot() }),
         () => "DPG",
       );
       expect(events.depegResolved).toEqual([
@@ -281,24 +316,6 @@ describe("buildTelegramDispatchEvents", () => {
     expect(events.depegWorsening).toEqual([
       expect.objectContaining({ previousDeviationBps: 310, currentDeviationBps: 501 }),
     ]);
-  });
-
-  it("preserves the latest-closed-event resolution fallback for legacy snapshots", async () => {
-    const { sqlite, db, insertClosed } = createClosedDepegFixture("coverage-lost-supply", null);
-    try {
-      insertClosed.run(3, 1_200, 1_800, 1, "recovered-primary");
-      const { events } = await buildTelegramDispatchEvents(
-        db,
-        eventSources(),
-        eventSnapshots({ safeDepegSnapshot: priorDepeg(null) }),
-        () => "DPG",
-      );
-      expect(events.depegResolved).toEqual([
-        expect.objectContaining({ stablecoinId: "coin-depeg", durationMinutes: 10, recoveryPrice: 1 }),
-      ]);
-    } finally {
-      sqlite.close();
-    }
   });
 
   it.each([
@@ -588,82 +605,14 @@ describe("buildTelegramDispatchEvents", () => {
   });
 
   it("does not emit resolved lines for coverage-loss closures", async () => {
-    const db = makeNoopD1({
-      prepare: vi.fn(() => ({
-        bind: vi.fn(() => ({
-          all: vi.fn(async () => ({
-            results: [{
-              stablecoin_id: "coin-depeg",
-              symbol: "DPG",
-              peak_deviation_bps: 310,
-              started_at: 1_000,
-              ended_at: 1_600,
-              recovery_price: null,
-              close_reason: "coverage-lost-supply",
-            }],
-          })),
-        })),
-      })),
-    });
-
-    const { events } = await buildTelegramDispatchEvents(
-      db,
-      eventSources({ dewsRows: [], activeDepegRows: [] }),
-      eventSnapshots({
-        safeDepegSnapshot: {
-          "coin-depeg": {
-            stablecoinId: "coin-depeg",
-            symbol: "DPG",
-            direction: "below",
-            deviationBps: 310,
-            price: 0.969,
-            pegReference: 1,
-          },
-        },
-      }),
-      () => "DPG",
-    );
+    const events = await closedDepegEvents("coverage-lost-supply");
 
     expect(events.depegResolved).toEqual([]);
     expect(events.depegTriggered).toEqual([]);
   });
 
   it("allows native-quote recoveries without fabricating a recovery price", async () => {
-    const db = makeNoopD1({
-      prepare: vi.fn(() => ({
-        bind: vi.fn(() => ({
-          all: vi.fn(async () => ({
-            results: [{
-              stablecoin_id: "coin-depeg",
-              symbol: "DPG",
-              peak_deviation_bps: 310,
-              started_at: 1_000,
-              ended_at: 1_600,
-              recovery_price: null,
-              close_reason: "recovered-native",
-            }],
-          })),
-        })),
-      })),
-    });
-
-    const { events } = await buildTelegramDispatchEvents(
-      db,
-      eventSources({ dewsRows: [], activeDepegRows: [] }),
-      eventSnapshots({
-        safeDepegSnapshot: {
-          "coin-depeg": {
-            stablecoinId: "coin-depeg",
-            symbol: "DPG",
-            direction: "below",
-            deviationBps: 310,
-            price: 0.969,
-            pegReference: 1,
-          },
-        },
-      }),
-      () => "DPG",
-    );
+    const events = await closedDepegEvents("recovered-native");
 
     expect(events.depegResolved).toHaveLength(1);
     expect(events.depegResolved[0].recoveryPrice).toBeNull();

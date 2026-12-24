@@ -29,6 +29,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+async function expectNoStoreError(response: Response, status: number, error: string) {
+  expect(response.status).toBe(status);
+  expect(await response.json()).toEqual({ error });
+  expect(response.headers.get("Cache-Control")).toBe("no-store");
+}
+
 describe("Pages proxy path resolution", () => {
   it.each([undefined, "", []])("rejects an absent wildcard %j on both lanes", (path) => {
     expect(resolveOpsAdminUpstreamPath({ path })).toBeNull();
@@ -71,9 +77,7 @@ describe("runPagesProxy", () => {
       const proxy = harness();
       proxy[hook] = () => new Response('{"error":"Access denied"}', { status: 403 });
       const response = await runPagesProxy(context, proxy);
-      expect(response.status).toBe(403);
-      expect(await response.json()).toEqual({ error: "Access denied" });
-      expect(response.headers.get("Cache-Control")).toBe("no-store");
+      await expectNoStoreError(response, 403, "Access denied");
       expect(fetch).not.toHaveBeenCalled();
     },
   );
@@ -84,9 +88,7 @@ describe("runPagesProxy", () => {
       ...harness(),
       buildUpstreamRequest: () => new Response('{"error":"Request body too large"}', { status: 413 }),
     });
-    expect(response.status).toBe(413);
-    expect(await response.json()).toEqual({ error: "Request body too large" });
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    await expectNoStoreError(response, 413, "Request body too large");
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -113,9 +115,7 @@ describe("runPagesProxy", () => {
     expect(reject("advisory")).toBeNull();
     const fetch = vi.spyOn(globalThis, "fetch");
     const response = await runPagesProxy(context, { ...harness(), validateEnv: () => reject("missing-origin") });
-    expect(response.status).toBe(500);
-    expect(await response.json()).toEqual({ error: "Proxy unavailable" });
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    await expectNoStoreError(response, 500, "Proxy unavailable");
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -123,9 +123,7 @@ describe("runPagesProxy", () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("offline"));
     const response = await runPagesProxy(context, harness());
-    expect(response.status).toBe(502);
-    expect(await response.json()).toEqual({ error: "Site data upstream fetch failed" });
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    await expectNoStoreError(response, 502, "Site data upstream fetch failed");
   });
 
   it("lets the lane translate an upstream failure before finalizing the response", async () => {
@@ -158,8 +156,6 @@ describe("runPagesProxy", () => {
     expect(settled).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
     const response = await pending;
-    expect(response.status).toBe(504);
-    expect(await response.json()).toEqual({ error: "Site data upstream timed out" });
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    await expectNoStoreError(response, 504, "Site data upstream timed out");
   });
 });

@@ -240,8 +240,8 @@
           "controlRef": "USDFC owner and ProxyAdmin-owner Safe",
           "question": "Safe signer independence remains unverified. What beneficial signer identities, key-custody safeguards and signing policy protect this identified 2-of-3 Safe's token ownership and ProxyAdmin-owner authority? Its on-chain owners and quorum do not establish independent human control.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement Refine03",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Identified Safe owner set and quorum",
@@ -250,6 +250,10 @@
             {
               "label": "Published Safe-executed upgrade history",
               "url": "https://docs.secured.finance/usdfc-stablecoin/deployed-contracts/contract-upgrade-history.md"
+            },
+            {
+              "label": "Filecoin block 6660175, 2026-12-24T11:27:30Z, two RPC operators: 2-of-3 Safe with the same owners and no modules; still token owner and ProxyAdmin owner.",
+              "url": "https://api.node.glif.io/rpc/v1"
             }
           ]
         }

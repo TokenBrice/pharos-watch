@@ -143,12 +143,14 @@ context, not direct coverage; these scope corrections do not refresh evidence da
 
 The optional collateralization measurement is a sourced reserve-to-liability
 pin, not a reserve-composition or surplus-credit claim. The compiler carries
-its source URL, evidence references, and `measuredAt` (the overlay's evidence-pin
-`reviewedAt` date or exact UTC instant); it uses the existing
+its source URL, evidence references, and `measuredAt` (the measurement's own
+`measuredAt` when authored, otherwise the overlay's evidence-pin `reviewedAt`
+date or exact UTC instant); it uses the existing
 `evidenceExpiry.mechanismOverlayMaxAgeSec` budget and the same admission rule as
-the overlay. An expired, undated, or unevidenced measurement is unknown and
-produces neither a haircut nor credit; a current measured ratio below one
-scales Backing and its ceiling, while ratios at or above one grant no credit.
+the overlay. An undated or unevidenced measurement is unknown and produces
+neither a haircut nor credit. An admitted ratio below one scales Backing and its
+ceiling, and keeps doing so past that budget until a newer measurement replaces
+it (#2785); ratios at or above one grant no credit.
 
 Every authored measurement requires a stable `measurementId` identifying the
 measured subject and immutable pin (for an on-chain census: asset, chain, block).
@@ -160,6 +162,15 @@ wrapper-local shortfall remains chargeable. Copy the parent's `measurementId`
 unchanged when asserting the same measurement, even when an overlay review is
 re-pinned or its rationale is reworded; only a genuinely different measurement
 receives a new identity.
+
+A recorded `collateralizationRatio` more than 0.005 below 1 needs one of two records:
+a measurement whose ratio is at most 0.005 above it, or a `ratioBelowOneReason` with a
+source, a rationale and `downToRatio`, the lowest ratio the reason explains.
+`npm run check:safety-score-v9-data` enforces this for recorded ratios. The weekly
+[curation sweep](./safety-score-curation-expiry-sweep.md) applies the same rule to live
+reserve ratios and lists the coins that fail. There an expired overlay or measurement no
+longer counts, so a haircut Backing still applies is listed for renewal. Stale or other
+unadmitted snapshots are listed apart. Unreadable ratios fail the sweep.
 
 ## Process requirements
 
@@ -174,6 +185,8 @@ remain separate; a descriptor grants no quality or applicability credit.
   or `YYYY-MM-DDTHH:MM:SSZ`, optionally with 1–3 fractional-second digits), descriptive
   source labels, and notes stating what was measured, at what timestamp/block, and why each
   grade was assigned.
+- When metrics are read again without a new review, `metricsMeasuredAt` records the date of
+  that reading and coin pages print it with the metrics. Admission and expiry keep `reviewedAt`.
 - A `risk-absorption` variant's loss exposure is the book it funds or insures, so its
   collateralization and liquidation components review that book: collateral, safety
   parameters, current liquidation callability, obligor concentration. `not-applicable` is

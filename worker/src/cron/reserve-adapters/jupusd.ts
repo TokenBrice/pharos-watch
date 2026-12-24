@@ -66,6 +66,8 @@ interface JupUsdHoldingValue {
   depType?: ReserveSlice["depType"];
 }
 
+const SOLANA_USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+
 const HOLDING_META: Record<string, Pick<JupUsdHoldingValue, "risk" | "coinId" | "depType">> = {
   USDC: { risk: "low", coinId: "usdc-circle", depType: "collateral" },
   USDtb: { risk: "low", coinId: "usdtb-ethena", depType: "collateral" },
@@ -181,6 +183,20 @@ function resolveHoldingMeta(name: string): Pick<JupUsdHoldingValue, "risk" | "co
   return HOLDING_META[name] ?? { risk: "high", unknown: true };
 }
 
+/**
+ * Redemption pays out of the USDC the JupUSD program itself holds. The custodian
+ * rows refill that vault later, so they are backing and not immediate capacity.
+ * No program row means the capacity was not observed, which is not zero.
+ */
+function readProgramUsdc(payload: JupUsdDataPayload): number | null {
+  const amounts = (payload.holdings ?? [])
+    .filter((holding) => holding.type === "program" && holding.mint === SOLANA_USDC_MINT)
+    .map((holding) => parseAmount(holding.amount, holding.decimals));
+  return amounts.length > 0 && amounts.every((amount) => amount != null)
+    ? amounts.reduce<number>((sum, amount) => sum + amount, 0)
+    : null;
+}
+
 export function adaptJupUsdData(
   payload: JupUsdDataPayload,
   options: {
@@ -251,6 +267,8 @@ export function adaptJupUsdData(
   // True assets ÷ liability: never clamped, so genuine overcollateralization
   // shows and a shortfall degrades per the undercollateralization policy.
   const collateralizationRatio = totalReserveUsd / totalSupply;
+  const programUsdc = readProgramUsdc(payload);
+  const capacityUsd = programUsdc != null && oracle?.ripcord ? 0 : programUsdc;
   const unknownExposurePct = (unknownValue / totalReserveUsd) * 100;
   if (unknownValue > 0) {
     const message = `JupUSD reserve feed included unmapped holding(s): ${Array.from(unknownHoldingNames).sort().join(", ")}`;
@@ -300,6 +318,17 @@ export function adaptJupUsdData(
             }),
         ...(routeStatusReason ? { routeStatusReason } : {}),
         holderEligibility: "whitelisted-primary",
+        ...(capacityUsd != null
+          ? {
+              capacityUsd,
+              capacityRatioOfSupply: capacityUsd / totalSupply,
+              capacityKind: "live-direct-bounded" as const,
+              outputAssetKeys: ["usdc-circle"],
+              ...(options.freshness && "sourceTimestamp" in options.freshness
+                ? { freshnessKind: "verified-source-timestamp" as const, sourceTimestamp: options.freshness.sourceTimestamp }
+                : { freshnessKind: "unverified" as const }),
+            }
+          : {}),
       }),
       ...(options.freshness && "sourceTimestamp" in options.freshness
         ? {

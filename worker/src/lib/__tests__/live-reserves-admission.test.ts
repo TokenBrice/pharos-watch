@@ -100,20 +100,26 @@ describe("live reserve admission", () => {
   it("retains Saturn v3 across a failed attempt without renewing either clock", async () => {
     const id = "usdat-saturn", source = "saturn-pyusdx";
     const slices = TRACKED_META_BY_ID.get(id)!.reserves!.slice(0, 2).map((s, i) => ({ ...s, pct: i ? 2 : 98 }));
-    const db = makeReservesDb({
-      composition: reserveCompositionRow({ stablecoin_id: id, source, slices: JSON.stringify(slices), attempt_id: "ok",
-        adapter_source_model: "dynamic-mix", adapter_evidence_class: "independent", warnings: "[]",
+    const retained = (rows: unknown[], warnings: unknown[]) => makeReservesDb({
+      composition: reserveCompositionRow({ stablecoin_id: id, source, slices: JSON.stringify(rows), attempt_id: "ok",
+        adapter_source_model: "dynamic-mix", adapter_evidence_class: "independent", warnings: JSON.stringify(warnings),
+        warning_count: warnings.length,
         metadata: JSON.stringify({ freshnessMode: "verified", sourceTimestamp: 990 }) }),
       syncState: { stablecoin_id: id, adapter_key: source, last_success_attempt_id: "ok", last_attempted_at: 1100,
         last_status: "error", last_error: "unreconciled-alternatives", warning_count: 1,
         warnings: JSON.stringify([{ code: "failed", message: "unreconciled alternatives", severity: "warning", effect: "degraded" }]) },
     });
+    const db = retained(slices, []);
     const result = await resolveReserveResult(db, id, 1200);
     expect(result).toMatchObject({ liveAt: 1000, reserves: slices, metadata: { sourceTimestamp: 990 },
       provenance: { scoringEligible: true }, sync: { status: "error", lastSuccessAt: 1000, lastAttemptedAt: 1100,
         warnings: ["unreconciled alternatives"] } });
     expect(StablecoinReservesResponseSchema.safeParse({ stablecoinId: id, ...result }).success).toBe(true);
     expect((await resolveReserveResult(db, id, 1001 + 48 * 3600))?.provenance?.scoringEligible).toBe(false);
+    // A recorded total loss stays the newest packet when a later read fails.
+    const loss = [{ name: "No admitted backing", sourceKey: "saturn-pyusdx:no-admitted-backing", pct: 100, risk: "very-high" }];
+    expect(await resolveReserveResult(retained(loss, [{ code: "reserve-undercollateralized", message: "shortfall",
+      severity: "warning", effect: "degraded" }]), id, 1200)).toMatchObject({ reserves: loss, provenance: { scoringEligible: false } });
   });
 
   it("counts HBD's retained clean snapshot despite its later failed attempt", async () => {
@@ -244,8 +250,8 @@ describe("live reserve admission", () => {
     return computeLiveReserveConfigFingerprint(legacy);
   }
 
-  it.each([2, 3, 4])("rejects retained crvUSD v%s books without renewing their original evidence", async (version) => {
-    const { coin, config } = currentBinding("crvusd-curve", 5);
+  it.each([2, 3, 4, 5])("rejects retained crvUSD v%s books without renewing their original evidence", async (version) => {
+    const { coin, config } = currentBinding("crvusd-curve", 6);
     const metadata = { freshnessMode: "not-applicable" as const };
     const fingerprint = legacyFingerprint(config, version);
     const record = {

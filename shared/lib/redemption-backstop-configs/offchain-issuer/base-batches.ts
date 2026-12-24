@@ -55,7 +55,7 @@ const DOCUMENTED_BOUND_SOURCE_REFS: Partial<Record<string, RedemptionDocs>> = {
       "access",
       "settlement",
     ]),
-    sourceRef("Etherfuse transaction fees", "https://docs.etherfuse.com/fees", ["fees"]),
+    sourceRef("Etherfuse transaction fees (reviewed 2026-12-24)", "https://support.etherfuse.com/articles/3367253525-transaction-fees", ["fees"]),
     sourceRef("Etherfuse Mexico SPEI payouts", "https://docs.etherfuse.com/guides/countries/mexico", [
       "route",
       "access",
@@ -229,6 +229,13 @@ export const BASE_OFFCHAIN_ISSUER_ENTRIES: RedemptionBackstopRegistryEntry[] = [
         settlementModel: "days",
         ...documentedBoundSupplyFull(REVIEWED_REMEDIATION_AT),
         docs: DOCUMENTED_BOUND_SOURCE_REFS["cetes-etherfuse"],
+        costModel: {
+          ...documentedVariableFee(
+            "Etherfuse charges 5 bps to redeem CETES into Mexican pesos. Redeeming into dollars costs its peso exchange fee instead: 20 bps below USD 5 million of 30-day volume, falling to 5 bps above USD 100 million",
+            "documented-variable",
+          ),
+          feeBpsMax: 20,
+        },
         notes: [
           "Etherfuse offers instant CETES redemption within its liquidity float and T+1 beyond it during market hours; modeled as days because the supply-full route can exceed the instant float.",
         ],

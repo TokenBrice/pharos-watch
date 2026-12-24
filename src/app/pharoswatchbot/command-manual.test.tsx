@@ -32,6 +32,23 @@ afterEach(() => {
   window.history.replaceState(null, "", "/pharoswatchbot/");
 });
 
+async function hydrateBuilder() {
+  const container = document.createElement("div");
+  container.innerHTML = renderToString(<SubscribeCommandBuilder />);
+  document.body.append(container);
+  expect(container.textContent).not.toContain("Import my Portfolio");
+
+  const errors: unknown[] = [];
+  await act(async () => {
+    roots.push(hydrateRoot(container, <SubscribeCommandBuilder />, {
+      onRecoverableError: (error) => errors.push(error),
+    }));
+  });
+  expect(errors).toEqual([]);
+
+  return within(container);
+}
+
 describe("CommandManual", () => {
   it("renders exactly the registered command syntax, nothing retired", () => {
     render(<CommandManual />);
@@ -81,20 +98,7 @@ describe("CommandManual", () => {
 describe("SubscribeCommandBuilder", () => {
   it("hydrates without mismatch on ?coins=, ignores URL params as portfolio state, and tracks SPA navigation", async () => {
     window.history.replaceState(null, "", "/pharoswatchbot/?coins=usdc-circle");
-    const container = document.createElement("div");
-    container.innerHTML = renderToString(<SubscribeCommandBuilder />);
-    document.body.append(container);
-    expect(container.textContent).not.toContain("Import my Portfolio");
-
-    const errors: unknown[] = [];
-    await act(async () => {
-      roots.push(hydrateRoot(container, <SubscribeCommandBuilder />, {
-        onRecoverableError: (error) => errors.push(error),
-      }));
-    });
-    expect(errors).toEqual([]);
-
-    const view = within(container);
+    const view = await hydrateBuilder();
     await waitFor(() => {
       expect(view.getByTestId("telegram-subscribe-command").textContent).toBe("/subscribe dews,depeg,safety USDC");
     });
@@ -115,20 +119,7 @@ describe("SubscribeCommandBuilder", () => {
   it("hydrates cleanly with saved localStorage portfolio and imports storage holdings rather than ?coins=", async () => {
     window.history.replaceState(null, "", "/pharoswatchbot/?coins=usdc-circle");
     window.localStorage.setItem("pharos:portfolio", JSON.stringify([{ coinId: "usde-ethena", amount: 500 }]));
-    const container = document.createElement("div");
-    container.innerHTML = renderToString(<SubscribeCommandBuilder />);
-    document.body.append(container);
-    expect(container.textContent).not.toContain("Import my Portfolio");
-
-    const errors: unknown[] = [];
-    await act(async () => {
-      roots.push(hydrateRoot(container, <SubscribeCommandBuilder />, {
-        onRecoverableError: (error) => errors.push(error),
-      }));
-    });
-    expect(errors).toEqual([]);
-
-    const view = within(container);
+    const view = await hydrateBuilder();
     const portfolioButton = await view.findByRole("button", { name: "Import my Portfolio (1)" });
     fireEvent.click(portfolioButton);
     expect(view.getByTestId("telegram-subscribe-command").textContent).toBe("/subscribe dews,depeg,safety USDe");

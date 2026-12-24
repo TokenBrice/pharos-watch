@@ -839,7 +839,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
     const plans = REVIEWED_ECONOMIC_SUPPLY_PLANS;
     expect(new Set(plans.keys())).toEqual(new Set(ids));
     const inputs = [...plans].map(([assetId, plan]) => exactFixedInput({
-      assetId, clockSec: 1797077867, omitLiveReserve: true,
+      assetId, clockSec: Date.parse("2026-12-25T00:00:00Z") / 1000, omitLiveReserve: true,
       chainSupplyByChain: Object.fromEntries(plan.deployments.map((row, i) => [row.chainId, supplyPoint(i === 1 ? 0 : 1)])),
     }));
     const draft = inputs[0]!;

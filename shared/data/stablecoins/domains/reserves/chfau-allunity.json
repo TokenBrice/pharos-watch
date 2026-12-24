@@ -2,53 +2,54 @@
   "id": "chfau-allunity",
   "reserves": [
     {
-      "name": "CHF cash and eligible low-risk CHF HQLA reserve basket",
+      "name": "CHF bank reserves at EU CRR credit institutions",
       "pct": 100,
       "risk": "very-low",
-      "assetClass": "other",
-      "issuerOrObligor": "Undisclosed CRR credit institutions and eligible CHF HQLA issuers",
+      "assetClass": "bank-deposit",
+      "issuerOrObligor": "Undisclosed EU CRR credit institutions",
       "riskFactors": [
-        "counterparty",
-        "custody",
+        "credit",
         "duration",
         "liquidity",
-        "legal",
-        "concentration"
+        "custody",
+        "counterparty",
+        "concentration",
+        "legal"
       ],
       "liquidityHorizon": "unknown"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-07-28",
-    "reviewer": "Grok wave-8 reserve re-verification",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos report renewal 2026-12-24 (October report read in full; DEC-20261224-1 item 15)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "AllUnity CHFAU product and reserve disclosure (re-opened 2026-07-28)",
-        "url": "https://allunity.com/chfau"
+        "label": "Deloitte independent auditor report on AllUnity's reserve report as of 31 October 2026 (signed 18 December 2026; download behind terms)",
+        "url": "https://dataexchangesuite.deloitte.de/isae/file/0M13e5asUoBDnr8put1i/2026-10_IndependentAuditorReport_AllUnityReserveReport.pdf"
       },
       {
-        "label": "AllUnity trust center (re-opened 2026-07-28)",
-        "url": "https://allunity.com/trust-center"
+        "label": "AllUnity Trust Center, reserve statement and Deloitte report list (observed 2026-12-24)",
+        "url": "https://allunity.com/trust-center/"
       },
       {
         "label": "AllUnity CHFAU whitepaper v1.2",
         "url": "https://framerusercontent.com/assets/lfHzRwNo9LAdtDuKhicsDSTFM2g.pdf"
       }
     ],
-    "rationale": "Re-opened 2026-07-28: AllUnity CHFAU product page still states fully backed 1:1 by CHF reserves with segregated reserves and MiCAR EMT framing; FAQ text states reserves are held at CRR credit institutions within the EU and segregated from operational funds. Trust Center independently restates full bank-reserve backing at CRR credit institutions and flags CHFAU reserve audit report as coming soon (no independent itemized reconciliation published). Whitepaper remains the structural envelope for cash plus eligible low-risk CHF HQLA without current category weights. Composition retained as one unsplit basket; knownUnknownExposurePct=100 matches the 100% basket-needs-split disposition.",
-    "compositionBasis": "AllUnity whitepaper reserve envelope and trust-center disclosure; current cash/HQLA allocation unpublished",
-    "compositionAsOf": "2026-07-28",
+    "rationale": "AllUnity's reserve report gives 35,255,021.92 CHFAU in circulation and CHF 35,255,021.92 of reserve assets at 31 October 2026, and 37,890,022.92 of each at 30 September 2026. It states that the reserve is held as deposits, measured at nominal amount, in segregated and unencumbered accounts at regulated financial institutions, and that no reserve amount was invested in highly liquid financial instruments. Deloitte's report signed 18 December 2026 gives an unmodified opinion with reasonable assurance under German (IDW) auditing standards. Circulation counts the six deployments in this catalogue less tokens minted but not issued to a client. Chain reads at 2026-10-31T23:00Z match it to the cent: 35,253,792.921656 CHFAU on Ethereum (block 26315890), 709 on Base (block 53349126) and 520 on Solana (last burn 22 October), with zero on Polygon, Tempo and Arc. The white paper also permits eligible low-risk CHF liquid assets; none were held at that date.",
+    "compositionBasis": "AllUnity reserve report as of 31 October 2026 with Deloitte's reasonable-assurance opinion; the whole CHFAU reserve is bank deposits",
+    "compositionAsOf": "2026-10-31",
     "scope": "full-composition",
-    "knownUnknownExposure": "The current split between CHF cash and eligible HQLAs, the reserve institutions and instruments, and provider shares are not published on AllUnity pages or the white paper. Deloitte auditor reports dated July to October 2026 are linked on the Trust Center and not yet reviewed.",
-    "knownUnknownExposurePct": 100,
+    "knownUnknownExposure": "No reserve asset class is unclassified. The report does not name the banks, their shares, the deposit terms or maturities.",
+    "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
-        "reserveName": "CHF cash and eligible low-risk CHF HQLA reserve basket",
+        "reserveName": "CHF bank reserves at EU CRR credit institutions",
         "pct": 100,
-        "disposition": "basket-needs-split",
-        "rationale": "The whitepaper permits both CHF cash and eligible HQLAs, but no current allocation or instrument-level schedule is public."
+        "disposition": "untracked-exogenous-asset",
+        "rationale": "Swiss franc bank deposits are external reserve assets, not a tracked stablecoin dependency."
       }
     ]
   },
@@ -63,24 +64,24 @@
     "segregation": "segregated",
     "bankruptcyRemoteness": "structured",
     "rehypothecation": "unknown",
-    "reviewedAt": "2026-07-21",
-    "reviewer": "OpenAI Codex backing review",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos report renewal 2026-12-24 (October report read in full; DEC-20261224-1 item 15)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "AllUnity CHFAU product and reserve disclosure",
-        "url": "https://allunity.com/chfau"
+        "label": "Deloitte independent auditor report on AllUnity's reserve report as of 31 October 2026 (signed 18 December 2026; download behind terms)",
+        "url": "https://dataexchangesuite.deloitte.de/isae/file/0M13e5asUoBDnr8put1i/2026-10_IndependentAuditorReport_AllUnityReserveReport.pdf"
       },
       {
-        "label": "AllUnity trust center",
-        "url": "https://allunity.com/trust-center"
+        "label": "AllUnity Trust Center, reserve statement and Deloitte report list (observed 2026-12-24)",
+        "url": "https://allunity.com/trust-center/"
       },
       {
-        "label": "AllUnity CHFAU whitepaper v1.2",
+        "label": "AllUnity CHFAU whitepaper v1.2, section D.3 (reserve assets outside the insolvency estate)",
         "url": "https://framerusercontent.com/assets/lfHzRwNo9LAdtDuKhicsDSTFM2g.pdf"
       }
     ],
-    "uncertainty": "The whitepaper states that reserve assets are kept separately and excluded from the issuer's insolvency estate under German law, but AllUnity does not identify the banks, disclose provider shares, or publish rehypothecation terms.",
+    "uncertainty": "The October 2026 reserve report states that the accounts are segregated from AllUnity's corporate funds and unencumbered, and the Trust Center places them at CRR credit institutions in the EU. The white paper describes the reserve as outside the issuer's insolvency estate. Bank names, bank shares and rehypothecation terms are not published.",
     "knownUnknownExposurePct": 100
   }
 }

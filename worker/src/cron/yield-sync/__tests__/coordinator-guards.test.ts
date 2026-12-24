@@ -28,7 +28,10 @@ function insertYieldGeneration(
 }
 
 describe("Yield publication generation lifecycle", () => {
-  it("does not restamp published_at for a generation the cache already proves published", async () => {
+  it.each([
+    ["does not restamp published_at for a generation the cache already proves published", 100, "yield-100", "published", 100, { published_at: 100 }, "SELECT published_at FROM yield_publication_generations WHERE generation_id = ?"],
+    ["repairs a generation the cache proves published but the row did not", 200, "yield-200", "staged", null, { state: "published", published_at: GENERATION_START_SEC }, "SELECT state, published_at FROM yield_publication_generations WHERE generation_id = ?"],
+  ] as const)("%s", async (_title, publishedAt, generationId, state, rowPublishedAt, expected, query) => {
     const { sqlite, db } = createLatestSchemaSqlite();
     try {
       sqlite
@@ -36,45 +39,19 @@ describe("Yield publication generation lifecycle", () => {
         .run(
           "yield-rankings",
           JSON.stringify({
-            publication: { generationId: "yield-100", status: "published", updatedAt: 100, cutoffAt: 100 },
+            publication: { generationId, status: "published", updatedAt: publishedAt, cutoffAt: publishedAt },
           }),
-          100,
+          publishedAt,
         );
-      insertYieldGeneration(sqlite, "yield-100", "published", 100, 100);
+      insertYieldGeneration(sqlite, generationId, state, publishedAt, rowPublishedAt);
 
       await repairPublishedYieldGenerationFromCache(db, GENERATION_START_SEC);
 
       expect(
         sqlite
-          .prepare("SELECT published_at FROM yield_publication_generations WHERE generation_id = ?")
-          .get("yield-100"),
-      ).toEqual({ published_at: 100 });
-    } finally {
-      sqlite.close();
-    }
-  });
-
-  it("repairs a generation the cache proves published but the row did not", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      sqlite
-        .prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
-        .run(
-          "yield-rankings",
-          JSON.stringify({
-            publication: { generationId: "yield-200", status: "published", updatedAt: 200, cutoffAt: 200 },
-          }),
-          200,
-        );
-      insertYieldGeneration(sqlite, "yield-200", "staged", 200, null);
-
-      await repairPublishedYieldGenerationFromCache(db, GENERATION_START_SEC);
-
-      expect(
-        sqlite
-          .prepare("SELECT state, published_at FROM yield_publication_generations WHERE generation_id = ?")
-          .get("yield-200"),
-      ).toEqual({ state: "published", published_at: GENERATION_START_SEC });
+          .prepare(query)
+          .get(generationId),
+      ).toEqual(expected);
     } finally {
       sqlite.close();
     }

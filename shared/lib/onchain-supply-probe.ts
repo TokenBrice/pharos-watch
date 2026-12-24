@@ -8,6 +8,7 @@ import { PUBLIC_RPC_URLS, SUPPLY_RPC_DEFAULTS } from "./chain-rpc-registry";
 import { chainSupplyReconciles } from "./chains/circulating";
 import { HYPEREVM_HISTORY_RPC_URL } from "./evm-rpc-capabilities";
 import { isFixedDecimalDeployment } from "./deployment-amounts";
+import { CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS } from "./onchain-supply-excluded-representations";
 import { isKinesisWrapperSupplyId, SUPPLY_PERIMETER_CHANGES } from "./supply-perimeter-changes";
 import { XrplIssuedCurrencyAmountSchema } from "../types/deployment-amounts";
 
@@ -26,6 +27,12 @@ export interface CuratedOnchainSupplyContractConfig {
   stellarAssetCode?: string;
   /** Issuer-documented Solana pre-mint/treasury SPL token accounts subtracted atomically at the same finalized slot. */
   excludedTokenAccounts?: readonly string[];
+  /** Issuer or protocol wallets identified by public evidence, subtracted from this EVM leg at its own pinned block, or from an XPR leg right after its supply. */
+  excludedHolders?: readonly string[];
+  /** Their deposits in an EVM contract that keeps its own books, read as `selector(holder)` in token units at the same block. */
+  excludedDeposits?: readonly { contract: string; selector: string; holder: string }[];
+  /** Mints to and burns from this leg's `excludedHolders` also leave Mint/Burn flows. Needs its own owner ruling. */
+  excludesHolderFlows?: true;
   /**
    * Some reviewed native deployments are live with zero supply. Keep this
    * opt-in so ordinary aggregate paths still fail closed on empty reads.
@@ -73,8 +80,9 @@ const ICP_CANISTER_ID_RE = /^[a-z2-7]{5}(-[a-z2-7]{5}){3}-[a-z2-7]{3}$/;
  * fail-closed curated aggregates instead of poisoning them.
  */
 export const EEARN_SUI_COIN_TYPE = "0x34469c8accdd673df02600265cbbad3688577f0e716866e257f88d448d463492::eearn::EEARN";
+export const XAUM_SUI_COIN_TYPE = "0x9d297676e7a4b771ab023291377b2adfaa4938fb9080b8d12430e4b108b836a9::xaum::XAUM";
 
-export type OnchainSupplyProbeFamily = "evm" | "solana" | "movement" | "aptos" | "starknet" | "icp" | "sui" | "stellar" | "xrpl";
+export type OnchainSupplyProbeFamily = "evm" | "solana" | "movement" | "aptos" | "starknet" | "icp" | "sui" | "stellar" | "xrpl" | "xpr" | "tron" | "cardano";
 
 const NON_EVM_PROBE_FAMILY_BY_CHAIN: Readonly<Record<string, OnchainSupplyProbeFamily>> = {
   solana: "solana",
@@ -84,6 +92,9 @@ const NON_EVM_PROBE_FAMILY_BY_CHAIN: Readonly<Record<string, OnchainSupplyProbeF
   icp: "icp",
   stellar: "stellar",
   xrpl: "xrpl",
+  xpr: "xpr",
+  tron: "tron",
+  cardano: "cardano",
 };
 
 /** Owner-reviewed current-token-stock perimeter; pending/retired claims are separate diagnostics. */
@@ -158,6 +169,12 @@ export function requiresOnchainSupplyStateClock(id: string): boolean {
   return REVIEWED_ONCHAIN_SUPPLY_PLANS[id]?.requireStateClock === true;
 }
 
+/** The chain whose vault the asset price quotes, for plans whose legs each have their own ERC-4626 rate. */
+export function shareRateQuoteChain(id: string): string | undefined {
+  const plan = REVIEWED_ONCHAIN_SUPPLY_PLANS[id];
+  return plan?.shareRates === "erc4626" ? plan.aggregateContracts?.[0]?.chain : undefined;
+}
+
 export function isPinnedNativeSharesWorkflow(meta: Pick<StablecoinMeta, "id">): boolean {
   return REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id]?.nativeWorkflow === "pinned-native-shares";
 }
@@ -217,6 +234,12 @@ export function hasValidOriginalSupplyObservedAt(
     && observedAt <= nowSec;
 }
 
+/** A plan that leaves out reviewed issuer or protocol stock never publishes or restores a gross total. */
+export function leavesOutReviewedStock(stablecoinId: string): boolean {
+  return REVIEWED_ONCHAIN_SUPPLY_PLANS[stablecoinId]?.aggregateContracts
+    ?.some((leg) => leg.excludedHolders != null || leg.excludedDeposits != null || leg.excludedTokenAccounts != null) ?? false;
+}
+
 export function isAdmittedCanonicalNativeSupplySource(
   meta: Pick<StablecoinMeta, "id">,
   supplySource: string | null | undefined,
@@ -226,7 +249,7 @@ export function isAdmittedCanonicalNativeSupplySource(
   if (isPinnedNativeSharesWorkflow(meta)) return supplySource === "onchain-total-supply";
   // A provider row (an undated DefiLlama cap before cutover) is never a clocked native packet.
   if (isStateClockedPreferredNativePlan(meta)) {
-    return supplySource === "onchain-total-supply" || supplySource === "onchain-circulating-supply";
+    return supplySource === "onchain-circulating-supply" || (supplySource === "onchain-total-supply" && !leavesOutReviewedStock(meta.id));
   }
   if (prefersOnChainSupplyMcap(meta) && !isKinesisWrapperSupplyId(meta.id)) {
     return supplySource !== "coingecko-fallback" && supplySource !== "onchain-supply-withheld";
@@ -366,10 +389,10 @@ export function prefersReviewedNativeFiatSupply(
 
 export { isKinesisWrapperSupplyId };
 
-/** Provider supply backfills must not overwrite or fill on/after a preferred native-stock cutover day. */
+/** Provider supply backfills must not overwrite or fill on/after a preferred native-stock or missing-chain cutover day. */
 export function isProviderBackfillFencedByNativeCutover(stablecoinId: string, snapshotDateSec: number): boolean {
   const plan = REVIEWED_ONCHAIN_SUPPLY_PLANS[stablecoinId];
-  if (!plan || (plan.preferMcap !== true && plan.nativeWorkflow == null)) return false;
+  if (!plan || (plan.preferMcap !== true && plan.nativeWorkflow == null && plan.missingLegs == null)) return false;
   return SUPPLY_PERIMETER_CHANGES.some((change) =>
     change.stablecoinId === stablecoinId && snapshotDateSec >= Math.floor(change.changedAt / 86_400) * 86_400);
 }
@@ -386,15 +409,27 @@ export interface OnChainSupplyExclusionConfig {
 interface ReviewedOnchainSupplyDeployment extends CuratedOnchainSupplyContractConfig {
   /** Explicit permission for additive dropout repair, independent of aggregate readability. */
   dropoutRepair?: "registry";
-  reader?: "buidl-aptos";
+  reader?: "buidl-aptos" | "xdai-native";
+}
+
+/**
+ * A natively issued chain that the list provider leaves out (ADR-8(e)). It is read at a pinned block and added to the
+ * provider's total only while the provider has no row for it.
+ */
+interface ReviewedMissingLeg
+  extends Pick<CuratedOnchainSupplyContractConfig, "chain" | "rpcUrl" | "fallbackRpcUrl" | "excludedHolders"> {
+  /** Our chain id for the row the provider would file this deployment under, when it differs from `chain`. */
+  providerChain?: string;
 }
 
 interface ReviewedOnchainSupplyPlan {
+  /** Added to a provider total, unlike every other field here, which replaces or repairs one. */
+  missingLegs?: readonly ReviewedMissingLeg[];
   aggregateContracts?: readonly ReviewedOnchainSupplyDeployment[];
   repairContracts?: readonly ReviewedOnchainSupplyDeployment[];
   preferMcap?: boolean;
   canonicalSupplyChain?: string;
-  excludedRepresentations?: readonly { chain: string; address: string; canonicalChain: string }[];
+  /** Registered deployments left out of the count: unreadable, or not shown to be circulating. Never an observed zero. */
   unreadableDeployments?: readonly { chain: string; address: string }[];
   escrowResidual?: CuratedAggregateEscrowResidualConfig;
   excludedBalances?: OnChainSupplyExclusionConfig;
@@ -405,7 +440,22 @@ interface ReviewedOnchainSupplyPlan {
    * Enable only after each leg's routed endpoints have been proven pin-capable.
    */
   requireStateClock?: boolean;
+  /**
+   * Every leg is a separate ERC-4626 vault with its own share price, and the asset price quotes the
+   * first leg's vault. Each leg is valued by its own convertToAssets rate, read at its pinned block.
+   * The legs' underlying tokens must have the same decimals: rates are compared without rescaling.
+   */
+  shareRates?: "erc4626";
 }
+
+/**
+ * Off until the 2,122 stored days of xDAI are repaired (#2813): they follow wrapped WXDAI, so switching the
+ * live figure alone would leave a false step in the chart. Turn on together with its perimeter entry.
+ */
+const XDAI_NATIVE_SUPPLY_ENABLED: boolean = false;
+
+/** Ripio's minting and distribution wallets, which DefiLlama reports as unreleased. */
+const RIPIO_UNRELEASED_WALLETS = ["0xb6c9e6451a4b4f65249f60de4fd12da1088a2807", "0x7e3022272b9d6386eb36569c8e5b7a2457d48d5c"];
 
 /** Reviewed deployment stock, accounting and supply preference, owned together per asset. */
 export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnchainSupplyPlan>> = {
@@ -423,6 +473,8 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // Sum 1,656,326,891.807649: last DL stock plus its omitted Tempo leg.
   // Tempo's +12,422.08 since reviewed block 47370052 reconciles to five mints
   // before Nov 11; the list-specific exclusion remains valid for list repair.
+  // Reviewed 2026-12-24: the same issuer feed lists a six-decimal ADI Chain class,
+  // 299,763.23 at block 2325918 on two operators, with no bridge address.
   // Every zero or unreadable leg rejects the aggregate under current readers.
   // A genuinely redeemed-to-zero class requires a reviewed plan change.
   "buidl-blackrock": {
@@ -433,7 +485,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "ethereum", address: "0x6a9da2d710bb9b700acde7cb81f10f1ff8c89041" },
       { chain: "bsc" }, { chain: "optimism" }, { chain: "arbitrum" },
       { chain: "avalanche" }, { chain: "polygon" }, { chain: "solana" },
-      supplyProbeChain("aptos", { reader: "buidl-aptos" }), supplyProbeChain("tempo"),
+      supplyProbeChain("aptos", { reader: "buidl-aptos" }), ...defaultDeployments("tempo", "adi"),
     ],
   },
   "hbd-hive": { nativeWorkflow: "hive-debt" },
@@ -571,13 +623,6 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       supplyProbeChain("xlayer", { allowZeroSupply: true }),
       { chain: "arc", allowZeroSupply: true },
     ],
-    // Reviewed 2026-10-25: Stellar's issuer metadata names its Ethereum escrow;
-    // Solana burn/Ethereum release pairs identify separate conserved custody.
-    // shortcut: remote custody stays on Ethereum, split when mixed native/escrow accounting is supported.
-    excludedRepresentations: [
-      { chain: "solana", address: "AAAJXeGjpKu7W3X4QTSU4pm1Wbj4G2LPcdg7A6xJLLyG", canonicalChain: "ethereum" },
-      { chain: "stellar", address: "CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO", canonicalChain: "ethereum" },
-    ],
   },
   // Reviewed 2026-10-25: native ICL deposits and CCIP burn/mint stocks sum.
   // Both Tempo tokens have separate collateral-funded mints; neither replaces
@@ -623,12 +668,133 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // Reviewed issuer-native USDon deployments: each separately minted stock is
   // additive, not an Ethereum lockbox plus representation. The complete roster
   // repairs DefiLlama's omitted Solana leg without mixing a retained baseline.
+  // Ondo's own settlement stock left the count on 2026-12-24 (DEC-20261224-1, #2813). Both EVM
+  // wallets are Ondo Safes with the same six owners. Ondo's address list names the GMTokenManagers
+  // (Ethereum 0x2c158bc456e027b2affccadf1bdbd9f5fc4c5c8c, BNB Chain
+  // 0x91f8aff3738825e8eb16fc6f6b1a7a4647bdb299), and usdonManager() on each returns its verified
+  // USDonConverter (0x54f5eb3e9a3b1bb71f1a7a89c445fba55b1fc813 and
+  // 0xc58584ff45b06822f49ec8871ba8af9b8943a689). wallet() there, "the wallet that holds both
+  // stablecoin and USDon reserves", returns the Safe. The Solana account is the usdon_vault of
+  // Ondo's program XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm, on the same list.
+  // https://docs.ondo.finance/addresses
   "usdon-ondo": {
+    preferMcap: true,
+    requireStateClock: true,
     aggregateContracts: [
-      { chain: "ethereum", allowZeroSupply: true },
-      { chain: "bsc", allowZeroSupply: true },
-      { chain: "solana", allowZeroSupply: true },
+      { chain: "ethereum", excludedHolders: ["0x3312cc371fe0dd5171878630a1e5cf69778e8fa5"] },
+      { chain: "bsc", excludedHolders: ["0xb33a6bdf4192ebd826ee14967c48f08d3b889fad"] },
+      { chain: "solana", excludedTokenAccounts: ["CKeSkoxSU8uvyYU5Hoz3TxdPwQpYJDnApW8jNv57jvzs"] },
     ],
+  },
+  // Reviewed 2026-12-24 (DEC-20261224-1, #2813): MONEY waiting in PegKeeper contracts belongs to
+  // the protocol, not to a holder. The three lists match peg_keepers(i) on each chain's regulator
+  // (Arbitrum 0xf2b12abebf522d4a0f195ac21a6c9af196ed1595, OP Mainnet
+  // 0xe7e7185c801d28197cbc8d724f67f402d948c0c1, Base 0xf6fb548337c2dbfd6b62590788ea5745e7a9be3f);
+  // the controller that names those regulators is a MONEY minter. MONEY deposited in Curve pools
+  // stays counted.
+  // https://docs.defi.money/welcome/protocol-components/peg-keepers.md
+  "money-defi-money": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      {
+        chain: "arbitrum",
+        excludedHolders: [
+          "0x294e6a40b208c483ef35cdde4f133d042a68390f",
+          "0x26607ffbae7c5a875809204018b395e0679ccfe3",
+          "0x6ccb112795a8f93c7a484f3e8f9574f3ddff0757",
+          "0x5699e8dddfbde9faec5bdf45cbda561d54d30136",
+          "0x99415cea95ce59550ec6a4ea34ce056e5be8b651",
+        ],
+      },
+      {
+        chain: "optimism",
+        excludedHolders: [
+          "0x431ffcb43607528fa69856586bb3bdb26ab9161b",
+          "0x628eb94955bb58114ba1abf3762afe80470cbbf4",
+          "0x3fb1b9e302628dbf40d97a3dda1aa7bf137ef80e",
+          "0x102eb681f85e90f3fb8d8289df5cb90b2e761bb9",
+          "0x0a73f970db0015e2211d7d30011af72dbd721644",
+        ],
+      },
+      {
+        chain: "base",
+        excludedHolders: [
+          "0xfdddd327c82e2d3fc76171e9389678fd5fff7daa",
+          "0xbda03b4eb87a055028f22cf8703baf30502afb9e",
+          "0x828556448d2930e4476e5b170221369af95e79c2",
+          "0x8b73287d940cb643ae8473a5dc91bc02c50fba41",
+        ],
+      },
+    ],
+  },
+  // Reviewed 2026-12-24 (DEC-20261224-1, #2813): two stocks belong to the protocol, not to a holder.
+  // 1. lisUSD waiting in Lista's own PSM (USDT) 0xaa57f36dd5ef2ac471863ec46277f976f272ec0c.
+  //    https://docs.bsc.lista.org/for-developer/smart-contract.md
+  // 2. lisUSD not lent out in Lista Lending 0x8f73b65b4caaf64fba2af91cc5d4a2a1318e5d8c. At BSC block
+  //    141236903 it held 2,071,405.94, exactly supply minus borrowings of the lisUSD markets. Lista's
+  //    vault 0xe03d86e5baa3509ac4a059a41737baa8169b6529 supplies 99.998% of those markets, accepts
+  //    deposits from three Lista addresses only, and 99.999% of its shares belong to Lista's
+  //    MoolahVaultAccount 0xa0b8b78208cfe45ddc7ac7b51b108b2742b32652.
+  //    https://docs.bsc.lista.org/for-developer/lista-lending/smart-contract/smart-contract-bsc-core.md
+  // Borrowed lisUSD stays counted. Review again if others start to supply these markets.
+  "lisusd-lista": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "bsc", excludedHolders: ["0xaa57f36dd5ef2ac471863ec46277f976f272ec0c", "0x8f73b65b4caaf64fba2af91cc5d4a2a1318e5d8c"] },
+    ],
+  },
+  // Reviewed 2026-12-24 (DEC-20261224-1, #2813): 14,211,413.21 of 18,967,740.33 MUSD belong to Mezo itself.
+  // Its bootstrap-loan contract 0x391ecc7ffefc48cff41d0f2bb36e38b82180b993, which TroveManager and
+  // BorrowerOperations both name as pcv(), deposited 14,172,031.98 in the Stability Pool. The pool holds the
+  // tokens, so its own book gives the share. The verified MUSDProtocolFees contract holds 39,381.00 of collected
+  // fees: Mezo's deployer created it and the bootstrap-loan contract sent all of them (2025-12-15). Mezo locks
+  // what Ethereum and Base mint (2,499,513 against 2,491,699), so its supply is the total. Two RPC operators
+  // agreed at Mezo block 14119554.
+  // Still counted: 3-of-4 Safe 0xf36593cd2e5eb2cc8ccbe5ad3b5bb2353cf98bc4 has 59,204.81 MUSD and 1,689,188.76
+  // sMUSD on Mezo, 1,223,606.47 on Ethereum (block 26702373) and 9,210.56 on Base (block 74754495). It shares
+  // one signer with Mezo's owner Safe, which does not say whose it is.
+  // https://github.com/mezo-org/musd/blob/main/solidity/contracts/StabilityPool.sol
+  "meusd-mezo": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      supplyProbeChain("mezo", {
+        excludedHolders: [
+          "0x391ecc7ffefc48cff41d0f2bb36e38b82180b993",
+          "0x03d9eb3be969ec3c2d5b1a3beee918619fba2499", // MUSDProtocolFees
+        ],
+        excludedDeposits: [{
+          contract: "0x73245eff485ab3aac1158b3c4d8f4b23797b0e32",
+          selector: "0x8c4726eb", // getCompoundedMUSDDeposit(address)
+          holder: "0x391ecc7ffefc48cff41d0f2bb36e38b82180b993",
+        }],
+      }),
+      ...plainDeployments("ethereum", "base"),
+    ],
+    canonicalSupplyChain: "mezo",
+  },
+  // Reviewed 2026-12-24 (DEC-20261224-1, #2813): Ethereum locks every remote token in CCIP pool
+  // 0x0e9ca42bc60be25f9a67f52173067cc0bb405bb5. The excluded wallet is Apyx's 4-of-7 Safe. It has
+  // role 2 on Apyx's AccessManager 0xe167330e2eac88666de253e9607c6d9ae0ca2824: it requests and
+  // executes mints through MinterV0, but cannot mint the token itself (role 4). It owns that CCIP
+  // pool and, at the same address, the pools on Base, BNB Chain and Monad. On Solana it is the
+  // account of the Squads vault that can mint apxUSD there. Apyx also leaves its pool positions out
+  // of its own figure; no public list names them, so they stay counted. The Safe's own mints and burns on
+  // Ethereum, the only chain with flow tracking, do not count as flows either (DEC-20261224-3).
+  // Control record: shared/data/stablecoins/domains/mint-authority/apxusd-apyx.json
+  "apxusd-apyx": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "ethereum", excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"], excludesHolderFlows: true },
+      { chain: "base", excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"] },
+      { chain: "bsc", excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"] },
+      supplyProbeChain("monad", { excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"] }),
+      { chain: "solana", excludedTokenAccounts: ["HNSf85q5FVjJMfoZbXzaR5LFUuCdwhFe5zPwE7swSHLN"] },
+    ],
+    canonicalSupplyChain: "ethereum",
   },
   // Reviewed 2026-10-15: five independently deposit-backed Legacy sUSDC vaults.
   // Local held sUSDS equals each local sUSDC supply. These native liabilities
@@ -745,6 +911,26 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     ],
     canonicalSupplyChain: "ethereum",
   },
+  // siUSD on Base and Monad mirrors Ethereum stock. Reviewed 2026-12-24 (#2813): at Ethereum block 26702206 the two
+  // OutlandVaults held 617,393.72 and 2,305,271.44 of 43,959,628.21 siUSD, exactly the supply of each copy.
+  "siusd-infinifi": {
+    aggregateContracts: [
+      { chain: "ethereum" },
+      { chain: "base", allowZeroSupply: true },
+      supplyProbeChain("monad", { allowZeroSupply: true }),
+    ],
+    canonicalSupplyChain: "ethereum",
+  },
+  // USD3 is issued only on Ethereum. Reviewed 2026-12-24: CCIP lockbox 0xa035…0855 held 43,449.805008
+  // of 95,170,308.137285 (block 26699716), equal to Base's supply (block 74593421).
+  // https://docs.3jane.xyz/developers/addresses.md
+  "usd3-3jane": {
+    aggregateContracts: [
+      { chain: "ethereum" },
+      { chain: "base", allowZeroSupply: true },
+    ],
+    canonicalSupplyChain: "ethereum",
+  },
   // Reviewed 2026-10-25: strUSD and sUSDat remote CCIP shares are locked in
   // Ethereum, not independent vault liabilities. Reallocate canonical stock.
   // https://docs.tori.finance/resources/contracts.md
@@ -781,6 +967,14 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [{ chain: "bsc" }],
+  },
+  // Reviewed 2026-12-24 (#2340, owner ruling DEC-20261224-2): Solana is the only register. Finalized
+  // slot 485437365 read 544,022.296328 raw sUSD; the wallet multiplier shows 642,707.722307. The sunset
+  // pays 1.147624 USDC per raw token, so fiat-cg values this stock at that payout, never at a quote.
+  "susd-solayer": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [{ chain: "solana" }],
   },
   // Reviewed 2026-11-04 (D12): Base vault stock backs the two OFT spokes.
   // https://docs.yieldpoint.io/protocol/architecture/contracts.md
@@ -837,7 +1031,11 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // BNB, Monad (reciprocally peer-verified at blocks 26471570/124473582) and
   // Solana BurnMint representations; conserve canonical shares and keep
   // escrowResidual for the remaining ~1.138 apyUSD unmatched pool custody.
+  // Preferred since 2026-12-24 (DEC-20261224-1, #2813): CoinGecko's cap is about 4.7M apyUSD
+  // above the Ethereum total, which already holds the remote tokens in escrow.
   "apyusd-apyx": {
+    preferMcap: true,
+    requireStateClock: true,
     aggregateContracts: [
       ...plainDeployments("ethereum", "base", "bsc"),
       supplyProbeChain("monad"),
@@ -920,6 +1118,18 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // 0 wei residual. DefiLlama 363 still sums both legs (+36.79%), so prefer the
   // conserved Celo stock; both legs answered EIP-1898 hash-pinned reads.
   "jpym-mento": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "celo" },
+      supplyProbeChain("monad"),
+    ],
+    canonicalSupplyChain: "celo",
+  },
+  // Reviewed 2026-12-24 (DEC-20261224-1, #2813): the same Wormhole NTT lock as JPYm. The Celo
+  // manager 0xbBFbE2791722E93F27C5ce80e3725c8dD8D09697 holds exactly Monad's supply, and
+  // DefiLlama 370 adds both. Mento's own pool stock stays counted (#2363).
+  "chfm-mento": {
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
@@ -1071,6 +1281,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       supplyProbeChain("plasma"),
     ],
     canonicalSupplyChain: "ethereum",
+    // Linea (17.11 yUSD, paused at block 32978561) stays unselected: no lockbox share is confirmed for it.
     escrowResidual: {
       escrowAddress: "0x659b5bc7f2f888db3d5901b78cdb34df270e2231",
       unattributedChainLabel: "yUSD unattributed LockBox escrow",
@@ -1083,6 +1294,10 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // Avalanche totalSupply already contains them and is reallocated below rather
   // than summed. Katana currently reads exactly zero and BSC/MegaETH hold
   // reviewed dust, so those legs may contribute zero.
+  // Reviewed 2026-12-24 (#2813): Base (3,777,633.84 at block 74585485) and Arbitrum
+  // (0.90 at block 536253838, may read zero) complete the CCIP roster. With them the
+  // remote supplies equal the pool's 30,594,940.32 (Avalanche block 103967326).
+  // Stellar has its own escrow, and Movement stays inside the Avalanche row; see below.
   "savusd-avant": {
     aggregateContracts: [
       ...plainDeployments("avalanche", "ethereum"),
@@ -1092,14 +1307,21 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       supplyProbeChain("katana", { allowZeroSupply: true }),
       supplyProbeChain("megaeth", { allowZeroSupply: true }),
       supplyProbeChain("sei"),
+      { chain: "stellar" },
+      { chain: "base" },
+      { chain: "arbitrum", allowZeroSupply: true },
     ],
     canonicalSupplyChain: "avalanche",
-    // Avalanche CCIP LockRelease custody includes the Base, Arbitrum and Movement
-    // representations absent from the probe roster. Keep their residual separate
-    // from Avalanche free float; pool getToken() reverified 2026-09-22.
+    // Escrow stock of either bridge that no listed chain claims stays one separate row, outside
+    // Avalanche free float; pool getToken() reverified 2026-12-24.
+    // Stellar has its own LayerZero lock/mint adapter: 7,438,921.862003 savUSD
+    // locked equals Stellar's supply (Avalanche 103967033, 2026-12-24). Movement's
+    // adapter 0x3524609c4d8111d45afc912bf1e1270cd5a1bd85 holds 540.46 savUSD,
+    // which stays in the Avalanche row.
     escrowResidual: {
       escrowAddress: "0x8fcc42c414e29e8e3dbfa1628cf45e8ed80c999d",
-      unattributedChainLabel: "savUSD unattributed CCIP escrow",
+      dedicatedEscrowByChain: { stellar: "0x465eb8613fd6aab041ad92eef2abe72b2ae7e167" },
+      unattributedChainLabel: "savUSD unattributed bridge escrow",
     },
   },
   // cUSDO runs an independent ERC-4626 wrapper on each chain over that chain's
@@ -1169,6 +1391,16 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       supplyProbeChain("berachain", { allowZeroSupply: true }),
     ],
   },
+  // Reviewed 2026-12-24 (DEC-20261224-1, #2789): OnRe issues ONyc separately on
+  // Solana and Ethereum, with no bridge between them, so both supplies add up.
+  // CoinGecko's circulating count is about 6M ONyc below these two supplies and
+  // does not say which wallets it leaves out.
+  // https://docs.onre.finance/technical-resources/token-configuration-and-reference.md
+  "onyc-onre": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [{ chain: "solana" }, { chain: "ethereum" }],
+  },
   // thBILL is a LayerZero OFT mesh whose Ethereum leg is the MyOFTAdapter
   // lockbox 0xfDD22Ce6D1F66bc0Ec89b20BF16CcB6670F55A5a. Verified 2026-07-29:
   // it escrows 37,999,100.42 thBILL against 37,998,884.22 minted on Arbitrum,
@@ -1177,11 +1409,16 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // now a tracked deployment (chainId 988, 35,612,981.743756 thBILL read
   // 2026-07-29 on two independent endpoints), so it reallocates out of the
   // Ethereum bucket and the per-chain split is finally true.
+  // Preferred since 2026-12-24 (DEC-20261224-1, #2789): CoinGecko still counts
+  // about 116M thBILL while Ethereum holds 42.7M.
   "thbill-theo": {
+    preferMcap: true,
+    requireStateClock: true,
     aggregateContracts: [
       ...plainDeployments("ethereum", "arbitrum"),
       { chain: "base", allowZeroSupply: true },
-      ...defaultDeployments("hyperevm", "stable"),
+      { chain: "hyperevm", fallbackRpcUrl: HYPEREVM_HISTORY_RPC_URL },
+      ...defaultDeployments("stable"),
     ],
     canonicalSupplyChain: "ethereum",
   },
@@ -1245,12 +1482,29 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     ],
     canonicalSupplyChain: "ethereum",
   },
+  // cUSD on MegaETH, Tempo and Katana is a LayerZero copy of cUSD locked in Ethereum lockbox
+  // 0xa62571ebdffabc3051a2e5b9e1f57b23d830c8fd. DefiLlama adds the first two to the Ethereum total that
+  // already holds the lock. Read 2026-12-24 on two operators per chain: Ethereum 47,549,494.285279 with
+  // 55,157.433217 locked (block 26701748), MegaETH 4,243.404214 (block 35336793), Tempo 50,909.592840
+  // (block 55451081), Katana 2.414163 (block 51395775). The other 2.02 stay in the Ethereum row (#2823).
+  // https://docs.cap.app/developers/addresses
+  "cusd-cap": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "ethereum" },
+      supplyProbeChain("megaeth"),
+      supplyProbeChain("tempo"),
+      supplyProbeChain("katana"),
+    ],
+    canonicalSupplyChain: "ethereum",
+  },
   // syrupUSDT is an Ethereum ERC-4626 vault mirrored by Chainlink CCIP BurnMint
-  // spokes. Verified 2026-07-29: the Ethereum LockReleaseTokenPool
-  // 0xDE76A096C5eadDdf97Af3fE15ee49d32AEDa9822 escrows 280,871,803.77
-  // syrupUSDT against a 280,871,803.67 spoke total, and the vault's 406.1M USDT
-  // only reconciles to the quoted 1.14 NAV against Ethereum shares alone, so
-  // the canonical total is reallocated rather than summed.
+  // spokes. Verified 2026-12-24 (Ethereum block 26701371): CCIP 2.0 lockbox
+  // 0x55d5cd350527a43b5061dc0dbdfcd3592560fadb escrows 52,561,236.47 of the
+  // 186,971,482.81 shares against a 52,561,236.37 spoke total, so the canonical
+  // total is reallocated rather than summed. The former escrow
+  // 0xde76a096c5eadddf97af3fe15ee49d32aeda9822 holds none.
   "syrupusdt-maple": {
     aggregateContracts: [
       { chain: "ethereum" },
@@ -1307,6 +1561,126 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     ],
     canonicalSupplyChain: "arbitrum",
   },
+  // GLDY mints on Base; the Solana Token-2022 mint mirrors stock held there. Reviewed 2026-12-24
+  // (#2807): Base totalSupply 3,815.091237 at block 74585485 (two operators), of which wallet
+  // 0x02f73759d8f097cbb9b32eb91f8ffa3f56f16257 holds 2,567.545244, exactly the Solana supply at
+  // slot 485369317 (two operators). Publish the Base total once and move the Solana part to its own
+  // row. Streamex has not confirmed the wallet's role. CoinGecko's 3,077.73 has been
+  // frozen for months while Base kept minting, so it is not a fallback.
+  "gldy-streamex": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: plainDeployments("base", "solana"),
+    canonicalSupplyChain: "base",
+  },
+  // Reviewed 2026-12-24 (DEC-20261224-3, #2813): two stocks belong to Goldfish, not to a holder. At
+  // Ethereum block 26701242 (two operators) they were 6,997,292.89 of 24,998,976.79 GGBR.
+  // 1. The loss reserve 0x590c0d2feb641136984ec250c7287c27fa1a05bb, 2,500,000 GGBR, named with its
+  //    address on https://goldfishgold.com/transparency ("Aurum Safeguard").
+  // 2. The treasury 0x33579c58e7a24f514823fdc549465708a89ec50c, 4,497,292.89 GGBR. No issuer page names
+  //    this address. treasury() on the minting factory 0xeed4c1ab31bbb95f53c66dcf40c58880f6f070a6
+  //    returns it, the verified source calls it the "reserve wallet", issueTokens() mints the base amount
+  //    to it (fees go to separate wallets), and only the issuer's 48-hour timelock can change it.
+  // Base is a CCIP copy of Ethereum stock and is empty.
+  "ggbr-goldfish-gold": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "ethereum", excludedHolders: ["0x33579c58e7a24f514823fdc549465708a89ec50c", "0x590c0d2feb641136984ec250c7287c27fa1a05bb"] },
+      { chain: "base", allowZeroSupply: true },
+    ],
+    canonicalSupplyChain: "ethereum",
+  },
+  // Reviewed 2026-12-24 (#2813): each deployment is issued by IDRX itself, so the stocks add up. The
+  // second Solana mint is retired, but the issuer still redeems it 1:1, so it counts (DEC-20261224-3).
+  // The excluded wallet is one of the issuer's 2-of-7 minter Safes: MINTER_ROLE was true for it on these
+  // six chains on the same day, and own holdings do not count (DEC-20261224-1). Gnosis and World Chain
+  // are paused; their holders keep a claim.
+  // https://docs.idrx.co/introduction/supported-chain-and-contract-address.md
+  // Control record: shared/data/stablecoins/domains/mint-authority/idrx-idrx.json
+  "idrx-idrx": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      ...["polygon", "base", "bsc", "celo"].map((chain) => ({ chain, excludedHolders: ["0x74fc44f2c470fe460f1943e83df689ef2ef2cdd2"] })),
+      supplyProbeChain("klaytn", { excludedHolders: ["0x74fc44f2c470fe460f1943e83df689ef2ef2cdd2"] }),
+      supplyProbeChain("monad", { excludedHolders: ["0x74fc44f2c470fe460f1943e83df689ef2ef2cdd2"] }),
+      { chain: "gnosis" },
+      supplyProbeChain("etherlink", { allowZeroSupply: true }),
+      supplyProbeChain("worldchain"),
+      { chain: "solana", address: "idrxZcP8xiKkYk6XGD4uz1dxEYCWSgKDHqgjsBbwDur" },
+      { chain: "solana", address: "idrxTdNftk6tYedPv2M7tCFHBVCpk5rkiNRd8yUArhr" },
+    ],
+  },
+  // XMD, reviewed 2026-12-24 (#2813): https://metaldollar.com/networks lists two live networks, each with
+  // its own treasury that mints against deposits, so the two stocks add up. Metal Blockchain and Metal L2
+  // are only announced. 2,151,798.00 on XPR Network (head block 420874546, two node operators) and 328.05
+  // on Ethereum (block 26701605, three). CoinGecko's cap had stopped moving at about 0.83M XMD.
+  // Two wallets do not count (DEC-20261224-1): fee.metal (1,186.02), which the treasury's xmdglobals table
+  // names as its fee account and only Metallicus's 2-of-4 controls, and the Ethereum administrator (10.55).
+  // Counted, since nothing public shows that the XMD is Metallicus's own: metalpayouts (32,381.03) and
+  // metalpay.com (28.88), which users pay into and are paid from, and twelve accounts whose names start
+  // with metallicus (300,244). Anyone can choose such a name; no authority links the twelve to Metallicus.
+  "xmd-metal-dollar": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "xpr", rpcUrl: "https://proton.greymass.com", fallbackRpcUrl: "https://proton.eosusa.io", excludedHolders: ["fee.metal"] },
+      { chain: "ethereum", allowZeroSupply: true, excludedHolders: ["0xa31282a32ea557eea738a392e433fdc5898abe00"] },
+    ],
+  },
+  // KGST, reviewed 2026-12-24 (#2813): the issuer mints and burns on both chains, so the two stocks add up.
+  // 764,364,946 on BNB Chain (block 141245743) and 61,460,952 on Tron (solidified block 89151119), two
+  // operators each. The issuer's 2-of-5 Safe owns the BNB token and receives every new mint, so what it
+  // still holds (1,998) is not counted (DEC-20261224-1). CoinGecko's cap covered BNB Chain only.
+  "kgst-kyrgyz-som": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "bsc", excludedHolders: ["0xb94f9247bd181fc9aca4d8694fb3774ed99be5d5"] },
+      { chain: "tron", allowZeroSupply: true, rpcUrl: "https://tron-rpc.publicnode.com", fallbackRpcUrl: "https://api.trongrid.io" },
+    ],
+  },
+  // USDrf, reviewed 2026-12-24 (#2813): RealFi issues it apart on Cardano and Ethereum and no bridge can
+  // mint it, so the two stocks add up. 5,056,588.95 on Cardano (block 14371384, Koios and AdaStat) and
+  // 1,503,922.72 on Ethereum (block 26701315, two operators). DefiLlama's list row covers Cardano only.
+  // RealFi's known Ethereum wallets hold none. The sUSDrf vault holds holders' own stakes, so it counts.
+  "usdrf-realfi": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [{ chain: "cardano", rpcUrl: "https://api.koios.rest/api/v1" }, { chain: "ethereum" }],
+  },
+  // XAUm, reviewed 2026-12-24 (#2813): Matrixdock mints on seven chains, and HyperEVM only through a
+  // messenger that burns on the source chain, so all eight stocks add up. 17,713.54 in all, the figure on
+  // https://www.matrixdock.com/xaum: Ethereum 4,823.77 (block 26701401), BNB Chain 5,584.92 (141248044),
+  // Sui 2,633.26 (checkpoint 359498055), Arc 1,703.84 (38072531), Solana 1,575.24 (slot 485463235),
+  // Stellar 1,382.36, Plume 6.09 (114475235) and HyperEVM 4.05 (54770027). Two operators each except Sui.
+  // The wallet that both EVM tokens name as operator() holds 2.22, which is not counted (DEC-20261224-1).
+  // CoinGecko's cap was short by 353.63.
+  "xaum-matrixdock": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "ethereum", excludedHolders: ["0x89bb23e4a82e04a253d9f11767fedf321c127799"] },
+      { chain: "bsc", excludedHolders: ["0x89bb23e4a82e04a253d9f11767fedf321c127799"] },
+      { chain: "sui" },
+      supplyProbeChain("plume", { allowZeroSupply: true }),
+      { chain: "solana" },
+      { chain: "stellar" },
+      { chain: "hyperevm", allowZeroSupply: true, fallbackRpcUrl: HYPEREVM_HISTORY_RPC_URL },
+      supplyProbeChain("arc"),
+    ],
+  },
+  // xDAI is the native coin of Gnosis Chain (DEC-20261224-1 item 13). Bridge mints less bridge burns were
+  // 38,735,266.09 at block 49956010 on 2026-12-24 (four operators); WXDAI wraps 32,311,183.72 of them.
+  // Another 33,283 xDAI sent to the zero address outside the bridge stay counted, as on the bridge's books.
+  ...(XDAI_NATIVE_SUPPLY_ENABLED ? {
+    "xdai-gnosis": {
+      preferMcap: true,
+      requireStateClock: true,
+      aggregateContracts: [{ chain: "gnosis", reader: "xdai-native" }],
+    },
+  } satisfies Record<string, ReviewedOnchainSupplyPlan> : {}),
   // PAXG is issuer-native on Ethereum, Solana, Base and Robinhood Chain. The Ethereum LayerZero
   // OFTWrapper 0xd09ede557ef195983c9544a5724046fbd6e8a3c6 is a burn/mint
   // SupplyController (approvalRequired false; balanceOf 0), so Ethereum
@@ -1379,7 +1753,11 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // local "Spark Savings USDC" vault shape (asset=0xb6ce…3061); verified
   // 2026-10-23: totalSupply 92,646,552.847606, totalAssets 92,926,672.078548.
   // Every registered contract must be probed, so this leg is required.
+  // Reviewed 2026-12-24 (#2813): each vault accrues from its own launch, so one share is worth
+  // 1.045305 USDC on Ethereum (block 26699589), 1.034412 on Avalanche (103967326) and
+  // 1.009416 on X Layer (79338362). Two operators each.
   "susdc-spark": {
+    shareRates: "erc4626",
     aggregateContracts: [{ chain: "ethereum" }, { chain: "avalanche" }, supplyProbeChain("xlayer")],
   },
   // spUSDT is a per-chain Spark ERC-4626 (USDT on Ethereum, USDT0 on Arbitrum
@@ -1388,12 +1766,26 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // 374,349,718.457184) + Arbitrum 1,273.135898 (totalAssets 1,276.509506)
   // = 364,165,518.991683. Ethereum balanceOf(self)=0. Arbitrum is dust; allow
   // a zero read.
+  // Reviewed 2026-12-24 (#2813): one share is worth 1.041414 USDT on Ethereum (block 26699589),
+  // 1.015763 USDT0 on Arbitrum (536253838) and 1.015296 on X Layer (79338362).
   "susdt-spark": {
+    shareRates: "erc4626",
     aggregateContracts: [
       { chain: "ethereum" },
       { chain: "arbitrum", allowZeroSupply: true },
       supplyProbeChain("xlayer"),
     ],
+  },
+  // svZCHF is Frankencoin's SavingsVaultZCHF_2 on four chains, each over that chain's own ZCHF and
+  // Savings module, so the shares add. Reviewed 2026-12-24 (#2813), two operators each: Ethereum
+  // 825,625.09 shares at 1.032666 ZCHF (block 26699589), Gnosis 301,503.61 at 1.042767 (49952094),
+  // Base 9,741.25 at 1.016230 (74585485), Optimism 870.65 at 1.011284 (161254318); 1,137,740.60
+  // shares, 1,177,772.55 ZCHF. The three remote runtimes equal the verified Ethereum bytecode except
+  // for the ZCHF and Savings immutables; every owner() is zero.
+  // https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/exports/address.config.ts
+  "svzchf-frankencoin": {
+    shareRates: "erc4626",
+    aggregateContracts: plainDeployments("ethereum", "gnosis", "base", "optimism"),
   },
   // sUSDD is an independent SavingsUsdd ERC-4626 on Ethereum and BSC over local USDD.
   // No Tron sUSDD token in issuer deployment/collateral pages or CoinGecko platforms.
@@ -1411,14 +1803,15 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       ...plainDeployments("ethereum", "base", "polygon", "solana"),
     ],
   },
-  // MXNB is an independently issuer-native FiatTokenV2_2 proxy across six EVMs.
+  // MXNB is an independently issuer-native FiatTokenV2_2 proxy across six EVMs, plus a
+  // Solana Token-2022 mint with its own issuer minter (500 MXNB at slot 485370197).
   // Re-verified 2026-11-25: Ethereum 1,944,524.727714 + Polygon 36,547.877689 +
   // Arbitrum 45,764,259.249495 + Avalanche 2,306,288.787538 + Base 31,381,203.788630
   // + Arc 1,198,977.257144 (block 33065279) = 82,631,801.688210 MXNB, matching
   // CoinGecko circulating (82,631,801.68821) to the displayed unit.
   "mxnb-juno": {
     aggregateContracts: [
-      ...plainDeployments("ethereum", "polygon", "arbitrum", "avalanche", "base"),
+      ...plainDeployments("ethereum", "polygon", "arbitrum", "avalanche", "base", "solana"),
       supplyProbeChain("arc"),
     ],
   },
@@ -1449,9 +1842,17 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // Verified 2026-08-19: Ethereum 1,054,500 + Arbitrum 4,099,598.66 + Base 500,000
   // + Solana 711,199.990103 = 6,365,298.650103. CoinGecko 5,310,798.650103 equals
   // the three platforms it indexes and omits Ethereum (16.57% of the true total).
+  // Reviewed 2026-12-24 (owner ruling DEC-20261224-4, #2823): the excluded wallet counts as Blox's own.
+  // No Blox page names it, but Blox's monthly reports leave tokens "authorized but not issued" out of
+  // circulation: 4,119,443.98 on 2026-10-31, when this wallet held 4,193,026.29.
+  // https://cdn.blox.my/attestations/2026/Blox%20Attestation%20Report-2026-10-October.pdf
   "myrc-blox": {
-    aggregateContracts: [{ chain: "ethereum" }, { chain: "arbitrum" }, { chain: "base" }, { chain: "solana" }],
     preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      ...["ethereum", "arbitrum", "base"].map((chain) => ({ chain, excludedHolders: ["0xce9370cfd7ebc429280d00c226b04593ba512377"] })),
+      { chain: "solana" },
+    ],
   },
   // EUROT is independently mintable on Avalanche, Ethereum and Polygon.
   // Verified 2026-08-19: Avalanche 160,000 + Ethereum 0 + Polygon 0 = 160,000,
@@ -1557,9 +1958,9 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       ...plainDeployments("ethereum", "bsc", "polygon"),
     ],
   },
-  // cNGN's Bantu-native float has no supported supply reader. Destination
-  // representations such as Asset Chain cannot prove its global supply; leave
-  // it on upstream supply until canonical accounting is available.
+  // cNGN is issued separately on each network, and Bantu and ADI have no
+  // supported supply reader. A partial sum cannot prove its global supply;
+  // leave it on upstream supply until every network can be read.
   "usg-tangent": {
     // Reviewed 2026-11-02: USG's circulating stock is its issuer-native Ethereum
     // totalSupply less the two PegKeeper balances Tangent's own UI excludes
@@ -1605,12 +2006,87 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // Moonbeam halted at final block 16796699 (2026-08-10T11:36:12Z); its frozen 4,294.09 BRLA
   // (0.0013% of 324.46M supply; DefiLlama reported 0) stays outside the live clocked perimeter in
   // unreadableDeployments so Polygon, Gnosis and Celo enforce fresh EIP-1898 block clocks.
+  // 2026-12-24 (DEC-20261224-1, #2813): six more native Avenia contracts join. The same Avenia
+  // keys hold their mint and upgrade roles. Avenia also supports BRLA on Solana but names no mint,
+  // so Solana stock is not counted.
   "brla-brla-digital": {
     preferMcap: true,
     requireStateClock: true,
     unreadableDeployments: [{ chain: "moonbeam", address: "0xfeb25f3fddad13f82c4d6dbc1481516f62236429" }],
     aggregateContracts: [
-      ...plainDeployments("polygon", "gnosis", "celo"),
+      ...plainDeployments("polygon", "gnosis", "celo", "base", "ethereum", "bsc"),
+      { chain: "avalanche", allowZeroSupply: true },
+      supplyProbeChain("arc", { allowZeroSupply: true }),
+      supplyProbeChain("tempo"),
+    ],
+  },
+  // BRZ, reviewed 2026-12-24 (DEC-20261224-1, #2813): sum the ten contracts Transfero lists at
+  // https://transfero.com/brz-stablecoin, each an independent native register. CoinGecko still
+  // counts the retired 4-decimal BNB Chain and Avalanche tokens. Not counted: Stellar and Algorand
+  // (issued in advance in round amounts, and the unissued part is not published), Moonbeam (halted
+  // since 2026-08-10), and Gnosis and Optimism, which Transfero no longer lists (1,250,000 and 0 BRZ).
+  // Chiliz has no shared supply route, so its two public endpoints sit here.
+  "brz-transfero": {
+    preferMcap: true,
+    requireStateClock: true,
+    unreadableDeployments: [
+      { chain: "gnosis", address: "0x0a06c8354a6cc1a07549a38701eac205942e3ac6" },
+      { chain: "optimism", address: "0xe9185ee218cae427af7b9764a011bb89fea761b4" },
+      { chain: "moonbeam", address: "0x3225edCe8aD30Ae282e62fa32e7418E4b9cf197b" },
+      { chain: "algorand", address: "112866019" },
+      { chain: "stellar", address: "BRZ-GABMA6FPH3OJXNTGWO7PROF7I5WPQUZOB4BLTBTP4FK6QV7HWISLIEO2" },
+    ],
+    aggregateContracts: [
+      ...plainDeployments("ethereum", "polygon", "bsc", "base", "arbitrum", "avalanche", "solana"),
+      { chain: "celo", allowZeroSupply: true },
+      { chain: "chiliz", rpcUrl: "https://rpc.chiliz.com", fallbackRpcUrl: "https://rpc.ankr.com/chiliz" },
+      supplyProbeChain("tempo", { allowZeroSupply: true }),
+    ],
+  },
+  // EURAU, reviewed 2026-12-24 (DEC-20261224-1, #2813): AllUnity's ten native registers. DefiLlama 319
+  // leaves out Stellar, Arbitrum and Solana. Small registers may be redeemed to zero.
+  "eurau-allunity": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      ...plainDeployments("ethereum", "base", "stellar"),
+      { chain: "arbitrum", allowZeroSupply: true },
+      { chain: "optimism", allowZeroSupply: true },
+      { chain: "polygon", allowZeroSupply: true },
+      { chain: "bsc", allowZeroSupply: true },
+      { chain: "solana", allowZeroSupply: true },
+      supplyProbeChain("arc", { allowZeroSupply: true }),
+      supplyProbeChain("tempo", { allowZeroSupply: true }),
+    ],
+  },
+  // ZARU, reviewed 2026-12-24 (DEC-20261224-1, #2813): four native registers. CoinGecko counts
+  // Solana only. The issuer's November 30 report counts the Arc tokens as circulating.
+  "zaru-blocktower": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      ...plainDeployments("solana", "ethereum"),
+      { chain: "base", allowZeroSupply: true },
+      supplyProbeChain("arc"),
+    ],
+  },
+  // AUDX, reviewed 2026-12-24 (DEC-20261224-1, #2813, #2823): twelve native registers. CoinGecko leaves
+  // out Ink. XDC and Redbelly have no shared supply route. Redbelly has one public operator, so an
+  // outage there keeps the last count. The last five hold 1 AUDX, on Solana.
+  "audx-aussie-dollar-token": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      ...plainDeployments("ethereum", "polygon", "base"),
+      supplyProbeChain("ink"),
+      supplyProbeChain("conflux", { allowZeroSupply: true }),
+      { chain: "xdc", rpcUrl: "https://xdc.drpc.org", fallbackRpcUrl: "https://rpc.ankr.com/xdc" },
+      { chain: "redbelly", rpcUrl: "https://governors.mainnet.redbelly.network" },
+      { chain: "bsc", allowZeroSupply: true },
+      { chain: "arbitrum", allowZeroSupply: true },
+      supplyProbeChain("morph-l2", { allowZeroSupply: true }),
+      supplyProbeChain("hyperevm", { allowZeroSupply: true }),
+      { chain: "solana", allowZeroSupply: true },
     ],
   },
   // ZCHF: Frankencoin native Ethereum + seven Chainlink CCIP BurnMintTokenPool 1.5.1 L2 spokes.
@@ -1668,13 +2144,6 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "plasma" },
       supplyProbeChain("arc"),
       supplyProbeChain("ink"),
-    ],
-    excludedRepresentations: [
-      { chain: "polygon", address: "0x8a037dbca8134ffc72c362e394e35e0cad618f85", canonicalChain: "ethereum" },
-      { chain: "sonic", address: "0xe715cba7b5ccb33790cebff1436809d36cb17e57", canonicalChain: "ethereum" },
-      { chain: "tempo", address: "0x20c0000000000000000000001621e21f71cf12fb", canonicalChain: "ethereum" },
-      { chain: "cardano", address: "25c5de5f5b286073c593edfd77b48abc7a48e5a4f3d4cd9d428ff93545555243", canonicalChain: "ethereum" },
-      { chain: "optimism", address: "0xdcb612005417dc906ff72c87df732e5a90d49e11", canonicalChain: "ethereum" },
     ],
   },
   // Reviewed 2026-12-22: USAT's Ethereum OFT adapter locks every remote token. Ethereum block
@@ -1835,7 +2304,36 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "solana", address: "52spLAAFjKMwhNJ3TL2PUAUGYGgXsbvipP4whRtBp82S" },
     ],
   },
+  // Missing legs, reviewed 2026-12-24 (#2813) at pinned blocks on two operators each.
+  // wARS: Ripio mints on every chain and its bridge burns at the source (deposit contract
+  // 0x465e...5d47 holds 0 on Ethereum, Base, Arc and HyperEVM). DefiLlama lists seven chains.
+  // HyperEVM 901,538,890.93 (54769146); Arc 128,849,892.84 (38070799) less 120,353,474.26 in the
+  // distribution wallet. The two wallets are the ones DefiLlama leaves out on every chain (PR #996).
+  "wars-argentine-peso": {
+    missingLegs: [
+      { chain: "hyperevm", fallbackRpcUrl: HYPEREVM_HISTORY_RPC_URL, excludedHolders: RIPIO_UNRELEASED_WALLETS, providerChain: "hyperliquid" },
+      supplyProbeChain("arc", { excludedHolders: RIPIO_UNRELEASED_WALLETS }),
+    ],
+  },
+  // frxUSD: burn-and-mint. The Fraxtal and Ethereum adapters hold 0 frxUSD. 3,207,965.63 (499716080);
+  // 99.99% is in USDso's custodian (0xEBc8...66D9). USDso is a wrapper outside the market total, so it is counted once.
+  "frxusd-frax": { missingLegs: [supplyProbeChain("somnia", { fallbackRpcUrl: "https://somnia.publicnode.com" })] },
+  // UUSD: issued separately on each chain, no bridge. Robinhood Chain 100,000,000 less 99,574,251.12 in the issuer's inventory
+  // Safe (145851574), the address DefiLlama leaves out on BNB Chain: 425,748.88. Ethereum and Base hold no supply.
+  "uusd-anything-labs": {
+    missingLegs: [supplyProbeChain("robinhood", { excludedHolders: ["0xd73ad673103c44649f40e0328b81391d34738804"] })],
+  },
+  // USDm: burn-and-mint (the NTT manager holds 0 USDm on Celo) plus a local reserve minter. 142,269.25 (99615362).
+  "cusd-celo": { missingLegs: [{ chain: "polygon" }] },
 };
+
+export function reviewedMissingLegs(stablecoinId: string): readonly ReviewedMissingLeg[] {
+  return REVIEWED_ONCHAIN_SUPPLY_PLANS[stablecoinId]?.missingLegs ?? [];
+}
+
+export function reviewedMissingLeg(stablecoinId: string, chainId: string | undefined): ReviewedMissingLeg | undefined {
+  return reviewedMissingLegs(stablecoinId).find(({ chain }) => chain === chainId);
+}
 
 // These canonical-chain totalSupply values already include tokens escrowed for
 // the listed lock/mint representations. Reallocate that supply across chains
@@ -1845,15 +2343,16 @@ export const CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS: Readonly<Record<string, 
     plan.canonicalSupplyChain ? [[id, plan.canonicalSupplyChain]] : []),
 );
 
-/** Reviewed representation stock already included in its selected native register. */
-export const CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS: Readonly<Record<string, NonNullable<ReviewedOnchainSupplyPlan["excludedRepresentations"]>>> = Object.fromEntries(
-  Object.entries(REVIEWED_ONCHAIN_SUPPLY_PLANS).flatMap(([id, plan]) =>
-    plan.excludedRepresentations ? [[id, plan.excludedRepresentations]] : []),
-);
+export { CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS };
 
 export type CuratedAggregateEscrowResidualConfig = (
-  | { escrowAddress: string; escrowByChain?: never }
-  | { escrowByChain: Readonly<Record<string, string>>; escrowAddress?: never }
+  | {
+    escrowAddress: string;
+    /** Chains locked in their own canonical-chain escrow instead of the shared pool; each must cover its leg. */
+    dedicatedEscrowByChain?: Readonly<Record<string, string>>;
+    escrowByChain?: never;
+  }
+  | { escrowByChain: Readonly<Record<string, string>>; escrowAddress?: never; dedicatedEscrowByChain?: never }
 ) & {
   /**
    * Deliberately non-canonical `chainCirculating` label for escrowed supply
@@ -1879,13 +2378,28 @@ export function isZephyrScannerSupplyId(id: string): boolean {
   return REVIEWED_ONCHAIN_SUPPLY_PLANS[id]?.nativeWorkflow === "zephyr-scanner";
 }
 
+function reviewedSupplyLeg(meta: Pick<StablecoinMeta, "id">, contract: OnchainSupplyContract): ReviewedOnchainSupplyDeployment | undefined {
+  return REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id]?.aggregateContracts
+    ?.find((deployment) => deployment.chain === contract.chain
+      && (deployment.address == null || deployment.address === contract.address));
+}
+
 export function reviewedOnchainSupplyReader(
   meta: Pick<StablecoinMeta, "id">,
   contract: OnchainSupplyContract,
 ): ReviewedOnchainSupplyDeployment["reader"] {
-  return REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id]?.aggregateContracts
-    ?.find((deployment) => deployment.chain === contract.chain
-      && (deployment.address == null || deployment.address === contract.address))?.reader;
+  return reviewedSupplyLeg(meta, contract)?.reader;
+}
+
+/**
+ * XPR, Tron and Cardano are read only as a leg of a reviewed plan. A coin without one gets no lone-contract
+ * fallback and no raw dropout evidence from them: nobody has checked its issuer stock there.
+ */
+const PLAN_ONLY_SUPPLY_FAMILIES: ReadonlySet<OnchainSupplyProbeFamily> = new Set(["xpr", "tron", "cardano"]);
+
+export function lacksReviewedSupplyLeg(meta: Pick<StablecoinMeta, "id">, contract: OnchainSupplyContract): boolean {
+  const family = onchainSupplyProbeFamily(contract);
+  return family != null && PLAN_ONLY_SUPPLY_FAMILIES.has(family) && !reviewedSupplyLeg(meta, contract);
 }
 
 /**
@@ -1896,7 +2410,7 @@ export function onchainSupplyProbeFamily(
   contract: OnchainSupplyContract,
   stellarAssetCode?: string,
 ): OnchainSupplyProbeFamily | null {
-  if (contract.chain === "sui") return contract.address === EEARN_SUI_COIN_TYPE ? "sui" : null;
+  if (contract.chain === "sui") return contract.address === EEARN_SUI_COIN_TYPE || contract.address === XAUM_SUI_COIN_TYPE ? "sui" : null;
   switch (NON_EVM_PROBE_FAMILY_BY_CHAIN[contract.chain]) {
     case "solana":
       return contract.address.length > 0 ? "solana" : null;
@@ -1921,6 +2435,13 @@ export function onchainSupplyProbeFamily(
         && extra === undefined && XrplIssuedCurrencyAmountSchema.safeParse({ currency, issuer, value: "0" }).success
         ? "xrpl" : null;
     }
+    // Policy id followed by the asset name, both in hex.
+    case "cardano":
+      return /^[0-9a-f]{58,120}$/.test(contract.address) && contract.address.length % 2 === 0 ? "cardano" : null;
+    case "tron":
+      return /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(contract.address) ? "tron" : null;
+    case "xpr":
+      return /^[a-z1-5.]{1,12}$/.test(contract.address) ? "xpr" : null;
     default:
       break;
   }
@@ -1939,7 +2460,7 @@ export function selectSingleOnchainSupplyProbeContract(meta: Pick<StablecoinMeta
   const contracts = meta.contracts ?? [];
   if (contracts.length !== 1) return null;
   const [contract] = contracts;
-  return contract && supportsOnchainSupplyProbe(contract) ? contract : null;
+  return contract && supportsOnchainSupplyProbe(contract) && !lacksReviewedSupplyLeg(meta, contract) ? contract : null;
 }
 
 export function selectSupplementalOnchainSupplyProbeContract(meta: Pick<StablecoinMeta, "id" | "contracts">): OnchainSupplyContract | null {

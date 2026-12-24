@@ -437,16 +437,16 @@
           "controlRef": "Sentora x Spark RLUSD owner",
           "question": "What human-control independence, operational signing policy and key-custody assurance support the identified Sky governance execution participants? Verified Spark owner/ward/governance contracts and current scheduling do not establish those custody facts.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine13)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Identified Chief governance authorization",
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x929d9a1435662357f54adcf64dcee4d6b867a6f9"
             },
             {
-              "label": "Pinned identified owner execution chain",
-              "url": "https://etherscan.io/block/26110183"
+              "label": "Ethereum block 26699621, 2026-12-24T10:24:23Z, two RPC operators: still vault owner; wards, DSPause delay (172800 seconds) and Chief authority are unchanged.",
+              "url": "https://etherscan.io/block/26699621"
             }
           ]
         },
@@ -454,16 +454,16 @@
           "controlRef": "Sentora x Spark RLUSD curator",
           "question": "What human independence, signing policy and key-custody assurance support the identified outer 2-of-2 curator Safe and its nested 1-of-1 and 1-of-2 signer branches? Distinct verified addresses and thresholds do not establish independent human custody.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine13)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Exact curator Safe",
               "url": "https://etherscan.io/address/0xff070333654aae76a0a77465e4f0fd101c57c03f"
             },
             {
-              "label": "Pinned identified outer and nested signer census",
-              "url": "https://etherscan.io/block/26110183"
+              "label": "Ethereum block 26699621, 2026-12-24T10:24:23Z, two RPC operators: outer Safe 2-of-2, branches 1-of-1 and 1-of-2, same owners, no modules, no guard; still curator.",
+              "url": "https://etherscan.io/block/26699621"
             }
           ]
         }

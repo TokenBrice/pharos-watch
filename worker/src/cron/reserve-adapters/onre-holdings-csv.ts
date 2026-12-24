@@ -195,6 +195,13 @@ const ROW_TO_BUCKET: Record<string, string> = {
   "USDG (Loopscale Lending)": "usdg-loopscale-lending",
   USYC: "usyc",
   USDC: "usdc",
+  // The sheet's proof column names USDG as the asset held in both vaults.
+  "Redemption Vault (Solana)": "usdg",
+  "Redemption Vault (Ethereum)": "usdg",
+  "USDG (Solana)": "usdg",
+  "USDG (Ethereum)": "usdg",
+  "USDC (Solana)": "usdc",
+  "USDC (Ethereum)": "usdc",
   USDv: "usdv",
   USD: "usd-cash",
 };
@@ -241,8 +248,17 @@ export function parseCsvRows(text: string): string[][] {
 
 function parseAmountUsd(value: string): number {
   const amount = parseDecimalNumber(value, { allowGrouped: true });
-  if (amount == null || amount <= 0) {
-    throw new Error(`OnRe schedule amount is not a positive finite number: ${JSON.stringify(value)}`);
+  if (amount == null || amount < 0) {
+    throw new Error(`OnRe schedule amount is not a non-negative finite number: ${JSON.stringify(value)}`);
+  }
+  return amount;
+}
+
+/** The Total and AUM rows anchor the reconciliation, so zero is not usable there. */
+function parseDeclaredUsd(value: string): number {
+  const amount = parseAmountUsd(value);
+  if (amount === 0) {
+    throw new Error(`OnRe schedule Total and AUM must be positive: ${JSON.stringify(value)}`);
   }
   return amount;
 }
@@ -311,7 +327,7 @@ export function parseOnReSchedule(text: string): OnReSchedule {
         throw new Error("OnRe schedule Total row is missing its amount");
       }
       if (declaredTotalUsd != null) throw new Error("Duplicate OnRe schedule Total row");
-      declaredTotalUsd = parseAmountUsd(row[1]!);
+      declaredTotalUsd = parseDeclaredUsd(row[1]!);
       declaredAllocationSumPct = parseAllocationPct(row[2] ?? "");
       continue;
     }
@@ -320,7 +336,7 @@ export function parseOnReSchedule(text: string): OnReSchedule {
         throw new Error("OnRe schedule AUM row is missing its amount");
       }
       if (declaredAumUsd != null) throw new Error("Duplicate OnRe schedule AUM row");
-      declaredAumUsd = parseAmountUsd(row[1]!);
+      declaredAumUsd = parseDeclaredUsd(row[1]!);
       continue;
     }
     if (row.length < 2 || (row[1] ?? "").trim() === "") {

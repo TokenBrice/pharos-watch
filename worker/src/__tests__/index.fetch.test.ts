@@ -264,9 +264,13 @@ describe("worker.fetch", () => {
     expect(cachePut).toHaveBeenCalledTimes(1);
   }, 10_000);
 
-  it("rejects site-api requests without the shared site-proxy secret", async () => {
-    const { response: res } = await callWorker(`${SITE_HOST}/api/stablecoins`, { method: "GET" });
-    expect(res.status).toBe(401);
+  it.each([
+    ["rejects site-api requests without the shared site-proxy secret", 401, { method: "GET" }, `${SITE_HOST}/api/stablecoins`],
+    ["rejects an invalid API key with 401 on any /api/* route", 401, { method: "GET", headers: { "X-API-Key": "invalid-key" } }, `${API_HOST}/api/stablecoins`],
+    ["denies site-api admin paths even when the site-proxy secret is valid", 404, { method: "GET", headers: { "X-Pharos-Site-Proxy-Secret": "site-secret" } }, `${SITE_HOST}/api/api-keys?limit=1`],
+  ] as const)("%s", async (_title, status, init, url) => {
+    const { response: res } = await callWorker(url, init);
+    expect(res.status).toBe(status);
     expect(cacheMatch).not.toHaveBeenCalled();
   });
 
@@ -275,18 +279,6 @@ describe("worker.fetch", () => {
     const { response: res, env } = await callWorker(`${SITE_HOST}/api/stablecoins`, { method: "GET", headers: { "X-Pharos-Site-Proxy-Secret": "site-secret" } }, makeEnv({ DB: mockD1([...makeRequestAttributionTables()]) }));
     expect(res.status).toBe(200);
     expect(env.DB.getHistory().some((e) => e.sql.includes("INSERT INTO api_request_source_samples") && e.binds.slice(1).join("|") === "stablecoins|/api/stablecoins|site-api|site|not-applicable|64|1")).toBe(true);
-  });
-
-  it("denies site-api admin paths even when the site-proxy secret is valid", async () => {
-    const { response: res } = await callWorker(`${SITE_HOST}/api/api-keys?limit=1`, { method: "GET", headers: { "X-Pharos-Site-Proxy-Secret": "site-secret" } });
-    expect(res.status).toBe(404);
-    expect(cacheMatch).not.toHaveBeenCalled();
-  });
-
-  it("rejects an invalid API key with 401 on any /api/* route", async () => {
-    const { response: res } = await callWorker(`${API_HOST}/api/stablecoins`, { method: "GET", headers: { "X-API-Key": "invalid-key" } });
-    expect(res.status).toBe(401);
-    expect(cacheMatch).not.toHaveBeenCalled();
   });
 
   it("hides admin endpoints on the public API host before API-key auth", async () => {
@@ -300,14 +292,11 @@ describe("worker.fetch", () => {
     expect(env.DB.getHistory()).toEqual([]);
   });
 
-  it("hides malformed admin-like public paths without probing API-key auth", async () => {
-    const { response: res, env } = await callWorker(`${API_HOST}/api/api-keys/0/rotate`, { method: "POST", headers: { "X-API-Key": VALID_API_KEY } }, makeEnv({ DB: mockD1(await validKeyDbTables()) }));
-    expect(res.status).toBe(404);
-    expect(env.DB.getHistory()).toEqual([]);
-  });
-
-  it("does not let a valid public API key reach admin routes on the public host", async () => {
-    const { response: res, env } = await callWorker(`${API_HOST}/api/status`, { method: "GET", headers: { "X-API-Key": VALID_API_KEY } }, makeEnv({ DB: mockD1(await validKeyDbTables()) }));
+  it.each([
+    ["hides malformed admin-like public paths without probing API-key auth", `${API_HOST}/api/api-keys/0/rotate`, "POST"],
+    ["does not let a valid public API key reach admin routes on the public host", `${API_HOST}/api/status`, "GET"],
+  ] as const)("%s", async (_title, url, method) => {
+    const { response: res, env } = await callWorker(url, { method, headers: { "X-API-Key": VALID_API_KEY } }, makeEnv({ DB: mockD1(await validKeyDbTables()) }));
     expect(res.status).toBe(404);
     expect(env.DB.getHistory()).toEqual([]);
   });

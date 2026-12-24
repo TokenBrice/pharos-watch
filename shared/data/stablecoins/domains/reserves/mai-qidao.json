@@ -2,11 +2,11 @@
   "id": "mai-qidao",
   "reserves": [
     {
-      "name": "QiDao overcollateralized crypto vaults",
-      "pct": 100,
+      "name": "Crypto vaults and other backing not established",
+      "pct": 96.26,
       "risk": "high",
       "assetClass": "cryptoasset",
-      "issuerOrObligor": "QiDao vault borrowers across multi-chain markets",
+      "issuerOrObligor": "QiDao vault borrowers on Base, Polygon and wound-down chains",
       "riskFactors": [
         "market",
         "liquidity",
@@ -15,11 +15,43 @@
         "concentration"
       ],
       "liquidityHorizon": "unknown"
+    },
+    {
+      "name": "USDC in the Base and Polygon stability modules",
+      "pct": 3.58,
+      "risk": "medium",
+      "coinId": "usdc-circle",
+      "depType": "collateral",
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "Circle USDC held through Beefy, Morpho and Aave vault shares",
+      "riskFactors": [
+        "counterparty",
+        "liquidity",
+        "smart-contract",
+        "custody"
+      ],
+      "liquidityHorizon": "seven-days"
+    },
+    {
+      "name": "DAI in the Linea stability module",
+      "pct": 0.16,
+      "risk": "medium",
+      "coinId": "dai-makerdao",
+      "depType": "collateral",
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "Sky/Maker DAI held as a bridged DAI savings wrapper (wDAI)",
+      "riskFactors": [
+        "counterparty",
+        "liquidity",
+        "smart-contract",
+        "custody"
+      ],
+      "liquidityHorizon": "seven-days"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-09-30",
-    "reviewer": "Pharos Dependency Map WS1.D primary-evidence review",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Claude reserve review 2026-12-24 (#2816)",
     "confidence": "probable",
     "sources": [
       {
@@ -45,21 +77,41 @@
       {
         "label": "QiDao homepage, read 2026-10-19: legacy deployments wound down; tokens held on Fantom return to holders once its dispute is resolved",
         "url": "https://www.mai.finance/"
+      },
+      {
+        "label": "Base Beefy stability module (Base block 74642296)",
+        "url": "https://basescan.org/address/0x83d41737d086033a9c3ace2f1ad9350d7d91cf02"
+      },
+      {
+        "label": "Base Morpho stability module (Base block 74642296)",
+        "url": "https://basescan.org/address/0x88960e693CE3bd88e8b46450097aB9Ec25b6cd4C"
+      },
+      {
+        "label": "Second Base Morpho stability module (Base block 74642296)",
+        "url": "https://basescan.org/address/0x19286B2786b0aBd65334CC054F5763b95fD39022"
+      },
+      {
+        "label": "Polygon Aave stability module (Polygon block 99608871)",
+        "url": "https://polygonscan.com/address/0x4A00E5DeA744B71f866C40a00e7190651c89Bb0A"
+      },
+      {
+        "label": "Linea DAI stability module (Linea block 32979993)",
+        "url": "https://lineascan.build/address/0x2F5CEDafF534Cc816Ed6F551eb2B73d6F1DAA440"
       }
     ],
-    "rationale": "On 2026-10-01 the rendered issuer transparency dashboard publishes chain-level circulation, loan-book collateral and debt, treasury holdings, DAO debt, and unbacked-MAI-handler addresses. This corrects the earlier statement that on-chain reads were the only primary evidence. The dashboard is a partial accounting disclosure rather than a pinned, globally reconciled reserve composition: its Treasury at a Glance collateral and global debt figures differ from the displayed chain loan-book totals, and it separately identifies DAO debt and isolated Fantom liabilities. The historical 2026-09-05 Base/Polygon census remains selected-slices evidence: approximately 2.94 million USD of identifiable collateral and PSM liquidity, unpriced collateral and CelsiusX redemption uncertainty, residual legacy-chain liabilities and collateral, and treasury/dead/bridged balances prevented global normalization. That census spanned multiple blocks; its same-block-per-chain valuation and circulating-liability reconciliation have not been completed. The aggregate category therefore remains 100% unknown for constituent-weight purposes; no new composition percentages or composition date are inferred from the dashboard. On 2026-10-19 QiDao's homepage described legacy deployments as wound down and stated that tokens held on Fantom return to holders once its dispute is resolved; it names neither the counterparty, a resolution date nor a return mechanism, so the isolated Fantom position is not treated as recoverable collateral.",
-    "compositionBasis": "Live-scope on-chain census read 2026-09-05 (issuer registry enumeration, dual-provider public RPC); percentage normalization pending the pinned same-block pass",
-    "compositionAsOf": "2026-09-05",
+    "rationale": "On 2026-12-24 two RPC operators agreed on the open stability modules. After requests already queued, the three Base modules hold 278,367.68 USDC, the Polygon module 146,678.88 USDC and the Linea module 18,474.30 DAI. The two stablecoin rows are those amounts as a share of the 11,863,768 MAI that QiDao's own circulation feed reports and Pharos publishes. That feed dates from 2026-08-10, and on-chain reads on 2026-12-22 pointed to fewer coins, so the shares are more likely too low than too high. The rest is one row with no established weight: vault collateral has not been valued at one block per chain, QiDao's dashboard figures do not reconcile with each other, and coins on wound-down chains have no confirmed backing. A closed Polygon module (0x6D01fBf0F5D085209aeEfab3AB8E31298183453A) is left out because it no longer pays. On 2026-10-19 QiDao's homepage said tokens held on Fantom return to holders once its dispute is resolved, without naming a date, so they are not counted either.",
+    "compositionBasis": "Unqueued stability-module USDC and DAI at Base block 74642296, Polygon block 99608871 and Linea block 32979993, against the circulating MAI Pharos publishes; the rest is not measured",
+    "compositionAsOf": "2026-12-24",
     "scope": "selected-slices",
-    "knownUnknownExposure": "The full recorded multi-market crypto-vault category lacks published constituent weights. Within the census, three Polygon markets have no usable price path (dQUICK, KMM LP token, CEL) and stMATIC has no market price, so their collateral is unvalued or floored; the three CelsiusX wrapped markets (cxWETH, cxADA, cxDOGE, about 55k USD at one-to-one underlying parity) carry issuer-bankruptcy redemption uncertainty; and the share of circulating MAI covered by the identifiable pool versus treasury-absorbed or bridged claims is unreconciled at issuer level.",
-    "knownUnknownExposurePct": 100,
+    "knownUnknownExposure": "What backs the remaining MAI is not established. QiDao publishes no weights for its crypto vaults. In the 2026-09-05 census three Polygon markets had no usable price (dQUICK, a KMM LP token and CEL), stMATIC had no market price, and three CelsiusX wrapped markets carried issuer-bankruptcy risk.",
+    "knownUnknownExposurePct": 96.26,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
-        "reserveName": "QiDao overcollateralized crypto vaults",
-        "pct": 100,
+        "reserveName": "Crypto vaults and other backing not established",
+        "pct": 96.26,
         "disposition": "insufficient-evidence",
-        "rationale": "NC-090: issuer Important Addresses registry accessed 2026-09-30 still identifies Polygon Beefy cUSDC.e and Morpho/Compound USDC PSMs and DAI receipt vaults. Eligibility does not prove positive current holdings. The September 5 multi-block census reports $1,498,827.75 PSM liquidity but no reconciled global reserve denominator. Next evidence: same-block-per-chain asset/receipt/debt reads across live and residual legacy markets, explicit Polygon PoS USDC.e custody path, and liability reconciliation excluding treasury/dead/bridged double counts. Unpriced collateral and unbacked-MAI-handler balances prevent normalization of the partial inventory; no USDC or DAI edge is authorized."
+        "rationale": "The vault collateral, its asset mix and the share of MAI it covers are not established. Next evidence: vault collateral and debt read at one block per chain, reconciled with circulating MAI after treasury, burned and bridged balances."
       }
     ]
   }

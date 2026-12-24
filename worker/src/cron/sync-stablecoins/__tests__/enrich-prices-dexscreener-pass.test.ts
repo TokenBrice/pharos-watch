@@ -56,6 +56,14 @@ function circuitClosedDb() {
   ], { assertMatchesUsed: true });
 }
 
+const baseAsset = (id: string, symbol: string, address: string, supplyUsd: number) => makeMissingAsset({
+  id,
+  symbol,
+  address,
+  chains: ["Base"],
+  circulating: { peggedUSD: supplyUsd },
+});
+
 describe("runDexScreenerPass", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -200,20 +208,8 @@ describe("runDexScreenerPass", () => {
       ],
     });
 
-    const multiChain = makeMissingAsset({
-      id: "multi-chain",
-      symbol: "MULTI",
-      address: "0xaaa",
-      chains: ["Base"],
-      circulating: { peggedUSD: 2_000_000 },
-    });
-    const singleChain = makeMissingAsset({
-      id: "single-chain",
-      symbol: "SINGLE",
-      address: "0xbbb",
-      chains: ["Base"],
-      circulating: { peggedUSD: 1_000_000 },
-    });
+    const multiChain = baseAsset("multi-chain", "MULTI", "0xaaa", 2_000_000);
+    const singleChain = baseAsset("single-chain", "SINGLE", "0xbbb", 1_000_000);
 
     const result = await runDexScreenerPass([multiChain, singleChain,
       makeMissingAsset({ id: "invalid", address: "0xbad", chains: ["Base"] }),
@@ -244,13 +240,7 @@ describe("runDexScreenerPass", () => {
     }));
     const db = circuitClosedDb();
     vi.spyOn(Date, "now").mockReturnValue(0);
-    const streaked = makeMissingAsset({
-      id: "streaked",
-      symbol: "STRK",
-      address: "0xstreaked",
-      chains: ["Base"],
-      circulating: { peggedUSD: 1 },
-    });
+    const streaked = baseAsset("streaked", "STRK", "0xstreaked", 1);
     const fresh = Array.from({ length: 30 }, (_, index) =>
       makeMissingAsset({
         id: `fresh-${index}`,
@@ -317,20 +307,8 @@ describe("runDexScreenerPass", () => {
     vi.mocked(fetchDsTokenPoolsWithStatus).mockReturnValueOnce(new Promise(() => {}));
     const db = circuitClosedDb();
 
-    const stalled = makeMissingAsset({
-      id: "stalled",
-      symbol: "STALL",
-      address: "0xaaa",
-      chains: ["Base"],
-      circulating: { peggedUSD: 2_000_000 },
-    });
-    const second = makeMissingAsset({
-      id: "second",
-      symbol: "SECOND",
-      address: "0xbbb",
-      chains: ["Base"],
-      circulating: { peggedUSD: 1_000_000 },
-    });
+    const stalled = baseAsset("stalled", "STALL", "0xaaa", 2_000_000);
+    const second = baseAsset("second", "SECOND", "0xbbb", 1_000_000);
 
     const resultPromise = runDexScreenerPass([stalled, second], undefined, db);
     await vi.advanceTimersByTimeAsync(5_001);

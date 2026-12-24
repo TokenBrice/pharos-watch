@@ -312,25 +312,16 @@ describe("depeg event indexing policy", () => {
     expect(selected[selected.length - 1].slug).toBe("event-00");
   });
 
-  it("excludes pre-epoch events unless pinned", () => {
+  it.each([
+    ["excludes pre-epoch events unless pinned", ["recent-2026-05-01"], "ancient-2024-01-01", EPOCH - 86_400],
+    ["keeps pinned events indexable when they predate the archive epoch", ["recent-2026-05-01", "usdc-2023-03-11"], "usdc-2023-03-11", 1_678_492_800],
+  ] as const)("%s", (_title, expected, slug, startedAt) => {
     const selected = selectIndexableDepegEvents([
-      { slug: "ancient-2024-01-01", startedAt: EPOCH - 86_400 },
+      { slug, startedAt },
       { slug: "recent-2026-05-01", startedAt: EPOCH + 86_400 },
     ]);
 
-    expect(selected.map((event) => event.slug)).toEqual(["recent-2026-05-01"]);
-  });
-
-  it("keeps pinned events indexable when they predate the archive epoch", () => {
-    const selected = selectIndexableDepegEvents([
-      { slug: "usdc-2023-03-11", startedAt: 1_678_492_800 },
-      { slug: "recent-2026-05-01", startedAt: EPOCH + 86_400 },
-    ]);
-
-    expect(selected.map((event) => event.slug)).toEqual([
-      "recent-2026-05-01",
-      "usdc-2023-03-11",
-    ]);
+    expect(selected.map((event) => event.slug)).toEqual(expected);
   });
 
   it("uses absolute deviation magnitude for dedicated page eligibility", () => {

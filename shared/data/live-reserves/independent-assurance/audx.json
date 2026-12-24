@@ -3,11 +3,11 @@
   "product": "AUDX",
   "profile": "audx-v1",
   "officialIndexUrl": "https://www.audxtoken.com/transparency",
-  "reportUrl": "https://www.audxtoken.com/_files/ugd/539754_a37924845b55425fa08a4f96fdc23f20.pdf",
-  "reportSha256": "a6a007e9f640d546109b9fa10c3b3cb4003c810108d1f1ae6c5584d9994c3dc7",
-  "reportByteLength": 478646,
-  "reportDate": "2026-10-31",
-  "reportAsOf": "2026-10-31T23:59:00+11:00",
+  "reportUrl": "https://www.audxtoken.com/_files/ugd/539754_7003e13cc2e74fadaab233f837d87e65.pdf",
+  "reportSha256": "81a2de3affc6f18bed6746cb9425fc079e33ef1b5c1c04ed5956f0199889cfc1",
+  "reportByteLength": 478218,
+  "reportDate": "2026-11-30",
+  "reportAsOf": "2026-11-30T23:59:00+11:00",
   "reportTimeZone": "AEDT (as printed in the report; normalized conservatively to UTC)",
   "attestor": "Aura Partners",
   "engagement": "Independent limited assurance engagement under ASAE 3000 and ASAE 3100",
@@ -17,7 +17,7 @@
     {
       "code": "designated-bank-accounts",
       "label": "Australian Dollar reserves held in designated TAU accounts",
-      "amount": "4126262.55"
+      "amount": "3476490.50"
     }
   ],
   "liabilities": [
@@ -29,17 +29,17 @@
     {
       "code": "ethereum",
       "label": "Ethereum AUDX supply",
-      "amount": "2240050.00"
+      "amount": "1590060.00"
     },
     {
       "code": "conflux",
       "label": "Conflux AUDX supply",
-      "amount": "2000.00"
+      "amount": "5.24"
     },
     {
       "code": "redbelly",
       "label": "Redbelly AUDX supply",
-      "amount": "100006.50"
+      "amount": "125106.00"
     },
     {
       "code": "xdc",
@@ -62,13 +62,13 @@
       "amount": "50000.00"
     }
   ],
-  "reportedAssetTotal": "4126262.55",
-  "computedAssetTotal": "4126262.55",
-  "reportedLiabilityTotal": "4103073.50",
+  "reportedAssetTotal": "3476490.50",
+  "computedAssetTotal": "3476490.50",
+  "reportedLiabilityTotal": "3476188.24",
   "extraction": {
     "tool": "Poppler pdftotext -layout",
-    "parserVersion": "26.10.0",
-    "normalizedTextSha256": "349d9c1eeea4bc9d0512ce55abd319919dbbff522353438f7289b7d4baf612a0",
+    "parserVersion": "26.12.0",
+    "normalizedTextSha256": "c879f26977ead936539438846756db313bf567dce0fef67731ddc2dbaec62825",
     "pageCount": 4
   },
   "assuranceTier": "independent-assurance"

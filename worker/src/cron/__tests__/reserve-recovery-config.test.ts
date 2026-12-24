@@ -71,17 +71,23 @@ async function seed(mismatches = 1) {
   return { ...fixture, fetch };
 }
 
+async function expectNoRecovery(db: D1Database) {
+  expect(await recover(db)).toMatchObject({ mismatchCount: 0, attempted: [] });
+}
+
+const recover = (db: Parameters<typeof recoverLiveReserveConfigChanges>[0]) => recoverLiveReserveConfigChanges(db, signal(), {});
+
 describe("deploy config reserve recovery", () => {
   it("rejects the old generation, fetches/admit the deployed fingerprint, and does not fetch again", async () => {
     const { db, sqlite, fetch } = await seed();
     expect((await loadFreshIndependentLiveReserveMap(db)).has("coin-0")).toBe(false);
-    expect(await recoverLiveReserveConfigChanges(db, signal(), {})).toMatchObject({ attempted: ["coin-0"], healed: ["coin-0"], failed: [] });
+    expect(await recover(db)).toMatchObject({ attempted: ["coin-0"], healed: ["coin-0"], failed: [] });
     expect(fetch.mock.calls.map(([coin]) => coin.id)).toEqual(["coin-0"]);
     expect(sqlite.prepare("SELECT config_fingerprint FROM reserve_composition WHERE stablecoin_id = 'coin-0'").get()).toEqual({
       config_fingerprint: computeLiveReserveConfigFingerprint(CONFIGURED_COINS[0]!.liveReservesConfig!),
     });
     expect((await loadFreshIndependentLiveReserveMap(db)).get("coin-0")).toEqual(slices);
-    expect(await recoverLiveReserveConfigChanges(db, signal(), {})).toMatchObject({ attempted: [], healed: [] });
+    expect(await recover(db)).toMatchObject({ attempted: [], healed: [] });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
@@ -112,7 +118,7 @@ describe("deploy config reserve recovery", () => {
     sqlite.prepare(`INSERT INTO cron_slot_executions
       (slot_key, slot_started_at, state, execution_owner, execution_generation, started_at, updated_at)
       VALUES (?, ?, 'running', 'heavy', 1, ?, ?)`).run(slotKey, now, now, now);
-    expect(await recoverLiveReserveConfigChanges(db, signal(), {})).toMatchObject({ healed: ["coin-0"] });
+    expect(await recover(db)).toMatchObject({ healed: ["coin-0"] });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
@@ -125,7 +131,7 @@ describe("deploy config reserve recovery", () => {
       },
     }));
     const now = Date.now();
-    expect(await recoverLiveReserveConfigChanges(db, signal(), {})).toMatchObject({ failed: ["coin-0"], healed: [] });
+    expect(await recover(db)).toMatchObject({ failed: ["coin-0"], healed: [] });
     expect((await loadFreshIndependentLiveReserveMap(db)).has("coin-0")).toBe(false);
     expect(sqlite.prepare("SELECT config_fingerprint FROM reserve_composition WHERE stablecoin_id = 'coin-0'").get()).toEqual({ config_fingerprint: "previous-config" });
     for (const elapsedMs of [10 * 60_000, 4 * 3600_000]) {
@@ -145,8 +151,8 @@ describe("deploy config reserve recovery", () => {
     const priorConfig = coin.liveReservesConfig!;
     try {
       coin.liveReservesConfig = { ...priorConfig, version: 2 };
-      expect(await recoverLiveReserveConfigChanges(db, signal(), {})).toMatchObject({ healed: ["coin-0"] });
-      expect(await recoverLiveReserveConfigChanges(db, signal(), {})).toMatchObject({ attempted: [] });
+      expect(await recover(db)).toMatchObject({ healed: ["coin-0"] });
+      expect(await recover(db)).toMatchObject({ attempted: [] });
     } finally {
       coin.liveReservesConfig = priorConfig;
     }
@@ -160,7 +166,7 @@ describe("deploy config reserve recovery", () => {
     sqlite.prepare("DELETE FROM reserve_composition WHERE stablecoin_id = 'coin-0'").run();
     sqlite.prepare("UPDATE reserve_composition SET config_fingerprint = NULL WHERE stablecoin_id = 'coin-1'").run();
     getReserveAdapterMock.mockClear();
-    expect(await recoverLiveReserveConfigChanges(db, signal(), {})).toMatchObject({ mismatchCount: 0, attempted: [] });
+    await expectNoRecovery(db);
     expect(fetch).not.toHaveBeenCalled();
     expect(getReserveAdapterMock).not.toHaveBeenCalled();
   });
@@ -169,7 +175,7 @@ describe("deploy config reserve recovery", () => {
     const { db, sqlite, fetch } = await seed();
     sqlite.prepare("DELETE FROM reserve_composition WHERE stablecoin_id = 'coin-0'").run();
     sqlite.prepare("UPDATE reserve_sync_state SET last_status = 'error', last_success_at = NULL, last_success_attempt_id = NULL, last_error = 'prior config failed' WHERE stablecoin_id = 'coin-0'").run();
-    expect(await recoverLiveReserveConfigChanges(db, signal(), {})).toMatchObject({
+    expect(await recover(db)).toMatchObject({
       mismatchCount: 1, priorBindingSources: { snapshot: 0, attempt: 1 },
       attempted: ["coin-0"], healed: ["coin-0"], failed: [],
     });
@@ -181,15 +187,15 @@ describe("deploy config reserve recovery", () => {
     const { db, sqlite } = await seed();
     sqlite.prepare("DELETE FROM reserve_composition WHERE stablecoin_id = 'coin-0'").run();
     const fetch = mockLiveReserveAdapterRegistry(async () => { throw new Error("network unavailable"); });
-    expect(await recoverLiveReserveConfigChanges(db, signal(), {})).toMatchObject({
+    expect(await recover(db)).toMatchObject({
       priorBindingSources: { snapshot: 0, attempt: 1 }, attempted: ["coin-0"], failed: ["coin-0"],
     });
     expect(sqlite.prepare("SELECT config_fingerprint FROM reserve_sync_state WHERE stablecoin_id = 'coin-0'").get()).toEqual({
       config_fingerprint: computeLiveReserveConfigFingerprint(CONFIGURED_COINS[0]!.liveReservesConfig!),
     });
-    expect(await recoverLiveReserveConfigChanges(db, signal(), {})).toMatchObject({ mismatchCount: 0, attempted: [] });
+    await expectNoRecovery(db);
     vi.mocked(Date.now).mockReturnValue(Date.now() + 10 * 60_000);
-    expect(await recoverLiveReserveConfigChanges(db, signal(), {})).toMatchObject({ mismatchCount: 0, attempted: [] });
+    await expectNoRecovery(db);
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
@@ -201,20 +207,20 @@ describe("deploy config reserve recovery", () => {
     sqlite.prepare("DELETE FROM reserve_sync_state WHERE stablecoin_id = 'coin-0'").run();
     sqlite.prepare("UPDATE reserve_sync_state SET config_fingerprint = ?, last_attempted_at = NULL WHERE stablecoin_id = 'coin-1'")
       .run("previous-config");
-    expect(await recoverLiveReserveConfigChanges(db, signal(), {})).toMatchObject({ mismatchCount: 0, attempted: [] });
+    await expectNoRecovery(db);
     expect(fetch).not.toHaveBeenCalled();
   });
 
   it("keeps snapshot authority separate from a consumed attempted fingerprint", async () => {
     const { db, sqlite, fetch } = await seed(0);
     sqlite.prepare("UPDATE reserve_sync_state SET config_fingerprint = ? WHERE stablecoin_id = 'coin-0'").run("previous-config");
-    expect(await recoverLiveReserveConfigChanges(db, signal(), {})).toMatchObject({ mismatchCount: 0, attempted: [] });
+    await expectNoRecovery(db);
     expect(fetch).not.toHaveBeenCalled();
 
     sqlite.prepare("UPDATE reserve_composition SET config_fingerprint = ?, fetched_at = fetched_at - 60 WHERE stablecoin_id = 'coin-0'").run("previous-config");
     sqlite.prepare("UPDATE reserve_sync_state SET config_fingerprint = ?, last_attempted_at = last_attempted_at - ? WHERE stablecoin_id = 'coin-0'")
       .run(computeLiveReserveConfigFingerprint(CONFIGURED_COINS[0]!.liveReservesConfig!), 4 * 3600);
-    expect(await recoverLiveReserveConfigChanges(db, signal(), {})).toMatchObject({
+    expect(await recover(db)).toMatchObject({
       mismatchCount: 1, priorBindingSources: { snapshot: 1, attempt: 0 }, attempted: [], skippedSameFingerprintCount: 1,
     });
     expect(fetch).not.toHaveBeenCalled();
@@ -222,9 +228,9 @@ describe("deploy config reserve recovery", () => {
 
   it("heals six coins in one run and an over-cap deployment within two runs", async () => {
     const { db, fetch } = await seed(8);
-    const first = await recoverLiveReserveConfigChanges(db, signal(), {});
+    const first = await recover(db);
     expect(first).toMatchObject({ healed: CONFIGURED_COINS.slice(0, 6).map((coin) => coin.id), deferredCount: 2 });
-    const second = await recoverLiveReserveConfigChanges(db, signal(), {});
+    const second = await recover(db);
     expect(second).toMatchObject({ healed: ["coin-6", "coin-7"], deferredCount: 0 });
     expect((await loadFreshIndependentLiveReserveMap(db)).get("coin-7")).toEqual(slices);
     expect(fetch).toHaveBeenCalledTimes(8);
@@ -234,7 +240,7 @@ describe("deploy config reserve recovery", () => {
     const { db, sqlite, fetch } = await seed();
     sqlite.prepare("INSERT INTO cron_leases (job, lease_owner, lease_until, heartbeat_at, updated_at) VALUES (?, ?, ?, ?, ?)")
       .run("sync-live-reserves", "normal-sync", Math.floor(Date.now() / 1000) + 900, Math.floor(Date.now() / 1000), Math.floor(Date.now() / 1000));
-    expect(await recoverLiveReserveConfigChanges(db, signal(), {})).toMatchObject({ disposition: "config-recovery-skipped", reason: "sync-live-reserves-lease-held", attempted: [] });
+    expect(await recover(db)).toMatchObject({ disposition: "config-recovery-skipped", reason: "sync-live-reserves-lease-held", attempted: [] });
     expect(fetch).not.toHaveBeenCalled();
     expect((await loadFreshIndependentLiveReserveMap(db)).has("coin-0")).toBe(false);
     expect(sqlite.prepare("SELECT lease_owner FROM cron_leases WHERE job = 'sync-live-reserves'").get()).toEqual({ lease_owner: "normal-sync" });
@@ -259,7 +265,7 @@ describe("deploy config reserve recovery", () => {
       expect(active).toBe(0);
       return good();
     } });
-    expect(await recoverLiveReserveConfigChanges(db, signal(), {})).toMatchObject({ healed: ["coin-0", "coin-1"] });
+    expect(await recover(db)).toMatchObject({ healed: ["coin-0", "coin-1"] });
     expect(peak).toBe(2);
     expect(active).toBe(0);
     expect(seen).toEqual(["coin-0", "coin-1"]);
@@ -292,12 +298,12 @@ describe("deploy config reserve recovery", () => {
       clock.mockReturnValue(started + 90_000);
       return good();
     });
-    expect(await recoverLiveReserveConfigChanges(db, signal(), {})).toMatchObject({
+    expect(await recover(db)).toMatchObject({
       attempted: ["coin-0"], healed: ["coin-0"], deferredCount: 1,
     });
     expect(fetch.mock.calls.map(([coin]) => coin.id)).toEqual(["coin-0"]);
     clock.mockReturnValue(started + 300_000);
-    expect(await recoverLiveReserveConfigChanges(db, signal(), {})).toMatchObject({ healed: ["coin-1"] });
+    expect(await recover(db)).toMatchObject({ healed: ["coin-1"] });
   });
 
   it("quarantines a missing fetcher, warns, and admits the remaining mismatch", async () => {
@@ -309,7 +315,7 @@ describe("deploy config reserve recovery", () => {
     coin.liveReservesConfig = { ...original, adapter: "single-asset" };
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      expect(await recoverLiveReserveConfigChanges(db, signal(), {})).toMatchObject({
+      expect(await recover(db)).toMatchObject({
         disposition: "config-recovery-partial", mismatchCount: 2, suspendedCount: 0,
         missingFetcherCount: 1, skippedSameFingerprintCount: 0, dueCount: 1, attemptedCount: 1,
         attempted: ["coin-1"], healed: ["coin-1"], failed: [],
@@ -340,7 +346,7 @@ describe("deploy config reserve recovery", () => {
     sqlite.prepare("UPDATE reserve_sync_state SET config_fingerprint = ?, last_attempted_at = ? WHERE stablecoin_id = ?")
       .run(computeLiveReserveConfigFingerprint(consumed.liveReservesConfig!), Math.floor(Date.now() / 1000), consumed.id);
     try {
-      const result = await recoverLiveReserveConfigChanges(db, signal(), {});
+      const result = await recover(db);
       expect(result).toMatchObject({
         mismatchCount: 5, suspendedCount: 1, missingFetcherCount: 1,
         skippedSameFingerprintCount: 1, dueCount: 2, attemptedCount: 2, deferredCount: 0,

@@ -487,11 +487,14 @@ const TRON_MULTICALL3_ABI = parseAbi([
   "function aggregate((address target, bytes callData)[] calls) view returns (uint256 blockNumber, bytes[] returnData)",
 ]);
 
+const TRONGRID_URL = "https://api.trongrid.io";
+
 /** Read supply, decimals and the executing block clock in the same solidified TVM simulation. */
 export async function fetchTronStateBoundErc20TotalSupply(
   contractAddress: string,
   signal: AbortSignal,
   ctx?: AdapterContext,
+  endpoints?: readonly string[],
 ): Promise<{ raw: bigint; decimals: number; observedAt: number } | null> {
   if (ctx?.observedBlock?.chain === "tron") return null;
   const token = await tronBase58ToHex(contractAddress);
@@ -529,6 +532,7 @@ export async function fetchTronStateBoundErc20TotalSupply(
       return decimals <= 255 && Number.isSafeInteger(observedAt) && observedAt > 0
         ? { raw, decimals, observedAt } : null;
     },
+    endpoints,
   );
 }
 
@@ -564,20 +568,20 @@ async function readTronConstantContract<T>(
   signal: AbortSignal,
   ctx: AdapterContext | undefined,
   decode: (result: string) => T | null,
+  endpoints: readonly string[] = [TRONGRID_URL],
 ): Promise<T | null> {
-  const headers: Record<string, string> = {};
-  if (ctx?.trongridApiKey) headers["TRON-PRO-API-KEY"] = ctx.trongridApiKey;
-
   const useDwellir = ctx?.dwellirNative && path === "/wallet/triggerconstantcontract";
-  for (const provider of useDwellir ? ["dwellir", "trongrid"] : ["trongrid"]) {
+  for (const provider of useDwellir ? ["dwellir", ...endpoints] : endpoints) {
     throwIfAborted(signal);
+    const headers: Record<string, string> = {};
+    if (ctx?.trongridApiKey && provider === TRONGRID_URL) headers["TRON-PRO-API-KEY"] = ctx.trongridApiKey;
     try {
       const rawJson = provider === "dwellir"
         ? await ctx!.dwellirNative!.readJson<unknown>(
           "tron", path, signal, createAdapterJsonRequestExecutor(ctx), request,
         )
         : await fetchJsonPostWithRetry<unknown>(
-          `https://api.trongrid.io${path}`,
+          `${provider}${path}`,
           request,
           signal,
           10_000,

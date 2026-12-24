@@ -182,6 +182,8 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
   erc4626Rate("svzchf-frankencoin", "ethereum", "0xe5f130253ff137f9917c0107659a4c5262abf6b0", 18, 18, 18),
   erc4626Rate("steakusdc-steakhouse-base", "base", "0xbeef0e0834849acc03f0089f01f4f1eeb06873c9", 18, 6, 6),
   erc4626Rate("gpyusdse-galaxy", "stable", "0x8c3250f028a2c8d29319eb3ee3214b90462394ba", 18, 6, 6),
+  // roxUSDCy at Ethereum block 26699888: decimals 18, convertToAssets(1e18) = 1046374 (1.046374).
+  erc4626Rate("roxusdcy-rockawayx", "ethereum", "0xe0181090c22579b6a217f1522cbf8c9f1f0c1965", 18, 6, 6),
   // Reviewed 2026-12-06 at Ethereum block 26574400 against the tracked Ethereum
   // deployment: decimals(), asset(), convertToAssets(one whole share) and
   // totalAssets(). None has a pinned DL pool, so totalAssets measures USD venue TVL.
@@ -287,8 +289,8 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
   "usdplus-streamflow": {
     code: "issuer-distributed-yield",
     since: "2026-11-15",
-    nextReviewAt: "2027-01-05",
-    note: "Reviewed 2026-12-06. USD+ distributes variable Treasury income as additional tokens daily (about 3.6% APY at announcement, variable); DefiLlama lists no Streamflow or USD+ pool, and no exact native yield pool or reviewed holder-distribution reader is established. Stable-price growth and the parent M earner rate do not measure USD+ net holder return",
+    nextReviewAt: "2027-01-23",
+    note: "Reviewed 2026-12-24. USD+ distributes variable Treasury income as additional tokens daily (about 3.6% APY at announcement, variable); DefiLlama lists no Streamflow pool and only a USD+/USDC trading pool on Meteora, and no exact native yield pool or reviewed holder-distribution reader is established. Stable-price growth and the parent M earner rate do not measure USD+ net holder return",
   },
   "usd-dinari": {
     code: "pre-launch",

@@ -112,10 +112,11 @@ describe("address price providers", () => {
 
   it("rejects an unreviewed CoinGecko quote without parseable liquidity", async () => {
     const target = makeTarget();
-    mockFetch([{ match: () => true, body: { data: [{ attributes: { address: target.address, price_usd: "1.001" } }] } }]);
+    mockFetch([{ match: () => true, body: { data: [{ attributes: { address: "" } }, { attributes: { address: target.address, price_usd: "1.001" } }] } }]);
     const result = await runCoingeckoOnchainAddressProvider([target], "cg-key", undefined, 1_800_000_000, Date.now() + 60_000);
     expect(result.quotes).toEqual([]);
     expect(result.rejectedTargets).toEqual({ "missing-liquidity": 1 });
+    expect(result.diagnostics[0]?.rejectionReasonCounts).toMatchObject({ "invalid-shape": 1 });
   });
 
   it.each([[undefined, 1], ["100", 0]] as const)("prioritizes the reviewed deployment and keeps its liquidity permission bounded (%s)", async (liquidity, acceptedCount) => {

@@ -91,6 +91,22 @@ function dispatchGet(url: string) {
   return handleHttpRequestImpl(new Request(url), makeEnv(), makeCtx());
 }
 
+const jsonInit = (status: number) => ({
+  status,
+  headers: { "Content-Type": "application/json" },
+});
+
+const mockCorsHeaders = () => mocks.addCorsHeaders.mockImplementation((response: Response) => {
+  response.headers.set("Access-Control-Allow-Origin", "https://pharos.watch");
+  return response;
+});
+
+const keyedAccess = (id: number, rateLimitPerMinute: number) => ({
+  isAdmin: false, isSiteProxy: false,
+  apiKey: { id, trafficClass: "external", rateLimitPerMinute },
+  requestLane: "public-api", response: null,
+});
+
 describe("handleHttpRequestImpl", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -126,17 +142,11 @@ describe("handleHttpRequestImpl", () => {
     });
     mocks.buildRouteContext.mockReturnValue({ routeContext: true });
     mocks.route.mockResolvedValue(
-      new Response(JSON.stringify({ ok: true }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      }),
+      new Response(JSON.stringify({ ok: true }), jsonInit(200)),
     );
     mocks.notFoundResponse.mockImplementation(
       () =>
-        new Response(JSON.stringify({ error: "Not found" }), {
-          status: 404,
-          headers: { "Content-Type": "application/json" },
-        }),
+        new Response(JSON.stringify({ error: "Not found" }), jsonInit(404)),
     );
     mocks.addCorsHeaders.mockImplementation((response: Response) => response);
   });
@@ -151,10 +161,7 @@ describe("handleHttpRequestImpl", () => {
     if (fast) mocks.evaluateCachedPublicApiReadFastGate.mockResolvedValue({
       isAdmin: false, isSiteProxy: true, apiKey: null, requestLane: "site-api",
     });
-    mocks.addCorsHeaders.mockImplementation((response: Response) => {
-      response.headers.set("Access-Control-Allow-Origin", "https://pharos.watch");
-      return response;
-    });
+    mockCorsHeaders();
     const response = await handleHttpRequestImpl(new Request("https://site-api.pharos.watch/api/stablecoins", {
       headers: { "If-None-Match": etag },
     }), makeEnv(), makeCtx());
@@ -238,10 +245,7 @@ describe("handleHttpRequestImpl", () => {
   });
 
   it("wraps maintenance-mode responses with CORS headers", async () => {
-    const maintenanceResponse = new Response(JSON.stringify({ error: "maintenance" }), {
-      status: 503,
-      headers: { "Content-Type": "application/json" },
-    });
+    const maintenanceResponse = new Response(JSON.stringify({ error: "maintenance" }), jsonInit(503));
     mocks.handleMaintenanceMode.mockReturnValue(maintenanceResponse);
 
     const response = await dispatchGet("https://api.pharos.watch/api/stablecoins");
@@ -252,10 +256,7 @@ describe("handleHttpRequestImpl", () => {
   });
 
   it("short-circuits Telegram ingress abuse rejections before access, D1 attribution, and routing", async () => {
-    const gateResponse = new Response(JSON.stringify({ error: "rate limited" }), {
-      status: 429,
-      headers: { "Content-Type": "application/json" },
-    });
+    const gateResponse = new Response(JSON.stringify({ error: "rate limited" }), jsonInit(429));
     mocks.evaluateTelegramIngressAbuseGate.mockImplementation(async (request: Request) => ({
       request,
       response: gateResponse,
@@ -288,10 +289,7 @@ describe("handleHttpRequestImpl", () => {
       method: "POST",
       body: "{}",
     });
-    const handlerResponse = new Response(JSON.stringify({ error: "Unauthorized" }), {
-      status: 401,
-      headers: { "Content-Type": "application/json" },
-    });
+    const handlerResponse = new Response(JSON.stringify({ error: "Unauthorized" }), jsonInit(401));
     mocks.evaluateTelegramIngressAbuseGate.mockResolvedValue({
       request: boundedRequest,
       response: null,
@@ -348,10 +346,7 @@ describe("handleHttpRequestImpl", () => {
   });
 
   it("returns edge-cache hits before route lookup and records attribution", async () => {
-    const cachedResponse = new Response(JSON.stringify({ cached: true }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
+    const cachedResponse = new Response(JSON.stringify({ cached: true }), jsonInit(200));
     mocks.readEdgeCache.mockResolvedValue(cachedResponse);
 
     const response = await dispatchGet("https://api.pharos.watch/api/stablecoins");
@@ -373,17 +368,10 @@ describe("handleHttpRequestImpl", () => {
   it.each([false, true])("enforces the fast limiter before serving authenticated cache hits (blocked=%s)", async (blocked) => {
     const cached = new Response("cached");
     const rejection = new Response("limited", { status: 429 });
-    mocks.evaluateCachedPublicApiReadFastGate.mockResolvedValue({
-      isAdmin: false, isSiteProxy: false,
-      apiKey: { id: 123, trafficClass: "external", rateLimitPerMinute: 120 },
-      requestLane: "public-api", response: null,
-    });
+    mocks.evaluateCachedPublicApiReadFastGate.mockResolvedValue(keyedAccess(123, 120));
     mocks.readEdgeCache.mockResolvedValue(cached);
     mocks.checkCachedPublicApiReadFastRateLimit.mockReturnValue(blocked ? rejection : null);
-    mocks.addCorsHeaders.mockImplementation((response: Response) => {
-      response.headers.set("Access-Control-Allow-Origin", "https://pharos.watch");
-      return response;
-    });
+    mockCorsHeaders();
 
     const response = await handleHttpRequestImpl(
       new Request("https://api.pharos.watch/api/stablecoins", { headers: { "X-API-Key": "cached-key" } }),
@@ -406,18 +394,9 @@ describe("handleHttpRequestImpl", () => {
   });
 
   it("does not probe edge cache twice after a fast-gate cache miss", async () => {
-    const routedResponse = new Response(JSON.stringify({ ok: true }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
+    const routedResponse = new Response(JSON.stringify({ ok: true }), jsonInit(200));
     const edgeCacheContext = { cacheKey: new Request("https://api.pharos.watch/api/stablecoins"), skipCache: false };
-    mocks.evaluateCachedPublicApiReadFastGate.mockResolvedValue({
-      isAdmin: false,
-      isSiteProxy: false,
-      apiKey: { id: 123, trafficClass: "external", rateLimitPerMinute: 120 },
-      requestLane: "public-api",
-      response: null,
-    });
+    mocks.evaluateCachedPublicApiReadFastGate.mockResolvedValue(keyedAccess(123, 120));
     mocks.readEdgeCache.mockResolvedValue(null);
     mocks.createEdgeCacheContext.mockReturnValue(edgeCacheContext);
     mocks.route.mockResolvedValue(routedResponse);
@@ -492,10 +471,7 @@ describe("handleHttpRequestImpl", () => {
 
   it("answers the retired report-cards path with a 410 migration disposition after the gate admits it", async () => {
     mocks.resolveRoute.mockReturnValue(null);
-    mocks.addCorsHeaders.mockImplementation((response: Response) => {
-      response.headers.set("Access-Control-Allow-Origin", "https://pharos.watch");
-      return response;
-    });
+    mockCorsHeaders();
 
     const response = await dispatchGet("https://api.pharos.watch/api/report-cards");
 
@@ -546,10 +522,7 @@ describe("handleHttpRequestImpl", () => {
   });
 
   it("records attribution and writes edge cache on successful routing", async () => {
-    const routedResponse = new Response(JSON.stringify({ ok: true }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
+    const routedResponse = new Response(JSON.stringify({ ok: true }), jsonInit(200));
     const edgeCacheContext = { cacheKey: new Request("https://api.pharos.watch/api/stablecoins"), skipCache: false };
     const routeContext = { hydrated: true };
     const resolvedRoute = {
@@ -615,13 +588,7 @@ describe("handleHttpRequestImpl", () => {
       status: 200,
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
     });
-    mocks.evaluateAccessGate.mockResolvedValue({
-      isAdmin: false,
-      isSiteProxy: false,
-      apiKey: { id: 456, trafficClass: "external", rateLimitPerMinute: 60 },
-      requestLane: "public-api",
-      response: null,
-    });
+    mocks.evaluateAccessGate.mockResolvedValue(keyedAccess(456, 60));
     mocks.route.mockResolvedValue(routedResponse);
     mocks.isMcpPlanDeniedResponse.mockReturnValue(denied);
 

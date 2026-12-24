@@ -3,6 +3,19 @@ import { ACTIVE_META_BY_ID } from "../stablecoins/registry";
 import { structuralClass } from "../depeg-resolver/strata";
 import { deriveStablecoinVerdict } from "../stablecoin-verdict";
 
+const expectArchetype = (mechanismArchetype: "commodity-claim" | "fiat-cash") => expect(
+  deriveStablecoinVerdict({
+    status: "active",
+    reportCardGrade: "A",
+    pegScore: 99,
+    dewsBand: "CALM",
+    mechanismArchetype,
+    governance: "centralized",
+    yieldBearing: false,
+    activeDepeg: false,
+  }).archetype,
+);
+
 /**
  * `mechanismArchetype` is read by more than the Safety Score backing evaluator,
  * and the v9.14 migration proved it the hard way: adding the enum value in
@@ -53,31 +66,9 @@ describe("commodity-claim archetype consumers", () => {
     // same treatment tbill, cdp, and rwa-credit-fund assets already get — the
     // pill's own contract calls that honest emptiness. Recorded as a decision,
     // not an oversight.
-    expect(
-      deriveStablecoinVerdict({
-        status: "active",
-        reportCardGrade: "A",
-        pegScore: 99,
-        dewsBand: "CALM",
-        mechanismArchetype: "commodity-claim",
-        governance: "centralized",
-        yieldBearing: false,
-        activeDepeg: false,
-      }).archetype,
-    ).toBe("uncategorized");
+    expectArchetype("commodity-claim").toBe("uncategorized");
     // Same inputs on fiat-cash still resolve, so the exclusion is the archetype
     // and not a broken fixture.
-    expect(
-      deriveStablecoinVerdict({
-        status: "active",
-        reportCardGrade: "A",
-        pegScore: 99,
-        dewsBand: "CALM",
-        mechanismArchetype: "fiat-cash",
-        governance: "centralized",
-        yieldBearing: false,
-        activeDepeg: false,
-      }).archetype,
-    ).toBe("institutional-default");
+    expectArchetype("fiat-cash").toBe("institutional-default");
   });
 });

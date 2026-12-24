@@ -2,11 +2,11 @@
   "id": "usdm-monetrix",
   "reserves": [
     {
-      "name": "Current Monetrix strategy and custody envelope (unreconciled)",
-      "pct": 100,
+      "name": "Hedged HYPE and BTC position on Hyperliquid, net of its loan",
+      "pct": 72.86,
       "risk": "high",
       "assetClass": "protocol-position",
-      "issuerOrObligor": "Monetrix strategy accounts, MonetrixVault, and undisclosed venue or custody counterparties",
+      "issuerOrObligor": "Monetrix 2-of-3 multisig portfolio-margin account on Hyperliquid",
       "riskFactors": [
         "counterparty",
         "custody",
@@ -16,52 +16,80 @@
         "basis",
         "concentration"
       ],
-      "liquidityHorizon": "unknown"
+      "liquidityHorizon": "unknown",
+      "sourceKey": "monetrix-hypercore:hedged-position"
+    },
+    {
+      "name": "USDC lent on Hyperliquid",
+      "pct": 22.87,
+      "risk": "medium",
+      "coinId": "usdc-circle",
+      "depType": "collateral",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Hyperliquid borrow and lending market, USDC supplied by the Monetrix vault",
+      "riskFactors": [
+        "counterparty",
+        "liquidity",
+        "smart-contract"
+      ],
+      "liquidityHorizon": "unknown",
+      "sourceKey": "monetrix-hypercore:lent-usdc"
+    },
+    {
+      "name": "USDC held by the vault and the redemption escrow",
+      "pct": 4.27,
+      "risk": "low",
+      "coinId": "usdc-circle",
+      "depType": "collateral",
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "Circle USDC in the Monetrix vault, its Hyperliquid spot account and the redemption escrow",
+      "riskFactors": [
+        "counterparty",
+        "smart-contract"
+      ],
+      "liquidityHorizon": "immediate",
+      "sourceKey": "monetrix-hypercore:cash-usdc"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-08-29",
-    "reviewer": "PoR verification sweep 2026-08; Pharos reserve research refresh",
-    "confidence": "manual-review",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos reserve reader review",
+    "confidence": "verified",
     "sources": [
       {
-        "label": "Monetrix mint guide",
-        "url": "https://doc.monetrix.xyz/guide/mint"
+        "label": "HyperEVM block 54749738, 2026-12-24T10:51:23Z, read through Alchemy and dRPC",
+        "url": "https://rpc.hyperliquid.xyz/evm"
+      },
+      {
+        "label": "Monetrix accountant contract that defines total backing",
+        "url": "https://hyperevmscan.io/address/0x8950A5136f3994f82b998e37e1183b8A37c12705"
+      },
+      {
+        "label": "Monetrix collateral API (fetched 2026-12-24; reconciled=false)",
+        "url": "https://api.monetrix.xyz/data/api/collateral"
       },
       {
         "label": "Monetrix architecture",
         "url": "https://doc.monetrix.xyz/how-it-works/architecture"
       },
       {
-        "label": "Monetrix transparency overview API",
-        "url": "https://api.monetrix.xyz/data/api/transparency/overview"
-      },
-      {
-        "label": "Monetrix collateral API (fetched 2026-08-29; reconciled=false)",
-        "url": "https://api.monetrix.xyz/data/api/collateral"
-      },
-      {
-        "label": "Monetrix positions API",
-        "url": "https://api.monetrix.xyz/data/api/positions"
-      },
-      {
-        "label": "Monetrix protocol overview API",
-        "url": "https://api.monetrix.xyz/data/api/protocol/overview"
+        "label": "Monetrix delta-neutral strategy documentation",
+        "url": "https://doc.monetrix.xyz/how-it-works/delta-neutral-strategy"
       }
     ],
-    "rationale": "Re-checked 2026-08-29: the Monetrix collateral API reports totalUsd $2,596,211.61 against USDM supply $2,589,297.66 (collateralization 100.2670%), but explicitly marks the backing breakdown reconciled=false. Its spotUsd $4,296,386.99, marginUsd $424,987.25, and bufferUsd -$1,703,430.67 fields mix spot value, margin, hedge, and buffer accounting and do not provide a non-double-counted reserve equation. The positions API likewise reports strategy notional rather than a reserve composition. Monetrix documents USDC as the mint input and a Hyperliquid delta-neutral strategy, but no current reconciled holdings, custody, or redemption-reserve allocation is published. The single unlinked strategy and custody envelope is retained.",
-    "compositionBasis": "Monetrix documented USDC mint input plus current but explicitly unreconciled collateral, strategy, and supply telemetry",
-    "compositionAsOf": "2026-08-29",
-    "scope": "selected-slices",
-    "knownUnknownExposure": "Current non-double-counted spot, margin, hedge, idle-liquidity, custody, and redemption-backing amounts are not published as a reconciled reserve composition.",
-    "knownUnknownExposurePct": 100,
+    "rationale": "At HyperEVM block 54749738 the accountant contract reported total backing of $1,841,717.19 against 1,832,173.25 USDM. Reading each part of its formula at the same block gave the same total to the last raw unit. The vault and the redemption escrow held 77,353.55 USDC and the vault's Hyperliquid spot account 1,201.13. The vault had lent 421,289.69 USDC. The multisig account had supplied 27,354.24 HYPE and 0.2038 BTC worth $1,914,503.66, had borrowed 764,558.87 USDC, and its short perpetual account was worth $191,921.23. Those three amounts and $6.79 of HYPE in the vault net to $1,341,872.81. The issuer API still marks its own breakdown unreconciled because its margin figure is also inside its negative buffer figure. The on-chain formula counts each amount once.",
+    "compositionBasis": "Each term of the accountant's totalBackingSigned() read separately in one batch: USDC balances of the vault and the escrow, and Hyperliquid spot, lending, borrowing and perpetual values of the vault and the multisig account.",
+    "compositionAsOf": "2026-12-24",
+    "scope": "full-composition",
+    "knownUnknownExposure": "None by amount. The hedged position depends on a 2-of-3 multisig, on Hyperliquid's own prices and on its margin rules. The time needed to unwind it is not established.",
+    "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
-        "reserveName": "Current Monetrix strategy and custody envelope (unreconciled)",
-        "pct": 100,
-        "disposition": "insufficient-evidence",
-        "rationale": "The issuer API marks the backing breakdown unreconciled and does not define a complete non-double-counted reserve equation suitable for stable reserve slices."
+        "reserveName": "Hedged HYPE and BTC position on Hyperliquid, net of its loan",
+        "pct": 72.86,
+        "disposition": "untracked-exogenous-asset",
+        "rationale": "The position holds HYPE and BTC against short perpetuals and is net of the USDC borrowed on the same account. None of these is a tracked stablecoin held as an asset."
       }
     ]
   }

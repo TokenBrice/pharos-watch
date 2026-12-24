@@ -215,6 +215,20 @@ describe("buildMechanismCollateralizationView", () => {
     expect(view?.sourceLabel).toMatch(/Mento deployments/i);
   });
 
+  it("dates re-read metrics by their own reading, not by the older review", () => {
+    const { reviewedAt, metricsMeasuredAt } = getMechanismReviewOverlay("gbpm-mento")!;
+    expect(metricsMeasuredAt! > reviewedAt).toBe(true);
+    expect(buildMechanismCollateralizationView("gbpm-mento")?.reviewedAt).toBe(metricsMeasuredAt);
+    expect(buildMechanismBackingView("gbpm-mento")?.reviewedAt).toBe(metricsMeasuredAt);
+  });
+
+  it.each([[0.8, true], [0.7999, undefined], [1, undefined]])("marks a reviewed ratio of %s as counting the protocol's own coins: %s", (ratio, marked) => {
+    const alto = getMechanismReviewOverlay("dusd-alto")!;
+    expect(buildMechanismCollateralizationView("dusd-alto")?.countsOwnHoldings).toBe(true);
+    vi.spyOn(overlayLookup, "getMechanismReviewOverlay").mockReturnValueOnce({ ...alto, metrics: { collateralizationRatio: ratio } });
+    expect(buildMechanismCollateralizationView("dusd-alto")?.countsOwnHoldings).toBe(marked);
+  });
+
   it("returns null for non-CDP archetypes and unknown assets", () => {
     // ceur-celo carries a fiat-cash overlay: no comparable reviewed ratio.
     expect(buildMechanismCollateralizationView("ceur-celo")).toBeNull();

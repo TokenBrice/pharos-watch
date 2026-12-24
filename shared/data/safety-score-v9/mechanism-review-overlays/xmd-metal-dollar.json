@@ -29,6 +29,11 @@
       ],
       "notes": "Reviewed 2026-08-08. Metallicus describes XMD as a smart-contract basket redeemable 1:1 for constituent stablecoins. At XPR head block 397,050,009 (2026-08-08T18:23:43Z), direct table reads showed 2,610,718.241700 XMD supply versus 2,610,718.302442 aggregate basket units in xmd.treasury (2,510,712.172294 XUSDC, 100,000 MPD, 6.130125 XPYUSD, and 0.000023 XPAX), a 0.060742-unit surplus and approximately 1.000000023 coverage. The issuer's structured reserve description plus externally reproducible onchain assets-and-liabilities reconciliation supports limited assuranceAndReconciliation, but not independent financial assurance. The same evidence supports only limited claimAndSegregation because no holder terms, trust, statutory claim, or bankruptcy-remoteness instrument is published. The treasury is controlled by the swapscold 2-of-4 Metallicus operator authority, while legal custody, reserve-token upstream custody, rehypothecation, failure, and successor arrangements remain unpublished, so custodyContinuity is unavailable. Classification flag: fiat-cash is only a nearest fit because XMD is an onchain basket of third-party stablecoin claims, not a direct cash issuer. No runtime inheritance applies: variantOf is null.",
       "metrics": {},
+      "ratioBelowOneReason": {
+        "downToRatio": 0.94,
+        "rationale": "The live reserve reader names the 100,000 MPD in xmd.treasury but does not count them, because their dollar price is the operator's own entry. At XPR head block 420826984 (2026-12-24T10:37:42Z), four public nodes showed 2,039,035.418233 XUSDC plus 100,000 MPD against 2,139,035.342698 XMD of supply, a ratio of 1.00000004. The uncounted 100,000 MPD alone keeps the live ratio above 0.94 while supply stays above about 1.67 million XMD.",
+        "sourceUrl": "https://proton.eosusa.io/v1/chain/get_table_rows"
+      },
       "components": {
         "claimAndSegregation": {
           "quality": "limited"

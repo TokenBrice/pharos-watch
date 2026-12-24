@@ -24,8 +24,9 @@ import { compareText, domainDigest, uniqueSorted } from "@shared/lib/safety-scor
 import { resolveRedemptionFiatReference, REDEMPTION_FIAT_REFERENCE_MAX_AGE_SEC } from "@shared/lib/redemption-fiat-reference";
 import executionModelReviews from "@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json";
 import { ExitExecutionModelReviewSchema, exitRouteCostBpsAtBound, type ExitRouteObservation, type ExitRouteOutput } from "@shared/types/exit-route";
-import { exitExecutionEurVaultReviewDigest, selectBindingExitExecutionPriceLegFreshness } from "@shared/lib/safety-score-v9/exit-execution";
+import { exitExecutionEurVaultReviewDigest, isHeldExitExecutionCertificate, selectBindingExitExecutionPriceLegFreshness } from "@shared/lib/safety-score-v9/exit-execution";
 import { exitRawUsd, exitUsdBoundary } from "@shared/lib/safety-score-v9/exit-execution-units";
+import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { canonicalV9ExecutionCostKey } from "@shared/types/safety-score-v9-fact-primitives";
 import {
   getDexMeasuredExecutionFreshnessMaxSec,
@@ -312,6 +313,9 @@ export function buildOutputReview(
       entry.maxCostBps === observation.maxCostBps);
     if (!point || point.outputs.length === 0 || point.certification === "diagnostic") return null;
     const leg = point.outputs[0]!;
+    // A held reading values its payout as it stood then; the reading's own age is the bound.
+    const heldSec = isHeldExitExecutionCertificate(certificate, V9_CANDIDATE_POLICY_V1) ? certificate.sourceMaxAgeSec : 0;
+    const clockSec = heldSec > 0 ? certificate.observedAtSec : fixedInput.clockSec;
     if (certificate.modelId === "erc4626-instant" && observation.routeFamily === "protocol-redemption" &&
         (observation.outputUnitValueUsd !== undefined || executionModelReviews.reviews.some((review) =>
           review.identity.assetId === assetId &&
@@ -323,15 +327,15 @@ export function buildOutputReview(
       const basisAt = observation.outputUnitValueObservedAt;
       if (observation.outputUnitValueUsd !== leg.unitValueUsd ||
           expected === undefined || !basisSource?.startsWith(EUR_VAULT_PAYOUT_REFERENCE_PREFIX) || basisAt === undefined ||
-          isFxMarketClosed(basisAt) || !isSameReferenceSession("EUR", basisAt, fixedInput.clockSec) ||
-          fixedInput.clockSec - basisAt > certificate.priceMaxAgeSec) return { ...payout, valuation: null };
+          isFxMarketClosed(basisAt) || !isSameReferenceSession("EUR", basisAt, clockSec) ||
+          clockSec - basisAt > certificate.priceMaxAgeSec) return { ...payout, valuation: null };
       return {
         ...payout,
         valuation: {
           basis: "price", referenceAssetKey: leg.assetKey, unitValueUsd: leg.unitValueUsd, expectedUnitValueUsd: expected,
           confidence: "medium", observedAtSec: Math.min(leg.observedAtSec, basisAt), sourceId: basisSource,
           sourceGenerationId: domainDigest("safety-score-v10.eur-vault-payout.v1", { leg, expected, basisSource, basisAt }),
-          maxAgeSec: certificate.priceMaxAgeSec, url: null, contentSha256: null,
+          maxAgeSec: certificate.priceMaxAgeSec + heldSec, url: null, contentSha256: null,
         },
       };
     }
@@ -344,7 +348,7 @@ export function buildOutputReview(
     const assetKeys = [...new Set(point.outputs.map((leg) => leg.assetKey))].sort(compareText);
     const bindingOutputFreshness = selectBindingExitExecutionPriceLegFreshness(
       point.outputs,
-      fixedInput.clockSec,
+      clockSec,
       certificate.priceMaxAgeSec,
       0,
       certificate.observedAtSec,
@@ -360,7 +364,7 @@ export function buildOutputReview(
         unitValueUsd: actualUsd / expectedUsd, expectedUnitValueUsd: 1,
         confidence: "medium", observedAtSec: bindingOutputFreshness.observedAtSec,
         sourceId: "exit-execution-output-legs", sourceGenerationId: certificate.observationGenerationId,
-        maxAgeSec: bindingOutputFreshness.budgetSec, url: null, contentSha256: null,
+        maxAgeSec: bindingOutputFreshness.budgetSec + heldSec, url: null, contentSha256: null,
       },
     };
   }

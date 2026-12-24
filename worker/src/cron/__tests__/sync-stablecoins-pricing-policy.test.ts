@@ -118,7 +118,7 @@ describe("pricing application policy", () => {
     };
     // Previous-generation supplemental row: an ordinary CoinGecko quote ~40h old at restore time.
     const previousMxne: PeggedAsset = {
-      id: "xmd-metal-dollar", name: "XMD", symbol: "XMD", pegType: "peggedUSD",
+      id: "hbusdt-hyperbeat", name: "hbUSDT", symbol: "hbUSDT", pegType: "peggedUSD",
       price: 0.9997, priceSource: "coingecko", priceConfidence: "single-source",
       priceObservedAt: nowSec - 144_443, priceObservedAtMode: "upstream", priceSyncedAt: nowSec - 900,
       agreeSources: ["coingecko"], supplyObservedAt: nowSec - 900, circulating: { peggedUSD: 21_000_000 },

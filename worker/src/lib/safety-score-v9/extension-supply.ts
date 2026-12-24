@@ -22,7 +22,7 @@ import {
   safetyScoreV9SupplyAttributionExpectedAssetIds,
   SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_ASSET_IDS,
 } from "./supply-attribution";
-import { normalizeReviewedDeploymentAddress, reviewedSupplyRouteKind, reviewedEconomicDeploymentAttributionValidationError, hasCompleteEligibleProviderSupply, REVIEWED_ECONOMIC_SUPPLY_PLANS, REVIEWED_ECONOMIC_SUPPLY_PLAN_QUARANTINES, REVIEWED_SUPPLY_ATTRIBUTION_ENVELOPE } from "./supply-attribution-contract";
+import { additiveSupplyDeployments, normalizeReviewedDeploymentAddress, reviewedSupplyRouteKind, reviewedEconomicDeploymentAttributionValidationError, hasCompleteEligibleProviderSupply, REVIEWED_ECONOMIC_SUPPLY_PLANS, REVIEWED_ECONOMIC_SUPPLY_PLAN_QUARANTINES, REVIEWED_SUPPLY_ATTRIBUTION_ENVELOPE } from "./supply-attribution-contract";
 import { ReviewedProviderRowExclusionSchema } from "@shared/types/safety-score-v9-supply-attribution";
 import {
   deploymentSupplyCensusRejectionCode,
@@ -246,9 +246,12 @@ const DEFILLAMA_HYPEREVM_SUPPLY_IDENTITIES: Readonly<Record<string, {
   // 2026-12-12, peggedassets-server 3966fc41b8c1afc396c05b26575426ecdc0bd414:
   // src/peggedData/peggedData.ts: Delpho USDV id 431, hyperliquid.issued.
   "usdv-delpho": { llamaId: "431", address: "0x8c6eb3c8d1fddc752684274fb4a3eb98dbe9cd26" },
+  // 2026-12-24, peggedassets-server c61c91f121dced05d1d905a283b614f9ebead626:
+  // src/peggedData/peggedData.ts: Parallel USDp id 291, hyperliquid.issued.
+  "usdp-parallel": { llamaId: "291", address: "0xbe65f0f410a72bec163dc65d46c83699e957d588" },
 };
 
-function canonicalProviderSupplyChainKey(
+export function canonicalProviderSupplyChainKey(
   assetId: string,
   raw: string,
   contracts?: V9ExtensionRegistryMeta["contracts"],
@@ -310,7 +313,7 @@ function buildReviewedDeploymentSupplyReview(
   const attribution = fixedInput.safetyScoreV9SupplyAttributionById?.[assetId];
   if (attribution?.model !== "reviewed-deployment-unit-partition-v1" || !profile) return null;
 
-  const routes = profile.routes ?? [];
+  const { routes } = additiveSupplyDeployments(assetId, { bridgeRouteRisk: profile });
   const deployments = attribution.deployments;
   if (routes.length !== deployments.length || deployments.length === 0) return null;
   if (new Set(deployments.map((deployment) => deployment.routeId)).size !== deployments.length) {
@@ -1161,10 +1164,11 @@ function buildSupplyReview(
     }
     if (chainRoutes.length !== 1) {
       const chainReview = chainPartitionReviews.find(review => review.chainId === chain);
-      const partition = chainReview && chainCensusBound && meta ? deriveReviewedProviderChainPartition({
+      const partition = chainReview && meta &&
+        (chainCensusBound || chainReview.accounting === "single-counted-deployment") ? deriveReviewedProviderChainPartition({
         review: chainReview, meta: { contracts: meta.contracts, bridgeRouteRisk: profile },
         clockSec: fixedInput.clockSec, supplyUsd,
-        observations: (generation!.observationsByAssetId[assetId] ?? []).filter(row => routeChain(row.deploymentKey) === chain),
+        observations: (generation?.observationsByAssetId[assetId] ?? []).filter(row => routeChain(row.deploymentKey) === chain),
       }) : null;
       if (partition !== null) {
         for (const row of partition) {

@@ -73,7 +73,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "Usual documents USD0 cross-chain transfers across Ethereum, Arbitrum, Base, and BNB Chain using Chainlink CCIP for messaging and LayerZero for omnichain token transfers.",
+    "summary": "Usual documents USD0 cross-chain transfers across Ethereum, Arbitrum, Base, and BNB Chain using Chainlink CCIP for messaging and LayerZero for omnichain token transfers. Usual also lists USD0 on TAC, where 175.33 USD0 was outstanding when that network stopped answering on December 21, 2026. That route is unresolved.",
     "reviewedAt": "2026-07-20",
     "reviewer": "Codex bridge route review; Kimi P2 control cohort dc-3 (lead usds-sky) (2026-07-20)",
     "confidence": "verified",
@@ -249,6 +249,42 @@
           {
             "label": "USD0 on bsc explorer (registry/CCIP admin probed 2026-07-20)",
             "url": "https://blockscout.com/search?q=0x758a3e0b1f842c9306b783f8a4078c6c8c03a270"
+          }
+        ]
+      },
+      {
+        "id": "tac:0x9bb6983ca454320bd8691409690b4fccd489ee96",
+        "sourceChain": "ethereum",
+        "destinationChain": "tac",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x9bb6983ca454320bd8691409690b4fccd489ee96",
+        "protocol": "LayerZero V2 / Usual USD0 adapter",
+        "issuanceModel": "unknown",
+        "routeClass": "unknown",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "unknown",
+        "scope": "unknown",
+        "reviewDisposition": "unresolved",
+        "reviewNote": "Usual's deployment list names this token. TAC's public RPC endpoints return errors, so these TAC facts come from its explorer only, whose last block is 30689463 (2026-12-21): supply 175.334765 USD0, and event history that moves adapter 0xe14c486b93c3b62f76f88cf8fe4b36fb672f3b26 to 5-of-9 Safe 0x0d5b3cae90942bd4a3eb3354c313298b5fbd8d13 and sets limits of 5,000,000 USD0 per day to Ethereum and to Arbitrum. On Ethereum, the adapter at the same address held 1,175.69 USD0 at block 26699731, names the TAC adapter as its peer and is owned by Safe 0x6e9d65ec80d69b1f508560bc7aea5003db1f7fb7. Current TAC state cannot be read, so the route stays unresolved.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 30689463,
+        "sources": [
+          {
+            "label": "Usual contract deployments",
+            "url": "https://tech.usual.money/smart-contracts/contract-deployments"
+          },
+          {
+            "label": "TAC USD0 token",
+            "url": "https://explorer.tac.build/token/0x9bb6983ca454320bd8691409690b4fccd489ee96"
+          },
+          {
+            "label": "TAC USD0 adapter",
+            "url": "https://explorer.tac.build/address/0xE14C486b93C3B62F76F88cf8FE4B36fb672f3B26"
+          },
+          {
+            "label": "Ethereum USD0 adapter",
+            "url": "https://etherscan.io/address/0xe14c486b93c3b62f76f88cf8fe4b36fb672f3b26"
           }
         ]
       }

@@ -32,7 +32,8 @@ export const SAFETY_SCORE_V9_TRANSFER_MATERIALITY_ASSET_IDS = Object.freeze([...
   "yusd-yieldfi", "zsd-zephyr-protocol", "zys-zephyr-protocol",
   ...REVIEWED_ECONOMIC_SUPPLY_PLANS.keys(),
   ...REVIEWED_SUPPLY_ATTRIBUTION_ENVELOPE.independentLiabilityAssetIds,
-  ...(REVIEWED_SUPPLY_ATTRIBUTION_ENVELOPE.providerChainPartitionReviews ?? []).map(row => row.assetId),
+  ...(REVIEWED_SUPPLY_ATTRIBUTION_ENVELOPE.providerChainPartitionReviews ?? [])
+    .filter(row => row.accounting !== "single-counted-deployment").map(row => row.assetId),
 ])].sort(compareText));
 
 const TRANSFER_MATERIALITY_ASSET_ID_SET = new Set(SAFETY_SCORE_V9_TRANSFER_MATERIALITY_ASSET_IDS);
@@ -52,7 +53,8 @@ const DeploymentObservationSchema = z.object({
   rawTokenUnits: z.string().regex(/^(0|[1-9][0-9]*)$/).nullable(),
   decimals: z.number().int().min(0).max(255).nullable(),
   blockNumber: z.string().regex(/^(0|[1-9][0-9]*)$/).nullable(),
-  blockHash: z.string().regex(/^0x[0-9a-f]{64}$/).optional(),
+  /** EVM hex or Solana base58. */
+  blockHash: z.string().regex(/^(?:0x[0-9a-f]{64}|[1-9A-HJ-NP-Za-km-z]{32,64})$/).optional(),
   observedAtSec: UnixSecondsSchema.nullable(),
   status: z.enum(["accepted", "rejected"]),
   provenance: HaltedChainProvenanceSchema.optional(),

@@ -62,8 +62,8 @@
     "reserveDisclosurePresent": true,
     "reserveDisclosureUrl": "https://allunity.com/trust-center/",
     "redemptionPolicyPresent": true,
-    "monthlyAttestationPresent": false,
-    "notes": "AllUnity lists three consecutive monthly Deloitte reports. Access requires a request, so CHFAU coverage remains unverified. The white paper restricts US sales. BaFin licensing establishes EU standing only.",
+    "monthlyAttestationPresent": true,
+    "notes": "AllUnity lists monthly Deloitte reserve reports for July to October 2026. The October report, read 2026-12-24, covers CHFAU at 30 September and 31 October 2026. The white paper restricts US sales. BaFin licensing establishes EU standing only.",
     "references": [
       {
         "label": "OCC Bulletin 2026-3: GENIUS Act proposed rule",
@@ -142,6 +142,13 @@
         "url": "https://www.dfs.ny.gov/apps_and_licensing/virtual_currency_businesses",
         "sourceKind": "state-regulator",
         "accessedAt": "2026-10-07"
+      },
+      {
+        "label": "Deloitte independent auditor report on AllUnity's reserve report as of 31 October 2026 (signed 18 December 2026; download behind terms)",
+        "url": "https://dataexchangesuite.deloitte.de/isae/file/0M13e5asUoBDnr8put1i/2026-10_IndependentAuditorReport_AllUnityReserveReport.pdf",
+        "sourceKind": "auditor-report",
+        "accessedAt": "2026-12-24",
+        "sourceDate": "2026-12-18"
       }
     ],
     "negativeEvidenceReview": {

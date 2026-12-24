@@ -361,7 +361,7 @@ describe("Safety Score v9 public projection", () => {
 
   it.each([null, 0.64])("ignores retired local Backing stamps for public and compact identity (ratio %s)", (ratio) => {
     const ord = evalBack({ archetype: "fiat-cash", asset: backAsset([exposure({ key: "cash", weight: 1, issuer: "issuer:cash" })]), components: Object.keys(POL.policy.semantic.backing.archetypes["fiat-cash"].componentWeights).map((componentKey) => ({ componentKey, fact: { status: knownStatus(`evidence:${componentKey}`), quality: "strong" as const, failureDomains: [] } })) }, POL);
-    const back = applyCollat(ord, ratio === null ? null : { measurementId: "measurement:coverage", measuredAt: "2026-10-01", ratio, sourceUrl: "https://example.com/coverage", status: knownStatus("evidence:coverage", "mechanism.required") }, POL, Date.parse("2026-10-03T00:00:00Z") / 1e3);
+    const back = applyCollat(ord, ratio === null ? null : { measurementId: "measurement:coverage", measuredAt: "2026-10-01", ratio, sourceUrl: "https://example.com/coverage", status: knownStatus("evidence:coverage", "mechanism.required") }, Date.parse("2026-10-03T00:00:00Z") / 1e3);
     expect(back.score).toBe(ord.score! * (ratio ?? 1));
     const pr = (r: typeof back) => {
       const i = fx("asset", { score: 70, grade: "B", pillars: { backing: r.score, exit: 90, control: 94 } });
@@ -909,11 +909,11 @@ describe("Safety Score v9 public projection", () => {
     Object.assign(i.trace, {
       baseAssetScore: 91.8, deploymentAdjustedScore: 88.8, preCapScore: 88.8, finalScore: 80,
       deploymentAdjustments: [{ signalKey: "signal:material-bridge:high:bridge-a", sourceSignalKeys: ["signal:material-bridge:high:bridge-a"], exposureKey: "deployment:bridge-a", riskEventKey: "bridge-failure:a", failureDomainKey: "bridge-a", nominalExposureShare: 0.1, exposureShare: 0.1, exposedScore: 61.8, scoreBefore: 91.8, scoreAfter: 88.8, adjustmentPoints: 3, reason: "Ten percent of supply inherits bridge failure risk." }],
-      unresolvedDeploymentSignals: [{ signalKey: "signal:material-bridge:medium:bridge-b", exposureKey: "deployment:bridge-b", riskEventKey: "bridge-failure:b", failureDomainKeys: ["bridge-b"], economicLossScope: "deployment", exposedScore: 75, exposureShare: null, reason: "Bridge supply share is unresolved." }],
+      unresolvedDeploymentSignals: [{ signalKey: "signal:material-bridge:medium:bridge-b", exposureKey: "deployment:bridge-b", riskEventKey: "bridge-failure:b", failureDomainKeys: ["bridge-b"], economicLossScope: "deployment", exposedScore: 74.99999999999829, exposureShare: null, reason: "Bridge supply share is unresolved." }],
       adverseAttribution: [{ source: "structural-signal", path: "structural:material-bridge:high", message: "The measured bridge exposure lowers holder safety.", responsibility: "measured-adverse" }],
     });
     const c = pc(i);
-    expect(c.scoreTrace.deploymentRisk).toEqual({ method: "holder-slice-exposure-weighted-v2", totalAdjustmentPoints: 3, adjustments: [{ ...i.trace.deploymentAdjustments[0], modeledLossPoints: 3 }], unresolvedExposures: i.trace.unresolvedDeploymentSignals });
+    expect(c.scoreTrace.deploymentRisk).toEqual({ method: "holder-slice-exposure-weighted-v2", totalAdjustmentPoints: 3, adjustments: [{ ...i.trace.deploymentAdjustments[0], modeledLossPoints: 3 }], unresolvedExposures: [{ ...i.trace.unresolvedDeploymentSignals[0], exposedScore: 75 }] });
     expect(c.scoreTrace.adverseAttribution).toEqual({ semantics: "causal-measured-adverse-v1", items: i.trace.adverseAttribution });
   });
 
@@ -1085,6 +1085,8 @@ describe("v10.05 published mint process evidence", () => {
     const fact = mkCtrl("mint:process", "mint", { authority: { authorityKey: ref, model: "governance", threshold: null }, capSemantics: { kind: "unbounded", bound: null }, claimImpairment: "unbounded", issuanceFactsRef: iss.ref, scopeDiagnostics: ["runtime-unmatched:keeper-redo"] });
     const i = fx("process-fixture", { score: 91, grade: "A+" });
     i.control = { ...i.control!, controlFacts: [fact], issuanceFacts: iss, components: [{ ...i.control!.components[0]!, controlKeys: [fact.controlKey] }], processDiagnostics: isGovQual(fact, POL.policy.semantic, iss).diagnostics };
+    expect(isGovQual(fact, POL.policy.semantic, { ...iss, governance: { ...iss.governance, decisionRule: "minority-veto" } }).diagnostics)
+      .toContainEqual(expect.objectContaining({ code: "operational-decision-rule-inadmissible", gate: "H0" }));
     const ctrl = resolveW(CardSchema.parse(pc(i))).breakdowns!.control, det = resCtrl(ctrl, ctrl.components[0]!)[0]!;
     expect(det.controlRef).toBe(ref); expect(det.diagnostics).toEqual(["runtime-unmatched:keeper-redo"]);
     expect(ctrl.issuanceSummary?.governance?.votingControl.largestSingleControllerShareBps).toBe(6000);

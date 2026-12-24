@@ -1,6 +1,7 @@
 import { compareMethodologyVersions } from "./methodology-versions/base";
 import {
   SupplyChainGuardProvenanceSchema,
+  SupplyMissingLegsProvenanceSchema,
   SupplyObservationProvenanceSchema,
   type SupplyChainGuardProvenance,
   type SupplyObservationProvenance,
@@ -24,6 +25,7 @@ interface SupplyProvenanceSource {
   supplySource?: unknown;
   supplyObservedAt?: unknown;
   supplyChainGuard?: unknown;
+  supplyMissingLegs?: unknown;
 }
 
 /**
@@ -47,6 +49,8 @@ export function buildSupplyObservationProvenance(row: SupplyProvenanceSource): S
     if (!parsed.success) return null;
     supplyChainGuard = parsed.data;
   }
+  const missingLegs = SupplyMissingLegsProvenanceSchema.optional().safeParse(row.supplyMissingLegs ?? undefined);
+  if (!missingLegs.success) return null;
   const observedAt = row.supplyObservedAt;
   return {
     supplySource: typeof row.supplySource === "string" ? row.supplySource : null,
@@ -54,6 +58,7 @@ export function buildSupplyObservationProvenance(row: SupplyProvenanceSource): S
       ? observedAt
       : null,
     supplyChainGuard,
+    ...(missingLegs.data ? { supplyMissingLegs: missingLegs.data } : {}),
   };
 }
 

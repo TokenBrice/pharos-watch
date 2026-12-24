@@ -202,11 +202,11 @@
           "controlRef": "etherlink:0x1bb0b2666edd827f74b558136fdbe69e4ecec5fd",
           "question": "What independent MPC quorum, signer-independence and key-recovery evidence governs this EOA's native mint/admin and ProxyAdmin-owner powers? The issuer's MPC claim is not an independently established signing threshold.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Pharos calibration v2 2026-10-03 (Refine01)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             { "label": "Issuer MPC and administration disclosure", "url": "https://stablemintpublicdocs.blob.core.windows.net/docs/StableMint_Whitepaper_USD.html" },
-            { "label": "Pinned Etherlink native observations", "url": "https://node.mainnet.etherlink.com" }
+            { "label": "Etherlink block 61167431, 2026-12-24T11:19:23Z, two RPC operators: still owner, default admin, DEFAULT_ADMIN_ROLE, MINTER_ROLE, BURNER_ROLE, BLACKLIST_ROLE, WHITELIST_ROLE, ProxyAdmin owner; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.", "url": "https://explorer.etherlink.com/block/61167431" }
           ]
         }
       ]

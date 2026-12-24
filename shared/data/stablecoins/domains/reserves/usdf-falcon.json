@@ -189,7 +189,7 @@
     "confidence": "probable",
     "sources": [
       {
-        "label": "Falcon transparency API (per-venue custody breakdown)",
+        "label": "Falcon transparency API (custody labels and reserve venues, snapshot 2026-12-24T10:03:02Z)",
         "url": "https://api.falcon.finance/api/v1/transparency"
       },
       {
@@ -201,7 +201,7 @@
         "url": "https://app.falcon.finance/transparency"
       }
     ],
-    "uncertainty": "The 2026-07-20 review recorded provider shares of 95.4% for Falcon-controlled multisig wallets, 2.5% for Ceffu and 2% for Fireblocks; these are historical review values, not current allocations. The issuer API's 2026-09-30 snapshot reports per-asset ceffu, multisig and fireblocks balance labels, additional reserve venue labels, and an empty venues object, without establishing current legal custody-provider shares. Falcon names Fireblocks and Ceffu for MPC custody and off-exchange settlement, but the reviewed sources do not establish current account-level segregation, insolvency treatment or signer structure. Assets remain actively deployed into trading and yield strategies; no protective custody-field upgrade is inferred.",
+    "uncertainty": "The 2026-07-20 review recorded provider shares of 95.4% for Falcon-controlled multisig wallets, 2.5% for Ceffu and 2% for Fireblocks; these are historical review values, not current allocations. The issuer API snapshot of 2026-12-24T10:03:02Z reports $1,593.77M of assets. Its per-asset table labels 98.5% of them as multisig, 1.1% as Ceffu and 0.5% as Fireblocks. In the same response the reserve table puts $1,568.98M of Bitcoin assets under a venue called \"chainup\" and none under any other venue. The Bitcoin assets include $1,007.24M labelled BTC, $371.74M MBTC and $158.54M ENZOBTC. The two tables do not agree on who holds the Bitcoin, so the holder is recorded as unknown. Falcon names Fireblocks and Ceffu for MPC custody and off-exchange settlement, but the reviewed sources do not establish current account-level segregation, insolvency treatment or signer structure. Assets remain actively deployed into trading and yield strategies; no protective custody-field upgrade is inferred.",
     "knownUnknownExposurePct": 0
   }
 }

@@ -58,13 +58,15 @@ describe("handleBackfillMintBurnPrices", () => {
     });
   });
 
-  it("requires an explicit confirmation token before mutation", async () => {
-    const path = "/api/backfill-mint-burn-prices?dry-run=false";
-    const response = await handleBackfillMintBurnPrices({ db, url: makeApiUrl(path), trustedAdmin: true, request: makeApiRequest(path, { adminKey: "secret" }) });
+  it.each([
+    ["requires an explicit confirmation token before mutation", "/api/backfill-mint-burn-prices?dry-run=false", "confirm=historical-mint-prices", () => ({ adminKey: "secret" })],
+    ["rejects confirmed mutation when the idempotency key exceeds the replay-protected length", "/api/backfill-mint-burn-prices?dry-run=false&confirm=historical-mint-prices&bookmark=bookmark-123", "1 to 128 characters", () => ({ adminKey: "secret", headers: { "Idempotency-Key": "x".repeat(129) } })],
+  ] as const)("%s", async (_title, path, error, requestInit) => {
+    const response = await handleBackfillMintBurnPrices({ db, url: makeApiUrl(path), trustedAdmin: true, request: makeApiRequest(path, requestInit()) });
 
     expect(repairHistoricalMintBurnPrices).not.toHaveBeenCalled();
     expect(await readJsonResponse(response, 400)).toMatchObject({
-      error: expect.stringContaining("confirm=historical-mint-prices"),
+      error: expect.stringContaining(error),
     });
   });
 
@@ -84,17 +86,6 @@ describe("handleBackfillMintBurnPrices", () => {
         timeTravelBookmark: "bookmark-123",
       }),
     );
-  });
-
-  it("rejects confirmed mutation when the idempotency key exceeds the replay-protected length", async () => {
-    const path =
-      "/api/backfill-mint-burn-prices?dry-run=false&confirm=historical-mint-prices&bookmark=bookmark-123";
-    const response = await handleBackfillMintBurnPrices({ db, url: makeApiUrl(path), trustedAdmin: true, request: makeApiRequest(path, { adminKey: "secret", headers: { "Idempotency-Key": "x".repeat(129) } }) });
-
-    expect(repairHistoricalMintBurnPrices).not.toHaveBeenCalled();
-    expect(await readJsonResponse(response, 400)).toMatchObject({
-      error: expect.stringContaining("1 to 128 characters"),
-    });
   });
 
   it("rejects an unbounded limit", async () => {

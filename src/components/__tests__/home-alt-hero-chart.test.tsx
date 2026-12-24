@@ -209,29 +209,19 @@ describe("dated hero history preview", () => {
 afterEach(() => { vi.clearAllMocks(); });
 
 describe("HomeAltHeroLiveChart", () => {
-  it("settles an empty live history into the neutral placeholder", () => {
+  it.each([
+    ["settles an empty live history into the neutral placeholder", () => screen.getByText("Updating"), () => screen.queryByTestId("hero-chart"), []],
+    ["keeps the live chart when the read carries rows", () => screen.getByTestId("hero-chart"), () => screen.queryByText("Updating"), [{ ts: 1, total: 1, usdt: null, usdc: null, sky: null, others: null }]],
+  ] as const)("%s", (_title, shown, hidden, rows) => {
     useHomepageHistoryMock.mockReturnValue({
-      data: { rows: [] },
+      data: { rows },
       error: null,
       isLoading: false,
     });
 
     render(<HomeAltHeroLiveChart nowMs={Date.now()} />);
 
-    expect(screen.getByText("Updating")).toBeTruthy();
-    expect(screen.queryByTestId("hero-chart")).toBeNull();
-  });
-
-  it("keeps the live chart when the read carries rows", () => {
-    useHomepageHistoryMock.mockReturnValue({
-      data: { rows: [{ ts: 1, total: 1, usdt: null, usdc: null, sky: null, others: null }] },
-      error: null,
-      isLoading: false,
-    });
-
-    render(<HomeAltHeroLiveChart nowMs={Date.now()} />);
-
-    expect(screen.getByTestId("hero-chart")).toBeTruthy();
-    expect(screen.queryByText("Updating")).toBeNull();
+    expect(shown()).toBeTruthy();
+    expect(hidden()).toBeNull();
   });
 });

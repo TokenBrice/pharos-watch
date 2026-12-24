@@ -138,6 +138,10 @@ async function confirmSelection(db: D1Database, message: V9ContinuationMessage) 
     .bind(V9_PUBLIC_MATERIALIZATION_CACHE_KEY).first()).toEqual({ generation });
 }
 
+const queueOptions = () => ({
+  workerVersion: V9_QUEUE_TEST_WORKER_VERSION, deadlineMs: Date.now() + 60_000,
+});
+
 describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
   it.each(["eval", "commit"])("retries an unreadable DEX generation during %s without losing the capture", async (stage) => {
     const { db } = fixtures.open();
@@ -259,7 +263,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
 
   it("rejects pending reserve evidence hashes in monolithic compilation, Seed and Eval", async () => {
     const { db } = fixtures.open();
-    const id = "usdfr-forest-road";
+    const id = "lusd-liquity";
     const input = makePublishableV9Input(createNativeSafetyScoreV9CohortInput([id]));
     const clockSec = input.clockSec;
     const fixedInput = withNormalizedV9JournalProjections({
@@ -283,9 +287,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     await writeV9EvalChunk(db, {
       fence: seedFence, runId: first.runId, chunkKind: "run_context", chunkIndex: 1, quarantineEpoch: 0, value: { schemaVersion: 1, fixedInput }, createdAt: clockSec,
     });
-    await expect(runChunkedV9EvalStep(db, (await loadV9EvalRun(db, first.runId))!, "test:pending", {
-      workerVersion: V9_QUEUE_TEST_WORKER_VERSION, deadlineMs: Date.now() + 60_000,
-    })).rejects.toThrow(message);
+    await expect(runChunkedV9EvalStep(db, (await loadV9EvalRun(db, first.runId))!, "test:pending", queueOptions())).rejects.toThrow(message);
 
     // Eval slice admission rejects extension registry fingerprint mismatch and preserves cohort asset indices.
     const two = makePublishableV9Input(createNativeSafetyScoreV9CohortInput(["usdc-circle", "usdt-tether"]));
@@ -371,6 +373,8 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     )).toMatchObject({ chunks: [["root-a"], ["scc-1", "scc-2"], ["leaf-b"]], exportedUpstreamsByChunk: [["root-a"], ["scc-1"], []], requiredPriorChunksByChunk: [[], [0], [1]] });
     expect(() => partitionV9DependencyChunks({ topologicalOrder: ["a", "b"], cyclicComponents: [], serialPaths: [{ assetId: "a", upstreamAssetId: "b" }], basketPaths: [], exitPaths: [], controlPaths: [], oracleNavPaths: [] } as never, new Map(), 1)).toThrow(/topological order/);
     expect(() => partitionV9DependencyChunks({} as never, new Map(), 71)).toThrow(/Invalid V9 maxChunkAssets/);
+    expect(() => partitionV9DependencyChunks({ topologicalOrder: [], cyclicComponents: [] } as never, new Map())).toThrow(/at least one asset/);
+    await expect(seedChunkedV9Evaluation({ workerVersion: " " } as never)).rejects.toThrow(/non-empty workerVersion/);
     expect(await resumeActiveChunkedV9Evaluation({ db: chunk.db, sourceInvocationId: "test:idle", options: { workerVersion: V9_QUEUE_TEST_WORKER_VERSION, deadlineMs: Date.now() + 60_000 } })).toBeNull();
   }, 45_000);
 
@@ -605,16 +609,12 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
       runId: run.run_id, chunkKind: "chunk_summary", chunkIndex: 0, quarantineEpoch: run.quarantine_epoch,
       value: badSummary, createdAt: COHORT_INPUT.clockSec, fence: commitFence,
     });
-    await expect(runChunkedV9CommitStep(fBad.db, run, "test:bad-summary", {
-      workerVersion: V9_QUEUE_TEST_WORKER_VERSION, deadlineMs: Date.now() + 60_000,
-    })).rejects.toThrow(/expected array openEvidenceAssets/);
+    await expect(runChunkedV9CommitStep(fBad.db, run, "test:bad-summary", queueOptions())).rejects.toThrow(/expected array openEvidenceAssets/);
     await writeV9EvalChunk(fBad.db, {
       runId: run.run_id, chunkKind: "chunk_summary", chunkIndex: 0, quarantineEpoch: run.quarantine_epoch,
       value: { ...badSummary, openEvidenceAssets: [], commonModeResults: "not-an-array" }, createdAt: COHORT_INPUT.clockSec, fence: commitFence,
     });
-    await expect(runChunkedV9CommitStep(fBad.db, run, "test:bad-summary-2", {
-      workerVersion: V9_QUEUE_TEST_WORKER_VERSION, deadlineMs: Date.now() + 60_000,
-    })).rejects.toThrow(/expected array commonModeResults/);
+    await expect(runChunkedV9CommitStep(fBad.db, run, "test:bad-summary-2", queueOptions())).rejects.toThrow(/expected array commonModeResults/);
 
     const commitCtx = (await readV9EvalChunk<Record<string, unknown>>(fBad.db, {
       runId: run.run_id, chunkKind: "run_context", chunkIndex: 2, quarantineEpoch: run.quarantine_epoch,
@@ -624,15 +624,11 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
       runId: run.run_id, chunkKind: "run_context", chunkIndex: 2, quarantineEpoch: run.quarantine_epoch,
       value: { ...commitCtx, expiredRoutes: { ...expiredRoutes, clockSec: undefined } }, createdAt: COHORT_INPUT.clockSec, fence: commitFence,
     });
-    await expect(runChunkedV9CommitStep(fBad.db, run, "test:bad-expired-clock", {
-      workerVersion: V9_QUEUE_TEST_WORKER_VERSION, deadlineMs: Date.now() + 60_000,
-    })).rejects.toThrow(/expected finite number clockSec/);
+    await expect(runChunkedV9CommitStep(fBad.db, run, "test:bad-expired-clock", queueOptions())).rejects.toThrow(/expected finite number clockSec/);
     await writeV9EvalChunk(fBad.db, {
       runId: run.run_id, chunkKind: "run_context", chunkIndex: 2, quarantineEpoch: run.quarantine_epoch,
       value: { ...commitCtx, expiredRoutes: { ...expiredRoutes, dexGenerationId: 42 } }, createdAt: COHORT_INPUT.clockSec, fence: commitFence,
     });
-    await expect(runChunkedV9CommitStep(fBad.db, run, "test:bad-expired-gen", {
-      workerVersion: V9_QUEUE_TEST_WORKER_VERSION, deadlineMs: Date.now() + 60_000,
-    })).rejects.toThrow(/expected string dexGenerationId/);
+    await expect(runChunkedV9CommitStep(fBad.db, run, "test:bad-expired-gen", queueOptions())).rejects.toThrow(/expected string dexGenerationId/);
   }, 45_000);
 });

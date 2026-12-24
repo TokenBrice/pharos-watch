@@ -4,7 +4,7 @@
     {
       "sourceKey": "brla-independent-assurance:brla:itau-unibanco-cash",
       "name": "Banco Itaú Unibanco S.A.",
-      "pct": 70.78912995,
+      "pct": 96.44612527,
       "risk": "very-low",
       "assetClass": "cash",
       "issuerOrObligor": "Banco Itaú Unibanco S.A.",
@@ -14,7 +14,7 @@
     {
       "sourceKey": "brla-independent-assurance:brla:woovi-cash",
       "name": "Woovi Instituição de Pagamento Ltda",
-      "pct": 25.51369233,
+      "pct": 1.86412369,
       "risk": "very-low",
       "assetClass": "cash",
       "issuerOrObligor": "Woovi Instituição de Pagamento Ltda",
@@ -24,7 +24,7 @@
     {
       "sourceKey": "brla-independent-assurance:brla:xp-investimentos-cash",
       "name": "XP Investimentos CCTVM S.A.",
-      "pct": 2.99419887,
+      "pct": 1.51198928,
       "risk": "very-low",
       "assetClass": "cash",
       "issuerOrObligor": "XP Investimentos CCTVM S.A.",
@@ -34,7 +34,7 @@
     {
       "sourceKey": "brla-independent-assurance:brla:stark-bank-cash",
       "name": "Stark Bank S.A.",
-      "pct": 0.52462239,
+      "pct": 0.1777573,
       "risk": "very-low",
       "assetClass": "cash",
       "issuerOrObligor": "Stark Bank S.A.",
@@ -44,7 +44,7 @@
     {
       "sourceKey": "brla-independent-assurance:brla:btg-pactual-cash",
       "name": "Banco BTG Pactual S.A.",
-      "pct": 0.17835646,
+      "pct": 0.00000447,
       "risk": "very-low",
       "assetClass": "cash",
       "issuerOrObligor": "Banco BTG Pactual S.A.",
@@ -53,22 +53,22 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-20",
-    "reviewer": "Pharos reserve-feed source review 2026-11-20",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "UHY BRLA Transparency Report, October 31, 2026",
-        "url": "https://brladigital.notion.site/BRLA-Transparency-Page-238ba143aa2f4338902ee91ebe50298a#41a7f28f-0ae4-80a0-a0ae-ecf0f8b6ab4b"
+        "label": "UHY BRLA Transparency Report, November 30, 2026",
+        "url": "https://brladigital.notion.site/BRLA-Transparency-Page-238ba143aa2f4338902ee91ebe50298a#43e7f28f-0ae4-81de-bd97-db568807e754"
       },
       {
         "label": "BRLA transparency archive",
         "url": "https://brladigital.notion.site/BRLA-Transparency-Page-238ba143aa2f4338902ee91ebe50298a"
       }
     ],
-    "rationale": "UHY's November 16 reasonable-assurance report applies NBC TO 3000/ISAE 3000 to management's assertion that BRL reserve assets covered BRLA in circulation as of October 31, 2026 at 11:59:59 PM UTC. UHY issued an unmodified opinion. The October schedule itemizes BRL 181,324,465.25 in cash and equivalents across Stark Bank, Woovi, BTG Pactual, Itaú Unibanco and XP Investimentos. The five balances sum to the reported asset total, which consists entirely of cash and equivalents. The schedule omits a separate repurchase-agreement balance. Four chain balances sum exactly to 174,122,944.01 BRLA in circulation across Polygon, Moonbeam, Celo and Gnosis.",
-    "compositionBasis": "UHY reasonable-assurance examination of Avenia's BRLA Transparency Report as of October 31, 2026",
-    "compositionAsOf": "2026-10-31",
+    "rationale": "UHY's reasonable-assurance report dated December 16, 2026 applies NBC TO 3000/ISAE 3000 to management's assertion that BRL reserve assets covered BRLA in circulation at November 30, 2026, 21:00 Brasilia time. UHY issued an unmodified opinion. The schedule lists BRL 353,147,884.39 of cash and equivalents: Itaú Unibanco 340,597,450.97, Woovi 6,583,113.36, XP Investimentos 5,339,558.16, Stark Bank 627,746.13 and BTG Pactual 15.77. The five balances sum to the reported total, and 96.45% of it sits at Itaú Unibanco. Nine chain balances sum to 297,643,453.30 BRLA in circulation: Celo 275,724,338.23, Polygon 18,360,383.69, Gnosis 2,961,184.26, Base 427,353.08, BNB Smart Chain 87,323.94, Tempo 50,100.00, Ethereum 32,668.12, Arc 100.99 and Avalanche 0.99. Moonbeam, listed in October, no longer appears.",
+    "compositionBasis": "UHY reasonable-assurance examination of Avenia's BRLA Transparency Report as of November 30, 2026",
+    "compositionAsOf": "2026-11-30",
     "scope": "full-composition",
     "knownUnknownExposure": "The report identifies the full scheduled reserve category and names its five institutions. Reserve-account legal safeguards remain undisclosed.",
     "knownUnknownExposurePct": 0,
@@ -76,35 +76,35 @@
       {
         "reserveIndex": 0,
         "reserveName": "Banco Itaú Unibanco S.A.",
-        "pct": 70.78912995,
+        "pct": 96.44612527,
         "disposition": "untracked-exogenous-asset",
         "rationale": "This BRL cash and cash-equivalent balance is an exogenous reserve asset."
       },
       {
         "reserveIndex": 1,
         "reserveName": "Woovi Instituição de Pagamento Ltda",
-        "pct": 25.51369233,
+        "pct": 1.86412369,
         "disposition": "untracked-exogenous-asset",
         "rationale": "This BRL cash and cash-equivalent balance is an exogenous reserve asset."
       },
       {
         "reserveIndex": 2,
         "reserveName": "XP Investimentos CCTVM S.A.",
-        "pct": 2.99419887,
+        "pct": 1.51198928,
         "disposition": "untracked-exogenous-asset",
         "rationale": "This BRL cash and cash-equivalent balance is an exogenous reserve asset."
       },
       {
         "reserveIndex": 3,
         "reserveName": "Stark Bank S.A.",
-        "pct": 0.52462239,
+        "pct": 0.1777573,
         "disposition": "untracked-exogenous-asset",
         "rationale": "This BRL cash and cash-equivalent balance is an exogenous reserve asset."
       },
       {
         "reserveIndex": 4,
         "reserveName": "Banco BTG Pactual S.A.",
-        "pct": 0.17835646,
+        "pct": 0.00000447,
         "disposition": "untracked-exogenous-asset",
         "rationale": "This BRL cash and cash-equivalent balance is an exogenous reserve asset."
       }

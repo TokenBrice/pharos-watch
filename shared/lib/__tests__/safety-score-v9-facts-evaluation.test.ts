@@ -862,7 +862,7 @@ describe("Safety Score v9 fact evaluation", () => {
   });
 
   it("keeps a shared upgrade-control ceiling adverse when one member is bounded-unknown", () => {
-    const run = (boundedUnknownAssetId: string | null) => {
+    const run = (boundedUnknownAssetId: string | null, controllerAssetId?: string) => {
       const input = coreFixture();
       const assets = input.assets as unknown as V9AssetFactsV2[];
       const controlTemplate = structuredClone(assets[0]!.controls.find((c) => c.controlKey === "control:admin")!);
@@ -884,6 +884,7 @@ describe("Safety Score v9 fact evaluation", () => {
         }
         asset.controls.push({
           ...controlTemplate, controlKey, deploymentKey, status, failureDomains: [sharedDomain],
+          ...(controllerAssetId ? { controllerAssetId } : {}),
           ...(isBounded ? {
             authority: { authorityKey: `programdata:${asset.assetId}`, model: "unknown" as const, threshold: null },
             capSemantics: { kind: "unknown" as const, bound: null }, claimImpairment: "unknown" as const,
@@ -894,6 +895,9 @@ describe("Safety Score v9 fact evaluation", () => {
       }
       return evalInput(input);
     };
+
+    const attributed = run(null, "alpha");
+    expect(["alpha", "beta"].map((id) => depSignal(attributed, id, "upgrade-control:platform:fixture")?.severity)).toEqual(["low", "high"]);
 
     const allKnown = run(null);
     const degraded = run("gamma");
@@ -1005,6 +1009,46 @@ describe("Safety Score v9 fact evaluation", () => {
       routes: [{ controlKey: "control:missing-bridge", tier: "external-validated-network" }],
     };
     expect(() => compileNativeV3FactSet(input)).toThrow(/review references unknown control control:missing-bridge/);
+  });
+
+  it("keeps a known bridge weakness priced when only its incident clearance is missing", () => {
+    type Control = V9AssetFactsV2["controls"][number];
+    const run = (gaps?: Partial<Control>, route: { lapsedReview?: true; upperBound?: true } = {}) => {
+      const input = coreFixture();
+      const asset = input.assets[0]! as unknown as V9AssetFactsV2;
+      asset.dependencies.edges = [];
+      const control: Control = { ...bridgeControl(asset, "elm", 0.4, "bridge:elm"), economicLossScope: "deployment" };
+      if (gaps) {
+        const gap = createV9FactGapV3({
+          gapId: "alpha:gap:elm", reasonCode: "unresolved-control-identity", ownerDomain: "control", policyRuleId: "v9.control.review",
+          observationState: "bounded-unknown", responsibility: "unresearched", evidenceRefIds: ["evidence:base"],
+          path: { kind: "deployment-control", deploymentKey: control.deploymentKey, controlKey: control.controlKey }, message: "Incident history is unreviewed.",
+        });
+        asset.gaps.push(gap);
+        asset.controlStatus = reqStatus(gap.policyRuleId, "bounded-unknown", [gap.gapId]);
+        Object.assign(control, { incidentState: "unknown", status: asset.controlStatus }, gaps);
+      }
+      asset.controls.push(control);
+      asset.economicControlReview.bridge = {
+        status: knownStatus("evidence:base", "control.bridge.review"),
+        routes: [{ controlKey: control.controlKey, tier: "external-lock-mint", ...(route.lapsedReview && { lapsedReview: true }) }],
+      };
+      Object.assign(asset.supply, {
+        selectedBridgeRoutes: [{ ...bridgeSupplyRow(control.deploymentKey, 0.4), ...(route.upperBound && { evidenceKind: "upper-bound" }) }, bridgeSupplyRow("ethereum:native", 0.6)],
+        selectedRouteSupplyShare: 1, unknownRouteSupplyShare: 0, unreviewedRouteSupplyShare: 0,
+      });
+      const { scoreInput, trace } = evalInputAsset(input);
+      return { score: trace.preCapScore!, basis: scoreInput.pillars.control.structuralSignals.find((s) => s.kind === "material-bridge")?.responsibility };
+    };
+    const cleared = run();
+    expect(cleared.basis).toBe("measured-adverse");
+    expect(run({})).toEqual(cleared);
+    for (const [gaps, route] of [
+      [{ capSemantics: { kind: "unknown", bound: null } }], [{ claimImpairment: "unknown" }], [{ scopedQuestionFresh: true }],
+      [{ authority: { authorityKey: "elm", model: "unknown", threshold: null } }], [{}, { lapsedReview: true }], [{}, { upperBound: true }],
+    ] as [Partial<Control>, { lapsedReview?: true; upperBound?: true }?][]) {
+      expect(run(gaps, route).basis, JSON.stringify([gaps, route])).toBe("integration-missing");
+    }
   });
 
   it("does not turn pillar or diagnostic reasons into a global limited-evidence cap", () => {

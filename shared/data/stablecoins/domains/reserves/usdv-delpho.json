@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "USDC (Stablecoin Vault + PSM)",
-      "pct": 72.7,
+      "pct": 95.92,
       "risk": "low",
       "coinId": "usdc-circle",
       "depType": "collateral",
@@ -19,7 +19,7 @@
     },
     {
       "name": "kHYPE (Kinetiq Staked HYPE)",
-      "pct": 22.9,
+      "pct": 3.72,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Kinetiq Protocol on HyperEVM (held in Delpho HYPE/kHYPE Vault)",
@@ -33,10 +33,10 @@
     },
     {
       "name": "WHYPE (Wrapped HYPE)",
-      "pct": 4.3,
+      "pct": 0.11,
       "risk": "high",
       "assetClass": "cryptoasset",
-      "issuerOrObligor": "Hyperliquid native HYPE wrapper (held in Delpho HYPE/kHYPE Vault)",
+      "issuerOrObligor": "Hyperliquid native HYPE wrapper (held in Delpho Stablecoin Vault)",
       "riskFactors": [
         "market",
         "smart-contract",
@@ -46,7 +46,7 @@
     },
     {
       "name": "USDT0 (Stablecoin Vault)",
-      "pct": 0.1,
+      "pct": 0.25,
       "risk": "low",
       "coinId": "usdt-tether",
       "depType": "collateral",
@@ -62,8 +62,8 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-27",
-    "reviewer": "Wave 1A HyperEVM addition review 2026-11-27",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Claude reserve review 2026-12-24 (#2816)",
     "confidence": "verified",
     "sources": [
       {
@@ -87,28 +87,32 @@
         "url": "https://hyperevmscan.io/address/0x4f5cdd08efdcf0e9a09e0ed10849f1102b17882d"
       },
       {
-        "label": "Pinned HyperEVM JSON-RPC read at block 52378604 (2026-11-27T10:55:54Z)",
-        "url": "https://rpc.hyperliquid.xyz/evm"
+        "label": "Delpho Stablecoin market borrower list, 24 borrowers (HyperEVM block 54759075)",
+        "url": "https://hyperevmscan.io/address/0xc9e29dBe851Ff1715F31d3715905B87009FcD864"
+      },
+      {
+        "label": "Delpho HYPE/kHYPE market borrower list, 1 borrower (HyperEVM block 54759075)",
+        "url": "https://hyperevmscan.io/address/0x1626E9E0ba9368e6ac1AC0b7d69cEeA3007B3916"
       }
     ],
-    "rationale": "At HyperEVM block 52378604 (2026-11-27T10:55:54Z, hash 0xa9b0c1ba9f6c84d8631f39ebaf8481da888d018971d5992b2416b2a3a00c4b00), USDV totalSupply() was 364,591.267813 USDV against $557,802.57 in measured collateral, of which $151,587.91 of HYPE/kHYPE Vault deposits backed no USDV because that market had no borrowers; excluding them leaves about $406,215 (~111.4% of supply) across the Stablecoin Vault (300,895.928332 USDC = $300,857.41 and 501.380526 USDT0 = $500.76 plus negligible residual WHYPE/kHYPE), the USDC PSM (104,727.579629 USDC total: 20,862.887243 idle EVM buffer plus 83,864.692386 deployed to its HyperCore executor against 104,715.460475 USDV PSM liabilities; USDT0 PSM liabilities were zero), and the HYPE/kHYPE Vault (1,883.330409 kHYPE = $127,807.43 and 360.628722 WHYPE = $23,780.48 valued at live Chainlink answers). Because vault and PSM collateral is deployed via CoreWriter into HyperCore strategy executors rather than held as static ERC-20 balances on HyperEVM adapters, Pharos uses curated-validated with live HyperEVM totalSupply() checks rather than evm-branch-balances.",
-    "compositionBasis": "Pinned HyperEVM totalCollateral() and PSM balance accounting valued via Delpho's on-chain Chainlink feeds at block 52378604 (2026-11-27T10:55:54Z)",
-    "compositionAsOf": "2026-11-27",
+    "rationale": "Two RPC operators agree on every read at HyperEVM block 54759075 (2026-12-24 13:24 UTC, hash 0x04ded21e). USDV supply was 119,492.626666. It equals, to the last unit, 94,920.080915 USDV issued by the USDC peg module, 21,572.545751 USDV owed by the 24 Stablecoin market borrowers and 3,000 USDV owed by the one HYPE/kHYPE market borrower. Only collateral that stands behind this USDV is counted: 94,932.31 USDC in the peg module (10,380.06 idle, 687.56 waiting and 83,864.69 deployed to HyperCore), and the borrowers' own deposits of 31,937.07 USDC, 328.05 USDT0, 69.00 kHYPE and 2.08 WHYPE. At Delpho's oracle prices that is $132,233, or 110.7% of supply. About $124,400 of other HYPE and kHYPE deposits in the HYPE/kHYPE Vault belong to depositors without debt and back no USDV, so they are left out. Vault and peg-module collateral is deployed into HyperCore executors, so Pharos keeps a reviewed composition with live supply checks instead of reading token balances.",
+    "compositionBasis": "Borrower-by-borrower collateral with open USDV debt plus peg-module USDC, valued at Delpho's on-chain oracle prices at HyperEVM block 54759075",
+    "compositionAsOf": "2026-12-24",
     "scope": "full-composition",
-    "knownUnknownExposure": "All four collateral types and amounts are read directly from Delpho's on-chain vault and PSM accounting contracts; real-time HyperCore perpetual margin PnL and executor position state outside EVM vault accounting are not independently verified by a third-party auditor.",
+    "knownUnknownExposure": "Every borrower with debt and the peg module are read from Delpho's on-chain accounting. HyperCore margin results and executor positions outside that accounting are not checked by an independent auditor.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
         "reserveIndex": 1,
         "reserveName": "kHYPE (Kinetiq Staked HYPE)",
-        "pct": 22.9,
+        "pct": 3.72,
         "disposition": "untracked-exogenous-asset",
         "rationale": "kHYPE is a volatile liquid-staking token for HYPE issued by Kinetiq Protocol, not a stablecoin tracked in the Pharos catalog."
       },
       {
         "reserveIndex": 2,
         "reserveName": "WHYPE (Wrapped HYPE)",
-        "pct": 4.3,
+        "pct": 0.11,
         "disposition": "untracked-exogenous-asset",
         "rationale": "WHYPE is the wrapped native gas token of Hyperliquid L1, not a stablecoin tracked in the Pharos catalog."
       }

@@ -6,38 +6,43 @@ import { canonicalSorobanTokenId } from "@shared/lib/dex-soroban-identity";
 import { API_ORIGIN } from "@shared/lib/runtime-origins";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { isRecord } from "@shared/lib/type-guards";
+import { isCoinSupplyTvlSource } from "@shared/lib/yield-opportunity-risk";
 import { StablecoinDataOutputSchema } from "@shared/types/supply";
 import { YieldRankingsResponseSchema } from "@shared/types/yield";
 import { z } from "zod";
 import { CliUsageError, parseStrictCliArgs, runDirectCli, writeFileResolved } from "../lib/cli-args.mjs";
+import { compareControls, differenceKey, type ControlledCoin } from "../lib/registry-control-drift";
 import { REGISTRY_DRIFT_ACCEPTED, type RegistryDriftAcceptance } from "../lib/registry-drift-accepted";
 
-const CHECKS = ["deployments", "supply", "yield", "untracked-supply", "links"] as const;
+const CHECKS = ["deployments", "supply", "yield", "untracked-supply", "controls", "links"] as const;
 export type RegistryDriftCheck = (typeof CHECKS)[number];
 
 /** CoinGecko supply may differ from ours by this share before it is reported. */
 const SUPPLY_BAND = 0.1;
-/** A source that pays every holder should hold a comparable amount to the coin's own supply. */
+/** A coin that earns the yield itself publishes its whole supply as the source's size. The two reads may be hours apart. */
 const YIELD_TVL_RATIO = { min: 0.2, max: 5 } as const;
 const UNTRACKED_MIN_USD = 5_000_000;
 const COINGECKO_API = "https://api.coingecko.com/api/v3";
 const DEFILLAMA_LIST = "https://stablecoins.llama.fi/stablecoins?includePrices=true";
 const REQUEST_HEADERS = { Accept: "application/json", "User-Agent": "registry-drift-check/1" };
 
-export interface Finding { key: string; text: string; /** Carried over from the open issue, not confirmed by this run. */ kept?: true }
-interface Comparison {
+export interface Finding { key: string; text: string; /** CoinGecko's supply divided by ours. */ ratio?: number; /** Carried over from the open issue, not confirmed by this run. */ kept?: true }
+export interface Comparison {
   compared: number;
   note?: string;
   findings: Finding[];
   /** True for a finding key, or the coin id before its colon, that this run could not judge. */
   unread?: (subject: string) => boolean;
+  /** True when too little was read for a result without findings to count as clean. */
+  mostlyUnread?: boolean;
 }
-export interface Section extends Omit<Comparison, "unread"> { check: RegistryDriftCheck; accepted: number; unavailable?: string }
+export interface Section extends Omit<Comparison, "unread" | "mostlyUnread"> { check: RegistryDriftCheck; accepted: number; unavailable?: string }
 
 export interface RegistryCoin {
   id: string;
   symbol: string;
   status?: string;
+  flags?: { yieldBearing?: boolean };
   geckoId?: string;
   llamaId?: string;
   contracts?: readonly { chain: string; address: string }[];
@@ -103,10 +108,9 @@ export function compareDeployments(coins: readonly RegistryCoin[], list: unknown
     for (const [platform, address] of Object.entries(rows)) {
       if (typeof address !== "string" || !address) continue;
       const chain = chainByPlatform.get(platform) ?? null;
-      const known = chain === null
-        ? contracts.some((row) => row.address.toLowerCase() === address.toLowerCase())
-        : contracts.some((row) => row.chain === chain && addressKey(chain, row.address, coin.symbol) === addressKey(chain, address, coin.symbol));
-      if (!known) findings.push({ key: `${coin.id}:${platform}`, text: `CoinGecko lists ${address}` });
+      const normalized = (value: string) => chain === null ? value.toLowerCase() : addressKey(chain, value, coin.symbol);
+      const known = contracts.some((row) => (chain === null || row.chain === chain) && normalized(row.address) === normalized(address));
+      if (!known) findings.push({ key: differenceKey(`${coin.id}:${platform}`, normalized(address)), text: `CoinGecko lists ${address}` });
     }
   }
   return {
@@ -145,7 +149,7 @@ export function compareSupply(coins: readonly RegistryCoin[], published: readonl
   let missing = 0;
   for (const coin of coins) {
     const native = nativeById.has(coin.id) ? nativeById.get(coin.id) : null;
-    if (!isActive(coin) || !coin.geckoId || native === undefined) continue;
+    if (!isActive(coin) || !coin.geckoId) continue;
     const other = reported.get(coin.geckoId);
     if (!native || !other) {
       unread.add(coin.id);
@@ -154,24 +158,28 @@ export function compareSupply(coins: readonly RegistryCoin[], published: readonl
     }
     compared += 1;
     if (Math.abs(other / native - 1) > SUPPLY_BAND) {
-      findings.push({ key: coin.id, text: `published ${amount(native)} tokens from chain, CoinGecko ${amount(other)}` });
+      findings.push({ key: coin.id, ratio: other / native, text: `published ${amount(native)} tokens from chain, CoinGecko ${amount(other)}` });
     }
   }
   return { compared, note: missing ? `${missing} coins have no CoinGecko supply` : undefined, findings, unread: (id) => unread.has(id) };
 }
 
-export function compareYieldSources(rankings: unknown, published: readonly PublishedCoin[]): Comparison {
+export function compareYieldSources(coins: readonly RegistryCoin[], rankings: unknown, published: readonly PublishedCoin[]): Comparison {
   if (!isRecord(rankings) || !isRecord(rankings._meta)) throw new Error("yield-rankings-invalid");
   if (rankings._meta.status !== "fresh") throw new Error(`yield-rankings-${String(rankings._meta.status)}`);
-  const { id, sourceTvlUsd, sourceRole } = YieldRankingsResponseSchema.shape.rankings.element.shape;
-  const rows = z.array(z.object({ id, sourceTvlUsd, sourceRole })).min(1).parse(rankings.rankings);
+  const { id, sourceTvlUsd, sourceRole, yieldType, dataSource } = YieldRankingsResponseSchema.shape.rankings.element.shape;
+  const provenance = z.object({ sourceKey: z.string() }).nullish();
+  const rows = z.array(z.object({ id, sourceTvlUsd, sourceRole, yieldType, dataSource, provenance })).min(1).parse(rankings.rankings);
   const usdById = new Map(published.map((row) => [row.id, row.usd]));
+  const flagsById = new Map(coins.map((coin) => [coin.id, { flags: coin.flags ?? {} }]));
   const findings: Finding[] = [];
   const judged = new Set<string>();
   let compared = 0;
   for (const row of rows) {
     const supply = usdById.get(row.id);
     if (row.sourceRole !== "canonical-holder" || row.sourceTvlUsd === null || !supply) continue;
+    // A separate deposit such as BOLD's stability pool keeps its own size, which says nothing about the coin's supply.
+    if (!isCoinSupplyTvlSource(flagsById.get(row.id), { ...row, sourceKey: row.provenance?.sourceKey })) continue;
     judged.add(row.id);
     compared += 1;
     const ratio = row.sourceTvlUsd / supply;
@@ -256,18 +264,25 @@ export async function runSection(
   earlier: readonly Finding[] = [],
 ): Promise<Section> {
   const rows = new Map(accepted.filter((row) => row.check === check).map((row) => [inert(row.key), row]));
-  const hidden = (key: string) => now < Date.parse(rows.get(key)?.expiresAt ?? "");
+  // A reviewed supply gap hides that gap only: a gap of another size or direction is a new finding.
+  const hidden = ({ key, ratio }: Finding) => {
+    const row = rows.get(key);
+    return row !== undefined && now < Date.parse(row.expiresAt)
+      && (row.ratio === undefined || (ratio !== undefined && Math.abs(ratio / row.ratio - 1) <= SUPPLY_BAND));
+  };
   const kept = (unread: (subject: string) => boolean) => earlier
-    .filter(({ key }) => !hidden(key) && (unread(key) || unread(key.split(":")[0]!)))
+    .filter((finding) => !hidden(finding) && (unread(finding.key) || unread(finding.key.split(":")[0]!)))
     .map((finding) => ({ ...finding, kept: true as const }));
   try {
-    const { compared, note, findings: found, unread = () => false } = await read();
+    const { compared, note, findings: found, unread = () => false, mostlyUnread } = await read();
     if (!compared) throw new Error("nothing-compared");
-    const findings = found.map((finding) => ({ key: inert(finding.key), text: inert(finding.text) })).flatMap((finding) => {
+    const findings = found.map((finding) => ({ ...finding, key: inert(finding.key), text: inert(finding.text) })).flatMap((finding) => {
       const row = rows.get(finding.key);
       if (!row) return [finding];
-      return hidden(finding.key) ? [] : [{ ...finding, text: `${finding.text}; accepted until ${row.expiresAt}: ${inert(row.reason)}` }];
+      const bound = row.ratio === undefined ? "" : ` at ${row.ratio} times ours`;
+      return hidden(finding) ? [] : [{ ...finding, text: `${finding.text}; accepted until ${row.expiresAt}${bound}: ${inert(row.reason)}` }];
     });
+    if (mostlyUnread && !findings.length) throw new Error("too-much-unread");
     return { check, compared, note, findings: [...findings, ...kept(unread)], accepted: found.length - findings.length };
   } catch (error) {
     return { check, compared: 0, accepted: 0, findings: kept(() => true), unavailable: inert(error instanceof Error ? error.message : "read-failed") };
@@ -285,6 +300,7 @@ const TITLES: Record<RegistryDriftCheck, string> = {
   supply: "On-chain supply that differs from CoinGecko by more than 10%",
   yield: "Yield sources far from the coin's own supply",
   "untracked-supply": "DefiLlama stablecoins of $5M or more that Pharos does not track",
+  controls: "Proxies, owners and Safes that differ from the recorded controls",
   links: "Dead coin links and notice sources",
 };
 
@@ -323,12 +339,13 @@ async function fetchJson(url: string, headers: Record<string, string> = {}): Pro
 
 async function readRegistryDrift(checks: readonly RegistryDriftCheck[], apiKey: string, openIssue: string): Promise<Section[]> {
   const readLocal = <T>(path: string) => JSON.parse(readFileSync(path, "utf8")) as T;
-  const coins = readLocal<RegistryCoin[]>("shared/data/stablecoins/coins.generated.json");
+  const coins = readLocal<(RegistryCoin & ControlledCoin)[]>("shared/data/stablecoins/coins.generated.json");
   const cemetery = readLocal<CemeteryEntry[]>("shared/data/dead-stablecoins.json");
   const api = (path: string) => {
     if (!apiKey) throw new Error("PHAROS_API_KEY-missing");
     return fetchJson(`${API_ORIGIN}${path}`, { "X-API-Key": apiKey });
   };
+  const earlier = parseDriftFindings(openIssue);
   let publishedRead: Promise<PublishedCoin[]> | undefined;
   const published = () => publishedRead ??= Promise.resolve().then(() => api("/api/stablecoins")).then(readPublishedCoins);
   const readers: Record<RegistryDriftCheck, () => Promise<Comparison>> = {
@@ -341,11 +358,11 @@ async function readRegistryDrift(checks: readonly RegistryDriftCheck[], apiKey: 
       return compareSupply(coins, await published(),
         await fetchJson(`${COINGECKO_API}/coins/markets?vs_currency=usd&per_page=250&ids=${ids.join(",")}`));
     },
-    yield: async () => compareYieldSources(await api("/api/yield-rankings"), await published()),
+    yield: async () => compareYieldSources(coins, await api("/api/yield-rankings"), await published()),
     "untracked-supply": async () => findUntrackedSupply(coins, cemetery, await fetchJson(DEFILLAMA_LIST)),
+    controls: () => compareControls(coins.filter(isActive), earlier.controls),
     links: () => checkLinks(coins),
   };
-  const earlier = parseDriftFindings(openIssue);
   const sections: Section[] = [];
   for (const check of checks) sections.push(await runSection(check, readers[check], Date.now(), REGISTRY_DRIFT_ACCEPTED, earlier[check]));
   return sections;

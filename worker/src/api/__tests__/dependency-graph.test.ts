@@ -28,6 +28,14 @@ function fixturePublication() {
   });
 }
 
+const mintSignal = () => [{
+  signalKey: "signal-1", sourceSignalKeys: ["signal-1"], exposureKey: "exposure-1",
+  riskEventKey: "event-1", failureDomainKey: "mint-control:shared",
+  nominalExposureShare: 0.4, exposureShare: 0.4, exposedScore: 80,
+  scoreBefore: 80, scoreAfter: 72, adjustmentPoints: 8, modeledLossPoints: 8,
+  reason: "Reviewed deployment adjustment",
+}];
+
 describe("dependency graph projection", () => {
   beforeEach(() => mockLoadActiveSafetyScoreCohort.mockReset());
 
@@ -75,13 +83,7 @@ describe("dependency graph projection", () => {
   it("resolves common-mode deployment adjustment prices without exposing evaluator detail", () => {
     const snapshot = fixturePublication();
     const card = snapshot.cards[0]!;
-    card.scoreTrace.deploymentRisk.adjustments = [{
-      signalKey: "signal-1", sourceSignalKeys: ["signal-1"], exposureKey: "exposure-1",
-      riskEventKey: "event-1", failureDomainKey: "mint-control:shared",
-      nominalExposureShare: 0.4, exposureShare: 0.4, exposedScore: 80,
-      scoreBefore: 80, scoreAfter: 72, adjustmentPoints: 8, modeledLossPoints: 8,
-      reason: "Reviewed deployment adjustment",
-    }];
+    card.scoreTrace.deploymentRisk.adjustments = mintSignal();
     snapshot.commonModeGroups![0]!.pricedEffects = [{ assetId: "child", capIndices: [], deploymentAdjustmentIndices: [0] }];
     const before = structuredClone(snapshot);
     const body = DependencyGraphResponseSchema.parse(projectDependencyGraph(snapshot));
@@ -95,13 +97,7 @@ describe("dependency graph projection", () => {
 
   it.each(["missing-card", "missing-indices"] as const)("marks %s references unresolved without inventing a price or dropping other prices", (missing) => {
     const snapshot = fixturePublication();
-    snapshot.cards[0]!.scoreTrace.deploymentRisk.adjustments = [{
-      signalKey: "signal-1", sourceSignalKeys: ["signal-1"], exposureKey: "exposure-1",
-      riskEventKey: "event-1", failureDomainKey: "mint-control:shared",
-      nominalExposureShare: 0.4, exposureShare: 0.4, exposedScore: 80,
-      scoreBefore: 80, scoreAfter: 72, adjustmentPoints: 8, modeledLossPoints: 8,
-      reason: "Reviewed deployment adjustment",
-    }];
+    snapshot.cards[0]!.scoreTrace.deploymentRisk.adjustments = mintSignal();
     snapshot.commonModeGroups![0]!.pricedEffects = [
       { assetId: "child", capIndices: [], deploymentAdjustmentIndices: [0] },
       { assetId: "parent", capIndices: [], deploymentAdjustmentIndices: [0] },

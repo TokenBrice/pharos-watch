@@ -170,11 +170,7 @@ const REVIEWED_WARNING_IDS = new Map<string, string>([
   ],
   [
     "susdt-spark::Spark Savings USDT deployed strategy positions::USDT",
-    "spUSDT's deployed row is the vault's downstream strategy exposure, not a holding of the USDT token itself, and the strategy framework lacks current constituent weights.",
-  ],
-  [
-    "susds-sky::Sky Savings USDS deployed strategy positions::USDS",
-    "sUSDS's deployed row is projected SSR accrual through Sky protocol accounting, not a separate held USDS token.",
+    "The X Layer and Arbitrum vaults report what the Spark Liquidity Layer took, not what it bought with it, so no coinId is representative.",
   ],
   [
     "satusd-river::Smart Vault USDT-denominated strategy deposits (Ethereum; holdings unreconciled)::USDT",
@@ -213,10 +209,6 @@ const REVIEWED_WARNING_IDS = new Map<string, string>([
     RE_POOLED_ATTRIBUTION_WITHHELD,
   ],
   [
-    "reusd-re-protocol::sUSDS (Sky savings USDS)::USDS",
-    RE_POOLED_ATTRIBUTION_WITHHELD,
-  ],
-  [
     "vndc-jade-labs::Issuer-disclosed VNDC 2.0 USDT/USDC collateral pools::USDC",
     "VNDC reports this as a mixed issuer-disclosed USDT/USDC collateral pool without stablecoin-level weights, so no single tracked coinId is representative.",
   ],
@@ -231,10 +223,6 @@ const REVIEWED_WARNING_IDS = new Map<string, string>([
   [
     "pht-pht::Current apcxUSDT-referenced collateral envelope (unreconciled)::USDT",
     "APACX identifies apcxUSDT as an eligible collateral wrapper but does not establish its current PHT balance or reconcile the wrapper to underlying USDT reserves.",
-  ],
-  [
-    "frax-frax::EREBOR_USD (Erebor Bank frxUSD reserve account)::FRXUSD",
-    "Erebor Bank deposit account holding frxUSD reserve cash; a banking relationship, not a holding of the frxUSD token itself.",
   ],
   [
     "frxusd-frax::EREBOR_USD (Erebor Bank frxUSD reserve account)::FRXUSD",

@@ -251,7 +251,10 @@ const LEGACY_PILLAR_RANKING = [
   "bbbe1b04ad9e1932f5d8f38d", "bf3c3b9003d811e34831a3e3",
 ];
 
-const summaries = z.record(z.string(), z.object({ title: z.string(), text: z.string() }));
+const summaries = z.record(z.string(), z.object({ title: z.string(), text: z.string(), updatedAt: z.string().optional(), factsAsOf: z.string().optional() }));
+const MONTH = "(?:January|February|March|April|May|June|July|August|September|October|November|December)";
+/** The group is set when the text names a month without a day. */
+const STATED_DATE = new RegExp(String.raw`\b(?:\d{1,2} ${MONTH}|${MONTH} \d{1,2},?|(${MONTH})) 20\d{2}\b`, "g");
 const annotations = z.array(z.object({ label: z.string(), note: z.string().optional(), quoted: z.boolean().optional() }));
 
 function proseGuard(issues: string[]) {
@@ -276,6 +279,12 @@ function proseGuard(issues: string[]) {
       const data = summaries.parse(JSON.parse(readFileSync(join(root, summaryPath), "utf8")));
       for (const [id, row] of Object.entries(data)) {
         for (const field of ["title", "text"] as const) scan(summaryPath, `${id}.${field}`, "coin-summary", row[field]);
+        // A date after the last edit is a deadline, not a fact. A month still running at that edit can be one too.
+        const edited = row.updatedAt ?? "";
+        const newest = [...row.text.matchAll(STATED_DATE)]
+          .map(([date, month]) => new Date(`${date} UTC`).toISOString().slice(0, month ? 7 : 10))
+          .filter((date) => date.length === 7 ? date < edited.slice(0, 7) : date <= edited).sort().at(-1);
+        if (row.factsAsOf && newest && newest > row.factsAsOf) issues.push(`${summaryPath}:${id}.factsAsOf [fact-date] The text states a fact of ${newest}`);
       }
     } catch (error) { issues.push(`${summaryPath}: ${String(error)}`); }
 

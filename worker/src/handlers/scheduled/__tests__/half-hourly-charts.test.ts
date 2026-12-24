@@ -47,6 +47,7 @@ import {
 } from "../../../lib/safety-score-v9/capture-control";
 
 import { runHalfHourlyChartsSlot } from "../half-hourly-charts";
+import type { ScheduledSlotSummary } from "../slot-summary";
 
 const fixtures = createLatestSchemaFixtureTracker();
 afterEach(() => {
@@ -142,6 +143,51 @@ function producerRunningResult(): CronResult {
 
 const expectNoV9InputPrepared = () => expect(mocks.prepareSafetyScoreV9Input).not.toHaveBeenCalled();
 
+const expectDexGatedJobs = (summary: ScheduledSlotSummary, outcome: string, reason: string) => expect(summary.jobs.map((job) => [job.job, job.outcome, job.reason])).toEqual([
+  ["sync-dex-liquidity", outcome, reason],
+  ["cron-sentinel", "skipped", "upstream-dex-publication-unavailable"],
+  ["prepare-safety-score-v9-input", "skipped", "upstream-dex-publication-unavailable"],
+  ["sync-stablecoin-charts", "ok", undefined],
+]);
+
+async function expectScoringStageRun(scheduledRuntime: ScheduledRuntimeContext) {
+  await runHalfHourlyChartsSlot(scheduledRuntime);
+
+  expect(mocks.consumeDexLiquidityScoringStage).toHaveBeenCalledWith(
+    scheduledRuntime.db,
+    expect.any(AbortSignal),
+    expect.any(Function),
+    scheduledRuntime.slotStartedAt,
+    {
+      deadline: scheduledRuntime.deadline,
+      publishShadowTargets: false,
+      stageReadyDeadlineMs: scheduledRuntime.scheduledTimeMs! + 90_000,
+      stageRecovery: {
+        graphApiKey: null,
+        coingeckoApiKey: scheduledRuntime.coingeckoApiKey,
+        chainRpcs: scheduledRuntime.chainRpcs,
+      },
+    },
+  );
+}
+
+async function runGatedCharts() {
+  const scheduledRuntime = runtime();
+
+  const summary = await runHalfHourlyChartsSlot(scheduledRuntime);
+
+  expectNoV9InputPrepared();
+  expect(mocks.syncStablecoinCharts).toHaveBeenCalled();
+  return summary;
+}
+
+const expectV9InputSkipped = (summary: ScheduledSlotSummary) => expect(summary.jobs[2]).toMatchObject({
+  job: "prepare-safety-score-v9-input",
+  outcome: "skipped",
+  reason: "upstream-dex-publication-unavailable",
+  neutral: true,
+});
+
 describe("half-hourly charts scheduling", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -198,12 +244,7 @@ describe("half-hourly charts scheduling", () => {
       expect.any(AbortSignal),
       { scheduledAtSec: scheduledRuntime.slotStartedAt },
     );
-    expect(summary.jobs.map((job) => [job.job, job.outcome, job.reason])).toEqual([
-      ["sync-dex-liquidity", "error", "Error"],
-      ["cron-sentinel", "skipped", "upstream-dex-publication-unavailable"],
-      ["prepare-safety-score-v9-input", "skipped", "upstream-dex-publication-unavailable"],
-      ["sync-stablecoin-charts", "ok", undefined],
-    ]);
+    expectDexGatedJobs(summary, "error", "Error");
     expect(summary.jobs[0]?.error).toBe("stale DEX stage");
     expect(summary.jobs[1]?.neutral).toBe(true);
     expect(summary.jobs[2]?.neutral).toBe(true);
@@ -222,18 +263,8 @@ describe("half-hourly charts scheduling", () => {
         },
       }),
     });
-    const scheduledRuntime = runtime();
-
-    const summary = await runHalfHourlyChartsSlot(scheduledRuntime);
-
-    expectNoV9InputPrepared();
-    expect(mocks.syncStablecoinCharts).toHaveBeenCalled();
-    expect(summary.jobs.map((job) => [job.job, job.outcome, job.reason])).toEqual([
-      ["sync-dex-liquidity", "degraded", "defillama-yields-unavailable"],
-      ["cron-sentinel", "skipped", "upstream-dex-publication-unavailable"],
-      ["prepare-safety-score-v9-input", "skipped", "upstream-dex-publication-unavailable"],
-      ["sync-stablecoin-charts", "ok", undefined],
-    ]);
+    const summary = await runGatedCharts();
+    expectDexGatedJobs(summary, "degraded", "defillama-yields-unavailable");
     expect(summary.jobs[1]?.neutral).toBe(true);
     expect(summary.jobs[2]?.neutral).toBe(true);
   });
@@ -255,18 +286,8 @@ describe("half-hourly charts scheduling", () => {
           },
         }),
       });
-      const scheduledRuntime = runtime();
-
-      const summary = await runHalfHourlyChartsSlot(scheduledRuntime);
-
-      expectNoV9InputPrepared();
-      expect(mocks.syncStablecoinCharts).toHaveBeenCalled();
-      expect(summary.jobs[2]).toMatchObject({
-        job: "prepare-safety-score-v9-input",
-        outcome: "skipped",
-        reason: "upstream-dex-publication-unavailable",
-        neutral: true,
-      });
+      const summary = await runGatedCharts();
+      expectV9InputSkipped(summary);
     },
   );
 
@@ -284,12 +305,7 @@ describe("half-hourly charts scheduling", () => {
     expect(mocks.consumeDexLiquidityScoringStage).not.toHaveBeenCalled();
     expectNoV9InputPrepared();
     expect(mocks.syncStablecoinCharts).toHaveBeenCalled();
-    expect(summary.jobs.map((job) => [job.job, job.outcome, job.reason])).toEqual([
-      ["sync-dex-liquidity", "skipped", "lease-locked"],
-      ["cron-sentinel", "skipped", "upstream-dex-publication-unavailable"],
-      ["prepare-safety-score-v9-input", "skipped", "upstream-dex-publication-unavailable"],
-      ["sync-stablecoin-charts", "ok", undefined],
-    ]);
+    expectDexGatedJobs(summary, "skipped", "lease-locked");
     expect(summary.jobs[1]?.neutral).toBe(true);
     expect(summary.jobs[2]?.neutral).toBe(true);
   });
@@ -305,12 +321,7 @@ describe("half-hourly charts scheduling", () => {
         },
       }),
     });
-    const scheduledRuntime = runtime();
-
-    const summary = await runHalfHourlyChartsSlot(scheduledRuntime);
-
-    expectNoV9InputPrepared();
-    expect(mocks.syncStablecoinCharts).toHaveBeenCalled();
+    const summary = await runGatedCharts();
     expect(summary.jobs[2]).toMatchObject({
       job: "prepare-safety-score-v9-input",
       outcome: "error",
@@ -326,12 +337,7 @@ describe("half-hourly charts scheduling", () => {
         itemCount: 1,
         metadata,
       });
-      const scheduledRuntime = runtime();
-
-      const summary = await runHalfHourlyChartsSlot(scheduledRuntime);
-
-      expectNoV9InputPrepared();
-      expect(mocks.syncStablecoinCharts).toHaveBeenCalled();
+      const summary = await runGatedCharts();
       expect(summary.jobs[0]).toMatchObject({
         job: "sync-dex-liquidity",
         outcome: "ok",
@@ -374,24 +380,7 @@ describe("half-hourly charts scheduling", () => {
     const scheduledRuntime = runtime();
     scheduledRuntime.slotStartedAt = 4_560; // 1970-01-01 01:16 UTC
 
-    await runHalfHourlyChartsSlot(scheduledRuntime);
-
-    expect(mocks.consumeDexLiquidityScoringStage).toHaveBeenCalledWith(
-      scheduledRuntime.db,
-      expect.any(AbortSignal),
-      expect.any(Function),
-      scheduledRuntime.slotStartedAt,
-      {
-        deadline: scheduledRuntime.deadline,
-        publishShadowTargets: false,
-        stageReadyDeadlineMs: scheduledRuntime.scheduledTimeMs! + 90_000,
-        stageRecovery: {
-          graphApiKey: null,
-          coingeckoApiKey: scheduledRuntime.coingeckoApiKey,
-          chainRpcs: scheduledRuntime.chainRpcs,
-        },
-      },
-    );
+    await expectScoringStageRun(scheduledRuntime);
     expect(mocks.runCronSentinel).toHaveBeenCalledWith(scheduledRuntime.db, {
       mode: "turnover", repairRunnerEnabled: true, mintBurnDisabledIds: [], mintBurnDisabledSymbols: [],
       signal: expect.any(AbortSignal), operatorTelegramCreds: null,
@@ -404,24 +393,7 @@ describe("half-hourly charts scheduling", () => {
     scheduledRuntime.slotStartedAt = 2_760; // 1970-01-01 00:46 UTC
     const results = captureJobResults(scheduledRuntime);
 
-    await runHalfHourlyChartsSlot(scheduledRuntime);
-
-    expect(mocks.consumeDexLiquidityScoringStage).toHaveBeenCalledWith(
-      scheduledRuntime.db,
-      expect.any(AbortSignal),
-      expect.any(Function),
-      scheduledRuntime.slotStartedAt,
-      {
-        deadline: scheduledRuntime.deadline,
-        publishShadowTargets: false,
-        stageReadyDeadlineMs: scheduledRuntime.scheduledTimeMs! + 90_000,
-        stageRecovery: {
-          graphApiKey: null,
-          coingeckoApiKey: scheduledRuntime.coingeckoApiKey,
-          chainRpcs: scheduledRuntime.chainRpcs,
-        },
-      },
-    );
+    await expectScoringStageRun(scheduledRuntime);
     expectNoV9InputPrepared();
     // The skipped preparation still keeps the 30-minute peg-analytics cache fresh.
     expect(mocks.derivePegAnalyticsSnapshot).toHaveBeenCalledWith(scheduledRuntime.db, {
@@ -508,12 +480,7 @@ describe("half-hourly charts scheduling", () => {
     const summary = await runHalfHourlyChartsSlot(scheduledRuntime);
 
     expectNoV9InputPrepared();
-    expect(summary.jobs[2]).toMatchObject({
-      job: "prepare-safety-score-v9-input",
-      outcome: "skipped",
-      reason: "upstream-dex-publication-unavailable",
-      neutral: true,
-    });
+    expectV9InputSkipped(summary);
     expect(jobMetadata(results, "prepare-safety-score-v9-input")).toMatchObject({
       reason: "upstream-dex-publication-unavailable",
       upstreamStatus: "error",
@@ -542,12 +509,7 @@ describe("half-hourly charts scheduling", () => {
     const summary = await runHalfHourlyChartsSlot(scheduledRuntime);
 
     expectNoV9InputPrepared();
-    expect(summary.jobs[2]).toMatchObject({
-      job: "prepare-safety-score-v9-input",
-      outcome: "skipped",
-      reason: "upstream-dex-publication-unavailable",
-      neutral: true,
-    });
+    expectV9InputSkipped(summary);
     expect(jobMetadata(results, "prepare-safety-score-v9-input")).toMatchObject({
       upstreamRecovery: {
         outcome: "generation-unavailable",

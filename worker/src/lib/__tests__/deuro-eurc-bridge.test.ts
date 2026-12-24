@@ -32,6 +32,7 @@ describe("dEURO EURC/EURS bridges", () => {
       price: 1.15, source: "protocol-redeem", confidence: "high", observedAt: now - 60, metadata: { inheritedFrom: "eurc-circle" },
     });
     expect(batch.mock.calls[1][1]).toHaveLength(10);
+    expect(batch.mock.calls[1][1][0].params[0]).toBe("0xdcc4835b34b4c05eb28b8defac4d03d00842c2df");
     for (const c of batch.mock.calls[1][1]) expect(c.params[1]).toEqual({ blockHash: fx.hash, requireCanonical: true });
     for (const c of batch.mock.calls) { expect(c[2].chainRpcs).toBe(chainRpcs); expect(c[2].signal).toBe(signal); }
     expect(batch.mock.calls[2][1][0].params).toEqual(["0x123", false]);

@@ -3056,6 +3056,110 @@
       "sentinels": [],
       "nextReviewTrigger": "Recheck when a new split changes the bucket or the reUSD leaves the disclosed wallet again.",
       "factsClosed": 1
+    },
+    {
+      "claimGroupId": "DRAIN20261207:tmxn-tenbin",
+      "taskIds": [
+        "#2818"
+      ],
+      "dependentId": "tmxn-tenbin",
+      "upstreamId": "usdc-circle",
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "resolved",
+      "decision": "evidence-refreshed",
+      "deferState": null,
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-24",
+      "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
+      "evidence": [
+        {
+          "url": "https://public-api.tenbin.xyz/v1/assets",
+          "accessedAt": "2026-12-24",
+          "sourceAsOf": "2026-12-24T10:14:59Z"
+        },
+        {
+          "url": "https://eth-mainnet.public.blastapi.io",
+          "accessedAt": "2026-12-24",
+          "sourceAsOf": "2026-12-24T10:43:35Z",
+          "block": 26699716,
+          "blockHash": "0xbdd5ba8ff626213c255e58de896e23dedeb301e4582d38f74557618996f8ef96"
+        },
+        {
+          "url": "https://mainnet.gateway.tenderly.co",
+          "accessedAt": "2026-12-24",
+          "sourceAsOf": "2026-12-24T10:43:35Z",
+          "block": 26699716,
+          "blockHash": "0xbdd5ba8ff626213c255e58de896e23dedeb301e4582d38f74557618996f8ef96"
+        },
+        {
+          "url": "https://base-rpc.publicnode.com",
+          "accessedAt": "2026-12-24",
+          "sourceAsOf": "2026-12-24T10:17:03Z"
+        }
+      ],
+      "rationale": "Reopened because the 2026-12-07 trigger was met: Tenbin's public assets API now reports an off-chain balance per token. At Ethereum block 26699716 two RPC operators returned the same on-chain part: 152,080.56 USDC lent through the tMXN Morpho V2 vault 0x43e3f5e27422c3a938269368eb7c3a3b545bb6ca and 220.35 idle USDC in the CollateralManager, CustodianModule and RevenueModule. With the reported off-chain USD 28,772.64, the whole-book total is USD 181,073.56, so the reserve sidecar now links 83.9883% and 0.1217% to usdc-circle with collateral depType. The other 15.89% at Hidden Road Partners stays unlinked because its asset mix is unpublished. The amount is Tenbin's own figure: its three products sum to USD 193,602.17 off-chain against USD 196,564.02 in the Chainlink aggregate, which is consistent with the split but does not prove it.",
+      "changeRefs": [
+        "shared/data/stablecoins/domains/reserves/tmxn-tenbin.json",
+        "scripts/lib/reserve-coverage-notes.ts"
+      ],
+      "sentinels": [
+        "The 15.89% off-chain share is issuer-reported; its split between cash, USDC and futures margin is unpublished."
+      ],
+      "nextReviewTrigger": "Tenbin publishing the asset mix or an independent per-token figure for the tMXN off-chain balance, or the next tMXN reserve renewal.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "DRAIN20261207:tbrl-tenbin",
+      "taskIds": [
+        "#2818"
+      ],
+      "dependentId": "tbrl-tenbin",
+      "upstreamId": "usdc-circle",
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "resolved",
+      "decision": "evidence-refreshed",
+      "deferState": null,
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-24",
+      "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
+      "evidence": [
+        {
+          "url": "https://public-api.tenbin.xyz/v1/assets",
+          "accessedAt": "2026-12-24",
+          "sourceAsOf": "2026-12-24T10:14:56Z"
+        },
+        {
+          "url": "https://eth-mainnet.public.blastapi.io",
+          "accessedAt": "2026-12-24",
+          "sourceAsOf": "2026-12-24T10:43:35Z",
+          "block": 26699716,
+          "blockHash": "0xbdd5ba8ff626213c255e58de896e23dedeb301e4582d38f74557618996f8ef96"
+        },
+        {
+          "url": "https://mainnet.gateway.tenderly.co",
+          "accessedAt": "2026-12-24",
+          "sourceAsOf": "2026-12-24T10:43:35Z",
+          "block": 26699716,
+          "blockHash": "0xbdd5ba8ff626213c255e58de896e23dedeb301e4582d38f74557618996f8ef96"
+        },
+        {
+          "url": "https://base-rpc.publicnode.com",
+          "accessedAt": "2026-12-24",
+          "sourceAsOf": "2026-12-24T10:17:03Z"
+        }
+      ],
+      "rationale": "Reopened because the 2026-12-07 trigger was met: Tenbin's public assets API now reports an off-chain balance per token. At Ethereum block 26699716 two RPC operators returned the same on-chain part: 249,539.83 USDC lent through the tBRL Morpho V2 vault 0xe275a69b93a5745e1560ee82d033205d323bfad9 and 1,551.63 idle USDC in the CollateralManager, CustodianModule and RevenueModule. With the reported off-chain USD 85,675.31, the whole-book total is USD 336,766.77, so the reserve sidecar now links 74.0987% and 0.4607% to usdc-circle with collateral depType. The other 25.4406% at Hidden Road Partners stays unlinked because its asset mix is unpublished. The amount is Tenbin's own figure: its three products sum to USD 193,602.17 off-chain against USD 196,564.02 in the Chainlink aggregate, which is consistent with the split but does not prove it.",
+      "changeRefs": [
+        "shared/data/stablecoins/domains/reserves/tbrl-tenbin.json",
+        "scripts/lib/reserve-coverage-notes.ts"
+      ],
+      "sentinels": [
+        "The 25.4406% off-chain share is issuer-reported; its split between cash, USDC and futures margin is unpublished."
+      ],
+      "nextReviewTrigger": "Tenbin publishing the asset mix or an independent per-token figure for the tBRL off-chain balance, or the next tBRL reserve renewal.",
+      "factsClosed": 1
     }
   ]
 }

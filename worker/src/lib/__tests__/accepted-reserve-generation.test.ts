@@ -416,6 +416,26 @@ describe("producer-owned accepted reserve generations", () => {
       { ...metadata, consumedReserveInputs: { [ASSET]: oldInput } }, CLOCK, CLOCK).state).toBe("unavailable");
   });
 
+  it("admits an undated amount only as a cap on the configured fallback, until its fetch expires", async () => {
+    const h = await harness(CLOCK, CLOCK - 48 * 3600 + 60);
+    h.sqlite.prepare("UPDATE reserve_composition SET metadata = ?").run('{"freshnessMode":"unverified"}');
+    const accepted = (await h.seal("ok"))!;
+    const input = { ...consumedReserveInput(accepted, ASSET, acceptedReserveMetadataMap(accepted, CLOCK).get(ASSET)!), undatedCapacityCapUsd: 5 };
+    const { entries, metadata } = consumedBinding(accepted, input);
+    const assess = (clock: number, row = {}, id = "jupusd-jupiter") => {
+      const reserveInput = { ...input, stablecoinId: id, configFingerprint: computeLiveReserveConfigFingerprint(ACTIVE_META_BY_ID.get(id)!.liveReservesConfig!) };
+      return assessConsumedRedemptionReserves([{ ...entries[0]!, stablecoinId: id, reserveInput, provider: "reserve-sync-fallback", immediateCapacityUsd: 5, immediateCapacityRatio: 0.04, ...row }],
+        { ...metadata, consumedReserveInputs: { [id]: reserveInput } }, CLOCK, clock);
+    };
+    expect(assess(CLOCK + 60)).toEqual({ state: "fresh", quarantined: {} });
+    expect(assess(CLOCK + 61).carriedForward).toHaveProperty("jupusd-jupiter");
+    expect(assess(CLOCK + CONSUMED_RESERVE_CARRY_FORWARD_SEC + 1).quarantined).toEqual({ "jupusd-jupiter": "stale" });
+    // InfiniFi has no configured fallback to hold down.
+    for (const args of [[{ immediateCapacityUsd: 6 }], [{ immediateCapacityRatio: 0.05 }], [{ provider: "reserve-sync-metadata" }], [{}, ASSET]] as [object, string?][]) {
+      expect(Object.values(assess(CLOCK, ...args).quarantined)).toEqual(["freshness-unverified"]);
+    }
+  });
+
   it("rejects future Worker fetch clocks before and after consumed round-trip", async () => {
     const h = await harness(CLOCK, CLOCK + 1);
     const envelope = (await h.seal("ok"))!;
@@ -436,7 +456,7 @@ const reviewedHttp: Record<string, string> = {
   ...Object.fromEntries(["xsgd", "xusd"].map((product) => [
     `${product}-straitsx`, `primary:http-html: HTTP 403 for https://www.straitsx.com/${product}`,
   ])),
-  "reusd-re-protocol": "primary:http-html: HTTP 429 for https://app.re.xyz/metrics",
+  "apxusd-apyx": "primary:http-json: HTTP 530 for https://api.accountable.apyx.fi/dashboard",
 };
 // The Worker-side Cloudflare block of the xgld dashboard answers HTTP 200 with a JSON `err` envelope (#2353).
 const reviewedXgld = `${accountable}dashboard returned an invalid response: non-ok res status (err) (HTTP 200, JSON)`;
@@ -468,20 +488,18 @@ const structural: Review = { ...review, durability: "structural", expiresAt: rev
 
 describe("reserve feed review policy", () => {
   it("pins the #2353 cohort and keeps each reviewed failure bound to its own endpoint", async () => {
-    const [xsgd, xusd, xgld, reusd] = RESERVE_FEED_REVIEWS;
-    const { activeById, expiredIds, invalidIds } = resolveReviews(reusd.reviewedAt, RESERVE_FEED_REVIEWS);
-    expect([expiredIds, invalidIds, [...activeById.keys()]]).toEqual([[], [], ["xsgd-straitsx", "xusd-straitsx", "xgld-unitas", "reusd-re-protocol"]]);
-    expect(RESERVE_FEED_REVIEWS.map((r) => [r.stablecoinId, r.adapterKey, r.errorClass ?? null, r.failureCategory, r.warningCodes, r.expiresAt])).toEqual([
-      ["xsgd-straitsx", "straitsx-independent-assurance", "http-403", "upstream-http", [], xsgd.expiresAt],
-      ["xusd-straitsx", "straitsx-independent-assurance", "http-403", "upstream-http", [], xsgd.expiresAt],
-      ["xgld-unitas", "accountable", null, "schema-shape", [], xgld.reviewedAt + 14 * 86400],
-      ["reusd-re-protocol", "re-metrics", "http-429", "upstream-http", [], reusd.reviewedAt + 14 * 86400],
+    const [xsgd, xusd, xgld] = RESERVE_FEED_REVIEWS;
+    const cohort = ["xsgd-straitsx", "xusd-straitsx", "xgld-unitas", "apxusd-apyx"];
+    const { activeById, expiredIds, invalidIds } = resolveReviews(xsgd.reviewedAt, RESERVE_FEED_REVIEWS);
+    expect([expiredIds, invalidIds, [...activeById.keys()]]).toEqual([[], [], cohort]);
+    expect(RESERVE_FEED_REVIEWS.map((r) => [r.adapterKey, r.errorClass ?? null, r.failureCategory, r.warningCodes])).toEqual([
+      ["straitsx-independent-assurance", "http-403", "upstream-http", []],
+      ["straitsx-independent-assurance", "http-403", "upstream-http", []],
+      ["accountable", null, "schema-shape", []],
+      ["accountable", "http-530", "upstream-http", []],
     ]);
-    expect(resolveReviews(xsgd.expiresAt, RESERVE_FEED_REVIEWS).expiredIds).toEqual(["xsgd-straitsx", "xusd-straitsx"]);
-    expect(resolveReviews(xgld.expiresAt, RESERVE_FEED_REVIEWS).expiredIds).toEqual(["xsgd-straitsx", "xusd-straitsx", "xgld-unitas"]);
-    expect(resolveReviews(reusd.expiresAt, RESERVE_FEED_REVIEWS).expiredIds).toEqual(["xsgd-straitsx", "xusd-straitsx", "xgld-unitas", "reusd-re-protocol"]);
-    expect(resolveReviews(xsgd.reviewedAt, RESERVE_FEED_REVIEWS).invalidIds).toEqual(["xgld-unitas", "reusd-re-protocol"]);
-    await check(state(reusd, { lastError: reviewedHttp["reusd-re-protocol"].replace("429", "403") }), reusd, null);
+    expect(resolveReviews(xsgd.reviewedAt + 14 * 86400, RESERVE_FEED_REVIEWS).expiredIds).toEqual(cohort);
+    expect(resolveReviews(xsgd.reviewedAt - 1, RESERVE_FEED_REVIEWS).invalidIds).toEqual(cohort);
     await check(state(xsgd, { lastError: reviewedHttp["xusd-straitsx"] }), xsgd, null);
     await check(state(xusd, { lastError: reviewedHttp["xsgd-straitsx"] }), xusd, null);
     await check(state(xsgd, { lastError: reviewedHttp["xsgd-straitsx"].replace("403", "429") }), xsgd, null);

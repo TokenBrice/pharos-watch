@@ -71,6 +71,14 @@ function insertCoverage(sqlite: DatabaseSync, startedAt: number, prices?: Record
   });
 }
 
+const conflictRow = (subjectId: string, eventId: number) => ({
+  subject_id: subjectId,
+  payload_json: JSON.stringify({ eventId, reason: "incident-conflict" }),
+  updated_at: NOW - 300,
+  total_count: 3,
+  latest_updated_at: NOW - 300,
+});
+
 describe("stablecoin publication health", () => {
   afterEach(fixtures.closeAll);
 
@@ -598,27 +606,9 @@ describe("getDataQuality repair debt", () => {
       {
         match: "COUNT(*) OVER ()",
         rows: [
-          {
-            subject_id: "101",
-            payload_json: JSON.stringify({ eventId: 101, reason: "incident-conflict" }),
-            updated_at: NOW - 300,
-            total_count: 3,
-            latest_updated_at: NOW - 300,
-          },
-          {
-            subject_id: "102",
-            payload_json: JSON.stringify({ eventId: 102, reason: "incident-conflict" }),
-            updated_at: NOW - 300,
-            total_count: 3,
-            latest_updated_at: NOW - 300,
-          },
-          {
-            subject_id: "103",
-            payload_json: JSON.stringify({ eventId: 103, reason: "incident-conflict" }),
-            updated_at: NOW - 300,
-            total_count: 3,
-            latest_updated_at: NOW - 300,
-          },
+          conflictRow("101", 101),
+          conflictRow("102", 102),
+          conflictRow("103", 103),
         ],
       },
       matchRows("FROM worker_repair_tasks", [

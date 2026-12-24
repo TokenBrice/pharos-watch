@@ -9,43 +9,25 @@ import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlit
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
 
 describe("admin-job helpers", () => {
-  it("parses body payloads and computes dryRun from body or query", async () => {
+  it.each([
+    ["parses body payloads and computes dryRun from body or query", 200, { body: { dryRun: true, configKey: " usdc " }, dryRun: true }, async ({ body, dryRun }: { body: unknown; dryRun: boolean }) => Response.json({ body, dryRun }), "https://api.pharos.watch/api/admin?dry-run=false", JSON.stringify({ dryRun: true, configKey: " usdc " })],
+    ["returns body parse errors from malformed admin JSON", 400, { error: "Invalid JSON body" }, async () => new Response("ok"), "https://api.pharos.watch/api/admin", "{"],
+  ] as const)("%s", async (_title, status, expected, handler, url, body) => {
     const response = await runAdminJob(
       {
-        request: new Request("https://api.pharos.watch/api/admin?dry-run=false", {
+        request: new Request(url, {
           method: "POST",
           headers: { "Content-Type": "application/json", "X-Pharos-Admin": "1" },
-          body: JSON.stringify({ dryRun: true, configKey: " usdc " }),
+          body,
         }),
-        url: new URL("https://api.pharos.watch/api/admin?dry-run=false"),
+        url: new URL(url),
         parseBody: true,
       },
-      async ({ body, dryRun }) => Response.json({ body, dryRun }),
+      handler,
     );
 
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({
-      body: { dryRun: true, configKey: " usdc " },
-      dryRun: true,
-    });
-  });
-
-  it("returns body parse errors from malformed admin JSON", async () => {
-    const response = await runAdminJob(
-      {
-        request: new Request("https://api.pharos.watch/api/admin", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-Pharos-Admin": "1" },
-          body: "{",
-        }),
-        url: new URL("https://api.pharos.watch/api/admin"),
-        parseBody: true,
-      },
-      async () => new Response("ok"),
-    );
-
-    expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toEqual({ error: "Invalid JSON body" });
+    expect(response.status).toBe(status);
+    await expect(response.json()).resolves.toEqual(expected);
   });
 
   it("prefers body values over query params for string and integer helpers", () => {

@@ -193,7 +193,7 @@ async function observeChainDeployments(
           if (mint && mint.amount.length <= TRANSFER_MATERIALITY_CAPTURE_BUDGET.maxQuantityDigits &&
             blockNumber !== undefined && blockNumber.length <= TRANSFER_MATERIALITY_CAPTURE_BUDGET.maxLedgerIdentifierDigits) rows.set(target.deploymentKey, {
             deploymentKey: target.deploymentKey, rawTokenUnits: mint.amount, decimals: target.expectedDecimals,
-            blockNumber, observedAtSec: mint.observedAtSec, status: "accepted",
+            blockNumber, observedAtSec: mint.observedAtSec, blockHash: mint.blockHash, status: "accepted",
           });
         }
       } catch (error) { rethrowIfAborted(error, signal); }
@@ -373,8 +373,40 @@ interface TransferCaptureInput extends DeploymentReadInput {
   /** The exact prepared supply input; complete provider partitions need no duplicate census. */
   providerSupplyInput?: Pick<SafetyScoreV9CompilerInput,
     "clockSec" | "baseInputGenerationId" | "registryFingerprint" | "aggregateCirculatingById" | "chainCirculatingById">;
+  /** Rows from {@link observeSolanaChainPartitions}, read before the scoring clock was taken. */
+  solanaPartitionRows?: ReadonlyMap<string, SafetyScoreV9TransferMaterialityObservation>;
   /** Absolute preparation/slot deadline; network work reserves time for the atomic capture write. */
   deadlineMs?: number;
+}
+
+/**
+ * Finalized Solana accounts cannot be read back to an earlier clock, and a read made after the scoring
+ * clock is refused. Reviewed Solana chain splits are therefore read just before that clock is taken.
+ */
+export async function observeSolanaChainPartitions(
+  input: Pick<DeploymentReadInput, "chainRpcs" | "signal">,
+  dependencyOverrides: Partial<ObserverDependencies> = {},
+): Promise<Map<string, SafetyScoreV9TransferMaterialityObservation>> {
+  const { chainTimeoutMs } = TRANSFER_MATERIALITY_CAPTURE_BUDGET;
+  const timeout = createTimeoutSignal({
+    timeoutMs: chainTimeoutMs, timeoutReason: "Solana chain partition deadline exceeded", parentSignal: input.signal,
+  });
+  try {
+    const targets = SAFETY_SCORE_V9_TRANSFER_MATERIALITY_ASSET_IDS.flatMap(assetId =>
+      REVIEWED_PROVIDER_CHAIN_PARTITIONS.getAll(assetId).filter(review => review.chainId === "solana").flatMap(review =>
+        review.deployments.map((row): DeploymentTarget => ({
+          assetId, chainId: "solana", address: row.address, expectedDecimals: row.decimals, deploymentKey: row.routeId,
+        }))));
+    // The latest second this read can end; the capture checks each row against the real scoring clock.
+    const readEndSec = Math.ceil((Date.now() + chainTimeoutMs) / 1_000);
+    return await observeChainDeployments("solana", targets, readEndSec, input.chainRpcs,
+      { ...DEFAULT_DEPENDENCIES, ...dependencyOverrides }, timeout.signal);
+  } catch {
+    throwIfAborted(input.signal);
+    return new Map();
+  } finally {
+    timeout.dispose();
+  }
 }
 
 export async function observeSafetyScoreV9TransferMaterialityGeneration(
@@ -525,6 +557,11 @@ async function observeDeployments(
       rows.push(rejected(deploymentKey));
       if (!admitted || chainId === null || deployment.kind === "native-denom" || !isFixedDecimalDeployment(deployment) ||
         (CHAIN_META[chainId]?.type !== "evm" && chainId !== "solana" && chainId !== "aptos" && chainId !== "movement")) continue;
+      const earlyRow = capture?.solanaPartitionRows?.get(deploymentKey);
+      if (chainScope !== null && earlyRow?.status === "accepted" && earlyRow.observedAtSec! <= input.scoringClockSec) {
+        rows[rows.length - 1] = earlyRow;
+        continue;
+      }
       let targets = targetsByChainId.get(chainId);
       if (!targets) targetsByChainId.set(chainId, targets = []);
       targets.push({ assetId, chainId, address: deployment.address, expectedDecimals: deployment.decimals, deploymentKey });

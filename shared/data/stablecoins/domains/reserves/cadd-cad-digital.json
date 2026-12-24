@@ -19,22 +19,22 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-28",
-    "reviewer": "Independent assurance report renewal 2026-11-28",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Baker Tilly WM CADD CSAE 3000 reasonable-assurance report - October 2026",
-        "url": "https://drive.google.com/file/d/1hfMxJ8EKihV395bAgHhZYtxhFvQ3oDwr/view"
+        "label": "Baker Tilly WM CADD CSAE 3000 reasonable-assurance report - November 2026",
+        "url": "https://drive.google.com/file/d/1SlpsXru5rr0ZVU5RRMJGDWGhxS0KDb_o/view"
       },
       {
         "label": "CADD reserve attestations",
         "url": "https://tetradg.com/cadd-reserve-attestations/"
       }
     ],
-    "rationale": "Baker Tilly WM LLP issued an unmodified CSAE 3000 reasonable-assurance opinion on November 20, 2026 covering October 23 and October 30. At the final examined instant, Tetra Trust Company held CAD 2,114,306.37 in segregated Canadian dollar cash against 2,103,529.34 CADD in circulation across Base, Solana, Arc, Tempo and Ethereum after the report-defined exclusions. Cash accounted for 100% of reserves.",
-    "compositionBasis": "Baker Tilly WM examination as of October 30, 2026",
-    "compositionAsOf": "2026-10-30",
+    "rationale": "Baker Tilly WM LLP issued an unmodified CSAE 3000 reasonable-assurance opinion on December 17, 2026 covering November 17 and November 30. At November 30, 23:59 UTC, Tetra Trust Company held CAD 18,949,749.55 in segregated Canadian dollar cash against 18,938,972.52 CADD in circulation across Base, Solana, Arc, Tempo and Ethereum after the report-defined exclusions. Cash accounted for 100% of reserves.",
+    "compositionBasis": "Baker Tilly WM examination as of November 30, 2026",
+    "compositionAsOf": "2026-11-30",
     "scope": "full-composition",
     "knownUnknownExposure": "The report does not disclose reserve bank identities or per-account allocations.",
     "knownUnknownExposurePct": 0,

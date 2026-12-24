@@ -111,9 +111,9 @@ describe("getTrackedDeploymentsForChain", () => {
   it("returns no entries for an unknown chain or an active chain with no recorded deployment", () => {
     expect(getTrackedDeploymentsForChain("not-a-chain")).toEqual([]);
 
-    const emptyChain = getActiveChainIds().find((chain) => getChainTrackedDeploymentCount(chain) === 0);
-    expect(emptyChain).toBeDefined();
-    expect(getTrackedDeploymentsForChain(emptyChain!)).toEqual([]);
+    // smartBCH is registered for a cemetery coin only.
+    expect(getActiveChainIds()).toContain("smartbch");
+    expect(getTrackedDeploymentsForChain("smartbch")).toEqual([]);
   });
 });
 

@@ -289,6 +289,120 @@
             "url": "https://www.audxtoken.com/transparency"
           }
         ]
+      },
+      {
+        "id": "bsc:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+        "destinationChain": "bsc",
+        "contractAddress": "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+        "protocol": "AUDX issuer-native issuance (TAU Pty Ltd)",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "At BNB Chain block 141246243 (2026-12-24T16:10:26Z) two RPC operators returned Aussie Dollar Token, AUDX, 18 decimals and a supply of zero. Issuer key 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28 holds the admin, minter and upgrader roles, as on Ethereum, so tokens minted here are the issuer's own liability. The issuer's reports do not list this deployment, which has no supply yet.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 141246243,
+        "sources": [
+          {
+            "label": "AUDX on BNB Chain",
+            "url": "https://bscscan.com/address/0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+          }
+        ]
+      },
+      {
+        "id": "arbitrum:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+        "destinationChain": "arbitrum",
+        "contractAddress": "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+        "protocol": "AUDX issuer-native issuance (TAU Pty Ltd)",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "At Arbitrum block 536333050 (2026-12-24T16:10:26Z) two RPC operators returned Aussie Dollar Token, AUDX, 18 decimals and a supply of zero. Issuer key 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28 holds the admin, minter and upgrader roles, as on Ethereum, so tokens minted here are the issuer's own liability. The issuer's reports do not list this deployment, which has no supply yet.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 536333050,
+        "sources": [
+          {
+            "label": "AUDX on Arbitrum",
+            "url": "https://arbiscan.io/address/0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+          }
+        ]
+      },
+      {
+        "id": "morph-l2:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+        "destinationChain": "morph-l2",
+        "contractAddress": "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+        "protocol": "AUDX issuer-native issuance (TAU Pty Ltd)",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "At Morph block 31910697 (2026-12-24T16:10:21Z) two RPC operators returned Aussie Dollar Token, AUDX, 18 decimals and a supply of zero. Issuer key 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28 holds the admin, minter and upgrader roles, as on Ethereum, so tokens minted here are the issuer's own liability. The issuer's reports do not list this deployment, which has no supply yet.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 31910697,
+        "sources": [
+          {
+            "label": "AUDX on Morph",
+            "url": "https://explorer.morphl2.io/address/0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+          }
+        ]
+      },
+      {
+        "id": "hyperevm:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+        "destinationChain": "hyperevm",
+        "contractAddress": "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+        "protocol": "AUDX issuer-native issuance (TAU Pty Ltd)",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "At HyperEVM block 54769197 (2026-12-24T16:10:24Z) two RPC operators returned Aussie Dollar Token, AUDX, 18 decimals and a supply of zero. Issuer key 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28 holds the admin, minter and upgrader roles, as on Ethereum, so tokens minted here are the issuer's own liability. The issuer's reports do not list this deployment, which has no supply yet.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 54769197,
+        "sources": [
+          {
+            "label": "AUDX on HyperEVM",
+            "url": "https://hyperevmscan.io/address/0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+          }
+        ]
+      },
+      {
+        "id": "solana:AUDXrwm6dhhAw4aaXPemvS5ZJR7am2KUZ2axLL9TVff4",
+        "destinationChain": "solana",
+        "contractAddress": "AUDXrwm6dhhAw4aaXPemvS5ZJR7am2KUZ2axLL9TVff4",
+        "protocol": "AUDX issuer-native issuance (TAU Pty Ltd)",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "The issuer's November 2026 reserve report lists this Token-2022 mint with 1.00 AUDX. At finalized slot 485459824 (2026-12-24) it had 6 decimals and a supply of 1 AUDX. Its mint authority H3Hg6ZVsGJgEGCCvAr4srcjL6MuXsctoiQZAQ3yGkE5p is a plain wallet, not the issuer's EVM key. Another address, DDqnbCxYrBA4kdBJ4yXU3nvGUsAoWmV3sGygKe3d52dj, can freeze accounts and move or burn any holder's balance.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 485459824,
+        "sources": [
+          {
+            "label": "AUDX reserve report, November 2026",
+            "url": "https://www.audxtoken.com/_files/ugd/539754_7003e13cc2e74fadaab233f837d87e65.pdf"
+          },
+          {
+            "label": "AUDX mint on Solana explorer",
+            "url": "https://explorer.solana.com/address/AUDXrwm6dhhAw4aaXPemvS5ZJR7am2KUZ2axLL9TVff4"
+          }
+        ]
       }
     ]
   }

@@ -205,28 +205,18 @@ describe("fetchEvmLogsForTopicWithCompleteness", () => {
     expect(result.failureReason).toEqual(expect.any(String));
   });
 
-  it("marks the scan incomplete when budget is exhausted", async () => {
-    const budget = { count: 10, limit: 10 };
-    const result = await fetchEvmLogsForTopicWithCompleteness(1, "0x123", "0xabc", null, 0, 100, 0, noopLimiter, budget);
+  it.each([
+    ["marks the scan incomplete when budget is exhausted", () => ({ count: 10, limit: 10 }), "budget-exhausted", 0],
+    ["marks the scan incomplete at max recursion depth", () => createBudget(10), "max-recursion-depth", 9],
+  ] as const)("%s", async (_title, makeBudget, failureReason, depth) => {
+    const budget = makeBudget();
+    const result = await fetchEvmLogsForTopicWithCompleteness(1, "0x123", "0xabc", null, 0, 100, depth, noopLimiter, budget);
 
     expect(result).toMatchObject({
       complete: false,
       logs: [],
       scannedToBlock: -1,
-      failureReason: "budget-exhausted",
-    });
-    expect(fetch).not.toHaveBeenCalled();
-  });
-
-  it("marks the scan incomplete at max recursion depth", async () => {
-    const budget = createBudget(10);
-    const result = await fetchEvmLogsForTopicWithCompleteness(1, "0x123", "0xabc", null, 0, 100, 9, noopLimiter, budget);
-
-    expect(result).toMatchObject({
-      complete: false,
-      logs: [],
-      scannedToBlock: -1,
-      failureReason: "max-recursion-depth",
+      failureReason,
     });
     expect(fetch).not.toHaveBeenCalled();
   });

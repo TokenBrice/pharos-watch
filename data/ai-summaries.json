@@ -57,8 +57,8 @@
   },
   "ddsc-aedc": {
     "title": "A licensed dirham token on ADI Chain",
-    "text": "DDSC is a dirham payment token licensed by the Central Bank of the UAE and issued on ADI Chain, a zk-rollup Layer 2 that settles to Ethereum. Its October 2025 white paper named the issuer AEDC Stable Coin L.L.C., owned 34% by Sirius Investment Holding and 33% each by IHC Capital Holding and 1968B SPV. The DDSC site now names AEDC Stable Coin Network and Distribution L.L.C. as the licensed issuer. Authorized Distribution Partners, not the issuer, onboard holders after KYC/KYB checks and process 1:1 issuance and {{term:redemption}}redemption{{/term}} to UAE bank accounts. By November 1 2026 the contract had minted 345.7 million DDSC and burned 297.5 million, leaving 48,280,499 across 87 addresses. The white paper commits 100% AED cash in segregated escrow at qualified banks it does not name. The issuer's feed reported reserves equal to supply on November 1 2026 and names Crowe as attestor, but posts no {{term:attestation}}attestation{{/term}} report. Under the white paper, transfers can be frozen or reversed where law, sanctions or fraud prevention require, and the implementation, whose source is unverified, carries freeze, pause and upgrade selectors. As long as DDSC lives on ADI Chain, which is outside Pharos's chain registry, its deployment and supply cannot enter Pharos runtime data.",
-    "updatedAt": "2026-11-01",
+    "text": "DDSC is a dirham payment token licensed by the Central Bank of the UAE and issued on ADI Chain, a zk-rollup Layer 2 that settles to Ethereum. Its October 2025 white paper named the issuer AEDC Stable Coin L.L.C., owned 34% by Sirius Investment Holding and 33% each by IHC Capital Holding and 1968B SPV. The DDSC site now names AEDC Stable Coin Network and Distribution L.L.C. as the licensed issuer. Authorized Distribution Partners, not the issuer, onboard holders after KYC/KYB checks and process 1:1 issuance and {{term:redemption}}redemption{{/term}} to UAE bank accounts. By November 1 2026 the contract had minted 345.7 million DDSC and burned 297.5 million, leaving 48,280,499 across 87 addresses. The white paper commits 100% AED cash in segregated escrow at qualified banks it does not name. The issuer's feed reported reserves equal to supply on November 1 2026 and names Crowe as attestor, but posts no {{term:attestation}}attestation{{/term}} report. Under the white paper, transfers can be frozen or reversed where law, sanctions or fraud prevention require, and the implementation, whose source is unverified, carries freeze, pause and upgrade selectors. Pharos has not admitted DDSC to its runtime data, so it shows no live price or supply for the token.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
     "factsAsOf": "2026-11-01"
@@ -141,7 +141,7 @@
     "updatedAt": "2026-12-22",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
-    "factsAsOf": "2026-12-07",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
@@ -157,7 +157,7 @@
     "updatedAt": "2026-12-22",
     "authoredBy": "ai",
     "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
@@ -226,7 +226,7 @@
     "updatedAt": "2026-12-23",
     "authoredBy": "ai",
     "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
@@ -318,11 +318,11 @@
   },
   "frnt-wyoming": {
     "title": "Wyoming trust-backed dollar with service-provider redemption",
-    "text": "FRNT is the Wyoming Stable Token Commission's transferable dollar token, backed by Treasury bills, Treasury repos and cash in holder-benefit trust accounts; Treasury-collateralized repo made up the majority of the book at the December 5, 2026 dashboard snapshot. Approved Licensed Service Providers handle ordinary minting and redemption. The two-business-day rule covers payment submission to an approved provider, not bank credit or unrestricted direct holder redemption. The claim is limited to trust assets and carries neither Wyoming's full faith and credit nor federal deposit insurance. Fiduciary Trust International is the disclosed custodian, with Bank of New York Mellon named as subcustodian. Commission role holders mint natively across eight deployments, and EVM upgraders can replace issuance logic without a built-in delay. LedgerLens publishes itemized reserves, but its dashboard metrics are expressly supplemental and non-assured; a current signed examination opinion was unavailable for review. On September 14, 2026, the Commission's CISO alleged failures in LayerZero's production authorization handover and private-key control; LayerZero's CEO disputed key loss and cited a Solana display-scaling authority transferred on June 3. That receipt does not resolve the separate key-control allegation, and no FRNT exploit or loss is established. Signing independence and complete transfer governance remain unresolved, and reserve income does not accrue to token holders. The card reads a {{grade}} overall.",
-    "updatedAt": "2026-12-07",
+    "text": "FRNT is the Wyoming Stable Token Commission's transferable dollar token, backed by Treasury bills, Treasury repos and cash in holder-benefit trust accounts; Treasury-collateralized repo made up about 59% of the book at the December 23, 2026 dashboard snapshot. Approved Licensed Service Providers handle ordinary minting and redemption. The two-business-day rule covers payment submission to an approved provider, not bank credit or unrestricted direct holder redemption. The claim is limited to trust assets and carries neither Wyoming's full faith and credit nor federal deposit insurance. Fiduciary Trust International is the disclosed custodian, with Bank of New York Mellon named as subcustodian. Commission role holders mint natively across eight deployments, and EVM upgraders can replace issuance logic without a built-in delay. LedgerLens publishes itemized reserves, but its dashboard metrics are expressly supplemental and non-assured; a current signed examination opinion was unavailable for review. On September 14, 2026, the Commission's CISO alleged failures in LayerZero's production authorization handover and private-key control; LayerZero's CEO disputed key loss and cited a Solana display-scaling authority transferred on June 3. That receipt does not resolve the separate key-control allegation, and no FRNT exploit or loss is established. Signing independence and complete transfer governance remain unresolved, and reserve income does not accrue to token holders. The card reads a {{grade}} overall.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
+    "factsAsOf": "2026-12-23",
     "claimTokens": [
       {
         "token": "grade",
@@ -462,7 +462,7 @@
   },
   "kpkusdcyield-kpk": {
     "title": "Broader collateral, more layered credit exposure",
-    "text": "KPK USDC Yield is the higher-yield sibling of Prime: a Morpho Vault V2 share over USDC that lends against structured and yield-bearing collateral instead of blue-chip assets. Its largest markets take Avant's savUSD and 3Jane's USD3, alongside InfiniFi's siUSD and its principal tokens, so liquidation recoveries depend on the value of other protocols' dollar claims. USD3 adds an unsecured-credit layer beneath the {{term:overcollateralization}}overcollateralized{{/term}} Morpho loans that accept it. Several branches value collateral through issuer conversion rates or strategy accounting rather than market sale prices, and Pharos cannot yet establish the vault's full oracle topology. That gap, plus the owner Safe and allocator keys it shares with Prime, weighs on the economic-control pillar behind the {{grade}} overall grade. The backing pillar takes in the layered credit in the book. Borrower interest raises assets per share, and realized losses lower it for all holders. KPK publishes a liquidity target of at least 30% for this strategy, against 75 to 100% for Prime, but exits depend on the cash the selected market can return, not on that target.",
+    "text": "KPK USDC Yield is the higher-yield sibling of Prime: a Morpho Vault V2 share over USDC that lends against structured and yield-bearing collateral instead of blue-chip assets. Its largest markets take Avant's savUSD and 3Jane's USD3, alongside InfiniFi's siUSD and its principal tokens, so liquidation recoveries depend on the value of other protocols' dollar claims. USD3 adds an unsecured-credit layer beneath the {{term:overcollateralization}}overcollateralized{{/term}} Morpho loans that accept it. Several branches value collateral through issuer conversion rates or strategy accounting rather than market sale prices, and Pharos cannot yet establish the vault's full oracle topology. That gap, plus the owner Safe and allocator keys it shares with Prime, weighs on the economic-control pillar behind the {{grade}} overall grade. The backing pillar takes in the layered credit in the book. Borrower interest raises assets per share, and realized losses lower it for all holders. KPK publishes a liquidity target of at least 20% for this strategy, against 75 to 100% for Prime, but exits depend on the cash the selected market can return, not on that target.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
@@ -601,7 +601,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "gpt-6.2-sol",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-11-06",
     "claimTokens": [
       {
         "token": "grade",
@@ -697,7 +697,7 @@
     "updatedAt": "2026-12-23",
     "authoredBy": "ai",
     "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
+    "factsAsOf": "2026-12-16",
     "claimTokens": [
       {
         "token": "grade",
@@ -917,11 +917,11 @@
   },
   "susdx-axis": {
     "title": "USDx rewards behind a serviced exit queue",
-    "text": "sUSDx is Axis's accumulating USDx savings receipt, with a net-asset-value claim on USDx principal plus vested rewards rather than a fixed balance. Axis decides how much USDx to fund as rewards, so payouts are discretionary rather than a mechanical pass-through of trading results. Funded rewards vest into accounted assets, raising each share's USDx claim while leaving the parent's offchain venue and hedge risks intact. Redemption burns shares and reserves the USDx, but the seven-day cooldown only establishes eligibility; a privileged servicer must still make the request claimable, with no promised completion deadline, and cancellation was paused at the October 15 Ethereum observation. The vault separately accounts for active assets, unvested rewards and redemption liabilities, but local solvency says nothing about USDx's trading portfolio. \"A three-of-six governance Safe can restrict holders and change parameters directly, while a separate two-day timelock guards upgrades.\" Holders depend on both the parent backing and the administered exit queue, and the report card carries a {{grade}} overall grade.",
-    "updatedAt": "2026-12-22",
+    "text": "sUSDx is Axis's accumulating USDx savings receipt, with a net-asset-value claim on USDx principal plus vested rewards rather than a fixed balance. Axis decides how much USDx to fund as rewards, so payouts are discretionary rather than a mechanical pass-through of trading results. Funded rewards vest into accounted assets, raising each share's USDx claim while leaving the parent's offchain venue and hedge risks intact. Redemption burns shares and reserves the USDx, but the seven-day cooldown only establishes eligibility; a privileged servicer must still make the request claimable, with no promised completion deadline. Cancelling a pending request is open again: it was paused in October and unpaused when read on December 24, 2026. The vault separately accounts for active assets, unvested rewards and redemption liabilities, but local solvency says nothing about USDx's trading portfolio. \"A three-of-six governance Safe can restrict holders and change parameters directly, while a separate two-day timelock guards upgrades.\" Holders depend on both the parent backing and the administered exit queue, and the report card carries a {{grade}} overall grade.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
-    "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
@@ -1017,7 +1017,7 @@
     "updatedAt": "2026-12-22",
     "authoredBy": "ai",
     "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
@@ -1061,11 +1061,11 @@
   },
   "usdso-somnia": {
     "title": "Multichain frxUSD wrapper with local admin control",
-    "text": "USDso is a Frax-issued, Somnia-branded frxUSD wrapper with twenty-one verified native deployments across EVM chains as of 15 October 2026. Each local custodian takes frxUSD before minting and returns the parent token on redemption. Pinned local inventories matched local USDso liabilities, but those asynchronous observations do not establish complete global or in-flight reconciliation. The cross-chain router redeems USDso to frxUSD, sends the parent through LayerZero and deposits it into destination custody. Chain-specific Safes control issuance and custody logic: Ethereum uses three of five owners, while the other reviewed deployments use three of six, and each administrator can authorize token minting outside the collateral-taking path. The live reserve feed covers Somnia only, where a 6 December 2026 review found most local supply locked in an unverified proxy that DefiLlama tracks as a Hyperlane warp route to an unregistered chain. Observed zero redemption fees remain configurable, and holder transfers can be frozen or paused. Somnia's terms grant no reserve-yield entitlement. The report card carries a {{grade}} overall grade. Redeeming into frxUSD leaves holders exposed to its upstream custody and fiat-redemption conditions.",
-    "updatedAt": "2026-12-07",
+    "text": "USDso is a Frax-issued, Somnia-branded frxUSD wrapper with twenty-one verified native deployments across EVM chains as of 15 October 2026. Each local custodian takes frxUSD before minting and returns the parent token on redemption. Pinned local inventories matched local USDso liabilities, but those asynchronous observations do not establish complete global or in-flight reconciliation. The cross-chain router redeems USDso to frxUSD, sends the parent through LayerZero and deposits it into destination custody. Chain-specific Safes control issuance and custody logic: Ethereum uses three of five owners, while the other reviewed deployments use three of six, and each administrator can authorize token minting outside the collateral-taking path. The live reserve feed covers Somnia only. Most of the USDso there, 88.7% on 24 December 2026, is locked in a Hyperlane router controlled by a single key and circulates as a copy on Somnia Tokyo, whose holders must bridge back to Somnia before they can redeem. Observed zero redemption fees remain configurable, and holder transfers can be frozen or paused. Somnia's terms grant no reserve-yield entitlement. The report card carries a {{grade}} overall grade. Redeeming into frxUSD leaves holders exposed to its upstream custody and fiat-redemption conditions.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
@@ -1197,11 +1197,11 @@
   },
   "usd3-3jane": {
     "title": "3Jane's senior credit share",
-    "text": "USD3 packages 3Jane's senior credit tranche into an ERC-4626 share: USDC enters, idle cash waits in Aave, and the rest finances fintech receivables and crypto credit lines. Its {{term:nav}}NAV{{/term}} can rise above a dollar because interest accrues into the share price, so it is an appreciating fund share rather than a fixed $1 quote. sUSD3 absorbs losses first, but that protection is only as thick as the junior tranche, and Pharos grades recovery as limited because the write-off mechanics have no realized default cycle. The credit receivables, roughly nine-tenths of the book at Pharos's July 2026 on-chain read, are scored as receivables rather than folded into the dollar they settle in, so the liquid Aave buffer and the deployed book are priced apart rather than averaged together. Withdrawals return USDC only from Aave buffer cash that 3Jane has not ring-fenced, which can be none of it, so the exit Pharos measures is a small Ethereum pool. Circle's control of that USDC is shared with dozens of other reviewed assets, so a failure there would not stay local. Economic control rests on a share price set inside the protocol and on a 3-of-5 Safe behind one-day and seven-day timelocks, which can raise deposit capacity or replace the upgrade logic. The card reads a {{grade}} overall. The durable constraint is that the senior share remains a claim on 3Jane's credit book, with only the junior tranche standing ahead of its losses.",
+    "text": "USD3 packages 3Jane's senior credit tranche into an ERC-4626 share: USDC enters, idle cash waits in Aave, and the rest finances fintech receivables and crypto credit lines. Its {{term:nav}}NAV{{/term}} can rise above a dollar because interest accrues into the share price, so it is an appreciating fund share rather than a fixed $1 quote. sUSD3 absorbs losses first, but that protection is only as thick as the junior tranche, and Pharos grades recovery as limited because the write-off mechanics have no realized default cycle. The credit receivables, roughly nine-tenths of the book at Pharos's July 2026 on-chain read, are scored as receivables rather than folded into the dollar they settle in, so the liquid Aave buffer and the deployed book are priced apart rather than averaged together. Withdrawals return USDC only from Aave buffer cash that 3Jane has not ring-fenced, which can be none of it, so the exit Pharos measures is a small Ethereum pool. Circle's control of that USDC is shared with dozens of other reviewed assets, so a failure there would not stay local. Economic control rests on a share price set inside the protocol and on a 3-of-5 Safe behind one-day and seven-day timelocks, which can raise deposit capacity or replace the upgrade logic. A small copy of USD3 on Base, about 43,450 shares on December 24, 2026, is backed by the same number locked on Ethereum and adds no supply. The card reads a {{grade}} overall. The durable constraint is that the senior share remains a claim on 3Jane's credit book, with only the junior tranche standing ahead of its losses.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
-    "factsAsOf": "2026-12-22",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
@@ -1237,11 +1237,11 @@
   },
   "usdc-circle": {
     "title": "Circle's fund-held reserve dollar",
-    "text": "USDC is Circle's fiat-backed dollar: most of the reserve sits in the Circle Reserve Fund, managed by BlackRock with assets custodied at BNY Mellon, while monthly Deloitte examinations reconcile reserve assets against the full token liability. At the August 2026 examination, overnight Treasury repo carried about two thirds of the reserve, with short-dated Treasuries and cash at regulated banks splitting the rest; the examination does not break the bank cash out by institution. Its on-chain liquidity is unusually distributed, so a dollar that exits one venue does not have to leave the market altogether, and the SVB weekend remains the reminder that banking access can still interrupt an otherwise conservative reserve stack. On the {{grade}} card, the economic-control pillar records the point of centralization: direct {{term:redemption}}redemption{{/term}} runs through Circle, Circle can freeze balances and upgrade the token, and several third-party bridge routes carry controls Pharos scores lower. The durable constraint is that dependence: USDC holds its value only as long as Circle, its fund manager, its custodian, and its banks keep operating normally.",
+    "text": "USDC is Circle's fiat-backed dollar: most of the reserve sits in the Circle Reserve Fund, managed by BlackRock with assets custodied at BNY Mellon, while monthly Deloitte examinations reconcile reserve assets against the full token liability. At the November 2026 examination, overnight Treasury repo carried just over half of the reserve, with short-dated Treasuries at just under a third and cash at regulated banks making up the rest; the examination does not break the bank cash out by institution. Its on-chain liquidity is unusually distributed, so a dollar that exits one venue does not have to leave the market altogether, and the SVB weekend remains the reminder that banking access can still interrupt an otherwise conservative reserve stack. On the {{grade}} card, the economic-control pillar records the point of centralization: direct {{term:redemption}}redemption{{/term}} runs through Circle, Circle can freeze balances and upgrade the token, and several third-party bridge routes carry controls Pharos scores lower. The durable constraint is that dependence: USDC holds its value only as long as Circle, its fund manager, its custodian, and its banks keep operating normally.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-11-30",
     "claimTokens": [
       {
         "token": "grade",
@@ -1641,7 +1641,7 @@
   },
   "fdusd-first-digital": {
     "title": "Binance's post-BUSD dollar",
-    "text": "FDUSD is a BVI-issued dollar stablecoin backed by short-dated {{term:treasury}}T-bills{{/term}} and cash, with every reserve account held by First Digital Trust, a related-party Hong Kong trust company. It rose to prominence when Binance listed it as the BUSD replacement in 2023, and the custodian risk stopped being abstract in April 2025: after a public allegation that the {{term:custody}}custodian{{/term}} was insolvent, FDUSD fell to about $0.87 before recovering. AOGB's monthly {{term:attestation}}attestation{{/term}} reconciles supply to reserve accounts and lists each Treasury bill by maturity, and backing grades well on that mix. The report does not name the banks beneath the custodian, spread across ten jurisdictions, or their shares, and the issuer's own dashboard has shown a cash figure that conflicts with the signed report. On the {{grade}} card the peg record is strong, and later depeg episodes have been brief. The durable constraint is concentration: one related-party trust company stands between holders and every dollar of reserves.",
+    "text": "FDUSD is a BVI-issued dollar stablecoin backed by short-dated {{term:treasury}}T-bills{{/term}} and cash, with every reserve account held by First Digital Trust, a related-party Hong Kong trust company. It rose to prominence when Binance listed it as the BUSD replacement in 2023, and the custodian risk stopped being abstract in April 2025: after a public allegation that the {{term:custody}}custodian{{/term}} was insolvent, FDUSD fell to about $0.87 before recovering. AOGB's monthly {{term:attestation}}attestation{{/term}} reconciles supply to reserve accounts and lists each Treasury bill by maturity, and that mix is what the backing pillar rests on. The report does not name the banks beneath the custodian, spread across ten jurisdictions, or their shares, and the issuer's own dashboard has shown a cash figure that conflicts with the signed report. The {{grade}} card counts that break in the peg record, and later depeg episodes have been brief. The durable constraint is concentration: one related-party trust company stands between holders and every dollar of reserves.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
@@ -1757,7 +1757,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
@@ -1805,7 +1805,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
@@ -1849,8 +1849,8 @@
   },
   "buidl-blackrock": {
     "title": "BlackRock's tokenized Treasury fund",
-    "text": "BUIDL is BlackRock's tokenized institutional {{term:money-market-fund}}money-market fund{{/term}}, a Reg D share priced at a $1 NAV and backed by U.S. {{term:treasury}}Treasury{{/term}} bills and overnight tri-party repo, custodied and administered by BNY Mellon, with Securitize serving as tokenization platform and transfer agent. Chronicle's Proof of Asset feed reports the NAV daily, and Pharos's last retained holdings snapshot, from August 2026, showed five repo positions and thirteen T-bills; Chronicle describes its role as technical verification rather than an audit. Pharos tracks BUIDL as a tokenized fund because tracked stablecoins link it as reserve backing, and does not assign it a Safety Score letter grade. Exit runs through Securitize's transfer-agent process for eligible purchasers, and Pharos has established neither what it costs nor how much it can absorb. Control is where the infrastructure shows. Issuance is uncapped on every reviewed deployment: eight EVM token and trust-service pairs share one immediate EOA master and upgrader, and the Solana issuance programs share a separate immediate EOA upgrade key that also sits behind other tokenized liabilities Pharos tracks. Yield is NAV income passed through as a rebase. Pharos tracks nine chain deployments, with Wormhole carrying issuer-controlled burn-and-reissue transfers rather than wrapped supply. Holders therefore depend on the transfer agent for exit and on those immediate EOA keys for issuance integrity.",
-    "updatedAt": "2026-12-22",
+    "text": "BUIDL is BlackRock's tokenized institutional {{term:money-market-fund}}money-market fund{{/term}}, a Reg D share priced at a $1 NAV and backed by U.S. {{term:treasury}}Treasury{{/term}} bills and overnight tri-party repo, custodied and administered by BNY Mellon, with Securitize serving as tokenization platform and transfer agent. Chronicle's Proof of Asset feed reports the NAV daily, and Pharos's last retained holdings snapshot, from August 2026, showed five repo positions and thirteen T-bills; Chronicle describes its role as technical verification rather than an audit. Pharos tracks BUIDL as a tokenized fund because tracked stablecoins link it as reserve backing, and does not assign it a Safety Score letter grade. Exit runs through Securitize's transfer-agent process for eligible purchasers, and Pharos has established neither what it costs nor how much it can absorb. Control is where the infrastructure shows. Issuance is uncapped on every reviewed deployment: nine EVM token and trust-service pairs share one immediate EOA master and upgrader, and the Solana issuance programs share a separate immediate EOA upgrade key that also sits behind other tokenized liabilities Pharos tracks. Yield is NAV income passed through as a rebase. Pharos tracks deployments on ten chains, ADI Chain being the newest, with Wormhole carrying issuer-controlled burn-and-reissue transfers rather than wrapped supply. Holders therefore depend on the transfer agent for exit and on those immediate EOA keys for issuance integrity.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "glm-5.4",
     "factsAsOf": "2026-12-06"
@@ -2045,7 +2045,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
@@ -2193,8 +2193,8 @@
   },
   "usyc-hashnote": {
     "title": "Circle's tokenized T-bill fund share",
-    "text": "USYC is a share in Hashnote's short-duration yield fund, which Circle acquired in January 2025 and now distributes as Circle USYC. The fund holds short-term {{term:treasury}}T-bills{{/term}} and reverse repos, and the token accrues at NAV rather than holding a fixed dollar. Circle publishes no durable split between bills and repo, or the repo counterparties, so Pharos carries the reserve as one aggregate row priced by a Chainlink NAV feed. Access is eligibility-gated: subscriptions and {{term:redemption}}redemptions{{/term}} run in USDC through issuer-operated Teller contracts, settling in one block up to the instant-redemption capacity and T+0 or T+1 above it. Most measured supply sits on BSC as a Teller-minted representation of the Ethereum fund share, so issuer-controlled bridge minting carries much of the token's footprint. Pharos tracks USYC as a tokenized fund because tracked stablecoins link it as reserve backing, and does not assign it a Safety Score letter grade. Exit runs through the issuer alone, because Pharos maps no route beyond Circle that absorbs size at NAV, so on either chain USYC's liquidity is Circle's redemption capacity.",
-    "updatedAt": "2026-12-06",
+    "text": "USYC is a share in Hashnote's short-duration yield fund, which Circle acquired in January 2025 and now distributes as Circle USYC. In November 2026 Circle said the fund moved from mostly overnight reverse repo into U.S. {{term:treasury}}T-bills{{/term}}, now of up to six months, and the token accrues at NAV rather than holding a fixed dollar. Circle publishes no maturity breakdown of those bills, so Pharos carries the reserve as one aggregate row priced by a Chainlink NAV feed. Access is eligibility-gated: subscriptions and {{term:redemption}}redemptions{{/term}} run in USDC through issuer-operated Teller contracts, settling in one block up to the instant-redemption capacity and T+0 or T+1 above it. Most measured supply sits on BSC as a Teller-minted representation of the Ethereum fund share, so issuer-controlled bridge minting carries much of the token's footprint. Pharos tracks USYC as a tokenized fund because tracked stablecoins link it as reserve backing, and does not assign it a Safety Score letter grade. Exit runs through the issuer alone, because Pharos maps no route beyond Circle that absorbs size at NAV, so on either chain USYC's liquidity is Circle's redemption capacity.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "glm-5.4",
     "factsAsOf": "2026-12-06"
@@ -2405,7 +2405,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
@@ -2421,7 +2421,7 @@
     "updatedAt": "2026-12-23",
     "authoredBy": "ai",
     "model": "gpt-6.3-astra",
-    "factsAsOf": "2026-12-19",
+    "factsAsOf": "2026-12-21",
     "claimTokens": [
       {
         "token": "grade",
@@ -2561,11 +2561,11 @@
   },
   "usdg-paxos": {
     "title": "Paxos's MAS-licensed Global Dollar",
-    "text": "Paxos's USDG is issued by Paxos Singapore under a MAS Major Payment Institution licence, with a MiCA-authorized EU issuance through Paxos Issuance Europe OY layered on top. The reserve is textbook. At the August 2026 KPMG examination, roughly half sat in a BNY Dreyfus government {{term:money-market-fund}}money-market fund{{/term}}, most of the rest in Treasury bills maturing within weeks, and a small cash sleeve at commercial banks in Singapore and Luxembourg, all in segregated accounts held for token holders. The report card reads accordingly, and its economic-control pillar takes account of one gap: a Paxos-operated key can manage supply controllers immediately, outside the 24-hour timelock on upgrades. The {{grade}} overall grade also reflects a peg record that carries one severe early dislocation alongside a run of brief episodes, over a tracking history that only began in late 2024. Two structural facts deserve attention: bankruptcy remoteness rests on contract rather than a trust, since Paxos's explicit trust language covers only its Trust Company coins, and X Layer holds the biggest single share of native supply, a concentration Pharos measures as material. Direct 1:1 {{term:redemption}}redemption{{/term}} through Paxos Singapore for verified users is the core exit. The catch remains on-chain presence: a handful of chains and an institutional pedigree that still outpaces its DeFi footprint.",
+    "text": "Paxos's USDG is issued by Paxos Singapore under a MAS Major Payment Institution licence, with a MiCA-authorized EU issuance through Paxos Issuance Europe OY layered on top. The reserve is textbook. At the November 2026 KPMG examination, Treasury bills maturing within weeks and a BNY Dreyfus government {{term:money-market-fund}}money-market fund{{/term}} each made up a little under half, with a small cash sleeve at commercial banks in Singapore and Luxembourg, all in segregated accounts held for token holders. The report card reads accordingly, and its economic-control pillar takes account of one gap: a Paxos-operated key can manage supply controllers immediately, outside the 24-hour timelock on upgrades. The {{grade}} overall grade also reflects a peg record that carries one severe early dislocation alongside a run of brief episodes, over a tracking history that only began in late 2024. Two structural facts deserve attention: bankruptcy remoteness rests on contract rather than a trust, since Paxos's explicit trust language covers only its Trust Company coins, and X Layer holds the biggest single share of native supply, a concentration Pharos measures as material. Direct 1:1 {{term:redemption}}redemption{{/term}} through Paxos Singapore for verified users is the core exit. The catch remains on-chain presence: a handful of chains and an institutional pedigree that still outpaces its DeFi footprint.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-11-30",
     "claimTokens": [
       {
         "token": "grade",
@@ -2593,11 +2593,11 @@
   },
   "xusd-straitsx": {
     "title": "StraitsX's cash-reserve dollar",
-    "text": "XUSD is StraitsX's U.S. dollar stablecoin, issued by StraitsX USD Issuance, a MAS-licensed Major Payment Institution in the same group as the XSGD issuer, and redeemable 1:1 into a whitelisted beneficiary bank account. KK Yap & Associates examines the reserve twice a month, and the 31 August 2026 examination found it held entirely in cash, slightly above XUSD in circulation, with every disclosed chain supply reconciled. StraitsX holds reserves on trust and outside its unsecured-creditor estate, at CIMB, DBS, or Standard Chartered in Singapore or another MAS-permitted institution, but does not say which bank holds the cash or in what shares. On the {{grade}} card, the exit pillar rests on the issuer's own route. Primary redemption runs through the issuer's bank window, which its terms set at up to five business days, and the only DEX route Pharos tracks, an Ethereum AMM pool, does not qualify as a comparable exit at the same size. The peg record carries a long tail of mostly shallow depeg events from earlier in its life, with none in the most recent 90 days. The durable constraint is that a clean cash reserve still reaches holders only through StraitsX's banking window.",
+    "text": "XUSD is StraitsX's U.S. dollar stablecoin, issued by StraitsX USD Issuance, a MAS-licensed Major Payment Institution in the same group as the XSGD issuer, and redeemable 1:1 into a whitelisted beneficiary bank account. KK Yap & Associates examines the reserve twice a month, and the 31 October 2026 examination found it held entirely in cash, slightly above XUSD in circulation, with every disclosed chain supply reconciled. StraitsX holds reserves on trust and outside its unsecured-creditor estate, at CIMB, DBS, or Standard Chartered in Singapore or another MAS-permitted institution, but does not say which bank holds the cash or in what shares. On the {{grade}} card, the exit pillar rests on the issuer's own route. Primary redemption runs through the issuer's bank window, which its terms set at up to five business days, and the only DEX route Pharos tracks, an Ethereum AMM pool, does not qualify as a comparable exit at the same size. The peg record carries a long tail of mostly shallow depeg events from earlier in its life, with none in the most recent 90 days. The durable constraint is that a clean cash reserve still reaches holders only through StraitsX's banking window.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-10-31",
     "claimTokens": [
       {
         "token": "grade",
@@ -2613,7 +2613,7 @@
     "updatedAt": "2026-12-22",
     "authoredBy": "ai",
     "model": "deepseek-v4.1-flash",
-    "factsAsOf": "2026-11-14",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
@@ -2624,12 +2624,12 @@
     ]
   },
   "cusd-cap": {
-    "title": "USDC vault lent out to underwritten borrowers",
-    "text": "cUSD is Cap's dollar minted against a governance-whitelisted vault, with borrowers underwritten through shared security networks such as EigenLayer and Symbiotic. Governance removed wrapped WisdomTree {{term:money-market-fund}}money-market fund{{/term}} shares from the vault on October 22, 2026, so USDC is now the only listed Ethereum vault asset. Pharos's October and November vault reads found most of that USDC lent to borrowers rather than held as idle cash. Cap now mints and redeems cUSD 1:1 against USDC at zero fee, and the exit pillar rests on that route. That {{term:redemption}}redemption{{/term}} still draws on the unborrowed balance, so a large withdrawal depends on available assets, strategy divestment and protocol pause controls. On the {{grade}} card, the economic-control pillar reflects two admin paths: the same 3-of-5 Safe runs two separate one-day timelocks, one that can add vault assets or replace mint logic on Ethereum and one that can authorize a Tempo issuer with no effective supply cap. cUSD's backing therefore rests on Circle's USDC, on borrowers repaying what they draw from the vault, and on the strategies holding its idle balance, which include Aave lending and Ondo's USDY.",
+    "title": "USDC vault that lends to underwritten borrowers",
+    "text": "cUSD is Cap's dollar minted against a governance-whitelisted vault, with borrowers underwritten through shared security networks such as EigenLayer and Symbiotic. Governance removed wrapped WisdomTree {{term:money-market-fund}}money-market fund{{/term}} shares from the vault on October 22, 2026, so USDC is now the only listed Ethereum vault asset. On December 24, 2026, Pharos read 37.2% of that USDC as loans to borrowers, 41.5% as a deposit in Aave, 21.2% as Ondo's rUSDY and about 0.1% as idle cash. Cap now mints and redeems cUSD 1:1 against USDC at zero fee, and the exit pillar rests on that route. That {{term:redemption}}redemption{{/term}} still draws on the unborrowed balance, so a large withdrawal depends on available assets, strategy divestment and protocol pause controls. On the {{grade}} card, the economic-control pillar reflects two admin paths: the same 3-of-5 Safe runs two separate one-day timelocks, one that can add vault assets or replace mint logic on Ethereum and one that administers the cUSD copy on Tempo. Every token there matches cUSD locked on Ethereum, and its only issuer is a LayerZero bridge adapter, but that timelock could name another issuer with no effective supply cap. cUSD's backing therefore rests on Circle's USDC, on borrowers repaying what they draw from the vault, and on the Aave and Ondo positions that hold the rest.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-12-04",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
@@ -2753,7 +2753,7 @@
   },
   "usdcv-societe-generale-forge": {
     "title": "SocGen-FORGE USDCV bank-issued dollar",
-    "text": "SG-FORGE's USDCV is a MiCA-regulated, bank-issued dollar: 100% USD cash in segregated accounts at BNY Mellon's Belgian entity and Societe Generale, an ACPR-supervised EMI licence, statutory segregation with a pro-rata holder claim, and a reserve page the issuer updates daily. That last point is the catch. The reserve could hardly be simpler, but the disclosure is self-reported rather than independently examined, and the backing pillar of the {{grade}} card reflects that. Assurance, segregation, and custody continuity all score in the middle of the scale for want of outside verification, and with two named banks the reserve is concentrated by construction. Exit scores well because Ethereum DEX depth absorbs much of a stress-size sale at low cost; direct 1:1 {{term:redemption}}redemption{{/term}} through SG-FORGE is open only to verified EEA residents. Issuance is native on Ethereum, Solana and Canton with no third-party {{term:bridge}}bridge{{/term}}; the Ethereum and Solana deployments resolve to SG-FORGE-held keys, and a technical key controls Ethereum upgrades with no timelock. The peg record carries two recorded deviations since launch, the larger one above par. The durable constraint is that the bank's own daily page is still the only check on the bank.",
+    "text": "SG-FORGE's USDCV is a MiCA-regulated, bank-issued dollar: 100% USD cash in segregated accounts at BNY Mellon's Belgian entity and Societe Generale, an ACPR-supervised EMI licence, statutory segregation with a pro-rata holder claim, and a reserve page the issuer updates daily. That last point is the catch. The reserve could hardly be simpler, but the disclosure is self-reported rather than independently examined, and the backing pillar of the {{grade}} card reflects that. Assurance, segregation, and custody continuity lack outside verification, and with two named banks the reserve is concentrated by construction. The exit pillar rests on Ethereum DEX depth, which absorbs much of a stress-size sale at low cost; direct 1:1 {{term:redemption}}redemption{{/term}} through SG-FORGE is open only to verified EEA residents. Issuance is native on Ethereum, Solana and Canton with no third-party {{term:bridge}}bridge{{/term}}; the Ethereum and Solana deployments resolve to SG-FORGE-held keys, and a technical key controls Ethereum upgrades with no timelock. The peg record carries two recorded deviations since launch, the larger one above par. The durable constraint is that the bank's own daily page is still the only check on the bank.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
@@ -2821,7 +2821,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
@@ -2865,33 +2865,33 @@
   },
   "tgbp-tokenised": {
     "title": "Sterling token with unidentified bonds",
-    "text": "tGBP is BCP Technologies' pound stablecoin, issued under an FCA cryptoasset registration and redeemed through a direct off-chain GBP workflow. Andersen's monthly agreed-upon-procedures report breaks the reserve into asset classes: the August 2026 table put about three-fifths in GBP money market funds, just over a fifth in bonds and the rest in bank cash. Those are factual findings rather than an audit opinion, and the bond slice names no issuer, instrument or maturity, while the banks and fund managers holding the rest are undisclosed, so Pharos treats those slices as bounded unknowns rather than assuming gilts. {{term:redemption}}Redemption{{/term}} runs through the issuer's sterling rails. The token is deployed on nine chains, seven of them connected by an externally validated LayerZero OFT mesh (Avalanche and Gnosis peers have been removed), yet a single externally owned key can mint, pause, ban and upgrade the contract on every EVM deployment. The report card carries a {{grade}} overall grade. The durable constraint is the unnamed bond book: until BCP identifies it, that slice stays unclassified.",
-    "updatedAt": "2026-12-22",
+    "text": "tGBP is BCP Technologies' pound stablecoin, issued under an FCA cryptoasset registration and redeemed through a direct off-chain GBP workflow. Andersen's monthly agreed-upon-procedures report breaks the reserve into asset classes: the November 2026 table put about 85% in bonds and the rest in bank cash. Money market funds, about three-fifths of the reserve in August, were at zero. Those are factual findings rather than an audit opinion. The report names no issuer, instrument or maturity for the bonds, and no bank, so Pharos leaves the bonds unclassified rather than assuming gilts. {{term:redemption}}Redemption{{/term}} runs through the issuer's sterling rails. The token is deployed on nine chains, seven of them connected by an externally validated LayerZero OFT mesh (Avalanche and Gnosis peers have been removed), yet a single externally owned key can mint, pause, ban and upgrade the contract on every EVM deployment. The report card carries a {{grade}} overall grade. The durable constraint is the unnamed bond book: until BCP identifies it, most of the reserve stays unclassified.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
-    "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-12-07"
+        "factsAsOf": "2026-12-24"
       }
     ]
   },
   "eurau-allunity": {
     "title": "Licensed reserves, unnamed banks",
-    "text": "EURAU is AllUnity's MiCA-licensed euro stablecoin, issued by a BaFin-supervised EMI and backed one-for-one by euro reserves held in segregated accounts at EU credit institutions, with direct 1:1 {{term:redemption}}redemption{{/term}} through AllUnity. The regulatory packaging is complete; the disclosure is not. The trust center lists monthly Deloitte independent auditor reports on AllUnity's reserves from July 2026, but Pharos has not confirmed what they cover for EURAU, and neither the white paper nor the site names the current banks, publishes allocations or a cash-versus-HQLA split, or defines what happens if a reserve bank fails, which is why the backing pillar is held back. On the {{grade}} card, the exit pillar reflects limited access: redemption is eligibility-gated and secondary-market coverage is thin, with a single-source price feed and no depeg episode on record. Distribution now spans ten issuer-native deployments, including Solana, Stellar, Tempo, Arc and BSC alongside the EVM majors, moved by AllUnity's own burn-and-mint mapping bridge; the announced Chainlink CCIP integration was not yet registered on any chain at the last check. On the EVM lanes the minter and admin are single externally owned accounts with no cap and no delay, so the reserve claim and the supply control both rest on AllUnity's backend. Until those reports are assessed, backing is graded on the issuer's word.",
+    "text": "EURAU is AllUnity's MiCA-licensed euro stablecoin, issued by a BaFin-supervised EMI, with direct 1:1 {{term:redemption}}redemption{{/term}} through AllUnity. Deloitte's reasonable-assurance report for October 31, 2026 shows euro reserves equal to the EURAU in circulation, all held as deposits in segregated accounts. AllUnity does not name the banks, their shares or the deposit terms, or define what happens if a reserve bank fails, so Pharos records how quickly the deposits could be withdrawn as unknown. On the {{grade}} card, the exit pillar reflects limited access: redemption is eligibility-gated and secondary-market coverage is thin, with a single-source price feed and no depeg episode on record. Distribution now spans ten issuer-native deployments, including Solana, Stellar, Tempo, Arc and BSC alongside the EVM majors, moved by AllUnity's own burn-and-mint mapping bridge; the announced Chainlink CCIP integration was not yet registered on any chain at the last check. On the EVM lanes the minter and admin are single externally owned accounts with no cap and no delay. The monthly reports can show whether reserves matched supply on a past date, while AllUnity's backend alone controls new issuance.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
-    "model": "claude-fable-5-1",
-    "factsAsOf": "2026-12-22",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-09-07"
+        "factsAsOf": "2026-12-24"
       }
     ]
   },
@@ -3017,11 +3017,11 @@
   },
   "u-united-stables": {
     "title": "Variable reserve wrapper",
-    "text": "United Stables' U is a BVI-issued dollar whose reserve policy is deliberately flexible: cash, U.S. Treasury bills and approved fiat-referenced stablecoins may all sit in the basket, in a mix the issuer can vary. The live reserve feed, which Chainlink republishes, reports one aggregate balance, so Pharos scores the backing as a single envelope. The monthly report for August 31 2026 shows $1.28 billion of reserves covering 100.74% of supply: about a third in USDC, USDT and USD1, mostly held at an exchange; 28% cash and equivalents; 24% Binance RWUSD, a yield product that cannot leave Binance and is not a claim on any underlying asset; and 16% tokenised Treasury fund units. Moore CPA's limited-assurance conclusion on that report expressly gives no assurance that the par-valued stablecoin and RWUSD balances hold their value. {{term:redemption}}Redemption{{/term}} is limited to approved Mint Users, who receive issuer-selected cash or stablecoins. The report card carries a {{grade}} overall grade. A 2-of-4 multisig can mint and upgrade without a timelock, and on Ethereum and BNB Chain a single operator key can also mint up to 20 million U per call to pre-approved addresses, with no cumulative limit. The terms let United Stables leave reserves unsegregated and give holders no preferential, secured, or proprietary claim in insolvency, despite the website's description of segregated custody. A month-end snapshot cannot bound a basket the issuer may reshape at will.",
+    "text": "United Stables' U is a BVI-issued dollar whose reserve policy is deliberately flexible: cash, U.S. Treasury bills and approved fiat-referenced stablecoins may all sit in the basket, in a mix the issuer can vary. The live reserve feed, which Chainlink republishes, reports one aggregate balance, so Pharos scores the backing as a single envelope. The monthly report for October 31 2026 shows $1.62 billion of reserves covering 101.13% of supply: just under half in USDC, USDT and USD1, almost all held at Binance; 23% cash and equivalents; 13% Binance RWUSD, a yield product that cannot leave Binance and is not a claim on any underlying asset; and 16% tokenised Treasury fund units. Binance had suspended withdrawals on October 29 and resumed them in phases from November 1. Moore CPA's limited-assurance conclusion on that report gives no assurance on future par values, liquidity or Binance's ability to pay. {{term:redemption}}Redemption{{/term}} is limited to approved Mint Users, who receive issuer-selected cash or stablecoins. The report card carries a {{grade}} overall grade. A 2-of-4 multisig can mint and upgrade without a timelock, and on Ethereum and BNB Chain a single operator key can also mint up to 20 million U per call to pre-approved addresses, with no cumulative limit. The terms let United Stables leave reserves unsegregated and give holders no preferential, secured, or proprietary claim in insolvency, despite the website's description of segregated custody. A month-end snapshot cannot bound a basket the issuer may reshape at will.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-11-01",
     "claimTokens": [
       {
         "token": "grade",
@@ -3033,11 +3033,11 @@
   },
   "reusd-re-protocol": {
     "title": "Senior reinsurance tranche via notes",
-    "text": "Re Protocol's reUSD is the senior NAV-appreciating tranche of a reinsurance-capital structure, issued by Resilience (BVI) Ltd. Holders get off-chain exposure through principal-at-risk notes rather than a direct legal claim on the Regulation 114 trust assets behind the reinsurance contracts. Pharos tracks reUSD as a tokenized fund because tracked stablecoins link it as reserve backing, and does not assign it a Safety Score letter grade. Re Metrics shows the protocol's pooled book dominated by that off-chain capital, with most of the on-chain remainder in sUSDe {{term:delta-neutral}}delta-neutral{{/term}} {{term:basis-trade}}basis-trade{{/term}} exposure, but it publishes no reUSD-specific denominator or tranche waterfall, so Pharos cannot attribute those percentages to reUSD. The token price is recalculated daily from a blend of the off-chain SOFR-based return and the trailing sUSDe basis rate plus a fixed spread, so the yield is governance-set rather than passed through. Issuance has no economic cap. A 3-of-5 Safe controls two-day timelocks that can grant a minter role able to burn holder balances without allowance, and on Solana a separate 3-of-5 multisig can freeze accounts without delay. Instant {{term:redemption}}redemption{{/term}} is liquidity-limited; the issuer describes a pro rata queue as the fallback, which a protocol administrator has to open onchain. The Network Firm's daily observations rest on one full report covering October 2025, which excludes reUSD backing and liability reconciliation. Holders underwrite reinsurance risk through notes they cannot look through.",
-    "updatedAt": "2026-12-23",
+    "text": "Re Protocol's reUSD is the senior NAV-appreciating tranche of a reinsurance-capital structure, issued by Resilience (BVI) Ltd. Holders get off-chain exposure through principal-at-risk notes rather than a direct legal claim on the Regulation 114 trust assets behind the reinsurance contracts. Pharos tracks reUSD as a tokenized fund because tracked stablecoins link it as reserve backing, and does not assign it a Safety Score letter grade. Re's listed wallets and its attested off-chain feed show the protocol's pooled book dominated by that off-chain capital, with most of the on-chain remainder in sUSDe {{term:delta-neutral}}delta-neutral{{/term}} {{term:basis-trade}}basis-trade{{/term}} exposure, but Re publishes no reUSD-specific denominator or tranche waterfall, so Pharos cannot attribute those percentages to reUSD. The token price is recalculated daily from a blend of the off-chain SOFR-based return and the trailing sUSDe basis rate plus a fixed spread, so the yield is governance-set rather than passed through. Issuance has no economic cap. A 3-of-5 Safe controls two-day timelocks that can grant a minter role able to burn holder balances without allowance, and on Solana a separate 3-of-5 multisig can freeze accounts without delay. Instant {{term:redemption}}redemption{{/term}} is liquidity-limited; the issuer describes a pro rata queue as the fallback, which a protocol administrator has to open onchain. The Network Firm's daily observations rest on one full report covering October 2025, which excludes reUSD backing and liability reconciliation. Holders underwrite reinsurance risk through notes they cannot look through.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
-    "model": "glm-5.4",
-    "factsAsOf": "2026-12-22"
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24"
   },
   "rwausdi-multipli": {
     "title": "Multipli's KYB-gated credit dollar",
@@ -3065,11 +3065,11 @@
   },
   "usdm-monetrix": {
     "title": "Monetrix's Hyperliquid delta-neutral dollar",
-    "text": "Monetrix USDM is the base dollar token in a small HyperEVM yield stack: users mint it 1:1 by depositing USDC into the Monetrix vault, and sUSDM is the separate staking wrapper where strategy yield accrues. The USDC does not sit idle. Monetrix deploys the backing into a {{term:delta-neutral}}delta-neutral{{/term}} portfolio on Hyperliquid, long spot HYPE and a small BTC position against matching short {{term:perpetual}}perpetual{{/term}} positions, and returns USDC on {{term:redemption}}redemption{{/term}} after a multi-day governance-set cooldown, or instantly for a fee when a small separately funded buffer can cover the amount. The issuer's collateral API reports coverage just above par but marks its own breakdown unreconciled, mixing spot, margin, hedge and buffer accounting with no non-double-counted reserve equation, so Pharos carries the whole reserve as a single unresolved strategy envelope. Strategy positions are valued through Hyperliquid's validator oracle, with no independent fallback. The exit pillar behind the {{grade}} overall grade is held back: no comparable route out is measured, and a guardian role can pause the token. Mint-logic upgrades pass through a 48-hour timelock. The positions are public on Hyperliquid, and the protocol's accountant contract totals them on HyperEVM.",
+    "text": "Monetrix USDM is the base dollar token in a small HyperEVM yield stack: users mint it 1:1 by depositing USDC into the Monetrix vault, and sUSDM is the separate staking wrapper where strategy yield accrues. The USDC does not sit idle. Monetrix deploys the backing into a {{term:delta-neutral}}delta-neutral{{/term}} portfolio on Hyperliquid, long spot HYPE and a small BTC position against matching short {{term:perpetual}}perpetual{{/term}} positions, and returns USDC on {{term:redemption}}redemption{{/term}} after a multi-day governance-set cooldown, or instantly for a fee when a small separately funded buffer can cover the amount. Pharos reads each part of the backing from HyperEVM at one block, and the parts add up to the total of the protocol's accountant contract, which was just above the USDM supply on December 24, 2026. About three quarters is the hedged position, net of the USDC borrowed against it, and the rest is USDC, most of it lent on Hyperliquid. Strategy positions are valued through Hyperliquid's validator oracle, with no independent fallback. The exit pillar behind the {{grade}} overall grade is held back: no comparable route out is measured, and a guardian role can pause the token. Mint-logic upgrades pass through a 48-hour timelock.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
-    "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
@@ -3113,11 +3113,11 @@
   },
   "nusd-neutrl": {
     "title": "Paused, then offered half par",
-    "text": "Neutrl's NUSD is a {{term:delta-neutral}}delta-neutral{{/term}} synthetic dollar whose ordinary minting and redemptions were paused in August 2026 for a reserve-liquidity review. The last verifiable reserve snapshot, from August 13, put a little over half of reserves in liquid stablecoins, with the rest in OTC aggregate positions, Jupiter JLP, protocol-owned liquidity and an undisclosed other bucket. On September 17 Neutrl opened a separate fixed-rate {{term:redemption}}redemption{{/term}} program that pays USDC and burns the redeemed tokens, announced as running until November 14, 2026 subject to its terms; the contract was still open and paying on December 22, 2026. At an October 2 on-chain read it quoted 0.51 USDC per NUSD, a 49% discount to the dollar target. The {{grade}} overall grade reflects that record. Minting is unbounded and Pharos cannot resolve who controls the bridged deployments. Exit scores low because no par route exists, and backing is limited by a composition not reconciled since the pause. The tracked market price has stayed near a dollar on a single price source, which the issuer's own redemption quote does not support. The durable constraint is that the issuer's exit now prices NUSD at about half its target.",
-    "updatedAt": "2026-12-22",
+    "text": "Neutrl's NUSD is a {{term:delta-neutral}}delta-neutral{{/term}} synthetic dollar whose ordinary minting and redemptions were paused in August 2026 for a reserve-liquidity review. The last verifiable reserve snapshot, from August 13, put a little over half of reserves in liquid stablecoins, with the rest in OTC aggregate positions, Jupiter JLP, protocol-owned liquidity and an undisclosed other bucket. On September 17 Neutrl opened a separate fixed-rate {{term:redemption}}redemption{{/term}} program that pays USDC and burns the redeemed tokens, announced as running until November 14, 2026 subject to its terms; the contract was still open and paying on December 22, 2026. At an October 2 on-chain read it quoted 0.51 USDC per NUSD, a 49% discount to the dollar target. The {{grade}} overall grade reflects that record. Minting is unbounded and Pharos cannot resolve who controls the bridged deployments. No par exit route exists, and the reserve composition has not been reconciled since the pause. The tracked market price has stayed near a dollar on a single price source, which the issuer's own redemption quote does not support. The durable constraint is that the issuer's exit now prices NUSD at about half its target.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
@@ -3133,7 +3133,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "gemini-4-neon",
-    "factsAsOf": "2026-11-27",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
@@ -3225,11 +3225,11 @@
   },
   "paxg-paxos": {
     "title": "Paxos's allocated London gold token",
-    "text": "PAXG is Paxos's gold token: one fine troy ounce of allocated LBMA Good Delivery gold per token, Brink's and ICBC Standard Bank vaulting in London, KPMG monthly examinations that reconcile redeemable tokens to ounces, and Paxos trust supervision. Behind the {{grade}} overall grade, backing rests on that bullion evidence and the exit on Ethereum pools and issuer redemption. Verified customers can take USD at a market quote or redeem physical bars from 430 PAXG, and since September 1, 2026 a tiered fee schedule charges rolling 30-day net redemptions. The issuer-direct mint path and centralized controls are still there: Paxos controller keys mint under rate limits, an immediate controller-manager key can add controllers and raise those limits, and the holder-freeze surface is live, although token upgrades now sit behind 24-hour timelocks. PAXG extended to Solana in June 2026, its first chain beyond Ethereum, but KPMG's August 2026 examination still counted more than 99% of redeemable tokens on Ethereum. The remaining gaps are the ones Paxos does not publish: the ounce split between the two vault providers and the LayerZero route details for the Ethereum-to-Solana path.",
+    "text": "PAXG is Paxos's gold token: one fine troy ounce of allocated LBMA Good Delivery gold per token, Brink's and ICBC Standard Bank vaulting in London, KPMG monthly examinations that reconcile redeemable tokens to ounces, and Paxos trust supervision. Behind the {{grade}} overall grade, backing rests on that bullion evidence and the exit on Ethereum pools and issuer redemption. Verified customers can take USD at a market quote or redeem physical bars from 430 PAXG, and since September 1, 2026 a tiered fee schedule charges rolling 30-day net redemptions. The issuer-direct mint path and centralized controls are still there: Paxos controller keys mint under rate limits, an immediate controller-manager key can add controllers and raise those limits, and the holder-freeze surface is live, although token upgrades now sit behind 24-hour timelocks. PAXG extended to Solana in June 2026, its first chain beyond Ethereum, but KPMG's November 2026 examination still counted almost 99% of redeemable tokens on Ethereum. The remaining gaps are the ones Paxos does not publish: the ounce split between the two vault providers and the LayerZero route details for the Ethereum-to-Solana path.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-11-30",
     "claimTokens": [
       {
         "token": "grade",
@@ -3241,8 +3241,8 @@
   },
   "kau-kinesis": {
     "title": "Gold claim behind a two-step redemption",
-    "text": "KAU on this page is KMS Labs' Ethereum ERC-20, which its terms commit to match 1:1 with Kinesis-native KAU held in reserve. The segregated wallet KMS Labs discloses held about 0.5% less than the ERC-20 supply on December 22, 2026. Each native KAU is in turn backed by one gram of allocated physical gold in ABX vaults. The layering matters. The ERC-20 balance does not accrue the Kinesis transaction-fee yield that native KAU holders receive, and physical {{term:redemption}}redemption{{/term}} takes two steps: back to native KAU through KMS Labs after compliance onboarding, then to bullion through Kinesis Cayman under platform terms that carry a 100-gram minimum. Bureau Veritas inspects the vaulted bullion behind native KAU twice a year, and Kinesis compares that balance with native KAU in circulation. The Chainlink feed on the page tracks that Kinesis-wide gold balance, not the ERC-20 supply against the KMS reserve wallet, and KMS Labs names no independent digital-asset custodian, so backing scores well below what allocated gold would suggest. No score-eligible runtime redemption route is compiled, the wrapper carries an uncapped minter, and KMS Labs' terms reserve freezing and blacklisting without notice. The card reads a {{grade}} overall. ABX vault {{term:custody}}custody{{/term}} protects the metal, but KMS Labs' terms deny ERC-20 holders legal or beneficial title to the reserves, so their claim runs through KMS Labs first.",
-    "updatedAt": "2026-12-22",
+    "text": "KAU on this page is KMS Labs' Ethereum ERC-20, which its terms commit to match 1:1 with Kinesis-native KAU held in reserve. The segregated wallet KMS Labs discloses held about 0.5% less than the ERC-20 supply on December 22, 2026. Each native KAU is in turn backed by one gram of allocated physical gold in ABX vaults. The layering matters. The ERC-20 balance does not accrue the Kinesis transaction-fee yield that native KAU holders receive, and physical {{term:redemption}}redemption{{/term}} takes two steps: back to native KAU through KMS Labs after compliance onboarding, then to bullion through Kinesis Cayman under platform terms that carry a 100-gram minimum. Bureau Veritas inspects the vaulted bullion behind native KAU twice a year, and Kinesis compares that balance with native KAU in circulation. The Chainlink feed on the page tracks that Kinesis-wide gold balance, not the ERC-20 supply against the KMS reserve wallet, and KMS Labs names no independent digital-asset custodian, so the allocated gold alone does not settle the backing. No score-eligible runtime redemption route is compiled, the wrapper carries an uncapped minter, and KMS Labs' terms reserve freezing and blacklisting without notice. The card reads a {{grade}} overall. ABX vault {{term:custody}}custody{{/term}} protects the metal, but KMS Labs' terms deny ERC-20 holders legal or beneficial title to the reserves, so their claim runs through KMS Labs first.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "glm-5.4",
     "factsAsOf": "2026-12-22",
@@ -3321,8 +3321,8 @@
   },
   "eurq-quantoz": {
     "title": "A DNB-licensed euro on a thin tape",
-    "text": "EURQ is Quantoz Payments' {{term:mica}}MiCA{{/term}}-authorised euro e-money token, issued by a Dutch {{term:emi}}e-money institution{{/term}} supervised by DNB and redeemable 1:1 through the issuer by registered EEA account holders. The transparency page's 31 October 2026 snapshot reports 63% of reserves in Dutch and German government bonds and 37% in cash at Tier 1 European banks, with a reserve ratio slightly above 100%. That disclosure is self-published and static, carries no independent {{term:attestation}}attestation{{/term}}, names the Stichting Quantoz safeguarding foundation but neither the banks nor the bond identifiers, and says nothing about provider replacement. The issuer's owner keys can block and burn holder balances on Ethereum and Polygon. The price history shows what the paperwork does not: with a single-source price feed and thin trading across Ethereum, Polygon, XRPL, Algorand and Stellar, EURQ has logged a handful of depeg episodes, including a double-digit discount in mid-2026, and the card reads a {{grade}} overall. What Pharos can see is a regulated claim with a reserve statement that stops short of proof and a secondary market too thin to hold par under pressure.",
-    "updatedAt": "2026-12-07",
+    "text": "EURQ is Quantoz Payments' {{term:mica}}MiCA{{/term}}-authorised euro e-money token, issued by a Dutch {{term:emi}}e-money institution{{/term}} supervised by DNB and redeemable 1:1 and free of charge through the issuer by verified holders with an address and bank account in the EEA, Switzerland or the United Kingdom, with or without a registered account. The transparency page's 31 October 2026 snapshot reports 63% of reserves in Dutch and German government bonds and 37% in cash at Tier 1 European banks, with a reserve ratio slightly above 100%. That disclosure is self-published and static, carries no independent {{term:attestation}}attestation{{/term}}, names the Stichting Quantoz safeguarding foundation but neither the banks nor the bond identifiers, and says nothing about provider replacement. The issuer's owner keys can block and burn holder balances on Ethereum and Polygon. The price history shows what the paperwork does not: with a single-source price feed and thin trading across Ethereum, Polygon, XRPL, Algorand and Stellar, EURQ has logged a handful of depeg episodes, including a double-digit discount in mid-2026, and the card reads a {{grade}} overall. What Pharos can see is a regulated claim with a reserve statement that stops short of proof and a secondary market too thin to hold par under pressure.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "glm-5.4",
     "factsAsOf": "2026-12-07",
@@ -3361,10 +3361,10 @@
   },
   "zarp-zarp": {
     "title": "Rand reserves and limited trading depth",
-    "text": "ZARP is a South African rand stablecoin that issuing partners mint and redeem at one rand per token. On October 31, 2026, most of the cash reserve sat in an Old Mutual Wealth trust account, with the remainder at Standard Bank. Kempen Audit checked those balances under agreed-upon procedures that provide no assurance opinion. By December 19, the report was too old for Pharos to use those balances in scoring reserve composition. ZARP's history of trading away from its rand peg also weighs on the {{grade}} overall grade. Verified customers can redeem through issuing partners. ZARP's terms allow for compliance delays and set no deadline for the rand to reach the partner's bank account. On December 19, 2026, Pharos tested how much ZARP a holder could sell through an Ethereum pool. Only a small share of the modeled sale fit within the test's cost limit. Holders who need to sell promptly through an exchange depend on the depth of the secondary market.",
-    "updatedAt": "2026-12-19",
+    "text": "ZARP is a South African rand stablecoin that issuing partners mint and redeem at one rand per token. On November 30, 2026, R84,682,701 of the cash reserve sat in an Old Mutual Wealth trust account and R1,803,724 at Standard Bank. Kempen Audit checked those balances under agreed-upon procedures that provide no assurance opinion. ZARP's history of trading away from its rand peg weighs on the {{grade}} overall grade. Verified customers can redeem through issuing partners. ZARP's terms allow for compliance delays and set no deadline for the rand to reach the partner's bank account. On December 19, 2026, Pharos tested how much ZARP a holder could sell through an Ethereum pool. Only a small share of the modeled sale fit within the test's cost limit. Holders who need to sell promptly through an exchange depend on the depth of the secondary market.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
-    "model": "gpt-6.3-astra",
+    "model": "claude-opus-5-6",
     "factsAsOf": "2026-12-19",
     "claimTokens": [
       {
@@ -3429,7 +3429,7 @@
     "updatedAt": "2026-12-23",
     "authoredBy": "ai",
     "model": "glm-5.4",
-    "factsAsOf": "2026-12-06"
+    "factsAsOf": "2026-12-23"
   },
   "ousg-ondo-finance": {
     "title": "Ondo's qualified-purchaser Treasury share",
@@ -3603,7 +3603,7 @@
   },
   "usdpt-western-union": {
     "title": "Western Union's settlement dollar",
-    "text": "USDPT is Western Union's on-chain dollar for agent and treasury settlement, issued by Anchorage Digital Bank on Solana. Deloitte examines the reserve every month against the redeemable-token liability; the September 2026 examination put nearly nine-tenths in money market funds (JPMorgan JLTXX and a larger fund disclosed by CUSIP only) and the rest in bank demand deposits, most above the FDIC insurance limit, with a small surplus over tokens outstanding. The launch use case was B2B agent settlement, followed by the consumer Stablecard program with Rain pairing a USDPT wallet with a Visa secured credit card. The exit pillar is held back because the measured route is an issuer {{term:redemption}}redemption{{/term}} gated to eligible parties. The Solana mint carries a freeze authority, a pause authority and a permanent delegate capable of moving or burning balances. The report card carries a {{grade}} overall grade. Stablecard widens spendability, but non-eligible holders still lack a Pharos-measured cash exit.",
+    "text": "USDPT is Western Union's on-chain dollar for agent and treasury settlement, issued by Anchorage Digital Bank on Solana. Deloitte examines the reserve every month against the redeemable-token liability; the October 2026 examination put about 77% in money market funds (BlackRock's DOLXX and a smaller position in JPMorgan's JLTXX) and the rest in bank demand deposits, most above the FDIC insurance limit, with a small surplus over tokens outstanding. The launch use case was B2B agent settlement, followed by the consumer Stablecard program with Rain pairing a USDPT wallet with a Visa secured credit card. The exit pillar is held back because the measured route is an issuer {{term:redemption}}redemption{{/term}} gated to eligible parties. The Solana mint carries a freeze authority, a pause authority and a permanent delegate capable of moving or burning balances. The report card carries a {{grade}} overall grade. Stablecard widens spendability, but non-eligible holders still lack a Pharos-measured cash exit.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "glm-5.4",
@@ -3867,7 +3867,7 @@
   },
   "brla-brla-digital": {
     "title": "Avenia's audited real",
-    "text": "BRLA is Avenia's centralized Brazilian real stablecoin, minted and redeemed 1:1 for BRL after KYC and deployed natively across multiple chains, including Polygon, Celo, Gnosis and Base, without wrapping or bridge dependencies. Most stablecoins help users leave a local currency for dollars; BRLA tokenizes the real for on-chain settlement instead. UHY Bendoraytes issues monthly reasonable-assurance reports. Its October 2026 report itemizes BRL cash and cash equivalents across five named institutions. The reported reserve total covered BRLA in circulation. The backing pillar rests on that report. On the {{grade}} card, the exit pillar is held back because no comparable secondary route is established for the supply, so the practical way out is Avenia's own redemption window. Issuance is issuer-direct on every chain, gated by an operator role held by Avenia keys and contracts, with blacklist and upgrade authority in the same hands. The native BRL peg record shows a handful of episodes since Pharos began native-quote monitoring in mid-2026. Exit, issuance, and upgrade authority all run through Avenia on every chain the token uses.",
+    "text": "BRLA is Avenia's centralized Brazilian real stablecoin, minted and redeemed 1:1 for BRL after KYC and deployed natively across multiple chains, including Polygon, Celo, Gnosis and Base, without wrapping or bridge dependencies. Most stablecoins help users leave a local currency for dollars; BRLA tokenizes the real for on-chain settlement instead. UHY Bendoraytes issues monthly reasonable-assurance reports. Its November 2026 report itemizes BRL cash and cash equivalents across five named institutions. The reported reserve total covered BRLA in circulation. The backing pillar rests on that report. On the {{grade}} card, the exit pillar is held back because no comparable secondary route is established for the supply, so the practical way out is Avenia's own redemption window. Issuance is issuer-direct on every chain, gated by an operator role held by Avenia keys and contracts, with blacklist and upgrade authority in the same hands. The native BRL peg record shows a handful of episodes since Pharos began native-quote monitoring in mid-2026. Exit, issuance, and upgrade authority all run through Avenia on every chain the token uses.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
@@ -3890,7 +3890,7 @@
   },
   "idrx-idrx": {
     "title": "Rupiah rails with accountant reports",
-    "text": "IDRX is PT IDRX Indo Inovasi's rupiah stablecoin, backed 1:1 by IDR held across Indonesian bank deposits, balances at local exchanges and a payment firm, and an Indonesian government bond, with KYC-gated mint and {{term:redemption}}redemption{{/term}} through the issuer. A September 2026 agreed-upon-procedures report from a registered public accountant itemised eight reserve balances slightly exceeding reported circulation, though it is explicitly not an audit opinion and its chain list does not establish full multichain liability coverage. Backing on the {{grade}} report card rests on where the money sits: more than half in deposits at three Indonesian banks (Bank Mandiri, Bank Nationalnobu and Bank Ina Perdana), with segregation and bankruptcy remoteness unestablished. The exit Pharos measures is a Polygon pool that clears only small sales. The control surface is centralized: minting is issuer-controlled through per-chain Safes, an ops key holds the admin role that can regrant minter and upgrader rights without delay, and the issuer runs its own burn-and-mint bridge across its deployments with no third-party validator. The peg record is close to spotless. The durable constraint is that every reconciliation runs through the issuer.",
+    "text": "IDRX is PT IDRX Indo Inovasi's rupiah stablecoin, backed 1:1 by IDR held across Indonesian bank deposits, balances at local exchanges and a payment firm, and an Indonesian government bond, with KYC-gated mint and {{term:redemption}}redemption{{/term}} through the issuer. A limited-assurance report by Crowe Teramihardja, Pradhono & Chandra itemised seven reserve balances at November 30, 2026, about 2% above reported circulation. It is not an audit opinion, and its chain list does not establish full multichain liability coverage. Backing on the {{grade}} report card rests on where the money sits: about two thirds is in deposits at three Indonesian banks (Bank Mandiri, Bank Nationalnobu and Bank Ina Perdana), with segregation and bankruptcy remoteness unestablished. The exit Pharos measures is a Polygon pool that clears only small sales. The control surface is centralized: minting is issuer-controlled through per-chain Safes, an ops key holds the admin role that can regrant minter and upgrader rights without delay, and the issuer runs its own burn-and-mint bridge across its deployments with no third-party validator. The peg record is close to spotless. The durable constraint is that every reconciliation runs through the issuer.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
@@ -3906,11 +3906,11 @@
   },
   "mxnb-juno": {
     "title": "Peso stablecoin, new issuer jurisdiction",
-    "text": "MXNB tracks the Mexican peso one for one on Ethereum, Polygon, Arbitrum, Avalanche, Base and Arc. Juno's disclosure document of May 5, 2026 names Nvio Pagos El Salvador, S.A. de C.V. as the issuer. On December 24, 2026, El Salvador's digital asset regulator, CNAD, listed Frama Digital Assets, S.A. de C.V. as the issuer under the same registration numbers. The relationship between the two companies is unresolved. The same address holds the owner and master minter roles on all six networks. On Ethereum, Arbitrum and Arc, Pharos traced those roles to one externally owned account and upgrades to another. Pharos assigns MXNB an overall grade of {{grade}} with limited evidence of how much holders can redeem at once. Verified businesses with Juno accounts can redeem MXNB one for one for Mexican pesos, paid by bank transfer or to a Bitso balance, and can also use its API to convert MXNB into USDC or USDT. BDO Mexico's quarterly valuation showed bank balances above the value of MXNB in circulation on September 30, 2026. BDO relied on figures supplied by management and gave no assurance opinion. It neither named the banks nor confirmed the balances with them. Holders cannot tell how much each bank holds or how quickly the issuer can withdraw it.",
+    "text": "MXNB tracks the Mexican peso one for one on Ethereum, Polygon, Arbitrum, Avalanche, Base, Arc and Solana. Juno's disclosure document of May 5, 2026 names Nvio Pagos El Salvador, S.A. de C.V. as the issuer. On December 24, 2026, El Salvador's digital asset regulator, CNAD, listed Frama Digital Assets, S.A. de C.V. as the issuer under the same registration numbers. The relationship between the two companies is unresolved. The same address holds the owner and master minter roles on the six EVM networks. On Solana, where 500 MXNB existed on December 24, 2026, either one wallet or a LayerZero bridge program can mint. On Ethereum, Arbitrum and Arc, Pharos traced those roles to one externally owned account and upgrades to another. Pharos assigns MXNB an overall grade of {{grade}} with limited evidence of how much holders can redeem at once. Verified businesses with Juno accounts can redeem MXNB one for one for Mexican pesos, paid by bank transfer or to a Bitso balance, and can also use its API to convert MXNB into USDC or USDT. BDO Mexico's quarterly valuation showed bank balances above the value of MXNB in circulation on September 30, 2026. BDO relied on figures supplied by management and gave no assurance opinion. It neither named the banks nor confirmed the balances with them. Holders cannot tell how much each bank holds or how quickly the issuer can withdraw it.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "gpt-6.3-astra",
-    "factsAsOf": "2026-12-19",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
@@ -3978,7 +3978,7 @@
   },
   "ctusd-citrea": {
     "title": "Bitcoin's dollar, MoonPay's rails",
-    "text": "ctUSD is Citrea's native dollar, issued by MoonPay USA LLC on M0 infrastructure for a young Bitcoin ZK-rollup. Until a December 10, 2026 upgrade it was a wrapper around M0's M token; the contract now holds no reserve asset, so the token no longer shows its backing on chain. Citrea's documentation, which predates the change, describes the reserves as cash and short-term {{term:treasury}}Treasury bills{{/term}}. One externally owned account proposes and executes new mints through M0's IssuerGateway, after a short delay and within a rate limit. Backing rests on the issuer's word: MoonPay's terms promise segregated reserve accounts but name no institutions, and Pharos has verified no ctUSD-specific SPV, insolvency instrument, or rehypothecation limit. MoonPay sells ctUSD through card, Apple Pay, Google Pay, and PayPal rails. Par {{term:redemption}}redemption{{/term}} is open only to eligible onboarded MoonPay customers, and customers in the European Economic Area cannot buy or redeem directly. An active freeze manager can freeze any holder and force transfers, and a single externally owned account can upgrade the token, raise its mint limit and grant mint rights with no delay. The peg record is clean so far, but every route to par runs through MoonPay's onboarding.",
+    "text": "ctUSD is Citrea's native dollar, issued by MoonPay USA LLC on M0 infrastructure for a young Bitcoin ZK-rollup. Until a December 10, 2026 upgrade it was a wrapper around M0's M token; the contract now holds no reserve asset, so the token no longer shows its backing on chain. Citrea's documentation, which predates the change, describes the reserves as cash and short-term {{term:treasury}}Treasury bills{{/term}}. One externally owned account proposes and executes new mints through M0's IssuerGateway, after a short delay and within a rate limit. Backing rests on the issuer's word: MoonPay's terms promise segregated reserve accounts but name no institutions, and Pharos has verified no ctUSD-specific SPV, insolvency instrument, or rehypothecation limit. MoonPay sells ctUSD through card, Apple Pay, Google Pay, and PayPal rails. Par {{term:redemption}}redemption{{/term}} is open only to eligible onboarded MoonPay customers, and customers in Canada, New York, Colorado and the European Economic Area cannot buy or redeem with MoonPay. An active freeze manager can freeze any holder and force transfers, and a single externally owned account can upgrade the token, raise its mint limit and grant mint rights with no delay. The peg record is clean so far, but every route to par runs through MoonPay's onboarding.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
@@ -4018,17 +4018,17 @@
   },
   "chfau-allunity": {
     "title": "BaFin-licensed franc, thin reserve detail",
-    "text": "CHFAU extends AllUnity from the euro to the Swiss franc: the same DWS, Galaxy, and Flow Traders joint venture behind EURAU, issuing under the same BaFin e-money license as a MiCA e-money token. Reserves are stated as CHF held 1:1 in segregated accounts at CRR credit institutions, and the published policy offers par {{term:redemption}}redemption{{/term}} subject to identity, AML, and banking checks. Direct minting is limited to institutional and professional accounts, and the token pays no {{term:yield-bearing}}yield{{/term}}. The footprint is wider than the float: AllUnity issues natively on six chains, yet Pharos's direct supply reads place all but a sliver of tokens on Ethereum. AllUnity's trust center lists monthly Deloitte independent auditor reports on its reserves from July 2026, but Pharos has not confirmed what they cover for CHFAU; without that, or a cash-versus-HQLA split on the issuer's own pages, the backing pillar behind the {{grade}} overall grade is held back. The peg record has been clean since the February 2026 launch. Bank identities, allocations, and successor-custody mechanics are not published on AllUnity's pages or in the white paper, so until those reports are assessed the 1:1 claim rests on the issuer's own disclosure.",
+    "text": "CHFAU extends AllUnity from the euro to the Swiss franc: the same DWS, Galaxy, and Flow Traders joint venture behind EURAU, issuing under the same BaFin e-money license as a MiCA e-money token. Deloitte's reasonable-assurance report for October 31, 2026 shows Swiss franc reserves equal to the CHFAU in circulation, all held as deposits in segregated accounts. Pharos's chain reads for that date match the reported circulation. The published policy offers par {{term:redemption}}redemption{{/term}} subject to identity, AML, and banking checks. Direct minting is limited to institutional and professional accounts, and the token pays no {{term:yield-bearing}}yield{{/term}}. The footprint is wider than the float: AllUnity issues natively on six chains, yet Pharos's direct supply reads place all but a sliver of tokens on Ethereum. The peg record has been clean since the February 2026 launch, and the report card reads {{grade}}. AllUnity does not publish the bank names, their shares, the deposit terms or successor-custody mechanics, so the reports confirm the size of the reserve but leave open which banks holders depend on.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-12-22",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
+        "factsAsOf": "2026-12-24"
       }
     ]
   },
@@ -4074,7 +4074,7 @@
   },
   "usdnr-nerona": {
     "title": "Yield-free T-bill wrapper",
-    "text": "Nerona's USDnr is a 1:1 wrapper over M0's $M, the tokenized short-term {{term:treasury}}T-bill{{/term}} exposure, minted through the M0 SwapFacility. The T-bill carry accrues to the M0 reserve and Nerona rather than to holders, who must stake into the separate sUSDnr vault for yield. The USDC deposit path is enabled on Ethereum only, where it is open to any address, with no protocol-level KYC, under an admin-set asset cap; M-path wrap and {{term:redemption}}redemption{{/term}} are limited to M-swapper-role addresses. The canonical token is on Ethereum, but at the latest read most of the {{supplyUsd}} outstanding sat on Fluent, an M0 spoke reached through Hyperlane bridge adapters. Messages into Fluent need signatures from six of nine Hyperlane validators, and one externally owned key can pause that check. A 6-of-10 Safe on Ethereum can upgrade the Fluent mailbox with no timelock. The {{grade}} card takes in that bridge control, and the wrapper adds keys of its own: a 2-of-4 Safe controls the proxy admin on Ethereum and Fluent and can replace the wrap, unwrap and freeze logic immediately, and the same Safe, as freeze manager, can lock individual accounts. The backing is $M itself, and the exit is an on-chain unwrap back to $M. Holders carry every M0-layer risk plus the discretion of the wrapper's and the bridge route's administrators.",
+    "text": "Nerona's USDnr is a 1:1 wrapper over M0's $M, the tokenized short-term {{term:treasury}}T-bill{{/term}} exposure, minted through the M0 SwapFacility. The T-bill carry accrues to the M0 reserve and Nerona rather than to holders, who must stake into the separate sUSDnr vault for yield. The USDC deposit path is enabled on Ethereum only, where it is open to any address, with no protocol-level KYC, under an admin-set asset cap; wrapping from $M and {{term:redemption}}redemption{{/term}} to $M itself are limited to M-swapper-role addresses. The canonical token is on Ethereum, but at the latest read most of the {{supplyUsd}} outstanding sat on Fluent, an M0 spoke reached through Hyperlane bridge adapters. Messages into Fluent need signatures from six of nine Hyperlane validators, and one externally owned key can pause that check. A 6-of-10 Safe on Ethereum can upgrade the Fluent mailbox with no timelock. The {{grade}} card takes in that bridge control, and the wrapper adds keys of its own: a 2-of-4 Safe controls the proxy admin on Ethereum and Fluent and can replace the wrap, unwrap and freeze logic immediately, and the same Safe, as freeze manager, can lock individual accounts. The backing is $M itself, and the exit open to any holder is an on-chain 1:1 swap into wM, another M0 token, not USDC. Holders carry every M0-layer risk plus the discretion of the wrapper's and the bridge route's administrators.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
@@ -4182,11 +4182,11 @@
   },
   "usdglo-glo": {
     "title": "Glo Dollar public-goods reserve",
-    "text": "Glo Dollar is a Brale-issued dollar built to fund charitable causes: the Glo Foundation donates its share of reserve earnings to causes that holders choose. Glo's own explainer says Brale keeps all earnings on the first $2 million of backing, and supply was about $1.5 million on December 23, 2026, so on those terms the reserve does not fund donations at that size. The backing itself is deliberately ordinary, mostly cash and cash equivalents with a small sleeve of U.S. government-backed debt, and 1:1 mint and {{term:redemption}}redemption{{/term}} run through Brale for eligible customers. Its differentiation is distributional rather than mechanical. The report card scores the evidence gap rather than the reserve mix. The backing pillar behind the {{grade}} overall grade is held back because Brale's monthly management reports carry no accountant's opinion and name no banks, custodians, or instruments behind the cash and government-debt lines. Economic control is held back too: on the six EVM deployments, one Brale-operated key holds the minter, admin, pauser, and upgrader roles with no on-chain cap. Exit scores well, with issuer-native deployments across EVM chains and Stellar and direct redemption through Brale. The durable constraint is disclosure: until a third party checks the reserve, USDGLO's backing rests on Brale's own assertion.",
+    "text": "Glo Dollar is a Brale-issued dollar built to fund charitable causes: the Glo Foundation donates its share of reserve earnings to causes that holders choose. Glo's own explainer says Brale keeps all earnings on the first $2 million of backing, and supply was about $1.5 million on December 23, 2026, so on those terms the reserve does not fund donations at that size. The backing itself is deliberately ordinary, mostly cash and cash equivalents with a small sleeve of U.S. government-backed debt, and 1:1 mint and {{term:redemption}}redemption{{/term}} run through Brale for eligible customers. Its differentiation is distributional rather than mechanical. The report card scores the evidence gap rather than the reserve mix. The backing pillar behind the {{grade}} overall grade is held back because Brale's monthly management reports carry no accountant's opinion and name no banks, custodians, or instruments behind the cash and government-debt lines. Economic control is held back too: on the six EVM deployments, one Brale-operated key holds the minter, admin, pauser, and upgrader roles with no on-chain cap. Direct redemption through Brale is open only to US holders of a Brale Business Account, and the EVM and Stellar deployments are issuer-native. The durable constraint is disclosure: until a third party checks the reserve, USDGLO's backing rests on Brale's own assertion.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-12-23",
     "claimTokens": [
       {
         "token": "grade",
@@ -4198,7 +4198,7 @@
   },
   "usdon-ondo": {
     "title": "Ondo settlement cash",
-    "text": "USDon is the cash leg inside Ondo Global Markets, used to settle purchases and redemptions of tokenized assets on Ondo's platform. Ondo states each token is backed one-for-one by dollar cash or cash equivalents in brokerage accounts. Daily and monthly platform reports now name accounts at Alpaca, BitGo and SVB, list USDon quantities by chain, and carry Ankura's confirmation of the aggregate collateral. They do not assign accounts or instruments to USDon or reconcile its backing separately from the rest of the platform, so Pharos still records the composition as undisclosed. Issuance runs through Ondo-controlled minters on Ethereum, BNB Chain and Solana, and Ondo retains freeze authority over holders. Pharos treats {{term:redemption}}redemption{{/term}} as a Global Markets route gated by eligibility and measures no same-size exit, so the exit pillar is held back. The card reads a {{grade}} overall. Both gaps leave a holder's position dependent on Ondo's platform disclosures and eligibility rules.",
+    "text": "USDon is the cash leg inside Ondo Global Markets, used to settle purchases and redemptions of tokenized assets on Ondo's platform. Ondo states each token is backed one-for-one by dollar cash or cash equivalents in brokerage accounts. Daily and monthly platform reports now name accounts at Alpaca, BitGo and SVB, list USDon quantities by chain, and carry Ankura's confirmation of the aggregate collateral. They do not assign accounts or instruments to USDon or reconcile its backing separately from the rest of the platform, so Pharos still records the composition as undisclosed. Issuance runs through Ondo-controlled minters on Ethereum, BNB Chain and Solana, and Ondo retains freeze authority over holders. Pharos treats {{term:redemption}}redemption{{/term}} as a Global Markets route gated by eligibility and counts the USDC that Ondo's router reports as available, which Ondo can withdraw at any time. The card reads a {{grade}} overall. A holder's position still depends on Ondo's platform disclosures and eligibility rules.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "glm-5.4",
@@ -4230,11 +4230,11 @@
   },
   "audf-forte": {
     "title": "Audited cash, unnamed bank",
-    "text": "AUDF is Forte Securities Australia's Australian dollar stablecoin, issued under an ASIC AFSL and redeemable 1:1 for AUD by eligible account holders through Forte. Its reserve evidence is an audit rather than agreed-upon procedures: Horizon Nexus audited the whole AUDF reserve bank-account balance as of 31 August 2026 and issued an unmodified opinion. The audit covers assets only. It names no bank and reconciles no token liabilities, and Forte's Terms of Use give holders no entitlement to the reserves, no security interest, and no trust or fiduciary relationship. On the {{grade}} card, the backing pillar reflects those gaps and the exit pillar rests on the direct redemption route. On economic control, an issuer Admin Safe holds mint authority, 2-of-5 on Ethereum, Polygon, Base, Redbelly and Arc and 2-of-3 on Avalanche, where an issuer wallet contract callable by a 2-of-4 Safe can also mint, and minting is economically unbounded. Circulating supply stands at {{supplyUsd}}. AUDF's durable constraint is that a clean audit of cash does not establish what a holder could recover if Forte failed.",
+    "text": "AUDF is Forte Securities Australia's Australian dollar stablecoin, issued under an ASIC AFSL and redeemable 1:1 for AUD by eligible account holders through Forte. Its reserve evidence is an audit rather than agreed-upon procedures: Horizon Nexus audited the whole AUDF reserve bank-account balance as of 30 November 2026 and issued an unmodified opinion. The audit covers assets only. It names no bank and reconciles no token liabilities, and Forte's Terms of Use give holders no entitlement to the reserves, no security interest, and no trust or fiduciary relationship. On the {{grade}} card, the backing pillar reflects those gaps and the exit pillar rests on the direct redemption route. On economic control, an issuer Admin Safe holds mint authority, 2-of-5 on Ethereum, Polygon, Base, Redbelly and Arc and 2-of-3 on Avalanche, where an issuer wallet contract callable by a 2-of-4 Safe can also mint, and minting is economically unbounded. Circulating supply stands at {{supplyUsd}}. AUDF's durable constraint is that a clean audit of cash does not establish what a holder could recover if Forte failed.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-11-30",
     "claimTokens": [
       {
         "token": "grade",
@@ -4500,7 +4500,7 @@
   },
   "myrc-blox": {
     "title": "Blox's eKYC-gated ringgit coin",
-    "text": "MYRC is Blox's ringgit stablecoin, minted and redeemed 1:1 over Malaysian banking rails for users who clear Blox's eKYC onboarding, which accepts MyKad or passport. Its strongest evidence is recurring: Tommy Ung & Partners PLT issues monthly ISAE 3000 reasonable-assurance examinations reconciling reserves to MYRC in circulation, and the August 2026 report splits the book roughly two-thirds ringgit bank cash and one-third Halogen Shariah MYR Liquid Fund. That composition supports the {{grade}} overall grade, with a small Arbitrum pool as the measured exit. Minting is economically unbounded: a two-of-three Safe holds it on the EVM chains and a two-of-four Squads multisig on Solana, and reconciliation arrives monthly rather than on-chain. The reserve banks, their shares and the account safeguards remain undisclosed. Blox holds no Bank Negara Malaysia or Securities Commission licence, and its own terms say MYRC is not a payment instrument under Malaysian law without local approvals. The durable constraint is that a monthly examiner, not a supervisor, carries the oversight.",
+    "text": "MYRC is Blox's ringgit stablecoin, minted and redeemed 1:1 over Malaysian banking rails for users who clear Blox's eKYC onboarding, which accepts MyKad or passport. Its strongest evidence is recurring: Tommy Ung & Partners PLT issues monthly ISAE 3000 reasonable-assurance examinations reconciling reserves to MYRC in circulation, and the October 2026 report splits the book into about 71% ringgit bank cash, 27% Halogen Shariah MYR Liquid Fund and 2% Kenanga Islamic Money Market Fund. That composition supports the {{grade}} overall grade, with a small Arbitrum pool as the measured exit. Minting is economically unbounded: a two-of-three Safe holds it on the EVM chains and a two-of-four Squads multisig on Solana, and reconciliation arrives monthly rather than on-chain. The reserve banks, their shares and the account safeguards remain undisclosed. Blox holds no Bank Negara Malaysia or Securities Commission licence, and its own terms say MYRC is not a payment instrument under Malaysian law without local approvals. The durable constraint is that a monthly examiner, not a supervisor, carries the oversight.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
@@ -4556,11 +4556,11 @@
   },
   "audx-aussie-dollar-token": {
     "title": "Assured AUD cash, narrow exit",
-    "text": "AUDX is the centralized Australian dollar stablecoin of TAU Pty Ltd, trading as AUDX Token, designed for 1:1 AUD {{term:redemption}}redemption{{/term}}, backed by Australian-dollar reserves held in designated bank accounts, and tracked across Ethereum, Polygon, Conflux, XDC, Redbelly, Base, and Ink. The issuer describes AUSTRAC registration and 1:1 AUD reserves held in regulated {{term:custody}}custody{{/term}} at financial institutions. Aura Partners publishes monthly limited-assurance reports under ASAE 3000 and 3100 that confirm designated reserve balances directly with the banks and reconcile them to issued supply, though the banks are not named and the firm shares a Sydney floor with the issuer. That evidence carries the backing line; the exit pillar of the {{grade}} card is held back because primary redemption is eligibility-gated. Pharos treats the reserve story as verified and the exit as narrow: a holder who does not qualify for the issuer's route has only secondary markets.",
+    "text": "AUDX is the centralized Australian dollar stablecoin of TAU Pty Ltd, trading as AUDX Token, designed for 1:1 AUD {{term:redemption}}redemption{{/term}}, backed by Australian-dollar reserves held in designated bank accounts, and tracked across Ethereum, Polygon, Conflux, XDC, Redbelly, Base, Ink, BNB Chain, Arbitrum, Morph, HyperEVM, and Solana. The issuer describes AUSTRAC registration and 1:1 AUD reserves held in regulated {{term:custody}}custody{{/term}} at financial institutions. Aura Partners publishes monthly limited-assurance reports under ASAE 3000 and 3100 that confirm designated reserve balances directly with the banks and reconcile them to issued supply, though the banks are not named and the firm shares a Sydney floor with the issuer. That evidence carries the backing line; the exit pillar of the {{grade}} card is held back because primary redemption is eligibility-gated. Pharos treats the reserve story as verified and the exit as narrow: a holder who does not qualify for the issuer's route has only secondary markets.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
@@ -4572,7 +4572,7 @@
   },
   "cngn-compliant-naira": {
     "title": "Naira settlement goes multichain",
-    "text": "cNGN is a Nigerian naira stablecoin for local-currency settlement, issued on several networks and moved between them through the issuer's own bridge. The issuer names Bantu as its native chain, but only a very small share of supply sits there, so balances elsewhere are not backed by cNGN locked on Bantu. An ISAE 3000 examination as of August 31, 2026 reports naira reserves above circulating cNGN, in a book led by money-market funds with bank deposits, Treasury bills, and fixed-term placements behind them. Pharos cannot admit that report as dated assurance because neither the accountant's signature nor the management stamp carries a date, and the banks, allocations, and successor-custody terms remain undisclosed. Regulatory standing rests on a Nigerian SEC approval-in-principle under its Accelerated Regulatory Incubation Programme; no final licence has been granted. The {{grade}} overall grade reflects that undated report, issuer-run redemption and concentrated control: the Bantu issuer account carries no economic cap or timelock, one externally owned account can upgrade the tracked EVM token contracts without delay, and a 1-of-1 Squads vault controlled by a single key can upgrade the Solana issuance program. After a clean first year, a single-source quote pushed cNGN materially below par in July 2026, an episode still open. Until the report is dated and the licence final, backing and legal standing both rest on provisional evidence.",
+    "text": "cNGN is a Nigerian naira stablecoin for local-currency settlement, issued on several networks and moved between them through the issuer's own bridge. The issuer names Bantu as its native chain, but only a very small share of supply sits there, so balances elsewhere are not backed by cNGN locked on Bantu. An ISAE 3000 examination as of August 31, 2026 reports naira reserves above circulating cNGN, in a book led by money-market funds with bank deposits, Treasury bills, and fixed-term placements behind them. Pharos cannot admit that report as dated assurance because neither the accountant's signature nor the management stamp carries a date, and the banks, allocations, and successor-custody terms remain undisclosed. Regulatory standing rests on a Nigerian SEC approval-in-principle under its Accelerated Regulatory Incubation Programme; no final licence has been granted. The {{grade}} overall grade reflects that undated report, issuer-run redemption and concentrated control: two issuer signers can approve a mint of any size on each tracked EVM network, one externally owned account can upgrade the tracked EVM token contracts without delay, and a 1-of-1 Squads vault controlled by a single key can upgrade the Solana issuance program. After a clean first year, a single-source quote pushed cNGN materially below par in July 2026, an episode still open. Until the report is dated and the licence final, backing and legal standing both rest on provisional evidence.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
@@ -4660,11 +4660,11 @@
   },
   "uusd-anything-labs": {
     "title": "Owner-controlled, reserves undisclosed",
-    "text": "Unity USD is Anything Labs's dollar token on BNB Chain and Robinhood Chain, and its defining feature is what is not published. Pharos re-opened the website, whitepaper and contract repository in July 2026 and found no disclosure of reserve assets, custodians, {{term:redemption}}redemption{{/term}} rails or any reserve {{term:attestation}}attestation{{/term}}. The whitepaper is a conceptual AI-settlement essay with no reserve section, and DefiLlama's line that UUSD is backed by USDT and USDC is not corroborated by any issuer primary. The control surface is visible. UUSD's seven-signer owner Safe (5-of-7 on BNB Chain, 4-of-7 on Robinhood Chain) can mint and burn directly, freeze any address and pause all transfers, and a separate admin Safe can also freeze and pause but cannot mint. The token sits behind a proxy whose admin chain is miswired, so its implementation cannot be replaced. The peg has held near par on single-source pricing, which says little when no mechanism for maintaining it is described. Pharos has strong evidence that the owner can mint without an economic bound. The card reads a {{grade}} overall. Backing is a bounded estimate because no reserve inputs are published, and Pharos has observed no same-value exit route. Until Anything Labs publishes what stands behind the token, holders rely entirely on the seven keyholders behind that Safe.",
+    "text": "Unity USD is Anything Labs's dollar token on BNB Chain and Robinhood Chain, with contracts on Ethereum and Base that hold no supply yet, and its defining feature is what is not published. Pharos re-opened the website, whitepaper and contract repository in July 2026 and found no disclosure of reserve assets, custodians, {{term:redemption}}redemption{{/term}} rails or any reserve {{term:attestation}}attestation{{/term}}. The whitepaper is a conceptual AI-settlement essay with no reserve section, and DefiLlama's line that UUSD is backed by USDT and USDC is not corroborated by any issuer primary. The control surface is visible. UUSD's seven-signer owner Safe (5-of-7 on BNB Chain, 4-of-7 on the other chains) can mint and burn directly, freeze any address and pause all transfers, and a separate admin Safe can also freeze and pause but cannot mint. The token sits behind a proxy whose admin chain is miswired, so its implementation cannot be replaced. The peg has held near par on single-source pricing, which says little when no mechanism for maintaining it is described. Pharos has strong evidence that the owner can mint without an economic bound. The card reads a {{grade}} overall. Backing is a bounded estimate because no reserve inputs are published. With no issuer redemption disclosed, the only same-value exit Pharos has measured is a PancakeSwap USDT pool on BNB Chain. Until Anything Labs publishes what stands behind the token, holders rely entirely on the seven keyholders behind that Safe.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
-    "factsAsOf": "2026-12-22",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
@@ -4752,7 +4752,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-12-23",
     "claimTokens": [
       {
         "token": "grade",
@@ -4876,11 +4876,11 @@
   },
   "eusd-telcoin": {
     "title": "The Telcoin Bank dollar",
-    "text": "Telcoin eUSD is a bank-issued dollar token from Telcoin Digital Asset Bank, operating under a Nebraska digital-asset depository charter. Reserve disclosure is thinner than the charter suggests: the customer agreement permits dollars at FDIC-insured banks, Treasuries, agency paper and other assets Nebraska law allows, held in segregated accounts, yet names no reserve bank, publishes no weights and points to no eUSD-specific independent report. That gap holds the backing pillar back on a card graded {{grade}} overall. The exit pillar is graded on the bank's own 1:1 redemption rail through KYC and banking partners including Battle Creek State Bank. Since June 2026, US residents can also open a Telcoin Wallet bank account tied to their eUSD balance. On Ethereum, Base and Polygon a 3-of-6 Safe holds minting and admin roles and a 2-of-7 Safe controls beacon upgrades. On Polygon a single key can also mint. On Solana one issuer account holds both mint and freeze authority. No reconciliation between minted supply and reserves has been established. The trust boundary is the bank: holders get a chartered issuer and a clean peg record, but take the reserve mix largely on contract terms.",
+    "text": "Telcoin eUSD is a bank-issued dollar token from Telcoin Digital Asset Bank, operating under a Nebraska digital-asset depository charter. Reserve disclosure is thinner than the charter suggests: the customer agreement permits dollars at FDIC-insured banks, Treasuries, agency paper and other assets Nebraska law allows, held in segregated accounts, yet names no reserve bank, publishes no weights and points to no eUSD-specific independent report. That gap holds the backing pillar back on a card graded {{grade}} overall. The exit pillar is graded on the bank's own 1:1 redemption rail through KYC and banking partners including Battle Creek State Bank. Since June 2026, US residents can also open a Telcoin Wallet bank account tied to their eUSD balance. On Ethereum, Base and Polygon a 3-of-7 Safe holds minting and admin roles and a 2-of-7 Safe controls beacon upgrades. That minting Safe and a separate 3-of-5 Safe can also blacklist an address and take its entire balance, a power the minting Safe used once on Polygon, on December 23, 2026. On Polygon a single key can also mint. On Solana one issuer account holds both mint and freeze authority. No reconciliation between minted supply and reserves has been established. The trust boundary is the bank: holders get a chartered issuer and a clean peg record, but take the reserve mix largely on contract terms.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
@@ -4892,10 +4892,10 @@
   },
   "money-defi-money": {
     "title": "The defi.money stablecoin",
-    "text": "MONEY is defi.money's crvUSD-style {{term:cdp}}CDP{{/term}} dollar on Arbitrum, Optimism, and Base: borrowers deposit approved crypto collateral, and LLAMMA soft-{{term:liquidation}}liquidation{{/term}} bands convert it as prices move. Pharos reads that collateral from a live on-chain census of the market contracts rather than from issuer statements, and the book is mostly ETH and Lido's wstETH, with smaller custodied-BTC slices. The project itself is in sunset: defi.money ended team and interface support in May 2025, leaving the contracts open for direct position management. The report card carries a {{grade}} overall grade. On economic control, the same 3-of-7 Safe owns the token on all three chains and can authorize new minters, and the token's mint function checks only that authorization, not collateral or the controllers' debt ceilings. Overcollateralized loans are not the only source of MONEY: a PegKeeperRegulator under the same Safe is also an approved minter, and most circulating MONEY was placed into Curve stablecoin pools by protocol PegKeepers rather than borrowed against crypto collateral. Most of the token's total supply is unused PegKeeper allocation. Each market prices its collateral through a single Chainlink-based EMA path.",
+    "text": "MONEY is defi.money's crvUSD-style {{term:cdp}}CDP{{/term}} dollar on Arbitrum, Optimism, and Base: borrowers deposit approved crypto collateral, and LLAMMA soft-{{term:liquidation}}liquidation{{/term}} bands convert it as prices move. Pharos reads that collateral, mostly ETH and Lido's wstETH, from a live on-chain census of the market contracts rather than from issuer statements. The project itself is in sunset: defi.money ended team and interface support in May 2025, leaving the contracts open for direct position management. The report card carries a {{grade}} overall grade. On economic control, the same 3-of-7 Safe owns the token on all three chains and can authorize new minters, and the token's mint function checks only that authorization, not collateral or the controllers' debt ceilings. Overcollateralized loans are not the only source of MONEY: a PegKeeperRegulator under the same Safe is also an approved minter, and most circulating MONEY was placed into Curve stablecoin pools by protocol PegKeepers rather than borrowed against crypto collateral. The stablecoins paired with it in those pools, mainly legacy FRAX, are most of what backs the MONEY held outside the protocol. Most of the token's total supply is unused PegKeeper allocation. Each market prices its collateral through a single Chainlink-based EMA path.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
+    "model": "claude-opus-5-6",
     "factsAsOf": "2026-10-19",
     "claimTokens": [
       {
@@ -4908,11 +4908,11 @@
   },
   "fusd-freedom-dollar": {
     "title": "The Zano privacy dollar",
-    "text": "FUSD is a Zano privacy-chain dollar token minted against staked ZANO reserves, with no Pharos-supported chain {{term:bridge}}bridge{{/term}} and no contract Pharos can attach, so reserve sync cannot run and the record rests on the issuer's own disclosures. Those disclosures are a self-reported dashboard showing the ZANO reserve wallet, the fUSD held back in reserve, and a stated coverage ratio, plus a view-only path for watching the reserve wallet directly. What the on-chain record adds is less comforting. Issuance is a consensus-level EMIT operation that a single asset-owner key can sign up to a ceiling far above circulation, and the white paper's over-collateralization language is an off-chain operating policy that Zano consensus never checks. Supply integrity was tested in September 2026, when the issuer reported unauthorized fUSD created through a Zano inflation bug, said it would absorb the losses, and asked users to pause fUSD activity pending a patched chain. An issuer-linked market-making bot source is now public, but its live operators, pricing configuration and fallback behavior are unverified, so the oracle path is still reviewed as opaque. With no independent {{term:attestation}}attestation{{/term}} or verifiable {{term:custody}}custody{{/term}} disclosures, the {{grade}} overall grade reflects that opaque oracle topology and an exit that depends on the operator-run Freedom Swap service and on ZANO markets.",
+    "text": "FUSD is a Zano privacy-chain dollar token minted against staked ZANO reserves, with no Pharos-supported chain {{term:bridge}}bridge{{/term}} and no contract Pharos can attach, so reserve sync cannot run and the record rests on the issuer's own disclosures. Those disclosures are a self-reported dashboard showing the ZANO reserve wallet, the fUSD held back in reserve, and a stated coverage ratio, plus a view-only path for watching the reserve wallet directly. What the on-chain record adds is less comforting. Issuance is a consensus-level EMIT operation that a single asset-owner key can sign up to a ceiling far above circulation, and the white paper's over-collateralization language is an off-chain operating policy that Zano consensus never checks. The issuer's own dashboard shows that policy is not met: on December 22, 2026 it reported $3.55 million of ZANO against 5.42 million circulating fUSD, about 66% cover, and Pharos lowers the backing score for that shortfall. Supply integrity was tested in September 2026, when the issuer reported unauthorized fUSD created through a Zano inflation bug, said it would absorb the losses, and asked users to pause fUSD activity pending a patched chain. An issuer-linked market-making bot source is now public, but its live operators, pricing configuration and fallback behavior are unverified, so the oracle path is still reviewed as opaque. With no independent {{term:attestation}}attestation{{/term}} or verifiable {{term:custody}}custody{{/term}} disclosures, the {{grade}} overall grade reflects that issuer-reported shortfall, the opaque oracle topology and an exit that depends on the operator-run Freedom Swap service and on ZANO markets.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
@@ -4960,7 +4960,7 @@
     "updatedAt": "2026-12-23",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-12-23",
     "claimTokens": [
       {
         "token": "grade",
@@ -4976,7 +4976,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-fable-5-1",
-    "factsAsOf": "2026-09-07",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
@@ -5016,7 +5016,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-10-23",
     "claimTokens": [
       {
         "token": "grade",
@@ -5178,7 +5178,7 @@
   },
   "gldy-streamex": {
     "title": "The yield-bearing gold ounce",
-    "text": "GLDY is Streamex's {{term:yield-bearing}}yield-bearing{{/term}} tokenized gold ounce on Base: each token represents one troy ounce of bullion, with gold-leasing receivables through Monetary Metals as the source of returns paid in additional gold. Reserve evidence has two strands. An EisnerAmper examination as of March 2026 reported reserve ounces at or above tokens outstanding, and a Chainlink feed on Base publishes the issuer-reported ounce count daily, although that feed transports Streamex's own figures rather than attesting them independently. The main caveat is that the yield comes from issuer-managed gold leasing rather than passive vault storage, so lease-counterparty concentration and bar-level custody allocation remain undisclosed. On the {{grade}} report card, the exit pillar reflects restricted redemption: primary-market {{term:redemption}}redemption{{/term}} is limited to eligible investors, Streamex can gate large redemptions for up to 12 months while leases roll off, and the route carries no explicit same-notional USD output, so Pharos records the primary exit as undisclosed. Control sits with Streamex through two Safes, a 2-of-3 holding the treasury role and a 3-of-5 holding default admin, after the earlier single-key paths were revoked; an operator role can also freeze addresses and remove holders from the transfer whitelist. GLDY is tracked as a commodity token that Streamex describes as a tokenized security and markets to accredited investors, and that eligibility gate is the durable constraint on the claim.",
+    "text": "GLDY is Streamex's {{term:yield-bearing}}yield-bearing{{/term}} tokenized gold ounce on Base and Solana: each token represents one troy ounce of bullion, with gold-leasing receivables through Monetary Metals as the source of returns paid in additional gold. Reserve evidence has two strands. An EisnerAmper examination as of March 2026 reported reserve ounces at or above tokens outstanding, and a Chainlink feed on Base publishes the issuer-reported ounce count daily, although that feed transports Streamex's own figures rather than attesting them independently. The main caveat is that the yield comes from issuer-managed gold leasing rather than passive vault storage, so lease-counterparty concentration and bar-level custody allocation remain undisclosed. On the {{grade}} report card, the exit pillar reflects restricted redemption: primary-market {{term:redemption}}redemption{{/term}} is limited to eligible investors, Streamex can gate large redemptions for up to 12 months while leases roll off, and the route carries no explicit same-notional USD output, so Pharos records the primary exit as undisclosed. On Base, control sits with Streamex through two Safes, a 2-of-3 holding the treasury role and a 3-of-5 holding default admin, after the earlier single-key paths were revoked; an operator role can also freeze addresses and remove holders from the transfer whitelist. On Solana, the program that holds the mint authority is not identified. GLDY is tracked as a commodity token that Streamex describes as a tokenized security and markets to accredited investors, and that eligibility gate is the durable constraint on the claim.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
@@ -5366,7 +5366,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-11-07",
     "claimTokens": [
       {
         "token": "grade",
@@ -5382,7 +5382,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
@@ -5410,11 +5410,11 @@
   },
   "onyc-onre": {
     "title": "The reinsurance NAV token",
-    "text": "ONYC is a NAV token on Solana and Ethereum tied to OnRe-managed structured insurance and reinsurance yield rather than a par-value payment stablecoin with cash in a bank account. Its value is meant to accrue from insurance-market collateral returns, with monthly Apex agreed-upon-procedures NAV statements and OnRe's Bermuda segregated-account licensing providing the institutional wrapper. The reserve picture is more conventional than the reinsurance label suggests: OnRe's October 2026 schedule of assets puts more than half the collateral in short-term Treasury bills and just under a quarter in USDG, with the remainder spread across sUSDS, syrupUSDC, Kamino lending positions, sUSDe, USCC and smaller stablecoin and cash balances, while the bound reinsurance contracts sit on top as contingent obligations rather than extra assets. The mint surface runs through two upgradeable contracts: a Solana program whose upgrade authority is a 4-of-8 Squads multisig with a six-hour timelock and whose administrator, a separate 3-of-6 Squads multisig with no timelock, can mint ONyc directly, and an Ethereum contract administered and upgraded by 3-of-5 Safes with no timelock. Pharos tracks ONYC as a tokenized fund because tracked stablecoins link it as reserve backing, and does not assign it a Safety Score letter grade. Instant redemption is an atomic onchain sale for USDG, priced at the contract NAV less a fee and a liquidity haircut that grows with size, and limited to the USDG held in OnRe's redemption vaults. The Apex report recomputes NAV from management-provided amounts without verifying the complete native mint or funded redemption capacity, so Pharos cannot establish a same-notional exit. The durable constraint is an issuer-priced exit whose depth Pharos does not measure.",
-    "updatedAt": "2026-12-22",
+    "text": "ONYC is a NAV token on Solana and Ethereum tied to OnRe-managed structured insurance and reinsurance yield rather than a par-value payment stablecoin with cash in a bank account. Its value is meant to accrue from insurance-market collateral returns, with monthly Apex agreed-upon-procedures NAV statements and OnRe's Bermuda segregated-account licensing providing the institutional wrapper. The reserve picture is more conventional than the reinsurance label suggests: OnRe's October 2026 schedule of assets puts more than half the collateral in short-term Treasury bills and just under a quarter in USDG, with the remainder spread across sUSDS, syrupUSDC, Kamino lending positions, sUSDe, USCC and smaller stablecoin and cash balances, while the bound reinsurance contracts sit on top as contingent obligations rather than extra assets. The mint surface runs through two upgradeable contracts: a Solana program whose upgrade authority is a 4-of-8 Squads multisig with a six-hour timelock and whose administrator, a separate 3-of-6 Squads multisig with no timelock, can mint ONyc directly, and an Ethereum contract administered and upgraded by 3-of-5 Safes with no timelock. Pharos tracks ONYC as a tokenized fund because tracked stablecoins link it as reserve backing, and does not assign it a Safety Score letter grade. Instant redemption is an atomic onchain sale for USDG, priced at the contract NAV less a fee and a liquidity haircut that climbs steeply with size, and limited to the USDG held in OnRe's redemption vaults. Pharos measures the largest tested sale on Ethereum that the contract quotes at a total cost of 2% or less; it does not count the separate vault on Solana. The Apex report recomputes NAV from management-provided amounts without verifying the complete native mint or funded redemption capacity. The durable constraint is an issuer-priced exit that soon becomes expensive for a large sale.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
-    "factsAsOf": "2026-12-22"
+    "factsAsOf": "2026-12-24"
   },
   "apyusd-apyx": {
     "title": "Apyx savings share",
@@ -5438,7 +5438,7 @@
     "updatedAt": "2026-12-23",
     "authoredBy": "ai",
     "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
@@ -5590,7 +5590,7 @@
     "updatedAt": "2026-12-23",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-12-23",
     "claimTokens": [
       {
         "token": "grade",
@@ -5606,7 +5606,7 @@
     "updatedAt": "2026-12-22",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
-    "factsAsOf": "2026-12-07",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
@@ -5698,27 +5698,27 @@
   },
   "qcad-stablecorp": {
     "title": "Regulated CAD stablecoin",
-    "text": "QCAD is Stablecorp's Canadian-dollar stablecoin, minted and redeemed at 1 CAD by qualified holders through Stablecorp or authorized partners. Its regulatory scaffolding is heavier than most small fiat tokens carry: FINTRAC registration, an Ontario Securities Commission order creating the QCAD Digital Trust, and monthly reasonable-assurance {{term:attestation}}attestations{{/term}} from Davidson & Company. Stablecorp's balances API also gives Pharos live supply and reserve totals. The gaps sit in the fine print. Tokens issued before November 20, 2025 fall outside the trust and hold reserves separately, and the reviewed attestations cover only the trust's Ethereum book, not the Base and Solana deployments, so Pharos cannot yet tell how much of the circulating supply the trust wrapper covers. No source publishes instrument weights for the reserve basket, and Pharos maps no exit that handles size at par beyond the issuer, so the report card reads {{grade}}. Control on the EVM chains runs through two layers: 3-of-6 Safes own the contracts, their upgrades and the pause, while a single externally owned key can mint without an on-chain cap and block addresses. The owner Safe can replace that key.",
-    "updatedAt": "2026-12-22",
+    "text": "QCAD is Stablecorp's Canadian-dollar stablecoin, minted and redeemed at 1 CAD by qualified holders through Stablecorp or authorized partners. Its regulatory scaffolding is heavier than most small fiat tokens carry: FINTRAC registration, an Ontario Securities Commission order creating the QCAD Digital Trust, and monthly reasonable-assurance {{term:attestation}}attestations{{/term}} from Davidson & Company. The report for September 30, 2026 shows the trust's reserve held entirely in Canadian dollars, and its circulation figure equals the supply Pharos reads on Ethereum, Arc and Base for that moment. A small Solana balance sits outside the report, so its backing stays unclassified. Tokens issued before November 20, 2025 also fall outside the trust and hold reserves separately. Stablecorp's balances API gives Pharos live supply and reserve totals between reports. Pharos maps no exit that handles size at par beyond the issuer, and the report card reads {{grade}}. Control on the EVM chains runs through two layers: 3-of-6 Safes own the contracts, their upgrades and the pause, while a single externally owned key can mint without an on-chain cap and block addresses. The owner Safe can replace that key.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
-    "factsAsOf": "2026-12-22",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-12-22"
+        "factsAsOf": "2026-12-24"
       }
     ]
   },
   "usdxl-last": {
     "title": "Last USD in wind-down",
-    "text": "Last USD (USDXL) is a {{term:cdp}}CDP{{/term}}-style synthetic dollar on HypurrFi, an Aave V3 fork on HyperEVM, minted either against borrow collateral such as HYPE, HYPE LSTs, {{term:bridge}}bridged{{/term}} BTC and ETH, or against USDT0 deposited in its GSM module, which supplies that USDT0 to the HypurrFi pool. Its issuance venue is in wind-down: HypurrFi announced that its Legacy and Pooled markets would close by July 15, 2026 and froze new pooled USDXL borrows; it said it had set the USDXL borrow rate to 30%, but the pooled market rate on chain read 5% in December 2026. A 2-of-3 Safe still holds the token's admin and bucket-manager roles, so it can raise minting capacity or add new minters, and a separate 2-of-2 Safe can upgrade the token. The 2-of-3 Safe also administers the GSM and can withdraw the tokens it holds, including the redemption reserve. Holders can burn HyperEVM USDXL through the GSM for USDT0 at the configured rate, but only up to available liquidity, and no full-supply {{term:redemption}}redemption{{/term}} guarantee is established. Neither Last nor HypurrFi publishes a dated collateral inventory, so backing is scored on an undisclosed allocation. Economic control on the {{grade}} card rests on those Safes and a single-source oracle. The peg record has deteriorated: the latest 90-day window shows repeated threshold crossings and time spent outside the band. Whatever remains outstanding is a claim on a market that is closing rather than growing.",
+    "text": "Last USD (USDXL) is a {{term:cdp}}CDP{{/term}}-style synthetic dollar on HypurrFi, an Aave V3 fork on HyperEVM, minted either against borrow collateral such as HYPE, HYPE LSTs, {{term:bridge}}bridged{{/term}} BTC and ETH, or against USDT0 deposited in its GSM module, which supplies that USDT0 to the HypurrFi pool. Its issuance venue is in wind-down: HypurrFi announced that its Legacy and Pooled markets would close by July 15, 2026 and froze new pooled USDXL borrows; it said it had set the USDXL borrow rate to 30%, but the pooled market rate on chain read 5% in December 2026. A 2-of-3 Safe still holds the token's admin and bucket-manager roles, so it can raise minting capacity or add new minters, and a separate 2-of-2 Safe can upgrade the token. The 2-of-3 Safe also administers the GSM and can withdraw the tokens it holds, including the redemption reserve. Holders can burn HyperEVM USDXL through the GSM for USDT0 at the configured rate, but only up to available liquidity, and no full-supply {{term:redemption}}redemption{{/term}} guarantee is established. Neither Last nor HypurrFi publishes a dated collateral inventory, but Pharos reads the split on chain: USDT0 in the stability module, and loans to HypurrFi borrowers whose collateral is not itemized. Economic control on the {{grade}} card rests on those Safes and a single-source oracle. The peg record has deteriorated: the latest 90-day window shows repeated threshold crossings and time spent outside the band. Whatever remains outstanding is a claim on a market that is closing rather than growing.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
@@ -5746,7 +5746,7 @@
   },
   "iusd-initia": {
     "title": "Initia's iUSD wraps USDC across IBC",
-    "text": "iUSD is Initia's appchain dollar. After the November 2026 restart, the vault switched from bridged Agora AUSD to USDC.inj, an IBC voucher for Circle USDC on Injective. On November 28, the vault held one USDC.inj for each iUSD outstanding and no legacy AUSD0. On December 16, after the last successful Pharos reserve check, an exploit drained 1,449,025 USDC.inj from the vault shortly before Initia halted. At the halt block the vault held 590 USDC.inj against 1,449,615 iUSD. The price Pharos displays for iUSD comes from USDC, so it can stay near a dollar even when holders cannot move funds on Initia. Pharos grades iUSD {{grade}} overall. The vault as it stands covers about 0.04% of supply, and {{term:redemption}}redemption{{/term}} is impossible while the chain is halted. Getting USDC on Injective would also require a separate transfer through the IBC {{term:bridge}}bridge{{/term}}.",
+    "text": "iUSD is Initia's appchain dollar. After the November 2026 restart, the vault switched from bridged Agora AUSD to USDC.inj, an IBC voucher for Circle USDC on Injective. On November 28, the vault held one USDC.inj for each iUSD outstanding and no legacy AUSD0. On December 16, after the last successful Pharos reserve check, an exploit drained 1,449,025 USDC.inj from the vault shortly before Initia halted. At the halt block the vault held 590 USDC.inj against 1,449,615 iUSD. Pharos shows no price for iUSD, because the token has no current market quote and the USDC price would hide the loss. Pharos grades iUSD {{grade}} overall. The vault as it stands covers about 0.04% of supply, and {{term:redemption}}redemption{{/term}} is impossible while the chain is halted. Getting USDC on Injective would also require a separate transfer through the IBC {{term:bridge}}bridge{{/term}}.",
     "updatedAt": "2026-12-23",
     "authoredBy": "ai",
     "model": "gpt-6.3-astra",
@@ -5874,8 +5874,8 @@
   },
   "jtrsy-anemoy": {
     "title": "Janus Henderson's tokenised T-bill fund",
-    "text": "JTRSY is the Janus Henderson Anemoy Treasury Fund, a BVI Professional Fund holding short-duration U.S. {{term:treasury}}T-bills{{/term}}, where Janus Henderson acts as sub-advisor and Centrifuge runs the on-chain ERC-7540 vault. The fund carries an S&P fund credit rating and settles primary subscriptions and redemptions at fund NAV for whitelisted non-U.S. Professional Investors via Centrifuge's issuer rail. Pharos reads the Chainlink JTRSY NAV feed as live reserve evidence; the feed confirms the share value without reproducing current holdings, cash sleeve, or full custody allocation. Primary redemption is limited to whitelisted Professional Investors, leaving holders outside the whitelist without a comparable open route, and Pharos has not established how much that channel can redeem. The issuer also publishes no loss-recovery procedure for restoring NAV after an economic loss. Centrifuge V3's burn-and-mint share bridge covers the EVM deployments, while the Solana deployment's issuance architecture remains unresolved, and mint authority runs through a single-key Centrifuge pool manager, who can change the approved minters after a 6-hour policy delay, and a 5-of-9 protocol Safe with a 48-hour delay. Pharos tracks JTRSY as a tokenized {{term:rwa}}RWA{{/term}} fund share because it backs tracked stablecoins, and does not assign it a Safety Score letter grade; J.P. Morgan has {{term:custody}}custody{{/term}} of fund assets, and access stays bounded by permissioned transfers and daily NAV {{term:redemption}}redemption{{/term}} for admitted investors.",
-    "updatedAt": "2026-12-23",
+    "text": "JTRSY is the Janus Henderson Anemoy Treasury Fund, a BVI Professional Fund holding short-duration U.S. {{term:treasury}}T-bills{{/term}}, where Janus Henderson acts as sub-advisor and Centrifuge runs the on-chain ERC-7540 vault. The fund carries an S&P fund credit rating and settles primary subscriptions and redemptions at fund NAV for whitelisted non-U.S. Professional Investors via Centrifuge's issuer rail. Pharos reads the Chainlink JTRSY NAV feed as live reserve evidence; the feed confirms the share value without reproducing current holdings, cash sleeve, or full custody allocation. Primary redemption is limited to whitelisted Professional Investors, leaving holders outside the whitelist without a comparable open route, and Pharos has not established how much that channel can redeem. The issuer also publishes no loss-recovery procedure for restoring NAV after an economic loss. Centrifuge V3's burn-and-mint share bridge covers the EVM deployments, while the Solana deployment's issuance architecture and control of the escrow-backed Stellar deployment remain unresolved, and mint authority runs through a single-key Centrifuge pool manager, who can change the approved minters after a 6-hour policy delay, and a 5-of-9 protocol Safe with a 48-hour delay. Pharos tracks JTRSY as a tokenized {{term:rwa}}RWA{{/term}} fund share because it backs tracked stablecoins, and does not assign it a Safety Score letter grade; J.P. Morgan has {{term:custody}}custody{{/term}} of fund assets, and access stays bounded by permissioned transfers and daily NAV {{term:redemption}}redemption{{/term}} for admitted investors.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "gemini-4-neon",
     "factsAsOf": "2026-11-24"
@@ -6278,7 +6278,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-12-23",
     "claimTokens": [
       {
         "token": "supplyUsd",
@@ -6326,7 +6326,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
-    "factsAsOf": "2026-12-07",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
@@ -6358,7 +6358,7 @@
     "updatedAt": "2026-12-22",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
-    "factsAsOf": "2026-12-07",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
@@ -6494,7 +6494,7 @@
     "updatedAt": "2026-12-22",
     "authoredBy": "ai",
     "model": "deepseek-v4.1-flash",
-    "factsAsOf": "2026-11-14"
+    "factsAsOf": "2026-11-25"
   },
   "mhyper-midas": {
     "title": "Hyperithm market-neutral certificate",
@@ -6670,7 +6670,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
@@ -6962,11 +6962,11 @@
   },
   "usdau-allunity": {
     "title": "AllUnity's dollar token awaits market data",
-    "text": "USDAU extends AllUnity's regulated e-money model to the US dollar. AllUnity announced public availability on six chains on September 30, 2026, with direct minting and redemption for onboarded institutional clients. Holders have a statutory par redemption right subject to identity, compliance and banking checks. The reserve model permits USD cash and eligible USD liquid assets in separate accounts at EU credit institutions. Banking Circle is named as a reserve-banking partner, but current allocations and USDAU-specific independent report coverage remain unverified. The issuer also reserves address-blocking powers, while the current control paths across the deployments need further review. Pharos retains USDAU as launched but outside live monitoring because neither a price lane nor an aggregate supply lane is admitted. A public deployment establishes identity; active tracking still requires usable market data.",
-    "updatedAt": "2026-11-15",
+    "text": "USDAU extends AllUnity's regulated e-money model to the US dollar. AllUnity announced public availability on six chains on September 30, 2026, with direct minting and redemption for onboarded institutional clients. Holders have a statutory par redemption right subject to identity, compliance and banking checks. The reserve model permits USD cash and eligible USD liquid assets in separate accounts at EU credit institutions. Deloitte's reasonable-assurance report for October 31, 2026 covers USDAU and shows only bank deposits, but the balance was USD 0.50, so it says little about how a larger reserve would be held. Banking Circle is named as a reserve-banking partner, without a disclosed share. The issuer also reserves address-blocking powers, while the current control paths across the deployments need further review. Pharos retains USDAU as launched but outside live monitoring because neither a price lane nor an aggregate supply lane is admitted. A public deployment establishes identity; active tracking still requires usable market data.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
-    "model": "GPT-6",
-    "factsAsOf": "2026-11-15"
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24"
   },
   "eurdt-stabillon": {
     "title": "StaBillon's euro issuance",
@@ -7082,11 +7082,11 @@
   },
   "sekau-allunity": {
     "title": "Swedish krona issuance awaiting market data",
-    "text": "SEKAU gives holders a Swedish krona claim against AllUnity, with reserves held separately from the issuer's own funds. The white paper permits SEK cash and eligible liquid assets, but Pharos has not verified their current allocation or the scope of the reports linked by AllUnity's Trust Center. Institutional clients access primary minting, while the white paper permits third-party transfers and redemption subject to identity and compliance checks. It also reserves the issuer's right to block transfers involving blacklisted addresses. AllUnity announced the public-chain launch in June 2026, and a pinned Base read confirms positive token stock. Pharos still lacks an admitted price lane, whole-asset supply accounting and native SEK peg support. The launched, awaiting data listing preserves the distinction between verified issuance and a complete market-data view.",
-    "updatedAt": "2026-11-16",
+    "text": "SEKAU gives holders a Swedish krona claim against AllUnity, with reserves held separately from the issuer's own funds. Deloitte's reasonable-assurance report for October 31, 2026 covers SEKAU and shows krona reserves equal to the tokens in circulation, all held as bank deposits, on a very small balance. The white paper also permits eligible liquid assets, and the report does not name the banks. Institutional clients access primary minting, while the white paper permits third-party transfers and redemption subject to identity and compliance checks. It also reserves the issuer's right to block transfers involving blacklisted addresses. AllUnity announced the public-chain launch in June 2026, and a pinned Base read confirms positive token stock. Pharos still lacks an admitted price lane, whole-asset supply accounting and native SEK peg support. The launched, awaiting data listing preserves the distinction between verified issuance and a complete market-data view.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
-    "model": "gpt-6",
-    "factsAsOf": "2026-11-16"
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24"
   },
   "ronq-quantoz": {
     "title": "Romanian leu token at the notification stage",
@@ -7102,7 +7102,7 @@
     "updatedAt": "2026-12-23",
     "authoredBy": "ai",
     "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
+    "factsAsOf": "2026-12-23",
     "claimTokens": [
       {
         "token": "grade",
@@ -7146,11 +7146,11 @@
   },
   "sdlr-doma": {
     "title": "Contractual silver gram with steep redemption fees",
-    "text": "SDLR is Doma's Ethereum silver token, structured as a contractual redemption claim against Panama-based Lumina Secure rather than proprietary ownership of metal. Each token tracks a single gram of allocated fine silver owned by affiliate KSTN Capital inside segregated vault sub-accounts. Operative terms omit the vault custodian and storage locations, no independent third-party vault audit is published, and the transparency dashboard reconciles supply only against issuer-controlled vault receipt tokens on Ethereum. The token and vault contracts are immutable and enforce a two-day delay on role grants, yet single-key accounts sign mints, register vaults, pause transfers, and blocklist addresses, although the terms state that no token-layer freeze controls exist. The SReserve collateral token is itself an upgradeable proxy, and ordinary transfers pay an admin-configurable tax capped at 1%. Primary {{term:redemption}}redemption{{/term}} requires KYC onboarding outside excluded jurisdictions, a 100 troy ounce minimum, a $200 application fee, and 10% physical or 10.7% digital processing charges, with digital redemptions settling in USDC or USDT, not fiat. The report card carries a {{grade}} overall grade. The durable constraint is that silver exposure rests on a contractual claim on the issuer group's metal that no independent auditor has verified, behind a costly primary exit.",
-    "updatedAt": "2026-12-07",
+    "text": "SDLR is Doma's Ethereum silver token, structured as a contractual redemption claim against Panama-based Lumina Secure rather than proprietary ownership of metal. Each token tracks a single gram of allocated fine silver owned by affiliate KSTN Capital inside segregated vault sub-accounts. Operative terms omit the vault custodian and storage locations, no independent third-party vault audit is published, and the transparency dashboard reconciles supply only against issuer-controlled vault receipt tokens on Ethereum. The token and vault contracts are immutable and enforce a two-day delay on role grants, yet single-key accounts sign mints, register vaults, pause transfers, and blocklist addresses, powers the issuer's terms have disclosed only since 11 December 2026. The SReserve collateral token is itself an upgradeable proxy, and ordinary transfers pay an admin-configurable tax capped at 1%. Primary {{term:redemption}}redemption{{/term}} requires KYC onboarding outside excluded jurisdictions, a 100 troy ounce minimum, a $200 application fee, and 10% physical or 10.7% digital processing charges, with digital redemptions settling in USDC or USDT, not fiat. The report card carries a {{grade}} overall grade. The durable constraint is that silver exposure rests on a contractual claim on the issuer group's metal that no independent auditor has verified, behind a costly primary exit.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
+    "factsAsOf": "2026-12-11",
     "claimTokens": [
       {
         "token": "grade",
@@ -7162,11 +7162,11 @@
   },
   "tmxn-tenbin": {
     "title": "Synthetic Mexican peso backed by USDC and CME futures",
-    "text": "Tenbin Mexican Peso is an Ethereum token issued by a segregated portfolio of Tenbin AssetCo in the British Virgin Islands as an unsecured debt-note tracking the dollar value of one Mexican peso. Rather than holding peso bank deposits, Tenbin keeps most of the backing in its own USDC-denominated Morpho vault, split mainly between Steakhouse Prime USDC and Spark's USDC vault, which holds Sky's sUSDS, with a configured minority share routed off-chain as cash, USDC and CME peso futures margin at Ripple Prime and undisclosed futures commission merchants. Approved, identity-verified participants mint and redeem through an immutable controller contract using backend-cosigned orders that settle on-chain in USDC at the peso's dollar reference value, never in fiat pesos, and the chain sets no bound on how long backend approval takes. Secondary transfers carry no on-chain freeze or pause, but the USDC positions in the backing inherit Circle's freeze power. Public decentralized exchange liquidity was minimal at the November 2026 review, and Tenbin's Chainlink Proof of Reserve feed reports one combined off-chain reserve total across all Tenbin assets rather than a token-specific breakdown. The report card carries a {{grade}} overall grade. Holders therefore rely on a 3-of-5 owner multisig that can replace the token minter without a delay, on prime-broker hedging execution, and on whitelisted USDC redemptions.",
-    "updatedAt": "2026-12-23",
+    "text": "Tenbin Mexican Peso is an Ethereum token issued by a segregated portfolio of Tenbin AssetCo in the British Virgin Islands as an unsecured debt-note tracking the dollar value of one Mexican peso. Rather than holding peso bank deposits, Tenbin keeps most of the backing in its own USDC-denominated Morpho vault, split mainly between Steakhouse Prime USDC and Spark's USDC vault, which holds Sky's sUSDS, with a configured minority share routed off-chain as cash, USDC and CME peso futures margin at Ripple Prime and undisclosed futures commission merchants. Approved, identity-verified participants mint and redeem through an immutable controller contract using backend-cosigned orders that settle on-chain in USDC at the peso's dollar reference value, never in fiat pesos, and the chain sets no bound on how long backend approval takes. Secondary transfers carry no on-chain freeze or pause, but the USDC positions in the backing inherit Circle's freeze power. Public decentralized exchange liquidity was minimal at the November 2026 review, and Tenbin's Chainlink Proof of Reserve feed reports only a combined off-chain total for all its assets. Tenbin's own API put the off-chain part of this token's backing at about 16% on December 24, 2026. The report card carries a {{grade}} overall grade. Holders therefore rely on a 3-of-5 owner multisig that can replace the token minter without a delay, on prime-broker hedging execution, and on whitelisted USDC redemptions.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
-    "factsAsOf": "2026-12-07",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
@@ -7178,11 +7178,11 @@
   },
   "tbrl-tenbin": {
     "title": "Synthetic Brazilian real backed by USDC and CME futures",
-    "text": "Tenbin Brazilian Real is an Ethereum debt-note issued through a British Virgin Islands segregated portfolio of Tenbin AssetCo to track the dollar value of one Brazilian real. Instead of holding local bank cash, Tenbin keeps most of the backing in its own USDC-denominated Morpho vault, split mainly between Spark's USDC vault and Steakhouse Prime USDC, with a configured minority share routed off-chain as cash, USDC and CME real futures margin at Ripple Prime and undisclosed futures commission merchants. Onboarded, identity-verified participants execute mints and redemptions through an immutable controller contract using backend-cosigned orders that settle in USDC at the real's dollar reference value rather than fiat reals, and the chain sets no bound on how long backend approval takes. Secondary transfers carry no transfer freeze or pause, but the USDC positions in the backing inherit Circle's freeze power. Public decentralized exchange pools were thin at the November 2026 review, and Tenbin's Chainlink Proof of Reserve feed publishes a single combined off-chain reserve balance across all protocol assets rather than a token-specific breakdown. The report card carries a {{grade}} overall grade. Holders therefore depend on a 3-of-5 owner multisig that can replace the token minter without a delay, on off-chain futures hedging, and on whitelisted USDC redemptions.",
-    "updatedAt": "2026-12-07",
+    "text": "Tenbin Brazilian Real is an Ethereum debt-note issued through a British Virgin Islands segregated portfolio of Tenbin AssetCo to track the dollar value of one Brazilian real. Instead of holding local bank cash, Tenbin keeps most of the backing in its own USDC-denominated Morpho vault, split mainly between Spark's USDC vault and Steakhouse Prime USDC, with a configured minority share routed off-chain as cash, USDC and CME real futures margin at Ripple Prime and undisclosed futures commission merchants. Onboarded, identity-verified participants execute mints and redemptions through an immutable controller contract using backend-cosigned orders that settle in USDC at the real's dollar reference value rather than fiat reals, and the chain sets no bound on how long backend approval takes. Secondary transfers carry no transfer freeze or pause, but the USDC positions in the backing inherit Circle's freeze power. Public decentralized exchange pools were thin at the November 2026 review, and Tenbin's Chainlink Proof of Reserve feed publishes only a combined off-chain balance for all its assets. Tenbin's own API put the off-chain part of this token's backing at about 25% on December 24, 2026. The report card carries a {{grade}} overall grade. Holders therefore depend on a 3-of-5 owner multisig that can replace the token minter without a delay, on off-chain futures hedging, and on whitelisted USDC redemptions.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
@@ -7226,11 +7226,11 @@
   },
   "usdv-delpho": {
     "title": "HyperEVM CDP dollar backed by hedged collateral vaults",
-    "text": "Delpho USDV is an overcollateralized dollar on HyperEVM minted at zero borrow interest across two isolated markets for stablecoin and HYPE-family collateral, alongside a USDC peg stability module. On-chain accounting shows USDC making up nearly all of the backing, with a small USDT0 balance; the kHYPE and WHYPE deposits backed no USDV at the December 2026 check because that market had no borrowers. Vault and PSM collateral is deployed through CoreWriter into HyperCore funding-rate and portfolio-margin strategies rather than held as static balances in EVM vaults, and position state outside that vault accounting has no third-party verification. Holders can swap out via the PSM while its idle USDC buffer lasts or queue direct market redemptions on a daily epoch cycle, subject to per-market fees. Standard transfers are not directly pausable or freezable, yet the 3-of-4 admin multisig can upgrade the token contract or add minters with no timelock, while upstream stablecoin collateral carries issuer freeze risk. Stability pools held zero balances at the November 2026 review, leaving uncovered liquidation losses to redistribution across borrowers in each market. The report card carries a {{grade}} overall grade. USDV trades zero borrow fees for active HyperCore venue exposure and no-delay multisig control.",
-    "updatedAt": "2026-12-23",
+    "text": "Delpho USDV is an overcollateralized dollar on HyperEVM minted at zero borrow interest across two isolated markets for stablecoin and HYPE-family collateral, alongside a USDC peg stability module. On-chain accounting shows USDC making up nearly all of the backing. Most of the kHYPE and WHYPE deposits back no USDV: at the December 24, 2026 check that market had one borrower, owing 3,000 USDV. Vault and PSM collateral is deployed through CoreWriter into HyperCore funding-rate and portfolio-margin strategies rather than held as static balances in EVM vaults, and position state outside that vault accounting has no third-party verification. Holders can swap out via the PSM while its idle USDC buffer lasts or queue direct market redemptions on a daily epoch cycle, subject to per-market fees. Standard transfers are not directly pausable or freezable, yet the 3-of-4 admin multisig can upgrade the token contract or add minters with no timelock, while upstream stablecoin collateral carries issuer freeze risk. Stability pools held zero balances at the November 2026 review, leaving uncovered liquidation losses to redistribution across borrowers in each market. The report card carries a {{grade}} overall grade. USDV trades zero borrow fees for active HyperCore venue exposure and no-delay multisig control.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
-    "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
@@ -7319,9 +7319,9 @@
     ]
   },
   "svzchf-frankencoin": {
-    "title": "Frankencoin savings shares on Ethereum",
+    "title": "Frankencoin savings shares",
     "text": "svZCHF is an immutable ERC-4626 wrapper that deposits ZCHF into Frankencoin's onchain Savings module and compounds the governance-set Leadrate into share value. Each share is a claim on a growing pool of parent ZCHF rather than a fixed one-franc token. Vault ownership was permanently renounced, locking the referral fee at zero and leaving no local admin, pause, or upgrade hook. Holders redeem shares synchronously into ZCHF with no withdrawal lockup, though new deposits face Savings' three-day weighted interest-accrual delay before they earn. All collateral, auction-liquidation, and minter-admission risks remain inherited from parent ZCHF, whose collateral basket includes wrapped Bitcoin and tokenized corporate equities, and conversion out of ZCHF is a separate parent-protocol or bridge route. The report card carries a {{grade}} overall grade. The durable constraint is that wrapper immutability protects share accounting, not the solvency or CHF liquidity of the underlying ZCHF.",
-    "updatedAt": "2026-12-07",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "glm-5.4",
     "factsAsOf": "2026-12-07",
@@ -7523,6 +7523,50 @@
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
         "factsAsOf": "2026-12-21"
+      }
+    ]
+  },
+  "usdinfra-dawn": {
+    "title": "DAWN's settlement dollar on M0",
+    "text": "USD.infra is the dollar token of DAWN, a protocol that lends to internet and computing infrastructure projects. It is a one-for-one Solana wrapper over M0's M, so holders rely on the Treasury collateral behind M. {{supplyUsd}} is outstanding. The token was first minted in February 2026 as USD.tel and renamed in September. Pharos dates its launch from September 22, 2026, when DAWN's lending vault opened; eight days earlier fewer than 2,000 tokens existed. DAWN keeps the income on that collateral, and USD.infra itself pays no yield. The yield-bearing token is sUSD.infra, a separate claim on DAWN's loan book. On December 24, 2026, the on-chain vault held enough M to cover all USD.infra. The vault program matches its published source, although an M0 multisig can replace it after a three-day delay. A DAWN multisig can freeze accounts or pause transfers after a two-day delay. Its report card grade is {{grade}}. The way out needs attention: DAWN says selling USD.infra for USDC is not a guaranteed 1:1 redemption, and the listed exchange pool is very small next to supply. DAWN also does not name the legal entity that mints the token. Holders therefore have well-documented backing but no published right to redeem at par.",
+    "updatedAt": "2026-12-24",
+    "authoredBy": "ai",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24",
+    "claimTokens": [
+      {
+        "token": "supplyUsd",
+        "placeholder": "{{supplyUsd}}",
+        "source": "stablecoin.circulating-usd",
+        "factsAsOf": "2026-12-24"
+      },
+      {
+        "token": "grade",
+        "placeholder": "{{grade}}",
+        "source": "report-card.grade",
+        "factsAsOf": "2026-12-24"
+      }
+    ]
+  },
+  "roxusdcy-rockawayx": {
+    "title": "USDC lent against reinsurance and fund tokens",
+    "text": "RockawayX USDC Yield is a share in a Morpho vault on Ethereum that lends USDC and adds the interest to the share price. {{supplyUsd}} is outstanding, and RockawayX picks the markets. On December 24, 2026, about 40% of the vault was lent against OnRe's ONyc, a tokenized reinsurance product, or its Pendle principal token. Another 23% was lent against fxSAVE or its principal token, and 12% against Huma's PST. These tokens are priced from reported values rather than market trades, so a wrong value could hide a loan that lacks enough collateral. Unpaid loans lower the share price, and no insurance fund was found. Four of eight RockawayX signers can raise caps after three days, while four single-key accounts can move funds between approved markets at once. Its report card grade is {{grade}}. Ordinary withdrawals draw mainly on one ONyc market, which had about $1.0 million free that day, roughly 4% of the vault. Larger exits depend on borrowers repaying, new deposits or a 0.5% penalty to pull USDC from other markets.",
+    "updatedAt": "2026-12-24",
+    "authoredBy": "ai",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24",
+    "claimTokens": [
+      {
+        "token": "supplyUsd",
+        "placeholder": "{{supplyUsd}}",
+        "source": "stablecoin.circulating-usd",
+        "factsAsOf": "2026-12-24"
+      },
+      {
+        "token": "grade",
+        "placeholder": "{{grade}}",
+        "source": "report-card.grade",
+        "factsAsOf": "2026-12-24"
       }
     ]
   }

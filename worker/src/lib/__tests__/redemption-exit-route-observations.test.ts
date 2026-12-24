@@ -904,7 +904,7 @@ describe("derived supply-model route observations", () => {
 
     expect(buildConfigured("ussd-sonic-labs")?.output).toEqual(trackedOutput(["frxusd-frax"]));
     expect(buildConfigured("cusd-celo")?.output).toEqual(trackedOutput(["usdc-circle", "usdt-tether"]));
-    expect(buildConfigured("ceur-celo")?.output).toEqual(trackedOutput(["cusd-celo"]));
+    expect(buildConfigured("ceur-celo")?.output).toEqual(trackedOutput(["cusd-celo", "eurc-circle"]));
     expect(buildConfigured("ftusd-flying-tulip")?.output).toEqual(trackedOutput(["usdc-circle", "usdt-tether", "crvusd-curve", "usde-ethena", "usdg-paxos", "ussd-sonic-labs"]));
     expect(buildConfigured("usd0-usual")?.output).toEqual({
       kind: "collateral",

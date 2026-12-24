@@ -153,7 +153,7 @@ const CORPUS_BACKLOG_NAMES = [
   "m0", "m0-wrapper-underlying", "megausd-custody", "mento", "origin-vault-balances",
   "quantoz-transparency", "re-metrics", "reserve-protocol-dtf", "sgforge-coinvertible",
   "solstice-attestation", "superstate-liquidity", "united-por", "usdgo-transparency",
-  "usdai-proof-of-reserves", "usd1-bundle-oracle", "yamato", "youves-tezos", "zephyr-scanner", "djed-cardano",
+  "usdai-proof-of-reserves", "usd1-bundle-oracle", "usdxl-facilitators", "yamato", "youves-tezos", "zephyr-scanner", "djed-cardano",
   "dgld-gold-mapper", "matrixdock-frs", "icp-gldt", "avant-reserves-api", "onre-holdings-csv",
   "kerne-signed-por", "leverup-lvusd",
 ] as const;

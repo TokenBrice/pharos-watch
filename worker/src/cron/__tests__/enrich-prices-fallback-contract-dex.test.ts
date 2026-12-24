@@ -7,7 +7,6 @@ import { mockFetchRetry } from "../../test-helpers/cron";
 vi.mock("../../lib/fetch-retry", () => mockFetchRetry({ notOkAsNull: true }));
 
 import * as circuitBreaker from "../../lib/circuit-breaker";
-import * as exclusions from "../../lib/defillama-contract-quote-exclusions";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
@@ -20,9 +19,10 @@ import {
   installFetch,
 } from "./enrich-prices.test-support";
 import { enrichMissingPrices, type PeggedAsset } from "../sync-stablecoins/enrich-prices";
-import { DEXSCREENER_ROTATION_INTERVAL_MS, runDexScreenerPass } from "../sync-stablecoins/enrich-prices-dexscreener-pass";
+import { buildDexScreenerTargets, DEXSCREENER_ROTATION_INTERVAL_MS, runDexScreenerPass } from "../sync-stablecoins/enrich-prices-dexscreener-pass";
 import { runDlContractPasses } from "../sync-stablecoins/enrich-prices-defillama-pass";
 import { runShortLivedPriceRefresh } from "../sync-stablecoins/price-short-lived-refresh";
+import { buildAddressPriceTargets } from "../../lib/address-price-providers";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { makePeggedAsset } from "../sync-stablecoins/__tests__/_fixtures";
 
@@ -173,20 +173,16 @@ describe("enrichMissingPrices", () => {
     expect(fetchSpy.getHistory()).toHaveLength(0);
   });
 
-  it("prices alUSDb on Base without querying or accepting an excluded contract", async ({ onTestFinished }) => {
-    const isExcluded = exclusions.isDefiLlamaContractQuoteExcluded;
-    const guard = vi.spyOn(exclusions, "isDefiLlamaContractQuoteExcluded")
-      .mockImplementation(id => id === "usg-tangent" || isExcluded(id));
-    onTestFinished(() => guard.mockRestore());
+  it("prices alUSDb on Base without querying or accepting an excluded contract", async () => {
     const alusdbKey = "base:0x877014e21c32fea108b6a1f45f367efc9a2d9b9f";
-    const excludedKey = "ethereum:0xb1c2db5d6ca03fce73dbd304d320bf76c55ae1b1";
+    const excludedKey = "initia:0x6c69733a9e722f3660afb524f89fce957801fa7e4408b8ef8fe89db9627b570e";
     const fetchSpy = mockFetch([{ match: "coins.llama.fi/prices/current/", body: { coins: {
       [alusdbKey]: dlQuote(0.9917, "alUSDb"),
-      [excludedKey]: dlQuote(0.9994, "USG"),
+      [excludedKey]: dlQuote(0.99907, "iUSD"),
     } } }]);
     const assets = [
       makePeggedAsset({ id: "alusdb-alchemix", name: "Alchemix alUSDb", symbol: "alUSDb", price: null }),
-      makePeggedAsset({ id: "usg-tangent", name: "Tangent USD", symbol: "USG", price: 0 }),
+      makePeggedAsset({ id: "iusd-initia", name: "Initia iUSD", symbol: "iUSD", price: 0 }),
     ];
     expect(await runDlContractPasses(assets, undefined)).toMatchObject({ pass1: 1, pass1b: 0, failures: [] });
     expect(assets[0]).toMatchObject({ price: 0.9917, priceSource: "defillama-contract", priceObservedAtMode: "upstream" });
@@ -194,6 +190,28 @@ describe("enrichMissingPrices", () => {
     expect(fetchSpy.getHistory()).toHaveLength(1);
     expect(fetchSpy.getHistory()[0].url).toContain(alusdbKey);
     expect(fetchSpy.getHistory()[0].url).not.toContain(excludedKey);
+  });
+
+  it("prices svZCHF only from the Ethereum vault its price quotes, even when another vault's quote is fresher", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const ethereumKey = "ethereum:0xe5f130253ff137f9917c0107659a4c5262abf6b0", baseKey = "base:0xa09ebdf8a01b9ef04149319d64f83b9c01a5b585";
+    const coins: Record<string, unknown> = {
+      "gnosis:0x6165946250dd04740ab1409217e95a4f38374fe9": dlQuote(1.20419, "svZCHF", { timestamp: now }),
+      [baseKey]: dlQuote(1.172, "svZCHF", { timestamp: now }),
+      [ethereumKey]: dlQuote(1.19253, "svZCHF", { timestamp: now - 60 }),
+    };
+    mockFetch([{ match: "coins.llama.fi/prices/current/", body: { coins } }]);
+    const asset = () => makePeggedAsset({ id: "svzchf-frankencoin", symbol: "svZCHF", pegType: "peggedCHF", navToken: true, price: null, address: baseKey });
+    const [priced, unpriced] = [asset(), asset()];
+    expect(buildDexScreenerTargets(asset()).map(({ chain, address }) => `${chain}:${address}`)).toEqual([ethereumKey]);
+    // A deployment saved from an earlier read of another vault must not stop the refresh.
+    const deploymentHints = new Map([["svzchf-frankencoin", { chain: "base", address: baseKey.slice(5) }]]);
+    expect(buildAddressPriceTargets({ assets: [asset()], deploymentHints }).map(({ chain, address }) => `${chain}:${address}`)).toEqual([ethereumKey]);
+    await runDlContractPasses([priced], undefined);
+    expect(priced.price).toBe(1.19253);
+    delete coins[ethereumKey];
+    await runDlContractPasses([unpriced], undefined);
+    expect(unpriced.price).toBeNull();
   });
 
   it("rejects unreasonable DefiLlama contract prices and allows later fallback passes to resolve", async () => {
@@ -717,7 +735,7 @@ describe("enrichMissingPrices", () => {
       makePeggedAsset({ id: "nusd-nexus", symbol: "NUSD", price: null, address: "ethereum:0x1111111111111111111111111111111111111111" }),
       makePeggedAsset({ id: "usdu-usdu-finance", symbol: "USDU", price: null, address: "ethereum:0x2222222222222222222222222222222222222222" }),
       makePeggedAsset({ id: "usdc-circle", symbol: "USDC", price: null, address: "ethereum:0x3333333333333333333333333333333333333333" }),
-      makePeggedAsset({ id: "iusd-initia", symbol: "iUSD", price: null, address: "ethereum:0x4444444444444444444444444444444444444444" }),
+      makePeggedAsset({ id: "usdcx-movement", symbol: "USDCx", price: null, address: "ethereum:0x4444444444444444444444444444444444444444" }),
     ];
     mockFetch([{
       match: "coins.llama.fi/prices",
@@ -726,7 +744,7 @@ describe("enrichMissingPrices", () => {
         "ethereum:0x1111111111111111111111111111111111111111": dlQuote(placeholder, "NUSD", { timestamp: now - 60 }),
         "ethereum:0x2222222222222222222222222222222222222222": dlQuote(placeholder, "USDU", { timestamp: now - 60 }),
         "ethereum:0x3333333333333333333333333333333333333333": dlQuote(0.999746, "USDC", { timestamp: now - 60 }),
-        "ethereum:0x4444444444444444444444444444444444444444": dlQuote(0.999746, "iUSD", { timestamp: now - 60 }),
+        "ethereum:0x4444444444444444444444444444444444444444": dlQuote(0.999746, "USDCx", { timestamp: now - 60 }),
       } },
     }]);
     const result = await runDlContractPasses(assets, { peggedRUB: 0.0125 });

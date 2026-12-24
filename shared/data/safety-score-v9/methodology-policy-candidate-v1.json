@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "policyId": "safety-score-v9",
   "lifecycle": "active",
-  "releaseVersion": "10.70",
+  "releaseVersion": "10.71",
   "semantic": {
     "unknownQuality": {
       "backing": { "C": 35, "U": 50 },
@@ -832,6 +832,7 @@
           "sourceMaxAgeSec": 18000,
           "priceMaxAgeSec": 18000,
           "evaluationLagSec": 7200,
+          "heldReadingMaxAgeSec": 46800,
           "futureSkewSec": 60,
           "permittedBases": ["transaction-simulation"],
           "maximumCertification": "exact-complete"
@@ -1077,7 +1078,7 @@
         "callModes": ["call", "delegatecall", "native"],
         "reachStates": ["root", "deployment", "other-liability", "unknown"],
         "moduleImpactStates": ["relevant", "verified-noninterfering", "unresolved", "not-applicable"],
-        "weightedSchemes": ["xrpl", "contract"],
+        "weightedSchemes": ["xrpl", "contract", "sui"],
         "admissionRule": "complete-execution-proof",
         "latentPowerRule": "reachable-worst-path",
         "moduleRule": "verified-noninterference-waives-presence-only",

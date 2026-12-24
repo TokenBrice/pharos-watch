@@ -1299,6 +1299,8 @@ async function scoreDexLiquidityPoolState(
     new Set(poolState.closureValuationRejectedAssetIds),
     poolState.closureValuationMarketMarks && new Map(poolState.closureValuationMarketMarks),
     poolState.closureValuationAssessedAtSec,
+    // The reference a current target would use, else the coin's own observed price: such quotes assume the peg.
+    new Map([...(sourceState.primaryPriceById ?? []), ...sourceState.stablecoinPriceById]),
   );
   if (sourceState.curveNavStageRejections?.length) {
     const merged = diagnostics.curveNavRejectionsByStablecoin ?? new Map<string, CurveNavQuoteRejectionRecord[]>();

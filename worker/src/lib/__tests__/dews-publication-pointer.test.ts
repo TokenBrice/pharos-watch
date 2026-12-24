@@ -93,6 +93,11 @@ describe("DEWS publication pointer reader", () => {
       registerSourceFailure: () => {}, registerMalformedPersistedInput: () => {} });
     expect(previous.prevSignals.get(stablecoinId)?.signals.diverg?.available).toBe(false);
     expect(previous.referenceDivergenceById?.get(stablecoinId)).toEqual(referenceDivergence);
+    const failed: string[] = [];
+    sqlite.exec("DROP TABLE stress_signal_publication_rows");
+    const unread = await hydratePreviousStressSignals({ db, nowSec: nowSec + 900,
+      registerSourceFailure: (source) => { failed.push(source); }, registerMalformedPersistedInput: () => {} });
+    expect([failed, unread.prevSignals.size]).toEqual([["stress-signals-published"], 0]);
   });
 
   it("returns ok for a valid published generation pointer", async () => {
@@ -171,25 +176,17 @@ describe("DEWS publication pointer reader", () => {
     expect(db.getHistory()).toHaveLength(1);
   });
 
-  it("rejects future pointers", async () => {
+  it.each([
+    ["rejects future pointers", "payload updatedAt is in the future", nowSec + 60, nowSec + 60],
+    ["rejects pointers whose payload timestamp differs from cache updated_at", "payload updatedAt does not match cache updated_at", nowSec - 30, nowSec - 60],
+  ] as const)("%s", async (_title, reason, updatedAt, payloadUpdatedAt) => {
     const db = mockD1([
-      pointerMatch(pointerPayload(nowSec + 60), nowSec + 60),
+      pointerMatch(pointerPayload(payloadUpdatedAt), updatedAt),
     ]);
 
     await expect(readDewsPublishedGenerationResult(db, nowSec)).resolves.toMatchObject({
       status: "invalid-pointer",
-      reason: "payload updatedAt is in the future",
-    });
-  });
-
-  it("rejects pointers whose payload timestamp differs from cache updated_at", async () => {
-    const db = mockD1([
-      pointerMatch(pointerPayload(nowSec - 60), nowSec - 30),
-    ]);
-
-    await expect(readDewsPublishedGenerationResult(db, nowSec)).resolves.toMatchObject({
-      status: "invalid-pointer",
-      reason: "payload updatedAt does not match cache updated_at",
+      reason,
     });
   });
 

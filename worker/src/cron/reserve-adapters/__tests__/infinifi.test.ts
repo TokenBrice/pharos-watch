@@ -43,6 +43,9 @@ const TOTAL_PENDING_CLAIMS_SELECTOR = "0x70bf2381"; // totalPendingClaims()
 const LIQUIDITY_SELECTOR = "0x1a686502"; // liquidity()
 const RECEIPT_TO_ASSET_CALLDATA = `0xf308cf65${encodeUint256(IUSD_ONE)}`; // receiptToAsset(1 iUSD)
 const UNACCRUED_YIELD_SELECTOR = "0xf843336c"; // unaccruedYield()
+const FARM_REGISTRY = "0xf5d28ab3e4a9e2a2f4b2c7e2d1c0b9a8f7e6d5c4";
+const HOOK_FARMS = ["0xd880d7c5cafdbe2aec281250995abf612235e563", "0xac21b22b5aeb11bc32de4ecf59e4538fca48b694"];
+const farmsCalldata = (index: number) => `0x7da470ea${encodeUint256(BigInt(index))}`; // farms(uint256)
 
 // The gateway's string-keyed registry reads share one selector, so the rpc
 // table keys them by full calldata.
@@ -70,6 +73,8 @@ interface RouteState {
   queueLength: bigint;
   /** iUSD (18 decimals) waiting in the queue. */
   enqueued: bigint;
+  /** Per listed hook farm; null leaves its liquidity() unreadable. */
+  farms: { usd: bigint | null; paused?: boolean; listed?: boolean }[];
   fail?: boolean;
 }
 
@@ -81,6 +86,7 @@ const OPEN_ROUTE: RouteState = {
   unaccruedYield: 925n * IUSD_ONE,
   queueLength: 0n,
   enqueued: 0n,
+  farms: [{ usd: 20n }, { usd: 10n }],
 };
 
 /**
@@ -107,7 +113,18 @@ function routeRpcTable(state: RouteState): Record<string, AdapterRpcValue> {
     [`ethereum:${YIELD_SHARING}:${PAUSED_SELECTOR}`]: state.yieldSharingPaused,
     [`ethereum:${YIELD_SHARING}:${UNACCRUED_YIELD_SELECTOR}`]: state.unaccruedYield,
     [`ethereum:${BEFORE_REDEEM_HOOK}:${PAUSED_SELECTOR}`]: state.hookPaused,
+    [`ethereum:${BEFORE_REDEEM_HOOK}:0x87418e4a`]: FARM_REGISTRY, // farmRegistry()
   };
+  for (let index = 0; index < 16; index++) {
+    table[`ethereum:${BEFORE_REDEEM_HOOK}:${farmsCalldata(index)}`] = index < state.farms.length ? HOOK_FARMS[index] : null;
+  }
+  state.farms.forEach(({ usd, paused = false, listed = true }, index) => {
+    const farm = HOOK_FARMS[index];
+    table[`ethereum:${FARM_REGISTRY}:0x637012c7${farm.slice(2).padStart(64, "0")}`] = listed; // isFarm(address)
+    table[`ethereum:${farm}:${PAUSED_SELECTOR}`] = paused;
+    table[`ethereum:${farm}:${ASSET_TOKEN_SELECTOR}`] = USDC;
+    table[`ethereum:${farm}:${LIQUIDITY_SELECTOR}`] = usd == null ? null : usd * USDC_ONE;
+  });
   // A failed probe reverts every route read; the adapter must withhold
   // redemption telemetry rather than publish a partial route.
   if (state.fail) {
@@ -264,7 +281,7 @@ describe("adaptInfiniFi", () => {
 
 
   it("converts farm data to ReserveSlice[], skips PROTOCOL and zero-asset farms", () => {
-    const { slices, immediateRedeemableUsd, supplyUsd } = adaptInfiniFi(SAMPLE_RESPONSE);
+    const { slices, supplyUsd } = adaptInfiniFi(SAMPLE_RESPONSE);
     expect(slices).toHaveLength(3);
     expect(slices.find((s) => s.name.includes("Fasanara"))).toMatchObject({
       pct: 40,
@@ -278,7 +295,6 @@ describe("adaptInfiniFi", () => {
       coinId: "usdc-circle",
       depType: "collateral",
     });
-    expect(immediateRedeemableUsd).toBeUndefined();
     expect(supplyUsd).toBeUndefined();
   });
 
@@ -317,15 +333,16 @@ describe("adaptInfiniFi", () => {
   });
 
   it("preserves unknown farms and recognizes reviewed credit farms", () => {
-    const names = ["dust-farm", "fasanara-mfone", "jet-stream"];
+    const names = ["dust-farm", "fasanara-mfone", "jet-stream", "mezzanine-onre-optimizer-senior", "pendle-v3-PT-stcUSD-18MAR2027"];
     const result = adaptInfiniFi(farmResponse(names.map((name) => ({
       name, label: name, assetsNormalized: 1, type: "ILLIQUID",
-    })), 3));
+    })), 5));
     expect(result.unknownFarms).toEqual(["dust-farm"]);
-    expect(result.unknownExposurePct).toBeCloseTo(100 / 3);
+    expect(result.unknownExposurePct).toBeCloseTo(20);
     expect(result.slices).toEqual(names.map((name, i) => ({
-      sourceKey: `infinifi:${name}`, name, pct: 1 / 3 * 100, risk: i ? "high" : "medium",
+      sourceKey: `infinifi:${name.toLowerCase()}`, name, pct: expect.closeTo(20, 9), risk: i ? "high" : "medium",
       ...(i === 1 ? { blacklistable: true, coinId: "mf-one-midas", depType: "collateral" } : {}),
+      ...(i === 4 ? { coinId: "stcusd-cap", depType: "collateral" } : {}),
     })));
   });
 
@@ -342,7 +359,7 @@ describe("adaptInfiniFi", () => {
     expect(result.unknownExposurePct).toBe(0);
   });
 
-  it("withholds unmapped LIQUID farms from immediate redemption capacity", () => {
+  it("keeps unlisted and prototype-named farms unknown", () => {
     const farms = [
       ["spark-sUSDC-refcode", 30, "LIQUID"], ["unlisted-liquid", 40, "LIQUID"],
       ["unlisted-illiquid", 30, "ILLIQUID"], ["constructor", 0, "LIQUID"], ["toString", 10, "LIQUID"],
@@ -350,11 +367,7 @@ describe("adaptInfiniFi", () => {
     const response = farmResponse(farms.map(([name, assetsNormalized, type]) => ({
       name, label: name, assetsNormalized, type,
     })), 110);
-    response.data.stats.asset.totalLiquidAssetNormalized = 80;
-    expect(adaptInfiniFi(response)).toMatchObject({
-      unknownFarms: ["unlisted-liquid", "unlisted-illiquid", "toString"],
-      unmappedLiquidUsd: 50, immediateRedeemableUsd: 30,
-    });
+    expect(adaptInfiniFi(response).unknownFarms).toEqual(["unlisted-liquid", "unlisted-illiquid", "toString"]);
   });
 
   it("counts an unattributed TVL gap once beside an unlisted farm", () => {
@@ -424,14 +437,26 @@ describe("fetchInfiniFiReserves", () => {
   });
 
 
-  it("withholds liquid and illiquid capacity when the source fields are absent", async () => {
+  it("reads capacity from the hook even when the issuer totals are absent", async () => {
     const { result } = await run(infinifiNetwork({
       payload: routeResponse({ liquid: null, illiquid: null }),
     }));
 
     expect(result.metadata).not.toHaveProperty("illiquidReserveUsd");
-    expect(result.metadata).not.toHaveProperty("redemption");
+    expect(result.metadata?.redemption?.capacityUsd).toBeCloseTo(30.000669, 6);
   });
+
+  it.each([
+    ["a paused farm", [{ usd: 20n, paused: true }, { usd: 10n }], 10.000669],
+    ["a farm removed from the registry", [{ usd: 20n }, { usd: 10n, listed: false }], 20.000669],
+    ["an unreadable farm", [{ usd: 20n }, { usd: null }], null],
+    ["an unreadable farm list", [], null],
+  ] as const)("counts only what the hook can withdraw with %s", async (_label, farms, expected) => {
+    const { result } = await run(infinifiNetwork({ routeState: { farms: [...farms] } }));
+    if (expected == null) expect(result.metadata).not.toHaveProperty("redemption");
+    else expect(result.metadata?.redemption?.capacityUsd).toBeCloseTo(expected, 6);
+  });
+
   it("reports an open route with a zero queue when every on-chain gate reads unpaused", async () => {
     const { result } = await run(infinifiNetwork({ payload: routeResponse({ pendingRedemptions: 0 }) }));
 
@@ -439,8 +464,8 @@ describe("fetchInfiniFiReserves", () => {
       freshnessMode: "unverified",
       pendingRedemptionsUsd: 0,
       redemption: {
-        capacityUsd: 35,
-        capacityRatioOfSupply: 35 / 80,
+        capacityUsd: expect.closeTo(30.000669, 6),
+        capacityRatioOfSupply: expect.closeTo(30.000669 / 80, 6),
         capacityKind: "live-queue",
         freshnessKind: "same-run-api",
         routeStatus: "open",
@@ -462,6 +487,7 @@ describe("fetchInfiniFiReserves", () => {
           beforeRedeemHook: BEFORE_REDEEM_HOOK,
           queueLength: 0,
           controllerLiquidityUsd: 0.000669,
+          hookFarmLiquidityUsd: 30,
         },
       },
     });

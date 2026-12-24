@@ -110,6 +110,11 @@
       "chain": "tempo",
       "address": "0xb5ff12bd8010baef823d1bfa2ce6bdc0109cbb24",
       "decimals": 6
+    },
+    {
+      "chain": "adi",
+      "address": "0xe19e59c741ccf63238cb72f260e009e5d49150ce",
+      "decimals": 6
     }
   ],
   "governanceQuality": "regulated-entity",

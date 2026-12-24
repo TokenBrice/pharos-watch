@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { buildApiArtifactCatalogJsonLd } from "@/lib/api-artifact-json-ld";
 
+const catalogNode = () => ({
+  "@type": "DataCatalog",
+  "@id": "https://pharos.watch/api/#data-catalog",
+  name: "Pharos Public API Data Catalog",
+  url: "https://pharos.watch/api/reference/",
+});
+
 describe("buildApiArtifactCatalogJsonLd", () => {
   it("describes public integration artifacts without site-data proxy URLs", () => {
     const jsonLd = buildApiArtifactCatalogJsonLd();
@@ -35,12 +42,7 @@ describe("buildApiArtifactCatalogJsonLd", () => {
         expect.objectContaining({
           "@type": "Dataset",
           "@id": "https://pharos.watch/cemetery/#dataset",
-          includedInDataCatalog: {
-            "@type": "DataCatalog",
-            "@id": "https://pharos.watch/api/#data-catalog",
-            name: "Pharos Public API Data Catalog",
-            url: "https://pharos.watch/api/reference/",
-          },
+          includedInDataCatalog: catalogNode(),
           distribution: expect.arrayContaining([
             expect.objectContaining({
               "@type": "DataDownload",
@@ -74,23 +76,13 @@ describe("buildApiArtifactCatalogJsonLd", () => {
               url: "https://pharos.watch/api/reference/",
             },
           ],
-          includedInDataCatalog: {
-            "@type": "DataCatalog",
-            "@id": "https://pharos.watch/api/#data-catalog",
-            name: "Pharos Public API Data Catalog",
-            url: "https://pharos.watch/api/reference/",
-          },
+          includedInDataCatalog: catalogNode(),
         }),
         expect.objectContaining({
           "@type": "Dataset",
           "@id": "https://pharos.watch/datasets/top-stablecoins/#dataset",
           url: "https://pharos.watch/api/reference/#dataset-top-stablecoins",
-          includedInDataCatalog: {
-            "@type": "DataCatalog",
-            "@id": "https://pharos.watch/api/#data-catalog",
-            name: "Pharos Public API Data Catalog",
-            url: "https://pharos.watch/api/reference/",
-          },
+          includedInDataCatalog: catalogNode(),
           distribution: expect.arrayContaining([
             expect.objectContaining({
               contentUrl: "https://pharos.watch/datasets/top-stablecoins/latest.json",

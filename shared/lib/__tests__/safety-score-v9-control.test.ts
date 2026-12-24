@@ -68,6 +68,10 @@ const cdpOracleBranches = (controlKey: string): V9OracleControlReview["branches"
     branch, status: requiredKnown(`oracle.${branch}`), controlKey, mechanismKey: "mechanism:cdp-core", inheritedFromAssetId: null,
   }));
 
+const mintFlags = (noMint: boolean, noMintChain: boolean, fragile: boolean, unbounded: boolean) => ({ noPrivilegedMint: noMint, noPrivilegedMintChain: noMintChain, fragile, unbounded });
+
+const UNBOUNDED = { capSemantics: { kind: "unbounded", bound: null }, claimImpairment: "unbounded" } as const;
+
 describe("Safety Score v9 economic control", () => {
   it("caps the whole pillar at immutable quality even with only higher-scoring non-authority components", () => {
     const deploymentMint = control("mint:deployment", "mint", { scope: "deployment", economicLossScope: "deployment", materialSupplyShare: 0.01 });
@@ -161,12 +165,12 @@ describe("Safety Score v9 economic control", () => {
   });
 
   it("emits traceable structural failures for unbounded mint, local deployment mint, stale controls, and unreviewed upgrades", () => {
-    const hotWallet = control("mint:hot-wallet", "mint", { authority: { authorityKey: "authority:issuer", model: "eoa", threshold: null }, capSemantics: { kind: "unbounded", bound: null }, claimImpairment: "unbounded" });
+    const hotWallet = control("mint:hot-wallet", "mint", { authority: { authorityKey: "authority:issuer", model: "eoa", threshold: null }, ...UNBOUNDED });
     const hotRes = evaluate({ facts: facts([hotWallet]), mint: boundedMint(hotWallet.controlKey) });
     expect(hotRes).toMatchObject({ score: 50, state: "rated", reasons: [] });
     expect(hotRes.structuralFailures).toContainEqual(expect.objectContaining({ kind: "centralized-mint", severity: "high", binding: true, controlKeys: [hotWallet.controlKey], failureDomains: [{ kind: "mint-control", key: hotWallet.controlKey }] }));
 
-    const localMint = control("mint:local", "mint", { scope: "deployment", economicLossScope: "deployment", materialSupplyShare: 0.1, capSemantics: { kind: "unbounded", bound: null }, claimImpairment: "unbounded" });
+    const localMint = control("mint:local", "mint", { scope: "deployment", economicLossScope: "deployment", materialSupplyShare: 0.1, ...UNBOUNDED });
     const globalUpgrade = control("upgrade:global", "upgrade", { scope: "global", economicLossScope: "global-claim", materialSupplyShare: null });
     const localRes = evaluate({ facts: facts([localMint, globalUpgrade]), mint: { ...boundedMint(localMint.controlKey), upgrade: { state: "reviewed", controlKey: globalUpgrade.controlKey } } });
     const mintFailure = localRes.structuralFailures.find((f) => f.kind === "centralized-mint");
@@ -228,7 +232,7 @@ describe("Safety Score v9 economic control", () => {
     expect(categoricalOnly).toMatchObject({ score: baseline.score, reasons: [], structuralFailures: [] });
 
     const systemic = evaluate({
-      facts: facts([{ ...freezeControl, capabilities: ["freeze", "custody-transfer"], capSemantics: { kind: "unbounded", bound: null }, claimImpairment: "unbounded", economicLossScope: "global-claim" }]),
+      facts: facts([{ ...freezeControl, capabilities: ["freeze", "custody-transfer"], ...UNBOUNDED, economicLossScope: "global-claim" }]),
     });
     expect(systemic.structuralFailures).toContainEqual(expect.objectContaining({ kind: "active-control-incident", binding: true }));
 
@@ -241,7 +245,7 @@ describe("Safety Score v9 economic control", () => {
 
 describe("one economic-authority ladder", () => {
   const unbounded = (overrides: Partial<V9DeploymentControlFactV2> = {}) => control("authority:synthetic", "mint", {
-    capSemantics: { kind: "unbounded", bound: null }, claimImpairment: "unbounded",
+    ...UNBOUNDED,
     delaySec: null, authority: { authorityKey: SCOPE_CONTROLLER, model: "eoa", threshold: null }, ...overrides,
   });
   const quality = (row: V9DeploymentControlFactV2, mint = makeReviewedMintInput(row.controlKey)) =>
@@ -339,9 +343,9 @@ describe("one economic-authority ladder", () => {
 describe("independent authority proofs and incident recovery", () => {
   it("separates verified quorum and unavoidable delay from public governance", () => {
     const scope = reviewedScope();
-    Object.assign(scope.paths[0]!, { capSemantics: { kind: "unbounded", bound: null }, claimImpairment: "unbounded", unavoidableDelaySec: 172800 });
+    Object.assign(scope.paths[0]!, { ...UNBOUNDED, unavoidableDelaySec: 172800 });
     const row = control("authority:delayed", "mint", {
-      executionScope: scope, executionScopeComplete: true, capSemantics: { kind: "unbounded", bound: null }, claimImpairment: "unbounded", delaySec: 172800,
+      executionScope: scope, executionScopeComplete: true, ...UNBOUNDED, delaySec: 172800,
     });
     const mint = makeReviewedMintInput(row.controlKey);
     expect(gradeEconomicControlAuthority(row, mint, SEMANTIC_POLICY)).toBe(70);
@@ -385,7 +389,7 @@ describe("owner Control rules", () => {
     const ref = "authority:savings-governor";
     const setter = control("mint:savings-rate", "mint", {
       authority: { authorityKey: ref, model: "contract", threshold: null },
-      capSemantics: { kind: "unbounded", bound: null }, claimImpairment: "unbounded",
+      ...UNBOUNDED,
       issuanceGovernance: completeIssuanceGovernance(ref, {
         minUnavoidableDelaySec: 172800,
         votingPower: "past-block-checkpoint",
@@ -415,14 +419,14 @@ describe("owner Control rules", () => {
   it.each(["contract", "governance"] as const)("does not infer governance credit from a %s authority label or recorded delay", (model) => {
     const row = control("mint:unproved-governor", "mint", {
       authority: { authorityKey: "authority:unproved", model, threshold: null }, delaySec: 172800,
-      capSemantics: { kind: "unbounded", bound: null }, claimImpairment: "unbounded",
+      ...UNBOUNDED,
     });
     expect(evaluate({ facts: facts([row]), mint: makeReviewedMintInput(row.controlKey) }).score).toBe(60);
   });
 
   it.each(["prudential", "none"] as const)("separates a disclosed internal mint ledger from reserve assurance under %s supervision", (supervision) => {
     const mintControl = control("mint:issuer", "mint", {
-      capSemantics: { kind: "unbounded", bound: null }, claimImpairment: "unbounded",
+      ...UNBOUNDED,
       authority: { authorityKey: "authority:issuer", model: "issuer-backend", threshold: null }, delaySec: null,
     });
     const before = evaluate({ facts: facts([mintControl]), mint: makeReviewedMintInput(mintControl.controlKey, { reconciliation: "unknown", supervision }) });
@@ -438,7 +442,7 @@ describe("owner Control rules", () => {
   });
 
   it("applies disclosed issuer ledger processes to native siblings without removing single-key risk", () => {
-    const evm = control("mint:evm", "mint", { capSemantics: { kind: "unbounded", bound: null }, claimImpairment: "unbounded", authority: { authorityKey: "authority:evm", model: "multisig", threshold: { required: 3, total: 5 } }, delaySec: null });
+    const evm = control("mint:evm", "mint", { ...UNBOUNDED, authority: { authorityKey: "authority:evm", model: "multisig", threshold: { required: 3, total: 5 } }, delaySec: null });
     const backend = { ...evm, controlKey: "mint:algorand", authority: { authorityKey: "authority:algorand", model: "issuer-backend" as const, threshold: null } };
     const singleKey = { ...backend, controlKey: "mint:xrpl", authority: { authorityKey: "authority:xrpl", model: "eoa" as const, threshold: null } };
     const controls = facts([evm, backend, singleKey]);
@@ -452,7 +456,7 @@ describe("owner Control rules", () => {
   });
 
   it.each(["not-applicable", "unknown", "internal-ledger"] as const)("retains recorded adverse mint facts with unresolved review and %s reconciliation", (reconciliation) => {
-    const mintControl = control("mint:adverse", "mint", { status: boundedUnknown("control.mint-adverse"), capSemantics: { kind: "unbounded", bound: null }, claimImpairment: "unbounded", authority: { authorityKey: "authority:adverse", model: "contract", threshold: null }, delaySec: null });
+    const mintControl = control("mint:adverse", "mint", { status: boundedUnknown("control.mint-adverse"), ...UNBOUNDED, authority: { authorityKey: "authority:adverse", model: "contract", threshold: null }, delaySec: null });
     const mint = makeReviewedMintInput(mintControl.controlKey, { reconciliation });
     const measured = evaluate({ facts: facts([mintControl]), mint });
     const unresolved = evaluate({ facts: facts([mintControl]), mint: { ...mint, status: boundedUnknown("mint") } });
@@ -463,7 +467,7 @@ describe("owner Control rules", () => {
   });
 
   it("retains recorded adverse/quorum/compromised facts and never manufactures adversity from unknown semantics", () => {
-    const appControl = control("mint:applicability-gap", "mint", { capSemantics: { kind: "unbounded", bound: null }, claimImpairment: "unbounded", authority: { authorityKey: "authority:adverse", model: "contract", threshold: null }, delaySec: null });
+    const appControl = control("mint:applicability-gap", "mint", { ...UNBOUNDED, authority: { authorityKey: "authority:adverse", model: "contract", threshold: null }, delaySec: null });
     const status = { ...requiredKnown("mint"), applicability: { state: "unresolved" as const, policyRuleId: "mint", rationale: "Unreviewed.", gapId: "gap:mint-applicability" } };
     const appRes = evaluate({ facts: facts([appControl]), mint: makeReviewedMintInput(appControl.controlKey, { status }) });
     expect(comp(appRes, "mint")).toMatchObject({ posture: "unbounded-adverse", score: 60 });
@@ -502,7 +506,7 @@ describe("owner H bounded-stock closure", () => {
     }] });
     const minter = control("mint:bounded-delegation", "mint", {
       authority: { authorityKey: ref, model: "governance", threshold: null },
-      capSemantics: { kind: "unbounded", bound: null }, claimImpairment: "unbounded", issuanceProcess: process,
+      ...UNBOUNDED, issuanceProcess: process,
       issuanceGovernance: completeIssuanceGovernance(ref, {
         minUnavoidableDelaySec: 0,
         votingPower: "lock-escrowed",
@@ -552,7 +556,7 @@ describe("V9 mint inventory selection", () => {
   it("retains proportional pricing for proved deployment-local adverse mint", () => {
     const local = control("mint:local", "mint", {
       scope: "deployment", economicLossScope: "deployment", materialSupplyShare: 0.3,
-      capSemantics: { kind: "unbounded", bound: null }, claimImpairment: "unbounded",
+      ...UNBOUNDED,
     });
     const root = control("mint:root", "mint");
     const result = evaluateV9EconomicControl(args({
@@ -612,7 +616,7 @@ describe("economic authority inventory selection", () => {
       const ref = "ethereum:0x1234567890123456789012345678901234567890";
       const operational = control("mint:operational", "mint", {
         authority: { authorityKey: ref, model: "governance", threshold: null },
-        capSemantics: { kind: "unbounded", bound: null }, claimImpairment: "unbounded",
+        ...UNBOUNDED,
         issuanceProcess: makeOperationalIssuanceProcess(),
         issuanceGovernance: { coverage: "complete", incompleteReasons: [], governorAuthorityKey: ref,
           decisionRule: "affirmative-vote", minUnavoidableDelaySec: 0, votingPower: "lock-escrowed",
@@ -627,7 +631,7 @@ describe("economic authority inventory selection", () => {
       } };
       const discretionary = { ...operational, controlKey: "mint:council", issuanceProcess: undefined, issuanceGovernance: undefined };
       const bridge = control("bridge:external", "bridge", { capabilities: ["mint", "bridge-mint"],
-        capSemantics: { kind: "unbounded", bound: null }, claimImpairment: "unbounded" });
+        ...UNBOUNDED });
       for (const [qualified, score] of [
         [operational, AUTHORITY_LADDER.opaqueController],
         [governed, AUTHORITY_LADDER.governanceTimelock],
@@ -653,7 +657,7 @@ describe("economic authority inventory selection", () => {
 
   it("keeps unbounded native ties canonical and prefers binding global rows over deployment-local ties", () => {
     const first = control("mint:a", "mint", {
-      capSemantics: { kind: "unbounded", bound: null }, claimImpairment: "unbounded",
+      ...UNBOUNDED,
     });
     const second = { ...first, controlKey: "mint:z" };
     const local = { ...first, controlKey: "mint:0-local", scope: "deployment" as const,
@@ -726,29 +730,29 @@ describe("mint posture predicates", () => {
     (typeof MINT_AUTHORITY_POSTURE_VALUES)[number],
     { noPrivilegedMint: boolean; noPrivilegedMintChain: boolean; fragile: boolean; unbounded: boolean }
   > = {
-    "none-resolved": { noPrivilegedMint: true, noPrivilegedMintChain: true, fragile: false, unbounded: false },
-    "none-resolved-mint": { noPrivilegedMint: true, noPrivilegedMintChain: false, fragile: false, unbounded: false },
-    "bounded-admin": { noPrivilegedMint: false, noPrivilegedMintChain: false, fragile: false, unbounded: false },
+    "none-resolved": mintFlags(true, true, false, false),
+    "none-resolved-mint": mintFlags(true, false, false, false),
+    "bounded-admin": mintFlags(false, false, false, false),
     "partially-bounded-admin": {
       noPrivilegedMint: false,
       noPrivilegedMintChain: false,
       fragile: false,
       unbounded: false,
     },
-    "unbounded-reconciled": { noPrivilegedMint: false, noPrivilegedMintChain: false, fragile: true, unbounded: true },
-    "unbounded-governed": { noPrivilegedMint: false, noPrivilegedMintChain: false, fragile: true, unbounded: true },
-    "unbounded-veto-guarded": { noPrivilegedMint: false, noPrivilegedMintChain: false, fragile: true, unbounded: true },
-    "unbounded-operationally-governed": { noPrivilegedMint: false, noPrivilegedMintChain: false, fragile: true, unbounded: true },
-    "concentrated-admin": { noPrivilegedMint: false, noPrivilegedMintChain: false, fragile: true, unbounded: false },
-    "collateral-gated": { noPrivilegedMint: false, noPrivilegedMintChain: false, fragile: true, unbounded: false },
+    "unbounded-reconciled": mintFlags(false, false, true, true),
+    "unbounded-governed": mintFlags(false, false, true, true),
+    "unbounded-veto-guarded": mintFlags(false, false, true, true),
+    "unbounded-operationally-governed": mintFlags(false, false, true, true),
+    "concentrated-admin": mintFlags(false, false, true, false),
+    "collateral-gated": mintFlags(false, false, true, false),
     "unbounded-adverse": {
       noPrivilegedMint: false,
       noPrivilegedMintChain: false,
       fragile: true,
       unbounded: true,
     },
-    compromised: { noPrivilegedMint: false, noPrivilegedMintChain: false, fragile: true, unbounded: true },
-    unknown: { noPrivilegedMint: false, noPrivilegedMintChain: false, fragile: false, unbounded: false },
+    compromised: mintFlags(false, false, true, true),
+    unknown: mintFlags(false, false, false, false),
   };
 
   it("classifies every posture in the curated vocabulary", () => {

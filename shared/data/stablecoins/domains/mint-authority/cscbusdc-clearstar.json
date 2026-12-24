@@ -115,8 +115,8 @@
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 52630636,
-          "observedAt": "2026-10-15",
+          "observedBlock": 74593308,
+          "observedAt": "2026-12-24",
           "source": "onchain",
           "owners": [
             "0xbe5f13f80d7b13a47a1a5021f43fd7e88bbc0f0d",
@@ -130,8 +130,8 @@
         },
         "directMintAbility": "parameter-only",
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-15",
-        "observedBlock": 52630636,
+        "observedAt": "2026-12-24",
+        "observedBlock": 74593308,
         "sources": [
           {
             "label": "Exact Morpho Vault V2 deployment",
@@ -168,9 +168,13 @@
           {
             "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
             "url": "https://basescan.org/block/52630636"
+          },
+          {
+            "label": "Base block 74593308, 2026-12-24T10:43:57Z, read with two RPC operators",
+            "url": "https://basescan.org/block/74593308"
           }
         ],
-        "evidence": "At Base block 52630636 (2026-10-15T07:50:19Z), the exact owner role and Safe getOwners/getThreshold were re-read: 3-of-6. Complete SetIsAllocator/SetIsSentinel grant-event candidate censuses through the pin were checked against current mappings; the two former allocator candidates are inactive. Module pagination terminates at 0x1 with no enabled modules; guard is zero and fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. Adapter addition and absolute/relative cap increases have 259200-second selector delays; removeAdapter has 604800 seconds. Fee amounts, fee recipients, allocator admission and force-deallocation penalty have zero selector delays. The owner can replace the curator and sentinels immediately. No blanket timelock or human signer independence is asserted.",
+        "evidence": "At Base block 52630636 (2026-10-15T07:50:19Z), the exact owner role and Safe getOwners/getThreshold were re-read: 3-of-6. Complete SetIsAllocator/SetIsSentinel grant-event candidate censuses through the pin were checked against current mappings; the two former allocator candidates are inactive. Module pagination terminates at 0x1 with no enabled modules; guard is zero and fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. Adapter addition and absolute/relative cap increases have 259200-second selector delays; removeAdapter has 604800 seconds. Fee amounts, fee recipients, allocator admission and force-deallocation penalty have zero selector delays. The owner can replace the curator and sentinels immediately. No blanket timelock or human signer independence is asserted. Re-read at Base block 74593308 (2026-12-24T10:43:57Z): still a 3-of-6 Safe with the same owners, no modules and no guard. The issuer documents checked on 2026-12-24 do not say who holds the keys.",
         "threshold": 3,
         "signerCount": 6,
         "deploymentRefs": [
@@ -188,8 +192,8 @@
           "threshold": 2,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 52630636,
-          "observedAt": "2026-10-15",
+          "observedBlock": 74593308,
+          "observedAt": "2026-12-24",
           "source": "onchain",
           "owners": [
             "0x8c5fdde03dfd6ac0d3d492321974f2ff573de1bd",
@@ -200,8 +204,8 @@
         },
         "directMintAbility": "parameter-only",
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-15",
-        "observedBlock": 52630636,
+        "observedAt": "2026-12-24",
+        "observedBlock": 74593308,
         "sources": [
           {
             "label": "Exact Morpho Vault V2 deployment",
@@ -238,9 +242,13 @@
           {
             "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
             "url": "https://basescan.org/block/52630636"
+          },
+          {
+            "label": "Base block 74593308, 2026-12-24T10:43:57Z, read with two RPC operators",
+            "url": "https://basescan.org/block/74593308"
           }
         ],
-        "evidence": "At Base block 52630636 (2026-10-15T07:50:19Z), the exact curator role and Safe getOwners/getThreshold were re-read: 2-of-3. Complete SetIsAllocator/SetIsSentinel grant-event candidate censuses through the pin were checked against current mappings; the two former allocator candidates are inactive. Module pagination terminates at 0x1 with no enabled modules; guard is zero and fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. Adapter addition and absolute/relative cap increases have 259200-second selector delays; removeAdapter has 604800 seconds. Fee amounts, fee recipients, allocator admission and force-deallocation penalty have zero selector delays. The owner can replace the curator and sentinels immediately. No blanket timelock or human signer independence is asserted.",
+        "evidence": "At Base block 52630636 (2026-10-15T07:50:19Z), the exact curator role and Safe getOwners/getThreshold were re-read: 2-of-3. Complete SetIsAllocator/SetIsSentinel grant-event candidate censuses through the pin were checked against current mappings; the two former allocator candidates are inactive. Module pagination terminates at 0x1 with no enabled modules; guard is zero and fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. Adapter addition and absolute/relative cap increases have 259200-second selector delays; removeAdapter has 604800 seconds. Fee amounts, fee recipients, allocator admission and force-deallocation penalty have zero selector delays. The owner can replace the curator and sentinels immediately. No blanket timelock or human signer independence is asserted. Re-read at Base block 74593308 (2026-12-24T10:43:57Z): still a 2-of-3 Safe with the same owners, no modules and no guard. The issuer documents checked on 2026-12-24 do not say who holds the keys.",
         "threshold": 2,
         "signerCount": 3,
         "deploymentRefs": [
@@ -343,8 +351,8 @@
         "directMintAbility": "parameter-only",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-15",
-        "observedBlock": 52630636,
+        "observedAt": "2026-12-24",
+        "observedBlock": 74593308,
         "sources": [
           {
             "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
@@ -361,9 +369,13 @@
           {
             "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
             "url": "https://basescan.org/block/52630636"
+          },
+          {
+            "label": "Base block 74593308, 2026-12-24T10:43:57Z, read with two RPC operators",
+            "url": "https://basescan.org/block/74593308"
           }
         ],
-        "evidence": "At Base block 52630636 (2026-10-15T07:50:19Z), the exact allocator role and Safe getOwners/getThreshold were re-read: 1-of-7. Complete SetIsAllocator/SetIsSentinel grant-event candidate censuses through the pin were checked against current mappings; the two former allocator candidates are inactive. Module pagination terminates at 0x1 with no enabled modules; guard is zero and fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. The allocator can allocate/deallocate within configured caps, choose liquidity adapter/data and set maxRate without a timelock. This can affect ordinary withdrawal availability but cannot change the immutable share minting construction or raise curator caps. The roster now includes 0xda65e9960b996fff145c6c54c60e863fc928326f, so the former 1-of-6 observation is superseded by 1-of-7.",
+        "evidence": "At Base block 52630636 (2026-10-15T07:50:19Z), the exact allocator role and Safe getOwners/getThreshold were re-read: 1-of-7. Complete SetIsAllocator/SetIsSentinel grant-event candidate censuses through the pin were checked against current mappings; the two former allocator candidates are inactive. Module pagination terminates at 0x1 with no enabled modules; guard is zero and fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. The allocator can allocate/deallocate within configured caps, choose liquidity adapter/data and set maxRate without a timelock. This can affect ordinary withdrawal availability but cannot change the immutable share minting construction or raise curator caps. The roster now includes 0xda65e9960b996fff145c6c54c60e863fc928326f, so the former 1-of-6 observation is superseded by 1-of-7. Re-read at Base block 74593308 (2026-12-24T10:43:57Z): still a 1-of-7 Safe with the same owners, no modules and no guard. The issuer documents checked on 2026-12-24 do not say who holds the keys.",
         "threshold": 1,
         "signerCount": 7,
         "safe": {
@@ -379,8 +391,8 @@
           "threshold": 1,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 52630636,
-          "observedAt": "2026-10-15",
+          "observedBlock": 74593308,
+          "observedAt": "2026-12-24",
           "source": "onchain",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99"
         }
@@ -397,8 +409,8 @@
         "directMintAbility": "parameter-only",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-15",
-        "observedBlock": 52630636,
+        "observedAt": "2026-12-24",
+        "observedBlock": 74593308,
         "sources": [
           {
             "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
@@ -415,9 +427,13 @@
           {
             "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
             "url": "https://basescan.org/block/52630636"
+          },
+          {
+            "label": "Base block 74593308, 2026-12-24T10:43:57Z, read with two RPC operators",
+            "url": "https://basescan.org/block/74593308"
           }
         ],
-        "evidence": "At Base block 52630636 (2026-10-15T07:50:19Z), the exact allocator role and Safe getOwners/getThreshold were re-read: 1-of-4. Complete SetIsAllocator/SetIsSentinel grant-event candidate censuses through the pin were checked against current mappings; the two former allocator candidates are inactive. Module pagination terminates at 0x1 with no enabled modules; guard is zero and fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. The allocator can allocate/deallocate within configured caps, choose liquidity adapter/data and set maxRate without a timelock. This can affect ordinary withdrawal availability but cannot change the immutable share minting construction or raise curator caps.",
+        "evidence": "At Base block 52630636 (2026-10-15T07:50:19Z), the exact allocator role and Safe getOwners/getThreshold were re-read: 1-of-4. Complete SetIsAllocator/SetIsSentinel grant-event candidate censuses through the pin were checked against current mappings; the two former allocator candidates are inactive. Module pagination terminates at 0x1 with no enabled modules; guard is zero and fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. The allocator can allocate/deallocate within configured caps, choose liquidity adapter/data and set maxRate without a timelock. This can affect ordinary withdrawal availability but cannot change the immutable share minting construction or raise curator caps. Re-read at Base block 74593308 (2026-12-24T10:43:57Z): still a 1-of-4 Safe with the same owners, no modules and no guard. The issuer documents checked on 2026-12-24 do not say who holds the keys.",
         "threshold": 1,
         "signerCount": 4,
         "safe": {
@@ -430,8 +446,8 @@
           "threshold": 1,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 52630636,
-          "observedAt": "2026-10-15",
+          "observedBlock": 74593308,
+          "observedAt": "2026-12-24",
           "source": "onchain",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99"
         }
@@ -588,40 +604,20 @@
           "controlRef": "base:0xb3cf59a5f12ca319861376c5e63eef4790a42b44",
           "question": "Which human independence, key-custody scheme and signing-policy approval boundary apply to the exact identified Safe owners? The observed roster/quorum and empty modules/guard do not establish independent humans or custody assurances.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine08), independently pinned deployment census",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "sources": [
             {
-              "label": "Exact Morpho Vault V2 deployment",
-              "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+              "label": "Base block 74593308, 2026-12-24T10:43:57Z, read with two RPC operators",
+              "url": "https://basescan.org/block/74593308"
             },
             {
-              "label": "Partially verified VaultV2 source; deployed bytes match pinned RPC, not complete compiler verification",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+              "label": "Clearstar website, checked for signer and key custody statements",
+              "url": "https://www.clearstar.xyz/"
             },
             {
-              "label": "Pinned base block 52095852",
-              "url": "https://basescan.org/block/52095852"
-            },
-            {
-              "label": "Morpho complete current vault inventory",
-              "url": "https://api.morpho.org/graphql"
-            },
-            {
-              "label": "Morpho Vault V2 gates",
-              "url": "https://docs.morpho.org/curate/concepts/gates.md"
-            },
-            {
-              "label": "Morpho share accounting and loss realization",
+              "label": "VaultV2 source",
               "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
-            },
-            {
-              "label": "Exact Morpho lending adapter",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x812b71c33ae5eafebae967c5670e37eca3cab0ac"
-            },
-            {
-              "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
-              "url": "https://basescan.org/block/52095852"
             }
           ]
         },
@@ -629,40 +625,20 @@
           "controlRef": "base:0x5634520dd1c044fd8e589a7113c2d8f8f279fc24",
           "question": "Which human independence, key-custody scheme and signing-policy approval boundary apply to the exact identified Safe owners? The observed roster/quorum and empty modules/guard do not establish independent humans or custody assurances.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine08), independently pinned deployment census",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "sources": [
             {
-              "label": "Exact Morpho Vault V2 deployment",
-              "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+              "label": "Base block 74593308, 2026-12-24T10:43:57Z, read with two RPC operators",
+              "url": "https://basescan.org/block/74593308"
             },
             {
-              "label": "Partially verified VaultV2 source; deployed bytes match pinned RPC, not complete compiler verification",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+              "label": "Clearstar website, checked for signer and key custody statements",
+              "url": "https://www.clearstar.xyz/"
             },
             {
-              "label": "Pinned base block 52095852",
-              "url": "https://basescan.org/block/52095852"
-            },
-            {
-              "label": "Morpho complete current vault inventory",
-              "url": "https://api.morpho.org/graphql"
-            },
-            {
-              "label": "Morpho Vault V2 gates",
-              "url": "https://docs.morpho.org/curate/concepts/gates.md"
-            },
-            {
-              "label": "Morpho share accounting and loss realization",
+              "label": "VaultV2 source",
               "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
-            },
-            {
-              "label": "Exact Morpho lending adapter",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x812b71c33ae5eafebae967c5670e37eca3cab0ac"
-            },
-            {
-              "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
-              "url": "https://basescan.org/block/52095852"
             }
           ]
         },
@@ -691,19 +667,19 @@
           "controlRef": "base:0x40ddccac38e4f6f2cb802c09f0a08f39d3dcb48f",
           "question": "Which human independence, key-custody scheme and signing-policy approval boundary apply to the exact identified Safe owners? The observed roster/quorum and empty modules/guard do not establish independent humans or custody assurances.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine08), independently pinned deployment census",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "sources": [
             {
-              "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
-              "url": "https://basescan.org/block/52095852"
+              "label": "Base block 74593308, 2026-12-24T10:43:57Z, read with two RPC operators",
+              "url": "https://basescan.org/block/74593308"
             },
             {
-              "label": "Exact VaultV2 role-grant log history through pinned block",
-              "url": "https://base.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=52095852&address=0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+              "label": "Clearstar website, checked for signer and key custody statements",
+              "url": "https://www.clearstar.xyz/"
             },
             {
-              "label": "Pinned VaultV2 deposit, fee share, role and loss-accounting source; partial deployment compiler correspondence",
+              "label": "VaultV2 source",
               "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
             }
           ]
@@ -712,19 +688,19 @@
           "controlRef": "base:0xc2bf28544e3439de6cc0403961e274950ca74ca6",
           "question": "Which human independence, key-custody scheme and signing-policy approval boundary apply to the exact identified Safe owners? The observed roster/quorum and empty modules/guard do not establish independent humans or custody assurances.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine08), independently pinned deployment census",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "sources": [
             {
-              "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
-              "url": "https://basescan.org/block/52095852"
+              "label": "Base block 74593308, 2026-12-24T10:43:57Z, read with two RPC operators",
+              "url": "https://basescan.org/block/74593308"
             },
             {
-              "label": "Exact VaultV2 role-grant log history through pinned block",
-              "url": "https://base.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=52095852&address=0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+              "label": "Clearstar website, checked for signer and key custody statements",
+              "url": "https://www.clearstar.xyz/"
             },
             {
-              "label": "Pinned VaultV2 deposit, fee share, role and loss-accounting source; partial deployment compiler correspondence",
+              "label": "VaultV2 source",
               "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
             }
           ]

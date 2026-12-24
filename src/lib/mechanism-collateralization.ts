@@ -9,6 +9,11 @@ import { getMechanismReviewOverlay } from "./mechanism-overlay.server";
 export interface MechanismCollateralizationView {
   /** Reviewed collateralization ratio; the review's denominator varies by asset. Null when not applicable. */
   ratio: number | null;
+  /**
+   * Set while a reviewed reason covers a ratio below 1: the ratio counts every
+   * coin issued, including coins the protocol holds itself, so it proves no shortfall.
+   */
+  countsOwnHoldings?: true;
   /** Reviewer rationale when the ratio is ruled structurally not applicable. */
   notApplicableRationale: string | null;
   /** Reviewed committed liquidation capacity ratio; null when unmeasured or N/A. */
@@ -32,6 +37,7 @@ export function buildMechanismCollateralizationView(assetId: string): MechanismC
   const ratioNotApplicable = ratioApplicability?.state === "not-applicable";
   if (typeof ratio !== "number" && !ratioNotApplicable) return null;
 
+  const reason = overlay.ratioBelowOneReason;
   const liquidationCapacity = overlay.metrics["liquidationCapacityRatio"];
   const notApplicableRationale =
     ratioApplicability && ratioApplicability.state === "not-applicable"
@@ -39,9 +45,10 @@ export function buildMechanismCollateralizationView(assetId: string): MechanismC
       : null;
   return {
     ratio: typeof ratio === "number" ? ratio : null,
+    ...(reason && typeof ratio === "number" && ratio < 1 && ratio >= reason.downToRatio ? { countsOwnHoldings: true as const } : {}),
     notApplicableRationale,
     liquidationCapacityRatio: typeof liquidationCapacity === "number" ? liquidationCapacity : null,
-    reviewedAt: overlay.reviewedAt,
+    reviewedAt: overlay.metricsMeasuredAt ?? overlay.reviewedAt,
     sourceLabel: source.label,
     sourceUrl: source.url,
   };

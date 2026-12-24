@@ -26,6 +26,8 @@ const sample = makePlacedCoin({
   sizePx: 109,
 });
 
+const expectNextText = (label: string) => expect(screen.getByText(label).nextElementSibling?.textContent);
+
 describe("CoinEmblem", () => {
 
   it("renders an anchor with href and accessible label", () => {
@@ -101,18 +103,18 @@ describe("CoinEmblem", () => {
     renderAtlas(<><CoinEmblem coin={{ ...sample, marketCap }} variant="fiat" cohortMarketCap={cohortMarketCap} /></>);
     const link = screen.getByRole("link");
     fireEvent.mouseEnter(link);
-    expect(screen.getByText("Cohort share").nextElementSibling?.textContent).toBe("n/a");
+    expectNextText("Cohort share").toBe("n/a");
     expect(link.getAttribute("aria-label")).not.toContain("%");
-    if (marketCap === null) expect(screen.getByText("Market cap").nextElementSibling?.textContent).toBe("Unavailable");
-    if (cohortMarketCap === undefined) expect(screen.getByText("Cohort cap").nextElementSibling?.textContent).toBe("Unavailable");
-    if (cohortMarketCap === 0) expect(screen.getByText("Cohort cap").nextElementSibling?.textContent).toContain("$0");
+    if (marketCap === null) expectNextText("Market cap").toBe("Unavailable");
+    if (cohortMarketCap === undefined) expectNextText("Cohort cap").toBe("Unavailable");
+    if (cohortMarketCap === 0) expectNextText("Cohort cap").toContain("$0");
   });
 
   it("preserves measured zero market cap and cohort share", () => {
     renderAtlas(<CoinEmblem coin={{ ...sample, marketCap: 0 }} variant="fiat" cohortMarketCap={100} />);
     fireEvent.focus(screen.getByRole("link"));
-    expect(screen.getByText("Market cap").nextElementSibling?.textContent).toContain("$0");
-    expect(screen.getByText("Cohort share").nextElementSibling?.textContent).toContain("0");
+    expectNextText("Market cap").toContain("$0");
+    expectNextText("Cohort share").toContain("0");
     expect(screen.getByRole("link").getAttribute("aria-label")).toContain("%");
   });
 
@@ -120,7 +122,7 @@ describe("CoinEmblem", () => {
     renderAtlas(<CoinEmblem coin={{ ...sample, marketCap: 764_201 }} variant="fiat" cohortMarketCap={5_599_493_275} />);
     const link = screen.getByRole("link");
     fireEvent.focus(link);
-    expect(screen.getByText("Cohort share").nextElementSibling?.textContent).toBe("<0.1%");
+    expectNextText("Cohort share").toBe("<0.1%");
     expect(screen.getByRole("tooltip").textContent).not.toContain("0.0%");
     expect(link.getAttribute("aria-label")).toContain("<0.1% of cohort market cap");
   });
@@ -136,9 +138,9 @@ describe("CoinEmblem", () => {
     expect(summarizeCohort([{ ...sample, marketCap: null }], unknown.cohort).marketCap).toBeNull();
     renderAtlas(<FiatEmblems clusters={[{ ...eur, coins: [sample] }]} />);
     fireEvent.focus(screen.getByRole("link"));
-    expect(screen.getByText("Cohort share").nextElementSibling?.textContent).toBe("n/a");
-    expect(screen.getByText("Known cohort subtotal").nextElementSibling?.textContent).toContain(`${unavailableCount} unavailable`);
-    expect(screen.getByText("Cohort size").nextElementSibling?.textContent).toBe(`${eur.cohort.coinCount} coins`);
+    expectNextText("Cohort share").toBe("n/a");
+    expectNextText("Known cohort subtotal").toContain(`${unavailableCount} unavailable`);
+    expectNextText("Cohort size").toBe(`${eur.cohort.coinCount} coins`);
     expect(screen.getByRole("link").getAttribute("aria-label")).not.toMatch(/%|#\d/);
   });
 
@@ -171,8 +173,8 @@ describe("CoinEmblem", () => {
     renderAtlas(<FiatEmblems clusters={[eur]} />);
     const link = screen.getByRole("link", { name: /^EURC · / });
     fireEvent.focus(link);
-    expect(screen.getByText("Cohort share").nextElementSibling?.textContent).toBe("n/a");
-    expect(screen.getByText("Known cohort subtotal").nextElementSibling?.textContent)
+    expectNextText("Cohort share").toBe("n/a");
+    expectNextText("Known cohort subtotal")
       .toContain("1 partial-chain remainder");
     expect(screen.queryByText("Cohort cap")).toBeNull();
     expect(link.getAttribute("aria-label")).not.toContain("%");

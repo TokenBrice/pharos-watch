@@ -235,11 +235,14 @@ describe("recordTelegramChatCommandFlood", () => {
     }
   });
 
-  it("keeps the window one second before expiry", async () => {
+  it.each([
+    ["keeps the window one second before expiry", 1_699_999_941, false, true, "21", 1_699_999_941],
+    ["rotates the window exactly at expiry", 1_699_999_940, true, false, "1", 1_700_000_000],
+  ] as const)("%s", async (_title, startedAt, allowed, firstExceeded, value, updated_at) => {
     const { sqlite, db } = createHarness();
     sqlite
       .prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
-      .run("telegram:command-flood:123", "20", 1_699_999_941);
+      .run("telegram:command-flood:123", "20", startedAt);
 
     const result = await recordTelegramChatCommandFlood(db, {
       chatId: "123",
@@ -248,30 +251,10 @@ describe("recordTelegramChatCommandFlood", () => {
       limit: 20,
     });
 
-    expect(result).toEqual({ allowed: false, firstExceeded: true });
+    expect(result).toEqual({ allowed, firstExceeded });
     expect(sqlite.prepare("SELECT value, updated_at FROM cache").get()).toEqual({
-      value: "21",
-      updated_at: 1_699_999_941,
-    });
-  });
-
-  it("rotates the window exactly at expiry", async () => {
-    const { sqlite, db } = createHarness();
-    sqlite
-      .prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
-      .run("telegram:command-flood:123", "20", 1_699_999_940);
-
-    const result = await recordTelegramChatCommandFlood(db, {
-      chatId: "123",
-      nowSec: 1_700_000_000,
-      windowSec: 60,
-      limit: 20,
-    });
-
-    expect(result).toEqual({ allowed: true, firstExceeded: false });
-    expect(sqlite.prepare("SELECT value, updated_at FROM cache").get()).toEqual({
-      value: "1",
-      updated_at: 1_700_000_000,
+      value,
+      updated_at,
     });
   });
 });

@@ -204,41 +204,18 @@ describe("PysBreakdown", () => {
   });
 
   describe("source-risk score suffix", () => {
-    it("renders the suffix when sourceRiskScore prop is provided", () => {
-      const { container } = renderWithProvider(
-        baseProps({
-          mode: "popover",
-          sourceRiskPenalty: 1.5,
-          sourceRiskScore: 42,
-        }),
-      );
-      expect((container.textContent ?? "").includes("(42/100)")).toBe(true);
-    });
-
-    it("derives the suffix from sourceRiskPenalty when prop is omitted", () => {
+    it.each([
+      ["renders the suffix when sourceRiskScore prop is provided", true, { mode: "popover", sourceRiskPenalty: 1.5, sourceRiskScore: 42 }, "(42/100)"],
       // 1.75 -> midpoint of [1, 2.5] -> 50
-      const { container } = renderWithProvider(
-        baseProps({
-          mode: "popover",
-          sourceRiskPenalty: 1.75,
-        }),
-      );
-      expect((container.textContent ?? "").includes("(50/100)")).toBe(true);
-    });
-
-    it("omits the suffix when the penalty is non-finite", () => {
+      ["derives the suffix from sourceRiskPenalty when prop is omitted", true, { mode: "popover", sourceRiskPenalty: 1.75 }, "(50/100)"],
       // WHY: safety grade also renders "(N/100)" in its sublabel; null out
       // safetyScore + grade so the only "/100" check is the source-risk suffix.
+      ["omits the suffix when the penalty is non-finite", false, { mode: "popover", sourceRiskPenalty: Number.NaN, sourceRiskScore: null, safetyScore: null, grade: null }, "/100)"],
+    ] as const)("%s", (_title, expected, props, text) => {
       const { container } = renderWithProvider(
-        baseProps({
-          mode: "popover",
-          sourceRiskPenalty: Number.NaN,
-          sourceRiskScore: null,
-          safetyScore: null,
-          grade: null,
-        }),
+        baseProps(props),
       );
-      expect((container.textContent ?? "").includes("/100)")).toBe(false);
+      expect((container.textContent ?? "").includes(text)).toBe(expected);
     });
   });
 

@@ -351,6 +351,10 @@
           "url": "https://allunity.com/trust-center"
         },
         {
+          "label": "Deloitte independent auditor report on AllUnity's reserve report as of 31 October 2026 (signed 18 December 2026; download behind terms)",
+          "url": "https://dataexchangesuite.deloitte.de/isae/file/0M13e5asUoBDnr8put1i/2026-10_IndependentAuditorReport_AllUnityReserveReport.pdf"
+        },
+        {
           "label": "AllUnity EURAU whitepaper v1.3",
           "url": "https://framerusercontent.com/assets/OfesVRYgYGUO0B0k1xr7EqFHeOQ.pdf"
         },
@@ -367,7 +371,7 @@
           "url": "https://eth.blockscout.com/block/25712415"
         }
       ],
-      "evidence": "Fresh 2026-08-16/17 reads and official AllUnity deployment announcements confirm eight reviewed issuer-native lanes: the six EVM proxies retain the same AllUnity implementation and issuer MINTER_ROLE/DEFAULT_ADMIN/PAUSER surfaces; Solana finalized slot 439739367 retains the issuer-controlled Token-2022 mint authority; and Tempo block 35113390 identifies the AllUnity EURAU TIP-20 deployment. Tempo role events and hasRole show the same admin EOA 0xddaca43e3ae3a1485880a835edbf8924ab142b5f and two EOA issuers, 0xd443f0460c39194faaa06bcd018422fcc70178dd and 0xb1b84dbd56883ffe998ca1fd0b0e2e4beccd37d7. The EVM minter has no numeric supply ceiling and the EVM admin can grant roles or replace mint logic immediately. Chainlink CCIP/CCT burn-and-mint transfers are supply-conserving bridge machinery and are not counted as independent native issuer controls. The invalid Stellar issuer string was removed: Horizon rejects it and the only discoverable EURAU assets have unrelated issuers. AllUnity's whitepaper describes regular internal and external reserve audits and regulatory reporting, supporting periodic reconciliation, although the Deloitte independent auditor reports its Trust Center lists for July to October 2026 have not been reviewed. ESMA/BaFin primary records support the existing prudential-supervision classification.",
+      "evidence": "Fresh 2026-08-16/17 reads and official AllUnity deployment announcements confirm eight reviewed issuer-native lanes: the six EVM proxies retain the same AllUnity implementation and issuer MINTER_ROLE/DEFAULT_ADMIN/PAUSER surfaces; Solana finalized slot 439739367 retains the issuer-controlled Token-2022 mint authority; and Tempo block 35113390 identifies the AllUnity EURAU TIP-20 deployment. Tempo role events and hasRole show the same admin EOA 0xddaca43e3ae3a1485880a835edbf8924ab142b5f and two EOA issuers, 0xd443f0460c39194faaa06bcd018422fcc70178dd and 0xb1b84dbd56883ffe998ca1fd0b0e2e4beccd37d7. The EVM minter has no numeric supply ceiling and the EVM admin can grant roles or replace mint logic immediately. Chainlink CCIP/CCT burn-and-mint transfers are supply-conserving bridge machinery and are not counted as independent native issuer controls. The invalid Stellar issuer string was removed: Horizon rejects it and the only discoverable EURAU assets have unrelated issuers. AllUnity's whitepaper describes regular internal and external reserve audits and regulatory reporting, supporting periodic reconciliation. Deloitte's monthly reserve reports confirm it: the report for 31 October 2026, read 2026-12-24, reconciles EURAU in circulation to reserves at 30 September and 31 October. Only the reconciliation evidence was reviewed on 2026-12-24. ESMA/BaFin primary records support the existing prudential-supervision classification.",
       "reviewer": "OpenAI Codex C09 control review",
       "reviewedAt": "2026-08-16",
       "disposition": "scoreable",

@@ -46,19 +46,14 @@ describe("getPrimaryCandidatePricesForCurrentAsset", () => {
     expect(getPrimaryCandidatePricesForCurrentAsset(asset, results)).toBeUndefined();
   });
 
-  it("returns undefined when the current source differs from the primary result source", () => {
-    const asset = makeAsset({ priceSource: "pyth" });
+  it.each([
+    ["returns undefined when the current source differs from the primary result source", { priceSource: "pyth" }, { source: "coingecko" }],
+    ["returns undefined when the current confidence differs from the primary result confidence", { priceConfidence: "single-source" }, { confidence: "high" }],
+    ["returns undefined when the current price drifts outside the 1e-9 tolerance", { price: 1.001 + 1e-5 }, { price: 1.001 }],
+  ] as const)("%s", (_title, assetOverrides, primaryOverrides) => {
+    const asset = makeAsset(assetOverrides);
     const results = new Map([
-      ["usdt-tether", makePrimaryPriceResult({ source: "coingecko" })],
-    ]);
-
-    expect(getPrimaryCandidatePricesForCurrentAsset(asset, results)).toBeUndefined();
-  });
-
-  it("returns undefined when the current confidence differs from the primary result confidence", () => {
-    const asset = makeAsset({ priceConfidence: "single-source" });
-    const results = new Map([
-      ["usdt-tether", makePrimaryPriceResult({ confidence: "high" })],
+      ["usdt-tether", makePrimaryPriceResult(primaryOverrides)],
     ]);
 
     expect(getPrimaryCandidatePricesForCurrentAsset(asset, results)).toBeUndefined();
@@ -76,18 +71,6 @@ describe("getPrimaryCandidatePricesForCurrentAsset", () => {
     ]);
 
     expect(getPrimaryCandidatePricesForCurrentAsset(asset, results)).toBe(allPrices);
-  });
-
-  it("returns undefined when the current price drifts outside the 1e-9 tolerance", () => {
-    const asset = makeAsset({ price: 1.001 + 1e-5 });
-    const results = new Map([
-      [
-        "usdt-tether",
-        makePrimaryPriceResult({ price: 1.001 }),
-      ],
-    ]);
-
-    expect(getPrimaryCandidatePricesForCurrentAsset(asset, results)).toBeUndefined();
   });
 });
 
@@ -212,29 +195,18 @@ describe("buildPreviousTrustedPriceLookup", () => {
     expect(lookup.get("coin")).toMatchObject({ price, observedAt });
   });
 
-  it("returns previous-cache row when replay cache has no matching entry", () => {
-    const previous = new Map<string, PeggedAsset>([["usdt-tether", makeAsset({ price: 1.0 })]]);
-    const replay = new Map<string, PriceCacheEntry>();
+  it.each([
+    ["returns previous-cache row when replay cache has no matching entry", 1.0, () => new Map<string, PeggedAsset>([["usdt-tether", makeAsset({ price: 1.0 })]]), () => new Map<string, PriceCacheEntry>()],
+    ["returns replay-cache row when previous-cache has no matching entry", 0.998, () => new Map<string, PeggedAsset>(), () => new Map<string, PriceCacheEntry>([["usdt-tether", makeCacheEntry({ price: 0.998 })]])],
+  ] as const)("%s", (_title, expectedPrice, previousRows, replayRows) => {
+    const previous = previousRows();
+    const replay = replayRows();
 
     const lookup = buildPreviousTrustedPriceLookup(previous, NOW_SEC, replay);
 
     const entry = lookup.get("usdt-tether");
     expect(entry).toBeDefined();
-    expect(entry?.price).toBe(1.0);
-    expect(entry?.source).toBe("pyth");
-  });
-
-  it("returns replay-cache row when previous-cache has no matching entry", () => {
-    const previous = new Map<string, PeggedAsset>();
-    const replay = new Map<string, PriceCacheEntry>([
-      ["usdt-tether", makeCacheEntry({ price: 0.998 })],
-    ]);
-
-    const lookup = buildPreviousTrustedPriceLookup(previous, NOW_SEC, replay);
-
-    const entry = lookup.get("usdt-tether");
-    expect(entry).toBeDefined();
-    expect(entry?.price).toBe(0.998);
+    expect(entry?.price).toBe(expectedPrice);
     expect(entry?.source).toBe("pyth");
   });
 

@@ -139,12 +139,12 @@
     "semantics": "attestation-mix",
     "breakerScope": "frax-frax",
     "display": {
-      "url": "https://api.frax.finance/v2/frax/balance-sheet/latest"
+      "url": "https://api.frax.finance/v2/lfrax/balance-sheet/latest"
     },
     "inputs": {
       "primary": {
         "kind": "http-json",
-        "url": "https://api.frax.finance/v2/frax/balance-sheet/latest"
+        "url": "https://api.frax.finance/v2/lfrax/balance-sheet/latest"
       }
     }
   },

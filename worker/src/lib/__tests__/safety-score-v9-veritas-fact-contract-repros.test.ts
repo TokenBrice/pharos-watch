@@ -68,17 +68,19 @@ const septemberUsdy = readGzipJsonFixture<V9ExtensionRegistryMeta>(
  */
 
 
+const cashSlice = (name: string, pct: number, issuer: string): ReserveSlice => ({
+  name,
+  pct,
+  risk: "very-low",
+  assetClass: "cash",
+  issuerOrObligor: issuer,
+  riskFactors: ["custody", "counterparty"],
+  liquidityHorizon: "immediate",
+  maturityDaysMax: 0,
+});
+
 const DEFAULT_RESERVES: readonly ReserveSlice[] = [
-  {
-    name: "Custodied cash",
-    pct: 100,
-    risk: "very-low",
-    assetClass: "cash",
-    issuerOrObligor: "issuer:alpha",
-    riskFactors: ["custody", "counterparty"],
-    liquidityHorizon: "immediate",
-    maturityDaysMax: 0,
-  },
+  cashSlice("Custodied cash", 100, "issuer:alpha"),
 ];
 
 function requiredStatus(observationState: "known" | "missing", rule: string): V9FactStatusV2 {
@@ -287,26 +289,8 @@ describe("VERITAS finding VER-007: nonconserving supply review is accepted as kn
 describe("VERITAS finding VER-008: aggregate reserve weights above 100%", () => {
   it("accepts 100% and rejects distinct exposures totaling 120%", () => {
     const reserves: ReserveSlice[] = [
-      {
-        name: "Custodied cash A",
-        pct: 60,
-        risk: "very-low",
-        assetClass: "cash",
-        issuerOrObligor: "issuer:a",
-        riskFactors: ["custody", "counterparty"],
-        liquidityHorizon: "immediate",
-        maturityDaysMax: 0,
-      },
-      {
-        name: "Custodied cash B",
-        pct: 60,
-        risk: "very-low",
-        assetClass: "cash",
-        issuerOrObligor: "issuer:b",
-        riskFactors: ["custody", "counterparty"],
-        liquidityHorizon: "immediate",
-        maturityDaysMax: 0,
-      },
+      cashSlice("Custodied cash A", 60, "issuer:a"),
+      cashSlice("Custodied cash B", 60, "issuer:b"),
     ];
     const row = {
       stablecoin_id: "iusd-infinifi",
@@ -758,6 +742,10 @@ function authoredCapacityProof(scope: V9EvidenceCauseScope, overrides: Record<st
   } as V9EvidenceGapClassification;
 }
 
+const redemptionTerms = (observedAt: string, datumAsOf: string, assertion: string) => [{ url: "https://issuer.example/redemption-terms", observedAt,
+  datumAsOf, location: "Redemption flow", excerpt: "Issuer redemption is available.",
+  assertion }];
+
 describe("redemption rows quarantined for inadmissible consumed reserve evidence", () => {
   it("keeps a producer-failed redemption rail instead of reading the withheld row as an absent route", () => {
     // A documented channel without a captured row remains diagnostic, not absent.
@@ -833,9 +821,7 @@ describe("redemption rows quarantined for inadmissible consumed reserve evidence
     const quarantine = quarantineEntry();
     const resolved = resolve(quarantine, [authoredCapacityProof(quarantine.verdict.scope, {
       reviewedAt: "2025-06-01T00:00:00Z",
-      sources: [{ url: "https://issuer.example/redemption-terms", observedAt: "2025-05-30T00:00:00Z",
-        datumAsOf: "2025-05-30", location: "Redemption flow", excerpt: "Issuer redemption is available.",
-        assertion: "No funded same-notional capacity or queue depth is published." }],
+      sources: redemptionTerms("2025-05-30T00:00:00Z", "2025-05-30", "No funded same-notional capacity or queue depth is published."),
     })]);
     expect(resolved.causeProof).toMatchObject({ cause: "C", reviewedAt: "2025-06-01T00:00:00Z" });
     expect(resolved.responsibility).toBe("issuer-undisclosed");
@@ -855,9 +841,7 @@ describe("redemption rows quarantined for inadmissible consumed reserve evidence
     {
       name: "a source dated after its review",
       classification: (scope: V9EvidenceCauseScope) => authoredCapacityProof(scope, {
-        sources: [{ url: "https://issuer.example/redemption-terms", observedAt: "2026-07-13T00:00:00Z",
-          datumAsOf: "2026-07-11", location: "Redemption flow", excerpt: "Issuer redemption is available.",
-          assertion: "No funded same-notional capacity or queue depth is published." }],
+        sources: redemptionTerms("2026-07-13T00:00:00Z", "2026-07-11", "No funded same-notional capacity or queue depth is published."),
       }),
       diagnostic: false,
     },
@@ -871,9 +855,7 @@ describe("redemption rows quarantined for inadmissible consumed reserve evidence
       classification: (scope: V9EvidenceCauseScope) => ({
         id: "fixture-redemption-capacity-public", assetId: ASSET, scope, cause: "B",
         assertion: "required-data-public", reviewedAt: "2026-07-12T00:00:00Z", reviewer: "fixture-reviewer",
-        sources: [{ url: "https://issuer.example/redemption-terms", observedAt: "2026-07-11T00:00:00Z",
-          datumAsOf: "2026-07-11", location: "Redemption flow", excerpt: "Issuer redemption is available.",
-          assertion: "The exact capacity datum is public." }],
+        sources: redemptionTerms("2026-07-11T00:00:00Z", "2026-07-11", "The exact capacity datum is public."),
       } as unknown as V9EvidenceGapClassification),
       diagnostic: false,
     },

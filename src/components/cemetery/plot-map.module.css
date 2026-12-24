@@ -222,6 +222,15 @@
     --stage-w: min(100%, max(var(--floor-w, 1286px), calc((100dvh - var(--fit-chrome, 205px)) * var(--plot-ar, 1.8217))));
   }
 }
+/* Small laptops: the stage may grow into both page margins, but only as far as the 15 px stones need (`--floor-w`). */
+@media (min-width: 1280px) and (max-width: 1439.98px) {
+  .hero {
+    --stage-w: max(
+      min(100% + 2 * var(--page-pad), var(--floor-w, 1286px)),
+      min(100%, calc((100dvh - var(--fit-chrome, 205px)) * var(--plot-ar, 1.8217)))
+    );
+  }
+}
 /* one sky gradient behind header and plan, full-bleed through the page padding, fading into the page background */
 .hero::before {
   content: "";
@@ -245,6 +254,11 @@
   width: var(--stage-w, 100%);
   margin-inline: auto;
   container-type: inline-size;
+}
+@media (min-width: 1280px) and (max-width: 1439.98px) {
+  .stageWrap {
+    margin-inline: calc((100% - var(--stage-w)) / 2);
+  }
 }
 .head {
   position: relative;

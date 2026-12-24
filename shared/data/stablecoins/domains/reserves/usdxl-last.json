@@ -2,62 +2,82 @@
   "id": "usdxl-last",
   "reserves": [
     {
-      "name": "Current USDXL borrower collateral and protocol liquidity (allocation undisclosed)",
-      "pct": 100,
-      "risk": "very-high",
-      "assetClass": "other",
-      "issuerOrObligor": "HypurrFi borrowers and Last/HypurrFi protocol-controlled liquidity paths",
+      "sourceKey": "usdxl-facilitators:stability-module",
+      "name": "USDT0 in the stability module, supplied to HypurrFi",
+      "pct": 56.479712,
+      "risk": "medium",
+      "coinId": "usdt-tether",
+      "depType": "collateral",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Tether through the HypurrFi pooled market",
+      "riskFactors": [
+        "counterparty",
+        "liquidity",
+        "smart-contract",
+        "custody"
+      ],
+      "liquidityHorizon": "immediate"
+    },
+    {
+      "sourceKey": "usdxl-facilitators:loans",
+      "name": "Loans to HypurrFi pooled-market borrowers",
+      "pct": 43.520288,
+      "risk": "high",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "HypurrFi pooled-market borrowers",
       "riskFactors": [
         "market",
         "liquidity",
         "smart-contract",
-        "custody",
         "counterparty",
         "concentration"
       ],
-      "liquidityHorizon": "unknown",
-      "sourceKey": "evm-branch-balances:unknown"
+      "liquidityHorizon": "unknown"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-09",
-    "reviewer": "Sol curation campaign 2026-10-09 (Lane20Last)",
-    "confidence": "unknown",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos on-chain re-read 2026-12-24",
+    "confidence": "verified",
     "sources": [
       {
         "label": "HypurrFi USDXL docs",
         "url": "https://docs.hypurrfi.com/products/usdxl"
       },
       {
-        "label": "HypurrFi lending market",
-        "url": "https://app.hypurrfi.com/"
+        "label": "HypurrFi USDXL agent reference (debt positions and partial USDT0 reserve)",
+        "url": "https://docs.hypurrfi.com/agents/usdxl"
       },
       {
-        "label": "Last (USDXL) website",
-        "url": "https://www.last.net/"
+        "label": "USDXL token on HyperEVM: supply, facilitator list and buckets (read 2026-12-24)",
+        "url": "https://hyperevmscan.io/address/0xca79db4b49f608ef54a5cb813fbed3a6387bc645"
       },
       {
-        "label": "HyperEVM JSON-RPC (facilitator list re-pin)",
+        "label": "USDXL stability module on HyperEVM",
+        "url": "https://hyperevmscan.io/address/0xcb17105f6a7a75d1f1c91317a4621d9aaafe96fd"
+      },
+      {
+        "label": "HyperEVM RPC",
         "url": "https://rpc.hyperliquid.xyz/evm"
       },
       {
-        "label": "HypurrFi USDXL agent reference (debt positions and partial USDT0 reserve)",
-        "url": "https://docs.hypurrfi.com/agents/usdxl"
+        "label": "HyperEVM RPC, second operator",
+        "url": "https://hyperliquid.drpc.org"
       }
     ],
-    "rationale": "Re-opened 2026-07-30: USDXL remains a CDP-style synthetic dollar minted against HypurrFi borrower collateral (Aave V3 fork on HyperEVM) with separate facilitator paths (market loans, flash loans, USDT0 PSM). Historical getFacilitatorsList() at HyperEVM block 41877329 returned the three known facilitators; this review does not renew that observation. At 2026-10-09T10:31:59Z the rendered issuer agent reference described debt positions in Pooled Markets and HypurrFi Markets plus a partial USDT0 reserve, but supplied no dated full collateral inventory, all-facilitator backing denominator or category weights. Direct redemptions remain described as not currently enabled. The 100% unresolved envelope and July 30 composition date are retained; no weights are inferred from collateral eligibility, pool cash liquidity or mint instructions. The shared fragment records researched non-disclosure of current whole-composition evidence without admitting this envelope.",
-    "compositionBasis": "Issuer-documented collateral and liquidity families; current allocation unavailable",
-    "compositionAsOf": "2026-07-30",
+    "rationale": "USDXL can only be minted by its registered facilitators. On 2026-12-24 (HyperEVM block 54752762) there were three: the stability module had issued 56,927.571252 USDXL against USDT0, the HypurrFi pooled lending market had 43,865.384975 USDXL out on loan, and the flash-loan facilitator had none. Together they equal the 100,792.956227 USDXL supply. The module's USDT0 is supplied to the HypurrFi pooled market: it held receipts for 86,558 USDT0 while the market had 176,160 USDT0 in cash, and it reported 56,927.571252 USDT0 available to redeemers.",
+    "compositionBasis": "Facilitator bucket levels, totalSupply and stability module available liquidity read in one call on HyperEVM (block 54752762)",
+    "compositionAsOf": "2026-12-24",
     "scope": "full-composition",
-    "knownUnknownExposure": "The complete current collateral inventory, position weights, and protocol-liquidity allocation are unpublished. No percentage is inferred from eligible-asset lists or protocol descriptions.",
-    "knownUnknownExposurePct": 100,
+    "knownUnknownExposure": "The collateral that HypurrFi borrowers posted against their USDXL debt is not itemized. The loan row records who owes the USDXL, not what secures it.",
+    "knownUnknownExposurePct": 43.520288,
     "nonLinkDispositions": [
       {
-        "reserveIndex": 0,
-        "reserveName": "Current USDXL borrower collateral and protocol liquidity (allocation undisclosed)",
-        "pct": 100,
-        "disposition": "insufficient-evidence",
-        "rationale": "Reviewed primary materials identify possible collateral and liquidity families but do not publish a current all-path inventory or weights."
+        "reserveIndex": 1,
+        "reserveName": "Loans to HypurrFi pooled-market borrowers",
+        "pct": 43.520288,
+        "disposition": "basket-needs-split",
+        "rationale": "USDXL debt is secured by whatever mix of HypurrFi collateral each borrower posted. That mix has not been split by asset."
       }
     ]
   }

@@ -32,6 +32,8 @@ function validPair(chainId = "base", dexId = "aerodrome") {
     pairCreatedAt: 1_700_000_000_000,
   };
 }
+const nextAnswer = (...body: Parameters<typeof textJson>) => vi.mocked(fetchWithRetry).mockResolvedValueOnce(textJson(...body));
+
 describe("dexscreener", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -75,12 +77,12 @@ describe("dexscreener", () => {
 
   it.each([fetchDsTokenPoolsWithStatus, fetchDsTokenPairsWithStatus])(
     "rejects wrong-chain responses and preserves mixed-chain incompleteness", async (fetchPools) => {
-      vi.mocked(fetchWithRetry).mockResolvedValueOnce(textJson([validPair("ethereum")]));
+      nextAnswer([validPair("ethereum")]);
       await expect(fetchPools("base", "0xabc")).resolves.toMatchObject({
         ok: false, degraded: true, pairs: [], error: expect.stringContaining("outside requested chain base"),
       });
       const pair = validPair();
-      vi.mocked(fetchWithRetry).mockResolvedValueOnce(textJson([pair, validPair("ethereum")]));
+      nextAnswer([pair, validPair("ethereum")]);
       await expect(fetchPools("base", "0xabc")).resolves.toMatchObject({ ok: true, degraded: true, pairs: [pair] });
       vi.mocked(fetchWithRetry).mockResolvedValueOnce(new Response("[]"));
       await expect(fetchPools("base", "0xabc")).resolves.toEqual({ ok: true, pairs: [] });
@@ -89,7 +91,7 @@ describe("dexscreener", () => {
 
   it("compares against mapped provider chain slugs rather than Pharos chain ids", async () => {
     const pair = validPair("flowevm");
-    vi.mocked(fetchWithRetry).mockResolvedValueOnce(textJson([pair]));
+    nextAnswer([pair]);
     await expect(fetchDsTokenPairsWithStatus("flow", "0xabc")).resolves.toEqual({ ok: true, pairs: [pair] });
     expect(getDsTrackedTokenPriceUsd(pair, "0xAbC", "flow")).toEqual({ side: "base", priceUsd: 1.0001 });
   });
@@ -122,7 +124,7 @@ describe("dexscreener", () => {
 
   it("uses the all-pairs endpoint and normalizes mixed rows for single-token discovery", async () => {
     const pair = validPair("blast", "thruster");
-    vi.mocked(fetchWithRetry).mockResolvedValueOnce(textJson([pair, { pairAddress: "0xbroken" }]));
+    nextAnswer([pair, { pairAddress: "0xbroken" }]);
 
     await expect(fetchDsTokenPairsWithStatus("blast", "0xabc", undefined, 8_000, 0)).resolves.toMatchObject({
       ok: true,
@@ -144,10 +146,13 @@ describe("dexscreener", () => {
     );
   });
 
-  it("returns final discovery 429 details and classifies the response as a hard refusal", async () => {
+  it.each([
+    ["returns final discovery 429 details and classifies the response as a hard refusal", "rate limited", 429, "HTTP 429 for https://api.dexscreener.com/token-pairs/v1/base/0xabc; body starts with: rate limited"],
+    ["classifies a WAF code 1015 body served under a 2xx status as a hard refusal", "<html>Access denied. error code: 1015</html>", 200, "DexScreener hard refusal in a 200 body for https://api.dexscreener.com/token-pairs/v1/base/0xabc"],
+  ] as const)("%s", async (_title, body, status, error) => {
     vi.mocked(fetchWithRetry).mockResolvedValueOnce(
-      new Response("rate limited", {
-        status: 429,
+      new Response(body, {
+        status,
         headers: { "content-type": "text/html" },
       }),
     );
@@ -155,9 +160,9 @@ describe("dexscreener", () => {
     await expect(fetchDsTokenPairsWithStatus("base", "0xabc")).resolves.toEqual({
       ok: false,
       pairs: [],
-      status: 429,
+      status,
       contentType: "text/html",
-      error: "HTTP 429 for https://api.dexscreener.com/token-pairs/v1/base/0xabc; body starts with: rate limited",
+      error,
       hardRefusal: true,
     });
   });
@@ -175,24 +180,6 @@ describe("dexscreener", () => {
       status: 403,
       hardRefusal: true,
       error: expect.stringContaining("error code: 1015"),
-    });
-  });
-
-  it("classifies a WAF code 1015 body served under a 2xx status as a hard refusal", async () => {
-    vi.mocked(fetchWithRetry).mockResolvedValueOnce(
-      new Response("<html>Access denied. error code: 1015</html>", {
-        status: 200,
-        headers: { "content-type": "text/html" },
-      }),
-    );
-
-    await expect(fetchDsTokenPairsWithStatus("base", "0xabc")).resolves.toEqual({
-      ok: false,
-      pairs: [],
-      status: 200,
-      contentType: "text/html",
-      error: "DexScreener hard refusal in a 200 body for https://api.dexscreener.com/token-pairs/v1/base/0xabc",
-      hardRefusal: true,
     });
   });
 
@@ -261,7 +248,7 @@ describe("dexscreener", () => {
     it.each(blankIdentityRows)("counts a %s row as a schema rejection beside a valid row", async (_name, mutate) => {
       const pair = validPair();
       const malformed = mutate({ ...validPair(), liquidity: { usd: 1_000_000, base: 500_000, quote: 500_000 } });
-      vi.mocked(fetchWithRetry).mockResolvedValueOnce(textJson([pair, malformed]));
+      nextAnswer([pair, malformed]);
       await expect(fetchPools("base", "0xabc")).resolves.toMatchObject({
         ok: true, degraded: true, pairs: [pair], error: "dexscreener-schema-degraded", rejectedPairCount: 1,
       });
@@ -274,24 +261,24 @@ describe("dexscreener", () => {
       await expect(fetchPools("base", "0xabc")).resolves.toMatchObject({
         ok: false, pairs: [], error: "DexScreener payload contained no valid pair rows", rejectedPairCount: 2,
       });
-      vi.mocked(fetchWithRetry).mockResolvedValueOnce(textJson({ pairs: [] }));
+      nextAnswer({ pairs: [] });
       await expect(fetchPools("base", "0xabc")).resolves.toEqual({ ok: true, pairs: [] });
       const pair = validPair();
-      vi.mocked(fetchWithRetry).mockResolvedValueOnce(textJson([pair]));
+      nextAnswer([pair]);
       await expect(fetchPools("base", "0xabc")).resolves.toEqual({ ok: true, pairs: [pair] });
     });
 
     it("counts rejections before chain filtering in mixed chain/schema payloads", async () => {
       const pair = validPair();
-      vi.mocked(fetchWithRetry).mockResolvedValueOnce(textJson([
+      nextAnswer([
         pair, validPair("ethereum"), { ...validPair(), pairAddress: "" }, { ...validPair("ethereum"), dexId: "" },
-      ]));
+      ]);
       await expect(fetchPools("base", "0xabc")).resolves.toMatchObject({
         ok: true, degraded: true, pairs: [pair], error: "dexscreener-schema-degraded", rejectedPairCount: 2,
       });
-      vi.mocked(fetchWithRetry).mockResolvedValueOnce(textJson([
+      nextAnswer([
         validPair("ethereum"), { ...validPair(), pairAddress: "" },
-      ]));
+      ]);
       await expect(fetchPools("base", "0xabc")).resolves.toMatchObject({
         ok: false, degraded: true, pairs: [], error: "dexscreener-schema-degraded", rejectedPairCount: 1,
       });
@@ -303,14 +290,14 @@ describe("dexscreener", () => {
         baseToken: { address: "MintCase", name: "Native", symbol: "NATIVE" },
         quoteToken: { address: "QuoteCase", name: "Quote", symbol: "QUOTE" },
       };
-      vi.mocked(fetchWithRetry).mockResolvedValueOnce(textJson([pair]));
+      nextAnswer([pair]);
       await expect(fetchPools("solana", "MintCase")).resolves.toEqual({ ok: true, pairs: [pair] });
     });
   });
 
   it("accepts object-style payloads that wrap pools under pairs[]", async () => {
     const pair = validPair();
-    vi.mocked(fetchWithRetry).mockResolvedValueOnce(textJson({ schemaVersion: "1.0.0", pairs: [pair] }));
+    nextAnswer({ schemaVersion: "1.0.0", pairs: [pair] });
 
     await expect(fetchDsTokenPoolsWithStatus("base", "0xabc")).resolves.toEqual({
       ok: true,
@@ -362,7 +349,7 @@ describe("coingecko-onchain", () => {
 
   it("keeps valid pool members when a sibling is missing attributes", async () => {
     const { attributes: _attributes, ...missingAttributes } = validPool;
-    vi.mocked(fetchWithRetry).mockResolvedValueOnce(textJson({ data: [validPool, missingAttributes] }));
+    nextAnswer({ data: [validPool, missingAttributes] });
     await expect(fetchCgTokenPoolsWithStatus("eth", "0xdef")).resolves.toEqual({ transportOk: true, schemaDegraded: true, complete: true, pools: [validPool] });
   });
 
@@ -371,7 +358,7 @@ describe("coingecko-onchain", () => {
       ["0xall-invalid", [{ id: "pool-1" }]],
       ["0xmalformed-relationship", [{ ...validPool, relationships: { ...validPool.relationships, dex: { data: { id: "uniswap-v3", type: 1 } } } }]],
     ] as const) {
-      vi.mocked(fetchWithRetry).mockResolvedValueOnce(textJson({ data }));
+      nextAnswer({ data });
       await expect(fetchCgTokenPoolsWithStatus("eth", address)).resolves.toEqual({ transportOk: true, schemaDegraded: true, complete: true, pools: [] });
     }
   });
@@ -395,7 +382,7 @@ describe("coingecko-onchain", () => {
         dex: { data: { id: "uniswap-v3", type: "dex" } },
       },
     };
-    vi.mocked(fetchWithRetry).mockResolvedValueOnce(textJson({ data: [capturedPool] }));
+    nextAnswer({ data: [capturedPool] });
 
     await expect(fetchCgTokenPoolsWithStatus("eth", "0xa0b8")).resolves.toEqual({ transportOk: true, schemaDegraded: false, complete: true, pools: [capturedPool] });
   });
@@ -405,7 +392,7 @@ describe("coingecko-onchain", () => {
       ["0xrejected", {}, 400, false, false, false], ["0xghi", {}, 500, false, false, false], ["0xempty", { data: [] }, 200, true, false, true],
       ["0xnon-array", { data: { bad: true } }, 200, true, true, false],
     ] as const) {
-      vi.mocked(fetchWithRetry).mockResolvedValueOnce(textJson(data, status));
+      nextAnswer(data, status);
       await expect(fetchCgTokenPoolsWithStatus("eth", address)).resolves.toEqual({ transportOk, schemaDegraded, complete, pools: [] });
     }
   });
@@ -427,7 +414,7 @@ describe("coingecko-onchain", () => {
   it("never claims completeness for a scan that ran out of pages", async () => {
     const fullPage = { data: Array.from({ length: 20 }, () => validPool) };
     for (let page = 0; page < 3; page++) {
-      vi.mocked(fetchWithRetry).mockResolvedValueOnce(textJson(fullPage));
+      nextAnswer(fullPage);
     }
 
     const result = await fetchCgTokenPoolsWithStatus("eth", "0xdeep");
@@ -460,7 +447,7 @@ describe("coingecko-onchain", () => {
 
   it("reads up to 30 pools per multi-address request and separates transport from schema health", async () => {
     const { attributes: _attributes, ...missingAttributes } = validPool;
-    vi.mocked(fetchWithRetry).mockResolvedValueOnce(textJson({ data: [validPool, missingAttributes] }));
+    nextAnswer({ data: [validPool, missingAttributes] });
     await expect(fetchCgPoolsByAddressesWithStatus("eth", ["0xpool", "0xother"], undefined, "key"))
       .resolves.toEqual({ transportOk: true, schemaDegraded: true, pools: [validPool] });
     expect(vi.mocked(fetchWithRetry).mock.calls[0]![0]).toContain(
@@ -481,7 +468,7 @@ describe("coingecko-onchain", () => {
   });
 
   it.each(["", ".", "..", "bad,id", "bad/id", "bad?id", "bad#id", "bad id", ":".repeat(1800)])("rejects unsafe id %s without losing siblings", async (id) => {
-    vi.mocked(fetchWithRetry).mockResolvedValueOnce(textJson({ data: [validPool] }));
+    nextAnswer({ data: [validPool] });
     await expect(fetchCgPoolsByAddressesWithStatus("eth", [id, "safe_1.2:-"]))
       .resolves.toEqual({ transportOk: true, schemaDegraded: false, pools: [validPool], rejectedAddresses: [id] });
     expect(vi.mocked(fetchWithRetry).mock.calls[0]![0]).toContain("/multi/safe_1.2%3A-?");

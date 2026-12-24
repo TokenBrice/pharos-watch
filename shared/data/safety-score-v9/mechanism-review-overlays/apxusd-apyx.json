@@ -44,6 +44,13 @@
         "weightedAverageMaturityDays": null,
         "valuationCadenceDays": 30
       },
+      "collateralizationMeasurement": {
+        "measurementId": "apxusd-apyx:accountable:1797638462",
+        "ratio": 0.958048,
+        "rationale": "The issuer dashboard of 2026-12-19T00:01:02Z reported 254,164,372.88 USD of reserves against 258,571,925.31 apxUSD. Apyx's own apxUSD inventory and liquidity positions, 153,510,986.15 USD, sit on both sides. Without them, 100,653,386.73 USD backs 105,060,939.16 apxUSD, leaving 4,407,552.43 USD uncovered. This is the last reading the Pharos reserve reader accepted. The dashboard address has not answered since, so the figure could not be read again on 2026-12-24.",
+        "sourceUrl": "https://api.accountable.apyx.fi/dashboard",
+        "measuredAt": "2026-12-19T00:01:02Z"
+      },
       "metricApplicability": {
         "weightedAverageMaturityDays": {
           "state": "unavailable",

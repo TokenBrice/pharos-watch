@@ -322,8 +322,8 @@
           "controlRef": "ethereum:0x42d510edeb9257f8d920d5b9f5109d95cb22419d",
           "question": "Which human controller, key-custody scheme and signing-policy approval boundary apply to this exact identified EOA? Empty deployed code establishes an EOA, not independent human control or a custody attestation.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine08), independently pinned deployment census",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Exact Galaxy USDT Quality Morpho Vault V2 deployment",
@@ -332,10 +332,6 @@
             {
               "label": "Partially verified VaultV2 source; explorer deployed bytecode matches pinned RPC",
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x71ffb6a81786ec285d429d531cf655107b9d878d"
-            },
-            {
-              "label": "Ethereum RPC pinned block 26107704, observed 2026-10-02T22:44:52.884200+00:00",
-              "url": "https://eth-mainnet.g.alchemy.com"
             },
             {
               "label": "Morpho itemized vault and adapter data observed 2026-10-02T22:44:52.884200+00:00",
@@ -348,6 +344,10 @@
             {
               "label": "Exact current MorphoMarketV1AdapterV2 source",
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0b4bcdd43778df87befb011a27debf5e48a78b71"
+            },
+            {
+              "label": "Ethereum block 26699888, 2026-12-24T11:18:23Z, two RPC operators: still owner; the account has no code.",
+              "url": "https://etherscan.io/block/26699888"
             }
           ]
         },
@@ -355,8 +355,8 @@
           "controlRef": "ethereum:0xa13094eced689b7419baba12851374424c1486f1",
           "question": "Which human controller, key-custody scheme and signing-policy approval boundary apply to this exact identified EOA? Empty deployed code establishes an EOA, not independent human control or a custody attestation.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine08), independently pinned deployment census",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Exact Galaxy USDT Quality Morpho Vault V2 deployment",
@@ -365,10 +365,6 @@
             {
               "label": "Partially verified VaultV2 source; explorer deployed bytecode matches pinned RPC",
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x71ffb6a81786ec285d429d531cf655107b9d878d"
-            },
-            {
-              "label": "Ethereum RPC pinned block 26107704, observed 2026-10-02T22:44:52.884200+00:00",
-              "url": "https://eth-mainnet.g.alchemy.com"
             },
             {
               "label": "Morpho itemized vault and adapter data observed 2026-10-02T22:44:52.884200+00:00",
@@ -381,6 +377,10 @@
             {
               "label": "Exact current MorphoMarketV1AdapterV2 source",
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0b4bcdd43778df87befb011a27debf5e48a78b71"
+            },
+            {
+              "label": "Ethereum block 26699888, 2026-12-24T11:18:23Z, two RPC operators: still curator, allocator; the account has no code.",
+              "url": "https://etherscan.io/block/26699888"
             }
           ]
         },
@@ -388,13 +388,9 @@
           "controlRef": "ethereum:0xb4b1c558af077b34f071b1b6e4cca0fb8a34aee0",
           "question": "Which human controller, key-custody scheme and signing-policy approval boundary apply to this exact identified EOA? Empty deployed code establishes an EOA, not independent human control or a custody attestation.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine08), independently pinned deployment census",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
-            {
-              "label": "Exact ethereum block 26107704; independent role, Safe, gate and market census re-read 2026-10-03",
-              "url": "https://etherscan.io/block/26107704"
-            },
             {
               "label": "Exact VaultV2 role-grant log history through pinned block",
               "url": "https://eth.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=26107704&address=0x71ffb6a81786ec285d429d531cf655107b9d878d"
@@ -402,6 +398,14 @@
             {
               "label": "Pinned VaultV2 deposit, fee share, role and loss-accounting source; partial deployment compiler correspondence",
               "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+            },
+            {
+              "label": "Exact ethereum block 26107704; independent role, Safe, gate and market census re-read 2026-10-03",
+              "url": "https://etherscan.io/block/26107704"
+            },
+            {
+              "label": "Ethereum block 26699888, 2026-12-24T11:18:23Z, two RPC operators: still sentinel; the account has no code.",
+              "url": "https://etherscan.io/block/26699888"
             }
           ]
         },
@@ -409,13 +413,9 @@
           "controlRef": "ethereum:0xd1fcd938008a582e5f356bfe0d92604ffb7d3171",
           "question": "Which human controller, key-custody scheme and signing-policy approval boundary apply to this exact identified EOA? Empty deployed code establishes an EOA, not independent human control or a custody attestation.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine08), independently pinned deployment census",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
-            {
-              "label": "Exact ethereum block 26107704; independent role, Safe, gate and market census re-read 2026-10-03",
-              "url": "https://etherscan.io/block/26107704"
-            },
             {
               "label": "Exact VaultV2 role-grant log history through pinned block",
               "url": "https://eth.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=26107704&address=0x71ffb6a81786ec285d429d531cf655107b9d878d"
@@ -423,6 +423,14 @@
             {
               "label": "Pinned VaultV2 deposit, fee share, role and loss-accounting source; partial deployment compiler correspondence",
               "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+            },
+            {
+              "label": "Exact ethereum block 26107704; independent role, Safe, gate and market census re-read 2026-10-03",
+              "url": "https://etherscan.io/block/26107704"
+            },
+            {
+              "label": "Ethereum block 26699888, 2026-12-24T11:18:23Z, two RPC operators: still allocator; the account has no code.",
+              "url": "https://etherscan.io/block/26699888"
             }
           ]
         }

@@ -167,6 +167,24 @@ function mockNoDivergence(): void {
   }));
 }
 
+async function importFreshSelfCheck() {
+  vi.resetModules();
+  // Re-import to rebuild the module's cached probe cohort for this population.
+  const { runStatusSelfCheck: run } = await import("../status-self-check");
+  vi.useFakeTimers();
+  return run;
+}
+
+const runStagingSelfCheck = () => selfCheck({ selfUrl: "https://staging.api.pharos.watch" });
+
+const mockSlowProbes = (durations: number[]) => answerProbes(async (input, init) => {
+  vi.setSystemTime(Date.now() + durations.shift()!);
+  return buildProbeResponse(input, "healthy", init);
+});
+
+const selfCheck = (options?: Parameters<typeof runStatusSelfCheck>[1]) => runStatusSelfCheck({} as D1Database, options);
+const answerProbes = (answer: (input: unknown, init?: RequestInit) => Promise<Response>) => fetchMock.mockImplementation(answer);
+
 describe("runStatusSelfCheck", () => {
   it("emits D1 costs without changing status SQL results", async () => {
     const rows = [{ id: "status-evidence" }];
@@ -214,7 +232,7 @@ describe("runStatusSelfCheck", () => {
     loadStatusSupplementsMock.mockResolvedValue({ sectionErrors: {} });
     assessPublicHealthMock.mockResolvedValue(makePublicHealth());
     fetchMock = mockFetch([], { requireMatch: true });
-    fetchMock.mockImplementation(async (input: unknown, init?: RequestInit) =>
+    answerProbes(async (input, init) =>
       buildProbeResponse(input, "healthy", init),
     );
     routeMock.mockImplementation(async ({ url }: { url: URL }) => buildProbeResponse(url));
@@ -245,7 +263,7 @@ describe("runStatusSelfCheck", () => {
     vi.useFakeTimers();
     vi.setSystemTime(runStartedAt * 1000);
     let advanced = false;
-    fetchMock.mockImplementation(async (input: unknown, init?: RequestInit) => {
+    answerProbes(async (input, init) => {
       if (!advanced) {
         advanced = true;
         vi.setSystemTime(assessedAt * 1000);
@@ -253,7 +271,7 @@ describe("runStatusSelfCheck", () => {
       return buildProbeResponse(input, "healthy", init);
     });
 
-    await runStatusSelfCheck({} as D1Database);
+    await selfCheck();
 
     // One assessment per run, reused by the raw verdict.
     expect(computeRawStatusMock).toHaveBeenCalledWith(expect.anything(), assessedAt, undefined, expect.anything());
@@ -268,13 +286,13 @@ describe("runStatusSelfCheck", () => {
   });
 
   it("keeps oversized HTTP health evidence a failed probe, not a healthy observation", async () => {
-    fetchMock.mockImplementation(async (input: unknown, init?: RequestInit) => {
+    answerProbes(async (input, init) => {
       if (String(input).includes("/api/health")) {
         return new Response("{}", { headers: { "Content-Length": String(16 * 1024 * 1024 + 1) } });
       }
       return buildProbeResponse(input, "healthy", init);
     });
-    const result = await runStatusSelfCheck({} as D1Database, {});
+    const result = await selfCheck({});
     expect(result.status).toBe("degraded");
     expect(JSON.parse(result.metadata!).failCount).toBeGreaterThan(0);
     expect(JSON.parse(result.metadata!).reason).toBe("probe-execution-failed");
@@ -282,16 +300,10 @@ describe("runStatusSelfCheck", () => {
 
   it("publishes the averaged middle pair for four deterministic probe durations", async () => {
     adminProbePaths.splice(0);
-    vi.resetModules();
-    // Re-import to rebuild the module's cached probe cohort for this population.
-    const { runStatusSelfCheck: run } = await import("../status-self-check");
-    vi.useFakeTimers();
+    const run = await importFreshSelfCheck();
     vi.setSystemTime(1_777_000_000_000);
     const durations = [10, 20, 30, 40];
-    fetchMock.mockImplementation(async (input: unknown, init?: RequestInit) => {
-      vi.setSystemTime(Date.now() + durations.shift()!);
-      return buildProbeResponse(input, "healthy", init);
-    });
+    mockSlowProbes(durations);
     const result = await run({} as D1Database);
     expect(durations).toHaveLength(0);
     expect(JSON.parse(result.metadata!).latencySummary).toEqual({
@@ -312,16 +324,10 @@ describe("runStatusSelfCheck", () => {
   ] as const)("classifies the second-slowest of twenty samples as %s at %sms", async (status, p95Ms) => {
     adminProbePaths.splice(0);
     publicProbePaths.splice(0, publicProbePaths.length, "/api/health", ...Array.from({ length: 48 }, (_, i) => `/api/fixture-${i}`));
-    vi.resetModules();
-    // Re-import to rebuild the module's cached probe cohort for this population.
-    const { runStatusSelfCheck: run } = await import("../status-self-check");
-    vi.useFakeTimers();
+    const run = await importFreshSelfCheck();
     vi.setSystemTime(1_777_000_000_000);
     const durations = [...Array<number>(18).fill(10), p95Ms, STATUS_PROBE_THRESHOLDS.degradedLatencyMaxMs + 100];
-    fetchMock.mockImplementation(async (input: unknown, init?: RequestInit) => {
-      vi.setSystemTime(Date.now() + durations.shift()!);
-      return buildProbeResponse(input, "healthy", init);
-    });
+    mockSlowProbes(durations);
     const result = await run({} as D1Database);
     const metadata = JSON.parse(result.metadata!);
     expect(durations).toHaveLength(0);
@@ -335,16 +341,10 @@ describe("runStatusSelfCheck", () => {
   it("does not let one cold probe mark the transport plane slow", async () => {
     adminProbePaths.splice(0);
     publicProbePaths.splice(0, publicProbePaths.length, "/api/health", ...Array.from({ length: 45 }, (_, i) => `/api/fixture-${i}`));
-    vi.resetModules();
-    // Nineteen samples: nearest-rank p95 is the maximum, so one cold probe used to decide it.
-    const { runStatusSelfCheck: run } = await import("../status-self-check");
-    vi.useFakeTimers();
+    const run = await importFreshSelfCheck();
     vi.setSystemTime(1_777_000_000_000);
     const durations = [...Array<number>(18).fill(10), STATUS_PROBE_THRESHOLDS.degradedLatencyMaxMs + 100];
-    fetchMock.mockImplementation(async (input: unknown, init?: RequestInit) => {
-      vi.setSystemTime(Date.now() + durations.shift()!);
-      return buildProbeResponse(input, "healthy", init);
-    });
+    mockSlowProbes(durations);
     const result = await run({} as D1Database);
     const metadata = JSON.parse(result.metadata!);
     expect(durations).toHaveLength(0);
@@ -359,11 +359,11 @@ describe("runStatusSelfCheck", () => {
   it("keeps execution failure ahead of latency when failed probes are slow", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(1_777_000_000_000);
-    fetchMock.mockImplementation(async (input: unknown, init?: RequestInit) => {
+    answerProbes(async (input, init) => {
       vi.setSystemTime(Date.now() + STATUS_PROBE_THRESHOLDS.healthyLatencyMaxMs + 1);
       return buildProbeResponse(input, "healthy", init, { status: 503 });
     });
-    const result = await runStatusSelfCheck({} as D1Database);
+    const result = await selfCheck();
     const metadata = JSON.parse(result.metadata!);
     expect(result.status).toBe("degraded");
     expect(metadata.failCount).toBeGreaterThan(0);
@@ -375,7 +375,7 @@ describe("runStatusSelfCheck", () => {
   it("keeps an empty probe population execution-failed", async () => {
     const controller = new AbortController();
     controller.abort();
-    const result = await runStatusSelfCheck({} as D1Database, { signal: controller.signal });
+    const result = await selfCheck({ signal: controller.signal });
     expect(result.status).toBe("degraded");
     expect(JSON.parse(result.metadata!)).toMatchObject({
       sampleCount: 0, passCount: 0, failCount: 0,
@@ -389,7 +389,7 @@ describe("runStatusSelfCheck", () => {
       controller.abort();
       return buildProbeResponse(url, "degraded");
     });
-    const result = await runStatusSelfCheck({} as D1Database, {
+    const result = await selfCheck({
       ctx: makeExecutionContext().ctx, signal: controller.signal,
     });
     expect(result.status).toBe("degraded");
@@ -414,7 +414,7 @@ describe("runStatusSelfCheck", () => {
       return buildProbeResponse(url);
     });
 
-    const result = await runStatusSelfCheck({} as D1Database, { ctx: makeExecutionContext().ctx });
+    const result = await selfCheck({ ctx: makeExecutionContext().ctx });
     const metadata = JSON.parse(result.metadata ?? "{}");
     // Only `/api/health` owns `semanticStatus`; one unresolved redemption row
     // waits for its per-path failure streak instead of degrading the plane.
@@ -433,10 +433,10 @@ describe("runStatusSelfCheck", () => {
       }
       return buildProbeResponse(url, "healthy", undefined, { status: 503 });
     });
-    fetchMock.mockImplementation(async (input: unknown, init?: RequestInit) =>
+    answerProbes(async (input, init) =>
       buildProbeResponse(input, "healthy", init, { status: 503 }));
 
-    const result = await runStatusSelfCheck({} as D1Database, { ctx: makeExecutionContext().ctx });
+    const result = await selfCheck({ ctx: makeExecutionContext().ctx });
     const metadata = JSON.parse(result.metadata ?? "{}");
     expect(metadata.semanticStatus).toBeNull();
     expect(metadata.semanticStatusReason).toBe("probe-semantic-evidence-unavailable");
@@ -449,7 +449,7 @@ describe("runStatusSelfCheck", () => {
   ])("keeps persistence and evidence failures ahead of latency ($name)", async ({ persistenceFailed, evidenceFailed, reason }) => {
     vi.useFakeTimers();
     vi.setSystemTime(1_777_000_000_000);
-    fetchMock.mockImplementation(async (input: unknown, init?: RequestInit) => {
+    answerProbes(async (input, init) => {
       vi.setSystemTime(Date.now() + STATUS_PROBE_THRESHOLDS.healthyLatencyMaxMs + 1);
       return buildProbeResponse(input, "healthy", init);
     });
@@ -457,7 +457,7 @@ describe("runStatusSelfCheck", () => {
     if (evidenceFailed) computeRawStatusMock.mockResolvedValueOnce({
       ...buildRawStatus(), evidenceReadFailures: ["scheduler:read-failed"],
     });
-    const result = await runStatusSelfCheck({} as D1Database);
+    const result = await selfCheck();
     const metadata = JSON.parse(result.metadata!);
     expect(result.status).toBe("degraded");
     expect(metadata).toMatchObject({
@@ -485,7 +485,7 @@ describe("runStatusSelfCheck", () => {
       return buildProbeResponse(url);
     });
 
-    await runStatusSelfCheck({} as D1Database, {
+    await selfCheck({
       ctx: makeExecutionContext().ctx,
       reportProgress,
     });
@@ -522,7 +522,7 @@ describe("runStatusSelfCheck", () => {
   });
 
   it("persists a raw status snapshot after status evaluation", async () => {
-    const result = await runStatusSelfCheck({} as D1Database, {
+    const result = await selfCheck({
       selfUrl: "secret",
     });
     const metadata = JSON.parse(result.metadata ?? "{}") as {
@@ -555,7 +555,7 @@ describe("runStatusSelfCheck", () => {
       statusExcludingCacheFreshness: "degraded", statusExcludingCacheEvidence: "healthy",
       cacheQualityImpactStatus: "degraded",
     }));
-    await runStatusSelfCheck({} as D1Database, { selfUrl: "secret" });
+    await selfCheck({ selfUrl: "secret" });
     expect(reconcilePublicStatusStateMock).toHaveBeenCalledExactlyOnceWith(
       expect.anything(), expect.any(Number), expect.objectContaining({ status: "degraded" }), expect.anything(),
       { statusExcludingCacheFreshness: "degraded", statusExcludingCacheEvidence: "healthy" },
@@ -589,7 +589,7 @@ describe("runStatusSelfCheck", () => {
   });
 
   it("downgrades the probe aggregate when /api/health reports degraded in a 200 response", async () => {
-    fetchMock.mockImplementation(async (input: unknown, init?: RequestInit) =>
+    answerProbes(async (input, init) =>
       buildProbeResponse(input, "degraded", init),
     );
     mockNoDivergence();
@@ -600,7 +600,7 @@ describe("runStatusSelfCheck", () => {
     });
     mockProbeFailures(1);
 
-    const result = await runStatusSelfCheck({} as D1Database, { selfUrl: "https://staging.api.pharos.watch" });
+    const result = await runStagingSelfCheck();
     const metadata = JSON.parse(result.metadata ?? "{}") as Record<string, unknown>;
     const latestProbeWriteCall = writeStatusProbeRunMock.mock.calls[writeStatusProbeRunMock.mock.calls.length - 1] as
       unknown[] | undefined;
@@ -636,7 +636,7 @@ describe("runStatusSelfCheck", () => {
       if (output === "status_discrepancy_state") updateDiscrepancyObservationMock.mockResolvedValueOnce({
         consecutiveDivergent: 0, consecutiveProbeFailures: 0, persistenceSucceeded: false,
       });
-      const result = await runStatusSelfCheck({} as D1Database);
+      const result = await selfCheck();
       expect(result.status).toBe("degraded");
       expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
         reason: "status-self-check-persistence-failed", outputPublishedAt: null,
@@ -658,7 +658,7 @@ describe("runStatusSelfCheck", () => {
       return { effectiveStatus: rawStatus ?? "stale", persistenceSucceeded: false };
     });
 
-    const result = await runStatusSelfCheck({} as D1Database);
+    const result = await selfCheck();
     const metadata = JSON.parse(result.metadata ?? "{}") as {
       failedOutputs: string[];
       discrepancyStreak: number | null;
@@ -682,7 +682,7 @@ describe("runStatusSelfCheck", () => {
   it("holds the public state on a failed database check and fails the run closed", async () => {
     assessPublicHealthMock.mockResolvedValueOnce(makePublicHealth("stale", { dbHealthy: false }));
     computeRawStatusMock.mockResolvedValueOnce({ ...buildRawStatus(), dbHealthy: false });
-    const result = await runStatusSelfCheck({} as D1Database);
+    const result = await selfCheck();
     expect(result.status).toBe("degraded");
     expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
       reason: "status-self-check-evidence-read-failed", failedOutputs: [], outputPublishedAt: null,
@@ -694,7 +694,7 @@ describe("runStatusSelfCheck", () => {
     reconcilePublicStatusStateMock.mockImplementationOnce(async (_db, _now, health) => ({
       projection: projectPublicStatus(health), persistenceSucceeded: false, ...(readFailed ? { stateReadFailed: true } : {}),
     }));
-    const metadata = JSON.parse((await runStatusSelfCheck({} as D1Database)).metadata!);
+    const metadata = JSON.parse((await selfCheck()).metadata!);
     expect(metadata).toMatchObject({ publicHealthSnapshotPersistenceSucceeded: readFailed ? null : false, failedOutputs: ["status_state:public"] });
     expect(metadata.publicStatusHeldReason).toBe(readFailed ? "public-state-read-failed" : undefined);
   });
@@ -711,10 +711,10 @@ describe("runStatusSelfCheck", () => {
     if (label.includes("per-path")) updateProbePathFailureStreaksMock.mockResolvedValueOnce({ persistenceSucceeded: true,
       persistentFailures: [{ plane: "internal", lane: "self-check", origin: "x", path: "/api/status", failStreak: 3, lastProbedAt: 1 }] });
     reconcileStatusStateMock.mockResolvedValueOnce({ effectiveStatus, persistenceSucceeded: true });
-    fetchMock.mockImplementation(async (input: unknown, init?: RequestInit) => outage && !String(input).includes("/api/health")
+    answerProbes(async (input, init) => outage && !String(input).includes("/api/health")
       ? new Response("down", { status: 500 })
       : buildProbeResponse(input, "degraded", init, operatorHeld ? {} : { body: { status: "degraded", components: [{ id: "blacklist", held: HELD }] } }));
-    await runStatusSelfCheck({} as D1Database);
+    await selfCheck();
     expect((updateDiscrepancyObservationMock.mock.lastCall as unknown[])[2]).toBe(observed);
   });
 
@@ -722,7 +722,7 @@ describe("runStatusSelfCheck", () => {
     "fails execution on explicit current evidence outcome %s despite successful probes and stores",
     async (failure) => {
       computeRawStatusMock.mockResolvedValueOnce({ ...buildRawStatus(), evidenceReadFailures: [failure] });
-      const result = await runStatusSelfCheck({} as D1Database);
+      const result = await selfCheck();
       expect(result.status).toBe("degraded");
       expect(JSON.parse(result.metadata!)).toMatchObject({
         reason: "status-self-check-evidence-read-failed", evidenceReadFailures: [failure], failedOutputs: [],
@@ -736,7 +736,7 @@ describe("runStatusSelfCheck", () => {
     ["degraded", ["supply-integrity-value:read-failed"], ["supply-integrity-value:read-failed"]],
   ])("decides the run (%s) on evidenceReadFailures; only proven reads hold the operator", async (status, legacy, confirmed) => {
     computeRawStatusMock.mockResolvedValueOnce({ ...buildRawStatus(), evidenceReadFailures: legacy, confirmedReadFailures: confirmed } as never);
-    const result = await runStatusSelfCheck({} as D1Database);
+    const result = await selfCheck();
     expect(result.status).toBe(status);
     const metadata = JSON.parse(result.metadata!);
     expect(metadata).toMatchObject({ evidenceReadFailures: legacy, confirmedReadFailures: confirmed });
@@ -770,7 +770,7 @@ describe("runStatusSelfCheck", () => {
     }));
     mockProbeFailures(0);
 
-    const result = await runStatusSelfCheck({} as D1Database, { selfUrl: "secret" });
+    const result = await selfCheck({ selfUrl: "secret" });
     const metadata = JSON.parse(result.metadata ?? "{}") as {
       freshnessDiagnostics?: Array<{ key?: string; freshnessSource?: string; failureSource?: string }>;
     };
@@ -792,7 +792,7 @@ describe("runStatusSelfCheck", () => {
     mockNoDivergence();
     mockProbeFailures(3);
 
-    const result = await runStatusSelfCheck({} as D1Database, { selfUrl: "https://staging.api.pharos.watch" });
+    const result = await runStagingSelfCheck();
     const metadata = JSON.parse(result.metadata ?? "{}") as Record<string, unknown>;
 
     expect(metadata.probeFailureStreak).toBe(3);
@@ -806,10 +806,7 @@ describe("runStatusSelfCheck", () => {
     const unselectedPath = probePaths.find((path) => !selected.paths.includes(path));
     if (!unselectedPath) throw new Error("fixture must leave one deep path unselected");
     publicProbePaths.splice(0, publicProbePaths.length, ...probePaths);
-    vi.resetModules();
-    // Re-import to rebuild the module's cached probe cohort for this population.
-    const { runStatusSelfCheck: run } = await import("../status-self-check");
-    vi.useFakeTimers();
+    const run = await importFreshSelfCheck();
     vi.setSystemTime(nowSec * 1000);
 
     const persistentFailure = {
@@ -865,7 +862,7 @@ describe("runStatusSelfCheck", () => {
       return { persistentFailures: null, persistenceSucceeded: false };
     });
 
-    const result = await runStatusSelfCheck({} as D1Database);
+    const result = await selfCheck();
     const metadata = JSON.parse(result.metadata ?? "{}") as {
       reason?: string;
       failedOutputs?: string[];
@@ -883,7 +880,7 @@ describe("runStatusSelfCheck", () => {
   it("uses external health and internal deep probes for the default production origin when execution context is available", async () => {
     const ctx = makeExecutionContext().ctx;
 
-    const result = await runStatusSelfCheck({} as D1Database, {
+    const result = await selfCheck({
       selfUrl: "https://api.pharos.watch",
       ctx,
     });
@@ -898,7 +895,7 @@ describe("runStatusSelfCheck", () => {
   it.each([undefined, "session-key"])("probes production lanes externally (session key: %s)", async (siteSessionSigningKey) => {
     const ctx = makeExecutionContext().ctx;
 
-    const result = await runStatusSelfCheck({} as D1Database, {
+    const result = await selfCheck({
       selfUrl: "https://api.pharos.watch",
       ctx,
       siteApiSharedSecret: "site-secret",
@@ -938,7 +935,7 @@ describe("runStatusSelfCheck", () => {
     const ctx = makeExecutionContext().ctx;
     fetchMock.mockImplementation(async (input: unknown) => buildProbeResponse(input));
 
-    const result = await runStatusSelfCheck({} as D1Database, {
+    const result = await selfCheck({
       selfUrl: "https://api.pharos.watch",
       ctx,
       siteApiSharedSecret: null,
@@ -959,13 +956,13 @@ describe("runStatusSelfCheck", () => {
 
   it("surfaces internal-vs-external discrepancies in details", async () => {
     const ctx = makeExecutionContext().ctx;
-    fetchMock.mockImplementation(async (input: unknown, init?: RequestInit) =>
+    answerProbes(async (input, init) =>
       buildProbeResponse(input, "healthy", init, { body: {}, status: 503 }),
     );
     mockNoDivergence();
     mockProbeFailures(3);
 
-    const result = await runStatusSelfCheck({} as D1Database, {
+    const result = await selfCheck({
       selfUrl: "https://api.pharos.watch",
       ctx,
       siteApiSharedSecret: "site-secret",
@@ -1067,7 +1064,7 @@ describe("health probe semantic classification", () => {
   });
 
   function mockHealthBody(body: unknown): void {
-    fetchMock.mockImplementation(async (input: unknown, init?: RequestInit) =>
+    answerProbes(async (input, init) =>
       buildProbeResponse(input, "healthy", init, { body }),
     );
   }
@@ -1075,7 +1072,7 @@ describe("health probe semantic classification", () => {
   it("classifies invalid-health-payload (unparseable JSON) as stale semantic status", async () => {
     mockHealthBody("not-json");
 
-    await runStatusSelfCheck({} as D1Database, { selfUrl: "https://staging.api.pharos.watch" });
+    await runStagingSelfCheck();
 
     const latestProbeWriteCall = writeStatusProbeRunMock.mock.calls[writeStatusProbeRunMock.mock.calls.length - 1] as
       unknown[] | undefined;
@@ -1086,7 +1083,7 @@ describe("health probe semantic classification", () => {
   it("classifies invalid-health-status (unknown status value) as stale", async () => {
     mockHealthBody({ status: "weird" });
 
-    await runStatusSelfCheck({} as D1Database, { selfUrl: "https://staging.api.pharos.watch" });
+    await runStagingSelfCheck();
 
     const latestProbeWriteCall = writeStatusProbeRunMock.mock.calls[writeStatusProbeRunMock.mock.calls.length - 1] as
       unknown[] | undefined;
@@ -1095,7 +1092,7 @@ describe("health probe semantic classification", () => {
     // The status enum is checked first, and only a valid hold marker suppresses semantics (ADR-42).
     for (const [status, held, probe] of [["weird", HELD, "stale"], ["degraded", "garbage", "degraded"], ["degraded", {}, "degraded"]]) {
       mockHealthBody({ status, components: [{ id: "blacklist", held }] });
-      await runStatusSelfCheck({} as D1Database, { selfUrl: "https://staging.api.pharos.watch" });
+      await runStagingSelfCheck();
       expect((writeStatusProbeRunMock.mock.lastCall as unknown[])[2]).toMatchObject({ status: probe });
     }
   });
@@ -1103,7 +1100,7 @@ describe("health probe semantic classification", () => {
   it("forces overall probeStatus to at least stale when health endpoint semantically broken", async () => {
     mockHealthBody("not-json");
 
-    const result = await runStatusSelfCheck({} as D1Database, { selfUrl: "https://staging.api.pharos.watch" });
+    const result = await runStagingSelfCheck();
     const metadata = JSON.parse(result.metadata ?? "{}") as Record<string, unknown>;
     expect(metadata.probeStatus).not.toBe("healthy");
     expect(metadata.probeStatus).toBe("stale");
@@ -1116,7 +1113,7 @@ describe("health probe semantic classification", () => {
     updateDiscrepancyObservationMock.mockResolvedValueOnce({
       consecutiveDivergent: null, consecutiveProbeFailures: null, persistenceSucceeded: false,
     });
-    const result = await runStatusSelfCheck({} as D1Database);
+    const result = await selfCheck();
     expect(result.status).toBe("degraded");
     expect(JSON.parse(result.metadata!)).toMatchObject({
       discrepancyStreak: null, probeFailureStreak: null, outputPublishedAt: null,

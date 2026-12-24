@@ -85,7 +85,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "bUSD0 has a reviewed Ethereum native bond-wrapper route and a distinct Ethereum-to-Arbitrum LayerZero V2 burn/mint representation route. The immutable Ethereum L1OFTAdapter locks/releases canonical bUSD0 (2,839.12 bUSD0 locked at block 26574050, matching Arbitrum supply 2,839.12 bUSD0 at block 530910750, 0.00059% of 483.32M total supply), while the Arbitrum OFTMintAndBurnAdapter is the authenticated local token minter/burner. Both sides enforce 2-of-2 required DVNs and 5,000,000 bUSD0 / 86,400s outbound rate limits, and all three adapter/ProxyAdmin Safes (8-of-15 on Ethereum, two 5-of-9 Safes on Arbitrum) have zero enabled modules and zero guards. Inherited USD0 routes are not substituted for bUSD0 evidence. A second LayerZero V2 route reaches TAC: Ethereum adapter 0x8cc230fc8d736bf3fbe911a17c6c59d522f85ff4 (owner and delegate Safe 0x6e9d65ec80d69b1f508560bc7aea5003db1f7fb7, 8-of-15) held 137,712.60 bUSD0 on 2026-12-22, and its Ethereum configuration requires two DVNs in each direction. The TAC-side controls are not yet reviewed.",
+    "summary": "bUSD0 has a reviewed Ethereum native bond-wrapper route and a distinct Ethereum-to-Arbitrum LayerZero V2 burn/mint representation route. The immutable Ethereum L1OFTAdapter locks/releases canonical bUSD0 (2,839.12 bUSD0 locked at block 26574050, matching Arbitrum supply 2,839.12 bUSD0 at block 530910750, 0.00059% of 483.32M total supply), while the Arbitrum OFTMintAndBurnAdapter is the authenticated local token minter/burner. Both sides enforce 2-of-2 required DVNs and 5,000,000 bUSD0 / 86,400s outbound rate limits, and all three adapter/ProxyAdmin Safes (8-of-15 on Ethereum, two 5-of-9 Safes on Arbitrum) have zero enabled modules and zero guards. Inherited USD0 routes are not substituted for bUSD0 evidence. A second LayerZero V2 route reaches TAC: Ethereum adapter 0x8cc230fc8d736bf3fbe911a17c6c59d522f85ff4 (owner and delegate Safe 0x6e9d65ec80d69b1f508560bc7aea5003db1f7fb7, 8-of-15) held 137,712.60 bUSD0 on 2026-12-22, and its Ethereum configuration requires two DVNs in each direction. The TAC-side owners and limits are known only from TAC's explorer history, because its RPC endpoints are down, so that route stays unresolved.",
     "reviewedAt": "2026-12-06",
     "reviewer": "Codex busd0-usual mint/bridge boundary review; Wave 2B bridge-route review 2026-12-06",
     "confidence": "verified",
@@ -254,9 +254,9 @@
         "semantics": "unknown",
         "scope": "unknown",
         "reviewDisposition": "unresolved",
-        "reviewNote": "TAC explorer data at block 30689463 on 2026-12-22 shows 137,712.58 bUSD0, minted against bUSD0 locked in Ethereum adapter 0x8cc230fc8d736bf3fbe911a17c6c59d522f85ff4. The TAC DVN set, rate limits, adapter owner and ProxyAdmin are not yet reviewed.",
+        "reviewNote": "TAC's public RPC endpoints return errors, so these TAC facts come from its explorer only, whose last block is 30689463 (2026-12-21). Supply was 137,712.583605 bUSD0, against 137,712.603605 locked in Ethereum adapter 0x8cc230fc8d736bf3fbe911a17c6c59d522f85ff4 at Ethereum block 26699731. The event history shows ProxyAdmin 0x073857fef92568e96124cad1778ce64ecfcc17c8 owned by 5-of-9 Safe 0xdec8b4e11b56da692e6d80462c704b690d0544a6, and adapter 0xd155d91009cbe9b0204b06ce1b62bf1d793d3111 owned by 5-of-9 Safe 0x0d5b3cae90942bd4a3eb3354c313298b5fbd8d13, with limits of 5,000,000 bUSD0 per day to Ethereum and to Arbitrum. The TAC verifier set and any later change to these owners are not confirmed, so the route stays unresolved.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-12-22",
+        "observedAt": "2026-12-24",
         "observedBlock": 30689463,
         "sources": [
           {
@@ -270,6 +270,10 @@
           {
             "label": "TAC bUSD0 token",
             "url": "https://explorer.tac.build/token/0x1791baff6a5e2f2a1340e8b7c1ea2b0c1e2dd1ea"
+          },
+          {
+            "label": "TAC bUSD0 adapter",
+            "url": "https://explorer.tac.build/address/0xd155d91009cbE9B0204B06CE1b62bf1D793d3111"
           }
         ]
       }

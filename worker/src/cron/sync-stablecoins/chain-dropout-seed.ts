@@ -124,22 +124,22 @@ export const REVIEWED_CHAIN_SUPPLY_COLLAPSES: readonly ReviewedChainSupplyCollap
     reviewedAt: Date.parse("2026-11-04T09:03:51Z") / 1000,
     evidenceUrl: "https://basescan.org/token/0x4f604735c1cf31399c6e711d5962b2b3e0225ad3",
   },
-  // 2026-12-19 13:03 UTC: DefiLlama detail 173 omits Tempo (8 chains). At finalized Tempo block
-  // 54,613,768 (13:00:40 UTC, 0xfbeddf85fd18ab2b29455cb50a534104eb124ad7dd53b4a3ec492b39dd097bd6),
-  // totalSupply() reads 17,243,274.93 BUIDL shares (6 decimals), matching the native publication.
+  // 2026-12-24 11:49 UTC: DefiLlama detail 173 omits Tempo (8 chains). At Tempo block
+  // 55,412,179 (11:49:11 UTC, 0x184bd2cc02e567d01ed453224ec3ad966ad147d87c4252d37b6ee9c52502fd95),
+  // totalSupply() reads 17,252,681.35 BUIDL shares (6 decimals) on two RPC operators.
   // Retain provider omission, never par-NAV valuation.
   {
     assetId: "buidl-blackrock", chainId: "tempo",
     policy: "exclude-omitted",
-    reviewedAt: Date.parse("2026-12-19T13:03:00Z") / 1000,
-    excludeOmittedUntil: Date.parse("2027-01-02T13:03:00Z") / 1000,
+    reviewedAt: Date.parse("2026-12-24T11:49:30Z") / 1000,
+    excludeOmittedUntil: Date.parse("2027-01-07T11:49:30Z") / 1000,
     evidenceUrl: "https://explorer.tempo.xyz/token/0xb5ff12bd8010baef823d1bfa2ce6bdc0109cbb24",
   },
-  // 2026-12-19 13:03 UTC: DefiLlama detail 168 still omits Tempo (Ethereum and Base only).
-  // At the same finalized Tempo block 54,613,768, totalSupply() is 1,000,000 fxUSD (6 decimals).
+  // 2026-12-24 11:49 UTC: DefiLlama detail 168 still omits Tempo (Ethereum and Base only).
+  // At the same Tempo block 55,412,179, totalSupply() is 1,000,000 fxUSD (6 decimals).
   // Tempo OFT adapter 0xd87bbc92431f2908fbba780ce902f309a171335c returns token() 0x20c0...b72c,
   // peers(30101) 0x06013f99661b59e5a5bfd62afeed6fe7c10bdde9, endpoint().eid() 30410, and holds 999,996 fxUSD.
-  // At finalized Ethereum block 26,664,492 (12:45:11 UTC, 0xc233b5eafadd5b98fcad1eae9314ccd4390ce34126fcf0e5e4d12d7d9ce136b8),
+  // At Ethereum block 26,700,019 (11:44:59 UTC, 0x16e9e5c617aff321b613470e6a51044965bbb984feeaea71eac73b78416cbdab),
   // the Ethereum OFT adapter 0x06013F99...dDE9 (endpoint EID 30101)
   // returns token() 0x085780639cc2cacd35e474e71f4d000e2405d8f6, reciprocal peers(30410) 0xd87b...335c,
   // and locks 8 fxUSD. Only 4 fxUSD are outside the Tempo adapter and Ethereum's 8 remain unreconciled.
@@ -147,8 +147,8 @@ export const REVIEWED_CHAIN_SUPPLY_COLLAPSES: readonly ReviewedChainSupplyCollap
   {
     assetId: "fxusd-f-x-protocol", chainId: "tempo",
     policy: "exclude-omitted",
-    reviewedAt: Date.parse("2026-12-19T13:03:00Z") / 1000,
-    excludeOmittedUntil: Date.parse("2027-01-02T13:03:00Z") / 1000,
+    reviewedAt: Date.parse("2026-12-24T11:49:30Z") / 1000,
+    excludeOmittedUntil: Date.parse("2027-01-07T11:49:30Z") / 1000,
     evidenceUrl: "https://explorer.tempo.xyz/token/0x20c000000000000000000000850e533bd762b72c",
   },
   // 2026-11-19: BSC transaction 0x79a04103…d5e0 (block 134368693, status 1) burned 69,858,138.73 satUSD:
@@ -336,6 +336,16 @@ export const REVIEWED_CHAIN_SUPPLY_COLLAPSES: readonly ReviewedChainSupplyCollap
     policy: "accept-observed-collapse",
     reviewedAt: Date.parse("2026-12-23T08:28:50Z") / 1000,
     evidenceUrl: "https://suiscan.xyz/mainnet/coin/0xf16e6b723f242ec745dfd7634ad072c42d5c1d9ac9d62a39c381303eaa57693a::fdusd::FDUSD",
+  },
+  // 2026-12-22 19:21:13 UTC: Base transaction 0x96473...14bda (block 73884489) burned 3,194,979.08 eUSD. totalSupply()
+  // reads 5,530,036.26 one block earlier and 2,335,057.18 at the held baseline's own clock (block 73914448) and at
+  // finalized block 74583477 (2026-12-24), matching the list's $2.335M. The held $5.525M baseline is a pre-burn level.
+  {
+    assetId: "eusd-electronic-usd", chainId: "base",
+    policy: "accept-observed-collapse",
+    reviewedAt: Date.parse("2026-12-24T10:45:00Z") / 1000,
+    reviewedChainUsdRange: [2_000_000, 2_700_000],
+    evidenceUrl: "https://basescan.org/tx/0x9647328ff755fbfaab76c0efc94ae99841a720a02d0742416c2c290d19814bda",
   },
   // GHO, 2026-11-13: not a dropout. DefiLlama peggedassets-server PR #987 (merged 2026-11-12
   // 08:05 UTC) reports GHO pre-minted into Aave's GhoReserve contracts and unborrowed

@@ -261,7 +261,7 @@
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Metis alUSD is the CrossChainCanonicalAlchemicTokenV2 UUPS proxy (impl 0xd153b36c474cd6662a2e4194e70084e84aeccf76). BridgeLimitsSet events show two whitelisted minters with active xBridges() caps on 2026-07-20: the LayerZero OApp bridge 0x1d60ec09d68147e511b490ff07c794b3f9ded5a9 (5k cap, endpoint() = canonical LZ V2, owner = Alchemix Metis 2-of-8 Safe 0x0f5c3a8b62ff7639895bb9737c5befb711c4f7f4) plus legacy bridge 0x6b142227a277ce62808e0df93202483547ec0188 (500k cap).",
+        "reviewNote": "Metis alUSD is a CrossChainCanonicalAlchemicTokenV2 transparent proxy (impl 0xd153b36c474cd6662a2e4194e70084e84aeccf76). Its ProxyAdmin belongs to a single key, recorded as a separate upgrade control. BridgeLimitsSet events show two whitelisted minters with active xBridges() caps on 2026-07-20: the LayerZero OApp bridge 0x1d60ec09d68147e511b490ff07c794b3f9ded5a9 (5k cap, endpoint() = canonical LZ V2, owner = Alchemix Metis 2-of-8 Safe 0x0f5c3a8b62ff7639895bb9737c5befb711c4f7f4) plus the Connext bridge contract 0x6b142227a277ce62808e0df93202483547ec0188 (500k cap), which has been paused since 2025-09-04.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "controllerChain": "metis",
@@ -775,6 +775,48 @@
           }
         ],
         "evidence": "The Metis LayerZero OApp owner was observed as Safe 0x0f5c3a8b62ff7639895bb9737c5befb711c4f7f4, described in the reviewed evidence as a 2-of-8 Safe. Its bridge administration remains adverse Bridge Risk evidence while Metis stays representation-only."
+      },
+      {
+        "id": "alusd-metis-proxy-admin-eoa",
+        "label": "Metis alUSD ProxyAdmin owner (single key)",
+        "routeRefs": [
+          "metis:0x303241e2b3b4aed0bb0f8623e7442368fed8faf3"
+        ],
+        "capabilities": [
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "metis",
+        "controllerAddress": "0x886ff7a2d46dcc2276e2fd631957969441130847",
+        "failureDomainKeys": [
+          "eoa:metis:0x886ff7a2d46dcc2276e2fd631957969441130847",
+          "contract:metis:0x49000f5e208349d2fa678263418e21365208e498",
+          "contract:metis:0x303241e2b3b4aed0bb0f8623e7442368fed8faf3"
+        ],
+        "authorityType": "eoa",
+        "timelockDelaySec": 0,
+        "routeChecks": {
+          "pausersAdminsUpgraders": "At Metis block 23588830 (2026-12-24T18:18:04Z), token 0x303241e2b3b4aed0bb0f8623e7442368fed8faf3 is a transparent proxy whose EIP-1967 admin slot held ProxyAdmin 0x49000f5e208349d2fa678263418e21365208e498. ProxyAdmin owner() returned 0x886ff7a2d46dcc2276e2fd631957969441130847. The token's own owner() is the 2-of-8 Safe, which cannot upgrade it."
+        },
+        "capDescription": "One key can replace the Metis token code at once, including its bridge limits and mint rules.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 23588830,
+        "sources": [
+          {
+            "label": "Metis alUSD ProxyAdmin",
+            "url": "https://andromeda-explorer.metis.io/address/0x49000f5e208349d2fa678263418e21365208e498"
+          },
+          {
+            "label": "Metis ProxyAdmin creation transaction",
+            "url": "https://andromeda-explorer.metis.io/tx/0xdcecf0a6c58d6d426b227fa7e5d7e61b4d3ceab7e6770698b143d02c405f08f0"
+          },
+          {
+            "label": "Metis Andromeda RPC",
+            "url": "https://andromeda.metis.io/?owner=1088"
+          }
+        ],
+        "evidence": "At Metis block 23588830 (2026-12-24T18:18:04Z), 0x886ff7a2d46dcc2276e2fd631957969441130847 had no code. It also has no code on Ethereum, Optimism, Arbitrum, Base and Polygon and has sent transactions on all six chains, so it is a single key, not a contract that exists elsewhere. It created the ProxyAdmin at Metis block 16273888 on 2024-04-07 and has owned it since: that creation is the only OwnershipTransferred event up to the pinned block. No timelock applies."
       },
       {
         "id": "alusd-layerzero-dvn-validation",

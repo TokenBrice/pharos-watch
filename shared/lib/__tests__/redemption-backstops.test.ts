@@ -118,8 +118,8 @@ describe("getRedemptionBackstopConfig", () => {
     },
   );
 
-  it.each(["frax-frax", "mai-qidao"])("keeps the explicitly unmodeled %s route absent", (id) => {
-    expect(getRedemptionBackstopConfig(id)).toBeNull();
+  it("keeps the explicitly unmodeled frax-frax route absent", () => {
+    expect(getRedemptionBackstopConfig("frax-frax")).toBeNull();
   });
 
   it("declares River satUSD's complete 11-chain on-chain collateral output set", () => {
@@ -189,7 +189,6 @@ describe("getRedemptionBackstopConfig", () => {
 
   it.each([
     ["susdai-usd-ai", ["cost", "settlement"]],
-    ["reusd-re-protocol", ["capacity", "settlement", "cost"]],
   ] as const)(
     "keeps %s all-in costs and conditional queue terms unbounded at every tested notional",
     (id, gaps) => {
@@ -379,7 +378,7 @@ describe("PKT-12 bounded holder conversion terms", () => {
 
 const clock = Date.parse("2026-11-07T12:00:00Z") / 1000;
 const spikoIds = ["ustbl-spiko", "eutbl-spiko"];
-const midasIds = ["mf-one-midas", "mglobal-midas-fasanara"];
+const midasIds = ["mglobal-midas-fasanara"];
 
 /**
  * `reviewedAt` is curated review metadata, not a scoring input, so pin the

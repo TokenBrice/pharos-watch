@@ -85,6 +85,11 @@
       "chain": "solana",
       "address": "9ksrtYx1vnRxr4X5YqmGxqRMRBhgsc6FfQwWjB1KZq2x",
       "decimals": 9
+    },
+    {
+      "chain": "xrpl-evm",
+      "address": "0x5e54c1bbc5f19c7a39cc6ff7dbdfbdf438a3cd60",
+      "decimals": 18
     }
   ],
   "collateralQuality": "exotic",

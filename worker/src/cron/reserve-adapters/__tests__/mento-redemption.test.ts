@@ -89,6 +89,29 @@ describe("Mento spread fee conversion", () => {
   });
 });
 describe("USDm V3 output pools", () => {
+  const usdRate = { oracleAddress: diagnosticOracle, feedAddress: "0x0000000000000000000000000000000000001002" };
+  const euroPools = (): typeof config => ({ ...config, pools: [
+    { ...config.pools[0]!, counterAsset: { ...config.pools[0]!.counterAsset, assetId: "usdc-circle" } },
+    { ...config.pools[1]!, counterAsset: { ...config.pools[1]!.counterAsset, assetId: "eurc-circle", usdRate } },
+  ] });
+  it("values a euro output through its oracle feed and keeps each pool's capacity and fee", async () => {
+    setup({ usdOracle: address(diagnosticOracle), usdRate: diagnosticRate(0, true, 3n, 2n) });
+    const { redemption } = await fetchMeta(euroPools());
+    expect(redemption?.capacityUsd).toBeCloseTo(999.999999 * 2.5, 6);
+    expect(redemption).toMatchObject({
+      feeBps: 2,
+      basketWeights: [{ assetId: "usdc-circle", weight: expect.closeTo(0.4, 10) }, { assetId: "eurc-circle", weight: expect.closeTo(0.6, 10) }],
+      poolCapacities: [expect.objectContaining({ feeBps: 2 }), expect.objectContaining({ capacityUsd: expect.closeTo(1499.9999985, 6), feeBps: 2 })],
+    });
+  });
+  it.each([
+    { usdOracle: address(self), usdRate: diagnosticRate(0, true, 3n, 2n) },
+    { usdOracle: address(diagnosticOracle), usdRate: diagnosticRate(1, true, 3n, 2n) },
+  ])("withholds capacity when the output's USD rate is not the pool oracle's live rate (%#)", async (change) => {
+    setup(change);
+    await expect(fetchMeta(euroPools())).rejects.toThrow("output USD rate unavailable");
+  });
+
   it("sums distinct six-decimal outputs below inventory, checks both directions at one block", async () => {
     setup();
     const result = await fetchMeta(config);
@@ -226,14 +249,9 @@ describe("USDm V3 output pools", () => {
     await expect(fetchMeta({ ...config, pools: [pools[0], pools[0]] } as typeof config)).rejects.toThrow("duplicate");
     expect(pinnedBlockPlan).not.toHaveBeenCalled();
   });
-  it("rejects an actual quote above the output reserve", async () => {
+  it.each([["above the output reserve", [1_000_000_000n]], ["that fails on the final read", [999_999_999n, null]]])("rejects a quote %s", async (_case, quotes) => {
     setup();
-    vi.mocked(fetchOnchainUint256).mockResolvedValue(1_000_000_000n);
-    await expect(fetchMeta(config)).rejects.toThrow("quote");
-  });
-  it("rejects a failed final quote rather than admitting partial inventory", async () => {
-    setup();
-    vi.mocked(fetchOnchainUint256).mockResolvedValueOnce(999_999_999n).mockResolvedValueOnce(null);
+    for (const quote of quotes) vi.mocked(fetchOnchainUint256).mockResolvedValueOnce(quote);
     await expect(fetchMeta(config)).rejects.toThrow("quote");
   });
   it("retains a successful zero executable quote rather than treating it as unreadable", async () => {
@@ -287,7 +305,36 @@ describe("Mento Liquity branch guards", () => {
     vi.mocked(fetchOnchainRawCall).mockResolvedValue(shutdown);
     vi.mocked(fetchErc20TotalSupply).mockResolvedValue(1000n * 10n ** 18n);
     vi.mocked(fetchOnchainRateBps).mockResolvedValue(fee);
+    setupGate(redeemability(true));
   }
+  const redeemability = (open: boolean) => encodeAbiParameters(
+    [{ type: "uint256" }, { type: "uint256" }, { type: "bool" }], [1n, 1n, open]);
+  function setupGate(gate: `0x${string}`, tradingMode = 0) {
+    vi.mocked(fetchOnchainMulticall3).mockImplementation(async ({ calls }) => calls.map(({ label }) => label === "redeemability"
+      ? { label, success: gate.length > 10, returnData: gate }
+      : { label, success: true, returnData: label === "rate" ? diagnosticRate(tradingMode) : address(diagnosticOracle) }));
+  }
+  const gbpmAt = (date: string) => fetchMeta(liquity, weekendCtx({ ...fxWeekendBlock, timestamp: Date.parse(date) / 1_000 }), "gbpm-mento");
+  it.each([
+    ["2026-12-18T21:00:00Z", 50 * 3_600], ["2026-12-25T12:00:00Z", 59 * 3_600],
+  ])("dates GBPm capacity to the FX reopening at %s", async (date, settlementDelaySec) => {
+    setupLiquity();
+    setupGate("0xa407143a");
+    expect((await gbpmAt(date)).redemption).toMatchObject({
+      capacityRatioOfSupply: 0.5, capacityKind: "documented-bound", routeStatus: "open", settlementDelaySec,
+    });
+    setupGate("0xa407143a", 1);
+    expect((await gbpmAt(date)).redemption).toMatchObject({ capacityRatioOfSupply: 0, routeStatus: "degraded", settlementDelaySec: 0 });
+  });
+  it("rejects an unscheduled closure or unreadable gate and zeroes a branch that cannot redeem", async () => {
+    setupLiquity();
+    setupGate("0xa407143a");
+    await expect(gbpmAt("2026-12-18T20:59:00Z")).rejects.toBeInstanceOf(MentoFxMarketClosedError);
+    setupGate("0x4ac30c22");
+    await expect(gbpmAt("2026-12-18T21:00:00Z")).rejects.toThrow("redemption gate");
+    setupGate(redeemability(false));
+    expect((await gbpmAt("2026-12-18T12:00:00Z")).redemption).toMatchObject({ capacityRatioOfSupply: 0, routeStatus: "degraded" });
+  });
   it("binds debt, guard, supply and fee to the source block and clock", async () => {
     setupLiquity();
     const result = await fetchMeta(liquity);

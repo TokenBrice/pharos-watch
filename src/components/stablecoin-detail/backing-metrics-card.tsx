@@ -177,6 +177,9 @@ const UNKNOWN_LIVE_BASIS = "reported reserve ratio";
  * the label names the source of the figure, never a guessed denominator.
  */
 const REVIEWED_RATIO_BASIS = "as reviewed";
+/** A ratio below par that a review explains by the protocol's own holdings. */
+const OWN_HOLDINGS_RATIO_BASIS = "vs total supply, as reviewed";
+const OWN_HOLDINGS_HINT = "Total supply includes coins the protocol holds itself. Those need no backing, so this figure alone does not show a shortfall.";
 const BACKSTOP_LABEL = "Liquidation backstop";
 const BACKSTOP_HINT = "Capital committed to absorb liquidations.";
 const COLLATERAL_RATIO_NOTE_KEY = "metric:collateralizationRatio";
@@ -471,12 +474,14 @@ export function buildBackingMetricsView(input: BackingMetricsInput): BackingMetr
     };
     pool = [backstopCandidate, ...metrics.map(metricCandidate)];
   } else if (collateralization?.ratio != null) {
-    headline = { source: "reviewed-ratio", value: formatRatioPct(collateralization.ratio), basis: REVIEWED_RATIO_BASIS, hint: null };
-    coverage = coverageFor(collateralization.ratio);
+    const ownHoldings = collateralization.countsOwnHoldings === true;
+    const basis = ownHoldings ? OWN_HOLDINGS_RATIO_BASIS : REVIEWED_RATIO_BASIS;
+    headline = { source: "reviewed-ratio", value: formatRatioPct(collateralization.ratio), basis, hint: ownHoldings ? OWN_HOLDINGS_HINT : null };
+    coverage = ownHoldings ? null : coverageFor(collateralization.ratio);
     visual = {
       kind: "coverage-ratio",
       valuePct: collateralization.ratio * 100,
-      ariaLabel: `Collateral ratio, ${REVIEWED_RATIO_BASIS}`,
+      ariaLabel: `Collateral ratio, ${basis}`,
       threshold: markers.threshold,
       shutdown: markers.shutdown,
     };
@@ -579,7 +584,7 @@ export function buildBackingMetricsView(input: BackingMetricsInput): BackingMetr
     details.push({
       key: "liability-scope", label: "Liability perimeter",
       value: scope.includedChains.join(", "),
-      note: `Reviewed ${scope.reviewedAt}. Excluded: ${scope.excludedChains.map((row) => row.chain).join(", ") || "none"}. Unclassified: ${scope.unclassifiedChains.join(", ") || "none"}.`,
+      note: `Reviewed ${scope.reviewedAt}. Excluded: ${scope.excludedChains.map((row) => row.address ? `${row.chain} token ${row.address}` : row.chain).join(", ") || "none"}. Unclassified: ${scope.unclassifiedChains.join(", ") || "none"}.`,
     });
   }
   if (metadata?.reserveObservedAt != null || metadata?.supplyObservedAt) {
@@ -597,7 +602,7 @@ export function buildBackingMetricsView(input: BackingMetricsInput): BackingMetr
       key: "reviewed-ratio",
       label: "Reviewed collateral ratio",
       value: formatRatioPct(collateralization.ratio),
-      note: `Reviewed ${collateralization.reviewedAt}`,
+      note: `Reviewed ${collateralization.reviewedAt}${collateralization.countsOwnHoldings ? `. ${OWN_HOLDINGS_HINT}` : ""}`,
     });
   }
   if (liveBackstop != null && reviewedBackstop != null && collateralization != null) {
@@ -805,7 +810,7 @@ function BackingVisual({ view }: { view: BackingMetricsView }) {
           threshold={visual.threshold}
           shutdown={visual.shutdown}
           showValueLabel={false}
-          neutral={view.coverage?.neutral === true}
+          neutral={view.coverage?.neutral !== false}
         />
       ) : null}
       {visual?.kind === "share" ? (

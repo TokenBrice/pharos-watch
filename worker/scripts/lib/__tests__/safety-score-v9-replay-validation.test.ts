@@ -43,6 +43,13 @@ function localSnapshot() {
   return cachedLocalSnapshot;
 }
 
+const replayExpectations = (p: Readonly<candidate.SafetyScoreV9CandidatePipelineResult>) => ({
+  sourceRevision: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
+  policyId: p.candidateIdentity.policyId, policyDigest: p.candidateIdentity.policyDigest,
+  evaluationBuildDigest: p.candidateIdentity.evaluationBuildDigest, registrySnapshot: localSnapshot(),
+  publishedAtSec: p.candidate.publishedAtSec, transferMaterialityGeneration: null,
+});
+
 describe("permanent replay integrity", () => {
   // The native v4 contract is a shape contract — no legacy-only maps survive in
   // the artifact and the digest validates — so a documented cohort proves it.
@@ -123,12 +130,7 @@ describe("permanent replay integrity", () => {
     const artifact = buildSafetyScoreV9ReplayArtifact({ fixedInput, laneScreening, publishedAtSec: fixedInput.clockSec });
     expect(artifact.laneScreening).toEqual(laneScreening);
     const p = artifact.pipeline;
-    expect(() => reproduceSafetyScoreV9Replay(artifact, {
-      sourceRevision: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
-      policyId: p.candidateIdentity.policyId, policyDigest: p.candidateIdentity.policyDigest,
-      evaluationBuildDigest: p.candidateIdentity.evaluationBuildDigest, registrySnapshot: localSnapshot(),
-      publishedAtSec: p.candidate.publishedAtSec, transferMaterialityGeneration: null,
-    })).not.toThrow();
+    expect(() => reproduceSafetyScoreV9Replay(artifact, replayExpectations(p))).not.toThrow();
     expect(() => validateSafetyScoreV9ReplayIntegrity({
       ...artifact, laneScreening: { ...laneScreening, digest: "0".repeat(64) },
     })).toThrow("Replay lane screening digest mismatch");
@@ -137,15 +139,7 @@ describe("permanent replay integrity", () => {
   it("requires intended source, registry, clock and explicit enrichment for reproduction", () => {
     const artifact = fixture();
     const p = artifact.pipeline;
-    const context = {
-      sourceRevision: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
-      policyId: p.candidateIdentity.policyId,
-      policyDigest: p.candidateIdentity.policyDigest,
-      evaluationBuildDigest: p.candidateIdentity.evaluationBuildDigest,
-      registrySnapshot: localSnapshot(),
-      publishedAtSec: p.candidate.publishedAtSec,
-      transferMaterialityGeneration: null,
-    };
+    const context = replayExpectations(p);
     expect(() => reproduceSafetyScoreV9Replay(artifact, context)).not.toThrow();
     expect(() => reproduceSafetyScoreV9Replay(artifact, { ...context, sourceRevision: "a".repeat(40) })).toThrow("source revision");
     expect(() => reproduceSafetyScoreV9Replay(artifact, { ...context, policyDigest: "a".repeat(64) })).toThrow("intended policy/build/clock");

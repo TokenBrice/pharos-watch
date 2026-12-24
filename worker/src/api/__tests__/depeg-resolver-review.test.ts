@@ -8,7 +8,7 @@ import {
 } from "@shared/lib/methodology-versions/depeg-resolver";
 import { DdrrResponseSchema, DdrrResponseOpenApiSchema, type DdrrResponse, type DdrrRow } from "@shared/types/depeg-resolver-review";
 import { handleDepegResolverReview } from "../depeg-resolver-review";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { mockD1, type MockD1Database } from "@shared/test-utils/mock-d1";
 import { DDRR_SNAPSHOT_CACHE_GENERATION } from "../../lib/depeg-resolver-review-snapshot-cache";
 import { buildDdrrResponseEnvelope, buildEmptyDdrrSummary } from "../../lib/depeg-resolver-review-response";
 import { summarizeDdrrRows } from "@shared/lib/depeg-resolver-review";
@@ -106,6 +106,16 @@ function reviewDb(payload: { _meta: { computedAt: number } }, updatedAt = payloa
   return mockD1([queryRows("FROM cache WHERE key = ?", [{ key: "depeg-resolver-review:snapshot", updated_at: updatedAt, value }])]);
 }
 
+async function expectDegradedReview(db: MockD1Database) {
+  const res = await handleDepegResolverReview(db);
+  const body = await readJsonResponse<DdrrResponse>(res, 200);
+
+  expectNoStore(res);
+  expect(res.headers.get("X-Data-Freshness")).toBe("unknown");
+  expect(body._meta.degraded).toBe(true);
+  return body;
+}
+
 describe("handleDepegResolverReview", () => {
   it.each([-1, 0, 1])("retains current snapshot reviews at expiry offset %s", async (offset) => {
     const row: DdrrRow = {
@@ -145,12 +155,7 @@ describe("handleDepegResolverReview", () => {
     const payload = snapshot(1_998_000, 1_999_000);
     const db = reviewDb(payload);
 
-    const res = await handleDepegResolverReview(db);
-    const body = await readJsonResponse<DdrrResponse>(res, 200);
-
-    expectNoStore(res);
-    expect(res.headers.get("X-Data-Freshness")).toBe("unknown");
-    expect(body._meta.degraded).toBe(true);
+    const body = await expectDegradedReview(db);
     expect(["invalid-payload", "reviewer-version-mismatch"]).toContain(body._meta.degradedReason);
     expect(body._meta.reviewerVersion).toBe(DDRR_REVIEWER_VERSION);
     expect(body.summary.headline.recoveryLikelihoodAccuracyPct).toBeNull();
@@ -163,12 +168,7 @@ describe("handleDepegResolverReview", () => {
     vi.setSystemTime(2_000_000 * 1000);
     const db = mockD1([queryRows("FROM cache WHERE key = ?")]);
 
-    const res = await handleDepegResolverReview(db);
-    const body = await readJsonResponse<DdrrResponse>(res, 200);
-
-    expectNoStore(res);
-    expect(res.headers.get("X-Data-Freshness")).toBe("unknown");
-    expect(body._meta.degraded).toBe(true);
+    const body = await expectDegradedReview(db);
     expect(body._meta.degradedReason).toBe("missing-cache");
     expect(body.summary).not.toHaveProperty("byStablecoin");
     expect(DdrrResponseSchema.safeParse(body).success).toBe(true);
@@ -184,12 +184,7 @@ describe("handleDepegResolverReview", () => {
     const payload = snapshot(2_000_000, 2_000_600);
     const db = reviewDb(payload, 2_000_120);
 
-    const res = await handleDepegResolverReview(db);
-    const body = await readJsonResponse<DdrrResponse>(res, 200);
-
-    expectNoStore(res);
-    expect(res.headers.get("X-Data-Freshness")).toBe("unknown");
-    expect(body._meta.degraded).toBe(true);
+    const body = await expectDegradedReview(db);
     // The rejected cache clock is named with the shared freshness vocabulary
     // (future- vs invalid-timestamp), never collapsed into "missing-cache".
     expect(body._meta.degradedReason).toBe("future-timestamp");

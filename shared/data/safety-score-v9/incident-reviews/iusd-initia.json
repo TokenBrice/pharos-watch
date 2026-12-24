@@ -62,8 +62,9 @@
         "category": "reserve",
         "blocker": "active-material-incident"
       },
-      "reviewedAt": "2026-12-23",
-      "reviewer": "Pharos iUSD incident review 2026-12-23",
+      "realizedHolderLossPct": 99.95,
+      "reviewedAt": "2026-12-24",
+      "reviewer": "Pharos iUSD incident review 2026-12-24 (re-review on an Initia restart, a vault refill or a compensation plan)",
       "primarySources": [
         {
           "label": "Initia: December 16 halt and MoveVM vulnerability statement",
@@ -74,13 +75,18 @@
           "label": "Initia RPC: halt block 24692814",
           "url": "https://rpc.initia.xyz/block?height=24692814",
           "publishedAt": "2026-12-16"
+        },
+        {
+          "label": "Initia RPC: block 24692570, the last block before the drain",
+          "url": "https://rpc.initia.xyz/block?height=24692570",
+          "publishedAt": "2026-12-16"
         }
       ],
-      "finding": "On December 16, 2026 an exploit moved 1,449,025 USDC.inj out of the iUSD vault at Initia block 24,692,571, and the chain halted at block 24,692,814. At the halt block the vault held 589.999349 USDC.inj against 1,449,615.039066 iUSD, about 0.04% coverage. Initia says an attacker used a MoveVM vulnerability to impersonate addresses. This is a loss of vault collateral and a halt of redemption. The evidence does not show a compromised vault admin key, and no holder loss percentage has been published.",
+      "finding": "On December 16, 2026 an exploit moved 1,449,025 USDC.inj out of the iUSD vault at Initia block 24,692,571, and the chain halted at block 24,692,814. At the halt block the vault held 589.999349 USDC.inj against 1,449,615.039066 iUSD, about 0.04% coverage. Initia says an attacker used a MoveVM vulnerability to impersonate addresses. This is a loss of vault collateral and a halt of redemption. The evidence does not show a compromised vault admin key. At block 24,692,570, just before the drain, the vault held 1,449,025.039717 USDC.inj for the same amount of iUSD, so every iUSD was fully backed. The halt-block balance covers 0.0407% of supply, a loss of at least 99.95% of the backing of each iUSD before any recovery. Pharos calculated this percentage from the vault balance and the token supply, read from Initia's node and Polkachu's node on December 24. Initia has not published a holder loss figure.",
       "remediation": {
         "state": "in-progress",
-        "lastVerifiedAt": "2026-12-23",
-        "summary": "On December 23, 2026 two Initia nodes still reported halt block 24,692,814 as the latest block. The reviewed statement gives no restart date, refill of the vault or compensation plan.",
+        "lastVerifiedAt": "2026-12-24",
+        "summary": "On December 24, 2026 two Initia nodes still reported halt block 24,692,814 as the latest block. The reviewed statement gives no restart date, refill of the vault or compensation plan.",
         "sources": [
           {
             "label": "Initia: December 16 halt and MoveVM vulnerability statement",
@@ -90,7 +96,7 @@
           {
             "label": "Polkachu: Initia node status",
             "url": "https://initia-rpc.polkachu.com/status",
-            "publishedAt": "2026-12-23"
+            "publishedAt": "2026-12-24"
           }
         ]
       }

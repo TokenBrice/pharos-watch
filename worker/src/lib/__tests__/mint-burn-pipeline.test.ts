@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { URL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { REVIEWED_ONCHAIN_SUPPLY_PLANS } from "@shared/lib/onchain-supply-probe";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { syncMintBurnConfig } from "../../cron/mint-burn/sync-config";
 import { mintBurnAlchemyEndpoint } from "../mint-burn-pipeline/rpc";
@@ -95,6 +96,29 @@ const bridgeConfig = makeMintBurnConfig({
     tokenAddress: "0xdac17f958d2ee523a2206206994597c13d831ec7" },
 });
 const rpc = [mintBurnAlchemyEndpoint("https://rpc.invalid")];
+
+const hourlyRow = (count: number, mintUsd: number, burnUsd: number, netUsd: number) => ({
+  stablecoin_id: "usdt-tether",
+  chain_id: "ethereum",
+  hour_ts: 3600,
+  mint_count: count,
+  burn_count: 1,
+  mint_unpriced_event_count: 0,
+  burn_unpriced_event_count: 0,
+  mint_unresolved_event_count: count,
+  burn_unresolved_event_count: count,
+  mint_volume_usd: mintUsd,
+  burn_volume_usd: burnUsd,
+  net_flow_usd: netUsd,
+});
+
+const classifyRows = (rows: MintBurnRow[]) => classifyBridgeBurnRows(
+  rows,
+  bridgeConfig,
+  rpc,
+  { count: 0, limit: 200 },
+  new Map(),
+);
 
 describe("mint-burn shared pipeline modules", () => {
   beforeEach(() => {
@@ -223,13 +247,7 @@ describe("mint-burn shared pipeline modules", () => {
       makeRow({ id: "burn-effective", direction: "burn", tx_hash: "0xeffective" }),
     ];
 
-    const counters = await classifyBridgeBurnRows(
-      rows,
-      bridgeConfig,
-      rpc,
-      { count: 0, limit: 200 },
-      new Map(),
-    );
+    const counters = await classifyRows(rows);
 
     expect(counters).toEqual({
       effectiveBurns: 1,
@@ -358,13 +376,7 @@ describe("mint-burn shared pipeline modules", () => {
       makeRow({ id: `burn-${index}`, direction: "burn", tx_hash: `0xtx-${index}` }),
     );
 
-    await classifyBridgeBurnRows(
-      rows,
-      bridgeConfig,
-      rpc,
-      { count: 0, limit: 200 },
-      new Map(),
-    );
+    await classifyRows(rows);
 
     // Four 20-tx batches, bounded by TX_CONTEXT_BATCH_CONCURRENCY in classification.ts.
     expect(peak).toBe(3);
@@ -379,13 +391,7 @@ describe("mint-burn shared pipeline modules", () => {
       makeRow({ id: "burn-bridge", direction: "burn", tx_hash: "0xbridge-burn" }),
     ];
 
-    const counters = await classifyBridgeBurnRows(
-      rows,
-      bridgeConfig,
-      rpc,
-      { count: 0, limit: 200 },
-      new Map(),
-    );
+    const counters = await classifyRows(rows);
 
     expect(counters.txContextShortfalls).toBe(2);
     expect(counters.deferredTxHashes).toEqual(["0xbridge-mint", "0xbridge-burn"]);
@@ -430,13 +436,7 @@ describe("mint-burn shared pipeline modules", () => {
       makeRow({ id: "burn-valid", direction: "burn", tx_hash: "0xeffective" }),
     ];
 
-    const counters = await classifyBridgeBurnRows(
-      rows,
-      bridgeConfig,
-      rpc,
-      { count: 0, limit: 200 },
-      new Map(),
-    );
+    const counters = await classifyRows(rows);
 
     expect(counters).toMatchObject({
       effectiveBurns: 1,
@@ -534,20 +534,7 @@ describe("mint-burn shared pipeline modules", () => {
     await insertMintBurnRows(db, rows);
     await recalcAffectedHours(db, collectAffectedHours(rows));
 
-    expect(sqlite.prepare("SELECT * FROM mint_burn_hourly").get()).toEqual({
-      stablecoin_id: "usdt-tether",
-      chain_id: "ethereum",
-      hour_ts: 3600,
-      mint_count: 1,
-      burn_count: 1,
-      mint_unpriced_event_count: 0,
-      burn_unpriced_event_count: 0,
-      mint_unresolved_event_count: 1,
-      burn_unresolved_event_count: 1,
-      mint_volume_usd: 100,
-      burn_volume_usd: 25,
-      net_flow_usd: 75,
-    });
+    expect(sqlite.prepare("SELECT * FROM mint_burn_hourly").get()).toEqual(hourlyRow(1, 100, 25, 75));
   });
 
   it("keeps a tagged atomic roundtrip when a later scan re-observes only its burn", async () => {
@@ -628,20 +615,7 @@ describe("mint-burn shared pipeline modules", () => {
 
     await insertMintBurnRows(db, [burnRow]);
     await recalcAffectedHours(db, collectAffectedHours([burnRow]));
-    expect(sqlite.prepare("SELECT * FROM mint_burn_hourly").get()).toEqual({
-      stablecoin_id: "usdt-tether",
-      chain_id: "ethereum",
-      hour_ts: 3600,
-      mint_count: 0,
-      burn_count: 1,
-      mint_unpriced_event_count: 0,
-      burn_unpriced_event_count: 0,
-      mint_unresolved_event_count: 0,
-      burn_unresolved_event_count: 0,
-      mint_volume_usd: 0,
-      burn_volume_usd: 125,
-      net_flow_usd: -125,
-    });
+    expect(sqlite.prepare("SELECT * FROM mint_burn_hourly").get()).toEqual(hourlyRow(0, 0, 125, -125));
 
     sqlite.exec("DELETE FROM mint_burn_events");
     await recalcAffectedHours(db, collectAffectedHours([burnRow]));
@@ -747,13 +721,15 @@ describe("mint-burn shared pipeline modules", () => {
     const wrongChain = makeRow({ ...base, chain_id: "arbitrum", counterparty: mint.counterparty });
     const wrongCoin = makeRow({ counterparty: mint.counterparty });
     const missingCounterparty = makeRow({ ...base });
+    // apxUSD's Safe opted in. Ondo's Safe leaves USDon's supply only, so its flows still count.
+    const [apxusd, usdon] = ["apxusd-apyx", "usdon-ondo"].map((stablecoin_id) => makeRow({ stablecoin_id, chain_id: "ethereum",
+      counterparty: REVIEWED_ONCHAIN_SUPPLY_PLANS[stablecoin_id].aggregateContracts![0].excludedHolders![0] }));
 
-    applySupplyExcludedProtocolInternalFlows([mint, burn, holder, wrongChain, wrongCoin, missingCounterparty]);
+    applySupplyExcludedProtocolInternalFlows([mint, burn, holder, wrongChain, wrongCoin, missingCounterparty, apxusd, usdon]);
 
-    expect([mint, burn].map((row) => row.flow_type)).toEqual(["protocol_internal", "protocol_internal"]);
+    expect([mint, burn, apxusd].map((row) => row.flow_type)).toEqual(Array(3).fill("protocol_internal"));
     expect(burn.burn_type).toBe("effective_burn");
-    expect([holder, wrongChain, wrongCoin, missingCounterparty].map((row) => row.flow_type))
-      .toEqual(["standard", "standard", "standard", "standard"]);
+    expect([holder, wrongChain, wrongCoin, missingCounterparty, usdon].map((row) => row.flow_type)).toEqual(Array(5).fill("standard"));
   });
 
   it("replays stored PegKeeper mints and burns out of hourly aggregates without removing ledger rows", async () => {

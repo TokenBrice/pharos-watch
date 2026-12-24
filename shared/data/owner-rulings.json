@@ -89,6 +89,87 @@
         "docs/yield-intelligence.md"
       ],
       "origin": "Calculated-numbers run instruction, 2026-12-23"
+    },
+    {
+      "id": "DEC-20261224-1",
+      "date": "2026-12-24",
+      "domain": "pricing-and-coverage",
+      "question": "How are the smaller open price, evidence, coverage and listing questions of the 2026-12-24 issue pass settled?",
+      "decision": "USDN (SMARDEX) keeps the CoinMarketCap price and shows no price when that is more than 5% from $1. SoFiUSD stays hand-reviewed, because SoFi's attestation index refuses automated readers. ONED keeps its weak-evidence label until Coinbase publishes a signed statement on the allocation and on other claims. XAUH, GDLR, SDLR, tMXN, tBRL, invUSD and bnbUSD stay without mint/burn data until a new look in late February 2027. Token copies that the issuer does not publish, or that nobody can identify yet, are not listed: USDx and sUSDx on X Layer, PGOLD on Berachain, strUSD and trUSD on Canton. This id also covers other answers of the same day. This row records only those that bind these files.",
+      "bindsTo": [
+        "docs/process/pricing-pipeline-appendix.md",
+        "docs/mint-burn-flows.md",
+        "docs/process/live-reserves-appendix.md"
+      ],
+      "origin": "#2261, #2726, #2734, #2421, #2817"
+    },
+    {
+      "id": "DEC-20261224-2",
+      "date": "2026-12-24",
+      "domain": "failure-scenarios",
+      "question": "Does the owner approve the corrected crvUSD failure scenario, exactly as written?",
+      "decision": "Approve crvusd-curve content 88c996b4cb28c0f2cb650da23ef2a40c9541972bce42caf1476eed7f602ce18b.",
+      "bindsTo": [
+        "data/failure-scenarios.json"
+      ],
+      "origin": "#2815. This id also covers other answers of the same day; this row records the scenario approval only."
+    },
+    {
+      "id": "DEC-20261224-3",
+      "date": "2026-12-24",
+      "domain": "scores-and-supply",
+      "question": "Which score moves and supply counts of the 2026-12-24 issue pass does the owner accept in the third round?",
+      "decision": "Accept PAXG 80 A- to 78 B+, USDG 81 to 80, USDP 75 to 76, ftUSD 62 to 61, UTY 53 to 51, infiniFi iUSD 56 to 57 and siUSD 46 to 47. Release MONEY 59 C to 54 C-. Count only the collateral that backs USDV, 55 C to 54 C-. Rate GBPm's safety pool weak like JPYm's; it stays 61 C+. WEUSD keeps its price until a missing price can no longer raise a score, and stays 37 F. GGBR's supply leaves out the issuer treasury and the loss reserve, about 18.0 million remain. IDRX lists and counts its retired Solana token, which the issuer still redeems. apxUSD mints into and burns from Apyx's own Safe stop counting in Mint/Burn flows.",
+      "bindsTo": [
+        "docs/process/supply-snapshot-appendix.md",
+        "docs/mint-burn-flows.md",
+        "shared/data/safety-score-v9/mechanism-review-overlays/gbpm-mento.json",
+        "shared/data/stablecoins/domains/reserves/usdv-delpho.json"
+      ],
+      "origin": "#2813, #2814, #2816"
+    },
+    {
+      "id": "DEC-20261224-4",
+      "date": "2026-12-24",
+      "domain": "scores-and-supply",
+      "question": "How are the last open score, supply and history questions of the 2026-12-24 issue pass settled?",
+      "decision": "Count the shortfall of MUSD (Mezo), about 773,000 of the 4.80 million held outside the protocol: 47 D to 44 D. MYRC wallet 0xce9370cfd7ebc429280d00c226b04593ba512377 counts as Blox's own, so the supply goes from about 6.37 to 2.27 million. Accept XAUm 51 to 54 C- and AUDX 57 to 58 C. The xDAI history is repaired after the release and before the switch to the native coin, which moves xDAI 59 to 58, sDAI (Gnosis) 56 to 55 and BREAD 54 to 53.",
+      "bindsTo": [
+        "docs/process/supply-snapshot-appendix.md",
+        "shared/data/safety-score-v9/mechanism-review-overlays/meusd-mezo.json",
+        "shared/lib/onchain-supply-probe.ts"
+      ],
+      "origin": "#2785, #2813, #2814, #2823"
+    },
+    {
+      "id": "DEC-20261224-5",
+      "date": "2026-12-24",
+      "domain": "scores-supply-and-prices",
+      "question": "How are the open questions on iUSD (Initia), missing prices, missing chains and old assurance reports settled?",
+      "decision": "Accept iUSD (Initia) 41 D to 39 F from its recorded loss. Record until 2027-01-07 that IDRT has no usable price. eUSD (Own) leaves the active list in a later release. Add the chains that DefiLlama does not list: wARS about +6.6%, frxUSD +3.8% and USDm +0.9%. An assurance report that reads as weak keeps that weak reading after its 100-day limit; no score changes today.",
+      "bindsTo": [
+        "docs/process/supply-snapshot-appendix.md",
+        "worker/src/lib/safety-score-v9/extension-mechanism.ts",
+        "worker/src/lib/stablecoin-publication-reviews.ts"
+      ],
+      "origin": "#2705, #2785, #2792, #2813, #2815"
+    },
+    {
+      "id": "DEC-20261224-6",
+      "date": "2026-12-24",
+      "domain": "scores-notices-and-events",
+      "question": "Are the combined end values, the new page notices and the USDR depeg event of the 2026-12-24 issue pass accepted?",
+      "decision": "Accept the end values where two rulings add up: frxUSD 59 to 58 C, USDso and USSD 57 to 56 C, UTY 53 to 50 C-. Publish the notices on TUSD (issuer reports holding 412.6 of 494.5 million), MUSD (one 3-of-4 multisig holds about 2.98 million, about 63%) and MAI (supply feed last updated on 2026-08-10). USDP's notice says that holders on BNB Chain may have no way to redeem, and sUSDx says that cancelling a redemption is open again. Keep USDR (RISE) depeg event 91037 and mark it as caused by the Pharos price source.",
+      "bindsTo": [
+        "data/ai-summaries.json",
+        "shared/data/stablecoins/coins/mai-qidao.json",
+        "shared/data/stablecoins/coins/meusd-mezo.json",
+        "shared/data/stablecoins/coins/susdx-axis.json",
+        "shared/data/stablecoins/coins/tusd-trueusd.json",
+        "shared/data/stablecoins/coins/usdp-paxos.json",
+        "worker/src/lib/canary-checks-depeg.ts"
+      ],
+      "origin": "#2739, #2788, #2813, #2816"
     }
   ]
 }

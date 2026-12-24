@@ -22,7 +22,7 @@ import { useMarketDataChartFrame } from "@/components/chart-primitives/use-marke
 import { relativeChangeRatio, ratioToPercentage } from "@shared/lib/stats";
 import { DAY_MS } from "@shared/lib/time-constants";
 import { classifySupplyCoverage } from "@shared/lib/supply-provenance";
-import { isAmbiguousSupplyPerimeterDay, isEarlierSupplyPerimeter } from "@shared/lib/supply-perimeter-changes";
+import { isAmbiguousSupplyPerimeterDay, isSameSupplyPerimeter } from "@shared/lib/supply-perimeter-changes";
 
 const MCAP_TABLE_COLUMNS: ChartDataTableColumn<{ ts: number; mcap: number }>[] = [
   { id: "date", label: "Date", format: (row) => formatChartDate(row.ts, "short-year") },
@@ -213,7 +213,7 @@ function McapChartBody({
     const delta = prev && last.ts - prev.ts === DAY_MS && !last.partial && !prev.partial
       && !isAmbiguousSupplyPerimeterDay(stablecoinId, prev.ts / 1000)
       && !isAmbiguousSupplyPerimeterDay(stablecoinId, last.ts / 1000)
-      && isEarlierSupplyPerimeter(stablecoinId, prev.ts / 1000) === isEarlierSupplyPerimeter(stablecoinId, last.ts / 1000)
+      && isSameSupplyPerimeter(stablecoinId, prev.ts / 1000, last.ts / 1000)
       ? relativeChangeRatio(last.mcap, prev.mcap)
       : null;
     return {

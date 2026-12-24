@@ -3,13 +3,13 @@
   "product": "CADD",
   "profile": "cadd-v1",
   "officialIndexUrl": "https://tetradg.com/cadd-reserve-attestations/",
-  "reportUrl": "https://drive.google.com/uc?export=download&id=1hfMxJ8EKihV395bAgHhZYtxhFvQ3oDwr&name=attestation.pdf",
-  "reportSha256": "d995423b17518d590f92fd15f29a3516f2ba30d7256509d2fbb1490af2adea05",
-  "reportByteLength": 198763,
-  "reportDate": "2026-10-30",
-  "reportAsOf": "2026-10-30T23:59:00Z",
+  "reportUrl": "https://drive.google.com/uc?export=download&id=1SlpsXru5rr0ZVU5RRMJGDWGhxS0KDb_o&name=attestation.pdf",
+  "reportSha256": "fdcdbf746c9fad3d4100a0019e1e4d2b25ce2300cbc79601da599bef04d301b3",
+  "reportByteLength": 223340,
+  "reportDate": "2026-11-30",
+  "reportAsOf": "2026-11-30T23:59:00Z",
   "reportTimeZone": "UTC (as printed in the report)",
-  "reportIssuedAt": "2026-11-20T23:59:00Z",
+  "reportIssuedAt": "2026-12-17T23:59:00Z",
   "attestor": "Baker Tilly WM LLP",
   "engagement": "Independent reasonable assurance engagement under Canadian Standard on Assurance Engagements (CSAE) 3000",
   "conclusion": "unmodified",
@@ -18,23 +18,23 @@
     {
       "code": "cad-cash",
       "label": "Canadian Dollar Cash",
-      "amount": "2114306.37"
+      "amount": "18949749.55"
     }
   ],
   "liabilities": [
     {
       "code": "base-solana-arc-tempo-ethereum",
       "label": "CADD in Circulation (Base, Solana, Arc, Tempo and Ethereum supply net of exclusions defined in the report)",
-      "amount": "2103529.34"
+      "amount": "18938972.52"
     }
   ],
-  "reportedAssetTotal": "2114306.37",
-  "computedAssetTotal": "2114306.37",
-  "reportedLiabilityTotal": "2103529.34",
+  "reportedAssetTotal": "18949749.55",
+  "computedAssetTotal": "18949749.55",
+  "reportedLiabilityTotal": "18938972.52",
   "extraction": {
     "tool": "Poppler pdftotext -layout",
-    "parserVersion": "26.11.0",
-    "normalizedTextSha256": "caf8dfddd09ecd495c309960b8ece2fa8fb14285166a9b6efaf0b2d620bba642",
+    "parserVersion": "26.12.0",
+    "normalizedTextSha256": "d3861bc17fec5b6e1adcaab101e0430e47b3d48058ec2415e3510a752c6dd4d6",
     "pageCount": 5
   },
   "assuranceTier": "independent-assurance"

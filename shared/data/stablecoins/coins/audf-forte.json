@@ -22,21 +22,21 @@
     "cadence": "monthly",
     "attestorJurisdiction": "Australia",
     "latestReport": {
-      "periodEnd": "2026-09-30",
-      "publishedAt": "2026-10-14",
+      "periodEnd": "2026-11-30",
+      "publishedAt": "2026-12-10",
       "publishedAtBasis": "signed-date-standin",
       "assuranceMethod": "examination",
       "scope": "assets-only",
       "liabilityReconciliation": "none",
-      "reviewer": "Pharos W0 renewal review 2026-10-29 (R-COMP-8)",
+      "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
       "confidence": "verified",
       "sources": [
         {
-          "label": "AUDF Reserves Report and Horizon Nexus ASAE 3000 reasonable-assurance report (30 September 2026 reserve date; assurance report signed 14 October 2026)",
-          "url": "https://www.forteaud.com/api/documents/view/audf-reserves-report-september-2026"
+          "label": "AUDF Reserves Report and Horizon Nexus ASAE 3000 reasonable-assurance report (30 November 2026 reserve date; assurance report signed 10 December 2026)",
+          "url": "https://www.forteaud.com/api/documents/view/audf-reserves-report-november-2026"
         },
         {
-          "label": "Forte AUD transparency page (retrieved 2026-10-29)",
+          "label": "Forte AUD transparency page (retrieved 2026-12-24)",
           "url": "https://www.forteaud.com/transparency"
         }
       ]

@@ -135,13 +135,13 @@
         "signerCount": 7,
         "modulesOrGuardsStatus": "not-applicable",
         "timelockDelaySec": 7200,
-        "observedAt": "2026-11-22",
-        "observedBlock": 472602264,
+        "observedAt": "2026-12-24",
+        "observedBlock": 485385067,
         "executionScope": {
           "controllerDeployment": "solana:9ECeczLtFZDYE3NX6G7uNw5BUGjoJAu1kFyEihA5hMaM",
-          "reviewedAt": "2026-11-22",
-          "observedAt": "2026-11-22",
-          "expiresAt": "2026-12-22",
+          "reviewedAt": "2026-12-24",
+          "observedAt": "2026-12-24",
+          "expiresAt": "2027-01-23",
           "confidence": "partial",
           "sources": [
             {
@@ -149,7 +149,7 @@
               "url": "https://verify.osec.io/job/80f5742f-fdcb-4a6d-b8b4-aa6aeda0d824"
             },
             {
-              "label": "Current exact GM executable/source match",
+              "label": "Global Markets executable matches the verified build of commit 2fd4d437 (OtterSec, 2026-12-15)",
               "url": "https://verify.osec.io/status/XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm"
             },
             {
@@ -157,27 +157,23 @@
               "url": "https://github.com/Squads-Protocol/v4/tree/2a47b4cc76068fb8accec3d5a599e6020c50f796/programs/squads_multisig_program/src"
             },
             {
-              "label": "Exact archive slot459474170; current finalized discovery censuses retained separately",
-              "url": "https://solana-mainnet.g.alchemy.com/v2/"
-            },
-            {
-              "label": "Pinned Solana slot 472602264 (2026-11-22T16:08:27.000Z, blockhash BsXh74skDrSqwzgUUYtMPiRe3vLAp23m53ijJB7791f5): Global Markets ProgramData lastDeploySlot 458991585, GM/Squads v4 ELF SHA-256, 4-of-7 multisig (timeLock 7200, configAuthority none, txIndex 82, stale 67), and mint authorities unchanged",
-              "url": "https://solana-mainnet.g.alchemy.com/v2/"
+              "label": "Solana slot 485385067, 2026-12-24T11:40:45Z, two RPC operators: Squads multisig, Global Markets and Squads program data, token mint authorities; proposals 1 to 98 and all 21 configuration transactions read from one operator",
+              "url": "https://solscan.io/block/485385067"
             }
           ],
           "pin": {
-            "position": "472602264",
-            "hash": "BsXh74skDrSqwzgUUYtMPiRe3vLAp23m53ijJB7791f5",
-            "runtimeIdentity": "squads-v4:sha256:d48660833989ecea3145ff726164fe640bd90696f03ce00dfd0cda258cbf2fac;gm:sha256:dc49355e579318b7e33e1ded2bec04a22853177a5acecd35fdd304d9b2b22ec8;vault:0",
+            "position": "485385067",
+            "hash": "2v7ceRXbYPR6bsHUxLzwcqHUouwySWGAKr8BJRW2enY6",
+            "runtimeIdentity": "squads-v4:sha256:d48660833989ecea3145ff726164fe640bd90696f03ce00dfd0cda258cbf2fac;gm:sha256:c16e8dafacbefcfaa5c6572570940c3a34be4341a565f21413fd473dcf5ce54d;vault:0",
             "signerIdentity": "multisig:EfMUASGwCsPBafiPi8rwdZfUJSUt7pxAoxayR39PVpMr:4-of-7:permissions=7:timelockSec=7200:configAuthority=none"
           },
           "observedState": {
-            "position": "472602264",
-            "hash": "BsXh74skDrSqwzgUUYtMPiRe3vLAp23m53ijJB7791f5",
-            "runtimeIdentity": "squads-v4:sha256:d48660833989ecea3145ff726164fe640bd90696f03ce00dfd0cda258cbf2fac;gm:sha256:dc49355e579318b7e33e1ded2bec04a22853177a5acecd35fdd304d9b2b22ec8;vault:0",
+            "position": "485385067",
+            "hash": "2v7ceRXbYPR6bsHUxLzwcqHUouwySWGAKr8BJRW2enY6",
+            "runtimeIdentity": "squads-v4:sha256:d48660833989ecea3145ff726164fe640bd90696f03ce00dfd0cda258cbf2fac;gm:sha256:c16e8dafacbefcfaa5c6572570940c3a34be4341a565f21413fd473dcf5ce54d;vault:0",
             "signerIdentity": "multisig:EfMUASGwCsPBafiPi8rwdZfUJSUt7pxAoxayR39PVpMr:4-of-7:permissions=7:timelockSec=7200:configAuthority=none"
           },
-          "reviewer": "Pharos #945 Wave B renewal 2026-11-22",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "inventory": "partial",
           "closure": {
             "entrypoints": true,
@@ -286,7 +282,7 @@
         "failureDomainKeys": [
           "contract:solana:9ECeczLtFZDYE3NX6G7uNw5BUGjoJAu1kFyEihA5hMaM"
         ],
-        "evidence": "Historical slot453074463, vault0 derivation and prior GM execution transaction remain retained without renewal. New exact archive slot459474170 (2026-10-21T03:10:44Z; hash2m9schg65a7aBNYZnF1Ev4YXChmwE6MXTpJp2wdkbqpE) binds current IAUon mint, GM/Squads binaries and 4-of-7/mask7/zero-config-authority/7200-second topology. Current ELF matches completed source builds and exact verification-PDA parameters; Squads is immutable, with vendor requester trusted:false separately disclosed. Finalized context census152/SpendingLimits0 was followed by exact archive of all76 proposals. Stale Approved ConfigTx3 is barred; Approved VaultTx35 is fixed revoke_role(AdminRoleOndoSanityCheck), with its role PDA currently null but possible authorized recreation retained. Future arbitrary CPI, reconfiguration and GM upgrades remain reachable. Partial scope leaves mutableTargets and complete liability inventory unresolved; current conservative-maximal downstream-domain support is EVM-only. Human key custody/independence remains unknown. Original pins, review starts and economic-posture fields are unchanged. Re-read 2026-11-22 at pinned Solana slot 472602264 (blockhash BsXh74skDrSqwzgUUYtMPiRe3vLAp23m53ijJB7791f5, 2026-11-22T16:08:27.000Z, https://solana-mainnet.g.alchemy.com/v2/): Global Markets ProgramData lastDeploySlot 458991585, GM and immutable Squads v4 ELF SHA-256 unchanged, Squads multisig EfMUASGwCsPBafiPi8rwdZfUJSUt7pxAoxayR39PVpMr 4-of-7 permissions=7 timeLock=7200 configAuthority=none unchanged (txIndex 82, stale 67), mint authorities and paused=false unchanged.",
+        "evidence": "Read 2026-12-24 at finalized Solana slot 485385067 (blockhash 2v7ceRXbYPR6bsHUxLzwcqHUouwySWGAKr8BJRW2enY6, 2026-12-24T11:40:45Z) on two RPC operators. The multisig still needs 4 of 7 signers and waits 7,200 seconds, has no separate configuration authority, and every signer has full permissions. Two signers were replaced in December: transactions 94 and 95 added 47xdpcXWuhdLZPASRaxaKFcx4bQDxbkez6hoPha58CkV and removed EgKrikyPT56NzRJDeNAZSMStfK7LJRe8fFRCopCBUcrY; transactions 96 and 97 added HNfB99tw8qnzTxX6GEybAr9WK6Aza5Gdt12zjZtgTBfw and removed FGb3upaQC5sRuTnEHRMbpmkkUGiqat9wPVDVnKvSeZvb. The Global Markets program was upgraded (last deploy slot 481617645, before 458991585). Its new bytes, SHA-256 c16e8dafacbefcfaa5c6572570940c3a34be4341a565f21413fd473dcf5ce54d, match the OtterSec verified build of commit 2fd4d437d2f2e6ae9bf45c270da69cb66344c204; the source changes were not reviewed. The Squads program is unchanged and immutable. Approved transaction 35 is still not executed. The mint authorities are unchanged and the token is not paused. The scope stays partial. Earlier reads: Historical slot453074463, vault0 derivation and prior GM execution transaction remain retained without renewal. New exact archive slot459474170 (2026-10-21T03:10:44Z; hash2m9schg65a7aBNYZnF1Ev4YXChmwE6MXTpJp2wdkbqpE) binds current IAUon mint, GM/Squads binaries and 4-of-7/mask7/zero-config-authority/7200-second topology. Current ELF matches completed source builds and exact verification-PDA parameters; Squads is immutable, with vendor requester trusted:false separately disclosed. Finalized context census152/SpendingLimits0 was followed by exact archive of all76 proposals. Stale Approved ConfigTx3 is barred; Approved VaultTx35 is fixed revoke_role(AdminRoleOndoSanityCheck), with its role PDA currently null but possible authorized recreation retained. Future arbitrary CPI, reconfiguration and GM upgrades remain reachable. Partial scope leaves mutableTargets and complete liability inventory unresolved; current conservative-maximal downstream-domain support is EVM-only. Human key custody/independence remains unknown. Original pins, review starts and economic-posture fields are unchanged. Re-read 2026-11-22 at pinned Solana slot 472602264 (blockhash BsXh74skDrSqwzgUUYtMPiRe3vLAp23m53ijJB7791f5, 2026-11-22T16:08:27.000Z, https://solana-mainnet.g.alchemy.com/v2/): Global Markets ProgramData lastDeploySlot 458991585, GM and immutable Squads v4 ELF SHA-256 unchanged, Squads multisig EfMUASGwCsPBafiPi8rwdZfUJSUt7pxAoxayR39PVpMr 4-of-7 permissions=7 timeLock=7200 configAuthority=none unchanged (txIndex 82, stale 67), mint authorities and paused=false unchanged.",
         "sources": [
           {
             "label": "Ondo GM Solana program",

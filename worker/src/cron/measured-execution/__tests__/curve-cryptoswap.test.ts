@@ -145,6 +145,20 @@ function alchemyOnlyRpcs() {
   return chainRpcs;
 }
 
+const verifiedOnChainState = (policy: CurveCryptoSwapPoolPolicy) => ({
+  apiIsBroken: false,
+  poolCodeHash: policy.expectedPoolCodeHash,
+  factoryAddress: policy.expectedFactoryAddress,
+  factoryCodeHash: policy.expectedFactoryCodeHash,
+  viewsAddress: policy.expectedViewsAddress,
+  viewsCodeHash: policy.expectedViewsCodeHash,
+  mathAddress: policy.expectedMathAddress,
+  mathCodeHash: policy.expectedMathCodeHash,
+  ngKillMethodUnavailable: true,
+  transferSemanticsReviewed: true,
+  onChainPoolTokenAddresses: [CRVUSD, WETH] as const,
+});
+
 describe("Curve CryptoSwap policy", () => {
   it("pins the nineteen reviewed active Ethereum TwoCrypto pools", () => {
     expect(CURVE_CRYPTOSWAP_REVIEWED_COHORT).toHaveLength(19);
@@ -262,19 +276,7 @@ describe("Curve CryptoSwap policy", () => {
         chain: policy.chain,
         endpointAddress: policy.poolAddress,
         policy,
-        evidence: {
-          apiIsBroken: false,
-          poolCodeHash: policy.expectedPoolCodeHash,
-          factoryAddress: policy.expectedFactoryAddress,
-          factoryCodeHash: policy.expectedFactoryCodeHash,
-          viewsAddress: policy.expectedViewsAddress,
-          viewsCodeHash: policy.expectedViewsCodeHash,
-          mathAddress: policy.expectedMathAddress,
-          mathCodeHash: policy.expectedMathCodeHash,
-          ngKillMethodUnavailable: true,
-          transferSemanticsReviewed: true,
-          onChainPoolTokenAddresses: [CRVUSD, WETH],
-        },
+        evidence: verifiedOnChainState(policy),
       }),
     ).toEqual({ ok: true });
   });
@@ -719,19 +721,7 @@ describe("Curve CryptoSwap quote transport", () => {
           blockNumber: ETHEREUM_BLOCK,
           blockHash: HASH_A,
           endpointAddress: ACTIVE_TWOCRYPTO_POOL,
-          runtimeEvidence: {
-            apiIsBroken: false,
-            poolCodeHash: policy.expectedPoolCodeHash,
-            factoryAddress: policy.expectedFactoryAddress,
-            factoryCodeHash: policy.expectedFactoryCodeHash,
-            viewsAddress: policy.expectedViewsAddress,
-            viewsCodeHash: policy.expectedViewsCodeHash,
-            mathAddress: policy.expectedMathAddress,
-            mathCodeHash: policy.expectedMathCodeHash,
-            ngKillMethodUnavailable: true,
-            transferSemanticsReviewed: true,
-            onChainPoolTokenAddresses: [CRVUSD, WETH],
-          },
+          runtimeEvidence: verifiedOnChainState(policy),
         },
       ],
       chainRpcs: new Map(),

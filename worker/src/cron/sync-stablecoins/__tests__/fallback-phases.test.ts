@@ -399,7 +399,7 @@ describe("overlayFallbackCuratedAggregateSupply", () => {
     return meta;
   }))(
     "withholds $id's supply without dropping its row when native supply cannot be admitted", async (meta) => {
-      for (const price of [1, undefined]) {
+      for (const price of [1, undefined, 100_000]) {
         onchainSupplyMocks.fetchCuratedAggregateOnChainMcap.mockReset().mockResolvedValue(null);
         const assets = buildFallbackAssetsFromCoinGecko({
           stablecoins: [meta], syncStartSec: NOW_SEC,
@@ -410,7 +410,7 @@ describe("overlayFallbackCuratedAggregateSupply", () => {
         expect(assets).toHaveLength(1);
         expect(assets[0]).toMatchObject({ circulating: {}, supplySource: "onchain-supply-withheld" });
         expect(assets[0].supplyUnavailableReason).toBeUndefined();
-        expect(onchainSupplyMocks.fetchCuratedAggregateOnChainMcap).toHaveBeenCalledTimes(price == null ? 0 : 1);
+        expect(onchainSupplyMocks.fetchCuratedAggregateOnChainMcap).toHaveBeenCalledTimes(price === 1 ? 1 : 0);
       }
     },
   );

@@ -79,6 +79,17 @@ function seedDeferral(
   ).run(configKey, deferredUntil, "seeded", 6, 0.5, NOW_SEC - 60);
 }
 
+function extendedConfigs(count: number) {
+  const template = MINT_BURN_CONFIGS.find((config) => config.tier === "extended"
+    && config.chain.chainId === "ethereum" && config.events.length === 2)!;
+  return Array.from({ length: count }, (_, i) => makeConfig({
+    ...template,
+    contractAddress: `0x${(i + 1).toString(16).padStart(40, "0")}`,
+    startBlock: 22_000_001,
+    tier: "extended",
+  }));
+}
+
 describe("shouldDeferConfig", () => {
   it("does not defer when apiErrors is at or below the threshold", () => {
     expect(shouldDeferConfig(0, 0.0)).toBe(false);
@@ -227,14 +238,7 @@ describe("runMintBurnConfigPhase deferral integration", () => {
 
   it("covers a healthy extended roster in two rotated runs despite one hot config", async () => {
     const { db } = fixtures.open();
-    const template = MINT_BURN_CONFIGS.find((config) => config.tier === "extended"
-      && config.chain.chainId === "ethereum" && config.events.length === 2)!;
-    const configs = Array.from({ length: 129 }, (_, i) => makeConfig({
-      ...template,
-      contractAddress: `0x${(i + 1).toString(16).padStart(40, "0")}`,
-      startBlock: 22_000_001,
-      tier: "extended",
-    }));
+    const configs = extendedConfigs(129);
     vi.mocked(syncMintBurnConfig).mockImplementation(async (input) => (scanOutcome({ summary: {
         ...createMintBurnConfigSummary(input.config, input.key, input.tier, { attempted: true }),
         requestBudgetUsed: input.config === configs[0] ? input.configBudgetLimit : 2,
@@ -284,12 +288,7 @@ describe("runMintBurnConfigPhase deferral integration", () => {
 
   it("funds complete proofs instead of reproducing the 128-config log-only budget deadlock", async () => {
     const { db } = fixtures.open();
-    const template = MINT_BURN_CONFIGS.find((config) => config.tier === "extended"
-      && config.chain.chainId === "ethereum" && config.events.length === 2)!;
-    const configs = Array.from({ length: 128 }, (_, i) => makeConfig({
-      ...template, contractAddress: `0x${(i + 1).toString(16).padStart(40, "0")}`,
-      startBlock: 22_000_001, tier: "extended",
-    }));
+    const configs = extendedConfigs(128);
     const args = { ...makePhaseInput({ db, configs }), lane: "extended" as const,
       budget: { limit: 160, count: 21 }, extendedConfigBudgetLimit: 25 };
     let coldHeaders = true;

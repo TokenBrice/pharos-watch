@@ -160,17 +160,20 @@ describe("buildBlacklistActiveRecords", () => {
     expect(records[0]?.frozenAmountUsd).toBeNull();
   });
 
-  it("prefers resolved current balance snapshots for active EVM blacklist records", () => {
+  it.each([
+    ["prefers resolved current balance snapshots for active EVM blacklist records", 250, "0x9999", "USDT:ethereum:0x9999", { address: "0x9999", amountNative: 250, amountUsd: 250 }],
+    ["falls back to event-time EVM amounts when current balance refresh fails", 100, "0x8888", "USDT:ethereum:0x8888", { address: "0x8888", amountNative: null, amountUsd: null, status: "provider_failed" }],
+  ] as const)("%s", (_title, amountUsd, address, key, snapshot) => {
     const event = makeEvent({
-      id: "1", stablecoin: "USDT", chainId: "ethereum", chainName: "Ethereum", address: "0x9999", amountNative: 100, amountUsdAtEvent: 100,
+      id: "1", stablecoin: "USDT", chainId: "ethereum", chainName: "Ethereum", address, amountNative: 100, amountUsdAtEvent: 100,
       amountSource: "historical_balance", amountStatus: "resolved", timestamp: 10,
     });
     const balances = new Map<string, BlacklistCurrentBalanceSnapshot>([
-      ["USDT:ethereum:0x9999", makeSnapshot({ address: "0x9999", amountNative: 250, amountUsd: 250 })],
+      [key, makeSnapshot(snapshot)],
     ]);
     const records = buildBlacklistActiveRecords([event], balances);
     expect(records).toHaveLength(1);
-    expect(records[0]?.frozenAmountUsd).toBe(250);
+    expect(records[0]?.frozenAmountUsd).toBe(amountUsd);
   });
 
   it("prefers contract-scoped current balance snapshots over legacy address rows", () => {
@@ -228,19 +231,6 @@ describe("buildBlacklistActiveRecords", () => {
     const renewed = makeEvent({ id: "4", timestamp: 4, txHash: "0xrenewed", amountNative: 25, amountUsdAtEvent: 25 });
     expect(buildBlacklistActiveRecords([renewed, destroy, blacklist, remove]))
       .toEqual([expect.objectContaining({ blacklistedAt: 4, destroyedAt: null, frozenAmountUsd: 25 })]);
-  });
-
-  it("falls back to event-time EVM amounts when current balance refresh fails", () => {
-    const event = makeEvent({
-      id: "1", stablecoin: "USDT", chainId: "ethereum", chainName: "Ethereum", address: "0x8888", amountNative: 100, amountUsdAtEvent: 100,
-      amountSource: "historical_balance", amountStatus: "resolved", timestamp: 10,
-    });
-    const balances = new Map<string, BlacklistCurrentBalanceSnapshot>([
-      ["USDT:ethereum:0x8888", makeSnapshot({ address: "0x8888", amountNative: null, amountUsd: null, status: "provider_failed" })],
-    ]);
-    const records = buildBlacklistActiveRecords([event], balances);
-    expect(records).toHaveLength(1);
-    expect(records[0]?.frozenAmountUsd).toBe(100);
   });
 });
 

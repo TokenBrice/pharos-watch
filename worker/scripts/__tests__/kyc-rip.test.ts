@@ -96,28 +96,18 @@ describe("kyc.rip fetch validation", () => {
     expect(result.stats.acceptedRows).toBe(1);
   });
 
-  it("does not retry wrong payload shapes", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: {} }), { status: 200 }));
+  it.each([
+    ["does not retry wrong payload shapes", /data array/, () => new Response(JSON.stringify({ data: {} }), { status: 200 })],
+    ["fails below-minimum accepted row counts without retrying", /below minimum/, () => okPayload([])],
+  ] as const)("%s", async (_title, error, response) => {
+    const fetchImpl = vi.fn().mockResolvedValue(response());
 
     await expect(fetchKycRipRows({
       mode: "current-balances",
       timeoutMs: 10_000,
       minRows: 1,
       fetchImpl,
-    })).rejects.toThrow(/data array/);
-
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
-  });
-
-  it("fails below-minimum accepted row counts without retrying", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(okPayload([]));
-
-    await expect(fetchKycRipRows({
-      mode: "current-balances",
-      timeoutMs: 10_000,
-      minRows: 1,
-      fetchImpl,
-    })).rejects.toThrow(/below minimum/);
+    })).rejects.toThrow(error);
 
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });

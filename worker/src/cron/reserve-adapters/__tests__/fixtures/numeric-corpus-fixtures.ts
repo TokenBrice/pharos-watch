@@ -223,7 +223,7 @@ export {
 };
 
 // ---- Retired frax.test.ts balance-sheet capture ----
-export const BALANCE_SHEET_ENDPOINT = "https://api.frax.finance/v2/frax/balance-sheet/latest";
+export const BALANCE_SHEET_ENDPOINT = "https://api.frax.finance/v2/lfrax/balance-sheet/latest";
 
 const ETHEREUM_FRAX = "0x853d955acef822db058eb8505911ed77f175b99e";
 
@@ -484,7 +484,40 @@ const saturnBook = {
   [`${legacyM}:balanceOf(address)`]: 0n,
 };
 
+// HyperEVM 54749738, one latest-state batch read through Alchemy and dRPC, 2026-12-24 10:51:23 UTC.
+const monetrixBlock = { number: 54749738, timestamp: 1798109483 };
+const monetrixWord = (value: bigint | string) => (typeof value === "bigint" ? value.toString(16) : value.slice(2)).padStart(64, "0");
+const monetrixVault = "0x5586c2c8223c73ec0b41d6352748e6c173372e11";
+const monetrixStrategy = "0x6e25e5d971bda9799f7a5242f4720b5b3f939200";
+const hypercore = (suffix: string, ...args: (bigint | string)[]) => `0x${suffix.padStart(40, "0")}:0x${args.map(monetrixWord).join("")}`;
+const hypercoreWords = (...values: bigint[]) => `0x${values.map(monetrixWord).join("")}`;
+export const monetrixNetwork = (borrowed = 76455887490667n): AdapterNetworkSpec => ({ block: monetrixBlock, rpc: {
+  "0xca11bde05977b3631167028862be2a173976ca11:getBlockNumber()": BigInt(monetrixBlock.number),
+  "0xca11bde05977b3631167028862be2a173976ca11:getCurrentBlockTimestamp()": BigInt(monetrixBlock.timestamp),
+  "0x8950a5136f3994f82b998e37e1183b8a37c12705:totalBackingSigned()": 1841717189766n,
+  "0xe2d2959f89b6389deb624bf076fe7d9e5401f377:totalSupply()": 1832173248242n,
+  [`0xb88339cb7199b77e23db6e890353e22632ba630f:0x70a08231${monetrixWord(monetrixVault)}`]: 61933355n,
+  [`0xb88339cb7199b77e23db6e890353e22632ba630f:0x70a08231${monetrixWord("0xa118b1dbeb940944d071dbec787a2d2e8d3b6578")}`]: 77291618691n,
+  [hypercore("80f", 0n, monetrixVault)]: hypercoreWords(0n, 0n, 0n, 0n),
+  [hypercore("80f", 0n, monetrixStrategy)]: hypercoreWords(191921230860n, 190982726780n, 1914757184960n, 2106678415820n),
+  [hypercore("801", monetrixVault, 0n)]: hypercoreWords(120113367200n, 0n, 0n),
+  [hypercore("801", monetrixVault, 150n)]: hypercoreWords(9755934n, 0n, 505181760n),
+  [hypercore("801", monetrixVault, 197n)]: hypercoreWords(0n, 0n, 0n),
+  ...Object.fromEntries([0n, 150n, 197n].map((token) => [hypercore("801", monetrixStrategy, token), hypercoreWords(0n, 0n, 0n)])),
+  [hypercore("811", monetrixVault, 0n)]: hypercoreWords(0n, 0n, 42119246261784n, 42128969432742n),
+  [hypercore("811", monetrixStrategy, 0n)]: hypercoreWords(76455804819247n, borrowed, 0n, 0n),
+  [hypercore("811", monetrixStrategy, 150n)]: hypercoreWords(0n, 0n, 2735423564288n, 2735423564288n),
+  [hypercore("811", monetrixStrategy, 197n)]: hypercoreWords(0n, 0n, 2038131200n, 2038131200n),
+  [hypercore("807", 159n)]: 696290n,
+  [hypercore("807", 0n)]: 483560n,
+} });
+
 export const NUMERIC_CORPUS_FIXTURES = {
+  "monetrix-hypercore": {
+    coinId: "usdm-monetrix", nowSec: monetrixBlock.timestamp, network: monetrixNetwork(),
+    drift: { label: "the borrowed USDC no longer matches the accountant total", outcome: "error" as const, error: /do not add up/,
+      network: monetrixNetwork(0n) },
+  },
   "saturn-pyusdx": {
     coinId: "usdat-saturn", nowSec: saturnBlock.timestamp, network: { block: saturnBlock, rpc: saturnBook },
     drift: { label: "extra accounted raw unit", outcome: "error", error: /unreconciled-alternatives/,

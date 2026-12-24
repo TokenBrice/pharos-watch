@@ -51,8 +51,10 @@ function extractRecordBucketEntries(
 }
 
 /** Split only categories with explicitly reviewed descendant keys. Tori's dashboard
- * carries the chain totals in assetBreakdown and the constituent values in nested_split. */
-export function extractAssetBreakdownEntries(
+ * carries the chain totals in assetBreakdown and the constituent values in nested_split;
+ * Unitas carries its venue totals in reserves_split. */
+export function extractNestedEntries(
+  roots: Array<{ name: string; value: unknown }>,
   data: AccountableData,
   params: AccountableParams,
 ): Array<{ name: string; value: number }> {
@@ -82,7 +84,7 @@ export function extractAssetBreakdownEntries(
     }
     for (const [key, child] of children) walk(`${name}/${key}`, child);
   };
-  for (const [name, value] of Object.entries(data.assetBreakdown ?? {})) walk(name, value);
+  for (const { name, value } of roots) walk(name, value);
   return entries;
 }
 

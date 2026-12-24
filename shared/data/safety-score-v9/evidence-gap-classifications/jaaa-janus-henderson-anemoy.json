@@ -1,36 +1,6 @@
 {
   "entries": [
     {
-      "_order": 71,
-      "id": "uw-jaaa-janus-henderson-anemoy-5eb9ebd6fb0d3a03",
-      "assetId": "jaaa-janus-henderson-anemoy",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "cost",
-        "pillar": "exit",
-        "requiredDatum": "cost",
-        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:jaaa-janus-henderson-anemoy:offchain-issuer"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T22:55:17Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R23)",
-      "sourcesRefs": [
-        "source:8433e17189a54fa90efce7f6"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:45f2ba647ab3a050f23205aa",
-        "surface:81a0f5063b70e1c36b44dd9f",
-        "surface:57639fd3abd76e8af5e5c042",
-        "surface:9d425356cdcaeaa251e21498",
-        "surface:0b94dd924de30c0b9fe7eb91",
-        "surface:c7b72177d4d36a7739f18ce8",
-        "surface:0affa98522d4a23ca7014e67"
-      ],
-      "rationale": "Exact JAAA same-notional redemption cost is not published on accessible fund, factsheet, investor and legal/regulatory surfaces. Entry fee $0 is not an exit-fee guarantee, and annual 50bp management or provider expenses cannot substitute for a per-redemption fee. No public exact exit tariff was found."
-    },
-    {
       "_order": 72,
       "id": "uw-jaaa-janus-henderson-anemoy-57a8e97cc5a413f3",
       "assetId": "jaaa-janus-henderson-anemoy",
@@ -147,18 +117,6 @@
     }
   ],
   "sourceObservations": [
-    {
-      "_order": 100,
-      "id": "source:8433e17189a54fa90efce7f6",
-      "value": {
-        "url": "https://ipfs.centrifuge.io/ipfs/bafybeid4o4lmkh3hg6cxuzomjkkbyepl2sylmy3o2ojxcmoidhvkofo3le",
-        "observedAt": "2026-10-03T22:55:17Z",
-        "datumAsOf": "2026-06-30",
-        "location": "June 2026 factsheet, description and Key Facts",
-        "excerpt": "Investments and redemptions are processed in stablecoins.",
-        "assertion": "Disclosure publishes entry fee and annual management/provider fees, not a fixed redemption fee."
-      }
-    },
     {
       "_order": 101,
       "id": "source:19ee80cf947e776af5590658",

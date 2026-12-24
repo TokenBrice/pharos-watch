@@ -5,14 +5,14 @@
 
 ## Methodology Versioning
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-liquidity-score -->`v7.70`<!-- GENERATED-END: methodology-version-liquidity-score -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-liquidity-score -->`v7.71`<!-- GENERATED-END: methodology-version-liquidity-score -->
 - **TVL-basis breaks:** a liquidity release that changes how retained TVL is measured (not just weighting or volume admission) must also append its version to `LIQUIDITY_TVL_BASIS_BREAK_VERSIONS` in `shared/lib/dex-liquidity-evidence.ts`, which is append-only. The 30-day stability series never mix epochs across a listed break (see Basis homogeneity under Durability Sub-Component Weights); the source owns the current break list.
 - **TVL trend comparability:** public 24-hour/7-day changes and DEWS/DDR TVL evidence compare the stored current and historical `methodology_version` through `liquidityTvlBasisEpoch`. Cross-epoch baselines are skipped, not interpreted as market moves; same-epoch minor releases remain comparable. Explicit legacy identities belong to epoch 0, but an omitted version projection cannot establish comparability. This is TVL-measurement identity, not exact liquidity-score formula identity, and does not suppress independently available scores or volume.
 
 Reviewed execution targets require exact retained-pool identity, current independent references and quote-time factory/token/fee, freshness and execution proof. Supplemental discovery or configured targets alone establish neither zero liquidity nor execution capacity. Component weights, resource budgets and retained-TVL measurement are separate contracts.
 Legacy and NG Curve execution share the same ordered endpoint, block, source-time and pool-code eligibility checks; registry membership and finalized factory proof remain adapter-specific. Public provenance excludes raw proof bodies.
 
-The [execution evidence boundaries](https://github.com/TokenBrice/pharos-watch/blob/main/docs/process/dex-liquidity-appendix.md#execution-evidence-boundaries) own history expiry, hash provenance, FX freshness and payout separation. They govern Safety Exit evidence, not LiquidityScore weights or retained TVL.
+The [execution evidence boundaries](https://github.com/TokenBrice/pharos-watch/blob/main/docs/process/dex-liquidity-appendix.md#execution-evidence-boundaries) own history expiry, hash provenance, FX freshness and payout separation. They govern Safety Exit evidence, not LiquidityScore weights or retained TVL. When the hourly probe skips a pool, its last measured exit route serves for at most three hours.
 
 The [public changelog](https://pharos.watch/methodology/liquidity-score-changelog/) owns release history. Fixed-clock route comparison and owner review, fresh provider/quote observations and separate production resource evidence remain release prerequisites, not completed-equivalence or health claims.
 
@@ -32,11 +32,11 @@ Fluid swap availability applies across source providers. A paused pool retains i
 
 Monad Curve Lite publishes pool identities and reserve observations through Curve API Core. A known pool can contribute inventory before it qualifies for an execution model. Directional capacity additionally requires the admitted StableSwap-NG implementation, matching pool tokens, pinned state and independent marks. AUSD and staking-token outputs are separate routes. A v7.57 TVL basis break protects comparisons when the exact Curve valuation replaces an earlier provider valuation.
 
-Hourly full publication admits recovered quotes at the next `:16` instead of waiting for an even hour. Source requests and the `:46` consumer keep their existing cadence. Full generation and active-target writes run hourly under the existing bounded persistence buffers and retention. Public history remains one reusable daily snapshot, not an hourly series. The reviewed DEX evidence maximum age remains four hours (`DEX_LIQUIDITY_EVIDENCE_MAX_AGE_SEC`), and measured-history high confidence remains three hours; operational cadence changes do not tighten those scoring bounds.
+Hourly full publication admits recovered quotes at the next `:16` instead of waiting for an even hour. Source requests and the `:46` consumer keep their existing cadence. Full generation and active-target writes run hourly under the existing bounded persistence buffers and retention. Public history remains one reusable daily snapshot, not an hourly series. The reviewed DEX evidence maximum age remains four hours (`DEX_LIQUIDITY_EVIDENCE_MAX_AGE_SEC`), and measured-history high confidence remains three hours.
 
 Same-day history reuse compares incoming and stored evidence with the same observed-row predicate: a rated score or a non-`unobserved` coverage class. A score-result entry with a null score and `unobserved` coverage is not observed membership and does not force another full daily-snapshot replacement. Newly observed NR coverage and newly available route evidence still reconcile the snapshot; richer same-day observations and their availability records remain retained.
 
-The source stage carries only stablecoin identity and admitted pools, not uncomputed score totals. Scoring rebuilds authoritative aggregates from the retained pool population before persistence; the representation change preserves published scoring and source clocks.
+The source stage carries only stablecoin identity and admitted pools, not uncomputed score totals. Scoring rebuilds authoritative aggregates from the retained pool population before persistence.
 
 Global headline TVL, protocol and chain breakdowns, and volume-coverage TVL denominators describe the same admitted cross-coin deduped pool population. External protocol totals do not impose a second global clamp or rescale observed volume. Suspect fallback observations are quarantined under the named admission policy below, never scaled into published raw TVL; this is not a claim that every admitted upstream valuation is economically correct.
 

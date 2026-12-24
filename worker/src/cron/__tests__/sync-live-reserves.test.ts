@@ -132,7 +132,8 @@ describe("syncLiveReserves", () => {
     const missing = ACTIVE_STABLECOINS.filter((c) => { const p = c.liveReservesConfig?.inputs.primary; return p?.kind === "onchain-evm" && p.rpcMode === "public-rpc"; }).flatMap((c) => {
       const cfg = c.liveReservesConfig!, p = cfg.inputs.primary; if (p.kind !== "onchain-evm") return [];
       const rpcUrl = typeof cfg.params === "object" && cfg.params !== null && !Array.isArray(cfg.params) ? (cfg.params as { rpcUrl?: unknown }).rpcUrl : undefined;
-      const hasUrl = typeof rpcUrl === "string" && rpcUrl.length > 0;
+      // monetrix-hypercore passes the shared HyperEVM default itself.
+      const hasUrl = cfg.adapter === "monetrix-hypercore" || (typeof rpcUrl === "string" && rpcUrl.length > 0);
       return [...referencedLiveReserveChains(c)].filter((ch) => !(ch === p.chain && hasUrl) && !hasRegistryRpc(rpcs.get(ch))).map((ch) => `${c.id}:${ch}`);
     });
     expect(missing).toEqual([]);
@@ -253,8 +254,9 @@ describe("syncLiveReserves", () => {
 
   it.each(["curve-markets-incomplete", "yield-basis-incomplete"] as const)("retains the complete crvUSD book and original clocks after %s", async (reason) => {
     let nowMs = Date.now(), incomplete = false;
+    const SREUSD_PRICE_KEY = "ethereum:0x557ab1e003951a73c12d16f0fea8490e39c33c35";
     vi.spyOn(Date, "now").mockImplementation(() => nowMs);
-    const net = installAdapterNetwork({ chains: { ethereum: "https://rpc.example" }, rpc: { "market_count()": () => incomplete && reason === "yield-basis-incomplete" ? null : 0n }, json: { "https://curve.example/markets": () => ({ chains: { ethereum: { data: [{ collateral_amount_usd: 100, collateral_token: { symbol: "WBTC" } }, { ...(incomplete && reason === "curve-markets-incomplete" ? {} : { collateral_amount_usd: 100 }), collateral_token: { symbol: "WETH" } }] } } }) } });
+    const net = installAdapterNetwork({ chains: { ethereum: "https://rpc.example" }, rpc: { "market_count()": () => incomplete && reason === "yield-basis-incomplete" ? null : 0n, "markets(address)": "0x21862ca8d044c104ac9eb728c86bc38b8625becd", "debt_ceiling_residual(address)": 0n, "balanceOf(address)": 0n, "mintedAmount()": 0n, "totalSupply()": 1n, "total_debt()": 0n }, json: { [`https://coins.llama.fi/prices/current/${SREUSD_PRICE_KEY}`]: { coins: { [SREUSD_PRICE_KEY]: { price: 1.03, timestamp: Math.floor(nowMs / 1000), confidence: 0.99 } } }, "https://curve.example/markets": () => ({ chains: { ethereum: { data: [{ collateral_amount_usd: 100, collateral_token: { symbol: "WBTC" } }, { ...(incomplete && reason === "curve-markets-incomplete" ? {} : { collateral_amount_usd: 100 }), collateral_token: { symbol: "WETH" } }] } } }) } });
     mockSingleAdapter("crvusd-curve", (c, cfg) => fetchCrvUsdReserves(c, { ...cfg, inputs: { primary: { kind: "http-json", url: "https://curve.example/markets" } } }, runController.signal, { chainRpcs: net.chainRpcs }));
     const orig = await expectRetainedBook("crvusd-curve", () => { incomplete = true; nowMs += 60_000; }, (st) => {
       expect(JSON.parse(String(st.warnings))).toContainEqual(expect.objectContaining({ code: reason, effect: "fatal" }));

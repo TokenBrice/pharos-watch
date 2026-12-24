@@ -882,21 +882,6 @@
           ]
         }
       },
-      "scripts/lib/independent-assurance-profiles/cadd.ts": {
-        "eslint-disable": {
-          "count": 6,
-          "kind": "eslint-disable",
-          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
-          "fingerprints": [
-            "c3c4bca8ae8addedf110ac96",
-            "7e0190b50c19effc25ede26a",
-            "65c35de37e71a26a04d7de78",
-            "735f24470b3ec280b53642b9",
-            "6b20bbe1100860d66636013d",
-            "b74e6a1c65dee7359c194c18"
-          ]
-        }
-      },
       "scripts/lib/independent-assurance-profiles/fdusd.ts": {
         "eslint-disable": {
           "count": 10,

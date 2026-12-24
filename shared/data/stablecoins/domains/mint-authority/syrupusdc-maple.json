@@ -22,7 +22,7 @@
         "capDescription": "syrupUSDC shares are minted/burned by the Maple ERC-4626 vault against USDC deposits and FIFO-queued withdrawals; this share accounting cannot create or destroy base USDC supply.",
         "observedAt": "2026-10-01",
         "observedBlock": 26095801,
-        "evidence": "At Ethereum block 26095801, asset() returned USDC 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48; the token's EIP-1967 implementation and correctly addressed admin slots were zero. The verified MaplePool token is not a proxy, but manager() returned upgradeable PoolManager 0x7ad5ffa5fdf509e30186f4609c2f6269f4b6158f, whose implementation() was 0xfe02be1ad28edfd8e3dd6f29c402b244c2a258b8. Token immutability does not establish immutability of the manager-dependent accounting or deposit controls."
+        "evidence": "At Ethereum block 26095801, asset() returned USDC 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48; the token's EIP-1967 implementation and correctly addressed admin slots were zero. The verified MaplePool token is not a proxy, but manager() returned upgradeable PoolManager 0x7ad5ffa5fdf509e30186f4609c2f6269f4b6158f. Token immutability does not establish immutability of the manager-dependent accounting or deposit controls."
       },
       {
         "chain": "ethereum",
@@ -80,13 +80,13 @@
         "directMintAbility": "upgrade-only",
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "unknown",
-        "capDescription": "MaplePool delegates native share-mint eligibility, liquidity limits and totalAssets accounting to this upgradeable PoolManager. The scheduled pool delegate or security admin can request a factory-approved implementation upgrade. This affects syrupUSDC share issuance and does not grant authority to mint base USDC.",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095936,
+        "capDescription": "MaplePool delegates native share-mint eligibility, liquidity limits and totalAssets accounting to this upgradeable PoolManager. Only the Maple security admin (3-of-6 Safe 0x6b1a78c1943b03086f7ee53360f9b0672bd60818) can request an upgrade, without an on-chain delay, along a factory path the governor has enabled. This affects syrupUSDC share issuance and does not grant authority to mint base USDC.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26701383,
         "sources": [
           {
             "label": "Verified current MaplePoolManager implementation",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfe02be1ad28edfd8e3dd6f29c402b244c2a258b8"
+            "url": "https://sourcify.dev/server/v2/contract/1/0x47feaa096efe5d44ed9378a29705c47c60ffc3b5?fields=sources"
           },
           {
             "label": "Verified MaplePool share issuance and manager calls",
@@ -97,7 +97,7 @@
             "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe463cd473ecc1d1a4ecf20b62624d84dd20a8339"
           }
         ],
-        "evidence": "At Ethereum block 26095936, MaplePool manager() returned 0x7ad5ffa5fdf509e30186f4609c2f6269f4b6158f and manager implementation() returned 0xfe02be1ad28edfd8e3dd6f29c402b244c2a258b8. poolDelegate was 0xc1e18ffd8825ffb286d177ddebeba345ec70b49f; securityAdmin was 0x6b1a78c1943b03086f7ee53360f9b0672bd60818; factory was 0xe463cd473ecc1d1a4ecf20b62624d84dd20a8339. Verified MaplePool deposit/mint functions use manager canCall and totalAssets. Verified manager upgrade requires a valid scheduled pool-delegate call or the security admin; its factory checks an enabled upgrade path. Governor controls factory implementation registration and path admission. No exact current schedule delay or exhaustive enabled-version census is asserted."
+        "evidence": "At Ethereum block 26701383, manager implementation() returned 0x47feaa096efe5d44ed9378a29705c47c60ffc3b5; securityAdmin was 0x6b1a78c1943b03086f7ee53360f9b0672bd60818; factory was 0xe463cd473ecc1d1a4ecf20b62624d84dd20a8339. Verified MaplePool deposit/mint functions use manager canCall and totalAssets. upgrade() admits only the security admin, and the factory checks an upgrade path enabled by the governor; pool delegate 0xc1e18ffd8825ffb286d177ddebeba345ec70b49f has no upgrade path."
       }
     ],
     "economicCapSemantics": "bounded",
@@ -149,16 +149,16 @@
         "0x7ad5ffa5fdf509e30186f4609c2f6269f4b6158f"
       ],
       "implementationAddresses": [
-        "0xfe02be1ad28edfd8e3dd6f29c402b244c2a258b8"
+        "0x47feaa096efe5d44ed9378a29705c47c60ffc3b5"
       ],
       "adminAddresses": [
-        "0xc1e18ffd8825ffb286d177ddebeba345ec70b49f",
         "0x6b1a78c1943b03086f7ee53360f9b0672bd60818"
       ],
+      "delaySec": 0,
       "canChangeMintLogic": true,
       "controlRef": "Maple syrupUSDC upgradeable PoolManager",
-      "observedAt": "2026-10-01",
-      "observedBlock": 26095936,
+      "observedAt": "2026-12-24",
+      "observedBlock": 26701383,
       "sources": [
         {
           "label": "Verified MaplePool manager-dependent native share issuance",
@@ -166,7 +166,7 @@
         },
         {
           "label": "Verified current MaplePoolManager upgrade implementation",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfe02be1ad28edfd8e3dd6f29c402b244c2a258b8"
+          "url": "https://sourcify.dev/server/v2/contract/1/0x47feaa096efe5d44ed9378a29705c47c60ffc3b5?fields=sources"
         },
         {
           "label": "Verified Maple PoolManager factory upgrade admission",

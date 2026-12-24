@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { parseCommand, parseStartPayload } from "../telegram-webhook-parsing";
 
+function expectBothPayloads(first: string, kind: string, second: string) {
+  expect(parseStartPayload(first)).toEqual({ kind });
+  expect(parseStartPayload(second)).toEqual({ kind });
+}
+
 describe("parseCommand", () => {
   it("normalizes addressed group commands while preserving the bot mention", () => {
     expect(parseCommand("/subscribe@PharosWatchBot dews usd-top25")).toEqual({
@@ -40,26 +45,21 @@ describe("parseCommand", () => {
 
 describe("parseStartPayload", () => {
   it("returns none for empty payload", () => {
-    expect(parseStartPayload("")).toEqual({ kind: "none" });
-    expect(parseStartPayload("   ")).toEqual({ kind: "none" });
+    expectBothPayloads("", "none", "   ");
   });
 
   it("returns setup for the setup keyword", () => {
-    expect(parseStartPayload("setup")).toEqual({ kind: "setup" });
-    expect(parseStartPayload("SETUP")).toEqual({ kind: "setup" });
+    expectBothPayloads("setup", "setup", "SETUP");
   });
 
   it("treats retired pw1 landing tokens as a plain /start", () => {
-    expect(parseStartPayload("pw1_landing_hero")).toEqual({ kind: "none" });
-    expect(parseStartPayload("pw1_landing_miniapp_home")).toEqual({ kind: "none" });
+    expectBothPayloads("pw1_landing_hero", "none", "pw1_landing_miniapp_home");
     expect(parseStartPayload("pw1_landing_arbitrary")).toEqual({ kind: "none" });
   });
 
   it("returns sample for the sample keyword (case-insensitive) only", () => {
-    expect(parseStartPayload("sample")).toEqual({ kind: "sample" });
-    expect(parseStartPayload("SAMPLE")).toEqual({ kind: "sample" });
-    expect(parseStartPayload("sampleX")).toEqual({ kind: "none" });
-    expect(parseStartPayload("sample_")).toEqual({ kind: "none" });
+    expectBothPayloads("sample", "sample", "SAMPLE");
+    expectBothPayloads("sampleX", "none", "sample_");
   });
 
   it("translates sub_<types>_<targets> into subscribe args", () => {
@@ -91,8 +91,7 @@ describe("parseStartPayload", () => {
   });
 
   it("rejects payloads with disallowed characters", () => {
-    expect(parseStartPayload("status_usdc circle")).toEqual({ kind: "none" });
-    expect(parseStartPayload("status_usdc.circle")).toEqual({ kind: "none" });
+    expectBothPayloads("status_usdc circle", "none", "status_usdc.circle");
     expect(parseStartPayload("status_usdc/circle")).toEqual({ kind: "none" });
   });
 
@@ -102,10 +101,8 @@ describe("parseStartPayload", () => {
   });
 
   it("returns none for unknown prefixes or malformed sub payloads", () => {
-    expect(parseStartPayload("foo_bar")).toEqual({ kind: "none" });
-    expect(parseStartPayload("sub_usdc")).toEqual({ kind: "none" });
-    expect(parseStartPayload("sub_dews")).toEqual({ kind: "none" });
-    expect(parseStartPayload("sub__usd-top25")).toEqual({ kind: "none" });
+    expectBothPayloads("foo_bar", "none", "sub_usdc");
+    expectBothPayloads("sub_dews", "none", "sub__usd-top25");
     expect(parseStartPayload("status_")).toEqual({ kind: "none" });
   });
 });

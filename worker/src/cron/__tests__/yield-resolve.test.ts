@@ -27,28 +27,33 @@ import { loadTier1PrevRateRows } from "../yield-sync/resolve-observations";
 import type { ResolvedYieldCandidate, ResolvedYieldEntry } from "../yield-sync/types";
 
 
+async function syncPoolYield(apy: number, apyMean30d: number, minItems: number) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const db = makeDb();
+  installYieldCacheReader(vi.mocked(getCache), {
+    "yield-rankings": null,
+    // Scoring evidence: the curated row is only publishable while the USD
+    // benchmark entry it scores against is fresh.
+    risk_free_rate: healthyRiskFreeRateCacheRow(5, nowSec),
+    "dl-stablecoin-pools": cacheRow(buildDlStablecoinPoolsCache([
+      makeDlYieldPool({ apy, apyBase: apy, apyMean30d }),
+    ], nowSec), nowSec),
+  });
+  vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+  mockFetch([]);
+
+  const result = await syncYieldData(db);
+
+  expect(result.itemCount).toBeGreaterThanOrEqual(minItems);
+  return db;
+}
+
 describe("syncYieldData publication sentinels", () => {
   beforeEach(resetSyncYieldDataTest);
   afterEach(cleanupSyncYieldDataTest);
 
   it("publishes a resolved curated source and marks it best in D1 and rankings cache", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
-    const db = makeDb();
-    installYieldCacheReader(vi.mocked(getCache), {
-      "yield-rankings": null,
-      // Scoring evidence: the curated row is only publishable while the USD
-      // benchmark entry it scores against is fresh.
-      risk_free_rate: healthyRiskFreeRateCacheRow(5, nowSec),
-      "dl-stablecoin-pools": cacheRow(buildDlStablecoinPoolsCache([
-        makeDlYieldPool({ apy: 6.5, apyBase: 6.5, apyMean30d: 6.3 }),
-      ], nowSec), nowSec),
-    });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
-    mockFetch([]);
-
-    const result = await syncYieldData(db);
-
-    expect(result.itemCount).toBeGreaterThanOrEqual(1);
+    const db = await syncPoolYield(6.5, 6.3, 1);
     const published = findPublishedYieldRow(db, "100", (row) => row.source_key === "pool-sdai-native");
     expect(published).toMatchObject({
       data_source: "defillama",
@@ -76,21 +81,7 @@ describe("syncYieldData publication sentinels", () => {
     });
 
     try {
-      const nowSec = Math.floor(Date.now() / 1000);
-      const db = makeDb();
-      installYieldCacheReader(vi.mocked(getCache), {
-        "yield-rankings": null,
-        risk_free_rate: healthyRiskFreeRateCacheRow(5, nowSec),
-        "dl-stablecoin-pools": cacheRow(buildDlStablecoinPoolsCache([
-          makeDlYieldPool({ apy: 4.5, apyBase: 4.5, apyMean30d: 4.5 }),
-        ], nowSec), nowSec),
-      });
-      vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
-      mockFetch([]);
-
-      const result = await syncYieldData(db);
-
-      expect(result.itemCount).toBeGreaterThanOrEqual(2);
+      const db = await syncPoolYield(4.5, 4.5, 2);
       const curated = findPublishedYieldRow(db, "100", (row) => row.source_key === "pool-sdai-native");
       const modeled = findPublishedYieldRow(db, "100", (row) => row.source_key === "rate-derived");
       expect(curated).toMatchObject({ is_best: 1, data_source: "defillama" });

@@ -21,7 +21,7 @@ import {
   buildSafetyScoreV9PegProvenanceSeedCacheEntry,
   captureSafetyScoreV9PegProvenanceById,
 } from "../lib/safety-score-v9/peg-provenance";
-import { observeSafetyScoreV9TransferMaterialityGeneration } from "../lib/safety-score-v9/transfer-materiality-observer";
+import { observeSafetyScoreV9TransferMaterialityGeneration, observeSolanaChainPartitions } from "../lib/safety-score-v9/transfer-materiality-observer";
 import {
   SAFETY_SCORE_V9_TRANSFER_MATERIALITY_CACHE_KEY,
   serializeSafetyScoreV9TransferMaterialityGeneration,
@@ -238,6 +238,8 @@ export async function prepareSafetyScoreV9Input(
       admitQuote: admitDexMeasuredQuoteForReuse,
     },
   };
+  const solanaPartitionRows = await observeSolanaChainPartitions({ chainRpcs, signal });
+  // Loading the sources takes the scoring clock.
   const sources = await loadNativeSafetyScoreV9CaptureSources(db, captureOptions);
   const pegAnalyticsPublished = await publishPegAnalyticsCache(db, sources.pegAnalytics);
   const capture = await buildNativeSafetyScoreV9Capture(db, sources, captureOptions);
@@ -304,6 +306,7 @@ export async function prepareSafetyScoreV9Input(
         chainRpcs,
         dwellirNative,
         providerSupplyInput: input,
+        solanaPartitionRows,
         signal,
         deadlineMs: preparationDeadlineMs,
       });

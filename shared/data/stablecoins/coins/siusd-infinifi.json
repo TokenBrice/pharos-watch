@@ -45,6 +45,16 @@
       "chain": "ethereum",
       "address": "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb",
       "decimals": 18
+    },
+    {
+      "chain": "base",
+      "address": "0xa7845e48995a974bd1d130f4ca8c61fa47fb4107",
+      "decimals": 18
+    },
+    {
+      "chain": "monad",
+      "address": "0x5855e6b9b3cd6960fa3e751a87353c3e40401b9b",
+      "decimals": 18
     }
   ],
   "collateralQuality": "exotic",

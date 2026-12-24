@@ -70,6 +70,11 @@
       "chain": "ethereum",
       "address": "0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc",
       "decimals": 6
+    },
+    {
+      "chain": "base",
+      "address": "0x03bd1feb4b9be3d968d2cff39422da310a8b2f31",
+      "decimals": 6
     }
   ],
   "collateralQuality": "rwa",

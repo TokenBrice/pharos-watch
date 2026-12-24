@@ -153,6 +153,11 @@ describe("buildBrowserHeaders", () => {
   });
 });
 
+function stubFetchQuietly(fetchMock: unknown) {
+  vi.stubGlobal("fetch", fetchMock);
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+}
+
 describe("adapter request cache", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -422,8 +427,7 @@ describe("adapter request cache", () => {
       },
     });
     const fetchMock = vi.fn(async () => new Response(responseBody, { status: 503 }));
-    vi.stubGlobal("fetch", fetchMock);
-    vi.spyOn(console, "warn").mockImplementation(() => {});
+    stubFetchQuietly(fetchMock);
     const reason = await fetchBinaryResponseWithRetry(
       "https://issuer.example/private/report.pdf?token=secret",
       new AbortController().signal, 1_000, undefined, { maxRetries: 0 },
@@ -600,8 +604,7 @@ describe.each(["GET", "POST"] as const)("JSON %s transport identity", (method) =
       .mockResolvedValueOnce(responses[0])
       .mockResolvedValueOnce(responses[1])
       .mockResolvedValueOnce(responses[2]);
-    vi.stubGlobal("fetch", fetchMock);
-    vi.spyOn(console, "warn").mockImplementation(() => {});
+    stubFetchQuietly(fetchMock);
     const ctx = newRequestCtx();
     const first = vi.fn();
     const second = vi.fn();
@@ -644,8 +647,7 @@ describe.each(["GET", "POST"] as const)("JSON %s transport identity", (method) =
       cancel,
     }));
     const fetchMock = vi.fn(async () => response);
-    vi.stubGlobal("fetch", fetchMock);
-    vi.spyOn(console, "warn").mockImplementation(() => {});
+    stubFetchQuietly(fetchMock);
     const onResponse = vi.fn();
     const ctx = newRequestCtx();
     await expect(request(ctx, { onResponse, maxRetries: 0, maxResponseBytes: 8 }))
@@ -664,8 +666,7 @@ describe.each(["GET", "POST"] as const)("JSON %s transport identity", (method) =
       cancel,
     }));
     const fetchMock = vi.fn(async () => response);
-    vi.stubGlobal("fetch", fetchMock);
-    vi.spyOn(console, "warn").mockImplementation(() => {});
+    stubFetchQuietly(fetchMock);
     const onResponse = vi.fn();
     const ctx = newRequestCtx();
     await expect(request(ctx, { onResponse, maxRetries: 0 }, 50))
@@ -692,8 +693,7 @@ describe("binary fetch lifecycle", () => {
         async pull() { await new Promise<never>(() => {}); },
         cancel,
       })));
-      vi.stubGlobal("fetch", fetchMock);
-      vi.spyOn(console, "warn").mockImplementation(() => {});
+      stubFetchQuietly(fetchMock);
       let settled = false;
       const pending = fetchBinaryResponseWithRetry(
         "https://issuer.example/report.pdf", new AbortController().signal, 50, undefined, { maxRetries: 0 },
@@ -724,8 +724,7 @@ describe("binary fetch lifecycle", () => {
     const fetchMock = vi.fn(async () => new Response(responseBody, {
       status: 200, headers: { "content-length": "1048576" },
     }));
-    vi.stubGlobal("fetch", fetchMock);
-    vi.spyOn(console, "warn").mockImplementation(() => {});
+    stubFetchQuietly(fetchMock);
     await expect(fetchBinaryResponseWithRetry(
       "https://issuer.example/report.pdf", new AbortController().signal, 1_000, undefined,
       { maxRetries: 0, maxResponseBytes: 1024 },
@@ -745,8 +744,7 @@ describe("binary fetch lifecycle", () => {
       },
     });
     const fetchMock = vi.fn(async () => new Response(responseBody, { status: 200 }));
-    vi.stubGlobal("fetch", fetchMock);
-    vi.spyOn(console, "warn").mockImplementation(() => {});
+    stubFetchQuietly(fetchMock);
     await expect(fetchBinaryResponseWithRetry(
       "https://issuer.example/report.pdf", new AbortController().signal, 1_000, undefined,
       { maxRetries: 0, maxResponseBytes: 8 },

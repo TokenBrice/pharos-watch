@@ -10,6 +10,14 @@ function computeDews(input: DEWSInput) {
   return result!;
 }
 
+const burnInput = (burn24h: number | null, mint24h: number | null, baseline30d: number | null, baselineDays: number | null) => makeDewsInput({
+  burnVolume24hUsd: burn24h,
+  mintVolume24hUsd: mint24h,
+  burnBaseline30dUsd: baseline30d,
+  flowDataAgeDays: 0.1,
+  flowBaselineDays: baselineDays,
+});
+
 describe("computeDEWS", () => {
   const broker = { price: 0.98, priceSource: "mento-broker", priceConfidence: "fallback", circulatingCurrent: 5e9, circulatingPrevWeek: 5e9 };
   it.each([[0, 1_000_000, true], [0, 100, false], [0, 0, false], [100, 0, false], [1, 2, false]])(
@@ -233,13 +241,7 @@ describe("computeDEWS", () => {
 
   it("integrates mint/burn flow signal when available", () => {
     const result = computeDews(
-      makeDewsInput({
-        burnVolume24hUsd: 5e8,
-        mintVolume24hUsd: 1e7,
-        burnBaseline30dUsd: 1e8,
-        flowDataAgeDays: 0.1,
-        flowBaselineDays: 14,
-      }),
+      burnInput(5e8, 1e7, 1e8, 14),
     );
     expect(result.signals.flow.available).toBe(true);
     expect(result.signals.flow.value).toBeGreaterThan(40);
@@ -253,13 +255,7 @@ describe("computeDEWS", () => {
 
   it("treats a mature baseline with zero recent mint/burn flow as available", () => {
     const result = computeDews(
-      makeDewsInput({
-        burnVolume24hUsd: 0,
-        mintVolume24hUsd: 0,
-        burnBaseline30dUsd: 5e8,
-        flowDataAgeDays: 0.1,
-        flowBaselineDays: 14,
-      }),
+      burnInput(0, 0, 5e8, 14),
     );
 
     expect(result.signals.flow.available).toBe(true);
@@ -399,23 +395,11 @@ describe("DEWS scoring boundaries", () => {
 
   it("flow signal is unavailable at flowBaselineDays === 6 and available at 7 when fresh", () => {
     const resultAt6 = computeDEWS(
-      makeDewsInput({
-        burnVolume24hUsd: 1e6,
-        mintVolume24hUsd: 0,
-        burnBaseline30dUsd: 1e5,
-        flowDataAgeDays: 0.1,
-        flowBaselineDays: 6,
-      }),
+      burnInput(1e6, 0, 1e5, 6),
     );
     expect(resultAt6?.signals.flow.available).toBe(false);
     const resultAt7 = computeDEWS(
-      makeDewsInput({
-        burnVolume24hUsd: 1e6,
-        mintVolume24hUsd: 0,
-        burnBaseline30dUsd: 1e5,
-        flowDataAgeDays: 0.1,
-        flowBaselineDays: 7,
-      }),
+      burnInput(1e6, 0, 1e5, 7),
     );
     expect(resultAt7?.signals.flow.available).toBe(true);
   });
@@ -433,37 +417,17 @@ describe("DEWS scoring boundaries", () => {
     expect(result?.signals.black.spikeRatio).toBe(3); // falls back to raw 24h count
   });
 
-  it("allows supply contraction plus market divergence to produce elevated risk", () => {
+  it.each([
+    ["allows supply contraction plus market divergence to produce elevated risk", "market-price", { circulatingCurrent: 4e9, circulatingPrevDay: 5e9, circulatingPrevWeek: 5.5e9, price: 0.94, dexPriceUsd: 0.94 }],
+    ["allows severe issuer-control evidence to elevate even when market data is sparse", "issuer-control", { price: null, priceConfidence: null, hasBlacklistTracking: true, blacklistEvents24h: 20, blacklistEvents7d: 20 }],
+  ] as const)("%s", (_title, evidence, input) => {
     const result = computeDEWS(
-      makeDewsInput({
-        circulatingCurrent: 4e9,
-        circulatingPrevDay: 5e9,
-        circulatingPrevWeek: 5.5e9,
-        price: 0.94,
-        dexPriceUsd: 0.94,
-      }),
+      makeDewsInput(input),
     );
 
     expect(result).not.toBeNull();
     expect(result!.score).toBeGreaterThan(35);
-    expect(result!.evidenceKinds).toContain("market-price");
-    expect(result!.insufficientEvidenceReason).toBeNull();
-  });
-
-  it("allows severe issuer-control evidence to elevate even when market data is sparse", () => {
-    const result = computeDEWS(
-      makeDewsInput({
-        price: null,
-        priceConfidence: null,
-        hasBlacklistTracking: true,
-        blacklistEvents24h: 20,
-        blacklistEvents7d: 20,
-      }),
-    );
-
-    expect(result).not.toBeNull();
-    expect(result!.score).toBeGreaterThan(35);
-    expect(result!.evidenceKinds).toContain("issuer-control");
+    expect(result!.evidenceKinds).toContain(evidence);
     expect(result!.insufficientEvidenceReason).toBeNull();
   });
 

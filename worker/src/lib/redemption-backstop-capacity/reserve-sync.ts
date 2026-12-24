@@ -92,7 +92,7 @@ export async function resolveReserveSyncCapacity(
     options.reserveSnapshotMetadata !== undefined
       ? options.reserveSnapshotMetadata
       : await getLatestSuccessfulReserveSnapshotMetadata(db, stablecoinId, now);
-  const { live, admission } = resolveRedemptionReserveEvidence(stablecoinId, retainedSnapshot, now, options.reserveEvidence);
+  const { live, admission, telemetry } = resolveRedemptionReserveEvidence(stablecoinId, retainedSnapshot, now, options.reserveEvidence);
   // Apply this consumer's exact payout check independently. A stale snapshot
   // keeps its rejection cause even when the payout terms must also be masked.
   let liveMetadata = live;
@@ -106,11 +106,12 @@ export async function resolveReserveSyncCapacity(
   }
   const mentoFpmm = mentoFpmmIds.has(stablecoinId);
   if (mentoFpmm && liveMetadata.canUseCapacity) {
-    const delay = resolveMentoFpmmDelay(stablecoinId, liveMetadata, liveMetadata.sourceTimestamp, now, liveMetadata.immediateRedeemableUsd);
+    const delay = resolveMentoFpmmDelay(stablecoinId, liveMetadata, liveMetadata.sourceTimestamp, now,
+      liveMetadata.immediateRedeemableUsd ?? liveMetadata.immediateRedeemableRatio);
     liveMetadata = delay != null ? { ...liveMetadata, settlementDelaySec: delay } : {
       ...liveMetadata,
       canUseCapacity: false,
-      capacityReason: "Mento FPMM capacity requires an observation from the current market phase",
+      capacityReason: "Mento capacity requires an observation from the current market phase",
       capacityRejectionReason: "redeemable-capacity-unobserved",
       settlementDelaySec: null,
       routeStatus: null,
@@ -119,8 +120,6 @@ export async function resolveReserveSyncCapacity(
       routeStatusReviewedAt: null,
     };
   }
-  // Older packets for this adapter used the wrong payout book.
-  const capacityBasisUnverified = liveMetadata.canUseCapacity && stablecoinId === "jupusd-jupiter";
 
   // A validated async marker invalidates immediate/scoring cash even on an
   // unknown route or a configured fallback. A measured pause remains zero.
@@ -176,7 +175,6 @@ export async function resolveReserveSyncCapacity(
     (liveMetadata.immediateRedeemableRatio != null && supplyUsd != null
       ? supplyUsd * liveMetadata.immediateRedeemableRatio : null);
   if (
-    !capacityBasisUnverified &&
     liveMetadata.canUseCapacity &&
     liveMetadata.capacityRejectionReason == null &&
     liveMetadata.capacityConfidence != null &&
@@ -270,14 +268,23 @@ export async function resolveReserveSyncCapacity(
     liveMetadata.capacityRejectionReason !== "route-output-identity-unobserved" &&
     !liveMetadata.routeOutputContradicted &&
     (liveMetadata.routeStatus == null || liveMetadata.routeStatus === "open");
+  // An undated amount cannot support a claim of its own, but a fallback never
+  // exceeds what the same run saw.
+  const undatedCapacityUsd = live.isFresh && telemetry?.freshnessKind === "unverified" ? telemetry.capacityUsd : null;
+  const fallbackRatioUsd = model.fallbackRatio != null && supplyUsd != null && supplyUsd > 0
+    ? supplyUsd * model.fallbackRatio : null;
+  const undatedCapUsd = canUseConfiguredFallback && undatedCapacityUsd != null && fallbackRatioUsd != null && undatedCapacityUsd < fallbackRatioUsd
+    ? undatedCapacityUsd : null;
   const fallback = !canUseConfiguredFallback
     ? null
-    : model.fallbackRatio != null && supplyUsd != null && supplyUsd > 0
+    : fallbackRatioUsd != null
       ? {
-          rawCapacityUsd: supplyUsd * model.fallbackRatio,
+          rawCapacityUsd: undatedCapUsd ?? fallbackRatioUsd,
           applyDailyLimit: true,
           includeScoreMode: false,
-          label: "configured fallback ratio",
+          label: undatedCapUsd != null
+            ? "the undated live amount, which is below the configured fallback ratio"
+            : "configured fallback ratio",
         }
       : model.fallbackUsd != null
         ? {
@@ -298,6 +305,7 @@ export async function resolveReserveSyncCapacity(
     });
     return {
       consumedReserveCapacity: liveMetadata.dailyLimitUsd != null,
+      ...(undatedCapUsd != null ? { undatedCapacityCapUsd: undatedCapUsd } : {}),
       immediateCapacityUsd: capacityFields.immediateCapacityUsd,
       immediateCapacityRatio: capacityFields.immediateCapacityRatio,
       scoringCapacityUsd: capacityFields.scoringCapacityUsd,
@@ -332,9 +340,6 @@ export async function resolveReserveSyncCapacity(
     capacityBasis: resolveCapacityBasis(null, model, unquantifiedConfidence),
     capacitySemantics,
     ...pickRouteStatusFields(liveMetadata),
-    ...(capacityBasisUnverified ? { capacityRejectionReason: "redeemable-capacity-unobserved" as const } : {}),
-    notes: [...liveMetadata.capacityNotes, capacityBasisUnverified
-      ? "Live capacity lacks an admitted payout or valuation basis"
-      : liveMetadata.capacityReason ?? "Live reserve metadata unavailable"],
+    notes: [...liveMetadata.capacityNotes, liveMetadata.capacityReason ?? "Live reserve metadata unavailable"],
   };
 }

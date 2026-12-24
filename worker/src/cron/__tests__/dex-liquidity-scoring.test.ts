@@ -727,6 +727,18 @@ describe("DEX scoring publication atomicity", () => {
       .toEqual({ dex_price_usd: 1.001, source_total_tvl: 100_000 });
   });
 
+  it("prices svZCHF only from pools on the chain its price quotes", async () => {
+    const id = "svzchf-frankencoin";
+    const pool = (chain: string, price: number, tvlUsd: number) => ({ stablecoinId: id, poolId: `${chain}:pool`, project: "curve", chain, tvlUsd, price, source: "direct_api" as const });
+    const publish = async (pools: ReturnType<typeof pool>[]) => {
+      const { sqlite, db } = openPublishedDexGeneration();
+      await computePriceGeneration(db, makePricePoolMap(pools), NOW_SEC, GENERATION_ID, new Map([[id, 1.19253]]));
+      return sqlite.prepare("SELECT dex_price_usd FROM dex_prices WHERE stablecoin_id = ?").get(id);
+    };
+    expect(await publish([pool("Gnosis", 1.20419, 1_005_000)])).toBeUndefined();
+    expect(await publish([pool("Gnosis", 1.20419, 1_005_000), pool("Ethereum", 1.19253, 100_000)])).toEqual({ dex_price_usd: 1.19253 });
+  });
+
   it("keeps the previous dex_prices generation when a later staging batch fails", async () => {
     const { sqlite, db } = openPublishedDexGeneration();
     const before = readPublicPrices(sqlite);

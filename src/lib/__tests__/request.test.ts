@@ -16,6 +16,16 @@ import { resolveQueryViewState } from "@/lib/query-view-state";
 
 
 
+const expectViewState = (supported: boolean, enabled: boolean) => expect(
+  resolveQueryViewState({
+    supported,
+    enabled,
+    hasData: true,
+    isLoading: true,
+    error: new Error("offline"),
+  }),
+);
+
 describe("request lifecycle", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -251,11 +261,14 @@ describe("refetchQueryGroup", () => {
     vi.restoreAllMocks();
   });
 
-  it("returns no failures when every refetch succeeds", async () => {
+  it.each([
+    ["returns no failures when every refetch succeeds", () => Promise.resolve({ status: "success", error: null }), () => ({ data: { ok: true } })],
+    ["ignores cancelled or aborted refetch failures", () => Promise.reject(new CancelledError()), () => ({ status: "error", error: new DOMException("Aborted", "AbortError") })],
+  ] as const)("%s", async (_title, refetch, refetchResult) => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
 
     const result = await refetchQueryGroup(
-      [() => Promise.resolve({ status: "success", error: null }), () => Promise.resolve({ data: { ok: true } })],
+      [() => refetch(), () => Promise.resolve(refetchResult())],
       {
         warnLabel: "[refetch] failed",
       },
@@ -276,23 +289,6 @@ describe("refetchQueryGroup", () => {
     expect(result.failures).toEqual([failure]);
     expect(warnSpy).toHaveBeenCalledOnce();
     expect(warnSpy).toHaveBeenCalledWith("[refetch] failed", [failure]);
-  });
-
-  it("ignores cancelled or aborted refetch failures", async () => {
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-
-    const result = await refetchQueryGroup(
-      [
-        () => Promise.reject(new CancelledError()),
-        () => Promise.resolve({ status: "error", error: new DOMException("Aborted", "AbortError") }),
-      ],
-      {
-        warnLabel: "[refetch] failed",
-      },
-    );
-
-    expect(result.failures).toEqual([]);
-    expect(warnSpy).not.toHaveBeenCalled();
   });
 
   it("synthesizes an Error for a fulfilled refetch reporting an error state without a cause", async () => {
@@ -400,36 +396,12 @@ describe("resolveQueryViewState", () => {
 
   describe("gates", () => {
     it("ranks unsupported above deferred above every transport state", () => {
-      expect(
-        resolveQueryViewState({
-          supported: false,
-          enabled: false,
-          hasData: true,
-          isLoading: true,
-          error: new Error("offline"),
-        }),
-      ).toBe("unsupported");
-      expect(
-        resolveQueryViewState({
-          supported: true,
-          enabled: false,
-          hasData: true,
-          isLoading: true,
-          error: new Error("offline"),
-        }),
-      ).toBe("deferred");
+      expectViewState(false, false).toBe("unsupported");
+      expectViewState(true, false).toBe("deferred");
     });
 
     it("keeps error-with-data above loading once the gates pass", () => {
-      expect(
-        resolveQueryViewState({
-          supported: true,
-          enabled: true,
-          hasData: true,
-          isLoading: true,
-          error: new Error("offline"),
-        }),
-      ).toBe("stale-with-data");
+      expectViewState(true, true).toBe("stale-with-data");
     });
 
     it("lets a surface declare that 'no row' means non-applicable rather than empty", () => {

@@ -72,17 +72,20 @@ describe("case-study chart query states", () => {
   const { widget, eventWindows } = CHART_FIXTURES[0]!;
   const point = { date: 1_700_000_000, circulatingUsd: 1_000_000, price: 0.99 };
 
-  it("keeps a retained series visible when a refresh fails", async () => {
+  it.each([
+    ["keeps a retained series visible when a refresh fails", () => [point], () => screen.queryByText("Failed to load this dataset"), () => screen.findByTestId("case-study-peg-chart")],
+    ["reports a settled empty failure instead of an empty chart", () => [], () => screen.queryByTestId("case-study-peg-chart"), () => screen.findByText("Failed to load this dataset")],
+  ] as const)("%s", async (_title, data, queryHidden, findShown) => {
     mocks.useSupplyHistory.mockReturnValue({
-      data: [point],
+      data: data(),
       error: new Error("http 503"),
       isLoading: false,
     });
 
     render(<CaseStudyFigure widget={widget} eventWindows={eventWindows} />);
 
-    expect(await screen.findByTestId("case-study-peg-chart")).toBeTruthy();
-    expect(screen.queryByText("Failed to load this dataset")).toBeNull();
+    expect(await findShown()).toBeTruthy();
+    expect(queryHidden()).toBeNull();
   });
 
   it("shows a skeleton, not an unavailability claim, while the first read is pending", async () => {
@@ -94,18 +97,5 @@ describe("case-study chart query states", () => {
     expect(screen.getByTestId("chart-skeleton").parentElement?.className).toContain("min-h-");
     expect(screen.queryByTestId("case-study-peg-chart")).toBeNull();
     expect(screen.queryByText(/No price history available/)).toBeNull();
-  });
-
-  it("reports a settled empty failure instead of an empty chart", async () => {
-    mocks.useSupplyHistory.mockReturnValue({
-      data: [],
-      error: new Error("http 503"),
-      isLoading: false,
-    });
-
-    render(<CaseStudyFigure widget={widget} eventWindows={eventWindows} />);
-
-    expect(await screen.findByText("Failed to load this dataset")).toBeTruthy();
-    expect(screen.queryByTestId("case-study-peg-chart")).toBeNull();
   });
 });

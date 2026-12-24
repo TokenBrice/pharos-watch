@@ -26,6 +26,7 @@ import {
   V9_DEPLOYMENT_SUPPLY_SHARE_REQUIRES_REVIEWED_ESCROW,
 } from "../safety-score-v9/extension-supply";
 import { deploymentSupplyCensusTargets } from "../safety-score-v9/deployment-supply-census";
+import { transferMaterialScope } from "../safety-score-v9/extension-access-lookthrough";
 import { safetyScoreV9ChainRows } from "../safety-score-v9/supply-attribution";
 import { deriveXautRepresentationGroupSupplyAttribution } from "../safety-score-v9/xaut-supply-attribution-contract";
 import { makeV9FixedInput, makeXautObservation, v9TestClockSec } from "../../test-helpers/v9-fixed-input";
@@ -493,6 +494,7 @@ describe("provider-origin HyperEVM supply identity", () => {
     ["usdxl-last", "0xca79db4b49f608ef54a5cb813fbed3a6387bc645"],
     ["usdm-monetrix", "0xe2d2959f89b6389deb624bf076fe7d9e5401f377"],
     ["usdv-delpho", "0x8c6eb3c8d1fddc752684274fb4a3eb98dbe9cd26"],
+    ["usdp-parallel", "0xbe65f0f410a72bec163dc65d46c83699e957d588"],
   ] as const;
 
   const input = (assetId: string, label = "Hyperliquid L1"): ReportCardsFixedInput => ({
@@ -520,6 +522,8 @@ describe("provider-origin HyperEVM supply identity", () => {
         expect(review.selectedBridgeRoutes.reduce((sum, r) => sum + r.supplyUsd, 0)).toBe(100);
       }
       expect(fixed.chainCirculatingById[assetId]![label]!.current).toBe(20);
+      expect(transferMaterialScope(fixed, assetId, ACTIVE_META_BY_ID.get(assetId)!, null, undefined, review).materialDeploymentKeys)
+        .toContain(`hyperevm:${address}`);
     });
   }
 

@@ -223,7 +223,7 @@ export function evaluateV9ReserveEligibilityEnvelope(rows: readonly V9ReserveBou
     const fact = row.fact;
     if (fact.kind !== "eligibility-envelope" || !fact.legallyBinding || !fact.exhaustive) return [];
     const weights = policy.reserve.factorWeights, total = weights.assetQuality + weights.liquidity + weights.maturity;
-    const allocations = fact.allocations.map((entry) => ({ ...entry, quality: (policy.reserve.assetClassQuality[entry.assetClass] * weights.assetQuality + unknown * weights.liquidity + (policy.reserve.maturityNotApplicableClasses.includes(entry.assetClass) ? 100 : entry.maximumTerm === null ? unknown : maturityQuality(reserveBoundTermDays(entry.maximumTerm), policy)) * weights.maturity) / total })).sort((a, b) => a.quality - b.quality || a.assetClass.localeCompare(b.assetClass));
+    const allocations = fact.allocations.map((entry) => ({ ...entry, quality: (policy.reserve.assetClassQuality[entry.assetClass] * weights.assetQuality + unknown * weights.liquidity + (policy.reserve.maturityNotApplicableClasses.includes(entry.assetClass) ? 100 : entry.maximumTerm === null ? unknown : maturityQuality(reserveBoundTermDays(entry.maximumTerm), policy)) * weights.maturity) / total })).sort((a, b) => a.quality - b.quality || a.assetClass.localeCompare(b.assetClass, "en-US"));
     let remaining = 1 - allocations.reduce((sum, entry) => sum + entry.minShare, 0);
     let quality = allocations.reduce((sum, entry) => sum + entry.minShare * entry.quality, 0);
     for (const entry of allocations) { const share = Math.min(remaining, entry.maxShare - entry.minShare); quality += share * entry.quality; remaining -= share; }

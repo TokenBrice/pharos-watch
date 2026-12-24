@@ -192,6 +192,41 @@
         ]
       },
       {
+        "id": "optimism:0x01bff41798a0bcf287b996046ca68b395dbc1071",
+        "destinationChain": "optimism",
+        "contractAddress": "0x01bff41798a0bcf287b996046ca68b395dbc1071",
+        "protocol": "USDT0 (LayerZero OFT)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "external-lock-mint",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "USDT0's deployment registry lists this Optimism token, OFT 0xF03b4d9AC1D5d1E7c4cEf54C2A313b9fe051A0aD and Safe 0x4DFF9b5b0143E642a3F63a5bcf2d1C328e600bf8. Two RPC operators agreed at Optimism block 161255134 (2026-12-24T10:44:05Z): the token names that OFT as its oftContract(), has 6 decimals and a supply of 189,929,975.17, and both contracts and their upgrade admins are owned by the 3-of-5 Safe, which has no modules or guard. The OFT is peered with the USDT0 contracts on Ethereum and Arbitrum. The older bridged USDT on Optimism is a separate token with its own route and a supply of 172,547,508.82 at the same block.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 161255134,
+        "sourceChain": "ethereum",
+        "canonicalChain": "ethereum",
+        "controllerChain": "optimism",
+        "controllerAddress": "0xf03b4d9ac1d5d1e7c4cef54c2a313b9fe051a0ad",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft",
+          "contract:optimism:0xf03b4d9ac1d5d1e7c4cef54c2a313b9fe051a0ad",
+          "safe:optimism:0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8"
+        ],
+        "sources": [
+          {
+            "label": "USDT0 deployment registry",
+            "url": "https://docs.usdt0.to/technical-documentation/deployments"
+          },
+          {
+            "label": "USDT0 token on Optimism explorer",
+            "url": "https://optimistic.etherscan.io/address/0x01bff41798a0bcf287b996046ca68b395dbc1071"
+          }
+        ]
+      },
+      {
         "id": "polygon:0xc2132d05d31c914a87c6611c10748aeb04b58e8f",
         "destinationChain": "polygon",
         "contractAddress": "0xc2132d05d31c914a87c6611c10748aeb04b58e8f",

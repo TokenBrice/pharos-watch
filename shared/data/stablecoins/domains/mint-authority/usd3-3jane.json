@@ -8,6 +8,7 @@
     "inheritedFrom": "usdc-circle",
     "upgradeability": {
       "model": "transparent-proxy",
+      "deploymentRefs": ["ethereum:0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc"],
       "proxyAddresses": ["0x056B269Eb1f75477a8666ae8C7fE01b64dD55eCc"],
       "implementationAddresses": ["0xd1f1c3f485063712873285bf4ef25ab068f13893"],
       "adminAddresses": ["0x41c838664a9c64905537ff410333b9f5964cc596"],
@@ -31,6 +32,7 @@
       {
         "chain": "ethereum",
         "address": "0x056B269Eb1f75477a8666ae8C7fE01b64dD55eCc",
+        "deploymentRefs": ["ethereum:0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc"],
         "label": "USD3 deposit-mint vault",
         "role": "wrapper",
         "authorityType": "contract",
@@ -51,6 +53,7 @@
       {
         "chain": "ethereum",
         "address": "0x1dccd4628d48a50c1a7adea3848bcc869f08f8c2",
+        "deploymentRefs": ["ethereum:0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc"],
         "label": "USD3 protocol configuration timelock",
         "role": "cap-admin",
         "authorityType": "timelock",
@@ -76,6 +79,7 @@
       {
         "chain": "ethereum",
         "address": "0x3D3C41419Ab401cd25055E8f9421D7D96d887885",
+        "deploymentRefs": ["ethereum:0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc"],
         "label": "USD3 proxy upgrade timelock",
         "role": "proxy-admin",
         "authorityType": "timelock",
@@ -96,6 +100,7 @@
       {
         "chain": "ethereum",
         "address": "0x33333333bd7045f1a601a1e289d7ab21036fb5ef",
+        "deploymentRefs": ["ethereum:0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc"],
         "label": "3Jane governance Safe",
         "role": "minter-admin",
         "authorityType": "safe",

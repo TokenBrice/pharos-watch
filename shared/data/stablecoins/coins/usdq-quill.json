@@ -113,6 +113,7 @@
         {
           "name": "WETH",
           "holder": "0x9e5f7b870867a829b9dc3e4b3b1e3680b7a52eda",
+          "defaultPoolAddress": "0xb7f8affedd762431fa7ee81d16c81641a22bd7b7",
           "token": {
             "chain": "scroll",
             "address": "0x5300000000000000000000000000000000000004",
@@ -123,6 +124,7 @@
         {
           "name": "wstETH (Lido)",
           "holder": "0x7fa3dc8729b7d56dc36651d01ab4a27e882fdcf1",
+          "defaultPoolAddress": "0x61ae5b76167534a237bf5eebbb3a88899b6760fc",
           "token": {
             "chain": "scroll",
             "address": "0xf610a9dfb7c89644979b4a0f27063e9e7d7cda32",
@@ -133,6 +135,7 @@
         {
           "name": "weETH (Ether.fi)",
           "holder": "0x08e6b6333cdc86f5cbd47a1c4f72f6b5fbef6b36",
+          "defaultPoolAddress": "0x5ac0dd02720020e51eb725ef9cbf25475b453a78",
           "token": {
             "chain": "scroll",
             "address": "0x01f0a31698c4d065659b9bdc21b3610292a1c506",
@@ -143,6 +146,7 @@
         {
           "name": "SCR",
           "holder": "0xdbfeee5139af44ed0cdc6a56de35aaaba207d69b",
+          "defaultPoolAddress": "0xef3fc63729c9daee7d05d3fb1d74e95d7ddd71e4",
           "token": {
             "chain": "scroll",
             "address": "0xd29687c813d741e2f938f4ac377128810e217b1b",

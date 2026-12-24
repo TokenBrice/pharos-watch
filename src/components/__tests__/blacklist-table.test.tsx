@@ -52,17 +52,19 @@ const event = {
   explorerAddressUrl: "https://etherscan.io/address/0x1111",
 } satisfies BlacklistEvent;
 
+const eventRow = (id: string, amountNative: number | null, amountSource: BlacklistEvent["amountSource"], amountStatus: BlacklistEvent["amountStatus"]) => ({ ...event, id, amountNative, amountUsdAtEvent: null, amountSource, amountStatus });
+
 const amountMatrix: Array<{ event: BlacklistEvent; expected: string }> = [
   {
     event: { ...event, id: "usd", amountUsdAtEvent: 123.45, amountNative: 999, amountSource: "event", amountStatus: "resolved" },
     expected: "$123.45",
   },
   {
-    event: { ...event, id: "native", amountNative: 125.5, amountUsdAtEvent: null, amountSource: "event", amountStatus: "resolved" },
+    event: eventRow("native", 125.5, "event", "resolved"),
     expected: "125.5 USDT",
   },
   {
-    event: { ...event, id: "sub-cent", amountNative: 0.00123456, amountUsdAtEvent: null, amountSource: "event", amountStatus: "resolved" },
+    event: eventRow("sub-cent", 0.00123456, "event", "resolved"),
     expected: "0.00123 USDT",
   },
   {
@@ -70,16 +72,16 @@ const amountMatrix: Array<{ event: BlacklistEvent; expected: string }> = [
     expected: "0.00000123 PAXG",
   },
   {
-    event: { ...event, id: "zero-resolved", amountNative: 0, amountUsdAtEvent: null, amountSource: "historical_balance", amountStatus: "resolved" },
+    event: eventRow("zero-resolved", 0, "historical_balance", "resolved"),
     expected: "0 USDT",
   },
   {
     // A legacy derived zero is still queued for replay proof; it is not a measurement.
-    event: { ...event, id: "zero-derived", amountNative: 0, amountUsdAtEvent: null, amountSource: "derived", amountStatus: "resolved" },
+    event: eventRow("zero-derived", 0, "derived", "resolved"),
     expected: "resolved",
   },
   {
-    event: { ...event, id: "zero-unknown", amountNative: 0, amountUsdAtEvent: null, amountSource: "unavailable", amountStatus: "provider_failed" },
+    event: eventRow("zero-unknown", 0, "unavailable", "provider_failed"),
     expected: "provider failed",
   },
   {
@@ -87,11 +89,11 @@ const amountMatrix: Array<{ event: BlacklistEvent; expected: string }> = [
     expected: "0 USDT",
   },
   {
-    event: { ...event, id: "pending", amountNative: null, amountUsdAtEvent: null, amountSource: "unavailable", amountStatus: "recoverable_pending" },
+    event: eventRow("pending", null, "unavailable", "recoverable_pending"),
     expected: "pending recovery",
   },
   {
-    event: { ...event, id: "unavailable", amountNative: null, amountUsdAtEvent: null, amountSource: "unavailable", amountStatus: "permanently_unavailable" },
+    event: eventRow("unavailable", null, "unavailable", "permanently_unavailable"),
     expected: "unavailable",
   },
 ];

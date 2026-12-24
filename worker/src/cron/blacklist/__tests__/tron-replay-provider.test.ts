@@ -231,6 +231,8 @@ describe("validateTronTransferPaginationUrl", () => {
   });
 });
 
+const fetchWindow = (ctx: TronReplayProviderContext, limit: number) => fetchTronTransferWindow(ctx, ACCOUNT, CONTRACT, WINDOW_START, WINDOW_END, limit);
+
 describe("fetchTronTransferWindow", () => {
   it.each([200, 201])("rejects %s raw terminal records without continuation even when none are transfers", async (length) => {
     const records = Array.from({ length }, (_, index) => ({
@@ -239,7 +241,7 @@ describe("fetchTronTransferWindow", () => {
     }));
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(transferPage(records)));
     const ctx = providerContext();
-    await expect(fetchTronTransferWindow(ctx, ACCOUNT, CONTRACT, WINDOW_START, WINDOW_END, 10))
+    await expect(fetchWindow(ctx, 10))
       .rejects.toMatchObject({ errorClass: "provider_null" });
     expect(ctx.pagesFetched.count).toBe(1);
   });
@@ -247,7 +249,7 @@ describe("fetchTronTransferWindow", () => {
   it("preserves explicit page-cap truncation when continuation exists", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(transferPage([], windowUrl("page2"))));
     const ctx = providerContext();
-    expect(await fetchTronTransferWindow(ctx, ACCOUNT, CONTRACT, WINDOW_START, WINDOW_END, 1))
+    expect(await fetchWindow(ctx, 1))
       .toMatchObject({ complete: false, stopped: false });
     expect(ctx.pagesFetched.count).toBe(1);
   });
@@ -263,7 +265,7 @@ describe("fetchTronTransferWindow", () => {
       .mockResolvedValueOnce(transferPage([]));
     vi.stubGlobal("fetch", fetch);
     const ctx = providerContext();
-    await expect(fetchTronTransferWindow(ctx, ACCOUNT, CONTRACT, WINDOW_START, WINDOW_END, 10))
+    await expect(fetchWindow(ctx, 10))
       .rejects.toMatchObject({ errorClass: "provider_null" });
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(ctx.pagesFetched.count).toBe(1);
@@ -277,7 +279,7 @@ describe("fetchTronTransferWindow", () => {
       .mockResolvedValueOnce(jsonResponse({ success: true, data: [], meta: { at: first, links: { next: windowUrl("page2") } } }))
       .mockResolvedValueOnce(jsonResponse({ success: true, data: [], meta: { at: second } })));
     const ctx = providerContext();
-    const window = await fetchTronTransferWindow(ctx, ACCOUNT, CONTRACT, WINDOW_START, WINDOW_END, 10);
+    const window = await fetchWindow(ctx, 10);
     expect(window).toMatchObject({ complete: true, stopped: false, watermarkMs: WINDOW_END - 1 });
     expect(ctx.pagesFetched.count).toBe(2);
   });
@@ -296,7 +298,7 @@ describe("fetchTronTransferWindow", () => {
     }));
 
     const ctx = providerContext();
-    const window = await fetchTronTransferWindow(ctx, ACCOUNT, CONTRACT, WINDOW_START, WINDOW_END, 10);
+    const window = await fetchWindow(ctx, 10);
     expect(window.complete).toBe(true);
     expect(window.stopped).toBe(false);
     expect(ctx.pagesFetched.count).toBe(2);
@@ -316,7 +318,7 @@ describe("fetchTronTransferWindow", () => {
     }));
 
     await expect(
-      fetchTronTransferWindow(ctx, ACCOUNT, CONTRACT, WINDOW_START, WINDOW_END, 10),
+      fetchWindow(ctx, 10),
     ).rejects.toThrow(/HTTP 400/);
     expect(ctx.pagesFetched.count).toBe(2);
   });
@@ -325,7 +327,7 @@ describe("fetchTronTransferWindow", () => {
     vi.stubGlobal("fetch", vi.fn(async () => transferPage([], windowUrl("fp1"))));
 
     const ctx = providerContext({ shouldStop: () => true });
-    const window = await fetchTronTransferWindow(ctx, ACCOUNT, CONTRACT, WINDOW_START, WINDOW_END, 10);
+    const window = await fetchWindow(ctx, 10);
     expect(window.complete).toBe(false);
     expect(window.stopped).toBe(true);
     expect(window.watermarkMs).toBe(0);
@@ -341,65 +343,28 @@ describe("fetchTronTransferWindow", () => {
 });
 
 describe("readTronJson status classification", () => {
-  it("classifies a retry-exhausted 429 as an HTTP error rather than a timeout", async () => {
-    vi.useFakeTimers();
-    try {
-      vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ Error: "rate limited" }, 429)));
-      const pending = expect(fetchTronTransactionInfo(providerContext(), "a".repeat(64))).rejects.toMatchObject({
-        errorClass: "provider_http_error",
-      });
-      await vi.advanceTimersByTimeAsync(30_000);
-      await pending;
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("classifies a retry-exhausted 5xx as an HTTP error", async () => {
-    vi.useFakeTimers();
-    try {
-      vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ Error: "bad gateway" }, 502)));
-      const pending = expect(fetchTronHeadBlock(providerContext())).rejects.toMatchObject({
-        errorClass: "provider_http_error",
-      });
-      await vi.advanceTimersByTimeAsync(30_000);
-      await pending;
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("classifies a retry-exhausted unparseable success body as a transport timeout", async () => {
-    vi.useFakeTimers();
-    try {
-      vi.stubGlobal("fetch", vi.fn(async () => new Response("<html>nope</html>", { status: 200 })));
-      const pending = expect(fetchTronHeadBlock(providerContext())).rejects.toMatchObject({
-        errorClass: "provider_timeout",
-      });
-      await vi.advanceTimersByTimeAsync(30_000);
-      await pending;
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("times out a stalled 200 response body inside the per-request deadline", async () => {
-    vi.useFakeTimers();
-    try {
-      // Headers arrive immediately; the body never yields a byte, so only the
-      // per-request timeout can end the read.
-      vi.stubGlobal("fetch", vi.fn(async () => new Response(
+  it.each([
+    ["classifies a retry-exhausted 429 as an HTTP error rather than a timeout", 30_000, () => jsonResponse({ Error: "rate limited" }, 429), "provider_http_error", () => fetchTronTransactionInfo(providerContext(), "a".repeat(64))],
+    ["classifies a retry-exhausted 5xx as an HTTP error", 30_000, () => jsonResponse({ Error: "bad gateway" }, 502), "provider_http_error", () => fetchTronHeadBlock(providerContext())],
+    ["classifies a retry-exhausted unparseable success body as a transport timeout", 30_000, () => new Response("<html>nope</html>", { status: 200 }), "provider_timeout", () => fetchTronHeadBlock(providerContext())],
+    // Headers arrive immediately; the body never yields a byte, so only the
+    // per-request timeout can end the read.
+    ["times out a stalled 200 response body inside the per-request deadline", 50_000, () => new Response(
         new ReadableStream<Uint8Array>({
           start() {
             /* never enqueue, never close */
           },
         }),
         { status: 200, headers: { "content-type": "application/json" } },
-      )));
-      const pending = expect(fetchTronHeadBlock(providerContext())).rejects.toMatchObject({
-        errorClass: "provider_timeout",
+      ), "provider_timeout", () => fetchTronHeadBlock(providerContext())],
+  ] as const)("%s", async (_title, advanceMs, response, errorClass, request) => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal("fetch", vi.fn(async () => response()));
+      const pending = expect(request()).rejects.toMatchObject({
+        errorClass,
       });
-      await vi.advanceTimersByTimeAsync(50_000);
+      await vi.advanceTimersByTimeAsync(advanceMs);
       await pending;
     } finally {
       vi.useRealTimers();

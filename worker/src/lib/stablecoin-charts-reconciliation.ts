@@ -40,6 +40,7 @@ const DEFILLAMA_CHART_PRESENT_WITHOUT_LLAMA_ID = new Set([
 // onward so neither pre-listing history is lost nor new chart points double-count.
 const DEFILLAMA_2026_12_17_SEC = Date.UTC(2026, 11, 17) / 1000;
 const DEFILLAMA_CHART_PRESENT_SINCE_WITHOUT_LLAMA_ID: Readonly<Record<string, number>> = {
+  "swanusd-swan": Date.UTC(2026, 11, 3) / 1000, // DefiLlama id 500 (peggedUSD)
   "brlv-crown": DEFILLAMA_2026_12_17_SEC, // DefiLlama id 503 (peggedREAL)
   "idrt-rupiah-token": DEFILLAMA_2026_12_17_SEC, // DefiLlama id 505 (peggedIDR)
   "zarp-zarp": DEFILLAMA_2026_12_17_SEC, // DefiLlama id 506 (peggedZAR)

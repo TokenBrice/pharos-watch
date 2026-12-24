@@ -111,6 +111,12 @@ async function observeDewsPublication(sqlite: DatabaseSync, db: D1Database, nowS
   };
 }
 
+function openDewsDb() {
+  const { sqlite, db } = createLatestSchemaSqlite();
+  const nowSec = Math.floor(Date.now() / 1000);
+  return { db, nowSec, sqlite };
+}
+
 describe("persistDewsResults", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -121,8 +127,7 @@ describe("persistDewsResults", () => {
     vi.useRealTimers();
   });
   it("roundtrips full, partial, unavailable and legacy-unknown composite coverage without rewriting history", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const { db, nowSec, sqlite } = openDewsDb();
     const inputs = {
       "usdt-tether": makeDewsInput({
         mcapUsd: 1e9, circulatingCurrent: 95, circulatingPrevDay: 100, circulatingPrevWeek: 100,
@@ -311,8 +316,7 @@ describe("persistDewsResults", () => {
   });
 
   it("quarantines latest rows without erasing history or accepted buffers, then heals", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const { db, nowSec, sqlite } = openDewsDb();
     const ids = ["usdt-tether", "usdc-circle"];
     const baseline = nowSec - 180;
     const quarantined = nowSec - 120;
@@ -461,6 +465,8 @@ describe("persistDewsResults", () => {
         [buildDewsRow("usdt-tether"), buildDewsRow("usdc-circle")],
         snapshotDate,
       )).rejects.toThrow("daily history seal failed");
+      await expect(reconcileDailyDewsHistorySnapshot(db, [buildDewsRow("usdt-tether"), buildDewsRow("usdt-tether")], snapshotDate))
+        .rejects.toThrow("duplicate stablecoin identities");
       expect(readDailyHistoryIds(sqlite, snapshotDate)).toEqual(["legacy-a", "legacy-b"]);
     } finally {
       sqlite.close();
@@ -468,8 +474,7 @@ describe("persistDewsResults", () => {
   });
 
   it("publishes complete generations, withholds a degraded generation, and rolls back an interrupted publication", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const { db, nowSec, sqlite } = openDewsDb();
     const [baseline, degraded, retry] = [nowSec - 180, nowSec - 120, nowSec - 60];
     const digest = buildDewsStablecoinIdsDigest(["usdt-tether"]);
     const persist = (computedAt: number, degradedSources: readonly string[] = []) =>
@@ -554,8 +559,7 @@ describe("persistDewsResults", () => {
   });
 
   it("keeps serving the previous generation and its score when a weighted source is degraded", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const { db, nowSec, sqlite } = openDewsDb();
     const [published, withheld] = [nowSec - 120, nowSec - 60];
     try {
       await persistDewsResults({
@@ -589,8 +593,7 @@ describe("persistDewsResults", () => {
   });
 
   it("keeps an accepted band change in sparse history after a withheld generation", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const { db, nowSec, sqlite } = openDewsDb();
     const published = nowSec - 180;
     const withheld = nowSec - 120;
     const accepted = nowSec - 60;
@@ -628,8 +631,7 @@ describe("persistDewsResults", () => {
   });
 
   it("seeds daily values from the first accepted same-cohort recovery, not the rejected first run", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const { db, nowSec, sqlite } = openDewsDb();
     const persist = (clock: number, score: number, degradedSources: string[] = []) => persistDewsResults({
       db, results: [buildDewsRow("usdt-tether", score)],
       eligibleIds: new Set(["usdt-tether"]), degradedSources, nowSec: clock,
@@ -650,8 +652,7 @@ describe("persistDewsResults", () => {
   });
 
   it("reseals changed membership only after acceptance, not a dependency hold or older-pointer refusal", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const { db, nowSec, sqlite } = openDewsDb();
     const eligibleIds = new Set(["usdt-tether", "usdc-circle", "dai-makerdao"]);
     const persist = (clock: number, ids: string[], score: number, degradedSources: string[] = []) =>
       persistDewsResults({
@@ -684,8 +685,7 @@ describe("persistDewsResults", () => {
     ["buffer identity", "stress_signal_publication_rows", "UPDATE", "DEWS publication identity mismatch"],
     ["latest identity", "stress_signals_latest", "UPDATE", "DEWS publication identity mismatch"],
   ])("does not seed daily history when %s validation fails", async (_label, table, mutation, error) => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const { db, nowSec, sqlite } = openDewsDb();
     const persist = (clock: number, score: number) => persistDewsResults({
       db, results: [buildDewsRow("usdt-tether", score)],
       eligibleIds: new Set(["usdt-tether", "usdc-circle"]), degradedSources: [], nowSec: clock,
@@ -725,8 +725,7 @@ describe("persistDewsResults", () => {
   });
 
   it("surfaces a post-acceptance daily seal failure without invalidating the accepted publication", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const { db, nowSec, sqlite } = openDewsDb();
     try {
       sqlite.exec(`CREATE TRIGGER reject_daily BEFORE INSERT ON stress_signal_history
         BEGIN SELECT RAISE(ABORT, 'daily history seal failed'); END;`);

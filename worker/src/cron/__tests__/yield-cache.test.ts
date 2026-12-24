@@ -454,69 +454,21 @@ describe("isYieldRelevantDlPool", () => {
   // A decoy outside YIELD_VARIANT_MAP: only the pool-id branches can retain these rows.
   const nonVariantSymbol = "untracked-pool";
 
-  it("retains stablecoin single-exposure pools", () => {
+  it.each([
+    ["retains stablecoin single-exposure pools", true, "pool-usdc", "USDC", true, "single"],
+    ["retains configured YIELD_POOL_MAP pool ids even when DeFiLlama marks them non-stablecoin", true, Object.values(YIELD_POOL_MAP)[0], nonVariantSymbol, false, "single"],
+    ["retains exact curated EXPLICIT_YIELD_SOURCE_POOL_MAP pool ids even when DeFiLlama marks them non-stablecoin", true, Object.values(EXPLICIT_YIELD_SOURCE_POOL_MAP).flat()[0].poolId, nonVariantSymbol, false, "single"],
+    ["retains YIELD_VARIANT_MAP wrapper symbols on an unknown pool id", true, "variant-only-pool", Object.values(YIELD_VARIANT_MAP)[0].variantSymbol, false, "single"],
+    ["filters unrelated non-stablecoin pools", false, "random-wrapper", "sETH", false, "single"],
+    ["filters multi-exposure pools even if stablecoin", false, "lp-usdc-usdt", "USDC-USDT", true, "multi"],
+  ] as const)("%s", (_title, expected, pool, symbol, stablecoin, exposure) => {
     expect(
       isYieldRelevantDlPool({
-        pool: "pool-usdc",
-        symbol: "USDC",
-        stablecoin: true,
-        exposure: "single",
+        pool,
+        symbol,
+        stablecoin,
+        exposure,
       }),
-    ).toBe(true);
-  });
-
-  it("retains configured YIELD_POOL_MAP pool ids even when DeFiLlama marks them non-stablecoin", () => {
-    expect(
-      isYieldRelevantDlPool({
-        pool: Object.values(YIELD_POOL_MAP)[0],
-        symbol: nonVariantSymbol,
-        stablecoin: false,
-        exposure: "single",
-      }),
-    ).toBe(true);
-  });
-
-  it("retains exact curated EXPLICIT_YIELD_SOURCE_POOL_MAP pool ids even when DeFiLlama marks them non-stablecoin", () => {
-    expect(
-      isYieldRelevantDlPool({
-        pool: Object.values(EXPLICIT_YIELD_SOURCE_POOL_MAP).flat()[0].poolId,
-        symbol: nonVariantSymbol,
-        stablecoin: false,
-        exposure: "single",
-      }),
-    ).toBe(true);
-  });
-
-  it("retains YIELD_VARIANT_MAP wrapper symbols on an unknown pool id", () => {
-    expect(
-      isYieldRelevantDlPool({
-        pool: "variant-only-pool",
-        symbol: Object.values(YIELD_VARIANT_MAP)[0].variantSymbol,
-        stablecoin: false,
-        exposure: "single",
-      }),
-    ).toBe(true);
-  });
-
-  it("filters unrelated non-stablecoin pools", () => {
-    expect(
-      isYieldRelevantDlPool({
-        pool: "random-wrapper",
-        symbol: "sETH",
-        stablecoin: false,
-        exposure: "single",
-      }),
-    ).toBe(false);
-  });
-
-  it("filters multi-exposure pools even if stablecoin", () => {
-    expect(
-      isYieldRelevantDlPool({
-        pool: "lp-usdc-usdt",
-        symbol: "USDC-USDT",
-        stablecoin: true,
-        exposure: "multi",
-      }),
-    ).toBe(false);
+    ).toBe(expected);
   });
 });

@@ -972,6 +972,8 @@ function singleUsdcBook() {
 }
 
 describe("adaptJupUsdData", () => {
+  const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+
   function adaptHoldings(...args: Parameters<typeof jupBook>) {
     return adaptJupUsdData(jupBook(...args));
   }
@@ -983,16 +985,17 @@ describe("adaptJupUsdData", () => {
   it.each([
     ["100000000000000", 1, false],
     ["120000000000000", 100 / 120, true],
-  ] as const)("groups the reserve book without claiming payout capacity for supply %s", (totalSupply, ratio, shortfall) => {
+  ] as const)("publishes only the program vault as capacity for supply %s", (totalSupply, ratio, shortfall) => {
     const result = adaptJupUsdData({
       totalSupply,
       holdings: [
-        { name: "USDC", amount: "1000000000000", decimals: 6, type: "program" },
-        { name: "USDC", amount: "9000000000000", decimals: 6, type: "anchorage" },
+        { name: "USDC", amount: "1000000000000", decimals: 6, type: "program", mint: USDC_MINT },
+        { name: "USDC", amount: "9000000000000", decimals: 6, type: "anchorage", mint: USDC_MINT },
         { name: "USDtb", amount: "90000000000000", decimals: 6, type: "anchorage" },
       ],
     }, {
       oracle: { ripcord: false },
+      freshness: { sourceTimestamp: 1_776_000_000 },
     });
 
     expect(result.slices).toEqual([
@@ -1008,9 +1011,14 @@ describe("adaptJupUsdData", () => {
         routeStatus: "open",
         routeStatusSource: "protocol-api",
         holderEligibility: "whitelisted-primary",
+        capacityUsd: 1_000_000,
+        capacityRatioOfSupply: 1_000_000 / (Number(totalSupply) / 1_000_000),
+        capacityKind: "live-direct-bounded",
+        freshnessKind: "verified-source-timestamp",
+        sourceTimestamp: 1_776_000_000,
+        outputAssetKeys: ["usdc-circle"],
       },
     });
-    expectMissing(result.metadata?.redemption, "capacityUsd", "capacityRatioOfSupply", "capacityKind");
     expect(result.warnings?.some((warning) =>
       warning.code === "reserve-undercollateralized" && warning.effect === "degraded") ?? false).toBe(shortfall);
   });
@@ -1024,6 +1032,11 @@ describe("adaptJupUsdData", () => {
       routeStatus: "paused",
       routeStatusReason: "manual stop",
     });
+    // The book names no program vault, so capacity is unobserved, not zero.
+    expectMissing(result.metadata?.redemption, "capacityUsd", "capacityKind");
+    const vault = { name: "USDC", amount: "1000000", decimals: 6, type: "program", mint: USDC_MINT };
+    expect(adaptJupUsdData({ totalSupply: "1000000", holdings: [vault] }, { oracle: { ripcord: true } })
+      .metadata?.redemption).toMatchObject({ capacityUsd: 0, freshnessKind: "unverified" });
   });
 
   it("attributes no live source when the oracle is configured but unread or absent", () => {

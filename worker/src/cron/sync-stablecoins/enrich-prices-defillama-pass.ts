@@ -2,6 +2,7 @@ import { LEGACY_SOLOMON_USDV_ID } from "../../lib/solomon-usdv-identity";
 import { isDefiLlamaContractQuoteExcluded } from "../../lib/defillama-contract-quote-exclusions";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { shareRateQuoteChain } from "@shared/lib/onchain-supply-probe";
 import { detectDefiLlamaContractFillDefaultPrices } from "@shared/lib/pricing-source-policy";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
@@ -232,8 +233,10 @@ function buildTrackedDeploymentCoinIds(asset: PeggedAsset): string[] {
 
   const ids = new Set<string>();
   const deployments = [...(meta.contracts ?? []), ...(meta.tradedContracts ?? [])];
+  // Vaults with a share price per chain: only the one the asset price quotes may price it.
+  const quoteChain = shareRateQuoteChain(asset.id);
   for (const deployment of deployments) {
-    if (deployment.kind === "native-denom") continue;
+    if (deployment.kind === "native-denom" || (quoteChain && deployment.chain !== quoteChain)) continue;
     const chain = resolveChainId(deployment.chain);
     const address = deployment.address?.trim();
     if (!chain || !address) continue;
@@ -244,7 +247,8 @@ function buildTrackedDeploymentCoinIds(asset: PeggedAsset): string[] {
 
 function buildPrimaryContractCoinIds(asset: PeggedAsset): string[] {
   const rawAddress = (asset.address?.trim() || TRACKED_ASSET_ADDRESS_OVERRIDES[asset.id])?.trim();
-  if (!rawAddress) return buildTrackedDeploymentCoinIds(asset);
+  // A provider address does not say which vault it means, so a per-chain share price uses reviewed contracts only.
+  if (!rawAddress || shareRateQuoteChain(asset.id)) return buildTrackedDeploymentCoinIds(asset);
   const meta = WORKER_ACTIVE_META_BY_ID.get(asset.id);
   const deployments = [...(meta?.contracts ?? []), ...(meta?.tradedContracts ?? [])];
   const separatorIndex = rawAddress.indexOf(":");

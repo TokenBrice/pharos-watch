@@ -134,7 +134,16 @@
           "coinId": "usdc-circle",
           "depType": "wrapper"
         }
-      ]
+      ],
+      "redemptionCapacity": {
+        "kind": "nest-instant-redeem",
+        "nestVault": "0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+        "complianceProxy": "0xb65b65cff0ca1f3cc12fe58a13110e43dfa999f1",
+        "sourceUrls": [
+          "https://sourcify.dev/server/v2/contract/1/0x4b8f7740acb3979b3f178fcb677d8ff5df082875?fields=all",
+          "https://docs.plume.org/plume/tokens/plume-usd"
+        ]
+      }
     }
   },
   "launchDate": "2024-12-10",

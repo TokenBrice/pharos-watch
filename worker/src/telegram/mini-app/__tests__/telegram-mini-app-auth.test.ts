@@ -89,39 +89,21 @@ describe("validateTelegramMiniAppInitData", () => {
     await expect(validate(changedSignature)).rejects.toMatchObject({ code: "invalid-signature" });
   });
 
-  it("rejects missing hash", async () => {
-    const initData = new URLSearchParams({
-      auth_date: String(NOW_SEC - 60),
-      user: JSON.stringify({ id: 42 }),
-    }).toString();
+  it.each([
+    ["rejects missing hash", "invalid-auth", () => ({ auth_date: String(NOW_SEC - 60), user: JSON.stringify({ id: 42 }) })],
+    ["rejects malformed hash without HMAC compute", "invalid-auth", () => ({ auth_date: String(NOW_SEC - 60), hash: "abc", user: "{bad-json" })],
+    ["rejects non-hex hashes of the correct length", "invalid-auth", () => ({ auth_date: String(NOW_SEC - 60), hash: "z".repeat(64), user: JSON.stringify({ id: 42 }) })],
+    ["does not parse user JSON before signature validation", "invalid-signature", () => ({ auth_date: String(NOW_SEC - 60), hash: "0".repeat(64), user: "{bad-json" })],
+  ] as const)("%s", async (_title, code, params) => {
+    const initData = new URLSearchParams(params()).toString();
 
-    await expect(validate(initData)).rejects.toMatchObject({ code: "invalid-auth" });
+    await expect(validate(initData)).rejects.toMatchObject({ code });
   });
 
   it("rejects missing auth_date after signature validation", async () => {
     const initData = await signedInitData({
       user: JSON.stringify({ id: 42 }),
     });
-
-    await expect(validate(initData)).rejects.toMatchObject({ code: "invalid-auth" });
-  });
-
-  it("rejects malformed hash without HMAC compute", async () => {
-    const initData = new URLSearchParams({
-      auth_date: String(NOW_SEC - 60),
-      hash: "abc",
-      user: "{bad-json",
-    }).toString();
-
-    await expect(validate(initData)).rejects.toMatchObject({ code: "invalid-auth" });
-  });
-
-  it("rejects non-hex hashes of the correct length", async () => {
-    const initData = new URLSearchParams({
-      auth_date: String(NOW_SEC - 60),
-      hash: "z".repeat(64),
-      user: JSON.stringify({ id: 42 }),
-    }).toString();
 
     await expect(validate(initData)).rejects.toMatchObject({ code: "invalid-auth" });
   });
@@ -136,37 +118,19 @@ describe("validateTelegramMiniAppInitData", () => {
     await expect(validate(initData)).rejects.toMatchObject({ code: "invalid-auth" });
   });
 
-  it("ignores start_param with non-allowed charset", async () => {
+  it.each([
+    ["ignores start_param with non-allowed charset", () => null, () => "bad value!"],
+    ["ignores start_param beyond the Mini App payload cap", () => null, () => "a".repeat(513)],
+    ["accepts Mini App start_param values longer than bot start payloads", () => "a".repeat(65), () => "a".repeat(65)],
+  ])("%s", async (_title, startParam, start_param) => {
     const initData = await signedInitData({
       auth_date: String(NOW_SEC - 60),
       chat_type: "private",
-      start_param: "bad value!",
+      start_param: start_param(),
       user: JSON.stringify({ id: 42 }),
     });
 
-    await expect(validate(initData)).resolves.toMatchObject({ startParam: null });
-  });
-
-  it("accepts Mini App start_param values longer than bot start payloads", async () => {
-    const initData = await signedInitData({
-      auth_date: String(NOW_SEC - 60),
-      chat_type: "private",
-      start_param: "a".repeat(65),
-      user: JSON.stringify({ id: 42 }),
-    });
-
-    await expect(validate(initData)).resolves.toMatchObject({ startParam: "a".repeat(65) });
-  });
-
-  it("ignores start_param beyond the Mini App payload cap", async () => {
-    const initData = await signedInitData({
-      auth_date: String(NOW_SEC - 60),
-      chat_type: "private",
-      start_param: "a".repeat(513),
-      user: JSON.stringify({ id: 42 }),
-    });
-
-    await expect(validate(initData)).resolves.toMatchObject({ startParam: null });
+    await expect(validate(initData)).resolves.toMatchObject({ startParam: startParam() });
   });
 
   it("accepts initData signed by previous bot token when supplied", async () => {
@@ -191,15 +155,6 @@ describe("validateTelegramMiniAppInitData", () => {
       maxAgeSec: 900,
       nowSec: NOW_SEC,
     })).rejects.toMatchObject({ code: "stale-auth" });
-  });
-
-  it("does not parse user JSON before signature validation", async () => {
-    const initData = new URLSearchParams({
-      auth_date: String(NOW_SEC - 60),
-      hash: "0".repeat(64),
-      user: "{bad-json",
-    }).toString();
-    await expect(validate(initData)).rejects.toMatchObject({ code: "invalid-signature" });
   });
 
   it("blocks mutations when signed chat object is non-private or malformed JSON", async () => {

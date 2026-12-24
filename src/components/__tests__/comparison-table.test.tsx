@@ -141,7 +141,7 @@ describe("ComparisonTable", () => {
     ["satusd-river", "Prime Vault custodial BTC collateral (bfBTC on BNB Chain, uniBTC on Base and BOB) 63% of gross product deposits"],
     ["xo-exodus", "Allocation unavailable"],
     ["stusd-stoneyield", "Selected holdings only"],
-    ["dusd-alto", "frxUSD held by the DUSD USM and mint-market collateral 84% of reviewed nominal issuance paths"],
+    ["dusd-alto", "frxUSD held by the DUSD USMs, credit-line pool share and mint markets 100% of reviewed outside collateral"],
     ["avusd-avant", "Allocation unavailable"],
   ])("uses the reviewed reserve scope in the %s cell", async (id, label) => {
     const meta = (await loadClientStablecoinDetail(id))!;

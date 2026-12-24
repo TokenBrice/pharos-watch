@@ -105,6 +105,11 @@ async function flushQueryMicrotasks() {
   });
 }
 
+function expectSeedWindow() {
+  expect(screen.getByRole("status", { name: "Market history coverage" }).textContent).toContain("Only the available 90-day window is shown");
+  expect(marketCapDomain()).toBe(SEED_DOMAIN);
+}
+
 describe("MarketDataSection history expansion", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -149,8 +154,7 @@ describe("MarketDataSection history expansion", () => {
     renderSeededSection();
     fireEvent.click(screen.getByRole("button", { name: range }));
     expect(screen.getByRole("status", { name: "Market history coverage" }).textContent).toContain(`Loading ${range} history`);
-    expect(screen.getByRole("status", { name: "Market history coverage" }).textContent).toContain("Only the available 90-day window is shown");
-    expect(marketCapDomain()).toBe(SEED_DOMAIN);
+    expectSeedWindow();
     expect(screen.getByRole("button", { name: range }).getAttribute("aria-pressed")).toBe("true");
   });
 
@@ -169,8 +173,7 @@ describe("MarketDataSection history expansion", () => {
       fireEvent.click(screen.getByRole("button", { name: range }));
       await advanceRetryBackoff();
       expect(screen.getByRole("status", { name: "Market history coverage" }).textContent).toContain(`${range} history could not be loaded`);
-      expect(screen.getByRole("status", { name: "Market history coverage" }).textContent).toContain("Only the available 90-day window is shown");
-      expect(marketCapDomain()).toBe(SEED_DOMAIN);
+      expectSeedWindow();
       expect(container.querySelector("time")?.getAttribute("datetime")).toBe(seedClock);
       expect(screen.getByRole("button", { name: range }).getAttribute("aria-pressed")).toBe("true");
       failing = false;
@@ -189,8 +192,7 @@ describe("MarketDataSection history expansion", () => {
     renderSeededSection();
     fireEvent.click(screen.getByRole("button", { name: range }));
     await waitFor(() => expect(screen.getByRole("status", { name: "Market history coverage" }).textContent).toContain(`No observations returned for ${range} history`));
-    expect(screen.getByRole("status", { name: "Market history coverage" }).textContent).toContain("Only the available 90-day window is shown");
-    expect(marketCapDomain()).toBe(SEED_DOMAIN);
+    expectSeedWindow();
     expect(screen.queryByRole("button", { name: `Retry ${range} history` })).toBeNull();
   });
 

@@ -16,16 +16,20 @@
         "concentration",
         "legal"
       ],
-      "liquidityHorizon": "one-day"
+      "liquidityHorizon": "unknown"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-09-21",
-    "reviewer": "Claude curation campaign 2026-09-21 (Resv18)",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos report renewal 2026-12-24 (October report read in full; DEC-20261224-1 item 15)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "AllUnity Trust Center reserve disclosure published 2026-09-16",
+        "label": "Deloitte independent auditor report on AllUnity's reserve report as of 31 October 2026 (signed 18 December 2026; download behind terms)",
+        "url": "https://dataexchangesuite.deloitte.de/isae/file/0M13e5asUoBDnr8put1i/2026-10_IndependentAuditorReport_AllUnityReserveReport.pdf"
+      },
+      {
+        "label": "AllUnity Trust Center, reserve statement and Deloitte report list (observed 2026-12-24)",
         "url": "https://allunity.com/trust-center/"
       },
       {
@@ -33,11 +37,11 @@
         "url": "https://framerusercontent.com/assets/OfesVRYgYGUO0B0k1xr7EqFHeOQ.pdf"
       }
     ],
-    "rationale": "AllUnity's Trust Center publication dated 2026-09-16 states that its stablecoins are fully backed by bank reserves held at EU CRR credit institutions and entirely segregated from operational funds. The current page still labels the reserve audit report as coming soon and does not publish bank identities, provider shares, or an instrument split. The disclosed full backing envelope therefore remains one euro bank-reserve category; the missing independent audit does not change the issuer-disclosed composition.",
-    "compositionBasis": "AllUnity Trust Center full bank-reserve disclosure published 2026-09-16, read with the EURAU white paper v1.3 reserve terms",
-    "compositionAsOf": "2026-09-16",
+    "rationale": "AllUnity's reserve report gives 281,901.65 EURAU in circulation and EUR 281,901.65 of reserve assets at 31 October 2026, and 322,058.64 of each at 30 September 2026. It states that the reserve is held as deposits, measured at nominal amount, in segregated and unencumbered accounts at regulated financial institutions, and that no reserve amount was invested in highly liquid financial instruments. Deloitte's report signed 18 December 2026 gives an unmodified opinion with reasonable assurance under German (IDW) auditing standards. Circulation counts the ten deployments in this catalogue less tokens minted but not issued to a client. Chain reads at 2026-10-31T23:00Z return 252,898.646998 EURAU on Ethereum (block 26315890), 11,530 on Base (block 53349126), 205 on Arbitrum (block 520117922) and 42 on Tempo (block 46833245), with zero on Optimism, Polygon and Arc. Solana holds 26 with no token activity since 13 October. The remaining 17,200 EURAU would be on Stellar, whose balance for that date could not be read; one operator returned zero on BNB Chain.",
+    "compositionBasis": "AllUnity reserve report as of 31 October 2026 with Deloitte's reasonable-assurance opinion; the whole EURAU reserve is bank deposits",
+    "compositionAsOf": "2026-10-31",
     "scope": "full-composition",
-    "knownUnknownExposure": "No material reserve asset class is unclassified. Individual bank identities, provider shares, maturities, and rehypothecation terms are not disclosed on AllUnity pages or in the white paper. Deloitte auditor reports for July to October 2026 are linked on the Trust Center and not yet reviewed.",
+    "knownUnknownExposure": "No reserve asset class is unclassified. The report does not name the banks, their shares, the deposit terms or maturities.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
@@ -45,7 +49,7 @@
         "reserveName": "EUR bank reserves at EU CRR credit institutions",
         "pct": 100,
         "disposition": "untracked-exogenous-asset",
-        "rationale": "Euro bank reserves and permitted HQLA are external reserve assets rather than tracked stablecoin dependencies."
+        "rationale": "Euro bank deposits are external reserve assets, not a tracked stablecoin dependency."
       }
     ]
   },
@@ -60,19 +64,23 @@
     "segregation": "segregated",
     "bankruptcyRemoteness": "structured",
     "rehypothecation": "unknown",
-    "reviewedAt": "2026-09-21",
-    "reviewer": "Claude curation campaign 2026-09-21 (Resv18)",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos report renewal 2026-12-24 (October report read in full; DEC-20261224-1 item 15)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "AllUnity Trust Center reserve and segregation disclosure published 2026-09-16",
+        "label": "Deloitte independent auditor report on AllUnity's reserve report as of 31 October 2026 (signed 18 December 2026; download behind terms)",
+        "url": "https://dataexchangesuite.deloitte.de/isae/file/0M13e5asUoBDnr8put1i/2026-10_IndependentAuditorReport_AllUnityReserveReport.pdf"
+      },
+      {
+        "label": "AllUnity Trust Center, reserve statement and Deloitte report list (observed 2026-12-24)",
         "url": "https://allunity.com/trust-center/"
       },
       {
-        "label": "EURAU white paper v1.3",
+        "label": "EURAU white paper v1.3, section D.3 (reserve assets outside the insolvency estate)",
         "url": "https://framerusercontent.com/assets/OfesVRYgYGUO0B0k1xr7EqFHeOQ.pdf"
       }
     ],
-    "uncertainty": "AllUnity discloses EU CRR credit-institution custody and segregation, and the white paper describes insolvency remoteness; bank identities, provider shares, and rehypothecation terms are not disclosed."
+    "uncertainty": "The October 2026 reserve report states that the accounts are segregated from AllUnity's corporate funds and unencumbered, and the Trust Center places them at CRR credit institutions in the EU. The white paper describes the reserve as outside the issuer's insolvency estate. Bank names, bank shares and rehypothecation terms are not published."
   }
 }

@@ -25,6 +25,7 @@ const PYUSD_PAYPAL_ID = "pyusd-paypal";
 const M_M0_ID = "m-m0";
 const USDK_KAST_ID = "usdk-kast";
 const USDNR_NERONA_ID = "usdnr-nerona";
+const USDR_RISE_ID = "usdr-rise";
 const USDN_NOBLE_ID = "usdn-noble";
 const WM_M0_ID = "wm-m0";
 const WEUSD_PICWE_ID = "weusd-picwe";
@@ -50,7 +51,6 @@ const INHERITED_TRACKED_PRICE_CONFIGS = {
   // Reviewed issuer conversion references, not unconditional market-price pegs.
   "oned-gennius": { parentId: USDC_CIRCLE_ID, marketPriceWins: true },
   "pyusdx-moonpay": { parentId: PYUSD_PAYPAL_ID, marketPriceWins: true },
-  "iusd-initia": { parentId: USDC_CIRCLE_ID },
   "usdcx-movement": { parentId: USDC_CIRCLE_ID },
   // wM (`wm-m0`) is a pure 1:1 wrapper of M (`m-m0`). Inherit M's quote only
   // while M carries a trusted, fresh, replay-safe observation per
@@ -77,6 +77,10 @@ const INHERITED_TRACKED_PRICE_CONFIGS = {
     allowFreshReplaySafeSingleSourceParent: true,
   },
   [USDNR_NERONA_ID]: {
+    parentId: M_M0_ID,
+    allowFreshReplaySafeSingleSourceParent: true,
+  },
+  [USDR_RISE_ID]: {
     parentId: M_M0_ID,
     allowFreshReplaySafeSingleSourceParent: true,
   },

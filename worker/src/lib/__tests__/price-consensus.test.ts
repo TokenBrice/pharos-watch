@@ -108,52 +108,39 @@ describe("computePriceConsensus", () => {
     expect(result?.agreeSources.sort()).toEqual(["alchemy-address", "coingecko"]);
   });
 
-  it("treats CoinGecko list and ticker quotes as one independent family", () => {
+  it.each([
+    ["treats CoinGecko list and ticker quotes as one independent family", 0.9999, "cg-ticker", 1.0002, "cg-ticker", 2],
+    ["treats CoinGecko list and onchain address quotes as one independent family", 0.38, "coingecko", 0.38, "coingecko-onchain-address", 1],
+  ] as const)("%s", (_title, price, selected, coingeckoPrice, source, weight) => {
     const result = computePriceConsensus(
       [
-        { source: "coingecko", price: 1.0002, weight: 2 },
-        { source: "cg-ticker", price: 0.9999, weight: 2 },
+        { source: "coingecko", price: coingeckoPrice, weight: 2 },
+        { source, price, weight },
       ],
       1.0,
       50,
     );
 
     expect(result).toMatchObject({
-      price: 0.9999,
-      source: "cg-ticker",
-      selectedSource: "cg-ticker",
+      price,
+      source: selected,
+      selectedSource: selected,
       confidence: "single-source",
-      agreeSources: ["cg-ticker"],
+      agreeSources: [selected],
     });
   });
 
-  it("treats CoinGecko list and onchain address quotes as one independent family", () => {
-    const result = computePriceConsensus(
-      [
-        { source: "coingecko", price: 0.38, weight: 2 },
-        { source: "coingecko-onchain-address", price: 0.38, weight: 1 },
-      ],
-      1.0,
-      50,
-    );
-
-    expect(result).toMatchObject({
-      price: 0.38,
-      source: "coingecko",
-      selectedSource: "coingecko",
-      confidence: "single-source",
-      agreeSources: ["coingecko"],
-    });
-  });
-
-  it("selects price closest to peg reference when diverging", () => {
+  it.each([
+    ["selects price closest to peg reference when diverging", 1.001, "redstone", 1.05, 1.001, 1],
+    ["prefers higher-weight source when multiple agree", 1.00015, "binance", 1.0001, 1.0002, 2],
+  ] as const)("%s", (_title, price, selected, pythPrice, selectedPrice, weight) => {
     const sources: SourcePrice[] = [
-      { source: "pyth", price: 1.05, weight: 1 },
-      { source: "redstone", price: 1.001, weight: 1 },
+      { source: "pyth", price: pythPrice, weight: 1 },
+      { source: selected, price: selectedPrice, weight },
     ];
     const result = computePriceConsensus(sources, 1.0, 50);
-    expect(result!.price).toBe(1.001);
-    expect(result!.selectedSource).toBe("redstone");
+    expect(result!.price).toBe(price);
+    expect(result!.selectedSource).toBe(selected);
   });
 
   it("uses majority when 3+ sources and 2 agree", () => {
@@ -216,16 +203,6 @@ describe("computePriceConsensus", () => {
     expect(consensus!.price).toBeCloseTo(0.992, 5);
   });
 
-  it("prefers higher-weight source when multiple agree", () => {
-    const sources: SourcePrice[] = [
-      { source: "pyth", price: 1.0001, weight: 1 },
-      { source: "binance", price: 1.0002, weight: 2 },
-    ];
-    const result = computePriceConsensus(sources, 1.0, 50);
-    expect(result!.price).toBe(1.00015);
-    expect(result!.selectedSource).toBe("binance");
-  });
-
   it("returns null for empty sources", () => {
     const result = computePriceConsensus([], 1.0, 50);
     expect(result).toBeNull();
@@ -255,28 +232,19 @@ describe("computePriceConsensus", () => {
     expect(result!.price).toBe(1.0);
   });
 
-  it("breaks weight tie by choosing source closest to peg reference", () => {
+  it.each([
+    ["breaks weight tie by choosing source closest to peg reference", 1.002, "redstone", 1.0, "pyth", 1.003, 1.001],
+    ["resolves equal-weight NAV source selection by trust before distance", 1.11, "binance", null, "coingecko", 1.12, 1.1],
+  ] as const)("%s", (_title, price, selected, reference, source, sourcePrice, selectedPrice) => {
     const sources: SourcePrice[] = [
-      { source: "pyth", price: 1.003, weight: 2 },
-      { source: "redstone", price: 1.001, weight: 2 },
-      { source: "defillama", price: 1.002, weight: 1 },
+      { source, price: sourcePrice, weight: 2 },
+      { source: selected, price: selectedPrice, weight: 2 },
+      { source: "defillama", price, weight: 1 },
     ];
-    const result = computePriceConsensus(sources, 1.0, 50);
+    const result = computePriceConsensus(sources, reference, 50);
     expect(result!.confidence).toBe("high");
-    expect(result!.price).toBe(1.002);
-    expect(result!.selectedSource).toBe("redstone");
-  });
-
-  it("resolves equal-weight NAV source selection by trust before distance", () => {
-    const sources: SourcePrice[] = [
-      { source: "coingecko", price: 1.12, weight: 2 },
-      { source: "binance", price: 1.1, weight: 2 },
-      { source: "defillama", price: 1.11, weight: 1 },
-    ];
-    const result = computePriceConsensus(sources, null, 50);
-    expect(result!.confidence).toBe("high");
-    expect(result!.price).toBe(1.11);
-    expect(result!.selectedSource).toBe("binance");
+    expect(result!.price).toBe(price);
+    expect(result!.selectedSource).toBe(selected);
   });
 
   it.each([

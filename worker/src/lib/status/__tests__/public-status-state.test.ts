@@ -17,10 +17,17 @@ function lateCharts(): HealthResponse {
   return health;
 }
 
+const reconcileAt = (db: D1Database, offsetSec: number) => reconcilePublicStatusState(db, NOW + offsetSec, makeHealthyHealthResponse());
+
+async function openHealthyDb() {
+  const { db } = fixtures.open();
+  await reconcilePublicStatusState(db, NOW, makeHealthyHealthResponse());
+  return db;
+}
+
 describe("reconcilePublicStatusState", () => {
   it("records a new Safety Scores component without backdating its history", async () => {
-    const { db } = fixtures.open();
-    await reconcilePublicStatusState(db, NOW, makeHealthyHealthResponse());
+    const db = await openHealthyDb();
     const row = await db.prepare("SELECT causes_json FROM status_state WHERE scope = 'public'").first<{ causes_json: string }>();
     const stored = JSON.parse(row!.causes_json) as {
       components: { id: string }[];
@@ -30,7 +37,7 @@ describe("reconcilePublicStatusState", () => {
     delete stored.componentHistoryStartedAt;
     await db.prepare("UPDATE status_state SET causes_json = ? WHERE scope = 'public'").bind(JSON.stringify(stored)).run();
 
-    await reconcilePublicStatusState(db, NOW + 900, makeHealthyHealthResponse());
+    await reconcileAt(db, 900);
     const history = await listPublicStatusTransitions(db, 50, NOW - 1);
     expect(history.startedAt).toBe(NOW);
     expect(history.componentHistoryStartedAt["safety-scores"]).toBe(NOW + 900);
@@ -54,8 +61,8 @@ describe("reconcilePublicStatusState", () => {
     health.safetyScorePublication.acceptedAtSec = health.timestamp - 12 * CRON_INTERVALS["compute-safety-score-v9"] - 1;
     // An age outage bypasses hysteresis on entry; clearing still needs two evaluations.
     await reconcilePublicStatusState(db, NOW + 1800, health);
-    await reconcilePublicStatusState(db, NOW + 2700, makeHealthyHealthResponse());
-    await reconcilePublicStatusState(db, NOW + 3600, makeHealthyHealthResponse());
+    await reconcileAt(db, 2700);
+    await reconcileAt(db, 3600);
     const history = await listPublicStatusTransitions(db, 50, NOW - 1);
     expect(history.transitions.map(({ at }) => at)).toEqual([NOW + 3600, NOW + 1800, NOW]);
     expect(history.transitions[1]).toMatchObject({
@@ -73,7 +80,7 @@ describe("reconcilePublicStatusState", () => {
     expect(first.projection.components.every((component) => component.since == null)).toBe(true);
 
     // Unchanged projection: no new row, and an init-time state keeps an unknown start.
-    const unchanged = await reconcilePublicStatusState(db, NOW + 900, makeHealthyHealthResponse());
+    const unchanged = await reconcileAt(db, 900);
     expect(unchanged.projection.components.every((component) => component.since == null)).toBe(true);
 
     // First late evaluation is held (hysteresis); the second confirms it with the first-seen `since`.
@@ -92,9 +99,9 @@ describe("reconcilePublicStatusState", () => {
     expect(held.projection.components.find((component) => component.id === "charts")!.since).toBe(NOW + 1800);
 
     // Clearing also needs two evaluations.
-    const clearing = await reconcilePublicStatusState(db, NOW + 4500, makeHealthyHealthResponse());
+    const clearing = await reconcileAt(db, 4500);
     expect(clearing.projection.components.find((component) => component.id === "charts")!.state).toBe("delayed");
-    await reconcilePublicStatusState(db, NOW + 5400, makeHealthyHealthResponse());
+    await reconcileAt(db, 5400);
 
     const history = await listPublicStatusTransitions(db, 50, NOW - 1);
     expect(history.startedAt).toBe(NOW);
@@ -115,26 +122,24 @@ describe("reconcilePublicStatusState", () => {
   });
 
   it("drops one-evaluation flaps and gives a failed database check no bypass", async () => {
-    const { db } = fixtures.open();
-    await reconcilePublicStatusState(db, NOW, makeHealthyHealthResponse());
+    const db = await openHealthyDb();
     // A single late evaluation between healthy ones never reaches the transition log.
     await reconcilePublicStatusState(db, NOW + 900, lateCharts());
-    await reconcilePublicStatusState(db, NOW + 1800, makeHealthyHealthResponse());
+    await reconcileAt(db, 1800);
     expect((await listPublicStatusTransitions(db, 50, NOW - 1)).transitions).toHaveLength(1);
     // A direction change restarts the streak: degraded-then-clear is not two degraded evaluations.
     await reconcilePublicStatusState(db, NOW + 2700, lateCharts());
-    await reconcilePublicStatusState(db, NOW + 3600, makeHealthyHealthResponse());
+    await reconcileAt(db, 3600);
     await reconcilePublicStatusState(db, NOW + 4500, lateCharts());
     expect((await listPublicStatusTransitions(db, 50, NOW - 1)).transitions).toHaveLength(1);
 
-    await reconcilePublicStatusState(db, NOW + 5400, makeHealthyHealthResponse());
+    await reconcileAt(db, 5400);
     const down = { ...makeHealthyHealthResponse(), status: "stale" as const, warnings: ["db-unhealthy"] };
     expect((await reconcilePublicStatusState(db, NOW + 6300, down)).projection.headline.state).toBe("operational");
   });
 
   it("serves history with quality-only components demoted to notices", async () => {
-    const { db } = fixtures.open();
-    await reconcilePublicStatusState(db, NOW, makeHealthyHealthResponse());
+    const db = await openHealthyDb();
     for (const [at, reason] of [[900, "db-unavailable"], [1800, "cache:yield-data:quality:x"], [2700, "cache:yield-data:stale"]] as const) {
       await db.prepare(`INSERT INTO status_transitions (scope, next_status, raw_status, transition_type, reason, confidence,
         causes_json, created_at, idempotency_key) VALUES ('public', 'degraded', 'degraded', 'degrade', 'x', 1, ?, ?, ?)`)
@@ -151,8 +156,7 @@ describe("reconcilePublicStatusState", () => {
   });
 
   it("publishes at once when a legacy record cannot be held faithfully", async () => {
-    const { db } = fixtures.open();
-    await reconcilePublicStatusState(db, NOW, makeHealthyHealthResponse());
+    const db = await openHealthyDb();
     const row = await db.prepare("SELECT causes_json FROM status_state WHERE scope = 'public'").first<{ causes_json: string }>();
     const stored = JSON.parse(row!.causes_json) as { components: Record<string, unknown>[] };
     for (const component of stored.components) delete component.summary;
@@ -253,8 +257,7 @@ describe("reconcilePublicStatusState", () => {
   });
 
   it("ignores a persisted component this release does not know instead of resetting every since", async () => {
-    const { db } = fixtures.open();
-    await reconcilePublicStatusState(db, NOW, makeHealthyHealthResponse());
+    const db = await openHealthyDb();
     await reconcilePublicStatusState(db, NOW + 900, lateCharts());
     const row = await db.prepare("SELECT causes_json FROM status_state WHERE scope = 'public'").first<{ causes_json: string }>();
     const stored = JSON.parse(row!.causes_json) as { components: unknown[] };
@@ -268,12 +271,11 @@ describe("reconcilePublicStatusState", () => {
   });
 
   it("bounds the history page and reports more rows (R7)", async () => {
-    const { db } = fixtures.open();
-    await reconcilePublicStatusState(db, NOW, makeHealthyHealthResponse());
+    const db = await openHealthyDb();
     await reconcilePublicStatusState(db, NOW + 900, lateCharts());
     await reconcilePublicStatusState(db, NOW + 1800, lateCharts());
-    await reconcilePublicStatusState(db, NOW + 2700, makeHealthyHealthResponse());
-    await reconcilePublicStatusState(db, NOW + 3600, makeHealthyHealthResponse());
+    await reconcileAt(db, 2700);
+    await reconcileAt(db, 3600);
     const page = await listPublicStatusTransitions(db, 2, NOW - 1);
     expect(page.transitions).toHaveLength(2);
     expect(page.hasMore).toBe(true);

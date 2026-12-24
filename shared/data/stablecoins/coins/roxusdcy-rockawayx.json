@@ -1,0 +1,117 @@
+{
+  "id": "roxusdcy-rockawayx",
+  "name": "RockawayX USDC Yield",
+  "symbol": "roxUSDCy",
+  "oneLiner": "roxUSDCy is RockawayX's Morpho lending vault over USDC; loans rely on yield-bearing collateral, and withdrawals depend on what borrowers repay.",
+  "flags": {
+    "backing": "crypto-backed",
+    "governance": "centralized-dependent",
+    "yieldBearing": true,
+    "navToken": true
+  },
+  "variantOf": "usdc-circle",
+  "variantKind": "strategy-vault",
+  "pegReferenceId": "usdc-circle",
+  "collateral": "USDC lent through Morpho markets on Ethereum that RockawayX selects. On December 24, 2026, about 40% of the vault was lent against OnRe's ONyc or its Pendle principal token, 23% against fxSAVE or its principal token, and 12% against Huma's PST. The rest was spread over other yield-bearing dollar tokens and a small fixed-term book. The vault holds loan claims, not the collateral itself.",
+  "pegMechanism": "Deposits of USDC mint shares at the vault's current value, and withdrawals burn shares for USDC. Interest raises the share price, and unpaid loans lower it. RockawayX keeps 5% of the interest. Ordinary withdrawals can use only idle USDC and unborrowed USDC in one ONyc market. Anyone can pull USDC from other markets for a 0.5% penalty if those markets have unborrowed funds. The vault's maxWithdraw and maxRedeem functions always return zero, so they do not measure what can be withdrawn.",
+  "mechanismArchetype": "protocol-position",
+  "archetypeOverride": true,
+  "mechanismArchetypeReview": {
+    "disposition": "resolved",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos roxUSDCy addition review",
+    "rationale": "roxUSDCy at 0xe0181090c22579b6a217f1522cbf8c9f1f0c1965 is a share in an immutable Morpho Vault V2 over USDC. At Ethereum block 26699962 (2026-12-24T11:33:23Z, hash 0x32dcad5f63015b2fb08d4d3ddd9812d116f5a8974806bc3008b48e288e1e6f32) the vault held 26,677,768.365010 USDC of assets against 25,495,397.160476 shares. 25,676,847.724208 USDC was lent in 15 Morpho markets through adapter 0xce0b17e6e94c9068b760557ba11a7bb1943f5674, 1,000,920.640799 USDC was in fixed-term adapter 0x9f1e0fade2cb50ca9d817d3a24904a2ea4b92892, and idle USDC was 3 atomic units. The parts add up to total assets, and a second operator returned the same totals. Holders own a proportional claim on lending positions that can lose value, not a fixed-dollar claim on Circle's reserves, so the vault is classified as a protocol position rather than under its parent's cash archetype.",
+    "sources": [
+      {
+        "label": "Morpho: RockawayX USDC Yield vault",
+        "url": "https://app.morpho.org/ethereum/vault/0xE0181090c22579B6A217f1522cbf8c9f1F0C1965/rockawayx-usdc-yield"
+      },
+      {
+        "label": "Vault source verified on Sourcify",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xe0181090c22579b6a217f1522cbf8c9f1f0c1965?fields=sources,compilation"
+      },
+      {
+        "label": "Lending adapter source verified on Sourcify",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xce0b17e6e94c9068b760557ba11a7bb1943f5674?fields=sources,compilation"
+      },
+      {
+        "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+        "url": "https://etherscan.io/block/26699962"
+      },
+      {
+        "label": "Morpho: Vault V2 concepts",
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+      }
+    ]
+  },
+  "detailProvider": "coingecko",
+  "geckoId": "rockawayx-usdc-yield",
+  "links": [
+    {
+      "label": "Morpho: Vault",
+      "url": "https://app.morpho.org/ethereum/vault/0xE0181090c22579B6A217f1522cbf8c9f1F0C1965/rockawayx-usdc-yield"
+    },
+    {
+      "label": "Curator: RockawayX",
+      "url": "https://www.rockawayx.com/"
+    },
+    {
+      "label": "Explorer",
+      "url": "https://etherscan.io/token/0xe0181090c22579b6a217f1522cbf8c9f1f0c1965"
+    },
+    {
+      "label": "Morpho: Vault V2 documentation",
+      "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+    }
+  ],
+  "contracts": [
+    {
+      "chain": "ethereum",
+      "address": "0xe0181090c22579b6a217f1522cbf8c9f1f0c1965",
+      "decimals": 18
+    }
+  ],
+  "collateralQuality": "exotic",
+  "custodyModel": "mixed",
+  "governanceQuality": "wrapper",
+  "yieldConfig": {
+    "yieldSource": "RockawayX USDC Yield Morpho V2 lending interest",
+    "yieldType": "lending-vault"
+  },
+  "liveReservesConfig": {
+    "adapter": "erc4626-single-asset",
+    "version": 2,
+    "semantics": "single-asset",
+    "breakerScope": "roxusdcy-rockawayx",
+    "display": {
+      "url": "https://app.morpho.org/ethereum/vault/0xE0181090c22579B6A217f1522cbf8c9f1F0C1965/rockawayx-usdc-yield",
+      "label": "Morpho RockawayX USDC Yield"
+    },
+    "inputs": {
+      "primary": {
+        "kind": "onchain-evm",
+        "chain": "ethereum",
+        "rpcMode": "alchemy"
+      }
+    },
+    "params": {
+      "slice": {
+        "name": "USDC lent through RockawayX-curated Morpho markets",
+        "risk": "high",
+        "coinId": "usdc-circle",
+        "depType": "wrapper",
+        "expectedAssetAddress": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+      },
+      "deployedExposure": {
+        "basis": "At Ethereum block 26699962 (2026-12-24T11:33:23Z, hash 0x32dcad5f63015b2fb08d4d3ddd9812d116f5a8974806bc3008b48e288e1e6f32) the vault held 26,677,768.365010 USDC of assets against 25,495,397.160476 shares. 25,676,847.724208 USDC was lent in 15 Morpho markets through adapter 0xce0b17e6e94c9068b760557ba11a7bb1943f5674, 1,000,920.640799 USDC was in fixed-term adapter 0x9f1e0fade2cb50ca9d817d3a24904a2ea4b92892, and idle USDC was 3 atomic units. The parts add up to total assets, and a second operator returned the same totals.",
+        "reviewedAt": "2026-12-24",
+        "sourceUrl": "https://etherscan.io/block/26699962"
+      },
+      "redemptionLiquidity": {
+        "source": "morpho-vault-v2",
+        "chainId": 1
+      }
+    }
+  },
+  "launchDate": "2026-03-23"
+}

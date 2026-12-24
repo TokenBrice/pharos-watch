@@ -4,11 +4,11 @@
     {
       "sourceKey": "forest-road:credit-book",
       "name": "Forest Road net accrued private-credit accounting book",
-      "pct": 90.997851814381,
+      "pct": 95.791926,
       "risk": "high",
       "assetClass": "private-credit",
       "issuerOrObligor": "Forest Road originated facilities; borrower legal identities undisclosed",
-      "maturityDaysMax": 957,
+      "maturityDaysMax": 887,
       "riskFactors": [
         "credit",
         "duration",
@@ -22,7 +22,7 @@
     {
       "sourceKey": "forest-road:idle-usdc",
       "name": "USDC idle accounting reserve",
-      "pct": 9.002148185619,
+      "pct": 4.208074,
       "risk": "low",
       "coinId": "usdc-circle",
       "depType": "collateral",
@@ -38,10 +38,18 @@
   ],
   "reserveReview": {
     "compositionSource": "live-adapter",
-    "reviewedAt": "2026-10-15",
-    "reviewer": "Rev_UsdfrForestRoad primary-source and pinned-state review",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos on-chain re-read 2026-12-24",
     "confidence": "verified",
     "sources": [
+      {
+        "label": "ReserveManager, ClaimBridge and AttestationOracle reads and facility(1..16) census at Ethereum block 26699955 (2026-12-24T11:31:59Z), hash 0x693f7177dcc2626ff8dc514917864a076d290b3a1af58d643cc6954675870511",
+        "url": "https://etherscan.io/block/26699955"
+      },
+      {
+        "label": "Forest Road legal page: related-party facilities, including renewables facility 16 (accessed 2026-12-24)",
+        "url": "https://forestroadvault.com/legal"
+      },
       {
         "label": "Forest Road USDfr and credit-book mechanism",
         "url": "https://forestroadvault.com/docs/overview"
@@ -95,17 +103,17 @@
         "url": "https://api-ethereum-mainnet.n.dwellir.com"
       }
     ],
-    "rationale": "At Ethereum block 26197399 (2026-10-15T10:44:59Z), totalBackingValue and recognizedBackingValue both equal 5541726221558535991407754 raw 18-decimal units. deployedPrincipal is 5042851815052535991407754, including continuously accrued receivables, with zero principal impairment. idleUSDC and physical canonical USDC balance both equal 498874406506 raw six-decimal units. Physical USDfr totalSupply is 5536330484442284742571821; controller totalUSDfr, including unissued accrued liabilities, equals 5541726221558535991407754. Weights use recognized backing, not physical token supply or contractual face. ClaimBridge totalOriginated=11; exhaustive facility(1..11) reads show all Active and nonrenewable. Ten renewable-energy facilities share one borrower identifier and mature on 2029-05-29; the digital-assets facility matures on 2027-09-21. The contractual maximum rounds up to 957 remaining days at the pinned timestamp. This ceiling is not WAM, cash realization timing, independent credit valuation or a permanent limit on future originations.",
-    "compositionBasis": "Pinned Ethereum recognizedBackingValue, deployedPrincipal, totalPrincipalImpairment, idleUSDC and canonical USDC balance at block 26197399; onchain accounting claim, not independently verified loan value",
-    "compositionAsOf": "2026-10-15",
+    "rationale": "At Ethereum block 26699955 (2026-12-24T11:31:59Z), totalBackingValue and recognizedBackingValue both equal 11630034504464311577077730 raw 18-decimal units. deployedPrincipal is 11140634037074311577077730, including continuously accrued receivables, with zero principal impairment, and the balances of facilities 1 to 16 sum to it exactly. idleUSDC is 489400467390 raw six-decimal units. Physical USDfr totalSupply is 11573610850498334624978226. Weights use recognized backing. Sixteen facilities have been originated and fifteen are active; the 20 USDfr pilot is closed. Eleven renewable-energy facilities carry 5,385,602.67 plus facility 16 with 504,942.22; three digital-assets facilities carry 5,250,089.16. The last active maturity is 2029-05-29, 887 days after the read. This ceiling is not a weighted average, a cash-flow forecast, an independent credit valuation or a limit on future loans.",
+    "compositionBasis": "Pinned Ethereum recognizedBackingValue, deployedPrincipal, totalPrincipalImpairment and idleUSDC at block 26699955; onchain accounting claim, not independently verified loan value",
+    "compositionAsOf": "2026-12-24",
     "scope": "full-composition",
-    "knownUnknownExposure": "Deployed credit book has onchain accounting and facility identifiers, but borrower identities, executed liens/segregation instruments, independently confirmed collateral and financial assurance remain unavailable. Idle USDC alone creates the tracked collateral dependency. The October 9 liquidity review found no whole-credit-book realization deadline: issuer operating limits bound direct USDfr redemption by idle USDC, while principal and PIK accrual enter NAV before cash arrives. The sUSDfr queue's 21-day minimum is a separate holder route, not a maximum liquidity horizon for this credit-book exposure; the timestamped research classification preserves that distinction.",
-    "knownUnknownExposurePct": 90.997851814381,
+    "knownUnknownExposure": "Deployed credit book has onchain accounting and facility identifiers, but borrower identities, executed liens/segregation instruments, independently confirmed collateral and financial assurance remain unavailable. Idle USDC alone creates the tracked collateral dependency. The October 9 liquidity review found no whole-credit-book realization deadline: issuer operating limits bound direct USDfr redemption by idle USDC, while principal and PIK accrual enter NAV before cash arrives. The sUSDfr queue's 21-day minimum is a separate holder route, not a maximum liquidity horizon for this credit-book exposure; the timestamped research classification preserves that distinction. As of 2026-12-24, related-party loans are 5,755,031.37 of the 11,140,634.04 loan book (51.7%): the digital-assets facilities finance Forest Road's own trading subsidiary and renewables facility 16 is also related-party. Every facility pays out to the same address, 0x7FDe637d685A5486CCb1B0a8eF658Ad1a08e8337, and its owner is not published.",
+    "knownUnknownExposurePct": 95.791926,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
         "reserveName": "Forest Road net accrued private-credit accounting book",
-        "pct": 90.997851814381,
+        "pct": 95.791926,
         "disposition": "insufficient-evidence",
         "rationale": "Credit-facility accounting does not establish borrower identities, independently verified asset values or enforceable holder priority; no stablecoin dependency is invented for the loan book."
       }

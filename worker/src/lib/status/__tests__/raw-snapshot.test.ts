@@ -167,12 +167,15 @@ describe("writeStatusRawSnapshot", () => {
     });
   });
 
-  it("rejects the retired v1 operator envelope until a v2 assessment is published", async () => {
+  it.each([
+    ["rejects the retired v1 operator envelope until a v2 assessment is published", { kind: "unreadable" }, () => ({ version: 1, producedAt: NOW, raw: minimalRawStatus() })],
+    ["rejects cached reserve composition without the health cohort needed for current gates", { kind: "unreadable", error: "invalid status:raw-snapshot:v1 payload" }, () => ({ ...snapshotPayload(), raw: { ...snapshotPayload().raw, reserveComposition: {} } })],
+  ] as const)("%s", async (_title, expected, cached) => {
     const db = mockD1([{
       match: "SELECT value, updated_at FROM cache", rows: [],
-      first: { value: JSON.stringify({ version: 1, producedAt: NOW, raw: minimalRawStatus() }), updated_at: NOW },
+      first: { value: JSON.stringify(cached()), updated_at: NOW },
     }]);
-    await expect(loadStatusRawSnapshot(db, NOW)).resolves.toMatchObject({ kind: "unreadable" });
+    await expect(loadStatusRawSnapshot(db, NOW)).resolves.toMatchObject(expected);
   });
 
   it("defaults only absent optional budget surfaces on an otherwise valid snapshot", async () => {
@@ -196,25 +199,6 @@ describe("writeStatusRawSnapshot", () => {
       .resolves.toBe(true);
     await expect(loadStatusRawSnapshot(db, NOW)).resolves.toMatchObject({
       kind: "fresh", raw: { reserveComposition: { adapterReliability: [], adapterReliabilityAvailability: availability } },
-    });
-  });
-
-  it("rejects cached reserve composition without the health cohort needed for current gates", async () => {
-    const db = mockD1([{
-      match: "SELECT value, updated_at FROM cache",
-      rows: [],
-      first: {
-        value: JSON.stringify({
-          ...snapshotPayload(),
-          raw: { ...snapshotPayload().raw, reserveComposition: {} },
-        }),
-        updated_at: NOW,
-      },
-    }]);
-
-    await expect(loadStatusRawSnapshot(db, NOW)).resolves.toMatchObject({
-      kind: "unreadable",
-      error: "invalid status:raw-snapshot:v1 payload",
     });
   });
 

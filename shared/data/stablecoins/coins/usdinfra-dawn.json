@@ -1,0 +1,104 @@
+{
+  "id": "usdinfra-dawn",
+  "name": "USD.infra",
+  "symbol": "USD.infra",
+  "brand": "DAWN",
+  "oneLiner": "USD.infra is DAWN's dollar token on Solana, minted one-for-one against M0's Treasury-backed M; selling it back for USDC happens at market price.",
+  "flags": {
+    "backing": "rwa-backed",
+    "governance": "centralized-dependent",
+    "rwa": true
+  },
+  "variantOf": "m-m0",
+  "variantKind": "pure-wrapper",
+  "pegReferenceId": "m-m0",
+  "infrastructures": [
+    "m0"
+  ],
+  "collateral": "M0's M token, held in the USD.infra extension vault on Solana. M is backed by short-term U.S. Treasuries and cash held for M0's issuers. DAWN publishes no separate reserve report for USD.infra and does not name the legal entity behind its minting unit.",
+  "pegMechanism": "USD.infra is minted when an approved wrapper deposits an equal value of M into the extension vault, and burned when M is released. In the DAWN app, buyers get USD.infra 1:1 for USDC. DAWN states that selling it back for USDC, in the app or on an exchange, is not a guaranteed 1:1 redemption: the price is set when the order fills. USD.infra pays no yield; income on the vault's M goes to DAWN. The Base version is locked and minted from Solana through Chainlink CCIP.",
+  "mechanismArchetype": "tbill",
+  "llamaId": "497",
+  "geckoId": "usd-infra",
+  "detailProvider": "defillama",
+  "proofOfReserves": {
+    "type": "real-time",
+    "url": "https://dashboard.m0.org/stablecoins/usdinfra",
+    "provider": "M0 dashboard for the parent collateral; no report specific to USD.infra found",
+    "attestorTier": "undisclosed",
+    "cadence": "undisclosed"
+  },
+  "links": [
+    {
+      "label": "Website",
+      "url": "https://infrastructure.finance/"
+    },
+    {
+      "label": "Docs",
+      "url": "https://docs.infrastructure.finance/"
+    },
+    {
+      "label": "Vault terms",
+      "url": "https://infrastructure.finance/USD.infra-terms-and-disclosures"
+    },
+    {
+      "label": "M0 Dashboard",
+      "url": "https://dashboard.m0.org/stablecoins/usdinfra"
+    },
+    {
+      "label": "Twitter",
+      "url": "https://x.com/dawninternet"
+    }
+  ],
+  "contracts": [
+    {
+      "chain": "solana",
+      "address": "dawn7ZUF7h7anFuEsDdAU1Y3HYwikwqNMAENZsQJdNL",
+      "decimals": 6
+    }
+  ],
+  "collateralQuality": "rwa",
+  "custodyModel": "unknown",
+  "launchDate": "2026-09-22",
+  "notices": [
+    {
+      "type": "info",
+      "title": "Selling back to USDC is not fixed at $1",
+      "message": "DAWN says selling USD.infra for USDC, in its app or on an exchange, is not a guaranteed 1:1 redemption. The price is set when the order fills. The only listed USDC pool, on Orca, held about $46,000 on December 24, 2026.",
+      "asOf": "2026-12-24",
+      "sources": [
+        {
+          "label": "DAWN: USD.infra and sUSD.infra",
+          "url": "https://docs.infrastructure.finance/usd.infra-vault/core-primitives-usd.infra-and-susd.infra"
+        },
+        {
+          "label": "Orca USD.infra and USDC pool, listed there under the former name USD.tel",
+          "url": "https://www.geckoterminal.com/solana/pools/HDHQDJENWCrw6CisxwGTSRksoWAkuQUeFxKdJ4Knf7YL"
+        }
+      ]
+    }
+  ],
+  "liveReservesConfig": {
+    "adapter": "m0-solana-wrapper",
+    "version": 1,
+    "semantics": "single-asset",
+    "breakerScope": "m0-solana-wrapper:usdinfra-dawn",
+    "display": {
+      "url": "https://solscan.io/account/3rtUvF3XSMPTLw1pPLgeanfCu4T9YML8Vm1nMRRHagWd",
+      "label": "USD.infra M vault"
+    },
+    "inputs": {
+      "primary": {
+        "kind": "onchain-solana"
+      }
+    },
+    "params": {
+      "program": "mextzNVPUbLbvyBwqBqnC5J1SSwjDLjjR4yppf6EBzc",
+      "globalAccount": "G7dEeYfaTpJy39FtYkFjQVkCXiFEcvfAtr2zCAJppbpL",
+      "wrapperMint": "dawn7ZUF7h7anFuEsDdAU1Y3HYwikwqNMAENZsQJdNL",
+      "underlyingMint": "mzerojk9tg56ebsrEAhfkyc9VgKjTW2zDqp6C5mhjzH",
+      "underlyingVault": "3rtUvF3XSMPTLw1pPLgeanfCu4T9YML8Vm1nMRRHagWd",
+      "assetLabel": "M0 M held in the USD.infra extension vault"
+    }
+  }
+}

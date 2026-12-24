@@ -83,13 +83,13 @@ describe("resolveChainId", () => {
   it("registers VeChain, exSat, and Canton identities without claiming pool provider coverage", () => {
     expect(CHAIN_META.vechain).toMatchObject({ name: "VeChain", explorerUrl: "https://explore.vechain.org", evmChainId: 100009, type: "evm" });
     expect(CHAIN_META.canton).toMatchObject({ name: "Canton Network", explorerUrl: "https://lighthouse.cantonloop.com", evmChainId: null, type: "other" });
-    for (const [raw, id] of [[" VeChain ", "vechain"], ["vechain", "vechain"], [100009, "vechain"], ["exSat", "exsat"], [" EXSAT ", "exsat"], ["exsat", "exsat"], [7200, "exsat"], ["canton-network", "canton"], ["Canton Network", "canton"]] as const) {
+    for (const [raw, id] of [[" VeChain ", "vechain"], ["vechain", "vechain"], [100009, "vechain"], ["exSat", "exsat"], [" EXSAT ", "exsat"], ["exsat", "exsat"], [7200, "exsat"], ["XRPL EVM", "xrpl-evm"], [1_440_000, "xrpl-evm"], ["ADI", "adi"], [36900, "adi"], ["Somnia Tokyo", "somnia-tokyo"], [50321, "somnia-tokyo"], ["smartBCH", "smartbch"], [10000, "smartbch"], ["canton-network", "canton"], ["Canton Network", "canton"]] as const) {
       expect(resolveChainId(raw)).toBe(id);
       expect(normalizeChainId(raw)).toBe(id);
     }
     expect(resolveChainId(100010)).toBeNull();
     expect(resolveChainId(7201)).toBeNull();
-    for (const id of ["vechain", "exsat", "canton"]) {
+    for (const id of ["vechain", "exsat", "canton", "xrpl-evm", "adi", "somnia-tokyo", "smartbch"]) {
       expect(CHAIN_META[id].providers).toBeUndefined();
       expect(CG_CHAIN_MAP[id]).toBeUndefined();
       expect(GT_CHAIN_MAP[id]).toBeUndefined();
@@ -145,7 +145,7 @@ describe("normalizeChainId", () => {
 
 describe("getChainResilienceTier", () => {
   it("classifies tier-3 chains below established tier-2 chains", () => {
-    for (const id of ["bevm", "pharos", "rise", "somnia", "canton", "elysium"]) expect(getChainResilienceTier(id)).toBe(3);
+    for (const id of ["bevm", "pharos", "rise", "somnia", "canton", "elysium", "xrpl-evm", "adi", "somnia-tokyo", "smartbch"]) expect(getChainResilienceTier(id)).toBe(3);
     expect(getChainResilienceTier("filecoin")).toBe(2);
   });
 });

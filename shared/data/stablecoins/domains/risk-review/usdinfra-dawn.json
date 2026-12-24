@@ -1,0 +1,177 @@
+{
+  "id": "usdinfra-dawn",
+  "blacklistabilityReview": {
+    "reviewedStatus": true,
+    "sources": [
+      {
+        "label": "Solana public RPC reads at finalized slots 485370770 to 485371987 (2026-12-24), repeated on a second operator",
+        "url": "https://solana-rpc.publicnode.com"
+      },
+      {
+        "label": "USD.infra Solana mint",
+        "url": "https://solscan.io/token/dawn7ZUF7h7anFuEsDdAU1Y3HYwikwqNMAENZsQJdNL"
+      },
+      {
+        "label": "DAWN multisig transaction on Solana, December 21, 2026",
+        "url": "https://solscan.io/tx/4MW9W4qWTRrAGWcJ2qiNtvF5WP5Ts1hkt2NQ3ik3AH2jtDfGVRULZhBUvAJwRt1pBcA6dDG1oUG9dj7d4Y9EbP7s"
+      }
+    ],
+    "evidence": "At finalized slot 485370379 (2026-12-24) Token-2022 mint dawn7ZUF7h7anFuEsDdAU1Y3HYwikwqNMAENZsQJdNL had freezeAuthority 4X9oEExyxYVzWzXWame931CCAF7XbgCbp9ZKg4ECW4Hi, the same account as its pause authority. That account is vault 0 of Squads V4 multisig 2W6Gveri4NKVP9P7rczVQFa4b9xGQStmBwyewRbMBKmU, with threshold 3 and a 172800-second time lock. It can freeze individual holder accounts or pause all transfers. The mint was not paused, and its transfer hook had no program set. This records the power, not a past freeze.",
+    "reviewer": "Pharos USD.infra addition review",
+    "reviewedAt": "2026-12-24"
+  },
+  "bridgeRouteRisk": {
+    "tier": "single-chain-or-native",
+    "summary": "USD.infra is issued on Solana against local M, and Solana holds the whole supply. A Base version (0x219d33c44f771f2e2b2ce3cbf703b423cb19a357) is minted by a Chainlink CCIP pool against tokens locked on Solana. On December 24, 2026 it was 58,752 USD.infra, under 0.1% of supply, and is not tracked as a separate deployment. M reaches Solana through the M0 Portal, which is reviewed on the M entry.",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos USD.infra addition review",
+    "confidence": "verified",
+    "sources": [
+      {
+        "label": "DAWN: supported networks",
+        "url": "https://docs.infrastructure.finance/usd.infra-vault/networks"
+      },
+      {
+        "label": "USD.infra Solana mint",
+        "url": "https://solscan.io/token/dawn7ZUF7h7anFuEsDdAU1Y3HYwikwqNMAENZsQJdNL"
+      },
+      {
+        "label": "USD.infra token on Base",
+        "url": "https://basescan.org/token/0x219d33c44f771f2e2b2ce3cbf703b423cb19a357"
+      },
+      {
+        "label": "USD.infra CCIP pool on Base",
+        "url": "https://basescan.org/address/0x3a5cf4124e197ff8e3f23291fb8eb2950d19360a"
+      },
+      {
+        "label": "Base public RPC read at block 74596195 (2026-12-24T10:53:34Z)",
+        "url": "https://base-rpc.publicnode.com"
+      },
+      {
+        "label": "Solana public RPC reads at finalized slots 485370770 to 485371987 (2026-12-24), repeated on a second operator",
+        "url": "https://solana-rpc.publicnode.com"
+      },
+      {
+        "label": "M0 on Solana",
+        "url": "https://docs.m0.org/protocol/solana"
+      }
+    ],
+    "routes": [
+      {
+        "id": "solana:dawn7ZUF7h7anFuEsDdAU1Y3HYwikwqNMAENZsQJdNL",
+        "destinationChain": "solana",
+        "canonicalChain": "solana",
+        "contractAddress": "dawn7ZUF7h7anFuEsDdAU1Y3HYwikwqNMAENZsQJdNL",
+        "protocol": "M0 Solana extension (USD.infra)",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "USD.infra is minted on Solana against M held in the extension vault. The M0 Portal belongs to the parent M perimeter. At Base block 74596195 (2026-12-24T10:53:34Z) the Base token supply was 58,752.423743, equal to the balance in Solana pool account 7A2WpgVv6bdxheQS48PZxoMEJCFRHSvuTg4dDncJ1vH1. Base pool 0x3a5cf4124e197ff8e3f23291fb8eb2950d19360a lists Solana as its only remote chain. Token and pool are owned by timelock 0xd3171deaf49515d44100a645b9f5b5ce13483520 with a 172800-second delay.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 485370772,
+        "sources": [
+          {
+            "label": "DAWN: supported networks",
+            "url": "https://docs.infrastructure.finance/usd.infra-vault/networks"
+          },
+          {
+            "label": "USD.infra Solana mint",
+            "url": "https://solscan.io/token/dawn7ZUF7h7anFuEsDdAU1Y3HYwikwqNMAENZsQJdNL"
+          },
+          {
+            "label": "M0 Solana extension source at the verified commit",
+            "url": "https://github.com/m0-platform/solana-m-extensions/tree/f5bfdf4d85c21b0f0accc91f840b44f3e5e87722/programs/m_ext/src/instructions"
+          },
+          {
+            "label": "USD.infra token on Base",
+            "url": "https://basescan.org/token/0x219d33c44f771f2e2b2ce3cbf703b423cb19a357"
+          },
+          {
+            "label": "USD.infra CCIP pool on Base",
+            "url": "https://basescan.org/address/0x3a5cf4124e197ff8e3f23291fb8eb2950d19360a"
+          },
+          {
+            "label": "Base public RPC read at block 74596195 (2026-12-24T10:53:34Z)",
+            "url": "https://base-rpc.publicnode.com"
+          }
+        ]
+      }
+    ]
+  },
+  "oracleRisk": {
+    "tier": "privileged-internal-pricing",
+    "role": "coin-price-feed",
+    "branchModel": "single-path",
+    "summary": "USD.infra has no price feed of its own and no borrower liquidations. The extension converts M to USD.infra at the M index stored on Solana. The dollar value rests on M0's validators and rate settings, not on a market price.",
+    "branchApplicability": {
+      "disposition": "top-level-only",
+      "reviewedAt": "2026-12-24",
+      "reviewer": "Pharos USD.infra addition review",
+      "rationale": "The verified wrap and unwrap source converts between M and USD.infra from the M multiplier only. It has no collateral price, borrower or liquidation function, so no borrower branch applies.",
+      "sources": [
+        {
+          "label": "M0 Solana extension source at the verified commit",
+          "url": "https://github.com/m0-platform/solana-m-extensions/tree/f5bfdf4d85c21b0f0accc91f840b44f3e5e87722/programs/m_ext/src/instructions"
+        },
+        {
+          "label": "OtterSec verified-build status for the USD.infra extension program",
+          "url": "https://verify.osec.io/status/mextzNVPUbLbvyBwqBqnC5J1SSwjDLjjR4yppf6EBzc"
+        },
+        {
+          "label": "M0 extensions documentation",
+          "url": "https://docs.m0.org/protocol/extensions"
+        }
+      ]
+    },
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos USD.infra addition review",
+    "confidence": "verified",
+    "sources": [
+      {
+        "label": "M0 Solana extension source at the verified commit",
+        "url": "https://github.com/m0-platform/solana-m-extensions/tree/f5bfdf4d85c21b0f0accc91f840b44f3e5e87722/programs/m_ext/src/instructions"
+      },
+      {
+        "label": "OtterSec verified-build status for the USD.infra extension program",
+        "url": "https://verify.osec.io/status/mextzNVPUbLbvyBwqBqnC5J1SSwjDLjjR4yppf6EBzc"
+      },
+      {
+        "label": "M0 extensions documentation",
+        "url": "https://docs.m0.org/protocol/extensions"
+      },
+      {
+        "label": "M0 minting and burning documentation",
+        "url": "https://docs.m0.org/protocol/minting-burning"
+      }
+    ],
+    "paths": [
+      {
+        "id": "solana:mextzNVPUbLbvyBwqBqnC5J1SSwjDLjjR4yppf6EBzc",
+        "chain": "solana",
+        "address": "mextzNVPUbLbvyBwqBqnC5J1SSwjDLjjR4yppf6EBzc",
+        "pricingAuthority": "internal-price",
+        "applicability": {
+          "disposition": "top-level-only",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos USD.infra addition review",
+          "confidence": "verified",
+          "rationale": "This program is the only mint and unwrap path found for USD.infra. Its verified source reads the M multiplier and no external price account.",
+          "sources": [
+            {
+              "label": "M0 Solana extension source at the verified commit",
+              "url": "https://github.com/m0-platform/solana-m-extensions/tree/f5bfdf4d85c21b0f0accc91f840b44f3e5e87722/programs/m_ext/src/instructions"
+            },
+            {
+              "label": "OtterSec verified-build status for the USD.infra extension program",
+              "url": "https://verify.osec.io/status/mextzNVPUbLbvyBwqBqnC5J1SSwjDLjjR4yppf6EBzc"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

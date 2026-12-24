@@ -20,7 +20,7 @@ import {
   reviewedOnchainSupplyHoldFields,
   withholdUnclockedCarriedSupply,
 } from "../shared";
-import { getOnchainSupplyHoldReason } from "@shared/lib/onchain-supply-probe";
+import { CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS, getOnchainSupplyHoldReason } from "@shared/lib/onchain-supply-probe";
 
 const NOW_SEC = 1_780_000_000;
 
@@ -70,14 +70,22 @@ const syrupChainCirculating = (overrides: Record<string, ReturnType<typeof chain
 const syrup = (input: Partial<PeggedAsset> = {}) => asset({ id: "syrupusdt-maple", symbol: "syrupUSDT", supplySource: "coingecko-fallback", circulating: { peggedUSD: 100_000_000 }, ...input });
 const syrupPacket = (input: Partial<PeggedAsset> = {}) => syrup({ supplySource: "onchain-total-supply", chainCirculating: syrupChainCirculating(), supplyObservedAt: NOW_SEC - 900, ...input });
 
+/** The merge kept the fresh row and restored nothing. */
+function expectKept(result: ReturnType<typeof merge>, current: PeggedAsset, expiredIds: string[] = []) {
+  expect([result.restoredCount, result.expiredRestoreIds]).toEqual([0, expiredIds]);
+  expect(result.assets).toEqual([current]);
+  expect(result.assets[0]).toBe(current);
+}
+const withheldXaut = () => xaut({ circulating: {}, supplySource: "onchain-supply-withheld", price: 3_500, priceSource: "coingecko" });
+
 describe("mergeSupplementalLastKnownGood carry-forward ceiling", () => {
   it("bootstraps BUIDL before native carry", () => {
     const id = "buidl-blackrock";
     const native = asset({ id, symbol: "BUIDL", supplySource: "onchain-total-supply", supplyObservedAt: NOW_SEC,
-      circulating: { peggedUSD: 900 }, chainCirculating: Object.fromEntries(
+      circulating: { peggedUSD: 1000 }, chainCirculating: Object.fromEntries(
         metaFor(id).contracts!.map(c => [CHAIN_META[c.chain].name, { current: 100 }])) });
     const legacy = asset({ ...native, supplySource: "defillama", supplyRestored: true, supplyObservedAt: NOW_SEC - 60,
-      circulating: { peggedUSD: 800 }, chainCirculating: { ...native.chainCirculating, Tempo: { current: null } },
+      circulating: { peggedUSD: 900 }, chainCirculating: { ...native.chainCirculating, Tempo: { current: null } },
       supplyChainGuard: { reason: "supply-chain-dropout", status: "chains-unavailable", partialCoverage: true, chains: [{
         chainLabel: "Tempo", listCurrentUsd: null, baselineUsd: 100, baselineObservedAt: NOW_SEC - 60,
         baselineSource: "seed", resolution: "unavailable",
@@ -98,7 +106,9 @@ describe("mergeSupplementalLastKnownGood carry-forward ceiling", () => {
   });
   it.each(["usg-tangent", "usyc-hashnote", "jtrsy-anemoy"].map(metaFor))(
     "restores only bounded native supply for preferred $id", (meta) => {
-      const labels = [...new Set(meta.contracts!.map((contract) => CHAIN_META[contract.chain].name))];
+      const labels = [...new Set(meta.contracts!
+        .filter(({ address }) => !CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS[meta.id]?.some((copy) => copy.address === address))
+        .map((contract) => CHAIN_META[contract.chain].name))];
       for (const [source, age, admitted] of [
         ["coingecko-fallback", 60, false],
         ["onchain-total-supply", 60, true],
@@ -239,8 +249,6 @@ describe("mergeSupplementalLastKnownGood carry-forward ceiling", () => {
     }
   });
   it.each([
-    ["audx-aussie-dollar-token", "coingecko", 30_551, false],
-    ["xmd-metal-dollar", "coingecko", 135_461, false],
     ["hbusdt-hyperbeat", "coingecko", 94_041, false],
     ["tryb-bilira", "coingecko-low-volume", 604_800, true],
     ["usdc-circle", "chainlink-nav", 345_600, true],
@@ -321,8 +329,7 @@ describe("mergeSupplementalLastKnownGood carry-forward ceiling", () => {
 
     const result = merge(current, previous);
 
-    expect([result.restoredCount, result.expiredRestoreIds]).toEqual([0, []]);
-    expect(result.assets[0]).toBe(current);
+    expectKept(result, current);
     expect(result.assets[0].supplyRestored).toBeUndefined();
     expect(result.assets[0].supplyObservedAt).toBeUndefined();
     expect(result.assets[0].chainCirculating).not.toBe(previous.chainCirculating);
@@ -334,45 +341,18 @@ describe("mergeSupplementalLastKnownGood carry-forward ceiling", () => {
     ).toBe(true);
   });
 
-  it.each([
-    {
-      label: "extra stale chain",
-      patch: { chainCirculating: syrupChainCirculating({
-        Ethereum: chainRow(69_000_000), "Removed Chain": chainRow(1_000_000),
-      }) },
-      expiredIds: [],
-    },
-    {
-      label: "negative circulating bucket",
-      patch: { circulating: { peggedUSD: 101_000_000, unexpected: -1_000_000 } },
-      expiredIds: [],
-    },
-    {
-      label: "malformed chain history",
-      patch: { chainCirculating: syrupChainCirculating({
-        Ethereum: { ...chainRow(70_000_000), circulatingPrevWeek: -1 },
-      }) },
-      expiredIds: [],
-    },
-    {
-      label: "expired observation",
-      patch: { supplyObservedAt: NOW_SEC - SUPPLEMENTAL_RESTORE_MAX_AGE_SEC - 1 },
-      expiredIds: ["syrupusdt-maple"],
-    },
-    {
-      label: "future observation",
-      patch: { supplyObservedAt: NOW_SEC + SUPPLEMENTAL_RESTORE_MAX_FUTURE_SKEW_SEC + 1 },
-      expiredIds: ["syrupusdt-maple"],
-    },
-  ])("retains the fresh fallback when the curated packet has $label", ({ patch, expiredIds }) => {
+  it.each<[string, Partial<PeggedAsset>, string[]?]>([
+    ["extra stale chain", { chainCirculating: syrupChainCirculating({ Ethereum: chainRow(69_000_000), "Removed Chain": chainRow(1_000_000) }) }],
+    ["negative circulating bucket", { circulating: { peggedUSD: 101_000_000, unexpected: -1_000_000 } }],
+    ["malformed chain history", { chainCirculating: syrupChainCirculating({ Ethereum: { ...chainRow(70_000_000), circulatingPrevWeek: -1 } }) }],
+    ["expired observation", { supplyObservedAt: NOW_SEC - SUPPLEMENTAL_RESTORE_MAX_AGE_SEC - 1 }, ["syrupusdt-maple"]],
+    ["future observation", { supplyObservedAt: NOW_SEC + SUPPLEMENTAL_RESTORE_MAX_FUTURE_SKEW_SEC + 1 }, ["syrupusdt-maple"]],
+  ])("retains the fresh fallback when the curated packet has %s", (_label, patch, expiredIds = []) => {
     const current = syrup();
     const previous = syrupPacket(patch);
-    const result = merge(current, previous);
-    expect([result.restoredCount, result.expiredRestoreIds]).toEqual([0, []]);
+    expectKept(merge(current, previous), current);
     expect(restoreCuratedAggregateChainPartition(current, previous, NOW_SEC)?.expired ? [current.id] : [])
       .toEqual(expiredIds);
-    expect(result.assets).toEqual([current]);
-    expect(result.assets[0]).toBe(current);
   });
 
   it("does not restore syrupUSDC's old partition after the Arc deployment expands its roster", () => {
@@ -381,10 +361,7 @@ describe("mergeSupplementalLastKnownGood carry-forward ceiling", () => {
       Ethereum: chainRow(70_000_000), Base: chainRow(10_000_000), Arbitrum: chainRow(5_000_000), Solana: chainRow(10_000_000),
       Ink: chainRow(0), Monad: chainRow(5_000_000), "Robinhood Chain": chainRow(0), Tempo: chainRow(0),
     } });
-    const result = merge(current, previous);
-    expect([result.restoredCount, result.expiredRestoreIds]).toEqual([0, []]);
-    expect(result.assets).toEqual([current]);
-    expect(result.assets[0]).toBe(current);
+    expectKept(merge(current, previous), current);
   });
 
   it.each([false, true])("requires corrected SkyLink evidence for generic sUSDS partition carry (%s)", (corrected) => {
@@ -400,7 +377,7 @@ describe("mergeSupplementalLastKnownGood carry-forward ceiling", () => {
   });
 
   it("restores last-known-good supply observed inside the ceiling", () => {
-    const current = xaut({ circulating: {}, supplySource: "onchain-supply-withheld", price: 3_500, priceSource: "coingecko" });
+    const current = withheldXaut();
     const previous = xaut({ circulating: { peggedUSD: 500_000_000 }, circulatingNative: 749_423.56,
       supplyObservedAt: NOW_SEC - 86_400,
     });
@@ -419,46 +396,23 @@ describe("mergeSupplementalLastKnownGood carry-forward ceiling", () => {
     expect(track(previous).restoredIds).toContain("xaut-tether");
   });
 
-  it("refuses to restore supply older than the 7-day ceiling", () => {
-    const current = xaut({ circulating: {} });
-    const previous = xaut({ circulating: { peggedUSD: 500_000_000 },
-      supplyObservedAt: NOW_SEC - SUPPLEMENTAL_RESTORE_MAX_AGE_SEC - 1,
-    });
-
-    const result = merge(current, previous);
-
-    expect(result.restoredCount).toBe(0);
-    expect(result.expiredRestoreIds).toEqual(["xaut-tether"]);
-    expect(result.assets[0]).toMatchObject({ id: "xaut-tether", circulating: {} });
-    expect(result.assets[0].supplyRestored).toBeUndefined();
-  });
-
   it.each(["defillama", "coingecko-fallback", undefined] as const)(
     "refuses XAUT carry-forward from %s across merge and missing-tracked restore",
     (supplySource) => {
-      const current = xaut({ circulating: {}, supplySource: "onchain-supply-withheld", price: 3_500, priceSource: "coingecko" });
+      const current = withheldXaut();
       const previous = xaut({ circulating: { peggedGOLD: 2_800_000_000 }, supplySource, supplyObservedAt: NOW_SEC - 60 });
-      const merged = merge(current, previous);
-      expect(merged.restoredCount).toBe(0);
-      expect(merged.expiredRestoreIds).toEqual(["xaut-tether"]);
-      expect(merged.assets[0]).toBe(current);
+      expectKept(merge(current, previous), current, ["xaut-tether"]);
       const tracked = track(previous);
       expect(tracked.restoredIds).not.toContain("xaut-tether");
       expect(tracked.droppedIds).toContain("xaut-tether");
     },
   );
 
-  it.each([-1, NOW_SEC - 0.5])("refuses invalid supply observation timestamp %s", (supplyObservedAt) => {
+  it.each([-1, NOW_SEC - 0.5, NOW_SEC - SUPPLEMENTAL_RESTORE_MAX_AGE_SEC - 1])("refuses an invalid or over-age supply observation %s", (supplyObservedAt) => {
     const current = xaut({ circulating: {} });
-    const previous = xaut({ circulating: { peggedUSD: 500_000_000 },
-      supplyObservedAt,
-    });
-
-    const result = merge(current, previous);
-
-    expect(result.restoredCount).toBe(0);
-    expect(result.expiredRestoreIds).toEqual(["xaut-tether"]);
-    expect(result.assets[0]).toBe(current);
+    expectKept(merge(current, xaut({ circulating: { peggedUSD: 500_000_000 }, supplyObservedAt })), current, ["xaut-tether"]);
+    expect(current).toMatchObject({ id: "xaut-tether", circulating: {} });
+    expect(current.supplyRestored).toBeUndefined();
   });
 
   it.each([
@@ -477,8 +431,7 @@ describe("mergeSupplementalLastKnownGood carry-forward ceiling", () => {
 
     const result = merge(current, previous);
 
-    expect([result.restoredCount, result.expiredRestoreIds]).toEqual([0, []]);
-    expect(result.assets[0]).toBe(current);
+    expectKept(result, current);
     expect(getCirculatingRawOrNull(result.assets[0])).toBe(0);
     expect(result.assets[0].supplyObservedAt).toBe(NOW_SEC - 30);
     expect(result.assets[0].supplySource).toBe("onchain-total-supply");
@@ -525,11 +478,7 @@ describe("mergeSupplementalLastKnownGood carry-forward ceiling", () => {
 
   it("refuses a prior value that names no observation clock instead of re-dating it", () => {
     const current = asset({ id: "paxg-paxos", symbol: "PAXG", circulating: {} });
-    const previous = asset({
-      id: "paxg-paxos",
-      symbol: "PAXG",
-      circulating: { peggedUSD: 900_000_000 },
-    });
+    const previous = asset({ ...current, circulating: { peggedUSD: 900_000_000 } });
 
     const result = merge(current, previous);
 
@@ -576,14 +525,15 @@ describe("mergeSupplementalLastKnownGood carry-forward ceiling", () => {
       supplySource: "onchain-total-supply", supplyObservedAt: NOW_SEC - 60, supplyObservedAtKind, circulating: { [peg]: 100 * Object.keys(rows).length },
       chainCirculating: Object.fromEntries(Object.entries(rows).map(([label, chainId]) => [label, { chainId, current: 100 }])) });
     // BRLA was pinned before v7.2; EURI's complete pre-release packet names only a valid run second.
-    const brla = packet("brla-brla-digital", { Polygon: "polygon", Gnosis: "gnosis", Celo: "celo" }, "peggedREAL");
+    const brla = packet("brla-brla-digital", { Polygon: "polygon", Gnosis: "gnosis", Celo: "celo", Base: "base",
+      Ethereum: "ethereum", BSC: "bsc", Avalanche: "avalanche", Arc: "arc", Tempo: "tempo" }, "peggedREAL");
     for (const kind of [undefined, "pinned-state"] as const) {
       const euri = packet("euri-banking-circle", { Ethereum: "ethereum", BSC: "bsc" }, "peggedEUR", kind);
       const value = JSON.stringify(StablecoinListResponseSchema.parse(normalizeStablecoinsPayload({ peggedAssets: [euri, brla] })));
       const { previousAssetsById: prev } = await loadPreviousStablecoinsById(mockD1([{ match: "FROM cache", rows: [{ updated_at: NOW_SEC, value }] }]));
       // The first pinned read fails, so each coin falls back to its cached packet.
       expect([euri, brla].map(({ id }) => restorePreferredNativeSupply(asset({ id, symbol: id }), prev.get(id), NOW_SEC + 60))
-        .map((row) => [row.supplyObservedAtKind, getCirculatingRawOrNull(row)])).toEqual([[kind, kind ? 200 : null], [undefined, 300]]);
+        .map((row) => [row.supplyObservedAtKind, getCirculatingRawOrNull(row)])).toEqual([[kind, kind ? 200 : null], [undefined, 900]]);
       expect(restoreMissingTrackedAssets([], prev, NOW_SEC).restoredIds.sort()).toEqual(kind ? [brla.id, euri.id] : [brla.id]);
     }
   });
@@ -634,6 +584,12 @@ function fullActiveIntake(omitIds: string[] = []): PeggedAsset[] {
   );
 }
 
+const restoreOmitted = (id: string, previous: PeggedAsset) =>
+  restoreMissingTrackedAssets(fullActiveIntake([id]), new Map([[id, previous]]), NOW_SEC);
+const usdcRow = (input: Partial<PeggedAsset> = {}) => trackedAsset({
+  id: "usdc-circle", symbol: "USDC", circulating: { peggedUSD: 70_000_000_000 }, supplyObservedAt: NOW_SEC - 900, ...input,
+});
+
 describe("restoreMissingTrackedAssets", () => {
   it.each(["cngn-compliant-naira", "cusdo-openeden", "syzusd-yuzu"])(
     "does not restore obsolete on-chain roster for %s", (id) => {
@@ -641,27 +597,14 @@ describe("restoreMissingTrackedAssets", () => {
         supplySource: "onchain-total-supply", supplyObservedAt: NOW_SEC - 60,
         chainCirculating: { Ethereum: { current: 100 } },
       });
-      const result = restoreMissingTrackedAssets(fullActiveIntake([id]), new Map([[id, previous]]), NOW_SEC);
+      const result = restoreOmitted(id, previous);
       expect(result.restoredIds).not.toContain(id);
       expect(result.assets.some((row) => row.id === id)).toBe(false);
     },
   );
 
   it("restores a tracked coin the intake list omitted", () => {
-    const current = fullActiveIntake(["usdc-circle"]);
-    const previous = new Map([
-      [
-        "usdc-circle",
-        trackedAsset({
-          id: "usdc-circle",
-          symbol: "USDC",
-          circulating: { peggedUSD: 70_000_000_000 },
-          supplyObservedAt: NOW_SEC - 900,
-        }),
-      ],
-    ]);
-
-    const result = restoreMissingTrackedAssets(current, previous, NOW_SEC);
+    const result = restoreOmitted("usdc-circle", usdcRow());
 
     expect(result.restoredIds).toEqual(["usdc-circle"]);
     expect(result.droppedIds).toEqual([]);
@@ -675,37 +618,16 @@ describe("restoreMissingTrackedAssets", () => {
   it("restores the curated pegMechanism vocabulary instead of the cached upstream label", () => {
     // United Stables is reviewed rwa-backed, which the published DefiLlama
     // vocabulary spells fiat-backed; a cached crypto-backed row must not carry.
-    const previous = trackedAsset({
-      id: "u-united-stables",
-      symbol: "U",
-      pegMechanism: "crypto-backed",
-      circulating: { peggedUSD: 100 },
-      supplyObservedAt: NOW_SEC - 900,
-    });
-
-    const result = restoreMissingTrackedAssets(
-      fullActiveIntake(["u-united-stables"]),
-      new Map([["u-united-stables", previous]]),
-      NOW_SEC,
-    );
-
-    expect(result.assets.find((row) => row.id === "u-united-stables")?.pegMechanism).toBe("fiat-backed");
+    const id = "u-united-stables";
+    const previous = usdcRow({ id, symbol: "U", pegMechanism: "crypto-backed" });
+    const result = restoreOmitted(id, previous);
+    expect(result.assets.find((row) => row.id === id)?.pegMechanism).toBe("fiat-backed");
   });
 
   it("restores an omitted supplemental tracked coin exactly once through tracked coverage", () => {
     const id = "paxg-paxos";
-    const previous = trackedAsset({
-      id,
-      symbol: "PAXG",
-      circulating: { peggedGOLD: 1_000_000 },
-      supplyObservedAt: NOW_SEC - 900,
-    });
-
-    const result = restoreMissingTrackedAssets(
-      fullActiveIntake([id]),
-      new Map([[id, previous]]),
-      NOW_SEC,
-    );
+    const previous = usdcRow({ id, symbol: "PAXG", circulating: { peggedGOLD: 1_000_000 } });
+    const result = restoreOmitted(id, previous);
 
     expect(result.restoredIds).toEqual([id]);
     expect(result.assets).toHaveLength(1);
@@ -714,70 +636,24 @@ describe("restoreMissingTrackedAssets", () => {
     expect(result.assets[0]).toMatchObject({ id, supplyRestored: true, pegMechanism: "rwa-backed" });
   });
 
-  it("does not restore coins already present in the intake list", () => {
-    const row = trackedAsset({
-      id: "usdc-circle",
-      symbol: "USDC",
-      circulating: { peggedUSD: 70_000_000_000 },
-      supplyObservedAt: NOW_SEC - 900,
+  it.each<[string, string, string[]?]>([["iusd-initia", "defillama-contract"], ["iusd-initia", "protocol-redeem"], ["susdc-spark", "dexscreener-exact"],
+    ["iusd-initia", "cached", ["defillama-contract"]], ["iusd-initia", "cached"], ["iusd-initia", "cached", ["cached"]], ["iusd-initia", "cached", ["coingecko"]]])(
+    "restores the supply of %s without a retired %s quote (%s)", (id, priceSource, agreeSources) => {
+      const { asset: row } = track(asset({ id, symbol: id, circulating: { peggedUSD: 100 }, price: 0.99907, priceSource, agreeSources,
+        priceObservedAt: NOW_SEC - 900, priceObservedAtMode: "upstream", supplySource: "defillama", supplyObservedAt: NOW_SEC - 900 }));
+      expect(row).toMatchObject({ price: agreeSources?.[0] === "coingecko" ? 0.99907 : null, circulating: id === "iusd-initia" ? { peggedUSD: 100 } : {} });
     });
-    const result = restoreMissingTrackedAssets(fullActiveIntake(), new Map([["usdc-circle", row]]), NOW_SEC);
 
-    expect(result.restoredIds).toEqual([]);
-    expect(result.droppedIds).toEqual([]);
-    expect(result.assets).toEqual([]);
-  });
-
-  it("ignores previous rows that are not active tracked coins", () => {
-    const previous = new Map([
-      [
-        "not-a-tracked-coin",
-        trackedAsset({
-          id: "not-a-tracked-coin",
-          symbol: "XXX",
-          circulating: { peggedUSD: 1_000_000 },
-          supplyObservedAt: NOW_SEC - 900,
-        }),
-      ],
-    ]);
-
-    const result = restoreMissingTrackedAssets(fullActiveIntake(), previous, NOW_SEC);
-
-    expect(result.restoredIds).toEqual([]);
-    expect(result.droppedIds).toEqual([]);
-    expect(result.assets).toEqual([]);
-  });
-
-  it("degrades (reports as dropped) past the carry-forward ceiling", () => {
-    const previous = new Map([
-      [
-        "usdc-circle",
-        trackedAsset({
-          id: "usdc-circle",
-          symbol: "USDC",
-          circulating: { peggedUSD: 70_000_000_000 },
-          supplyObservedAt: NOW_SEC - SUPPLEMENTAL_RESTORE_MAX_AGE_SEC - 1,
-        }),
-      ],
-    ]);
-
-    const result = restoreMissingTrackedAssets(fullActiveIntake(["usdc-circle"]), previous, NOW_SEC);
-
-    expect(result.restoredIds).toEqual([]);
-    expect(result.droppedIds).toEqual(["usdc-circle"]);
-    expect(result.assets).toEqual([]);
-  });
-
-  it("degrades when the previous row has no usable supply", () => {
-    const previous = new Map([
-      ["usdc-circle", trackedAsset({ id: "usdc-circle", symbol: "USDC", circulating: {} })],
-    ]);
-
-    const result = restoreMissingTrackedAssets(fullActiveIntake(["usdc-circle"]), previous, NOW_SEC);
-
-    expect(result.restoredIds).toEqual([]);
-    expect(result.droppedIds).toEqual(["usdc-circle"]);
-    expect(result.assets).toEqual([]);
+  it.each<[string, string[], PeggedAsset[], string[]]>([
+    ["does not restore coins already present in the intake list", [], [usdcRow()], []],
+    ["ignores previous rows that are not active tracked coins", [], [usdcRow({ id: "not-a-tracked-coin" })], []],
+    ["degrades (reports as dropped) past the carry-forward ceiling", ["usdc-circle"],
+      [usdcRow({ supplyObservedAt: NOW_SEC - SUPPLEMENTAL_RESTORE_MAX_AGE_SEC - 1 })], ["usdc-circle"]],
+    ["degrades when the previous row has no usable supply", ["usdc-circle"], [usdcRow({ circulating: {} })], ["usdc-circle"]],
+    ["keeps reporting a coin absent from both the intake and the previous payload as dropped", ["usdc-circle"], [], ["usdc-circle"]],
+  ])("%s", (_name, omitted, previous, droppedIds) => {
+    expect(restoreMissingTrackedAssets(fullActiveIntake(omitted), new Map(previous.map((row) => [row.id, row])), NOW_SEC))
+      .toEqual({ assets: [], restoredIds: [], droppedIds });
   });
 
   it("keeps a reviewed hold published with withheld supply when its prior row has none", () => {
@@ -785,27 +661,14 @@ describe("restoreMissingTrackedAssets", () => {
     // Publication always withholds a held coin, so the previous row is the withheld one.
     const previous = trackedAsset({ id, symbol: id, supplySource: "onchain-supply-withheld", price: 1, priceObservedAt: NOW_SEC - 60 });
 
-    const result = restoreMissingTrackedAssets(fullActiveIntake([id]), new Map([[id, previous]]), NOW_SEC);
+    const result = restoreOmitted(id, previous);
 
     expect(result.restoredIds).not.toContain(id);
     expect(result.droppedIds).not.toContain(id);
     const row = result.assets.find((entry) => entry.id === id)!;
-    expect(row).toMatchObject({
-      supplySource: "onchain-supply-withheld",
-      supplyUnavailableReason: getOnchainSupplyHoldReason(id),
-      circulating: {},
-      price: null,
-    });
+    expect(row).toMatchObject({ supplySource: "onchain-supply-withheld", supplyUnavailableReason: getOnchainSupplyHoldReason(id), circulating: {}, price: null });
     expect(getCirculatingRawOrNull(row)).toBeNull();
     expect(row.supplyRestored).toBeUndefined();
     expect(row.supplyObservedAt).toBeUndefined();
-  });
-
-  it("keeps reporting a coin absent from both the intake and the previous payload as dropped", () => {
-    const result = restoreMissingTrackedAssets(fullActiveIntake(["usdc-circle"]), new Map(), NOW_SEC);
-
-    expect(result.restoredIds).toEqual([]);
-    expect(result.droppedIds).toEqual(["usdc-circle"]);
-    expect(result.assets).toEqual([]);
   });
 });
