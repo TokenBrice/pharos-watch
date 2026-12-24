@@ -226,6 +226,8 @@ Reports, drafts and candidate queues supply evidence for review only. Retain inp
 
 `research:dwellir-rpc` ([dwellir-rpc.mjs](../scripts/maintenance/dwellir-rpc.mjs)) supports pinned `debug_traceTransaction` (`callTracer`, optional `onlyTopCall: true`) on debug-enabled Dwellir archives (receipt + closing-header checks) and splits logs only on explicit range/result caps. `ops:dwellir-audit` ([check-dwellir-catalog-drift.ts](../scripts/maintenance/check-dwellir-catalog-drift.ts)) audits public v3 catalog drift (`--catalog-file`, `--fail-on-drift`) and `--mode reconcile-usage` queries the [Platform API](https://www.dwellir.com/docs/cli/platform-api) (`DWELLIR_TOKEN` / `--use-cli-token`) for cycle totals, 7-day usage and error facets without retaining secrets or bodies.
 
+`verify:coin-live` allows price and supply twice the stablecoins sync interval and accepts one warned response: the `detail-history-fallback` detail body that a coin without provider ids always gets.
+
 ### One-Time And Operator Tools
 
 [Blacklist recovery](./process/blacklist-sync-architecture.md#config-scoped-historical-topic-recovery) previews by default. Pin config and inclusive block range at or below the cursor. Verify chain, writer pause and no active lease. Require `--execute --confirm worker/scripts/replay-blacklist-config-history.ts` and a fresh Time Travel bookmark before atomic import. Preserve evidence and audit. Never move cursors or replace events.
