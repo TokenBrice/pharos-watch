@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { decodeFunctionData, encodeAbiParameters, parseAbi, parseAbiParameters, toFunctionSelector } from "viem/utils";
+import { decodeFunctionData, encodeAbiParameters, parseAbi, parseAbiParameters, toFunctionSelector as sel } from "viem/utils";
 import { sha256Hex } from "@shared/lib/sha256";
 import { ExitExecutionModelReviewSchema, type ExitExecutionCertificate, type ExitExecutionModelReview } from "@shared/types/exit-route";
 import { loadV9CandidateMethodologyPolicy } from "@shared/lib/safety-score-v9/policy";
 import { selectV9ExitStressRequest } from "@shared/lib/safety-score-v9/exit";
 import type * as EvmRpcModule from "../evm-rpc";
 import { observeErc4626InstantExit } from "../exit-execution/erc4626-instant";
-import { observeReviewedExitExecutionRoutes } from "../exit-execution/runtime";
+import { observeReviewedExitExecutionRoutes as observeReviewed } from "../exit-execution/runtime";
 import * as execution from "@shared/lib/safety-score-v9/exit-execution";
 import { makeV9Extension, makeV9FixedInput } from "../../test-helpers/v9-fixed-input";
 import { makeSupplyFullRedemption } from "./redemption-backstops-store.test-support";
@@ -57,7 +57,7 @@ vi.mock("../evm-rpc", async (importOriginal) => ({
       expect(call.params[1]).toEqual({ blockHash: HASH, requireCanonical: true });
       const selector = tx.data.slice(0, 10);
       const amount = tx.data.length >= 74 ? BigInt("0x" + tx.data.slice(10, 74)) : 0n;
-      if (selector === toFunctionSelector("aggregate3((address,bool,bytes)[])")) {
+      if (selector === sel("aggregate3((address,bool,bytes)[])")) {
         const outer = decodeCalls(tx.data);
         if (outer.length === 2) {
           results.push(encodeResults(...outer.map(({ callData }, i) =>
@@ -66,7 +66,7 @@ vi.mock("../evm-rpc", async (importOriginal) => ({
         }
         const nested = decodeCalls(outer[2]!.callData);
         expect(nested[0]!.target.toLowerCase()).toBe(SHARE);
-        expect(nested[0]!.callData.slice(0, 10)).toBe(toFunctionSelector("approve(address,uint256)"));
+        expect(nested[0]!.callData.slice(0, 10)).toBe(sel("approve(address,uint256)"));
         expect(nested[1]!.target.toLowerCase()).toBe(CUSTODIAN);
         const redeemed = BigInt("0x" + nested[1]!.callData.slice(10, 74));
         const received = redeemed * 995n / 1000n;
@@ -75,20 +75,20 @@ vi.mock("../evm-rpc", async (importOriginal) => ({
           shares - redeemed, 10n ** 18n - redeemed));
         continue;
       }
-      if (selector === toFunctionSelector("latestRoundData()")) {
+      if (selector === sel("latestRoundData()")) {
         results.push(encodeAbiParameters(parseAbiParameters("uint80,int256,uint256,uint256,uint80"), [1n, state.nativeAnswer, BigInt(CLOCK - state.nativeAge), BigInt(CLOCK - state.nativeAge), 1n])); continue;
       }
       const values: Record<string, bigint> = {
-        [toFunctionSelector("asset()")]: BigInt(OUTPUT),
-        [toFunctionSelector("frxUSD()")]: BigInt(SHARE),
-        [toFunctionSelector("decimals()")]: tx.to === FEED ? 8n : 6n,
-        [toFunctionSelector("totalSupply()")]: 10n ** 18n,
-        [toFunctionSelector("balanceOf(address)")]: shares,
-        [toFunctionSelector("convertToAssets(uint256)")]: amount,
-        [toFunctionSelector("convertToShares(uint256)")]: amount,
-        [toFunctionSelector("previewRedeem(uint256)")]: amount * 995n / 1000n,
-        [toFunctionSelector("maxRedeem(address)")]: shares,
-        [toFunctionSelector("maxWithdraw(address)")]: shares * 995n / 1000n,
+        [sel("asset()")]: BigInt(OUTPUT),
+        [sel("frxUSD()")]: BigInt(SHARE),
+        [sel("decimals()")]: tx.to === FEED ? 8n : 6n,
+        [sel("totalSupply()")]: 10n ** 18n,
+        [sel("balanceOf(address)")]: shares,
+        [sel("convertToAssets(uint256)")]: amount,
+        [sel("convertToShares(uint256)")]: amount,
+        [sel("previewRedeem(uint256)")]: amount * 995n / 1000n,
+        [sel("maxRedeem(address)")]: shares,
+        [sel("maxWithdraw(address)")]: shares * 995n / 1000n,
       };
       if (!(selector in values)) throw new Error(`unexpected custodian selector ${selector}`);
       results.push(word(values[selector]!));
@@ -105,7 +105,7 @@ const review: ExitExecutionModelReview = {
     inputDecimals: 6, outputDecimals: 6, codeSha256, multicallCodeSha256: codeSha256,
     implementation: { address: IMPLEMENTATION, slot: SLOT, codeSha256 },
     balanceStorage: { slot: word(0n), keyOrder: "account-slot" }, maxFunctions: "binding", unrestrictedGateSelectors: [],
-    externalShareToken: { address: SHARE, codeSha256, identitySelector: toFunctionSelector("frxUSD()"),
+    externalShareToken: { address: SHARE, codeSha256, identitySelector: sel("frxUSD()"),
       primaryRedemptionRouteId: "redemption:fixture-custodian:stablecoin-redeem", nativeUsdFeed: { address: FEED, codeSha256, maxAgeSec: 3600 } },
   },
 };
@@ -126,6 +126,15 @@ describe("exact external-share custodian runtime witness", () => {
     expect(result.nativeReference).toMatchObject({ sourceId: `chainlink:${FEED}`, observedAtSec: CLOCK, unitValueUsd: 3000 });
     expect(result.source.hash).toBe(HASH);
   });
+  it("ends a held reading once gas at a higher ETH price no longer fits the limit", async () => {
+    const observe = async (unitValueUsd = 1, previous: Awaited<ReturnType<typeof observeReviewed>>["observations"] = []) => (await observeReviewed({ assetId, circulatingUsd: 18.5e6, clockSec: CLOCK,
+      reviews: [review], inputReference, outputReference: { ...outputReference, unitValueUsd }, loadPreviousRoutes: async () => previous })).observations;
+    const good = await observe();
+    state.ignoredOverride = true;
+    expect(await observe(0.98492557, good)).toHaveLength(1);
+    state.nativeAnswer = 330_000_000_000n;
+    expect(await observe(0.98492557, good)).toEqual([]);
+  });
   it.each([
     ["approval", false, "erc4626-approval-receipt-invalid"],
     ["realizedMismatch", true, "erc4626-realized-output-inconsistent"],
@@ -142,7 +151,7 @@ describe("exact external-share custodian runtime witness", () => {
   it("publishes the exact primary rail certificate, enforces nativeUsdFeed.maxAgeSec at capture, and ages gas against priceMaxAgeSec at evaluation", async () => {
     const envelope = loadV9CandidateMethodologyPolicy(CLOCK);
     const request = selectV9ExitStressRequest(1_000_000, envelope)!;
-    const produce = () => observeReviewedExitExecutionRoutes({ assetId, circulatingUsd: 1e6, clockSec: CLOCK,
+    const produce = () => observeReviewed({ assetId, circulatingUsd: 1e6, clockSec: CLOCK,
       envelope, reviews: [review], inputReference, outputReference });
     const produced = await produce();
     expect(produced.failures).toEqual([]);

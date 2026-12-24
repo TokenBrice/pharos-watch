@@ -33,7 +33,7 @@ const MULTICALL = parseAbi(["function aggregate3((address target,bool allowFailu
 const state = vi.hoisted(() => ({ liquidity: 1_000_000_000_000_000n, idleLiquidity: null as bigint | null, rejectPartial: false, feeBps: 0n, grossPreview: false, grossReturn: false, escrowOnly: false, maxBps: 10_000n, paused: false, override: "supported", identity: false, code: false as boolean | "absent" | "then-lost", realizedMismatch: false, redeemFails: false, nonBinding: false, reorg: false, unconfirmed: false, headers: 0,
   feeShares: 0n, unexplainedSupplyDelta: 0n, feeRecipientDelta: null as bigint | null,
   deferIlliquid: false, escrow: false, optimisticMax: false, corruptOnlyFunded: false, zeroPreviewAt: 0n, preview: "ok",
-  totalSupply: 1_000_000_000_000_000n, totalSupplyReadFails: false, conversionFails: false, simulationFails: false, withdrawLimit: null as bigint | null, dropped: false,
+  totalSupply: 1_000_000_000_000_000n, totalSupplyReadFails: false, conversionFails: false, simulationFails: false, withdrawLimit: null as bigint | null, dropped: "" as "" | "unexecuted" | "twice", rateBps: 10_000n, sharePricedAt: null as number | null,
   feeGetter: "feeRecipient", feeRecipient: 3n, feeGetterChanged: false, feeBalanceFails: false, holderBurnMismatch: false, inverseOffset: 0n, outputDust: 0n, previewDust: 0n,
   blockTimestamp: null as number | null,
   urls: [] as (string | undefined)[], faults: {} as Record<string, "ignored-override" | { code: number; message: string } | undefined> }));
@@ -118,7 +118,7 @@ vi.mock("../evm-rpc", async (importOriginal) => ({
         [sel("balanceOf(address)")]: tx.to === TOKEN ? state.idleLiquidity ?? state.liquidity : state.override === "ignored" || fault === "ignored-override" ? 0n : shares,
         [sel("maxRedeem(address)")]: state.nonBinding ? 0n : quotedMaximum,
         [sel("maxWithdraw(address)")]: state.nonBinding ? 0n : state.withdrawLimit ?? quotedMaximum,
-        [sel("convertToAssets(uint256)")]: amount === state.zeroPreviewAt ? 0n : amount,
+        [sel("convertToAssets(uint256)")]: amount === state.zeroPreviewAt ? 0n : amount * state.rateBps / 10_000n,
         [sel("convertToShares(uint256)")]: amount > state.inverseOffset ? amount - state.inverseOffset : 0n,
         [sel("previewRedeem(uint256)")]: amount === state.zeroPreviewAt ? 0n : state.grossPreview ? amount : amount * (10_000n - state.feeBps) / 10_000n,
         [sel("paused()")]: state.paused ? 1n : 0n,
@@ -127,9 +127,10 @@ vi.mock("../evm-rpc", async (importOriginal) => ({
       results.push(word(values[selector]!));
     }
     if (state.dropped && errors.length) {
-      // The real transport drops every answer of a batch that holds an unexecuted row.
-      vi.stubGlobal("fetch", async () => Response.json(calls.map((_call, index) => ({ jsonrpc: "2.0", id: index + 1,
-        ...(errors.some((row) => row.index === index) ? { error: { code: -32000, message: "batch did not execute" } } : { result: results[index] }) }))));
+      // The real transport drops every answer of a batch with an unexecuted row or a repeated id.
+      const error = state.dropped === "twice" ? { code: 3 } : { code: -32000, message: "batch did not execute" };
+      const rows = calls.map((_call, index) => ({ jsonrpc: "2.0", id: index + 1, ...(errors.some((row) => row.index === index) ? { error } : { result: results[index] }) }));
+      vi.stubGlobal("fetch", async () => Response.json(state.dropped === "twice" ? [...rows, ...rows] : rows));
       return (await vi.importActual<typeof EvmRpcModule>("../evm-rpc")).fetchEvmRpcBatchDetailed(_chain, calls, options);
     }
     return { results, errors };
@@ -247,7 +248,7 @@ function compileObservedRoute(
 beforeEach(() => { Object.assign(state, initialState); vi.useFakeTimers(); vi.setSystemTime(CLOCK * 1000); });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-const expectRealizedOutputInconsistent = (callArgs: Parameters<typeof observeVault>[0] = args) =>
+const expectInconsistent = (callArgs: Parameters<typeof observeVault>[0] = args) =>
   expect(observeVault(callArgs)).rejects.toThrow("erc4626-realized-output-inconsistent");
 
 describe("reviewed synchronous ERC4626 exact execution", () => {
@@ -256,31 +257,31 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
     expect(result.points[0]).toMatchObject({ executableUsd: 100_000, requestedRawInput: "100000000000", executedRawInput: "100000000000", certification: "exact-complete", outputs: [{ rawUnits: "100000000000" }] });
     expect(result.source).toMatchObject({ number: 100, hash: HASH, complete: true, truncated: false });
     state.realizedMismatch = true;
-    await expectRealizedOutputInconsistent();
+    await expectInconsistent();
   });
   it("admits an exact receipt when conservative conversion rounding is not a one-unit inverse", async () => {
     state.inverseOffset = 846_920n;
     expect(await firstPoint()).toMatchObject({ certification: "exact-complete", executedRawInput: "100000000000", outputs: [{ rawUnits: "100000000000" }] });
     state.realizedMismatch = true;
-    await expectRealizedOutputInconsistent();
+    await expectInconsistent();
   });
   it("certifies a reviewed gross return and preview using the exact rebasing-token net receipt, not a dust tolerance", async () => {
     state.outputDust = 1n; state.grossPreview = true; state.grossReturn = true;
-    await expectRealizedOutputInconsistent();
+    await expectInconsistent();
     const grossReview = withProducer({ previewRedeem: "gross-before-fee", redeemReturns: "gross-before-fee" });
     expect(await firstPoint({ review: grossReview })).toMatchObject({ certification: "exact-complete", outputs: [{ rawUnits: "99999999999" }], fees: [{ rawUnits: "1" }] });
     state.holderBurnMismatch = true;
-    await expectRealizedOutputInconsistent({ ...args, review: grossReview });
+    await expectInconsistent({ ...args, review: grossReview });
   });
   it.each(["feeRecipient", "performanceFeeRecipient", "managementFeeRecipient"])("reconciles redeem-time fee shares only against the same-call configured %s balance", async (getter) => {
     state.feeGetter = getter;
     state.feeShares = 1324860943254759196n;
     expect(await firstPoint()).toMatchObject({ certification: "exact-complete", executedRawInput: "100000000000", outputs: [{ rawUnits: "100000000000" }] });
     state.holderBurnMismatch = true;
-    await expectRealizedOutputInconsistent();
+    await expectInconsistent();
   });
   it("rejects unexplained supply increases and decreases despite an exact holder receipt", async () => {
-    for (const delta of [1n, -1n]) { state.unexplainedSupplyDelta = delta; await expectRealizedOutputInconsistent(); }
+    for (const delta of [1n, -1n]) { state.unexplainedSupplyDelta = delta; await expectInconsistent(); }
   });
   it.each(["missing-getter", "wrong-balance", "changed-getter", "unreadable-balance", "holder-recipient"])("rejects fee share mint with %s proof", async (failure) => {
     state.feeShares = 11n;
@@ -289,7 +290,7 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
     if (failure === "changed-getter") state.feeGetterChanged = true;
     if (failure === "unreadable-balance") state.feeBalanceFails = true;
     if (failure === "holder-recipient") state.feeRecipient = BigInt("0xca11bde05977b3631167028862be2a173976ca11");
-    await expectRealizedOutputInconsistent();
+    await expectInconsistent();
   });
   it.each([9_999n, 0n])("proves full execution even when ordinary max functions conservatively underestimate at %s bps", async (maxBps) => {
     state.maxBps = maxBps;
@@ -394,7 +395,7 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
       };
       const rerun = async (previous: NonNullable<Parameters<typeof compileObservedRoute>[0]>[], clockSec: number, change?: Partial<typeof state>, unitValueUsd = 1) => {
         at(clockSec, change);
-        return (await observeRoutes({ clockSec, rpcOptions, loadPreviousRoutes: async () => previous, inputReference: { ...inputReference, observedAtSec: clockSec },
+        return (await observeRoutes({ clockSec, rpcOptions, loadPreviousRoutes: async () => previous, inputReference: { ...inputReference, observedAtSec: state.sharePricedAt ?? clockSec },
           outputReference: { ...outputReference, unitValueUsd, observedAtSec: clockSec } })).observations;
       };
       it("stands in for 13 hours from its own clock when no provider answers, marked with its age", async () => {
@@ -421,7 +422,10 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
         ["too little cash seen before they failed", { liquidity: 1_000_000n, preview: "unavailable" }], ["a revert seen before they failed", { redeemFails: true, unconfirmed: true }],
         ["an unpaid redeem seen before they failed", { deferIlliquid: true, optimisticMax: true, liquidity: 5_000_000_000_000n, unconfirmed: true }],
         ["a payout token at $0.984 on top of the 0.5% fee", down, 0.984], ["the same after a gross preview", { feeBps: 50n, grossPreview: true, simulationFails: true }, 0.984],
-        ["a pause in a batch the transport dropped", { paused: true, totalSupplyReadFails: true, dropped: true }],
+        ["a pause in a batch the transport dropped", { paused: true, totalSupplyReadFails: true, dropped: "unexecuted" }],
+        ["a revert the transport dropped as a duplicate", { simulationFails: true, dropped: "twice" }],
+        ["a 0.4% lower share rate with the payout token at $0.986", { rateBps: 9_960n, preview: "unavailable" }, 0.986],
+        ["a share value 3% higher", { rateBps: 10_300n, sharePricedAt: 1, override: "unsupported" }],
         ["a $100,000 withdrawal limit beside a failed maxRedeem", { withdrawLimit: 100_000_000_000n }],
       ])("never covers %s, then or in a later outage", async (_, change, payoutUsd) => {
         state.feeBps = 50n;
@@ -448,21 +452,21 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
   });
   it("admits a source-reviewed gross preview only through the actual net receipt and retains default net-preview rejection", async () => {
     state.feeBps = 50n; state.grossPreview = true;
-    await expectRealizedOutputInconsistent();
+    await expectInconsistent();
     const grossReview = withProducer({ previewRedeem: "gross-before-fee" });
     expect(await firstPoint({ review: grossReview })).toMatchObject({
       certification: "exact-complete", executionCostBps: 50, allInCostBps: 50, fees: [{ rawUnits: "500000000" }], outputs: [{ rawUnits: "99500000000" }],
     });
     state.realizedMismatch = true;
-    await expectRealizedOutputInconsistent({ ...args, review: grossReview });
+    await expectInconsistent({ ...args, review: grossReview });
   });
   it("values a reviewed gross redeem return by actual net proceeds and rejects escrow transfers without share burn", async () => {
     state.feeBps = 50n; state.grossReturn = true;
-    await expectRealizedOutputInconsistent();
+    await expectInconsistent();
     const grossReturnReview = withProducer({ redeemReturns: "gross-before-fee" });
     expect(await firstPoint({ review: grossReturnReview })).toMatchObject({ certification: "exact-complete", executionCostBps: 50, outputs: [{ rawUnits: "99500000000" }] });
     state.escrowOnly = true;
-    await expectRealizedOutputInconsistent({ ...args, review: grossReturnReview });
+    await expectInconsistent({ ...args, review: grossReturnReview });
   });
   it("rejects a changed reviewed delegatecall dependency before simulating any capacity", async () => {
     const dependencyReview = withProducer({ dependencyCodeIdentities: [{ address: "0x0000000000000000000000000000000000000003", codeSha256: sha256Hex("0x6001") }] });
@@ -497,7 +501,7 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
       canonicalAttempt: { outcome: "reverted", receivedRawOutput: "0" },
     });
     state.realizedMismatch = true;
-    await expectRealizedOutputInconsistent({ ...args, review: v2Review });
+    await expectInconsistent({ ...args, review: v2Review });
   });
   it("re-measures a proven V2 ladder amount for larger requests when liquidity is in adapters, not idle", async () => {
     state.nonBinding = true; state.idleLiquidity = 0n; state.liquidity = 1_000_000_000_000n;
@@ -536,11 +540,11 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
         points: [{ certification: "exact-lower-bound", canonicalAttempt: { outcome: "accepted-but-unfunded" } }] },
     });
     state.realizedMismatch = true; state.corruptOnlyFunded = true;
-    await expectRealizedOutputInconsistent();
+    await expectInconsistent();
   });
   it("never certifies queued share burns when every bounded probe transfers no underlying", async () => {
     state.deferIlliquid = true; state.optimisticMax = true; state.liquidity = 0n;
-    await expectRealizedOutputInconsistent();
+    await expectInconsistent();
     expect(await observeRoutes({ circulatingUsd: 10_000_000 })).toMatchObject({
       observations: [], failures: [{ reason: "erc4626-realized-output-inconsistent" }],
     });

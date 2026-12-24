@@ -41,12 +41,27 @@ export function vaultExitCostBps(gross: bigint, paid: bigint, inputUsd: bigint, 
     : Math.max(haircutBps, Number((((inputUsd > paidUsd ? inputUsd - paidUsd : 0n) + gasUsd) * 1_000_000n + inputUsd - 1n) / inputUsd) / 100);
 }
 
+type PerShare = { assets: bigint; shares: bigint };
+
+/** What the failed attempts still saw. An older reading must stand up to the worst of it. */
+interface VaultSigns {
+  /** The lowest share rate before fees. */
+  leastRate?: PerShare;
+  /** The fewest assets per share offered as withdrawal limit, preview or payment. */
+  leastPaid?: PerShare;
+  /** The highest value of one share at the rate read, and of one ETH. */
+  shareUnitValueUsd?: number;
+  nativeUnitValueUsd?: number;
+}
+
+const least = (seen: PerShare | undefined, assets: bigint, shares: bigint): PerShare =>
+  seen && seen.assets * shares <= assets * seen.shares ? seen : { assets, shares };
+
 /** The provider gave no usable answer, so another one may. A contract answer (revert, drift, inconsistency) is never this error. */
 export class Erc4626ProviderReadError extends Error {
   /** The fewest issued shares any attempt read, so no older reading can stand for more than that. */
   issuedShares?: bigint;
-  /** The fewest assets per share any attempt read as rate, withdrawal limit, preview or payment. An older reading that paid more no longer holds. */
-  leastPaid?: { assets: bigint; shares: bigint };
+  signs?: VaultSigns;
   constructor(reason: string, public readonly providerReason: string) {
     super(reason);
   }
@@ -78,7 +93,7 @@ export interface ExitProviderFailure {
  * failed. The caller's signal and deadline bound all attempts together. It ends in an
  * `Erc4626ProviderReadError` only when no attempt saw the vault answer badly.
  */
-export async function observeErc4626InstantExit(args: Parameters<typeof observeOnOneProvider>[0] & {
+export async function observeErc4626InstantExit(args: Omit<Parameters<typeof observeOnOneProvider>[0], "signs"> & {
   onProviderFailure?: (failure: ExitProviderFailure) => void;
 }) {
   const { producer } = args.review;
@@ -90,21 +105,20 @@ export async function observeErc4626InstantExit(args: Parameters<typeof observeO
   ], args.rpcOptions).slice(0, MAX_PROVIDER_ATTEMPTS);
   let adverseAnswer = false;
   let issuedShares: bigint | undefined;
-  let leastPaid: Erc4626ProviderReadError["leastPaid"];
+  const signs: VaultSigns = {};
   const onAdverseAnswer = () => { adverseAnswer = true; };
   for (let attempt = 0; ; attempt++) {
     const url = urls[attempt];
     try {
       return await observeOnOneProvider({
-        ...args, rpcOptions: { ...args.rpcOptions, onlyRpcUrl: url, onIncompleteBatch: onAdverseAnswer }, onAdverseAnswer,
+        ...args, rpcOptions: { ...args.rpcOptions, onlyRpcUrl: url, onIncompleteBatch: onAdverseAnswer }, onAdverseAnswer, signs,
         onIssuedShares: (raw) => { if (issuedShares === undefined || raw < issuedShares) issuedShares = raw; },
-        onPaid: (assets, shares) => { if (!leastPaid || assets * leastPaid.shares < leastPaid.assets * shares) leastPaid = { assets, shares }; },
       });
     } catch (error) {
       if (!(error instanceof Erc4626ProviderReadError) || signal?.aborted) throw error;
       const exhausted = attempt + 1 >= urls.length || (deadlineMs !== undefined && Date.now() >= deadlineMs);
       args.onProviderFailure?.({ provider: url ? new URL(url).hostname : "none", reason: error.providerReason, exhausted });
-      Object.assign(error, { issuedShares, leastPaid });
+      Object.assign(error, { issuedShares, signs });
       if (exhausted) throw adverseAnswer ? new Error(error.message) : error;
     }
   }
@@ -126,10 +140,11 @@ async function observeOnOneProvider(args: {
   /** The vault is paused, reverts, costs too much or cannot pay the request in full, even if a later read of this attempt fails. */
   onAdverseAnswer?: () => void;
   onIssuedShares?: (raw: bigint) => void;
-  onPaid?: (assets: bigint, shares: bigint) => void;
+  signs: VaultSigns;
 }) {
   if (args.review.producer.kind !== "erc4626-instant") throw new Error("erc4626-model-mismatch");
   const config = args.review.producer;
+  const { signs } = args;
   const vault = config.contract as `0x${string}`;
   const underlying = config.outputToken as `0x${string}`;
   const deployment = `${config.chain}:${vault.toLowerCase()}`;
@@ -247,6 +262,7 @@ async function observeOnOneProvider(args: {
         answeredInRound < roundId || BigInt(header.timestamp) - updatedAt > BigInt(feed.maxAgeSec)) throw new Error("erc4626-native-price-unavailable");
     const unitValueUsd = Number(answer) / 10 ** Number(decimals);
     if (!Number.isFinite(unitValueUsd) || unitValueUsd <= 0) throw new Error("erc4626-native-price-unavailable");
+    signs.nativeUnitValueUsd = Math.max(signs.nativeUnitValueUsd ?? 0, unitValueUsd);
     nativeReference = {
       assetKey: "asset:eth", deployment: "ethereum:native:eth", rawUnits: "0", decimals: 18,
       unitValueUsd, expectedUnitValueUsd: unitValueUsd, sourceId: `chainlink:${feed.address.toLowerCase()}`,
@@ -262,11 +278,12 @@ async function observeOnOneProvider(args: {
     // can, without inventing a seed price or dollar par.
     const nav = await batch([{ to: vault, data: calldata("convertToAssets", [10n ** BigInt(config.inputDecimals)]) }]);
     const navRaw = uint(nav[0]!);
-    args.onPaid?.(navRaw + 1n, 10n ** BigInt(config.inputDecimals));
+    signs.leastRate = least(signs.leastRate, navRaw + 1n, 10n ** BigInt(config.inputDecimals));
     const navUsd = exitRawUsd(navRaw, config.outputDecimals, args.outputReference.unitValueUsd);
     if (navUsd / 10n ** 12n > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error("erc4626-nav-reference-unavailable");
     const unitValueUsd = exitUsdBoundary(navUsd);
     if (navRaw === 0n || !Number.isFinite(unitValueUsd) || unitValueUsd <= 0) throw new Error("erc4626-nav-reference-unavailable");
+    signs.shareUnitValueUsd = Math.max(signs.shareUnitValueUsd ?? 0, unitValueUsd);
     inputReference = {
       assetKey: args.review.identity.assetId, deployment: shareDeployment, rawUnits: "0", decimals: config.inputDecimals,
       unitValueUsd, expectedUnitValueUsd: unitValueUsd,
@@ -388,14 +405,14 @@ async function observeOnOneProvider(args: {
       { to: vault, data: calldata("convertToAssets", [simulated]) },
     ], simulated, ([redeemable, withdrawable, assets]) => {
       if (assets === 0n) args.onAdverseAnswer?.();
-      if (assets !== undefined) args.onPaid?.(assets, simulated);
+      if (assets !== undefined) signs.leastRate = least(signs.leastRate, assets, simulated);
       if (config.maxFunctions === "reviewed-non-binding-zero") {
         if (redeemable || withdrawable) throw new Error("erc4626-reviewed-max-behavior-changed");
         return;
       }
       if (redeemable !== undefined && redeemable > simulated) throw new Error("erc4626-max-redeem-inconsistent");
       if ((redeemable ?? simulated) < simulated || withdrawable === 0n) args.onAdverseAnswer?.();
-      if (withdrawable !== undefined) args.onPaid?.(withdrawable, simulated);
+      if (withdrawable !== undefined) signs.leastPaid = least(signs.leastPaid, withdrawable, simulated);
     });
     const maxRedeem = uint(bounds[0]!); const maxWithdraw = uint(bounds[1]!); const grossRequest = uint(bounds[2]!);
     if (paused) {
@@ -426,7 +443,7 @@ async function observeOnOneProvider(args: {
       exitRawUsd(amount, config.inputDecimals, inputUnitValueUsd), exitRawUsd(paid, config.outputDecimals, unitValueUsd), gasUsd);
     // A reverted preview is the vault's answer too, until the simulation shows that the redeem still pays.
     if (preview === null || costBps(preview) > request.maxCostBps) args.onAdverseAnswer?.();
-    else args.onPaid?.(preview, amount);
+    else signs.leastPaid = least(signs.leastPaid, preview, amount);
     const calls = [
       { target: underlying, allowFailure: false, callData: calldata("balanceOf", [HOLDER]) },
       { target: shareToken, allowFailure: false, callData: calldata("balanceOf", [HOLDER]) },
@@ -461,7 +478,7 @@ async function observeOnOneProvider(args: {
     };
     const canonicalPaid = BigInt(canonicalAttempt.receivedRawOutput ?? 0);
     if (!results[2]!.success || costBps(canonicalPaid) > request.maxCostBps) args.onAdverseAnswer?.();
-    args.onPaid?.(canonicalPaid, amount);
+    signs.leastPaid = least(signs.leastPaid, canonicalPaid, amount);
     if (!results[2]!.success) {
       if (canonicalAttempt.shareBalanceBefore !== simulated.toString() ||
           canonicalAttempt.shareBalanceAfter !== canonicalAttempt.shareBalanceBefore ||

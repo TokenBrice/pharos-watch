@@ -165,6 +165,13 @@ export function isRpcBatchNotExecutedError(error: { code?: number; message?: str
   return !isRpcExecutionRevertError(error) && RPC_BATCH_NOT_EXECUTED_PATTERN.test(error.message ?? "");
 }
 
+/** The contract answered this row, with a value or a revert, whether or not its envelope is usable. */
+function isExecutedRow(row: unknown): boolean {
+  if (row === null || typeof row !== "object") return false;
+  const { result, error } = row as { result?: unknown; error?: { code?: number; message?: string } | null };
+  return error == null ? result != null : isRpcExecutionRevertError(error);
+}
+
 function isRpcRateLimitError(error: { code?: number; message?: string }): boolean {
   return !isRpcExecutionRevertError(error) && RPC_RATE_LIMIT_PATTERN.test(error.message ?? "");
 }
@@ -896,6 +903,7 @@ async function runEvmRpcBatch<Value>(
     const noBatch = endpoint?.noBatch === true;
     const requestCount = noBatch ? calls.length : 1;
     const byId = new Map<number, JsonRpcEnvelope<unknown>>();
+    const answers: unknown[] = [];
     let used = false;
 
     try {
@@ -937,8 +945,9 @@ async function runEvmRpcBatch<Value>(
           continue endpoints;
         }
         if (result.status === "parse-error") throw result.error;
-        for (const [id, row] of result.rows) byId.set(id, row);
+        answers.push(...(Array.isArray(result.body) ? result.body : [result.body]));
         if (result.status === "http-error" || result.status === "invalid-envelope" || result.invalidRows > 0) continue endpoints;
+        for (const [id, row] of result.rows) byId.set(id, row);
       }
       if (byId.size !== calls.length) continue;
       // Fail over whole-batch non-execution (Dwellir -32000 "batch did not execute")
@@ -964,7 +973,7 @@ async function runEvmRpcBatch<Value>(
       }
       demoteFailedDwellirAttempt(options?.chainRpcs, rpcUrl);
     } finally {
-      const executed = [...byId.values()].filter(row => row.error == null ? row.result != null : isRpcExecutionRevertError(row.error)).length;
+      const executed = answers.filter(isExecutedRow).length;
       if (executed > 0 && (!used || executed < calls.length)) options?.onIncompleteBatch?.();
     }
   }

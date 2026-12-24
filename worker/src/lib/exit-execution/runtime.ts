@@ -53,7 +53,7 @@ function holdLastVaultReading(
   args: Pick<Parameters<typeof admitExitExecutionCertificate>[0], "assetId" | "clockSec" | "envelope" | "request">,
   payout: ExitExecutionCertificate["inputReference"],
   shareUnitValueUsd: number,
-  { issuedShares, leastPaid }: Erc4626ProviderReadError,
+  { issuedShares, signs = {} }: Erc4626ProviderReadError,
 ): ExitRouteObservation | null {
   const sourceMaxAgeSec = args.envelope.policy.semantic.exit.executionModels[review.modelId]?.heldReadingMaxAgeSec;
   const digests = exitExecutionReviewDigests(review);
@@ -70,13 +70,15 @@ function holdLastVaultReading(
     if (point.outputs[0]) {
       const paid = BigInt(point.outputs[0].rawUnits);
       const fee = (kind: string) => BigInt(point.fees.find((entry) => entry.kind === kind)?.rawUnits ?? 0);
+      const gross = paid + fee("vault-withdrawal-haircut");
       const native = certificate.feeReferences[0];
       // One millionth covers the rounding of raw units.
-      if (leastPaid && leastPaid.assets * shares * 1_000_001n < paid * leastPaid.shares * 1_000_000n) continue;
-      if (vaultExitCostBps(paid + fee("vault-withdrawal-haircut"), paid,
-        exitRawUsd(shares, certificate.inputReference.decimals, Math.max(certificate.inputReference.unitValueUsd, shareUnitValueUsd)),
+      const fellBelow = (seen: typeof signs.leastPaid, assets: bigint) => seen && seen.assets * shares * 1_000_001n < assets * seen.shares * 1_000_000n;
+      if (fellBelow(signs.leastRate, gross) || fellBelow(signs.leastPaid, paid)) continue;
+      if (vaultExitCostBps(gross, paid,
+        exitRawUsd(shares, certificate.inputReference.decimals, Math.max(certificate.inputReference.unitValueUsd, shareUnitValueUsd, signs.shareUnitValueUsd ?? 0)),
         exitRawUsd(paid, payout.decimals, payoutUnitValueUsd),
-        native ? exitRawUsd(fee("gas"), native.decimals, native.unitValueUsd) : 0n) > args.request.maxCostBps) continue;
+        native ? exitRawUsd(fee("gas"), native.decimals, Math.max(native.unitValueUsd, signs.nativeUnitValueUsd ?? 0)) : 0n) > args.request.maxCostBps) continue;
     }
     if (admitExitExecutionCertificate({
       ...args, certificate, request: point, reviews: [review], inputGenerationId: certificate.inputGenerationId,
