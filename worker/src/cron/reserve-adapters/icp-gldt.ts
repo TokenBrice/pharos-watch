@@ -6,7 +6,9 @@ import {
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import type { AdapterFn, AdapterResult } from "./types";
-import { fetchErc20TotalSupply } from "./onchain";
+import { fetchOnchainRawCall } from "./onchain";
+import { decodeUint256Word } from "../../lib/evm-abi-codec";
+import { TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 import {
   buildCoverageShortfallWarnings,
   fetchIcrcLedgerTotalSupply,
@@ -309,6 +311,8 @@ export const fetchIcpGldtReserves: AdapterFn = async (_coin, config, signal, ctx
   if (supplyBaseUnits == null) {
     throw new Error(`${ADAPTER_KEY}: GLDT ledger supply could not be read`);
   }
+  // Checked before the EVM supplies are added, which could hide an empty ledger.
+  if (supplyBaseUnits <= 0n) throw new Error(`${ADAPTER_KEY}: GLDT ledger supply is not positive`);
 
   const swapConfigs = parseIcpGldtSwapConfigs(decodeCandidReply(swapQuery.reply));
 
@@ -334,7 +338,9 @@ export const fetchIcpGldtReserves: AdapterFn = async (_coin, config, signal, ctx
   });
 
   const evmSupplies = await mapWithConcurrency(OFFICIAL_EVM_CHAINS, 2, async (chain) => {
-    const supply = await fetchErc20TotalSupply({ kind: "onchain-evm", chain }, OFFICIAL_EVM_TOKEN, signal, ctx);
+    const supply = decodeUint256Word(await fetchOnchainRawCall({
+      chain, contract: OFFICIAL_EVM_TOKEN, data: TOTAL_SUPPLY_SELECTOR, signal, ctx,
+    }));
     if (supply == null) throw new Error(`${ADAPTER_KEY}: official GLDT supply on ${chain} could not be read`);
     return supply;
   });

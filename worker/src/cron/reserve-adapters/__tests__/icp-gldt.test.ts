@@ -351,11 +351,12 @@ describe("fetchIcpGldtReserves query boundary", () => {
     vi.spyOn(Date, "now").mockReturnValue(nowMs);
     const queries: Array<{ canisterId: string; methodName: string; expiry: bigint; integerHeaders: number[] }> = [];
     let officialOnEthereum: string | null = word(30_000_000_000n);
+    let ledgerSupply = SUPPLY.toString();
     const failedHosts: string[] = [];
     const fetchSpy = mockFetch([
       {
         match: `https://icrc-api.internetcomputer.org/api/v1/ledgers/${LEDGER}`,
-        respond: () => jsonResponse({ icrc1_metadata: { icrc1_total_supply: SUPPLY.toString() } }),
+        respond: () => jsonResponse({ icrc1_metadata: { icrc1_total_supply: ledgerSupply } }),
       },
       evmSupplyRoute(() => officialOnEthereum),
       {
@@ -404,7 +405,11 @@ describe("fetchIcpGldtReserves query boundary", () => {
     expect(queries.every((query) => query.expiry === expectedExpiry && query.integerHeaders.length === 1)).toBe(true);
     expect(failedHosts.length > 0).toBe(boundaryHost === "ic0.app");
     fetchSpy.assertAllRoutesUsed();
-    officialOnEthereum = null;
-    await expect(fetchIcpGldtReserves(coin, config, new AbortController().signal, CTX)).rejects.toThrow(/official GLDT supply on ethereum/);
+    for (const unread of [null, "0x00"]) {
+      officialOnEthereum = unread;
+      await expect(fetchIcpGldtReserves(coin, config, new AbortController().signal, CTX)).rejects.toThrow(/official GLDT supply on ethereum/);
+    }
+    ledgerSupply = "0";
+    await expect(fetchIcpGldtReserves(coin, config, new AbortController().signal, CTX)).rejects.toThrow(/ledger supply is not positive/);
   });
 });
