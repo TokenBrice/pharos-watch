@@ -604,7 +604,7 @@ Exact peg provenance projects display-only event fields out before strict valida
 
 A exclusion for unsupported adapters needs captured reader-boundary proof, not an enum. Per-chain census discloses supported scope/unsupported remainder, never unobserved safety. p4a.10 completeness uses the public selection budget: after budgeted eligible routes are observed, leftover `target-unresolved`, incomplete exact capture, quote deferral and reviewed model limits do not retain `incomplete-dex-route-coverage`. Exact-route gates remain strict. Missing current price carries cause; independently admitted adverse peg history survives.
 
-Explicit current-price producer failure on a zero-event history emits `peg-current-price-unavailable` with scoped A proof and retains null current deviation. It cannot enter the quiet observation path. This supersedes only the clean-record exception in the 2026-07-29 P4 owner ruling, not independently admitted adverse history or quiet histories lacking an explicit failure flag.
+Explicit current-price producer failure on a zero-event history emits `peg-current-price-unavailable` with scoped A proof and retains null current deviation. It cannot enter the quiet observation path. This supersedes only the clean-record exception in the 2026-07-29 P4 ruling, not quiet histories without a failure flag. The recorded depeg score still multiplies (DEC-20261224-8).
 
 Before hashing/map mutation, compare numeric/date-string review and observation clocks normalized to safe nonnegative values no later than scoring, with observation no later than review; date-only comparisons use UTC midnight. Hash original clock representations, preserving valid envelope bytes, evidence keys and binding digests.
 

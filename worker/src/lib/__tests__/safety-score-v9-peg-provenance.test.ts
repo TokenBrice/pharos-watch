@@ -734,9 +734,9 @@ describe("Safety Score V9 peg-reference inheritance", () => {
   it.each([
     { priceSource: "protocol-par" },
     { priceSource: "pyth", priceObservedAtMode: "nominal_reference" as const },
-  ])("withholds a nominal current peg fact despite a scored summary: %j", (provenance) => {
-    const parent = compileParent(patchParentPeg(parentDepegPeg(twoAssetInput(), 700), provenance)).peg;
-    expect(parent.pegScore).toBeNull();
+  ])("keeps only the recorded history beside a nominal current price: %j", (provenance) => {
+    const parent = compileParent(patchParentPeg(parentDepegPeg(twoAssetInput(), 700), { ...provenance, pegScore: 77 })).peg;
+    expect(parent.pegScore).toBe(77);
     expect(parent.currentDeviationBps).toBeNull();
     expect(parent.activeDepegBps).toBeNull();
   });
@@ -745,7 +745,7 @@ describe("Safety Score V9 peg-reference inheritance", () => {
     { priceSource: "protocol-par", priceObservedAtMode: "nominal_reference" as const, producerState: "unsupported-reader", rejectionCode: "peg-nominal-reference-only" },
     { priceSource: "missing", currentPriceUnavailable: true, producerState: "producer-failed", rejectionCode: "peg-current-price-unavailable" },
   ])("binds a captured unusable current peg to A without admitting parity: $rejectionCode", ({ producerState, rejectionCode, ...provenance }) => {
-    const fixed = patchParentPeg(twoAssetInput(), { ...provenance, currentDeviationBps: null, eventCount: 2, worstDeviationBps: -189 });
+    const fixed = patchParentPeg(twoAssetInput(), { ...provenance, pegScore: 77, currentDeviationBps: null, eventCount: 2, lastEventAt: INHERITANCE_CLOCK_SEC - 100, worstDeviationBps: -189 });
     const parent = compileParent(fixed);
     const gap = parent.gaps.find((e) => e.gapId === `${PARENT_ID}:gap:peg`)!;
     expect(gap.causeProof).toMatchObject({ cause: "A", producerState, rejectionCode });
@@ -753,7 +753,7 @@ describe("Safety Score V9 peg-reference inheritance", () => {
       disposition: "rejected", causeBinding: { assetId: PARENT_ID, scope: { componentKey: "peg", requiredDatum: "peg" }, producerState, rejectionCode },
     });
     expect(parent.peg.currentDeviationBps).toBeNull();
-    expect(parent.peg.pegScore).toBeNull();
+    expect(parent.peg.pegScore).toBe(77);
     expect(fixed.pegDataById[PARENT_ID]!.worstDeviationBps).toBe(-189);
   });
 

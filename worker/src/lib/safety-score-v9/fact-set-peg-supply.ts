@@ -309,6 +309,40 @@ export function buildPeg(context: AssetBuildContext): V9AssetFactsV2["peg"] {
       failureDomains: reference.failureDomains,
     };
   }
+  // Reviewed rule DEC-20261224-8: the depeg history needs no current price, so a
+  // missing quote never removes the penalty that history carries.
+  const historyEvidence = context.fixedInput.pegEvidenceById?.[assetId];
+  const activeDepeg =
+    activeDepegBps !== null || (directionalPeg === undefined && configuredReferenceId === null && peg?.activeDepeg === true);
+  // A directional capture carries the premium-weighted score for every captured
+  // peg row. An absent entry is unavailable, never a silent fallback to the
+  // summary's unweighted score (R1/R2).
+  const capturedDirectionalPegScore =
+    directionalPeg !== undefined && Object.prototype.hasOwnProperty.call(
+      directionalPeg.pegScoreById, context.asset.assetId,
+    )
+      ? directionalPeg.pegScoreById[context.asset.assetId]
+      : undefined;
+  const historyScore = !peg ? null : directionalPeg === undefined ? peg.pegScore : capturedDirectionalPegScore ?? null;
+  const uncertainEnd = historyEvidence?.lastUncertainAffectedAtSec;
+  const lastAffectedAtSec = uncertainEnd == null ? historyEvidence?.lastAffectedAtSec :
+    Math.max(historyEvidence?.lastAffectedAtSec ?? uncertainEnd, uncertainEnd);
+  // Legacy captures only recorded the event start. An explicit unknown end with an event still withholds the quiet floor.
+  const pegScore = !peg || (lastAffectedAtSec === null && peg.lastEventAt !== null) ? historyScore : deriveSafetyScoreV9PegScore({
+    pegScore: historyScore, activeDepeg: peg.activeDepeg || activeDepeg,
+    lastEventAt: lastAffectedAtSec === undefined ? peg.lastEventAt : lastAffectedAtSec,
+  }, context.fixedInput.clockSec);
+  // A directional capture must still reconcile its two open-event views: the
+  // summary's active flag requires the any-direction witness, a captured
+  // discount requires the summary to report an open event, and the asset needs
+  // its own directional score row. Configured-reference children inherit the
+  // parent's discount instead, which the exact key set above already witnesses.
+  const directionalConsistencyHolds =
+    directionalPeg === undefined ||
+    ((!peg?.activeDepeg || anyOpenPeakBps !== null) &&
+      (directionalDiscountPeakById?.[assetId] == null || peg?.activeDepeg === true) &&
+      capturedDirectionalPegScore !== undefined);
+  const recordedPegScore = reference !== null && !unresolvedReference && directionalConsistencyHolds ? pegScore : null;
   if (!peg || !isObservedPrice(peg)) {
     const hasAuditedDiscount = directionalPeg !== undefined && activeDepegBps !== null &&
       reference !== null && !unresolvedReference;
@@ -327,7 +361,7 @@ export function buildPeg(context: AssetBuildContext): V9AssetFactsV2["peg"] {
       referenceKind: reference?.referenceKind ?? "other",
       referenceKey: reference?.referenceKey ?? `unresolved:${context.asset.assetId}`,
       methodologyVersion: context.fixedInput.methodologyVersion,
-      pegScore: null,
+      pegScore: recordedPegScore,
       currentDeviationBps: null,
       activeDepeg: hasAuditedDiscount ? true : null,
       activeDepegBps: hasAuditedDiscount ? activeDepegBps : null,
@@ -335,7 +369,6 @@ export function buildPeg(context: AssetBuildContext): V9AssetFactsV2["peg"] {
       failureDomains: reference?.failureDomains ?? [],
     };
   }
-  const historyEvidence = context.fixedInput.pegEvidenceById?.[assetId];
   const referenceEvidence = getReferenceMarket(peg.pegCurrency) === null ? undefined :
     getPegReferenceEvidence(context.fixedInput, assetId);
   const admission = referenceEvidence?.referenceAdmission;
@@ -363,26 +396,6 @@ export function buildPeg(context: AssetBuildContext): V9AssetFactsV2["peg"] {
   );
   const evidence = evidenceId === null ? null : context.evidence.get(evidenceId)!;
   const evidenceRefIds = evidenceId === null ? capEvidenceIds : [evidenceId, ...capEvidenceIds];
-  const activeDepeg =
-    activeDepegBps !== null || (directionalPeg === undefined && configuredReferenceId === null && peg.activeDepeg);
-  // A directional capture carries the premium-weighted score for every captured
-  // peg row. An absent entry is unavailable, never a silent fallback to the
-  // summary's unweighted score (R1/R2).
-  const capturedDirectionalPegScore =
-    directionalPeg !== undefined && Object.prototype.hasOwnProperty.call(
-      directionalPeg.pegScoreById, context.asset.assetId,
-    )
-      ? directionalPeg.pegScoreById[context.asset.assetId]
-      : undefined;
-  const historyScore = directionalPeg === undefined ? peg.pegScore : capturedDirectionalPegScore ?? null;
-  const uncertainEnd = historyEvidence?.lastUncertainAffectedAtSec;
-  const lastAffectedAtSec = uncertainEnd == null ? historyEvidence?.lastAffectedAtSec :
-    Math.max(historyEvidence?.lastAffectedAtSec ?? uncertainEnd, uncertainEnd);
-  // Legacy captures only recorded the event start. An explicit unknown end with an event still withholds the quiet floor.
-  const pegScore = lastAffectedAtSec === null && peg.lastEventAt !== null ? historyScore : deriveSafetyScoreV9PegScore({
-    pegScore: historyScore, activeDepeg: peg.activeDepeg || activeDepeg,
-    lastEventAt: lastAffectedAtSec === undefined ? peg.lastEventAt : lastAffectedAtSec,
-  }, context.fixedInput.clockSec);
   const quietPegObservation =
     reference !== null &&
     !unresolvedReference &&
@@ -393,16 +406,6 @@ export function buildPeg(context: AssetBuildContext): V9AssetFactsV2["peg"] {
     activeDepeg === false &&
     peg.eventCount === 0 &&
     peg.worstDeviationBps === null;
-  // A directional capture must still reconcile its two open-event views: the
-  // summary's active flag requires the any-direction witness, a captured
-  // discount requires the summary to report an open event, and the asset needs
-  // its own directional score row. Configured-reference children inherit the
-  // parent's discount instead, which the exact key set above already witnesses.
-  const directionalConsistencyHolds =
-    directionalPeg === undefined ||
-    ((!peg.activeDepeg || anyOpenPeakBps !== null) &&
-      (directionalDiscountPeakById?.[assetId] == null || peg.activeDepeg) &&
-      capturedDirectionalPegScore !== undefined);
   const complete =
     reference !== null &&
     !unresolvedReference &&
@@ -490,10 +493,7 @@ export function buildPeg(context: AssetBuildContext): V9AssetFactsV2["peg"] {
     referenceKind: reference?.referenceKind ?? "other",
     referenceKey: reference?.referenceKey ?? `unresolved:${context.asset.assetId}`,
     methodologyVersion: peg.methodologyVersion,
-    pegScore: complete || hasPartialActiveDepegEvidence ||
-      ((!referenceAdmitted || peg.pegReferenceUnavailable === true) &&
-        !unresolvedReference && reference !== null && directionalConsistencyHolds)
-      ? pegScore : null,
+    pegScore: hasPartialActiveDepegEvidence ? pegScore : recordedPegScore,
     // The v8 peg summary reports signed deviation; the v9 peg fact carries the
     // magnitude per its nonnegative schema contract.
     currentDeviationBps: complete && quoteClockKnown ? Math.abs(currentDeviationBps ?? 0) : null,
