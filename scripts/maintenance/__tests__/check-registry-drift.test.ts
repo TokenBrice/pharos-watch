@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  checkLinks, compareDeployments, compareSupply, compareYieldSources, driftStatus, findUntrackedSupply, probeLink,
-  readPublishedCoins, runSection, type RegistryCoin,
+  checkLinks, compareDeployments, compareSupply, compareYieldSources, driftStatus, findUntrackedSupply, parseDriftFindings, probeLink,
+  readPublishedCoins, renderDriftReport, runSection, type RegistryCoin,
 } from "../check-registry-drift";
 
 const NOW = Date.parse("2026-12-24");
@@ -70,5 +70,18 @@ describe("registry drift", () => {
     expect([hidden.findings, hidden.accepted, failed.unavailable]).toEqual([[], 1, "no-link-answered"]);
     expect(expired.findings[0].text).toBe("differs; accepted until 2026-12-24: reviewed");
     expect([[hidden], [hidden, failed], [expired, failed]].map(driftStatus)).toEqual(["clean", "unavailable", "findings"]);
+  });
+
+  it("keeps a listed finding until a run can judge it and renders outside text inert", async () => {
+    const url = (name: string) => `https://${name}.test/`;
+    const hostile = await runSection("links", async () => ({ compared: 1, findings: ["slow", "fixed", "gone"].map((name) => ({ key: url(name), text: "a\n::error::b `@x`" })) }), NOW, []);
+    const body = renderDriftReport([hostile], "now");
+    expect(body).toContain("- `https://slow.test/`: `a ::error::b @x`\n");
+    const links = ["slow", "fixed"].map((name) => ({ url: url(name) }));
+    const partial = await runSection("links", () => checkLinks([coin("a", { links })], async (link) => link === url("slow") ? "unverified" : "live"),
+      NOW, [], parseDriftFindings(body).links);
+    expect(partial.findings).toEqual([{ key: url("slow"), text: "a ::error::b @x", kept: true }]);
+    const empty = await runSection("deployments", async () => compareDeployments([coin("a")], [], [{ id: "ink" }]), NOW, [], [{ key: "a:ink", text: "b" }]);
+    expect([empty.unavailable, keys(empty)]).toEqual(["nothing-compared", ["a:ink"]]);
   });
 });
