@@ -11,7 +11,7 @@
       "On whole-coin rows the TVL outflow warning compares the coin's supply with its supply one week earlier. Without a comparable earlier figure there is no warning. On December 24 figures wiTRY gains the warning: its supply on Ethereum fell from 73.4M to 47.3M tokens in a week. USDO loses its small-TVL warning.",
       "If the supply data cannot be read, whole-coin TVL is blank and the market median APY is withheld, together with the warning that compares a rate with it.",
       "The TVL-weighted median 30-day APY moves from 4.25% to 4.17%. No yield score moves on December 24 figures. sUSN's score is no longer marked as based on partial evidence, because its size is now known.",
-      "A benchmark rate that is missing, or whose last fetch failed and which is expired or within one day of expiring, is now fetched in every two-hourly update. Dollar, euro and sterling rates that old are fetched even if the last fetch succeeded. Other currencies then usually wait for the daily update. When the FRED T-bill record is that old, Treasury.gov is read too and the newer record is used."
+      "A benchmark rate that is missing, or whose last fetch failed and which is expired or within one day of expiring, can now be fetched again at the two-hourly updates, at least one hour after the last attempt and if its source is available. Dollar, euro and sterling rates that old are retried even if the last fetch succeeded. Other currencies then usually wait for the daily update. When the FRED T-bill record is that old, Treasury.gov is read too and the newer record is used."
     ],
     "commits": [],
     "reconstructed": false
