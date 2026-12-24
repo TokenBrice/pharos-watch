@@ -90,11 +90,14 @@ interface CollateralPositionsRedemptionOptions {
   routeStatusReason?: string;
   basketWeights?: LiveReserveRedemptionOutputValuation["basketWeights"];
   telemetryDetails?: Record<string, unknown>;
+  /** Block at which the position and bridge balances were read. */
+  blockTimestamp?: number;
   /** Tokens held by StablecoinBridges, each backing the dEURO minted one for one against it. */
   bridgeHoldings?: { holdings: Array<{ label: string; usd: number }>; priceTimestamp: unknown };
 }
 
 interface BridgeBasketProbe {
+  blockTimestamp: number;
   capacityEur: number;
   capacityUsd: number | null;
   eurUsdReference: number | null;
@@ -331,6 +334,8 @@ export function adaptCollateralPositions(
     });
   }
   if (bridgeUsd > 0) priceTimestamps.push(redemptionOptions.bridgeHoldings!.priceTimestamp);
+  // Balances read at a pinned block are no newer than that block.
+  if (redemptionOptions.blockTimestamp !== undefined) priceTimestamps.push(redemptionOptions.blockTimestamp);
 
   const total = values.reduce((acc, value) => acc + value.usd, 0);
   if (!Number.isFinite(total)) throw new Error("collateral-positions-api invalid-collateral-total");
@@ -535,13 +540,17 @@ async function fetchBridgeBasketImmediateRedeemableUsd(
       chain: basket.chain, signal, rpcUrl: basket.rpcUrl, fallbackRpcUrl: basket.fallbackRpcUrl, timeoutMs: 12_000,
     };
     const plan = await pinnedBlockPlan({ ...rpc, ctx });
+    const nowSec = ctx?.nowSec ?? Math.floor(Date.now() / 1000);
+    const blockTimestamp = plan.observedBlock.timestamp;
+    if (nowSec - blockTimestamp > LIVE_RESERVE_FRESHNESS_SEC || blockTimestamp > nowSec + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC) return null;
     const results = await fetchOnchainMulticall3({ ...rpc, ctx: plan.ctx, calls: [...calls, ...positionCalls] });
     if (!results || results.some((result) => !result.success)) return null;
 
     const byLabel = new Map(results.map((result) => [result.label, result.returnData]));
     const collateralBalances = positionCalls.map(({ label }) => decodeUint256Word(byLabel.get(label)));
     if (collateralBalances.some((balance) => balance == null)) return null;
-    openPositions.forEach(({ position }, index) => {
+    // A failed probe must leave the API's balances, because its block date is lost with it.
+    const admitBalances = () => openPositions.forEach(({ position }, index) => {
       position.collateralBalance = collateralBalances[index]!.toString();
     });
     const bridgeInventories: BridgeBasketProbe["bridgeInventories"] = [];
@@ -590,8 +599,9 @@ async function fetchBridgeBasketImmediateRedeemableUsd(
       ? fx.usd / fx.eur
       : null;
     if (eurUsdReference == null || !Number.isFinite(eurUsdReference) || eurUsdReference <= 0) {
+      admitBalances();
       return {
-        capacityEur, capacityUsd: capacityEur === 0 ? 0 : null, eurUsdReference: null,
+        blockTimestamp, capacityEur, capacityUsd: capacityEur === 0 ? 0 : null, eurUsdReference: null,
         basketWeights, bridgeInventories, outputValuation: null,
         outputValuationUnavailableReason: basketWeights ? "output-fx-unavailable" : null,
       };
@@ -615,7 +625,6 @@ async function fetchBridgeBasketImmediateRedeemableUsd(
       prices[basket.eurUsdPriceAddress.toLowerCase()]?.timestamp,
       ...weightedInventories.map((inventory) => prices[inventory.tokenAddress.toLowerCase()]?.timestamp),
     ]);
-    const nowSec = ctx?.nowSec ?? Math.floor(Date.now() / 1000);
     const pricesFresh = valuationTimestamps.untimestampedCount === 0
       && valuationTimestamps.sourceTimestamp != null
       && valuationTimestamps.latestSourceTimestamp != null
@@ -638,13 +647,15 @@ async function fetchBridgeBasketImmediateRedeemableUsd(
       observedUnitValueUsd != null && basketWeights
         ? {
             sourceId: `collateral-positions-api:deuro-bridge-basket:${basket.eurUsdPriceAddress.toLowerCase()}`,
-            observedAt: valuationTimestamps.sourceTimestamp!,
+            observedAt: Math.min(blockTimestamp, valuationTimestamps.sourceTimestamp!),
             unitValueUsd: observedUnitValueUsd,
             expectedUnitValueUsd: eurUsdReference,
             basketWeights,
           }
         : null;
+    admitBalances();
     return {
+      blockTimestamp,
       capacityEur,
       capacityUsd,
       eurUsdReference,
@@ -745,6 +756,7 @@ export const fetchCollateralPositionsApiReserves: AdapterFn = async (_coin, conf
     redemptionCapacityUsd,
     params.redemptionBridgeBasket && bridgeBasketProbe
       ? {
+          blockTimestamp: bridgeBasketProbe.blockTimestamp,
           bridgeHoldings,
           sourceUrls: params.redemptionBridgeBasket.sourceUrls,
           basketWeights: bridgeBasketProbe.basketWeights,

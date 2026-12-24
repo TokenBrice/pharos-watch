@@ -318,6 +318,7 @@ const BASE_PRICES = {
 };
 
 interface BridgeBasketOptions {
+  blockTimestamp?: number;
   positionCollateralRaw?: bigint;
   inventories?: Record<string, bigint>;
   failedInventoryLabel?: string;
@@ -341,6 +342,7 @@ function bridgeBasketNetwork(options: BridgeBasketOptions = {}): AdapterNetworkS
     rpc[`0xaa271e1a${bridge.bridge.slice(2).padStart(64, "0")}`] = true;
   }
   return {
+    block: { timestamp: options.blockTimestamp ?? BRIDGE_NOW },
     json: {
       [POSITIONS_URL]: POSITIONS_PAYLOAD,
       [PRICES_URL]: options.prices ?? BASE_PRICES,
@@ -487,9 +489,17 @@ describe("fetchCollateralPositionsApiReserves bridge basket", () => {
   });
 
   it.each([{ failedInventoryLabel: "EURS" }, { mismatchedUnderlyingLabel: "EURS" }])("withholds the whole redemption block and reserve weights on %j", async (fault) => {
-    const { result } = await runBridgeBasket(fault);
-    expect(result.metadata?.redemption).toBeUndefined();
+    const { result } = await runBridgeBasket({ ...fault, positionCollateralRaw: 60_000n });
+    expect([result.metadata?.redemption, result.metadata?.totalReserveUsd]).toEqual([undefined, 100_000]);
     expectAdapterWarning(result, "bridge-holdings-unavailable", "degraded");
+  });
+
+  it.each([-LIVE_RESERVE_FRESHNESS_SEC - 1, MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC + 1, -600])("dates pinned balances by their block (offset %s)", async (offset) => {
+    const { result } = await runBridgeBasket({ blockTimestamp: BRIDGE_NOW + offset, prices: memberPrices() });
+    const admitted = offset === -600;
+    expect(result.metadata?.redemption?.outputValuation?.observedAt).toBe(admitted ? BRIDGE_NOW - 600 : undefined);
+    expect(result.metadata?.sourceTimestamp).toBe(admitted ? BRIDGE_NOW - 600 : BRIDGE_NOW);
+    expect(Boolean(result.warnings?.some(({ code }) => code === "bridge-holdings-unavailable"))).toBe(!admitted);
   });
 
   it("weighs bridge tokens beside position collateral re-read at the same block", async () => {
