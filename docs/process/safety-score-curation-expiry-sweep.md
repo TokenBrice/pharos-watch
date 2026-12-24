@@ -299,7 +299,7 @@ calling a removed supplement safe. The replay artifact must carry
 `causeGapIds`, `sourceGapId`) and Exit `routes[].scoringDisposition` — and the registry
 fails closed when the evaluated set cannot supply the reasons it reads.
 
-Mechanism overlays and component reviews use their actual evidence pin, never the capture clock. Date-only reviews wait until the next UTC midnight and temporarily re-attribute the same-day admission gap `method-unsupported`; exact UTC timestamps admit at that instant, not earlier. Both retain the 365-day expiry from the original review start (`worker/src/lib/safety-score-v9/extension-mechanism.ts`).
+Mechanism overlays and component reviews use their actual evidence pin, never the capture clock. Date-only reviews wait until the next UTC midnight and temporarily re-attribute the same-day admission gap `method-unsupported`; exact UTC timestamps admit at that instant, not earlier. Both retain the 365-day expiry from the original review start (`shared/lib/safety-score-v9/evidence.ts`).
 
 Work one whole `claimGroupId` (one asset and `workType`) at a time. Read the embedded
 work-type definition and recommended skill, then verify all four boundaries:
