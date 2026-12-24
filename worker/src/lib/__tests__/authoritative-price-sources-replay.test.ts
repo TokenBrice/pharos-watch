@@ -128,20 +128,22 @@ describe("authoritative-price-sources", () => {
       freshParent("ausd-agora", 1.000012, "coingecko+pyth", { nowSec, circulating: { peggedUSD: 120_000_000 } }),
       freshParent("usdc-circle", 0.99998, "coingecko+pyth", { nowSec, circulating: { peggedUSD: 61_000_000_000 } }),
     ]);
-    for (const [id, price, parent] of [["iusd-initia", 0.99998, "usdc-circle"], ["usdcx-movement", 0.99998, "usdc-circle"], ["weusd-picwe", 0.9899802, "usdc-circle"]] as const) {
+    // No market quote means no WEUSD price: its stated redemption value is not one.
+    expect(overrides.has("weusd-picwe")).toBe(false);
+    for (const [id, price, parent] of [["iusd-initia", 0.99998, "usdc-circle"], ["usdcx-movement", 0.99998, "usdc-circle"]] as const) {
       expect(overrides.get(id)).toMatchObject({ price, source: "protocol-redeem", confidence: "high", metadata: { inheritedFrom: parent, parentReplaySafe: true } });
     }
   });
 
   it.each([["protocol-derived", "protocol-redeem"], ["cached replay", "cached"], ["unregistered", "not-a-registered-source"]])(
-    "treats a fresh %s incumbent as a non-market WEUSD price",
+    "treats a fresh %s incumbent as a non-market ONED price",
     async (_kind, incumbentSource) => {
       const nowSec = Math.floor(Date.now() / 1000);
       const overrides = await fetchLiveOverrides([
-        freshParent("weusd-picwe", 0.99, incumbentSource, { nowSec }),
+        freshParent("oned-gennius", 0.99, incumbentSource, { nowSec }),
         freshParent("usdc-circle", 0.99998, "coingecko+pyth", { nowSec }),
       ]);
-      expect(overrides.get("weusd-picwe")).toMatchObject({ price: 0.9899802, source: "protocol-redeem", metadata: { inheritedFrom: "usdc-circle" } });
+      expect(overrides.get("oned-gennius")).toMatchObject({ price: 0.99998, source: "protocol-redeem", metadata: { inheritedFrom: "usdc-circle" } });
     },
   );
 
@@ -226,7 +228,7 @@ describe("authoritative-price-sources", () => {
 
   it.each([
     ["usdk-kast", true, "protocol-redeem"], ["xo-exodus", false, null], ["usdnr-nerona", true, "protocol-redeem"],
-    ["wm-m0", false, null], ["m-m0", false, null], ["weusd-picwe", false, null], ["oned-gennius", false, null], ["pyusdx-moonpay", false, null],
+    ["wm-m0", false, null], ["m-m0", false, null], ["oned-gennius", false, null], ["pyusdx-moonpay", false, null],
   ] as const)("preserves backfill / own market history for %s without synthesizing parent series", async (id, matched, source) => {
     const result = await fetchAuthoritativeHistoricalPriceSeries(
       makeHistoricalMeta(id, id, id.toUpperCase(), { flags: { governance: "centralized", rwa: true } }),
@@ -400,27 +402,13 @@ describe("inheritedTrackedPriceProvider", () => {
   });
   afterEach(() => { vi.useRealTimers(); });
 
-  it("applies the WEUSD missing-price redemption floor without rounding the parent's market price to par", async () => {
-    const parent = freshParent("usdc-circle", 0.98, "coingecko+pyth", { nowSec });
-    await expect(fetchLive(unpricedChild("weusd-picwe"), { assetsById: new Map([[parent.id, parent]]) })).resolves.toMatchObject({
-      price: 0.9702, source: "protocol-redeem", confidence: "high", observedAt: nowSec - 60,
-      metadata: { inheritedFrom: "usdc-circle", parentReplaySafe: true },
-    });
-  });
-
-  it("keeps an own market discount at the freshness boundary but uses the floor once its observation is stale", async () => {
+  it("keeps an own market discount at the freshness boundary but uses the parent price once its observation is stale", async () => {
     const maxAge = getPricingSourceRegistryEntry("coingecko")!.maxTrustedAgeSec!;
     const parent = freshParent("usdc-circle", 0.98, "coingecko+pyth", { nowSec });
     const ctx = { assetsById: new Map([[parent.id, parent]]) };
-    const child = freshParent("weusd-picwe", 0.8, "coingecko", { nowSec, observedAt: nowSec - maxAge, priceSyncedAt: nowSec });
+    const child = freshParent("oned-gennius", 0.8, "coingecko", { nowSec, observedAt: nowSec - maxAge, priceSyncedAt: nowSec });
     await expect(fetchLive(child, ctx)).resolves.toBeNull();
-    await expect(fetchLive({ ...child, priceObservedAt: nowSec - maxAge - 1 }, ctx)).resolves.toMatchObject({ price: 0.9702, source: "protocol-redeem" });
-  });
-
-  it("does not treat protocol-derived incumbent provenance as a competing market quote", async () => {
-    const parent = freshParent("usdc-circle", 0.98, "coingecko+pyth", { nowSec });
-    await expect(fetchLive(freshParent("weusd-picwe", 1, "protocol-redeem", { nowSec }), { assetsById: new Map([[parent.id, parent]]) }))
-      .resolves.toMatchObject({ price: 0.9702, source: "protocol-redeem" });
+    await expect(fetchLive({ ...child, priceObservedAt: nowSec - maxAge - 1 }, ctx)).resolves.toMatchObject({ price: 0.98, source: "protocol-redeem" });
   });
 
   it("requires reported single-source confidence for wM from M and preserves only fresh non-fallback own wM markets", async () => {
@@ -442,9 +430,9 @@ describe("inheritedTrackedPriceProvider", () => {
   });
 
   it("does not publish a derived price with a missing or cached redemption parent", async () => {
-    await expect(fetchLive(unpricedChild("weusd-picwe"), { assetsById: new Map() })).resolves.toBeNull();
+    await expect(fetchLive(unpricedChild("oned-gennius"), { assetsById: new Map() })).resolves.toBeNull();
     const parent = freshParent("usdc-circle", 0.98, "cached", { nowSec });
-    await expect(fetchLive(unpricedChild("weusd-picwe"), { assetsById: new Map([[parent.id, parent]]) })).resolves.toBeNull();
+    await expect(fetchLive(unpricedChild("oned-gennius"), { assetsById: new Map([[parent.id, parent]]) })).resolves.toBeNull();
   });
 
   it.each(["wm-m0", "usdk-kast"])("does not upgrade untrusted M fallback, cached, or stale quotes into %s", async (id) => {
