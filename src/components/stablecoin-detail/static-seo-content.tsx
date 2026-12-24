@@ -266,7 +266,7 @@ function describeReserveEvidence(coin: StablecoinMeta): string {
     return "reviewed collateral eligibility with no verified msUSD allocation";
   }
   if (coin.id === "dusd-alto" && coin.reserveReview?.scope === "selected-slices") {
-    return "a nominal issuance estimate based on mint-market debt and the USM's frxUSD balance";
+    return "an on-chain estimate of the outside collateral at the protocol's own oracle prices";
   }
   if (coin.reserveReview?.scope === "selected-slices") {
     if (coin.reserveReview.knownUnknownExposurePct === 100) return "a reserve review with unresolved allocation";
@@ -703,7 +703,7 @@ function buildBackingAnswer(coin: StablecoinMeta): string {
       : `${holdingsOnly ? "other" : "smaller"} ${rest === 1 ? "holding" : "holdings"}`;
     const composition = formatProseList(rest > 0 ? [...listed, `${rest} ${remainder}`] : listed);
     const recorder = coin.status === "frozen" ? "The archived Pharos profile records" : "Pharos records";
-    const subject = issuancePaths ? `these shares of ${coin.symbol}'s reviewed nominal issuance paths`
+    const subject = issuancePaths ? `these shares of ${coin.symbol}'s reviewed outside collateral`
       : hasEvidenceGap ? `${coin.symbol}'s reserve review findings`
       : holdingsOnly ? `${coin.symbol}'s identified holdings`
       : review?.scope === "selected-slices"
