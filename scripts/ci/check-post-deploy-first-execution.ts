@@ -12,9 +12,10 @@ import { fetchWorkerDeployments } from "./verify-worker-deployment.ts";
 
 type Worker = "stablecoin-api" | "stablecoin-heavy";
 type Job = string;
-const QUEUES = new Map<string, { worker: Worker; table: string }>([
+// child: the job behind a queue whose receipts do not name their child jobs.
+const QUEUES = new Map<string, { worker: Worker; table: string; child?: Job }>([
   ["pharos-reserve-continuation", { worker: "stablecoin-api", table: "reserve_continuation_executions" }],
-  ["pharos-v9-continuation", { worker: "stablecoin-heavy", table: "v9_eval_queue_executions" }],
+  ["pharos-v9-continuation", { worker: "stablecoin-heavy", table: "v9_eval_queue_executions", child: "compute-safety-score-v9" }],
 ]);
 const scopedJobs = [
   ...CRON_JOB_DEFINITIONS.map(({ job, scheduleKey, statusImpact }) => ({
@@ -83,9 +84,10 @@ type ServingWindow = { deployment: Deployment; until: number; active: boolean };
 type Mode = "first" | "recover" | "unconfirmed";
 // superseded: a replaced version's failure or missing evidence, shown for information only.
 // passedAfter: a later execution in the same serving window passed.
+// childJobs: the jobs that a degraded queue delivery hands its verdict to.
 type ExecutionVerdict = {
   outcome: FirstExecutionAcceptanceResult["outcome"] | "unavailable" | "skip" | "superseded";
-  reason: string; degradedReason?: string; passedAfter?: boolean;
+  reason: string; degradedReason?: string; passedAfter?: boolean; childJobs?: Job[];
 };
 type JobVerdict = ExecutionVerdict & { worker: Worker; job: Job; deployment: Deployment | null; active: boolean };
 type Issue = { recurring?: string[]; jobs: Job[]; due: string | null };
@@ -183,14 +185,16 @@ function readCronRuns(input: unknown, job: Job, since: number) {
     const workerVersion = row.worker_version ?? fields.workerVersion;
     if (workerVersion != null && typeof workerVersion !== "string") return null;
     // Queue receipts keep the reason in metadata: on the unsuccessful child job, or at the top level.
-    const child: unknown = Array.isArray(fields.jobs) ? fields.jobs.find((entry: unknown) => isRecord(entry) &&
-      ["degraded", "error"].includes(String(entry.outcome)) && typeof entry.reason === "string") : null;
-    const reason = [row.degraded_reason, ...(QUEUES.has(job) && row.status !== "ok"
-      ? [isRecord(child) ? child.reason : null, fields.reason] : [])].find((value) => typeof value === "string" && value.trim());
+    const queue = row.status === "ok" ? undefined : QUEUES.get(job);
+    const children = queue && Array.isArray(fields.jobs) ? fields.jobs.filter(isRecord)
+      .filter(({ outcome }) => outcome === "degraded" || outcome === "error") : [];
+    const reason = [row.degraded_reason, ...(queue ? [...children.map((child) => child.reason), fields.reason] : [])]
+      .find((value) => typeof value === "string" && value.trim());
     runs.push({
       id: typeof row.id === "number" ? row.id : null,
       job, startedAt: row.started_at, durationMs: row.duration_ms, status: row.status,
       degradedReason: typeof reason === "string" ? reason.trim() : "",
+      childJobs: queue?.child ? [queue.child] : children.map((child) => String(child.job)),
       metadata: {
         workerVersion, reason: fields.reason, syncStartSec: fields.syncStartSec,
         cacheWriteMode: fields.cacheWriteMode, cacheWriteSucceeded: fields.cacheWriteSucceeded,
@@ -266,12 +270,16 @@ function evaluateJob(
       return { outcome: "pending", reason: "queue-completion-outside-window" };
     }
     if (delivery.status === "running") return { outcome: "pending", reason: "queue-delivery-running" };
-    // A finished delivery whose child job degraded was still delivered; the child is graded as its own job.
+    // A finished delivery whose child job degraded was still delivered. It passes only when that job can be graded in its place.
     const degradedReason = delivery.degradedReason ? { degradedReason: delivery.degradedReason } : {};
-    const delivered = (run: CronRun) => run.status === "ok" || run.status === "degraded";
+    const delivered = (run: CronRun) => run.status === "ok" ||
+      (run.status === "degraded" && run.childJobs.length > 0 && run.childJobs.every(getCronJobMeta));
     if (!delivered(delivery)) return { outcome: "failed", reason: "queue-delivery-failed", ...degradedReason, passedAfter: delivered(served.at(-1)!) };
     if (!delivery.metadata.workerVersion) return { outcome: "unavailable", reason: "queue-version-missing" };
-    return mode === "unconfirmed" ? null : { outcome: "passed", reason: "queue-delivery-confirmed", ...degradedReason };
+    if (delivery.status === "degraded") {
+      return { outcome: "passed", reason: "queue-delivery-confirmed", ...degradedReason, childJobs: delivery.childJobs };
+    }
+    return mode === "unconfirmed" ? null : { outcome: "passed", reason: "queue-delivery-confirmed" };
   }
   const attempts = served.filter((run) => run.startedAt >= from);
   const evaluate = (run: CronRun | undefined, requirePublication = false) => evaluateFirstExecutionAcceptance({
@@ -442,7 +450,8 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
       continue;
     }
     const workerHasIssue = trackedJobs.some((job) => issue.jobs.includes(job));
-    for (const job of trackedJobs) {
+    const gradedJobs = [...trackedJobs];
+    for (const job of gradedJobs) {
       const runs = readCronRuns(input.cronRuns, job, since);
       const graded: Array<{ window: ServingWindow; verdict: ExecutionVerdict }> = [];
       for (const window of windows) {
@@ -456,6 +465,7 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
         const verdict = runs ? evaluateJob(input, job, window, runs, since, mode)
           : { outcome: "unavailable" as const, reason: "cron-runs-input-unavailable" };
         if (verdict) graded.push({ window, verdict });
+        if (window.active) gradedJobs.push(...(verdict?.childJobs ?? []).filter((child) => !gradedJobs.includes(child)));
       }
       const repeated = repeatedFailures(graded.map(({ verdict }) => verdict));
       for (const { window, verdict } of graded) {
@@ -603,22 +613,29 @@ export async function collectPostDeployCloudflareEvidence(directory: string, dep
         const result = payload?.result?.[0];
         return payload?.success === true && result?.success === true && Array.isArray(result.results) ? result.results : null;
       };
-      const reads = histories.flatMap(([worker, history]) => {
-        const windows = readServingWindows(history, since, nowSec);
-        if (!windows) return [];
-        // The active deployment is always gradeable, even when it activated before the lookback.
-        const oldest = windows[windows.length - 1].deployment.activationAtSec;
-        return workers.get(worker)!.map(job => async () => {
-          try {
-            const first = await query(job, oldest, "ASC");
-            const latest = first && first.length >= ROW_LIMIT ? await query(job, since, "DESC") : [];
-            if (first && latest) cronRuns[job] = { first, latest };
-          } catch {
-            // Missing results are graded without exposing provider errors.
-          }
+      const readJobs = async (jobsOf: (worker: Worker) => Job[]) => {
+        const reads = histories.flatMap(([worker, history]) => {
+          const windows = readServingWindows(history, since, nowSec);
+          if (!windows) return [];
+          // The active deployment is always gradeable, even when it activated before the lookback.
+          const oldest = windows[windows.length - 1].deployment.activationAtSec;
+          return jobsOf(worker).map(job => async () => {
+            try {
+              const first = await query(job, oldest, "ASC");
+              const latest = first && first.length >= ROW_LIMIT ? await query(job, since, "DESC") : [];
+              if (first && latest) cronRuns[job] = { first, latest };
+            } catch {
+              // Missing results are graded without exposing provider errors.
+            }
+          });
         });
-      });
-      for (let i = 0; i < reads.length; i += 6) await Promise.all(reads.slice(i, i + 6).map(read => read()));
+        for (let i = 0; i < reads.length; i += 6) await Promise.all(reads.slice(i, i + 6).map(read => read()));
+      };
+      await readJobs(worker => workers.get(worker)!);
+      // A degraded queue delivery is graded on its child jobs, which are not otherwise tracked.
+      await readJobs(worker => [...new Set([...QUEUES].flatMap(([queue, entry]) => entry.worker !== worker ? []
+        : (readCronRuns(cronRuns, queue, since)?.runs ?? []).flatMap(({ childJobs }) => childJobs)))]
+        .filter(job => getCronJobMeta(job) && !workers.get(worker)!.includes(job)));
     }
   } catch {
     // A missing binding leaves the required D1 evidence unavailable.
