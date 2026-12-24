@@ -332,10 +332,42 @@ function currentMeasuredTargetIds(poolsByStablecoin: ReadonlyMap<string, readonl
   );
 }
 
+function physicalPoolKey(stablecoinId: string, chain: string, poolId: string): string {
+  return `${stablecoinId}:${chain.toLowerCase()}:${canonicalExitRouteScopedId(chain, poolId)}`;
+}
+
+/** Listed pools this run's bounded identity probe did not read, so nothing current contradicts a fresh quote. */
+function isProbeDeferredPool({ extra }: PoolEntry): boolean {
+  return extra?.measuredExecutionTargetDeferred === true && extra.measuredExecutionTarget === undefined &&
+    extra.executionCapabilityGate?.reason !== "invalid-observation";
+}
+
+/**
+ * The quoted target as this run sees it: the listed pool's size and both tokens' prices now. Null when a price is
+ * missing: nothing current then supports the older quote.
+ */
+function currentDeferredTarget(
+  target: DexMeasuredExecutionTarget,
+  pool: PoolEntry,
+  currentPriceById: ReadonlyMap<string, number> | undefined,
+): DexMeasuredExecutionTarget | null {
+  const priceIn = currentPriceById?.get(target.tokenIn.trackedAssetId ?? "");
+  const priceOut = currentPriceById?.get(target.tokenOut.trackedAssetId ?? "");
+  if (priceIn === undefined || priceOut === undefined) return null;
+  return {
+    ...target,
+    retainedTvlUsd: pool.tvlUsd,
+    retainedPoolPriceUsd: priceIn,
+    tokenIn: { ...target.tokenIn, referencePriceUsd: priceIn },
+    tokenOut: { ...target.tokenOut, referencePriceUsd: priceOut },
+  };
+}
+
 function currentPhysicalPoolKeys(poolsByStablecoin: ReadonlyMap<string, readonly PoolEntry[]>): Set<string> {
   return new Set(
     [...poolsByStablecoin.entries()].flatMap(([stablecoinId, pools]) =>
       pools.flatMap((pool) => {
+        if (isProbeDeferredPool(pool)) return [];
         const packetTargets = pool.extra?.measuredExecutionTargets ?? [];
         const target = pool.extra?.measuredExecutionTarget;
         const physicalPoolIds = [
@@ -344,9 +376,7 @@ function currentPhysicalPoolKeys(poolsByStablecoin: ReadonlyMap<string, readonly
           ...packetTargets.map((measuredTarget) => measuredTarget.poolId),
           ...(target ? [target.poolId] : []),
         ].filter((poolId): poolId is string => Boolean(poolId));
-        return [...new Set(physicalPoolIds)].map(
-          (poolId) => `${stablecoinId}:${pool.chain.toLowerCase()}:${canonicalExitRouteScopedId(pool.chain, poolId)}`,
-        );
+        return [...new Set(physicalPoolIds)].map((poolId) => physicalPoolKey(stablecoinId, pool.chain, poolId));
       }),
     ),
   );
@@ -380,6 +410,11 @@ function isMatureFreshCurveQuote(
  * compiler when their physical pool falls out of the next display/liquidity
  * shortlist. The returned pools are route-only: callers must not merge them
  * into aggregate TVL, volume, or V8 liquidity scoring.
+ *
+ * A listed pool that the hourly identity probe did not read keeps its route the
+ * same way, from its newest or an older quote, while that quote still matches the
+ * pool's current TVL and both tokens' current prices. A pool the probe read and
+ * refused does not in that run; the refusal is not stored for later runs.
  */
 export function buildDexMeasuredExecutionRetainedRoutePools(input: {
   poolsByStablecoin: ReadonlyMap<string, readonly PoolEntry[]>;
@@ -390,12 +425,17 @@ export function buildDexMeasuredExecutionRetainedRoutePools(input: {
     history?: LoadedDexMeasuredQuote["observationHistory"],
     selectedQuoteGenerationId?: string,
   ) => boolean;
+  /** This run's USD price per tracked asset. Without it no probe-deferred pool keeps a route. */
+  currentPriceById?: ReadonlyMap<string, number>;
+  onDeferredPriceMismatch?: (target: DexMeasuredExecutionTarget) => void;
 }): DexMeasuredExecutionRetainedRoutePools {
   const retained = new Map<string, PoolEntry[]>();
   if (!input.evidence) return retained;
 
   const currentTargetIds = currentMeasuredTargetIds(input.poolsByStablecoin);
   const currentPoolKeys = currentPhysicalPoolKeys(input.poolsByStablecoin);
+  const deferredPools = new Map([...input.poolsByStablecoin].flatMap(([stablecoinId, pools]) =>
+    pools.filter(isProbeDeferredPool).map((pool) => [physicalPoolKey(stablecoinId, pool.chain, pool.poolId), pool] as const)));
   const retainedPoolKeys = new Set<string>();
   const entries = [...input.evidence.byTargetId.entries()].sort(([left], [right]) => left.localeCompare(right));
 
@@ -467,9 +507,8 @@ export function buildDexMeasuredExecutionRetainedRoutePools(input: {
 
     const profile = measuredProfiles[0]!;
     const stablecoinId = targets[0]!.stablecoinId;
-    const physicalPoolKey =
-      `${stablecoinId}:${profile.chain.toLowerCase()}:${canonicalExitRouteScopedId(profile.chain, profile.poolId)}`;
-    if (currentPoolKeys.has(physicalPoolKey) || retainedPoolKeys.has(physicalPoolKey) ||
+    const poolKey = physicalPoolKey(stablecoinId, profile.chain, profile.poolId);
+    if (currentPoolKeys.has(poolKey) || retainedPoolKeys.has(poolKey) ||
       packet.some(({ quote }) => input.rejectsQuotedTarget?.(quote.quotedTarget, quote.observationHistory, quote.quoteGenerationId))) continue;
     if (packet.some(({ quote }) => !isMatureFreshCurveQuote(
       quote,
@@ -478,7 +517,7 @@ export function buildDexMeasuredExecutionRetainedRoutePools(input: {
       CURVE_STABLESWAP_MIN_COMPLETE_CYCLES,
       CURVE_STABLESWAP_MIN_SUCCESSFUL_OBSERVATIONS,
     ))) continue;
-    retainedPoolKeys.add(physicalPoolKey);
+    retainedPoolKeys.add(poolKey);
     const pools = retained.get(stablecoinId) ?? [];
     pools.push({
       poolId: profile.poolId,
@@ -510,9 +549,11 @@ export function buildDexMeasuredExecutionRetainedRoutePools(input: {
 
   for (const [targetId, quote] of entries) {
     const target = quote.quotedTarget;
+    const poolKey = physicalPoolKey(target.stablecoinId, target.chain, target.poolId);
+    const deferredPool = deferredPools.get(poolKey);
     if (
       currentTargetIds.has(targetId) ||
-      quote.resolution !== "last-known-good" ||
+      (quote.resolution !== "last-known-good" && !deferredPool) ||
       quote.status !== "measured" ||
       !input.poolsByStablecoin.has(target.stablecoinId)
     ) {
@@ -532,22 +573,23 @@ export function buildDexMeasuredExecutionRetainedRoutePools(input: {
       profile.adapterProfileId !== CURVE_STABLESWAP_NG_ADAPTER_PROFILE_ID &&
       !isDexMeasuredExecutionDeploymentScoreEligible(profile.adapterProfileId, profile.chain)
     ) continue;
+    const currentTarget = deferredPool ? currentDeferredTarget(target, deferredPool, input.currentPriceById) : target;
+    if (currentTarget === null) continue;
     const issues = [
       ...validateDexMeasuredExecutionProfile({
         profile,
         quotedTarget: target,
-        currentTarget: target,
+        currentTarget,
         expectedTargetGenerationId: quote.targetGenerationId,
         expectedQuoteGenerationId: quote.quoteGenerationId,
         nowSec: input.nowSec,
       }),
       ...deploymentIssues(profile),
     ];
+    if (deferredPool && issues.includes("token-reference-price-mismatch")) input.onDeferredPriceMismatch?.(target);
     if (issues.length > 0) continue;
 
-    const physicalPoolKey =
-      `${target.stablecoinId}:${profile.chain.toLowerCase()}:${canonicalExitRouteScopedId(profile.chain, profile.poolId)}`;
-    if (currentPoolKeys.has(physicalPoolKey) || retainedPoolKeys.has(physicalPoolKey) ||
+    if (currentPoolKeys.has(poolKey) || retainedPoolKeys.has(poolKey) ||
       !hasCurveFiatMarketValuation(target, target.capturedAt) ||
       input.rejectsQuotedTarget?.(target, quote.observationHistory, quote.quoteGenerationId)) continue;
     const historyMature =
@@ -561,9 +603,25 @@ export function buildDexMeasuredExecutionRetainedRoutePools(input: {
           )
         : isDexMeasuredExecutionObservationHistoryMature(quote.observationHistory);
     if (!historyMature) continue;
-    retainedPoolKeys.add(physicalPoolKey);
+    retainedPoolKeys.add(poolKey);
     const pools = retained.get(target.stablecoinId) ?? [];
-    pools.push({
+    const measuredExtra: PoolEntry["extra"] = {
+      measuredExecutionTarget: target,
+      measuredExecution: toDexMeasuredExecutionPublicProfile(profile, {
+        observationHistory: quote.observationHistory,
+      }),
+      measuredExecutionPhysicalPoolId: profile.poolId,
+      measuredExecutionDiagnostic: {
+        adapterProfileId: target.adapterProfileId,
+        targetId,
+        detail: `route-retained-after:${quote.latestFailureReason ?? "shortlist-rotation"}`,
+      },
+    };
+    // A deferred pool keeps its own listed row, so its route id is the one a normal join publishes.
+    pools.push(deferredPool ? {
+      ...deferredPool,
+      extra: { ...deferredPool.extra, executionCapabilityGate: undefined, ...measuredExtra },
+    } : {
       poolId: profile.poolId,
       project: profile.protocol,
       chain: profile.chain,
@@ -584,18 +642,7 @@ export function buildDexMeasuredExecutionRetainedRoutePools(input: {
           ? "dl"
           : "direct_api",
       price: profile.tokenIn.referencePriceUsd,
-      extra: {
-        measuredExecutionTarget: target,
-        measuredExecution: toDexMeasuredExecutionPublicProfile(profile, {
-          observationHistory: quote.observationHistory,
-        }),
-        measuredExecutionPhysicalPoolId: profile.poolId,
-        measuredExecutionDiagnostic: {
-          adapterProfileId: target.adapterProfileId,
-          targetId,
-          detail: `route-retained-after:${quote.latestFailureReason ?? "shortlist-rotation"}`,
-        },
-      },
+      extra: measuredExtra,
     });
     retained.set(target.stablecoinId, pools);
   }
@@ -883,5 +930,6 @@ export function stripDexMeasuredExecutionInternalFields(pools: readonly PoolEntr
     }
     delete pool.extra.measuredExecutions;
     delete pool.extra.measuredExecutionPhysicalPoolId;
+    delete pool.extra.measuredExecutionTargetDeferred;
   }
 }

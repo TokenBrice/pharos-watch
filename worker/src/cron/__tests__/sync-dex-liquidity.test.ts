@@ -487,14 +487,14 @@ describe("dex liquidity scoring stage cycle", () => {
     ]);
   });
 
-  it("threads tracked stablecoin cache prices into direct API conversion and observations", async () => {
+  it("threads tracked stablecoin cache prices into direct API conversion, observations and the scorer", async () => {
     let conv: Map<string, number> | undefined, obs: Map<string, number> | undefined;
     vm(loadCache).mockResolvedValueOnce({ kind: "ok", updatedAt: 123, payload: { peggedAssets: [mkCoin(USDC, "USDC", 0.97), mkCoin(USDT, "USDT", 1.01), mkCoin("ignored-zero", "ZERO", 0)] } });
     vm(fetchFluid).mockResolvedValueOnce(apiRes([apiPool({ poolType: "fluid-dex", tvlUsd: 5e5, volume24hUsd: 12e4, balances: [25e4, 25e4] })]));
     vm(convGt).mockImplementationOnce((...a) => { conv = new Map(a[4]); return new Map([[USDC, []]]); });
     vm(extObs).mockImplementationOnce((...a) => { obs = new Map(a[4]); return new Map([[USDC, []]]); });
     await runCycle();
-    for (const m of [conv, obs]) { expect(m).toBeInstanceOf(Map); expect([...(m?.entries() ?? [])]).toEqual([[USDC, 0.97], [USDT, 1.01]]); }
+    for (const m of [conv, obs, vm(compScores).mock.lastCall?.[13]]) { expect(m).toBeInstanceOf(Map); expect([...(m?.entries() ?? [])]).toEqual([[USDC, 0.97], [USDT, 1.01]]); }
   });
 
   it.each([[false, true], [true, false], [true, true]])("requires both clocks to retain ratio prices (market %s, ratio %s)", async (hasMark, hasClk) => {

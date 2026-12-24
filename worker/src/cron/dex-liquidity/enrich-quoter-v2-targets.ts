@@ -1,6 +1,6 @@
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { canonicalExitRouteChain, canonicalExitRouteAssetKey } from "@shared/types/exit-route-identity";
-import type { DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
+import { DEX_MEASURED_FRESHNESS_MAX_SEC, type DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { throwIfAborted } from "../../lib/abort";
 import type { SlotDeadline } from "../../lib/cron-timeouts";
@@ -115,6 +115,7 @@ export async function enrichQuoterV2ExecutionTargets(input: {
     attempted: 0, enriched: 0, dropReasons: {},
   }));
   const attempted = new Set<PoolEntry>();
+  const answered = new Set<PoolEntry>();
   const assets = new Set<string>();
   let exactPoolCount = 0;
   const selectedByGroup = selectQuoterV2EnrichmentCandidates(
@@ -160,6 +161,7 @@ export async function enrichQuoterV2ExecutionTargets(input: {
     for (const address of selected) {
       let attached = false;
       for (const reference of group.pools.get(address)!) {
+        answered.add(reference.pool);
         const physicalId = canonicalExitRouteAssetKey(group.chain, address);
         const target = targets.get(buildMeasuredPoolDirectionKey(reference.stablecoinId, physicalId));
         if (!target) {
@@ -183,10 +185,20 @@ export async function enrichQuoterV2ExecutionTargets(input: {
       if (attached) exactPoolCount++;
     }
   }
+  // A turn's quotes last about three more hourly runs. In a group too large to come round in that time, an older quote
+  // would switch routes on and off instead of keeping them; one extra run stops a group at the edge from flipping.
+  const activeGroupCount = [...groups.values()].filter((group) =>
+    isDexMeasuredExecutionDeploymentScoreEligible(group.adapterProfileId, group.chain)).length;
+  const maxDeferrablePools = (DEX_MEASURED_FRESHNESS_MAX_SEC / 3600 + 1) *
+    Math.floor(QUOTER_V2_CAPTURE_MAX_POOLS / Math.max(1, activeGroupCount));
   for (const [key, group] of groups) {
     const entry = telemetry.find((row) => row.adapterProfileId === group.adapterProfileId && row.chain === group.chain)!;
     const admitted = new Set(selectedByGroup.get(key) ?? []);
     for (const [address, references] of group.pools) {
+      for (const { pool } of references) {
+        // Never read this run, unlike a pool the probe read and refused: an older quote may still stand.
+        if (!answered.has(pool) && group.pools.size <= maxDeferrablePools) pool.extra = { ...(pool.extra ?? {}), measuredExecutionTargetDeferred: true };
+      }
       const deferred = references.filter((reference) => !attempted.has(reference.pool)).length;
       if (deferred > 0) incrementReason(entry.dropReasons,
         !admitted.has(address) ? "enrichment-cap" : Date.now() >= deadline ? "deadline-exhausted" : "request-budget-exhausted", deferred);
