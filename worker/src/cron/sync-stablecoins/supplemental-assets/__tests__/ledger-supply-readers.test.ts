@@ -79,3 +79,20 @@ describe("Tron supply", () => {
       expect(await kgst(vi.fn(async () => response()))).toBeNull();
     });
 });
+
+describe("Cardano supply", () => {
+  const unit = TRACKED_META_BY_ID.get("usdrf-realfi")!.contracts!.find(({ chain }) => chain === "cardano")!.address;
+  const usdrf = (total: string, age = 30, asset_name = unit.slice(56)) => readPlan("usdrf-realfi", () => 2_000_000n, vi.fn(async (url: string) =>
+    Response.json([url.endsWith("/tip") ? { hash: "a1", block_no: 14371384, block_time: nowSec() - age }
+      : { policy_id: unit.slice(0, 56), asset_name, total_supply: total, mint_cnt: 1, burn_cnt: 0 }])));
+
+  it("adds the policy's minted stock, dated by the tip, to Ethereum", async () => {
+    expect(await usdrf("5000001")).toMatchObject({ nativeSupply: 7.000001, observedAtKind: "pinned-state",
+      chainCirculating: { Cardano: { current: 5.000001 }, Ethereum: { current: 2 } } });
+  });
+
+  it.each([["zero", ["0"]], ["a stale tip", ["5000000", 301]], ["another asset", ["5000000", 30, "00"]]] as const)(
+    "withholds the whole coin on %s", async (_label, args) => {
+      expect(await usdrf(...(args as [string, number?, string?]))).toBeNull();
+    });
+});

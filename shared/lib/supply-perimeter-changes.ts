@@ -617,6 +617,13 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://tronscan.org/#/token20/TN3cfcFhLrdNZhMdHZVZ4z2XFWb7uB9CXg",
     marketWide: false,
   },
+  {
+    stablecoinId: "usdrf-realfi",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["cardano", "ethereum"],
+    evidenceUrl: "https://etherscan.io/token/0xd75647217206052f6090678905026aa374431563",
+    marketWide: false,
+  },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
   // tokenized fund shares from the cutover without restating pre-cutover core-stablecoins-v1
   // history; provider-sourced /api/stablecoin-charts may still include llamaId fund shares while

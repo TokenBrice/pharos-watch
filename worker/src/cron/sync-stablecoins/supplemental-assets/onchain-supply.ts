@@ -62,6 +62,7 @@ import {
   CURATED_ONCHAIN_SUPPLY_EXCLUSIONS,
 } from "../../../lib/onchain-supply-exclusions";
 import { ERC4626_CONVERT_TO_ASSETS_SELECTOR } from "../../reserve-adapters/erc4626";
+import { createKoiosReader } from "../../reserve-adapters/koios";
 import { fetchTronStateBoundErc20TotalSupply } from "../../reserve-adapters/onchain";
 import {
   fetchErc20TotalSupply,
@@ -513,6 +514,16 @@ interface ContractOnChainMcapResult {
   observedBlock?: EvmBlockHeader;
 }
 
+/** Chains whose newest ledger may carry a time slightly ahead of this clock. */
+const LEDGER_CLOCK_SKEW_FAMILIES: ReadonlySet<OnchainSupplyProbeFamily> = new Set(["solana", "stellar", "xpr", "cardano"]);
+
+/** The tip is read before the asset, so the count is never older than its date. */
+async function readClockedCardanoSupply(address: string, signal: AbortSignal, koiosUrl: string) {
+  const koios = await createKoiosReader(koiosUrl, signal);
+  const [asset] = await koios.assetInfo([[address.slice(0, 56), address.slice(56)]]);
+  return { rawSupply: asset!.totalSupply, observedAt: koios.tip.blockTimeSec };
+}
+
 async function readClockedTronSupply(address: string, decimals: number, signal: AbortSignal, rpcUrls: readonly (string | undefined)[]) {
   const state = await fetchTronStateBoundErc20TotalSupply(address, signal, undefined, rpcUrls.filter((url) => url != null));
   if (state && state.decimals !== decimals) throw new OnchainSupplyValidationError("tron token decimals differ from the catalog");
@@ -624,7 +635,9 @@ async function fetchOnChainSupplyForContract(input: {
                 ? await fetchXprSupply(supplyContract.address, input.meta.symbol, decimals, supplySignal, [rpcUrl, fallbackRpcUrl])
                 : family === "tron"
                   ? await readClockedTronSupply(supplyContract.address, decimals, supplySignal, [rpcUrl, fallbackRpcUrl])
-                  : undefined;
+                  : family === "cardano" && rpcUrl
+                    ? await readClockedCardanoSupply(supplyContract.address, supplySignal, rpcUrl)
+                    : undefined;
     if (clockedSupply === null) return reject("state-clock-unavailable", undefined, "legs-unreadable");
     const stateClocked = observedBlock != null || clockedSupply != null;
     // A reviewed state-clocked leg never falls back to a run-clocked read.
@@ -632,7 +645,7 @@ async function fetchOnChainSupplyForContract(input: {
     if (clockedSupply) {
       observedAt = clockedSupply.observedAt;
       const stateAge = Math.floor(Date.now() / 1000) - observedAt;
-      const maxFutureSkew = family === "solana" || family === "stellar" || family === "xpr" ? NAV_SUPPLY_LEDGER_FRESHNESS.maxFutureSkewSec : 0;
+      const maxFutureSkew = LEDGER_CLOCK_SKEW_FAMILIES.has(family) ? NAV_SUPPLY_LEDGER_FRESHNESS.maxFutureSkewSec : 0;
       if ((stateClockRequired || hasSolanaExcludedAccounts) && (stateAge < -maxFutureSkew || stateAge > JOINED_SUPPLY_OBSERVATION_MAX_AGE_SEC)) {
         return reject("supply-state-stale-or-future");
       }

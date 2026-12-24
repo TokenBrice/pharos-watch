@@ -79,7 +79,7 @@ const ICP_CANISTER_ID_RE = /^[a-z2-7]{5}(-[a-z2-7]{5}){3}-[a-z2-7]{3}$/;
  */
 export const EEARN_SUI_COIN_TYPE = "0x34469c8accdd673df02600265cbbad3688577f0e716866e257f88d448d463492::eearn::EEARN";
 
-export type OnchainSupplyProbeFamily = "evm" | "solana" | "movement" | "aptos" | "starknet" | "icp" | "sui" | "stellar" | "xrpl" | "xpr" | "tron";
+export type OnchainSupplyProbeFamily = "evm" | "solana" | "movement" | "aptos" | "starknet" | "icp" | "sui" | "stellar" | "xrpl" | "xpr" | "tron" | "cardano";
 
 const NON_EVM_PROBE_FAMILY_BY_CHAIN: Readonly<Record<string, OnchainSupplyProbeFamily>> = {
   solana: "solana",
@@ -91,6 +91,7 @@ const NON_EVM_PROBE_FAMILY_BY_CHAIN: Readonly<Record<string, OnchainSupplyProbeF
   xrpl: "xrpl",
   xpr: "xpr",
   tron: "tron",
+  cardano: "cardano",
 };
 
 /** Owner-reviewed current-token-stock perimeter; pending/retired claims are separate diagnostics. */
@@ -1553,6 +1554,15 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "tron", allowZeroSupply: true, rpcUrl: "https://tron-rpc.publicnode.com", fallbackRpcUrl: "https://api.trongrid.io" },
     ],
   },
+  // USDrf, reviewed 2026-12-24 (#2813): RealFi issues it apart on Cardano and Ethereum and no bridge can
+  // mint it, so the two stocks add up. 5,056,588.95 on Cardano (block 14371384, Koios and AdaStat) and
+  // 1,503,922.72 on Ethereum (block 26701315, two operators). DefiLlama's list row covers Cardano only.
+  // RealFi's known Ethereum wallets hold none. The sUSDrf vault holds holders' own stakes, so it counts.
+  "usdrf-realfi": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [{ chain: "cardano", rpcUrl: "https://api.koios.rest/api/v1" }, { chain: "ethereum" }],
+  },
   // PAXG is issuer-native on Ethereum, Solana, Base and Robinhood Chain. The Ethereum LayerZero
   // OFTWrapper 0xd09ede557ef195983c9544a5724046fbd6e8a3c6 is a burn/mint
   // SupplyController (approvalRequired false; balanceOf 0), so Ethereum
@@ -2250,6 +2260,9 @@ export function onchainSupplyProbeFamily(
         && extra === undefined && XrplIssuedCurrencyAmountSchema.safeParse({ currency, issuer, value: "0" }).success
         ? "xrpl" : null;
     }
+    // Policy id followed by the asset name, both in hex.
+    case "cardano":
+      return /^[0-9a-f]{58,120}$/.test(contract.address) && contract.address.length % 2 === 0 ? "cardano" : null;
     case "tron":
       return /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(contract.address) ? "tron" : null;
     case "xpr":
