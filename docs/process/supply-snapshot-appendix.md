@@ -63,14 +63,14 @@ sUSDai and MYRC are owner-approved native-stock preferences in `REVIEWED_ONCHAIN
 
 `usdfr-forest-road` retains normal CoinGecko-cap precedence; its dated disposition (alongside delisted assets from the same pass) is preserved in the [2026-11-04 disposition record](https://github.com/TokenBrice/pharos-watch/blob/6982c122e5e4bf9648cfc8d7dfb207f1aafa7d3f/docs/supply-snapshot.md#partition-divergence-dispositions--2026-11-04), deferred to [#1681](https://github.com/TokenBrice/pharos-watch/issues/1681) by the [#1682 owner decision](https://github.com/TokenBrice/pharos-watch/issues/1682#issuecomment-6469375968). These are evidence dispositions, not new preferences, permanent partition exclusions, inventory subtractions or historical restatements; existing absent-cap fallbacks and ratio-gated partition admission are unchanged. Do not add usdfr-forest-road vault shares or controller accrued liabilities to physical stock; vault custody remains within that stock.
 
-GLDY, savUSD, spUSDC, spUSDT and svZCHF, reviewed 2026-12-24 ([#2807](https://github.com/TokenBrice/pharos-watch/issues/2807), [#2813](https://github.com/TokenBrice/pharos-watch/issues/2813)). Pins: Ethereum 26699589, Base 74585485, Avalanche 103967326, X Layer 79338362, Arbitrum 536253838, Gnosis 49952094 and Optimism 161254318, between 10:16 and 10:37 UTC. Two RPC operators agreed on every read except Arbitrum and the Avalanche pool balance, which had one.
+GLDY, savUSD, spUSDC, spUSDT and svZCHF, reviewed 2026-12-24 ([#2807](https://github.com/TokenBrice/pharos-watch/issues/2807), [#2813](https://github.com/TokenBrice/pharos-watch/issues/2813)). Read between 10:16 and 10:37 UTC; plan comments hold the pins. Two RPC operators agreed on every read except Arbitrum and the Avalanche pool balance, which had one.
 
-- `gldy-streamex` (owner ruling DEC-20261224-1: supply comes from the chain). Base `totalSupply()` was 3,815.091237 against CoinGecko's 3,077.727598. Wallet `0x02f73759d8f097cbb9b32eb91f8ffa3f56f16257`, which has no code, held 2,567.545244, exactly the supply of the Solana mint at slot 485369317. The Base total is counted once and the Solana part gets its own row. Streamex has not confirmed the wallet's role.
-- `savusd-avant`. The CCIP pool held 30,594,940.318644007572367105 savUSD, equal to the wei to the sum of its eleven remote supplies once Base (3,777,633.84) and Arbitrum (0.902) are read. Stellar has its own escrow, equal to its supply. The Movement lock `0x3524609C4D8111d45aFC912bf1e1270Cd5A1bd85` (540.46) stays inside the Avalanche row.
-- `susdc-spark`, `susdt-spark`. Shares were valued at the Ethereum price on every chain. One spUSDC was worth 1.045305 USDC on Ethereum, 1.034412 on Avalanche and 1.009416 on X Layer. One spUSDT was worth 1.041414 USDT on Ethereum, 1.015763 on Arbitrum and 1.015296 on X Layer. Each published total was about 0.2% to 0.7% too high.
-- `svzchf-frankencoin`. [Frankencoin's address list](https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/exports/address.config.ts) names vaults on Ethereum, Gnosis, Base and Optimism; only Ethereum was counted. Shares and rates were 825,625.0915 at 1.032666, 301,503.6140 at 1.042767, 9,741.2492 at 1.016230 and 870.6473 at 1.011283, or 1,177,772.55 ZCHF. Each remote runtime equals the verified Ethereum bytecode apart from the ZCHF and Savings addresses. Sourcify verifies the Gnosis vault; it does not list the Base and Optimism vaults.
+- `gldy-streamex` (owner ruling DEC-20261224-1: supply comes from the chain). Base `totalSupply()` was 3,815.091237 against CoinGecko's 3,077.727598. The Base total is counted once. The Solana part, in one Base wallet whose role Streamex has not confirmed, gets its own row.
+- `savusd-avant`. The CCIP pool held 30,594,940.318644007572367105 savUSD, exactly the sum of its eleven remote supplies once Base and Arbitrum are read. Stellar has its own escrow, equal to its supply. The Movement lock `0x3524609C4D8111d45aFC912bf1e1270Cd5A1bd85` (540.46) stays inside the Avalanche row.
+- `susdc-spark`, `susdt-spark`. Shares were valued at the Ethereum price on every chain. It is lower elsewhere: one spUSDC was worth 1.045305 USDC on Ethereum and 1.009416 on X Layer. Each published total was about 0.2% to 0.7% too high.
+- `svzchf-frankencoin`. [Frankencoin's address list](https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/exports/address.config.ts) names vaults on Ethereum, Gnosis, Base and Optimism; only Ethereum was counted. The four hold 1,137,740.60 shares worth 1,177,772.55 ZCHF. Sourcify verifies the Gnosis vault; it does not list the Base and Optimism vaults.
 
-Solayer sUSD (`susd-solayer`), reviewed 2026-12-24 ([#2340](https://github.com/TokenBrice/pharos-watch/issues/2340), owner ruling DEC-20261224-2). Solana is the only register. Two RPC operators read 544,022.296328 raw sUSD at slot 485360181. The sunset account pays 707,958.346338 USDC for 616,890.721093 raw tokens, so the stock is worth about 624,333 USD. DefiLlama showed 713,984: displayed supply (642,707.72, accrual included) times a quote that also includes it. The payout is read in the same run; without it the row is restored or withheld.
+Solayer sUSD (`susd-solayer`), reviewed 2026-12-24 ([#2340](https://github.com/TokenBrice/pharos-watch/issues/2340), owner ruling DEC-20261224-2). Solana is the only register. Two RPC operators read 544,022.296328 raw sUSD at slot 485360181. The sunset account pays 707,958.346338 USDC for 616,890.721093 raw tokens, so the stock is worth about 624,333 USD. DefiLlama's 713,984 counted the accrual twice. The payout is read in the same run; without it the row is restored or withheld.
 
 Nine coins take the full chain count under owner ruling DEC-20261224-1 ([#2813](https://github.com/TokenBrice/pharos-watch/issues/2813), [#2789](https://github.com/TokenBrice/pharos-watch/issues/2789)). Read 2026-12-24 between 13:27 and 14:11 UTC, on two RPC operators except Redbelly, Conflux, Solana and Stellar, which had one. Every leg answered a pinned read.
 
@@ -78,15 +78,15 @@ Nine coins take the full chain count under owner ruling DEC-20261224-1 ([#2813](
 | --- | ---: | ---: | --- |
 | `chfm-mento` | $84,463 | $60,463 | 52,307.21 on Celo. Monad's 20,790.458817 equals the Celo lock `0xbbfbe2791722e93f27c5ce80e3725c8dd8d09697`. |
 | `apyusd-apyx` | $123.8M | $117.0M | 82,058,717.88 on Ethereum. The CCIP pool holds the four remote supplies plus 1.18. |
-| `brz-transfero` | $48.3M | $13.4M | 76,462,854.77 on the ten contracts [Transfero lists](https://transfero.com/brz-stablecoin). Outside: Gnosis 1,250,000 and Optimism 0 (no longer listed), Moonbeam (halted), Stellar and Algorand (2 billion and 100 billion issued in advance). |
+| `brz-transfero` | $48.3M | $13.4M | 76,462,854.77 on the ten contracts [Transfero lists](https://transfero.com/brz-stablecoin). Outside: Gnosis and Optimism (no longer listed), Moonbeam (halted), Stellar and Algorand (issued in advance). |
 | `eurau-allunity` | $445,268 | $463,630 | 434,513.65 on ten chains, with 17,201 on Stellar. |
-| `brla-brla-digital` | $69.9M | $73.7M | 420,854,825.81 on nine chains; the six new ones hold 613,559. [Avenia](https://integration-guide.avenia.io/docs/Operations/combinations.md) also names Solana, without a mint address. |
+| `brla-brla-digital` | $69.9M | $73.7M | 420,854,825.81 on nine chains; the six new ones hold 613,559. [Avenia](https://integration-guide.avenia.io/docs/Operations/combinations.md) also names Solana, without a mint. |
 | `zaru-blocktower` | $2.97M | $3.08M | 54,946,825.28 on four chains, 1,300,000 of it on Arc. |
 | `audx-aussie-dollar-token` | $1.45M | $1.48M | 2,276,087.24 on seven chains, 50,000 of it on Ink. |
 | `thbill-theo` | $117.4M | $43.3M | 42,678,179.60 on Ethereum, which holds the tokens bridged to four chains. |
-| `onyc-onre` | $254.5M | $261.5M | 222,410,362.03 on Solana and Ethereum, [two separate issues](https://docs.onre.finance/technical-resources/token-configuration-and-reference.md). |
+| `onyc-onre` | $254.5M | $261.5M | 222,410,362.03 on Solana and Ethereum, two separate issues. |
 
-Six coins leave out stock held by the issuer or the protocol where public evidence identifies the wallet (same ruling, and DEC-20261224-3 for the last two; read 2026-12-24 14:21 to 15:59 UTC). Evidence: plan comments.
+Six coins leave out stock held by the issuer or the protocol where public evidence identifies the wallet (same ruling, DEC-20261224-3 for the last two; read 2026-12-24, 14:21 to 15:59 UTC). Evidence: plan comments.
 
 | Coin | Before | After | Left out, and what stays counted |
 | --- | ---: | ---: | --- |
@@ -95,7 +95,7 @@ Six coins leave out stock held by the issuer or the protocol where public eviden
 | `lisusd-lista` | $54.2M | $45.0M | 7,228,018.55 in the USDT PSM and 2,071,405.94 unlent in Lista Lending (BSC block 141236903). Lista's own vault supplies them. |
 | `apxusd-apyx` | $252.8M | $201.1M | Apyx's Safe on Ethereum (47,044,357.34), Base (4,121,988.65), BNB Chain (1,421,656.77) and Monad (100), and its Solana vault (329,118.72). Pool positions stay. |
 | `ggbr-goldfish-gold` | $75.1M | $66.0M | The treasury (4,497,292.89) and the loss reserve (2,500,000). 18,001,683.90 GGBR stay. |
-| `idrx-idrx` | $1.00M | $1.11M | The issuer's minter Safe `0x74fc...cdd2` on six chains (about 13.63 billion). 20,563,863,278 IDRX stay on nine chains, 77,853,244.27 of them on the retired Solana mint that IDRX still redeems. |
+| `idrx-idrx` | $1.00M | $1.11M | The issuer's minter Safe on six chains (13.63 billion). 20,563,863,278 stay, 77,853,244.27 of them on the retired Solana mint that IDRX still redeems. |
 
 Not changed: MYRC and USDQ (no public evidence names the wallets) and MUSD (its Stability Pool deposit needs another contract call).
 
