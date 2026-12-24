@@ -30,19 +30,6 @@ export const RESERVE_FEED_REVIEWS: readonly ReserveFeedReview[] = [
     reviewedAt: Date.UTC(2026, 11, 16, 17, 11) / 1000,
     expiresAt: Date.UTC(2026, 11, 30, 17, 11) / 1000,
   },
-  {
-    stablecoinId: "reusd-re-protocol",
-    adapterKey: "re-metrics",
-    failureCategory: "upstream-http",
-    warningCodes: [],
-    errorPrefix: null,
-    errorClass: "http-429",
-    owner: "ops",
-    reason: "Reviewed 2026-12-16 22:35 UTC: after 41 consecutive Worker failures returning HTTP 429 on https://app.re.xyz/metrics (upstream-http, no warnings), an independent external read on 2026-12-16 reproduced the same HTTP 429 Vercel Security Checkpoint. Acknowledge only this primary-endpoint 429 class while pursuing issuer-supported access; stored snapshots, clocks, quarantine, redemption-capacity handling, and scoring are unchanged. Another status, endpoint, or warning requires a new review.",
-    sources: [{ url: "https://app.re.xyz/metrics", evidenceDate: "2026-12-16" }],
-    reviewedAt: Date.UTC(2026, 11, 16, 22, 35) / 1000,
-    expiresAt: Date.UTC(2026, 11, 30, 22, 35) / 1000,
-  },
 ];
 
 export function resolveReserveFeedReviews(

@@ -2816,10 +2816,11 @@ const ADAPTER_DECLARATIONS = {
     HTTP_DISCLOSURE_ATTESTATION_V1,
   ),
   "re-metrics": declareAdapter(noParamsSchema, HTTP_DASHBOARD_COLLATERAL_V1, {
-    primaryInputKinds: ["http-html"],
-    configValidation: configPolicy(["collateral-mix"], [3]),
-    redemptionTelemetry: DIRECT_CAPACITY_TELEMETRY,
-    validation: DASHBOARD_VALIDATION,
+    primaryInputKinds: ["onchain-evm"],
+    // V4 reads the documented wallets and the attested off-chain feed on chain.
+    configValidation: configPolicy(["collateral-mix"], [4]),
+    redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
+    validation: DASHBOARD_VERIFIED_VALIDATION,
   }),
   "resupply-pairs": declareAdapter(resupplyPairsParamsSchema, ONCHAIN_DYNAMIC_MIX_DIRECT_CAPACITY_V1),
   "reserve-protocol-dtf": declareAdapter(reserveProtocolDtfParamsSchema, ONCHAIN_DYNAMIC_MIX_DIRECT_CAPACITY_V1, {

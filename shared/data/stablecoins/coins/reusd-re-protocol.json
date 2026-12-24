@@ -159,17 +159,18 @@
   "governanceQuality": "multisig",
   "liveReservesConfig": {
     "adapter": "re-metrics",
-    "version": 3,
+    "version": 4,
     "semantics": "collateral-mix",
     "breakerScope": "reusd-re-protocol",
     "display": {
-      "url": "https://app.re.xyz/metrics",
-      "label": "Re Metrics"
+      "url": "https://docs.re.xyz/protocol/smart-contract-addresses",
+      "label": "Re reserve wallets and attested feed"
     },
     "inputs": {
       "primary": {
-        "kind": "http-html",
-        "url": "https://app.re.xyz/metrics"
+        "kind": "onchain-evm",
+        "chain": "ethereum",
+        "rpcMode": "public-rpc"
       }
     }
   },

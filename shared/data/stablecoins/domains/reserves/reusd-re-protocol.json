@@ -4,7 +4,7 @@
     {
       "sourceKey": "re-metrics:offchain-capital",
       "name": "Off-chain insurance / reinsurance capital",
-      "pct": 73.19629258134749,
+      "pct": 82.27,
       "risk": "medium",
       "assetClass": "private-credit",
       "issuerOrObligor": "Re Protocol partner reinsurers and Regulation 114 trust counterparties",
@@ -21,7 +21,7 @@
     {
       "sourceKey": "re-metrics:token:susde",
       "name": "sUSDe (delta-neutral ETH basis)",
-      "pct": 25.94413152482149,
+      "pct": 16.78,
       "risk": "high",
       "assetClass": "hedged-crypto",
       "issuerOrObligor": "Ethena Labs and hedge counterparties",
@@ -36,23 +36,9 @@
       "liquidityHorizon": "seven-days"
     },
     {
-      "sourceKey": "re-metrics:token:usdc",
-      "name": "USDC reserves",
-      "pct": 4.863820759945485e-7,
-      "risk": "low",
-      "assetClass": "stablecoin",
-      "issuerOrObligor": "Circle Internet Financial",
-      "riskFactors": [
-        "counterparty",
-        "custody",
-        "liquidity"
-      ],
-      "liquidityHorizon": "immediate"
-    },
-    {
       "sourceKey": "re-metrics:token:reusd/susde",
       "name": "reUSD / sUSDe LP position",
-      "pct": 0.5771592938355871,
+      "pct": 0.56,
       "risk": "high",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Re Protocol and Ethena liquidity contracts",
@@ -66,12 +52,12 @@
       "liquidityHorizon": "one-day"
     },
     {
-      "sourceKey": "re-metrics:token:usdt",
-      "name": "USDT reserves",
-      "pct": 0.0019469496574164864,
+      "sourceKey": "re-metrics:token:usdc",
+      "name": "USDC reserves",
+      "pct": 0.27,
       "risk": "low",
       "assetClass": "stablecoin",
-      "issuerOrObligor": "Tether Holdings",
+      "issuerOrObligor": "Circle Internet Financial",
       "riskFactors": [
         "counterparty",
         "custody",
@@ -82,7 +68,7 @@
     {
       "sourceKey": "re-metrics:token:usde",
       "name": "USDe (delta-neutral ETH basis)",
-      "pct": 0.28046835506180284,
+      "pct": 0.11,
       "risk": "high",
       "assetClass": "hedged-crypto",
       "issuerOrObligor": "Ethena Labs and hedge counterparties",
@@ -97,28 +83,32 @@
       "liquidityHorizon": "one-day"
     },
     {
-      "sourceKey": "re-metrics:token:susds",
-      "name": "sUSDS (Sky savings USDS)",
-      "pct": 8.088941408180163e-7,
+      "sourceKey": "re-metrics:token:usdt",
+      "name": "USDT reserves",
+      "pct": 0.01,
       "risk": "low",
-      "assetClass": "protocol-position",
-      "issuerOrObligor": "Sky savings protocol",
-      "riskFactors": ["counterparty", "smart-contract", "liquidity"],
-      "liquidityHorizon": "one-day"
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "Tether Holdings",
+      "riskFactors": [
+        "counterparty",
+        "custody",
+        "liquidity"
+      ],
+      "liquidityHorizon": "immediate"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-03",
-    "reviewer": "Dependency map WS1.B3 publication-gate review; Unknown wave W1R30 sUSDS liquidity classification",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Issue 2816 live-reader review (on-chain book)",
     "confidence": "manual-review",
     "sources": [
       {
-        "label": "Re Protocol live metrics",
-        "url": "https://app.re.xyz/metrics"
+        "label": "Re Protocol smart contract addresses: reserve, custody and redemption wallets",
+        "url": "https://docs.re.xyz/protocol/smart-contract-addresses.md"
       },
       {
-        "label": "Re Protocol transparency",
-        "url": "https://app.re.xyz/transparency"
+        "label": "Re Offchain Reserves feed on Avalanche, attested daily by The Network Firm",
+        "url": "https://snowtrace.io/address/0xc79a363a3f849d8b3F6A1932f748eA9d4fB2f607"
       },
       {
         "label": "Re Protocol About reUSD",
@@ -129,21 +119,13 @@
         "url": "https://docs.re.xyz/products/about-reusde.md"
       },
       {
-        "label": "Sky sUSDS withdrawal entitlement: position redeemable to USDS at any time",
-        "url": "https://sky.money/susds"
-      },
-      {
-        "label": "Sky developer sUSDS ERC-4626 withdrawal mechanism",
-        "url": "https://developers.skyeco.com/protocol/tokens/susds/"
-      },
-      {
         "label": "Historical TNF assets-only AUP, period 2025-10-31, signed 2025-12-17; excludes reUSD/reUSDe backing and does not attest this live composition",
         "url": "https://storage.googleapis.com/foundation-files/AUP-Report-2025.pdf"
       }
     ],
-    "rationale": "The current issuer metrics payload includes byAsset.reusd and byAsset.reusde on-chain numerators, but publishes offchain_capital as a protocol aggregate. It does not supply the attributable off-chain denominator and quantified tranche waterfall needed to turn these numerators into reUSD backing percentages. The measured protocol-pooled composition is retained as unlinked context. Every token link is withheld, including sUSDe (NC-116), so a reviewed overlay cannot turn protocol percentages into tranche dependencies. On 2026-10-03 only sUSDS liquidity metadata was newly researched: Sky documents fee-free ERC-4626 withdrawal to USDS at any time with no lockup, supporting the conservative one-day realization class, not guaranteed fiat settlement. No weights, composition clock or tranche attribution were refreshed.",
-    "compositionBasis": "Protocol-pooled Re Metrics embedded payload captured 2026-09-30, normalized without rounding. These percentages describe protocol holdings, not attributable reUSD tranche backing.",
-    "compositionAsOf": "2026-09-30",
+    "rationale": "The book now comes from the chain instead of the issuer metrics page, which refuses automated reads. It adds the off-chain capital that The Network Firm attests daily in an Avalanche feed to the token balances of every reserve, custody and redemption wallet in the issuer's address list on Ethereum, Base, Arbitrum and Avalanche. The issuer page showed its redemption vault and reserve wallet apart from its composition. This book includes them. The wallets back reUSD and reUSDe together, and no source splits the off-chain capital or the order of losses between the two tokens. Every token link is therefore withheld, including sUSDe (NC-116), so a protocol percentage cannot pass as reUSD backing.",
+    "compositionBasis": "Protocol-pooled book at Ethereum block 26699716, Base block 74593319, Arbitrum block 536259850 and Avalanche block 103967814 on 2026-12-24, with off-chain capital of $216,715,571 attested on 2026-12-23. Wallet balances were read from two RPC operators. Total $263.4M. These percentages describe protocol holdings, not attributable reUSD tranche backing.",
+    "compositionAsOf": "2026-12-23",
     "scope": "classification-only",
     "knownUnknownExposure": "The full protocol-pooled composition has unresolved reUSD attribution. Token-specific on-chain numerators alone do not establish an off-chain denominator or tranche loss allocation.",
     "knownUnknownExposurePct": 100,
@@ -151,55 +133,47 @@
       {
         "reserveIndex": 0,
         "reserveName": "Off-chain insurance / reinsurance capital",
-        "pct": 73.19629258134749,
+        "pct": 82.27,
         "disposition": "insufficient-evidence",
         "rationale": "Pooled off-chain capital has no attributable reUSD denominator or tranche waterfall."
       },
       {
         "reserveIndex": 1,
         "reserveName": "sUSDe (delta-neutral ETH basis)",
-        "pct": 25.94413152482149,
+        "pct": 16.78,
         "disposition": "insufficient-evidence",
         "candidateCoinIds": ["susde-ethena"],
         "rationale": "Held sUSDe identity is known, but the pooled percentage is not verified reUSD tranche backing. NC-116 is withheld pending an attributable off-chain denominator and tranche waterfall."
       },
       {
         "reserveIndex": 2,
+        "reserveName": "reUSD / sUSDe LP position",
+        "pct": 0.56,
+        "disposition": "insufficient-evidence",
+        "rationale": "Protocol-pooled LP holding lacks a reUSD-attributable denominator and tranche waterfall. Most of the pool is reUSD itself, so this row is not independent backing."
+      },
+      {
+        "reserveIndex": 3,
         "reserveName": "USDC reserves",
-        "pct": 4.863820759945485e-7,
+        "pct": 0.27,
         "disposition": "insufficient-evidence",
         "candidateCoinIds": ["usdc-circle"],
         "rationale": "Protocol-pooled token holding lacks a reUSD-attributable denominator and tranche waterfall."
       },
       {
-        "reserveIndex": 3,
-        "reserveName": "reUSD / sUSDe LP position",
-        "pct": 0.5771592938355871,
-        "disposition": "insufficient-evidence",
-        "rationale": "Protocol-pooled LP holding lacks a reUSD-attributable denominator, constituent split and tranche waterfall."
-      },
-      {
         "reserveIndex": 4,
-        "reserveName": "USDT reserves",
-        "pct": 0.0019469496574164864,
-        "disposition": "insufficient-evidence",
-        "candidateCoinIds": ["usdt-tether"],
-        "rationale": "Protocol-pooled token holding lacks a reUSD-attributable denominator and tranche waterfall."
-      },
-      {
-        "reserveIndex": 5,
         "reserveName": "USDe (delta-neutral ETH basis)",
-        "pct": 0.28046835506180284,
+        "pct": 0.11,
         "disposition": "insufficient-evidence",
         "candidateCoinIds": ["usde-ethena"],
         "rationale": "Protocol-pooled token holding lacks a reUSD-attributable denominator and tranche waterfall."
       },
       {
-        "reserveIndex": 6,
-        "reserveName": "sUSDS (Sky savings USDS)",
-        "pct": 8.088941408180163e-7,
+        "reserveIndex": 5,
+        "reserveName": "USDT reserves",
+        "pct": 0.01,
         "disposition": "insufficient-evidence",
-        "candidateCoinIds": ["susds-sky"],
+        "candidateCoinIds": ["usdt-tether"],
         "rationale": "Protocol-pooled token holding lacks a reUSD-attributable denominator and tranche waterfall."
       }
     ]
