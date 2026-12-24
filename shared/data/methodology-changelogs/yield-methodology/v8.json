@@ -1,5 +1,20 @@
 [
   {
+    "version": "8.75",
+    "title": "The Canadian reference rate follows the daily Bank Rate",
+    "date": "2026-12-24",
+    "effectiveAt": 1798155000,
+    "summary": "The Canadian rate on the yield page now comes from the daily series of the Bank of Canada. The monthly series was one step behind, so the page showed 2.75% although the Bank Rate has been 3.00% since December 10.",
+    "impact": [
+      "A Canadian rate older than eight days is no longer used; the limit was 45 days. No coin's yield or score uses this rate today.",
+      "The JLTXX row stays usable for six days instead of five and counts as aging after 84 hours instead of 72, which covers long holiday weekends.",
+      "roxUSDCy is added with the rate of its own vault on Ethereum.",
+      "Six groups of excluded yield sources were checked again on December 24 and stay excluded."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "8.74",
     "title": "TVL covers the whole coin when the coin itself earns the yield",
     "date": "2026-12-24",

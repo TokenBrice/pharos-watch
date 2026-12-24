@@ -1,5 +1,24 @@
 [
   {
+    "version": "7.70",
+    "title": "Supply is counted on every chain and without coins the issuer still holds",
+    "date": "2026-12-24",
+    "effectiveAt": 1798155000,
+    "summary": "The counted supply of 33 coins changes. It is read from the coin's own contracts on more chains, or it leaves out coins that the issuer or the protocol still holds. Each change is dated. Comparisons across that date are withheld, so it does not look like growth or a loss.",
+    "impact": [
+      "Coins that never reached holders no longer count: USDon goes from $84.3M to $20.1M, apxUSD from $252.8M to $201.1M, GGBR from $75.1M to $66.0M, lisUSD from $54.2M to $45.0M, MYRC from about $1.52M to $0.54M and MONEY from $13.9M to about $53,000.",
+      "Supply read from the coins' own contracts: thBILL goes from $117.4M to $43.3M, BRZ from $48.3M to $13.4M, XAUm from $63.5M to $64.8M, KGST from $8.62M to $9.31M, USDrf from $5.08M to $6.61M, XMD from about $0.81M to $2.07M and IDRX from $1.00M to $1.11M. frxUSD gains 3.8% on Somnia, wARS 6.6% on HyperEVM and Arc, and USDm (Mento) 0.9% on Polygon. cUSD (Cap) no longer counts its copies on MegaETH and Tempo twice.",
+      "Solayer sUSD is counted at the dollar amount its wind-down pays, about $624,000 instead of $714,000.",
+      "Supply changes over 1, 7 and 30 days are withheld when the way of counting changed at any moment in between, not only at the two ends.",
+      "A sudden drop on one chain is accepted when that chain itself confirms the new figure in the same run.",
+      "iUSD (Initia) no longer copies the USDC price. It shows no price until it has a market quote of its own.",
+      "sAID has a price and supply again. It uses DefiLlama's quote for its contract, because CoinGecko removed the coin.",
+      "The JLTXX price stays usable for six days instead of five, which covers long holiday weekends. A coin with several vaults is priced only from the vault its price source quotes."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.69",
     "title": "Solayer sUSD is priced at the fixed amount holders are paid",
     "date": "2026-12-24",

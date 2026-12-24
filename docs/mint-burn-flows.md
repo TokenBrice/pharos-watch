@@ -29,15 +29,13 @@ Mint and burn events measure token creation and destruction, not investor intent
 
 ## Methodology Versioning
 
-In v6.54 Ethereum DAI admits adjacent immutable `DaiJoin` (`0x9759a6ac90977b93b58547b4a71c78317f391a28`) `LogNote` `join(address,uint256)` burn receipts, and `source-only` `paired-supply-zero-transfers-v1` negative residuals run an exact complementary check (`M − Z_proven − Δ = 0`) after receipt admission to certify unproven zero-transfers as `range-proven-false-zero-transfer` with zero tolerance and unchanged scan fingerprints.
+Disabled contracts may keep reviewed supply laws for offline audits without entering scans, flow totals or FTQ; pausing an enabled feed grants no such exception.
 
-In v6.53 disabled contracts may keep reviewed supply laws for offline audits without entering scans, flow totals or FTQ; temporarily pausing an enabled feed does not grant this exception.
-
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-mint-burn-flow -->`v6.54`<!-- GENERATED-END: methodology-version-mint-burn-flow -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-mint-burn-flow -->`v6.55`<!-- GENERATED-END: methodology-version-mint-burn-flow -->
 - **Public changelog page:** `/methodology/mint-burn-flow-changelog/`
 - **Structured changelog:** `shared/data/methodology-changelogs/mint-burn-flow/`
 
-The [public changelog](https://pharos.watch/methodology/mint-burn-flow-changelog/) owns releases and activation records. Current semantics are defined below: closed-hour windows, event-time valuation, verified bridge exclusions and one-sided partial-net bounds. Fixed-clock input/output comparison and owner review of changed outcomes, fresh admitted producer observations and separate production resource evidence are release prerequisites, not claims of completed repair or health. Replay cannot reconstruct pruned event evidence or automatically repair overadvanced historical cursors.
+The [public changelog](https://pharos.watch/methodology/mint-burn-flow-changelog/) owns releases and activation records. Current semantics are defined below. Fixed-clock input/output comparison and owner review of changed outcomes, fresh admitted producer observations and separate production resource evidence are release prerequisites, not claims of completed repair or health. Replay cannot reconstruct pruned event evidence or automatically repair overadvanced historical cursors.
 
 ---
 

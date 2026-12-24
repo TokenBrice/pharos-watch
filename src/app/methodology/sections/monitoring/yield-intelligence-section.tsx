@@ -300,7 +300,7 @@ export function YieldIntelligenceMethodologySection() {
                     snapshots and <code>rate-derived</code> rows wait 36 hours
                     for the daily benchmark producer. Each source class also emits a midpoint <code>aging</code>{" "}
                     warning (27h price-derived, 30h rate-derived) once an observation misses its refresh slot but has not
-                    reached the stale bound. Ordinary exchange-rate anchors expire after 14 days; price-derived and
+                    reached the stale bound. The JLTXX row ages after 84 hours and expires after six days. Ordinary exchange-rate anchors expire after 14 days; price-derived and
                     slow NAV anchors remain valid through their configured 45-day comparison window.
                   </p>
                   <p>

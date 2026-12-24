@@ -54,6 +54,11 @@ export function LiquidityOverview() {
           zero capacity. Carried spots cannot manufacture current output value.
         </p>
         <p>
+          Liquidity v7.71 keeps the last measured exit of a pool for up to three hours when an hourly check does not
+          reach that pool. It counts only while the pool&apos;s size is within 20% and both token prices are within 2%
+          of the measured values. Liquidity scores do not change; the Safety Score uses the exit.
+        </p>
+        <p>
           Liquidity v7.68 values pools at prices their own source did not supply. Direct-API pools and large CoinGecko
           onchain pools count for no more than their balances are worth at Pharos prices for tracked coins and
           DefiLlama prices for other tokens, and a token without one adds at most the value of the priced side. For a

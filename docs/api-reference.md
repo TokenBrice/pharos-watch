@@ -762,8 +762,8 @@ Normalized issuer freeze, unfreeze, blacklist, and destruction events with optio
 
 ```json
 {
-  "currentVersion": "4.71",
-  "currentVersionLabel": "v4.71"
+  "currentVersion": "4.72",
+  "currentVersionLabel": "v4.72"
 }
 ```
 
@@ -1113,10 +1113,10 @@ Modeled issuer/protocol redemption routes and effective-exit scoring for configu
 {
   "coins": {},
   "methodology": {
-    "version": "4.70",
-    "versionLabel": "v4.70",
-    "currentVersion": "4.70",
-    "currentVersionLabel": "v4.70",
+    "version": "4.71",
+    "versionLabel": "v4.71",
+    "currentVersion": "4.71",
+    "currentVersionLabel": "v4.71",
     "changelogPath": "/methodology/redemption-backstop-changelog/",
     "asOf": 0,
     "isCurrent": true,
@@ -1174,8 +1174,8 @@ Yield-bearing stablecoin rankings with safety, benchmark-aware context, and opti
 
 ```json
 {
-  "currentVersion": "8.74",
-  "methodologyVersion": "10.70"
+  "currentVersion": "8.75",
+  "methodologyVersion": "10.71"
 }
 ```
 
@@ -1193,7 +1193,7 @@ Machine-readable source-list manifest for every yield-bearing asset, including a
 
 ```json
 {
-  "methodologyVersion": "8.74"
+  "methodologyVersion": "8.75"
 }
 ```
 
@@ -1211,8 +1211,8 @@ Historical yield observations for a stablecoin, with optional publication/source
 
 ```json
 {
-  "currentVersion": "8.74",
-  "methodologyVersion": "8.74"
+  "currentVersion": "8.75",
+  "methodologyVersion": "8.75"
 }
 ```
 

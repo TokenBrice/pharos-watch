@@ -1,5 +1,18 @@
 [
   {
+    "version": "4.72",
+    "title": "FDUSD recovered from frozen accounts is recorded",
+    "date": "2026-12-24",
+    "effectiveAt": 1798155000,
+    "summary": "Since December 17, the owner of FDUSD on Ethereum and BNB Chain can move the balance of a frozen account to its own address. FreezeWatch now records such a recovery with its amount.",
+    "impact": [
+      "The frozen account loses the coins, so the event is listed as a destruction. The total supply of FDUSD does not change. FDUSD on Arbitrum still runs the earlier contract without this function.",
+      "The records of FDUSD, EURCV and USDCV name their upgraded contracts."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "4.71",
     "title": "Read the last day of the event index again on every scan",
     "date": "2026-12-23",

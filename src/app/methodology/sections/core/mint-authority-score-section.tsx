@@ -15,7 +15,7 @@ export function MintAuthorityScoreMethodologySection() {
       versionBadge={{ label: MINT_AUTHORITY_METHODOLOGY_VERSION_LABEL }}
       liveHref="/safety-scores/"
       liveLabel="Safety Scores"
-      versionNote="The standalone lane is closed. Current economic-authority rules are versioned in the Safety Score changelog; this badge marks the terminal Mint Authority release."
+      versionNote="There is no separate score. Current economic-authority rules are versioned in the Safety Score changelog; this badge marks the latest change to the shared rules for mint control."
     >
       <p>{markdownParagraphs[0]}</p>
       <MethodologyFacts

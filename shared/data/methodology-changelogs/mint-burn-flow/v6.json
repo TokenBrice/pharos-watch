@@ -1,5 +1,18 @@
 [
   {
+    "version": "6.55",
+    "title": "apxUSD that moves through the issuer's own wallet no longer counts as a flow",
+    "date": "2026-12-24",
+    "effectiveAt": 1798155000,
+    "summary": "Apyx creates apxUSD in its own wallet on Ethereum and destroys it there. Those coins do not reach or leave a holder, so they no longer count as mints or burns.",
+    "impact": [
+      "The events stay visible in the event list. They leave the net flow and pressure score of apxUSD, and the totals and the Bank Run Gauge that use them.",
+      "Stored history is corrected by one replay after the release. Until then, earlier days still include these movements."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "6.54",
     "title": "DAI DaiJoin receipt proof and complementary false zero-transfer exclusion",
     "date": "2026-12-22",

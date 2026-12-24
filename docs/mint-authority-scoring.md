@@ -223,7 +223,7 @@ The short historical landing below describes only the retired standalone engine.
 
 ## Methodology Versioning
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-mint-authority -->`v1.3`<!-- GENERATED-END: methodology-version-mint-authority --> (terminal — lane closed)
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-mint-authority -->`v1.4`<!-- GENERATED-END: methodology-version-mint-authority --> (no separate score; entries after `v1.3` record changes to the shared control rules)
 - **Runtime/version source:** `shared/lib/methodology-versions/mint-authority.ts`
 - **Structured changelog:** `shared/data/methodology-changelogs/mint-authority/`
 - **Scoring source:** none — the retired engine module was deleted with the lane; the live mint component lives in `shared/lib/safety-score-v9/control.ts`
@@ -268,4 +268,4 @@ When adding or updating `mintAuthority` metadata:
 3. Use the advisory audits for review breadth and ownership: `npm run audit:mint-authority-review` for the curated review backlog (add `-- --live` for the advisory cited-source probe, or `-- --json --report agents/mint-authority-review/audit.json` for saved JSON), and `npm run audit:mint-bridge-ownership` for authored mint/bridge domain ownership. Neither gates a merge; see [Curation Audits](./scripts.md#curation-audits).
 4. Regenerate stablecoin projections and run metadata checks.
 5. Run focused scoring and surface tests when score-affecting fields change.
-6. For live mint scoring or display changes, update this contract, the overall [Report Cards](./report-cards.md) contract where affected, `/methodology`, route docs, and the Safety Score structured changelog when methodology changes. The Mint Authority `v1.3` lane and its historical formulas remain terminal.
+6. For live mint scoring or display changes, update this contract, the overall [Report Cards](./report-cards.md) contract where affected, `/methodology`, route docs, and the Safety Score structured changelog when methodology changes. A changed shared control rule also gets a Mint Authority entry; the standalone score and its formulas stay retired.

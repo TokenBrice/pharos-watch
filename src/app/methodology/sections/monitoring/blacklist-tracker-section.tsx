@@ -84,7 +84,9 @@ export function BlacklistTrackerMethodologySection() {
           untouched. Emitted destroy amounts retain their unambiguous receipt proof, and current-balance
           snapshots remain independent. For Ethereum PAXG and USDP, a <code>FrozenAddressWiped</code>{" "}
           amount requires matching <code>SupplyDecreased</code> and zero-address transfer logs immediately
-          after the wipe in the same receipt, both agreeing on the wiped account and raw amount.
+          after the wipe in the same receipt, both agreeing on the wiped account and raw amount. Since December 17,
+          2026, the owner of FDUSD on Ethereum and BNB Chain can move the balance of a frozen account to its own
+          address. FreezeWatch records this as a destruction with its emitted amount; total supply does not change.
         </p>
         <p>
           Public frozen totals are last-known successful freeze-ledger snapshots rather than live balance guarantees.

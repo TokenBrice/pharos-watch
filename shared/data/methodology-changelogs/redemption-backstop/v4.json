@@ -1,5 +1,22 @@
 [
   {
+    "version": "4.71",
+    "title": "More redemption exits are measured on chain",
+    "date": "2026-12-24",
+    "effectiveAt": 1798155000,
+    "summary": "More redemption routes now show an amount read from the chain instead of an unknown amount or a fixed share of supply. Several fees and waiting times also follow the current contracts and terms. Weights and score ladders do not change.",
+    "impact": [
+      "KRWQ, pUSD, USDnr, USDon, reUSD, MAI, USDh, ONyc and mF-ONE have a measured exit. A MAI redemption takes three days and costs 0.3%, at least $1. JupUSD uses the USDC in its program instead of a fixed 4% of supply.",
+      "sYUSD is scored on its instant exit with a 0.50% fee instead of the seven-day exit. sUSDe counts as a direct redemption while its waiting time is zero; if a waiting time returns, the lower limit for queues applies again.",
+      "iUSD (infiniFi) counts only cash that its redemption contract can withdraw. MUSD (Mezo) can only be redeemed against open loans, about 2,971 MUSD on December 24.",
+      "EURm also counts its second pool on Celo and uses the higher of the two pool fees, 0.50%. GBPm now keeps its measured amount while the foreign exchange market is closed and pays when it opens again.",
+      "fxUSD shows its redemption as paused while the protocol's own price rule blocks it.",
+      "The published fees of six issuer routes are corrected, among them CETES (up to 0.20% to dollars), JAAA and AUDF (no fee)."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "4.70",
     "title": "Keep excluded ERC-4626 wallet cash out of finalized capacity and enroll yvUSD",
     "date": "2026-12-21",
