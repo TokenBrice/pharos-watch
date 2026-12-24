@@ -177,6 +177,23 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     reviewedAt: Date.UTC(2026, 11, 18, 7, 10) / 1000,
     expiresAt: Date.UTC(2027, 0, 2, 7, 10) / 1000,
   },
+  {
+    stablecoinId: "iusd-initia",
+    owner: "ops",
+    reason:
+      "Reviewed 2026-12-24 10:50 UTC. Pharos stops copying USDC's price to iUSD because the vault behind it was drained. Two Initia nodes still report halt block 24,692,814 (2026-12-16T12:56:45Z) as the latest block, where the vault held 589.999349 USDC.inj against 1,449,615.039066 iUSD. No iUSD trade can settle while the chain is halted. CoinGecko's $1.45 is frozen at 2026-12-17T20:51:09Z and its only ticker is marked stale and anomalous. DefiLlama's contract quote kept moving after the halt, so it does not come from iUSD trades and is excluded. Ops rechecks the chain, the vault and the markets by expiry (#2815).",
+    sources: [
+      "https://initia-rpc.polkachu.com/status",
+      "https://rpc.initia.xyz/status",
+      "https://api.coingecko.com/api/v3/simple/price?ids=iusd-2&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
+      "https://api.coingecko.com/api/v3/coins/iusd-2/tickers",
+      "https://coins.llama.fi/prices/current/initia:0x6c69733a9e722f3660afb524f89fce957801fa7e4408b8ef8fe89db9627b570e",
+      "https://x.com/initia/status/2133209890445463918",
+      "https://github.com/TokenBrice/pharos-watch/issues/2815",
+    ],
+    reviewedAt: Date.UTC(2026, 11, 24, 10, 50) / 1000,
+    expiresAt: Date.UTC(2027, 0, 8, 10, 50) / 1000,
+  },
 ];
 
 /** Standing source-calendar review, separate from temporary gap acknowledgements.

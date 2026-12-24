@@ -52,7 +52,7 @@
     ]
   },
   "collateral": "An exploit on December 16, 2026 moved 1,449,025 USDC.inj out of the iUSD vault at Initia block 24,692,571. At the halt block 24,692,814, the vault held 590 USDC.inj against 1,449,615 iUSD outstanding, about 0.04% coverage. USDC.inj represents Circle USDC bridged from Injective over IBC channel-113.",
-  "pegMechanism": "The vault is designed to exchange iUSD and USDC.inj one for one. Minting and redemption require Initia to process transactions. The USDC price shown for iUSD cannot confirm vault balances or whether holders can redeem.",
+  "pegMechanism": "The vault is designed to exchange iUSD and USDC.inj one for one. Minting and redemption require Initia to process transactions. Pharos shows no price for iUSD because the token has no current market quote, and the USDC price would hide the loss in the vault.",
   "mechanismArchetype": "fiat-cash",
   "implementationLaunchDate": "2026-01-19",
   "mechanismArchetypeReview": {

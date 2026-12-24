@@ -359,7 +359,7 @@ Astherus subtracts unvested backing and emits no capacity; unpaused balance alon
 
 1. Two independently operated `interwoven-1` nodes show advancing blocks and agree on a fresh finalized height and block hash. Record the operators, height, hash and block time.
 2. Pin both nodes to that block and confirm each response height. Compare raw USDC.inj and legacy AUSD0 vault balances and iUSD bank supply across nodes. Require exact agreement on each amount, zero legacy balance and reconciliation of USDC.inj against outstanding iUSD. Supply agreement alone cannot establish backing.
-3. Confirm a fresh, clean `sync-live-reserves` success after the restart with the current binding and an admitted snapshot. A retained `live-stale` result, a status page or the inherited USDC price cannot clear the warning. Verify redemption separately.
+3. Confirm a fresh, clean `sync-live-reserves` success after the restart with the current binding and an admitted snapshot. A retained `live-stale` result, a status page or a USDC price cannot clear the warning. Verify redemption separately.
 
 sBOLD requires readable collateral-health limits before live open attribution; unreadable health retains documented balance context but unknown route, while observed restrictions keep adverse on-chain status.
 

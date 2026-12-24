@@ -222,7 +222,7 @@ describe("runPostEnrichmentPricePipeline", () => {
       });
       expect(second.cachedFallbackCount).toBe(0);
       // Contract fills collapse related variants, even alongside undated list recoveries.
-      const assets = ["nusd-nexus", "usdu-usdu-finance", "usdc-circle", "iusd-initia"].map((id) =>
+      const assets = ["nusd-nexus", "usdu-usdu-finance", "usdc-circle", "usdcx-movement"].map((id) =>
         makeAsset({ id, pegType: "peggedUSD", price: null, priceSource: undefined, priceConfidence: null }));
       const list = (id: string, pegType = "peggedUSD", price = 0.999) => makeAsset({
         id, pegType, price, priceSource: "defillama", priceObservedAt: null, priceObservedAtMode: "unknown", priceSyncedAt: now,

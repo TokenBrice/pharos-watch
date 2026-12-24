@@ -26,7 +26,7 @@ The output is the cached `price`, `priceSource`, `priceConfidence`, `priceObserv
 
 When an asset still has no usable current price after validation and fallback recovery, Pharos keeps `price = null`, `priceConfidence = null`, and serializes `priceSource = "missing"` so the cache payload stays structurally valid while still making the missing-price state explicit.
 
-XO needs an independent price after its Solana mint authority changed. The historical M conversion no longer supplies a quote. Initia iUSD still uses the USDC pricing reference, which cannot establish reserve coverage or prove that a redemption will settle. The [supply pipeline](supply-snapshot.md#supply-pipeline) keeps the original time of an eligible native census separate from the price and publication clocks.
+XO needs an independent price after its Solana mint authority changed. The historical M conversion no longer supplies a quote. Since its December 16 vault drain, Initia iUSD has no price until its own market quote is admitted. The [supply pipeline](supply-snapshot.md#supply-pipeline) keeps the original time of an eligible native census separate from the price and publication clocks.
 
 The public methodology's compact overview and current source-admission exceptions share typed content with its Markdown export in `src/lib/methodology-content.ts`. HBD, SOFID, ticker-only evidence, quarantine and original-clock caveats remain in the technical disclosure; source tables, formulas and bounded supply gap-fill rules retain their existing sections. Dated release and acceptance evidence belongs to canonical Pricing history, not a second overview diary.
 
@@ -144,7 +144,7 @@ Broker sell quotes include spread. With a flat underlying FX rate and USDm at $1
 
 The DL coins API (`coins.llama.fi/prices/current/coingecko:{id}`) is excluded from primary consensus because it re-exports CoinGecko and cannot establish independent agreement. Exact contract-address queries remain eligible only for fallback enrichment.
 
-`DL_CONTRACT_QUOTE_EXCLUSIONS` in `worker/src/lib/defillama-contract-quote-exclusions.ts` blocks exact-contract lookups when DefiLlama maps a deployment to the wrong instrument. Missing-price enrichment and short-lived refresh skip excluded addresses and reject returned quotes. Historical mint/burn price repair skips the exact-contract chart (`repair:defillama-contract-chart-event-day`) but can still use CoinGecko and DefiLlama `coingecko:` charts. `reviewBy` records a manual recheck date. Entries remain active until removed. Remove the entry once the contract quote matches the intended instrument and differs from the misidentified one.
+`DL_CONTRACT_QUOTE_EXCLUSIONS` in `worker/src/lib/defillama-contract-quote-exclusions.ts` blocks exact-contract lookups when DefiLlama maps a deployment to the wrong instrument or quotes a token that cannot trade (Initia iUSD). Missing-price enrichment and short-lived refresh skip excluded addresses and reject returned quotes. Historical mint/burn price repair skips the exact-contract chart (`repair:defillama-contract-chart-event-day`) but can still use CoinGecko and DefiLlama `coingecko:` charts. `reviewBy` records a manual recheck date. Entries remain active until removed. Remove one once the contract quote matches the intended instrument.
 
 ## Consensus Rules
 
