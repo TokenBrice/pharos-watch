@@ -36,6 +36,8 @@ function observations(entries: Array<[string, number]>) {
   return new Map(entries.map(([id, currentDeviationBps]) => [id, { currentDeviationBps }]));
 }
 
+const depegRow = (stablecoinId: string, bps: number, startedAt: number) => ({ stablecoin_id: stablecoinId, peak_deviation_bps: bps, direction: "below" as const, started_at: startedAt });
+
 describe("buildRedemptionCurrentDepegObservationMap", () => {
   const now = 1_788_220_800;
 
@@ -248,8 +250,8 @@ describe("loadSevereActiveDepegAvailabilityMap", () => {
 
   it.each([true, false])("retains both incidents despite live-open evidence (own price known: %s)", async (known) => {
     const result = await incidentAvailability([
-      { stablecoin_id: "usds-sky", peak_deviation_bps: -3100, direction: "below", started_at: 1_000_000 },
-      { stablecoin_id: "susds-sky", peak_deviation_bps: -4200, direction: "below", started_at: 2_000_000 },
+      depegRow("usds-sky", -3100, 1_000_000),
+      depegRow("susds-sky", -4200, 2_000_000),
     ], known ? [["usds-sky", -3100], ["susds-sky", -4200]] : [["usds-sky", -3100]]);
     const variant = result.get("susds-sky")!;
     expect(variant).toMatchObject({
@@ -265,8 +267,8 @@ describe("loadSevereActiveDepegAvailabilityMap", () => {
 
   it("keeps severe own-asset verdict over uncertain output while still blocking live-open", async () => {
     const result = await incidentAvailability([
-      { stablecoin_id: "usds-sky", peak_deviation_bps: -3100, direction: "below", started_at: 1_000_000 },
-      { stablecoin_id: "susds-sky", peak_deviation_bps: -4200, direction: "below", started_at: 2_000_000 },
+      depegRow("usds-sky", -3100, 1_000_000),
+      depegRow("susds-sky", -4200, 2_000_000),
     ], [["susds-sky", -4200]]);
     const variant = result.get("susds-sky")!;
     expect(variant).toMatchObject({ routeStatus: "degraded", activeDepegBps: 4200, outputImpairedDependencyId: "usds-sky" });
@@ -290,15 +292,15 @@ describe("loadSevereActiveDepegAvailabilityMap", () => {
 
   it("does not treat a reserve-only asset as a reviewed payout dependency", async () => {
     const result = await incidentAvailability([
-      { stablecoin_id: "ausd-agora", peak_deviation_bps: -3600, direction: "below", started_at: 2_000_000 },
+      depegRow("ausd-agora", -3600, 2_000_000),
     ], [["ausd-agora", -3600]]);
     expect(result.has("cusd-celo")).toBe(false);
   });
 
   it("retains impaired basket identity without inventing reserve or equal payout shares", async () => {
     const result = await incidentAvailability([
-      { stablecoin_id: "usdc-circle", peak_deviation_bps: -3000, direction: "below", started_at: 3_000_000 },
-      { stablecoin_id: "usdt-tether", peak_deviation_bps: -2600, direction: "below", started_at: 3_100_000 },
+      depegRow("usdc-circle", -3000, 3_000_000),
+      depegRow("usdt-tether", -2600, 3_100_000),
     ], [["usdc-circle", -3000], ["usdt-tether", -2600]]);
     const cusd = result.get("cusd-celo");
     expect(cusd?.routeStatus).toBe("degraded");
@@ -312,7 +314,7 @@ describe("loadSevereActiveDepegAvailabilityMap", () => {
 
   it("ignores severe depegs of coins that are no configured route's output dependency", async () => {
     const result = await incidentAvailability([
-      { stablecoin_id: "not-a-tracked-dependency", peak_deviation_bps: -4000, direction: "below", started_at: 1_000_000 },
+      depegRow("not-a-tracked-dependency", -4000, 1_000_000),
     ], [["not-a-tracked-dependency", -4000]]);
 
     expect(result.get("not-a-tracked-dependency")?.routeStatus).toBe("degraded");
@@ -321,7 +323,7 @@ describe("loadSevereActiveDepegAvailabilityMap", () => {
 
   it("does not mistake a sole backing asset for the full reviewed basket payout", async () => {
     const result = await incidentAvailability([
-      { stablecoin_id: "usde-ethena", peak_deviation_bps: -2800, direction: "below", started_at: 3_000_000 },
+      depegRow("usde-ethena", -2800, 3_000_000),
     ], [["usde-ethena", -2800]]);
     const honey = result.get("honey-berachain");
     expect(honey?.routeStatus).toBe("degraded");

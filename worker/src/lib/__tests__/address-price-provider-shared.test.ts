@@ -19,6 +19,7 @@ import {
   fetchCurrentNativePegQuotes,
   getNativePegQueryCurrencies,
   normalizeSupportedPegCurrency,
+  type NativePegQuoteSession,
 } from "../native-peg-quotes";
 import type { PricingProviderAttemptDiagnostic } from "../pricing-provider-diagnostics";
 import { decodeNativeEventQuote, persistActiveNativeEventQuotes } from "../native-peg-quote-cache";
@@ -27,6 +28,8 @@ vi.mock("../fetch-retry", async (importOriginal) => ({
   ...await importOriginal<typeof FetchRetry>(),
   fetchWithRetry: vi.fn(),
 }));
+
+const fetchEurQuotes = (session: NativePegQuoteSession) => fetchCurrentNativePegQuotes(EUR_REQUESTS, undefined, undefined, undefined, session);
 
 describe("address-price provider shared contracts", () => {
   beforeEach(() => {
@@ -427,8 +430,8 @@ describe("native-peg quote session", () => {
     fetchWithRetryMock.mockResolvedValue(makeJsonResponse(EUR_PAYLOAD));
     const session = createNativePegQuoteSession();
 
-    const first = await fetchCurrentNativePegQuotes(EUR_REQUESTS, undefined, undefined, undefined, session);
-    const second = await fetchCurrentNativePegQuotes(EUR_REQUESTS, undefined, undefined, undefined, session);
+    const first = await fetchEurQuotes(session);
+    const second = await fetchEurQuotes(session);
 
     expect(fetchWithRetryMock).toHaveBeenCalledTimes(1);
     expect([...second.entries()]).toEqual([...first.entries()]);
@@ -440,8 +443,8 @@ describe("native-peg quote session", () => {
     const session = createNativePegQuoteSession();
 
     const [first, second] = await Promise.all([
-      fetchCurrentNativePegQuotes(EUR_REQUESTS, undefined, undefined, undefined, session),
-      fetchCurrentNativePegQuotes(EUR_REQUESTS, undefined, undefined, undefined, session),
+      fetchEurQuotes(session),
+      fetchEurQuotes(session),
     ]);
 
     expect(fetchWithRetryMock).toHaveBeenCalledTimes(1);
@@ -452,7 +455,7 @@ describe("native-peg quote session", () => {
     fetchWithRetryMock.mockResolvedValue(makeJsonResponse(EUR_PAYLOAD));
     const session = createNativePegQuoteSession();
 
-    await fetchCurrentNativePegQuotes(EUR_REQUESTS, undefined, undefined, undefined, session);
+    await fetchEurQuotes(session);
     const narrow = await fetchCurrentNativePegQuotes(
       [EUR_REQUESTS[1]],
       undefined,
@@ -474,7 +477,7 @@ describe("native-peg quote session", () => {
       }));
     const session = createNativePegQuoteSession();
 
-    await fetchCurrentNativePegQuotes(EUR_REQUESTS, undefined, undefined, undefined, session);
+    await fetchEurQuotes(session);
     const jpy = await fetchCurrentNativePegQuotes(
       [{ stablecoinId: "jpyc", geckoId: "jpy-coin", pegCurrency: "JPY" }],
       undefined,
@@ -496,7 +499,7 @@ describe("native-peg quote session", () => {
       }));
     const session = createNativePegQuoteSession();
 
-    await fetchCurrentNativePegQuotes(EUR_REQUESTS, undefined, undefined, undefined, session);
+    await fetchEurQuotes(session);
     const other = await fetchCurrentNativePegQuotes(
       [{ stablecoinId: "eure-monerium", geckoId: "monerium-eur-money", pegCurrency: "EUR" }],
       undefined,
@@ -515,8 +518,8 @@ describe("native-peg quote session", () => {
       .mockResolvedValueOnce(makeJsonResponse(EUR_PAYLOAD));
     const session = createNativePegQuoteSession();
 
-    const blocked = await fetchCurrentNativePegQuotes(EUR_REQUESTS, undefined, undefined, undefined, session);
-    const recovered = await fetchCurrentNativePegQuotes(EUR_REQUESTS, undefined, undefined, undefined, session);
+    const blocked = await fetchEurQuotes(session);
+    const recovered = await fetchEurQuotes(session);
 
     expect(fetchWithRetryMock).toHaveBeenCalledTimes(2);
     expect(blocked.size).toBe(0);
@@ -530,8 +533,8 @@ describe("native-peg quote session", () => {
     const session = createNativePegQuoteSession();
     vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    const failed = await fetchCurrentNativePegQuotes(EUR_REQUESTS, undefined, undefined, undefined, session);
-    const recovered = await fetchCurrentNativePegQuotes(EUR_REQUESTS, undefined, undefined, undefined, session);
+    const failed = await fetchEurQuotes(session);
+    const recovered = await fetchEurQuotes(session);
 
     expect(fetchWithRetryMock).toHaveBeenCalledTimes(2);
     expect(failed.size).toBe(0);

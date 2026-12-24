@@ -167,6 +167,8 @@ function acceptedBaseline(publication: SafetyScoreV9CurrentResponse, held = fals
   };
 }
 
+const restorePersistStore = () => mocks.persist.mockImplementation(store.persistSafetyScoreV9Publication);
+
 async function runDelayedPublication(opts: {
   latencyMs: number;
   buildMs: number;
@@ -221,7 +223,7 @@ async function runDelayedPublication(opts: {
     elapsedMs = opts.buildMs;
     return makeBuildResult(candidate);
   });
-  mocks.persist.mockImplementation(store.persistSafetyScoreV9Publication);
+  restorePersistStore();
   mocks.persistAttempt.mockImplementation(store.persistSafetyScoreV9PublicationAttempt);
   const clock = vi.spyOn(Date, "now").mockImplementation(() => start + elapsedMs);
   const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValueOnce(deadline.signal);
@@ -276,7 +278,7 @@ describe("Safety Score V9 publication runner", () => {
       eventCounts: Object.fromEntries(families.map((family) => [family, 0])), finding: "no-material-admin-event",
     });
     await persistLaneIncidentCertificates(db, [{ certificate, contributorControlIds: descriptor.contributorControlIds }], fixedInput.clockSec);
-    mocks.persist.mockImplementation(store.persistSafetyScoreV9Publication);
+    restorePersistStore();
     const result = await runSafetyScoreV9Publication({ db, fixedInput, fixedInputCacheValue: "exact-base" });
     expect(result.status).toBe("published");
     if (result.status !== "published") throw new Error("expected published");
@@ -397,7 +399,7 @@ describe("Safety Score V9 publication runner", () => {
   it("does not roll back accepted cards when the journal D1 read throws", async () => {
     const { sqlite, db } = fixtures.open();
     sqlite.exec("DROP TABLE safety_score_publication_journal");
-    mocks.persist.mockImplementation(store.persistSafetyScoreV9Publication);
+    restorePersistStore();
     const result = await runSafetyScoreV9Publication({ db, fixedInput, nowSec: fixedInput.clockSec });
     expect(result).toMatchObject({ status: "published", journal: { status: "failed", reason: "journal-write-failed", rows: 0 } });
     expect((await store.loadSafetyScoreV9Publication(db))?.publishedAtSec).toBe(fixedInput.clockSec);
@@ -414,7 +416,7 @@ describe("Safety Score V9 publication runner", () => {
     const put = vi.fn().mockResolvedValue({ key: "stored" });
     try {
       await store.persistSafetyScoreV9Publication(db, { ...currentInput(prior), publicationReplayCaptureValue: "prior-delta", publicationReplayBaseValue: "prior-base" });
-      mocks.persist.mockImplementation(store.persistSafetyScoreV9Publication);
+      restorePersistStore();
       const result = await runWithArchive(db, put, "current-base");
       expect(result).toMatchObject({ status: "published", captureArchive: { status: "skipped", reason: "accepted-replay-unavailable" } });
       expect(put).not.toHaveBeenCalled();
@@ -429,7 +431,7 @@ describe("Safety Score V9 publication runner", () => {
     const put = vi.fn().mockResolvedValue({ key: "stored" });
     if (failure === "upload") put.mockRejectedValue(new Error("R2 unavailable"));
     else sqlite.exec("DROP TABLE safety_score_capture_archive");
-    mocks.persist.mockImplementation(store.persistSafetyScoreV9Publication);
+    restorePersistStore();
     const result = await runWithArchive(db, put);
     expect(result).toMatchObject({ status: "published", captureArchive: { status: "failed", reason: failure === "upload" ? "capture-upload-failed" : "capture-index-write-failed" } });
     expect((await store.loadSafetyScoreV9Publication(db))?.publishedAtSec).toBe(fixedInput.clockSec);
@@ -440,7 +442,7 @@ describe("Safety Score V9 publication runner", () => {
   it.each(["held", "failed"] as const)("archives nothing when publication is %s", async (outcome) => {
     const { sqlite, db } = fixtures.open();
     const put = vi.fn().mockResolvedValue({ key: "stored" });
-    mocks.persist.mockImplementation(store.persistSafetyScoreV9Publication);
+    restorePersistStore();
     if (outcome === "held") mocks.assess.mockReturnValue({ decision: "hold", reasons: [{ code: "dex-stale" }], affectedAssetIds: [] });
     else mocks.persist.mockRejectedValue(new Error("canonical write failed"));
     const result = await runWithArchive(db, put);
@@ -453,7 +455,7 @@ describe("Safety Score V9 publication runner", () => {
     const { sqlite, db } = fixtures.open();
     const put = vi.fn().mockResolvedValue({ key: "stored" });
     sqlite.exec("DROP TABLE safety_score_publication_journal");
-    mocks.persist.mockImplementation(store.persistSafetyScoreV9Publication);
+    restorePersistStore();
     const result = await runWithArchive(db, put);
     expect(result).toMatchObject({ status: "published", journal: { status: "failed" }, captureArchive: { status: "written" } });
     const object = JSON.parse(put.mock.calls[0]![1]);
@@ -997,7 +999,7 @@ describe("Safety Score V9 publication runner", () => {
     const batchSpy = interceptAfterCacheCommit(db, sqlite, CACHE_KEYS.publication, () => {
       caller.abort(new DOMException("cancelled after commit", "AbortError"));
     });
-    mocks.persist.mockImplementation(store.persistSafetyScoreV9Publication);
+    restorePersistStore();
     try {
       expect(await runSafetyScoreV9Publication({ db, fixedInput, signal: caller.signal })).toMatchObject({
         status: "published",
@@ -1013,7 +1015,7 @@ describe("Safety Score V9 publication runner", () => {
   it("keeps an accepted publication published when archive cancellation is non-fatal", async () => {
     const { db } = fixtures.open();
     const caller = new AbortController();
-    mocks.persist.mockImplementation(store.persistSafetyScoreV9Publication);
+    restorePersistStore();
     const put = vi.fn(async () => { caller.abort(new DOMException("archive cancelled", "AbortError")); return { key: "stored" }; });
     expect(await runSafetyScoreV9Publication({
       db, fixedInput, fixedInputCacheValue: "exact-base", signal: caller.signal, captureArchiveBucket: { put } as unknown as R2Bucket,
@@ -1032,7 +1034,7 @@ describe("Safety Score V9 publication runner", () => {
     const batchSpy = interceptAfterCacheCommit(db, sqlite, CACHE_KEYS.publication, () => {
       throw new Error("D1 response lost after commit");
     });
-    mocks.persist.mockImplementation(store.persistSafetyScoreV9Publication);
+    restorePersistStore();
     try {
       expect(await runSafetyScoreV9Publication({ db, fixedInput })).toMatchObject({
         status: "published", abortCause: null,

@@ -302,6 +302,23 @@ function evmDeps(
   };
 }
 
+async function runSolanaCensus(chainUsd: number, supply: string) {
+  const meta = fixtureMeta("ausd-agora", [{ chain: "solana", address: SOLANA_MINT }]);
+  return run(["ausd-agora"], [meta], {
+    "ausd-agora": {
+      aggregateUsd: 1_000_000_000,
+      // 10 USD measured against a 5 USD provider allocation on the chain.
+      chainUsd: { solana: chainUsd },
+      priceUsd: 1,
+      priceObservedAtSec: PRICE_OBSERVED_AT,
+    },
+  }, {
+    dependencies: { nonEvm: {
+      fetchSafetyScoreV9SolanaRpc: solanaRpc({ supply }),
+    } },
+  });
+}
+
 describe("deployment supply census assembly", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -557,20 +574,7 @@ describe("deployment supply census assembly", () => {
   });
 
   it("bounds a non-EVM chain by its provider allocation before admission", async () => {
-    const meta = fixtureMeta("ausd-agora", [{ chain: "solana", address: SOLANA_MINT }]);
-    const generation = await run(["ausd-agora"], [meta], {
-      "ausd-agora": {
-        aggregateUsd: 1_000_000_000,
-        // 10 USD measured against a 5 USD provider allocation on the chain.
-        chainUsd: { solana: 5 },
-        priceUsd: 1,
-        priceObservedAtSec: PRICE_OBSERVED_AT,
-      },
-    }, {
-      dependencies: { nonEvm: {
-        fetchSafetyScoreV9SolanaRpc: solanaRpc({ supply: "10000000" }),
-      } },
-    });
+    const generation = await runSolanaCensus(5, "10000000");
 
     const census = packet(generation, "ausd-agora");
     expect(census.deployments).toEqual([]);
@@ -621,19 +625,7 @@ describe("deployment supply census assembly", () => {
   });
 
   it("carries a sub-1% Solana bound and keeps >=1% rows for the consumer's escrow outcome", async () => {
-    const meta = fixtureMeta("ausd-agora", [{ chain: "solana", address: SOLANA_MINT }]);
-    const generation = await run(["ausd-agora"], [meta], {
-      "ausd-agora": {
-        aggregateUsd: 1_000_000_000,
-        chainUsd: { solana: 1_000_000_000 },
-        priceUsd: 1,
-        priceObservedAtSec: PRICE_OBSERVED_AT,
-      },
-    }, {
-      dependencies: { nonEvm: {
-        fetchSafetyScoreV9SolanaRpc: solanaRpc({ supply: "5000000" }),
-      } },
-    });
+    const generation = await runSolanaCensus(1_000_000_000, "5000000");
     const row = packet(generation, "ausd-agora").deployments[0]!;
     expect(row.shareUpper).toBeLessThan(0.01);
     expect(row.shareUpper).toBeGreaterThan(0);

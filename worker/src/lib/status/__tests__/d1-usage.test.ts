@@ -56,6 +56,15 @@ function mockSuccessfulAnalytics(groups: Array<Record<string, unknown>> = []) {
   };
 }
 
+const emptyGrowth = (window: string, windowSeconds: number) => ({
+  window,
+  windowSeconds,
+  sampleCount: 1,
+  spanHours: 0,
+  valid: false,
+  growthBytesPerDay: null,
+});
+
 describe("getD1UsageSummary", () => {
   it("preserves the public summary shape for valid REST and GraphQL payloads", async () => {
     mockFetch([
@@ -108,38 +117,10 @@ describe("getD1UsageSummary", () => {
         forecastSpanHours: 0,
         growthBytesPerDay: null,
         growthWindows: [
-          {
-            window: "24h",
-            windowSeconds: 86_400,
-            sampleCount: 1,
-            spanHours: 0,
-            valid: false,
-            growthBytesPerDay: null,
-          },
-          {
-            window: "72h",
-            windowSeconds: 259_200,
-            sampleCount: 1,
-            spanHours: 0,
-            valid: false,
-            growthBytesPerDay: null,
-          },
-          {
-            window: "7d",
-            windowSeconds: 604_800,
-            sampleCount: 1,
-            spanHours: 0,
-            valid: false,
-            growthBytesPerDay: null,
-          },
-          {
-            window: "30d",
-            windowSeconds: 2_592_000,
-            sampleCount: 1,
-            spanHours: 0,
-            valid: false,
-            growthBytesPerDay: null,
-          },
+          emptyGrowth("24h", 86_400),
+          emptyGrowth("72h", 259_200),
+          emptyGrowth("7d", 604_800),
+          emptyGrowth("30d", 2_592_000),
         ],
         conservativeWindow: null,
         nextThresholdAt: null,
