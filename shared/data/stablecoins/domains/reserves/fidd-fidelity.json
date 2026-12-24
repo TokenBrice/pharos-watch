@@ -4,7 +4,7 @@
     {
       "sourceKey": "fidd-independent-assurance:fidd:us-treasury-bills",
       "name": "U.S. Treasury bills",
-      "pct": 64.13,
+      "pct": 60.08,
       "risk": "very-low",
       "assetClass": "treasury-bill",
       "issuerOrObligor": "United States Treasury",
@@ -14,12 +14,12 @@
         "custody"
       ],
       "liquidityHorizon": "one-day",
-      "maturityDaysMax": 53
+      "maturityDaysMax": 50
     },
     {
       "sourceKey": "fidd-independent-assurance:fidd:cash-deposits",
       "name": "Cash in bank deposit accounts",
-      "pct": 35.87,
+      "pct": 39.92,
       "risk": "very-low",
       "assetClass": "bank-deposit",
       "issuerOrObligor": "The Bank of New York Mellon",
@@ -32,22 +32,22 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-12-08",
-    "reviewer": "Pharos live-reserve attestation refresh 2026-12-08; October 30 report PDF read; report and composition refreshed together",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos report renewal 2026-12-24 (November report read in full)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "PwC FIDD Reserve Attestation Report - October 2026",
-        "url": "https://fwc.widen.net/s/bk9ks59hxt/fidelity-digital-assets---fidd-reserve-attestation-report---october"
+        "label": "PwC FIDD Reserve Attestation Report - November 2026",
+        "url": "https://fwc.widen.net/s/gmbclftp8p/fidelity-digital-assets---fidd-reserve-attestation-report---november"
       },
       {
         "label": "Fidelity Digital Assets FIDD transparency",
         "url": "https://www.fidelitydigitalassets.com/stablecoin"
       }
     ],
-    "rationale": "At October 30, 2026, 5:00 PM Eastern Time, the report discloses USD 36,556,390.08 in U.S. Treasury bills and USD 20,446,256.98 in cash deposits. The complete gross holdings denominator is USD 57,002,647.06. Independently reproduced division and two-decimal rounding yield 64.13% bills and 35.87% cash. The separately disclosed negative USD 7,087,453.40 net-other-assets/liabilities adjustment reconciles gross holdings to the reported USD 49,915,193.66 net asset value; it is not assigned to a reserve asset category. This preserves the existing gross-holdings basis. The latest disclosed bill maturity, December 22, is 53 calendar days after October 30.",
-    "compositionBasis": "Complete gross holdings in PwC's FIDD examination at October 30, 2026, 5:00 PM Eastern Time; USD 57,002,647.06 denominator, with negative net-other-assets/liabilities separately reconciled to reported NAV",
-    "compositionAsOf": "2026-10-30",
+    "rationale": "At November 30, 2026, 5:00 PM Eastern Time, the report discloses USD 32,330,844.23 in U.S. Treasury bills and USD 21,486,002.20 in cash deposits, a gross total of USD 53,816,846.43. That gives 60.08% bills and 39.92% cash. A separately disclosed net-other-assets adjustment of minus USD 102,087.57 reconciles the gross total to the reported net asset value of USD 53,714,758.86; it is not assigned to a reserve asset category. The report counts 51,210,469 FIDD outstanding. The latest bill maturity, January 19, 2027, is 50 calendar days after November 30.",
+    "compositionBasis": "Complete gross holdings in PwC's FIDD examination at November 30, 2026, 5:00 PM Eastern Time; USD 53,816,846.43 denominator, with negative net-other-assets/liabilities separately reconciled to reported NAV",
+    "compositionAsOf": "2026-11-30",
     "scope": "full-composition",
     "knownUnknownExposure": "No material gross reserve asset-class exposure is unclassified; the report separately discloses a negative net-other-assets-and-liabilities adjustment and identifies BNY Mellon as the sole reserve account provider at period end.",
     "knownUnknownExposurePct": 0
@@ -64,19 +64,15 @@
     "segregation": "segregated",
     "bankruptcyRemoteness": "unknown",
     "rehypothecation": "unknown",
-    "reviewedAt": "2026-11-04",
-    "reviewer": "Issue 1707 fresh primary-evidence review 2026-11-04",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos report renewal 2026-12-24 (November report read in full)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "PwC FIDD Reserve Attestation Report - August 2026",
-        "url": "https://fwc.widen.net/s/jgdsvvsknq/fidelity-digital-assets---fidd-reserve-attestation-report---august-2026"
-      },
-      {
-        "label": "PwC FIDD September 2026 report, note 4 (PDF p.9), reviewed November 4, 2026",
-        "url": "https://fwc.widen.net/content/azzc1igqzr/original/Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---September-2026.pdf?u=5lvvtn&download=true"
+        "label": "PwC FIDD Reserve Attestation Report - November 2026, note 4 (page 5 of 5)",
+        "url": "https://fwc.widen.net/s/gmbclftp8p/fidelity-digital-assets---fidd-reserve-attestation-report---november"
       }
     ],
-    "uncertainty": "The September report note 4 states that investments and cash deposits at both September report dates were held in segregated deposit accounts at U.S. regulated depository institutions, currently only The Bank of New York Mellon; cash deposits are not FDIC insured. This renews the same whole-book provider and segregation findings from the retained August report. Neither report establishes statutory bankruptcy remoteness or discloses rehypothecation terms."
+    "uncertainty": "Note 4 of the November report states that investments and cash deposits are held in segregated deposit accounts at U.S. regulated depository institutions, currently only The Bank of New York Mellon; cash deposits are not FDIC insured. The report does not establish statutory bankruptcy remoteness or disclose rehypothecation terms."
   }
 }
