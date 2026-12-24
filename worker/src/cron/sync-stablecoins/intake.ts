@@ -19,7 +19,7 @@ import { validatePublishedAssetPrice } from "../../lib/price-publish-policy";
 import { reportStablecoinsStage, returnIfAborted } from "./runtime";
 import { createCronResult } from "../../lib/cron-result";
 import { isRecord } from "@shared/lib/type-guards";
-import { isKinesisWrapperSupplyId, prefersReviewedNativeFiatSupply } from "@shared/lib/onchain-supply-probe";
+import { isKinesisWrapperSupplyId, prefersReviewedNativeFiatSupply, reviewedMissingLegs } from "@shared/lib/onchain-supply-probe";
 import { isKinesisWrapperSupplyCutoverActive } from "@shared/lib/supply-perimeter-changes";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import type { PeggedAsset } from "./enrich-prices";
@@ -43,7 +43,7 @@ import {
   type SupplyGapReconciliationResult,
 } from "./supply-gap-reconciliation";
 import { guardChainDropouts, hasChainDropoutBaseline, loadChainDropoutState, type SupplyChainGuardResult } from "./chain-dropout-guard";
-import { addReviewedMissingLegs, settleMissingLegProvenance } from "./missing-legs";
+import { addReviewedMissingLegs, missingLegStarted, settleMissingLegProvenance } from "./missing-legs";
 import {
   clearPriceMetadata,
   hydrateGeckoIdAliases,
@@ -614,8 +614,13 @@ export async function loadStablecoinsIntake(
 
   applyTrackedAssetOverrides(assets);
 
+  const chainDropoutState = await loadChainDropoutState(input.db, input.signal);
+  const hasGuardBaseline = (assetId: string, chainId: string) => hasChainDropoutBaseline(chainDropoutState.state, assetId, chainId);
   const supplyGapReconciliation = await reconcileTrackedSupplyGaps(
-    assets,
+    // The provider's history never held a reviewed missing chain, so it cannot replace an empty row once that chain
+    // counts: the dropout guard below judges the row instead.
+    assets.filter((asset) => getCirculatingRawOrNull(asset) !== 0 || !reviewedMissingLegs(asset.id).some(({ chain }) =>
+      missingLegStarted(chain, hasGuardBaseline(asset.id, chain), previousAssetsById.get(asset.id)))),
     input.signal,
     input.coingeckoApiKey,
     input.chainRpcs,
@@ -648,7 +653,6 @@ export async function loadStablecoinsIntake(
     });
   }
 
-  const chainDropoutState = await loadChainDropoutState(input.db, input.signal);
   // Recovery from the last accepted publication is the only fallback for an unreadable guard state.
   // If that publication is unreadable too, a quarantined collapse whose prevDay has aged to zero is
   // indistinguishable from a first run, so this generation is withheld rather than bootstrapped.
@@ -674,7 +678,7 @@ export async function loadStablecoinsIntake(
     assets,
     listObservations,
     previousAssetsById,
-    hasGuardBaseline: (assetId, chainId) => hasChainDropoutBaseline(chainDropoutState.state, assetId, chainId),
+    hasGuardBaseline,
     now: input.syncStartSec,
     chainRpcs: input.chainRpcs,
     signal: input.signal,

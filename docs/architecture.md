@@ -140,7 +140,7 @@ Read an individual decision rather than the entire record collection: [ADR-1](#a
 
   **(d) CoinGecko partitions.** A chain split attaches to an admitted CoinGecko-detail cap without changing its total, source, clock or history; it never overrides a DefiLlama list row; out-of-band or unvalued legs fail closed. Owner: [Supply Pipeline](./supply-snapshot.md#supply-pipeline); divergences are operator diagnostics under [ADR-42](#adr-42).
 
-  **(e) Missing chains.** A reviewed `missingLegs` entry adds a natively issued chain to the list total, from a pinned read, only while DefiLlama has no row for it, not even zero. No provider amount changes. Once added, a failed read, a zero or a halving falls to the guard in (c). Owner: as (d).
+  **(e) Missing chains.** A reviewed `missingLegs` entry adds a natively issued chain to the list total, from a pinned read, only while DefiLlama has no row for it, not even zero. No provider amount changes. Once added, a failed read, a zero, a halving or an empty list row falls to the guard in (c). Owner: as (d).
 
 #### ADR-10
 
