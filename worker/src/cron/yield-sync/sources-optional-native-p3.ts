@@ -21,7 +21,9 @@ const XPR_HYPERION_HOSTS = [
   "https://api-xprnetwork-main.saltant.io",
   "https://proton.eosusa.io",
 ] as const;
-const XPR_REQUEST_TIMEOUT_MS = 4_500;
+// Leaves each step (chain head, then three pinned reads together) time for its last host, which may use what remains of
+// the caller's 12 s source budget up to the default request limit: that host can need several seconds after idling.
+const XPR_FIRST_HOST_TIMEOUT_MS = 2_750;
 
 async function read<T extends z.ZodType>(
   url: string,
@@ -46,16 +48,14 @@ async function readFirstHost<T extends z.ZodType>(
   path: string,
   schema: T,
   signal: AbortSignal,
-  timeoutMs = XPR_REQUEST_TIMEOUT_MS,
-): Promise<{ host: string; data: z.infer<T>; failed: string[] }> {
+): Promise<z.infer<T>> {
   let lastError: unknown = new Error("native-yield:invalid-response");
-  const failed: string[] = [];
   for (const host of hosts) {
+    const timeoutMs = host === hosts.at(-1) ? undefined : XPR_FIRST_HOST_TIMEOUT_MS;
     try {
-      return { host, data: await read(`${host}${path}`, schema, signal, undefined, timeoutMs), failed };
+      return await read(`${host}${path}`, schema, signal, undefined, timeoutMs);
     } catch (error) {
       if (signal.aborted) throw error;
-      failed.push(host);
       lastError = error;
     }
   }
@@ -108,12 +108,11 @@ async function xprRow<T extends z.ZodType>(
   table: string,
   key: string,
   data: T,
-  hosts: readonly string[],
 ) {
   const pin = info.last_irreversible_block_num;
   const path = "/v2/history/get_deltas" +
     `?code=${code}&scope=lending.loan&table=${table}&primary_key=${key}&before=${pin}&limit=1`;
-  const { host, data: { deltas: [row] }, failed } = await readFirstHost(hosts, path, z.object({
+  const { deltas: [row] } = await readFirstHost(XPR_HYPERION_HOSTS, path, z.object({
     last_indexed_block: z.number().int().min(pin),
     deltas: z.tuple([z.object({
       code: z.literal(code), table: z.literal(table), scope: z.literal("lending.loan"),
@@ -122,34 +121,33 @@ async function xprRow<T extends z.ZodType>(
     })]),
   }), signal);
   if (!(row.timestamp <= info.last_irreversible_block_time)) throw new Error("xmd:unconfirmed-row");
-  return { host, row, failed };
+  return row;
 }
 
 export async function fetchMetalXSource(
   startSec: number, signal: AbortSignal, prices: YieldPriceMap | undefined, safetyScore: number | undefined,
 ): Promise<ResolvedYield | null> {
   if (!meetsYieldSafetyFloor(safetyScore)) return null;
-  const { data: info } = await readFirstHost(XPR_INFO_HOSTS, "/v1/chain/get_info", xprInfo, signal);
+  const info = await readFirstHost(XPR_INFO_HOSTS, "/v1/chain/get_info", xprInfo, signal);
   requireFresh(Math.floor(info.last_irreversible_block_time / 1000), startSec);
-  let hyperionHosts: readonly string[] = XPR_HYPERION_HOSTS;
-  const updateHosts = (winner: string, failed: readonly string[]) => {
-    const failedSet = new Set(failed);
-    hyperionHosts = [winner, ...hyperionHosts.filter((h) => h !== winner && !failedSet.has(h))];
-  };
-  const marketRes = await xprRow(info, signal, "lending.loan", "markets", "1145919564", market, hyperionHosts);
-  updateHosts(marketRes.host, marketRes.failed);
-  const row = marketRes.row;
+  const reads = [
+    xprRow(info, signal, "lending.loan", "markets", "1145919564", market),
+    xprRow(info, signal, "xmd.token", "accounts", "4476248", z.object({
+      amount: z.number().positive(), symbol: z.literal("XMD"),
+    })),
+    xprRow(info, signal, "lending.loan", "markets.enbl", "4476248", z.object({
+      underlying_symbol: xmd, mint_enabled: z.literal(true), redeem_enabled: z.literal(true),
+    })),
+  ] as const;
+  // Settle all three before a failure returns, so no read outlives this source's connection budget.
+  await Promise.allSettled(reads);
+  const [row, cash] = await Promise.all(reads);
   const m = row.data;
   const sourceObservedAt = Math.floor(m.variable_accrual_time / 1000);
   requireFresh(sourceObservedAt, startSec);
   if (m.variable_accrual_time > row.timestamp || m.total_stable_borrows.quantity !== 0n) {
     throw new Error("xmd:unsupported-market");
   }
-  const cashRes = await xprRow(info, signal, "xmd.token", "accounts", "4476248", z.object({
-    amount: z.number().positive(), symbol: z.literal("XMD"),
-  }), hyperionHosts);
-  updateHosts(cashRes.host, cashRes.failed);
-  const cash = cashRes.row;
   const units = Math.round(cash.data.amount * 1e6);
   if (!Number.isSafeInteger(units) || units / 1e6 !== cash.data.amount) throw new Error("xmd:cash-precision");
   const debt = m.total_variable_borrows.quantity;
@@ -167,9 +165,6 @@ export async function fetchMetalXSource(
     : model.slope_half_second + model.jump_slope_half_second * (u - model.kink) / (1 - model.kink));
   const apy = 100 * u * (1 - m.reserve_factor) * Math.expm1(365.2425 * DAY_SECONDS * 2 * Math.log1p(rate));
   if (!isDeterministicApyWithinSanityBounds(apy) || apy < MIN_LENDING_POOL_APY) return null;
-  await xprRow(info, signal, "lending.loan", "markets.enbl", "4476248", z.object({
-    underlying_symbol: xmd, mint_enabled: z.literal(true), redeem_enabled: z.literal(true),
-  }), hyperionHosts);
   return {
     dataSource: "onchain", chain: "xpr", sourceKey: buildOnChainSourceKey("xmd-metal-dollar"),
     yieldType: "lending-opportunity", yieldSource: "Metal X Lending (XMD, base only)", venueProtocol: "metal-x",

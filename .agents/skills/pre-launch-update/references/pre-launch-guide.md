@@ -29,6 +29,10 @@ A listing’s existence is not enough: CoinGecko accepts issuer-submitted previe
 
 For each candidate report name, symbol, issuer, peg currency, backing type, the primary source or its absence, and one line on why it is notable.
 
+### Untracked supply
+
+Run `npm run check:registry-drift -- --only untracked-supply`, or read that part of the weekly registry drift issue. It lists DefiLlama stablecoins of $5M or more that are in neither the registry nor the cemetery. Screen each one like any other candidate and report it to the Operator. Decisions go through the normal listing path. A dated row in `scripts/lib/registry-drift-accepted.ts` only keeps a known, open question quiet and names the issue that holds it.
+
 ### Search Console noise
 
 Drop these before researching unmatched queries: Pharos brand and navigational queries, ISINs and other security identifiers, chain and testnet names, and former symbols of coins already tracked or retired.

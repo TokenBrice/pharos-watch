@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { evaluateRuntimeGate, runGate } from "../probe-runtime-gate";
 import { additionPlan, runAddition } from "../check-addition";
 import { reconcileFunding, runFunding } from "../reconcile-funding";
@@ -42,10 +42,26 @@ describe("maintenance skill loops", () => {
       detail: { price: 1, currentCirculatingUSD: { peggedUSD: 1 }, priceObservedAt: now, priceUpdatedAt: now,
         currentSupplyObservedAt: now, ...extra } }, now);
     expect(live().ok).toBe(true);
+    const seen = (age: number) => live({ priceObservedAt: now - age, priceUpdatedAt: now - age, currentSupplyObservedAt: now - age });
+    expect([seen(1800).ok, seen(1801).ok]).toEqual([true, false]);
     for (const extra of [{ price: 0 }, { priceObservedAt: 1 }, { currentSupplyObservedAt: 1 }]) expect(live(extra).ok).toBe(false);
     expect(live({}, project(true))).toMatchObject({ ok: false, ratingStatus: "pipeline-gap" });
     expect(live({}, { ...project(), coinId: "other" }).ok).toBe(false);
   });
+  it.each([["detail-history-fallback", {}], ["upstream-stale", { detail: "Unavailable or stale HTTP 200" }]])
+    ("reads a warned detail response only for %s", async (reason, errors) => {
+      vi.stubGlobal("fetch", async (url: string) => new Response("{}", url.includes("/api/stablecoin/")
+        ? { headers: { Warning: "110", "X-Data-Freshness-Reason": reason } } : {}));
+      const log = vi.spyOn(console, "log").mockImplementation(() => {});
+      try {
+        await runLive(["--coin", "usdc-circle", "--api-origin", "http://localhost:8787", "--json"]);
+        expect(JSON.parse(log.mock.calls[0][0]).errors).toEqual(errors);
+      } finally {
+        process.exitCode = undefined;
+        vi.unstubAllGlobals();
+        log.mockRestore();
+      }
+    });
   it("replays earlier transfers and fences the legacy transaction", () => {
     const donation = DonationSchema.parse(ledger.donations[0]);
     const legacy = { chain: donation.chain, tx_hash: donation.tx_hash, block_timestamp: donation.block_timestamp,

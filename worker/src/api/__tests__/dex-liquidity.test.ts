@@ -4,6 +4,7 @@ import { afterEach, describe, it, expect, vi } from "vitest";
 import { mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { makeDexLiquidityRow } from "../../test-helpers/__shared/fixtures";
 import { handleDexLiquidity } from "../dex-liquidity";
+import { DEX_TVL_NULL_EFFECTIVE_SEC } from "../../lib/dex-liquidity-response";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import { summarizeDexVolumeWindow, type DexPoolVolumeObservationInput } from "@shared/lib/dex-volume-availability";
@@ -227,8 +228,14 @@ describe("handleDexLiquidity", () => {
     { coverage_class: "invalid", coverage_confidence: 1 },
     { coverage_class: "primary", coverage_confidence: 2 },
   ])("quarantines invalid coverage %j without losing healthy assets", async (coverage) => {
-    const db = dexDb([row, makeDexLiquidityRow({ stablecoin_id: "usdc-circle", ...coverage })]);
-    const body = DexLiquidityMapSchema.parse(await (await handleDexLiquidity(db)).json());
+    const zero = { total_tvl_usd: 0, effective_tvl_usd: 0 };
+    const read = async (at: number) => DexLiquidityMapSchema.parse(await (await handleDexLiquidity(dexDb([
+      makeDexLiquidityRow(zero), makeDexLiquidityRow({ stablecoin_id: "usdc-circle", ...zero, total_tvl_usd: 5, ...coverage }),
+    ]), undefined, false, () => at)).json());
+    const body = await read(DEX_TVL_NULL_EFFECTIVE_SEC);
+    expect(body["usdt-tether"]).toMatchObject({ totalTvlUsd: 0, effectiveTvlUsd: 0 });
+    expect(body["usdc-circle"]).toMatchObject({ totalTvlUsd: null, effectiveTvlUsd: null });
+    expect((await read(DEX_TVL_NULL_EFFECTIVE_SEC - 1))["usdc-circle"]).toMatchObject({ totalTvlUsd: 5, effectiveTvlUsd: 0 });
     expect(body["usdt-tether"].liquidityScore).toBe(row.liquidity_score);
     expect(body["usdt-tether"].unavailableReason).toBeNull();
     expect(body["usdc-circle"]).toMatchObject({

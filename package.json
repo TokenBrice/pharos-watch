@@ -207,6 +207,7 @@
     "build:og-evergreen": "node --import tsx scripts/maintenance/build-og-evergreen.ts",
     "publish:social-previews": "node --import tsx scripts/maintenance/publish-social-previews.ts",
     "prepare": "node --import tsx scripts/maintenance/prepare-workspace.ts",
+    "check:registry-drift": "node --import tsx scripts/maintenance/check-registry-drift.ts",
     "check:runtime-reachability": "node --import tsx scripts/ci/check-runtime-reachability.ts",
     "agent:doctor": "node --import tsx scripts/maintenance/agent-doctor.ts",
     "agent:scripts": "node --import tsx scripts/maintenance/agent-scripts.ts",

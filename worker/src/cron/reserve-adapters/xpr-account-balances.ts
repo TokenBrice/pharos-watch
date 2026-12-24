@@ -27,18 +27,11 @@ const ASSET_STRING_RE = /^([0-9]+(?:\.[0-9]+)?)\s+([A-Za-z][A-Za-z0-9.]*)$/;
 
 type XprAccountBalancesParams = LiveReserveAdapterParamsByKey[typeof ADAPTER_KEY];
 
-interface XprChainInfoPayload {
-  chain_id?: unknown;
-  head_block_num?: unknown;
-  head_block_id?: unknown;
-  head_block_time?: unknown;
-}
-
 // Field values stay `unknown`: requireString / requireHeadBlockNumber / the
 // asset-string parser below are the authority for each value, with the labels
 // the failover path rethrows. The schemas only assert each body is the kind of
 // container the reader indexes into.
-const XprChainInfoPayloadSchema: z.ZodType<XprChainInfoPayload> = z.object({
+const XprChainInfoPayloadSchema = z.object({
   chain_id: z.unknown().optional(),
   head_block_num: z.unknown().optional(),
   head_block_id: z.unknown().optional(),
@@ -154,9 +147,6 @@ async function readBatch(
     );
   }
 
-  if (!Array.isArray(balancesPayload)) {
-    throw new Error(`${ADAPTER_KEY}: get_currency_balance response is not an array`);
-  }
   const balances = new Map<string, number>();
   for (const entry of balancesPayload) {
     const parsed = parseAssetAmount(entry, "account balance");
@@ -227,7 +217,7 @@ function adaptBatch(batch: XprReadBatch, params: XprAccountBalancesParams): Adap
 
   return {
     slices,
-    ...(warnings.length > 0 ? { warnings } : {}),
+    warnings,
     metadata: {
       ...notApplicableFreshnessMetadata(),
       supplyTokens: supply,

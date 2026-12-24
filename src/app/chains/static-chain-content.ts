@@ -187,23 +187,12 @@ export function getChainDirectoryEntries(): ChainDirectoryEntry[] {
     .sort((left, right) => left.name.localeCompare(right.name));
 }
 
-let allChainTaxonomyPagesCache: ReadonlyArray<{
-  href: string;
-  title: string;
-  coins: readonly { id: string }[];
-}> | null = null;
-
-function getAllChainTaxonomyPages() {
-  if (!allChainTaxonomyPagesCache) {
-    allChainTaxonomyPagesCache = [
-      ...PEG_TAXONOMY_PAGES,
-      ...BACKING_TAXONOMY_PAGES,
-      ...GOVERNANCE_TAXONOMY_PAGES,
-      ...INFRASTRUCTURE_TAXONOMY_PAGES,
-    ];
-  }
-  return allChainTaxonomyPagesCache;
-}
+const ALL_CHAIN_TAXONOMY_PAGES = [
+  ...PEG_TAXONOMY_PAGES,
+  ...BACKING_TAXONOMY_PAGES,
+  ...GOVERNANCE_TAXONOMY_PAGES,
+  ...INFRASTRUCTURE_TAXONOMY_PAGES,
+];
 
 export function getRelatedChainTaxonomyLinks(deployments: readonly ChainTrackedDeployment[]): ChainTaxonomyLink[] {
   const deployedIds = new Set(deployments.map((deployment) => deployment.id));
@@ -211,7 +200,7 @@ export function getRelatedChainTaxonomyLinks(deployments: readonly ChainTrackedD
     return [];
   }
 
-  return getAllChainTaxonomyPages()
+  return ALL_CHAIN_TAXONOMY_PAGES
     .map((page) => ({
       href: page.href,
       title: page.title,

@@ -29,32 +29,29 @@ import type { DepegDetectionRow, DepegPersistenceCommand } from "./types";
 const PREV_DISPUTED_EVIDENCE = reviewedDepegDisputeEvidenceSql("prev", "prev_prov");
 const OPEN_EVENT_DISPUTED_EVIDENCE = reviewedDepegDisputeEvidenceSql("open_event", "provenance");
 
-/** Base hydration SELECT used as fallback when DDR auxiliary tables are absent or unreadable. */
-export const OPEN_DEPEG_EVENTS_BASE_SELECT = `SELECT open_event.*, COALESCE(provenance.quote_mode,
+const OPEN_EVENT_COLUMNS = `open_event.*, COALESCE(provenance.quote_mode,
   CASE WHEN open_event.source = 'live' AND open_event.pending_reason IS NOT NULL
     THEN CASE WHEN instr('+' || open_event.pending_reason || '+', '+native-origin+') > 0 THEN 'native-peg' ELSE 'usd' END
-  END) AS quote_mode
-  FROM (
+  END) AS quote_mode`;
+const OPEN_EVENT_PAGE = `FROM (
     SELECT * FROM depeg_events WHERE ended_at IS NULL AND +id > ? ORDER BY +id LIMIT ?
   ) AS open_event
   LEFT JOIN depeg_event_provenance AS provenance ON provenance.event_id = open_event.id`;
+
+/** Base hydration SELECT used as fallback when DDR auxiliary tables are absent or unreadable. */
+export const OPEN_DEPEG_EVENTS_BASE_SELECT = `SELECT ${OPEN_EVENT_COLUMNS}
+  ${OPEN_EVENT_PAGE}`;
 
 /**
  * Enriched open-event hydration SELECT resolving canonical onset, reviewed-dispute status,
  * and <=6h reopen carry-forward.
  * Bind order: [DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC, DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC, afterId, pageSize].
  */
-export const OPEN_DEPEG_EVENTS_HYDRATION_SELECT = `SELECT open_event.*, COALESCE(provenance.quote_mode,
-  CASE WHEN open_event.source = 'live' AND open_event.pending_reason IS NOT NULL
-    THEN CASE WHEN instr('+' || open_event.pending_reason || '+', '+native-origin+') > 0 THEN 'native-peg' ELSE 'usd' END
-  END) AS quote_mode,
+export const OPEN_DEPEG_EVENTS_HYDRATION_SELECT = `SELECT ${OPEN_EVENT_COLUMNS},
   CASE WHEN COALESCE(${OPEN_EVENT_DISPUTED_EVIDENCE}, 0) = 0 THEN 0 ELSE 1 END AS is_reviewed_disputed,
   ${linkedOpenIncidentJsonFragment("open_event")} AS linked_incident_json,
   ${reopenPredecessorJsonFragment("open_event")} AS reopen_predecessor_json
-  FROM (
-    SELECT * FROM depeg_events WHERE ended_at IS NULL AND +id > ? ORDER BY +id LIMIT ?
-  ) AS open_event
-  LEFT JOIN depeg_event_provenance AS provenance ON provenance.event_id = open_event.id`;
+  ${OPEN_EVENT_PAGE}`;
 
 const PROMOTION_REOPEN_PREDECESSOR_SELECT = `SELECT
   CASE WHEN typeof(prev.started_at) = 'integer' THEN prev.started_at END AS prev_started_at,
@@ -332,23 +329,19 @@ export function resolveEscalationUpdateCommand(
   const effectiveAnchorBps = maxNullableInt(validStoredAnchorBps, validCarryAnchorBps);
   const effectiveEscalatedAt = maxNullableInt(storedEscalatedAt, existing.carry_forward_peak_escalated_at ?? null);
   const hasStoredCandidate = storedCandidateAt != null || storedCandidateSeenAt != null;
+  const clearCandidate = (escalatedAt = effectiveEscalatedAt, anchorBps = effectiveAnchorBps) =>
+    hasStoredCandidate ? buildUpdateEscalationIfChanged(existing, escalatedAt, anchorBps, null, null) : null;
+  const isReplayedTick = () => {
+    const priorLastTrusted = rowPriceCoverage(existing)?.lastTrustedObservationAt ?? null;
+    return priorLastTrusted != null && (resolveTrustedEscalationClock(params) ?? now) <= priorLastTrusted;
+  };
 
   // Base hydration fallback (DDR auxiliary tables absent/unreadable): preserve confirmed
   // escalation and stored anchor, clear transient continuity on a newer observation, and
   // require successful metadata hydration before seeding, arming, or confirming so a lower
   // local anchor can never bypass a higher linked family anchor.
   if (existing.escalation_metadata_hydrated === false) {
-    if (hasStoredCandidate) {
-      const observedAt = resolveTrustedEscalationClock(params);
-      const priorLastTrusted = rowPriceCoverage(existing)?.lastTrustedObservationAt ?? null;
-      const isReplayedClock =
-        priorLastTrusted != null &&
-        (observedAt != null ? observedAt <= priorLastTrusted : now <= priorLastTrusted);
-      if (!isReplayedClock) {
-        return buildUpdateEscalationIfChanged(existing, storedEscalatedAt, storedAnchorBps, null, null);
-      }
-    }
-    return null;
+    return !hasStoredCandidate || isReplayedTick() ? null : clearCandidate(storedEscalatedAt, storedAnchorBps);
   }
 
   // Gate 1: Canonical incident age must strictly exceed 30 days. Never arm or fire during Days 0–30.
@@ -360,17 +353,7 @@ export function resolveEscalationUpdateCommand(
     // When canonical onset is unavailable (e.g. indeterminate onset) and the physical
     // row is <=30d old, preserve stored anchor and confirmed escalation, but clear any
     // transient armed candidate on a newer observation so non-consecutive wicks cannot confirm.
-    if (hasStoredCandidate) {
-      const observedAt = resolveTrustedEscalationClock(params);
-      const priorLastTrusted = rowPriceCoverage(existing)?.lastTrustedObservationAt ?? null;
-      const isReplayedClock =
-        priorLastTrusted != null &&
-        (observedAt != null ? observedAt <= priorLastTrusted : now <= priorLastTrusted);
-      if (!isReplayedClock) {
-        return buildUpdateEscalationIfChanged(existing, effectiveEscalatedAt, effectiveAnchorBps, null, null);
-      }
-    }
-    return null;
+    return !hasStoredCandidate || isReplayedTick() ? null : clearCandidate();
   }
 
   // Gate 2: Trusted primary or admitted native same-direction observation with an admitted clock
@@ -383,24 +366,14 @@ export function resolveEscalationUpdateCommand(
   const priorLastTrusted = previousCoverage?.lastTrustedObservationAt ?? null;
   const replayedClock = observedAt != null && priorLastTrusted != null && observedAt <= priorLastTrusted;
   if (observedAt == null || (!replayedClock && observedAt - incidentStartedAt <= DEPEG_LONG_RUNNING_AGE_SEC)) {
-    return hasStoredCandidate
-      ? buildUpdateEscalationIfChanged(existing, effectiveEscalatedAt, effectiveAnchorBps, null, null)
-      : null;
+    return clearCandidate();
   }
 
   // Malformed stored coverage is unreadable evidence (R2): never arm or confirm from it,
   // and clear any transient armed candidate.
-  if (existing.price_coverage_json != null && previousCoverage == null) {
-    return hasStoredCandidate
-      ? buildUpdateEscalationIfChanged(existing, effectiveEscalatedAt, effectiveAnchorBps, null, null)
-      : null;
-  }
+  if (existing.price_coverage_json != null && previousCoverage == null) return clearCandidate();
   const nextCoverage = advanceDepegPriceCoverage(previousCoverage, observedAt, "trusted-off-peg");
-  if (nextCoverage.gapStartedAt != null || nextCoverage.lastObservationKind !== "trusted-off-peg") {
-    return hasStoredCandidate
-      ? buildUpdateEscalationIfChanged(existing, effectiveEscalatedAt, effectiveAnchorBps, null, null)
-      : null;
-  }
+  if (nextCoverage.gapStartedAt != null || nextCoverage.lastObservationKind !== "trusted-off-peg") return clearCandidate();
 
   // Invalidate any candidate armed before Day 30, against an invalid/below-threshold anchor,
   // under a lower qualifying anchor (higher family anchor raises targetBps), or lacking a

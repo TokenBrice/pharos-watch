@@ -1,0 +1,49 @@
+name: Registry Drift
+
+on:
+  schedule:
+    - cron: "41 5 * * 3" # Weekly; clear of the Monday and Tuesday curation jobs.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: registry-drift
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup-workspace
+      - name: Compare the registry with outside sources
+        env:
+          PHAROS_API_KEY: ${{ secrets.PHAROS_API_KEY }}
+        run: npm run check:registry-drift -- --report "$RUNNER_TEMP/registry-drift.json" --body "$RUNNER_TEMP/registry-drift.md"
+      - name: Classify the report
+        id: verdict
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          cat "$RUNNER_TEMP/registry-drift.md" >> "$GITHUB_STEP_SUMMARY"
+          # An unread section with no findings leaves the issue as it is.
+          case "$(jq -r .status "$RUNNER_TEMP/registry-drift.json")" in
+            clean) echo "outcome=success" >> "$GITHUB_OUTPUT" ;;
+            findings) echo "outcome=failure" >> "$GITHUB_OUTPUT" ;;
+            *) exit 1 ;;
+          esac
+      - name: Reconcile the registry drift issue
+        if: ${{ !cancelled() && steps.verdict.outputs.outcome != '' }}
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: registry-drift
+          title: Registry differs from outside sources
+          outcome: ${{ steps.verdict.outputs.outcome }}
+          body-file: ${{ runner.temp }}/registry-drift.md

@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
-import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
+import { API_FRESHNESS_MAX_AGE_SEC, DETAIL_HISTORY_FALLBACK_REASON } from "@shared/lib/api-freshness";
+import { DATA_SURFACE_DESCRIPTORS } from "@shared/lib/data-surface-descriptors";
 import { assessFreshnessTimestamp } from "@shared/lib/api-freshness-age";
 import { STATUS_SYSTEM_FRESHNESS_SEC } from "@shared/lib/public-health";
 import { ReportCardsV9DetailResponseSchema } from "@shared/types/report-cards-v9-projections";
@@ -16,7 +17,9 @@ export function evaluateLiveCoin(coin: string, data: { detail: unknown; card: un
   const detail = StablecoinDetailResponseSchema.safeParse(data.detail).data;
   const health = HealthResponseSchema.pick({ status: true, timestamp: true, assessedAt: true }).safeParse(data.health).data;
   const card = ReportCardsV9DetailResponseSchema.safeParse(data.card).data;
-  const { stablecoins, reportCards } = API_FRESHNESS_MAX_AGE_SEC;
+  const { reportCards } = API_FRESHNESS_MAX_AGE_SEC;
+  // Observation clocks pass the 600 s endpoint budget between two normal syncs, so allow one missed run.
+  const stablecoins = 2 * DATA_SURFACE_DESCRIPTORS.stablecoins.producerIntervalSec;
   const fresh = (timestamp: number | undefined | null, maxAgeSec: number) => {
     const age = assessFreshnessTimestamp(nowSec, timestamp);
     return age.reason === null && age.ageSeconds <= maxAgeSec;
@@ -94,7 +97,10 @@ export async function runLive(argv: string[]) {
     try {
       const response = await fetch(urls[key], { headers, redirect: "error", signal: AbortSignal.timeout(20000) });
       const body = await response.text();
-      if (!response.ok || response.headers.has("Warning"))
+      // A coin without provider ids is always served from retained history; evaluateLiveCoin ages its price and supply.
+      const historyFallback = key === "detail" &&
+        response.headers.get("X-Data-Freshness-Reason") === DETAIL_HISTORY_FALLBACK_REASON;
+      if (!response.ok || (response.headers.has("Warning") && !historyFallback))
         throw new Error("Unavailable or stale HTTP " + response.status);
       return JSON.parse(body) as unknown;
     } catch (error) {
