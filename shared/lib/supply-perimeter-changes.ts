@@ -38,7 +38,7 @@ export const MARKET_PERIMETER_MARKERS: readonly MarketPerimeterMarker[] = [
  * the merge, then to the first production publication. A clock later than the deploy shows the wider supply as growth;
  * one from an earlier UTC day than the deploy counts a daily row of the old quantity as new.
  */
-const RELEASE_2026_12_24_CHANGED_AT = Date.parse("2026-12-24T20:00:00Z") / 1000;
+const RELEASE_2026_12_24_CHANGED_AT = Date.parse("2026-12-24T23:30:00Z") / 1000;
 
 /**
  * changedAt is first publication of the redefined quantity; evidence may have been read earlier.
@@ -410,10 +410,10 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://api.htdigitalassets.com/alm-stablecoin-db/metrics/allchains_usdx_supply",
     marketWide: false,
   },
-  // Provisional clock: set it at or after the deploy that adds the ADI Chain share class.
+  // The release adds the ADI Chain share class.
   {
     stablecoinId: "buidl-blackrock",
-    changedAt: Date.parse("2026-12-24T22:00:00Z") / 1000,
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
     chainIds: ["adi"],
     evidenceUrl: "https://public-feed.securitize.io/asset-info?symbol=BUIDL",
     marketWide: false,
