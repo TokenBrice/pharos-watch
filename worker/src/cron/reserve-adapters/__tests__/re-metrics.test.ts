@@ -70,9 +70,9 @@ describe("fetchReMetricsReserves", () => {
     "ethereum:0xdac17f958d2ee523a2206206994597c13d831ec7": { ...quote(1), timestamp: nowSec - 50_000 },
   } };
   const fixture = adapterFixture("re-metrics", "reusd-re-protocol", nowSec);
-  const runReusd = (overrides?: Record<string, AdapterRpcValue>, options?: Parameters<typeof fixture>[1]) => fixture({
+  const runReusd = (overrides?: Record<string, AdapterRpcValue>, options?: Parameters<typeof fixture>[1], susde: object = quote(2)) => fixture({
     rpc: rpc(overrides), block: { timestamp: nowSec - 60 },
-    json: { [`https://coins.llama.fi/prices/current/${Object.keys(prices.coins).sort().join(",")}`]: prices },
+    json: { [`https://coins.llama.fi/prices/current/${Object.keys(prices.coins).sort().join(",")}`]: { coins: { ...prices.coins, [`ethereum:${SUSDE}`]: susde } } },
   }, options);
 
   it("adds every documented wallet, redemption balances included, to the attested off-chain capital", async () => {
@@ -88,6 +88,12 @@ describe("fetchReMetricsReserves", () => {
       redemption: { capacityUsd: 20, routeStatus: "open", feeBps: 25, holderEligibility: "verified-customer", outputAssetKeys: ["susde-ethena"] },
     });
     expectWarnings(result, ["re-metrics-token-attribution-withheld"]);
+  });
+
+  it.each([undefined, nowSec + 601])("claims no verified date for the book when the sUSDe quote is dated %s", async (timestamp) => {
+    const { metadata } = (await runReusd({}, {}, { ...quote(2), timestamp })).result;
+    expect(metadata).toMatchObject({ totalReserveUsd: 200, freshnessMode: "unverified", details: { observedBlocks: expect.any(Array) } });
+    expect(metadata).not.toHaveProperty("sourceTimestamp");
   });
 
   it.each([

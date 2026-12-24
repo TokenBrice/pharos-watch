@@ -15,6 +15,7 @@ import {
   requireOnchainInput,
   reserveInfoWarning,
   slicesFromValues,
+  unverifiedFreshnessMetadata,
   verifiedFreshnessMetadata,
 } from "./helpers";
 
@@ -209,8 +210,12 @@ export const fetchReMetricsReserves: AdapterFn = async (_coin, config, signal, c
   if (blockTimes.some((time) => !(time >= now - MAX_BLOCK_AGE_SEC && time <= now + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC))) {
     throw new Error(`${ADAPTER_KEY}: block clock outside the ${MAX_BLOCK_AGE_SEC}s budget`);
   }
-  // A quote without an admissible clock already carries a degraded warning.
-  const quoteTimes = [...observations.values()].flatMap(({ quoteTimestamp }) => quoteTimestamp ?? []);
+  // One quote without an admissible clock leaves the date of the whole book unproven.
+  const quoteTimes = [...observations.values()].map(({ quoteTimestamp }) =>
+    quoteTimestamp != null && quoteTimestamp <= now + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC ? quoteTimestamp : NaN);
+  const bookTime = Math.min(feed.updatedAt, ...blockTimes, ...quoteTimes);
+  const freshness = Number.isNaN(bookTime)
+    ? unverifiedFreshnessMetadata(ADAPTER_KEY, "A token quote carries no usable timestamp") : verifiedFreshnessMetadata(bookTime);
   const offchainCapitalUsd = decimalNumberFromBigInt(feed.answer, feed.decimals);
   const tokenUsd = Object.fromEntries((Object.keys(TOKENS) as TokenKey[]).map((key) => [key, price(key) * books
     .flatMap(({ amounts }) => amounts).reduce((sum, [token, amount]) => sum + (token === key ? amount : 0), 0)])) as Record<TokenKey, number>;
@@ -246,9 +251,10 @@ export const fetchReMetricsReserves: AdapterFn = async (_coin, config, signal, c
       offchainCapitalUsd,
       totalReserveUsd: offchainCapitalUsd + lpUsd + Object.values(tokenUsd).reduce((sum, value) => sum + value, 0),
       stableAssetUsd: tokenUsd.usdc + tokenUsd.usdt,
-      ...verifiedFreshnessMetadata(Math.min(feed.updatedAt, ...blockTimes, ...quoteTimes)),
+      ...freshness,
       ...(redemption ? { redemption } : {}),
       details: {
+        ...("details" in freshness ? freshness.details : {}),
         observedBlocks: books.map(({ block }) => block),
         ...(availableUsd != null ? { redemptionAvailableUsd: availableUsd } : {}),
       },
