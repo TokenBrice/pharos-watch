@@ -840,6 +840,34 @@ for (const { descriptor, fixture } of CASES) {
     }
   });
 }
+describe("sYUSD instant exit", () => {
+  const observer = EXECUTABLE_REDEMPTION_OBSERVERS["aegis-syusd-instant"];
+  const VAULT_YUSD = 11364192940396167125317076n;
+  // Ethereum block 26700308 on 2026-12-24, the same on two operators.
+  const fixture: Fixture = {
+    block: { number: 26700308, timestamp: 1798116191, hash: "0x3dfc6d4b2151387a1144ca5660b74d993ebd465d18ac7cfba8eabeb47a266f16" },
+    identities: [{
+      address: observer.inputContract, codeHash: "0x1add83744891a190212182a46761ba1f14b3fbb1de86a30177bdea49be1d8812",
+      implementationAddress: "0xb0c63bb1667b6e9215aee562af2957739b2676fe",
+      implementationCodeHash: "0x1f30f47fe44b1fd10e2beb72e10b9667186fa3cd483431687bd04b7bc58c9187",
+    }],
+    calls: [],
+  };
+  const observeWith = (state: ClientOptions["state"] = {}) => observe(observer, fixture, { state: {
+    asset: words("0x4274cd7277c7bb0806bd5fe84b9adae466a8da0a"), "total-assets": words(VAULT_YUSD), cooldown: words(604_800),
+    "instant-fee": words(50), "insurance-fund": words("0x4fe78ef65bd8edded480efab030ba680646503c8"), "vault-yusd": words(VAULT_YUSD), ...state,
+  } });
+  it("pays the vault's YUSD at once for the live fee while the cooldown is on", async () => {
+    expect(await observeWith()).toMatchObject({ capacityRaw: VAULT_YUSD, routeStatus: "open", settlementDelaySec: 0, feeBps: 50, diagnostics: { cooldownExitSec: 604_800 } });
+    expect(await observeWith({ cooldown: words(0), "insurance-fund": words(0) })).toMatchObject({ capacityRaw: VAULT_YUSD, feeBps: 0 });
+  });
+  it("closes without a fee recipient and withholds a changed or unreadable vault", async () => {
+    expect(await observeWith({ "insurance-fund": words(0) })).toMatchObject({ capacityState: "closed", capacityRaw: 0n });
+    for (const state of [{ asset: words(1) }, { "instant-fee": null }, { "instant-fee": words(10_001) }, { "total-assets": words(0) }]) {
+      await expect(observeWith(state)).rejects.toThrow();
+    }
+  });
+});
 describe("native quote guards remain independent of all-in USD admission", () => {
   for (const { descriptor, fixture, pause } of [
     { descriptor: FOREST_ROAD_USDFR_OBSERVER, fixture: forest, pause: "controller-paused" },

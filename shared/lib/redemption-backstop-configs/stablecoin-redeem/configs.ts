@@ -1318,6 +1318,23 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "At Plasma block 35592500, hash 0xb5e75a73effe72ae00dea4ceb6e6d84bb60dfdcdb73861e2b69de0141ae3cb56, the canonical proxy still used StakedYuzuUSDV3, asset() returned yzUSD, paused() was false and instant redemption was enabled. These truthful current state reads replace the incorrect no-fee-selectors assertion without granting measured unwind or treating idle backing as executable capacity; downstream yzUSD primary redemption remains eligibility-gated.",
     ],
   }),
+  "syusd-aegis": erc4626InstantConfig({
+    symbol: "YUSD",
+    reviewedAt: "2026-12-24",
+    accessModel: "permissionless-onchain",
+    feeBps: 50,
+    feeDescription: "The instant exit on Ethereum charges 0.50% (read on-chain on 2026-12-24). The 7-day cooldown exit charges no protocol fee.",
+    docs: [
+      sourceRef("Verified Ethereum sYUSD source", "https://sourcify.dev/server/v2/contract/1/0xb0c63bb1667b6e9215aee562af2957739b2676fe?fields=sources", ["route", "access", "capacity", "fees", "settlement"]),
+      sourceRef("Aegis sYUSD docs", "https://docs.aegis.im/tokens/syusd-yield-bearing-token", ["route"]),
+    ],
+    notes: [
+      "On Ethereum, any holder can redeem sYUSD for YUSD in one transaction for a 0.50% fee. The vault keeps all of its YUSD on hand, 11,364,193 YUSD at block 26700308 on 2026-12-24.",
+      "Holders can avoid the fee by starting a 7-day cooldown and collecting their YUSD afterwards. Pharos scores the instant exit, not the cooldown.",
+      "Both exits return YUSD, not cash. Redeeming YUSD itself needs Aegis approval. An Aegis admin can change the fee and the cooldown length.",
+      "The YUSD balance and the fee are read from the vault on each reserve update. Without a fresh read, the route is left unrated.",
+    ],
+  }),
   "susn-noon": erc4626InstantConfig({
     symbol: "USN",
     reviewedAt: REVIEWED_SUSN_WITHDRAWAL_RAIL_AT,

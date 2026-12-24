@@ -736,40 +736,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     telemetrySubject: "the staking contract's USDe holdings",
     settlementConstraint: "the live cooldownDuration() value published by reserve sync (rather than a fixed 7-day assumption)",
   }),
-  "syusd-aegis": erc4626ReserveTelemetryQueueConfig({
-      reviewedAt: "2026-12-22",
-      settlementModel: "days",
-      costModel: fixedFee(0, "The 7-day cooldown exit charges no protocol fee; on Ethereum, instant withdraw or redeem charges a 50-basis-point fee (on-chain read 2026-12-22; Aegis docs state 0% protocol fee)"),
-      docs: [
-        sourceRef("Aegis sYUSD docs", "https://docs.aegis.im/tokens/syusd-yield-bearing-token", [
-          "route",
-          "capacity",
-          "fees",
-          "settlement",
-        ]),
-        sourceRef("Aegis smart contracts", "https://docs.aegis.im/smart-contracts", ["route"]),
-        sourceRef("Verified Ethereum sYUSD source", "https://sourcify.dev/server/v2/contract/1/0xb0c63bb1667b6e9215aee562af2957739b2676fe?fields=sources", ["route", "fees", "settlement"]),
-      ],
-      notes: [
-        "sYUSD exits through a documented 7-day cooldown back into YUSD at the live staking-vault exchange rate",
-        "The wrapper queue is distinct from YUSD's own primary-market redemption path. The Ethereum contract also offers an instant, fee-bearing YUSD exit from vault holdings, which this queue route does not score",
-      ],
-      telemetrySubject: "the staking vault's YUSD holdings",
-      settlementConstraint: "the cooldown",
-    v9RouteReviewTerms: {
-      scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["settlement"],
-      rationale: "The seven-day cooldown establishes withdrawal eligibility, not a sourced maximum to completed receipt of YUSD for this exact request.",
-      reviewedAt: "2026-08-24",
-      docs: [
-        sourceRef(
-          "sYUSD Ethereum contract read at block 25825927",
-          "https://etherscan.io/address/0xfe0ccc9942e98c963fe6b4e5194eb6e3baa4cb64",
-          ["route"],
-        ),
-      ],
-    },
-  }),
   "witry-brix": defineQueueRedeemConfig({
     reviewedAt: "2026-12-22",
     capacityModel: { kind: "unquantified" },

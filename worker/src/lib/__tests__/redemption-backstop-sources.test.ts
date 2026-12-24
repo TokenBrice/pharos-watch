@@ -454,6 +454,14 @@ describe("buildRedemptionBackstopEntry", () => {
     expect((await run([USDC]))?.immediateCapacityUsd).toBeNull();
   });
 
+  it("scores sYUSD's instant fee-bearing exit, not its cooldown", async () => {
+    const id = "syusd-aegis", s = snapNA(id, { routeStatus: "open", routeStatusSource: "onchain", outputAssetKeys: ["yusd-aegis"], holderEligibility: "any-holder",
+      capacityUsd: 11e6, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", settlementDelaySec: 0, sourceTimestamp: now, blockNumber: 123, feeBps: 75 });
+    expect(await runCfg(id, 11e6, { reserveSnapshotMetadata: s, reserveEvidence: evidence(id, s, now), reserveInput: riFor(id, s.fetchedAt) }))
+      .toMatchObject({ routeFamily: "stablecoin-redeem", settlementModel: "atomic", settlementDelaySec: 0, routeStatus: "open", immediateCapacityUsd: 11e6, feeBps: 75 });
+    expect(await runCfg(id, 11e6, { reserveSnapshotMetadata: null })).toMatchObject({ immediateCapacityUsd: null, feeBps: 50 });
+  });
+
   it("keeps GBPA capacity unquantified", async () => {
     const id = "gbpa-agant";
     const c = cfg(id);
