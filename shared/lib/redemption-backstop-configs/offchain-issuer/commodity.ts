@@ -580,7 +580,7 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRefFull("SilverTimes Token Whitepaper v9.2 (July 2026)", "https://www.silvertimes.io/docs/SilverTimes_Token_whitepaper_v9.2.pdf"),
       sourceRef("SilverTimes Transparency and Reserves Report STT-TR-2026-SEP", "https://www.silvertimes.io/docs/SilverTimes_Transparency_Report_STT-TR-2026-SEP.pdf", ["capacity"]),
       sourceRef("SilverTimes official website FAQ (redemption fee and 3-5 business day processing)", "https://www.silvertimes.io/", ["route", "fees", "access", "settlement"]),
-      sourceRef("SilverTimes Terms and Conditions (Hong Kong governing law)", "https://www.silvertimes.io/terms", ["route", "access"]),
+      sourceRef("SilverTimes Terms and Conditions (Hong Kong governing law)", "https://www.silvertimes.io/terms", ["access"]),
       sourceRef("Hong Kong Customs Dutiable Commodities scope (0% duty/VAT on silver bullion)", "https://www.customs.gov.hk/en/service-enforcement-information/trade-facilitation/dutiable-commodities/index.html", ["fees"]),
     ],
     notes: [
