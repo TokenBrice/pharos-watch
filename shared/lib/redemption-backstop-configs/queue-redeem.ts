@@ -18,12 +18,10 @@ import {
   REVIEWED_FIRST_WAVE_AT,
   REVIEWED_REMEDIATION_AT,
   REVIEWED_STABLECOIN_AUDIT_AT,
-  REVIEWED_WRAPPER_WAVE_AT,
   REVIEWED_YIELD_COVERAGE_WAVE_AT,
 } from "./review-dates";
 
 const REVIEWED_QUEUE_REDEMPTION_AT = REVIEWED_FIRST_WAVE_AT;
-const REVIEWED_WRAPPER_QUEUE_AT = REVIEWED_WRAPPER_WAVE_AT;
 const REVIEWED_PHASE_4_COVERAGE_AT = "2026-05-10";
 
 const {
@@ -731,41 +729,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     ],
     telemetrySubject: "the vault's full fxSP backing released on demand from its Convex staking position",
     settlementConstraint: "the live fxSP redeemCoolDownPeriod() value published by reserve sync",
-  }),
-  "susde-ethena": erc4626ReserveTelemetryQueueConfig({
-    reviewedAt: REVIEWED_WRAPPER_QUEUE_AT,
-    accessModel: "permissionless-onchain",
-    // Redemption is one transaction while cooldownDuration() is zero (block
-    // 26699724, 2026-12-24). A positive live value moves the route to its delay.
-    settlementModel: "atomic",
-    costModel: fixedFee(
-      0,
-      "Ethena staking docs and StakedUSDeV2 contract describe unstaking as burning sUSDe for proportionate USDe, after any cooldown in force (zero since 26 November 2026), with no protocol redemption fee",
-    ),
-    docs: [
-      sourceRef("Ethena staking docs", "https://docs.ethena.fi/solution-design/staking-usde", [
-        "route",
-        "capacity",
-        "settlement",
-      ]),
-      sourceRef(
-        "Ethena staking key functions",
-        "https://docs.ethena.fi/solution-design/staking-usde/staking-key-functions",
-        ["route", "access", "settlement"],
-      ),
-      sourceRef(
-        "Ethena StakedUSDeV2 contract",
-        "https://github.com/ethena-labs/code4arena-contest/blob/main/protocols/USDe/contracts/StakedUSDeV2.sol",
-        ["route", "fees"],
-      ),
-      sourceRef("Ethena key addresses", "https://docs.ethena.fi/solution-design/key-addresses", ["route"]),
-    ],
-    notes: [
-      "With a nonzero cooldown, sUSDe burns immediately into a claim on underlying USDe that the user can withdraw only after the cooldown window has elapsed; when cooldownDuration() is zero, StakedUSDeV2 disables the cooldown path and eligible holders redeem sUSDe directly for USDe through ERC-4626 withdraw or redeem",
-      "The staking contract has no holder allowlist, so any address can redeem unless Ethena has fully restricted it. A soft restriction blocks new deposits only.",
-    ],
-    telemetrySubject: "the staking contract's USDe holdings",
-    settlementConstraint: "the live cooldownDuration() value published by reserve sync (rather than a fixed 7-day assumption)",
   }),
   "syusd-aegis": erc4626ReserveTelemetryQueueConfig({
       reviewedAt: "2026-12-22",
