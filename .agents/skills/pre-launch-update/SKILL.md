@@ -28,8 +28,7 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 | --- | --- | --- |
 | Tracked refresh, weekly | Milestones, dates, phases, featured content, dead links, `launched` and promotion candidates | Each coin and action; an earlier explicit cohort instruction covering those coins stays valid |
 | Discovery, daily | Recent issuer, regulator and bank announcements and near-zero external listings | Standing approval for a primary-source stub only; every other candidate is reported |
-| Search Console discovery, weekly | Unmatched queries with real demand | Reported; an addition needs approval unless it meets the stub lane |
-
+| Search Console discovery, weekly | Unmatched queries with real demand; [untracked supply](references/pre-launch-guide.md#untracked-supply) | Reported; an addition needs approval unless it meets the stub lane |
 Ask again for any other addition, a promotion, or another scope change.
 
 ## Mandatory Core

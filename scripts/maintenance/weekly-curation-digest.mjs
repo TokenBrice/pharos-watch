@@ -57,6 +57,7 @@ import { YIELD_ADAPTER_LIFECYCLE } from "../../worker/src/lib/yield-config/yield
 import { YIELD_OPPORTUNITY_EXCLUSIONS } from "../../worker/src/lib/yield-config/yield-opportunity-exclusions.ts";
 import { REVIEWED_CHART_BUCKET_REBASELINES } from "../../worker/src/lib/stablecoin-charts-continuity.ts";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { REGISTRY_DRIFT_ACCEPTED } from "../lib/registry-drift-accepted.ts";
 
 const usage = "Usage: npm run digest:curation -- [--json] [--execute | --write] (archive Markdown locally)";
 export const TRACKER_QUERY = "is:issue is:open label:ops:tracker";
@@ -594,6 +595,11 @@ export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now(), coins 
         id: entry.assetSources ? `${entry.projects[0]}:${entry.assetSources.stablecoinId}` : entry.projects.join(","),
         expiresAt: entry.nextReviewAt,
       })),
+    },
+    {
+      registry: "Registry drift acceptances (REGISTRY_DRIFT_ACCEPTED)",
+      ownerSkill: "review-registry-renewal",
+      entries: REGISTRY_DRIFT_ACCEPTED.map((entry) => ({ id: `${entry.check}:${entry.key}`, expiresAt: entry.expiresAt })),
     },
     {
       sourceSymbol: "INTENTIONAL_GAP_REASONS_TYPED",
