@@ -129,13 +129,21 @@
       {
         "label": "Ethereum public JSON-RPC (keyless BlastAPI): pinned block 26480780 (2026-11-23T22:19:47Z) JOIN_PSM_USDC_A, MCD_PSM_USDC_A, and USDC balanceOf reads",
         "url": "https://eth-mainnet.public.blastapi.io"
+      },
+      {
+        "label": "Smart Allocator operator balances of sUSDS, spUSDT, aEthUSDC and aEthUSDT at Ethereum block 26699989 (2026-12-24T11:38:59Z)",
+        "url": "https://etherscan.io/block/26699989"
+      },
+      {
+        "label": "USDD Smart Allocator positions and debt by chain (accessed 2026-12-24)",
+        "url": "https://openapi.usdd.io/api/v1/smart-allocator/detail-overview"
       }
     ],
     "rationale": "The authored composition remains the dated 2026-09-04 Tron lockedValue scaffold, not a refreshed liability allocation. Research accessed 2026-09-30 confirms the current Tron SA001-A lockedValue and allocator Tron debt both equal $774,431,711, while global allocator debt is $989,941,607 including $215,509,896 Ethereum debt. Positive USDS, USDT, USDT0 and dust USDC positions are disclosed globally across destination chains and operator addresses. The API provides no position-to-origin-debt attribution, constituent token contracts, or shared checkpoint with latest-collateral. Matching the Tron debt alone cannot attribute the cross-chain assets to that envelope. No global fraction is multiplied by the Tron category. The keyed usdd-data-platform:psm-usdc entry is a zero-weight classification (metadata-only) row for the live adapter's Ethereum PSM-USDC-A dust vault ($0.06 lockedValue), verified on 2026-11-23 at Ethereum block 26480780 (hash 0xeb2864c5a2ff50ed9640856fcc8f0ef98c2180b97b44178419636b4912f7f32e, 2026-11-23T22:19:47Z): JOIN_PSM_USDC_A 0x9a7e1b324060db7342aea08c0dc56f55ced6f519 has gem() = canonical USDC 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48, ilk 'PSM-USDC-A', live=1, USDC balance 64288 (0.064288 USDC), and MCD_PSM_USDC_A 0x12d0351f68035a41d13fc8324562e2d51b7a3b93 has tin=20 bps, tout=0 bps, buyEnabled=1; the dated 2026-09-04 Tron scaffold and 2026-09-30 review date are not renewed.",
     "compositionBasis": "Normalized gross lockedValue rows from the configured USDD Data Platform Tron latest-collateral feed captured on 2026-09-04",
     "compositionAsOf": "2026-09-04",
     "scope": "full-composition",
-    "knownUnknownExposure": "Smart Allocator remains explicitly upstream-exposed and unmapped. Blocker: global deployed assets cannot be attributed to the Tron debt envelope at a common checkpoint, and operator addresses do not establish the direct asset or receipt contracts. Dated authored share retained; live adapter owns current composition. Issuer questionnaire pending.",
+    "knownUnknownExposure": "Smart Allocator remains explicitly upstream-exposed and unmapped. Blocker: global deployed assets cannot be attributed to the Tron debt envelope at a common checkpoint, and operator addresses do not establish the direct asset or receipt contracts. Dated authored share retained; live adapter owns current composition. Issuer questionnaire pending. All-chain read on 2026-12-24 at Ethereum block 26699989: two operator addresses hold receipt tokens worth about $350.35M in Sky USDS savings, $328.66M of USDC lent on Aave, $240.56M of USDT lent on Spark and $62.75M of USDT lent on Aave. The issuer API adds $20.26M of USDT on JustLend (Tron) and $4.04M of USDT0 on Aave (Plasma). Together this is about $1,006.63M against the $969.80M of allocator debt the API reports for all chains, of which $694.29M is Tron debt. Most of it sits at 0xD00e0079B8CAB524F3fa20EA879a7736E512a5Fc, an address controlled by a single key; the rest is in the Safe 0x7a33e07FAF9EFDd97E538C31D4b655c0D993Bc2F. The positions are still not assigned to Tron or Ethereum debt, so the slice is not split.",
     "knownUnknownExposurePct": 37.925800838,
     "nonLinkDispositions": [
       {

@@ -43,7 +43,7 @@
   },
   "oracleRisk": {
     "tier": "privileged-internal-pricing",
-    "summary": "syrupUSDC conversion is calculated on-chain from pool assets and unrealized losses, but its price-relevant loss inputs are privileged. At Ethereum block 26097123 the pool uses manager 0x7ad5ffa5fdf509e30186f4609c2f6269f4b6158f and open-term strategy 0x6aceb4caba81fa6a8065059f3a944fb066a10fac. The verified active strategy implementation permits the Pool Delegate or Governor to impair loans and conditionally remove impairment; those changes affect withdrawal conversion through unrealizedLosses. This wrapper-local authority is distinct from Circle's USDC controls; no protective delay or complete strategy-permission census is asserted.",
+    "summary": "syrupUSDC conversion is calculated on-chain from pool assets and unrealized losses, but its price-relevant loss inputs are privileged. At Ethereum block 26699991 (2026-12-24) the pool uses manager 0x7ad5ffa5fdf509e30186f4609c2f6269f4b6158f and open-term strategy 0x6aceb4caba81fa6a8065059f3a944fb066a10fac. The verified active strategy implementation permits the Pool Delegate or Governor to impair loans and conditionally remove impairment; those changes affect withdrawal conversion through unrealizedLosses. This wrapper-local authority is distinct from Circle's USDC controls; no protective delay or complete strategy-permission census is asserted. The manager was upgraded on 2026-10-27 to implementation 0x47feaa096efe5d44ed9378a29705c47c60ffc3b5; the loan strategy implementation is unchanged.",
     "role": "coin-price-feed",
     "branchModel": "single-path",
     "branchApplicability": {
@@ -81,6 +81,10 @@
       {
         "label": "Maple pool accounting",
         "url": "https://docs.maple.finance/technical-resources/pools/accounting/pool-accounting.md"
+      },
+      {
+        "label": "Maple syrupUSDC pool, PoolManager and strategy reads at Ethereum block 26699991 (2026-12-24T11:39:23Z)",
+        "url": "https://etherscan.io/block/26699991"
       }
     ]
   },

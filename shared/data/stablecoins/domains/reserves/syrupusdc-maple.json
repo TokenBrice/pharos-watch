@@ -48,12 +48,16 @@
       {
         "label": "Maple pool accounting",
         "url": "https://docs.maple.finance/technical-resources/pools/accounting/pool-accounting.md"
+      },
+      {
+        "label": "Maple syrupUSDC pool, PoolManager and strategy reads at Ethereum block 26699991 (2026-12-24T11:39:23Z)",
+        "url": "https://etherscan.io/block/26699991"
       }
     ],
-    "rationale": "Maple documents a USDC-denominated claim on a segregated portfolio of institutional loans and supporting yield strategies. The legal risk disclosure states FIFO withdrawals depend on available liquidity and have no guaranteed maximum period, although the FAQ and operational withdrawal guide still mention 30 days. The static composition is a standing structural description rather than measured current allocation weights.",
-    "compositionBasis": "Standing whole-token pooled claim; pinned Ethereum accounting at block 26097123 reconciles cash and all four strategy AUM balances, but is not a look-through portfolio allocation.",
+    "rationale": "Maple documents a USDC-denominated claim on a segregated portfolio of institutional loans and supporting yield strategies. The legal risk disclosure states FIFO withdrawals depend on available liquidity and have no guaranteed maximum period, although the FAQ and operational withdrawal guide still mention 30 days. The static composition is a standing structural description rather than measured current allocation weights. At Ethereum block 26699991 (2026-12-24T11:39:23Z) the pool held $641.67M: $297.72M in the open-term loan manager (46.4%), $343.89M in six other strategy contracts (53.6%) and $0.05M in cash (0.0%). Unrealized losses were zero.",
+    "compositionBasis": "Standing whole-token pooled claim; pinned Ethereum accounting at block 26699991 reconciles cash, the loan manager and six other strategy balances to totalAssets within seven dollars, but is not a look-through portfolio allocation.",
     "scope": "full-composition",
-    "knownUnknownExposure": "The whole-token claim covers institutional loans, pool cash and supporting strategies. USDC denomination does not establish 100% USDC cash backing or 100% private-credit look-through exposure. Strategy AUM and pool cash reconcile to totalAssets, but no reconciled underlying-asset allocation is published in the reviewed sources.",
+    "knownUnknownExposure": "The whole-token claim covers institutional loans, pool cash and supporting strategies. USDC denomination does not establish 100% USDC cash backing or 100% private-credit look-through exposure. Strategy AUM and pool cash reconcile to totalAssets, but no reconciled underlying-asset allocation is published in the reviewed sources. Two of those strategies, holding $263.14M, pass funds to wallets run by outside managers; the contracts do not show which assets those wallets hold.",
     "knownUnknownExposurePct": 100,
     "nonLinkDispositions": [
       {

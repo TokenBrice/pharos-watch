@@ -21,26 +21,42 @@
     "reviewedAt": "2026-10-01"
   },
   "oracleRisk": {
-    "tier": "oracleless",
-    "summary": "The ftUSD mint/redeem token path is documented as oracleless, but the live reserve strategies borrow against collateral in Aave-compatible markets and therefore depend on venue price oracles and liquidation mechanics. The token is not itself a borrower-owned collateral market with an oracle-triggered liquidation branch.",
+    "tier": "standard-external",
+    "summary": "Minting and redeeming ftUSD both use an external price. The MintAndRedeem contracts on Ethereum, Sonic and BNB Chain read each collateral's dollar price from one Chainlink-style feed through the price router 0xe4372dB43D2814750a19b93950157AD81D93674A. An answer older than the allowed 24 to 25 hours stops the operation, and there is no second provider. Redemption pays the lower of the current price and the average mint price, less 0.07%. On Sonic, USSD is priced with the USDC feed. A Safe owned by the issuer can change feeds, and a guardian can switch a feed off or set a reference price. The reserve strategies also depend on the price oracles of the lending markets they use.",
     "role": "coin-price-feed",
     "branchModel": "single-path",
     "branchApplicability": {
       "disposition": "top-level-only",
-      "reviewedAt": "2026-08-24",
-      "reviewer": "OpenAI Codex W1b oracleless-a review",
-      "rationale": "Flying Tulip's ftUSD rail has no borrower-owned liquidation market, but the asset's own reserve strategy uses collateral health factors, venue prices, and rebalancing controls for its Aave-compatible lending positions. Those strategy-level price inputs are a top-level authority for ftUSD backing and rebalancing; they do not require token-level borrower branch rows.",
+      "reviewedAt": "2026-12-24",
+      "reviewer": "Pharos on-chain re-read 2026-12-24",
+      "rationale": "ftUSD has no borrower-owned collateral market, so no collateral branches apply. The price that matters is a top-level one: the mint and redeem contract values every collateral through the same price router on each chain, at Ethereum block 26699915, Sonic block 84555197 and BNB Chain block 141208287. The earlier record called this path oracleless, which the deployed contracts contradict.",
       "sources": [
         {
-          "label": "Flying Tulip ftUSD product documentation (updated 2026-07-15)",
-          "url": "https://docs.flyingtulip.com/product-suite/ft-usd/"
+          "label": "Flying Tulip price router implementation OracleRouterChainlink (same code on Ethereum, Sonic and BNB Chain)",
+          "url": "https://sourcify.dev/server/v2/contract/1/0xefd7d5471839e8cf1ee4cd6078de720262b705e9?fields=abi,sources"
+        },
+        {
+          "label": "Ethereum MintAndRedeem contract (oracle, collateral list and mint and redeem settings read at block 26699915)",
+          "url": "https://etherscan.io/address/0xAa48EcBC843cF7E9A29155D112b8Cb27902bD23C#code"
         }
       ]
     },
-    "reviewedAt": "2026-07-14",
-    "reviewer": "Codex Safety Score V9 oracle review",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos on-chain re-read 2026-12-24",
     "confidence": "verified",
     "sources": [
+      {
+        "label": "Flying Tulip price router implementation OracleRouterChainlink (same code on Ethereum, Sonic and BNB Chain)",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xefd7d5471839e8cf1ee4cd6078de720262b705e9?fields=abi,sources"
+      },
+      {
+        "label": "Ethereum MintAndRedeem contract (oracle, collateral list and mint and redeem settings read at block 26699915)",
+        "url": "https://etherscan.io/address/0xAa48EcBC843cF7E9A29155D112b8Cb27902bD23C#code"
+      },
+      {
+        "label": "Ethereum block 26699919 (2026-12-24T11:24:35Z) used for the feed settings",
+        "url": "https://etherscan.io/block/26699919"
+      },
       {
         "label": "Flying Tulip ftUSD product documentation",
         "url": "https://docs.flyingtulip.com/product-suite/ft-usd/"
