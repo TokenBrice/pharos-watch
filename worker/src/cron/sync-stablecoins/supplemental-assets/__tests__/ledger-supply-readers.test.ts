@@ -3,7 +3,7 @@ import { encodeFunctionResult, pad, parseAbi, toHex } from "viem/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as evmRpc from "../../../../lib/evm-rpc";
 import * as solana from "../../../../lib/native-token-supply";
-import { fetchCuratedAggregateOnChainMcap } from "../onchain-supply";
+import { fetchCuratedAggregateOnChainMcap, fetchListedChainSupplyUsd } from "../onchain-supply";
 import * as stellar from "../stellar-supply";
 import { fetchXprSupply } from "../xpr-supply";
 
@@ -13,7 +13,7 @@ const info = (age = 1, chain_id = "384da888112027f0321850a169f737c33e53b388aad48
 const stats = (supply: string) => Response.json({ XMD: { supply, max_supply: "0.000000 XMD", issuer: "xmd.treasury" } });
 const read = (fetcher: ReturnType<typeof vi.fn>) => {
   vi.stubGlobal("fetch", fetcher);
-  return fetchXprSupply("xmd.token", "XMD", 6, new AbortController().signal, URLS);
+  return fetchXprSupply("xmd.token", "XMD", 6, new AbortController().signal, URLS, 300);
 };
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 const nowSec = () => Math.floor(Date.now() / 1000);
@@ -46,7 +46,7 @@ describe("XPR Network supply", () => {
   });
 
   it.each([
-    ["a stale head", () => info(601), "1.000000 XMD"],
+    ["a stale head", () => info(302), "1.000000 XMD"],
     ["another chain", () => info(1, "0".repeat(64)), "1.000000 XMD"],
     ["another precision", () => info(), "1.00 XMD"],
     ["another unit", () => info(), "1.000000 XUSDC"],
@@ -54,6 +54,14 @@ describe("XPR Network supply", () => {
     const fetcher = vi.fn(async (url: string) => (url.endsWith("get_info") ? head() : stats(supply)));
     await expect(read(fetcher)).rejects.toThrow();
   });
+});
+
+it("reads no Tron evidence for a coin without a reviewed plan", async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch", fetcher);
+  expect(await fetchListedChainSupplyUsd(TRACKED_META_BY_ID.get("usdt-tether")!, "tron", 1, new Map(), new AbortController().signal)).toBeNull();
+  expect(fetcher).not.toHaveBeenCalled();
 });
 
 describe("Tron supply", () => {
@@ -93,9 +101,9 @@ describe("Cardano supply", () => {
       chainCirculating: { Cardano: { current: 5.000001 }, Ethereum: { current: 2 } } });
   });
 
-  it.each([["zero", ["0"]], ["a stale tip", ["5000000", 301]], ["another asset", ["5000000", 30, "00"]]] as const)(
+  it.each<[string, Parameters<typeof usdrf>]>([["zero", ["0"]], ["a stale tip", ["5000000", 301]], ["another asset", ["5000000", 30, "00"]]])(
     "withholds the whole coin on %s", async (_label, args) => {
-      expect(await usdrf(...(args as [string, number?, string?]))).toBeNull();
+      expect(await usdrf(...args)).toBeNull();
     });
 });
 
@@ -116,8 +124,9 @@ describe("Sui supply", () => {
       observedAtKind: "pinned-state", chainCirculating: { Sui: { current: 2633.260017595 }, Ethereum: { current: 9 }, Arc: { current: 10 } } });
   });
 
-  it.each([["zero", ["0"]], ["no supply", [null]], ["other decimals", ["2633260017595", 6]], ["a stale checkpoint", ["2633260017595", 9, 301]]] as const)(
-    "withholds the whole coin on %s", async (_label, args) => {
-      expect(await xaum(...(args as [string | null, number?, number?]))).toBeNull();
-    });
+  it.each<[string, Parameters<typeof xaum>]>([
+    ["zero", ["0"]], ["no supply", [null]], ["other decimals", ["2633260017595", 6]], ["a stale checkpoint", ["2633260017595", 9, 301]],
+  ])("withholds the whole coin on %s", async (_label, args) => {
+    expect(await xaum(...args)).toBeNull();
+  });
 });

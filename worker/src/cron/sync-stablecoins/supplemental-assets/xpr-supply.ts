@@ -18,6 +18,7 @@ export async function fetchXprSupply(
   decimals: number,
   signal: AbortSignal,
   rpcUrls: readonly (string | undefined)[],
+  maxAgeSec: number,
 ): Promise<{ rawSupply: bigint; observedAt: number }> {
   let lastError: unknown = new Error("xpr-endpoint-unavailable");
   for (const url of rpcUrls) {
@@ -29,7 +30,7 @@ export async function fetchXprSupply(
       const info = InfoSchema.parse(await read("get_info", {}));
       const observedAt = Math.floor(Date.parse(`${info.head_block_time}Z`) / 1000);
       const age = Date.now() / 1000 - observedAt;
-      if (!Number.isFinite(age) || age > NAV_SUPPLY_LEDGER_FRESHNESS.maxAgeSec || age < -NAV_SUPPLY_LEDGER_FRESHNESS.maxFutureSkewSec) {
+      if (!Number.isFinite(age) || age > maxAgeSec || age < -NAV_SUPPLY_LEDGER_FRESHNESS.maxFutureSkewSec) {
         throw new Error("xpr-head-stale-or-future");
       }
       const stats = StatsSchema.parse(await read("get_currency_stats", { code, symbol }));

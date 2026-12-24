@@ -35,6 +35,7 @@ import {
   SFRAX_STOCK_PERIMETER,
   XAUM_SUI_COIN_TYPE,
   reviewedOnchainSupplyReader,
+  lacksReviewedSupplyLeg,
   onchainSupplyProbeFamily,
   getOnchainSupplyHoldReason,
   isKinesisWrapperSupplyId,
@@ -571,7 +572,7 @@ async function fetchOnChainSupplyForContract(input: {
     return null;
   };
   const family = onchainSupplyProbeFamily(supplyContract, input.curated?.stellarAssetCode);
-  if (family === null) return reject("unsupported-chain-family");
+  if (family === null || lacksReviewedSupplyLeg(input.meta, supplyContract)) return reject("unsupported-chain-family");
   const supplySignal = input.signal ?? AbortSignal.timeout(10_000);
   const chainRpc = input.chainRpcs?.get(input.supplyContract.chain);
   const allowZeroSupply = input.curated?.allowZeroSupply === true;
@@ -641,7 +642,7 @@ async function fetchOnChainSupplyForContract(input: {
             : reader === "buidl-aptos"
               ? await fetchAptosSupply(supplyContract.address, decimals, supplySignal, "BUIDL")
               : family === "xpr"
-                ? await fetchXprSupply(supplyContract.address, input.meta.symbol, decimals, supplySignal, [rpcUrl, fallbackRpcUrl])
+                ? await fetchXprSupply(supplyContract.address, input.meta.symbol, decimals, supplySignal, [rpcUrl, fallbackRpcUrl], JOINED_SUPPLY_OBSERVATION_MAX_AGE_SEC)
                 : family === "tron"
                   ? await readClockedTronSupply(supplyContract.address, decimals, supplySignal, [rpcUrl, fallbackRpcUrl])
                   : family === "cardano" && rpcUrl

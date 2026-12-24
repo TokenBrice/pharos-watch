@@ -2240,13 +2240,28 @@ export function isZephyrScannerSupplyId(id: string): boolean {
   return REVIEWED_ONCHAIN_SUPPLY_PLANS[id]?.nativeWorkflow === "zephyr-scanner";
 }
 
+function reviewedSupplyLeg(meta: Pick<StablecoinMeta, "id">, contract: OnchainSupplyContract): ReviewedOnchainSupplyDeployment | undefined {
+  return REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id]?.aggregateContracts
+    ?.find((deployment) => deployment.chain === contract.chain
+      && (deployment.address == null || deployment.address === contract.address));
+}
+
 export function reviewedOnchainSupplyReader(
   meta: Pick<StablecoinMeta, "id">,
   contract: OnchainSupplyContract,
 ): ReviewedOnchainSupplyDeployment["reader"] {
-  return REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id]?.aggregateContracts
-    ?.find((deployment) => deployment.chain === contract.chain
-      && (deployment.address == null || deployment.address === contract.address))?.reader;
+  return reviewedSupplyLeg(meta, contract)?.reader;
+}
+
+/**
+ * XPR, Tron and Cardano are read only as a leg of a reviewed plan. A coin without one gets no lone-contract
+ * fallback and no raw dropout evidence from them: nobody has checked its issuer stock there.
+ */
+const PLAN_ONLY_SUPPLY_FAMILIES: ReadonlySet<OnchainSupplyProbeFamily> = new Set(["xpr", "tron", "cardano"]);
+
+export function lacksReviewedSupplyLeg(meta: Pick<StablecoinMeta, "id">, contract: OnchainSupplyContract): boolean {
+  const family = onchainSupplyProbeFamily(contract);
+  return family != null && PLAN_ONLY_SUPPLY_FAMILIES.has(family) && !reviewedSupplyLeg(meta, contract);
 }
 
 /**
@@ -2307,7 +2322,7 @@ export function selectSingleOnchainSupplyProbeContract(meta: Pick<StablecoinMeta
   const contracts = meta.contracts ?? [];
   if (contracts.length !== 1) return null;
   const [contract] = contracts;
-  return contract && supportsOnchainSupplyProbe(contract) ? contract : null;
+  return contract && supportsOnchainSupplyProbe(contract) && !lacksReviewedSupplyLeg(meta, contract) ? contract : null;
 }
 
 export function selectSupplementalOnchainSupplyProbeContract(meta: Pick<StablecoinMeta, "id" | "contracts">): OnchainSupplyContract | null {

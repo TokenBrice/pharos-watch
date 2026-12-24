@@ -97,6 +97,10 @@ describe("selectSingleOnchainSupplyProbeContract", () => {
       { chain: "ethereum", address: "0x0000000000000000000000000000000000000001", decimals: 6 },
     ]))).toBeNull();
   });
+
+  it.each(["usdm-moneta", "djed-coti"])("gives %s, a lone Cardano contract without a reviewed plan, no fallback", (id) => {
+    expect(selectSingleOnchainSupplyProbeContract(TRACKED_META_BY_ID.get(id)!)).toBeNull();
+  });
 });
 
 // Dropping any one reviewed deployment must fail the curated roster closed.
