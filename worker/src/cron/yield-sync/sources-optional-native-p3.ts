@@ -21,9 +21,9 @@ const XPR_HYPERION_HOSTS = [
   "https://api-xprnetwork-main.saltant.io",
   "https://proton.eosusa.io",
 ] as const;
-// Leaves each step (chain head, then three pinned reads together) time for its last host, which may use what remains of
-// the caller's 12 s source budget up to the default request limit: that host can need several seconds after idling.
-const XPR_FIRST_HOST_TIMEOUT_MS = 2_750;
+// Two steps (chain head, then three pinned reads together) share the caller's 12 s source budget. Two first hosts that
+// hang leave 8 s, so the last host of each step can still take the 3.8 s it has been seen to need after idling.
+const XPR_FIRST_HOST_TIMEOUT_MS = 2_000;
 
 async function read<T extends z.ZodType>(
   url: string,
