@@ -153,6 +153,23 @@
         "worker/src/lib/stablecoin-publication-reviews.ts"
       ],
       "origin": "#2705, #2785, #2792, #2813, #2815"
+    },
+    {
+      "id": "DEC-20261224-6",
+      "date": "2026-12-24",
+      "domain": "scores-notices-and-events",
+      "question": "Are the combined end values, the new page notices and the USDR depeg event of the 2026-12-24 issue pass accepted?",
+      "decision": "Accept the end values where two rulings add up: frxUSD 59 to 58 C, USDso and USSD 57 to 56 C, UTY 53 to 50 C-. Publish the notices on TUSD (issuer reports holding 412.6 of 494.5 million), MUSD (one 3-of-4 multisig holds about 2.98 million, about 63%) and MAI (supply feed last updated on 2026-08-10). USDP's notice says that holders on BNB Chain may have no way to redeem, and sUSDx says that cancelling a redemption is open again. Keep USDR (RISE) depeg event 91037 and mark it as caused by the Pharos price source.",
+      "bindsTo": [
+        "data/ai-summaries.json",
+        "shared/data/stablecoins/coins/mai-qidao.json",
+        "shared/data/stablecoins/coins/meusd-mezo.json",
+        "shared/data/stablecoins/coins/susdx-axis.json",
+        "shared/data/stablecoins/coins/tusd-trueusd.json",
+        "shared/data/stablecoins/coins/usdp-paxos.json",
+        "worker/src/lib/canary-checks-depeg.ts"
+      ],
+      "origin": "#2739, #2788, #2813, #2816"
     }
   ]
 }
