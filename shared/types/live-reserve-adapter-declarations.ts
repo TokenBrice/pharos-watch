@@ -3006,6 +3006,10 @@ const ADAPTER_DECLARATIONS = {
     preferredFreshnessMode: "verified",
     validation: VERIFIED_ONLY_VALIDATION,
   }),
+  "monetrix-hypercore": declareAdapter(noParamsSchema, ONCHAIN_DYNAMIC_MIX_NO_TELEMETRY_V1, {
+    preferredFreshnessMode: "verified",
+    validation: VERIFIED_ONLY_VALIDATION,
+  }),
   "saturn-susdat": declareAdapter(noParamsSchema, ONCHAIN_DYNAMIC_MIX_NO_TELEMETRY_V1, {
     preferredFreshnessMode: "verified",
     validation: VERIFIED_ONLY_VALIDATION,
