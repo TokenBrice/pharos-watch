@@ -163,6 +163,16 @@ describe("resolveMetalReferenceRates", () => {
     });
   });
 
+  it("propagates an aborted run instead of publishing a fallback", async () => {
+    const reason = new Error("run cancelled");
+    vi.mocked(fetchJsonWithRetry).mockRejectedValue(new Error("fetch aborted"));
+    const resolve = (signal: AbortSignal) => resolveMetalReferenceRates({
+      prevRates: { peggedGOLD: 2900 }, commodityPeerMedian: emptyPeerMedian(), syncStartSec: 1_800_000_000, validateRate: validateMetalRate, signal,
+    });
+    await expect(resolve(AbortSignal.abort(reason))).rejects.toBe(reason);
+    expect((await resolve(new AbortController().signal)).resolvedByPeg.peggedGOLD?.source).toBe("cached");
+  });
+
   it("keeps the cached fallback when the spot clock is ahead of the generation", async () => {
     const syncStartSec = 1_800_000_000;
     vi.mocked(fetchJsonWithRetry).mockResolvedValueOnce(okResult({

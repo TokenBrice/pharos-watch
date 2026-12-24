@@ -937,9 +937,12 @@ describe("evaluateAccessGate", () => {
       expect(svg).toContain("Unavailable");
       expect(svg).toContain("USDC");
 
-      limit.mockRejectedValueOnce(new Error("binding offline"));
-      const failOpen = await gate(req, env);
-      expect(failOpen.response).toBeNull();
+      // An OG image outage in the same isolate must not swallow the badge route's own log line.
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      limit.mockRejectedValue(new Error("binding offline"));
+      await gate(new Request("https://api.pharos.watch/api/og/stablecoin/usdc-usd-coin"), env);
+      for (let read = 0; read < 2; read += 1) expect((await gate(req, env)).response).toBeNull();
+      expect(parseWarnEvents(warn).filter((event) => event.route === "public-api-badge")).toHaveLength(1);
     });
   });
 });
