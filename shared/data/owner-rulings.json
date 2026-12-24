@@ -170,6 +170,50 @@
         "worker/src/lib/canary-checks-depeg.ts"
       ],
       "origin": "#2739, #2788, #2813, #2816"
+    },
+    {
+      "id": "DEC-20261224-7",
+      "date": "2026-12-24",
+      "domain": "scores-and-release",
+      "question": "How does a bridge that many coins share count in the Safety Score, and what may ship in the night of 2026-12-24 to 25?",
+      "decision": "A shared bridge counts only for what outsiders alone could make it mint or release before anyone can stop it. If the issuer must sign every mint, that is nothing. A proven limit counts for the limit plus 24 hours of refill, at most the supply on that chain. A bridge that only releases tokens counts for the tokens it holds. An unknown, unread or expired limit counts for the whole supply on that chain. The rule holds for all coins; AUSD goes from 87 to about 69. During that night a score or grade move may ship when it follows from an owner ruling. Moves that no ruling covers are held back.",
+      "bindsTo": [
+        "docs/process/report-cards-appendix.md",
+        "docs/stablecoin-data.md",
+        "shared/lib/safety-score-v9/bridge-outsider-reach.ts"
+      ],
+      "origin": "#2739"
+    },
+    {
+      "id": "DEC-20261224-8",
+      "date": "2026-12-24",
+      "domain": "scores-supply-and-notices",
+      "question": "How are the open score, label, supply and notice questions for the third release of the 2026-12-24 issue pass settled?",
+      "decision": "Without a current price, a coin keeps the penalty from its depeg history, and WEUSD's copied $0.99 price is hidden. FRAX is crypto-backed with programmatic peg defense and sFRAX takes the same backing label: about 43 D and 40 D. syrupUSDC shows what its pool holds, with RLUSD and USTB as dependencies, once a live reader follows the wallets. USDPT's holder claim gets the middle rating, as for RLUSD, and USAT is checked the same way; the resulting grades are published. eUSD (Own) is delisted with a read-only page and is not in the cemetery. The FDUSD failure scenario describes the recovery of frozen funds with figures of December 24. Copies behind a dead bridge do not count while they cannot be turned back: alUSD stays without 170,527 tokens on Fantom. MAI is to be counted on chain, without the issuer's own stock and the stranded Fantom tokens. The 275.1 million USDA on APChain are named and not counted. EUROT stays at 160,000. XO Cash goes from 42 to about 43 D and BUCK from 46 to 47 D. USDR and EURR tokens minted without authority in May 2026 count from the day they were minted.",
+      "bindsTo": [
+        "data/ai-summaries.json",
+        "data/failure-scenarios.json",
+        "shared/data/safety-score-v9/mechanism-review-overlays/frax-frax.json",
+        "shared/data/safety-score-v9/mechanism-review-overlays/usat-tether.json",
+        "shared/data/safety-score-v9/mechanism-review-overlays/usdpt-western-union.json",
+        "shared/data/stablecoins/coins/alusd-alchemix.json",
+        "shared/data/stablecoins/coins/eusd-own.json",
+        "shared/data/stablecoins/coins/usda-alpha-partner.json",
+        "worker/src/lib/safety-score-v9/fact-set-peg-supply.ts"
+      ],
+      "origin": "#2792, #2813, #2815, #2816, #2817, #2818"
+    },
+    {
+      "id": "DEC-20261224-9",
+      "date": "2026-12-24",
+      "domain": "listings-and-scores",
+      "question": "Are SPUSD, emUSD and USDST listed, and when may crvUSD and scrvUSD get a new score?",
+      "decision": "SPUSD (SPARK Token) is not listed. emUSD (Brix) waits until its issuer, reserves and terms are published and a real price source exists. USDST (STRATO) waits, because its chain cannot be checked independently and the source of its price is not identified. crvUSD and scrvUSD get a new score only when every control of the new factory admin is traced; until then the hold stays.",
+      "bindsTo": [
+        "docs/listing-policy.md",
+        "shared/data/stablecoins/listing-decisions.json"
+      ],
+      "origin": "#2739, #2790"
     }
   ]
 }
