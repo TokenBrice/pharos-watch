@@ -233,7 +233,8 @@ function desktopFloorFrameWidth(viewBoxWidth: number): number {
 
 /**
  * Rendered desktop frame width (CSS px) under the continuous floor-clamped height-fit rule
- * `min(columnWidth, max(floorWidth, (viewportHeight - fitChromePx) * (vbW / vbH)))`.
+ * `min(columnWidth, max(floorWidth, (viewportHeight - fitChromePx) * (vbW / vbH)))`. Between 1280 and 1439 px the
+ * floor may also use both page margins.
  */
 function desktopFittedFrameWidth(
   map: Pick<DesktopPlotMap, "viewBox" | "floorWidth">,
@@ -244,7 +245,8 @@ function desktopFittedFrameWidth(
   const columnWidth = Math.min(viewportWidth, 1920) - 2 * pagePad;
   const aspect = map.viewBox[2] / map.viewBox[3];
   const heightFit = Math.max(0, viewportHeight - PLOT_LAYOUT.fitChromePx) * aspect;
-  return Math.min(columnWidth, Math.max(map.floorWidth, heightFit));
+  const floorColumn = viewportWidth >= 1280 && viewportWidth < 1440 ? viewportWidth : columnWidth;
+  return Math.max(Math.min(floorColumn, map.floorWidth), Math.min(columnWidth, heightFit));
 }
 
 const YEAR_MS = 365.25 * 864e5;

@@ -306,16 +306,25 @@ describe("validatePlotMapCapacity", () => {
 
     // Item 1: floor-clamped continuous height-fit holds plain stones ≥ 15 px across desktop viewports without a 560 px cliff.
     const ar = desktop.viewBox[2] / desktop.viewBox[3];
-    const fittedWidth = (w: number, h: number) => {
-      const pad = w >= 1280 ? 36 : w >= 1024 ? 20 : 16;
-      return Math.min(w - 2 * pad, Math.max(desktop.floorWidth, Math.max(0, h - PLOT_LAYOUT.fitChromePx) * ar));
+    const fittedWidth = (w: number, h: number, floorWidth = desktop.floorWidth) => {
+      const column = w - 2 * (w >= 1280 ? 36 : w >= 1024 ? 20 : 16);
+      const floorColumn = w >= 1280 && w < 1440 ? w : column;
+      return Math.max(Math.min(floorColumn, floorWidth), Math.min(column, Math.max(0, h - PLOT_LAYOUT.fitChromePx) * ar));
     };
     expect(fittedWidth(1440, 559)).toBeCloseTo(fittedWidth(1440, 560), 6);
     for (const [w, h] of [[1280, 600], [1280, 720]] as const) {
-      expect(fittedWidth(w, h)).toBe(w - 72);
+      expect(fittedWidth(w, h)).toBe(w);
     }
     for (const [w, h] of [[1366, 650], [1366, 768], [1440, 560], [1440, 800], [1440, 900], [1536, 864], [1920, 950], [1920, 1080]] as const) {
       expect(fittedWidth(w, h)).toBeGreaterThanOrEqual(desktop.floorWidth);
+    }
+    // The 1366 px page margins hold the face floor for the first death of 2027 and for 25 at 2026's cause mix (#2311).
+    const recorded2026 = CEMETERY_ENTRIES.filter((entry) => entry.deathDate.startsWith("2026"));
+    for (const deaths of [1, 25]) {
+      const { floorWidth } = desktopPlot([...CEMETERY_ENTRIES, ...recorded2026.slice(0, deaths)
+        .map((entry, k) => row(entry.causeOfDeath, entry.deathDate.replace("2026", "2027"), { id: `p27m-${k}`, peakMcap: entry.peakMcap }))]);
+      expect(floorWidth).toBeGreaterThan(1366 - 72);
+      expect(fittedWidth(1366, 768, floorWidth)).toBe(floorWidth);
     }
 
     // Item 1 (FX2): sparse desktop per-block beds trim along j to occupied slots + 1 inside their lane (e.g. 2023–2026
