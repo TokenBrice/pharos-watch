@@ -7547,5 +7547,27 @@
         "factsAsOf": "2026-12-24"
       }
     ]
+  },
+  "argt-twin": {
+    "title": "Peso token concentrated in one wallet",
+    "text": "ARGt tracks the Argentine peso and is issued by Twin Finance, a company in Uruguay. {{supplyUsd}} is in circulation, but the figure needs context: on December 24, 2026, one multisig wallet held about 98.6% of ARGt, most of it through a lending vault. The wallet's owner is not publicly named. Twin's reserves report for September 30, 2026 lists only Argentine government securities, worth 1.09 times the tokens in circulation. An accountant agreed the figures to Twin's own documents without giving an audit opinion, and the report does not name the bonds or their maturities. Twin's two-of-five multisig can mint, burn, freeze and replace the token code without delay, and a single-key account can also mint on three chains. Its report card grade is {{grade}}. Approved businesses can redeem at par within five business days. Everyone else depends on a very small Curve pool, so most holders have no direct claim on the reserves.",
+    "updatedAt": "2026-12-24",
+    "authoredBy": "ai",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24",
+    "claimTokens": [
+      {
+        "token": "supplyUsd",
+        "placeholder": "{{supplyUsd}}",
+        "source": "stablecoin.circulating-usd",
+        "factsAsOf": "2026-12-24"
+      },
+      {
+        "token": "grade",
+        "placeholder": "{{grade}}",
+        "source": "report-card.grade",
+        "factsAsOf": "2026-12-24"
+      }
+    ]
   }
 }

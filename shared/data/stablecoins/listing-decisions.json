@@ -555,6 +555,7 @@
     "gbp-monee": "core-stablecoin",
     "thslvr-theo": "core-stablecoin",
     "adiusd-adi-foundation": "core-stablecoin",
-    "usdinfra-dawn": "stablecoin-variant"
+    "usdinfra-dawn": "stablecoin-variant",
+    "argt-twin": "core-stablecoin"
   }
 }

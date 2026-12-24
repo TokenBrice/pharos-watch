@@ -1,0 +1,75 @@
+{
+  "id": "argt-twin",
+  "reserves": [
+    {
+      "name": "Argentine government securities; issues and maturities not disclosed",
+      "pct": 100,
+      "risk": "high",
+      "assetClass": "government-security",
+      "issuerOrObligor": "Argentine Republic",
+      "riskFactors": [
+        "credit",
+        "duration",
+        "liquidity",
+        "custody",
+        "concentration"
+      ],
+      "liquidityHorizon": "unknown"
+    }
+  ],
+  "reserveReview": {
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos ARGt addition review",
+    "confidence": "verified",
+    "sources": [
+      {
+        "label": "Twin reserves report for September 30, 2026, with accountant procedures report signed October 10",
+        "url": "https://cdn.twin.finance/Proof%20of%20Reserves/stablecoins/PoR-260930-en.pdf"
+      },
+      {
+        "label": "Twin transparency page",
+        "url": "https://twin.finance/transparency"
+      },
+      {
+        "label": "Twin: backing and reserve reports",
+        "url": "https://docs.twin.finance/en/stablecoins/transparency"
+      },
+      {
+        "label": "Twin Stablecoins terms of service, updated November 10, 2026",
+        "url": "https://cdn.twin.finance/docs/Twin_Stablecoins-Terms_of_Service-11-26.pdf"
+      }
+    ],
+    "rationale": "Twin's Stablecoins Reserves Report for September 30, 2026 at 06:00 UTC lists one reserve category for ARGt, Argentine government securities, with a fair value of ARS 17,366,437,099.64 against 15,960,039,776.05 ARGt in circulation (1.09x). Nexxo Solutions SAS checked supply, reserve balances, exchange rates and the coverage calculation against documents supplied by management and reported no exceptions on October 10, 2026. These were agreed-upon procedures set by Twin, not an audit or review. On-chain supply was 19.27 billion ARGt on December 24, 2026, including 2.2 billion minted on December 23. No published report covers that growth yet.",
+    "compositionBasis": "Issuer reserves report for September 30, 2026, single reserve category, checked under agreed-upon procedures",
+    "compositionAsOf": "2026-09-30",
+    "scope": "full-composition",
+    "knownUnknownExposure": "The report does not name the securities, their maturities, the brokers or the custodians. Terms allow cash, bank deposits, peso stablecoins, tokenized government securities and dollar stablecoins as well.",
+    "knownUnknownExposurePct": 0
+  },
+  "custodyProfile": {
+    "providers": [
+      {
+        "name": "Brokers and custodians not named by Twin",
+        "role": "custodian"
+      }
+    ],
+    "segregation": "unknown",
+    "bankruptcyRemoteness": "unknown",
+    "rehypothecation": "unknown",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos ARGt addition review",
+    "confidence": "probable",
+    "sources": [
+      {
+        "label": "Twin Stablecoins terms of service, updated November 10, 2026",
+        "url": "https://cdn.twin.finance/docs/Twin_Stablecoins-Terms_of_Service-11-26.pdf"
+      },
+      {
+        "label": "Twin reserves report for September 30, 2026, with accountant procedures report signed October 10",
+        "url": "https://cdn.twin.finance/Proof%20of%20Reserves/stablecoins/PoR-260930-en.pdf"
+      }
+    ],
+    "uncertainty": "The accountant's report refers to broker statements and custodian balances without naming the firms. Twin's terms say ARGt gives no ownership or security interest in the reserves, only a contractual redemption right for approved customers, and let Twin invest the reserves at its discretion.",
+    "knownUnknownExposurePct": 100
+  }
+}
