@@ -92,9 +92,12 @@ function latestEvidence(targetId: string, publishedAt: number, quote: ReturnType
   };
 }
 
-function retainedRoutes(target: DexMeasuredExecutionTarget, evidence: JoinEvidence, nowSec: number, pools: PoolEntry[] = []) {
+function retainedRoutes(
+  target: DexMeasuredExecutionTarget, evidence: JoinEvidence, nowSec: number, pools: PoolEntry[] = [],
+  current: Pick<Parameters<typeof buildDexMeasuredExecutionRetainedRoutePools>[0], "currentPriceById" | "onDeferredPriceMismatch"> = {},
+) {
   return buildDexMeasuredExecutionRetainedRoutePools({
-    poolsByStablecoin: new Map([[target.stablecoinId, pools]]), evidence, nowSec,
+    poolsByStablecoin: new Map([[target.stablecoinId, pools]]), evidence, nowSec, ...current,
   });
 }
 
@@ -329,7 +332,9 @@ describe("measured execution join activation", () => {
     expect(pool.extra?.executionCapabilityGate).toBeUndefined();
     expect(expired).toMatchObject({ targetCount: 2, measuredCount: 0, gatedCount: 2 });
 
+    pool.extra = { ...pool.extra, measuredExecutionTargetDeferred: true };
     stripDexMeasuredExecutionInternalFields([pool]);
+    expect(pool.extra).not.toHaveProperty("measuredExecutionTargetDeferred");
     expect(pool.extra?.measuredExecutionTargets).toBeUndefined();
     expect(pool.extra?.measuredExecutions).toBeUndefined();
     expect(pool.extra?.measuredExecutionProfiles).toBeUndefined();
@@ -597,19 +602,27 @@ describe("measured execution join activation", () => {
 
   it("keeps the route of a pool the hourly rotation did not read, but not of a pool it read and refused", () => {
     const { measuredTarget, profile } = makeV3LkgRoute([[1_000, 999], [100_000, 99_900]]);
-    const routes = (resolution: "latest" | "last-known-good", deferred: boolean, nowSec = 2_000, tvlUsd = measuredTarget.retainedTvlUsd) =>
+    const onDeferredPriceMismatch = vi.fn();
+    const routes = (resolution: "latest" | "last-known-good", deferred: boolean, nowSec = 2_000,
+      tvlUsd = measuredTarget.retainedTvlUsd, prices: Record<string, number> = { "usdc-circle": 1, "usdt-tether": 1 }) =>
       retainedRoutes(measuredTarget, latestEvidence(measuredTarget.targetId, 2_000, makeJoinQuote(measuredTarget, profile, {
         resolution, latestFailureReason: resolution === "latest" ? null : "quote-missing",
         observationHistory: makeObservationHistory(profile),
       })), nowSec, [makeJoinPool(measuredTarget, { tvlUsd, extra: {
         executionCapabilityGate: { family: "measured-execution", reason: "target-unresolved" },
         ...(deferred ? { measuredExecutionTargetDeferred: true } : {}),
-      } })]).size;
+      } })], { currentPriceById: new Map(Object.entries(prices)), onDeferredPriceMismatch }).size;
 
     expect([routes("latest", true), routes("last-known-good", true), routes("last-known-good", true, 11_860)]).toEqual([1, 1, 1]);
     expect([routes("latest", false), routes("last-known-good", false)]).toEqual([0, 0]);
     // The quote keeps its three-hour budget and must still match the pool's current TVL.
     expect([routes("last-known-good", true, 11_861), routes("latest", true, 2_000, measuredTarget.retainedTvlUsd / 2)]).toEqual([0, 0]);
+    expect(onDeferredPriceMismatch).not.toHaveBeenCalled();
+    // Nor may either token's price have moved more than 2%, or be missing; only a real move is reported as one.
+    expect([[0.985, 1], [0.97, 1], [1, 0.97]].map(([usdc, usdt]) =>
+      routes("latest", true, 2_000, undefined, { "usdc-circle": usdc!, "usdt-tether": usdt! }))).toEqual([1, 0, 0]);
+    expect(routes("latest", true, 2_000, undefined, { "usdc-circle": 1 })).toBe(0);
+    expect(onDeferredPriceMismatch).toHaveBeenCalledTimes(2);
   });
 
   it("rejects a last-known-good profile once its original quote clock is stale", () => {

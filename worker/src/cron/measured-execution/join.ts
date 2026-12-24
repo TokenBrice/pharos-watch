@@ -342,6 +342,27 @@ function isProbeDeferredPool({ extra }: PoolEntry): boolean {
     extra.executionCapabilityGate?.reason !== "invalid-observation";
 }
 
+/**
+ * The quoted target as this run sees it: the listed pool's size and both tokens' prices now. Null when a price is
+ * missing: nothing current then supports the older quote.
+ */
+function currentDeferredTarget(
+  target: DexMeasuredExecutionTarget,
+  pool: PoolEntry,
+  currentPriceById: ReadonlyMap<string, number> | undefined,
+): DexMeasuredExecutionTarget | null {
+  const priceIn = currentPriceById?.get(target.tokenIn.trackedAssetId ?? "");
+  const priceOut = currentPriceById?.get(target.tokenOut.trackedAssetId ?? "");
+  if (priceIn === undefined || priceOut === undefined) return null;
+  return {
+    ...target,
+    retainedTvlUsd: pool.tvlUsd,
+    retainedPoolPriceUsd: priceIn,
+    tokenIn: { ...target.tokenIn, referencePriceUsd: priceIn },
+    tokenOut: { ...target.tokenOut, referencePriceUsd: priceOut },
+  };
+}
+
 function currentPhysicalPoolKeys(poolsByStablecoin: ReadonlyMap<string, readonly PoolEntry[]>): Set<string> {
   return new Set(
     [...poolsByStablecoin.entries()].flatMap(([stablecoinId, pools]) =>
@@ -392,7 +413,8 @@ function isMatureFreshCurveQuote(
  *
  * A listed pool that the hourly identity probe did not read keeps its route the
  * same way, from its newest or an older quote, while that quote still matches the
- * pool's current TVL. A pool the probe read and refused does not.
+ * pool's current TVL and both tokens' current prices. A pool the probe read and
+ * refused does not in that run; the refusal is not stored for later runs.
  */
 export function buildDexMeasuredExecutionRetainedRoutePools(input: {
   poolsByStablecoin: ReadonlyMap<string, readonly PoolEntry[]>;
@@ -403,6 +425,9 @@ export function buildDexMeasuredExecutionRetainedRoutePools(input: {
     history?: LoadedDexMeasuredQuote["observationHistory"],
     selectedQuoteGenerationId?: string,
   ) => boolean;
+  /** This run's USD price per tracked asset. Without it no probe-deferred pool keeps a route. */
+  currentPriceById?: ReadonlyMap<string, number>;
+  onDeferredPriceMismatch?: (target: DexMeasuredExecutionTarget) => void;
 }): DexMeasuredExecutionRetainedRoutePools {
   const retained = new Map<string, PoolEntry[]>();
   if (!input.evidence) return retained;
@@ -548,17 +573,20 @@ export function buildDexMeasuredExecutionRetainedRoutePools(input: {
       profile.adapterProfileId !== CURVE_STABLESWAP_NG_ADAPTER_PROFILE_ID &&
       !isDexMeasuredExecutionDeploymentScoreEligible(profile.adapterProfileId, profile.chain)
     ) continue;
+    const currentTarget = deferredPool ? currentDeferredTarget(target, deferredPool, input.currentPriceById) : target;
+    if (currentTarget === null) continue;
     const issues = [
       ...validateDexMeasuredExecutionProfile({
         profile,
         quotedTarget: target,
-        currentTarget: deferredPool ? { ...target, retainedTvlUsd: deferredPool.tvlUsd } : target,
+        currentTarget,
         expectedTargetGenerationId: quote.targetGenerationId,
         expectedQuoteGenerationId: quote.quoteGenerationId,
         nowSec: input.nowSec,
       }),
       ...deploymentIssues(profile),
     ];
+    if (deferredPool && issues.includes("token-reference-price-mismatch")) input.onDeferredPriceMismatch?.(target);
     if (issues.length > 0) continue;
 
     if (currentPoolKeys.has(poolKey) || retainedPoolKeys.has(poolKey) ||
