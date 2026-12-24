@@ -33,7 +33,7 @@ const MULTICALL = parseAbi(["function aggregate3((address target,bool allowFailu
 const state = vi.hoisted(() => ({ liquidity: 1_000_000_000_000_000n, idleLiquidity: null as bigint | null, rejectPartial: false, feeBps: 0n, grossPreview: false, grossReturn: false, escrowOnly: false, maxBps: 10_000n, paused: false, override: "supported", identity: false, code: false as boolean | "absent" | "then-lost", realizedMismatch: false, redeemFails: false, nonBinding: false, reorg: false, unconfirmed: false, headers: 0,
   feeShares: 0n, unexplainedSupplyDelta: 0n, feeRecipientDelta: null as bigint | null,
   deferIlliquid: false, escrow: false, optimisticMax: false, corruptOnlyFunded: false, zeroPreviewAt: 0n, preview: "ok",
-  totalSupply: 1_000_000_000_000_000n, totalSupplyReadFails: false,
+  totalSupply: 1_000_000_000_000_000n, totalSupplyReadFails: false, conversionFails: false, simulationFails: false,
   feeGetter: "feeRecipient", feeRecipient: 3n, feeGetterChanged: false, feeBalanceFails: false, holderBurnMismatch: false, inverseOffset: 0n, outputDust: 0n,
   blockTimestamp: null as number | null,
   urls: [] as (string | undefined)[], faults: {} as Record<string, "ignored-override" | { code: number; message: string } | undefined> }));
@@ -68,6 +68,7 @@ vi.mock("../evm-rpc", async (importOriginal) => ({
         const innerCalls = decoded.args![0];
         const redeem = innerCalls.find((entry) => entry.callData.slice(0, 10) === toFunctionSelector("redeem(uint256,address,address)"));
         if (innerCalls.length === 2 && state.preview === "unavailable") { errors.push({ index }); results.push(undefined); continue; }
+        if (redeem && state.simulationFails) { errors.push({ index }); results.push(undefined); continue; }
         const executed = redeem ? BigInt("0x" + redeem.callData.slice(10, 74)) : 0n;
         const succeeds = !state.redeemFails && (state.deferIlliquid || executed <= state.liquidity) && !(state.rejectPartial && executed < shares);
         const received = state.deferIlliquid && executed > state.liquidity ? 0n
@@ -108,7 +109,7 @@ vi.mock("../evm-rpc", async (importOriginal) => ({
         continue;
       }
       const quotedMaximum = (state.optimisticMax || shares < state.liquidity ? shares : state.liquidity) * state.maxBps / 10_000n;
-      if (selector === toFunctionSelector("totalSupply()") && state.totalSupplyReadFails) { errors.push({ index }); results.push(undefined); continue; }
+      if (selector === toFunctionSelector("totalSupply()") && state.totalSupplyReadFails || state.conversionFails && selector === toFunctionSelector("convertToAssets(uint256)")) { errors.push({ index }); results.push(undefined); continue; }
       const values: Record<string, bigint> = {
         [toFunctionSelector("asset()")]: state.identity ? 3n : 2n,
         [toFunctionSelector("decimals()")]: 6n,
@@ -405,6 +406,8 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
         ["removed code", { code: "absent" }], ["changed code seen before they failed", { code: "then-lost" }],
         ["a pause read beside a failed row", { paused: true, totalSupplyReadFails: true }],
         ["a pause seen before the providers failed", { paused: true, override: "unsupported" }],
+        ["no issued shares seen before they failed", { totalSupply: 0n, unconfirmed: true }], ["a 3% fee seen before they failed", { feeBps: 300n, unconfirmed: true }],
+        ["a 3% fee quote seen before they failed", { feeBps: 300n, simulationFails: true }],
         ["too little cash seen before they failed", { liquidity: 1_000_000n, preview: "unavailable" }], ["a revert seen before they failed", { redeemFails: true, unconfirmed: true }],
         ["an unpaid redeem seen before they failed", { deferIlliquid: true, optimisticMax: true, liquidity: 5_000_000_000_000n, unconfirmed: true }],
         ["a payout token that lost 3%", down, 0.97],
@@ -464,6 +467,8 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
     expect((await firstPoint({ review: v2Review })).certification).toBe("exact-complete");
     state.redeemFails = true;
     expect(await firstPoint({ review: v2Review })).toMatchObject({ executableUsd: 0, certification: "diagnostic", reason: "erc4626-redeem-reverted" });
+    Object.assign(state, { nonBinding: false, conversionFails: true });
+    await expect(firstPoint({ review: v2Review })).rejects.toThrow("erc4626-reviewed-max-behavior-changed");
   });
   it("measures V2's smaller idle-backed execution after a full request reverts, never granting idle alone", async () => {
     state.nonBinding = true; state.liquidity = 40_000_000_000n;

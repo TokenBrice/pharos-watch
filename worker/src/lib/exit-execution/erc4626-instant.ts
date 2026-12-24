@@ -106,7 +106,7 @@ async function observeOnOneProvider(args: {
   rpcOptions?: EvmRpcOptions;
   blockNumber?: number;
   refreshInputFromOutput?: boolean;
-  /** The vault is paused, reverts or cannot pay the request in full, even if a later read of this attempt fails. */
+  /** The vault is paused, reverts, costs too much or cannot pay the request in full, even if a later read of this attempt fails. */
   onAdverseAnswer?: () => void;
 }) {
   if (args.review.producer.kind !== "erc4626-instant") throw new Error("erc4626-model-mismatch");
@@ -205,7 +205,7 @@ async function observeOnOneProvider(args: {
       throw new Error("erc4626-asset-identity-mismatch");
     }
     if (gates.some((_, index) => values[4 + index])) throw new Error("erc4626-holder-gate-active");
-    if (values[4 + gates.length]) args.onAdverseAnswer?.();
+    if (values[3] === 0n || values[4 + gates.length]) args.onAdverseAnswer?.();
   });
   const totalSupply = uint(identity[3]!);
   const paused = config.pausedSelector ? uint(identity[4 + gates.length]!) !== 0n : false;
@@ -344,6 +344,10 @@ async function observeOnOneProvider(args: {
       uint(result[proofCalls.length - 1]!.returnData) === uint(result[0]!.returnData) + shares;
   }
   const points: ExitExecutionRequestPoint[] = [];
+  const record = (point: ExitExecutionRequestPoint) => {
+    if (point.reason !== null) args.onAdverseAnswer?.();
+    points.push(point);
+  };
   let provenShares = 0n;
   for (const request of args.requests) {
     const requested = requestedExitRawInput(request.requestedNotionalUsd, inputReference.unitValueUsd, config.inputDecimals);
@@ -356,19 +360,23 @@ async function observeOnOneProvider(args: {
     // only be a lower bound, and a vault without issued shares proves nothing.
     const clamped = requested > totalSupply;
     const simulated = clamped ? totalSupply : requested;
-    if (simulated === 0n) { points.push(empty("erc4626-request-exceeds-issued-shares")); continue; }
+    if (clamped) args.onAdverseAnswer?.();
+    if (simulated === 0n) { record(empty("erc4626-request-exceeds-issued-shares")); continue; }
     const bounds = await batch([
       { to: vault, data: calldata("maxRedeem", [HOLDER]) }, { to: vault, data: calldata("maxWithdraw", [HOLDER]) },
       { to: vault, data: calldata("convertToAssets", [simulated]) },
-    ], simulated, ([redeemable = simulated, withdrawable]) => {
-      if (config.maxFunctions !== "binding") return;
-      if (redeemable > simulated) throw new Error("erc4626-max-redeem-inconsistent");
-      if (redeemable < simulated || withdrawable === 0n) args.onAdverseAnswer?.();
+    ], simulated, ([redeemable, withdrawable, assets]) => {
+      if (assets === 0n) args.onAdverseAnswer?.();
+      if (config.maxFunctions === "reviewed-non-binding-zero") {
+        if (redeemable || withdrawable) throw new Error("erc4626-reviewed-max-behavior-changed");
+        return;
+      }
+      if (redeemable !== undefined && redeemable > simulated) throw new Error("erc4626-max-redeem-inconsistent");
+      if ((redeemable ?? simulated) < simulated || withdrawable === 0n) args.onAdverseAnswer?.();
     });
     const maxRedeem = uint(bounds[0]!); const maxWithdraw = uint(bounds[1]!); const grossRequest = uint(bounds[2]!);
-    if (config.maxFunctions === "reviewed-non-binding-zero" && (maxRedeem !== 0n || maxWithdraw !== 0n)) throw new Error("erc4626-reviewed-max-behavior-changed");
     if (paused) {
-      points.push(empty("erc4626-paused", "exact-lower-bound")); continue;
+      record(empty("erc4626-paused", "exact-lower-bound")); continue;
     }
     const inverse = await batch([
       { to: vault, data: calldata("convertToShares", [grossRequest]) },
@@ -390,6 +398,8 @@ async function observeOnOneProvider(args: {
     if (quoted.length !== 2 || !quoted[0]!.success) throw new Error("erc4626-quote-invalid");
     let gross = uint(quoted[0]!.returnData); let preview = quoted[1]!.success ? uint(quoted[1]!.returnData) : null;
     if (preview !== null && (preview === 0n || preview > gross)) throw new Error("erc4626-preview-max-inconsistent");
+    const tooCostly = (paid: bigint) => Number((gross - paid) * 1_000_000n / gross) / 100 > request.maxCostBps;
+    if (preview !== null && tooCostly(preview)) args.onAdverseAnswer?.();
     const calls = [
       { target: underlying, allowFailure: false, callData: calldata("balanceOf", [HOLDER]) },
       { target: shareToken, allowFailure: false, callData: calldata("balanceOf", [HOLDER]) },
@@ -422,7 +432,7 @@ async function observeOnOneProvider(args: {
       revertData: results[2]!.success ? null : results[2]!.returnData,
       reason: "erc4626-realized-output-inconsistent",
     };
-    if (!results[2]!.success || canonicalAttempt.receivedRawOutput === "0") args.onAdverseAnswer?.();
+    if (!results[2]!.success || tooCostly(BigInt(canonicalAttempt.receivedRawOutput ?? 0))) args.onAdverseAnswer?.();
     if (!results[2]!.success) {
       if (canonicalAttempt.shareBalanceBefore !== simulated.toString() ||
           canonicalAttempt.shareBalanceAfter !== canonicalAttempt.shareBalanceBefore ||
@@ -512,7 +522,7 @@ async function observeOnOneProvider(args: {
       const disabled = config.maxFunctions === "binding" && (maxRedeem === 0n || maxWithdraw === 0n);
       const point = empty(disabled ? "erc4626-withdrawal-disabled" : "erc4626-redeem-reverted", disabled ? "exact-lower-bound" : "diagnostic");
       point.canonicalAttempt = canonicalAttempt;
-      points.push(point); continue;
+      record(point); continue;
     }
     const before = uint(results[0]!.returnData); const after = uint(results[3]!.returnData);
     const sharesBefore = uint(results[1]!.returnData); const sharesAfter = uint(results[4]!.returnData);
@@ -552,7 +562,7 @@ async function observeOnOneProvider(args: {
     if (executableUsd === 0) {
       const point = empty("erc4626-liquidity-below-resolution", config.maxFunctions === "binding" ? "exact-lower-bound" : "diagnostic");
       point.canonicalAttempt = canonicalAttempt;
-      points.push(point); continue;
+      record(point); continue;
     }
     let gasRaw = 0n;
     if (externalShares) {
@@ -588,7 +598,7 @@ async function observeOnOneProvider(args: {
       ? cost(exitRawUsd(received, config.outputDecimals, args.outputReference.expectedUnitValueUsd))
       : allInCostBps;
     const aboveBudget = allInCostBps > request.maxCostBps || executionCostBps > request.maxCostBps;
-    points.push({ requestedNotionalUsd: request.requestedNotionalUsd, maxCostBps: request.maxCostBps, requestedRawInput: requested.toString(), executedRawInput: amount.toString(),
+    record({ requestedNotionalUsd: request.requestedNotionalUsd, maxCostBps: request.maxCostBps, requestedRawInput: requested.toString(), executedRawInput: amount.toString(),
       executableUsd,
       executionCostBps, allInCostBps, fees: [
         { kind: "vault-withdrawal-haircut", rawUnits: (gross > received ? gross - received : 0n).toString(), assetKey: args.outputReference.assetKey },
