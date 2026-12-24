@@ -22,7 +22,7 @@ const GAS_ALLOWANCE_BPS = 1;
 /** hq-v1's only refusal, ERR_CONTRACTS_DISABLED (err u1004). */
 const HQ_DISABLED = `0x0801${(1004).toString(16).padStart(32, "0")}`;
 /** The whole whitelist record, every field in place: block-delay, custody-address, minter, price-slippage, redeemer. */
-const WHITELIST_RECORD = /^0x0c000000050b626c6f636b2d64656c617901[0-9a-f]{32}0f637573746f64792d61646472657373(?:09|0a[0-9a-f]+)066d696e7465720[34]0e70726963652d736c69707061676501([0-9a-f]{32})0872656465656d65720([34])$/;
+const WHITELIST_RECORD = /^0x0c000000050b626c6f636b2d64656c617901[0-9a-f]{32}0f637573746f64792d61646472657373(?:09|0a05[0-9a-f]{42}|0a06[0-9a-f]{42}([0-9a-f]{2})([0-9a-f]+))066d696e7465720[34]0e70726963652d736c69707061676501([0-9a-f]{32})0872656465656d65720([34])$/;
 const TRUE = "0x03";
 const FALSE = "0x04";
 
@@ -60,8 +60,9 @@ export const observeHermeticaUsdh: ExecutableRedemptionObserverDescriptor["obser
   if (![flag(activeV12!, "contract state"), flag(activeV13!, "contract state")].includes(true)) fail(COIN_ID, "reviewed redeem contracts are inactive");
   const adjustments = redeemers.flatMap((value) => {
     const match = WHITELIST_RECORD.exec(value);
-    if (!match) return fail(COIN_ID, "malformed redeemer record");
-    return match[2] === "3" ? [BigInt(`0x${match[1]}`)] : [];
+    // A contract principal states the length of its name.
+    if (!match || (match[1] && 2 * parseInt(match[1], 16) !== match[2]!.length)) return fail(COIN_ID, "malformed redeemer record");
+    return match[4] === "3" ? [BigInt(`0x${match[3]}`)] : [];
   });
   if (adjustments.length === 0) fail(COIN_ID, "no reviewed redeemer is still approved");
   const adjustmentBps = adjustments.reduce((max, value) => (value > max ? value : max), 0n);
