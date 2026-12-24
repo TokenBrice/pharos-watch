@@ -161,7 +161,8 @@ export function compareSupply(coins: readonly RegistryCoin[], published: readonl
 }
 
 export function compareYieldSources(rankings: unknown, published: readonly PublishedCoin[]): Comparison {
-  if (!isRecord(rankings)) throw new Error("yield-rankings-invalid");
+  if (!isRecord(rankings) || !isRecord(rankings._meta)) throw new Error("yield-rankings-invalid");
+  if (rankings._meta.status !== "fresh") throw new Error(`yield-rankings-${String(rankings._meta.status)}`);
   const { id, sourceTvlUsd, sourceRole } = YieldRankingsResponseSchema.shape.rankings.element.shape;
   const rows = z.array(z.object({ id, sourceTvlUsd, sourceRole })).min(1).parse(rankings.rankings);
   const usdById = new Map(published.map((row) => [row.id, row.usd]));
@@ -170,9 +171,8 @@ export function compareYieldSources(rankings: unknown, published: readonly Publi
   let compared = 0;
   for (const row of rows) {
     const supply = usdById.get(row.id);
-    if (row.sourceRole === "canonical-holder" && (row.sourceTvlUsd === null || !supply)) continue;
-    judged.add(row.id);
     if (row.sourceRole !== "canonical-holder" || row.sourceTvlUsd === null || !supply) continue;
+    judged.add(row.id);
     compared += 1;
     const ratio = row.sourceTvlUsd / supply;
     if (ratio < YIELD_TVL_RATIO.min || ratio > YIELD_TVL_RATIO.max) {
