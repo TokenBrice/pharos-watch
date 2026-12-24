@@ -157,17 +157,18 @@ The eligible USDSC/Ethereum pair had 227,897.55 USDSC at Ethereum block 26408200
 
 ### Reviewed missing chains
 
-On 2026-12-24 between 16:08 and 16:21 UTC, two RPC operators agreed on every read below ([#2813](https://github.com/TokenBrice/pharos-watch/issues/2813)). DefiLlama's list and detail had no row for these chains.
+The blocks are from 2026-12-24, 16:09 UTC. Two RPC operators that serve past blocks agree on each figure ([#2813](https://github.com/TokenBrice/pharos-watch/issues/2813)).
 
-| Coin | Chain | Block | Tokens counted | Why it is not already in the provider's total |
-| --- | --- | ---: | ---: | --- |
-| wARS | HyperEVM | 54769146 | 901,538,890.93 | Ripio mints on each chain. Its bridge deposit contract `0x465e642387d3d73a57cdc1368ffa53a800ba5d47` held 0 on Ethereum, Base, Arc and HyperEVM, so bridged tokens are burned at the source. |
-| wARS | Arc | 38070799 | 8,496,418.58 | As above. Supply was 128,849,892.84; one wallet held 120,353,474.26 and is left out. |
-| frxUSD | Somnia | 499716080 | 3,207,965.63 | The Ethereum and Fraxtal adapters held 0 frxUSD. |
-| USDm | Polygon | 99615362 | 142,269.25 | The transfer manager held 0 USDm on Celo, so transfers burn and mint. |
+| Coin | Chain | Block | Tokens counted |
+| --- | --- | ---: | ---: |
+| wARS | HyperEVM | 54769146 | 901,538,890.93 |
+| wARS | Arc | 38070799 | 8,496,418.58 |
+| frxUSD | Somnia | 499716080 | 3,207,965.63 |
+| USDm | Polygon | 99615362 | 142,269.25 |
 
-The two wARS wallets left out are `0xB6C9e6451A4B4F65249f60dE4fD12Da1088A2807` and `0x7e3022272b9d6386Eb36569c8E5b7a2457D48d5C`. DefiLlama leaves out both everywhere. Ripio has not confirmed them publicly. USDso's custodian `0xEBc80dC35A23A76A6D43fDD99578d3bbD60766D9` held 99.99% of Somnia frxUSD. USDso is a wrapper outside the market total, so the frxUSD is counted once.
-Not added: wBRL on Arc, which DefiLlama now lists; alUSD on Fantom, where the provider's zero deliberately leaves out tokens of a failed bridge; DAI on Base, already counted on Ethereum; and USDT on Kusama and Liquid, where the provider has rows.
+DefiLlama had no row for these chains, and its totals do not already hold the tokens: bridging burns them. The wARS deposit contract `0x465e642387d3d73a57cdc1368ffa53a800ba5d47` (Ethereum, Base, Arc, HyperEVM), the frxUSD adapters (Ethereum, Fraxtal) and the USDm transfer manager (Celo) each held 0.
+
+Arc's wARS supply was 128,849,892.84, less 120,353,474.26 in one wallet. DefiLlama also leaves out the two wallets in `RIPIO_UNRELEASED_WALLETS`; Ripio has not confirmed them. USDso's custodian `0xEBc80dC35A23A76A6D43fDD99578d3bbD60766D9` held 99.99% of Somnia frxUSD; USDso is outside the market total, so this is counted once.
 
 ## Coverage reviews
 
