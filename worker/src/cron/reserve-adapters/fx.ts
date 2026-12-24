@@ -5,12 +5,17 @@ import {
   decimalNumberFromBigInt,
   fetchDefiLlamaPrices,
   bindAdapterCalls,
+  buildRedemptionSnapshotMetadata,
+  fetchOnchainMulticall3,
   notApplicableFreshnessMetadata,
   requireOnchainInput,
   slicesFromValues,
   valueUsdFromBigIntPrice,
 } from "./helpers";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
+import { multicallResultOrNull } from "./erc4626";
+import { decodeStrictBoolWord } from "../../lib/evm-abi-codec";
+import { PAUSED_SELECTOR } from "../../lib/evm-selectors";
 
 const TOKEN_META = {
   wstETH: {
@@ -39,13 +44,27 @@ const TOKEN_META = {
   },
 };
 
+const FX_POOL_KEYS = Object.keys(TOKEN_META) as Array<keyof typeof TOKEN_META>;
+
 const GET_TOTAL_RAW_COLLATERALS_SELECTOR = "0xee65a03c";
 const GET_TOTAL_RAW_DEBTS_SELECTOR = "0xf9d45fd2";
 
+// PoolManager.redeem() reverts while PoolConfiguration.isRedeemAllowed() is
+// false, which is whenever fxUSD's oracle price is at or near par. The manager's
+// configuration() pointer is immutable. Verified source and state at Ethereum
+// block 26699724 (2026-12-24).
+const POOL_MANAGER = "0x250893ca4ba5d05626c785e8da758026928fcd24";
+const POOL_CONFIGURATION = "0x16b334f2644cc00b85db1a1eff0c2c395e00c28d";
+const IS_REDEEM_ALLOWED_SELECTOR = "0xc00c2ceb";
+const IS_REDEEM_PAUSED_SELECTOR = "0x3cd9b53c";
+
 type FxBalance = { key: keyof typeof TOKEN_META; amountRaw: bigint; debtRaw: bigint };
+/** Pools whose debt can be redeemed against now; null when a gate is unreadable. */
+type FxRedeemGate = { closedReason: string | null; openPools: ReadonlySet<FxBalance["key"]> } | null;
 
 async function buildFxResult(
   balances: FxBalance[],
+  gate: FxRedeemGate,
   signal: AbortSignal,
   ctx: AdapterContext | undefined,
 ): Promise<AdapterResult> {
@@ -75,8 +94,8 @@ async function buildFxResult(
       risk: TOKEN_META[key].risk,
     };
   });
-  const capacityUsd = balances.reduce(
-    (sum, entry) => sum + decimalNumberFromBigInt(entry.debtRaw, 18),
+  const capacityUsd = gate == null || gate.closedReason != null ? 0 : balances.reduce(
+    (sum, entry) => sum + (gate.openPools.has(entry.key) ? decimalNumberFromBigInt(entry.debtRaw, 18) : 0),
     0,
   );
 
@@ -88,28 +107,42 @@ async function buildFxResult(
         proofKind: "fx-pool-direct-onchain",
         poolCount: balances.length,
       }),
-      ...(capacityUsd > 0
-        ? {
-            redemption: {
+      ...buildRedemptionSnapshotMetadata({
+        // An unreadable gate supports neither an amount nor a route status.
+        ...(gate == null
+          ? { routeStatus: "unknown", routeStatusSource: "static-config" }
+          : {
               capacityUsd,
-              capacityKind: "live-proxy-validated" as const,
-              freshnessKind: "same-run-onchain" as const,
-              routeStatus: "unknown" as const,
-              routeStatusSource: "static-config" as const,
-              holderEligibility: "any-holder",
-              settlementDelaySec: 0,
-              sourceUrls: ["https://fxprotocol.gitbook.io/fx-docs"],
-            },
-          }
-        : {}),
+              capacityKind: "live-proxy-validated",
+              routeStatus: gate.closedReason == null ? "open" : "paused",
+              ...(gate.closedReason == null ? { settlementDelaySec: 0 } : { routeStatusReason: gate.closedReason }),
+              routeStatusSource: "onchain",
+              routeObserved: true,
+            }),
+        freshnessKind: "same-run-onchain",
+        holderEligibility: "any-holder",
+        sourceUrls: ["https://fxprotocol.gitbook.io/fx-docs"],
+      }),
     },
   };
+}
+
+function resolveFxRedeemGate(read: (label: string) => boolean | null): FxRedeemGate {
+  const allowed = read("allowed");
+  const managerPaused = read("manager-paused");
+  const poolPaused = FX_POOL_KEYS.map((key) => [key, read(key)] as const);
+  if (allowed == null || managerPaused == null || poolPaused.some(([, paused]) => paused == null)) return null;
+  const openPools = new Set(poolPaused.flatMap(([key, paused]) => paused ? [] : [key]));
+  const closedReason = managerPaused || openPools.size === 0
+    ? "f(x) redemptions are paused by the protocol"
+    : allowed ? null : "f(x) allows redemption only while its fxUSD oracle price is below the protocol limit, and it is not below it now";
+  return { closedReason, openPools };
 }
 
 export const fetchFxReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, "fx");
   const params = parseLiveReserveAdapterParams("fx", config.params);
-  const balances = await mapWithConcurrency(Object.keys(TOKEN_META) as Array<keyof typeof TOKEN_META>, 4, async (key): Promise<FxBalance> => {
+  const balances = await mapWithConcurrency(FX_POOL_KEYS, 4, async (key): Promise<FxBalance> => {
     const meta = TOKEN_META[key];
     const onchain = bindAdapterCalls(input, params, signal, ctx, 12_000);
     const [amountRaw, debtRaw] = await Promise.all([
@@ -125,8 +158,19 @@ export const fetchFxReserves: AdapterFn = async (_coin, config, signal, ctx) => 
     return { key, amountRaw, debtRaw };
   });
 
+  const gates = await fetchOnchainMulticall3({
+    calls: [
+      { label: "allowed", contract: POOL_CONFIGURATION, data: IS_REDEEM_ALLOWED_SELECTOR },
+      { label: "manager-paused", contract: POOL_MANAGER, data: PAUSED_SELECTOR },
+      ...FX_POOL_KEYS.map((key) => ({ label: key, contract: TOKEN_META[key].poolAddress, data: IS_REDEEM_PAUSED_SELECTOR })),
+    ],
+    chain: input.chain, rpcMode: input.rpcMode, rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl,
+    signal, ctx, timeoutMs: 12_000,
+  });
+
   return buildFxResult(
     balances.filter((entry) => entry.amountRaw > 0n),
+    resolveFxRedeemGate((label) => decodeStrictBoolWord(multicallResultOrNull(gates, label))),
     signal,
     ctx,
   );

@@ -735,7 +735,9 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
   "susde-ethena": erc4626ReserveTelemetryQueueConfig({
     reviewedAt: REVIEWED_WRAPPER_QUEUE_AT,
     accessModel: "permissionless-onchain",
-    settlementModel: "days",
+    // Redemption is one transaction while cooldownDuration() is zero (block
+    // 26699724, 2026-12-24). A positive live value moves the route to its delay.
+    settlementModel: "atomic",
     costModel: fixedFee(
       0,
       "Ethena staking docs and StakedUSDeV2 contract describe unstaking as burning sUSDe for proportionate USDe, after any cooldown in force (zero since 26 November 2026), with no protocol redemption fee",

@@ -101,6 +101,13 @@ describe("buildRedemptionBackstopEntry", () => {
     expect(await runCfg(id, 2e7, { reserveSnapshotMetadata })).toMatchObject({ routeStatus, resolutionState, immediateCapacityUsd: execUsd, immediateCapacityRatio: execUsd / 2e7, capacityProfile: { immediateUsd: execUsd, scoringUsd: execUsd } });
   });
 
+  it.each([[0, "atomic", 1e7], [7 * 86_400, "days", null]] as const)("follows sUSDe's live cooldown of %s seconds", async (settlementDelaySec, settlementModel, immediateCapacityUsd) => {
+    const id = "susde-ethena";
+    const reserveSnapshotMetadata = snapNA(id, { capacityUsd: 1e7, capacityKind: "live-direct", freshnessKind: "same-run-onchain",
+      settlementDelaySec, routeStatus: "open", routeStatusSource: "onchain" }, { fetchedAt: now, source: "erc4626-single-asset" });
+    expect(await runCfg(id, 1e7, { reserveSnapshotMetadata })).toMatchObject({ settlementModel, settlementDelaySec, immediateCapacityUsd });
+  });
+
   const mentoEntry = (id: string, at: number, delay: number, now = at, paused = false) =>
     buildEnt(d1(), id, cfg(id), 1e5, null, now, { exitExecutionReviews: [], reserveSnapshotMetadata: snapNA(id, {
       capacityUsd: paused ? 0 : 1e4, capacityKind: delay ? "documented-bound" : "live-direct-bounded",
@@ -114,11 +121,12 @@ describe("buildRedemptionBackstopEntry", () => {
     ["2026-12-20T23:00:00Z", 0, "atomic", 100, 30],
   ] as const)("separates live FX fees and delayed FPMM bounds at %s", async (date, delay, settlementModel, settlementScore, executionCostBps) => {
     const clk = iso(date);
-    for (const id of ["ceur-celo", "chfm-mento", "jpym-mento"]) {
+    for (const id of ["ceur-celo", "chfm-mento", "gbpm-mento", "jpym-mento"]) {
       const entry = await mentoEntry(id, clk, delay);
       expect(entry).toMatchObject({ settlementModel, settlementScore, settlementDelaySec: delay, feeBps: 30,
         immediateCapacityUsd: delay ? null : 1e4, capacityProfile: { scoringHorizon: delay ? "eventual" : "immediate", scoringUsd: 1e4 } });
-      expect(entry.capacityProfile!.exitRouteObservations![0]!.executionCostBps).toBe(executionCostBps);
+      // GBPm's branch rate only decays while the market is closed, so its live fee still bounds the delayed exit.
+      expect(entry.capacityProfile!.exitRouteObservations![0]!.executionCostBps).toBe(id === "gbpm-mento" ? 30 : executionCostBps);
     }
   });
 

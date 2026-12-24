@@ -106,11 +106,12 @@ export async function resolveReserveSyncCapacity(
   }
   const mentoFpmm = mentoFpmmIds.has(stablecoinId);
   if (mentoFpmm && liveMetadata.canUseCapacity) {
-    const delay = resolveMentoFpmmDelay(stablecoinId, liveMetadata, liveMetadata.sourceTimestamp, now, liveMetadata.immediateRedeemableUsd);
+    const delay = resolveMentoFpmmDelay(stablecoinId, liveMetadata, liveMetadata.sourceTimestamp, now,
+      liveMetadata.immediateRedeemableUsd ?? liveMetadata.immediateRedeemableRatio);
     liveMetadata = delay != null ? { ...liveMetadata, settlementDelaySec: delay } : {
       ...liveMetadata,
       canUseCapacity: false,
-      capacityReason: "Mento FPMM capacity requires an observation from the current market phase",
+      capacityReason: "Mento capacity requires an observation from the current market phase",
       capacityRejectionReason: "redeemable-capacity-unobserved",
       settlementDelaySec: null,
       routeStatus: null,

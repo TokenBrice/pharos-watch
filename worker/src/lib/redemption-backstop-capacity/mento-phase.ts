@@ -7,12 +7,13 @@ import {
 } from "../stablecoin-publication-coverage";
 
 export const mentoReview = STABLECOIN_MARKET_HOURS_CALENDARS.find(({ calendarId }) => calendarId === "mento-fx");
-/** Reviewed redemption enrollment for FX FPMM pools quoted through the `mento-fx`
- * MarketHoursBreaker. It is independent of the price calendar's asset list, which
+/** Reviewed redemption enrollment for FX routes quoted through the `mento-fx`
+ * MarketHoursBreaker: the FPMM pools, plus GBPm's CDP branch, whose price feed
+ * reverts on the same schedule. It is independent of the price calendar's asset list, which
  * names only assets whose sole admitted price routes close: cEUR keeps other price
  * lanes, but its FPMM redemption route still closes on the same schedule.
  * USD-pair FPMM pools (cUSD) are not enrolled and keep the named closure rejection. */
-export const mentoFpmmIds: ReadonlySet<string> = new Set(["ceur-celo", "chfm-mento", "jpym-mento"]);
+export const mentoFpmmIds: ReadonlySet<string> = new Set(["ceur-celo", "chfm-mento", "gbpm-mento", "jpym-mento"]);
 
 /** A scheduled closure is a delayed route only for an enrolled pool, inside the
  * standing `mento-fx` source review window. */
@@ -41,7 +42,7 @@ export function resolveMentoFpmmDelay(
       delayAsOf == null || !Number.isSafeInteger(delayAsOf) || observedAt > delayAsOf || delayAsOf > now ||
       now - observedAt > LIVE_RESERVE_FRESHNESS_SEC ||
       evidence.freshnessKind !== "same-run-onchain" || evidence.routeStatusSource !== "onchain") return null;
-  if (evidence.routeStatus === "paused") return observedCapacityUsd === 0 ? 0 : null;
+  if (evidence.routeStatus === "paused" || evidence.routeStatus === "degraded") return observedCapacityUsd === 0 ? 0 : null;
   if (evidence.routeStatus !== "open") return null;
 
   const reopening = resolveMentoFxMarketReopen(now);
@@ -105,7 +106,7 @@ export function withholdMentoMarketPhase(entry: RedemptionBackstopEntry): Redemp
       resolutionState: "missing-capacity",
       routeStatus: "unknown",
       routeStatusSource: "static-config",
-      routeStatusReason: "Mento FPMM capacity requires an observation from the current market phase",
+      routeStatusReason: "Mento capacity requires an observation from the current market phase",
       routeStatusReviewedAt: undefined,
     }),
   };
