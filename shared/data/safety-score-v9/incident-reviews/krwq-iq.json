@@ -223,7 +223,7 @@
       ],
       "searchedSurfacesRefs": [
         "surface:31b5e03ed031bff1b125b7c0",
-        "surface:c5b1673f28ae06bb979450bb",
+        "surface:3bb422a533a8da0fb93c2f37",
         "surface:1a172cbf2524a855a948803a",
         "surface:76909be95221b66ce60d5107",
         "surface:b7fbaa72e0a9334bea21b344"
@@ -259,7 +259,7 @@
       ],
       "searchedSurfacesRefs": [
         "surface:31b5e03ed031bff1b125b7c0",
-        "surface:eace1b971642d63a4416e861",
+        "surface:d144d42b037e2112346ec9fd",
         "surface:1a172cbf2524a855a948803a",
         "surface:76909be95221b66ce60d5107",
         "surface:b7fbaa72e0a9334bea21b344"
@@ -609,11 +609,11 @@
     },
     {
       "_order": 2696,
-      "id": "surface:c5b1673f28ae06bb979450bb",
+      "id": "surface:3bb422a533a8da0fb93c2f37",
       "value": {
         "kind": "explorer-events",
         "url": "https://rpc.codex.xyz",
-        "finding": "All token and ProxyAdmin logs from creation at block 19749007 through block 34619093 were read from one operator. The implementation never changed. The deployer key 0x9feab70f3c4a944b97b7565bac4991df5b7a69ff passed the token to the Safe on 2026-02-26 and the ProxyAdmin on 2026-07-24. No other owner, peer or upgrade event exists. The token has no pause function."
+        "finding": "All token and ProxyAdmin logs from creation at block 19749007 through block 34619093 were read from one operator. The implementation never changed. The deployer key 0x9feab70f3c4a944b97b7565bac4991df5b7a69ff passed the token to the Safe on 2026-02-26 and the ProxyAdmin on 2026-07-24. The only peer event is the setup one toward Ethereum on 2026-01-14 (block 19749431). No other owner or upgrade event exists. The token has no pause function."
       }
     },
     {
@@ -636,11 +636,11 @@
     },
     {
       "_order": 2699,
-      "id": "surface:eace1b971642d63a4416e861",
+      "id": "surface:d144d42b037e2112346ec9fd",
       "value": {
         "kind": "explorer-events",
         "url": "https://rpc.morphl2.io",
-        "finding": "All token and ProxyAdmin logs from creation at block 20864112 through block 31915414 were read from one operator. The implementation never changed. The deployer key 0x9feab70f3c4a944b97b7565bac4991df5b7a69ff passed the token to the Safe on 2026-02-26 and the ProxyAdmin on 2026-07-24. No other owner, peer or upgrade event exists. The token has no pause function."
+        "finding": "All token and ProxyAdmin logs from creation at block 20864112 through block 31915414 were read from one operator. The implementation never changed. The deployer key 0x9feab70f3c4a944b97b7565bac4991df5b7a69ff passed the token to the Safe on 2026-02-26 and the ProxyAdmin on 2026-07-24. The only peer event is the setup one toward Ethereum on 2026-02-18 (block 20864315). No other owner or upgrade event exists. The token has no pause function."
       }
     }
   ]
