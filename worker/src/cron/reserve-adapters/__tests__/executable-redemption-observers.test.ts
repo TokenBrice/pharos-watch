@@ -48,6 +48,9 @@ const forestOldPins = [
   readGzipJsonFixture<Fixture>(new URL("./fixtures/forest-road-observer-pinned.json.gz", import.meta.url)),
 ];
 const apyusd = readGzipJsonFixture<Fixture>(new URL("./fixtures/apyusd-observer-pinned.json.gz", import.meta.url));
+const mfOne = readGzipJsonFixture<Fixture>(new URL("./fixtures/midas-mfone-observer-pinned.json.gz", import.meta.url));
+const onyc = readGzipJsonFixture<Fixture>(new URL("./fixtures/onre-onyc-observer-pinned.json.gz", import.meta.url));
+const maiPsm = readGzipJsonFixture<Fixture>(new URL("./fixtures/mai-psm-observer-pinned.json.gz", import.meta.url));
 
 function encodedResult<const A extends Abi, F extends NonNullable<EncodeFunctionResultParameters<A>["functionName"]>>(abi: A, functionName: F, result: EncodeFunctionResultParameters<A, F>["result"]) {
   return encodeFunctionResult<A, F>({ abi, functionName, result } as EncodeFunctionResultParameters<A, F>);
@@ -729,6 +732,10 @@ const {
   "monetrix-funded-queue": MONETRIX_FUNDED_QUEUE_OBSERVER,
   "saturn-v2-queue": SATURN_V2_QUEUE_OBSERVER,
   "apyusd-unlock-receipt": APYUSD_UNLOCK_RECEIPT_OBSERVER,
+  "mai-base-psm-queue": MAI_PSM_OBSERVER,
+  "hermetica-usdh-reserve": HERMETICA_USDH_OBSERVER,
+  "onre-onyc-offer": ONYC_OBSERVER,
+  "midas-mfone-instant": MF_ONE_OBSERVER,
 } = EXECUTABLE_REDEMPTION_OBSERVERS;
 
 interface Fixture {
@@ -791,6 +798,8 @@ function observe(descriptor: ExecutableRedemptionObserverDescriptor, fixture: Fi
 const CASES = [
   { descriptor: FOREST_ROAD_USDFR_OBSERVER, fixture: forest }, { descriptor: MONETRIX_FUNDED_QUEUE_OBSERVER, fixture: monetrix },
   { descriptor: SATURN_V2_QUEUE_OBSERVER, fixture: saturn }, { descriptor: APYUSD_UNLOCK_RECEIPT_OBSERVER, fixture: apyusd },
+  { descriptor: MAI_PSM_OBSERVER, fixture: maiPsm }, { descriptor: ONYC_OBSERVER, fixture: onyc },
+  { descriptor: MF_ONE_OBSERVER, fixture: mfOne },
 ];
 for (const { descriptor, fixture } of CASES) {
   describe(descriptor.coinId, () => {
@@ -958,6 +967,110 @@ describe("Monetrix pooled escrow", () => {
   });
   it("rejects decimals, obligation inconsistency and invalid config cooldown", async () => {
     for (const state of [{ "usdc-decimals": words(18) }, { "usdm-decimals": words(18) }, { "vault-shortfall": words(0) }, { cooldown: words(0) }]) await expect(observe(MONETRIX_FUNDED_QUEUE_OBSERVER, monetrix, { state })).rejects.toThrow();
+  });
+});
+describe("MAI Base PSM queue", () => {
+  it("counts only USDC left after queued requests, claimable after three days", async () => {
+    const r = await observe(MAI_PSM_OBSERVER, maiPsm);
+    expect(r).toMatchObject({ capacityRaw: 278_367_684_470n, capacityState: "measured", routeStatus: "open", feeBps: 30, allInFeeBps: 31, settlementDelaySec: 259_200 });
+    const entry = await buildRedemptionBackstopEntry(mockD1Strict([]), "mai-qidao", getRedemptionBackstopConfig("mai-qidao")!, 11_800_000, null, maiPsm.block.timestamp + 30, {
+      executableRedemptionObservation: r,
+      executableObserverValuation: { outputAssetKey: "usdc-circle", priceUsd: 1, observedAt: maiPsm.block.timestamp },
+    });
+    expect(entry.capacityProfile?.eventualUsd).toBeCloseTo(278_367.68447, 5);
+    expect(entry.capacityProfile?.immediateUsd ?? null).toBeNull();
+  });
+  it("drops a PSM that pauses requests or claims, or shuts down before a new request matures", async () => {
+    const now = maiPsm.block.timestamp;
+    for (const state of [{ "0-request-paused": words(1) }, { "0-claim-paused": words(1) }, { "0-stopped": words(1), "0-upgrade": words(now + 86_400) }]) {
+      expect((await observe(MAI_PSM_OBSERVER, maiPsm, { state }))?.capacityRaw).toBe(278_367_684_470n - 89_199_229_633n);
+    }
+    const paused = { "0-claim-paused": words(1), "1-claim-paused": words(1), "2-claim-paused": words(1) };
+    expect(await observe(MAI_PSM_OBSERVER, maiPsm, { state: paused })).toMatchObject({ capacityRaw: 0n, capacityState: "closed", routeStatus: "paused", feeBps: null });
+  });
+  it("caps capacity at what the yield vault can pay and rejects a changed vault or payout token", async () => {
+    expect((await observe(MAI_PSM_OBSERVER, maiPsm, { state: { "1-redeemable": words(131_704_832_527n) } }))?.capacityRaw).toBe(278_367_684_470n - 93_166_241_286n + 1n);
+    for (const label of ["0-gem", "2-usdc"]) await expect(observe(MAI_PSM_OBSERVER, maiPsm, { state: { [label]: words(1) } })).rejects.toThrow("identity drift");
+  });
+});
+describe("Midas mF-ONE instant vault", () => {
+  const limit = 200_000n * 10n ** 18n;
+  it("publishes the daily limit after the fee, not the larger funding behind it", async () => {
+    const full = await observe(MF_ONE_OBSERVER, mfOne, { state: { "vault-daily-used": words(0) } });
+    expect(full).toMatchObject({ capacityState: "measured", routeStatus: "open", feeBps: 100, allInFeeBps: 101, settlementDelaySec: 0, holderEligibility: "whitelisted-primary" });
+    const rate = BigInt(full!.diagnostics!.rateRaw as string);
+    expect(full!.capacityRaw).toBe(limit * rate / 10n ** 30n * 99n / 100n);
+    expect(await observe(MF_ONE_OBSERVER, mfOne, { state: { "vault-daily-used": words(limit) } })).toMatchObject({ capacityRaw: 0n, capacityState: "measured", routeStatus: "degraded" });
+  });
+  it.each([
+    ["vault mTBILL", { "vault-mtbill": words(0) }], ["mTBILL vault pause", { "mtbill-paused": words(1) }], ["USTB balance", { "mtbill-ustb": words(0) }],
+    ["USTB fee", { "ustb-fee": words(5) }], ["withdrawn fee waiver", { "mtbill-fee-waived": words(0) }],
+  ])("measures zero when the funding chain breaks at %s", async (_, state) => {
+    expect((await observe(MF_ONE_OBSERVER, mfOne, { state: { ...state, "mtbill-usdc": words(0), "vault-usdc": words(0) } }))!.capacityRaw).toBe(0n);
+  });
+  it("closes on a function pause and withholds a failed read or a changed price feed", async () => {
+    expect(await observe(MF_ONE_OBSERVER, mfOne, { state: { "vault-instant-paused": words(1) } })).toMatchObject({ capacityState: "closed", routeStatus: "paused" });
+    await expect(observe(MF_ONE_OBSERVER, mfOne, { state: { "vault-daily-used": null } })).rejects.toThrow("vault-daily-used unavailable");
+    await expect(observe(MF_ONE_OBSERVER, mfOne, { state: { "vault-nav-feed": words(1) } })).rejects.toThrow("identity drift");
+  });
+});
+describe("OnRe ONyc offer on Ethereum", () => {
+  const quote = (size: number, out: bigint) => words(1_179_246_125n, BigInt(size) * 10n ** 9n, 0, 0, out, 0, 0);
+  it("publishes the largest sale inside the cost limit instead of the 7.08M USDG vault balance", async () => {
+    expect(await observe(ONYC_OBSERVER, onyc)).toMatchObject({
+      capacityRaw: 1_161_907_798_570n, capacityState: "measured", routeStatus: "open", feeBps: 148, allInFeeBps: 149, settlementDelaySec: 0,
+      diagnostics: { vaultUsdgRaw: "7077478094652", saleOnyc: 1_000_000 },
+    });
+  });
+  it("stops at the first rejected or too costly size", async () => {
+    expect(await observe(ONYC_OBSERVER, onyc, { state: { "preview-100000": null } })).toMatchObject({ diagnostics: { saleOnyc: 50_000 } });
+    expect(await observe(ONYC_OBSERVER, onyc, { state: { "preview-10000": quote(10_000, 11_000_000_000n) } })).toMatchObject({ capacityRaw: 0n, capacityState: "measured", routeStatus: "degraded" });
+  });
+  it("withholds evidence when the smallest sale has no quote or a quote exceeds value or vault", async () => {
+    await expect(observe(ONYC_OBSERVER, onyc, { state: { "preview-10000": null } })).rejects.toThrow("preview-10000 unavailable");
+    await expect(observe(ONYC_OBSERVER, onyc, { state: { "preview-10000": quote(10_000, 11_792_461_251n) } })).rejects.toThrow("reconcile");
+    await expect(observe(ONYC_OBSERVER, onyc, { state: { "vault-usdg": words(1) } })).rejects.toThrow("reconcile");
+  });
+  it("closes on the kill switch without quoting", async () => {
+    expect(await observe(ONYC_OBSERVER, onyc, { state: { app: words(1, 0, 0) }, quote: null })).toMatchObject({ capacityRaw: 0n, capacityState: "closed", routeStatus: "paused" });
+  });
+});
+describe("Hermetica USDh reserve on Stacks", () => {
+  const hash = `0x${"ab".repeat(32)}` as const;
+  const uint = (value: number) => `01${value.toString(16).padStart(32, "0")}`;
+  const wallet = (adjustment: number, approved = true) =>
+    `0x0c000000050e70726963652d736c697070616765${uint(adjustment)}0872656465656d6572${approved ? "03" : "04"}`;
+  const read = (overrides: Record<string, string | null> = {}) => {
+    const values: Record<string, string | null> = {
+      "get-balance": `0x07${uint(8_547_877_507)}`, "check-is-enabled": "0x0703", "get-redeem-enabled": "0x03",
+      "get-contract-active": "0x03", "check-is-supported-asset": "0x03", "get-redeem-fee": `0x${uint(0)}`, "get-whitelist": wallet(0), ...overrides,
+    };
+    const client: ExecutableRedemptionReadClient = {
+      blockNumber: async () => BLOCK, blockTimestamp: async () => NOW, blockHeader: async () => ({ number: BLOCK, timestamp: NOW, hash }),
+      codeHash: async () => null, storage: async () => null, multicall: async () => null,
+      clarityCall: async (_contract, name, _args, pin) => { expect(pin).toBe(hash); return values[name]!; },
+    };
+    return observeExecutableRedemptionRoute("usdh-hermetica", HERMETICA_USDH_OBSERVER.inputContract, new AbortController().signal, undefined, { client, nowSec: NOW }, "hermetica-usdh-reserve");
+  };
+  it("measures the USDCx reserve and the highest cost among approved wallets", async () => {
+    expect(await read()).toMatchObject({ capacityRaw: 8_547_877_507n, capacityState: "measured", routeStatus: "open", settlementDelaySec: 0, feeBps: 0, allInFeeBps: 1 });
+    // The contract's fee is a share of the wallet's price adjustment: 5% of 10 bps, rounded up.
+    expect(await read({ "get-redeem-fee": `0x${uint(500)}`, "get-whitelist": wallet(10) })).toMatchObject({ feeBps: 11, allInFeeBps: 12 });
+    expect(await read({ "get-redeem-fee": `0x${uint(500)}` })).toMatchObject({ feeBps: 0, allInFeeBps: 1 });
+  });
+  it("records a switched-off route as closed and an empty reserve as a measured zero", async () => {
+    for (const off of [{ "check-is-enabled": "0x08010000" }, { "get-redeem-enabled": "0x04" }, { "check-is-supported-asset": "0x04" }] as Record<string, string>[]) {
+      expect(await read(off)).toMatchObject({ capacityRaw: 0n, capacityState: "closed", routeStatus: "paused" });
+    }
+    expect(await read({ "get-balance": `0x07${uint(0)}` })).toMatchObject({ capacityRaw: 0n, capacityState: "measured", routeStatus: "degraded" });
+  });
+  it("withholds evidence on any failed read, retired contracts or withdrawn approvals", async () => {
+    for (const name of ["get-balance", "check-is-enabled", "get-redeem-enabled", "get-contract-active", "check-is-supported-asset", "get-redeem-fee", "get-whitelist"]) {
+      await expect(read({ [name]: null }), name).rejects.toThrow("unavailable");
+      await expect(read({ [name]: "0x09" }), name).rejects.toThrow("malformed");
+    }
+    await expect(read({ "get-contract-active": "0x04" })).rejects.toThrow("inactive");
+    await expect(read({ "get-whitelist": wallet(0, false) })).rejects.toThrow("approved");
   });
 });
 describe("Saturn V2 queue", () => {

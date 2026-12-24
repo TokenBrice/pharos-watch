@@ -209,10 +209,6 @@ const REVIEWED_WARNING_IDS = new Map<string, string>([
     RE_POOLED_ATTRIBUTION_WITHHELD,
   ],
   [
-    "reusd-re-protocol::sUSDS (Sky savings USDS)::USDS",
-    RE_POOLED_ATTRIBUTION_WITHHELD,
-  ],
-  [
     "vndc-jade-labs::Issuer-disclosed VNDC 2.0 USDT/USDC collateral pools::USDC",
     "VNDC reports this as a mixed issuer-disclosed USDT/USDC collateral pool without stablecoin-level weights, so no single tracked coinId is representative.",
   ],

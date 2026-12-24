@@ -65,7 +65,7 @@ function configPolicy<
 
 const CONFIG_COLLATERAL_V1 = configPolicy(["collateral-mix"], [1]);
 const CONFIG_COLLATERAL_V2 = configPolicy(["collateral-mix"], [2]);
-const CONFIG_COLLATERAL_V5 = configPolicy(["collateral-mix"], [5]);
+const CONFIG_COLLATERAL_V6 = configPolicy(["collateral-mix"], [6]);
 const CONFIG_COLLATERAL_V1_V2 = configPolicy(["collateral-mix"], [1, 2]);
 const CONFIG_ATTESTATION_V1 = configPolicy(["attestation-mix"], [1]);
 const CONFIG_ATTESTATION_V1_V2 = configPolicy(["attestation-mix"], [1, 2]);
@@ -577,6 +577,17 @@ const chainlinkNavParamsSchema = z
       .regex(/^[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._:/-]*$/)
       .optional(),
     oracleMethod: z.literal("latestRoundData").optional(),
+    /** Issuer-declared reserve wallets holding a USD stablecoin (or its 1:1 receipt). The NAV slice becomes the remainder. */
+    declaredHoldings: z.array(z.object({
+      sourceKey: z.string().regex(/^[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._:/-]*$/),
+      label: z.string().min(1),
+      risk: LiveReserveRiskSchema,
+      coinId: z.string().min(1),
+      depType: z.literal("collateral"),
+      tokenAddress: EvmAddressSchema,
+      decimals: z.number().int().min(0).max(18),
+      wallets: z.array(EvmAddressSchema).min(1).max(8),
+    }).strict()).min(1).max(4).optional(),
     ...OptionalEvmRpcFields,
     ...OptionalOracleFreshnessFields,
   })
@@ -2505,7 +2516,7 @@ const ADAPTER_DECLARATIONS = {
     evidenceClass: "independent",
     preferredFreshnessMode: "not-applicable",
     sharedSourceMode: "none",
-    configValidation: CONFIG_COLLATERAL_V5,
+    configValidation: CONFIG_COLLATERAL_V6,
     redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
     validation: TIMESTAMPLESS_WITH_UNKNOWN_CAP_VALIDATION,
   },
@@ -2829,10 +2840,11 @@ const ADAPTER_DECLARATIONS = {
     HTTP_DISCLOSURE_ATTESTATION_V1,
   ),
   "re-metrics": declareAdapter(noParamsSchema, HTTP_DASHBOARD_COLLATERAL_V1, {
-    primaryInputKinds: ["http-html"],
-    configValidation: configPolicy(["collateral-mix"], [3]),
-    redemptionTelemetry: DIRECT_CAPACITY_TELEMETRY,
-    validation: DASHBOARD_VALIDATION,
+    primaryInputKinds: ["onchain-evm"],
+    // V4 reads the documented wallets and the attested off-chain feed on chain.
+    configValidation: configPolicy(["collateral-mix"], [4]),
+    redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
+    validation: DASHBOARD_VERIFIED_VALIDATION,
   }),
   "resupply-pairs": declareAdapter(resupplyPairsParamsSchema, ONCHAIN_DYNAMIC_MIX_DIRECT_CAPACITY_V1),
   "reserve-protocol-dtf": declareAdapter(reserveProtocolDtfParamsSchema, ONCHAIN_DYNAMIC_MIX_DIRECT_CAPACITY_V1, {

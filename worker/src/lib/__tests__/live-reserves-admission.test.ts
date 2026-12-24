@@ -250,8 +250,8 @@ describe("live reserve admission", () => {
     return computeLiveReserveConfigFingerprint(legacy);
   }
 
-  it.each([2, 3, 4])("rejects retained crvUSD v%s books without renewing their original evidence", async (version) => {
-    const { coin, config } = currentBinding("crvusd-curve", 5);
+  it.each([2, 3, 4, 5])("rejects retained crvUSD v%s books without renewing their original evidence", async (version) => {
+    const { coin, config } = currentBinding("crvusd-curve", 6);
     const metadata = { freshnessMode: "not-applicable" as const };
     const fingerprint = legacyFingerprint(config, version);
     const record = {

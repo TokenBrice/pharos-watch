@@ -187,35 +187,6 @@
       "rationale": "The September report and signed Copper image disclose account totals (Copper aggregate BTC/USDT/USDC including P&L), not the residual instruments, lock terms or per-slice maximum maturity and realization horizon. Backing archive, live dashboard, custody design, liquidity risks, legal terms and reserve transfer code provide no such bounds for these three scoped residuals. Generic OES recovery and manager-authorized transfers do not prove the entire positions immediately realizable."
     },
     {
-      "_order": 133,
-      "id": "uw-usdh-hermetica-06cf4b749a0765b3",
-      "assetId": "usdh-hermetica",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "settlement",
-        "pillar": "exit",
-        "requiredDatum": "settlement",
-        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:usdh-hermetica:queue-redeem"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T22:54:53Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R31)",
-      "sourcesRefs": [
-        "source:373212a71eda68bd34eb6768"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:c5e5208f0958ccd7b645b9cb",
-        "surface:835425e68f0275bbef790cf8",
-        "surface:ef7f40f57c82185274c86334",
-        "surface:40fff5001ddda2cc0d03deea",
-        "surface:7c7ba4fadf58a37890483da4",
-        "surface:ea68c3ef3325a52c6f0b6a4d"
-      ],
-      "rationale": "USDh AP redemption documentation, FAQ, legal terms and reserve-transfer code publish no request-to-delivered-USDC/USDT maximum. Risk terms permit pauses and liquidity-dependent unwind. hBTC's separate three-day/four-hour cooldowns are not USDh terms; arbitrage examples using 'immediately' are not an end-to-end SLA."
-    },
-    {
       "_order": 134,
       "id": "uw-usdh-hermetica-803829bb86374dd2",
       "assetId": "usdh-hermetica",
@@ -246,34 +217,6 @@
         "surface:9447a5f94fce07755b88c29f"
       ],
       "rationale": "The authored top-level-only review scopes USDh's issuer valuation/rebalancing and redemption-pause authority. Its docs disclose 100ms checks and price-feed failure pauses, not actual engine sources, redundancy or delay. The March DIA reserve-backed public-good USDh/USD feed is for integrating lending/trading/liquidation markets; neither party establishes that it supplies Hermetica's internal hedge/redemption engine. Thus that scoped tier remains undisclosed, not an assertion that no public USDh oracle exists."
-    },
-    {
-      "_order": 1229,
-      "id": "campaign-lane34-usdh-hermetica-cost",
-      "assetId": "usdh-hermetica",
-      "scope": {
-        "pillar": "exit",
-        "componentKey": "exit-route",
-        "factorKey": "cost",
-        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:usdh-hermetica:queue-redeem",
-        "exposureId": null,
-        "requiredDatum": "cost"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-09T10:33:44Z",
-      "reviewer": "Sol curation campaign 2026-10-09 (Lane34Usual)",
-      "sourcesRefs": [
-        "source:3f31c49fba9b525cf42d3cf2",
-        "source:d113be8b49f5ca692d9a6223",
-        "source:330de2414be687ae6c6c5d7f"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:c5e5208f0958ccd7b645b9cb",
-        "surface:40fff5001ddda2cc0d03deea",
-        "surface:5409fc3bef4a9e8fcb59c830"
-      ],
-      "rationale": "The required cost is the documented approved-participant USDC/USDT redemption route, not every historical minting contract. Issuer mint docs, FAQs, legal terms, public repository and exact deployed OTC source were reviewed. OTC BTC-address payout fee arithmetic is public but does not establish continuity, fees, slippage or all-in cost of the stablecoin payout rail. No published route-specific fixed/all-in cost bound was recovered; no default zero fee, numeric bound or source-code initial value is promoted. Existing settlement C from October 3 is unchanged."
     },
     {
       "_order": 2173,
@@ -360,18 +303,6 @@
       }
     },
     {
-      "_order": 170,
-      "id": "source:373212a71eda68bd34eb6768",
-      "value": {
-        "url": "https://docs.hermetica.fi/usdh/how-it-works/mint",
-        "observedAt": "2026-10-03T22:54:53Z",
-        "datumAsOf": null,
-        "location": "Redemptions",
-        "excerpt": "Approved Participants may redeem USDh for USDC or USDT via a redemption process that mirrors the minting flow in reverse.",
-        "assertion": "Discloses eligible redeemers and payout assets, plus pause conditions, but no final settlement maximum."
-      }
-    },
-    {
       "_order": 171,
       "id": "source:eb76f578d6f821406a1bfc6a",
       "value": {
@@ -393,42 +324,6 @@
         "location": "How the Oracle Works",
         "excerpt": "The feed is live on the Stacks public good oracle, where any protocol or user can query the USDh/USD value in real time.",
         "assertion": "A public DIA consumer feed is disclosed; this does not establish the price topology used by Hermetica's own redemption/hedge risk engine."
-      }
-    },
-    {
-      "_order": 1326,
-      "id": "source:3f31c49fba9b525cf42d3cf2",
-      "value": {
-        "url": "https://docs.hermetica.fi/usdh/how-it-works/mint",
-        "observedAt": "2026-10-09T10:33:44Z",
-        "datumAsOf": null,
-        "location": "Redemptions",
-        "excerpt": "Approved Participants may redeem USDh for USDC or USDT via a redemption process that mirrors the minting flow in reverse.",
-        "assertion": "The current documented USDC/USDT issuer route supplies no fixed or bounded same-notional redemption-cost schedule."
-      }
-    },
-    {
-      "_order": 1327,
-      "id": "source:d113be8b49f5ca692d9a6223",
-      "value": {
-        "url": "https://docs.hermetica.fi/resources/legal/terms-of-service.md",
-        "observedAt": "2026-10-09T10:33:44Z",
-        "datumAsOf": "2025-07-28",
-        "location": "Section 8.2 Fees",
-        "excerpt": "The applicable fees for Products and Services may be amended from time to time and are available on the Platform.",
-        "assertion": "General product fee discretion and Stacks network charges do not establish this USDC/USDT route’s all-in cost bound."
-      }
-    },
-    {
-      "_order": 1328,
-      "id": "source:330de2414be687ae6c6c5d7f",
-      "value": {
-        "url": "https://api.hiro.so/v2/contracts/source/SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG/minting-otc-v1-1",
-        "observedAt": "2026-10-09T10:33:44Z",
-        "datumAsOf": null,
-        "location": "request-redeem / confirm-redeem",
-        "excerpt": "(btc-address (string-ascii 64)); (get redeem-fee-usdh state); (get redeem-fee-asset state)",
-        "assertion": "The exact deployed OTC source has configurable fee arithmetic for a BTC-address payout flow. It cannot be treated as a fixed or all-in fee guarantee for the separately documented USDC/USDT queue route."
       }
     },
     {
@@ -550,11 +445,6 @@
       "_order": 390,
       "id": "surface:9447a5f94fce07755b88c29f",
       "value": "https://github.com/hermetica-fi/hermetica-contracts"
-    },
-    {
-      "_order": 2711,
-      "id": "surface:5409fc3bef4a9e8fcb59c830",
-      "value": "https://api.hiro.so/v2/contracts/source/SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG/minting-otc-v1-1"
     },
     {
       "_order": 3740,

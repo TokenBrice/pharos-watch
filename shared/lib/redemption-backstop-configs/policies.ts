@@ -203,14 +203,6 @@ export const REDEMPTION_BACKSTOP_POLICY_ENTRIES: readonly RedemptionBackstopPoli
   },
   {
     kind: "unused-live-redemption-telemetry",
-    stablecoinId: "reusd-re-protocol",
-    reason:
-      "Re Metrics aggregates instant redemption vault balances. Executable reUSD capacity requires chain-specific remaining daily and wallet allowances, transaction limits, holder eligibility and spendable payout inventory.",
-    owner: POLICY_OWNER,
-    reviewedAt: "2026-12-18",
-  },
-  {
-    kind: "unused-live-redemption-telemetry",
     stablecoinId: "witry-brix",
     reason:
       "wiTRY's ERC-4626 wrapper feed is reserve evidence only: the TRY-denominated underlying has no same-path USD valuation, so nominal TRY is not emitted as USD capacity. Canonical cooldown terms are reviewed separately and do not price the iTRY output.",

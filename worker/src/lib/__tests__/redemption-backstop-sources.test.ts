@@ -436,7 +436,6 @@ describe("buildRedemptionBackstopEntry", () => {
     ["krusdc-keyrock", "paused", undefined, "pause"],
     ["usdat-saturn", "open", undefined, "mask"],
     ["usdat-saturn", "paused", undefined, "pause"],
-    ["reusd-re-protocol", "open", undefined, "mask"],
     ["usdfc-secured-finance", "open", undefined, "allow"],
     ["meusd-mezo", "open", undefined, "allow"],
   ] as const)("telemetry policy %s %s -> %s", async (id, routeStatus, outputAssetKeys, mode) => {
@@ -453,6 +452,17 @@ describe("buildRedemptionBackstopEntry", () => {
       else if (mode === "pause") expect(e).toMatchObject({ resolutionState: "impaired", score: null, feeBps: base.feeBps, routeStatus: "paused", routeStatusSource: "onchain", reserveInput: ri });
       else expect(e).toEqual(base);
     }
+  });
+
+  it("takes reUSD instant capacity and fee only from telemetry that pays sUSDe", async () => {
+    const id = "reusd-re-protocol";
+    const run = (outputAssetKeys: string[]) => {
+      const s = snapNA(id, { routeStatus: "open", routeStatusSource: "onchain", outputAssetKeys, holderEligibility: "verified-customer",
+        capacityUsd: 6e6, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", sourceTimestamp: now, blockNumber: 123, feeBps: 25 });
+      return runCfg(id, 1.7e8, { reserveSnapshotMetadata: s, reserveEvidence: evidence(id, s, now), reserveInput: riFor(id, s.fetchedAt) });
+    };
+    expect(await run(["susde-ethena"])).toMatchObject({ immediateCapacityUsd: 6e6, feeBps: 25, settlementModel: "atomic", routeFamily: "stablecoin-redeem" });
+    expect((await run([USDC]))?.immediateCapacityUsd).toBeNull();
   });
 
   it("keeps GBPA capacity unquantified", async () => {

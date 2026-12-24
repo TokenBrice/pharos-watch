@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
-import { DECIMALS_SELECTOR, LATEST_ROUND_DATA_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../../../lib/evm-selectors";
+import { DECIMALS_SELECTOR, LATEST_ROUND_DATA_SELECTOR, TOTAL_SUPPLY_SELECTOR, encodeBalanceOfCallData } from "../../../lib/evm-selectors";
 import {
   adaptChainlinkNavResponse,
   type ChainlinkNavParams,
@@ -257,6 +257,42 @@ describe("fetchChainlinkNavCore", () => {
       },
     });
     expect(installed.rpcCalls.filter((call) => call.viaMulticall)).toHaveLength(4);
+  });
+
+  describe("mGLOBAL declared wallets", () => {
+    const config = TRACKED_META_BY_ID.get("mglobal-midas-fasanara")!.liveReservesConfig!;
+    const { tokenAddress, oracleAddress, declaredHoldings } = config.params as ChainlinkNavParams;
+    const updatedAt = 1_798_109_495;
+    // Ethereum block 26699850; per wallet, in declaration order.
+    const balances = [[32_526_874_056n, 4_860_647_943_615n], [1_568_229_842_351n, 166_785_625n]];
+    const run = (override: Record<string, AdapterRpcValue> = {}) => runNav(config, { rpc: {
+      [`${tokenAddress}:${DECIMALS_SELECTOR}`]: 18n,
+      [`${tokenAddress}:${TOTAL_SUPPLY_SELECTOR}`]: 50_551_399_135_644_018_059_723_186n,
+      [`${oracleAddress}:${DECIMALS_SELECTOR}`]: 8n,
+      [`${oracleAddress}:${LATEST_ROUND_DATA_SELECTOR}`]: encodeLatestRoundData({ roundId: 10n, answer: 103_839_618n, startedAt: 1_798_106_063n, updatedAt: BigInt(updatedAt), answeredInRound: 10n }),
+      ...Object.fromEntries(declaredHoldings!.flatMap(({ tokenAddress: token, wallets }, row) =>
+        wallets.map((wallet, index) => [`${token}:${encodeBalanceOfCallData(wallet)}`, balances[row]![index]!]))),
+      ...override,
+    } }, updatedAt + 60);
+    const keys = declaredHoldings!.map(({ tokenAddress: token, wallets }) => `${token}:${encodeBalanceOfCallData(wallets[1]!)}`);
+
+    it("splits the Aave and USDC wallets from the fund shares and matches the curated rows", async () => {
+      const { result } = await run();
+      const curated = TRACKED_META_BY_ID.get("mglobal-midas-fasanara")!.reserves!;
+      expect(result.slices.map(({ sourceKey, coinId }) => [sourceKey, coinId])).toEqual(curated.map(({ sourceKey, coinId }) => [sourceKey, coinId]));
+      result.slices.forEach((slice, index) => expect(slice.pct).toBeCloseTo(curated[index]!.pct, 5));
+      expect(result.warnings).toEqual(expect.arrayContaining([expect.objectContaining({ code: "nav-portfolio-composition-unverified" })]));
+    });
+
+    it("withholds the snapshot when a wallet read fails, but accepts an observed zero", async () => {
+      for (const key of keys) await expect(run({ [key]: null })).rejects.toThrow("balance call failed");
+      const { result } = await run(Object.fromEntries(declaredHoldings![1]!.wallets.map((wallet) => [`${declaredHoldings![1]!.tokenAddress}:${encodeBalanceOfCallData(wallet)}`, 0n])));
+      expect(result.slices.map(({ sourceKey }) => sourceKey)).toEqual(["chainlink-nav:mglobal-midas-fasanara", "chainlink-nav:mglobal-aethusdc"]);
+    });
+
+    it("rejects wallets worth more than the token's NAV", async () => {
+      await expect(run({ [keys[0]!]: 60_000_000_000_000n })).rejects.toThrow("not below the NAV");
+    });
   });
 
   it("throws when standard Chainlink NAV round data exceeds the configured freshness window", async () => {

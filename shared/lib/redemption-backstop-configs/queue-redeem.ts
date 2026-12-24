@@ -577,35 +577,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     telemetrySubject: "the pool's idle USDT balance",
     settlementConstraint: "the FIFO queue",
   }),
-  "reusd-re-protocol": defineQueueRedeemConfig({
-    accessModel: "whitelisted-onchain",
-    outputAssetType: "stable-basket",
-    outputAssets: ["usdc-circle", "dai-makerdao", "susde-ethena", "usde-ethena"],
-    capacityModel: { kind: "unquantified" },
-    reviewedAt: "2026-12-18",
-    costModel: documentedVariableFee(
-      "Instant redemption fee read onchain on Ethereum: 25 bps, raised from 6 bps on 21 December 2026. Issuer documentation still states 6 bps. Gas and third-party charges remain separate, leaving the all-in cost unbounded.",
-      "formula",
-    ),
-    v9RouteReviewTerms: {
-      scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["capacity", "settlement", "cost"],
-      reviewedAt: "2026-12-18",
-      rationale: "Instant redemptions are capped at 20% daily and 10% per wallet against each chain's reserve capacity high-water mark, with a maximum of $1,000,000 of reUSD value per transaction. Remaining allowances and spendable inventory require onchain verification. The pro rata queue has no guaranteed completion time and the protocol fee leaves total costs unknown.",
-      docs: [
-        sourceRefFull("Re Protocol about reUSD", "https://docs.re.xyz/products/about-reusd"),
-        sourceRefFull("Re Protocol redemptions guide", "https://docs.re.xyz/minting-and-redemptions/redemptions"),
-      ],
-    },
-    docs: [
-      sourceRefFull("Re Protocol about reUSD", "https://docs.re.xyz/products/about-reusd"),
-      sourceRefFull("Re Protocol redemptions guide", "https://docs.re.xyz/minting-and-redemptions/redemptions"),
-    ],
-    notes: [
-      "Eligible KYC-approved holders can redeem instantly subject to available liquidity and chain, wallet and transaction limits. Aggregate vault balances do not establish executable capacity.",
-      "The issuer describes a pro rata queue with no guaranteed payout date once the buffer falls below 1% of reUSD supply, but the contracts do not switch to it automatically: a protocol administrator must open the queue window, and none had been opened on Ethereum as of 23 December 2026.",
-    ],
-  }),
   "susdai-usd-ai": defineReviewedQueueRedeemConfig("2026-04-04", {
     costModel: documentedVariableFee(
       "sUSDai redemptions use conservative NAV while deposits use optimistic NAV; the dynamic forward-pricing spread varies with loan repayments rather than a fixed redemption fee, and no same-notional bound is evaluated",
@@ -1023,29 +994,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       "Doc citations replaced 2026-08-12: the previously cited docs.nerona.finance host no longer resolves, and the current documentation lives at docs.nerona.xyz.",
     ],
   }),
-  "usdh-hermetica": defineQueueRedeemConfig({
-    outputAssetType: "stable-basket",
-    outputAssets: ["usdc-circle", "usdt-tether"],
-    accessModel: "whitelisted-onchain",
-    settlementModel: "days",
-    capacityModel: { kind: "supply-ratio", ratio: 0.1, confidence: "heuristic", basis: "strategy-buffer" },
-    costModel: undisclosedReviewedFee(
-      "The documented approved-participant USDC/USDT redemption route has no published fixed or all-in same-notional fee bound. Generic platform fees may change. The deployed minting-otc-v1-1 source discloses configurable fee arithmetic for a BTC-address payout flow, not verified fee terms for this stablecoin payout rail.",
-    ),
-    reviewedAt: "2026-04-16",
-    docs: [
-      sourceRef("Hermetica", "https://hermetica.fi/", ["route"]),
-      sourceRefRouteCapacityAccess("Hermetica documentation", "https://docs.hermetica.fi/"),
-      sourceRef("Hermetica approved-participant stablecoin redemptions", "https://docs.hermetica.fi/usdh/how-it-works/mint", ["route", "access"]),
-      sourceRef("Hermetica fee discretion, Terms of Service section 8.2", "https://docs.hermetica.fi/resources/legal/terms-of-service.md", ["fees"]),
-      sourceRef("Exact deployed Hermetica OTC source; BTC-address payout is a distinct flow", "https://api.hiro.so/v2/contracts/source/SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG/minting-otc-v1-1", ["fees"]),
-    ],
-    notes: [
-      "KYC-gated, whitelist-only mint and redeem on Stacks; backing is a mixed book of preferred shares, STRCx, unitemized Copper positions and a small USDC reserve, reported monthly",
-      "The 10% ratio is a reviewed heuristic reflecting typical delta-neutral protocol cash buffers rather than a published Hermetica-specific figure",
-      "On Stacks, whitelisted wallets redeem for USDCx in one transaction, paid from a reserve contract that held 8,547.88 USDCx on 2026-12-23. The contract's redemption fee was zero, and Hermetica can change it or set a price adjustment of up to 10% per wallet.",
-    ],
-  }),
   "usdrif-rif": defineReviewedQueueRedeemConfig(REVIEWED_PHASE_4_COVERAGE_AT, {
     outputAssets: ["asset:rif"],
     outputAssetType: "mixed-collateral",
@@ -1256,6 +1204,37 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     notes: [
       "Before June 11, 2028 (Usd0PP.getEndTime() = 1844335800, 2028-06-11T11:30:00Z), 1:1 redemption requires recombining bUSD0 with rt-bUSD0 or paying the USUAL fee; bUSD0-only redemption is modeled as documented-bound eventual capacity settling at maturity (48,943,800s from 2026-11-23T00:00Z)",
       "Secondary-market exits, the governance floor redemption (0.92 floor) and the USUAL-fee early exit are excluded from the modeled route",
+    ],
+  }),
+  "mai-qidao": defineReviewedQueueRedeemConfig("2026-12-24", {
+    holderEligibility: "any-holder",
+    settlementModel: "days",
+    executionModel: "deterministic-onchain",
+    outputAssets: ["usdc-circle"],
+    capacityModel: {
+      kind: "executable-observer",
+      observerId: "mai-base-psm-queue",
+      capacityUse: "measured",
+      requiredOutputAssetKeys: ["usdc-circle"],
+    },
+    costModel: fixedFee(30, "0.3% of the redeemed amount with a 1 dollar minimum, read from each Base PSM on 2026-12-24. The PSM owner can change both; the live value is read on every run, plus 1 bp for gas."),
+    v9RouteReviewTerms: {
+      settlementDelaySec: 259_200,
+      reviewedAt: "2026-12-24",
+      docs: [
+        sourceRef("QiDao Peg Stability Module", "https://docs.mai.finance/docs/peg-stability-module", ["route", "access", "settlement"]),
+        sourceRef("Verified Base Beefy PSM source: request, 3-day wait, claim", "https://basescan.org/address/0x83d41737d086033a9c3ace2f1ad9350d7d91cf02#code", ["route", "access", "fees", "settlement"]),
+      ],
+    },
+    docs: [
+      sourceRef("QiDao Peg Stability Module", "https://docs.mai.finance/docs/peg-stability-module", ["route", "access", "settlement"]),
+      sourceRef("QiDao contract registry", "https://docs.mai.finance/docs/functions/smart-contract-addresses", ["route"]),
+      sourceRef("Verified Base Beefy PSM source", "https://basescan.org/address/0x83d41737d086033a9c3ace2f1ad9350d7d91cf02#code", ["route", "capacity", "access", "fees", "settlement"]),
+      sourceRef("Verified Base Morpho PSM source", "https://basescan.org/address/0x88960e693CE3bd88e8b46450097aB9Ec25b6cd4C#code", ["route", "capacity", "access", "fees", "settlement"]),
+    ],
+    notes: [
+      "Any holder can lock MAI in one of the three PSMs on Base and claim USDC after 3 days. Each address can have one pending request per PSM.",
+      "Capacity is the USDC those PSMs can pay minus requests already queued. The PSM on Polygon (USDC) and the one on Linea (DAI) pay out the same way but are not counted, so the measured amount is a lower bound.",
     ],
   }),
   "usdm-monetrix": defineQueueRedeemConfig({

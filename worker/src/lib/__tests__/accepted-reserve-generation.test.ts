@@ -436,7 +436,6 @@ const reviewedHttp: Record<string, string> = {
   ...Object.fromEntries(["xsgd", "xusd"].map((product) => [
     `${product}-straitsx`, `primary:http-html: HTTP 403 for https://www.straitsx.com/${product}`,
   ])),
-  "reusd-re-protocol": "primary:http-html: HTTP 429 for https://app.re.xyz/metrics",
   "apxusd-apyx": "primary:http-json: HTTP 530 for https://api.accountable.apyx.fi/dashboard",
 };
 // The Worker-side Cloudflare block of the xgld dashboard answers HTTP 200 with a JSON `err` envelope (#2353).
@@ -469,20 +468,18 @@ const structural: Review = { ...review, durability: "structural", expiresAt: rev
 
 describe("reserve feed review policy", () => {
   it("pins the #2353 cohort and keeps each reviewed failure bound to its own endpoint", async () => {
-    const [xsgd, xusd, xgld, reusd] = RESERVE_FEED_REVIEWS;
-    const cohort = ["xsgd-straitsx", "xusd-straitsx", "xgld-unitas", "reusd-re-protocol", "apxusd-apyx"];
+    const [xsgd, xusd, xgld] = RESERVE_FEED_REVIEWS;
+    const cohort = ["xsgd-straitsx", "xusd-straitsx", "xgld-unitas", "apxusd-apyx"];
     const { activeById, expiredIds, invalidIds } = resolveReviews(xsgd.reviewedAt, RESERVE_FEED_REVIEWS);
     expect([expiredIds, invalidIds, [...activeById.keys()]]).toEqual([[], [], cohort]);
     expect(RESERVE_FEED_REVIEWS.map((r) => [r.adapterKey, r.errorClass ?? null, r.failureCategory, r.warningCodes])).toEqual([
       ["straitsx-independent-assurance", "http-403", "upstream-http", []],
       ["straitsx-independent-assurance", "http-403", "upstream-http", []],
       ["accountable", null, "schema-shape", []],
-      ["re-metrics", "http-429", "upstream-http", []],
       ["accountable", "http-530", "upstream-http", []],
     ]);
     expect(resolveReviews(xsgd.reviewedAt + 14 * 86400, RESERVE_FEED_REVIEWS).expiredIds).toEqual(cohort);
     expect(resolveReviews(xsgd.reviewedAt - 1, RESERVE_FEED_REVIEWS).invalidIds).toEqual(cohort);
-    await check(state(reusd, { lastError: reviewedHttp["reusd-re-protocol"].replace("429", "403") }), reusd, null);
     await check(state(xsgd, { lastError: reviewedHttp["xusd-straitsx"] }), xsgd, null);
     await check(state(xusd, { lastError: reviewedHttp["xsgd-straitsx"] }), xusd, null);
     await check(state(xsgd, { lastError: reviewedHttp["xsgd-straitsx"].replace("403", "429") }), xsgd, null);

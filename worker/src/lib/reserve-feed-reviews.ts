@@ -34,18 +34,6 @@ export const RESERVE_FEED_REVIEWS: readonly ReserveFeedReview[] = [
     ...REVIEWED_2026_12_24,
   },
   {
-    stablecoinId: "reusd-re-protocol",
-    adapterKey: "re-metrics",
-    failureCategory: "upstream-http",
-    warningCodes: [],
-    errorPrefix: null,
-    errorClass: "http-429",
-    owner: "ops",
-    reason: "Re-reviewed 2026-12-24 (#2353): the Worker still receives HTTP 429 on https://app.re.xyz/metrics (upstream-http, no warnings; last success 2026-12-10), and an external read at 10:37 UTC reproduced the same HTTP 429 Vercel Security Checkpoint. Acknowledge only this primary-endpoint 429 class while pursuing issuer-supported access; stored snapshots, clocks, quarantine, redemption-capacity handling, and scoring are unchanged. Another status, endpoint, or warning requires a new review.",
-    sources: [{ url: "https://app.re.xyz/metrics", evidenceDate: "2026-12-24" }],
-    ...REVIEWED_2026_12_24,
-  },
-  {
     stablecoinId: "apxusd-apyx",
     adapterKey: "accountable",
     failureCategory: "upstream-http",
