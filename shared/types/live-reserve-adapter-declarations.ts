@@ -881,6 +881,20 @@ const collateralPositionsParamsSchema = z
 const curatedValidatedParamsSchema = z
   .object({
     ...OptionalEvmRpcFields,
+    // Ondo pays redemptions from token sources behind its router, not from the
+    // curated reserve book, so the router's own inventory getter is the bound.
+    redemptionCapacity: z
+      .object({
+        kind: z.literal("ondo-token-router"),
+        managerAddress: EvmAddressSchema,
+        routerAddress: EvmAddressSchema,
+        outputTokenAddress: EvmAddressSchema,
+        outputDecimals: z.number().int().nonnegative().max(36),
+        outputCoinId: z.string(),
+        ...RequiredSourceUrlsFields,
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -1331,6 +1345,10 @@ const m0WrapperUnderlyingParamsSchema = z
     ...OptionalSourceUrlsFields,
     ...OptionalEvmRpcFields,
     additionalDeployments: z.array(m0WrapperAdditionalDeploymentSchema).min(1).optional(),
+    /** Open M0 token any holder can swap into. Every deployment's facility is checked. */
+    holderExit: z.object({ tokenAddress: EvmAddressSchema, outputCoinId: z.string() }).strict().optional(),
+    /** Stablecoin the extension accepts besides M, on the primary chain. */
+    stableBacking: z.object({ tokenAddress: EvmAddressSchema, name: z.string(), ...TrackedExposureFields }).strict().optional(),
   })
   .strict();
 
@@ -1587,8 +1605,14 @@ const evmBranchBalancesParamsSchema = z
     debtSelector: EvmSelectorSchema.optional(),
     debtContract: EvmAddressSchema.optional(),
     debtDecimals: z.number().int().nonnegative().optional(),
-    redemptionCapacity: z
-      .object({
+    redemptionCapacity: z.discriminatedUnion("kind", [
+      z.object({
+        kind: z.literal("nest-instant-redeem"),
+        nestVault: EvmAddressSchema,
+        complianceProxy: EvmAddressSchema,
+        ...RequiredSourceUrlsFields,
+      }).strict(),
+      z.object({
         kind: z.literal("honey-factory-vaults"),
         factoryAddress: EvmAddressSchema,
         expectedHoneyAddress: EvmAddressSchema,
@@ -1620,8 +1644,8 @@ const evmBranchBalancesParamsSchema = z
           }
           addresses.add(address);
         });
-      })
-      .optional(),
+      }),
+    ]).optional(),
   })
   .strict();
 
@@ -2583,7 +2607,7 @@ const ADAPTER_DECLARATIONS = {
     evidenceClass: "static-validated",
     sharedSourceMode: "none",
     configValidation: CONFIG_CURATED_VALIDATED,
-    redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
+    redemptionTelemetry: { capacity: "direct", capacityParamsGated: true, fee: "none" },
     // Curated composition is reviewer-owned and does not age; the same-run
     // supply/redemption reads are latest-state, so no source timestamp exists.
     validation: LATEST_STATE_VALIDATION,
@@ -2799,6 +2823,7 @@ const ADAPTER_DECLARATIONS = {
   }),
   "krwq-custodian": declareAdapter(noParamsSchema, HTTP_DASHBOARD_COLLATERAL_V1, {
     sourceOriginClass: "onchain-observation",
+    redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
   }),
   "liquity-v1": declareAdapter(liquityV1ParamsSchema, ONCHAIN_SINGLE_ASSET_V2),
   "liquity-native-active-pool": declareAdapter(liquityNativeActivePoolParamsSchema, ONCHAIN_SINGLE_ASSET_V1, {

@@ -34,6 +34,7 @@ export function readWrapperCoverage(args: {
 export function wrapperCoverageResult(args: {
   coverage: WrapperCoverage;
   slice: ReserveSlice;
+  otherSlices?: ReserveSlice[];
   warningMessage: (coveragePct: string) => string;
   warnings?: LiveReserveWarning[];
   metadata: Record<string, unknown>;
@@ -42,11 +43,14 @@ export function wrapperCoverageResult(args: {
     routeStatusSource: "onchain" | "static-config";
     routeStatusReason?: string;
     holderEligibility: "any-holder" | "whitelisted-primary";
+    /** Set when the measured exit is narrower than the wrapper's whole backing. */
+    capacity?: Pick<WrapperCoverage, "capacityUsd" | "capacityRatioOfSupply">;
     outputAssetKeys?: readonly string[];
     sourceUrls?: string[];
   };
 }): AdapterResult {
   const { coverage } = args;
+  const capacity = args.redemption.capacity ?? coverage;
   const warnings = [
     ...buildCoverageShortfallWarnings({
       code: "reserve-undercollateralized",
@@ -56,7 +60,7 @@ export function wrapperCoverageResult(args: {
     ...(args.warnings ?? []),
   ];
   return {
-    slices: [args.slice],
+    slices: [args.slice, ...(args.otherSlices ?? [])],
     ...(warnings.length > 0 ? { warnings } : {}),
     metadata: {
       ...args.metadata,
@@ -68,9 +72,9 @@ export function wrapperCoverageResult(args: {
         ? { collateralizationRatio: coverage.collateralizationRatio }
         : {}),
       redemption: {
-        capacityUsd: coverage.capacityUsd,
-        ...(coverage.capacityRatioOfSupply != null
-          ? { capacityRatioOfSupply: coverage.capacityRatioOfSupply }
+        capacityUsd: capacity.capacityUsd,
+        ...(capacity.capacityRatioOfSupply != null
+          ? { capacityRatioOfSupply: capacity.capacityRatioOfSupply }
           : {}),
         capacityKind: "live-direct" as const,
         freshnessKind: "same-run-onchain" as const,

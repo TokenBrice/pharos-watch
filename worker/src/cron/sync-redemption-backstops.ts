@@ -107,7 +107,7 @@ export function structuralMissingCapacityKind(entry: RedemptionBackstopEntry): s
     const liveConfig = WORKER_TRACKED_META_BY_ID.get(entry.stablecoinId)?.liveReservesConfig;
     const telemetry = liveConfig ? getLiveReserveAdapterDefinition(liveConfig.adapter)?.redemptionTelemetry : null;
     const paramsCarryRedemption = liveConfig?.params != null && typeof liveConfig.params === "object" &&
-      "redemption" in (liveConfig.params as Record<string, unknown>);
+      ("redemption" in liveConfig.params || "redemptionCapacity" in liveConfig.params);
     if (telemetry && (telemetry.capacity === "none" || ("capacityParamsGated" in telemetry
       && telemetry.capacityParamsGated === true && !paramsCarryRedemption))) {
       return "adapter-without-capacity-telemetry";

@@ -49,60 +49,31 @@ function runOnchain(network = installAdapterNetwork({
 }
 
 describe("fetchSingleAssetReserves", () => {
-  it("returns 100% slice in http-json mode when probe returns non-zero", async () => {
-    const { result } = await runJson("tgbp-tokenised", { total_supply: "1000000" }, {
-      label: "ETH collateral",
-      risk: "low",
-      reserveProbe: { kind: "json-path", path: ["total_supply"] },
-      supplyProbe: undefined,
-      timestampProbe: undefined,
-      reserveSourceLabel: "ETH collateral",
-    });
+  const jsonProbe = {
+    label: "USDC backing", risk: "very-low", coinId: "usdc-circle", depType: "wrapper",
+    reserveProbe: { kind: "json-path", path: ["value"] }, supplyProbe: undefined, timestampProbe: undefined,
+    reserveSourceLabel: "USDC backing",
+  };
+
+  it("returns one linked 100% slice in http-json mode when probe returns non-zero", async () => {
+    const { result } = await runJson("tgbp-tokenised", { value: "42" }, jsonProbe);
     expect(result.slices).toEqual([
-      { name: "ETH collateral", pct: 100, risk: "low" },
+      { name: "USDC backing", pct: 100, risk: "very-low", coinId: "usdc-circle", depType: "wrapper" },
     ]);
     expect(result.metadata).toMatchObject({
       freshnessMode: "unverified",
-      details: {
-        proofKind: "single-asset-liveness-probe",
-        reserveSourceLabel: "ETH collateral",
-      },
+      details: { proofKind: "single-asset-liveness-probe", reserveSourceLabel: "USDC backing" },
     });
     expect(result.metadata?.redemption).toBeUndefined();
     expect(result.metadata?.totalReserveUsd).toBeUndefined();
     expect(result.metadata?.supplyUsd).toBeUndefined();
   });
 
-  it("preserves optional coinId and depType in the slice", async () => {
-    const { result } = await runJson("tgbp-tokenised", { value: "42" }, {
-      label: "USDC backing",
-      risk: "very-low",
-      coinId: "usdc-circle",
-      depType: "wrapper",
-      reserveProbe: { kind: "json-path", path: ["value"] },
-      supplyProbe: undefined,
-      timestampProbe: undefined,
-    });
-    expect(result.slices).toEqual([
-      { name: "USDC backing", pct: 100, risk: "very-low", coinId: "usdc-circle", depType: "wrapper" },
-    ]);
-  });
-
-  it.each(["0"])("throws on '%s' probe value in http-json mode", async (probeValue) => {
-    await expect(runJson("tgbp-tokenised", { total_supply: probeValue }, {
-      label: "ETH collateral",
-      risk: "low",
-      reserveProbe: { kind: "json-path", path: ["total_supply"] },
-      supplyProbe: undefined,
-      timestampProbe: undefined,
-    })).rejects.toThrow("zero/empty");
-  });
-
-  it("throws when http-json mode has no probe configured", async () => {
-    await expect(runJson("tgbp-tokenised", { value: "100" }, {
-      reserveProbe: undefined,
-      supplyProbe: undefined,
-    })).rejects.toThrow("params.reserveProbe or params.supplyProbe");
+  it.each([
+    ["a zero probe value", { value: "0" }, jsonProbe, "zero/empty"],
+    ["no probe configured", { value: "100" }, { reserveProbe: undefined, supplyProbe: undefined }, "params.reserveProbe or params.supplyProbe"],
+  ])("throws in http-json mode on %s", async (_case, body, params, error) => {
+    await expect(runJson("tgbp-tokenised", body, params)).rejects.toThrow(error);
   });
 
   it("returns 100% slice in onchain mode when probe succeeds", async () => {
@@ -1033,57 +1004,21 @@ describe("fetchM0WrapperUnderlyingReserves", () => {
     await expect(runWrapper("wm-m0", baseConfig(), spec)).rejects.toThrow(/totalSupply/);
   });
 
-  it("verifies an M extension route through SwapFacility", async () => {
+  it.each([
+    [false, { swapFacilityAddress: SWAP_FACILITY, swapFacilityPaused: false, swapperCanRedeem: true }, "open", undefined],
+    [true, {}, "unknown", "Could not verify M0 SwapFacility redemption path status"],
+  ])("reports an M extension route through SwapFacility (probes unavailable=%s)", async (unavailable, gate, routeStatus, routeStatusReason) => {
     const { result } = await runWrapper(
       "usdsc-startale",
-      baseConfig({
-        mode: "m-extension",
-        expectedSwapFacilityAddress: SWAP_FACILITY,
-        swapperAddress: SWAPPER,
-      }),
-      wrapperNetwork(
-        { "https://rpc.example": { supply: 4_000_000_000000n, balance: 4_000_000_000000n } },
-        true,
-      ),
+      baseConfig({ mode: "m-extension", expectedSwapFacilityAddress: SWAP_FACILITY, swapperAddress: SWAPPER }),
+      wrapperNetwork({ "https://rpc.example": { supply: 4_000_000_000000n, balance: 4_000_000_000000n } }, true, unavailable),
     );
-
     expect(result.metadata).toMatchObject({
-      swapFacilityAddress: SWAP_FACILITY,
-      swapFacilityPaused: false,
-      swapperCanRedeem: true,
-      redemption: {
-        capacityUsd: 4_000_000,
-        routeStatus: "open",
-        routeStatusSource: "onchain",
-        holderEligibility: "whitelisted-primary",
-      },
+      ...gate,
+      redemption: { capacityUsd: 4_000_000, routeStatus, routeStatusSource: "onchain", holderEligibility: "whitelisted-primary" },
     });
-  });
-
-  it("degrades M extension capacity when route probes cannot be verified", async () => {
-    const { result } = await runWrapper(
-      "usdsc-startale",
-      baseConfig({
-        mode: "m-extension",
-        expectedSwapFacilityAddress: SWAP_FACILITY,
-        swapperAddress: SWAPPER,
-      }),
-      wrapperNetwork(
-        { "https://rpc.example": { supply: 4_000_000_000000n, balance: 4_000_000_000000n } },
-        true,
-        true,
-      ),
-    );
-
-    expect(result.metadata).toMatchObject({
-      redemption: {
-        capacityUsd: 4_000_000,
-        routeStatus: "unknown",
-        routeStatusSource: "onchain",
-        routeStatusReason: "Could not verify M0 SwapFacility redemption path status",
-      },
-    });
-    expectWarnings(result, ["m0-extension-route-unverified"]);
+    expect((result.metadata?.redemption as { routeStatusReason?: string }).routeStatusReason).toBe(routeStatusReason);
+    expectWarnings(result, unavailable ? ["m0-extension-route-unverified"] : []);
   });
 
   it("degrades under-backed wrappers instead of publishing score-grade coverage", async () => {
@@ -1106,42 +1041,55 @@ describe("fetchM0WrapperUnderlyingReserves", () => {
   });
 
   it("aggregates supply and underlying balance across the primary chain and additionalDeployments", async () => {
-    const ETHEREUM_TOTAL_SUPPLY = 130_407_000000n;
-    const ETHEREUM_M_BALANCE = 130_470_000000n;
-    const FLUENT_TOTAL_SUPPLY = 2_925_967_000000n;
-    const FLUENT_M_BALANCE = 2_929_656_000000n;
-
     const { result } = await runWrapper(
       "usdnr-nerona",
       baseConfig({ additionalDeployments: [{ chain: "fluent" }] }),
       wrapperNetwork({
-        "https://rpc.example": { supply: ETHEREUM_TOTAL_SUPPLY, balance: ETHEREUM_M_BALANCE },
-        "https://rpc.fluent.xyz": { supply: FLUENT_TOTAL_SUPPLY, balance: FLUENT_M_BALANCE },
+        "https://rpc.example": { supply: 130_407_000000n, balance: 130_470_000000n },
+        "https://rpc.fluent.xyz": { supply: 2_925_967_000000n, balance: 2_929_656_000000n },
       }),
     );
-
-    const totalSupplyRaw = ETHEREUM_TOTAL_SUPPLY + FLUENT_TOTAL_SUPPLY;
-    const underlyingBalanceRaw = ETHEREUM_M_BALANCE + FLUENT_M_BALANCE;
     expect(result.metadata).toMatchObject({
-      totalSupplyRaw: totalSupplyRaw.toString(),
-      underlyingBalanceRaw: underlyingBalanceRaw.toString(),
+      totalSupplyRaw: "3056374000000",
+      underlyingBalanceRaw: "3060126000000",
       deployments: [
-        {
-          chain: "ethereum",
-          totalSupplyRaw: ETHEREUM_TOTAL_SUPPLY.toString(),
-          underlyingBalanceRaw: ETHEREUM_M_BALANCE.toString(),
-        },
-        {
-          chain: "fluent",
-          totalSupplyRaw: FLUENT_TOTAL_SUPPLY.toString(),
-          underlyingBalanceRaw: FLUENT_M_BALANCE.toString(),
-        },
+        { chain: "ethereum", totalSupplyRaw: "130407000000", underlyingBalanceRaw: "130470000000" },
+        { chain: "fluent", totalSupplyRaw: "2925967000000", underlyingBalanceRaw: "2929656000000" },
       ],
     });
-    const collateralizationRatio = result.metadata?.collateralizationRatio as number;
-    expect(collateralizationRatio).toBeCloseTo(Number(underlyingBalanceRaw) / Number(totalSupplyRaw), 6);
-    expect(collateralizationRatio).toBeGreaterThan(1);
+    expect(result.metadata?.collateralizationRatio).toBeCloseTo(3_060_126 / 3_056_374, 6);
     expectWarnings(result, []);
+  });
+
+  it("measures the any-holder exit on every deployment and counts reviewed stablecoin backing", async () => {
+    const EXIT = "0x1111111111111111111111111111111111111111";
+    const config = baseConfig({
+      mode: "m-extension", expectedSwapFacilityAddress: SWAP_FACILITY, swapperAddress: SWAPPER,
+      additionalDeployments: [{ chain: "fluent" }], holderExit: { tokenAddress: EXIT, outputCoinId: "wm-m0" },
+      stableBacking: { tokenAddress: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", name: "USDC", risk: "low", coinId: "usdc-circle", depType: "wrapper" },
+    });
+    const base = wrapperNetwork({
+      "https://rpc.example": { supply: 100_000000n, balance: 75_000000n },
+      "https://rpc.fluent.xyz": { supply: 900_000000n, balance: 901_000000n },
+    }, true);
+    const run = async (extra: AdapterNetworkSpec["rpc"]) => (await runWrapper("usdnr-nerona", config, { ...base, rpc: {
+      ...base.rpc,
+      [`${SWAP_FACILITY}:${canSwapViaPath(SWAPPER, WRAPPER, EXIT)}`]: 1n,
+      "assetBalanceOf(address)": 24_000000n, "ethereum:totalAssets()": 24_000000n, "fluent:totalAssets()": 0n,
+      ...extra,
+    } })).result;
+
+    const open = await run({});
+    expect(open.metadata?.redemption).toMatchObject({
+      capacityUsd: 975, routeStatus: "open", holderEligibility: "any-holder", outputAssetKeys: ["wm-m0"],
+    });
+    expect(open.metadata?.collateralizationRatio).toBe(1);
+    expect(open.slices.map(({ coinId, pct }) => [coinId, pct])).toEqual([["m-m0", 97.6], ["usdc-circle", 2.4]]);
+    expectWarnings(open, []);
+    // A pause on one chain removes that chain's M only.
+    expect((await run({ [`fluent:${SWAP_FACILITY}:0x5c975abb`]: 1n })).metadata?.redemption).toMatchObject({ capacityUsd: 75, routeStatus: "open" });
+    expectWarnings(await run({ [`fluent:${SWAP_FACILITY}:0x5c975abb`]: null }), ["m0-extension-route-unverified"]);
+    expectWarnings(await run({ "fluent:totalAssets()": 5_000000n }), ["m0-extension-unreviewed-backing"]);
   });
 
   it("fails closed when an additional deployment's reads fail, refusing to aggregate fewer chains", async () => {
@@ -1207,55 +1155,17 @@ describe("adaptSuperstateLiquidity", () => {
     expectValidAdapterOutput("superstate-liquidity", result);
   });
 
-  it("keeps the route unknown when the on-chain RedemptionIdle balance is zero", () => {
-    const result = adaptSuperstateLiquidity(
-      navResult,
-      {
-        USTB: {
-          circle_usd_available_amount: "0",
-          usdc_redemption_idle_balance: "0",
-        },
-      },
-      "USTB",
-      0,
-    );
-
-    expect(result.metadata?.redemption).toMatchObject({
-      capacityUsd: 0,
-      routeStatus: "unknown",
-    });
-  });
-
-  it("keeps NAV slices and on-chain capacity when liquidity amounts are malformed", () => {
-    const result = adaptSuperstateLiquidity(
-      navResult,
-      {
-        USTB: {
-          circle_usd_available_amount: "not-a-number",
-          usdc_redemption_idle_balance: "0",
-        },
-      },
-      "USTB",
-      9_310_000,
-    );
-
+  it.each([
+    ["a zero RedemptionIdle balance", "0", 0, []],
+    ["malformed liquidity amounts", "not-a-number", 9_310_000, [{ code: "superstate-liquidity-unavailable", effect: "info" }]],
+    ["no optional liquidity body", null, 9_310_000, []],
+  ] as const)("keeps NAV slices and on-chain capacity with %s", (_case, circle, capacityUsd, warnings) => {
+    const body = circle === null ? null : { USTB: { circle_usd_available_amount: circle, usdc_redemption_idle_balance: "0" } };
+    const result = adaptSuperstateLiquidity(navResult, body, "USTB", capacityUsd);
     expect(result.slices).toEqual(navResult.slices);
-    expect(result.metadata?.redemption).toMatchObject({ capacityUsd: 9_310_000 });
-    expect(result.metadata).not.toHaveProperty("circleUsdAvailable");
-    expect(result.warnings).toEqual([
-      expect.objectContaining({ code: "superstate-liquidity-unavailable", effect: "info" }),
-    ]);
-  });
-
-  it("keeps NAV slices and on-chain capacity when the optional liquidity body is unavailable", () => {
-    const result = adaptSuperstateLiquidity(navResult, null, "USTB", 9_310_000);
-
-    expect(result.slices).toEqual(navResult.slices);
-    expect(result.metadata?.redemption).toMatchObject({
-      capacityUsd: 9_310_000,
-      capacityKind: "live-direct-bounded",
-    });
-    expect(result.metadata).not.toHaveProperty("apiLiquidityUsd");
-    expect(result.warnings ?? []).toEqual([]);
+    expect(result.metadata?.redemption).toMatchObject({ capacityUsd, capacityKind: "live-direct-bounded", routeStatus: "unknown" });
+    expect("circleUsdAvailable" in result.metadata!).toBe(circle === "0");
+    if (circle === null) expect(result.metadata).not.toHaveProperty("apiLiquidityUsd");
+    expect(result.warnings ?? []).toMatchObject(warnings);
   });
 });

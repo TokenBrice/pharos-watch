@@ -32,8 +32,9 @@ const SELECTORS = {
   decimals: DECIMALS_SELECTOR,
 } as const;
 
-type HoneyFactoryRedemptionCapacityParams = NonNullable<
-  LiveReserveAdapterParamsByKey["evm-branch-balances"]["redemptionCapacity"]
+type HoneyFactoryRedemptionCapacityParams = Extract<
+  LiveReserveAdapterParamsByKey["evm-branch-balances"]["redemptionCapacity"],
+  { kind: "honey-factory-vaults" }
 >;
 
 export interface RedemptionCapacityObservation {
