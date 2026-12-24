@@ -9,7 +9,6 @@ import { PROFILE as brla } from "../lib/independent-assurance-profiles/brla";
 import { PROFILE as fdusd } from "../lib/independent-assurance-profiles/fdusd";
 import { PROFILE as gusd } from "../lib/independent-assurance-profiles/gusd";
 import { PROFILE as myrc } from "../lib/independent-assurance-profiles/myrc";
-import { PROFILE as usdg } from "../lib/independent-assurance-profiles/usdg";
 import { PROFILE as rlusd } from "../lib/independent-assurance-profiles/rlusd";
 import { assertProfileText, MODIFIED_OPINION_PATTERN, prepareAssuranceExtractionText } from "../lib/independent-assurance-profiles/shared";
 import { straitsxProfile } from "../lib/independent-assurance-profiles/straitsx";
@@ -174,29 +173,19 @@ describe("MYRC examined schedule extraction", () => {
   });
 });
 
-describe.each([usdg, rlusd, ausd])("$product reviewed visual extraction", (profile) => {
+describe.each([rlusd, ausd])("$product reviewed visual extraction", (profile) => {
   const manifest = getIndependentAssuranceManifest(profile.product);
-  const snippet = profile === usdg;
-  const layout = snippet
-    ? `Total Redemption Assets    $3,121,100,848    $3,010,206,586
-Total Redemption assets    $3,121,100,848    $3,010,206,586
-Less: Amount of USDG redeemable tokens outstandingi    3,117,690,283    3,005,563,294`
-    : readFileSync(new URL(`./fixtures/${profile.product.toLowerCase()}-october-2026.txt`, import.meta.url), "utf8");
+  const layout = readFileSync(new URL(`./fixtures/${profile.product.toLowerCase()}-october-2026.txt`, import.meta.url), "utf8");
   const artifact = {
     reportSha256: manifest.reportSha256,
     reportByteLength: manifest.reportByteLength,
-    normalizedTextSha256: snippet ? manifest.extraction.normalizedTextSha256 : createHash("sha256").update(layout).digest("hex"),
+    normalizedTextSha256: createHash("sha256").update(layout).digest("hex"),
     pageCount: manifest.extraction.pageCount,
     text: layout,
   };
 
   it("matches the reviewed totals and exact artifact", () => {
     const prepared = prepareAssuranceExtractionText(profile, artifact);
-    if (snippet) {
-      expect(usdg.reportedTotals.map((row) => amount(row.pattern, prepared)))
-        .toEqual(["3005563294", "3010206586", "3010206586", "3005563294"]);
-      return;
-    }
     assertProfileText(prepared, profile);
     for (const [rows, amounts] of [[profile.assetRows, manifest.assets], [profile.liabilityRows, manifest.liabilities]] as const) {
       expect(rows.map(({ code, label, pattern }) => ({ code, label, amount: amount(pattern, prepared) })))

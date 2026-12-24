@@ -3,13 +3,13 @@
   "product": "USDG",
   "profile": "usdg-v1",
   "officialIndexUrl": "https://www.paxos.com/transparency/usdg",
-  "reportUrl": "https://framerusercontent.com/assets/4NMxaHYuJDy57R5ExgOA8MKNBTk.pdf",
-  "reportSha256": "b3514c81539986b53b77a3092e40360b9941c00aac452748895f875869bca433",
-  "reportByteLength": 2186012,
-  "reportDate": "2026-10-30",
-  "reportAsOf": "2026-10-30T17:00:00-04:00",
-  "reportTimeZone": "Eastern Daylight Time (UTC-4)",
-  "reportIssuedAt": "2026-12-10T23:59:00+08:00",
+  "reportUrl": "https://framerusercontent.com/assets/c843uA8uUisbW2KlVFJsqHa3Vo.pdf",
+  "reportSha256": "2da7ab6a8d56fd25416a57a875d951662c4be36d1087d897a5ad9b4484d96a92",
+  "reportByteLength": 543428,
+  "reportDate": "2026-11-30",
+  "reportAsOf": "2026-11-30T17:00:00-05:00",
+  "reportTimeZone": "Eastern Standard Time (UTC-5)",
+  "reportIssuedAt": "2026-12-23T23:59:00+08:00",
   "attestor": "KPMG LLP",
   "engagement": "Independent reasonable assurance under Singapore Standard on Assurance Engagements 3000",
   "conclusion": "unmodified",
@@ -18,33 +18,33 @@
     {
       "code": "cash",
       "label": "Cash",
-      "amount": "139748447"
+      "amount": "208586912"
     },
     {
       "code": "government-mmf",
       "label": "Government money market funds, at net asset value",
-      "amount": "1353603128"
+      "amount": "1175024978"
     },
     {
       "code": "treasury-bills",
       "label": "Obligations of U.S. Treasury, at fair value",
-      "amount": "1516855011"
+      "amount": "1203927541"
     }
   ],
   "liabilities": [
     {
       "code": "all-native-chains",
       "label": "USDG redeemable tokens: Ethereum, Solana, Ink, X Layer, Arbitrum One, Robinhood and Mantle (Exhibit A total carried to Exhibit C)",
-      "amount": "3005563294"
+      "amount": "2582046813"
     }
   ],
-  "reportedAssetTotal": "3010206586",
-  "computedAssetTotal": "3010206586",
-  "reportedLiabilityTotal": "3005563294",
+  "reportedAssetTotal": "2587539431",
+  "computedAssetTotal": "2587539431",
+  "reportedLiabilityTotal": "2582046813",
   "extraction": {
-    "tool": "Poppler pdftotext -layout with visual review of the page 4 opinion and page 8 Exhibit A seven-chain total against Exhibit C",
-    "parserVersion": "26.11.0",
-    "normalizedTextSha256": "3da7a41d8abffd2f865b6783562de2c8bc710f9ca73c7913f9e17776f2fd25b1",
+    "tool": "Poppler pdftotext -layout",
+    "parserVersion": "26.12.0",
+    "normalizedTextSha256": "58289a9b16c6d218a6dda2f89c7bf38db2f80a1caad5f1f67e5ab3375b2c602d",
     "pageCount": 14
   },
   "assuranceTier": "independent-assurance"

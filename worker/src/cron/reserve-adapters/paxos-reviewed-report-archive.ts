@@ -3,9 +3,8 @@ import type { LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-ada
 /**
  * Framer asset IDs (`https://framerusercontent.com/assets/<id>.pdf`) of every
  * report the product page offered when its reviewed manifest was admitted,
- * captured 2026-10-24 (PAXG/PYUSD/USDP September 30 reports added 2026-10-27;
- * October 30 reports added 2026-12-01 for those products and 2026-12-12 for USDG). A page entry outside this set is a
- * newer unreviewed report. When a manifest advances, add the newly reviewed
+ * captured 2026-10-24 and extended with each reviewed month since (November 30
+ * reports added 2026-12-24). A page entry outside this set is a newer unreviewed report. When a manifest advances, add the newly reviewed
  * asset IDs here.
  */
 export const PAXOS_REVIEWED_REPORT_ARCHIVE = {
@@ -30,16 +29,16 @@ export const PAXOS_REVIEWED_REPORT_ARCHIVE = {
     "dfR5rOgbMObHSEdgRuACteipbR4", "f1Q2gNsiRJgACQtfCfiKiUv4zs", "fWGzUijEU3W2fza9mTd7j4tvyA",
     "fixYrIYNzIWOq18B6lKoanbcS6A", "h8hjk0GkD8HwqnhuMP2rgyJgQ", "hqovvEGfM7Zqp3echM7a8HwLEAw",
     "htDMhm8fnmMbuVgH66EF1jyYJo", "i3qCgpNCbA6zgc7sNBG7lLLSKM", "iIDuaLT1Tny415jfT7PJ6HCMJPg",
-    "jpa9A7QAmWrafqUg4ztoUrPJI", "ldERJVCNdphD2rFjMQtwLq2hEsc", "liYF7YvERrM9OZ7kpNnkrR3Ds",
-    "m9BcG1wmgUtOcNjX41cd5d0q4Q", "mAt5bAbDyH3uU8qh6qAKpnafKYA", "mZxm7J7vQTwbTmOGENYENSpEU",
-    "noxtAeb3Z8V1tC8jPUWyVHnndMo", "nx5bVgNmttvg4VhpMsOfhUqLw", "o0qGVEe65e0AENt4RhnPwXr9M",
-    "oHjQ5Ya0lybZ9I7Vs4pi33IQGo", "pVHONH9EYEktv79A0yVmbJXkC7k", "pbwuhx3j30LBiuGddlsi76ImkNA",
-    "qDFmwpEJj8XuE1fvCpye648UdUM", "qbgvnUtJKEbbOP7byVvbuVd6ls", "rQa67VlOqP02FPsKHjj7aj5SfZo",
-    "t3Bv8lTRcw5OEVP9VFqpbEbM8p0", "tUv28uBR33TVNCanRdjNA3Y8Q", "tdF6LZNfMegrjo5RezClFUVIyM",
-    "ttw1Q4Hw9v454YvlP5CxnEJRQag", "uQbWch5RlNrDMUtPfroY8NwmAW0", "uwWybrLRlgkC4vexP3yLyrQVeV0",
-    "uxbTQC7Gbd1yR3FlQr1R706vHs", "v89DQuKBjVYCcpnGdJIdbXTwn8", "vnQ0QmO2ILE5nPz2NF26l1ZqBFc",
-    "wHnVKTK5Sx6zwNrAxcjSa38Vg", "wKyhIekITaWTPgB3TSIALf6A714", "xKyRhNFOQQORmyrA8g2YgbulkCI",
-    "yraiYkBhYASuy65vU9FJPs29sso", "zlpPQZUPjyoSP7K4u6P48CRKfVg"
+    "jpa9A7QAmWrafqUg4ztoUrPJI", "l9DYLigrfO3kNBvpX7ECGtlYBXE", "ldERJVCNdphD2rFjMQtwLq2hEsc",
+    "liYF7YvERrM9OZ7kpNnkrR3Ds", "m9BcG1wmgUtOcNjX41cd5d0q4Q", "mAt5bAbDyH3uU8qh6qAKpnafKYA",
+    "mZxm7J7vQTwbTmOGENYENSpEU", "noxtAeb3Z8V1tC8jPUWyVHnndMo", "nx5bVgNmttvg4VhpMsOfhUqLw",
+    "o0qGVEe65e0AENt4RhnPwXr9M", "oHjQ5Ya0lybZ9I7Vs4pi33IQGo", "pVHONH9EYEktv79A0yVmbJXkC7k",
+    "pbwuhx3j30LBiuGddlsi76ImkNA", "qDFmwpEJj8XuE1fvCpye648UdUM", "qbgvnUtJKEbbOP7byVvbuVd6ls",
+    "rQa67VlOqP02FPsKHjj7aj5SfZo", "t3Bv8lTRcw5OEVP9VFqpbEbM8p0", "tUv28uBR33TVNCanRdjNA3Y8Q",
+    "tdF6LZNfMegrjo5RezClFUVIyM", "ttw1Q4Hw9v454YvlP5CxnEJRQag", "uQbWch5RlNrDMUtPfroY8NwmAW0",
+    "uwWybrLRlgkC4vexP3yLyrQVeV0", "uxbTQC7Gbd1yR3FlQr1R706vHs", "v89DQuKBjVYCcpnGdJIdbXTwn8",
+    "vnQ0QmO2ILE5nPz2NF26l1ZqBFc", "wHnVKTK5Sx6zwNrAxcjSa38Vg", "wKyhIekITaWTPgB3TSIALf6A714",
+    "xKyRhNFOQQORmyrA8g2YgbulkCI", "yraiYkBhYASuy65vU9FJPs29sso", "zlpPQZUPjyoSP7K4u6P48CRKfVg"
   ],
   PYUSD: [
     "04vEMuzf1FVRAFj1sa3WLpjNNnA", "2PrBOCByAyi3CDvHQscajHtuEk", "4U3PyuLH8ioC5p7SFCRiO0",
@@ -54,25 +53,26 @@ export const PAXOS_REVIEWED_REPORT_ARCHIVE = {
     "Jw4hb36TWXwsGEeifh2tcKi0CA", "MhNVZ7lFOeATRJs2axm75hgBeA", "SLja3tIQ4DeIVBDK8nySu8Za6ik",
     "TgiDUvuvxZx3vFaELgdclgTb4", "UZ8Eke3FvB5npXyceLEmiLRV6k", "VNH7NQnSIKNeeATbKJREg43ls",
     "VdMoM8qevL5j7tgTTmLhkemRdY", "VfwLRk3Dn3DTGvutNQ1mgD2e3ms", "YplnsKT0e4aweQqoFIcFdOryNkI",
-    "Yxiwo6GGblJcbBoKpbmvMN59sIM", "ZQrEgJboR534wj60NdIVkcpbC9g", "aASxgF63HLZomzBVRSjMIf967t8",
-    "aGz5Rm6q7lLMp4npnB2X3oaVEgg", "bXg8txy2JhkmAnK77PqWdZlKs40", "bzkGKBoxmnPMhLWGm0u8kb2bc",
-    "ciwlZ3iRDYZQbA9cjaPJlbZDw4U", "ckmdoP53rVMH50Ktrp4jPQevzzc", "guW7SlDqxieakD9UTN9a6jneyw",
-    "hRnBz9WtHaqXedZLntIFO1LPsrQ", "heudMy6mI9GdxPzbecIjRRWGbyM", "i7LoJaS7RfoTSJQzaUvSNOGKLrM",
-    "isI1bZQNcE4KhhFzxqYQHJs5MY", "ivK93ZVp14MVk0YstLFAtk8xQY", "mGqLYWOSpmEpmZgjdwWhgNK8",
-    "n9KKDg0lzwI1PqcWbgqJ7Sw5IU", "nnDmTwtYmO3HUZnwxNhQAyeFfjs", "oXkOs7s6NtMOSAq2vF1sdK8mZPE",
-    "obziSaVRQrfDPkkafqcHoKSV1sQ", "paohDdtxlutsObY9rt2EQM4QHA", "rkQVbKZCYkDi85u4VypqQ7PVS2g",
-    "sQ7KkuRzcfPa3MEi5MX3zXCV5Xw", "simtQzalIFKI30BUVPfCTJ7bM", "xDG2MVw3Ikz1dGt3pmJlv6FvTg",
-    "y45297lPRnrTMfRFsYahpsi1a8", "zmxIfht91egtV9NCqRt0RLBbx8"
+    "Yxiwo6GGblJcbBoKpbmvMN59sIM", "ZQrEgJboR534wj60NdIVkcpbC9g", "a6gPmqlTHzJPJwIGBUfLe5Nl9x0",
+    "aASxgF63HLZomzBVRSjMIf967t8", "aGz5Rm6q7lLMp4npnB2X3oaVEgg", "bXg8txy2JhkmAnK77PqWdZlKs40",
+    "bzkGKBoxmnPMhLWGm0u8kb2bc", "ciwlZ3iRDYZQbA9cjaPJlbZDw4U", "ckmdoP53rVMH50Ktrp4jPQevzzc",
+    "guW7SlDqxieakD9UTN9a6jneyw", "hRnBz9WtHaqXedZLntIFO1LPsrQ", "heudMy6mI9GdxPzbecIjRRWGbyM",
+    "i7LoJaS7RfoTSJQzaUvSNOGKLrM", "isI1bZQNcE4KhhFzxqYQHJs5MY", "ivK93ZVp14MVk0YstLFAtk8xQY",
+    "mGqLYWOSpmEpmZgjdwWhgNK8", "n9KKDg0lzwI1PqcWbgqJ7Sw5IU", "nnDmTwtYmO3HUZnwxNhQAyeFfjs",
+    "oXkOs7s6NtMOSAq2vF1sdK8mZPE", "obziSaVRQrfDPkkafqcHoKSV1sQ", "paohDdtxlutsObY9rt2EQM4QHA",
+    "rkQVbKZCYkDi85u4VypqQ7PVS2g", "sQ7KkuRzcfPa3MEi5MX3zXCV5Xw", "simtQzalIFKI30BUVPfCTJ7bM",
+    "xDG2MVw3Ikz1dGt3pmJlv6FvTg", "y45297lPRnrTMfRFsYahpsi1a8", "zmxIfht91egtV9NCqRt0RLBbx8"
   ],
   USDG: [
     "09o6oGvVPtVJce6B8CYd9GfwdIQ", "19usPDzwrjsVoGHCCIEqP2pWC60", "1a5XGyUwTIlbKBRTgM5wPvwIo8",
-    "1juvrsIQxQq8WHTEiM8uq0VGqA", "4NMxaHYuJDy57R5ExgOA8MKNBTk", "78hWcZJyexNRoFu8bSJuQWR6yo", "855IAHszmVZOTGBEqdUnsvoelq8",
-    "IJR7RhuqfckbBnl7fVubmqrnc", "SKxHUTNlo82s3Rrqw0ZL09z2vc", "SYphIxdrMrJDZbAUxvuXLHoW58",
-    "SaanWmOkdIH11mh5SiSZwKQFwM8", "TGgzsF0oX4wwUEatNAlUkB18P2Q", "U6CdEPIqt3a6rt4lA2aNl149M",
-    "Xn1UQwAte85FnsDveIMX0n1qtVM", "aGz5Rm6q7lLMp4npnB2X3oaVEgg", "bXg8txy2JhkmAnK77PqWdZlKs40",
-    "bYuSqp9bbDEtpSkVxIAfeZxA6Q", "fElQitaIqsvPcsyVVGCxj80FrM", "fSUfGxGq77KhsesWD5hzHhqK6I",
-    "fwQprdJGSsRaS32svUmkqG3JYNY", "gLMvyyXZKsRUjgmCqZfdHxrpZyI", "o61pz3wuO4LmxEuDTUxmINc09qc",
-    "ptcVTO4X3jjFQmL9vVItVw6M0Z8", "qKQpExO8wE2EbetBMsu8kqIs", "zRsTofPOAXFBUVETvyHCTRpgj4"
+    "1juvrsIQxQq8WHTEiM8uq0VGqA", "4NMxaHYuJDy57R5ExgOA8MKNBTk", "78hWcZJyexNRoFu8bSJuQWR6yo",
+    "855IAHszmVZOTGBEqdUnsvoelq8", "IJR7RhuqfckbBnl7fVubmqrnc", "SKxHUTNlo82s3Rrqw0ZL09z2vc",
+    "SYphIxdrMrJDZbAUxvuXLHoW58", "SaanWmOkdIH11mh5SiSZwKQFwM8", "TGgzsF0oX4wwUEatNAlUkB18P2Q",
+    "U6CdEPIqt3a6rt4lA2aNl149M", "Xn1UQwAte85FnsDveIMX0n1qtVM", "aGz5Rm6q7lLMp4npnB2X3oaVEgg",
+    "bXg8txy2JhkmAnK77PqWdZlKs40", "bYuSqp9bbDEtpSkVxIAfeZxA6Q", "c843uA8uUisbW2KlVFJsqHa3Vo",
+    "fElQitaIqsvPcsyVVGCxj80FrM", "fSUfGxGq77KhsesWD5hzHhqK6I", "fwQprdJGSsRaS32svUmkqG3JYNY",
+    "gLMvyyXZKsRUjgmCqZfdHxrpZyI", "o61pz3wuO4LmxEuDTUxmINc09qc", "ptcVTO4X3jjFQmL9vVItVw6M0Z8",
+    "qKQpExO8wE2EbetBMsu8kqIs", "zRsTofPOAXFBUVETvyHCTRpgj4"
   ],
   USDP: [
     "0O3cbqzdK4HMWjX3nptrRbZ0zA", "0ZpldwocWSLs0FUH53T3wjNB6rk", "1gb9fWiAAffZlmC5DLlgIIioVlQ",
@@ -97,25 +97,25 @@ export const PAXOS_REVIEWED_REPORT_ARCHIVE = {
     "PT7mM0fZytjBzS58ARjmtqOUsNc", "Pi6cAEb3UvJGCc2Sk9osOjPTEhM", "PlFpuxqqRcj3OLmQKJ4kfba2I",
     "QbqusSUgpId3ArATjlNwZO9yAU", "QcwDVRzLaCJiM0s70qI0zZNwI", "RRO83xLLdqMgX0YcdNFzbvtke7g",
     "SlHXgIPpqZyHYSiWGks2nw5xJRA", "U1VaXCOnLifjbmHi5DWSeuHdn4", "UVvqcuDncEVbNsHPEZHckkL5Tg",
-    "VW4qbbqslCNObzf3JYHRpbde5Gs", "Vn36VHlHdfKcRiWn9a7j2CDuKLY", "W0dc6uBKFnSwysij4Fv01SgR8",
-    "WId8hqVTsppYeXOOHnBEMpGz4y0", "WwwRO0UO3nH6yFbskgi7U8jVHcw", "X57kdtea3YHTGHOe0OdrZlPPy0",
-    "XgLfibydKNVbMSkQjjVQSppdCng", "YChgzxqHfx98tNd3JvJJZSGizE", "YXrlcnHgVxcHy66TMLVHn2fM71U",
-    "YZloYgi29A4PNTURT0jH8lV1t4", "Z6DWI9j43U1McDutObl7aI608", "ZutMR0FNvm8bisBGgkQVEA2wHGQ",
-    "ZxgUFiHbZ7Cz7lbYm4jK7yTSHo", "a4R7SPrB4w52RCGr6tQ1EsBzooc", "a4j09P67eth1IKnnWcpfrKJftg",
-    "aEYkxLoItegSVUhVudrg5lQZQEQ", "aGz5Rm6q7lLMp4npnB2X3oaVEgg", "bXg8txy2JhkmAnK77PqWdZlKs40",
-    "ctHXmFa68GK7J0IkAKbDvZNt21s", "dAL3CZ4FY8x8FxAaNXVNLAdyWzY", "dtjo1ArRhpWHjHDFmugibRulg4",
-    "f6rGZBF407efgIB7jrmk7lBDFU", "ff9gMeQ5uwL69CZvGc2sOdDnOk", "fg8rcOgR0HKkKxp5QCeUNivecUQ",
-    "fi0ByuEFM6qgT6EPpcWUfArvUQ", "fxOKqzNpvrmtjbDQQiB2eSDpZo", "gwveOzmFUCd4TDs0UfEhPYXDU",
-    "hqgCsyXWY6ilnlaMFRSl77PiM", "ilcioyBdVZFChUISEppbDFOlQ4", "jDwtPQCQyMvcFW2IzsL19MbZMdI",
-    "joSgCxbkoX2wEGgA0eajkiBr1Y", "js8zctlqgJUyjbKzSi6qv4cXoXA", "k1j7KYkT4ZOvSuDYKVRvfG4qM8",
-    "kyihGiKbjnMx9LDCxtsJGmSCN4U", "lIYhRgSJtjvGcStFAokgj3hM1FI", "mFll6S89Yz8Y3ykrJtnGXuf3P7M",
-    "n3MYsGCdGPl3U3sdkgkG5o8Ztgo", "nf1aOziNNoA4f6tJXeFFBfNYoKE", "oeOuRskMln0RvSNGMfgLTDIjQys",
-    "p42sCEg6LsEXLKSf9B7LsUik4ac", "pkjnQ4DUM0niVUkunYi2Tlt7HqY", "pnG2jmP9FMawaeT0E6eTIPvajs",
-    "qHrZlZdem3nAMSBmvxmzTygapzA", "qbrPeNNIMESOL8O2WqNyXVdo0c", "rjV0MMQh9C8SnswKeodmmmW8oJA",
-    "sHNCXaiP1UyPe14rNaqVRajex6I", "sr2aSg01dYOnD2MPY3zDrrjqwro", "sxygTZkL8ymnDsPHZOzsFIdyGY",
-    "syteJfTeakaYMJDb0nhqvL13Ts0", "tRANi5h5mAmui6qumsGnFMTnvUs", "tdF6LZNfMegrjo5RezClFUVIyM",
-    "uKntk2ik1YPJhCgOw0uvd6BXoUQ", "v78IpblwBhoTSQvkZSPt3oE1afE", "vi4KznPF8SbdYqZG5rv1TzvFk",
-    "wStRfOn5l7ks6EEIghaxDGmtog", "wogojcR1nZxkEbrH3gXzGmbqDw", "wzGLjcW5vqJgX4d8BMbfS6dukAM",
-    "x8201I8sQkJbkUHA1o7OUENEaIk", "xD0VLapKHdne0v2Luim0x8qOw"
+    "VW4qbbqslCNObzf3JYHRpbde5Gs", "Vn36VHlHdfKcRiWn9a7j2CDuKLY", "VxDuqOd6jBMsdZGIdRv1rP3Hqss",
+    "W0dc6uBKFnSwysij4Fv01SgR8", "WId8hqVTsppYeXOOHnBEMpGz4y0", "WwwRO0UO3nH6yFbskgi7U8jVHcw",
+    "X57kdtea3YHTGHOe0OdrZlPPy0", "XgLfibydKNVbMSkQjjVQSppdCng", "YChgzxqHfx98tNd3JvJJZSGizE",
+    "YXrlcnHgVxcHy66TMLVHn2fM71U", "YZloYgi29A4PNTURT0jH8lV1t4", "Z6DWI9j43U1McDutObl7aI608",
+    "ZutMR0FNvm8bisBGgkQVEA2wHGQ", "ZxgUFiHbZ7Cz7lbYm4jK7yTSHo", "a4R7SPrB4w52RCGr6tQ1EsBzooc",
+    "a4j09P67eth1IKnnWcpfrKJftg", "aEYkxLoItegSVUhVudrg5lQZQEQ", "aGz5Rm6q7lLMp4npnB2X3oaVEgg",
+    "bXg8txy2JhkmAnK77PqWdZlKs40", "ctHXmFa68GK7J0IkAKbDvZNt21s", "dAL3CZ4FY8x8FxAaNXVNLAdyWzY",
+    "dtjo1ArRhpWHjHDFmugibRulg4", "f6rGZBF407efgIB7jrmk7lBDFU", "ff9gMeQ5uwL69CZvGc2sOdDnOk",
+    "fg8rcOgR0HKkKxp5QCeUNivecUQ", "fi0ByuEFM6qgT6EPpcWUfArvUQ", "fxOKqzNpvrmtjbDQQiB2eSDpZo",
+    "gwveOzmFUCd4TDs0UfEhPYXDU", "hqgCsyXWY6ilnlaMFRSl77PiM", "ilcioyBdVZFChUISEppbDFOlQ4",
+    "jDwtPQCQyMvcFW2IzsL19MbZMdI", "joSgCxbkoX2wEGgA0eajkiBr1Y", "js8zctlqgJUyjbKzSi6qv4cXoXA",
+    "k1j7KYkT4ZOvSuDYKVRvfG4qM8", "kyihGiKbjnMx9LDCxtsJGmSCN4U", "lIYhRgSJtjvGcStFAokgj3hM1FI",
+    "mFll6S89Yz8Y3ykrJtnGXuf3P7M", "n3MYsGCdGPl3U3sdkgkG5o8Ztgo", "nf1aOziNNoA4f6tJXeFFBfNYoKE",
+    "oeOuRskMln0RvSNGMfgLTDIjQys", "p42sCEg6LsEXLKSf9B7LsUik4ac", "pkjnQ4DUM0niVUkunYi2Tlt7HqY",
+    "pnG2jmP9FMawaeT0E6eTIPvajs", "qHrZlZdem3nAMSBmvxmzTygapzA", "qbrPeNNIMESOL8O2WqNyXVdo0c",
+    "rjV0MMQh9C8SnswKeodmmmW8oJA", "sHNCXaiP1UyPe14rNaqVRajex6I", "sr2aSg01dYOnD2MPY3zDrrjqwro",
+    "sxygTZkL8ymnDsPHZOzsFIdyGY", "syteJfTeakaYMJDb0nhqvL13Ts0", "tRANi5h5mAmui6qumsGnFMTnvUs",
+    "tdF6LZNfMegrjo5RezClFUVIyM", "uKntk2ik1YPJhCgOw0uvd6BXoUQ", "v78IpblwBhoTSQvkZSPt3oE1afE",
+    "vi4KznPF8SbdYqZG5rv1TzvFk", "wStRfOn5l7ks6EEIghaxDGmtog", "wogojcR1nZxkEbrH3gXzGmbqDw",
+    "wzGLjcW5vqJgX4d8BMbfS6dukAM", "x8201I8sQkJbkUHA1o7OUENEaIk", "xD0VLapKHdne0v2Luim0x8qOw"
   ],
 } satisfies Partial<Record<LiveReserveAdapterParamsByKey["paxos-independent-assurance"]["product"], readonly string[]>>;
