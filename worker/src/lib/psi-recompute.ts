@@ -8,7 +8,7 @@ import {
   type PsiSupplyRow,
   type PsiUniverseCache,
 } from "./psi-history-universe";
-import { isAmbiguousSupplyPerimeterDay, isEarlierSupplyPerimeter } from "@shared/lib/supply-perimeter-changes";
+import { isAmbiguousSupplyPerimeterDay, isSameSupplyPerimeter } from "@shared/lib/supply-perimeter-changes";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { canonicalizePsiStablecoinId } from "@shared/lib/stablecoin-id-registry";
 import { PSI_ELIGIBLE_META_BY_ID } from "@shared/lib/psi-eligible";
@@ -276,7 +276,7 @@ export function buildStabilityInputForDay(
     if (current == null || prior == null || currentDate !== day || priorDate !== priorDay ||
       currentSnapshot?.coverage === "partial" || priorSnapshot?.coverage === "partial" ||
       isAmbiguousSupplyPerimeterDay(coinId, currentDate) || isAmbiguousSupplyPerimeterDay(coinId, priorDate) ||
-      (!isEarlierSupplyPerimeter(coinId, currentDate) && isEarlierSupplyPerimeter(coinId, priorDate))) {
+      !isSameSupplyPerimeter(coinId, priorDate, currentDate)) {
       trendUnavailableIds.push(coinId);
       continue;
     }
@@ -286,7 +286,7 @@ export function buildStabilityInputForDay(
     const priorNative = priorSnapshot?.nativeQuantity;
     if (currentNative && priorNative && priorNative.value > 0 &&
         Math.abs(currentNative.observedAt - priorNative.observedAt - 7 * DAY_SECONDS) <= 2 * 3600 &&
-        isEarlierSupplyPerimeter(coinId, currentNative.observedAt) === isEarlierSupplyPerimeter(coinId, priorNative.observedAt)) {
+        isSameSupplyPerimeter(coinId, currentNative.observedAt, priorNative.observedAt)) {
       const change = ((currentNative.value - priorNative.value) / priorNative.value) * 100;
       if (Number.isFinite(change)) nativeQuantityMomentum[coinId] = change;
     }

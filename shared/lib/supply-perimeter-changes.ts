@@ -403,6 +403,28 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://api.htdigitalassets.com/alm-stablecoin-db/metrics/allchains_usdx_supply",
     marketWide: false,
   },
+  // === 2026-12-24 provider accounting corrections (#2813) ===
+  // DefiLlama PR #1064 (merged 01:09 UTC) leaves out the 45,000,000 GHO in Aave's Avalanche GhoReserve: Avalanche
+  // block 103966976 reads 65,076,764.46 GHO, so 20,076,764.46 circulate. PR #1061 (merged 01:26 UTC) counts BtcUSD on
+  // Base by the 848,505.45 locked behind it on Bifrost, not by Base's 3,734,259.07 supply; native Bifrost supply is
+  // 2,351,056.03. The chain dropout guard has held both rows since the 03:15:35 UTC sync, so `changedAt` must be later
+  // than that. Provisional: re-date to the first publication of the lower totals.
+  {
+    stablecoinId: "gho-aave",
+    changedAt: Date.parse("2026-12-24T20:00:00Z") / 1000,
+    chainIds: ["avalanche"],
+    reviewedChainUsdRange: [15_000_000, 26_000_000],
+    evidenceUrl: "https://github.com/DefiLlama/peggedassets-server/pull/1064",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "btcusd-btcfi",
+    changedAt: Date.parse("2026-12-24T20:00:00Z") / 1000,
+    chainIds: ["base"],
+    reviewedChainUsdRange: [700_000, 1_000_000],
+    evidenceUrl: "https://github.com/DefiLlama/peggedassets-server/pull/1061",
+    marketWide: false,
+  },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
   // tokenized fund shares from the cutover without restating pre-cutover core-stablecoins-v1
   // history; provider-sourced /api/stablecoin-charts may still include llamaId fund shares while
@@ -430,6 +452,12 @@ export function isKinesisWrapperSupplyCutoverActive(stablecoinId: string, nowSec
 /** Intraday observations retain their strict observation timestamp. */
 export function isEarlierSupplyPerimeter(stablecoinId: string, observedAt: number): boolean {
   return SUPPLY_PERIMETER_CHANGES.some((change) => change.stablecoinId === stablecoinId && observedAt < change.changedAt);
+}
+
+/** Two observations count the same quantity only when no reviewed change took effect between them. */
+export function isSameSupplyPerimeter(stablecoinId: string, a: number, b: number): boolean {
+  return !SUPPLY_PERIMETER_CHANGES.some((change) => change.stablecoinId === stablecoinId
+    && Math.min(a, b) < change.changedAt && change.changedAt <= Math.max(a, b));
 }
 
 /** The change day's midnight label cannot identify which quantity a daily row counted. */

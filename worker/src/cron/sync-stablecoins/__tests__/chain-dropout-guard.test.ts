@@ -2,6 +2,7 @@ import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest"
 import { pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";
 import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { SUPPLY_PERIMETER_CHANGES } from "@shared/lib/supply-perimeter-changes";
 import { aggregateChains } from "@shared/lib/chains/aggregator";
 import { chainCirculatingForDisplay } from "@shared/lib/chains/circulating";
 import { buildSupplyObservationProvenance, classifySupplyCoverage } from "@shared/lib/supply-provenance";
@@ -1130,6 +1131,9 @@ describe("chain dropout guard", () => {
     ["usdm-mega", "ethereum", 2_091_897.5314519221, 1_429.465063489278, "2026-12-12T11:32:00Z"],
     ["audd-novatti", "xrpl", 2_277_942.4165107533, 201_209.95778766056, "2026-12-16T22:35:00Z"],
     ["fdusd-first-digital", "sui", 23_513_008.268, 3_573_523.71, "2026-12-23T08:28:50Z"],
+    ["eusd-electronic-usd", "base", 5_525_339.55, 2_334_726.49, "2026-12-24T10:45:00Z"],
+    ["gho-aave", "avalanche", 65_017_059.88, 20_058_853.7, "2026-12-24T20:00:00Z"],
+    ["btcusd-btcfi", "base", 3_717_861.9, 844_794.47, "2026-12-24T20:00:00Z"],
   ] as const)("accepts only dated reviewed %s / %s reductions, not omitted or later incidents", async (assetId, chainId, baselineUsd, current, reviewDate) => {
     const chainLabel = CHAIN_META[chainId].name;
     const pegKey = pegTypeFromCurrency(ACTIVE_META_BY_ID.get(assetId)!.flags.pegCurrency)!;
@@ -1155,7 +1159,11 @@ describe("chain dropout guard", () => {
     const accepted = await guardAt(asset, reviewedAt, makeState());
     expectQuarantine(accepted, []);
     expect(accepted.historyFetches).toBe(0);
-    expect(asset).toEqual(original);
+    // A provider accounting change also withholds the anchors that count the earlier quantity.
+    const perimeter = SUPPLY_PERIMETER_CHANGES.some((change) => change.stablecoinId === assetId && change.changedAt === reviewedAt);
+    const noAnchors = { circulatingPrevDay: null, circulatingPrevWeek: null, circulatingPrevMonth: null };
+    expect(asset).toEqual(perimeter ? { ...original, ...noAnchors, chainCirculating: { ...original.chainCirculating,
+      [chainLabel]: { current, ...noAnchors } } } : original);
     const pair = accepted.state.pairs[key];
     expect(pair).toMatchObject(released(current, reviewedAt));
     expect([pair.ambiguousSince, pair.heldTotalUsd]).toEqual([undefined, undefined]);
@@ -1164,8 +1172,9 @@ describe("chain dropout guard", () => {
       { now: reviewedAt - 1, state: makeState(), asset: makeAsset() },
       { now: reviewedAt + 900, state: makeState(reviewedAt + 1), asset: makeAsset() },
       { now: reviewedAt, state: makeState(), asset: makeAsset(false) },
-      // Deeper collapses stay quarantined.
-      ...(range ? [{ now: reviewedAt, state: makeState(), asset: makeAsset(true, range[0] - 1) }] : []),
+      // Collapses outside the reviewed range stay quarantined.
+      ...(range ? [range[0] - 1, range[1] + 1].filter((usd) => usd <= baselineUsd / 2)
+        .map((usd) => ({ now: reviewedAt, state: makeState(), asset: makeAsset(true, usd) })) : []),
     ]) {
       const held = await guardAt(scenario.asset, scenario.now, scenario.state);
       expectQuarantine(held, [assetId]);
