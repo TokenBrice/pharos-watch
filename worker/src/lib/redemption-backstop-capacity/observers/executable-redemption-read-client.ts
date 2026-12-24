@@ -67,6 +67,8 @@ export interface ExecutableRedemptionObservation extends ObserverWireFields {
   routeStatusSource: Extract<NonNullable<LiveReserveRedemptionTelemetryKnownFields["routeStatusSource"]>, "onchain">;
   feeBps: NonNullable<LiveReserveRedemptionTelemetryKnownFields["feeBps"]> | null;
   diagnostics: Record<string, unknown>;
+  /** Every sale quoted within the cost limit when its cost climbs with size, largest first, then the zero that stands when none is. The fields above are the first. */
+  sales?: readonly Pick<ExecutableRedemptionObservation, "capacityRaw" | "feeBps" | "allInFeeBps" | "routeStatus" | "routeStatusReason" | "diagnostics">[];
 }
 
 export interface ExecutableRedemptionObserverDescriptor extends ExecutableRedemptionObserverDefinition {

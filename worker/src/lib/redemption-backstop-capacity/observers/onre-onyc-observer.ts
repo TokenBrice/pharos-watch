@@ -2,7 +2,7 @@ import { parseAbi, toFunctionSelector } from "viem/utils";
 import { SAME_NOTIONAL_EXIT_REQUEST_POLICY } from "@shared/lib/redemption-backstop-scoring";
 import { abiObservation } from "../../reserve-observation/evm-observation-plan";
 import { observerFields } from "./executable-redemption-observer-helpers";
-import { fail, readStateWithPlan, type ExecutableRedemptionObserverDescriptor } from "./executable-redemption-read-client";
+import { fail, readStateWithPlan, type ExecutableRedemptionObservation, type ExecutableRedemptionObserverDescriptor } from "./executable-redemption-read-client";
 
 const COIN_ID = "onyc-onre";
 const DIAMOND = "0xf199fc4f70a020745c41aa452a0dc43db9a2ca2d";
@@ -39,7 +39,8 @@ interface Offer { tokenIn: string; flow: number; direction: number; tokenOut: st
 /**
  * USDG that any holder can take out of OnRe's Ethereum vault in one sale within
  * the shared cost limit. The vault balance overstates this: its haircut climbs
- * steeply, and past a point a larger sale returns less USDG.
+ * steeply, and past a point a larger sale returns less USDG. Every affordable size
+ * is kept, because a USDG price below par shrinks the largest one.
  */
 export const observeOnreOnyc: ExecutableRedemptionObserverDescriptor["observe"] = async (blockNumber, blockTimestamp, rpcOptions, client, ctx, signal) => {
   const read = <const Fields extends Parameters<typeof readStateWithPlan>[2]>(label: string, fields: Fields, identities: Parameters<typeof readStateWithPlan>[3]) =>
@@ -59,7 +60,7 @@ export const observeOnreOnyc: ExecutableRedemptionObserverDescriptor["observe"] 
   const [killed] = s.app as readonly [boolean, string, string];
   const closed = killed || !offer.enabled || s["settlement-account"] === ZERO_ADDRESS;
 
-  let best: { size: number; amountOut: bigint; costBps: number } | null = null;
+  const sales: NonNullable<ExecutableRedemptionObservation["sales"]>[number][] = [];
   let smallestCostBps: number | null = null;
   if (!closed) {
     const { values: quotes } = await read("onyc-sale-quotes", SALE_SIZES.map((size, index) => abiObservation({
@@ -78,27 +79,29 @@ export const observeOnreOnyc: ExecutableRedemptionObserverDescriptor["observe"] 
       const costBps = Number(((value - quote.amountOut) * 1_000_000n + value - 1n) / value) / 100;
       smallestCostBps ??= costBps;
       if (costBps + GAS_ALLOWANCE_BPS > SAME_NOTIONAL_EXIT_REQUEST_POLICY.maxCostBps) break;
-      best = { size, amountOut: quote.amountOut, costBps };
+      sales.unshift({
+        capacityRaw: quote.amountOut, feeBps: costBps, allInFeeBps: costBps + GAS_ALLOWANCE_BPS, routeStatus: "open",
+        routeStatusReason: `One sale of ${size.toLocaleString("en-US")} ONyc on Ethereum is quoted at ${costBps} bps including the haircut`,
+        diagnostics: { saleOnyc: size },
+      });
     }
   }
-  const costBps = best?.costBps ?? smallestCostBps;
+  sales.push({
+    capacityRaw: 0n, feeBps: smallestCostBps, allInFeeBps: smallestCostBps == null ? null : smallestCostBps + GAS_ALLOWANCE_BPS,
+    routeStatus: closed ? "paused" : "degraded",
+    routeStatusReason: closed ? "OnRe has switched off instant ONyc sales on Ethereum" : "Even a 10,000 ONyc sale on Ethereum is quoted above the cost limit",
+    diagnostics: { saleOnyc: null },
+  });
   return {
-    capacityRaw: best?.amountOut ?? 0n,
+    ...sales[0]!,
+    sales,
     capacityState: closed ? "closed" : "measured",
     capacityKind: "live-direct-bounded",
     capacitySource: "onre-ethereum-offer-quote-within-cost-limit",
     freshnessKind: "same-run-onchain",
     routeStatusSource: "onchain",
-    routeStatus: closed ? "paused" : best ? "open" : "degraded",
-    routeStatusReason: closed
-      ? "OnRe has switched off instant ONyc sales on Ethereum"
-      : best
-        ? `One sale of ${best.size.toLocaleString("en-US")} ONyc on Ethereum is quoted at ${best.costBps} bps including the haircut`
-        : "Even a 10,000 ONyc sale on Ethereum is quoted above the cost limit",
     underlyingDecimals: 6,
     settlementDelaySec: 0,
-    feeBps: costBps,
-    allInFeeBps: costBps == null ? null : costBps + GAS_ALLOWANCE_BPS,
     holderEligibility: "any-holder",
     outputAssetKeys: ["usdg-paxos"],
     blockNumber,
@@ -109,7 +112,7 @@ export const observeOnreOnyc: ExecutableRedemptionObserverDescriptor["observe"] 
     ],
     diagnostics: {
       outputAssetAddress: USDG, diamond: DIAMOND, offerConfigId: SELL_OFFER_ID,
-      vaultUsdgRaw: (s["vault-usdg"] as bigint).toString(), saleOnyc: best?.size ?? null,
+      vaultUsdgRaw: (s["vault-usdg"] as bigint).toString(), ...sales[0]!.diagnostics,
       costLimitBps: SAME_NOTIONAL_EXIT_REQUEST_POLICY.maxCostBps, smallestSaleCostBps: smallestCostBps, solanaVaultCounted: false,
     },
   };

@@ -26,7 +26,9 @@ import {
   REDEMPTION_EXECUTION_SCORES,
   computeRedemptionOutputAssetQuality,
   REDEMPTION_SETTLEMENT_SCORES,
+  SAME_NOTIONAL_EXIT_REQUEST_POLICY,
 } from "@shared/lib/redemption-backstop-scoring";
+import { redemptionAllInCostBps } from "@shared/lib/exit-route-capacity-point";
 import {
   getRedemptionBackstopConfig,
   resolveReviewedRedemptionSettlement,
@@ -220,7 +222,7 @@ export async function buildRedemptionBackstopEntry(
   if (descriptor && contractAddress && !options.executableRedemptionObservation) {
     options.onDirectObserverExecution?.("attempted");
   }
-  const directObservation = descriptor && contractAddress
+  const quotedObservation = descriptor && contractAddress
     ? options.executableRedemptionObservation ?? await observeExecutableRedemptionRoute(
         stablecoinId, contractAddress, options.signal ?? new AbortController().signal,
         options.adapterContext, {
@@ -230,7 +232,7 @@ export async function buildRedemptionBackstopEntry(
         }, descriptor.observerId,
       )
     : null;
-  if (observerModel && !directObservation) throw new Error(`${stablecoinId} executable observer unavailable`);
+  if (observerModel && !quotedObservation) throw new Error(`${stablecoinId} executable observer unavailable`);
   const cache = options.stablecoinsCache;
   const outputKey = observerModel?.requiredOutputAssetKeys.length === 1 ? observerModel.requiredOutputAssetKeys[0] : null;
   const outputAsset = cache?.kind === "ok" && outputKey
@@ -244,6 +246,12 @@ export async function buildRedemptionBackstopEntry(
       cache.updatedAt <= now && now - cache.updatedAt <= STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC
       ? { outputAssetKey: outputKey, priceUsd: outputPrice.priceUsd, observedAt: outputPrice.observedAtSec }
       : null;
+  const payoutRetention = executableObserverValuation?.priceUsd ?? 1;
+  const affordableSale = quotedObservation?.sales?.find((sale) => sale.capacityRaw === 0n || redemptionAllInCostBps(
+    sale.allInFeeBps ?? 0, payoutRetention, SAME_NOTIONAL_EXIT_REQUEST_POLICY.maxCostBps) <= SAME_NOTIONAL_EXIT_REQUEST_POLICY.maxCostBps);
+  const directObservation = quotedObservation && affordableSale
+    ? { ...quotedObservation, ...affordableSale, diagnostics: { ...quotedObservation.diagnostics, ...affordableSale.diagnostics } }
+    : quotedObservation;
   const reserveEvidence = resolveRedemptionReserveEvidence(stablecoinId, reserveSnapshotMetadata, now,
     observerModel ? undefined : options.reserveEvidence);
   let observedLiveMetadata = reserveEvidence.live;
