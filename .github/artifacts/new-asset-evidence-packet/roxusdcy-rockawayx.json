@@ -3,8 +3,8 @@
   "receiptMode": "prospective-offline",
   "kind": "safety-score-v9-new-asset-admission-receipt",
   "assetId": "roxusdcy-rockawayx",
-  "prospectiveInputId": "prospective-admission:v1:b674a71f4e86d192dbbdfbd85f22dbf86a4a78b6d39c214bcaab72fd631b2ba3",
-  "admissionClockSec": 1798150381,
+  "prospectiveInputId": "prospective-admission:v1:f3c1b4debe72d808c6ecb505ebafe1f51ed09f49705c07cee463fbbc9401373f",
+  "admissionClockSec": 1798150697,
   "evaluatedCohortIds": [
     "roxusdcy-rockawayx",
     "usdc-circle"

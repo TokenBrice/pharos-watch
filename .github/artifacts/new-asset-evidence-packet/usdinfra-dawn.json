@@ -3,8 +3,8 @@
   "receiptMode": "prospective-offline",
   "kind": "safety-score-v9-new-asset-admission-receipt",
   "assetId": "usdinfra-dawn",
-  "prospectiveInputId": "prospective-admission:v1:475d2c20bfaf5e9b86c49023301b23bb65ee00a92b3e7a642574ecd3f8f25c23",
-  "admissionClockSec": 1798150379,
+  "prospectiveInputId": "prospective-admission:v1:4111242346cccf7a82e0490a3c970a0ef9f37eaeb69dab8ed4958b9bc74f4438",
+  "admissionClockSec": 1798150696,
   "evaluatedCohortIds": [
     "m-m0",
     "usdinfra-dawn"
