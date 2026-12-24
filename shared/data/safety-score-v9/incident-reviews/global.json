@@ -6323,6 +6323,17 @@
         "location": "https://api-polygon-mainnet.n.dwellir.com eth_getTransactionReceipt at 98358967 (0x08fc6d6b31b921f7c438d0d1e9bec5df80f688603c20cfc04d521e54a49597ce, 2026-12-02T20:38:55Z)",
         "excerpt": "BridgeDeposit emitted RoleGranted for BRIDGE_OPERATOR_ROLE to 0xb7747743042d3b14d4344f17cbec9db0da771f8d by administrator Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68."
       }
+    },
+    {
+      "_order": 4956,
+      "id": "source:1a30b8fbc9e9ee068e1657c3",
+      "value": {
+        "label": "LayerZero Labs KelpDAO incident report",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-12-24T10:36:51Z",
+        "location": "Executive summary",
+        "excerpt": "“No other OApps, channels or transactions were compromised.”"
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -8115,6 +8126,15 @@
         "kind": "issuer-status",
         "url": "https://status.ripio.com/incidents/5npckj45447g",
         "finding": "The resolved Polygon withdrawal interruption predates both token deployments. No cited notice identifies impaired bridge supply. The open Celo deposit alert covers a separate network."
+      }
+    },
+    {
+      "_order": 2665,
+      "id": "surface:357e0817df37a81724b00e22",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "The report limits the April 2026 verifier compromise to the rsETH bridge, which relied on one verifier."
       }
     }
   ]

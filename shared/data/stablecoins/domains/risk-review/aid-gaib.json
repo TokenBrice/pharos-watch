@@ -22,9 +22,9 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "AID is issued natively on Ethereum, Arbitrum, Base, and BNB Chain, where a StablecoinMinter holding MINTER_ROLE mints 1:1 against USDC (USDT on BNB Chain). The same token also moves between all four chains as a LayerZero OFT: a shared mint/burn contract holds BRIDGE_MINTER_ROLE and the OFT adapter is owned by a single EOA. Those bridge controls, the external-validated-network tier, and the messaging failure domain remain Bridge Risk.",
-    "reviewedAt": "2026-08-16",
-    "reviewer": "Codex Safety Score V9 BRDG curation; Codex mint/bridge boundary migration",
+    "summary": "AID is issued natively on Ethereum, Arbitrum, Base and BNB Chain. On each chain a StablecoinMinter holding MINTER_ROLE mints AID 1:1 against USDC (USDT on BNB Chain). The same token also moves between the four chains over LayerZero: a mint/burn contract holds BRIDGE_MINTER_ROLE on each chain, and one key owns every OFT adapter. The mint controls are reviewed under Mint Authority. The LayerZero transfer rail and its messaging risk remain Bridge Risk.",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
     "confidence": "verified",
     "protocols": [
       {
@@ -50,6 +50,225 @@
       {
         "label": "LayerZero OFT technical reference",
         "url": "https://docs.layerzero.network/v2/concepts/technical-reference/oft-reference"
+      }
+    ],
+    "nativeExternalTransferReviews": [
+      {
+        "id": "aid-layerzero-oft-rail",
+        "routeRefs": [
+          "ethereum:0x18f52b3fb465118731d9e0d276d4eb3599d57596",
+          "arbitrum:0x18f52b3fb465118731d9e0d276d4eb3599d57596",
+          "base:0x18f52b3fb465118731d9e0d276d4eb3599d57596",
+          "bsc:0x18f52b3fb465118731d9e0d276d4eb3599d57596"
+        ],
+        "tier": "external-validated-network",
+        "reviewedAt": "2026-12-24",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "rationale": "On all four chains the LayerZero mint/burn contract 0x0fc0d70481824e203b116cd15e27543b2a5ddddd holds BRIDGE_MINTER_ROLE on AID, and OFT adapter 0x1Ba86bb13D635290Cc77DC8446Ca86afe9e41da1 is owned by the single key 0x3885be006eba7a7f5d555b4f78f237536700d1b1. Read on 2026-12-24 at Ethereum block 26699721, Arbitrum block 536260169, Base block 74593783, BNB Chain block 141202946. The four adapters are peered with each other, and all four required LayerZero verifiers must confirm each message. This records the transport tier. It sets no amount bound and is not a census of every chain.",
+        "sources": [
+          {
+            "label": "AID LayerZero mint/burn contract",
+            "url": "https://etherscan.io/address/0x0fc0d70481824e203b116cd15e27543b2a5ddddd#code"
+          },
+          {
+            "label": "AID LayerZero OFT adapter",
+            "url": "https://etherscan.io/address/0x1Ba86bb13D635290Cc77DC8446Ca86afe9e41da1"
+          },
+          {
+            "label": "LayerZero OFT technical reference",
+            "url": "https://docs.layerzero.network/v2/concepts/technical-reference/oft-reference"
+          }
+        ]
+      }
+    ],
+    "controls": [
+      {
+        "id": "aid-ethereum-layerzero-oft-adapter-owner",
+        "label": "AID Ethereum LayerZero OFT adapter owner",
+        "routeRefs": [
+          "ethereum:0x18f52b3fb465118731d9e0d276d4eb3599d57596"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config",
+          "admin"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0x3885be006eba7a7f5d555b4f78f237536700d1b1",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:ethereum:0x1ba86bb13d635290cc77dc8446ca86afe9e41da1",
+          "eoa:evm:0x3885be006eba7a7f5d555b4f78f237536700d1b1"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "trustedPeerOrRemote": "The adapter lists the same adapter address on the three other AID chains as its peers.",
+          "attestorQuorum": "Each of the three lanes requires all four verifiers in both directions: LayerZero Labs, Horizen, Twinstake and Canary. There are no optional verifiers.",
+          "caps": "No numeric ceiling on bridge minting was found.",
+          "pausersAdminsUpgraders": "The same key is adapter owner and LayerZero delegate, so it can change peers and verifiers without a delay. The adapter mints through contract 0x0fc0d70481824e203b116cd15e27543b2a5ddddd, which holds BRIDGE_MINTER_ROLE. The 3-of-5 admin Safe owns that contract."
+        },
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699759,
+        "sources": [
+          {
+            "label": "AID LayerZero OFT adapter on Ethereum",
+            "url": "https://etherscan.io/address/0x1Ba86bb13D635290Cc77DC8446Ca86afe9e41da1"
+          },
+          {
+            "label": "AID LayerZero mint/burn contract on Ethereum",
+            "url": "https://etherscan.io/address/0x0fc0d70481824e203b116cd15e27543b2a5ddddd"
+          },
+          {
+            "label": "LayerZero DVN directory",
+            "url": "https://metadata.layerzero-api.com/v1/metadata/dvns"
+          }
+        ],
+        "evidence": "At Ethereum block 26699759 the endpoint returned 0x3885be006eba7a7f5d555b4f78f237536700d1b1 as LayerZero delegate and the adapter returned 0x0fc0d70481824e203b116cd15e27543b2a5ddddd as its mint contract. Two RPC operators matched. At block 26699721 the adapter's owner() returned the same key, which has no code. Verifier settings were read at block 26699762."
+      },
+      {
+        "id": "aid-arbitrum-layerzero-oft-adapter-owner",
+        "label": "AID Arbitrum LayerZero OFT adapter owner",
+        "routeRefs": [
+          "arbitrum:0x18f52b3fb465118731d9e0d276d4eb3599d57596"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config",
+          "admin"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0x3885be006eba7a7f5d555b4f78f237536700d1b1",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:arbitrum:0x1ba86bb13d635290cc77dc8446ca86afe9e41da1",
+          "eoa:evm:0x3885be006eba7a7f5d555b4f78f237536700d1b1"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "trustedPeerOrRemote": "The adapter lists the same adapter address on the three other AID chains as its peers.",
+          "attestorQuorum": "Each of the three lanes requires all four verifiers in both directions: LayerZero Labs, Horizen, Twinstake and Canary. There are no optional verifiers.",
+          "caps": "No numeric ceiling on bridge minting was found.",
+          "pausersAdminsUpgraders": "The same key is adapter owner and LayerZero delegate, so it can change peers and verifiers without a delay. The adapter mints through contract 0x0fc0d70481824e203b116cd15e27543b2a5ddddd, which holds BRIDGE_MINTER_ROLE. The 3-of-5 admin Safe owns that contract."
+        },
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 536261754,
+        "sources": [
+          {
+            "label": "AID LayerZero OFT adapter on Arbitrum",
+            "url": "https://arbiscan.io/address/0x1Ba86bb13D635290Cc77DC8446Ca86afe9e41da1"
+          },
+          {
+            "label": "AID LayerZero mint/burn contract on Arbitrum",
+            "url": "https://arbiscan.io/address/0x0fc0d70481824e203b116cd15e27543b2a5ddddd"
+          },
+          {
+            "label": "LayerZero DVN directory",
+            "url": "https://metadata.layerzero-api.com/v1/metadata/dvns"
+          }
+        ],
+        "evidence": "At Arbitrum block 536261754 the endpoint returned 0x3885be006eba7a7f5d555b4f78f237536700d1b1 as LayerZero delegate and the adapter returned 0x0fc0d70481824e203b116cd15e27543b2a5ddddd as its mint contract. Two RPC operators matched. At block 536260169 the adapter's owner() returned the same key, which has no code. Verifier settings were read at block 536261766."
+      },
+      {
+        "id": "aid-base-layerzero-oft-adapter-owner",
+        "label": "AID Base LayerZero OFT adapter owner",
+        "routeRefs": [
+          "base:0x18f52b3fb465118731d9e0d276d4eb3599d57596"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config",
+          "admin"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0x3885be006eba7a7f5d555b4f78f237536700d1b1",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:base:0x1ba86bb13d635290cc77dc8446ca86afe9e41da1",
+          "eoa:evm:0x3885be006eba7a7f5d555b4f78f237536700d1b1"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "trustedPeerOrRemote": "The adapter lists the same adapter address on the three other AID chains as its peers.",
+          "attestorQuorum": "Each of the three lanes requires all four verifiers in both directions: LayerZero Labs, Horizen, Twinstake and Canary. There are no optional verifiers.",
+          "caps": "No numeric ceiling on bridge minting was found.",
+          "pausersAdminsUpgraders": "The same key is adapter owner and LayerZero delegate, so it can change peers and verifiers without a delay. The adapter mints through contract 0x0fc0d70481824e203b116cd15e27543b2a5ddddd, which holds BRIDGE_MINTER_ROLE. The 3-of-5 admin Safe owns that contract."
+        },
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 74596051,
+        "sources": [
+          {
+            "label": "AID LayerZero OFT adapter on Base",
+            "url": "https://basescan.org/address/0x1Ba86bb13D635290Cc77DC8446Ca86afe9e41da1"
+          },
+          {
+            "label": "AID LayerZero mint/burn contract on Base",
+            "url": "https://basescan.org/address/0x0fc0d70481824e203b116cd15e27543b2a5ddddd"
+          },
+          {
+            "label": "LayerZero DVN directory",
+            "url": "https://metadata.layerzero-api.com/v1/metadata/dvns"
+          }
+        ],
+        "evidence": "At Base block 74596051 the endpoint returned 0x3885be006eba7a7f5d555b4f78f237536700d1b1 as LayerZero delegate and the adapter returned 0x0fc0d70481824e203b116cd15e27543b2a5ddddd as its mint contract. Two RPC operators matched. At block 74593783 the adapter's owner() returned the same key, which has no code. Verifier settings were read at block 74596065."
+      },
+      {
+        "id": "aid-bsc-layerzero-oft-adapter-owner",
+        "label": "AID BNB Chain LayerZero OFT adapter owner",
+        "routeRefs": [
+          "bsc:0x18f52b3fb465118731d9e0d276d4eb3599d57596"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config",
+          "admin"
+        ],
+        "controllerChain": "bsc",
+        "controllerAddress": "0x3885be006eba7a7f5d555b4f78f237536700d1b1",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:bsc:0x1ba86bb13d635290cc77dc8446ca86afe9e41da1",
+          "eoa:evm:0x3885be006eba7a7f5d555b4f78f237536700d1b1"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "trustedPeerOrRemote": "The adapter lists the same adapter address on the three other AID chains as its peers.",
+          "attestorQuorum": "Each of the three lanes requires all four verifiers in both directions: LayerZero Labs, Horizen, Twinstake and Canary. There are no optional verifiers.",
+          "caps": "No numeric ceiling on bridge minting was found.",
+          "pausersAdminsUpgraders": "The same key is adapter owner and LayerZero delegate, so it can change peers and verifiers without a delay. The adapter mints through contract 0x0fc0d70481824e203b116cd15e27543b2a5ddddd, which holds BRIDGE_MINTER_ROLE. The 3-of-5 admin Safe owns that contract."
+        },
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 141203953,
+        "sources": [
+          {
+            "label": "AID LayerZero OFT adapter on BNB Chain",
+            "url": "https://bscscan.com/address/0x1Ba86bb13D635290Cc77DC8446Ca86afe9e41da1"
+          },
+          {
+            "label": "AID LayerZero mint/burn contract on BNB Chain",
+            "url": "https://bscscan.com/address/0x0fc0d70481824e203b116cd15e27543b2a5ddddd"
+          },
+          {
+            "label": "LayerZero DVN directory",
+            "url": "https://metadata.layerzero-api.com/v1/metadata/dvns"
+          }
+        ],
+        "evidence": "At BNB Chain block 141203953 the endpoint returned 0x3885be006eba7a7f5d555b4f78f237536700d1b1 as LayerZero delegate and the adapter returned 0x0fc0d70481824e203b116cd15e27543b2a5ddddd as its mint contract. Two RPC operators matched. At block 141202946 the adapter's owner() returned the same key, which has no code. Verifier settings were read at block 141203961."
       }
     ],
     "routes": [
@@ -84,99 +303,96 @@
       },
       {
         "id": "arbitrum:0x18f52b3fb465118731d9e0d276d4eb3599d57596",
-        "sourceChain": "ethereum",
         "destinationChain": "arbitrum",
-        "canonicalChain": "ethereum",
+        "canonicalChain": "arbitrum",
         "contractAddress": "0x18f52b3fb465118731d9e0d276d4eb3599d57596",
-        "protocol": "LayerZero OFT",
-        "issuanceModel": "bridge-representation",
-        "routeClass": "third-party",
-        "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
-        "scope": "peripheral",
+        "protocol": "GAIB",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
         "reviewDisposition": "reviewed",
         "mappingVersion": "bridge-route-facts-v1",
-        "controllerChain": "arbitrum",
-        "controllerAddress": "0x3885be006eba7a7f5d555b4f78f237536700d1b1",
-        "observedAt": "2026-07-14",
+        "observedAt": "2026-12-24",
         "sources": [
           {
-            "label": "GAIB AID launch blog",
-            "url": "https://blog.gaib.ai/the-ai-dollar-is-live/"
+            "label": "AID Arbitrum StablecoinMinter",
+            "url": "https://arbiscan.io/address/0x04dfa27c7d1ade09ddfccfa233fb3c8490ca2b18"
+          },
+          {
+            "label": "AID Arbitrum token",
+            "url": "https://arbiscan.io/address/0x18f52b3fb465118731d9e0d276d4eb3599d57596"
           },
           {
             "label": "GAIB AID transparency",
             "url": "https://aid.gaib.ai/transparency"
-          },
-          {
-            "label": "LayerZero OFT technical reference",
-            "url": "https://docs.layerzero.network/v2/concepts/technical-reference/oft-reference"
           }
-        ]
+        ],
+        "reviewNote": "AID is minted on Arbitrum against USDC paid to StablecoinMinter 0x04dfa27c7d1ade09ddfccfa233fb3c8490ca2b18, which holds MINTER_ROLE on this token. Supply was 3,683.6 AID at Arbitrum block 536260169 (0xce7c3003a012c23536f5c1a1f0f936402f5933910da84f8eefc08a8c2d83f96f, 2026-12-24T10:45:31Z). The LayerZero mint/burn contract 0x0fc0d70481824e203b116cd15e27543b2a5ddddd also holds BRIDGE_MINTER_ROLE here, so part of this supply can arrive from another chain. The split between the two was not measured.",
+        "observedBlock": 536260169
       },
       {
         "id": "base:0x18f52b3fb465118731d9e0d276d4eb3599d57596",
-        "sourceChain": "ethereum",
         "destinationChain": "base",
-        "canonicalChain": "ethereum",
+        "canonicalChain": "base",
         "contractAddress": "0x18f52b3fb465118731d9e0d276d4eb3599d57596",
-        "protocol": "LayerZero OFT",
-        "issuanceModel": "bridge-representation",
-        "routeClass": "third-party",
-        "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
-        "scope": "peripheral",
+        "protocol": "GAIB",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
         "reviewDisposition": "reviewed",
         "mappingVersion": "bridge-route-facts-v1",
-        "controllerChain": "base",
-        "controllerAddress": "0x3885be006eba7a7f5d555b4f78f237536700d1b1",
-        "observedAt": "2026-07-14",
+        "observedAt": "2026-12-24",
         "sources": [
           {
-            "label": "GAIB AID launch blog",
-            "url": "https://blog.gaib.ai/the-ai-dollar-is-live/"
+            "label": "AID Base StablecoinMinter",
+            "url": "https://basescan.org/address/0x81c1fba2c7df54ac76de5ebe373e89bcad3b8632"
+          },
+          {
+            "label": "AID Base token",
+            "url": "https://basescan.org/address/0x18f52b3fb465118731d9e0d276d4eb3599d57596"
           },
           {
             "label": "GAIB AID transparency",
             "url": "https://aid.gaib.ai/transparency"
-          },
-          {
-            "label": "LayerZero OFT technical reference",
-            "url": "https://docs.layerzero.network/v2/concepts/technical-reference/oft-reference"
           }
-        ]
+        ],
+        "reviewNote": "AID is minted on Base against USDC paid to StablecoinMinter 0x81c1fba2c7df54ac76de5ebe373e89bcad3b8632, which holds MINTER_ROLE on this token. Supply was 8,371.59 AID at Base block 74593783 (0x05de80fe340d7b5dca7cddffcd6f62e0112bd55bb88a262a4be027e78ac5759d, 2026-12-24T10:45:32Z). The LayerZero mint/burn contract 0x0fc0d70481824e203b116cd15e27543b2a5ddddd also holds BRIDGE_MINTER_ROLE here, so part of this supply can arrive from another chain. The split between the two was not measured.",
+        "observedBlock": 74593783
       },
       {
         "id": "bsc:0x18f52b3fb465118731d9e0d276d4eb3599d57596",
-        "sourceChain": "ethereum",
         "destinationChain": "bsc",
-        "canonicalChain": "ethereum",
+        "canonicalChain": "bsc",
         "contractAddress": "0x18f52b3fb465118731d9e0d276d4eb3599d57596",
-        "protocol": "LayerZero OFT",
-        "issuanceModel": "bridge-representation",
-        "routeClass": "third-party",
-        "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
-        "scope": "peripheral",
+        "protocol": "GAIB",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
         "reviewDisposition": "reviewed",
         "mappingVersion": "bridge-route-facts-v1",
-        "controllerChain": "bsc",
-        "controllerAddress": "0x3885be006eba7a7f5d555b4f78f237536700d1b1",
-        "observedAt": "2026-12-22",
+        "observedAt": "2026-12-24",
         "sources": [
           {
-            "label": "GAIB AID launch blog",
-            "url": "https://blog.gaib.ai/the-ai-dollar-is-live/"
+            "label": "AID BNB Chain StablecoinMinter",
+            "url": "https://bscscan.com/address/0x66f9383271af3cb719b17ad07a2389185a3f580a"
+          },
+          {
+            "label": "AID BNB Chain token",
+            "url": "https://bscscan.com/address/0x18f52b3fb465118731d9e0d276d4eb3599d57596"
           },
           {
             "label": "GAIB AID transparency",
             "url": "https://aid.gaib.ai/transparency"
-          },
-          {
-            "label": "LayerZero OFT technical reference",
-            "url": "https://docs.layerzero.network/v2/concepts/technical-reference/oft-reference"
           }
-        ]
+        ],
+        "reviewNote": "AID is minted on BNB Chain against USDT paid to StablecoinMinter 0x66f9383271af3cb719b17ad07a2389185a3f580a, which holds MINTER_ROLE on this token. Supply was 1,907.78 AID at BNB Chain block 141202946 (0xcde48f2e09bffe1acb583d74f5fb7bb5cff49fe6cd45662def52c0dfb562660c, 2026-12-24T10:45:31Z). The LayerZero mint/burn contract 0x0fc0d70481824e203b116cd15e27543b2a5ddddd also holds BRIDGE_MINTER_ROLE here, so part of this supply can arrive from another chain. The split between the two was not measured.",
+        "observedBlock": 141202946
       }
     ]
   }
