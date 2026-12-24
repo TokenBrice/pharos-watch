@@ -204,7 +204,9 @@ describe("enrichMissingPrices", () => {
     const asset = () => makePeggedAsset({ id: "svzchf-frankencoin", symbol: "svZCHF", pegType: "peggedCHF", navToken: true, price: null, address: baseKey });
     const [priced, unpriced] = [asset(), asset()];
     expect(buildDexScreenerTargets(asset()).map(({ chain, address }) => `${chain}:${address}`)).toEqual([ethereumKey]);
-    expect(buildAddressPriceTargets({ assets: [asset()] }).map(({ chain, address }) => `${chain}:${address}`)).toEqual([ethereumKey]);
+    // A deployment saved from an earlier read of another vault must not stop the refresh.
+    const deploymentHints = new Map([["svzchf-frankencoin", { chain: "base", address: baseKey.slice(5) }]]);
+    expect(buildAddressPriceTargets({ assets: [asset()], deploymentHints }).map(({ chain, address }) => `${chain}:${address}`)).toEqual([ethereumKey]);
     await runDlContractPasses([priced], undefined);
     expect(priced.price).toBe(1.19253);
     delete coins[ethereumKey];

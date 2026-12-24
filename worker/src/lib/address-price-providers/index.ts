@@ -278,12 +278,14 @@ export function buildAddressPriceTargets(params: {
       ...(meta?.contracts ?? []),
       ...(meta?.tradedContracts ?? []),
     ];
+    // Vaults with a share price per chain: only the reviewed contract the asset price quotes may price it.
+    const quoteChain = shareRateQuoteChain(asset.id);
     const deployments = applyReviewedAddressPriceTargetOverride({
       stablecoinId: asset.id,
       deployments: buildAssetDeployments(asset),
       metadataDeployments,
       providerChainMap: chainMap,
-    });
+    }).filter(({ chain, origin }) => !quoteChain || (resolveChainId(chain) === quoteChain && origin !== "asset.address"));
     if (params.cohort === "coverage-refresh" && targeting.addressLaneOwned) laneOwnedIds.add(asset.id);
     else if (params.cohort === "coverage-refresh" && targeting.addressLaneCorroborated) laneCorroboratedIds.add(asset.id);
     const hint = params.deploymentHints?.get(asset.id);
@@ -293,12 +295,10 @@ export function buildAddressPriceTargets(params: {
           normalizeAddressForKey(deployment.address) === hint.address)
       : [];
     const selectedDeployments = hintedDeployments.length > 0 ? hintedDeployments : deployments;
-    // Vaults with a share price per chain: only the reviewed contract the asset price quotes may price it.
-    const quoteChain = shareRateQuoteChain(asset.id);
 
     for (const deployment of selectedDeployments) {
       const chain = resolveChainId(deployment.chain);
-      if (!chain || (quoteChain && (chain !== quoteChain || deployment.origin === "asset.address"))) continue;
+      if (!chain) continue;
       const providerChainId = chainMap[chain];
       if (!providerChainId) continue;
       const address = normalizeAddressForKey(deployment.address);
