@@ -179,7 +179,7 @@ const checks: readonly ScenarioCheck[] = [
   },
   {
     id: "arbitrary-mint-recipient",
-    label: "Voting → Agent → UnifiedOwnerProxy → Factory mint path simulates for a fresh recipient",
+    label: "Voting → Agent → LendingOwnerProxy → Factory mint path simulates for a fresh recipient",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
       const factory = scenarioSourceAddress(context.record, "factory");
@@ -190,11 +190,11 @@ const checks: readonly ScenarioCheck[] = [
       if (probeCodeBytes !== 0 || residual !== 0n) throw new Error("Mint probe address is no longer a fresh plain address; choose a new probe");
       const ceiling = encodeFunctionData({ abi: ABI, functionName: "set_debt_ceiling", args: [MINT_PROBE, PROBE_CEILING] });
       const viaProxy = encodeFunctionData({ abi: ABI, functionName: "execute", args: [factory, ceiling] });
-      const viaAgent = encodeFunctionData({ abi: ABI, functionName: "execute", args: [scenarioSourceAddress(context.record, "unified-owner-proxy"), 0n, viaProxy] });
+      const viaAgent = encodeFunctionData({ abi: ABI, functionName: "execute", args: [scenarioSourceAddress(context.record, "lending-owner-proxy"), 0n, viaProxy] });
       const recorded = { from: lower(scenarioSourceAddress(context.record, "voting")), to: lower(scenarioStageTargetAddress(context, "DAO Agent")), reverts: false };
       try {
         // Read-only eth_call with Ownership Voting as sender: exercises the Agent's EXECUTE_ROLE,
-        // UnifiedOwnerProxy's DAO-only execute, the Factory's admin check and crvUSD's minter check.
+        // LendingOwnerProxy's DAO-only execute, the Factory's admin check and crvUSD's minter check.
         await client.call({ account: scenarioSourceAddress(context.record, "voting"), to: scenarioStageTargetAddress(context, "DAO Agent"), data: viaAgent, blockNumber });
       } catch (error) {
         if (!isExecutionRevert(error)) throw error;
@@ -246,11 +246,11 @@ const checks: readonly ScenarioCheck[] = [
   },
   {
     id: "mint-chain-identity",
-    label: "Factory admin, UnifiedOwnerProxy pointers, minter, Agent implementation and runtimes",
+    label: "Factory admin, LendingOwnerProxy pointers, minter, Agent implementation and runtimes",
     async run(context) {
       const { client } = requireScenarioChain(context);
       const factory = scenarioSourceAddress(context.record, "factory");
-      const proxy = scenarioSourceAddress(context.record, "unified-owner-proxy");
+      const proxy = scenarioSourceAddress(context.record, "lending-owner-proxy");
       const token = scenarioStageTargetAddress(context, "crvUSD");
       const agent = scenarioStageTargetAddress(context, "DAO Agent");
       const read = async (pin: bigint) => {
@@ -264,7 +264,7 @@ const checks: readonly ScenarioCheck[] = [
         ]);
         return {
           pointers: { admin: lower(admin), dao: lower(dao), emergencyDao: lower(emergencyDao), stablecoin: lower(stablecoin), minter: lower(minter), agentImplementation: lower(agentImplementation) },
-          codeHashes: await codeHashes(context, { factory, "unified-owner-proxy": proxy, crvusd: token }, pin),
+          codeHashes: await codeHashes(context, { factory, "lending-owner-proxy": proxy, crvusd: token }, pin),
         };
       };
       const baseline = await read(scenarioFalsifierBlock(context, "mint-chain-identity"));
@@ -300,12 +300,12 @@ const checks: readonly ScenarioCheck[] = [
   },
   {
     id: "emergency-dao-scope",
-    label: "Emergency DAO 5-of-9 and its UnifiedOwnerProxy and PegKeeper roles",
+    label: "Emergency DAO 5-of-9 and its LendingOwnerProxy and PegKeeper roles",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
       const edao = await readSafe(context, "emergency-dao-safe", blockNumber);
       const [proxyEmergency, regulatorEmergency] = await Promise.all([
-        client.readContract({ address: scenarioSourceAddress(context.record, "unified-owner-proxy"), abi: ABI, functionName: "emergency_dao", blockNumber }),
+        client.readContract({ address: scenarioSourceAddress(context.record, "lending-owner-proxy"), abi: ABI, functionName: "emergency_dao", blockNumber }),
         client.readContract({ address: scenarioSourceAddress(context.record, "pegkeeper-regulator"), abi: ABI, functionName: "emergency_admin", blockNumber }),
       ]);
       const safe = lower(scenarioSourceAddress(context.record, "emergency-dao-safe"));

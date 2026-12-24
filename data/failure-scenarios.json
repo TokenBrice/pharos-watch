@@ -688,15 +688,15 @@
   "crvusd-curve": {
     "coinId": "crvusd-curve",
     "title": "How does crvUSD break?",
-    "thesis": "Three of five Convex Safe keys cast Convex's 54.64% of veCRV behind a seven-day Curve vote that mints unbacked crvUSD to any address.",
-    "premise": "Hypothetical: three of the five signers on the Safe that owns Convex's vote extension are compromised, coerced, or collude. No such compromise has been observed. The route needs an open Curve Ownership vote on which Convex has not yet voted, and a ballot cast in the vote's first 3.5 days so that it carries full weight; each vote fixes Convex's share at its own snapshot. State is read at Ethereum block 26,699,906 (December 24, 2026), and the vote, mint and Emergency DAO responses were replayed on a local fork from that block.",
+    "thesis": "Three of five Convex Safe keys cast Convex's 54.80% of veCRV behind a seven-day Curve vote that mints unbacked crvUSD to any address.",
+    "premise": "Hypothetical: three of the five signers on the Safe that owns Convex's vote extension are compromised, coerced, or collude. No such compromise has been observed. The route needs an open Curve Ownership vote on which Convex has not yet voted, and a ballot cast in the vote's first 3.5 days so that it carries full weight; each vote fixes Convex's share at its own snapshot. State is read at Ethereum block 26,521,651 (November 29, 2026), and the vote, mint and Emergency DAO responses were replayed on a local fork from that block.",
     "stages": [
       {
         "id": "open-vote",
         "kind": "governance",
         "title": "Open a malicious vote",
         "actor": "A holder of at least 2,500 veCRV, outside its 12-hour proposal cooldown",
-        "action": "Voting.newVote(script[Agent.execute(UnifiedOwnerProxy, 0, UnifiedOwnerProxy.execute(Factory, set_debt_ceiling(attacker, X)))], metadata, false, false)",
+        "action": "Voting.newVote(script[Agent.execute(LendingOwnerProxy, 0, LendingOwnerProxy.execute(Factory, set_debt_ceiling(attacker, X)))], metadata, false, false)",
         "actionIsCode": true,
         "targets": [
           {
@@ -726,7 +726,7 @@
         "elapsed": "T+0",
         "cost": "Off-chain: phishing, coercion, or collusion",
         "missingDefense": "No guard on signer-approved calls",
-        "explanation": "At block 26,699,906 the Safe was a plain 3-of-5 with no guard and no enabled modules, so any three owners can sign any call it is allowed to make.",
+        "explanation": "At block 26,521,651 the Safe was a plain 3-of-5 with no guard and no enabled modules, so any three owners can sign any call it is allowed to make.",
         "evidence": "verified-onchain",
         "sourceIds": [
           "safe"
@@ -784,7 +784,7 @@
         "elapsed": "T+0",
         "cost": "One transaction",
         "missingDefense": "No binding vlCVX ballot",
-        "explanation": "The new caster votes the whole pooled position in one call. Cast in the vote's first half, the ballot carries full snapshot weight, 54.64% of veCRV at block 26,699,906, and no caster can change it afterwards. cvxCRV holders cannot convert back to the locked CRV or redirect its vote; their exit is to sell cvxCRV.",
+        "explanation": "The new caster votes the whole pooled position in one call. Cast in the vote's first half, the ballot carries full snapshot weight, 54.80% of veCRV at block 26,521,651, and no caster can change it afterwards. cvxCRV holders cannot convert back to the locked CRV or redirect its vote; their exit is to sell cvxCRV.",
         "evidence": "verified-onchain",
         "sourceIds": [
           "extension",
@@ -804,7 +804,7 @@
         "elapsed": "T+0 → T+7d",
         "cost": "7 days, fully public",
         "missingDefense": "No independent execution veto",
-        "explanation": "Execution waits for the vote to close, even once yes exceeds 51% of snapshot voting power. After closure, yes must exceed 51% of votes cast and 30% of snapshot power, or 51% of snapshot power outright. On a local fork from block 26,699,906, an early executeVote reverted, and the vote passed with another veCRV locker holding 15.43% of snapshot power voting against.",
+        "explanation": "Execution waits for the vote to close, even once yes exceeds 51% of snapshot voting power. After closure, yes must exceed 51% of votes cast and 30% of snapshot power, or 51% of snapshot power outright. On a local fork from block 26,521,651, an early executeVote reverted, and the vote passed with another veCRV locker holding 15.11% of snapshot power voting against.",
         "evidence": "verified-onchain",
         "sourceIds": [
           "voting",
@@ -818,7 +818,7 @@
         "kind": "mint-or-upgrade",
         "title": "Execute and mint",
         "actor": "Anyone",
-        "action": "Voting.executeVote(voteId) → Agent.execute(UnifiedOwnerProxy, 0, …) → UnifiedOwnerProxy.execute(Factory, set_debt_ceiling(attacker, X)) → crvUSD.mint(attacker, X)",
+        "action": "Voting.executeVote(voteId) → Agent.execute(LendingOwnerProxy, 0, …) → LendingOwnerProxy.execute(Factory, set_debt_ceiling(attacker, X)) → crvUSD.mint(attacker, X)",
         "actionIsCode": true,
         "targets": [
           {
@@ -827,8 +827,8 @@
             "chainId": 1
           },
           {
-            "label": "UnifiedOwnerProxy",
-            "address": "0xeda010c47aef0574fe98d02b0de3648f81daf149",
+            "label": "LendingOwnerProxy",
+            "address": "0xeda020b067872717901916a3b8c724c21f6080d1",
             "chainId": 1
           },
           {
@@ -845,10 +845,10 @@
         "elapsed": "T+7d",
         "cost": "One transaction, once the vote period has elapsed",
         "missingDefense": "No collateral check, no further timelock",
-        "explanation": "A ceiling above the recipient's recorded residual mints the difference directly to that address. Curve made UnifiedOwnerProxy the Factory admin on December 8, and its verified source reserves general execution for the DAO Agent. The DAO can also let another address make one named call through it; by the review block it had allowed none on the Factory. On a local fork from block 26,699,906, the vote minted 10 million crvUSD to an unregistered plain address after the full seven-day period, with no collateral, recipient allowance or co-signature.",
+        "explanation": "A ceiling above the recipient's recorded residual mints the difference directly to that address. Curve made LendingOwnerProxy the Factory admin on October 29, and its verified source reserves general execution for the DAO Agent. On a local fork from block 26,521,651, the vote minted 10 million crvUSD to an unregistered plain address after the full seven-day period, with no collateral, recipient allowance or co-signature.",
         "evidence": "verified-onchain",
         "sourceIds": [
-          "unified-owner-proxy",
+          "lending-owner-proxy",
           "admin-migration",
           "factory",
           "crvusd-token",
@@ -880,7 +880,7 @@
         ]
       },
       {
-        "value": "54.64%",
+        "value": "54.80%",
         "label": "Convex share of veCRV at the review block",
         "evidence": "verified-onchain",
         "sourceIds": [
@@ -897,7 +897,7 @@
         ]
       },
       {
-        "value": "12.19M crvUSD",
+        "value": "11.36M crvUSD",
         "label": "Static quotes across five PegKeeper pairs",
         "evidence": "verified-onchain",
         "sourceIds": [
@@ -911,13 +911,13 @@
       "fromStageId": "open-vote",
       "toStageId": "execute-mint",
       "duration": "7 days",
-      "note": "Curve publishes the vote for seven days. Convex's pooled ballot is final once cast. Holders can use the public window to assess the proposal and seek an exit. No independent veto was found in the downstream Voting → Agent → UnifiedOwnerProxy → Factory path."
+      "note": "Curve publishes the vote for seven days. Convex's pooled ballot is final once cast. Holders can use the public window to assess the proposal and seek an exit. No independent veto was found in the downstream Voting → Agent → LendingOwnerProxy → Factory path."
     },
     "defenders": [
       {
         "name": "Other veCRV holders",
         "verdict": "cannot-stop",
-        "why": "At the reviewed 54.64% share, Convex's full-weight yes passes outright: all other veCRV combined cannot outvote it, and late ballots lose weight.",
+        "why": "At the reviewed 54.80% share, Convex's full-weight yes passes outright: all other veCRV combined cannot outvote it, and late ballots lose weight.",
         "evidence": "verified-onchain",
         "sourceIds": [
           "vecrv",
@@ -948,12 +948,12 @@
       {
         "name": "Curve Emergency DAO",
         "verdict": "cannot-stop",
-        "why": "Curve's 5-of-9 Emergency DAO can pause PegKeepers, reduce debt ceilings and use bounded lending controls, but it holds no Agent execution role and cannot use UnifiedOwnerProxy's general execute, so it has no veto over an approved ownership vote. On the local fork, its ceiling reduction reverted while the recipient held the minted tokens without a Factory allowance, and once they moved to another address it burned nothing.",
+        "why": "Curve's 5-of-9 Emergency DAO can pause PegKeepers, reduce debt ceilings and use bounded lending controls, but it holds no Agent execution role and cannot use LendingOwnerProxy's general execute, so it has no veto over an approved ownership vote. On the local fork, its ceiling reduction reverted while the recipient held the minted tokens without a Factory allowance, and once they moved to another address it burned nothing.",
         "evidence": "verified-onchain",
         "sourceIds": [
           "emergency-dao",
           "emergency-dao-safe",
-          "unified-owner-proxy",
+          "lending-owner-proxy",
           "curve-dao-acl",
           "crvusd-token",
           "pegkeeper-regulator"
@@ -973,103 +973,103 @@
         "effect": "invalidates",
         "condition": "Ownership of the vote extension leaves the recorded Convex Safe, for example to a timelock, a vlCVX-vote executor or a higher-threshold multisig, so three Safe signatures no longer replace the caster",
         "status": "not-met",
-        "checkedAtBlock": 26699906
+        "checkedAtBlock": 26521651
       },
       {
         "id": "caster-handoff-delay",
         "effect": "invalidates",
         "condition": "The Safe can no longer replace the Booster's vote caster in one transaction: the Booster's vote delegate is no longer the Safe-owned extension, and the Booster owner chain no longer ends at the Safe through BoosterOwner and BoosterOwnerSecondary",
         "status": "not-met",
-        "checkedAtBlock": 26699906
+        "checkedAtBlock": 26521651
       },
       {
         "id": "safe-guard",
         "effect": "invalidates",
         "condition": "The Convex Safe's threshold rises above 3 signatures, or a transaction guard is set on it",
         "status": "not-met",
-        "checkedAtBlock": 26699906
+        "checkedAtBlock": 26521651
       },
       {
         "id": "convex-vecrv-share",
         "effect": "invalidates",
-        "condition": "Convex's VoterProxy share of total veCRV at the check's pinned block no longer exceeds Ownership Voting's required support (51% at block 26,699,906), so its full-weight ballot no longer passes outright; this is not a future vote snapshot",
+        "condition": "Convex's VoterProxy share of total veCRV at the check's pinned block no longer exceeds Ownership Voting's required support (51% at block 26,521,651), so its full-weight ballot no longer passes outright; this is not a future vote snapshot",
         "status": "not-met",
-        "checkedAtBlock": 26699906
+        "checkedAtBlock": 26521651
       },
       {
         "id": "arbitrary-mint-recipient",
         "effect": "invalidates",
-        "condition": "A call from Ownership Voting to DAO Agent.execute → UnifiedOwnerProxy.execute → Factory.set_debt_ceiling for a fresh plain address reverts, so a passed vote can no longer mint crvUSD to an arbitrary recipient (a timelock, veto, recipient allowlist or mint cap now binds that path)",
+        "condition": "A call from Ownership Voting to DAO Agent.execute → LendingOwnerProxy.execute → Factory.set_debt_ceiling for a fresh plain address reverts, so a passed vote can no longer mint crvUSD to an arbitrary recipient (a timelock, veto, recipient allowlist or mint cap now binds that path)",
         "status": "not-met",
-        "checkedAtBlock": 26699906
+        "checkedAtBlock": 26521651
       },
       {
         "id": "safe-signers",
         "effect": "re-pin",
-        "condition": "The Convex Safe's five recorded owners or its singleton differ from block 26,699,906, its threshold falls below 3, or a module is enabled",
+        "condition": "The Convex Safe's five recorded owners or its singleton differ from block 26,521,651, its threshold falls below 3, or a module is enabled",
         "status": "not-met",
-        "checkedAtBlock": 26699906
+        "checkedAtBlock": 26521651
       },
       {
         "id": "caster-chain-identity",
         "effect": "re-pin",
-        "condition": "The runtime of the extension, Booster, BoosterOwner or BoosterOwnerSecondary differs from block 26,699,906, or the extension's caster (CurveVoteExecutor) or Ownership Voting target changes",
+        "condition": "The runtime of the extension, Booster, BoosterOwner or BoosterOwnerSecondary differs from block 26,521,651, or the extension's caster (CurveVoteExecutor) or Ownership Voting target changes",
         "status": "not-met",
-        "checkedAtBlock": 26699906
+        "checkedAtBlock": 26521651
       },
       {
         "id": "mint-chain-identity",
         "effect": "re-pin",
-        "condition": "The Factory admin (UnifiedOwnerProxy), UnifiedOwnerProxy's DAO or emergency DAO, the Factory stablecoin, the crvUSD minter or the DAO Agent implementation changes, or the Factory, UnifiedOwnerProxy or crvUSD runtime differs from block 26,699,906",
+        "condition": "The Factory admin (LendingOwnerProxy), LendingOwnerProxy's DAO or emergency DAO, the Factory stablecoin, the crvUSD minter or the DAO Agent implementation changes, or the Factory, LendingOwnerProxy or crvUSD runtime differs from block 26,521,651",
         "status": "not-met",
-        "checkedAtBlock": 26699906
+        "checkedAtBlock": 26521651
       },
       {
         "id": "voting-rules",
         "effect": "re-pin",
-        "condition": "Ownership Voting's implementation, 604,800-second vote time, 51% support or 30% quorum differs from block 26,699,906",
+        "condition": "Ownership Voting's implementation, 604,800-second vote time, 51% support or 30% quorum differs from block 26,521,651",
         "status": "not-met",
-        "checkedAtBlock": 26699906
+        "checkedAtBlock": 26521651
       },
       {
         "id": "emergency-dao-scope",
         "effect": "re-pin",
-        "condition": "The Emergency DAO Safe's 5-of-9 configuration changes, or it stops being UnifiedOwnerProxy's emergency DAO or the PegKeeper regulator's emergency admin",
+        "condition": "The Emergency DAO Safe's 5-of-9 configuration changes, or it stops being LendingOwnerProxy's emergency DAO or the PegKeeper regulator's emergency admin",
         "status": "not-met",
-        "checkedAtBlock": 26699906
+        "checkedAtBlock": 26521651
       },
       {
         "id": "core-operator-set",
         "effect": "re-pin",
-        "condition": "ConvexCore's enabled operators differ from the Convex Safe and FxGaugeExecutor recorded at block 26,699,906; a new operator could drive CurveVoteExecutor through the turnout-dependent vlCVX poll, a lower-key route this record does not describe",
+        "condition": "ConvexCore's enabled operators differ from the Convex Safe and FxGaugeExecutor recorded at block 26,521,651; a new operator could drive CurveVoteExecutor through the turnout-dependent vlCVX poll, a lower-key route this record does not describe",
         "status": "not-met",
-        "checkedAtBlock": 26699906
+        "checkedAtBlock": 26521651
       }
     ],
     "exposure": [
       {
         "label": "crvUSD holders",
-        "detail": "At block 26,699,906, stock-adjusted supply was 187.28M crvUSD: 2,018.48M total supply less 1,623.09M held at 31 enumerated Factory mint recipients and 208.10M held at 11 Yield Basis AMMs. The lending, savings and bridge exposures below overlap this supply and must not be added to it.",
+        "detail": "At block 26,521,651, stock-adjusted supply was 198.26M crvUSD: 2,134.65M total supply less 1,724.48M held at 31 enumerated Factory mint recipients and 211.92M held at 11 Yield Basis AMMs. The lending, savings and bridge exposures below overlap this supply and must not be added to it.",
         "evidence": "verified-onchain"
       },
       {
         "label": "PegKeeper pools",
-        "detail": "At block 26,699,906 the five PegKeeper pairs held 1.08M USDC, 0.74M USDT, 6.69M PYUSD, 1.04M frxUSD and 0.056M GHO, reported separately rather than summed as dollars. Independent get_dy quotes against each pool's unchanged state totalled 12.19M crvUSD of input to receive 99% of each pair's counter-asset reserve. This sums crvUSD inputs only, not a simulated sale or the resulting peg.",
+        "detail": "At block 26,521,651 the five PegKeeper pairs held 1.19M USDC, 1.59M USDT, 4.88M PYUSD, 1.23M frxUSD and 0.175M GHO, reported separately rather than summed as dollars. Independent get_dy quotes against each pool's unchanged state totalled 11.36M crvUSD of input to receive 99% of each pair's counter-asset reserve. This sums crvUSD inputs only, not a simulated sale or the resulting peg.",
         "evidence": "verified-onchain"
       },
       {
         "label": "LlamaLend lenders",
-        "detail": "At block 26,699,906, the 52 indexed Ethereum lending vaults denominated in crvUSD reported 93.89M crvUSD in assets and 44.86M crvUSD in controller debt. A Curve lending operator funded by Factory-minted crvUSD held 60.00M of those assets in the sreUSD vault. Vault assets include loans and are distinct from immediately available cash.",
+        "detail": "At block 26,521,651, the 51 indexed Ethereum lending vaults denominated in crvUSD reported 102.61M crvUSD in assets and 56.40M crvUSD in controller debt. A Curve lending operator funded by Factory-minted crvUSD held 60.00M of those assets in the sreUSD vault. Vault assets include loans and are distinct from immediately available cash.",
         "evidence": "verified-onchain"
       },
       {
         "label": "scrvUSD depositors",
-        "detail": "At block 26,699,906, the savings vault held 15.43M crvUSD, equal to its reported totalAssets.",
+        "detail": "At block 26,521,651, the savings vault held 20.48M crvUSD, equal to its reported totalAssets.",
         "evidence": "verified-onchain"
       },
       {
         "label": "Bridged crvUSD on Arbitrum, Base and Optimism",
-        "detail": "Token supplies on Arbitrum, Base and Optimism totalled 1.38M crvUSD at chain-local blocks 536,268,005, 74,604,721 and 161,256,271, all at 11:21 UTC on December 24. These are bridge representations of Ethereum-issued crvUSD, not additional issuance, and other bridged deployments are not counted.",
+        "detail": "Token supplies on Arbitrum, Base and Optimism totalled 1.72M crvUSD at chain-local blocks 528,587,503, 63,871,661 and 160,182,965, read at 15:05 UTC on November 29. These are bridge representations of Ethereum-issued crvUSD, not additional issuance, and other bridged deployments are not counted.",
         "evidence": "verified-onchain"
       }
     ],
@@ -1078,194 +1078,197 @@
         "id": "safe",
         "label": "Convex vote-extension owner Safe",
         "url": "https://etherscan.io/address/0xa3c5a1e09150b75ff251c1a7815a07182c3de2fb",
-        "observedAt": "2026-12-24",
-        "block": 26699906
+        "observedAt": "2026-11-29",
+        "block": 26521651
       },
       {
         "id": "extension",
         "label": "Convex VoteDelegateExtension (verified source)",
         "url": "https://etherscan.io/address/0x5349ffba494ac3c888ffa16fd438f44b8c67fb07#code",
-        "observedAt": "2026-12-24",
-        "block": 26699906
+        "observedAt": "2026-11-29",
+        "block": 26521651
       },
       {
         "id": "executor",
         "label": "CurveVoteExecutor (current caster)",
         "url": "https://etherscan.io/address/0x98f98c2fc9683481c896bd912de74537f36c6ada#code",
-        "observedAt": "2026-12-24",
-        "block": 26699906
+        "observedAt": "2026-11-29",
+        "block": 26521651
       },
       {
         "id": "booster",
         "label": "Convex Booster",
         "url": "https://etherscan.io/address/0xf403c135812408bfbe8713b5a23a04b3d48aae31#code",
-        "observedAt": "2026-12-24",
-        "block": 26699906
+        "observedAt": "2026-11-29",
+        "block": 26521651
       },
       {
         "id": "voterproxy",
         "label": "Convex VoterProxy",
         "url": "https://etherscan.io/address/0x989aeb4d175e16225e39e87d0d97a3360524ad80#code",
-        "observedAt": "2026-12-24",
-        "block": 26699906
+        "observedAt": "2026-11-29",
+        "block": 26521651
       },
       {
         "id": "vecrv",
         "label": "veCRV",
         "url": "https://etherscan.io/address/0x5f3b5dfeb7b28cdbd7faba78963ee202a494e2a2",
-        "observedAt": "2026-12-24",
-        "block": 26699906
+        "observedAt": "2026-11-29",
+        "block": 26521651
       },
       {
         "id": "voting",
         "label": "Curve Ownership Voting",
         "url": "https://etherscan.io/address/0xe478de485ad2fe566d49342cbd03e49ed7db3356",
-        "observedAt": "2026-12-24",
-        "block": 26699906
+        "observedAt": "2026-11-29",
+        "block": 26521651
       },
       {
         "id": "voting-impl",
         "label": "Curve Ownership Voting implementation (verified source)",
         "url": "https://etherscan.io/address/0xa4d1a2693589840babb7f3a44d14fdf41b3bf1fe#code",
-        "observedAt": "2026-12-24",
-        "block": 26699906
+        "observedAt": "2026-11-29",
+        "block": 26521651
       },
       {
         "id": "curve-proposals",
         "label": "Curve DAO proposal rules",
         "url": "https://docs.curve.finance/user/dao/proposals",
-        "observedAt": "2026-12-24"
+        "observedAt": "2026-11-29"
       },
       {
-        "id": "unified-owner-proxy",
-        "label": "UnifiedOwnerProxy, crvUSD Factory admin since December 8 (verified source)",
-        "url": "https://etherscan.io/address/0xeda010c47aef0574fe98d02b0de3648f81daf149#code",
-        "observedAt": "2026-12-24",
-        "block": 26699906
+        "id": "lending-owner-proxy",
+        "label": "LendingOwnerProxy, crvUSD Factory admin since October 29 (verified source)",
+        "url": "https://etherscan.io/address/0xeda020b067872717901916a3b8c724c21f6080d1#code",
+        "observedAt": "2026-11-29",
+        "block": 26521651
       },
       {
         "id": "admin-migration",
-        "label": "Curve vote #1540 execution moving the Factory admin to UnifiedOwnerProxy",
-        "url": "https://etherscan.io/tx/0xe8bdaf4881a79db0d7b1774dceadf20d1c9eeedc38bbd8d61b10ad7ac73583ce",
-        "observedAt": "2026-12-24",
-        "block": 26585741
+        "label": "Curve vote #1510 execution moving the Factory admin to LendingOwnerProxy",
+        "url": "https://etherscan.io/tx/0x52b52f633eaef7cb05bdd29b3386b69e3c5f3368be20f3d113e6c21f837ff163",
+        "observedAt": "2026-11-29",
+        "block": 26300155
       },
       {
         "id": "factory",
         "label": "crvUSD ControllerFactory",
         "url": "https://etherscan.io/address/0xc9332fdcb1c491dcc683bae86fe3cb70360738bc#code",
-        "observedAt": "2026-12-24",
-        "block": 26699906
+        "observedAt": "2026-11-29",
+        "block": 26521651
       },
       {
         "id": "factory-docs",
         "label": "Curve docs: ControllerFactory",
         "url": "https://docs.curve.finance/developer/crvusd/factory",
-        "observedAt": "2026-12-24"
+        "observedAt": "2026-11-29"
       },
       {
         "id": "emergency-dao",
         "label": "Curve docs: Emergency DAO",
         "url": "https://docs.curve.finance/user/dao/emergency-dao",
-        "observedAt": "2026-12-24"
+        "observedAt": "2026-11-29"
       },
       {
         "id": "emergency-dao-safe",
         "label": "Curve Emergency DAO Safe",
         "url": "https://etherscan.io/address/0x467947ee34af926cf1dcac093870f613c96b1e0c",
-        "observedAt": "2026-12-24",
-        "block": 26699906
+        "observedAt": "2026-11-29",
+        "block": 26521651
       },
       {
         "id": "pegkeepers",
         "label": "Curve docs: PegKeepers",
         "url": "https://docs.curve.finance/developer/crvusd/pegkeepers/overview",
-        "observedAt": "2026-12-24"
+        "observedAt": "2026-11-29"
       },
       {
         "id": "convexcore",
         "label": "ConvexCore (owns CurveVoteExecutor; operators are the Convex Safe and FxGaugeExecutor)",
         "url": "https://etherscan.io/address/0xcc07e8ba6bc8aeb18c4ae110c3da9c7dce4a3e74#code",
-        "observedAt": "2026-12-24",
-        "block": 26699906
+        "observedAt": "2026-11-29",
+        "block": 26521651
       },
       {
         "id": "core-operator-removal",
         "label": "ConvexCore operator removal, October 15",
         "url": "https://etherscan.io/tx/0xfe8075221fbc7bf4207905a8e57dd292d28eb79f47fe272848d8144ce6783a27",
-        "observedAt": "2026-12-24",
+        "observedAt": "2026-11-29",
         "block": 26194967
       },
       {
         "id": "fx-gauge-executor",
         "label": "Convex FxGaugeExecutor (F(x) gauge votes only)",
         "url": "https://etherscan.io/address/0xd2c4c902d3f6882dd9e8c18218cbd788c7cd4835#code",
-        "observedAt": "2026-12-24",
-        "block": 26699906
+        "observedAt": "2026-11-29",
+        "block": 26521651
       },
       {
         "id": "platform",
         "label": "Convex DaoVotePlatform (vlCVX poll)",
         "url": "https://etherscan.io/address/0xe645f3d7b04bffd67f5ad4457c08e0c8fe1ddb89#code",
-        "observedAt": "2026-12-24",
-        "block": 26699906
+        "observedAt": "2026-11-29",
+        "block": 26521651
       },
       {
         "id": "boosterowner",
         "label": "Convex BoosterOwner",
         "url": "https://etherscan.io/address/0x3ce6408f923326f81a7d7929952947748180f1e6#code",
-        "observedAt": "2026-12-24",
-        "block": 26699906
+        "observedAt": "2026-11-29",
+        "block": 26521651
       },
       {
         "id": "boosterowner-secondary",
         "label": "Convex BoosterOwnerSecondary (Safe-controlled delegate wrapper)",
         "url": "https://etherscan.io/address/0x256e1bba846611c37cf89844a02435e6c098b86d#code",
-        "observedAt": "2026-12-24",
-        "block": 26699906
+        "observedAt": "2026-11-29",
+        "block": 26521651
       },
       {
         "id": "convex-cvxcrv",
         "label": "Convex docs: Understanding cvxCRV (one-way conversion)",
         "url": "https://docs.convexfinance.com/convexfinance/general-information/why-convex/understanding-cvxcrv",
-        "observedAt": "2026-12-24"
+        "observedAt": "2026-11-29"
       },
       {
         "id": "curve-dao-acl",
         "label": "Curve DAO ACL permissions",
         "url": "https://etherscan.io/address/0xbd0697ba421e7fec529e3e76d9e9f3a710490369#events",
-        "observedAt": "2026-12-24",
-        "block": 26699906
+        "observedAt": "2026-11-29",
+        "block": 26521651
       },
       {
         "id": "crvusd-token",
         "label": "crvUSD mint and allowance-gated burn source",
         "url": "https://etherscan.io/address/0xf939e0a03fb07f59a73314e73794be0e57ac1b4e#code",
-        "observedAt": "2026-12-24",
-        "block": 26699906
+        "observedAt": "2026-11-29",
+        "block": 26521651
       },
       {
         "id": "pegkeeper-regulator",
         "label": "PegKeeperRegulator emergency pause authority",
         "url": "https://etherscan.io/address/0x36a04caffc681fa179558b2aaba30395cddd855f#code",
-        "observedAt": "2026-12-24",
-        "block": 26699906
+        "observedAt": "2026-11-29",
+        "block": 26521651
       },
       {
         "id": "pegkeeper-quotes",
         "label": "crvUSD PegKeeper pools, quoted with get_dy at the pinned block (USDC pair shown)",
         "url": "https://etherscan.io/address/0x4dece678ceceb27446b35c672dc7d61f30bad69e#readContract",
-        "observedAt": "2026-12-24",
-        "block": 26699906
+        "observedAt": "2026-11-29",
+        "block": 26521651
       }
     ],
     "evidencePin": {
       "chainId": 1,
-      "block": 26699906,
-      "observedAt": "2026-12-24"
+      "block": 26521651,
+      "observedAt": "2026-11-29"
     },
     "review": {
-      "status": "draft"
+      "status": "approved",
+      "reviewedBy": "TokenBrice",
+      "reviewedAt": "2026-11-29T17:51:52.738Z",
+      "contentSha256": "dde0bab4288ec10bd022afc7d110872af2f82d826b85abbdb015641c6af2ed14"
     }
   },
   "usdc-circle": {
