@@ -3,14 +3,14 @@
   "name": "A7A5",
   "symbol": "A7A5",
   "brand": "Old Vector",
-  "oneLiner": "A7A5 is Old Vector's RUB stablecoin backed by an undisclosed mix of ruble deposits and short-term assets; its issuer network faces OFAC, EU, and UK sanctions.",
+  "oneLiner": "A7A5 is Old Vector's RUB stablecoin, said to be backed by overnight ruble deposits at undisclosed banks; its issuer network faces OFAC, EU, and UK sanctions.",
   "flags": {
     "backing": "rwa-backed",
     "pegCurrency": "RUB",
     "governance": "centralized",
     "yieldBearing": true
   },
-  "collateral": "An undisclosed Russian-ruble reserve basket that issuer materials variously describe as deposits and as deposits plus short-term assets; current constituent weights, institutions, custody, and assurance evidence are unavailable",
+  "collateral": "Russian-ruble bank deposits placed overnight, according to the issuer's terms of use read on 2026-12-24; earlier issuer terms also named short-term assets; current amounts, institutions, custody, and assurance evidence are unavailable",
   "pegMechanism": "Fiat-backed 1:1 peg to the Russian ruble enforced via off-chain primary-market mint and redemption with KYC-verified authorized partners (e.g. a7a5.kg for Russian-account holders depositing or withdrawing RUB); the issuer roadmap also identifies A7A5/USDT swaps on Tron, while A7A5's peg currency remains RUB; since 2026-02-09 the issuer (Old Vector LLC) distributes nearly all overnight reserve income to holders as additional A7A5 using a formula of the Central Bank of Russia key rate minus 1 percentage point, recalculated when the key rate changes",
   "proofOfReserves": {
     "type": "self-reported",
