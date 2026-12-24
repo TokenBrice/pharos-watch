@@ -112,8 +112,11 @@ describe("registry drift", () => {
     expect(await check(null)).toEqual([0, true, true]);
     // A value the open issue lists needs two equal answers before its finding goes. Two recorded implementations are not equal.
     earlier = [{ key: `x:ethereum:${token}:implementation#0`, text: "" }];
-    expect([await check(same), await check(same, moved), await check(same, { implementation: impl2 }), await check(same, { safe: { threshold: 2, owners: owners.toReversed() } })])
-      .toEqual([[5, true, false], [4, true, false], [4, true, false], [5, false, false]]);
+    expect([await check(same), await check(same, moved), await check(same, { implementation: impl2 })])
+      .toEqual([[5, true, false], [4, true, false], [4, true, false]]);
+    // The order of the signers does not matter.
+    earlier = [{ key: `x:ethereum:${safe}:safe#0`, text: "" }];
+    expect([await check(same), await check(same, { safe: { threshold: 2, owners: owners.toReversed() } })]).toEqual([[5, true, false], [5, false, false]]);
     // An owner that the record names elsewhere, in full or shortened, was read and settles its finding.
     earlier = [{ key: `x:ethereum:${token}:owner#0`, text: "" }];
     for (const owner of [owners[1], addr("7")]) expect(await check({ owner }, { owner })).toEqual([4, false, false]);
