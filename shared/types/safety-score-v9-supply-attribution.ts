@@ -517,17 +517,19 @@ export const ReviewedProviderChainPartitionSchema = z.strictObject({
   assetId: CanonicalTextSchema, chainId: CanonicalChainIdSchema,
   reviewer: CanonicalTextSchema, reviewedAtSec: UnixSecondsSchema, expiresAtSec: UnixSecondsSchema,
   evidenceUrls: z.array(z.string().url().refine(url => url.startsWith("https://"))).min(1),
-  adapterSourceUrls: z.array(z.string().url().regex(/^https:\/\/raw\.githubusercontent\.com\/DefiLlama\/peggedassets-server\/[0-9a-f]{40}\/src\/adapters\/peggedAssets\/[^?#]+$/)).min(1).max(4),
+  /** The code that adds up the chain row: a DefiLlama adapter, or Pharos's own on-chain supply plan. */
+  adapterSourceUrls: z.array(z.string().url().regex(/^https:\/\/raw\.githubusercontent\.com\/(?:DefiLlama\/peggedassets-server\/[0-9a-f]{40}\/src\/adapters\/peggedAssets\/[^?#]+|TokenBrice\/pharos-watch\/[0-9a-f]{40}\/shared\/lib\/onchain-supply-probe\.ts)$/)).min(1).max(4),
   /** `single-counted-deployment`: the pinned adapter reads one listed deployment, so the row is that token's alone. */
   accounting: z.enum(["disjoint-same-unit-total-supplies", "single-counted-deployment"]), exhaustiveChainScope: z.literal(true),
   rationale: CanonicalTextSchema,
   deployments: z.array(z.strictObject({
-    address: z.string().regex(/^0x(?:[0-9a-f]{40}|[0-9a-f]{64})$/), decimals: z.number().int().min(0).max(36),
+    address: CanonicalTextSchema, decimals: z.number().int().min(0).max(36),
     routeId: CanonicalTextSchema, countedByProvider: z.literal(false).optional(),
   })).min(2).max(8),
 }).superRefine((review, ctx) => {
-  const addressLength = review.chainId === "movement" ? 66 : CHAIN_META[review.chainId]?.type === "evm" ? 42 : null;
-  if (review.deployments.some(row => row.address.length !== addressLength)) {
+  const addressFormat = review.chainId === "solana" ? /^[1-9A-HJ-NP-Za-km-z]{32,44}$/ : review.chainId === "movement" ? /^0x[0-9a-f]{64}$/
+    : CHAIN_META[review.chainId]?.type === "evm" ? /^0x[0-9a-f]{40}$/ : null;
+  if (review.deployments.some(row => !addressFormat?.test(row.address))) {
     ctx.addIssue({ code: "custom", message: "Chain partition addresses must use the exact chain format" });
   }
   const counted = review.deployments.filter(row => row.countedByProvider !== false).length;

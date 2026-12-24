@@ -3913,6 +3913,36 @@
           "countedByProvider": false
         }
       ]
+    },
+    {
+      "assetId": "idrx-idrx",
+      "chainId": "solana",
+      "reviewer": "Pharos chain partition review 2026-12-24 (Claude Opus 5.6)",
+      "reviewedAtSec": 1798130700,
+      "expiresAtSec": 1829666700,
+      "evidenceUrls": [
+        "https://docs.idrx.co/introduction/supported-chain-and-contract-address",
+        "https://api.mainnet-beta.solana.com",
+        "https://solana-rpc.publicnode.com"
+      ],
+      "adapterSourceUrls": [
+        "https://raw.githubusercontent.com/TokenBrice/pharos-watch/1580cb1528157f41210367c659a7ae5745ec2350/shared/lib/onchain-supply-probe.ts"
+      ],
+      "accounting": "disjoint-same-unit-total-supplies",
+      "exhaustiveChainScope": true,
+      "rationale": "Pharos counts IDRX with its own on-chain plan, which adds exactly two Solana mints and makes no Solana deduction: idrxZc...wDur, the current mint, and idrxTd...UArhr, the retired mint that IDRX still redeems 1:1 (DEC-20261224-3). They are separate SPL mints with two decimals in the same rupiah unit, so the chain row is their sum. Two operators returned the same finalized slot 485468954 and block hash 9DNP9ewS5ZxkkqckXAfXnUFR4kdWPVshfGLXA5mFfXw2 (2026-12-24T16:44:45Z) with 92,676,902.38 and 77,853,244.27 outstanding. Read both supplies and decimals in one finalized snapshot. This review covers only how the Solana row splits; each mint keeps its own reviewed route and controls.",
+      "deployments": [
+        {
+          "address": "idrxTdNftk6tYedPv2M7tCFHBVCpk5rkiNRd8yUArhr",
+          "decimals": 2,
+          "routeId": "solana:idrxTdNftk6tYedPv2M7tCFHBVCpk5rkiNRd8yUArhr"
+        },
+        {
+          "address": "idrxZcP8xiKkYk6XGD4uz1dxEYCWSgKDHqgjsBbwDur",
+          "decimals": 2,
+          "routeId": "solana:idrxZcP8xiKkYk6XGD4uz1dxEYCWSgKDHqgjsBbwDur"
+        }
+      ]
     }
   ],
   "providerRowExclusionReviews": [],

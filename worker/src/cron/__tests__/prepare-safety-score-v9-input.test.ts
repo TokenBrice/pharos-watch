@@ -59,6 +59,8 @@ vi.mock("../../lib/safety-score-v9/peg-provenance", async (importOriginal) => ({
 
 vi.mock("../../lib/safety-score-v9/transfer-materiality-observer", () => ({
   observeSafetyScoreV9TransferMaterialityGeneration: mockObserveTransferMateriality,
+  // The rows record whether the scoring clock had been taken when they were read.
+  observeSolanaChainPartitions: async () => new Map([["clockTaken", mockDerivePegAnalytics.mock.calls.length > 0]]),
 }));
 
 vi.mock("../../lib/report-card-evidence-journal-store", () => ({ loadReportCardEvidenceJournalByIdV1: async () => ({}) }));
@@ -260,6 +262,7 @@ describe("prepareSafetyScoreV9Input", () => {
       registryFingerprint: observedTransferInput.registryFingerprint,
       scoringClockSec: observedTransferInput.scoringClockSec,
       dwellirNative,
+      solanaPartitionRows: new Map([["clockTaken", false]]),
     }));
 
     const metadata = JSON.parse(String(result.metadata));

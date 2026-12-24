@@ -995,14 +995,14 @@ export function deriveReviewedProviderChainPartition(input: {
     const contract = contracts.find(row => normalizeAddress(review.chainId, row.address) === deployment.address);
     const route = routes.find(row => row.id === deployment.routeId);
     if (!contract || !isFixedDecimalDeployment(contract) || contract.decimals !== deployment.decimals ||
-      !route || route.contractAddress.toLowerCase() !== deployment.address || route.reviewDisposition !== "reviewed") return null;
+      !route || normalizeAddress(review.chainId, route.contractAddress) !== deployment.address || route.reviewDisposition !== "reviewed") return null;
     // One counted token owns the row without a ratio, as on a single-route chain.
     if (singleCounted) continue;
     const observation = observations.find(row => row.deploymentKey === deployment.routeId);
     if (!observation || observation.status !== "accepted" || observation.rawTokenUnits === null ||
       !RAW_SUPPLY_RE.test(observation.rawTokenUnits) || observation.rawTokenUnits.length > 78 || observation.decimals !== deployment.decimals ||
       observation.blockNumber === null || !RAW_SUPPLY_RE.test(observation.blockNumber) ||
-      !observation.blockHash || !EVM_BLOCK_HASH_RE.test(observation.blockHash) ||
+      !observation.blockHash || !(review.chainId === "solana" ? SOLANA_BLOCK_HASH_RE : EVM_BLOCK_HASH_RE).test(observation.blockHash) ||
       observation.observedAtSec === null || !Number.isInteger(observation.observedAtSec) ||
       observation.observedAtSec > input.clockSec ||
       input.clockSec - observation.observedAtSec > REVIEWED_DEPLOYMENT_SUPPLY_MAX_AGE_SEC) return null;
