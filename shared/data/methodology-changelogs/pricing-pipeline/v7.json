@@ -11,6 +11,7 @@
       "Solayer sUSD is counted at the dollar amount its wind-down pays, about $624,000 instead of $714,000.",
       "Supply changes over 1, 7 and 30 days are withheld when the way of counting changed at any moment in between, not only at the two ends.",
       "A sudden drop on one chain is accepted when that chain itself confirms the new figure in the same run.",
+      "A supply counted from a coin's own contracts takes only a price that passes our checks. Without one, the last accepted supply stays for up to seven days, and after that none is shown.",
       "iUSD (Initia) no longer copies the USDC price. It shows no price until it has a market quote of its own.",
       "USDR (RISE) takes the price of M, the dollar token that backs it. The earlier quote of about $1.012 also counted yield owed to the issuer. The depeg event it opened in November came from that quote and not from the market. It stays in the history.",
       "The chart of all stablecoins no longer adds swanUSD twice. About $8M was counted double since December 3.",
