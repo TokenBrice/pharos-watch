@@ -169,6 +169,10 @@ const REVIEWED_WARNING_IDS = new Map<string, string>([
     "The Fraxswap V2 FRAX/FPIS LP is an identified protocol position, not an isolable upstream FRAX reserve slice, so no single coinId is representative.",
   ],
   [
+    "susdt-spark::Spark Savings USDT deployed strategy positions::USDT",
+    "The X Layer and Arbitrum vaults report what the Spark Liquidity Layer took, not what it bought with it, so no coinId is representative.",
+  ],
+  [
     "satusd-river::Smart Vault USDT-denominated strategy deposits (Ethereum; holdings unreconciled)::USDT",
     "D24: historical USDT deposit denomination is not current direct token backing; strategy holdings and internally minted liabilities remain unreconciled, so no weighted USDT edge is asserted.",
   ],
