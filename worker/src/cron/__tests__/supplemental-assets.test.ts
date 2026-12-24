@@ -580,7 +580,7 @@ describe("fetchGoldTokens", () => {
     ]);
     const fetchMock = mockFetch([{ match: "/prices/current/", body: { coins: {} } }], { requireMatch: true });
 
-    await expect(fetchGoldTokens({}, undefined, db)).resolves.toEqual(["xaut-tether", "gldy-streamex", "ggbr-goldfish-gold"].map((id) =>
+    await expect(fetchGoldTokens({}, undefined, db)).resolves.toEqual(["xaut-tether", "gldy-streamex", "xaum-matrixdock", "ggbr-goldfish-gold"].map((id) =>
       expect.objectContaining({ id, circulating: {}, supplySource: "onchain-supply-withheld" })));
 
     expect(fetchMock).toHaveBeenCalled();

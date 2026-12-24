@@ -27,7 +27,7 @@ export interface CuratedOnchainSupplyContractConfig {
   stellarAssetCode?: string;
   /** Issuer-documented Solana pre-mint/treasury SPL token accounts subtracted atomically at the same finalized slot. */
   excludedTokenAccounts?: readonly string[];
-  /** Issuer or protocol wallets identified by public evidence, subtracted from this EVM leg at its own pinned block. */
+  /** Issuer or protocol wallets identified by public evidence, subtracted from this EVM leg at its own pinned block, or from an XPR leg right after its supply. */
   excludedHolders?: readonly string[];
   /** Mints to and burns from this leg's `excludedHolders` also leave Mint/Burn flows. Needs its own owner ruling. */
   excludesHolderFlows?: true;
@@ -78,8 +78,9 @@ const ICP_CANISTER_ID_RE = /^[a-z2-7]{5}(-[a-z2-7]{5}){3}-[a-z2-7]{3}$/;
  * fail-closed curated aggregates instead of poisoning them.
  */
 export const EEARN_SUI_COIN_TYPE = "0x34469c8accdd673df02600265cbbad3688577f0e716866e257f88d448d463492::eearn::EEARN";
+export const XAUM_SUI_COIN_TYPE = "0x9d297676e7a4b771ab023291377b2adfaa4938fb9080b8d12430e4b108b836a9::xaum::XAUM";
 
-export type OnchainSupplyProbeFamily = "evm" | "solana" | "movement" | "aptos" | "starknet" | "icp" | "sui" | "stellar" | "xrpl";
+export type OnchainSupplyProbeFamily = "evm" | "solana" | "movement" | "aptos" | "starknet" | "icp" | "sui" | "stellar" | "xrpl" | "xpr" | "tron" | "cardano";
 
 const NON_EVM_PROBE_FAMILY_BY_CHAIN: Readonly<Record<string, OnchainSupplyProbeFamily>> = {
   solana: "solana",
@@ -89,6 +90,9 @@ const NON_EVM_PROBE_FAMILY_BY_CHAIN: Readonly<Record<string, OnchainSupplyProbeF
   icp: "icp",
   stellar: "stellar",
   xrpl: "xrpl",
+  xpr: "xpr",
+  tron: "tron",
+  cardano: "cardano",
 };
 
 /** Owner-reviewed current-token-stock perimeter; pending/retired claims are separate diagnostics. */
@@ -403,7 +407,7 @@ export interface OnChainSupplyExclusionConfig {
 interface ReviewedOnchainSupplyDeployment extends CuratedOnchainSupplyContractConfig {
   /** Explicit permission for additive dropout repair, independent of aggregate readability. */
   dropoutRepair?: "registry";
-  reader?: "buidl-aptos";
+  reader?: "buidl-aptos" | "xdai-native";
 }
 
 interface ReviewedOnchainSupplyPlan {
@@ -429,6 +433,12 @@ interface ReviewedOnchainSupplyPlan {
    */
   shareRates?: "erc4626";
 }
+
+/**
+ * Off until the 2,122 stored days of xDAI are repaired (#2813): they follow wrapped WXDAI, so switching the
+ * live figure alone would leave a false step in the chart. Turn on together with its perimeter entry.
+ */
+const XDAI_NATIVE_SUPPLY_ENABLED: boolean = false;
 
 /** Reviewed deployment stock, accounting and supply preference, owned together per asset. */
 export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnchainSupplyPlan>> = {
@@ -1544,6 +1554,75 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "solana", address: "idrxTdNftk6tYedPv2M7tCFHBVCpk5rkiNRd8yUArhr" },
     ],
   },
+  // XMD, reviewed 2026-12-24 (#2813): https://metaldollar.com/networks lists two live networks, each with
+  // its own treasury that mints against deposits, so the two stocks add up. Metal Blockchain and Metal L2
+  // are only announced. 2,151,798.00 on XPR Network (head block 420874546, two node operators) and 328.05
+  // on Ethereum (block 26701605, three). CoinGecko's cap had stopped moving at about 0.83M XMD.
+  // Two wallets do not count (DEC-20261224-1): fee.metal (1,186.02), which the treasury's xmdglobals table
+  // names as its fee account and only Metallicus's 2-of-4 controls, and the Ethereum administrator (10.55).
+  // Counted, since nothing public shows that the XMD is Metallicus's own: metalpayouts (32,381.03) and
+  // metalpay.com (28.88), which users pay into and are paid from, and twelve accounts whose names start
+  // with metallicus (300,244). Anyone can choose such a name; no authority links the twelve to Metallicus.
+  "xmd-metal-dollar": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "xpr", rpcUrl: "https://proton.greymass.com", fallbackRpcUrl: "https://proton.eosusa.io", excludedHolders: ["fee.metal"] },
+      { chain: "ethereum", allowZeroSupply: true, excludedHolders: ["0xa31282a32ea557eea738a392e433fdc5898abe00"] },
+    ],
+  },
+  // KGST, reviewed 2026-12-24 (#2813): the issuer mints and burns on both chains, so the two stocks add up.
+  // 764,364,946 on BNB Chain (block 141245743) and 61,460,952 on Tron (solidified block 89151119), two
+  // operators each. The issuer's 2-of-5 Safe owns the BNB token and receives every new mint, so what it
+  // still holds (1,998) is not counted (DEC-20261224-1). CoinGecko's cap covered BNB Chain only.
+  "kgst-kyrgyz-som": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "bsc", excludedHolders: ["0xb94f9247bd181fc9aca4d8694fb3774ed99be5d5"] },
+      { chain: "tron", allowZeroSupply: true, rpcUrl: "https://tron-rpc.publicnode.com", fallbackRpcUrl: "https://api.trongrid.io" },
+    ],
+  },
+  // USDrf, reviewed 2026-12-24 (#2813): RealFi issues it apart on Cardano and Ethereum and no bridge can
+  // mint it, so the two stocks add up. 5,056,588.95 on Cardano (block 14371384, Koios and AdaStat) and
+  // 1,503,922.72 on Ethereum (block 26701315, two operators). DefiLlama's list row covers Cardano only.
+  // RealFi's known Ethereum wallets hold none. The sUSDrf vault holds holders' own stakes, so it counts.
+  "usdrf-realfi": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [{ chain: "cardano", rpcUrl: "https://api.koios.rest/api/v1" }, { chain: "ethereum" }],
+  },
+  // XAUm, reviewed 2026-12-24 (#2813): Matrixdock mints on seven chains, and HyperEVM only through a
+  // messenger that burns on the source chain, so all eight stocks add up. 17,713.54 in all, the figure on
+  // https://www.matrixdock.com/xaum: Ethereum 4,823.77 (block 26701401), BNB Chain 5,584.92 (141248044),
+  // Sui 2,633.26 (checkpoint 359498055), Arc 1,703.84 (38072531), Solana 1,575.24 (slot 485463235),
+  // Stellar 1,382.36, Plume 6.09 (114475235) and HyperEVM 4.05 (54770027). Two operators each except Sui.
+  // The wallet that both EVM tokens name as operator() holds 2.22, which is not counted (DEC-20261224-1).
+  // CoinGecko's cap was short by 353.63.
+  "xaum-matrixdock": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "ethereum", excludedHolders: ["0x89bb23e4a82e04a253d9f11767fedf321c127799"] },
+      { chain: "bsc", excludedHolders: ["0x89bb23e4a82e04a253d9f11767fedf321c127799"] },
+      { chain: "sui" },
+      supplyProbeChain("plume", { allowZeroSupply: true }),
+      { chain: "solana" },
+      { chain: "stellar" },
+      { chain: "hyperevm", allowZeroSupply: true, fallbackRpcUrl: HYPEREVM_HISTORY_RPC_URL },
+      supplyProbeChain("arc"),
+    ],
+  },
+  // xDAI is the native coin of Gnosis Chain (DEC-20261224-1 item 13). Bridge mints less bridge burns were
+  // 38,735,266.09 at block 49956010 on 2026-12-24 (four operators); WXDAI wraps 32,311,183.72 of them.
+  // Another 33,283 xDAI sent to the zero address outside the bridge stay counted, as on the bridge's books.
+  ...(XDAI_NATIVE_SUPPLY_ENABLED ? {
+    "xdai-gnosis": {
+      preferMcap: true,
+      requireStateClock: true,
+      aggregateContracts: [{ chain: "gnosis", reader: "xdai-native" }],
+    },
+  } satisfies Record<string, ReviewedOnchainSupplyPlan> : {}),
   // PAXG is issuer-native on Ethereum, Solana, Base and Robinhood Chain. The Ethereum LayerZero
   // OFTWrapper 0xd09ede557ef195983c9544a5724046fbd6e8a3c6 is a burn/mint
   // SupplyController (approvalRequired false; balanceOf 0), so Ethereum
@@ -2212,13 +2291,28 @@ export function isZephyrScannerSupplyId(id: string): boolean {
   return REVIEWED_ONCHAIN_SUPPLY_PLANS[id]?.nativeWorkflow === "zephyr-scanner";
 }
 
+function reviewedSupplyLeg(meta: Pick<StablecoinMeta, "id">, contract: OnchainSupplyContract): ReviewedOnchainSupplyDeployment | undefined {
+  return REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id]?.aggregateContracts
+    ?.find((deployment) => deployment.chain === contract.chain
+      && (deployment.address == null || deployment.address === contract.address));
+}
+
 export function reviewedOnchainSupplyReader(
   meta: Pick<StablecoinMeta, "id">,
   contract: OnchainSupplyContract,
 ): ReviewedOnchainSupplyDeployment["reader"] {
-  return REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id]?.aggregateContracts
-    ?.find((deployment) => deployment.chain === contract.chain
-      && (deployment.address == null || deployment.address === contract.address))?.reader;
+  return reviewedSupplyLeg(meta, contract)?.reader;
+}
+
+/**
+ * XPR, Tron and Cardano are read only as a leg of a reviewed plan. A coin without one gets no lone-contract
+ * fallback and no raw dropout evidence from them: nobody has checked its issuer stock there.
+ */
+const PLAN_ONLY_SUPPLY_FAMILIES: ReadonlySet<OnchainSupplyProbeFamily> = new Set(["xpr", "tron", "cardano"]);
+
+export function lacksReviewedSupplyLeg(meta: Pick<StablecoinMeta, "id">, contract: OnchainSupplyContract): boolean {
+  const family = onchainSupplyProbeFamily(contract);
+  return family != null && PLAN_ONLY_SUPPLY_FAMILIES.has(family) && !reviewedSupplyLeg(meta, contract);
 }
 
 /**
@@ -2229,7 +2323,7 @@ export function onchainSupplyProbeFamily(
   contract: OnchainSupplyContract,
   stellarAssetCode?: string,
 ): OnchainSupplyProbeFamily | null {
-  if (contract.chain === "sui") return contract.address === EEARN_SUI_COIN_TYPE ? "sui" : null;
+  if (contract.chain === "sui") return contract.address === EEARN_SUI_COIN_TYPE || contract.address === XAUM_SUI_COIN_TYPE ? "sui" : null;
   switch (NON_EVM_PROBE_FAMILY_BY_CHAIN[contract.chain]) {
     case "solana":
       return contract.address.length > 0 ? "solana" : null;
@@ -2254,6 +2348,13 @@ export function onchainSupplyProbeFamily(
         && extra === undefined && XrplIssuedCurrencyAmountSchema.safeParse({ currency, issuer, value: "0" }).success
         ? "xrpl" : null;
     }
+    // Policy id followed by the asset name, both in hex.
+    case "cardano":
+      return /^[0-9a-f]{58,120}$/.test(contract.address) && contract.address.length % 2 === 0 ? "cardano" : null;
+    case "tron":
+      return /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(contract.address) ? "tron" : null;
+    case "xpr":
+      return /^[a-z1-5.]{1,12}$/.test(contract.address) ? "xpr" : null;
     default:
       break;
   }
@@ -2272,7 +2373,7 @@ export function selectSingleOnchainSupplyProbeContract(meta: Pick<StablecoinMeta
   const contracts = meta.contracts ?? [];
   if (contracts.length !== 1) return null;
   const [contract] = contracts;
-  return contract && supportsOnchainSupplyProbe(contract) ? contract : null;
+  return contract && supportsOnchainSupplyProbe(contract) && !lacksReviewedSupplyLeg(meta, contract) ? contract : null;
 }
 
 export function selectSupplementalOnchainSupplyProbeContract(meta: Pick<StablecoinMeta, "id" | "contracts">): OnchainSupplyContract | null {

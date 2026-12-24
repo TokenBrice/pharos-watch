@@ -241,7 +241,6 @@ describe("mergeSupplementalLastKnownGood carry-forward ceiling", () => {
     }
   });
   it.each([
-    ["xmd-metal-dollar", "coingecko", 135_461, false],
     ["hbusdt-hyperbeat", "coingecko", 94_041, false],
     ["tryb-bilira", "coingecko-low-volume", 604_800, true],
     ["usdc-circle", "chainlink-nav", 345_600, true],

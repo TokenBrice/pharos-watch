@@ -53,7 +53,7 @@ export function buildExplorerUrl(input: ExplorerUrlInput): string | null {
       : `${explorerUrl}/#/address/${normalized}`;
   }
 
-  if (input.chainKey === "solana" || input.chainKey === "aptos") {
+  if (input.chainKey === "solana" || input.chainKey === "aptos" || input.chainKey === "xpr") {
     return `${explorerUrl}/account/${input.value}`;
   }
 

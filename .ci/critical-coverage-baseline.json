@@ -188,6 +188,8 @@
     "worker/src/cron/sync-stablecoins/supplemental-assets/stellar-supply.ts": 100,
     "worker/src/cron/sync-stablecoins/supplemental-assets/sui-vault-supply.ts": 100,
     "worker/src/cron/sync-stablecoins/supplemental-assets/usdy-aptos-supply.ts": 100,
+    "worker/src/cron/sync-stablecoins/supplemental-assets/xdai-native-supply.ts": 100,
+    "worker/src/cron/sync-stablecoins/supplemental-assets/xpr-supply.ts": 100,
     "worker/src/cron/sync-stablecoins/supplemental-assets/xrpl-supply.ts": 100,
     "worker/src/cron/sync-stablecoins/supply-gap-reconciliation.ts": 95.6,
     "worker/src/cron/sync-stablecoins/supply-gap-reviewed-pairs.ts": 100,

@@ -126,6 +126,21 @@ OUSG was delisted on 2026-11-24 under listing policy 2.0. Its 2026-11-04 review 
 
 The cap-precedence statement above records the initial partition review. The [native-stock decision](#native-stock-preferences) superseded it for MXNe.
 
+## Coins that had no supply reader
+
+Reviewed 2026-12-24 ([#2813](https://github.com/TokenBrice/pharos-watch/issues/2813)). The main chain of these coins had no reader, so a market feed set the supply. Pins: plan comments.
+
+| Coin | Before | After | Chain count and basis |
+| --- | ---: | ---: | --- |
+| `xmd-metal-dollar` | $795,690 | $2.07M | 2,150,611.98 on XPR Network, without 1,186.02 in the treasury's fee account (read right after the supply, as the nodes serve no block pin), and 317.50 on Ethereum, without the administrator's 10.55. [Each has its own treasury](https://metaldollar.com/networks). |
+| `kgst-kyrgyz-som` | $8.62M | $9.31M | 764,362,948 on BNB Chain, without the 1,998 the issuer's Safe holds, and 61,460,952 on Tron, issued apart. |
+| `usdrf-realfi` | $5.08M | $6.61M | 5,056,588.95 on Cardano and 1,503,922.72 on Ethereum, issued apart. |
+| `xaum-matrixdock` | $63.4M | $64.8M | 17,711.32 on eight chains. [Matrixdock's page](https://www.matrixdock.com/xaum) shows 17,713.54, with 2.22 in its operator wallet. |
+
+Still counted for XMD, because nothing public shows it is Metallicus's own: 32,410 in two accounts that users pay into and are paid from, and 300,244 in twelve accounts named `metallicus…`, a name anyone can take.
+
+xDAI has a reader for the native coin (bridge mints less bridge burns). Its plan is off: every stored day follows wrapped WXDAI and must be repaired before the live figure changes.
+
 ## Provider perimeters
 
 ### Hive and chart history

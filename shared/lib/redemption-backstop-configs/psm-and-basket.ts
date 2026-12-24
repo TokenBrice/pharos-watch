@@ -542,7 +542,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     ],
     notes: [
       "XPR Network mint and redeem are open on chain: accounts without any KYC record redeem through xmd.treasury. Ethereum redeem is open to any non-frozen address while unpaused.",
-      "Pharos does not currently model XPR Network contracts, so this remains a static documented-bound route unless a supported-chain capacity adapter is added later.",
+      "Pharos reads XMD's supply and treasury balances on XPR Network, but not how much the treasury can redeem at once. This route therefore counts the full supply as redeemable over time and leaves the immediate amount unknown.",
       "Source-scoped correction. The direct XMD redemption is an XPR Network treasury exchange into one selected basket token, including local xtokens XUSDC, XPYUSD or XPAX representations. These are not canonical Circle USDC, Paxos PYUSD or USDP. The reviewed guide does not establish a composed bridge withdrawal into those canonical assets, and current reserve research does not verify the wrapper escrow. Preserve the original documented route provenance; keep the complete selected-output candidate set diagnostic without basket weights, combined capacity or canonical-parent valuation.",
     ],
   },

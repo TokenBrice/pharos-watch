@@ -3,6 +3,8 @@ import { LIVE_RESERVE_FRESHNESS_SEC } from "../../../lib/live-reserve-policy";
 import { fetchEearnSuiSupply } from "./sui-vault-supply";
 import { fetchAptosSupply } from "./usdy-aptos-supply";
 import { fetchStellarSupply, observeStellarSupply } from "./stellar-supply";
+import { fetchXdaiNativeSupply } from "./xdai-native-supply";
+import { fetchXprSupply } from "./xpr-supply";
 import { fetchXrplSupply, XrplSupplyValidationError } from "./xrpl-supply";
 import { logWorkerEventArgs } from "../../../lib/structured-log";
 import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -32,7 +34,9 @@ import {
   NAV_SUPPLY_LEDGER_FRESHNESS,
   REVIEWED_ONCHAIN_SUPPLY_PLANS,
   SFRAX_STOCK_PERIMETER,
+  XAUM_SUI_COIN_TYPE,
   reviewedOnchainSupplyReader,
+  lacksReviewedSupplyLeg,
   onchainSupplyProbeFamily,
   getOnchainSupplyHoldReason,
   isKinesisWrapperSupplyId,
@@ -61,6 +65,9 @@ import {
   CURATED_ONCHAIN_SUPPLY_EXCLUSIONS,
 } from "../../../lib/onchain-supply-exclusions";
 import { ERC4626_CONVERT_TO_ASSETS_SELECTOR } from "../../reserve-adapters/erc4626";
+import { createKoiosReader } from "../../reserve-adapters/koios";
+import { fetchSuiCoinSupply } from "../../reserve-adapters/matrixdock-frs";
+import { fetchTronStateBoundErc20TotalSupply } from "../../reserve-adapters/onchain";
 import {
   fetchErc20TotalSupply,
   fetchIcrcLedgerTotalSupply,
@@ -511,6 +518,29 @@ interface ContractOnChainMcapResult {
   observedBlock?: EvmBlockHeader;
 }
 
+/** Chains whose newest ledger may carry a time slightly ahead of this clock. */
+const LEDGER_CLOCK_SKEW_FAMILIES: ReadonlySet<OnchainSupplyProbeFamily> = new Set(["solana", "stellar", "xpr", "cardano", "sui"]);
+
+/** The tip is read before the asset, so the count is never older than its date. */
+async function readClockedCardanoSupply(address: string, signal: AbortSignal, koiosUrl: string) {
+  const koios = await createKoiosReader(koiosUrl, signal);
+  const [asset] = await koios.assetInfo([[address.slice(0, 56), address.slice(56)]]);
+  return { rawSupply: asset!.totalSupply, observedAt: koios.tip.blockTimeSec };
+}
+
+/** Supply, decimals and checkpoint time come from one query. */
+async function readClockedSuiSupply(coinType: string, decimals: number, signal: AbortSignal) {
+  const state = await fetchSuiCoinSupply(coinType, signal);
+  if (state.decimals !== decimals) throw new OnchainSupplyValidationError("sui coin decimals differ from the catalog");
+  return { rawSupply: state.supplyRaw, observedAt: Math.floor(state.checkpointTimestamp) };
+}
+
+async function readClockedTronSupply(address: string, decimals: number, signal: AbortSignal, rpcUrls: readonly (string | undefined)[]) {
+  const state = await fetchTronStateBoundErc20TotalSupply(address, signal, undefined, rpcUrls.filter((url) => url != null));
+  if (state && state.decimals !== decimals) throw new OnchainSupplyValidationError("tron token decimals differ from the catalog");
+  return state && { rawSupply: state.raw, observedAt: state.observedAt };
+}
+
 async function fetchOnChainSupplyForContract(input: {
   meta: WorkerStablecoinMetaView;
   supplyContract: NonNullable<WorkerStablecoinMetaView["contracts"]>[number];
@@ -543,7 +573,7 @@ async function fetchOnChainSupplyForContract(input: {
     return null;
   };
   const family = onchainSupplyProbeFamily(supplyContract, input.curated?.stellarAssetCode);
-  if (family === null) return reject("unsupported-chain-family");
+  if (family === null || lacksReviewedSupplyLeg(input.meta, supplyContract)) return reject("unsupported-chain-family");
   const supplySignal = input.signal ?? AbortSignal.timeout(10_000);
   const chainRpc = input.chainRpcs?.get(input.supplyContract.chain);
   const allowZeroSupply = input.curated?.allowZeroSupply === true;
@@ -612,7 +642,15 @@ async function fetchOnChainSupplyForContract(input: {
             ? await observeStellarSupply(stellarAddress, decimals, supplySignal)
             : reader === "buidl-aptos"
               ? await fetchAptosSupply(supplyContract.address, decimals, supplySignal, "BUIDL")
-              : undefined;
+              : family === "xpr"
+                ? await fetchXprSupply(supplyContract.address, input.meta.symbol, decimals, supplySignal, [rpcUrl, fallbackRpcUrl], JOINED_SUPPLY_OBSERVATION_MAX_AGE_SEC, input.curated?.excludedHolders)
+                : family === "tron"
+                  ? await readClockedTronSupply(supplyContract.address, decimals, supplySignal, [rpcUrl, fallbackRpcUrl])
+                  : family === "cardano" && rpcUrl
+                    ? await readClockedCardanoSupply(supplyContract.address, supplySignal, rpcUrl)
+                    : supplyContract.address === XAUM_SUI_COIN_TYPE
+                      ? await readClockedSuiSupply(supplyContract.address, decimals, supplySignal)
+                      : undefined;
     if (clockedSupply === null) return reject("state-clock-unavailable", undefined, "legs-unreadable");
     const stateClocked = observedBlock != null || clockedSupply != null;
     // A reviewed state-clocked leg never falls back to a run-clocked read.
@@ -620,12 +658,14 @@ async function fetchOnChainSupplyForContract(input: {
     if (clockedSupply) {
       observedAt = clockedSupply.observedAt;
       const stateAge = Math.floor(Date.now() / 1000) - observedAt;
-      const maxFutureSkew = family === "solana" || family === "stellar" ? NAV_SUPPLY_LEDGER_FRESHNESS.maxFutureSkewSec : 0;
+      const maxFutureSkew = LEDGER_CLOCK_SKEW_FAMILIES.has(family) ? NAV_SUPPLY_LEDGER_FRESHNESS.maxFutureSkewSec : 0;
       if ((stateClockRequired || hasSolanaExcludedAccounts) && (stateAge < -maxFutureSkew || stateAge > JOINED_SUPPLY_OBSERVATION_MAX_AGE_SEC)) {
         return reject("supply-state-stale-or-future");
       }
     }
-    const raw = clockedSupply ? clockedSupply.rawSupply : observedBlock
+    const raw = clockedSupply ? clockedSupply.rawSupply : observedBlock && reader === "xdai-native"
+      ? await fetchXdaiNativeSupply(observedBlock, rpcOptions)
+      : observedBlock
       ? await fetchEvmUint256AtBlock(supplyContract.chain, supplyContract.address, TOTAL_SUPPLY_SELECTOR,
         observedBlock.number, { ...rpcOptions, stateBlockHash: observedBlock.hash })
       : await readContractSupplyRaw({
@@ -672,7 +712,8 @@ async function fetchOnChainSupplyForContract(input: {
       ? await adjustOnChainSupplyForExcludedBalances({
         meta: input.meta,
         supplyContract: input.supplyContract,
-        excludedHolders: input.curated?.excludedHolders,
+        // The XPR reader has already left its own out.
+        excludedHolders: family === "xpr" ? undefined : input.curated?.excludedHolders,
         totalSupplyRaw: raw,
         signal: supplySignal,
         observedBlock,

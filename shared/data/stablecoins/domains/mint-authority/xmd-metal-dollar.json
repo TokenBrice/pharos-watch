@@ -4,7 +4,7 @@
     "mintPath": "user-collateralized-governed",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "XMD is minted/redeemed 1:1 by users depositing whitelisted reserve stablecoins into the xmd.treasury smart contract on XPR Network (Antelope). On-chain reads on 2026-07-20 via the public XPR Network API resolved the full authority chain: the token contract xmd.token names xmd.treasury as issuer, and both contracts' owner permission resolves to swapscold, a 2-of-4 Antelope account multisig of Metallicus operator accounts. Basket composition is governed on-chain by the xmd.treasury settoken/removetoken/setglobals actions under that same authority; no separate MTL token-holder governor contract appears in the permission chain. The separate Ethereum contract 0xa6707a8a00e94d1834ccda2856c9cf948941078d is administered by one externally owned account, 0xa31282a32ea557eea738a392e433fdc5898abe00, that can upgrade it without a delay. It held 328 XMD at Ethereum block 26689572 on 2026-12-23 and has no power over XPR Network supply, so it is not listed as a control below.",
+    "summary": "XMD is minted/redeemed 1:1 by users depositing whitelisted reserve stablecoins into the xmd.treasury smart contract on XPR Network (Antelope). On-chain reads on 2026-07-20 via the public XPR Network API resolved the full authority chain: the token contract xmd.token names xmd.treasury as issuer, and both contracts' owner permission resolves to swapscold, a 2-of-4 Antelope account multisig of Metallicus operator accounts. Basket composition is governed on-chain by the xmd.treasury settoken/removetoken/setglobals actions under that same authority; no separate MTL token-holder governor contract appears in the permission chain. The separate Ethereum contract 0xa6707a8a00e94d1834ccda2856c9cf948941078d is administered by one externally owned account, 0xa31282a32ea557eea738a392e433fdc5898abe00, that can upgrade it without a delay. It held 328 XMD at Ethereum block 26701342 on 2026-12-24 and has no power over XPR Network supply.",
     "controls": [
       {
         "label": "swapscold 2-of-4 Metallicus operator permission",
@@ -16,6 +16,9 @@
         "evidence": "On-chain reads 2026-07-20 via the XPR Network Antelope API (head block ~393650362, chain_id 384da888...): the xmd.treasury contract ABI exposes settoken/removetoken/setglobals, and its tokens table lists the whitelisted basket (MPD 2%, XPAX 15%, XUSDC 60%, XPYUSD 15% maxTreasuryPercent; isPaused = 0 in xmdglobals). Executable authority over these basket parameters resolves through the contract's owner permission to account swapscold, whose owner permission is threshold 2 over four Metallicus operator accounts (metalcfo, swapsledger2, swapsledger3, swapsledger4, weight 1 each), a 2-of-4 multisig. No MTL token-holder governor contract appears in the xmd.treasury permission chain; Metal DAO voting operates at most as an off-chain signaling layer above this executable authority.",
         "chain": "xpr-network",
         "address": "swapscold",
+        "deploymentRefs": [
+          "xpr:xmd.token"
+        ],
         "threshold": 2,
         "signerCount": 4,
         "observedAt": "2026-07-20",
@@ -46,6 +49,9 @@
         "evidence": "On-chain reads 2026-07-20 via the XPR Network Antelope API: the xmd.token stat table names xmd.treasury as the XMD issuer with supply 2,552,733.883527 XMD and max_supply 0 (no hard cap); xmd.treasury last_code_update 2023-03-25. The contract mints XMD against user deposits of whitelisted basket stablecoins (tokens table: MPD, XPAX, XUSDC, XPYUSD, each mint/redeem-enabled with composition caps) and burns on redemption; active permission is the contract's own eosio.code, owner permission is swapscold (2-of-4 Metallicus multisig). Supply tracks user deposits 1:1 rather than discretionary issuer minting.",
         "chain": "xpr-network",
         "address": "xmd.treasury",
+        "deploymentRefs": [
+          "xpr:xmd.token"
+        ],
         "capDescription": "XMD mint on XPR Network is bounded by deposits of the listed basket tokens. The tokens table also carries maxTreasuryPercent and minSupply settings that swapscold can change via settoken; the percentage limits do not currently cap the mix (XUSDC is above 95% against a 60% setting).",
         "modulesOrGuardsStatus": "not-applicable",
         "observedAt": "2026-07-20",
@@ -77,6 +83,9 @@
         "evidence": "XPR Network API reads at block 420582839 on 2026-12-23: the xmd.treasury security permission resolves to swapscold@security, threshold 1 over six accounts (glenn, metalcfo, metalcs, metaldev1, sgyurov, swapsledger3), and is linked to setglobals. Any one of them can pause minting and redemption or set the fee account and minimum oracle price. The permission cannot mint beyond reserves or change contract code.",
         "chain": "xpr-network",
         "address": "swapscold@security",
+        "deploymentRefs": [
+          "xpr:xmd.token"
+        ],
         "threshold": 1,
         "signerCount": 6,
         "observedAt": "2026-12-23",
@@ -91,10 +100,44 @@
             "url": "https://explorer.xprnetwork.org/account/swapscold"
           }
         ]
+      },
+      {
+        "label": "XMD Ethereum administrator wallet",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "chain": "ethereum",
+        "address": "0xa31282a32ea557eea738a392e433fdc5898abe00",
+        "deploymentRefs": [
+          "ethereum:0xa6707a8a00e94d1834ccda2856c9cf948941078d"
+        ],
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "evidence": "At Ethereum block 26701342 (2026-12-24, two RPC operators) this wallet holds DEFAULT_ADMIN_ROLE, ADMIN_ROLE, PAUSER_ROLE and FUNDS_PROTECTION_ROLE on the XMD contract. An upgradeToAndCall simulation succeeds from this wallet and reverts from an unrelated address. It can replace the mint code and add reserve tokens with no delay. The wallet is one key with an EIP-7702 delegation, not a multisig. The contract mints against its own reserve tokens and has no power over XPR Network supply.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26701342,
+        "failureDomainKeys": [
+          "ethereum:0xa31282a32ea557eea738a392e433fdc5898abe00"
+        ],
+        "sources": [
+          {
+            "label": "XMD contract on Ethereum",
+            "url": "https://etherscan.io/address/0xa6707a8a00e94d1834ccda2856c9cf948941078d"
+          },
+          {
+            "label": "Metal Dollar: networks",
+            "url": "https://metaldollar.com/networks"
+          }
+        ]
       }
     ],
     "upgradeability": {
       "model": "custom",
+      "deploymentRefs": [
+        "xpr:xmd.token",
+        "ethereum:0xa6707a8a00e94d1834ccda2856c9cf948941078d"
+      ],
       "adminAddresses": [
         "swapscold",
         "0xa31282a32ea557eea738a392e433fdc5898abe00"

@@ -627,6 +627,35 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://docs.cap.app/developers/addresses",
     marketWide: false,
   },
+  // Coins counted for the first time on chains that had no supply reader (#2813).
+  {
+    stablecoinId: "xmd-metal-dollar",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["xpr", "ethereum"],
+    evidenceUrl: "https://metaldollar.com/networks",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "kgst-kyrgyz-som",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["bsc", "tron"],
+    evidenceUrl: "https://tronscan.org/#/token20/TN3cfcFhLrdNZhMdHZVZ4z2XFWb7uB9CXg",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "usdrf-realfi",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["cardano", "ethereum"],
+    evidenceUrl: "https://etherscan.io/token/0xd75647217206052f6090678905026aa374431563",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "xaum-matrixdock",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum", "bsc", "sui", "plume", "solana", "stellar", "hyperevm", "arc"],
+    evidenceUrl: "https://www.matrixdock.com/xaum",
+    marketWide: false,
+  },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
   // tokenized fund shares from the cutover without restating pre-cutover core-stablecoins-v1
   // history; provider-sourced /api/stablecoin-charts may still include llamaId fund shares while

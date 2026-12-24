@@ -228,7 +228,8 @@ export type SupplyRestoreMode = z.infer<typeof SupplyRestoreModeSchema>;
 
 /**
  * Clock kind of a packet's `supplyObservedAt`. `pinned-state` means every leg of a reviewed
- * `requireStateClock` plan dated its supply at its own pinned chain state, never the run clock.
+ * `requireStateClock` plan dated its supply at its own pinned chain state, never the run clock. XPR Network
+ * and Cardano serve no pin: their date is a chain head read just before the supply.
  */
 export const SupplyObservedAtKindSchema = z.enum(["pinned-state"]);
 export type SupplyObservedAtKind = z.infer<typeof SupplyObservedAtKindSchema>;

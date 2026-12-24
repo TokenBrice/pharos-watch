@@ -40,8 +40,8 @@ describe("supportsOnchainSupplyProbe", () => {
   });
 
   it("rejects malformed EVM, Tron, Stellar, and unknown-chain contracts", () => {
-    expect([probe("ethereum", "0xnot-an-address"), probe("tron", "TY7copxkSQZBym6eTGMEdrqPHaNNsmjxKe"), probe("stellar", "TEST.STELLAR", 7),
-      probe("unknown", EVM_ONE, 18)]).toEqual([false, false, false, false]);
+    expect([probe("ethereum", "0xnot-an-address"), probe("tron", "0xTY7copxkSQZBym6eTGMEdrqPHaNNsmjxKe"), probe("stellar", "TEST.STELLAR", 7),
+      probe("unknown", EVM_ONE, 18), probe("xpr", "XMD.Token"), probe("cardano", "a".repeat(56))]).toEqual(Array(6).fill(false));
   });
 
   it.each(["movement", "aptos"])("validates %s metadata addresses without conflating reader families", (chain) => {
@@ -96,6 +96,10 @@ describe("selectSingleOnchainSupplyProbeContract", () => {
       { chain: "tron", address: "TY7copxkSQZBym6eTGMEdrqPHaNNsmjxKe", decimals: 6 },
       { chain: "ethereum", address: "0x0000000000000000000000000000000000000001", decimals: 6 },
     ]))).toBeNull();
+  });
+
+  it("gives a lone Cardano contract without a reviewed plan no fallback", () => {
+    expect(selectSingleOnchainSupplyProbeContract(TRACKED_META_BY_ID.get("djed-coti")!)).toBeNull();
   });
 });
 
@@ -154,6 +158,10 @@ describe("curated on-chain supply paths", () => {
     { id: "ggbr-goldfish-gold", chains: ["ethereum", "base"], zero: ["base"], canonical: "ethereum" },
     { id: "myrc-blox", chains: ["ethereum", "arbitrum", "base", "solana"], zero: [] },
     { id: "cusd-cap", chains: ["ethereum", "megaeth", "tempo"], zero: [], canonical: "ethereum" },
+    { id: "xmd-metal-dollar", chains: ["xpr", "ethereum"], zero: ["ethereum"] },
+    { id: "kgst-kyrgyz-som", chains: ["bsc", "tron"], zero: ["tron"] },
+    { id: "usdrf-realfi", chains: ["cardano", "ethereum"], zero: [] },
+    { id: "xaum-matrixdock", chains: ["ethereum", "bsc", "sui", "plume", "solana", "stellar", "hyperevm", "arc"], zero: ["plume", "hyperevm"] },
     { id: "idrx-idrx", chains: ["polygon", "base", "bsc", "celo", "klaytn", "monad", "gnosis", "etherlink", "worldchain", "solana", "solana"], zero: ["etherlink"] },
   ])("requires the complete reviewed NAV roster and accounting policy for $id", ({ id, chains, zero, canonical }) => {
     const meta = TRACKED_META_BY_ID.get(id)!;
@@ -191,7 +199,7 @@ describe("curated on-chain supply paths", () => {
       "cadd-cad-digital", "krwq-iq", "xofm-mento", "zarm-mento", "tgbp-tokenised", "cadc-cad-coin", "jpym-mento", "strusd-tori", "asusdf-astherus",
       "usat-tether", "yousd-yield-optimizer", "usdat-saturn", "usdsc-startale", "usdx-hex-trust",
       "apyusd-apyx", "chfm-mento", "brz-transfero", "eurau-allunity", "zaru-blocktower", "audx-aussie-dollar-token",
-      "usdon-ondo", "money-defi-money", "lisusd-lista", "apxusd-apyx", "idrx-idrx", "myrc-blox", "cusd-cap"]) {
+      "usdon-ondo", "money-defi-money", "lisusd-lista", "apxusd-apyx", "idrx-idrx", "myrc-blox", "cusd-cap", "xmd-metal-dollar", "kgst-kyrgyz-som", "usdrf-realfi"]) {
       expect([prefersReviewedNativeFiatSupply(TRACKED_META_BY_ID.get(id)!), requiresOnchainSupplyStateClock(id)]).toEqual([true, true]);
     }
     // A gross packet cannot be admitted or restored for a coin that leaves out reviewed stock.
