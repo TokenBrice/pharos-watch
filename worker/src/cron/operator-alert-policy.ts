@@ -40,6 +40,7 @@ export const OPERATOR_ADMIN_URLS = {
   crons: `${OPS_UI_ORIGIN}/admin/crons/`,
   pipeline: `${OPS_UI_ORIGIN}/admin/pipeline/`,
   comms: `${OPS_UI_ORIGIN}/admin/comms/`,
+  apiKeys: `${OPS_UI_ORIGIN}/admin-api/`,
 } as const;
 
 export interface OperatorLocalClock {
@@ -112,6 +113,7 @@ export function classifyFreshnessConditionTier(
     case "detail-write":
     case "blacklist-config":
     case "mint-burn-config":
+    case "api-key-expiry":
     case "psi-daily-coverage":
       return "P2";
   }
@@ -216,6 +218,13 @@ export const OPERATOR_SECTION_GUIDANCE: Record<OperatorWatchSection, OperatorSec
     publicImpact: "Extended-lane mint/burn flows for named token are not advancing.",
     owner: "Engineering / coding agent (check sync-mint-burn-extended cursor).",
     adminUrl: OPERATOR_ADMIN_URLS.pipeline,
+  },
+  "api-key-expiry": {
+    area: "API keys",
+    title: "Partner API key expires within 14 days",
+    publicImpact: "The holder loses API access on the expiry date.",
+    owner: "Operator: agree with the holder on renewal or wind-down, then extend the key or let it lapse.",
+    adminUrl: OPERATOR_ADMIN_URLS.apiKeys,
   },
 };
 

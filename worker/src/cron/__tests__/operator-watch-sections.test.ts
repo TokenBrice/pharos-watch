@@ -10,6 +10,7 @@ import { MINT_BURN_CONFIGS } from "../../lib/mint-burn-contracts";
 import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
 import { includeActiveTrackedIds } from "../shared/exclude-frozen";
 import { BLACKLIST_CONFIG_STALE_AGE_SEC, loadBlacklistConfigWatchConditions } from "../operator-watch-blacklist";
+import { loadApiKeyExpiryWatchConditions } from "../operator-watch-api-keys";
 import { loadCanaryOperatorWatch, OPERATOR_CANARY_LABEL_MAX_CHARS } from "../operator-watch-canary";
 import {
   loadDexYieldWatchConditions,
@@ -362,6 +363,36 @@ describe("mint/burn stuck config watch conditions", () => {
       conditions: [],
       readFailed: true,
     });
+  });
+});
+
+describe("loadApiKeyExpiryWatchConditions", () => {
+  const NOW = Date.UTC(2027, 1, 2) / 1000;
+
+  it("names active non-donor keys in the 14-day window without holder details and reports a failed read", async () => {
+    const { sqlite, db } = createLatestSchemaSqlite();
+    try {
+      const add = (id: number, days: number | null, extra: { tier?: string; active?: number; plan?: string } = {}) => sqlite.prepare(
+        `INSERT INTO api_keys (id, key_prefix, secret_hash, name, owner_email, tier, plan, is_active, created_at, updated_at, expires_at)
+         VALUES (?, ?, 'hash', 'Secret Holder', 'holder@example.test', ?, ?, ?, 1, 1, ?)`,
+      ).run(id, `prefix-${id}`, extra.tier ?? "standard", extra.plan ?? null, extra.active ?? 1, days == null ? null : NOW + days * 86_400);
+      add(1, 14, { plan: "commercial" });
+      add(2, 1);
+      add(3, 15);
+      add(4, 0);
+      add(5, null);
+      add(6, 7, { tier: "donor" });
+      add(7, 7, { active: 0 });
+      const result = await loadApiKeyExpiryWatchConditions(db, NOW);
+      expect(result).toEqual({ readFailed: false, conditions: [
+        { section: "api-key-expiry", id: "2", label: "key 2 (no plan, expires 2027-02-03)", active: true },
+        { section: "api-key-expiry", id: "1", label: "key 1 (commercial, expires 2027-02-16)", active: true },
+      ] });
+      sqlite.exec("DROP TABLE api_keys");
+      await expect(loadApiKeyExpiryWatchConditions(db, NOW)).resolves.toEqual({ conditions: [], readFailed: true });
+    } finally {
+      sqlite.close();
+    }
   });
 });
 
