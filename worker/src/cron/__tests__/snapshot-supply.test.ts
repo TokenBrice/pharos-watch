@@ -1,5 +1,7 @@
 import { matchRows } from "@shared/test-utils/mock-d1";
-import { readNativeSupplyCheckpoint, type NativeSupplyHistoryRow } from "../../lib/dews/native-quantity";
+import {
+  hasComparableSupplyPerimeter, hasNativeSupplyEvidence, isMissingNativeSupplyColumn, readNativeSupplyCheckpoint, type NativeSupplyHistoryRow,
+} from "../../lib/dews/native-quantity";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { getCronJobMeta } from "@shared/lib/cron-jobs";
@@ -291,6 +293,10 @@ describe("snapshotSupply", () => {
     const row = sqlite.prepare("SELECT * FROM supply_history WHERE stablecoin_id = 'usdt-tether'").get() as unknown as NativeSupplyHistoryRow;
     expect(readNativeSupplyCheckpoint(row, now)).toEqual({ quantity: 100, observedAt });
     expect(readNativeSupplyCheckpoint(row, observedAt - 1)).toBeNull();
+    expect([row, { ...row, circulating_native: null }].map(hasNativeSupplyEvidence)).toEqual([true, false]);
+    expect(hasComparableSupplyPerimeter(row.stablecoin_id, now, observedAt)).toBe(true);
+    expect(hasComparableSupplyPerimeter(row.stablecoin_id, now, now)).toBe(false);
+    expect(["h.circulating_native", "price"].map((name) => isMissingNativeSupplyColumn(new Error(`no such column: ${name}`)))).toEqual([true, false]);
   });
 
   it("admits the program row before cutover and wrapper stock only after cutover", async () => {
