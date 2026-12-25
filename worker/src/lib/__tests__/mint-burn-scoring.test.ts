@@ -36,7 +36,6 @@ import { SAFETY_SCORE_V9_PUBLICATION_REFRESH_INTERVAL_SEC } from "@shared/lib/cr
 import { getPublicSafetyScoreStatus } from "@shared/lib/public-health";
 
 describe("computeFlowIntensity", () => {
-
   it.each([
     ["moderate redemptions", -3e7, 0, 2e8, 1e8, -25, 1],
     ["moderate minting", 6e7, 0, 2e8, 1e8, 50, 1],
@@ -60,35 +59,17 @@ describe("computeFlowIntensity", () => {
 });
 
 describe("getGaugeBand", () => {
-
-  it("pins inclusive lower-bound gauge assignments", () => {
-    expect(getGaugeBand(-100)).toBe("CRISIS");
-    expect(getGaugeBand(-70)).toBe("STRESS");
-    expect(getGaugeBand(-40)).toBe("CAUTIOUS");
-    expect(getGaugeBand(-10)).toBe("NEUTRAL");
-    expect(getGaugeBand(10)).toBe("HEALTHY");
-    expect(getGaugeBand(40)).toBe("CONFIDENT");
-    expect(getGaugeBand(70)).toBe("SURGE");
-    expect(getGaugeBand(100)).toBe("SURGE");
+  it("pins inclusive lower bounds, exclusive upper bounds and out-of-range dust", () => {
+    for (const [score, band] of [
+      [-100.00000000000001, "CRISIS"], [-100, "CRISIS"], [-70.000001, "CRISIS"], [-70, "STRESS"], [-40.000001, "STRESS"],
+      [-40, "CAUTIOUS"], [-10.000001, "CAUTIOUS"], [-10, "NEUTRAL"], [9.999999, "NEUTRAL"], [10, "HEALTHY"], [39.999999, "HEALTHY"],
+      [40, "CONFIDENT"], [69.999999, "CONFIDENT"], [70, "SURGE"], [100, "SURGE"], [100.00000000000001, "SURGE"],
+    ] as const) expect(getGaugeBand(score), String(score)).toBe(band);
   });
 
-  it("pins exclusive upper-bound gauge assignments", () => {
-    expect(getGaugeBand(-70.000001)).toBe("CRISIS");
-    expect(getGaugeBand(-40.000001)).toBe("STRESS");
-    expect(getGaugeBand(-10.000001)).toBe("CAUTIOUS");
-    expect(getGaugeBand(9.999999)).toBe("NEUTRAL");
-    expect(getGaugeBand(39.999999)).toBe("HEALTHY");
-    expect(getGaugeBand(69.999999)).toBe("CONFIDENT");
-  });
-
-  it("classifies finite out-of-range dust through the documented band table", () => {
-    expect(getGaugeBand(-100.00000000000001)).toBe("CRISIS");
-    expect(getGaugeBand(100.00000000000001)).toBe("SURGE");
-  });
 });
 
 describe("computeGaugeScore", () => {
-
   it("skips coins with null intensity and computes from available data", () => {
     const result = computeGaugeScore([
       { intensity: 60, mcap: 1e11 },
@@ -149,28 +130,16 @@ describe("isGaugeBandRobustToWithheldWeight", () => {
 });
 
 describe("detectFlightToQuality", () => {
-
-  it("computes exact intensity when both thresholds exceeded", () => {
-    // intensity = min(100, abs(-2e8) / 1e9 * 100) = min(100, 20) = 20
-    const result = detectFlightToQuality({
-      safeNet24h: 3e8,
-      riskyNet24h: -2e8,
-    });
-    expect(result).toEqual({ active: true, intensity: 20 });
+  it.each([
+    [3e8, -2e8, true, 20],
+    [5e9, -2e9, true, 100],
+    // Both flows must strictly exceed $100M.
+    [1e8, -2e8, false, 0],
+    [2e8, -1e8, false, 0],
+  ])("reads safe %d against risky %d as active=%s at %d", (safeNet24h, riskyNet24h, active, intensity) => {
+    expect(detectFlightToQuality({ safeNet24h, riskyNet24h })).toEqual({ active, intensity });
   });
 
-  it("caps intensity at 100 for extreme outflows", () => {
-    const result = detectFlightToQuality({
-      safeNet24h: 5e9,
-      riskyNet24h: -2e9,
-    });
-    expect(result).toEqual({ active: true, intensity: 100 });
-  });
-
-  it("requires both flows to strictly exceed $100M", () => {
-    expect(detectFlightToQuality({ safeNet24h: 1e8, riskyNet24h: -2e8 })).toEqual({ active: false, intensity: 0 });
-    expect(detectFlightToQuality({ safeNet24h: 2e8, riskyNet24h: -1e8 })).toEqual({ active: false, intensity: 0 });
-  });
 });
 
 describe("detectFlightToQualityFromValuedNets", () => {
@@ -243,70 +212,40 @@ describe("buildFlightToQualityCohorts", () => {
     });
   });
 
-  it("keeps a classified coin with no published flow and no pending leg unbounded", () => {
-    const cohorts = buildFlightToQualityCohorts(classification, flows, null);
-    expect(cohorts.excludedIds).toEqual([]);
-    expect(cohorts.unpublishedIds).toEqual(["swanusd-swan"]);
-    expect(detectFlightToQualityFromValuedNets(cohorts)).toBeNull();
-  });
-
-  it("excludes only pending admission, keeping a kill-switched coin unbounded", () => {
-    const cohorts = buildFlightToQualityCohorts(classification, flows, {
-      legs: [{ stablecoinId: "swanusd-swan", status: "disabled" as const }],
-    });
-    expect(cohorts.excludedIds).toEqual([]);
-    expect(cohorts.unpublishedIds).toEqual(["swanusd-swan"]);
+  it.each([null, { legs: [{ stablecoinId: "swanusd-swan", status: "disabled" as const }] }])("keeps a classified coin without pending admission unbounded (%j)", (admission) => {
+    const cohorts = buildFlightToQualityCohorts(classification, flows, admission);
+    expect(cohorts).toMatchObject({ excludedIds: [], unpublishedIds: ["swanusd-swan"] });
     expect(detectFlightToQualityFromValuedNets(cohorts)).toBeNull();
     expect(getFlightToQualityUnavailableReason(cohorts)).toBe("cohort-member-unpublished");
   });
+
 });
 
 describe("getFlightToQualityUnavailableReason", () => {
   const complete = { mintCompleteness: "complete", burnCompleteness: "complete" } as const;
 
-  it.each([null, 250_000_000])("names an incomplete scan window instead of valuation (%s)", (knownNetUsd) => {
-    expect(getFlightToQualityUnavailableReason({
-      safe: [{ knownNetUsd, valuation: complete, window24hComplete: false }],
-      risky: [{ knownNetUsd: -150_000_000, valuation: complete, window24hComplete: true }],
-      unpublishedIds: [],
-    })).toBe("flow-window-unavailable");
-  });
+  const partial = { ...complete, mintCompleteness: "partial" } as const;
 
-  it("names a classified coin with no published flow", () => {
+  it.each([
+    ["flow-window-unavailable", { knownNetUsd: null, window24hComplete: false }, {}, []],
+    ["flow-window-unavailable", { window24hComplete: false }, {}, []],
+    ["cohort-member-unpublished", {}, { knownNetUsd: null, window24hComplete: null }, ["swanusd-swan"]],
+    ["valuation-incomplete", { valuation: partial }, {}, []],
+  ])("names the cause: %s for safe %j, risky %j", (reason, safe, risky, unpublishedIds) => {
     expect(getFlightToQualityUnavailableReason({
-      safe: [{ knownNetUsd: 250_000_000, valuation: complete, window24hComplete: true }],
-      risky: [{ knownNetUsd: null, valuation: complete, window24hComplete: null }],
-      unpublishedIds: ["swanusd-swan"],
-    })).toBe("cohort-member-unpublished");
-  });
-
-  it("keeps valuation as the cause when every cohort member is published", () => {
-    expect(getFlightToQualityUnavailableReason({
-      safe: [{ knownNetUsd: 250_000_000, valuation: { mintCompleteness: "partial", burnCompleteness: "complete" }, window24hComplete: true }],
-      risky: [{ knownNetUsd: -150_000_000, valuation: complete, window24hComplete: true }],
-      unpublishedIds: [],
-    })).toBe("valuation-incomplete");
+      safe: [{ knownNetUsd: 250_000_000, valuation: complete, window24hComplete: true, ...safe }],
+      risky: [{ knownNetUsd: -150_000_000, valuation: complete, window24hComplete: true, ...risky }],
+      unpublishedIds,
+    })).toBe(reason);
   });
 });
 
 const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const ZERO_ADDRESS_PADDED = "0x0000000000000000000000000000000000000000000000000000000000000000";
-const EXPECTED_TRANSFER_EVENTS = [
-      {
-        signature: "Transfer(address,address,uint256)",
-        topicHash: TRANSFER_TOPIC,
-        direction: "mint",
-        amountEncoding: "transfer-value",
-        filterTopic: { index: 1, value: ZERO_ADDRESS_PADDED },
-      },
-      {
-        signature: "Transfer(address,address,uint256)",
-        topicHash: TRANSFER_TOPIC,
-        direction: "burn",
-        amountEncoding: "transfer-value",
-        filterTopic: { index: 2, value: ZERO_ADDRESS_PADDED },
-      },
-    ];
+const EXPECTED_TRANSFER_EVENTS = (["mint", "burn"] as const).map((direction, index) => ({
+  signature: "Transfer(address,address,uint256)", topicHash: TRANSFER_TOPIC, direction, amountEncoding: "transfer-value",
+  filterTopic: { index: index + 1, value: ZERO_ADDRESS_PADDED },
+}));
 const REMOVED_STABLECOIN_IDS = [
   "253",
   "uscc-legacy",
@@ -412,7 +351,6 @@ describe("BUIDL Ethereum supply scope", () => {
     expect(configs).toHaveLength(2);
     expect(configs.map((config) => config.contractAddress.toLowerCase()).sort())
       .toEqual(registered.map((contract) => contract.address.toLowerCase()).sort());
-
   });
 });
 
@@ -482,7 +420,7 @@ describe("buildFlightToQualityClassificationFromV9Snapshot", () => {
     for (const id of ["xauh-herculis", "meusd-mezo"]) expect(MINT_BURN_COVERED_COIN_IDS.has(id)).toBe(false);
     expect(classification.safeIds).toEqual(new Set(["usdc-circle"]));
     expect(classification.riskyIds).toEqual(new Set(["usdt-tether"]));
-    expect(result.classification.safetyScoreIdentity.model).toBe("v9");
+    expect(classification.safetyScoreIdentity.model).toBe("v9");
   });
 
   it("includes rated partial cards but excludes pipeline gaps from both cohorts", () => {
@@ -502,56 +440,23 @@ describe("buildFlightToQualityClassificationFromV9Snapshot", () => {
     expect(result.classification.riskyIds).toEqual(new Set());
   });
 
-
-  it("rejects a non-active lifecycle before using its cohorts", () => {
-    const snapshot = makeWorkerReportCardsV9Response({ updatedAt: Math.floor(Date.now() / 1000) });
-    expect(buildFlightToQualityClassificationFromV9Snapshot(snapshot).kind).toBe("ok");
-    // The current contract narrows lifecycle to "active"; a shadow publication can
-    // only reach this consumer as untrusted upstream data.
-    const shadowSnapshot = { ...snapshot, lifecycle: "shadow" } as unknown as typeof snapshot;
-    expect(buildFlightToQualityClassificationFromV9Snapshot(
-      shadowSnapshot,
-    )).toEqual({ kind: "unavailable", reason: "lifecycle-not-approved" });
+  it("requires a complete, current, active V9 snapshot", () => {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const snapshot = makeWorkerReportCardsV9Response({ cards: [makeWorkerV9Card()], updatedAt: nowSec });
+    const classify = (patch: object) => buildFlightToQualityClassificationFromV9Snapshot({ ...snapshot, ...patch } as typeof snapshot);
+    expect(classify({})).toMatchObject({ kind: "ok", classification: { safeIds: new Set(["usdc-circle"]) } });
+    for (const [reason, patch] of [
+      // The contract narrows lifecycle to "active"; a shadow publication is untrusted upstream data.
+      ["lifecycle-not-approved", { lifecycle: "shadow" }],
+      ["source-contract-invalid", { completeness: { ...snapshot.completeness, expectedCount: 2 } }],
+      ["publication-held", { publicationHealth: { ...snapshot.publicationHealth, status: "held",
+        attemptedAtSec: nowSec + 1_800, heldSinceSec: nowSec + 1_800, reasons: [{ code: "dex-stale" }] } }],
+    ] as const) expect(classify(patch)).toEqual({ kind: "unavailable", reason });
+    expect(buildFlightToQualityClassificationFromV9Snapshot(makeWorkerReportCardsV9Response({
+      updatedAt: nowSec - SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC - 1,
+    }))).toEqual({ kind: "unavailable", reason: "source-stale" });
   });
 
-  it("requires a complete current V9 snapshot", () => {
-    const snapshot = makeWorkerReportCardsV9Response({
-      cards: [makeWorkerV9Card()],
-      updatedAt: Math.floor(Date.now() / 1000),
-    });
-
-    const result = buildFlightToQualityClassificationFromV9Snapshot(snapshot);
-    expect(result.kind).toBe("ok");
-    if (result.kind !== "ok") throw new Error("Expected canonical V9 classification");
-    expect(result.classification.safeIds).toEqual(new Set(["usdc-circle"]));
-
-    expect(buildFlightToQualityClassificationFromV9Snapshot(
-      { ...snapshot, completeness: { ...snapshot.completeness, expectedCount: 2 } },
-    )).toEqual({ kind: "unavailable", reason: "source-contract-invalid" });
-
-    expect(buildFlightToQualityClassificationFromV9Snapshot(
-      {
-        ...snapshot,
-        publicationHealth: {
-          ...snapshot.publicationHealth,
-          status: "held",
-          attemptedAtSec: snapshot.updatedAt + 1_800,
-          heldSinceSec: snapshot.updatedAt + 1_800,
-          reasons: [{ code: "dex-stale" }],
-        },
-      },
-    )).toEqual({ kind: "unavailable", reason: "publication-held" });
-  });
-
-  it("fails closed for a stale current V9 snapshot", () => {
-    const snapshot = makeWorkerReportCardsV9Response({
-      updatedAt: Math.floor(Date.now() / 1000) - SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC - 1,
-    });
-
-    expect(buildFlightToQualityClassificationFromV9Snapshot(
-      snapshot,
-    )).toEqual({ kind: "unavailable", reason: "source-stale" });
-  });
 });
 
 describe("Safety Score V9 consumer freshness", () => {
@@ -572,79 +477,23 @@ describe("Safety Score V9 consumer freshness", () => {
     );
   });
 
-  it("accepts the age boundary and rejects an older snapshot", () => {
-    const nowSec = 1_800_000_000;
+  const nowSec = 1_800_000_000;
+  const heldHealth = { ...currentHealth, status: "held" as const, heldSinceSec: nowSec, reasons: [{ code: "dex-stale" as const }] };
 
-    expect(
-      isSafetyScoreV9SnapshotFresh(
-        {
-          updatedAt: nowSec - SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC,
-          publicationHealth: currentHealth,
-        },
-        nowSec,
-      ),
-    ).toBe(true);
-    expect(
-      isSafetyScoreV9SnapshotFresh(
-        {
-          updatedAt: nowSec - SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC - 1,
-          publicationHealth: currentHealth,
-        },
-        nowSec,
-      ),
-    ).toBe(false);
-  });
-
-  it("rejects a nonfinite publication time under current health", () => {
-    const nowSec = 1_800_000_000;
-    expect(isSafetyScoreV9SnapshotFresh({
-      updatedAt: Number.POSITIVE_INFINITY,
-      publicationHealth: currentHealth,
-    }, nowSec)).toBe(false);
-    expect(isSafetyScoreV9SnapshotFresh({
-      updatedAt: Number.NEGATIVE_INFINITY,
-      publicationHealth: currentHealth,
-    }, nowSec)).toBe(false);
-    expect(isSafetyScoreV9SnapshotFresh({
-      updatedAt: nowSec,
-      publicationHealth: currentHealth,
-    }, Number.NaN)).toBe(false);
-  });
-
-  it("accepts the present instant but rejects any future publication time", () => {
-    const nowSec = 1_800_000_000;
-
-    expect(
-      isSafetyScoreV9SnapshotFresh({ updatedAt: nowSec, publicationHealth: currentHealth }, nowSec),
-    ).toBe(true);
-    expect(
-      isSafetyScoreV9SnapshotFresh(
-        { updatedAt: nowSec + 1, publicationHealth: currentHealth },
-        nowSec,
-      ),
-    ).toBe(false);
-  });
-
-  it("treats a held snapshot as unavailable even when its accepted time is fresh", () => {
-    const nowSec = 1_800_000_000;
-    expect(
-      isSafetyScoreV9SnapshotFresh(
-        {
-          updatedAt: nowSec,
-          publicationHealth: {
-            ...currentHealth,
-            status: "held",
-            heldSinceSec: nowSec,
-            reasons: [{ code: "dex-stale" }],
-          },
-        },
-        nowSec,
-      ),
-    ).toBe(false);
+  it.each([
+    ["the age boundary", nowSec - SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC, nowSec, currentHealth, true],
+    ["an older snapshot", nowSec - SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC - 1, nowSec, currentHealth, false],
+    ["the present instant", nowSec, nowSec, currentHealth, true],
+    ["a future publication", nowSec + 1, nowSec, currentHealth, false],
+    ["a positive infinite publication", Number.POSITIVE_INFINITY, nowSec, currentHealth, false],
+    ["a negative infinite publication", Number.NEGATIVE_INFINITY, nowSec, currentHealth, false],
+    ["a nonfinite clock", nowSec, Number.NaN, currentHealth, false],
+    ["a held snapshot with a fresh accepted time", nowSec, nowSec, heldHealth, false],
+  ])("admits %s: %d at %d", (_case, updatedAt, now, publicationHealth, fresh) => {
+    expect(isSafetyScoreV9SnapshotFresh({ updatedAt, publicationHealth }, now)).toBe(fresh);
   });
 
   it("keeps the intentional held divergence: current-only rejects, public health tolerates", () => {
-    const nowSec = 1_800_000_000;
     const held = {
       ...currentHealth, status: "held" as const, acceptedAtSec: nowSec - 60,
       attemptedAtSec: nowSec, heldSinceSec: nowSec - 30, reasons: [{ code: "dex-stale" as const }],
