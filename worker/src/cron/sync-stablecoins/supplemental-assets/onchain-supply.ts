@@ -859,8 +859,6 @@ export async function fetchOnChainMcap(
   // This read knows no reviewed exclusions, so after a failed roster read it would publish the gross supply.
   if (leavesOutReviewedStock(meta.id)) return null;
   const supplyContract = selectSupplementalOnchainSupplyProbeContract(meta);
-  // One remaining contract away from the canonical chain is a bridge copy, not the coin's supply.
-  if (supplyContract && (CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS[meta.id] ?? supplyContract.chain) !== supplyContract.chain) return null;
   if (!supplyContract) {
     const holdReason = getOnchainSupplyHoldReason(meta.id);
     if (holdReason) {

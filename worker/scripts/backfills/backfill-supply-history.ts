@@ -29,6 +29,7 @@ import {
   onchainSupplyProbeFamily,
   REVIEWED_ONCHAIN_SUPPLY_PLANS,
   selectCuratedAggregateOnchainSupplyProbeContracts,
+  selectSingleOnchainSupplyProbeContract,
 } from "@shared/lib/onchain-supply-probe";
 import { D1_BATCH_SIZE, DEFILLAMA_BASE, DEFILLAMA_API, DEFILLAMA_COINS, USER_AGENT } from "../../src/lib/constants";
 import { chunkArray } from "@shared/lib/collections";
@@ -292,10 +293,10 @@ function validateSupplyBackfillCursor(payload: unknown): SupplyBackfillContinuat
 // Protocol TVL from DefiLlama can diverge from token market cap (e.g. XAUT TVL includes
 // multi-chain reserves that far exceed the token's market cap).
 
-function selectSingleHistoricalEvmContract(contracts?: ContractDeployment[]): ContractDeployment | null {
-  if (contracts?.length !== 1) return null;
-  const [contract] = contracts;
-  return onchainSupplyProbeFamily(contract) === "evm" ? contract : null;
+/** The live reader's selection, so a held coin or a copy off the canonical chain is never replayed either. */
+function selectSingleHistoricalEvmContract(meta: Parameters<typeof selectSingleOnchainSupplyProbeContract>[0]): ContractDeployment | null {
+  const contract = selectSingleOnchainSupplyProbeContract(meta);
+  return contract && onchainSupplyProbeFamily(contract) === "evm" ? contract : null;
 }
 
 interface HistoricalEvmLeg {
@@ -309,7 +310,7 @@ interface HistoricalEvmLeg {
  */
 function selectHistoricalEvmRoster(meta: Pick<(typeof PSI_ELIGIBLE_STABLECOINS)[number], "id" | "contracts">): HistoricalEvmLeg[] | null {
   if (leavesOutReviewedStock(meta.id)) return null;
-  const single = selectSingleHistoricalEvmContract(meta.contracts);
+  const single = selectSingleHistoricalEvmContract(meta);
   if (single) return [{ contract: single }];
   const plan = REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id];
   const legs = selectCuratedAggregateOnchainSupplyProbeContracts(meta);
@@ -776,7 +777,7 @@ async function backfillHistoricalTotalSupply(
   }
 
   const wrapper = isKinesisWrapperSupplyId(meta.id);
-  const wrapperContract = wrapper ? selectSingleHistoricalEvmContract(meta.contracts?.filter(({ chain }) => chain === "ethereum")) : null;
+  const wrapperContract = wrapper ? selectSingleHistoricalEvmContract({ ...meta, contracts: meta.contracts?.filter(({ chain }) => chain === "ethereum") }) : null;
   const roster = wrapper ? wrapperContract && [{ contract: wrapperContract }] : selectHistoricalEvmRoster(meta);
   if (!roster) {
     return { rows: 0, error: "unsupported-complete-roster: historical totalSupply backfill requires exactly one supported EVM deployment or a reviewed all-EVM additive roster" };

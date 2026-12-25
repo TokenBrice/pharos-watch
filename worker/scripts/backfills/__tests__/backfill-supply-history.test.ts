@@ -658,6 +658,8 @@ describe("handleBackfillSupplyHistory", () => {
     ["sums past a codeless contract", "susdt-spark", plan, { code: "0x" }, 1_500],
     ["skips an unreadable leg", "susdt-spark", plan, { code: "0x60" }, 0],
     ["refuses a provider cap for a reviewed plan", "usd3-3jane", ["ethereum", "base"], { cap: 1e9 }, null],
+    ["refuses a bridge copy", "usd3-3jane", ["base"], {}, null],
+    ["refuses a held coin", "sbold-k3-capital", ["ethereum"], {}, null],
   ] as const)("totalSupply fallback %s", async (_, id, chains, arb: { firstBlock?: number; code?: string; cap?: number }, usd) => {
     const source = psiEligibleMocks.metaById.get(id) ?? psiEligibleMocks.metaById.get("susdt-spark")!;
     const fixture = { ...source, id, contracts: chains.map((chain) => ({ ...source.contracts![0], chain, decimals: chain === "xlayer" ? 18 : 6 })) } as PsiEligibleCoin;
