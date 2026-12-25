@@ -80,7 +80,7 @@ describe("source-stage exact-pool price refresh", () => {
     expect(measurePriceRefreshDemand(context(graph([pool(0, { chain: "sui", poolId: `sui:0x${"a".repeat(64)}`, project: "cetus" })]))).networks)
       .toEqual([{ network: "sui-network", pools: 1, requests: 1 }]);
     const result = await run(metrics);
-    expect(result).toMatchObject({ requests: 2, breakerWrites: 2, refreshed: 0,
+    expect(result).toMatchObject({ requests: 2, breakerWrites: 1, refreshed: 0,
       unchangedByReason: { "market-observation-unverified": 32 },
       failures: expect.arrayContaining([expect.objectContaining({
         reason: "market-observation-unverified", poolReadAt: now, observedAt: now - 6 * 3600,
@@ -171,36 +171,24 @@ describe("source-stage exact-pool price refresh", () => {
     expect(probed).toEqual(Array.from({ length: 20 }, (_, i) => [i, 100 + i]).flat());
   });
 
-  it("promotes a distinct 2nd protocol, demotes >=2-fresh coins, honors priority/stale order, and coalesces breaker writes", async () => {
+  it("promotes distinct 2nd protocol, demotes >=2-fresh coins, orders stale first, and skips redundant breaker writes", async () => {
     expect(priceRefreshDeadlines(450_000, undefined, { reserveTempoBudget: false })).toEqual({ refresh: 405_000, tempo: 405_000 });
-    const [c2, c1, c0] = [...WORKER_TRACKED_META_BY_ID.values()]
-      .filter((m) => WORKER_ACTIVE_IDS.has(m.id) && m.pegCurrency === "USD" && !m.navToken && m.contracts?.some((c) => c.chain === "ethereum"))
-      .slice(0, 3).map((m) => m.id) as [string, string, string];
+    const [c2, c1, c0, c3] = [...WORKER_TRACKED_META_BY_ID.values()].filter((m) => WORKER_ACTIVE_IDS.has(m.id) && m.pegCurrency === "USD" && !m.navToken && m.contracts?.some((c) => c.chain === "ethereum")).slice(0, 4).map((m) => m.id) as [string, string, string, string];
     const mk = (n: number, project: string, tvlUsd: number, age = 6 * 3600) => pool(n, { project, tvlUsd, priceEvidenceTvlUsd: tvlUsd, priceObservedAt: now - age });
-    const m1 = new Map([
+    const m = new Map([
       [c2, { stablecoinId: c2, symbol: "A", pools: [mk(1, "curve", 5e6, 10), mk(2, "pancakeswap", 4e6, 10), mk(3, "uniswap-v3", 3e6)] }],
       [c1, { stablecoinId: c1, symbol: "B", pools: [mk(4, "curve", 2e6, 10), mk(5, "uniswap-v3", 2e5), mk(6, "curve", 5e5)] }],
       [c0, { stablecoinId: c0, symbol: "C", pools: [mk(7, "curve", 1e5)] }],
+      [c3, { stablecoinId: c3, symbol: "D", pools: [mk(8, "curve", 9e6, 600)] }],
     ]);
-    const obs = captureObservedPoolPrices({ metrics: m1 }, now - 60);
-    const byId = new Map<number, string>([[3, c2], [5, c1], [6, c1], [7, c0], [10, c2], [11, c1], [12, c0]]);
+    const obs = captureObservedPoolPrices({ metrics: m }, now - 60);
+    const byId = new Map<number, string>([[3, c2], [5, c1], [6, c1], [7, c0], [8, c3]]);
     const fetch = vi.fn(async (url: string) => reply(url.includes("/trades") ? [] : url.split("/multi/")[1]!.split("?")[0]!.split(",").map((id) =>
       row(Number(id), { volume_usd: { h24: "1", h1: "5000" } }, { base_token: { data: { id: `eth_${token(byId.get(Number(id))!)}`, type: "token" } }, quote_token: { data: { id: `eth_${address(999)}`, type: "token" } } }))));
     vi.stubGlobal("fetch", fetch);
-    const r1 = await refreshPoolPrices({ ...context(m1), observedThisRun: obs, db: makeNoopD1(), sourceStartedAtSec: now - 60, apiKey: "test", maxTradeRequests: 2 });
-    const probed = () => fetch.mock.calls.flatMap(([u]) => u.includes("/trades") ? [Number(u.split("/pools/")[1]!.split("/")[0])] : []);
-    expect(probed()).toEqual([7, 5]);
-    expect(r1).toMatchObject({ tradeRequests: 2, secondProtocolTradeRequests: 1, unchangedByReason: { "no-qualifying-trade": 2, "trade-probe-deferred": 2 } });
-
-    fetch.mockClear();
-    const m2 = new Map([
-      [c2, { stablecoinId: c2, symbol: "M", pools: [mk(10, "curve", 9e6, 600)] }],
-      [c1, { stablecoinId: c1, symbol: "S", pools: [mk(11, "curve", 5e5)] }],
-      [c0, { stablecoinId: c0, symbol: "P", pools: [mk(12, "curve", 5e4, 600)] }],
-    ]);
-    const r2 = await refreshPoolPrices({ ...context(m2), db: makeNoopD1(), sourceStartedAtSec: now - 60, apiKey: "test", priorityCoinIds: new Set([c0]) });
-    expect(probed()).toEqual([12, 11, 10]);
-    expect(r2).toMatchObject({ requests: 4, tradeRequests: 3, breakerWrites: 2 });
+    const res = await refreshPoolPrices({ ...context(m), observedThisRun: obs, db: makeNoopD1(), sourceStartedAtSec: now - 60, apiKey: "test", maxTradeRequests: 3 });
+    expect(fetch.mock.calls.flatMap(([u]) => u.includes("/trades") ? [Number(u.split("/pools/")[1]!.split("/")[0])] : [])).toEqual([7, 5, 8]);
+    expect(res).toMatchObject({ requests: 4, tradeRequests: 3, secondProtocolTradeRequests: 1, breakerWrites: 1, unchangedByReason: { "no-qualifying-trade": 3, "trade-probe-deferred": 2 } });
   });
 
   it.each([429, 500])("preserves clocks on HTTP %i, consumes bodies and stops after three failures", async (status) => {
@@ -378,23 +366,8 @@ describe("isPlausibleDexObservationPrice guards peg", () => {
   });
 });
 
-function makeCoverageInput(
-  sourceMix: LiquiditySourceMixByFamily,
-  totalTvlUsd: number,
-  overrides: Partial<Parameters<typeof classifyCoverage>[0]> = {},
-) {
-  return {
-    sourceMix,
-    totalTvlUsd,
-    protocolCount: 1,
-    sourceFamilyCount: 1,
-    balanceMeasuredTvlUsd: 0,
-    organicMeasuredTvlUsd: 0,
-    syntheticTvlUsd: 0,
-    decayedTvlUsd: 0,
-    measuredPriceTvlUsd: 0,
-    ...overrides,
-  };
+function makeCoverageInput(sourceMix: LiquiditySourceMixByFamily, totalTvlUsd: number, overrides: Partial<Parameters<typeof classifyCoverage>[0]> = {}) {
+  return { sourceMix, totalTvlUsd, protocolCount: 1, sourceFamilyCount: 1, balanceMeasuredTvlUsd: 0, organicMeasuredTvlUsd: 0, syntheticTvlUsd: 0, decayedTvlUsd: 0, measuredPriceTvlUsd: 0, ...overrides };
 }
 
 describe("classifyCoverage", () => {
@@ -458,94 +431,65 @@ describe("aggregateProtocolSources", () => {
 
 describe("collapseDuplicateObservations", () => {
   it("collapses two observations sharing the same pool key to one", () => {
-    const obs = [
+    const { collapsed, duplicateGroups, duplicateObservations } = collapseDuplicateObservations([
       makeObs({ poolKey: "ethereum:0xabc", price: 0.999, tvl: 2_000_000, observedAt: 2_000 }),
       makeObs({ poolKey: "ethereum:0xabc", price: 1.001, tvl: 1_000_000, observedAt: 1_000 }),
-    ];
-    const { collapsed, duplicateGroups, duplicateObservations } = collapseDuplicateObservations(obs);
-    expect(collapsed).toHaveLength(1);
-    expect(duplicateGroups).toBe(1);
-    expect(duplicateObservations).toBe(1);
-    // Representative is the higher-TVL entry; price is median of [0.999, 1.001]
+    ]);
+    expect([collapsed.length, duplicateGroups, duplicateObservations, collapsed[0]!.tvl, collapsed[0]!.observedAt]).toEqual([1, 1, 1, 2_000_000, 1_000]);
     expect(collapsed[0]!.price).toBeCloseTo(1.0, 5);
-    expect(collapsed[0]!.tvl).toBe(2_000_000);
-    expect(collapsed[0]!.observedAt).toBe(1_000);
   });
 
   it("collapses two observations sharing derivedMatchKey (derived_unique) to one", () => {
-    const obs = [
+    const { collapsed, duplicateGroups, duplicateObservations } = collapseDuplicateObservations([
       makeObs({ derivedMatchKey: "usdc:usdt:curve", identityConfidence: "derived_unique", price: 1.0, tvl: 3_000_000 }),
       makeObs({ derivedMatchKey: "usdc:usdt:curve", identityConfidence: "derived_unique", price: 1.002, tvl: 2_000_000 }),
-    ];
-    const { collapsed, duplicateGroups, duplicateObservations } = collapseDuplicateObservations(obs);
-    expect(collapsed).toHaveLength(1);
-    expect(duplicateGroups).toBe(1);
-    expect(duplicateObservations).toBe(1);
-    expect(collapsed[0]!.tvl).toBe(3_000_000);
+    ]);
+    expect([collapsed.length, duplicateGroups, duplicateObservations, collapsed[0]!.tvl]).toEqual([1, 1, 1, 3_000_000]);
   });
 
   it("preserves distinct observations without a shared key", () => {
-    const obs = [
+    const { collapsed, duplicateGroups, duplicateObservations } = collapseDuplicateObservations([
       makeObs({ poolKey: "ethereum:0x111", identityConfidence: "exact" }),
       makeObs({ poolKey: "ethereum:0x222", identityConfidence: "exact", protocol: "curve" }),
       makeObs({ poolKey: "ethereum:0x333", identityConfidence: "exact", protocol: "balancer" }),
-    ];
-    const { collapsed, duplicateGroups, duplicateObservations } = collapseDuplicateObservations(obs);
-    expect(collapsed).toHaveLength(3);
-    expect(duplicateGroups).toBe(0);
-    expect(duplicateObservations).toBe(0);
+    ]);
+    expect([collapsed.length, duplicateGroups, duplicateObservations]).toEqual([3, 0, 0]);
   });
 
   it("passes through observations with no identifiable key (no poolKey, not derived_unique)", () => {
-    const obs = [makeObs({ identityConfidence: "none" }), makeObs({ identityConfidence: "derived_ambiguous", derivedMatchKey: "usdc:usdt" })];
-    const { collapsed, duplicateGroups } = collapseDuplicateObservations(obs);
-    expect(collapsed).toHaveLength(2);
-    expect(duplicateGroups).toBe(0);
+    const { collapsed, duplicateGroups } = collapseDuplicateObservations([
+      makeObs({ identityConfidence: "none" }), makeObs({ identityConfidence: "derived_ambiguous", derivedMatchKey: "usdc:usdt" }),
+    ]);
+    expect([collapsed.length, duplicateGroups]).toEqual([2, 0]);
   });
 });
 
 describe("buildDexPriceObservationsFromRetainedPools", () => {
-  const build = (pools: PoolEntry[], evidence?: DexPriceObs[], id = "test-dollar") => buildDexPriceObservationsFromRetainedPools(
-    new Map([[id, pools]]), evidence && new Map([[id, evidence]]),
-  );
+  const build = (pools: PoolEntry[], evidence?: DexPriceObs[], id = "test-dollar") => buildDexPriceObservationsFromRetainedPools(new Map([[id, pools]]), evidence && new Map([[id, evidence]]));
   it("joins exact direct evidence to an unpriced retained primary pool", () => {
     const pool = makePool({ poolId: "ethereum:0xtest", project: "balancer", tvlUsd: 52_000, price: undefined, source: "dl" });
-    const result = build([pool], [makeObs({
-      price: 0.919816, tvl: 53_000, chain: "ethereum", protocol: "balancer", poolKey: "ethereum:0xtest",
-      identityConfidence: "exact", sourceFamily: "direct_api",
-    })]);
-    expect(result.get("test-dollar")).toEqual([
-      expect.objectContaining({ price: 0.919816, tvl: 52_000, poolKey: "ethereum:0xtest", sourceFamily: "direct_api" }),
-    ]);
+    expect(build([pool], [makeObs({ price: 0.919816, tvl: 53_000, chain: "ethereum", protocol: "balancer", poolKey: "ethereum:0xtest", identityConfidence: "exact", sourceFamily: "direct_api" })]).get("test-dollar"))
+      .toEqual([expect.objectContaining({ price: 0.919816, tvl: 52_000, poolKey: "ethereum:0xtest", sourceFamily: "direct_api" })]);
   });
 
   it("does not join derived, mismatched, or sub-threshold evidence", () => {
     const pool = makePool({ poolId: "ethereum:0xretained", tvlUsd: 52_000, price: undefined });
-    const result = build([pool], [
+    expect(build([pool], [
       makeObs({ poolKey: "ethereum:0xretained", identityConfidence: "derived_unique" }),
       makeObs({ poolKey: "ethereum:0xother", identityConfidence: "exact" }),
       makeObs({ poolKey: "ethereum:0xretained", identityConfidence: "exact", tvl: 49_999 }),
-    ]);
-    expect(result.has("test-dollar")).toBe(false);
+    ]).has("test-dollar")).toBe(false);
   });
 
   it("does not join exact evidence from non-direct sources", () => {
     const pool = makePool({ poolId: "ethereum:0xretained", tvlUsd: 52_000, price: undefined });
-    const result = build([pool], [makeObs({
-      poolKey: "ethereum:0xretained", identityConfidence: "exact", sourceFamily: "dexscreener",
-    })], "usp-pareto-credit");
-    expect(result.has("usp-pareto-credit")).toBe(false);
+    expect(build([pool], [makeObs({ poolKey: "ethereum:0xretained", identityConfidence: "exact", sourceFamily: "dexscreener" })], "usp-pareto-credit").has("usp-pareto-credit")).toBe(false);
   });
 
   it("attributes a cross-source price to the family that observed it with capped TVL weight", () => {
-    const hybrid = makePool({
-      poolId: "ethereum:0xhybrid", project: "uniswap-v3", tvlUsd: 200_000, price: 0.998, source: "dl",
-      priceSource: "cg_onchain", priceEvidenceTvlUsd: 100_000, priceObservedAt: 1_000,
-    });
+    const hybrid = makePool({ poolId: "ethereum:0xhybrid", project: "uniswap-v3", tvlUsd: 200_000, price: 0.998, source: "dl", priceSource: "cg_onchain", priceEvidenceTvlUsd: 100_000, priceObservedAt: 1_000 });
     const sameSource = makePool({ poolId: "ethereum:0xsame", project: "curve", tvlUsd: 80_000, price: 0.999, source: "cg_onchain" });
-    const result = build([hybrid, sameSource]);
-    expect(result.get("test-dollar")).toEqual([
-      // Weight follows the price row's own $100K claim, not the DL row's $200K.
+    expect(build([hybrid, sameSource]).get("test-dollar")).toEqual([
       expect.objectContaining({ price: 0.998, observedAt: 1_000, tvl: 100_000, sourceFamily: "cg_onchain" }),
       expect.objectContaining({ price: 0.999, tvl: 80_000, sourceFamily: "cg_onchain" }),
     ]);
@@ -605,46 +549,15 @@ describe("quarantineProtocolTvlOutliers", () => {
 
 describe("filterRetainedPools", () => {
   it.each([
-    {
-      label: "drops large direct pools when zero volume is explicitly unmeasured",
-      pool: makePool({
-        poolId: "base:0xslipstream",
-        project: "aerodrome-slipstream",
-        chain: "Base",
-        tvlUsd: 150_000_000,
-        volumeUsd1d: 0,
-        source: "direct_api",
-        extra: { measurement: { tvlMeasured: true, volumeMeasured: false } },
-      }),
-    },
-    {
-      label: "still drops large pools with measured low volume",
-      pool: makePool({
-        poolId: "ethereum:0xmeasured",
-        tvlUsd: 150_000_000,
-        volumeUsd1d: 0,
-        extra: { measurement: { tvlMeasured: true, volumeMeasured: true } },
-      }),
-    },
-  ])("$label", ({ pool }) => {
-    expect(filterRetainedPools([pool])).toHaveLength(0);
-  });
+    ["drops large direct pools when zero volume is explicitly unmeasured", makePool({ poolId: "base:0xslipstream", project: "aerodrome-slipstream", chain: "Base", tvlUsd: 150_000_000, volumeUsd1d: 0, source: "direct_api", extra: { measurement: { tvlMeasured: true, volumeMeasured: false } } })],
+    ["still drops large pools with measured low volume", makePool({ poolId: "ethereum:0xmeasured", tvlUsd: 150_000_000, volumeUsd1d: 0, extra: { measurement: { tvlMeasured: true, volumeMeasured: true } } })],
+  ])("%s", (_label, p) => { expect(filterRetainedPools([p])).toHaveLength(0); });
 
   describe("dead-pool floor (v6.92)", () => {
-    const NOW = 1_800_000_000;
-    const clock = { asOfSec: NOW, maxObservationAgeSec: DEX_VOLUME_OBSERVATION_MAX_AGE_SEC };
-    const pool = (
-      poolId: string,
-      tvlUsd: number,
-      reading: { volume24hUsd: number | null; ageSec?: number; signed?: boolean },
-    ) => {
-      const entry = makePool({ poolId, tvlUsd, volumeUsd1d: reading.volume24hUsd });
-      entry.volumeReading = {
-        volume24hUsd: reading.volume24hUsd,
-        volume7dUsd: null,
-        observedAtSec: NOW - (reading.ageSec ?? 3_600),
-        ...(reading.signed ? { deadPoolSignature: true as const } : {}),
-      };
+    const NOW = 1_800_000_000, clock = { asOfSec: NOW, maxObservationAgeSec: DEX_VOLUME_OBSERVATION_MAX_AGE_SEC };
+    const pool = (poolId: string, tvlUsd: number, r: { volume24hUsd: number | null; ageSec?: number; signed?: boolean }) => {
+      const entry = makePool({ poolId, tvlUsd, volumeUsd1d: r.volume24hUsd });
+      entry.volumeReading = { volume24hUsd: r.volume24hUsd, volume7dUsd: null, observedAtSec: NOW - (r.ageSec ?? 3_600), ...(r.signed ? { deadPoolSignature: true as const } : {}) };
       return entry;
     };
 
@@ -653,81 +566,46 @@ describe("filterRetainedPools", () => {
         pool("ethereum:0xat", DEX_DEAD_POOL_TVL_MIN_USD, { volume24hUsd: 0, signed: true }),
         pool("ethereum:0xabove", 23_667_525, { volume24hUsd: 0, signed: true }),
         pool("ethereum:0xbelow", DEX_DEAD_POOL_TVL_MIN_USD - 0.01, { volume24hUsd: 0, signed: true }),
-        // Measured zero without the signature: unverified provider zero or tracked counter-token.
         pool("ethereum:0xunsigned", 5_000_000, { volume24hUsd: 0 }),
-        // Unknown volume is never a zero, signature or not.
         pool("ethereum:0xmissing", 5_000_000, { volume24hUsd: null, signed: true }),
-        // A signed zero older than the admission window is stale, not measured.
         pool("ethereum:0xstale", 5_000_000, { volume24hUsd: 0, ageSec: DEX_VOLUME_OBSERVATION_MAX_AGE_SEC + 1, signed: true }),
         pool("ethereum:0xtraded", 5_000_000, { volume24hUsd: 12, signed: true }),
       ];
       applyPoolVolumeEligibility(pools, clock);
       const tally = { poolCount: 0, tvlUsd: 0 };
-      const retained = filterRetainedPools(pools, undefined, tally);
-
-      expect(retained.map((entry) => entry.poolId)).toEqual([
-        "ethereum:0xbelow",
-        "ethereum:0xunsigned",
-        "ethereum:0xmissing",
-        "ethereum:0xstale",
-        "ethereum:0xtraded",
-      ]);
+      expect(filterRetainedPools(pools, undefined, tally).map((e) => e.poolId)).toEqual(["ethereum:0xbelow", "ethereum:0xunsigned", "ethereum:0xmissing", "ethereum:0xstale", "ethereum:0xtraded"]);
       expect(tally).toEqual({ poolCount: 2, tvlUsd: DEX_DEAD_POOL_TVL_MIN_USD + 23_667_525 });
     });
 
     it("leaves a signed zero above $100M to the large-pool floor", () => {
-      const counters = initLiquidityFallbackCounters();
-      const tally = { poolCount: 0, tvlUsd: 0 };
+      const counters = initLiquidityFallbackCounters(), tally = { poolCount: 0, tvlUsd: 0 };
       const pools = [pool("polygon:0xubs", 100_337_203, { volume24hUsd: 0, signed: true })];
       applyPoolVolumeEligibility(pools, clock);
-
       expect(filterRetainedPools(pools, counters, tally)).toHaveLength(0);
-      expect(counters.retainedExclusionLargePoolLowVolume).toBe(1);
-      expect(tally.poolCount).toBe(0);
+      expect([counters.retainedExclusionLargePoolLowVolume, tally.poolCount]).toEqual([1, 0]);
     });
   });
 });
 
 describe("DEC-19 retained pool volume", () => {
-  const NOW = 1_800_000_000;
-  const clock = { asOfSec: NOW, maxObservationAgeSec: DEX_VOLUME_OBSERVATION_MAX_AGE_SEC };
+  const NOW = 1_800_000_000, clock = { asOfSec: NOW, maxObservationAgeSec: DEX_VOLUME_OBSERVATION_MAX_AGE_SEC };
   const pool = (volume24hUsd: number | null, ageSec: number | null, tvlUsd = 1_000) => ({
-    reading: { volume24hUsd, volume7dUsd: null, observedAtSec: ageSec == null ? null : NOW - ageSec },
-    tvlUsd,
+    reading: { volume24hUsd, volume7dUsd: null, observedAtSec: ageSec == null ? null : NOW - ageSec }, tvlUsd,
   });
 
   it("admits a reading exactly 72h old and excludes one a second older", () => {
-    const summary = summarizeRetainedPoolVolume(
-      [pool(100, 0), pool(50, 72 * 3600, 3_000), pool(1_000, 72 * 3600 + 1, 4_000), pool(50_000, 180 * 3600, 2_000)],
-      clock,
-    );
+    const summary = summarizeRetainedPoolVolume([pool(100, 0), pool(50, 72 * 3600, 3_000), pool(1_000, 72 * 3600 + 1, 4_000), pool(50_000, 180 * 3600, 2_000)], clock);
     expect(summary.totalVolume24hUsd).toBeNull();
-    expect(summary.volumeAvailability["24h"]).toMatchObject({
-      completeness: "partial",
-      reason: "pool-observations-stale",
-      partialGrossUsd: 150,
-      measuredPoolCount: 2,
-      stalePoolCount: 2,
-      maxObservationAgeSec: 72 * 3600,
-      admittedTvlUsd: 4_000,
-      retainedTvlUsd: 10_000,
-      volumeCoverage: 0.4,
-    });
+    expect(summary.volumeAvailability["24h"]).toMatchObject({ completeness: "partial", reason: "pool-observations-stale", partialGrossUsd: 150, measuredPoolCount: 2, stalePoolCount: 2, maxObservationAgeSec: 72 * 3600, admittedTvlUsd: 4_000, retainedTvlUsd: 10_000, volumeCoverage: 0.4 });
   });
 
   it("keeps a complete measured zero at full coverage and nulls all-missing and mixed windows", () => {
     const zero = summarizeRetainedPoolVolume([pool(0, 60), pool(0, 0)], clock);
-    expect(zero.totalVolume24hUsd).toBe(0);
-    expect(zero.volumeAvailability["24h"]).toMatchObject({ completeness: "complete", volumeCoverage: 1 });
+    expect([zero.totalVolume24hUsd, zero.volumeAvailability["24h"]]).toEqual([0, expect.objectContaining({ completeness: "complete", volumeCoverage: 1 })]);
     const missing = summarizeRetainedPoolVolume([pool(null, 0), { reading: undefined, tvlUsd: 500 }], clock);
-    expect(missing.totalVolume24hUsd).toBeNull();
-    expect(missing.volumeAvailability["24h"]).toMatchObject({ completeness: "missing", volumeCoverage: 0 });
-    const mixed = summarizeRetainedPoolVolume([pool(10, 0), pool(null, 0), pool(5, 200 * 3600)], clock);
-    expect(mixed.volumeAvailability["24h"]).toMatchObject({
-      completeness: "partial",
-      reason: "pool-observations-missing-and-stale",
-      partialGrossUsd: 10,
-    });
+    expect([missing.totalVolume24hUsd, missing.volumeAvailability["24h"]]).toEqual([null, expect.objectContaining({ completeness: "missing", volumeCoverage: 0 })]);
+    expect(summarizeRetainedPoolVolume([pool(10, 0), pool(null, 0), pool(5, 200 * 3600)], clock).volumeAvailability["24h"])
+      .toMatchObject({ completeness: "partial", reason: "pool-observations-missing-and-stale", partialGrossUsd: 10 });
   });
 
   it("publishes only admitted pool volume and never a decayed or aged value", () => {
@@ -737,65 +615,41 @@ describe("DEC-19 retained pool volume", () => {
     const admitted = makePool({ poolId: "ethereum:0xadmitted", volumeUsd1d: 7 });
     admitted.volumeReading = pool(7, 72 * 3600).reading;
     applyPoolVolumeEligibility([aged, admitted], clock);
-    expect(aged.volumeUsd1d).toBeNull();
-    expect(aged.volumeObservation).toEqual({ status: "stale", observedAtSec: NOW - 180 * 3600 });
-    expect(aged.extra?.measurement?.volumeMeasured).toBe(false);
-    expect(admitted.volumeUsd1d).toBe(7);
-    expect(admitted.volumeObservation).toEqual({ status: "measured", observedAtSec: NOW - 72 * 3600 });
+    expect([aged.volumeUsd1d, aged.volumeObservation, aged.extra?.measurement?.volumeMeasured]).toEqual([null, { status: "stale", observedAtSec: NOW - 180 * 3600 }, false]);
+    expect([admitted.volumeUsd1d, admitted.volumeObservation]).toEqual([7, { status: "measured", observedAtSec: NOW - 72 * 3600 }]);
   });
 });
 
 describe("accumulateGlobalAggregate", () => {
+  const mkState = () => ({ seen: new Map<string, GlobalPoolAggregateEntry>(), protocols: {} as Record<string, number>, chainTvl: {} as Record<string, number>, chains: new Set<string>() });
+
   it("scopes physical and provider IDs to their chain while deduping proven cross-source attributions", () => {
-    const seen = new Map<string, GlobalPoolAggregateEntry>();
-    const protocols: Record<string, number> = {};
-    const chainTvl: Record<string, number> = {};
-    const chains = new Set<string>();
-    const address = "0xabc0000000000000000000000000000000000000";
+    const { seen, protocols, chainTvl, chains } = mkState(), addr = "0xabc0000000000000000000000000000000000000";
     const pools = [
-      makePool({ poolId: address, chain: "Ethereum", source: "dl", tvlUsd: 100_000 }),
-      makePool({ poolId: `ethereum:${address}`, chain: "ethereum", source: "direct_api", tvlUsd: 100_000 }),
-      makePool({ poolId: address, chain: "base", tvlUsd: 200_000 }),
+      makePool({ poolId: addr, chain: "Ethereum", source: "dl", tvlUsd: 100_000 }),
+      makePool({ poolId: `ethereum:${addr}`, chain: "ethereum", source: "direct_api", tvlUsd: 100_000 }),
+      makePool({ poolId: addr, chain: "base", tvlUsd: 200_000 }),
       makePool({ poolId: "ethereum:defillama:uuid", chain: "ethereum", tvlUsd: 50_000 }),
       makePool({ poolId: "base:defillama:uuid", chain: "base", tvlUsd: 75_000 }),
     ];
-    const result = accumulateGlobalAggregate(pools, protocols, chainTvl, chains, seen);
-    expect(result).toEqual({ totalTvl: 425_000, poolCount: 4 });
+    expect(accumulateGlobalAggregate(pools, protocols, chainTvl, chains, seen)).toEqual({ totalTvl: 425_000, poolCount: 4 });
     expect(chainTvl).toEqual({ ethereum: 150_000, base: 275_000 });
   });
 
   it("dedupes the same poolId across stablecoins", () => {
-    const seenTvl = new Map<string, GlobalPoolAggregateEntry>();
-    const protoTvl: Record<string, number> = {};
-    const chainTvl: Record<string, number> = {};
-    const chains = new Set<string>();
-
-    const pool = makePool({});
-
-    const a = accumulateGlobalAggregate([pool], protoTvl, chainTvl, chains, seenTvl);
-    const b = accumulateGlobalAggregate([pool], protoTvl, chainTvl, chains, seenTvl);
-
-    expect(a.totalTvl + b.totalTvl).toBe(5_000_000);
-    expect(a.poolCount + b.poolCount).toBe(1);
+    const { seen, protocols, chainTvl, chains } = mkState(), p = makePool({});
+    const a = accumulateGlobalAggregate([p], protocols, chainTvl, chains, seen), b = accumulateGlobalAggregate([p], protocols, chainTvl, chains, seen);
+    expect([a.totalTvl + b.totalTvl, a.poolCount + b.poolCount]).toEqual([5_000_000, 1]);
   });
 
   it("lets the higher-TVL occurrence own the deduped pool, including its volume reading", () => {
-    const seenTvl = new Map<string, GlobalPoolAggregateEntry>();
-    const protoTvl: Record<string, number> = {};
-    const chainTvl: Record<string, number> = {};
-    const chains = new Set<string>();
-    const lower = makePool({ chain: "ethereum", tvlUsd: 4_500_000 });
+    const { seen, protocols, chainTvl, chains } = mkState();
+    const lower = makePool({ chain: "ethereum", tvlUsd: 4_500_000 }), higher = makePool({ chain: "ethereum", tvlUsd: 5_000_000 });
     lower.volumeReading = { volume24hUsd: 900_000, volume7dUsd: null, observedAtSec: 1 };
-    const higher = makePool({ chain: "ethereum", tvlUsd: 5_000_000 });
     higher.volumeReading = { volume24hUsd: 1_000_000, volume7dUsd: 7_000_000, observedAtSec: 2 };
-
-    const a = accumulateGlobalAggregate([lower], protoTvl, chainTvl, chains, seenTvl);
-    const b = accumulateGlobalAggregate([higher], protoTvl, chainTvl, chains, seenTvl);
-
-    expect(a.totalTvl + b.totalTvl).toBe(5_000_000);
-    expect(protoTvl["balancer"]).toBe(5_000_000);
-    expect(chainTvl["ethereum"]).toBe(5_000_000);
-    expect(seenTvl.get("ethereum:0xabc")).toMatchObject({ tvl: 5_000_000, reading: higher.volumeReading });
+    const a = accumulateGlobalAggregate([lower], protocols, chainTvl, chains, seen), b = accumulateGlobalAggregate([higher], protocols, chainTvl, chains, seen);
+    expect([a.totalTvl + b.totalTvl, protocols["balancer"], chainTvl["ethereum"]]).toEqual([5_000_000, 5_000_000, 5_000_000]);
+    expect(seen.get("ethereum:0xabc")).toMatchObject({ tvl: 5_000_000, reading: higher.volumeReading });
   });
 
   it.each([
@@ -804,26 +658,14 @@ describe("accumulateGlobalAggregate", () => {
     { baseChain: "base", baseTvlUsd: 20_000_000, overlapTvl: 0 },
     { baseChain: null, baseTvlUsd: 0, overlapTvl: 0 },
   ])("nets $overlapTvl from repeated metapool attributions with base $baseChain TVL $baseTvlUsd", ({ baseChain, baseTvlUsd, overlapTvl }) => {
-    const seen = new Map<string, GlobalPoolAggregateEntry>();
-    const protocols: Record<string, number> = {};
-    const chainTvl: Record<string, number> = {};
-    const chains = new Set<string>();
-    const baseAddress = "0xbebc44782c7db0a1a60cb6fe97d0b483032ff1c7";
-    const metapool = {
-      ...makePool({ chain: "ethereum", project: "curve", poolId: "0xed279fdd11ca84beef15af5d39bb4d4bee23f0ca", tvlUsd: 12_900_000 }),
-      curveBasePoolOverlap: { basePoolKey: `ethereum:${baseAddress}`, lpLegTvlUsd: 8_600_000 },
-    };
+    const { seen, protocols, chainTvl, chains } = mkState(), baseAddress = "0xbebc44782c7db0a1a60cb6fe97d0b483032ff1c7";
+    const metapool = { ...makePool({ chain: "ethereum", project: "curve", poolId: "0xed279fdd11ca84beef15af5d39bb4d4bee23f0ca", tvlUsd: 12_900_000 }), curveBasePoolOverlap: { basePoolKey: `ethereum:${baseAddress}`, lpLegTvlUsd: 8_600_000 } };
     const base = baseChain ? [makePool({ chain: baseChain, project: "curve", poolId: baseAddress, tvlUsd: baseTvlUsd })] : [];
-    const metaDelta = accumulateGlobalAggregate([metapool], protocols, chainTvl, chains, seen);
-    const laterDelta = accumulateGlobalAggregate([...base, metapool], protocols, chainTvl, chains, seen);
+    const metaDelta = accumulateGlobalAggregate([metapool], protocols, chainTvl, chains, seen), laterDelta = accumulateGlobalAggregate([...base, metapool], protocols, chainTvl, chains, seen);
     expect(metaDelta.poolCount + laterDelta.poolCount).toBe(1 + base.length);
-    const deduction = netGlobalCurveBaseLpOverlap(seen, protocols, chainTvl);
-    const totalTvl = 12_900_000 + baseTvlUsd - overlapTvl;
-    expect(metaDelta.totalTvl + laterDelta.totalTvl - deduction).toBe(totalTvl);
-    expect(protocols.curve).toBe(totalTvl);
-    expect(chainTvl.ethereum).toBe(totalTvl - (baseChain === "base" ? baseTvlUsd : 0));
-    expect(seen.get(`ethereum:${metapool.poolId}`)?.tvl).toBe(12_900_000 - overlapTvl);
-    expect(metapool.tvlUsd).toBe(12_900_000);
+    const deduction = netGlobalCurveBaseLpOverlap(seen, protocols, chainTvl), totalTvl = 12_900_000 + baseTvlUsd - overlapTvl;
+    expect([metaDelta.totalTvl + laterDelta.totalTvl - deduction, protocols.curve, chainTvl.ethereum, seen.get(`ethereum:${metapool.poolId}`)?.tvl, metapool.tvlUsd])
+      .toEqual([totalTvl, totalTvl, totalTvl - (baseChain === "base" ? baseTvlUsd : 0), 12_900_000 - overlapTvl, 12_900_000]);
   });
 
   it("classifies every lineage gap reason cleanly", () => {

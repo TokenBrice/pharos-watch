@@ -743,7 +743,7 @@ async function enrichChain(input: {
       const states = new Map<CurveRateProbe, CurveRatePoolState | DexExecutionCapabilityGate["reason"]>();
       for (let start = 0; start < input.probes.length; start += MAX_PROBES_PER_MULTICALL) {
         throwIfAborted(input.signal);
-        if (Date.now() >= input.deadlineMs) return { ok: false, reason: "transport-unavailable" };
+        if (Date.now() >= input.deadlineMs) return { ok: false, reason: "budget-deferred" };
         const probes = input.probes.slice(start, start + MAX_PROBES_PER_MULTICALL);
         const results = await input.dependencies.fetchMulticall(
           input.chain,
@@ -751,7 +751,7 @@ async function enrichChain(input: {
           blockNumber,
           captureRpcOptions,
         );
-        if (!results) return { ok: false, reason: "transport-unavailable" };
+        if (!results) return { ok: false, reason: Date.now() >= input.deadlineMs ? "budget-deferred" : "transport-unavailable" };
         const byLabel = mapEvmCaptureResults(results);
         for (let batchIndex = 0; batchIndex < probes.length; batchIndex++) {
           const probe = probes[batchIndex]!;
@@ -956,9 +956,13 @@ export async function enrichCurveStableswapRateInputExecutionModels(input: {
   const resolveNowSec = input.getNowSec ?? (input.nowSec !== undefined ? () => input.nowSec! : () => Math.floor(Date.now() / 1000));
   const nowMs = Date.now();
   const deadlineMs = nowMs + (input.deadline?.childCeilingMs(CURVE_STABLESWAP_RATE_MAX_WALL_MS, nowMs) ?? CURVE_STABLESWAP_RATE_MAX_WALL_MS);
-  for (const [chain, probes] of probesByChain) {
+  const chains = [...probesByChain.keys()].sort();
+  const startIndex = chains.length > 1 ? Math.abs(Math.floor(resolveNowSec() / 3600)) % chains.length : 0;
+  const orderedChains = startIndex === 0 ? chains : [...chains.slice(startIndex), ...chains.slice(0, startIndex)];
+  for (const chain of orderedChains) {
+    const probes = probesByChain.get(chain)!;
     if (Date.now() >= deadlineMs) {
-      for (const probe of probes.values()) clearProbe(probe, "transport-unavailable");
+      for (const probe of probes.values()) clearProbe(probe, "budget-deferred");
       continue;
     }
     try {

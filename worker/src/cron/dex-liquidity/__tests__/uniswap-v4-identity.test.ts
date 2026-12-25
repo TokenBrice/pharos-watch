@@ -282,47 +282,37 @@ describe("retained V4 target recovery", () => {
     const r3 = makePair();
     await enrich({ ...r3.f.input, db });
     expect([r3.order, !!r3.f.pool.extra?.measuredExecutionTarget]).toEqual([[POOL_ID], true]);
-  });
 
-  it("pre-screens uncached pools to skip zero-liquidity eth_getLogs and batches cached hook-free reads", async () => {
-    const { db } = fixtures.open();
-    const keys: InitializePoolKey[] = [5, 10, 50, 100].map((feePips) => ({ ...KEY, feePips }));
-    const ids = keys.map(computeUniswapV4PoolId);
-    const makeMulti = () => {
+    const keys: InitializePoolKey[] = [5, 10, 50, 100].map((feePips) => ({ ...KEY, feePips })), ids = keys.map(computeUniswapV4PoolId);
+    const makeMulti = (subset = ids) => {
       const f = fixture();
-      const pools = ids.map((id, i) => ({ ...f.pool, poolId: `ethereum:${id}`, tvlUsd: 4e6 - i * 1e5, extra: { measurement: { ...f.pool.extra!.measurement! } } }));
+      const pools = subset.map((id, i) => ({ ...f.pool, poolId: `ethereum:${id}`, tvlUsd: 4e6 - i * 1e5, extra: { measurement: { ...f.pool.extra!.measurement! } } }));
       f.input.metrics.get("usdc-circle")!.pools = pools;
-      f.d.rpcBatch.mockImplementation(async (_c, calls) => {
-        const id = calls[0].params[0].topics[1];
-        const idx = ids.indexOf(id);
-        return [[initializeLog("ethereum", keys[idx]!)]];
+      f.d.rpcBatch.mockImplementation(async (_c, calls) => [[initializeLog("ethereum", keys[ids.indexOf(calls[0].params[0].topics[1])]!)]]);
+      let single = 0;
+      f.d.multicall.mockImplementation(async (_c, calls: { label: string }[]) => {
+        const fbFee = calls[0]?.label === "slot0" ? keys[single++]!.feePips : null;
+        return calls.map(({ label: l }) => {
+          const m = /^(?:pre|p)(\d+)-/.exec(l), i = m ? +m[1]! : 0, live = !m || !l.startsWith("pre") || i < 2;
+          if (l.endsWith("slot0")) return { label: l, success: true, returnData: enc(STATE_ABI, "getSlot0", [live ? 2n ** 96n : 0n, 0, 0, fbFee ?? keys[i]!.feePips]) };
+          if (l.endsWith("liquidity")) return { label: l, success: true, returnData: enc(STATE_ABI, "getLiquidity", live ? 10_000_000_000n : 0n) };
+          if (l.includes("dec")) return { label: l, success: true, returnData: enc(TOKEN_ABI, "decimals", 6) };
+          return { label: l, success: true, returnData: enc(TOKEN_ABI, "symbol", l.includes(TOKEN0) || l.endsWith("0") ? "USDC" : "USDT") };
+        });
       });
-      f.d.multicall.mockImplementation(async (_c, calls) => calls.map((call: { label: string }) => {
-        if (call.label.startsWith("pre")) {
-          const idx = Number(call.label.slice(3, call.label.indexOf("-")));
-          // Only pools 0 and 1 have active liquidity; pools 2 and 3 are empty.
-          if (call.label.endsWith("-slot0")) return { label: call.label, success: true, returnData: enc(STATE_ABI, "getSlot0", [idx < 2 ? 2n ** 96n : 0n, 0, 0, keys[idx]!.feePips]) };
-          return { label: call.label, success: true, returnData: enc(STATE_ABI, "getLiquidity", idx < 2 ? 10_000_000_000n : 0n) };
-        }
-        if (call.label.startsWith("p")) {
-          const idx = Number(call.label.slice(1, call.label.indexOf("-")));
-          if (call.label.endsWith("-slot0")) return { label: call.label, success: true, returnData: enc(STATE_ABI, "getSlot0", [2n ** 96n, 0, 0, keys[idx]!.feePips]) };
-          return { label: call.label, success: true, returnData: enc(STATE_ABI, "getLiquidity", 10_000_000_000n) };
-        }
-        if (call.label.includes("dec")) return { label: call.label, success: true, returnData: enc(TOKEN_ABI, "decimals", 6) };
-        return { label: call.label, success: true, returnData: enc(TOKEN_ABI, "symbol", call.label.includes(TOKEN0) || call.label.endsWith("0") ? "USDC" : "USDT") };
-      }));
-      return { f, pools };
+      return f;
     };
-    // Run 1: pre-screen eliminates empty pools 2 & 3 so eth_getLogs runs only for pools 0 & 1.
-    const r1 = makeMulti();
-    expect(await enrich({ ...r1.f.input, db })).toMatchObject([{ enriched: 2, dropReasons: { "initialize-or-state-unresolved": 2 } }]);
-    expect(r1.f.d.rpcBatch).toHaveBeenCalledTimes(2);
-    // Run 2: cached pools 0 & 1 share ONE batched Multicall3; uncached pools 2 & 3 (<4) fall through.
-    const r2 = makeMulti();
-    r2.f.input.metrics.get("usdc-circle")!.pools = r2.pools.slice(0, 2);
-    expect(await enrich({ ...r2.f.input, db })).toMatchObject([{ enriched: 2, dropReasons: {} }]);
-    expect([r2.f.d.rpcBatch.mock.calls.length, r2.f.d.multicall.mock.calls.length]).toEqual([0, 1]);
+    // Pre-screen skips eth_getLogs for empty pools 2 & 3; cached pools 0 & 1 share 1 Multicall3, falling back per-pool on null.
+    const db2 = fixtures.open().db, m1 = makeMulti();
+    expect(await enrich({ ...m1.input, db: db2 })).toMatchObject([{ enriched: 2, dropReasons: { "initialize-or-state-unresolved": 2 } }]);
+    expect(m1.d.rpcBatch).toHaveBeenCalledTimes(2);
+    const m2 = makeMulti(ids.slice(0, 2));
+    expect(await enrich({ ...m2.input, db: db2 })).toMatchObject([{ enriched: 2, dropReasons: {} }]);
+    expect([m2.d.rpcBatch.mock.calls.length, m2.d.multicall.mock.calls.length]).toEqual([0, 1]);
+    const m3 = makeMulti(ids.slice(0, 2));
+    m3.d.multicall.mockResolvedValueOnce(null);
+    expect(await enrich({ ...m3.input, db: db2 })).toMatchObject([{ enriched: 2, dropReasons: {} }]);
+    expect([m3.d.rpcBatch.mock.calls.length, m3.d.multicall.mock.calls.length]).toEqual([0, 3]);
   });
 });
 

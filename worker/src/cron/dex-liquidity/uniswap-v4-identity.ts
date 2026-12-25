@@ -534,6 +534,23 @@ export async function enrichUniswapV4ExecutionTargets(input: {
       const cachedProbes = chainProbes.filter((probe) => probe.cachedKey != null);
       const uncachedProbes = chainProbes.filter((probe) => probe.cachedKey == null);
       const tokenMetaCache = new Map<string, { decimals: number; symbol: string }>();
+      const readCachedProbesIndividually = async (probesToRead: readonly PoolProbe[]) => {
+        for (const probe of probesToRead) {
+          if (budget.stopReason || identityStopReason) break;
+          if (Date.now() >= identityDeadlineMs) { identityStopReason = "runtime-deadline-exceeded"; break; }
+          const candidate = await readUniswapV4ExecutionCandidate({
+            deployment: probe.deployment, poolId: probe.poolId, retainedTvlUsd: probe.tvlUsd,
+            blockNumber: header.number, rpcOptions: identityRpcOptions, cachedKey: probe.cachedKey,
+            dependencies: deps,
+          });
+          if (Date.now() >= identityDeadlineMs) identityStopReason = "runtime-deadline-exceeded";
+          if (budget.stopReason || identityStopReason) break;
+          if (candidate) {
+            for (const token of candidate.tokens) tokenMetaCache.set(token.address, { decimals: token.decimals, symbol: token.symbol });
+          }
+          recordProbeCandidate(probe, candidate);
+        }
+      };
 
       // Batch cached hook-free pools (up to 10 per Multicall3, deduplicating token
       // decimals/symbol) so 40-80 repeat pools take ~5-8 RPCs instead of 40-80.
@@ -542,18 +559,7 @@ export async function enrichUniswapV4ExecutionTargets(input: {
         if (Date.now() >= identityDeadlineMs) { identityStopReason = "runtime-deadline-exceeded"; break; }
         const batch = cachedProbes.slice(start, start + V4_CACHED_STATE_BATCH_SIZE);
         if (batch.length === 1) {
-          const probe = batch[0]!;
-          const candidate = await readUniswapV4ExecutionCandidate({
-            deployment: probe.deployment, poolId: probe.poolId, retainedTvlUsd: probe.tvlUsd,
-            blockNumber: header.number, rpcOptions: identityRpcOptions, cachedKey: probe.cachedKey,
-            dependencies: deps,
-          });
-          if (Date.now() >= identityDeadlineMs) identityStopReason = "runtime-deadline-exceeded";
-          if (identityStopReason) break;
-          if (candidate) {
-            for (const token of candidate.tokens) tokenMetaCache.set(token.address, { decimals: token.decimals, symbol: token.symbol });
-          }
-          recordProbeCandidate(probe, candidate);
+          await readCachedProbesIndividually(batch);
           continue;
         }
         const deployment = batch[0]!.deployment;
@@ -575,11 +581,16 @@ export async function enrichUniswapV4ExecutionTargets(input: {
             { label: `t-sym-${currency}`, target: currency, callData: encodeFunctionData({ abi: TOKEN_ABI, functionName: "symbol" }), allowFailure: true },
           );
         }
-        const results = await deps.multicall(chain, calls, header.number, identityRpcOptions);
+        let results: Awaited<ReturnType<Dependencies["multicall"]>> = null;
+        try {
+          results = await deps.multicall(chain, calls, header.number, identityRpcOptions);
+        } catch (error) {
+          rethrowIfAborted(error, input.signal);
+        }
         if (Date.now() >= identityDeadlineMs) identityStopReason = "runtime-deadline-exceeded";
-        if (identityStopReason) break;
+        if (budget.stopReason || identityStopReason) break;
         if (!results || results.length !== calls.length) {
-          for (const probe of batch) recordProbeCandidate(probe, null);
+          await readCachedProbesIndividually(batch);
           continue;
         }
         const byLabel = new Map(results.map((row) => [row.label, row]));

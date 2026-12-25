@@ -94,7 +94,6 @@ interface Probe {
   poolReadAt: number;
   /** 0: a coin's best-supported pool (when 0 fresh protocols). 1: its best pool on a 2nd protocol. 2+: everything else. */
   rank: number;
-  priority: boolean;
   stale: boolean;
   support: number;
   entries: ProbeEntry[];
@@ -259,7 +258,6 @@ export async function refreshPoolPrices(input: RefreshGraph & {
   deadline?: SlotDeadline;
   readinessDeadlineMs?: number;
   reserveTempoBudget?: boolean;
-  priorityCoinIds?: ReadonlySet<string>;
   maxTradeRequests?: number;
 }) {
   const startedAtMs = Date.now();
@@ -317,7 +315,6 @@ export async function refreshPoolPrices(input: RefreshGraph & {
   let consecutiveFailures = 0;
   let hasRecordedSuccess = false;
   let hadFailureSinceLastWrite = false;
-  let coalescedSuccesses = 0;
   function admissionFailure(): string | null {
     if (input.signal?.aborted) {
       summary.stopReason = "aborted";
@@ -350,7 +347,7 @@ export async function refreshPoolPrices(input: RefreshGraph & {
     }
     return admissionFailure();
   }
-  /** Returns false when the run aborted; otherwise persists failures immediately and coalesces consecutive successes. */
+  /** Returns false when the run aborted; otherwise persists failures and first/recovery successes immediately. */
   async function settleRead(success: boolean): Promise<boolean> {
     if (input.signal?.aborted) {
       blockedReason = "aborted";
@@ -360,7 +357,6 @@ export async function refreshPoolPrices(input: RefreshGraph & {
     if (!success) {
       consecutiveFailures++;
       hadFailureSinceLastWrite = true;
-      coalescedSuccesses = 0;
       try {
         const outcome = await recordOutcome(input.db, CIRCUIT_SOURCE.CG_ONCHAIN, false);
         summary.breakerWrites++;
@@ -381,8 +377,6 @@ export async function refreshPoolPrices(input: RefreshGraph & {
       } catch {
         blockedReason = "breaker-write-failed";
       }
-    } else {
-      coalescedSuccesses++;
     }
     return true;
   }
@@ -480,14 +474,13 @@ export async function refreshPoolPrices(input: RefreshGraph & {
           if (!reason) {
             const probe = probes.get(candidate) ?? {
               candidate, network: batch.network, tokenIds: tokenIds as string[], poolReadAt,
-              rank: Infinity, priority: false,
+              rank: Infinity,
               stale: candidate.oldestObservedAt == null || input.sourceStartedAtSec - candidate.oldestObservedAt > DEX_FRESHNESS_SEC,
               support: 0, entries: [],
             };
             const support = Math.min(contributor.pool.tvlUsd, contributor.evidence.tvl, parsed.tvlUsd);
             probe.entries.push({ contributor, side: side!, spot: price, support });
             probe.support = Math.max(probe.support, support);
-            if (input.priorityCoinIds?.has(contributor.stablecoinId)) probe.priority = true;
             probes.set(candidate, probe);
           }
         }
@@ -502,7 +495,7 @@ export async function refreshPoolPrices(input: RefreshGraph & {
   //   (unlocking 2-protocol consensus in 1 probe).
   // - Coins that already have >=2 fresh live-lane protocols this run defer to rank 3+ so they do
   //   not consume trade-probe budget ahead of coins needing 1st/2nd protocol coverage.
-  // Within rank 0 and rank 1, priority coins and stale-clock pools precede already-fresh pools,
+  // Within rank 0 and rank 1, stale-clock pools precede already-fresh pools,
   // then alternate rank 0 and rank 1 one-for-one (reserving up to half of maxTradeRequests for
   // second-protocol consensus probes).
   const byCoin = new Map<string, Array<{ probe: Probe; support: number; protocol: string }>>();
@@ -535,7 +528,6 @@ export async function refreshPoolPrices(input: RefreshGraph & {
   }
   const ordered = [...probes.values()].sort((a, b) =>
     a.rank - b.rank ||
-    Number(b.priority) - Number(a.priority) ||
     Number(b.stale) - Number(a.stale) ||
     b.support - a.support ||
     oldestFirst(a.candidate, b.candidate),
@@ -605,14 +597,6 @@ export async function refreshPoolPrices(input: RefreshGraph & {
       const reason = !result.transportOk ? transportReason : result.schemaDegraded ? "malformed-payload"
         : admitTrade(probe, entry, result.trades, nowSec);
       if (reason) unchanged(entry.contributor, reason, probe.poolReadAt);
-    }
-  }
-  if (coalescedSuccesses > 0 && !input.signal?.aborted && !blockedReason) {
-    try {
-      await recordOutcome(input.db, CIRCUIT_SOURCE.CG_ONCHAIN, true);
-      summary.breakerWrites++;
-    } catch {
-      // Non-fatal tail flush; earlier success already closed the circuit.
     }
   }
   summary.elapsedMs = Date.now() - startedAtMs;
