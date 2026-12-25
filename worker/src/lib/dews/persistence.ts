@@ -197,7 +197,7 @@ const DAILY_FOLD_SQL = `ON CONFLICT(stablecoin_id, snapshot_date) DO UPDATE SET
  * Fold one accepted generation into its UTC day. Two contracts share a row:
  *
  * - Close (`score`, `band`, `signals_json`, `observed_at`): the coin's newest accepted
- *   reading of the day. PSI replay, the digest and public history read it.
+ *   reading of the day. PSI replay and public history read it.
  * - Summary (migration 0331): peak envelope, first ALERT+ reading and the number of
  *   generations that scored the coin. It stays unknown (NULL) on rows from before 0331
  *   and on rows that an older Worker rewrote.

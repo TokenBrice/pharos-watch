@@ -387,7 +387,7 @@ describe("digest publishes unavailable inputs as unavailable", () => {
     const at = Math.floor(Date.now() / 1000) - 600;
     const ctx = makeCollectorCtx(mockD1([
       ...makePublishedDewsTables([{ stablecoin_id: "usdt-tether", score: 65, band: "ALERT", signals_json: "{}", computed_at: at }]),
-      { match: "FROM stress_signal_history WHERE snapshot_date = ?", rows: [] },
+      { match: "FROM stress_signals", rows: [] },
     ]));
     const asset = { ...ctx.stablecoinAssetById.get("usdt-tether")!, circulating };
     ctx.stablecoinAssetById.set(asset.id, asset);

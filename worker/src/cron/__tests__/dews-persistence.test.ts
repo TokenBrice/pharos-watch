@@ -14,6 +14,8 @@ import { computeLiquiditySignal, computeSupplySignal } from "../../lib/dews/sign
 import { decodeLegacyStressSignals } from "../../lib/dews/source-state/legacy-bridge";
 import { makeDewsInput } from "../../lib/__tests__/dews.test-support";
 import { projectDewsBandTransitions } from "../../lib/tape-projectors/dews";
+import { collectDewsStress } from "../daily-digest/collectors-risk";
+import type { CollectorContext } from "../daily-digest/collectors-shared";
 
 function buildDewsRow(stablecoinId: string, score = 12, band: ThreatBand = "CALM", value = 10): DewsComputedRow {
   return {
@@ -485,6 +487,32 @@ describe("persistDewsResults", () => {
     expect(sqlite.prepare("SELECT type, source_row_id FROM tape_events ORDER BY id").all()).toEqual([
       { type: "dews.escalated", source_row_id: `usdt-tether:${accepted}:WARNING` },
     ]);
+  });
+
+  it("gives each digest the published bands of 24 hours earlier, so a midday change is in exactly one", async () => {
+    const { db } = openDewsDb();
+    const eligibleIds = new Set(["usdt-tether", "usdc-circle", "dai-makerdao"]);
+    const run = (hour: number, bands: Record<string, [ThreatBand, number]>, degradedSources: string[] = []) => persistDewsResults({
+      db, results: Object.entries(bands).map(([id, [band, value]]) => buildDewsRow(id, 12, band, value)),
+      eligibleIds, degradedSources, nowSec: DAY_START + hour * 3_600,
+    });
+    const digest = async (hour: number) => (await collectDewsStress({
+      db, nowSec: DAY_START + hour * 3_600, trackedStablecoinIds: eligibleIds,
+      stablecoinAssetById: new Map([["usdt-tether", { id: "usdt-tether", symbol: "USDT" }]]),
+    } as unknown as CollectorContext)).value;
+    const calm: [ThreatBand, number] = ["CALM", 10], alert: [ThreatBand, number] = ["ALERT", 40];
+    await run(2, { "usdt-tether": calm, "usdc-circle": calm, "dai-makerdao": ["WARNING", 60] });
+    await run(8, { "usdt-tether": calm, "usdc-circle": calm });
+    await run(8.25, { "usdt-tether": ["DANGER", 90], "usdc-circle": calm }, ["dex-liquidity-freshness"]);
+    await run(12, { "usdt-tether": alert, "usdc-circle": calm });
+    await run(32, { "usdt-tether": alert, "usdc-circle": calm });
+    // The rejected reading at 8.25 and the coin that left after 2 are not part of the earlier state.
+    expect(await digest(32.5)).toMatchObject({
+      yesterdayBandCounts: { calm: 2, watch: 0, alert: 0, warning: 0, danger: 0 }, bandChangeCount: 1,
+      bandChanges: [{ symbol: "USDT", from: "CALM", to: "ALERT", driverDelta: 30 }],
+    });
+    await run(56, { "usdt-tether": alert, "usdc-circle": calm });
+    expect(await digest(56.5)).toMatchObject({ yesterdayBandCounts: { calm: 1, alert: 1 }, bandChangeCount: 0 });
   });
 
   it("closes the day on the newest accepted run, never on a rejected one", async () => {

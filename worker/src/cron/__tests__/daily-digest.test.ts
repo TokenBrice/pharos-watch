@@ -1008,7 +1008,7 @@ describe("history and DEWS collectors", () => {
   }
 
   function dewsContext(rows: ReturnType<typeof alertRow>[], history: Row[]) {
-    return ctxFor([...dewsTbl(rows), { match: "FROM stress_signal_history WHERE snapshot_date = ?", rows: history }]);
+    return ctxFor([...dewsTbl(rows), { match: "FROM stress_signals", rows: history }]);
   }
 
   it("accepts flat and wrapped DEWS signals, records malformed input, and rejects partial publication", async () => {
