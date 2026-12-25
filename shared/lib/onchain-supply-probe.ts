@@ -35,8 +35,11 @@ export interface CuratedOnchainSupplyContractConfig {
   excludedHolders?: readonly string[];
   /** Their deposits in an EVM contract that keeps its own books, read as `selector(holder)` in token units at the same block. */
   excludedDeposits?: readonly { contract: string; selector: string; holder: string }[];
-  /** Mints to and burns from this leg's `excludedHolders` also leave Mint/Burn flows. Needs its own owner ruling. */
-  excludesHolderFlows?: true;
+  /**
+   * More issuer or protocol wallets, reviewed like `excludedHolders`, through which that stock is minted or burned.
+   * Their mints and burns leave Mint/Burn flows, as those of `excludedHolders` do; their balance stays counted.
+   */
+  flowOnlyHolders?: readonly string[];
   /**
    * Some reviewed native deployments are live with zero supply. Keep this
    * opt-in so ordinary aggregate paths still fail closed on empty reads.
@@ -765,7 +768,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
         "0x5c9d6e4573fdc5262d1f398911ca59d7e7d9886e",
         "0x603921f83443dff470410eca896c43626debc090",
         "0xd1de3f9cd4ae2f23da941a67ca4c739f8dd9af33",
-      ] },
+      ], flowOnlyHolders: ["0x82ed3fc9d93112124b04b6c7b35394a5aba8af39"] },
       { chain: "optimism", excludedHolders: ["0xe01df4ac1e1e57266900e62c37f12c986495a618"] },
       { chain: "base", excludedHolders: ["0xe01df4ac1e1e57266900e62c37f12c986495a618", "0x3132d5bae89d248deda77aba04a43255ef188264"] },
       supplyProbeChain("plasma", { excludedHolders: ["0xe01df4ac1e1e57266900e62c37f12c986495a618"] }),
@@ -801,10 +804,11 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // one Solana account, and four AUSD/USDC pairs from Agora's own factory
   // 0x8468587af422ad440f58a57e955eca6a970b5375. The pairs give depositors no shares, and only Agora's roles can empty
   // them. 0x4a4593c5d963473a95f0762bd6df4571542af651 has 5,933,927.55 AUSD on five chains and no known owner; Agora
-  // counts it as circulating, and so does this plan. Three chains are not read, 162,633 (0.2%) of the 92,312,759
-  // Agora reports, which DEC-20261225-1 accepts: Sui (105,995.65) needs a holder exclusion its
-  // reader does not have, Injective (55,762.62) has no reader and CORE (875) is not in CHAIN_META, so no catalog row
-  // can be listed below for it. AUSD0 on Plasma (1.5) is a third-party copy, locked in
+  // counts it as circulating, and so does this plan. The flow-only wallet burns for Agora: apart from test
+  // amounts it got 134.4M from the Ethereum pair and 5.0M from one account (DEC-20261225-2). Three chains are not read,
+  // 162,633 (0.2%) of the 92,312,759 Agora reports, which DEC-20261225-1 accepts: Sui (105,995.65) needs a holder
+  // exclusion its reader does not have, Injective (55,762.62) has no reader and CORE (875) is not in CHAIN_META, so no
+  // catalog row can be listed below for it. AUSD0 on Plasma (1.5) is a third-party copy, locked in
   // 0x38b8b7ca28e672018a299b20565aca8cf200c844 on Ethereum, so its row comes out of the Ethereum row and the total
   // stays. Keep it measured: one copy without a share leaves AUSD's whole LayerZero exposure unpriced.
   // https://api.agora.finance/v0/metrics
@@ -813,7 +817,8 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
-      { chain: "ethereum", excludedHolders: [AGORA_RESERVE_WALLET, "0xa19d9d64ece53a3a85e2c30725d31d09bec157a9"] },
+      { chain: "ethereum", excludedHolders: [AGORA_RESERVE_WALLET, "0xa19d9d64ece53a3a85e2c30725d31d09bec157a9"],
+        flowOnlyHolders: ["0xf3c1cc8eef9f4a38cd7a8de03c51ea2cf09ed0b0"] },
       ...[
         supplyProbeChain("monad", { excludedHolders: [AGORA_RESERVE_WALLET, "0xf33286e3222d1c829daceac48c0ec651f6452470"] }),
         { chain: "immutable-zkevm", rpcUrl: "https://rpc.immutable.com", fallbackRpcUrl: "https://immutable.gateway.tenderly.co" },
@@ -872,14 +877,13 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // executes mints through MinterV0, but cannot mint the token itself (role 4). It owns that CCIP
   // pool and, at the same address, the pools on Base, BNB Chain and Monad. On Solana it is the
   // account of the Squads vault that can mint apxUSD there. Apyx also leaves its pool positions out
-  // of its own figure; no public list names them, so they stay counted. The Safe's own mints and burns on
-  // Ethereum, the only chain with flow tracking, do not count as flows either (DEC-20261224-3).
+  // of its own figure; no public list names them, so they stay counted.
   // Control record: shared/data/stablecoins/domains/mint-authority/apxusd-apyx.json
   "apxusd-apyx": {
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
-      { chain: "ethereum", excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"], excludesHolderFlows: true },
+      { chain: "ethereum", excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"] },
       { chain: "base", excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"] },
       { chain: "bsc", excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"] },
       supplyProbeChain("monad", { excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"] }),
