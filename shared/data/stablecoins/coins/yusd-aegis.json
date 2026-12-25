@@ -141,8 +141,22 @@
     }
   },
   "yieldConfig": {
-    "yieldSource": "Aegis delta-neutral strategy",
+    "yieldSource": "Aegis delta-neutral strategy (KYC & weekly claim required)",
     "yieldType": "fee-sharing"
   },
+  "notices": [
+    {
+      "type": "warning",
+      "title": "Yield requires KYC and weekly manual claim",
+      "message": "YUSD rewards are discretionary, open only to KYC-verified wallets, and must be claimed weekly; simply holding YUSD without claiming earns nothing. Unstaked holders seeking passive accrual must stake into sYUSD instead.",
+      "asOf": "2026-12-25",
+      "sources": [
+        {
+          "label": "Aegis: profit distribution mechanism",
+          "url": "https://docs.aegis.im/overview/profit-distribution-mechanism.md"
+        }
+      ]
+    }
+  ],
   "launchDate": "2025-01-23"
 }

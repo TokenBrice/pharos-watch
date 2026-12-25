@@ -56,6 +56,8 @@ export interface EvaluatedYieldSource {
   sourceRiskPenaltyReason: PysSourceRiskPenaltyReason;
   sourceRiskPenaltyProvided: boolean;
   sourceRiskAdjustedUtility: number;
+  /** Risk-adjusted yield efficiency (`rowUtility / adjustedRiskPenalty`) for opportunity arbitration. */
+  yieldEfficiency?: number;
   dataSource: string;
   exchangeRate: number | null;
   sourceObservedAt: number | null;
@@ -64,7 +66,7 @@ export interface EvaluatedYieldSource {
   sourceMaxAgeSeconds?: number;
   returnDenomination?: string | null;
   comparisonAnchorObservedAt: number | null;
-  apy7d: number;
+  apy7d: number | null;
   apy30d: number;
   /** Plain mean of the 30-day samples, the warning baseline; absent means `apy30d` is that mean. Not published. */
   apy30dSampleMean?: number;
@@ -318,9 +320,14 @@ function finalizeYieldEvaluation(
     unit, computeTvlWeightedMedianApy(rows, MIN_STRESS_COHORT_SIZE),
   ]));
   for (const source of accumulator.evaluatedSources) {
+    // Share-price onchain rows keep apy30dSampleMean for zero-yield/trend baselines;
+    // provider-overridden apy30d rows (e.g. yBOLD) check negative-trend against published apy30d.
+    const warningApy30d = source.apy30dAnchorObservedAt != null
+      ? (source.apy30dSampleMean ?? source.apy30d)
+      : source.apy30d;
     source.warnings = [...new Set([...source.warnings, ...detectWarningSignals({
       currentApy: source.currentApy,
-      apy30d: source.apy30dSampleMean ?? source.apy30d,
+      apy30d: warningApy30d,
       apyReward: source.apyReward,
       medianApy: source.sourceFreshness === "fresh" && source.returnDenomination != null
         ? cohortMedians.get(source.returnDenomination) ?? null : null,

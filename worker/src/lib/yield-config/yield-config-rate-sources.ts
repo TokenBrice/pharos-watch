@@ -275,6 +275,24 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
     inputAmount:
       "0x0000000000000000000000000000000000000000000000000000000000000000",
   },
+  // Reviewed 2026-12-25 (DEC-20261225-5 D21): ysyBOLD stakes yBOLD (flat 1.0 PPS);
+  // Ethereum block 26706530 verified convertToAssets(1e18) = 1.13703234 (0 bps exit fee).
+  erc4626Rate("ybold-yearn", "ethereum", "0x23346b04a7f55b8760e5860aa5a77383d63491cd", 18, 18, 18, {
+    assetCoinId: "ybold-yearn", expectedAssetAddress: "0x9f4330700a36b29952869fac9b33f45eedd8a3d8",
+  }),
+  // Reviewed 2026-12-25 (DEC-20261225-5 D23): sUSDai executable redemptionSharePrice()
+  // (0xecab31a0) on Arbitrum returns conservative redemption NAV (exact and padded calls
+  // matched on Arbitrum mainnet); separate from optimistic convertToAssets deposit price
+  // and starts a fresh `onchain:susdai-usd-ai` series without splicing DL history.
+  {
+    stablecoinId: "susdai-usd-ai",
+    chain: "arbitrum",
+    contract: "0x0b2b2b2076d95dda7817e785989fe353fe955ef9",
+    selector: "0xecab31a0",
+    decimals: 18,
+    inputAmount:
+      "0x0000000000000000000000000000000000000000000000000000000000000000",
+  },
 ];
 ON_CHAIN_RATE_CONFIGS.sort((a, b) => a.stablecoinId.localeCompare(b.stablecoinId));
 
@@ -288,13 +306,12 @@ export const PRICE_DERIVED_FALLBACK_IDS = new Set([
 ]);
 
 export const RATE_DERIVED_CONFIGS: RateDerivedConfig[] = [
-  { stablecoinId: "buidl-blackrock", spreadBps: 20, label: "T-bill proxy (net of 0.20% fee)", benchmarkOverrideKey: "USD_EFFR" },
-  { stablecoinId: "cgusd-cygnus-finance", spreadBps: 35, label: "T-bill proxy (net of 0.35% protocol fee)", benchmarkOverrideKey: "USD_EFFR" },
-  { stablecoinId: "ylds-figure", spreadBps: 50, label: "T-bill proxy (net of 0.50% fee)", benchmarkOverrideKey: "USD_EFFR" },
-  { stablecoinId: "wtgxx-wisdomtree", spreadBps: 25, label: "T-bill proxy (net of 0.25% fee)", benchmarkOverrideKey: "USD_EFFR" },
-  { stablecoinId: "ustbl-spiko", spreadBps: 10, label: "T-bill proxy (net of 0.10% fee)", benchmarkOverrideKey: "USD_EFFR" },
-  { stablecoinId: "eutbl-spiko", spreadBps: 15, label: "EUR T-bill proxy (net of 0.15% fee)", benchmarkCurrency: "EUR", benchmarkOverrideKey: "EUR" },
-  { stablecoinId: "fusd-finchain", spreadBps: 0, label: "Tokenized T-bill/MMF reserve-yield proxy", benchmarkOverrideKey: "USD_EFFR" },
+  { stablecoinId: "buidl-blackrock", spreadBps: 50, label: "Overnight USD proxy (net of 0.50% Ethereum fee)", benchmarkOverrideKey: "USD_EFFR" },
+  { stablecoinId: "ylds-figure", spreadBps: 35, label: "Overnight USD proxy (net of 0.35% spread)", benchmarkOverrideKey: "USD_EFFR" },
+  { stablecoinId: "wtgxx-wisdomtree", spreadBps: 25, label: "Overnight USD proxy (net of 0.25% fee)", benchmarkOverrideKey: "USD_EFFR" },
+  { stablecoinId: "ustbl-spiko", spreadBps: 25, label: "Overnight USD proxy (net of 0.25% fee)", benchmarkOverrideKey: "USD_EFFR" },
+  { stablecoinId: "eutbl-spiko", spreadBps: 25, label: "EUR T-bill proxy (net of 0.25% fee)", benchmarkCurrency: "EUR", benchmarkOverrideKey: "EUR" },
+  { stablecoinId: "fusd-finchain", spreadBps: 25, label: "Overnight USD reserve-yield proxy (net of 0.25% MMF fee est.)", benchmarkOverrideKey: "USD_EFFR" },
   { stablecoinId: "a7a5-old-vector", spreadBps: 100, label: "CBR key-rate reserve-yield proxy (net of 1.00pp)", benchmarkCurrency: "RUB", benchmarkOverrideKey: "RUB" },
   { stablecoinId: "cetes-etherfuse", spreadBps: 0, label: "Banxico CETES 28-day proxy (MXN)", benchmarkCurrency: "MXN", benchmarkOverrideKey: "MXN" },
 ];
@@ -331,6 +348,12 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
     since: "2026-04-14",
     note: "pre-launch yield-bearing BRL asset with no reliable runtime yield source yet",
   },
+  "cgusd-cygnus-finance": {
+    code: "accrual-ended",
+    since: "2026-12-25",
+    nextReviewAt: "2027-01-25",
+    note: "Quarantined under DEC-20261225-5: Base on-chain rebases have been frozen since 2026-10-05 and cgUSD trades below peg, so modeled Treasury yield is withheld until verified rebases resume.",
+  },
   "gldy-streamex": {
     code: "issuer-distributed-yield",
     since: "2026-04-14",
@@ -341,6 +364,13 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
     code: "pre-launch",
     since: "2026-05-19",
     note: "pre-launch stability-pool yield with no reliable runtime APY source yet",
+  },
+  "hbusdt-hyperbeat": {
+    code: "accrual-ended",
+    since: "2026-11-18",
+    nextReviewAt: "2027-01-25",
+    evidenceUrl: "https://docs.hyperbeat.org/resources/retired-products",
+    note: "Hyperbeat wound down hbUSDT: deposits closed on 2026-11-18 and the share rate has been flat since 2026-11-11, so price-derived yield is excluded under DEC-20261225-5.",
   },
   "pusd-polaris": {
     code: "no-public-yield-source",

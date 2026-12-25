@@ -5,6 +5,8 @@
   "oneLiner": "sdUSD is dTRINITY's yield-bearing dUSD vault receipt; staked dUSD is supplied into dLEND and the share price accrues lending yield.",
   "marketAvailability": "legacy-or-wind-down",
   "status": "frozen",
+  "windDownAnnouncedAt": "2026-10-29",
+  "windDownSourceUrl": "https://x.com/dTRINITY_DeFi/status/2115908296821653978",
   "frozenAt": "2026-10-30",
   "flags": {
     "backing": "crypto-backed",

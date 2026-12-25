@@ -214,7 +214,7 @@ const YieldRankingSchema = z.object({
   name: z.string(),
   listingClass: ListingClassSchema.nullable().optional(),
   currentApy: z.number(),
-  apy7d: z.number(),
+  apy7d: z.number().nullable(),
   apy30d: z.number(),
   apyBase: z.number().nullable(),
   apyReward: z.number().nullable(),

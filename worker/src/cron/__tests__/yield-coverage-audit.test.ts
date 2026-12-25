@@ -815,7 +815,7 @@ describe("identifyCoverageGaps", () => {
   ])("flags a deterministic auto-lending override that fails %s", (_name, stablecoinId, pool, supply, scores, expected) => {
     const stale = identifyStaleAutoLendingOverrides([pool], {
       stablecoinSupplyById: new Map([[stablecoinId, supply]]),
-      ...(scores ? { safetyScores: new Map(scores.map((score) => [stablecoinId, { score }])) } : {}),
+      ...(scores ? { safetyScores: new Map(scores.map((score) => [stablecoinId, { score }])), overridePoolMap: { [stablecoinId]: pool.pool } } : {}),
     });
     expect(stale.find((entry) => entry.stablecoinId === stablecoinId)).toMatchObject(expected);
   });

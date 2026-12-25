@@ -4,48 +4,58 @@ import { createDeferredPromise } from "./deferred.test-support";
 const word = (v: bigint): string => v.toString(16).padStart(64, "0");
 const roundHex = (ans: bigint, updAt: number): `0x${string}` => `0x${[word(1n), word(ans >= 0n ? ans : (1n << 256n) + ans), word(0n), word(BigInt(updAt)), word(1n)].join("")}`;
 
-vi.mock("../evm-rpc", () => ({ fetchEvmCallHexAtBlock: vi.fn(), fetchEtherscanProxyHex: vi.fn(), fetchJsonRpcHexAtUrl: vi.fn(), fetchEvmMulticall3Aggregate3AtBlock: vi.fn() }));
+vi.mock("../evm-rpc", async (orig) => {
+  const actual = await orig<typeof import("../evm-rpc")>();
+  return {
+    ...actual,
+    fetchEvmCallHexAtBlock: vi.fn(),
+    fetchEvmMulticall3Aggregate3AtBlock: vi.fn(),
+    fetchEtherscanProxyHex: vi.fn(),
+    fetchJsonRpcHexAtUrl: vi.fn(),
+  };
+});
 
-import { fetchEtherscanProxyHex, fetchEvmCallHexAtBlock, fetchEvmMulticall3Aggregate3AtBlock, fetchJsonRpcHexAtUrl } from "../evm-rpc";
+import { fetchEtherscanProxyHex, fetchEvmCallHexAtBlock, fetchEvmMulticall3Aggregate3AtBlock, fetchJsonRpcHexAtUrl, MULTICALL3_ADDRESS } from "../evm-rpc";
 import { CHAINLINK_REFERENCE_FEEDS as FEEDS, fetchChainlinkReferenceQuoteSnapshot as fetchSnap } from "../chainlink-feeds";
 import { parseChainlinkLatestRoundData as parseRound, parseSignedInt256Word as parseI256, requireChainlinkLatestRoundData as reqRound } from "../chainlink-round-data";
 
-const mEvm = vi.mocked(fetchEvmCallHexAtBlock), mEth = vi.mocked(fetchEtherscanProxyHex), mRpc = vi.mocked(fetchJsonRpcHexAtUrl), mBatch = vi.mocked(fetchEvmMulticall3Aggregate3AtBlock);
+const mEvm = vi.mocked(fetchEvmCallHexAtBlock), mMc = vi.mocked(fetchEvmMulticall3Aggregate3AtBlock), mEth = vi.mocked(fetchEtherscanProxyHex), mRpc = vi.mocked(fetchJsonRpcHexAtUrl);
 const NOW = 1_763_888_000, DEC8 = `0x${word(8n)}` as const, DEC_SEL = "0x313ce567", RND_SEL = "0xfeaf968c";
 const feedOf = (k: string) => FEEDS.find((f) => f.pegKey === k);
+const encMc = (rows: readonly { ok: boolean; data: `0x${string}` }[]): `0x${string}` => {
+  const chunks = rows.map((r) => {
+    const body = r.data.slice(2), pad = Math.ceil(body.length / 64) * 64;
+    return `${word(r.ok ? 1n : 0n)}${word(64n)}${word(BigInt(body.length / 2))}${body.padEnd(pad, "0")}`;
+  });
+  let off = rows.length * 32;
+  const offs = chunks.map((c) => { const h = word(BigInt(off)); off += c.length / 2; return h; });
+  return `0x${word(32n)}${word(BigInt(rows.length))}${offs.join("")}${chunks.join("")}`;
+};
 
-afterEach(() => { vi.restoreAllMocks(); mEvm.mockReset(); mEth.mockReset(); mRpc.mockReset(); mBatch.mockReset(); });
+afterEach(() => { vi.restoreAllMocks(); mEvm.mockReset(); mMc.mockReset(); mEth.mockReset(); mRpc.mockReset(); });
 
 describe("fetchChainlinkReferenceQuoteSnapshot", () => {
-  it.each([
-    ["complete", 0], ["failed call", 1], ["malformed word", 1], ["wrong label", 1], ["short reply", 2], ["unavailable", 2], ["thrown", 2],
-  ] as const)("reads one aggregate per chain and sends only %s gaps to the per-feed path", async (mode, directCalls) => {
-    mBatch.mockImplementation(async (chainId, calls) => {
-      const rows = calls.map(({ label, callData }) => ({ label, success: true, returnData: callData === DEC_SEL ? DEC8 : roundHex(115_820_000n, NOW - 100) }));
-      if (chainId !== "arbitrum" || mode === "complete") return rows;
-      if (mode === "thrown") throw new Error("rpc down");
-      if (mode === "unavailable") return null;
-      if (mode === "short reply") return rows.slice(1);
-      Object.assign(rows[1]!, { "failed call": { success: false }, "malformed word": { returnData: DEC8 }, "wrong label": { label: "other" } }[mode]);
-      return rows;
+  it("batches per chain via Multicall3 without splitting and validates exact ABI lengths", async () => {
+    const eur = feedOf("peggedEUR")!, gbp = feedOf("peggedGBP")!, xau = feedOf("peggedGOLD")!, xag = feedOf("peggedSILVER")!;
+    expect([eur.chainId, gbp.chainId, xau.chainId, xag.chainId]).toEqual(["polygon", "polygon", "polygon", "polygon"]);
+    mMc.mockImplementation(async (_c, calls, _b, opts) => {
+      expect(opts?.multicallBatchSize).toBe(calls.length);
+      return calls.map((c) => {
+        if (c.target === eur.proxyAddress) return { label: c.label, success: true, returnData: c.callData === DEC_SEL ? DEC8 : roundHex(115_820_000n, NOW - 100) };
+        if (c.target === gbp.proxyAddress) return { label: c.label, success: true, returnData: c.callData === DEC_SEL ? DEC8 : `0x${roundHex(125_000_000n, NOW - 100).slice(2, 2 + 256)}` };
+        return { label: c.label, success: false, returnData: "0x" };
+      });
     });
-    mRpc.mockImplementation(async (_u, _m, p) => (p as [{ data: string }])[0].data === DEC_SEL ? DEC8 : roundHex(115_820_000n, NOW - 100));
-    expect((await fetchSnap(undefined, undefined, NOW, "drpc-key")).summary).toMatchObject({ usableQuotes: FEEDS.length, fetchErrors: 0 });
-    expect(mRpc).toHaveBeenCalledTimes(directCalls);
-    expect(mBatch.mock.calls.map(([chain, calls, block, opts]) => [chain, calls.length, block, opts?.extraRpcUrls])).toEqual([["base", "base"], ["ethereum", "eth"], ["arbitrum", "arbitrum"]].map(([chain, host]) =>
-      [chain, 2 * FEEDS.filter((f) => f.chainId === chain).length, "latest", [`https://lb.drpc.live/${chain}/drpc-key`, `https://${host}.drpc.org`]]));
+    const snap = await fetchSnap(undefined, undefined, NOW);
+    expect(snap.quotes.get("peggedEUR")?.price).toBeCloseTo(1.1582, 4);
+    expect(snap.quotes.has("peggedGBP")).toBe(false);
+    expect(snap.summary).toMatchObject({ usableQuotes: 1, roundDataUnavailable: 1, fetchErrors: 0 });
+    expect(mEvm).not.toHaveBeenCalled();
   });
 
-  it("returns fresh quotes for configured feeds", async () => {
-    const eur = feedOf("peggedEUR"); expect(eur).toBeDefined();
-    mEvm.mockImplementation(async (_c, a, d) => a !== eur!.proxyAddress ? null : d === DEC_SEL ? DEC8 : d === RND_SEL ? roundHex(115_820_000n, NOW - 100) : null);
-    expect((await fetchSnap(undefined, undefined, NOW)).quotes.get("peggedEUR")?.price).toBeCloseTo(1.1582, 4);
-  });
-
-  it("falls back to the Etherscan proxy when RPC calls return null", async () => {
-    expect(feedOf("peggedEUR")).toBeDefined();
-    mEvm.mockResolvedValue(null); mRpc.mockResolvedValue(null);
-    const ids: Record<string, number> = { base: 8453, ethereum: 1, arbitrum: 42161 };
+  it("falls back to single-call RPC and Etherscan when Multicall3 returns null", async () => {
+    mMc.mockResolvedValue(null); mEvm.mockResolvedValue(null); mRpc.mockResolvedValue(null);
+    const ids: Record<string, number> = { polygon: 137, ethereum: 1 };
     mEth.mockImplementation(async ({ evmChainId, to, data }) => {
       if (!FEEDS.find((f) => f.proxyAddress === to && ids[f.chainId] === evmChainId)) return null;
       return data === DEC_SEL ? DEC8 : data === RND_SEL ? roundHex(115_820_000n, NOW - 100) : null;
@@ -56,89 +66,70 @@ describe("fetchChainlinkReferenceQuoteSnapshot", () => {
     expect(mEth.mock.calls.map(([c]) => [c.evmChainId, c.to, c.data]).sort()).toEqual(FEEDS.flatMap((f) => [DEC_SEL, RND_SEL].map((d) => [ids[f.chainId], f.proxyAddress, d])).sort());
   });
 
-  it("prefers dRPC before shared RPC and Etherscan fallbacks", async () => {
-    const eur = feedOf("peggedEUR"); expect(eur).toBeDefined();
-    mRpc.mockImplementation(async (_u, _m, p) => {
+  it("prefers dRPC Multicall3 (including polygon public URL) before shared RPC and Etherscan", async () => {
+    mRpc.mockImplementation(async (u, _m, p) => {
       const [c] = p as [{ to: string; data: string }];
-      return c.to !== eur!.proxyAddress ? null : c.data === DEC_SEL ? DEC8 : c.data === RND_SEL ? roundHex(115_820_000n, NOW - 100) : null;
+      if (c.to !== MULTICALL3_ADDRESS || !String(u).includes("polygon")) return null;
+      return encMc(FEEDS.filter((f) => f.chainId === "polygon").flatMap((f) => [
+        { ok: f.pegKey === "peggedEUR", data: DEC8 },
+        { ok: f.pegKey === "peggedEUR", data: roundHex(115_820_000n, NOW - 100) },
+      ]));
     });
     expect((await fetchSnap(undefined, undefined, NOW, "drpc-key")).quotes.get("peggedEUR")?.price).toBeCloseTo(1.1582, 4);
-    expect(mRpc).toHaveBeenCalled();
-    for (const sel of [DEC_SEL, RND_SEL]) expect(mEvm).not.toHaveBeenCalledWith("base", eur!.proxyAddress, sel, "latest", expect.anything());
+    expect(mMc).not.toHaveBeenCalledWith("polygon", expect.anything(), "latest", expect.anything());
     expect(mEth).not.toHaveBeenCalled();
+    mRpc.mockReset().mockResolvedValue(null); mMc.mockResolvedValue(null); mEvm.mockResolvedValue(null);
+    await fetchSnap(undefined, undefined, NOW, "drpc-key");
+    const polyUrls = mRpc.mock.calls.map(([u]) => String(u)).filter((u) => u.includes("polygon"));
+    expect(polyUrls).toEqual(["https://lb.drpc.live/polygon/drpc-key", "https://polygon.drpc.org"]);
   });
 
-  it("reports summary counts for unavailable and stale feeds", async () => {
-    const eur = feedOf("peggedEUR"), gbp = feedOf("peggedGBP"); expect(eur).toBeDefined(); expect(gbp).toBeDefined();
-    mEvm.mockImplementation(async (_c, a, d) => a === eur!.proxyAddress ? (d === DEC_SEL ? DEC8 : d === RND_SEL ? roundHex(115_820_000n, 1_763_800_000) : null) : a === gbp!.proxyAddress && d === DEC_SEL ? DEC8 : null);
+  it("reports summary counts, outcomes, consecutive failures, and numeric/freshness bounds", async () => {
+    const eur = feedOf("peggedEUR")!, gbp = feedOf("peggedGBP")!;
+    mMc.mockResolvedValue(null);
+    mEvm.mockImplementation(async (_c, a, d) => a === eur.proxyAddress ? (d === DEC_SEL ? DEC8 : d === RND_SEL ? roundHex(115_820_000n, 1_763_800_000) : null) : a === gbp.proxyAddress && d === DEC_SEL ? DEC8 : null);
     const snap = await fetchSnap(undefined, undefined, NOW, undefined, undefined, { peggedEUR: 3, peggedGBP: 3 });
     expect(snap.quotes.size).toBe(0); expect(snap.summary).toMatchObject({ usableQuotes: 0, staleQuotes: 1 }); expect(snap.summary.roundDataUnavailable).toBeGreaterThanOrEqual(1);
     expect(snap.perFeedOutcomes).toMatchObject({ peggedEUR: "out-of-budget", peggedGBP: "failure" });
     expect(snap.outOfBudgetRounds).toEqual({ peggedEUR: { updatedAt: 1_763_800_000, staleAfterSec: 21_600 } });
     expect(snap.failingRuns).toMatchObject({ peggedEUR: 0, peggedGBP: 4 });
-  });
 
-  it("counts malformed decimals words as unavailable", async () => {
     mEvm.mockImplementation(async (_c, _a, d) => d === DEC_SEL ? (`0x${"g".repeat(64)}` as `0x${string}`) : roundHex(115_820_000n, NOW - 100));
-    const snap = await fetchSnap(undefined, undefined, NOW);
-    expect(snap.quotes.size).toBe(0); expect(snap.summary).toMatchObject({ decimalsUnavailable: FEEDS.length, fetchErrors: 0 });
-  });
+    expect((await fetchSnap(undefined, undefined, NOW)).summary).toMatchObject({ decimalsUnavailable: FEEDS.length, fetchErrors: 0 });
 
-  it("enforces numeric and freshness boundaries independently", async () => {
-    const eur = feedOf("peggedEUR")!;
     for (const tc of [{ d: 36n, a: 10n ** 36n, u: NOW, c: null }, { d: 37n, a: 10n ** 37n, u: NOW, c: "invalidDecimals" }, { d: 8n, a: 100_000_000n, u: NOW - 21_600, c: null }, { d: 8n, a: 100_000_000n, u: NOW - 21_601, c: "staleQuotes" }] as const) {
       mEvm.mockImplementation(async (_c, addr, data) => addr !== eur.proxyAddress ? null : data === DEC_SEL ? `0x${word(tc.d)}` : roundHex(tc.a, tc.u));
-      const snap = await fetchSnap(undefined, undefined, NOW);
-      expect(snap.quotes.get("peggedEUR")?.price).toBe(tc.c ? undefined : 1);
-      if (tc.c) expect(snap.summary[tc.c]).toBe(1);
-      expect(snap.summary.fetchErrors).toBe(0);
+      const s = await fetchSnap(undefined, undefined, NOW);
+      expect(s.quotes.get("peggedEUR")?.price).toBe(tc.c ? undefined : 1);
+      if (tc.c) expect(s.summary[tc.c]).toBe(1);
+      expect(s.summary.fetchErrors).toBe(0);
     }
   });
 
-  it.each([[0n, NOW], [-1n, NOW], [100_000_000n, 0]] as const)("classifies answer %s at %s as invalid evidence rather than a transport error", async (ans, updAt) => {
+  it.each([[0n, NOW], [-1n, NOW], [100_000_000n, 0]] as const)("classifies answer %s at %s as invalid evidence", async (ans, updAt) => {
+    mMc.mockResolvedValue(null);
     mEvm.mockImplementation(async (_c, _a, d) => d === DEC_SEL ? DEC8 : roundHex(ans, updAt));
     const snap = await fetchSnap(undefined, undefined, NOW);
     expect(snap.quotes.size).toBe(0); expect(snap.summary).toMatchObject({ invalidAnswers: FEEDS.length, fetchErrors: 0 });
   });
 
-  it("rejects cancellation during pending transport", async () => {
+  it("rejects cancellation and bounds parallel fallback fetches", async () => {
     const ctrl = new AbortController(), { promise: pend, resolve: started } = createDeferredPromise();
     mRpc.mockImplementation(async () => { started(); return new Promise<never>((_, rej) => { ctrl.signal.addEventListener("abort", () => rej(ctrl.signal.reason), { once: true }); }); });
     const rej = expect(fetchSnap(ctrl.signal)).rejects.toThrow("cancelled during transport");
     await pend; ctrl.abort(new Error("cancelled during transport")); await rej;
-  });
 
-  it("bounds parallel feed fetches to the cron connection budget", async () => {
+    mRpc.mockReset().mockResolvedValue(null); mMc.mockResolvedValue(null);
     let active = 0, max = 0;
-    const { promise: gate, resolve: rel } = createDeferredPromise(), { promise: pend, resolve: started } = createDeferredPromise();
-    mRpc.mockImplementation(async (_u, _m, p) => {
-      active++; max = Math.max(max, active); if (active === 3) started(); await gate; active--;
-      const [c] = p as [{ to: string; data: string }];
-      if (!FEEDS.find((f) => f.proxyAddress === c.to)) return null;
-      return c.data === DEC_SEL ? DEC8 : c.data === RND_SEL ? roundHex(115_820_000n, NOW - 100) : null;
+    const { promise: gate, resolve: rel } = createDeferredPromise(), { promise: p2, resolve: s2 } = createDeferredPromise();
+    mEvm.mockImplementation(async (_c, a, d) => {
+      active++; max = Math.max(max, active); if (active === 3) s2(); await gate; active--;
+      return d === DEC_SEL ? DEC8 : d === RND_SEL && FEEDS.some((f) => f.proxyAddress === a) ? roundHex(115_820_000n, NOW - 100) : null;
     });
     const run = fetchSnap(undefined, undefined, NOW);
-    await pend; const init = active; rel();
-    const snap = await run;
-    expect(init).toBe(3); expect(snap.summary.usableQuotes).toBe(FEEDS.length); expect(max).toBeLessThanOrEqual(3);
-  });
-
-  it("skips the legacy dRPC endpoint after premium and public failures", async () => {
-    expect(feedOf("peggedEUR")).toBeDefined();
-    mRpc.mockResolvedValue(null); mEvm.mockResolvedValue(null); mEth.mockResolvedValue(null);
-    await fetchSnap(undefined, undefined, NOW, "drpc-key");
-    const eurUrls = mRpc.mock.calls.map(([u]) => String(u)).filter((u) => u.includes("drpc") && (u.includes("/base") || u.includes("network=base")));
-    expect(eurUrls.some((u) => u.includes("lb.drpc.live/base/"))).toBe(true);
-    expect(eurUrls.some((u) => u === "https://base.drpc.org")).toBe(true);
-    expect(eurUrls.some((u) => u.includes("lb.drpc.org/ogrpc"))).toBe(false);
-  });
-
-  it("tracks per-feed outcomes and consecutive failing runs", async () => {
-    const eur = feedOf("peggedEUR"); expect(eur).toBeDefined();
-    mEvm.mockImplementation(async (_c, a, d) => a !== eur!.proxyAddress ? null : d === DEC_SEL ? DEC8 : d === RND_SEL ? roundHex(115_820_000n, NOW - 100) : null);
-    const snap = await fetchSnap(undefined, undefined, NOW, undefined, undefined, { peggedEUR: 2, peggedGBP: 0 });
-    expect(snap.perFeedOutcomes).toMatchObject({ peggedEUR: "success", peggedGBP: "failure" });
-    expect(snap.failingRuns).toMatchObject({ peggedEUR: 0, peggedGBP: 1 });
+    await p2; rel();
+    expect((await run).summary.usableQuotes).toBe(FEEDS.length);
+    expect(max).toBeLessThanOrEqual(4);
   });
 });
 

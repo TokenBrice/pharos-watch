@@ -5,6 +5,8 @@ import type { YieldBenchmarkFreshness } from "@shared/lib/yield-benchmark-freshn
 import { assessYieldEvidence } from "@shared/lib/yield-evidence";
 import { isFiniteNumber } from "@shared/lib/type-guards";
 import {
+  CHAINLINK_NAV_BUSINESS_DAY_SOURCE_KEYS,
+  CHAINLINK_NAV_MONTHLY_EPOCH_SOURCE_KEYS,
   PENDLE_SUPPLEMENTAL_FETCH_CADENCE_MS,
   OPTIONAL_YIELD_SOURCES,
   getUsycNavFreshness,
@@ -13,7 +15,7 @@ import {
   isSupplementalOnchainSource,
 } from "@shared/lib/yield-source-cadence";
 import type { YieldRowSafetyResolution } from "@shared/lib/yield-opportunity-risk";
-import { isMorphoNetYieldSourceKey } from "@shared/lib/yield-source-history";
+import { isMorphoNetYieldSourceKey, unwrapLinkedVariantSourceKey } from "@shared/lib/yield-source-history";
 import { BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -181,22 +183,31 @@ export function readDefiLlamaBatchTimestamp(value: unknown, nowSec = Infinity): 
 }
 
 export function getRankingStaleThresholdMs(dataSource: string, sourceKey?: string | null): number {
+  const baseKey = unwrapLinkedVariantSourceKey(sourceKey);
   if (dataSource === "price-derived") return PRICE_DERIVED_STALE_THRESHOLD_MS;
   if (dataSource === "rate-derived") return RATE_DERIVED_STALE_THRESHOLD_MS;
-  if (dataSource === "protocol-api" && sourceKey === OPTIONAL_YIELD_SOURCES.jltxx.sourceKey) {
+  if (dataSource === "onchain" && baseKey != null) {
+    if (CHAINLINK_NAV_MONTHLY_EPOCH_SOURCE_KEYS.has(baseKey)) {
+      return LONG_HORIZON_COMPARISON_ANCHOR_STALE_THRESHOLD_MS;
+    }
+    if (CHAINLINK_NAV_BUSINESS_DAY_SOURCE_KEYS.has(baseKey)) {
+      return BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC * 1000;
+    }
+  }
+  if (dataSource === "protocol-api" && baseKey === OPTIONAL_YIELD_SOURCES.jltxx.sourceKey) {
     return BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC * 1000;
   }
-  if (dataSource === "protocol-api" && sourceKey != null && SLOW_NAV_SOURCE_KEYS.has(sourceKey)) {
+  if (dataSource === "protocol-api" && baseKey != null && SLOW_NAV_SOURCE_KEYS.has(baseKey)) {
     return SLOW_NAV_SOURCE_STALE_THRESHOLD_MS;
   }
-  if (dataSource === "protocol-api" && sourceKey?.startsWith("protocol-api:pendle:") === true) {
+  if (dataSource === "protocol-api" && baseKey?.startsWith("protocol-api:pendle:") === true) {
     return PENDLE_SUPPLEMENTAL_STALE_THRESHOLD_MS;
   }
-  if (dataSource === "protocol-api" && sourceKey?.startsWith("protocol-api:morpho-vault:") === true) {
+  if (dataSource === "protocol-api" && baseKey?.startsWith("protocol-api:morpho-vault:") === true) {
     return MORPHO_SUPPLEMENTAL_STALE_THRESHOLD_MS;
   }
-  if ((dataSource === "protocol-api" && !isMorphoNetYieldSourceKey(sourceKey))
-    || (dataSource === "onchain" && isSupplementalOnchainSource(sourceKey))) {
+  if ((dataSource === "protocol-api" && !isMorphoNetYieldSourceKey(baseKey))
+    || (dataSource === "onchain" && isSupplementalOnchainSource(baseKey))) {
     return SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS;
   }
   return STALE_THRESHOLD_MS;
@@ -225,7 +236,7 @@ export function classifyYieldSourceAgeTier(input: {
   nowSec?: number;
   productFreshness?: YieldBenchmarkFreshness;
 }): YieldSourceAgeTier {
-  if (input.sourceKey === OPTIONAL_YIELD_SOURCES.hashnote.sourceKey && input.nowSec != null) {
+  if (unwrapLinkedVariantSourceKey(input.sourceKey) === OPTIONAL_YIELD_SOURCES.hashnote.sourceKey && input.nowSec != null) {
     return getUsycNavFreshness(input.sourceObservedAt, input.nowSec);
   }
   if (input.productFreshness === "stale") return "stale";
@@ -238,9 +249,16 @@ export function classifyYieldSourceAgeTier(input: {
 
 export function getComparisonAnchorStaleThresholdMs(
   dataSource: string,
-  _sourceKey?: string | null,
+  sourceKey?: string | null,
 ): number {
-  if (dataSource === "price-derived") {
+  const baseKey = unwrapLinkedVariantSourceKey(sourceKey);
+  if (
+    dataSource === "price-derived"
+    || (dataSource === "onchain" && baseKey != null && (
+      CHAINLINK_NAV_MONTHLY_EPOCH_SOURCE_KEYS.has(baseKey)
+      || baseKey === "onchain:susdat-saturn"
+    ))
+  ) {
     return LONG_HORIZON_COMPARISON_ANCHOR_STALE_THRESHOLD_MS;
   }
   return COMPARISON_ANCHOR_STALE_THRESHOLD_MS;

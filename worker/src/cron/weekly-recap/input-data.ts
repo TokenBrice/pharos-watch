@@ -504,7 +504,7 @@ function isValidDigestInputDataEnvelope(value: unknown): value is DigestInputDat
   const yieldsValid = isOptionalArrayOf(
     value.yieldAnomalies,
     (entry): entry is Record<string, unknown> =>
-      isSymbolRecord(entry) && [entry.currentApy, entry.apy7d, entry.apy30d].every(isFiniteNum)
+      isSymbolRecord(entry) && [entry.currentApy, entry.apy30d].every(isFiniteNum) && (entry.apy7d == null || isFiniteNum(entry.apy7d))
       && isFiniteNum(entry.mcapUsd) && entry.mcapUsd >= 0 && isStringArray(entry.warnings)
       && (entry.sourceTvlUsd == null || (isFiniteNum(entry.sourceTvlUsd) && entry.sourceTvlUsd >= 0))
       && (entry.yieldSource == null || typeof entry.yieldSource === "string")

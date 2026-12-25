@@ -18,7 +18,7 @@ import { isDexMeasuredExecutionObservationHistoryMature } from "../../types/meas
 import { V9_NEUTRAL_CONTROL_SCORE } from "../../types/safety-score-v9-public-facts";
 import { evaluateV9AccessPosture, type V9AccessPostureResult } from "./access-posture";
 import { createUnavailableV9BackingResult } from "./archetypes/evaluation";
-import { verifiedLiveInheritedExposures, verifiedLiveLenderBookExposures } from "./backing-inheritance";
+import { expiredLenderBookReserveScoreCeiling, verifiedLiveInheritedExposures, verifiedLiveLenderBookExposures, verifiedLiveParentDenominatedExposures } from "./backing-inheritance";
 import { meetsV9ParentWeight } from "../../types/dependency-types";
 import { sumReserveWeights } from "../dependency-derivation";
 import {
@@ -1087,7 +1087,9 @@ function exitPillar(
     score: result.score,
     ...(result.priorVerifiedEmptyExitCeiling === undefined
       ? {}
-      : { pricedUnknownScoreCeiling: result.priorVerifiedEmptyExitCeiling.scoreCeiling }),
+      : result.priorVerifiedEmptyExitCeiling.expired
+        ? { exitCeilingExpired: true }
+        : { pricedUnknownScoreCeiling: result.priorVerifiedEmptyExitCeiling.scoreCeiling }),
     evidenceLevel: primaryStrong ? "strong" : "adequate",
     reasons: canonicalReasons(
       effectiveReasons.flatMap(({ code, sourceCode, profileFactKeys, profileResponsibility: responsibility }) => {
@@ -1679,6 +1681,51 @@ function resolveInheritedStablecoinBacking(
   };
 }
 
+function resolveExpiredLenderBookScoreCeiling(
+  asset: V9AssetFactsBase,
+  resolved: V9ResolvedDependencyInputs,
+  evaluatedById: ReadonlyMap<string, V9UpstreamEvaluatedAsset>,
+  envelope: V9ValidatedPolicyEnvelope,
+  gapIndex: V9GapIndex,
+): number | undefined {
+  if (asset.lenderBook?.ceilingOnly !== true || asset.lenderBook.observation?.assetId !== asset.assetId) return undefined;
+  if (asset.reserveStatus.applicability.state === "not-applicable") return undefined;
+  if (
+    asset.wrapperLocalFacts?.applicability === "wrapper" &&
+    asset.wrapperLocalFacts.parentBackingInheritance?.state === "withheld"
+  ) return undefined;
+  if (resolved.cycleBlocked || resolved.serial.length + resolved.basket.length !== 1) return undefined;
+  const wrapped = resolved.serial.length === 1;
+  const upstreamAssetId = wrapped ? resolved.serial[0].upstreamAssetId : resolved.basket[0].upstreamAssetId;
+  if (wrapped && resolved.serial[0].blocked && resolved.serial[0].ratingStatus !== "not-rated") return undefined;
+  const parent = evaluatedById.get(upstreamAssetId);
+  const parentBackingScore = parent ? projectV9EffectiveBackingPillarScore(parent) : null;
+  if (parentBackingScore === null || asset.reserveExposures.length === 0) return undefined;
+  const reviewedCuratedClaim = asset.dependencies.source === "curated-reserve" &&
+    asset.dependencies.baseSource === "curated-reserve" &&
+    asset.dependencies.status.applicability.state === "required" &&
+    asset.dependencies.status.observationState === "known" &&
+    asset.dependencies.status.evidenceRefIds.length > 0;
+  const hasWrapperEdge = asset.dependencies.edges.some(
+    (edge) =>
+      edge.pathKind === "serial-dependency" &&
+      edge.dependencyType === "wrapper" &&
+      edge.upstreamAssetId === upstreamAssetId,
+  );
+  if (!hasWrapperEdge && !reviewedCuratedClaim) return undefined;
+  const exposures = verifiedLiveParentDenominatedExposures(asset, { parentAssetId: upstreamAssetId });
+  if (exposures === undefined) return undefined;
+  let weight = sumReserveWeights(exposures);
+  if (!wrapped) weight = Math.min(weight, resolved.basket[0].weight);
+  if (!meetsV9ParentWeight(weight)) return undefined;
+  return expiredLenderBookReserveScoreCeiling(
+    asset,
+    { parentAssetId: upstreamAssetId, parentBackingScore, weight: Math.min(1, weight) },
+    envelope,
+    gapIndex,
+  );
+}
+
 /**
  * Resolve the residual parent-cap deduction for a reviewed wrapper form under
  * `formula.wrapperStrategyCap` (v10.70).
@@ -2114,6 +2161,13 @@ function evaluateBackingFacts(
         )
       : undefined;
   const inheritedStablecoinBacking = resolveInheritedStablecoinBacking(asset, resolved, evaluatedById, envelope);
+  const expiredLenderBookCeiling = resolveExpiredLenderBookScoreCeiling(asset, resolved, evaluatedById, envelope, gapIndex);
+  const admittedScoreCeiling =
+    asset.expiredReviewedAdmittedReserveScore === undefined
+      ? expiredLenderBookCeiling
+      : expiredLenderBookCeiling === undefined
+        ? asset.expiredReviewedAdmittedReserveScore
+        : Math.min(asset.expiredReviewedAdmittedReserveScore, expiredLenderBookCeiling);
   const dependencyStatusGaps = gapsForV9Ids(gapIndex, asset.dependencies.status.gapIds);
   const backingAsset = {
     assetId: asset.assetId,
@@ -2147,11 +2201,9 @@ function evaluateBackingFacts(
       : { cdpLiquidationCapacitySelection: liquidationCapacitySelection }),
     ...(inheritedStablecoinBacking === undefined ? {} : { inheritedStablecoinBacking }),
     ...(asset.lenderBook === undefined ? {} : { lenderBook: asset.lenderBook }),
-    // v10.48: an age-expired reviewed composition's reserve component never
-    // prices above the same rows' compiled admitted score.
-    ...(asset.expiredReviewedAdmittedReserveScore === undefined
-      ? {}
-      : { admittedScoreCeiling: asset.expiredReviewedAdmittedReserveScore }),
+    // v10.48 / DEC-20261225-5 D18 3b: age-expired reviewed compositions and
+    // expired (>8h) lender books act as downward-only reserve ceilings.
+    ...(admittedScoreCeiling === undefined ? {} : { admittedScoreCeiling }),
     trackRecordMonths: conservativeTrackRecordMonths(asset.implementation.launchedAtSec, identity.asOfSec),
     asOfSec: identity.asOfSec,
     ...(hasLapsedSubject && { hasLapsedSubject }),

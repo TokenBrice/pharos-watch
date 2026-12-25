@@ -556,7 +556,7 @@ describe("syncYieldData", () => {
     const bprotocolRow = published(db, "lusd-liquity", "onchain:lusd-liquity");
     expect(bprotocolRow).toMatchObject({ source_tvl_usd: expect.closeTo(12_605_977.61, 2) });
     expect(bprotocolRow?.yield_source).toBe("B.Protocol Stability Pool (LQTY only)");
-    expect(bprotocolRow?.yield_type).toBe("lending-vault");
+    expect(bprotocolRow?.yield_type).toBe("lending-opportunity");
     expect(bprotocolRow?.data_source).toBe("onchain");
     expect(Number(bprotocolRow?.current_apy)).toBeGreaterThan(1);
     expect(Number(bprotocolRow?.apy_reward)).toBeGreaterThan(1);

@@ -81,6 +81,7 @@ export const EXTERNAL_OPPORTUNITY_YIELD_TYPES = new Set<YieldType>(
 /** The rate is paid on a separate deposit of the coin; the coin held alone earns nothing. */
 const DEPOSIT_ONLY_SOURCE_KEYS: ReadonlySet<string | undefined> = new Set([
   OPTIONAL_YIELD_SOURCES.ybold.sourceKey,
+  "onchain:ybold-yearn",
   OPTIONAL_YIELD_SOURCES.hbd.sourceKey,
 ]);
 
@@ -199,6 +200,13 @@ export interface YieldRowSafetyInput {
   venueProtocolHint?: string | null;
   /** Provenance to publish when the underlying report card was read directly. */
   ratedProvenance: YieldRatedSafetyProvenance;
+  /**
+   * When the row projects a tracked `linked-variant:<childId>:...` child vault,
+   * pass the child's report-card safety (or `null` when missing) so the
+   * opportunity safety score cannot exceed the child vault's own rating.
+   * Omit (`undefined`) for non-linked rows.
+   */
+  linkedVariantSafety?: { score: number | null; grade: string | null; pipelineGap?: boolean } | null;
 }
 
 export interface YieldRowSafetyResolution {
@@ -369,6 +377,75 @@ export function resolveYieldRowSafety(input: YieldRowSafetyInput): YieldRowSafet
   }
 
   if (assessedOpportunityRisk != null) {
+    const linked = input.linkedVariantSafety;
+    // Linked-variant safety cap (DEC-20261225-5 D21): a parent row projecting a
+    // tracked child vault cannot score higher than the child vault itself, and
+    // inherits NR / pipeline-gap when the child is unrated.
+    if (linked !== undefined) {
+      const childUnrated = linked == null || linked.pipelineGap === true || linked.grade === "NR" || linked.score == null;
+      if (childUnrated) {
+        const opportunityRisk: YieldOpportunityRisk = {
+          ...assessedOpportunityRisk,
+          opportunitySafetyScore: null,
+          opportunitySafetyPenalty: null,
+        };
+        const childReason: YieldSafetyReason = linked?.pipelineGap === true
+          ? "safety-snapshot-unavailable"
+          : linked == null || linked.score == null
+            ? "report-card-score-missing"
+            : "report-card-grade-not-rated";
+        const childProvenance: YieldSafetyProvenance = linked?.pipelineGap === true
+          ? "safety-snapshot-unavailable"
+          : linked == null || linked.score == null
+            ? "default-safety"
+            : input.ratedProvenance;
+        return {
+          ...shared,
+          safetyScore: input.defaultSafetyScore,
+          safetyGrade: "NR",
+          safetyProvenance: childProvenance,
+          safetyReason: childReason,
+          sourceRisk: { ...(baseSourceRisk ?? {}), opportunityRisk, underlyingSafetyScore },
+          opportunityRisk,
+          safetyEvidenceObserved: false,
+          opportunityEvidenceComplete: opportunityRisk.missingCriticalEvidence.length === 0,
+        };
+      }
+      const childScore = Math.round(clampScore(linked.score!));
+      const opportunityEvidenceComplete = assessedOpportunityRisk.missingCriticalEvidence.length === 0;
+      if (safetyEvidenceObserved && assessedOpportunityRisk.opportunitySafetyScore != null) {
+        const cappedScore = Math.min(assessedOpportunityRisk.opportunitySafetyScore, childScore);
+        const opportunityRisk: YieldOpportunityRisk = {
+          ...assessedOpportunityRisk,
+          opportunitySafetyScore: cappedScore,
+          opportunitySafetyPenalty: Number((underlyingSafetyScore - cappedScore).toFixed(2)),
+        };
+        return {
+          ...shared,
+          safetyScore: cappedScore,
+          safetyGrade: scoreToGrade(cappedScore),
+          safetyProvenance: "opportunity-safety",
+          safetyReason: null,
+          sourceRisk: { ...(baseSourceRisk ?? {}), opportunityRisk, underlyingSafetyScore },
+          opportunityRisk,
+          safetyEvidenceObserved,
+          opportunityEvidenceComplete,
+        };
+      }
+      const cappedUnderlying = safetyEvidenceObserved ? Math.min(underlyingSafetyScore, childScore) : underlyingSafetyScore;
+      return {
+        ...shared,
+        safetyScore: cappedUnderlying,
+        safetyGrade: safetyEvidenceObserved ? scoreToGrade(cappedUnderlying) : underlyingSafetyGrade,
+        safetyProvenance: usedDefaultSafety ? "default-safety" : input.ratedProvenance,
+        safetyReason: baseSafetyReason({ usedDefaultSafety, underlyingSafetyGrade }),
+        sourceRisk: { ...(baseSourceRisk ?? {}), opportunityRisk: assessedOpportunityRisk, underlyingSafetyScore },
+        opportunityRisk: assessedOpportunityRisk,
+        safetyEvidenceObserved,
+        opportunityEvidenceComplete,
+      };
+    }
+
     const opportunityRisk = assessedOpportunityRisk;
     const sourceRisk: YieldSourceRisk = {
       ...(baseSourceRisk ?? {}),
