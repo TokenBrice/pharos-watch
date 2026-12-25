@@ -18,7 +18,6 @@ import {
   refreshD1CapacityAssessment,
 } from "./d1-capacity-store";
 
-export { D1_TABLE_GROWTH_SNAPSHOT_CACHE_KEY } from "@shared/lib/operational-cache-keys";
 const D1_TABLE_GROWTH_SNAPSHOT_INTERVAL_SEC = 24 * 60 * 60;
 const D1_TABLE_GROWTH_CACHE_MAX_AGE_SEC = 50 * 60 * 60;
 const D1_TABLE_GROWTH_SNAPSHOT_VERSION = 1;
@@ -60,6 +59,20 @@ const D1_TABLE_GROWTH_RULES: D1TableGrowthRule[] = [
   { name: "stress_signal_history" },
   { name: "stress_signals" },
   { name: "tape_events" },
+  { name: "blacklist_events" },
+  // Queue evaluation, scheduled-child and producer receipts, one or more rows per run.
+  { prefix: "v9_eval_" },
+  { prefix: "reserve_continuation_" },
+  { name: "scheduled_child_attempts" },
+  { name: "worker_producer_history" },
+  // Safety Score captures, journals, attempts and published fragments.
+  { prefix: "safety_score_" },
+  // Insert-only tables without a prune.
+  { name: "block_timestamp_cache" },
+  { name: "mint_burn_supply_reconciliation" },
+  { name: "public_snapshot_archive" },
+  { name: "safety_grade_history" },
+  { name: "status_transitions" },
 ];
 
 // #2569: retired in favor of the cohort tables; skip until the operated
@@ -69,9 +82,36 @@ const D1_TABLE_GROWTH_EXCLUDED_TABLES = new Set([
   "dex_measured_execution_targets",
 ]);
 
+// Every other table: state keyed by asset, job or client, pruned windows, low-volume audit rows and
+// tables no writer fills. The schema test fails until a new table has a growth rule or an entry here.
+export const D1_TABLES_WITHOUT_GROWTH_TRACKING: ReadonlySet<string> = new Set([
+  ...D1_TABLE_GROWTH_EXCLUDED_TABLES,
+  "admin_action_audit", "admin_idempotency_keys", "api_key_audit_log", "api_key_donor_claims", "api_key_donor_credits",
+  "api_key_donor_transfer_credits", "api_key_email_grants", "api_key_monthly_usage", "api_key_rate_limit",
+  "api_key_request_rate_limit_v2", "api_key_request_stats", "api_key_requests", "api_key_self_serve_email_claims",
+  "api_key_self_serve_issuance_limits", "api_key_self_serve_revocations", "api_keys", "api_request_consumer_stats",
+  "api_request_source_samples", "authoritative_vault_rates", "blacklist_amount_repair_queue",
+  "blacklist_current_balances", "blacklist_reconciliation_runs", "blacklist_sync_state",
+  "cache", "d1_capacity_observations", "daily_digest", "dependency_scenario_payload_chunks",
+  "detail_cache_write_generations", "feedback_rate_limit", "kv_config", "mint_burn_admission",
+  "mint_burn_config_deferral", "mint_burn_dirty_hours", "mint_burn_publication_policy", "mint_burn_run_state",
+  "mint_burn_scan_coverage", "mint_burn_supply_proof_configs", "mint_burn_supply_proofs",
+  "mint_burn_sync_state", "mint_burn_writer_epoch_coverage",
+  "mint_burn_writer_epoch_hours", "onchain_supply", "price_cache", "pricing_provider_negative_cache",
+  "pricing_provider_runtime_state", "public_snapshots", "redemption_backstop",
+  "redemption_backstop_history", "redemption_backstop_run_rows", "redemption_backstop_runs",
+  "report_card_evidence_journal", "reserve_composition", "reserve_sync_state",
+  "selector_snapshot_daily_quota", "site_data_request_samples", "site_data_request_stats",
+  "social_scorecard_daily_quota", "stability_index", "status_discrepancy_state", "status_probe_runs", "status_state",
+  "stress_signal_publication_rows", "stress_signals_latest", "surface_publication_generations",
+  "worker_canary_runs", "worker_producer_heads", "worker_producer_retained_counts", "worker_repair_tasks",
+  "worker_scheduled_checkpoints",
+]);
+
 // Only query timestamp columns verified in the migration schema. Tables in a
 // matched family without an entry here still receive row-count telemetry.
 const D1_TABLE_GROWTH_TIMESTAMP_COLUMNS: Record<string, string> = {
+  blacklist_events: "timestamp",
   chain_supply_history: "snapshot_date",
   cron_runs: "started_at",
   cron_run_progress: "started_at",
@@ -97,7 +137,15 @@ const D1_TABLE_GROWTH_TIMESTAMP_COLUMNS: Record<string, string> = {
   mint_burn_events: "timestamp",
   mint_burn_hourly: "hour_ts",
   reserve_composition_history: "fetched_at",
+  reserve_continuation_child_attempts: "started_at",
+  reserve_continuation_executions: "started_at",
   reserve_sync_attempt_history: "attempted_at",
+  safety_score_capture_archive: "archived_at",
+  safety_score_history_v2: "created_at",
+  safety_score_publication_attempts: "attempted_at",
+  safety_score_publication_journal: "published_at",
+  safety_score_v9_supply_attribution_journal: "recorded_at",
+  scheduled_child_attempts: "started_at",
   stability_index_samples: "stored_at",
   stress_signal_history: "snapshot_date",
   stress_signals: "computed_at",
@@ -108,6 +156,10 @@ const D1_TABLE_GROWTH_TIMESTAMP_COLUMNS: Record<string, string> = {
   telegram_subscribers: "created_at",
   telegram_usage_daily: "last_seen_at",
   telegram_watcher_lifecycle_daily: "snapshot_at",
+  v9_eval_chunks: "created_at",
+  v9_eval_queue_executions: "started_at",
+  v9_eval_runs: "created_at",
+  worker_producer_history: "created_at",
   yield_data: "updated_at",
   yield_history: "recorded_at",
   yield_publication_generations: "created_at",

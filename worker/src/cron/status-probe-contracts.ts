@@ -41,6 +41,17 @@ export function isStatusLevelOnlyProbePath(path: string): boolean {
   return STATUS_LEVEL_ONLY_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 
+/** The producer's own freshness verdict, readable without the body; null means it reported none. */
+export function readProbeFreshnessWarning(headers: Headers): string | null {
+  const warningHeader = headers.get("Warning");
+  if (!warningHeader) return null;
+  if (isFreshnessWarningHeader(warningHeader)) return "stale-freshness-header";
+  // `addFreshnessHeaders` marks a future-dated generation `199 - "Response
+  // timestamp is ...s in the future"` with `no-store` and `X-Data-Age: unavailable`,
+  // so the 199 code directly flags a producer-rejected future generation clock.
+  return /(?:^|,\s*)199\b/.test(warningHeader) ? "generation-timestamp-in-future" : null;
+}
+
 export function evaluateStatusProbePayload(
   path: string,
   headers: Headers,
@@ -64,16 +75,8 @@ export function evaluateStatusProbePayload(
     return { ok: true };
   }
   // The producer's own freshness verdict outranks any structural reading.
-  const warningHeader = headers.get("Warning");
-  if (warningHeader && isFreshnessWarningHeader(warningHeader)) {
-    return { ok: false, error: "stale-freshness-header" };
-  }
-  // `addFreshnessHeaders` marks a future-dated generation `199 - "Response
-  // timestamp is ...s in the future"` with `no-store` and `X-Data-Age: unavailable`,
-  // so the 199 code directly flags a producer-rejected future generation clock.
-  if (warningHeader && /(?:^|,\s*)199\b/.test(warningHeader)) {
-    return { ok: false, error: "generation-timestamp-in-future" };
-  }
+  const freshnessWarning = readProbeFreshnessWarning(headers);
+  if (freshnessWarning) return { ok: false, error: freshnessWarning };
   if (!isRecord(payload)) {
     return { ok: false, error: "invalid-probe-payload" };
   }

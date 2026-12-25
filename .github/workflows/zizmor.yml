@@ -36,3 +36,16 @@ jobs:
       - uses: zizmorcore/zizmor-action@53290badfa369cb0bf7ad16342cb62c2fa47ac7b # v0.8.0
         with:
           version: "1.31.1"
+
+  incident:
+    needs: zizmor-analyze
+    # Findings stay in code scanning and leave the job green; only a scan that did not finish opens this issue.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    permissions:
+      contents: read
+      issues: write
+    uses: $/.github/workflows/upsert-incident-issue.yml
+    with:
+      key: zizmor-scan
+      title: Zizmor scan did not run
+      outcome: ${{ needs.zizmor-analyze.result == 'success' && 'success' || 'failure' }}

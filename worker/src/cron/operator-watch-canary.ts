@@ -31,8 +31,8 @@ const OPERATOR_CANARY_COHORT_DETAIL_MAX_CHARS = 80;
 const TRUNCATION_MARKER_CHARS = 3;
 
 /**
- * Consecutive completed `error` observations required before paging on
- * `safety-score-v9-publication` staleness (`v9-publication-stale`). Because V9
+ * Consecutive completed observations required before paging on a `degraded`
+ * finding, or on `safety-score-v9-publication` staleness (`v9-publication-stale`). Because V9
  * stamps its clock at `:17-:19` input capture while the `:22` Queue pipeline
  * commits at `:24:46-:25:41`, a single skipped hourly refresh transiently trips
  * the `:24:14` canary 32-87 seconds before Chunk 2 finishes. Requiring 2
@@ -40,7 +40,9 @@ const TRUNCATION_MARKER_CHARS = 3;
  * while still paging on the second check for genuine holds.
  */
 const CANARY_CONFIRM_STATE_KEY = "cron-staleness-watchdog:canary-confirm:v1";
-const V9_STALE_CONFIRM_RUNS = 2;
+const CANARY_CONFIRM_RUNS = 2;
+/** ADR-42: reserve and redemption findings stay on `/status` and never page, whichever check reports them. */
+const STATUS_LEVEL_ONLY_CHECK_ID = /reserve|redemption/;
 
 interface CanaryConfirmEntry {
   runs: number;
@@ -100,8 +102,8 @@ function canaryConditionLabel(
 }
 
 /**
- * Only a completed check that reports an `error` finding is a statement about
- * the producer. `failed` executions (a read error, a check exception) are
+ * Only a completed check that reports an `error` finding, or a `degraded` one
+ * sustained for two observations, is a statement about the producer. `failed` executions (a read error, a check exception) are
  * unmeasured evidence: they hold the check's prior state instead of paging or
  * reporting a recovery (R2). Completed findings stay `ok` + `metadata.quality`
  * in status mode, so this converts them into operator transitions without
@@ -138,6 +140,7 @@ export async function loadCanaryOperatorWatch(
     }
     const nextConfirm: Record<string, CanaryConfirmEntry> = { ...priorConfirm };
     let confirmDirty = false;
+    const confirming = new Set<string>();
     const conditions: OperatorWatchEvidenceCondition[] = [];
     const missing = status.missingCheckIds ?? [];
     if (missing.length > 0) {
@@ -156,24 +159,24 @@ export async function loadCanaryOperatorWatch(
         continue;
       }
       const rawReason = check.executionFailureReason ?? check.error ?? check.status;
-      const isV9StaleRaceCandidate =
-        check.checkId === "safety-score-v9-publication"
-        && check.status === "error"
-        && rawReason.startsWith("v9-publication-stale");
+      const needsConfirmation = check.status === "degraded"
+        ? !STATUS_LEVEL_ONLY_CHECK_ID.test(check.checkId)
+        : check.checkId === "safety-score-v9-publication"
+          && check.status === "error"
+          && rawReason.startsWith("v9-publication-stale");
 
-      if (check.checkId === "safety-score-v9-publication" && !isV9StaleRaceCandidate) {
-        if (!confirmUnavailable && nextConfirm[check.checkId]) {
-          delete nextConfirm[check.checkId];
-          confirmDirty = true;
-        }
+      if (!needsConfirmation && !confirmUnavailable && nextConfirm[check.checkId]) {
+        delete nextConfirm[check.checkId];
+        confirmDirty = true;
       }
 
-      if (check.status !== "error") continue;
+      if (check.status !== "error" && !needsConfirmation) continue;
 
-      if (isV9StaleRaceCandidate) {
+      if (needsConfirmation) {
+        confirming.add(check.checkId);
         if (confirmUnavailable) {
           // Hold prior state when confirmation storage cannot be read or decoded:
-          // never reset dwell or emit a false recovery while V9 is still erroring.
+          // never reset dwell or emit a false recovery while the finding persists.
           conditions.push({ id: check.checkId, active: false, unknown: true });
           continue;
         }
@@ -187,7 +190,7 @@ export async function loadCanaryOperatorWatch(
           nextConfirm[check.checkId] = { runs, lastObservedAt: check.observedAt };
           confirmDirty = true;
         }
-        if (runs < V9_STALE_CONFIRM_RUNS) {
+        if (runs < CANARY_CONFIRM_RUNS) {
           // Unknown holds prior state: previously ok stays silent; previously paged
           // stays stale instead of emitting a false recovery during a dwell check.
           conditions.push({
@@ -211,9 +214,8 @@ export async function loadCanaryOperatorWatch(
         await setCache(db, CANARY_CONFIRM_STATE_KEY, JSON.stringify(nextConfirm));
       } catch {
         confirmReadOrWriteFailed = true;
-        const v9Idx = conditions.findIndex((c) => c.id === "safety-score-v9-publication");
-        if (v9Idx >= 0) {
-          conditions[v9Idx] = { id: "safety-score-v9-publication", active: false, unknown: true };
+        for (const [index, { id }] of conditions.entries()) {
+          if (confirming.has(id)) conditions[index] = { id, active: false, unknown: true };
         }
       }
     }

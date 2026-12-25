@@ -26,6 +26,11 @@ const scopedJobs = [
 ].map(entry => ({ ...entry, key: `${entry.worker}:${entry.job}` }));
 const workerNames: Worker[] = ["stablecoin-api", "stablecoin-heavy"];
 
+/** `reason` is the exact degraded_reason of the run. From `expiresAt` (UTC) the row itself fails the check. */
+export interface KnownOutage { worker: Worker; job: Job; reason: string; issue: number; expiresAt: string }
+// Upstream outages that are not this deployment's fault. A row is a waiver, so the Operator approves each one.
+const KNOWN_OUTAGES: readonly KnownOutage[] = [];
+
 export function changedCronJobs(files: readonly string[]) {
   const slots = new Set<string>();
   // Use the loader map for non-literal names such as daily-0800 and hourly-yield.
@@ -83,10 +88,11 @@ type ServingWindow = { deployment: Deployment; until: number; active: boolean };
 // unconfirmed: an older active version, graded only until it records a confirmed attempt.
 type Mode = "first" | "recover" | "unconfirmed";
 // superseded: a replaced version's failure or missing evidence, shown for information only.
+// known-outage: every failure carries the reason of a current KNOWN_OUTAGES row. It never confirms or closes anything.
 // passedAfter: a later execution in the same serving window passed.
 // childJobs: the jobs whose run of the same delivery is graded in place of a degraded queue delivery.
 type ExecutionVerdict = {
-  outcome: FirstExecutionAcceptanceResult["outcome"] | "unavailable" | "skip" | "superseded";
+  outcome: FirstExecutionAcceptanceResult["outcome"] | "unavailable" | "skip" | "superseded" | "known-outage";
   reason: string; degradedReason?: string; passedAfter?: boolean; childJobs?: Job[];
 };
 type JobVerdict = ExecutionVerdict & { worker: Worker; job: Job; deployment: Deployment | null; active: boolean };
@@ -110,7 +116,10 @@ interface MonitorInput {
   deploySha?: string;
   changesBySha?: Record<string, string[]>;
   diffUnavailable?: boolean;
+  knownOutages?: readonly KnownOutage[];
 }
+
+const isExpired = ({ expiresAt }: KnownOutage, nowSec: number) => !(Date.parse(expiresAt) / 1000 > nowSec);
 
 function isTimestamp(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0 && value < 8.64e12;
@@ -255,6 +264,11 @@ function evaluateJob(
 ): ExecutionVerdict | null {
   const { workerVersion, activationAtSec } = window.deployment;
   const recovering = mode === "recover";
+  const knownOutage = ({ degradedReason }: CronRun): ExecutionVerdict | undefined => {
+    const row = (input.knownOutages ?? KNOWN_OUTAGES).find((entry) => entry.job === job && entry.reason === degradedReason &&
+      degradedReason !== "" && !isExpired(entry, input.nowSec));
+    return row && { outcome: "known-outage", reason: `#${row.issue} until ${row.expiresAt}`, degradedReason };
+  };
   const from = recovering ? since : activationAtSec;
   const served = runs.filter((run) => run.startedAt >= activationAtSec && run.startedAt < window.until &&
     (run.metadata.workerVersion === workerVersion || !run.metadata.workerVersion) && !neutralSkip(run));
@@ -283,7 +297,8 @@ function evaluateJob(
     if (delivery.status === "degraded" && delivery.childJobs.some((child) => getCronJobMeta(child) && !childRuns(child))) {
       return { outcome: "unavailable", reason: "queue-child-evidence-unavailable", ...degradedReason };
     }
-    if (!delivered(delivery)) return { outcome: "failed", reason: "queue-delivery-failed", ...degradedReason, passedAfter: delivered(served.at(-1)!) };
+    if (!delivered(delivery)) return knownOutage(delivery) ??
+      { outcome: "failed", reason: "queue-delivery-failed", ...degradedReason, passedAfter: delivered(served.at(-1)!) };
     if (!delivery.metadata.workerVersion) return { outcome: "unavailable", reason: "queue-version-missing" };
     if (delivery.status === "degraded") {
       return { outcome: "passed", reason: "queue-delivery-confirmed", ...degradedReason, childJobs: delivery.childJobs };
@@ -334,19 +349,22 @@ function evaluateJob(
   if (mode === "unconfirmed" && candidates.some(qualifies)) return null;
   if (mode === "unconfirmed" && unreadFrom(activationAtSec)) return truncated;
   if (recovering && unreadFrom(Math.max(from, candidates.at(-1)?.startedAt ?? from))) return truncated;
-  for (const candidate of candidates) {
+  const excused = candidates.filter((run) => inspect(run).outcome === "failed" && knownOutage(run));
+  const graded = candidates.filter((run) => !excused.includes(run));
+  for (const candidate of graded) {
     const failure = inspect(candidate);
     if (failure.outcome === "failed") {
-      const last = candidates.findLast(attributed);
+      const last = graded.findLast(attributed);
       return { ...failure, ...(candidate.degradedReason ? { degradedReason: candidate.degradedReason } : {}),
         passedAfter: last !== undefined && inspect(last).outcome === "passed" };
     }
   }
-  const first = candidates.find(attributed);
+  const first = graded.find(attributed);
   // A recent activation's first execution must lie in read rows, not between split pages.
   if (mode === "first" && gap && gap.to >= activationAtSec && gap.from <= (first?.startedAt ?? window.until - 1)) {
     return { outcome: "unavailable", reason: "cron-runs-truncated" };
   }
+  if (!first && excused.length) return knownOutage(excused.at(-1)!)!;
   let verdict = first ? inspect(first) : evaluate(undefined);
   if (first && verdict.outcome === "passed" && job === "sync-stablecoins") {
     const payload = input.publishedStablecoins;
@@ -494,6 +512,11 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
         jobs.push({ worker, job, deployment: window.deployment, active: window.active, ...verdict, outcome });
       }
     }
+  }
+  for (const row of input.knownOutages ?? KNOWN_OUTAGES) {
+    if (!scopedJobs.some(({ key }) => key === `${row.worker}:${row.job}`)) throw new Error(`Unknown outage job ${row.worker}:${row.job}`);
+    if (isExpired(row, input.nowSec)) jobs.push({ worker: row.worker, job: row.job, deployment: null, active: true,
+      outcome: "failed", reason: "known-outage-expired", degradedReason: row.reason });
   }
   const reason = publicationUnavailable ? "publication-input-unavailable"
     : input.diffUnavailable ? "deployment-diff-unavailable" : undefined;

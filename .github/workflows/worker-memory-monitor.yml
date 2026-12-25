@@ -159,6 +159,43 @@ jobs:
           title: DEX liquidity drops without a review
           outcome: ${{ steps.dex-drift.outputs.outcome }}
           body-file: ${{ runner.temp }}/dex-drift-issue.md
+      - name: Dead-letter queue depth
+        id: dlq
+        if: ${{ always() }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_MONITOR_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          read_queues() { curl -fsS --max-time 30 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/queues$1"; }
+          not_read() { echo "::error::dead-letter-queue-not-read ($1); the open issue is left as it is"; exit 1; }
+          queues="$(read_queues '?per_page=500')" || not_read list
+          outcome=success rows=""
+          for name in pharos-reserve-continuation-dlq pharos-v9-continuation-dlq; do
+            id="$(jq -er --arg name "$name" '.result[] | select(.queue_name == $name).queue_id' <<< "$queues")" || not_read "$name"
+            metrics="$(read_queues "/$id/metrics")" || not_read "$name"
+            count="$(jq -er 'select(.success == true).result.backlog_count | select(type == "number" and . >= 0)' <<< "$metrics")" || not_read "$name"
+            oldest="$(jq -r '.result.oldest_message_timestamp_ms | if type == "number" and . > 0 then . / 1000 | floor | todate else "not recorded" end' <<< "$metrics")"
+            if [[ "$count" != 0 ]]; then outcome=failure; fi
+            rows+="| \`$name\` | $count | $oldest |"$'\n'
+          done
+          {
+            echo "Dead-letter queue depth, read $(date -u +%FT%TZ). Cloudflare reports it as approximate."
+            printf '\n| Queue | Messages | Oldest |\n| --- | ---: | --- |\n%s\n' "$rows"
+            echo "Each message is a continuation whose every delivery failed. Compare it with \`reserve_continuation_executions\` or \`v9_eval_queue_executions\` and check that a later run of the job succeeded. Messages expire after 14 days; the monitor closes this issue when both queues are empty."
+            echo "[Runbook](https://github.com/$GITHUB_REPOSITORY/blob/main/docs/runbooks/cron-slot-abandonment.md)"
+          } > "$RUNNER_TEMP/dlq-issue.md"
+          cat "$RUNNER_TEMP/dlq-issue.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "outcome=$outcome" >> "$GITHUB_OUTPUT"
+      - name: Reconcile dead-letter queue issue
+        if: always() && steps.dlq.outputs.outcome != ''
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: dead-letter-queue-depth
+          title: Messages in a dead-letter queue
+          outcome: ${{ steps.dlq.outputs.outcome }}
+          body-file: ${{ runner.temp }}/dlq-issue.md
       - name: Heavy kill verdict
         id: heavy-kill
         if: ${{ always() }}
