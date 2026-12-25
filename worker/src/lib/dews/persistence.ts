@@ -180,7 +180,8 @@ function takeIncoming(wins: string, columns: readonly string[]): string {
 }
 
 // Each rule compares the stored row with the incoming one, so a late generation cannot
-// replace a newer close. A comparison with an unknown (NULL) summary is NULL: it stays unknown.
+// replace a newer close. With equal clocks the first close stays, because the 0325 trigger clears
+// a clock whose payload changes. A comparison with an unknown (NULL) summary is NULL: it stays unknown.
 const DAILY_FOLD_SQL = `ON CONFLICT(stablecoin_id, snapshot_date) DO UPDATE SET
   ${takeIncoming("daily.observed_at IS NULL OR excluded.observed_at > daily.observed_at",
     ["score", "band", "signals_json", "observed_at"])},
@@ -217,6 +218,8 @@ export async function reconcileDailyDewsHistorySnapshot(
     .sort((a, b) => (a.id < b.id ? -1 : 1));
   const digest = await sha256Hex(JSON.stringify(rows));
   try {
+    // No later run repeats this reading, so outlast a transient D1 error. The claim makes a
+    // replay safe when it is unknown whether the first attempt committed.
     await executeAtomicBatch(db, [
       db.prepare(DAILY_CLAIM_SQL).bind(snapshotDate, observedAt, observedAt, digest, digest, snapshotDate),
       db
@@ -236,7 +239,7 @@ export async function reconcileDailyDewsHistorySnapshot(
         ]),
         DAILY_FOLD_SQL,
       ),
-    ], { signal });
+    ], { signal, waitOutResourceWindow: true, allowDocumentedResetErrors: true });
   } catch (error) {
     if (!String(error).includes(DAILY_GENERATION_REPEATED)) throw error;
   }

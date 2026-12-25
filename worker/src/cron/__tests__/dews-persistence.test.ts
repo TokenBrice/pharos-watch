@@ -297,6 +297,24 @@ describe("persistDewsResults", () => {
     expect(readSummary(sqlite)).toEqual({ close, summary });
   });
 
+  it.each([
+    ["reset after its commit", "D1 DB reset because its code was updated", 1, true],
+    ["spent resource window", "Too many resources consumed within a 10 second window", 4_000, false],
+  ])("keeps a published run through a %s and counts it once", async (_label, message, outageMs, commits) => {
+    const { sqlite, db } = openDewsDb();
+    vi.setTimerTickMode("nextTimerAsync");
+    await foldReadings(db, [[10, 10, "CALM", 1]]);
+    const batch = db.batch.bind(db);
+    const outageEnd = Date.now() + outageMs;
+    vi.spyOn(db, "batch").mockImplementation(async (statements) => {
+      if (Date.now() >= outageEnd) return batch(statements);
+      if (commits) await batch(statements);
+      throw new Error(message);
+    });
+    await foldReadings(db, [[20, 90, "DANGER", 2], [30, 10, "CALM", 3]]);
+    expect(readSummary(sqlite)).toEqual({ close: [10, 30, 3], summary: [90, "DANGER", 20, 2, 20, "DANGER", 3] });
+  });
+
   it.each(["ON", "OFF"])("clears the summary when an older Worker rewrites the row (recursive_triggers %s)", async (recursive) => {
     const older = (payload: string, clock: string) => `INSERT INTO stress_signal_history
       (stablecoin_id, snapshot_date, score, band, signals_json${clock && ", observed_at"})
