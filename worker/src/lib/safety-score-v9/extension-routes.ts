@@ -279,7 +279,7 @@ function outputIdentityValuation(
   return { ...underlying, sourceId: "safety-score-v9-extension-fixed-rate-receipt" };
 }
 
-/** A coin that an exit route pays out, without a price that could value it now. */
+/** A tracked coin that an exit route pays out, without a price that could value it now. An untracked one has no price here at all. */
 export function isUnpricedExitPayout(fixedInput: Readonly<SafetyScoreV9CompilerInput>, assetKey: string): boolean {
   return (ACTIVE_META_BY_ID.has(assetKey) || REVIEWED_FIXED_RATE_RECEIPT_UNDERLYING[assetKey] !== undefined) &&
     outputIdentityValuation(fixedInput, assetKey, fixedInput.clockSec) === null;

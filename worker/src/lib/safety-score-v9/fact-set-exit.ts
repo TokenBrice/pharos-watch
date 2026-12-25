@@ -1104,7 +1104,7 @@ function projectUnavailableRailStaticTerms(
 }
 
 /**
- * A weak Exit stays while the reading behind it is missing: a coin it pays out has no price, or the chain rows
+ * A weak Exit stays while the reading behind it is missing: a tracked coin it pays out has no price, or the chain rows
  * that proved the empty market are gone. It ends once the producers had time to measure again.
  */
 export function resolveHeldExitCeiling(context: AssetBuildContext): Pick<V9AssetFactsV3, "priorVerifiedEmptyExitCeiling"> {

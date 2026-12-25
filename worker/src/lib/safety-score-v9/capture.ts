@@ -687,7 +687,7 @@ export async function buildNativeSafetyScoreV9Capture(
   // asserts the same equality), and `clockSec` is the peg-analytics clock.
   const pegPremiumWeight = V9_CANDIDATE_POLICY_V1.policy.semantic.formula.pegPremiumWeight;
   const directionalPegScoreById: Record<string, number | null> = {};
-  // The price cache keeps the last price of a coin that has none now.
+  // The price cache keeps the last dated, replay-safe price of a coin that has none now. An undated list price is not in it.
   const lastPriceById = Object.values(pegDataById).some((row) => row.currentPriceUnavailable === true && row.eventCount > 0)
     ? await getPriceCache(db) : null;
   for (const [stablecoinId, pegRow] of Object.entries(pegDataById)) {
