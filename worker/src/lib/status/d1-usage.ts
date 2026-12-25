@@ -101,7 +101,7 @@ export const D1_TABLES_WITHOUT_GROWTH_TRACKING: ReadonlySet<string> = new Set([
   "report_card_evidence_journal", "reserve_composition", "reserve_sync_state",
   "selector_snapshot_daily_quota", "site_data_request_samples", "site_data_request_stats",
   "social_scorecard_daily_quota", "stability_index", "status_discrepancy_state", "status_probe_runs", "status_state",
-  "stress_signal_publication_rows", "stress_signals_latest", "surface_publication_generations",
+  "stress_signal_history_generations", "stress_signal_publication_rows", "stress_signals_latest", "surface_publication_generations",
   "worker_canary_runs", "worker_producer_heads", "worker_producer_retained_counts", "worker_repair_tasks",
   "worker_scheduled_checkpoints",
 ]);
