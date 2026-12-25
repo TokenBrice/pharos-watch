@@ -246,9 +246,8 @@ const LEGACY_EDITORIAL = [
 // Shrink only, from the adoption of `no-pillar-ranking` (policy 1.5): summaries
 // that may not be rewritten, such as those of frozen coins.
 const LEGACY_PILLAR_RANKING = [
-  "119e43ecf57da72a49215fbd", "4d2688545784a250d6dc7961", "554fcba8b44128c1b5af18d2", "631c0a248683f9e41ac7470c",
-  "6b34a2cc94f2776b236ea86e", "85733039e2b2bad1a972e525", "89ba6cf1f19411581eed5cfe", "a163e44c5c9f58e32ce4f6fe",
-  "bbbe1b04ad9e1932f5d8f38d",
+  "119e43ecf57da72a49215fbd", "554fcba8b44128c1b5af18d2", "85733039e2b2bad1a972e525", "89ba6cf1f19411581eed5cfe",
+  "a163e44c5c9f58e32ce4f6fe", "bbbe1b04ad9e1932f5d8f38d",
 ];
 
 // Shrink only: legacy hard findings across the six extended prose corpora

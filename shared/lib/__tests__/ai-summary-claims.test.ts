@@ -104,7 +104,7 @@ describe("AI summary claim tokens", () => {
 });
 
 describe("AI summary editorial corrections", () => {
-  const summaries = JSON.parse(readFileSync(resolve("data/ai-summaries.json"), "utf8")) as Record<string, { text: string; updatedAt: string; authoredBy: string; reviewedBy?: string }>;
+  const summaries = JSON.parse(readFileSync(resolve("data/ai-summaries.json"), "utf8")) as Record<string, { text: string; updatedAt: string; authoredBy: string; reviewedBy?: string; factsAsOf?: string }>;
   it("preserves USDF, Hubble, RedCoin, BRLA, and FDUSD editorial corrections", () => {
     const usdf = summaries["usdf-flipcash"];
     expect(usdf.text).not.toMatch(/no DEX pair|no Jupiter market|platform demonstration/);
@@ -115,8 +115,8 @@ describe("AI summary editorial corrections", () => {
     expect(summaries["usdh-hubble"].text).toContain("Hubble governance switched off new borrowing and collateral deposits on December 18, 2026");
     expect(summaries["hkd-hsbc"].text).not.toMatch(/names no blockchain|no reserve report/);
     expect(summaries["hkd-hsbc"].text).toContain("not independent verification of public-chain supply");
-    expect(summaries["brla-brla-digital"].text).toMatch(/November 2026 report .*cash and cash equivalents/);
-    expect(summaries["brla-brla-digital"]).not.toHaveProperty("factsAsOf");
+    expect(summaries["brla-brla-digital"].text).toMatch(/November 2026 report.*cash and cash equivalents/);
+    expect(summaries["brla-brla-digital"].factsAsOf).toBe("2026-12-24");
     expect(fdusd.oneLiner).toContain("backed by U.S. Treasury bills and U.S. dollars held in custody accounts");
   });
 });
