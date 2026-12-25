@@ -614,7 +614,7 @@ export async function collectYieldAnomalies(
         stablecoin_id: string;
         symbol: string;
         current_apy: number;
-        apy_7d: number;
+        apy_7d: number | null;
         apy_30d: number;
         warning_signals: string | null;
         yield_source: string | null;
@@ -670,7 +670,7 @@ export async function collectYieldAnomalies(
           stablecoinId: row.stablecoin_id,
           symbol: row.symbol,
           currentApy: Math.round(row.current_apy * 100) / 100,
-          apy7d: Math.round(row.apy_7d * 100) / 100,
+          apy7d: pct(row.apy_7d),
           apy30d: Math.round(row.apy_30d * 100) / 100,
           warnings,
           mcapUsd,

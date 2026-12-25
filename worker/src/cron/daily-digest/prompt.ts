@@ -448,7 +448,7 @@ export function buildUserPrompt(
         : "";
       const excess = anomaly.excessYield != null ? ` | excess ${round1(anomaly.excessYield)}%` : "";
       lines.push(
-        `  ${anomaly.symbol} | ${round1(anomaly.currentApy)}% APY (7d ${round1(anomaly.apy7d)}%, 30d ${round1(anomaly.apy30d)}%)${venue}${sourceTvl}${split}${excess} | ${formatCurrency(anomaly.mcapUsd)} mcap | ${anomaly.warnings.join(", ")}`,
+        `  ${anomaly.symbol} | ${round1(anomaly.currentApy)}% APY (${anomaly.apy7d != null ? `7d ${round1(anomaly.apy7d)}%, ` : ""}30d ${round1(anomaly.apy30d)}%)${venue}${sourceTvl}${split}${excess} | ${formatCurrency(anomaly.mcapUsd)} mcap | ${anomaly.warnings.join(", ")}`,
       );
     }
   }

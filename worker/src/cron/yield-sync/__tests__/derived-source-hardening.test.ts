@@ -19,6 +19,7 @@ import { parseRiskFreeRateCache } from "../cache";
 import { buildHistoryKey } from "../history-evidence";
 import { buildYieldPublicationViews } from "../publication-decisions";
 import { buildYieldRankingsPayloadFromEvaluatedSources } from "../publication-rankings";
+import { getComparisonAnchorStaleThresholdMs } from "../../../lib/yield-ranking-helpers";
 import { makeSafetySnapshotMeta, makeYieldSourceMeta } from "../../__tests__/yield-publication.test-support";
 
 vi.mock("../sources-optional", async (importOriginal) => {
@@ -210,9 +211,9 @@ describe("derived source admission", () => {
     }
   });
 
-  it("uses 30d anchor fallback on sUSDat sanity breach and bans silent price-derived fallback", async () => {
+  it("uses 30d anchor fallback on sUSDat sanity breach, withholds apy7d, and gives linked USDat the same 45d anchor budget", async () => {
     vi.useFakeTimers().setSystemTime(now * 1000);
-    const id = "susdat-saturn";
+    const id = "susdat-saturn", parent = "usdat-saturn";
     const mk = (fallbackRow: Record<string, unknown> | null) => resolveTrackedYieldSources({
       db: mockD1([
         { match: "pharos:yield-sync:tier1-previous-rate", rows: [{ stablecoin_id: id, source_key: `onchain:${id}`, exchange_rate: 1.0, recorded_at: now - 7 * DAY_SECONDS }] },
@@ -224,7 +225,25 @@ describe("derived source admission", () => {
       safetyScores: new Map(), riskFreeRates: baseEvaluationInput().riskFreeRates,
     });
     const recovered = (await mk({ exchange_rate: 1.05, recorded_at: now - 30 * DAY_SECONDS })).resolved.filter((e) => e.id === id);
-    expect(recovered.some((e) => e.yield?.dataSource === "onchain" && e.yield.comparisonAnchorObservedAt === now - 30 * DAY_SECONDS)).toBe(true);
+    expect(recovered.some((e) => e.yield?.dataSource === "onchain" && e.yield.comparisonAnchorObservedAt === now - 30 * DAY_SECONDS && e.yield.returnWindowDays === 30)).toBe(true);
+    appendLinkedVariantParentYieldSources(recovered);
+    expect(getComparisonAnchorStaleThresholdMs("onchain", `linked-variant:${id}:onchain:${id}`)).toBe(getComparisonAnchorStaleThresholdMs("onchain", `onchain:${id}`));
+    const { evaluatedSources, bestSourceKeyByCoin, medianApy } = await evaluateYieldSourcesCooperative(baseEvaluationInput({
+      startSec: now, resolved: recovered, riskFreeRates: benchmarks(),
+      safetyScores: new Map([[id, { score: 80, grade: "B+" }], [parent, { score: 80, grade: "B+" }]]),
+    }));
+    const dlPoolsMeta = makeYieldSourceMeta();
+    const { viewsByCoinId, provenanceByKey } = buildYieldPublicationViews({ evaluatedSources, bestSourceKeyByCoin, startSec: now, dlPoolsMeta });
+    const { rankings } = buildYieldRankingsPayloadFromEvaluatedSources({
+      evaluatedSources, publicationViews: viewsByCoinId, rankingProvenanceByKey: provenanceByKey,
+      riskFreeRate: benchmarks().USD.rate, riskFreeRateMeta: benchmarks().USD, dlPoolsMeta, medianApy,
+      safetySnapshot: makeSafetySnapshotMeta(), startSec: now,
+    });
+    for (const coinId of [id, parent]) {
+      const row = rankings.find((r) => r.id === coinId);
+      expect(row).toMatchObject({ apy7d: null, provenance: { sourceFreshness: "fresh" } });
+      expect(row?.apy30d).toBeCloseTo((Math.pow(1.06 / 1.05, 365.25 / 30) - 1) * 100, 1);
+    }
     const rejected = (await mk(null)).resolved.filter((e) => e.id === id);
     expect(rejected.some((e) => e.yield?.dataSource === "price-derived")).toBe(false);
   });

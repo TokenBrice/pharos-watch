@@ -66,7 +66,7 @@ export interface EvaluatedYieldSource {
   sourceMaxAgeSeconds?: number;
   returnDenomination?: string | null;
   comparisonAnchorObservedAt: number | null;
-  apy7d: number;
+  apy7d: number | null;
   apy30d: number;
   /** Plain mean of the 30-day samples, the warning baseline; absent means `apy30d` is that mean. Not published. */
   apy30dSampleMean?: number;

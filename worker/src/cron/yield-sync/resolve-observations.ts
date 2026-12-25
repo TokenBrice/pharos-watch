@@ -310,7 +310,10 @@ export async function resolveTrackedYieldSources(params: {
               returnDenomination: rateConfig.returnDenomination,
             });
             if (fallbackObservation.source) {
-              observation = fallbackObservation;
+              observation = {
+                ...fallbackObservation,
+                source: { ...fallbackObservation.source, returnWindowDays: 30 },
+              };
               onChainEnvelopeRejected = false;
             }
           }

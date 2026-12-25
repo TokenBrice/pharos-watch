@@ -32,6 +32,7 @@ import {
   type YieldBenchmarkFreshness,
 } from "@shared/lib/yield-benchmark-freshness";
 import { getUsycNavReportWindow, OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
+import { unwrapLinkedVariantSourceKey } from "@shared/lib/yield-source-history";
 import {
   buildYieldRankBaseline,
   buildYieldRankChangeAttribution,
@@ -264,7 +265,7 @@ function hydrateYieldRankingsWithLiveSafety(
       const { productKey, productMeta, productFreshness } = benchmarkDependencies;
       const sourceKey = row.provenance?.sourceKey;
       const sourceObservedAt = row.provenance?.sourceObservedAt;
-      const isUsycNav = sourceKey === OPTIONAL_YIELD_SOURCES.hashnote.sourceKey;
+      const isUsycNav = unwrapLinkedVariantSourceKey(sourceKey) === OPTIONAL_YIELD_SOURCES.hashnote.sourceKey;
       const sourceAgeTier = classifyYieldSourceAgeTier({
         dataSource: row.dataSource, sourceKey, sourceObservedAt, nowSec: now,
         sourceAgeSeconds: finiteNumber(row.provenance?.sourceAgeSeconds),

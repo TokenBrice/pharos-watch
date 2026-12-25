@@ -1,6 +1,6 @@
 import { REVIEWED_BUSINESS_CALENDARS } from "../data/business-calendars/reviewed";
 import { localDateInIanaTimezone, nextIanaLocalHourDueAt } from "./iana-local-time";
-import { isMorphoNetYieldSourceKey, MORPHO_NET_YIELD_SOURCE_PREFIX, ZEPHYR_YIELD_HISTORY_POLICY } from "./yield-source-history";
+import { isMorphoNetYieldSourceKey, MORPHO_NET_YIELD_SOURCE_PREFIX, unwrapLinkedVariantSourceKey, ZEPHYR_YIELD_HISTORY_POLICY } from "./yield-source-history";
 import { CRON_INTERVALS } from "./cron-jobs";
 import { DAY_MS, HOUR_SECONDS, SECONDS_PER_MINUTE } from "./time-constants";
 
@@ -266,7 +266,8 @@ export function getUsycNavFreshness(
 }
 
 export function isSupplementalOnchainSource(sourceKey: string | null | undefined): boolean {
-  return sourceKey?.startsWith("aave-v3-onchain:") === true || sourceKey?.startsWith("compound-v3:") === true;
+  const baseKey = unwrapLinkedVariantSourceKey(sourceKey);
+  return baseKey?.startsWith("aave-v3-onchain:") === true || baseKey?.startsWith("compound-v3:") === true;
 }
 
 /**
@@ -274,7 +275,8 @@ export function isSupplementalOnchainSource(sourceKey: string | null | undefined
  * only the time Pharos received the quote can bound its age.
  */
 export function isClocklessProviderSource(sourceKey: string | null | undefined): boolean {
-  return sourceKey?.startsWith("protocol-api:pendle:") === true || sourceKey?.startsWith("protocol-api:beefy:") === true;
+  const baseKey = unwrapLinkedVariantSourceKey(sourceKey);
+  return baseKey?.startsWith("protocol-api:pendle:") === true || baseKey?.startsWith("protocol-api:beefy:") === true;
 }
 
 export function getYieldSourceAgingThresholdMs(
@@ -287,21 +289,22 @@ export function getYieldSourceAgingThresholdMs(
 }
 
 export function getYieldSourceProducerCadenceMs(dataSource: string, sourceKey?: string | null): number {
-  if (dataSource === "onchain" && sourceKey != null && CHAINLINK_NAV_MONTHLY_EPOCH_SOURCE_KEYS.has(sourceKey)) {
+  const baseKey = unwrapLinkedVariantSourceKey(sourceKey);
+  if (dataSource === "onchain" && baseKey != null && CHAINLINK_NAV_MONTHLY_EPOCH_SOURCE_KEYS.has(baseKey)) {
     return 30 * DAY_MS;
   }
   if (
     dataSource === "price-derived" ||
     dataSource === "rate-derived" ||
-    ((dataSource === "protocol-api" || dataSource === "onchain") && sourceKey != null && SLOW_NAV_SOURCE_KEYS.has(sourceKey))
+    ((dataSource === "protocol-api" || dataSource === "onchain") && baseKey != null && SLOW_NAV_SOURCE_KEYS.has(baseKey))
   ) {
     return DAY_MS;
   }
-  if (dataSource === "protocol-api" && sourceKey?.startsWith("protocol-api:pendle:") === true) {
+  if (dataSource === "protocol-api" && baseKey?.startsWith("protocol-api:pendle:") === true) {
     return PENDLE_SUPPLEMENTAL_FETCH_CADENCE_MS;
   }
-  if ((dataSource === "protocol-api" && !isMorphoNetYieldSourceKey(sourceKey))
-    || (dataSource === "onchain" && isSupplementalOnchainSource(sourceKey))) {
+  if ((dataSource === "protocol-api" && !isMorphoNetYieldSourceKey(baseKey))
+    || (dataSource === "onchain" && isSupplementalOnchainSource(baseKey))) {
     return CRON_INTERVALS["sync-yield-supplemental"] * 1000;
   }
   return CRON_INTERVALS["sync-yield-data"] * 1000;

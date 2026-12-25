@@ -20,6 +20,7 @@ import {
   isYieldBenchmarkFixingEffective,
 } from "@shared/lib/yield-benchmark-freshness";
 import { getUsycNavReportWindow, isClocklessProviderSource, OPTIONAL_YIELD_SOURCES, USYC_NAV_FUTURE_SKEW_SEC } from "@shared/lib/yield-source-cadence";
+import { unwrapLinkedVariantSourceKey } from "@shared/lib/yield-source-history";
 import { API_FRESHNESS_ALLOWED_FUTURE_SKEW_SEC, assessFreshnessTimestamp } from "../lib/api-freshness-age";
 import { type ActiveSafetyScoreIndex } from "../lib/safety-score-index";
 import { resolveYieldBenchmarkDependencies } from "../lib/yield-config/yield-benchmark-dependencies";
@@ -159,7 +160,7 @@ export function resolveYieldCohortExpiry(payload: YieldRankingsResponse, publish
   const poolDeliveryAt = getDefiLlamaDeliveryAt(payload);
   for (const row of payload.rankings) {
     const sourceKey = row.provenance?.sourceKey;
-    if (sourceKey === OPTIONAL_YIELD_SOURCES.hashnote.sourceKey) {
+    if (unwrapLinkedVariantSourceKey(sourceKey) === OPTIONAL_YIELD_SOURCES.hashnote.sourceKey) {
       const observedAt = usycObservationAt(row.provenance, publishedAt);
       const window = getUsycNavReportWindow(observedAt);
       if (window && observedAt != null) {

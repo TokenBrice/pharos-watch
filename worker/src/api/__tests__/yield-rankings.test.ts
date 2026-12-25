@@ -659,4 +659,16 @@ describe("VERITAS-II finding: degraded yield rows retain nested safety numbers",
     expect(admitYieldPublication({ updatedAt: at, publication: { ...pub(at), status: "draft" } }, at)).toBeNull();
     expect(admitYieldPublication(null, at)).toBeNull();
   });
+
+  it("keeps linked USDat 30d comparison anchor fresh within the 45d sUSDat budget during hydration", async () => {
+    const at = nowS(), key = "linked-variant:susdat-saturn:onchain:susdat-saturn";
+    for (const [days, exp] of [[30, "fresh"], [46, "stale"]] as const) {
+      const row = await rowOf([mkRank({
+        id: "usdat-saturn", dataSource: "onchain", apy7d: null,
+        provenance: mkProv({ sourceKey: key, sourceObservedAt: at, sourceAgeSeconds: 0, comparisonAnchorObservedAt: at - days * 86400, comparisonAnchorAgeSeconds: days * 86400 }),
+      })], {}, at);
+      expect(row.apy7d).toBeNull();
+      expect(row.provenance?.sourceFreshness).toBe(exp);
+    }
+  });
 });
