@@ -8,6 +8,7 @@ import { WORKER_ACTIVE_IDS, WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablec
 import { CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC } from "@shared/lib/stablecoins/aggregate-universe";
 import {
   CORE_AGGREGATE_V1_MEMBER_IDS,
+  CORE_AGGREGATE_V2_POST_CUTOVER_EXIT_DATES,
   getCoreAggregatePostCutoverEntrySec,
   getCoreAggregatePostCutoverExitSec,
 } from "@shared/lib/stablecoins/aggregate-universe-v1";
@@ -90,12 +91,11 @@ function buildV9ExpectedDependencyMeta(
 }
 
 function expectedChainAssetIds(updatedAt: number): Set<string> {
-  // A retained generation can precede a listing change.
-  return new Set([...WORKER_ACTIVE_IDS].filter((id) => {
+  // A retained generation can precede a listing change, also of an asset that is no longer active.
+  return new Set([...WORKER_ACTIVE_IDS, ...Object.keys(CORE_AGGREGATE_V2_POST_CUTOVER_EXIT_DATES)].filter((id) => {
     if (updatedAt < CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC) return CORE_AGGREGATE_V1_MEMBER_IDS.has(id);
-    if (WORKER_CORE_AGGREGATE_ACTIVE_IDS.has(id)) return updatedAt >= (getCoreAggregatePostCutoverEntrySec(id) ?? 0);
-    const exit = getCoreAggregatePostCutoverExitSec(id);
-    return exit != null && updatedAt < exit;
+    if (updatedAt < (getCoreAggregatePostCutoverEntrySec(id) ?? 0)) return false;
+    return WORKER_CORE_AGGREGATE_ACTIVE_IDS.has(id) || updatedAt < (getCoreAggregatePostCutoverExitSec(id) ?? 0);
   }));
 }
 
