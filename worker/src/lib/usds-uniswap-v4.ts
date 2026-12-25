@@ -44,7 +44,7 @@ const QUOTE_TYPES = parseAbiParameters("uint256,uint256");
 
 export const USDS_UNISWAP_V4_STABLECOIN_ID = "usds-sky";
 export const USDS_UNISWAP_V4_POOL_KEY = `ethereum:${POOL_ID}`;
-export const USDS_UNISWAP_V4_USDT_VENUE_KEY = "venue:bitstamp";
+const USDS_UNISWAP_V4_USDT_VENUE_KEY = "venue:bitstamp";
 export const USDS_UNISWAP_V4_UPSTREAM_KEYS = [
   USDS_UNISWAP_V4_POOL_KEY,
   USDS_UNISWAP_V4_USDT_VENUE_KEY,

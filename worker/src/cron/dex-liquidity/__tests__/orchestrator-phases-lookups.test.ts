@@ -12,7 +12,7 @@ vi.mock("../../../lib/stablecoins-cache", async (importOriginal) => ({
 import { loadTrackedStablecoinMaps } from "../orchestrator-phases/lookups";
 import { computePriceConsensus } from "../../../lib/price-consensus";
 import { deriveTokenUsdObservation, getClosedReferenceDexValuation } from "../../../lib/dex-api-token-pricing";
-import { USDS_UNISWAP_V4_POOL_KEY, USDS_UNISWAP_V4_USDT_VENUE_KEY } from "../../../lib/usds-uniswap-v4";
+import { USDS_UNISWAP_V4_POOL_KEY } from "../../../lib/usds-uniswap-v4";
 import type { DexApiPool } from "../../../lib/dex-api-types";
 
 const NOW_SEC = 1_700_000_000;
@@ -80,7 +80,7 @@ describe("loadTrackedStablecoinMaps", () => {
     const { stablecoinPriceById } = await loadTrackedStablecoinMaps({} as D1Database, NOW_SEC);
     expect(stablecoinPriceById.marketMarks?.get("usds-sky")).toMatchObject({
       priceUsd: 0.9998, observedAtSec: NOW_SEC - 60, source: asset.priceSource, pricePoolKeys: [USDS_UNISWAP_V4_POOL_KEY],
-      upstreamKeys: expect.arrayContaining([USDS_UNISWAP_V4_POOL_KEY, USDS_UNISWAP_V4_USDT_VENUE_KEY, "venue:kraken"]),
+      upstreamKeys: expect.arrayContaining([USDS_UNISWAP_V4_POOL_KEY, "venue:bitstamp", "venue:kraken"]),
     });
     const usdt = "0xdac17f958d2ee523a2206206994597c13d831ec7", usds = "0xdc035d45d973e3ec169d2276ddab16f1e407384f";
     const addrMap = new Map([[`ethereum:${usdt}`, "usdt-tether"], [`ethereum:${usds}`, "usds-sky"]]);
