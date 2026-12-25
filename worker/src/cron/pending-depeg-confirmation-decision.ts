@@ -71,10 +71,13 @@ export function evaluatePromotionDecision(
   const nativeOpposesPending =
     plan.nativeSignal != null &&
     isOpposingConfirmationStatus(classifyDirectionalSignal(plan.nativeSignal, threshold, pendingState.direction, plan.recoveryThreshold));
-  const sustainedSingleSourceBlocked =
+  const sustainedSingleSourceVetoed =
     hasOpposingEvidence ||
     nativeOpposesPending ||
-    evidence.sustainedSingleSourceAtParPoolVeto === true ||
+    evidence.sustainedSingleSourceAtParPoolVeto === true;
+  // Unreadable DEX evidence blocks promotion only. It proves nothing against the depeg, so the row keeps its window.
+  const sustainedSingleSourceBlocked =
+    sustainedSingleSourceVetoed ||
     evidence.sustainedSingleSourceDexUnreadable === true ||
     evidence.dexRowUnreadableAtFloor === true;
   const standardPromotable = temporalSameDirectionConfirmed && hasSourceConfirmation;
@@ -234,14 +237,15 @@ export function evaluatePromotionDecision(
     !hasSameDirectionConfirmation &&
     (!primarySameDirectionDepegged || evidence.hardOpposingSources.length >= 2);
   const isExpired = age > DEPEG_PENDING_EXPIRY_SEC && !plan.preserveUntilReopen;
+  const sustainedSinceSeenAt = sustainedSingleSourceVetoed ? undefined : plan.sustainedSingleSourceSinceSeenAt;
   const expiryLimitSec = getPendingExpiryLimitSec({
     primarySameDirectionDepegged,
     isExtremeMove: isExtremeMovePending(pendingState.reason),
     unavailableSources: evidence.unavailableSources,
     circuitOpenSources: evidence.circuitOpenSources,
-    sustainedSingleSourceEligible: plan.sustainedSingleSourceOnsetEligible === true && !sustainedSingleSourceBlocked,
+    sustainedSingleSourceEligible: sustainedSinceSeenAt !== undefined,
   });
-  const finalExpiryExceeded = age > expiryLimitSec;
+  const finalExpiryExceeded = (sustainedSinceSeenAt === undefined ? age : now - sustainedSinceSeenAt) > expiryLimitSec;
 
   if (canRejectOpposingEvidence) {
     const reason = primarySameDirectionDepegged

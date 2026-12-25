@@ -65,7 +65,8 @@ export interface PendingDepegUpsertParams {
   nativeVenue?: string;
   sourceKeys?: string[];
   referenceAdmission?: ReferenceAdmission;
-  sustainedSingleSourceEligible?: boolean;
+  /** Upstream clock of a quote that meets the sustained single-source rule. Absent when the quote does not, or has no clock. */
+  sustainedSingleSourceObservedAt?: number;
 }
 
 const sustainedSingleSourceReceiptSchema = z.object({
@@ -291,15 +292,15 @@ export function buildUpsertPendingDepegStmt(
   const absBps = Math.abs(params.rawBps ?? params.bps);
   const sustainedThreshold = getDepegSustainedSingleSourceThresholdBps(params.pegType);
   const sustainedObservation: SustainedSingleSourceReceipt | null =
-    params.sustainedSingleSourceEligible === true &&
+    params.sustainedSingleSourceObservedAt != null &&
     absBps >= sustainedThreshold &&
     !isNativeOriginPending(params.reason) &&
     !parsePendingReason(params.reason).has("peer-relative")
       ? {
           sinceSeenAt: params.seenAt,
-          sinceObservedAt: params.quoteObservedAt ?? params.seenAt,
+          sinceObservedAt: params.sustainedSingleSourceObservedAt,
           lastSeenAt: params.seenAt,
-          lastObservedAt: params.quoteObservedAt ?? params.seenAt,
+          lastObservedAt: params.sustainedSingleSourceObservedAt,
           minAbsBps: absBps,
         }
       : null;
@@ -377,7 +378,7 @@ export function buildUpsertPendingDepegStmt(
                  AND json_type(depeg_pending.peer_basis_json, '$.sustainedSingleSource') = 'object'
                  AND json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource.lastSeenAt') = depeg_pending.last_seen_at
                  AND excluded.last_seen_at - json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource.lastSeenAt') <= ${DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC}
-                 AND ${nextQuoteClock} - json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource.lastObservedAt') <= ${DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC}
+                 AND json_extract(excluded.peer_basis_json, '$.sustainedSingleSource.lastObservedAt') - json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource.lastObservedAt') <= ${DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC}
                THEN json_object(
                  'sinceSeenAt', json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource.sinceSeenAt'),
                  'sinceObservedAt', json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource.sinceObservedAt'),
@@ -483,11 +484,11 @@ export function buildUpsertPendingDepegStmt(
  * 24h sustained onset canary ceiling (without relaxing the cap for normal,
  * large-cap, peer-relative, native-origin, or stalled rows).
  */
-export function isSustainedSingleSourcePendingRow(
+export function sustainedSingleSourcePendingSince(
   row: PendingDepegRow,
   observedAt: number,
   graceSec: number,
-): boolean {
+): number | null {
   const reasons = parsePendingReason(row.reason);
   if (
     isNativeOriginPending(row.reason) ||
@@ -495,7 +496,7 @@ export function isSustainedSingleSourcePendingRow(
     reasons.has("large-cap") ||
     !reasons.has("low-confidence")
   ) {
-    return false;
+    return null;
   }
   const threshold = getDepegSustainedSingleSourceThresholdBps(row.peg_type);
   const sustained = readPendingObservationReceipt(row.peer_basis_json)?.sustainedSingleSource;
@@ -508,12 +509,10 @@ export function isSustainedSingleSourcePendingRow(
     sustained.minAbsBps < threshold ||
     Math.abs(row.last_seen_bps ?? 0) < threshold
   ) {
-    return false;
+    return null;
   }
-  return (
-    row.last_seen_at <= observedAt &&
-    observedAt - row.last_seen_at <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC + graceSec
-  );
+  return row.last_seen_at <= observedAt &&
+    observedAt - row.last_seen_at <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC + graceSec ? sustained.sinceSeenAt : null;
 }
 
 /** Legacy writers can change a pending row while retaining its additive hold timestamp. */

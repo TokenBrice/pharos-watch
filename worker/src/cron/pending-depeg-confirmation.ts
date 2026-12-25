@@ -11,7 +11,6 @@ import {
   DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC,
   getDepegSustainedSingleSourceThresholdBps,
 } from "@shared/lib/depeg-config";
-import { getPrimaryPriceAgeSec } from "@shared/lib/depeg-primary-trust";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { POOL_CHALLENGE_MIN_TVL } from "../lib/price-depeg-voting-policy";
 import { logWorkerEventArgs } from "../lib/structured-log";
@@ -31,6 +30,7 @@ import {
   loadDexPoolChallengers,
   type DexPriceRow,
   type DexPoolSource,
+  type DexVetoQuote,
 } from "../lib/depeg-helpers";
 import {
   classifyPrimaryDepegTrust,
@@ -182,6 +182,8 @@ export interface ConfirmationPlanReady {
   temporalSameDirectionConfirmed: boolean;
   sustainedSingleSourceOnsetEligible?: boolean;
   sustainedSingleSourceOnsetReady?: boolean;
+  /** Start of the continuous receipt. The 24-hour window and its expiry count from here, not from the row's first sighting. */
+  sustainedSingleSourceSinceSeenAt?: number;
   sustainedSingleSourcePrice?: number | null;
   sustainedSingleSourceSignal?: DepegSignal | null;
   trustedObservationAt?: number;
@@ -196,6 +198,8 @@ export interface ConfirmationEvidenceInput extends ConfirmationPlanReady {
   dexPriceSources: DexPriceSourcesByCoin;
   poolChallengers: DexPoolChallengersByCoin;
   unreadableChallengerCoins?: ReadonlySet<string>;
+  /** Quotes the affirmative loaders excluded, judged by the sustained-onset veto alone. */
+  excludedDexQuotes?: ReadonlyMap<string, DexVetoQuote[]>;
   cexAllowed: boolean;
   cexPrices: Map<string, number> | null;
   coingeckoAllowed: boolean;
@@ -725,6 +729,7 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
       ? deriveDepegSignal(sustainedSingleSourcePrice, pegReference)
       : null;
   const sustainedReceipt = pendingReceipt?.sustainedSingleSource;
+  const sustainedClock = sourceObservationClock(asset);
   const sustainedReceiptValid =
     sustainedReceipt != null &&
     sustainedReceipt.lastSeenAt === seenState.lastSeenAt &&
@@ -741,10 +746,8 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     directAdmitted &&
     asset != null &&
     primaryTrust === "confirm_required" &&
-    asset.priceSource !== "cached" &&
-    asset.priceObservedAtMode === "upstream" &&
+    sustainedClock !== null && sustainedClock <= now && now - sustainedClock <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC &&
     asset.priceConfidence === "single-source" &&
-    getPrimaryPriceAgeSec(asset, now) <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC &&
     sustainedSupply != null &&
     sustainedSupply >= DEPEG_EVENT_MIN_SUPPLY_USD &&
     sustainedSupply < DEPEG_SUSTAINED_SINGLE_SOURCE_MAX_SUPPLY_USD &&
@@ -756,7 +759,7 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
   const sustainedSingleSourceOnsetReady =
     sustainedSingleSourceOnsetEligible &&
     lastSeenRunAt - sustainedReceipt!.sinceSeenAt >= DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC &&
-    latestClock - sustainedReceipt!.sinceObservedAt >= DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC;
+    sustainedReceipt!.lastObservedAt - sustainedReceipt!.sinceObservedAt >= DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC;
 
   if (nativePegRecovered) {
     logWorkerEventArgs("handler", "info",
@@ -852,6 +855,7 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     ...(sustainedSingleSourceOnsetEligible ? {
       sustainedSingleSourceOnsetEligible: true,
       sustainedSingleSourceOnsetReady,
+      sustainedSingleSourceSinceSeenAt: sustainedReceipt!.sinceSeenAt,
       sustainedSingleSourcePrice,
       sustainedSingleSourceSignal,
     } : {}),

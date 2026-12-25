@@ -851,9 +851,7 @@ describe("buildRedemptionBackstopEntry", () => {
     const id = "iusd-infinifi";
     const codes = ["unknown-position", "material-unknown-exposure"];
     if (scenario === "blocking") codes.push("stale-source-data");
-    const reserveSnapshotMetadata = liveSnap(id, {
-      ...infinifiQueue(7.7e6, "open", 0), ...(scenario === "unproven" ? {} : { hookFarmLiquidityUsd: 7.7e6 }),
-    }, {
+    const reserveSnapshotMetadata = liveSnap(id, {...infinifiQueue(7.7e6, "open", 0), ...(scenario === "unproven" ? {} : { hookFarmLiquidityUsd: 7.7e6 }) }, {
       fetchedAt: now, source: "infinifi", syncStatus: "degraded", warningCount: codes.length,
       warnings: codes.map((code) => ({ code, message: code, severity: "warning", effect: "degraded" })),
     });

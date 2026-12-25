@@ -11,6 +11,8 @@ import {
   isExtremeMovePending,
   parsePendingReason,
   type DexPriceRow,
+  type DexPriceSourceLoadTelemetry,
+  type DexVetoQuote,
 } from "../depeg-helpers";
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
 import { getDexAggregateRejectionReason, isAffirmativeDexPriceRow, isTrustedDexPriceRow } from "../depeg-trust-policy";
@@ -21,11 +23,7 @@ import { DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC } from "@shared/lib/depeg-clos
 import { buildUpsertPendingDepegStmt, normalizePendingDepegRow, type PendingDepegRow, type PendingDepegUpsertParams } from "../depeg-pending";
 import { computePegScore } from "@shared/lib/peg-score";
 import { mergeDepegSeconds, mergeUnknownDepegSeconds } from "@shared/lib/peg-utils";
-import {
-  latestDepegLedgerRun,
-  loadDepegCensusRuns,
-  loadLatestDepegLedgerRunAt,
-} from "../depeg-ledger-clock";
+import { latestDepegLedgerRun, loadDepegCensusRuns, loadLatestDepegLedgerRunAt } from "../depeg-ledger-clock";
 import type { DatabaseSync } from "node:sqlite";
 import type { D1Database } from "@shared/types/cloudflare-runtime";
 import { handleDepegEvents } from "../../api/depeg-events";
@@ -153,6 +151,10 @@ describe("original DEX source observation admission", () => {
   const now = 1_700_000_000;
   const database = (row: Record<string, unknown>) => makeNoopD1({ prepare: () => ({ all: async () => ({ results: [row] }) }) });
   const dexRow = (overrides: Record<string, unknown>) => ({ stablecoin_id: "usdt-tether", updated_at: now, source_total_tvl: 4_000_000, dex_price_usd: 1, ...overrides });
+  const venue = (protocol: string, price: number, observedAt?: number, aggregateObservedAt = observedAt, tvl = 2_000_000, updatedAt = now) =>
+    ({ protocol, sourceFamily: protocol, chain: "ethereum", price, tvl, observedAt, aggregateObservedAt, updatedAt });
+  const loadPair = (sources: ReturnType<typeof venue>[], overrides: Record<string, unknown> = {}, ...rest: [number?, DexPriceSourceLoadTelemetry?, Map<string, DexVetoQuote[]>?]) =>
+    loadDexPrices(database(dexRow({ dex_price_usd: sources[0]!.price, source_pool_count: 2, deviation_from_primary_bps: 0, price_sources_json: JSON.stringify(sources), ...overrides })), now, ...rest);
 
   it.each([[null, "aggregate-clock-unavailable"], [0, "aggregate-clock-invalid"], [now + 30, "aggregate-clock-future"]] as const)("preserves rejection reason for aggregate clock %s", async (clock, reason) => {
     for (const payload of [[{ aggregateObservedAt: clock }], { aggregateObservedAt: clock, sources: [] }]) {
@@ -176,21 +178,25 @@ describe("original DEX source observation admission", () => {
   });
   it.each(["confirm", "recover"] as const)("admits %s groups using their original clock, never a compatibility clock", async (mode) => {
     const observedAt = now - 60, price = mode === "confirm" ? 0.98 : 1;
-    const sources = ["curve", "uniswap"].map((protocol) => ({ protocol, sourceFamily: protocol, chain: "ethereum", price, tvl: 2_000_000, observedAt, aggregateObservedAt: observedAt, updatedAt: now + 100 }));
-    const loaded = await loadDexPrices(database(dexRow({ dex_price_usd: price, source_pool_count: 2, deviation_from_primary_bps: 0, price_sources_json: JSON.stringify(sources) })), now);
+    const loaded = await loadPair(["curve", "uniswap"].map((protocol) => venue(protocol, price, observedAt, observedAt, 2_000_000, now + 100)));
     const admitted = loaded.dexPriceSources.get("usdt-tether");
     expect(admitted?.map((s) => s.updatedAt)).toEqual([observedAt, observedAt]);
     expect(collectDexProtocolCorroborations(admitted, 1, 100, "below", mode)).toHaveLength(2);
   });
   it.each(["confirm", "recover"] as const)("admits %s at original-clock boundaries despite an expired run-start row", async (mode) => {
     const observedAt = now - 35 * 60, aggregateObservedAt = now - 75 * 60, price = mode === "confirm" ? 0.98 : 1;
-    const sources = ["curve", "uniswap"].map((protocol) => ({ protocol, sourceFamily: protocol, chain: "ethereum", price, tvl: 2_000_000, observedAt, aggregateObservedAt, updatedAt: now }));
     const telemetry = { staleRows: [], malformedRows: [] };
-    const loaded = await loadDexPrices(database(dexRow({ dex_price_usd: price, source_pool_count: 2, deviation_from_primary_bps: 0, updated_at: observedAt - 1, price_sources_json: JSON.stringify(sources) })), now, 35 * 60, telemetry);
+    const loaded = await loadPair(["curve", "uniswap"].map((protocol) => venue(protocol, price, observedAt, aggregateObservedAt)), { updated_at: observedAt - 1 }, 35 * 60, telemetry);
     expect(telemetry.staleRows).toEqual([{ stablecoinId: "usdt-tether", updatedAt: observedAt - 1, ageSec: 35 * 60 + 1, maxAgeSec: 35 * 60 }]);
     expect(collectDexProtocolCorroborations(loaded.dexPriceSources.get("usdt-tether"), 1, 100, "below", mode)).toHaveLength(2);
     expect(loaded.dexPriceRows.get("usdt-tether")?.updated_at).toBe(observedAt - 1);
     expect(loaded.dexPriceRows.get("usdt-tether")?.aggregateObservedAt).toBe(aggregateObservedAt);
+  });
+  it("reports every source its freshness filter excludes, beside an admitted aggregate", async () => {
+    const excluded = new Map(), at = now - 60;
+    const loaded = await loadPair([venue("curve", 0.97, at), venue("uniswap", 1, now - 5_000, at, 80_000), venue("balancer", 1, undefined, at, 60_000)], {}, 35 * 60, undefined, excluded);
+    expect(loaded.dexPriceSources.get("usdt-tether")).toHaveLength(1);
+    expect(excluded.get("usdt-tether")).toEqual([{ price: 1, tvlUsd: 80_000, observedAt: now - 5_000 }, { price: 1, tvlUsd: 60_000, observedAt: undefined }]);
   });
   it.each([60, 21_600, null])("retains aggregate clock %s without surviving protocol lanes", async (age) => {
     const clock = age == null ? null : now - age;
@@ -217,18 +223,12 @@ describe("DEX source element admission", () => {
 
 describe("pending reason helpers", () => {
   it("parsePendingReason round-trips composite strings", () => {
-    const parsed = parsePendingReason("large-cap+low-confidence");
-    expect(parsed.has("large-cap")).toBe(true);
-    expect(parsed.has("low-confidence")).toBe(true);
-    expect(parsePendingReason(null).size).toBe(0);
-    expect(parsePendingReason("garbage").size).toBe(0);
+    expect(parsePendingReason("large-cap+low-confidence")).toEqual(new Set(["large-cap", "low-confidence"]));
+    for (const none of [null, "garbage"]) expect(parsePendingReason(none).size).toBe(0);
   });
 
   it("isExtremeMovePending detects composite reasons", () => {
-    expect(isExtremeMovePending("extreme-move")).toBe(true);
-    expect(isExtremeMovePending("extreme-move+large-cap")).toBe(true);
-    expect(isExtremeMovePending("large-cap+low-confidence")).toBe(false);
-    expect(isExtremeMovePending(null)).toBe(false);
+    expect(["extreme-move", "extreme-move+large-cap", "large-cap+low-confidence", null].map(isExtremeMovePending)).toEqual([true, true, false, false]);
   });
 });
 
@@ -335,61 +335,27 @@ function censusJson(): string {
 }
 
 describe("depeg ledger clock", () => {
-  afterEach(() => {
-    fixtures.closeAll();
-  });
+  afterEach(() => fixtures.closeAll());
+  const open = () => {
+    const { db, sqlite } = fixtures.open();
+    const insert = sqlite.prepare("INSERT INTO cron_runs (job, started_at, duration_ms, status, item_count, metadata) VALUES ('sync-stablecoins', ?, 1000, 'ok', 0, ?)");
+    return { db, run: (at: number, depegPipeline: boolean, quality: unknown) => insert.run(at, JSON.stringify({ capabilities: { depegPipeline }, quality })) };
+  };
+  const census = () => ({ depegObservation: JSON.parse(censusJson()) as unknown });
 
   it("keeps the newest completed census visible past the recent-run read window", async () => {
-    const { db, sqlite } = fixtures.open();
-    const insert = sqlite.prepare(
-      `INSERT INTO cron_runs (job, started_at, duration_ms, status, item_count, metadata)
-       VALUES ('sync-stablecoins', ?, 1000, 'ok', 0, ?)`,
-    );
-    for (let run = 1; run <= 4; run++) {
-      insert.run(
-        NOW - run * 900,
-        JSON.stringify({
-          capabilities: { depegPipeline: false },
-          quality: { depegObservationUnavailableReason: "depeg-detection-held" },
-        }),
-      );
-    }
-    const completedAt = NOW - 5 * 900;
-    insert.run(
-      completedAt,
-      JSON.stringify({
-        capabilities: { depegPipeline: true },
-        quality: { depegObservation: JSON.parse(censusJson()) },
-      }),
-    );
-
+    const { db, run } = open(), completedAt = NOW - 5 * 900;
+    for (let i = 1; i <= 4; i++) run(NOW - i * 900, false, { depegObservationUnavailableReason: "depeg-detection-held" });
+    run(completedAt, true, census());
     expect(latestDepegLedgerRun(await loadDepegCensusRuns(db))).toBeNull();
     expect(await loadLatestDepegLedgerRunAt(db)).toBe(completedAt);
   });
 
   it("ignores completed runs whose census is absent or malformed", async () => {
-    const { db, sqlite } = fixtures.open();
-    const insert = sqlite.prepare(
-      `INSERT INTO cron_runs (job, started_at, duration_ms, status, item_count, metadata)
-       VALUES ('sync-stablecoins', ?, 1000, 'ok', 0, ?)`,
-    );
-    insert.run(
-      NOW - 60,
-      JSON.stringify({ capabilities: { depegPipeline: true }, quality: { depegObservation: null } }),
-    );
-    insert.run(
-      NOW - 900,
-      JSON.stringify({ capabilities: { depegPipeline: true }, quality: { depegObservation: { scope: "wrong" } } }),
-    );
-    const completedAt = NOW - 1_800;
-    insert.run(
-      completedAt,
-      JSON.stringify({
-        capabilities: { depegPipeline: true },
-        quality: { depegObservation: JSON.parse(censusJson()) },
-      }),
-    );
-
+    const { db, run } = open(), completedAt = NOW - 1_800;
+    run(NOW - 60, true, { depegObservation: null });
+    run(NOW - 900, true, { depegObservation: { scope: "wrong" } });
+    run(completedAt, true, census());
     expect(await loadLatestDepegLedgerRunAt(db)).toBe(completedAt);
   });
 });
@@ -421,7 +387,11 @@ function insertLink({ sqlite }: Fixture, incidentKey: string, eventId: number) {
 
 function insertIncident(fixture: Fixture, incidentKey: string, eventId: number) {
   insertLink(fixture, incidentKey, eventId);
-  fixture.sqlite.prepare(`INSERT INTO depeg_resolver_incidents
+  insertIncidentRow(fixture, incidentKey, eventId);
+}
+
+function insertIncidentRow({ sqlite }: Fixture, incidentKey: string, eventId: number) {
+  sqlite.prepare(`INSERT INTO depeg_resolver_incidents
     (incident_key, stablecoin_id, peg_currency, direction, first_event_id, current_event_id,
      first_started_at, current_started_at, first_observed_peak_bucket_bps, source_fingerprint, created_at, updated_at)
     VALUES (?, 'usdt-tether', 'USD', 'below', ?, ?, ?, ?, 200, ?, 1700000100, 1700000100)`)
@@ -521,11 +491,13 @@ describe("depeg event count publication cache", () => {
     expect(await readCount(fixture)).toBe(0);
     await expectInvalidation(fixture, () => insertEvent(fixture, 1));
     expect(await readCount(fixture)).toBe(1);
-    await expectInvalidation(fixture, () => fixture.sqlite.exec("UPDATE depeg_events SET ended_at = 1700000200 WHERE id = 1"));
-    await expectInvalidation(fixture, () => fixture.sqlite.exec("UPDATE depeg_events SET ended_at = NULL WHERE id = 1"));
-    await expectInvalidation(fixture, () => fixture.sqlite.exec("UPDATE depeg_events SET stablecoin_id = 'usdc-circle' WHERE id = 1"));
-    await expectInvalidation(fixture, () => fixture.sqlite.exec("UPDATE depeg_events SET id = 5 WHERE id = 1"));
-    await expectInvalidation(fixture, () => fixture.sqlite.exec("DELETE FROM depeg_events WHERE id = 5"));
+    for (const sql of [
+      "UPDATE depeg_events SET ended_at = 1700000200 WHERE id = 1",
+      "UPDATE depeg_events SET ended_at = NULL WHERE id = 1",
+      "UPDATE depeg_events SET stablecoin_id = 'usdc-circle' WHERE id = 1",
+      "UPDATE depeg_events SET id = 5 WHERE id = 1",
+      "DELETE FROM depeg_events WHERE id = 5",
+    ]) await expectInvalidation(fixture, () => fixture.sqlite.exec(sql));
     expect(await readCount(fixture)).toBe(0);
   });
 
@@ -543,11 +515,7 @@ describe("depeg event count publication cache", () => {
     const fixture = fixtures.open();
     for (const id of [1, 2, 3]) insertEvent(fixture, id);
     insertLink(fixture, firstIncident, 1);
-    await expectInvalidation(fixture, () => fixture.sqlite.prepare(`INSERT INTO depeg_resolver_incidents
-      (incident_key, stablecoin_id, peg_currency, direction, first_event_id, current_event_id,
-       first_started_at, current_started_at, first_observed_peak_bucket_bps, source_fingerprint, created_at, updated_at)
-      VALUES (?, 'usdt-tether', 'USD', 'below', 1, 1, 1700000001, 1700000001, 200, ?, 1700000100, 1700000100)`)
-      .run(firstIncident, "a".repeat(64)));
+    await expectInvalidation(fixture, () => insertIncidentRow(fixture, firstIncident, 1));
     await expectInvalidation(fixture, () => insertLink(fixture, firstIncident, 2));
     expect(await readCount(fixture)).toBe(2);
     await expectInvalidation(fixture, () => fixture.sqlite.prepare(`UPDATE depeg_resolver_incidents
@@ -558,9 +526,7 @@ describe("depeg event count publication cache", () => {
     expect(body.total).toBe(2);
     expect(body.events.map((event) => event.id)).toEqual([3]);
     const continuation = await handleDepegEvents(fixture.db, new URL(`https://x/api/depeg-events?limit=1&cursor=${body.nextCursor}`));
-    expect(await continuation.json()).toMatchObject({
-      total: 2, events: [{ id: 2, startedAt: 1_700_000_001, constituentEventCount: 2 }], nextCursor: null,
-    });
+    expect(await continuation.json()).toMatchObject({ total: 2, events: [{ id: 2, startedAt: 1_700_000_001, constituentEventCount: 2 }], nextCursor: null });
     insertIncident(fixture, aliasIncident, 3);
     await expectInvalidation(fixture, () => fixture.sqlite.prepare(`UPDATE depeg_resolver_incidents
       SET incident_state = 'superseded', superseded_by_incident_key = ? WHERE incident_key = ?`)
@@ -569,9 +535,7 @@ describe("depeg event count publication cache", () => {
       SET superseded_by_incident_key = NULL WHERE incident_key = ?`).run(aliasIncident));
     await expectInvalidation(fixture, () => fixture.sqlite.prepare(`UPDATE depeg_resolver_incidents
       SET incident_state = 'merged' WHERE incident_key = ?`).run(firstIncident));
-    await expectInvalidation(fixture, () => fixture.sqlite.prepare(
-      "DELETE FROM depeg_resolver_incidents WHERE incident_key = ?",
-    ).run(aliasIncident));
+    await expectInvalidation(fixture, () => fixture.sqlite.prepare("DELETE FROM depeg_resolver_incidents WHERE incident_key = ?").run(aliasIncident));
   });
 
   it("preserves cache on rolled-back writes and retains append-only link guards", async () => {
@@ -594,12 +558,7 @@ describe("depeg event count publication cache", () => {
 const DEX_PRICE_NOW = 1_700_000_000;
 const MAX_AGE = 2_100;
 const aggregate = (id: string, updatedAt = DEX_PRICE_NOW): DexPriceRow => ({
-  stablecoin_id: id,
-  dex_price_usd: 0.98,
-  deviation_from_primary_bps: -200,
-  source_pool_count: 2,
-  source_total_tvl: 1_300_000,
-  updated_at: updatedAt,
+  stablecoin_id: id, dex_price_usd: 0.98, deviation_from_primary_bps: -200, source_pool_count: 2, source_total_tvl: 1_300_000, updated_at: updatedAt,
 });
 const source = (updatedAt?: number) => ({
   protocol: "fluid", sourceFamily: "fluid", chain: "ethereum", price: 0.98, tvl: 500_000,
@@ -705,9 +664,7 @@ describe("loadDexPrices", () => {
       { stablecoinId: "parse", updatedAt: DEX_PRICE_NOW - MAX_AGE - 1, reason: "json-parse-failed" },
       { stablecoinId: "shape", updatedAt: DEX_PRICE_NOW, reason: "invalid-shape" },
     ]);
-    expect(telemetry.staleRows).toEqual([{
-      stablecoinId: "parse", updatedAt: DEX_PRICE_NOW - MAX_AGE - 1, ageSec: MAX_AGE + 1, maxAgeSec: MAX_AGE,
-    }]);
+    expect(telemetry.staleRows).toEqual([{ stablecoinId: "parse", updatedAt: DEX_PRICE_NOW - MAX_AGE - 1, ageSec: MAX_AGE + 1, maxAgeSec: MAX_AGE }]);
     expect(warnSpy.mock.calls.filter(([message]) => String(message).includes("owner=depeg-helpers")
       && String(message).includes("context=dex_prices.price_sources_json"))).toHaveLength(2);
   });
@@ -731,10 +688,7 @@ describe("loadDexPrices", () => {
     expect(result.dexPriceSources.get("boundary")).toEqual([source(boundary)]);
     expect(result.dexPriceSources.get("stale")).toEqual([source(boundary)]);
     expect(result.dexPriceSources.get("future-row")).toEqual([source(DEX_PRICE_NOW)]);
-    expect(telemetry).toEqual({
-      staleRows: [{ stablecoinId: "stale", updatedAt: boundary - 1, ageSec: MAX_AGE + 1, maxAgeSec: MAX_AGE }],
-      malformedRows: [],
-    });
+    expect(telemetry).toEqual({ staleRows: [{ stablecoinId: "stale", updatedAt: boundary - 1, ageSec: MAX_AGE + 1, maxAgeSec: MAX_AGE }], malformedRows: [] });
     expect(clock).not.toHaveBeenCalled();
   });
 });

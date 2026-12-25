@@ -603,7 +603,7 @@ describe("blind-open live-off-peg corroboration (D11)", () => {
     expect(resolveAdmittedLiveBlindOpenDeviationBps(okQ, clock)).toBe(-758);
     for (const bad of [
       { ...okQ, priceObservedAt: clock - 48 * 3600 }, { ...okQ, priceSource: "cached" },
-      { ...okQ, priceObservedAt: null }, { ...okQ, priceObservedAtMode: "unknown" },
+      { ...okQ, priceObservedAt: null }, { ...okQ, priceObservedAtMode: "unknown" }, { ...okQ, priceObservedAtMode: null }, { ...okQ, priceObservedAtMode: undefined },
       { ...okQ, priceSource: "protocol-par", priceObservedAtMode: "nominal_reference" },
     ]) expect(resolveAdmittedLiveBlindOpenDeviationBps(bad, clock)).toBeNull();
     // FX closed-session hold (Dec 25 closure): holds open-session score without swinging 74 -> 87 -> 100.

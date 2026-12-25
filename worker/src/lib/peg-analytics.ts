@@ -24,7 +24,7 @@ import type { StablecoinData } from "@shared/types/supply";
 import type { PegSummaryCoin } from "@shared/types/peg";
 import { isValidIsoDateOnly, parseIsoDateOrUtcInstantSec } from "@shared/types/date-primitives";
 import { getReferenceMarket } from "@shared/lib/reference-market-hours";
-import { isScoredPegEvent, PegReferenceHoldSchema, resolveAdmittedLiveBlindOpenDeviationBps, type LiveBlindOpenContext, type PegScoreEvent } from "@shared/lib/peg-utils";
+import { isScoredPegEvent, PegReferenceHoldSchema, resolveAdmittedLiveBlindOpenDeviationBps, resolveHeldBlindOpenDeviation, type LastAdmittedDeviation, type LiveBlindOpenContext, type PegScoreEvent } from "@shared/lib/peg-utils";
 import { AdmittedDeviationBpsSchema, ReferenceAdmissionSchema, type ReferenceAdmission } from "@shared/types/reference-admission";
 import { toErrorMessage } from "@shared/lib/error-utils";
 
@@ -48,6 +48,7 @@ import { logWorkerEventArgs } from "./structured-log";
 import { getFirstSeenDates } from "./supply-history-db";
 import { deriveCurrentPegObservationMap, hasUsableCurrentPrice } from "./current-peg-observations";
 import { parseJson } from "./json-parse";
+import { loadLastAdmittedDeviations } from "./peg-analytics-cache";
 import { PegAnalyticsOpenIncidentSchema, type PegAnalyticsOpenIncident } from "./peg-analytics-cache-decode";
 
 export type { PegAnalyticsOpenIncident };
@@ -74,6 +75,11 @@ export interface PegAnalyticsSnapshot {
    * at request clock across 30d/7d horizon boundaries (never emitted on the wire).
    */
   openIncidentCandidates?: Record<string, PegAnalyticsOpenIncident[]>;
+  /**
+   * Deviation each open depeg is scored on: the admitted live one, or the last admitted one while its quote is
+   * unavailable, stale, cached or clockless. Carried between publishes in the `peg-analytics` cache.
+   */
+  lastAdmittedDeviations?: Record<string, LastAdmittedDeviation>;
   legacyFxReferenceIds?: ReadonlySet<string>;
   admittedPegById: Map<string, { admission: ReferenceAdmission; deviationBps: number | null; reference: PegSummaryCoin["pegReference"] }>;
   lastAffectedAtById: Map<string, number | null>;
@@ -390,6 +396,8 @@ export async function derivePegAnalyticsSnapshot(
   const pegDataById = new Map<string, PegSummaryCoin>();
   const openIncidents: Record<string, PegAnalyticsOpenIncident> = {};
   const openIncidentCandidates: Record<string, PegAnalyticsOpenIncident[]> = {};
+  const lastAdmittedDeviations: Record<string, LastAdmittedDeviation> = {};
+  let previousDeviations: Record<string, LastAdmittedDeviation> | undefined;
   const legacyFxReferenceIds = new Set<string>();
   const admittedPegById: PegAnalyticsSnapshot["admittedPegById"] = new Map();
   const lastAffectedAtById = new Map<string, number | null>();
@@ -457,7 +465,7 @@ export async function derivePegAnalyticsSnapshot(
       asset.price > 0
         ? asset.price
         : null;
-    const liveDeviationBps = resolveAdmittedLiveBlindOpenDeviationBps(
+    const admittedLiveDeviationBps = resolveAdmittedLiveBlindOpenDeviationBps(
       {
         currentDeviationBps,
         price: observedPrice,
@@ -471,6 +479,14 @@ export async function derivePegAnalyticsSnapshot(
       },
       nowSec,
     );
+    let scoredDeviation: LastAdmittedDeviation | null = null;
+    if (!meta.flags.navToken && events.some((event) => event.endedAt === null)) {
+      scoredDeviation = admittedLiveDeviationBps !== null
+        ? { deviationBps: admittedLiveDeviationBps, observedAtSec: asset!.priceObservedAt! }
+        : resolveHeldBlindOpenDeviation(events, (previousDeviations ??= await loadLastAdmittedDeviations(db))[meta.id]);
+      if (scoredDeviation) lastAdmittedDeviations[meta.id] = scoredDeviation;
+    }
+    const liveDeviationBps = scoredDeviation?.deviationBps ?? admittedLiveDeviationBps;
     const liveContext: LiveBlindOpenContext | undefined =
       liveDeviationBps != null ? { liveDeviationBps, nowSec, pegCurrency: meta.flags.pegCurrency } : undefined;
 
@@ -561,6 +577,7 @@ export async function derivePegAnalyticsSnapshot(
     ...(openIncidentsMetadataAvailable && Object.keys(openIncidentCandidates).length > 0
       ? { openIncidentCandidates }
       : {}),
+    lastAdmittedDeviations,
     admittedPegById,
     legacyFxReferenceIds,
     lastAffectedAtById,

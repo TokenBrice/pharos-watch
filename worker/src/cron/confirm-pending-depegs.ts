@@ -12,6 +12,7 @@ import {
   loadDexPoolChallengers,
   loadDexPrices,
   logOpenDepegEventLimitReached,
+  type DexVetoQuote,
 } from "../lib/depeg-helpers";
 import {
   normalizePendingDepegRow,
@@ -85,7 +86,11 @@ export async function confirmPendingDepegs(
   );
 
   throwIfAborted(signal);
-  const { dexPriceRows, dexPriceSources } = await loadDexPrices(db, now, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC);
+  // Affirmative evidence keeps the 35-minute source budget. The sustained-onset veto also judges what it excludes.
+  const excludedDexQuotes = new Map<string, DexVetoQuote[]>();
+  const { dexPriceRows, dexPriceSources } = await loadDexPrices(
+    db, now, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC, undefined, excludedDexQuotes,
+  );
 
   throwIfAborted(signal);
   const unreadableChallengerCoins = new Set<string>();
@@ -95,6 +100,7 @@ export async function confirmPendingDepegs(
     DEX_FRESHNESS_SEC,
     now,
     unreadableChallengerCoins,
+    excludedDexQuotes,
   );
 
   throwIfAborted(signal);
@@ -191,6 +197,7 @@ export async function confirmPendingDepegs(
       dexPriceSources,
       poolChallengers,
       unreadableChallengerCoins,
+      excludedDexQuotes,
       cexAllowed,
       cexPrices,
       coingeckoAllowed,

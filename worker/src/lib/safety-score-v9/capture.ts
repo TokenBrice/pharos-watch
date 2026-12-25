@@ -1,7 +1,7 @@
 import { projectMentoMarketPhase } from "../redemption-backstop-capacity/mento-phase";
 import { ACTIVE_META_BY_ID, ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
-import { isScoredPegEvent, resolveAdmittedLiveBlindOpenDeviationBps, type LiveBlindOpenContext } from "@shared/lib/peg-utils";
+import { isScoredPegEvent, resolveAdmittedLiveBlindOpenDeviationBps, resolveHeldBlindOpenDeviation, type LastAdmittedDeviation, type LiveBlindOpenContext } from "@shared/lib/peg-utils";
 import { deriveDepegSignal } from "@shared/lib/depeg-signals";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import {
@@ -658,6 +658,17 @@ export async function buildNativeSafetyScoreV9Capture(
     }),
   );
   const pegRows = inheritPureWrapperPegObservations(ownPegRows, ACTIVE_META_BY_ID);
+  // A wrapper is priced by its parent, so its last admitted deviation is the parent's too when the parent has one.
+  const heldDeviationById = new Map<string, LastAdmittedDeviation>();
+  for (const [assetId, row] of pegRows) {
+    if (resolveAdmittedLiveBlindOpenDeviationBps(row, clockSec) !== null) continue;
+    const parentId = row === ownPegRows.get(assetId) ? undefined : ACTIVE_META_BY_ID.get(assetId)?.pegReferenceId;
+    const last = (parentId === undefined ? undefined : pegAnalytics.lastAdmittedDeviations?.[parentId]) ?? pegAnalytics.lastAdmittedDeviations?.[assetId];
+    const held = resolveHeldBlindOpenDeviation(pegAnalytics.eventsByCoin?.get(assetId) ?? [], last);
+    if (held) heldDeviationById.set(assetId, held);
+  }
+  const scoredDeviationBps = (assetId: string, row: PegSummaryCoin | undefined): number | null =>
+    resolveAdmittedLiveBlindOpenDeviationBps(row, clockSec) ?? heldDeviationById.get(assetId)?.deviationBps ?? null;
   for (const [assetId, row] of pegRows) {
     if (row === ownPegRows.get(assetId)) continue;
     const parentId = ACTIVE_META_BY_ID.get(assetId)?.pegReferenceId;
@@ -668,8 +679,8 @@ export async function buildNativeSafetyScoreV9Capture(
       admittedDeviationBps: parentEvidence.admittedDeviationBps,
     };
     const wrapperEvents = pegAnalytics.eventsByCoin?.get(assetId) ?? [];
-    const wrapperLiveDeviationBps = resolveAdmittedLiveBlindOpenDeviationBps(row, clockSec);
-    if (wrapperLiveDeviationBps != null && wrapperEvents.some((event) => event.endedAt === null)) {
+    const wrapperLiveDeviationBps = scoredDeviationBps(assetId, row);
+    if (wrapperEvents.some((event) => event.endedAt === null)) {
       const recomputed = computePegScore(wrapperEvents, row.historyCoverage?.startedAt ?? null, clockSec, row.pegCurrency, wrapperLiveDeviationBps);
       pegRows.set(assetId, {
         ...row,
@@ -700,7 +711,7 @@ export async function buildNativeSafetyScoreV9Capture(
       event.endedAt === null && isScoredPegEvent(event));
     if (openCandidates.length === 0) continue;
     const pegCurrency = pegRow?.pegCurrency ?? ACTIVE_META_BY_ID.get(stablecoinId)?.flags.pegCurrency;
-    const liveDeviationBps = resolveAdmittedLiveBlindOpenDeviationBps(pegRow, clockSec);
+    const liveDeviationBps = scoredDeviationBps(stablecoinId, pegRow);
     const liveContext: LiveBlindOpenContext | undefined =
       liveDeviationBps != null ? { liveDeviationBps, nowSec: clockSec, pegCurrency } : undefined;
     const openEvents = getPegIncidentCoverage(
@@ -730,11 +741,14 @@ export async function buildNativeSafetyScoreV9Capture(
   const pegPremiumWeight = V9_CANDIDATE_POLICY_V1.policy.semantic.formula.pegPremiumWeight;
   const directionalPegScoreById: Record<string, number | null> = {};
   // The price cache keeps the last dated, replay-safe price of a coin that has none now. An undated list price is not in it.
-  const unpricedIds = Object.entries(pegDataById).flatMap(([id, row]) => row.currentPriceUnavailable === true && row.eventCount > 0 ? [id] : []);
+  // An open depeg whose live quote is not admitted (stale, cached, clockless) takes the same path.
+  const unpricedIds = Object.entries(pegDataById).flatMap(([id, row]) => row.eventCount > 0 && (row.currentPriceUnavailable === true ||
+    (resolveAdmittedLiveBlindOpenDeviationBps(row, clockSec) === null && pegAnalytics.eventsByCoin?.get(id)?.some((event) => event.endedAt === null))) ? [id] : []);
   const lastPriceById = unpricedIds.length > 0 ? await getPriceCache(db) : null;
   const lastPricedSecById = new Map(unpricedIds.map((id) => {
     const lastPrice = lastPriceById?.get(id);
-    return [id, lastPricedAtSec(pegAnalytics.eventsByCoin?.get(id) ?? [], clockSec, lastPrice?.observedAt ?? lastPrice?.updatedAt ?? 0)];
+    return [id, lastPricedAtSec(pegAnalytics.eventsByCoin?.get(id) ?? [], clockSec,
+      heldDeviationById.get(id)?.observedAtSec ?? lastPrice?.observedAt ?? lastPrice?.updatedAt ?? 0)];
   }));
   const agedOutEvents = unpricedIds.length > 0
     ? await loadAgedOutDepegEvents(db, unpricedIds, Math.min(...lastPricedSecById.values()) - PEG_SCORE_LOOKBACK_SEC, clockSec) : [];
@@ -745,7 +759,7 @@ export async function buildNativeSafetyScoreV9Capture(
     // captured row, this capture bound the wrong window or clock for that asset,
     // so the directional score below could not be trusted either.
     const pegCurrency = pegRow.pegCurrency;
-    const liveDeviationBps = resolveAdmittedLiveBlindOpenDeviationBps(pegRow, clockSec);
+    const liveDeviationBps = scoredDeviationBps(stablecoinId, pegRow);
     const recomputedLegacyPegScore = computePremiumWeightedPegScore(events, trackingStartSec, clockSec, 1, pegCurrency, liveDeviationBps);
     if (recomputedLegacyPegScore !== pegRow.pegScore) {
       throw new Error(
@@ -770,7 +784,7 @@ export async function buildNativeSafetyScoreV9Capture(
       const rawLastDeviationBps = lastPrice && lastPegRef != null
         ? deriveDepegSignal(lastPrice.price, lastPegRef)?.bps ?? null
         : null;
-      const lastLiveDeviationBps = lastPrice
+      const lastLiveDeviationBps = heldDeviationById.get(stablecoinId)?.deviationBps ?? (lastPrice
         ? resolveAdmittedLiveBlindOpenDeviationBps(
             {
               currentDeviationBps: rawLastDeviationBps,
@@ -780,8 +794,8 @@ export async function buildNativeSafetyScoreV9Capture(
             },
             lastPricedSec,
           )
-        : null;
-      lastPriced = {
+        : null);
+      if (pegRow.currentPriceUnavailable === true || lastLiveDeviationBps !== null) lastPriced = {
         sec: lastPricedSec,
         events: windowEvents,
         trackingStartSec: anchor === undefined ? trackingStartSec : coinTrackingStart(windowEvents, windowStartSec, anchor),
@@ -885,6 +899,7 @@ export async function buildNativeSafetyScoreV9Capture(
     v9PegProvenanceSource: {
       clockSec,
       eventsByCoin: pegAnalytics.eventsByCoin,
+      heldDeviationBpsById: new Map([...heldDeviationById].map(([id, held]) => [id, held.deviationBps])),
     },
     completeness: { expectedCount: activeAssetIds.length },
     measuredRouteOverlay,

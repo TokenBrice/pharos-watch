@@ -23,10 +23,8 @@ const curveExpandedPostA19 = readGzipJsonFixture<{
 
 describe("Curve authored configuration equivalence", () => {
   it("preserves every expanded post-A19 route and policy, including own optional keys and order", () => {
-    const policies = [CURVE_DOLA_SUSDE_RATE_BEARING_POLICY, CURVE_USD1_METAPOOL_POLICY,
-      CURVE_NXUSD_METAPOOL_POLICY, ...CURVE_R3_METAPOOL_POLICIES];
-    const routes = curveExpandedPostA19.routes
-      .filter((route) => route.stablecoinId !== "pmusd-precious-metals" && route.stablecoinId !== "nusd-neutrl")
+    const policies = [CURVE_DOLA_SUSDE_RATE_BEARING_POLICY, CURVE_USD1_METAPOOL_POLICY, CURVE_NXUSD_METAPOOL_POLICY, ...CURVE_R3_METAPOOL_POLICIES];
+    const routes = curveExpandedPostA19.routes.filter((route) => route.stablecoinId !== "pmusd-precious-metals" && route.stablecoinId !== "nusd-neutrl")
       .map((route) => ({ ...route, terminalQuoteAsset: "USDC" }));
     const added = new Set(["dola-inverse-finance", "sdola-inverse-finance", "susdai-usd-ai", "susdat-saturn"]);
     expect([CURVE_POOL_CONFIGS.length, policies.length]).toEqual([42, 13]);
@@ -57,8 +55,7 @@ describe("Curve pool registry depth", () => {
 
 describe("DEX capability gates", () => {
   it("keeps every exact composite policy shadow even under a profile-wide active registration", () => {
-    for (const policy of [CURVE_DOLA_SUSDE_RATE_BEARING_POLICY, CURVE_USD1_METAPOOL_POLICY,
-      CURVE_NXUSD_METAPOOL_POLICY, ...CURVE_R3_METAPOOL_POLICIES]) {
+    for (const policy of [CURVE_DOLA_SUSDE_RATE_BEARING_POLICY, CURVE_USD1_METAPOOL_POLICY, CURVE_NXUSD_METAPOOL_POLICY, ...CURVE_R3_METAPOOL_POLICIES]) {
       const registration = getDexExecutionCapabilityRegistration(policy.adapterProfileId)!;
       expect(registration.lifecycle).toBe("shadow");
       expect(policy.mode).toBe("shadow");
@@ -71,8 +68,7 @@ describe("DEX capability gates", () => {
       };
       expect(isDexExecutionProfileAdmittedForScoring(profile, registration)).toBe(false);
       expect(isDexExecutionProfileAdmittedForScoring(profile, { ...registration, lifecycle: "active" })).toBe(false);
-      expect(isDexExecutionProfileAdmittedForScoring({ ...profile, poolId: `${policy.chain}:0x${"11".repeat(20)}` },
-        { ...registration, lifecycle: "active" })).toBe(false);
+      expect(isDexExecutionProfileAdmittedForScoring({ ...profile, poolId: `${policy.chain}:0x${"11".repeat(20)}` }, { ...registration, lifecycle: "active" })).toBe(false);
     }
   });
 

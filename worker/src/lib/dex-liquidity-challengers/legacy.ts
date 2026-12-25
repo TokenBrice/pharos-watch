@@ -73,6 +73,8 @@ export async function loadLegacyDexPoolChallengers(
   minPoolTvlUsd: number,
   maxAgeSec: number,
   nowSec: number,
+  /** Collects coins whose stored challenger pools at the TVL floor cannot be read. */
+  unreadableCoins?: Set<string>,
 ): Promise<Map<string, DexPriceChallengerLoadRow[]>> {
   const challengersByStablecoin = new Map<string, DexPriceChallengerLoadRow[]>();
 
@@ -106,17 +108,21 @@ export async function loadLegacyDexPoolChallengers(
           updatedAt: row.updated_at,
         },
       );
+      if (stored === null) unreadableCoins?.add(row.stablecoin_id);
       for (const pool of stored ?? []) {
         const lineage = readDexPriceLineage(pool);
         const curveNavSpotQuote = pool.curveNavSpotQuote !== undefined
           ? (isCurveNavSpotQuoteEvidenceShape(pool.curveNavSpotQuote) ? pool.curveNavSpotQuote : null)
           : undefined;
-        if (curveNavSpotQuote === null) continue;
         const price = ((lineage.upstreamKeys?.length && lineage.pricePoolKeys?.length) || curveNavSpotQuote !== undefined) &&
           typeof pool.lineagePriceUsd === "number"
           ? pool.lineagePriceUsd : Number(pool.priceUsd);
         const tvlUsd = typeof pool.tvlUsd === "number" ? pool.tvlUsd : Number(pool.tvlUsd);
-        if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(tvlUsd) || tvlUsd < minPoolTvlUsd) continue;
+        if (tvlUsd < minPoolTvlUsd) continue;
+        if (curveNavSpotQuote === null || !Number.isFinite(price) || price <= 0 || !Number.isFinite(tvlUsd)) {
+          unreadableCoins?.add(row.stablecoin_id);
+          continue;
+        }
         qualifying.push({
           stablecoinId: row.stablecoin_id,
           ...lineage,

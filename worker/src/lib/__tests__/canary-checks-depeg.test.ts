@@ -21,21 +21,10 @@ import {
 } from "../canary-checks-depeg";
 import { startOfUtcDaySec } from "@shared/lib/time-buckets";
 import { checkSupplyHistoryDailyCoverage } from "../canary-checks-supply";
-import {
-  buildSupplySnapshotCompletionMarker,
-  buildSupplySnapshotCoverageExpectation,
-} from "../supply-snapshot-completion";
-import {
-  BLACKLIST_ROSTER_BASELINE_KEY,
-  MINT_BURN_PUBLICATION_BASELINE_KEY,
-  checkBlacklistRosterCoverage,
-  checkMintBurnPublicationCoverage,
-} from "../canary-checks-mintburn";
+import { buildSupplySnapshotCompletionMarker, buildSupplySnapshotCoverageExpectation } from "../supply-snapshot-completion";
+import { BLACKLIST_ROSTER_BASELINE_KEY, MINT_BURN_PUBLICATION_BASELINE_KEY, checkBlacklistRosterCoverage, checkMintBurnPublicationCoverage } from "../canary-checks-mintburn";
 import { aggregateFlowCacheKey } from "../mint-burn-flow-cache-keys";
-import {
-  BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY,
-  BLACKLIST_SUMMARY_SNAPSHOT_CACHE_VERSION,
-} from "../blacklist-cache-keys";
+import { BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY, BLACKLIST_SUMMARY_SNAPSHOT_CACHE_VERSION } from "../blacklist-cache-keys";
 
 const fixtures = createLatestSchemaFixtureTracker();
 const psi = PSI_HISTORICAL_PRICE_GAP_REVIEWS as StablecoinPriceGapReview[];
@@ -58,9 +47,7 @@ function suppressionRow(stablecoin_id: string, price_sources_json: string, candi
     primary_price_at_calc: 0.985, deviation_from_primary_bps: 142, source_total_tvl: 9_000_000 };
 }
 
-const USD_IDS = [...PSI_ELIGIBLE_META_BY_ID]
-  .filter(([, meta]) => meta.flags.pegCurrency === "USD")
-  .map(([id]) => id);
+const USD_IDS = [...PSI_ELIGIBLE_META_BY_ID].filter(([, meta]) => meta.flags.pegCurrency === "USD").map(([id]) => id);
 const NON_USD_ID = [...PSI_ELIGIBLE_META_BY_ID].find(([, meta]) => meta.flags.pegCurrency !== "USD")?.[0];
 
 function censusJson(overrides: Record<string, unknown> = {}) {
@@ -83,10 +70,7 @@ function openUsdEvents(sqlite: ReturnType<typeof fixtures.open>["sqlite"]) {
 }
 
 function pending(first: Record<string, unknown>, rows: Record<string, unknown>[] = []) {
-  return mockD1([
-    { match: "pharos:depeg-pending-confirmation-canary", first, rows: [] },
-    { match: "pharos:depeg-pending-aged-candidates", rows },
-  ]);
+  return mockD1([{ match: "pharos:depeg-pending-confirmation-canary", first, rows: [] }, { match: "pharos:depeg-pending-aged-candidates", rows }]);
 }
 
 describe("depeg canary checks", () => {
@@ -152,9 +136,7 @@ describe("depeg canary checks", () => {
   it("reports its own read failure as a failed measurement, not a producer finding", async () => {
     const db = mockD1([{ match: "pharos:depeg-census-runs", throwError: new Error("D1_ERROR: overloaded"), rows: [] }]);
 
-    expect(await checkDepegDetectionCensus(db, NOW)).toMatchObject({
-      status: "error", executionStatus: "failed", executionFailureReason: "canary-source-unavailable",
-    });
+    expect(await checkDepegDetectionCensus(db, NOW)).toMatchObject({ status: "error", executionStatus: "failed", executionFailureReason: "canary-source-unavailable" });
   });
 
   const gap = "primary-unusable";
@@ -181,9 +163,7 @@ describe("depeg canary checks", () => {
     ["reopened", false, gap, 0, {}, 1],
   ] as const)("grades actionable census gaps: %s", async (kind, nominal, reason, reviewClock, overrides, actionable) => {
     const review = kind === "psi" ? psi[0] : gaps[0];
-    if (kind === "psi") expect([review?.reviewedAt, review?.expiresAt]).toEqual(
-      [Date.UTC(2026, 11, 24, 11, 47) / 1000, Date.UTC(2027, 0, 8, 11, 47) / 1000],
-    );
+    if (kind === "psi") expect([review?.reviewedAt, review?.expiresAt]).toEqual([Date.UTC(2026, 11, 24, 11, 47) / 1000, Date.UTC(2027, 0, 8, 11, 47) / 1000]);
     if (kind !== "psi") psi.length = 0;
     const reopen = Date.UTC(2026, 10, 8, 23) / 1000;
     const market = ["closure", "reopening wait", "reopened"].includes(kind);
@@ -201,8 +181,7 @@ describe("depeg canary checks", () => {
       unavailableAssets: [{ id, reason, reviewedNominalReference: nominal }], ...overrides }) });
     if (kind === "psi empty") expect(JSON.stringify(assessDepegObservationGaps(JSON.parse(row.census_json), now)))
       .toBe('{"unavailableIdsComplete":true,"acknowledgedUnavailableIds":{"reviewedNominalReference":[],"scheduledMarketClosure":[],"reviewedPriceGap":[],"noParityQuoteByDesign":[]},"actionableUnavailableIds":["ust-terra"],"actionableReasonCounts":{"primary-unusable":1},"acknowledgedUnavailableCount":0,"actionableUnavailableCount":1}');
-    const result = await checkDepegDetectionCensus(mockD1([{ match: "pharos:depeg-census-runs",
-      rows: [row, { ...row, started_at: now - 960 }] }]), now);
+    const result = await checkDepegDetectionCensus(mockD1([{ match: "pharos:depeg-census-runs", rows: [row, { ...row, started_at: now - 960 }] }]), now);
     expect(result).toMatchObject({ status: actionable ? "degraded" : "ok", metadata: {
       ...(kind === "psi" && { acknowledgedUnavailableIds: { reviewedPriceGap: [id] } }),
       unavailableCount: 1, unavailableShare: 0.1, acknowledgedUnavailableCount: 1 - actionable,
@@ -299,17 +278,14 @@ describe("depeg canary checks", () => {
 
   it("fails the measurement when a completed run omits the census", async () => {
     const db = censusDb(censusRow({ census_json: null }));
-    expect(await checkDepegDetectionCensus(db, NOW)).toMatchObject({
-      executionStatus: "failed", executionFailureReason: "depeg-census-invalid",
-    });
+    expect(await checkDepegDetectionCensus(db, NOW)).toMatchObject({ executionStatus: "failed", executionFailureReason: "depeg-census-invalid" });
   });
 
   it.each([[22, 0], [23, 2]])("acknowledges metal-market holds only inside a closure (Sunday %s:00 UTC)", (hour, actionable) => {
     const evaluatedAt = Date.UTC(2026, 10, 15, hour) / 1000;
     const gaps = assessDepegObservationGaps({ scope: "psi-non-nav-before-supply-floor", evaluatedAt, eligibleCount: 9,
       observedCount: 7, unavailableCount: 2, belowFloorCount: 0, reasonCounts: { "reference-market-closed": 2 } }, evaluatedAt);
-    expect([gaps.actionableUnavailableCount, gaps.actionableReasonCounts])
-      .toEqual([actionable, actionable ? { "reference-market-closed": 2 } : {}]);
+    expect([gaps.actionableUnavailableCount, gaps.actionableReasonCounts]).toEqual([actionable, actionable ? { "reference-market-closed": 2 } : {}]);
   });
 
   it("projects the census from persisted cron_runs metadata", async () => {
@@ -378,11 +354,13 @@ describe("depeg canary checks", () => {
     ["sustained 12h", 12 * 3600, "confirmation-window+low-confidence", false, 60],
     ["sustained 24h", 24 * 3600, "confirmation-window+low-confidence", false, 60],
     ["sustained past 24h+1200+grace", 24 * 3600 + 2101, "confirmation-window+low-confidence", true, 60],
+    // The window counts from the receipt, here 20h old, not from the first sighting.
+    ["sustained since a reset", 30 * 3600, "confirmation-window+low-confidence", false, 60, 20 * 3600],
     ["sustained stale last_seen", 12 * 3600, "confirmation-window+low-confidence", true, 3000],
     ["sustained large-cap disallowed", 12 * 3600, "confirmation-window+large-cap+low-confidence", true, 60],
-  ] as const)("pending expiry canary: %s", async (_title, age, reason, expired, lastAge) => {
-    const first = NOW - age, last = lastAge == null ? first : NOW - lastAge;
-    const peer_basis_json = lastAge == null ? null : JSON.stringify({ sustainedSingleSource: { sinceSeenAt: first, sinceObservedAt: first, lastSeenAt: last, lastObservedAt: last, minAbsBps: 260 } });
+  ] as const)("pending expiry canary: %s", async (_title, age, reason, expired, lastAge, sinceAge: number = age) => {
+    const first = NOW - age, since = NOW - sinceAge, last = lastAge == null ? first : NOW - lastAge;
+    const peer_basis_json = lastAge == null ? null : JSON.stringify({ sustainedSingleSource: { sinceSeenAt: since, sinceObservedAt: since, lastSeenAt: last, lastObservedAt: last, minAbsBps: 260 } });
     const db = pending({ severe_recent: 0 }, [{ stablecoin_id: "usdt-tether", peg_type: "peggedUSD", first_seen_at: first, last_seen_at: last, first_seen_bps: -260, last_seen_bps: -260, reason, peer_basis_json }]);
     expect(await checkDepegPendingConfirmation(db, NOW)).toMatchObject({
       status: expired ? "error" : "ok",
@@ -401,15 +379,12 @@ describe("depeg canary checks", () => {
     [200_000, 1, "fresh", "large-cap+extreme-move"],
   ] as const)("requires a recent candidate-specific hold for age %s with %s blind events and %s verdict", async (age, blind, verdict, reason) => {
     const heldAt = verdict === "missing" ? null : (verdict === "expired" || verdict === "renewed-marker") ? NOW - 901 : NOW - 60;
-    const row = makePendingDepegRow({ stablecoin_id: "xaut-tether", first_seen_at: NOW - age,
-      reason, reference_market_held_at: heldAt });
+    const row = makePendingDepegRow({ stablecoin_id: "xaut-tether", first_seen_at: NOW - age, reason, reference_market_held_at: heldAt });
     const db = pending({ severe_recent: 0 }, [{ ...row, peer_basis_json: JSON.stringify({ closureRevision: pendingClosureRevision(row) }),
       ...(verdict === "renewed-marker" && { reference_market_held_at: NOW - 60 }),
       ...(verdict === "legacy-write" && { last_price: 0.75 }) }]);
     const exempted = verdict === "fresh" && age === 9_060;
-    expect(await checkDepegPendingConfirmation(db, NOW)).toMatchObject({
-      status: exempted ? "ok" : "error", metadata: { referenceMarketHeldCount: exempted ? 1 : 0 },
-    });
+    expect(await checkDepegPendingConfirmation(db, NOW)).toMatchObject({ status: exempted ? "ok" : "error", metadata: { referenceMarketHeldCount: exempted ? 1 : 0 } });
     const now = Date.UTC(2026, 10, 15, 16) / 1000;
     const { db: events, sqlite } = fixtures.open();
     sqlite.prepare(`INSERT INTO depeg_events (stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, start_price,
@@ -417,9 +392,7 @@ describe("depeg canary checks", () => {
     const close = Date.UTC(2026, 10, 13, 22) / 1000;
     sqlite.prepare("UPDATE depeg_events SET price_coverage_gap_started_at = ?").run(close + 60);
     expect(await checkDepegOpenCoverage(events, now)).toMatchObject({ metadata: { blindEventCount: blind } });
-    if (blind) expect(await checkDepegOpenCoverage(events, close + 60)).toMatchObject({
-      metadata: { blindEventCount: 1 },
-    });
+    if (blind) expect(await checkDepegOpenCoverage(events, close + 60)).toMatchObject({ metadata: { blindEventCount: 1 } });
   });
 
   it("names open events whose trusted price stopped advancing", async () => {
@@ -533,14 +506,11 @@ describe("depeg canary checks", () => {
   it("seals eligible DDR incidents inside the grace window", async () => {
     const db = mockD1([{ match: "pharos:ddr-eligible-unsealed-canary", rows: [] }]);
 
-    expect(await checkDdrEligibleUnsealed(db, NOW)).toMatchObject({
-      status: "ok", metadata: { unsealedCount: 0, graceSec: CRON_INTERVALS["compute-depeg-resolver"] * 2 },
-    });
+    expect(await checkDdrEligibleUnsealed(db, NOW)).toMatchObject({ status: "ok", metadata: { unsealedCount: 0, graceSec: CRON_INTERVALS["compute-depeg-resolver"] * 2 } });
   });
 
   it.each([[NOW - 2_000, "degraded"], [NOW - 7 * 3600, "error"]] as const)("bands an unsealed eligible incident (%i)", async (eligibleAt, status) => {
-    const db = mockD1([{ match: "pharos:ddr-eligible-unsealed-canary",
-      rows: [{ incident_key: "incident:usdt-tether:below:1", eligible_at: eligibleAt, total_count: 1 }] }]);
+    const db = mockD1([{ match: "pharos:ddr-eligible-unsealed-canary", rows: [{ incident_key: "incident:usdt-tether:below:1", eligible_at: eligibleAt, total_count: 1 }] }]);
 
     expect(await checkDdrEligibleUnsealed(db, NOW)).toMatchObject({ status, metadata: {
       unsealedCount: 1, oldestAgeSec: NOW - eligibleAt, incidents: [{ incidentKey: "incident:usdt-tether:below:1", ageSec: NOW - eligibleAt }],

@@ -40,10 +40,7 @@ vi.mock("../peg-analytics", () => ({ derivePegAnalyticsSnapshot: mocks.peg }));
 vi.mock("../peg-analytics-cache", () => ({ publishPegAnalyticsCache: vi.fn(async () => true) }));
 vi.mock("../report-card-evidence-journal-store", () => ({ loadReportCardEvidenceJournalByIdV1: vi.fn(async () => ({})) }));
 vi.mock("../collateral-drift", () => ({ summarizeCollateralDriftFromLiveReserveMap: () => ({ fallbackCoins: [] }) }));
-vi.mock("../report-cards-snapshot", async (original) => ({
-  ...(await original<typeof SnapshotModule>()),
-  loadExactDexPublicationGeneration: mocks.dexGeneration,
-}));
+vi.mock("../report-cards-snapshot", async (original) => ({...(await original<typeof SnapshotModule>()), loadExactDexPublicationGeneration: mocks.dexGeneration }));
 const RUN = V9_CAPTURE_TEST_RUN;
 const captureNow = (db = mockD1()) => buildNativeSafetyScoreV9Capture(db);
 
@@ -70,8 +67,7 @@ it.each([
   const db = mockD1([{ match: "SELECT key, value, updated_at FROM cache WHERE key IN",
     rows: [
       { key: "fx-rates", value: rates, updated_at: updatedAt },
-      { key: "fx-rates-meta", value: JSON.stringify({ ratesSha256: sha256Hex(digestInput),
-        directMetalReferences: { peggedGOLD: gold } }), updated_at: updatedAt },
+      { key: "fx-rates-meta", value: JSON.stringify({ ratesSha256: sha256Hex(digestInput), directMetalReferences: { peggedGOLD: gold } }), updated_at: updatedAt },
     ],
   }]);
   const { input } = await captureNow(db);
@@ -128,9 +124,7 @@ describe("V9 consumed reserve scoring-clock admission", () => {
       resolutionState: "resolved", immediateCapacityUsd: null, immediateCapacityRatio: null };
     loaded.redemptionBackstopMap[id] = entry;
     const { input } = await captureNow();
-    expect(input.redemptionBackstopMap[id]).toMatchObject({
-      score: null, routeStatus: "unknown", resolutionState: "missing-capacity", updatedAt: observed,
-    });
+    expect(input.redemptionBackstopMap[id]).toMatchObject({ score: null, routeStatus: "unknown", resolutionState: "missing-capacity", updatedAt: observed });
     expect(input.redemptionBackstopMap["iusd-infinifi"]).toBeDefined();
   });
   it.each([[59, "current"], [60, "current"], [61, "current"]] as const)("reassesses 47h59m evidence %s seconds later as %s", async (delta, state) => {
@@ -291,10 +285,7 @@ describe("Safety Score V9 capture — reviewed 1:1 wrapper peg observation inher
 
   it("does not inherit across an unobserved intermediate wrapper (one hop only)", () => {
     const bridgeNominal = observedParent({ id: "wm-m0", currentDeviationBps: null, currentPriceUnavailable: true, pegReference: null });
-    const result = runInheritance(
-      [pegRow(), bridgeNominal, observedParent({ id: "grandparent" })],
-      { [CHILD]: wrapperMeta({ variantOf: "wm-m0", pegReferenceId: "wm-m0" }) },
-    );
+    const result = runInheritance([pegRow(), bridgeNominal, observedParent({ id: "grandparent" })], { [CHILD]: wrapperMeta({ variantOf: "wm-m0", pegReferenceId: "wm-m0" }) });
     expect(result.get(CHILD)!.currentDeviationBps).toBeNull();
     expect(result.get(CHILD)!.currentPriceUnavailable).toBe(true);
   });
@@ -331,9 +322,7 @@ describe("Safety Score V9 capture — reviewed 1:1 wrapper peg observation inher
 
   it("does not rewrite pure-NAV rows", () => {
     const child = runInheritance([pegRow(), observedParent()], {
-      [CHILD]: wrapperMeta({
-        flags: { backing: "rwa-backed", pegCurrency: "USD", governance: "centralized", yieldBearing: false, rwa: true, navToken: true },
-      }),
+      [CHILD]: wrapperMeta({ flags: { backing: "rwa-backed", pegCurrency: "USD", governance: "centralized", yieldBearing: false, rwa: true, navToken: true } }),
     }).get(CHILD)!;
     expect(child.currentPriceUnavailable).toBe(true);
   });
@@ -440,8 +429,7 @@ describe("G5 Safety Score V9 runtime guard (#2305)", () => {
       const replayedDelta = await parseSafetyScoreV9PublicationReplayCapture(decoded.delta.value, recoveredBase.input);
       expect(replayedDelta.publicationGenerationId).toBe(parsedPub.publicationGenerationId);
       expect(replayedDelta.fixedInput.pegProvenanceById[G5_R2_ERRATUM_ID]?.classes["audit-excluded"].eventCount).toBe(1);
-      expect(() => decodeSafetyScoreCaptureArchiveObject({ ...archive.index, object_sha256: "0".repeat(64) }, archive.bytes))
-        .toThrow(/capture-archive-sha256-mismatch/);
+      expect(() => decodeSafetyScoreCaptureArchiveObject({ ...archive.index, object_sha256: "0".repeat(64) }, archive.bytes)).toThrow(/capture-archive-sha256-mismatch/);
       expect(() => decodeSafetyScoreCaptureArchiveObject({ ...archive.index, r2_key: "captures/safety-score-v9-accepted/wrong.json" }, archive.bytes))
         .toThrow(/capture-archive-index-identity-mismatch/);
     }],
@@ -466,10 +454,8 @@ function events(): DepegEvent[] {
     // Open discount (-1200) — the only audit-eligible below-peg open event.
     depegEvent({ id: 2, peakDeviationBps: -1_200, startedAt: CLOCK_SEC - 10 * DAY, endedAt: null }),
     // Audit-excluded opens must feed neither map, however large.
-    depegEvent({ id: 3, peakDeviationBps: 3_000, startedAt: CLOCK_SEC - 20 * DAY, endedAt: null,
-      provenance: { auditVerdict: "disputed", pegScoreEligible: false } }),
-    depegEvent({ id: 4, peakDeviationBps: -5_000, startedAt: CLOCK_SEC - 30 * DAY, endedAt: null,
-      provenance: { auditVerdict: "false_positive", pegScoreEligible: false } }),
+    depegEvent({ id: 3, peakDeviationBps: 3_000, startedAt: CLOCK_SEC - 20 * DAY, endedAt: null, provenance: { auditVerdict: "disputed", pegScoreEligible: false } }),
+    depegEvent({ id: 4, peakDeviationBps: -5_000, startedAt: CLOCK_SEC - 30 * DAY, endedAt: null, provenance: { auditVerdict: "false_positive", pegScoreEligible: false } }),
     // Closed premium, so premium weighting changes the score.
     depegEvent({ id: 5, peakDeviationBps: 2_000, startedAt: CLOCK_SEC - 61 * DAY, endedAt: CLOCK_SEC - 30 * DAY }),
   ];
@@ -488,37 +474,25 @@ function directionalPegRow(pegScore: number | null): PegSummaryCoin {
   };
 }
 
-function loadCapture(pegDataById: Map<string, PegSummaryCoin>, eventsByCoin: Map<string, DepegEvent[]>, clockSec = CLOCK_SEC, cachedPrices: Record<string, unknown>[] = [], agedOut: Record<string, unknown>[] = [], trackingAnchorById?: Map<string, number>) {
+function loadCapture(pegDataById: Map<string, PegSummaryCoin>, eventsByCoin: Map<string, DepegEvent[]>, clockSec = CLOCK_SEC, cachedPrices: Record<string, unknown>[] = [], agedOut: Record<string, unknown>[] = [], trackingAnchorById?: Map<string, number>, lastAdmittedDeviations?: Record<string, { deviationBps: number; observedAtSec: number }>) {
   mocks.dexGeneration.mockResolvedValue({ generationId: `dex-liquidity-${clockSec}`, updatedAt: clockSec });
   mocks.inputs.mockResolvedValue({
     stablecoinsCached: { kind: "ok", updatedAt: clockSec, payload: { peggedAssets: [] } },
-    dexLiquiditySnapshot: {
-      latestUpdatedAt: clockSec,
-      map: Object.fromEntries(ACTIVE_STABLECOINS.map((coin) => [coin.id, { methodologyVersion: "1.0" }])),
-    },
+    dexLiquiditySnapshot: { latestUpdatedAt: clockSec, map: Object.fromEntries(ACTIVE_STABLECOINS.map((coin) => [coin.id, { methodologyVersion: "1.0" }])) },
     redemptionBackstopMap: {},
     redemptionSnapshotProvenance: { runId: undefined, latestUpdatedAt: undefined, methodologyVersion: undefined, runMetadata: {} },
     liveReserveMap: new Map(), liveReserveProvenanceMap: new Map(), liquidityStale: false, redemptionStale: true,
-    inputFreshness: {
-      dexLiquidity: { updatedAt: clockSec, ageSeconds: 0, stale: false },
-      redemptionBackstops: { updatedAt: null, ageSeconds: null, stale: true },
-    },
-    v9PublicationInputHealth: {
-      dex: { state: "current" }, redemption: { state: "unavailable" }, liveReserves: { state: "unavailable", coverageRatio: null },
-    },
+    inputFreshness: { dexLiquidity: { updatedAt: clockSec, ageSeconds: 0, stale: false }, redemptionBackstops: { updatedAt: null, ageSeconds: null, stale: true } },
+    v9PublicationInputHealth: { dex: { state: "current" }, redemption: { state: "unavailable" }, liveReserves: { state: "unavailable", coverageRatio: null } },
   });
-  mocks.peg.mockResolvedValue({ nowSec: clockSec, pegDataById, eventsByCoin, trackingAnchorById });
+  mocks.peg.mockResolvedValue({ nowSec: clockSec, pegDataById, eventsByCoin, trackingAnchorById, lastAdmittedDeviations });
   return captureNow(mockD1([{ match: "FROM price_cache", rows: cachedPrices }, { match: sqlMarker("safety-score-v9:aged-out-depeg-events"), rows: agedOut }]));
 }
 
 /** A row whose public score is exactly what its event set computes at the captured anchor. */
 function consistentPegData(captureEvents: DepegEvent[]) {
   const publicScore = computePegScore(captureEvents, TRACKING_START_SEC, CLOCK_SEC).pegScore;
-  return {
-    pegDataById: new Map([[ASSET_ID, directionalPegRow(publicScore)]]),
-    eventsByCoin: new Map([[ASSET_ID, captureEvents]]),
-    publicScore,
-  };
+  return { pegDataById: new Map([[ASSET_ID, directionalPegRow(publicScore)]]), eventsByCoin: new Map([[ASSET_ID, captureEvents]]), publicScore };
 }
 
 describe("Safety Score V9 directional peg capture", () => {
@@ -530,8 +504,7 @@ describe("Safety Score V9 directional peg capture", () => {
       id: cap === null ? 91050 : 90748,
       stablecoinId: assetId, pegType, peakDeviationBps: peak, endedAt: null,
       startedAt: cap === null ? Date.UTC(2026, 10, 14, 12) / 1000 : 1_785_190_593,
-      priceCoverage: cap === null ? null : { intervals: [], lastObservationKind: "blind",
-        lastTrustedObservationAt: null, gapStartedAt: 1_791_040_635 },
+      priceCoverage: cap === null ? null : { intervals: [], lastObservationKind: "blind", lastTrustedObservationAt: null, gapStartedAt: 1_791_040_635 },
     });
     const score = computePegScore([openEvent], TRACKING_START_SEC, CLOCK_SEC, pegCurrency);
     const row = { ...directionalPegRow(score.pegScore), ...score, id: assetId, pegCurrency, pegType };
@@ -579,9 +552,7 @@ describe("Safety Score V9 directional peg capture", () => {
     expect(directionalPeg.premiumWeight).toBe(PREMIUM_WEIGHT);
     // The open premium appears only in the any-direction map.
     expect(directionalPeg.activeDiscountPeakBpsById[ASSET_ID]).toBe(1_200);
-    expect(directionalPeg.pegScoreById[ASSET_ID]).toBe(
-      computePremiumWeightedPegScore(captureEvents, TRACKING_START_SEC, CLOCK_SEC, PREMIUM_WEIGHT),
-    );
+    expect(directionalPeg.pegScoreById[ASSET_ID]).toBe(computePremiumWeightedPegScore(captureEvents, TRACKING_START_SEC, CLOCK_SEC, PREMIUM_WEIGHT));
     expect(directionalPeg.pegScoreById[ASSET_ID]).not.toBe(fixture.publicScore);
   });
 
@@ -597,6 +568,31 @@ describe("Safety Score V9 directional peg capture", () => {
     expect(input.pegEvidenceById![ASSET_ID]).toEqual({ activeDiscountEventId: 1, keptPenalty: { pegScore: unkept - 18, sinceSec } });
   });
 
+  it.each([
+    ["a EUR coin without a price", "EUR", { currentDeviationBps: null, currentPriceUnavailable: true, pegReference: null }],
+    ["an ARS coin without a price", "ARS", { currentDeviationBps: null, currentPriceUnavailable: true, pegReference: null }],
+    ["a quote older than 30 minutes", "USD", { priceObservedAt: CLOCK_SEC - 1_801 }],
+    ["a cached quote", "USD", { priceSource: "cached" }],
+    ["a clockless quote", "USD", { priceObservedAt: null, priceObservedAtMode: "unknown" }],
+  ] as const)("never scores a blind open depeg above its last admitted quote with %s", async (_label, pegCurrency, lost) => {
+    const observedAtSec = CLOCK_SEC - 2_400, deviationBps = -900;
+    const open = depegEvent({ id: 1, pegType: `pegged${pegCurrency}`, peakDeviationBps: deviationBps, startedAt: CLOCK_SEC - 30 * DAY, endedAt: null });
+    const score = (at: number, live?: number) => computePremiumWeightedPegScore([open], TRACKING_START_SEC, at, PREMIUM_WEIGHT, pegCurrency, live)!;
+    const load = (pegScore: number | null, held: boolean, cached: Record<string, unknown>[] = []) => loadCapture(new Map([[ASSET_ID, { ...directionalPegRow(pegScore), pegCurrency, pegType: `pegged${pegCurrency}`,
+      currentDeviationBps: deviationBps, priceSource: "coingecko", priceObservedAt: CLOCK_SEC - 60, priceObservedAtMode: "upstream", ...lost }]]),
+    new Map([[ASSET_ID, [open]]]), CLOCK_SEC, cached, [], undefined, held ? { [ASSET_ID]: { deviationBps, observedAtSec } } : undefined);
+    const lastAdmitted = score(observedAtSec, deviationBps);
+    expect(score(CLOCK_SEC)).toBeGreaterThan(lastAdmitted);
+    const { input, v9PegProvenanceSource } = await load(computePegScore([open], TRACKING_START_SEC, CLOCK_SEC, pegCurrency, deviationBps).pegScore, true);
+    expect(input.pegEvidenceById?.[ASSET_ID]?.keptPenalty?.pegScore ?? input.safetyScoreV9DirectionalPeg!.pegScoreById[ASSET_ID]).toBeLessThanOrEqual(lastAdmitted);
+    expect(v9PegProvenanceSource.heldDeviationBpsById).toEqual(new Map([[ASSET_ID, deviationBps]]));
+    if (pegCurrency !== "USD") return;
+    // Before the first publish of the held deviation, the dated price cache still dates a USD coin's last quote.
+    const rollout = await load(computePegScore([open], TRACKING_START_SEC, CLOCK_SEC, pegCurrency).pegScore, false,
+      [{ asset_id: ASSET_ID, price: 0.91, updated_at: observedAtSec, observed_at: observedAtSec, observed_at_mode: "upstream", source: "coingecko" }]);
+    expect(rollout.input.pegEvidenceById?.[ASSET_ID]?.keptPenalty?.pegScore).toBeLessThanOrEqual(lastAdmitted);
+  });
+
   it("dates the penalty of closed depegs at the last cached price of a coin without one", async () => {
     const recent = depegEvent({ id: 1, peakDeviationBps: -900, startedAt: CLOCK_SEC - 300 * DAY, endedAt: CLOCK_SEC - 270 * DAY });
     const fixture = consistentPegData([recent]);
@@ -607,13 +603,11 @@ describe("Safety Score V9 directional peg capture", () => {
       anchorSec === undefined ? undefined : new Map([[ASSET_ID, anchorSec]]))).input.pegEvidenceById?.[ASSET_ID]?.keptPenalty;
     expect(await kept()).toBeUndefined();
     Object.assign(fixture.pegDataById.get(ASSET_ID)!, { currentDeviationBps: null, currentPriceUnavailable: true });
-    expect(await kept()).toEqual({ sinceSec: observedAt,
-      pegScore: computePremiumWeightedPegScore([recent], TRACKING_START_SEC, observedAt, PREMIUM_WEIGHT) });
+    expect(await kept()).toEqual({ sinceSec: observedAt, pegScore: computePremiumWeightedPegScore([recent], TRACKING_START_SEC, observedAt, PREMIUM_WEIGHT) });
     // Depegs and tracked days that have left today's four years still count as of the last price.
     const agedOut = [1_500, 1_700].map((days, index) => depegEvent({ id: 2 + index, peakDeviationBps: -5_000, startedAt: CLOCK_SEC - (days + 60) * DAY, endedAt: CLOCK_SEC - days * DAY }));
     const windowStartSec = observedAt - PEG_SCORE_LOOKBACK_SEC;
-    expect((await kept(agedOut, windowStartSec - DAY))!.pegScore).toBe(
-      computePremiumWeightedPegScore([recent, agedOut[0]!], windowStartSec, observedAt, PREMIUM_WEIGHT));
+    expect((await kept(agedOut, windowStartSec - DAY))!.pegScore).toBe(computePremiumWeightedPegScore([recent, agedOut[0]!], windowStartSec, observedAt, PREMIUM_WEIGHT));
     expect((await kept(agedOut, windowStartSec - DAY))!.pegScore).toBeLessThan((await kept())!.pegScore);
   });
 
@@ -650,9 +644,7 @@ describe("Safety Score V9 directional peg capture", () => {
   it("fails closed when the captured row does not reproduce the public score", async () => {
     const captureEvents = events();
     const tampered = new Map([[ASSET_ID, directionalPegRow(42)]]);
-    await expect(loadCapture(tampered, new Map([[ASSET_ID, captureEvents]]))).rejects.toThrow(
-      /recomputes peg score .* the captured peg row reports 42/,
-    );
+    await expect(loadCapture(tampered, new Map([[ASSET_ID, captureEvents]]))).rejects.toThrow(/recomputes peg score .* the captured peg row reports 42/);
   });
 
   it("threads live context to V9 incident census and provenance for FX closed-session onset", async () => {

@@ -3,15 +3,8 @@ import models from "../../data/safety-score-v9/exit-execution-model-reviews-v1.j
 import { buildRedemptionBackstopRegistry, type RedemptionBackstopConfigManifestEntry } from "@shared/lib/redemption-backstop-configs/manifest";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { resolveReviewedRedemptionSettlementDelay } from "@shared/lib/redemption-backstop-configs/settlement";
-import {
-  resolveRedemptionCostBpsAtNotional,
-  resolveRedemptionPercentageFeeBps,
-} from "@shared/lib/redemption-backstop-configs/shared";
-import {
-  REDEMPTION_BACKSTOP_CONFIGS,
-  getRedemptionBackstopConfig,
-  resolveReviewedRedemptionSettlement,
-} from "@shared/lib/redemption-backstops";
+import { resolveRedemptionCostBpsAtNotional, resolveRedemptionPercentageFeeBps } from "@shared/lib/redemption-backstop-configs/shared";
+import { REDEMPTION_BACKSTOP_CONFIGS, getRedemptionBackstopConfig, resolveReviewedRedemptionSettlement } from "@shared/lib/redemption-backstops";
 
 const entries = Object.entries(REDEMPTION_BACKSTOP_CONFIGS);
 const CLOCK_SEC = Date.UTC(2026, 9, 31) / 1_000;
@@ -50,9 +43,7 @@ describe("redemption backstop config consistency", () => {
     const reviewed = entries.filter(([, config]) => config.v9RouteReviewTerms?.settlementModel != null);
     expect(reviewed.length).toBeGreaterThan(0);
     for (const [id, config] of reviewed) {
-      expect(resolveReviewedRedemptionSettlement(config, clockSec), id).toBe(
-        config.v9RouteReviewTerms?.settlementModel,
-      );
+      expect(resolveReviewedRedemptionSettlement(config, clockSec), id).toBe(config.v9RouteReviewTerms?.settlementModel);
     }
   });
 
@@ -121,12 +112,7 @@ describe("redemption backstop config consistency", () => {
   });
 
   it("delta-neutral protocols must not use supply-full capacity", () => {
-    const DELTA_NEUTRAL_KEYWORDS = [
-      "delta-neutral",
-      "delta neutral",
-      "funding rate arbitrage",
-      "COIN-M perpetual short",
-    ];
+    const DELTA_NEUTRAL_KEYWORDS = ["delta-neutral", "delta neutral", "funding rate arbitrage", "COIN-M perpetual short"];
 
     const violations = entries
       .filter(([id, c]) => {
@@ -155,10 +141,7 @@ describe("redemption backstop config consistency", () => {
     const replacement = { ...config, settlementModel: "days" as const };
     const manifest: RedemptionBackstopConfigManifestEntry[] = [{
       name: "fixture-issuer", filePath: "shared/fixture-issuer.ts", allowedRouteFamilies: [config.routeFamily],
-      entries: [
-        { id: "alpha", config, sourceFilePath: "shared/base-source.ts" },
-        { id: "alpha", config: replacement, sourceFilePath: "shared/reviewed-source.ts" },
-      ],
+      entries: [{ id: "alpha", config, sourceFilePath: "shared/base-source.ts" }, { id: "alpha", config: replacement, sourceFilePath: "shared/reviewed-source.ts" }],
     }];
     const authored = structuredClone(manifest);
     expect(() => buildRedemptionBackstopRegistry(manifest)).toThrow(/alpha/);
@@ -172,11 +155,7 @@ describe("redemption backstop config consistency", () => {
   // --- Cross-family invariants (TG-3) ---
 
   it("stablecoin-redeem and psm-swap should not use opaque execution", () => {
-    const violations = entries
-      .filter(
-        ([, c]) =>
-          (c.routeFamily === "stablecoin-redeem" || c.routeFamily === "psm-swap") && c.executionModel === "opaque",
-      )
+    const violations = entries.filter(([, c]) => (c.routeFamily === "stablecoin-redeem" || c.routeFamily === "psm-swap") && c.executionModel === "opaque")
       .map(([id, c]) => `${id}: ${c.routeFamily} + opaque`);
     expect(violations).toEqual([]);
   });
@@ -188,10 +167,7 @@ describe("redemption backstop config consistency", () => {
     const expandedDocGroups = [
       ["usyc-hashnote", "a7a5-old-vector"],
       ["zarp-zarp", "cetes-etherfuse"],
-      [
-        "audx-aussie-dollar-token", "brl1-brl1", "cngn-compliant-naira", "reur-royal-euro",
-        "wars-argentine-peso", "eusd-telcoin", "rusd-royal-dollar",
-      ],
+      ["audx-aussie-dollar-token", "brl1-brl1", "cngn-compliant-naira", "reur-royal-euro", "wars-argentine-peso", "eusd-telcoin", "rusd-royal-dollar"],
     ] as const;
 
     for (const group of expandedDocGroups) {

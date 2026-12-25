@@ -1,4 +1,4 @@
-import { hasCurrentPendingClosureVerdict, isSustainedSingleSourcePendingRow, type PendingDepegRow } from "./depeg-pending";
+import { hasCurrentPendingClosureVerdict, sustainedSingleSourcePendingSince, type PendingDepegRow } from "./depeg-pending";
 import { CANARY_METADATA_BUDGET, degradedResult, errorResult, failedResult, okResult, unavailableResult } from "./canary-check-results";
 import {
   DEX_FRESHNESS_SEC,
@@ -265,12 +265,13 @@ export async function checkDepegPendingConfirmation(db: D1Database, observedAt: 
         row.first_seen_at >= since - extendedExpirySec - stalledGraceSec;
     };
     const stalled = pending.filter((row) => {
-      const limitSec = isSustainedSingleSourcePendingRow(row, observedAt, stalledGraceSec)
+      const sustainedSince = sustainedSingleSourcePendingSince(row, observedAt, stalledGraceSec);
+      const limitSec = sustainedSince !== null
         ? sustainedSingleSourceExpirySec
         : isExtremeMovePending(row.reason)
           ? severeExpirySec
           : extendedExpirySec;
-      return !heldByConfirmation(row) && row.first_seen_at < observedAt - limitSec - stalledGraceSec;
+      return !heldByConfirmation(row) && (sustainedSince ?? row.first_seen_at) < observedAt - limitSec - stalledGraceSec;
     });
     const oldestFirstSeen = pending[0]?.first_seen_at ?? null;
     const metadata = {

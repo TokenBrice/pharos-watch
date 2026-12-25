@@ -42,11 +42,7 @@ import { deriveSupplyModelExitRouteObservation } from "../../src/lib/redemption-
 import { computeRedemptionPayloadFingerprint, projectReportCardsFixedInputMethodologyVersions } from "@shared/lib/report-cards-fixed-input-identity";
 import { SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST } from "@shared/data/safety-score-v9/evaluation-build-manifest-v1";
 import { normalizeSafetyScoreV9CompilerInput } from "../../src/lib/safety-score-v9/native-input";
-import {
-  NEW_ASSET_ADMISSION_CLOCK_MAX_AGE_SEC,
-  NewAssetAdmissionReceiptSchema,
-  PROSPECTIVE_ABSENT_RUNTIME_LANES,
-} from "../../../scripts/ci/check-new-asset-evidence-packet";
+import { NEW_ASSET_ADMISSION_CLOCK_MAX_AGE_SEC, NewAssetAdmissionReceiptSchema, PROSPECTIVE_ABSENT_RUNTIME_LANES } from "../../../scripts/ci/check-new-asset-evidence-packet";
 import {
   buildProductionCaptureAdmissionReceipt,
   buildProspectiveAdmissionReceipt,
@@ -83,19 +79,12 @@ function localSnapshot() {
  */
 function cohortSnapshot(assetIds: readonly string[]) {
   const local = localSnapshot();
-  const rows = {
-    activeStablecoins: local.activeStablecoins.filter((coin) => assetIds.includes(coin.id)),
-    frozenStablecoins: [],
-    deadStablecoins: [],
-  };
+  const rows = { activeStablecoins: local.activeStablecoins.filter((coin) => assetIds.includes(coin.id)), frozenStablecoins: [], deadStablecoins: [] };
   return { ...local, ...rows, fingerprint: registrySnapshotFingerprint(rows) };
 }
 
 function exactFixedInput() {
-  return createReplayFixedInput(CLOCK_SEC, {
-    sourceGeneration: "report-cards:fixture:v9-replay",
-    registryRevision: "registry:fixture",
-  });
+  return createReplayFixedInput(CLOCK_SEC, { sourceGeneration: "report-cards:fixture:v9-replay", registryRevision: "registry:fixture" });
 }
 
 // The CLIs are exercised in-process elsewhere; these spawns keep the real
@@ -106,9 +95,7 @@ describe("operator CLI entrypoints", () => {
     ["worker/scripts/capture-report-cards-fixed-input.ts", ["--not-a-flag"], "Unknown option"],
     ["worker/scripts/build-safety-score-v9-admission-receipt.ts", ["--verify", "receipt.json", "--asset", "usdc-circle"], "--verify and --asset cannot be used together"],
   ] as const)("exits 2 with a usage error from the real %s entrypoint", (script, args, message) => {
-    const result = spawnSync(process.execPath, ["--import", "tsx", script, ...args], {
-      cwd: resolve(import.meta.dirname, "../../.."), encoding: "utf8", timeout: 30_000,
-    });
+    const result = spawnSync(process.execPath, ["--import", "tsx", script, ...args], { cwd: resolve(import.meta.dirname, "../../.."), encoding: "utf8", timeout: 30_000 });
     expect(result.status, result.stderr).toBe(2);
     expect(result.stderr).toContain(message);
   });
@@ -124,8 +111,7 @@ describe("Safety Score v9 deterministic replay CLI", () => {
         aggregateCirculatingById: { ...nativeInput.aggregateCirculatingById, [assetId]: { circulating: {}, observedAtSec: nativeInput.clockSec } },
         chainCirculatingById: { ...nativeInput.chainCirculatingById, [assetId]: { ethereum: { current: 9_000_000 } } } });
       writeFileSync(capture, JSON.stringify(input));
-      const args = ["--input", capture, "--output", output, "--published-at", String(input.clockSec),
-        "--allow-future-reviews", "--admit-asset", assetId];
+      const args = ["--input", capture, "--output", output, "--published-at", String(input.clockSec), "--allow-future-reviews", "--admit-asset", assetId];
       await runSafetyScoreV9ReplayCli(args);
       const { pipeline } = JSON.parse(readFileSync(output, "utf8")) as SafetyScoreV9ReplayArtifact;
       expect(pipeline.compiledFacts.assets.find((asset) => asset.assetId === assetId)?.supply.circulatingUsd).toBe(9_000_000);
@@ -174,13 +160,9 @@ describe("Safety Score v9 deterministic replay CLI", () => {
     });
 
     it("admits captured and explicitly sourced supply and requires missing observations", async () => {
-      await expect(runSafetyScoreV9ReplayCli([...cliArgs(capture, resolve(dir, "missing.json")), ...dai]))
-        .rejects.toThrow("requires a --supply-observations entry");
+      await expect(runSafetyScoreV9ReplayCli([...cliArgs(capture, resolve(dir, "missing.json")), ...dai])).rejects.toThrow("requires a --supply-observations entry");
       const { pipeline, replayScenario } = replay;
-      expect(pipeline.fixedInput).toMatchObject({
-        activeAssetIds: ["dai-makerdao", "usdc-circle", "usdt-tether"],
-        chainCirculatingById: input.chainCirculatingById,
-      });
+      expect(pipeline.fixedInput).toMatchObject({ activeAssetIds: ["dai-makerdao", "usdc-circle", "usdt-tether"], chainCirculatingById: input.chainCirculatingById });
       expect(pipeline.fixedInput.aggregateCirculatingById).toEqual(input.aggregateCirculatingById);
       expect(pipeline.fixedInput.replaySupplyObservationsById).toEqual({ "dai-makerdao": observation });
       expect(pipeline.fixedInput.dexLiqMap["dai-makerdao"]).toEqual({ updatedAt: input.inputFreshness.dexLiquidity.updatedAt });
@@ -191,9 +173,7 @@ describe("Safety Score v9 deterministic replay CLI", () => {
       const registry = generateV9MissingDataRegistry({
         replay,
         policy: JSON.parse(readFileSync(resolve(import.meta.dirname, "../../../shared/data/safety-score-v9/methodology-policy-candidate-v1.json"), "utf8")),
-        catalogEntries: pipeline.fixedInput.activeAssetIds.map((id) => ({
-          id, coin: ACTIVE_META_BY_ID.get(id)!, file: `shared/data/stablecoins/coins/${id}.json`,
-        })),
+        catalogEntries: pipeline.fixedInput.activeAssetIds.map((id) => ({ id, coin: ACTIVE_META_BY_ID.get(id)!, file: `shared/data/stablecoins/coins/${id}.json` })),
       });
       expect(registry.stablecoins.find(({ assetId }) => assetId === "dai-makerdao")?.canonicalSupplyUsd).toBeNull();
       expect(daiFacts.supply).toMatchObject({ circulatingUsd: null, replayObservation: { ...provenance, circulatingUsd: 1_000_000 },
@@ -211,8 +191,7 @@ describe("Safety Score v9 deterministic replay CLI", () => {
           { assetId: "usdt-tether", captureIdSuffix: "+admit:usdt-tether" },
         ],
       });
-      expect(replayScenario?.kind === "asset-admission" ? replayScenario.evaluationBuildDigest : null)
-        .toBe(pipeline.candidateIdentity.evaluationBuildDigest);
+      expect(replayScenario?.kind === "asset-admission" ? replayScenario.evaluationBuildDigest : null).toBe(pipeline.candidateIdentity.evaluationBuildDigest);
     }, 60_000);
 
     it("rejects a mismatched evaluation build digest", () => {
@@ -221,10 +200,7 @@ describe("Safety Score v9 deterministic replay CLI", () => {
         fixedInput: exactFixedInput(),
         publishedAtSec: input.clockSec,
         allowRegistryMismatch: true,
-        replayScenario: {
-          ...(replayScenario as Extract<NonNullable<typeof replayScenario>, { kind: "asset-admission" }>),
-          evaluationBuildDigest: "0".repeat(64),
-        },
+        replayScenario: {...(replayScenario as Extract<NonNullable<typeof replayScenario>, { kind: "asset-admission" }>), evaluationBuildDigest: "0".repeat(64) },
       })).toThrow(/evaluationBuildDigest/i);
     });
 
@@ -239,8 +215,7 @@ describe("Safety Score v9 deterministic replay CLI", () => {
       const clockedOutput = resolve(dir, "clocked-out.json");
       const clockedSupply = resolve(dir, "clocked-supply.json");
       const observedAtSec = input.clockSec - 123;
-      const aggregateCirculatingById = { "dai-makerdao": { circulating: {}, observedAtSec },
-        "usdt-tether": { circulating: { peggedUSD: 0 }, observedAtSec } };
+      const aggregateCirculatingById = { "dai-makerdao": { circulating: {}, observedAtSec }, "usdt-tether": { circulating: { peggedUSD: 0 }, observedAtSec } };
       const { "usdt-tether": _usdtChain, ...chainCirculatingById } = input.chainCirculatingById;
       writeFileSync(clockedCapture, JSON.stringify(normalizeSafetyScoreV9CompilerInput({ ...input,
         baseInputGenerationId: undefined, aggregateCirculatingById, chainCirculatingById })));
@@ -285,10 +260,7 @@ describe("Safety Score v9 deterministic replay CLI", () => {
         redemptionBackstopMap: { "usdc-circle": entry },
         redemptionGenerationId: "redemption:scenario",
         redemptionStale: false,
-        inputFreshness: {
-          ...captured.inputFreshness,
-          redemptionBackstops: { updatedAt: entry.updatedAt, ageSeconds: CLOCK_SEC - entry.updatedAt, stale: false },
-        },
+        inputFreshness: {...captured.inputFreshness, redemptionBackstops: { updatedAt: entry.updatedAt, ageSeconds: CLOCK_SEC - entry.updatedAt, stale: false } },
       };
       const { baseInputGenerationId: _stale, ...unsealed } = draft;
       unsealed.redemptionPayloadFingerprint = computeRedemptionPayloadFingerprint(draft.redemptionBackstopMap, draft.redemptionGenerationId);
@@ -335,8 +307,7 @@ describe("Safety Score v9 deterministic replay CLI", () => {
         schemaVersion: 1, kind: "safety-score-v9-transfer-materiality-generation",
         sourceBaseInputGenerationId: base.baseInputGenerationId, registryFingerprint: base.registryFingerprint,
         capturedAtSec: base.clockSec, observationsByAssetId: {
-          "wm-m0": [{ deploymentKey: "solana:fixture", rawTokenUnits: null, decimals: null,
-            blockNumber: null, observedAtSec: null, status: "rejected" }],
+          "wm-m0": [{ deploymentKey: "solana:fixture", rawTokenUnits: null, decimals: null, blockNumber: null, observedAtSec: null, status: "rejected" }],
         },
       });
       const baseEntry = await buildReportCardsFixedInputCacheEntry(base);
@@ -344,8 +315,7 @@ describe("Safety Score v9 deterministic replay CLI", () => {
       const prior = buildSafetyScoreV9AcceptedPublicationBaseline(makeWorkerSafetyScoreV9Publication({
         cards: [makeWorkerV9Card({ id: "wm-m0", score: null, grade: null, ratingStatus: "pipeline-gap" })],
         publicationGenerationId: "report-cards:v9:fixture-prior", publishedAtSec: base.clockSec - 3_600,
-      }), { "wm-m0": [{ routeId: "dex:retired", dexGenerationId: base.dexGenerationId,
-        observationWindowEndedAt: base.clockSec - 14_400, freshnessMaxSec: 10_800 }] });
+      }), { "wm-m0": [{ routeId: "dex:retired", dexGenerationId: base.dexGenerationId, observationWindowEndedAt: base.clockSec - 14_400, freshnessMaxSec: 10_800 }] });
       const delta = await buildSafetyScoreV9PublicationReplayCapture(publication, base, transfer, prior);
       const raw = resolve(dir, "raw.json");
       const capturePath = resolve(dir, "capture.json");
@@ -396,9 +366,7 @@ describe("Safety Score v9 deterministic replay CLI", () => {
 
   it("refuses lossy or ambiguous accepted-capture CLI modes", async () => {
     await expect(runReportCardsFixedInputCaptureCli(["--output", "unused"])).rejects.toThrow("Exactly one");
-    await expect(runReportCardsFixedInputCaptureCli([
-      "--output", "unused", "--exact-cache-export", "base", "--accepted-cache-export", "pair",
-    ])).rejects.toThrow("Exactly one");
+    await expect(runReportCardsFixedInputCaptureCli(["--output", "unused", "--exact-cache-export", "base", "--accepted-cache-export", "pair"])).rejects.toThrow("Exactly one");
     await expect(runReportCardsFixedInputCaptureCli([
       "--output", "unused", "--accepted-cache-export", "pair", "--normalized-only",
     ])).rejects.toThrow("--normalized-only cannot be combined");
@@ -423,9 +391,7 @@ describe("Safety Score v9 deterministic replay CLI", () => {
       ["budget + 1", SOURCE_FIXED_INPUT_MAX_AGE_SEC + 1, false], ["future by 1s", -1, false],
     ])("%s", async (_name, ageSec, accepted) => {
       await withCapture(CLOCK_SEC + ageSec, async ({ raw, output }) => {
-        const run = () => runReportCardsFixedInputCaptureCli([
-          "--exact-cache-export", raw, "--output", output, "--normalized-only", "--require-current",
-        ]);
+        const run = () => runReportCardsFixedInputCaptureCli(["--exact-cache-export", raw, "--output", output, "--normalized-only", "--require-current"]);
         if (accepted) {
           await run();
           expect(JSON.parse(readFileSync(output, "utf8")).clockSec).toBe(CLOCK_SEC);
@@ -452,14 +418,9 @@ describe("Safety Score v9 deterministic replay CLI", () => {
     it("rejects malformed input and incompatible flag combinations without output", async () => {
       await withCapture(CLOCK_SEC, async ({ raw, output }) => {
         writeFileSync(raw, JSON.stringify({ clockSec: CLOCK_SEC }));
-        await expect(runReportCardsFixedInputCaptureCli([
-          "--exact-cache-export", raw, "--output", output, "--normalized-only", "--require-current",
-        ])).rejects.toThrow();
+        await expect(runReportCardsFixedInputCaptureCli(["--exact-cache-export", raw, "--output", output, "--normalized-only", "--require-current"])).rejects.toThrow();
         expect(existsSync(output)).toBe(false);
-        for (const args of [
-          ["--exact-cache-export", raw, "--require-current"],
-          ["--accepted-cache-export", raw, "--require-current"],
-        ]) {
+        for (const args of [["--exact-cache-export", raw, "--require-current"], ["--accepted-cache-export", raw, "--require-current"]]) {
           await expect(runReportCardsFixedInputCaptureCli(["--output", output, ...args])).rejects.toThrow();
         }
         expect(existsSync(output)).toBe(false);
@@ -499,10 +460,7 @@ describe("Safety Score v9 deterministic replay CLI", () => {
   }, 30_000);
 
   it("serializes a byte-identical V9 replay artifact from explicit clocks", () => {
-    const args = {
-      fixedInput: exactFixedInput(),
-      publishedAtSec: PUBLISHED_AT_SEC,
-    };
+    const args = { fixedInput: exactFixedInput(), publishedAtSec: PUBLISHED_AT_SEC };
     const artifact = buildSafetyScoreV9ReplayArtifact(args);
     const left = serializeSafetyScoreV9ReplayArtifact(artifact);
     const right = serializeSafetyScoreV9ReplayArtifact(buildSafetyScoreV9ReplayArtifact(structuredClone(args)));
@@ -521,12 +479,7 @@ describe("Safety Score v9 deterministic replay CLI", () => {
       kind: "safety-score-v9-candidate-replay",
       lifecycle: "active",
       releaseAuthorization: { authorized: false, reason: "v9-replay-only" },
-      pipeline: {
-        candidate: {
-          lifecycle: "active",
-          publishedAtSec: PUBLISHED_AT_SEC,
-        },
-      },
+      pipeline: { candidate: { lifecycle: "active", publishedAtSec: PUBLISHED_AT_SEC } },
     });
     const compiledUsdc = artifact.pipeline.compiledFacts.assets[0]!;
     const incompleteControls = compiledUsdc.controls.filter(
@@ -543,10 +496,7 @@ describe("Safety Score v9 deterministic replay CLI", () => {
       expect.objectContaining({
         economicLossScope: "deployment",
         materialSupplyShare: null,
-        status: expect.objectContaining({
-          applicability: expect.objectContaining({ state: "required" }),
-          observationState: "bounded-unknown",
-        }),
+        status: expect.objectContaining({ applicability: expect.objectContaining({ state: "required" }), observationState: "bounded-unknown" }),
       }),
     ]);
   });
@@ -583,9 +533,7 @@ describe("Safety Score v9 deterministic replay CLI", () => {
     const historical = {
       ...capture,
       registryFingerprint: snapshot.fingerprint,
-      navPriceById: {
-        "usdc-circle": { priceUsd: 1.02, observedAtSec: CLOCK_SEC, sourceId: "coingecko", confidence: "high" },
-      },
+      navPriceById: { "usdc-circle": { priceUsd: 1.02, observedAtSec: CLOCK_SEC, sourceId: "coingecko", confidence: "high" } },
     };
     await expect(parseSafetyScoreV9ReplayFixedInput(historical)).rejects.toThrow("NAV price rows target non-NAV assets: usdc-circle");
     const fixedInput = await parseSafetyScoreV9ReplayFixedInput(historical, snapshot);
@@ -611,19 +559,9 @@ describe("Safety Score v9 deterministic replay CLI", () => {
       const input = resolve(dir, "stale-registry.json");
       const output = resolve(dir, "output.json");
       writeFileSync(input, JSON.stringify(staleCapture));
-      const args = [
-        "--input",
-        input,
-        "--output",
-        output,
-        "--published-at",
-        String(PUBLISHED_AT_SEC),
-        "--allow-future-reviews",
-      ];
+      const args = ["--input", input, "--output", output, "--published-at", String(PUBLISHED_AT_SEC), "--allow-future-reviews"];
 
-      await expect(runSafetyScoreV9ReplayCli(args)).rejects.toThrow(
-        /registry fingerprint .* does not match fixed input/,
-      );
+      await expect(runSafetyScoreV9ReplayCli(args)).rejects.toThrow(/registry fingerprint .* does not match fixed input/);
 
       await runSafetyScoreV9ReplayCli([...args, "--allow-registry-mismatch"]);
       const replayed = JSON.parse(readFileSync(output, "utf8")) as {
@@ -644,9 +582,7 @@ describe("Safety Score v9 deterministic replay CLI", () => {
   it("accepts only explicit whole-second times and v9-rc-N overrides", async () => {
     expect(parseSafetyScoreV9PublishedAtSec(PUBLISHED_AT_ISO)).toBe(PUBLISHED_AT_SEC);
     expect(parseSafetyScoreV9PublishedAtSec(String(PUBLISHED_AT_SEC))).toBe(PUBLISHED_AT_SEC);
-    expect(() => parseSafetyScoreV9PublishedAtSec(new Date(PUBLISHED_AT_SEC * 1_000 + 1).toISOString())).toThrow(
-      /whole Unix seconds/,
-    );
+    expect(() => parseSafetyScoreV9PublishedAtSec(new Date(PUBLISHED_AT_SEC * 1_000 + 1).toISOString())).toThrow(/whole Unix seconds/);
 
     const dir = mkdtempSync(resolve(tmpdir(), "pharos-v9-replay-rc-"));
     try {
@@ -667,16 +603,7 @@ describe("Safety Score v9 deterministic replay CLI", () => {
       expect(JSON.parse(readFileSync(output, "utf8")).pipeline.candidate.candidateId).toBe("v9-rc-2");
 
       await expect(
-        runSafetyScoreV9ReplayCli([
-          "--input",
-          input,
-          "--output",
-          output,
-          "--published-at",
-          String(PUBLISHED_AT_SEC),
-          "--release-candidate-id",
-          "candidate-latest",
-        ]),
+        runSafetyScoreV9ReplayCli(["--input", input, "--output", output, "--published-at", String(PUBLISHED_AT_SEC), "--release-candidate-id", "candidate-latest"]),
       ).rejects.toThrow(/must match v9-rc-N/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -786,12 +713,7 @@ describe("Safety Score V9 admission receipt builder and verifier", () => {
     const admissionClockSec = nowSec - 600;
     const supplyObservation = SUPPLY_OBS(admissionClockSec);
 
-    const built = buildProspectiveAdmissionReceipt({
-      assetId,
-      admissionClockSec,
-      supplyObservation,
-      nowSec,
-    });
+    const built = buildProspectiveAdmissionReceipt({ assetId, admissionClockSec, supplyObservation, nowSec });
     expect(built.ok).toBe(true);
     if (!built.ok) return;
 
@@ -840,21 +762,13 @@ describe("Safety Score V9 admission receipt builder and verifier", () => {
       expect(evaluatedDexOnly.scoreInput.pillars.exit.score).toBeNull();
       expect(evaluatedDexOnly.scoreInput.pillars.exit.aggregationDisposition).toBe("unavailable");
       expect(evaluatedDexOnly.trace.unresolvedFacts.some((fact) => fact.code === "no-viable-exit-path")).toBe(false);
-      expect(dexOnlyBuilt.receipt.questions.some(
-        (question) => question.questionKey === `${dexOnlyId}|component|exit-routes` && question.bucket === "open",
-      )).toBe(true);
+      expect(dexOnlyBuilt.receipt.questions.some((question) => question.questionKey === `${dexOnlyId}|component|exit-routes` && question.bucket === "open")).toBe(true);
     }
 
     // Offline recomputation passes untouched and fails closed on tampering.
     expect(verifyProspectiveAdmissionReceipt(receipt, { nowSec })).toMatchObject({ ok: true, assetId });
-    const tampered = {
-      ...receipt,
-      card: { ...receipt.card, openBucketQuestionsCarried: Math.max(0, receipt.card.openBucketQuestionsCarried - 1) },
-    };
-    expect(verifyProspectiveAdmissionReceipt(tampered, { nowSec })).toMatchObject({
-      ok: false,
-      kind: "recomputed-receipt-mismatch",
-    });
+    const tampered = {...receipt, card: { ...receipt.card, openBucketQuestionsCarried: Math.max(0, receipt.card.openBucketQuestionsCarried - 1) } };
+    expect(verifyProspectiveAdmissionReceipt(tampered, { nowSec })).toMatchObject({ ok: false, kind: "recomputed-receipt-mismatch" });
     const tamperedQuestions = {
       ...receipt,
       questions: receipt.questions.slice(1),
@@ -866,10 +780,7 @@ describe("Safety Score V9 admission receipt builder and verifier", () => {
         documentationObligationsCarried: receipt.questions.slice(1).reduce((s, q) => s + q.codes.filter((c) => c.documentation).reduce((ds, c) => ds + c.obligations, 0), 0),
       },
     };
-    expect(verifyProspectiveAdmissionReceipt(tamperedQuestions, { nowSec })).toMatchObject({
-      ok: false,
-      kind: "recomputed-receipt-mismatch",
-    });
+    expect(verifyProspectiveAdmissionReceipt(tamperedQuestions, { nowSec })).toMatchObject({ ok: false, kind: "recomputed-receipt-mismatch" });
   }, 60_000);
 
   it("enforces admission clock bounds and preserves clockless supply as null canonical supply", () => {
@@ -900,12 +811,7 @@ describe("Safety Score V9 admission receipt builder and verifier", () => {
       })).toMatchObject({ ok: false, kind: "stale-admission-clock" });
     }
 
-    const clockless = buildProspectiveAdmissionReceipt({
-      assetId,
-      admissionClockSec: nowSec - 60,
-      supplyObservation: SUPPLY_OBS(nowSec - 60, null),
-      nowSec,
-    });
+    const clockless = buildProspectiveAdmissionReceipt({ assetId, admissionClockSec: nowSec - 60, supplyObservation: SUPPLY_OBS(nowSec - 60, null), nowSec });
     expect(clockless.ok).toBe(true);
     if (clockless.ok) {
       const compiled = clockless.pipeline.compiledFacts.assets.find((asset) => asset.assetId === assetId)!;
@@ -937,10 +843,7 @@ describe("Safety Score V9 admission receipt builder and verifier", () => {
       variantKind: "pure-wrapper" as const,
       dependencies: [{ id: "parent-gap-test", weight: 1, type: "wrapper" as const }],
     };
-    const parentGapMeta = new Map<string, StablecoinMeta>([
-      [brokenParent.id, brokenParent],
-      [child.id, child],
-    ]);
+    const parentGapMeta = new Map<string, StablecoinMeta>([[brokenParent.id, brokenParent], [child.id, child]]);
     const parentRefusal = buildProspectiveAdmissionReceipt({
       assetId: child.id,
       admissionClockSec,
@@ -955,13 +858,7 @@ describe("Safety Score V9 admission receipt builder and verifier", () => {
     const quarantinedCandidate: StablecoinMeta = {
       ...structuredClone(usdc),
       id: "quarantine-test",
-      mintAuthority: {
-        ...structuredClone(usdc.mintAuthority!),
-        review: {
-          ...structuredClone(usdc.mintAuthority!.review),
-          reviewedAt: "not-a-date",
-        },
-      },
+      mintAuthority: {...structuredClone(usdc.mintAuthority!), review: {...structuredClone(usdc.mintAuthority!.review), reviewedAt: "not-a-date" } },
     };
     const quarantineRefusal = buildProspectiveAdmissionReceipt({
       assetId: quarantinedCandidate.id,
@@ -975,10 +872,7 @@ describe("Safety Score V9 admission receipt builder and verifier", () => {
   }, 60_000);
 
   it("emits production-capture receipts from replay artifacts and runs strict CLI --verify", async () => {
-    const artifact = buildSafetyScoreV9ReplayArtifact({
-      fixedInput: exactFixedInput(),
-      publishedAtSec: PUBLISHED_AT_SEC,
-    });
+    const artifact = buildSafetyScoreV9ReplayArtifact({ fixedInput: exactFixedInput(), publishedAtSec: PUBLISHED_AT_SEC });
     const captureReceipt = buildProductionCaptureAdmissionReceipt(artifact, "usdc-circle");
     expect(NewAssetAdmissionReceiptSchema.safeParse(captureReceipt).success).toBe(true);
     expect(captureReceipt.schemaVersion).toBe(3);
@@ -1013,12 +907,8 @@ describe("Safety Score V9 admission receipt builder and verifier", () => {
       expect(existsSync(receiptPath)).toBe(true);
 
       using stdout = vi.spyOn(process.stdout, "write").mockReturnValue(true);
-      expect(await runSafetyScoreV9AdmissionReceiptCli([
-        "--verify", receiptPath, "--now", String(nowSec), "--json",
-      ])).toBe(0);
-      expect(JSON.parse(stdout.mock.calls.map(([chunk]) => String(chunk)).join(""))).toMatchObject({
-        ok: true, assetId: "usdc-circle",
-      });
+      expect(await runSafetyScoreV9AdmissionReceiptCli(["--verify", receiptPath, "--now", String(nowSec), "--json"])).toBe(0);
+      expect(JSON.parse(stdout.mock.calls.map(([chunk]) => String(chunk)).join(""))).toMatchObject({ ok: true, assetId: "usdc-circle" });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

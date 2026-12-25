@@ -14,6 +14,7 @@ import {
   isNativeOriginPending,
   readDexPriceLineage,
   type DexPriceLineage,
+  type DexVetoQuote,
 } from "../lib/depeg-helpers";
 import {
   chooseIndependentOffchainDepegConfirmer,
@@ -242,6 +243,7 @@ export async function collectConfirmationEvidence(
     dexPriceSources,
     poolChallengers,
     unreadableChallengerCoins,
+    excludedDexQuotes,
     cexAllowed,
     cexPrices,
     coingeckoAllowed,
@@ -642,44 +644,24 @@ export async function collectConfirmationEvidence(
 
     // Separate "no >=$50K pool exists" from "known >=$50K pool is stale, clockless,
     // or malformed" (ADR-28): unreadable evidence for any known >=$50K pool blocks
-    // sustained single-source promotion, while only fresh, clocked, non-dust pools
-    // can actively veto as at-par.
-    for (const source of dexPriceSources.get(row.stablecoin_id) ?? []) {
-      if (!Number.isFinite(source.tvl) || source.tvl < 0) {
-        dexVetoUnreadable = true;
-        continue;
-      }
-      if (source.tvl < vetoMinTvl) continue;
+    // sustained single-source promotion, while only clocked, non-dust pools inside
+    // the hourly publication budget can actively veto as at-par.
+    const vetoQuotes: DexVetoQuote[] = [
+      ...(dexPriceSources.get(row.stablecoin_id) ?? []).map(({ price, tvl, observedAt }) => ({ price, tvlUsd: tvl, observedAt })),
+      ...(allPools ?? []),
+      ...(excludedDexQuotes?.get(row.stablecoin_id) ?? []),
+    ];
+    for (const { price, tvlUsd, observedAt } of vetoQuotes) {
+      if (Number.isFinite(tvlUsd) && tvlUsd >= 0 && tvlUsd < vetoMinTvl) continue;
       if (
-        !Number.isFinite(source.price) ||
-        source.price <= 0 ||
-        !isFreshDexPoolObservation(source.observedAt, now) ||
-        (allowsUsdObservation && !allowsUsdObservation(source.price, source.observedAt, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC))
+        !Number.isFinite(tvlUsd) || tvlUsd < 0 ||
+        !Number.isFinite(price) || price <= 0 ||
+        observedAt == null || !Number.isSafeInteger(observedAt) || observedAt <= 0 ||
+        observedAt > now || now - observedAt > DEX_FRESHNESS_SEC ||
+        (allowsUsdObservation && !allowsUsdObservation(price, observedAt, DEX_FRESHNESS_SEC))
       ) {
         dexVetoUnreadable = true;
-        continue;
-      }
-      if (isAtParOrOpposing(source.price)) {
-        atParVeto = true;
-      }
-    }
-
-    for (const pool of allPools ?? []) {
-      if (!Number.isFinite(pool.tvlUsd) || pool.tvlUsd < 0) {
-        dexVetoUnreadable = true;
-        continue;
-      }
-      if (pool.tvlUsd < vetoMinTvl) continue;
-      if (
-        !Number.isFinite(pool.price) ||
-        pool.price <= 0 ||
-        !isFreshDexPoolObservation(pool.observedAt, now) ||
-        (allowsUsdObservation && !allowsUsdObservation(pool.price, pool.observedAt, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC))
-      ) {
-        dexVetoUnreadable = true;
-        continue;
-      }
-      if (isAtParOrOpposing(pool.price)) {
+      } else if (isAtParOrOpposing(price)) {
         atParVeto = true;
       }
     }

@@ -10,24 +10,12 @@ import { fetchUsdafUniswapV4Price, usdafUniswapV4Provider } from "../authoritati
 import { fetchUsdsUniswapV4Price, USDS_UNISWAP_V4_POOL_KEY, USDS_UNISWAP_V4_UPSTREAM_KEYS } from "../usds-uniswap-v4";
 import { fetchPinnedEthereumRuntime } from "../authoritative-price-sources/pinned-ethereum-runtime";
 
-const reviewedRuntime = readGzipJsonFixture<{ code: string }[]>(
-  new URL("./fixtures/usdu-uniswap-v3-runtime.json.gz", import.meta.url),
-);
-const usdafReviewedRuntime = readGzipJsonFixture<{ code: string }[]>(
-  new URL("./fixtures/usdaf-uniswap-v4-runtime.json.gz", import.meta.url),
-);
+const reviewedRuntime = readGzipJsonFixture<{ code: string }[]>(new URL("./fixtures/usdu-uniswap-v3-runtime.json.gz", import.meta.url));
+const usdafReviewedRuntime = readGzipJsonFixture<{ code: string }[]>(new URL("./fixtures/usdaf-uniswap-v4-runtime.json.gz", import.meta.url));
 
-const { blockNumber, blockHeader, rpcBatch } = vi.hoisted(() => ({
-  blockNumber: vi.fn(),
-  blockHeader: vi.fn(),
-  rpcBatch: vi.fn(),
-}));
+const { blockNumber, blockHeader, rpcBatch } = vi.hoisted(() => ({ blockNumber: vi.fn(), blockHeader: vi.fn(), rpcBatch: vi.fn() }));
 
-vi.mock("../evm-rpc", () => ({
-  fetchEvmBlockNumber: blockNumber,
-  fetchEvmBlockHeader: blockHeader,
-  fetchEvmRpcBatch: rpcBatch,
-}));
+vi.mock("../evm-rpc", () => ({ fetchEvmBlockNumber: blockNumber, fetchEvmBlockHeader: blockHeader, fetchEvmRpcBatch: rpcBatch }));
 
 const enc = (t: string, v: readonly unknown[]) => encodeAbiParameters(parseAbiParameters(t), v);
 const TVL_ABI = "uint256,uint256,uint256,uint256,uint256,uint256,uint160,int24,uint128,uint256,address,uint16,bool,uint8";

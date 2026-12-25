@@ -50,7 +50,7 @@ export function resolveAdmittedLiveBlindOpenDeviationBps(
   if (!isObservedPrice(quote)) return null;
   if (hasCachedReplaySource(quote.priceSource)) return null;
   const mode = quote.priceObservedAtMode;
-  if (mode === "unknown" || (mode != null && mode !== "upstream" && mode !== "local_fetch")) return null;
+  if (mode !== "upstream" && mode !== "local_fetch") return null;
   const observedAt = quote.priceObservedAt;
   if (typeof observedAt !== "number" || !Number.isFinite(observedAt) || observedAt <= 0) return null;
   if (observedAt > nowSec || nowSec - observedAt > DEPEG_PRIMARY_PRICE_MAX_AGE_SEC) return null;
@@ -76,6 +76,28 @@ export function resolveAdmittedLiveBlindOpenDeviationBps(
   return null;
 }
 
+/** The last deviation `resolveAdmittedLiveBlindOpenDeviationBps` admitted for a coin with an open depeg. */
+export interface LastAdmittedDeviation {
+  deviationBps: number;
+  observedAtSec: number;
+}
+
+/**
+ * The last admitted deviation while a live quote is missing, stale, cached or clockless, so losing a quote can never
+ * raise a score. Null once the event it was observed for closed, or a trusted at-par reading followed it.
+ */
+export function resolveHeldBlindOpenDeviation(
+  events: readonly DepegEvent[],
+  last: LastAdmittedDeviation | null | undefined,
+): LastAdmittedDeviation | null {
+  if (!last) return null;
+  return events.some(({ endedAt, startedAt, priceCoverage: cov }) =>
+    // An admitted quote may precede the detector's onset clock by at most its own freshness budget.
+    endedAt === null && startedAt <= last.observedAtSec + DEPEG_PRIMARY_PRICE_MAX_AGE_SEC &&
+    !(cov?.lastObservationKind === "trusted-at-par" && (cov.lastTrustedObservationAt ?? 0) >= last.observedAtSec) &&
+    !cov?.atParIntervals?.some(([, to]) => to >= last.observedAtSec)) ? last : null;
+}
+
 export interface LiveBlindOpenContext {
   /** Current admitted live primary deviation in bps (signed), or null/undefined if unavailable. */
   liveDeviationBps?: number | null;
@@ -94,7 +116,7 @@ export interface LiveBlindOpenContext {
  * Returns false (fail-closed) when live deviation is missing, unavailable,
  * back inside threshold, or pointing the other way.
  */
-export function isBlindOpenLiveOffPeg(
+function isBlindOpenLiveOffPeg(
   event: PegScoreEvent,
   liveContext?: LiveBlindOpenContext,
 ): boolean {

@@ -126,8 +126,7 @@ describe("decideDepegAsset", () => {
       buildPrimaryConsensusResults({ candidates: [asset], quoteMaps: createEmptyPrimaryConsensusQuoteMaps(), nowSec: now,
         dexRows: new Map(), dexPriceSources: new Map([[id, legs]]), resolveDlListQuote: () => undefined,
         results, stats: { attempted: 0, high: 0, singleSource: 0, cgOnly: 0, low: 0 } });
-      applyConsensusResults({ assets: [asset], primaryPriceResults: results, validationContexts: createValidationContextResolver(),
-        syncStartSec: now, reason: "primary" });
+      applyConsensusResults({ assets: [asset], primaryPriceResults: results, validationContexts: createValidationContextResolver(), syncStartSec: now, reason: "primary" });
       const mark = normalizeStablecoinsPayload({ peggedAssets: [asset] }, now).peggedAssets[0];
       expect(mark).toMatchObject({ priceObservedAt: clock, priceSyncedAt: now, priceObservedAtMode: "local_fetch", priceConfidence: "high" });
       expect(sourceObservationClock(mark)).toBeNull();
@@ -146,16 +145,13 @@ describe("decideDepegAsset", () => {
       expect(decide({ ...input, existing })).toMatchObject({ commands: [], seenEventIds: [7], priceCoverage: { lastTrustedObservationAt: at } });
     }
     const replay = { ...published(T1, at), existing };
-    const curve = { ...pool(0.95, 52e6, "curve", "ethereum", "curve", T1_60),
-      pricePoolKeys: [`ethereum:0x${"3".repeat(40)}`] };
+    const curve = { ...pool(0.95, 52e6, "curve", "ethereum", "curve", T1_60), pricePoolKeys: [`ethereum:0x${"3".repeat(40)}`] };
     for (const veto of [
       { challengerPools: [curve] },
       { dexRow: makeDexRow(0.95), protocolSources: twoProtos(0.95) },
       { nativePegQuote: { ...brzQuote(0.95, T1_60), stablecoinId: meta.id, pegCurrency: "USD" } },
     ]) {
-      expect.soft(decide({ ...replay, ...veto })).toMatchObject({
-        commands: [clearRecovery(7)], priceCoverage: { lastTrustedObservationAt: at },
-      });
+      expect.soft(decide({ ...replay, ...veto })).toMatchObject({ commands: [clearRecovery(7)], priceCoverage: { lastTrustedObservationAt: at } });
     }
     for (const ignored of [{ tvlUsd: 250_000 }, { observedAt: T1 + 1 }, { protocol: "fluid" }]) {
       expect(decide({ ...replay, challengerPools: [{ ...curve, ...ignored }] }).commands, JSON.stringify(ignored)).toEqual([]);
@@ -711,10 +707,7 @@ describe("decideDepegAsset", () => {
 
   it.each([
     ["preserves a live event when a thin fiat peg reference is not authoritative",
-      () => runBrl(0.1919, {
-        existing: makeExistingEvent(), pegRates: { peggedREAL: 0.191895 },
-        pegRateSources: { peggedREAL: "median" }, pegRateCounts: { peggedREAL: 2 },
-      }),
+      () => runBrl(0.1919, { existing: makeExistingEvent(), pegRates: { peggedREAL: 0.191895 }, pegRateSources: { peggedREAL: "median" }, pegRateCounts: { peggedREAL: 2 } }),
       [7], [], diag("[depeg] Skipped live-state mutation for BRZ: thin BRL peg reference lacks FX fallback")],
     ["keeps an ongoing event open when only the aggregate DEX price disagrees",
       () => runUsd({}, { existing: makeUsdEvent({ started_at: 1_750_256_500 }), dexRow: makeDexRow(1.001, { source_pool_count: 5 }) }),
@@ -750,10 +743,8 @@ describe("decideDepegAsset", () => {
   });
 
   it.each([
-    ["continues recovery after a recent confirming observation", { price: 1.001 }, {},
-      { type: "continue-recovery", id: 7, lastSeenAt: T1 }],
-    ["clears recovery progress when the primary price returns to the depeg", {}, { peak_deviation_bps: -300, peak_price: 0.97 },
-      clearRecovery(7)],
+    ["continues recovery after a recent confirming observation", { price: 1.001 }, {}, { type: "continue-recovery", id: 7, lastSeenAt: T1 }],
+    ["clears recovery progress when the primary price returns to the depeg", {}, { peak_deviation_bps: -300, peak_price: 0.97 }, clearRecovery(7)],
   ] as const)("%s", (_title, asset, peak, command) => {
     const d = runUsd(asset, { existing: makeUsdEvent({ ...peak, ...recovery(1_750_259_800, T1_60) }) });
     expect(d.seenEventIds).toEqual([7]);
@@ -1062,11 +1053,11 @@ describe("decideDepegAsset", () => {
 
   describe("24h sustained single-source onset rule (D11)", () => {
     const H24 = DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC, db = mockD1Strict([]);
-    const run2 = async (o: { age?: number; sinceAge?: number; minBps?: number; bps?: number; pegType?: string; pegRef?: number; meta?: StablecoinMeta; supply?: number; conf?: "single-source" | "fallback"; obsMode?: "upstream" | "local_fetch"; dexSources?: ReturnType<typeof proto>[]; pools?: ReturnType<typeof pool>[]; dexRow?: ReturnType<typeof makeDexRow>; unreadable?: boolean } = {}) => {
+    const run2 = async (o: { age?: number; sinceAge?: number; minBps?: number; bps?: number; pegType?: string; pegRef?: number; meta?: StablecoinMeta; supply?: number; conf?: "single-source" | "fallback"; obsMode?: "upstream" | "local_fetch"; dexSources?: ReturnType<typeof proto>[]; pools?: ReturnType<typeof pool>[]; dexRow?: ReturnType<typeof makeDexRow>; unreadable?: boolean; excluded?: { price: number; tvlUsd: number; observedAt?: number }[]; clock?: number | null } = {}) => {
       const age = o.age ?? H24 + 60, since = T0 - (o.sinceAge ?? age), bps = o.bps ?? -266, pegRef = o.pegRef ?? 1, pegType = o.pegType ?? "peggedUSD", meta = o.meta ?? usdMeta, price = pegRef * (1 + bps / 10_000);
       const peer_basis_json = o.minBps === 0 ? null : JSON.stringify({ sustainedSingleSource: { sinceSeenAt: since, sinceObservedAt: since, lastSeenAt: T0_60, lastObservedAt: T0_60, minAbsBps: o.minBps ?? Math.abs(bps) } });
       const row = makePendingDepegRow({ id: 77, stablecoin_id: meta.id, symbol: meta.symbol, peg_type: pegType, direction: bps < 0 ? "below" : "above", first_seen_bps: bps, first_seen_at: T0 - age, first_price: price, last_seen_bps: bps, last_seen_at: T0_60, last_price: price, peak_seen_bps: bps, peak_price: price, peg_reference: pegRef, reason: "confirmation-window+low-confidence", peer_basis_json });
-      const asset = cgUpAsset(price, T0_60, { id: meta.id, symbol: meta.symbol, pegType, priceConfidence: o.conf ?? "single-source", priceObservedAtMode: o.obsMode ?? "upstream", circulating: { ethereum: o.supply ?? 74e6 } });
+      const asset = cgUpAsset(price, T0_60, { id: meta.id, symbol: meta.symbol, pegType, priceConfidence: o.conf ?? "single-source", priceObservedAtMode: o.obsMode ?? "upstream", circulating: { ethereum: o.supply ?? 74e6 }, ...(o.clock !== undefined && { priceObservedAt: o.clock, priceUpdatedAt: T0_60 }) });
       const ref = pegType === "peggedUSD" ? usdPeg : clockedBenchmark(pegType, pegRef, T0_60);
       const plan = buildConfirmationPlan({ db, row, pendingState: normalizePendingDepegRow(row), asset, meta, ...ref, nativePegQuote: undefined, openSet: new Set(), now: T0 });
       if (plan.kind !== "ready") return null;
@@ -1076,6 +1067,7 @@ describe("decideDepegAsset", () => {
         dexPriceSources: o.dexSources ? new Map([[meta.id, o.dexSources]]) : new Map(),
         poolChallengers: o.pools ? new Map([[meta.id, o.pools]]) : new Map(),
         unreadableChallengerCoins: o.unreadable ? new Set([meta.id]) : undefined,
+        excludedDexQuotes: o.excluded ? new Map([[meta.id, o.excluded]]) : undefined,
       });
       return { plan, evidence, decision: evaluatePromotionDecision({ db, plan, evidence, now: T0 }) };
     };
@@ -1098,6 +1090,8 @@ describe("decideDepegAsset", () => {
         { pools: [pool(1, 80_000, "satsuma", "citrea", "cg_onchain", T0 - 5_000)] },
         { dexRow: makeDexRow(0.97, { source_total_tvl: 80_000, updated_at: T0 - 5_000, aggregateObservedAt: T0 - 5_000 }) },
         { unreadable: true },
+        // A stale $80K at-par leg the loader dropped still blocks beside a passing $230K aggregate.
+        { excluded: [{ price: 1, tvlUsd: 80_000, observedAt: T0 - 5_000 }], dexRow: makeDexRow(0.97, { source_total_tvl: 230_000, updated_at: T0_60, aggregateObservedAt: T0_60 }) },
       ]) {
         const res = await run2(cfg);
         expect(res?.evidence.sustainedSingleSourceDexUnreadable).toBe(true);
@@ -1110,11 +1104,36 @@ describe("decideDepegAsset", () => {
         { bps: 210, pools: [pool(0.999, 101_000, "satsuma", "citrea", "cg_onchain", T0_60)] },
         { minBps: 0 }, { bps: -144 }, { pegType: "peggedREAL", pegRef: 0.2, meta: brlMeta, bps: -250 },
         { supply: 500e6 }, { supply: 900_000 }, { conf: "fallback" as const }, { obsMode: "local_fetch" as const },
+        // Hourly publication: a 60-minute-old pool still vetoes. A publication time never replaces a missing source clock.
+        { pools: [pool(0.999, 101_000, "satsuma", "citrea", "cg_onchain", T0 - 3_600)] }, { excluded: [{ price: 0.999, tvlUsd: 80_000, observedAt: T0 - 4_500 }] },
+        { clock: null }, { clock: T0 - 1_801 },
       ]) {
         const res = await run2(cfg);
         expect(res?.decision.promoted).toBe(false);
         expect(res?.decision.statements.length).toBeGreaterThan(0);
       }
+    });
+
+    it("keeps an unreadable candidate for 24h + 1200s from its receipt, then promotes on the first readable run", async () => {
+      const unreadable = { unreadable: true }, window = H24 + DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC;
+      for (const cfg of [{ age: 3 * 3600 }, { age: 12 * 3600 }, {}, { age: window }, { age: 40 * 3600, sinceAge: 20 * 3600 }]) {
+        expect((await run2({ ...cfg, ...unreadable }))?.decision).toEqual({ promoted: false, statements: [] });
+      }
+      expect((await run2())?.decision.promoted).toBe(true);
+      expect((await run2({ age: window + 1, ...unreadable }))?.decision.statements.length).toBeGreaterThan(0);
+      // A positive at-par veto ends the extended window even beside unreadable evidence.
+      expect((await run2({ age: 12 * 3600, ...unreadable, pools: [pool(1, 80_000, "satsuma", "citrea", "cg_onchain", T0_60)] }))?.decision.statements.length).toBeGreaterThan(0);
+    });
+
+    it("dates the detector's receipt only from the upstream source clock", () => {
+      const observed = (over: Record<string, unknown>) => {
+        const command = decide({ now: T0, asset: cgUpAsset(0.973, T0_60, { id: usdMeta.id, symbol: usdMeta.symbol, priceConfidence: "single-source", circulating: { ethereum: 74e6 }, ...over }), meta: usdMeta, ...usdPeg })
+          .commands.find((entry) => entry.type === "upsert-pending");
+        expect(command).toBeDefined();
+        return command?.type === "upsert-pending" ? command.payload.sustainedSingleSourceObservedAt : null;
+      };
+      expect(observed({})).toBe(T0_60);
+      for (const over of [{ priceObservedAt: null, priceUpdatedAt: T0_60 }, { priceObservedAt: T0 - 1_801, priceUpdatedAt: T0_60 }]) expect(observed(over)).toBeUndefined();
     });
   });
 });

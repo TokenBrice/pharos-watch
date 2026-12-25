@@ -433,6 +433,8 @@ export type SafetyScoreV9PegProvenanceSeed = z.infer<
 export interface SafetyScoreV9PegProvenanceSource {
   clockSec: number;
   eventsByCoin: ReadonlyMap<string, readonly DepegEvent[]>;
+  /** Last admitted deviation of a coin whose live quote is not admitted now; the captured row is scored on it. */
+  heldDeviationBpsById?: ReadonlyMap<string, number>;
 }
 
 export interface BuildSafetyScoreV9PegProvenanceSummaryInput {
@@ -860,7 +862,7 @@ export function captureSafetyScoreV9PegProvenanceById(
       trackingStartSec: pegSummary.historyCoverage?.startedAt ?? null,
       clockSec,
       pegCurrency: pegSummary.pegCurrency,
-      liveDeviationBps: resolveAdmittedLiveBlindOpenDeviationBps(pegSummary, clockSec),
+      liveDeviationBps: resolveAdmittedLiveBlindOpenDeviationBps(pegSummary, clockSec) ?? source.heldDeviationBpsById?.get(assetId),
       expectedLegacyInclusive: projectSafetyScoreV9PegScoreResult(pegSummary),
     });
   }
