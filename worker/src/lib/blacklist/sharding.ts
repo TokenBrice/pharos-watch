@@ -3,8 +3,8 @@ import type { ContractEventConfig } from "../blacklist-contracts";
 import { shouldPreferRpcLogScan } from "./shared";
 import { orderBlacklistConfigStatesFairly, type BlacklistConfigState } from "./state";
 
-/** Default shard count; remains 1 (inert at 3 *\/6 * * *) until schedule cutover. */
-export const DEFAULT_BLACKLIST_SHARD_COUNT = 1;
+/** Default shard count: 3 cohorts on the 2-hour `3 *\/2 * * *` trigger preserve 6h full-cycle freshness. */
+export const DEFAULT_BLACKLIST_SHARD_COUNT = 3;
 
 export type BlacklistProviderClass = "tron" | "etherscan" | "rpc-log";
 

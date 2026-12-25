@@ -20,7 +20,15 @@ export type BlacklistTrackedChainId =
   | "avalanche"
   | "bsc"
   | "gnosis"
-  | "tron";
+  | "tron"
+  | "arc"
+  | "celo"
+  | "ink"
+  | "linea"
+  | "mantle"
+  | "plasma"
+  | "robinhood"
+  | "xlayer";
 
 export type BlacklistEventFamilyId =
   | "usdc"
@@ -51,7 +59,14 @@ export type BlacklistEventFamilyId =
   | "usual-blacklist"
   | "ethena-restricted-staker"
   | "doma-blocklist"
-  | "silvertimes-blocklist";
+  | "silvertimes-blocklist"
+  | "ethena-oft-blacklist"
+  | "blacklist-updated-bool"
+  | "m0-extension-freeze"
+  | "open-standard-block"
+  | "sofi-blacklist"
+  | "brla-blacklisted-role"
+  | "minteo-copm-freeze";
 
 export interface BlacklistContractSpec {
   chainId: BlacklistTrackedChainId;
@@ -298,6 +313,80 @@ export const BLACKLIST_CONTRACT_SPECS: readonly BlacklistContractSpec[] = [
     chainId: "ethereum", stablecoinId: "stt-silvertimes", stablecoin: "STT", startBlock: 25_521_339, eventFamily: "silvertimes-blocklist",
     bootstrapWindows: [[25_521_339, 26_614_878]],
   },
+
+  // --- B2b Opus-verified partial-coin gaps on supported 9 chains (8 EVM + 3 Tron) ---
+  { chainId: "ethereum", stablecoinId: "ausd-agora", stablecoin: "AUSD", startBlock: 20_257_620, eventFamily: "account-freeze" },
+  { chainId: "arbitrum", stablecoinId: "usdg-paxos", stablecoin: "USDG", startBlock: 431_365_605, eventFamily: "pyusd" },
+  { chainId: "base", stablecoinId: "rlusd-ripple", stablecoin: "RLUSD", startBlock: 39_306_309, eventFamily: "rlusd" },
+  { chainId: "optimism", stablecoinId: "rlusd-ripple", stablecoin: "RLUSD", startBlock: 144_901_242, eventFamily: "rlusd" },
+  { chainId: "base", stablecoinId: "tgbp-tokenised", stablecoin: "TGBP", startBlock: 35_054_015, eventFamily: "banned" },
+  { chainId: "polygon", stablecoinId: "brz-transfero", stablecoin: "BRZ", startBlock: 44_137_146, eventFamily: "usdc" },
+  // USDtb L2 OFTs emit BlackListUpdated(address,bool); RedistributeFunds held out under D4.
+  { chainId: "arbitrum", stablecoinId: "usdtb-ethena", stablecoin: "USDTB", startBlock: 285_237_282, eventFamily: "ethena-oft-blacklist" },
+  { chainId: "base", stablecoinId: "usdtb-ethena", stablecoin: "USDTB", startBlock: 23_766_410, eventFamily: "ethena-oft-blacklist" },
+  // Tron additions (unified RPC + TronGrid decoder): A7A5 unindexed data[0]/data[1],
+  // TUSD opt-in RPC bootstrap (Event API drops proxy DestroyedBlackFunds result),
+  // U EIP-1967 proxy opt-in RPC bootstrap (Event API drops proxy-delegated Freeze/Unfreeze).
+  { chainId: "tron", stablecoinId: "a7a5-old-vector", stablecoin: "A7A5", eventFamily: "a7a5" },
+  { chainId: "tron", stablecoinId: "tusd-trueusd", stablecoin: "TUSD", startBlock: 28_700_000, tronRpcBootstrap: true, eventFamily: "trueusd" },
+  { chainId: "tron", stablecoinId: "u-united-stables", stablecoin: "U", startBlock: 80_500_000, tronRpcBootstrap: true, eventFamily: "dual-index-freeze" },
+
+  // --- B2b Opus-verified Top-50 direct-Yes EVM additions (10 new coins, 24 deployments) ---
+  { chainId: "ethereum", stablecoinId: "vbill-vaneck", stablecoin: "VBILL", startBlock: 22_468_469, eventFamily: "securitize-seize" },
+  { chainId: "avalanche", stablecoinId: "vbill-vaneck", stablecoin: "VBILL", startBlock: 61_900_242, eventFamily: "securitize-seize" },
+  { chainId: "bsc", stablecoinId: "vbill-vaneck", stablecoin: "VBILL", startBlock: 49_547_463, eventFamily: "securitize-seize" },
+  { chainId: "ethereum", stablecoinId: "usdcv-societe-generale-forge", stablecoin: "USDCV", startBlock: 22_673_345, eventFamily: "socgen-freeze" },
+  { chainId: "arbitrum", stablecoinId: "usdai-usd-ai", stablecoin: "USDAI", startBlock: 336_209_932, eventFamily: "blacklist-updated-bool" },
+  { chainId: "ethereum", stablecoinId: "ousd-open-standard", stablecoin: "OUSD", startBlock: 25_137_271, eventFamily: "open-standard-block" },
+  { chainId: "ethereum", stablecoinId: "sofid-sofi", stablecoin: "SOFID", startBlock: 23_973_115, eventFamily: "sofi-blacklist" },
+  { chainId: "ethereum", stablecoinId: "pyusdx-moonpay", stablecoin: "PYUSDX", startBlock: 25_232_728, eventFamily: "m0-extension-freeze" },
+  { chainId: "arbitrum", stablecoinId: "pyusdx-moonpay", stablecoin: "PYUSDX", startBlock: 469_436_026, eventFamily: "m0-extension-freeze" },
+  { chainId: "base", stablecoinId: "pyusdx-moonpay", stablecoin: "PYUSDX", startBlock: 50_744_702, eventFamily: "m0-extension-freeze" },
+  { chainId: "ethereum", stablecoinId: "usdat-saturn", stablecoin: "USDAT", startBlock: 24_629_431, eventFamily: "m0-extension-freeze" },
+  { chainId: "bsc", stablecoinId: "usdat-saturn", stablecoin: "USDAT", startBlock: 97_758_193, eventFamily: "blacklist-updated-bool" },
+  { chainId: "xlayer", stablecoinId: "usdat-saturn", stablecoin: "USDAT", startBlock: 75_828_106, eventFamily: "blacklist-updated-bool" },
+  { chainId: "ethereum", stablecoinId: "brla-brla-digital", stablecoin: "BRLA", startBlock: 21_121_771, eventFamily: "brla-blacklisted-role" },
+  { chainId: "polygon", stablecoinId: "brla-brla-digital", stablecoin: "BRLA", startBlock: 41_688_121, eventFamily: "brla-blacklisted-role" },
+  { chainId: "gnosis", stablecoinId: "brla-brla-digital", stablecoin: "BRLA", startBlock: 34_817_718, eventFamily: "brla-blacklisted-role" },
+  { chainId: "base", stablecoinId: "brla-brla-digital", stablecoin: "BRLA", startBlock: 29_402_408, eventFamily: "brla-blacklisted-role" },
+  { chainId: "bsc", stablecoinId: "brla-brla-digital", stablecoin: "BRLA", startBlock: 96_968_030, eventFamily: "brla-blacklisted-role" },
+  { chainId: "avalanche", stablecoinId: "brla-brla-digital", stablecoin: "BRLA", startBlock: 74_002_497, eventFamily: "brla-blacklisted-role" },
+  { chainId: "celo", stablecoinId: "brla-brla-digital", stablecoin: "BRLA", startBlock: 25_746_892, eventFamily: "brla-blacklisted-role" },
+  { chainId: "ethereum", stablecoinId: "musd-metamask", stablecoin: "MUSD", startBlock: 23_126_158, eventFamily: "m0-extension-freeze" },
+  { chainId: "bsc", stablecoinId: "musd-metamask", stablecoin: "MUSD", startBlock: 63_843_028, eventFamily: "m0-extension-freeze" },
+  { chainId: "linea", stablecoinId: "musd-metamask", stablecoin: "MUSD", startBlock: 21_952_038, eventFamily: "m0-extension-freeze" },
+  { chainId: "celo", stablecoinId: "copm-minteo", stablecoin: "COPM", startBlock: 27_680_993, eventFamily: "minteo-copm-freeze" },
+
+  // --- B2b Opus-verified Dwellir Tier 1A/1B multi-chain expansion (28 deployments) ---
+  // Arc USDC is a genesis precompile (block 0); startBlock 1 scans from the first tx block.
+  { chainId: "arc", stablecoinId: "usdc-circle", stablecoin: "USDC", startBlock: 1, eventFamily: "usdc" },
+  { chainId: "arc", stablecoinId: "eurc-circle", stablecoin: "EURC", startBlock: 542_237, eventFamily: "usdc" },
+  { chainId: "celo", stablecoinId: "usdt-tether", stablecoin: "USDT", startBlock: 24_500_562, eventFamily: "usdt0" },
+  { chainId: "celo", stablecoinId: "usdc-circle", stablecoin: "USDC", startBlock: 23_412_006, eventFamily: "usdc" },
+  { chainId: "celo", stablecoinId: "brz-transfero", stablecoin: "BRZ", startBlock: 27_281_722, eventFamily: "usdc" },
+  { chainId: "celo", stablecoinId: "frxusd-frax", stablecoin: "FRXUSD", startBlock: 80_716_739, eventFamily: "frax-freeze" },
+  { chainId: "xlayer", stablecoinId: "usdt-tether", stablecoin: "USDT", startBlock: 33_003_096, eventFamily: "usdt0" },
+  { chainId: "xlayer", stablecoinId: "susde-ethena", stablecoin: "SUSDE", startBlock: 2_171_997, eventFamily: "ethena-oft-blacklist" },
+  { chainId: "plasma", stablecoinId: "usdt-tether", stablecoin: "USDT", startBlock: 417_066, eventFamily: "usdt0" },
+  { chainId: "plasma", stablecoinId: "usdc-circle", stablecoin: "USDC", startBlock: 24_591_714, eventFamily: "usdc" },
+  { chainId: "plasma", stablecoinId: "susde-ethena", stablecoin: "SUSDE", startBlock: 574_336, eventFamily: "ethena-oft-blacklist" },
+  { chainId: "ink", stablecoinId: "usdt-tether", stablecoin: "USDT", startBlock: 2_405_993, eventFamily: "usdt0" },
+  { chainId: "ink", stablecoinId: "usdc-circle", stablecoin: "USDC", startBlock: 22_300_765, eventFamily: "usdc" },
+  { chainId: "ink", stablecoinId: "pyusd-paypal", stablecoin: "PYUSD", startBlock: 28_389_013, eventFamily: "pyusd" },
+  { chainId: "mantle", stablecoinId: "usdt-tether", stablecoin: "USDT", startBlock: 86_937_611, eventFamily: "usdt0" },
+  { chainId: "mantle", stablecoinId: "usdc-circle", stablecoin: "USDC", startBlock: 5_972, eventFamily: "usdc" },
+  { chainId: "mantle", stablecoinId: "usd1-world-liberty-financial", stablecoin: "USD1", startBlock: 85_173_739, eventFamily: "usd1" },
+  { chainId: "mantle", stablecoinId: "usdg-paxos", stablecoin: "USDG", startBlock: 99_854_116, eventFamily: "pyusd" },
+  { chainId: "mantle", stablecoinId: "ausd-agora", stablecoin: "AUSD", startBlock: 69_361_435, eventFamily: "account-freeze" },
+  { chainId: "mantle", stablecoinId: "susde-ethena", stablecoin: "SUSDE", startBlock: 59_995_414, eventFamily: "ethena-oft-blacklist" },
+  { chainId: "robinhood", stablecoinId: "usdg-paxos", stablecoin: "USDG", startBlock: 57, eventFamily: "pyusd" },
+  { chainId: "robinhood", stablecoinId: "rlusd-ripple", stablecoin: "RLUSD", startBlock: 87_154_774, eventFamily: "rlusd" },
+  { chainId: "robinhood", stablecoinId: "u-united-stables", stablecoin: "U", startBlock: 53_925_982, eventFamily: "dual-index-freeze" },
+  { chainId: "robinhood", stablecoinId: "frxusd-frax", stablecoin: "FRXUSD", startBlock: 57_150_460, eventFamily: "frax-freeze" },
+  { chainId: "robinhood", stablecoinId: "susde-ethena", stablecoin: "SUSDE", startBlock: 29_382, eventFamily: "ethena-oft-blacklist" },
+  { chainId: "linea", stablecoinId: "usdc-circle", stablecoin: "USDC", startBlock: 117_878, eventFamily: "usdc" },
+  { chainId: "linea", stablecoinId: "frxusd-frax", stablecoin: "FRXUSD", startBlock: 16_513_865, eventFamily: "frax-freeze" },
+  { chainId: "linea", stablecoinId: "susde-ethena", stablecoin: "SUSDE", startBlock: 3_029_245, eventFamily: "ethena-oft-blacklist" },
 ];
 
 /** Retired FreezeWatch identities that retain historical ledger rows without live contract scans. */

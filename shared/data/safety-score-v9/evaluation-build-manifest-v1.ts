@@ -170,11 +170,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/cron-cadences.ts",
-      "sha256": "49615d29778e7b4ab173252ae65ce8210677432d9a9409b78c802931ea85b775"
+      "sha256": "27a852cfe19e17a8c24700a12389c66302d4429781666274c806273121e97006"
     },
     {
       "path": "shared/lib/cron-jobs.ts",
-      "sha256": "5743d70454492e11fd3bccba9d319ec989011a41cdb9d64101a7a3055670c5fb"
+      "sha256": "fa2be3cfbfa725c83638af02aaa951eeb5c4de23bf51c0f073fc353625d2c208"
     },
     {
       "path": "shared/lib/curve-composite-identities.ts",
@@ -882,7 +882,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/chain-identity.ts",
-      "sha256": "854d701fa208c72137670471f152dea2af36746e9134b78c07f0d4aa52798991"
+      "sha256": "280ae1d99ec79763c63c6a45afa09f84bc5e9d9d77f5d3596ceeb2f54731e806"
     },
     {
       "path": "shared/types/coin-projection.ts",
@@ -1495,7 +1495,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-25-block-26706857-shock-coverage.json.gz"
     }
   ],
-  "digest": "07a39318cea3de83a557d8057f7616aebe2b88d5cb907b75144b7688d6513785"
+  "digest": "a47db0be0b993b5ed36b75b2856967fe6f7ff40ba8fc959e6e39e6922f6ed6a8"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

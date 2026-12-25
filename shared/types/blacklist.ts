@@ -43,6 +43,16 @@ export const BLACKLIST_STABLECOINS = [
   "GDLR",
   "SDLR",
   "STT",
+  "VBILL",
+  "USDAI",
+  "OUSD",
+  "SOFID",
+  "PYUSDX",
+  "USDAT",
+  "BRLA",
+  "MUSD",
+  "USDCV",
+  "COPM",
 ] as const;
 
 export type BlacklistStablecoin = (typeof BLACKLIST_STABLECOINS)[number];

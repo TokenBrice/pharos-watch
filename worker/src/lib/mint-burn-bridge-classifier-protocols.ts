@@ -38,6 +38,7 @@ export const BRIDGE_TOPICS = {
   nttTransferRedeemed: topic("TransferRedeemed(bytes32)"),
   nttSendTransceiverMessage: topic("SendTransceiverMessage(uint16,(bytes32,bytes32,bytes,bytes))"),
   nttReceivedMessage: topic("ReceivedMessage(bytes32,uint16,bytes32,uint64)"),
+  nttReceivedRelayedMessage: topic("ReceivedRelayedMessage(bytes32,uint16,bytes32)"),
   nttMessageAttestedTo: topic("MessageAttestedTo(bytes32,address,uint8)"),
 };
 const NTT_SEND_TRANSCEIVER_MESSAGE_DATA = parseAbiParameters(
@@ -483,8 +484,9 @@ function classifyWormholeNtt(
       continue;
     }
 
-    // Inbound mint proof: contiguous ReceivedMessage(transceiver) -> MessageAttestedTo(digest, transceiver, uint8)
-    // -> TransferRedeemed(bytes32 indexed digest) -> [optional exact Mint] -> Transfer(0, recipient, amount).
+    // Inbound mint proof: contiguous ReceivedMessage/ReceivedRelayedMessage(transceiver)
+    // -> MessageAttestedTo(digest, transceiver, uint8) -> TransferRedeemed(bytes32 indexed digest)
+    // -> [optional exact Mint] -> Transfer(0, recipient, amount).
     if (isEvent(event, manager, BRIDGE_TOPICS.nttTransferRedeemed, 2, 0) && event.topics[1] !== ZERO) {
       const digest = event.topics[1]!;
       const eventIndex = Number(event.logIndex);
@@ -530,16 +532,25 @@ function classifyWormholeNtt(
         && transceivers.has(attestedTransceiver)
         && BigInt(attestWords[2]) <= 0xffn;
 
-      const receiveWords = attestationValid && transceiverReceive && !used.has(transceiverReceive)
-        && transceiverReceive.address === attestedTransceiver
-        && isEvent(transceiverReceive, attestedTransceiver, BRIDGE_TOPICS.nttReceivedMessage, 1, 4)
-        && Number(transceiverReceive.logIndex) === eventIndex - 2
-        ? words(transceiverReceive)
-        : null;
-      const receiveValid = receiveWords != null
-        && receiveWords[0] !== ZERO
-        && BigInt(receiveWords[1]) <= 0xffffn
-        && BigInt(receiveWords[3]) <= 0xffffffffffffffffn;
+      const receiveValid = (() => {
+        if (!attestationValid || !transceiverReceive || used.has(transceiverReceive)) return false;
+        if (transceiverReceive.address !== attestedTransceiver || Number(transceiverReceive.logIndex) !== eventIndex - 2) {
+          return false;
+        }
+        if (isEvent(transceiverReceive, attestedTransceiver, BRIDGE_TOPICS.nttReceivedMessage, 1, 4)) {
+          const recvWords = words(transceiverReceive);
+          return recvWords[0] !== ZERO
+            && BigInt(recvWords[1]) <= 0xffffn
+            && BigInt(recvWords[3]) <= 0xffffffffffffffffn;
+        }
+        if (isEvent(transceiverReceive, attestedTransceiver, BRIDGE_TOPICS.nttReceivedRelayedMessage, 1, 3)) {
+          const recvWords = words(transceiverReceive);
+          return recvWords[0] !== ZERO
+            && BigInt(recvWords[1]) <= 0xffffn
+            && recvWords[2] !== ZERO;
+        }
+        return false;
+      })();
 
       if (mintProofValid && attestationValid && receiveValid) {
         used.add(transceiverReceive!);

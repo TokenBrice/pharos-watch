@@ -585,4 +585,51 @@ describe("enrichRowBalances", () => {
 
     expect(amount).toBeNull();
   });
+
+  it("recovers 6-dec PYUSD wipe amount from live Ethereum tx 0x2e681c28 (1,850 PYUSD)", () => {
+    const config = CONTRACT_CONFIGS.find((c) => c.stablecoinId === "pyusd-paypal" && c.chain.chainId === "ethereum")!;
+    const txHash = "0x2e681c28be34192d1744ca8647c6e20a1cb38e39ed2407fd7beda2a315d984f7";
+    const victim = "0x7d01ef362822856c1e1d094f6a4b0c1b08256a85";
+    const victimTopic = "0x0000000000000000000000007d01ef362822856c1e1d094f6a4b0c1b08256a85";
+    const raw1850 = "0x000000000000000000000000000000000000000000000000000000006e44c280";
+    const blockHex = "0x16b2742";
+    const logs = [
+      {
+        address: config.contractAddress,
+        topics: ["0xfc5960f1c5a5d2b60f031bf534af053b1bf7d9881989afaeb8b1d164db23aede", victimTopic],
+        data: "0x",
+        blockNumber: blockHex,
+        transactionHash: txHash,
+        logIndex: "0x69",
+      },
+      {
+        address: config.contractAddress,
+        topics: ["0x1b7e18241beced0d7f41fbab1ea8ed468732edbcb74ec4420151654ca71c8a63", victimTopic],
+        data: raw1850,
+        blockNumber: blockHex,
+        transactionHash: txHash,
+        logIndex: "0x6a",
+      },
+      {
+        address: config.contractAddress,
+        topics: [
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          victimTopic,
+          "0x0000000000000000000000000000000000000000000000000000000000000000",
+        ],
+        data: raw1850,
+        blockNumber: blockHex,
+        transactionHash: txHash,
+        logIndex: "0x6b",
+      },
+    ];
+    const row = {
+      id: `ethereum-${txHash}-0x69`,
+      event_type: "destroy",
+      address: victim,
+      block_number: 23_799_618,
+      tx_hash: txHash,
+    };
+    expect(extractDestroyAmountFromReceiptLogs(config, logs, victim, row)).toBe(1850);
+  });
 });

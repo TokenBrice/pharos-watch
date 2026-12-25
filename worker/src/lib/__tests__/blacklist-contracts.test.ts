@@ -141,13 +141,19 @@ describe("blacklist-contracts shared metadata alignment", () => {
     const trackedKeys = new Set(manifest.filter((e) => e.status === "tracked").map((e) => `${e.chainId}-${e.contractAddress?.toLowerCase()}`));
     for (const c of CONTRACT_CONFIGS) expect(trackedKeys.has(`${c.chain.chainId}-${c.contractAddress.toLowerCase()}`), `missing ${c.configKey}`).toBe(true);
     const deferred = getDeferredBlacklistCoverage(), deferredEntries = manifest.filter((e) => e.status === "deferred");
-    expect([deferred.length, deferredEntries.length]).toEqual([26, 26]);
+    expect([deferred.length, deferredEntries.length]).toEqual([21, 21]);
     const wave1 = deferredEntries.filter((e) => e.stablecoinId === "usdf-falcon" || e.stablecoinId === "usdgo-osl");
     expect([wave1.map((e) => `${e.stablecoinId}:${e.chainId}`), wave1.every((e) => e.reviewedAt === "2026-11-26" && e.reviewer === "FreezeWatch Wave-1 Ethereum pilot review")])
-      .toEqual([["usdf-falcon:bsc", "usdf-falcon:base", "usdf-falcon:xdc", "usdf-falcon:solana", "usdgo-osl:solana", "usdgo-osl:morph-l2"], true]);
-    expect([TRACKED_META_BY_ID.get("a7a5-old-vector")?.contracts?.find((c) => c.chain === "tron")?.address, CONTRACT_CONFIGS.some((c) => c.stablecoinId === "a7a5-old-vector" && c.chain.chainId === "tron")])
-      .toEqual(["TLeVfrdym8RoJreJ23dAGyfJDygRtiWKBZ", false]);
-    expect(manifest).toContainEqual(expect.objectContaining({ stablecoinId: "a7a5-old-vector", symbol: "A7A5", chainId: "tron", status: "deferred", reason: "deferred_tron_result_key_verification" }));
+      .toEqual([["usdf-falcon:xdc", "usdf-falcon:solana", "usdgo-osl:solana", "usdgo-osl:morph-l2"], true]);
+    const a7a5Tron = CONTRACT_CONFIGS.find((c) => c.stablecoinId === "a7a5-old-vector" && c.chain.chainId === "tron");
+    expect(a7a5Tron?.contractAddress).toBe("TLeVfrdym8RoJreJ23dAGyfJDygRtiWKBZ");
+    expect(a7a5Tron?.events.find((e) => e.eventType === "destroy")).toMatchObject({ addressDataIndex: 0, amountDataIndex: 1, tronResultKey: "user" });
+    const tusdTron = CONTRACT_CONFIGS.find((c) => c.stablecoinId === "tusd-trueusd" && c.chain.chainId === "tron");
+    expect(tusdTron).toMatchObject({ tronRpcBootstrap: true, startBlock: 28_700_000 });
+    expect(tusdTron?.events.find((e) => e.eventType === "blacklist")).toMatchObject({ eventTypeFromDataBoolIndex: 0, tronResultKey: "account", tronBoolKey: "isBlacklisted" });
+    expect(CONTRACT_CONFIGS.find((c) => c.stablecoinId === "u-united-stables" && c.chain.chainId === "tron")).toMatchObject({ tronRpcBootstrap: true, startBlock: 80_500_000 });
+    expect(CONTRACT_CONFIGS.find((c) => c.stablecoinId === "copm-minteo" && c.chain.chainId === "celo")?.events.find((e) => e.eventType === "destroy"))
+      .toMatchObject({ signature: "BurnedFrozen(address,uint256)", addressTopicIndex: 1, amountDataIndex: 0, hasAmount: true });
     const trackedSymbols = new Set(CONTRACT_CONFIGS.map((c) => c.stablecoin)), deferredSymbols = new Set(deferred.map((e) => e.symbol));
     expect(BLACKLIST_STABLECOINS.filter((s) => !trackedSymbols.has(s) && !deferredSymbols.has(s))).toEqual([]);
   });
@@ -163,7 +169,7 @@ describe("blacklist-contracts shared metadata alignment", () => {
       .filter((c) => chains.has(c.chain) && !manifest.some((e) => e.stablecoinId === m.id && e.chainId === c.chain && (e.contractAddress == null || e.contractAddress.toLowerCase() === c.address.toLowerCase())))
       .map((c) => `${m.id}:${c.chain}:${c.address}`));
     expect(missingDeployments).toEqual([]);
-    expect(manifest.filter((e) => e.status === "waived").length).toBeGreaterThanOrEqual(6);
+    expect(manifest.filter((e) => e.status === "waived").length).toBeGreaterThanOrEqual(8);
     for (const e of manifest.filter((x) => x.status === "waived" || x.status === "deferred")) {
       if (e.contractAddress?.startsWith("0x")) expect(e.contractAddress).toMatch(/^0x[0-9a-f]{40}$/i);
       const m = TRACKED_META_BY_ID.get(e.stablecoinId);
@@ -174,7 +180,8 @@ describe("blacklist-contracts shared metadata alignment", () => {
     expect(overlaps).toEqual([]);
     expect(manifest).toContainEqual(expect.objectContaining({ stablecoinId: "usdc-circle", chainId: "gnosis", status: "waived", contractAddress: "0xddafbb505ad214d7b80b1f830fccc89b60fb7a83" }));
     expect(manifest).toContainEqual(expect.objectContaining({ stablecoinId: "tusd-trueusd", chainId: "bsc", status: "deferred", contractAddress: "0x40af3827f39d0eacbf4a168f8d4ee67c121d11c9" }));
-    expect(manifest).toContainEqual(expect.objectContaining({ stablecoinId: "ausd-agora", chainId: "ethereum", status: "out-of-scope" }));
+    expect(manifest).toContainEqual(expect.objectContaining({ stablecoinId: "ausd-agora", chainId: "ethereum", status: "tracked" }));
+    expect(manifest).toContainEqual(expect.objectContaining({ stablecoinId: "usdf-falcon", chainId: "bsc", status: "waived" }));
     expect(manifest).toContainEqual(expect.objectContaining({ stablecoinId: "buidl-blackrock", chainId: "ethereum", contractAddress: "0x6a9da2d710bb9b700acde7cb81f10f1ff8c89041", status: "out-of-scope" }));
   });
 
@@ -232,7 +239,7 @@ describe("blacklist-contracts shared metadata alignment", () => {
     expect(getBlacklistEventByTopic(susde, susde.events[0]!.topicHash, [susde.events[0]!.topicHash, ETHENA_FULL_RESTRICTED_STAKER_ROLE])?.eventType).toBe("blacklist");
     expect(getBlacklistEventByTopic(susde, susde.events[0]!.topicHash, [susde.events[0]!.topicHash, `0x${"0".repeat(64)}`])).toBeUndefined();
     expect(getBlacklistEventByTopic(susde, susde.events[0]!.topicHash)).toBeUndefined();
-    expect(getDeferredBlacklistCoverage().filter((e) => e.symbol === "SUSDE").map((e) => e.chainId)).toEqual(["arbitrum", "avalanche", "base", "bsc", "optimism", "plasma"]);
+    expect(getDeferredBlacklistCoverage().filter((e) => e.symbol === "SUSDE").map((e) => e.chainId)).toEqual(["arbitrum", "avalanche", "base", "bsc", "optimism"]);
   });
 
   it("resolves first-wave topics, Arbitrum startBlocks, USDP, topic lookups, and RPC bootstrap blocks", () => {
@@ -263,7 +270,8 @@ describe("Dual-index freeze family split", () => {
     // The caller is topics[1]; the frozen account that loses the tokens is topics[2].
     expect(CONTRACT_CONFIGS.find((c) => c.stablecoin === "FDUSD")!.events[2])
       .toMatchObject({ eventType: "destroy", addressTopicIndex: 2, amountDataIndex: 0 });
-    for (const coin of ["EURI", "U"]) expect(destroys(coin)).toEqual([["ethereum", []], ["bsc", []]]);
+    expect(destroys("EURI")).toEqual([["ethereum", []], ["bsc", []]]);
+    expect(destroys("U")).toEqual([["ethereum", []], ["bsc", []], ["tron", []], ["robinhood", []]]);
     const usd1 = CONTRACT_CONFIGS.filter((c) => c.stablecoin === "USD1");
     expect(usd1.length).toBeGreaterThan(0);
     for (const cfg of usd1) {

@@ -112,7 +112,11 @@ describe("receipt-bound bridge classification", () => {
         const tokenAddress = config.contractAddress.toLowerCase();
         if (mutation === "wrong-emitter") for (const log of fixture.logs) { if (log.address.toLowerCase() !== tokenAddress) log.address = other; }
         if (mutation === "other-token") for (const log of fixture.logs) { if (log.address.toLowerCase() === tokenAddress) log.address = other; }
-        if (mutation === "other-amount") for (const log of fixture.logs) { if (log.address.toLowerCase() === tokenAddress && log.topics[0] === BRIDGE_TOPICS.transfer) log.data = `0x${word(BigInt(log.data) + 1n)}`; }
+        if (mutation === "other-amount") {
+          // Wormhole NTT TransferRedeemed(bytes32) carries no amount field; proof is log adjacency.
+          if (original.name === "rlusd-receive") continue;
+          for (const log of fixture.logs) { if (log.address.toLowerCase() === tokenAddress && log.topics[0] === BRIDGE_TOPICS.transfer) log.data = `0x${word(BigInt(log.data) + 1n)}`; }
+        }
         if (mutation === "other-account") for (const row of rows) row.counterparty = other;
         if (mutation === "other-row-id") for (const row of rows) row.id += "-99999";
         if (mutation === "duplicate-log-index") fixture.logs.push({ ...fixture.logs[0] });

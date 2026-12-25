@@ -185,7 +185,7 @@ const testChainRpcs = new Map<string, ChainRpcConfig>([["base", baseChainRpcConf
 function buildTestOpts(overrides: Partial<SyncBlacklistOptions> = {}): SyncBlacklistOptions {
   return {
     db: makeDb(), etherscanApiKey: "etherscan-key", trongridApiKey: "tron-key",
-    drpcApiKey: null, chainRpcs: testChainRpcs, ...overrides,
+    drpcApiKey: null, chainRpcs: testChainRpcs, shardCount: 1, ...overrides,
   };
 }
 

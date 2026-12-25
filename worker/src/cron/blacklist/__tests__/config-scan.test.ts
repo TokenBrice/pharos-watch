@@ -494,7 +494,7 @@ describe("Tron native scan admission", () => {
   });
 
   it("rechecks TronGrid admission after a failed config opens its circuit while continuing Dwellir", async () => {
-    const configs = CONTRACT_CONFIGS.filter((config) => config.chain.type === "tron");
+    const configs = CONTRACT_CONFIGS.filter((config) => config.chain.type === "tron" && !config.tronRpcBootstrap).slice(0, 2);
     mocks.loadBlacklistConfigStates.mockResolvedValue({ configStates: configs.map((config) => makeState(config)), zeroCursorConfigs: [] });
     let tronGridAllowed = true;
     mocks.shouldAttemptFetch.mockImplementation(async (_db, source) => source !== CIRCUIT_SOURCE.TRONGRID || tronGridAllowed);
@@ -507,7 +507,7 @@ describe("Tron native scan admission", () => {
         trongridFailureReason: "tron-rpc-transport-error" },
     }).mockResolvedValue(result);
     const readJson = vi.fn().mockRejectedValue(new Error("Dwellir unavailable"));
-    const summary = await scanBlacklistConfigs({ ...scanArgs(), dwellirNative: { readJson } });
+    const summary = await scanBlacklistConfigs({ ...scanArgs(), shardCount: 1, dwellirNative: { readJson } });
     expect(mocks.fetchTronEventsWithRpc.mock.calls.map(([args]) => args.eventApiAllowed)).toEqual([true, false]);
     expect(summary.configsAttempted).toBe(2);
     expect(mocks.fetchTronEventsIncremental).not.toHaveBeenCalled();

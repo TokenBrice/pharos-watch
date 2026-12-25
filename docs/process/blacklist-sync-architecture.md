@@ -135,7 +135,7 @@ A winning v6 snapshot retires the captured v5 row in the same D1 batch. A v5 pub
 
 ## Schedule And Runtime
 
-- **Expression:** `3 */6 * * *`
+- **Expression:** `3 */2 * * *` (durable slot key `sixHourlyBlacklist`; `shardCount = 3` oldest-first cohorts stratified by provider class `tron`, `etherscan`, `rpc-log`, preserving `sync-blacklist`'s 6-hour logical full-cycle freshness `intervalSec = 6 * 3600`)
 - **Slot:** `worker/src/handlers/scheduled/hourly-blacklist.ts`
 - **Producer:** `syncBlacklist()` in `worker/src/cron/sync-blacklist.ts`
 - **Runtime budget:** 10 minutes for scans, with a 60-second minimum window before starting another config; a separately capped maintenance tail ends at 10 minutes 45 seconds
