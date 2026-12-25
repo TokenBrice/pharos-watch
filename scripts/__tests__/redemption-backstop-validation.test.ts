@@ -296,11 +296,11 @@ describe("check-redemption-backstops CLI", () => {
   );
 
   it.each([false, true])("retains unused native-M policy only with exact payout admission (bound=%s)", (bound) => {
-    const config = getRedemptionBackstopConfig("usdr-rise")!;
+    const config = getRedemptionBackstopConfig("mantrausd-mantra")!;
     const report = validateCliFixture({
-      "usdr-rise": { ...config, capacityModel: { kind: "reserve-sync-metadata", ...(bound ? { requiredOutputAssetKeys: ["wm-m0"] } : {}) } },
+      "mantrausd-mantra": { ...config, capacityModel: { kind: "reserve-sync-metadata", ...(bound ? { requiredOutputAssetKeys: ["wm-m0"] } : {}) } },
     });
-    expect(report.findings.some((f) => f.code === "unused-live-telemetry-policy-stale" && f.stablecoinId === "usdr-rise")).toBe(!bound);
+    expect(report.findings.some((f) => f.code === "unused-live-telemetry-policy-stale" && f.stablecoinId === "mantrausd-mantra")).toBe(!bound);
   });
 
   it("requires dailyLimitUsd when config text cites a numeric daily limit", () => {
