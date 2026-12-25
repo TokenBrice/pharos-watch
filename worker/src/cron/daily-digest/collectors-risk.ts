@@ -31,7 +31,7 @@ import { unwrapStressSignalsEnvelope } from "@shared/lib/stress-signals-envelope
 import { DEWS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { loadPublishedStressSignalGeneration } from "../../lib/stress-signals-current-rows";
 import { logWorkerEvent } from "../../lib/structured-log";
-import { YIELD_SERVED_GENERATION_SQL } from "../../lib/yield-rankings-coin-cache";
+import { YIELD_SERVED_CACHE_KEY_SQL, YIELD_SERVED_GENERATION_SQL } from "../../lib/yield-rankings-coin-cache";
 import { loadRedemptionBackstopSnapshot } from "../../lib/redemption-backstops-store";
 import { projectMentoMarketPhase } from "../../lib/redemption-backstop-capacity/mento-phase";
 
@@ -598,7 +598,8 @@ export async function collectYieldAnomalies(
         `SELECT stablecoin_id, symbol, current_apy, apy_7d, apy_30d, warning_signals,
                 yield_source, source_tvl_usd, apy_base, apy_reward, excess_yield,
                 source_key, data_source, exchange_rate,
-                (served.generation_id IS NULL OR trim(served.generation_id) = '') AS generation_unavailable
+                (served.generation_id IS NULL OR trim(served.generation_id) = '') AS generation_unavailable,
+                (withheld_apy_7d.withheld_id IS NOT NULL) AS apy_7d_unavailable
          FROM (SELECT ${YIELD_SERVED_GENERATION_SQL} AS generation_id) AS served
          LEFT JOIN (
            SELECT stablecoin_id, symbol, current_apy, apy_7d, apy_30d, warning_signals, publication_generation_id,
@@ -607,6 +608,17 @@ export async function collectYieldAnomalies(
            FROM yield_data
            WHERE is_best = 1 AND publication_state = 'published' AND updated_at > ?
          ) AS selected ON selected.publication_generation_id = served.generation_id
+         LEFT JOIN (
+           SELECT DISTINCT json_extract(r.value, '$.id') AS withheld_id
+           FROM (SELECT ${YIELD_SERVED_CACHE_KEY_SQL} AS cache_key) AS served_key
+           JOIN cache AS c ON c.key = served_key.cache_key
+           JOIN json_each(
+             CASE WHEN json_valid(c.value) AND json_type(c.value, '$.rankings') = 'array'
+                  THEN c.value ELSE '{"rankings":[]}' END,
+             '$.rankings'
+           ) AS r
+           WHERE json_type(r.value, '$.apy7d') = 'null'
+         ) AS withheld_apy_7d ON withheld_apy_7d.withheld_id = selected.stablecoin_id
          ORDER BY current_apy DESC`,
       )
       .bind(ctx.nowSec - DAY_SECONDS)
@@ -626,7 +638,8 @@ export async function collectYieldAnomalies(
         data_source: string;
         exchange_rate: number | null;
         generation_unavailable: 0 | 1;
-      } | { stablecoin_id: null; generation_unavailable: 0 | 1 }>();
+        apy_7d_unavailable?: 0 | 1;
+      } | { stablecoin_id: null; generation_unavailable: 0 | 1; apy_7d_unavailable?: 0 | 1 }>();
 
     if (rows.results?.[0]?.generation_unavailable === 1) {
       return collectorResult(undefined, ["yield-published-generation"]);
@@ -666,11 +679,12 @@ export async function collectYieldAnomalies(
 
         const pct = (value: number | null | undefined) =>
           value != null && Number.isFinite(value) ? Math.round(value * 100) / 100 : null;
+        const apy7d = row.apy_7d_unavailable === 1 ? null : pct(row.apy_7d);
         return {
           stablecoinId: row.stablecoin_id,
           symbol: row.symbol,
           currentApy: Math.round(row.current_apy * 100) / 100,
-          apy7d: pct(row.apy_7d),
+          apy7d,
           apy30d: Math.round(row.apy_30d * 100) / 100,
           warnings,
           mcapUsd,
@@ -679,7 +693,7 @@ export async function collectYieldAnomalies(
           apyBase: pct(row.apy_base),
           apyReward: pct(row.apy_reward),
           excessYield: pct(row.excess_yield),
-          returnSourceKey: isTrailingSevenDayReturn({
+          returnSourceKey: apy7d != null && isTrailingSevenDayReturn({
             dataSource: row.data_source, exchangeRate: row.exchange_rate, apyReward: row.apy_reward, sourceKey: row.source_key,
           }) ? row.source_key : null,
         };

@@ -89,7 +89,8 @@ export function buildYieldStorageRows(input: {
       apy_reward: source.apyReward,
       // `yield_data.apy_7d` is `REAL NOT NULL` in 0000_baseline.sql (dropping NOT NULL
       // requires a coordinated table rebuild); `YieldRanking.apy7d` publishes `null`
-      // when 7-day performance is unavailable.
+      // when 7-day performance is unavailable, and `collectYieldAnomalies` reads that
+      // served ranking availability so this placeholder never leaks as `apy7d`.
       apy_7d: source.apy7d ?? source.apy30d,
       apy_30d: source.apy30d,
       yield_source: source.yieldSource,

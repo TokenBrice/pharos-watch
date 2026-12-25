@@ -50,7 +50,7 @@ export function isTrailingSevenDayReturn(row: {
 }): boolean {
   if (row.returnWindowDays != null && row.returnWindowDays !== 7) return false;
   return (row.dataSource === "onchain" && row.exchangeRate != null && !row.apyReward)
-    || TRAILING_SEVEN_DAY_RETURN_SOURCE_KEYS.has(unwrapLinkedVariantSourceKey(row.sourceKey));
+    || TRAILING_SEVEN_DAY_RETURN_SOURCE_KEYS.has(unwrapLinkedVariantSourceKey(row.sourceKey) ?? "");
 }
 
 /** The publisher stores empty warnings as SQL NULL in yield_data and yield_history; null output means malformed evidence. */

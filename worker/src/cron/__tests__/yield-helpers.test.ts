@@ -497,187 +497,91 @@ describe("findBestLendingPool", () => {
   });
 
   it("rejects a multi-asset vault that merely contains the coin's address (B19)", () => {
-    // Board rows #2/#3 before this guard: a Yearn vault holding [frxUSD, DUSD] was
-    // the DUSD lending source, and an [sDOLA, untracked] vault the sDOLA one.
-    const poolsWithUnderlying = [
-      ...pools,
-      makeDlYieldPool({
-        pool: "a5f9e3ff",
-        symbol: "yvDUSD",
-        project: "aave-v3",
-        tvlUsd: 50_000_000,
-        apy: 27.7,
-        apyBase: 27.7,
-        underlyingTokens: ["0x111111a1a0667d36bd57c0a9f569b98057111111", "0x333333c3c0667d36bd57c0a9f569b98057333333"],
-      }),
-    ];
-
-    const result = findBestLendingPool("DUSD", poolsWithUnderlying, allowlist, {
-      contractAddresses: ethereum("0x111111a1a0667d36bd57c0a9f569b98057111111"),
-    });
-    expect(result).toBeNull();
+    const poolsWithUnderlying = [...pools, makeDlYieldPool({ pool: "a5f9e3ff", symbol: "yvDUSD", project: "aave-v3", tvlUsd: 50_000_000, apy: 27.7, apyBase: 27.7, underlyingTokens: ["0x111111a1a0667d36bd57c0a9f569b98057111111", "0x333333c3c0667d36bd57c0a9f569b98057333333"] })];
+    expect(findBestLendingPool("DUSD", poolsWithUnderlying, allowlist, { contractAddresses: ethereum("0x111111a1a0667d36bd57c0a9f569b98057111111") })).toBeNull();
   });
 
   it("prefers address match over exact symbol when both are available", () => {
-    const poolsWithUnderlying = [
-      ...pools,
-      makeDlYieldPool({ pool: "p5", symbol: "USDH", project: "aave-v3", tvlUsd: 50_000_000, apy: 3.4, apyBase: 3.4, underlyingTokens: ["0xdef"] }),
-      makeDlYieldPool({ pool: "p6", symbol: "FEUSDH", project: "aave-v3", tvlUsd: 25_000_000, apy: 4.8, apyBase: 4.8, underlyingTokens: ["0xabc"] }),
-    ];
-
-    const result = findBestLendingPool("USDH", poolsWithUnderlying, allowlist, {
-      contractAddresses: ethereum("0xabc"),
-    });
-    expect(result).not.toBeNull();
-    expect(result!.pool).toBe("p6");
+    const poolsWithUnderlying = [...pools, makeDlYieldPool({ pool: "p5", symbol: "USDH", project: "aave-v3", tvlUsd: 50_000_000, apy: 3.4, apyBase: 3.4, underlyingTokens: ["0xdef"] }), makeDlYieldPool({ pool: "p6", symbol: "FEUSDH", project: "aave-v3", tvlUsd: 25_000_000, apy: 4.8, apyBase: 4.8, underlyingTokens: ["0xabc"] })];
+    expect(findBestLendingPool("USDH", poolsWithUnderlying, allowlist, { contractAddresses: ethereum("0xabc") })?.pool).toBe("p6");
   });
 
   it("applies optional min APY and TVL quality gates", () => {
-    const result = findBestLendingPool("USDT", pools, allowlist, { minApy: 3.1, minTvlUsd: 15_000_000 });
-    expect(result).toBeNull();
+    expect(findBestLendingPool("USDT", pools, allowlist, { minApy: 3.1, minTvlUsd: 15_000_000 })).toBeNull();
   });
 
   it("does not fall back to a ticker after supplied addresses contradict the asset", () => {
-    const candidates = [makeDlYieldPool({ symbol: "USDH", project: "aave-v3", underlyingTokens: ["0xdef"] })];
-    expect(findBestLendingPool("USDH", candidates, allowlist, { contractAddresses: ethereum("0xabc") })).toBeNull();
-    expect(findBestLendingPool("USDH", [{ ...candidates[0], underlyingTokens: null }], allowlist, { contractAddresses: ethereum("0xabc") })).not.toBeNull();
-    expect(findBestLendingPool("USDH", [{ ...candidates[0], underlyingTokens: ["0xabc", "0xdef"] }], allowlist, { contractAddresses: ethereum("0xabc") })).toBeNull();
+    const c = [makeDlYieldPool({ symbol: "USDH", project: "aave-v3", underlyingTokens: ["0xdef"] })], opts = { contractAddresses: ethereum("0xabc") };
+    expect(findBestLendingPool("USDH", c, allowlist, opts)).toBeNull();
+    expect(findBestLendingPool("USDH", [{ ...c[0], underlyingTokens: null }], allowlist, opts)).not.toBeNull();
+    expect(findBestLendingPool("USDH", [{ ...c[0], underlyingTokens: ["0xabc", "0xdef"] }], allowlist, opts)).toBeNull();
   });
 
   it("matches Hyperliquid L1 pools carrying 20-byte EVM addresses against hyperevm contracts", () => {
     const addr = "0x02c6a2fa58cc01a18b8d9e00ea48d65e4df26c70";
     const pool = makeDlYieldPool({ pool: "2bae7cf8", symbol: "FEUSD", project: "aave-v3", chain: "Hyperliquid L1", underlyingTokens: [addr] });
-    const resolved: ResolvedYieldEntry[] = [{ id: "test", symbol: pool.symbol, yield: {
-      ...pool, currentApy: 5, dataSource: "defillama", sourcePool: pool.pool, sourceKey: pool.pool,
-      exchangeRate: null, sourceTvlUsd: pool.tvlUsd,
-    } }];
-    appendPoolFamilyYieldSources({ resolved, dlPools: [pool], supplementalCandidates: [],
-      stablecoinSupplyMapState: "ok", stablecoinSupplyById: new Map(), safetySnapshotAvailable: true, safetyScores: new Map() });
+    const resolved: ResolvedYieldEntry[] = [{ id: "test", symbol: pool.symbol, yield: { ...pool, currentApy: 5, dataSource: "defillama", sourcePool: pool.pool, sourceKey: pool.pool, exchangeRate: null, sourceTvlUsd: pool.tvlUsd } }];
+    appendPoolFamilyYieldSources({ resolved, dlPools: [pool], supplementalCandidates: [], stablecoinSupplyMapState: "ok", stablecoinSupplyById: new Map(), safetySnapshotAvailable: true, safetyScores: new Map() });
     expect(resolved[0].yield?.chain).toBe("hyperevm");
     for (const chain of ["hyperevm", "hyperliquid"]) {
       const options = { chainFilter: new Set([chain]), contractAddresses: new Map([[chain, new Set([addr])]]) };
       expect(findBestLendingPool("FEUSD", [pool], allowlist, options)?.pool).toBe(pool.pool);
       expect(matchAllDlPools("test", "FEUSD", [pool], {}, options)).toHaveLength(1);
     }
-    expect(findBestLendingPool("FEUSD", [pool], allowlist, {
-      contractAddresses: new Map([["hyperevm", new Set(["other"])], ["hyperliquid", new Set([addr])]]),
-    })).toBeNull();
-    expect(findBestLendingPool("FEUSD", [pool], allowlist, {
-      contractAddresses: ethereum(addr),
-    })).toBeNull();
+    expect(findBestLendingPool("FEUSD", [pool], allowlist, { contractAddresses: new Map([["hyperevm", new Set(["other"])], ["hyperliquid", new Set([addr])]]) })).toBeNull();
+    expect(findBestLendingPool("FEUSD", [pool], allowlist, { contractAddresses: ethereum(addr) })).toBeNull();
   });
 
   it("requires HyperEVM evidence for the Monetrix savings pin", () => {
-    const id = "usdm-monetrix";
-    const pool = makeDlYieldPool({
-      pool: "7bc0e89a-cec0-50e9-b371-e6cb66a80098", project: "monetrix-usdm", symbol: "SUSDM",
-      underlyingTokens: ["0xE2d2959f89B6389DeB624bF076Fe7D9E5401f377"],
-    });
+    const id = "usdm-monetrix", pool = makeDlYieldPool({ pool: "7bc0e89a-cec0-50e9-b371-e6cb66a80098", project: "monetrix-usdm", symbol: "SUSDM", underlyingTokens: ["0xE2d2959f89B6389DeB624bF076Fe7D9E5401f377"] });
     const resolve = (chain: string) => {
       const resolved: ResolvedYieldEntry[] = [];
-      appendPoolFamilyYieldSources({
-        resolved, dlPools: [{ ...pool, chain }], supplementalCandidates: [],
-        stablecoinSupplyMapState: "ok", stablecoinSupplyById: new Map([[id, 2e6]]),
-        safetySnapshotAvailable: true, safetyScores: new Map(),
-      });
+      appendPoolFamilyYieldSources({ resolved, dlPools: [{ ...pool, chain }], supplementalCandidates: [], stablecoinSupplyMapState: "ok", stablecoinSupplyById: new Map([[id, 2e6]]), safetySnapshotAvailable: true, safetyScores: new Map() });
       return resolved.find(entry => entry.id === id)?.yield;
     };
     expect(resolve("Hyperliquid L1")).toMatchObject({ sourceKey: pool.pool, chain: "hyperevm" });
     expect(resolve("Ethereum")).toBeUndefined();
   });
 
-  it("returns null when symbol-only matching is explicitly disallowed", () => {
-    const result = findBestLendingPool("USDT", pools, allowlist, { allowSymbolMatch: () => false });
-    expect(result).toBeNull();
-  });
-
-  it("does not reuse pools reserved for explicit overrides", () => {
-    const result = findBestLendingPool("USDT", pools, allowlist, {
-      reservedPoolIds: new Set(["p2"]),
-    });
-    expect(result).not.toBeNull();
-    expect(result!.pool).toBe("p1");
-  });
-
-  it("filters caller-provided blocked pools before selecting the highest TVL match", () => {
-    const result = findBestLendingPool("USDT", pools, allowlist, {
-      isBlockedPool: (pool) => pool.pool === "p2",
-    });
-    expect(result).not.toBeNull();
-    expect(result!.pool).toBe("p1");
-  });
-
-  it("skips blocked USR/Resolv lending venues", () => {
-    const result = findBestLendingPool(
-      "USDC",
-      [
-        makeDlYieldPool({ pool: "blocked", symbol: "USDC", project: "aave-v3", poolMeta: "Resolv USDC", tvlUsd: 50_000_000, apy: 8, apyBase: 8 }),
-        makeDlYieldPool({ pool: "safe", symbol: "USDC", project: "aave-v3", poolMeta: "Core USDC", tvlUsd: 5_000_000, apy: 4, apyBase: 4 }),
-      ],
-      allowlist,
-    );
-
-    expect(result).not.toBeNull();
-    expect(result!.pool).toBe("safe");
+  it("respects symbol-match, reserved, blocked and Resolv/USR filters", () => {
+    expect(findBestLendingPool("USDT", pools, allowlist, { allowSymbolMatch: () => false })).toBeNull();
+    expect(findBestLendingPool("USDT", pools, allowlist, { reservedPoolIds: new Set(["p2"]) })?.pool).toBe("p1");
+    expect(findBestLendingPool("USDT", pools, allowlist, { isBlockedPool: (p) => p.pool === "p2" })?.pool).toBe("p1");
+    expect(findBestLendingPool("USDC", [makeDlYieldPool({ pool: "blocked", symbol: "USDC", project: "aave-v3", poolMeta: "Resolv USDC", tvlUsd: 50_000_000, apy: 8, apyBase: 8 }), makeDlYieldPool({ pool: "safe", symbol: "USDC", project: "aave-v3", poolMeta: "Core USDC", tvlUsd: 5_000_000, apy: 4, apyBase: 4 })], allowlist)?.pool).toBe("safe");
   });
 });
 
 describe("isBlockedYieldOpportunitySource", () => {
   it.each([
-    ["radiant-v2", "any", true], ["sovryn-dex", "any", true],
-    ["loopscale", "any", true], ["loopscale-lending", "any", true],
-    ["truefi", "ca6ed758-967b-46ec-9e88-8fe50d7cc188", true], ["truefi", "replacement", false],
-    ["brila", "replacement", false],
-    ["brila", "ca6ed758-967b-46ec-9e88-8fe50d7cc188", true],
-    ["blend-pools-v2", "ecf788e3-d2ef-4fdd-9ece-8a2d96226ddf", true],
-    ["blend-pools-v2", "v2.1", false],
+    ["radiant-v2", "any", true], ["sovryn-dex", "any", true], ["loopscale", "any", true], ["loopscale-lending", "any", true],
+    ["truefi", "ca6ed758-967b-46ec-9e88-8fe50d7cc188", true], ["truefi", "replacement", false], ["brila", "replacement", false],
+    ["brila", "ca6ed758-967b-46ec-9e88-8fe50d7cc188", true], ["blend-pools-v2", "ecf788e3-d2ef-4fdd-9ece-8a2d96226ddf", true], ["blend-pools-v2", "v2.1", false],
   ] as const)("scopes the reviewed %s hold to pool %s", (project, pool, blocked) => {
     expect(isBlockedYieldOpportunitySource({ project, pool })).toBe(blocked);
   });
 
-  it("matches Resolv and USR aliases", () => {
-    expect(isBlockedYieldOpportunitySource({ yieldSource: "Morpho: Resolv USDC" })).toBe(true);
-    expect(isBlockedYieldOpportunitySource({ yieldSource: "Vault using stUSR" })).toBe(true);
-    expect(isBlockedYieldOpportunitySource({ poolMeta: "wstUSR market" })).toBe(true);
-  });
-
-  it("does not block unrelated venues", () => {
-    expect(isBlockedYieldOpportunitySource({ yieldSource: "Aave v3 (ethereum)" })).toBe(false);
-    expect(isBlockedYieldOpportunitySource({ poolMeta: "Core USDC" })).toBe(false);
+  it("matches Resolv/USR aliases and ignores unrelated venues", () => {
+    for (const row of [{ yieldSource: "Morpho: Resolv USDC" }, { yieldSource: "Vault using stUSR" }, { poolMeta: "wstUSR market" }]) expect(isBlockedYieldOpportunitySource(row)).toBe(true);
+    for (const row of [{ yieldSource: "Aave v3 (ethereum)" }, { poolMeta: "Core USDC" }]) expect(isBlockedYieldOpportunitySource(row)).toBe(false);
   });
 });
 
 describe("findBestLendingPool with chain scope", () => {
-  it.each([
-    ["Solana", "kamino-lend", new Set(["Ethereum"]), undefined],
-    ["Ethereum", "aave-v3", new Set(["Ethereum"]), "Ethereum"],
-    ["Solana", "kamino-lend", undefined, "Solana"],
-  ] as const)("matches %s within the configured chain filter %j %j", (chain, project, chainFilter, expected) => {
-    const pool = makeDlYieldPool({ chain, project, symbol: "USDC" });
-    const result = findBestLendingPool("USDC", [pool], LENDING_PROTOCOL_ALLOWLIST, { chainFilter });
-    expect(result?.chain).toBe(expected);
-  });
+  it.each([["Solana", "kamino-lend", new Set(["Ethereum"]), undefined], ["Ethereum", "aave-v3", new Set(["Ethereum"]), "Ethereum"], ["Solana", "kamino-lend", undefined, "Solana"]] as const)(
+    "matches %s within chain filter %j %j", (chain, project, chainFilter, expected) => {
+      expect(findBestLendingPool("USDC", [makeDlYieldPool({ chain, project, symbol: "USDC" })], LENDING_PROTOCOL_ALLOWLIST, { chainFilter })?.chain).toBe(expected);
+    });
 });
 
 describe("parseWarningSignals", () => {
-  it.each([null, undefined, "", " \t\n", "[]"])("treats absent or empty warnings as clean: %s", (raw) => {
-    expect(parseWarningSignals(raw)).toEqual([]);
-  });
-
-  it("parses valid JSON array of strings", () => {
+  it("handles absent, valid, mixed and malformed warning_signals", () => {
+    for (const raw of [null, undefined, "", " \t\n", "[]"]) expect(parseWarningSignals(raw)).toEqual([]);
     expect(parseWarningSignals('["yield-spike","tvl-outflow"]')).toEqual(["yield-spike", "tvl-outflow"]);
-  });
-
-  it("does not call mixed-type warning evidence clean", () => {
     expect(parseWarningSignals('[1, "yield-spike", null, true]')).toBeNull();
-  });
-
-  it.each([
-    ["malformed JSON", "{not valid json", "[yield-sync] failed to parse warning_signals"],
-    ["non-array JSON", '{"key": "value"}', "[yield-sync] warning_signals is not an array"],
-  ])("returns unavailable and logs warning for %s", (_name, raw, message) => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect(parseWarningSignals(raw)).toBeNull();
-    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining(message));
+    for (const [raw, msg] of [["{not valid json", "[yield-sync] failed to parse warning_signals"], ['{"key": "value"}', "[yield-sync] warning_signals is not an array"]]) {
+      expect(parseWarningSignals(raw)).toBeNull();
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining(msg));
+    }
   });
 });
