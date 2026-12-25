@@ -70,6 +70,14 @@ const BLACKLIST_CHAIN_CONFIGS: Record<BlacklistTrackedChainId, ChainConfig> = {
   bsc: requireChainConfig("bsc"),
   gnosis: requireChainConfig("gnosis"),
   tron: requireChainConfig("tron"),
+  arc: requireChainConfig("arc"),
+  celo: requireChainConfig("celo"),
+  ink: requireChainConfig("ink"),
+  linea: requireChainConfig("linea"),
+  mantle: requireChainConfig("mantle"),
+  plasma: requireChainConfig("plasma"),
+  robinhood: requireChainConfig("robinhood"),
+  xlayer: requireChainConfig("xlayer"),
 };
 
 // --- Event topic hashes (Keccak256) ---
@@ -282,13 +290,30 @@ const USDTB_EVENT_FAMILY: readonly BlacklistEventDef[] = [
 const A7A5_DEBLACKLISTED_TOPIC = "0x8e6c9e5ceff66044a0b27759779a9be2e7c99655252b235ff3f754efb6b8a616"; // DeBlacklisted(address)
 
 const A7A5_EVENT_FAMILY: readonly BlacklistEventDef[] = [
-  addressEvent("Blacklisted(address)", USDC_BLACKLISTED_TOPIC, "blacklist"),
-  addressEvent("DeBlacklisted(address)", A7A5_DEBLACKLISTED_TOPIC, "unblacklist"),
+  {
+    signature: "Blacklisted(address)",
+    topicHash: USDC_BLACKLISTED_TOPIC,
+    eventType: "blacklist",
+    hasAmount: false,
+    addressDataIndex: 0,
+    tronResultKey: "token",
+  },
+  {
+    signature: "DeBlacklisted(address)",
+    topicHash: A7A5_DEBLACKLISTED_TOPIC,
+    eventType: "unblacklist",
+    hasAmount: false,
+    addressDataIndex: 0,
+    tronResultKey: "token",
+  },
   {
     signature: "DestroyedBlackFunds(address,uint256)",
     topicHash: USDT_DESTROYED_FUNDS_TOPIC,
     eventType: "destroy",
     hasAmount: true,
+    addressDataIndex: 0,
+    amountDataIndex: 1,
+    tronResultKey: "user",
   },
 ];
 
@@ -475,13 +500,19 @@ const TRUEUSD_EVENT_FAMILY: readonly BlacklistEventDef[] = [
     topicHash: TRUEUSD_BLACKLISTED_TOPIC,
     eventType: "blacklist", // fallback — actual direction resolved from bool slot
     hasAmount: false,
+    addressTopicIndex: 1,
     eventTypeFromDataBoolIndex: 0,
+    tronResultKey: "account",
+    tronBoolKey: "isBlacklisted",
   },
   {
     signature: "DestroyedBlackFunds(address,uint256)",
     topicHash: USDT_DESTROYED_FUNDS_TOPIC,
     eventType: "destroy",
     hasAmount: true,
+    addressTopicIndex: 1,
+    amountDataIndex: 0,
+    tronResultKey: "_blackListedUser",
   },
 ];
 
@@ -569,6 +600,145 @@ const ADDRESS_UNBLOCKLISTED: BlacklistEventDef = {
   hasAmount: false,
 };
 
+// --- Ethena LayerZero OFT blacklist family (USDtb L2s, sUSDe L2s) ---
+// RedistributeFunds(address,uint256) is intentionally held out under Owner Decision D4.
+const ETHENA_OFT_BLACKLIST_FAMILY: readonly BlacklistEventDef[] = [
+  {
+    signature: "BlackListUpdated(address,bool)",
+    topicHash: "0x0baadf7b35b83c7d3a00874b5406dca58c60d0ff7d8c825ad02ec55484beb455",
+    eventType: "blacklist",
+    hasAmount: false,
+    addressTopicIndex: 1,
+    eventTypeFromDataBoolIndex: 0,
+  },
+];
+
+// --- BlacklistUpdated(address indexed, bool) family (USDai Arbitrum, USDat BSC/XLayer) ---
+const BLACKLIST_UPDATED_BOOL_FAMILY: readonly BlacklistEventDef[] = [
+  {
+    signature: "BlacklistUpdated(address,bool)",
+    topicHash: "0x6a12b3df6cba4203bd7fd06b816789f87de8c594299aed5717ae070fac781bac",
+    eventType: "blacklist",
+    hasAmount: false,
+    addressTopicIndex: 1,
+    eventTypeFromDataBoolIndex: 0,
+  },
+];
+
+// --- M0 Extension freeze family (PYUSDx, USDat Eth, MUSD) ---
+// Frozen/Unfrozen carry a uint256 timestamp in data[0], not an amount.
+// ForcedTransfer(address,address,address,uint256) is held out pending Operator classification.
+const M0_EXTENSION_FREEZE_FAMILY: readonly BlacklistEventDef[] = [
+  {
+    signature: "Frozen(address,uint256)",
+    topicHash: "0x68e0d8c112165d0949ce87205b719ed7d98c7401866c34a159f7c67c6f5620e7",
+    eventType: "blacklist",
+    hasAmount: false,
+    addressTopicIndex: 1,
+  },
+  {
+    signature: "Unfrozen(address,uint256)",
+    topicHash: "0x07d647ad688e085159820c1d8d030e5765cdc5274d4ee4065c6066b388a2ef59",
+    eventType: "unblacklist",
+    hasAmount: false,
+    addressTopicIndex: 1,
+  },
+];
+
+// --- Open Standard StablecoinTemplateV3 (OUSD Ethereum) ---
+const OPEN_STANDARD_BLOCK_FAMILY: readonly BlacklistEventDef[] = [
+  {
+    signature: "BlockedAddress(address,address)",
+    topicHash: "0x44ffc75edc0d2dba001f2a5d26ec52dff9f7e77f1654021dbcc5119545b9306d",
+    eventType: "blacklist",
+    hasAmount: false,
+    addressTopicIndex: 1,
+  },
+  {
+    signature: "UnblockedAddress(address,address)",
+    topicHash: "0xdb574e7c626cefb65c18b65b36698cbb3eb0bee9e7ca4c7a6f5ba2cd08c46a08",
+    eventType: "unblacklist",
+    hasAmount: false,
+    addressTopicIndex: 1,
+  },
+  {
+    signature: "BurnedFromBlockedAddress(uint256,address,address)",
+    topicHash: "0x4796fa1e0545e885dae91dcb742880319cfe97dfa6ac75a59c51cbb3df1c0a85",
+    eventType: "destroy",
+    hasAmount: true,
+    addressTopicIndex: 1,
+    amountDataIndex: 0,
+  },
+];
+
+// --- SoFi Stablecoin (SOFID Ethereum) ---
+// Note lowercase 'b' in Unblacklisted(address) (distinct from USDC's UnBlacklisted).
+const SOFI_BLACKLIST_FAMILY: readonly BlacklistEventDef[] = [
+  {
+    signature: "Blacklisted(address)",
+    topicHash: USDC_BLACKLISTED_TOPIC,
+    eventType: "blacklist",
+    hasAmount: false,
+    addressTopicIndex: 1,
+  },
+  {
+    signature: "Unblacklisted(address)",
+    topicHash: "0x7534c63860313c46c473e4e98328f37017e9674e2162faf1a3ad7a96236c3b7b",
+    eventType: "unblacklist",
+    hasAmount: false,
+    addressTopicIndex: 1,
+  },
+];
+
+// --- BRLA AccessControl BLACKLISTED role family ---
+export const BRLA_BLACKLISTED_ROLE =
+  "0xf48dee1a72497b9e734e498e1b3086c0d2dbcca13f16f15848f974469f906bbf"; // keccak256("BLACKLISTED")
+
+const BRLA_BLACKLISTED_ROLE_FAMILY: readonly BlacklistEventDef[] = [
+  {
+    signature: "RoleGranted(bytes32,address,address)",
+    topicHash: ETHENA_ROLE_GRANTED_TOPIC,
+    indexedTopicFilter: { index: 1, value: BRLA_BLACKLISTED_ROLE },
+    eventType: "blacklist",
+    hasAmount: false,
+    addressTopicIndex: 2,
+  },
+  {
+    signature: "RoleRevoked(bytes32,address,address)",
+    topicHash: ETHENA_ROLE_REVOKED_TOPIC,
+    indexedTopicFilter: { index: 1, value: BRLA_BLACKLISTED_ROLE },
+    eventType: "unblacklist",
+    hasAmount: false,
+    addressTopicIndex: 2,
+  },
+];
+
+// --- Minteo COPM TokenV1 freeze + burn family (Celo) ---
+const MINTEO_COPM_FREEZE_FAMILY: readonly BlacklistEventDef[] = [
+  {
+    signature: "Frozen(address)",
+    topicHash: "0x8a5c4736a33c7b7f29a2c34ea9ff9608afc5718d56f6fd6dcbd2d3711a1a4913",
+    eventType: "blacklist",
+    hasAmount: false,
+    addressTopicIndex: 1,
+  },
+  {
+    signature: "Thawed(address)",
+    topicHash: "0x6fda897d48d5c966a4c6312d6d9776784d44f0aa4d9954a453d4a5a14bf65e8e",
+    eventType: "unblacklist",
+    hasAmount: false,
+    addressTopicIndex: 1,
+  },
+  {
+    signature: "BurnedFrozen(address,uint256)",
+    topicHash: "0x53a80e52279f7b0c5c3669d68e97c18cb9b842f220481b1948db2ccd73b66526",
+    eventType: "destroy",
+    hasAmount: true,
+    addressTopicIndex: 1,
+    amountDataIndex: 0,
+  },
+];
+
 const BLACKLIST_EVENT_FAMILIES: Record<BlacklistEventFamilyId, readonly BlacklistEventDef[]> = {
   usdc: USDC_EVENT_FAMILY,
   usdt: USDT_EVENT_FAMILY,
@@ -617,6 +787,13 @@ const BLACKLIST_EVENT_FAMILIES: Record<BlacklistEventFamilyId, readonly Blacklis
     },
     ADDRESS_UNBLOCKLISTED,
   ],
+  "ethena-oft-blacklist": ETHENA_OFT_BLACKLIST_FAMILY,
+  "blacklist-updated-bool": BLACKLIST_UPDATED_BOOL_FAMILY,
+  "m0-extension-freeze": M0_EXTENSION_FREEZE_FAMILY,
+  "open-standard-block": OPEN_STANDARD_BLOCK_FAMILY,
+  "sofi-blacklist": SOFI_BLACKLIST_FAMILY,
+  "brla-blacklisted-role": BRLA_BLACKLISTED_ROLE_FAMILY,
+  "minteo-copm-freeze": MINTEO_COPM_FREEZE_FAMILY,
 };
 
 const BLACKLIST_STABLECOIN_SET = new Set<BlacklistStablecoin>(BLACKLIST_STABLECOINS);

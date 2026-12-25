@@ -123,7 +123,14 @@ describe("handleBlacklist", () => {
     for (const k of ACTIVE_KEYS) put.run(k, now - 600);
     const emptyRes = await handleBlacklist(db, blacklistUrl("?stablecoin=AID&eventType=destroy"));
     const emptyBody = await emptyRes.json() as BlacklistResponse;
-    expect([emptyBody.events, emptyRes.headers.get("X-Data-Updated-At"), emptyBody.methodology?.asOf]).toEqual([[], String(now - 600), now - 600]);
+    expect([emptyBody.events, emptyRes.headers.get("X-Data-Updated-At"), emptyBody.methodology?.asOf, emptyBody.coverage]).toEqual([[], String(now - 600), now - 600, { onboardingConfigCount: 0 }]);
+
+    for (const [i, k] of ACTIVE_KEYS.entries()) put.run(k, i < 2 ? null : now - 120);
+    const onboardRes = await handleBlacklist(db, blacklistUrl());
+    expect([onboardRes.headers.get("X-Data-Updated-At"), onboardRes.headers.get("X-Data-Age"), ((await onboardRes.json()) as BlacklistResponse).coverage]).toEqual([String(now - 120), "120", { onboardingConfigCount: 2 }]);
+    for (const k of ACTIVE_KEYS) put.run(k, null);
+    const allObRes = await handleBlacklist(db, blacklistUrl());
+    expect([allObRes.headers.get("X-Data-Age"), allObRes.headers.get("Cache-Control"), ((await allObRes.json()) as BlacklistResponse).coverage]).toEqual(["unavailable", "no-store", { onboardingConfigCount: ACTIVE_KEYS.length }]);
 
     vi.useFakeTimers();
     let stateReads = 0;

@@ -54,6 +54,7 @@ import {
 } from "./extension-incidents";
 import {
   buildCdpStressCoverage,
+  buildCustodyFailureDomains,
   buildDependencies,
   buildImplementation,
   buildMechanismExitFacts,
@@ -145,6 +146,7 @@ function buildAssetFacts(
   const mechanismRiskReview = buildMechanismReview(context);
   const mechanismExitFacts = buildMechanismExitFacts(context);
   const cdpStressCoverage = buildCdpStressCoverage(context);
+  const custodyFailureDomains = buildCustodyFailureDomains(context);
   const supply = buildSupply(context);
   const routes = { ...buildRoutes(context, supply), ...resolveHeldExitCeiling(context) };
   const exitRoutes = routes.exitRoutes.map((route) => compileRouteFactorStatuses(context, route));
@@ -186,6 +188,7 @@ function buildAssetFacts(
     ...(lenderBook === undefined ? {} : { lenderBook }),
     dependencies,
     ...reserves,
+    ...(custodyFailureDomains === undefined ? {} : { custodyFailureDomains }),
     ...(reserveScopeAdmissions === undefined ? {} : { reserveScopeAdmissions }),
     ...routes,
     exitRoutes,

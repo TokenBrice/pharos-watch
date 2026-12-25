@@ -40,7 +40,7 @@ import { normalizeSafetyScoreV9CompilerInput, type SafetyScoreV9CompilerInput } 
 import { safetyScoreV9ChainRows, safetyScoreV9ChainSupplySourceGenerationId } from "./supply-attribution";
 import { adaptBridgeReview } from "./extension-bridge";
 import { adaptOracleReview } from "./extension-oracle";
-import { addReserveClassificationEvidence, addReviewedStaticReserveEvidence, buildReviewedReserveClassifications, buildSafetyScoreV9ReviewedAuditedFallbackReserveRows, buildSafetyScoreV9ReviewedCuratedFallbackReserveRows, buildSafetyScoreV9ReviewedStandaloneReserveRows, buildSafetyScoreV9ReviewedStaticReserveRows, compositionLapsedAtSec, isAgeOnlyRejection, resolveReserveAdmissionInDate, resolveReviewedReserveAdmission } from "./extension-reserves";
+import { addCustodyProfileEvidence, addReserveClassificationEvidence, addReviewedStaticReserveEvidence, buildReviewedReserveClassifications, buildSafetyScoreV9ReviewedAuditedFallbackReserveRows, buildSafetyScoreV9ReviewedCuratedFallbackReserveRows, buildSafetyScoreV9ReviewedStandaloneReserveRows, buildSafetyScoreV9ReviewedStaticReserveRows, compositionLapsedAtSec, isAgeOnlyRejection, resolveReserveAdmissionInDate, resolveReviewedReserveAdmission, resolveVerifiedCustodyProfileDomains } from "./extension-reserves";
 import { ReviewEvidenceBuilder } from "@shared/lib/safety-score-v9/review-evidence";
 import { sha256HexFromUtf8Chunks } from "../hash";
 import { boundedObservedAt, confidenceForResearch, maximumObservedAt, type ExtensionAsset, type V9ExtensionRegistryMeta } from "./extension-shared";
@@ -643,6 +643,9 @@ export function createSafetyScoreV9BaselineExtensionSource(
           reviewedStaticReserveRows !== null,
         );
         addReserveClassificationEvidence(meta, reserveClassifications, reviewEvidence);
+        admissionPath = "custodyFailureDomains";
+        const custodyDomains = resolveVerifiedCustodyProfileDomains(meta, clockSec);
+        addCustodyProfileEvidence(meta, custodyDomains, reviewEvidence);
         admissionPath = "componentEvidence.reviewed-static-reserve-rows";
         addReviewedStaticReserveEvidence(reviewedReserveAdmission, reviewEvidence);
         admissionPath = "componentEvidence.dependencies";
@@ -823,6 +826,9 @@ export function createSafetyScoreV9BaselineExtensionSource(
           dependencies,
           reserveApplicability: { state: "required" },
           reserveClassifications,
+          ...(custodyDomains.coinLevelCustodyDomains.length > 0
+            ? { custodyFailureDomains: custodyDomains.coinLevelCustodyDomains }
+            : {}),
           ...(reserveBoundFacts.length > 0 ? { reserveBoundFacts } : {}),
           reviewedStaticReserveRows,
           ...(expiredReviewedReserveComposition ? { expiredReviewedReserveComposition } : {}),

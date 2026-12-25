@@ -504,12 +504,12 @@ describe("Safety Score v9 fact evaluation", () => {
     const input = coreFixture();
     const alpha = input.assets.find((a) => a.assetId === "alpha")! as unknown as V9AssetFactsV2;
     const [cash, beta] = alpha.reserveExposures as [V9AssetFactsV2["reserveExposures"][number], V9AssetFactsV2["reserveExposures"][number]];
-    const sharedCustodian = [{ kind: "reserve-custodian" as const, key: "custodian:shared" }];
+    const sharedIssuer = [{ kind: "reserve-issuer" as const, key: "issuer:shared" }];
     alpha.reserveExposures = [
-      { ...cash, exposureKey: "exposure:base", weight: cashWeights[0]!, failureDomains: sharedCustodian },
-      { ...cash, exposureKey: "exposure:avalanche", weight: cashWeights[1]!, failureDomains: sharedCustodian },
-      { ...beta, weight: betaWeight, failureDomains: sharedCustodian },
-      { ...cash, exposureKey: "exposure:katana", weight: cashWeights[2]!, failureDomains: sharedCustodian },
+      { ...cash, exposureKey: "exposure:base", weight: cashWeights[0]!, failureDomains: sharedIssuer },
+      { ...cash, exposureKey: "exposure:avalanche", weight: cashWeights[1]!, failureDomains: sharedIssuer },
+      { ...beta, weight: betaWeight, failureDomains: sharedIssuer },
+      { ...cash, exposureKey: "exposure:katana", weight: cashWeights[2]!, failureDomains: sharedIssuer },
       ...(remainderWeight > 0 ? [{ ...cash, exposureKey: "exposure:remainder", weight: remainderWeight }] : []),
     ];
     alpha.dependencies.mappedLiveReserveWeight = betaWeight;
@@ -520,14 +520,14 @@ describe("Safety Score v9 fact evaluation", () => {
       const res = evaluateBacking(a, rev, pol);
       return a.assetId !== "alpha" ? res : {
         ...res,
-        structuralReasons: res.structuralReasons.map((r) => (r.pathKey === "common-mode:reserve-custodian:custodian:shared" ? { ...r, materialShare: 1.0000000000308 } : r)),
+        structuralReasons: res.structuralReasons.map((r) => (r.pathKey === "common-mode:reserve-issuer:issuer:shared" ? { ...r, materialShare: 1.0000000000308 } : r)),
       };
     }) : null;
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     try {
       const evaluated = evaluateV9FactSet(factSet, P).assets.find((a) => a.assetId === "alpha")!;
-      const reason = evaluated.backing.structuralReasons.find((i) => i.pathKey === "common-mode:reserve-custodian:custodian:shared")!;
-      const signal = evaluated.scoreInput.pillars.backing.structuralSignals.find((i) => i.failureDomainKeys?.includes("reserve-custodian:custodian:shared"));
+      const reason = evaluated.backing.structuralReasons.find((i) => i.pathKey === "common-mode:reserve-issuer:issuer:shared")!;
+      const signal = evaluated.scoreInput.pillars.backing.structuralSignals.find((i) => i.failureDomainKeys?.includes("reserve-issuer:issuer:shared"));
       if (clamped) {
         expect(reason.materialShare).toBeGreaterThan(1);
         expect(signal?.materialSharePct).toBe(100);

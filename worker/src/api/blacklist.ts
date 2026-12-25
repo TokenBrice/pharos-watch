@@ -23,19 +23,28 @@ import { getOldestBlacklistSuccessAt } from "../lib/blacklist/state";
 import type { CronTimestampLookupResult } from "../lib/api-freshness";
 import { logWorkerEventArgs } from "../lib/structured-log";
 
-async function loadBlacklistFeedFreshness(db: D1Database): Promise<CronTimestampLookupResult> {
+async function loadBlacklistFeedFreshness(db: D1Database): Promise<{
+  clock: CronTimestampLookupResult;
+  onboardingConfigCount: number | null;
+}> {
   try {
     const { configStates } = await loadBlacklistConfigStates(db, undefined, {
       maxRetries: 0,
       waitOutResourceWindow: false,
     });
-    const { oldestSuccessAt } = getOldestBlacklistSuccessAt(configStates);
-    return oldestSuccessAt != null
-      ? { timestamp: oldestSuccessAt, status: "ok" }
-      : { timestamp: null, status: "missing" };
+    const { oldestSuccessAt, onboardingConfigCount } = getOldestBlacklistSuccessAt(configStates);
+    return {
+      clock: oldestSuccessAt != null
+        ? { timestamp: oldestSuccessAt, status: "ok" }
+        : { timestamp: null, status: "missing" },
+      onboardingConfigCount,
+    };
   } catch (error) {
     logWorkerEventArgs("api", "warn", "[blacklist] Failed to load roster-wide freshness:", error);
-    return { timestamp: null, status: "lookup_failed" };
+    return {
+      clock: { timestamp: null, status: "lookup_failed" },
+      onboardingConfigCount: null,
+    };
   }
 }
 
@@ -170,6 +179,8 @@ export const handleBlacklist = async (db: D1Database, url: URL): Promise<Respons
     filterBindings.push(query, query.toLowerCase());
   }
 
+  let onboardingConfigCount: number | null = null;
+
   return buildPaginatedEventResponse<BlacklistEventRow, BlacklistEvent>(db, {
     tableName: "blacklist_events",
     indexName: getBlacklistPageIndex(sortBy, {
@@ -201,7 +212,11 @@ export const handleBlacklist = async (db: D1Database, url: URL): Promise<Respons
     freshness: {
       producerJob: "sync-blacklist",
       maxAgeSec: API_FRESHNESS_MAX_AGE_SEC.blacklist,
-      resolveClock: () => loadBlacklistFeedFreshness(db),
+      resolveClock: async () => {
+        const loaded = await loadBlacklistFeedFreshness(db);
+        onboardingConfigCount = loaded.onboardingConfigCount;
+        return loaded.clock;
+      },
     },
     cacheControl: CACHE_PROFILES.producerBacked,
     buildExtraBody: (events, _total, producerClock) => {
@@ -209,16 +224,20 @@ export const handleBlacklist = async (db: D1Database, url: URL): Promise<Respons
         (latest, event) => (latest == null || event.timestamp > latest.timestamp ? event : latest),
         null,
       );
+      const coverage = onboardingConfigCount != null
+        ? { onboardingConfigCount }
+        : undefined;
       // An observed page dates the envelope from its newest event. An empty page
       // has only the confirmed producer output this read was dated against — the
       // request clock is never an observation, and no clock at all means no
       // methodology provenance to publish.
       const latestTs = latestEvent?.timestamp ?? producerClock.timestamp;
-      if (latestTs == null) return {};
+      if (latestTs == null) return coverage ? { coverage } : {};
       const methodologyVersion = latestEvent?.methodologyVersion ?? getMethodologyVersionAt("blacklist-tracker", latestTs);
       const methodologyVersionLabel = toMethodologyVersionLabel(methodologyVersion);
 
       return {
+        ...(coverage ? { coverage } : {}),
         methodology: blacklistEnvelope(latestTs, methodologyVersion, methodologyVersionLabel),
       };
     },

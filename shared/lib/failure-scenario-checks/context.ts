@@ -269,9 +269,9 @@ export function comparePublishedFigure(
   formatUnitsFn: (value: bigint, decimals: number) => string,
   reason: string,
 ): ScenarioCheckVerdict {
-  const match = figure.match(/^(\d+)\.(\d+)([BM])?\b/);
+  const match = figure.match(/^(\d+)\.(\d+)([BMk])?\b/);
   if (!match) throw new Error(`Cannot parse recorded numeric figure: ${figure}`);
-  const exponent = decimals + (match[3] === "B" ? 9 : match[3] === "M" ? 6 : 0) - match[2]!.length;
+  const exponent = decimals + (match[3] === "B" ? 9 : match[3] === "M" ? 6 : match[3] === "k" ? 3 : 0) - match[2]!.length;
   if (exponent < 0) throw new Error(`Recorded figure exceeds available token precision: ${figure}`);
   const unit = 10n ** BigInt(exponent);
   const expected = BigInt(match[1]! + match[2]!);

@@ -57,6 +57,16 @@ const BLACKLIST_ASSETS: Record<BlacklistStablecoin, { priceAssetId: string | nul
   GDLR: { priceAssetId: "gdlr-doma", commodity: "gold" },
   SDLR: { priceAssetId: "sdlr-doma", commodity: null },
   STT: { priceAssetId: "stt-silvertimes", commodity: null },
+  VBILL: { priceAssetId: null, commodity: null },
+  USDAI: { priceAssetId: null, commodity: null },
+  OUSD: { priceAssetId: null, commodity: null },
+  SOFID: { priceAssetId: null, commodity: null },
+  PYUSDX: { priceAssetId: null, commodity: null },
+  USDAT: { priceAssetId: null, commodity: null },
+  BRLA: { priceAssetId: "brla-brla-digital", commodity: null },
+  MUSD: { priceAssetId: null, commodity: null },
+  USDCV: { priceAssetId: null, commodity: null },
+  COPM: { priceAssetId: "copm-minteo", commodity: null },
 };
 
 export function isGoldBlacklistStablecoin(symbol: string): symbol is "PAXG" | "XAUT" | "XAUM" | "GDLR" {
@@ -76,6 +86,10 @@ export function getBlacklistPriceAssetId(stablecoin: BlacklistStablecoin): strin
   return BLACKLIST_ASSETS[stablecoin].priceAssetId;
 }
 
+export function getNonUsdBlacklistStablecoins(): BlacklistStablecoin[] {
+  return BLACKLIST_STABLECOINS.filter((symbol) => BLACKLIST_ASSETS[symbol].priceAssetId !== null);
+}
+
 export function computeBlacklistAmountUsdAtEvent(
   stablecoin: BlacklistStablecoin,
   amountNative: number | null,
@@ -83,7 +97,9 @@ export function computeBlacklistAmountUsdAtEvent(
 ): number | null {
   if (amountNative == null) return null;
   if (!getBlacklistPriceAssetId(stablecoin)) return amountNative;
-  return assetPriceUsd ? amountNative * assetPriceUsd : null;
+  return assetPriceUsd != null && Number.isFinite(assetPriceUsd) && assetPriceUsd > 0
+    ? amountNative * assetPriceUsd
+    : null;
 }
 
 export function isBlacklistAmountGapStatus(status: BlacklistAmountStatus): boolean {

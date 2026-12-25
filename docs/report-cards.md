@@ -10,7 +10,7 @@ The public grade-distribution total is labeled **assets**, since its A/B/C/D/F/N
 ## Methodology Identity
 
 - Active model: <!-- GENERATED-START: report-cards-active-model -->`v10`<!-- GENERATED-END: report-cards-active-model -->
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-safety-score -->`v10.74`<!-- GENERATED-END: methodology-version-safety-score -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-safety-score -->`v10.75`<!-- GENERATED-END: methodology-version-safety-score -->
 - Public breakdown/publication schema v8, API wrapper v9 and score trace v4; retained older publications require explicit historical dispatch or refusal, never fabricated causes or route identity
 - Policy: `shared/data/safety-score-v9/methodology-policy-candidate-v1.json`, parsed and digested by `shared/lib/safety-score-v9/policy.ts`
 - **Evaluation build:** `SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST` in `shared/data/safety-score-v9/evaluation-build-manifest-v1.ts` binds the offline candidate runtime import graph: captured fixed-input normalization, extension construction, fact-set compilation, evaluation and projection, including executable admission schemas, reviewed score-input data and full-catalog bytes/decoder. Edits anywhere in that evaluation-time closure rotate replay/publication identity; domain `safety-score-v9.evaluation-build.v2` hashes reviewed JSON data by its stable parsed value, so formatting/key-order-only edits do not, while executable sources stay byte-hashed. Capture-only network observers/producers and build-time generators are outside it; exact-input/fact digests bind their admitted output. Capture binding and runtime identity consumers are unchanged.
@@ -21,17 +21,17 @@ The public grade-distribution total is labeled **assets**, since its A/B/C/D/F/N
 
 Historical V8 methodology is documented in the scoring changelog. It is not a production API, fallback, selector input, or frontend model.
 
-The [structured scoring history](https://pharos.watch/methodology/scoring-changelog/) owns release changes, activation status, replay evidence and outstanding acceptance. A change between rated letter grades requires two consecutive publications in the same new band. The numeric score remains current during a hold. NR and pipeline-gap transitions take effect immediately. Carried chain supply keeps its original observation time and remains subject to its source age limit. A version or fixed-input replay does not establish producer closure or production health.
+The [structured scoring history](https://pharos.watch/methodology/scoring-changelog/) owns release changes, activation status, replay evidence and acceptance (including [v10.30](https://pharos.watch/methodology/scoring-changelog/#scoring-v10-30)); replay is not production acceptance. Rated letter-grade changes require two consecutive publications in the same new band (numeric score stays current during a hold); NR and pipeline-gap transitions apply immediately. Carried chain supply keeps its observation time under its source age limit.
 
-The [v10.30 history](https://pharos.watch/methodology/scoring-changelog/#scoring-v10-30) owns its calibration, evidence corrections and replay attribution; replay is not production acceptance.
-
-V10.01 introduces cause-aware scoring after the V10 major release. Internal `safety-score-v9` implementation names and API route paths remain unchanged; public body schemas distinguish technical availability from NR. Digest snapshots label their grade distribution from the captured methodology major version, preserving V9 editions rather than relabelling history.
+V10.01 adds cause-aware scoring; internal `safety-score-v9` names and API routes stay unchanged, while public schemas separate technical availability from NR and digests label grade distributions from captured major version.
 
 ## V10 Model
 
-In v10.70, applicable serial wrappers inherit downward Backing/Control/Exit pillar ceilings (and excluded-pillar `pricedUnknownCeilings`) from required serial parents alongside eight ordered residual `wrapperStrategyCap` tiers; see [wrapper limits](#evidence-causes-and-scoring-inputs) and the [structured scoring history](https://pharos.watch/methodology/scoring-changelog/).
+In v10.75 (`DEC-20261225-6 D5`), single-custodian reserve concentration scores in Backing (`scoreReserveCustodianConcentration: true`) without structural double-charging, while shared custodian and oracle-feed groups surface in the Dependency Map; see the [scoring changelog](https://pharos.watch/methodology/scoring-changelog/).
 
-In v10.69, provider allocations for syrupUSDT, sUSDat, sDOLA, srUSD, XGLD and wiTRY must cover every reviewed deployment, including observed zeros, with split freshness checked separately from aggregate freshness and bound to captured generation/chain amounts; missing proof without independent observation leaves the asset unavailable. [Allocation rules](process/report-cards-appendix.md#supply-attribution-and-in-flight-accounting) survive optional-observer expiry.
+In v10.70, serial wrappers inherit Backing/Control/Exit ceilings (and excluded-pillar `pricedUnknownCeilings`) from required parents plus eight `wrapperStrategyCap` tiers; see [wrapper limits](#evidence-causes-and-scoring-inputs) and the [scoring changelog](https://pharos.watch/methodology/scoring-changelog/).
+
+In v10.69, provider allocations for syrupUSDT, sUSDat, sDOLA, srUSD, XGLD and wiTRY cover every reviewed deployment (including zeros), with split freshness checked separately from aggregate freshness and bound to captured generation/chain amounts; missing proof without independent observation leaves the asset unavailable. [Allocation rules](process/report-cards-appendix.md#supply-attribution-and-in-flight-accounting) survive optional-observer expiry.
 
 USDat's [reserve adapter](process/live-reserves-appendix.md) measures PYUSDx and USDC together (replacing its serial PYUSD claim; sUSDat keeps its USDat dependency); XO's prior M vault no longer allocates; DAI and USDS share [voting evidence](mint-authority-scoring.md) withdrawing prior governance qualification.
 

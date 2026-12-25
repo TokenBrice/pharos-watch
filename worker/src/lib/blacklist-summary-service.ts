@@ -865,6 +865,7 @@ async function buildAndWriteBlacklistSummarySnapshot(
   freshnessTs?: number | null,
   behindConfigs?: BlacklistSummaryRefresh["behindConfigs"],
   claim?: CadenceBucketClaim,
+  onboardingConfigCount?: number,
 ): Promise<{ snapshot: CachedBlacklistSummarySnapshot; written: boolean }> {
   const boundedFreshnessTs = freshnessTs == null
     ? freshnessTs
@@ -883,7 +884,14 @@ async function buildAndWriteBlacklistSummarySnapshot(
     postWipeValidThrough: built.postWipeValidThrough,
     payload: behindConfigs === undefined
       ? built.payload
-      : { ...built.payload, refresh: { observedAt: now, behindConfigs } },
+      : {
+          ...built.payload,
+          refresh: {
+            observedAt: now,
+            behindConfigs,
+            ...(onboardingConfigCount != null ? { onboardingConfigCount } : {}),
+          },
+        },
   };
   const written = await writeBlacklistSummarySnapshot(db, snapshot, fence, claim);
   return { snapshot, written };
@@ -895,9 +903,10 @@ export async function materializeBlacklistSummarySnapshot(
   freshnessTs: number | null = now,
   behindConfigs?: BlacklistSummaryRefresh["behindConfigs"],
   fence?: BlacklistSummaryFence,
+  onboardingConfigCount?: number,
 ): Promise<{ written: boolean; reason?: "superseded" }> {
   const { written } = await buildAndWriteBlacklistSummarySnapshot(
-    db, now, fence ?? await captureBlacklistSummaryFence(db), freshnessTs, behindConfigs,
+    db, now, fence ?? await captureBlacklistSummaryFence(db), freshnessTs, behindConfigs, undefined, onboardingConfigCount,
   );
   return written ? { written } : { written, reason: "superseded" };
 }

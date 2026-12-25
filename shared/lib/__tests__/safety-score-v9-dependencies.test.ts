@@ -13,6 +13,7 @@ import {
 } from "../safety-score-v9/dependencies";
 import {
   commonModeSignalSeverity,
+  commonModeSignalsByAsset,
   type V9CommonModeContext,
   resolveV9WrapperFormDiscount,
 } from "../safety-score-v9/evaluate-set";
@@ -265,104 +266,49 @@ describe("buildV9DependencyEvaluationPlan", () => {
   });
 
   it("resolves exit, control/operator, and oracle/NAV roles from only their relevant upstream dimensions", () => {
-    const plan = childPlan(
-      roleEdge("basket:parent", "parent", "basket-exposure", 0.3),
-      roleEdge("exit:parent", "parent", "exit-dependency", 0.75),
-      roleEdge("control:parent", "parent", "control-operator", 0.4),
-      roleEdge("oracle:parent", "parent", "oracle-nav", 0.6),
-    );
-    expect(plan.serialPaths).toHaveLength(0);
-    expect(plan.basketPaths).toHaveLength(1);
-    expect(plan.exitPaths).toHaveLength(1);
-    expect(plan.controlPaths).toHaveLength(1);
-    expect(plan.oracleNavPaths).toHaveLength(1);
-    const resolved = resolveV9DependencyInputs(plan, [
-      { assetId: "parent", score: 88, backingScore: 91, exitScore: 78, accessScore: 66, controlScore: 72, oracleNavScore: 81 },
-    ]).find((input) => input.assetId === "child")!;
-    const byRole = new Map(resolved.roleInputs!.map((input) => [input.role, input]));
+    const plan = childPlan(roleEdge("basket:parent", "parent", "basket-exposure", 0.3), roleEdge("exit:parent", "parent", "exit-dependency", 0.75), roleEdge("control:parent", "parent", "control-operator", 0.4), roleEdge("oracle:parent", "parent", "oracle-nav", 0.6));
+    expect([plan.serialPaths.length, plan.basketPaths.length, plan.exitPaths.length, plan.controlPaths.length, plan.oracleNavPaths.length]).toEqual([0, 1, 1, 1, 1]);
+    const byRole = new Map(resolveV9DependencyInputs(plan, [{ assetId: "parent", score: 88, backingScore: 91, exitScore: 78, accessScore: 66, controlScore: 72, oracleNavScore: 81 }]).find((i) => i.assetId === "child")!.roleInputs!.map((i) => [i.role, i]));
     expect(byRole.get("basket-exposure")).toMatchObject({ score: 91, inheritedDimensions: ["backing"], boundedUnknown: false });
     expect(byRole.get("exit-dependency")).toMatchObject({ score: 66, inheritedDimensions: ["exit", "access"], boundedUnknown: false });
     expect(byRole.get("control-operator")).toMatchObject({ score: 72, inheritedDimensions: ["control"], boundedUnknown: false });
     expect(byRole.get("oracle-nav")).toMatchObject({ score: 81, inheritedDimensions: ["oracle-nav"], boundedUnknown: false });
   });
-
   it("records unavailable exit access and preserves exact diagnostic attribution", () => {
     const rail = domain("reserve-custodian", "bank-a");
     const plan = childPlan({ ...roleEdge("exit:parent", "parent", "exit-dependency", 0.4, [rail]), evidenceRefIds: ["evidence:rail"] });
-    const resolved = resolveV9DependencyInputs(plan, [{ assetId: "parent", score: 90, backingScore: 90, exitScore: 84 }])
-      .find((input) => input.assetId === "child")!;
+    const resolved = resolveV9DependencyInputs(plan, [{ assetId: "parent", score: 90, backingScore: 90, exitScore: 84 }]).find((i) => i.assetId === "child")!;
     expect(resolved.cycleBlocked).toBe(false);
-    expect(resolved.roleInputs).toMatchObject([{
-      assetId: "child", upstreamAssetId: "parent", edgeKey: "exit:parent", exposureKey: "exit:parent",
-      riskEventKey: "dependency-event:reserve-custodian:bank-a", dependencyType: "mechanism", role: "exit-dependency",
-      weight: 0.4, inheritedDimensions: ["exit", "access"], unavailableDimensions: ["access"],
-      score: null, boundedUnknown: true, cycleBlocked: false, evidenceRefIds: ["evidence:rail"], failureDomains: [rail],
-    }]);
+    expect(resolved.roleInputs).toMatchObject([{ assetId: "child", upstreamAssetId: "parent", edgeKey: "exit:parent", exposureKey: "exit:parent", riskEventKey: "dependency-event:reserve-custodian:bank-a", dependencyType: "mechanism", role: "exit-dependency", weight: 0.4, inheritedDimensions: ["exit", "access"], unavailableDimensions: ["access"], score: null, boundedUnknown: true, cycleBlocked: false, evidenceRefIds: ["evidence:rail"], failureDomains: [rail] }]);
   });
-
   it.each(["C", "U"] as const)("retains numeric %s role provenance for diagnostics", (cause) => {
     for (const score of [25, 80]) {
-      const plan = childPlan(roleEdge("operator", "parent", "control-operator", 1));
-      const resolved = resolveV9DependencyInputs(plan, [{
-        assetId: "parent", score: 80, backingScore: 90, controlScore: score,
-        dimensionCauses: { control: cause }, causeGapIds: ["topology:missing"], limitedEvidenceCauses: [cause],
-      }]).find((input) => input.assetId === "child")!;
+      const resolved = resolveV9DependencyInputs(childPlan(roleEdge("operator", "parent", "control-operator", 1)), [{ assetId: "parent", score: 80, backingScore: 90, controlScore: score, dimensionCauses: { control: cause }, causeGapIds: ["topology:missing"], limitedEvidenceCauses: [cause] }]).find((i) => i.assetId === "child")!;
       expect(resolved.roleInputs![0]).toMatchObject({ score, cause, boundedUnknown: true, unavailableDimensions: [], causeGapIds: ["topology:missing"] });
     }
   });
-
   it("lets serial inheritance dominate other roles once while retaining their distinct failure domains", () => {
-    const shared = domain("reserve-custodian", "bank-a");
-    const oracle = { kind: "oracle-feed" as const, key: "feed-a" };
-    const plan = dependencyPlan(["child", "parent"], [
-      asset("parent"),
-      asset("child", [
-        roleEdge("serial:parent", "parent", "serial-claim", 1, [shared]),
-        roleEdge("exit:parent", "parent", "exit-dependency", 0.5, [shared]),
-        roleEdge("oracle:parent", "parent", "oracle-nav", 0.5, [oracle]),
-      ], { exitRoutes: [{ routeKey: "local-redeem", failureDomains: [shared] }] }),
-    ]);
+    const shared = domain("reserve-custodian", "bank-a"), oracle = { kind: "oracle-feed" as const, key: "feed-a" };
+    const plan = dependencyPlan(["child", "parent"], [asset("parent"), asset("child", [roleEdge("serial:parent", "parent", "serial-claim", 1, [shared]), roleEdge("exit:parent", "parent", "exit-dependency", 0.5, [shared]), roleEdge("oracle:parent", "parent", "oracle-nav", 0.5, [oracle])], { exitRoutes: [{ routeKey: "local-redeem", failureDomains: [shared] }] })]);
     expect(plan.serialPaths).toEqual([expect.objectContaining({ edgeKey: "serial:parent", failureDomains: [oracle, shared] })]);
-    expect(plan.exitPaths).toHaveLength(0);
-    expect(plan.oracleNavPaths).toHaveLength(0);
-    expect(plan.suppressedRoles).toEqual([
-      expect.objectContaining({ selectedRole: "serial-claim", suppressedRole: "exit-dependency", reason: "serial-role-dominates" }),
-      expect.objectContaining({ selectedRole: "serial-claim", suppressedRole: "oracle-nav", reason: "serial-role-dominates" }),
-    ]);
-    expect(plan.commonModeGroups.find((group) => group.failureDomain.key === "bank-a")?.members).toEqual([
-      { assetId: "child", owner: "dependency", pathKey: "serial:parent" },
-      { assetId: "child", owner: "exit", pathKey: "local-redeem" },
-    ]);
+    expect([plan.exitPaths.length, plan.oracleNavPaths.length]).toEqual([0, 0]);
+    expect(plan.suppressedRoles).toEqual([expect.objectContaining({ selectedRole: "serial-claim", suppressedRole: "exit-dependency", reason: "serial-role-dominates" }), expect.objectContaining({ selectedRole: "serial-claim", suppressedRole: "oracle-nav", reason: "serial-role-dominates" })]);
+    expect(plan.commonModeGroups.find((g) => g.failureDomain.key === "bank-a")?.members).toEqual([{ assetId: "child", owner: "dependency", pathKey: "serial:parent" }, { assetId: "child", owner: "exit", pathKey: "local-redeem" }]);
   });
-
   it("preserves distinct authored slices for the same upstream and role", () => {
-    const first = domain("reserve-custodian", "bank-a");
-    const second = { kind: "redemption-rail" as const, key: "rail-b" };
+    const first = domain("reserve-custodian", "bank-a"), second = { kind: "redemption-rail" as const, key: "rail-b" };
     const edges = [roleEdge("z-larger", "parent", "exit-dependency", 0.7, [first]), roleEdge("a-smaller", "parent", "exit-dependency", 0.3, [second])];
     const forward = dependencyPlan(["child", "parent"], [asset("parent"), asset("child", edges)]);
     expect(dependencyPlan(["parent", "child"], [asset("child", [...edges].reverse()), asset("parent")])).toEqual(forward);
-    expect(forward.exitPaths).toEqual([
-      expect.objectContaining({ edgeKey: "a-smaller", exposureKey: "a-smaller", weight: 0.3, failureDomains: [second] }),
-      expect.objectContaining({ edgeKey: "z-larger", exposureKey: "z-larger", weight: 0.7, failureDomains: [first] }),
-    ]);
+    expect(forward.exitPaths).toEqual([expect.objectContaining({ edgeKey: "a-smaller", exposureKey: "a-smaller", weight: 0.3, failureDomains: [second] }), expect.objectContaining({ edgeKey: "z-larger", exposureKey: "z-larger", weight: 0.7, failureDomains: [first] })]);
     expect(forward.suppressedRoles).toEqual([]);
   });
-
   it("contains non-serial role cycles to the affected dimensions instead of blocking the whole claim", () => {
-    const plan = dependencyPlan(["a", "b"], [
-      asset("a", [roleEdge("a-exit-b", "b", "exit-dependency", 1)]),
-      asset("b", [roleEdge("b-control-a", "a", "control-operator", 1)]),
-    ]);
+    const plan = dependencyPlan(["a", "b"], [asset("a", [roleEdge("a-exit-b", "b", "exit-dependency", 1)]), asset("b", [roleEdge("b-control-a", "a", "control-operator", 1)])]);
     const scores = (assetId: string) => ({ assetId, score: 80, backingScore: 80, exitScore: 80, accessScore: 80, controlScore: 80 });
     const resolved = resolveV9DependencyInputs(plan, [scores("a"), scores("b")]);
-    expect(plan.cyclicComponents).toEqual([["a", "b"]]);
-    expect(plan.serialCycleAssetIds).toEqual([]);
-    expect(plan.serialBlockedDescendants).toEqual([]);
-    expect(resolved.every((input) => !input.cycleBlocked)).toBe(true);
-    expect(resolved.flatMap((input) => input.roleInputs ?? [])).toEqual([
-      expect.objectContaining({ edgeKey: "a-exit-b", score: null, boundedUnknown: true, cycleBlocked: true }),
-      expect.objectContaining({ edgeKey: "b-control-a", score: null, boundedUnknown: true, cycleBlocked: true }),
-    ]);
+    expect([plan.cyclicComponents, plan.serialCycleAssetIds, plan.serialBlockedDescendants, resolved.every((i) => !i.cycleBlocked)]).toEqual([[["a", "b"]], [], [], true]);
+    expect(resolved.flatMap((i) => i.roleInputs ?? [])).toEqual([expect.objectContaining({ edgeKey: "a-exit-b", score: null, boundedUnknown: true, cycleBlocked: true }), expect.objectContaining({ edgeKey: "b-control-a", score: null, boundedUnknown: true, cycleBlocked: true })]);
   });
 
   it("rejects omissions and dependencies outside the active set", () => {
@@ -537,11 +483,31 @@ describe("commonModeSignalSeverity proportional materiality", () => {
       .toEqual([0.4, 0.1, 0.4, expect.closeTo(0.1, 9), 0]);
   });
 
-  it("keeps reserve-issuer diagnostic and serial control domains high", () => {
+  it("keeps reserve-issuer, reserve-custodian and oracle-feed diagnostic and serial control domains high", () => {
     expect(sev("reserve-issuer", "United States Treasury")).toBe("low");
-    for (const [kind, key] of [["mint-control", "mechanism:x"], ["reserve-custodian", "custodian:a"], ["upgrade-control", "admin:x"]] as const) {
+    expect(sev("reserve-custodian", "entity:the-bank-of-new-york-mellon")).toBe("low");
+    expect(sev("oracle-feed", "feed:ethereum:0xf4030086522a5beea4988f8ca5b36dbc97bee88c")).toBe("low");
+    for (const [kind, key] of [["mint-control", "mechanism:x"], ["upgrade-control", "admin:x"]] as const) {
       expect(sev(kind, key, context({ fantom: 0.01 }))).toBe("high");
     }
+  });
+
+  it("collects shared oracle-feed and custody-profile common modes as measured-adverse diagnostic signals", () => {
+    const known = { applicability: { state: "required" as const, policyRuleId: "v9.test", rationale: null, gapId: null }, observationState: "known" as const, evidenceRefIds: ["ev:1"], gapIds: [] };
+    const bny = "entity:the-bank-of-new-york-mellon", feed = "feed:ethereum:0xf4030086522a5beea4988f8ca5b36dbc97bee88c";
+    const assets = ["alpha", "beta"].map((assetId) => ({
+      assetId, assetIssuerKey: `issuer:${assetId}`, dependencies: { status: known, edges: [] }, reserveExposures: [], exitRoutes: [], controls: [],
+      custodyFailureDomains: { status: known, failureDomains: [{ kind: "reserve-custodian" as const, key: bny }] },
+      oracle: { status: known, failureDomains: [{ kind: "oracle-feed" as const, key: feed }] },
+      peg: { status: known, failureDomains: [] }, bridge: { status: known, routes: [] }, dexExposureByDomain: new Map(),
+      supply: { status: known, failureDomains: [], circulatingUsd: 100, chainDistribution: null, selectedBridgeRoutes: [], selectedRouteSupplyShare: null, unknownRouteSupplyShare: null, unreviewedRouteSupplyShare: null },
+    }));
+    const plan = buildV9DependencyEvaluationPlan({ activeAssetIds: ["alpha", "beta"], assets });
+    expect(plan.commonModeGroups.map((g) => `${g.failureDomain.kind}:${g.failureDomain.key}`)).toEqual([`oracle-feed:${feed}`, `reserve-custodian:${bny}`]);
+    expect(commonModeSignalsByAsset(plan, POLICY, new Map(assets.map((a) => [a.assetId, a as never]))).get("alpha")).toEqual([
+      expect.objectContaining({ severity: "low", responsibility: "measured-adverse", failureDomainKeys: [`oracle-feed:${feed}`] }),
+      expect.objectContaining({ severity: "low", responsibility: "measured-adverse", failureDomainKeys: [`reserve-custodian:${bny}`] }),
+    ]);
   });
 
   it("prices an authored failure high when unattributed supply pushes its conservative upper bound to >=25%", () => {
@@ -758,40 +724,26 @@ describe("VERITAS-II finding VER2-001: transitive wrapper splits evade aggregate
   });
 });
 
-const DISCOUNTS = {
-  pure: 2,
-  "senior-tranche": 3,
-  "native-staked": 3,
-  "strategy-vault": 5,
-  "bond-maturity": 5,
-  "risk-absorption": 10,
-} as const;
+const DISCOUNTS = { pure: 2, "senior-tranche": 3, "native-staked": 3, "strategy-vault": 5, "bond-maturity": 5, "risk-absorption": 10 } as const;
+const FORMS = ["pure", "senior-tranche", "native-staked", "strategy-vault", "bond-maturity", "risk-absorption"] as const;
 const limit = (parentScore: number, form: V9WrapperForm) => resolveV9WrapperParentLimit({ parentScore, localFacts: { form }, formDiscounts: DISCOUNTS });
 
 describe("wrapper form parent limits", () => {
-  it.each(["pure", "senior-tranche", "native-staked", "strategy-vault", "bond-maturity", "risk-absorption"] as const)("deducts only the %s form cost", (form) => {
+  it.each(FORMS)("deducts only the %s form cost", (form) => {
     expect(limit(84, form)).toMatchObject({ form, appliedDiscount: DISCOUNTS[form], limit: 84 - DISCOUNTS[form] });
     expect(() => resolveV9WrapperParentLimit({ parentScore: 84, localFacts: { form }, formDiscounts: {} as never })).toThrow(`requires a discount for ${form}`);
   });
-
   it("floors fractional parent ceilings and never exceeds the parent", () => {
-    for (const form of ["pure", "senior-tranche", "native-staked", "strategy-vault", "bond-maturity", "risk-absorption"] as const) {
-      for (const parent of [0, 2, 25, 40, 49.9, 84, 100]) {
-        const result = limit(parent, form);
-        expect(result.limit).toBe(Math.max(0, Math.floor(parent - DISCOUNTS[form])));
-        expect(result.limit).toBeLessThanOrEqual(parent);
-      }
+    for (const form of FORMS) for (const parent of [0, 2, 25, 40, 49.9, 84, 100]) {
+      const r = limit(parent, form);
+      expect(r.limit).toBe(Math.max(0, Math.floor(parent - DISCOUNTS[form])));
+      expect(r.limit).toBeLessThanOrEqual(parent);
     }
   });
-
-  it("does not lift a weak parent to a mild-risk grade floor", () => {
-    expect(limit(40, "strategy-vault").limit).toBe(35);
-  });
-
+  it("does not lift a weak parent to a mild-risk grade floor", () => { expect(limit(40, "strategy-vault").limit).toBe(35); });
   it("passes accumulated form limits through nested wrappers", () => {
     const middle = limit(84, "strategy-vault");
-    expect(middle.limit).toBe(79);
-    expect(limit(middle.limit, "pure").limit).toBe(77);
+    expect([middle.limit, limit(middle.limit, "pure").limit]).toEqual([79, 77]);
   });
 });
 

@@ -185,7 +185,7 @@ const testChainRpcs = new Map<string, ChainRpcConfig>([["base", baseChainRpcConf
 function buildTestOpts(overrides: Partial<SyncBlacklistOptions> = {}): SyncBlacklistOptions {
   return {
     db: makeDb(), etherscanApiKey: "etherscan-key", trongridApiKey: "tron-key",
-    drpcApiKey: null, chainRpcs: testChainRpcs, ...overrides,
+    drpcApiKey: null, chainRpcs: testChainRpcs, shardCount: 1, ...overrides,
   };
 }
 
@@ -530,16 +530,19 @@ describe("syncBlacklist", () => {
     const { result, meta } = await runSync({ db });
 
     expect(result.status).toBe("degraded");
+    const expectedClock = previouslySucceeded ? priorSuccess : now;
+    const expectedOnboarding = previouslySucceeded ? 0 : 1;
     expect(meta).toMatchObject({
-      configsSucceeded: CONTRACT_CONFIGS.length - 1, oldestConfigSuccessAt: priorSuccess,
+      configsSucceeded: CONTRACT_CONFIGS.length - 1, oldestConfigSuccessAt: expectedClock,
+      onboardingConfigCount: expectedOnboarding,
       producerSnapshotSkipped: false, producerSummarySnapshot: true,
-      producerGapMetricSnapshots: previouslySucceeded ? 2 : 0,
+      producerGapMetricSnapshots: 2,
     });
     const write = db.getHistory().find((e) => e.sql.includes("blacklist-summary-snapshot-write"));
     expect(write).toBeDefined();
     expect(JSON.parse(String(write!.binds[1]))).toMatchObject({
-      materializedAt: now, freshnessTs: priorSuccess, freshnessStatus: previouslySucceeded ? "ok" : "missing",
-      payload: { refresh: { observedAt: now, behindConfigs: [expect.objectContaining({ lastSucceededAt: priorSuccess })] } },
+      materializedAt: now, freshnessTs: expectedClock, freshnessStatus: "ok",
+      payload: { refresh: { observedAt: now, onboardingConfigCount: expectedOnboarding, behindConfigs: [expect.objectContaining({ lastSucceededAt: priorSuccess })] } },
     });
     expect(write!.binds[2]).toBe(now);
   });
@@ -759,6 +762,7 @@ describe("syncBlacklist", () => {
       consecutive_failures: c === base ? failures : 0,
       last_attempted_at: c.chain.chainId === "ethereum" ? 1 : 2,
     })));
+    if (success == null) vi.mocked(fetchAlchemyLogs).mockResolvedValueOnce(completeLogPage([], 20_000_000));
     vi.mocked(fetchAlchemyLogs).mockResolvedValueOnce({
       logs: [], complete: false, scannedToBlock: 19_960_000, calls: 9, maxDepth: 3, failureReason: "provider-timeout",
     });

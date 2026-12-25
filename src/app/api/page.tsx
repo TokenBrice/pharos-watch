@@ -34,7 +34,7 @@ const LEDGER_RECONCILED_DATE = formatIsoDate(donationsData.last_updated_at);
 const DEVELOPER_RESOURCES = [
   { label: "API reference", href: "/api/reference/", artifact: false },
   { label: "API terms", href: "/api/terms/", artifact: false },
-  { label: "OpenAPI", href: PUBLIC_API_ARTIFACTS.openApi, artifact: true },
+  { label: "OpenAPI 3.1", href: PUBLIC_API_ARTIFACTS.openApi, artifact: true },
   { label: "Postman collection", href: PUBLIC_API_ARTIFACTS.postmanCollection, artifact: true },
   { label: "Postman environment", href: PUBLIC_API_ARTIFACTS.postmanEnvironment, artifact: true },
   { label: "Status", href: "/status/", artifact: false },

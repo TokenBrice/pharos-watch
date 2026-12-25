@@ -51,7 +51,7 @@ export function BlacklistTrackerMethodologySection() {
             label: "Update frequency",
             value: (
               <>
-                Every 6 hours (<code>3 */6 * * *</code>) + backlog reconciliation
+                Every 2 hours, 3 shards (<code>3 */2 * * *</code>; 6h full cycle) + backlog reconciliation
               </>
             ),
           },
