@@ -37,7 +37,7 @@ import {
   type LiquidityShiftRejection,
   type LiquidityShiftSnapshot,
 } from "@shared/lib/digest-liquidity-admission";
-import { runChunkedInRead } from "../../lib/db";
+import { runChunkedInFilter } from "../../lib/db";
 import { BLACKLIST_PUBLIC_EVENT_SQL } from "../../lib/blacklist/shared";
 import { normalizeDexLiquidityEvidence } from "../../lib/dex-liquidity";
 import { getGaugeBand, getGaugeScoreInterval, isGaugeBandRobustToWithheldWeight } from "../../lib/mint-burn-scoring";
@@ -775,13 +775,17 @@ export async function collectMintBurnFlows(
     }) === "supply-unavailable");
     if (confirmationCoins.length > 0 && supplyEnd != null) {
       try {
+        type SupplyRow = { stablecoin_id: string; snapshot_date: number; circulating_usd: number | null; supply_provenance: string | null };
+        const rows: SupplyRow[] = [];
         // The safe IN chunk (90) leaves room for the two date binds. A failed
         // chunk rejects the whole read, so no partial confirmation is used.
-        const rows = await runChunkedInRead(
+        await runChunkedInFilter(
           confirmationCoins.map((coin) => coin.id),
-          (ids) => `SELECT stablecoin_id, snapshot_date, circulating_usd, supply_provenance FROM supply_history WHERE stablecoin_id IN (${ids}) AND snapshot_date IN (?, ?)`,
-          async (sql, binds) => (await ctx.db.prepare(sql).bind(...binds, supplyEnd - DAY_SECONDS, supplyEnd)
-            .all<{ stablecoin_id: string; snapshot_date: number; circulating_usd: number | null; supply_provenance: string | null }>()).results ?? [],
+          (inClauseSql) => `SELECT stablecoin_id, snapshot_date, circulating_usd, supply_provenance FROM supply_history WHERE stablecoin_id IN (${inClauseSql}) AND snapshot_date IN (?, ?)`,
+          async (sql, binds) => {
+            const page = await ctx.db.prepare(sql).bind(...binds, supplyEnd - DAY_SECONDS, supplyEnd).all<SupplyRow>();
+            rows.push(...(page.results ?? []));
+          },
         );
         for (const row of rows) {
           const byDate = supplyById.get(row.stablecoin_id) ?? new Map<number, DigestFlowSupplySnapshot>();

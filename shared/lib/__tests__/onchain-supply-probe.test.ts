@@ -115,7 +115,7 @@ describe("selectSingleOnchainSupplyProbeContract", () => {
 });
 
 // Dropping any one reviewed deployment must fail the curated roster closed.
-function expectEveryLegRequired(meta: StablecoinMeta, legs = meta.contracts!.map((contract) => ({ contract }))) {
+function expectEveryLegRequired(meta: StablecoinMeta, legs: readonly { contract: object }[] = meta.contracts!.map((contract) => ({ contract }))) {
   for (const { contract: missing } of legs) {
     expect(selectCuratedAggregateOnchainSupplyProbeContracts({ ...meta, contracts: meta.contracts!.filter((contract) => contract !== missing) }), meta.id).toBeNull();
   }

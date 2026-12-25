@@ -1,6 +1,6 @@
 import type { D1Database, D1PreparedStatement, D1Result } from "@shared/types/cloudflare-runtime";
 import type { DatabaseSync, StatementSync } from "node:sqlite";
-import { D1_MAX_BOUND_PARAMETERS, D1_MAX_SQL_BYTES } from "../lib/d1-capacity";
+import { D1_MAX_BOUND_PARAMETERS } from "../lib/d1-capacity";
 
 const TOO_MANY_VARIABLES = "D1_ERROR: too many SQL variables";
 
@@ -85,7 +85,7 @@ export function createSqliteD1(
   return {
     // D1 platform limits. Raw `sqlite` and exec() stay free for seeds.
     prepare: (sql: string) => {
-      if (Buffer.byteLength(sql) > D1_MAX_SQL_BYTES) throw new Error("D1_ERROR: statement too long");
+      if (Buffer.byteLength(sql) > 100_000) throw new Error("D1_ERROR: statement too long");
       for (const [, index] of sql.matchAll(/\?(\d{3,})/g)) {
         if (Number(index) > D1_MAX_BOUND_PARAMETERS) throw new Error(TOO_MANY_VARIABLES);
       }
