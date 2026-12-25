@@ -600,6 +600,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
       internalLenderBackingScores: [],
       internalVerifiedEmptyExitState: [],
       internalExitRoutes: [],
+      weakExitState: [],
       dexObservedAtSec: [],
       foreignCauseGaps: [],
       projectionFailures: [],

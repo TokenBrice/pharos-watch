@@ -1,5 +1,20 @@
 [
   {
+    "version": "6.56",
+    "title": "Coins in wallets of their issuer or protocol no longer count as flows",
+    "date": "2026-12-25",
+    "effectiveAt": 1798210800,
+    "summary": "Pharos leaves coins that their issuer or protocol still holds out of some supplies. Coins created in or destroyed from those wallets no longer count as mints or burns either. This was already so for apxUSD and now covers msUSD, AUSD, XAUm and GGBR.",
+    "impact": [
+      "The rule also covers two wallets that supply still counts: Metronome's contract that creates msUSD, and the wallet from which Agora destroys AUSD.",
+      "The events stay visible in the event list. They leave the net flow and pressure score of the coin, and the totals and the Bank Run Gauge that use them.",
+      "When coins pass between a holder and one of these wallets, supply changes at once, but no mint or burn is counted. That holds for every XAUm redemption on Ethereum, and for more than a quarter of the AUSD created and destroyed there in the 30 days to December 25.",
+      "Stored history is not corrected. Hours that include such mints or burns stay as stored and leave the 95-day record one by one, the last around March 30, 2027. Until then, pressure scores compare new days with some days that still include them."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "6.55",
     "title": "apxUSD that moves through the issuer's own wallet no longer counts as a flow",
     "date": "2026-12-24",
@@ -7,7 +22,7 @@
     "summary": "Apyx creates apxUSD in its own wallet on Ethereum and destroys it there. Those coins do not reach or leave a holder, so they no longer count as mints or burns.",
     "impact": [
       "The events stay visible in the event list. They leave the net flow and pressure score of apxUSD, and the totals and the Bank Run Gauge that use them.",
-      "Stored history is corrected by one replay after the release. Until then, earlier days still include these movements."
+      "Stored history is not corrected. Hours up to November 18, 2026 that include such burns stay as stored. They leave the 95-day record one by one, the last around February 22, 2027."
     ],
     "commits": [],
     "reconstructed": false

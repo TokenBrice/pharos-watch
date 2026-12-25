@@ -14,6 +14,7 @@ import { splitCompositePriceSource } from "@shared/lib/pricing-sources";
 import { CURATED_AGGREGATE_ESCROW_RESIDUALS, getOnchainSupplyHoldReason, getStrictCanonicalNativePegBucket, hasReconciledStrictNativeSupplyPacket, isAdmittedCanonicalNativeSupplySource, isKinesisWrapperSupplyId, isOnchainSupplyPartitionExcluded, isPinnedNativeSharesWorkflow, prefersOnChainSupplyMcap, requiresOriginalSupplyObservedAt, selectCuratedAggregateOnchainSupplyProbeContracts, selectSupplementalOnchainSupplyProbeContract, SFRAX_STOCK_PERIMETER, shareRateQuoteChain, isSfraxStockContractRoster } from "@shared/lib/onchain-supply-probe";
 import { isKinesisWrapperSupplyCutoverActive } from "@shared/lib/supply-perimeter-changes";
 import { deriveSfraxStockPerimeter } from "@shared/lib/sfrax-supply";
+import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { chainSupplyReconciles } from "@shared/lib/chains/circulating";
 import { SFRAX_STOCK_MAX_AGE_SEC } from "@shared/types/sfrax-supply";
 import {
@@ -1001,6 +1002,27 @@ export interface TrackedCoverageRestoreResult {
 }
 
 /**
+ * HBD's newest dated market price, for up to a day: the one published last, or the one its supply was valued at.
+ * Before Pricing 7.72 its supply was valued at $1 without a date, which is no market price (DEC-20261225-2).
+ */
+export function latestHbdQuote(previous: PeggedAsset | undefined, nowSec: number): { price: number; observedAt: number } | null {
+  const quotes = [[previous?.price, previous?.priceObservedAt], [previous?.valuationPriceUsd, previous?.valuationObservedAtSec]]
+    .flatMap(([price, observedAt]) => price != null && observedAt != null && nowSec - observedAt <= DAY_SECONDS ? [{ price, observedAt }] : []);
+  return quotes.sort((a, b) => b.observedAt - a.observedAt)[0] ?? null;
+}
+
+/** The last HBD count under its own clock, at the newest price, so that a later run cannot fall back to an older one. */
+function restoreHbdSupply(previous: PeggedAsset | undefined, nowSec: number): PeggedAsset | null {
+  const quote = latestHbdQuote(previous, nowSec);
+  const valued = previous && quote && previous.circulatingNative != null && getCirculatingRawOrNull(previous) !== null ? {
+    ...previous, circulating: { peggedUSD: previous.circulatingNative * quote.price },
+    valuationPriceUsd: quote.price, valuationObservedAtSec: quote.observedAt,
+  } : previous;
+  if (valued?.valuationObservedAtSec == null || getCirculatingRawOrNull(valued) === null || !isWithinRestoreCeiling(valued, nowSec)) return null;
+  return markRestoredSupply(valued, nowSec);
+}
+
+/**
  * Restore-or-degrade for tracked-id coverage regressions: when the DefiLlama
  * list omits an active tracked coin that was published last cycle, re-publish
  * the previous row (marked supplyRestored, same 7-day ceiling as supplemental
@@ -1049,6 +1071,16 @@ export function restoreMissingTrackedAssets(
       const retained = restorePreferredNativeSupply(current, previous, nowSec);
       restoredAssets.push(retained);
       if (retained.supplyRestored) restoredIds.push(id);
+      continue;
+    }
+    if (id === "hbd-hive") {
+      const restored = restoreHbdSupply(previous, nowSec);
+      if (restored) restoredIds.push(id);
+      // Without a figure to carry the row stays, so that the Hive market can price it later in the run.
+      restoredAssets.push({ ...(restored ?? {
+        id, name: meta.name, symbol: meta.symbol, geckoId: meta.geckoId, pegType: pegTypeFromCurrency(meta.flags.pegCurrency),
+        price: null, supplySource: "onchain-supply-withheld", circulating: {}, chainCirculating: {}, chains: ["Hive"],
+      }), pegMechanism });
       continue;
     }
     const previousSupply = getCirculatingRawOrNull(previous);

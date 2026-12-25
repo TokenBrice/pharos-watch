@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "Crypto vaults and other backing not established",
-      "pct": 96.26,
+      "pct": 94.3,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "QiDao vault borrowers on Base, Polygon and wound-down chains",
@@ -18,7 +18,7 @@
     },
     {
       "name": "USDC in the Base and Polygon stability modules",
-      "pct": 3.58,
+      "pct": 5.46,
       "risk": "medium",
       "coinId": "usdc-circle",
       "depType": "collateral",
@@ -34,7 +34,7 @@
     },
     {
       "name": "DAI in the Linea stability module",
-      "pct": 0.16,
+      "pct": 0.24,
       "risk": "medium",
       "coinId": "dai-makerdao",
       "depType": "collateral",
@@ -50,8 +50,8 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-12-24",
-    "reviewer": "Claude reserve review 2026-12-24 (#2816)",
+    "reviewedAt": "2026-12-25",
+    "reviewer": "Claude reserve review 2026-12-25 (#2813)",
     "confidence": "probable",
     "sources": [
       {
@@ -65,10 +65,6 @@
       {
         "label": "Base public RPC reads (publicnode)",
         "url": "https://base-rpc.publicnode.com"
-      },
-      {
-        "label": "CoinGecko MAI (mimatic) market data",
-        "url": "https://www.coingecko.com/en/coins/mai"
       },
       {
         "label": "QiDao live transparency dashboard (rendered 2026-10-01)",
@@ -99,17 +95,17 @@
         "url": "https://lineascan.build/address/0x2F5CEDafF534Cc816Ed6F551eb2B73d6F1DAA440"
       }
     ],
-    "rationale": "On 2026-12-24 two RPC operators agreed on the open stability modules. After requests already queued, the three Base modules hold 278,367.68 USDC, the Polygon module 146,678.88 USDC and the Linea module 18,474.30 DAI. The two stablecoin rows are those amounts as a share of the 11,863,768 MAI that QiDao's own circulation feed reports and Pharos publishes. That feed dates from 2026-08-10, and on-chain reads on 2026-12-22 pointed to fewer coins, so the shares are more likely too low than too high. The rest is one row with no established weight: vault collateral has not been valued at one block per chain, QiDao's dashboard figures do not reconcile with each other, and coins on wound-down chains have no confirmed backing. A closed Polygon module (0x6D01fBf0F5D085209aeEfab3AB8E31298183453A) is left out because it no longer pays. On 2026-10-19 QiDao's homepage said tokens held on Fantom return to holders once its dispute is resolved, without naming a date, so they are not counted either.",
-    "compositionBasis": "Unqueued stability-module USDC and DAI at Base block 74642296, Polygon block 99608871 and Linea block 32979993, against the circulating MAI Pharos publishes; the rest is not measured",
+    "rationale": "On 2026-12-24 two RPC operators agreed on the open stability modules. After requests already queued, the three Base modules hold 278,367.68 USDC, the Polygon module 146,678.88 USDC and the Linea module 18,474.30 DAI. The two stablecoin rows are those amounts as a share of the 7,782,558 MAI that Pharos counted on chain on 2026-12-25, without burned MAI and QiDao's own wallets. The rest is one row with no established weight: vault collateral has not been valued at one block per chain, QiDao's dashboard figures do not reconcile with each other, and coins on wound-down chains have no confirmed backing. A closed Polygon module (0x6D01fBf0F5D085209aeEfab3AB8E31298183453A) is left out because it no longer pays. On 2026-10-19 QiDao's homepage said tokens held on Fantom return to holders once its dispute is resolved, without naming a date, so they are not counted either.",
+    "compositionBasis": "Unqueued stability-module USDC and DAI at Base block 74642296, Polygon block 99608871 and Linea block 32979993, against the 7,782,558 MAI Pharos counted on chain on 2026-12-25; the rest is not measured",
     "compositionAsOf": "2026-12-24",
     "scope": "selected-slices",
     "knownUnknownExposure": "What backs the remaining MAI is not established. QiDao publishes no weights for its crypto vaults. In the 2026-09-05 census three Polygon markets had no usable price (dQUICK, a KMM LP token and CEL), stMATIC had no market price, and three CelsiusX wrapped markets carried issuer-bankruptcy risk.",
-    "knownUnknownExposurePct": 96.26,
+    "knownUnknownExposurePct": 94.3,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
         "reserveName": "Crypto vaults and other backing not established",
-        "pct": 96.26,
+        "pct": 94.3,
         "disposition": "insufficient-evidence",
         "rationale": "The vault collateral, its asset mix and the share of MAI it covers are not established. Next evidence: vault collateral and debt read at one block per chain, reconciled with circulating MAI after treasury, burned and bridged balances."
       }

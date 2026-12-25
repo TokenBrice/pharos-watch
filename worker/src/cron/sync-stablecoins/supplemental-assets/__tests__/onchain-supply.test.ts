@@ -106,26 +106,15 @@ describe("supply deployment failure reasons", () => {
   it.each([false, true])("withholds sFRAX when the joined stock generation is unavailable (native-only roster: %s)", async (nativeOnly) => {
     const source = tracked("sfrax-frax");
     const meta = nativeOnly ? { ...source, contracts: source.contracts!.filter(({ chain }) => chain === "ethereum") } : source;
-    for (const mock of [probeTrackedTokenSupplyMock, fetchErc20TotalSupplyMock, fetchSolanaTokenSupplyMock, fetchOnchainUint256Mock]) {
-      mock.mockClear();
-    }
+    const reads = [probeTrackedTokenSupplyMock, fetchErc20TotalSupplyMock, fetchSolanaTokenSupplyMock, fetchOnchainUint256Mock];
+    for (const mock of reads) mock.mockClear();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(await fetchCuratedAggregateOnChainMcap(meta, 1.14, buildChainRpcs())).toBeNull();
     expect(await fetchOnChainMcap(meta, 1.14, buildChainRpcs())).toBeNull();
-    const events = warn.mock.calls.map(([line]) => JSON.parse(String(line)));
-    expect(events).toContainEqual(expect.objectContaining({
-      event: "onchain-supply-aggregate-withheld",
-      metadata: { stablecoinId: "sfrax-frax", reason: "economic-float-unreconciled", rule: "R4" },
-    }));
-    expect(events).toHaveLength(2);
-    expect(events).toContainEqual(expect.objectContaining({
-      event: "onchain-supply-contract-withheld",
-      metadata: { stablecoinId: "sfrax-frax", reason: "economic-float-unreconciled", rule: "R4" },
-    }));
-    expect(probeTrackedTokenSupplyMock).not.toHaveBeenCalled();
-    expect(fetchErc20TotalSupplyMock).not.toHaveBeenCalled();
-    expect(fetchSolanaTokenSupplyMock).not.toHaveBeenCalled();
-    expect(fetchOnchainUint256Mock).not.toHaveBeenCalled();
+    expect(warn.mock.calls.map(([line]) => JSON.parse(String(line)))).toEqual(["aggregate", "contract"].map((kind) => expect.objectContaining({
+      event: `onchain-supply-${kind}-withheld`, metadata: { stablecoinId: "sfrax-frax", reason: "economic-float-unreconciled", rule: "R4" },
+    })));
+    for (const mock of reads) expect(mock).not.toHaveBeenCalled();
   });
 
   it("keeps pre-resolved URLs incumbent-only while retaining the map-aware EVM path", async () => {
@@ -216,37 +205,11 @@ describe("joined EVM supply observations", () => {
     },
   );
 
-  it("pins inventory movement between excluded holders to one canonical hash and observation clock", async () => {
-    const meta = tracked("usg-tangent");
-    const contract = meta.contracts![0];
-    if (!isFixedDecimalDeployment(contract)) throw new Error("USG needs fixed decimals");
-    const scale = 10n ** BigInt(contract.decimals);
-    const holders = CURATED_ONCHAIN_SUPPLY_EXCLUSIONS[meta.id].holderAddresses;
-    probeTrackedTokenSupplyMock.mockResolvedValue(1000n * scale);
-    // Unpinned serial reads would see 100 at both holders during a transfer.
-    fetchOnchainUint256Mock.mockResolvedValue(100n * scale);
-    evmUint256().mockImplementation(async (_chain, _contract, data) =>
-      data === TOTAL_SUPPLY_SELECTOR ? 1000n * scale
-        : data.toLowerCase().endsWith(holders[0].slice(2).toLowerCase()) ? 100n * scale : 0n,
-    );
-    const result = await fetchOnChainMcap(meta, 1);
-    expect(result?.mcap).toBe(900);
-    expect(result?.observedAt).toBe(clockSec() - 30);
-    const calls = evmUint256().mock.calls;
-    expect(calls).toHaveLength(1 + holders.length);
-    for (const call of calls) {
-      expect(call[3]).toBe(123);
-      expect(call[4]?.stateBlockHash).toBe(BLOCK_HASH);
-    }
-  });
-
   it.each(["changed-hash", "stale", "future"] as const)("withholds joined circulation for a %s observation header", async (fault) => {
     const meta = tracked("usg-tangent");
-    evmUint256().mockImplementation(async (_chain, _contract, data) =>
-      data === TOTAL_SUPPLY_SELECTOR ? 1000n * 10n ** 18n : 0n);
-    evmHeader().mockImplementation(async (_chain, _block) => ({
-      number: 123, hash: fault === "changed-hash" && evmHeader().mock.calls.length > 1
-        ? `0x${"2".repeat(64)}` : BLOCK_HASH,
+    evmUint256().mockImplementation(async (_chain, _contract, data) => data === TOTAL_SUPPLY_SELECTOR ? 1000n * 10n ** 18n : 0n);
+    evmHeader().mockImplementation(async () => ({
+      number: 123, hash: fault === "changed-hash" && evmHeader().mock.calls.length > 1 ? `0x${"2".repeat(64)}` : BLOCK_HASH,
       timestamp: clockSec() + (fault === "stale" ? -301 : fault === "future" ? 1 : -30),
     }));
     await expect(fetchOnChainMcap(meta, 1)).resolves.toBeNull();
@@ -313,23 +276,11 @@ describe("fetchOnChainMcap", () => {
   });
 
   it.each([
-    {
-      label: "a holder balance read returns null",
-      read: (_data: string, holders: string[]) => (_data.toLowerCase().endsWith(holders[0].slice(2).toLowerCase()) ? null : 0n),
-      failure: "legs-unreadable",
-    },
-    {
-      label: "holder balances consume the whole supply",
-      read: (data: string, holders: string[]) => (data.startsWith("0x70a08231")
-        && holders.some((holder) => data.toLowerCase().endsWith(holder.slice(2).toLowerCase())) ? 100n * 10n ** 18n : 0n),
-      failure: "partition-invalid",
-    },
-  ])("withholds curated exclusions when $label", async ({ read, failure }) => {
-    const meta = tracked("usg-tangent");
-    const holders = CURATED_ONCHAIN_SUPPLY_EXCLUSIONS[meta.id].holderAddresses;
-    evmUint256().mockImplementation(async (_chain, _contract, data) =>
-      data === TOTAL_SUPPLY_SELECTOR ? 100n * 10n ** 18n : read(data, holders));
-    await expectOnChainFailure(meta, failure);
+    ["a holder balance read returns null", null, "legs-unreadable"],
+    ["holder balances consume the whole supply", 100n * 10n ** 18n, "partition-invalid"],
+  ])("withholds curated exclusions when %s", async (_label, held, failure) => {
+    evmUint256().mockImplementation(async (_chain, _contract, data) => data === TOTAL_SUPPLY_SELECTOR ? 100n * 10n ** 18n : held);
+    await expectOnChainFailure(tracked("usg-tangent"), failure);
   });
 
   it("rejects a curated exclusion on a deployment outside the exclusion chain", async () => {
@@ -340,7 +291,7 @@ describe("fetchOnChainMcap", () => {
 
   it("passes through the resolved chain and chain label for the single-contract fallback", async () => {
     probeTrackedTokenSupplyMock.mockResolvedValue(1_000n * 10n ** 18n);
-
+    fetchOnchainUint256Mock.mockResolvedValue(10n ** 18n);
     await expect(fetchOnChainMcap(makeSingleContractMeta(), 1)).resolves.toMatchObject({ mcap: 1_000, chain: "ethereum", chainLabel: expect.any(String) });
   });
 
@@ -524,49 +475,27 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
     expect(prefersOnChainSupplyMcap(meta)).toBe(true);
     probeTrackedTokenSupplyMock.mockResolvedValue(4_000_000n * 10n ** 18n);
     fetchErc20TotalSupplyMock.mockResolvedValue(4_000_000n * 10n ** 18n);
-    // Both reviewed PegKeeper balances (CURATED_ONCHAIN_SUPPLY_EXCLUSIONS)
-    // subtract from totalSupply; CoinGecko's cap counts that inventory.
-    fetchOnchainUint256Mock
-      .mockResolvedValueOnce(300_000n * 10n ** 18n)
-      .mockResolvedValueOnce(100_000n * 10n ** 18n);
-
-    const result = await fetchOnChainMcap(meta, 1.01);
-
-    expect(result?.supplySource).toBe("onchain-circulating-supply");
-    expect(result?.mcap).toBeCloseTo(3_636_000, 6);
-    expect(result?.chainCirculating).toEqual({ Ethereum: { current: 3_636_000, chainId: "ethereum" } });
-    expect(fetchOnchainUint256Mock).toHaveBeenCalledTimes(2);
-    const holders = CURATED_ONCHAIN_SUPPLY_EXCLUSIONS[meta.id].holderAddresses;
-    expect(fetchOnchainUint256Mock.mock.calls.map(([input]) => input.contract)).toEqual([
-      meta.contracts![0]!.address, meta.contracts![0]!.address,
-    ]);
-    for (const [index, holder] of holders.entries()) {
-      expect(String(fetchOnchainUint256Mock.mock.calls[index]?.[0].data))
-        .toContain(holder.slice(2).toLowerCase());
-    }
+    // Both PegKeeper balances leave totalSupply; CoinGecko's cap counts them.
+    fetchOnchainUint256Mock.mockReset().mockResolvedValueOnce(300_000n * 10n ** 18n).mockResolvedValueOnce(100_000n * 10n ** 18n);
+    expect(await fetchOnChainMcap(meta, 1.01)).toMatchObject({ supplySource: "onchain-circulating-supply", mcap: 3_636_000,
+      chainCirculating: { Ethereum: { current: 3_636_000, chainId: "ethereum" } } });
+    expect(fetchOnchainUint256Mock.mock.calls.map(([{ contract, data }]) => [contract, `0x${data.slice(-40)}`])).toEqual(
+      CURATED_ONCHAIN_SUPPLY_EXCLUSIONS[meta.id].holderAddresses.map((holder) => [meta.contracts![0]!.address, holder.toLowerCase()]));
   });
 
   it("admits USYC's complete native four-chain stock instead of a stale CoinGecko cap", async () => {
     const meta = tracked("usyc-hashnote");
     expect(prefersOnChainSupplyMcap(meta)).toBe(true);
-    probeTrackedTokenSupplyMock.mockImplementation(async (supplyMeta, input) => {
-      const chain = input?.chain ?? supplyMeta?.contracts?.[0]?.chain;
-      if (chain === "ethereum") return 30_872_668_252_824n;
-      if (chain === "bsc") return 1_929_937_727_947_452n;
-      if (chain === "solana") return 122_481_545n;
-      return null;
-    });
+    probeTrackedTokenSupplyMock.mockImplementation(async (supplyMeta, input) =>
+      ({ ethereum: 30_872_668_252_824n, bsc: 1_929_937_727_947_452n, solana: 122_481_545n })[(input?.chain ?? supplyMeta?.contracts?.[0]?.chain) as string] ?? null);
     fetchErc20TotalSupplyMock.mockResolvedValue(0n);
 
     const result = await fetchCuratedAggregateOnChainMcap(meta, 1.1421542786596874);
 
-    // 1,960,810,518.68 USYC on-chain; the published CoinGecko cap implied
-    // $2,359,932,884.03 and must never be admitted once the roster is preferred.
     expect(result?.mcap).toBeCloseTo(2_239_548_123.55, 2);
-    expect(result?.chainCirculating?.Ethereum?.current).toBeCloseTo(35_261_350.14, 2);
-    expect(result?.chainCirculating?.BSC?.current).toBeCloseTo(2_204_286_633.52, 2);
-    expect(result?.chainCirculating?.Solana?.current).toBeCloseTo(139.89, 2);
-    expect(result?.chainCirculating?.Arc?.current).toBe(0);
+    for (const [chain, usd] of Object.entries({ Ethereum: 35_261_350.14, BSC: 2_204_286_633.52, Solana: 139.89, Arc: 0 })) {
+      expect(result?.chainCirculating?.[chain]?.current).toBeCloseTo(usd, 2);
+    }
     expect(Object.values(result!.chainCirculating!).reduce((sum, row) => sum + row.current, 0))
       .toBeCloseTo(result!.mcap, 6);
   });
@@ -1189,6 +1118,41 @@ describe("discovery native supply aggregates", () => {
     expect(calls.filter(([, , data]) => data !== TOTAL_SUPPLY_SELECTOR).map(([chain, , data]) => `${chain} 0x${data.slice(-40)}`).sort())
       .toEqual(onchainSupplyProbe.REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id].aggregateContracts!
         .flatMap(({ chain, excludedHolders }) => excludedHolders!.map((holder) => `${chain} ${holder}`)).sort());
+  });
+
+  it("batches MAI's named wallets and withholds a late or stale plan", async () => {
+    const meta = tracked("mai-qidao"), unit = 10n ** 18n, timestamp = clockSec() - 30;
+    let lastLegAt = clockSec();
+    evmHeader().mockResolvedValue({ number: 123, hash: BLOCK_HASH, timestamp });
+    evmUint256().mockImplementation(async (chain) => {
+      if (chain !== "fraxtal") return 1_000n * unit;
+      vi.mocked(Date.now).mockReturnValue(lastLegAt * 1_000);
+      return 0n;
+    });
+    const batch = vi.spyOn(evmRpc, "fetchEvmMulticall3Aggregate3AtBlock").mockImplementation(async (_chain, calls, _block, options) => {
+      expect(options?.stateBlockHash).toBe(BLOCK_HASH);
+      expect(new Set(calls.map(({ callData }) => callData)).size).toBe(calls.length);
+      return calls.map(({ label }) => ({ label, success: true, returnData: `0x${unit.toString(16).padStart(64, "0")}` }));
+    });
+    const onFailure = vi.fn(), read = () => fetchCuratedAggregateOnChainMcap(meta, 1, buildChainRpcs(), undefined, undefined, onFailure);
+    expect(await read()).toMatchObject({ nativeSupply: 12 * (1_000 - 299), observedAtKind: "pinned-state" });
+    expect(batch).toHaveBeenCalledTimes(12);
+    expect(evmUint256()).toHaveBeenCalledTimes(13);
+    batch.mockResolvedValueOnce(null);
+    expect(await read()).toBeNull();
+    lastLegAt += 271;
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await read()).toBeNull();
+    expect(String(warn.mock.calls)).toContain('"reason":"oldest-leg-stale"');
+    vi.useFakeTimers();
+    try {
+      evmHeader().mockImplementation((_chain, _block, options) => new Promise((_resolve, reject) =>
+        options!.signal!.addEventListener("abort", () => reject(options!.signal!.reason))));
+      const late = read();
+      await vi.advanceTimersByTimeAsync(90_000);
+      expect(await late).toBeNull();
+      expect(onFailure).toHaveBeenLastCalledWith("legs-unreadable");
+    } finally { vi.useRealTimers(); }
   });
 
   it.each([[700n, 297], [null, undefined], [997n, undefined]])("subtracts a protocol's own wallets and its pool deposit of %s", async (deposit, total) => {

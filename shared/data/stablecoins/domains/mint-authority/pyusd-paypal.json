@@ -4,13 +4,15 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "PYUSD is natively issued on Ethereum, Arbitrum, Stable, Solana, Stellar, Polygon, X Layer and Ink; this review's controls cover all of them except Polygon and Ink, whose controllers have not yet been reviewed here. Ethereum, Arbitrum, X Layer and Stable use Paxos SupplyControl-listed issuer controllers with rolling limits and administrator paths that can change controllers, caps, SupplyControl, and token logic; Solana uses a Paxos-controlled 1-of-6 Token-2022 mint multisig, while Stellar uses the Paxos issuer account without an observed protocol supply cap. LayerZero OFTWrapper and Paxos PATH messenger mint/burn is bridge machinery reviewed separately under Bridge Risk and is not counted as native Mint Authority.",
+    "summary": "PYUSD is natively issued on Ethereum, Arbitrum, Stable, Solana, Stellar, Polygon, X Layer and Ink; this review's controls cover all of them. Ethereum, Arbitrum, X Layer, Stable, Polygon and Ink use Paxos SupplyControl-listed issuer controllers with rolling limits and administrator paths that can change controllers, caps, SupplyControl, and token logic; Solana uses a Paxos-controlled 1-of-6 Token-2022 mint multisig, while Stellar uses the Paxos issuer account without an observed protocol supply cap. LayerZero OFTWrapper and Paxos PATH messenger mint/burn is bridge machinery reviewed separately under Bridge Risk and is not counted as native Mint Authority.",
     "upgradeability": {
       "model": "custom",
       "deploymentRefs": [
         "ethereum:0x6c3ea9036406852006290770bedfcaba0e23a0e8",
         "arbitrum:0x46850ad61c2b7d64d08c9c754f45254596696984",
-        "stable:0x28f1f38a9f7db1f769a71af0a13e8bace2ab0e9f"
+        "stable:0x28f1f38a9f7db1f769a71af0a13e8bace2ab0e9f",
+        "polygon:0x99af3eea856556646c98c8b9b2548fe815240750",
+        "ink:0x142cdc44890978b506e745bb3bd11607b7f7faef"
       ],
       "proxyAddresses": [
         "0x6c3ea9036406852006290770bedfcaba0e23a0e8",
@@ -18,7 +20,11 @@
         "0x46850ad61c2b7d64d08c9c754f45254596696984",
         "0x19ed5c631edd34ac776368c377a855c42bc1876a",
         "0x28f1f38a9f7db1f769a71af0a13e8bace2ab0e9f",
-        "0x4fa5f914c132bef506bc3afb583186211a3c0ea2"
+        "0x4fa5f914c132bef506bc3afb583186211a3c0ea2",
+        "0x99af3eea856556646c98c8b9b2548fe815240750",
+        "0x6f607843520585a9aced70e262a36f49b398a8c8",
+        "0x142cdc44890978b506e745bb3bd11607b7f7faef",
+        "0xd4704b3f25b929a3d1f4b1721955e049719feb60"
       ],
       "implementationAddresses": [
         "0x8c35caa5fd5bdc64b6b11344ad57594a3676256a",
@@ -26,7 +32,11 @@
         "0x9ce23fc2c05034a878411ebbf926664670f1c831",
         "0xb071515976bcfc69ca1f57babbb8f974b2c6867e",
         "0xe13878e40f845253d06b24e7cd086af347f7c446",
-        "0xa7694d2404e1794e2ee20c6d76aaf09d1ab364eb"
+        "0xa7694d2404e1794e2ee20c6d76aaf09d1ab364eb",
+        "0xd5d13b5b6c2caac5e8ea1485cec6f690dbfab69b",
+        "0xc4e7ab65ca49c8637710ccda1ae47b2d8721fada",
+        "0x866fd6af34bc7c9fb77eedd90bcfe9eed1088591",
+        "0xcbb2ee2c5592959f6a3a4a60f3948ff100c65468"
       ],
       "adminAddresses": [
         "0xc94bcf6e1d8b3558e3b62e743630d50497e3851c",
@@ -781,6 +791,284 @@
           }
         ],
         "evidence": "At Stable block 51586618 (2026-12-22), this code-less EOA held SUPPLY_CONTROLLER_MANAGER_ROLE on SupplyControl 0x4fa5f914c132bef506bc3afb583186211a3c0ea2, which allows immediate controller and limit changes."
+      },
+      {
+        "chain": "polygon",
+        "address": "0x2fb074fa59c9294c71246825c1c9a0c7782d41a4",
+        "label": "PYUSD Polygon allowlisted supply controller 0x2fb0",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "cap-limited",
+        "deploymentRefs": [
+          "polygon:0x99af3eea856556646c98c8b9b2548fe815240750"
+        ],
+        "capDescription": "Rolling capacity 1,000,000,000 PYUSD with a 277,777 PYUSD-per-second refill; the mint-recipient whitelist contains only this controller.",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 99628849,
+        "sources": [
+          {
+            "label": "PYUSD Polygon SupplyControl",
+            "url": "https://polygonscan.com/address/0x6f607843520585a9aced70e262a36f49b398a8c8"
+          },
+          {
+            "label": "Supply controller address",
+            "url": "https://polygonscan.com/address/0x2fb074fa59c9294c71246825c1c9a0c7782d41a4"
+          }
+        ],
+        "evidence": "At Polygon block 99628849, two RPC operators returned this EOA as a supply controller of SupplyControl 0x6f607843520585a9aced70e262a36f49b398a8c8 with a 1,000,000,000 PYUSD capacity. Only the SupplyControl manager can change its limits."
+      },
+      {
+        "chain": "polygon",
+        "address": "0xf845a0a05cbd91ac15c3e59d126de5dfbc2aabb7",
+        "label": "PYUSD Polygon allowlisted supply controller 0xf845",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "cap-limited",
+        "deploymentRefs": [
+          "polygon:0x99af3eea856556646c98c8b9b2548fe815240750"
+        ],
+        "capDescription": "Rolling capacity 500,000,000 PYUSD with a 138,888 PYUSD-per-second refill; the mint-recipient whitelist contains only 0x264bd8291fae1d75db2c5f573b07faa6715997b5.",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 99628849,
+        "sources": [
+          {
+            "label": "PYUSD Polygon SupplyControl",
+            "url": "https://polygonscan.com/address/0x6f607843520585a9aced70e262a36f49b398a8c8"
+          },
+          {
+            "label": "Supply controller address",
+            "url": "https://polygonscan.com/address/0xf845a0a05cbd91ac15c3e59d126de5dfbc2aabb7"
+          }
+        ],
+        "evidence": "At Polygon block 99628849, two RPC operators returned this EOA as a supply controller of SupplyControl 0x6f607843520585a9aced70e262a36f49b398a8c8 with a 500,000,000 PYUSD capacity. Only the SupplyControl manager can change its limits."
+      },
+      {
+        "chain": "polygon",
+        "address": "0x835e20da02d830d6074ca2341e2928f438121691",
+        "label": "PYUSD Polygon allowlisted supply controller 0x835e",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "cap-limited",
+        "deploymentRefs": [
+          "polygon:0x99af3eea856556646c98c8b9b2548fe815240750"
+        ],
+        "capDescription": "Rolling capacity 30,000,000 PYUSD with an 8,333 PYUSD-per-second refill; the mint-recipient whitelist contains only 0x264bd8291fae1d75db2c5f573b07faa6715997b5.",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 99628849,
+        "sources": [
+          {
+            "label": "PYUSD Polygon SupplyControl",
+            "url": "https://polygonscan.com/address/0x6f607843520585a9aced70e262a36f49b398a8c8"
+          },
+          {
+            "label": "Supply controller address",
+            "url": "https://polygonscan.com/address/0x835e20da02d830d6074ca2341e2928f438121691"
+          }
+        ],
+        "evidence": "At Polygon block 99628849, two RPC operators returned this EOA as a supply controller of SupplyControl 0x6f607843520585a9aced70e262a36f49b398a8c8 with a 30,000,000 PYUSD capacity. Only the SupplyControl manager can change its limits."
+      },
+      {
+        "chain": "polygon",
+        "address": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "label": "PYUSD Polygon token and SupplyControl administrator",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "deploymentRefs": [
+          "polygon:0x99af3eea856556646c98c8b9b2548fe815240750"
+        ],
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 99628849,
+        "sources": [
+          {
+            "label": "PYUSD Polygon SupplyControl",
+            "url": "https://polygonscan.com/address/0x6f607843520585a9aced70e262a36f49b398a8c8"
+          },
+          {
+            "label": "PYUSD administrator EOA",
+            "url": "https://polygonscan.com/address/0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+          }
+        ],
+        "evidence": "At Polygon block 99628849, this EOA was the default admin of the token and of SupplyControl 0x6f607843520585a9aced70e262a36f49b398a8c8 and held SUPPLY_CONTROLLER_MANAGER_ROLE, which adds controllers and changes their limits at once. eth_getCode returned no bytecode."
+      },
+      {
+        "chain": "polygon",
+        "address": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "label": "PYUSD Polygon token and SupplyControl UUPS admin",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "upgrade-only",
+        "deploymentRefs": [
+          "polygon:0x99af3eea856556646c98c8b9b2548fe815240750"
+        ],
+        "canRaiseCap": false,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 99628849,
+        "sources": [
+          {
+            "label": "PYUSD token on Polygon",
+            "url": "https://polygonscan.com/token/0x99af3eea856556646c98c8b9b2548fe815240750"
+          },
+          {
+            "label": "PYUSD Polygon SupplyControl",
+            "url": "https://polygonscan.com/address/0x6f607843520585a9aced70e262a36f49b398a8c8"
+          },
+          {
+            "label": "PYUSD administrator EOA",
+            "url": "https://polygonscan.com/address/0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+          }
+        ],
+        "evidence": "At Polygon block 99628849, the token (implementation 0xd5d13b5b6c2caac5e8ea1485cec6f690dbfab69b) and SupplyControl (implementation 0xc4e7ab65ca49c8637710ccda1ae47b2d8721fada) were UUPS proxies with an empty ERC-1967 admin slot. Their upgrade right belongs to DEFAULT_ADMIN_ROLE, held by this EOA without an upgrade delay: a simulated upgrade passed for it and failed for another address."
+      },
+      {
+        "chain": "ink",
+        "address": "0x2fb074fa59c9294c71246825c1c9a0c7782d41a4",
+        "label": "PYUSD Ink allowlisted supply controller 0x2fb0",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "cap-limited",
+        "deploymentRefs": [
+          "ink:0x142cdc44890978b506e745bb3bd11607b7f7faef"
+        ],
+        "capDescription": "Rolling capacity 1,000,000,000 PYUSD with a 277,777 PYUSD-per-second refill; the mint-recipient whitelist contains only this controller.",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 64650417,
+        "sources": [
+          {
+            "label": "PYUSD Ink SupplyControl",
+            "url": "https://explorer.inkonchain.com/address/0xd4704b3f25b929a3d1f4b1721955e049719feb60"
+          },
+          {
+            "label": "Supply controller address",
+            "url": "https://explorer.inkonchain.com/address/0x2fb074fa59c9294c71246825c1c9a0c7782d41a4"
+          }
+        ],
+        "evidence": "At Ink block 64650417, two RPC operators returned this EOA as a supply controller of SupplyControl 0xd4704b3f25b929a3d1f4b1721955e049719feb60 with a 1,000,000,000 PYUSD capacity. Only the SupplyControl manager can change its limits."
+      },
+      {
+        "chain": "ink",
+        "address": "0xf845a0a05cbd91ac15c3e59d126de5dfbc2aabb7",
+        "label": "PYUSD Ink allowlisted supply controller 0xf845",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "cap-limited",
+        "deploymentRefs": [
+          "ink:0x142cdc44890978b506e745bb3bd11607b7f7faef"
+        ],
+        "capDescription": "Rolling capacity 500,000,000 PYUSD with a 138,888 PYUSD-per-second refill; the mint-recipient whitelist contains only 0x264bd8291fae1d75db2c5f573b07faa6715997b5.",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 64650417,
+        "sources": [
+          {
+            "label": "PYUSD Ink SupplyControl",
+            "url": "https://explorer.inkonchain.com/address/0xd4704b3f25b929a3d1f4b1721955e049719feb60"
+          },
+          {
+            "label": "Supply controller address",
+            "url": "https://explorer.inkonchain.com/address/0xf845a0a05cbd91ac15c3e59d126de5dfbc2aabb7"
+          }
+        ],
+        "evidence": "At Ink block 64650417, two RPC operators returned this EOA as a supply controller of SupplyControl 0xd4704b3f25b929a3d1f4b1721955e049719feb60 with a 500,000,000 PYUSD capacity. Only the SupplyControl manager can change its limits."
+      },
+      {
+        "chain": "ink",
+        "address": "0x835e20da02d830d6074ca2341e2928f438121691",
+        "label": "PYUSD Ink allowlisted supply controller 0x835e",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "cap-limited",
+        "deploymentRefs": [
+          "ink:0x142cdc44890978b506e745bb3bd11607b7f7faef"
+        ],
+        "capDescription": "Rolling capacity 30,000,000 PYUSD with an 8,333 PYUSD-per-second refill; the mint-recipient whitelist contains only 0x264bd8291fae1d75db2c5f573b07faa6715997b5.",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 64650417,
+        "sources": [
+          {
+            "label": "PYUSD Ink SupplyControl",
+            "url": "https://explorer.inkonchain.com/address/0xd4704b3f25b929a3d1f4b1721955e049719feb60"
+          },
+          {
+            "label": "Supply controller address",
+            "url": "https://explorer.inkonchain.com/address/0x835e20da02d830d6074ca2341e2928f438121691"
+          }
+        ],
+        "evidence": "At Ink block 64650417, two RPC operators returned this EOA as a supply controller of SupplyControl 0xd4704b3f25b929a3d1f4b1721955e049719feb60 with a 30,000,000 PYUSD capacity. Only the SupplyControl manager can change its limits."
+      },
+      {
+        "chain": "ink",
+        "address": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "label": "PYUSD Ink token and SupplyControl administrator",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "deploymentRefs": [
+          "ink:0x142cdc44890978b506e745bb3bd11607b7f7faef"
+        ],
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 64650417,
+        "sources": [
+          {
+            "label": "PYUSD Ink SupplyControl",
+            "url": "https://explorer.inkonchain.com/address/0xd4704b3f25b929a3d1f4b1721955e049719feb60"
+          },
+          {
+            "label": "PYUSD administrator EOA",
+            "url": "https://explorer.inkonchain.com/address/0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+          }
+        ],
+        "evidence": "At Ink block 64650417, this EOA was the default admin of the token and of SupplyControl 0xd4704b3f25b929a3d1f4b1721955e049719feb60 and held SUPPLY_CONTROLLER_MANAGER_ROLE, which adds controllers and changes their limits at once. eth_getCode returned no bytecode."
+      },
+      {
+        "chain": "ink",
+        "address": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "label": "PYUSD Ink token and SupplyControl UUPS admin",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "upgrade-only",
+        "deploymentRefs": [
+          "ink:0x142cdc44890978b506e745bb3bd11607b7f7faef"
+        ],
+        "canRaiseCap": false,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 64650417,
+        "sources": [
+          {
+            "label": "PYUSD token on Ink",
+            "url": "https://explorer.inkonchain.com/token/0x142cdc44890978b506e745bb3bd11607b7f7faef"
+          },
+          {
+            "label": "PYUSD Ink SupplyControl",
+            "url": "https://explorer.inkonchain.com/address/0xd4704b3f25b929a3d1f4b1721955e049719feb60"
+          },
+          {
+            "label": "PYUSD administrator EOA",
+            "url": "https://explorer.inkonchain.com/address/0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+          }
+        ],
+        "evidence": "At Ink block 64650417, the token (implementation 0x866fd6af34bc7c9fb77eedd90bcfe9eed1088591) and SupplyControl (implementation 0xcbb2ee2c5592959f6a3a4a60f3948ff100c65468) were UUPS proxies with an empty ERC-1967 admin slot. Their upgrade right belongs to DEFAULT_ADMIN_ROLE, held by this EOA without an upgrade delay: a simulated upgrade passed for it and failed for another address."
       }
     ],
     "economicCapSemantics": "unbounded",

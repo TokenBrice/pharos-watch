@@ -94,6 +94,8 @@ export interface V9ProductionScoreInput {
     applicable: boolean;
     score: number | null;
     activeDepegBps: number | null;
+    /** Last trusted price behind a depeg penalty kept without a newer one. */
+    depegPenaltyKeptSinceSec?: number;
     reasons: readonly V9PillarReason[];
   };
   trackRecordMonths: number | null;

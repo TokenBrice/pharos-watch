@@ -42,6 +42,8 @@ export const V9_CONTAGION_BUNDLED_PREFIXES: readonly string[] = [
   "shared/lib/evm-rpc-capabilities.ts",
   "shared/lib/exit-route-",
   "shared/lib/fnv1a.ts",
+  "shared/lib/format.ts",
+  "shared/lib/relative-time.ts",
   "shared/lib/live-reserve-",
   "shared/lib/math.ts",
   "shared/lib/measured-execution-deployment-policies.ts",

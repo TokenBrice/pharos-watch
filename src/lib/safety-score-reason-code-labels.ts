@@ -56,7 +56,7 @@ const REASON_CODE_LABELS = {
   "missing-oracle-profile": "Oracle setup not documented",
   "missing-parent-score": "Parent asset has no score",
   "missing-peg-input": "Peg reference data missing",
-  "peg-price-unavailable-adverse-history": "No usable price, and the peg record is adverse",
+  "peg-price-unavailable-adverse-history": "No trusted price, and the peg record is adverse",
   "peg-supply-floor-withheld": "Peg deviation withheld below the $1M supply floor",
   "missing-pillar": "A scoring pillar has no inputs",
   "missing-access-review": "Transfer and freeze powers not reviewed",

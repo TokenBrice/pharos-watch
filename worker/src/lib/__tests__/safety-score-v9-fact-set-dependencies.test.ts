@@ -894,8 +894,11 @@ describe("Safety Score v9 extension admission quarantine", { timeout: V9_EVALUAT
   it("matches monolithic cards across chunk boundaries on a multi-hop wrapper chain", async () => {
     const fixed = normalizeSafetyScoreV9CompilerInput(createNativeSafetyScoreV9CohortInput(["dai-makerdao", "xdai-gnosis", "sdai-gnosis", "bread-bread-coop"], FULL_REGISTRY_CLOCK_SEC + 960));
     const mono = buildSafetyScoreV9Candidate({ fixedInput: fixed, publishedAtSec: fixed.clockSec });
-    const { chunkCount, assembled } = await runV9ChunkedCandidateInMemory(fixed, 1);
+    const weakExit = { score: 27, payoutKeys: ["usdc-circle"], sourceGenerationId: "dex:1" };
+    const { chunkCount, assembled } = await runV9ChunkedCandidateInMemory(fixed, 1, [["dai-makerdao", weakExit]]);
     expect(chunkCount).toBe(4);
     expect(assembled?.candidate.cards).toEqual(mono.candidate.cards);
+    // The assembler frees the chunk summaries, so the state a later run holds must be read before that.
+    expect(assembled?.verifiedEmptyExitBaselineOptions.weakExitStateByAssetId).toEqual({ "dai-makerdao": weakExit });
   });
 });

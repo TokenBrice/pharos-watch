@@ -219,18 +219,19 @@ async function buildDexLiquidityScoringStageState(
 ): Promise<{
   scoringSourceState: DexLiquidityScoringSourceState;
   poolState: DexLiquidityPoolState;
-  sourceCommitPlan: { updates: PendingDexSourcePaginationUpdate[]; registryWriteback: "durable" | "failed" };
+  cursorUpdates: PendingDexSourcePaginationUpdate[];
 }> {
   const sourceStartedAtMs = Date.now();
   const sourceState = await loadDexLiquiditySourceState(ctx);
   const poolsStartedAtMs = Date.now();
   if (ctx.phaseTimingsMs) ctx.phaseTimingsMs.sourceLoading = poolsStartedAtMs - sourceStartedAtMs;
-  const { poolState, registryWriteback } = await buildDexLiquidityPoolState(ctx, sourceState);
+  const { poolState, registryWriteback, probePositionUpdates } = await buildDexLiquidityPoolState(ctx, sourceState);
   if (ctx.phaseTimingsMs) ctx.phaseTimingsMs.poolConstruction = Date.now() - poolsStartedAtMs;
   return {
     scoringSourceState: buildDexLiquidityScoringSourceState(sourceState),
     poolState,
-    sourceCommitPlan: { updates: sourceState.pendingPaginationUpdates, registryWriteback },
+    // Probe positions rest on this stage's own targets, not on registry memory.
+    cursorUpdates: [...(registryWriteback === "durable" ? sourceState.pendingPaginationUpdates : []), ...probePositionUpdates],
   };
 }
 
@@ -269,7 +270,7 @@ export async function stageDexLiquidityScoring(
     fallbackCounters,
     phaseTimingsMs,
   };
-  const { scoringSourceState, poolState, sourceCommitPlan } = await buildDexLiquidityScoringStageState(ctx);
+  const { scoringSourceState, poolState, cursorUpdates } = await buildDexLiquidityScoringStageState(ctx);
   const itemCount = poolState.metrics.size;
   const persistenceStartedAtMs = Date.now();
   const stored = await persistDexLiquidityScoringStage(
@@ -290,9 +291,7 @@ export async function stageDexLiquidityScoring(
   );
   phaseTimingsMs.stagePersistence = Date.now() - persistenceStartedAtMs;
   throwIfAborted(signal);
-  const cursorPersistence = await acknowledgeDexSourcePagination(
-    db, sourceCommitPlan.registryWriteback === "durable" ? sourceCommitPlan.updates : [],
-  );
+  const cursorPersistence = await acknowledgeDexSourcePagination(db, cursorUpdates);
   const targetEnrichment = boundTelemetryEntries(poolState.targetEnrichment ?? [], 64, 8_192);
   const qualityReasons = getDexLiquiditySourceQualityReasons(scoringSourceState);
   const degradedReason = cursorPersistence.failures.length > 0
@@ -920,7 +919,11 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
 async function buildDexLiquidityPoolState(
   ctx: DexLiquidityRunContext,
   sourceState: DexLiquiditySourceState,
-): Promise<{ poolState: DexLiquidityPoolState; registryWriteback: "durable" | "failed" }> {
+): Promise<{
+  poolState: DexLiquidityPoolState;
+  registryWriteback: "durable" | "failed";
+  probePositionUpdates: PendingDexSourcePaginationUpdate[];
+}> {
   await ctx.reportDexProgress("pool-processing", {
     message: "Merging primary, staged, direct, and fallback pools", providerFamily: "dex-liquidity",
     total: sourceState.primaryPoolCounts.rawPoolCount + sourceState.directApiPoolCounts.rawPoolCount,
@@ -1099,6 +1102,7 @@ async function buildDexLiquidityPoolState(
   // bounded pair peaks at two, below the four-connection reservation.
   const [quoterResult, v4Result] = await Promise.allSettled([
     enrichQuoterV2ExecutionTargets({
+      db: ctx.db,
       metrics,
       chainAddressToId: sourceState.lookups.chainAddressToId,
       stablecoinPriceById: sourceState.stablecoinPriceById,
@@ -1260,7 +1264,7 @@ async function buildDexLiquidityPoolState(
     stagedWritebackSkippedUntrustedIds: stagedWriteback.skippedUntrustedIds,
     directApiIntegration,
   };
-  return { poolState, registryWriteback };
+  return { poolState, registryWriteback, probePositionUpdates: quoterEnrichment.positionUpdates };
 }
 
 async function scoreDexLiquidityPoolState(

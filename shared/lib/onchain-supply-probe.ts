@@ -35,8 +35,11 @@ export interface CuratedOnchainSupplyContractConfig {
   excludedHolders?: readonly string[];
   /** Their deposits in an EVM contract that keeps its own books, read as `selector(holder)` in token units at the same block. */
   excludedDeposits?: readonly { contract: string; selector: string; holder: string }[];
-  /** Mints to and burns from this leg's `excludedHolders` also leave Mint/Burn flows. Needs its own owner ruling. */
-  excludesHolderFlows?: true;
+  /**
+   * More issuer or protocol wallets, reviewed like `excludedHolders`, through which that stock is minted or burned.
+   * Their mints and burns leave Mint/Burn flows, as those of `excludedHolders` do; their balance stays counted.
+   */
+  flowOnlyHolders?: readonly string[];
   /**
    * Some reviewed native deployments are live with zero supply. Keep this
    * opt-in so ordinary aggregate paths still fail closed on empty reads.
@@ -444,6 +447,8 @@ interface ReviewedOnchainSupplyPlan {
    * Enable only after each leg's routed endpoints have been proven pin-capable.
    */
   requireStateClock?: boolean;
+  /** Longest time all legs together may take; past it the plan is unreadable and the last supply is carried. */
+  readBudgetSec?: number;
   /**
    * Every leg is a separate ERC-4626 vault with its own share price, and the asset price quotes the
    * first leg's vault. Each leg is valued by its own convertToAssets rate, read at its pinned block.
@@ -452,14 +457,120 @@ interface ReviewedOnchainSupplyPlan {
   shareRates?: "erc4626";
 }
 
-/**
- * Off until the 2,122 stored days of xDAI are repaired (#2813): they follow wrapped WXDAI, so switching the
- * live figure alone would leave a false step in the chart. Turn on together with its perimeter entry.
- */
-const XDAI_NATIVE_SUPPLY_ENABLED: boolean = false;
-
 /** Ripio's minting and distribution wallets, which DefiLlama reports as unreleased. */
 const RIPIO_UNRELEASED_WALLETS = ["0xb6c9e6451a4b4f65249f60de4fd12da1088a2807", "0x7e3022272b9d6386eb36569c8e5b7a2457d48d5c"];
+
+/** Agora's key account for AUSD it holds back, the same address on six chains. */
+const AGORA_RESERVE_WALLET = "0x080f646713bce0da8c08770d407818de47639cf5";
+
+/**
+ * Every address that QiDao names in its supply list of 2026-08-10 or on its address page, on any chain, except the zero
+ * address, whose balance is not in the supply. Two peg modules that neither names are added:
+ * 0x4a00e5dea744b71f866c40a00e7190651c89bb0a (Polygon) and 0xa57fc9fdb45756086ef20b2d9a037841617b4241 (Ethereum).
+ * Balances are summed, so no address may repeat.
+ */
+const QIDAO_WALLETS = [
+  "0x0000000000000000000000000000000000000001", "0x000000000000000000000000000000000000dead", "0x00000000000000000000045261d4ee77acdb3286",
+  "0x0123456789012345678901234567890123456789", "0x014a177e9642d1b4e970418f894985dc1b85657f", "0x0470cd31c8fcc42671465880ba81d631f0b76c1d",
+  "0x05770332d4410b6d7f07fd497e4c00f8f7bfb74a", "0x062016cd29fabb26c52bab646878987fc9b0bc55", "0x0b7b227911ea1e5a16baa9df9b8403bbe6a47781",
+  "0x0d5fe1c9dd2b77c084d81e770c4351f9a48facf4", "0x0fdccdaa0ac8a9c9327c161591e96df6823b6ce0", "0x1066b8fc999c1ee94241344818486d5f944331a0",
+  "0x10dcbee8afa39a847707e16aea5eb34c6b01aba9", "0x1111111111111111111111111111111111111111", "0x11606d99ad8aac49e033b14c89552f585028ba7d",
+  "0x11826d20b6a16a22450978642404da95b4640123", "0x11a33631a5b5349af3f165d2b7901a4d67e561ad", "0x1234567890123456789012345678901234567890",
+  "0x12fcb286d664f37981a42cbace92eaf28d1da94f", "0x13a7fe3ab741ea6301db8b164290be711f546a73", "0x167a00e03b96627f568b42fc9f97394ecf9ad7b4",
+  "0x169d47043cc0c94c39fa327941c56cb0344dc508", "0x178f1c95c85fe7221c7a6a3d6f12b7da3253eeae", "0x19286b2786b0abd65334cc054f5763b95fd39022",
+  "0x19cb63ccbfac2f28b1fd79923f6adfc096e6ebb4", "0x1b32a81f514578d42767f262ce89b89aca1a996a", "0x1bffabc6dfcafb4177046db6686e3f135e8bc732",
+  "0x1d8a6b7941ef1349c1b5e378783cd56b001ecfbc", "0x1dcc1f864a4bd0b8f4ad33594b758b68e9fa872c", "0x1f0aa72b980d65518e88841ba1da075bd43fa933",
+  "0x1f8f7a1d38e41eaf0ed916def29bdd13f2a3f11a", "0x20265d77e0f5a7e86fdb013e408c4adf11289355", "0x20658fdabd4c79f1b3666e5bccaef78b5059b109",
+  "0x2222222222222222222222222222222222222222", "0x22965e296d9a0cd0e917d6d70ef2573009f8a1bb", "0x22f39d6535df5767f8f57fee3b2f941410773ec4",
+  "0x232627f88a84a657b8a009ac17ffa226a34c9a87", "0x25864a712c80d33ba1ad7c23cffa18b46f2fc00c", "0x267bdd1c19c932ce03c7a62bbe5b95375f9160a6",
+  "0x297e8c195e6907ab43209000ce4793b8dd9ac020", "0x29cdcd559d41e393138fea80856f4a48cebc277b", "0x2acd702f7d35d3d2915663d7f7cbdf2863ec6e79",
+  "0x2ae35c8e3d4bd57e8898ff7cd2bbff87166ef8cb", "0x2bec9d381e1081185f4f27bd0b9dd90a5b08826b", "0x2c78f1b70ccf63cdee49f9233e9faa99d43aa07e",
+  "0x2dea91e68fdc5693b63924c5fee0a28cfb78a801", "0x2f5cedaff534cc816ed6f551eb2b73d6f1daa440", "0x305f113ff78255d4f8524c8f50c7300b91b10f6a",
+  "0x306558d079e260bfe32e8c6641688ef77dd024af", "0x3182e6856c3b59c39114416075770ec9dc9ff436", "0x32b00a62328881f72f68cbe28675be515a2f627a",
+  "0x3333333333333333333333333333333333333333", "0x34fa22892256216a659d4f635354250b4d771458", "0x3508a8bcb376b75dbacf25e92bb015b82c913a56",
+  "0x3609a304c6a41d87e895b9c1fd18c02ba989ba90", "0x37131aedd3da288467b6ebe9a77c523a700e6ca1", "0x3756465c5b1c1c4cee473880c9726e20875284f1",
+  "0x37820f50a4c541238794e4705dc44f7f4ea5d388", "0x3a82f4da24f93a32dc3c2a28cfa9d6e63ec28531", "0x3b55e45fd6bd7d4724f5c47e0d1bcaedd059263e",
+  "0x3b79a28264fc52c7b4cea90558aa0b162f7faf57", "0x3bcbac61456c9c9582132d1493a00e318ea9c122", "0x3c82a9514327a93928108e9f00d89877f4beb6e3",
+  "0x3cf6a36876bdecadeab420aff93171439abf9ca2", "0x3ea1f65cf49297ea6d265291a2b09d0f2ae649d6", "0x3f56e0c36d275367b8c502090edf38289b3dea0d",
+  "0x3f6cf10e85e9c0630856599fab8d8bfcd9c0e7d4", "0x3fd939b017b31eaadf9ae50c7ff7fa5c0661d47c", "0x3feacf904b152b1880bde8bf04ac9eb636fee4d8",
+  "0x4158bc0ced1d4d81e4a4346788cdf8b0d7b4b50c", "0x461006633fed1c0b73adb647aa444c4237a2913b", "0x46469f995a5cb60708200c25ead3cf1667ed36d6",
+  "0x478f685666c2b829b2e558f832d03bcfc7c9b416", "0x480798fac621add14113ecc82638305c260ceaf1", "0x491e3a7cda79af2bba5de48c58445644821d14de",
+  "0x4a00e5dea744b71f866c40a00e7190651c89bb0a", "0x4a0474e3262d4db3306cea4f207b5d66ec8e0aa9", "0x4b641f607570b9053035780615f5b56a91f38f90",
+  "0x4b7509ce029656341d0b59d387d9b5312e41615a", "0x4c8dfb55d08bd030814cb6fe774420f3c01a5edb", "0x4ce4c542d96ce1872fea4fa3fbb2e7ae31862bad",
+  "0x4d4872fe2d6b8a6297e77510ffee4ee7c4b274bc", "0x4f5af8bc14812fe5e4c7253ebf5335481e3a9e80", "0x4fc050d75dba5bf2d6ebd3667ffec731a45b1f35",
+  "0x501e3d716a72e11e1e22edcf0365556b357da0c9", "0x506533b9c16ee2472a6bf37cc320ae45a0a24f11", "0x50af456e922e89d9e9347f1a7edc7d96dbd25b95",
+  "0x5313fe843897934cf3939da37de70ac6233fb0ae", "0x5563cc1ee23c4b17c861418cff16641d46e12436", "0x559b7bfc48a5274754b08819f75c5f27af53d53b",
+  "0x571f42886c31f9b769ad243e81d06d0d144be7b4", "0x5773e8953cf60f495eb3c2db45dd753b5c4b7473", "0x578375c3af7d61586c2c3a7ba87d2eed640efa40",
+  "0x579de28071ebdc6d7384fa8a223747202b0c6817", "0x57cbf36788113237d64e46f25a88855c3dff1691", "0x580d0b0ed579c22635ade9c91bb7a1f0755f9c85",
+  "0x594f17028522bf85e830b689973682967e0dbcbc", "0x5a03716bd1f338d7849f5c9581ad5015ce0020b0", "0x5c49b268c9841aff1cc3b0a418ff5c3442ee3f3b",
+  "0x5db6617ddf077d76cfd9d7fc0fa91aaabc3da683", "0x6062e92599a77e62e0cc9749261eb2eac3abd44f", "0x60d133c666919b54a3254e0d3f14332cb783b733",
+  "0x61167073e31b1dad85a3e531211c7b8f1e5cae72", "0x615b25500403eb688be49221b303084d9cf0e5b4", "0x61ba1ad7626578653c1cd51c57e19535106e649c",
+  "0x649aa6e6b6194250c077df4fb37c23ee6c098513", "0x654a31ba7d714cfcab19b17d0066171c1a292349", "0x657240bfbfe9e2087a0c09e54e029dfef42ba54f",
+  "0x65e66a61d0a8f1e686c2d6083ad611a10d84d97a", "0x665a0174ad4b846393ee869b53a5895a08e34a6d", "0x6666666666666666666666666666666666666666",
+  "0x67411793c5dcf9abc5a8d113ddd0e596cd5ba3e7", "0x679016b3f8e98673f85c6f72567f22b58aa15a54", "0x682e473fca490b0adfa7efe94083c1e63f28f034",
+  "0x6872298e80713f77b603eec3c8b9e25075bedb49", "0x6a2c0ba86ec09d2c1265eebda4d4bf6017d2f225", "0x6b7a87899490ece95443e979ca9485cbe7e71522",
+  "0x6c2297c3fe015b9c20a0184c859afad3929c72b4", "0x6c56271c688f16f50974ea0b79d80936af374ae1", "0x6d01fbf0f5d085209aeefab3ab8e31298183453a",
+  "0x6d6029557a06961acc5f81e1fff5a474c54e32fd", "0x6ffcd0a428bde1ece553e326b9569a15b18be76c", "0x701a1824e5574b0b6b1c8da808b184a7ab7a2867",
+  "0x7068ea5255cb05931efa8026bd04b18f3deb8b0b", "0x7198ff382b5798dab7dc72a23c1fec9dc091893b", "0x7333fd58d8d73a8e5fc1a16c8037ada4f580fa2b",
+  "0x73a755378788a4542a780002a75a7bae7f558730", "0x759d0e8623c5028ed4d447db25bbe789fd07a43d", "0x75c7b52899b435ea81e118b429481b0ecbc0104d",
+  "0x75d4ab6843593c111eeb02ff07055009c836a1ef", "0x79afad49e968e7bea7a23933e294a94e33e60158", "0x7a4ddc19530db345f05ffe75b3086b04d3b1d99c",
+  "0x7a802aab2185480dfe16d936462fd3becceecb00", "0x7ae52477783c4e3e5c1476bbb29a8d029c920676", "0x7b1dbf6dec8d03202fc96524463d9847f7ecb3b9",
+  "0x7cbf49e4214c7200af986bc4aacf7bc79dd9c19a", "0x7d36999a69f2b99bf3fb98866cbbe47af43696c8", "0x7d75f83f0abe2ece0b9daf41cceddf38cb66146b",
+  "0x7dda5e1a389e0c1892caf55940f5fce6588a9ae0", "0x7efb260662a6fa95c1ce1092c53ca23733202798", "0x7f9dd991e8fd0cbb52cb8eb35dd35c474a9a7a70",
+  "0x806c0287f0e7124567c35d9a2a20b79c94179313", "0x82e90eb7034c1df646bd06afb9e67281aab5ed28", "0x83d41737d086033a9c3ace2f1ad9350d7d91cf02",
+  "0x84eb747f40a13ec56f07e5ee2f36aaddb24e0cbd", "0x8549ba7f483afb13b8321830d6f07f30f0a2f1de", "0x86f78d3cbca0636817ad9e27a44996c738ec4932",
+  "0x8736f92646b2542b3e5f3c63590ca7fe313e283b", "0x87a1b336872b710f38c3d99d23624653b2f75088", "0x87ee36f780ae843a78d5735867bc1c13792b7b11",
+  "0x88960e693ce3bd88e8b46450097ab9ec25b6cd4c", "0x88d84a85a87ed12b8f098e8953b322ff789fcd1a", "0x8ab01c5ee3422099156ab151eecb83c095626599",
+  "0x8befba32e3f1b69b53cf72d3114afb1ce1871878", "0x8c45969ad19d297c9b85763e90d0344c6e2ac9d1", "0x8d6cebd76f18e1558d4db88138e2defb3909fad6",
+  "0x8e5e4d08485673770ab372c05f95081be0636fa2", "0x8fc068436e798997c29b767ef559a8ba51e253fb", "0x9250ef6a6b3b9910ee6ce73bfa83cdcb3e5f989a",
+  "0x926b92b15385981416a5e0dcb4f8b31733d598cf", "0x93592880a2be33a0f15b543dbcd77522d344288a", "0x9414e766e8b59473599b9968aaf52cdcd07f59a9",
+  "0x947d711c25220d8301c087b25ba111fe8cbf6672", "0x950eceee9e7d7366a24fc9d2ed4c0c37d17a0fa9", "0x954ac12c339c60eafbb32213b15af3f7c7a0dec2",
+  "0x95dd59343a893637be1c3228060ee6afbf6f0730", "0x96c8f7d6ea190df5c5ef2ebab6ecd2a86262b810", "0x97142b22417a1c2302abda20b4d00754c6699044",
+  "0x97451025de0beef64c1a454bcf995de6fb8e0f2a", "0x97d811a7eb99ef4cb027ad59800ce27e68ee1109", "0x981447aa21ed8bba120d12fdcd03f6b1207accfa",
+  "0x98b5f32dd9670191568b661a3e847ed764943875", "0x98eb27e5f24fb83b7d129d789665b08c258b4ccf", "0x98f62d5b6bdb0d4b4c20dc5c881b72a228dc563f",
+  "0x99415856b37be9e75c0153615c7954f9ddb97a6e", "0x9a05b116b56304f5f4b3f1d5da4641bffffae6ab", "0x9a8cf02f3e56c664ce75e395d0e4f3dc3dafe138",
+  "0x9ba01b1279b1f7152b42aca69faf756029a9abde", "0x9cef9a0b1be0d289ac9f4a98ff317c33eaa84eb8", "0x9d3c8a651e48e4d89ca5d1553035a4be3c17cfe6",
+  "0x9e6e3e8161fffb31a6030e56a3e024842567154f", "0x9f4e3d01c634441f284beb92bbaeeb76133bbb28", "0xa05f9bf8aefe56c04b0a883694883301fb144023",
+  "0xa21ba44e057076b8c695aee7903225e2f588fb81", "0xa3b0a659f2147d77a443f70d96b3cc95e7a26390", "0xa3fa99a148fa48d14ed51d610c367c61876997f1",
+  "0xa4742a65f24291aa421497221aaf64c70b098d98", "0xa478e708a27853848c6bc979668fe6225fee46fa", "0xa56f9a54880afbc30cf29bb66d2d9adcdcaeadd6",
+  "0xa57fc9fdb45756086ef20b2d9a037841617b4241", "0xa79a51f70456047b29f674f593469d656eb9acc7", "0xa864956ff961ce62c266a8563b46577d3573372e",
+  "0xa8f1af37779a8a3a3b1410a547fa92b57574fbf5", "0xa9122dacf3fccf1aae6b8ddd1f75b6267e5cbbb8", "0xaa19d0e397c964a35e6e80262c692dbfc9c23451",
+  "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "0xaab1688899a833d0b6e0226afcd9a4c1128a5a77", "0xab91c51b55f7dd7b34f2fd7217506fd5b632b2b9",
+  "0xab9c4ca8c30c0a703aa7f134b74005a5277ec7f1", "0xad95a5fe898679b927c266eb2edfabc7fe268c27", "0xae09281c842ebfdb2e606f32bd5048183652b4d8",
+  "0xb06bb69208855d4390a9ae57e5808fff3ecaa1cd", "0xb1a8d1d6dc07ca0e1e78a0004aa0bb034fa73d60", "0xb1f28350539b06d5a35d016908eef0424bd13c4b",
+  "0xb237f4264938f0903f5ec120bb1aa4bee3562fff", "0xb2b7302872cd2dd1d5fb36245c0e6584862178df", "0xb3911259f435b28ec072e4ff6ff5a2c604fea0fb",
+  "0xb5b31e6a13ae856bc30b3c76b16edad9f432b54f", "0xb7903ce468a84ce1b5b0427a81b79fec6ece544b", "0xb7f5f034a973e30bbfeecbbbe8960aa0d1f63894",
+  "0xb84df10966a5d7e1ab46d9276f55d57bd336afc7", "0xb89c1b3d9f335b9d8bb16016f3d60160ae71041f", "0xb9c8f0d3254007ee4b98970b94544e473cd610ec",
+  "0xba6273a78a23169e01317bd0f6338547f869e8df", "0xbbafbbac874902feba802f7969840b0160226bbb", "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "0xbbbd1bbb4f9b936c3604906d7592a644071de884", "0xbbbe9837120ab7ba7c2660b399da27dfb7188542", "0xbc37e88a61bd31a5c5fc42ec09ad481f8a5f741a",
+  "0xbdef6dad6841aa60caf462baaee0aa912eef817a", "0xbe56bff41ad57971dedfba69f88b1d085e349d47", "0xbf0ff8ac03f3e0dd7d8faa9b571eba999a854146",
+  "0xbf1aea8670d2528e08334083616dd9c5f3b087ae", "0xc09c73f7b32573d178138e76c0e286ba21085c20", "0xc1a2d967dfaa6a10f3461bc21864c23c1dd51eea",
+  "0xc1c7ef18abc94013f6c58c6cdf9e829a48075b4e", "0xc3dad90c3211435743fee16c2bb8ea7bc0b5ed67", "0xc412ecccaa35621cfcbada4ce203e3ef78c4114a",
+  "0xc63c477465a792537d291adb32ed15c0095e106b", "0xc765d6b7ea9d4b9ccd8cbadbb0e4726d68e195e4", "0xc76a3cbefe490ae4450b2fcc2c38666aa99f7aa0",
+  "0xc85c1ce70c4bf751a73793d735e9d0209152f13d", "0xc88c8ada95d92c149377aa660837460775dcc6d9", "0xc8a3e6f64f3a73f5b53dbf4e20c8a2847161f7ae",
+  "0xc931f61b1534eb21d8c11b24f3f5ab2471d4ab50", "0xc96ea79a32ec5b74a25b15bb331a03bcff424d6d", "0xc9baa8cfdde8e328787e29b4b078abf2dadc2055",
+  "0xc9d3750d3ccb25835799087a34bf9ed9cad854d8", "0xca3eb45fb186ed4e75b9b22a514ff1d4abadd123", "0xca8a932e5aa63961d975afa005d34ef73c59bb45",
+  "0xcc03032fbf096f14a2de8809c79d8b584151212b", "0xcc61ee649a95f2e2f0830838681f839bdb7cb823", "0xcdc0482831bac3d4c6ce5be18edec75ff052c42c",
+  "0xd1a6f422ceff5a39b764e340fd1bcd46c0744f83", "0xd2fe44055b5c874fee029119f70336447c8e8827", "0xd371281896f2f5f7a2c65f49d23a2b6ecfd594f3",
+  "0xd3fdcb837dafdb7c9c3ebd48fe22a53f6dd3d7d7", "0xd6488d586e8fcd53220e4804d767f19f5c846086", "0xd939c268c49c442f037e968f045ba02f499562d4",
+  "0xdb09908b82499cadb9e6108444d5042f81569bd9", "0xdc6b30aee17c967788d1e04bc466b969f5726d7a", "0xdcc1c692110e0e53bd57d5b2234867e9c5b98158",
+  "0xdd2730d4a2dfd43c8012838cfcce373ffc6a5595", "0xddffa202e803420803f158fa7f9a2a66f9453bc6", "0xdead000000000000000042069420694206942069",
+  "0xdefff862c76c6f9c7164b44f860fae64c2a92af5", "0xdfa46478f9e5ea86d57387849598dbfb2e964b02", "0xe0391088854da83822849231c5381a6c5ad98cfd",
+  "0xe222fbe074a436145b255442d919e4e3a6c6a480", "0xe2bd6193b9dc233c69f95ef6cbef07bb25a16834", "0xe43d58b8e376650440ff8b249226b1d8c95c3a83",
+  "0xe47ca047cb7e6a9ade9405ca68077d63424f34ec", "0xe5996a2cb60ea57f03bf332b5adc517035d8d094", "0xe6c23289ba5a9f0ef31b8eb36241d5c800889b7b",
+  "0xe7748203ec71eebb207700da94a3f829bf0632f7", "0xe816f03e31a75cabe64861064a6219ebe62c613d", "0xe892526cfeb5adb6cb3e5215be39f9d09ecd7926",
+  "0xe8b5601b32b847fe0371246db143d6fabf8ead21", "0xe9d954a9a6a1a61bc1120970f84cdd76562c4a0c", "0xea4040b21cb68afb94889cb60834b13427cfc4eb",
+  "0xecb58d7fe61765c6a4ca577c6b3013f543eb2fea", "0xecbd32bd581e241739be1763dfe7a8ffcc844ae1", "0xecd02b92160e28a616e0daed07c34792f7d7bc5e",
+  "0xed8a2759b0f8ea0f33225c86cb726fa9c6e030a4", "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", "0xf05f0e8760ce9a32df05549309ebef7ddb2190fe",
+  "0xf086dedf6a89e7b16145b03a6cb0c0a9979f1433", "0xf0f5f7c21d181b7a1f9aa36ed46db3e620eda385", "0xf1104493ec315af2cb52f0c19605443334928d38",
+  "0xf1da2623e31be26d8faea038c3046d142341cf20", "0xf2833f5e72207d1da1eee7f8395fb5f49895bbb4", "0xf32e759d5f1c63ed62042497d3a50f044ee0982b",
+  "0xf34e271312e41bbd7c451b76af2af8339d6f16ed", "0xf390830df829cf22c53c8840554b98eafc5dcbc2", "0xf3b001d64c656e30a62fbaaca003b1336b4ce12a",
+  "0xf44fb887334fa17d2c5c0f970b5d320ab53ed557", "0xf4fa968578723580935a00d1e12fe96bc6401947", "0xf5c2b1b92456fe1b1208c63d8ea040d464f74a72",
+  "0xf6906b1cf79ab14c79ddc7d763c1a517cf9968a5", "0xf8ac186555cbd5104c0e8c5bacf8bb779a3869f5", "0xf9ce2522027bd40d3b1aee4abe969831fe3beaf5",
+  "0xfa19c1d104f4aefb8d5564f02b3adca1b515da58", "0xfa85a4cf8bebcd65d0bf45bc5cd8c4c865306be3", "0xfb2019dfd635a03cfff624d210aee6af2b00fc2c",
+  "0xfb98b335551a418cd0737375a2ea0ded62ea213b", "0xff2c44fb819757225a176e825255a01b3b8bb051", "0xff34fdcf12174293a518e585807c9b60decf5843",
+  "0xff9dd10e052ab9323d59990bb00d778ae94cf2cf", "0xffffffffffffffffffffffffffffffffffffffff",
+];
 
 /** Reviewed deployment stock, accounting and supply preference, owned together per asset. */
 export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnchainSupplyPlan>> = {
@@ -768,7 +879,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
         "0x5c9d6e4573fdc5262d1f398911ca59d7e7d9886e",
         "0x603921f83443dff470410eca896c43626debc090",
         "0xd1de3f9cd4ae2f23da941a67ca4c739f8dd9af33",
-      ] },
+      ], flowOnlyHolders: ["0x82ed3fc9d93112124b04b6c7b35394a5aba8af39"] },
       { chain: "optimism", excludedHolders: ["0xe01df4ac1e1e57266900e62c37f12c986495a618"] },
       { chain: "base", excludedHolders: ["0xe01df4ac1e1e57266900e62c37f12c986495a618", "0x3132d5bae89d248deda77aba04a43255ef188264"] },
       supplyProbeChain("plasma", { excludedHolders: ["0xe01df4ac1e1e57266900e62c37f12c986495a618"] }),
@@ -797,6 +908,83 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     ],
     canonicalSupplyChain: "ethereum",
     escrowResidual: { escrowAddress: "0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd", unattributedChainLabel: "M unattributed bridge escrow" },
+  },
+  // Reviewed 2026-12-25 (DEC-20261224-1, #2813): Agora issues AUSD on each chain itself and holds part of it back. Its own
+  // feed gives total and circulating AUSD per chain and names no wallet. Where AUSD is read, these wallets explain it to the
+  // last digit on Ethereum, Monad, Polygon, Arbitrum, Katana and Solana, and within 0.003 on Avalanche: key account 0x080f...9cf5,
+  // one Solana account, and four AUSD/USDC pairs from Agora's own factory
+  // 0x8468587af422ad440f58a57e955eca6a970b5375. The pairs give depositors no shares, and only Agora's roles can empty
+  // them. 0x4a4593c5d963473a95f0762bd6df4571542af651 has 5,933,927.55 AUSD on five chains and no known owner; Agora
+  // counts it as circulating, and so does this plan. The flow-only wallet burns for Agora: apart from test
+  // amounts it got 134.4M from the Ethereum pair and 5.0M from one account (DEC-20261225-2). Three chains are not read,
+  // 162,633 (0.2%) of the 92,312,759 Agora reports, which DEC-20261225-1 accepts: Sui (105,995.65) needs a holder
+  // exclusion its reader does not have, Injective (55,762.62) has no reader and CORE (875) is not in CHAIN_META, so no
+  // catalog row can be listed below for it. AUSD0 on Plasma (1.5) is a third-party copy, locked in
+  // 0x38b8b7ca28e672018a299b20565aca8cf200c844 on Ethereum, so its row comes out of the Ethereum row and the total
+  // stays. Keep it measured: one copy without a share leaves AUSD's whole LayerZero exposure unpriced.
+  // https://api.agora.finance/v0/metrics
+  // https://github.com/agora-finance/stable-swap-examples
+  "ausd-agora": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "ethereum", excludedHolders: [AGORA_RESERVE_WALLET, "0xa19d9d64ece53a3a85e2c30725d31d09bec157a9"],
+        flowOnlyHolders: ["0xf3c1cc8eef9f4a38cd7a8de03c51ea2cf09ed0b0"] },
+      ...[
+        supplyProbeChain("monad", { excludedHolders: [AGORA_RESERVE_WALLET, "0xf33286e3222d1c829daceac48c0ec651f6452470"] }),
+        { chain: "immutable-zkevm", rpcUrl: "https://rpc.immutable.com", fallbackRpcUrl: "https://immutable.gateway.tenderly.co" },
+        supplyProbeChain("mantle"),
+        { chain: "polygon", excludedHolders: [AGORA_RESERVE_WALLET, "0x1e0d1a788de8446aa17aa2f59927bf0b4d11c243"] },
+        { chain: "avalanche", excludedHolders: [AGORA_RESERVE_WALLET, "0x12a0d0f4ea75a01c69ed6bfd20aa7d1ef1550458"] },
+        { chain: "solana", excludedTokenAccounts: ["8TPqC5mkCQBz21aM2jEyW5nHAwEYsfos4hmGrisPzzrt"] },
+        supplyProbeChain("katana", { excludedHolders: [AGORA_RESERVE_WALLET] }),
+        { chain: "base" },
+        { chain: "arbitrum", excludedHolders: [AGORA_RESERVE_WALLET] },
+        { chain: "bsc" },
+        supplyProbeChain("plume", { allowZeroSupply: true }),
+        supplyProbeChain("fraxtal", { allowZeroSupply: true }),
+      ].map((leg) => ({ ...leg, addsToCanonical: true as const })),
+      supplyProbeChain("plasma", { allowZeroSupply: true }),
+    ],
+    canonicalSupplyChain: "ethereum",
+    unreadableDeployments: [
+      { chain: "sui", address: "0x2053d08c1e2bd02791056171aab0fd12bd7cd7efad2ab8f6b9c8902f14df2ff2::ausd::AUSD" },
+      { chain: "injective", address: "factory/inj1n636d9gzrqggdk66n2f97th0x8yuhfrtx520e7/ausd" },
+    ],
+  },
+  // Reviewed 2026-12-25 (DEC-20261225-2, #2813): QiDao mints MAI on each chain ahead of demand, so 395.8M of 403.6M at the
+  // pins do not circulate: 190.4M sit at burn addresses or in the MAI contracts themselves, the rest in vaults, peg modules,
+  // managers and bridge wallets. QIDAO_WALLETS is left out on every chain. Wallets without a known owner stay counted,
+  // 7,782,558 MAI in all. QiDao's list also names its wrapper for Axelar on Ethereum (2,763,273), so axlWMAI is not counted:
+  // of 2,620,210 read on nine chains, QiDao's own addresses hold all but 111,516, of which 100,000 are on Linea. Not read: Fantom, whose bridge is dead
+  // (851,261, DEC-20261224-8), Moonbeam, stopped on 2026-08-10 (44,047), and Polygon zkEVM, stopped on 2026-07-03
+  // (70,000, of which QiDao's own addresses hold all but 35). Cronos, Moonriver and Dogechain (10,860 in QiDao's list) are
+  // not in the catalog and not counted.
+  // https://docs.mai.finance/docs/functions/smart-contract-addresses
+  "mai-qidao": {
+    preferMcap: true,
+    requireStateClock: true,
+    readBudgetSec: 90,
+    aggregateContracts: [
+      { chain: "polygon" },
+      { chain: "ethereum" },
+      { chain: "optimism" },
+      { chain: "arbitrum" },
+      { chain: "base" },
+      { chain: "bsc" },
+      { chain: "avalanche" },
+      supplyProbeChain("metis"),
+      supplyProbeChain("kava"),
+      supplyProbeChain("linea"),
+      { chain: "gnosis" },
+      { chain: "celo" },
+      supplyProbeChain("fraxtal", { allowZeroSupply: true }),
+    ].map((leg) => ({ ...leg, excludedHolders: QIDAO_WALLETS })),
+    unreadableDeployments: [
+      { chain: "fantom", address: "0xfb98b335551a418cd0737375a2ea0ded62ea213b" },
+      { chain: "moonbeam", address: "0xdfa46478f9e5ea86d57387849598dbfb2e964b02" },
+      { chain: "polygon-zkevm", address: "0x615b25500403eb688be49221b303084d9cf0e5b4" },
+    ],
   },
   // Reviewed 2026-12-24 (DEC-20261224-1, #2813): 14,211,413.21 of 18,967,740.33 MUSD belong to Mezo itself.
   // Its bootstrap-loan contract 0x391ecc7ffefc48cff41d0f2bb36e38b82180b993, which TroveManager and
@@ -834,14 +1022,13 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // executes mints through MinterV0, but cannot mint the token itself (role 4). It owns that CCIP
   // pool and, at the same address, the pools on Base, BNB Chain and Monad. On Solana it is the
   // account of the Squads vault that can mint apxUSD there. Apyx also leaves its pool positions out
-  // of its own figure; no public list names them, so they stay counted. The Safe's own mints and burns on
-  // Ethereum, the only chain with flow tracking, do not count as flows either (DEC-20261224-3).
+  // of its own figure; no public list names them, so they stay counted.
   // Control record: shared/data/stablecoins/domains/mint-authority/apxusd-apyx.json
   "apxusd-apyx": {
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
-      { chain: "ethereum", excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"], excludesHolderFlows: true },
+      { chain: "ethereum", excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"] },
       { chain: "base", excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"] },
       { chain: "bsc", excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"] },
       supplyProbeChain("monad", { excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"] }),
@@ -1740,13 +1927,11 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // xDAI is the native coin of Gnosis Chain (DEC-20261224-1 item 13). Bridge mints less bridge burns were
   // 38,735,266.09 at block 49956010 on 2026-12-24 (four operators); WXDAI wraps 32,311,183.72 of them.
   // Another 33,283 xDAI sent to the zero address outside the bridge stay counted, as on the bridge's books.
-  ...(XDAI_NATIVE_SUPPLY_ENABLED ? {
-    "xdai-gnosis": {
-      preferMcap: true,
-      requireStateClock: true,
-      aggregateContracts: [{ chain: "gnosis", reader: "xdai-native" }],
-    },
-  } satisfies Record<string, ReviewedOnchainSupplyPlan> : {}),
+  "xdai-gnosis": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [{ chain: "gnosis", reader: "xdai-native" }],
+  },
   // PAXG is issuer-native on Ethereum, Solana, Base and Robinhood Chain. The Ethereum LayerZero
   // OFTWrapper 0xd09ede557ef195983c9544a5724046fbd6e8a3c6 is a burn/mint
   // SupplyController (approvalRequired false; balanceOf 0), so Ethereum

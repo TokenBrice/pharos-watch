@@ -643,26 +643,26 @@ describe("handleBackfillSupplyHistory", () => {
     const inserts = await runFixtureBackfill(db, fixtureId);
     expect(inserts[0].binds).toEqual([fixtureId, Math.floor(ts1 / 1000 / 86_400) * 86_400, 1_234_567, 1.0002, 1_234_567 / 1.0002, 1.0002, ts1 / 1000,
       JSON.stringify({ supplySource: "coingecko", supplyObservedAt: ts1 / 1000, supplyChainGuard: null }), ts1 / 1000]);
-    expect(inserts[1].binds[0]).toBe(fixtureId);
-    expect(inserts[1].binds[1]).toBe(Math.floor(ts2 / 1000 / 86_400) * 86_400);
-    expect(inserts[1].binds[2] as number).toBeCloseTo(1_101_210, -1);
-    expect(inserts[1].binds[3] as number).toBeCloseTo(1.0011, 4);
+    expect(inserts[1].binds.slice(0, 4)).toEqual([fixtureId, Math.floor(ts2 / 1000 / 86_400) * 86_400, expect.closeTo(1_101_210, -1), 1.0011]);
     expect(evmRpcMocks.resolveClosestBlockAtOrBeforeTimestamp).toHaveBeenCalledTimes(1);
   });
 
-  const plan = ["ethereum", "arbitrum", "xlayer"];
+  const yo = "yousd-yield-optimizer";
+  const plan = ["ethereum", "arbitrum", "base"];
   it.each([
     ["rejects an unreviewed roster", "acred-apollo-securitize", ["ethereum", "avalanche"], {}, null],
-    ["rejects a non-EVM leg", "susdt-spark", ["ethereum", "solana"], {}, null],
-    ["sums past an unstarted chain", "susdt-spark", plan, { firstBlock: 2e9 }, 1_500],
-    ["sums past a codeless contract", "susdt-spark", plan, { code: "0x" }, 1_500],
-    ["skips an unreadable leg", "susdt-spark", plan, { code: "0x60" }, 0],
+    ["rejects a non-EVM leg", yo, ["ethereum", "solana"], {}, null],
+    ["sums past an unstarted chain", yo, plan, { firstBlock: 2e9 }, 1_500],
+    ["sums past a codeless contract", yo, plan, { code: "0x" }, 1_500],
+    ["skips an unreadable leg", yo, plan, { code: "0x60" }, 0],
     ["refuses a provider cap for a reviewed plan", "usd3-3jane", ["ethereum", "base"], { cap: 1e9 }, null],
     ["refuses a bridge copy", "usd3-3jane", ["base"], {}, null],
     ["refuses a held coin", "sbold-k3-capital", ["ethereum"], {}, null],
+    ["refuses a custom reader", "xdai-gnosis", ["gnosis"], {}, null],
+    ["refuses per-chain share rates", "susdt-spark", ["ethereum", "arbitrum", "xlayer"], {}, null],
   ] as const)("totalSupply fallback %s", async (_, id, chains, arb: { firstBlock?: number; code?: string; cap?: number }, usd) => {
     const source = psiEligibleMocks.metaById.get(id) ?? psiEligibleMocks.metaById.get("susdt-spark")!;
-    const fixture = { ...source, id, contracts: chains.map((chain) => ({ ...source.contracts![0], chain, decimals: chain === "xlayer" ? 18 : 6 })) } as PsiEligibleCoin;
+    const fixture = { ...source, id, contracts: chains.map((chain) => ({ ...source.contracts![0], chain, decimals: chain === "base" ? 18 : 6 })) } as PsiEligibleCoin;
     setEligible(fixture);
     psiEligibleMocks.metaById.set(id, fixture);
     const ts = Date.parse("2026-04-09");
@@ -676,7 +676,7 @@ describe("handleBackfillSupplyHistory", () => {
       const first = (chain === "arbitrum" && arb.firstBlock) || 1;
       const result = method === "eth_getBlockByNumber" ? { number: "0x1", hash: `0x${"1".repeat(64)}`, timestamp: `0x${first.toString(16)}` }
         : method === "eth_getCode" ? arb.code ?? "0x60"
-        : chain === "ethereum" ? formatUint256Hex(1_000_000_000n) : chain === "xlayer" ? formatUint256Hex(5n * 10n ** 20n) : "0x";
+        : chain === "ethereum" ? formatUint256Hex(1_000_000_000n) : chain === "base" ? formatUint256Hex(5n * 10n ** 20n) : "0x";
       return Response.json({ jsonrpc: "2.0", id: rpcId, result });
     });
     const chainRpcs = new Map(chains.flatMap((chain) => [...evmRpc(chain, chain, `https://fake-${chain}-rpc.test`, "https://x.test")]));

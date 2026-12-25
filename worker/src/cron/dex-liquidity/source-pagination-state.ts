@@ -39,7 +39,7 @@ export interface PaginatedDexApiFetchResult extends DexApiFetchResult {
   censusScope?: "exhaustive" | "bounded-sample";
 }
 
-/** Called only after registry writeback and the complete scoring stage are durable. */
+/** Called only once the complete scoring stage is durable; source cursors also need a durable registry writeback. */
 export async function acknowledgeDexSourcePagination(
   db: D1Database,
   updates: readonly PendingDexSourcePaginationUpdate[],

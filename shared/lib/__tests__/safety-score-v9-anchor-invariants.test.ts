@@ -137,7 +137,7 @@ describe("anchor-coherence invariants — active", () => {
   it("serial non-dilution: an actual basket exposure cannot average away the serial parent cap", () => {
     const input = coreFixture();
     const parent = input.assets.find((asset) => asset.assetId === "gamma")!;
-    parent.peg.pegScore = 10;
+    Object.assign(parent.peg, { pegScore: 10, depegPenaltyKeptSinceSec: 1_700_000_000 });
     const result = evaluateV9FactSet(compileNativeV3FactSet(input), V9_CANDIDATE_POLICY_V1);
     const child = result.assets.find((asset) => asset.assetId === "alpha")!;
     const evaluatedParent = result.assets.find((asset) => asset.assetId === "gamma")!;
@@ -147,6 +147,7 @@ describe("anchor-coherence invariants — active", () => {
     expect(child.dependencyInputs.serial).toEqual([
       expect.objectContaining({ upstreamAssetId: "gamma", blocked: false }),
     ]);
+    expect(evaluatedParent.scoreInput.peg).toMatchObject({ score: 10, depegPenaltyKeptSinceSec: 1_700_000_000 });
     expect(evaluatedParent.trace.finalScore).not.toBeNull();
     expect(child.trace.bindingCap).toMatchObject({ source: "parent", limit: evaluatedParent.trace.finalScore });
     expect(child.trace.finalScore).toBe(evaluatedParent.trace.finalScore);

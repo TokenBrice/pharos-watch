@@ -11645,8 +11645,10 @@
       "observedAt": "2026-12-24T20:21:11.000Z"
     },
     "review": {
-      "status": "draft",
-      "note": "Revised on 2026-12-24 for the December 17 upgrade to StablecoinV3, with fresh Ethereum, BNB Chain and Arbitrum reads. The maintainer ruled on the wording and figures (DEC-20261224-8); approval of this exact content is pending."
+      "status": "approved",
+      "reviewedBy": "DEC-20261225-3",
+      "reviewedAt": "2026-12-25T09:37:05.245Z",
+      "contentSha256": "5a30a58499f0a282ef324cffcdbd21eab34cc9f360ee0c851496a040c7a7e870"
     }
   },
   "bold-liquity": {
