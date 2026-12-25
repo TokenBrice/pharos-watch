@@ -65,8 +65,10 @@ describe("parseTronEvent", () => {
     expect(["true", "false", false, "1", "0"].map((v) => parseTronEvent(bCfg, evt(v))?.event_type)).toEqual(["blacklist", "unblacklist", "unblacklist", "blacklist", "unblacklist"]);
     for (const bad of ["maybe", undefined]) expect(() => parseTronEvent(bCfg, evt(bad))).toThrow("invalid-direction-bool");
     const dCfg: ContractEventConfig = { ...base, events: [{ signature: "DestroyedCustom(address,uint256,string)", topicHash: "0x22".padEnd(66, "2"), eventType: "destroy", hasAmount: true, addressDataIndex: 0, amountDataIndex: 1 }] };
-    expect(parseTronEvent(dCfg, tronEvent("56", { event_name: "DestroyedCustom", result: { "0": addr, "1": "7000000", "2": "note" } }))).toMatchObject({ event_type: "destroy", address: addr, amount_native: 7 });
-    expect(() => parseTronEvent(dCfg, tronEvent("56", { event_name: "DestroyedCustom", result: { "0": addr, "2": "12000000" } }))).toThrow("invalid-event-amount");
+    expect(parseTronEvent(dCfg, tronEvent("56", { event_name: "DestroyedCustom", result: { "0": addr, "1": "7000000", "2": "note", _value: "12000000" } }))).toMatchObject({ event_type: "destroy", address: addr, amount_native: 7 });
+    for (const bad of [{ "0": addr, "2": "12000000" }, { "0": addr, amount: "12000000" }]) {
+      expect(() => parseTronEvent(dCfg, tronEvent("56", { event_name: "DestroyedCustom", result: bad }))).toThrow("invalid-event-amount");
+    }
   });
 });
 
@@ -164,7 +166,7 @@ describe("fetchTronEventsIncremental cursor safety", () => {
     expect([req.searchParams.get("min_block_timestamp"), Number(req.searchParams.get("max_block_timestamp")) <= Date.now() - 15 * 60_000, req.searchParams.get("only_confirmed")]).toEqual([String(lastMs - 86_400_000), true, "true"]);
 
     mockFetch([{ match: "api.trongrid.io/v1/contracts/", outcomes: [{ body: { success: true, data: [tronEvent("34")], meta: {} } }, { body: "server error", status: 500 }] }], { requireMatch: true });
-    expect(await fetchTronEventsIncremental(base, null, 0, makeRunBudget(), noopLimiter)).toMatchObject({ maxBlock: 1_700_000_000_000, apiError: true, incomplete: true });
+    expect(await fetchTronEventsIncremental(base, null, 0, makeRunBudget(), noopLimiter)).toMatchObject({ rows: [expect.anything()], maxBlock: 1_700_000_000_000, apiError: true, incomplete: true });
 
     const f2 = mockFetch([{ match: "api.trongrid.io/v1/contracts/", body: { success: true, data: [], meta: {} } }], { requireMatch: true });
     const b2 = makeRunBudget();

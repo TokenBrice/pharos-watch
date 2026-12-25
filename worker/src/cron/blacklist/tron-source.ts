@@ -138,12 +138,11 @@ export function parseTronEvent(config: ContractEventConfig, evt: TronEventResult
         || evt.result[String((eventDef.addressTopicIndex ?? 1) - 1)]);
   const affectedAddress = canonicalTronAddress(typeof rawAddress === "string" ? rawAddress : "");
   if (!affectedAddress) throw new BlacklistDecodeError("invalid-address");
-  const namedAmountVal = evt.result._balance || evt.result._value || evt.result.amount;
-  let rawAmountVal: string | boolean | undefined = namedAmountVal;
-  if (!rawAmountVal && eventDef.hasAmount) {
+  let rawAmountVal: string | boolean | undefined;
+  if (eventDef.hasAmount) {
     const paramTypes = eventDef.signature.slice(eventDef.signature.indexOf("(") + 1, -1).split(",").map((p) => p.trim());
     if (typeof eventDef.amountDataIndex === "number") {
-      // Configured amountDataIndex is authoritative; never fall back to another positional slot.
+      // Configured amountDataIndex is authoritative; never let legacy named aliases override or substitute for it.
       let pos = -1;
       if (typeof eventDef.addressDataIndex === "number") {
         for (let indexed = 0; indexed <= 3; indexed++) {
@@ -161,16 +160,26 @@ export function parseTronEvent(config: ContractEventConfig, evt: TronEventResult
           }
         }
       }
-      if (pos >= 0 && pos < paramTypes.length) {
-        const candidate = evt.result[String(pos)];
-        if (typeof candidate === "string" && candidate.length > 0) rawAmountVal = candidate;
+      const posCandidate = pos >= 0 && pos < paramTypes.length ? evt.result[String(pos)] : undefined;
+      const posStr = typeof posCandidate === "string" && posCandidate.length > 0 ? posCandidate : undefined;
+      const keyCandidate = eventDef.tronAmountKey ? evt.result[eventDef.tronAmountKey] : undefined;
+      const keyStr = typeof keyCandidate === "string" && keyCandidate.length > 0 ? keyCandidate : undefined;
+      if (posStr !== undefined && keyStr !== undefined) {
+        rawAmountVal = posStr === keyStr ? posStr : undefined;
+      } else {
+        rawAmountVal = posStr ?? keyStr;
       }
+    } else if (eventDef.tronAmountKey) {
+      rawAmountVal = evt.result[eventDef.tronAmountKey];
     } else {
-      // Legacy fallback when amountDataIndex is unconfigured: only accept a verified trailing integer parameter.
-      const amountPosition = paramTypes.length - 1;
-      if (amountPosition >= 0 && /^u?int\d*$/.test(paramTypes[amountPosition] ?? "")) {
-        const candidate = evt.result[String(amountPosition)];
-        if (typeof candidate === "string" && candidate.length > 0) rawAmountVal = candidate;
+      // Legacy named aliases and trailing positional fallback only when no explicit amount slot/key is configured.
+      rawAmountVal = evt.result._balance || evt.result._value || evt.result.amount;
+      if (!rawAmountVal) {
+        const amountPosition = paramTypes.length - 1;
+        if (amountPosition >= 0 && /^u?int\d*$/.test(paramTypes[amountPosition] ?? "")) {
+          const candidate = evt.result[String(amountPosition)];
+          if (typeof candidate === "string" && candidate.length > 0) rawAmountVal = candidate;
+        }
       }
     }
   }

@@ -299,6 +299,8 @@ describe("multi-chain helpers, Wormhole NTT and composite detection", () => {
       [[mkRecv(xcvr, "0x1"), mkAtt(d1, xcvr, "0x2"), mkRecv(xcvr, "0x3"), mkAtt(d2, xcvr, "0x4"), mkRed(d1, "0x5"), mkMint("0x6")], "standard", "review_required"],
       [[mkRecv(xcvr, "0x1"), mkAtt(d1, xcvr, "0x3"), mkRed(d1, "0x4"), mkMint("0x5")], "standard", "review_required"],
       [[mkRecv(xcvr, "0x1"), mkAtt(d1, xcvr, "0x2"), mkRed(d1, "0x3"), mkMint("0x5")], "standard", "review_required"],
+      [[mkRecv(xcvr, "0x1"), mkAtt(d1, xcvr, "0x2"), mkRed(d1, "0x3"), lg(tok, [BRIDGE_TOPICS.mint, pad(mgr), pad(rcpt)], `0x${word(501n)}`, "0x4"), mkMint("0x5")], "standard", "review_required"],
+      [[mkRecv(xcvr, "0x1"), mkAtt(d1, xcvr, "0x2"), mkRed(d1, "0x3"), lg(tok, [BRIDGE_TOPICS.mint, pad(mgr), pad(other)], amt, "0x4"), mkMint("0x5")], "standard", "review_required"],
       [[mkRecv(xcvr, "0x1"), mkAtt(d1, xcvr, "0x2"), mkRed(d1, "0x3"), lg(other, [zero], "0x", "0x4"), mkMint("0x5")], "standard", null],
     ] as const) {
       const r = makeBridgeRow({ id: `ethereum-${tx}-${Number(logs[logs.length - 1]!.logIndex)}`, tx_hash: tx, direction: "mint", counterparty: rcpt });

@@ -129,68 +129,43 @@ describe("handleBackfillMintBurn", () => {
     const detection = normalizeMintBurnBridgeDetections(MINT_BURN_CONFIGS.find((config) => config.stablecoinId === "usdc-circle" && config.chain.chainId === "ethereum")!.bridgeDetection)[0]!;
     if (detection.protocol !== "cctp") throw new Error("USDC must have CCTP detection");
     const receiveContext = receiptContext(BRIDGE_RECEIPTS.find((fixture) => fixture.name === "v2-receive")!);
-    const transfer = receiveContext.receiptLogs!.find((log) => log.topics[0] === TRANSFER_TOPIC)!;
+    const transferIndex = receiveContext.receiptLogs!.findIndex((log) => log.topics[0] === TRANSFER_TOPIC);
+    const transfer = receiveContext.receiptLogs![transferIndex]!;
     const USDC_CONTRACT = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
     const TX_HASH = `0x${"d".repeat(64)}`;
+    const BLOCK_HASH = `0x${"a".repeat(64)}`;
     const BLOCK_NUMBER = 21_950_000;
     const MINT_RECIPIENT = transfer.topics[2];
 
-    vi.mocked(fetchAlchemyLogs).mockReset().mockImplementation(async (_url, _address, topics) => {
-      const isMintTopic = topics.some(
-        (t) => t.index === 1 && t.value === ZERO_TOPIC,
-      );
-      if (!isMintTopic) {
-        return { logs: [], complete: true, scannedToBlock: BLOCK_NUMBER, calls: 1, maxDepth: 0 };
-      }
-      return {
-        logs: [
-          {
-            address: USDC_CONTRACT,
-            topics: [TRANSFER_TOPIC, ZERO_TOPIC, MINT_RECIPIENT],
-            data: transfer.data,
-            blockNumber: "0x" + BLOCK_NUMBER.toString(16),
-            transactionHash: TX_HASH,
-            transactionIndex: "0x0",
-            blockHash: `0x${"a".repeat(64)}`,
-            logIndex: "0x1",
-            removed: false,
-          },
-        ],
-        complete: true,
-        scannedToBlock: BLOCK_NUMBER,
-        calls: 1,
-        maxDepth: 0,
-      };
-    });
-
-    vi.mocked(resolveBlockTimestamps)
-      .mockReset()
-      .mockResolvedValue(new Map([[BLOCK_NUMBER, Math.floor(Date.now() / 3_600_000) * 3600 - 3600]]));
-
-    // Real-shaped destination receipt: no DepositForBurn or deposit selector.
-    const txContext = {
-      tx: {
-        hash: TX_HASH,
-        to: receiveContext.to,
-        input: receiveContext.inputSelector!,
-      },
+    const seedUsdcReceive = () => {
+      vi.mocked(fetchAlchemyLogs).mockReset().mockImplementation(async (_url, _address, topics) => {
+        if (!topics.some((t) => t.index === 1 && t.value === ZERO_TOPIC)) {
+          return { logs: [], complete: true, scannedToBlock: BLOCK_NUMBER, calls: 1, maxDepth: 0 };
+        }
+        return {
+          logs: [{
+            address: USDC_CONTRACT, topics: [TRANSFER_TOPIC, ZERO_TOPIC, MINT_RECIPIENT], data: transfer.data,
+            blockNumber: "0x" + BLOCK_NUMBER.toString(16), transactionHash: TX_HASH, transactionIndex: "0x0",
+            blockHash: BLOCK_HASH, logIndex: "0x" + transferIndex.toString(16), removed: false,
+          }],
+          complete: true, scannedToBlock: BLOCK_NUMBER, calls: 1, maxDepth: 0,
+        };
+      });
+      vi.mocked(resolveBlockTimestamps).mockReset()
+        .mockResolvedValue(new Map([[BLOCK_NUMBER, Math.floor(Date.now() / 3_600_000) * 3600 - 3600]]));
+    };
+    const makeTxContext = () => ({
+      tx: { hash: TX_HASH, to: receiveContext.to, input: receiveContext.inputSelector!, blockHash: BLOCK_HASH },
       receipt: {
-        transactionHash: TX_HASH,
-        to: receiveContext.to,
+        transactionHash: TX_HASH, to: receiveContext.to, status: "0x1", blockHash: BLOCK_HASH,
         logs: receiveContext.receiptLogs!.map((log, index) => ({
-          ...log,
-          blockNumber: "0x" + BLOCK_NUMBER.toString(16),
-          transactionHash: TX_HASH,
-          transactionIndex: "0x0",
-          blockHash: `0x${"a".repeat(64)}`,
-          logIndex: "0x" + index.toString(16),
-          removed: false,
+          ...log, blockNumber: "0x" + BLOCK_NUMBER.toString(16), transactionHash: TX_HASH,
+          transactionIndex: "0x0", blockHash: BLOCK_HASH, logIndex: "0x" + index.toString(16), removed: false,
         })),
       },
-    };
-    vi.mocked(getAlchemyTransactionContextBatchMany)
-      .mockReset()
-      .mockResolvedValue(new Map([[TX_HASH, txContext]]));
+    });
+    seedUsdcReceive();
+    vi.mocked(getAlchemyTransactionContextBatchMany).mockReset().mockResolvedValue(new Map([[TX_HASH, makeTxContext()]]));
 
     const db = makeBackfillDb();
 
@@ -214,6 +189,22 @@ describe("handleBackfillMintBurn", () => {
     const history = db.getHistory();
     expect(history.some((entry) => entry.sql.includes("UPDATE mint_burn_events") && entry.binds.includes("bridge_transfer"))).toBe(true);
     expect(history.some((entry) => entry.sql.includes("DELETE FROM mint_burn_hourly"))).toBe(true);
+
+    for (const mut of ["bad-hash", "no-hash", "no-status", "omitted-log"] as const) {
+      seedUsdcReceive();
+      const bad = makeTxContext();
+      if (mut === "bad-hash") bad.receipt.blockHash = `0x${"b".repeat(64)}`;
+      if (mut === "no-hash") delete (bad.receipt as { blockHash?: string }).blockHash;
+      if (mut === "no-status") delete (bad.receipt as { status?: string }).status;
+      if (mut === "omitted-log") bad.receipt.logs.splice(transferIndex, 1);
+      vi.mocked(getAlchemyTransactionContextBatchMany).mockReset().mockResolvedValue(new Map([[TX_HASH, bad]]));
+      const badDb = makeBackfillDb();
+      const badRes = await backfillResponse(badDb, postBody(JSON.stringify({
+        configKey: `ethereum-${USDC_CONTRACT}`, fromBlock: BLOCK_NUMBER, toBlock: BLOCK_NUMBER,
+      })));
+      expect(badRes.status, mut).toBe(502);
+      expect(badDb.getHistory().some((e) => e.sql.includes("UPDATE mint_burn_events") || e.sql.includes("INSERT OR IGNORE INTO mint_burn_events")), mut).toBe(false);
+    }
   });
 });
 

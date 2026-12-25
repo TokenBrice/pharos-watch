@@ -2,6 +2,7 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
+import { CHAIN_META } from "@shared/types/chain-identity";
 import { getBlacklistConfigByKey, type ContractEventConfig } from "../../../lib/blacklist-contracts";
 
 vi.mock("../../../lib/evm-logs", async (imp) => ({ ...await imp<typeof import("../../../lib/evm-logs")>(), fetchEvmLogsForTopicWithCompleteness: vi.fn() }));
@@ -55,8 +56,11 @@ describe("EVM blacklist contiguous coverage", () => {
   });
 
   it("inverts RPC log preference and caps default spans", async () => {
-    expect(["ethereum", "arbitrum", "polygon", "tron", "base", "linea", "xlayer", "optimism", "avalanche", "bsc", "gnosis"].map(shouldPreferRpcLogScan))
-      .toEqual([false, false, false, false, true, true, true, true, true, true, true]);
+    for (const chainId of Object.keys(CHAIN_META)) {
+      expect(shouldPreferRpcLogScan(chainId), chainId)
+        .toBe(chainId !== "tron" && !["ethereum", "arbitrum", "polygon"].includes(chainId));
+    }
+    expect(shouldPreferRpcLogScan("tron")).toBe(false);
     for (const [id, cap, end] of [["xlayer", 100, 100], ["astar", 1024, 1024], ["linea", undefined, 10_000]] as const) {
       vi.clearAllMocks();
       const rpc = makeRpc(id, [pubEp(`https://${id}.x`, cap ? { maxLogBlockSpan: cap } : {})]);

@@ -494,21 +494,25 @@ function classifyWormholeNtt(
       const isValidMintTransfer = (log: Log): boolean =>
         !used.has(log) && isEvent(log, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1)
         && log.topics[1] === ZERO && address(log.topics[2]) != null && log.data !== ZERO;
-      const isExactMintCompanion = (companion: Log, transfer: Log): boolean =>
+      const isManagerMintCompanion = (companion: Log): boolean =>
         !used.has(companion) && isEvent(companion, tokenAddress, BRIDGE_TOPICS.mint, 3, 1)
-        && companion.topics[1] === managerWord && companion.topics[2] === transfer.topics[2]
+        && companion.topics[1] === managerWord;
+      const isExactMintCompanion = (companion: Log, transfer: Log): boolean =>
+        isManagerMintCompanion(companion) && companion.topics[2] === transfer.topics[2]
         && companion.data === transfer.data;
 
       let mintTransfer: Log | undefined;
       let mintCompanion: Log | undefined;
-      let mintContiguous = false;
+      let mintProofValid = false;
       if (next1 && isValidMintTransfer(next1)) {
         mintTransfer = next1;
-        mintContiguous = Number(next1.logIndex) === eventIndex + 1;
-      } else if (next1 && next2 && isValidMintTransfer(next2) && isExactMintCompanion(next1, next2)) {
+        mintProofValid = Number(next1.logIndex) === eventIndex + 1;
+      } else if (next1 && next2 && isManagerMintCompanion(next1) && isValidMintTransfer(next2)) {
         mintCompanion = next1;
         mintTransfer = next2;
-        mintContiguous = Number(next1.logIndex) === eventIndex + 1 && Number(next2.logIndex) === eventIndex + 2;
+        mintProofValid = isExactMintCompanion(next1, next2)
+          && Number(next1.logIndex) === eventIndex + 1
+          && Number(next2.logIndex) === eventIndex + 2;
       }
       if (!mintTransfer) continue;
 
@@ -537,7 +541,7 @@ function classifyWormholeNtt(
         && BigInt(receiveWords[1]) <= 0xffffn
         && BigInt(receiveWords[3]) <= 0xffffffffffffffffn;
 
-      if (mintContiguous && attestationValid && receiveValid) {
+      if (mintProofValid && attestationValid && receiveValid) {
         used.add(transceiverReceive!);
         used.add(attestation!);
         if (mintCompanion) used.add(mintCompanion);

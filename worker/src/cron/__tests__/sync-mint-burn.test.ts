@@ -742,7 +742,7 @@ describe("syncMintBurn", () => {
           }
         : {
             tx: { hash: txHash, to: "0x1111111111111111111111111111111111111111", input: "0xdeadbeef", blockHash: mintBurnTestHash(2) },
-            receipt: { transactionHash: txHash, to: "0x1111111111111111111111111111111111111111", status: "0x1", blockHash: mintBurnTestHash(2), logs: [makeReceiptLog(txHash, [])] },
+            receipt: { transactionHash: txHash, to: "0x1111111111111111111111111111111111111111", status: "0x1", blockHash: mintBurnTestHash(2), logs: [makeBurnLog({ txHash, sender: "0x1234000000000000000000000000000000000000", logIndex: 1 })] },
           }])),
     );
 

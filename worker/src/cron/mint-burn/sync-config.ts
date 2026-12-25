@@ -557,9 +557,11 @@ export async function syncMintBurnConfig(input: SyncMintBurnConfigInput): Promis
     configBudget,
     txContextCache,
     signal,
-    { deadlineMs, ...(rangeSupplyProof?.status === "proven" ? { rangeSupplyProof } : {}), blockHashesByTx: config.chain.type === "evm" ? new Map(allConfigLogs.flatMap(({ logs }) =>
-      logs.filter((log) => typeof log.blockHash === "string")
-        .map((log) => [log.transactionHash, log.blockHash.toLowerCase()] as const))) : undefined },
+    {
+      deadlineMs,
+      ...(rangeSupplyProof?.status === "proven" ? { rangeSupplyProof } : {}),
+      ...(config.chain.type === "evm" ? { scannedLogs: allConfigLogs.flatMap(({ logs }) => logs) } : {}),
+    },
   ), (result) => result.txContextShortfalls > (result.txContextRequestsNotStarted ?? 0));
   if (burnCounts.supplyProofContextShortfalls) {
     summary.supplyProofContextShortfalls = burnCounts.supplyProofContextShortfalls;

@@ -449,6 +449,32 @@ describe("mint/burn ordered RPC fallback", () => {
     expect(fetcher.mock.calls.some(([url]) => url === endpoints[1].url)).toBe(true);
   });
 
+  it("treats receipts omitting or conflicting with scanned logs as shortfalls across RPC and cache hits", async () => {
+    const usdc = MINT_BURN_CONFIGS.find((c) => c.stablecoinId === "usdc-circle" && c.chain.chainId === "ethereum")!;
+    const txHash = word(21), blockHash = word(12), zero = word(0);
+    const scanned = { address: usdc.contractAddress, topics: [usdc.events[0]!.topicHash, zero, word(9)],
+      data: word(500), blockNumber: "0x66", transactionHash: txHash, transactionIndex: "0x0", blockHash, logIndex: "0x1", removed: false };
+    const unrelated = { address: "0x1111111111111111111111111111111111111111", topics: [word(7)], data: "0x",
+      blockNumber: "0x66", transactionHash: txHash, transactionIndex: "0x0", blockHash, logIndex: "0x2", removed: false };
+    const mkRow = (): MintBurnRow => ({ id: `ethereum-${txHash}-1`, stablecoin_id: usdc.stablecoinId, symbol: usdc.symbol, chain_id: "ethereum",
+      tx_hash: txHash, direction: "mint", counterparty: "0x" + "0".repeat(39) + "9", amount: 1, amount_raw: "500", below_display_threshold: 0,
+      amount_usd: 1, price_used: 1, price_timestamp: 1024, price_source: "supply-history", burn_type: null, burn_review_reason: null,
+      flow_type: "standard", block_number: 102, timestamp: 1024, explorer_tx_url: "https://etherscan.io/tx/" + txHash });
+    recorder((_u, call) => ({ result: call.method === "eth_getTransactionByHash"
+      ? { hash: txHash, to: usdc.contractAddress, input: "0x", blockHash }
+      : { transactionHash: txHash, to: usdc.contractAddress, status: "0x1", blockHash, logs: [unrelated] } }));
+    const r1 = mkRow();
+    expect(await classifyBridgeBurnRows([r1], usdc, admitted("ethereum"), createBudget(20), new Map(), undefined, { scannedLogs: [scanned] }))
+      .toMatchObject({ txContextShortfalls: 1, deferredTxHashes: [txHash] });
+    expect(r1.burn_type).toBe("review_required");
+    const cache = new Map([[`${txHash}:${blockHash}`, { to: usdc.contractAddress, inputSelector: "0x", logTopics: [word(7)],
+      logAddresses: [unrelated.address], receiptLogs: [{ address: unrelated.address, topics: unrelated.topics, data: unrelated.data, logIndex: "0x2" }] }]]);
+    const r2 = mkRow();
+    expect(await classifyBridgeBurnRows([r2], usdc, [], createBudget(20), cache, undefined, { scannedLogs: [scanned] }))
+      .toMatchObject({ txContextShortfalls: 1, deferredTxHashes: [txHash] });
+    expect(r2.burn_type).toBe("review_required");
+  });
+
   it.each([...new Set(MINT_BURN_CONFIGS.filter(config => config.enabled !== false && config.chain.type === "evm")
     .map(config => config.chain.chainId))])
     ("uses %s's validated finalized header, not its raw tip or a common block margin", async (chain) => {

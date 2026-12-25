@@ -52,6 +52,7 @@ export interface BlacklistEventDef {
   amountTopicIndex?: number;   // EVM: which topics[] slot holds an indexed uint256 amount
   amountDataIndex?: number;    // EVM: which 32-byte data slot holds a non-indexed uint256 amount
   tronResultKey?: string;      // Tron: which result key holds the affected address
+  tronAmountKey?: string;      // Tron: which result key holds the amount
   tronBoolKey?: string;        // Tron: which result key holds the direction bool when eventTypeFromDataBoolIndex is set
   /** When set, the uint8/bool at this 32-byte data slot decides whether this
    *  event means 'blacklist' (non-zero) or 'unblacklist' (zero). Overrides
@@ -203,6 +204,7 @@ const WLFI_FREEZE_DESTROY_EVENTS: readonly BlacklistEventDef[] = [
     addressTopicIndex: 2,
     amountDataIndex: 0,
     tronResultKey: "account",
+    tronAmountKey: "amount",
   },
   {
     signature: "FrozenFundsReallocated(address,address,address,uint256)",
@@ -212,6 +214,7 @@ const WLFI_FREEZE_DESTROY_EVENTS: readonly BlacklistEventDef[] = [
     addressTopicIndex: 2,
     amountDataIndex: 0,
     tronResultKey: "account",
+    tronAmountKey: "amount",
   },
 ];
 

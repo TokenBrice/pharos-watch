@@ -118,7 +118,7 @@ describe("Tron freeze JSON-RPC row parity", () => {
       data: event.hasAmount ? `0x${"0".repeat(62)}19` : "0x" };
     const legacy = parseTronEvent(usd1, { block_number: log.blockNumber, block_timestamp: BASE_SEC * 1000,
       transaction_id: log.transactionHash.slice(2), event_index: 1,
-      event_name: event.signature.split("(")[0], result: { account: affectedAddress, _balance: "25" } });
+      event_name: event.signature.split("(")[0], result: { account: affectedAddress, amount: "25" } });
     expect(parseTronRpcEvent(usd1, log, BASE_SEC, 1)).toEqual([{ ...legacy,
       transaction_index: log.transactionIndex, event_topic0: event.topicHash }]);
   });
@@ -144,12 +144,14 @@ describe("Tron freeze JSON-RPC row parity", () => {
   });
 
   it.each([
-    { _balance: "25", _value: "50", amount: "75", "2": "100" },
-    { _balance: "", _value: "25", amount: "50", "2": "75" },
-  ])("retains explicit legacy amount-field precedence over USD1 fallbacks: %j", (fields) => {
+    { _balance: "25", _value: "50", amount: "75", "1": "100" },
+    { _balance: "", _value: "25", amount: "50", "1": "75" },
+  ])("retains legacy amount-field precedence when amountDataIndex is absent and rejects USD1 conflicts: %j", (fields) => {
     const event = { block_number: 2, block_timestamp: BASE_SEC * 1000, transaction_id: hash(1002).slice(2),
-      event_index: 1, event_name: "FrozenAccountDrained", result: { account: affectedAddress, ...fields } };
-    expect(parseTronEvent(usd1, event)?.amount_native).toBe(25 / 10 ** usd1.decimals);
+      event_index: 1, event_name: "DestroyedBlackFunds", result: { _blackListedUser: affectedAddress, ...fields } };
+    expect(parseTronEvent(usdt, event)?.amount_native).toBe(25 / 10 ** usdt.decimals);
+    expect(() => parseTronEvent(usd1, { ...event, event_name: "FrozenAccountDrained",
+      result: { account: affectedAddress, amount: "75", "2": "100" } })).toThrow("invalid-event-amount");
   });
 
   it("keeps amount-less freezes unavailable, terminalizes releases, and accepts only an emitted zero as zero", () => {

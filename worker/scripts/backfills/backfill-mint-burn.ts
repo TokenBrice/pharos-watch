@@ -335,13 +335,22 @@ export async function handleBackfillMintBurn({
         allParsedRows.push(...parsed.rows);
       }
 
-      const burnCounts = await classifyBridgeBurnRows(allParsedRows, config, [mintBurnAlchemyEndpoint(alchemyUrl)], budget, txContextCache);
-      if (burnCounts.txContextShortfalls > 0) {
-        txContextShortfalls += burnCounts.txContextShortfalls;
+      const burnCounts = await classifyBridgeBurnRows(
+        allParsedRows,
+        config,
+        [mintBurnAlchemyEndpoint(alchemyUrl)],
+        budget,
+        txContextCache,
+        undefined,
+        { scannedLogs: collectedLogs.flatMap(({ logs }) => logs) },
+      );
+      const contextShortfalls = burnCounts.txContextShortfalls + (burnCounts.supplyProofContextShortfalls ?? 0);
+      if (contextShortfalls > 0) {
+        txContextShortfalls += contextShortfalls;
         return errorResponse(
           502,
           `Backfill failed for ${mintBurnConfigKey(config)} at ${cursor}-${scanTo}: ` +
-            `${burnCounts.txContextShortfalls} transaction context lookup(s) unavailable`,
+            `${contextShortfalls} transaction context lookup(s) unavailable`,
         );
       }
       effectiveBurns += burnCounts.effectiveBurns;
