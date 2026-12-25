@@ -1089,7 +1089,12 @@ describe("direct exit fact builder", () => {
 
   it("compiles priorVerifiedEmptyExitCeiling on unavailable DEX coverage, prevents score jump, expires after 48h, and clears on positive route (v10.50)", () => {
     const t0 = Date.parse("2026-10-20T12:00:00Z") / 1_000;
-    const run = (clockSec: number, status: "populated" | "unknown", acceptedPublication?: ReturnType<typeof buildSafetyScoreV9AcceptedPublicationBaseline>, covPatch?: Partial<ReturnType<typeof emptyDexCov>>) => {
+    const run = (
+      clockSec: number, status: "populated" | "unknown",
+      acceptedPublication?: ReturnType<typeof buildSafetyScoreV9AcceptedPublicationBaseline>,
+      covPatch?: Partial<ReturnType<typeof emptyDexCov>>,
+      extra?: { pricedPayout?: boolean; totalOnly?: boolean },
+    ) => {
       const d = exactFixedInput({ clockSec });
       d.dexLiqMap.alpha!.exitRouteObservations = [];
       d.dexLiqMap.alpha!.exitRouteObservationCoverage = emptyDexCov({
@@ -1099,6 +1104,8 @@ describe("direct exit fact builder", () => {
       });
       if (status === "populated" && !covPatch) d.dexDeploymentSupplyCoverageById.alpha = { ...VERIFIED_NO_POOLS, unknownChains: [] };
       else delete d.dexDeploymentSupplyCoverageById.alpha;
+      if (extra?.pricedPayout) d.exitOutputPriceById = { "usdc-circle": { ...outputPrice(1, "coingecko", clockSec), admission: "guarded-nav" as const } };
+      if (extra?.totalOnly) d.chainCirculatingById = { alpha: {} };
       const fixed = rebuildFixed(d);
       const rev = structuredClone(extension({ clockSec, registryFingerprint: fixed.registryFingerprint }));
       rev.assets[0]!.routeReviews = [];
@@ -1126,7 +1133,7 @@ describe("direct exit fact builder", () => {
     expect(cappedCard.score).toBe(emptyScore);
     expect(cappedCard.pillars.exit.reasons.some((r) => r.code === "no-viable-exit-path")).toBe(false);
     expect(cappedCard.scoreTrace.aggregation?.pricedUnknownPillars).toContainEqual(expect.objectContaining({ pillar: "exit", score: 0 }));
-    const lowAccepted = { ...accepted, verifiedEmptyExitByAssetId: { alpha: { ...accepted.verifiedEmptyExitByAssetId!.alpha, scoreCeiling: 25 } } };
+    const lowAccepted = { ...accepted, verifiedEmptyExitByAssetId: { alpha: { ...accepted.verifiedEmptyExitByAssetId!.alpha, scoreCeiling: 25, completeMeasured: true as const } } };
     const lowCapped = run(t1, "unknown", lowAccepted);
     expect(cardOf(lowCapped).scoreTrace.aggregation?.pricedUnknownPillars).toContainEqual(expect.objectContaining({ pillar: "exit", score: 25 }));
     // Unmeasured branches with retained target-unresolved pools or unsupported surfaces also enforce the prior ceiling.
@@ -1140,6 +1147,25 @@ describe("direct exit fact builder", () => {
     const expired = run(t0 + 172_801, "unknown", accepted);
     expect(factsOf(expired).priorVerifiedEmptyExitCeiling?.expired).toBe(true);
     expect(cardOf(expired)).toMatchObject({ ratingStatus: "not-rated", score: null, grade: "NR" });
+    const nr = { ratingStatus: "not-rated", score: null, grade: "NR" }, aw = accepted.verifiedEmptyExitByAssetId!.alpha;
+    const withW = (patch: object) => ({ ...accepted, verifiedEmptyExitByAssetId: { alpha: { ...aw, ...patch } } });
+    const nextBase = (p: ReturnType<typeof buildSafetyScoreV9Candidate>) => buildSafetyScoreV9AcceptedPublicationBaseline(p.candidate, {}, p.verifiedEmptyExitBaselineOptions);
+    const w1 = run(t1, "unknown", withW({ scoreCeiling: 27, completeMeasured: true as const, payoutKeys: ["usdc-circle"], inputMissingAtSec: t0 }), undefined, { pricedPayout: true });
+    expect(exitScoreOf(cardOf(w1))).toBe(27);
+    const b1 = nextBase(w1);
+    expect(b1.verifiedEmptyExitByAssetId?.alpha).not.toHaveProperty("inputMissingAtSec");
+    expect(exitScoreOf(cardOf(run(t1 + 3_600, "unknown", b1, undefined, { pricedPayout: true })))).toBe(27);
+    const w49 = run(t0 + 49 * 3_600, "unknown", b1, undefined, { pricedPayout: true });
+    expect(factsOf(w49).priorVerifiedEmptyExitCeiling?.expired).toBe(true);
+    expect(cardOf(w49)).toMatchObject(nr);
+    expect(cardOf(run(t0 + 50 * 3_600, "unknown", nextBase(w49), undefined, { pricedPayout: true }))).toMatchObject(nr);
+    const incRun = run(t1, "unknown", withW({ scoreCeiling: 27, payoutKeys: ["usdc-circle"], inputMissingAtSec: t0 }), undefined, { pricedPayout: true });
+    expect(factsOf(incRun).priorVerifiedEmptyExitCeiling).toBeUndefined();
+    expect(exitScoreOf(cardOf(incRun))).toBe(50);
+    expect(nextBase(incRun).verifiedEmptyExitByAssetId).toBeUndefined();
+    const totOnly = run(t0 + 49 * 3_600, "unknown", withW({ scoreCeiling: 27, completeMeasured: true as const }), undefined, { totalOnly: true });
+    expect(factsOf(totOnly).priorVerifiedEmptyExitCeiling?.expired).toBe(true);
+    expect(cardOf(totOnly)).toMatchObject(nr);
     const posFixed = exactFixedInput({ clockSec: t1 });
     const recovered = buildSafetyScoreV9Candidate({
       fixedInput: posFixed, extension: extension({ clockSec: t1, registryFingerprint: posFixed.registryFingerprint }), publishedAtSec: t1, acceptedPublication: accepted,
@@ -1164,6 +1190,7 @@ describe("direct exit fact builder", () => {
     // With payout coins too, unless the supply only ever was a total.
     expect(held({ ...weak, chainRows: true }, true, { alpha: {} })).toMatchObject({ scoreCeiling: 27, inputMissingAtSec: now });
     expect(held(weak, true, { alpha: {} })).toBeUndefined();
+    expect(held({ scoreCeiling: 27, completeMeasured: true }, true, { alpha: {} })).toBeUndefined();
     expect(held({}, true)).toBeUndefined();
   });
 

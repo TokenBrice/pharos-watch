@@ -245,9 +245,11 @@ const VerifiedEmptyExitWitnessSchema = z.strictObject({
   dexGenerationId: z.string().min(1),
   publicationGenerationId: z.string().min(1),
   // 10.73 + DEC-20261225-4 D18: weak measured Exit (<50; omitted means verified-empty 0),
+  // whether it was a complete measured weak Exit (eligible for D18 time-bounded carry/expiry),
   // the coins it pays out, whether the coin has a supply row per chain (absent: its supply is only a total),
   // and when one of its readings was last missing.
   scoreCeiling: ScoreSchema.optional(),
+  completeMeasured: z.literal(true).optional(),
   payoutKeys: z.array(z.string().min(1)).min(1).optional(),
   chainRows: z.literal(true).optional(),
   inputMissingAtSec: UnixSecondsSchema.optional(),
@@ -416,6 +418,42 @@ export function buildSafetyScoreV9AcceptedPublicationBaseline(
     const verifiedEmpty = ungradedFund
       ? internalExitStateByAssetId?.[card.id] === "verified-empty"
       : isCardVerifiedEmptyExit(card);
+    const measured = ungradedFund
+      ? verifiedEmpty
+        ? {
+            score: 0,
+            verifiedAtSec: observedAt !== undefined && Number.isInteger(observedAt) && observedAt > 0 && observedAt <= publication.publishedAtSec ? observedAt : publication.asOfSec,
+            isVerifiedEmpty: true,
+          }
+        : null
+      : resolveCardCompleteMeasuredExit(card, observedAt, publication.asOfSec, publication.publishedAtSec);
+    if (measured !== null) {
+      const prior = priorVerifiedEmpty?.[card.id];
+      const validRedemptionClock =
+        weakExit?.redemptionObservedAtSec !== undefined &&
+        Number.isInteger(weakExit.redemptionObservedAtSec) &&
+        weakExit.redemptionObservedAtSec > 0 &&
+        weakExit.redemptionObservedAtSec <= publication.publishedAtSec
+          ? weakExit.redemptionObservedAtSec
+          : null;
+      const verifiedAtSec =
+        !measured.isVerifiedEmpty && validRedemptionClock !== null
+          ? Math.min(measured.verifiedAtSec, validRedemptionClock)
+          : measured.verifiedAtSec;
+      verifiedEmptyEntries.push([
+        card.id,
+        {
+          verifiedAtSec,
+          dexGenerationId: weakExit?.sourceGenerationId ?? publication.sourceGenerations.dex ?? publication.publicationGenerationId,
+          publicationGenerationId: publication.publicationGenerationId,
+          ...(!measured.isVerifiedEmpty ? { scoreCeiling: measured.score, completeMeasured: true as const } : {}),
+          ...(weakExit ? { payoutKeys: weakExit.payoutKeys } : {}),
+          // Rows lost before the Exit was measured again are still lost.
+          ...(weakExit?.chainRows === true || prior?.chainRows === true ? { chainRows: true as const } : {}),
+        },
+      ]);
+      continue;
+    }
     if (weakExit) {
       const weakObservedAt = weakExit.redemptionObservedAtSec ?? observedAt;
       const verifiedAtSec =
@@ -436,42 +474,23 @@ export function buildSafetyScoreV9AcceptedPublicationBaseline(
       ]);
       continue;
     }
-    const measured = ungradedFund
-      ? verifiedEmpty
-        ? {
-            score: 0,
-            verifiedAtSec: observedAt !== undefined && Number.isInteger(observedAt) && observedAt > 0 && observedAt <= publication.publishedAtSec ? observedAt : publication.asOfSec,
-            isVerifiedEmpty: true,
-          }
-        : null
-      : resolveCardCompleteMeasuredExit(card, observedAt, publication.asOfSec, publication.publishedAtSec);
-    if (measured !== null) {
-      verifiedEmptyEntries.push([
-        card.id,
-        {
-          verifiedAtSec: measured.verifiedAtSec,
-          dexGenerationId: publication.sourceGenerations.dex ?? publication.publicationGenerationId,
-          publicationGenerationId: publication.publicationGenerationId,
-          ...(!measured.isVerifiedEmpty && measured.score > 0 ? { scoreCeiling: measured.score } : {}),
-        },
-      ]);
-      continue;
-    }
     const positiveExitRoute = ungradedFund
       ? internalExitStateByAssetId?.[card.id] === "positive-route"
       : hasCardPositiveExitRoute(card);
     if (!positiveExitRoute) {
       const prior = priorVerifiedEmpty?.[card.id];
-      // DEC-20261225-4 D18 (Astra C2 #3): for non-weakExit witnesses (payoutKeys === undefined),
-      // retain original witness clock without refreshing across unavailable runs, including past 48h
-      // so expiry transitions to unavailable instead of 50; weakExit rows carry only via heldInputMissingAtSec.
+      // DEC-20261225-4 D18: retain D18-eligible witnesses (verified-empty or completeMeasured)
+      // with original clock across unavailable runs (including past 48h so expiry stays NR),
+      // stripping any stale inputMissingAtSec once the missing-input hold ends.
+      // Incomplete #2835 weakExit witnesses carry only via heldInputMissingAtSec.
       if (
         prior !== undefined &&
-        prior.payoutKeys === undefined &&
+        (prior.scoreCeiling === undefined || prior.completeMeasured === true) &&
         prior.verifiedAtSec <= publication.asOfSec &&
         prior.verifiedAtSec <= publication.publishedAtSec
       ) {
-        verifiedEmptyEntries.push([card.id, prior]);
+        const { inputMissingAtSec: _staleMissingAt, ...carried } = prior;
+        verifiedEmptyEntries.push([card.id, carried]);
       }
     }
   }

@@ -1111,9 +1111,10 @@ export function resolveHeldExitCeiling(context: AssetBuildContext): Pick<V9Asset
   const { fixedInput, asset: { assetId } } = context;
   const witness = context.verifiedEmptyExitByAssetId?.[assetId];
   if (witness === undefined || witness.verifiedAtSec > fixedInput.clockSec) return {};
-  // Only a coin that had chain rows can have lost them. An empty market without payout coins was proven from its rows.
-  const chainRowsLost = (witness.payoutKeys === undefined || witness.chainRows === true) &&
-    Object.keys(fixedInput.chainCirculatingById[assetId] ?? {}).length === 0;
+  // Only a coin that had chain rows can have lost them. A legacy verified-empty witness (no payoutKeys, no scoreCeiling)
+  // was proven from its chain rows; weak-Exit witnesses (scoreCeiling !== undefined) require explicit chainRows: true.
+  const hadChainRows = (witness.payoutKeys === undefined && witness.scoreCeiling === undefined) || witness.chainRows === true;
+  const chainRowsLost = hadChainRows && Object.keys(fixedInput.chainCirculatingById[assetId] ?? {}).length === 0;
   const missing = chainRowsLost || witness.payoutKeys?.some((key) => isUnpricedExitPayout(fixedInput, key)) === true;
   const inputMissingAtSec = missing ? fixedInput.clockSec : witness.inputMissingAtSec;
   if (inputMissingAtSec === undefined || inputMissingAtSec > fixedInput.clockSec ||
@@ -1414,6 +1415,7 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
   const resolvePriorVerifiedEmptyExitCeiling = (): V9AssetFactsV3["priorVerifiedEmptyExitCeiling"] => {
     const witness = context.verifiedEmptyExitByAssetId?.[context.asset.assetId];
     if (witness === undefined) return undefined;
+    if (witness.scoreCeiling !== undefined && witness.completeMeasured !== true) return undefined;
     const maxAgeSec = policy.policy.semantic.exit.verifiedEmptyCarryMaxAgeSec;
     if (witness.verifiedAtSec > context.fixedInput.clockSec) return undefined;
     const scoreCeiling = Math.min(unknownQuality("exit", null, policy.policy.semantic), witness.scoreCeiling ?? 0);

@@ -29,98 +29,52 @@ import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 
 const digest = (character: string) => character.repeat(64);
 
-function candidate(
-  cards:
-    | SafetyScoreV9CurrentResponse["cards"][number]
-    | SafetyScoreV9CurrentResponse["cards"] = makeWorkerV9Card({
-      id: "alpha",
-      score: 80,
-      grade: "A-",
-    }),
-): SafetyScoreV9CurrentResponse {
+function candidate(cards: SafetyScoreV9CurrentResponse["cards"][number] | SafetyScoreV9CurrentResponse["cards"] = makeWorkerV9Card({ id: "alpha", score: 80, grade: "A-" })): SafetyScoreV9CurrentResponse {
   const cardList = Array.isArray(cards) ? cards : [cards];
-  const notRatedIds = cardList
-    .filter((card) => card.grade === "NR")
-    .map((card) => card.id);
-  const pipelineGapIds = cardList.filter((card) => card.ratingStatus === "pipeline-gap").map((card) => card.id);
+  const notRatedIds = cardList.filter((c) => c.grade === "NR").map((c) => c.id);
+  const pipelineGapIds = cardList.filter((c) => c.ratingStatus === "pipeline-gap").map((c) => c.id);
   return {
-    model: "v9-critical-path",
-    schemaVersion: 8,
+    model: "v9-critical-path", schemaVersion: 8, lifecycle: "active", candidateId: "v9-rc-1", policyVersion: "9.0",
     openEvidence: {
-      semantics: "open-question-v1",
-      totals: { questions: 0, open: 0, issuer: 0, documentation: 0, obligations: 0 },
-      owners: [], reasons: [],
-      documentation: { questions: 0, datums: 0, facts: 0, reasons: [] },
-      issuer: { questions: 0, assets: 0, oldestReviewedAtSec: null, newestReviewedAtSec: null },
-      byCard: [],
+      semantics: "open-question-v1", totals: { questions: 0, open: 0, issuer: 0, documentation: 0, obligations: 0 },
+      owners: [], reasons: [], documentation: { questions: 0, datums: 0, facts: 0, reasons: [] },
+      issuer: { questions: 0, assets: 0, oldestReviewedAtSec: null, newestReviewedAtSec: null }, byCard: [],
     },
-    lifecycle: "active",
-    candidateId: `v9-rc-1`,
-    policyVersion: "9.0",
-    publicationGenerationId: "report-cards:v9:v1:test",
-    baseInputGenerationId: `report-cards-input:v1:${digest("a")}`,
-    factSetDigest: digest("b"),
-    resultDigest: digest("c"),
-    policy: { id: "safety-score-v9", semanticDigest: digest("d") },
-    evaluationBuildDigest: digest("e"),
-    sourceGenerations: { registry: "registry:test" },
-    asOfSec: 1_700_000_000,
-    publishedAtSec: 1_700_000_030,
-    completeness: {
-      expectedCount: cardList.length,
-      ratedCount: cardList.length - notRatedIds.length - pipelineGapIds.length,
-      notRatedCount: notRatedIds.length,
-      notRatedIds,
-      pipelineGapCount: pipelineGapIds.length, pipelineGapIds,
-    },
-    cards: cardList,
-    foreignCauseGaps: [],
+    publicationGenerationId: "report-cards:v9:v1:test", baseInputGenerationId: `report-cards-input:v1:${digest("a")}`,
+    factSetDigest: digest("b"), resultDigest: digest("c"), policy: { id: "safety-score-v9", semanticDigest: digest("d") },
+    evaluationBuildDigest: digest("e"), sourceGenerations: { registry: "registry:test" }, asOfSec: 1_700_000_000, publishedAtSec: 1_700_000_030,
+    completeness: { expectedCount: cardList.length, ratedCount: cardList.length - notRatedIds.length - pipelineGapIds.length, notRatedCount: notRatedIds.length, notRatedIds, pipelineGapCount: pipelineGapIds.length, pipelineGapIds },
+    cards: cardList, foreignCauseGaps: [],
   };
 }
-
-function acceptedPublication(value = candidate()) {
-  return buildBaseline(value);
-}
-
-function currentInputHealth(): V9PublicationInputHealth {
-  return {
-    dex: { state: "current", generationId: "dex-liquidity-1700000000", updatedAtSec: 1_700_000_000 },
-    redemption: { state: "current", generationId: "redemption:test", updatedAtSec: 1_700_000_000 },
-    liveReserves: { state: "available", coverageRatio: 1 },
-  };
-}
-
-function producerFailedCard(id = "alpha") {
-  return makeWorkerV9Card({ id, score: null, grade: null, ratingStatus: "pipeline-gap" });
-}
+const acceptedPublication = (value = candidate()) => buildBaseline(value);
+const currentInputHealth = (): V9PublicationInputHealth => ({
+  dex: { state: "current", generationId: "dex-liquidity-1700000000", updatedAtSec: 1_700_000_000 },
+  redemption: { state: "current", generationId: "redemption:test", updatedAtSec: 1_700_000_000 },
+  liveReserves: { state: "available", coverageRatio: 1 },
+});
+const producerFailedCard = (id = "alpha") => makeWorkerV9Card({ id, score: null, grade: null, ratingStatus: "pipeline-gap" });
 
 describe("Safety Score V9 publication assessment", () => {
   function measuredHistoryFixture() {
-    const clockSec = 1_700_000_000;
-    const fixedInput = makeV9FixedInput({ assetId: "alpha", clockSec });
+    const clockSec = 1_700_000_000, fixedInput = makeV9FixedInput({ assetId: "alpha", clockSec });
     const observation = fixedInput.dexLiqMap.alpha!.exitRouteObservations![0]!;
-    observation.evidenceKind = "measured-executable-depth";
-    observation.confidence = "high";
-    observation.observationHistory = {
-      completeProducerCycleCount: 2,
-      successfulObservationCount: 2,
-      consecutiveSuccessCount: 2,
-      observationWindowStartedAt: clockSec - 1_800,
-      observationWindowEndedAt: clockSec,
-      latestOperationalFailureAt: null,
-      conservativeStatistic: "pointwise-minimum",
-      conservativeCapacityCurve: observation.capacityCurve!,
-    };
+    Object.assign(observation, {
+      evidenceKind: "measured-executable-depth", confidence: "high",
+      observationHistory: {
+        completeProducerCycleCount: 2, successfulObservationCount: 2, consecutiveSuccessCount: 2,
+        observationWindowStartedAt: clockSec - 1_800, observationWindowEndedAt: clockSec, latestOperationalFailureAt: null,
+        conservativeStatistic: "pointwise-minimum", conservativeCapacityCurve: observation.capacityCurve!,
+      },
+    });
     const card = makeWorkerV9Card({ id: "alpha", score: 81, grade: "A-" });
     card.breakdowns!.exit.primaryRoute!.key = canonicalV9RouteKey("dex", fixedInput.dexGenerationId, observation.routeId);
-    // One affected root among 20 assets is below the ordinary partial gate.
     const publication = candidate([card, ...Array.from({ length: 19 }, (_, i) => makeWorkerV9Card({ id: `other-${i}` }))]);
     return { fixedInput, observation, card, publication, clockSec };
   }
 
   it("detects an expired mature quote window until refreshed evidence enters the exact input", () => {
     const { fixedInput, observation, publication, clockSec } = measuredHistoryFixture();
-    // Stale-input detection must not depend on a prior score or build identity.
     const detect = () => expiredMeasuredExitAssetIds(fixedInput, publication);
     fixedInput.clockSec = clockSec + 10_800;
     expect(buildSafetyScoreV9RouteReviews(fixedInput, "alpha")[0]!.modelConfidence).toBe("high");
@@ -128,8 +82,6 @@ describe("Safety Score V9 publication assessment", () => {
     fixedInput.clockSec++;
     expect(buildSafetyScoreV9RouteReviews(fixedInput, "alpha")[0]!.modelConfidence).toBe("medium");
     expect(detect()).toEqual(["alpha"]);
-
-    // Recovery in the quote table cannot refresh a still-reused liquidity snapshot.
     const recoveredQuote = structuredClone(observation);
     recoveredQuote.observationHistory!.observationWindowEndedAt = fixedInput.clockSec;
     expect(detect()).toEqual(["alpha"]);
@@ -144,17 +96,10 @@ describe("Safety Score V9 publication assessment", () => {
     const expired = expiredMeasuredExitAssetIds(fixedInput, publication);
     expect(expired).toEqual(["alpha"]);
     const input = { inputHealth: currentInputHealth(), acceptedPublication: null, coverageFloors: [], expiredMeasuredExitAssetIds: expired };
-    // Detection without quarantine fails closed rather than publishing the stale rating.
     expect(() => assessV9Publication({ ...input, candidate: publication })).toThrow("alpha is not quarantined");
     const quarantined = candidate([producerFailedCard(), ...publication.cards.slice(1)]);
-    expect(assessV9Publication({
-      ...input, candidate: quarantined, quarantinedAssetIds: ["alpha"], quarantineAffectedAssetIds: ["alpha"],
-    })).toEqual({ decision: "publish", reasons: [], affectedAssetIds: ["alpha"] });
-    // Dependents join the census: more than 10% affected still holds the cohort.
-    expect(assessV9Publication({
-      ...input, candidate: quarantined, quarantinedAssetIds: ["alpha"],
-      quarantineAffectedAssetIds: ["alpha", "other-0", "other-1"],
-    })).toMatchObject({ decision: "hold", reasons: [{ code: "producer-failed-pipeline-gap" }, {}, {}] });
+    expect(assessV9Publication({ ...input, candidate: quarantined, quarantinedAssetIds: ["alpha"], quarantineAffectedAssetIds: ["alpha"] })).toEqual({ decision: "publish", reasons: [], affectedAssetIds: ["alpha"] });
+    expect(assessV9Publication({ ...input, candidate: quarantined, quarantinedAssetIds: ["alpha"], quarantineAffectedAssetIds: ["alpha", "other-0", "other-1"] })).toMatchObject({ decision: "hold", reasons: [{ code: "producer-failed-pipeline-gap" }, {}, {}] });
   });
 
   it("retains witnesses on stubs until fresh same-route evidence, and never on absent rows (10.35)", () => {
@@ -293,19 +238,11 @@ describe("Safety Score V9 publication assessment", () => {
   });
 
   it("continues to admit fresh adverse measurements after deterministic failures reset maturity", () => {
-    const { fixedInput, observation, publication, card } = measuredHistoryFixture();
-    const baseline = buildBaseline(publication);
-    observation.observationHistory!.successfulObservationCount = 0;
-    observation.observationHistory!.consecutiveSuccessCount = 0;
-    observation.executableUsd = 0;
-    observation.completionRatio = 0;
-    card.score = 70;
-    card.grade = "B";
-    expect(assessV9Publication({
-      inputHealth: currentInputHealth(), candidate: publication,
-      acceptedPublication: baseline, coverageFloors: [],
-      expiredMeasuredExitAssetIds: expiredMeasuredExitAssetIds(fixedInput, publication),
-    }).decision).toBe("publish");
+    const { fixedInput, observation, publication, card } = measuredHistoryFixture(), baseline = buildBaseline(publication);
+    Object.assign(observation.observationHistory!, { successfulObservationCount: 0, consecutiveSuccessCount: 0 });
+    Object.assign(observation, { executableUsd: 0, completionRatio: 0 });
+    Object.assign(card, { score: 70, grade: "B" });
+    expect(assessV9Publication({ inputHealth: currentInputHealth(), candidate: publication, acceptedPublication: baseline, coverageFloors: [], expiredMeasuredExitAssetIds: expiredMeasuredExitAssetIds(fixedInput, publication) }).decision).toBe("publish");
   });
 
   it.each([
@@ -315,39 +252,22 @@ describe("Safety Score V9 publication assessment", () => {
   ] as const)("holds a known global input failure: %s", (code, input, state) => {
     const health = currentInputHealth();
     Object.assign(health[input], { state }, input === "liveReserves" ? { coverageRatio: null } : {});
-    expect(assessV9Publication({ ...plainInput(), acceptedPublication: acceptedPublication(), inputHealth: health }))
-      .toMatchObject({ decision: "hold", reasons: [{ code }] });
+    expect(assessV9Publication({ ...plainInput(), acceptedPublication: acceptedPublication(), inputHealth: health })).toMatchObject({ decision: "hold", reasons: [{ code }] });
   });
 
   it("holds fulfilled live-reserve coverage below the calibrated 60% floor", () => {
-    const assess = (coverageRatio: number) => assessV9Publication({
-      ...plainInput(), acceptedPublication: acceptedPublication(),
-      inputHealth: { ...currentInputHealth(), liveReserves: { state: "available", coverageRatio } },
-    });
-
-    // Production baseline 2026-09-17: 173/212 admitted (0.816).
+    const assess = (coverageRatio: number) => assessV9Publication({ ...plainInput(), acceptedPublication: acceptedPublication(), inputHealth: { ...currentInputHealth(), liveReserves: { state: "available", coverageRatio } } });
     expect(assess(0.816).decision).toBe("publish");
     expect(assess(0.6).decision).toBe("publish");
-    expect(assess(0.599)).toMatchObject({
-      decision: "hold",
-      reasons: [{ code: "live-reserves-coverage-below-floor" }],
-    });
+    expect(assess(0.599)).toMatchObject({ decision: "hold", reasons: [{ code: "live-reserves-coverage-below-floor" }] });
   });
 
   it("accepts raw live-reserve coverage above one when admitted rows exceed the current registry denominator", () => {
-    expect(
-      V9PublicationInputHealthSchema.parse({
-        ...currentInputHealth(),
-        liveReserves: { state: "available", coverageRatio: 1.01 },
-      }).liveReserves.coverageRatio,
-    ).toBe(1.01);
+    expect(V9PublicationInputHealthSchema.parse({ ...currentInputHealth(), liveReserves: { state: "available", coverageRatio: 1.01 } }).liveReserves.coverageRatio).toBe(1.01);
   });
 
   it("does not hold non-applicable redemption or unrelated cron failures", () => {
-    expect(assessV9Publication({
-      ...plainInput(), acceptedPublication: acceptedPublication(),
-      inputHealth: { ...currentInputHealth(), redemption: { state: "not-applicable", generationId: null, updatedAtSec: null } },
-    })).toEqual({ decision: "publish", reasons: [], affectedAssetIds: [] });
+    expect(assessV9Publication({ ...plainInput(), acceptedPublication: acceptedPublication(), inputHealth: { ...currentInputHealth(), redemption: { state: "not-applicable", generationId: null, updatedAtSec: null } } })).toEqual({ decision: "publish", reasons: [], affectedAssetIds: [] });
   });
 
   it("holds the existing active-result and rateability coverage floors", () => {
@@ -357,94 +277,50 @@ describe("Safety Score V9 publication assessment", () => {
         { id: "active-result-count", status: "fail", observed: 0, required: "= 1", detail: "missing result" },
         { id: "minimum-rateable-assets", status: "fail", observed: 0, required: ">= 1", detail: "below floor" },
       ],
-    })).toMatchObject({
-      decision: "hold", reasons: [{ code: "coverage-floor-failed", floorIds: ["active-result-count", "minimum-rateable-assets"] }],
-    });
+    })).toMatchObject({ decision: "hold", reasons: [{ code: "coverage-floor-failed", floorIds: ["active-result-count", "minimum-rateable-assets"] }] });
   });
 
+  const gapReason = (assetId: string) => ({ code: "producer-failed-pipeline-gap", assetId, source: "reason", reasonCode: "missing-pillar-evidence", path: "asset-compilation", effect: "pipeline-gap" });
   it("counts direct quarantines without relying on a previous scoring identity", () => {
-    const healthy = Array.from({ length: 10 }, (_, index) => makeWorkerV9Card({ id: `asset-${index}`, score: 80, grade: "A-" }));
-    const accepted = candidate(healthy);
+    const healthy = Array.from({ length: 10 }, (_, i) => makeWorkerV9Card({ id: `asset-${i}`, score: 80, grade: "A-" })), accepted = candidate(healthy);
     accepted.evaluationBuildDigest = digest("9");
     const cards = [producerFailedCard("asset-0"), ...healthy.slice(1)];
-
-    expect(assessV9Publication({ ...plainInput(), candidate: candidate(cards), acceptedPublication: null, quarantinedAssetIds: ["asset-0"] }))
-      .toEqual({ decision: "publish", reasons: [], affectedAssetIds: ["asset-0"] });
-
-    expect(
-      assessV9Publication({
-        ...plainInput(), candidate: candidate([cards[0]!, producerFailedCard("asset-1"), ...cards.slice(2)]),
-        acceptedPublication: acceptedPublication(accepted),
-        quarantinedAssetIds: ["asset-0"], quarantineAffectedAssetIds: ["asset-0", "asset-1"],
-      }),
-    ).toEqual({
-      decision: "hold",
-      reasons: ["asset-0", "asset-1"].map(assetId => ({
-        code: "producer-failed-pipeline-gap", assetId, source: "reason",
-        reasonCode: "missing-pillar-evidence", path: "asset-compilation", effect: "pipeline-gap",
-      })),
-      affectedAssetIds: ["asset-0", "asset-1"],
-    });
+    expect(assessV9Publication({ ...plainInput(), candidate: candidate(cards), acceptedPublication: null, quarantinedAssetIds: ["asset-0"] })).toEqual({ decision: "publish", reasons: [], affectedAssetIds: ["asset-0"] });
+    expect(assessV9Publication({ ...plainInput(), candidate: candidate([cards[0]!, producerFailedCard("asset-1"), ...cards.slice(2)]), acceptedPublication: acceptedPublication(accepted), quarantinedAssetIds: ["asset-0"], quarantineAffectedAssetIds: ["asset-0", "asset-1"] }))
+      .toEqual({ decision: "hold", reasons: ["asset-0", "asset-1"].map(gapReason), affectedAssetIds: ["asset-0", "asset-1"] });
   });
 
   it("counts downstream quarantine impact before capping the incident hold reasons", () => {
-    const ids = Array.from({ length: 396 }, (_, index) => `asset-${String(index).padStart(3, "0")}`);
-    const directIds = ids.slice(0, 39);
-    const affectedIds = ids.slice(0, 59);
-    const publication = candidate(ids.map((id, index) => index < 59
-      ? producerFailedCard(id)
-      : makeWorkerV9Card({ id, score: 80, grade: "A-" })));
+    const ids = Array.from({ length: 396 }, (_, i) => `asset-${String(i).padStart(3, "0")}`), directIds = ids.slice(0, 39), affectedIds = ids.slice(0, 59);
     const input = {
-      inputHealth: currentInputHealth(), candidate: publication, acceptedPublication: null,
+      inputHealth: currentInputHealth(), candidate: candidate(ids.map((id, i) => i < 59 ? producerFailedCard(id) : makeWorkerV9Card({ id, score: 80, grade: "A-" }))), acceptedPublication: null,
       coverageFloors: [
         { id: "active-result-count", status: "pass" as const, observed: 396, required: "= 396", detail: "complete census" },
         { id: "minimum-rateable-assets", status: "pass" as const, observed: 337, required: ">= 271", detail: "rateability floor met" },
       ],
       quarantinedAssetIds: directIds,
     };
-
-    // The direct failures alone fit within the 10% allowance.
     expect(assessV9Publication(input)).toEqual({ decision: "publish", reasons: [], affectedAssetIds: directIds });
-    // Their dependent closure does not, even though both coverage floors pass.
     const assessment = assessV9Publication({ ...input, quarantineAffectedAssetIds: affectedIds });
     expect(assessment.decision).toBe("hold");
-    expect(assessment.reasons).toEqual(affectedIds.slice(0, 24).map(assetId => ({
-      code: "producer-failed-pipeline-gap", assetId, source: "reason",
-      reasonCode: "missing-pillar-evidence", path: "asset-compilation", effect: "pipeline-gap",
-    })));
+    expect(assessment.reasons).toEqual(affectedIds.slice(0, 24).map(gapReason));
     expect(assessment.affectedAssetIds).toEqual(affectedIds);
   });
 
   it.each([
-    { ratingStatus: "rated", score: 80, grade: "A-" },
-    { ratingStatus: "not-rated", score: null, grade: "NR" },
-    { ratingStatus: "pipeline-gap", score: 0, grade: null },
-    { ratingStatus: "pipeline-gap", score: null, grade: "NR" },
+    { ratingStatus: "rated", score: 80, grade: "A-" }, { ratingStatus: "not-rated", score: null, grade: "NR" },
+    { ratingStatus: "pipeline-gap", score: 0, grade: null }, { ratingStatus: "pipeline-gap", score: null, grade: "NR" },
   ] satisfies Array<Partial<SafetyScoreV9CurrentResponse["cards"][number]>>)(
-    "rejects a quarantine that is not a null-score/null-grade technical gap: %j", patch => {
-      const card = producerFailedCard();
-      const input = {
-        inputHealth: currentInputHealth(), candidate: candidate(card),
-        acceptedPublication: null, coverageFloors: [], quarantinedAssetIds: ["alpha"],
-      };
+    "rejects a quarantine that is not a null-score/null-grade technical gap: %j", (patch) => {
+      const card = producerFailedCard(), input = { inputHealth: currentInputHealth(), candidate: candidate(card), acceptedPublication: null, coverageFloors: [], quarantinedAssetIds: ["alpha"] };
       expect(assessV9Publication(input).decision).toBe("hold");
       Object.assign(card, patch);
       expect(() => assessV9Publication(input)).toThrow();
     },
   );
 
-  it.each([
-    { affected: ["alpha", "missing-asset"] },
-    { affected: [] },
-  ])("rejects an incomplete or foreign quarantine-impact census: %j", ({ affected }) => {
-    const cards = [
-      producerFailedCard(),
-      ...Array.from({ length: 9 }, (_, index) => makeWorkerV9Card({ id: `healthy-${index}` })),
-    ];
-    const input = {
-      inputHealth: currentInputHealth(), candidate: candidate(cards),
-      acceptedPublication: null, coverageFloors: [], quarantinedAssetIds: ["alpha"],
-    };
+  it.each([{ affected: ["alpha", "missing-asset"] }, { affected: [] }])("rejects an incomplete or foreign quarantine-impact census: %j", ({ affected }) => {
+    const input = { inputHealth: currentInputHealth(), candidate: candidate([producerFailedCard(), ...Array.from({ length: 9 }, (_, i) => makeWorkerV9Card({ id: `healthy-${i}` }))]), acceptedPublication: null, coverageFloors: [], quarantinedAssetIds: ["alpha"] };
     expect(assessV9Publication(input)).toEqual({ decision: "publish", reasons: [], affectedAssetIds: ["alpha"] });
     expect(() => assessV9Publication({ ...input, quarantineAffectedAssetIds: affected })).toThrow();
   });
@@ -510,8 +386,14 @@ describe("Safety Score V9 publication assessment", () => {
       { observedAtByAssetId: { alpha: t0 - 60, delta: t0 } },
     )).toEqual({
       alpha: { ...alpha, verifiedAtSec: t0 - 60 },
-      delta: { ...alpha, verifiedAtSec: t0 - 1_800, scoreCeiling: 37.5 },
+      delta: { ...alpha, verifiedAtSec: t0 - 1_800, scoreCeiling: 37.5, completeMeasured: true },
     });
+    const expectedDelta = { verifiedAtSec: t0 - 1_800, dexGenerationId: "dex:weak", publicationGenerationId: "report-cards:v9:v1:pub0", scoreCeiling: 37.5, completeMeasured: true as const, payoutKeys: ["usdc-circle"], chainRows: true as const };
+    expect(exitWitnesses(publicationAt([lowMeasured], 0, "pub0"), {}, { observedAtByAssetId: { delta: t0 }, weakExitStateByAssetId: { delta: { score: 37.5, payoutKeys: ["usdc-circle"], sourceGenerationId: "dex:weak", chainRows: true } } })).toEqual({ delta: expectedDelta });
+    expect(exitWitnesses(publicationAt([exitCard("delta", null)], 3_600, "pub1"), { delta: { ...expectedDelta, inputMissingAtSec: t0 + 100 } })).toEqual({ delta: expectedDelta });
+    expect(exitWitnesses(publicationAt([exitCard("delta", null)], 176_400, "pub49h"), { delta: expectedDelta })).toEqual({ delta: expectedDelta });
+    const { completeMeasured: _cm, ...incompleteDelta } = expectedDelta;
+    expect(exitWitnesses(publicationAt([exitCard("delta", null)], 3_600, "pub1"), { delta: incompleteDelta })).toBeUndefined();
 
     // Schema rejects unsorted keys, unknown asset IDs, and future verifiedAtSec.
     for (const verifiedEmptyExitByAssetId of [
@@ -570,77 +452,33 @@ const CURRENT_CLOCK_SEC = v9TestClockSec();
 const FAR_FUTURE_CLOCK_SEC = 2_000_000_000;
 
 function createUsdcFixedInput(clockSec: number, activeAssetIds = ["usdc-circle"]) {
-  const observedAtSec = clockSec - 100;
-  const fixedInput = createReportCardsFixedInput({
-    captureKind: "exact-publication-inputs",
-    activeAssetIds,
-    capturedAt: new Date(clockSec * 1_000).toISOString(),
-    sourceGeneration: `report-cards:fixture:${clockSec}`,
-    dexGenerationId: `dex-liquidity-${observedAtSec}`,
-    redemptionGenerationId: "redemption-backstops-unavailable",
-    registryRevision: "registry:score-trace-reconciliation-fixture",
-    methodologyVersion: SAFETY_SCORE_METHODOLOGY_VERSION,
-    clockSec,
-    updatedAt: clockSec,
-    liquidityStale: false,
-    redemptionStale: true,
-    inputFreshness: {
-      dexLiquidity: { updatedAt: observedAtSec, ageSeconds: 100, stale: false },
-      redemptionBackstops: { updatedAt: null, ageSeconds: null, stale: true },
-    },
-    pegDataById: {},
-    activeDepegPeakBpsById: {},
-    dexLiqMap: Object.fromEntries(activeAssetIds.map((assetId) => [assetId, {
-        liquidityScore: 90,
-        concentrationHhi: 0.5,
-        poolCount: 1,
-        chainCount: 1,
-        coverageClass: "primary",
-        coverageConfidence: 1,
-        liquidityEvidenceClass: "measured",
-        hasMeasuredLiquidityEvidence: true,
-        effectiveTvlUsd: 1_000_000,
-        balanceMeasuredTvlUsd: 1_000_000,
-        organicMeasuredTvlUsd: 1_000_000,
-        methodologyVersion: "dex:fixture-v1",
-        updatedAt: observedAtSec,
+  const obs = clockSec - 100;
+  return createReportCardsFixedInput({
+    captureKind: "exact-publication-inputs", activeAssetIds, capturedAt: new Date(clockSec * 1_000).toISOString(),
+    sourceGeneration: `report-cards:fixture:${clockSec}`, dexGenerationId: `dex-liquidity-${obs}`, redemptionGenerationId: "redemption-backstops-unavailable",
+    registryRevision: "registry:score-trace-reconciliation-fixture", methodologyVersion: SAFETY_SCORE_METHODOLOGY_VERSION, clockSec, updatedAt: clockSec,
+    liquidityStale: false, redemptionStale: true, inputFreshness: { dexLiquidity: { updatedAt: obs, ageSeconds: 100, stale: false }, redemptionBackstops: { updatedAt: null, ageSeconds: null, stale: true } },
+    pegDataById: {}, activeDepegPeakBpsById: {},
+    dexLiqMap: Object.fromEntries(activeAssetIds.map((id) => [id, {
+      liquidityScore: 90, concentrationHhi: 0.5, poolCount: 1, chainCount: 1, coverageClass: "primary", coverageConfidence: 1,
+      liquidityEvidenceClass: "measured", hasMeasuredLiquidityEvidence: true, effectiveTvlUsd: 1e6, balanceMeasuredTvlUsd: 1e6, organicMeasuredTvlUsd: 1e6, methodologyVersion: "dex:fixture-v1", updatedAt: obs,
     }])),
-    redemptionBackstopMap: {},
-    bluechipMap: {},
-    resolvedBlacklistStatuses: Object.fromEntries(activeAssetIds.map((assetId) => [assetId, false])),
-    liveReserveMap: {},
-    liveReserveProvenanceMap: {},
-    ...fixtureChainSupply(activeAssetIds.map(id => TRACKED_META_BY_ID.get(id)!), clockSec),
-    dexDeploymentSupplyCoverageById: {},
-    collateralDriftCoins: [],
-    liveToFallbackCoins: [],
-  });
-  return fixedInput;
-}
-
-function buildUsdcCandidate(clockSec: number) {
-  return buildSafetyScoreV9Candidate({
-    fixedInput: createUsdcFixedInput(clockSec),
-    publishedAtSec: clockSec + 10,
+    redemptionBackstopMap: {}, bluechipMap: {}, resolvedBlacklistStatuses: Object.fromEntries(activeAssetIds.map((id) => [id, false])),
+    liveReserveMap: {}, liveReserveProvenanceMap: {}, ...fixtureChainSupply(activeAssetIds.map((id) => TRACKED_META_BY_ID.get(id)!), clockSec),
+    dexDeploymentSupplyCoverageById: {}, collateralDriftCoins: [], liveToFallbackCoins: [],
   });
 }
-
+const buildUsdcCandidate = (clockSec: number) => buildSafetyScoreV9Candidate({ fixedInput: createUsdcFixedInput(clockSec), publishedAtSec: clockSec + 10 });
 const registryCandidate = (...assetIds: string[]) => buildSafetyScoreV9Candidate({
   fixedInput: createUsdcFixedInput(CURRENT_CLOCK_SEC, assetIds), publishedAtSec: CURRENT_CLOCK_SEC + 10, registry: { metaById: TRACKED_META_BY_ID },
 });
 const plainInput = () => ({ inputHealth: currentInputHealth(), candidate: candidate(), acceptedPublication: null, coverageFloors: [] });
 
-function expectReasonAttributionReconciliation(
-  card: ReturnType<typeof buildUsdcCandidate>["candidate"]["cards"][number],
-): void {
+function expectReasonAttributionReconciliation(card: ReturnType<typeof buildUsdcCandidate>["candidate"]["cards"][number]): void {
   for (const item of card.scoreTrace.boundedUncertaintyAttribution.items) {
     if (item.source !== "reason") continue;
-    const summary = card.scoreTrace.evidenceResponsibility.summaries.find(
-      (candidate) => candidate.responsibility === item.responsibility,
-    );
-    expect(summary, `${item.code}:${item.responsibility}`).toMatchObject({
-      responsibility: item.responsibility,
-    });
+    const summary = card.scoreTrace.evidenceResponsibility.summaries.find((c) => c.responsibility === item.responsibility);
+    expect(summary, `${item.code}:${item.responsibility}`).toMatchObject({ responsibility: item.responsibility });
     expect(summary!.factCount, `${item.code}:${item.responsibility}`).toBeGreaterThan(0);
     expect(summary!.reasonCodes, `${item.code}:${item.responsibility}`).toContain(item.code);
   }
@@ -648,139 +486,80 @@ function expectReasonAttributionReconciliation(
 
 describe("Safety Score V9 score-trace reconciliation", { timeout: 30_000 }, () => {
   it("reconciles aged bounded mechanism attribution to an owned unresolved fact", () => {
-    const pipeline = buildUsdcCandidate(FAR_FUTURE_CLOCK_SEC);
-    const card = pipeline.candidate.cards[0]!;
-
-    expect(card.scoreTrace.boundedUncertaintyAttribution.items).toContainEqual(
-      expect.objectContaining({
-        source: "reason",
-        code: "bounded-mechanism-review",
-      }),
-    );
-    const facts = [...iterateEvidenceResponsibilityFacts(card.scoreTrace.evidenceResponsibility)]
-      .map(([reasonCode, , sourceGapRef, responsibility, , cause]) => ({
-        reasonCode, responsibility, cause,
-        sourceGapId: sourceGapRef === null ? null : resolveCauseGapId(pipeline.candidate, card, sourceGapRef),
-      }));
+    const pipeline = buildUsdcCandidate(FAR_FUTURE_CLOCK_SEC), card = pipeline.candidate.cards[0]!;
+    expect(card.scoreTrace.boundedUncertaintyAttribution.items).toContainEqual(expect.objectContaining({ source: "reason", code: "bounded-mechanism-review" }));
+    const facts = [...iterateEvidenceResponsibilityFacts(card.scoreTrace.evidenceResponsibility)].map(([reasonCode, , ref, responsibility, , cause]) => ({
+      reasonCode, responsibility, cause, sourceGapId: ref === null ? null : resolveCauseGapId(pipeline.candidate, card, ref),
+    }));
     for (const item of card.scoreTrace.boundedUncertaintyAttribution.items) {
       if (item.source !== "reason") continue;
       for (const ref of item.causeGapRefs) {
-        expect(facts).toContainEqual({
-          reasonCode: item.code, responsibility: item.responsibility, cause: item.cause,
-          sourceGapId: resolveCauseGapId(pipeline.candidate, card, ref),
-        });
+        expect(facts).toContainEqual({ reasonCode: item.code, responsibility: item.responsibility, cause: item.cause, sourceGapId: resolveCauseGapId(pipeline.candidate, card, ref) });
       }
     }
     expectReasonAttributionReconciliation(card);
   });
 
   it("leaves the current-clock USDC trace free of aged mechanism-review gaps", () => {
-    const pipeline = buildUsdcCandidate(CURRENT_CLOCK_SEC);
-    const card = pipeline.candidate.cards[0]!;
-
-    // The complete August 31 examination restores a period-matched fallback
-    // with one conservative aggregate bank exposure, so no live producer is
-    // needed to admit the reviewed composition.
+    const card = buildUsdcCandidate(CURRENT_CLOCK_SEC).candidate.cards[0]!;
     expect(card.ratingStatus).toBe("rated");
     expect(card.nrReasons).toEqual([]);
-
-    expect(card.scoreTrace.boundedUncertaintyAttribution.items).not.toContainEqual(
-      expect.objectContaining({ code: "bounded-mechanism-review" }),
-    );
-    expect([...iterateEvidenceResponsibilityFacts(card.scoreTrace.evidenceResponsibility)]
-      .some(([code]) => code === "bounded-mechanism-review")).toBe(false);
+    expect(card.scoreTrace.boundedUncertaintyAttribution.items).not.toContainEqual(expect.objectContaining({ code: "bounded-mechanism-review" }));
+    expect([...iterateEvidenceResponsibilityFacts(card.scoreTrace.evidenceResponsibility)].some(([code]) => code === "bounded-mechanism-review")).toBe(false);
     expectReasonAttributionReconciliation(card);
   });
 
   it("binds oracle applicability aliases to existing scoped witnesses without a new gap", () => {
-    // UMINT's exact native NAV path now has a reviewed applicability scope; the
-    // remaining unresolved profiles must still reuse their existing witnesses.
-    const assetIds = ["earnusd-lido", "fiusd-sygnum", "xgld-unitas"];
-    const pipeline = registryCandidate(...assetIds);
+    const assetIds = ["earnusd-lido", "fiusd-sygnum", "xgld-unitas"], pipeline = registryCandidate(...assetIds);
     for (const assetId of assetIds) {
-      const asset = pipeline.compiledFacts.assets.find((entry) => entry.assetId === assetId)!;
-      const evaluated = pipeline.evaluatedSet.assets.find((entry) => entry.assetId === assetId)!;
+      const asset = pipeline.compiledFacts.assets.find((e) => e.assetId === assetId)!;
+      const evaluated = pipeline.evaluatedSet.assets.find((e) => e.assetId === assetId)!;
       const gapId = asset.economicControlReview.oracle.status.applicability.gapId!;
       expect(gapId).toBe(`${assetId}:gap:economic-control:oracle`);
-      const reason = evaluated.scoreInput.pillars.control.reasons.find(
-        (entry) => entry.code === "unresolved-oracle-branch-applicability",
-      )!;
+      const reason = evaluated.scoreInput.pillars.control.reasons.find((e) => e.code === "unresolved-oracle-branch-applicability")!;
       expect(reason.sourceGapId).toBe(gapId);
       expect(reason.causeGapIds).toEqual([gapId]);
-      expect(reason.cause).toBe(asset.gaps.find((gap) => gap.gapId === gapId)!.causeProof.cause);
-      const card = pipeline.candidate.cards.find((entry) => entry.id === assetId)!;
-      const facts = [...iterateEvidenceResponsibilityFacts(card.scoreTrace.evidenceResponsibility)];
-      expect(facts.some(([, , ref, , , , refs]) =>
-        (ref === null ? refs : [ref]).some((source) =>
-          resolveCauseGapId(pipeline.candidate, card, source) === gapId))).toBe(true);
+      expect(reason.cause).toBe(asset.gaps.find((g) => g.gapId === gapId)!.causeProof.cause);
+      const card = pipeline.candidate.cards.find((e) => e.id === assetId)!;
+      expect([...iterateEvidenceResponsibilityFacts(card.scoreTrace.evidenceResponsibility)].some(([, , ref, , , , refs]) =>
+        (ref === null ? refs : [ref]).some((s) => resolveCauseGapId(pipeline.candidate, card, s) === gapId))).toBe(true);
       expectReasonAttributionReconciliation(card);
     }
   });
 
   it("admits UMINT's reviewed NAV applicability without resolving its undisclosed oracle profile", () => {
-    const assetId = "umint-ubs";
-    const pipeline = registryCandidate(assetId);
-    const asset = pipeline.compiledFacts.assets.find((entry) => entry.assetId === assetId)!;
-    const oracle = asset.economicControlReview.oracle;
-    const gapId = `${assetId}:gap:economic-control:oracle`;
-    // Daily native-class NAV establishes applicability, not the private
-    // valuation controller, fallback or methodology retained as researched C.
-    expect(oracle.paths).toEqual([
-      expect.objectContaining({
-        id: "ethereum:0xc06036793272219179f846ef6bfc3b16e820df0b",
-        observationState: "known",
-        applicability: expect.objectContaining({ state: "required", gapId: null }),
-      }),
-    ]);
-    expect(oracle.status).toMatchObject({
-      observationState: "bounded-unknown",
-      applicability: { state: "required", gapId: null },
-      gapIds: [gapId],
-    });
-    expect(asset.gaps.find((gap) => gap.gapId === gapId)!.causeProof).toMatchObject({
-      cause: "C", assertion: "researched-nondisclosure",
-    });
-    const evaluated = pipeline.evaluatedSet.assets.find((entry) => entry.assetId === assetId)!;
-    const reasons = evaluated.scoreInput.pillars.control.reasons;
-    expect(reasons.some((reason) => reason.code === "unresolved-oracle-branch-applicability")).toBe(false);
-    expect(reasons.find((reason) => reason.code === "incomplete-oracle-liquidation-branch")).toMatchObject({
-      sourceGapId: gapId, causeGapIds: [gapId], cause: "C",
-    });
-    const card = pipeline.candidate.cards.find((entry) => entry.id === assetId)!;
-    const facts = [...iterateEvidenceResponsibilityFacts(card.scoreTrace.evidenceResponsibility)];
-    expect(facts.some(([, , ref, , , , refs]) =>
-      (ref === null ? refs : [ref]).some((source) =>
-        resolveCauseGapId(pipeline.candidate, card, source) === gapId))).toBe(true);
+    const assetId = "umint-ubs", pipeline = registryCandidate(assetId);
+    const asset = pipeline.compiledFacts.assets.find((e) => e.assetId === assetId)!, oracle = asset.economicControlReview.oracle, gapId = `${assetId}:gap:economic-control:oracle`;
+    expect(oracle.paths).toEqual([expect.objectContaining({ id: "ethereum:0xc06036793272219179f846ef6bfc3b16e820df0b", observationState: "known", applicability: expect.objectContaining({ state: "required", gapId: null }) })]);
+    expect(oracle.status).toMatchObject({ observationState: "bounded-unknown", applicability: { state: "required", gapId: null }, gapIds: [gapId] });
+    expect(asset.gaps.find((g) => g.gapId === gapId)!.causeProof).toMatchObject({ cause: "C", assertion: "researched-nondisclosure" });
+    const reasons = pipeline.evaluatedSet.assets.find((e) => e.assetId === assetId)!.scoreInput.pillars.control.reasons;
+    expect(reasons.some((r) => r.code === "unresolved-oracle-branch-applicability")).toBe(false);
+    expect(reasons.find((r) => r.code === "incomplete-oracle-liquidation-branch")).toMatchObject({ sourceGapId: gapId, causeGapIds: [gapId], cause: "C" });
+    const card = pipeline.candidate.cards.find((e) => e.id === assetId)!;
+    expect([...iterateEvidenceResponsibilityFacts(card.scoreTrace.evidenceResponsibility)].some(([, , ref, , , , refs]) =>
+      (ref === null ? refs : [ref]).some((s) => resolveCauseGapId(pipeline.candidate, card, s) === gapId))).toBe(true);
     expectReasonAttributionReconciliation(card);
   });
 
   it("attributes deployment bridge materiality to factor gaps before aggregate review gaps", () => {
-    const assetId = "acred-apollo-securitize";
-    const pipeline = registryCandidate(assetId);
-    const compiled = structuredClone(pipeline.compiledFacts);
-    const asset = compiled.assets[0]!;
+    const assetId = "acred-apollo-securitize", pipeline = registryCandidate(assetId), compiled = structuredClone(pipeline.compiledFacts), asset = compiled.assets[0]!;
     asset.economicControlReview.bridge.status.observationState = "bounded-unknown";
     asset.economicControlReview.bridge.status.applicability.state = "unresolved";
     const broadGap = createV9FactGapV3({
-      gapId: `${assetId}:gap:projection-fixture-bridge-review`,
-      reasonCode: "runtime-bridge-materiality-unavailable",
-      ownerDomain: "control", policyRuleId: "v9.control.bridge-review",
-      observationState: "bounded-unknown", responsibility: "unresearched",
-      path: { kind: "local-component", componentKey: "economic-control:bridge" },
-      message: "Aggregate bridge materiality remains unresolved.",
+      gapId: `${assetId}:gap:projection-fixture-bridge-review`, reasonCode: "runtime-bridge-materiality-unavailable",
+      ownerDomain: "control", policyRuleId: "v9.control.bridge-review", observationState: "bounded-unknown", responsibility: "unresearched",
+      path: { kind: "local-component", componentKey: "economic-control:bridge" }, message: "Aggregate bridge materiality remains unresolved.",
     });
     asset.gaps.push(broadGap);
-    asset.gaps.sort((left, right) => left.gapId < right.gapId ? -1 : left.gapId > right.gapId ? 1 : 0);
+    asset.gaps.sort((l, r) => l.gapId < r.gapId ? -1 : l.gapId > r.gapId ? 1 : 0);
     asset.economicControlReview.bridge.status.gapIds = [broadGap.gapId];
     asset.economicControlReview.bridge.status.applicability.gapId = broadGap.gapId;
     asset.economicControlReview.bridge.status.applicability.rationale = "The deployment supply share is unresolved.";
     const digested = { ...compiled, v9FactSetDigest: computeV9FactSetDigest(compiled) };
-    const materialityGapIds = asset.controls
-      .filter((control) => control.controlKind === "bridge" && control.scope === "deployment")
-      .flatMap((control) => control.factorStatuses?.materialSupplyShare?.gapIds ?? []);
+    const materialityGapIds = asset.controls.filter((c) => c.controlKind === "bridge" && c.scope === "deployment").flatMap((c) => c.factorStatuses?.materialSupplyShare?.gapIds ?? []);
     expect(materialityGapIds.length).toBeGreaterThan(0);
-    const reasons = evaluateV9FactSet(digested, V9_CANDIDATE_POLICY_V1).assets[0]!.scoreInput.pillars.control.reasons
-      .filter((reason) => reason.code === "runtime-bridge-materiality-unavailable");
+    const reasons = evaluateV9FactSet(digested, V9_CANDIDATE_POLICY_V1).assets[0]!.scoreInput.pillars.control.reasons.filter((r) => r.code === "runtime-bridge-materiality-unavailable");
     expect(reasons.length).toBeGreaterThan(0);
     for (const reason of reasons) {
       expect(materialityGapIds).toContain(reason.sourceGapId);
