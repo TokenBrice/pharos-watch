@@ -5096,16 +5096,6 @@
       "value": "https://doma.io/proof-of-reserves"
     },
     {
-      "_order": 4011,
-      "id": "surface:d6363106d7269bf941bb6767",
-      "value": "https://kinesis.money/redemption/"
-    },
-    {
-      "_order": 4012,
-      "id": "surface:2dc1467f082838e372624d8b",
-      "value": "https://kinesis.money/fees/"
-    },
-    {
       "_order": 3400,
       "id": "surface:e89b9ac5a2d5d9c7eb183a3f",
       "value": "https://www.matrixdock.com/transparency/underlying-assets?type=xaum&language=en"

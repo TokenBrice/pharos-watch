@@ -53,7 +53,7 @@ import { admitV10ReserveObservation, resolveV10ReserveObservationDeploymentRefs 
 import { parseBoundedDateSec, ReviewEvidenceBuilder } from "@shared/lib/safety-score-v9/review-evidence";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
-import { reviewAdmissionSec } from "@shared/types/date-primitives";
+import { parseIsoDateOrUtcInstantSec, reviewAdmissionSec } from "@shared/types/date-primitives";
 import type { V9QualityPillar } from "@shared/types/safety-score-v9-quality-pillars";
 import { ExitExecutionModelReviewSchema } from "@shared/types/exit-route";
 import { ReserveBoundedFactSchema } from "@shared/types/reserve-bounded-facts";
@@ -985,8 +985,9 @@ function enumerateProjections(
       const source = "meta.liveReservesConfig/params/deployedExposure";
       isolate("erc4626-deployed-exposure", assetId, source, () => {
         const reviewedAt = RecordObject.parse(meta.liveReservesConfig!.params!.deployedExposure).reviewedAt;
-        if (!isDateString(reviewedAt)) throw new Error("malformed deployedExposure.reviewedAt");
-        const reviewedSec = dateStartSec(reviewedAt);
+        if (typeof reviewedAt !== "string") throw new Error("malformed deployedExposure.reviewedAt");
+        const reviewedSec = parseIsoDateOrUtcInstantSec(reviewedAt);
+        if (reviewedSec == null) throw new Error("malformed deployedExposure.reviewedAt");
         projections.push({
           family: "erc4626-deployed-exposure", assetId, scope: "deployedExposure", source,
           clocks: { reviewedAt },

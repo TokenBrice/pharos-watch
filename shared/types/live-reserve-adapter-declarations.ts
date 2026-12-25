@@ -1136,7 +1136,7 @@ const fraxtalHopWithdrawableRedemptionLiquiditySchema = z
 const erc4626DeployedExposureSchema = z
   .object({
     basis: z.string().min(20),
-    reviewedAt: StrictIsoDateSchema,
+    reviewedAt: StrictIsoDateOrUtcInstantSchema,
     sourceUrl: AbsoluteUrlSchema.optional(),
   })
   .strict();
