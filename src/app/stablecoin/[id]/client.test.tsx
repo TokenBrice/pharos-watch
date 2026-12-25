@@ -332,19 +332,19 @@ describe("StablecoinDetailClient", () => {
   it("reserves the paired score column only while a saved grade awaits its card, never for coins without one", () => {
     const coin = { ...coinOf("usdt-tether"), reserves: [{ name: "T-Bills", pct: 100, risk: "very-low" as const }], reserveQualitySummary: undefined, reserveLookThrough: undefined };
     const card = v9({ id: coin.id });
-    const grid = (el: HTMLElement) => q(el, "#report-card")!.parentElement!, slot = (el: HTMLElement) => q(el, "#report-card [data-score-card-placeholder]");
+    const paired = (el: HTMLElement) => q(el, "#report-card")!.parentElement!.className.includes("lg:grid-cols-2"), slot = (el: HTMLElement) => q(el, "#report-card [data-score-card-placeholder]");
     const renderS = (vm: Record<string, unknown>, rr?: (ui: ReactElement) => void) => { useVmMock.mockReturnValue(vm); const ui = detailEl(coin); return rr ? (rr(ui), null) : render(ui); };
 
     const { container: c, rerender } = renderS(mkReady({ coin, gradeRead: "pending", hero: { savedGrade: { grade: "C", score: 54, asOfMs: 1_780_000_000_000 }, signalRailItems: [] } }))!;
-    expect([grid(c).className.includes("lg:grid-cols-2"), slot(c) !== null]).toEqual([true, true]);
+    expect([paired(c), slot(c) !== null]).toEqual([true, true]);
 
     renderS(mkReady({ coin, reportCard: card, reportCardsResponse: v9Res({ cards: [card] }) }), rerender);
-    expect([grid(c).className.includes("lg:grid-cols-2"), slot(c)]).toEqual([true, null]);
+    expect([paired(c), slot(c)]).toEqual([true, null]);
     hasTid("report-card");
 
     for (const vm of [mkReady({ coin, gradeRead: "pending" }), mkReady({ coin, gradeRead: "failed" }), { ...mkFrozen(coin), gradeRead: "pending" }]) {
       renderS(vm, rerender);
-      expect([grid(c).className.includes("lg:grid-cols-2"), slot(c)]).toEqual([false, null]);
+      expect([paired(c), slot(c)]).toEqual([false, null]);
     }
   });
 
@@ -358,16 +358,16 @@ describe("StablecoinDetailClient", () => {
   it("indexes desktop evidence once", () => {
     mockReady({ reserves: LIVE_COL });
     const html = renderToString(<QueryClientProvider client={new QueryClient()}>{detailEl()}</QueryClientProvider>);
-    expect(html).not.toContain('data-rail-slot="collateralization"');
-    expect(html).not.toContain('data-anchor-twin="contracts"');
+    expect(html).not.toMatch(/data-rail-slot="collateralization"|data-anchor-twin="contracts"/);
+    expect(html).toContain('rail" class="hidden min-w-0 xl:block xl:self-start"');
     const ids = html.match(/ id="[^"]+"/g) ?? [];
-    expect(ids).toContain(' id="collateralization"');
-    expect(ids).toContain(' id="contracts"');
+    expect(ids).toEqual(expect.arrayContaining([' id="collateralization"', ' id="contracts"']));
     expect(new Set(ids).size).toBe(ids.length);
     desktopRail();
     const c = mount(USDS, { mechanismReview: { archetype: "fiat-cash", reviewedAt: "2026-07-15", notes: "Reserves sit in segregated accounts.", sources: [{ label: "Terms", url: "https://example.com/terms" }] } });
     const [backing, control, mint, rail] = [q(c, "#backing-evidence")!, q(c, "#control-evidence")!, q(c, "#mint-authority"), railOf(c)];
     expect([qa(c, "#mechanism-review").length, q(c, "#info")?.contains(q(c, "#mechanism-review")), backing.contains(q(c, "#mechanism-review")), control.contains(mint), evState(mint)]).toEqual([1, true, false, true, "not-reviewed"]);
+    expect(rail.className).toBe("hidden min-w-0 xl:block xl:sticky xl:bottom-4 xl:self-end");
     for (const id of ["collateralization", "jurisdiction"]) {
       expect(q(c, "#" + id)).toBeNull();
       expect(qa(rail, `[data-anchor-twin="${id}"]`)).toHaveLength(1);

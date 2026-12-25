@@ -551,11 +551,12 @@ function DetailSummaryRail({
   // pulls it up into view): it scrolls with the page until its last card
   // reaches the viewport bottom, then rides there, so the Evidence index stays
   // a jump list with verdicts for the whole dossier instead of leaving an empty
-  // column. Never `top`-sticky, never a nested scroll container. The metric
+  // column. Before hydration only the Safety card exists, so it holds the top of
+  // the cell instead of painting low and jumping. Never `top`-sticky, never a nested scroll container. The metric
   // cards are anchor twins of their in-flow `xl:hidden` copies; evidence
   // modules live once, in their board.
   return (
-    <aside aria-label="Coin summary rail" className="hidden min-w-0 xl:sticky xl:bottom-4 xl:block xl:self-end">
+    <aside aria-label="Coin summary rail" className={cn("hidden min-w-0 xl:block", desktop ? "xl:sticky xl:bottom-4 xl:self-end" : "xl:self-start")}>
       <div className="space-y-4">
         <RailSafetySummary
           items={heroModel.signalRailItems}
