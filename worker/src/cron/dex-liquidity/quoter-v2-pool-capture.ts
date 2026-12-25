@@ -9,7 +9,7 @@ import { DIRECT_API_REQUEST_TIMEOUT_MS } from "./direct-api-policy";
 import { captureClSourcePools, type ClSourcePoolCandidate } from "./staged-pool-recovery";
 export const QUOTER_V2_CAPTURE_MAX_POOLS = 128;
 export const QUOTER_V2_CAPTURE_MAX_REQUESTS = 160;
-export const QUOTER_V2_CAPTURE_MAX_WALL_MS = 90_000;
+export const QUOTER_V2_CAPTURE_MAX_WALL_MS = 50_000;
 const MULTICALL_BATCH_SIZE = 60;
 
 

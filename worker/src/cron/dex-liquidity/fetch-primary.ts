@@ -224,23 +224,43 @@ async function attachRemainingPoolIdentities(
 }
 
 /**
- * Name the pools this run's identity reads left out from the last good join, so they
- * do not count again beside their direct or remembered rows. `uuids` holds the provider
- * id each row arrived with. The row is written only when a listed pool is new or changed.
+ * Load immutable DefiLlama UUID -> physical pool mappings before querying
+ * `poolsPro?project=...`, so projects whose UUIDs are already known spend zero
+ * HTTP fetches. Curve and Uniswap V4 keep their own fresh joins and holds.
  */
-async function recallPoolIdentities(
+async function loadCachedPoolIdentities(
   db: D1Database,
   pools: LlamaPool[],
   uuids: readonly string[],
   signal?: AbortSignal,
-): Promise<void> {
+): Promise<Record<string, string>> {
   const cached = await getCache(db, POOL_IDENTITIES_CACHE_KEY, signal);
   const known = PoolIdentitiesSchema.catch({}).parse(tryParseJson(cached?.value, "dex pool identities"));
+  pools.forEach((pool, index) => {
+    const uuid = uuids[index]!;
+    if (pool.pool === uuid && pool.project !== "curve-dex" && pool.project !== "uniswap-v4" && known[uuid]) {
+      pool.pool = known[uuid]!;
+    }
+  });
+  return known;
+}
+
+/**
+ * Name any remaining pools from the cache (e.g. a failed Uniswap V4 join) and
+ * persist newly resolved non-Curve UUID -> physical pool mappings.
+ */
+async function persistPoolIdentities(
+  db: D1Database,
+  known: Record<string, string>,
+  pools: LlamaPool[],
+  uuids: readonly string[],
+  signal?: AbortSignal,
+): Promise<void> {
   const current = new Map<string, string>();
   let changed = false;
   pools.forEach((pool, index) => {
     const uuid = uuids[index]!;
-    if (pool.pool === uuid) pool.pool = known[uuid] ?? uuid;
+    if (pool.pool === uuid && pool.project !== "curve-dex") pool.pool = known[uuid] ?? uuid;
     // Curve has its own join and outage hold.
     if (pool.pool === uuid || pool.project === "curve-dex") return;
     current.set(uuid, pool.pool);
@@ -601,8 +621,9 @@ export async function fetchDataSources(
     });
   }
 
+  const knownPoolIdentities = await loadCachedPoolIdentities(db, pools, uuids, signal);
   poolIdentityFailedProjects.push(...await attachRemainingPoolIdentities(pools, dexProjects, signal));
-  await recallPoolIdentities(db, pools, uuids, signal);
+  await persistPoolIdentities(db, knownPoolIdentities, pools, uuids, signal);
 
   // DeFiLlama bodies are consumed before Curve opens its bounded request batch.
   let curvePayloads: (CurveApiPayload | null)[];

@@ -28,6 +28,13 @@ type TempoPriceResult = { status: "unavailable"; reason: string } | {
   status: "observed"; priceUsd: number; supportUsd: number; observedAt: number; blockNumber: number;
 };
 
+/** Whether the retained graph carries an eligible Tempo pathUSD book that needs Tempo budget reservation. */
+export function hasTempoPathUsdCandidate(sourcePools: ReadonlyMap<string, SourcePoolGraph>): boolean {
+  const pool = sourcePools.get("pathusd-bridge")?.pools.find((row) =>
+    canonicalExitRouteChain(row.chain) === "tempo" && row.project === "tempo" && row.poolId === `tempo:${BOOK}`);
+  return Boolean(pool && Number.isFinite(pool.tvlUsd) && pool.tvlUsd >= DEX_PRICE_OBSERVATION_MIN_TVL_USD);
+}
+
 /** Native quotes price one retained book; tested route notional is price support, never pool TVL. */
 export async function refreshTempoPathUsdPrice(input: {
   sourcePools: ReadonlyMap<string, SourcePoolGraph>;

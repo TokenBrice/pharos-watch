@@ -165,10 +165,42 @@ describe("source-stage exact-pool price refresh", () => {
     const fetch = vi.fn(async (url: string) => reply(url.includes("/trades") ? [] : url.split("/multi/")[1]!.split("?")[0]!.split(",").map((id) =>
       row(Number(id), { volume_usd: { h24: "1", h1: "5000" } }, { base_token: { data: { id: `eth_${token(attribution.get(Number(id))!)}`, type: "token" } }, quote_token: { data: { id: `eth_${address(999)}`, type: "token" } } }))));
     vi.stubGlobal("fetch", fetch);
-    expect(await refreshPoolPrices({ ...context(metrics), db: makeNoopD1(), sourceStartedAtSec: now - 60, apiKey: "test" }))
+    expect(await refreshPoolPrices({ ...context(metrics), db: makeNoopD1(), sourceStartedAtSec: now - 60, apiKey: "test", maxTradeRequests: 40 }))
       .toMatchObject({ tradeRequests: 40, secondProtocolTradeRequests: 20, unchangedByReason: { "no-qualifying-trade": 40, "trade-probe-deferred": 31 } });
     const probed = fetch.mock.calls.flatMap(([url]) => url.includes("/trades") ? [Number(url.split("/pools/")[1]!.split("/")[0])] : []);
     expect(probed).toEqual(Array.from({ length: 20 }, (_, i) => [i, 100 + i]).flat());
+  });
+
+  it("promotes a distinct 2nd protocol, demotes >=2-fresh coins, honors priority/stale order, and coalesces breaker writes", async () => {
+    expect(priceRefreshDeadlines(450_000, undefined, { reserveTempoBudget: false })).toEqual({ refresh: 405_000, tempo: 405_000 });
+    const [c2, c1, c0] = [...WORKER_TRACKED_META_BY_ID.values()]
+      .filter((m) => WORKER_ACTIVE_IDS.has(m.id) && m.pegCurrency === "USD" && !m.navToken && m.contracts?.some((c) => c.chain === "ethereum"))
+      .slice(0, 3).map((m) => m.id) as [string, string, string];
+    const mk = (n: number, project: string, tvlUsd: number, age = 6 * 3600) => pool(n, { project, tvlUsd, priceEvidenceTvlUsd: tvlUsd, priceObservedAt: now - age });
+    const m1 = new Map([
+      [c2, { stablecoinId: c2, symbol: "A", pools: [mk(1, "curve", 5e6, 10), mk(2, "pancakeswap", 4e6, 10), mk(3, "uniswap-v3", 3e6)] }],
+      [c1, { stablecoinId: c1, symbol: "B", pools: [mk(4, "curve", 2e6, 10), mk(5, "uniswap-v3", 2e5), mk(6, "curve", 5e5)] }],
+      [c0, { stablecoinId: c0, symbol: "C", pools: [mk(7, "curve", 1e5)] }],
+    ]);
+    const obs = captureObservedPoolPrices({ metrics: m1 }, now - 60);
+    const byId = new Map<number, string>([[3, c2], [5, c1], [6, c1], [7, c0], [10, c2], [11, c1], [12, c0]]);
+    const fetch = vi.fn(async (url: string) => reply(url.includes("/trades") ? [] : url.split("/multi/")[1]!.split("?")[0]!.split(",").map((id) =>
+      row(Number(id), { volume_usd: { h24: "1", h1: "5000" } }, { base_token: { data: { id: `eth_${token(byId.get(Number(id))!)}`, type: "token" } }, quote_token: { data: { id: `eth_${address(999)}`, type: "token" } } }))));
+    vi.stubGlobal("fetch", fetch);
+    const r1 = await refreshPoolPrices({ ...context(m1), observedThisRun: obs, db: makeNoopD1(), sourceStartedAtSec: now - 60, apiKey: "test", maxTradeRequests: 2 });
+    const probed = () => fetch.mock.calls.flatMap(([u]) => u.includes("/trades") ? [Number(u.split("/pools/")[1]!.split("/")[0])] : []);
+    expect(probed()).toEqual([7, 5]);
+    expect(r1).toMatchObject({ tradeRequests: 2, secondProtocolTradeRequests: 1, unchangedByReason: { "no-qualifying-trade": 2, "trade-probe-deferred": 2 } });
+
+    fetch.mockClear();
+    const m2 = new Map([
+      [c2, { stablecoinId: c2, symbol: "M", pools: [mk(10, "curve", 9e6, 600)] }],
+      [c1, { stablecoinId: c1, symbol: "S", pools: [mk(11, "curve", 5e5)] }],
+      [c0, { stablecoinId: c0, symbol: "P", pools: [mk(12, "curve", 5e4, 600)] }],
+    ]);
+    const r2 = await refreshPoolPrices({ ...context(m2), db: makeNoopD1(), sourceStartedAtSec: now - 60, apiKey: "test", priorityCoinIds: new Set([c0]) });
+    expect(probed()).toEqual([12, 11, 10]);
+    expect(r2).toMatchObject({ requests: 4, tradeRequests: 3, breakerWrites: 2 });
   });
 
   it.each([429, 500])("preserves clocks on HTTP %i, consumes bodies and stops after three failures", async (status) => {
@@ -197,22 +229,22 @@ describe("source-stage exact-pool price refresh", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it.each([125, 126])("bounds %i planned batches at 125 requests", async (batches) => {
+  it.each([220, 221])("bounds %i planned batches at 220 requests", async (batches) => {
     const pools = Array.from({ length: 30 * (batches - 1) + 1 }, (_, i) => pool(i));
     const fetch = vi.fn(async () => reply([]));
     vi.stubGlobal("fetch", fetch);
     const result = await run(graph(pools));
-    expect(fetch).toHaveBeenCalledTimes(125);
-    expect(result.stopReason).toBe(batches === 125 ? "completed" : "request-cap");
+    expect(fetch).toHaveBeenCalledTimes(220);
+    expect(result.stopReason).toBe(batches === 220 ? "completed" : "request-cap");
     expect(pools.every((p) => p.priceObservedAt === now - 6 * 3600)).toBe(true);
   });
 
   it.each([["budget", [141_000, 150_000]], ["deadline", [43_000]]] as const)("stops on the %s after a successful first batch", async (kind, clock) => {
-    expect(priceRefreshDeadlines(450_000)).toEqual({ refresh: 350_000, tempo: 370_000 });
+    expect(priceRefreshDeadlines(450_000)).toEqual({ refresh: 385_000, tempo: 405_000 });
     const pools = Array.from({ length: 1 + 30 * clock.length }, (_, i) => pool(i));
     const fetch = vi.fn(async () => { vi.mocked(Date.now).mockReturnValue(now * 1000 + clock[fetch.mock.calls.length - 1]!); return reply([row(0)]); });
     vi.stubGlobal("fetch", fetch);
-    const result = await run(graph(pools), { readinessDeadlineMs: now * 1000 + (kind === "deadline" ? 150_000 : 260_000) });
+    const result = await run(graph(pools), { readinessDeadlineMs: now * 1000 + (kind === "deadline" ? 115_000 : 260_000) });
     expect(result).toMatchObject({ requests: clock.length, refreshed: 0, elapsedMs: clock[clock.length - 1], stopReason: kind,
       unchangedByReason: { "budget-exhausted": 1, "market-observation-unverified": 1 },
     });

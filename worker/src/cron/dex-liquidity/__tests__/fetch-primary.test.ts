@@ -349,10 +349,13 @@ describe("fetchDataSources", () => {
 
     const saved = () => vi.mocked(setCache).mock.calls.filter(([, key]) => key === "dex-defillama-pool-identities").map(([, , value]) => value);
     vi.mocked(getCache).mockResolvedValueOnce({ value: saved()[0]!, updatedAt: 1 });
+    vi.mocked(fetchJsonWithRetry).mockClear();
     mockPrimaryFeeds({ ...feeds(), identities: { "raydium-amm": { data: [] } } });
     const outage = await fetchPrimary(lookups);
     expect(outage!.pools).toEqual(result!.pools);
-    expect(outage!.poolIdentityFailedProjects).toEqual(["uniswap-v4", "raydium-amm", "orca-dex"]);
+    // Cached raydium-amm UUID is resolved before attachRemainingPoolIdentities, skipping its poolsPro HTTP fetch.
+    expect(vi.mocked(fetchJsonWithRetry).mock.calls.some(([url]) => String(url).includes("project=raydium-amm"))).toBe(false);
+    expect(outage!.poolIdentityFailedProjects).toEqual(["uniswap-v4", "orca-dex"]);
     expect(saved()).toEqual([expect.stringContaining('"unlisted"')]);
   });
 
