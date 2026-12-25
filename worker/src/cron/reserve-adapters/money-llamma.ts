@@ -565,8 +565,6 @@ async function fetchChainCensus(
 function adaptMoneyCensuses(
   censuses: readonly ChainCensus[],
   extraWarnings: readonly LiveReserveWarning[] = [],
-  liabilityValuation: "market" | "par" = "market",
-  liabilityPrice = 1,
 ): AdapterResult {
   const warnings: LiveReserveWarning[] = [...extraWarnings];
 
@@ -626,9 +624,11 @@ function adaptMoneyCensuses(
 
   const supplyTokens = censuses.reduce((sum, census) => sum + census.supplyTokens, 0);
   // Idle PegKeeper MONEY was never issued, and the MONEY inside their pool share
-  // is still the protocol's own, so neither needs backing.
+  // is still the protocol's own, so neither needs backing. Liabilities are valued
+  // at $1 par face value so a depeg never shrinks the denominator and artificially
+  // inflates collateralizationRatio.
   const totalLiabilitiesTokens = totalDebtTokens + pegKeeperDebtTokens - pegKeeperMoneyTokens;
-  const totalLiabilitiesUsd = totalLiabilitiesTokens * liabilityPrice;
+  const totalLiabilitiesUsd = totalLiabilitiesTokens;
   // One pooled ratio would let surplus behind borrower loans cover PegKeeper-minted MONEY.
   const isComparable = softLiquidatedMoneyTokens === 0 && pegKeeperDebtTokens === 0;
   const collateralizationRatio = totalLiabilitiesTokens > 0 && isComparable
@@ -637,7 +637,7 @@ function adaptMoneyCensuses(
 
   const details = {
     proofKind: "defi-money-llamma-onchain-census",
-    liabilityValuation,
+    liabilityValuation: "par" as const,
     chains: censuses.map((census) => ({
       chain: census.chain,
       blockNumber: census.block.number,
@@ -705,22 +705,20 @@ export const fetchMoneyReserves: AdapterFn = async (_coin, config, signal, ctx) 
   }));
   const warnings: LiveReserveWarning[] = legs.flatMap((leg) => leg.warnings);
 
-  // Collateral always prices via DefiLlama and fails closed. The MONEY debt
-  // liability is market-valued when DefiLlama quotes MONEY; with no quote it
-  // falls back to par (debt is denominated in MONEY, so par is the neutral
-  // unit of account) instead of failing the whole census.
+  // Collateral always prices via DefiLlama and fails closed. MONEY market price
+  // is fetched strictly as diagnostic telemetry; liabilities are always valued
+  // at $1 par face value so a depeg cannot inflate collateralizationRatio.
   const { prices: moneyPriceMap, warnings: moneyPriceWarnings } = await fetchDefiLlamaPrices(
     CHAIN_LEGS.map((chain) => ({ key: `money:${chain}`, chain, address: MONEY_TOKEN })),
     signal,
     ctx,
   );
   warnings.push(...moneyPriceWarnings);
-  const moneyPrice = moneyPriceMap.get(MONEY_TOKEN) ?? moneyPriceMap.get(`money:${CHAIN_LEGS[0]}`);
-  const marketPrice = moneyPrice != null && Number.isFinite(moneyPrice) && moneyPrice > 0 ? moneyPrice : null;
-  const liabilityPrice = marketPrice ?? 1;
-  const liabilityValuation: "market" | "par" = marketPrice == null ? "par" : "market";
+  const marketPrice = CHAIN_LEGS
+    .map((chain) => moneyPriceMap.get(`money:${chain}`))
+    .find((price) => price != null && Number.isFinite(price) && price > 0) ?? null;
 
-  const result = adaptMoneyCensuses(censuses, warnings, liabilityValuation, liabilityPrice);
+  const result = adaptMoneyCensuses(censuses, warnings);
   const primaryBlock = chainBlocks.find((block) => block.chain === "arbitrum") ?? chainBlocks[0];
 
   const finalWarnings: LiveReserveWarning[] = [...(result.warnings ?? [])];
@@ -728,15 +726,7 @@ export const fetchMoneyReserves: AdapterFn = async (_coin, config, signal, ctx) 
     finalWarnings.push(
       reserveInfoWarning(
         "money-off-par",
-        `${ADAPTER_KEY}: MONEY market price ${marketPrice.toFixed(6)} deviates from par; liabilities are market-valued`,
-      ),
-    );
-  }
-  if (liabilityValuation === "par") {
-    finalWarnings.push(
-      reserveInfoWarning(
-        "liability-valued-at-par",
-        `${ADAPTER_KEY}: no DefiLlama market price for MONEY token ${MONEY_TOKEN}; liabilities valued at par`,
+        `${ADAPTER_KEY}: MONEY market price ${marketPrice.toFixed(6)} deviates from par; liabilities remain valued at par`,
       ),
     );
   }
@@ -745,9 +735,7 @@ export const fetchMoneyReserves: AdapterFn = async (_coin, config, signal, ctx) 
     finalWarnings.push(
       reserveDegradedWarning(
         "reserve-undercollateralized",
-        `${ADAPTER_KEY}: LLAMMA collateral covers ${(collateralizationRatio * 100).toFixed(2)}% of ${
-          liabilityValuation === "par" ? "par-valued" : "market-valued"
-        } MONEY debt`,
+        `${ADAPTER_KEY}: LLAMMA collateral covers ${(collateralizationRatio * 100).toFixed(2)}% of par-valued MONEY debt`,
       ),
     );
   }
@@ -758,7 +746,7 @@ export const fetchMoneyReserves: AdapterFn = async (_coin, config, signal, ctx) 
     metadata: {
       ...result.metadata,
       ...(marketPrice != null ? { moneyPriceUsd: marketPrice } : {}),
-      supplyUsd: (result.metadata?.supplyTokens ?? 0) * liabilityPrice,
+      supplyUsd: result.metadata?.supplyTokens ?? 0,
       ...(primaryBlock ? { observedBlock: { chain: primaryBlock.chain, number: primaryBlock.number, timestamp: primaryBlock.timestamp } } : {}),
       allChainBlocks: chainBlocks,
     },
