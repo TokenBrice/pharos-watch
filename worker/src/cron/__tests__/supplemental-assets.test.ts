@@ -161,7 +161,7 @@ describe("resolveSupplementalPrice", () => {
     expect(getSupplementalDefiLlamaContractPriceKey(WORKER_ACTIVE_META_BY_ID.get("said-gaib")!)).toBe(
       "ethereum:0xb3b3c527ba57cd61648e2ec2f5e006a0b390a9f8",
     );
-    // USD3's Base copy must not hide the price that values its supply when CoinGecko has none.
+    // USD3's Base copy must not hide the only price that values its supply.
     expect(getSupplementalDefiLlamaContractPriceKey(WORKER_ACTIVE_META_BY_ID.get("usd3-3jane")!)).toBe(
       "ethereum:0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc",
     );

@@ -324,7 +324,7 @@ When authoritative pricing removes every Jupiter fallback candidate, the run clo
 
 Some tracked stablecoins trade so little that CoinGecko's upstream `last_updated_at` sits hours to days behind. The strict 15-minute freshness gates used elsewhere reject these prices and leave `priceSource: "missing"`.
 
-`fetchFiatCoinGeckoTokens` in `worker/src/cron/sync-stablecoins/supplemental-assets/fiat-cg.ts` runs a relaxed fallback for CoinGecko-only supplemental assets:
+`fetchFiatCoinGeckoTokens` in `worker/src/cron/sync-stablecoins/supplemental-assets/fiat-cg.ts` runs a relaxed fallback for CoinGecko-only supplemental assets (USD3 tries step 2 before step 1):
 
 1. Try `resolveSupplementalPrice` first (the standard 15-minute gate).
 2. If there is no `geckoId` but the asset has one unambiguous supported supply contract, try the same DefiLlama coins endpoint with an exact `chain:contract` key. Five coins use a reviewed contract: dUSD (Dialectic), svZCHF, sAID (gone from CoinGecko) and USD3 on Ethereum, GLDT on ICP. Accepted quotes must include a matching DefiLlama symbol, confidence of at least `0.8`, a fresh upstream timestamp (within the 3-hour `defillama-contract` registry budget), pass the contract fill-default check across unrelated assets, and pass the shared peg-aware reasonableness bounds before publishing as `source: "defillama-contract"` or normalizing the same on-chain total-supply fallback.

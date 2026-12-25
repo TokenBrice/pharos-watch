@@ -228,7 +228,9 @@ export async function fetchFiatCoinGeckoTokens(
         // CG-only stablecoins with slow upstream tickers don't surface as
         // `priceSource: missing`. Diagnosis pattern: detailProvider="coingecko"
         // with llamaId=null + low volume → upstream last_updated_at exceeds 15min.
-        let priceResolution = resolveSupplementalPrice(priceData, cgData, meta.geckoId);
+        // USD3 asks DefiLlama's contract quote first. The CoinGecko-keyed copy of that quote expires after 15 minutes, and
+        // CoinGecko's own spot was 0.6% lower on 2026-12-25, so a late quote would move the market cap without a token moving.
+        let priceResolution = meta.id === "usd3-3jane" ? null : resolveSupplementalPrice(priceData, cgData, meta.geckoId);
         if (!priceResolution) {
           const contractQuote = resolveSupplementalContractPrice(
             priceData,
@@ -242,9 +244,7 @@ export async function fetchFiatCoinGeckoTokens(
             previousTrustedPrice: previousTrustedPrices.get(meta.id),
           }).accepted))) priceResolution = contractQuote;
         }
-        if (!priceResolution) {
-          priceResolution = resolveLowVolumeCoinGeckoPrice(cgData, meta.geckoId);
-        }
+        priceResolution ??= resolveSupplementalPrice(priceData, cgData, meta.geckoId) ?? resolveLowVolumeCoinGeckoPrice(cgData, meta.geckoId);
         const pegReferencePrice = toPositiveFiniteNumber(fxFallbackRates?.[pKey]);
         if (nativeWorkflow === "hive-debt") {
           if (!hiveSupply) return null;

@@ -456,17 +456,18 @@ describe("fetchFiatCoinGeckoTokens", () => {
     expect(row?.chainCirculating?.Ink?.current).toBeCloseTo(14_928.115493 * 1.12, 4);
   });
 
-  it.each([[true, "coingecko"], [false, "defillama-contract"]])("values USD3's exact chain stock, CoinGecko answering=%s", async (answers, priceSource) => {
-    const contract = usd3.contracts[0]!;
-    fetchWithRetryMock.mockImplementation(async () => jsonResponse({ coins: { [`ethereum:${contract.address}`]: { price: 1.2, symbol: "USD3", timestamp: nowSec, confidence: 0.99 } } }));
+  it.each([["defillama-contract", 1.2], ["coingecko", 1.19]])("values USD3's exact chain stock from %s", async (priceSource, price) => {
+    // Past the mirror's 15 minutes.
+    const coins = price === 1.2 ? { [`ethereum:${usd3.contracts[0]!.address}`]: { price, symbol: "USD3", timestamp: nowSec - 1_000, confidence: 0.99 } } : {};
+    fetchWithRetryMock.mockImplementation(async () => jsonResponse({ coins }));
     probeTrackedTokenSupplyMock.mockImplementation(async (_meta, input) => input.chain === "ethereum" ? 95_000_000_000_000n : null);
     fetchErc20TotalSupplyMock.mockResolvedValue(1_000_000_000_000n);
-    const cg = answers ? { [usd3.geckoId]: { usd: 1.2, usd_market_cap: 1e9, last_updated_at: nowSec } } : {};
+    const cg = { [usd3.geckoId]: { usd: 1.19, usd_market_cap: 1e9, last_updated_at: nowSec } };
     const rows = await fetchFiatCoinGeckoTokens(cg, undefined, undefined, undefined, undefined, undefined, undefined, undefined, nowSec, new Map());
     const row = rows.find((asset) => asset.id === usd3.id);
     expect(row).toMatchObject({ priceSource, supplySource: "onchain-total-supply", circulatingNative: 95_000_000 });
     // Base's locked copy comes out of the Ethereum row.
-    expect([row?.chainCirculating?.Ethereum?.current, row?.chainCirculating?.Base?.current]).toEqual([112_800_000, 1_200_000]);
+    expect([row?.chainCirculating?.Ethereum?.current, row?.chainCirculating?.Base?.current]).toEqual([94e6 * price, 1e6 * price]);
   });
 
   it("skips NAV supply fallback when the price lane is missing instead of par-valuing", async () => {
