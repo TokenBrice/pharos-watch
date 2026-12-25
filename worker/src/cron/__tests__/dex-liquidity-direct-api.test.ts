@@ -436,7 +436,7 @@ describe("fetchOrcaPools", () => {
     expect(buildAuthoritativeStagedPoolConfirmationIndex([{ name: "Orca", circuitKey: "orca", normalizedProtocol: "orca", supportedChains: ["solana"], censusScope: "exhaustive", result, authoritativeExactPoolKeys: new Set(["solana:head", "solana:stored-tail"]) }]).enforcedChainsByProtocol.has("orca")).toBe(false);
     expect(state.cursor).toBe("stored-cursor");
     await acknowledgeDexSourcePagination(db, result.pendingPaginationUpdates ?? []);
-    expect(state.cursor).toBe("fresh-head-tail");
+    expect(state.cursor).toBeNull();
   });
 
   it("keeps a failed acknowledgement retryable without degrading fetched evidence", async () => {
@@ -453,7 +453,7 @@ describe("fetchOrcaPools", () => {
     expect(await acknowledgeDexSourcePagination(db, retriedWrite.pendingPaginationUpdates ?? [])).toEqual({ attempts: 1, written: 1, failures: [] });
     expect(String(mockFetch.mock.calls[1]?.[0])).toContain("next=stored-tail");
     expect(String(mockFetch.mock.calls[3]?.[0])).toContain("next=stored-tail");
-    expect(state.cursor).toBe("fresh-head-tail-2");
+    expect(state.cursor).toBeNull();
   });
 
   it("preserves a far-tail cursor across a transient failure and retries it next run", async () => {
@@ -469,7 +469,7 @@ describe("fetchOrcaPools", () => {
     expect(retriedTail).toMatchObject({ ok: true, degraded: false });
     expect(String(mockFetch.mock.calls[1]?.[0])).toContain("next=far-tail-cursor");
     expect(String(mockFetch.mock.calls[3]?.[0])).toContain("next=far-tail-cursor");
-    expect(state.persistedCursors).toEqual(["far-tail-cursor", "fresh-head-tail-2"]);
+    expect(state.persistedCursors).toEqual(["far-tail-cursor", null]);
   });
 
   it("resets a tail only when the API explicitly rejects its cursor", async () => {

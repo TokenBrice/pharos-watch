@@ -33,6 +33,12 @@ export function needsCgPoolValue(chain: string, parsed: Pick<ParsedPool, "dexId"
  * a pool can hold native ETH (Curve).
  */
 const SELF_CUSTODY_DEX_ID = /^(?:uniswap[-_]v[23]|pancakeswap[-_]v[23]|traderjoe|merchant-moe-liquidity-book|kyberswap_elastic|biswap|quickswap)(?=$|[-_])/;
+/**
+ * More of them, sampled on chain 2026-12-25: `balanceOf` the pool matched the
+ * balances CoinGecko publishes for traded pools. Only the price-stripped refresh
+ * reads these, so the value of an ordinary quiet pool keeps its reviewed scope.
+ */
+const PRICE_STRIPPED_SELF_CUSTODY_DEX_ID = /^(?:aero-(?:slipstream|stable|volatile)|aerodrome|velodrome|sushiswap|camelot|pangolin|pulsex|thena|pharaoh-exchange|shadow-exchange|ramses-(?:v3|legacy)|hyperswap-v[23]|kodiak-v[23])(?=$|[-_])/;
 const EVM_CONTRACT = /^0x[0-9a-f]{40}$/;
 /** One batch may try two endpoints and never holds the run longer than both. */
 const POOL_BALANCE_TIMEOUT_MS = 4_000;
@@ -43,9 +49,16 @@ const ERC20_ABI = parseAbi([
   "function decimals() view returns (uint8)",
 ]);
 
+export function isPriceStrippedSelfCustodyDexId(dexId: string): boolean {
+  return SELF_CUSTODY_DEX_ID.test(dexId) || PRICE_STRIPPED_SELF_CUSTODY_DEX_ID.test(dexId);
+}
+
+export function isEvmPair(parsed: Pick<ParsedPool, "poolAddress" | "baseTokenAddress" | "quoteTokenAddress">): boolean {
+  return [parsed.poolAddress, parsed.baseTokenAddress, parsed.quoteTokenAddress].every((address) => EVM_CONTRACT.test(address));
+}
+
 function needsHeldBalances(pool: CgPool, parsed: ParsedPool): boolean {
-  return !cgPoolVolume24hReading(pool.attributes) && SELF_CUSTODY_DEX_ID.test(parsed.dexId) &&
-    [parsed.poolAddress, parsed.baseTokenAddress, parsed.quoteTokenAddress].every((address) => EVM_CONTRACT.test(address));
+  return !cgPoolVolume24hReading(pool.attributes) && SELF_CUSTODY_DEX_ID.test(parsed.dexId) && isEvmPair(parsed);
 }
 
 /** Base and quote amounts in each pool contract, or null without an answer. A failed leg is absent, and so is a double zero, which some RPCs serve wrongly. */
@@ -87,8 +100,21 @@ async function readHeldBalances(
  * is absent when CoinGecko gave no composition for it, and null when its prices
  * or its balances on chain could not be read, so the retained row must stay as it is.
  */
+export type CgPoolHeldBalances = ReadonlyMap<string, readonly [number, number]>;
 export type CgPoolValues = ReadonlyMap<string, number | null>;
-export type CgPoolValuer = (chain: string, pools: readonly CgPool[], signal?: AbortSignal, deadlineMs?: number) => Promise<CgPoolValues>;
+export type CgPoolValuer = ((
+  chain: string,
+  pools: readonly CgPool[],
+  signal?: AbortSignal,
+  deadlineMs?: number,
+) => Promise<CgPoolValues>) & {
+  readHeldBalances?: (
+    chain: string,
+    pools: readonly ParsedPool[],
+    signal?: AbortSignal,
+    deadlineMs?: number,
+  ) => Promise<CgPoolHeldBalances | null>;
+};
 
 export function cgTokenBalance(value: unknown): number {
   return typeof value === "string" && value.trim() ? Number(value) : Number.NaN;
@@ -103,7 +129,48 @@ export function createCgPoolValuer(
 ): CgPoolValuer {
   const prices = new Map<string, number | null>();
   const silentChains = new Set<string>();
-  return async (chain, pools, signal, deadlineMs) => {
+  const cachedHeldByChain = new Map<string, Map<string, readonly [number, number]>>();
+
+  const loadHeldBalances = async (
+    chain: string,
+    parsedPools: readonly ParsedPool[],
+    signal?: AbortSignal,
+    deadlineMs?: number,
+  ): Promise<CgPoolHeldBalances | null> => {
+    if (!chainRpcs?.has(chain) || parsedPools.length === 0) return null;
+    const chainCache = cachedHeldByChain.get(chain);
+    const seen = new Set<string>();
+    const uncached: ParsedPool[] = [];
+    for (const parsed of parsedPools) {
+      if (seen.has(parsed.poolAddress)) continue;
+      seen.add(parsed.poolAddress);
+      if (!chainCache?.has(parsed.poolAddress)) uncached.push(parsed);
+    }
+    if (uncached.length > 0 && !silentChains.has(chain)) {
+      const fetched = await readHeldBalances(chain, uncached, chainRpcs, signal, deadlineMs);
+      if (!fetched) {
+        if (Date.now() < (deadlineMs ?? Infinity)) silentChains.add(chain);
+        if (!chainCache) return null;
+      } else {
+        let nextCache = chainCache;
+        if (!nextCache) {
+          nextCache = new Map<string, readonly [number, number]>();
+          cachedHeldByChain.set(chain, nextCache);
+        }
+        for (const [address, pair] of fetched) nextCache.set(address, pair);
+      }
+    }
+    const activeCache = cachedHeldByChain.get(chain);
+    if (!activeCache) return null;
+    const result = new Map<string, readonly [number, number]>();
+    for (const address of seen) {
+      const pair = activeCache.get(address);
+      if (pair) result.set(address, pair);
+    }
+    return result;
+  };
+
+  const valuer: CgPoolValuer = async (chain, pools, signal, deadlineMs) => {
     const values = new Map<string, number | null>();
     const legsByPool = new Map<string, { tvlUsd: number; publishedUsd: number; legs: PoolValueLeg[]; keys: string[] }>();
     const large = pools.flatMap((pool) => {
@@ -116,9 +183,9 @@ export function createCgPoolValuer(
       return sides.every(([, amount]) => Number.isFinite(amount) && amount >= 0) ? [{ pool, parsed, sides }] : [];
     });
     const quiet = chainRpcs?.has(chain) ? large.filter(({ pool, parsed }) => needsHeldBalances(pool, parsed)) : [];
-    const held = quiet.length === 0 || silentChains.has(chain) ? null
-      : await readHeldBalances(chain, quiet.map(({ parsed }) => parsed), chainRpcs!, signal, deadlineMs);
-    if (quiet.length > 0 && !held && Date.now() < (deadlineMs ?? Infinity)) silentChains.add(chain);
+    const held = quiet.length === 0
+      ? null
+      : await loadHeldBalances(chain, quiet.map(({ parsed }) => parsed), signal, deadlineMs);
     for (const { parsed, sides } of large) {
       const heldSides = held?.get(parsed.poolAddress);
       if (!heldSides && quiet.some((row) => row.parsed === parsed)) {
@@ -147,4 +214,7 @@ export function createCgPoolValuer(
     }
     return values;
   };
+
+  valuer.readHeldBalances = loadHeldBalances;
+  return valuer;
 }

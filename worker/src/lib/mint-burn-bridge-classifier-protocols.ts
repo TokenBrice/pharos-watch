@@ -6,6 +6,8 @@ import {
   type MintBurnCcipBridgeDetectionConfig,
   type MintBurnCctpBridgeDetectionConfig,
   type MintBurnLayerZeroOftBridgeDetectionConfig,
+  type MintBurnPaxosPathBridgeDetectionConfig,
+  type MintBurnSecuritizeWormholeBridgeDetectionConfig,
   type MintBurnWormholeNttBridgeDetectionConfig,
 } from "./mint-burn-contracts";
 import type { MintBurnBridgeClassifiableRow, MintBurnTxContext } from "./mint-burn-bridge-classifier-types";
@@ -40,9 +42,24 @@ export const BRIDGE_TOPICS = {
   nttReceivedMessage: topic("ReceivedMessage(bytes32,uint16,bytes32,uint64)"),
   nttReceivedRelayedMessage: topic("ReceivedRelayedMessage(bytes32,uint16,bytes32)"),
   nttMessageAttestedTo: topic("MessageAttestedTo(bytes32,address,uint8)"),
+  paxosPathSendInitiated: "0xc5b205e91c5ec0e67b0cdd959111c331a1b0f8c46fb8bb169fe878f7145636dc",
+  paxosPathSendCompleted: "0xd388d13a0c4c6ff028ce3650645fddb0665aef5c5cb1eda604b720ebae236e28",
+  wormholeLogMessagePublished: topic("LogMessagePublished(address,uint64,uint32,bytes,uint8)"),
+  dsTokenBurn: topic("Burn(address,uint256,string)"),
+  dsTokenIssue: topic("Issue(address,uint256,uint256)"),
+  securitizeBridgeSend: topic("DSTokenBridgeSend(uint16,address,bytes32,bytes32,string,uint256)"),
+  securitizeBridgeReceive: topic("DSTokenBridgeReceive(uint16,address,bytes32,bytes32,string,uint256)"),
 };
 const NTT_SEND_TRANSCEIVER_MESSAGE_DATA = parseAbiParameters(
   "uint16 recipientChain, (bytes32 sourceNttManagerAddress, bytes32 recipientNttManagerAddress, bytes nttManagerPayload, bytes transceiverPayload) message",
+);
+const DS_TOKEN_BURN_EVENT = parseAbiItem("event Burn(address indexed burner, uint256 value, string reason)");
+const WORMHOLE_LOG_MESSAGE_PUBLISHED_DATA = parseAbiParameters("uint64 sequence, uint32 nonce, bytes payload, uint8 consistencyLevel");
+const SECURITIZE_BRIDGE_SEND_EVENT = parseAbiItem(
+  "event DSTokenBridgeSend(uint16 targetChainId, address indexed dsToken, bytes32 indexed sourceWallet, bytes32 destinationAddress, string investorId, uint256 value)",
+);
+const SECURITIZE_BRIDGE_RECEIVE_EVENT = parseAbiItem(
+  "event DSTokenBridgeReceive(uint16 sourceChainId, address dsToken, bytes32 sourceWallet, bytes32 destinationAddress, string investorId, uint256 value)",
 );
 const CCTP_DEPOSITS = {
   1: parseAbiItem("event DepositForBurn(uint64 indexed nonce, address indexed burnToken, uint256 amount, address indexed depositor, bytes32 mintRecipient, uint32 destinationDomain, bytes32 destinationTokenMessenger, bytes32 destinationCaller)"),
@@ -564,6 +581,357 @@ function classifyWormholeNtt(
   }
 }
 
+/**
+ * Receipt-bound Paxos PATH CrossChainBridgeMessenger classifier.
+ * - Send: Transfer(sender, 0x0, amt) immediately preceding CrossChainSendInitiated from the
+ *   pinned messenger for the configured assetDomainId.
+ * - Receive: either direct Transfer(0x0, to, net) immediately preceding CrossChainSendCompleted,
+ *   or fee-bearing Transfer(0x0, messenger, gross) + Transfer(messenger, to, net) immediately
+ *   preceding CrossChainSendCompleted(net) where 0 < gross - net <= maxFeeRaw.
+ */
+function classifyPaxosPath(
+  rows: MintBurnBridgeClassifiableRow[],
+  logs: Log[],
+  detection: MintBurnPaxosPathBridgeDetectionConfig,
+  used: Set<Log>,
+  unprovenTransfers: Set<Log>,
+): void {
+  const tokenAddress = detection.tokenAddress.toLowerCase();
+  const messenger = detection.messengerAddress.toLowerCase();
+  const messengerWord = addressWord(messenger);
+  const expectedAssetDomain = BigInt(detection.assetDomainId);
+  const maxFee = BigInt(detection.maxFeeRaw);
+
+  for (let eventPos = 0; eventPos < logs.length; eventPos++) {
+    const event = logs[eventPos]!;
+    if (event.address !== messenger) continue;
+
+    if (event.topics[0] === BRIDGE_TOPICS.paxosPathSendInitiated) {
+      const prev = logs[eventPos - 1];
+      const validShape = isEvent(event, messenger, BRIDGE_TOPICS.paxosPathSendInitiated, 3, 9)
+        && address(event.topics[1]) != null;
+      if (!validShape) {
+        if (prev && !used.has(prev) && isEvent(prev, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1) && prev.topics[2] === ZERO) {
+          unprovenTransfers.add(prev);
+        }
+        continue;
+      }
+      const data = words(event);
+      const senderWord = event.topics[1]!;
+      const amountWord = data[5]!;
+      if (BigInt(data[4]!) !== expectedAssetDomain) {
+        // The messenger also serves other assets, but an exact burn of this token under an
+        // unreviewed domain is a bridge signal without a proof, never an ordinary burn.
+        const exactBurn = matchTransfer(logs, used, tokenAddress, event, senderWord, ZERO, amountWord);
+        if (exactBurn) unprovenTransfers.add(exactBurn);
+        continue;
+      }
+      const isValidBurn = prev != null && !used.has(prev)
+        && Number(prev.logIndex) + 1 === Number(event.logIndex)
+        && isEvent(prev, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1)
+        && prev.topics[1] === senderWord && prev.topics[2] === ZERO
+        && prev.data === amountWord && amountWord !== ZERO;
+      if (isValidBurn) {
+        markTransfer(rows, prev, used);
+      } else {
+        if (prev && !used.has(prev) && isEvent(prev, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1) && prev.topics[2] === ZERO) {
+          unprovenTransfers.add(prev);
+        }
+        const matchingBurn = matchTransfer(logs, used, tokenAddress, event, senderWord, ZERO, amountWord);
+        if (matchingBurn) unprovenTransfers.add(matchingBurn);
+      }
+      continue;
+    }
+
+    if (event.topics[0] === BRIDGE_TOPICS.paxosPathSendCompleted) {
+      const prev1 = logs[eventPos - 1];
+      const prev2 = logs[eventPos - 2];
+      const validShape = isEvent(event, messenger, BRIDGE_TOPICS.paxosPathSendCompleted, 3, 3)
+        && address(event.topics[2]) != null;
+      if (!validShape) {
+        for (const candidate of [prev1, prev2]) {
+          if (candidate && !used.has(candidate) && isEvent(candidate, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1) && candidate.topics[1] === ZERO) {
+            unprovenTransfers.add(candidate);
+          }
+        }
+        continue;
+      }
+      const data = words(event);
+      if (address(data[1]) !== tokenAddress) continue;
+      const recipientWord = event.topics[2]!;
+      const netWord = data[2]!;
+      const netAmount = BigInt(netWord);
+
+      const isDirectReceive = prev1 != null && !used.has(prev1)
+        && Number(prev1.logIndex) + 1 === Number(event.logIndex)
+        && isEvent(prev1, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1)
+        && prev1.topics[1] === ZERO && prev1.topics[2] === recipientWord
+        && prev1.data === netWord && netAmount > 0n;
+      if (isDirectReceive) {
+        markTransfer(rows, prev1, used);
+        continue;
+      }
+
+      const isFeeStructure = prev1 != null && prev2 != null && !used.has(prev1) && !used.has(prev2)
+        && Number(prev2.logIndex) + 1 === Number(prev1.logIndex)
+        && Number(prev1.logIndex) + 1 === Number(event.logIndex)
+        && isEvent(prev2, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1)
+        && prev2.topics[1] === ZERO && prev2.topics[2] === messengerWord
+        && isEvent(prev1, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1)
+        && prev1.topics[1] === messengerWord && prev1.topics[2] === recipientWord
+        && prev1.data === netWord && netAmount > 0n;
+      if (isFeeStructure) {
+        const grossAmount = BigInt(prev2.data);
+        if (grossAmount > netAmount && grossAmount - netAmount <= maxFee) {
+          used.add(prev1);
+          markTransfer(rows, prev2, used);
+          continue;
+        }
+      }
+
+      for (const candidate of [prev1, prev2]) {
+        if (candidate && !used.has(candidate) && isEvent(candidate, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1) && candidate.topics[1] === ZERO) {
+          unprovenTransfers.add(candidate);
+        }
+      }
+      const matchingMint = matchTransfer(logs, used, tokenAddress, event, ZERO, recipientWord, netWord);
+      if (matchingMint) unprovenTransfers.add(matchingMint);
+    }
+  }
+}
+
+/**
+ * An undecodable event from a pinned SecuritizeBridge names no account or amount, so every open
+ * zero-address transfer in its own log segment (back to the previous pinned bridge event) is unproven.
+ */
+function flagBridgeSegment(
+  logs: Log[], eventPos: number, bridges: ReadonlySet<string>, tokenAddress: string, zeroTopic: 1 | 2,
+  used: Set<Log>, unprovenTransfers: Set<Log>,
+): void {
+  for (let i = eventPos - 1; i >= 0 && !bridges.has(logs[i]!.address); i--) {
+    const log = logs[i]!;
+    if (!used.has(log) && isEvent(log, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1) && log.topics[zeroTopic] === ZERO) {
+      unprovenTransfers.add(log);
+    }
+  }
+}
+
+/** Decoded DSToken Burn reason, or null when the payload is undecodable. */
+function dsTokenBurnReason(log: Log): string | null {
+  try {
+    return decodeEventLog({
+      abi: [DS_TOKEN_BURN_EVENT],
+      topics: log.topics as [`0x${string}`, ...`0x${string}`[]],
+      data: log.data as `0x${string}`,
+    }).args.reason;
+  } catch {
+    return null;
+  }
+}
+
+/** An undecodable reason cannot rule the bridge out, so it counts as a bridge burn. */
+function isBridgeReasonBurn(log: Log, tokenAddress: string): boolean {
+  if (log.address !== tokenAddress || log.topics[0] !== BRIDGE_TOPICS.dsTokenBurn) return false;
+  const reason = dsTokenBurnReason(log);
+  return reason === null || reason === "bridge";
+}
+
+/**
+ * Receipt-bound SecuritizeBridge v2 (Wormhole Core + Executor) classifier.
+ * - Send: Wormhole LogMessagePublished(sender=bridge) -> [optional Transfer(sourceWallet, twoStep, value)]
+ *   -> DSToken Burn(burnedAccount, value, "bridge") -> Transfer(burnedAccount, 0x0, value) -> DSTokenBridgeSend.
+ * - Receive: DSToken Issue(mintedAccount, value, *) -> Transfer(0x0, mintedAccount, value)
+ *   -> [optional Transfer(mintedAccount, destination, value)] -> DSTokenBridgeReceive.
+ * - A Burn(reason="bridge") that no send proof consumed stays unproven, whichever bridge emitted it.
+ */
+function classifySecuritizeWormhole(
+  rows: MintBurnBridgeClassifiableRow[],
+  logs: Log[],
+  detection: MintBurnSecuritizeWormholeBridgeDetectionConfig,
+  used: Set<Log>,
+  unprovenTransfers: Set<Log>,
+): void {
+  const tokenAddress = detection.tokenAddress.toLowerCase();
+  const wormholeCore = detection.wormholeCoreAddress.toLowerCase();
+  const bridges = new Set(detection.bridgeAddresses.map((entry) => entry.toLowerCase()));
+
+  for (let eventPos = 0; eventPos < logs.length; eventPos++) {
+    const event = logs[eventPos]!;
+    if (!bridges.has(event.address)) continue;
+
+    if (event.topics[0] === BRIDGE_TOPICS.securitizeBridgeSend) {
+      let parsed: { dsToken: string; sourceWallet: string; value: bigint } | null = null;
+      try {
+        const { args } = decodeEventLog({
+          abi: [SECURITIZE_BRIDGE_SEND_EVENT],
+          topics: event.topics as [`0x${string}`, ...`0x${string}`[]],
+          data: event.data as `0x${string}`,
+        });
+        parsed = { dsToken: args.dsToken.toLowerCase(), sourceWallet: args.sourceWallet.toLowerCase(), value: args.value };
+      } catch { /* Malformed bridge send event cannot prove a bridge burn. */ }
+      if (!parsed) {
+        flagBridgeSegment(logs, eventPos, bridges, tokenAddress, 2, used, unprovenTransfers);
+        continue;
+      }
+      if (parsed.dsToken !== tokenAddress) continue;
+
+      const sourceWallet = address(parsed.sourceWallet);
+      const amountWord = `0x${parsed.value.toString(16).padStart(64, "0")}`;
+      let matched = false;
+
+      if (sourceWallet && parsed.value > 0n) {
+        const sourceWord = addressWord(sourceWallet);
+        const bridgeWord = addressWord(event.address);
+        for (let burnPos = eventPos - 1; burnPos >= 0; burnPos--) {
+          const burnTransfer = logs[burnPos]!;
+          if (used.has(burnTransfer) || !isEvent(burnTransfer, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1)) continue;
+          if (burnTransfer.topics[2] !== ZERO || burnTransfer.data !== amountWord) continue;
+          const burnedAccountWord = burnTransfer.topics[1]!;
+          if (!address(burnedAccountWord)) continue;
+
+          const burnEvent = logs[burnPos - 1];
+          if (!burnEvent || used.has(burnEvent) || Number(burnEvent.logIndex) + 1 !== Number(burnTransfer.logIndex)) continue;
+          if (burnEvent.address !== tokenAddress || burnEvent.topics[0] !== BRIDGE_TOPICS.dsTokenBurn || burnEvent.topics.length !== 2) continue;
+          if (burnEvent.topics[1] !== burnedAccountWord) continue;
+          let burnValid = false;
+          try {
+            const { args } = decodeEventLog({
+              abi: [DS_TOKEN_BURN_EVENT],
+              topics: burnEvent.topics as [`0x${string}`, ...`0x${string}`[]],
+              data: burnEvent.data as `0x${string}`,
+            });
+            burnValid = args.value === parsed.value && args.reason === "bridge";
+          } catch { burnValid = false; }
+          if (!burnValid) continue;
+
+          let funding: Log | undefined;
+          if (burnedAccountWord !== sourceWord) {
+            funding = matchTransfer(logs, used, tokenAddress, burnEvent, sourceWord, burnedAccountWord, amountWord);
+            if (!funding) {
+              unprovenTransfers.add(burnTransfer);
+              break;
+            }
+          }
+
+          const earliestTokenLog = funding ?? burnEvent;
+          const wormholeMsg = [...logs].reverse().find((log) => {
+            if (used.has(log) || Number(log.logIndex) >= Number(earliestTokenLog.logIndex)) return false;
+            if (log.address !== wormholeCore || log.topics[0] !== BRIDGE_TOPICS.wormholeLogMessagePublished || log.topics.length !== 2) return false;
+            if (log.topics[1] !== bridgeWord) return false;
+            try {
+              decodeAbiParameters(WORMHOLE_LOG_MESSAGE_PUBLISHED_DATA, log.data as `0x${string}`);
+              return true;
+            } catch {
+              return false;
+            }
+          });
+          if (!wormholeMsg) {
+            unprovenTransfers.add(burnTransfer);
+            break;
+          }
+
+          used.add(wormholeMsg);
+          if (funding) used.add(funding);
+          used.add(burnEvent);
+          markTransfer(rows, burnTransfer, used);
+          matched = true;
+          break;
+        }
+      }
+
+      if (!matched) {
+        for (let i = eventPos - 1; i >= 0; i--) {
+          const candidate = logs[i]!;
+          if (used.has(candidate) || !isEvent(candidate, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1) || candidate.topics[2] !== ZERO) continue;
+          const prior = logs[i - 1];
+          const hasBridgeBurn = prior != null && Number(prior.logIndex) + 1 === Number(candidate.logIndex)
+            && prior.address === tokenAddress && prior.topics[0] === BRIDGE_TOPICS.dsTokenBurn;
+          if (hasBridgeBurn || candidate.data === amountWord || (sourceWallet && candidate.topics[1] === addressWord(sourceWallet))) {
+            unprovenTransfers.add(candidate);
+            break;
+          }
+        }
+      }
+      continue;
+    }
+
+    if (event.topics[0] === BRIDGE_TOPICS.securitizeBridgeReceive) {
+      let parsed: { dsToken: string; destinationAddress: string; value: bigint } | null = null;
+      try {
+        const { args } = decodeEventLog({
+          abi: [SECURITIZE_BRIDGE_RECEIVE_EVENT],
+          topics: event.topics as [`0x${string}`, ...`0x${string}`[]],
+          data: event.data as `0x${string}`,
+        });
+        parsed = { dsToken: args.dsToken.toLowerCase(), destinationAddress: args.destinationAddress.toLowerCase(), value: args.value };
+      } catch { /* Malformed bridge receive event cannot prove a bridge mint. */ }
+      if (!parsed) {
+        flagBridgeSegment(logs, eventPos, bridges, tokenAddress, 1, used, unprovenTransfers);
+        continue;
+      }
+      if (parsed.dsToken !== tokenAddress) continue;
+
+      const destination = address(parsed.destinationAddress);
+      const amountWord = `0x${parsed.value.toString(16).padStart(64, "0")}`;
+      let matched = false;
+
+      if (destination && parsed.value > 0n) {
+        const destinationWord = addressWord(destination);
+        const prev1 = logs[eventPos - 1];
+        const prev2 = logs[eventPos - 2];
+        const prev3 = logs[eventPos - 3];
+
+        if (prev1 && prev2 && !used.has(prev1) && !used.has(prev2)
+          && Number(prev2.logIndex) + 1 === Number(prev1.logIndex)
+          && Number(prev1.logIndex) + 1 === Number(event.logIndex)
+          && isEvent(prev2, tokenAddress, BRIDGE_TOPICS.dsTokenIssue, 2, 2)
+          && prev2.topics[1] === destinationWord && words(prev2)[0] === amountWord
+          && isEvent(prev1, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1)
+          && prev1.topics[1] === ZERO && prev1.topics[2] === destinationWord && prev1.data === amountWord) {
+          used.add(prev2);
+          markTransfer(rows, prev1, used);
+          matched = true;
+        } else if (prev1 && prev2 && prev3 && !used.has(prev1) && !used.has(prev2) && !used.has(prev3)
+          && Number(prev3.logIndex) + 1 === Number(prev2.logIndex)
+          && Number(prev2.logIndex) + 1 === Number(prev1.logIndex)
+          && Number(prev1.logIndex) + 1 === Number(event.logIndex)
+          && isEvent(prev2, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1)
+          && prev2.topics[1] === ZERO && address(prev2.topics[2]) != null && prev2.topics[2] !== destinationWord
+          && prev2.data === amountWord
+          && isEvent(prev3, tokenAddress, BRIDGE_TOPICS.dsTokenIssue, 2, 2)
+          && prev3.topics[1] === prev2.topics[2] && words(prev3)[0] === amountWord
+          && isEvent(prev1, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1)
+          && prev1.topics[1] === prev2.topics[2] && prev1.topics[2] === destinationWord && prev1.data === amountWord) {
+          used.add(prev3);
+          used.add(prev1);
+          markTransfer(rows, prev2, used);
+          matched = true;
+        }
+      }
+
+      if (!matched) {
+        for (const candidate of [logs[eventPos - 1], logs[eventPos - 2]]) {
+          if (candidate && !used.has(candidate) && isEvent(candidate, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1) && candidate.topics[1] === ZERO) {
+            unprovenTransfers.add(candidate);
+          }
+        }
+        if (destination) {
+          const matchingMint = matchTransfer(logs, used, tokenAddress, event, ZERO, addressWord(destination), amountWord);
+          if (matchingMint) unprovenTransfers.add(matchingMint);
+        }
+      }
+    }
+  }
+
+  logs.forEach((burn, burnPos) => {
+    if (used.has(burn) || !isBridgeReasonBurn(burn, tokenAddress)) return;
+    const transfer = logs.slice(burnPos + 1).find((log) => !used.has(log)
+      && isEvent(log, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1)
+      && log.topics[1] === burn.topics[1] && log.topics[2] === ZERO);
+    if (transfer) unprovenTransfers.add(transfer);
+  });
+}
+
 function knownBridgeAddressesFor(detection: MintBurnBridgeDetectionConfig): string[] {
   switch (detection.protocol) {
     case "ccip":
@@ -574,6 +942,10 @@ function knownBridgeAddressesFor(detection: MintBurnBridgeDetectionConfig): stri
       return [...detection.knownBridgeContractAddresses];
     case "wormhole-ntt":
       return [detection.nttManagerAddress, ...detection.knownBridgePoolAddresses];
+    case "paxos-path":
+      return [detection.messengerAddress, ...detection.knownBridgePoolAddresses];
+    case "securitize-wormhole":
+      return [...detection.bridgeAddresses, ...detection.knownBridgePoolAddresses];
   }
 }
 
@@ -629,6 +1001,12 @@ export function classifyCompositeBridge(
           break;
         case "wormhole-ntt":
           classifyWormholeNtt(txRows, logs, detection, used, unprovenBridgeTransfers);
+          break;
+        case "paxos-path":
+          classifyPaxosPath(txRows, logs, detection, used, unprovenBridgeTransfers);
+          break;
+        case "securitize-wormhole":
+          classifySecuritizeWormhole(txRows, logs, detection, used, unprovenBridgeTransfers);
           break;
       }
     }

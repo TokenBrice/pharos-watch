@@ -203,7 +203,7 @@ export async function fetchOrcaPools(signal?: AbortSignal, db?: D1Database): Pro
     successfulPages++;
     if (json.data.length === 0 && !getOrcaNextCursor(json.meta)) {
       cycleCompleted = true;
-      resumeCursor = page === 1 ? null : refreshedHeadCursor;
+      resumeCursor = null;
       break;
     }
 
@@ -289,7 +289,10 @@ export async function fetchOrcaPools(signal?: AbortSignal, db?: D1Database): Pro
       }
       resumeCursor = nextCursor ? (storedTailCursor ?? nextCursor) : null;
       url = resumeCursor ? buildOrcaPoolsUrl(resumeCursor) : null;
-      if (!url) cycleCompleted = true;
+      if (!url) {
+        cycleCompleted = true;
+        resumeCursor = null;
+      }
       continue;
     }
     resumeCursor = nextCursor;
@@ -301,7 +304,7 @@ export async function fetchOrcaPools(signal?: AbortSignal, db?: D1Database): Pro
         break;
       }
       cycleCompleted = true;
-      resumeCursor = refreshedHeadCursor;
+      resumeCursor = null;
       url = null;
       break;
     }

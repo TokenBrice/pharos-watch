@@ -95,11 +95,31 @@ export interface MintBurnWormholeNttBridgeDetectionConfig {
   knownBridgePoolAddresses: string[];
 }
 
+export interface MintBurnPaxosPathBridgeDetectionConfig {
+  protocol: "paxos-path";
+  tokenAddress: string;
+  messengerAddress: string;
+  assetDomainId: number;
+  /** Maximum accepted receive fee (gross - net in raw token units) for fee-bearing PATH mints. */
+  maxFeeRaw: string;
+  knownBridgePoolAddresses: string[];
+}
+
+export interface MintBurnSecuritizeWormholeBridgeDetectionConfig {
+  protocol: "securitize-wormhole";
+  tokenAddress: string;
+  bridgeAddresses: string[];
+  wormholeCoreAddress: string;
+  knownBridgePoolAddresses: string[];
+}
+
 export type MintBurnBridgeDetectionConfig =
   | MintBurnCcipBridgeDetectionConfig
   | MintBurnLayerZeroOftBridgeDetectionConfig
   | MintBurnCctpBridgeDetectionConfig
-  | MintBurnWormholeNttBridgeDetectionConfig;
+  | MintBurnWormholeNttBridgeDetectionConfig
+  | MintBurnPaxosPathBridgeDetectionConfig
+  | MintBurnSecuritizeWormholeBridgeDetectionConfig;
 
 export type MintBurnBridgeDetection =
   | MintBurnBridgeDetectionConfig

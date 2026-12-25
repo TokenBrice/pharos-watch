@@ -107,9 +107,9 @@ describe("SafetyScoreHistorySection", () => {
     expect(html).not.toMatch(/\bnow\b/i);
   });
 
-  const baseline = (date: number, grade: string, score: number, version: string, transitionKind = "methodology-boundary-baseline") => ({
+  const baseline = (date: number, grade: string, score: number, version: string, transitionKind = "methodology-boundary-baseline", boundaryCause?: string) => ({
     date, grade, score, prevGrade: null, prevScore: null,
-    transitionKind, safetyScoreIdentity: makeV9Identity(version, `g-${version}`),
+    transitionKind, ...(boundaryCause ? { boundaryCause } : {}), safetyScoreIdentity: makeV9Identity(version, `g-${version}`),
   });
 
   it("merges identity-aware grade changes and collapses repeated baselines", () => {
@@ -186,6 +186,20 @@ describe("SafetyScoreHistorySection", () => {
         baseline(NOW_SEC - DAY, "B", 72, "9.9", "restoration-baseline"),
       ] });
       expect(renderUsdtHistory()).toContain("Lowest grade excludes a one-day methodology blip: D (42)");
+    });
+
+    it("labels evaluator-build boundaries with approved copy while keeping the one-day blip guard", () => {
+      mockRead({ history: [
+        baseline(NOW_SEC - 3 * DAY, "A+", 90, "10.75", "initial-baseline"),
+        baseline(NOW_SEC - 2 * DAY, "C", 55, "10.75", "methodology-boundary-baseline", "evaluator-build"),
+        baseline(NOW_SEC - DAY, "A+", 90, "10.75", "methodology-boundary-baseline", "evaluator-build"),
+      ] });
+      const html = renderToStaticMarkup(<SafetyScoreHistorySection stablecoinId="usdc-circle" />);
+      expect(html.slice(html.indexOf("Lowest grade"), html.indexOf("Streak as of"))).toContain('aria-label="Safety grade A+, score 90"');
+      expect(html).toContain(">Scoring update · reverted next day</span>");
+      expect(html).toContain(">Scoring update</span>");
+      expect(html).toContain("Scoring data or code changed since the previous grade, so the two are not directly compared. The grade may have moved because of market data.");
+      expect(html).not.toContain("Methodology update");
     });
 
     it("dates the grade strip at its start, middle and end and keys its colours", () => {

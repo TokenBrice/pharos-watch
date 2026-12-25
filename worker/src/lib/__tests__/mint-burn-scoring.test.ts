@@ -72,11 +72,7 @@ describe("getGaugeBand", () => {
 
 describe("computeGaugeScore", () => {
   it("skips coins with null intensity and computes from available data", () => {
-    const result = computeGaugeScore([
-      { intensity: 60, mcap: 1e11 },
-      { intensity: null, mcap: 5e10 },
-      { intensity: 40, mcap: 5e10 },
-    ]);
+    const result = computeGaugeScore([{ intensity: 60, mcap: 1e11 }, { intensity: null, mcap: 5e10 }, { intensity: 40, mcap: 5e10 }]);
     // 60 * (100B/150B) + 40 * (50B/150B) = 40 + 13.33 = 53.33
     expect(result).toBeCloseTo(53.33, 1);
   });
@@ -92,21 +88,14 @@ describe("computeGaugeScore", () => {
   });
 
   it("keeps an all-floor cohort in the CRISIS band despite floating-point dust", () => {
-    const score = computeGaugeScore([
-      { intensity: -100, mcap: 81_342_260_539.53171 },
-      { intensity: -100, mcap: 88_757_351_636.8866 },
-    ]);
+    const score = computeGaugeScore([{ intensity: -100, mcap: 81_342_260_539.53171 }, { intensity: -100, mcap: 88_757_351_636.8866 }]);
     expect(score).toBeGreaterThanOrEqual(-100);
     expect(score).toBeLessThanOrEqual(100);
     expect(getGaugeBand(score!)).toBe("CRISIS");
   });
 
   it("counts only valid intensities that carry a positive admitted weight", () => {
-    expect(computeGaugeScore([
-      { intensity: 80, mcap: 0 },
-      { intensity: 20, mcap: 1e9 },
-      { intensity: null, mcap: 5e9 },
-    ])).toBe(20);
+    expect(computeGaugeScore([{ intensity: 80, mcap: 0 }, { intensity: 20, mcap: 1e9 }, { intensity: null, mcap: 5e9 }])).toBe(20);
   });
 });
 
@@ -149,10 +138,8 @@ describe("detectFlightToQualityFromValuedNets", () => {
   const mintPartial = { mintCompleteness: "partial", burnCompleteness: "complete" } as const;
 
   it.each(["partial", "unknown"] as const)("withholds even an inactive FTQ verdict for %s classification", (state) => {
-    const classification = summarizeMintBurnClassification({ ...emptyMintBurnClassificationTally(),
-      unresolvedBurnEventCount: state === "partial" ? 1 : 0, unknownBurnHours: state === "unknown" ? 1 : 0 });
-    const cohorts = { safe: [{ knownNetUsd: 0, valuation: complete, window24hComplete: true, classification }],
-      risky: [{ knownNetUsd: 0, valuation: complete, window24hComplete: true }], unpublishedIds: [] };
+    const classification = summarizeMintBurnClassification({ ...emptyMintBurnClassificationTally(), unresolvedBurnEventCount: state === "partial" ? 1 : 0, unknownBurnHours: state === "unknown" ? 1 : 0 });
+    const cohorts = { safe: [{ knownNetUsd: 0, valuation: complete, window24hComplete: true, classification }], risky: [{ knownNetUsd: 0, valuation: complete, window24hComplete: true }], unpublishedIds: [] };
     expect(detectFlightToQualityFromValuedNets(cohorts)).toBeNull();
     expect(getFlightToQualityUnavailableReason(cohorts)).toBe(classification.unavailableReason);
   });
@@ -172,10 +159,7 @@ describe("detectFlightToQualityFromValuedNets", () => {
   });
 
   it.each([null, 500_000_000])("returns unavailable for undecidable valuation or scope (%s)", (knownNetUsd) => {
-    expect(detectFlightToQualityFromValuedNets({
-      safe: [{ knownNetUsd: 500_000_000, valuation: complete }],
-      risky: [{ knownNetUsd: -50_000_000, valuation: burnPartial }],
-    })).toBeNull();
+    expect(detectFlightToQualityFromValuedNets({ safe: [{ knownNetUsd: 500_000_000, valuation: complete }], risky: [{ knownNetUsd: -50_000_000, valuation: burnPartial }] })).toBeNull();
     expect(detectFlightToQualityFromValuedNets({
       safe: [{ knownNetUsd, valuation: complete, window24hComplete: knownNetUsd === null ? undefined : false }],
       risky: [{ knownNetUsd: -600_000_000, valuation: complete }],
@@ -185,22 +169,11 @@ describe("detectFlightToQualityFromValuedNets", () => {
 
 describe("buildFlightToQualityCohorts", () => {
   const complete = { mintCompleteness: "complete", burnCompleteness: "complete" } as const;
-  const flows = new Map([
-    ["usdc-circle", { knownNetUsd: 250_000_000, valuation: complete, window24hComplete: true }],
-    ["dai-makerdao", { knownNetUsd: -150_000_000, valuation: complete, window24hComplete: true }],
-  ]);
-  const classification = {
-    safeIds: new Set(["usdc-circle"]),
-    riskyIds: new Set(["dai-makerdao", "swanusd-swan"]),
-  };
+  const flows = new Map([["usdc-circle", { knownNetUsd: 250_000_000, valuation: complete, window24hComplete: true }], ["dai-makerdao", { knownNetUsd: -150_000_000, valuation: complete, window24hComplete: true }]]);
+  const classification = { safeIds: new Set(["usdc-circle"]), riskyIds: new Set(["dai-makerdao", "swanusd-swan"]) };
   // swanUSD's only configured leg has no durable admission proof, so its flow is
   // outside the published scope: disclosed and excluded, never carried as a zero.
-  const pendingAdmission = {
-    legs: [
-      { stablecoinId: "usdc-circle", status: "admitted" as const },
-      { stablecoinId: "swanusd-swan", status: "pending-admission" as const },
-    ],
-  };
+  const pendingAdmission = { legs: [{ stablecoinId: "usdc-circle", status: "admitted" as const }, { stablecoinId: "swanusd-swan", status: "pending-admission" as const }] };
 
   it("excludes a classified coin pending admission, discloses it, and keeps the verdict", () => {
     const cohorts = buildFlightToQualityCohorts(classification, flows, pendingAdmission);
@@ -208,9 +181,7 @@ describe("buildFlightToQualityCohorts", () => {
     expect(cohorts.excludedIds).toEqual(["swanusd-swan"]);
     expect(cohorts.unpublishedIds).toEqual([]);
     // The observed nets are decisive again: safe +$250M against risky -$150M.
-    expect(detectFlightToQualityFromValuedNets(cohorts)).toMatchObject({
-      active: true, intensity: 15, safeNet24h: 250_000_000, riskyNet24h: -150_000_000, exact: true,
-    });
+    expect(detectFlightToQualityFromValuedNets(cohorts)).toMatchObject({ active: true, intensity: 15, safeNet24h: 250_000_000, riskyNet24h: -150_000_000, exact: true });
   });
 
   it.each([null, { legs: [{ stablecoinId: "swanusd-swan", status: "disabled" as const }] }])("keeps a classified coin without pending admission unbounded (%j)", (admission) => {
@@ -247,13 +218,7 @@ const EXPECTED_TRANSFER_EVENTS = (["mint", "burn"] as const).map((direction, ind
   signature: "Transfer(address,address,uint256)", topicHash: TRANSFER_TOPIC, direction, amountEncoding: "transfer-value",
   filterTopic: { index: index + 1, value: ZERO_ADDRESS_PADDED },
 }));
-const REMOVED_STABLECOIN_IDS = [
-  "253",
-  "uscc-legacy",
-  "pht-pht",
-  "wusd-worldwide",
-  "bd-basedollar",
-] as const;
+const REMOVED_STABLECOIN_IDS = ["253", "uscc-legacy", "pht-pht", "wusd-worldwide", "bd-basedollar"] as const;
 
 describe("mint-burn-contracts removals", () => {
   it("does not track explicitly removed no-signal tokens", () => {
@@ -265,10 +230,7 @@ describe("mint-burn-contracts removals", () => {
 
 describe("mint-burn-contracts configured scope", () => {
   it("exposes every configured issuance chain exactly once", () => {
-    expect(buildMintBurnScope()).toEqual({
-      chainIds: [...new Set(MINT_BURN_CONFIGS.map((config) => config.chain.chainId))],
-      label: "Configured issuance chains",
-    });
+    expect(buildMintBurnScope()).toEqual({ chainIds: [...new Set(MINT_BURN_CONFIGS.map((config) => config.chain.chainId))], label: "Configured issuance chains" });
   });
 
   it("resolves tracked token identities from shared metadata unless explicitly overridden", () => {
@@ -297,9 +259,7 @@ describe("mint-burn-contracts resolved specs", () => {
     expect(MINT_BURN_CONFIGS).toHaveLength(MINT_BURN_CONFIG_SPECS.length);
     for (const [index, spec] of MINT_BURN_CONFIG_SPECS.entries()) {
       const config = MINT_BURN_CONFIGS[index];
-      const identity = resolveTrackedContractConfig(spec.stablecoinId, spec.chain.chainId, {
-        source: spec.contractSource, addressOverride: spec.contractAddressOverride, decimalsOverride: spec.decimalsOverride,
-      });
+      const identity = resolveTrackedContractConfig(spec.stablecoinId, spec.chain.chainId, { source: spec.contractSource, addressOverride: spec.contractAddressOverride, decimalsOverride: spec.decimalsOverride });
       expect(identity).not.toBeNull();
       expect(config, spec.stablecoinId).toMatchObject({
         symbol: identity!.stablecoin.symbol, contractAddress: identity!.contractAddress, decimals: identity!.decimals,
@@ -349,12 +309,10 @@ describe("validateMintBurnBridgeDetection", () => {
 
 describe("BUIDL Ethereum supply scope", () => {
   it("tracks both registered Ethereum share-class tokens", () => {
-    const configs = getMintBurnConfigsForStablecoin("buidl-blackrock");
-    const registered = TRACKED_META_BY_ID.get("buidl-blackrock")!.contracts!
-      .filter((contract) => contract.chain === "ethereum");
+    const configs = getMintBurnConfigsForStablecoin("buidl-blackrock").filter((c) => c.chain.chainId === "ethereum");
+    const registered = TRACKED_META_BY_ID.get("buidl-blackrock")!.contracts!.filter((contract) => contract.chain === "ethereum");
     expect(configs).toHaveLength(2);
-    expect(configs.map((config) => config.contractAddress.toLowerCase()).sort())
-      .toEqual(registered.map((contract) => contract.address.toLowerCase()).sort());
+    expect(configs.map((config) => config.contractAddress.toLowerCase()).sort()).toEqual(registered.map((contract) => contract.address.toLowerCase()).sort());
   });
 });
 
@@ -363,15 +321,13 @@ describe("reviewed false-burn identity admission", () => {
     expect(reviewedFalseBurnEntries).toHaveLength(11);
     for (const entry of reviewedFalseBurnEntries) {
       const { config, source } = reviewedBurnFixture(entry.stablecoinId);
-      expect(getMintBurnConfigsForStablecoin(entry.stablecoinId)
-        .filter((item) => item.chain.chainId === entry.chainId), entry.stablecoinId).toHaveLength(1);
+      expect(getMintBurnConfigsForStablecoin(entry.stablecoinId).filter((item) => item.chain.chainId === entry.chainId), entry.stablecoinId).toHaveLength(1);
       expect(requiresReviewedSupplyBurnProof(config), entry.stablecoinId).toBe(true);
       const runtime = getMintBurnConservationRuntimeEntry(config)!;
       expect(runtime.supplyBurnProof).toEqual(entry.supplyBurnProof);
       expect(source.eventTopic ?? source.selector).toBeTruthy();
       const range = runtime.supplyBurnProof!.range;
-      expect(range).toMatchObject({ law: "paired-supply-zero-transfers-v1",
-        mintEvidence: entry.stablecoinId === "usyc-hashnote" ? "require-empty" : "source-only" });
+      expect(range).toMatchObject({ law: "paired-supply-zero-transfers-v1", mintEvidence: entry.stablecoinId === "usyc-hashnote" ? "require-empty" : "source-only" });
       if (entry.identity?.proxy?.isProxy) {
         expect(range?.guard).toBeDefined();
         if (range?.guard?.status === "pinned") expect(range.guard.expected).toBe(entry.identity.proxy.implementation);
@@ -381,8 +337,7 @@ describe("reviewed false-burn identity admission", () => {
       for (const [patch, reason] of [
         [{ unsupportedReason: "rebasing-supply-without-events" }, "reviewed zero-address Transfer family"],
         [{ supplyBurnProof: { range: { ...range, law: "unreviewed-law" } } }, "invalid law"],
-        ...(entry.identity?.proxy?.isProxy ? [[{ supplyBurnProof: { range: { ...range, guard: undefined } } },
-          "explicit implementation/delegate guard"] as const] : []),
+        ...(entry.identity?.proxy?.isProxy ? [[{ supplyBurnProof: { range: { ...range, guard: undefined } } }, "explicit implementation/delegate guard"] as const] : []),
       ] as const) expect(() => project(patch)).toThrow(reason);
       expect(requiresReviewedSupplyBurnProof({ ...config, decimals: config.decimals + 1 })).toBe(false);
       expect(requiresReviewedSupplyBurnProof({ ...config, contractAddress: "0x1111111111111111111111111111111111111111" })).toBe(false);
@@ -400,10 +355,7 @@ describe("reviewed false-burn identity admission", () => {
 describe("buildFlightToQualityClassificationFromV9Snapshot", () => {
   it("uses canonical V9 grade boundaries for safe classifications", () => {
     const risky = makeWorkerV9Card({ id: "usdt-tether", score: 40, grade: "D", qualityScore: 40 });
-    risky.scoreTrace.adverseAttribution.items.push({
-      source: "pillar-score", path: "pillar:backing:score", message: "Measured weak backing",
-      responsibility: "measured-adverse",
-    });
+    risky.scoreTrace.adverseAttribution.items.push({ source: "pillar-score", path: "pillar:backing:score", message: "Measured weak backing", responsibility: "measured-adverse" });
     const snapshot = makeWorkerReportCardsV9Response({
       updatedAt: Math.floor(Date.now() / 1000),
       cards: [
@@ -453,32 +405,19 @@ describe("buildFlightToQualityClassificationFromV9Snapshot", () => {
       // The contract narrows lifecycle to "active"; a shadow publication is untrusted upstream data.
       ["lifecycle-not-approved", { lifecycle: "shadow" }],
       ["source-contract-invalid", { completeness: { ...snapshot.completeness, expectedCount: 2 } }],
-      ["publication-held", { publicationHealth: { ...snapshot.publicationHealth, status: "held",
-        attemptedAtSec: nowSec + 1_800, heldSinceSec: nowSec + 1_800, reasons: [{ code: "dex-stale" }] } }],
+      ["publication-held", { publicationHealth: { ...snapshot.publicationHealth, status: "held", attemptedAtSec: nowSec + 1_800, heldSinceSec: nowSec + 1_800, reasons: [{ code: "dex-stale" }] } }],
     ] as const) expect(classify(patch)).toEqual({ kind: "unavailable", reason });
-    expect(buildFlightToQualityClassificationFromV9Snapshot(makeWorkerReportCardsV9Response({
-      updatedAt: nowSec - SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC - 1,
-    }))).toEqual({ kind: "unavailable", reason: "source-stale" });
+    expect(buildFlightToQualityClassificationFromV9Snapshot(makeWorkerReportCardsV9Response({ updatedAt: nowSec - SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC - 1 }))).toEqual({ kind: "unavailable", reason: "source-stale" });
   });
 
 });
 
 describe("Safety Score V9 consumer freshness", () => {
-  const currentHealth = {
-    schemaVersion: 2 as const,
-    status: "current" as const,
-    acceptedPublicationGenerationId: "v9:test",
-    acceptedAtSec: 1_800_000_000,
-    attemptedAtSec: 1_800_000_000,
-    heldSinceSec: null,
-    reasons: [],
-  };
+  const currentHealth = { schemaVersion: 2 as const, status: "current" as const, acceptedPublicationGenerationId: "v9:test", acceptedAtSec: 1_800_000_000, attemptedAtSec: 1_800_000_000, heldSinceSec: null, reasons: [] };
 
   it("allows exactly one missed producer refresh", () => {
     expect(SAFETY_SCORE_V9_PUBLICATION_REFRESH_INTERVAL_SEC).toBe(60 * 60);
-    expect(SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC).toBe(
-      2 * SAFETY_SCORE_V9_PUBLICATION_REFRESH_INTERVAL_SEC,
-    );
+    expect(SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC).toBe(2 * SAFETY_SCORE_V9_PUBLICATION_REFRESH_INTERVAL_SEC);
   });
 
   const nowSec = 1_800_000_000;
@@ -498,10 +437,7 @@ describe("Safety Score V9 consumer freshness", () => {
   });
 
   it("keeps the intentional held divergence: current-only rejects, public health tolerates", () => {
-    const held = {
-      ...currentHealth, status: "held" as const, acceptedAtSec: nowSec - 60,
-      attemptedAtSec: nowSec, heldSinceSec: nowSec - 30, reasons: [{ code: "dex-stale" as const }],
-    };
+    const held = {...currentHealth, status: "held" as const, acceptedAtSec: nowSec - 60, attemptedAtSec: nowSec, heldSinceSec: nowSec - 30, reasons: [{ code: "dex-stale" as const }] };
     expect(isSafetyScoreV9SnapshotFresh({ updatedAt: nowSec - 60, publicationHealth: held }, nowSec)).toBe(false);
     expect(getPublicSafetyScoreStatus(held, nowSec)).toBe("healthy");
   });

@@ -21,13 +21,11 @@ vi.mock("../../mint-burn-supply-reconciliation", () => ({ readMintBurnSupplyReco
 
 const NOW = 1_800_000_000;
 const fixtures = createLatestSchemaFixtureTracker();
+// Forward-seeded legs start above the shared fixture head.
+const headFor = (config: (typeof MINT_BURN_CONFIGS)[number]) => Math.max(100_000_000, config.startBlock + 1_000);
 
 // A covered audited window can pass even when its flow cursor trails the head by 301 blocks.
-const LAST_BLOCK_BY_COVERAGE: Readonly<Record<string, number>> = {
-  lagging: 90_000_000,
-  "lagging-but-covered": 99_999_699,
-  quiet: 99_999_925,
-};
+const LAST_BLOCK_BY_COVERAGE: Readonly<Record<string, number>> = { lagging: 90_000_000, "lagging-but-covered": 99_999_699, quiet: 99_999_925 };
 
 function conservationFixture(config = byId("usds-sky")[0]) {
   return {
@@ -36,7 +34,7 @@ function conservationFixture(config = byId("usds-sky")[0]) {
     stablecoinId: config.stablecoinId, chainId: config.chain.chainId,
     address: config.contractAddress, decimals: config.decimals,
     checkedAt: NOW, status: "ok" as const,
-    fromBlock: 99_999_990, toBlock: 99_999_999,
+    fromBlock: headFor(config) - 10, toBlock: headFor(config) - 1,
     fromBlockHash: "0x" + "a".repeat(64), toBlockHash: "0x" + "b".repeat(64),
     fromTimestamp: NOW - 120, toTimestamp: NOW - 12,
     mintRaw: "110", burnRaw: "10", supplyDeltaRaw: "100", residualRaw: "0", logCount: 2,
@@ -49,30 +47,25 @@ async function reconcile(options: {
   const id = options.id ?? "usds-sky";
   const configs = byId(id);
   const records = options.records ?? configs.map(conservationFixture);
-  vi.spyOn(conservationModule, "readMintBurnConservationRecords").mockResolvedValue(new Map(
-    configs.map((config, index) => [conservationModule.mintBurnConservationCacheKey(config), records[index]]),
-  ));
+  vi.spyOn(conservationModule, "readMintBurnConservationRecords").mockResolvedValue(new Map(configs.map((config, index) => [conservationModule.mintBurnConservationCacheKey(config), records[index]])));
   const db = mockD1([
     { match: "FROM mint_burn_admission", rows: options.admitted ? configs.map((config) => ({
       config_key: mintBurnConfigKey(config), config_fingerprint: mintBurnScanFingerprint(config),
       admitted_at: NOW - 1, baseline_from: NOW - 90 * 86400, baseline_to: NOW - 1,
     })) : [] },
-    { match: "FROM mint_burn_publication_policy", rows: [{
-      disabled_keys: JSON.stringify(options.disabledKeys ?? []), paused_keys: JSON.stringify(options.paused ? configs.map(mintBurnConfigKey) : []),
-    }] },
-    { match: "pharos:mint-burn-scan-coverage:read", rows: makeMintBurnScanSegments(NOW, 90,
-      MINT_BURN_CONFIGS.filter((config) => isGrandfatheredMintBurnConfig(config) || (options.admitted && config.stablecoinId === id)))
+    { match: "FROM mint_burn_publication_policy", rows: [{ disabled_keys: JSON.stringify(options.disabledKeys ?? []), paused_keys: JSON.stringify(options.paused ? configs.map(mintBurnConfigKey) : []) }] },
+    { match: "pharos:mint-burn-scan-coverage:read", rows: makeMintBurnScanSegments(NOW, 90, MINT_BURN_CONFIGS.filter((config) => isGrandfatheredMintBurnConfig(config) || (options.admitted && config.stablecoinId === id)))
       .filter((row) => !options.paused || !configs.some((config) => mintBurnConfigKey(config) === row.config_key)) },
     { match: "pharos:mint-burn-legacy-evidence", rows: [] },
     { match: "FROM mint_burn_sync_state", rows: options.coverage === "missing-cursor" ? [] : MINT_BURN_CONFIGS.map((config) => ({
       config_key: `${config.chain.chainId}-${config.contractAddress}`, last_block: options.coverage === "lagging-tron" && config.chain.chainId === "tron"
-        ? 90_000_000 : LAST_BLOCK_BY_COVERAGE[options.coverage ?? ""] ?? 99_999_999,
+        ? 90_000_000 : LAST_BLOCK_BY_COVERAGE[options.coverage ?? ""] ?? headFor(config) - 1,
     })) },
     ...["sync-mint-burn", "sync-mint-burn-extended"].map((job) => ({
       match: "FROM cron_runs", matchBinds: [job], rows: [{
         started_at: NOW - (options.scanAgeSec ?? (options.coverage === "stale" ? 86400 : 0)),
         status: options.coverage === "error" ? "error" : "ok",
-        metadata: JSON.stringify({ chainHeads: { ethereum: 100_000_000, tron: 100_000_000 } }),
+        metadata: JSON.stringify({ chainHeads: Object.fromEntries(MINT_BURN_CONFIGS.map((config) => [config.chain.chainId, headFor(config)])) }),
       }],
     })),
   ]);
@@ -84,15 +77,12 @@ async function reconcile(options: {
     expect(result.rows).toHaveLength(new Set(MINT_BURN_CONFIGS.filter((config) => ACTIVE_IDS.has(config.stablecoinId)
       && (isGrandfatheredMintBurnConfig(config) || admitted(config))).map((config) => config.stablecoinId)).size);
   }
-  return { ...result, rows: result.rows.filter((row) => row.stablecoinId === id),
-    readConfigs: vi.mocked(conservationModule.readMintBurnConservationRecords).mock.lastCall![1] };
+  return { ...result, rows: result.rows.filter((row) => row.stablecoinId === id), readConfigs: vi.mocked(conservationModule.readMintBurnConservationRecords).mock.lastCall![1] };
 }
 
 describe("conservation compatibility schema", () => {
   it("accepts old status payloads without implying conservation evidence", () => {
-    const parsed = MintBurnReconciliationSummarySchema.parse({ checkedAt: NOW,
-      criticalCount: 1, rows: [{ stablecoinId: "usds-sky", symbol: "USDS",
-        status: "critical", coverageStatus: "full" }] });
+    const parsed = MintBurnReconciliationSummarySchema.parse({ checkedAt: NOW, criticalCount: 1, rows: [{ stablecoinId: "usds-sky", symbol: "USDS", status: "critical", coverageStatus: "full" }] });
     expect(parsed.conservationVersion).toBeUndefined();
     expect(parsed.rows[0].conservation).toBeUndefined();
   });
@@ -104,8 +94,7 @@ describe("conservation compatibility schema", () => {
 
   it("validates conservation address spelling against its chain without changing EVM admission", () => {
     const address = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
-    const tron = { ...conservationFixture(), chainId: "tron", address,
-      status: "unsupported", reason: "tron-historical-state-unavailable", fromBlock: null, toBlock: null };
+    const tron = { ...conservationFixture(), chainId: "tron", address, status: "unsupported", reason: "tron-historical-state-unavailable", fromBlock: null, toBlock: null };
     expect(MintBurnConservationRecordSchema.parse(tron).address).toBe(address);
     for (const patch of [
       { address: address.toLowerCase() }, { address: `${address}1` }, { address: address.replace("7", "0") },
@@ -190,8 +179,7 @@ describe("getMintBurnReconciliation verified conservation", () => {
 
   it.each([["usds-sky", 5400], ["fdusd-first-digital", 10800]] as const)("uses three producer intervals for %s proof and scans", async (id, maxAgeSec) => {
     for (const age of [maxAgeSec, maxAgeSec + 1]) {
-      const result = await reconcile({ id, scanAgeSec: age, records: [{ ...conservationFixture(byId(id)[0]),
-        checkedAt: NOW - age, toTimestamp: NOW - age, fromTimestamp: NOW - age - 120 }] });
+      const result = await reconcile({ id, scanAgeSec: age, records: [{ ...conservationFixture(byId(id)[0]), checkedAt: NOW - age, toTimestamp: NOW - age, fromTimestamp: NOW - age - 120 }] });
       expect(result.rows[0].status).toBe(age === maxAgeSec ? "ok" : "insufficient-source");
       expect(MintBurnReconciliationSummarySchema.parse(result).rows[0].conservation?.[0].maxAgeSec).toBe(maxAgeSec);
     }
@@ -207,8 +195,7 @@ describe("getMintBurnReconciliation verified conservation", () => {
   });
 
   it("keeps a verified historical mismatch unresolved when cron or evidence age degrades", async () => {
-    const record = { ...conservationFixture(), checkedAt: NOW - 86400, fromTimestamp: NOW - 86520,
-      toTimestamp: NOW - 86412, status: "mismatch", supplyDeltaRaw: "99", residualRaw: "1" };
+    const record = { ...conservationFixture(), checkedAt: NOW - 86400, fromTimestamp: NOW - 86520, toTimestamp: NOW - 86412, status: "mismatch", supplyDeltaRaw: "99", residualRaw: "1" };
     const result = await reconcile({ records: [record], coverage: "stale" });
     expect(result.rows[0].status).toBe("critical");
     expect(result.rows[0].conservation?.[0].checkedAt).toBe(NOW - 86400);
@@ -253,13 +240,13 @@ describe("getMintBurnReconciliation verified conservation", () => {
     ["opposite residuals and intervals", "mismatch", false, "critical"],
   ] as const)("requires every BUIDL contract independently: %s", async (_label, status, missing, expected) => {
     const configs = byId("buidl-blackrock");
-    expect(configs).toHaveLength(2);
+    expect(configs).toHaveLength(4);
     const records = configs.map((config, i) => missing && i ? undefined : {
       ...conservationFixture(config), status,
       supplyDeltaRaw: status === "ok" ? "100" : i ? "101" : "99", residualRaw: status === "ok" ? "0" : i ? "-1" : "1",
-      fromBlock: 99_999_980 + i * 5, toBlock: 99_999_981 + i * 5,
+      fromBlock: headFor(config) - 20 + i * 5, toBlock: headFor(config) - 19 + i * 5,
     });
-    expect((await reconcile({ id: "buidl-blackrock", records })).rows[0].status).toBe(expected);
+    expect((await reconcile({ id: "buidl-blackrock", records, admitted: true })).rows[0].status).toBe(expected);
   });
 
   it.each(["m-m0", "swanusd-swan"])("keeps unsupported %s unverified with operator lag visible", async (id) => {
@@ -284,10 +271,7 @@ describe("getMintBurnReconciliation verified conservation", () => {
     expect(result.rows[0]).toMatchObject({ status: "ok", coverageStatus });
     expect(result.rows[0].conservationIssue).toBeUndefined();
     const tron = result.rows[0].conservation?.find((record) => record.chainId === "tron");
-    expect(tron).toMatchObject({
-      status: "unsupported", reason: "tron-historical-state-unavailable",
-      address: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t", fromBlock: null, toBlock: null,
-    });
+    expect(tron).toMatchObject({ status: "unsupported", reason: "tron-historical-state-unavailable", address: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t", fromBlock: null, toBlock: null });
     expect(tron).not.toHaveProperty("residualRaw");
     expect(MintBurnReconciliationSummarySchema.safeParse(result).success).toBe(true);
   });
@@ -295,11 +279,9 @@ describe("getMintBurnReconciliation verified conservation", () => {
   it.each(["Tr7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t", "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u"])(
     "rejects case-changed or bad-checksum Tron evidence %s before any positive verdict", async (address) => {
       const eligibility = conservationModule.getMintBurnConservationEligibility;
-      vi.spyOn(conservationModule, "getMintBurnConservationEligibility").mockImplementation((config) =>
-        config.chain.chainId === "tron" ? { supported: true } : eligibility(config));
+      vi.spyOn(conservationModule, "getMintBurnConservationEligibility").mockImplementation((config) => config.chain.chainId === "tron" ? { supported: true } : eligibility(config));
       const configs = byId("usdt-tether");
-      const records = configs.map((config) => ({ ...conservationFixture(config),
-        ...(config.chain.chainId === "tron" ? { address } : {}) }));
+      const records = configs.map((config) => ({ ...conservationFixture(config),...(config.chain.chainId === "tron" ? { address } : {}) }));
       const result = await reconcile({ id: "usdt-tether", records, admitted: true });
       expect(result.rows[0].conservation?.find((record) => record.chainId === "tron")).toMatchObject({
         status: "unavailable", reason: "Conservation evidence does not match the current contract configuration or clock.",
@@ -317,14 +299,7 @@ afterEach(() => {
 function publishedPointer(updatedAt: number) {
   return {
     key: "dews:published-generation",
-    value: JSON.stringify({
-      updatedAt,
-      source: "compute-dews",
-      publishStatus: "published",
-      coverageVersion: 2,
-      expectedRowCount: 2,
-      stablecoinIdsDigest: "a".repeat(64),
-    }),
+    value: JSON.stringify({ updatedAt, source: "compute-dews", publishStatus: "published", coverageVersion: 2, expectedRowCount: 2, stablecoinIdsDigest: "a".repeat(64) }),
     updated_at: updatedAt,
   };
 }
@@ -341,9 +316,7 @@ describe("getDatasetFreshness", () => {
 
   it("keeps other dataset freshness available when the canonical publication read fails", async () => {
     vi.spyOn(safetySourceModule, "loadActiveSafetyScoreIndex").mockRejectedValue(new Error("publication unavailable"));
-    const freshness = await getDatasetFreshness(mockD1([
-      { match: "SELECT MAX(updated_at) as latest FROM cache", rows: [], first: { latest: NOW - 60 } },
-    ]));
+    const freshness = await getDatasetFreshness(mockD1([{ match: "SELECT MAX(updated_at) as latest FROM cache", rows: [], first: { latest: NOW - 60 } }]));
     expect(freshness).toMatchObject({ safetyGrades: null, stablecoins: NOW - 60 });
     expect(freshness.unavailableReasons?.safetyGrades).toBe("missing-timestamp");
   });
@@ -351,10 +324,7 @@ describe("getDatasetFreshness", () => {
   it.each(["v9", "held"] as const)("uses the canonical %s publication clock with the publication producer budget", async (kind) => {
     const updatedAt = NOW - 2 * 86400;
     const snapshot = makeWorkerReportCardsV9Response({ updatedAt });
-    vi.spyOn(safetySourceModule, "loadActiveSafetyScoreIndex").mockResolvedValue(
-      kind === "v9" ? { kind, snapshot }
-        : { kind, snapshot, reason: "v9-publication-held", detail: "Held publication" },
-    );
+    vi.spyOn(safetySourceModule, "loadActiveSafetyScoreIndex").mockResolvedValue(kind === "v9" ? { kind, snapshot } : { kind, snapshot, reason: "v9-publication-held", detail: "Held publication" });
     const freshness = await getDatasetFreshness(mockD1([]));
     expect(freshness.safetyGrades).toBe(updatedAt);
     expect(freshness.unavailableReasons?.safetyGrades).toBeUndefined();
@@ -369,9 +339,7 @@ describe("getDatasetFreshness", () => {
     [null, "missing-timestamp"],
   ] as const)("rejects dataset clock %s with a per-dataset machine reason", async (clock, reason) => {
     if (clock != null) {
-      vi.spyOn(safetySourceModule, "loadActiveSafetyScoreIndex").mockResolvedValue({
-        kind: "v9", snapshot: { ...makeWorkerReportCardsV9Response(), updatedAt: clock },
-      });
+      vi.spyOn(safetySourceModule, "loadActiveSafetyScoreIndex").mockResolvedValue({ kind: "v9", snapshot: { ...makeWorkerReportCardsV9Response(), updatedAt: clock } });
     }
     const freshness = await getDatasetFreshness(mockD1([
       { match: "SELECT MAX(updated_at) as latest FROM cache", rows: [], first: { latest: clock } },
@@ -386,9 +354,7 @@ describe("getDatasetFreshness", () => {
   });
 
   it("preserves an admitted observed zero timestamp", async () => {
-    const freshness = await getDatasetFreshness(mockD1([
-      { match: "SELECT MAX(updated_at) as latest FROM cache", rows: [], first: { latest: 0 } },
-    ]));
+    const freshness = await getDatasetFreshness(mockD1([{ match: "SELECT MAX(updated_at) as latest FROM cache", rows: [], first: { latest: 0 } }]));
     expect(freshness.stablecoins).toBe(0);
     expect(freshness.unavailableReasons?.stablecoins).toBeUndefined();
   });
@@ -397,8 +363,7 @@ describe("getDatasetFreshness", () => {
     const publishedAt = NOW - 300;
     const pointer = published ? publishedPointer(publishedAt) : null;
     const db = mockD1([
-      { match: "FROM cache WHERE key = ?", matchBinds: ["dews:published-generation"],
-        rows: pointer ? [pointer] : [], first: pointer },
+      { match: "FROM cache WHERE key = ?", matchBinds: ["dews:published-generation"], rows: pointer ? [pointer] : [], first: pointer },
       { match: "FROM stress_signals", first: { latest: NOW - 10 }, rows: [] },
     ]);
     const freshness = await getDatasetFreshness(db);

@@ -8,10 +8,12 @@ import {
 } from "@shared/types/supply";
 import {
   DexLiquidityMapSchema,
-  DexLiquidityHistoryResponseSchema,
   type DexLiquidityMap,
-  type DexLiquidityHistoryPoint
 } from "@shared/types/dex-liquidity";
+import {
+  DexLiquidityHistoryResponseSchema,
+  type DexLiquidityHistoryPoint,
+} from "@shared/types/dex-liquidity-history";
 import {
   DepegEventsResponseSchema,
   type DepegEvent
