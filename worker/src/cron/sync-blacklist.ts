@@ -21,6 +21,7 @@ import {
   blacklistRuntimeBudgetReached,
   blacklistSubrequestBudgetReached,
   createBlacklistRunBudget,
+  createCappedBlacklistSubrequestBudget,
   type BlacklistRunBudget,
 } from "../lib/blacklist/run-budget";
 import { publishBlacklistEventCoverage } from "./blacklist/coverage";
@@ -38,6 +39,15 @@ import { reconcileCurrentBalanceDebt } from "../lib/blacklist/current-balance-de
 import { assessFreshnessTimestamp } from "../lib/api-freshness-age";
 import { BLACKLIST_CONFIG_STALE_AGE_SEC } from "./operator-watch-blacklist";
 
+const SYNC_BLACKLIST_SUBREQUEST_LIMIT = 900;
+// Reserve 300 of 900 subrequests for post-scan maintenance so onboarding log
+// scans never starve amount repair: EVM backfillAmounts enforces a 1/6th
+// post-EVM reserve (150 of 900, stopping at count > 750), leaving 150
+// guaranteed subrequests for EVM amount repair plus 150 for Tron order,
+// Tron replay, current-balance debt, and coverage publication.
+const SYNC_BLACKLIST_MAINTENANCE_SUBREQUEST_RESERVE = 300;
+const SYNC_BLACKLIST_SCAN_SUBREQUEST_LIMIT =
+  SYNC_BLACKLIST_SUBREQUEST_LIMIT - SYNC_BLACKLIST_MAINTENANCE_SUBREQUEST_RESERVE;
 const SYNC_BLACKLIST_RUNTIME_BUDGET_MS = 10 * 60_000;
 const SYNC_BLACKLIST_MAINTENANCE_BUDGET_MS = 10 * 60_000 + 45_000;
 const SYNC_BLACKLIST_MIN_CONFIG_WINDOW_MS = 60_000;
@@ -96,10 +106,17 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
   const tronLimiter = createRateLimiter(BLACKLIST_PROVIDER_REQUESTS_PER_SECOND);
   const runStartedAtMs = Date.now();
   const runBudget = createBlacklistRunBudget({
-    subrequestLimit: 900,
+    subrequestLimit: SYNC_BLACKLIST_SUBREQUEST_LIMIT,
     runtimeBudgetMs: SYNC_BLACKLIST_RUNTIME_BUDGET_MS,
     minimumConfigWindowMs: SYNC_BLACKLIST_MIN_CONFIG_WINDOW_MS,
   });
+  const scanRunBudget: BlacklistRunBudget = {
+    ...runBudget,
+    subrequestBudget: createCappedBlacklistSubrequestBudget(
+      runBudget.subrequestBudget,
+      SYNC_BLACKLIST_SCAN_SUBREQUEST_LIMIT,
+    ),
+  };
   const maintenanceRunBudget: BlacklistRunBudget = {
     ...runBudget,
     deadlineMs: runStartedAtMs + SYNC_BLACKLIST_MAINTENANCE_BUDGET_MS,
@@ -115,13 +132,15 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
     drpcApiKey,
     etherscanLimiter,
     tronLimiter,
-    runBudget,
+    runBudget: scanRunBudget,
     signal,
     onProgress,
     chainRpcs,
     dwellirNative: opts.dwellirNative,
     shardCount: opts.shardCount ?? DEFAULT_BLACKLIST_SHARD_COUNT,
   });
+  // Capture scan-ceiling saturation before maintenance consumes reserved subrequests.
+  const scanSubrequestBudgetReached = blacklistSubrequestBudgetReached(scanRunBudget);
   const {
     totalFetchedEvents,
     contractsSkipped,
@@ -292,7 +311,8 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
   } else {
     historicalUsdRepair = skippedRepair("maintenance-budget-exhausted");
   }
-  const subrequestBudgetReached = blacklistSubrequestBudgetReached(runBudget);
+  const maintenanceSubrequestBudgetReached = blacklistSubrequestBudgetReached(maintenanceRunBudget);
+  const subrequestBudgetReached = scanSubrequestBudgetReached || maintenanceSubrequestBudgetReached;
   runtimeBudgetHit ||= counters.currentBalanceCacheCounters.budgetExhausted;
   const coverageFailures = Object.values(scan.coverageVerdicts).filter((verdict) => verdict === "failed").length;
   const assessedAt = Math.floor(Date.now() / 1000);
@@ -555,7 +575,10 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
         historicalUsdUpdated: historicalUsdBackfill?.updated ?? null,
         historicalUsdUnpriced: historicalUsdBackfill?.unpriced ?? null,
         maintenanceRuntimeBudgetMs: SYNC_BLACKLIST_MAINTENANCE_BUDGET_MS,
+        scanSubrequestBudgetLimit: SYNC_BLACKLIST_SCAN_SUBREQUEST_LIMIT,
+        maintenanceSubrequestReserve: SYNC_BLACKLIST_MAINTENANCE_SUBREQUEST_RESERVE,
         runtimeBudgetReached: runtimeBudgetHit,
+        scanSubrequestBudgetReached,
         subrequestBudgetReached,
         runtimeBudgetMs: SYNC_BLACKLIST_RUNTIME_BUDGET_MS,
         incompleteRuntimeConfigs,

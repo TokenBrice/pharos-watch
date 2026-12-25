@@ -672,8 +672,22 @@ describe("syncBlacklist", () => {
         .toMatchObject({ amountRepairOutcome: "skipped", amountRepairReason: "provider-circuit-open", amountRepairAttempted: null });
       expect(backfillAmounts).not.toHaveBeenCalled();
 
-      vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockImplementationOnce(async (_id, _c, _t, _k, _f, toBlock, _d, _l, b) => { b.count = b.limit; return completeLogPage([], toBlock); });
-      expect((await runSync()).meta).toMatchObject({ subrequestBudgetReached: true, tronAmountRepairOutcome: "skipped", tronAmountRepairReason: "subrequest-budget-exhausted", amountRepairOutcome: "skipped", amountRepairReason: "subrequest-budget-exhausted", amountRepairAttempted: null });
+      const mockRepair = (n: number, expectCount?: number) => vi.mocked(backfillAmounts).mockImplementationOnce(async (_d, _k, _l, b) => {
+        if (expectCount != null) expect([b.subrequestBudget.count, b.subrequestBudget.limit]).toEqual([expectCount, 900]);
+        b.subrequestBudget.count += n;
+        return { runtimeBudgetReached: false, attempted: n, resolved: n, retried: 0, unrecoverable: 0 };
+      });
+      vi.mocked(fetchAlchemyLogs).mockImplementationOnce(async (_r, _a, _t, _f, to, b) => { b.count = b.limit; return completeLogPage([], to); });
+      mockRepair(25, 600);
+      expect(await runSync()).toMatchObject({ result: { status: "degraded" }, meta: { reason: "blacklist-budget-exhausted", contractsSkipped: 1, scanSubrequestBudgetLimit: 600, maintenanceSubrequestReserve: 300, scanSubrequestBudgetReached: true, subrequestBudgetReached: true, budgetUsed: 625, budgetLimit: 900, amountRepairOutcome: "ok", amountRepairAttempted: 25, tronAmountRepairOutcome: "ok" } });
+
+      vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockImplementationOnce(async (_i, _c, _t, _k, _f, to, _d, _l, b) => { b.count = 500; return completeLogPage([], to); });
+      mockRepair(150);
+      expect(await runSync()).toMatchObject({ result: { status: "ok" }, meta: { scanSubrequestBudgetReached: false, subrequestBudgetReached: false, budgetUsed: 650, budgetLimit: 900, amountRepairOutcome: "ok", producerSummarySnapshot: true } });
+
+      vi.mocked(backfillAmounts).mockClear();
+      vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockImplementationOnce(async (_i, _c, _t, _k, _f, to, _d, _l, b) => { b.count = 900; return completeLogPage([], to); });
+      expect((await runSync()).meta).toMatchObject({ scanSubrequestBudgetReached: true, subrequestBudgetReached: true, tronAmountRepairOutcome: "skipped", tronAmountRepairReason: "subrequest-budget-exhausted", amountRepairOutcome: "skipped", amountRepairReason: "subrequest-budget-exhausted", amountRepairAttempted: null });
       expect(backfillAmounts).not.toHaveBeenCalled();
 
       const startedAt = Date.now();
