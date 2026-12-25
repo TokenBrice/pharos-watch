@@ -54,8 +54,9 @@ const SOURCE_TIMEOUT_MS = 30_000;
 const MAX_TAPE_PAGES = 25;
 const TAPE_SOURCES = ["depeg", "freeze"] as const;
 const DEFAULT_REVIEW_LEDGER_PATH = "shared/data/annotations/review-ledger.json";
-const QUEUE_ID_RE = /^(?:tape|launch|legacy):\S+$/;
+const QUEUE_ID_RE = /^(?:tape|freeze-wave|launch|notice|compliance|legacy):\S+$/;
 const OPEN_STATUSES: ReadonlySet<string> = new Set(OPEN_REVIEW_LEDGER_STATUSES);
+const CURATED_COVERAGE_WINDOW_DAYS = 7;
 
 const LAST_SWEPT_RE = /<!--\s*last_swept_at:\s*(\d{4}-\d{2}-\d{2})\s*-->/;
 
@@ -68,6 +69,7 @@ const CandidateSchema = z.object({
   source: z.string(),
   severity: z.string().optional(),
   queueRow: z.string().optional(),
+  sourceIds: z.array(z.string().min(1)).optional(),
 });
 export type Candidate = z.infer<typeof CandidateSchema>;
 
@@ -203,29 +205,292 @@ export function buildCoinIdResolver(coins: readonly StablecoinMeta[]): (symbolOr
   };
 }
 
-function mapBlacklistCandidate(
-  event: TapeEventLite,
+function mapTapeSeverity(severity: string): "high" | "med" | "low" {
+  return severity === "critical" || severity === "severe"
+    ? "high"
+    : severity === "warning"
+      ? "med"
+      : "low";
+}
+
+const CANDIDATE_SEVERITY_RANK: Record<string, number> = { high: 3, med: 2, low: 1 };
+
+function formatWaveUsd(value: number): string {
+  const scales = [
+    { threshold: 1_000_000_000, suffix: "B" },
+    { threshold: 1_000_000, suffix: "M" },
+    { threshold: 1_000, suffix: "K" },
+  ] as const;
+  const scale = scales.find((candidate) => value >= candidate.threshold);
+  if (!scale) return `$${Math.round(value).toLocaleString("en-US")}`;
+  const scaled = value / scale.threshold;
+  const precision = scaled >= 100 ? 0 : scaled >= 10 ? 1 : 2;
+  return `$${scaled.toFixed(precision).replace(/\.0+$|(?<=\.[0-9])0+$/, "")}${scale.suffix}`;
+}
+
+/**
+ * Collapses same-day per-coin freeze/blacklist tape events into one compact daily
+ * wave row per `(date, coinId)`, preserving every constituent `tape:<id>` in
+ * `sourceIds` under a deterministic `freeze-wave:<coinId>:<date>` identity.
+ */
+export function aggregateFreezeWaveCandidates(
+  events: readonly TapeEventLite[],
   resolveCoinId: (symbolOrName: unknown) => string | null,
-): Candidate | null {
-  const coinId = event.coinId ?? resolveCoinId(event.payload?.stablecoin);
-  if (!coinId) return null;
-  const severity =
-    event.severity === "critical"
-      ? "high"
-      : event.severity === "severe"
-        ? "high"
-        : event.severity === "warning"
-          ? "med"
-          : "low";
-  return {
-    id: `tape:${event.id}`,
-    coinId,
-    date: toIsoDate(event.ts),
-    kind: "blacklist-surge",
-    description: event.title || event.summary || "blacklist surge",
-    source: "freeze tape (/api/events)",
-    severity,
+): Candidate[] {
+  const groups = new Map<string, { date: string; coinId: string; events: TapeEventLite[] }>();
+  for (const event of events) {
+    const coinId = event.coinId ?? resolveCoinId(event.payload?.stablecoin);
+    if (!coinId) continue;
+    const date = toIsoDate(event.ts);
+    const key = `${date}|${coinId}`;
+    const group = groups.get(key);
+    if (group) group.events.push(event);
+    else groups.set(key, { date, coinId, events: [event] });
+  }
+
+  const waves: Candidate[] = [];
+  for (const { date, coinId, events: groupEvents } of groups.values()) {
+    const sorted = [...groupEvents].sort((a, b) => a.ts - b.ts || a.id.localeCompare(b.id));
+    const sourceIds = [...new Set(sorted.map((event) => `tape:${event.id}`))].sort();
+    let maxSeverity: "high" | "med" | "low" = "low";
+    let totalUsd = 0;
+    let pricedCount = 0;
+    let destroyedCount = 0;
+    const chainSet = new Set<string>();
+
+    for (const event of sorted) {
+      const sev = mapTapeSeverity(event.severity);
+      if (CANDIDATE_SEVERITY_RANK[sev] > CANDIDATE_SEVERITY_RANK[maxSeverity]) maxSeverity = sev;
+      if (event.type === "freeze.destroyed") destroyedCount += 1;
+      const amount = event.payload?.amountUsdAtEvent;
+      if (typeof amount === "number" && Number.isFinite(amount) && amount > 0) {
+        totalUsd += amount;
+        pricedCount += 1;
+      }
+      const chain = typeof event.payload?.chainName === "string" && event.payload.chainName.trim()
+        ? event.payload.chainName.trim()
+        : typeof event.payload?.chainId === "string" && event.payload.chainId.trim()
+          ? event.payload.chainId.trim()
+          : null;
+      if (chain) chainSet.add(chain);
+    }
+
+    const chains = [...chainSet].sort();
+    const countLabel = `${sorted.length} freeze ${sorted.length === 1 ? "event" : "events"}${
+      destroyedCount > 0 ? ` (${destroyedCount} destroyed)` : ""
+    }`;
+    const usdLabel = pricedCount === 0
+      ? "amount unavailable"
+      : pricedCount === sorted.length
+        ? `${formatWaveUsd(totalUsd)} total`
+        : `${formatWaveUsd(totalUsd)} priced (${pricedCount}/${sorted.length})`;
+    const chainLabel = chains.length === 0
+      ? null
+      : chains.length <= 3
+        ? chains.join(", ")
+        : `${chains.slice(0, 3).join(", ")} +${chains.length - 3}`;
+
+    waves.push({
+      id: `freeze-wave:${coinId}:${date}`,
+      coinId,
+      date,
+      kind: "blacklist-surge",
+      description: [countLabel, usdLabel, chainLabel].filter(Boolean).join(" · "),
+      source: "freeze tape (/api/events)",
+      severity: maxSeverity,
+      sourceIds,
+    });
+  }
+
+  return waves.sort((a, b) => a.date.localeCompare(b.date) || a.coinId.localeCompare(b.coinId));
+}
+
+interface CuratedAnnotationRow {
+  date: string;
+  kind: string;
+  href?: string;
+}
+
+function loadCuratedAnnotationsForCoin(root: string, coinId: string): CuratedAnnotationRow[] {
+  const path = join(root, "shared/data/annotations/coins", `${coinId}.json`);
+  if (!existsSync(path)) return [];
+  const raw = JSON.parse(readFileSync(path, "utf8")) as unknown;
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((row) => {
+    if (!row || typeof row !== "object") return [];
+    const record = row as Record<string, unknown>;
+    if (typeof record.date !== "string" || typeof record.kind !== "string") return [];
+    return [{
+      date: record.date.slice(0, 10),
+      kind: record.kind,
+      ...(typeof record.href === "string" ? { href: record.href } : {}),
+    }];
+  });
+}
+
+function isCoveredByCuratedAnnotation(
+  curated: readonly CuratedAnnotationRow[],
+  date: string,
+  kind: string,
+  sourceUrls: ReadonlySet<string>,
+): boolean {
+  const targetMs = Date.parse(`${date}T00:00:00Z`);
+  return curated.some((row) => {
+    if (row.href && sourceUrls.has(row.href)) return true;
+    if (row.kind !== kind) return false;
+    const rowMs = Date.parse(`${row.date}T00:00:00Z`);
+    return Number.isFinite(targetMs) && Number.isFinite(rowMs)
+      && Math.abs(targetMs - rowMs) <= CURATED_COVERAGE_WINDOW_DAYS * 86_400_000;
+  });
+}
+
+function isClosedInLedger(ledger: ReviewLedger | undefined, id: string): boolean {
+  const entry = ledger?.entries[id];
+  return Boolean(entry && !OPEN_STATUSES.has(entry.status));
+}
+
+function classifyNoticeKind(notice: NonNullable<StablecoinMeta["notices"]>[number]): string {
+  if (notice.kind === "depeg") return "depeg";
+  const text = `${notice.title} ${notice.message}`;
+  if (/\b(?:sanction|ofac|regulat|mica|genius|sec|nydfs|licens|prohibit|enforc)\w*\b/i.test(text)) return "regulatory";
+  if (/\b(?:exploit|hack|drain|attack|compromis|bad\s+debt)\w*\b/i.test(text)) return "exploit";
+  if (/\b(?:freeze|blacklist|blocklist)\w*\b/i.test(text)) return "blacklist-surge";
+  return "governance";
+}
+
+const ACTIONABLE_GENIUS_AUTH = new Set(["ppsi-approved", "state-qualified", "official-application-pending"]);
+const ACTIONABLE_GENIUS_ENFORCEMENT = new Set(["warning-or-notice", "prohibited-or-revoked"]);
+const ACTIONABLE_GENIUS_DASP = new Set(["restricted", "foreign-lawful-order-condition-active"]);
+
+/**
+ * Local registry/sidecar collector for live active `notices[]` (with dates and
+ * primary sources) and reviewed compliance transitions (MiCA / GENIUS), skipping
+ * items already represented in curated annotations or closed in the review ledger.
+ */
+export function collectLocalRegistryCandidates(
+  coins: readonly StablecoinMeta[],
+  untilMs: number,
+  root = ROOT,
+  ledger?: ReviewLedger,
+): Candidate[] {
+  const cutoffMs = untilMs - LAUNCH_LOOKBACK_DAYS * 86_400_000;
+  const curatedCache = new Map<string, CuratedAnnotationRow[]>();
+  const getCurated = (coinId: string): CuratedAnnotationRow[] => {
+    let cached = curatedCache.get(coinId);
+    if (!cached) {
+      cached = loadCuratedAnnotationsForCoin(root, coinId);
+      curatedCache.set(coinId, cached);
+    }
+    return cached;
   };
+  const candidates: Candidate[] = [];
+
+  for (const coin of coins) {
+    if ((coin.status ?? "active") !== "active") continue;
+    const curated = getCurated(coin.id);
+
+    for (const notice of coin.notices ?? []) {
+      const sources = notice.sources ?? [];
+      const rawDate = notice.asOf ?? notice.deadline;
+      if (!rawDate || sources.length === 0) continue;
+      const date = rawDate.slice(0, 10);
+      const ts = Date.parse(`${date}T00:00:00Z`);
+      if (Number.isNaN(ts)) continue;
+      const inWindow = notice.asOf
+        ? ts >= cutoffMs && ts <= untilMs
+        : ts >= cutoffMs;
+      if (!inWindow) continue;
+      const kind = classifyNoticeKind(notice);
+      const urls = new Set(sources.map((src) => src.url));
+      const hash = createHash("sha256")
+        .update(JSON.stringify([coin.id, notice.title, date]))
+        .digest("hex")
+        .slice(0, 12);
+      const id = `notice:${coin.id}:${date}:${hash}`;
+      if (isClosedInLedger(ledger, id) || isCoveredByCuratedAnnotation(curated, date, kind, urls)) continue;
+      candidates.push({
+        id,
+        coinId: coin.id,
+        date,
+        kind,
+        description: `${notice.title}${notice.kind ? ` [${notice.kind}]` : ""}`,
+        source: `notice (${sources[0]!.url})`,
+        severity: notice.type === "danger" ? "high" : notice.type === "warning" ? "med" : "low",
+      });
+    }
+
+    const mica = coin.mica;
+    if (mica && mica.status !== "out-of-scope" && mica.reviewedAt) {
+      const date = mica.reviewedAt.slice(0, 10);
+      const ts = Date.parse(`${date}T00:00:00Z`);
+      if (!Number.isNaN(ts) && ts >= cutoffMs && ts <= untilMs) {
+        const id = `compliance:${coin.id}:mica:${mica.status}:${date}`;
+        const urls = new Set((mica.references ?? []).map((ref) => ref.url));
+        if (!isClosedInLedger(ledger, id) && !isCoveredByCuratedAnnotation(curated, date, "regulatory", urls)) {
+          candidates.push({
+            id,
+            coinId: coin.id,
+            date,
+            kind: "regulatory",
+            description: `MiCA status: ${mica.status}${mica.authorizedEntity ? ` (${mica.authorizedEntity})` : ""}${
+              mica.competentAuthority ? ` via ${mica.competentAuthority}` : ""
+            }`,
+            source: mica.references?.[0]?.url ? `compliance sidecar (${mica.references[0].url})` : "compliance sidecar (mica)",
+            severity: mica.status === "non-compliant" ? "high" : mica.status === "authorized" ? "med" : "low",
+          });
+        }
+      }
+    }
+
+    const genius = coin.genius;
+    if (genius && genius.reviewedAt) {
+      const date = genius.reviewedAt.slice(0, 10);
+      const ts = Date.parse(`${date}T00:00:00Z`);
+      if (!Number.isNaN(ts) && ts >= cutoffMs && ts <= untilMs) {
+        const urls = new Set((genius.references ?? []).map((ref) => ref.url));
+        const source = genius.references?.[0]?.url
+          ? `compliance sidecar (${genius.references[0].url})`
+          : "compliance sidecar (genius)";
+        if (ACTIONABLE_GENIUS_AUTH.has(genius.authorizationStatus)) {
+          const id = `compliance:${coin.id}:genius-auth:${genius.authorizationStatus}:${date}`;
+          if (!isClosedInLedger(ledger, id) && !isCoveredByCuratedAnnotation(curated, date, "regulatory", urls)) {
+            candidates.push({
+              id,
+              coinId: coin.id,
+              date,
+              kind: "regulatory",
+              description: `GENIUS status: ${genius.authorizationStatus}${
+                genius.licensingRegulator ? ` (${genius.licensingRegulator})` : ""
+              }`,
+              source,
+              severity: genius.authorizationStatus === "official-application-pending" ? "low" : "med",
+            });
+          }
+        }
+        const enforcementSlug = genius.enforcementStatus && ACTIONABLE_GENIUS_ENFORCEMENT.has(genius.enforcementStatus)
+          ? genius.enforcementStatus
+          : genius.daspOfferSaleStatus && ACTIONABLE_GENIUS_DASP.has(genius.daspOfferSaleStatus)
+            ? genius.daspOfferSaleStatus
+            : null;
+        if (enforcementSlug) {
+          const id = `compliance:${coin.id}:genius-enforcement:${enforcementSlug}:${date}`;
+          if (!isClosedInLedger(ledger, id) && !isCoveredByCuratedAnnotation(curated, date, "regulatory", urls)) {
+            candidates.push({
+              id,
+              coinId: coin.id,
+              date,
+              kind: "regulatory",
+              description: `GENIUS enforcement/restriction: ${enforcementSlug}`,
+              source,
+              severity: enforcementSlug === "prohibited-or-revoked" ? "high" : "med",
+            });
+          }
+        }
+      }
+    }
+  }
+
+  return candidates;
 }
 
 function findRecentLaunches(coins: readonly StablecoinMeta[], untilMs: number): Candidate[] {
@@ -416,11 +681,31 @@ export function mergeSnapshots(
 ): AnnotationSnapshot & { collection: AnnotationCollection } {
   const candidates = new Map<string, Candidate>();
   const coverage = new Map<string, AnnotationSnapshot["coverage"][number]>();
+  const upsert = (candidate: Candidate) => {
+    const id = candidateId(candidate);
+    const existing = candidates.get(id);
+    if (!existing) {
+      candidates.set(id, candidate);
+      return;
+    }
+    if (existing.sourceIds?.length || candidate.sourceIds?.length) {
+      const mergedSourceIds = [...new Set([...(existing.sourceIds ?? []), ...(candidate.sourceIds ?? [])])].sort();
+      const winner = (candidate.sourceIds?.length ?? 0) >= (existing.sourceIds?.length ?? 0) ? candidate : existing;
+      candidates.set(id, { ...winner, id, sourceIds: mergedSourceIds });
+      return;
+    }
+    candidates.set(id, candidate);
+  };
   for (const snapshot of snapshots) {
     for (const entry of snapshot.coverage) coverage.set(JSON.stringify(entry), entry);
-    for (const candidate of snapshot.candidates) candidates.set(candidateId(candidate), candidate);
+    for (const candidate of snapshot.candidates) upsert(candidate);
   }
-  for (const candidate of readQueueCandidates(existingBody)) candidates.set(candidateId(candidate), candidate);
+  for (const candidate of readQueueCandidates(existingBody)) upsert(candidate);
+  const subsumedIds = new Set<string>();
+  for (const candidate of candidates.values()) {
+    for (const sourceId of candidate.sourceIds ?? []) subsumedIds.add(sourceId);
+  }
+  for (const sourceId of subsumedIds) candidates.delete(sourceId);
   return {
     version: 1,
     generatedAt,
@@ -447,7 +732,14 @@ function renderCollectionBanner(collection: AnnotationCollection): string {
 export function renderReviewQueue(snapshot: AnnotationSnapshot, ledger: ReviewLedger, existingBody = "", hasLegacyBackup = false): string {
   const pending = snapshot.candidates.filter((candidate) => {
     const entry = ledger.entries[candidateId(candidate)];
-    return !entry || OPEN_STATUSES.has(entry.status);
+    if (entry && !OPEN_STATUSES.has(entry.status)) return false;
+    if (candidate.sourceIds?.length && candidate.sourceIds.every((sourceId) => {
+      const sourceEntry = ledger.entries[sourceId];
+      return Boolean(sourceEntry && !OPEN_STATUSES.has(sourceEntry.status));
+    })) {
+      return false;
+    }
+    return true;
   });
   const notes = snapshot.coverage.map((entry) =>
     `${entry.source}: ${entry.complete ? "complete collection" : "INCOMPLETE collection"} ` +
@@ -505,7 +797,10 @@ function recordReview(ledgerPath: string, ledger: ReviewLedger, values: Readonly
   let message: string;
   if (typeof values["record-decision"] === "string") {
     const id = values["record-decision"];
-    assertCliUsage(QUEUE_ID_RE.test(id), `--record-decision must be a printed queue row id (tape:, launch: or legacy:), got ${id}`);
+    assertCliUsage(
+      QUEUE_ID_RE.test(id),
+      `--record-decision must be a printed queue row id (tape:, freeze-wave:, launch:, notice:, compliance:, or legacy:), got ${id}`,
+    );
     const entry = ReviewLedgerEntrySchema.parse({
       status: requireCliString(values.status, "--status"),
       decidedAt,
@@ -621,9 +916,10 @@ export async function runAnnotationCandidates(argv: string[], root = ROOT,
     ]);
     const candidates = [
       ...depeg.events.map(mapDepegCandidate),
-      ...freeze.events.map((event) => mapBlacklistCandidate(event, resolveCoinId)),
+      ...aggregateFreezeWaveCandidates(freeze.events, resolveCoinId),
       ...findRecentLaunches(coins, untilMs),
       ...findRecentMilestones(coins, untilMs),
+      ...collectLocalRegistryCandidates(coins, untilMs, root, ledger),
     ].filter((candidate): candidate is Candidate => candidate !== null);
     snapshots.push({
       version: 1,

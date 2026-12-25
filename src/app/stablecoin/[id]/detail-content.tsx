@@ -744,6 +744,13 @@ export function DetailContent({
     "peg-summary.grade": pegScore == null ? null : scoreToGrade(pegScore),
     "peg-summary.score": pegScore,
     "stablecoin.circulating-usd": viewModel.mcap,
+    "stablecoin.chain-count": viewModel.coinData.chains.length > 0 ? viewModel.coinData.chains.length : null,
+    "compliance.mica-status": viewModel.coin.mica?.status ?? null,
+    "stress-signals.dews-band": viewModel.isNavToken ? null : viewModel.stressSignal?.band ?? savedGrade?.dewsBand ?? null,
+    "reserves.top-share-pct":
+      viewModel.reserves && !viewModel.reserves.estimated && viewModel.reserves.reserves.length > 0
+        ? Math.max(...viewModel.reserves.reserves.map((slice) => slice.pct))
+        : null,
   };
 
   return (

@@ -3,7 +3,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  aggregateFreezeWaveCandidates,
   candidateId,
+  collectLocalRegistryCandidates,
   fetchTapeEvents,
   fetchTapeJson,
   runAnnotationCandidates,
@@ -20,72 +22,45 @@ describe("bounded tape collection", () => {
   });
 
   it("collects every page in one fixed window", async () => {
-    const fetch = vi.fn()
-      .mockResolvedValueOnce(Response.json({ events: [event("one")], nextCursor: "second" }))
-      .mockResolvedValueOnce(Response.json({ events: [event("two")], nextCursor: null }));
+    const fetch = vi.fn().mockResolvedValueOnce(Response.json({ events: [event("one")], nextCursor: "second" })).mockResolvedValueOnce(Response.json({ events: [event("two")], nextCursor: null }));
     vi.stubGlobal("fetch", fetch);
-    const result = await fetchTapeEvents("depeg", 1000, 2000, { apiKey: "fixture" });
-    expect(result).toMatchObject({ complete: true, pages: 2, events: [{ id: "one" }, { id: "two" }] });
-    const urls = fetch.mock.calls.map(([url]) => new URL(url));
-    expect(urls.map((url) => url.searchParams.get("cursor"))).toEqual([null, "second"]);
-    expect(urls.every((url) => url.searchParams.get("since") === "1000" && url.searchParams.get("until") === "2000")).toBe(true);
+    expect(await fetchTapeEvents("depeg", 1000, 2000, { apiKey: "fixture" })).toMatchObject({ complete: true, pages: 2, events: [{ id: "one" }, { id: "two" }] });
+    const urls = fetch.mock.calls.map(([u]) => new URL(u));
+    expect([urls.map((u) => u.searchParams.get("cursor")), urls.every((u) => u.searchParams.get("since") === "1000" && u.searchParams.get("until") === "2000")]).toEqual([[null, "second"], true]);
   });
 
-  it.each(["loop", "http", "malformed", "page-limit"])("retains collected rows and reports %s incompleteness", async (failure) => {
-    const second = failure === "http" ? new Response("failure", { status: 503 })
-      : failure === "malformed" ? new Response("invalid-json")
-        : Response.json({ events: [event("two")], nextCursor: "again" });
-    const fetch = vi.fn()
-      .mockResolvedValueOnce(Response.json({ events: [event("one")], nextCursor: "again" }))
-      .mockResolvedValueOnce(second);
+  it.each(["loop", "http", "malformed", "page-limit"])("retains collected rows and reports %s incompleteness", async (f) => {
+    const second = f === "http" ? new Response("failure", { status: 503 }) : f === "malformed" ? new Response("invalid-json") : Response.json({ events: [event("two")], nextCursor: "again" });
+    const fetch = vi.fn().mockResolvedValueOnce(Response.json({ events: [event("one")], nextCursor: "again" })).mockResolvedValueOnce(second);
     vi.stubGlobal("fetch", fetch);
-    const result = await fetchTapeEvents("depeg", 1000, 2000, { apiKey: "fixture", maxPages: failure === "page-limit" ? 1 : 25 });
-    expect(result.complete).toBe(false);
-    expect(result.events[0].id).toBe("one");
-    expect(result.note).toBeTruthy();
-    expect(fetch).toHaveBeenCalledTimes(failure === "page-limit" ? 1 : 2);
+    const r = await fetchTapeEvents("depeg", 1000, 2000, { apiKey: "fixture", maxPages: f === "page-limit" ? 1 : 25 });
+    expect([r.complete, r.events[0].id, Boolean(r.note), fetch.mock.calls.length]).toEqual([false, "one", true, f === "page-limit" ? 1 : 2]);
   });
 
-  it("keeps the deadline active after headers until a stalled body aborts", async () => {
-    vi.useFakeTimers();
-    let signal: AbortSignal | undefined;
-    vi.stubGlobal("fetch", vi.fn(async (_url, init) => {
-      signal = init.signal;
-      return { ok: true, json: () => new Promise((_resolve, reject) => {
-        signal!.addEventListener("abort", () => reject(new Error("body aborted")), { once: true });
-      }) };
-    }));
-    const result = fetchTapeEvents("depeg", 1000, 2000, { apiKey: "fixture", timeoutMs: 30 });
-    await vi.advanceTimersByTimeAsync(30);
-    expect(await result).toMatchObject({ complete: false, pages: 0, note: "body aborted" });
-    expect(signal?.aborted).toBe(true);
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
-  it("cancels an HTTP error body and rejects invalid successful JSON", async () => {
+  it("cancels HTTP error bodies, rejects invalid JSON, and enforces body deadlines across pages", async () => {
     const cancel = vi.fn(async () => {});
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce({ ok: false, status: 503, body: { cancel } })
-      .mockResolvedValueOnce(new Response("invalid")));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce({ ok: false, status: 503, body: { cancel } }).mockResolvedValueOnce(new Response("invalid")));
     await expect(fetchTapeJson("https://example.test", {})).rejects.toThrow("HTTP 503");
     expect(cancel).toHaveBeenCalledOnce();
     await expect(fetchTapeJson("https://example.test", {})).rejects.toThrow();
-  });
 
-  it("does not reset the source deadline on the second page", async () => {
     vi.useFakeTimers();
-    const fetch = vi.fn()
-      .mockImplementationOnce(async () => ({ ok: true, json: () => new Promise((resolve) => {
-        setTimeout(() => resolve({ events: [event("one")], nextCursor: "second" }), 20);
-      }) }))
-      .mockImplementationOnce(async (_url, init) => ({ ok: true, json: () => new Promise((_resolve, reject) => {
-        init.signal.addEventListener("abort", () => reject(new Error("body aborted")), { once: true });
-      }) }));
-    vi.stubGlobal("fetch", fetch);
-    const result = fetchTapeEvents("depeg", 1000, 2000, { apiKey: "fixture", timeoutMs: 30 });
+    let signal: AbortSignal | undefined;
+    vi.stubGlobal("fetch", vi.fn(async (_u, init) => {
+      signal = init.signal;
+      return { ok: true, json: () => new Promise((_r, rej) => signal!.addEventListener("abort", () => rej(new Error("body aborted")), { once: true })) };
+    }));
+    const stalled = fetchTapeEvents("depeg", 1000, 2000, { apiKey: "fixture", timeoutMs: 30 });
     await vi.advanceTimersByTimeAsync(30);
-    expect(await result).toMatchObject({ complete: false, pages: 1, events: [{ id: "one" }], note: "body aborted" });
-    expect(fetch).toHaveBeenCalledTimes(2);
-    expect(vi.getTimerCount()).toBe(0);
+    expect([await stalled, signal?.aborted, vi.getTimerCount()]).toEqual([expect.objectContaining({ complete: false, pages: 0, note: "body aborted" }), true, 0]);
+
+    const paged = vi.fn()
+      .mockImplementationOnce(async () => ({ ok: true, json: () => new Promise((res) => setTimeout(() => res({ events: [event("one")], nextCursor: "second" }), 20)) }))
+      .mockImplementationOnce(async (_u, init) => ({ ok: true, json: () => new Promise((_r, rej) => init.signal.addEventListener("abort", () => rej(new Error("body aborted")), { once: true })) }));
+    vi.stubGlobal("fetch", paged);
+    const second = fetchTapeEvents("depeg", 1000, 2000, { apiKey: "fixture", timeoutMs: 30 });
+    await vi.advanceTimersByTimeAsync(30);
+    expect([await second, paged.mock.calls.length, vi.getTimerCount()]).toEqual([expect.objectContaining({ complete: false, pages: 1, events: [expect.objectContaining({ id: "one" })], note: "body aborted" }), 2, 0]);
   });
 });
 
@@ -135,42 +110,29 @@ describe("retained annotation replay", () => {
   });
 
   it.each(["", "<!-- last_swept_at: 2026-09-07 -->\n"])("preserves editorial state through actual generation and recovered sources (footer=%s)", async (footer) => {
-    const root = mkdtempSync(join(tmpdir(), "pharos-annotation-generation-"));
-    roots.push(root);
+    const root = mkdtempSync(join(tmpdir(), "pharos-gen-")); roots.push(root);
     mkdirSync(join(root, "agents"));
-    const queue = join(root, "agents/annotation-candidates.md");
-    const snapshotPath = join(root, "agents/annotation-candidates.json");
+    const queue = join(root, "agents/annotation-candidates.md"), snapshotPath = join(root, "agents/annotation-candidates.json");
     writeFileSync(queue, footer);
-    vi.stubEnv("PHAROS_API_KEY", "fixture");
-    vi.useFakeTimers();
-    vi.setSystemTime("2026-09-07T16:00:00.000Z");
+    vi.stubEnv("PHAROS_API_KEY", "fixture"); vi.useFakeTimers(); vi.setSystemTime("2026-09-07T16:00:00.000Z");
     let recovered = false;
-    const fetch = vi.fn(async (raw: string) => {
+    vi.stubGlobal("fetch", vi.fn(async (raw: string) => {
       const url = new URL(raw);
       expect(Number(url.searchParams.get("until")) - Number(url.searchParams.get("since"))).toBe(14 * 86_400_000);
       if (url.searchParams.get("class") === "freeze") return Response.json({ events: [], nextCursor: null });
       if (!recovered) return new Response("unavailable", { status: 503 });
-      return Response.json({ events: ["morning", "afternoon"].map((id, index) => ({
-        id, type: "depeg.started", severity: "warning", ts: Date.parse(`2026-09-07T${index === 0 ? "08" : "15"}:00:00.000Z`),
-        coinId: "example-usd", title: "same title", summary: "same summary", sourceUrl: null,
-      })), nextCursor: null });
-    });
-    vi.stubGlobal("fetch", fetch);
+      return Response.json({ events: ["morning", "afternoon"].map((id, i) => ({ id, type: "depeg.started", severity: "warning", ts: Date.parse(`2026-09-07T${i ? "15" : "08"}:00:00.000Z`), coinId: "example-usd", title: "same title", summary: "same summary", sourceUrl: null })), nextCursor: null });
+    }));
     await runAnnotationCandidates([], root);
     expect(readFileSync(queue, "utf8")).toContain("**Collection: DEGRADED**");
     recovered = true;
     await runAnnotationCandidates([], root);
-    expect(readFileSync(queue, "utf8")).toContain("> Collection: complete");
-    expect(readFileSync(queue, "utf8")).toContain("id: tape:morning");
-    expect(readFileSync(queue, "utf8")).toContain("id: tape:afternoon");
+    expect(readFileSync(queue, "utf8")).toMatch(/> Collection: complete[\s\S]*id: tape:afternoon[\s\S]*id: tape:morning/);
     await runAnnotationCandidates([], root);
     const body = readFileSync(queue, "utf8");
-    expect(body.match(/id: tape:morning/g)).toHaveLength(1);
-    expect(body.match(/id: tape:afternoon/g)).toHaveLength(1);
-    expect(body.match(/<!-- last_swept_at:[^>]*-->/)?.[0] ?? "").toBe(footer.trim());
+    expect([body.match(/id: tape:morning/g)?.length, body.match(/id: tape:afternoon/g)?.length, body.match(/<!-- last_swept_at:[^>]*-->/)?.[0] ?? ""]).toEqual([1, 1, footer.trim()]);
     const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8")) as AnnotationSnapshot;
-    expect(snapshot.candidates).toHaveLength(2);
-    expect(snapshot.coverage.filter((entry) => entry.source === "depeg").map((entry) => entry.complete)).toEqual([false, true]);
+    expect([snapshot.candidates.length, snapshot.coverage.filter((e) => e.source === "depeg").map((e) => e.complete)]).toEqual([2, [false, true]]);
   });
 
   it("replays full consecutive snapshots, preserving deferrals and same-day arrivals without requeueing decisions", async () => {
@@ -190,10 +152,7 @@ describe("retained annotation replay", () => {
     };
     writeSnapshot("1", first);
     const queue = join(root, "agents/annotation-candidates.md");
-    const legacy = "## 2026-08-20\n- legacy-usd | depeg | old deferred event | source: issuer | deferred: await postmortem\n" +
-      "  Await source: https://issuer.example/postmortem — revisit when final.\n\n" +
-      "<!-- freeze tape unavailable for 2026-08-20; coverage gap unresolved -->\n" +
-      "<!-- last_swept_at: 2026-09-07 -->\n";
+    const legacy = "## 2026-08-20\n- legacy-usd | depeg | old deferred event | source: issuer | deferred: await postmortem\n  Await source: https://issuer.example/postmortem — revisit when final.\n\n<!-- freeze tape unavailable for 2026-08-20; coverage gap unresolved -->\n<!-- last_swept_at: 2026-09-07 -->\n";
     writeFileSync(queue, legacy);
     const fetch = vi.fn(() => { throw new Error("replay must remain offline"); });
     vi.stubGlobal("fetch", fetch);
@@ -201,13 +160,10 @@ describe("retained annotation replay", () => {
     await expect(runAnnotationCandidates(["--fetch-history", "--replay", history], root, gh)).rejects.toThrow();
     await expect(runAnnotationCandidates(["--fetch-history"], root, () => { throw new Error("listing failed"); })).rejects.toThrow("listing failed");
     await runAnnotationCandidates(["--fetch-history", "--history-dir", history], root, gh);
-    expect(gh.mock.calls[1][0]).toContain("download");
-    expect(readFileSync(queue, "utf8")).toContain("event 179");
-    expect(readFileSync(queue, "utf8")).toContain("deferred: await postmortem");
-    const decide = (id: string, ...status: string[]) => runAnnotationCandidates(["--record-decision", id, "--reason", "R", "--status", ...status], root);
-    await decide("tape:2", "deferred", "--trigger", "T");
-    await decide("tape:1", "dismissed");
-    await decide("tape:0", "promoted");
+    const afterFetch = readFileSync(queue, "utf8");
+    expect([gh.mock.calls[1][0].includes("download"), afterFetch.includes("event 179"), afterFetch.includes("deferred: await postmortem")]).toEqual([true, true, true]);
+    const decide = (id: string, ...s: string[]) => runAnnotationCandidates(["--record-decision", id, "--reason", "R", "--status", ...s], root);
+    await decide("tape:2", "deferred", "--trigger", "T"); await decide("tape:1", "dismissed"); await decide("tape:0", "promoted");
     const review = join(root, "shared/data/annotations/review-ledger.json");
     const decisions = readFileSync(review, "utf8");
     writeSnapshot("run-2", { ...first, generatedAt: "2026-09-07T16:00:00.000Z", coverage: [], candidates: [
@@ -217,42 +173,55 @@ describe("retained annotation replay", () => {
       await runAnnotationCandidates(["--replay", history], root);
       const body = readFileSync(queue, "utf8");
       expect(body).not.toMatch(/ \| id: tape:[01](?:\n| \|)/);
-      expect(body).toContain("id: tape:2 | review: deferred — R; trigger: T");
-      expect(body.match(/id: tape:afternoon/g)).toHaveLength(1);
-      expect(body.match(/id: tape:179/g)).toHaveLength(1);
-      expect(body).toContain("> Missing source: freeze");
-      expect(body).toContain("last_swept_at: 2026-09-07");
-      expect(body.match(/\[original queue\]\(annotation-candidates\.legacy\.md\)/g)).toHaveLength(1);
-      expect(readFileSync(join(root, "agents/annotation-candidates.legacy.md"), "utf8")).toBe(legacy);
-      expect(readFileSync(review, "utf8")).toBe(decisions);
+      expect([
+        body.includes("id: tape:2 | review: deferred — R; trigger: T"),
+        body.match(/id: tape:afternoon/g)?.length,
+        body.match(/id: tape:179/g)?.length,
+        body.includes("> Missing source: freeze"),
+        body.includes("last_swept_at: 2026-09-07"),
+        body.match(/\[original queue\]\(annotation-candidates\.legacy\.md\)/g)?.length,
+        readFileSync(join(root, "agents/annotation-candidates.legacy.md"), "utf8"),
+        readFileSync(review, "utf8"),
+      ]).toEqual([true, 1, 1, true, true, 1, legacy, decisions]);
     }
     expect(fetch).not.toHaveBeenCalled();
     expect(candidateId(first.candidates[0])).not.toBe(candidateId({ ...first.candidates[0], id: "tape:afternoon" }));
   });
 
   it("fails before replacing queue bytes when review or history evidence is invalid", async () => {
-    const root = mkdtempSync(join(tmpdir(), "pharos-annotation-invalid-"));
-    roots.push(root);
+    const root = mkdtempSync(join(tmpdir(), "pharos-inv-")); roots.push(root);
     const history = join(root, "agents/history"); mkdirSync(history, { recursive: true });
-    const queue = join(root, "agents/annotation-candidates.md");
+    const queue = join(root, "agents/annotation-candidates.md"), backup = join(root, "agents/annotation-candidates.legacy.md");
     writeFileSync(queue, "untouched editorial notes");
     const run = (...argv: string[]) => runAnnotationCandidates(argv, root);
-    const tracked = (domain: string) => ["--review-ledger", resolve(`shared/data/${domain}/review-ledger.json`)];
-    await expect(run("--replay", history, "--review-ledger", "missing.json")).rejects.toThrow("Review ledger not found");
-    await expect(run("--replay", history, ...tracked("yield"))).rejects.toThrow("expected annotations");
-    await expect(run("--record-decision", "tape:1", "--status", "watched", "--reason", "R")).rejects.toThrow("trigger");
+    const tracked = (d: string) => ["--review-ledger", resolve(`shared/data/${d}/review-ledger.json`)];
+    for (const [args, msg] of [
+      [["--replay", history, "--review-ledger", "missing.json"], "Review ledger not found"],
+      [["--replay", history, ...tracked("yield")], "expected annotations"],
+      [["--record-decision", "tape:1", "--status", "watched", "--reason", "R"], "trigger"],
+    ] as const) await expect(run(...args)).rejects.toThrow(msg);
     await run("--record-quarterly-review", "--decided-at", "2026-10-01");
     await expect(run("--record-quarterly-review", "--decided-at", "2026-09-30")).rejects.toThrow("precedes");
     await expect(run("--replay", history, ...tracked("annotations"))).rejects.toThrow("No annotation-candidates.json snapshots");
     writeFileSync(join(history, "annotation-candidates.json"), "{}");
-    await expect(runAnnotationCandidates(["--replay", history], root)).rejects.toThrow();
-    writeFileSync(join(history, "annotation-candidates.json"), JSON.stringify({
-      version: 1, generatedAt: "2026-09-07T16:00:00.000Z", coverage: [], candidates: [],
-    }));
-    const backup = join(root, "agents/annotation-candidates.legacy.md");
+    await expect(run("--replay", history)).rejects.toThrow();
+    writeFileSync(join(history, "annotation-candidates.json"), JSON.stringify({ version: 1, generatedAt: "2026-09-07T16:00:00.000Z", coverage: [], candidates: [] }));
     writeFileSync(backup, "different preserved legacy evidence");
-    await expect(runAnnotationCandidates(["--replay", history], root)).rejects.toThrow("Legacy backup already contains different evidence");
-    expect(readFileSync(backup, "utf8")).toBe("different preserved legacy evidence");
-    expect(readFileSync(queue, "utf8")).toBe("untouched editorial notes");
+    await expect(run("--replay", history)).rejects.toThrow("Legacy backup already contains different evidence");
+    expect([readFileSync(backup, "utf8"), readFileSync(queue, "utf8")]).toEqual(["different preserved legacy evidence", "untouched editorial notes"]);
+  });
+
+  it("aggregates freeze waves and collects local notices/compliance", async () => {
+    const mk = (id: string, type: string, severity: string, amountUsdAtEvent: number, chainName: string) => ({ id, type, severity, ts: Date.parse("2026-09-07T01:00:00Z"), coinId: "usdt-tether", title: "", summary: "", sourceUrl: null, payload: { amountUsdAtEvent, chainName } });
+    const w = aggregateFreezeWaveCandidates([mk("a", "freeze.blocked", "warning", 1_500_000, "Tron"), mk("b", "freeze.destroyed", "critical", 500_000, "Ethereum")], () => null);
+    expect([w[0].id, w[0].severity, w[0].sourceIds, w[0].description]).toEqual(["freeze-wave:usdt-tether:2026-09-07", "high", ["tape:a", "tape:b"], "2 freeze events (1 destroyed) · $2M total · Ethereum, Tron"]);
+    const r = mkdtempSync(join(tmpdir(), "pharos-loc-")); roots.push(r);
+    mkdirSync(join(r, "shared/data/annotations/coins"), { recursive: true });
+    writeFileSync(join(r, "shared/data/annotations/coins/cov.json"), '[{"date":"2026-09-06","kind":"regulatory","label":"M"}]');
+    const m = { status: "authorized" as const, reviewedAt: "2026-09-05", references: [{ label: "E", url: "https://e.test" }] };
+    const rows = collectLocalRegistryCandidates([makeCoin("n", { notices: [{ type: "danger", title: "OFAC", message: "OFAC", asOf: "2026-09-06", sources: [{ label: "O", url: "https://o.test" }] }], mica: m }), makeCoin("cov", { mica: m })], Date.parse("2026-09-07T00:00:00Z"), r);
+    expect(rows.map((x) => x.id)).toEqual([expect.stringMatching(/^notice:n:2026-09-06:/), "compliance:n:mica:authorized:2026-09-05"]);
+    await runAnnotationCandidates(["--record-decision", w[0].id!, "--status", "dismissed", "--reason", "w"], r);
+    expect(readFileSync(join(r, "shared/data/annotations/review-ledger.json"), "utf8")).toContain(w[0].id!);
   });
 });

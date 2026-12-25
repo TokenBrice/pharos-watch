@@ -20,16 +20,26 @@
  * Live data comes from four authenticated public API endpoint families
  * (report-cards/v9, stress-signals, peg-summary, stablecoins). Override the
  * production API with PHAROS_API_BASE and authenticate with PHAROS_API_KEY.
- * Pass `--fixtures <dir>` to read pre-fetched `<endpoint>.json` files instead.
+ * Pass `--fixtures <dir>` to read pre-fetched `<endpoint>.json` files instead,
+ * or `--sidecars-only` to run offline static-sidecar `factsAsOf`, claim-token,
+ * and delisted lifecycle checks without live API calls.
  */
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { scoreToGrade } from "@shared/lib/report-card-core";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
-import { validateAiSummaryClaimTokens } from "@shared/lib/ai-summary-claims";
-import type { AiSummaryClaimToken } from "@shared/types/editorial";
+import {
+  buildStaticAiSummaryClaimValues,
+  hasAvailableAiSummaryClaims,
+  validateAiSummaryClaimTokens,
+} from "@shared/lib/ai-summary-claims";
+import { MICA_STATUS_BADGE_STYLES } from "@shared/lib/mica";
+import { listTrackedChains } from "@shared/lib/stablecoins/deployment-counts";
+import type { MicaStatus } from "@shared/types/compliance-vocabulary";
+import type { AiSummaryClaimToken, AiSummaryClaimValues } from "@shared/types/editorial";
+import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import currentMethodologyVersion from "@shared/lib/methodology-versions/current-version.json";
 import { type ReportCardsV9CurrentResponse } from "@shared/types/report-cards-v9";
@@ -51,15 +61,20 @@ import {
   DEFAULT_MAINTENANCE_API_BASE_URL,
   buildMaintenanceApiRequest,
 } from "../lib/maintenance-api";
+import { loadPerCoinStablecoinEntries } from "../lib/stablecoin-catalog-sources";
 import { isDirectRun } from "../lib/smoke-runtime.mjs";
 
 const ROOT = process.cwd();
-const SUMMARIES_PATH = resolve(ROOT, "data/ai-summaries.json");
-const OUTPUT_MD = resolve(ROOT, "agents/ai-summary-candidates.md");
-const OUTPUT_JSON = resolve(ROOT, "agents/ai-summary-candidates.json");
 const API_BASE_URL = process.env.PHAROS_API_BASE?.trim() || DEFAULT_MAINTENANCE_API_BASE_URL;
 const API_KEY = process.env.PHAROS_API_KEY;
 const FETCH_TIMEOUT_MS = 30_000;
+export const SIDECAR_DOMAINS = ["compliance", "mint-authority", "reserves", "risk-review"] as const;
+export type SidecarDomain = (typeof SIDECAR_DOMAINS)[number];
+const SIDECAR_DATE_KEYS: ReadonlySet<string> = new Set(["reviewedAt", "compositionAsOf", "observedAt"]);
+const ISO_DAY_RE = /^(\d{4})-(\d{2})-(\d{2})/;
+const DELISTED_LIFECYCLE_RE =
+  /\b(?:delisted|delisting|delist|outside active monitoring|outside monitoring|wound down|wind-down|wind down|retired|discontinued|sunset|shut down|shutdown|no longer active|no longer monitored|no longer tracked|inactive record|out of scope)\b/i;
+const STATIC_CLAIM_TOKENS: ReadonlySet<string> = new Set(["chainCount", "micaStatus"]);
 const REPORT_CARDS_ENDPOINT = {
   apiPath: API_PATHS.reportCardsV9(),
   fixtureName: "report-cards-v9",
@@ -77,10 +92,20 @@ const STABLECOINS_ENDPOINT = {
   fixtureName: "stablecoins",
 } as const;
 
-const FIXTURES_DIR = (() => {
-  const i = process.argv.indexOf("--fixtures");
-  return i !== -1 ? resolve(process.cwd(), process.argv[i + 1] ?? "") : null;
-})();
+function parseCliOptions(argv: readonly string[]): {
+  fixturesDir: string | null;
+  sidecarsOnly: boolean;
+  help: boolean;
+} {
+  const help = argv.includes("--help") || argv.includes("-h");
+  const sidecarsOnly = argv.includes("--sidecars-only");
+  const i = argv.indexOf("--fixtures");
+  const fixturesDir = i !== -1 ? resolve(process.cwd(), argv[i + 1] ?? "") : null;
+  return { fixturesDir, sidecarsOnly, help };
+}
+
+const DEFAULT_CLI_OPTIONS = parseCliOptions(process.argv.slice(2));
+const FIXTURES_DIR = DEFAULT_CLI_OPTIONS.fixturesDir;
 
 export type Severity = "high" | "medium" | "low";
 
@@ -111,6 +136,17 @@ export interface Current {
   capSources?: readonly string[];
   /** Current reserve slices as percentages of the whole asset. */
   reserveShares?: ReadonlyArray<{ label: string; pct: number }>;
+  /** Unique tracked contract chains from checked-in metadata. */
+  chainCount?: number | null;
+  /** Reviewed MiCA status from compliance sidecar/metadata. */
+  micaStatus?: MicaStatus | null;
+  /** Highest single reserve slice percentage (0-100). */
+  topReserveShare?: number | null;
+}
+
+export interface SidecarFreshness {
+  newestDate: string;
+  byDomain: Partial<Record<SidecarDomain, string>>;
 }
 
 export interface Finding {
@@ -188,9 +224,10 @@ interface LiveEndpoint {
 export async function fetchJson(
   endpoint: LiveEndpoint,
   apiKey = API_KEY,
+  fixturesDir: string | null = FIXTURES_DIR,
 ): Promise<unknown> {
-  if (FIXTURES_DIR) {
-    return JSON.parse(readFileSync(resolve(FIXTURES_DIR, `${endpoint.fixtureName}.json`), "utf8"));
+  if (fixturesDir) {
+    return JSON.parse(readFileSync(resolve(fixturesDir, `${endpoint.fixtureName}.json`), "utf8"));
   }
   const request = buildMaintenanceApiRequest(endpoint.apiPath, apiKey, API_BASE_URL);
   const controller = new AbortController();
@@ -240,6 +277,8 @@ export function buildCurrentMap(
     const backingScore = card.pillars.backing.score;
     const exitScore = card.pillars.exit.score;
     const controlScore = card.pillars.control.score;
+    const chainCount = meta ? listTrackedChains(meta).length : 0;
+    const micaStatus = meta?.mica?.status ?? null;
     map.set(card.id, {
       name: meta?.name ?? pegRow?.name ?? card.id,
       symbol: meta?.symbol ?? pegRow?.symbol ?? "",
@@ -264,17 +303,19 @@ export function buildCurrentMap(
         component.source === "reserve-exposure" && component.wholeAssetWeight != null
           ? [{ label: component.label, pct: component.wholeAssetWeight * 100 }]
           : []),
+      ...(chainCount > 0 ? { chainCount } : {}),
+      ...(micaStatus ? { micaStatus } : {}),
     });
   }
   return map;
 }
 
-export async function loadCurrent(): Promise<Map<string, Current>> {
+export async function loadCurrent(fixturesDir: string | null = FIXTURES_DIR): Promise<Map<string, Current>> {
   const [cardsRaw, stressRaw, pegRaw, stablecoinsRaw] = await Promise.all([
-    fetchJson(REPORT_CARDS_ENDPOINT),
-    fetchJson(STRESS_SIGNALS_ENDPOINT),
-    fetchJson(PEG_SUMMARY_ENDPOINT),
-    fetchJson(STABLECOINS_ENDPOINT),
+    fetchJson(REPORT_CARDS_ENDPOINT, API_KEY, fixturesDir),
+    fetchJson(STRESS_SIGNALS_ENDPOINT, API_KEY, fixturesDir),
+    fetchJson(PEG_SUMMARY_ENDPOINT, API_KEY, fixturesDir),
+    fetchJson(STABLECOINS_ENDPOINT, API_KEY, fixturesDir),
   ]);
 
   const cards = parseLiveContract(
@@ -668,10 +709,197 @@ export function extractFindings(text: string, cur: Current): Finding[] {
     }
   }
 
+  // 11. Hard-coded MiCA status claims when compliance sidecar carries a reviewed status.
+  if (cur.micaStatus) {
+    const micaPatterns: ReadonlyArray<[RegExp, MicaStatus]> = [
+      [/\bMiCA[- ]authorized\b|\bauthorized\s+under\s+MiCA\b/gi, "authorized"],
+      [/\bMiCA[- ]non[- ]compliant\b|\bnon[- ]compliant\s+(?:with|under)\s+MiCA\b/gi, "non-compliant"],
+      [/\bout\s+of\s+scope\s+(?:for|under)\s+MiCA\b|\bMiCA\s+out[- ]of[- ]scope\b/gi, "out-of-scope"],
+      [/\bMiCA\s+transitional\b|\btransitional\s+(?:status|window)\s+under\s+MiCA\b/gi, "transitional"],
+      [/\bMiCA pending\b|\bMiCA authorization pending\b/gi, "pending"],
+    ];
+    for (const [pattern, claimed] of micaPatterns) {
+      if (claimed === cur.micaStatus) continue;
+      for (const m of t.matchAll(pattern)) {
+        push({
+          kind: "mica-status",
+          claim: m[0],
+          claimed: MICA_STATUS_BADGE_STYLES[claimed].label,
+          current: MICA_STATUS_BADGE_STYLES[cur.micaStatus].label,
+          severity: "high",
+        });
+      }
+    }
+  }
+
+  // 12. Hard-coded chain-count claims when tracked deployments differ materially.
+  if (cur.chainCount != null && cur.chainCount > 0) {
+    const chainCountRe = /\b(?:deployed|tracked|live|available|issued|circulates?)\s+(?:across|on)\s+(\d{1,3})\s+(?:block)?chains?\b/gi;
+    for (const m of t.matchAll(chainCountRe)) {
+      const claimed = Number(m[1]);
+      const diff = Math.abs(claimed - cur.chainCount);
+      if (diff >= 2) {
+        push({
+          kind: "chain-count",
+          claim: m[0],
+          claimed: String(claimed),
+          current: String(cur.chainCount),
+          severity: diff >= 4 ? "medium" : "low",
+        });
+      }
+    }
+  }
+
   return out;
 }
 
-export function extractSummaryFindings(entry: SummaryEntry, cur: Current): Finding[] {
+function parseIsoDay(raw: string): string | null {
+  const match = ISO_DAY_RE.exec(raw.trim());
+  if (!match) return null;
+  const day = `${match[1]}-${match[2]}-${match[3]}`;
+  const ts = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return Number.isFinite(ts) && new Date(ts).toISOString().slice(0, 10) === day ? day : null;
+}
+
+function isoDayDiffDays(earlier: string, later: string): number {
+  return Math.round((Date.parse(`${later}T00:00:00Z`) - Date.parse(`${earlier}T00:00:00Z`)) / 86_400_000);
+}
+
+export function extractNewestSidecarDate(value: unknown): string | null {
+  let newest: string | null = null;
+  const walk = (node: unknown): void => {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) {
+      for (const item of node) walk(item);
+      return;
+    }
+    for (const [key, entry] of Object.entries(node as Record<string, unknown>)) {
+      if (key === "withdrawnComposition") continue;
+      if (SIDECAR_DATE_KEYS.has(key) && typeof entry === "string") {
+        const day = parseIsoDay(entry);
+        if (day && (!newest || day > newest)) newest = day;
+      } else if (entry && typeof entry === "object") {
+        walk(entry);
+      }
+    }
+  };
+  walk(value);
+  return newest;
+}
+
+export function loadSidecarFreshnessMap(root = ROOT): Map<string, SidecarFreshness> {
+  const byId = new Map<string, SidecarFreshness>();
+  for (const domain of SIDECAR_DOMAINS) {
+    const dir = join(root, "shared/data/stablecoins/domains", domain);
+    if (!existsSync(dir)) continue;
+    for (const file of readdirSync(dir)) {
+      if (!file.endsWith(".json")) continue;
+      const id = file.slice(0, -".json".length);
+      const parsed = JSON.parse(readFileSync(join(dir, file), "utf8")) as unknown;
+      const newest = extractNewestSidecarDate(parsed);
+      if (!newest) continue;
+      const existing = byId.get(id);
+      if (!existing) {
+        byId.set(id, { newestDate: newest, byDomain: { [domain]: newest } });
+      } else {
+        existing.byDomain[domain] = newest;
+        if (newest > existing.newestDate) existing.newestDate = newest;
+      }
+    }
+  }
+  return byId;
+}
+
+export function extractSidecarFindings(
+  entry: SummaryEntry,
+  sidecar: SidecarFreshness | undefined,
+  meta?: Pick<StablecoinMeta, "status" | "listingStatusReview">,
+): Finding[] {
+  // Skill rule: never touch or queue frozen coin summaries.
+  if (meta?.status === "frozen") return [];
+  if (meta?.status === "delisted") {
+    const text = normalize(entry.text ?? "");
+    if (DELISTED_LIFECYCLE_RE.test(text)) return [];
+    return [{
+      kind: "delisted-missing-lifecycle-framing",
+      claim: text.slice(0, 120),
+      claimed: "active-style summary prose",
+      current: meta.listingStatusReview?.changedAt
+        ? `delisted since ${meta.listingStatusReview.changedAt}`
+        : "status=delisted",
+      severity: "medium",
+    }];
+  }
+  if (meta?.status && meta.status !== "active") return [];
+
+  const factsAsOf = entry.factsAsOf ? parseIsoDay(entry.factsAsOf) : null;
+  if (!factsAsOf) {
+    const domains = sidecar
+      ? (Object.entries(sidecar.byDomain) as Array<[SidecarDomain, string]>)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([domain, date]) => `${domain}@${date}`)
+        .join(", ")
+      : "";
+    return [{
+      kind: "missing-facts-as-of",
+      claim: entry.factsAsOf ? `invalid factsAsOf ${entry.factsAsOf}` : "factsAsOf omitted",
+      claimed: entry.factsAsOf ?? "missing",
+      current: sidecar ? `${sidecar.newestDate} (${domains})` : "active summary requires factsAsOf",
+      severity: "medium",
+    }];
+  }
+  if (!sidecar) return [];
+
+  const newer = (Object.entries(sidecar.byDomain) as Array<[SidecarDomain, string]>)
+    .filter(([, date]) => date > factsAsOf)
+    .map(([domain, date]) => ({ domain, date, days: isoDayDiffDays(factsAsOf, date) }))
+    .sort((a, b) => b.days - a.days || a.domain.localeCompare(b.domain));
+  if (newer.length === 0) return [];
+
+  const maxLagDays = newer[0]!.days;
+  const hasMaterialDomain = newer.some((item) => item.domain === "reserves" || item.domain === "compliance");
+  const severity: Severity = (hasMaterialDomain && maxLagDays > 30) || maxLagDays > 60
+    ? "high"
+    : maxLagDays > 30 || (hasMaterialDomain && maxLagDays > 14)
+      ? "medium"
+      : "low";
+  const detail = newer.map((item) => `${item.domain}@${item.date} (+${item.days}d)`).join(", ");
+  return [{
+    kind: "sidecar-facts-lag",
+    claim: `factsAsOf ${factsAsOf} lags ${detail}`,
+    claimed: factsAsOf,
+    current: `${sidecar.newestDate} (${detail})`,
+    severity,
+  }];
+}
+
+function buildClaimValuesFromCurrent(cur: Current): AiSummaryClaimValues {
+  const topReserveShare = cur.topReserveShare
+    ?? (cur.reserveShares?.length ? Math.max(...cur.reserveShares.map((slice) => slice.pct)) : null);
+  return {
+    "report-card.grade": cur.overallGrade,
+    "report-card.score": cur.overallScore,
+    "report-card.pillars.backing.grade": cur.backingGrade,
+    "report-card.pillars.backing.score": cur.backingScore,
+    "report-card.pillars.exit.grade": cur.exitGrade,
+    "report-card.pillars.exit.score": cur.exitScore,
+    "report-card.pillars.control.grade": cur.controlGrade,
+    "report-card.pillars.control.score": cur.controlScore,
+    "peg-summary.grade": cur.pegGrade,
+    "peg-summary.score": cur.pegScore,
+    "stablecoin.circulating-usd": cur.circulatingUsd ?? null,
+    "stablecoin.chain-count": cur.chainCount ?? null,
+    "compliance.mica-status": cur.micaStatus ?? null,
+    "stress-signals.dews-band": cur.dewsBand,
+    "reserves.top-share-pct": topReserveShare,
+  };
+}
+
+export function extractSummaryFindings(
+  entry: SummaryEntry,
+  cur: Current,
+  opts: { sidecarsOnly?: boolean } = {},
+): Finding[] {
   const text = entry.text ?? "";
   const tokenIssues = validateAiSummaryClaimTokens(text, entry.claimTokens);
   const findings = extractFindings(text, cur);
@@ -686,36 +914,136 @@ export function extractSummaryFindings(entry: SummaryEntry, cur: Current): Findi
     });
   }
 
+  if (tokenIssues.length === 0 && entry.claimTokens?.length) {
+    const claimValues = buildClaimValuesFromCurrent(cur);
+    for (const claim of entry.claimTokens) {
+      if (opts.sidecarsOnly && !STATIC_CLAIM_TOKENS.has(claim.token)) continue;
+      if (!hasAvailableAiSummaryClaims(claim.placeholder, [claim], claimValues)) {
+        findings.push({
+          kind: "claim-token-unavailable",
+          claim: claim.placeholder,
+          claimed: claim.source,
+          current: "unavailable (summary will be withheld on page)",
+          severity: "medium",
+        });
+      }
+    }
+  }
+
   return findings;
 }
 
 const SEV_RANK: Record<Severity, number> = { high: 3, medium: 2, low: 1 };
 
-async function main(): Promise<void> {
-  const summaries = JSON.parse(readFileSync(SUMMARIES_PATH, "utf8")) as Record<string, SummaryEntry>;
+function buildStaticCurrent(id: string, meta: StablecoinMeta | undefined): Current {
+  const staticValues = meta ? buildStaticAiSummaryClaimValues(meta) : {};
+  const chainCount = typeof staticValues["stablecoin.chain-count"] === "number"
+    ? staticValues["stablecoin.chain-count"]
+    : null;
+  const micaStatus = typeof staticValues["compliance.mica-status"] === "string"
+    ? (staticValues["compliance.mica-status"] as MicaStatus)
+    : null;
+  return {
+    name: meta?.name ?? id,
+    symbol: meta?.symbol ?? "",
+    overallGrade: null,
+    overallScore: null,
+    pegGrade: null,
+    pegScore: null,
+    backingGrade: null,
+    backingScore: null,
+    exitGrade: null,
+    exitScore: null,
+    controlGrade: null,
+    controlScore: null,
+    dewsBand: null,
+    dewsScore: null,
+    depegCount: null,
+    ...(chainCount != null ? { chainCount } : {}),
+    ...(micaStatus != null ? { micaStatus } : {}),
+  };
+}
 
-  let current: Map<string, Current>;
-  try {
-    current = await loadCurrent();
-  } catch (err) {
-    console.error(`Failed to load live data: ${(err as Error).message}`);
-    console.error("Check PHAROS_API_KEY / PHAROS_API_BASE, or pass --fixtures <dir>.");
-    process.exit(1);
-    return;
+export interface RunStalenessResult {
+  candidates: Candidate[];
+  unmatched: number;
+  frozenSkipped: number;
+  total: number;
+  counts: Record<Severity, number>;
+  autoClosedTokenClaims: number;
+}
+
+export async function runAiSummaryStalenessCandidates(
+  argv: readonly string[] = process.argv.slice(2),
+  opts: { root?: string } = {},
+): Promise<RunStalenessResult | null> {
+  const { fixturesDir, sidecarsOnly, help } = parseCliOptions(argv);
+  if (help) {
+    console.log(
+      "Usage: candidates:ai-summaries [--fixtures <dir> | --sidecars-only]\n" +
+      "Default: fetch live API endpoints + static sidecars and write agents/ai-summary-candidates.{md,json}.\n" +
+      "--fixtures <dir>: read pre-fetched <endpoint>.json files offline + static sidecars.\n" +
+      "--sidecars-only: audit static sidecar factsAsOf lag, delisted lifecycle framing, and claim tokens offline.\n",
+    );
+    return null;
+  }
+  if (sidecarsOnly && fixturesDir) {
+    throw new Error("--sidecars-only and --fixtures cannot be combined");
+  }
+
+  const root = opts.root ?? ROOT;
+  const summariesPath = resolve(root, "data/ai-summaries.json");
+  const outputMd = resolve(root, "agents/ai-summary-candidates.md");
+  const outputJson = resolve(root, "agents/ai-summary-candidates.json");
+  const summaries = JSON.parse(readFileSync(summariesPath, "utf8")) as Record<string, SummaryEntry>;
+  const sidecarMap = loadSidecarFreshnessMap(root);
+  const metaById: ReadonlyMap<string, StablecoinMeta> = root === ROOT
+    ? TRACKED_META_BY_ID
+    : new Map(loadPerCoinStablecoinEntries(root).map((entry) => [entry.id, entry.coin]));
+
+  let current: Map<string, Current> | null = null;
+  if (!sidecarsOnly) {
+    current = await loadCurrent(fixturesDir);
   }
 
   const candidates: Candidate[] = [];
   let unmatched = 0;
+  let frozenSkipped = 0;
   let autoClosedTokenClaims = 0;
   for (const [id, entry] of Object.entries(summaries)) {
-    const cur = current.get(id);
+    const meta = metaById.get(id);
+    if (meta?.status === "frozen") {
+      frozenSkipped += 1;
+      continue;
+    }
+    const sidecarFindings = extractSidecarFindings(entry, sidecarMap.get(id), meta);
+    const isActiveCoin = !meta?.status || meta.status === "active";
+    const cur = sidecarsOnly
+      ? (isActiveCoin ? buildStaticCurrent(id, meta) : undefined)
+      : current?.get(id);
     if (!cur) {
-      unmatched += 1;
+      if (sidecarFindings.length === 0) {
+        unmatched += 1;
+        continue;
+      }
+      const maxSeverity = sidecarFindings.reduce<Severity>(
+        (acc, f) => (SEV_RANK[f.severity] > SEV_RANK[acc] ? f.severity : acc),
+        "low",
+      );
+      candidates.push({
+        id,
+        name: meta?.name ?? id,
+        symbol: meta?.symbol ?? "",
+        updatedAt: entry.updatedAt ?? "",
+        factsAsOf: entry.factsAsOf ?? null,
+        maxSeverity,
+        findings: sidecarFindings,
+      });
       continue;
     }
     const tokenIssues = validateAiSummaryClaimTokens(entry.text ?? "", entry.claimTokens);
     if (tokenIssues.length === 0) autoClosedTokenClaims += entry.claimTokens?.length ?? 0;
-    const findings = extractSummaryFindings(entry, cur);
+    const findings = [...extractSummaryFindings(entry, cur, { sidecarsOnly }), ...sidecarFindings];
     if (findings.length === 0) continue;
     const maxSeverity = findings.reduce<Severity>(
       (acc, f) => (SEV_RANK[f.severity] > SEV_RANK[acc] ? f.severity : acc),
@@ -739,18 +1067,47 @@ async function main(): Promise<void> {
     medium: candidates.filter((c) => c.maxSeverity === "medium").length,
     low: candidates.filter((c) => c.maxSeverity === "low").length,
   };
+  const sourceLabel = sidecarsOnly ? "sidecars-only (offline)" : fixturesDir ? `fixtures ${fixturesDir}` : API_BASE_URL;
+  const result: RunStalenessResult = {
+    candidates,
+    unmatched,
+    frozenSkipped,
+    total: Object.keys(summaries).length,
+    counts,
+    autoClosedTokenClaims,
+  };
 
-  writeOutputs(candidates, { unmatched, total: Object.keys(summaries).length, counts, autoClosedTokenClaims });
+  writeOutputs(candidates, {
+    unmatched,
+    frozenSkipped,
+    total: result.total,
+    counts,
+    autoClosedTokenClaims,
+    sourceLabel,
+    outputMd,
+    outputJson,
+  });
 
   console.log(
-    `Audited ${Object.keys(summaries).length} summaries (${unmatched} not in live report cards).`,
+    `Audited ${result.total} summaries (${frozenSkipped} frozen excluded, ${unmatched} not in live report cards).`,
   );
   console.log(`Stale: ${candidates.length}  [high ${counts.high} · medium ${counts.medium} · low ${counts.low}]`);
   console.log(`Auto-closed tokenised value claims: ${autoClosedTokenClaims}`);
-  console.log(`Wrote ${OUTPUT_MD} and ${OUTPUT_JSON}`);
+  console.log(`Wrote ${outputMd} and ${outputJson}`);
   for (const c of candidates.filter((x) => x.maxSeverity !== "low")) {
     const head = c.findings.filter((f) => f.severity !== "low").map((f) => `${f.kind} ${f.claimed}->${f.current}`);
     console.log(`  [${c.maxSeverity.toUpperCase()}] ${c.id}: ${head.join("; ")}`);
+  }
+  return result;
+}
+
+async function main(): Promise<void> {
+  try {
+    await runAiSummaryStalenessCandidates(process.argv.slice(2));
+  } catch (err) {
+    console.error(`Failed to build AI summary candidates: ${(err as Error).message}`);
+    console.error("Check PHAROS_API_KEY / PHAROS_API_BASE, or pass --fixtures <dir> or --sidecars-only.");
+    process.exit(1);
   }
 }
 
@@ -758,26 +1115,30 @@ function writeOutputs(
   candidates: Candidate[],
   meta: {
     unmatched: number;
+    frozenSkipped: number;
     total: number;
     counts: Record<Severity, number>;
     autoClosedTokenClaims: number;
+    sourceLabel: string;
+    outputMd: string;
+    outputJson: string;
   },
 ): void {
-  mkdirSync(dirname(OUTPUT_MD), { recursive: true });
+  mkdirSync(dirname(meta.outputMd), { recursive: true });
 
   const today = new Date().toISOString().slice(0, 10);
   const lines: string[] = [
     "# AI Summary Refresh Candidates",
     "",
     `Generated ${today} by \`npm run candidates:ai-summaries\`.`,
-    `Source: ${FIXTURES_DIR ? `fixtures ${FIXTURES_DIR}` : API_BASE_URL}`,
+    `Source: ${meta.sourceLabel}`,
     "",
-    `Audited ${meta.total} summaries; ${meta.unmatched} have no live report card (non-active lifecycle) and were skipped.`,
+    `Audited ${meta.total} summaries; ${meta.frozenSkipped} frozen summaries excluded per policy, ${meta.unmatched} have no live report card (non-active lifecycle) and were skipped.`,
     `Stale: ${candidates.length} — high ${meta.counts.high}, medium ${meta.counts.medium}, low ${meta.counts.low}.`,
     `Auto-closed tokenised value claims: ${meta.autoClosedTokenClaims}.`,
     "",
-    "Severity: **high** = visible hero contradiction (overall grade or DEWS band changed); ",
-    "**medium** = pillar-grade change, a retired V8 dimension claim, or a cited score off by 5+; **low** = minor score/count drift.",
+    "Severity: **high** = visible hero contradiction (overall grade, DEWS band, or MiCA status changed, or >30d reserve/compliance sidecar lag); ",
+    "**medium** = pillar-grade change, missing factsAsOf, >30d sidecar lag, delisted summary missing lifecycle framing, retired V8 claim, or score off by 5+; **low** = minor lag/score/count drift.",
     "Refresh `high`/`medium` first. The rewrite is editorial — drive it with the `write-ai-summaries` skill.",
     "",
   ];
@@ -785,15 +1146,24 @@ function writeOutputs(
     lines.push(`## ${c.id} — ${c.name} (${c.symbol}) · ${c.maxSeverity.toUpperCase()}`);
     lines.push(`updatedAt ${c.updatedAt || "?"} · factsAsOf ${c.factsAsOf ?? "?"}`);
     for (const f of c.findings) {
-      lines.push(`- [${f.severity}] **${f.kind}**: summary says \`${f.claimed}\`, live is \`${f.current}\` — "${f.claim.trim()}"`);
+      lines.push(`- [${f.severity}] **${f.kind}**: summary says \`${f.claimed}\`, current is \`${f.current}\` — "${f.claim.trim()}"`);
     }
     lines.push("");
   }
-  writeFileSync(OUTPUT_MD, lines.join("\n"), "utf8");
+  writeFileSync(meta.outputMd, lines.join("\n"), "utf8");
 
   writeFileSync(
-    OUTPUT_JSON,
-    JSON.stringify({ generatedAt: today, source: FIXTURES_DIR ?? API_BASE_URL, ...meta, candidates }, null, 2),
+    meta.outputJson,
+    JSON.stringify({
+      generatedAt: today,
+      source: meta.sourceLabel,
+      unmatched: meta.unmatched,
+      frozenSkipped: meta.frozenSkipped,
+      total: meta.total,
+      counts: meta.counts,
+      autoClosedTokenClaims: meta.autoClosedTokenClaims,
+      candidates,
+    }, null, 2),
     "utf8",
   );
 }
