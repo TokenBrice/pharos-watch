@@ -18,6 +18,7 @@ import {
   type BacktestAnchor,
 } from "@shared/lib/backtest-anchors";
 import {
+  BACKTEST_DAY_RUNS_SQL,
   evaluateBacktestWindow,
   type BacktestClockMode,
   type BacktestDailyRow,
@@ -640,8 +641,8 @@ async function readBacktestRows(db: D1Database, stablecoinId: string, windowStar
   const rows = await db
     .prepare(
       `SELECT snapshot_date, score, band, observed_at, max_score, max_band, max_observed_at,
-              first_alert_at, first_alert_band, sample_count
-         FROM stress_signal_history
+              first_alert_at, first_alert_band, sample_count, ${BACKTEST_DAY_RUNS_SQL} AS day_runs
+         FROM stress_signal_history AS history
         WHERE stablecoin_id = ? AND snapshot_date >= ? AND snapshot_date <= ? ORDER BY snapshot_date ASC`,
     )
     .bind(stablecoinId, windowStart, windowEnd)

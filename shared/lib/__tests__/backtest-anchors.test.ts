@@ -44,11 +44,13 @@ describe("backtest anchor fixture", () => {
   it.each<[object, number | null, (boolean | null)?]>([
     [{}, 97], [{ max_observed_at: DAY_SECONDS }, null], [{ max_observed_at: -1 }, null], [{ max_observed_at: null }, null],
     [{ max_score: Infinity }, null], [{ max_score: 101 }, null], [{ observed_at: null, max_score: 101 }, null, null],
-    [{ max_band: "PANIC" }, null], [{ sample_count: 0 }, null], [{ sample_count: 1.5 }, null],
+    [{ max_band: "PANIC" }, null], [{ sample_count: 0 }, null, null], [{ sample_count: 1.5 }, null, null],
+    [{ sample_count: null }, null, null], [{ day_runs: 3 }, null, null], [{ day_runs: null }, null, null],
+    [{ sample_count: null, day_runs: null }, null],
   ])("admits a peak as score, alert or coverage only on its own evidence: %o", (change, peak, expected = peak != null) => {
     const rows = Array.from({ length: 14 }, (_, day) => {
       const at = day * DAY_SECONDS;
-      return { snapshot_date: at, score: 12, band: "CALM", observed_at: at, max_score: 12, max_band: "CALM", max_observed_at: at, sample_count: 2 };
+      return { snapshot_date: at, score: 12, band: "CALM", observed_at: at, max_score: 12, max_band: "CALM", max_observed_at: at, sample_count: 2, day_runs: 2 };
     });
     Object.assign(rows[0]!, { max_score: 97, max_band: "DANGER" }, change);
     const { evaluation, alerts, priorDayPeakScore } = evaluateBacktestWindow(rows, 0, 14 * DAY_SECONDS);

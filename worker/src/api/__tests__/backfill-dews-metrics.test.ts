@@ -122,16 +122,29 @@ describe("GET /api/backfill-dews?mode=backtest-metrics", () => {
     const { sqlite, db } = sqliteFixtures.open();
     const onsetDay = dayOf(second.onsetAt);
     seedAnchor(sqlite, second);
-    sqlite.exec("UPDATE stress_signal_history SET max_score = 20, max_band = 'WATCH', max_observed_at = observed_at, sample_count = 9");
+    // Nine published runs a day; the ledger holds one row less, as after an older Worker's run.
+    sqlite.exec(`UPDATE stress_signal_history SET max_score = 20, max_band = 'WATCH', max_observed_at = observed_at, sample_count = 9;
+      WITH RECURSIVE run(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM run WHERE n < 9)
+      INSERT INTO surface_publication_generations (surface, generation_id, started_at, state)
+        SELECT 'dews', 'dews:' || (snapshot_date + n), snapshot_date + n, 'published' FROM stress_signal_history, run;
+      WITH RECURSIVE run(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM run WHERE n < 8)
+      INSERT INTO stress_signal_history_generations SELECT snapshot_date, n, snapshot_date + n, 'digest' FROM stress_signal_history, run;`);
     sqlite.prepare(`UPDATE stress_signal_history SET score = 90, band = 'DANGER', observed_at = ?1 + 60, max_score = 95, max_band = 'DANGER',
       max_observed_at = ?1 + 30, first_alert_at = ?1 - 3600, first_alert_band = 'ALERT', sample_count = 10 WHERE snapshot_date = ?2`).run(second.onsetAt, onsetDay);
     expect((await readMetrics(db)).perAnchor[1]).toMatchObject({
       detected: true, leadTimeDays: 3_600 / DAY, firstAlertBand: "ALERT", alertDays: 1, priorDayPeakScore: 20,
     });
-    // An alert first recorded after the onset leaves the day unscored; one unknown peak leaves the maximum unknown.
+    // An alert first recorded after the onset leaves the day unscored.
     sqlite.prepare("UPDATE stress_signal_history SET first_alert_at = ? WHERE snapshot_date = ?").run(second.onsetAt + 1, onsetDay);
-    sqlite.prepare("UPDATE stress_signal_history SET sample_count = NULL WHERE snapshot_date = ?").run(onsetDay - DAY);
-    expect((await readMetrics(db)).perAnchor[1]).toMatchObject({ detected: false, alertDays: 0, priorDayPeakScore: null });
+    expect((await readMetrics(db)).perAnchor[1]).toMatchObject({ detected: false, alertDays: 0, priorDayPeakScore: 20 });
+    // A run without the coin, or an unknown summary, leaves the day partly observed: a miss is not proven.
+    for (const samples of [8, null]) {
+      sqlite.prepare("UPDATE stress_signal_history SET sample_count = ? WHERE snapshot_date = ?").run(samples, onsetDay - DAY);
+      expect((await readMetrics(db)).perAnchor[1]).toMatchObject({
+        detected: null, priorDayPeakScore: null,
+        evaluation: { availability: "partial", observedDays: 13, expectedDays: 13, reasons: ["partly-observed-day"] },
+      });
+    }
   });
 
   it("reports date-bounded pre-0325 days only on request and apart from strict metrics", async () => {
