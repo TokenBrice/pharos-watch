@@ -1389,7 +1389,6 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
   const fluidStateUnknown = coverage != null && hasUnresolvedFluidSwaps(coverage.unsupportedReasons);
   const unresolvedFluidMessage = "Fluid swap state is unresolved, so the independent exit census is incomplete.";
   const resolvePriorVerifiedEmptyExitCeiling = (): V9AssetFactsV3["priorVerifiedEmptyExitCeiling"] => {
-    if (fluidStateUnknown) return undefined;
     const witness = context.verifiedEmptyExitByAssetId?.[context.asset.assetId];
     if (witness === undefined) return undefined;
     const maxAgeSec = policy.policy.semantic.exit.verifiedEmptyCarryMaxAgeSec;
@@ -1490,10 +1489,7 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
         context.evidence.get(coverageEvidenceId)!.freshness.state === "current"
         ? supplyCoverage!.verifiedNoPoolsSupplyRatio : null;
       if (!fullSupplyVerifiedEmpty) {
-        const priorVerifiedEmptyExitCeiling =
-          (supplyCoverage?.observedSupplyUsd ?? 0) === 0 && (coverage?.retainedPoolCount ?? 0) === 0
-            ? resolvePriorVerifiedEmptyExitCeiling()
-            : undefined;
+        const priorVerifiedEmptyExitCeiling = resolvePriorVerifiedEmptyExitCeiling();
         return {
           exitStatus: missingLocalFact(context, {
             componentKey: "exit-routes",
@@ -1559,6 +1555,7 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
     // carry the ruling; the code swap rides the v9.04 policy bump.
     const zeroRouteUnsupportedSurface = classifyUnsupportedDexSurface(coverage);
     if (zeroRouteUnsupportedSurface === "census-unsupported") {
+      const priorVerifiedEmptyExitCeiling = resolvePriorVerifiedEmptyExitCeiling();
       return {
         exitStatus: missingLocalFact(context, {
           componentKey: "exit-routes",
@@ -1571,6 +1568,7 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
           observationState: "unsupported",
         }).status,
         exitRoutes: [],
+        ...(priorVerifiedEmptyExitCeiling === undefined ? {} : { priorVerifiedEmptyExitCeiling }),
       };
     }
     // 2026-08-12 owner ruling, extended here: retained pools exist but
@@ -1579,6 +1577,7 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
     // below already routes to `method-unsupported`. One condition, one
     // responsibility, regardless of which branch happens to fire.
     if (zeroRouteUnsupportedSurface === "no-exact-capable-venue") {
+      const priorVerifiedEmptyExitCeiling = resolvePriorVerifiedEmptyExitCeiling();
       return {
         exitStatus: missingLocalFact(context, {
           componentKey: "exit-routes",
@@ -1591,12 +1590,10 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
           observationState: "unsupported",
         }).status,
         exitRoutes: [],
+        ...(priorVerifiedEmptyExitCeiling === undefined ? {} : { priorVerifiedEmptyExitCeiling }),
       };
     }
-    const priorVerifiedEmptyExitCeiling =
-      (supplyCoverage?.observedSupplyUsd ?? 0) === 0 && (coverage?.retainedPoolCount ?? 0) === 0
-        ? resolvePriorVerifiedEmptyExitCeiling()
-        : undefined;
+    const priorVerifiedEmptyExitCeiling = resolvePriorVerifiedEmptyExitCeiling();
     return {
       exitStatus: missingLocalFact(context, {
         componentKey: "exit-routes",
@@ -1749,7 +1746,11 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
       ),
     );
   }
-  const priorCeiling = !routes.some((route) => route.scoreEligible && route.status.observationState === "known" && !route.routeSuspension)
+  const priorCeiling = !routes.some((route) =>
+    route.scoreEligible &&
+    route.status.observationState === "known" &&
+    !route.routeSuspension &&
+    !projectV9ExitEvaluationRoute(route).settlementBoundUnproven)
     ? resolvePriorVerifiedEmptyExitCeiling()
     : undefined;
   return {

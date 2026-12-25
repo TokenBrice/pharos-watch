@@ -342,12 +342,13 @@ function resolveCardCompleteMeasuredExit(
   asOfSec: number,
   publishedAtSec: number,
 ): { score: number; verifiedAtSec: number; isVerifiedEmpty: boolean } | null {
-  const pickClock = (candidateClock?: number | null): number =>
+  const validClock = (candidateClock?: number | null): number | null =>
     candidateClock !== undefined && candidateClock !== null && Number.isInteger(candidateClock) && candidateClock > 0 && candidateClock <= publishedAtSec
       ? candidateClock
-      : asOfSec;
+      : null;
   if (isCardVerifiedEmptyExit(card)) {
-    return { score: 0, verifiedAtSec: pickClock(observedAt), isVerifiedEmpty: true };
+    // Census/row clock applies strictly to verified-empty Exit observations.
+    return { score: 0, verifiedAtSec: validClock(observedAt) ?? asOfSec, isVerifiedEmpty: true };
   }
   const breakdowns = "breakdowns" in card && card.breakdowns !== null ? card.breakdowns : null;
   const disposition = card.pillars.exit.aggregationDisposition ?? "included";
@@ -368,9 +369,16 @@ function resolveCardCompleteMeasuredExit(
   ) {
     return null;
   }
+  // Use the primary route's actual measurement clock (earliest qualifying observation),
+  // never the DEX row/census `updatedAt` clock, so held DEX routes and redemption routes
+  // cannot be re-dated forward.
+  const routeClocks = [
+    validClock(breakdowns.exit.primaryRoute.capacity?.observedAtSec),
+    validClock(breakdowns.exit.primaryRoute.executionCertificate?.observedAtSec),
+  ].filter((clock): clock is number => clock !== null);
   return {
     score,
-    verifiedAtSec: pickClock(observedAt ?? breakdowns.exit.primaryRoute.capacity?.observedAtSec),
+    verifiedAtSec: routeClocks.length > 0 ? Math.min(...routeClocks) : asOfSec,
     isVerifiedEmpty: false,
   };
 }

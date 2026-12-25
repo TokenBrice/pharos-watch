@@ -546,7 +546,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/backing.ts",
-      "sha256": "18814708794a2820ec4854e94a0aca28206af72940ec3764e07f3a013c11738d"
+      "sha256": "82fd35a935dfdb983029648f451708f97a1fe026aca195c2dc54d9e4f0854451"
     },
     {
       "path": "shared/lib/safety-score-v9/bridge-outsider-reach.ts",
@@ -1314,7 +1314,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-reserve-bounds.ts",
-      "sha256": "ba303d3466f7d83ed40596c65931a02a226f9207a9665bad66f28782692d503e"
+      "sha256": "24df0a24e8c34029565c2760b6a5e25d53b72004659047dd7e6d686bbae2e829"
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-reserves.ts",
@@ -1366,7 +1366,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set-exit.ts",
-      "sha256": "b74408db39cc1f2bf9256347d82796773123878e3005909fb382883fa591b317"
+      "sha256": "01e4d35b3d886b9ccf9290ddade85ecae38197d7ec17b64e25a407c705465334"
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set-lender-book.ts",
@@ -1402,7 +1402,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/publication-assessment.ts",
-      "sha256": "1df60a9f9d7f3c3d836dae91c5c7365a96aed97c1839bf71fbd89c445d27d046"
+      "sha256": "187dbe131fb3fd6095e9e467c7d51517cf70df051d75b461dd05155a660f63e0"
     },
     {
       "path": "worker/src/lib/safety-score-v9/redemption-reserve-quarantine.ts",
@@ -1463,7 +1463,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-25-block-26706857-shock-coverage.json.gz"
     }
   ],
-  "digest": "b77c3137e819cb4badd3080ce19cd7767b75cf055d0ff5fc1aecafa34ae5e6f2"
+  "digest": "4b1aef70eebefede46828863255ca2cc273b376d812060bca32f4db378613c67"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

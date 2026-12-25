@@ -31,6 +31,7 @@ import { createDexRouteObservationPacking, publishedDexRouteCounts } from "./dex
 import type { CurveIdentityAttachment, LiquidityMetrics, FullScoreResult, GlobalAgg } from "./types";
 import { summarizeRetainedPoolVolume, type CurveNavQuoteRejectionRecord } from "./scoring-helpers";
 import { normalizeProtocol } from "./pool-helpers";
+import { resolveChainId } from "@shared/types/chain-identity";
 import { getReferenceMarket, getReferenceMarketClosureStart } from "@shared/lib/reference-market-hours";
 import { getDexMeasuredExecutionFreshnessMaxSec } from "@shared/types/measured-execution";
 import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
@@ -265,6 +266,45 @@ function affectedClosureStarts(route: ExitRouteObservation, valuation: DexRouteC
     .filter((id) => poolReason === DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE || valuation.rejectedAssetIds.has(id))
     .map((id) => getReferenceMarketClosureStart(getReferenceMarket(WORKER_TRACKED_META_BY_ID.get(id)?.flags.pegCurrency), nowSec))
     .filter((clock): clock is number => clock !== null);
+}
+
+const UPSTREAM_FAILURE_ROUTE_SCOPE: Readonly<Record<string, { protocols: readonly string[]; fixedChain?: string }>> = {
+  "curve-api": { protocols: ["curve"] },
+  "curve-liquidity-api": { protocols: ["curve"] },
+  "defillama-curve-identities": { protocols: ["curve"] },
+  "fluid-dex-api": { protocols: ["fluid"] },
+  "pancakeswap-api": { protocols: ["pancakeswap"] },
+  "meteora-api": { protocols: ["meteora"], fixedChain: "solana" },
+  "raydium-api": { protocols: ["raydium"], fixedChain: "solana" },
+  "orca-api": { protocols: ["orca"], fixedChain: "solana" },
+  "aerodrome-slipstream-api": { protocols: ["aerodrome"], fixedChain: "base" },
+  "aero-slipstream-api": { protocols: ["aero", "aerodrome", "velodrome"] },
+  "aero-basic-api": { protocols: ["aero", "aerodrome", "velodrome"] },
+  "uniswap-v3-bsc-shadow": { protocols: ["uniswap-v3"], fixedChain: "bsc" },
+  "univ3-subgraph": { protocols: ["uniswap-v3"] },
+  "uniswap-v4-subgraph": { protocols: ["uniswap-v4"] },
+};
+
+function normalizeRouteChain(chain: string): string {
+  return (resolveChainId(chain) ?? chain).toLowerCase();
+}
+
+function upstreamReadFailureMatchesRoute(failure: string, route: ExitRouteObservation): boolean {
+  if (route.scope.kind !== "chain-contract") return false;
+  const routeProtocol = normalizeProtocol(route.scope.protocol);
+  if (failure.startsWith("defillama-pool-identities:")) {
+    const project = failure.slice("defillama-pool-identities:".length);
+    return project.length > 0 && normalizeProtocol(project) === routeProtocol;
+  }
+  const sep = failure.indexOf(":");
+  const sourceKey = (sep === -1 ? failure : failure.slice(0, sep)).toLowerCase();
+  const failureChain = sep === -1 ? null : failure.slice(sep + 1).toLowerCase();
+  const scope = UPSTREAM_FAILURE_ROUTE_SCOPE[sourceKey];
+  if (!scope || !scope.protocols.includes(routeProtocol)) return false;
+  const routeChain = normalizeRouteChain(route.scope.chain);
+  if (scope.fixedChain !== undefined && scope.fixedChain !== routeChain) return false;
+  if (failureChain !== null && normalizeRouteChain(failureChain) !== routeChain) return false;
+  return true;
 }
 
 function stressCapacityUsd(observation: ExitRouteObservation): number {
@@ -579,16 +619,20 @@ export function selectStillFreshDexRouteSetHold(
     onDecision?.(carriedBestCapacityUsd < DEX_ROUTE_SET_HOLD_MIN_PRIOR_CAPACITY_USD ? "capacity-below-floor" : "not-collapsed");
     return null;
   }
-  // DEC-20261225-1 D18 (I2): require explicit upstream read-failure evidence before holding a >=50% capacity drop.
-  const hasUpstreamReadFailure =
-    (valuation?.upstreamReadFailures?.length ?? 0) > 0 ||
-    carriedNonFiat.some((route) => {
-      if (candidateIds.has(route.routeId) || route.scope.kind !== "chain-contract") return false;
-      const reason = valuation?.poolReasons?.get(
-        canonicalExitRouteScopedKey(route.scope.chain, route.scope.contractOrPoolId),
-      );
-      return isOperationalDexMeasuredFailure(reason);
-    });
+  // DEC-20261225-1 D18 (I2): require explicit upstream read-failure evidence matching a missing/dropped
+  // route's provider and chain (or pool reason) that explains the >=50% capacity collapse.
+  const hasUpstreamReadFailure = carriedNonFiat.some((route) => {
+    if (candidateIds.has(route.routeId) || route.scope.kind !== "chain-contract") return false;
+    const priorCap = stressCapacityUsd(route);
+    if (priorCap < DEX_ROUTE_SET_HOLD_MIN_PRIOR_CAPACITY_USD || candidateBestCapacityUsd > priorCap * DEX_ROUTE_SET_HOLD_MAX_CAPACITY_RATIO) {
+      return false;
+    }
+    const reason = valuation?.poolReasons?.get(
+      canonicalExitRouteScopedKey(route.scope.chain, route.scope.contractOrPoolId),
+    );
+    if (isOperationalDexMeasuredFailure(reason)) return true;
+    return (valuation?.upstreamReadFailures ?? []).some((failure) => upstreamReadFailureMatchesRoute(failure, route));
+  });
   if (!hasUpstreamReadFailure) {
     onDecision?.("no-read-failure-evidence");
     return null;

@@ -101,15 +101,20 @@ function admitReserveBound(payload: ReserveBoundedFact, rows: readonly ReserveSl
   }
   if (payload.provenance.confidence === "low") rejectionReason = "confidence-insufficient";
   if (payload.asOfSec > clock) rejectionReason = "snapshot-future";
-  if (payload.provenance.kind === "reviewed-research") {
-    const reviewSec = Date.parse(`${payload.provenance.reviewedAt}T00:00:00Z`) / 1000 + 86400;
-    if (reviewSec > clock) rejectionReason = "review-day-not-elapsed";
-    else if (clock - reviewSec > expiry.reviewedReserveClassificationMaxAgeSec) rejectionReason = "review-stale";
-  }
-  if (clock - payload.asOfSec > maxAge) rejectionReason = "snapshot-stale";
+  const reviewSec = payload.provenance.kind === "reviewed-research"
+    ? Date.parse(`${payload.provenance.reviewedAt}T00:00:00Z`) / 1000 + 86400
+    : null;
+  if (reviewSec !== null && reviewSec > clock) rejectionReason = "review-day-not-elapsed";
   if (payload.kind === "business-calendar-liquidity" && !payload.businessDayTerms.conditional && payload.businessDayTerms.assurance === "binding-guarantee") {
     const bound = maximumBusinessDaySettlement(payload.businessDayTerms, clock);
     if (bound.state === "unknown") rejectionReason = `business-calendar-${bound.reason}`;
+  }
+  // Classify age staleness only after all non-age admission checks pass, so a
+  // rejected bound (e.g. confidence-insufficient or unmatched) never ages into
+  // an expired adverse ceiling.
+  if (rejectionReason === null) {
+    if (reviewSec !== null && clock - reviewSec > expiry.reviewedReserveClassificationMaxAgeSec) rejectionReason = "review-stale";
+    if (clock - payload.asOfSec > maxAge) rejectionReason = "snapshot-stale";
   }
   return { fact, maxAge, rejectionReason };
 }
@@ -144,8 +149,7 @@ export function buildSafetyScoreV9ReserveBoundFacts(assetId: string, rows: reado
     // Live takes precedence only after admission. Keep at most one rejected
     // candidate for diagnostics, and retain stale candidates (DEC-20261225-1 D18 3c)
     // so compilation emits a typed stale gap and adverse bounds remain ceiling-only.
-    const selected = freshCandidates.find((candidate) => candidate.rejectionReason === null)
-      ?? freshCandidates[0]
+    const selected = allCandidates.find((candidate) => candidate.rejectionReason === null)
       ?? allCandidates.sort((a, b) => b.payload.asOfSec - a.payload.asOfSec)[0];
     return selected ? [selected.payload] : [];
   }).sort((a, b) => a.factKey.localeCompare(b.factKey, "en-US"));

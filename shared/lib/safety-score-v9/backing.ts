@@ -957,6 +957,7 @@ function expiredAdverseReserveBoundCeiling(
   );
   const expired = asset.reserveBoundFacts.filter((row) =>
     (row.rejectionReason === "snapshot-stale" || row.rejectionReason === "review-stale") &&
+    row.fact.provenance.confidence !== "low" &&
     row.fact.asOfSec <= clockSec &&
     !currentKeys.has(`${row.fact.kind}:${reserveBoundScopeKey(row.fact.scope)}`),
   );

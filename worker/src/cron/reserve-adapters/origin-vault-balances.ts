@@ -152,7 +152,18 @@ export const fetchOriginVaultBalancesReserves: AdapterFn = async (coin, config, 
     if (gaugeLpRaw == null) {
       throw new Error(`origin-vault-balances AMO ${strategyAddr} gauge balance probe failed`);
     }
-    if (gaugeLpRaw === 0n) continue;
+    const amoLpReportedUsd = Math.max(
+      0,
+      decimalNumberFromBigInt(amoCheckRaw, target.decimals) - decimalNumberFromBigInt(amoHardBalRaw, target.decimals),
+    );
+    if (gaugeLpRaw === 0n) {
+      if (amoLpReportedUsd > 1) {
+        throw new Error(
+          `origin-vault-balances AMO ${strategyAddr} reports $${amoLpReportedUsd.toFixed(2)} non-idle balance with zero gauge LP`,
+        );
+      }
+      continue;
+    }
     const [lpTotalSupply, poolOTokenRaw, poolHardAssetRaw] = await Promise.all([
       onchain.uint256(curvePool, TOTAL_SUPPLY_SELECTOR),
       onchain.uint256(curvePool, `${CURVE_BALANCES_SELECTOR}${encodeUint256(otokenIdx)}`),
@@ -161,11 +172,14 @@ export const fetchOriginVaultBalancesReserves: AdapterFn = async (coin, config, 
     if (lpTotalSupply == null || lpTotalSupply <= 0n || poolOTokenRaw == null || poolHardAssetRaw == null || gaugeLpRaw > lpTotalSupply) {
       throw new Error(`origin-vault-balances AMO ${strategyAddr} Curve pool probe failed`);
     }
-    const amoLpReportedUsd = Math.max(
-      0,
-      decimalNumberFromBigInt(amoCheckRaw, target.decimals) - decimalNumberFromBigInt(amoHardBalRaw, target.decimals),
-    );
     const selfHeldOTokenValue = decimalNumberFromBigInt((poolOTokenRaw * gaugeLpRaw) / lpTotalSupply, totalValueDecimals);
+    const gaugeHardAssetValue = decimalNumberFromBigInt((poolHardAssetRaw * gaugeLpRaw) / lpTotalSupply, target.decimals);
+    const gaugeUnderlyingValue = selfHeldOTokenValue + gaugeHardAssetValue;
+    if (amoLpReportedUsd > Math.max(1, gaugeUnderlyingValue * 1.05)) {
+      throw new Error(
+        `origin-vault-balances AMO ${strategyAddr} non-idle balance ($${amoLpReportedUsd.toFixed(2)}) exceeds staked gauge LP value ($${gaugeUnderlyingValue.toFixed(2)})`,
+      );
+    }
     const selfHeldValue = Math.min(amoLpReportedUsd, selfHeldOTokenValue);
     if (selfHeldValue > target.value) {
       throw new Error(`origin-vault-balances AMO ${strategyAddr} self-held value exceeds vault asset balance`);

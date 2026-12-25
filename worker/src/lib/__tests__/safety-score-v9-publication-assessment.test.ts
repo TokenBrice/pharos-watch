@@ -428,16 +428,20 @@ describe("Safety Score V9 publication assessment", () => {
     const baselineExpired = AcceptedPublicationBaselineSchema.parse(buildSafetyScoreV9AcceptedPublicationBaseline(pubExpired, {}, { priorVerifiedEmptyExitByAssetId: baseline1.verifiedEmptyExitByAssetId, verifiedEmptyCarryMaxAgeSec: 172_800 }));
     expect(baselineExpired.verifiedEmptyExitByAssetId).toEqual(baseline1.verifiedEmptyExitByAssetId);
 
-    // Complete positive measured Exit < 50 (including interned undefined cause) creates a witness; partial/U does not.
+    // Complete positive measured Exit < 50 keeps primary route clock (not DEX row updatedAt); partial/U excluded.
     const lowMeasured = makeWorkerV9Card({ id: "delta", score: 42, grade: "D" });
     lowMeasured.pillars.exit = { ...lowMeasured.pillars.exit, score: 37.5, aggregationDisposition: "included" };
     lowMeasured.breakdowns!.exit.primaryRoute!.score = 37.5;
+    lowMeasured.breakdowns!.exit.primaryRoute!.capacity = { ...lowMeasured.breakdowns!.exit.primaryRoute!.capacity!, observedAtSec: t0 - 1_800 };
     lowMeasured.breakdowns!.exit.primaryRoute!.components = [{ key: "capacity", label: "Capacity", score: 2, weight: 0.55, weightedContribution: 1.1 }];
     lowMeasured.breakdowns!.exit.limitedEvidenceCauses = [];
     const partialLow = structuredClone(lowMeasured); partialLow.id = "eps"; partialLow.breakdowns!.exit.limitedEvidenceCauses = ["U"];
     const partialComp = structuredClone(lowMeasured); partialComp.id = "zeta"; partialComp.breakdowns!.exit.primaryRoute!.components[0]!.cause = "U";
-    expect(AcceptedPublicationBaselineSchema.parse(buildSafetyScoreV9AcceptedPublicationBaseline({ ...pub0, cards: [lowMeasured, partialLow, partialComp] })).verifiedEmptyExitByAssetId).toEqual({
-      delta: { verifiedAtSec: t0, dexGenerationId: "dex-liquidity-1700000000", publicationGenerationId: "report-cards:v9:v1:pub0", score: 37.5 },
+    expect(AcceptedPublicationBaselineSchema.parse(buildSafetyScoreV9AcceptedPublicationBaseline(
+      { ...pub0, cards: [verifiedEmptyCard("alpha"), lowMeasured, partialLow, partialComp] }, {}, { observedAtByAssetId: { alpha: t0 - 60, delta: t0 } },
+    )).verifiedEmptyExitByAssetId).toEqual({
+      alpha: { verifiedAtSec: t0 - 60, dexGenerationId: "dex-liquidity-1700000000", publicationGenerationId: "report-cards:v9:v1:pub0" },
+      delta: { verifiedAtSec: t0 - 1_800, dexGenerationId: "dex-liquidity-1700000000", publicationGenerationId: "report-cards:v9:v1:pub0", score: 37.5 },
     });
 
     for (const bad of [

@@ -176,12 +176,26 @@ describe("reserve bound compiler admission", () => {
     expect(compile(observed).reserveBoundFacts?.[0]?.rejectionReason).toBe("snapshot-stale");
     expect(compile(research({ provenance: { kind: "reviewed-research", reviewer: "fixture", reviewedAt: "2026-10-01", confidence: "high" } })).reserveBoundFacts?.[0]?.rejectionReason).toBe("review-day-not-elapsed");
   });
-  it("rejects unmatched exact keys and future source clocks", () => {
+  it("rejects unmatched exact keys, future clocks, and aged low-confidence bounds without ceiling revival", () => {
     const unmatched = compile(research({ scope: { kind: "exposure", exposureKey: "missing:key" } }));
     expect(unmatched.reserveBoundFacts?.[0]?.rejectionReason).toBe("scope-unmatched");
     const future = compile(research({ asOfSec: clock + 1 }));
     expect(future.reserveBoundFacts?.[0]?.rejectionReason).toBe("snapshot-future");
     expect(future.reserveExposures).toEqual([]);
+    const lowBase = research();
+    if (lowBase.kind !== "eligibility-envelope") throw new Error("Invalid fixture kind");
+    const { kind: _k, legallyBinding: _b, exhaustive: _e, allocations: _a, ...rest } = lowBase;
+    const lowAged = ReserveBoundedFactSchema.parse({
+      ...rest, factKey: "fixture:low-open-ended", kind: "maturity-applicability",
+      scope: { kind: "exposure", exposureKey: "fixture:reserve" }, governingInstrument: "prospectus",
+      claimId: "fund", conclusion: "open-ended", allInScope: true, asOfSec: clock - 400 * 86400,
+      provenance: { kind: "reviewed-research", reviewer: "fixture", reviewedAt: "2025-07-01", confidence: "low" },
+    });
+    const without = compileFactorBounds([]).assets.find((r) => r.assetId === "alpha")!;
+    const withLow = compileFactorBounds([lowAged]).assets.find((r) => r.assetId === "alpha")!;
+    expect(withLow.reserveBoundFacts?.[0]?.rejectionReason).toBe("confidence-insufficient");
+    expect(evaluateV9ReserveExposures({ ...withLow, resolvedUpstreamExposures: [], asOfSec: clock }, V9_CANDIDATE_POLICY_V1).score)
+      .toBe(evaluateV9ReserveExposures({ ...without, resolvedUpstreamExposures: [], asOfSec: clock }, V9_CANDIDATE_POLICY_V1).score);
   });
   it("rejects an incomplete fund presentation or an unrelated predecessor", () => {
     const presentations = rawReserveBounds.maturityPresentations;
