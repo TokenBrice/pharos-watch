@@ -1,5 +1,6 @@
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { cloneResponse, createJsonErrorResponse } from "@shared/lib/http-response";
+import { applySecurityHeaders } from "./security-headers";
 
 /**
  * Shared proxy utilities for Cloudflare Pages Function handlers.
@@ -8,7 +9,7 @@ import { cloneResponse, createJsonErrorResponse } from "@shared/lib/http-respons
 
 /** Return a JSON error response with no-store cache control. */
 export function jsonError(status: number, message: string, headers?: HeadersInit): Response {
-  const responseHeaders = new Headers(headers);
+  const responseHeaders = applySecurityHeaders(new Headers(headers));
   if (!responseHeaders.has("Cache-Control")) responseHeaders.set("Cache-Control", "no-store");
   return createJsonErrorResponse(status, message, {
     headers: responseHeaders,

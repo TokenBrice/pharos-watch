@@ -221,41 +221,23 @@ describe("fetchUpstreamProxy", () => {
 
   it("propagates a caller abort to a pending upstream body read", async () => {
     vi.useFakeTimers();
-    let resolveReadStarted: (() => void) | undefined;
-    const readStarted = new Promise<void>((resolve) => {
-      resolveReadStarted = resolve;
-    });
+    let started!: () => void;
+    const readStarted = new Promise<void>((r) => { started = r; });
     let cancelReason: unknown;
-    const response = new Response(new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(new TextEncoder().encode("partial"));
-      },
-      pull() {
-        resolveReadStarted?.();
-        return new Promise<void>(() => undefined);
-      },
-      cancel(reason) {
-        cancelReason = reason;
-      },
-    }));
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(response);
-    const requestController = new AbortController();
-    const request = new Request("https://pharos.watch/proxy", { signal: requestController.signal });
-    const resultPromise = run({ timeoutMs: 100 }, request);
-    const abortReason = new DOMException("client disconnected", "AbortError");
-
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(new ReadableStream<Uint8Array>({
+      start(c) { c.enqueue(new TextEncoder().encode("partial")); },
+      pull() { started(); return new Promise<void>(() => {}); },
+      cancel(r) { cancelReason = r; },
+    })));
+    const ac = new AbortController(), reason = new DOMException("client disconnected", "AbortError");
+    const pending = run({ timeoutMs: 100 }, new Request("https://pharos.watch/proxy", { signal: ac.signal }));
     await readStarted;
     await vi.advanceTimersByTimeAsync(99);
-    requestController.abort(abortReason);
-
-    const result = await resultPromise;
-
-    expect(result).toMatchObject({ ok: false, errorKind: "fetch-error" });
-    if (result.ok) return;
-    expect(result.response.status).toBe(502);
-    expect(cancelReason).toBe(abortReason);
-    expect(fetchSpy.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
-    expect(fetchSpy.mock.calls[0]?.[1]?.signal?.reason).toBe(abortReason);
+    ac.abort(reason);
+    const result = await pending;
+    expect(result).toMatchObject({ ok: false, errorKind: "fetch-error", response: { status: 502 } });
+    const sig = fetchSpy.mock.calls[0]?.[1]?.signal;
+    expect([cancelReason, sig?.aborted, sig?.reason]).toEqual([reason, true, reason]);
     await vi.advanceTimersByTimeAsync(1);
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -268,15 +250,27 @@ describe("fetchUpstreamProxy", () => {
         .mockResolvedValueOnce(new Response("busy", { status: 503, headers: { "Retry-After": "45" } }))
         .mockResolvedValueOnce(new Response(null, { status: 304, headers: { ETag: '"g1"' } }));
       const streamed = await run(STREAM);
-      expect(streamed).toMatchObject({ ok: true, response: { status: 503 } });
-      expect(streamed.response.headers.get("Retry-After")).toBe("45");
-      expect(vi.getTimerCount()).toBe(1);
-      await expect(streamed.response.text()).resolves.toBe("busy");
-      expect(vi.getTimerCount()).toBe(0);
-      const notModified = await run(STREAM);
-      expect(notModified.response.status).toBe(304);
-      expect(notModified.response.body).toBeNull();
-      expect(vi.getTimerCount()).toBe(0);
+      expect([streamed.ok, streamed.response.status, streamed.response.headers.get("Retry-After"), vi.getTimerCount()]).toEqual([true, 503, "45", 1]);
+      expect([await streamed.response.text(), vi.getTimerCount()]).toEqual(["busy", 0]);
+      const notMod = await run(STREAM);
+      expect([notMod.response.status, notMod.response.body, vi.getTimerCount()]).toEqual([304, null, 0]);
+    });
+
+    it("lets slow active streams finish past timeoutMs and aborts on client disconnect", async () => {
+      vi.useFakeTimers();
+      let n = 0;
+      const cancel = vi.fn(), ac = new AbortController();
+      vi.spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(new Response(new ReadableStream({ pull: (c) => new Promise((r) => { setTimeout(() => { if (n++ < 2) c.enqueue(new Uint8Array([97])); else c.close(); r(); }, 60); }) })))
+        .mockResolvedValueOnce(new Response(new ReadableStream({ cancel })));
+      const slow = await run(STREAM), text = slow.response.text();
+      await vi.advanceTimersByTimeAsync(180);
+      expect([slow.ok, await text, vi.getTimerCount()]).toEqual([true, "aa", 0]);
+      const aborted = await run(STREAM, new Request("https://pharos.watch/proxy", { signal: ac.signal }));
+      const err = expect(aborted.response.text()).rejects.toMatchObject({ name: "AbortError" });
+      ac.abort(new DOMException("x", "AbortError"));
+      await err;
+      expect([cancel.mock.calls.length, vi.getTimerCount()]).toEqual([1, 0]);
     });
 
     it.each(["overflow", "deadline"] as const)("errors the committed body stream on %s and cancels upstream", async (failure) => {

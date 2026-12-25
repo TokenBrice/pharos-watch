@@ -11,6 +11,13 @@ import { onRequest as serveDatasetEdition } from "../datasets/[[path]]";
 import { SOCIAL_PREVIEW_ASSET_OBJECT_PREFIX } from "@shared/lib/social-preview-storage";
 
 const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+function stubEdgeCache() {
+  const store = new Map<string, { b: Uint8Array; s: number; h: Headers }>(), pending: Promise<unknown>[] = [];
+  const match = vi.fn(async (r: Request) => { const e = store.get(r.url); return e ? new Response(e.b.slice(), { status: e.s, headers: new Headers(e.h) }) : undefined; });
+  const put = vi.fn(async (r: Request, res: Response) => { store.set(r.url, { b: new Uint8Array(await res.arrayBuffer()), s: res.status, h: new Headers(res.headers) }); });
+  vi.stubGlobal("caches", { default: { match, put } });
+  return { store, match, put, pending, waitUntil: vi.fn((p: Promise<unknown>) => { pending.push(p); }) };
+}
 async function context(path: string, bytes = png, overrides: Record<string, unknown> = {}) {
   const date = /^\d{4}-\d{2}-\d{2}/.exec(path)?.[0] ?? "2026-09-14";
   const at = (Date.parse(`${date}T12:00:00Z`) || Date.UTC(2026, 8, 14, 12)) / 1000;
@@ -27,14 +34,27 @@ async function context(path: string, bytes = png, overrides: Record<string, unkn
   return { request: new Request(`https://pharos.watch/social-posts/${path}`), env: { SELECTOR_SNAPSHOTS: { get } as unknown as KVNamespace }, get, imageSha256 };
 }
 describe("daily social artifacts", () => {
+  afterEach(() => vi.unstubAllGlobals());
   it.each(["2026-09-14", "2026-09-15", "2026-09-20"])("serves immutable committed graphics for any day: %s", async (date) => {
     const ctx = await context(`${date}.png`);
     const response = await onRequest(ctx);
-    expect(response.status).toBe(200);
-    expect(response.headers.get("content-type")).toBe("image/png");
+    expect([response.status, response.headers.get("content-type"), response.headers.get("etag"), response.headers.get("x-frame-options")])
+      .toEqual([200, "image/png", `"${ctx.imageSha256}"`, "DENY"]);
     expect(response.headers.get("cache-control")).toContain("immutable");
     expect(ctx.get).toHaveBeenNthCalledWith(1, `daily-social:${date}.json`, "stream");
     expect(ctx.get).toHaveBeenNthCalledWith(2, `daily-social:${date}:${ctx.imageSha256}.png`, "stream");
+  });
+  it.each(["png", "json"] as const)("caches .%s via caches.default and answers 304/HEAD", async (ext) => {
+    const ctx = await context(`2026-09-14.${ext}`), { pending, waitUntil } = stubEdgeCache(), u = ctx.request.url;
+    const miss = await onRequest({ ...ctx, request: new Request(`${u}?u=1`), waitUntil }), etag = miss.headers.get("etag")!;
+    expect([miss.status, ext === "png" ? etag === `"${ctx.imageSha256}"` : /^"[a-f0-9]{64}"$/.test(etag)]).toEqual([200, true]);
+    await Promise.all(pending); ctx.get.mockClear();
+    const [hit, nm, hd] = await Promise.all([
+      onRequest({ ...ctx, request: new Request(`${u}?v=2`) }),
+      onRequest({ ...ctx, request: new Request(u, { headers: { "If-None-Match": etag } }) }),
+      onRequest({ ...ctx, request: new Request(u, { method: "HEAD" }) }),
+    ]);
+    expect([hit.status, nm.status, hd.status, await hd.text(), ctx.get.mock.calls.length]).toEqual([200, 304, 200, "", 0]);
   });
   it.each(["2026-02-30.png", "latest.png", "2026-09-14.svg"])("rejects invalid edition paths: %s", async (path) => {
     const ctx = await context(path);
@@ -103,14 +123,13 @@ async function evergreenContext(customMetadata: Record<string, string> = LEGACY_
 }
 
 describe("permanent evergreen preview assets", () => {
-  it("serves actual current static output before consulting permanent storage", async () => {
-    const ctx = await evergreenContext();
+  it("reads R2 first without probing static, falling back on miss or absent binding", async () => {
+    const ctx = await evergreenContext(), r2 = await serveEvergreenPreview(ctx);
+    expect([r2.status, r2.headers.get("etag"), r2.headers.has("x-robots-tag"), r2.headers.get("x-frame-options")]).toEqual([200, `"${ctx.hash}"`, false, "DENY"]);
+    expect([Buffer.from(await r2.arrayBuffer()), r2.headers.get("cache-control"), ctx.next.mock.calls.length]).toEqual([ctx.bytes, expect.stringContaining("immutable"), 0]);
     ctx.next.mockImplementation(async () => new Response(Uint8Array.from(ctx.bytes), { headers: { "Content-Type": "image/png" } }));
-    const response = await serveEvergreenPreview(ctx);
-    expect([response.status, response.headers.get("etag"), response.headers.has("x-robots-tag")]).toEqual([200, `"${ctx.hash}"`, false]);
-    expect(Buffer.from(await response.arrayBuffer())).toEqual(ctx.bytes);
-    expect(response.headers.get("cache-control")).toContain("immutable");
-    expect(ctx.get).not.toHaveBeenCalled();
+    ctx.get.mockResolvedValueOnce(null);
+    expect([(await serveEvergreenPreview(ctx)).status, (await serveEvergreenPreview({ ...ctx, env: {} })).status, ctx.next.mock.calls.length]).toEqual([200, 200, 2]);
   });
 
   it.each([["legacy", LEGACY_METADATA], ["current", { "png-sha256": "e".repeat(64) }], ["no", {}]])("resolves a removed/rolled-back identity from R2 whatever its metadata (%s)", async (_generation, metadata) => {
@@ -124,20 +143,14 @@ describe("permanent evergreen preview assets", () => {
 
   it("preserves verified GET/HEAD and weak/list/wildcard ETag semantics", async () => {
     const ctx = await evergreenContext();
-    ctx.request = new Request(ctx.request, { method: "HEAD" });
-    const head = await serveEvergreenPreview(ctx);
-    expect(head.status).toBe(200);
-    expect(await head.text()).toBe("");
-    expect(head.headers.get("content-length")).toBe(String(ctx.bytes.length));
-    expect((ctx.next.mock.calls[0][0] as Request).method).toBe("GET");
+    ctx.get.mockResolvedValue(null);
+    ctx.next.mockImplementation(async () => new Response(Uint8Array.from(ctx.bytes), { headers: { "Content-Type": "image/png" } }));
+    const head = await serveEvergreenPreview({ ...ctx, request: new Request(ctx.request, { method: "HEAD" }) });
+    expect([head.status, await head.text(), head.headers.get("content-length"), (ctx.next.mock.calls[0][0] as Request).method]).toEqual([200, "", String(ctx.bytes.length), "GET"]);
     for (const method of ["GET", "HEAD"]) {
       for (const etag of [`"${ctx.hash}"`, `"other", W/"${ctx.hash}"`, "*"]) {
-        ctx.request = new Request(ctx.request.url, { method, headers: { "If-None-Match": etag } });
-        const response = await serveEvergreenPreview(ctx);
-        expect(response.status).toBe(304);
-        expect(await response.text()).toBe("");
-        expect(response.headers.get("etag")).toBe(`"${ctx.hash}"`);
-        expect((ctx.next.mock.calls.at(-1)?.[0] as Request).headers.has("if-none-match")).toBe(false);
+        const res = await serveEvergreenPreview({ ...ctx, request: new Request(ctx.request.url, { method, headers: { "If-None-Match": etag } }) });
+        expect([res.status, await res.text(), res.headers.get("etag"), (ctx.next.mock.calls.at(-1)?.[0] as Request).headers.has("if-none-match")]).toEqual([304, "", `"${ctx.hash}"`, false]);
       }
     }
   });
@@ -151,32 +164,28 @@ describe("permanent evergreen preview assets", () => {
   });
 
   it("returns explicit no-store failures without root/live/corruption fallback", async () => {
-    const ctx = await evergreenContext();
-    ctx.request = new Request(ctx.request, { method: "POST" });
-    const method = await serveEvergreenPreview(ctx);
-    expect(method.status).toBe(405);
-    expect(method.headers.get("allow")).toBe("GET, HEAD");
-    ctx.request = new Request(ctx.request.url);
+    const ctx = await evergreenContext(), method = await serveEvergreenPreview({ ...ctx, request: new Request(ctx.request, { method: "POST" }) });
+    expect([method.status, method.headers.get("allow")]).toEqual([405, "GET, HEAD"]);
     expect((await serveEvergreenPreview({ ...ctx, env: {} })).status).toBe(503);
     ctx.get.mockResolvedValueOnce(null);
     expect((await serveEvergreenPreview(ctx)).status).toBe(404);
-    ctx.next.mockImplementationOnce(async () => new Response("<html>root fallback</html>", { headers: { "Content-Type": "text/html" } }));
-    ctx.get.mockClear();
-    const corruptStatic = await serveEvergreenPreview(ctx);
-    expect(corruptStatic.status).toBe(502);
-    expect(corruptStatic.headers.get("cache-control")).toBe("no-store");
-    expect(ctx.get).not.toHaveBeenCalled();
+    ctx.get.mockResolvedValueOnce(null);
+    ctx.next.mockImplementationOnce(async () => new Response("<html>root</html>", { headers: { "Content-Type": "text/html" } }));
+    const corrupt = await serveEvergreenPreview(ctx);
+    expect([corrupt.status, corrupt.headers.get("cache-control")]).toEqual([502, "no-store"]);
+    ctx.get.mockResolvedValueOnce(null);
     ctx.next.mockImplementationOnce(async () => new Response(null, { status: 503 }));
     expect((await serveEvergreenPreview(ctx)).status).toBe(502);
-    expect(ctx.get).not.toHaveBeenCalled();
   });
 
   it.each(["static", "stored"])("rejects corrupted or truncated %s PNG bytes", async (source) => {
     for (const corrupt of [(bytes: Buffer) => { bytes[0] = 0; return bytes; }, (bytes: Buffer) => bytes.subarray(0, -12)]) {
       const ctx = await evergreenContext();
       const bytes = Uint8Array.from(corrupt(ctx.bytes));
-      if (source === "static") ctx.next.mockImplementation(async () => new Response(bytes, { headers: { "Content-Type": "image/png" } }));
-      else ctx.get.mockResolvedValue({ arrayBuffer: async () => bytes.buffer, text: async () => "", customMetadata: {} });
+      if (source === "static") {
+        ctx.get.mockResolvedValue(null);
+        ctx.next.mockImplementation(async () => new Response(bytes, { headers: { "Content-Type": "image/png" } }));
+      } else ctx.get.mockResolvedValue({ arrayBuffer: async () => bytes.buffer, text: async () => "", customMetadata: {} });
       const response = await serveEvergreenPreview(ctx);
       expect(response.status).toBe(502);
       expect(response.headers.get("cache-control")).toBe("no-store");
@@ -186,40 +195,24 @@ describe("permanent evergreen preview assets", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("serves POP caches.default hits, populates via waitUntil, and fails open on cache errors", async () => {
-    const ctx = await evergreenContext();
-    const store = new Map<string, { bytes: Uint8Array; status: number; headers: Headers }>();
-    const match = vi.fn(async (req: Request) => {
-      const e = store.get(req.url);
-      return e ? new Response(e.bytes.slice(), { status: e.status, headers: new Headers(e.headers) }) : undefined;
-    });
-    const put = vi.fn(async (req: Request, res: Response) => {
-      store.set(req.url, { bytes: new Uint8Array(await res.arrayBuffer()), status: res.status, headers: new Headers(res.headers) });
-    });
-    vi.stubGlobal("caches", { default: { match, put } });
-    const pending: Promise<unknown>[] = [], waitUntil = vi.fn((p: Promise<unknown>) => { pending.push(p); });
-    const miss = await serveEvergreenPreview({ ...ctx, request: new Request(`${ctx.request.url}?utm=1`), waitUntil });
-    expect([miss.status, Buffer.from(await miss.arrayBuffer())]).toEqual([200, ctx.bytes]);
-    expect(waitUntil).toHaveBeenCalledOnce();
+    const ctx = await evergreenContext(), { store, match, put, pending, waitUntil } = stubEdgeCache(), u = ctx.request.url;
+    const miss = await serveEvergreenPreview({ ...ctx, request: new Request(`${u}?utm=1`), waitUntil });
+    expect([miss.status, Buffer.from(await miss.arrayBuffer()), waitUntil.mock.calls.length]).toEqual([200, ctx.bytes, 1]);
     await Promise.all(pending);
-    expect(put).toHaveBeenCalledOnce();
-    expect(put.mock.calls[0][0].url).toBe(`https://pharos.watch/og/v2/${ctx.filename}`);
+    expect([put.mock.calls.length, put.mock.calls[0][0].url]).toEqual([1, u]);
     ctx.next.mockClear(); ctx.get.mockClear();
-    const hit = await serveEvergreenPreview({ ...ctx, request: new Request(`${ctx.request.url}?other=2`) });
-    expect([hit.status, Buffer.from(await hit.arrayBuffer())]).toEqual([200, ctx.bytes]);
-    expect(ctx.next).not.toHaveBeenCalled(); expect(ctx.get).not.toHaveBeenCalled();
-    const notMod = await serveEvergreenPreview({ ...ctx, request: new Request(ctx.request.url, { headers: { "If-None-Match": `W/"${ctx.hash}"` } }) });
+    const hit = await serveEvergreenPreview({ ...ctx, request: new Request(`${u}?other=2`) });
+    expect([hit.status, Buffer.from(await hit.arrayBuffer()), ctx.next.mock.calls.length, ctx.get.mock.calls.length]).toEqual([200, ctx.bytes, 0, 0]);
+    const notMod = await serveEvergreenPreview({ ...ctx, request: new Request(u, { headers: { "If-None-Match": `W/"${ctx.hash}"` } }) });
     expect([notMod.status, await notMod.text()]).toEqual([304, ""]);
-    store.get(`https://pharos.watch/og/v2/${ctx.filename}`)!.headers.set("etag", `W/"${ctx.hash}"`);
-    const weakHit = await serveEvergreenPreview({ ...ctx, request: new Request(ctx.request.url, { headers: { "If-None-Match": `"${ctx.hash}"` } }) });
-    expect(weakHit.status).toBe(304);
-    store.get(`https://pharos.watch/og/v2/${ctx.filename}`)!.headers.set("etag", `"${ctx.hash}"`);
-    const head = await serveEvergreenPreview({ ...ctx, request: new Request(ctx.request.url, { method: "HEAD" }) });
-    expect([head.status, await head.text(), head.headers.get("etag")]).toEqual([200, "", `"${ctx.hash}"`]);
-    expect(ctx.next).not.toHaveBeenCalled();
-    match.mockRejectedValueOnce(new Error("cache read failed"));
-    put.mockRejectedValueOnce(new Error("cache write failed"));
-    const fallback = await serveEvergreenPreview({ ...ctx, waitUntil });
-    expect([fallback.status, Buffer.from(await fallback.arrayBuffer())]).toEqual([200, ctx.bytes]);
+    store.get(u)!.h.set("etag", `W/"${ctx.hash}"`);
+    expect((await serveEvergreenPreview({ ...ctx, request: new Request(u, { headers: { "If-None-Match": `"${ctx.hash}"` } }) })).status).toBe(304);
+    store.get(u)!.h.set("etag", `"${ctx.hash}"`);
+    const head = await serveEvergreenPreview({ ...ctx, request: new Request(u, { method: "HEAD" }) });
+    expect([head.status, await head.text(), head.headers.get("etag"), ctx.next.mock.calls.length]).toEqual([200, "", `"${ctx.hash}"`, 0]);
+    match.mockRejectedValueOnce(new Error("read")); put.mockRejectedValueOnce(new Error("write"));
+    const fb = await serveEvergreenPreview({ ...ctx, waitUntil });
+    expect([fb.status, Buffer.from(await fb.arrayBuffer())]).toEqual([200, ctx.bytes]);
     await Promise.all(pending);
     expect(ctx.get).toHaveBeenCalledOnce();
   });
@@ -251,7 +244,7 @@ describe("dated dataset editions", () => {
     expect([response.status, await response.text()]).toEqual([status, body]);
     if (body === "archived") {
       expect(get).toHaveBeenCalledWith("datasets/v1/scores-latest/2026-12-01.json");
-      expect([response.headers.get("content-type"), response.headers.get("access-control-allow-origin")]).toEqual(["application/json; charset=utf-8", "*"]);
+      expect([response.headers.get("content-type"), response.headers.get("access-control-allow-origin"), response.headers.get("x-frame-options")]).toEqual(["application/json; charset=utf-8", "*", "DENY"]);
     }
     if ((body === "" && status !== 304) || body.startsWith("{")) expect(response.headers.get("cache-control")).toBe("no-store");
   });
