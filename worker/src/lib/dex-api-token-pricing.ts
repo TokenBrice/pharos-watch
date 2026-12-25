@@ -6,11 +6,9 @@ import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEX_FRESHNESS_SEC } from "@shared/lib/
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { getReferenceMarket, getReferenceMarketClosureStart } from "@shared/lib/reference-market-hours";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
-import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import { buildPriceValidationContext, getFreshReferencePriceForContext, getReferencePriceForContext } from "./price-validation";
 import { isUsdReferenceSymbol, normalizeDexSymbol } from "./dex-cron-constants";
 import { logWorkerEvent } from "./structured-log";
-import { readDexPriceLineage } from "./dex-liquidity-price-lineage";
 import { resolveTrackedStablecoinId } from "./dex-liquidity-token-resolution";
 import type { DexApiPool, DexApiPoolToken } from "./dex-api-types";
 
@@ -47,16 +45,6 @@ export function isEligibleDexMarketMarkSource(source: string): boolean {
     !entry.depegSourceFamily.startsWith("dex:") &&
     entry.maxTrustedAgeSec != null &&
     entry.maxTrustedAgeSec <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC
-  );
-}
-
-export function isSelfValuedDexMarketMark(mark: DexMarketMark, poolKey: string): boolean {
-  const lineage = readDexPriceLineage(mark);
-  return (
-    lineage.upstreamKeys?.includes(poolKey) === true ||
-    lineage.pricePoolKeys?.includes(poolKey) === true ||
-    lineage.upstreamKeys?.length === 0 ||
-    (lineage.pricePoolKeys?.length === 0 && !lineage.upstreamKeys)
   );
 }
 
@@ -348,7 +336,6 @@ export function deriveTokenUsdObservation(
   if (!otherId || otherId === stablecoinId) return null;
   const mark = getAdmittedDexMarketMark(trackedStablecoinPrices, otherId, assessedAtSec);
   if (!mark) return null;
-  if (isSelfValuedDexMarketMark(mark, canonicalExitRouteScopedKey(pool.chain, pool.poolAddress))) return null;
   const price = multiplier * mark.priceUsd;
   if (!Number.isFinite(price) || price <= 0) return null;
   // The multi-source label admits closed-market capacity valuation only, never price evidence.

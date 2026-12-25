@@ -883,7 +883,7 @@ export function matchesRejectedCurveNavPool(
   return canonical != null && filter.rejectedPoolKeys.has(canonical);
 }
 
-const POOL_CONVERSION_SOURCE_UMBRELLAS = new Set(["curve-onchain", "uniswap-v4-onchain", "dex-promoted"]);
+const POOL_CONVERSION_SOURCE_UMBRELLAS = new Set(["curve-onchain", "dex-promoted"]);
 
 function normalizeNavDependencyKey(raw: string): string | null {
   const trimmed = raw.trim();

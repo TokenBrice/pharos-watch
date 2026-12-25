@@ -31,7 +31,6 @@ export const PRICE_SOURCE_HEALTH_BUCKET_KEYS = [
   "uniswap-v3-exact",
   "uniswap-v4-dex",
   "uniswap-v4-exact",
-  "uniswap-v4-onchain",
   "hydration-stableswap",
   "raydium-dex",
   "orca-dex",

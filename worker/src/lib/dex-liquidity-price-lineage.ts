@@ -13,7 +13,6 @@ import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtim
 import { canonicalTronAddress } from "@shared/lib/tron-address";
 import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import type { DexPriceObs } from "../cron/dex-liquidity/types";
-import { USDS_UNISWAP_V4_STABLECOIN_ID, USDS_UNISWAP_V4_UPSTREAM_KEYS } from "./usds-uniswap-v4";
 
 export interface DexPriceLineage {
   pricePoolKeys?: readonly string[];
@@ -89,9 +88,6 @@ const hardMarkets = PRICING_SOURCE_REGISTRY.filter((source) => source.trustTier 
 export function configuredPrimaryUpstreamKeys(stablecoinId: string): Set<string> {
   const symbol = WORKER_TRACKED_META_BY_ID.get(stablecoinId)?.symbol.toUpperCase();
   const keys = new Set(hardMarkets.flatMap(({ key }) => directUsdVenueKeys(key, symbol, stablecoinId) ?? []));
-  if (stablecoinId === USDS_UNISWAP_V4_STABLECOIN_ID) {
-    for (const key of USDS_UNISWAP_V4_UPSTREAM_KEYS) keys.add(key);
-  }
   const visited = new Set<string>();
   const queue = [stablecoinId];
   while (queue.length > 0) {

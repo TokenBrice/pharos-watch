@@ -44,7 +44,6 @@ export const CIRCUIT_SOURCE_REGISTRY = {
   USDV_JUPITER: { key: "usdv-jupiter", scope: "retired" },
   SUSD_SOLAYER_NAV: { key: "susd-solayer-nav", scope: "asset-scoped" },
   USDAF_UNISWAP_V4: { key: "usdaf-uniswap-v4", scope: "asset-scoped" },
-  USDS_UNISWAP_V4: { key: "usds-uniswap-v4", scope: "asset-scoped" },
   USDU_UNISWAP_V3: { key: "usdu-uniswap-v3", scope: "asset-scoped" },
   M0_EXTENSION: { key: "m0-extension", scope: "asset-scoped" },
   RWAUSDI_CHAINLINK_NAV: { key: "rwausdi-chainlink-nav", scope: "retired" },

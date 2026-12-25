@@ -17,26 +17,6 @@ export interface CurveSellGuardConfig {
   impactQuoteTokens: number;
 }
 
-export interface CurveErc4626WrapperConfig {
-  kind: "erc4626";
-  /** ERC-4626 share token address on `config.chain` (the pool's `inputIndex` coin). */
-  vaultAddress: `0x${string}`;
-  /** Expected underlying ERC-20 address returned by `vault.asset()`. */
-  expectedUnderlyingAddress: `0x${string}`;
-  /** Decimals of the vault share token (verified on-chain against `vault.decimals()`). */
-  shareDecimals: number;
-  /** Decimals of the underlying asset returned by `convertToAssets(10**shareDecimals)`. */
-  underlyingDecimals: number;
-  /** Sanity bounds on underlying assets per 1 share (fail closed outside range). */
-  minAssetsPerShare: number;
-  maxAssetsPerShare: number;
-  /** Optional tracked wrapper coin whose fresh market quote must stay within
-   *  `maxMarketNavDeviationBps` of on-chain ERC-4626 NAV (fail closed on cooldown/stress divergence). */
-  wrapperStablecoinId?: string;
-  /** Maximum allowed |marketPrice / navUsd - 1| in basis points when `wrapperStablecoinId` is set. */
-  maxMarketNavDeviationBps?: number;
-}
-
 export interface CurvePoolConfig {
   stablecoinId: string;
   poolAddress: string;
@@ -51,11 +31,8 @@ export interface CurvePoolConfig {
   useUnderlying?: boolean;
   /** Coin-index type of the pool's get_dy: StableSwap "int128" (default), Twocrypto and Tricrypto "uint256". Not for `useUnderlying`. */
   indexAbi?: "int128" | "uint256";
-  /** Hop ratio in the intermediate token, multiplied by that token's resolved USD price (and optional ERC-4626 wrapper rate). */
-  hop?: {
-    viaStablecoinId: string;
-    wrapper?: CurveErc4626WrapperConfig;
-  };
+  /** Hop ratio in the intermediate token, multiplied by that token's resolved USD price. */
+  hop?: { viaStablecoinId: string };
   /** Explicit route metadata for diagnostics and wrapper/chained-hop opt-in */
   routeType?: CurveRouteType;
   /** Maximum allowed dependency depth. Chained hops must opt in with maxHopDepth > 1. */
@@ -236,76 +213,5 @@ export const CURVE_POOL_CONFIGS: CurvePoolConfig[] = [
   // block 26574613: get_dy_underlying(1, 0, 1e6) returned 1.0010031e18 USD1 per USDC.
   priceRoute("usd1-world-liberty-financial", "0xC09e82f81Cb811DB0922dD48206fc2e212322caf", {
     inputIndex: 1, outputIndex: 0, useUnderlying: true,
-  }),
-
-  // ── Guarded D11/D14 challenger routes (verified on-chain 2026-12-25) ──
-
-  // DOLA/sUSDe (factory-stable-ng, ~$15.3M TVL; coins(0)=DOLA 18dp, coins(1)=sUSDe 18dp).
-  // Unwraps sUSDe via pinned ERC-4626 convertToAssets(1e18) -> usde-ethena Curve USDe/USDC.
-  // Pinned 2026-12-25 at Ethereum block 26709351: 1.48M sUSDe + 13.61M DOLA, 50k sell slip -3.0 bps.
-  priceRoute("dola-inverse-finance", "0x744793B5110f6ca9cC7CDfe1CE16677c3Eb192ef", {
-    inputIndex: 1,
-    inputDecimals: 18,
-    hop: {
-      viaStablecoinId: "usde-ethena",
-      wrapper: {
-        kind: "erc4626",
-        vaultAddress: "0x9d39a5de30e57443bff2a8307a4256c8797a3497",
-        expectedUnderlyingAddress: "0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
-        shareDecimals: 18,
-        underlyingDecimals: 18,
-        minAssetsPerShare: 0.5,
-        maxAssetsPerShare: 5,
-        wrapperStablecoinId: "susde-ethena",
-        maxMarketNavDeviationBps: 100,
-      },
-    },
-    routeType: "trusted-wrapper",
-    sellGuard: {
-      minSellDepthQuoteTokens: 200_000,
-      minSellInputBalanceTokens: 200_000,
-      smallQuoteTokens: 100,
-      impactQuoteTokens: 50_000,
-    },
-  }),
-  // reUSD/sDOLA (factory-stable-ng, ~$3.0M TVL; coins(0)=reUSD 18dp, coins(1)=sDOLA 18dp).
-  // Pinned 2026-12-25 at Ethereum block 26709351: 1.13M reUSD + 1.31M sDOLA, 50k sell slip -3.6 bps.
-  priceRoute("sdola-inverse-finance", "0x48d670D189B4b48757992D36897bCa6E3f889040", {
-    inputIndex: 0,
-    inputDecimals: 18,
-    hop: { viaStablecoinId: "reusd-resupply" },
-    routeType: "chained-hop",
-    maxHopDepth: 2,
-    sellGuard: {
-      minSellDepthQuoteTokens: 200_000,
-      minSellInputBalanceTokens: 200_000,
-      smallQuoteTokens: 100,
-      impactQuoteTokens: 50_000,
-    },
-  }),
-  // sUSDai/USDC (Arbitrum factory-stable-ng, ~$1.08M TVL; coins(0)=sUSDai 18dp, coins(1)=USDC 6dp).
-  // Pinned 2026-12-25 at Arbitrum block 536665748: 432.7K USDC + 569.8K sUSDai, 50k sell slip -2.9 bps.
-  priceRoute("susdai-usd-ai", "0xa7CF5543a27BaDC3a74d51EA0A02E84799140E4E", {
-    chain: "arbitrum",
-    routeType: "direct",
-    sellGuard: {
-      minSellDepthQuoteTokens: 100_000,
-      minSellInputBalanceTokens: 100_000,
-      smallQuoteTokens: 100,
-      impactQuoteTokens: 50_000,
-    },
-  }),
-  // USDC/sUSDat (Ethereum Twocrypto-NG, ~$2.01M TVL; coins(0)=USDC 6dp, coins(1)=sUSDat 18dp).
-  // Pinned 2026-12-25 at Ethereum block 26709351: 1.04M USDC + 926.6K sUSDat, uint256 get_dy, 50k sell slip -24.8 bps.
-  priceRoute("susdat-saturn", "0x04710a7B238386Da58EfAd8b65E150e5E17AA522", {
-    inputIndex: 0,
-    indexAbi: "uint256",
-    routeType: "direct",
-    sellGuard: {
-      minSellDepthQuoteTokens: 200_000,
-      minSellInputBalanceTokens: 200_000,
-      smallQuoteTokens: 100,
-      impactQuoteTokens: 50_000,
-    },
   }),
 ];
