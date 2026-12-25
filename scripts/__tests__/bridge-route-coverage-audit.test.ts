@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -73,13 +73,13 @@ describe("refresh-bridge-outsider-reach", () => {
   it("fails closed on verifier error paths", async () => {
     for (const item of cases) {
       const tags: unknown[] = [], { chain } = item;
-      const record = records.find((rec) => rec.control.id === item.controlId)!;
+      const record = records.find((rec) => rec.control.id === item.controlId && rec.reach.routeRef.startsWith(chain))!;
       const calls: Record<string, unknown> = { ...rt.defaultCalls, ...item.calls };
       vi.stubGlobal("fetch", async (_: string, init?: RequestInit) => {
         if (item.throwMessage) throw new Error(item.throwMessage);
         const reply = ({ id, method, params }: { id: number; method: string; params: [{ data?: string }?] }) => {
           const val = method === "eth_getBlockByNumber" ? (tags.push(params[0]), item.blockMissing ? null : rt.block)
-            : method === "eth_getCode" ? "0x6001" : method === "eth_call" ? (calls[(params[0]?.data ?? "").slice(0, 10)] ?? "0x")
+            : method === "eth_getCode" ? "0x6001" : method === "eth_call" ? (calls[params[0]?.data ?? ""] ?? calls[(params[0]?.data ?? "").slice(0, 10)] ?? "0x")
             : ((item.methods ?? {}) as Record<string, unknown>)[method] ?? null;
           return { jsonrpc: "2.0", id, ...(val && typeof val === "object" && "error" in val ? val : { result: val }) };
         };
@@ -90,8 +90,17 @@ describe("refresh-bridge-outsider-reach", () => {
         ...rt, endpointsOverride: { [chain]: [{ label: chain, url: rt.rpcUrl, headers: rt.headers }] },
       }));
       expect(res, item.label).toMatchObject({ status: item.expectedStatus, proposedRecord: null });
+      expect(res.reason).toContain(item.reason ?? "");
       if (item.blockMissing) expect(tags).toEqual(["finalized"]);
       if (item.throwMessage) expect(res.reason).not.toMatch(/secret-999|hdr-999|user:pass/);
+    }
+  });
+
+  it("honors default receive-library timeouts on Solana", () => {
+    for (const { custom, fallback, floor, review } of fixture.solanaReceiveLibraries) {
+      const got = reach.resolveSolanaReceiveLibrary(custom === null ? null : Buffer.from(custom, "hex"), Buffer.from(fallback, "hex"), floor);
+      expect(got.review ?? "").toContain(review);
+      expect(got.review === null).toBe(review === "");
     }
   });
 
@@ -104,6 +113,12 @@ describe("refresh-bridge-outsider-reach", () => {
       const upd = (rec: (typeof records)[number], block?: number) =>
         ({ status: block ? "verified" : "drift-exceeds-tolerance", proposedRecord: block ? { ...rec.reach, observedBlock: block } : null }) as reach.VerificationResult;
       expect(() => apply([a!, b!], [upd(a!, 26800000), upd(b!, -1)])).toThrow();
+      let n = 0;
+      expect(() => apply([a!, b!], [upd(a!, 26800000), upd(b!, 26800000)], (from, to) => {
+        if (++n === 2) throw new Error("EIO");
+        renameSync(from, to);
+      })).toThrow("EIO");
+      expect([readdirSync(dir), n]).toEqual([["a.json", "b.json"], 3]);
       expect([apply([a!], [upd(a!)]).size, readFileSync(file, "utf8") === raw, apply([a!], [upd(a!, 26800000)]).size]).toEqual([0, true, 1]);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });

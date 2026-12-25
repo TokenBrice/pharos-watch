@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parseEnv } from "node:util";
 import {
@@ -65,6 +65,8 @@ const RISK_REVIEW_DIR = resolve("shared/data/stablecoins/domains/risk-review");
 const DAY_SEC = 86_400;
 const MAX_PIN_AGE_SEC = 2 * 3_600;
 const MAX_PIN_FUTURE_SKEW_SEC = 300;
+/** One Solana verification reads several accounts; wider slot spreads (~2 min) are not one coherent observation. */
+const MAX_SOLANA_READ_SLOT_SPREAD = 300;
 const LAYERZERO_METADATA_URL = "https://metadata.layerzero-api.com/v1/metadata";
 const SOLANA_SYSTEM_PROGRAM = "11111111111111111111111111111111";
 const SOLANA_BPF_UPGRADEABLE_LOADER = "BPFLoaderUpgradeab1e11111111111111111111111";
@@ -174,6 +176,9 @@ const LZ_OFT_ADAPTER_ABI = parseAbi([
 const LZ_ENDPOINT_ABI = parseAbi([
   "function getReceiveLibrary(address _receiver, uint32 _srcEid) view returns (address lib, bool isDefault)",
   "function getConfig(address _oapp, address _lib, uint32 _eid, uint32 _configType) view returns (bytes config)",
+  "function receiveLibraryTimeout(address _receiver, uint32 _srcEid) view returns (address lib, uint256 expiry)",
+  "function defaultReceiveLibraryTimeout(uint32 _srcEid) view returns (address lib, uint256 expiry)",
+  "function isValidReceiveLibrary(address _receiver, uint32 _srcEid, address _actualReceiveLib) view returns (bool)",
 ]);
 
 const PAXOS_PATH_ABI = parseAbi([
@@ -232,7 +237,10 @@ export interface ChainBlockPin {
   readonly blockHash: string | null;
   readonly timestamp: string;
   readonly blockTag: string;
+  /** Every provider that served a read behind this pin, joined with "+". */
   readonly provider: string;
+  /** Solana only: highest context slot read; `blockNumber` is the lowest. */
+  readonly maxContextSlot?: number;
 }
 
 export type VerificationStatus =
@@ -847,11 +855,14 @@ export function decodeSolanaUlnReceiveConfig(raw: Buffer): {
   };
 }
 
-export function decodeSolanaReceiveLibraryConfig(raw: Buffer): {
+interface SolanaReceiveLibraryConfig {
   readonly messageLib: string;
-  readonly hasTimeout: boolean;
-} {
+  readonly timeout: { readonly messageLib: string; readonly expirySlot: bigint } | null;
+}
+
+export function decodeSolanaReceiveLibraryConfig(raw: Buffer): SolanaReceiveLibraryConfig {
   // Anchor layout: 8-byte discriminator + 32-byte message_lib Pubkey + 1-byte Option<ReceiveLibraryTimeout> tag
+  // + (when set) 32-byte timeout message_lib Pubkey + u64 expiry slot
   if (raw.length < 41) {
     throw new Error(`ReceiveLibraryConfig account too short (${raw.length} bytes)`);
   }
@@ -860,7 +871,41 @@ export function decodeSolanaReceiveLibraryConfig(raw: Buffer): {
   if (timeoutTag !== 0 && timeoutTag !== 1) {
     throw new Error(`ReceiveLibraryConfig invalid Option tag ${timeoutTag}`);
   }
-  return { messageLib, hasTimeout: timeoutTag === 1 };
+  if (timeoutTag === 0) return { messageLib, timeout: null };
+  if (raw.length < 81) {
+    throw new Error(`ReceiveLibraryConfig timeout truncated (${raw.length} bytes)`);
+  }
+  return {
+    messageLib,
+    timeout: { messageLib: base58Encode(raw.subarray(41, 73)), expirySlot: raw.readBigUInt64LE(73) },
+  };
+}
+
+/**
+ * Resolves the library Endpoint V2 accepts for one peer, and why a second one
+ * may also be accepted. The default config's timeout applies whenever the OApp
+ * inherits the default library. A live grace-period library is harmless only
+ * when it is ULN302 itself, whose ReceiveConfig the caller checks.
+ */
+export function resolveSolanaReceiveLibrary(
+  customRaw: Buffer | null,
+  defaultRaw: Buffer | null,
+  floorSlot: number,
+): { readonly library: string | null; readonly review: string | null } {
+  try {
+    const custom = customRaw ? decodeSolanaReceiveLibraryConfig(customRaw) : null;
+    const inherits = !custom || custom.messageLib === SOLANA_SYSTEM_PROGRAM;
+    const fallback = inherits && defaultRaw ? decodeSolanaReceiveLibraryConfig(defaultRaw) : null;
+    const library = inherits ? fallback?.messageLib ?? null : custom.messageLib;
+    for (const timeout of [custom?.timeout, fallback?.timeout]) {
+      if (timeout && timeout.expirySlot > BigInt(floorSlot) && timeout.messageLib !== SOLANA_LZ_RECEIVE_ULN_302_MESSAGE_LIB) {
+        return { library, review: `receive-library timeout still accepts ${timeout.messageLib} until slot ${timeout.expirySlot}` };
+      }
+    }
+    return { library, review: null };
+  } catch (error) {
+    return { library: null, review: `unreadable receive-library config (${error instanceof Error ? error.message : String(error)})` };
+  }
 }
 
 export function decodeSolanaOftStoreTokenMint(raw: Buffer): string {
@@ -1277,6 +1322,11 @@ class EvmPinnedChainClient {
   }
 }
 
+interface SolanaSlotRead {
+  readonly slot: number;
+  readonly provider: string;
+}
+
 class SolanaPinnedChainClient {
   readonly endpoints: readonly ProviderEndpoint[];
   readonly secrets: readonly string[];
@@ -1365,11 +1415,37 @@ class SolanaPinnedChainClient {
     return raw.result as T;
   }
 
-  async rpc<T = unknown>(method: string, params: unknown[]): Promise<T> {
+  /**
+   * Account reads at or above the pinned finalized slot. `minContextSlot` asks
+   * the node to refuse older state; the returned context slot is checked too,
+   * because a provider may ignore the parameter. All requests of one read come
+   * from one provider, and a lagging provider falls through to the next.
+   */
+  private async readAccounts<V>(
+    method: "getAccountInfo" | "getMultipleAccounts",
+    targets: readonly (string | readonly string[])[],
+    encoding: "base64" | "jsonParsed",
+    assertValue: (value: V, target: string | readonly string[]) => void = () => undefined,
+  ): Promise<{ reads: SolanaSlotRead[]; values: V[] }> {
+    const { blockNumber: minContextSlot } = await this.initializePin();
     const errors: string[] = [];
     for (const endpoint of this.endpoints) {
       try {
-        return await this.singleRpc<T>(endpoint, method, params);
+        const reads: SolanaSlotRead[] = [];
+        const values: V[] = [];
+        for (const target of targets) {
+          const res = await this.singleRpc<{ context?: { slot?: number }; value: V } | null>(
+            endpoint, method, [target, { encoding, commitment: "finalized", minContextSlot }],
+          );
+          const slot = res?.context?.slot;
+          if (!res || !Number.isSafeInteger(slot) || slot! < minContextSlot) {
+            throw new Error(`${method} context slot ${String(slot)} is below the finalized floor ${minContextSlot}`);
+          }
+          assertValue(res.value, target);
+          reads.push({ slot: slot!, provider: endpoint.label });
+          values.push(res.value);
+        }
+        return { reads, values };
       } catch (error) {
         errors.push(`${endpoint.label}: ${error instanceof Error ? error.message : String(error)}`);
       }
@@ -1380,38 +1456,58 @@ class SolanaPinnedChainClient {
   }
 
   async getAccountInfo(pubkey: string, encoding: "base64" | "jsonParsed"): Promise<{
-    slot: number;
+    reads: SolanaSlotRead[];
     value: { executable: boolean; owner: string; data: unknown } | null;
   }> {
-    const res = await this.rpc<{
-      context: { slot: number };
-      value: { executable: boolean; owner: string; data: unknown } | null;
-    }>("getAccountInfo", [pubkey, { encoding, commitment: "finalized" }]);
-    return { slot: res.context.slot, value: res.value };
+    const { reads, values } = await this.readAccounts<{ executable: boolean; owner: string; data: unknown } | null>(
+      "getAccountInfo", [pubkey], encoding,
+    );
+    return { reads, value: values[0]! };
   }
 
   async getMultipleAccountsBase64(pubkeys: readonly string[]): Promise<{
-    slot: number;
+    reads: SolanaSlotRead[];
     accounts: Array<Buffer | null>;
   }> {
     const CHUNK = 90;
-    const accounts: Array<Buffer | null> = [];
-    let latestSlot = 0;
-    for (let start = 0; start < pubkeys.length; start += CHUNK) {
-      const slice = pubkeys.slice(start, start + CHUNK);
-      const res = await this.rpc<{
-        context: { slot: number };
-        value: Array<{ data: [string, string] } | null>;
-      }>("getMultipleAccounts", [slice, { encoding: "base64", commitment: "finalized" }]);
-      if (!Array.isArray(res.value) || res.value.length !== slice.length) {
-        throw new Error(`Incomplete Solana getMultipleAccounts response (${res.value?.length ?? 0}/${slice.length})`);
-      }
-      latestSlot = Math.max(latestSlot, res.context.slot);
-      for (const acc of res.value) {
-        accounts.push(acc?.data?.[0] ? Buffer.from(acc.data[0], "base64") : null);
-      }
+    const chunks: string[][] = [];
+    for (let start = 0; start < pubkeys.length; start += CHUNK) chunks.push(pubkeys.slice(start, start + CHUNK));
+    const { reads, values } = await this.readAccounts<Array<{ data: [string, string] } | null>>(
+      "getMultipleAccounts", chunks, "base64",
+      (value, chunk) => {
+        if (!Array.isArray(value) || value.length !== chunk.length) {
+          throw new Error(`Incomplete Solana getMultipleAccounts response (${value?.length ?? 0}/${chunk.length})`);
+        }
+      },
+    );
+    return {
+      reads,
+      accounts: values.flat().map((acc) => (acc?.data?.[0] ? Buffer.from(acc.data[0], "base64") : null)),
+    };
+  }
+
+  /**
+   * Pin that describes what was actually read: the lowest context slot, the
+   * highest one, and every provider that answered. Claiming the highest slot
+   * would overstate the freshness of the older reads.
+   */
+  async pinForReads(reads: readonly SolanaSlotRead[]): Promise<ChainBlockPin> {
+    const floor = await this.initializePin();
+    const slots = reads.map((read) => read.slot);
+    const blockNumber = Math.min(...slots);
+    const maxContextSlot = Math.max(...slots);
+    if (maxContextSlot - blockNumber > MAX_SOLANA_READ_SLOT_SPREAD) {
+      throw new Error(`Inconsistent Solana reads: context slots span ${blockNumber}-${maxContextSlot}`);
     }
-    return { slot: latestSlot, accounts };
+    const pin: ChainBlockPin = {
+      ...floor,
+      blockNumber,
+      maxContextSlot,
+      timestamp: blockNumber === floor.blockNumber ? floor.timestamp : await this.resolveVerifiedBlockTime(blockNumber),
+      provider: [...new Set(reads.map((read) => read.provider))].join("+"),
+    };
+    validatePinFreshness(pin, this.nowMs);
+    return pin;
   }
 }
 
@@ -1551,6 +1647,8 @@ interface LzVerificationOutcome {
   readonly activePeers: readonly LzPeerVerificationDetail[];
   readonly verifiedPaxosDvn: string;
   readonly failedPeers: readonly string[];
+  /** Peers whose receive-library timeout is unreadable or admits an unproven library. */
+  readonly reviewPeers: readonly string[];
 }
 
 interface PathEvmBaseOutcome {
@@ -1625,7 +1723,9 @@ function checkPinMonotonicity(record: DiscoveredReachRecord, pin: ChainBlockPin)
 
 function pinHeaderText(pin: ChainBlockPin): string {
   return pin.protocol === "solana"
-    ? `Automated finalized-slot read via ${pin.provider} at solana slot ${pin.blockNumber}`
+    ? `Automated finalized-slot read via ${pin.provider} at solana slot ${pin.blockNumber}${
+        pin.maxContextSlot && pin.maxContextSlot !== pin.blockNumber ? ` (account context slots through ${pin.maxContextSlot})` : ""
+      }`
     : `Automated ${pin.blockTag}-block read via ${pin.provider} at ${pin.chain} block ${pin.blockNumber} (${pin.blockHash})`;
 }
 
@@ -2320,12 +2420,10 @@ async function verifyLayerZeroEvmAdapter(
     const dvnNameMap = metadata.dvnNamesByChain?.[chain] ?? {};
     const activePeers: LzPeerVerificationDetail[] = [];
     const failedPeers: string[] = [];
-    for (const peer of activeRawPeers) {
-      const [recvLib] = await client.callContract<readonly [Address, boolean]>(
-        endpoint, LZ_ENDPOINT_ABI, "getReceiveLibrary", [adapterAddress, peer.eid],
-      );
+    const reviewPeers: string[] = [];
+    const readUln = async (library: Address, eid: number): Promise<{ requiredLower: string[]; problem: string | null }> => {
       const cfgBytes = await client.callContract<Hex>(
-        endpoint, LZ_ENDPOINT_ABI, "getConfig", [adapterAddress, recvLib, peer.eid, 2],
+        endpoint, LZ_ENDPOINT_ABI, "getConfig", [adapterAddress, library, eid, 2],
       );
       const [uln] = decodeAbiParameters(
         [{
@@ -2342,20 +2440,50 @@ async function verifyLayerZeroEvmAdapter(
         cfgBytes,
       );
       const requiredLower = uln.requiredDVNs.map((addr) => addr.toLowerCase());
-      const requiredNames = requiredLower.map((addr) => dvnNameMap[addr] ?? addr).sort();
+      const problem = uln.optionalDVNThreshold !== 0
+        ? `optionalDVNThreshold=${uln.optionalDVNThreshold}`
+        : uln.requiredDVNCount !== requiredLower.length || requiredLower.length === 0
+          ? `requiredDVNCount=${uln.requiredDVNCount} mismatch`
+          : !requiredLower.includes(expectedPaxosDvn.toLowerCase())
+            ? `missing Paxos DVN ${expectedPaxosDvn}`
+            : null;
+      return { requiredLower, problem };
+    };
+    for (const peer of activeRawPeers) {
+      const peerLabel = `${peer.chainKey}(${peer.eid})`;
+      const [recvLib, isDefault] = await client.callContract<readonly [Address, boolean]>(
+        endpoint, LZ_ENDPOINT_ABI, "getReceiveLibrary", [adapterAddress, peer.eid],
+      );
+      const { requiredLower, problem } = await readUln(recvLib, peer.eid);
       activePeers.push({
         eid: peer.eid,
         chainKey: peer.chainKey,
         requiredDvns: requiredLower,
-        requiredDvnNames: requiredNames,
+        requiredDvnNames: requiredLower.map((addr) => dvnNameMap[addr] ?? addr).sort(),
         receiveLibrary: recvLib.toLowerCase(),
       });
-      if (uln.optionalDVNThreshold !== 0) {
-        failedPeers.push(`${peer.chainKey}(${peer.eid}): optionalDVNThreshold=${uln.optionalDVNThreshold}`);
-      } else if (uln.requiredDVNCount !== requiredLower.length || requiredLower.length === 0) {
-        failedPeers.push(`${peer.chainKey}(${peer.eid}): requiredDVNCount=${uln.requiredDVNCount} mismatch`);
-      } else if (!requiredLower.includes(expectedPaxosDvn.toLowerCase())) {
-        failedPeers.push(`${peer.chainKey}(${peer.eid}): missing Paxos DVN ${expectedPaxosDvn}`);
+      if (problem) failedPeers.push(`${peerLabel}: ${problem}`);
+
+      // Endpoint V2 also accepts a replaced library until its timeout expires.
+      // The endpoint decides liveness itself: expiry is compared with
+      // block.number, which is not the pinned block number on every L2.
+      try {
+        const [timeoutLib, expiry] = await client.callContract<readonly [Address, bigint]>(
+          endpoint,
+          LZ_ENDPOINT_ABI,
+          isDefault ? "defaultReceiveLibraryTimeout" : "receiveLibraryTimeout",
+          isDefault ? [peer.eid] : [adapterAddress, peer.eid],
+        );
+        if (expiry === 0n || timeoutLib.toLowerCase() === recvLib.toLowerCase()) continue;
+        const accepted = await client.callContract<boolean>(
+          endpoint, LZ_ENDPOINT_ABI, "isValidReceiveLibrary", [adapterAddress, peer.eid, timeoutLib],
+        );
+        const fallbackProblem = accepted ? (await readUln(timeoutLib, peer.eid)).problem : null;
+        if (fallbackProblem) {
+          reviewPeers.push(`${peerLabel}: receive-library timeout still accepts ${timeoutLib} (expiry ${expiry}): ${fallbackProblem}`);
+        }
+      } catch (error) {
+        reviewPeers.push(`${peerLabel}: unreadable receive-library timeout (${error instanceof Error ? error.message : String(error)})`);
       }
     }
 
@@ -2367,6 +2495,7 @@ async function verifyLayerZeroEvmAdapter(
       activePeers,
       verifiedPaxosDvn: expectedPaxosDvn,
       failedPeers,
+      reviewPeers,
     };
   })();
 
@@ -2411,7 +2540,7 @@ async function verifyLayerZeroSolanaOftStore(
       eidBuf.writeUInt32BE(eid);
       return findSolanaPda([Buffer.from("Peer"), oftStoreBytes, eidBuf], SOLANA_PAXOS_OFT_PROGRAM);
     });
-    const { slot: peerSlot, accounts: peerAccounts } = await client.getMultipleAccountsBase64(peerPdas);
+    const { reads: peerReads, accounts: peerAccounts } = await client.getMultipleAccountsBase64(peerPdas);
     const activeRawPeers: Array<{ eid: number; chainKey: string }> = [];
     for (let i = 0; i < metadata.mainnetEids.length; i += 1) {
       const raw = peerAccounts[i];
@@ -2454,32 +2583,19 @@ async function verifyLayerZeroSolanaOftStore(
     const dvnNameMap = metadata.dvnNamesByChain?.solana ?? {};
     const activePeers: LzPeerVerificationDetail[] = [];
     const failedPeers: string[] = [];
+    const reviewPeers: string[] = [];
 
     for (let i = 0; i < activeRawPeers.length; i += 1) {
       const peer = activeRawPeers[i]!;
-      const libRaw = libRes.accounts[i];
-      const defaultLibRaw = defaultLibRes.accounts[i];
-      let effectiveLib: string | null = null;
-      let hasTimeout = false;
-
-      if (libRaw) {
-        const decodedLib = decodeSolanaReceiveLibraryConfig(libRaw);
-        hasTimeout = decodedLib.hasTimeout;
-        if (decodedLib.messageLib !== SOLANA_SYSTEM_PROGRAM) {
-          effectiveLib = decodedLib.messageLib;
-        }
-      }
-      if (!effectiveLib && defaultLibRaw) {
-        const decodedDefault = decodeSolanaReceiveLibraryConfig(defaultLibRaw);
-        effectiveLib = decodedDefault.messageLib;
-      }
-
-      if (!effectiveLib) {
-        failedPeers.push(`${peer.chainKey}(${peer.eid}): missing Solana ReceiveLibraryConfig and DefaultReceiveLibraryConfig`);
+      const { library: effectiveLib, review } = resolveSolanaReceiveLibrary(
+        libRes.accounts[i] ?? null, defaultLibRes.accounts[i] ?? null, pin.blockNumber,
+      );
+      if (review) {
+        reviewPeers.push(`${peer.chainKey}(${peer.eid}): ${review}`);
         continue;
       }
-      if (hasTimeout) {
-        failedPeers.push(`${peer.chainKey}(${peer.eid}): active ReceiveLibraryTimeout fallback present`);
+      if (!effectiveLib) {
+        failedPeers.push(`${peer.chainKey}(${peer.eid}): missing Solana ReceiveLibraryConfig and DefaultReceiveLibraryConfig`);
         continue;
       }
       if (effectiveLib !== SOLANA_LZ_RECEIVE_ULN_302_MESSAGE_LIB) {
@@ -2512,13 +2628,9 @@ async function verifyLayerZeroSolanaOftStore(
       }
     }
 
-    const observedSlot = Math.max(pin.blockNumber, storeAcc.slot, peerSlot, libRes.slot, defaultLibRes.slot, cfgRes.slot);
-    let finalPin = pin;
-    if (observedSlot > pin.blockNumber) {
-      const slotTimestamp = await client.resolveVerifiedBlockTime(observedSlot);
-      finalPin = { ...pin, blockNumber: observedSlot, timestamp: slotTimestamp };
-      validatePinFreshness(finalPin, rt.nowMs);
-    }
+    const finalPin = await client.pinForReads([
+      ...storeAcc.reads, ...peerReads, ...libRes.reads, ...defaultLibRes.reads, ...cfgRes.reads,
+    ]);
     return {
       pin: finalPin,
       tokenAddress: tokenMint,
@@ -2527,6 +2639,7 @@ async function verifyLayerZeroSolanaOftStore(
       activePeers,
       verifiedPaxosDvn: expectedPaxosDvn,
       failedPeers,
+      reviewPeers,
     };
   })();
 
@@ -2594,7 +2707,6 @@ async function verifyPathSolanaProgramDiagnostics(
 
   const task = (async (): Promise<PathSolanaOutcome> => {
     const client = await getSolanaClient(rt);
-    const pin = await client.initializePin();
     const acc = await client.getAccountInfo(programId, "jsonParsed");
     if (!acc.value) {
       throw new Error(`Solana PATH program ${programId} not found`);
@@ -2602,21 +2714,15 @@ async function verifyPathSolanaProgramDiagnostics(
     const parsedData = acc.value.data as { parsed?: { info?: { programData?: string } } } | null;
     const programData = parsedData?.parsed?.info?.programData ?? null;
     let upgradeAuthority: string | null = null;
-    let observedSlot = Math.max(pin.blockNumber, acc.slot);
+    const reads = [...acc.reads];
     if (programData) {
       const pdAcc = await client.getAccountInfo(programData, "jsonParsed");
-      observedSlot = Math.max(observedSlot, pdAcc.slot);
+      reads.push(...pdAcc.reads);
       const pdParsed = pdAcc.value?.data as { parsed?: { info?: { authority?: string | null } } } | null;
       upgradeAuthority = pdParsed?.parsed?.info?.authority ?? null;
     }
-    let finalPin = pin;
-    if (observedSlot > pin.blockNumber) {
-      const slotTimestamp = await client.resolveVerifiedBlockTime(observedSlot);
-      finalPin = { ...pin, blockNumber: observedSlot, timestamp: slotTimestamp };
-      validatePinFreshness(finalPin, rt.nowMs);
-    }
     return {
-      pin: finalPin,
+      pin: await client.pinForReads(reads),
       executable: acc.value.executable,
       owner: acc.value.owner,
       programData,
@@ -2794,6 +2900,7 @@ async function verifyIssuerSignatureRecord(
           activePeers: outcome.activePeers.map((peer) => `${peer.chainKey}(${peer.eid})`),
           requiredDvns: uniqueDvnNames,
           failedPeers: outcome.failedPeers,
+          reviewPeers: outcome.reviewPeers,
         };
         if (outcome.tokenAddress.toLowerCase() !== tokenAddress.toLowerCase()) {
           return makeFailure(record, family, chain, adapterAddress, outcome.pin, "invariant-violation",
@@ -2807,6 +2914,10 @@ async function verifyIssuerSignatureRecord(
         if (outcome.failedPeers.length > 0) {
           return makeFailure(record, family, chain, adapterAddress, outcome.pin, "invariant-violation",
             `Paxos DVN verification failed on peers: ${outcome.failedPeers.join("; ")}`, details, rt.secrets);
+        }
+        if (outcome.reviewPeers.length > 0) {
+          return makeFailure(record, family, chain, adapterAddress, outcome.pin, "needs-manual-review",
+            `Receive-library fallback not proven on peers: ${outcome.reviewPeers.join("; ")}`, details, rt.secrets);
         }
         const driftErr = compareLayerZeroPeersAndDvns(record, outcome);
         if (driftErr) {
@@ -2846,11 +2957,16 @@ async function verifyIssuerSignatureRecord(
           activePeers: outcome.activePeers.map((peer) => `${peer.chainKey}(${peer.eid})`),
           requiredDvns: uniqueDvnNames,
           failedPeers: outcome.failedPeers,
+          reviewPeers: outcome.reviewPeers,
         };
         if (outcome.tokenAddress !== tokenAddress) {
           return makeFailure(record, family, chain, oftStore, outcome.pin, "invariant-violation",
             `Solana OFT store ${oftStore} tokenMint = ${outcome.tokenAddress} does not match routeRef ${tokenAddress}`,
             details, rt.secrets);
+        }
+        if (outcome.reviewPeers.length > 0 && outcome.failedPeers.length === 0) {
+          return makeFailure(record, family, chain, oftStore, outcome.pin, "needs-manual-review",
+            `Receive-library fallback not proven on peers: ${outcome.reviewPeers.join("; ")}`, details, rt.secrets);
         }
         if (outcome.activePeers.length === 0) {
           return makeFailure(record, family, chain, oftStore, outcome.pin, "invariant-violation",
@@ -2981,6 +3097,7 @@ function detectJsonStyle(source: string): {
 export function applyVerifiedUpdatesToRiskReviewFiles(
   records: readonly DiscoveredReachRecord[],
   results: readonly VerificationResult[],
+  rename: typeof renameSync = renameSync,
 ): Set<string> {
   const byFile = new Map<string, Array<{ record: DiscoveredReachRecord; proposed: OutsiderReachRecord }>>();
   for (let i = 0; i < records.length; i += 1) {
@@ -3029,11 +3146,43 @@ export function applyVerifiedUpdatesToRiskReviewFiles(
     });
   }
 
-  // Phase 2: commit all validated files to disk.
+  // Phase 2: stage every file beside its target, then swap them in by rename.
+  // Any failure restores the files already swapped, so a batch lands whole or not at all.
   const writtenKeys = new Set<string>();
-  for (const entry of pendingWrites) {
-    writeFileSync(entry.filePath, entry.serialized);
-    for (const key of entry.keys) writtenKeys.add(key);
+  const staged = pendingWrites.map((entry) => ({
+    ...entry,
+    tmpPath: `${entry.filePath}.${process.pid}.tmp`,
+    backupPath: `${entry.filePath}.${process.pid}.bak`,
+  }));
+  const swapped: typeof staged = [];
+  const unrestored = new Set<string>();
+  try {
+    for (const entry of staged) {
+      writeFileSync(entry.tmpPath, entry.serialized, { mode: statSync(entry.filePath).mode });
+      copyFileSync(entry.filePath, entry.backupPath);
+    }
+    for (const entry of staged) {
+      rename(entry.tmpPath, entry.filePath);
+      swapped.push(entry);
+      for (const key of entry.keys) writtenKeys.add(key);
+    }
+  } catch (error) {
+    for (const entry of swapped.reverse()) {
+      try {
+        rename(entry.backupPath, entry.filePath);
+      } catch {
+        unrestored.add(entry.backupPath);
+      }
+    }
+    if (unrestored.size > 0) {
+      throw new Error(`Batch write failed and rollback is incomplete; restore from ${[...unrestored].join(", ")}`, { cause: error });
+    }
+    throw error;
+  } finally {
+    for (const entry of staged) {
+      rmSync(entry.tmpPath, { force: true });
+      if (!unrestored.has(entry.backupPath)) rmSync(entry.backupPath, { force: true });
+    }
   }
   return writtenKeys;
 }
