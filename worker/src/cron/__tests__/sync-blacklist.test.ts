@@ -683,12 +683,13 @@ describe("syncBlacklist", () => {
       vi.setSystemTime(new Date("2025-06-15T12:00:00Z"));
       const debtDb = makeDb([], [{ match: "FROM cache AS debt", rows: [], throwError: new Error("D1_ERROR: internal error; reference = overloaded") }]);
       vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValueOnce(completeEtherscanLogs([makeEvmLog()]));
+      const nowSec = Math.floor(Date.now() / 1000);
       const debtPending = runSync({ db: debtDb });
       await vi.runAllTimersAsync();
       const debt = await debtPending;
       expect([debt.result.status, debt.result.itemCount]).toEqual(["degraded", 1]);
       expect(debt.meta.reasons).toContain("blacklist-current-balance-debt-repair-failed");
-      expect(debt.meta).toMatchObject({ reason: "blacklist-current-balance-debt-repair-failed", currentBalanceDebtOutcome: "failed", currentBalanceDebtReason: "repair-threw", configsAttempted: CONTRACT_CONFIGS.length, configsSucceeded: CONTRACT_CONFIGS.length, rowsWritten: 1, outputPublishedAt: Math.floor(Date.now() / 1000) }); // Three D1 retry waits can cross a second.
+      expect(debt.meta).toMatchObject({ reason: "blacklist-current-balance-debt-repair-failed", currentBalanceDebtOutcome: "failed", currentBalanceDebtReason: "repair-threw", configsAttempted: CONTRACT_CONFIGS.length, configsSucceeded: CONTRACT_CONFIGS.length, rowsWritten: 1, outputPublishedAt: nowSec });
 
       const multiDb = makeDb([], [{ match: "blacklist-summary-snapshot-write", rows: [], throwError: new Error("snapshot write failed") }]);
       vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockRejectedValueOnce(new TypeError("explorer down"));
