@@ -346,11 +346,14 @@ describe("pinned native yield", () => {
     const late = { ...market, deltas: [{ ...market.deltas[0], timestamp: "2026-12-18T17:48:18.000" }] };
     for (const [rows, error] of [
       [{ market: { ...market, last_indexed_block: pin - 1 } }, "invalid-response"], [{ market: { deltas: [] } }, "invalid-response"],
-      [{ market: late }, "unconfirmed-row"], [{ flags: flags(false) }, "invalid-response"],
+      [{ market: late }, "unconfirmed-row"], [{ flags: flags(false) }, "unsupported-market"],
     ] as const) {
+      fetch.mockClear();
       serve(rows);
       await expect(run()).rejects.toThrow(error);
     }
+    // A disabled market is not asked again at the next host, which may still show it enabled.
+    expect(fetch).toHaveBeenCalledTimes(4);
   });
 
   it("fails over per XPR read and throws once both hosts fail", async () => {

@@ -85,7 +85,7 @@ const quantity = z.object({
 const market = z.object({
   underlying_symbol: xmd,
   share_symbol: z.object({ sym: z.literal("6,LXMD"), contract: z.literal("shares.loan") }),
-  stable_loans_enabled: z.literal(false),
+  stable_loans_enabled: z.boolean(),
   total_stable_borrows: quantity,
   total_variable_borrows: quantity,
   total_reserves: quantity,
@@ -136,16 +136,18 @@ export async function fetchMetalXSource(
       amount: z.number().positive(), symbol: z.literal("XMD"),
     })),
     xprRow(info, signal, "lending.loan", "markets.enbl", "4476248", z.object({
-      underlying_symbol: xmd, mint_enabled: z.literal(true), redeem_enabled: z.literal(true),
+      underlying_symbol: xmd, mint_enabled: z.boolean(), redeem_enabled: z.boolean(),
     })),
   ] as const;
   // Settle all three before a failure returns, so no read outlives this source's connection budget.
   await Promise.allSettled(reads);
-  const [row, cash] = await Promise.all(reads);
+  const [row, cash, { data: flags }] = await Promise.all(reads);
   const m = row.data;
   const sourceObservedAt = Math.floor(m.variable_accrual_time / 1000);
   requireFresh(sourceObservedAt, startSec);
-  if (m.variable_accrual_time > row.timestamp || m.total_stable_borrows.quantity !== 0n) {
+  // A disabled market is an answer: it must not send the read to the next host.
+  if (!flags.mint_enabled || !flags.redeem_enabled || m.stable_loans_enabled ||
+      m.variable_accrual_time > row.timestamp || m.total_stable_borrows.quantity !== 0n) {
     throw new Error("xmd:unsupported-market");
   }
   const units = Math.round(cash.data.amount * 1e6);
