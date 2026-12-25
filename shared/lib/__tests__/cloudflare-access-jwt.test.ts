@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { _resetJwksCache, normalizeTeamDomain, verifyAccessJwt, verifyAccessJwtClaims } from "../cloudflare-access-jwt";
+import { _resetJwksCache, normalizeTeamDomain, verifyAccessJwtClaims } from "../cloudflare-access-jwt";
 
 const TEAM_DOMAIN = "pharos-test";
 const AUDIENCE = "admin-audience";
@@ -65,23 +65,7 @@ afterAll(() => {
   vi.restoreAllMocks();
 });
 
-describe("verifyAccessJwt", () => {
-  it("accepts a correctly signed Access token", async () => {
-    const token = await signToken(validClaims());
-
-    await expect(verifyAccessJwt({ token, aud: AUDIENCE, teamDomain: TEAM_DOMAIN })).resolves.toBe(true);
-  });
-
-  it.each([
-    ["expired", { exp: NOW_SECONDS }],
-    ["for another audience", { aud: "other-audience" }],
-    ["from another issuer", { iss: "https://other.cloudflareaccess.com" }],
-  ])("rejects a correctly signed token that is %s", async (_label, overrides) => {
-    const token = await signToken(validClaims(overrides));
-
-    await expect(verifyAccessJwt({ token, aud: AUDIENCE, teamDomain: TEAM_DOMAIN })).resolves.toBe(false);
-  });
-
+describe("verifyAccessJwtClaims", () => {
   it("returns normalized identity claims for user and service tokens, and null when unverified", async () => {
     const claims = async (overrides: Record<string, unknown>) =>
       verifyAccessJwtClaims({ token: await signToken(validClaims(overrides)), aud: AUDIENCE, teamDomain: TEAM_DOMAIN });
