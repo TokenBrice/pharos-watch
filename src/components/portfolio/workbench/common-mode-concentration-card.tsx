@@ -6,7 +6,7 @@ import { Building2, Network, Radio, ShieldAlert } from "lucide-react";
 import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatUsd } from "@/app/portfolio/model";
+import { formatUsd } from "@/lib/portfolio-workbench/format";
 import { REGULATORY_PERIMETER_LABELS } from "@/lib/entities/labels";
 import type { PortfolioEntityConcentrationSummary } from "@/lib/portfolio-workbench/entity-exposure";
 
@@ -117,7 +117,7 @@ export function CommonModeConcentrationCard({
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
                           href={`/entities/${row.entityId}/`}
-                          className="pharos-focus-ring rounded-sm text-sm font-semibold text-foreground hover:text-brand-accent-text hover:underline"
+                          className="pharos-focus-ring inline-flex min-h-11 items-center rounded-sm text-sm font-semibold text-foreground hover:text-brand-accent-text hover:underline sm:min-h-0"
                         >
                           {row.displayName}
                         </Link>
@@ -219,13 +219,13 @@ export function CommonModeConcentrationCard({
                     </div>
                     <p className="text-2xs text-muted-foreground">{group.ringFencingNote}</p>
                     <div className="flex flex-wrap gap-1.5">
-                      {group.memberEntityIds.map((entityId, idx) => (
+                      {group.members.map((member) => (
                         <Link
-                          key={entityId}
-                          href={`/entities/${entityId}/`}
-                          className="pharos-focus-ring rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-2xs font-medium text-foreground hover:bg-accent"
+                          key={member.id}
+                          href={`/entities/${member.id}/`}
+                          className="pharos-focus-ring inline-flex min-h-11 items-center rounded-full border border-border/60 bg-muted/40 px-2.5 py-0.5 text-2xs font-medium text-foreground hover:bg-accent sm:min-h-0 sm:px-2"
                         >
-                          {group.memberDisplayNames[idx] ?? entityId}
+                          {member.displayName}
                         </Link>
                       ))}
                     </div>
@@ -316,7 +316,7 @@ export function CommonModeConcentrationCard({
                     <div className="min-w-0">
                       <Link
                         href={`/entities/${rail.entityId}/`}
-                        className="pharos-focus-ring rounded-sm font-medium text-foreground hover:text-brand-accent-text hover:underline"
+                        className="pharos-focus-ring inline-flex min-h-11 items-center rounded-sm font-medium text-foreground hover:text-brand-accent-text hover:underline sm:min-h-0"
                       >
                         {rail.displayName}
                       </Link>

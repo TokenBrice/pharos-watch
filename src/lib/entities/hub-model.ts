@@ -34,7 +34,6 @@ import type {
 import {
   ENTITY_KIND_LABELS,
   ENTITY_ROLE_LABELS,
-  EXPOSURE_LAYER_LABELS,
   LOAN_COLLATERAL_CLASS_LABELS,
   LOAN_COLLATERAL_EXPOSURE_KIND_LABELS,
   LOAN_COLLATERAL_MEASUREMENT_BASIS_LABELS,
@@ -46,12 +45,10 @@ import {
 export {
   ENTITY_KIND_LABELS,
   ENTITY_ROLE_LABELS,
-  EXPOSURE_LAYER_LABELS,
   LOAN_COLLATERAL_CLASS_LABELS,
   LOAN_COLLATERAL_EXPOSURE_KIND_LABELS,
   LOAN_COLLATERAL_MEASUREMENT_BASIS_LABELS,
   REGULATORY_PERIMETER_LABELS,
-  SURFACE_TO_GROUP_LABEL,
   formatEntityShareLabel,
 };
 
@@ -64,7 +61,6 @@ import {
 
 export {
   MIN_INDEXABLE_ENTITY_ACTIVE_COINS,
-  getActiveExposedCoinIdsForEntity,
   getIndexableEntityIds,
   isEntityHubIndexable,
 };
@@ -200,6 +196,8 @@ export interface EntityHubData {
   activeCoinCount: number;
   totalCoinCount: number;
   directCustodianCoinCount: number;
+  /** Target Screener filter URL when at least one screenable coin matches; null when 0 matches. */
+  screenerHref: string | null;
   roleGroups: EntityRoleExposureGroup[];
   sharedOracleFeeds: CanonicalOracleFeedEntry[];
   borrowMarketRows: EntityBorrowMarketRow[];
@@ -323,6 +321,31 @@ export function buildEntityHubData(entityId: string): EntityHubData | null {
 
   const activeCoinIds = getActiveExposedCoinIdsForEntity(entity.id);
   const allCoinIds = new Set<string>([...coinIds, ...borrowCoinIds]);
+  const directCustodianCoinIds = getDirectCustodianCoinIdsForEntity(entity.id);
+
+  const isScreenable = (coinId: string) => {
+    const meta = CLIENT_TRACKED_META_BY_ID.get(coinId);
+    return meta !== undefined && meta.status !== "quarantined" && meta.status !== "delisted";
+  };
+
+  let screenerHref: string | null = null;
+  if (entity.kind === "protocol-network") {
+    if ([...allCoinIds].some(isScreenable)) {
+      screenerHref = `/screener/?infra=${encodeURIComponent(entity.id)}`;
+    }
+  } else if (directCustodianCoinIds.some(isScreenable)) {
+    screenerHref = `/screener/?custodians=${encodeURIComponent(entity.id)}`;
+  } else if (
+    coinIds.some(
+      (coinId) =>
+        isScreenable(coinId) &&
+        getClientEntityLinksForCoin(coinId).some(
+          (link) => link.entityId === entity.id && link.exposureLayer === "direct",
+        ),
+    )
+  ) {
+    screenerHref = `/screener/?entities=${encodeURIComponent(entity.id)}`;
+  }
 
   return {
     entity,
@@ -330,7 +353,8 @@ export function buildEntityHubData(entityId: string): EntityHubData | null {
     siblingEntities,
     activeCoinCount: activeCoinIds.length,
     totalCoinCount: allCoinIds.size,
-    directCustodianCoinCount: getDirectCustodianCoinIdsForEntity(entity.id).length,
+    directCustodianCoinCount: directCustodianCoinIds.length,
+    screenerHref,
     roleGroups,
     sharedOracleFeeds,
     borrowMarketRows,

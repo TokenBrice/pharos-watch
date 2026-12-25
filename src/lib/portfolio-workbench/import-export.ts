@@ -12,20 +12,22 @@ import type { PortfolioHolding } from "@/lib/portfolio-codec";
 import type { PortfolioComplianceReadiness } from "./compliance-readiness";
 import type { PortfolioEntityConcentrationSummary } from "./entity-exposure";
 import type { PortfolioExitYieldSummary } from "./exit-yield-overlay";
+import { parseUsdInput } from "./format";
 import type { PortfolioLoanCollateralSummary } from "./loan-collateral";
 
 export interface ParsedImportLine {
   lineNumber: number;
   rawInput: string;
   identifier: string;
-  amountUsd: number;
+  amountUsd: number | null;
+  parseError?: string | null;
 }
 
 export interface ResolvedImportItem {
   lineNumber: number;
   rawInput: string;
   identifier: string;
-  amountUsd: number;
+  amountUsd: number | null;
   status: "matched" | "unresolved";
   coinId: string | null;
   symbol: string | null;
@@ -49,17 +51,87 @@ const ACTIVE_BY_SYMBOL: ReadonlyMap<string, string[]> = (() => {
 
 const ACTIVE_ID_SET: ReadonlySet<string> = new Set(CLIENT_ACTIVE_STABLECOINS.map((coin) => coin.id));
 
-function parsePositiveAmount(raw: string | undefined): number {
-  if (!raw) return 0;
-  const cleaned = raw.trim().replace(/^\$/, "").replaceAll(",", "");
-  if (!cleaned) return 0;
-  const num = Number(cleaned);
-  return Number.isFinite(num) && num >= 0 ? num : 0;
+function parseCsvOrTsvLine(rawLine: string): { fields: string[] } | { error: string } {
+  let delimiter = ",";
+  let inQuotes = false;
+  for (let i = 0; i < rawLine.length; i += 1) {
+    const ch = rawLine[i];
+    if (ch === '"') {
+      if (inQuotes && rawLine[i + 1] === '"') {
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === "\t" && !inQuotes) {
+      delimiter = "\t";
+      break;
+    }
+  }
+
+  const fields: string[] = [];
+  let i = 0;
+  const len = rawLine.length;
+
+  while (i <= len) {
+    while (i < len && rawLine[i] === " ") i += 1;
+
+    if (i < len && rawLine[i] === '"') {
+      i += 1;
+      let value = "";
+      let closed = false;
+      while (i < len) {
+        const ch = rawLine[i];
+        if (ch === '"') {
+          if (rawLine[i + 1] === '"') {
+            value += '"';
+            i += 2;
+          } else {
+            closed = true;
+            i += 1;
+            break;
+          }
+        } else {
+          value += ch;
+          i += 1;
+        }
+      }
+      if (!closed) return { error: "Unclosed quote in CSV row" };
+      while (i < len && rawLine[i] === " ") i += 1;
+      if (i < len && rawLine[i] !== delimiter) {
+        return { error: "Unexpected characters after closing quote" };
+      }
+      fields.push(value.trim());
+      if (i === len) break;
+      i += 1;
+    } else {
+      let value = "";
+      while (i < len && rawLine[i] !== delimiter) {
+        if (rawLine[i] === '"') {
+          return { error: "Unexpected quote inside unquoted CSV field" };
+        }
+        value += rawLine[i];
+        i += 1;
+      }
+      fields.push(value.trim());
+      if (i === len) break;
+      i += 1;
+    }
+  }
+
+  return { fields };
+}
+
+function parseImportAmount(raw: string | undefined): number | null {
+  if (raw === undefined) return 0;
+  const trimmed = raw.trim();
+  if (trimmed === "") return 0;
+  return parseUsdInput(trimmed);
 }
 
 /**
- * Parse pasted CSV or newline-delimited holdings:
- * `ticker/id/chain:address,amountUsd` (header rows skipped automatically).
+ * Parse pasted CSV or TSV holdings:
+ * `ticker/id/chain:address,amountUsd` (quoted fields supported; header rows skipped automatically).
+ * Invalid/negative amounts or rows with extra unquoted columns stay unresolved (`amountUsd: null`).
  */
 export function parsePortfolioImportText(rawText: string): ParsedImportLine[] {
   const lines = rawText.split(/\r?\n/);
@@ -68,22 +140,50 @@ export function parsePortfolioImportText(rawText: string): ParsedImportLine[] {
   lines.forEach((rawLine, index) => {
     const trimmed = rawLine.trim();
     if (!trimmed || trimmed.startsWith("#")) return;
-    const parts = trimmed.split(/[\t,]+/).map((part) => part.trim().replace(/^["']|["']$/g, ""));
-    const identifier = parts[0] ?? "";
+
+    const tokenized = parseCsvOrTsvLine(trimmed);
+    if ("error" in tokenized) {
+      parsed.push({
+        lineNumber: index + 1,
+        rawInput: trimmed,
+        identifier: trimmed.split(/[,\t]/)[0]?.trim().replace(/^["']|["']$/g, "") || trimmed,
+        amountUsd: null,
+        parseError: tokenized.error,
+      });
+      return;
+    }
+
+    const { fields } = tokenized;
+    const identifier = fields[0] ?? "";
     if (!identifier) return;
+
     // Skip common CSV headers like `asset,amount` or `symbol,amount_usd`
     if (
       index === 0 &&
+      fields.length <= 2 &&
       /^(?:coin|coinid|id|symbol|ticker|asset|contract|address)$/i.test(identifier)
     ) {
       return;
     }
-    const amountUsd = parsePositiveAmount(parts[1]);
+
+    if (fields.length > 2) {
+      parsed.push({
+        lineNumber: index + 1,
+        rawInput: trimmed,
+        identifier,
+        amountUsd: null,
+        parseError: "Expected 1 or 2 columns; wrap amounts containing commas in quotes",
+      });
+      return;
+    }
+
+    const amountUsd = parseImportAmount(fields[1]);
     parsed.push({
       lineNumber: index + 1,
       rawInput: trimmed,
       identifier,
       amountUsd,
+      parseError: amountUsd === null ? "Invalid or negative USD amount" : null,
     });
   });
 
@@ -99,6 +199,18 @@ export async function resolvePortfolioImportLines(
   const bareAddressIndices: number[] = [];
 
   lines.forEach((line, idx) => {
+    if (line.parseError || line.amountUsd === null) {
+      results[idx] = {
+        ...line,
+        status: "unresolved",
+        coinId: null,
+        symbol: null,
+        source: null,
+        reason: line.parseError ?? "Invalid or negative USD amount",
+      };
+      return;
+    }
+
     const lower = line.identifier.toLowerCase();
 
     // 1. Exact canonical coin ID

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Landmark } from "lucide-react";
 import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatUsd } from "@/app/portfolio/model";
+import { formatUsd } from "@/lib/portfolio-workbench/format";
 import type {
   ComplianceBucketTone,
   PortfolioComplianceReadiness,

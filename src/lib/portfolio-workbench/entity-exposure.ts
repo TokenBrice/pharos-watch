@@ -29,12 +29,16 @@ export interface PortfolioLegalEntityRow {
   contributions: EntityHoldingContribution[];
 }
 
+export interface CorporateGroupMember {
+  id: string;
+  displayName: string;
+}
+
 export interface PortfolioCorporateGroupRow {
   groupId: string;
   name: string;
   ringFencingNote: string;
-  memberEntityIds: string[];
-  memberDisplayNames: string[];
+  members: CorporateGroupMember[];
   knownShareUsd: number;
   wholeBookSingleProviderUsd: number;
   unmeasuredShareUsd: number;
@@ -192,11 +196,10 @@ export function computePortfolioEntityConcentration(
   const groupAcc = new Map<
     string,
     {
-      memberEntityIds: Set<string>;
-      memberDisplayNames: Set<string>;
+      members: Map<string, CorporateGroupMember>;
       knownShareUsd: number;
-      wholeBookSingleProviderUsd: number;
-      unmeasuredShareUsd: number;
+      wholeBookCoins: Map<string, number>;
+      unmeasuredCoins: Map<string, number>;
       coinIds: Set<string>;
     }
   >();
@@ -206,37 +209,48 @@ export function computePortfolioEntityConcentration(
     let bucket = groupAcc.get(row.corporateGroupId);
     if (!bucket) {
       bucket = {
-        memberEntityIds: new Set(),
-        memberDisplayNames: new Set(),
+        members: new Map(),
         knownShareUsd: 0,
-        wholeBookSingleProviderUsd: 0,
-        unmeasuredShareUsd: 0,
+        wholeBookCoins: new Map(),
+        unmeasuredCoins: new Map(),
         coinIds: new Set(),
       };
       groupAcc.set(row.corporateGroupId, bucket);
     }
-    bucket.memberEntityIds.add(row.entityId);
-    bucket.memberDisplayNames.add(row.displayName);
+    bucket.members.set(row.entityId, { id: row.entityId, displayName: row.displayName });
+    // Measured shares are additive across sibling entities; undisclosed holding
+    // books are deduplicated per unique coin so multi-vault groups (e.g. Brink's
+    // HK + Singapore on XAUm) never double-count the same holding book.
     bucket.knownShareUsd += row.knownShareUsd;
-    bucket.wholeBookSingleProviderUsd += row.wholeBookSingleProviderUsd;
-    bucket.unmeasuredShareUsd += row.unmeasuredShareUsd;
-    for (const coinId of row.coinIds) bucket.coinIds.add(coinId);
+    for (const contribution of row.contributions) {
+      bucket.coinIds.add(contribution.coinId);
+      if (contribution.knownAttributedUsd !== null) continue;
+      if (contribution.wholeBookSingleProvider) {
+        bucket.wholeBookCoins.set(contribution.coinId, contribution.holdingUsd);
+      } else {
+        bucket.unmeasuredCoins.set(contribution.coinId, contribution.holdingUsd);
+      }
+    }
   }
 
   const corporateGroups: PortfolioCorporateGroupRow[] = [...groupAcc.entries()]
     .flatMap(([groupId, bucket]): PortfolioCorporateGroupRow[] => {
       const group = staticData.groupsById[groupId];
       if (!group) return [];
+      const wholeBookSingleProviderUsd = [...bucket.wholeBookCoins.values()].reduce((sum, v) => sum + v, 0);
+      const unmeasuredShareUsd = [...bucket.unmeasuredCoins.values()].reduce((sum, v) => sum + v, 0);
       return [
         {
           groupId,
           name: group[0],
           ringFencingNote: group[1],
-          memberEntityIds: [...bucket.memberEntityIds].sort(),
-          memberDisplayNames: [...bucket.memberDisplayNames].sort(),
+          members: [...bucket.members.values()].sort(
+            (left, right) =>
+              left.displayName.localeCompare(right.displayName) || left.id.localeCompare(right.id),
+          ),
           knownShareUsd: bucket.knownShareUsd,
-          wholeBookSingleProviderUsd: bucket.wholeBookSingleProviderUsd,
-          unmeasuredShareUsd: bucket.unmeasuredShareUsd,
+          wholeBookSingleProviderUsd,
+          unmeasuredShareUsd,
           coinIds: [...bucket.coinIds].sort(),
         },
       ];

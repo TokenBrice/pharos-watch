@@ -28,6 +28,8 @@ export interface PortfolioStressSimulationResult {
   beforeWeightedScore: number | null;
   afterWeightedScore: number | null;
   deltaWeightedScore: number | null;
+  /** USD of holdings with both baseline and stressed scores present (shared denominator for before/after/delta). */
+  coveredUsd: number;
   scoredUsdBefore: number;
   scoredUsdAfter: number;
   excludedCoinIds: string[];
@@ -67,9 +69,10 @@ export function simulatePortfolioContagionScenario(
 
   const resultByAsset = new Map(scenario.results.map((row) => [row.assetId, row]));
 
-  let beforeWeightedSum = 0;
+  let comparableBeforeSum = 0;
+  let comparableAfterSum = 0;
+  let coveredUsd = 0;
   let beforeScoredUsd = 0;
-  let afterWeightedSum = 0;
   let afterScoredUsd = 0;
   let impactedUsd = 0;
   let impactedCount = 0;
@@ -90,29 +93,33 @@ export function simulatePortfolioContagionScenario(
         : null;
 
     if (publishedScore !== null) {
-      beforeWeightedSum += publishedScore * holding.amount;
       beforeScoredUsd += holding.amount;
     }
     if (modeledScore !== null) {
-      afterWeightedSum += modeledScore * holding.amount;
       afterScoredUsd += holding.amount;
     }
-    if (publishedScore === null || modeledScore === null) {
+    if (publishedScore !== null && modeledScore !== null) {
+      comparableBeforeSum += publishedScore * holding.amount;
+      comparableAfterSum += modeledScore * holding.amount;
+      coveredUsd += holding.amount;
+    } else {
       excludedCoinIds.push(holding.coinId);
     }
 
     const gradeChanged =
       publishedGrade !== null && modeledGrade !== null && publishedGrade !== modeledGrade;
+    const scoreLost = publishedScore !== null && modeledScore === null;
     const impacted =
       (deltaScore !== null && deltaScore < 0) ||
       gradeChanged ||
+      scoreLost ||
       (scenarioRow !== undefined && holding.coinId === scenario.rootId);
 
     if (impacted) {
       impactedUsd += holding.amount;
       impactedCount += 1;
     }
-    if (gradeChanged && deltaScore !== null && deltaScore < 0) {
+    if ((gradeChanged && deltaScore !== null && deltaScore < 0) || scoreLost) {
       downgradedCount += 1;
     }
 
@@ -140,8 +147,8 @@ export function simulatePortfolioContagionScenario(
     return right.amountUsd - left.amountUsd;
   });
 
-  const beforeWeightedScore = beforeScoredUsd > 0 ? Math.round(beforeWeightedSum / beforeScoredUsd) : null;
-  const afterWeightedScore = afterScoredUsd > 0 ? Math.round(afterWeightedSum / afterScoredUsd) : null;
+  const beforeWeightedScore = coveredUsd > 0 ? Math.round(comparableBeforeSum / coveredUsd) : null;
+  const afterWeightedScore = coveredUsd > 0 ? Math.round(comparableAfterSum / coveredUsd) : null;
   const deltaWeightedScore =
     beforeWeightedScore !== null && afterWeightedScore !== null
       ? afterWeightedScore - beforeWeightedScore
@@ -156,6 +163,7 @@ export function simulatePortfolioContagionScenario(
     beforeWeightedScore,
     afterWeightedScore,
     deltaWeightedScore,
+    coveredUsd,
     scoredUsdBefore: beforeScoredUsd,
     scoredUsdAfter: afterScoredUsd,
     excludedCoinIds,

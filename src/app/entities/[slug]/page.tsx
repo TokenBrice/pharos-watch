@@ -93,9 +93,7 @@ export default async function EntityHubPage({
 
   const perimeterLabel = REGULATORY_PERIMETER_LABELS[data.entity.regulatoryPerimeter];
   const jsonLd = buildEntityHubJsonLd(data);
-  const screenerHref = data.directCustodianCoinCount > 0
-    ? `/screener/?custodians=${encodeURIComponent(data.entity.id)}`
-    : `/screener/?entities=${encodeURIComponent(data.entity.id)}`;
+  const screenerHref = data.screenerHref;
 
   return (
     <>
@@ -132,12 +130,14 @@ export default async function EntityHubPage({
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link
-                href={screenerHref}
-                className="pharos-focus-ring pharos-control-pill inline-flex min-h-11 items-center px-3 text-xs font-medium sm:min-h-8"
-              >
-                Open in Screener
-              </Link>
+              {screenerHref ? (
+                <Link
+                  href={screenerHref}
+                  className="pharos-focus-ring pharos-control-pill inline-flex min-h-11 items-center px-3 text-xs font-medium sm:min-h-8"
+                >
+                  Open in Screener
+                </Link>
+              ) : null}
               <Link
                 href="/portfolio/"
                 className="pharos-focus-ring pharos-control-pill inline-flex min-h-11 items-center px-3 text-xs font-medium sm:min-h-8"

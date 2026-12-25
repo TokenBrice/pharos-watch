@@ -15,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/table";
-import { formatUsd } from "@/app/portfolio/model";
+import { formatUsd } from "@/lib/portfolio-workbench/format";
 import type { PortfolioExitYieldSummary } from "@/lib/portfolio-workbench/exit-yield-overlay";
 
 export function ExitYieldOverlayCard({
@@ -101,7 +101,7 @@ export function ExitYieldOverlayCard({
                   <TableCell>
                     <Link
                       href={buildStablecoinUrl(row.coinId)}
-                      className="pharos-focus-ring inline-flex min-h-8 items-center rounded-sm font-medium text-foreground hover:text-brand-accent-text hover:underline"
+                      className="pharos-focus-ring inline-flex min-h-11 items-center rounded-sm font-medium text-foreground hover:text-brand-accent-text hover:underline sm:min-h-8"
                     >
                       {meta?.symbol ?? row.coinId}
                     </Link>

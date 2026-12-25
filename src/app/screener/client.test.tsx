@@ -22,9 +22,11 @@ const mocks = vi.hoisted(() => ({
   useDexLiquidityTable: vi.fn(),
   useHydrated: vi.fn(),
   usePegSummary: vi.fn(),
+  useRedemptionBackstops: vi.fn(),
   useReportCardsV9: vi.fn(),
   useStablecoins: vi.fn(),
   useStressSignals: vi.fn(),
+  useYieldRankingsSummary: vi.fn(),
   useCoinStates: vi.fn(),
   TableExportMenu: vi.fn<(props: ExportProps) => void>(),
 }));
@@ -57,10 +59,10 @@ vi.mock("@/hooks/use-stablecoins", () => ({
 vi.mock("@/hooks/api-hooks", () => ({
   useDexLiquidityTable: mocks.useDexLiquidityTable,
   usePegSummary: mocks.usePegSummary,
-  useRedemptionBackstops: () => queryResult(undefined, 0),
+  useRedemptionBackstops: mocks.useRedemptionBackstops,
   useReportCardsV9Table: mocks.useReportCardsV9,
   useStressSignals: mocks.useStressSignals,
-  useYieldRankingsSummary: () => queryResult(undefined, 0),
+  useYieldRankingsSummary: mocks.useYieldRankingsSummary,
 }));
 
 vi.mock("@/hooks/use-coin-states", () => ({
@@ -103,6 +105,8 @@ function setDefaultMocks() {
   mocks.useReportCardsV9.mockReturnValue(queryResult(makeReportCardsV9Response({ cards: [] })));
   mocks.useStressSignals.mockReturnValue(queryResult({ signals: { "usdc-circle": { score: 12 } } }));
   mocks.useDexLiquidityTable.mockReturnValue(queryResult({ "usdc-circle": { liquidityScore: 80 } }, 1_700_000_000, { omitLoading: true }));
+  mocks.useRedemptionBackstops.mockReturnValue(queryResult(undefined, 0));
+  mocks.useYieldRankingsSummary.mockReturnValue(queryResult(undefined, 0));
 }
 
 const exportProps = () => mocks.TableExportMenu.mock.lastCall![0];
@@ -557,5 +561,17 @@ describe("ScreenerClient freshness notices", () => {
     expect(buidl).toBeDefined();
     expect(buidl?.isTokenizedFund).toBe(true);
     expect(buidl?.safetyGrade).toBeNull();
+  });
+
+  it("gates lazy yield/redemption queries and marks unloaded/failed CSV cells", () => {
+    mockStablecoinList();
+    render(<ScreenerClient />);
+    const cols = (r: ScreenerRow) => ["yield_apy_30d", "pys_score", "redemption_route_family"].map((k) => cell(k, r));
+    const row = exportProps().data[0]!;
+    expect([mocks.useYieldRankingsSummary.mock.lastCall?.[0], mocks.useRedemptionBackstops.mock.lastCall?.[0], cols(row)]).toEqual([{ enabled: false }, { enabled: false }, ["not-loaded", "not-loaded", "not-loaded"]]);
+    mocks.useYieldRankingsSummary.mockReturnValue(offlineQuery());
+    mocks.useRedemptionBackstops.mockReturnValue(offlineQuery());
+    act(() => exportProps().onOpenChange?.(true));
+    expect([mocks.useYieldRankingsSummary.mock.lastCall?.[0], mocks.useRedemptionBackstops.mock.lastCall?.[0], cols(row)]).toEqual([{ enabled: true }, { enabled: true }, ["unavailable", "unavailable", "unavailable"]]);
   });
 });

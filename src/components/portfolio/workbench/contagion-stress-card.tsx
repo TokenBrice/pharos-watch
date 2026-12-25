@@ -17,13 +17,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/table";
-import { formatUsd } from "@/app/portfolio/model";
+import { selectDependencyScenario } from "@/lib/dependency-scenarios";
 import type { PortfolioHolding } from "@/lib/portfolio-codec";
 import {
   formatShockLabel,
   rankScenariosForPortfolio,
   simulatePortfolioContagionScenario,
 } from "@/lib/portfolio-workbench/contagion-simulator";
+import { formatUsd } from "@/lib/portfolio-workbench/format";
 
 const QUICK_HUB_PRIORITY = ["usdc-circle", "usdt-tether", "usde-ethena", "usds-sky", "dai-makerdao"];
 
@@ -31,11 +32,17 @@ export function ContagionStressCard({
   holdings,
   scenariosResponse,
   isLoading,
+  isError = false,
+  nowSec,
+  baselinePublicationGenerationId = null,
   baselineScoresById,
 }: {
   holdings: readonly PortfolioHolding[];
   scenariosResponse?: DependencyScenariosResponse | null;
   isLoading: boolean;
+  isError?: boolean;
+  nowSec?: number;
+  baselinePublicationGenerationId?: string | null;
   baselineScoresById: ReadonlyMap<string, { score: number | null; grade: ReportCardGrade | null }>;
 }) {
   const artifact = scenariosResponse?.artifact ?? null;
@@ -52,6 +59,32 @@ export function ContagionStressCard({
     if (rankedScenarios.length === 0) return null;
     return rankedScenarios.find((s) => s.id === selectedId) ?? rankedScenarios[0] ?? null;
   }, [rankedScenarios, selectedId]);
+
+  const scenarioRoots = useMemo(
+    () => rankedScenarios.map((scenario) => scenario.rootId),
+    [rankedScenarios],
+  );
+
+  const selection = useMemo(
+    () =>
+      selectDependencyScenario(
+        scenariosResponse ?? undefined,
+        scenarioRoots,
+        activeScenario?.id ?? "",
+        baselinePublicationGenerationId ?? "",
+        isError,
+        nowSec,
+        "baseline report cards",
+      ),
+    [
+      scenariosResponse,
+      scenarioRoots,
+      activeScenario?.id,
+      baselinePublicationGenerationId,
+      isError,
+      nowSec,
+    ],
+  );
 
   const quickPicks = useMemo(() => {
     if (!artifact) return [];
@@ -76,15 +109,33 @@ export function ContagionStressCard({
 
   const simulation = useMemo(
     () =>
-      activeScenario
+      selection.showNumbers && activeScenario
         ? simulatePortfolioContagionScenario(activeScenario, holdings, baselineScoresById)
         : null,
-    [activeScenario, holdings, baselineScoresById],
+    [selection.showNumbers, activeScenario, holdings, baselineScoresById],
   );
 
   const computedIso = artifact
     ? new Date(artifact.computedAtSec * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC"
     : null;
+
+  const badgeTone = !selection.showNumbers
+    ? "inline-flex items-center rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-2xs font-medium text-muted-foreground"
+    : selection.current
+      ? "inline-flex items-center rounded-full border border-state-positive bg-state-positive-subtle px-2 py-0.5 text-2xs font-medium text-state-positive"
+      : "inline-flex items-center rounded-full border border-state-warn bg-state-warn-subtle px-2 py-0.5 text-2xs font-medium text-state-warn";
+
+  const badgeLabel = !selection.showNumbers
+    ? isError
+      ? "Read failed"
+      : freshness?.status === "stale" || selection.state.startsWith("Modeled results stale")
+        ? "Stale · numbers withheld"
+        : "Unavailable"
+    : selection.current
+      ? "Current scenarios"
+      : freshness?.status === "earlier-generation"
+        ? "Earlier generation"
+        : "Generation mismatch";
 
   return (
     <Card className="pharos-card-shell pharos-print-avoid-break">
@@ -94,22 +145,8 @@ export function ContagionStressCard({
             <Zap className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             <CardTitle className="pharos-label">Contagion stress-test simulator</CardTitle>
           </div>
-          {freshness ? (
-            <span
-              className={
-                freshness.status === "current"
-                  ? "inline-flex items-center rounded-full border border-state-positive bg-state-positive-subtle px-2 py-0.5 text-2xs font-medium text-state-positive"
-                  : freshness.status === "earlier-generation" || freshness.status === "stale"
-                    ? "inline-flex items-center rounded-full border border-state-warn bg-state-warn-subtle px-2 py-0.5 text-2xs font-medium text-state-warn"
-                    : "inline-flex items-center rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-2xs font-medium text-muted-foreground"
-              }
-            >
-              {freshness.status === "current"
-                ? "Current scenarios"
-                : freshness.reason
-                  ? `${freshness.status} (${freshness.reason})`
-                  : freshness.status}
-            </span>
+          {!isLoading || scenariosResponse || isError ? (
+            <span className={badgeTone}>{badgeLabel}</span>
           ) : null}
         </div>
         <p className="text-xs text-muted-foreground">
@@ -119,17 +156,30 @@ export function ContagionStressCard({
       </CardHeader>
 
       <CardContent className="space-y-4 pt-0">
-        {isLoading && !artifact ? (
+        {isLoading && !artifact && !isError ? (
           <p className="text-xs text-muted-foreground" role="status">
             Loading pre-computed contagion scenarios…
           </p>
+        ) : !selection.showNumbers ? (
+          <p className="pharos-empty-note border-dashed px-3.5 py-3 text-xs" role="status">
+            {selection.state}
+          </p>
         ) : !artifact || rankedScenarios.length === 0 ? (
-          <p className="pharos-empty-note border-dashed px-3.5 py-3 text-xs">
+          <p className="pharos-empty-note border-dashed px-3.5 py-3 text-xs" role="status">
             Pre-computed contagion scenarios are currently unavailable
             {freshness?.reason ? ` (${freshness.reason})` : ""}. No shock impact is estimated when the scenario artifact is absent.
           </p>
         ) : (
           <>
+            {!selection.current && selection.state ? (
+              <p
+                role="status"
+                className="rounded-lg border border-state-warn bg-state-warn-subtle px-3 py-2 text-xs text-state-warn-strong"
+              >
+                {selection.state}
+              </p>
+            ) : null}
+
             <div className="pharos-no-print flex flex-wrap items-center gap-2">
               <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Quick hub shock presets">
                 {quickPicks.map((scenario) => {
@@ -176,6 +226,9 @@ export function ContagionStressCard({
                     <dd className="pharos-numeric mt-1 text-lg font-semibold text-foreground">
                       {simulation.beforeWeightedScore === null ? "Unavailable" : `${simulation.beforeWeightedScore}/100`}
                     </dd>
+                    <p className="mt-0.5 text-2xs text-muted-foreground">
+                      Covers {formatUsd(simulation.coveredUsd)} of {formatUsd(simulation.totalUsd)}
+                    </p>
                   </div>
                   <div className="pharos-inset px-3 py-2.5">
                     <dt className="pharos-label">Stressed score</dt>
@@ -194,6 +247,9 @@ export function ContagionStressCard({
                         </span>
                       ) : null}
                     </dd>
+                    <p className="mt-0.5 text-2xs text-muted-foreground">
+                      Same {formatUsd(simulation.coveredUsd)} comparable book
+                    </p>
                   </div>
                   <div className="pharos-inset px-3 py-2.5">
                     <dt className="pharos-label">Impacted exposure</dt>
@@ -234,7 +290,7 @@ export function ContagionStressCard({
                           <TableCell>
                             <Link
                               href={buildStablecoinUrl(row.coinId)}
-                              className="pharos-focus-ring inline-flex min-h-8 items-center rounded-sm font-medium text-foreground hover:text-brand-accent-text hover:underline"
+                              className="pharos-focus-ring inline-flex min-h-11 items-center rounded-sm font-medium text-foreground hover:text-brand-accent-text hover:underline sm:min-h-8"
                             >
                               {meta?.symbol ?? row.coinId}
                             </Link>

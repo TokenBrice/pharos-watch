@@ -80,7 +80,7 @@ const SCREENABLE_COINS = CLIENT_TRACKED_STABLECOINS
   });
 const SCREENABLE_FUND_COUNT = SCREENABLE_COINS.filter((entry) => entry.isTokenizedFund).length;
 
-const EXPORT_COLUMNS: CsvColumn<ScreenerRow>[] = [
+const BASE_EXPORT_COLUMNS: CsvColumn<ScreenerRow>[] = [
   { header: "id", accessor: (row) => row.id },
   { header: "symbol", accessor: (row) => row.symbol },
   { header: "name", accessor: (row) => row.name },
@@ -127,10 +127,43 @@ const EXPORT_COLUMNS: CsvColumn<ScreenerRow>[] = [
   { header: "borrow_market_protocols", accessor: (row) => row.borrowProtocolIds?.join("; ") ?? "" },
   { header: "mica_status", accessor: (row) => row.micaStatus ?? "" },
   { header: "genius_status", accessor: (row) => row.geniusStatus ?? "" },
-  { header: "yield_apy_30d", accessor: (row) => row.yieldApy30d ?? "" },
-  { header: "pys_score", accessor: (row) => row.pysScore ?? "" },
-  { header: "redemption_route_family", accessor: (row) => row.redemptionRouteFamily ?? "" },
 ];
+
+type LazyExportFeedState = "loaded" | "not-loaded" | "unavailable";
+
+function resolveLazyExportFeedState(
+  enabled: boolean,
+  hasData: boolean,
+  isLoading: boolean,
+  error: unknown,
+): LazyExportFeedState {
+  if (hasData) return "loaded";
+  if (!enabled) return "not-loaded";
+  if (error || !isLoading) return "unavailable";
+  return "not-loaded";
+}
+
+function buildScreenerExportColumns(
+  yieldFeedState: LazyExportFeedState,
+  redemptionFeedState: LazyExportFeedState,
+): CsvColumn<ScreenerRow>[] {
+  return [
+    ...BASE_EXPORT_COLUMNS,
+    {
+      header: "yield_apy_30d",
+      accessor: (row) => (yieldFeedState === "loaded" ? (row.yieldApy30d ?? "") : yieldFeedState),
+    },
+    {
+      header: "pys_score",
+      accessor: (row) => (yieldFeedState === "loaded" ? (row.pysScore ?? "") : yieldFeedState),
+    },
+    {
+      header: "redemption_route_family",
+      accessor: (row) =>
+        redemptionFeedState === "loaded" ? (row.redemptionRouteFamily ?? "") : redemptionFeedState,
+    },
+  ];
+}
 
 export function ScreenerClient({
   crossDomainPayload = EMPTY_SCREENER_CROSS_DOMAIN_PAYLOAD,
@@ -192,16 +225,37 @@ export function ScreenerClient({
     fallback: SCREENER_FILTER_DEFAULTS,
   });
 
+  const [exportSourcesRequested, setExportSourcesRequested] = useState(false);
+  const yieldEnabled = hasHydrated && (filters.yieldMin > 0 || filters.pysMin > 0 || exportSourcesRequested);
+  const redemptionEnabled = hasHydrated && (filters.redemptionFamily.length > 0 || exportSourcesRequested);
+
   const {
     data: yieldData,
     isLoading: isYieldLoading,
     error: yieldError,
-  } = useYieldRankingsSummary();
+  } = useYieldRankingsSummary({ enabled: yieldEnabled });
   const {
     data: redemptionData,
     isLoading: isRedemptionLoading,
     error: redemptionError,
-  } = useRedemptionBackstops({ enabled: hasHydrated && filters.redemptionFamily.length > 0 });
+  } = useRedemptionBackstops({ enabled: redemptionEnabled });
+
+  const yieldExportState = resolveLazyExportFeedState(
+    yieldEnabled,
+    yieldData != null,
+    isYieldLoading,
+    yieldError,
+  );
+  const redemptionExportState = resolveLazyExportFeedState(
+    redemptionEnabled,
+    redemptionData != null,
+    isRedemptionLoading,
+    redemptionError,
+  );
+  const exportColumns = useMemo(
+    () => buildScreenerExportColumns(yieldExportState, redemptionExportState),
+    [yieldExportState, redemptionExportState],
+  );
 
   // Normalize legacy singular deep-link aliases (e.g. `/screener/?mechanism=cdp`)
   // into the canonical plural URL schema, once after hydration. Pins
@@ -513,7 +567,7 @@ export function ScreenerClient({
         rightSlot={
           <TableExportMenu
             data={exportRows}
-            columns={EXPORT_COLUMNS}
+            columns={exportColumns}
             filename="screener"
             asOfISO={exportAsOfISO}
             sourceGenerations={sourceGenerations}
@@ -527,6 +581,9 @@ export function ScreenerClient({
             triggerLabel={dataState === "loading" ? "Loading" : "Export"}
             triggerClassName="min-w-24"
             disabled={dataState !== "ready"}
+            onOpenChange={(open) => {
+              if (open) setExportSourcesRequested(true);
+            }}
           />
         }
       />

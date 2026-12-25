@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Download, FileSpreadsheet, Printer, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { formatUsd } from "@/app/portfolio/model";
+import { formatUsd } from "@/lib/portfolio-workbench/format";
 import type { PortfolioHolding } from "@/lib/portfolio-codec";
 import {
   downloadPortfolioRiskPack,
@@ -53,7 +53,13 @@ export function ImportExportToolbar({
   const handleMerge = async () => {
     if (!resolved) return;
     const matchedHoldings = resolved
-      .filter((item): item is ResolvedImportItem & { coinId: string } => item.status === "matched" && item.coinId !== null)
+      .filter(
+        (item): item is ResolvedImportItem & { coinId: string; amountUsd: number } =>
+          item.status === "matched" &&
+          item.coinId !== null &&
+          item.amountUsd !== null &&
+          item.amountUsd >= 0,
+      )
       .map((item) => ({ coinId: item.coinId, amount: item.amountUsd }));
     if (matchedHoldings.length === 0) return;
 
@@ -199,7 +205,7 @@ export function ImportExportToolbar({
                       )}
                     </div>
                     <span className="pharos-numeric text-muted-foreground">
-                      {item.amountUsd > 0 ? formatUsd(item.amountUsd) : "$0"}
+                      {item.amountUsd === null ? "Invalid" : item.amountUsd > 0 ? formatUsd(item.amountUsd) : "$0"}
                     </span>
                   </li>
                 ))}

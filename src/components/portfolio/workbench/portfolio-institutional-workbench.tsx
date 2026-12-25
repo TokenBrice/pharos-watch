@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import {
   useDexLiquidityTable,
   useRedemptionBackstops,
@@ -10,7 +10,6 @@ import { useDependencyGraph } from "@/hooks/use-dependency-graph";
 import { useDependencyScenarios } from "@/hooks/use-dependency-scenarios";
 import type { ReportCardGrade } from "@shared/types/report-card-grade";
 import type { PortfolioHolding } from "@/lib/portfolio-codec";
-import { formatUsd } from "@/app/portfolio/model";
 import { computePortfolioComplianceReadiness } from "@/lib/portfolio-workbench/compliance-readiness";
 import { computePortfolioEntityConcentration } from "@/lib/portfolio-workbench/entity-exposure";
 import { computePortfolioExitYieldOverlay } from "@/lib/portfolio-workbench/exit-yield-overlay";
@@ -32,14 +31,24 @@ function formatClockIso(sec: number | null | undefined): string | null {
     : null;
 }
 
+export type PortfolioWorkbenchClocks = {
+  reportCards: string | null;
+  dependencyGraph: string | null;
+  dependencyScenarios: string | null;
+  redemptionBackstops: string | null;
+  yieldRankings: string | null;
+};
+
 export interface PortfolioInstitutionalWorkbenchProps {
   holdings: readonly PortfolioHolding[];
   totalUsd: number;
   safetyAggregateScore: number | null;
   safetyCardsById: ReadonlyMap<string, { grade: ReportCardGrade | null; score: number | null }>;
   reportCardsUpdatedAtSec?: number | null;
+  reportCardsGenerationId?: string | null;
   workbenchData?: PortfolioWorkbenchStaticData;
   onMergeHoldings: (items: readonly PortfolioHolding[]) => Promise<number>;
+  onSourceClocksChange?: (clocks: PortfolioWorkbenchClocks) => void;
 }
 
 export function PortfolioInstitutionalWorkbench({
@@ -48,18 +57,29 @@ export function PortfolioInstitutionalWorkbench({
   safetyAggregateScore,
   safetyCardsById,
   reportCardsUpdatedAtSec,
+  reportCardsGenerationId = null,
   workbenchData = EMPTY_PORTFOLIO_WORKBENCH_STATIC_DATA,
   onMergeHoldings,
+  onSourceClocksChange,
 }: PortfolioInstitutionalWorkbenchProps) {
   const hasPositiveHoldings = totalUsd > 0;
 
-  const { data: scenariosData, isLoading: isScenariosLoading } = useDependencyScenarios(hasPositiveHoldings);
+  const {
+    data: scenariosData,
+    isLoading: isScenariosLoading,
+    isError: isScenariosError,
+    nowSec: scenariosNowSec,
+  } = useDependencyScenarios(hasPositiveHoldings);
   const { data: graphData } = useDependencyGraph({ enabled: hasPositiveHoldings });
   const { data: redemptionsData, isLoading: isRedemptionsLoading } = useRedemptionBackstops({
     enabled: hasPositiveHoldings,
   });
-  const { data: dexData, isLoading: isDexLoading } = useDexLiquidityTable();
-  const { data: yieldData, isLoading: isYieldLoading } = useYieldRankingsSummary();
+  const { data: dexData, isLoading: isDexLoading } = useDexLiquidityTable({
+    enabled: hasPositiveHoldings,
+  });
+  const { data: yieldData, isLoading: isYieldLoading } = useYieldRankingsSummary({
+    enabled: hasPositiveHoldings,
+  });
 
   const compliance = useMemo(
     () => computePortfolioComplianceReadiness(holdings, workbenchData.complianceByCoinId),
@@ -78,7 +98,7 @@ export function PortfolioInstitutionalWorkbench({
     [holdings, redemptionsData, dexData, yieldData],
   );
 
-  const sourceClocks = useMemo(
+  const sourceClocks = useMemo<PortfolioWorkbenchClocks>(
     () => ({
       reportCards: formatClockIso(reportCardsUpdatedAtSec),
       dependencyGraph: formatClockIso(graphData?.asOfSec),
@@ -94,6 +114,10 @@ export function PortfolioInstitutionalWorkbench({
       yieldData?.updatedAt,
     ],
   );
+
+  useEffect(() => {
+    onSourceClocksChange?.(sourceClocks);
+  }, [onSourceClocksChange, sourceClocks]);
 
   const riskPackInput = useMemo(
     () => ({
@@ -122,29 +146,6 @@ export function PortfolioInstitutionalWorkbench({
 
   return (
     <div className="space-y-6">
-      {/* Print-only Risk-Committee Tear-Sheet masthead */}
-      {hasPositiveHoldings ? (
-        <section className="pharos-print-only space-y-2 border-b border-border pb-4" aria-label="Risk-Committee Tear-Sheet summary">
-          <div className="flex items-baseline justify-between gap-4">
-            <h2 className="text-xl font-bold text-foreground">Pharos Risk-Committee Tear-Sheet</h2>
-            <span className="pharos-numeric text-sm font-semibold text-foreground">
-              Book size: {formatUsd(totalUsd)} ({holdings.length} holdings)
-            </span>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Source clocks (UTC): Safety Scores {sourceClocks.reportCards ?? "unavailable"} · Dependency Graph{" "}
-            {sourceClocks.dependencyGraph ?? "unavailable"} · Scenarios {sourceClocks.dependencyScenarios ?? "unavailable"} ·
-            Redemption {sourceClocks.redemptionBackstops ?? "unavailable"} · Yield {sourceClocks.yieldRankings ?? "unavailable"}.
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Methodology disclosures (ADR-28/30/34): Unavailable or unmeasured values stay explicitly undisclosed and are
-            never coerced to zero or split 1/N. Legal entities remain ring-fenced across jurisdictions; corporate group
-            rollups and borrow-market collateral disclosures are informational and excluded from Safety Score weights and
-            Dependency Map edges.
-          </p>
-        </section>
-      ) : null}
-
       <ImportExportToolbar
         hasHoldings={holdings.length > 0}
         riskPackInput={riskPackInput}
@@ -159,6 +160,9 @@ export function PortfolioInstitutionalWorkbench({
             holdings={holdings}
             scenariosResponse={scenariosData}
             isLoading={isScenariosLoading}
+            isError={isScenariosError}
+            nowSec={scenariosNowSec}
+            baselinePublicationGenerationId={reportCardsGenerationId ?? graphData?.publicationGenerationId ?? null}
             baselineScoresById={safetyCardsById}
           />
 

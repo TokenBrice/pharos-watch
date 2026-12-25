@@ -6,7 +6,7 @@ import { ChevronDown, Info } from "lucide-react";
 import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatUsd } from "@/app/portfolio/model";
+import { formatUsd } from "@/lib/portfolio-workbench/format";
 import {
   LOAN_COLLATERAL_CLASS_LABELS,
   LOAN_COLLATERAL_EXPOSURE_KIND_LABELS,
@@ -71,7 +71,7 @@ export function BorrowCollateralDrawer({
               <Link
                 key={protocol.protocolEntityId}
                 href={`/entities/${protocol.protocolEntityId}/`}
-                className="pharos-focus-ring pharos-control-pill inline-flex min-h-9 items-center gap-1.5 px-2.5 py-1 text-xs sm:min-h-7"
+                className="pharos-focus-ring pharos-control-pill inline-flex min-h-11 items-center gap-1.5 px-2.5 py-1 text-xs sm:min-h-7"
               >
                 <span className="font-medium text-foreground">{protocol.protocolName}</span>
                 <span className="pharos-numeric text-2xs text-muted-foreground">
@@ -94,7 +94,7 @@ export function BorrowCollateralDrawer({
                   <div className="flex items-center gap-2">
                     <Link
                       href={buildStablecoinUrl(row.coinId)}
-                      className="pharos-focus-ring rounded-sm text-sm font-semibold text-foreground hover:text-brand-accent-text hover:underline"
+                      className="pharos-focus-ring inline-flex min-h-11 items-center rounded-sm text-sm font-semibold text-foreground hover:text-brand-accent-text hover:underline sm:min-h-0"
                     >
                       {meta?.symbol ?? row.coinId}
                     </Link>

@@ -35,6 +35,7 @@ import {
   PORTFOLIO_COIN_OPTION_IDS,
   buildHeldCardIds,
   computePortfolioConcentrations,
+  formatUsd,
   groupDependencyExposure,
   rankExceptionalHoldings,
 } from "./model";
@@ -48,6 +49,7 @@ import { buildStablecoinUrl } from "@shared/lib/urls";
 import { ECONOMIC_CONTROL_LABEL } from "@shared/lib/classification";
 import { describePartialEvidence, formatPartialEvidenceGap } from "@/lib/safety-score-reason-labels";
 import type { PortfolioWorkbenchStaticData } from "@/lib/portfolio-workbench/static-data";
+import type { PortfolioWorkbenchClocks } from "@/components/portfolio/workbench/portfolio-institutional-workbench";
 
 // ---------------------------------------------------------------------------
 // PortfolioClient
@@ -85,6 +87,7 @@ export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS, rev
   const [toast, setToast] = useState<string | null>(null);
   const [shareFallbackUrl, setShareFallbackUrl] = useState<string | null>(null);
   const [lastAddedCoinId, setLastAddedCoinId] = useState<string | null>(null);
+  const [workbenchClocks, setWorkbenchClocks] = useState<PortfolioWorkbenchClocks | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout>>(null);
 
   // Wait for the browser URL snapshot before exposing or writing holdings;
@@ -271,9 +274,45 @@ export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS, rev
     [portfolio, showToast],
   );
 
+  const reportCardsClockIso =
+    typeof reportCardsMeta?.updatedAt === "number" &&
+    Number.isFinite(reportCardsMeta.updatedAt) &&
+    reportCardsMeta.updatedAt > 0
+      ? new Date(reportCardsMeta.updatedAt * 1000).toISOString()
+      : null;
+
   return (
-    <div>
+    <div data-pharos-print-root="portfolio">
       <div className={portfolio.initialized ? "space-y-6" : "hidden space-y-6 [html[data-portfolio-empty]_&]:block"}>
+        {/* Print-only Risk-Committee Tear-Sheet masthead renders first before holdings & analysis cards */}
+        {portfolio.totalUsd > 0 ? (
+          <section
+            className="pharos-print-only space-y-2 border-b border-border pb-4"
+            aria-label="Risk-Committee Tear-Sheet summary"
+          >
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 className="text-xl font-bold text-foreground">Pharos Risk-Committee Tear-Sheet</h2>
+              <span className="pharos-numeric text-sm font-semibold text-foreground">
+                Book size: {formatUsd(portfolio.totalUsd)} ({portfolio.holdings.length}{" "}
+                {portfolio.holdings.length === 1 ? "holding" : "holdings"})
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Source clocks (UTC): Safety Scores {workbenchClocks?.reportCards ?? reportCardsClockIso ?? "unavailable"} ·
+              Dependency Graph {workbenchClocks?.dependencyGraph ?? "unavailable"} · Scenarios{" "}
+              {workbenchClocks?.dependencyScenarios ?? "unavailable"} · Redemption{" "}
+              {workbenchClocks?.redemptionBackstops ?? "unavailable"} · Yield{" "}
+              {workbenchClocks?.yieldRankings ?? "unavailable"}.
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Methodology disclosures (ADR-28/30/34): Unavailable or unmeasured values stay explicitly undisclosed and
+              are never coerced to zero or split 1/N. Legal entities remain ring-fenced across jurisdictions; corporate
+              group rollups and borrow-market collateral disclosures are informational and excluded from Safety Score
+              weights and Dependency Map edges.
+            </p>
+          </section>
+        ) : null}
+
         {portfolio.holdings.length > 0 && (
           <QueryFreshnessNotices
             error={reportCardsError}
@@ -456,8 +495,10 @@ export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS, rev
             safetyAggregateScore={v9Projection?.status === "available" ? v9Projection.value.score : null}
             safetyCardsById={safetyCardsById}
             reportCardsUpdatedAtSec={reportCardsMeta?.updatedAt ?? null}
+            reportCardsGenerationId={reportData?.safetyScoreIdentity.publicationGenerationId ?? null}
             workbenchData={workbenchData}
             onMergeHoldings={handleMergeHoldings}
+            onSourceClocksChange={setWorkbenchClocks}
           />
         ) : null}
 
@@ -517,12 +558,14 @@ export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS, rev
 
             <PortfolioFailureScenariosCallout coinIds={heldScenarioIds} />
 
-            <TelegramSubscribeCommand
-              coinIds={portfolioCoinIds}
-              headingId="portfolio-telegram-command-heading"
-              heading="Follow book in Telegram"
-              description="Copies a Telegram command for DEWS, depeg, and safety alerts on your portfolio holdings."
-            />
+            <div className="pharos-no-print">
+              <TelegramSubscribeCommand
+                coinIds={portfolioCoinIds}
+                headingId="portfolio-telegram-command-heading"
+                heading="Follow book in Telegram"
+                description="Copies a Telegram command for DEWS, depeg, and safety alerts on your portfolio holdings."
+              />
+            </div>
           </>
         )}
       </div>

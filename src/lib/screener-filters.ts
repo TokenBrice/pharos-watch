@@ -71,7 +71,7 @@ function normalizeSlugItem(value: string): string | null {
   return SLUG_ITEM_PATTERN.test(lower) ? lower : null;
 }
 
-export const REDEMPTION_FAMILY_VALUES = RedemptionRouteFamilySchema.options;
+const REDEMPTION_FAMILY_VALUES = RedemptionRouteFamilySchema.options;
 
 export const PEG_VALUES = Object.keys(PEG_METADATA) as readonly PegCurrency[];
 export const SAFETY_GRADE_VALUES = ReportCardGradeSchema.options;
