@@ -398,10 +398,10 @@ describe("handleStressSignals contract tests", () => {
     expect(body.malformedRows).toBe(2);
   });
 
-  it("uses newest valid history for methodology when current is missing", async () => {
-    const db = makeStrictSingleCoinDb(null, [historyRow(nowSec - 86400, 20), historyRow(nowSec - 100, 25)]);
+  it.each([null, nowSec - 50])("uses the newest valid history row's clock %s for methodology when current is missing", async (clock) => {
+    const db = makeStrictSingleCoinDb(null, [historyRow(nowSec - 86400, 20), historyRow(nowSec - 100, 25, signalsJson, clock)]);
     const res = await getUsdtSignal(db);
-    expect(await read(res)).toMatchObject({ current: null, currentStatus: "unavailable", methodology: { asOf: nowSec - 100 } });
+    expect(await read(res)).toMatchObject({ current: null, currentStatus: "unavailable", methodology: { asOf: clock ?? nowSec - 100 } });
     expect(res.headers.get("X-Data-Age")).toBeNull();
   });
 
