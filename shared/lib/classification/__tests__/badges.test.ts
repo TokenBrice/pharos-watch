@@ -8,8 +8,8 @@ import {
   YIELD_ZONE_LABELS,
   getProofOfReservesLabel,
   getProofOfReservesStyle,
-  lacksVerifiedReserveReport,
 } from "../badges";
+import { lacksVerifiedReserveReport } from "../reserve-report";
 import { isThreatBand } from "../risk";
 
 type ProofOfReserves = NonNullable<StablecoinMeta["proofOfReserves"]>;

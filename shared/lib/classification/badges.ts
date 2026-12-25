@@ -21,6 +21,7 @@ import type {
 import type { BadgeStyle, PegChartColor, PegMetadata } from "./common";
 import { BACKING_DESCRIPTORS, GOVERNANCE_DESCRIPTORS, projectDescriptors } from "./descriptors";
 import { mapPegMetadata, PEG_METADATA } from "./pegs";
+import { lacksVerifiedReserveReport } from "./reserve-report";
 
 type ProofOfReserves = NonNullable<StablecoinMeta["proofOfReserves"]>;
 type ProofOfReservesType = ProofOfReserves["type"];
@@ -106,15 +107,6 @@ const POR_ASSURANCE_METHOD_LABELS: Partial<Record<ProofAssuranceMethod, string>>
 
 /** Reviewed absence of an independent report, or one no reviewer could retrieve. */
 export const NO_VERIFIED_RESERVE_REPORT_LABEL = "No independently verified public reserve report";
-
-/**
- * Attestor tiers recording that no independently verified public reserve
- * report exists (`none`) or could be retrieved (`undisclosed`). Copy must not
- * turn such a record into positive reserve evidence (ADR-29).
- */
-export function lacksVerifiedReserveReport(proof: StablecoinMeta["proofOfReserves"] | null): boolean {
-  return proof?.attestorTier === "none" || proof?.attestorTier === "undisclosed";
-}
 
 /**
  * Presentation resolver shared by every proof-of-reserves surface. The

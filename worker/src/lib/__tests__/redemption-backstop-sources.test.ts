@@ -884,6 +884,9 @@ describe("buildRedemptionBackstopEntry", () => {
     const e = await build(USDT, route({ ...offchain, capacityModel: { kind: "supply-full" }, costModel: freeFee, docs: [] }));
     expect(e.docs).toMatchObject({ url: m!.proofOfReserves!.url, provenance: "proof-of-reserves" });
     expect(e.docs!.label).toContain("feed");
+    // A page on file without a verified report is not a reserve feed.
+    const bare = await build("euri-banking-circle", route({ ...offchain, capacityModel: { kind: "supply-full" }, costModel: freeFee, docs: [] }));
+    expect(bare.docs?.provenance).toBe("preferred-link"); expect(bare.docs!.sources!.some((s) => s.label.endsWith(" feed"))).toBe(false);
   });
 
   it("falls back to preferred link labels when no proofOfReserves", async () => {

@@ -18,6 +18,7 @@ import { DEPEG_THRESHOLD_BPS } from "./depeg-config";
 export * from "./classification/domain";
 export * from "./classification/pegs";
 export * from "./classification/badges";
+export * from "./classification/reserve-report";
 export * from "./classification/risk";
 export * from "./classification/liquidity-concentration";
 export * from "./classification/liquidity";

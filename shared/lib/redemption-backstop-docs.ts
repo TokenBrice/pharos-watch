@@ -1,4 +1,5 @@
-import { WORKER_TRACKED_META_BY_ID } from "./stablecoins/worker-runtime-registry";
+import { lacksVerifiedReserveReport } from "./classification/reserve-report";
+import { WORKER_TRACKED_META_BY_ID, type WorkerRuntimeStablecoinMeta } from "./stablecoins/worker-runtime-registry";
 import type { RedemptionBackstopEntry, RedemptionDocSource, RedemptionDocsProvenance } from "../types/redemption";
 import type { RedemptionBackstopConfig } from "./redemption-backstop-configs/schema";
 
@@ -32,6 +33,11 @@ function pushDedupedSource(sources: RedemptionDocSource[], seen: Set<string>, so
   sources.push(source);
 }
 
+/** A page on file for a coin without a verified reserve report is not a reserve feed (ADR-29). */
+function verifiedProofOfReserves({ proofOfReserves }: Pick<WorkerRuntimeStablecoinMeta, "proofOfReserves">) {
+  return proofOfReserves?.url && !lacksVerifiedReserveReport(proofOfReserves) ? proofOfReserves : undefined;
+}
+
 export function trackedRedemptionDocSources(
   stablecoinId: string,
   options?: { includeLiveReserveDisplay?: boolean },
@@ -53,10 +59,11 @@ export function trackedRedemptionDocSources(
     });
   }
 
-  if (meta.proofOfReserves?.url) {
+  const proof = verifiedProofOfReserves(meta);
+  if (proof) {
     push({
-      label: meta.proofOfReserves.provider ? `${meta.proofOfReserves.provider} feed` : "Reserve feed",
-      url: meta.proofOfReserves.url,
+      label: proof.provider ? `${proof.provider} feed` : "Reserve feed",
+      url: proof.url,
       supports: ["capacity"],
     });
   }
@@ -96,7 +103,7 @@ export function resolveRedemptionDocs(
   if (includeLiveReserveDisplay) {
     return buildDocs(config, "live-reserve-display", sources);
   }
-  if (meta.proofOfReserves?.url) {
+  if (verifiedProofOfReserves(meta)) {
     return buildDocs(config, "proof-of-reserves", sources);
   }
   return buildDocs(config, "preferred-link", sources);

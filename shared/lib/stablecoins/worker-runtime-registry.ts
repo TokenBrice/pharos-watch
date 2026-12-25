@@ -44,7 +44,9 @@ export interface WorkerRuntimeStablecoinMeta {
   launchDate?: StablecoinMeta["launchDate"];
   listingStatusReview?: Pick<NonNullable<StablecoinMeta["listingStatusReview"]>, "changedAt">;
   pegScoreCoverage?: Pick<NonNullable<StablecoinMeta["pegScoreCoverage"]>, "startDate">;
-  proofOfReserves?: Pick<NonNullable<StablecoinMeta["proofOfReserves"]>, "url" | "provider">;
+  /** `attestorTier` is present only when it records that no verified reserve report exists. */
+  proofOfReserves?: Pick<NonNullable<StablecoinMeta["proofOfReserves"]>, "url" | "provider">
+    & Partial<Pick<NonNullable<StablecoinMeta["proofOfReserves"]>, "attestorTier">>;
   /** The first authored link plus `WORKER_RUNTIME_LINK_LABELS`, in authored order. */
   links?: Pick<NonNullable<StablecoinMeta["links"]>[number], "label" | "url">[];
   flags: StablecoinMeta["flags"];
