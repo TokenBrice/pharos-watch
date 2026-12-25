@@ -135,7 +135,7 @@ export const handleStressSignals = async (db: D1Database, url: URL): Promise<Res
       const history = await db
         .prepare(
           `SELECT /* pharos:stress-signals:history-one */
-             snapshot_date, score, band, signals_json
+             snapshot_date, score, band, signals_json, observed_at
            FROM stress_signal_history
            WHERE stablecoin_id = ? AND snapshot_date >= ?
            ORDER BY snapshot_date ASC`,
@@ -146,6 +146,7 @@ export const handleStressSignals = async (db: D1Database, url: URL): Promise<Res
           score: number;
           band: string;
           signals_json: string;
+          observed_at: number | null;
         }>();
 
       let malformedRows = 0;
@@ -187,7 +188,8 @@ export const handleStressSignals = async (db: D1Database, url: URL): Promise<Res
           band: r.band,
           signals: unwrapped.signals,
           amplifiers: unwrapped.amplifiers,
-          methodologyVersion: getMethodologyVersionAt("depeg-dews", r.snapshot_date),
+          // A close is up to a day younger than its date, so its own clock names the version.
+          methodologyVersion: getMethodologyVersionAt("depeg-dews", r.observed_at ?? r.snapshot_date),
         };
       }).filter((row): row is NonNullable<typeof row> => row !== null);
 

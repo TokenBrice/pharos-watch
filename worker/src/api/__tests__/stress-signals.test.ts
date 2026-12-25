@@ -38,7 +38,8 @@ const aggRow = (stablecoin_id: string, score: number, band: string, computed_at 
 /** Single-coin current row. */
 const coinRow = (score: number, band: string, computed_at = nowSec, signals_json = signalsJson): Row => ({ score, band, signals_json, computed_at });
 /** Single-coin history row. */
-const historyRow = (snapshot_date: number, score: number, signals_json = signalsJson): Row => ({ snapshot_date, score, band: "WATCH", signals_json });
+const historyRow = (snapshot_date: number, score: number, signals_json = signalsJson, observed_at: number | null = null): Row =>
+  ({ snapshot_date, score, band: "WATCH", signals_json, observed_at });
 
 const CURRENT_ALL_SQL = `SELECT /* pharos:stress-signals:published-exact-all */ stablecoin_id, score, band, signals_json, computed_at
   FROM stress_signal_publication_rows WHERE computed_at = ? ORDER BY stablecoin_id ASC`;
@@ -47,7 +48,7 @@ const CURRENT_COIN_SQL = `SELECT /* pharos:stress-signals:published-exact-one */
 
 const STRESS_SIGNAL_HISTORY_SQL = `
   SELECT /* pharos:stress-signals:history-one */
-    snapshot_date, score, band, signals_json
+    snapshot_date, score, band, signals_json, observed_at
   FROM stress_signal_history
   WHERE stablecoin_id = ? AND snapshot_date >= ?
   ORDER BY snapshot_date ASC
@@ -167,7 +168,11 @@ describe("handleStressSignals contract tests", () => {
   });
 
   it("single-coin mode returns shape matching StressSignalDetailResponseSchema", async () => {
-    const db = makeStrictSingleCoinDb(coinRow(25, "WATCH"), [historyRow(nowSec - 86400, 20)]);
+    // v6.60 took effect one second into this day, so only the row's own clock places its close after it.
+    const versionDay = Date.UTC(2026, 11, 4) / 1000;
+    const db = makeStrictSingleCoinDb(coinRow(25, "WATCH"), [
+      historyRow(versionDay, 20), historyRow(versionDay, 20, signalsJson, versionDay + 86_160),
+    ]);
     const parsed = StressSignalDetailResponseSchema.safeParse(await read(await getUsdtSignal(db)));
     expect(parsed.success).toBe(true);
     if (!parsed.success) throw new Error("StressSignalDetailResponseSchema parse failed");
@@ -176,7 +181,7 @@ describe("handleStressSignals contract tests", () => {
     expect(body.currentStatus).toBe("ok");
     expect(body.current).toHaveProperty("methodologyVersion");
     expect(body.current).toHaveProperty("ageClassification");
-    expect(body.history[0]).toHaveProperty("methodologyVersion");
+    expect(body.history.map((row) => row.methodologyVersion)).toEqual(["6.59", "6.60"]);
     expect(() => db.assertAllMatchesUsed()).not.toThrow();
   });
 
