@@ -25,56 +25,27 @@ afterEach(() => { fixtures.closeAll(); vi.useRealTimers(); });
 describe("cache-backed native supply", () => {
   beforeEach(() => loadStablecoinsCacheMock.mockReset());
 
-  it.each([null, 0, -1, Infinity, Number.MIN_VALUE, 2])(
-    "preserves every USD checkpoint and converts only usable price %s",
-    async (price) => {
-      const day = 1_728_000_000;
-      loadStablecoinsCacheMock.mockResolvedValue({
-        kind: "ok", updatedAt: day,
-        payload: { peggedAssets: [{
-          id: "probe", price,
-          circulating: { peggedUSD: 100 },
-          circulatingPrevDay: { peggedUSD: 80 },
-          circulatingPrevWeek: { peggedUSD: 60 },
-          circulatingPrevMonth: { peggedUSD: 40 },
-        }] },
-      });
-      const response = await handleCacheBackedDetail(
-        { db: {} as D1Database, stablecoinId: "probe", pegType: "peggedUSD" }, detail,
-      );
-      expect(await response.json()).toEqual({ tokens: [
-        [30, 40], [7, 60], [1, 80], [0, 100],
-      ].map(([days, usd]) => ({
-        date: day - days * 86400,
-        totalCirculatingUSD: { peggedUSD: usd },
-        totalCirculating: price === 2 ? { peggedUSD: usd / 2 } : {},
-      })) });
-    },
-  );
+  it.each([null, 0, -1, Infinity, Number.MIN_VALUE, 2])("preserves every USD checkpoint and converts only usable price %s", async (price) => {
+    const day = 1_728_000_000;
+    loadStablecoinsCacheMock.mockResolvedValue({ kind: "ok", updatedAt: day, payload: { peggedAssets: [{
+      id: "probe", price, circulating: { peggedUSD: 100 }, circulatingPrevDay: { peggedUSD: 80 }, circulatingPrevWeek: { peggedUSD: 60 }, circulatingPrevMonth: { peggedUSD: 40 },
+    }] } });
+    const response = await handleCacheBackedDetail({ db: {} as D1Database, stablecoinId: "probe", pegType: "peggedUSD" }, detail);
+    expect(await response.json()).toEqual({ tokens: [[30, 40], [7, 60], [1, 80], [0, 100]].map(([days, usd]) => ({
+      date: day - days * 86400, totalCirculatingUSD: { peggedUSD: usd }, totalCirculating: price === 2 ? { peggedUSD: usd / 2 } : {},
+    })) });
+  });
 
   it.each([false, true])("retains a measured current zero with an earlier positive=%s", async (earlierPositive) => {
     const day = 1_728_000_000;
-    loadStablecoinsCacheMock.mockResolvedValue({
-      kind: "ok", updatedAt: day,
-      payload: { peggedAssets: [{
-        id: "probe", price: 2,
-        circulating: { peggedUSD: 0 },
-        circulatingPrevDay: earlierPositive ? { peggedUSD: 100 } : undefined,
-        circulatingPrevWeek: { peggedUSD: NaN },
-      }] },
-    });
-    const { db, sqlite } = fixtures.open();
-    const waitUntil = vi.fn();
-    const helpers = createDetailResponseHelpers({
-      db, stablecoinId: "probe", pegType: "peggedUSD", cached: null,
-      execCtx: { waitUntil } as unknown as ExecutionContext,
-    });
+    loadStablecoinsCacheMock.mockResolvedValue({ kind: "ok", updatedAt: day, payload: { peggedAssets: [{
+      id: "probe", price: 2, circulating: { peggedUSD: 0 }, circulatingPrevDay: earlierPositive ? { peggedUSD: 100 } : undefined, circulatingPrevWeek: { peggedUSD: NaN },
+    }] } });
+    const { db, sqlite } = fixtures.open(), waitUntil = vi.fn();
+    const helpers = createDetailResponseHelpers({ db, stablecoinId: "probe", pegType: "peggedUSD", cached: null, execCtx: { waitUntil } as unknown as ExecutionContext });
     const response = await handleCacheBackedDetail({ db, stablecoinId: "probe", pegType: "peggedUSD" }, helpers);
     expect(response.status).toBe(200);
-    expectHeaders(response, {
-      "X-Data-Updated-At": String(day),
-      "Cache-Control": "no-store",
-    });
+    expectHeaders(response, { "X-Data-Updated-At": String(day), "Cache-Control": "no-store" });
     expect(await response.json()).toMatchObject({ tokens: [
       ...(earlierPositive ? [{ date: day - 86400, totalCirculatingUSD: { peggedUSD: 100 }, totalCirculating: { peggedUSD: 50 } }] : []),
       { date: day, totalCirculatingUSD: { peggedUSD: 0 }, totalCirculating: { peggedUSD: 0 } },

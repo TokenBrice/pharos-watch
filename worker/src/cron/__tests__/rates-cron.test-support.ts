@@ -51,41 +51,12 @@ export function secondaryBody(
 }
 
 const COMPLETE_FX_RATES: Record<string, number> = {
-  peggedEUR: 1 / 0.925,
-  peggedGBP: 1 / 0.79,
-  peggedCHF: 1 / 0.88,
-  peggedREAL: 1 / 5.0,
-  peggedJPY: 1 / 149.5,
-  peggedIDR: 1 / 15800,
-  peggedSGD: 1 / 1.35,
-  peggedTRY: 1 / 36,
-  peggedAUD: 1 / 1.55,
-  peggedZAR: 1 / 18.3,
-  peggedCAD: 1 / 1.37,
-  peggedCNY: 1 / 7.25,
-  peggedPHP: 1 / 56,
-  peggedMXN: 1 / 17.2,
-  peggedCNH: 1 / 7.28,
-  peggedRUB: 1 / 90,
-  peggedUAH: 1 / 41,
-  peggedARS: 1 / 1400,
-  peggedKGS: 1 / 87,
-  peggedNGN: 1 / 1370,
-  peggedXOF: 1 / 560,
-  peggedMYR: 1 / 4.5,
-  peggedKRW: 1 / 1380,
-  peggedHKD: 1 / 7.81,
-  peggedINR: 1 / 85.5,
-  peggedVND: 1 / 25000,
-  peggedKES: 1 / 129,
-  peggedGHS: 1 / 11.6,
-  peggedCOP: 1 / 3200,
-  peggedCLP: 1 / 950,
-  peggedPEN: 1 / 3.4,
-  peggedCZK: 1 / 21.8,
-  peggedPLN: 1 / 3.8998,
-  peggedAED: 1 / 3.6725,
-  peggedNZD: 1 / 1.7,
+  peggedEUR: 1 / 0.925, peggedGBP: 1 / 0.79, peggedCHF: 1 / 0.88, peggedREAL: 1 / 5.0, peggedJPY: 1 / 149.5, peggedIDR: 1 / 15800,
+  peggedSGD: 1 / 1.35, peggedTRY: 1 / 36, peggedAUD: 1 / 1.55, peggedZAR: 1 / 18.3, peggedCAD: 1 / 1.37, peggedCNY: 1 / 7.25,
+  peggedPHP: 1 / 56, peggedMXN: 1 / 17.2, peggedCNH: 1 / 7.28, peggedRUB: 1 / 90, peggedUAH: 1 / 41, peggedARS: 1 / 1400,
+  peggedKGS: 1 / 87, peggedNGN: 1 / 1370, peggedXOF: 1 / 560, peggedMYR: 1 / 4.5, peggedKRW: 1 / 1380, peggedHKD: 1 / 7.81,
+  peggedINR: 1 / 85.5, peggedVND: 1 / 25000, peggedKES: 1 / 129, peggedGHS: 1 / 11.6, peggedCOP: 1 / 3200, peggedCLP: 1 / 950,
+  peggedPEN: 1 / 3.4, peggedCZK: 1 / 21.8, peggedPLN: 1 / 3.8998, peggedAED: 1 / 3.6725, peggedNZD: 1 / 1.7,
 };
 
 export function makeCompleteFxRates(
@@ -100,18 +71,8 @@ export function makeCompleteFxRates(
 
 export function makeUniformFxRatesProvenance(
   rates: Record<string, number>,
-  {
-    updatedAt,
-    mode = "live",
-    cadence = "intraday",
-    date = null,
-  }: { updatedAt: number; mode?: string; cadence?: string; date?: string | null },
-): {
-  sourceUpdatedAtByPeg: Record<string, number>;
-  sourceModeByPeg: Record<string, string>;
-  sourceCadenceByPeg: Record<string, string>;
-  sourceDateByPeg: Record<string, string | null>;
-} {
+  { updatedAt, mode = "live", cadence = "intraday", date = null }: { updatedAt: number; mode?: string; cadence?: string; date?: string | null },
+) {
   const keys = Object.keys(rates);
   return {
     sourceUpdatedAtByPeg: Object.fromEntries(keys.map((key) => [key, updatedAt])),
