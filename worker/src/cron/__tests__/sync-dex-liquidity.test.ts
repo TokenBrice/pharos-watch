@@ -522,6 +522,21 @@ describe("dex liquidity scoring stage cycle", () => {
     expect(MetaSchema.parse(m).sourceCoverage).toMatchObject({ globalProtocolOverCapUsd: 60, protocolTvlQuarantine: { reason: "fallback-protocol-tvl-exceeds-headroom", poolCount: 1, protocolCount: 1, tvlUsd: 50 } });
     expect(m.sourceCoverage?.topAssetCoverageDeltas).toEqual([[USDC, -0.8], [USDT, null], ["dai-makerdao", null], ["usds-sky", null], ["usde-ethena", null]].map(([stablecoinId, poolCountPctDelta]) => expect.objectContaining({ stablecoinId, poolCountPctDelta })));
   });
+
+  it("vetoes unconfirmed DL Orca Solana pools with cg_onchain exemption and DB fail-open", async () => {
+    const ok = "9j7M8s9d5M5x6o8N9vQm3P4r5T6u7V8w9X1y2Z3a4Bc", ex = "3qZa8bvh111111111111111111111111111111111111", bad = "5ezUfGzm111111111111111111111111111111111111", u = "4f44c5d5-b1c2-4b1c-a111-123456789abc";
+    const mk = (pool: string, tvlUsd = 25e3) => llamaPool({ pool, chain: "Solana", project: "orca-dex", symbol: "MYRC-USDC", tvlUsd, underlyingTokens: ["EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"] });
+    const res = filterPrimaryPoolsByAuthoritativeOrcaCensus([mk(ok), mk(ex), mk(bad), mk(bad, 5e3), mk(u)], new Set([`solana:${ok}`]), new Set([`solana:${ex}`]));
+    expect([res.skippedCount, res.filteredPools.map((p) => [p.pool, p.tvlUsd])]).toEqual([1, [[ok, 25e3], [ex, 25e3], [bad, 5e3], [u, 25e3]]]);
+    for (const fail of [false, true]) {
+      fx.reset({ primary: fx.primary({ pools: [mk(ex), mk(bad)] }) });
+      vm(buildKnown).mockClear();
+      vm(fetchOrca).mockResolvedValueOnce(apiRes([], { physicalPoolCensus: { exactPoolKeys: [`solana:${ok}`], incompleteChains: [] } }));
+      const tdb = { ...db, prepare: (s: string) => s.includes("dex_pool_registry") ? { bind: () => ({ all: async () => { if (fail) throw new Error("d1"); return { results: [{ pool_id: ex }], success: true }; } }) } : emptyStmt(s) } as unknown as D1Database;
+      await stageFn(tdb, GK);
+      expect(vm(buildKnown).mock.calls[0]?.[0].map((p) => p.pool)).toEqual(fail ? [ex, bad] : [ex]);
+    }
+  });
 });
 
 describe("dex liquidity stage same-hour recovery", () => {
@@ -798,17 +813,5 @@ describe("filterPrimaryPoolsPreferDirectApi", () => {
     const { primary, direct } = makeOrcaPair(), r = filterPools([primary, { ...primary, pool: "second-primary" }], [direct]);
     expect(r.filteredPools.map((p) => p.pool)).toEqual([primary.pool, "second-primary"]);
     expect(r).toMatchObject({ skippedByUniqueDerivedIdentity: 0, skippedByOptionalWildcardIdentity: 0 });
-  });
-
-  it("vetoes unconfirmed DL Orca Solana pools while honoring fresh positive cg_onchain exemption", () => {
-    const okAddr = "9j7M8s9d5M5x6o8N9vQm3P4r5T6u7V8w9X1y2Z3a4Bc", myrcAddr = "3qZa8bvh111111111111111111111111111111111111", drained = "5ezUfGzm111111111111111111111111111111111111";
-    const mk = (pool: string, tvlUsd = 25e3) => llamaPool({ pool, chain: "Solana", project: "orca-dex", symbol: "MYRC-USDC", tvlUsd, underlyingTokens: [USDC_MINT] });
-    const res = filterPrimaryPoolsByAuthoritativeOrcaCensus(
-      [mk(okAddr), mk(myrcAddr), mk(drained), mk(drained, 5e3), mk("4f44c5d5-b1c2-4b1c-a111-123456789abc")],
-      new Set([`solana:${okAddr}`]),
-      new Set([`solana:${myrcAddr}`]),
-    );
-    expect(res.skippedCount).toBe(1);
-    expect(res.filteredPools.map((p) => [p.pool, p.tvlUsd])).toEqual([[okAddr, 25e3], [myrcAddr, 25e3], [drained, 5e3], ["4f44c5d5-b1c2-4b1c-a111-123456789abc", 25e3]]);
   });
 });
