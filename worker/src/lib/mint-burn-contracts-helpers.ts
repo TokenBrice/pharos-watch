@@ -7,6 +7,8 @@ import type {
   MintBurnContractConfigSpec,
   MintBurnEventDef,
   MintBurnLayerZeroOftBridgeDetectionConfig,
+  MintBurnPaxosPathBridgeDetectionConfig,
+  MintBurnSecuritizeWormholeBridgeDetectionConfig,
   MintBurnWormholeNttBridgeDetectionConfig,
 } from "./mint-burn-contracts-types";
 
@@ -184,6 +186,50 @@ export function wormholeNttBridgeDetection(
     nttManagerAddress,
     transceiverAddresses,
     knownBridgePoolAddresses: [...new Set([nttManagerAddress, ...knownBridgePoolAddresses])],
+  };
+}
+
+// Conservative default cap on Paxos PATH fee-bearing receives (1.00 token unit = 10^decimals).
+// Measured fees: 20,000 raw ($0.02) on Arbitrum/X Layer and 100,000 raw ($0.10) on Ethereum.
+export function paxosPathBridgeDetection(
+  messengerAddress: string,
+  assetDomainId: number,
+  stablecoinId: string,
+  chainId: string,
+  maxFeeRaw?: string,
+): MintBurnPaxosPathBridgeDetectionConfig {
+  const resolved = resolveRequiredTrackedContractConfig(stablecoinId, chainId);
+  return {
+    protocol: "paxos-path",
+    tokenAddress: resolved.contractAddress,
+    messengerAddress,
+    assetDomainId,
+    maxFeeRaw: maxFeeRaw ?? (10n ** BigInt(resolved.decimals)).toString(),
+    knownBridgePoolAddresses: [messengerAddress],
+  };
+}
+
+// Verified Wormhole Core contracts (pinned from live SecuritizeBridge.wormholeCore() reads).
+const WORMHOLE_CORE_BY_CHAIN: Readonly<Record<string, string>> = {
+  bsc: "0x98f3c9e6e3face36baad05fe09d375ef1464288b",
+  avalanche: "0x54a8e5f9c4cba08f9943965859f6c34eaf03e26c",
+};
+
+export function securitizeWormholeBridgeDetection(
+  bridgeAddresses: string[],
+  stablecoinId: string,
+  chainId: string,
+  wormholeCoreAddress?: string,
+): MintBurnSecuritizeWormholeBridgeDetectionConfig {
+  const core = wormholeCoreAddress ?? WORMHOLE_CORE_BY_CHAIN[chainId];
+  if (!core) throw new Error(`Unreviewed Wormhole Core address for ${chainId}`);
+  const uniqueBridges = [...new Set(bridgeAddresses)];
+  return {
+    protocol: "securitize-wormhole",
+    tokenAddress: resolveRequiredTrackedContractConfig(stablecoinId, chainId).contractAddress,
+    bridgeAddresses: uniqueBridges,
+    wormholeCoreAddress: core,
+    knownBridgePoolAddresses: uniqueBridges,
   };
 }
 
