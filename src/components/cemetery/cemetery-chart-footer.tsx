@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ChartDataTable, type ChartDataTableColumn } from "@/components/chart-primitives/data-table";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { cn } from "@/lib/utils";
 import styles from "./cemetery-below-fold.module.css";
 
@@ -22,23 +23,20 @@ export function CemeteryChartFooter<T>({ footnote, caption, data, columns }: {
   return (
     <div className="mt-5 space-y-3">
       <div>{footnote}</div>
-      <details className="group">
-        <summary
-          className={cn(
-            styles.disclosureSummary,
-            "pharos-focus-ring -my-2.5 inline-flex min-h-11 w-fit cursor-pointer items-center rounded-sm py-2.5 text-xs font-medium text-muted-foreground hover:text-foreground sm:-my-1.5 sm:min-h-0 sm:py-1.5",
-          )}
-        >
-          Data table
-        </summary>
+      <DisclosurePanel
+        variant="plain"
+        summary="Data table"
+        summaryClassName="-my-2.5 py-2.5 sm:-my-1.5 sm:min-h-0 sm:py-1.5"
+        contentClassName="mt-2"
+      >
         <ChartDataTable
           srOnly={false}
-          className={cn(styles.dataTable, "mt-2 overflow-x-auto")}
+          className={cn(styles.dataTable, "overflow-x-auto")}
           caption={caption}
           data={data}
           columns={columns}
         />
-      </details>
+      </DisclosurePanel>
     </div>
   );
 }
