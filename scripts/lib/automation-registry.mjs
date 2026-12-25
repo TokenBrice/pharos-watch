@@ -967,7 +967,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     bootstrapCommand: "node --import tsx scripts/maintenance/build-og-evergreen.ts --map-only",
     command: "node --import tsx scripts/maintenance/build-og-evergreen.ts",
     bootstrap: true,
-    dependsOn: ["methodology-versions", "stablecoin-catalog", "stablecoin-client-registry", "stablecoin-client-projections", "case-study-client-index", "changelog-registry", "og-cemetery"],
+    dependsOn: ["methodology-versions", "stablecoin-catalog", "stablecoin-client-registry", "stablecoin-client-projections", "case-study-client-index", "changelog-registry", "og-cemetery", "entity-client-registry", "loan-collateral-exposure-index"],
     // PNGs render into the ignored public/og/v2/ build product (like out/): bootstrap never
     // writes it, so it is neither transported nor snapshotted by replay restoration.
     outputPaths: ["src/generated/social-preview-images.json"],

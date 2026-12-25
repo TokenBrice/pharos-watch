@@ -39,6 +39,8 @@ export interface TableExportMenuProps<T> {
   triggerClassName?: string;
   /** Disable export actions while backing rows are still resolving. */
   disabled?: boolean;
+  /** Optional callback fired when the export dropdown opens or closes. */
+  onOpenChange?: (open: boolean) => void;
   /** Optional callback fired after an export action runs. */
   onExportComplete?: (format: TableExportFormat) => void;
 }
@@ -69,6 +71,7 @@ export function TableExportMenu<T>({
   triggerLabel = "Export",
   triggerClassName,
   disabled = false,
+  onOpenChange,
   onExportComplete,
 }: TableExportMenuProps<T>): React.ReactElement {
   const [status, setStatus] = useState<Status>("idle");
@@ -128,7 +131,7 @@ export function TableExportMenu<T>({
   const TriggerIcon = status === "copied" ? Check : Download;
 
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>
         <Button
           variant="outline"

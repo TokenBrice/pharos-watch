@@ -7,6 +7,7 @@ import {
   CHAIN_PROFILE_SOURCES,
   COMPARISON_EVIDENCE_PILOT_SOURCES,
   COMPLIANCE_ROUTE_SOURCES,
+  ENTITY_HUB_SOURCES,
   FREEZE_FREE_SOURCES,
   FREEZEWATCH_SUBHUB_SOURCES,
   PEG_HUB_SOURCES,
@@ -41,6 +42,7 @@ import {
   selectStablecoinTaxonomyCohorts,
 } from "../../src/lib/stablecoin-taxonomy-urls";
 import { getActiveChainIds } from "../../shared/lib/chains";
+import { CANONICAL_ENTITIES } from "../../shared/lib/entities";
 import { isRecord } from "../../shared/lib/type-guards";
 import {
   METHODOLOGY_CHANGELOG_REGISTRY,
@@ -334,6 +336,16 @@ function addChainProfileDates(dates: Record<string, string>, activeCoins: readon
   }
 }
 
+function addEntityHubDates(dates: Record<string, string>): void {
+  const sharedLastModified = latestIso(...ENTITY_HUB_SOURCES.map((path) => getLastModified(join(REPO_ROOT, path))));
+  if (dates["/entities/"]) {
+    dates["/entities/"] = latestIso(dates["/entities/"], sharedLastModified);
+  }
+  for (const entity of CANONICAL_ENTITIES) {
+    dates[`/entities/${entity.id}/`] = sharedLastModified;
+  }
+}
+
 function addPegHubDates(
   dates: Record<string, string>,
   activeCoins: readonly StablecoinMeta[],
@@ -475,6 +487,7 @@ export function generateSitemapDates(options: GenerateSitemapDatesOptions = {}):
   addBlogDates(dates);
   addMethodologyChangelogDates(dates);
   addChainProfileDates(dates, activeCoins);
+  addEntityHubDates(dates);
   addPegHubDates(dates, activeCoins, preLaunchCoins);
   addTaxonomyDates(dates, activeCoins);
   addComparisonDates(dates, entries);

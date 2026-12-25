@@ -231,7 +231,7 @@ export function Header() {
   return (
     <header
       aria-label="Primary"
-      className={`sticky z-chrome-header h-14 border-b border-border/70 bg-background/85 backdrop-blur-md lg:hidden ${topOffsetClass}`}
+      className={`pharos-no-print sticky z-chrome-header h-14 border-b border-border/70 bg-background/85 backdrop-blur-md lg:hidden ${topOffsetClass}`}
     >
       <div className="flex h-full w-full items-center justify-between px-4">
         <Link

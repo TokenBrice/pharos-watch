@@ -56,14 +56,9 @@ function resolveMeasuredSourceTvlUsd(params: {
   return null;
 }
 
-// RELEASE ORDER (two-phase rolling deploy for `apy7d: null` wire compatibility):
-// Phase 1 (PR 3): deploy tolerant `apy7d: number | null` Pages and Worker readers
-// with this emitter gate set to `false` so Worker never emits `apy7d: null` on the
-// wire during the Worker-first deploy window while live Pages still validates
-// `apy7d: z.number()`.
-// Phase 2 (Worker-only follow-up immediately after PR 3's Pages deploy activates):
-// flip this constant to `true` to activate sUSDat's 30-day anchor fallback.
-const ENABLE_SUSDAT_30D_ANCHOR_FALLBACK: boolean = false;
+// RELEASE ORDER: Phase 2 Worker-only activation (deploy only after PR #2838's
+// Pages release with tolerant `apy7d: number | null` readers is live).
+const ENABLE_SUSDAT_30D_ANCHOR_FALLBACK: boolean = true;
 const THIRTY_DAY_ONCHAIN_FALLBACK_IDS: ReadonlySet<string> = new Set(["susdat-saturn"]);
 
 async function loadTier1ThirtyDayFallbackRow(

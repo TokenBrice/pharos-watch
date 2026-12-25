@@ -784,13 +784,13 @@ describe("generation-bound compact Safety Scores", () => {
     return next;
   }
 
-  it("materializes representation version 3 with local authority exposure", async () => {
+  it("materializes representation version 4 with the table qualifiers", async () => {
     const { sqlite } = await seed();
     const manifests = sqlite.prepare(
       "SELECT manifest FROM safety_score_public_manifests UNION ALL SELECT manifest FROM safety_score_site_manifests",
     ).all();
     expect(manifests).toHaveLength(6);
-    for (const row of manifests) expect(JSON.parse(row.manifest as string).version).toBe(3);
+    for (const row of manifests) expect(JSON.parse(row.manifest as string).version).toBe(4);
   });
 
   it("matches admitted full cards across rated, NR, partial and pipeline-gap states", async () => {
