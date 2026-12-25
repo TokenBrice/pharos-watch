@@ -31,7 +31,7 @@ const SIGNATURES: [rules: string, id: string, consumers: string][] = [
   ["plan mcap clock native original fiat canonical escrow", "m-m0", "YY-- YY stale unlocated"],
   ["plan canonical escrow", "susde-ethena", "YYYY unlocated"],
   ["plan mcap clock native original fiat canonical", "cusd-cap", "YY-- YY stale unlocated"],
-  ["plan missing", "frxusd-frax", "-YY-"],
+  ["plan missing", "frxusd-frax", "-YY- unlocated"],
   ["plan rate", "susdt-spark", "YYYY unlocated"],
   ["plan mcap clock native original bucket fiat", "wtgxx-wisdomtree", "Y--Y Y- stale unlocated"],
   ["plan mcap clock native original out fiat canonical", "meusd-mezo", "YY-- -Y stale unlocated"],
