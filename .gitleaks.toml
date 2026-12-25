@@ -366,17 +366,6 @@ regexTarget = "secret"
 regexes = ['''^EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v$''']
 paths = ['''(?:^|/)worker/src/cron/dex-liquidity/__tests__/fixtures/(?:raydium-wave4-simulation|solana-clmm-wave4-pinned)\.json$''']
 
-# Transfer-review overlays cite the Stellar AUDD issuer account and the Solana
-# StandX DUSD Token-2022 mint; `contractOrTokenId` trips generic-api-key. Both are
-# public on-chain identifiers. Exact values only, only in the overlay registry.
-[[allowlists]]
-description = "Reviewed Stellar AUDD issuer and Solana DUSD mint in transfer-review overlays"
-targetRules = ["generic-api-key"]
-condition = "AND"
-regexTarget = "secret"
-regexes = ['''^AUDD-GDC7X2MXTYSAKUUGAIQ7J7RPEIM7GXSAIWFYWWH4GLNFECQVJJLB2EEU$''', '''^DUSDt4AeLZHWYmcXnVGYdgAzjtzU5mXUVnTMdnSzAttM$''']
-paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays-v1\.json$''']
-
 # HyperCore's spot asset identity is public, but its 16-byte hex shape also
 # fits credentials. Bind only feUSD's reviewed identifier to its risk review.
 [[allowlists]]
@@ -764,3 +753,56 @@ condition = "AND"
 regexTarget = "secret"
 regexes = ['''^[0-9a-f]{64}$''']
 paths = ['''(?:^|/)worker/src/api/og-legacy-redirects\.json$''']
+
+# Transfer-review overlays cite the public Stellar AUDD issuer account and the
+# Solana StandX DUSD Token-2022 mint; `contractOrTokenId` trips generic-api-key.
+# Exact public on-chain values only, only in the overlay registry.
+[[allowlists]]
+description = "Reviewed Stellar AUDD issuer and Solana StandX DUSD mint in transfer-review overlays"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = [
+  '''^AUDD-GDC7X2MXTYSAKUUGAIQ7J7RPEIM7GXSAIWFYWWH4GLNFECQVJJLB2EEU$''',
+  '''^DUSDt4AeLZHWYmcXnVGYdgAzjtzU5mXUVnTMdnSzAttM$''',
+]
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays-v1\.json$''']
+
+# Frax's public balance-sheet wire capture cites the Solana USDB token mint;
+# `tokenAddress` trips generic-api-key when the gzipped fixture is decoded.
+[[allowlists]]
+description = "Reviewed Solana USDB mint in the Frax balance-sheet wire capture fixture"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^ENL66PGy8d8j5KNqLtCcg4uidDUac5ibt45wbjH9REzB$''']
+paths = ['''(?:^|/)worker/src/cron/reserve-adapters/__tests__/fixtures/frax-balance-sheet\.json$''']
+
+# Live reserve-adapter wire captures include two public Initia Move resource
+# storage keys (`key_bytes`), Aptos mainnet `/v1` consensus `encryption_key`
+# (public key returned by https://api.mainnet.aptoslabs.com/v1/), and a
+# chunk-boundary prefix of public Tezos uUSD contract
+# `KT1XRPEPXbZK25r3Htzp2o1x7xdMMmfocKNW` in a historical commit of the single-line
+# gzip fixture. Pin exact captured values to that fixture only.
+[[allowlists]]
+description = "Reviewed Initia resource key_bytes, Aptos /v1 public encryption_key, and chunk-split Tezos KT1 contract prefix in wire capture fixture"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = [
+  '''^gHjPn\+5Q4VBpQC6dHZ23Cyj8DVGX156KK0HireQy7\+8=$''',
+  '''^7Urt5EvXANbWFDogOy6S4IdetpSZmZJ8tERdrfuVAqY=$''',
+  '''^608ed036c81c8b1d6fc2f1a7caaeaa15cc85e2b4ea66895963093a82e14db3291bc38864d75dfc2f8c4446105827b7b8f610b7d97992a2a3180ad6d46cc575e65c66aa1b9702f50ac6c754b8b948721ebbff4098d8318eb2a80a1f1dd00091aa4f60a89a160bf8a10a609037f0329c2aeaed1f7ddaff845a524c62113aa1e49c376b6a5a6326e6f589bcd2a2384b938a160f186835068839d4d041edd7a8df1c400b6f506f2f07b27f387353de651b87e6f990afb9c2cfc5ba41affb5cef9e8d113b$''',
+  '''^KT1XRPEPXbZK25r3Htzp2o1x7$''',
+]
+paths = ['''(?:^|/)worker/src/cron/reserve-adapters/__tests__/fixtures/corpus-wire-captures\.json$''']
+
+# The Uniswap V4 on-chain pricing-source registry key is a public pricing-lane
+# identifier; pin the exact literal to its owning registry file.
+[[allowlists]]
+description = "Uniswap V4 on-chain pricing-source registry key is not a credential"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^uniswap-v4-onchain$''']
+paths = ['''(?:^|/)shared/lib/pricing-source-registry-market-feeds\.ts$''']
