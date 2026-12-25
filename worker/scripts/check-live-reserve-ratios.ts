@@ -63,9 +63,14 @@ runDirectCli(import.meta.url, () => {
   const now = Math.floor(Date.now() / 1_000);
   const { current, notAdmitted } = readRatios(decodeD1Rows<RatioRow>(readFileSync(values.rows, "utf8")), now);
   const inForce = overlaysInForce(readMechanismOverlays(), now);
+  const activeAssetIds = new Set(
+    [...WORKER_TRACKED_META_BY_ID.values()]
+      .filter((meta) => (meta.status ?? "active") === "active")
+      .map((meta) => meta.id),
+  );
   const uncovered = uncoveredRatioMessages(inForce, current);
-  const cdpDrift = cdpDriftMessages(inForce, current);
-  console.log(`${current.size} current ratios checked, ${uncovered.length + cdpDrift.length} to review, ${notAdmitted.length} without admitted evidence`);
+  const cdpDrift = cdpDriftMessages(inForce, current, { nowSec: now, activeAssetIds });
+  console.log(`${current.size} current ratios checked, ${uncovered.length} below-1 to review, ${cdpDrift.length} CDP drift, ${notAdmitted.length} without admitted evidence`);
   // One line, and first, because the issue shows only the start of this report.
   if (notAdmitted.length) console.log(`Without admitted evidence, so they prove nothing about today: ${notAdmitted.join("; ")}`);
   for (const message of uncovered) console.log(message);
