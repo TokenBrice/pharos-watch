@@ -1111,6 +1111,7 @@
         "shared/types/digest*.ts",
         "shared/data/safety-score-v9/**",
         "scripts/maintenance/curation-impact.ts",
+        "scripts/maintenance/refresh-bridge-outsider-reach.ts",
         "worker/scripts/diff-safety-score-v9-movers.ts",
         "worker/src/lib/safety-score-v9/**",
         "shared/lib/__tests__/safety-score-v9-control-bridge*.test.ts",
@@ -1812,6 +1813,10 @@
         {
           "sources": ["scripts/maintenance/ops-d1.ts", "scripts/ci/check-cron-liveness.ts", "scripts/ci/check-remote-d1-schema.ts"],
           "tests": ["scripts/__tests__/watch-worker-cron.test.ts"]
+        },
+        {
+          "sources": ["scripts/maintenance/refresh-bridge-outsider-reach.ts"],
+          "tests": ["scripts/__tests__/bridge-route-coverage-audit.test.ts"]
         },
         {
           "sources": [".github/workflows/assurance-report-discovery.yml", ".github/workflows/validation-archive-roll.yml"],

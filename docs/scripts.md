@@ -147,7 +147,7 @@ Effect and network describe capabilities across modes. Default identifies the st
 | [smoke and operations](#smoke-and-operations) | read-only | remote | execute | `dev:proxy`, `serve:static-export`, `start` |
 | [operator cli contract](#operator-cli-contract) | local-write | none | dry-run | `doc-ownership:edit`, `tests:retire` |
 | [operator cli contract](#operator-cli-contract) | read-only | none | check | `editorial:prompt`, `editorial:scan`, `validate:sidecar-candidate` |
-| [curation audits](#curation-audits) | local-write | remote | dry-run | `funding:reconcile`, `refresh:assurance-reports` |
+| [curation audits](#curation-audits) | local-write | remote | dry-run | `funding:reconcile`, `refresh:assurance-reports`, `refresh:bridge-outsider-reach` |
 | [smoke and operations](#smoke-and-operations) | local-write | local | check | `lighthouse:static`, `smoke:static-export-ui`, `validate:worker-heavy-runtime-smoke`, `validate:worker-smoke` |
 | [one time and operator tools](#one-time-and-operator-tools) | local-write | none | write | `migrate:stablecoin-sidecar` |
 | [mutation safety](#mutation-safety) | remote-write | remote | dry-run | `offload:public-snapshots`, `publish:dataset-editions`, `publish:social-previews`, `register:telegram` |

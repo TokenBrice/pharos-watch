@@ -164,6 +164,7 @@ export const CLI_ARGV_POLICY = Object.freeze({
     strict("scripts/maintenance/qualify-worker-memory.mjs"),
     strict("scripts/maintenance/reconcile-dependency-graph.ts"),
     strict("scripts/maintenance/reconcile-funding.ts"),
+    strict("scripts/maintenance/refresh-bridge-outsider-reach.ts"),
     strict("scripts/maintenance/refresh-pages-release-data.ts"),
     strict("scripts/maintenance/register-telegram.ts"),
     strict("scripts/maintenance/replay-reference-closures.ts"),
