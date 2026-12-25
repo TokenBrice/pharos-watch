@@ -178,7 +178,7 @@ export async function overlayCanonicalDetailObject(
     // A canonical producer refusal must not be resurrected from provider history.
     const supplyUnavailableReason = coin?.supplyUnavailableReason
       ?? (coin?.supplyChainGuard?.status === "unavailable" ? coin.supplyChainGuard.reason : undefined);
-    const preferredSupplyUnavailable = coin != null && (prefersOnChainSupplyMcap(coin) || isPinnedNativeSharesWorkflow(coin) || coin.id === "xaut-tether") &&
+    const preferredSupplyUnavailable = coin != null && (prefersOnChainSupplyMcap(coin) || isPinnedNativeSharesWorkflow(coin) || ["xaut-tether", "hbd-hive"].includes(coin.id)) &&
       coin.supplySource === "onchain-supply-withheld" && admitSupplyBuckets(coin.circulating).status !== "observed";
     const supplyUnavailable = !coin?.frozen && stablecoinId !== LEGACY_SOLOMON_USDV_ID && !hasCurrentSupply && (
       canonicalNativeOnly || (coin != null && (supplyUnavailableReason != null || preferredSupplyUnavailable || wrapperSupplyUnverified))
