@@ -51,7 +51,7 @@ export function buildLatestSchemaTemplate(migrationsDir: string = MIGRATIONS_DIR
   }
 }
 
-/** The baseline's CREATE statement for one table or index. */
+/** The baseline's CREATE statement for a table or index. */
 export function baselineCreateStatement(name: string): string {
   const baseline = readFileSync(path.join(MIGRATIONS_DIR, "0000_baseline.sql"), "utf8");
   return [...baseline.matchAll(/^CREATE [A-Z ]+ (\w+)[^]*?;$/gm)].find((match) => match[1] === name)![0];
@@ -95,13 +95,7 @@ function openLatestSchemaSqlite(
   const sqlite = new DatabaseSync(":memory:");
   openDatabases?.add(sqlite);
   try {
-    if (uncached) {
-      for (const name of migrationNames(MIGRATIONS_DIR)) {
-        sqlite.exec(readFileSync(path.join(MIGRATIONS_DIR, name), "utf8"));
-      }
-    } else {
-      sqlite.deserialize(templateFor(templateCacheDir));
-    }
+    sqlite.deserialize(uncached ? buildLatestSchemaTemplate() : templateFor(templateCacheDir));
     return { sqlite, db: createSqliteD1(sqlite, options) };
   } catch (error) {
     sqlite.close();
@@ -120,10 +114,8 @@ export function createLatestSchemaSqliteUncached(options: SqliteD1Options = {}):
 }
 
 export function createLatestSchemaFixtureTracker(options: { uncached?: boolean; templateCacheDir?: string } = {}) {
-  const uncached = options.uncached === true;
-  const templateCacheDir = options.templateCacheDir ?? LATEST_SCHEMA_TEMPLATE_CACHE_DIR;
   const openDatabases = new Set<DatabaseSync>();
-  const open = () => openLatestSchemaSqlite({}, openDatabases, uncached, templateCacheDir);
+  const open = () => openLatestSchemaSqlite({}, openDatabases, options.uncached, options.templateCacheDir);
   const closeAll = () => {
     const errors: unknown[] = [];
     for (const sqlite of openDatabases) {
