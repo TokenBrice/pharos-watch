@@ -30,6 +30,11 @@ export interface CurveErc4626WrapperConfig {
   /** Sanity bounds on underlying assets per 1 share (fail closed outside range). */
   minAssetsPerShare: number;
   maxAssetsPerShare: number;
+  /** Optional tracked wrapper coin whose fresh market quote must stay within
+   *  `maxMarketNavDeviationBps` of on-chain ERC-4626 NAV (fail closed on cooldown/stress divergence). */
+  wrapperStablecoinId?: string;
+  /** Maximum allowed |marketPrice / navUsd - 1| in basis points when `wrapperStablecoinId` is set. */
+  maxMarketNavDeviationBps?: number;
 }
 
 export interface CurvePoolConfig {
@@ -251,6 +256,8 @@ export const CURVE_POOL_CONFIGS: CurvePoolConfig[] = [
         underlyingDecimals: 18,
         minAssetsPerShare: 0.5,
         maxAssetsPerShare: 5,
+        wrapperStablecoinId: "susde-ethena",
+        maxMarketNavDeviationBps: 100,
       },
     },
     routeType: "trusted-wrapper",

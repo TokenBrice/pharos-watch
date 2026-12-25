@@ -78,6 +78,11 @@ export interface UsdcUsdMark {
   observedAt: number;
 }
 
+export interface CurveWrapperMarketMark {
+  price: number;
+  observedAt: number;
+}
+
 interface RawCurveRouteQuote {
   impliedPrice: number;
   quoteDepthTokens?: number;
@@ -89,6 +94,7 @@ export async function fetchCurveOnchainPrices(
   usdcUsd: UsdcUsdMark | null,
   signal?: AbortSignal,
   chainRpcs?: Map<string, ChainRpcConfig>,
+  wrapperMarketMarks?: ReadonlyMap<string, CurveWrapperMarketMark>,
 ): Promise<FetcherOutcome<CurveOnchainBatch>> {
   const emptyBatch: CurveOnchainBatch = {
     prices: new Map<string, number>(),
@@ -256,6 +262,8 @@ export async function fetchCurveOnchainPrices(
       resolving,
       resolutionCache,
       usdcUsd,
+      nowSec,
+      wrapperMarketMarks,
     });
     if (!resolved) continue;
     prices.set(stablecoinId, resolved.price);
@@ -491,6 +499,8 @@ interface CurveResolutionContext {
   resolving: Set<string>;
   resolutionCache: Map<string, CurveResolvedPrice | null>;
   usdcUsd: UsdcUsdMark;
+  nowSec: number;
+  wrapperMarketMarks?: ReadonlyMap<string, CurveWrapperMarketMark>;
 }
 
 const ROUTE_TYPE_PRIORITY: Record<CurveRouteType, number> = {
@@ -587,6 +597,42 @@ function resolveSingleCurveConfig(
   }
 
   const quoteAssetUsdPrice = via.price * wrapperAssetsPerShare;
+  if (config.hop.wrapper?.wrapperStablecoinId) {
+    const { wrapperStablecoinId, maxMarketNavDeviationBps } = config.hop.wrapper;
+    const marketMark = context.wrapperMarketMarks?.get(wrapperStablecoinId);
+    const marketMaxAgeSec = getPricingSourceRegistryEntry("coingecko")!.maxTrustedAgeSec!;
+    const marketAgeSec = marketMark ? context.nowSec - marketMark.observedAt : null;
+    if (
+      maxMarketNavDeviationBps == null ||
+      !Number.isFinite(maxMarketNavDeviationBps) ||
+      maxMarketNavDeviationBps <= 0 ||
+      !marketMark ||
+      !Number.isFinite(marketMark.price) ||
+      marketMark.price <= 0 ||
+      !Number.isInteger(marketMark.observedAt) ||
+      marketMark.observedAt <= 0 ||
+      marketAgeSec == null ||
+      marketAgeSec < 0 ||
+      marketAgeSec > marketMaxAgeSec
+    ) {
+      logWorkerEventArgs(
+        "lib",
+        "warn",
+        `[curve-onchain] ${config.stablecoinId} (${config.poolAddress}): wrapper ${wrapperStablecoinId} fresh market mark unavailable`,
+      );
+      return null;
+    }
+    const deviationBps = Math.abs(marketMark.price / quoteAssetUsdPrice - 1) * 10_000;
+    if (!Number.isFinite(deviationBps) || deviationBps > maxMarketNavDeviationBps) {
+      logWorkerEventArgs(
+        "lib",
+        "warn",
+        `[curve-onchain] ${config.stablecoinId} (${config.poolAddress}): wrapper ${wrapperStablecoinId} market quote diverged ${deviationBps.toFixed(1)} bps from NAV (limit ${maxMarketNavDeviationBps} bps)`,
+      );
+      return null;
+    }
+  }
+
   const finalPrice = raw.impliedPrice * quoteAssetUsdPrice;
   const observedAt = Math.min(block.blockTimestamp, via.observedAt);
   const pricePoolKeys = poolKey && via.pricePoolKeys ? [poolKey, ...via.pricePoolKeys] : null;

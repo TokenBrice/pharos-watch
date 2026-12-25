@@ -1,5 +1,19 @@
 [
   {
+    "version": "7.73",
+    "title": "USDS adds its main Uniswap pool, and DOLA, sDOLA, sUSDai and sUSDat add Curve pools",
+    "date": "2026-12-25",
+    "effectiveAt": 1798230000,
+    "summary": "Sky USDS now checks its main Ethereum USDT/USDS Uniswap v4 pool alongside exchange feeds. DOLA, sDOLA, sUSDai and sUSDat add direct on-chain Curve pools with depth, slippage and share-value checks so their prices no longer rely on a single aggregator.",
+    "impact": [
+      "USDS reads its Ethereum USDT/USDS Uniswap v4 pool (about $50M in liquidity) and converts it to USD using Bitstamp's USDT/USD price. The pool quote is withheld if pool depth falls below $1M per side, if selling 100,000 USDS moves the price by more than 1%, or if the contract checks fail. Other pools paired with USDS keep its market reference, while that same pool cannot price itself.",
+      "DOLA reads its Ethereum DOLA/sUSDe Curve pool and converts sUSDe to USDe using the vault's on-chain exchange rate and the Curve USDe/USDC pool. If sUSDe's market price moves more than 1% away from its vault rate, the DOLA Curve quote is withheld. Promoting DOLA's ~1.1% discount from single-source to corroborated opens an active depeg, lowering its Safety Score from 58 to 56 while keeping its C grade.",
+      "sDOLA reads its Ethereum reUSD/sDOLA Curve pool via reUSD, sUSDai reads its Arbitrum sUSDai/USDC Curve pool, and sUSDat reads its Ethereum USDC/sUSDat Curve pool. Each route enforces minimum pool depth and 50,000-token sell-slippage limits."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.72",
     "title": "AUSD and MAI that their issuers hold themselves no longer count, xDAI counts the native coin, and HBD its market price",
     "date": "2026-12-25",

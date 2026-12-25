@@ -28,16 +28,10 @@ describe("Curve authored configuration equivalence", () => {
     const routes = curveExpandedPostA19.routes
       .filter((route) => route.stablecoinId !== "pmusd-precious-metals" && route.stablecoinId !== "nusd-neutrl")
       .map((route) => ({ ...route, terminalQuoteAsset: "USDC" }));
-    const postA19AddedIds = new Set(["dola-inverse-finance", "sdola-inverse-finance", "susdai-usd-ai", "susdat-saturn"]);
-    expect(CURVE_POOL_CONFIGS).toHaveLength(42);
-    expect(policies).toHaveLength(13);
-    // Strict equality distinguishes omitted optional keys from own undefined keys,
-    // including nested hop, token role, rate-provider and base-pool descriptors.
-    expect({
-      routes: CURVE_POOL_CONFIGS.filter((route) => !postA19AddedIds.has(route.stablecoinId)),
-      policies,
-    }).toStrictEqual({ routes, policies: curveExpandedPostA19.policies });
-    expect(CURVE_POOL_CONFIGS.filter((route) => postA19AddedIds.has(route.stablecoinId)).every((route) => route.sellGuard != null)).toBe(true);
+    const added = new Set(["dola-inverse-finance", "sdola-inverse-finance", "susdai-usd-ai", "susdat-saturn"]);
+    expect([CURVE_POOL_CONFIGS.length, policies.length]).toEqual([42, 13]);
+    expect({ routes: CURVE_POOL_CONFIGS.filter((r) => !added.has(r.stablecoinId)), policies }).toStrictEqual({ routes, policies: curveExpandedPostA19.policies });
+    expect(CURVE_POOL_CONFIGS.filter((r) => added.has(r.stablecoinId)).every((r) => r.sellGuard != null)).toBe(true);
   });
 });
 
@@ -82,92 +76,58 @@ describe("DEX capability gates", () => {
     }
   });
 
-  it("predeclares current and future profile slots without admitting shadow profiles", () => {
-    const profileIds = DEX_EXECUTION_CAPABILITY_REGISTRY.map((entry) => entry.profileId);
-    expect(new Set(profileIds).size).toBe(profileIds.length);
-    expect(profileIds).toEqual(expect.arrayContaining([
-      "uniswap-v3-quoter-v2",
-      "uniswap-v4-hook-free-quoter-v1",
-      "evm-v2-constant-product-v1",
-      "orca-whirlpool-exact-v1",
-      "raydium-clmm-exact-v1",
-    ]));
-    const active = getDexExecutionCapabilityRegistration("uniswap-v3-quoter-v2")!;
-    const shadow = getDexExecutionCapabilityRegistration("orca-whirlpool-exact-v1")!;
-    expect(isDexExecutionProfileAdmittedForScoring({ adapterProfileId: active.profileId, chain: "ethereum" }, active)).toBe(true);
-    expect(isDexExecutionProfileAdmittedForScoring({ adapterProfileId: shadow.profileId, chain: "solana" }, shadow)).toBe(false);
-  });
-
-  it("normalizes the profile chain while independently enforcing identity, chain, lifecycle and deployment", () => {
-    const active = getDexExecutionCapabilityRegistration("uniswap-v3-quoter-v2")!;
-    const profile = { adapterProfileId: active.profileId, chain: " Ethereum " };
-    expect(isDexExecutionProfileAdmittedForScoring(profile, active)).toBe(true);
-    expect(isDexExecutionProfileAdmittedForScoring({ ...profile, adapterProfileId: "other" }, active)).toBe(false);
-    expect(isDexExecutionProfileAdmittedForScoring({ ...profile, chain: "solana" }, active)).toBe(false);
-    expect(isDexExecutionProfileAdmittedForScoring(profile, { ...active, lifecycle: "disabled" })).toBe(false);
-    expect(isDexExecutionProfileAdmittedForScoring(profile, { ...active, eligibleDeploymentKeys: [] })).toBe(false);
-    expect(isDexExecutionProfileAdmittedForScoring(profile, {
-      ...active, eligibleDeploymentKeys: [`${active.profileId}:ethereum`],
-    })).toBe(true);
+  it("predeclares current and future profile slots and enforces identity, chain, lifecycle and deployment", () => {
+    const ids = DEX_EXECUTION_CAPABILITY_REGISTRY.map((e) => e.profileId);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toEqual(expect.arrayContaining(["uniswap-v3-quoter-v2", "uniswap-v4-hook-free-quoter-v1", "evm-v2-constant-product-v1", "orca-whirlpool-exact-v1", "raydium-clmm-exact-v1"]));
+    const active = getDexExecutionCapabilityRegistration("uniswap-v3-quoter-v2")!, shadow = getDexExecutionCapabilityRegistration("orca-whirlpool-exact-v1")!;
+    const p = { adapterProfileId: active.profileId, chain: " Ethereum " };
+    expect([
+      isDexExecutionProfileAdmittedForScoring({ adapterProfileId: active.profileId, chain: "ethereum" }, active),
+      isDexExecutionProfileAdmittedForScoring({ adapterProfileId: shadow.profileId, chain: "solana" }, shadow),
+      isDexExecutionProfileAdmittedForScoring(p, active),
+      isDexExecutionProfileAdmittedForScoring({ ...p, adapterProfileId: "other" }, active),
+      isDexExecutionProfileAdmittedForScoring({ ...p, chain: "solana" }, active),
+      isDexExecutionProfileAdmittedForScoring(p, { ...active, lifecycle: "disabled" }),
+      isDexExecutionProfileAdmittedForScoring(p, { ...active, eligibleDeploymentKeys: [] }),
+      isDexExecutionProfileAdmittedForScoring(p, { ...active, eligibleDeploymentKeys: [`${active.profileId}:ethereum`] }),
+    ]).toEqual([true, false, true, false, false, false, false, true]);
   });
 
   it("keeps producer admission distinct from the final route-semantics gate", () => {
-    const route = {
-      producerScoreEligible: true,
-      routeState: "known" as const,
-      outputState: "known" as const,
-      coverageClass: "portfolio",
-      holderAccess: "permissionless",
-      executionModel: "atomic",
-      executionCertainty: "exact",
-      observationConfidence: "high",
-      settlementModel: "atomic",
-      settlementSlaSec: null,
-      physicalResourceKeys: ["pool:ethereum:0x1"],
-    };
-    expect(isDexExitRouteScoreEligible(route)).toBe(true);
-    expect(isDexExitRouteScoreEligible({ ...route, coverageClass: "diagnostic" })).toBe(false);
-    expect(isDexExitRouteScoreEligible({ ...route, producerScoreEligible: false })).toBe(false);
-    expect(isDexExitRouteScoreEligible({ ...route, routeState: "missing" })).toBe(false);
-    expect(isDexExitRouteScoreEligible({ ...route, outputState: "missing" })).toBe(false);
-    for (const field of ["holderAccess", "executionModel", "executionCertainty", "observationConfidence", "settlementModel"]) {
-      expect(isDexExitRouteScoreEligible({ ...route, [field]: "unknown" }), field).toBe(false);
+    const r = { producerScoreEligible: true, routeState: "known" as const, outputState: "known" as const, coverageClass: "portfolio",
+      holderAccess: "permissionless", executionModel: "atomic", executionCertainty: "exact", observationConfidence: "high",
+      settlementModel: "atomic", settlementSlaSec: null, physicalResourceKeys: ["pool:ethereum:0x1"] };
+    expect([isDexExitRouteScoreEligible(r), isDexExitRouteScoreEligible({ ...r, settlementModel: "queued", settlementSlaSec: 3600 })]).toEqual([true, true]);
+    for (const bad of [{ coverageClass: "diagnostic" }, { producerScoreEligible: false }, { routeState: "missing" }, { outputState: "missing" },
+      { physicalResourceKeys: [] }, { settlementModel: "queued" },
+      ...["holderAccess", "executionModel", "executionCertainty", "observationConfidence", "settlementModel"].map((f) => ({ [f]: "unknown" }))]) {
+      expect(isDexExitRouteScoreEligible({ ...r, ...bad })).toBe(false);
     }
-    expect(isDexExitRouteScoreEligible({ ...route, physicalResourceKeys: [] })).toBe(false);
-    expect(isDexExitRouteScoreEligible({ ...route, settlementModel: "queued" })).toBe(false);
-    expect(isDexExitRouteScoreEligible({ ...route, settlementModel: "queued", settlementSlaSec: 3600 })).toBe(true);
   });
 });
 
 describe("DEX census contracts", () => {
   it("round-trips every typed attempt through the legacy D1 columns", () => {
     const reasons: Record<DexCensusAttemptResult, string> = {
-      observed_pools: "observed",
-      verified_no_pools: "empty",
-      bounded_pending: "No provider completed a query for this deployment in the bounded crawl",
-      provider_outage: "outage detail",
-      provider_non_exhaustive: "Provider census is not exhaustive for this chain",
-      unsupported_scope: "No registered token-pool provider supports this chain",
+      observed_pools: "observed", verified_no_pools: "empty",
+      bounded_pending: "No provider completed a query for this deployment in the bounded crawl", provider_outage: "outage detail",
+      provider_non_exhaustive: "Provider census is not exhaustive for this chain", unsupported_scope: "No registered token-pool provider supports this chain",
     };
     for (const [attemptResult, legacyReason] of Object.entries(reasons) as [DexCensusAttemptResult, string][]) {
-      const encoded = encodeDexCensusAttemptResult({ attemptResult, legacyReason });
-      expect(decodeDexCensusAttemptResult(encoded.outcome, encoded.reason)).toEqual({ attemptResult, legacyReason });
+      const e = encodeDexCensusAttemptResult({ attemptResult, legacyReason });
+      expect(decodeDexCensusAttemptResult(e.outcome, e.reason)).toEqual({ attemptResult, legacyReason });
     }
-    expect(isDexCensusAttemptComplete("current", "verified_no_pools")).toBe(true);
-    expect(isDexCensusAttemptComplete("stale", "verified_no_pools")).toBe(false);
-    expect(isDexCensusAttemptComplete("current", "bounded_pending")).toBe(false);
+    expect([isDexCensusAttemptComplete("current", "verified_no_pools"), isDexCensusAttemptComplete("stale", "verified_no_pools"), isDexCensusAttemptComplete("current", "bounded_pending")]).toEqual([true, false, false]);
   });
 
   it("owns unique provider identities, scope, request cost, execution order, and crawler leaves", () => {
-    const ids = DEX_DISCOVERY_PROVIDER_REGISTRY.map((entry) => entry.providerId);
-    expect(new Set(ids).size).toBe(ids.length);
-    const orders = DEX_DISCOVERY_PROVIDER_REGISTRY.map((entry) => entry.executionOrder);
-    expect(new Set(orders).size).toBe(orders.length);
-    for (const entry of DEX_DISCOVERY_PROVIDER_REGISTRY) {
-      expect(entry.requestCostMs).toBeGreaterThanOrEqual(0);
-      expect(["exhaustive", "paginated-exhaustive", "supplemental"]).toContain(entry.scope);
-      expect(entry.crawlerLeaf).toBeTruthy();
+    const ids = DEX_DISCOVERY_PROVIDER_REGISTRY.map((e) => e.providerId), orders = DEX_DISCOVERY_PROVIDER_REGISTRY.map((e) => e.executionOrder);
+    expect([new Set(ids).size, new Set(orders).size, ids.includes("aquarius")]).toEqual([ids.length, orders.length, true]);
+    for (const e of DEX_DISCOVERY_PROVIDER_REGISTRY) {
+      expect(e.requestCostMs).toBeGreaterThanOrEqual(0);
+      expect(["exhaustive", "paginated-exhaustive", "supplemental"]).toContain(e.scope);
+      expect(e.crawlerLeaf).toBeTruthy();
     }
-    expect(ids).toContain("aquarius");
   });
 });

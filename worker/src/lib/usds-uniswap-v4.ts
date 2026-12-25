@@ -31,6 +31,8 @@ const MIN_SIDE_RESERVE_USDT_RAW = 1_000_000n * USDT_UNIT;
 const MIN_SIDE_RESERVE_USDS_RAW = 1_000_000n * USDS_UNIT;
 /** Maximum allowed bid/ask spread or 100k sell impact ratio (100 bps = 1%). */
 const MAX_QUOTE_SPREAD_OR_IMPACT_RATIO = 0.01;
+/** Overall wall-clock RPC budget threaded across all five serial Ethereum RPC reads. */
+const OVERALL_RPC_BUDGET_MS = 12_000;
 
 const HEX_BYTES_RE = /^0x[0-9a-fA-F]+$/;
 const TVL_SELECTOR = toFunctionSelector("getPoolTVL(address,(address,address,uint24,int24,address))");
@@ -119,30 +121,37 @@ export async function fetchUsdsUniswapV4Price(
     return rejectUpstream("pool-identity");
   }
 
+  const deadlineMs = Date.now() + OVERALL_RPC_BUDGET_MS;
   const options = {
     signal,
     chainRpcs,
     extraRpcUrls: getPublicFallbackRpcUrls("ethereum"),
     maxRetries: 0,
+    deadlineMs,
   };
+  const isDeadlineExceeded = () => Date.now() >= deadlineMs;
   const block = await fetchEvmBlockNumber("ethereum", options);
   throwIfAborted(signal);
-  if (block == null) return rejectUpstream("block-unavailable");
+  if (block == null) return rejectUpstream(isDeadlineExceeded() ? "deadline-exceeded" : "block-unavailable");
 
+  if (isDeadlineExceeded()) return rejectUpstream("deadline-exceeded");
   const head = await fetchEvmBlockHeader("ethereum", block, options);
   throwIfAborted(signal);
   const headAgeSec = Math.floor(Date.now() / 1000) - (head?.timestamp ?? 0);
-  if (!head || headAgeSec < 0 || headAgeSec > maxAgeSec) {
+  if (!head) return rejectUpstream(isDeadlineExceeded() ? "deadline-exceeded" : "block-age");
+  if (headAgeSec < 0 || headAgeSec > maxAgeSec) {
     return rejectUpstream("block-age");
   }
   const tag = `0x${block.toString(16)}`;
 
+  if (isDeadlineExceeded()) return rejectUpstream("deadline-exceeded");
   const codes = await fetchEvmRpcBatch(
     "ethereum",
     REVIEWED_RUNTIME.map(([address]) => ({ method: "eth_getCode", params: [address, tag] })),
     options,
   );
   throwIfAborted(signal);
+  if (!codes && isDeadlineExceeded()) return rejectUpstream("deadline-exceeded");
   if (
     !codes ||
     codes.length !== REVIEWED_RUNTIME.length ||
@@ -157,6 +166,7 @@ export async function fetchUsdsUniswapV4Price(
     return rejectUpstream("runtime-code");
   }
 
+  if (isDeadlineExceeded()) return rejectUpstream("deadline-exceeded");
   const tvlCalldata =
     TVL_SELECTOR +
     encodeAbiParameters(parseAbiParameters("address,(address,address,uint24,int24,address)"), [MANAGER, KEY]).slice(2);
@@ -175,6 +185,7 @@ export async function fetchUsdsUniswapV4Price(
     options,
   );
   throwIfAborted(signal);
+  if (!rows && isDeadlineExceeded()) return rejectUpstream("deadline-exceeded");
   if (
     !rows ||
     rows.length !== 8 ||
@@ -185,10 +196,11 @@ export async function fetchUsdsUniswapV4Price(
     return rejectUpstream("state-unavailable");
   }
 
+  if (isDeadlineExceeded()) return rejectUpstream("deadline-exceeded");
   const closing = await fetchEvmBlockHeader("ethereum", block, options);
   throwIfAborted(signal);
   if (closing?.hash !== head.hash) {
-    return rejectUpstream("canonical-check");
+    return rejectUpstream(!closing && isDeadlineExceeded() ? "deadline-exceeded" : "canonical-check");
   }
 
   try {
