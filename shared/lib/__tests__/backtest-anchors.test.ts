@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { DAY_SECONDS } from "../time-constants";
 import {
-  BACKTEST_ANCHORS, BACKTEST_LOOKBACK_DAYS, BACKTEST_NEGATIVE_CONTROLS, DEWS_CLOCKED_HISTORY_START_SEC, DEWS_HISTORY_START_SEC, backtestEra,
+  BACKTEST_ANCHORS, BACKTEST_LOOKBACK_DAYS, BACKTEST_NEGATIVE_CONTROLS, DEWS_CLOCKED_HISTORY_START_SEC, DEWS_DAILY_SUMMARY_START_SEC,
+  DEWS_HISTORY_START_SEC, backtestEra,
 } from "../backtest-anchors";
 import { evaluateBacktestWindow } from "../backtest-window";
 
@@ -56,6 +57,12 @@ describe("backtest anchor fixture", () => {
     const { evaluation, alerts, priorDayPeakScore } = evaluateBacktestWindow(rows, 0, 14 * DAY_SECONDS);
     const detected = evaluation.availability === "available" ? alerts.length > 0 : null;
     expect({ detected, priorDayPeakScore }).toEqual({ detected: expected, priorDayPeakScore: peak });
+  });
+
+  it.each([[-1, "available"], [0, "partial"]])("treats an absent run count as a gap only since daily summaries exist: day %i", (offset, availability) => {
+    const day = DEWS_DAILY_SUMMARY_START_SEC + offset * DAY_SECONDS;
+    const row = { snapshot_date: day, score: 12, band: "CALM", observed_at: day, sample_count: null, day_runs: null };
+    expect(evaluateBacktestWindow([row], day, day + DAY_SECONDS).evaluation.availability).toBe(availability);
   });
 
   it("keeps anchor metadata coherent", () => {

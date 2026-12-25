@@ -1,6 +1,6 @@
 import { isDewsAlertBand, isThreatBand } from "./classification";
 import { DAY_SECONDS } from "./time-constants";
-import { DEWS_CLOCKED_HISTORY_START_SEC, DEWS_HISTORY_START_SEC } from "./backtest-anchors";
+import { DEWS_CLOCKED_HISTORY_START_SEC, DEWS_DAILY_SUMMARY_START_SEC, DEWS_HISTORY_START_SEC } from "./backtest-anchors";
 
 /** One `stress_signal_history` row. An absent or NULL clock or 0331 summary column is unknown. */
 export interface BacktestDailyRow {
@@ -88,7 +88,7 @@ function readPeakScore(row: BacktestDailyRow): number | null {
 
 /** The coin missed at least one published run of the day, or its summary cannot prove otherwise. */
 function isPartlyObserved(row: BacktestDailyRow): boolean {
-  if (row.sample_count == null) return row.day_runs != null;
+  if (row.sample_count == null) return row.day_runs != null || row.snapshot_date >= DEWS_DAILY_SUMMARY_START_SEC;
   return row.day_runs == null || row.sample_count < row.day_runs;
 }
 
