@@ -50,6 +50,23 @@ function admitted(chainId = "base"): readonly RpcEndpoint[] {
   return mintBurnRpcEndpoints(chainId, "alchemy-test", buildChainRpcs("alchemy-test", undefined, { dwellirApiKey: "dwellir-test" }));
 }
 
+function makeMintLog(address: string, decimals: number, blockNum: number, idx: number, hashOffset: number, txOffset: number): AlchemyLogEntry {
+  return {
+    address, topics: [MINT_BURN_TRANSFER_TOPIC, word(0), word(idx + 1)],
+    data: `0x${(1_000n * 10n ** BigInt(decimals)).toString(16).padStart(64, "0")}`,
+    blockNumber: `0x${blockNum.toString(16)}`, blockHash: word(hashOffset + idx),
+    transactionHash: word(txOffset + idx), transactionIndex: "0x0", logIndex: "0x0", removed: false,
+  };
+}
+const emptyPriceCtx = () => ({ priceObservations: new Map(), priceHistory: new Map() });
+function baseSyncInput(overrides: Partial<Parameters<typeof syncMintBurnConfig>[0]> & Pick<Parameters<typeof syncMintBurnConfig>[0], "db" | "config" | "key" | "fromBlock" | "scanTo" | "chainHead" | "rpcEndpoints">): Parameters<typeof syncMintBurnConfig>[0] {
+  return {
+    tier: "critical", configBudgetLimit: 60, runTimestamp: RECENT_TIMESTAMP + 60,
+    priceContext: emptyPriceCtx(), chainTimestampCache: new Map(), txContextCache: new Map(), affectedHours: new Map(),
+    ...overrides,
+  };
+}
+
 describe("mint/burn EVM response identity", () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
@@ -83,13 +100,11 @@ describe("mint/burn EVM response identity", () => {
         }
         return { result: { number: call.params[0], timestamp: RECENT_TIMESTAMP_HEX, hash: word(12) } };
       });
-      const input = {
+      const input = baseSyncInput({
         db: mockD1([{ match: "cache", rows: [] }, { match: "mint_burn_events", rows: [] },
-          { match: "mint_burn_supply_proof_configs", rows: [] }, { match: "mint_burn_supply_proofs", rows: [] }]), config, key: "dai-identity", tier: "critical" as const,
-        fromBlock: 101, scanTo: 102, chainHead: 102, rpcEndpoints: endpoints, configBudgetLimit: 60,
-        runTimestamp: RECENT_TIMESTAMP + 60, priceContext: { priceObservations: new Map(), priceHistory: new Map() },
-        chainTimestampCache: new Map(), txContextCache: new Map(), affectedHours: new Map(),
-      };
+          { match: "mint_burn_supply_proof_configs", rows: [] }, { match: "mint_burn_supply_proofs", rows: [] }]),
+        config, key: "dai-identity", fromBlock: 101, scanTo: 102, chainHead: 102, rpcEndpoints: endpoints,
+      });
       const failed = await syncMintBurnConfig(input);
       expect(failed.newLastBlock).toBeNull();
       expect(failed.scanCoverage).toBeUndefined();
@@ -231,12 +246,10 @@ describe("mint/burn ordered RPC fallback", () => {
       return url === endpoints[0].url ? unavailable : { result: [] };
     });
     const config = MINT_BURN_CONFIGS.find((config) => config.chain.chainId === chain)!;
-    const input = {
-      db: mockD1([{ match: "INSERT INTO cache", rows: [] }]), config, key: `${chain}-fixture`, tier: "critical" as const, fromBlock: 1, scanTo: 50_000,
-      chainHead: 50_000, rpcEndpoints: endpoints, configBudgetLimit: 60, runTimestamp: RECENT_TIMESTAMP + 60,
-      priceContext: { priceObservations: new Map(), priceHistory: new Map() }, chainTimestampCache: new Map(),
-      txContextCache: new Map(), affectedHours: new Map(),
-    };
+    const input = baseSyncInput({
+      db: mockD1([{ match: "INSERT INTO cache", rows: [] }]), config, key: `${chain}-fixture`,
+      fromBlock: 1, scanTo: 50_000, chainHead: 50_000, rpcEndpoints: endpoints,
+    });
     const result = await syncMintBurnConfig(input);
     // A partial provider frontier alone is not proof, even when its head is safe.
     expect(result.newLastBlock).toBeNull();
@@ -255,183 +268,72 @@ describe("mint/burn ordered RPC fallback", () => {
 
   it("resolves supply-proof boundary and event timestamps in ascending block order so budget-capped scans keep a retryable frontier", async () => {
     const swan = MINT_BURN_CONFIGS.find((entry) => entry.stablecoinId === "swanusd-swan")!;
-    const rpcEndpoints = mintBurnRpcEndpoints("ethereum", "alchemy-test");
-    const fromBlock = swan.startBlock;
-    const scanTo = fromBlock + 100;
-    const mintLogs: AlchemyLogEntry[] = Array.from({ length: 60 }, (_, idx) => {
-      const blockNum = fromBlock + 10 + idx;
-      return {
-        address: swan.contractAddress,
-        topics: [MINT_BURN_TRANSFER_TOPIC, word(0), word(idx + 1)],
-        data: `0x${(1_000n * 10n ** BigInt(swan.decimals)).toString(16).padStart(64, "0")}`,
-        blockNumber: `0x${blockNum.toString(16)}`,
-        blockHash: word(100 + idx),
-        transactionHash: word(1000 + idx),
-        transactionIndex: "0x0",
-        logIndex: "0x0",
-        removed: false,
-      };
-    });
+    const fromBlock = swan.startBlock, scanTo = fromBlock + 100;
+    const mintLogs = Array.from({ length: 60 }, (_, idx) => makeMintLog(swan.contractAddress, swan.decimals, fromBlock + 10 + idx, idx, 100, 1000));
     const timestampBatches: number[][] = [];
     recorder((_url, call) => {
       if (call.method === "eth_getLogs") {
         const filter = call.params[0] as { topics?: unknown[] };
-        const isMint = Array.isArray(filter.topics) && filter.topics[1] === word(0);
-        return { result: isMint ? mintLogs : [] };
+        return { result: Array.isArray(filter.topics) && filter.topics[1] === word(0) ? mintLogs : [] };
       }
       if (call.method === "eth_getBlockByNumber") {
-        const blockNum = Number(call.params[0]);
-        const idx = blockNum - (fromBlock + 10);
-        return {
-          result: {
-            number: call.params[0],
-            timestamp: RECENT_TIMESTAMP_HEX,
-            hash: idx >= 0 && idx < 60 ? word(100 + idx) : word(12),
-          },
-        };
+        const idx = Number(call.params[0]) - (fromBlock + 10);
+        return { result: { number: call.params[0], timestamp: RECENT_TIMESTAMP_HEX, hash: idx >= 0 && idx < 60 ? word(100 + idx) : word(12) } };
       }
       return { result: null };
     });
     const origFetch = globalThis.fetch;
     vi.stubGlobal("fetch", vi.fn(async (url: RequestInfo | URL, options?: RequestInit) => {
       const parsed = JSON.parse(String(options?.body ?? "null")) as Call | Call[];
-      if (Array.isArray(parsed) && parsed.every((c) => c.method === "eth_getBlockByNumber")) {
-        timestampBatches.push(parsed.map((c) => Number(c.params[0])));
-      }
+      if (Array.isArray(parsed) && parsed.every((c) => c.method === "eth_getBlockByNumber")) timestampBatches.push(parsed.map((c) => Number(c.params[0])));
       return origFetch(url, options);
     }));
     // Budget of 3 allows 2 eth_getLogs calls (mint + burn) and exactly 1 batch of 50 timestamps.
     const { db } = fixtures.open();
     try {
-      const result = await syncMintBurnConfig({
-        db,
-        config: swan,
-        key: mintBurnConfigKey(swan),
-        tier: "extended",
-        fromBlock,
-        scanTo,
-        chainHead: scanTo,
-        rpcEndpoints,
-        configBudgetLimit: 3,
-        runTimestamp: RECENT_TIMESTAMP + 60,
-        priceContext: { priceObservations: new Map(), priceHistory: new Map() },
-        chainTimestampCache: new Map(),
-        txContextCache: new Map(),
-        affectedHours: new Map(),
-      });
-      expect(timestampBatches).toHaveLength(1);
-      expect(timestampBatches[0]![0]).toBe(fromBlock);
-      expect(timestampBatches[0]![timestampBatches[0]!.length - 1]).toBe(fromBlock + 58);
-      expect(result.summary.missingTimestampCount).toBe(12);
-      expect(result.summary.earliestMissingTimestampBlock).toBe(fromBlock + 59);
+      const result = await syncMintBurnConfig(baseSyncInput({
+        db, config: swan, key: mintBurnConfigKey(swan), tier: "extended", fromBlock, scanTo, chainHead: scanTo,
+        rpcEndpoints: mintBurnRpcEndpoints("ethereum", "alchemy-test"), configBudgetLimit: 3,
+      }));
+      expect([timestampBatches.length, timestampBatches[0]![0], timestampBatches[0]!.at(-1), result.summary.missingTimestampCount, result.summary.earliestMissingTimestampBlock])
+        .toEqual([1, fromBlock, fromBlock + 58, 12, fromBlock + 59]);
       expect(result.summary.earliestMissingTimestampBlock!).toBeGreaterThan(fromBlock);
-    } finally {
-      fixtures.closeAll();
-    }
+    } finally { fixtures.closeAll(); }
   });
 
   it("certifies a shortened partial-frontier prefix for a paged pending config under the 25-request extended cap", async () => {
     const swan = MINT_BURN_CONFIGS.find((entry) => entry.stablecoinId === "swanusd-swan")!;
-    const key = mintBurnConfigKey(swan);
-    const fromBlock = swan.startBlock;
-    const chainHead = fromBlock + 100_000;
-    const dwellir = admitted("ethereum")[0]!;
-    // 550 distinct mint blocks spaced every 65 blocks across [fromBlock + 100 .. fromBlock + 35,785]:
-    // Attempt 0 (40k blocks on Dwellir's 10k log span) exhausts its ~12-request half-budget on cold
-    // timestamp batches after resolving the earliest ascending prefix starting at fromBlock.
-    // Attempt 1 then retries the shortened prefix within the remaining budget and certifies partial-frontier.
-    const allMintLogs: AlchemyLogEntry[] = Array.from({ length: 550 }, (_, idx) => {
-      const blockNum = fromBlock + 100 + idx * 65;
-      return {
-        address: swan.contractAddress,
-        topics: [MINT_BURN_TRANSFER_TOPIC, word(0), word(idx + 1)],
-        data: `0x${(1_000n * 10n ** BigInt(swan.decimals)).toString(16).padStart(64, "0")}`,
-        blockNumber: `0x${blockNum.toString(16)}`,
-        blockHash: word(200 + idx),
-        transactionHash: word(2000 + idx),
-        transactionIndex: "0x0",
-        logIndex: "0x0",
-        removed: false,
-      };
-    });
+    const key = mintBurnConfigKey(swan), fromBlock = swan.startBlock, chainHead = fromBlock + 100_000, dwellir = admitted("ethereum")[0]!;
+    const allMintLogs = Array.from({ length: 550 }, (_, idx) => makeMintLog(swan.contractAddress, swan.decimals, fromBlock + 100 + idx * 65, idx, 200, 2000));
     const hashByBlock = new Map(allMintLogs.map((log) => [Number(log.blockNumber), log.blockHash]));
     recorder((_url, call) => {
       if (call.method === "eth_getLogs") {
-        const filter = call.params[0] as { fromBlock: string; toBlock: string; topics?: unknown[] };
-        const lo = Number(filter.fromBlock);
-        const hi = Number(filter.toBlock);
-        const isMint = Array.isArray(filter.topics) && filter.topics[1] === word(0);
-        return {
-          result: isMint
-            ? allMintLogs.filter((log) => {
-                const b = Number(log.blockNumber);
-                return b >= lo && b <= hi;
-              })
-            : [],
-        };
+        const f = call.params[0] as { fromBlock: string; toBlock: string; topics?: unknown[] };
+        const lo = Number(f.fromBlock), hi = Number(f.toBlock);
+        return { result: Array.isArray(f.topics) && f.topics[1] === word(0) ? allMintLogs.filter((l) => Number(l.blockNumber) >= lo && Number(l.blockNumber) <= hi) : [] };
       }
-      if (call.method === "eth_getBlockByNumber") {
-        const blockNum = Number(call.params[0]);
-        return {
-          result: {
-            number: call.params[0],
-            timestamp: RECENT_TIMESTAMP_HEX,
-            hash: hashByBlock.get(blockNum) ?? word(12),
-          },
-        };
-      }
-      if (call.method === "eth_call") {
-        // swanUSD was deployed at fromBlock, so totalSupply() at fromBlock - 1 returns empty "0x".
-        const blockTag = call.params[1];
-        const blockNum = typeof blockTag === "string" ? Number(blockTag) : NaN;
-        return { result: blockNum < fromBlock ? "0x" : word(10_000) };
-      }
+      if (call.method === "eth_getBlockByNumber") return { result: { number: call.params[0], timestamp: RECENT_TIMESTAMP_HEX, hash: hashByBlock.get(Number(call.params[0])) ?? word(12) } };
+      if (call.method === "eth_call") return { result: Number(call.params[1]) < fromBlock ? "0x" : word(10_000) };
       return { result: null };
     });
     const { db } = fixtures.open();
     try {
-      const budget = { count: 0, limit: 200 };
-      const pendingCursorUpdates = new Map<string, number>();
-      const pendingScanCoverage = new Map<string, MintBurnScanCoverage>();
+      const budget = { count: 0, limit: 200 }, pendingCursorUpdates = new Map<string, number>(), pendingScanCoverage = new Map<string, MintBurnScanCoverage>();
       const phase = await runMintBurnConfigPhase({
-        db,
-        configs: [swan],
-        pendingAdmissionKeys: new Set([key]),
-        lane: "extended",
-        jobName: "sync-mint-burn-extended",
-        budget,
-        runTimestamp: RECENT_TIMESTAMP + 60,
-        chainContexts: new Map([["ethereum", {
-          chainHead,
-          rpcEndpoints: [dwellir],
-          endpointHeads: new Map([[dwellir.url, chainHead]]),
-          chainTimestampCache: new Map(),
-          txContextCache: new Map(),
-        }]]),
-        priceContext: { priceObservations: new Map(), priceHistory: new Map() },
-        lastBlocksAfterRun: new Map(),
-        pendingCursorUpdates,
-        pendingScanCoverage,
-        maxScanRange: 50_000,
-        criticalConfigBudgetLimit: 60,
-        extendedConfigBudgetLimit: 25,
-        affectedHours: new Map(),
+        db, configs: [swan], pendingAdmissionKeys: new Set([key]), lane: "extended", jobName: "sync-mint-burn-extended",
+        budget, runTimestamp: RECENT_TIMESTAMP + 60, priceContext: emptyPriceCtx(), lastBlocksAfterRun: new Map(),
+        chainContexts: new Map([["ethereum", { chainHead, rpcEndpoints: [dwellir], endpointHeads: new Map([[dwellir.url, chainHead]]), chainTimestampCache: new Map(), txContextCache: new Map() }]]),
+        pendingCursorUpdates, pendingScanCoverage, maxScanRange: 50_000, criticalConfigBudgetLimit: 60, extendedConfigBudgetLimit: 25, affectedHours: new Map(),
       });
       const summary = phase.configBreakdown[0]!;
-      expect(summary.attempted).toBe(true);
+      expect(summary).toMatchObject({ attempted: true, advanceReason: "partial-frontier", requestBudgetLimit: 25 });
       expect(summary.scanAttempts).toBeGreaterThanOrEqual(2);
-      expect(summary.advanceReason).toBe("partial-frontier");
-      expect(summary.advancedTo).not.toBeNull();
       expect(summary.advancedTo!).toBeGreaterThan(fromBlock);
       expect(summary.advancedTo!).toBeLessThan(fromBlock + 39_999);
-      expect(pendingCursorUpdates.get(key)).toBe(summary.advancedTo);
-      expect(pendingScanCoverage.get(key)?.toBlock).toBe(summary.advancedTo);
-      expect(summary.requestBudgetLimit).toBe(25);
+      expect([pendingCursorUpdates.get(key), pendingScanCoverage.get(key)?.toBlock]).toEqual([summary.advancedTo, summary.advancedTo]);
       expect(summary.requestBudgetUsed).toBeLessThanOrEqual(25);
       expect(budget.count).toBeLessThanOrEqual(25);
-    } finally {
-      fixtures.closeAll();
-    }
+    } finally { fixtures.closeAll(); }
   });
 
   it.each(["ethereum", "base", "arbitrum", "optimism"])("never reaches disabled %s Dwellir", async (chain) => {
@@ -666,131 +568,82 @@ function segments(sqlite: DatabaseSync) {
 describe("durable finalized mint/burn scan coverage", () => {
   afterEach(() => fixtures.closeAll());
 
-  it("losslessly merges adjacent and overlapping ranges, including an inserted bridge", async () => {
-    const { sqlite, db } = fixtures.open();
-    await commit(db, proof(100, 110, end - 3 * day, end - 2 * day));
-    await commit(db, proof(121, 130, end - day, end));
-    expect(segments(sqlite)).toHaveLength(2);
-    await commit(db, proof(111, 120, end - 2 * day, end - day));
-    await commit(db, proof(105, 125, end - 3 * day + 100, end - 100));
-    expect(segments(sqlite)).toEqual([{ from_block: 100, to_block: 130,
-      from_timestamp: end - 3 * day, to_timestamp: end }]);
-    expect(sqlite.prepare("SELECT last_block FROM mint_burn_sync_state").get()).toEqual({ last_block: 130 });
-    expect(await hasMintBurnScanCoverage(db, [config], end - day, end)).toBe(true);
-  });
+  it("merges ranges, fences dirty hours, rejects gaps, isolates revisions, resumes fresh, retries D1 loss, and requires exact boundaries", async () => {
+    const f1 = fixtures.open();
+    await commit(f1.db, proof(100, 110, end - 3 * day, end - 2 * day));
+    await commit(f1.db, proof(121, 130, end - day, end));
+    expect(segments(f1.sqlite)).toHaveLength(2);
+    await commit(f1.db, proof(111, 120, end - 2 * day, end - day));
+    await commit(f1.db, proof(105, 125, end - 3 * day + 100, end - 100));
+    expect(segments(f1.sqlite)).toEqual([{ from_block: 100, to_block: 130, from_timestamp: end - 3 * day, to_timestamp: end }]);
+    expect(f1.sqlite.prepare("SELECT last_block FROM mint_burn_sync_state").get()).toEqual({ last_block: 130 });
+    expect(await hasMintBurnScanCoverage(f1.db, [config], end - day, end)).toBe(true);
 
-  it("fences only the coin-chain hours with pending materialization debt", async () => {
-    const { sqlite, db } = fixtures.open();
-    await commit(db, proof(100, 200, end - 2 * day, end));
-    const insert = sqlite.prepare("INSERT INTO mint_burn_dirty_hours (stablecoin_id, chain_id, hour_ts) VALUES (?, ?, ?)");
-    insert.run(config.stablecoinId, config.chain.chainId, end - 3600);
-    insert.run("other-coin", config.chain.chainId, end - day);
-    expect(await hasMintBurnScanCoverage(db, [config], end - day, end)).toBe(false);
-    expect(await hasMintBurnScanCoverage(db, [config], end - 2 * day, end - day)).toBe(true);
-    sqlite.prepare("DELETE FROM mint_burn_dirty_hours WHERE stablecoin_id = ?").run(config.stablecoinId);
-    expect(await hasMintBurnScanCoverage(db, [config], end - day, end)).toBe(true);
-  });
+    const ins = f1.sqlite.prepare("INSERT INTO mint_burn_dirty_hours (stablecoin_id, chain_id, hour_ts) VALUES (?, ?, ?)");
+    ins.run(config.stablecoinId, config.chain.chainId, end - 3600);
+    ins.run("other-coin", config.chain.chainId, end - day);
+    expect([await hasMintBurnScanCoverage(f1.db, [config], end - day, end), await hasMintBurnScanCoverage(f1.db, [config], end - 2 * day, end - day)]).toEqual([false, true]);
+    f1.sqlite.prepare("DELETE FROM mint_burn_dirty_hours WHERE stablecoin_id = ?").run(config.stablecoinId);
+    expect(await hasMintBurnScanCoverage(f1.db, [config], end - day, end)).toBe(true);
 
-  it("does not bridge an unscanned block despite touching or overlapping time boundaries", async () => {
-    const { sqlite, db } = fixtures.open();
-    await commit(db, proof(100, 110, end - 2 * day, end - day));
-    await commit(db, proof(112, 120, end - day, end));
-    expect(segments(sqlite)).toHaveLength(2);
-    expect(await hasMintBurnScanCoverage(db, [config], end - 2 * day, end)).toBe(false);
-  });
+    const f2 = fixtures.open();
+    await commit(f2.db, proof(100, 110, end - 2 * day, end - day));
+    await commit(f2.db, proof(112, 120, end - day, end));
+    expect([segments(f2.sqlite).length, await hasMintBurnScanCoverage(f2.db, [config], end - 2 * day, end)]).toEqual([2, false]);
 
-  it("retains old fingerprints without inheriting their proof after a source revision", async () => {
-    const { sqlite, db } = fixtures.open();
-    await commit(db, proof(100, 110));
-    const revised = { ...config, events: config.events.map((event) => ({ ...event, dataSlot: 1 })) };
-    await commit(db, proof(111, 120, end, end + 100, revised));
-    expect(sqlite.prepare("SELECT COUNT(DISTINCT config_fingerprint) AS count FROM mint_burn_scan_coverage").get())
-      .toEqual({ count: 2 });
-    expect(await hasMintBurnScanCoverage(db, [revised], end - day, end)).toBe(false);
-    expect(await hasMintBurnScanCoverage(db, [config], end - day, end)).toBe(true);
-    expect(mintBurnScanFingerprint({ ...config, startBlockSource: "new-source-revision" }))
-      .not.toBe(mintBurnScanFingerprint(config));
-  });
+    const f3 = fixtures.open(), revised = { ...config, events: config.events.map((e) => ({ ...e, dataSlot: 1 })) };
+    await commit(f3.db, proof(100, 110));
+    await commit(f3.db, proof(111, 120, end, end + 100, revised));
+    expect(f3.sqlite.prepare("SELECT COUNT(DISTINCT config_fingerprint) AS count FROM mint_burn_scan_coverage").get()).toEqual({ count: 2 });
+    expect([await hasMintBurnScanCoverage(f3.db, [revised], end - day, end), await hasMintBurnScanCoverage(f3.db, [config], end - day, end)]).toEqual([false, true]);
+    expect(mintBurnScanFingerprint({ ...config, startBlockSource: "new-source-revision" })).not.toBe(mintBurnScanFingerprint(config));
 
-  it("resumes from persisted proof with a fresh database adapter, not invocation state", async () => {
-    const { sqlite, db } = fixtures.open();
-    await commit(db, proof(100, 110, end - 2 * day, end - day));
-    const restarted = createSqliteD1(sqlite);
+    const f4 = fixtures.open();
+    await commit(f4.db, proof(100, 110, end - 2 * day, end - day));
+    const restarted = createSqliteD1(f4.sqlite);
     await commit(restarted, proof(111, 120, end - day, end));
-    expect(segments(sqlite)).toEqual([{ from_block: 100, to_block: 120,
-      from_timestamp: end - 2 * day, to_timestamp: end }]);
-    expect(await hasMintBurnScanCoverage(restarted, [config], end - 2 * day, end)).toBe(true);
+    expect([segments(f4.sqlite), await hasMintBurnScanCoverage(restarted, [config], end - 2 * day, end)]).toEqual([[{ from_block: 100, to_block: 120, from_timestamp: end - 2 * day, to_timestamp: end }], true]);
+
+    const f5 = fixtures.open();
+    await upsertMintBurnSyncState(f5.db, mintBurnConfigKey(config), 1_000_000, "monotonic-max");
+    expect([await hasMintBurnScanCoverage(f5.db, [config], end - day, end), segments(f5.sqlite)]).toEqual([false, []]);
+
+    const f6 = fixtures.open();
+    await commit(f6.db, proof(100, 110, end - 2 * day, end - day));
+    let batches = 0;
+    const flaky = new Proxy(f6.db, { get(t, p, r) { return p !== "batch" ? Reflect.get(t, p, r) : async (s: D1PreparedStatement[]) => { const res = await t.batch(s); if (++batches === 1) throw new Error("D1_ERROR: Network connection lost.; cause: Network connection lost."); return res; }; } });
+    await commit(flaky, proof(111, 120, end - day, end));
+    expect([batches, f6.sqlite.prepare("SELECT last_block FROM mint_burn_sync_state").get(), segments(f6.sqlite)])
+      .toEqual([2, { last_block: 120 }, [{ from_block: 100, to_block: 120, from_timestamp: end - 2 * day, to_timestamp: end }]]);
+
+    const f7 = fixtures.open(), hourlyEnd = end + 12 * 3600;
+    await commit(f7.db, proof(100, 200, hourlyEnd - day, hourlyEnd));
+    expect(await hasMintBurnScanCoverage(f7.db, [config], hourlyEnd - day, hourlyEnd)).toBe(true);
+    f7.sqlite.prepare("UPDATE mint_burn_scan_coverage SET to_timestamp = ?").run(hourlyEnd - 1);
+    expect(await hasMintBurnScanCoverage(f7.db, [config], hourlyEnd - day, hourlyEnd)).toBe(false);
   });
 
   it.each(["proof", "cursor"])("rolls back cursor and proof together when the %s write fails", async (failure) => {
     const { sqlite, db } = fixtures.open();
     await commit(db, proof(100, 110, end - 2 * day, end - day));
     sqlite.exec(failure === "proof"
-      ? `CREATE TRIGGER reject_scan_proof BEFORE INSERT ON mint_burn_scan_coverage
-         BEGIN SELECT RAISE(ABORT, 'proof rejected'); END`
-      : `CREATE TRIGGER reject_scan_cursor BEFORE UPDATE ON mint_burn_sync_state
-         BEGIN SELECT RAISE(ABORT, 'cursor rejected'); END`);
+      ? `CREATE TRIGGER reject_scan_proof BEFORE INSERT ON mint_burn_scan_coverage BEGIN SELECT RAISE(ABORT, 'proof rejected'); END`
+      : `CREATE TRIGGER reject_scan_cursor BEFORE UPDATE ON mint_burn_sync_state BEGIN SELECT RAISE(ABORT, 'cursor rejected'); END`);
     await expect(commit(db, proof(111, 120, end - day, end))).rejects.toThrow("rejected");
-    expect(sqlite.prepare("SELECT last_block FROM mint_burn_sync_state").get()).toEqual({ last_block: 110 });
-    expect(segments(sqlite)).toEqual([{ from_block: 100, to_block: 110,
-      from_timestamp: end - 2 * day, to_timestamp: end - day }]);
-    expect(await hasMintBurnScanCoverage(db, [config], end - day, end)).toBe(false);
-  });
-
-  it("does not synthesize legacy coverage from an existing cursor", async () => {
-    const { sqlite, db } = fixtures.open();
-    await upsertMintBurnSyncState(db, mintBurnConfigKey(config), 1_000_000, "monotonic-max");
-    expect(await hasMintBurnScanCoverage(db, [config], end - day, end)).toBe(false);
-    expect(segments(sqlite)).toEqual([]);
-  });
-
-  it("retries a lost D1 connection by replaying the committed cursor and coverage idempotently", async () => {
-    const { sqlite, db } = fixtures.open();
-    await commit(db, proof(100, 110, end - 2 * day, end - day));
-    let batches = 0;
-    const flaky = new Proxy(db, {
-      get(target, prop, receiver) {
-        if (prop !== "batch") return Reflect.get(target, prop, receiver);
-        return async (statements: D1PreparedStatement[]) => {
-          const result = await target.batch(statements);
-          // The first commit lands but its outcome is lost, as in production.
-          if (++batches === 1) throw new Error("D1_ERROR: Network connection lost.; cause: Network connection lost.");
-          return result;
-        };
-      },
-    });
-    await commit(flaky, proof(111, 120, end - day, end));
-    expect(batches).toBe(2);
-    expect(sqlite.prepare("SELECT last_block FROM mint_burn_sync_state").get()).toEqual({ last_block: 120 });
-    expect(segments(sqlite)).toEqual([{ from_block: 100, to_block: 120,
-      from_timestamp: end - 2 * day, to_timestamp: end }]);
+    expect([sqlite.prepare("SELECT last_block FROM mint_burn_sync_state").get(), segments(sqlite), await hasMintBurnScanCoverage(db, [config], end - day, end)])
+      .toEqual([{ last_block: 110 }, [{ from_block: 100, to_block: 110, from_timestamp: end - 2 * day, to_timestamp: end - day }], false]);
   });
 
   it.each([1, 7, 30, 90])("requires exact closed %i-day UTC boundaries on every config and chain", async (days) => {
-    const { sqlite, db } = fixtures.open();
-    const other = makeMintBurnConfig({ chain: { chainId: "arbitrum" } });
-    const start = end - days * day;
+    const { sqlite, db } = fixtures.open(), other = makeMintBurnConfig({ chain: { chainId: "arbitrum" } }), start = end - days * day;
     await commit(db, proof(100, 200, start, end));
-    expect(await hasMintBurnScanCoverage(db, [config], start, end)).toBe(true);
-    expect(await hasMintBurnScanCoverage(db, [config, other], start, end)).toBe(false);
+    expect([await hasMintBurnScanCoverage(db, [config], start, end), await hasMintBurnScanCoverage(db, [config, other], start, end)]).toEqual([true, false]);
     await commit(db, proof(100, 200, start, end, other));
     expect(await hasMintBurnScanCoverage(db, [config, other], start, end)).toBe(true);
     sqlite.prepare("UPDATE mint_burn_scan_coverage SET from_timestamp = ? WHERE chain_id = 'arbitrum'").run(start + 1);
     expect(await hasMintBurnScanCoverage(db, [config, other], start, end)).toBe(false);
-    sqlite.prepare("UPDATE mint_burn_scan_coverage SET from_timestamp = ?, to_timestamp = ? WHERE chain_id = 'arbitrum'")
-      .run(start, end - 1);
-    expect(await hasMintBurnScanCoverage(db, [config, other], start, end)).toBe(false);
-    expect(await hasMintBurnScanCoverage(db, [config], start + 1, end)).toBe(false);
-    expect(await hasMintBurnScanCoverage(db, [], start, end)).toBe(false);
-  });
-
-  it("admits closed-hour windows away from UTC midnight without rounding missing seconds into proof", async () => {
-    const { db, sqlite } = fixtures.open();
-    const hourlyEnd = end + 12 * 3600;
-    await commit(db, proof(100, 200, hourlyEnd - day, hourlyEnd));
-    expect(await hasMintBurnScanCoverage(db, [config], hourlyEnd - day, hourlyEnd)).toBe(true);
-    sqlite.prepare("UPDATE mint_burn_scan_coverage SET to_timestamp = ?").run(hourlyEnd - 1);
-    expect(await hasMintBurnScanCoverage(db, [config], hourlyEnd - day, hourlyEnd)).toBe(false);
+    sqlite.prepare("UPDATE mint_burn_scan_coverage SET from_timestamp = ?, to_timestamp = ? WHERE chain_id = 'arbitrum'").run(start, end - 1);
+    expect([await hasMintBurnScanCoverage(db, [config, other], start, end), await hasMintBurnScanCoverage(db, [config], start + 1, end), await hasMintBurnScanCoverage(db, [], start, end)]).toEqual([false, false, false]);
   });
 
   it.each([
@@ -835,7 +688,11 @@ describe("Dwellir-archive admission and prefetch", () => {
     const dai = MINT_BURN_CONFIGS.find((e) => e.stablecoinId === "dai-makerdao")!, calls: Array<{ fromBlock: string; toBlock: string }> = [];
     let failTop = true;
     recorder((_u, c) => c.method === "eth_getLogs" ? (calls.push(logRange(c)), { result: [] }) : failTop && Number(c.params[0]) > 103 ? { result: null } : { result: { number: c.params[0], timestamp: RECENT_TIMESTAMP_HEX, hash: word(12) } });
-    const base = { db: mockD1([{ match: "cache", rows: [] }, { match: "mint_burn", rows: [] }]), config: dai, key: "dai-pf", tier: "extended" as const, fromBlock: 101, scanTo: 104, chainHead: 104, rpcEndpoints: mintBurnRpcEndpoints("ethereum", "alchemy-test"), configBudgetLimit: 25, runTimestamp: RECENT_TIMESTAMP + 60, priceContext: { priceObservations: new Map(), priceHistory: new Map() }, chainTimestampCache: new Map(), txContextCache: new Map(), affectedHours: new Map(), prefetchedLogs: { fromBlock: 101, scanTo: 104, byEventLabel: new Map(dai.events.map((e) => [`${e.signature}:${e.direction}`, { logs: [], complete: true, scannedToBlock: 104, calls: 1, maxDepth: 0 }])) } };
+    const base = baseSyncInput({
+      db: mockD1([{ match: "cache", rows: [] }, { match: "mint_burn", rows: [] }]), config: dai, key: "dai-pf",
+      tier: "extended", fromBlock: 101, scanTo: 104, chainHead: 104, rpcEndpoints: mintBurnRpcEndpoints("ethereum", "alchemy-test"), configBudgetLimit: 25,
+      prefetchedLogs: { fromBlock: 101, scanTo: 104, byEventLabel: new Map(dai.events.map((e) => [`${e.signature}:${e.direction}`, { logs: [], complete: true, scannedToBlock: 104, calls: 1, maxDepth: 0 }])) },
+    });
     const r = await syncMintBurnConfigWithRetries(base);
     expect([r.summary.scanAttempts, r.newLastBlock, calls.length, calls.every((x) => Number(x.toBlock) === 103)]).toEqual([2, 103, 2, true]);
     calls.length = 0; failTop = false;

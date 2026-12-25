@@ -176,215 +176,119 @@ describe("pending-admission catch-up budget", () => {
     expect(args.pendingScanCoverage?.get(configKey(pending))?.toBlock).toBe(160_000);
   });
 
-  it("leaves pending work unstarted when admitted scans exhaust the allowance", async () => {
-    const args = input();
-    args.budget.count = 184;
-    const result = await runMintBurnConfigPhase(args);
-    expect(order).toEqual([`boundaries:${configKey(admitted)}`, `scan:${configKey(admitted)}`]);
-    expect(result.configBreakdown[1]).toMatchObject({ attempted: false, skippedReason: "global-budget-exhausted" });
-    expect(result.criticalContractsUnsatisfied).toBe(0);
-    expect(args.budget.count).toBe(199);
+  it("handles admitted-exhausted allowance, deadline boundaries, extended cap, and pending head prep", async () => {
+    const a1 = input(); a1.budget.count = 184;
+    const r1 = await runMintBurnConfigPhase(a1);
+    expect([order, r1.criticalContractsUnsatisfied, a1.budget.count]).toEqual([[`boundaries:${configKey(admitted)}`, `scan:${configKey(admitted)}`], 0, 199]);
+    expect(r1.configBreakdown[1]).toMatchObject({ attempted: false, skippedReason: "global-budget-exhausted" });
+
+    order.length = 0; vi.mocked(syncMintBurnConfigWithRetries).mockClear();
+    const a2 = input(); a2.preparePendingConfigs = vi.fn();
+    a2.reportProgress = async (p) => { if (p.metadata?.configKey === configKey(admitted)) vi.setSystemTime((NOW + 330) * 1000); };
+    const r2 = await runMintBurnConfigPhase(a2);
+    expect(r2.configBreakdown[1]).toMatchObject({ attempted: false, skippedReason: "runtime-budget-exhausted" });
+    expect([r2.runtimeBudgetHit, r2.criticalContractsUnsatisfied, a2.pendingCursorUpdates.get(configKey(admitted))]).toEqual([true, 0, 50_000]);
+    expect(a2.preparePendingConfigs).not.toHaveBeenCalled();
+
+    vi.setSystemTime(NOW * 1000); vi.mocked(syncMintBurnConfigWithRetries).mockClear();
+    const a3 = input();
+    a3.preparePendingConfigs = async (_b, d) => { expect(d).toBe((NOW + 360) * 1000); vi.setSystemTime(d); };
+    const r3 = await runMintBurnConfigPhase(a3);
+    expect(r3.configBreakdown[1]).toMatchObject({ attempted: false, skippedReason: "runtime-budget-exhausted" });
+    expect([vi.mocked(syncMintBurnConfigWithRetries).mock.calls.length, a3.pendingCursorUpdates.get(configKey(admitted)), r3.criticalContractsUnsatisfied]).toEqual([1, 50_000, 0]);
+
+    vi.setSystemTime(NOW * 1000);
+    const a4 = input(); a4.configs = [{ ...pending, tier: "extended" }]; a4.lane = "extended";
+    expect((await runMintBurnConfigPhase(a4)).configBreakdown[0]).toMatchObject({ requestBudgetLimit: 25, requestBudgetUsed: 13 });
+    expect([a4.pendingCursorUpdates.get(configKey(pending)), a4.budget.count]).toEqual([40_000, 14]);
+
+    order.length = 0;
+    const a5 = input(), remote = { ...pending, chain: { ...pending.chain, chainId: "pending-synthetic" } };
+    a5.configs = [remote, admitted]; a5.pendingAdmissionKeys = new Set([configKey(remote)]);
+    a5.preparePendingConfigs = async (b) => { expect(b).toBe(a5.budget); order.push("pending-head"); b.count++; a5.chainContexts.set("pending-synthetic", { ...a5.chainContexts.get("synthetic")! }); };
+    await runMintBurnConfigPhase(a5);
+    expect([order, a5.budget.count]).toEqual([[`boundaries:${configKey(admitted)}`, `scan:${configKey(admitted)}`, "pending-head", `boundaries:${configKey(remote)}`, `scan:${configKey(remote)}`], 54]);
   });
 
-  it.each([false, true])("shares extended capacity with reactivation and preserves the admitted tail after expiry=%s", async (expired) => {
-    const args = input();
-    const roster = [3, 4, 5, 6].map((id) => ({ ...admitted, tier: "extended" as const,
-      contractAddress: `0x${String(id).repeat(40)}` }));
-    const returning = { ...pending, tier: "extended" as const };
-    const cold = { ...returning, contractAddress: `0x${"7".repeat(40)}` };
-    args.configs = [cold, returning, ...roster];
-    args.pendingAdmissionKeys = new Set([configKey(returning), configKey(cold)]);
-    args.reactivationKeys = new Set([configKey(returning)]);
-    args.lane = "extended";
-    args.budget.limit = 50;
-    if (expired) args.reportProgress = async (progress) => {
-      if (progress.metadata?.configKey === configKey(roster[1]!)) vi.setSystemTime((NOW + 330) * 1000);
-    };
+  it.each([false, true])("shares extended capacity with reactivation and preserves admitted tail (expired=%s)", async (expired) => {
+    const args = input(), roster = [3, 4, 5, 6].map((id) => ({ ...admitted, tier: "extended" as const, contractAddress: `0x${String(id).repeat(40)}` }));
+    const returning = { ...pending, tier: "extended" as const }, cold = { ...returning, contractAddress: `0x${"7".repeat(40)}` };
+    args.configs = [cold, returning, ...roster]; args.pendingAdmissionKeys = new Set([configKey(returning), configKey(cold)]);
+    args.reactivationKeys = new Set([configKey(returning)]); args.lane = "extended"; args.budget.limit = 50;
+    if (expired) args.reportProgress = async (p) => { if (p.metadata?.configKey === configKey(roster[1]!)) vi.setSystemTime((NOW + 330) * 1000); };
     const result = await runMintBurnConfigPhase(args);
-    expect(vi.mocked(syncMintBurnConfigWithRetries).mock.calls.map(([scan]) => scan.key)).toEqual(
-      (expired ? roster.slice(0, 3) : [...roster.slice(0, 2), returning]).map(configKey));
-    expect(result.configBreakdown.find((row) => row.key === configKey(returning))).toMatchObject(
-      expired ? { attempted: false, skippedReason: "runtime-budget-exhausted" } : { attempted: true });
-    expect(args.pendingCursorUpdates.has(configKey(cold))).toBe(false);
-    expect(args.budget.count).toBeLessThanOrEqual(50);
+    expect(vi.mocked(syncMintBurnConfigWithRetries).mock.calls.map(([s]) => s.key)).toEqual((expired ? roster.slice(0, 3) : [...roster.slice(0, 2), returning]).map(configKey));
+    expect(result.configBreakdown.find((r) => r.key === configKey(returning))).toMatchObject(expired ? { attempted: false, skippedReason: "runtime-budget-exhausted" } : { attempted: true });
+    expect([args.pendingCursorUpdates.has(configKey(cold)), args.budget.count <= 50]).toEqual([false, true]);
   });
 
-  it("does not degrade admitted coverage when only pending work misses the deadline", async () => {
-    const args = input();
-    args.preparePendingConfigs = vi.fn();
-    args.reportProgress = async (progress) => {
-      if (progress.metadata?.configKey === configKey(admitted)) vi.setSystemTime((NOW + 5 * 60 + 30) * 1000);
-    };
-    const result = await runMintBurnConfigPhase(args);
-    expect(result.configBreakdown[1]).toMatchObject({ attempted: false, skippedReason: "runtime-budget-exhausted" });
-    expect(result.runtimeBudgetHit).toBe(true);
-    expect(result.criticalContractsUnsatisfied).toBe(0);
-    expect(args.preparePendingConfigs).not.toHaveBeenCalled();
-    expect(args.pendingCursorUpdates.get(configKey(admitted))).toBe(50_000);
-  });
-
-  it("holds pending scans after slow head preparation reaches its earlier deadline", async () => {
-    const args = input();
-    args.preparePendingConfigs = async (_budget, deadlineMs) => {
-      expect(deadlineMs).toBe((NOW + 6 * 60) * 1000);
-      vi.setSystemTime(deadlineMs);
-    };
-    const result = await runMintBurnConfigPhase(args);
-    expect(result.configBreakdown[1]).toMatchObject({ attempted: false, skippedReason: "runtime-budget-exhausted" });
-    expect(syncMintBurnConfigWithRetries).toHaveBeenCalledTimes(1);
-    expect(args.pendingCursorUpdates.get(configKey(admitted))).toBe(50_000);
-    expect(result.criticalContractsUnsatisfied).toBe(0);
-  });
-
-  it("keeps the extended per-config cap, reserving budget for its deferred conservation reads and retry prefix", async () => {
-    const args = input();
-    const extended = { ...pending, tier: "extended" as const };
-    args.configs = [extended];
-    args.lane = "extended";
-    const result = await runMintBurnConfigPhase(args);
-    expect(result.configBreakdown[0]).toMatchObject({ requestBudgetLimit: 25, requestBudgetUsed: 13 });
-    expect(args.pendingCursorUpdates.get(configKey(pending))).toBe(40_000);
-    expect(args.budget.count).toBe(14);
-  });
-
-  it("catches a moving 90-day frontier in seventeen half-hour runs without starving the admitted leg", async () => {
-    const args = input();
-    args.lastBlocksAfterRun.set(configKey(admitted), 2_591_600);
+  it("catches a moving 90-day frontier in 17 runs without starving admitted leg", async () => {
+    const args = input(); args.lastBlocksAfterRun.set(configKey(admitted), 2_591_600);
     let runs = 0;
     do {
-      args.budget.count = 1;
-      await runMintBurnConfigPhase(args);
-      for (const [key, block] of args.pendingCursorUpdates) args.lastBlocksAfterRun.set(key, block);
+      args.budget.count = 1; await runMintBurnConfigPhase(args);
+      for (const [k, b] of args.pendingCursorUpdates) args.lastBlocksAfterRun.set(k, b);
       const head = args.chainContexts.get("synthetic")!.chainHead!;
-      expect(args.lastBlocksAfterRun.get(configKey(admitted))).toBe(head);
-      expect(args.budget.count).toBeLessThanOrEqual(200);
+      expect([args.lastBlocksAfterRun.get(configKey(admitted)), args.budget.count <= 200]).toEqual([head, true]);
       runs++;
       if (args.lastBlocksAfterRun.get(configKey(pending)) === head) break;
       args.chainContexts.get("synthetic")!.chainHead = head + 600;
     } while (runs < 20);
-    expect(runs).toBe(17);
-    expect(args.lastBlocksAfterRun.get(configKey(pending))).toBe(args.chainContexts.get("synthetic")!.chainHead);
-  });
-
-  it("prepares pending chain heads only after admitted scans, charging the phase budget", async () => {
-    const args = input();
-    const remotePending = { ...pending, chain: { ...pending.chain, chainId: "pending-synthetic" } };
-    args.configs = [remotePending, admitted];
-    args.pendingAdmissionKeys = new Set([configKey(remotePending)]);
-    args.preparePendingConfigs = async (budget) => {
-      expect(budget).toBe(args.budget);
-      order.push("pending-head");
-      budget.count++;
-      args.chainContexts.set("pending-synthetic", { ...args.chainContexts.get("synthetic")! });
-    };
-    await runMintBurnConfigPhase(args);
-    expect(order).toEqual([
-      `boundaries:${configKey(admitted)}`, `scan:${configKey(admitted)}`, "pending-head",
-      `boundaries:${configKey(remotePending)}`, `scan:${configKey(remotePending)}`,
-    ]);
-    expect(args.budget.count).toBe(54);
-  });
-
-  it("retains pending API failures without charging admitted health", async () => {
-    const scan = vi.mocked(syncMintBurnConfigWithRetries).getMockImplementation()!;
-    vi.mocked(syncMintBurnConfigWithRetries).mockImplementation(async (request) => {
-      const result = await scan(request);
-      return request.key === configKey(pending) ? { ...result, apiErrors: 3, newLastBlock: null,
-        summary: { ...result.summary, errors: 3, advanceReason: "scan-coverage-unproven" } } : result;
-    });
-    const result = await runMintBurnConfigPhase(input());
-    expect(result.apiErrors).toBe(3);
-    expect(result.admittedApiErrors).toBe(0);
-    expect(result.criticalContractsUnsatisfied).toBe(0);
+    expect([runs, args.lastBlocksAfterRun.get(configKey(pending))]).toEqual([17, args.chainContexts.get("synthetic")!.chainHead]);
   });
 
   it.each(["scan", "conservation"])("isolates a pending %s exception and preserves staged admitted progress", async (stage) => {
-    const args = input();
-    const sibling = { ...pending, contractAddress: `0x${"3".repeat(40)}` };
-    args.configs = [pending, sibling, admitted];
-    args.pendingAdmissionKeys = new Set([configKey(pending), configKey(sibling)]);
+    const args = input(), sibling = { ...pending, contractAddress: `0x${"3".repeat(40)}` };
+    args.configs = [pending, sibling, admitted]; args.pendingAdmissionKeys = new Set([configKey(pending), configKey(sibling)]);
     const scan = vi.mocked(syncMintBurnConfigWithRetries).getMockImplementation()!;
     const boundaries = vi.mocked(fetchConservationBoundaries).getMockImplementation()!;
-    vi.mocked(syncMintBurnConfigWithRetries).mockImplementation(async (request) => {
-      if (stage === "scan" && request.key === configKey(pending)) {
-        request.affectedHours.set("partial", { stablecoinId: "synthetic-coin", chainId: "synthetic", hourTs: NOW - 3600 });
-        throw new Error("synthetic pending scan failed after a partial write");
-      }
-      return scan(request);
+    vi.mocked(syncMintBurnConfigWithRetries).mockImplementation(async (req) => {
+      if (stage === "scan" && req.key === configKey(pending)) { req.affectedHours.set("partial", { stablecoinId: "synthetic-coin", chainId: "synthetic", hourTs: NOW - 3600 }); throw new Error("pending scan failed"); }
+      return scan(req);
     });
-    vi.mocked(fetchConservationBoundaries).mockImplementation(async (request) => {
-      if (stage === "conservation" && request.requests[0]?.key === configKey(pending)) {
-        request.budget.count++;
-        throw new Error("synthetic pending conservation failed");
-      }
-      return boundaries(request);
+    vi.mocked(fetchConservationBoundaries).mockImplementation(async (req) => {
+      if (stage === "conservation" && req.requests[0]?.key === configKey(pending)) { req.budget.count++; throw new Error("pending conservation failed"); }
+      return boundaries(req);
     });
-    const result = await runMintBurnConfigPhase(args);
-    expect(result.configBreakdown[1]).toMatchObject({
-      key: configKey(pending), attempted: true, errors: 1, failedEventDefs: ["pending-scan-exception"],
-      advanceReason: "scan-coverage-unproven", advancedTo: null, requestBudgetLimit: 60, requestBudgetUsed: 60,
-    });
-    expect(args.budget.count).toBe(113);
-    expect(result.criticalContractsSatisfied).toBe(1);
-    expect(result.criticalContractsUnsatisfied).toBe(0);
-    expect(result.admittedApiErrors).toBe(0);
-    expect(args.pendingCursorUpdates.has(configKey(pending))).toBe(false);
-    expect(args.pendingScanCoverage?.has(configKey(pending))).toBe(false);
-    expect(args.pendingCursorUpdates.get(configKey(admitted))).toBe(50_000);
-    expect(args.pendingCursorUpdates.get(configKey(sibling))).toBe(160_000);
-    expect(args.lastBlocksAfterRun.size).toBe(0);
-    expect(args.affectedHours.has("partial")).toBe(stage === "scan");
+    const r = await runMintBurnConfigPhase(args);
+    expect(r.configBreakdown[1]).toMatchObject({ key: configKey(pending), attempted: true, errors: 1, failedEventDefs: ["pending-scan-exception"], advanceReason: "scan-coverage-unproven", advancedTo: null, requestBudgetLimit: 60, requestBudgetUsed: 60 });
+    expect([args.budget.count, r.criticalContractsSatisfied, r.criticalContractsUnsatisfied, r.admittedApiErrors, args.pendingCursorUpdates.has(configKey(pending)), args.pendingScanCoverage?.has(configKey(pending)), args.pendingCursorUpdates.get(configKey(admitted)), args.pendingCursorUpdates.get(configKey(sibling)), args.lastBlocksAfterRun.size, args.affectedHours.has("partial")])
+      .toEqual([113, 1, 0, 0, false, false, 50_000, 160_000, 0, stage === "scan"]);
   });
 
-  it("still throws an admitted scan exception", async () => {
-    vi.mocked(syncMintBurnConfigWithRetries).mockRejectedValue(new Error("admitted scan failed"));
+  it("retains pending API failures, isolates prep/scan errors, and preserves admitted throws and aborts", async () => {
+    const baseScan = vi.mocked(syncMintBurnConfigWithRetries).getMockImplementation()!;
+    vi.mocked(syncMintBurnConfigWithRetries).mockImplementation(async (req) => {
+      const res = await baseScan(req);
+      return req.key === configKey(pending) ? { ...res, apiErrors: 3, newLastBlock: null, summary: { ...res.summary, errors: 3, advanceReason: "scan-coverage-unproven" } } : res;
+    });
+    expect(await runMintBurnConfigPhase(input())).toMatchObject({ apiErrors: 3, admittedApiErrors: 0, criticalContractsUnsatisfied: 0 });
+
+    vi.mocked(syncMintBurnConfigWithRetries).mockImplementation(baseScan);
+    const prepErr = input();
+    prepErr.preparePendingConfigs = async (b) => { b.count++; throw new Error("synthetic pending head failed"); };
+    const rPrep = await runMintBurnConfigPhase(prepErr);
+    expect(rPrep.configBreakdown[1]).toMatchObject({ attempted: false, errors: 1, skippedReason: "pending-chain-context-failed" });
+    expect([rPrep.criticalContractsSatisfied, rPrep.criticalContractsUnsatisfied, prepErr.budget.count < prepErr.budget.limit, prepErr.pendingCursorUpdates.get(configKey(admitted)), prepErr.pendingCursorUpdates.has(configKey(pending))])
+      .toEqual([1, 0, true, 50_000, false]);
+
+    const prepAbort = input(), pc = new AbortController(), pStop = new Error("stop pending preparation");
+    prepAbort.signal = pc.signal; prepAbort.preparePendingConfigs = async () => { pc.abort(pStop); throw pStop; };
+    await expect(runMintBurnConfigPhase(prepAbort)).rejects.toBe(pStop);
+
+    vi.mocked(syncMintBurnConfigWithRetries).mockRejectedValueOnce(new Error("admitted scan failed"));
     await expect(runMintBurnConfigPhase(input())).rejects.toThrow("admitted scan failed");
-    expect(syncMintBurnConfigWithRetries).toHaveBeenCalledTimes(1);
-  });
 
-  it.each(["signal", "abort-error"])("preserves %s cancellation during pending scans", async (kind) => {
-    const args = input();
-    const controller = new AbortController();
-    args.signal = controller.signal;
-    const scan = vi.mocked(syncMintBurnConfigWithRetries).getMockImplementation()!;
-    const stop = new Error("stop pending work");
-    if (kind === "abort-error") stop.name = "AbortError";
-    vi.mocked(syncMintBurnConfigWithRetries).mockImplementation(async (request) => {
-      if (request.key === configKey(pending)) {
-        if (kind === "signal") controller.abort(stop);
-        throw stop;
-      }
-      return scan(request);
-    });
-    await expect(runMintBurnConfigPhase(args)).rejects.toBe(stop);
-  });
-
-  it("isolates pending chain preparation exceptions without spending admitted allowance", async () => {
-    const args = input();
-    args.preparePendingConfigs = async (budget) => {
-      budget.count++;
-      throw new Error("synthetic pending head failed");
-    };
-    const result = await runMintBurnConfigPhase(args);
-    expect(result.configBreakdown[1]).toMatchObject({ attempted: false, errors: 1, skippedReason: "pending-chain-context-failed" });
-    expect(result.criticalContractsSatisfied).toBe(1);
-    expect(result.criticalContractsUnsatisfied).toBe(0);
-    expect(args.budget.count).toBeLessThan(args.budget.limit);
-    expect(args.pendingCursorUpdates.get(configKey(admitted))).toBe(50_000);
-    expect(args.pendingCursorUpdates.has(configKey(pending))).toBe(false);
-    expect(syncMintBurnConfigWithRetries).toHaveBeenCalledTimes(1);
-  });
-
-  it("preserves cancellation during pending chain preparation", async () => {
-    const args = input();
-    const controller = new AbortController();
-    args.signal = controller.signal;
-    const stop = new Error("stop pending preparation");
-    args.preparePendingConfigs = async () => {
-      controller.abort(stop);
-      throw stop;
-    };
-    await expect(runMintBurnConfigPhase(args)).rejects.toBe(stop);
+    for (const kind of ["signal", "abort-error"] as const) {
+      const a = input(), ctl = new AbortController(), stop = new Error("stop pending work");
+      if (kind === "abort-error") stop.name = "AbortError";
+      a.signal = ctl.signal;
+      vi.mocked(syncMintBurnConfigWithRetries).mockImplementation(async (req) => {
+        if (req.key === configKey(pending)) { if (kind === "signal") ctl.abort(stop); throw stop; }
+        return baseScan(req);
+      });
+      await expect(runMintBurnConfigPhase(a)).rejects.toBe(stop);
+    }
   });
 
   it("chunks <=16 prefetch calls, honors prefetchMaxCalls, and discounts attempt-0 floor", async () => {

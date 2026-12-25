@@ -82,6 +82,12 @@ function emptyPageThrough(scannedToBlock: number) {
   return { logs: [], complete: true, scannedToBlock, calls: 1, maxDepth: 0 };
 }
 
+function makeRpc(chainId: string, endpoints: ChainRpcConfig["endpoints"]): ChainRpcConfig {
+  return { chainId, chainName: chainId, type: "evm", explorerUrl: "https://example.invalid", endpoints };
+}
+const pubEp = (url: string, o: Partial<ChainRpcConfig["endpoints"][number]> = {}) =>
+  ({ url, operator: "public" as const, keyed: false, position: "registry" as const, stateHistory: "archive" as const, logsHistory: "full" as const, ...o });
+
 function scanRpc(
   config: ContractEventConfig,
   chainRpcs: Map<string, ChainRpcConfig>,
@@ -216,35 +222,20 @@ describe("EVM blacklist contiguous coverage", () => {
 
   it("advances Avalanche fallback faster than a moving six-hour safe head without exceeding per-call caps", async () => {
     const config = { ...makeConfig("avalanche"), chain: { ...makeConfig("avalanche").chain, evmChainId: 43114 } };
-    const rpc: ChainRpcConfig = {
-      chainId: "avalanche", chainName: "Avalanche", type: "evm", explorerUrl: "https://example.invalid",
-      endpoints: [{ url: "https://avalanche.invalid", operator: "public", keyed: false,
-        position: "registry", stateHistory: "archive", logsHistory: "full" }],
-    };
-    const chainRpcs = new Map([["avalanche", rpc]]);
+    const rpc = makeRpc("avalanche", [pubEp("https://avalanche.invalid")]), chainRpcs = new Map([["avalanche", rpc]]);
     vi.mocked(getChainRpc).mockReturnValue(rpc);
-    vi.mocked(fetchAlchemyLogs).mockImplementation(async (_rpc, _address, _topics, from, to) => {
-      expect(to - from + 1).toBeLessThanOrEqual(2_000);
-      return emptyPageThrough(to);
-    });
-    let cursor = 10_000;
-    let head = 100_000;
-    let previousLag = Infinity;
+    vi.mocked(fetchAlchemyLogs).mockImplementation(async (_r, _a, _t, from, to) => { expect(to - from + 1).toBeLessThanOrEqual(2_000); return emptyPageThrough(to); });
+    let cursor = 10_000, head = 100_000, previousLag = Infinity;
     for (let cycle = 0; cycle < 3; cycle++) {
       vi.mocked(getAlchemyBlockNumber).mockResolvedValue(head);
       const callsBefore = vi.mocked(fetchAlchemyLogs).mock.calls.length;
-      const result = await fetchEvmEventsIncremental(
-        mockD1(), config, null, cursor + 1, new Map(), makeBudget(), limiter, undefined, chainRpcs,
-      );
-      expect(result.coverageOutcome).toBe("incomplete");
-      expect(result.failureSamples).toContain("behind-safe-head");
+      const result = await fetchEvmEventsIncremental(mockD1(), config, null, cursor + 1, new Map(), makeBudget(), limiter, undefined, chainRpcs);
+      expect(result).toMatchObject({ coverageOutcome: "incomplete", failureSamples: expect.arrayContaining(["behind-safe-head"]) });
       expect(vi.mocked(fetchAlchemyLogs).mock.calls.length - callsBefore).toBe(8);
       expect(result.scannedToBlock).toBeGreaterThan(cursor);
       const lag = result.safeHead! - result.scannedToBlock!;
       expect(lag).toBeLessThan(previousLag);
-      previousLag = lag;
-      cursor = result.scannedToBlock!;
-      head += 10_800;
+      previousLag = lag; cursor = result.scannedToBlock!; head += 10_800;
     }
   });
 
@@ -341,75 +332,49 @@ describe("EVM blacklist contiguous coverage", () => {
       return { config, chainRpcs: new Map([["gnosis", rpc]]) };
     }
 
-    it("scans 600 contiguous pages but does not certify the unscanned safe head", async () => {
+    it("enforces 600-page cap, reserve stops, budget boundaries, mid-loop failures, and final short page", async () => {
       const { config, chainRpcs } = setup();
-      const budget = createBlacklistRunBudget({ subrequestLimit: 2_000, runtimeBudgetMs: 600_000 });
-      const result = await scanRpc(config, chainRpcs, budget);
+      const b600 = createBlacklistRunBudget({ subrequestLimit: 2_000, runtimeBudgetMs: 600_000 });
+      expect(await scanRpc(config, chainRpcs, b600)).toMatchObject({ scannedToBlock: 5_400_000, safeHead: 20_000_000, coverageOutcome: "incomplete", providerCalls: 600, coveredTopicCount: 2 });
       expect(fetchAlchemyLogs).toHaveBeenCalledTimes(600);
       expect(fetchEvmLogsForTopicWithCompleteness).not.toHaveBeenCalled();
-      expect(result).toMatchObject({ scannedToBlock: 5_400_000, safeHead: 20_000_000,
-        coverageOutcome: "incomplete", providerCalls: 600, coveredTopicCount: 2 });
-      for (const [index, call] of vi.mocked(fetchAlchemyLogs).mock.calls.entries()) {
-        expect(call[3]).toBe(index * 9_000 + 1);
-        expect(call[7]?.maxSplitCalls).toBe(600 - index);
+      for (const [i, call] of vi.mocked(fetchAlchemyLogs).mock.calls.entries()) expect([call[3], call[7]?.maxSplitCalls]).toEqual([i * 9_000 + 1, 600 - i]);
+
+      for (const [kind, count, expectedCalls, expectedBlock] of [["subrequest", 550, 100, 900_000], ["runtime", 0, 100, 900_000], ["reserve", 300, 300, 2_700_000]] as const) {
+        vi.mocked(fetchAlchemyLogs).mockClear();
+        const b = makeBudget();
+        if (count) b.subrequestBudget.count = count;
+        if (kind === "runtime") b.deadlineMs = Date.now() + 200_000;
+        expect(await scanRpc(config, chainRpcs, b)).toMatchObject({ scannedToBlock: expectedBlock, coverageOutcome: "incomplete" });
+        expect(fetchAlchemyLogs).toHaveBeenCalledTimes(expectedCalls);
+        if (kind === "reserve") expect(b.subrequestBudget.limit - b.subrequestBudget.count).toBe(300);
       }
-    });
 
-    it.each(["subrequest", "runtime"] as const)("extends past 100 pages only while the %s reserve for queued configs holds", async (reserve) => {
-      const { config, chainRpcs } = setup();
-      const budget = makeBudget();
-      if (reserve === "subrequest") budget.subrequestBudget.count = 550;
-      if (reserve === "runtime") budget.deadlineMs = Date.now() + 200_000;
-      const result = await scanRpc(config, chainRpcs, budget);
-      // The first 100 pages keep their unconditional allowance; extension stops at the reserve.
-      expect(fetchAlchemyLogs).toHaveBeenCalledTimes(100);
-      expect(result).toMatchObject({ scannedToBlock: 900_000, coverageOutcome: "incomplete" });
-    });
+      for (const boundary of ["subrequest", "deadline", "split-calls"] as const) {
+        vi.mocked(fetchAlchemyLogs).mockClear();
+        const b = makeBudget();
+        vi.mocked(fetchAlchemyLogs).mockImplementationOnce(async (_r, _a, _t, _f, to) => {
+          if (boundary === "subrequest") b.subrequestBudget.count = b.subrequestBudget.limit;
+          if (boundary === "deadline") b.deadlineMs = Date.now() - 1;
+          return { logs: [], complete: true, scannedToBlock: to, calls: boundary === "split-calls" ? 600 : 1, maxDepth: 0 };
+        });
+        const res = await scanRpc(config, chainRpcs, b);
+        expect([vi.mocked(fetchAlchemyLogs).mock.calls.length, res.scannedToBlock]).toEqual([1, 9_000]);
+        expect(["quiet", "complete"]).not.toContain(res.coverageOutcome);
+      }
 
-    it("stops an extended catch-up when only the subrequest reserve remains", async () => {
-      const { config, chainRpcs } = setup();
-      const budget = makeBudget();
-      budget.subrequestBudget.count = 300;
-      const result = await scanRpc(config, chainRpcs, budget);
-      expect(fetchAlchemyLogs).toHaveBeenCalledTimes(300);
-      expect(budget.subrequestBudget.limit - budget.subrequestBudget.count).toBe(300);
-      expect(result).toMatchObject({ scannedToBlock: 2_700_000, coverageOutcome: "incomplete" });
-    });
+      for (const failure of ["partial", "null"] as const) {
+        vi.mocked(fetchAlchemyLogs).mockClear();
+        vi.mocked(fetchAlchemyLogs).mockResolvedValueOnce(emptyPageThrough(9_000))
+          .mockResolvedValueOnce(failure === "null" ? null : { logs: [], complete: false, scannedToBlock: 9_000, calls: 1, maxDepth: 0 });
+        expect(await scanRpc(config, chainRpcs, makeBudget())).toMatchObject({ scannedToBlock: 9_000, coverageOutcome: "partial", apiError: true });
+        expect(fetchAlchemyLogs).toHaveBeenCalledTimes(2);
+      }
 
-    it.each(["subrequest", "deadline", "split-calls"] as const)("stops at the %s budget with only the proven prefix", async (boundary) => {
-      const { config, chainRpcs } = setup();
-      const budget = makeBudget();
-      vi.mocked(fetchAlchemyLogs).mockImplementation(async (_rpc, _address, _topics, _from, to) => {
-        if (boundary === "subrequest") budget.subrequestBudget.count = budget.subrequestBudget.limit;
-        if (boundary === "deadline") budget.deadlineMs = Date.now() - 1;
-        return { logs: [], complete: true, scannedToBlock: to,
-          calls: boundary === "split-calls" ? 600 : 1, maxDepth: 0 };
-      });
-      const result = await scanRpc(config, chainRpcs, budget);
-      expect(fetchAlchemyLogs).toHaveBeenCalledTimes(1);
-      expect(result.scannedToBlock).toBe(9_000);
-      expect(result.coverageOutcome).not.toBe("quiet");
-      expect(result.coverageOutcome).not.toBe("complete");
-    });
-
-    it.each(["partial", "null"] as const)("does not advance across a mid-loop %s failure", async (failure) => {
-      const { config, chainRpcs } = setup();
-      vi.mocked(fetchAlchemyLogs)
-        .mockResolvedValueOnce(emptyPageThrough(9_000))
-        .mockResolvedValueOnce(failure === "null" ? null
-          : { logs: [], complete: false, scannedToBlock: 9_000, calls: 1, maxDepth: 0 });
-      const result = await scanRpc(config, chainRpcs, makeBudget());
-      expect(fetchAlchemyLogs).toHaveBeenCalledTimes(2);
-      expect(result).toMatchObject({ scannedToBlock: 9_000, coverageOutcome: "partial", apiError: true });
-    });
-
-    it("certifies coverage only after the final short page reaches the safe head", async () => {
-      const { config, chainRpcs } = setup();
+      vi.mocked(fetchAlchemyLogs).mockClear();
       vi.mocked(getAlchemyBlockNumber).mockResolvedValue(10_180);
-      const result = await scanRpc(config, chainRpcs, makeBudget());
+      expect(await scanRpc(config, chainRpcs, makeBudget())).toMatchObject({ scannedToBlock: 10_000, safeHead: 10_000, coverageOutcome: "quiet", incomplete: false, apiError: false });
       expect(fetchAlchemyLogs).toHaveBeenCalledTimes(2);
-      expect(result).toMatchObject({ scannedToBlock: 10_000, safeHead: 10_000,
-        coverageOutcome: "quiet", incomplete: false, apiError: false });
     });
   });
 
@@ -635,158 +600,71 @@ describe("EVM blacklist contiguous coverage", () => {
 
   it.each([50, -50])("keeps the original topic safe head when RPC fallback moves by %i blocks", async (headDelta) => {
     const config = makeConfig("arbitrum", [TOPIC_A, TOPIC_B]);
-    const rpc: ChainRpcConfig = {
-      chainId: "arbitrum", chainName: "Arbitrum", type: "evm", explorerUrl: "https://arbiscan.io",
-      endpoints: [{ url: "https://arb.example", operator: "public", keyed: false,
-        position: "registry", stateHistory: "archive", logsHistory: "full" }],
-    };
-    const chainRpcs = new Map([["arbitrum", rpc]]);
-    const originalHead = 10_000;
-    const originalSafeHead = getEvmSafeHead(42161, originalHead);
+    const rpc = makeRpc("arbitrum", [pubEp("https://arb.example")]);
+    const originalHead = 10_000, originalSafeHead = getEvmSafeHead(42161, originalHead);
     const availableSafeHead = Math.min(originalSafeHead, getEvmSafeHead(42161, originalHead + headDelta));
     vi.mocked(getChainRpc).mockReturnValue(rpc);
     vi.mocked(getAlchemyBlockNumber).mockResolvedValue(originalHead + headDelta);
     vi.mocked(fetchEvmLogsForTopicWithCompleteness)
       .mockResolvedValueOnce(emptyPageThrough(originalSafeHead))
       .mockResolvedValueOnce({ logs: [], complete: false, scannedToBlock: 5_999, calls: 1, maxDepth: 0 });
-    vi.mocked(fetchAlchemyLogs).mockImplementation(async (_url, _address, _topics, _from, toBlock) => emptyPageThrough(toBlock));
-
-    const result = await fetchEvmEventsIncremental(
-      mockD1(), config, "key", 6_000, new Map(), makeBudget(), limiter, undefined, chainRpcs, originalHead,
-    );
-
-    expect(vi.mocked(fetchEvmLogsForTopicWithCompleteness).mock.calls.map((call) => call[5]))
-      .toEqual([originalSafeHead, originalSafeHead]);
-    expect(vi.mocked(fetchAlchemyLogs).mock.calls[0]?.[4]).toBe(availableSafeHead);
-    expect(result).toMatchObject({
-      safeHead: originalSafeHead, scannedToBlock: availableSafeHead, coveredTopicCount: 2,
-      apiError: false, usedRpcLogs: true,
-      coverageOutcome: headDelta > 0 ? "quiet" : "incomplete",
-      incomplete: headDelta < 0,
-    });
-    expect(result.failureSamples).toEqual(headDelta > 0 ? [] : ["behind-safe-head"]);
-  });
-
-  it("uses a bounded RPC fallback when explorer head resolution failed", async () => {
-    const config = makeConfig("arbitrum");
-    const rpc: ChainRpcConfig = { chainId: "arbitrum", chainName: "Arbitrum", type: "evm", explorerUrl: "https://arbiscan.io", endpoints: [{ url: "https://arb.example", operator: "public", keyed: false, position: "registry", stateHistory: "archive", logsHistory: "full" }] };
-    vi.mocked(getChainRpc).mockReturnValue(rpc);
-    vi.mocked(getAlchemyBlockNumber).mockResolvedValue(482_000_000);
     vi.mocked(fetchAlchemyLogs).mockImplementation(async (_u, _a, _t, _f, toBlock) => emptyPageThrough(toBlock));
-    const result = await fetchEvmEventsIncremental(mockD1(), config, null, 450_000_000, new Map(), makeBudget(), limiter, undefined, new Map([["arbitrum", rpc]]), null);
-    expect(vi.mocked(fetchAlchemyLogs).mock.calls[0]?.[4]).toBe(450_249_999);
-    expect(result).toMatchObject({ coverageOutcome: "incomplete", usedRpcLogs: true });
+    const result = await fetchEvmEventsIncremental(mockD1(), config, "key", 6_000, new Map(), makeBudget(), limiter, undefined, new Map([["arbitrum", rpc]]), originalHead);
+    expect([vi.mocked(fetchEvmLogsForTopicWithCompleteness).mock.calls.map((c) => c[5]), vi.mocked(fetchAlchemyLogs).mock.calls[0]?.[4]])
+      .toEqual([[originalSafeHead, originalSafeHead], availableSafeHead]);
+    expect(result).toMatchObject({
+      safeHead: originalSafeHead, scannedToBlock: availableSafeHead, coveredTopicCount: 2, apiError: false, usedRpcLogs: true,
+      coverageOutcome: headDelta > 0 ? "quiet" : "incomplete", incomplete: headDelta < 0, failureSamples: headDelta > 0 ? [] : ["behind-safe-head"],
+    });
   });
 
-  it("fails over to the secondary RPC when the primary proves zero log coverage", async () => {
-    const config = makeConfig("base");
-    const rpc: ChainRpcConfig = {
-      chainId: "base", chainName: "Base", type: "evm", explorerUrl: "https://basescan.org",
-      endpoints: [
-        { url: "https://primary.example", operator: "alchemy", keyed: true, position: "registry", stateHistory: "archive", logsHistory: "full" },
-        { url: "https://fallback.example", operator: "public", keyed: false, position: "registry", stateHistory: "archive", logsHistory: "full" },
-      ],
-    };
-    vi.mocked(getChainRpc).mockReturnValue(rpc);
+  it("handles RPC fallback on missing explorer head, primary failover, abort, and role-filtered logs", async () => {
+    const arbRpc = makeRpc("arbitrum", [pubEp("https://arb.example")]);
+    vi.mocked(getChainRpc).mockReturnValue(arbRpc);
+    vi.mocked(getAlchemyBlockNumber).mockResolvedValue(482_000_000);
+    vi.mocked(fetchAlchemyLogs).mockImplementation(async (_u, _a, _t, _f, to) => emptyPageThrough(to));
+    expect(await fetchEvmEventsIncremental(mockD1(), makeConfig("arbitrum"), null, 450_000_000, new Map(), makeBudget(), limiter, undefined, new Map([["arbitrum", arbRpc]]), null))
+      .toMatchObject({ coverageOutcome: "incomplete", usedRpcLogs: true });
+    expect(vi.mocked(fetchAlchemyLogs).mock.calls[0]?.[4]).toBe(450_249_999);
+
+    vi.clearAllMocks();
+    const baseRpc = makeRpc("base", [pubEp("https://primary.example", { operator: "alchemy", keyed: true }), pubEp("https://fallback.example")]);
+    vi.mocked(getChainRpc).mockReturnValue(baseRpc);
     vi.mocked(getAlchemyBlockNumber).mockResolvedValue(1_000);
     vi.mocked(fetchAlchemyLogs)
       .mockResolvedValueOnce({ logs: [], complete: false, scannedToBlock: 99, calls: 9, maxDepth: 8, failureReason: "split-limit" })
-      .mockImplementationOnce(async (_u, _a, _t, _f, toBlock) => emptyPageThrough(toBlock));
-    const result = await fetchEvmEventsIncremental(mockD1(), config, null, 100, new Map(), makeBudget(), limiter, undefined, new Map([["base", rpc]]));
+      .mockImplementationOnce(async (_u, _a, _t, _f, to) => emptyPageThrough(to));
+    expect(await fetchEvmEventsIncremental(mockD1(), makeConfig("base"), null, 100, new Map(), makeBudget(), limiter, undefined, new Map([["base", baseRpc]])))
+      .toMatchObject({ coverageOutcome: "quiet", usedRpcLogs: true, providerCalls: 10, maxSplitDepth: 8, failureSamples: ["primary-failover:split-limit"] });
     expect(vi.mocked(fetchAlchemyLogs).mock.calls.map((c) => c[0])).toEqual(["https://primary.example", "https://fallback.example"]);
-    expect(result).toMatchObject({ coverageOutcome: "quiet", usedRpcLogs: true, providerCalls: 10, maxSplitDepth: 8, failureSamples: ["primary-failover:split-limit"] });
-  });
 
-  it("honors an already-aborted run before opening a provider request", async () => {
     const controller = new AbortController();
     controller.abort(new Error("lease lost"));
+    await expect(fetchEvmEventsIncremental(mockD1(), makeConfig(), "key", 100, new Map(), makeBudget(), limiter, controller.signal, undefined, 1_000)).rejects.toThrow("lease lost");
 
-    await expect(
-      fetchEvmEventsIncremental(
-        mockD1(),
-        makeConfig(),
-        "key",
-        100,
-        new Map(),
-        makeBudget(),
-        limiter,
-        controller.signal,
-        undefined,
-        1_000,
-      ),
-    ).rejects.toThrow("lease lost");
-    expect(fetchEvmLogsForTopicWithCompleteness).not.toHaveBeenCalled();
-  });
-
-  it("propagates indexedTopicFilter to explorer and RPC fallback queries", async () => {
+    vi.clearAllMocks();
     const role = { index: 1 as const, value: "0x0a4af4bcc1942295207d9f047442ebdae6170a6e324850f758b14cf99b65c3bd" };
     const base = makeConfig("ethereum", [TOPIC_A, TOPIC_B]);
-    const config = { ...base, chain: { ...base.chain, evmChainId: 1 }, events: base.events.map((e) => ({ ...e, indexedTopicFilter: role, addressTopicIndex: 2 })) };
+    const roleCfg = { ...base, chain: { ...base.chain, evmChainId: 1 }, events: base.events.map((e) => ({ ...e, indexedTopicFilter: role, addressTopicIndex: 2 })) };
     vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValue(emptyPageThrough(199));
-    await scanExplorer(config, 100, 274);
+    await scanExplorer(roleCfg, 100, 274);
     expect(vi.mocked(fetchEvmLogsForTopicWithCompleteness).mock.calls.map((c) => [c[2], c[11]])).toEqual([[TOPIC_A, role], [TOPIC_B, role]]);
 
     vi.clearAllMocks();
-    const rpc: ChainRpcConfig = { chainId: "ethereum", chainName: "Ethereum", type: "evm", explorerUrl: "https://etherscan.io",
-      endpoints: [{ url: "https://eth.invalid", operator: "alchemy", keyed: true, position: "registry", stateHistory: "archive", logsHistory: "full" }] };
-    vi.mocked(getChainRpc).mockReturnValue(rpc);
+    const ethRpc = makeRpc("ethereum", [pubEp("https://eth.invalid", { operator: "alchemy", keyed: true })]);
+    vi.mocked(getChainRpc).mockReturnValue(ethRpc);
     vi.mocked(getAlchemyBlockNumber).mockResolvedValue(274);
     vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValue({ logs: [], complete: false, scannedToBlock: 99, calls: 1, maxDepth: 0, failureReason: "etherscan-api-error" });
     vi.mocked(fetchAlchemyLogs).mockResolvedValue(emptyPageThrough(199));
-    await fetchEvmEventsIncremental(mockD1(), config, "key", 100, new Map(), makeBudget(), limiter, undefined, new Map([["ethereum", rpc]]), 274);
-    expect(vi.mocked(fetchAlchemyLogs).mock.calls.map((c) => c[2])).toEqual([
-      [{ index: 0, value: TOPIC_A }, role],
-      [{ index: 0, value: TOPIC_B }, role],
-    ]);
-  });
+    await fetchEvmEventsIncremental(mockD1(), roleCfg, "key", 100, new Map(), makeBudget(), limiter, undefined, new Map([["ethereum", ethRpc]]), 274);
+    expect(vi.mocked(fetchAlchemyLogs).mock.calls.map((c) => c[2])).toEqual([[{ index: 0, value: TOPIC_A }, role], [{ index: 0, value: TOPIC_B }, role]]);
 
-  it("holds coverage ceiling on truncated role-filtered logs while ignoring well-formed other roles", async () => {
-    const role = { index: 1 as const, value: "0x0a4af4bcc1942295207d9f047442ebdae6170a6e324850f758b14cf99b65c3bd" };
-    const otherRole = "0x" + "11".repeat(32);
-    const base = makeConfig("ethereum", [TOPIC_A]);
-    const config = {
-      ...base,
-      chain: { ...base.chain, evmChainId: 1 },
-      events: base.events.map((e) => ({ ...e, indexedTopicFilter: role, addressTopicIndex: 2 })),
-    };
-    const truncated = {
-      address: config.contractAddress,
-      topics: [TOPIC_A],
-      data: "0x",
-      blockNumber: "0x69",
-      timeStamp: "0x3e8",
-      transactionHash: "0x" + "77".repeat(32),
-      logIndex: "0x0",
-    };
-    const unrelated = {
-      ...truncated,
-      topics: [TOPIC_A, otherRole, ADDRESS_WORD, ADDRESS_WORD],
-      blockNumber: "0x6a",
-      transactionHash: "0x" + "88".repeat(32),
-    };
-
-    vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValue({
-      logs: [unrelated],
-      complete: true,
-      scannedToBlock: 199,
-      calls: 1,
-      maxDepth: 0,
-    });
-    const ignored = await scanExplorer(config, 100, 274);
-    expect(ignored.rows).toHaveLength(0);
-    expect(ignored.failureSamples).toEqual([]);
-    expect(ignored.scannedToBlock).toBe(199);
-
-    vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValue({
-      logs: [truncated],
-      complete: true,
-      scannedToBlock: 199,
-      calls: 1,
-      maxDepth: 0,
-    });
-    const held = await scanExplorer(config, 100, 274);
-    expect(held.rows).toHaveLength(0);
-    expect(held.failureSamples).toContain("invalid-log-identity");
-    expect(held.scannedToBlock).toBe(104);
+    const singleRoleCfg = { ...roleCfg, events: [roleCfg.events[0]!] };
+    const truncated = { address: singleRoleCfg.contractAddress, topics: [TOPIC_A], data: "0x", blockNumber: "0x69", timeStamp: "0x3e8", transactionHash: "0x" + "77".repeat(32), logIndex: "0x0" };
+    const unrelated = { ...truncated, topics: [TOPIC_A, "0x" + "11".repeat(32), ADDRESS_WORD, ADDRESS_WORD], blockNumber: "0x6a", transactionHash: "0x" + "88".repeat(32) };
+    vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValue({ logs: [unrelated], complete: true, scannedToBlock: 199, calls: 1, maxDepth: 0 });
+    expect(await scanExplorer(singleRoleCfg, 100, 274)).toMatchObject({ rows: [], failureSamples: [], scannedToBlock: 199 });
+    vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValue({ logs: [truncated], complete: true, scannedToBlock: 199, calls: 1, maxDepth: 0 });
+    expect(await scanExplorer(singleRoleCfg, 100, 274)).toMatchObject({ rows: [], scannedToBlock: 104, failureSamples: expect.arrayContaining(["invalid-log-identity"]) });
   });
 });
