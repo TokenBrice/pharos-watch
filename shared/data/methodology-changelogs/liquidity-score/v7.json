@@ -3,7 +3,7 @@
     "version": "7.72",
     "title": "Close 24h DEX volume coverage gaps without relaxing completeness rules",
     "date": "2026-12-25",
-    "effectiveAt": 1798230000,
+    "effectiveAt": 1798241400,
     "summary": "Liquidity v7.72 fixes six evidence-collection and census gaps that left active DEX pools missing or stale for 24-hour volume while keeping DEC-19 completeness, the 72-hour volume window, and the 14-day registry horizon unchanged.",
     "impact": [
       "Orca resets its persisted pagination cursor to null when a full cycle completes so consecutive single-run sweeps stay exhaustive across shifting TVL head cursors, and an exhaustive Orca Solana census also vetoes unconfirmed live DeFiLlama Orca pools at or above $10K while exempting pools backed by a fresh (<24h) positive cg_onchain volume reading (protecting live MYRC pools whose non-USD leg Orca omits from its TVL filter). PancakeSwap V3 is judged chain by chain: a chain counts as fully listed only when its above-$10K query finished on page one, every row had a valid address and at least one pool was listed, when the run is not degraded, even if a sibling chain is multi-page or incomplete. Its veto removes only unlisted direct_api v3 rows, before sources are ranked, so a cg_onchain reading of the same pool and Infinity/v4 pools are kept.",
