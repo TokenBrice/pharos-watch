@@ -510,10 +510,10 @@ describe("persistDewsResults", () => {
       db, results: Object.entries(bands).map(([id, [band, value]]) => buildDewsRow(id, 12, band, value)),
       eligibleIds, degradedSources, nowSec: DAY_START + hour * 3_600,
     });
-    const digest = async (hour: number) => (await collectDewsStress({
+    const digest = (hour: number) => collectDewsStress({
       db, nowSec: DAY_START + hour * 3_600, trackedStablecoinIds: eligibleIds,
       stablecoinAssetById: new Map([["usdt-tether", { id: "usdt-tether", symbol: "USDT" }]]),
-    } as unknown as CollectorContext)).value;
+    } as unknown as CollectorContext);
     const calm: [ThreatBand, number] = ["CALM", 10], alert: [ThreatBand, number] = ["ALERT", 40];
     await run(2, { "usdt-tether": calm, "usdc-circle": calm, "dai-makerdao": ["WARNING", 60] });
     await run(8, { "usdt-tether": calm, "usdc-circle": calm });
@@ -521,12 +521,19 @@ describe("persistDewsResults", () => {
     await run(12, { "usdt-tether": alert, "usdc-circle": calm });
     await run(32, { "usdt-tether": alert, "usdc-circle": calm });
     // The rejected reading at 8.25 and the coin that left after 2 are not part of the earlier state.
-    expect(await digest(32.5)).toMatchObject({
+    expect((await digest(32.5)).value).toMatchObject({
       yesterdayBandCounts: { calm: 2, watch: 0, alert: 0, warning: 0, danger: 0 }, bandChangeCount: 1,
       bandChanges: [{ symbol: "USDT", from: "CALM", to: "ALERT", driverDelta: 30 }],
     });
-    await run(56, { "usdt-tether": alert, "usdc-circle": calm });
-    expect(await digest(56.5)).toMatchObject({ yesterdayBandCounts: { calm: 1, alert: 1 }, bandChangeCount: 0 });
+    // A coin without an earlier reading is named, and with no comparable coin the count is unknown, not zero.
+    await run(56, { "usdt-tether": alert, "dai-makerdao": calm });
+    expect(await digest(56.5)).toMatchObject({ value: {
+      yesterdayBandCounts: { calm: 1, alert: 1 }, bandChangeCount: 0, bandChangeCoverage: { complete: false, observedCount: 1, unavailableCount: 1 },
+    } });
+    await run(80, { "usdc-circle": calm });
+    expect(await digest(80.5)).toMatchObject({
+      value: { yesterdayBandCounts: { calm: 1, alert: 1 }, bandChangeCount: null }, qualityReasons: ["dews-prior-readings-unavailable"],
+    });
   });
 
   it("closes the day on the newest accepted run, never on a rejected one", async () => {

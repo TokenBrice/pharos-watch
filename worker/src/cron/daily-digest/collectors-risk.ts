@@ -273,6 +273,7 @@ export async function collectDewsStress(
       // An absent prior generation is unavailable, not a day on which every
       // tracked coin was CALM: publish null rather than a zeroed distribution.
       const yesterdayBandCounts = yesterdayMap.size > 0 ? initCounts() : null;
+      const comparedCount = todayRows.filter((row) => yesterdayMap.has(row.stablecoin_id)).length;
 
       for (const row of todayRows) {
         const key = row.band.toLowerCase() as keyof typeof bandCounts;
@@ -303,7 +304,7 @@ export async function collectDewsStress(
       }
 
       const bandChanges: (NonNullable<DigestInputData["dewsStress"]>["bandChanges"][number] & { rankDelta: number })[] = [];
-      const qualityReasons: string[] = [];
+      const qualityReasons: string[] = comparedCount === 0 ? ["dews-prior-readings-unavailable"] : [];
       let bandChangeCount = 0;
       const malformedSignalsReason = "dews-stress-signals-json";
       const readSignals = (json: string | null, stablecoinId: string) => {
@@ -425,7 +426,12 @@ export async function collectDewsStress(
           unavailableCount,
           ...(carriedIds.length > 0 ? { carriedCount: carriedIds.length, carriedIds: [...carriedIds].sort() } : {}),
         },
-        bandChangeCount: yesterdayBandCounts === null ? null : bandChangeCount,
+        bandChangeCount: comparedCount === 0 ? null : bandChangeCount,
+        bandChangeCoverage: {
+          complete: comparedCount === todayRows.length,
+          observedCount: comparedCount,
+          unavailableCount: todayRows.length - comparedCount,
+        },
         bandChanges: bandChanges.slice(0, 5).map(({ rankDelta: _rankDelta, ...change }) => change),
         elevatedCoins,
       }, degradedReasons, qualityReasons);
