@@ -6,6 +6,7 @@ export type {
   MintBurnBridgeDetectionConfig,
   MintBurnCcipBridgeDetectionConfig,
   MintBurnCctpBridgeDetectionConfig,
+  MintBurnCircleGatewayBridgeDetectionConfig,
   MintBurnContractConfig,
   MintBurnEventDef,
   MintBurnLayerZeroOftBridgeDetectionConfig,
@@ -42,6 +43,8 @@ function bridgeAddressFields(d: MintBurnBridgeDetectionConfig): string[][] {
       return [[d.tokenAddress, d.messengerAddress], d.knownBridgePoolAddresses];
     case "securitize-wormhole":
       return [[d.tokenAddress, d.wormholeCoreAddress], d.bridgeAddresses, d.knownBridgePoolAddresses];
+    case "circle-gateway":
+      return [[d.tokenAddress, d.gatewayMinterAddress, d.gatewayWalletAddress], d.knownBridgePoolAddresses];
   }
 }
 
@@ -72,6 +75,10 @@ function validateSingleMintBurnBridgeDetection(d: MintBurnBridgeDetectionConfig)
   }
   if (d.protocol === "securitize-wormhole" && d.bridgeAddresses.length === 0) {
     throw new Error("mint-burn bridge config: securitize-wormhole requires at least one bridge address");
+  }
+  if (d.protocol === "circle-gateway"
+    && d.gatewayMinterAddress.toLowerCase() === d.gatewayWalletAddress.toLowerCase()) {
+    throw new Error("mint-burn bridge config: circle-gateway minter and wallet addresses must be distinct");
   }
   for (const values of bridgeAddressFields(d)) {
     for (const v of values) {

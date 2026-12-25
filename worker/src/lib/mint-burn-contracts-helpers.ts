@@ -3,6 +3,7 @@ import type {
   MintBurnAdapterKind,
   MintBurnCcipBridgeDetectionConfig,
   MintBurnCctpBridgeDetectionConfig,
+  MintBurnCircleGatewayBridgeDetectionConfig,
   MintBurnContractConfig,
   MintBurnContractConfigSpec,
   MintBurnEventDef,
@@ -211,6 +212,7 @@ export function paxosPathBridgeDetection(
 
 // Verified Wormhole Core contracts (pinned from live SecuritizeBridge.wormholeCore() reads).
 const WORMHOLE_CORE_BY_CHAIN: Readonly<Record<string, string>> = {
+  ethereum: "0x98f3c9e6e3face36baad05fe09d375ef1464288b",
   bsc: "0x98f3c9e6e3face36baad05fe09d375ef1464288b",
   avalanche: "0x54a8e5f9c4cba08f9943965859f6c34eaf03e26c",
 };
@@ -220,16 +222,53 @@ export function securitizeWormholeBridgeDetection(
   stablecoinId: string,
   chainId: string,
   wormholeCoreAddress?: string,
+  tokenAddressOverride?: string,
 ): MintBurnSecuritizeWormholeBridgeDetectionConfig {
   const core = wormholeCoreAddress ?? WORMHOLE_CORE_BY_CHAIN[chainId];
   if (!core) throw new Error(`Unreviewed Wormhole Core address for ${chainId}`);
   const uniqueBridges = [...new Set(bridgeAddresses)];
   return {
     protocol: "securitize-wormhole",
-    tokenAddress: resolveRequiredTrackedContractConfig(stablecoinId, chainId).contractAddress,
+    tokenAddress: tokenAddressOverride ?? resolveRequiredTrackedContractConfig(stablecoinId, chainId).contractAddress,
     bridgeAddresses: uniqueBridges,
     wormholeCoreAddress: core,
     knownBridgePoolAddresses: uniqueBridges,
+  };
+}
+
+// Verified Circle Gateway CREATE2 deployments (Sourcify exact_match on Ethereum, Optimism, Avalanche, Polygon).
+const CIRCLE_GATEWAY_STANDARD_DEPLOYMENT = {
+  gatewayMinterAddress: "0x2222222d7164433c4c09b0b0d809a9b52c04c205",
+  gatewayWalletAddress: "0x77777777dcc4d5a8b6e418fd04d8997ef11000ee",
+} as const;
+
+const CIRCLE_GATEWAY_DEPLOYMENTS_BY_CHAIN: Readonly<Record<string, {
+  readonly gatewayMinterAddress: string;
+  readonly gatewayWalletAddress: string;
+}>> = {
+  ethereum: CIRCLE_GATEWAY_STANDARD_DEPLOYMENT,
+  avalanche: CIRCLE_GATEWAY_STANDARD_DEPLOYMENT,
+  optimism: CIRCLE_GATEWAY_STANDARD_DEPLOYMENT,
+  polygon: CIRCLE_GATEWAY_STANDARD_DEPLOYMENT,
+};
+
+export function circleGatewayBridgeDetection(
+  stablecoinId: string,
+  chainId = "ethereum",
+  knownBridgePoolAddresses: string[] = [],
+): MintBurnCircleGatewayBridgeDetectionConfig {
+  const deployment = CIRCLE_GATEWAY_DEPLOYMENTS_BY_CHAIN[chainId];
+  if (!deployment) throw new Error(`Unreviewed Circle Gateway chain: ${chainId}`);
+  return {
+    protocol: "circle-gateway",
+    tokenAddress: resolveRequiredTrackedContractConfig(stablecoinId, chainId).contractAddress,
+    gatewayMinterAddress: deployment.gatewayMinterAddress,
+    gatewayWalletAddress: deployment.gatewayWalletAddress,
+    knownBridgePoolAddresses: [...new Set([
+      deployment.gatewayMinterAddress,
+      deployment.gatewayWalletAddress,
+      ...knownBridgePoolAddresses,
+    ])],
   };
 }
 
