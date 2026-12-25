@@ -1,47 +1,85 @@
 import type { Metadata } from "next";
+import { DisclosurePanel } from "@/components/disclosure-panel";
+import { FaqSection } from "@/components/faq-section";
 import { FeaturePageShell } from "@/components/feature-page-shell";
 import { JsonLdScript } from "@/components/json-ld-script";
+import { SeeAlsoFooter } from "@/components/see-also-footer";
 import { ShareButton } from "@/components/share-button";
-import { safeJsonLd } from "@/lib/json-ld";
-import { buildPageMetadata } from "@/lib/page-metadata";
 import {
   buildEntityDirectoryJsonLd,
-  getAllCorporateGroupFilterOptions,
-  getEntityDirectoryEntries,
+  getEntityDirectoryPayload,
 } from "@/lib/entities/hub-model";
+import type { FaqItem } from "@/lib/faq";
+import { safeJsonLd } from "@/lib/json-ld";
+import { buildPageMetadata } from "@/lib/page-metadata";
 import { EntitiesDirectoryClient } from "./client";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Entities & Infrastructure Directory",
+  title: "Issuers, Custodians & Stablecoin Infrastructure",
   description:
     "Explore ring-fenced custodians, regulated issuers, attestors, oracle networks, bridge rails, and lending protocols across tracked stablecoins.",
   canonical: "/entities/",
 });
 
+const ENTITIES_FAQ_ITEMS: readonly FaqItem[] = [
+  {
+    question: "Why are subsidiaries of the same corporate group kept as separate rows?",
+    answer:
+      "Legal ring-fencing, insolvency remoteness, and regulatory oversight attach to the specific legal subsidiary and charter, not the parent brand. Merging a US national trust bank with a Luxembourg EMI or an offshore affiliate would erase different legal claims and failure domains. Corporate groups appear only as informational navigation rollups.",
+  },
+  {
+    question: "What does \"Exposed coin supply\" measure?",
+    answer:
+      "Exposed coin supply is the combined live circulating supply of active stablecoins with a direct registry link to that entity. It is non-additive across rows and never represents the entity's custody share or dollar balance held; a coin with three named custodians contributes its full circulating supply to each row.",
+  },
+  {
+    question: "Why are many custody shares listed as undisclosed?",
+    answer:
+      "Under Pharos's ADR-28 rule, unavailable data is never coerced to zero or split equally (1/N) across named providers. Unless an issuer publishes an explicit per-custodian percentage or confirms a sole custodian with zero undisclosed remainder, Pharos records the custody share as undisclosed and draws equal-sized hatched crates.",
+  },
+  {
+    question: "Why do borrow-market collateral disclosures stay non-scoring?",
+    answer:
+      "Lending protocols such as Morpho, Aave, Euler, and Pendle list stablecoins in borrower-collateral or money-market books that differ from reserve custody or issuer obligation. Pharos surfaces those protocol records for informational visibility while keeping them firewalled from Safety Score v9 and dependency-graph derivation.",
+  },
+];
+
 export default function EntitiesPage() {
-  const entries = getEntityDirectoryEntries();
-  const corporateGroups = getAllCorporateGroupFilterOptions();
-  const jurisdictions = [...new Set(entries.map((entry) => entry.jurisdiction))].sort();
-  const jsonLd = buildEntityDirectoryJsonLd(entries);
+  const payload = getEntityDirectoryPayload();
+  const jsonLd = buildEntityDirectoryJsonLd(payload.entries);
 
   return (
     <FeaturePageShell
-      breadcrumbName="Entities"
+      breadcrumbName="Issuers & Custodians"
       path="/entities/"
-      title="Entities & Infrastructure"
+      title="Issuers & Custodians"
       header="instrument"
       headerActions={<ShareButton />}
       leadParagraphs={[
-        "Ring-fenced legal entities, regulated custodians, issuers, and shared infrastructure behind tracked stablecoins.",
-        "Distinct legal subsidiaries across jurisdictions and regulatory perimeters stay separate. Corporate groups appear for navigation and informational rollups only, and unmeasured custody shares stay explicitly undisclosed.",
+        "Who holds, issues, attests, and connects tracked stablecoins — with every legal entity kept separate.",
+        "Distinct legal subsidiaries remain ring-fenced across jurisdictions and regulatory perimeters; corporate groups appear for navigation and informational rollups only. Unmeasured custody shares stay explicitly undisclosed rather than estimated, and borrow-market collateral disclosures on lending protocols remain non-scoring and firewalled from Safety Score v9.",
       ]}
       preface={<JsonLdScript json={safeJsonLd(jsonLd)} />}
     >
-      <EntitiesDirectoryClient
-        entries={entries}
-        corporateGroups={corporateGroups}
-        jurisdictions={jurisdictions}
-      />
+      <EntitiesDirectoryClient payload={payload} />
+
+      <DisclosurePanel
+        variant="inset"
+        summary="FAQ: ring-fencing, undisclosed shares & perimeter buckets"
+      >
+        <FaqSection
+          items={ENTITIES_FAQ_ITEMS}
+          title="Entities & custody FAQ"
+          includeJsonLd
+        />
+      </DisclosurePanel>
+
+      <p className="pharos-meta">
+        Registry reviewed {payload.latestReviewedAt}. Live circulating supply and Safety Scores
+        refresh from the Pharos API.
+      </p>
+
+      <SeeAlsoFooter route="/entities/" />
     </FeaturePageShell>
   );
 }
