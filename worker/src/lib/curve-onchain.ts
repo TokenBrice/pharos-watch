@@ -13,8 +13,9 @@ import { fetchEvmBlockNumber, fetchEvmBlockTimestamp, fetchEvmCallHexAtBlock, fe
 import type { ChainRpcConfig } from "./chain-registry";
 import type { FetcherOutcome } from "./fetcher-result";
 
-import { encodeUint256 } from "./evm-selectors";
+import { DECIMALS_SELECTOR, encodeUint256, TOTAL_SUPPLY_SELECTOR } from "./evm-selectors";
 import type {
+  CurveErc4626WrapperConfig,
   CurvePoolConfig,
   CurveRouteType,
   CurveSellGuardRejectionReason,
@@ -37,6 +38,10 @@ const GET_DY_SELECTOR = "0x5e0d443f";
 const GET_DY_UINT256_SELECTOR = "0x556d6e9f";
 // get_dy_underlying(int128,int128,uint256) selector
 const GET_DY_UNDERLYING_SELECTOR = "0x07211ef7";
+// ERC-4626 trusted-wrapper selectors: asset(), convertToAssets(uint256), totalAssets()
+const ERC4626_ASSET_SELECTOR = "0x38d52e0f";
+const ERC4626_CONVERT_TO_ASSETS_SELECTOR = "0x07a2d13a";
+const ERC4626_TOTAL_ASSETS_SELECTOR = "0x01e1d114";
 
 export interface CurveSellGuardRejection {
   stablecoinId: string;
@@ -73,9 +78,15 @@ export interface UsdcUsdMark {
   observedAt: number;
 }
 
+export interface CurveWrapperMarketMark {
+  price: number;
+  observedAt: number;
+}
+
 interface RawCurveRouteQuote {
   impliedPrice: number;
   quoteDepthTokens?: number;
+  wrapperAssetsPerShare?: number;
 }
 
 export async function fetchCurveOnchainPrices(
@@ -83,6 +94,7 @@ export async function fetchCurveOnchainPrices(
   usdcUsd: UsdcUsdMark | null,
   signal?: AbortSignal,
   chainRpcs?: Map<string, ChainRpcConfig>,
+  wrapperMarketMarks?: ReadonlyMap<string, CurveWrapperMarketMark>,
 ): Promise<FetcherOutcome<CurveOnchainBatch>> {
   const emptyBatch: CurveOnchainBatch = {
     prices: new Map<string, number>(),
@@ -174,6 +186,7 @@ export async function fetchCurveOnchainPrices(
       const impliedPrice = inputFloat / outputFloat;
 
       if (impliedPrice > 0 && impliedPrice < 10_000) {
+        let quoteDepthTokens: number | undefined;
         if (config.sellGuard) {
           const guardResult = await evaluateSellGuard(
             config, selector, block.blockNumber, impliedPrice, signal, chainRpcs,
@@ -194,17 +207,35 @@ export async function fetchCurveOnchainPrices(
             );
             continue;
           }
-          rawQuotes.set(config, { impliedPrice, quoteDepthTokens: guardResult.quoteDepthTokens });
+          quoteDepthTokens = guardResult.quoteDepthTokens;
         } else {
           const isMultiRoute = (configsById.get(config.stablecoinId)?.length ?? 0) > 1;
-          const quoteDepthTokens = isMultiRoute && !config.useUnderlying
+          quoteDepthTokens = isMultiRoute && !config.useUnderlying
             ? await fetchQuoteDepthTokens(config, block.blockNumber, signal, chainRpcs)
             : undefined;
-          rawQuotes.set(config, {
-            impliedPrice,
-            ...(quoteDepthTokens != null ? { quoteDepthTokens } : {}),
-          });
         }
+
+        let wrapperAssetsPerShare: number | undefined;
+        if (config.hop?.wrapper) {
+          const rate = await evaluateErc4626WrapperRate(
+            config.chain, config.hop.wrapper, block.blockNumber, signal, chainRpcs,
+          );
+          if (rate == null) {
+            logWorkerEventArgs(
+              "lib",
+              "warn",
+              `[curve-onchain] ${config.stablecoinId} (${config.poolAddress}): trusted-wrapper verification failed`,
+            );
+            continue;
+          }
+          wrapperAssetsPerShare = rate;
+        }
+
+        rawQuotes.set(config, {
+          impliedPrice,
+          ...(quoteDepthTokens != null ? { quoteDepthTokens } : {}),
+          ...(wrapperAssetsPerShare != null ? { wrapperAssetsPerShare } : {}),
+        });
       }
     } catch (err) {
       if (signal?.aborted) throw err instanceof Error ? err : new Error(String(err));
@@ -231,6 +262,8 @@ export async function fetchCurveOnchainPrices(
       resolving,
       resolutionCache,
       usdcUsd,
+      nowSec,
+      wrapperMarketMarks,
     });
     if (!resolved) continue;
     prices.set(stablecoinId, resolved.price);
@@ -354,6 +387,75 @@ async function evaluateSellGuard(
   return { passed: true, quoteDepthTokens, inputBalanceTokens };
 }
 
+async function evaluateErc4626WrapperRate(
+  chain: string,
+  wrapper: CurveErc4626WrapperConfig,
+  blockNumber: number,
+  signal?: AbortSignal,
+  chainRpcs?: Map<string, ChainRpcConfig>,
+): Promise<number | null> {
+  if (
+    wrapper.kind !== "erc4626" ||
+    !Number.isInteger(wrapper.shareDecimals) ||
+    wrapper.shareDecimals < 0 ||
+    wrapper.shareDecimals > 36 ||
+    !Number.isInteger(wrapper.underlyingDecimals) ||
+    wrapper.underlyingDecimals < 0 ||
+    wrapper.underlyingDecimals > 36 ||
+    !Number.isFinite(wrapper.minAssetsPerShare) ||
+    !Number.isFinite(wrapper.maxAssetsPerShare) ||
+    wrapper.minAssetsPerShare <= 0 ||
+    wrapper.maxAssetsPerShare < wrapper.minAssetsPerShare
+  ) {
+    return null;
+  }
+  const oneShareRaw = 10n ** BigInt(wrapper.shareDecimals);
+  const blockTag = `0x${blockNumber.toString(16)}`;
+  let result: unknown[] | null;
+  try {
+    result = await fetchEvmRpcBatch(
+      chain,
+      [
+        ERC4626_ASSET_SELECTOR,
+        DECIMALS_SELECTOR,
+        `${ERC4626_CONVERT_TO_ASSETS_SELECTOR}${encodeUint256(oneShareRaw)}`,
+        ERC4626_TOTAL_ASSETS_SELECTOR,
+        TOTAL_SUPPLY_SELECTOR,
+      ].map((data) => ({
+        method: "eth_call",
+        params: [{ to: wrapper.vaultAddress, data }, blockTag],
+      })),
+      { signal, chainRpcs },
+    );
+  } catch (err) {
+    if (signal?.aborted) throw err instanceof Error ? err : new Error(String(err));
+    return null;
+  }
+  if (
+    !result ||
+    result.length !== 5 ||
+    !result.every((word) => typeof word === "string" && HEX_UINT256_PREFIX_RE.test(word))
+  ) {
+    return null;
+  }
+  const [assetWord, decimalsWord, assetsWord, totalAssetsWord, totalSupplyWord] = result.map((word) =>
+    (word as string).slice(0, 66),
+  );
+  const actualUnderlying = `0x${assetWord!.slice(26, 66).toLowerCase()}`;
+  if (actualUnderlying !== wrapper.expectedUnderlyingAddress.toLowerCase()) return null;
+  if (BigInt(decimalsWord!) !== BigInt(wrapper.shareDecimals)) return null;
+  if (BigInt(totalAssetsWord!) <= 0n || BigInt(totalSupplyWord!) <= 0n) return null;
+  const assetsPerShare = Number(BigInt(assetsWord!)) / 10 ** wrapper.underlyingDecimals;
+  if (
+    !Number.isFinite(assetsPerShare) ||
+    assetsPerShare < wrapper.minAssetsPerShare ||
+    assetsPerShare > wrapper.maxAssetsPerShare
+  ) {
+    return null;
+  }
+  return assetsPerShare;
+}
+
 async function fetchQuoteDepthTokens(
   config: CurvePoolConfig,
   blockNumber: number,
@@ -397,6 +499,8 @@ interface CurveResolutionContext {
   resolving: Set<string>;
   resolutionCache: Map<string, CurveResolvedPrice | null>;
   usdcUsd: UsdcUsdMark;
+  nowSec: number;
+  wrapperMarketMarks?: ReadonlyMap<string, CurveWrapperMarketMark>;
 }
 
 const ROUTE_TYPE_PRIORITY: Record<CurveRouteType, number> = {
@@ -484,7 +588,51 @@ function resolveSingleCurveConfig(
     return null;
   }
 
-  const quoteAssetUsdPrice = via.price;
+  let wrapperAssetsPerShare = 1;
+  if (config.hop.wrapper) {
+    if (raw.wrapperAssetsPerShare == null || !Number.isFinite(raw.wrapperAssetsPerShare) || raw.wrapperAssetsPerShare <= 0) {
+      return null;
+    }
+    wrapperAssetsPerShare = raw.wrapperAssetsPerShare;
+  }
+
+  const quoteAssetUsdPrice = via.price * wrapperAssetsPerShare;
+  if (config.hop.wrapper?.wrapperStablecoinId) {
+    const { wrapperStablecoinId, maxMarketNavDeviationBps } = config.hop.wrapper;
+    const marketMark = context.wrapperMarketMarks?.get(wrapperStablecoinId);
+    const marketMaxAgeSec = getPricingSourceRegistryEntry("coingecko")!.maxTrustedAgeSec!;
+    const marketAgeSec = marketMark ? context.nowSec - marketMark.observedAt : null;
+    if (
+      maxMarketNavDeviationBps == null ||
+      !Number.isFinite(maxMarketNavDeviationBps) ||
+      maxMarketNavDeviationBps <= 0 ||
+      !marketMark ||
+      !Number.isFinite(marketMark.price) ||
+      marketMark.price <= 0 ||
+      !Number.isInteger(marketMark.observedAt) ||
+      marketMark.observedAt <= 0 ||
+      marketAgeSec == null ||
+      marketAgeSec < 0 ||
+      marketAgeSec > marketMaxAgeSec
+    ) {
+      logWorkerEventArgs(
+        "lib",
+        "warn",
+        `[curve-onchain] ${config.stablecoinId} (${config.poolAddress}): wrapper ${wrapperStablecoinId} fresh market mark unavailable`,
+      );
+      return null;
+    }
+    const deviationBps = Math.abs(marketMark.price / quoteAssetUsdPrice - 1) * 10_000;
+    if (!Number.isFinite(deviationBps) || deviationBps > maxMarketNavDeviationBps) {
+      logWorkerEventArgs(
+        "lib",
+        "warn",
+        `[curve-onchain] ${config.stablecoinId} (${config.poolAddress}): wrapper ${wrapperStablecoinId} market quote diverged ${deviationBps.toFixed(1)} bps from NAV (limit ${maxMarketNavDeviationBps} bps)`,
+      );
+      return null;
+    }
+  }
+
   const finalPrice = raw.impliedPrice * quoteAssetUsdPrice;
   const observedAt = Math.min(block.blockTimestamp, via.observedAt);
   const pricePoolKeys = poolKey && via.pricePoolKeys ? [poolKey, ...via.pricePoolKeys] : null;
@@ -555,6 +703,8 @@ function getCurveRouteType(config: CurvePoolConfig): CurveRouteType {
 function isCurveRouteShapeAllowed(config: CurvePoolConfig, routeType: CurveRouteType): boolean {
   if (routeType === "direct" && config.hop) return false;
   if (routeType === "chained-hop" && !config.hop) return false;
+  if (config.hop?.wrapper && routeType !== "trusted-wrapper") return false;
+  if (routeType === "trusted-wrapper" && config.hop && !config.hop.wrapper) return false;
   return true;
 }
 

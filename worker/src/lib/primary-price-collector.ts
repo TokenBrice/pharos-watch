@@ -125,6 +125,10 @@ export interface PrimaryCollectedQuotes {
   curvePricePoolKeys?: readonly string[];
   curveOraclePrice: number | null;
   curveOracleObservedAt: number | null;
+  uniswapV4Price?: number | null;
+  uniswapV4ObservedAt?: number | null;
+  uniswapV4PricePoolKeys?: readonly string[];
+  uniswapV4UpstreamKeys?: readonly string[];
   navQuote?: NavTelemetryQuote;
   hiveNativeQuote?: HiveNativePriceQuote;
   protocolSources?: DexProtocolSourceQuote[];
@@ -365,6 +369,14 @@ export function buildPrimarySourceCandidates(
       nowSec,
     }),
     buildSourcePrice({
+      source: "uniswap-v4-onchain",
+      price: collected.uniswapV4Price,
+      observedAt: collected.uniswapV4ObservedAt,
+      nowSec,
+      metadata: collected.uniswapV4PricePoolKeys ? { pricePoolKeys: collected.uniswapV4PricePoolKeys } : undefined,
+      upstreamKeys: collected.uniswapV4UpstreamKeys?.length ? collected.uniswapV4UpstreamKeys : undefined,
+    }),
+    buildSourcePrice({
       source: collected.navQuote?.source ?? "chainlink-nav",
       price: collected.navQuote?.price ?? null,
       observedAt: collected.navQuote?.observedAt ?? null,
@@ -381,8 +393,10 @@ export function buildPrimarySourceCandidates(
     }
   }
   const curveSource = baseSources.find((source) => source.source === "curve-onchain");
+  const uniswapV4Source = baseSources.find((source) => source.source === "uniswap-v4-onchain");
   const canVoteIndependently = (source: SourcePrice, pricePoolKeys: readonly string[] | undefined): boolean => {
     if (source.upstreamKeys?.length === 0) return false;
+    if (uniswapV4Source && !haveDisjointPriceInputs(uniswapV4Source, source)) return false;
     if (!curveSource) return true;
     if (!haveDisjointPriceInputs(curveSource, source)) return false;
     // Legacy producers omitted lineage. Preserve their pre-lineage vote until a receipt is available.

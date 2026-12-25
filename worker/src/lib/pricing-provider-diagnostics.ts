@@ -27,6 +27,7 @@ export type PricingProviderDiagnosticSource =
   | "geckoterminal"
   | "curve-onchain"
   | "curve-oracle"
+  | "uniswap-v4-onchain"
   | "dex-promoted"
   | "protocol-dex"
   | "native-peg"
