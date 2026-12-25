@@ -520,8 +520,8 @@ export async function persistDewsResults(params: {
     if (pointerWrite.written) {
       try {
         // First after the pointer, because a later run repeats the steps below but not this reading.
-        // History failure is visible to the caller, but cannot undo or invalidate
-        // the already accepted current generation, ledger proof or freshness.
+        // History failure is visible to the caller, but cannot undo the accepted
+        // generation or ledger proof. Only an aborted run also skips the steps below.
         await reconcileDailyDewsHistorySnapshot(params.db, params.results, params.nowSec, params.signal);
       } finally {
         await runWithOverloadRetry(() =>
