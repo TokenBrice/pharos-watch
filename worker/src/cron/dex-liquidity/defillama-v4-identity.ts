@@ -4,12 +4,36 @@ import { canonicalExitRouteChain, canonicalExitRouteScopedId } from "@shared/typ
 import { suiObjectId } from "../../lib/dex-liquidity-pool-identity/sui-identity";
 import type { LlamaPool } from "./types";
 
-/** Largest project on 2026-12-23 is raydium-amm: 4,207 rows, 4,326,916 bytes. */
-export const DEFILLAMA_POOL_IDENTITIES_MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
+/** Single-pool `poolsEnriched?pool=<uuid>` responses measure ~1 KiB; 64 KiB leaves wide headroom while bounding isolate memory. */
+export const DEFILLAMA_POOL_IDENTITIES_MAX_RESPONSE_BYTES = 64 * 1024;
+export const DEFILLAMA_POOL_IDENTITIES_TIMEOUT_MS = 10_000;
 const DEFILLAMA_POOL_IDENTITIES_MAX_ROWS = 8_000;
 
-export function defiLlamaPoolIdentitiesUrl(project: string): string {
-  return `https://yields.llama.fi/poolsPro?project=${encodeURIComponent(project)}`;
+export function defiLlamaPoolEnrichedUrl(poolUuid: string): string {
+  return `https://yields.llama.fi/poolsEnriched?pool=${encodeURIComponent(poolUuid)}`;
+}
+
+/** Projects/chains whose DeFiLlama rows intentionally keep their provider UUID (e.g. farm-staked subset rows). */
+export function isDefiLlamaPoolIdentityExcluded(project: string, chain: string): boolean {
+  return project === "pancakeswap-amm" && canonicalExitRouteChain(chain) === "bsc";
+}
+
+type DefiLlamaEnrichedPoolParseResult =
+  | { ok: true; row: Record<string, unknown> | null }
+  | { ok: false };
+
+/** Validate a single-pool `poolsEnriched?pool=<uuid>` envelope. Distinguishes clean absence (`data: []`) from malformed/mismatched replies. */
+export function parseDefiLlamaEnrichedPoolPayload(
+  payload: unknown,
+  expectedUuid: string,
+): DefiLlamaEnrichedPoolParseResult {
+  if (!isRecord(payload) || !Array.isArray(payload.data) || payload.data.length > 1) {
+    return { ok: false };
+  }
+  if (payload.data.length === 0) return { ok: true, row: null };
+  const row = payload.data[0];
+  if (!isRecord(row) || row.pool !== expectedUuid) return { ok: false };
+  return { ok: true, row };
 }
 
 /** `0:<account hash>` to the bounceable friendly form every other source publishes. */

@@ -50,20 +50,23 @@ import {
 import { resolveTrackedStablecoinId } from "../../lib/dex-liquidity-token-resolution";
 import { tryParseJson } from "../../lib/json-parse";
 import { toErrorMessage } from "@shared/lib/error-utils";
-import { isRecord } from "@shared/lib/type-guards";
 import { resolveLlamaPoolStablecoinMatches } from "./pool-match-resolution";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { shouldRetainCurveCompositePoolIdentity } from "@shared/lib/curve-composite-policies";
 import {
   attachDefiLlamaPoolIdentities,
   DEFILLAMA_POOL_IDENTITIES_MAX_RESPONSE_BYTES,
-  defiLlamaPoolIdentitiesUrl,
+  DEFILLAMA_POOL_IDENTITIES_TIMEOUT_MS,
+  defiLlamaPoolEnrichedUrl,
+  isDefiLlamaPoolIdentityExcluded,
+  parseDefiLlamaEnrichedPoolPayload,
 } from "./defillama-v4-identity";
 import {
   attachDefiLlamaCurvePoolIdentities,
+  curveTokenSet,
   DEFILLAMA_CURVE_IDENTITIES_MAX_RESPONSE_BYTES,
   DEFILLAMA_CURVE_IDENTITIES_TIMEOUT_MS,
-  DEFILLAMA_CURVE_IDENTITIES_URL,
+  type CurveCachedIdentity,
 } from "./defillama-curve-identity";
 import { recordPoolRejection } from "./process-pools";
 import { requirePoolIdentity } from "./process-pool-admission-identity";
@@ -75,11 +78,27 @@ import { parseStrictFiniteDecimal } from "./direct-api-json";
 import { DEX_CURVE_FETCH_CONCURRENCY } from "@shared/lib/cron-jobs";
 const PRIMARY_SOURCE_JSON_TIMEOUT_MS = 30_000;
 const POOL_IDENTITY_PHASE_BUDGET_MS = 30_000;
-/** DeFiLlama pool UUID → physical pool id. Cached projects refresh via deterministic hourly rotation. */
+const CURVE_IDENTITY_PHASE_BUDGET_MS = 30_000;
+/** DeFiLlama pool UUID → physical pool id. Cached mappings refresh via deterministic hourly slices. */
 const POOL_IDENTITIES_CACHE_KEY = "dex-defillama-pool-identities";
 const POOL_IDENTITIES_CACHE_LIMIT = 10_000;
+/** DeFiLlama Curve pool UUID → verified `{ poolAddress, chain, tokens }`. */
+const CURVE_IDENTITIES_CACHE_KEY = "dex-defillama-curve-identities";
+const CURVE_IDENTITIES_CACHE_LIMIT = 2_000;
 const POOL_IDENTITY_REFRESH_PERIOD_HOURS = 24;
+const POOL_IDENTITY_REFRESH_SLICE_MAX = 16;
+const POOL_IDENTITY_REFRESH_UNCACHED_SKIP_THRESHOLD = 64;
+/** Hard per-run cap on non-Curve `poolsEnriched` lookups so a cold cache stays well inside Cloudflare's subrequest ceiling. */
+const MAX_NON_CURVE_POOL_IDENTITY_LOOKUPS_PER_RUN = 200;
 const PoolIdentitiesSchema = z.record(z.string(), z.string());
+const CurveCachedIdentitiesSchema = z.record(
+  z.string(),
+  z.object({
+    poolAddress: z.string(),
+    chain: z.string(),
+    tokens: z.string(),
+  }),
+);
 
 /**
  * Per-source body caps for the primary DEX sources. Measured 2026-09-23 against
@@ -184,127 +203,392 @@ function compactPrimaryPoolsForTrackedStablecoins(
   };
 }
 
+function selectHourlyRefreshSlice(sortedUuids: readonly string[], maxSlice: number): Set<string> {
+  if (sortedUuids.length === 0) return new Set();
+  const hour = Math.floor(Date.now() / 3_600_000);
+  const sliceSize = sortedUuids.length >= POOL_IDENTITY_REFRESH_PERIOD_HOURS
+    ? Math.min(maxSlice, Math.ceil(sortedUuids.length / POOL_IDENTITY_REFRESH_PERIOD_HOURS))
+    : 1;
+  const slotCount = Math.max(Math.ceil(sortedUuids.length / sliceSize), POOL_IDENTITY_REFRESH_PERIOD_HOURS);
+  const slot = hour % slotCount;
+  return new Set(sortedUuids.slice(slot * sliceSize, (slot + 1) * sliceSize));
+}
+
 function isEligibleForPoolIdentityFetch(pool: LlamaPool, dexProjects: ReadonlySet<string>): boolean {
-  return dexProjects.has(pool.project) && pool.exposure !== "single" &&
+  return (pool.project === "uniswap-v4" || dexProjects.has(pool.project)) &&
+    pool.exposure !== "single" &&
     pool.tvlUsd >= DEX_LIQUIDITY_POOL_MIN_TVL_USD &&
-    pool.project !== "curve-dex" && pool.project !== "uniswap-v4" &&
+    pool.project !== "curve-dex" &&
+    !isDefiLlamaPoolIdentityExcluded(pool.project, pool.chain) &&
     !isTrustworthyExactPoolId(pool.pool, pool.project);
 }
 
-/**
- * Name the physical pool behind every other DEX project's opaque provider UUID,
- * so exact-id dedupe sees one pool per coin. Runs before the Curve fan-out at
- * the same declared width and consumes each body as it arrives. Rows of a
- * project whose read failed keep their UUID; the project is returned.
- */
-async function attachRemainingPoolIdentities(
-  pools: LlamaPool[],
-  dexProjects: ReadonlySet<string>,
-  signal?: AbortSignal,
-): Promise<string[]> {
-  const projects = [...new Set(pools
-    .filter((pool) => isEligibleForPoolIdentityFetch(pool, dexProjects))
-    .map((pool) => pool.project))];
-  if (projects.length === 0) return [];
-  const deadlineMs = Date.now() + POOL_IDENTITY_PHASE_BUDGET_MS;
-  let attachedPoolCount = 0;
-  const read = await mapWithConcurrency(projects, DEX_CURVE_FETCH_CONCURRENCY, async (project) => {
-    if (Date.now() >= deadlineMs) return false;
-    const identities = await fetchJsonWithRetry<unknown>(
-      defiLlamaPoolIdentitiesUrl(project),
-      { headers: { "User-Agent": USER_AGENT }, signal },
-      0,
-      { timeoutMs: 10_000, maxResponseBytes: DEFILLAMA_POOL_IDENTITIES_MAX_RESPONSE_BYTES },
-    );
-    const rows = isRecord(identities?.body) ? identities.body.data : null;
-    if (!identities?.response.ok || !Array.isArray(rows) || rows.length === 0) return false;
-    attachedPoolCount += attachDefiLlamaPoolIdentities(pools, project, identities.body);
-    return true;
-  });
-  const failedProjects = projects.filter((_, index) => !read[index]);
-  logWorkerEvent({
-    scope: "lib", job: "sync-dex-liquidity", level: failedProjects.length === 0 ? "info" : "warn",
-    event: "defillama-pool-identities", message: "Joined exact DeFiLlama pool identities",
-    metadata: { projectCount: projects.length, attachedPoolCount, failedProjects },
-  });
-  return failedProjects;
+function poolIdentityLookupPriority(project: string): number {
+  if (project === "fluid-dex") return 0;
+  if (project === "uniswap-v4") return 1;
+  return 2;
 }
 
 /**
- * Load cached DefiLlama UUID -> physical pool mappings before querying
- * `poolsPro?project=...`, skipping fetches for projects whose UUIDs are all
- * known except one project per run selected by deterministic hourly rotation
- * so cached mappings refresh periodically without re-fetching every project.
- * Curve and Uniswap V4 keep their own fresh joins and holds.
+ * Resolve Curve exact physical pool addresses via free per-pool
+ * `yields.llama.fi/poolsEnriched?pool=<uuid>` backed by D1 cache
+ * (`dex-defillama-curve-identities`). Cached entries are re-verified against
+ * chain, sorted EVM token set, and unified cross-UUID injectivity on every run.
  */
-async function loadCachedPoolIdentities(
+async function attachCurvePoolIdentities(
+  db: D1Database,
+  pools: LlamaPool[],
+  signal?: AbortSignal,
+): Promise<CurveIdentityAttachment> {
+  const curvePools = pools.filter((pool) => pool.project === "curve-dex");
+  const curvePoolCount = curvePools.length;
+  if (curvePoolCount === 0) {
+    return { curvePoolCount: 0, attachedPoolCount: 0, unmatchedPoolCount: 0, status: "ok" };
+  }
+
+  const cachedRow = await getCache(db, CURVE_IDENTITIES_CACHE_KEY, signal);
+  const cachedByUuid: Record<string, CurveCachedIdentity> = CurveCachedIdentitiesSchema.catch({}).parse(
+    tryParseJson(cachedRow?.value, "dex curve pool identities"),
+  );
+
+  // Partition EVM-eligible Curve pools into valid cached vs uncached.
+  const cachedPhysicalClaimants = new Map<string, Set<string>>();
+  const eligibleByUuid = new Map<string, LlamaPool>();
+  for (const pool of curvePools) {
+    if (curveTokenSet(pool.underlyingTokens) === null) continue;
+    if (!eligibleByUuid.has(pool.pool)) eligibleByUuid.set(pool.pool, pool);
+  }
+  const matchingCachedUuids: string[] = [];
+  const uncachedUuids: string[] = [];
+  for (const [uuid, pool] of eligibleByUuid) {
+    const cached = cachedByUuid[uuid];
+    const chain = canonicalExitRouteChain(pool.chain);
+    const tokens = curveTokenSet(pool.underlyingTokens);
+    if (cached && cached.chain === chain && cached.tokens === tokens) {
+      matchingCachedUuids.push(uuid);
+      const physicalKey = `${cached.chain}:${cached.poolAddress}`;
+      const claimants = cachedPhysicalClaimants.get(physicalKey) ?? new Set<string>();
+      claimants.add(uuid);
+      cachedPhysicalClaimants.set(physicalKey, claimants);
+    } else {
+      uncachedUuids.push(uuid);
+    }
+  }
+  const collidingCachedUuids = new Set<string>();
+  for (const claimants of cachedPhysicalClaimants.values()) {
+    if (claimants.size > 1) for (const uuid of claimants) collidingCachedUuids.add(uuid);
+  }
+  const cleanCachedUuids = matchingCachedUuids.filter((uuid) => !collidingCachedUuids.has(uuid)).sort();
+  const refreshUuids = uncachedUuids.length < POOL_IDENTITY_REFRESH_UNCACHED_SKIP_THRESHOLD
+    ? selectHourlyRefreshSlice(cleanCachedUuids, POOL_IDENTITY_REFRESH_SLICE_MAX)
+    : new Set<string>();
+  const toFetchUuids = [
+    ...uncachedUuids,
+    ...[...collidingCachedUuids].sort(),
+    ...[...refreshUuids],
+  ];
+
+  const fetchedRows: unknown[] = [];
+  const cleanEmptyUuids = new Set<string>();
+  let failedFetchCount = 0;
+  if (toFetchUuids.length > 0) {
+    const deadlineMs = Date.now() + CURVE_IDENTITY_PHASE_BUDGET_MS;
+    await mapWithConcurrency(toFetchUuids, DEX_CURVE_FETCH_CONCURRENCY, async (uuid) => {
+      if (Date.now() >= deadlineMs) {
+        failedFetchCount++;
+        return;
+      }
+      const res = await fetchJsonWithRetry<unknown>(
+        defiLlamaPoolEnrichedUrl(uuid),
+        { headers: { "User-Agent": USER_AGENT }, signal },
+        0,
+        {
+          timeoutMs: DEFILLAMA_CURVE_IDENTITIES_TIMEOUT_MS,
+          maxResponseBytes: DEFILLAMA_CURVE_IDENTITIES_MAX_RESPONSE_BYTES,
+        },
+      );
+      if (!res?.response.ok) {
+        failedFetchCount++;
+        return;
+      }
+      const parsed = parseDefiLlamaEnrichedPoolPayload(res.body, uuid);
+      if (!parsed.ok) {
+        failedFetchCount++;
+        return;
+      }
+      if (parsed.row === null) {
+        cleanEmptyUuids.add(uuid);
+        return;
+      }
+      fetchedRows.push(parsed.row);
+    });
+  }
+
+  const freshValidByUuid = new Map<string, CurveCachedIdentity>();
+  const evictedUuids = new Set<string>();
+  const attachedPoolCount = attachDefiLlamaCurvePoolIdentities(pools, { data: fetchedRows }, {
+    cleanEmptyUuids,
+    cachedByUuid,
+    out: { freshValidByUuid, evictedUuids },
+  });
+
+  let cacheChanged = false;
+  for (const uuid of evictedUuids) {
+    if (Object.prototype.hasOwnProperty.call(cachedByUuid, uuid)) {
+      cacheChanged = true;
+      break;
+    }
+  }
+  if (!cacheChanged) {
+    for (const [uuid, entry] of freshValidByUuid) {
+      const prev = cachedByUuid[uuid];
+      if (!prev || prev.poolAddress !== entry.poolAddress || prev.chain !== entry.chain || prev.tokens !== entry.tokens) {
+        cacheChanged = true;
+        break;
+      }
+    }
+  }
+  if (cacheChanged) {
+    const nextEntries: [string, CurveCachedIdentity][] = [
+      ...Object.entries(cachedByUuid).filter(([uuid]) => !evictedUuids.has(uuid) && !freshValidByUuid.has(uuid)),
+      ...freshValidByUuid.entries(),
+    ].slice(-CURVE_IDENTITIES_CACHE_LIMIT);
+    try {
+      await setCache(db, CURVE_IDENTITIES_CACHE_KEY, JSON.stringify(Object.fromEntries(nextEntries)), signal);
+    } catch (cacheError) {
+      if (signal?.aborted) throw cacheError;
+    }
+  }
+
+  const unmatchedPoolCount = curvePoolCount - attachedPoolCount;
+  const status: CurveIdentityAttachment["status"] =
+    attachedPoolCount === 0
+      ? "unavailable"
+      : attachedPoolCount < curvePoolCount
+        ? "partial"
+        : "ok";
+  logWorkerEvent({
+    scope: "lib",
+    job: "sync-dex-liquidity",
+    level: attachedPoolCount === curvePoolCount && failedFetchCount === 0 ? "info" : "warn",
+    event: "defillama-curve-identities",
+    message: "Joined exact DeFiLlama Curve pool identities",
+    metadata: {
+      attachedPoolCount,
+      curvePoolCount,
+      unmatchedPoolCount,
+      fetchedCount: toFetchUuids.length,
+      cachedCount: cleanCachedUuids.length - refreshUuids.size,
+      failedFetchCount,
+    },
+  });
+  return { curvePoolCount, attachedPoolCount, unmatchedPoolCount, status };
+}
+
+/**
+ * Name the physical pool behind every non-Curve DEX project's opaque provider
+ * UUID via cached mappings (`dex-defillama-pool-identities`) plus bounded
+ * per-pool `yields.llama.fi/poolsEnriched?pool=<uuid>` lookups. Runs after DL
+ * bodies release and before the Curve chain fan-out at the same 4-wide ceiling.
+ */
+async function attachNonCurvePoolIdentities(
   db: D1Database,
   pools: LlamaPool[],
   uuids: readonly string[],
   dexProjects: ReadonlySet<string>,
   signal?: AbortSignal,
-): Promise<Record<string, string>> {
+): Promise<string[]> {
   const cached = await getCache(db, POOL_IDENTITIES_CACHE_KEY, signal);
   const known = PoolIdentitiesSchema.catch({}).parse(tryParseJson(cached?.value, "dex pool identities"));
-  const projectHasUnknown = new Map<string, boolean>();
+
+  const eligibleByUuid = new Map<string, { uuid: string; project: string; chain: string; tvlUsd: number }>();
+  const cachedPhysicalClaimants = new Map<string, Set<string>>();
   pools.forEach((pool, index) => {
     if (!isEligibleForPoolIdentityFetch(pool, dexProjects)) return;
     const uuid = uuids[index]!;
-    projectHasUnknown.set(pool.project, (projectHasUnknown.get(pool.project) ?? false) || !known[uuid]);
+    const chain = canonicalExitRouteChain(pool.chain);
+    const existing = eligibleByUuid.get(uuid);
+    if (!existing || pool.tvlUsd > existing.tvlUsd) {
+      eligibleByUuid.set(uuid, { uuid, project: pool.project, chain, tvlUsd: pool.tvlUsd });
+    }
+    const cachedId = known[uuid];
+    if (cachedId) {
+      const key = `${pool.project}:${chain}:${cachedId}`;
+      const claimants = cachedPhysicalClaimants.get(key) ?? new Set<string>();
+      claimants.add(uuid);
+      cachedPhysicalClaimants.set(key, claimants);
+    }
   });
-  const cachedOnlyProjects = [...projectHasUnknown.entries()]
-    .filter(([, hasUnknown]) => !hasUnknown)
-    .map(([project]) => project)
-    .sort();
-  const refreshSlot = Math.floor(Date.now() / 3_600_000) % Math.max(cachedOnlyProjects.length, POOL_IDENTITY_REFRESH_PERIOD_HOURS);
-  const refreshProject = cachedOnlyProjects[refreshSlot] ?? null;
+  if (eligibleByUuid.size === 0) return [];
+
+  const collidingCachedUuids = new Set<string>();
+  for (const claimants of cachedPhysicalClaimants.values()) {
+    if (claimants.size > 1) for (const uuid of claimants) collidingCachedUuids.add(uuid);
+  }
+  const cleanCachedUuids: string[] = [];
+  const uncachedTargets: Array<{ uuid: string; project: string; chain: string; tvlUsd: number }> = [];
+  for (const target of eligibleByUuid.values()) {
+    if (known[target.uuid] && !collidingCachedUuids.has(target.uuid)) {
+      cleanCachedUuids.push(target.uuid);
+    } else {
+      uncachedTargets.push(target);
+    }
+  }
+  cleanCachedUuids.sort();
+  const refreshUuids = uncachedTargets.length < POOL_IDENTITY_REFRESH_UNCACHED_SKIP_THRESHOLD
+    ? selectHourlyRefreshSlice(cleanCachedUuids, POOL_IDENTITY_REFRESH_SLICE_MAX)
+    : new Set<string>();
+
+  // Pre-attach clean cached non-rotated pools so they spend zero subrequests.
   pools.forEach((pool, index) => {
     const uuid = uuids[index]!;
     if (
       pool.pool === uuid &&
-      pool.project !== "curve-dex" &&
-      pool.project !== "uniswap-v4" &&
-      pool.project !== refreshProject &&
-      !projectHasUnknown.get(pool.project) &&
-      known[uuid]
+      eligibleByUuid.has(uuid) &&
+      known[uuid] &&
+      !collidingCachedUuids.has(uuid) &&
+      !refreshUuids.has(uuid)
     ) {
       pool.pool = known[uuid]!;
     }
   });
-  return known;
-}
 
-/**
- * Name any remaining pools from the cache (e.g. a failed Uniswap V4 join) and
- * persist newly resolved non-Curve UUID -> physical pool mappings.
- */
-async function persistPoolIdentities(
-  db: D1Database,
-  known: Record<string, string>,
-  pools: LlamaPool[],
-  uuids: readonly string[],
-  signal?: AbortSignal,
-): Promise<void> {
-  const current = new Map<string, string>();
-  let changed = false;
+  const lookupTargets = [
+    ...uncachedTargets,
+    ...[...refreshUuids].map((uuid) => eligibleByUuid.get(uuid)!),
+  ].sort(
+    (left, right) =>
+      poolIdentityLookupPriority(left.project) - poolIdentityLookupPriority(right.project) ||
+      right.tvlUsd - left.tvlUsd ||
+      left.uuid.localeCompare(right.uuid),
+  );
+
+  const failedProjects = new Set<string>();
+  const rowsByProject = new Map<string, unknown[]>();
+  const cleanlyResolvedUuids = new Set<string>();
+  const evictedUuids = new Set<string>();
+
+  const boundedTargets = lookupTargets.slice(0, MAX_NON_CURVE_POOL_IDENTITY_LOOKUPS_PER_RUN);
+  for (const deferred of lookupTargets.slice(MAX_NON_CURVE_POOL_IDENTITY_LOOKUPS_PER_RUN)) {
+    failedProjects.add(deferred.project);
+  }
+
+  if (boundedTargets.length > 0) {
+    const deadlineMs = Date.now() + POOL_IDENTITY_PHASE_BUDGET_MS;
+    await mapWithConcurrency(boundedTargets, DEX_CURVE_FETCH_CONCURRENCY, async (target) => {
+      if (Date.now() >= deadlineMs) {
+        failedProjects.add(target.project);
+        return;
+      }
+      const res = await fetchJsonWithRetry<unknown>(
+        defiLlamaPoolEnrichedUrl(target.uuid),
+        { headers: { "User-Agent": USER_AGENT }, signal },
+        0,
+        { timeoutMs: DEFILLAMA_POOL_IDENTITIES_TIMEOUT_MS, maxResponseBytes: DEFILLAMA_POOL_IDENTITIES_MAX_RESPONSE_BYTES },
+      );
+      if (!res?.response.ok) {
+        failedProjects.add(target.project);
+        return;
+      }
+      const parsed = parseDefiLlamaEnrichedPoolPayload(res.body, target.uuid);
+      if (!parsed.ok) {
+        failedProjects.add(target.project);
+        return;
+      }
+      cleanlyResolvedUuids.add(target.uuid);
+      if (parsed.row === null) {
+        evictedUuids.add(target.uuid);
+        return;
+      }
+      const projectRows = rowsByProject.get(target.project) ?? [];
+      projectRows.push(parsed.row);
+      rowsByProject.set(target.project, projectRows);
+    });
+  }
+
+  let attachedPoolCount = 0;
+  for (const [project, rows] of rowsByProject) {
+    attachedPoolCount += attachDefiLlamaPoolIdentities(pools, project, { data: rows });
+  }
+
+  // If a cleanly fetched pool did not attach to a physical id, evict any stale cached entry.
   pools.forEach((pool, index) => {
     const uuid = uuids[index]!;
-    if (pool.pool === uuid && pool.project !== "curve-dex") pool.pool = known[uuid] ?? uuid;
-    // Curve has its own join and outage hold.
+    if (cleanlyResolvedUuids.has(uuid) && pool.pool === uuid) {
+      evictedUuids.add(uuid);
+    }
+  });
+
+  // Enforce physical-id injectivity across cached + freshly attached rows per project.
+  const claimantsByProjectPhysicalKey = new Map<string, Set<string>>();
+  pools.forEach((pool, index) => {
+    const uuid = uuids[index]!;
+    if (pool.project === "curve-dex" || pool.pool === uuid) return;
+    const key = `${pool.project}:${canonicalExitRouteChain(pool.chain)}:${pool.pool}`;
+    const set = claimantsByProjectPhysicalKey.get(key) ?? new Set<string>();
+    set.add(uuid);
+    claimantsByProjectPhysicalKey.set(key, set);
+  });
+  pools.forEach((pool, index) => {
+    const uuid = uuids[index]!;
+    if (pool.project === "curve-dex" || pool.pool === uuid) return;
+    const key = `${pool.project}:${canonicalExitRouteChain(pool.chain)}:${pool.pool}`;
+    if ((claimantsByProjectPhysicalKey.get(key)?.size ?? 0) > 1) {
+      pool.pool = uuid;
+      evictedUuids.add(uuid);
+    }
+  });
+
+  // Fall back to cached names for transient failures (never for proven-evicted UUIDs),
+  // then persist newly resolved or evicted non-Curve UUID mappings.
+  const current = new Map<string, string>();
+  let changed = false;
+  for (const uuid of evictedUuids) {
+    if (Object.prototype.hasOwnProperty.call(known, uuid)) {
+      changed = true;
+      break;
+    }
+  }
+  pools.forEach((pool, index) => {
+    const uuid = uuids[index]!;
+    if (pool.pool === uuid && pool.project !== "curve-dex" && !evictedUuids.has(uuid) && known[uuid]) {
+      pool.pool = known[uuid]!;
+    }
     if (pool.pool === uuid || pool.project === "curve-dex") return;
     current.set(uuid, pool.pool);
     changed ||= known[uuid] !== pool.pool;
   });
-  if (!changed) return;
-  try {
-    await setCache(db, POOL_IDENTITIES_CACHE_KEY, JSON.stringify(Object.fromEntries([
-      // A pool can leave the listing for some runs, so names stay until newer ones need the room.
-      ...Object.entries(known).filter(([uuid]) => !current.has(uuid)), ...current,
-    ].slice(-POOL_IDENTITIES_CACHE_LIMIT))), signal);
-  } catch (cacheError) {
-    if (signal?.aborted) throw cacheError;
-    // Non-critical: this run already has the names it needs, and the next one writes again.
+  if (changed) {
+    try {
+      await setCache(db, POOL_IDENTITIES_CACHE_KEY, JSON.stringify(Object.fromEntries([
+        // A pool can leave the listing for some runs, so names stay until newer ones need the room.
+        ...Object.entries(known).filter(([uuid]) => !evictedUuids.has(uuid) && !current.has(uuid)),
+        ...current,
+      ].slice(-POOL_IDENTITIES_CACHE_LIMIT))), signal);
+    } catch (cacheError) {
+      if (signal?.aborted) throw cacheError;
+      // Non-critical: this run already has the names it needs, and the next one writes again.
+    }
   }
+
+  const failedList = [...failedProjects].sort();
+  if (lookupTargets.length > 0 || failedList.length > 0) {
+    logWorkerEvent({
+      scope: "lib",
+      job: "sync-dex-liquidity",
+      level: failedList.length === 0 ? "info" : "warn",
+      event: "defillama-pool-identities",
+      message: "Joined exact DeFiLlama pool identities",
+      metadata: {
+        fetchedCount: boundedTargets.length,
+        deferredCount: Math.max(0, lookupTargets.length - boundedTargets.length),
+        cachedCount: cleanCachedUuids.length - refreshUuids.size,
+        attachedPoolCount,
+        failedProjects: failedList,
+      },
+    });
+  }
+  return failedList;
 }
 
 /** Fetch DeFiLlama Yields, Protocols list, and Curve API data. Returns null only on truly catastrophic failure. */
@@ -488,67 +772,6 @@ export async function fetchDataSources(
   llamaResult = null;
 
   const uuids = pools.map((pool) => pool.pool);
-  const poolIdentityFailedProjects: string[] = [];
-  // One bounded serial identity request after both DL bodies have been consumed.
-  // DL rounds V4 fee metadata (5 pips becomes "0.00%"); UUID joins recover
-  // physical pool IDs without guessing fees, ticks, hooks, or pool measurements.
-  if (pools.some((pool) => pool.project === "uniswap-v4")) {
-    const identities = await fetchJsonWithRetry<unknown>(
-      defiLlamaPoolIdentitiesUrl("uniswap-v4"),
-      { headers: { "User-Agent": USER_AGENT }, signal },
-      0,
-      { timeoutMs: 10_000, maxResponseBytes: 4 * 1024 * 1024 },
-    );
-    const attachedPoolCount = identities?.response.ok
-      ? attachDefiLlamaPoolIdentities(pools, "uniswap-v4", identities.body)
-      : 0;
-    if (attachedPoolCount === 0) poolIdentityFailedProjects.push("uniswap-v4");
-    logWorkerEvent({
-      scope: "lib", job: "sync-dex-liquidity", level: attachedPoolCount > 0 ? "info" : "warn",
-      event: "defillama-v4-identities", message: "Joined exact DeFiLlama V4 pool identities",
-      metadata: { attachedPoolCount },
-    });
-  }
-
-  // Serial exact-address identity join for compacted Curve rows after both DL
-  // bodies have been consumed and before Curve's 4-wide chain fan-out (#2260).
-  const curvePoolCount = pools.filter((pool) => pool.project === "curve-dex").length;
-  let curveIdentityAttachment: CurveIdentityAttachment = {
-    curvePoolCount,
-    attachedPoolCount: 0,
-    unmatchedPoolCount: 0,
-    status: "ok",
-  };
-  if (curvePoolCount > 0) {
-    const curveIdentities = await fetchJsonWithRetry<unknown>(
-      DEFILLAMA_CURVE_IDENTITIES_URL,
-      { headers: { "User-Agent": USER_AGENT }, signal },
-      0,
-      {
-        timeoutMs: DEFILLAMA_CURVE_IDENTITIES_TIMEOUT_MS,
-        maxResponseBytes: DEFILLAMA_CURVE_IDENTITIES_MAX_RESPONSE_BYTES,
-      },
-    );
-    const attachedPoolCount = curveIdentities?.response.ok
-      ? attachDefiLlamaCurvePoolIdentities(pools, curveIdentities.body)
-      : 0;
-    const unmatchedPoolCount = curvePoolCount - attachedPoolCount;
-    const status: CurveIdentityAttachment["status"] =
-      !curveIdentities?.response.ok || attachedPoolCount === 0
-        ? "unavailable"
-        : attachedPoolCount < curvePoolCount
-          ? "partial"
-          : "ok";
-    curveIdentityAttachment = { curvePoolCount, attachedPoolCount, unmatchedPoolCount, status };
-    logWorkerEvent({
-      scope: "lib",
-      job: "sync-dex-liquidity",
-      level: attachedPoolCount === curvePoolCount ? "info" : "warn",
-      event: "defillama-curve-identities",
-      message: "Joined exact DeFiLlama Curve pool identities",
-      metadata: { attachedPoolCount, curvePoolCount, unmatchedPoolCount },
-    });
-  }
 
   // --- DL Protocols (consume body to release connection) ---
   const dexProjects = new Set<string>();
@@ -650,9 +873,11 @@ export async function fetchDataSources(
     });
   }
 
-  const knownPoolIdentities = await loadCachedPoolIdentities(db, pools, uuids, dexProjects, signal);
-  poolIdentityFailedProjects.push(...await attachRemainingPoolIdentities(pools, dexProjects, signal));
-  await persistPoolIdentities(db, knownPoolIdentities, pools, uuids, signal);
+  // Both DL bodies have been released. Resolve Curve exact identities first
+  // (deduplicated + D1-cached), then non-Curve DEX pool identities (Fluid, V4,
+  // and remaining DEX projects), before Curve's 4-wide chain fan-out.
+  const curveIdentityAttachment = await attachCurvePoolIdentities(db, pools, signal);
+  const poolIdentityFailedProjects = await attachNonCurvePoolIdentities(db, pools, uuids, dexProjects, signal);
 
   // DeFiLlama bodies are consumed before Curve opens its bounded request batch.
   let curvePayloads: (CurveApiPayload | null)[];

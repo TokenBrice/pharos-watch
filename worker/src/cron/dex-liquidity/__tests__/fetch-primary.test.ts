@@ -110,8 +110,8 @@ function mockPrimaryFeeds({
   vi.mocked(fetchJsonWithRetry).mockImplementation(async (input) => {
     const url = new URL(input);
     const respond = (body: unknown) => ({ response: new Response(""), body });
-    if (url.pathname.endsWith("/poolsPro")) {
-      const body = identities[url.searchParams.get("project") ?? ""];
+    if (url.pathname.endsWith("/poolsEnriched")) {
+      const body = identities[url.searchParams.get("pool") ?? ""];
       return body == null ? null : respond(body);
     }
     if (url.hostname === "yields.llama.fi") return respond(yieldsBody);
@@ -233,10 +233,10 @@ describe("fetchDataSources", () => {
     expect(vi.mocked(buildDlStablecoinPoolsCache)).not.toHaveBeenCalledWith(expect.arrayContaining([
       expect.objectContaining({ pool: "0xe153201e40f50ebc9da7be3aa9c419f185c97f44" }),
     ]));
-    expect(vi.mocked(fetchJsonWithRetry).mock.calls.some(([url]) => String(url).includes("poolsPro"))).toBe(false);
+    expect(vi.mocked(fetchJsonWithRetry).mock.calls.some(([url]) => String(url).includes("poolsEnriched") || String(url).includes("poolsPro"))).toBe(false);
   });
 
-  it("names every DEX project's pools, drops Fables stakes and remembers the names for a failed identity read", async () => {
+  it("names every DEX project's pools via poolsEnriched, drops Fables stakes and remembers names across failures", async () => {
     const { ray, orca, fables, v4 } = DEFILLAMA_DEX_CAPTURES;
     const lending = { ...ray, pool: "lending-row", project: "kamino-lend", tvlUsd: 1e6 };
     const feeds = () => ({
@@ -244,8 +244,8 @@ describe("fetchDataSources", () => {
       protocols: ["raydium-amm", "fables", "orca-dex", "uniswap-v4"].map((slug) => ({ slug, category: "Dexs" })),
     });
     mockPrimaryFeeds({ ...feeds(), identities: {
-      "raydium-amm": { data: [{ ...ray, pool_old: poolOld.ray, tvlUsd: 1 }] },
-      "uniswap-v4": { data: [{ ...v4, pool_old: `${poolOld.v4}-ethereum-uniswap-v4`, tvlUsd: 1 }] },
+      [ray.pool]: { data: [{ ...ray, pool_old: poolOld.ray, tvlUsd: 1 }] },
+      [v4.pool]: { data: [{ ...v4, pool_old: `${poolOld.v4}-ethereum-uniswap-v4`, tvlUsd: 1 }] },
     } });
     const lookups = { symbolToChainScopedIds: new Map(), chainAddressToId: new Map([
       [`solana:${ray.underlyingTokens[1]}`, "usdc-circle"], [`robinhood:${fables.underlyingTokens[1]}`, "usdg-paxos"], [`ethereum:${v4.underlyingTokens[0]}`, "pyusd-paypal"],
@@ -256,33 +256,35 @@ describe("fetchDataSources", () => {
       .toEqual([[poolOld.ray, 5_333_055], [orca.pool, 14_984_128], [poolOld.v4, 100_125_999], ["lending-row", 1e6]]);
     expect(result!.poolIdentityFailedProjects).toEqual(["orca-dex"]);
     expect(vi.mocked(buildDlStablecoinPoolsCache)).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ pool: "pool-0" })]));
-    expect(vi.mocked(fetchJsonWithRetry).mock.calls.filter(([url]) => String(url).includes("poolsPro")).map(([url, , retries, options]) => [String(url).split("=")[1], retries, options]))
-      .toEqual([["uniswap-v4", 4], ["raydium-amm", 8], ["orca-dex", 8]].map(([project, mib]) => [project, 0, { timeoutMs: 10_000, maxResponseBytes: Number(mib) * 1024 * 1024 }]));
+    expect(vi.mocked(fetchJsonWithRetry).mock.calls.filter(([url]) => String(url).includes("poolsEnriched")).map(([url, , retries, options]) => [new URL(String(url)).searchParams.get("pool"), retries, options]))
+      .toEqual([v4.pool, orca.pool, ray.pool].map((uuid) => [uuid, 0, { timeoutMs: 10_000, maxResponseBytes: 64 * 1024 }]));
 
     const saved = () => vi.mocked(setCache).mock.calls.filter(([, key]) => key === "dex-defillama-pool-identities").map(([, , value]) => value);
-    vi.spyOn(Date, "now").mockReturnValue(3_600_000);
+    // Slot 2 is outside both cached UUIDs ([v4, ray] sorted), so neither is re-fetched during outage.
+    vi.spyOn(Date, "now").mockReturnValue(2 * 3_600_000);
     vi.mocked(getCache).mockResolvedValueOnce({ value: saved()[0]!, updatedAt: 1 });
     vi.mocked(fetchJsonWithRetry).mockClear();
-    mockPrimaryFeeds({ ...feeds(), identities: { "raydium-amm": { data: [] } } });
+    mockPrimaryFeeds({ ...feeds(), identities: {} });
     const outage = await fetchPrimary(lookups);
     expect(outage!.pools).toEqual(result!.pools);
-    expect(vi.mocked(fetchJsonWithRetry).mock.calls.some(([url]) => String(url).includes("project=raydium-amm"))).toBe(false);
-    expect(outage!.poolIdentityFailedProjects).toEqual(["uniswap-v4", "orca-dex"]);
+    expect(vi.mocked(fetchJsonWithRetry).mock.calls.some(([url]) => String(url).includes(ray.pool) || String(url).includes(v4.pool))).toBe(false);
+    expect(outage!.poolIdentityFailedProjects).toEqual(["orca-dex"]);
     expect(saved()).toEqual([expect.stringContaining('"unlisted"')]);
 
-    // Rotation slot 0 re-fetches cached raydium-amm so stale pool mappings refresh automatically.
+    // Rotation slot for ray.pool re-fetches and refreshes its cached physical pool id.
     const refreshedRay = `${poolOld.ray.slice(0, -1)}9`;
-    vi.spyOn(Date, "now").mockReturnValue(0);
+    const raySlot = [ray.pool, v4.pool].sort().indexOf(ray.pool);
+    vi.spyOn(Date, "now").mockReturnValue(raySlot * 3_600_000);
     vi.mocked(getCache).mockResolvedValueOnce({ value: saved()[0]!, updatedAt: 1 });
     vi.mocked(fetchJsonWithRetry).mockClear();
-    mockPrimaryFeeds({ ...feeds(), identities: { "raydium-amm": { data: [{ ...ray, pool_old: refreshedRay, tvlUsd: 1 }] } } });
+    mockPrimaryFeeds({ ...feeds(), identities: { [ray.pool]: { data: [{ ...ray, pool_old: refreshedRay, tvlUsd: 1 }] } } });
     const rotated = await fetchPrimary(lookups);
-    expect(vi.mocked(fetchJsonWithRetry).mock.calls.some(([url]) => String(url).includes("project=raydium-amm"))).toBe(true);
+    expect(vi.mocked(fetchJsonWithRetry).mock.calls.some(([url]) => String(url).includes(ray.pool))).toBe(true);
     expect(rotated!.pools[0]!.pool).toBe(refreshedRay);
     expect(saved().at(-1)).toContain(refreshedRay);
   });
 
-  it("attaches Curve poolsPro identities and reports ok/partial/unavailable", async () => {
+  it("attaches Curve poolsEnriched identities with D1 caching and reports ok/partial/unavailable", async () => {
     const E = "Ethereum", x = (c: string) => `0x${c.repeat(40)}`, t = "12345678".split("").map(x), a = x("a"), b = x("b"), c = x("c"), t2 = t.slice(0, 2), t3 = [t[0]!, t[2]!];
     const mk = (pool: string, underlyingTokens = t2, chain = E, tvlUsd = 1e5): LlamaPool => ({ ...FAKE_DL_POOLS[0], pool, chain, project: "curve-dex", symbol: "A-B", exposure: "multi", underlyingTokens, tvlUsd, volumeUsd1d: null, volumeUsd7d: null, sigma: 0, count: 1 });
     const pr = (pool: string, pool_old: string, underlyingTokens = t2, chain = E, poolTokenAddress?: string) => ({ pool, chain, project: "curve-dex", pool_old, underlyingTokens, poolTokenAddress });
@@ -293,15 +295,26 @@ describe("fetchDataSources", () => {
       const r1 = mk("u1", t2, E, 123456), r2 = mk("u2", t3, E, 5e4);
       mockPrimaryFeeds({
         yieldsBody: { data: [r1, r2, ...FAKE_DL_POOLS] },
-        identities: { "curve-dex": n ? { data: [
-          { ...r1, pool_old: `${a}-ethereum`, tvlUsd: 1 },
-          ...(n > 1 ? [{ ...r2, pool_old: `${b}-ethereum`, tvlUsd: 2 }] : []),
-        ] } : null },
+        identities: {
+          ...(n >= 1 ? { u1: { data: [{ ...r1, pool_old: `${a}-ethereum`, tvlUsd: 1 }] } } : {}),
+          ...(n >= 2 ? { u2: { data: [{ ...r2, pool_old: `${b}-ethereum`, tvlUsd: 2 }] } } : {}),
+        },
       });
       const r = await fetchPrimary({ chainAddressToId: new Map([[`ethereum:${t[0]!}`, "usdc-circle"]]), symbolToChainScopedIds: new Map() });
       expect([Object.values(r!.curveIdentityAttachment!), r!.pools.map((p) => [p.pool, p.tvlUsd])]).toEqual([[2, n, 2 - n, st], [[n ? a : "u1", 123456], [n > 1 ? b : "u2", 5e4]]]);
       expect(vi.mocked(buildDlStablecoinPoolsCache)).not.toHaveBeenLastCalledWith(expect.arrayContaining([expect.objectContaining({ pool: a })]));
     }
+    // Cached Curve identities skip poolsEnriched on non-rotation hours and still enforce cross-UUID injectivity.
+    const savedCurve = vi.mocked(setCache).mock.calls.filter(([, key]) => key === "dex-defillama-curve-identities").map(([, , v]) => v);
+    expect(savedCurve.at(-1)).toContain(a);
+    vi.spyOn(Date, "now").mockReturnValue(2 * 3_600_000);
+    vi.mocked(getCache).mockImplementation(async (_db, key) => key === "dex-defillama-curve-identities" ? { value: savedCurve[0]!, updatedAt: 1 } : null);
+    vi.mocked(fetchJsonWithRetry).mockClear();
+    const c1 = mk("u1", t2, E, 123456), c2 = mk("u2", t3, E, 5e4), c3 = mk("u3", t3, E, 4e4);
+    mockPrimaryFeeds({ yieldsBody: { data: [c1, c2, c3, ...FAKE_DL_POOLS] }, identities: { u3: { data: [{ ...c3, pool_old: `${b}-ethereum` }] } } });
+    const cachedRun = await fetchPrimary({ chainAddressToId: new Map([[`ethereum:${t[0]!}`, "usdc-circle"]]), symbolToChainScopedIds: new Map() });
+    expect(vi.mocked(fetchJsonWithRetry).mock.calls.filter(([url]) => String(url).includes("poolsEnriched")).map(([url]) => new URL(String(url)).searchParams.get("pool"))).toEqual(["u3"]);
+    expect([cachedRun!.curveIdentityAttachment!.status, cachedRun!.pools.map((p) => p.pool)]).toEqual(["partial", [a, "u2", "u3"]]);
   });
 
   it.each([null, { data: null }, { data: {} }])("keeps malformed transport envelopes source-wide (%j)", async (body) => {

@@ -43,7 +43,7 @@ export function indexFluidSwapStatuses(
   }
 }
 
-/** DefiLlama's pool_old and poolTokenAddress must name the same Fluid deployment. */
+/** DefiLlama's pool_old (and optional poolTokenAddress) must name the same Fluid deployment. */
 export function indexFluidDefiLlamaAliases(index: FluidSwapStatusIndex, payload: unknown): void {
   if (!payload || typeof payload !== "object" || !("data" in payload) || !Array.isArray(payload.data)) {
     throw new Error("Fluid DefiLlama alias index was not an array");
@@ -64,7 +64,11 @@ export function indexFluidDefiLlamaAliases(index: FluidSwapStatusIndex, payload:
     const physicalKey = canonicalExitRouteAssetKey(chain, address);
     if (physicalKeys.has(physicalKey)) ambiguous.add(physicalKey);
     physicalKeys.add(physicalKey);
-    if (addressOf(row.poolTokenAddress) !== address) continue;
+    const poolTokenAddressOk =
+      typeof row.poolTokenAddress !== "string" ||
+      row.poolTokenAddress.trim().length === 0 ||
+      addressOf(row.poolTokenAddress) === address;
+    if (!poolTokenAddressOk) continue;
     const physical = index.get(physicalKey);
     if (physical?.fingerprint && physical.fingerprint === tokenFingerprint(chain, row.underlyingTokens)) {
       index.set(key, physical);

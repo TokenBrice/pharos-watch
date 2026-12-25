@@ -1,4 +1,11 @@
 import { indexFluidDefiLlamaAliases, indexFluidSwapStatuses, type FluidSwapStatusIndex } from "./fluid-swap-status";
+import {
+  DEFILLAMA_POOL_IDENTITIES_MAX_RESPONSE_BYTES,
+  DEFILLAMA_POOL_IDENTITIES_TIMEOUT_MS,
+  defiLlamaPoolEnrichedUrl,
+  parseDefiLlamaEnrichedPoolPayload,
+} from "./defillama-v4-identity";
+import { mapWithConcurrency } from "../../lib/concurrency";
 import { passesRawTokenVolumeSourcePreflight } from "./pool-volume-sanity";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { readRecord } from "@shared/lib/type-guards";
@@ -236,10 +243,13 @@ function indexFluidPoolTokenMeta(
   }
 }
 
+const FLUID_ALIAS_FETCH_CONCURRENCY = 3;
+
 export async function fetchFluidPools(
   signal?: AbortSignal,
   chainRpcs?: Map<string, ChainRpcConfig>,
   fallbackCounters?: LiquidityFallbackCounters,
+  defiLlamaFluidUuids?: readonly string[],
 ): Promise<DexApiFetchResult> {
   const results: DexApiPool[] = [];
   const fluidSwapStatuses: FluidSwapStatusIndex = new Map();
@@ -365,10 +375,31 @@ export async function fetchFluidPools(
     }
   }
 
-  if (fluidSwapStatuses.size > 0) {
+  // Primary DeFiLlama `fluid-dex` rows are attached to physical EVM pool
+  // addresses in `fetch-primary.ts` via `poolsEnriched?pool=<uuid>` and
+  // matched directly by `${chain}:${poolAddress}` in `attachFluidSwapStatuses`.
+  // When a caller passes explicit unresolved Fluid UUIDs, resolve them through
+  // the free single-pool `poolsEnriched` endpoint at Fluid's 3-wide ceiling.
+  const aliasUuids = defiLlamaFluidUuids ? [...new Set(defiLlamaFluidUuids)] : [];
+  if (fluidSwapStatuses.size > 0 && aliasUuids.length > 0) {
     try {
-      const aliases = await readFluidIndex("https://yields.llama.fi/poolsPro?project=fluid-dex", 10_000, 0, signal);
-      indexFluidDefiLlamaAliases(fluidSwapStatuses, aliases.payload);
+      const rows = await mapWithConcurrency(aliasUuids, FLUID_ALIAS_FETCH_CONCURRENCY, async (uuid) => {
+        const res = await fetchJsonWithRetry<unknown>(
+          defiLlamaPoolEnrichedUrl(uuid),
+          { cache: "no-store", headers: { Accept: "application/json", "User-Agent": USER_AGENT }, signal },
+          0,
+          {
+            timeoutMs: DEFILLAMA_POOL_IDENTITIES_TIMEOUT_MS,
+            maxResponseBytes: DEFILLAMA_POOL_IDENTITIES_MAX_RESPONSE_BYTES,
+            maxRetryDelayMs: FLUID_RETRY_DELAY_CAP_MS,
+          },
+        );
+        if (!res?.response.ok) throw new Error(`pool ${uuid} unavailable`);
+        const parsed = parseDefiLlamaEnrichedPoolPayload(res.body, uuid);
+        if (!parsed.ok) throw new Error(`pool ${uuid} malformed`);
+        return parsed.row;
+      });
+      indexFluidDefiLlamaAliases(fluidSwapStatuses, { data: rows.filter((row): row is Record<string, unknown> => row !== null) });
     } catch (error) {
       rethrowIfAborted(error, signal);
       errors.push(`Fluid DefiLlama aliases: ${toErrorMessage(error)}`);

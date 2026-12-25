@@ -56,7 +56,7 @@ export interface DexLiquidityScoringSourceState {
   uniswapV4CandidateCarryForward?: UniswapV4CandidateCarryForwardTelemetry;
   /** Per-chain subgraph failure reason and timeout flag; optional for older stage headers. */
   subgraphFailures?: SubgraphFailureTelemetry;
-  /** Exact Curve identity attachment summary from `poolsPro?project=curve-dex`. */
+  /** Exact Curve identity attachment summary (`poolsEnriched` + cache). */
   curveIdentityAttachment?: CurveIdentityAttachment;
   /** Per-coin Curve NAV integrity rejections quarantined while decoding staged price observations (R8). */
   curveNavStageRejections?: Array<{
