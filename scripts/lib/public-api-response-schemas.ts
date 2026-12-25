@@ -53,8 +53,8 @@ import { PegReferenceHoldSchema } from "@shared/lib/peg-utils";
 import { FxReferenceEvidenceSchema, SelectedPegReferenceSchema } from "@shared/types/fx-reference";
 import {
   DexLiquidityMapSchema,
-  DexLiquidityHistoryResponseSchema,
 } from "@shared/types/dex-liquidity";
+import { DexLiquidityHistoryResponseSchema } from "@shared/types/dex-liquidity-history";
 import {
   NonUsdShareResponseSchema,
   PegBucketsSchema,
