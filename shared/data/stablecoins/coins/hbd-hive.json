@@ -77,7 +77,7 @@
     {
       "type": "info",
       "title": "Market cap uses the market price",
-      "message": "Since December 25, 2026 Pharos values each HBD at its market price. From December 15 it used $1, and before that an old quote of $0.73. The steps in the market cap chart on December 15 and 25 are therefore no change in the number of coins.",
+      "message": "Since December 25, 2026 Pharos values each HBD at its market price. From December 15 it used $1, and from December 8 to 14 an old quote of $0.73. The steps in the market cap chart on December 15 and 26 are therefore no change in the number of coins.",
       "asOf": "2026-12-25",
       "sources": [
         {
