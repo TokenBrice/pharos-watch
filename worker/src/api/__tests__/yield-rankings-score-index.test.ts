@@ -356,13 +356,15 @@ describe("rankings score-index hydration", () => {
     expect(readCohort(sqlite)?.validUntil).toBeGreaterThan(deadline + 1);
   });
 
-  it("caps another coin's cache and rebuilds its rank when DeFiLlama delivery expires", async () => {
+  it.each(["defillama", "protocol-api:pendle:ethereum:0xpt"])("caps another coin's cache and rebuilds its rank when %s delivery expires", async (source) => {
     const { db, sqlite, payload } = await fixture();
     const deadline = NOW + 30;
     payload.methodology = buildYieldMethodology(NOW);
-    payload.provenance!.dlPools.updatedAt = deadline - 6 * 3600;
-    payload.rankings[0] = { ...payload.rankings[0], dataSource: "defillama", yieldType: "lending-vault",
-      provenance: makeYieldProvenance({ sourceObservedAt: null, sourceAgeSeconds: null, sourceFreshness: "unknown" }) };
+    const pool = source === "defillama";
+    if (pool) payload.provenance!.dlPools.updatedAt = deadline - 6 * 3600;
+    payload.rankings[0] = { ...payload.rankings[0], dataSource: pool ? "defillama" : "protocol-api", yieldType: "lending-vault",
+      provenance: makeYieldProvenance({ sourceObservedAt: null, sourceAgeSeconds: null, sourceFreshness: "unknown",
+        ...(pool ? {} : { sourceKey: source, sourceFetchedAt: deadline - 48 * 3600 }) }) };
     payload.rankings[1].currentApy = 9;
     writeRankings(sqlite, payload);
 

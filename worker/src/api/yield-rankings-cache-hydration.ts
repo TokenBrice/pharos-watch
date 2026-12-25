@@ -21,7 +21,6 @@ import {
   scoreYieldPys,
   getRankingStaleThresholdMs,
   getComparisonAnchorStaleThresholdMs,
-  isDefiLlamaDataSource,
   resolveEvidenceNullReason,
   type YieldSourceAgeTier,
 } from "../lib/yield-ranking-helpers";
@@ -43,6 +42,7 @@ import { type ActiveSafetyScoreIndex, type SafetyScoreGradeSnapshot } from "../l
 import { resolveYieldBenchmarkDependencies } from "../lib/yield-config/yield-benchmark-dependencies";
 import {
   getDefiLlamaDeliveryAt,
+  getRowDeliveryAt,
   resolvePublishedBenchmarks,
   resolveHydratedBenchmarkFreshness,
 } from "./yield-rankings-cache-freshness";
@@ -243,9 +243,9 @@ function hydrateYieldRankingsWithLiveSafety(
         sourceAgeSeconds: finiteNumber(row.provenance?.sourceAgeSeconds),
         productFreshness: productKey == null ? undefined : productFreshness,
       });
-      const deliveryAgeSeconds = sourceObservedAt === null && sourceAgeTier === "unknown"
-        && isDefiLlamaDataSource(row.dataSource) && poolDeliveryAt != null
-        ? now - poolDeliveryAt : null;
+      const deliveryAt = getRowDeliveryAt(row, poolDeliveryAt, now);
+      const deliveryAgeSeconds = sourceObservedAt === null && sourceAgeTier === "unknown" && deliveryAt != null
+        ? now - deliveryAt : null;
       const deliveryStale = deliveryAgeSeconds != null
         && deliveryAgeSeconds * 1000 > getRankingStaleThresholdMs(row.dataSource, sourceKey);
       const deliveryFresh = deliveryAgeSeconds != null && !deliveryStale;

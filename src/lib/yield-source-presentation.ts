@@ -188,7 +188,7 @@ export function getYieldSourceFreshnessDisplay(
     tooltipText: ageContext
       ? `Source observed ${ageContext.relativeText}; age context: ${ageContext.description}.`
       : deliveryOnly
-        ? "PYS uses the pool batch delivery time. Source observation age is unavailable."
+        ? "PYS uses the source delivery time. Source observation age is unavailable."
         : "Source observation age is unavailable.",
   };
 }

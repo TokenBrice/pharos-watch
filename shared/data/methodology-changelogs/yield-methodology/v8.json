@@ -1,5 +1,20 @@
 [
   {
+    "version": "8.76",
+    "title": "A coin's own vault ranks above tranches built on it, and Pendle and Beefy yields can score",
+    "date": "2026-12-25",
+    "effectiveAt": 1798239600,
+    "summary": "A tranche that another protocol builds on a coin no longer replaces the coin's own yield. Pendle and Beefy yields can now have a yield score, based on the time Pharos received them, because neither provider says when it measured them.",
+    "impact": [
+      "apyUSD shows the yield of its own vault again instead of a Royco tranche, and has a yield score again. The tranche stays in its list of sources.",
+      "USDfr and USDat, whose main source is a Pendle fixed yield, can have a yield score. So can Pendle and Beefy yields listed as alternative sources on other coins.",
+      "A Pendle yield can score for 48 hours after Pharos receives it, and a Beefy yield for six hours. After that the score is withheld. These rows are still marked as having no known observation time.",
+      "The formula of the yield score and its weights do not change."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "8.75",
     "title": "The Canadian reference rate follows the daily Bank Rate",
     "date": "2026-12-24",

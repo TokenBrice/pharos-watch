@@ -11,6 +11,7 @@ import {
   type PysSourceRiskPenaltyInput,
   PYS_DEFAULT_SAFETY_SCORE as DEFAULT_SAFETY_SCORE,
 } from "@shared/lib/yield-scoring";
+import { isClocklessProviderSource } from "@shared/lib/yield-source-cadence";
 import { resolveBenchmarkForStablecoin } from "./benchmarks";
 import {
   classifyYieldBenchmarkFreshness,
@@ -50,8 +51,11 @@ import {
 import { resolvePenaltyOrderingFields } from "./candidate-scoring";
 import { computeYieldCandidateStatistics } from "./candidate-statistics";
 
+/** Third-party venues: their API describes the venue, not what the coin itself earns. */
+const EXTERNAL_VENUE_YIELD_TYPES: ReadonlySet<YieldType | undefined> = new Set<YieldType>(["lending-opportunity", "structured-tranche"]);
+
 function getConfidenceTier(source: Pick<ResolvedYield, "dataSource" | "yieldType">): ConfidenceTier {
-  if (source.yieldType === "lending-opportunity") return "discovered";
+  if (EXTERNAL_VENUE_YIELD_TYPES.has(source.yieldType)) return "discovered";
 
   switch (source.dataSource) {
     case "onchain":
@@ -79,7 +83,7 @@ function resolveCalculationMode(source: ResolvedYield): YieldCalculationMode {
 }
 
 export function resolveEvidenceClass(source: ResolvedYield): YieldEvidenceClass {
-  if (source.yieldType === "lending-opportunity") return "discovered-observation";
+  if (EXTERNAL_VENUE_YIELD_TYPES.has(source.yieldType)) return "discovered-observation";
 
   switch (source.dataSource) {
     case "onchain":
@@ -208,7 +212,8 @@ function assessYieldQuote(
     comparisonAnchorObservedAt: y.comparisonAnchorObservedAt ?? null,
     sourceFreshness,
     sourceOverdue,
-    deliveryFresh: sourceObservedAt == null && isDefiLlamaDataSource(y.dataSource) && transportKnown && !transportOverdue,
+    deliveryFresh: sourceObservedAt == null && transportKnown && !transportOverdue
+      && (isDefiLlamaDataSource(y.dataSource) || isClocklessProviderSource(sourceKey)),
     anomalies,
     usedLegacyHistory: historySelection.usedLegacyHistory,
     rejected: input.safetySnapshotAvailable === false || sourceFreshness === "stale"

@@ -268,6 +268,9 @@ describe("evaluateYieldSourcesCooperative", () => {
     ["a direct observation over a modeled proxy", defillamaYield("high", 20),
       coinYield({ sourceKey: "rate-derived:coin-a", currentApy: 5, dataSource: "rate-derived", sourceRisk: { sourceRiskPenalty: 2.5 } }),
       { calculationMode: "benchmark-model", evidenceClass: "modeled-proxy", scoreQualification: "estimated" }],
+    ["a coin's own vault over a structured tranche built on it", defillamaYield("own-vault", 5, { yieldType: "nav-appreciation" }),
+      coinYield({ sourceKey: "royco-dawn:ethereum:0xmarket:junior", dataSource: "protocol-api", yieldType: "structured-tranche", currentApy: 40 }),
+      { evidenceClass: "discovered-observation", confidenceTier: "discovered" }],
   ])("selects %s", async (_case, best, alternate, alternateEvidence) => {
     const result = await evaluate({ resolved: [alternate, best] });
     expect(winner(result)).toBe(best.yield.sourceKey);
@@ -299,6 +302,19 @@ describe("evaluateYieldSourcesCooperative", () => {
     })).toMatchObject({
       sourceObservedAt: null, sourceFreshness: "stale", rejected: true, pharosYieldScore: null, pysNullReason: "source-stale",
     });
+  });
+
+  it.each([
+    ["pendle", 48, "fresh"], ["pendle", 49, "stale"], ["beefy", 6, "fresh"], ["beefy", 7, "stale"], ["other", 1, "unclocked"],
+  ])("scores clockless %s quotes on their fetch time after %ih: %s", async (provider, hours, outcome) => {
+    const sourceKey = `protocol-api:${provider}:ethereum:0xvenue`;
+    const [source] = (await evaluate({
+      startSec,
+      resolved: [coinYield({ sourceKey, dataSource: "protocol-api", sourceObservedAt: null, sourceFetchedAt: startSec - hours * 3600 })],
+      sourceHistory: sourceHistoryFor(sourceKey, startSec),
+    })).evaluatedSources;
+    expect(source).toMatchObject({ sourceObservedAt: null, pharosYieldScore: outcome === "fresh" ? expect.any(Number) : null,
+      pysNullReason: { fresh: null, stale: "source-stale", unclocked: "source-freshness-unknown" }[outcome] });
   });
 
   it("uses DeFiLlama row-level observed timestamps before input metadata age", async () => {

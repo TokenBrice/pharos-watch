@@ -53,6 +53,7 @@ import {
   hasYieldBenchmarkUnitMismatch,
 } from "@shared/lib/yield-benchmark-freshness";
 import { assessFreshnessTimestamp } from "../api-freshness-age";
+import { isClocklessProviderSource } from "@shared/lib/yield-source-cadence";
 import { isDefiLlamaDataSource } from "../yield-ranking-helpers";
 
 const YIELD_RUNBOOK_URL = "https://github.com/TokenBrice/pharos-watch/blob/main/docs/runbooks/yield-health.md";
@@ -330,7 +331,8 @@ function readSourceRiskCoverageRow(
       || ISSUER_RAIL_DEPLOYMENT_PLACES[deploymentPlace] === true,
     rewardSplitPossible:
       REWARD_SPLIT_CAPABLE_DATA_SOURCES[dataSource] === true || getNumber(row.apyReward) != null,
-    expectsObservationClock: !isDefiLlamaDataSource(dataSource),
+    expectsObservationClock: !isDefiLlamaDataSource(dataSource)
+      && !isClocklessProviderSource(getString(row.sourceKey) ?? getString(getObject(row.provenance)?.sourceKey)),
   };
 }
 

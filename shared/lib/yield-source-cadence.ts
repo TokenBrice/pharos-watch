@@ -251,6 +251,14 @@ export function isSupplementalOnchainSource(sourceKey: string | null | undefined
   return sourceKey?.startsWith("aave-v3-onchain:") === true || sourceKey?.startsWith("compound-v3:") === true;
 }
 
+/**
+ * Pendle and Beefy publish no observation time for a quote (yield v8.76), so
+ * only the time Pharos received the quote can bound its age.
+ */
+export function isClocklessProviderSource(sourceKey: string | null | undefined): boolean {
+  return sourceKey?.startsWith("protocol-api:pendle:") === true || sourceKey?.startsWith("protocol-api:beefy:") === true;
+}
+
 export function getYieldSourceAgingThresholdMs(
   dataSource: string,
   sourceKey: string | null | undefined,
