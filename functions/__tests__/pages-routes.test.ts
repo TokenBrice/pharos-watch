@@ -104,6 +104,9 @@ describe("Pages function routes", () => {
       "/b.png: add an exclude rule to public/_routes.json",
       "/b.png: add a Cache-Control rule to public/_headers",
     ]);
+    expect(findPublicAssetGaps(["/datasets/scores-latest/2026-12-01.json"], { include: ["/*"], exclude: ["/datasets/*"] }, headersFile)).toEqual([
+      "/datasets/scores-latest/2026-12-01.json: remove the exclude rule from public/_routes.json",
+    ]);
   });
 });
 

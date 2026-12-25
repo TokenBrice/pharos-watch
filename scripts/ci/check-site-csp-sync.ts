@@ -4,6 +4,7 @@ import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../li
 import { readSourceText } from "../lib/ts-ast.mts";
 import { readdirSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
+import { datasetEditionIdentity } from "@shared/lib/dataset-edition-storage";
 import { buildStaticContentSecurityPolicy } from "@shared/lib/site-csp";
 
 const HEADERS_PATH = resolve(process.cwd(), "public/_headers");
@@ -85,7 +86,10 @@ export function invokesPagesFunctions(path: string, routes: PagesRoutes): boolea
     && !routes.exclude.some((rule) => matchesPagesRule(rule, path));
 }
 
-/** Every file in `public/` must skip Functions and own a cache rule beyond the `/*` fallback. */
+/**
+ * Every file in `public/` must skip Functions and own a cache rule beyond the `/*` fallback.
+ * Dated dataset editions are the reverse: an exclusion would hide the permanent R2 archive.
+ */
 export function findPublicAssetGaps(paths: readonly string[], routes: PagesRoutes, headers: string): string[] {
   const cacheRules: string[] = [];
   let section = "";
@@ -96,7 +100,10 @@ export function findPublicAssetGaps(paths: readonly string[], routes: PagesRoute
   return paths.flatMap((path) => {
     if (PAGES_CONTROL_FILES.has(path) || path.startsWith(FUNCTION_BACKED_PREFIX) || path.endsWith("/.gitkeep")) return [];
     const gaps: string[] = [];
-    if (invokesPagesFunctions(path, routes)) gaps.push(`${path}: add an exclude rule to public/_routes.json`);
+    const functionBacked = datasetEditionIdentity(path) !== null;
+    if (invokesPagesFunctions(path, routes) !== functionBacked) {
+      gaps.push(`${path}: ${functionBacked ? "remove the" : "add an"} exclude rule ${functionBacked ? "from" : "to"} public/_routes.json`);
+    }
     if (!REVALIDATED_ASSETS.has(path) && !cacheRules.some((rule) => matchesPagesRule(rule, path))) {
       gaps.push(`${path}: add a Cache-Control rule to public/_headers`);
     }
