@@ -56,60 +56,6 @@
         "surface:90e1c5c5feea95ef6ffc8199"
       ],
       "rationale": "The required datum is a published maximum realization horizon (liquidityHorizon) for DUSD's Makina Machine exposure slice (makina:protocol:makina, 61.15% of gross assets as of 2026-11-24T01:45:39Z: $1,276,495.52 in Dialectic Carry Machine DCM on Ethereum pinned at block 26481203 as 1,257,648.212904 DCM and $198,573.00 in Dialectic Looped CUSHY on Base pinned at block 61433290 as 198,573.0 loopCUSHY). Makina's official Machine Redemptions documentation expressly states that strategies cannot promise instant, atomic withdrawals and that AsyncRedeemer queues depend on the Operator unwinding positions and finalizing requests after only a minimum finalization delay, with no guaranteed maximum realization deadline."
-    },
-    {
-      "_order": 2300,
-      "id": "sw3-20261225-dusd-dialectic-dialusdc-liquidity",
-      "assetId": "dusd-dialectic",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "reserve-exposure",
-        "factorKey": "liquidity",
-        "routeKey": null,
-        "exposureId": "reserve:a3eeb0b0cde5556d909779fe",
-        "requiredDatum": "liquidityHorizon"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-12-25T19:40:00Z",
-      "reviewer": "Pharos Swarm #3 Wave 4 Shard 3 (2026-12-25)",
-      "rationale": "Verified 2026-12-25 via Makina's live DUSD allocations API and governing documentation. The Accountable credit vault slice (dialUSDC on Monad, 0x4f4805453a41a2935acbbfad9ad57720bbabcea6; $250,262.73, 19.243%) reports liquidity_profile: null and url: null, holds zero idle assets on-chain (pinned Monad block 133571032), and routes capital to an unnamed borrower with no disclosed maximum withdrawal or liquidation horizon.",
-      "sourcesRefs": [
-        "source:c94fa6c291c7203c98a05cc6",
-        "source:c10f71f4e1ccdab6c4edc7f6"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:f47c27e84b8b64e10dba53fb",
-        "surface:215bd7140d7cb8e03d0ca387",
-        "surface:f1b623a437a402d6dcf88b7e"
-      ]
-    },
-    {
-      "_order": 2301,
-      "id": "sw3-20261225-dusd-dialectic-dialusdc-maturity",
-      "assetId": "dusd-dialectic",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "reserve-exposure",
-        "factorKey": "maturity",
-        "routeKey": null,
-        "exposureId": "reserve:a3eeb0b0cde5556d909779fe",
-        "requiredDatum": "maturityDaysMax"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-12-25T19:40:00Z",
-      "reviewer": "Pharos Swarm #3 Wave 4 Shard 3 (2026-12-25)",
-      "rationale": "Verified 2026-12-25 via Makina's live DUSD allocations API and terms. The Accountable credit vault (dialUSDC, Monad 0x4f4805453a41a2935acbbfad9ad57720bbabcea6; 19.243%) is an active private-credit loan claim to an unnamed borrower address with zero idle assets on-chain; neither Makina nor Accountable publishes the loan agreement's maximum contractual maturity (maturityDaysMax) or an enforceable open-ended maturity clause.",
-      "sourcesRefs": [
-        "source:68c08478a627abf9a29138b5",
-        "source:84426f7439dafa86e39a5518"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:f47c27e84b8b64e10dba53fb",
-        "surface:215bd7140d7cb8e03d0ca387",
-        "surface:f1b623a437a402d6dcf88b7e"
-      ]
     }
   ],
   "sourceObservations": [
@@ -159,54 +105,6 @@
         "location": "data.positions (protocol=makina: Makina DCM & Makina loopCUSHY Machine)",
         "excerpt": "\"protocol\":\"makina\",\"strategy\":\"Makina loopCUSHY Machine\",\"liquidity_profile\":null",
         "assertion": "Live Makina DUSD allocations report liquidity_profile: null for Makina Machine positions (Makina DCM $1,276,495.52 and Makina loopCUSHY Machine $198,573.00) and publish no maximum realization bound."
-      }
-    },
-    {
-      "_order": 3318,
-      "id": "source:c94fa6c291c7203c98a05cc6",
-      "value": {
-        "url": "https://api.makina.finance/v1/strategies/0x6b006870C83b1Cd49E766Ac9209f8d68763Df721/allocations",
-        "observedAt": "2026-12-25T19:30:00Z",
-        "datumAsOf": "2026-12-25",
-        "location": "data.positions[protocol='accountable-credit']",
-        "excerpt": "strategy='Accountable Dialectic Delta Neutral Vault (dialUSDC)', chain_id=143 (Monad), value='250262726380' ($250,262.73), url=null, liquidity_profile=null, type=null.",
-        "assertion": "Makina's live allocation API discloses no liquidity_profile, exit SLA, or documentation link for the Monad dialUSDC credit vault position."
-      }
-    },
-    {
-      "_order": 3427,
-      "id": "source:c10f71f4e1ccdab6c4edc7f6",
-      "value": {
-        "url": "https://makina.finance/MeccanicoToS.pdf",
-        "observedAt": "2026-12-25T19:30:00Z",
-        "datumAsOf": null,
-        "location": "Dialectic Meccanico Machine Terms v1.2",
-        "excerpt": "Does not establish a binding maximum cash-realization interval for the Accountable credit vault (dialUSDC, Monad 0x4f4805453a41a2935acbbfad9ad57720bbabcea6), which holds zero idle assets on-chain.",
-        "assertion": "No whole-position liquidityHorizon is publicly disclosed for the dialUSDC Monad credit vault slice."
-      }
-    },
-    {
-      "_order": 3428,
-      "id": "source:68c08478a627abf9a29138b5",
-      "value": {
-        "url": "https://api.makina.finance/v1/strategies/0x6b006870C83b1Cd49E766Ac9209f8d68763Df721/allocations",
-        "observedAt": "2026-12-25T19:30:00Z",
-        "datumAsOf": "2026-12-25",
-        "location": "data.positions[protocol='accountable-credit']",
-        "excerpt": "strategy='Accountable Dialectic Delta Neutral Vault (dialUSDC)', chain_id=143, value='250262726380', url=null, liquidity_profile=null, type=null; no loan term or maturity field.",
-        "assertion": "Makina's live allocation API publishes no contractual maturity or maximum loan tenor for the dialUSDC Monad credit vault position."
-      }
-    },
-    {
-      "_order": 3429,
-      "id": "source:84426f7439dafa86e39a5518",
-      "value": {
-        "url": "https://makina.finance/MeccanicoToS.pdf",
-        "observedAt": "2026-12-25T19:30:00Z",
-        "datumAsOf": null,
-        "location": "Dialectic Meccanico Machine Terms v1.2",
-        "excerpt": "No public loan agreement, borrower schedule, or governing open-ended instrument clause establishes a finite maturityDaysMax or open-ended legal classification for dialUSDC.",
-        "assertion": "Maximum contractual maturity (maturityDaysMax) for the Accountable dialUSDC credit vault slice is undisclosed."
       }
     }
   ],

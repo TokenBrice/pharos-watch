@@ -2588,11 +2588,11 @@
             "url": "https://solscan.io/token/GzX1ireZDU865FiMaKrdVB1H6AE8LAqWYCg6chrMrfBw"
           },
           {
-            "label": "Pinned finalized Solana RPC (slot 478348616)",
+            "label": "Pinned finalized Solana RPC (slot 485914304)",
             "url": "https://solana-mainnet.g.alchemy.com/v2/"
           }
         ],
-        "evidence": "At finalized Solana slot 485914304 (2026-12-25), mint GzX1ireZDU865FiMaKrdVB1H6AE8LAqWYCg6chrMrfBw (supply 350,080.443274771 frxUSD, 9 decimals) has mintAuthority=freezeAuthority=52e8UiVqx28VEqyiEqMbMVehFC3LheNGqnA9m82XF6GK (SPL Token 1-of-2 multisig). Signer 1 (7LS6y37WXXCyBHkBU6zVpiqaqbkXLr4P85ZhQi3eonSp) is an OFT PDA owned by E1ht9dUh1ZkgWWRRPCuN3kExEoF2FXiyADXeN3XyMHaQ; Signer 2 (FSRTW4KPGifKL8yKcZ8mfoR9mKtAjwZiTHbHwgix8AQo) is a plain SystemProgram EOA (11111111111111111111111111111111, dataLen=0). Because threshold=1, the external EOA can invoke SPL MintTo directly without any on-chain supply cap (unbounded)."
+        "evidence": "At finalized Solana slot 485914304 (2026-12-25), mint GzX1ireZDU865FiMaKrdVB1H6AE8LAqWYCg6chrMrfBw (supply 350,080.443274771 frxUSD, 9 decimals) has mintAuthority=freezeAuthority=52e8UiVqx28VEqyiEqMbMVehFC3LheNGqnA9m82XF6GK (SPL Token 1-of-2 multisig). Signer 1 (7LS6y37WXXCyBHkBU6zVpiqaqbkXLr4P85ZhQi3eonSp) is an OFT PDA owned by E1ht9dUh1ZkgWWRRPCuN3kExEoF2FXiyADXeN3XyMHaQ; Signer 2 (FSRTW4KPGifKL8yKcZ8mfoR9mKtAjwZiTHbHwgix8AQo) is the Squads V4 vault PDA of multisig 12YeSwsFkfdsJe5SnaXmbo6P5162Uegn1oRFRL4tHh5B. Because threshold=1, this Squads V4 vault PDA (3-of-6, no timelock) can invoke MintTo with no on-chain supply cap."
       },
       {
         "id": "aptos-frxusd-oft-module",

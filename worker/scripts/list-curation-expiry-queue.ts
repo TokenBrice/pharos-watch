@@ -987,7 +987,7 @@ function enumerateProjections(
         const reviewedAt = RecordObject.parse(meta.liveReservesConfig!.params!.deployedExposure).reviewedAt;
         if (typeof reviewedAt !== "string") throw new Error("malformed deployedExposure.reviewedAt");
         const reviewedSec = parseIsoDateOrUtcInstantSec(reviewedAt);
-        if (reviewedSec == null) throw new Error("malformed deployedExposure.reviewedAt");
+        if (!Number.isFinite(reviewedSec)) throw new Error("malformed deployedExposure.reviewedAt");
         projections.push({
           family: "erc4626-deployed-exposure", assetId, scope: "deployedExposure", source,
           clocks: { reviewedAt },

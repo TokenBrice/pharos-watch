@@ -38,7 +38,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/evidence-gap-classifications-v1.json",
-      "sha256": "2b163bf4ec087763e77e4447103ad45b7a20b282b800633e808d9e8d59ef030a"
+      "sha256": "8839dbc8f681a187e96278dcb8badaf067d6fe6c7510f8ee479acc8b080ef3bc"
     },
     {
       "path": "shared/data/safety-score-v9/exit-execution-model-reviews-v1.json",
@@ -102,11 +102,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/stablecoins/coins.generated.json",
-      "sha256": "d7a88abcd5b8a9be94132ed6fd10576fb7eb9190b7812a4bb6a340ce527b698c"
+      "sha256": "70fedc780d2588fc68e209b062fed37fe54a118cc81f7562a020e2ab71f8bf82"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-full.generated.json",
-      "sha256": "42ae9b46b53e2438f325dee2d211c83ffbaefab51680de4ac709e2dd88c8ea50"
+      "sha256": "4ff8b3d258e04f88caabed586a979a8ca2daa57c5bf0f3d59cde08eedb7622a3"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-runtime.generated.json",
@@ -257,6 +257,10 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "sha256": "5570279b8a13f8c3db13b6736de503e146d31a98becb45b8fec62a2b3d246b1a"
     },
     {
+      "path": "shared/lib/fluid-zero-quote-proof.ts",
+      "sha256": "788838871d02645e73de57339a00885e19e15aee17c737b85742bbe464e4f9e4"
+    },
+    {
       "path": "shared/lib/fnv1a.ts",
       "sha256": "2a0443255eca87166ceefb6d75edc8fe95087d6cd3abdb8a53669302fd0997bc"
     },
@@ -306,7 +310,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/p4-exit-route-measured-profile-validation.ts",
-      "sha256": "00e22e935d62e6b61b674c306f03a5b4a7b7e35ed240f25d1f58dd8891d0ccb8"
+      "sha256": "80488cbc146737368ab52b842d157278320200ff028cc0f8a0ceba62857dc497"
     },
     {
       "path": "shared/lib/p4-exit-route-observation-assembly.ts",
@@ -970,7 +974,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/measured-execution.ts",
-      "sha256": "64dd1d712287c23794ebfb293e6d9061172dc0d14bbfa9574676a6c6a0631ea6"
+      "sha256": "19b31aa62f527c3a09a4b92fc7db6c8b2a0b2dabe2654ef8d2e42df1a8a00c6c"
     },
     {
       "path": "shared/types/methodology-envelope.ts",
@@ -1495,7 +1499,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-25-block-26706857-shock-coverage.json.gz"
     }
   ],
-  "digest": "0ee0d6aecc9701b8fc083b86b29c21b4098f7a518b1115c75fb1b2caa2f814d7"
+  "digest": "0b57145b46da0cdce4d88f68e56377bd93afbca75c869a481db867b5f4216096"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =
