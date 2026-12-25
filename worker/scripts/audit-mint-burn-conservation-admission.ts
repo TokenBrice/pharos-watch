@@ -26,8 +26,11 @@ import {
   runCliEntrypoint,
   writeCliHelpIfRequested,
 } from "../../scripts/lib/cli-args.mjs";
-import { MINT_BURN_CONFIGS } from "../src/lib/mint-burn-contracts";
+import { collectMintBurnBridgeValidationErrors, MINT_BURN_CONFIGS } from "../src/lib/mint-burn-contracts";
 import type { MintBurnContractConfig, MintBurnEventDef } from "../src/lib/mint-burn-contracts";
+import { resolveMintBurnContractConfig } from "../src/lib/mint-burn-contracts-helpers";
+import type { MintBurnContractConfigSpec } from "../src/lib/mint-burn-contracts-types";
+import { requireChainConfig, type ChainConfig } from "../src/lib/chain-config";
 import { getAlchemyBlockNumber } from "../src/lib/alchemy-logs";
 import type { AlchemyLogEntry } from "../src/lib/alchemy-logs";
 import { buildChainRpcs, type RpcEndpoint } from "../src/lib/chain-registry";
@@ -53,12 +56,16 @@ import {
 const USAGE = `Usage: npm run audit:mint-burn-conservation-admission -- --ids <csv> --out <dir> [options]
 
 Audits the raw-token conservation equation (mint - burn = totalSupply delta) for
-every MINT_BURN_CONFIGS config of the requested stablecoin ids over a frozen
-window, using the production audit path. Credentials: ALCHEMY_API_KEY and/or
-DWELLIR_API_KEY (env or ignored root .env.local).
+every MINT_BURN_CONFIGS config (or offline --candidate-specs entries) of the
+requested stablecoin ids over a frozen window, using the production audit path.
+Credentials: ALCHEMY_API_KEY and/or DWELLIR_API_KEY (env or ignored root .env.local).
 
 Options:
-  --ids <csv>              Comma-separated stablecoin ids (required)
+  --ids <csv>              Comma-separated stablecoin ids (required unless
+                           --candidate-specs is set)
+  --candidate-specs <path> Offline JSON array of candidate MintBurnContractConfigSpec
+                           entries resolved via resolveMintBurnContractConfig
+                           (never imported by the Worker; forbids --merge-into-sidecar)
   --out <dir>              Output directory (required)
   --to-block <n>           Frozen window end; default: chain head minus 64
   --window-seconds <n>     Window length by wall-clock time; default 86400. The
@@ -419,6 +426,82 @@ function mergeEntriesIntoSidecar(entries: readonly ReviewedConservationEntry[], 
   writeFileSync(runtimePath, renderMintBurnConservationRuntime(sidecar));
 }
 
+function loadCandidateSpecConfigs(path: string): MintBurnContractConfig[] {
+  assertCliUsage(existsSync(path), `candidate specs file not found: ${path}`);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(path, "utf8"));
+  } catch (error) {
+    throw new CliUsageError(
+      `candidate specs file ${path} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  assertCliUsage(Array.isArray(parsed) && parsed.length > 0, `candidate specs file ${path} must be a non-empty JSON array`);
+  const configs: MintBurnContractConfig[] = [];
+  const seen = new Set<string>();
+  for (let index = 0; index < parsed.length; index++) {
+    const raw = parsed[index];
+    assertCliUsage(typeof raw === "object" && raw !== null && !Array.isArray(raw),
+      `candidate spec [${index}] in ${path} must be a JSON object`);
+    const record = raw as Record<string, unknown>;
+    let chain: ChainConfig;
+    try {
+      if (typeof record.chain === "string") {
+        chain = requireChainConfig(record.chain);
+      } else if (typeof record.chain === "object" && record.chain !== null && !Array.isArray(record.chain)) {
+        const rawChain = record.chain as Record<string, unknown>;
+        assertCliUsage(typeof rawChain.chainId === "string" && rawChain.chainId.length > 0,
+          `candidate spec [${index}] chain.chainId must be a non-empty string`);
+        if (typeof rawChain.chainName === "string" && typeof rawChain.explorerUrl === "string"
+          && (rawChain.type === "evm" || rawChain.type === "tron")) {
+          chain = rawChain as unknown as ChainConfig;
+        } else {
+          chain = requireChainConfig(rawChain.chainId);
+        }
+      } else {
+        throw new CliUsageError(`candidate spec [${index}] requires chain (ChainConfig or chainId string)`);
+      }
+    } catch (error) {
+      if (error instanceof CliUsageError) throw error;
+      throw new CliUsageError(`candidate spec [${index}] invalid chain: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    assertCliUsage(typeof record.stablecoinId === "string" && record.stablecoinId.trim().length > 0,
+      `candidate spec [${index}] requires a non-empty stablecoinId`);
+    assertCliUsage(typeof record.dustThreshold === "number" && Number.isFinite(record.dustThreshold) && record.dustThreshold >= 0,
+      `candidate spec [${index}] requires a finite non-negative dustThreshold`);
+    assertCliUsage(typeof record.startBlock === "number" && Number.isSafeInteger(record.startBlock) && record.startBlock >= 1,
+      `candidate spec [${index}] requires a positive integer startBlock`);
+    assertCliUsage(Array.isArray(record.events) && record.events.length > 0,
+      `candidate spec [${index}] requires a non-empty events array`);
+    for (let evIndex = 0; evIndex < record.events.length; evIndex++) {
+      const ev = record.events[evIndex];
+      assertCliUsage(typeof ev === "object" && ev !== null
+        && typeof (ev as Record<string, unknown>).signature === "string"
+        && typeof (ev as Record<string, unknown>).topicHash === "string"
+        && ((ev as Record<string, unknown>).direction === "mint" || (ev as Record<string, unknown>).direction === "burn")
+        && ["transfer-value", "first-data-uint256", "nth-data-uint256"].includes(String((ev as Record<string, unknown>).amountEncoding)),
+      `candidate spec [${index}] events[${evIndex}] is malformed`);
+    }
+    let resolved: MintBurnContractConfig;
+    try {
+      resolved = resolveMintBurnContractConfig({ ...(record as unknown as MintBurnContractConfigSpec), chain });
+    } catch (error) {
+      throw new CliUsageError(
+        `candidate spec [${index}] (${String(record.stablecoinId)} on ${chain.chainId}) failed to resolve: `
+        + `${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    const identity = `${resolved.chain.chainId}\u0000${resolved.stablecoinId}\u0000${conservationIdentityAddress(resolved.chain.chainId, resolved.contractAddress)}`;
+    assertCliUsage(!seen.has(identity),
+      `duplicate candidate spec identity for ${resolved.stablecoinId} on ${resolved.chain.chainId} (${resolved.contractAddress})`);
+    seen.add(identity);
+    configs.push(resolved);
+  }
+  const bridgeErrors = collectMintBurnBridgeValidationErrors(configs);
+  assertCliUsage(bridgeErrors.length === 0, `invalid bridgeDetection in ${path}:\n${bridgeErrors.join("\n")}`);
+  return configs;
+}
+
 export async function runAdmissionAuditCli(
   argv: readonly string[],
   destinations: { sidecarPath?: string; runtimePath?: string } = {},
@@ -428,6 +511,7 @@ export async function runAdmissionAuditCli(
   const { values } = parseStrictCliArgs(argv, {
     options: {
       ids: { type: "string" },
+      "candidate-specs": { type: "string" },
       "to-block": { type: "string" },
       "window-seconds": { type: "string" },
       "window-blocks": { type: "string" },
@@ -438,12 +522,23 @@ export async function runAdmissionAuditCli(
       replay: { type: "string" },
       "merge-into-sidecar": { type: "boolean" },
     },
-    conflicts: [["replay", "to-block"], ["replay", "second-window-to"], ["window-blocks", "window-seconds"]],
+    conflicts: [
+      ["replay", "to-block"],
+      ["replay", "second-window-to"],
+      ["window-blocks", "window-seconds"],
+      ["candidate-specs", "merge-into-sidecar"],
+    ],
   });
   if (writeCliHelpIfRequested(values, USAGE, process.stdout)) return;
 
-  const ids = requireCliString(values.ids, "--ids").split(",").map((id) => id.trim()).filter(Boolean);
-  assertCliUsage(ids.length > 0, "--ids requires at least one stablecoin id");
+  const candidateSpecsPath = values["candidate-specs"] != null ? String(values["candidate-specs"]) : null;
+  const ids = values.ids != null
+    ? String(values.ids).split(",").map((id) => id.trim()).filter(Boolean)
+    : candidateSpecsPath != null
+      ? []
+      : requireCliString(values.ids, "--ids").split(",").map((id) => id.trim()).filter(Boolean);
+  assertCliUsage(candidateSpecsPath != null || ids.length > 0, "--ids requires at least one stablecoin id");
+  assertCliUsage(values.ids == null || ids.length > 0, "--ids requires at least one stablecoin id");
   const outDir = requireCliString(values.out, "--out");
   const toBlockArg = values["to-block"] != null
     ? parseCliInteger(String(values["to-block"]), { name: "--to-block", min: 1 }) : null;
@@ -458,14 +553,23 @@ export async function runAdmissionAuditCli(
   const emitSidecarDraft = values["emit-sidecar-draft"] === true;
   const mergeIntoSidecar = values["merge-into-sidecar"] === true;
   const replayPath = values.replay != null ? String(values.replay) : null;
+  assertCliUsage(!(candidateSpecsPath != null && mergeIntoSidecar), "--merge-into-sidecar cannot be used with --candidate-specs");
   assertCliUsage(!emitSidecarDraft || semanticDir != null, "--emit-sidecar-draft requires --semantic-dir");
   assertCliUsage(!mergeIntoSidecar || emitSidecarDraft, "--merge-into-sidecar requires --emit-sidecar-draft");
 
+  const configPool = candidateSpecsPath != null ? loadCandidateSpecConfigs(candidateSpecsPath) : MINT_BURN_CONFIGS;
   const configs: MintBurnContractConfig[] = [];
-  for (const id of ids) {
-    const matches = MINT_BURN_CONFIGS.filter((config) => config.stablecoinId === id);
-    assertCliUsage(matches.length > 0, `no MINT_BURN_CONFIGS entry for id ${id}`);
-    configs.push(...matches);
+  if (candidateSpecsPath != null && ids.length === 0) {
+    configs.push(...configPool);
+  } else {
+    for (const id of ids) {
+      const matches = configPool.filter((config) => config.stablecoinId === id);
+      assertCliUsage(
+        matches.length > 0,
+        candidateSpecsPath != null ? `no --candidate-specs entry for id ${id}` : `no MINT_BURN_CONFIGS entry for id ${id}`,
+      );
+      configs.push(...matches);
+    }
   }
   configs.sort((a, b) => a.chain.chainId < b.chain.chainId ? -1 : a.chain.chainId > b.chain.chainId ? 1 :
     a.stablecoinId < b.stablecoinId ? -1 : a.stablecoinId > b.stablecoinId ? 1 :
