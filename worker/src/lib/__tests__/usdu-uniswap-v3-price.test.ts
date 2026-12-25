@@ -7,6 +7,7 @@ import { fetchUsduUniswapV3Price, usduUniswapV3Provider } from "../authoritative
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { fetchUsdafUniswapV4Price, usdafUniswapV4Provider } from "../authoritative-price-sources/usdaf-uniswap-v4";
+import { fetchUsdsUniswapV4Price, USDS_UNISWAP_V4_POOL_KEY, USDS_UNISWAP_V4_UPSTREAM_KEYS } from "../usds-uniswap-v4";
 import { fetchPinnedEthereumRuntime } from "../authoritative-price-sources/pinned-ethereum-runtime";
 
 const reviewedRuntime = readGzipJsonFixture<{ code: string }[]>(
@@ -210,6 +211,36 @@ describe("USDaf exact Uniswap v4 recovery", () => {
   it("never replaces a publishable incumbent", async () => {
     const asset = { id: "usdaf-asymmetry", price: 0.99, priceSource: "coingecko", priceObservedAt: NOW, priceObservedAtMode: "upstream" } as PeggedAsset;
     expect(await usdafUniswapV4Provider.fetchLivePrice?.(asset, context())).toBeNull(); expect(rpcBatch).not.toHaveBeenCalled();
+  });
+});
+
+describe("USDS primary UniV4", () => {
+  const NOW = 1_798_225_680, mark = { price: 0.9993, observedAt: NOW - 10 };
+  const enc = (t: string, v: readonly unknown[]) => encodeAbiParameters(parseAbiParameters(t), v);
+  const fx = (o: { r0?: bigint; imp?: bigint; p?: bigint; c?: boolean; s?: bigint } = {}) => {
+    const rows = [
+      enc("uint256,uint256,uint256,uint256,uint256,uint256,uint160,int24,uint128,uint256,address,uint16,bool,uint8", [
+        o.r0 ?? 17_574_200_000_000n, 32_433_087n * 10n ** 18n, 0n, 0n, 0n, 0n, 79_212_432_687_086_885_429_136_023_637_042_597n, 276318,
+        66_623_789_772_228_902_534_879n, o.s ?? 26_709_355n, "0x0000000000000000000000000000000000000000", 0, o.c ?? false, 0]),
+      enc("uint256,uint256", [1_000_524n, 43_000n]), enc("uint256,uint256", [o.imp ?? 100_052_278_416n, 43_000n]),
+      enc("uint256,uint256", [999_464_000_000_000_000n, 43_000n]), enc("uint256", [6n]), enc("uint256", [18n]), enc("uint256", [o.p ?? 0n]), enc("uint256", [0n]),
+    ];
+    rpcBatch.mockImplementation(async (_c, calls) => calls[0].method === "eth_getCode" ? usdafReviewedRuntime.map((r) => r.code) : rows);
+  };
+  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW * 1000); blockNumber.mockResolvedValue(26_709_355); blockHeader.mockResolvedValue({ hash: "0xabc", timestamp: NOW - 5 }); fx(); });
+  afterEach(() => { vi.useRealTimers(); vi.resetAllMocks(); });
+  it("prices USDS via Bitstamp USDT/USD and fails closed on depth, impact, pause, state, or stale mark", async () => {
+    const ok = await fetchUsdsUniswapV4Price(mark);
+    expect(ok).toMatchObject({ kind: "ok", value: { quote: { observedAt: NOW - 10, poolKey: USDS_UNISWAP_V4_POOL_KEY, upstreamKeys: USDS_UNISWAP_V4_UPSTREAM_KEYS } } });
+    expect(ok.value.quote!.price).toBeCloseTo(((1.000524 + 1 / 0.999464) / 2) * 0.9993, 6);
+    for (const [o, reason] of [
+      [{ r0: 500_000_000_000n }, "insufficient-depth"], [{ imp: 98_000_000_000n }, "quote-impact"],
+      [{ p: 1n }, "execution-disabled"], [{ c: true }, "pool-state"], [{ s: 1n }, "pool-state"],
+    ] as const) { fx(o); expect(await fetchUsdsUniswapV4Price(mark)).toEqual({ kind: "no-data", value: { quote: null, rejectionReason: reason } }); }
+    expect((await fetchUsdsUniswapV4Price(null)).kind).toBe("upstream-error");
+    expect((await fetchUsdsUniswapV4Price({ price: 1, observedAt: NOW - 301 })).kind).toBe("upstream-error");
+    blockHeader.mockResolvedValueOnce({ hash: "0xa", timestamp: NOW - 5 }).mockResolvedValueOnce({ hash: "0xb", timestamp: NOW - 5 });
+    expect((await fetchUsdsUniswapV4Price(mark)).kind).toBe("upstream-error");
   });
 });
 

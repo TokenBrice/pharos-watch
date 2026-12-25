@@ -63,7 +63,15 @@ describe("fetchCurveOnchainPrices", () => {
     const baseline = await fetchCurveOnchainPrices(baselineRoutes, PAR_MARK);
     const baselineCalls = [...mockEvmCall.mock.calls];
     mockEvmCall.mockClear();
-    mockRpcBatch.mockResolvedValue([hexWord(10n ** 24n), hexWord(10n ** 24n), hexWord(10n ** 21n), hexWord(10n ** 22n)]);
+    mockRpcBatch.mockImplementation(async (_chain, calls) => {
+      if (calls.length === 5) {
+        return [hexWord("0x4c9edd5852cd905f086c759e8383e09bff1e68b3"), hexWord(18), hexWord(1_265_000_000_000_000_000n), hexWord(U18), hexWord(U18)];
+      }
+      const to = ((calls[0]?.params?.[0] as { to?: string } | undefined)?.to ?? "").toLowerCase();
+      const route = CURVE_POOL_CONFIGS.find((c) => c.poolAddress.toLowerCase() === to);
+      const inScale = 10n ** BigInt(route?.inputDecimals ?? 18);
+      return [hexWord(1_000_000n * inScale), hexWord(1_000_000n * U18), hexWord(100n * inScale), hexWord(50_000n * inScale)];
+    });
     const matching = await fetchCurveOnchainPrices(
       CURVE_POOL_CONFIGS.filter((c) => baselineByPool.has(`${c.poolAddress}:${c.outputIndex}`)), PAR_MARK,
     );
@@ -73,9 +81,9 @@ describe("fetchCurveOnchainPrices", () => {
     expect(matching).toStrictEqual(baseline);
     const full = await fetchCurveOnchainPrices(CURVE_POOL_CONFIGS, PAR_MARK);
     expect(full.kind).toBe("ok");
-    expect(full.value.prices.size).toBe(baselineRoutes.length);
+    expect(full.value.prices.size).toBe(CURVE_POOL_CONFIGS.length);
     expect(full.value.sellGuardRejections).toEqual([]);
-    expect([...full.value.observedAtByCoinId.values()]).toEqual(Array(baselineRoutes.length).fill(FRESH_BLOCK_TIMESTAMP));
+    expect([...full.value.observedAtByCoinId.values()]).toEqual(Array(CURVE_POOL_CONFIGS.length).fill(FRESH_BLOCK_TIMESTAMP));
   });
 
   it("keeps audited Curve route configs explicit and uniquely keyed per route", () => {
@@ -361,6 +369,25 @@ describe("fetchCurveOnchainPrices", () => {
     expect(outcome.value.prices.get("wrapper-token")).toBe(1);
     expect(outcome.value.routeTypeByCoinId.get("wrapper-token")).toBe("trusted-wrapper");
     expect(outcome.value.hopDepthByCoinId.get("wrapper-token")).toBe(0);
+  });
+
+  it("unwraps ERC-4626 trusted-wrapper hops on the pinned block and fails closed", async () => {
+    const dola = CURVE_POOL_CONFIGS.find((c) => c.stablecoinId === "dola-inverse-finance")!;
+    const usde = CURVE_POOL_CONFIGS.find((c) => c.stablecoinId === "usde-ethena")!;
+    mockEvmCall.mockImplementation(async (_c, a) => hexWord(a === dola.poolAddress ? 1_279_128_000_000_000_000n : U18));
+    const sell = [1_484_809n * U18, 13_608_575n * U18, 78_143_900_000_000_000_000n, 39_060_100_000_000_000_000_000n].map(hexWord);
+    const okVault = [hexWord("0x4c9edd5852cd905f086c759e8383e09bff1e68b3"), hexWord(18), hexWord(1_265_414_910_420_466_400n), hexWord(U18), hexWord(U18)];
+    mockRpcBatch.mockResolvedValueOnce(sell).mockResolvedValueOnce(okVault);
+    const ok = await fetchCurveOnchainPrices([dola, usde], PAR_MARK);
+    expect(ok.value.prices.get("dola-inverse-finance")).toBeCloseTo(1.2654149104204664 / 1.279128, 5);
+    expect([ok.value.routeTypeByCoinId.get("dola-inverse-finance"), ok.value.hopDepthByCoinId.get("dola-inverse-finance")]).toEqual(["trusted-wrapper", 1]);
+    expect(ok.value.pricePoolKeysByCoinId.get("dola-inverse-finance")).toEqual([`ethereum:${dola.poolAddress.toLowerCase()}`, `ethereum:${usde.poolAddress.toLowerCase()}`]);
+    for (const bad of [[hexWord(1), ...okVault.slice(1)], [okVault[0], hexWord(6), ...okVault.slice(2)], [...okVault.slice(0, 2), hexWord(6n * U18), ...okVault.slice(3)], [...okVault.slice(0, 3), hexWord(0), okVault[4]], null]) {
+      mockRpcBatch.mockResolvedValueOnce(sell).mockResolvedValueOnce(bad);
+      expect((await fetchCurveOnchainPrices([dola, usde], PAR_MARK)).value.prices.has("dola-inverse-finance")).toBe(false);
+    }
+    mockRpcBatch.mockResolvedValueOnce(sell).mockResolvedValueOnce(okVault);
+    expect((await fetchCurveOnchainPrices([{ ...dola, routeType: "one-hop" }, usde], PAR_MARK)).value.prices.has("dola-inverse-finance")).toBe(false);
   });
 
   it("stamps each priced coin with the block timestamp as observedAt", async () => {

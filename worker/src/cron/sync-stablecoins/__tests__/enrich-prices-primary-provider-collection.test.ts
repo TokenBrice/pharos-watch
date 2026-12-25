@@ -9,6 +9,7 @@ import * as circuit from "../../../lib/circuit-breaker";
 import { fetchCoingeckoSimplePrices } from "../../../lib/coingecko-simple-price";
 import { fetchBitstampPrices, fetchCoinbasePrices, fetchKrakenPrices } from "../../../lib/cex-tickers";
 import { fetchCurveOnchainPrices, fetchCurveOracleEma } from "../../../lib/curve-onchain";
+import { fetchUsdsUniswapV4Price, USDS_UNISWAP_V4_POOL_KEY, USDS_UNISWAP_V4_UPSTREAM_KEYS } from "../../../lib/usds-uniswap-v4";
 import { shouldAttemptFetch } from "../../../lib/circuit-breaker";
 import { buildPrimaryPricePlan, collectPrimaryProviderQuotes } from "../enrich-prices-primary-provider-collection";
 import { fetchPrimaryPrices } from "../enrich-prices-primary";
@@ -39,6 +40,10 @@ vi.mock("../../../lib/curve-onchain", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../lib/curve-onchain")>()),
   fetchCurveOnchainPrices: vi.fn(),
   fetchCurveOracleEma: vi.fn(),
+}));
+vi.mock("../../../lib/usds-uniswap-v4", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../lib/usds-uniswap-v4")>()),
+  fetchUsdsUniswapV4Price: vi.fn(),
 }));
 
 vi.mock("../../../lib/depeg-helpers", () => ({
@@ -112,16 +117,17 @@ describe("critical publication provider collection", () => {
     vi.mocked(fetchKrakenPrices).mockReset();
     vi.mocked(fetchCurveOnchainPrices).mockReset();
     vi.mocked(fetchCurveOracleEma).mockReset();
+    vi.mocked(fetchUsdsUniswapV4Price).mockReset();
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("only checks the eight active primary provider circuits in the 15-minute plan", async () => {
+  it("only checks the nine active primary provider circuits in the 15-minute plan", async () => {
     await buildPrimaryPricePlan([TEST_ASSET], {} as D1Database);
 
-    expect(shouldAttemptFetch).toHaveBeenCalledTimes(8);
+    expect(shouldAttemptFetch).toHaveBeenCalledTimes(9);
     expect(vi.mocked(shouldAttemptFetch).mock.calls.map(([, source]) => source)).toEqual([
       CIRCUIT_SOURCE.CG_PRICES,
       CIRCUIT_SOURCE.BINANCE_PRICES,
@@ -130,6 +136,7 @@ describe("critical publication provider collection", () => {
       CIRCUIT_SOURCE.COINBASE_PRICES,
       CIRCUIT_SOURCE.CURVE_ONCHAIN,
       CIRCUIT_SOURCE.CURVE_ORACLE,
+      CIRCUIT_SOURCE.USDS_UNISWAP_V4,
       CIRCUIT_SOURCE.HIVE_MARKET,
     ]);
   });
@@ -255,7 +262,7 @@ describe("critical publication provider collection", () => {
   it("returns an inert plan when no asset qualifies for any primary source", async () => {
     const plan = await buildPrimaryPricePlan([{ id: "unlisted-test", name: "Unlisted", symbol: "ZZZZ" }], mockD1([]));
     expect(plan).toMatchObject({ candidates: [], geckoIds: [], coinbaseSymbols: [], krakenSymbols: [], shouldFetchBitstamp: false, navPriceIds: [] });
-    expect(Object.values(plan.sourceAllowed)).toEqual(Array(8).fill(false));
+    expect(Object.values(plan.sourceAllowed)).toEqual(Array(9).fill(false));
     expect(shouldAttemptFetch).not.toHaveBeenCalled();
   });
 
@@ -405,6 +412,17 @@ describe("critical publication provider collection", () => {
     vi.mocked(fetchCurveOracleEma).mockResolvedValue({ price: 0.9987, blockNumber: 123, blockTimestamp });
     const result = await collectPrimaryProviderQuotes({ db, plan });
     expect([result.quoteMaps.curveOraclePrice, result.quoteMaps.curveOracleObservedAt]).toEqual([0.9987, blockTimestamp]);
+  });
+
+  it("admits USDS UniV4 via Bitstamp USDT/USD into primary consensus", async () => {
+    vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, s) => new Set<string>([CIRCUIT_SOURCE.CG_PRICES, CIRCUIT_SOURCE.BITSTAMP_PRICES, CIRCUIT_SOURCE.USDS_UNISWAP_V4]).has(s));
+    const db = mockD1([]), now = Math.floor(Date.now() / 1000);
+    vi.mocked(fetchCoingeckoSimplePrices).mockResolvedValue({ kind: "ok", value: new Map([["usds", { price: 0.9999, observedAt: now - 20, observedAtMode: "upstream" }]]) });
+    vi.mocked(fetchBitstampPrices).mockResolvedValue({ kind: "ok", value: { prices: new Map([["USDT", 0.9993]]), observedAtBySymbol: new Map([["USDT", now - 5]]), diagnostics: [] } });
+    vi.mocked(fetchUsdsUniswapV4Price).mockResolvedValue({ kind: "ok", value: { quote: { price: 0.99982, observedAt: now - 10, blockNumber: 26_709_355, tvlUsd: 5e7, poolKey: USDS_UNISWAP_V4_POOL_KEY, upstreamKeys: USDS_UNISWAP_V4_UPSTREAM_KEYS } } });
+    const out = await fetchPrimaryPrices([{ id: "usds-sky", name: "Sky Dollar", symbol: "USDS", geckoId: "usds", pegType: "peggedUSD" }], db);
+    expect(fetchUsdsUniswapV4Price).toHaveBeenCalledWith({ price: 0.9993, observedAt: now - 5 }, undefined, undefined);
+    expect(out.results.get("usds-sky")).toMatchObject({ source: "coingecko+uniswap-v4-onchain", confidence: "high", observedAt: now - 20 });
   });
 
   it("does not fetch when required circuit admission rejects", async () => {
