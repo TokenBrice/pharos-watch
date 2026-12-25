@@ -741,6 +741,7 @@ function compileV9Asset(row: RedemptionBackstopEntry, clockSec = rd2Now, genId =
   return compileSafetyScoreV9FactSet(fixed, extension).assets[0]!;
 }
 
+// Published issuer tariffs: cost is known while capacity and settlement stay withheld.
 const KNOWN_COST_IDS = new Set(["mxnt-tether", "pyusdx-moonpay"]);
 function assertConsumerGaps(row: RedemptionBackstopEntry, clockSec = rd2Now) {
   const asset = compileV9Asset(row, clockSec);
