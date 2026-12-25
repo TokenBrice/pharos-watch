@@ -1,10 +1,27 @@
 import { isEvmAddress } from "@shared/lib/evm-address";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { MINT_BURN_CONFIG_SPECS } from "./mint-burn-contracts-data";
-export type { MintBurnBridgeDetectionConfig, MintBurnCcipBridgeDetectionConfig, MintBurnCctpBridgeDetectionConfig, MintBurnContractConfig, MintBurnEventDef, MintBurnLayerZeroOftBridgeDetectionConfig, MintBurnTier, MintBurnType } from "./mint-burn-contracts-types";
-import type {
+export type {
+  MintBurnBridgeDetection,
   MintBurnBridgeDetectionConfig,
+  MintBurnCcipBridgeDetectionConfig,
+  MintBurnCctpBridgeDetectionConfig,
   MintBurnContractConfig,
+  MintBurnEventDef,
+  MintBurnLayerZeroOftBridgeDetectionConfig,
+  MintBurnTier,
+  MintBurnType,
+  MintBurnWormholeNttBridgeDetectionConfig,
+} from "./mint-burn-contracts-types";
+export {
+  isMintBurnBridgeDetectionList,
+  normalizeMintBurnBridgeDetections,
+} from "./mint-burn-contracts-types";
+import {
+  isMintBurnBridgeDetectionList,
+  type MintBurnBridgeDetection,
+  type MintBurnBridgeDetectionConfig,
+  type MintBurnContractConfig,
 } from "./mint-burn-contracts-types";
 import {
   cctpBridgeDetection,
@@ -21,13 +38,12 @@ function bridgeAddressFields(d: MintBurnBridgeDetectionConfig): string[][] {
         [entry.tokenMessenger, entry.tokenMinter, entry.messageTransmitter])];
     case "layerzero-oft":
       return [[d.tokenAddress, d.endpointAddress, d.oappAddress, ...(d.zeroRecipientAddress ? [d.zeroRecipientAddress] : [])], d.knownBridgeContractAddresses];
+    case "wormhole-ntt":
+      return [[d.tokenAddress, d.nttManagerAddress], d.transceiverAddresses, d.knownBridgePoolAddresses];
   }
 }
 
-/**
- * Signatures are code-owned; every configurable deployment identity fails closed.
- */
-export function validateMintBurnBridgeDetection(d: MintBurnBridgeDetectionConfig): void {
+function validateSingleMintBurnBridgeDetection(d: MintBurnBridgeDetectionConfig): void {
   if (d.protocol === "ccip" && d.nativeEvents !== undefined && (!d.externalMinterAddress
     || d.nativeEvents?.mint !== "NativeMint(address,address,uint256)"
     || d.nativeEvents?.burn !== "NativeBurn(address,address,uint256)")) {
@@ -40,6 +56,9 @@ export function validateMintBurnBridgeDetection(d: MintBurnBridgeDetectionConfig
     || d.deployments.some((entry) => entry.version !== 1 && entry.version !== 2))) {
     throw new Error("mint-burn bridge config: invalid CCTP deployment version");
   }
+  if (d.protocol === "wormhole-ntt" && d.transceiverAddresses.length === 0) {
+    throw new Error("mint-burn bridge config: wormhole-ntt requires at least one transceiver address");
+  }
   for (const values of bridgeAddressFields(d)) {
     for (const v of values) {
       if (!isEvmAddress(v)) {
@@ -47,6 +66,27 @@ export function validateMintBurnBridgeDetection(d: MintBurnBridgeDetectionConfig
       }
     }
   }
+}
+
+/**
+ * Signatures are code-owned; every configurable deployment identity fails closed.
+ */
+export function validateMintBurnBridgeDetection(d: MintBurnBridgeDetection): void {
+  if (isMintBurnBridgeDetectionList(d)) {
+    if (d.length === 0) {
+      throw new Error("mint-burn bridge config: composite bridge detection cannot be empty");
+    }
+    const tokenAddresses = new Set<string>();
+    for (const entry of d) {
+      validateSingleMintBurnBridgeDetection(entry);
+      tokenAddresses.add(entry.tokenAddress.toLowerCase());
+    }
+    if (tokenAddresses.size > 1) {
+      throw new Error("mint-burn bridge config: composite bridge detections must share one tokenAddress");
+    }
+    return;
+  }
+  validateSingleMintBurnBridgeDetection(d);
 }
 
 const usycCctp = cctpBridgeDetection([], "usyc-hashnote");

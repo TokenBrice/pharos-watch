@@ -1,6 +1,22 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { encodeAbiParameters, parseAbiParameters } from "viem/utils";
 import { classifyBridgeAwareBurnRows } from "../mint-burn-bridge-classifier";
-import { MINT_BURN_CONFIGS, type MintBurnLayerZeroOftBridgeDetectionConfig } from "../mint-burn-contracts";
+import {
+  MINT_BURN_CONFIGS,
+  normalizeMintBurnBridgeDetections,
+  validateMintBurnBridgeDetection,
+  type MintBurnCcipBridgeDetectionConfig,
+  type MintBurnLayerZeroOftBridgeDetectionConfig,
+  type MintBurnWormholeNttBridgeDetectionConfig,
+} from "../mint-burn-contracts";
+import {
+  ccipBridgeDetection,
+  cctpBridgeDetection,
+  CCTP_DEPLOYMENTS_BY_CHAIN,
+  LAYERZERO_V2_ENDPOINTS_BY_CHAIN,
+  layerZeroOftBridgeDetection,
+  wormholeNttBridgeDetection,
+} from "../mint-burn-contracts-helpers";
 import { BRIDGE_TOPICS } from "../mint-burn-bridge-classifier-protocols";
 import { BRIDGE_RECEIPTS, makeBridgeRow, rebindReceipt, receiptConfig, receiptContext, receiptRows, type BridgeReceipt } from "./mint-burn-bridge-classifier.test-support";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
@@ -39,17 +55,19 @@ describe("receipt-bound bridge classification", () => {
 
   it("requires receipt evidence for every configured bridge, including unresolved mints", () => {
     for (const config of bridgeConfigs) {
-      const detection = config.bridgeDetection!;
-      expect(detection.tokenAddress.toLowerCase()).toBe(config.contractAddress.toLowerCase());
-      const pool = detection.protocol === "layerzero-oft" ? detection.knownBridgeContractAddresses[0] : detection.knownBridgePoolAddresses[0];
-      for (const direction of ["mint", "burn"] as const) {
-        const row = makeBridgeRow({ direction, counterparty: pool });
-        classifyBridgeAwareBurnRows([row], detection, new Map([[row.tx_hash, { to: pool, inputSelector: "0xc7c7f5b3", logTopics: Object.values(BRIDGE_TOPICS), logAddresses: [pool], receiptLogs: [] }]]));
-        expect(row.flow_type, config.stablecoinId).toBe("standard");
-        expect(row.bridge_review_reason, config.stablecoinId).toBe("known-bridge-pool-without-bridge-signal");
-        expect(row.burn_type).toBe("review_required");
-        classifyBridgeAwareBurnRows([row], detection, new Map([[row.tx_hash, null]]));
-        expect(row.bridge_review_reason).toBe("tx-context-unavailable");
+      const detections = normalizeMintBurnBridgeDetections(config.bridgeDetection);
+      for (const detection of detections) {
+        expect(detection.tokenAddress.toLowerCase()).toBe(config.contractAddress.toLowerCase());
+        const pool = detection.protocol === "layerzero-oft" ? detection.knownBridgeContractAddresses[0] : detection.knownBridgePoolAddresses[0];
+        for (const direction of ["mint", "burn"] as const) {
+          const row = makeBridgeRow({ direction, counterparty: pool });
+          classifyBridgeAwareBurnRows([row], detection, new Map([[row.tx_hash, { to: pool, inputSelector: "0xc7c7f5b3", logTopics: Object.values(BRIDGE_TOPICS), logAddresses: [pool], receiptLogs: [] }]]));
+          expect(row.flow_type, config.stablecoinId).toBe("standard");
+          expect(row.bridge_review_reason, config.stablecoinId).toBe("known-bridge-pool-without-bridge-signal");
+          expect(row.burn_type).toBe("review_required");
+          classifyBridgeAwareBurnRows([row], detection, new Map([[row.tx_hash, null]]));
+          expect(row.bridge_review_reason).toBe("tx-context-unavailable");
+        }
       }
     }
   });
@@ -223,5 +241,56 @@ describe("receipt-bound bridge classification", () => {
     const row = makeBridgeRow();
     classifyBridgeAwareBurnRows([row], undefined, new Map());
     expect(row.burn_type).toBe("effective_burn");
+  });
+});
+
+describe("multi-chain helpers, Wormhole NTT and composite detection", () => {
+  const [tok, mgr, xcvr, pool, rcpt] = [2, 3, 4, 5, 6].map((n) => `0x${String(n).repeat(40)}`);
+  const pad = (a: string) => `0x${a.slice(2).padStart(64, "0")}` as `0x${string}`;
+  const sendData = encodeAbiParameters(parseAbiParameters("uint16,(bytes32,bytes32,bytes,bytes)"), [30, [pad(mgr), pad(rcpt), "0x1234", "0x"]]);
+  const ntt: MintBurnWormholeNttBridgeDetectionConfig = { protocol: "wormhole-ntt", tokenAddress: tok, nttManagerAddress: mgr, transceiverAddresses: [xcvr], knownBridgePoolAddresses: [mgr] };
+  const lg = (address: string, topics: string[], data: string, logIndex: string) => ({ address, topics, data, logIndex });
+  const ctx = (receiptLogs: ReturnType<typeof lg>[]) => ({ to: mgr, inputSelector: "0x", logTopics: [], logAddresses: [], receiptLogs });
+
+  it("parameterizes helpers, classifies Wormhole NTT, and handles composite bridgeDetection[]", () => {
+    for (const c of ["ethereum", "arbitrum", "base", "optimism", "polygon", "avalanche", "unichain"]) {
+      const cfg = cctpBridgeDetection([], "usdc-circle", c);
+      expect(cfg.deployments.map((d) => d.version)).toEqual([1, 2]);
+      validateMintBurnBridgeDetection(cfg);
+    }
+    expect(["linea", "sonic", "worldchain", "ink", "xlayer", "arc", "plasma"].every((c) => CCTP_DEPLOYMENTS_BY_CHAIN[c]?.[0]?.version === 2)).toBe(true);
+    expect(() => cctpBridgeDetection([], "usdc-circle", "fantom")).toThrow(/Unreviewed/);
+    const baseCcip = ccipBridgeDetection([pool], "usdc-circle", undefined, undefined, undefined, "base");
+    validateMintBurnBridgeDetection(baseCcip);
+    expect([LAYERZERO_V2_ENDPOINTS_BY_CHAIN.base.eid, LAYERZERO_V2_ENDPOINTS_BY_CHAIN.sonic.endpointAddress, LAYERZERO_V2_ENDPOINTS_BY_CHAIN.ink.endpointAddress, layerZeroOftBridgeDetection([pool], "usdc-circle", "base").endpointId])
+      .toEqual([30184, "0x6f475642a6e85809b1c36fa62763669b1b48dd5b", "0xca29f3a6f966cb2fc0de625f8f325c0c46dbe958", 30184]);
+    expect(() => layerZeroOftBridgeDetection([pool], "usdc-circle", "fantom")).toThrow(/Unreviewed/);
+    const nttCfg = wormholeNttBridgeDetection(mgr, [xcvr], "usdc-circle", "ethereum");
+    validateMintBurnBridgeDetection(nttCfg);
+    for (const bad of [{ ...nttCfg, transceiverAddresses: [] }, [], [nttCfg, baseCcip]]) expect(() => validateMintBurnBridgeDetection(bad)).toThrow();
+    const tx = "0xntt", amt = `0x${word(500n)}`, run = (rows: ReturnType<typeof makeBridgeRow>[], det: Parameters<typeof classifyBridgeAwareBurnRows>[1], logs: ReturnType<typeof lg>[]) => classifyBridgeAwareBurnRows(rows, det, new Map([[tx, ctx(logs)]]));
+    const out = [lg(tok, [BRIDGE_TOPICS.transfer, pad(mgr), zero], amt, "0x1"), lg(xcvr, [BRIDGE_TOPICS.nttSendTransceiverMessage], sendData, "0x2"),
+      lg(mgr, [BRIDGE_TOPICS.nttTransferSent, pad(rcpt), pad(rcpt)], `0x${word(500n)}${word(0n)}${word(30n)}${word(1n)}`, "0x3")];
+    const row = makeBridgeRow({ id: `ethereum-${tx}-1`, tx_hash: tx, direction: "burn", counterparty: mgr });
+    run([row], ntt, out);
+    expect(row).toMatchObject({ flow_type: "bridge_transfer", burn_type: "bridge_burn", bridge_review_reason: null });
+    for (const mut of ["no-xcvr", "bad-xcvr", "bad-chain", "bad-amt"] as const) {
+      const logs = structuredClone(out), r = makeBridgeRow({ id: `ethereum-${tx}-1`, tx_hash: tx, direction: "burn", counterparty: mgr });
+      if (mut === "no-xcvr") logs.splice(1, 1); else if (mut === "bad-xcvr") logs[1]!.address = other;
+      else logs[2]!.data = `0x${word(mut === "bad-amt" ? 501n : 500n)}${word(0n)}${word(mut === "bad-chain" ? 99n : 30n)}${word(1n)}`;
+      run([r], ntt, logs);
+      expect(r, mut).toMatchObject({ flow_type: "standard", burn_type: "review_required" });
+    }
+    const recv = lg(xcvr, [BRIDGE_TOPICS.nttReceivedMessage], `0x${word(88n)}${word(30n)}${pad(mgr).slice(2)}${word(1n)}`, "0x1"), redeem = lg(mgr, [BRIDGE_TOPICS.nttTransferRedeemed, `0x${word(77n)}`], "0x", "0x2"), mint = lg(tok, [BRIDGE_TOPICS.transfer, zero, pad(rcpt)], amt, "0x4"), aux = lg(tok, [BRIDGE_TOPICS.mint, pad(mgr), pad(rcpt)], amt, "0x3");
+    for (const [logs, exp] of [[[recv, redeem, { ...mint, logIndex: "0x3" }], "bridge_transfer"], [[recv, redeem, aux, mint], "bridge_transfer"], [[redeem, { ...mint, logIndex: "0x3" }], "standard"], [[recv, redeem, lg(other, [zero], "0x", "0x3"), mint], "standard"]] as const) {
+      const r = makeBridgeRow({ id: `ethereum-${tx}-${Number(logs[logs.length - 1]!.logIndex)}`, tx_hash: tx, direction: "mint", counterparty: rcpt });
+      run([r], ntt, [...logs]);
+      expect(r.flow_type).toBe(exp);
+    }
+    const ccip: MintBurnCcipBridgeDetectionConfig = { protocol: "ccip", tokenAddress: tok, knownBridgePoolAddresses: [pool] };
+    const cRows = [[1, pool], [3, mgr], [6, pool], [7, other]].map(([i, cp]) => makeBridgeRow({ id: `ethereum-${tx}-${i}`, tx_hash: tx, direction: "burn", counterparty: cp as string }));
+    run(cRows, [ccip, ntt], [lg(tok, [BRIDGE_TOPICS.transfer, pad(pool), zero], amt, "0x1"), lg(pool, [BRIDGE_TOPICS.ccipBurned, pad(rcpt)], amt, "0x2"),
+      { ...out[0]!, logIndex: "0x3" }, { ...out[1]!, logIndex: "0x4" }, { ...out[2]!, logIndex: "0x5" }, lg(tok, [BRIDGE_TOPICS.transfer, pad(pool), zero], `0x${word(2n)}`, "0x6"), lg(tok, [BRIDGE_TOPICS.transfer, pad(other), zero], `0x${word(3n)}`, "0x7")]);
+    expect(cRows.map((r) => [r.flow_type, r.burn_type])).toEqual([["bridge_transfer", "bridge_burn"], ["bridge_transfer", "bridge_burn"], ["standard", "review_required"], ["standard", "effective_burn"]]);
   });
 });

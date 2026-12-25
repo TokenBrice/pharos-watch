@@ -18,6 +18,7 @@ import {
   getMintBurnConfigsForStablecoin,
   MINT_BURN_BRIDGE_VALIDATION_ERRORS,
   MINT_BURN_CONFIGS,
+  normalizeMintBurnBridgeDetections,
   validateMintBurnBridgeDetection,
 } from "../mint-burn-contracts";
 import { MINT_BURN_CONFIG_SPECS } from "../mint-burn-contracts-data";
@@ -326,20 +327,23 @@ describe("validateMintBurnBridgeDetection", () => {
 
   it("rejects malformed deployment identities, versions and route ids", () => {
     for (const config of MINT_BURN_CONFIGS.filter((entry) => entry.bridgeDetection)) {
-      const detection = config.bridgeDetection!;
-      expect(() => validateMintBurnBridgeDetection({ ...detection, tokenAddress: "0xnot-an-address" })).toThrow(/address/i);
-      if (detection.protocol === "cctp") {
-        expect(() => validateMintBurnBridgeDetection({ ...detection, deployments: [] })).toThrow(/version/i);
-        expect(() => validateMintBurnBridgeDetection({ ...detection, deployments: [{ ...detection.deployments[0], tokenMinter: "bad" }] })).toThrow(/address/i);
-      }
-      if (detection.protocol === "layerzero-oft") {
-        expect(() => validateMintBurnBridgeDetection({ ...detection, endpointId: 0 })).toThrow(/endpoint id/i);
-        expect(() => validateMintBurnBridgeDetection({ ...detection, oappAddress: "bad" })).toThrow(/address/i);
+      const detections = normalizeMintBurnBridgeDetections(config.bridgeDetection);
+      for (const detection of detections) {
+        expect(() => validateMintBurnBridgeDetection({ ...detection, tokenAddress: "0xnot-an-address" })).toThrow(/address/i);
+        if (detection.protocol === "cctp") {
+          expect(() => validateMintBurnBridgeDetection({ ...detection, deployments: [] })).toThrow(/version/i);
+          expect(() => validateMintBurnBridgeDetection({ ...detection, deployments: [{ ...detection.deployments[0], tokenMinter: "bad" }] })).toThrow(/address/i);
+        }
+        if (detection.protocol === "layerzero-oft") {
+          expect(() => validateMintBurnBridgeDetection({ ...detection, endpointId: 0 })).toThrow(/endpoint id/i);
+          expect(() => validateMintBurnBridgeDetection({ ...detection, oappAddress: "bad" })).toThrow(/address/i);
+        }
       }
     }
     const base = MINT_BURN_CONFIGS.find((config) => config.bridgeDetection)!;
-    expect(collectMintBurnBridgeValidationErrors([{ ...base, bridgeDetection: { ...base.bridgeDetection!, tokenAddress: "bad" } }]))
-      .toEqual([`${base.chain.chainId}/${base.stablecoinId}: mint-burn bridge config: invalid address "bad" for protocol ${base.bridgeDetection!.protocol}`]);
+    const baseDetection = normalizeMintBurnBridgeDetections(base.bridgeDetection)[0]!;
+    expect(collectMintBurnBridgeValidationErrors([{ ...base, bridgeDetection: { ...baseDetection, tokenAddress: "bad" } }]))
+      .toEqual([`${base.chain.chainId}/${base.stablecoinId}: mint-burn bridge config: invalid address "bad" for protocol ${baseDetection.protocol}`]);
   });
 });
 

@@ -1,5 +1,5 @@
 import type {
-  MintBurnBridgeDetectionConfig,
+  MintBurnBridgeDetection,
   MintBurnContractConfig,
   MintBurnEventDef,
 } from "../../lib/mint-burn-contracts-types";
@@ -23,7 +23,7 @@ export interface MakeMintBurnConfigOverrides {
   >;
   adapter?: MintBurnContractConfig["adapterKind"];
   events?: MintBurnEventDef[];
-  bridgeDetection?: MintBurnBridgeDetectionConfig | null;
+  bridgeDetection?: MintBurnBridgeDetection | null;
 }
 
 const DEFAULT_MINT_BURN_CHAIN: MintBurnContractConfig["chain"] = {

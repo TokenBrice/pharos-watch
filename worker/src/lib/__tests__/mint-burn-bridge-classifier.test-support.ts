@@ -1,5 +1,5 @@
 import type { MintBurnBridgeClassifiableRow, MintBurnTxContext } from "../mint-burn-bridge-classifier";
-import type { MintBurnContractConfig } from "../mint-burn-contracts";
+import { normalizeMintBurnBridgeDetections, type MintBurnContractConfig } from "../mint-burn-contracts";
 import { BRIDGE_TOPICS } from "../mint-burn-bridge-classifier-protocols";
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { decodeAbiParameters, encodeAbiParameters, encodePacked, keccak256, parseAbiParameters } from "viem/utils";
@@ -48,7 +48,9 @@ export function receiptConfig(fixture: BridgeReceipt, configs: MintBurnContractC
 
 /** Explicitly synthetic deployment substitution; never represent this as a captured receipt. */
 export function rebindReceipt(original: BridgeReceipt, source: MintBurnContractConfig, target: MintBurnContractConfig): BridgeReceipt {
-  const fixture = structuredClone(original), from = source.bridgeDetection!, to = target.bridgeDetection!;
+  const fixture = structuredClone(original);
+  const from = normalizeMintBurnBridgeDetections(source.bridgeDetection)[0]!;
+  const to = normalizeMintBurnBridgeDetections(target.bridgeDetection)[0]!;
   fixture.name = `synthetic:${target.stablecoinId}:${original.name}`;
   for (const log of fixture.logs) {
     if (log.address.toLowerCase() === source.contractAddress.toLowerCase()) log.address = target.contractAddress;
