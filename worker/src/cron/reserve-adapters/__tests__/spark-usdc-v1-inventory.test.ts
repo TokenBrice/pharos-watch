@@ -1003,6 +1003,12 @@ interface OriginAssetValues {
   idle: bigint;
 }
 
+const ORIGIN_AMO = "0x26a02ec47acc2a3442b757f45e0a82b8e993ce11";
+const ORIGIN_VAULT = "0xe75d77b1865ae93c7eaa3040b038d7aa7bc02f70";
+const ORIGIN_POOL = "0x6d18e1a7faeb1f0467a77c0d293872ab685426dc";
+const ORIGIN_GAUGE = "0x1ef8b6ea6434e722c916314caf8bf16c81caf2f9";
+const padAddr = (a: string) => `0x${a.slice(2).toLowerCase().padStart(64, "0")}`;
+
 interface OriginNetworkOptions {
   reserve?: bigint;
   idle?: bigint;
@@ -1010,6 +1016,7 @@ interface OriginNetworkOptions {
   decimals?: bigint | null;
   failed?: string;
   assets?: Record<string, OriginAssetValues>;
+  amo?: { check?: bigint; gaugeLp?: bigint; lpSupply?: bigint; poolOusd?: bigint; poolUsdc?: bigint; oToken?: string };
 }
 
 function originNetwork(options: OriginNetworkOptions = {}): AdapterNetworkSpec {
@@ -1025,18 +1032,31 @@ function originNetwork(options: OriginNetworkOptions = {}): AdapterNetworkSpec {
     reserve: options.reserve ?? 5_000_000n * 10n ** 6n,
     idle: options.idle ?? 1_250_000n * 10n ** 6n,
   };
+  const amo = options.amo;
   return {
     block: { number: BLOCK_NUMBER, timestamp: BLOCK_TIMESTAMP },
     rpc: {
-      [CHECK_BALANCE_SELECTOR]: ({ data }) => {
+      [CHECK_BALANCE_SELECTOR]: ({ contract, data }) => {
         if (options.failed && data.startsWith(options.failed)) return null;
+        if (contract === ORIGIN_AMO) return amo?.check ?? 0n;
         const asset = `0x${data.slice(-40)}`.toLowerCase();
         return assets[asset]?.reserve ?? defaultValues.reserve;
       },
       [BALANCE_OF_SELECTOR]: ({ contract, data }) => {
         if (options.failed && data.startsWith(options.failed)) return null;
+        if (contract === ORIGIN_GAUGE) return amo?.gaugeLp ?? 0n;
+        if (data.toLowerCase().endsWith(ORIGIN_AMO.slice(2))) return 0n;
         return assets[contract]?.idle ?? defaultValues.idle;
       },
+      [`${ORIGIN_AMO}:0x430bf08a`]: padAddr(ORIGIN_VAULT),
+      [`${ORIGIN_AMO}:0x1a32aad6`]: padAddr(amo?.oToken ?? OUSD),
+      [`${ORIGIN_AMO}:0x9642913c`]: padAddr(ORIGIN_USDC),
+      [`${ORIGIN_AMO}:0x218751b2`]: padAddr(ORIGIN_POOL),
+      [`${ORIGIN_AMO}:0xa6f19c84`]: padAddr(ORIGIN_GAUGE),
+      [`${ORIGIN_AMO}:0x47de4b7d`]: 0n,
+      [`${ORIGIN_AMO}:0xb60ce400`]: 1n,
+      [`${ORIGIN_POOL}:0x18160ddd`]: amo?.lpSupply ?? 1n,
+      [`${ORIGIN_POOL}:0x4903b0d1`]: ({ data }) => data.endsWith("0") ? (amo?.poolOusd ?? 0n) : (amo?.poolUsdc ?? 0n),
       [TOTAL_VALUE_SELECTOR]: ({ data }) => {
         if (options.failed && data.startsWith(options.failed)) return null;
         return options.total ?? 5_000_000n * 10n ** 18n;
@@ -1184,7 +1204,7 @@ describe("fetchOriginVaultBalancesReserves", () => {
         },
         total: 100n * 10n ** 18n,
       }),
-      { assets },
+      { assets, curveAmoStrategies: undefined },
     );
     expect(result.slices).toEqual([
       expectedSlice("origin-vault-balances:0x2222222222222222222222222222222222222222", "DAI", 60, "low"),
@@ -1192,6 +1212,21 @@ describe("fetchOriginVaultBalancesReserves", () => {
     ]);
     expect(result.metadata).toMatchObject({ totalReserveUsd: 100, assetCoverageRatio: 1, redemption: { capacityUsd: 18 } });
     expectWarnings(result, []);
+  });
+
+  it("deducts self-held Curve AMO OUSD into a selfReferential slice and fails closed on identity drift", async () => {
+    const { result } = await runOrigin(originNetwork({
+      reserve: 5_667_748_000_000n, idle: 14_000_000n, total: 5_667_748n * 10n ** 18n,
+      amo: { check: 698_020_000_000n, gaugeLp: 100n, lpSupply: 100n, poolOusd: 415_000n * 10n ** 18n, poolUsdc: 283_029_000_000n },
+    }));
+    expect(result.slices).toMatchObject([
+      { sourceKey: `origin-vault-balances:${ORIGIN_USDC.toLowerCase()}`, coinId: "usdc-circle" },
+      { sourceKey: `origin-vault-balances:self-held:${ORIGIN_AMO}`, risk: "very-high", selfReferential: true },
+    ]);
+    expect(result.slices[1]!.pct).toBeCloseTo(415_000 / 5_667_748 * 100, 3);
+    expect(result.metadata).toMatchObject({ totalReserveUsd: 5_252_748, assetCoverageRatio: 1, details: { selfReferentialValueUsd: 415_000 } });
+    expectWarnings(result, []);
+    await expect(runOrigin(originNetwork({ amo: { oToken: ORIGIN_USDC } }), undefined, false)).rejects.toThrow(/oToken mismatch/);
   });
 
 });

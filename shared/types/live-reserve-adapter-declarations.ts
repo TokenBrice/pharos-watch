@@ -1458,11 +1458,19 @@ const originVaultAssetSchema = z
   })
   .strict();
 
+const originVaultCurveAmoStrategySchema = z
+  .object({
+    strategyAddress: EvmAddressSchema,
+    assetAddress: EvmAddressSchema,
+  })
+  .strict();
+
 const originVaultBalancesParamsSchema = z
   .object({
     vaultAddress: EvmAddressSchema,
     ...OptionalEvmRpcFields,
     assets: z.array(originVaultAssetSchema).min(1),
+    curveAmoStrategies: z.array(originVaultCurveAmoStrategySchema).min(1).optional(),
   })
   .strict();
 
