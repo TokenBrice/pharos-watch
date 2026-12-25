@@ -86,7 +86,7 @@
       },
       "deployedExposure": {
         "basis": "Pot (DSR) holds the vault's DAI via vat internal accounting; sDAI totalAssets() is DAI in the Pot",
-        "reviewedAt": "2026-09-11",
+        "reviewedAt": "2026-12-25",
         "sourceUrl": "https://docs.spark.fi/"
       },
       "walletCashAccounting": {
