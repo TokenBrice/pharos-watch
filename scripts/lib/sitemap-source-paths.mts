@@ -21,6 +21,8 @@ const SOURCE_ROOTS = {
   blacklistStatus: { path: "shared/lib/blacklist-status.ts", recursive: false },
   complianceRegime: { path: "shared/lib/compliance-regime-state.ts", recursive: false },
   redemptionConfigs: { path: "shared/lib/redemption-backstop-configs", recursive: true },
+  entities: { path: "shared/data/entities", recursive: true },
+  loanCollateral: { path: "shared/data/loan-collateral-exposure", recursive: true },
 } as const;
 
 export const CASE_STUDY_DETAIL_SHARED_SOURCES = [
@@ -53,6 +55,15 @@ export const SCORING_CHANGELOG_CONTENT_SOURCES = [
 export const CHAIN_PROFILE_SOURCES = [
   `${SOURCE_ROOTS.app.path}/chains/[chain]`,
   `${SOURCE_ROOTS.app.path}/chains/static-chain-content.ts`,
+];
+export const ENTITY_HUB_SOURCES = [
+  `${SOURCE_ROOTS.app.path}/entities/[slug]`,
+  `${SOURCE_ROOTS.entities.path}/entities.json`,
+  `${SOURCE_ROOTS.entities.path}/corporate-groups.json`,
+  `${SOURCE_ROOTS.entities.path}/aliases.json`,
+  `${SOURCE_ROOTS.loanCollateral.path}/morpho-vaults.json`,
+  `${SOURCE_ROOTS.loanCollateral.path}/aave-euler-markets.json`,
+  `${SOURCE_ROOTS.loanCollateral.path}/pendle-tranches.json`,
 ];
 export const PEG_HUB_SOURCES = [
   `${SOURCE_ROOTS.app.path}/stablecoins/[peg]`,

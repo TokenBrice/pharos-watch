@@ -9,6 +9,7 @@ import {
   Info,
   Layers,
   BookOpen,
+  Building2,
   FileText,
   KeyRound,
   Lightbulb,
@@ -301,6 +302,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     label: "Risk",
     items: [
       { href: "/compliance/", label: "Compliance", icon: Landmark, description: "MiCA and GENIUS status, coin by coin", keywords: "compliance mica genius regulation regulated license authorized" },
+      { href: "/entities/", label: "Entities", icon: Building2, description: "Custodians, issuers, and shared infrastructure", keywords: "entities custodians banks issuers counterparties infrastructure ring-fencing" },
       { href: "/dependency-map/", label: "Dependency Map", icon: Network, description: "Collateral and wrapper dependency graph", keywords: "dependency map contagion collateral wrapper graph exposure" },
       { href: "/cemetery/", label: "Cemetery", icon: Skull, description: "Failed stablecoins and their lessons", keywords: "cemetery dead failed collapsed defunct graveyard" },
       { href: "/timeline/", label: "Timeline", icon: ScrollText, description: "Every depeg, freeze, and grade change", keywords: "timeline tape events history feed" },
