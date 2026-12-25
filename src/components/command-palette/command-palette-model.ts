@@ -11,7 +11,13 @@ import {
 } from "lucide-react";
 import { NAV_ITEMS } from "@/lib/nav-config";
 import type { NavItem } from "@/lib/nav-config";
-import { COMMAND_PALETTE_STABLECOINS } from "@/lib/command-palette-search-data";
+import {
+  COMMAND_PALETTE_ENTITIES,
+  COMMAND_PALETTE_STABLECOINS,
+  type CommandPaletteEntitySearchItem,
+} from "@/lib/command-palette-search-data";
+import { ENTITY_ROLE_LABELS } from "@/lib/entities/labels";
+import type { EntityRole } from "@shared/types/entities";
 import { CASE_STUDY_CLIENT_LIST } from "@/lib/case-study-client-index";
 import { BLOG_POSTS } from "@/data/blog";
 import { buildStablecoinUrl, buildYieldWorkbenchUrl } from "@shared/lib/urls";
@@ -156,6 +162,7 @@ const COMMAND_PALETTE_SECTION_ORDER: readonly CommandPaletteSection[] = [
   "Popular",
   "Stablecoins",
   "Pages",
+  "Entities",
   "Chains",
   "Peg currencies",
   "Comparisons",
@@ -247,6 +254,58 @@ export function extractStablecoinIdFromPathname(pathname: string | null | undefi
     return null;
   }
   return STABLECOIN_BY_ID.has(decoded) ? decoded : null;
+}
+
+const ENTITY_DISPLAY_NAME_WEIGHTS = { exact: 120, prefix: 90, wordPrefix: 50, contains: 20 } as const;
+const ENTITY_LEGAL_NAME_WEIGHTS = { exact: 110, prefix: 80, wordPrefix: 45, contains: 18 } as const;
+const ENTITY_ID_WEIGHTS = { exact: 100, prefix: 70, wordPrefix: 35, contains: 15 } as const;
+const ENTITY_ROLE_WEIGHTS = { exact: 40, prefix: 30, wordPrefix: 25, contains: 10 } as const;
+
+function isEntityWordBoundaryMatch(targetLower: string, queryLower: string): boolean {
+  let idx = targetLower.indexOf(queryLower);
+  while (idx !== -1) {
+    if (idx === 0 || /[\s\-_/(),.]/.test(targetLower[idx - 1]!)) return true;
+    idx = targetLower.indexOf(queryLower, idx + 1);
+  }
+  return false;
+}
+
+function scoreEntityTextField(
+  queryLower: string,
+  target: string,
+  weights: { exact: number; prefix: number; wordPrefix: number; contains: number },
+): number {
+  const targetLower = target.toLowerCase();
+  if (!queryLower || !targetLower) return 0;
+  if (targetLower === queryLower) return weights.exact;
+  if (targetLower.startsWith(queryLower)) return weights.prefix;
+  if (isEntityWordBoundaryMatch(targetLower, queryLower)) return weights.wordPrefix;
+  if (targetLower.includes(queryLower)) return weights.contains;
+  return 0;
+}
+
+function formatPaletteEntityRoleLabel(primaryRole: string): string {
+  return ENTITY_ROLE_LABELS[primaryRole as EntityRole] ?? primaryRole;
+}
+
+function formatPaletteEntityJurisdiction(jurisdiction: string): string {
+  if (jurisdiction === "multi-chain") return "Multi-chain";
+  if (jurisdiction === "unknown") return "Unknown";
+  return jurisdiction;
+}
+
+function scoreEntitySearchMatch(query: string, entity: CommandPaletteEntitySearchItem): number {
+  const q = query.toLowerCase();
+  if (!q) return 0;
+  const [id, displayName, legalName, primaryRole] = entity;
+  const roleLabel = formatPaletteEntityRoleLabel(primaryRole);
+  return Math.max(
+    scoreEntityTextField(q, displayName, ENTITY_DISPLAY_NAME_WEIGHTS),
+    scoreEntityTextField(q, legalName, ENTITY_LEGAL_NAME_WEIGHTS),
+    scoreEntityTextField(q, id, ENTITY_ID_WEIGHTS),
+    scoreEntityTextField(q, primaryRole, ENTITY_ROLE_WEIGHTS),
+    scoreEntityTextField(q, roleLabel, ENTITY_ROLE_WEIGHTS),
+  );
 }
 
 function stablecoinLifecycleLabel(status: string | undefined, frozenAt?: string): string | null {
@@ -662,6 +721,37 @@ export function buildCommandPaletteResultDescriptors({
           label: page.label,
           sublabel: page.description,
           href: page.href,
+        },
+      });
+    }
+
+    const entityMatches: Array<{ entity: CommandPaletteEntitySearchItem; score: number }> = [];
+    for (const entity of COMMAND_PALETTE_ENTITIES) {
+      const score = scoreEntitySearchMatch(searchQuery, entity);
+      if (score > 0) {
+        entityMatches.push({ entity, score });
+      }
+    }
+    entityMatches.sort((a, b) => b.score - a.score || (a.entity[0] < b.entity[0] ? -1 : a.entity[0] > b.entity[0] ? 1 : 0));
+
+    for (const { entity } of entityMatches.slice(0, SECTION_RESULT_CAP)) {
+      const [id, displayName, , primaryRole, jurisdiction] = entity;
+      const href = `/entities/${id}/`;
+      const sublabel = `${formatPaletteEntityRoleLabel(primaryRole)} · ${formatPaletteEntityJurisdiction(jurisdiction)}`;
+      items.push({
+        id: `entity-${id}`,
+        label: displayName,
+        sublabel,
+        section: "Entities",
+        kind: "entity",
+        entityMatchCount: entityMatches.length,
+        href,
+        history: {
+          id: `entity-${id}`,
+          type: "page",
+          label: displayName,
+          sublabel,
+          href,
         },
       });
     }

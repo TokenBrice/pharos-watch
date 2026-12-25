@@ -24,6 +24,7 @@ const FOOTER_NAV: ReadonlyArray<{ href: string; label: string }> = [
   { href: "/compare/", label: "Compare" },
   { href: "/upcoming/", label: "Upcoming" },
   { href: "/compliance/", label: "Compliance" },
+  { href: "/entities/", label: "Issuers & Custodians" },
   { href: "/methodology/", label: "Methodology" },
   { href: "/docs/", label: "Docs" },
   { href: "/coverage/", label: "Coverage" },

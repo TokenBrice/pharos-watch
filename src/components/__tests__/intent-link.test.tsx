@@ -78,7 +78,8 @@ describe("Footer route discovery", () => {
     expect(explore.length).toBeGreaterThanOrEqual(10);
     expect(about.length).toBeGreaterThanOrEqual(3);
     const hrefs = (links: HTMLElement[]) => links.map((link) => link.getAttribute("href"));
-    expect(hrefs(explore)).toEqual(expect.arrayContaining(["/docs/", "/digest/", "/compare/", "/upcoming/", "/compliance/", "/learn/scenarios/"]));
+    expect(hrefs(explore)).toEqual(expect.arrayContaining(["/docs/", "/digest/", "/compare/", "/upcoming/", "/compliance/", "/entities/", "/learn/scenarios/"]));
+    expect(within(exploreNav).getByRole("link", { name: "Issuers & Custodians" }).getAttribute("href")).toBe("/entities/");
     expect(hrefs(about)).toContain("/status/");
     expect(within(aboutNav).getByRole("link", { name: "About" }).getAttribute("href")).toBe("/about/");
     expect(within(aboutNav).queryByRole("link", { name: "Independent" })).toBeNull();
@@ -103,10 +104,13 @@ describe("SeeAlsoFooter cross-hub discovery", () => {
       expect(links.every((link) => link.href !== route)).toBe(true);
     }
     for (const r of [
-      "/cemetery/", "/timeline/", "/upcoming/", "/pharoswatchbot/", "/learn/mechanisms/", "/learn/case-studies/",
+      "/entities/", "/cemetery/", "/timeline/", "/upcoming/", "/pharoswatchbot/", "/learn/mechanisms/", "/learn/case-studies/",
       "/learn/scenarios/", "/methodology/", "/docs/", "/about/", "/blog/", "/changelog/", "/status/",
     ]) {
       expect(SEE_ALSO_GRAPH[r], r).toBeDefined();
+    }
+    for (const inboundRoute of ["/compliance/", "/dependency-map/", "/portfolio/"]) {
+      expect(SEE_ALSO_GRAPH[inboundRoute]?.some((link) => link.href === "/entities/"), inboundRoute).toBe(true);
     }
     expect(SEE_ALSO_GRAPH["/coverage/"]?.map((link) => link.label)).toEqual([
       "Methodology",

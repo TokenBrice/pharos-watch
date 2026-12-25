@@ -152,6 +152,11 @@ const coreDataLinks = [
     } event lookup.`,
   ] as const),
   ["Dependency Map", absolute("/dependency-map/"), "Inter-stablecoin dependency graph."],
+  [
+    "Issuers & Custodians",
+    absolute("/entities/"),
+    "Ring-fenced legal entities, banks, reserve custodians, attestors, oracles, and bridge rails behind tracked stablecoins.",
+  ],
   ["Coverage", absolute("/coverage/"), "What Pharos tracks and what it does not."],
   [
     "Compliance",

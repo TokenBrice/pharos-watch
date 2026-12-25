@@ -15,6 +15,7 @@ export type CommandPaletteSection =
   | "Popular"
   | "Stablecoins"
   | "Pages"
+  | "Entities"
   | "Chains"
   | "Peg currencies"
   | "Comparisons"
@@ -70,6 +71,8 @@ export interface CommandPaletteSectionedItem {
   section: CommandPaletteSection;
   /** Unique registry matches before the row cap and any yield shortcuts. */
   stablecoinMatchCount?: number;
+  /** Unique entity matches before the row cap. */
+  entityMatchCount?: number;
   /**
    * Set when this item's section earned the top-of-results position for the
    * current query (strong label/keyword page hit, or an exact peg-name hit).
@@ -91,6 +94,7 @@ export type CommandPaletteResultKind =
   | "stablecoin"
   | "stablecoin-yield"
   | "page"
+  | "entity"
   | "action"
   | "chain"
   | "peg"

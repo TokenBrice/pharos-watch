@@ -196,6 +196,39 @@ describe("command palette model", () => {
       .filter((item) => item.section === "Actions");
     expect(apiActions.some((item) => item.label === "Open API reference")).toBe(true);
   });
+
+  it("scores all entities before capping, ranking prefix hits ahead of mid-string matches", () => {
+    const circleEntities = buildCommandPaletteResultDescriptors({ query: "circle", history: [], isDark: false })
+      .filter((item) => item.section === "Entities");
+    expect(circleEntities).toHaveLength(5);
+    expect(circleEntities[0]?.entityMatchCount).toBeGreaterThan(5);
+    expect(circleEntities.map((item) => item.href)).toEqual(expect.arrayContaining([
+      "/entities/circle-internet-financial-llc/",
+      "/entities/circle-internet-financial-europe-sas/",
+      "/entities/circle-national-trust/",
+    ]));
+    expect(circleEntities.some((item) => item.href === "/entities/banking-circle-sa/")).toBe(false);
+
+    const bnyEntities = buildCommandPaletteResultDescriptors({ query: "bny", history: [], isDark: false })
+      .filter((item) => item.section === "Entities");
+    expect(bnyEntities.some((item) => item.href === "/entities/the-bank-of-new-york-mellon/" && item.sublabel === "Custodian · US")).toBe(true);
+    expect(bnyEntities.some((item) => item.href === "/entities/bny-mellon-trust-company-na/")).toBe(true);
+
+    const chainlinkGroups = groupCommandPaletteResults(
+      buildCommandPaletteResultDescriptors({ query: "chainlink", history: [], isDark: false }),
+    );
+    const chainlinkEntities = chainlinkGroups.find((group) => group.section === "Entities")?.items ?? [];
+    expect(chainlinkEntities[0]).toMatchObject({
+      href: "/entities/chainlink/",
+      label: "Chainlink",
+      sublabel: "Oracle network · Multi-chain",
+      kind: "entity",
+    });
+    expect(chainlinkEntities[1]).toMatchObject({
+      href: "/entities/chainlink-ccip/",
+      sublabel: "Bridge rail · Multi-chain",
+    });
+  });
 });
 
 describe("command palette action helpers", () => {

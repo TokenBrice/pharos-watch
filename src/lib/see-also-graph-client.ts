@@ -112,9 +112,9 @@ export const CLIENT_ROUTE_SEE_ALSO_GRAPH: Readonly<Record<string, ReadonlyArray<
       description: "Inspect pillar ratings across the full market.",
     },
     {
-      href: "/pharoswatchbot/",
-      label: "Alert Bot",
-      description: "Follow your book in Telegram for live risk alerts.",
+      href: "/entities/",
+      label: "Issuers & Custodians",
+      description: "Inspect legal entities, custodians, and shared rails behind each coin.",
     },
   ],
   "/cemetery/": [

@@ -651,6 +651,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     script: "scripts/build-data/generate-stablecoin-client-projections.ts",
     sourcePaths: [
       "shared/data/dead-stablecoins.json",
+      "shared/data/entities/entities.json",
       "shared/data/stablecoins/canonical-order.json",
       "shared/data/stablecoins/coins.generated.json",
       "shared/data/stablecoins/listing-decisions.json",
