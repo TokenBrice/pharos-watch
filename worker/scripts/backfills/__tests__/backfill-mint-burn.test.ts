@@ -36,7 +36,7 @@ import {
   resolveBlockTimestamps,
 } from "../../../src/lib/alchemy-logs";
 import { getMintBurnFinalizedHead } from "../../../src/lib/mint-burn-pipeline/rpc";
-import { MINT_BURN_CONFIGS } from "../../../src/lib/mint-burn-contracts";
+import { MINT_BURN_CONFIGS, normalizeMintBurnBridgeDetections } from "../../../src/lib/mint-burn-contracts";
 import { BRIDGE_RECEIPTS, receiptContext } from "../../../src/lib/__tests__/mint-burn-bridge-classifier.test-support";
 
 const TRON_USDT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
@@ -125,7 +125,7 @@ describe("handleBackfillMintBurn", () => {
   it("updates an existing destination CCTP mint using MessageReceived and matching token mint evidence", async () => {
     const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
     const ZERO_TOPIC = "0x0000000000000000000000000000000000000000000000000000000000000000";
-    const detection = MINT_BURN_CONFIGS.find((config) => config.stablecoinId === "usdc-circle" && config.chain.chainId === "ethereum")!.bridgeDetection!;
+    const detection = normalizeMintBurnBridgeDetections(MINT_BURN_CONFIGS.find((config) => config.stablecoinId === "usdc-circle" && config.chain.chainId === "ethereum")!.bridgeDetection)[0]!;
     if (detection.protocol !== "cctp") throw new Error("USDC must have CCTP detection");
     const receiveContext = receiptContext(BRIDGE_RECEIPTS.find((fixture) => fixture.name === "v2-receive")!);
     const transfer = receiveContext.receiptLogs!.find((log) => log.topics[0] === TRANSFER_TOPIC)!;

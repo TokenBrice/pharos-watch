@@ -10,11 +10,14 @@ import type { MintBurnAffectedHour, MintBurnPriceContext } from "../../lib/mint-
 import type { MintBurnScanCoverage } from "../../lib/mint-burn-pipeline/scan-coverage";
 import type { MintBurnContractConfig, MintBurnTier } from "../../lib/mint-burn-contracts";
 import { deferConfig, loadActiveConfigDeferrals, shouldDeferConfig } from "./run-state";
-import { createMintBurnConfigSummary, hasTerminalMintBurnRpcFailure, type MintBurnConfigSummary } from "./sync-config";
+import { createMintBurnConfigSummary, eventDefLabel, eventDefTopicFilters, hasTerminalMintBurnRpcFailure, type MintBurnConfigSummary, type MintBurnPrefetchedLogs } from "./sync-config";
 import { mintBurnScanRequestFloor, MINT_BURN_RETRY_BOUNDARY_REQUESTS, syncMintBurnConfigWithRetries } from "./scan-with-retry";
 import type { MintBurnChainContext } from "./chain-context";
 import { TronRpcError } from "../../lib/tron-jsonrpc";
 import type { MintBurnCoverageRepairSummary } from "./repair-coverage";
+import { fetchMintBurnLogsMultiAddress } from "../../lib/mint-burn-pipeline/rpc";
+import { createMintBurnLogIdentityValidator, MINT_BURN_TRANSFER_TOPIC } from "../../lib/mint-burn-log-identity";
+import type { AlchemyLogsFetchResult } from "../../lib/alchemy-logs";
 import {
   conservationOnlyEventDefsFor, fetchConservationBoundaries, needsMintBurnConservationBoundaries, MINT_BURN_CONSERVATION_PREPASS_MAX_MS,
   type ConservationBoundaryRequest,
@@ -23,9 +26,23 @@ import {
 const MINT_BURN_RUNTIME_BUDGET_MS = 9 * 60_000;
 export const MINT_BURN_PENDING_RUNTIME_BUDGET_MS = 6 * 60_000;
 export const MINT_BURN_REQUEST_RESERVE = 10;
+export const MINT_BURN_MULTI_ADDRESS_BATCH_SIZE = 16;
+export const MINT_BURN_PREFETCH_MAX_CALLS = 48;
 const MINT_BURN_MIN_CONFIG_WINDOW_MS = 60_000;
 const MINT_BURN_PENDING_MAX_SCAN_RANGE = 500_000;
 const MINT_BURN_EXTENDED_PENDING_TURNS_PER_RUN = 1;
+const ZERO_WORD = `0x${"0".repeat(64)}`;
+
+function isMultiAddressPrefetchEligible(config: MintBurnContractConfig): boolean {
+  return config.chain.type === "evm"
+    && config.adapterKind === "transfer-zero-address"
+    && config.events.length > 0
+    && config.events.every((eventDef) =>
+      eventDef.topicHash.toLowerCase() === MINT_BURN_TRANSFER_TOPIC
+      && eventDef.filterTopic != null
+      && (eventDef.filterTopic.index === 1 || eventDef.filterTopic.index === 2)
+      && eventDef.filterTopic.value.toLowerCase() === ZERO_WORD);
+}
 
 function configCoverageRatio(summary: MintBurnConfigSummary): number | null {
   if (summary.eventCoverage.length === 0) return null;
@@ -121,6 +138,8 @@ export async function runMintBurnConfigPhase(input: {
   affectedHours: Map<string, MintBurnAffectedHour>;
   deadlineMs?: number;
   minimumConfigWindowMs?: number;
+  /** Hard per-run cap on multi-address prefetch RPC calls (defaults to MINT_BURN_PREFETCH_MAX_CALLS). */
+  prefetchMaxCalls?: number;
 }): Promise<MintBurnRunConfigPhaseResult> {
   let rowsRead = 0;
   let rowsParsed = 0;
@@ -210,19 +229,134 @@ export async function runMintBurnConfigPhase(input: {
   // Reserve log queries for the extended roster, but treat this as a soft
   // capacity target: starving the current scan of timestamps/proof headers
   // creates attempts without progress. Complete scans win over attempt counts.
-  const reservedScanRequests = new Array<number>(configs.length + 1).fill(0);
-  if (input.lane === "extended") {
-    const coverageTarget = Math.ceil(configs.filter((config) => !isPending(config)).length / 2);
-    for (let i = coverageTarget - 1; i >= 0; i--) {
-      const config = configs[i]!;
-      const key = configKey(config);
-      const context = input.chainContexts.get(config.chain.chainId);
-      const needsScan = !deferredKeys.has(key) && context?.chainHead != null
-        && (scanRanges.get(key)?.fromBlock ?? Infinity) <= context.chainHead;
-      reservedScanRequests[i] = reservedScanRequests[i + 1]!
-        + (needsScan ? config.events.length + conservationOnlyEventDefsFor(config).length : 0);
-    }
+  // Reduced per config ONLY for actually-prefetched standard events; conservation-only
+  // sidecar events always stay charged.
+  const reservedPerConfig = new Array<number>(configs.length).fill(0);
+  const coverageTarget = input.lane === "extended"
+    ? Math.ceil(configs.filter((config) => !isPending(config)).length / 2)
+    : 0;
+  for (let i = 0; i < coverageTarget; i++) {
+    const config = configs[i]!;
+    const key = configKey(config);
+    const context = input.chainContexts.get(config.chain.chainId);
+    const needsScan = !deferredKeys.has(key) && context?.chainHead != null
+      && (scanRanges.get(key)?.fromBlock ?? Infinity) <= context.chainHead;
+    reservedPerConfig[i] = needsScan ? config.events.length + conservationOnlyEventDefsFor(config).length : 0;
   }
+  const reservedRequestsAfter = (index: number): number => {
+    let total = 0;
+    for (let j = index + 1; j < coverageTarget; j++) total += reservedPerConfig[j]!;
+    return total;
+  };
+
+  // Chunk-scoped multi-address prefetch state: holds at most one chunk (<= 16 configs)
+  // in memory at a time, releasing each config's logs immediately as it is processed.
+  const activePrefetchCache = new Map<string, MintBurnPrefetchedLogs>();
+  const prefetchAttemptedKeys = new Set<string>();
+  const prefetchCallCap = Math.max(0, Math.floor(input.prefetchMaxCalls ?? MINT_BURN_PREFETCH_MAX_CALLS));
+  let prefetchCallsUsed = 0;
+
+  const prefetchChunkAt = async (startIndex: number): Promise<void> => {
+    const anchor = configs[startIndex]!;
+    const anchorKey = configKey(anchor);
+    if (isPending(anchor) || deferredKeys.has(anchorKey) || prefetchAttemptedKeys.has(anchorKey)) return;
+    if (!isMultiAddressPrefetchEligible(anchor)) return;
+    const chainContext = input.chainContexts.get(anchor.chain.chainId);
+    if (!chainContext || chainContext.chainHead == null || chainContext.tronReader || chainContext.rpcEndpoints.length === 0) return;
+    const anchorRange = scanRanges.get(anchorKey);
+    if (!anchorRange || anchorRange.fromBlock > chainContext.chainHead || anchorRange.fromBlock > anchorRange.scanTo) return;
+
+    const reserveFloor = input.lane === "extended" ? MINT_BURN_REQUEST_RESERVE : 0;
+    const availablePrefetchCalls = () => Math.min(
+      prefetchCallCap - prefetchCallsUsed,
+      Math.max(0, input.budget.limit - input.budget.count - reserveFloor),
+    );
+    if (availablePrefetchCalls() <= 0) return;
+
+    // Collect up to MINT_BURN_MULTI_ADDRESS_BATCH_SIZE upcoming admitted configs sharing exact
+    // (chainId, fromBlock, scanTo). Stop lookahead at any pending barrier so pending turns are never starved.
+    const chunk: Array<{ index: number; config: MintBurnContractConfig; key: string; address: string }> = [];
+    const seenAddresses = new Set<string>();
+    for (let j = startIndex; j < configs.length && chunk.length < MINT_BURN_MULTI_ADDRESS_BATCH_SIZE; j++) {
+      const candidate = configs[j]!;
+      if (isPending(candidate)) break;
+      const candidateKey = configKey(candidate);
+      if (deferredKeys.has(candidateKey) || prefetchAttemptedKeys.has(candidateKey)) continue;
+      if (candidate.chain.chainId !== anchor.chain.chainId || !isMultiAddressPrefetchEligible(candidate)) continue;
+      const candidateRange = scanRanges.get(candidateKey);
+      if (!candidateRange || candidateRange.fromBlock !== anchorRange.fromBlock || candidateRange.scanTo !== anchorRange.scanTo) continue;
+      const addr = candidate.contractAddress.toLowerCase();
+      if (seenAddresses.has(addr)) continue;
+      seenAddresses.add(addr);
+      chunk.push({ index: j, config: candidate, key: candidateKey, address: addr });
+    }
+    if (chunk.length < 2) return;
+
+    for (const member of chunk) prefetchAttemptedKeys.add(member.key);
+
+    // Group unique Transfer event definitions (typically mint + burn) across the chunk.
+    const eventDefsByLabel = new Map<string, MintBurnContractConfig["events"][number]>();
+    for (const member of chunk) {
+      for (const eventDef of member.config.events) {
+        const label = eventDefLabel(eventDef);
+        if (!eventDefsByLabel.has(label)) eventDefsByLabel.set(label, eventDef);
+      }
+    }
+
+    // One validator shared across halves AND mint/burn directions of this chunk.
+    const chunkValidator = createMintBurnLogIdentityValidator();
+    const stagedByKey = new Map<string, Map<string, AlchemyLogsFetchResult>>();
+
+    for (const [label, eventDef] of eventDefsByLabel) {
+      const maxCalls = availablePrefetchCalls();
+      if (maxCalls <= 0 || budgetExhausted(input.budget) || Date.now() + minimumConfigWindowMs >= deadlineMs) break;
+      const targetMembers = chunk.filter((member) => member.config.events.some((ev) => eventDefLabel(ev) === label));
+      if (targetMembers.length < 2) continue;
+
+      const fetched = await withRpcRequestScope(
+        { kind: "operation", key: `prefetch:${anchor.chain.chainId}:${label}`, affectsRun: true },
+        () => fetchMintBurnLogsMultiAddress(
+          chainContext.rpcEndpoints,
+          targetMembers.map((member) => member.address),
+          eventDefTopicFilters(eventDef),
+          anchorRange.fromBlock,
+          anchorRange.scanTo,
+          input.budget,
+          input.signal,
+          { deadlineMs, maxCalls, endpointHeads: chainContext.endpointHeads, validator: chunkValidator },
+        ),
+        (res) => res.forkConflict === true,
+      );
+      prefetchCallsUsed += fetched.calls;
+      if (fetched.forkConflict) {
+        // Cross-half or cross-direction fork conflict: fail closed for the entire chunk.
+        stagedByKey.clear();
+        return;
+      }
+      for (const member of targetMembers) {
+        const addrResult = fetched.resultsByAddress.get(member.address);
+        if (!addrResult?.complete) continue;
+        const map = stagedByKey.get(member.key) ?? new Map<string, AlchemyLogsFetchResult>();
+        map.set(label, { ...addrResult, logs: addrResult.logs.slice() });
+        stagedByKey.set(member.key, map);
+      }
+    }
+
+    for (const member of chunk) {
+      const byEventLabel = stagedByKey.get(member.key);
+      if (!byEventLabel || byEventLabel.size === 0) continue;
+      activePrefetchCache.set(member.key, {
+        fromBlock: anchorRange.fromBlock,
+        scanTo: anchorRange.scanTo,
+        byEventLabel,
+      });
+      if (member.index < coverageTarget) {
+        const prefetchedCount = member.config.events.filter((ev) => byEventLabel.get(eventDefLabel(ev))?.complete === true).length;
+        reservedPerConfig[member.index] = Math.max(0, member.config.events.length - prefetchedCount)
+          + conservationOnlyEventDefsFor(member.config).length;
+      }
+    }
+  };
 
   let pendingPrepared = false;
   let pendingPreparationFailed = false;
@@ -270,13 +404,21 @@ export async function runMintBurnConfigPhase(input: {
         }
         configBreakdown.push(remainingSummary);
       }
+      activePrefetchCache.clear();
       break;
+    }
+
+    if (!pending) {
+      await prefetchChunkAt(i);
     }
 
     const config = configs[i]!;
     const key = configKey(config);
     const tier = configTier(config);
     const summary = createMintBurnConfigSummary(config, key, tier);
+    // Release chunk-scoped prefetched logs immediately as this config is consumed or skipped.
+    const prefetchedLogs = activePrefetchCache.get(key);
+    activePrefetchCache.delete(key);
 
     await reportCronProgress(input.reportProgress, {
       stage: "scan-config",
@@ -385,7 +527,15 @@ export async function runMintBurnConfigPhase(input: {
     }
     const scanBudgetInput = { config, fromBlock, scanTo, rpcEndpoints: chainContext.rpcEndpoints,
       endpointHeads: chainContext.endpointHeads };
-    const minimumScanRequests = mintBurnScanRequestFloor(scanBudgetInput);
+    const exactPrefetch = prefetchedLogs != null
+      && prefetchedLogs.fromBlock === fromBlock
+      && prefetchedLogs.scanTo === scanTo
+      ? prefetchedLogs
+      : undefined;
+    const prefetchedEventCount = exactPrefetch
+      ? config.events.filter((eventDef) => exactPrefetch.byEventLabel.get(eventDefLabel(eventDef))?.complete === true).length
+      : 0;
+    const minimumScanRequests = mintBurnScanRequestFloor({ ...scanBudgetInput, prefetchedEventCount });
     if (availableBudget < minimumScanRequests + boundaryReserve) {
       summary.skippedReason = tier === "extended" ? "extended-deferred-under-pressure" : "global-budget-exhausted";
       if (tier === "extended") contractsDeferredExtended++;
@@ -393,6 +543,7 @@ export async function runMintBurnConfigPhase(input: {
       finalizeSummary(tier === "critical" ? "unsatisfied" : "n/a");
       continue;
     }
+    // Never discount retryReserve: retries run on a shortened range without prefetch.
     const retryReserve = mintBurnScanRequestFloor({
       ...scanBudgetInput, scanTo: fromBlock + Math.floor((scanTo - fromBlock) / 2),
     }) + (needsMintBurnConservationBoundaries(config) ? MINT_BURN_RETRY_BOUNDARY_REQUESTS : 0);
@@ -405,7 +556,7 @@ export async function runMintBurnConfigPhase(input: {
         input.budget.limit - input.budget.count - (tier === "extended" ? MINT_BURN_REQUEST_RESERVE : 0),
         tierBudgetLimit,
         input.lane === "extended"
-          ? Math.max(minimumScanRequests + retryReserve, input.budget.limit - input.budget.count - MINT_BURN_REQUEST_RESERVE - reservedScanRequests[i + 1]!)
+          ? Math.max(minimumScanRequests + retryReserve, input.budget.limit - input.budget.count - MINT_BURN_REQUEST_RESERVE - reservedRequestsAfter(i))
           : tierBudgetLimit,
       ),
     );
@@ -447,6 +598,7 @@ export async function runMintBurnConfigPhase(input: {
         affectedHours,
         deadlineMs: configDeadlineMs,
         conservationBoundary,
+        prefetchedLogs: exactPrefetch,
       }), hasTerminalMintBurnRpcFailure);
     } catch (error) {
       rethrowIfAborted(error, input.signal);

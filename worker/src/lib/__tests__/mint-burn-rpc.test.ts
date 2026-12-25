@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildChainRpcs, type RpcEndpoint } from "../chain-registry";
 import { createBudget } from "../evm-logs";
-import { fetchMintBurnLogs, getMintBurnFinalizedHead, mintBurnRpcEndpoints, resolveMintBurnBlockTimestamps } from "../mint-burn-pipeline/rpc";
+import { fetchMintBurnLogs, fetchMintBurnLogsMultiAddress, getMintBurnFinalizedHead, hasAdmittedMintBurnRpc, mintBurnRpcEndpoints, resolveMintBurnBlockTimestamps } from "../mint-burn-pipeline/rpc";
+import { createMintBurnLogIdentityValidator } from "../mint-burn-log-identity";
+import { syncMintBurnConfigWithRetries } from "../../cron/mint-burn/scan-with-retry";
 import { fetchConservationBoundaries, getMintBurnConservationEligibility, getMintBurnConservationRuntimeEntry } from "../mint-burn-conservation";
 import { MINT_BURN_CONFIGS } from "../mint-burn-contracts";
 import { classifyBridgeBurnRows } from "../mint-burn-pipeline/classification";
@@ -799,5 +801,45 @@ describe("durable finalized mint/burn scan coverage", () => {
     await expect(commit(db, { ...proof(), ...invalid })).rejects.toThrow("Invalid mint/burn scan coverage");
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM mint_burn_sync_state").get()).toEqual({ count: 0 });
     expect(segments(sqlite)).toEqual([]);
+  });
+});
+
+describe("Dwellir-archive admission and prefetch", () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+  it("admits Dwellir chains, rejects monad/viction, honors failover spans, and validates prefetch/retry", async () => {
+    const rpcs = buildChainRpcs("alchemy-test", undefined, { dwellirApiKey: "dwellir-test" });
+    for (const c of ["gnosis", "celo", "tempo", "plasma", "mantle", "sonic", "linea", "scroll", "unichain", "worldchain", "astar", "taiko"]) {
+      expect([mintBurnRpcEndpoints(c, "alchemy-test", rpcs).map((e) => e.operator), hasAdmittedMintBurnRpc(c, "", rpcs)]).toEqual([["dwellir"], true]);
+    }
+    expect([mintBurnRpcEndpoints("sonic", "", rpcs)[0]?.maxLogResults, mintBurnRpcEndpoints("ethereum", "", rpcs)[0]?.operator]).toEqual([5_000, "dwellir"]);
+    for (const bad of ["monad", "viction", "hyperevm", "xdc", "elysium", "zksync", "flow"]) {
+      expect(() => mintBurnRpcEndpoints(bad, "alchemy-test", rpcs)).toThrow(/No admitted/);
+      expect(hasAdmittedMintBurnRpc(bad, "alchemy-test", rpcs)).toBe(false);
+    }
+    for (const [c, sp] of [["xlayer", 10_000], ["berachain", 1_000], ["ink", 1_000]] as const) {
+      const eps = mintBurnRpcEndpoints(c, "alchemy-test", rpcs);
+      expect([eps.map((e) => e.operator), eps[1]?.maxLogBlockSpan]).toEqual([["dwellir", "alchemy"], sp]);
+    }
+    const xl = mintBurnRpcEndpoints("xlayer", "alchemy-test", rpcs);
+    const f = recorder((u, call) => call.method === "eth_blockNumber" ? { result: "0x61a8" } : u === xl[0].url ? unavailable : { result: [] });
+    expect(await fetchMintBurnLogs(xl, "0xabc", [], 1, 25_000, createBudget(20))).toMatchObject({ complete: true, scannedToBlock: 25_000 });
+    expect(f.mock.calls.filter(([u]) => u === xl[1].url).map(([, o]) => JSON.parse(String(o.body)) as Call).filter((c) => c.method === "eth_getLogs").map((c) => Number(logRange(c).toBlock) - Number(logRange(c).fromBlock) + 1)).toEqual([10_000, 10_000, 5_000]);
+    recorder(() => ({ result: [] }));
+    expect(await fetchMintBurnLogs(mintBurnRpcEndpoints("astar", "", rpcs), "0xabc", [], 1, 2_048, createBudget(10))).toMatchObject({ complete: true, calls: 2 });
+    const [a, b] = [`0x${"a1".padStart(40, "0")}`, `0x${"b2".padStart(40, "0")}`], v = createMintBurnLogIdentityValidator(), h = new Map<string, number>(), eps = admitted("ethereum");
+    const mk = (address: string, blockHash: string, m: boolean, i: number): AlchemyLogEntry => ({ address, topics: [MINT_BURN_TRANSFER_TOPIC, m ? word(0) : word(1), m ? word(1) : word(0)], data: word(100), blockNumber: "0x65", blockHash, transactionHash: word(50 + i), transactionIndex: "0x0", logIndex: `0x${i}`, removed: false });
+    recorder((_u, c) => c.method === "eth_blockNumber" ? { result: "0x66" } : { result: [(c.params[0] as { topics: (string | null)[] }).topics[1] === word(0) ? mk(a, word(11), true, 0) : mk(b, word(12), false, 1)] });
+    expect((await fetchMintBurnLogsMultiAddress(eps, [a, b], [{ index: 0, value: MINT_BURN_TRANSFER_TOPIC }, { index: 1, value: word(0) }], 100, 102, createBudget(20), undefined, { endpointHeads: h, validator: v, maxCalls: 10 })).resultsByAddress.get(a)?.logs).toHaveLength(1);
+    expect(await fetchMintBurnLogsMultiAddress(eps, [a, b], [{ index: 0, value: MINT_BURN_TRANSFER_TOPIC }, { index: 2, value: word(0) }], 100, 102, createBudget(20), undefined, { endpointHeads: h, validator: v, maxCalls: 10 })).toMatchObject({ forkConflict: true, resultsByAddress: new Map() });
+    const dai = MINT_BURN_CONFIGS.find((e) => e.stablecoinId === "dai-makerdao")!, calls: Array<{ fromBlock: string; toBlock: string }> = [];
+    let failTop = true;
+    recorder((_u, c) => c.method === "eth_getLogs" ? (calls.push(logRange(c)), { result: [] }) : failTop && Number(c.params[0]) > 103 ? { result: null } : { result: { number: c.params[0], timestamp: RECENT_TIMESTAMP_HEX, hash: word(12) } });
+    const base = { db: mockD1([{ match: "cache", rows: [] }, { match: "mint_burn", rows: [] }]), config: dai, key: "dai-pf", tier: "extended" as const, fromBlock: 101, scanTo: 104, chainHead: 104, rpcEndpoints: mintBurnRpcEndpoints("ethereum", "alchemy-test"), configBudgetLimit: 25, runTimestamp: RECENT_TIMESTAMP + 60, priceContext: { priceObservations: new Map(), priceHistory: new Map() }, chainTimestampCache: new Map(), txContextCache: new Map(), affectedHours: new Map(), prefetchedLogs: { fromBlock: 101, scanTo: 104, byEventLabel: new Map(dai.events.map((e) => [`${e.signature}:${e.direction}`, { logs: [], complete: true, scannedToBlock: 104, calls: 1, maxDepth: 0 }])) } };
+    const r = await syncMintBurnConfigWithRetries(base);
+    expect([r.summary.scanAttempts, r.newLastBlock, calls.length, calls.every((x) => Number(x.toBlock) === 103)]).toEqual([2, 103, 2, true]);
+    calls.length = 0; failTop = false;
+    const c = await syncMintBurnConfigWithRetries({ ...base, chainTimestampCache: new Map() });
+    expect([c.newLastBlock, c.summary.scanAttempts, calls.length]).toEqual([104, 1, 0]);
   });
 });

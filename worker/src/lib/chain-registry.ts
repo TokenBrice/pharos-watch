@@ -32,6 +32,8 @@ export interface RpcEndpoint {
   readonly logsHistory: RpcLogsHistory;
   /** Maximum inclusive eth_getLogs block span; absence preserves caller defaults. */
   readonly maxLogBlockSpan?: number;
+  /** Maximum returned log count per eth_getLogs request before provider truncation. */
+  readonly maxLogResults?: number;
   readonly finalizedTagUnsupported?: boolean;
   /** Send JSON-RPC calls as sequential single objects, never batch arrays. */
   readonly noBatch?: boolean;
@@ -310,6 +312,7 @@ function appendDwellirEndpoints(
       logsHistory: entry.logsHistory,
       verifiedAt: entry.verifiedAt,
       maxLogBlockSpan: entry.maxLogBlockSpan,
+      ...(entry.maxLogResults != null ? { maxLogResults: entry.maxLogResults } : {}),
       ...(entry.finalizedTagUnsupported ? { finalizedTagUnsupported: true } : {}),
       routingDisabled,
     };

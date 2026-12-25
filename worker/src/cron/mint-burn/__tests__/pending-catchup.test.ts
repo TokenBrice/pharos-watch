@@ -11,7 +11,8 @@ import { mintBurnTapeEligibleSql } from "../../../lib/mint-burn-tape-claim";
 import { createMintBurnConfigSummary } from "../sync-config";
 import { mintBurnScanRequestFloor, syncMintBurnConfigWithRetries } from "../scan-with-retry";
 import { mintBurnConfigKey as configKey } from "../../../lib/mint-burn-contract-identity";
-import { runMintBurnConfigPhase } from "../run-configs";
+import { MINT_BURN_MULTI_ADDRESS_BATCH_SIZE, runMintBurnConfigPhase } from "../run-configs";
+import { transferMintBurn } from "../../../lib/mint-burn-contracts-helpers";
 import type * as ScanRetryModule from "../scan-with-retry";
 
 vi.mock("../scan-with-retry", async (importOriginal) => ({
@@ -384,5 +385,29 @@ describe("pending-admission catch-up budget", () => {
       throw stop;
     };
     await expect(runMintBurnConfigPhase(args)).rejects.toBe(stop);
+  });
+
+  it("chunks <=16 prefetch calls, honors prefetchMaxCalls, and discounts attempt-0 floor", async () => {
+    const cfgs = Array.from({ length: 18 }, (_, i) => makeMintBurnConfig({ chain: { chainId: "ethereum" }, events: transferMintBurn(),
+      asset: { stablecoinId: `c-${i}`, startBlock: 1, contractAddress: `0x${(i + 1).toString(16).padStart(40, "0")}`, tier: "extended" } }));
+    const sizes: number[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (_u, o: RequestInit) => {
+      const b = JSON.parse(String(o.body)) as { id: number; method: string; params: [{ address: string | string[] }] };
+      if (b.method === "eth_getLogs") sizes.push(Array.isArray(b.params[0].address) ? b.params[0].address.length : 1);
+      return new Response(JSON.stringify({ jsonrpc: "2.0", id: b.id, result: b.method === "eth_getLogs" ? [] : "0x1000" }));
+    }));
+    const ep = { url: "https://e.test", operator: "alchemy" as const, keyed: true, position: "registry" as const, stateHistory: "archive" as const, logsHistory: "full" as const };
+    const run = (prefetchMaxCalls: number) => runMintBurnConfigPhase({ ...input(), configs: cfgs, pendingAdmissionKeys: new Set(),
+      lane: "extended", budget: { count: 0, limit: 200 }, prefetchMaxCalls,
+      chainContexts: new Map([["ethereum", { chainHead: 100, rpcEndpoints: [ep], endpointHeads: new Map([[ep.url, 100]]), chainTimestampCache: new Map(), txContextCache: new Map() }]]) });
+    expect((await run(4)).contractsProcessed).toBe(18);
+    expect([sizes, vi.mocked(syncMintBurnConfigWithRetries).mock.calls.every(([s]) => s.prefetchedLogs?.byEventLabel.size === 2),
+      mintBurnScanRequestFloor({ config: cfgs[0]!, fromBlock: 1, scanTo: 100, rpcEndpoints: [ep] }),
+      mintBurnScanRequestFloor({ config: cfgs[0]!, fromBlock: 1, scanTo: 100, rpcEndpoints: [ep], prefetchedEventCount: 2 })])
+      .toEqual([[MINT_BURN_MULTI_ADDRESS_BATCH_SIZE, MINT_BURN_MULTI_ADDRESS_BATCH_SIZE, 2, 2], true, 4, 2]);
+    sizes.length = 0; vi.mocked(syncMintBurnConfigWithRetries).mockClear();
+    await run(2);
+    expect([sizes, vi.mocked(syncMintBurnConfigWithRetries).mock.calls.slice(16).every(([s]) => s.prefetchedLogs == null)])
+      .toEqual([[MINT_BURN_MULTI_ADDRESS_BATCH_SIZE, MINT_BURN_MULTI_ADDRESS_BATCH_SIZE], true]);
   });
 });
