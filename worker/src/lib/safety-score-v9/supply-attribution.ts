@@ -10,8 +10,10 @@ import { deploymentSupplyCensusMaxAgeSec } from "@shared/types/safety-score-v9-d
 import type { SafetyScoreV9CompilerInput } from "./native-input";
 import { XAUT_ASSET_ID, XAUT_SUPPLY_ATTRIBUTION_CARRY_FORWARD_MAX_AGE_SEC, XAUT_SUPPLY_ATTRIBUTION_MAX_AGE_SEC } from "./xaut-supply-attribution-contract";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
+import { isKinesisWrapperSupplyId } from "@shared/lib/supply-perimeter-changes";
 import type { SupplyAttributionJournalV1 } from "@shared/lib/safety-score-v9-supply-attribution-journal";
 import { SUPPLY_ATTRIBUTION_JOURNAL_FIXED_INPUT_MAX_ASSETS } from "@shared/lib/safety-score-v9-supply-attribution-journal";
+import { CURATED_NATIVE_SINGLE_ROUTE_SUPPLY_ATTRIBUTION } from "./curated-single-route-supply";
 import { CENTRIFUGE_BURN_MINT_ASSET_IDS, REVIEWED_ECONOMIC_SUPPLY_PLANS, REVIEWED_SUPPLY_ATTRIBUTION_ENVELOPE, economicSplitClockStatus, hasCompleteEligibleProviderSupply, unreconciledProviderDestination } from "./supply-attribution-contract";
 import type { SafetyScoreV9SupplyAttributionInput } from "./supply-attribution-source-contract";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -84,12 +86,19 @@ function withUnlocatedSupply(fixedInput: Readonly<SafetyScoreV9CompilerInput>, a
   if (SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_ASSET_IDS.includes(assetId)) return rows;
   const meta = ACTIVE_META_BY_ID.get(assetId);
   const supply = fixedInput.aggregateCirculatingById?.[assetId];
-  // With no row at all, only a multi-chain coin that is listed or read chain by chain owes them.
-  if (Object.keys(rows).length === 0 && ((meta?.contracts?.length ?? 0) <= 1 ||
-    REVIEWED_SUPPLY_ATTRIBUTION_ENVELOPE.independentLiabilityAssetIds.includes(assetId) || (supply?.observedAtSec !== null && (selectCuratedAggregateOnchainSupplyProbeContracts(meta!)?.length ?? 0) <= 1))) return rows;
-  const policy = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;
   const aggregate = getCirculatingRawOrNull(supply);
-  if (aggregate === null) return rows;
+  if (!aggregate) return rows;
+  if (Object.keys(rows).length === 0) {
+    const [contract, ...others] = meta?.contracts ?? [];
+    // The Kinesis total can still cover the native chains, which are not in the registry.
+    if (!contract || CURATED_NATIVE_SINGLE_ROUTE_SUPPLY_ATTRIBUTION[assetId] || isKinesisWrapperSupplyId(assetId) ||
+      REVIEWED_SUPPLY_ATTRIBUTION_ENVELOPE.independentLiabilityAssetIds.includes(assetId)) return rows;
+    // The one contract of a coin holds its whole supply, also without a row that says so.
+    if (others.length === 0) return { [contract.chain]: { current: aggregate } };
+    // Only a multi-chain coin that DefiLlama lists or that we read chain by chain owes its rows.
+    if (!meta?.llamaId && supply?.observedAtSec !== null && (selectCuratedAggregateOnchainSupplyProbeContracts(meta!)?.length ?? 0) <= 1) return rows;
+  }
+  const policy = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;
   const unlocated = aggregate - Object.values(rows).reduce((sum, row) => sum + row.current, 0);
   return unlocated > Math.max(policy.conservationAbsoluteToleranceUsd, aggregate * policy.conservationRelativeTolerance)
     // A chain of the coin whose row is lost stays known, with nothing measured on it.

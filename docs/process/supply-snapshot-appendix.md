@@ -59,9 +59,9 @@ Pricing v7.67 completes 16 rosters; plan comments hold the pins and the changelo
 
 All these preferences used asset-scoped `SUPPLY_PERIMETER_CHANGES` cutovers so clocked native counts populate `supply_history` and DEWS supply velocity without FX deflation.
 
-sUSDai and MYRC are owner-approved native-stock preferences in `REVIEWED_ONCHAIN_SUPPLY_PLANS[].preferMcap`; their complete-roster reads, ratios and pins (alongside delisted assets from the same pass) are preserved in the [2026-10-28 reconciliation record](https://github.com/TokenBrice/pharos-watch/blob/6982c122e5e4bf9648cfc8d7dfb207f1aafa7d3f/docs/supply-snapshot.md#native-stock-preference-reconciliation--2026-10-28). These preferences affect current totals and subsequent daily snapshots, never previous observations.
+sUSDai and MYRC are owner-approved native-stock preferences in `REVIEWED_ONCHAIN_SUPPLY_PLANS[].preferMcap`; their complete-roster reads, ratios and pins are preserved in the [2026-10-28 reconciliation record](https://github.com/TokenBrice/pharos-watch/blob/6982c122e5e4bf9648cfc8d7dfb207f1aafa7d3f/docs/supply-snapshot.md#native-stock-preference-reconciliation--2026-10-28). These preferences affect current totals and subsequent daily snapshots, never previous observations.
 
-`usdfr-forest-road` retains normal CoinGecko-cap precedence; its dated disposition (alongside delisted assets from the same pass) is preserved in the [2026-11-04 disposition record](https://github.com/TokenBrice/pharos-watch/blob/6982c122e5e4bf9648cfc8d7dfb207f1aafa7d3f/docs/supply-snapshot.md#partition-divergence-dispositions--2026-11-04), deferred to [#1681](https://github.com/TokenBrice/pharos-watch/issues/1681) by the [#1682 owner decision](https://github.com/TokenBrice/pharos-watch/issues/1682#issuecomment-6469375968). These are evidence dispositions, not new preferences, permanent partition exclusions, inventory subtractions or historical restatements; existing absent-cap fallbacks and ratio-gated partition admission are unchanged. Do not add usdfr-forest-road vault shares or controller accrued liabilities to physical stock; vault custody remains within that stock.
+`usdfr-forest-road` retains normal CoinGecko-cap precedence; its dated disposition is preserved in the [2026-11-04 disposition record](https://github.com/TokenBrice/pharos-watch/blob/6982c122e5e4bf9648cfc8d7dfb207f1aafa7d3f/docs/supply-snapshot.md#partition-divergence-dispositions--2026-11-04), deferred to [#1681](https://github.com/TokenBrice/pharos-watch/issues/1681) by the [#1682 owner decision](https://github.com/TokenBrice/pharos-watch/issues/1682#issuecomment-6469375968). These are evidence dispositions; existing absent-cap fallbacks and ratio-gated partition admission are unchanged. Do not add usdfr-forest-road vault shares or controller accrued liabilities to physical stock; vault custody remains within that stock.
 
 GLDY, savUSD, spUSDC, spUSDT and svZCHF, reviewed 2026-12-24 ([#2807](https://github.com/TokenBrice/pharos-watch/issues/2807), [#2813](https://github.com/TokenBrice/pharos-watch/issues/2813)). Read between 10:16 and 10:37 UTC; plan comments hold the pins. Two RPC operators agreed on every read except Arbitrum and the Avalanche pool balance, which had one.
 
@@ -86,7 +86,7 @@ Nine coins take the full chain count under owner ruling DEC-20261224-1 ([#2813](
 | `thbill-theo` | $117.4M | $45.0M | 42,678,179.60 on Ethereum, which holds the tokens bridged to four chains. |
 | `onyc-onre` | $254.5M | $261.5M | 222,410,362.03 on Solana and Ethereum, two separate issues. |
 
-Nine coins leave out issuer or protocol stock (same ruling; DEC-20261224-3 for GGBR and IDRX's retired mint, DEC-20261224-4 for MYRC; read 2026-12-24).
+Eleven coins leave out issuer or protocol stock (same ruling; DEC-20261224-3 for GGBR and IDRX's retired mint, DEC-20261224-4 for MYRC, DEC-20261225-1 for AUSD's unread chains, DEC-20261225-2 for MAI; read 2026-12-24 and 25).
 
 | Coin | Before | After | Left out, and what stays |
 | --- | ---: | ---: | --- |
@@ -99,6 +99,8 @@ Nine coins leave out issuer or protocol stock (same ruling; DEC-20261224-3 for G
 | `idrx-idrx` | $1.00M | $1.11M | The issuer's minter Safe on six chains (13.63 billion). 20,563,863,278 stay, 77,853,244.27 of them on the retired Solana mint that IDRX still redeems. |
 | `myrc-blox` | $1.52M | $0.54M | 4,098,013.95 in one wallet, by ruling. 2,267,284.24 stay. |
 | `msusd-metronome` | $37.4M | $17.6M | 23,757,675.31: Metronome's own vault (18,167,383.68), the unlent part of its Morpho vault (5,162,101.00), a second strategy and its Safes. Borrowed msUSD and pool positions stay. |
+| `ausd-agora` | $108.1M | $92.1M | 15,870,636.55 that Agora holds back. One unnamed wallet with 5,933,927.55 stays. Not read: 162,633 (0.2%) on Sui, Injective and CORE. |
+| `mai-qidao` | $11.8M | $7.76M | 395,801,795 on 12 chains: 190.4M burned or in the MAI contracts, the rest QiDao's. 7,782,558 stay. Not read: 965,308 on Fantom, Moonbeam and Polygon zkEVM (stopped, or no bridge) and 10,860 on three unlisted chains. |
 
 USDQ follows [DefiLlama](#defillama-perimeter-reviews).
 
@@ -122,9 +124,9 @@ OUSG was delisted on 2026-11-24 under listing policy 2.0. Its 2026-11-04 review 
 
 **Reviewed supplemental perimeters — 2026-11-04 (D11/D12).** [Tori's official deployment list](https://docs.tori.finance/resources/contracts) identifies Ethereum strUSD pool `0x63aaefd6e9f8a306ad6ad60f18f882ee7da866b9` and lockbox `0xc1a9e4bbb58573b8971c9b3c24e17f9851268f86`. At Ethereum block **26340425**, `getToken()` on both returned the catalog strUSD token and `getLockBox()` returned that lockbox. The old `0xb12e0794fb2191672ba7a1811edc9713c8c2c38b` held zero. Canonical stock was **62,733,239.73 shares**; corrected custody was **13,356,744.19**. Monad block **119286013** and Pharos block **22082810** read **12,450,442.02** and **906,202.08** shares. Free Ethereum stock plus these representations plus **100.10** unattributed custody conserves the canonical total. This corrects custody identity without adding represented stock to total supply.
 
-[Yieldpoint's UTY contracts](https://docs.yieldpoint.io/protocol/architecture/contracts.md) and [cross-chain flows](https://docs.yieldpoint.io/protocol/architecture/flows.md) identify Base as the canonical vault, with Avalanche/Katana OFT representations. At blocks **53496767 / 99389301 / 47040074**, respectively, the catalog token returned `Unity` / `UTY` / 18 decimals and **12,986,903.96 / 2,265,992.785601 / 1,199,921** shares. Base adapter `0xc6fe7c5010621ab3ca5f4c018fad632f78b4d3f1` returned the catalog token, required approval, and held **3,465,913.785601** shares, exactly matching remote stock; reciprocal peers matched. The aggregate conserves Base total, reallocates escrow to the spokes and leaves unmatched custody unattributed. Escrow checks compare raw token stock, so exactly conserved escrow is admitted. Successfully observed empty spokes are allowed; unreadable spokes or custody withhold the whole fallback.
+[Yieldpoint's UTY contracts](https://docs.yieldpoint.io/protocol/architecture/contracts.md) and [cross-chain flows](https://docs.yieldpoint.io/protocol/architecture/flows.md) identify Base as the canonical vault, with Avalanche/Katana OFT representations. At blocks **53496767 / 99389301 / 47040074**, respectively, the catalog token returned `Unity` / `UTY` / 18 decimals and **12,986,903.96 / 2,265,992.785601 / 1,199,921** shares. Base adapter `0xc6fe7c5010621ab3ca5f4c018fad632f78b4d3f1` returned the catalog token, required approval, and held **3,465,913.785601** shares, exactly matching remote stock; reciprocal peers matched. The aggregate conserves Base total, reallocates escrow to the spokes and leaves unmatched custody unattributed. Escrow checks compare raw token stock, so exactly conserved escrow is admitted.
 
-[Brale's MXNe deployment list](https://brale.xyz/stablecoins/MXNe) identifies the existing Base, Solana and Stellar identities; its [cross-chain swap workflow](https://docs.brale.xyz/guides/stablecoin-to-stablecoin-swap) burns source tokens and mints destination tokens. These independent native registers add without an escrow subtraction. Base block **53496771** returned `Real MXN` / `MXNe`, six decimals and **102,072.383683** units. Finalized Solana slot **465244080** mint bytes returned nine decimals and **8,683,927.462493547** units; Stellar's classic asset response at ledger **65299370** returned seven-decimal **146.0000000** units, totaling **8,786,145.846176547 MXNe**. Every register may return an observed zero, but any unreadable required register withholds the aggregate. MXNe units use the existing admitted USD price/FX valuation. Both assets kept normal fresh CoinGecko-cap precedence and the existing price, partition-ratio and carry gates; the later [native-stock decision](#native-stock-preferences) ended that precedence for MXNe.
+[Brale's MXNe deployment list](https://brale.xyz/stablecoins/MXNe) identifies the existing Base, Solana and Stellar identities; its [cross-chain swap workflow](https://docs.brale.xyz/guides/stablecoin-to-stablecoin-swap) burns source tokens and mints destination tokens. These independent native registers add without an escrow subtraction. Base block **53496771** returned `Real MXN` / `MXNe`, six decimals and **102,072.383683** units. Finalized Solana slot **465244080** mint bytes returned nine decimals and **8,683,927.462493547** units; Stellar's classic asset response at ledger **65299370** returned seven-decimal **146.0000000** units, totaling **8,786,145.846176547 MXNe**. MXNe units use the existing admitted USD price/FX valuation. Both assets kept normal fresh CoinGecko-cap precedence and the existing price, partition-ratio and carry gates; the later [native-stock decision](#native-stock-preferences) ended that precedence for MXNe.
 
 ## Coins that had no supply reader
 
@@ -136,10 +138,9 @@ Reviewed 2026-12-24 ([#2813](https://github.com/TokenBrice/pharos-watch/issues/2
 | `kgst-kyrgyz-som` | $8.62M | $9.31M | 764,362,948 on BNB Chain, without the 1,998 the issuer's Safe holds, and 61,460,952 on Tron, issued apart. |
 | `usdrf-realfi` | $5.08M | $6.61M | 5,056,588.95 on Cardano and 1,503,922.72 on Ethereum, issued apart. |
 | `xaum-matrixdock` | $63.4M | $64.8M | 17,711.32 on eight chains. [Matrixdock's page](https://www.matrixdock.com/xaum) shows 17,713.54, with 2.22 in its operator wallet. |
+| `xdai-gnosis` | $32.3M | $38.7M | The native coin: 38,735,266.09 minted less burned by [Gnosis Chain's bridge](https://docs.gnosischain.com/about/tokens/xdai). WXDAI wraps 32,311,183.72 of it. |
 
 Still counted for XMD, because nothing public shows it is Metallicus's own: 32,410 in two accounts that users pay into and are paid from, and 300,244 in twelve accounts named `metallicus…`, a name anyone can take.
-
-xDAI has a reader for the native coin (bridge mints less bridge burns). Its plan is off: every stored day follows wrapped WXDAI and must be repaired before the live figure changes.
 
 ## Provider perimeters
 
@@ -147,7 +148,7 @@ xDAI has a reader for the native coin (bridge mints less bridge burns). Its plan
 
 Release B (2026-09-28) activated [nullable chain observations](../supply-snapshot.md#chain-observation-absence) in `/api/stablecoins`.
 
-HBD history before the 2026-10-29 adoption (Pricing 6.61) retains CoinGecko's total-supply basis and is intentionally not rebased: no reconciled day-end treasury source is available. The chart step records the perimeter change, not redemptions; rebase only if such a source becomes available ([#1742](https://github.com/TokenBrice/pharos-watch/issues/1742)).
+HBD history before the 2026-10-29 adoption (Pricing 6.61) retains CoinGecko's total-supply basis and is intentionally not rebased: no reconciled day-end treasury source is available. The chart step records the perimeter change, not redemptions; rebase only if such a source becomes available ([#1742](https://github.com/TokenBrice/pharos-watch/issues/1742)). Days from 2026-11-19 to 2026-12-25 mix quotes, $0.73 on December 8-14 and $1 after it.
 
 Chart overlays retain reviewed post-cutover listing-class exits in `CORE_AGGREGATE_V2_POST_CUTOVER_EXIT_DATES` (`usdcx-movement` leaves at `2026-11-27` UTC so published `2026-11-25` and `2026-11-26` history is not restated).
 

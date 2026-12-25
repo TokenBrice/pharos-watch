@@ -2,7 +2,9 @@ import { projectMentoMarketPhase } from "../redemption-backstop-capacity/mento-p
 import { ACTIVE_META_BY_ID, ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import { isScoredPegEvent } from "@shared/lib/peg-utils";
-import { computePremiumWeightedPegScore, getPegIncidentCoverage } from "@shared/lib/peg-score";
+import {
+  PEG_SCORE_LOOKBACK_SEC, coinTrackingStart, computeKeptPenaltyPegScore, computePremiumWeightedPegScore, getPegIncidentCoverage, lastPricedAtSec,
+} from "@shared/lib/peg-score";
 import { getReferenceMarket } from "@shared/lib/reference-market-hours";
 import { parseDirectMetalReferences } from "./reference-evidence";
 import {
@@ -15,12 +17,15 @@ import { chainSplitRowsSha256, type ChainSplitProvenance } from "./supply-attrib
 import { readNativeChainPartition } from "../pegged-asset";
 import { ChainPartitionProvenanceSchema, type StablecoinData } from "@shared/types/supply";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
-import type { PegSummaryCoin } from "@shared/types/peg";
+import type { DepegEvent, PegSummaryCoin } from "@shared/types/peg";
 import { PROTOCOL_REDEEM_SOURCE } from "../authoritative-price-sources/helpers";
 import { summarizeCollateralDriftFromLiveReserveMap } from "../collateral-drift";
 import type { StablecoinsCacheLoadResult } from "../stablecoins-cache";
 import { derivePegAnalyticsSnapshot } from "../peg-analytics";
+import { EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL, rowToPublicDepegEvent } from "../depeg-event-projection";
+import type { DepegRow } from "../depeg-helpers";
 import { getCaches } from "../db-cache";
+import { getPriceCache } from "../price-cache";
 import { getFxRatesMetaKey, hydrateFxRateState } from "../fx-rate-state";
 import { parseJson } from "../json-parse";
 import {
@@ -131,6 +136,14 @@ export function captureChainSplitProvenance(
     };
   }
   return { chainSplitProvenanceById, rejectedAssetIds: rejectedAssetIds.sort(compareCodeUnits) };
+}
+
+/** The depegs of the named coins that ended after `fromSec`, but too long ago for today's peg analytics. */
+async function loadAgedOutDepegEvents(db: D1Database, stablecoinIds: readonly string[], fromSec: number, clockSec: number): Promise<DepegEvent[]> {
+  const { results } = await db.prepare(`SELECT /* pharos:safety-score-v9:aged-out-depeg-events */ * FROM depeg_events_with_provenance
+     WHERE stablecoin_id IN (SELECT value FROM json_each(?)) AND ended_at > ? AND ended_at <= ? AND ${EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL}`)
+    .bind(JSON.stringify(stablecoinIds), fromSec, clockSec - PEG_SCORE_LOOKBACK_SEC).all<DepegRow>();
+  return results.map((row) => rowToPublicDepegEvent(row, new Map()));
 }
 
 /** Freeze actual failed attempts; a configured/missing row alone is not a failure proof. */
@@ -686,6 +699,15 @@ export async function buildNativeSafetyScoreV9Capture(
   // asserts the same equality), and `clockSec` is the peg-analytics clock.
   const pegPremiumWeight = V9_CANDIDATE_POLICY_V1.policy.semantic.formula.pegPremiumWeight;
   const directionalPegScoreById: Record<string, number | null> = {};
+  // The price cache keeps the last dated, replay-safe price of a coin that has none now. An undated list price is not in it.
+  const unpricedIds = Object.entries(pegDataById).flatMap(([id, row]) => row.currentPriceUnavailable === true && row.eventCount > 0 ? [id] : []);
+  const lastPriceById = unpricedIds.length > 0 ? await getPriceCache(db) : null;
+  const lastPricedSecById = new Map(unpricedIds.map((id) => {
+    const lastPrice = lastPriceById?.get(id);
+    return [id, lastPricedAtSec(pegAnalytics.eventsByCoin?.get(id) ?? [], clockSec, lastPrice?.observedAt ?? lastPrice?.updatedAt ?? 0)];
+  }));
+  const agedOutEvents = unpricedIds.length > 0
+    ? await loadAgedOutDepegEvents(db, unpricedIds, Math.min(...lastPricedSecById.values()) - PEG_SCORE_LOOKBACK_SEC, clockSec) : [];
   for (const [stablecoinId, pegRow] of Object.entries(pegDataById)) {
     const events = pegAnalytics.eventsByCoin?.get(stablecoinId) ?? [];
     const trackingStartSec = pegRow.historyCoverage?.startedAt ?? null;
@@ -702,6 +724,17 @@ export async function buildNativeSafetyScoreV9Capture(
     directionalPegScoreById[stablecoinId] = computePremiumWeightedPegScore(
       events, trackingStartSec, clockSec, pegPremiumWeight, pegCurrency,
     );
+    const lastPricedSec = lastPricedSecById.get(stablecoinId);
+    let lastPriced: Parameters<typeof computeKeptPenaltyPegScore>[5];
+    if (lastPricedSec !== undefined) {
+      const windowStartSec = lastPricedSec - PEG_SCORE_LOOKBACK_SEC;
+      const windowEvents = [...events, ...agedOutEvents.filter((event) => event.stablecoinId === stablecoinId && event.endedAt! > windowStartSec)];
+      const anchor = pegAnalytics.trackingAnchorById?.get(stablecoinId);
+      lastPriced = { sec: lastPricedSec, events: windowEvents,
+        trackingStartSec: anchor === undefined ? trackingStartSec : coinTrackingStart(windowEvents, windowStartSec, anchor) };
+    }
+    const keptPenalty = computeKeptPenaltyPegScore(events, trackingStartSec, clockSec, pegPremiumWeight, pegCurrency, lastPriced);
+    if (keptPenalty) pegEvidenceById[stablecoinId] = { ...pegEvidenceById[stablecoinId], keptPenalty };
   }
   const safetyScoreV9DirectionalPeg = {
     premiumWeight: pegPremiumWeight,

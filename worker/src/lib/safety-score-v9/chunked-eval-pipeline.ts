@@ -392,6 +392,7 @@ const parseChunkSummaryPayload = (expectedChunkIndex: number) => (v: unknown) =>
         "internalLenderBackingScores",
         "internalVerifiedEmptyExitState",
         "internalExitRoutes",
+        "weakExitState",
         "dexObservedAtSec",
         "foreignCauseGaps",
         "projectionFailures",

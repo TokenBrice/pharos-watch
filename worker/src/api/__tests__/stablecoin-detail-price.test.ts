@@ -355,13 +355,15 @@ describe("missing detail price enrichment", () => {
     });
 
     it("withholds reviewed native supply despite provider history", async () => {
+      const expectNoSupply = (s: ReturnType<typeof proj>) =>
+        expect({ circ: s.circulating, clock: s.supplyObservedAt, native: s.nativeSupply.current }).toEqual({ circ: {}, clock: null, native: null });
       const expectUnavailable = (body: Record<string, unknown>, id: string) => {
         expect({ usd: body.currentCirculatingUSD, native: body.currentCirculatingNative }).toEqual({ usd: {}, native: null });
-        const s = proj(body, id);
-        expect({ circ: s.circulating, clock: s.supplyObservedAt, native: s.nativeSupply.current }).toEqual({ circ: {}, clock: null, native: null });
+        expectNoSupply(proj(body, id));
       };
       const xautTokens = [{ date: NOW - 3600, totalCirculating: { peggedGOLD: 811_000 }, totalCirculatingUSD: { peggedGOLD: 2_823_700_000 } }];
       expectUnavailable(await ovJson(makeDb({ id: "xaut-tether", pegType: "peggedGOLD", circulating: {}, supplySource: "onchain-supply-withheld", price: 3_500 }), "xaut-tether", resOf({ tokens: xautTokens })), "xaut-tether");
+      expectUnavailable(await ovJson(makeDb({ id: "hbd-hive", supplySource: "onchain-supply-withheld", price: null }), "hbd-hive"), "hbd-hive");
       const hist = JSON.stringify({ tokens: [{ date: NOW - 3600, totalCirculating: { peggedUSD: 1_234_567 }, totalCirculatingUSD: { peggedUSD: 1_234_567 } }] });
       // 2026-12-23 publications.
       const leg = (chainId: string, current: number) => ({ chainId, current, circulatingPrevMonth: null });
@@ -400,14 +402,10 @@ describe("missing detail price enrichment", () => {
         { ...dBase, currentSupplyValuationPriceUsd: undefined },
         { ...dBase, currentCirculatingUSD: { peggedMXN: 700 } },
         { ...dBase, currentSupplyObservedAt: NOW + 60 },
-      ]) {
-        const s = proj(badDirect, "jltxx-jpmorgan");
-        expect({ circ: s.circulating, clock: s.supplyObservedAt, native: s.nativeSupply.current }).toEqual({ circ: {}, clock: null, native: null });
-      }
+      ]) expectNoSupply(proj(badDirect, "jltxx-jpmorgan"));
       for (const id of ["jltxx-jpmorgan", "wtgxx-wisdomtree", "tbill-openeden", "cetes-etherfuse"]) {
         expectUnavailable(await ovJson(makeDb({ id: "usdt-tether", circulating: { peggedUSD: 100 } }), id, makeResponse(hist)), id);
-        const direct = proj(JSON.parse(hist), id);
-        expect({ circ: direct.circulating, clock: direct.supplyObservedAt, native: direct.nativeSupply.current }).toEqual({ circ: {}, clock: null, native: null });
+        expectNoSupply(proj(JSON.parse(hist), id));
       }
       for (const [id, row] of [
         ["tbill-openeden", { ...validTbill, supplySource: "onchain-total-supply" }],

@@ -102,6 +102,19 @@ export function activePegPeakBps(event: PegScoreEvent, now: number, market: Refe
   return event.peakDeviationBps;
 }
 
+/**
+ * Peak that still carried the active penalty at an open depeg's last trusted price, when that price was off peg.
+ * A coin back at par at its last trusted price has no penalty to keep.
+ */
+export function lastTrustedPegPeakBps(event: PegScoreEvent, now: number, market: ReferenceMarket | null): number | null {
+  const coverage = event.priceCoverage;
+  const lastTrusted = coverage?.lastTrustedObservationAt;
+  if (lastTrusted == null || lastTrusted > now || !coverage!.intervals.some(([, end]) => end === lastTrusted)) return null;
+  return activePegPeakBps(
+    { ...event, priceCoverage: { ...coverage!, gapStartedAt: null, lastObservationKind: "trusted-off-peg" } }, lastTrusted, market,
+  );
+}
+
 function subtractIntervals(intervals: Array<[number, number]>, exclusions: Array<[number, number]>): Array<[number, number]> {
   if (exclusions.length === 0) return intervals;
   return intervals.flatMap(([start, end]) => {

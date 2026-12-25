@@ -274,6 +274,12 @@ describe("buildSafetyScoreV9SupplyAdmission review", () => {
     expect(buildSupplyReview(lost("usdai-usd-ai"), "usdai-usd-ai", ACTIVE_META_BY_ID.get("usdai-usd-ai")!.bridgeRouteRisk)).toBeNull();
     // The chain of a lost row stays known.
     expect(safetyScoreV9ChainAllocation(lost("pyusd-paypal"), "pyusd-paypal").chainRows).toMatchObject({ cardano: { current: 0 } });
+    // DefiLlama lists the coin, so its rows are lost also when another source gives a dated total.
+    expect(safetyScoreV9ChainAllocation({ chainCirculatingById: {}, aggregateCirculatingById: { "gho-aave": { circulating: { peggedUSD: 100 }, observedAtSec: 1 } } } as never, "gho-aave").chainRows)
+      .toMatchObject({ ethereum: { current: 0 }, "unlocated-supply": { current: 100 } });
+    // A coin with one contract keeps its whole supply there.
+    expect(safetyScoreV9ChainAllocation(lost("usdai-usd-ai"), "usdk-kast").chainRows).toEqual({});
+    expect(safetyScoreV9ChainAllocation({ ...lost("usdk-kast") as object, chainCirculatingById: {} } as never, "usdk-kast").chainRows).toEqual({ solana: { current: 100 } });
   });
 
   it("does not substitute yzUSD chain rows for aggregate-only syzUSD supply", () => {

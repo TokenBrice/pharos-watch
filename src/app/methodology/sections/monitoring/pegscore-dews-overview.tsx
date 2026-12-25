@@ -119,7 +119,8 @@ export function PegScoreDewsOverview() {
             the occupancy denominator and duration severity, including the recent 90-day view; occupancy
             is unavailable when no known time remains, and PegScore requires seven known days.
             Recorded historical peaks remain adverse evidence, but a stale open lifecycle alone cannot
-            activate the current-depeg penalty.
+            activate the current-depeg penalty. The Safety Score alone keeps the last such penalty until a
+            trusted price returns or the depeg closes.
             A legacy incident that opened during a reference-market closure still counts if its recorded
             peak reached the severe threshold.
           </p>

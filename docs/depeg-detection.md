@@ -436,14 +436,14 @@ Detection contributes eligible episodes, observed price intervals and audit prov
 - The 90-day companion starts at the later of its window boundary or tracking
   anchor and reports observed days, incidents, threshold crossings, peg percentage
   and coverage limitation under the same audit exclusions.
-- An open lifecycle alone cannot activate the current-depeg penalty: it needs a
-  trusted off-peg observation, no explicit gap and age ≤1200 seconds. Historical
-  observed peaks still contribute severity/spread when current coverage is unavailable.
-  A fresh legacy observation during a reference-market closure qualifies at the
-  severe band of 2,500 bps in either direction. Recorded legacy off-peg intervals
-  for severe moves contribute to both off-peg and observed time through the
-  closure. Blind spans stay excluded. An explicit admitted-coverage ledger
-  takes precedence, including an empty ledger.
+- The current-depeg penalty needs, beside an open event, a trusted off-peg
+  observation, no explicit gap and age ≤1200 s. Observed peaks count for
+  severity/spread without current coverage. Safety alone keeps the last penalty
+  until a trusted price returns; one in the deadband past par is blind and does
+  not end it. A fresh legacy observation during a reference-market closure
+  qualifies at the ±2,500 bps severe band. Recorded legacy severe off-peg
+  intervals count as off-peg and observed time through the closure; blind spans do
+  not. An admitted-coverage ledger, even empty, takes precedence.
 - Since v6.49 `/api/peg-summary` publishes `pegScore`, `pegPct` and `recent90d`
   as null on a row with `currentPriceUnavailable: true` (no price row, a rejected
   price, or a nominal-only reference such as `protocol-par`), which names the reason,

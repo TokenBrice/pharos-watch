@@ -107,8 +107,8 @@ export function MintBurnFlowMethodologySection() {
                 signals: raw net flow for current direction, and a baseline-relative pressure score for context. Counted
                 flow excludes bridge transfers, review-required burns, atomic roundtrips, and individually reviewed
                 protocol-internal movements such as an issuer deploying reserves into its own loan book. Mints to
-                and burns from addresses curated as non-circulating on the same chain are also protocol-internal,
-                such as apxUSD in its issuer&apos;s own wallet;
+                and burns from wallets of the issuer or protocol that supply leaves out are also protocol-internal,
+                as are a few reviewed wallets through which they create or destroy such coins;
                 all other internal-flow exclusions require per-event review. These rows remain in the event ledger.
               </p>
               <p>

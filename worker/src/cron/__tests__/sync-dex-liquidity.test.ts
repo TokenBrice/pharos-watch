@@ -157,6 +157,7 @@ async function runCycle(database: D1Database = db, gk: string | null = GK, sig?:
 }
 const readMeta = (r: CronResult) => jp(r.metadata ?? "{}");
 const stageSrc = () => stageFn(db, GK);
+const noProbe = { exactPoolCount: 0, exactCapableAssets: [], telemetry: [], positionUpdates: [] };
 const apiRes = (pools: DexApiPool[] = [], extra: Partial<Awaited<ReturnType<typeof fetchOrca>>> = {}) => ({ pools, ok: true, degraded: false, errors: [] as string[], ...extra });
 const apiPool = (o: Partial<DexApiPool> & Pick<DexApiPool, "balances">): DexApiPool => ({
   source: "fluid", chain: "Ethereum", poolAddress: "0x1111111111111111111111111111111111111111", poolType: "fluid",
@@ -183,7 +184,7 @@ describe("dex liquidity scoring stage cycle", () => {
 
   it("overlaps only the independent serial CL capture families and settles them before staging", async () => {
     const v4S = deferred<void>(), qEnd = deferred<void>(), order: string[] = [], ref = vi.spyOn(priceRef, "refreshPoolPrices");
-    vi.spyOn(quoterEnrich, "enrichQuoterV2ExecutionTargets").mockImplementationOnce(async () => { order.push("quoter-start"); await v4S.promise; order.push("quoter-end"); qEnd.resolve(); return { exactPoolCount: 0, exactCapableAssets: [], telemetry: [] }; });
+    vi.spyOn(quoterEnrich, "enrichQuoterV2ExecutionTargets").mockImplementationOnce(async () => { order.push("quoter-start"); await v4S.promise; order.push("quoter-end"); qEnd.resolve(); return noProbe; });
     vi.spyOn(v4Enrich, "enrichUniswapV4ExecutionTargets").mockImplementationOnce(async () => { order.push("v4-start"); v4S.resolve(); await qEnd.promise; order.push("v4-end"); return []; });
     await stageSrc();
     expect(order).toEqual(["quoter-start", "v4-start", "quoter-end", "v4-end"]);
@@ -208,8 +209,10 @@ describe("dex liquidity scoring stage cycle", () => {
   it.each(["registry", "stage", "after-stage"] as const)("leaves a fetched tail retryable after %s failure and acknowledges its replay", async (fail) => {
     const h = mkSqlite(), database = { ...db, prepare: (sql: string) => sql.includes("dex_source_pagination_state") ? h.db.prepare(sql) : db.prepare(sql) } as D1Database;
     const ctrl = new AbortController(), err = new Error(`injected ${fail} failure`), origP = vm(persistStage).getMockImplementation()!;
+    const next = async (sourceKey: string) => [{ sourceKey, cursor: "page9", cycleStartedAt: 100, nowSec: 100, completed: false, pagesFetched: 4, diagnostics: [], expectedRevision: (await readPag(database, sourceKey)).revision!, generation: crypto.randomUUID() }];
     const fetchTail = async () => {
-      vm(fetchOrca).mockResolvedValueOnce(apiRes([], { pendingPaginationUpdates: [{ sourceKey: "orca:solana", cursor: "page9", cycleStartedAt: 100, nowSec: 100, completed: false, pagesFetched: 4, diagnostics: [], expectedRevision: (await readPag(database, "orca:solana")).revision!, generation: crypto.randomUUID() }] }));
+      vm(fetchOrca).mockResolvedValueOnce(apiRes([], { pendingPaginationUpdates: await next("orca:solana") }));
+      vi.spyOn(quoterEnrich, "enrichQuoterV2ExecutionTargets").mockResolvedValueOnce({ ...noProbe, positionUpdates: await next("probe") });
     };
     try {
       await fetchTail();
@@ -219,6 +222,8 @@ describe("dex liquidity scoring stage cycle", () => {
       const first = stageFn(database, GK, ctrl.signal);
       if (fail === "registry") await first; else await expect(first).rejects.toBe(err);
       expect(await readPag(database, "orca:solana")).toMatchObject({ cursor: null });
+      // A probe position needs no registry memory.
+      expect(await readPag(database, "probe")).toMatchObject({ cursor: fail === "registry" ? "page9" : null });
       await fetchTail(); await stageFn(database, GK);
       expect(await readPag(database, "orca:solana")).toMatchObject({ cursor: "page9" });
     } finally { h.sqlite.close(); }
@@ -303,10 +308,8 @@ describe("dex liquidity scoring stage cycle", () => {
       expect(res.status).toBe("degraded");
       expect(m).toMatchObject({ reason: "required-baseline-read-failed", rowsWritten: 0, sourceCoverage: { baselineReadFailures: [reason] }, persistence: { skipped: true, skippedReason: "required-baseline-read-failed" } });
       expect(MetaSchema.safeParse(m).success).toBe(true);
-      expect(h.sqlite.prepare("SELECT stablecoin_id, total_tvl_usd, updated_at, publication_generation_id FROM dex_liquidity ORDER BY stablecoin_id").all()).toEqual([
-        { stablecoin_id: "__global__", total_tvl_usd: 100, updated_at: 1.7e9, publication_generation_id: "accepted" },
-        { stablecoin_id: USDT, total_tvl_usd: 100, updated_at: 1.7e9, publication_generation_id: "accepted" },
-      ]);
+      expect(h.sqlite.prepare("SELECT stablecoin_id, total_tvl_usd, updated_at, publication_generation_id FROM dex_liquidity ORDER BY stablecoin_id").all()).toEqual(
+        ["__global__", USDT].map((stablecoin_id) => ({ stablecoin_id, total_tvl_usd: 100, updated_at: 1.7e9, publication_generation_id: "accepted" })));
       for (const fn of [persistScores, pubTargets, compPrices, writeHist, markConsumed]) expect(fn).not.toHaveBeenCalled();
     } finally { h.sqlite.close(); }
   });

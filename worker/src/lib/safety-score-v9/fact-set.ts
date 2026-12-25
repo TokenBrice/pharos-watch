@@ -61,7 +61,7 @@ import {
   buildReserves,
   reconcileCollateralDependencyMappings,
 } from "./fact-set-backing";
-import { buildRoutes } from "./fact-set-exit";
+import { buildRoutes, resolveHeldExitCeiling } from "./fact-set-exit";
 import {
   buildAccessReview,
   buildControls,
@@ -146,7 +146,7 @@ function buildAssetFacts(
   const mechanismExitFacts = buildMechanismExitFacts(context);
   const cdpStressCoverage = buildCdpStressCoverage(context);
   const supply = buildSupply(context);
-  const routes = buildRoutes(context, supply);
+  const routes = { ...buildRoutes(context, supply), ...resolveHeldExitCeiling(context) };
   const exitRoutes = routes.exitRoutes.map((route) => compileRouteFactorStatuses(context, route));
   const controls = buildControls(context);
   const incidents = getSafetyScoreV9ReviewedIncidents(context.asset.assetId, context.fixedInput.clockSec);

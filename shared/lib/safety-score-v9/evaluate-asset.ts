@@ -1926,6 +1926,8 @@ function pegInput(
     applicable,
     score: applicable ? asset.peg.pegScore : null,
     activeDepegBps: applicable && asset.peg.activeDepeg === true ? asset.peg.activeDepegBps : null,
+    ...(applicable && asset.peg.depegPenaltyKeptSinceSec !== undefined
+      ? { depegPenaltyKeptSinceSec: asset.peg.depegPenaltyKeptSinceSec } : {}),
     reasons: canonicalReasons(reasons),
   };
 }

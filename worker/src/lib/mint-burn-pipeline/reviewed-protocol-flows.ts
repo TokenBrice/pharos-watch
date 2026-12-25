@@ -8,7 +8,7 @@ const AMOUNT_TOLERANCE = 1e-6;
 export function applySupplyExcludedProtocolInternalFlows(rows: MintBurnRow[]): void {
   for (const row of rows) {
     const counterparty = row.counterparty?.toLowerCase();
-    if (counterparty != null && getFlowExcludedHolders(row.stablecoin_id, row.chain_id)
+    if (counterparty != null && getFlowExcludedHolders(row.stablecoin_id, row.chain_id, row.timestamp)
       .some((address) => address.toLowerCase() === counterparty)) {
       row.flow_type = "protocol_internal";
     }

@@ -50,6 +50,20 @@
   "collateralQuality": "alt-lst-bridged-or-mixed",
   "custodyModel": "onchain",
   "governanceQuality": "dao-governance",
+  "notices": [
+    {
+      "type": "info",
+      "title": "No current price while currency markets are closed",
+      "message": "Pharos takes the price of CHFm from Mento's exchange pool, which stops when currency markets close: on weekends, December 25 and January 1. No current price is known then, and the market cap values each CHFm at the exchange rate of the Swiss franc.",
+      "asOf": "2026-12-25",
+      "sources": [
+        {
+          "label": "Mento: market hours contract",
+          "url": "https://github.com/mento-protocol/mento-core/blob/4048a6c392790527d7ab3133af6f3336efc0cc97/contracts/oracles/breakers/MarketHoursBreaker.sol"
+        }
+      ]
+    }
+  ],
   "liveReservesConfig": {
     "adapter": "mento",
     "version": 3,

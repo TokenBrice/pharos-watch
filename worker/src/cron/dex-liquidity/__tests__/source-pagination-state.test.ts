@@ -8,6 +8,7 @@ import {
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 
+const TAIL = { sourceKey: "orca:solana", cursor: "tail", cycleStartedAt: 90, nowSec: 110, completed: false, pagesFetched: 4 };
 const fixtures = createLatestSchemaFixtureTracker();
 beforeEach(() => {
   vi.spyOn(structuredLog, "logWorkerEvent").mockImplementation(() => {});
@@ -118,46 +119,16 @@ describe("DEX source pagination state", () => {
     expect(overloaded).toBe(true);
   });
 
-  it("reports a missing mandatory table as a degrading write failure", async () => {
-    const run = vi.fn(async () => {
+  it("fails the read and reports a degrading write failure when the mandatory table is missing", async () => {
+    const missing = vi.fn(async () => {
       throw new Error("D1_ERROR: no such table: dex_source_pagination_state");
     });
-    const db = makeNoopD1({
-      prepare: vi.fn(() => ({ bind: vi.fn(() => ({ run })) })),
-    });
-
-    await expect(writeDexSourcePaginationState({
-      db,
-      sourceKey: "pancakeswap-v3:bsc",
-      cursor: "500",
-      cycleStartedAt: 90,
-      nowSec: 110,
-      completed: false,
-      pagesFetched: 3,
-    })).resolves.toEqual({ written: false, errorClass: "write-failed" });
-  });
-
-  it("surfaces a missing mandatory table on reads", async () => {
-    const first = vi.fn(async () => {
-      throw new Error("D1_ERROR: no such table: dex_source_pagination_state");
-    });
-    const db = makeNoopD1({
-      prepare: vi.fn(() => ({ bind: vi.fn(() => ({ first })) })),
-    });
-
-    await expect(
-      readDexSourcePaginationState(db, "orca:solana"),
-    ).rejects.toThrow("no such table: dex_source_pagination_state");
+    const db = makeNoopD1({ prepare: vi.fn(() => ({ bind: vi.fn(() => ({ run: missing, first: missing })) })) });
+    await expect(writeDexSourcePaginationState({ ...TAIL, db })).resolves.toEqual({ written: false, errorClass: "write-failed" });
+    await expect(readDexSourcePaginationState(db, "orca:solana")).rejects.toThrow("no such table: dex_source_pagination_state");
   });
 
   it("marks optional no-database usage without throwing", async () => {
-    await expect(writeDexSourcePaginationState({
-      sourceKey: "orca:solana",
-      cursor: "tail",
-      cycleStartedAt: 90,
-      nowSec: 110,
-      completed: false,
-      pagesFetched: 4,
-    })).resolves.toEqual({ written: false, errorClass: "not-configured" });
+    await expect(writeDexSourcePaginationState(TAIL)).resolves.toEqual({ written: false, errorClass: "not-configured" });
   });
 });
