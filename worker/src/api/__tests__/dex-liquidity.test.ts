@@ -105,21 +105,26 @@ describe("handleDexLiquidity", () => {
       const insertPublished = sqlite.prepare(`INSERT INTO dex_liquidity
         (stablecoin_id, symbol, total_tvl_usd, liquidity_score, updated_at, coverage_class, coverage_confidence, methodology_version, volume_availability_json)
         VALUES (?, ?, 400, 80, ?, 'primary', 0.9, ?, ?)`);
-      for (const [id, at] of [["usdt-tether", now], ["usr-resolv", staleAt]] as const) {
+      for (const [id, at] of [["usdt-tether", now], ["dai-makerdao", staleAt]] as const) {
         insertPublished.run(id, id, at, LIQUIDITY_METHODOLOGY_VERSION, recordedVolume(at - 600, 0));
         insertTrend(sqlite, id, at - 600, 200, 100, LIQUIDITY_METHODOLOGY_VERSION);
       }
       // Fresh-coin history that the stale orphan's clock used to drag into every read.
       sqlite.prepare(`INSERT INTO dex_liquidity_history (stablecoin_id, total_tvl_usd, snapshot_date, coverage_class, coverage_confidence,
         methodology_version, volume_availability_json) VALUES ('usdt-tether', 1, ?, 'primary', 0.9, ?, NULL)`).run(Math.floor(staleAt / 86_400) * 86_400, LIQUIDITY_METHODOLOGY_VERSION);
+      insertPublished.run("usr-resolv", "USR", now, LIQUIDITY_METHODOLOGY_VERSION, recordedVolume(now - 600, 0));
       const batch = vi.spyOn(db, "batch");
 
       const body = DexLiquidityMapSchema.parse(await (await handleDexLiquidity(db)).json());
       const [, history] = await batch.mock.results[0]!.value as D1Result<{ stablecoin_id: string; snapshot_date: number }>[];
       expect(history!.results).toHaveLength(4);
-      expect(history!.results.every((row) => row.stablecoin_id === "usr-resolv" || row.snapshot_date > staleAt)).toBe(true);
+      expect(history!.results.every((row) => row.stablecoin_id === "dai-makerdao" || row.snapshot_date > staleAt)).toBe(true);
       // The stale coin still trends against its own window.
-      for (const id of ["usdt-tether", "usr-resolv"]) expect(body[id]).toMatchObject({ tvlChange24h: 100, tvlChange7d: 300 });
+      for (const id of ["usdt-tether", "dai-makerdao"]) expect(body[id]).toMatchObject({ tvlChange24h: 100, tvlChange7d: 300 });
+      // A coin that left the active roster stays off the list; its own read still answers.
+      expect(Object.keys(body)).toHaveLength(2);
+      expect(Object.keys(await (await handleDexLiquidity(db, undefined, true)).json() as object)).toHaveLength(2);
+      expect((await (await handleDexLiquidity(db, "usr-resolv")).json() as { coins: object }).coins).toHaveProperty("usr-resolv");
     });
   });
 
