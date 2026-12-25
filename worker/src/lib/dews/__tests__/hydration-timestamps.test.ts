@@ -27,8 +27,7 @@ function dexClock(asOfSec: number): string {
 }
 
 const RUN_AT = 1_800_000_000;
-const YIELD_BUDGET_SEC = CRON_INTERVALS["sync-yield-data"]
-  + resolveCronTimeoutBudget("sync-yield-data").configuredTimeoutMs / 1000;
+const YIELD_BUDGET_SEC = CRON_INTERVALS["sync-yield-data"] + resolveCronTimeoutBudget("sync-yield-data").configuredTimeoutMs / 1000;
 afterEach(() => vi.useRealTimers());
 
 const fixtures = createLatestSchemaFixtureTracker();
@@ -38,8 +37,7 @@ function hydrationDefaults(nowSec = RUN_AT) {
   return { nowSec, registerSourceFailure: vi.fn(), registerMalformedPersistedInput: vi.fn() };
 }
 
-const hydrateFlow = (db: D1Database, nowSec = RUN_AT) =>
-  hydrateMintBurn({ db, ...hydrationDefaults(nowSec) });
+const hydrateFlow = (db: D1Database, nowSec = RUN_AT) => hydrateMintBurn({ db, ...hydrationDefaults(nowSec) });
 
 function nativeHistoryDb(rows: [string, number, number][]) {
   return mockD1([{ match: "pharos:dews:native-supply-history", rows: rows.map(([stablecoin_id, snapshot_date, circulating_native]) => ({
@@ -50,9 +48,7 @@ function nativeHistoryDb(rows: [string, number, number][]) {
 
 describe("DEWS hydration timestamp admission", () => {
   it("requires a fresh upstream quote and complete, independent aggregate lineage", () => {
-    const asset = makeAsset({
-      price: 1, priceSource: "binance", priceObservedAt: RUN_AT - 60, priceObservedAtMode: "upstream",
-    });
+    const asset = makeAsset({ price: 1, priceSource: "binance", priceObservedAt: RUN_AT - 60, priceObservedAtMode: "upstream" });
     const aggregate = [{ providerFamily: "curve-dex", venueFamily: "curve-onchain" }];
     const dex = { dexPriceUsd: 1, sourceTotalTvl: 100_000, updatedAt: RUN_AT };
 
@@ -62,9 +58,7 @@ describe("DEWS hydration timestamp admission", () => {
     expect(readDewsDexAggregateFamilies(aggregate, 2)).toEqual([]);
     expect(readDewsDexAggregateFamilies([{ ...aggregate[0], venueFamily: "unknown" }], 1)).toEqual([]);
     expect(hasIndependentDewsVenues(asset, { ...dex, aggregateFamilies: readDewsDexAggregateFamilies(aggregate, 1) })).toBe(true);
-    expect(hasIndependentDewsVenues(asset, {
-      ...dex, aggregateFamilies: readDewsDexAggregateFamilies([{ ...aggregate[0], venueFamily: "binance" }], 1),
-    })).toBe(false);
+    expect(hasIndependentDewsVenues(asset, {...dex, aggregateFamilies: readDewsDexAggregateFamilies([{ ...aggregate[0], venueFamily: "binance" }], 1) })).toBe(false);
   });
   it.each(["ethereum", "tron", "both", "gap", "debt", "unpriced", "unresolved", "fingerprint", "disabled"])(
     "proves each admitted USDT chain during isolation: %s", async (state) => {
@@ -82,7 +76,7 @@ describe("DEWS hydration timestamp admission", () => {
           status: admitted ? "admitted" : "pending-admission", reason: admitted ? null : "reactivation-pending" };
         });
         if (state === "disabled") value.publication.legs[0].status = "disabled";
-        if (state === "fingerprint") value.publication.legs[1].configFingerprint = "old";
+        if (state === "fingerprint") for (const leg of value.publication.legs.slice(1)) leg.configFingerprint = "old";
         sqlite.prepare("UPDATE cache SET value = ?").run(JSON.stringify(value));
         const chainId = state === "ethereum" ? "tron" : "ethereum";
         const config = configs.find((c) => c.chain.chainId === chainId)!;
@@ -97,17 +91,19 @@ describe("DEWS hydration timestamp admission", () => {
         const result = await hydrateFlow(db);
         const snapshot = result.mintBurnMap.get("usdt-tether");
         if (["ethereum", "tron", "unpriced"].includes(state)) {
-          expect(snapshot).toMatchObject({ scope: "partial-admitted-chains", chainIds: [chainId], burn24h: 700000,
-            valuation24h: state === "unpriced" ? "partial" : "complete" });
+          expect(snapshot).toMatchObject({ scope: "partial-admitted-chains", chainIds: [chainId], burn24h: 700000, valuation24h: state === "unpriced" ? "partial" : "complete" });
         } else expect(snapshot).toBeUndefined();
       } finally { sqlite.close(); }
     });
-  it.each(["missing", "scope-missing", "scope-missing-disabled", "scope-missing-new", "pending", "disabled", "incomplete", "wrong-window", "quiet", "eventful", "compact", "compact-missing-pairs", "materialization-debt", "classification-unresolved", "classification-unknown"] as const)(
+  it.each(["missing", "scope-missing", "scope-missing-disabled", "scope-missing-new", "pending", "disabled", "incomplete", "wrong-window", "quiet", "eventful", "compact", "compact-all", "compact-missing-pairs", "materialization-debt", "classification-unresolved", "classification-unknown"] as const)(
     "keeps mint/burn scan admission distinct from observed data: %s", async (state) => {
       const { sqlite, db } = createLatestSchemaSqlite();
       const end = Math.floor(RUN_AT / 3600) * 3600;
       const configIndex = MINT_BURN_CONFIGS.findIndex((config) => config.stablecoinId === "usdt-tether");
       const originalConfig = MINT_BURN_CONFIGS[configIndex];
+      const compact = state === "compact" || state === "compact-all";
+      // Avalanche is configured but pending until its 90-day baseline completes, so Ethereum + Tron alone stay partial.
+      const compactChains = ["ethereum", "tron", ...(state === "compact-all" ? ["avalanche"] : [])];
       try {
         if (state !== "missing") {
           const window = { complete: state !== "incomplete", unavailableReason: state === "incomplete" ? "scan-coverage-incomplete" : null };
@@ -118,8 +114,7 @@ describe("DEWS hydration timestamp admission", () => {
                 status: state === "pending" ? "pending-admission" : state === "disabled" ? "disabled" : "admitted",
                 reason: state === "pending" ? "baseline-incomplete" : state === "disabled" ? "operator-disabled" : null,
                 admittedAt: null, baselineFrom: end - 90 * 86400, baselineTo: end, coveredSeconds: 90 * 86400, frontierAgeSec: 0 }],
-              ...(state.startsWith("compact") ? { legsScope: "non-admitted", legs: [],
-                ...(state === "compact" ? { admittedPairs: [["usdt-tether", "ethereum"], ["usdt-tether", "tron"]] } : {}) } : {}),
+              ...(state.startsWith("compact") ? { legsScope: "non-admitted", legs: [],...(compact ? { admittedPairs: compactChains.map((chain) => ["usdt-tether", chain]) } : {}) } : {}),
             } }),
             window: { start: end - 86400, end: state === "wrong-window" ? end - 3600 : end, semantics: "closed-utc-hours" },
             coins: [{ stablecoinId: "usdt-tether", symbol: "USDT", pressureShiftScore: null, netFlow24hUsd: null,
@@ -128,13 +123,12 @@ describe("DEWS hydration timestamp admission", () => {
                 windows: { window24h: window, window7d: window, window30d: window, window90d: window } } }] };
           sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(aggregateFlowCacheKey(24), JSON.stringify(value), RUN_AT);
         }
-        if (state === "compact") insertBurnHour(sqlite, end - 3600, "tron", 100_000_000);
+        if (compact) insertBurnHour(sqlite, end - 3600, "tron", 100_000_000);
         if (["eventful", "compact-missing-pairs", "missing", "incomplete", "pending", "disabled"].includes(state) || state.startsWith("scope-missing")) {
           insertBurnHour(sqlite, end - 3600);
         }
         if (state === "classification-unknown") {
-          MINT_BURN_CONFIGS[configIndex] = { ...originalConfig,
-            bridgeDetection: getMintBurnConfigsForStablecoin("eurc-circle")[0].bridgeDetection };
+          MINT_BURN_CONFIGS[configIndex] = { ...originalConfig, bridgeDetection: getMintBurnConfigsForStablecoin("eurc-circle")[0].bridgeDetection };
         }
         if (state === "classification-unresolved" || state === "classification-unknown") {
           sqlite.prepare(`INSERT INTO mint_burn_hourly (stablecoin_id, chain_id, hour_ts, mint_count, burn_count,
@@ -143,28 +137,24 @@ describe("DEWS hydration timestamp admission", () => {
           if (state === "classification-unresolved") sqlite.exec("UPDATE mint_burn_hourly SET mint_unresolved_event_count = 0, burn_unresolved_event_count = 1");
         }
         if (state === "materialization-debt") {
-          sqlite.prepare("INSERT INTO mint_burn_dirty_hours (stablecoin_id, chain_id, hour_ts) VALUES ('usdt-tether', 'ethereum', ?)")
-            .run(end - 3600);
+          sqlite.prepare("INSERT INTO mint_burn_dirty_hours (stablecoin_id, chain_id, hour_ts) VALUES ('usdt-tether', 'ethereum', ?)").run(end - 3600);
         }
         if (state === "scope-missing-disabled") {
-          sqlite.prepare("INSERT INTO mint_burn_publication_policy (id, disabled_keys, updated_at) VALUES (1, ?, ?)")
-            .run(JSON.stringify(getMintBurnConfigsForStablecoin("usdt-tether").map(mintBurnConfigKey)), RUN_AT);
+          sqlite.prepare("INSERT INTO mint_burn_publication_policy (id, disabled_keys, updated_at) VALUES (1, ?, ?)").run(JSON.stringify(getMintBurnConfigsForStablecoin("usdt-tether").map(mintBurnConfigKey)), RUN_AT);
         }
         if (state === "scope-missing-new") {
           MINT_BURN_CONFIGS[configIndex] = { ...originalConfig, contractAddress: "0x9999999999999999999999999999999999999999" };
         }
         const hydrated = await hydrateFlow(db);
         const snapshot = hydrated.mintBurnMap.get("usdt-tether");
-        if (state === "quiet" || state === "eventful" || state === "compact" || state === "scope-missing") {
-          const burn = state === "compact" ? 100_000_000 : state === "quiet" ? 0 : 700_000;
-          const chainIds = state === "compact" ? ["ethereum", "tron"] : ["ethereum"];
-          expect(snapshot).toMatchObject({ burn24h: burn, baselineDays: 30, burnBaseline: burn / 30, chainIds,
-            scope: state === "compact" ? "all-admitted-chains" : "partial-admitted-chains" });
+        if (state === "quiet" || state === "eventful" || compact || state === "scope-missing") {
+          const burn = compact ? 100_000_000 : state === "quiet" ? 0 : 700_000;
+          const chainIds = compact ? compactChains.sort() : ["ethereum"];
+          expect(snapshot).toMatchObject({ burn24h: burn, baselineDays: 30, burnBaseline: burn / 30, chainIds, scope: state === "compact-all" ? "all-admitted-chains" : "partial-admitted-chains" });
           const signal = computeFlowSignal(makeDewsInput({ burnVolume24hUsd: burn, mintVolume24hUsd: 0,
             burnBaseline30dUsd: burn / 30, flowBaselineDays: 30, flowHolderPressureWithheld: true,
             flowScope: snapshot!.scope, flowChainIds: snapshot!.chainIds, flowEpochIssue: snapshot!.epochIssue }));
-          expect(signal).toMatchObject({ available: false, burnVolume24hUsd: burn, flowChainIds: chainIds,
-            unavailableReason: "mint-burn-usdt-holder-pressure-unavailable" });
+          expect(signal).toMatchObject({ available: false, burnVolume24hUsd: burn, flowChainIds: chainIds, unavailableReason: "mint-burn-usdt-holder-pressure-unavailable" });
           expect(signal.net24hUsd).toBeUndefined();
         } else expect(snapshot).toBeUndefined();
       } finally {
@@ -197,9 +187,7 @@ describe("DEWS hydration timestamp admission", () => {
     await commitMintBurnMaterializedCoverage(db, proof, []);
     await commitMintBurnMaterializedCoverage(db, proof, []);
     sqlite.prepare("INSERT INTO mint_burn_hourly (stablecoin_id, chain_id, hour_ts) VALUES (?, 'ethereum', ?)").run(config.stablecoinId, end);
-    await commitMintBurnMaterializedCoverage(db, {
-      ...proof, fromBlock: 11, toBlock: 20, fromTimestamp: end + 1810, toTimestamp: end + 3600,
-    }, []);
+    await commitMintBurnMaterializedCoverage(db, {...proof, fromBlock: 11, toBlock: 20, fromTimestamp: end + 1810, toTimestamp: end + 3600 }, []);
     expect(await admits(end, end + 3600)).toBe(false);
     expect(await admits(end - 86400, end)).toBe(true);
 
@@ -272,8 +260,7 @@ describe("DEWS hydration timestamp admission", () => {
       if (lastEpoch) write.run(key, fingerprint, id, lastEpoch, 11, 20, boundary, end);
     }
     if (firstEpoch === "rewrite") {
-      sqlite.prepare("INSERT INTO mint_burn_writer_epoch_hours (stablecoin_id, chain_id, hour_ts) VALUES (?, 'ethereum', ?)")
-        .run(id, boundary - 3600);
+      sqlite.prepare("INSERT INTO mint_burn_writer_epoch_hours (stablecoin_id, chain_id, hour_ts) VALUES (?, 'ethereum', ?)").run(id, boundary - 3600);
     }
     const state = await hydrateFlow(db);
     const flow = state.mintBurnMap.get(id);
@@ -300,13 +287,8 @@ describe("DEWS hydration timestamp admission", () => {
       ["gho-aave", day - 86400, 0],
       ["usdt-tether", day - 86400, 100],
     ]);
-    const results = await loadDewsNativeHistory(db, [asset("xaut-tether", 809_363), asset("gho-aave", 5),
-      asset("usdt-tether", null), asset("usdc-circle")], day + 180);
-    expect(Object.fromEntries(results)).toEqual({
-      "xaut-tether": { day: 809_363, week: 809_381 },
-      "gho-aave": { day: 0, week: null },
-      "usdt-tether": { day: null, week: null },
-    });
+    const results = await loadDewsNativeHistory(db, [asset("xaut-tether", 809_363), asset("gho-aave", 5), asset("usdt-tether", null), asset("usdc-circle")], day + 180);
+    expect(Object.fromEntries(results)).toEqual({ "xaut-tether": { day: 809_363, week: 809_381 }, "gho-aave": { day: 0, week: null }, "usdt-tether": { day: null, week: null } });
   });
 
   it("activates D5 native DEWS velocity anchors for EURC, BRLA and EURCV only after their cutover day", async () => {
@@ -326,35 +308,26 @@ describe("DEWS hydration timestamp admission", () => {
       ["eurc-circle", eurcCutoverDay, 457_000_000],
       ["eurc-circle", eurcFirstDay, 459_760_000],
     ]);
-    const mk = (id: string, supplySource: string, clock: number, circulatingNative: number) =>
-      ({ id, supplySource, supplyObservedAt: clock, circulatingNative }) as StablecoinData;
+    const mk = (id: string, supplySource: string, clock: number, circulatingNative: number) => ({ id, supplySource, supplyObservedAt: clock, circulatingNative }) as StablecoinData;
 
     // On 2026-11-24: BRLA/EURCV have their first valid post-cutover 1d anchor (Nov 23).
     const onNov24 = await loadDewsNativeHistory(db, [
       mk("brla-brla-digital", "onchain-total-supply", nov24 + 60, 325_000_000),
       mk("eurcv-societe-generale-forge", "onchain-total-supply", nov24 + 60, 167_500_000),
     ], nov24 + 180);
-    expect(Object.fromEntries(onNov24)).toEqual({
-      "brla-brla-digital": { day: 324_000_000, week: null },
-      "eurcv-societe-generale-forge": { day: 167_000_000, week: null },
-    });
+    expect(Object.fromEntries(onNov24)).toEqual({ "brla-brla-digital": { day: 324_000_000, week: null }, "eurcv-societe-generale-forge": { day: 167_000_000, week: null } });
 
     // The day after EURC's cutover: the cutover day stays withheld as an anchor.
-    const onFirstDay = await loadDewsNativeHistory(db, [
-      mk("eurc-circle", "onchain-circulating-supply", eurcFirstDay + 60, 460_000_000),
-    ], eurcFirstDay + 180);
+    const onFirstDay = await loadDewsNativeHistory(db, [mk("eurc-circle", "onchain-circulating-supply", eurcFirstDay + 60, 460_000_000)], eurcFirstDay + 180);
     expect(onFirstDay.get("eurc-circle")).toEqual({ day: null, week: null });
 
     // One day later EURC's first post-cutover anchor activates 1d velocity.
-    const onSecondDay = await loadDewsNativeHistory(db, [
-      mk("eurc-circle", "onchain-circulating-supply", eurcSecondDay + 60, 461_000_000),
-    ], eurcSecondDay + 180);
+    const onSecondDay = await loadDewsNativeHistory(db, [mk("eurc-circle", "onchain-circulating-supply", eurcSecondDay + 60, 461_000_000)], eurcSecondDay + 180);
     expect(onSecondDay.get("eurc-circle")).toEqual({ day: 459_760_000, week: null });
   });
 
   it.each([[30, true], [90, false], [undefined, false]] as const)("checks asset clock offset %s against the DEWS read", async (offset, admitted) => {
-    const asset = { id: "xaut-tether", circulatingNative: 809_363,
-      supplySource: "onchain-circulating-supply", supplyObservedAt: offset == null ? undefined : RUN_AT + offset } as StablecoinData;
+    const asset = { id: "xaut-tether", circulatingNative: 809_363, supplySource: "onchain-circulating-supply", supplyObservedAt: offset == null ? undefined : RUN_AT + offset } as StablecoinData;
     const day = Math.floor(RUN_AT / 86400) * 86400;
     const db = nativeHistoryDb([[asset.id, day - 86400, 809_363], [asset.id, day - 7 * 86400, 809_381]]);
     const anchors = await loadDewsNativeHistory(db, [asset], RUN_AT + 60);
@@ -363,9 +336,7 @@ describe("DEWS hydration timestamp admission", () => {
 
   it("allows a legacy native-history schema and surfaces unrelated read failures", async () => {
     const asset = { id: "usdt-tether", circulatingNative: 100, supplyObservedAt: RUN_AT } as StablecoinData;
-    const read = (message: string) => loadDewsNativeHistory(mockD1([
-      { match: "pharos:dews:native-supply-history", rows: [], throwError: new Error(message) },
-    ]), [asset], RUN_AT);
+    const read = (message: string) => loadDewsNativeHistory(mockD1([{ match: "pharos:dews:native-supply-history", rows: [], throwError: new Error(message) }]), [asset], RUN_AT);
     await expect(read("no such column: circulating_native")).resolves.toEqual(new Map());
     await expect(read("D1 read failed")).rejects.toThrow("D1 read failed");
   });
@@ -376,11 +347,7 @@ describe("DEWS hydration timestamp admission", () => {
     const publish = sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
     publish.run("fx-rates", JSON.stringify({ [pegKey]: 1.1 }), RUN_AT);
     const opened = getReferenceSessionState("fx", RUN_AT).sessionOpenedAtSec!;
-    for (const [clock, source, session, generationShift] of [
-      [RUN_AT - 120, "chainlink", opened, 0],
-      [RUN_AT - 60, "openExchangeRates", opened - 7 * 86400, 0],
-      [RUN_AT, "openExchangeRates", opened, -1],
-    ] as const) {
+    for (const [clock, source, session, generationShift] of [[RUN_AT - 120, "chainlink", opened, 0], [RUN_AT - 60, "openExchangeRates", opened - 7 * 86400, 0], [RUN_AT, "openExchangeRates", opened, -1]] as const) {
       const generation = `stablecoins:${clock + generationShift}`;
       publish.run("stablecoins", JSON.stringify({ peggedAssets: [{ id: "eurc-circle", symbol: "EURC", pegType: pegKey }],
         fxReferenceObservations: {}, fxFallbackRates: { [pegKey]: 1.1 }, selectedPegReferences: { [pegKey]: {
@@ -405,13 +372,11 @@ describe("DEWS hydration timestamp admission", () => {
       vi.useFakeTimers({ now: RUN_AT * 1000 });
       const state = await hydrateYieldRankingsCache({
         db: mockD1([{ match: "pharos:dews:yield-rankings-cache", rows: [], first: {
-          updated_at: RUN_AT, value: JSON.stringify({ rankings: [{ id: "a7a5-a7a5",
-            provenance: { sourceFreshness }, sourceRisk: { sourceAgeSeconds: 7 * 3600 } }] }),
+          updated_at: RUN_AT, value: JSON.stringify({ rankings: [{ id: "a7a5-a7a5", provenance: { sourceFreshness }, sourceRisk: { sourceAgeSeconds: 7 * 3600 } }] }),
         } }]),
         ...hydrationDefaults(),
       });
-      const signal = computeYieldSignal(makeDewsInput({ yieldSourceRisk: state.yieldSourceRisk.get("a7a5-a7a5"),
-        yieldSourceOverdue: state.overdueSourceIds?.has("a7a5-a7a5") }));
+      const signal = computeYieldSignal(makeDewsInput({ yieldSourceRisk: state.yieldSourceRisk.get("a7a5-a7a5"), yieldSourceOverdue: state.overdueSourceIds?.has("a7a5-a7a5") }));
       expect(signal).toMatchObject({ available: overdue, value: overdue ? 15 : 0, sourceAgeSeconds: 7 * 3600 });
     },
   );
@@ -433,17 +398,12 @@ describe("DEWS hydration timestamp admission", () => {
     const hydrated = await hydrateYieldRankingsCache({
       db: mockD1([{ match: "pharos:dews:yield-rankings-cache", rows: [], first: {
         updated_at: updatedAt,
-        value: JSON.stringify({ rankings: [{
-          id: "usdt-tether", sourceRisk: { rewardShare: 0.9 },
-          rankChangeAttribution: { rankDelta: -5, primaryDriver: "source-risk" },
-        }] }),
+        value: JSON.stringify({ rankings: [{ id: "usdt-tether", sourceRisk: { rewardShare: 0.9 }, rankChangeAttribution: { rankDelta: -5, primaryDriver: "source-risk" } }] }),
       } }]),
       ...hydrationDefaults(), registerSourceFailure,
     });
     expect(hydrated.yieldSourceRisk.get("usdt-tether")?.rewardShare).toBe(0.9);
-    expect(hydrated.yieldRankChangeAttribution.get("usdt-tether")).toMatchObject({
-      rankDelta: -5, primaryDriver: "source-risk",
-    });
+    expect(hydrated.yieldRankChangeAttribution.get("usdt-tether")).toMatchObject({ rankDelta: -5, primaryDriver: "source-risk" });
     if (reason == null) {
       expect(registerSourceFailure).not.toHaveBeenCalled();
     } else {
@@ -459,21 +419,12 @@ describe("DEWS hydration timestamp admission", () => {
   ] as const)("names the %s yield-rankings generation, age and retention budget", async (_label, updatedAt, ageSec, retained, reason) => {
     vi.useFakeTimers({ now: RUN_AT * 1000 });
     const hydrated = await hydrateYieldRankingsCache({
-      db: mockD1([{ match: "pharos:dews:yield-rankings-cache", rows: [], first: {
-        updated_at: updatedAt,
-        value: JSON.stringify({ rankings: [{ id: "usdt-tether", sourceRisk: { rewardShare: 0.9 } }] }),
-      } }]),
+      db: mockD1([{ match: "pharos:dews:yield-rankings-cache", rows: [], first: { updated_at: updatedAt, value: JSON.stringify({ rankings: [{ id: "usdt-tether", sourceRisk: { rewardShare: 0.9 } }] }) } }]),
       ...hydrationDefaults(),
     });
     expect(hydrated.yieldRankingsAgeSec).toBe(ageSec);
     expect(hydrated.yieldRankingsRetained).toBe(retained);
-    expect(hydrated.dependencyDiagnostics).toEqual({
-      generationId: `yield-rankings:${updatedAt}`,
-      updatedAt,
-      ageSeconds: RUN_AT - updatedAt,
-      freshnessBudgetSec: DEWS_YIELD_RANKINGS_RETENTION_BUDGET_SEC,
-      reason,
-    });
+    expect(hydrated.dependencyDiagnostics).toEqual({ generationId: `yield-rankings:${updatedAt}`, updatedAt, ageSeconds: RUN_AT - updatedAt, freshnessBudgetSec: DEWS_YIELD_RANKINGS_RETENTION_BUDGET_SEC, reason });
   });
 
   it.each([
@@ -492,28 +443,19 @@ describe("DEWS hydration timestamp admission", () => {
       ...hydrationDefaults(), registerSourceFailure,
     });
     expect(hydrated.latestPsiScore).toBe(reason == null ? 0 : null);
-    expect(hydrated.dependencyDiagnostics).toMatchObject({
-      updatedAt: storedAt != null && Number.isFinite(storedAt) ? storedAt : null, freshnessBudgetSec: DEWS_PSI_FRESHNESS_BUDGET_SEC, reason,
-    });
+    expect(hydrated.dependencyDiagnostics).toMatchObject({ updatedAt: storedAt != null && Number.isFinite(storedAt) ? storedAt : null, freshnessBudgetSec: DEWS_PSI_FRESHNESS_BUDGET_SEC, reason });
     expect(registerSourceFailure).not.toHaveBeenCalled();
     const scored = computeDEWS(makeDewsInput({ dexPriceUsd: 0.99, psiScore: hydrated.latestPsiScore }));
     expect(scored?.amplifiers.psi).toBe(reason == null ? 1.3 : 1);
   });
   it("admits an overlapping publication but excludes clocks beyond read-time skew", async () => {
     vi.useFakeTimers({ now: (RUN_AT + 120) * 1000 });
-    const row = (stablecoin_id: string, updated_at: number) => ({
-      stablecoin_id, updated_at, weighted_balance_ratio: 0.9, avg_pool_stress: 0,
-      top_pools_json: "[]", liquidity_score: 80, total_tvl_usd: 1_000_000,
-    });
+    const row = (stablecoin_id: string, updated_at: number) => ({ stablecoin_id, updated_at, weighted_balance_ratio: 0.9, avg_pool_stress: 0, top_pools_json: "[]", liquidity_score: 80, total_tvl_usd: 1_000_000 });
     const db = mockD1([
-      { match: "SELECT stablecoin_id, weighted_balance_ratio", rows: [
-        row("overlap", RUN_AT + 120), row("allowed", RUN_AT + 180), row("future", RUN_AT + 181),
-      ] },
+      { match: "SELECT stablecoin_id, weighted_balance_ratio", rows: [row("overlap", RUN_AT + 120), row("allowed", RUN_AT + 180), row("future", RUN_AT + 181)] },
       { match: "FROM dex_liquidity_publication_generations", rows: [], first: null },
     ]);
-    const hydrated = await hydrateDexLiquidity({
-      db, ...hydrationDefaults(),
-    });
+    const hydrated = await hydrateDexLiquidity({ db, ...hydrationDefaults() });
     expect([...hydrated.dexLiqMap.keys()]).toEqual(["overlap", "allowed"]);
     expect([...hydrated.dexLiqStaleIds]).toEqual(["future"]);
     // A future-dated clock has no admissible age (never a clamped 0).
@@ -533,12 +475,8 @@ describe("DEWS hydration timestamp admission", () => {
       { stablecoin_id: "test", snapshot_date: target - distance, liquidity_score: 73, total_tvl_usd: tvl, coverage_confidence: confidence, methodology_version: null },
       { stablecoin_id: "test", snapshot_date: target, liquidity_score: 99, total_tvl_usd: 1000, coverage_confidence: 0.49, methodology_version: null },
     ] }]);
-    const hydrated = await hydrateDexLiquidityHistory({ db, ...hydrationDefaults() },
-      new Map([["test", makeDexLiquidityRow({ stablecoin_id: "test" })]]));
-    expect(hydrated.liqHist7dMap.get("test")).toEqual({
-      score: admitted ? 73 : null, tvl: null, date: admitted ? target - distance : null,
-      tvlDelta7dUnavailableReason: "current-tvl-clock-unavailable",
-    });
+    const hydrated = await hydrateDexLiquidityHistory({ db, ...hydrationDefaults() }, new Map([["test", makeDexLiquidityRow({ stablecoin_id: "test" })]]));
+    expect(hydrated.liqHist7dMap.get("test")).toEqual({ score: admitted ? 73 : null, tvl: null, date: admitted ? target - distance : null, tvlDelta7dUnavailableReason: "current-tvl-clock-unavailable" });
     expect(db.getHistory()[0].binds).toEqual([RUN_AT - 8.5 * 86400]);
     expect(db.getHistory()[0].sql).toContain("coverage_confidence");
   });
@@ -549,12 +487,9 @@ describe("DEWS hydration timestamp admission", () => {
       sqlite.exec(`INSERT INTO dex_liquidity_history
         (stablecoin_id,snapshot_date,liquidity_score,total_tvl_usd,coverage_confidence)
         VALUES ('daily',1727308800,80,100,0.5),('old',1727308799,80,100,0.5)`);
-      const hydrated = await hydrateDexLiquidityHistory({ db, ...hydrationDefaults(1728043200) }, new Map(["daily", "old"].map(id =>
-        [id, makeDexLiquidityRow({ stablecoin_id: id })])));
+      const hydrated = await hydrateDexLiquidityHistory({ db, ...hydrationDefaults(1728043200) }, new Map(["daily", "old"].map(id => [id, makeDexLiquidityRow({ stablecoin_id: id })])));
       expect(hydrated.liqHistRowsRead).toBe(1);
-      expect(hydrated.liqHist7dMap.get("daily")).toEqual({
-        score: 80, tvl: null, date: 1727308800, tvlDelta7dUnavailableReason: "current-tvl-clock-unavailable",
-      });
+      expect(hydrated.liqHist7dMap.get("daily")).toEqual({ score: 80, tvl: null, date: 1727308800, tvlDelta7dUnavailableReason: "current-tvl-clock-unavailable" });
       expect(hydrated.liqHist7dMap.get("old")).toMatchObject({ date: null, score: null, tvl: null });
     } finally { sqlite.close(); }
   });
@@ -574,13 +509,9 @@ describe("DEWS hydration timestamp admission", () => {
         .run(RUN_AT - 120, current, dexClock(RUN_AT - 9));
       sqlite.prepare("INSERT INTO dex_liquidity_history (stablecoin_id, total_tvl_usd, liquidity_score, snapshot_date, coverage_class, coverage_confidence, methodology_version, volume_availability_json) VALUES ('usdt-tether', 100, 73, ?, 'primary', 0.9, ?, ?)")
         .run(date, historical, dexClock(date - 1800));
-      const hydrated = await loadDewsSourceState({
-        db, ...hydrationDefaults(),
-      });
+      const hydrated = await loadDewsSourceState({ db, ...hydrationDefaults() });
       expect(hydrated.dexLiquidity.dexLiqMap.get("usdt-tether")?.methodology_version).toBe(current);
-      expect(hydrated.liquidityHistory.liqHist7dMap.get("usdt-tether")).toEqual({
-        score: 73, tvl, date, ...(tvl === null ? { tvlDelta7dUnavailableReason: "methodology-basis-change" } : {}),
-      });
+      expect(hydrated.liquidityHistory.liqHist7dMap.get("usdt-tether")).toEqual({ score: 73, tvl, date, ...(tvl === null ? { tvlDelta7dUnavailableReason: "methodology-basis-change" } : {}) });
     } finally {
       sqlite.close();
     }
@@ -589,9 +520,7 @@ describe("DEWS hydration timestamp admission", () => {
   it.each(["legacy", "absent-current", "omitted-current", "omitted-history"] as const)(
     "retains independent historical scores while distinguishing %s identity", async (identity) => {
       const current = { ...makeDexLiquidityRow(), methodology_version: null as string | null };
-      const history = { stablecoin_id: "usdt-tether", total_tvl_usd: 100, liquidity_score: 73,
-        snapshot_date: RUN_AT - 7 * 86400, coverage_class: "primary", coverage_confidence: 0.9,
-        methodology_version: null };
+      const history = { stablecoin_id: "usdt-tether", total_tvl_usd: 100, liquidity_score: 73, snapshot_date: RUN_AT - 7 * 86400, coverage_class: "primary", coverage_confidence: 0.9, methodology_version: null };
       if (identity === "omitted-current") Reflect.deleteProperty(current, "methodology_version");
       if (identity === "omitted-history") Reflect.deleteProperty(history, "methodology_version");
       const hydrated = await hydrateDexLiquidityHistory({
@@ -608,8 +537,7 @@ describe("DEWS hydration timestamp admission", () => {
   it("chooses TVL by the served capture clock, ignoring unclocked and later observations", async () => {
     const capture = RUN_AT - 3600;
     const date = RUN_AT - 7 * 86400;
-    const observation = { stablecoin_id: "usdt-tether", liquidity_score: 80, coverage_class: "primary",
-      coverage_confidence: 0.9, methodology_version: "6.95" };
+    const observation = { stablecoin_id: "usdt-tether", liquidity_score: 80, coverage_class: "primary", coverage_confidence: 0.9, methodology_version: "6.95" };
     const rows = [
       { ...observation, snapshot_date: date, total_tvl_usd: 1000 },
       { ...observation, snapshot_date: date - 86400, total_tvl_usd: 200, volume_availability_json: dexClock(date - 3600) },
@@ -618,12 +546,9 @@ describe("DEWS hydration timestamp admission", () => {
     const hydrate = (currentCapture: number) => hydrateDexLiquidityHistory({
       db: mockD1([{ match: "FROM dex_liquidity_history", rows }]),
       ...hydrationDefaults(),
-    }, new Map([["usdt-tether", makeDexLiquidityRow({ updated_at: capture - 111, methodology_version: "6.95",
-      volume_availability_json: dexClock(currentCapture) })]]));
+    }, new Map([["usdt-tether", makeDexLiquidityRow({ updated_at: capture - 111, methodology_version: "6.95", volume_availability_json: dexClock(currentCapture) })]]));
     expect((await hydrate(capture)).liqHist7dMap.get("usdt-tether")).toEqual({ score: 80, tvl: 200, date });
-    expect((await hydrate(RUN_AT + 1)).liqHist7dMap.get("usdt-tether")).toEqual({
-      score: 80, tvl: null, date, tvlDelta7dUnavailableReason: "current-tvl-clock-unavailable",
-    });
+    expect((await hydrate(RUN_AT + 1)).liqHist7dMap.get("usdt-tether")).toEqual({ score: 80, tvl: null, date, tvlDelta7dUnavailableReason: "current-tvl-clock-unavailable" });
   });
 
   it("hydrates only trusted fresh dex prices and never turns a failed read into a zero count", async () => {
@@ -643,32 +568,21 @@ describe("DEWS hydration timestamp admission", () => {
             [["curve", 60, 2e6], ["mento", 60, 2e6], [null, 60, 2e6], ["curve", 2200, 2e6], ["curve", -0.5, 2e6], ["curve", 60, 10]].map(([protocol, sourceAge, tvl]) => ({
               protocol, price: 0.98, tvl, observedAt: RUN_AT - Number(sourceAge), aggregateObservedAt: age == null ? null : RUN_AT - age }))),
       })) }]);
-    const hydrated = await hydrateDexPrices({
-      db, ...hydrationDefaults(), registerMalformedPersistedInput,
-    });
+    const hydrated = await hydrateDexPrices({ db, ...hydrationDefaults(), registerMalformedPersistedInput });
     expect(db.getHistory()[0].sql).toContain("price_sources_json");
     expect(registerMalformedPersistedInput.mock.calls.map(([row]) => [row.stablecoinId, row.reason, row.degradesRun]))
-      .toEqual([["missing", "aggregate-clock-unavailable", false], ["malformed", "json-parse-failed", false],
-        ["future", "aggregate-clock-future", false], ["invalid", "aggregate-clock-invalid", false]]);
+      .toEqual([["missing", "aggregate-clock-unavailable", false], ["malformed", "json-parse-failed", false], ["future", "aggregate-clock-future", false], ["invalid", "aggregate-clock-invalid", false]]);
     expect([...hydrated.dexPriceMap]).toEqual([
-      ["trusted", { dexPriceUsd: 1, sourceTotalTvl: 2_000_000, updatedAt: RUN_AT - 60,
-        independentPrices: [0.98], independentQuotes: [{ price: 0.98, observedAtSec: RUN_AT - 60 }] }],
+      ["trusted", { dexPriceUsd: 1, sourceTotalTvl: 2_000_000, updatedAt: RUN_AT - 60, independentPrices: [0.98], independentQuotes: [{ price: 0.98, observedAtSec: RUN_AT - 60 }] }],
       ["crash", { dexPriceUsd: 0.4, sourceTotalTvl: 5_000_000, updatedAt: RUN_AT - 60 }],
     ]);
     expect(hydrated.trustedCount).toBe(2);
-    expect([...hydrated.dexPriceAgeSecById]).toEqual([
-      ["trusted", 60], ["old", 36_000], ["thin", 60], ["crash", 60], ["boundary", 4500],
-      ["stale-publication", 60], ["invalid-publication", 60],
-    ]);
-    expect([...hydrated.dexPriceStaleIds]).toEqual(["old", "boundary", "missing", "stale-publication",
-      "invalid-publication", "malformed", "future", "invalid"]);
+    expect([...hydrated.dexPriceAgeSecById]).toEqual([["trusted", 60], ["old", 36_000], ["thin", 60], ["crash", 60], ["boundary", 4500], ["stale-publication", 60], ["invalid-publication", 60]]);
+    expect([...hydrated.dexPriceStaleIds]).toEqual(["old", "boundary", "missing", "stale-publication", "invalid-publication", "malformed", "future", "invalid"]);
     expect(hydrated.staleCount).toBe(8);
 
     const registerSourceFailure = vi.fn();
-    const failed = await hydrateDexPrices({
-      db: mockD1([{ match: "FROM dex_prices", rows: [], throwError: new Error("dex_prices read failed") }]),
-      ...hydrationDefaults(), registerSourceFailure,
-    });
+    const failed = await hydrateDexPrices({ db: mockD1([{ match: "FROM dex_prices", rows: [], throwError: new Error("dex_prices read failed") }]),...hydrationDefaults(), registerSourceFailure });
     expect(registerSourceFailure).toHaveBeenCalledWith("dex-prices", expect.any(Error));
     expect(failed.staleCount).toBeNull();
     expect(failed.trustedCount).toBe(0);
@@ -677,19 +591,13 @@ describe("DEWS hydration timestamp admission", () => {
   it("reports malformed yield warning signals without dropping the valid rows", async () => {
     const registerMalformedPersistedInput = vi.fn();
     const hydrated = await hydrateYieldWarnings({
-      db: mockD1([{ match: "FROM yield_data", rows: [
-        { stablecoin_id: "usdt-tether", warning_signals: JSON.stringify(["depeg", "supply"]) },
-        { stablecoin_id: "usdc-circle", warning_signals: "[1]" },
-      ] }]),
+      db: mockD1([{ match: "FROM yield_data", rows: [{ stablecoin_id: "usdt-tether", warning_signals: JSON.stringify(["depeg", "supply"]) }, { stablecoin_id: "usdc-circle", warning_signals: "[1]" }] }]),
       ...hydrationDefaults(), registerMalformedPersistedInput,
     });
     expect([...hydrated.yieldWarnings]).toEqual([["usdt-tether", ["depeg", "supply"]]]);
     expect(hydrated.rowsRead).toBe(2);
     // The service, not hydration, owns the published degradesRun value.
-    expect(registerMalformedPersistedInput).toHaveBeenCalledWith(expect.objectContaining({
-      source: "yield_data", context: "yield_data.warning_signals", stablecoinId: "usdc-circle",
-      reason: "invalid-shape",
-    }));
+    expect(registerMalformedPersistedInput).toHaveBeenCalledWith(expect.objectContaining({ source: "yield_data", context: "yield_data.warning_signals", stablecoinId: "usdc-circle", reason: "invalid-shape" }));
   });
 
   it("scopes yield warnings to the validated served generation", async () => {
@@ -706,9 +614,7 @@ describe("DEWS hydration timestamp admission", () => {
       // Cleanup deferred: the superseded winner still carries is_best = 1.
       insert.run("usdc-circle", "aave-previous", "USDC", RUN_AT - 3600, "gen-old", '["yield-spike"]');
       insert.run("usdt-tether", "tracked-winner", "USDT", RUN_AT, "gen-live", '["yield-spike"]');
-      const hydrated = await hydrateYieldWarnings({
-        db, ...hydrationDefaults(),
-      });
+      const hydrated = await hydrateYieldWarnings({ db, ...hydrationDefaults() });
       expect([...hydrated.yieldWarnings]).toEqual([["usdt-tether", ["yield-spike"]]]);
     } finally {
       sqlite.close();
@@ -720,16 +626,10 @@ describe("DEWS hydration timestamp admission", () => {
     const registerMalformedPersistedInput = vi.fn();
     const registerSourceFailure = vi.fn();
     const hydrated = await hydrateYieldRankingsCache({
-      db: mockD1([{ match: "pharos:dews:yield-rankings-cache", rows: [], first: {
-        updated_at: RUN_AT - 60,
-        value: JSON.stringify({ rankings: { not: "an array" } }),
-      } }]),
+      db: mockD1([{ match: "pharos:dews:yield-rankings-cache", rows: [], first: { updated_at: RUN_AT - 60, value: JSON.stringify({ rankings: { not: "an array" } }) } }]),
       nowSec: RUN_AT, registerSourceFailure, registerMalformedPersistedInput,
     });
-    expect(hydrated.dependencyDiagnostics).toEqual({
-      generationId: null, updatedAt: null, ageSeconds: null,
-      freshnessBudgetSec: DEWS_YIELD_RANKINGS_RETENTION_BUDGET_SEC, reason: "invalid-shape",
-    });
+    expect(hydrated.dependencyDiagnostics).toEqual({ generationId: null, updatedAt: null, ageSeconds: null, freshnessBudgetSec: DEWS_YIELD_RANKINGS_RETENTION_BUDGET_SEC, reason: "invalid-shape" });
     expect(registerMalformedPersistedInput).toHaveBeenCalledWith({
       source: "yield-rankings", context: "cache.yield-rankings", stablecoinId: "aggregate",
       updatedAt: RUN_AT - 60, reason: "invalid-shape", degradesRun: false,
@@ -741,9 +641,7 @@ describe("DEWS hydration timestamp admission", () => {
     const ctx = { db: fixtures.open().db, ...hydrationDefaults() };
     expect((await hydrateDexLiquidity(ctx)).freshnessAgeSec).toBeNull();
     expect(await hydrateMintBurn(ctx)).toMatchObject({ freshnessAgeSec: null, rowsRead: 0 });
-    expect(ctx.registerSourceFailure.mock.calls).toEqual([
-      ["dex-liquidity", "empty-publication"], ["mint-burn-hourly", "published-gauge-missing"],
-    ]);
+    expect(ctx.registerSourceFailure.mock.calls).toEqual([["dex-liquidity", "empty-publication"], ["mint-burn-hourly", "published-gauge-missing"]]);
   });
 
   it("keeps mint/burn freshness on the 30-day row when the 24-hour window has no events", async () => {
@@ -753,12 +651,8 @@ describe("DEWS hydration timestamp admission", () => {
       insertAdmittedMintBurnGauge(sqlite, end, RUN_AT);
       insertBurnHour(sqlite, end - 25 * 3600);
       const registerSourceFailure = vi.fn();
-      const hydrated = await hydrateMintBurn({
-        db, ...hydrationDefaults(), registerSourceFailure,
-      });
-      expect(hydrated.mintBurnMap.get("usdt-tether")).toMatchObject({
-        burn24h: 0, burnBaseline: 700_000 / 30, baselineDays: 30,
-      });
+      const hydrated = await hydrateMintBurn({ db, ...hydrationDefaults(), registerSourceFailure });
+      expect(hydrated.mintBurnMap.get("usdt-tether")).toMatchObject({ burn24h: 0, burnBaseline: 700_000 / 30, baselineDays: 30 });
       expect(hydrated.mintBurnAgeSecById.get("usdt-tether")).toBe(0);
       expect(registerSourceFailure).not.toHaveBeenCalled();
     } finally {
@@ -773,18 +667,13 @@ describe("DEWS hydration timestamp admission", () => {
       insertAdmittedMintBurnGauge(sqlite, end, RUN_AT - 3600);
       insertBurnHour(sqlite, end - 3600);
       const registerSourceFailure = vi.fn();
-      const hydrated = await hydrateMintBurn({
-        db, ...hydrationDefaults(), registerSourceFailure,
-      });
+      const hydrated = await hydrateMintBurn({ db, ...hydrationDefaults(), registerSourceFailure });
       expect(hydrated.mintBurnMap.get("usdt-tether")).toMatchObject({ burn24h: 700_000 });
       expect([...hydrated.mintBurnStaleIds]).toEqual(["usdt-tether"]);
       expect(hydrated).toMatchObject({ freshCount: 0, staleCount: 1, freshnessAgeSec: 26 * 3600 });
       expect(hydrated.mintBurnAgeSecById.get("usdt-tether")).toBe(26 * 3600);
       expect(registerSourceFailure).toHaveBeenCalledTimes(1);
-      expect(registerSourceFailure).toHaveBeenCalledWith(
-        "mint-burn-hourly-freshness",
-        "mint_burn_hourly age 93600s exceeds 86400s",
-      );
+      expect(registerSourceFailure).toHaveBeenCalledWith("mint-burn-hourly-freshness", "mint_burn_hourly age 93600s exceeds 86400s");
     } finally {
       sqlite.close();
     }
@@ -817,8 +706,7 @@ function insertAdmittedMintBurnGauge(
         has24hWindow: true, has30dWindow: true, has90dWindow: true, isPartial: false, status: "full",
         windows: { window24h: window, window7d: window, window30d: window, window90d: window } } }],
   };
-  sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
-    .run(aggregateFlowCacheKey(24), JSON.stringify(value), cacheUpdatedAt);
+  sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(aggregateFlowCacheKey(24), JSON.stringify(value), cacheUpdatedAt);
 }
 
 function insertBurnHour(sqlite: ReturnType<typeof createLatestSchemaSqlite>["sqlite"], hour: number, chain = "ethereum", burn = 700000): void {

@@ -676,6 +676,8 @@ export async function hydrateMintBurn(ctx: HydrationContext): Promise<MintBurnHy
     const scopedPairsJson = JSON.stringify([...scopedPairs].map((pair) => pair.split("|")));
     const usdtChainIds = [...new Set(scopedConfigs.filter((config) => config.stablecoinId === DEWS_USDT_FLOW_ID)
       .map((config) => config.chain.chainId))].sort();
+    // ADR-28: "partial" means a configured USDT chain is not admitted. A leg still collecting its
+    // first 90-day baseline (Avalanche) counts, because its flow is missing from these totals.
     const usdtPartial = MINT_BURN_CONFIGS.some((config) => config.stablecoinId === DEWS_USDT_FLOW_ID
       && !usdtChainIds.includes(config.chain.chainId));
     const scanCoverageById = new Map(published.gauge.window != null

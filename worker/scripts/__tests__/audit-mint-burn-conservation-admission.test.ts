@@ -89,9 +89,7 @@ describe("conservation admission CLI journal and write boundary", () => {
   it("keeps the reviewed XAUH implementation guard without a replacement semantic file", async () => {
     const f = fixture();
     installRpcFixture();
-    await expect(runAdmissionAuditCli([
-      "--ids", "xauh-herculis", "--out", f.directory, "--to-block", "102", "--window-blocks", "2",
-    ], f)).rejects.toThrow("invariant-view-mismatch");
+    await expect(runAdmissionAuditCli(["--ids", "xauh-herculis", "--out", f.directory, "--to-block", "102", "--window-blocks", "2"], f)).rejects.toThrow("invariant-view-mismatch");
   });
 
   it("reports reviewed unsupported identities without credentials, network, or a fabricated audited range", async () => {
@@ -101,8 +99,7 @@ describe("conservation admission CLI journal and write boundary", () => {
     vi.stubGlobal("fetch", network);
     vi.stubEnv("ALCHEMY_API_KEY", "");
     const out = join(f.directory, "unsupported");
-    await expect(runAdmissionAuditCli(["--ids", unsupported.stablecoinId, "--out", out], f))
-      .rejects.toThrow("unsupported (rebasing-supply-without-events)");
+    await expect(runAdmissionAuditCli(["--ids", unsupported.stablecoinId, "--out", out], f)).rejects.toThrow("unsupported (rebasing-supply-without-events)");
     expect(network).not.toHaveBeenCalled();
     expect(process.loadEnvFile).not.toHaveBeenCalled();
     const result = readJson(join(out, `${unsupported.chain.chainId}-${unsupported.contractAddress}.json`));
@@ -114,14 +111,15 @@ describe("conservation admission CLI journal and write boundary", () => {
 
   it("audits Ethereum USDT while reporting Tron unsupported without an Alchemy route or semantic file", async () => {
     const f = fixture(), out = join(f.directory, "usdt");
-    const ethereum = MINT_BURN_CONFIGS.find((i) => i.stablecoinId === "usdt-tether" && i.chain.chainId === "ethereum")!;
-    const tron = MINT_BURN_CONFIGS.find((i) => i.stablecoinId === "usdt-tether" && i.chain.chainId === "tron")!;
-    const review = reviewedSidecar.entries.find((i) => i.stablecoinId === "usdt-tether" && i.chainId === "ethereum")!;
-    writeFileSync(join(f.semanticDir, `usdt-tether__ethereum-${ethereum.contractAddress}.json`), JSON.stringify({ ...review, configDecimals: ethereum.decimals, semanticVerdict: "config-events" }));
+    const [ethereum, avalanche, tron] = ["ethereum", "avalanche", "tron"].map((chain) => MINT_BURN_CONFIGS.find((i) => i.stablecoinId === "usdt-tether" && i.chain.chainId === chain)!);
+    for (const [cfg, semanticVerdict] of [[ethereum, "config-events"], [avalanche, "standard-transfer"]] as const) {
+      const review = reviewedSidecar.entries.find((i) => i.stablecoinId === "usdt-tether" && i.chainId === cfg.chain.chainId)!;
+      writeFileSync(join(f.semanticDir, `usdt-tether__${cfg.chain.chainId}-${cfg.contractAddress}.json`), JSON.stringify({ ...review, configDecimals: cfg.decimals, semanticVerdict }));
+    }
     const network = installRpcFixture();
     await expect(runAdmissionAuditCli(["--ids", "usdt-tether", "--out", out, "--to-block", "102", "--window-blocks", "2", "--semantic-dir", f.semanticDir], f)).rejects.toThrow("unsupported (tron-historical-state-unavailable)");
     expect(network).toHaveBeenCalled();
-    expect(network.mock.calls.every(([r]) => (r as Request).url.startsWith("https://eth-mainnet.g.alchemy.com/"))).toBe(true);
+    expect(network.mock.calls.every(([r]) => /^https:\/\/(?:eth|avax)-mainnet\.g\.alchemy\.com\//.test((r as Request).url))).toBe(true);
     expect(readJson(join(out, `ethereum-${ethereum.contractAddress}.json`)).record.status).toBe("ok");
     const tronResult = readJson(join(out, `tron-${tron.contractAddress}.json`));
     expect([tronResult.config.address, tronResult.window]).toEqual([tron.contractAddress, null]);

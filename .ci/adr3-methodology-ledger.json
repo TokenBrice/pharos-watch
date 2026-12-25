@@ -14,7 +14,7 @@
       "semanticDigest": "sha256:37b9add396e8213ab8e6ba4605b21f735fc06c9dc74b99664db1570a45670aec"
     },
     "mint-burn-flow": {
-      "version": "v6.57",
+      "version": "v6.58",
       "semanticDigest": "sha256:35940dcfc61c0c18eb52ce5df2927fafd26123ebc2ecbd27cb66275bd7b143a1"
     },
     "mint-authority": {

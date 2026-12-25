@@ -1,5 +1,19 @@
 [
   {
+    "version": "6.58",
+    "title": "Track ten more chain deployments and two more bridges",
+    "date": "2026-12-25",
+    "effectiveAt": 1798236000,
+    "summary": "Pharos now scans mints and burns of ten token deployments on BSC, Avalanche and Arbitrum. It also recognizes transfers over Paxos PATH and Securitize's Wormhole bridge, so that coins moving between chains do not count as new issuance or redemption.",
+    "impact": [
+      "The new deployments are U, USD1, TBILL, FDUSD and BUIDL on BSC, USDT, avUSD and BUIDL on Avalanche, and USDG and PYUSD on Arbitrum. Scanning starts at a fixed block on 2026-12-25, without earlier history.",
+      "Each new deployment stays out of flow totals and pressure scores until it has 90 days of continuous coverage. Until then, flow figures for these coins describe only the chains already admitted.",
+      "A transfer counts as a bridge transfer only if the transaction receipt proves it. If a receipt shows one of these two bridges without that proof, Pharos holds the event for review and does not count it as a mint or burn."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "6.57",
     "title": "Add 12 verified Ethereum bridge-detection rails",
     "date": "2026-12-25",
