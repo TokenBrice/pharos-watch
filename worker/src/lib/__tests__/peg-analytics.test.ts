@@ -135,7 +135,7 @@ describe("derivePegAnalyticsSnapshot", () => {
     ins.run(1, first, current - 300); ins.run(2, current, null);
     sqlite.exec("UPDATE depeg_events SET peak_deviation_bps = -960, peak_price = 0.904 WHERE id = 1");
     linkIncident(sqlite, key, U, "USD", 1, 2, first, current, 300);
-    const options = { peggedAssets: [coin(U, 0.97)], methodologyAsOf: now }, accepted = await snap(sqliteDb, options);
+    const options = { peggedAssets: [coin(U, 0.97, { priceObservedAt: now - 60, priceObservedAtMode: "upstream" })], methodologyAsOf: now }, accepted = await snap(sqliteDb, options);
     expect(accepted.allEvents).toMatchObject([{ id: 2, startedAt: first, constituentEventCount: 2, peakDeviationBps: -960 }]);
     expect(computePegScore).toHaveBeenCalledWith(accepted.allEvents, expect.any(Number), expect.any(Number), "USD", -300);
     if (scenario === "pointer-advance") {
@@ -203,7 +203,7 @@ describe("derivePegAnalyticsSnapshot", () => {
     const fpSnap = await snap(fpDb, { peggedAssets: [usdAsset()], methodologyAsOf: 1_700_000_000 });
     expect((fpDb as MockD1Database).getHistory().some((e) => e.sql.includes("FROM depeg_events_with_provenance"))).toBe(true);
     expect(fpSnap.allEvents[0]?.provenance?.auditVerdict).toBe("false_positive");
-    expect(vi.mocked(computePegScore)).toHaveBeenCalledWith([expect.objectContaining({ provenance: expect.objectContaining({ auditVerdict: "false_positive" }) })], expect.any(Number), expect.any(Number), "USD", 0);
+    expect(vi.mocked(computePegScore)).toHaveBeenCalledWith([expect.objectContaining({ provenance: expect.objectContaining({ auditVerdict: "false_positive" }) })], expect.any(Number), expect.any(Number), "USD", null);
 
     const navDb = mockAnalyticsDb([{ stablecoin_id: C, symbol: "NAV", started_at: 1_700_000_000, ended_at: null, direction: "above", peak_deviation_bps: 2500, source: "live" }], "depeg_events");
     const navSnap = await snap(navDb, { peggedAssets: [usdAsset({ id: C, symbol: "NAV", name: "NAV Stable", price: 1.25 })], methodologyAsOf: 1_700_000_000, includeNavTokens: true });

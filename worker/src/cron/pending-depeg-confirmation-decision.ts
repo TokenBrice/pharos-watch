@@ -75,6 +75,7 @@ export function evaluatePromotionDecision(
     hasOpposingEvidence ||
     nativeOpposesPending ||
     evidence.sustainedSingleSourceAtParPoolVeto === true ||
+    evidence.sustainedSingleSourceDexUnreadable === true ||
     evidence.dexRowUnreadableAtFloor === true;
   const standardPromotable = temporalSameDirectionConfirmed && hasSourceConfirmation;
   const sustainedSingleSourcePromotable =

@@ -193,6 +193,7 @@ export async function loadDexPoolChallengers(
   minPoolTvlUsd: number,
   maxAgeSec: number,
   nowSec: number,
+  unreadableCoins?: Set<string>,
 ): Promise<Map<string, Array<DexPriceLineage & {
   price: number; tvlUsd: number; protocol: string; chain: string; observedAt?: number; sourceFamily?: string;
   legacyAggregateObservedAt?: number | null;
@@ -211,6 +212,9 @@ export async function loadDexPoolChallengers(
     throw err;
   }
   const { challengersByStablecoin, diagnostics } = loaded;
+  if (unreadableCoins && diagnostics.unreadableAtMinTvlCoins) {
+    for (const coinId of diagnostics.unreadableAtMinTvlCoins) unreadableCoins.add(coinId);
+  }
 
   if (diagnostics.mode !== "absent") {
     if (diagnostics.incompletePublishedCoins.length > 0) {

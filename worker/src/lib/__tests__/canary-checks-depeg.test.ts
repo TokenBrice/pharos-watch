@@ -371,11 +371,19 @@ describe("depeg canary checks", () => {
   });
 
   it.each([
-    ["keeps a candidate that is legitimately inside the extended confirmation window", 3000, "large-cap", false],
-    ["errors when a non-extreme candidate outlives the extended expiry limit", 9060, "large-cap", true],
-    ["keeps an extreme-move candidate inside its severe expiry limit", 9600, "extreme-move", false],
-  ] as const)("%s", async (_title, age, reason, expired) => {
-    const db = pending({ severe_recent: 0 }, [{ stablecoin_id: "usdt-tether", first_seen_at: NOW - age, reason }]);
+    ["extended window", 3000, "large-cap", false, undefined],
+    ["normal past extended", 9060, "large-cap", true, undefined],
+    ["extreme inside severe", 9600, "extreme-move", false, undefined],
+    ["sustained 3h", 3 * 3600, "confirmation-window+low-confidence", false, 60],
+    ["sustained 12h", 12 * 3600, "confirmation-window+low-confidence", false, 60],
+    ["sustained 24h", 24 * 3600, "confirmation-window+low-confidence", false, 60],
+    ["sustained past 24h+1200+grace", 24 * 3600 + 2101, "confirmation-window+low-confidence", true, 60],
+    ["sustained stale last_seen", 12 * 3600, "confirmation-window+low-confidence", true, 3000],
+    ["sustained large-cap disallowed", 12 * 3600, "confirmation-window+large-cap+low-confidence", true, 60],
+  ] as const)("pending expiry canary: %s", async (_title, age, reason, expired, lastAge) => {
+    const first = NOW - age, last = lastAge == null ? first : NOW - lastAge;
+    const peer_basis_json = lastAge == null ? null : JSON.stringify({ sustainedSingleSource: { sinceSeenAt: first, sinceObservedAt: first, lastSeenAt: last, lastObservedAt: last, minAbsBps: 260 } });
+    const db = pending({ severe_recent: 0 }, [{ stablecoin_id: "usdt-tether", peg_type: "peggedUSD", first_seen_at: first, last_seen_at: last, first_seen_bps: -260, last_seen_bps: -260, reason, peer_basis_json }]);
     expect(await checkDepegPendingConfirmation(db, NOW)).toMatchObject({
       status: expired ? "error" : "ok",
       ...(expired ? { error: expect.stringContaining("outlived every dynamic expiry limit") } : {}),
@@ -640,481 +648,109 @@ describe("depeg canary checks", () => {
   });
 });
 
-const SUPPLY_NOW = 1_790_000_000;
-const TODAY = startOfUtcDaySec(new Date(SUPPLY_NOW * 1000));
-const IDS = Array.from({ length: 100 }, (_, index) => `coin-${String(index).padStart(3, "0")}`);
-
-function marker(overrides: {
-  snapshotDate?: number;
-  ids?: string[];
-  unavailableActiveIds?: string[];
-} = {}) {
-  const ids = overrides.ids ?? IDS;
-  return {
-    ...buildSupplySnapshotCompletionMarker({
-      snapshotDate: overrides.snapshotDate ?? TODAY,
-      coverage: buildSupplySnapshotCoverageExpectation(ids, []),
-      accountedActiveCount: ids.length,
-      ownedRowIds: ids,
-      missingActiveIds: [],
-      unavailableActiveIds: overrides.unavailableActiveIds ?? [],
-    }),
-    writtenRows: ids.length,
-  };
-}
-
-function db(value: ReturnType<typeof marker> | null, persistedRows: number) {
-  return mockD1([
-    matchCacheLookup(value == null ? [] : [{
-      key: "snapshot-supply:last-write",
-      value: JSON.stringify(value),
-      updated_at: SUPPLY_NOW - 60,
-    }]),
-    matchFirst("FROM json_each(?2) expected", { count: persistedRows, missingOwnedRows: 0 }),
-  ]);
-}
+const SUPPLY_NOW = 1_790_000_000, TODAY = startOfUtcDaySec(new Date(SUPPLY_NOW * 1000));
+const IDS = Array.from({ length: 100 }, (_, i) => `coin-${String(i).padStart(3, "0")}`);
+const marker = (o: { snapshotDate?: number; ids?: string[]; unavailableActiveIds?: string[] } = {}) => {
+  const ids = o.ids ?? IDS;
+  return { ...buildSupplySnapshotCompletionMarker({ snapshotDate: o.snapshotDate ?? TODAY, coverage: buildSupplySnapshotCoverageExpectation(ids, []), accountedActiveCount: ids.length, ownedRowIds: ids, missingActiveIds: [], unavailableActiveIds: o.unavailableActiveIds ?? [] }), writtenRows: ids.length };
+};
+const supplyDb = (value: ReturnType<typeof marker> | null, count: number | null) => mockD1([
+  matchCacheLookup(value == null ? [] : [{ key: "snapshot-supply:last-write", value: JSON.stringify(value), updated_at: SUPPLY_NOW - 60 }]),
+  matchFirst("FROM json_each(?2) expected", { count, missingOwnedRows: 0 }),
+]);
 
 describe("supply history daily coverage canary", () => {
-  it("passes when the marker's written proof and all active supply are present", async () => {
-    expect(await checkSupplyHistoryDailyCoverage(db(marker(), IDS.length), SUPPLY_NOW)).toMatchObject({
-      status: "ok",
-      executionStatus: "completed",
-      metadata: {
-        expectedDate: TODAY,
-        snapshotDate: TODAY,
-        writtenRows: IDS.length,
-        persistedRows: IDS.length,
-        unavailableCount: 0,
-        band: "none",
-      },
-    });
+  it.each([
+    ["ok", marker(), IDS.length, { status: "ok", executionStatus: "completed", metadata: { expectedDate: TODAY, snapshotDate: TODAY, writtenRows: IDS.length, persistedRows: IDS.length, unavailableCount: 0, band: "none" } }],
+    ["missing marker", null, 0, { status: "degraded", error: "supply-snapshot-marker-missing" }],
+    ["stale day", marker({ snapshotDate: TODAY - 86_400 }), IDS.length, { status: "degraded", error: expect.stringContaining("supply snapshot is from") }],
+    ["missing rows", marker(), IDS.length - 1, { status: "error", error: `supply_history has ${IDS.length - 1} of ${IDS.length} written rows for the current snapshot` }],
+    ["elevated unavailable", marker({ unavailableActiveIds: IDS.slice(0, 1) }), IDS.length, { status: "degraded", metadata: { unavailableCount: 1, band: "elevated" } }],
+    ["systemic unavailable", marker({ unavailableActiveIds: IDS.slice(0, 11) }), IDS.length, { status: "error", metadata: { unavailableCount: 11, band: "systemic" } }],
+    ["legacy marker", (() => { const m = marker(); delete (m as { unavailableActiveIds?: string[] }).unavailableActiveIds; return m; })(), IDS.length, { status: "degraded", error: "supply-snapshot-unavailable-evidence-missing" }],
+    ["row count unavailable", marker(), null, { status: "error", executionStatus: "failed", error: "supply-history-row-count-unavailable" }],
+  ] as const)("grades supply history daily coverage: %s", async (_l, m, rows, expected) => {
+    expect(await checkSupplyHistoryDailyCoverage(supplyDb(m, rows), SUPPLY_NOW)).toMatchObject(expected);
   });
 
   it("detects a missing marker-owned ID even when an unrelated row replaces it", async () => {
     const { db, sqlite } = fixtures.open();
-    sqlite.prepare("INSERT INTO cache VALUES (?, ?, ?)").run("snapshot-supply:last-write",
-      JSON.stringify(marker({ ids: ["coin-a", "coin-b"] })), SUPPLY_NOW);
-    sqlite.prepare("INSERT INTO supply_history(stablecoin_id, snapshot_date, circulating_usd) VALUES ('coin-a', ?, 1), ('coin-c', ?, 1)")
-      .run(TODAY, TODAY);
-    expect(await checkSupplyHistoryDailyCoverage(db, SUPPLY_NOW)).toMatchObject({
-      error: "supply-snapshot-owned-rows-missing", metadata: { persistedRows: 2, missingOwnedRows: 1, coverageIdentityVerified: false },
-    });
-  });
-
-  it("degrades when today's marker is missing", async () => {
-    expect(await checkSupplyHistoryDailyCoverage(db(null, 0), SUPPLY_NOW)).toMatchObject({
-      status: "degraded",
-      error: "supply-snapshot-marker-missing",
-    });
-  });
-
-  it("degrades when the marker is from an earlier day", async () => {
-    expect(await checkSupplyHistoryDailyCoverage(db(marker({ snapshotDate: TODAY - 86_400 }), IDS.length), SUPPLY_NOW))
-      .toMatchObject({ status: "degraded", error: expect.stringContaining("supply snapshot is from") });
-  });
-
-  it("errors when persisted rows are fewer than the marker's written proof", async () => {
-    expect(await checkSupplyHistoryDailyCoverage(db(marker(), IDS.length - 1), SUPPLY_NOW)).toMatchObject({
-      status: "error",
-      error: `supply_history has ${IDS.length - 1} of ${IDS.length} written rows for the current snapshot`,
-    });
-  });
-
-  it.each([
-    { unavailable: 1, status: "degraded", band: "elevated" },
-    { unavailable: 11, status: "error", band: "systemic" },
-  ])("bands unavailable supply ($unavailable/100 as $band)", async ({ unavailable, status, band }) => {
-    const report = await checkSupplyHistoryDailyCoverage(
-      db(marker({ unavailableActiveIds: IDS.slice(0, unavailable) }), IDS.length),
-      SUPPLY_NOW,
-    );
-    expect(report).toMatchObject({
-      status,
-      metadata: { unavailableCount: unavailable, band },
-    });
-  });
-
-  it("degrades when the marker predates the unavailable-supply evidence field", async () => {
-    const legacy = marker();
-    delete (legacy as { unavailableActiveIds?: string[] }).unavailableActiveIds;
-    expect(await checkSupplyHistoryDailyCoverage(db(legacy, IDS.length), SUPPLY_NOW)).toMatchObject({
-      status: "degraded",
-      error: "supply-snapshot-unavailable-evidence-missing",
-    });
-  });
-
-  it("fails closed when the row-count read is unavailable", async () => {
-    const database = mockD1([
-      matchCacheLookup([{ key: "snapshot-supply:last-write", value: JSON.stringify(marker()), updated_at: SUPPLY_NOW - 60 }]),
-      matchFirst("FROM json_each(?2) expected", { count: null, missingOwnedRows: 0 }),
-    ]);
-    expect(await checkSupplyHistoryDailyCoverage(database, SUPPLY_NOW)).toMatchObject({
-      status: "error",
-      executionStatus: "failed",
-      error: "supply-history-row-count-unavailable",
-    });
+    sqlite.prepare("INSERT INTO cache VALUES (?, ?, ?)").run("snapshot-supply:last-write", JSON.stringify(marker({ ids: ["coin-a", "coin-b"] })), SUPPLY_NOW);
+    sqlite.prepare("INSERT INTO supply_history(stablecoin_id, snapshot_date, circulating_usd) VALUES ('coin-a', ?, 1), ('coin-c', ?, 1)").run(TODAY, TODAY);
+    expect(await checkSupplyHistoryDailyCoverage(db, SUPPLY_NOW)).toMatchObject({ error: "supply-snapshot-owned-rows-missing", metadata: { persistedRows: 2, missingOwnedRows: 1, coverageIdentityVerified: false } });
   });
 });
 
-const MINT_BURN_NOW = 1_775_900_000;
-const MAX_AGE_SEC = 8 * 3600;
-
-function mintBurnPayload(overrides: {
-  admittedCount?: number;
-  legCount?: number;
-  pendingAdmissionCount?: number;
-  disabledCount?: number;
-  admittedPairs?: Array<[string, string]>;
-  coinIds?: string[];
-  score?: number | null;
-  watermarkAgeSec?: number;
-  watermarkUnavailableReason?: string | null;
-  legs?: unknown[];
-} = {}) {
-  const admittedPairs = overrides.admittedPairs ?? [["usdt-tether", "ethereum"], ["usdc-circle", "ethereum"]];
-  const admittedCount = overrides.admittedCount ?? admittedPairs.length;
+const MINT_BURN_NOW = 1_775_900_000, MAX_AGE_SEC = 8 * 3600, MB_KEY = aggregateFlowCacheKey(24);
+function mintBurnPayload(o: { admittedCount?: number; legCount?: number; pendingAdmissionCount?: number; disabledCount?: number; admittedPairs?: Array<[string, string]>; coinIds?: string[]; score?: number | null; watermarkAgeSec?: number; watermarkUnavailableReason?: string | null; legs?: unknown[] } = {}) {
+  const admittedPairs = o.admittedPairs ?? [["usdt-tether", "ethereum"], ["usdc-circle", "ethereum"]], admittedCount = o.admittedCount ?? admittedPairs.length;
   return {
-    publication: {
-      evaluatedAt: MINT_BURN_NOW - 60,
-      requiredBaselineSec: 90 * 86400,
-      freshnessBudgetSec: MAX_AGE_SEC,
-      legsScope: "non-admitted",
-      legCount: overrides.legCount ?? admittedCount,
-      admittedCount,
-      pendingAdmissionCount: overrides.pendingAdmissionCount ?? 0,
-      disabledCount: overrides.disabledCount ?? 0,
-      admittedPairs,
-      legs: overrides.legs ?? [],
-    },
-    gauge: { score: overrides.score === undefined ? 42 : overrides.score },
-    coins: (overrides.coinIds ?? [...new Set(admittedPairs.map(([id]) => id))])
-      .map((stablecoinId) => ({ stablecoinId })),
-    window: {
-      start: MINT_BURN_NOW - 24 * 3600,
-      end: MINT_BURN_NOW - 3600,
-      semantics: "closed-utc-hours",
-      watermark: {
-        timestamp: MINT_BURN_NOW - (overrides.watermarkAgeSec ?? 3600),
-        ageSec: overrides.watermarkAgeSec ?? 3600,
-        maxAgeSec: MAX_AGE_SEC,
-        unavailableReason: overrides.watermarkUnavailableReason ?? null,
-      },
-    },
+    publication: { evaluatedAt: MINT_BURN_NOW - 60, requiredBaselineSec: 90 * 86400, freshnessBudgetSec: MAX_AGE_SEC, legsScope: "non-admitted", legCount: o.legCount ?? admittedCount, admittedCount, pendingAdmissionCount: o.pendingAdmissionCount ?? 0, disabledCount: o.disabledCount ?? 0, admittedPairs, legs: o.legs ?? [] },
+    gauge: { score: o.score === undefined ? 42 : o.score },
+    coins: (o.coinIds ?? [...new Set(admittedPairs.map(([id]) => id))]).map((stablecoinId) => ({ stablecoinId })),
+    window: { start: MINT_BURN_NOW - 24 * 3600, end: MINT_BURN_NOW - 3600, semantics: "closed-utc-hours", watermark: { timestamp: MINT_BURN_NOW - (o.watermarkAgeSec ?? 3600), ageSec: o.watermarkAgeSec ?? 3600, maxAgeSec: MAX_AGE_SEC, unavailableReason: o.watermarkUnavailableReason ?? null } },
   };
 }
-
-function blacklistSnapshot(overrides: {
-  totalEvents?: number;
-  balanceRows?: number;
-  supportedConfigs?: number;
-} = {}) {
-  return {
-    version: BLACKLIST_SUMMARY_SNAPSHOT_CACHE_VERSION,
-    materializedAt: MINT_BURN_NOW - 60,
-    freshnessTs: MINT_BURN_NOW - 60,
-    payload: {
-      totalEvents: overrides.totalEvents ?? 12_345,
-      freezeLedgerMeta: { totalRows: overrides.balanceRows ?? 42 },
-      coverage: { counts: { supportedConfigs: overrides.supportedConfigs ?? 51 } },
-      refresh: { observedAt: MINT_BURN_NOW - 60, behindConfigs: [] },
-    },
-  };
-}
-
-function cacheRow(key: string, value: unknown): MockTableConfig {
-  return matchCacheLookup([{ key, value: JSON.stringify(value), updated_at: MINT_BURN_NOW - 60 }], { matchBinds: [key] });
-}
-
-function cacheLookup(rows: Array<{ key: string; value: unknown }>): MockTableConfig {
-  return matchCacheLookup(rows.map((row) => ({
-    key: row.key,
-    value: JSON.stringify(row.value),
-    updatedAt: MINT_BURN_NOW - 60,
-    updated_at: MINT_BURN_NOW - 60,
-  })));
-}
-
-function dbFor(rows: Array<{ key: string; value: unknown }>) {
-  return mockD1([
-    cacheLookup(rows),
-    { match: "INSERT INTO cache", rows: [] },
-  ]);
-}
+const blacklistSnapshot = (o: { totalEvents?: number; balanceRows?: number; supportedConfigs?: number } = {}) => ({
+  version: BLACKLIST_SUMMARY_SNAPSHOT_CACHE_VERSION, materializedAt: MINT_BURN_NOW - 60, freshnessTs: MINT_BURN_NOW - 60,
+  payload: { totalEvents: o.totalEvents ?? 12_345, freezeLedgerMeta: { totalRows: o.balanceRows ?? 42 }, coverage: { counts: { supportedConfigs: o.supportedConfigs ?? 51 } }, refresh: { observedAt: MINT_BURN_NOW - 60, behindConfigs: [] } },
+});
+const cacheRow = (key: string, value: unknown): MockTableConfig => matchCacheLookup([{ key, value: JSON.stringify(value), updated_at: MINT_BURN_NOW - 60 }], { matchBinds: [key] });
+const dbFor = (rows: Array<{ key: string; value: unknown }>) => mockD1([
+  matchCacheLookup(rows.map((r) => ({ key: r.key, value: JSON.stringify(r.value), updatedAt: MINT_BURN_NOW - 60, updated_at: MINT_BURN_NOW - 60 }))),
+  { match: "INSERT INTO cache", rows: [] },
+]);
 
 describe("mint/burn publication coverage canary", () => {
-  it("accepts a complete admitted publication with a fresh watermark", async () => {
-    const result = await checkMintBurnPublicationCoverage(
-      dbFor([{ key: aggregateFlowCacheKey(24), value: mintBurnPayload() }]),
-      MINT_BURN_NOW,
-    );
-    expect(result).toMatchObject({
-      status: "ok",
-      executionStatus: "completed",
-      metadata: { admittedCount: 2, admittedCoinCount: 2, coinCount: 2 },
-    });
-  });
-
-  it("errors when the published admission counts disagree with the roster", async () => {
-    const result = await checkMintBurnPublicationCoverage(
-      dbFor([{
-        key: aggregateFlowCacheKey(24),
-        value: mintBurnPayload({ admittedCount: 1, pendingAdmissionCount: 1, legCount: 3 }),
-      }]),
-      MINT_BURN_NOW,
-    );
-    expect(result).toMatchObject({
-      status: "error",
-      severity: "error",
-      error: expect.stringContaining("do not equal legCount"),
-    });
-  });
-
-  it("errors when the published coin scope omits an admitted coin", async () => {
-    const result = await checkMintBurnPublicationCoverage(
-      dbFor([{
-        key: aggregateFlowCacheKey(24),
-        value: mintBurnPayload({ coinIds: ["usdt-tether", "substituted-id"] }),
-      }]),
-      MINT_BURN_NOW,
-    );
-    expect(result).toMatchObject({
-      status: "error",
-      error: expect.stringContaining("do not match admitted coin scope"),
-    });
-  });
-
-  it("degrades a null gauge score for admitted coins", async () => {
-    const result = await checkMintBurnPublicationCoverage(
-      dbFor([{ key: aggregateFlowCacheKey(24), value: mintBurnPayload({ score: null }) }]),
-      MINT_BURN_NOW,
-    );
-    expect(result).toMatchObject({
-      status: "degraded",
-      error: expect.stringContaining("gauge score is unavailable"),
-    });
+  it.each([
+    ["ok", [{ key: MB_KEY, value: mintBurnPayload() }], { status: "ok", executionStatus: "completed", metadata: { admittedCount: 2, admittedCoinCount: 2, coinCount: 2 } }],
+    ["count mismatch", [{ key: MB_KEY, value: mintBurnPayload({ admittedCount: 1, pendingAdmissionCount: 1, legCount: 3 }) }], { status: "error", severity: "error", error: expect.stringContaining("do not equal legCount") }],
+    ["coin scope mismatch", [{ key: MB_KEY, value: mintBurnPayload({ coinIds: ["usdt-tether", "substituted-id"] }) }], { status: "error", error: expect.stringContaining("do not match admitted coin scope") }],
+    ["null gauge", [{ key: MB_KEY, value: mintBurnPayload({ score: null }) }], { status: "degraded", error: expect.stringContaining("gauge score is unavailable") }],
+    ["stale watermark", [{ key: MB_KEY, value: mintBurnPayload({ watermarkAgeSec: MAX_AGE_SEC + 1 }) }], { status: "error", error: expect.stringContaining("watermark is") }],
+    ["quarantined leg", [{ key: MB_KEY, value: mintBurnPayload({ legs: [{ configKey: "ethereum-0xdac17f958d2ee523a2206206994597c13d831ec7", status: "pending-admission", reason: "reactivation-pending" }] }) }], { status: "degraded", metadata: { quarantinedConfigs: ["ethereum-0xdac17f958d2ee523a2206206994597c13d831ec7"] } }],
+    ["onboarding leg", [{ key: MB_KEY, value: mintBurnPayload({ legs: [{ configKey: "ethereum-0xswan", status: "pending-admission", reason: "frontier-stale" }] }) }], { status: "ok", executionStatus: "completed", metadata: { quarantinedConfigs: [] } }],
+    ["roster regression", [{ key: MINT_BURN_PUBLICATION_BASELINE_KEY, value: { admittedCount: 10, observedAt: MINT_BURN_NOW - 3600 } }, { key: MB_KEY, value: mintBurnPayload({ admittedPairs: [["usdt-tether", "ethereum"]], coinIds: ["usdt-tether"] }) }], { status: "error", error: expect.stringContaining("admitted roster fell from 10 to 1") }],
+    ["missing cache", [], { status: "degraded", error: "mint-burn-publication-cache-missing" }],
+    ["expired baseline", [{ key: MINT_BURN_PUBLICATION_BASELINE_KEY, value: { admittedCount: 10, observedAt: MINT_BURN_NOW - 8 * 86_400 } }, { key: MB_KEY, value: mintBurnPayload({ admittedPairs: [["usdt-tether", "ethereum"]], coinIds: ["usdt-tether"] }) }], { status: "ok" }],
+  ] as const)("grades mint/burn coverage: %s", async (_l, rows, expected) => {
+    expect(await checkMintBurnPublicationCoverage(dbFor([...rows]), MINT_BURN_NOW)).toMatchObject(expected);
   });
 
   it.each([undefined, MINT_BURN_NOW + 86400])("withholds watermark age for timestamp %s", async (timestamp) => {
-    const payload = mintBurnPayload();
-    const value = { ...payload, window: { ...payload.window, watermark: { ...payload.window.watermark, ageSec: 0, timestamp } } };
-    expect(await checkMintBurnPublicationCoverage(dbFor([{ key: aggregateFlowCacheKey(24), value }]), MINT_BURN_NOW))
+    const p = mintBurnPayload();
+    expect(await checkMintBurnPublicationCoverage(dbFor([{ key: MB_KEY, value: { ...p, window: { ...p.window, watermark: { ...p.window.watermark, ageSec: 0, timestamp } } } }]), MINT_BURN_NOW))
       .toMatchObject({ status: "degraded", metadata: { watermarkAgeSec: null } });
   });
 
-  it("errors when the common watermark exceeds its budget", async () => {
-    const result = await checkMintBurnPublicationCoverage(
-      dbFor([{ key: aggregateFlowCacheKey(24), value: mintBurnPayload({ watermarkAgeSec: MAX_AGE_SEC + 1 }) }]),
-      MINT_BURN_NOW,
-    );
-    expect(result).toMatchObject({
-      status: "error",
-      error: expect.stringContaining("watermark is"),
-    });
-  });
-
-  it("degrades when a single leg is quarantined from the watermark", async () => {
-    const result = await checkMintBurnPublicationCoverage(
-      dbFor([{
-        key: aggregateFlowCacheKey(24),
-        value: mintBurnPayload({
-          legs: [{
-            configKey: "ethereum-0xdac17f958d2ee523a2206206994597c13d831ec7",
-            status: "pending-admission",
-            reason: "reactivation-pending",
-          }],
-        }),
-      }]),
-      MINT_BURN_NOW,
-    );
-    expect(result).toMatchObject({
-      status: "degraded",
-      metadata: { quarantinedConfigs: ["ethereum-0xdac17f958d2ee523a2206206994597c13d831ec7"] },
-    });
-  });
-
-  it("does not classify a never-admitted frontier-stale onboarding leg as a quarantined admitted leg", async () => {
-    const result = await checkMintBurnPublicationCoverage(
-      dbFor([{
-        key: aggregateFlowCacheKey(24),
-        value: mintBurnPayload({
-          legs: [{
-            configKey: "ethereum-0xswan",
-            status: "pending-admission",
-            reason: "frontier-stale",
-          }],
-        }),
-      }]),
-      MINT_BURN_NOW,
-    );
-    expect(result).toMatchObject({ status: "ok", executionStatus: "completed", metadata: { quarantinedConfigs: [] } });
-  });
-
-  it("errors when the admitted roster falls below the persisted high-water baseline", async () => {
-    const result = await checkMintBurnPublicationCoverage(
-      dbFor([
-        {
-          key: MINT_BURN_PUBLICATION_BASELINE_KEY,
-          value: { admittedCount: 10, observedAt: MINT_BURN_NOW - 3600 },
-        },
-        {
-          key: aggregateFlowCacheKey(24),
-          value: mintBurnPayload({
-            admittedPairs: [["usdt-tether", "ethereum"]],
-            coinIds: ["usdt-tether"],
-          }),
-        },
-      ]),
-      MINT_BURN_NOW,
-    );
-    expect(result).toMatchObject({
-      status: "error",
-      error: expect.stringContaining("admitted roster fell from 10 to 1"),
-    });
-  });
-
-  it("does not treat a missing aggregate cache as healthy coverage", async () => {
-    const result = await checkMintBurnPublicationCoverage(dbFor([]), MINT_BURN_NOW);
-    expect(result).toMatchObject({
-      status: "degraded",
-      error: "mint-burn-publication-cache-missing",
-    });
-  });
-
-  it("keeps the high-water observation clock while the admitted roster does not grow", async () => {
-    const db = dbFor([
-      {
-        key: MINT_BURN_PUBLICATION_BASELINE_KEY,
-        value: { admittedCount: 2, observedAt: MINT_BURN_NOW - 3 * 3600 },
-      },
-      { key: aggregateFlowCacheKey(24), value: mintBurnPayload() },
-    ]);
-
-    await checkMintBurnPublicationCoverage(db, MINT_BURN_NOW);
-
-    const write = db.getHistory().find((entry) => entry.sql.includes("INSERT INTO cache")
-      && entry.binds[0] === MINT_BURN_PUBLICATION_BASELINE_KEY);
-    expect(JSON.parse(String(write?.binds[1]))).toEqual({ admittedCount: 2, observedAt: MINT_BURN_NOW - 3 * 3600 });
-  });
-
-  it("lets a high-water baseline expire after seven days without a new high", async () => {
-    const result = await checkMintBurnPublicationCoverage(
-      dbFor([
-        {
-          key: MINT_BURN_PUBLICATION_BASELINE_KEY,
-          value: { admittedCount: 10, observedAt: MINT_BURN_NOW - 8 * 86_400 },
-        },
-        {
-          key: aggregateFlowCacheKey(24),
-          value: mintBurnPayload({
-            admittedPairs: [["usdt-tether", "ethereum"]],
-            coinIds: ["usdt-tether"],
-          }),
-        },
-      ]),
-      MINT_BURN_NOW,
-    );
-    expect(result).toMatchObject({ status: "ok" });
-  });
-
-  it("holds a malformed high-water baseline", async () => {
-    const db = dbFor([{ key: aggregateFlowCacheKey(24), value: mintBurnPayload() },
-      { key: MINT_BURN_PUBLICATION_BASELINE_KEY, value: {} }]);
-    expect(await checkMintBurnPublicationCoverage(db, MINT_BURN_NOW)).toMatchObject({
-      executionFailureReason: "mint-burn-publication-baseline-unavailable",
-    });
-    expect(db.getHistory().some((entry) => entry.sql.includes("INSERT INTO cache"))).toBe(false);
-  });
-
-  it("reports a failed baseline read instead of a healthy result", async () => {
-    const db = mockD1([
-      cacheRow(aggregateFlowCacheKey(24), mintBurnPayload()),
-      matchCacheLookup([], { matchBinds: [MINT_BURN_PUBLICATION_BASELINE_KEY], throwError: new Error("D1 unavailable") }),
-    ]);
-    const result = await checkMintBurnPublicationCoverage(db, MINT_BURN_NOW);
-    expect(result).toMatchObject({
-      status: "error",
-      executionStatus: "failed",
-      executionFailureReason: "mint-burn-publication-baseline-unavailable",
-    });
+  it("handles high-water baseline retention, malformed baseline, and failed baseline read", async () => {
+    const d1 = dbFor([{ key: MINT_BURN_PUBLICATION_BASELINE_KEY, value: { admittedCount: 2, observedAt: MINT_BURN_NOW - 3 * 3600 } }, { key: MB_KEY, value: mintBurnPayload() }]);
+    await checkMintBurnPublicationCoverage(d1, MINT_BURN_NOW);
+    const w = d1.getHistory().find((e) => e.sql.includes("INSERT INTO cache") && e.binds[0] === MINT_BURN_PUBLICATION_BASELINE_KEY);
+    expect(JSON.parse(String(w?.binds[1]))).toEqual({ admittedCount: 2, observedAt: MINT_BURN_NOW - 3 * 3600 });
+    const d2 = dbFor([{ key: MB_KEY, value: mintBurnPayload() }, { key: MINT_BURN_PUBLICATION_BASELINE_KEY, value: {} }]);
+    expect(await checkMintBurnPublicationCoverage(d2, MINT_BURN_NOW)).toMatchObject({ executionFailureReason: "mint-burn-publication-baseline-unavailable" });
+    expect(d2.getHistory().some((e) => e.sql.includes("INSERT INTO cache"))).toBe(false);
+    const d3 = mockD1([cacheRow(MB_KEY, mintBurnPayload()), matchCacheLookup([], { matchBinds: [MINT_BURN_PUBLICATION_BASELINE_KEY], throwError: new Error("D1 unavailable") })]);
+    expect(await checkMintBurnPublicationCoverage(d3, MINT_BURN_NOW)).toMatchObject({ status: "error", executionStatus: "failed", executionFailureReason: "mint-burn-publication-baseline-unavailable" });
   });
 });
 
 describe("blacklist roster coverage canary", () => {
-  it("accepts a published summary with events, balances, and configs", async () => {
-    const result = await checkBlacklistRosterCoverage(
-      dbFor([{ key: BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY, value: blacklistSnapshot() }]),
-      MINT_BURN_NOW,
-    );
-    expect(result).toMatchObject({
-      status: "ok",
-      metadata: { totalEvents: 12_345, balanceRows: 42, supportedConfigs: 51 },
-    });
-  });
-
-  it("errors when the published event population is empty", async () => {
-    const result = await checkBlacklistRosterCoverage(
-      dbFor([{ key: BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY, value: blacklistSnapshot({ totalEvents: 0 }) }]),
-      MINT_BURN_NOW,
-    );
-    expect(result).toMatchObject({
-      status: "error",
-      error: expect.stringContaining("event population is empty"),
-    });
-  });
-
-  it("errors when the freeze ledger has no current-balance rows", async () => {
-    const result = await checkBlacklistRosterCoverage(
-      dbFor([{ key: BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY, value: blacklistSnapshot({ balanceRows: 0 }) }]),
-      MINT_BURN_NOW,
-    );
-    expect(result).toMatchObject({
-      status: "error",
-      error: expect.stringContaining("no current-balance rows"),
-    });
-  });
-
-  it("errors when the event population regresses below the persisted baseline", async () => {
-    const result = await checkBlacklistRosterCoverage(
-      dbFor([
-        {
-          key: BLACKLIST_ROSTER_BASELINE_KEY,
-          value: { totalEvents: 10_000, observedAt: MINT_BURN_NOW - 3600 },
-        },
-        {
-          key: BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY,
-          value: blacklistSnapshot({ totalEvents: 5_000 }),
-        },
-      ]),
-      MINT_BURN_NOW,
-    );
-    expect(result).toMatchObject({
-      status: "error",
-      error: expect.stringContaining("event population fell from 10000 to 5000"),
-    });
-  });
-
-  it("reports an unreadable snapshot as a failed observation, not healthy", async () => {
-    const result = await checkBlacklistRosterCoverage(dbFor([]), MINT_BURN_NOW);
-    expect(result).toMatchObject({
-      status: "error",
-      executionStatus: "failed",
-      executionFailureReason: "blacklist-summary-snapshot-unavailable",
-    });
+  it.each([
+    ["ok", [{ key: BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY, value: blacklistSnapshot() }], { status: "ok", metadata: { totalEvents: 12_345, balanceRows: 42, supportedConfigs: 51 } }],
+    ["empty events", [{ key: BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY, value: blacklistSnapshot({ totalEvents: 0 }) }], { status: "error", error: expect.stringContaining("event population is empty") }],
+    ["empty balances", [{ key: BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY, value: blacklistSnapshot({ balanceRows: 0 }) }], { status: "error", error: expect.stringContaining("no current-balance rows") }],
+    ["regression", [{ key: BLACKLIST_ROSTER_BASELINE_KEY, value: { totalEvents: 10_000, observedAt: MINT_BURN_NOW - 3600 } }, { key: BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY, value: blacklistSnapshot({ totalEvents: 5_000 }) }], { status: "error", error: expect.stringContaining("event population fell from 10000 to 5000") }],
+    ["unreadable", [], { status: "error", executionStatus: "failed", executionFailureReason: "blacklist-summary-snapshot-unavailable" }],
+  ] as const)("grades blacklist roster coverage: %s", async (_l, rows, expected) => {
+    expect(await checkBlacklistRosterCoverage(dbFor([...rows]), MINT_BURN_NOW)).toMatchObject(expected);
   });
 
   it("keeps the high-water observation clock while the event population does not grow", async () => {
-    const db = dbFor([
-      {
-        key: BLACKLIST_ROSTER_BASELINE_KEY,
-        value: { totalEvents: 12_345, observedAt: MINT_BURN_NOW - 3 * 3600 },
-      },
-      { key: BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY, value: blacklistSnapshot() },
-    ]);
-
-    await checkBlacklistRosterCoverage(db, MINT_BURN_NOW);
-
-    const write = db.getHistory().find((entry) => entry.sql.includes("INSERT INTO cache")
-      && entry.binds[0] === BLACKLIST_ROSTER_BASELINE_KEY);
-    expect(JSON.parse(String(write?.binds[1]))).toEqual({ totalEvents: 12_345, observedAt: MINT_BURN_NOW - 3 * 3600 });
+    const d = dbFor([{ key: BLACKLIST_ROSTER_BASELINE_KEY, value: { totalEvents: 12_345, observedAt: MINT_BURN_NOW - 3 * 3600 } }, { key: BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY, value: blacklistSnapshot() }]);
+    await checkBlacklistRosterCoverage(d, MINT_BURN_NOW);
+    const w = d.getHistory().find((e) => e.sql.includes("INSERT INTO cache") && e.binds[0] === BLACKLIST_ROSTER_BASELINE_KEY);
+    expect(JSON.parse(String(w?.binds[1]))).toEqual({ totalEvents: 12_345, observedAt: MINT_BURN_NOW - 3 * 3600 });
   });
 });

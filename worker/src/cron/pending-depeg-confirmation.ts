@@ -117,6 +117,7 @@ export interface CollectedConfirmationEvidence {
   dexConfirmationVeto?: boolean;
   dexRowUnreadableAtFloor?: boolean;
   sustainedSingleSourceAtParPoolVeto?: boolean;
+  sustainedSingleSourceDexUnreadable?: boolean;
   dexPeakCandidates: PeakCandidate[];
   dexConfirmationKeys: string[];
   cexStatus: DirectionalSignalStatus;
@@ -194,6 +195,7 @@ export interface ConfirmationEvidenceInput extends ConfirmationPlanReady {
   dexPriceRows: DexPriceRowsByCoin;
   dexPriceSources: DexPriceSourcesByCoin;
   poolChallengers: DexPoolChallengersByCoin;
+  unreadableChallengerCoins?: ReadonlySet<string>;
   cexAllowed: boolean;
   cexPrices: Map<string, number> | null;
   coingeckoAllowed: boolean;
@@ -722,7 +724,17 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     sustainedSingleSourcePrice != null && Number.isFinite(pegReference) && pegReference > 0
       ? deriveDepegSignal(sustainedSingleSourcePrice, pegReference)
       : null;
+  const sustainedReceipt = pendingReceipt?.sustainedSingleSource;
+  const sustainedReceiptValid =
+    sustainedReceipt != null &&
+    sustainedReceipt.lastSeenAt === seenState.lastSeenAt &&
+    sustainedReceipt.sinceSeenAt >= seenState.firstSeenAt &&
+    sustainedReceipt.sinceSeenAt <= sustainedReceipt.lastSeenAt &&
+    sustainedReceipt.sinceObservedAt >= pendingState.firstSeenAt &&
+    sustainedReceipt.sinceObservedAt <= sustainedReceipt.lastObservedAt &&
+    sustainedReceipt.minAbsBps >= sustainedThreshold;
   const sustainedSingleSourceOnsetEligible =
+    sustainedReceiptValid &&
     !isNativeOrigin &&
     !isPeerRelative &&
     !independentBasis &&
@@ -739,13 +751,12 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     sustainedSingleSourceSignal != null &&
     sustainedSingleSourceSignal.direction === pendingState.direction &&
     signalCrossesThreshold(sustainedSingleSourceSignal, sustainedThreshold) &&
-    Math.abs(pendingState.firstSeenBps) >= sustainedThreshold &&
     Math.abs(pendingState.lastSeenBps) >= sustainedThreshold &&
     now - latestClock <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC;
   const sustainedSingleSourceOnsetReady =
     sustainedSingleSourceOnsetEligible &&
-    lastSeenRunAt - seenState.firstSeenAt >= DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC &&
-    latestClock - pendingState.firstSeenAt >= DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC;
+    lastSeenRunAt - sustainedReceipt!.sinceSeenAt >= DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC &&
+    latestClock - sustainedReceipt!.sinceObservedAt >= DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC;
 
   if (nativePegRecovered) {
     logWorkerEventArgs("handler", "info",

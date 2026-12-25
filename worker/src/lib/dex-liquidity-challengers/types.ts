@@ -45,6 +45,8 @@ export interface DexPriceChallengerLoadDiagnostics {
   incompletePublishedCoins: string[];
   legacyFallbackCoins: string[];
   staleSnapshotCoins: string[];
+  /** Coins with known >=minPoolTvlUsd challenger pools whose snapshot/observations are stale, incomplete, or unreadable. */
+  unreadableAtMinTvlCoins?: string[];
 }
 
 export interface DexPriceChallengerLoadResult {

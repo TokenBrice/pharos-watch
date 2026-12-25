@@ -1,4 +1,4 @@
-import { DEX_PROTOCOL_SOURCE_FRESHNESS_SEC, DEX_FRESHNESS_SEC, DEPEG_CONFIRMATION_SUPPLY_THRESHOLD, DEPEG_DEX_PROTOCOL_CORROBORATION_MIN, DEPEG_EVENT_MIN_SUPPLY_USD, DEPEG_EXTREME_MOVE_BPS, DEPEG_PENDING_MIN_AGE_SEC, DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEPEG_SUSTAINED_PRIMARY_RECOVERY_SEC, DEX_PRICE_CHECK_DEPEG_MIN_TVL_USD } from "@shared/lib/depeg-config";
+import { DEX_PROTOCOL_SOURCE_FRESHNESS_SEC, DEX_FRESHNESS_SEC, DEPEG_CONFIRMATION_SUPPLY_THRESHOLD, DEPEG_DEX_PROTOCOL_CORROBORATION_MIN, DEPEG_EVENT_MIN_SUPPLY_USD, DEPEG_EXTREME_MOVE_BPS, DEPEG_PENDING_MIN_AGE_SEC, DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEPEG_SUSTAINED_PRIMARY_RECOVERY_SEC, DEPEG_SUSTAINED_SINGLE_SOURCE_MAX_SUPPLY_USD, DEX_PRICE_CHECK_DEPEG_MIN_TVL_USD, getDepegSustainedSingleSourceThresholdBps } from "@shared/lib/depeg-config";
 import type { DepegPrimaryTrust } from "@shared/types/price";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC } from "@shared/lib/depeg-closure";
@@ -221,6 +221,7 @@ function buildPendingCommand(
   peerBasis?: string,
   nativeVenue?: string,
   referenceAdmission?: PendingDepegCommandPayload["referenceAdmission"],
+  sustainedSingleSourceEligible?: boolean,
 ): DepegPersistenceCommand {
   const lineage = readDexPriceLineage(asset);
   const sourceKeys = isNativeOriginPending(reason) ? [] : [...new Set([
@@ -244,8 +245,31 @@ function buildPendingCommand(
     ...(nativeVenue ? { nativeVenue } : {}),
     ...(sourceKeys.length > 0 && { sourceKeys }),
     ...(referenceAdmission ? { referenceAdmission } : {}),
+    ...(sustainedSingleSourceEligible ? { sustainedSingleSourceEligible: true } : {}),
   };
   return { type: "upsert-pending", payload };
+}
+
+function isSustainedSingleSourcePendingCandidate(
+  ctx: DecisionContext,
+  reason: PendingDepegReason,
+  signal: DepegSignal,
+): boolean {
+  const { asset, now, primaryTrust, supply } = ctx;
+  return (
+    !isNativeOriginPending(reason) &&
+    !parsePendingReason(reason).has("peer-relative") &&
+    !ctx.independentNativeBasis &&
+    ctx.peerMove == null &&
+    primaryTrust === "confirm_required" &&
+    asset.priceSource !== "cached" &&
+    asset.priceObservedAtMode === "upstream" &&
+    asset.priceConfidence === "single-source" &&
+    getPrimaryPriceAgeSec(asset, now) <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC &&
+    supply >= DEPEG_EVENT_MIN_SUPPLY_USD &&
+    supply < DEPEG_SUSTAINED_SINGLE_SOURCE_MAX_SUPPLY_USD &&
+    signal.absRawBps >= getDepegSustainedSingleSourceThresholdBps(asset.pegType)
+  );
 }
 
 function requiresTieredMarketCapConfirmation(params: {
@@ -896,7 +920,7 @@ function decideNewDepeg(ctx: DecisionContext): Omit<DepegAssetDecision, "tracked
   }
 
   commands.push(buildPendingCommand(asset, now, ctx.quoteObservedAt, direction, ctx.primarySignal, ctx.price, pegRef, pendingReason,
-    ctx.peerMove?.receipt, undefined, ctx.benchmarkAdmission));
+    ctx.peerMove?.receipt, undefined, ctx.benchmarkAdmission, isSustainedSingleSourcePendingCandidate(ctx, pendingReason, ctx.primarySignal)));
   diagnostics.push(withDiagnostic("log", `[depeg] Pending confirmation for ${asset.symbol}: ${bps}bps (${pendingReason})`));
   return { seenEventIds: [], commands, diagnostics };
 }

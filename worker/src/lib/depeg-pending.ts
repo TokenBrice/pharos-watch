@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { ReferenceAdmissionSchema, type ReferenceAdmission } from "@shared/types/reference-admission";
 import { DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC } from "@shared/lib/depeg-closure";
-import { DEPEG_PENDING_EXPIRY_SEC, DEPEG_PENDING_EXTENDED_EXPIRY_SEC, DEPEG_PENDING_SEVERE_EXPIRY_SEC, DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC } from "@shared/lib/depeg-config";
+import { DEPEG_PENDING_EXPIRY_SEC, DEPEG_PENDING_EXTENDED_EXPIRY_SEC, DEPEG_PENDING_SEVERE_EXPIRY_SEC, DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC, getDepegSustainedSingleSourceThresholdBps } from "@shared/lib/depeg-config";
 import { coerceDepegDirection, deriveDepegSignal, pickMoreSevereBps, signalCrossesThreshold, type DepegDirection } from "@shared/lib/depeg-signals";
 import { MIN_PEER_MEDIAN_CONTRIBUTORS } from "@shared/lib/peg-reference-trust";
 import { getPegTaxonomyByType } from "@shared/lib/peg-taxonomy";
 import { getReferenceMarket, getReferenceSessionState } from "@shared/lib/reference-market-hours";
-import { isPairedDepegPeak, isNativeOriginPending, NATIVE_ORIGIN_PENDING_REASON_FLAG, type PendingDepegReason } from "./depeg-helpers";
+import { isPairedDepegPeak, isNativeOriginPending, NATIVE_ORIGIN_PENDING_REASON_FLAG, parsePendingReason, type PendingDepegReason } from "./depeg-helpers";
 import { getDepegThresholdBps } from "./depeg-threshold-policy";
 import { isFreshDexPoolObservation } from "./depeg-trust-policy";
 import { parseJsonObject } from "./json-parse";
@@ -65,7 +65,17 @@ export interface PendingDepegUpsertParams {
   nativeVenue?: string;
   sourceKeys?: string[];
   referenceAdmission?: ReferenceAdmission;
+  sustainedSingleSourceEligible?: boolean;
 }
+
+const sustainedSingleSourceReceiptSchema = z.object({
+  sinceSeenAt: z.number().int().positive(),
+  sinceObservedAt: z.number().int().positive(),
+  lastSeenAt: z.number().int().positive(),
+  lastObservedAt: z.number().int().positive(),
+  minAbsBps: z.number().finite().nonnegative(),
+});
+export type SustainedSingleSourceReceipt = z.output<typeof sustainedSingleSourceReceiptSchema>;
 
 const observationReceiptSchema = z.object({
   basis: z.enum(["native-peg", "peer-relative", "benchmark"]),
@@ -87,6 +97,7 @@ const pendingReceiptSchema = z.object({
   peak: observationReceiptSchema.nullish(),
   sourceKeys: z.array(z.string().min(1)).nullish(),
   sourceFamilies: z.array(z.string().min(1)).nullish(),
+  sustainedSingleSource: sustainedSingleSourceReceiptSchema.nullish(),
 });
 
 export function readPendingObservationReceipt(value: string | null | undefined) {
@@ -277,6 +288,21 @@ export function buildUpsertPendingDepegStmt(
      ABS(excluded.peak_price / excluded.peak_peg_reference - 1) >
      ABS(depeg_pending.peak_price / depeg_pending.peak_peg_reference - 1)))`;
   const bps = Math.round(params.rawBps ?? params.bps);
+  const absBps = Math.abs(params.rawBps ?? params.bps);
+  const sustainedThreshold = getDepegSustainedSingleSourceThresholdBps(params.pegType);
+  const sustainedObservation: SustainedSingleSourceReceipt | null =
+    params.sustainedSingleSourceEligible === true &&
+    absBps >= sustainedThreshold &&
+    !isNativeOriginPending(params.reason) &&
+    !parsePendingReason(params.reason).has("peer-relative")
+      ? {
+          sinceSeenAt: params.seenAt,
+          sinceObservedAt: params.quoteObservedAt ?? params.seenAt,
+          lastSeenAt: params.seenAt,
+          lastObservedAt: params.quoteObservedAt ?? params.seenAt,
+          minAbsBps: absBps,
+        }
+      : null;
   const observation = {
     basis: isNativeOriginPending(params.reason) ? "native-peg" : params.peerBasis ? "peer-relative" : "benchmark",
     observedAt: params.quoteObservedAt ?? params.seenAt,
@@ -343,7 +369,29 @@ export function buildUpsertPendingDepegStmt(
          )),
          'peak', CASE WHEN ${strongerPeak}
            THEN json_extract(excluded.peer_basis_json, '$.peak')
-           WHEN json_valid(depeg_pending.peer_basis_json) THEN json_extract(depeg_pending.peer_basis_json, '$.peak') END
+           WHEN json_valid(depeg_pending.peer_basis_json) THEN json_extract(depeg_pending.peer_basis_json, '$.peak') END,
+         'sustainedSingleSource', CASE
+           WHEN json_type(excluded.peer_basis_json, '$.sustainedSingleSource') = 'object' THEN
+             CASE
+               WHEN json_valid(depeg_pending.peer_basis_json)
+                 AND json_type(depeg_pending.peer_basis_json, '$.sustainedSingleSource') = 'object'
+                 AND json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource.lastSeenAt') = depeg_pending.last_seen_at
+                 AND excluded.last_seen_at - json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource.lastSeenAt') <= ${DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC}
+                 AND ${nextQuoteClock} - json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource.lastObservedAt') <= ${DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC}
+               THEN json_object(
+                 'sinceSeenAt', json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource.sinceSeenAt'),
+                 'sinceObservedAt', json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource.sinceObservedAt'),
+                 'lastSeenAt', json_extract(excluded.peer_basis_json, '$.sustainedSingleSource.lastSeenAt'),
+                 'lastObservedAt', json_extract(excluded.peer_basis_json, '$.sustainedSingleSource.lastObservedAt'),
+                 'minAbsBps', MIN(
+                   json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource.minAbsBps'),
+                   json_extract(excluded.peer_basis_json, '$.sustainedSingleSource.minAbsBps')
+                 )
+               )
+               ELSE json_extract(excluded.peer_basis_json, '$.sustainedSingleSource')
+             END
+           ELSE NULL
+         END
        ) ELSE excluded.peer_basis_json END,
        peak_peg_reference = CASE
          WHEN ${preservesEpisode} AND NOT ${strongerPeak}
@@ -419,7 +467,52 @@ export function buildUpsertPendingDepegStmt(
     params.reason,
     params.seenAt,
     params.pegReference,
-    JSON.stringify({ onset: observation, latest: observation, peak: observation, sourceKeys: params.sourceKeys }),
+    JSON.stringify({
+      onset: observation,
+      latest: observation,
+      peak: observation,
+      sourceKeys: params.sourceKeys,
+      ...(sustainedObservation ? { sustainedSingleSource: sustainedObservation } : {}),
+    }),
+  );
+}
+
+/**
+ * True when a persisted `depeg_pending` row carries a fresh, continuous
+ * 24-hour sustained single-source continuity receipt and qualifies for the
+ * 24h sustained onset canary ceiling (without relaxing the cap for normal,
+ * large-cap, peer-relative, native-origin, or stalled rows).
+ */
+export function isSustainedSingleSourcePendingRow(
+  row: PendingDepegRow,
+  observedAt: number,
+  graceSec: number,
+): boolean {
+  const reasons = parsePendingReason(row.reason);
+  if (
+    isNativeOriginPending(row.reason) ||
+    reasons.has("peer-relative") ||
+    reasons.has("large-cap") ||
+    !reasons.has("low-confidence")
+  ) {
+    return false;
+  }
+  const threshold = getDepegSustainedSingleSourceThresholdBps(row.peg_type);
+  const sustained = readPendingObservationReceipt(row.peer_basis_json)?.sustainedSingleSource;
+  if (
+    !sustained ||
+    row.last_seen_at == null ||
+    sustained.lastSeenAt !== row.last_seen_at ||
+    sustained.sinceSeenAt < row.first_seen_at ||
+    sustained.sinceSeenAt > sustained.lastSeenAt ||
+    sustained.minAbsBps < threshold ||
+    Math.abs(row.last_seen_bps ?? 0) < threshold
+  ) {
+    return false;
+  }
+  return (
+    row.last_seen_at <= observedAt &&
+    observedAt - row.last_seen_at <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC + graceSec
   );
 }
 

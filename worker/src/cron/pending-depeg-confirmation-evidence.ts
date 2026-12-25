@@ -241,6 +241,7 @@ export async function collectConfirmationEvidence(
     dexPriceRows,
     dexPriceSources,
     poolChallengers,
+    unreadableChallengerCoins,
     cexAllowed,
     cexPrices,
     coingeckoAllowed,
@@ -261,6 +262,7 @@ export async function collectConfirmationEvidence(
     dexConfirmationVeto: args.evidence.dexConfirmationVeto,
     dexRowUnreadableAtFloor: args.evidence.dexRowUnreadableAtFloor,
     sustainedSingleSourceAtParPoolVeto: args.evidence.sustainedSingleSourceAtParPoolVeto,
+    sustainedSingleSourceDexUnreadable: args.evidence.sustainedSingleSourceDexUnreadable,
     dexPeakCandidates: [...args.evidence.dexPeakCandidates],
     dexConfirmationKeys: [...args.evidence.dexConfirmationKeys],
     cexStatus: args.evidence.cexStatus,
@@ -634,53 +636,91 @@ export async function collectConfirmationEvidence(
       const sig = deriveDepegSignal(price, pegReference);
       return sig != null && (!signalCrossesThreshold(sig, threshold) || sig.direction !== pendingState.direction);
     };
+    const vetoMinTvl = DEPEG_SUSTAINED_SINGLE_SOURCE_AT_PAR_POOL_MIN_TVL_USD;
     let atParVeto = false;
+    let dexVetoUnreadable = unreadableChallengerCoins?.has(row.stablecoin_id) === true;
+
+    // Separate "no >=$50K pool exists" from "known >=$50K pool is stale, clockless,
+    // or malformed" (ADR-28): unreadable evidence for any known >=$50K pool blocks
+    // sustained single-source promotion, while only fresh, clocked, non-dust pools
+    // can actively veto as at-par.
     for (const source of dexPriceSources.get(row.stablecoin_id) ?? []) {
+      if (!Number.isFinite(source.tvl) || source.tvl < 0) {
+        dexVetoUnreadable = true;
+        continue;
+      }
+      if (source.tvl < vetoMinTvl) continue;
       if (
-        !Number.isFinite(source.tvl) ||
-        source.tvl < DEPEG_SUSTAINED_SINGLE_SOURCE_AT_PAR_POOL_MIN_TVL_USD ||
+        !Number.isFinite(source.price) ||
+        source.price <= 0 ||
         !isFreshDexPoolObservation(source.observedAt, now) ||
         (allowsUsdObservation && !allowsUsdObservation(source.price, source.observedAt, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC))
       ) {
+        dexVetoUnreadable = true;
         continue;
       }
       if (isAtParOrOpposing(source.price)) {
         atParVeto = true;
-        break;
       }
     }
-    if (!atParVeto) {
-      for (const pool of allPools ?? []) {
-        if (
-          !Number.isFinite(pool.tvlUsd) ||
-          pool.tvlUsd < DEPEG_SUSTAINED_SINGLE_SOURCE_AT_PAR_POOL_MIN_TVL_USD
-        ) {
-          continue;
-        }
-        const poolFresh = (pool.observedAt == null && pool.upstreamKeys === undefined) ||
-          isFreshDexPoolObservation(pool.observedAt, now);
-        if (!poolFresh) continue;
-        if (allowsUsdObservation && (!isFreshDexPoolObservation(pool.observedAt, now) ||
-            !allowsUsdObservation(pool.price, pool.observedAt, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC))) {
-          continue;
-        }
-        if (isAtParOrOpposing(pool.price)) {
+
+    for (const pool of allPools ?? []) {
+      if (!Number.isFinite(pool.tvlUsd) || pool.tvlUsd < 0) {
+        dexVetoUnreadable = true;
+        continue;
+      }
+      if (pool.tvlUsd < vetoMinTvl) continue;
+      if (
+        !Number.isFinite(pool.price) ||
+        pool.price <= 0 ||
+        !isFreshDexPoolObservation(pool.observedAt, now) ||
+        (allowsUsdObservation && !allowsUsdObservation(pool.price, pool.observedAt, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC))
+      ) {
+        dexVetoUnreadable = true;
+        continue;
+      }
+      if (isAtParOrOpposing(pool.price)) {
+        atParVeto = true;
+      }
+    }
+
+    if (dexRow != null) {
+      if (!Number.isFinite(dexRow.source_total_tvl) || dexRow.source_total_tvl < 0) {
+        dexVetoUnreadable = true;
+      } else if (dexRow.source_total_tvl >= vetoMinTvl) {
+        const pubFresh =
+          Number.isSafeInteger(dexRow.updated_at) &&
+          dexRow.updated_at > 0 &&
+          dexRow.updated_at <= now &&
+          now - dexRow.updated_at < DEX_FRESHNESS_SEC;
+        const aggClock = dexRow.aggregateObservedAt;
+        const aggFresh =
+          dexRow.aggregateClockReason == null &&
+          aggClock != null &&
+          Number.isFinite(aggClock) &&
+          aggClock > 0 &&
+          aggClock <= now &&
+          now - aggClock < DEX_FRESHNESS_SEC;
+        const priceValid = Number.isFinite(dexRow.dex_price_usd) && dexRow.dex_price_usd > 0;
+        const refAdmitted =
+          !allowsUsdObservation ||
+          (aggFresh && allowsUsdObservation(dexRow.dex_price_usd, aggClock, DEX_FRESHNESS_SEC));
+        if (!pubFresh || !aggFresh || !priceValid || !refAdmitted) {
+          dexVetoUnreadable = true;
+        } else if (isAtParOrOpposing(dexRow.dex_price_usd)) {
           atParVeto = true;
-          break;
         }
       }
     }
-    if (
-      !atParVeto &&
-      dexRow != null &&
-      isTrustedDexPriceRow(dexRow, now, "depeg") &&
-      (!allowsUsdObservation || allowsUsdObservation(dexRow.dex_price_usd, dexRow.aggregateObservedAt, DEX_FRESHNESS_SEC)) &&
-      isAtParOrOpposing(dexRow.dex_price_usd)
-    ) {
-      atParVeto = true;
-    }
+
     if (atParVeto) {
       evidence.sustainedSingleSourceAtParPoolVeto = true;
+    }
+    if (dexVetoUnreadable) {
+      evidence.sustainedSingleSourceDexUnreadable = true;
+      if (args.sustainedSingleSourceOnsetEligible === true) {
+        addSource(evidence.unavailableSources, "dex:sustained-veto-unreadable");
+      }
     }
   }
 

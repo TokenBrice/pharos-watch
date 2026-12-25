@@ -88,11 +88,13 @@ export async function confirmPendingDepegs(
   const { dexPriceRows, dexPriceSources } = await loadDexPrices(db, now, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC);
 
   throwIfAborted(signal);
+  const unreadableChallengerCoins = new Set<string>();
   const poolChallengers = await loadDexPoolChallengers(
     db,
     Math.min(POOL_CHALLENGE_MIN_TVL, DEPEG_SUSTAINED_SINGLE_SOURCE_AT_PAR_POOL_MIN_TVL_USD),
     DEX_FRESHNESS_SEC,
     now,
+    unreadableChallengerCoins,
   );
 
   throwIfAborted(signal);
@@ -188,6 +190,7 @@ export async function confirmPendingDepegs(
       dexPriceRows,
       dexPriceSources,
       poolChallengers,
+      unreadableChallengerCoins,
       cexAllowed,
       cexPrices,
       coingeckoAllowed,

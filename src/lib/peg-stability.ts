@@ -24,17 +24,27 @@ interface PegStabilityMetrics {
   depeggedNow: boolean;
 }
 
+export interface ComputePegStabilityOptions {
+  pegCurrency?: string;
+  /** Admitted live primary deviation (bps) for blind-open corroboration, matching API PegScore. */
+  liveDeviationBps?: number | null;
+  /** Optional API-computed pegPct override so detail history stays aligned with `/api/peg-summary`. */
+  pegPctOverride?: number | null;
+}
+
 /**
  * Compute peg stability metrics from depeg events and tracking history.
  *
  * @param events       Depeg events for this stablecoin
  * @param earliestDate Producer history observation boundary, not a display/chart window
  * @param now          Current time in seconds (defaults to Date.now()/1000)
+ * @param options      Optional live-quote context / API pegPct alignment
  */
 export function computePegStability(
   events: DepegEvent[],
   earliestDate: number | null,
   now?: number,
+  options?: ComputePegStabilityOptions,
 ): PegStabilityMetrics | null {
   const nowSec = now ?? Math.floor(Date.now() / 1000);
 
@@ -51,7 +61,13 @@ export function computePegStability(
   if (historySpanSec <= 0) return null;
 
   // Shared peg-score logic is the single source for pegPct, eventCount, worst deviation, and active-depeg state.
-  const pegMetrics = computePegScore(events, earliestSec, nowSec);
+  const pegMetrics = computePegScore(
+    events,
+    earliestSec,
+    nowSec,
+    options?.pegCurrency,
+    options?.liveDeviationBps,
+  );
   const limited = historySpanSec < WEEK_SECONDS;
 
   // Inspect the latest terminal boundary before considering recovery; never skip
@@ -74,7 +90,7 @@ export function computePegStability(
     : null;
 
   return {
-    pegPct: pegMetrics.pegPct,
+    pegPct: options?.pegPctOverride !== undefined ? options.pegPctOverride : pegMetrics.pegPct,
     trackingSpan: formatTrackingSpanSeconds(historySpanSec),
     limited,
     eventCount: pegMetrics.eventCount,

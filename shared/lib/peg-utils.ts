@@ -3,9 +3,78 @@ import { z } from "zod";
 import { median } from "./stats";
 import { isPegScoreExcludedAuditVerdict } from "./depeg-audit";
 import { DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC } from "./depeg-closure";
-import { DEPEG_SEVERITY_BPS, getDepegThresholdBpsForPegCurrency } from "./depeg-config";
-import { getReferenceSessionState, isReferenceMarketClosed, replayReferenceMarketEventStart, type ReferenceMarket } from "./reference-market-hours";
+import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEPEG_SEVERITY_BPS, getDepegThresholdBpsForPegCurrency } from "./depeg-config";
+import { deriveDepegSignal } from "./depeg-signals";
+import { isObservedPrice } from "./pricing-source-policy";
+import { getPricingSourceRegistryEntry } from "./pricing-source-registry";
+import { normalizePricingSourceKeys } from "./pricing-sources";
+import { getReferenceMarket, getReferenceSessionState, isReferenceMarketClosed, replayReferenceMarketEventStart, type ReferenceMarket } from "./reference-market-hours";
 import { getPegTaxonomyByType } from "./peg-taxonomy";
+
+export interface LiveBlindOpenQuoteInput {
+  currentDeviationBps?: number | null;
+  price?: number | null;
+  pegReference?: { valueUsd: number } | null;
+  pegCurrency?: string | null;
+  referenceAdmission?: { status: string; reason: string } | null;
+  priceSource?: string | null;
+  priceObservedAt?: number | null;
+  priceObservedAtMode?: string | null;
+  currentPriceUnavailable?: boolean;
+}
+
+function hasCachedReplaySource(priceSource: string | null | undefined): boolean {
+  if (!priceSource) return false;
+  if (priceSource.trim().toLowerCase() === "cached") return true;
+  return normalizePricingSourceKeys(priceSource).some(
+    (part) => getPricingSourceRegistryEntry(part)?.trustTier === "cached_replay",
+  );
+}
+
+/**
+ * Single authority for admitting a live primary deviation into blind-open
+ * PegScore corroboration across `peg-analytics.ts`, `capture.ts`, and
+ * `peg-provenance.ts`. Admits a quote ONLY when it is observed (not `cached`
+ * or nominal), carries a valid observed clock (`priceObservedAt` with mode
+ * `"upstream"` / `"local_fetch"`, never `"unknown"` or clockless), and its
+ * age is within `DEPEG_PRIMARY_PRICE_MAX_AGE_SEC`. During a scheduled FX/metal
+ * closure (`held-closed-session` / `reference-market-closed`), evaluates the
+ * fresh observed price against the held closing reference so open-session
+ * blind-open scores hold steadily across weekends and holidays.
+ */
+export function resolveAdmittedLiveBlindOpenDeviationBps(
+  quote: LiveBlindOpenQuoteInput | null | undefined,
+  nowSec: number,
+): number | null {
+  if (!quote || quote.currentPriceUnavailable === true) return null;
+  if (!isObservedPrice(quote)) return null;
+  if (hasCachedReplaySource(quote.priceSource)) return null;
+  const mode = quote.priceObservedAtMode;
+  if (mode === "unknown" || (mode != null && mode !== "upstream" && mode !== "local_fetch")) return null;
+  const observedAt = quote.priceObservedAt;
+  if (typeof observedAt !== "number" || !Number.isFinite(observedAt) || observedAt <= 0) return null;
+  if (observedAt > nowSec || nowSec - observedAt > DEPEG_PRIMARY_PRICE_MAX_AGE_SEC) return null;
+
+  const bps = quote.currentDeviationBps;
+  if (bps != null && Number.isFinite(bps)) return bps;
+
+  const market = getReferenceMarket(quote.pegCurrency);
+  if (
+    market !== null &&
+    isReferenceMarketClosed(market, nowSec) &&
+    quote.referenceAdmission?.status === "held-closed-session" &&
+    quote.referenceAdmission.reason === "reference-market-closed" &&
+    quote.price != null &&
+    Number.isFinite(quote.price) &&
+    quote.price > 0 &&
+    quote.pegReference != null &&
+    Number.isFinite(quote.pegReference.valueUsd) &&
+    quote.pegReference.valueUsd > 0
+  ) {
+    return deriveDepegSignal(quote.price, quote.pegReference.valueUsd)?.bps ?? null;
+  }
+  return null;
+}
 
 export interface LiveBlindOpenContext {
   /** Current admitted live primary deviation in bps (signed), or null/undefined if unavailable. */
@@ -17,10 +86,13 @@ export interface LiveBlindOpenContext {
 }
 
 /**
- * True when an open depeg event has lost current trusted coverage ("gone blind")
- * while the coin's live primary quote remains off peg past the trigger threshold
- * in the event's same direction. Returns false (fail-closed) when live deviation
- * is missing, unavailable, back inside threshold, or pointing the other way.
+ * True when an open depeg event's live primary quote remains off peg past the
+ * trigger threshold in the event's same direction (and is neither excluded by
+ * empty `admittedCoverage` nor contradicted by a fresh trusted at-par reading).
+ * Applies both while blind AND after a trusted off-peg print lands so trusted
+ * confirmation can never raise the score above blind (`trusted <= blind`).
+ * Returns false (fail-closed) when live deviation is missing, unavailable,
+ * back inside threshold, or pointing the other way.
  */
 export function isBlindOpenLiveOffPeg(
   event: PegScoreEvent,
@@ -30,7 +102,6 @@ export function isBlindOpenLiveOffPeg(
   const { liveDeviationBps, nowSec, pegCurrency } = liveContext;
   if (liveDeviationBps == null || !Number.isFinite(liveDeviationBps) || event.startedAt > nowSec) return false;
   if (event.admittedCoverage !== undefined && event.admittedCoverage.length === 0) return false;
-  if (hasCurrentTrustedDepegObservation(event, nowSec)) return false;
   const cov = event.priceCoverage;
   if (
     cov?.lastObservationKind === "trusted-at-par" &&
@@ -171,11 +242,18 @@ export function activePegPeakBps(
     }
   }
   if (isBlindOpenLiveOffPeg(event, liveContext)) {
-    const onsetAdmitted = event.admittedCoverage === undefined
-      ? legacyPegEventStart(event) !== null
-      : event.admittedCoverage.length > 0;
-    const sessionAdmitted = !isReferenceMarketClosed(market, now) ||
-      (Number.isFinite(fragmentPeak) && Math.abs(fragmentPeak) >= DEPEG_SEVERITY_BPS.severe);
+    const start = event.admittedCoverage !== undefined
+      ? event.admittedCoverage[0]?.fromSec ?? null
+      : legacyPegEventStart(event);
+    const onsetAdmitted = start !== null && start <= now;
+    const session = market === null ? null : getReferenceSessionState(market, now);
+    // Mirror `referenceHold`: hold open-session blind-open active penalty
+    // through scheduled FX/metal market closures when the event opened before
+    // the closure (or is severe), while still withholding sub-severe
+    // closure-origin events.
+    const sessionAdmitted = session === null || session.open ||
+      (Number.isFinite(fragmentPeak) && Math.abs(fragmentPeak) >= DEPEG_SEVERITY_BPS.severe) ||
+      (start !== null && start < session.closureStartSec);
     if (onsetAdmitted && sessionAdmitted) return event.peakDeviationBps;
   }
   return null;

@@ -12,167 +12,47 @@ import {
 } from "../chart-ticks";
 import { formatRangeTickDate } from "../chart-time-range";
 
-const NOW = 1_700_000_000;
-
-function computeStability(events: DepegEvent[], earliestDate: number | null, now = NOW) {
-  return computePegStability(events, earliestDate, now);
-}
-
-function makeEvent(
-  overrides: Partial<DepegEvent> & Pick<DepegEvent, "startedAt" | "peakDeviationBps">,
-): DepegEvent {
-  return {
-    id: 1,
-    stablecoinId: "usdc-circle",
-    symbol: "USDC",
-    pegType: "peggedUSD",
-    direction: "below",
-    endedAt: null,
-    startPrice: 0.985,
-    peakPrice: 0.982,
-    recoveryPrice: null,
-    pegReference: 1,
-    source: "live",
-    confirmationSources: null,
-    pendingReason: null,
-    closeReason: null,
-    provenance: null,
-    ...overrides,
-  };
-}
+const NOW = 1_700_000_000, D = DAY_SECONDS;
+const computeStability = (events: DepegEvent[], earliestDate: number | null, now = NOW) => computePegStability(events, earliestDate, now);
+const makeEvent = (overrides: Partial<DepegEvent> & Pick<DepegEvent, "startedAt" | "peakDeviationBps">): DepegEvent => ({
+  id: 1, stablecoinId: "usdc-circle", symbol: "USDC", pegType: "peggedUSD", direction: "below", endedAt: null,
+  startPrice: 0.985, peakPrice: 0.982, recoveryPrice: null, pegReference: 1, source: "live",
+  confirmationSources: null, pendingReason: null, closeReason: null, provenance: null, ...overrides,
+});
 
 describe("computePegStability", () => {
   it("uses the API fragment peak to exclude closed-session coverage", () => {
     const now = Date.parse("2026-11-14T13:00:00Z") / 1000;
-    const event = makeEvent({ pegType: "peggedAUD", startedAt: now - DAY_SECONDS, peakDeviationBps: -2600,
-      currentFragmentPeakBps: -437,
+    const event = makeEvent({ pegType: "peggedAUD", startedAt: now - D, peakDeviationBps: -2600, currentFragmentPeakBps: -437,
       priceCoverage: { intervals: [[now - 600, now]], lastTrustedObservationAt: now, gapStartedAt: null } });
-    const { events } = DepegEventsResponseSchema.parse({ events: [event], total: 1 });
-    expect(computeStability(events, now - 10 * DAY_SECONDS, now)).toMatchObject({ pegPct: 100, worstDeviationBps: -2600 });
+    expect(computeStability(DepegEventsResponseSchema.parse({ events: [event], total: 1 }).events, now - 10 * D, now))
+      .toMatchObject({ pegPct: 100, worstDeviationBps: -2600 });
   });
 
-  it("includes all historical incidents even when producer coverage starts after the oldest incident", () => {
-    const events = [
-      makeEvent({ startedAt: NOW - 300 * DAY_SECONDS, endedAt: NOW - 290 * DAY_SECONDS, peakDeviationBps: -1200 }),
-      makeEvent({ startedAt: NOW - 20 * DAY_SECONDS, endedAt: NOW - 19 * DAY_SECONDS, peakDeviationBps: -150 }),
-    ];
-    expect(computeStability(events, NOW - 90 * DAY_SECONDS)).toMatchObject({
-      worstDeviationBps: -1200, eventCount: 2, trackingSpan: "9mo",
-    });
-  });
-  it("returns null when no earliestDate and no events", () => {
-    const result = computeStability([], null);
-    expect(result).toBeNull();
-  });
-
-  it("returns null when historySpanSec <= 0", () => {
-    const futureDate = NOW + 1000;
-    const result = computeStability([], futureDate);
-    expect(result).toBeNull();
-  });
-
-  it("returns 100% pegPct when no depeg events", () => {
-    const earliestDate = NOW - 365 * DAY_SECONDS;
-    const result = computeStability([], earliestDate);
-    expect(result).not.toBeNull();
-    expect(result!.pegPct).toBe(100);
-    expect(result!.eventCount).toBe(0);
-    expect(result!.depeggedNow).toBe(false);
-    expect(result!.worstDeviationBps).toBeNull();
-  });
-
-  it("calculates pegPct correctly with one closed depeg event", () => {
-    const earliestDate = NOW - 100 * DAY_SECONDS;
-    // 10-day depeg in 100-day window => 90% at peg
-    const events = [
-      makeEvent({
-        startedAt: NOW - 50 * DAY_SECONDS,
-        endedAt: NOW - 40 * DAY_SECONDS,
-        peakDeviationBps: -300,
-      }),
-    ];
-    const result = computeStability(events, earliestDate);
-    expect(result).not.toBeNull();
-    expect(result!.pegPct).toBeCloseTo(90, 0);
-  });
-
-  it.each([
-    [true, "under 7 days", 3],
-    [false, "7+ days", 10],
-  ] as const)("marks limited=%s when tracking span is %s", (limited, _span, days) => {
-    const result = computeStability([], NOW - days * DAY_SECONDS);
-    expect(result).not.toBeNull();
-    expect(result!.limited).toBe(limited);
-  });
-
-  it("detects depeggedNow when there is an ongoing event", () => {
-    const earliestDate = NOW - 365 * DAY_SECONDS;
-    const events = [
-      makeEvent({
-        startedAt: NOW - 5 * DAY_SECONDS,
-        endedAt: null,
-        peakDeviationBps: -500,
-      }),
-    ];
-    const result = computeStability(events, earliestDate);
-    expect(result).not.toBeNull();
-    expect(result!.depeggedNow).toBe(true);
-    expect(result!.currentStreakDays).toBeNull();
-  });
-
-  it("returns the most recent endedAt for currentStreakDays with multiple events", () => {
-    const earliestDate = NOW - 365 * DAY_SECONDS;
-    const events = [
-      makeEvent({
-        startedAt: NOW - 200 * DAY_SECONDS,
-        endedAt: NOW - 190 * DAY_SECONDS,
-        peakDeviationBps: -300,
-      }),
-      makeEvent({
-        startedAt: NOW - 100 * DAY_SECONDS,
-        endedAt: NOW - 50 * DAY_SECONDS,
-        peakDeviationBps: -200,
-      }),
-    ];
-    const result = computeStability(events.map((event) => ({ ...event, recoveryPrice: 1 })), earliestDate);
-    expect(result).not.toBeNull();
-    expect(result!.depeggedNow).toBe(false);
-    expect(result!.currentStreakDays).toBe(50); // 50 days since most recent endedAt
-  });
-
-  it("falls back to the earliest event when earliestDate is null", () => {
-    // Deliberately reversed: the later event must not anchor the window.
-    const events = [
-      makeEvent({ startedAt: NOW - 50 * DAY_SECONDS, endedAt: NOW - 45 * DAY_SECONDS, peakDeviationBps: -200 }),
-      makeEvent({ startedAt: NOW - 200 * DAY_SECONDS, endedAt: NOW - 195 * DAY_SECONDS, peakDeviationBps: -300 }),
-    ];
-    const result = computeStability(events, null);
-    expect(result).not.toBeNull();
-    // The earliest start (NOW - 200d) anchors the span: 10 depeg days / 200 days.
-    expect(result!.pegPct).toBeCloseTo(95, 10);
-    expect(result!.trackingSpan).toBe("6mo");
-  });
-
-  it("keeps wholly unobserved open history unavailable instead of calling it fully depegged", () => {
-    const earliestDate = NOW - 100 * DAY_SECONDS;
-    const events = [
-      makeEvent({
-        startedAt: NOW - 100 * DAY_SECONDS,
-        endedAt: null, // ongoing, covers entire window
-        peakDeviationBps: -5000,
-      }),
-    ];
-    const result = computeStability(events, earliestDate);
-    expect(result).not.toBeNull();
-    expect(result!.pegPct).toBeNull();
-    expect(result!.depeggedNow).toBe(true);
-  });
-
-  it("keeps full display history beyond the 4-year PegScore clamp", () => {
-    const earliestDate = NOW - 5 * 366 * DAY_SECONDS;
-    const result = computeStability([], earliestDate);
-    expect(result).not.toBeNull();
-    expect(result!.trackingSpan).toBe("5y");
+  it("handles null/empty/future spans, clean history, closed/ongoing events, streaks, and earliest-event fallback", () => {
+    expect(computeStability([], null)).toBeNull();
+    expect(computeStability([], NOW + 1000)).toBeNull();
+    expect(computeStability([], NOW - 365 * D)).toMatchObject({ pegPct: 100, eventCount: 0, depeggedNow: false, worstDeviationBps: null });
+    expect(computeStability([], NOW - 3 * D)?.limited).toBe(true);
+    expect(computeStability([], NOW - 10 * D)?.limited).toBe(false);
+    expect(computeStability([makeEvent({ startedAt: NOW - 50 * D, endedAt: NOW - 40 * D, peakDeviationBps: -300 })], NOW - 100 * D)?.pegPct).toBeCloseTo(90, 0);
+    expect(computeStability([makeEvent({ startedAt: NOW - 5 * D, endedAt: null, peakDeviationBps: -500 })], NOW - 365 * D)).toMatchObject({ depeggedNow: true, currentStreakDays: null });
+    expect(computeStability([
+      makeEvent({ startedAt: NOW - 300 * D, endedAt: NOW - 290 * D, peakDeviationBps: -1200 }),
+      makeEvent({ startedAt: NOW - 20 * D, endedAt: NOW - 19 * D, peakDeviationBps: -150 }),
+    ], NOW - 90 * D)).toMatchObject({ worstDeviationBps: -1200, eventCount: 2, trackingSpan: "9mo" });
+    expect(computeStability([
+      makeEvent({ startedAt: NOW - 200 * D, endedAt: NOW - 190 * D, peakDeviationBps: -300, recoveryPrice: 1 }),
+      makeEvent({ startedAt: NOW - 100 * D, endedAt: NOW - 50 * D, peakDeviationBps: -200, recoveryPrice: 1 }),
+    ], NOW - 365 * D)).toMatchObject({ depeggedNow: false, currentStreakDays: 50 });
+    const fb = computeStability([
+      makeEvent({ startedAt: NOW - 50 * D, endedAt: NOW - 45 * D, peakDeviationBps: -200 }),
+      makeEvent({ startedAt: NOW - 200 * D, endedAt: NOW - 195 * D, peakDeviationBps: -300 }),
+    ], null)!;
+    expect(fb.pegPct).toBeCloseTo(95, 10);
+    expect(fb.trackingSpan).toBe("6mo");
+    expect(computeStability([makeEvent({ startedAt: NOW - 100 * D, endedAt: null, peakDeviationBps: -5000 })], NOW - 100 * D)).toMatchObject({ pegPct: null, depeggedNow: true });
+    expect(computeStability([], NOW - 5 * 366 * D)?.trackingSpan).toBe("5y");
   });
 
   it("keeps a covered event with a held legacy close out of recovery continuity", () => {
@@ -234,6 +114,9 @@ describe("computePegStability", () => {
     expect(computeStability([], NOW - 10 * DAY_SECONDS)).toMatchObject({
       currentStreakDays: null, latestClosure: null, depeggedNow: false,
     });
+    const blindOpen = makeEvent({ startedAt: NOW - 30 * DAY_SECONDS, endedAt: null, peakDeviationBps: -1200, priceCoverage: { intervals: [], lastTrustedObservationAt: null, gapStartedAt: NOW - 30 * DAY_SECONDS, lastObservationKind: "blind" } });
+    expect(computePegStability([blindOpen], NOW - 100 * DAY_SECONDS, NOW, { pegCurrency: "USD", liveDeviationBps: -1500 })?.pegPct).toBeCloseTo(70, 5);
+    expect(computePegStability([blindOpen], NOW - 100 * DAY_SECONDS, NOW, { pegPctOverride: 60.3 })?.pegPct).toBe(60.3);
   });
 });
 

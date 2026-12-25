@@ -264,22 +264,30 @@ export async function loadPublishedDexPoolChallengers(
   }
 
   const expiredObservationSnapshots = new Map<string, number>();
+  const unreadableAtMinTvlCoins = new Set<string>();
   for (const snapshot of snapshotByCoin.values()) {
     const key = `${snapshot.stablecoin_id}:${snapshot.snapshot_at}`;
     const rows = rowsByCoinAndSnapshot.get(key) ?? [];
     const freshRows = rows.filter((row) => isChallengerObservationFresh(row, nowSec));
     if (freshRows.length < rows.length) expiredObservationSnapshots.set(snapshot.stablecoin_id, snapshot.snapshot_at);
+    const hasKnownAtMinTvl = snapshot.has_rows === 1 && (rows.length === 0 ||
+      rows.some((row) => !Number.isFinite(row.tvlUsd) || row.tvlUsd >= minPoolTvlUsd));
+    const hasUnreadableAtMinTvl = rows.some((row) =>
+      (!Number.isFinite(row.tvlUsd) || row.tvlUsd >= minPoolTvlUsd) &&
+      (!isChallengerObservationFresh(row, nowSec) || !Number.isFinite(row.priceUsd) || row.priceUsd <= 0));
 
     const ageSec = nowSec - snapshot.snapshot_at;
     if (ageSec > maxAgeSec) {
       staleSnapshotCoins.push(snapshot.stablecoin_id);
       legacyFallbackCoins.add(snapshot.stablecoin_id);
+      if (hasKnownAtMinTvl) unreadableAtMinTvlCoins.add(snapshot.stablecoin_id);
       continue;
     }
 
     if (!snapshot.source_coverage_complete) {
       incompletePublishedCoins.push(snapshot.stablecoin_id);
       legacyFallbackCoins.add(snapshot.stablecoin_id);
+      unreadableAtMinTvlCoins.add(snapshot.stablecoin_id);
       continue;
     }
 
@@ -291,6 +299,7 @@ export async function loadPublishedDexPoolChallengers(
     }
 
     if (rowsByCoinAndSnapshot.has(key)) {
+      if (hasUnreadableAtMinTvl) unreadableAtMinTvlCoins.add(snapshot.stablecoin_id);
       challengersByStablecoin.set(
         snapshot.stablecoin_id,
         freshRows
@@ -299,6 +308,7 @@ export async function loadPublishedDexPoolChallengers(
       );
       publishedCoins.add(snapshot.stablecoin_id);
     } else {
+      unreadableAtMinTvlCoins.add(snapshot.stablecoin_id);
       legacyFallbackCoins.add(snapshot.stablecoin_id);
     }
   }
@@ -320,6 +330,13 @@ export async function loadPublishedDexPoolChallengers(
         challengersByStablecoin.set(coinId, freshLegacyRows);
         legacyFallbackCoins.add(coinId);
         legacyUsedCoins.add(coinId);
+        if (
+          freshLegacyRows.length === legacyRows.length &&
+          snapshotByCoin.get(coinId)?.source_coverage_complete !== 0 &&
+          freshLegacyRows.every((row) => isFreshDexPoolObservation(row.priceObservedAt, nowSec))
+        ) {
+          unreadableAtMinTvlCoins.delete(coinId);
+        }
       }
     }
   }
@@ -346,6 +363,7 @@ export async function loadPublishedDexPoolChallengers(
       incompletePublishedCoins,
       legacyFallbackCoins: [...legacyFallbackCoins],
       staleSnapshotCoins,
+      ...(unreadableAtMinTvlCoins.size > 0 ? { unreadableAtMinTvlCoins: [...unreadableAtMinTvlCoins] } : {}),
     },
   };
 }

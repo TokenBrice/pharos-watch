@@ -17,7 +17,7 @@ import { deriveV9WindowedPegScore } from "../safety-score-v9/formula";
 import { V9_CANDIDATE_POLICY_V1 } from "../safety-score-v9/policy";
 import {
   activePegPeakBps, depegObservedIntervals, hasCurrentTrustedDepegObservation, legacyPegEventStart,
-  medianOfRounded, mergeDepegSeconds, mergeUnknownDepegSeconds, worstDeviation,
+  medianOfRounded, mergeDepegSeconds, mergeUnknownDepegSeconds, resolveAdmittedLiveBlindOpenDeviationBps, worstDeviation,
 } from "../peg-utils";
 import { getReferenceMarket } from "../reference-market-hours";
 
@@ -589,12 +589,35 @@ describe("blind-open live-off-peg corroboration (D11)", () => {
     expect(computePegScore([blindEv({ priceCoverage: { intervals: [[openAt, openAt]], atParIntervals: [[clock - 60, clock - 60]], lastTrustedObservationAt: clock - 60, gapStartedAt: openAt + 900, lastObservationKind: "trusted-at-par" } })], start, clock, "USD", -1500).pegScore).toBe(100);
     const atPar = blindEv({ priceCoverage: { intervals: [[openAt, openAt]], atParIntervals: [[openAt + 10 * DAY, openAt + 20 * DAY]], lastTrustedObservationAt: openAt + 20 * DAY, gapStartedAt: openAt + 20 * DAY + 900, lastObservationKind: "blind" } });
     expect(computePegScore([atPar], start, clock, "USD", -1500).pegPct!).toBeCloseTo(100 * (1 - 50 / 365), 4);
+    // Monotonicity: a trusted off-peg print cannot raise score above blind (`trusted <= blind`).
+    const trusted = blindEv({ priceCoverage: { intervals: [[openAt, openAt], [clock, clock]], lastTrustedObservationAt: clock, gapStartedAt: null, lastObservationKind: "trusted-off-peg" } });
+    expect(computePegScore([trusted], start, clock, "USD", -1500).pegScore!).toBeLessThanOrEqual(off.pegScore!);
+    // Kept-score monotonicity: losing price preserves lastPricedScore (`kept <= lastPriced`).
+    const lastPricedScore = computePremiumWeightedPegScore([ev], start, clock, 0.25, "USD", -1500)!;
+    const kept = computeKeptPenaltyPegScore([ev], start, clock + DAY, 0.25, "USD", { sec: clock, events: [ev], trackingStartSec: start, liveDeviationBps: -1500 }, null);
+    expect(kept!.pegScore).toBeLessThanOrEqual(lastPricedScore);
   });
 
-  it("applies non-USD threshold and low-confidence severity on sustained-single-source events", () => {
+  it("gates live quote freshness/source/clock, holds FX closures, and weights sustained-single-source", () => {
+    const okQ = { currentDeviationBps: -758, priceSource: "coingecko", priceObservedAt: clock - 60, priceObservedAtMode: "upstream" };
+    expect(resolveAdmittedLiveBlindOpenDeviationBps(okQ, clock)).toBe(-758);
+    for (const bad of [
+      { ...okQ, priceObservedAt: clock - 48 * 3600 }, { ...okQ, priceSource: "cached" },
+      { ...okQ, priceObservedAt: null }, { ...okQ, priceObservedAtMode: "unknown" },
+      { ...okQ, priceSource: "protocol-par", priceObservedAtMode: "nominal_reference" },
+    ]) expect(resolveAdmittedLiveBlindOpenDeviationBps(bad, clock)).toBeNull();
+    // FX closed-session hold (Dec 25 closure): holds open-session score without swinging 74 -> 87 -> 100.
     const ars = blindEv({ pegType: "peggedARS", peakDeviationBps: -612 });
+    const openScore = computePegScore([ars], start, clock, "ARS", -758).pegScore!;
+    const closedClock = sec("2026-12-25T14:00:00Z");
+    const heldDev = resolveAdmittedLiveBlindOpenDeviationBps({
+      currentDeviationBps: null, price: 0.000574, pegReference: { valueUsd: 0.000621 }, pegCurrency: "ARS",
+      referenceAdmission: { status: "held-closed-session", reason: "reference-market-closed" },
+      priceSource: "coingecko", priceObservedAt: closedClock - 60, priceObservedAtMode: "upstream",
+    }, closedClock);
+    expect(heldDev).toBeLessThan(-150);
+    expect(computePegScore([ars], start, closedClock, "ARS", heldDev).pegScore).toBe(openScore);
     expect(computePegScore([ars], start, clock, "ARS", -149).pegScore).toBe(100);
-    expect(computePegScore([ars], start, clock, "ARS", -730).pegScore!).toBeLessThan(80);
     const sus = blindEv({ confirmationSources: "temporal:24h+sustained-single-source", priceCoverage: { intervals: [], lastTrustedObservationAt: null, gapStartedAt: openAt, lastObservationKind: "blind" } });
     const low = computePegScore([sus], start, clock, "USD", -1200);
     expect(low.lowConfidenceEventCount).toBe(1);

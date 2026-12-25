@@ -24,7 +24,7 @@ import type { StablecoinData } from "@shared/types/supply";
 import type { PegSummaryCoin } from "@shared/types/peg";
 import { isValidIsoDateOnly, parseIsoDateOrUtcInstantSec } from "@shared/types/date-primitives";
 import { getReferenceMarket } from "@shared/lib/reference-market-hours";
-import { isScoredPegEvent, PegReferenceHoldSchema, type PegScoreEvent } from "@shared/lib/peg-utils";
+import { isScoredPegEvent, PegReferenceHoldSchema, resolveAdmittedLiveBlindOpenDeviationBps, type LiveBlindOpenContext, type PegScoreEvent } from "@shared/lib/peg-utils";
 import { AdmittedDeviationBpsSchema, ReferenceAdmissionSchema, type ReferenceAdmission } from "@shared/types/reference-admission";
 import { toErrorMessage } from "@shared/lib/error-utils";
 
@@ -448,11 +448,36 @@ export async function derivePegAnalyticsSnapshot(
 
     const projected = admittedPegById.get(meta.id);
     const currentDeviationBps = needsAdmission ? projected?.deviationBps ?? null : packet.currentDeviationBps;
+    const observedPrice =
+      asset &&
+      !currentPegObservation.currentPriceUnavailable &&
+      isObservedPrice(asset) &&
+      asset.price != null &&
+      Number.isFinite(asset.price) &&
+      asset.price > 0
+        ? asset.price
+        : null;
+    const liveDeviationBps = resolveAdmittedLiveBlindOpenDeviationBps(
+      {
+        currentDeviationBps,
+        price: observedPrice,
+        pegReference: packet.pegReference,
+        pegCurrency: meta.flags.pegCurrency,
+        referenceAdmission: projected?.admission ?? ("referenceAdmission" in packet ? packet.referenceAdmission : undefined),
+        priceSource: asset?.priceSource,
+        priceObservedAt: asset?.priceObservedAt === undefined || missingPriceObservedAtIds?.has(meta.id) ? null : asset.priceObservedAt,
+        priceObservedAtMode: asset?.priceObservedAtMode,
+        currentPriceUnavailable: currentPegObservation.currentPriceUnavailable,
+      },
+      nowSec,
+    );
+    const liveContext: LiveBlindOpenContext | undefined =
+      liveDeviationBps != null ? { liveDeviationBps, nowSec, pegCurrency: meta.flags.pegCurrency } : undefined;
 
     const scoreResult = meta.flags.navToken
       ? { ...NULL_PEG_SCORE_RESULT }
-      : computePegScore(events, trackingStart, nowSec, meta.flags.pegCurrency, currentDeviationBps);
-    const recent90d = meta.flags.navToken ? null : computeRecentPegStats(events, trackingStart, nowSec, meta.flags.pegCurrency, currentDeviationBps);
+      : computePegScore(events, trackingStart, nowSec, meta.flags.pegCurrency, liveDeviationBps);
+    const recent90d = meta.flags.navToken ? null : computeRecentPegStats(events, trackingStart, nowSec, meta.flags.pegCurrency, liveDeviationBps);
     lastAffectedAtById.set(meta.id, scoreResult.lastAffectedAtSec ?? null);
     if (scoreResult.lastUncertainAffectedAtSec != null) lastUncertainAffectedAtById.set(meta.id, scoreResult.lastUncertainAffectedAtSec);
 
@@ -468,6 +493,8 @@ export async function derivePegAnalyticsSnapshot(
           effectiveTrackingStart,
           nowSec,
           meta.flags.pegCurrency,
+          "history",
+          liveContext,
         ).eligibleEvents.filter((event) => event.endedAt === null && isScoredPegEvent(event));
         const selected = selectPrimaryOpenIncident(
           openScoredEvents,
@@ -493,6 +520,7 @@ export async function derivePegAnalyticsSnapshot(
       pegCurrency: meta.flags.pegCurrency,
       governance: meta.flags.governance,
       listingClass: getListingClass(meta.id),
+      ...(observedPrice !== null ? { price: observedPrice } : {}),
       ...(asset ? {
         priceSource: asset?.priceSource ?? undefined,
         priceObservedAtMode: asset?.priceObservedAtMode,

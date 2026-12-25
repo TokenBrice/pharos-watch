@@ -1,4 +1,4 @@
-import { hasCurrentPendingClosureVerdict, type PendingDepegRow } from "./depeg-pending";
+import { hasCurrentPendingClosureVerdict, isSustainedSingleSourcePendingRow, type PendingDepegRow } from "./depeg-pending";
 import { CANARY_METADATA_BUDGET, degradedResult, errorResult, failedResult, okResult, unavailableResult } from "./canary-check-results";
 import {
   DEX_FRESHNESS_SEC,
@@ -238,6 +238,7 @@ export async function checkDepegPendingConfirmation(db: D1Database, observedAt: 
     const baseExpirySec = STATUS_DEPEG_DETECTION_THRESHOLDS.pendingBaseMaxAgeSec;
     const extendedExpirySec = STATUS_DEPEG_DETECTION_THRESHOLDS.pendingExtendedMaxAgeSec;
     const severeExpirySec = STATUS_DEPEG_DETECTION_THRESHOLDS.pendingSevereMaxAgeSec;
+    const sustainedSingleSourceExpirySec = STATUS_DEPEG_DETECTION_THRESHOLDS.pendingSustainedSingleSourceMaxAgeSec;
     const stalledGraceSec =
       CRON_INTERVALS["sync-stablecoins"] * STATUS_DEPEG_DETECTION_THRESHOLDS.pendingStalledGraceIntervals;
     const summary = await runWithOverloadRetry(() =>
@@ -264,7 +265,11 @@ export async function checkDepegPendingConfirmation(db: D1Database, observedAt: 
         row.first_seen_at >= since - extendedExpirySec - stalledGraceSec;
     };
     const stalled = pending.filter((row) => {
-      const limitSec = isExtremeMovePending(row.reason) ? severeExpirySec : extendedExpirySec;
+      const limitSec = isSustainedSingleSourcePendingRow(row, observedAt, stalledGraceSec)
+        ? sustainedSingleSourceExpirySec
+        : isExtremeMovePending(row.reason)
+          ? severeExpirySec
+          : extendedExpirySec;
       return !heldByConfirmation(row) && row.first_seen_at < observedAt - limitSec - stalledGraceSec;
     });
     const oldestFirstSeen = pending[0]?.first_seen_at ?? null;
@@ -279,6 +284,7 @@ export async function checkDepegPendingConfirmation(db: D1Database, observedAt: 
       baseExpirySec,
       extendedExpirySec,
       severeExpirySec,
+      sustainedSingleSourceExpirySec,
       stalledGraceSec,
       pending: olderThanBase.slice(0, 10).map((row) => ({
         stablecoinId: row.stablecoin_id,

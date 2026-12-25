@@ -1062,9 +1062,10 @@ describe("decideDepegAsset", () => {
 
   describe("24h sustained single-source onset rule (D11)", () => {
     const H24 = DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC, db = mockD1Strict([]);
-    const run2 = async (o: { age?: number; bps?: number; pegType?: string; pegRef?: number; meta?: StablecoinMeta; supply?: number; conf?: "single-source" | "fallback"; obsMode?: "upstream" | "local_fetch"; dexSources?: ReturnType<typeof proto>[]; pools?: ReturnType<typeof pool>[]; dexRow?: ReturnType<typeof makeDexRow> } = {}) => {
-      const age = o.age ?? H24 + 60, bps = o.bps ?? -266, pegRef = o.pegRef ?? 1, pegType = o.pegType ?? "peggedUSD", meta = o.meta ?? usdMeta, price = pegRef * (1 + bps / 10_000);
-      const row = makePendingDepegRow({ id: 77, stablecoin_id: meta.id, symbol: meta.symbol, peg_type: pegType, direction: bps < 0 ? "below" : "above", first_seen_bps: bps, first_seen_at: T0 - age, first_price: price, last_seen_bps: bps, last_seen_at: T0_60, last_price: price, peak_seen_bps: bps, peak_price: price, peg_reference: pegRef, reason: "confirmation-window+low-confidence" });
+    const run2 = async (o: { age?: number; sinceAge?: number; minBps?: number; bps?: number; pegType?: string; pegRef?: number; meta?: StablecoinMeta; supply?: number; conf?: "single-source" | "fallback"; obsMode?: "upstream" | "local_fetch"; dexSources?: ReturnType<typeof proto>[]; pools?: ReturnType<typeof pool>[]; dexRow?: ReturnType<typeof makeDexRow>; unreadable?: boolean } = {}) => {
+      const age = o.age ?? H24 + 60, since = T0 - (o.sinceAge ?? age), bps = o.bps ?? -266, pegRef = o.pegRef ?? 1, pegType = o.pegType ?? "peggedUSD", meta = o.meta ?? usdMeta, price = pegRef * (1 + bps / 10_000);
+      const peer_basis_json = o.minBps === 0 ? null : JSON.stringify({ sustainedSingleSource: { sinceSeenAt: since, sinceObservedAt: since, lastSeenAt: T0_60, lastObservedAt: T0_60, minAbsBps: o.minBps ?? Math.abs(bps) } });
+      const row = makePendingDepegRow({ id: 77, stablecoin_id: meta.id, symbol: meta.symbol, peg_type: pegType, direction: bps < 0 ? "below" : "above", first_seen_bps: bps, first_seen_at: T0 - age, first_price: price, last_seen_bps: bps, last_seen_at: T0_60, last_price: price, peak_seen_bps: bps, peak_price: price, peg_reference: pegRef, reason: "confirmation-window+low-confidence", peer_basis_json });
       const asset = cgUpAsset(price, T0_60, { id: meta.id, symbol: meta.symbol, pegType, priceConfidence: o.conf ?? "single-source", priceObservedAtMode: o.obsMode ?? "upstream", circulating: { ethereum: o.supply ?? 74e6 } });
       const ref = pegType === "peggedUSD" ? usdPeg : clockedBenchmark(pegType, pegRef, T0_60);
       const plan = buildConfirmationPlan({ db, row, pendingState: normalizePendingDepegRow(row), asset, meta, ...ref, nativePegQuote: undefined, openSet: new Set(), now: T0 });
@@ -1074,22 +1075,40 @@ describe("decideDepegAsset", () => {
         dexPriceRows: o.dexRow ? new Map([[meta.id, o.dexRow]]) : new Map(),
         dexPriceSources: o.dexSources ? new Map([[meta.id, o.dexSources]]) : new Map(),
         poolChallengers: o.pools ? new Map([[meta.id, o.pools]]) : new Map(),
+        unreadableChallengerCoins: o.unreadable ? new Set([meta.id]) : undefined,
       });
-      return { plan, decision: evaluatePromotionDecision({ db, plan, evidence, now: T0 }) };
+      return { plan, evidence, decision: evaluatePromotionDecision({ db, plan, evidence, now: T0 }) };
     };
 
-    it("retains eligible candidates to 24h, promotes >=2% USD / >=3% non-USD, and enforces $50K at-par veto and guards", async () => {
+    it("enforces 24h continuity, $50K fail-closed DEX readability, dust-pool immunity, and guards", async () => {
       const held = await run2({ age: 12 * 3600 });
       expect(held?.plan.sustainedSingleSourceOnsetEligible).toBe(true);
       expect(held?.decision).toMatchObject({ promoted: false, statements: [] });
-      for (const cfg of [{}, { pegType: "peggedREAL", pegRef: 0.2, meta: brlMeta, bps: -320 }, { dexSources: [proto("dust", 1, 20_000, T0_60)] }]) {
+      // Mid-window dip reset (sinceAge < 24h) holds instead of promoting at age > 24h.
+      const dipped = await run2({ age: H24 + 60, sinceAge: 22 * 3600 });
+      expect(dipped?.plan.sustainedSingleSourceOnsetReady).toBe(false);
+      expect(dipped?.decision.promoted).toBe(false);
+      // Promotes with no >=$50K pool, non-USD >=3%, or dust $3.90 / $20K pools.
+      for (const cfg of [{}, { pegType: "peggedREAL", pegRef: 0.2, meta: brlMeta, bps: -320 }, { dexSources: [proto("dust", 1, 20_000, T0_60)] }, { pools: [pool(1, 3.9, "bluefin", "sui", "cg_onchain", T0_60)] }]) {
         expect((await run2(cfg))?.decision).toMatchObject({ promoted: true, statements: [expect.anything(), expect.anything(), expect.anything()] });
       }
+      // Clockless or stale >=$50K pool is unreadable (ADR-28) rather than an at-par veto and blocks promotion.
+      for (const cfg of [
+        { pools: [pool(1, 80_000, "bluefin", "sui", "cg_onchain", undefined)] },
+        { pools: [pool(1, 80_000, "satsuma", "citrea", "cg_onchain", T0 - 5_000)] },
+        { dexRow: makeDexRow(0.97, { source_total_tvl: 80_000, updated_at: T0 - 5_000, aggregateObservedAt: T0 - 5_000 }) },
+        { unreadable: true },
+      ]) {
+        const res = await run2(cfg);
+        expect(res?.evidence.sustainedSingleSourceDexUnreadable).toBe(true);
+        expect(res?.evidence.sustainedSingleSourceAtParPoolVeto).toBeUndefined();
+        expect(res?.decision.promoted).toBe(false);
+      }
+      // Fresh >=$50K at-par pool vetoes; sub-threshold/supply/clock/missing-receipt blocked.
       for (const cfg of [
         { dexSources: [proto("satsuma", 0.999, 60_000, T0_60)] },
         { bps: 210, pools: [pool(0.999, 101_000, "satsuma", "citrea", "cg_onchain", T0_60)] },
-        { dexRow: makeDexRow(0.97, { source_total_tvl: 2e6, updated_at: T0 - 5_000, aggregateObservedAt: T0 - 5_000 }) },
-        { bps: -144 }, { pegType: "peggedREAL", pegRef: 0.2, meta: brlMeta, bps: -250 },
+        { minBps: 0 }, { bps: -144 }, { pegType: "peggedREAL", pegRef: 0.2, meta: brlMeta, bps: -250 },
         { supply: 500e6 }, { supply: 900_000 }, { conf: "fallback" as const }, { obsMode: "local_fetch" as const },
       ]) {
         const res = await run2(cfg);

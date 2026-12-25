@@ -10,6 +10,7 @@ import {
   SAFETY_SCORE_V9_PUBLICATION_REPLAY_CACHE_KEY,
 } from "@shared/types/safety-score-cache-keys";
 import { summarizeRedemptionGenerationSkew } from "../safety-score-v9/capture";
+import { captureSafetyScoreV9PegProvenanceById } from "../safety-score-v9/peg-provenance";
 import { assessReserveFetchFreshness } from "../live-reserves/store-snapshot-state";
 import { makeRedemptionWriteRecord } from "./redemption-backstops-store.test-support";
 import type * as SnapshotModule from "../report-cards-snapshot";
@@ -652,5 +653,24 @@ describe("Safety Score V9 directional peg capture", () => {
     await expect(loadCapture(tampered, new Map([[ASSET_ID, captureEvents]]))).rejects.toThrow(
       /recomputes peg score .* the captured peg row reports 42/,
     );
+  });
+
+  it("threads live context to V9 incident census and provenance for FX closed-session onset", async () => {
+    const assetId = "eurs-stasis", closedOnset = Date.UTC(2026, 10, 14, 12) / 1000, clockSec = Date.UTC(2026, 10, 16, 14) / 1000;
+    const open = depegEvent({ id: 91051, stablecoinId: assetId, pegType: "peggedEUR", startedAt: closedOnset, endedAt: null, peakDeviationBps: -1200, priceCoverage: null });
+    const score = computePegScore([open], TRACKING_START_SEC, clockSec, "EUR", -1200);
+    const row: PegSummaryCoin = {
+      ...directionalPegRow(score.pegScore), ...score, id: assetId, pegCurrency: "EUR", pegType: "peggedEUR",
+      currentDeviationBps: -1200, priceSource: "coingecko", priceObservedAt: clockSec - 60, priceObservedAtMode: "upstream",
+    };
+    const { input, v9PegProvenanceSource } = await loadCapture(new Map([[assetId, row]]), new Map([[assetId, [open]]]), clockSec);
+    expect(input.activeDepegPeakBpsById[assetId]).toBe(1200);
+    expect(input.safetyScoreV9DirectionalPeg?.activeDiscountPeakBpsById[assetId]).toBe(1200);
+    const prov = captureSafetyScoreV9PegProvenanceById({ clockSec, pegDataById: input.pegDataById }, v9PegProvenanceSource);
+    expect(prov[assetId]?.eventCount).toBe(1);
+    const fixed = makeV9FixedInput({ assetId, clockSec, pegScore: score.pegScore, activeDepeg: score.activeDepeg,
+      activeDepegPeakBps: input.activeDepegPeakBpsById[assetId], safetyScoreV9DirectionalPeg: input.safetyScoreV9DirectionalPeg });
+    const evaluated = evaluateV9FactSet(compileSafetyScoreV9FactSet(fixed, makeV9Extension({ assetId, registryFingerprint: fixed.registryFingerprint, clockSec })), V9_CANDIDATE_POLICY_V1);
+    expect(evaluated.assets[0]!.trace.caps.find((item) => item.source === "active-depeg")?.limit).toBe(49);
   });
 });

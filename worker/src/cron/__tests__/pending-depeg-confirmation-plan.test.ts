@@ -607,6 +607,23 @@ describe("buildConfirmationPlan", () => {
     }
   });
 
+  it("tracks sustainedSingleSource continuity in peer_basis_json and resets on any dip below threshold", async () => {
+    const { sqlite, db } = fixture();
+    const put = (at: number, bps: number, eligible: boolean) => buildUpsertPendingDepegStmt(db, {
+      stablecoinId: "cgusd-cygnus-finance", symbol: "cgUSD", pegType: "peggedUSD", direction: "below",
+      bps, seenAt: at, quoteObservedAt: at - 30, price: 1 + bps / 10_000, pegReference: 1,
+      reason: "confirmation-window+low-confidence", sustainedSingleSourceEligible: eligible,
+    }).run();
+    const read = () => JSON.parse((sqlite.prepare("SELECT peer_basis_json FROM depeg_pending WHERE stablecoin_id = 'cgusd-cygnus-finance'").get() as { peer_basis_json: string }).peer_basis_json).sustainedSingleSource;
+    await put(NOW_SEC, -260, true);
+    await put(NOW_SEC + 900, -240, true);
+    expect(read()).toMatchObject({ sinceSeenAt: NOW_SEC, lastSeenAt: NOW_SEC + 900, minAbsBps: 240 });
+    await put(NOW_SEC + 1_800, -150, false);
+    expect(read()).toBeNull();
+    await put(NOW_SEC + 2_700, -250, true);
+    expect(read()).toMatchObject({ sinceSeenAt: NOW_SEC + 2_700, lastSeenAt: NOW_SEC + 2_700, minAbsBps: 250 });
+  });
+
   it.each(PLAN_CASES)("$label", async (spec) => {
     const { sqlite, db } = fixture();
     const input = makeInput(db, spec);

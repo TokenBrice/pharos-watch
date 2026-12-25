@@ -422,14 +422,22 @@ export function computeKeptPenaltyPegScore(
   nowSec: number,
   premiumWeight: number,
   pegCurrency?: string,
-  lastPriced?: { sec: number; events: DepegEvent[]; trackingStartSec: number | null },
+  lastPriced?: { sec: number; events: DepegEvent[]; trackingStartSec: number | null; liveDeviationBps?: number | null },
   liveDeviationBps?: number | null,
 ): { pegScore: number; sinceSec: number } | null {
   const unpriced = lastPriced?.events.some(isScoredPegEvent) ? lastPriced : null;
   if (!unpriced && !events.some((event) => event.endedAt === null)) return null;
   const kept = computePegScoreCore(events, trackingStartSec, nowSec, premiumWeight, pegCurrency, true, liveDeviationBps);
   if (unpriced && kept.premiumWeightedPegScore !== null) {
-    const pegScore = computePegScoreCore(unpriced.events, unpriced.trackingStartSec, unpriced.sec, premiumWeight, pegCurrency, true).premiumWeightedPegScore;
+    const pegScore = computePegScoreCore(
+      unpriced.events,
+      unpriced.trackingStartSec,
+      unpriced.sec,
+      premiumWeight,
+      pegCurrency,
+      true,
+      unpriced.liveDeviationBps,
+    ).premiumWeightedPegScore;
     if (pegScore !== null && pegScore <= kept.premiumWeightedPegScore) return { pegScore, sinceSec: kept.penaltyKeptSinceSec ?? unpriced.sec };
   }
   if (kept.penaltyKeptSinceSec === null || kept.premiumWeightedPegScore === null ||
