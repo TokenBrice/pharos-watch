@@ -73,10 +73,13 @@ interface ExecutableInlineScript {
 function collectExecutableInlineScripts(html: string): {
   scripts: ExecutableInlineScript[];
   bodyEndOffset: number | null;
+  headInsertOffset: number | null;
 } {
   const document = parseStrictHtml(html);
   const scripts: ExecutableInlineScript[] = [];
   let bodyEndOffset: number | null = null;
+  // Right after `<meta charset>`, which must stay within the first 1024 bytes.
+  let headInsertOffset: number | null = null;
 
   function visit(parent: DefaultTreeAdapterTypes.ParentNode) {
     const parentIsBody = "tagName" in parent && parent.tagName === "body";
@@ -91,6 +94,9 @@ function collectExecutableInlineScripts(html: string): {
       // Template contents live in a detached fragment. Never rewrite them.
       if (node.tagName === "template") continue;
       if (node.tagName !== "script") {
+        if (node.tagName === "meta" && node.attrs.some(({ name }) => name === "charset")) {
+          headInsertOffset ??= node.sourceCodeLocation?.endOffset ?? null;
+        }
         visit(node);
         continue;
       }
@@ -117,7 +123,7 @@ function collectExecutableInlineScripts(html: string): {
     }
   }
   visit(document);
-  return { scripts, bodyEndOffset };
+  return { scripts, bodyEndOffset, headInsertOffset };
 }
 
 function assertNoExecutableInlineScripts(html: string): void {
@@ -131,7 +137,7 @@ export function externalizeHtmlInlineScripts(
   html: string,
   assets: Map<string, string>,
 ): { html: string; externalizedCount: number } {
-  const { scripts, bodyEndOffset } = collectExecutableInlineScripts(html);
+  const { scripts, bodyEndOffset, headInsertOffset } = collectExecutableInlineScripts(html);
   if (scripts.length === 0) return { html, externalizedCount: 0 };
 
   const registerAsset = (code: string): string => {
@@ -143,6 +149,9 @@ export function externalizeHtmlInlineScripts(
 
   const edits: { start: number; end: number; replacement: string }[] = [];
   const bodyTailChunks: string[] = [];
+  // The first in-place script (the theme bootstrap) blocks first paint but sits behind the
+  // inlined critical CSS. Preload it from the top of <head> so it costs no extra round trip.
+  let preloadPending = headInsertOffset !== null;
 
   for (const script of scripts) {
     if (script.bodyTail) {
@@ -151,6 +160,14 @@ export function externalizeHtmlInlineScripts(
       continue;
     }
     const src = registerAsset(script.code);
+    if (preloadPending && headInsertOffset !== null && headInsertOffset <= script.start) {
+      edits.push({
+        start: headInsertOffset,
+        end: headInsertOffset,
+        replacement: `<link rel="preload" as="script" href="${src}"/>`,
+      });
+      preloadPending = false;
+    }
     const preservedAttrs = script.attrs
       .filter(({ name }) => name !== "type" && name !== "src" && name !== "nonce")
       .map(({ name, value }) => (value === "" ? ` ${name}` : ` ${name}="${escapeHtmlAttr(value)}"`))

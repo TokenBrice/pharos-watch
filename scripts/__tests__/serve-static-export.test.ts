@@ -77,10 +77,10 @@ describe("serve-static-export", () => {
     const theme = '((e)=>{e.classList.add("dark")})(document.documentElement)';
     const ld = '<script type="application/ld+json">{"@type":"WebSite"}</script>';
     const boot = '<script type="application/json" id="pharos-home-data-bootstrap">{"route":"/"}</script>';
-    const first = externalizeHtmlInlineScripts(`<!doctype html><html><head><script>${theme}</script></head><body>${ld}${boot}<div hidden id="S:0">x</div><script>$RC=function(){}</script><script>self.__next_f.push([1,"a"])</script><script>self.__next_f.push([1,"b"])</script></body></html>`, assets);
+    const first = externalizeHtmlInlineScripts(`<!doctype html><html><head><meta charset="utf-8"><script>${theme}</script></head><body>${ld}${boot}<div hidden id="S:0">x</div><script>$RC=function(){}</script><script>self.__next_f.push([1,"a"])</script><script>self.__next_f.push([1,"b"])</script></body></html>`, assets);
     expect(first.externalizedCount).toBe(4);
     expect(first.html).toContain(ld + boot);
-    expect(first.html).toMatch(/<head><script src="\/_next\/static\/inline\/[a-f0-9]{20}\.js"><\/script><\/head>/);
+    expect(first.html).toMatch(/<meta charset="utf-8"><link rel="preload" as="script" href="(\/_next\/static\/inline\/[a-f0-9]{20}\.js)"\/><script src="\1"><\/script><\/head>/);
     expect(first.html).toMatch(/<div hidden id="S:0">x<\/div><script src="\/_next\/static\/inline\/[a-f0-9]{20}\.js"><\/script><\/body>/);
     expect(assets.size).toBe(2);
     expect(externalizeHtmlInlineScripts(`<!doctype html><html><head><script>${theme}</script></head><body><script>self.__next_f.push([1,"c"])</script></body></html>`, assets).externalizedCount).toBe(2);
