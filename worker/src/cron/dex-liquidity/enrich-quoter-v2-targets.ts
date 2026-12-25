@@ -30,8 +30,8 @@ function selectQuoterV2EnrichmentCandidates(
     return { key, addresses, offset: Math.max(0, next), turnAt: positions.get(key)?.updatedAt ?? 0, used: 0,
       shadow: Number(!isDexMeasuredExecutionDeploymentScoreEligible(adapterProfileId, chain)) };
   });
-  // Longest wait first: a group that a stopped run did not reach leads the next one. Shadow groups wait a day between
-  // turns, so they go last and cannot take a scored group's turn.
+  // Longest wait first: a group that a stopped run cut short or did not reach leads the next one. Shadow groups wait a
+  // day between turns, so they go last and cannot take a scored group's turn.
   ordered.sort((left, right) => left.shadow - right.shadow || left.turnAt - right.turnAt || left.key.localeCompare(right.key));
   let remaining = QUOTER_V2_CAPTURE_MAX_POOLS;
   while (remaining > 0) {
@@ -141,6 +141,7 @@ export async function enrichQuoterV2ExecutionTargets(input: {
   const nowMs = Date.now();
   const deadline = nowMs + (input.deadline?.childCeilingMs(QUOTER_V2_CAPTURE_MAX_WALL_MS, nowMs) ?? QUOTER_V2_CAPTURE_MAX_WALL_MS);
   const rpcBudget = createDexMeasuredExecutionRpcBudget({ maxRequests: QUOTER_V2_CAPTURE_MAX_REQUESTS, deadlineMs: deadline });
+  const [leader] = selectedByGroup.keys();
   for (const [key, selected] of selectedByGroup) {
     throwIfAborted(input.signal);
     const group = groups.get(key)!;
@@ -166,7 +167,10 @@ export async function enrichQuoterV2ExecutionTargets(input: {
     const position = positions.get(key)!;
     // A failed read gets one more try at the same place. Then the group moves on, so one bad pool cannot hold it.
     const held = !result?.ok && (position.updatedAt == null || position.pagesFetched > 0);
-    if (position.revision) positionUpdates.push({
+    // A group cut short by the groups before it has not had its turn. The leader had the whole run, so its turn counts
+    // even then, and a slow group cannot lead twice in a row.
+    const cutShort = !result?.ok && key !== leader && (timeout.aborted || rpcBudget.stopReason != null || Date.now() >= deadline);
+    if (position.revision && !cutShort) positionUpdates.push({
       sourceKey: positionKey(key), cursor: held ? position.cursor : selected.at(-1)!,
       cycleStartedAt: position.cycleStartedAt ?? input.capturedAt, nowSec: input.capturedAt, completed: false,
       pagesFetched: held ? 0 : selected.length, diagnostics: [],

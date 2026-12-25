@@ -44,7 +44,7 @@ function input(profile = "uniswap-v3-quoter-v2", chain = "ethereum"): Parameters
 const header = (byte = "11") => ({ number: 25_000_000, hash: `0x${byte.repeat(32)}`, timestamp: 1_791_184_659 });
 const BSC_ENRICHED = { adapterProfileId: "pancakeswap-v3-quoter-v2", chain: "bsc", candidates: 1, attempted: 1, enriched: 1, dropReasons: {} };
 const addr = (n: number) => `0x${n.toString(16).padStart(40, "0")}`;
-function row(project: string, chain: string, poolType: string, poolId = `${chain}:${POOL}`): PoolEntry {
+function row(project: string, chain: string, poolType = "cg-concentrated", poolId = `${chain}:${POOL}`): PoolEntry {
   return { poolId, project, chain, poolType, symbol: "USDC / USDT", tvlUsd: 500_000, source: "cg_onchain", volumeUsd1d: 500, extra: {} } as PoolEntry;
 }
 const listed = (count: number) => Array.from({ length: count }, (_, index) =>
@@ -117,7 +117,7 @@ describe("retained discovered rows enter actual target production", () => {
   it("does not let a large first deployment starve another chain or fabricate execution on failure", async () => {
     rpc.fetchEvmBlockNumber.mockResolvedValue(null);
     const ethereum = listed(129);
-    const bsc = row("pancakeswap", "bsc", "cg-concentrated");
+    const bsc = row("pancakeswap", "bsc");
     const result = await enrich([...ethereum, bsc]);
     expect(result).toMatchObject({ exactPoolCount: 0, exactCapableAssets: [] });
     expect(result.telemetry.find((entry) => entry.chain === "bsc")).toMatchObject({ attempted: 1, enriched: 0 });
@@ -130,7 +130,7 @@ describe("retained discovered rows enter actual target production", () => {
   it("does not defer pools of a group too large to come round while a quote lasts", async () => {
     rpc.fetchEvmBlockNumber.mockResolvedValue(null);
     const ethereum = listed(257);
-    const bsc = row("pancakeswap", "bsc", "cg-concentrated");
+    const bsc = row("pancakeswap", "bsc");
     await enrich([...ethereum, bsc]);
     expect(ethereum.some((pool) => pool.extra?.measuredExecutionTargetDeferred)).toBe(false);
     expect(bsc.extra?.measuredExecutionTargetDeferred).toBe(true);
@@ -146,7 +146,7 @@ describe("retained discovered rows enter actual target production", () => {
     const clock = vi.spyOn(Date, "now").mockReturnValue(deadline.platformDeadlineMs - 10_000);
     try {
       answers();
-      await enrich([row("uniswap-v3", "ethereum", "cg-concentrated")], deadline);
+      await enrich([row("uniswap-v3", "ethereum")], deadline);
       expect(multicall.mock.calls[0]![3].deadlineMs).toBe(deadline.platformDeadlineMs);
     } finally {
       clock.mockRestore();
@@ -154,7 +154,7 @@ describe("retained discovered rows enter actual target production", () => {
   });
   it("does not issue capture requests after the executing event expires", async () => {
     const deadline = createSlotDeadline(Date.now() - 3_600_000);
-    expect(await enrich([row("uniswap-v3", "ethereum", "cg-concentrated")], deadline))
+    expect(await enrich([row("uniswap-v3", "ethereum")], deadline))
       .toMatchObject({ exactPoolCount: 0, exactCapableAssets: [], telemetry: [{ candidates: 1, attempted: 0, enriched: 0, dropReasons: { "deadline-exhausted": 1 } }] });
     expect(rpc.fetchEvmBlockNumber).not.toHaveBeenCalled();
   });
@@ -174,7 +174,7 @@ describe("retained discovered rows enter actual target production", () => {
     ["pancakeswap-v3-quoter-v2", "pancakeswap", "monad"],
   ])("collects %s for %s on %s without admitting the shadow deployment to scoring", async (profile, project, chain) => {
     answers(profile, chain, 100);
-    const pool = row(project, chain, "cg-concentrated");
+    const pool = row(project, chain);
     expect(await enrich([pool])).toMatchObject({ exactPoolCount: 1, exactCapableAssets: [] });
     const target = pool.extra?.measuredExecutionTarget;
     expect(target).toMatchObject({ adapterProfileId: profile, protocol: project, chain });
@@ -218,7 +218,7 @@ describe("retained discovered rows enter actual target production", () => {
   it("skips score-ineligible shadow deployments when includeShadowDeployments is false", async () => {
     answers("pancakeswap-v3-quoter-v2", "bsc", 100);
     const active = row("pancakeswap", "bsc", "cg-cl-1bp");
-    const shadow = row("pancakeswap", "monad", "cg-concentrated");
+    const shadow = row("pancakeswap", "monad");
     const result = await enrich([active, shadow], { includeShadowDeployments: false });
     expect(result.telemetry).toEqual([BSC_ENRICHED]);
     expect(active.extra?.measuredExecutionTarget).toBeDefined();
@@ -265,15 +265,23 @@ describe("bounded quote identity rotation", () => {
     expect((await probe(db, 4, rest))[0]).toBe(addr(257));
   });
 
-  it("leads with the scored group a stopped run missed, shadow last", async () => {
+  it("leads with the scored group a stopped run missed or cut short, shadow last", async () => {
     const { db } = fixtures.open();
-    const pools = [...["bsc", "monad"].map((chain) => row("pancakeswap", chain, "cg-concentrated")), ...listed(2)];
-    const clock = vi.spyOn(Date, "now");
-    try {
-      rpc.fetchEvmBlockNumber.mockImplementationOnce(async () => { clock.mockReturnValue(Date.now() + 91_000); return null; });
-      await probe(db, 1, pools);
-    } finally { clock.mockRestore(); }
-    await probe(db, 2, pools);
-    expect(rpc.fetchEvmBlockNumber.mock.calls.map(([chain]) => chain)).toEqual(["bsc", "ethereum", "bsc", "monad"]);
+    const pools = [...["bsc", "monad"].map((chain) => row("pancakeswap", chain)), ...listed(2)];
+    const answered: string[] = [];
+    let now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    for (const [hour, seconds] of [91, 50, 50, 50, 1].entries()) {
+      const end = now + 90_000;
+      rpc.fetchEvmBlockNumber.mockImplementation(async (chain) => {
+        now += seconds * 1000;
+        if (now >= end) return null;
+        answered.push(`${hour} ${chain}`);
+        return 25_000_000;
+      });
+      await probe(db, hour + 1, pools);
+    }
+    clock.mockRestore();
+    expect(answered).toEqual(["1 ethereum", "2 bsc", "3 ethereum", "4 bsc", "4 ethereum", "4 monad"]);
   });
 });
