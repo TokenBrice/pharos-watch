@@ -30,6 +30,7 @@ const reportCardsState: {
   isLoading: boolean; dataUpdatedAt: number; error: Error | null; meta: Record<string, unknown>;
 } = { data: undefined, isLoading: false, dataUpdatedAt: 0, error: null, meta: {} };
 const reportQueryOptions = vi.hoisted(() => vi.fn());
+const wbOpts = vi.hoisted(() => ({ dex: vi.fn(), yield: vi.fn(), q: () => ({ data: undefined, isLoading: false, isError: false, error: null, dataUpdatedAt: 0, meta: null, nowSec: 0, refetch: vi.fn() }) }));
 const coinStates = vi.hoisted(() => ({ byId: new Map() as ReadonlyMap<string, readonly unknown[]> }));
 const copyTextMock = vi.hoisted(() => vi.fn());
 const bootstrapScript = readFileSync("public/portfolio-bootstrap.js", "utf8");
@@ -45,7 +46,12 @@ const res = (...cards: ReturnType<typeof makeV9Card>[]) => makeReportCardsV9Resp
 vi.mock("@/hooks/api-hooks", () => ({
   usePegSummary: () => ({ data: { coins: [{ id: USDC, currentDeviationBps: 1, activeDepeg: false }] } }),
   useReportCardsV9Table: (options: { enabled: boolean }) => { reportQueryOptions(options); return { ...reportCardsState, refetch: vi.fn() }; },
+  useDexLiquidityTable: (o?: { enabled?: boolean }) => { wbOpts.dex(o); return wbOpts.q(); },
+  useRedemptionBackstops: () => wbOpts.q(),
+  useYieldRankingsSummary: (o?: { enabled?: boolean }) => { wbOpts.yield(o); return wbOpts.q(); },
 }));
+vi.mock("@/hooks/use-dependency-graph", () => ({ useDependencyGraph: () => wbOpts.q() }));
+vi.mock("@/hooks/use-dependency-scenarios", () => ({ useDependencyScenarios: () => wbOpts.q() }));
 vi.mock("@/hooks/use-coin-states", () => ({ useCoinStates: () => ({ byId: coinStates.byId, liveReady: true }) }));
 vi.mock("@/lib/clipboard", () => ({ copyText: (...args: unknown[]) => copyTextMock(...args) }));
 vi.mock("@/lib/logos", () => ({ logosById: {} }));
@@ -100,6 +106,8 @@ describe("PortfolioClient URL sync and risk workspace", () => {
     reportCardsState.data = undefined;
     reportCardsState.isLoading = false;
     reportQueryOptions.mockClear();
+    wbOpts.dex.mockClear();
+    wbOpts.yield.mockClear();
     copyTextMock.mockReset().mockResolvedValue({ ok: true });
     coinStates.byId = new Map();
     mutateWatchlist(() => []);
@@ -456,6 +464,17 @@ describe("PortfolioClient URL sync and risk workspace", () => {
     renderPortfolio([h("buidl-blackrock", 100)], res(fundCard));
     expect(screen.getByText("Tokenized fund · not graded")).toBeTruthy();
     expect(screen.queryByLabelText("Safety grade NR")).toBeNull();
+  });
+
+  it("orders print masthead first and gates workbench queries", async () => {
+    const v = renderPortfolio([h(USDC, 0)], res(makeV9Card({ id: USDC, score: 85 })));
+    await waitFor(() => expect(wbOpts.dex).toHaveBeenLastCalledWith({ enabled: false }));
+    expect([wbOpts.yield.mock.lastCall?.[0], !!v.container.querySelector('[data-pharos-print-root="portfolio"]')]).toEqual([{ enabled: false }, true]);
+    v.unmount();
+    const p = renderPortfolio([h(USDC, 500)], res(makeV9Card({ id: USDC, score: 85 })));
+    await waitFor(() => expect(wbOpts.dex).toHaveBeenLastCalledWith({ enabled: true }));
+    expect(wbOpts.yield).toHaveBeenLastCalledWith({ enabled: true });
+    expect(p.getByRole("region", { name: "Risk-Committee Tear-Sheet summary" }).compareDocumentPosition(p.getByRole("region", { name: "Portfolio overview" })) & 4).toBe(4);
   });
 });
 

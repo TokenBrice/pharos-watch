@@ -161,7 +161,7 @@ function createRegisteredStaticQueryOptions<T>(
 export { useHomepageSnapshot, useStabilityIndex } from "./use-shell-queries";
 export const useHomepageHistory = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.homepageHistory);
 export const useDexLiquidity = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.dexLiquidity, undefined);
-export const useDexLiquidityTable = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.dexLiquidityTable);
+export const useDexLiquidityTable = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.dexLiquidityTable, undefined);
 
 /** Keep map-shaped detail selectors while validating the scoped wire envelope first. */
 export function useDexLiquidityCoin(stablecoinId: string, overrides?: QueryControlOverrides): ApiQueryWithMetaResult<DexLiquidityMap> {
@@ -327,7 +327,9 @@ export function useYieldHistory(
 
 export const useYieldRankings = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.yieldRankings, undefined);
 
-export const useYieldRankingsSummary: () => ApiQueryWithMetaResult<YieldRankingsSummaryResponse> =
+export const useYieldRankingsSummary: (
+  overrides?: QueryControlOverrides,
+) => ApiQueryWithMetaResult<YieldRankingsSummaryResponse> =
   bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.yieldRankingsSummary, {
     keepPreviousData: true,
   });

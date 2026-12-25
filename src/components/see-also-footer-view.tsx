@@ -26,7 +26,7 @@ export function SeeAlsoFooterView({ links, className }: SeeAlsoFooterViewProps) 
     <aside
       aria-label="See also"
       className={cn(
-        "mt-10 border-t border-border/60 pt-6",
+        "pharos-no-print mt-10 border-t border-border/60 pt-6",
         className,
       )}
     >

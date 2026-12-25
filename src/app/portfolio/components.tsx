@@ -94,7 +94,7 @@ export function PortfolioHeroStrip({
               <dd className="pharos-numeric text-lg font-semibold text-foreground">{holdingCount}</dd>
             </div>
           </dl>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="pharos-no-print flex flex-wrap items-center gap-2">
             {compareHref ? (
               <Link
                 href={compareHref}
@@ -324,7 +324,7 @@ function HoldingRow({
         <button
           type="button"
           onClick={() => onRemove(coinId)}
-          className="pharos-focus-ring flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-destructive sm:min-h-0 sm:min-w-0 sm:p-1"
+          className="pharos-focus-ring pharos-no-print flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-destructive sm:min-h-0 sm:min-w-0 sm:p-1"
           aria-label={`Remove ${meta.name}`}
         >
           <X className="h-4 w-4" />
@@ -383,7 +383,7 @@ export function PortfolioHoldingsEditor({
             <Wallet className="h-5 w-5 shrink-0 text-primary/80" />
             <CardTitle className="pharos-label">My holdings</CardTitle>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="pharos-no-print flex flex-wrap items-center gap-2">
             <span role="status" aria-live="polite" className="animate-fade-in text-xs text-muted-foreground">
               {toast}
             </span>
@@ -459,14 +459,16 @@ export function PortfolioHoldingsEditor({
           />
         ))}
 
-        <CoinSelector
-          coins={PORTFOLIO_COIN_OPTIONS}
-          selected={null}
-          logos={logos}
-          disabledIds={heldCardIds}
-          onSelect={onSelectCoin}
-          onRemove={() => {}}
-        />
+        <div className="pharos-no-print">
+          <CoinSelector
+            coins={PORTFOLIO_COIN_OPTIONS}
+            selected={null}
+            logos={logos}
+            disabledIds={heldCardIds}
+            onSelect={onSelectCoin}
+            onRemove={() => {}}
+          />
+        </div>
 
         {holdings.length === 0 && (
           <div className="space-y-3">

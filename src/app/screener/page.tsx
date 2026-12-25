@@ -3,6 +3,7 @@ import { FaqSection } from "@/components/faq-section";
 import { ScreenerModeSwitch } from "@/components/screener/screener-mode-switch";
 import { ScreenerContentLoadingState } from "@/app/screener/loading-state";
 import { createClientFeaturePage } from "@/lib/client-feature-page";
+import { buildScreenerCrossDomainPayload } from "@/lib/screener-cross-domain-server";
 import type { FaqItem } from "@/lib/faq";
 
 const screenerDescription =
@@ -90,6 +91,9 @@ const route = createClientFeaturePage({
     description: screenerDescription,
   },
   loadClient: () => import("./client").then((m) => ({ default: m.ScreenerClient })),
+  clientProps: {
+    crossDomainPayload: buildScreenerCrossDomainPayload(),
+  },
   loading: <ScreenerContentLoadingState />,
   shell: {
     breadcrumbName: "Screener",

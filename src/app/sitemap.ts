@@ -239,6 +239,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...PUBLIC_ROUTE_FAMILY_PATHS.chains.map((path) => entry(path, lastEdited(path, "/chains/"), "daily", 0.5)),
   ];
 
+  const entityPages: MetadataRoute.Sitemap = PUBLIC_ROUTE_FAMILY_PATHS.entities.map((path) =>
+    entry(path, lastEdited(path, "/entities/"), "weekly", 0.5));
+
   const pegPages: MetadataRoute.Sitemap = PUBLIC_ROUTE_FAMILY_PATHS.pegHubs.map((path) =>
     entry(path, lastEdited(path, "/stablecoins/"), "daily", 0.7));
 
@@ -308,6 +311,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...staticPages,
     ...stablecoinPages,
     ...chainPages,
+    ...entityPages,
     ...pegPages,
     ...taxonomyPages,
     ...learnMechanismPages,

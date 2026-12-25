@@ -3,6 +3,7 @@ import { FeaturePageShell } from "@/components/feature-page-shell";
 import { SectionErrorBoundary } from "@/components/section-error-boundary";
 import { PUBLISHED_FAILURE_SCENARIO_IDS } from "@/lib/failure-scenario-index";
 import { buildPageMetadata } from "@/lib/page-metadata";
+import { buildPortfolioWorkbenchStaticData } from "@/lib/portfolio-workbench/server-data";
 import { PortfolioClient } from "./client";
 
 const description =
@@ -33,6 +34,7 @@ export default function PortfolioPage() {
         <PortfolioClient
           scenarioCoinIds={PUBLISHED_FAILURE_SCENARIO_IDS}
           reviewDates={Object.fromEntries(complianceAsset.flatMap(({ id, genius }) => genius ? [[id, genius.reviewedAt]] : []))}
+          workbenchData={buildPortfolioWorkbenchStaticData()}
         />
       </SectionErrorBoundary>
     </FeaturePageShell>
