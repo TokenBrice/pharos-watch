@@ -37,6 +37,11 @@ const credentials = {
   now: () => new Date("2026-09-03T12:34:56.000Z"),
 };
 
+const previewClient = (fetch: typeof globalThis.fetch) => new SignedR2ObjectClient({
+  ...credentials, fetch, bucket: SOCIAL_PREVIEW_BUCKET_NAME,
+  accessKeyEnv: "R2_SOCIAL_PREVIEWS_ACCESS_KEY_ID", secretKeyEnv: "R2_SOCIAL_PREVIEWS_SECRET_ACCESS_KEY",
+});
+
 describe("R2 measurements client", () => {
   it("verifies new and existing pinned catalog bytes", async () => {
     const blob = Buffer.from("abc");
@@ -120,10 +125,7 @@ describe("shared R2 object transport", () => {
       .mockResolvedValueOnce(new Response(null, { headers: {
         "content-length": "4", "content-type": "image/png", "x-amz-meta-png-sha256": "original-hash",
       } }));
-    const client = new SignedR2ObjectClient({
-      ...credentials, fetch: fetchMock, bucket: SOCIAL_PREVIEW_BUCKET_NAME,
-      accessKeyEnv: "R2_SOCIAL_PREVIEWS_ACCESS_KEY_ID", secretKeyEnv: "R2_SOCIAL_PREVIEWS_SECRET_ACCESS_KEY",
-    });
+    const client = previewClient(fetchMock);
     await expect(client.put("evergreen/v2/card.png", Buffer.from("body"), {
       ifNoneMatch: "*", contentType: "image/png", cacheControl: "public, max-age=31536000, immutable",
       customMetadata: { "png-sha256": "original-hash" },
@@ -143,10 +145,7 @@ describe("shared R2 object transport", () => {
       .mockResolvedValueOnce(page(["evergreen/v2/a.png"], "a+b/c="))
       .mockResolvedValueOnce(page(["evergreen/v2/b&amp;c.png"]))
       .mockResolvedValueOnce(new Response("denied", { status: 403 }));
-    const client = new SignedR2ObjectClient({
-      ...credentials, fetch: fetchMock, bucket: SOCIAL_PREVIEW_BUCKET_NAME,
-      accessKeyEnv: "R2_SOCIAL_PREVIEWS_ACCESS_KEY_ID", secretKeyEnv: "R2_SOCIAL_PREVIEWS_SECRET_ACCESS_KEY",
-    });
+    const client = previewClient(fetchMock);
     await expect(client.list("evergreen/v2/")).resolves.toEqual(["evergreen/v2/a.png", "evergreen/v2/b&c.png"]);
     const [[first, firstInit], [second, secondInit]] = fetchMock.mock.calls;
     expect(first).toBe("https://account-123.r2.cloudflarestorage.com/pharos-social-previews?list-type=2&prefix=evergreen%2Fv2%2F");
