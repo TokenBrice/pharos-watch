@@ -229,6 +229,25 @@
         "worker/src/lib/safety-score-v9/fact-set-peg-supply.ts"
       ],
       "origin": "#2408, #2739, #2813"
+    },
+    {
+      "id": "DEC-20261225-2",
+      "date": "2026-12-25",
+      "domain": "scores-supply-history-and-texts",
+      "question": "How are the questions on lost prices, exits, supply, flows, history and texts settled for the fourth release of the 2026-12-24 issue pass?",
+      "decision": "The last depeg penalty also stays for coins whose remaining price the depeg check does not trust on its own: USDA (Alpha Partner) 44 D to 38 F, cNGN 44 D to 42 D, wARS 52 C- to 50 C-. A penalty from closed depegs stops fading while a coin has no price; this may ship later. A weak exit result stays, with its age and without a time limit, until the payout coin's price or the coin's only missing chain reading is back. crvUSD and scrvUSD keep their hold until their price sources are read again. PYUSD goes from 78 to 79 B+ once the bridge records for Polygon and Ink are complete. USDGO's holder claim gets the middle rating, 60 to 61 C+. Mints and burns of an issuer's own stock do not count as flows; this applies now to msUSD, AUSD and XAUm, and past hours stay as stored. HBD's market cap uses the market price, while ten other coins stay at their target price, and IDRT, JPYm and CHFm get a note that no current price is known. MAI is counted on chain, about 7.8 million, without the wallets that QiDao's August list and its own address page name and without two contracts; two unknown wallets count, and the page says so. One repair of wrong stored supply days is prepared for thBILL, USDQ, EURQ, alUSD, cdxUSD and StablR's USDR and EURR; the owner sees a before-and-after list first and runs it. The summary of StablR's EURR gets the new text, one summary sentence is corrected, and sFRAX loses its old RWA collateral label. No other release goes out while the database change of #2408 runs.",
+      "bindsTo": [
+        "data/ai-summaries.json",
+        "shared/data/methodology-changelogs/mint-burn-flow/v6.json",
+        "shared/data/safety-score-v9/mechanism-review-overlays/usdgo-osl.json",
+        "shared/data/stablecoins/coins/eurr-stablr.json",
+        "shared/data/stablecoins/coins/hbd-hive.json",
+        "shared/data/stablecoins/coins/mai-qidao.json",
+        "shared/data/stablecoins/coins/sfrax-frax.json",
+        "shared/data/stablecoins/domains/risk-review/pyusd-paypal.json",
+        "worker/src/lib/safety-score-v9/fact-set-peg-supply.ts"
+      ],
+      "origin": "#2408, #2780, #2787, #2813, #2814, #2816, #2817, #2818"
     }
   ]
 }
