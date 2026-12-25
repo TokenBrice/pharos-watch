@@ -1,5 +1,5 @@
 import type { DepegEvent } from "../types/peg";
-import { activePegPeakBps, depegObservedIntervals, isScoredPegEvent, legacyPegEventStart, legacyPegOnsetPeakBps, mergeDepegSeconds, mergeUnknownDepegSeconds, scheduledPegClosures, worstDeviation } from "./peg-utils";
+import { activePegPeakBps, depegObservedIntervals, isScoredPegEvent, lastTrustedPegPeakBps, legacyPegEventStart, legacyPegOnsetPeakBps, mergeDepegSeconds, mergeUnknownDepegSeconds, scheduledPegClosures, worstDeviation } from "./peg-utils";
 import { getReferenceMarket, isReferenceDeviationHeld, isReferenceMarketClosed } from "./reference-market-hours";
 import { getPegTaxonomyByType } from "./peg-taxonomy";
 import { DAY_SECONDS } from "./time-constants";
@@ -201,6 +201,8 @@ function roundPegScore(raw: number | null): number | null {
 interface PegScoreCoreResult {
   result: PegScoreResult;
   premiumWeightedPegScore: number | null;
+  /** Last trusted price behind the active penalty, when that penalty is only kept (`keepOpenPenalty`). */
+  penaltyKeptSinceSec: number | null;
 }
 
 /**
@@ -215,6 +217,7 @@ function computePegScoreCore(
   now: number,
   premiumWeight: number,
   pegCurrency?: string,
+  keepOpenPenalty = false,
 ): PegScoreCoreResult {
   // Determine tracking window start
   // Only compute earliestEvent when trackingStartSec is absent (all production callers supply it).
@@ -224,7 +227,7 @@ function computePegScoreCore(
 
   // No events and no known tracking start -> assume stable, default score
   if (startSec === null) {
-    return { result: { ...NULL_PEG_SCORE_RESULT }, premiumWeightedPegScore: null };
+    return { result: { ...NULL_PEG_SCORE_RESULT }, premiumWeightedPegScore: null, penaltyKeptSinceSec: null };
   }
 
   // A tracking anchor at or after the scoring clock proves no observed second:
@@ -319,19 +322,22 @@ function computePegScoreCore(
   // If there's an ongoing depeg, penalize based on its current peak severity.
   // A coin at -7800 bps shouldn't score 51 just because old events decayed.
   let activeDepegPenalty = 0;
+  let penaltyKeptSinceSec: number | null = null;
   for (const e of scoringEvents) {
     const trustedPeak = activePegPeakBps(e, now, market);
-    if (trustedPeak !== null) {
+    const peak = trustedPeak ?? (keepOpenPenalty ? lastTrustedPegPeakBps(e, now, market) : null);
+    if (peak !== null) {
       // Scale: floor 5 below 250 bps, 2500+ bps = 50 penalty (hard cap).
       // Use worst active event when multiple concurrent depegs exist.
-      const rawAbsBps = Math.abs(trustedPeak);
+      const rawAbsBps = Math.abs(peak);
       const absBps = Number.isFinite(rawAbsBps) ? rawAbsBps : 0;
       // A premium's whole active penalty counts at `premiumWeight`: floor `5w`, cap `50w`.
-      const premiumFactor = trustedPeak > 0 ? premiumWeight : 1;
-      activeDepegPenalty = Math.max(
-        activeDepegPenalty,
-        Math.min(ACTIVE_DEPEG_CAP, Math.max(ACTIVE_DEPEG_FLOOR, absBps / ACTIVE_DEPEG_BPS_PER_POINT)) * premiumFactor,
-      );
+      const premiumFactor = peak > 0 ? premiumWeight : 1;
+      const penalty = Math.min(ACTIVE_DEPEG_CAP, Math.max(ACTIVE_DEPEG_FLOOR, absBps / ACTIVE_DEPEG_BPS_PER_POINT)) * premiumFactor;
+      if (penalty > activeDepegPenalty) {
+        activeDepegPenalty = penalty;
+        penaltyKeptSinceSec = trustedPeak === null ? e.priceCoverage!.lastTrustedObservationAt : null;
+      }
     }
   }
 
@@ -366,6 +372,7 @@ function computePegScoreCore(
       unknownCoverageSeconds,
     },
     premiumWeightedPegScore,
+    penaltyKeptSinceSec,
   };
 }
 
@@ -387,6 +394,24 @@ export function computePremiumWeightedPegScore(
     throw new RangeError(`premiumWeight must be finite and within [0, 1]; received ${premiumWeight}`);
   }
   return computePegScoreCore(events, trackingStartSec, nowSec, premiumWeight, pegCurrency).premiumWeightedPegScore;
+}
+
+/**
+ * The same Safety peg input for an open depeg without a trusted price: its last active penalty stays until a trusted
+ * price returns or the event closes (DEC-20261225-1). Null when no penalty is kept or the rounded score does not change.
+ */
+export function computeKeptPenaltyPegScore(
+  events: DepegEvent[],
+  trackingStartSec: number | null,
+  nowSec: number,
+  premiumWeight: number,
+  pegCurrency?: string,
+): { pegScore: number; sinceSec: number } | null {
+  if (!events.some((event) => event.endedAt === null)) return null;
+  const kept = computePegScoreCore(events, trackingStartSec, nowSec, premiumWeight, pegCurrency, true);
+  if (kept.penaltyKeptSinceSec === null || kept.premiumWeightedPegScore === null ||
+      kept.premiumWeightedPegScore === computePremiumWeightedPegScore(events, trackingStartSec, nowSec, premiumWeight, pegCurrency)) return null;
+  return { pegScore: kept.premiumWeightedPegScore, sinceSec: kept.penaltyKeptSinceSec };
 }
 
 /**

@@ -145,6 +145,10 @@ export const NativeSafetyScoreV9InputSchema = z
       referenceAdmission: ReferenceAdmissionSchema.optional(),
       admittedDeviationBps: AdmittedDeviationBpsSchema.optional(),
       activeDiscountEventId: z.number().int().positive().optional(),
+      // Safety peg score with the open depeg's last active penalty, and the last trusted price behind it.
+      keptPenalty: z.strictObject({
+        pegScore: z.number().int().min(0).max(100), sinceSec: UnixSecondsSchema,
+      }).optional(),
     })).optional(),
     directMetalReferences: DirectMetalReferencesSchema.optional(),
     baseInputGenerationId: BaseInputGenerationIdSchema,

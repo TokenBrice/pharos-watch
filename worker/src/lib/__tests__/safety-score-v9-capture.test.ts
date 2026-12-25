@@ -640,6 +640,18 @@ describe("Safety Score V9 directional peg capture", () => {
     expect(directionalPeg.pegScoreById[ASSET_ID]).not.toBe(fixture.publicScore);
   });
 
+  it("carries the last penalty of an open depeg that lost its trusted price", async () => {
+    const sinceSec = CLOCK_SEC - 30 * DAY;
+    const lost = depegEvent({ id: 1, peakDeviationBps: -900, startedAt: sinceSec - DAY, endedAt: null, priceCoverage: {
+      intervals: [[sinceSec - DAY, sinceSec]], lastTrustedObservationAt: sinceSec, gapStartedAt: sinceSec, lastObservationKind: "blind",
+    } });
+    const fixture = consistentPegData([lost]);
+    const { input } = await loadCapture(fixture.pegDataById, fixture.eventsByCoin);
+    const unkept = input.safetyScoreV9DirectionalPeg!.pegScoreById[ASSET_ID]!;
+    expect(unkept).toBe(fixture.publicScore);
+    expect(input.pegEvidenceById![ASSET_ID]).toEqual({ activeDiscountEventId: 1, keptPenalty: { pegScore: unkept - 18, sinceSec } });
+  });
+
   it("classifies a discount by sign only, never by the direction label", async () => {
     const captureEvents = [
       // bean-beanstalk precedent: "above" with a negative peak is a discount.
