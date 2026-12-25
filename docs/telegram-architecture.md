@@ -359,7 +359,7 @@ DDL authority is the active [Worker migration stream](../worker/migrations/MANIF
 | `telegram_chat_delivery_diagnostics` | Successful alert vs reply times and failure class — Outbound / State |
 | `telegram_digest_outbox` | Exact edition/photo/text transport — Digest. Kept by design: the digest does not use `telegram_jobs` |
 
-The retired legacy tables (pending queue, target plans, source events, dead letters, freeze cohorts, recap, transport circuit, delivery pauses, pending disambiguation, webhook operation mutations and adoption funnel) were dropped from production D1 by the operated Telegram legacy-table cleanup (see [completed destructive cleanup](../worker/migrations/MANIFEST.md#completed-destructive-cleanup-operations)). The #2408 baseline omits their DDL from `0000_baseline.sql` and their entries from `EXPECTED_SCHEMA.txt`. Fresh installations therefore omit the retired tables.
+The retired legacy tables (pending queue, target plans, source events, dead letters, freeze cohorts, recap, transport circuit, delivery pauses, pending disambiguation, webhook operation mutations and adoption funnel) were dropped from production D1 by the operated Telegram legacy-table cleanup (see [completed destructive cleanup](../worker/migrations/MANIFEST.md#completed-destructive-cleanup-operations)). The #2408 baseline omits them, so a fresh replay no longer creates them.
 
 Indexes are part of that migration authority; this map does not duplicate index DDL.
 
