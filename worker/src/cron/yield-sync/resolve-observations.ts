@@ -351,12 +351,15 @@ export async function resolveTrackedYieldSources(params: {
 
     if (!holder) continue;
 
+    // Only a DeFiLlama zero is doubtful enough to ask the price. A measured
+    // on-chain 0% is the answer, not a gap; an anchor-only seed is neither.
     const allDlSourcesZero = hasAnySource
       && resolved
         .filter((entry): entry is typeof entry & { yield: NonNullable<typeof entry.yield> } =>
-          entry.id === id && entry.yield != null && entry.yield.sourceKey !== comparisonPoolId,
+          entry.id === id && entry.yield != null && entry.yield.sourceKey !== comparisonPoolId
+          && entry.yield.observationKind !== "anchor-only",
         )
-        .every((entry) => entry.yield.currentApy === 0);
+        .every((entry) => entry.yield.dataSource === "defillama" && entry.yield.currentApy === 0);
 
     const shouldTryPriceDerived =
       (meta.flags.navToken || PRICE_DERIVED_FALLBACK_IDS.has(id))
