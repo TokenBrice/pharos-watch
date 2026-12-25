@@ -1,5 +1,5 @@
-import { MINT_BURN_FLOW_METHODOLOGY_CHANGELOG } from "@shared/lib/methodology-versions/registry";
 import { REVIEWED_ONCHAIN_SUPPLY_PLANS, type OnChainSupplyExclusionConfig } from "@shared/lib/onchain-supply-probe";
+import { RELEASE_2026_12_24_CHANGED_AT, RELEASE_2026_12_25_SECOND_CHANGED_AT } from "@shared/lib/supply-perimeter-changes";
 
 export const CURATED_ONCHAIN_SUPPLY_EXCLUSIONS: Record<string, OnChainSupplyExclusionConfig> = Object.fromEntries(
   Object.entries(REVIEWED_ONCHAIN_SUPPLY_PLANS).flatMap(([id, plan]) =>
@@ -10,12 +10,9 @@ export function getOnChainSupplyExclusionConfig(stablecoinId: string): OnChainSu
   return CURATED_ONCHAIN_SUPPLY_EXCLUSIONS[stablecoinId];
 }
 
-function flowRuleEffectiveAt(version: string): number {
-  return MINT_BURN_FLOW_METHODOLOGY_CHANGELOG.find((entry) => entry.version === version)?.effectiveAt ?? Infinity;
-}
-
-const APXUSD_FLOW_RULE_AT = flowRuleEffectiveAt("6.55");
-const ISSUER_FLOW_RULE_AT = flowRuleEffectiveAt("6.56");
+/** Equal to `effectiveAt` of Mint/Burn 6.55 and 6.56. Importing the changelog registry would load every methodology's history into the cron lanes. */
+const APXUSD_FLOW_RULE_AT = RELEASE_2026_12_24_CHANGED_AT;
+const ISSUER_FLOW_RULE_AT = RELEASE_2026_12_25_SECOND_CHANGED_AT;
 
 /**
  * Wallets on one chain whose own mints and burns are not Mint/Burn flows: stock left out of supply, and `flowOnlyHolders`.
