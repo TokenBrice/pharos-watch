@@ -23,6 +23,11 @@ import {
   BALANCE_SHEET_ENDPOINT, KAVA_LCD_FIXTURES, MEGAUSD_URL, MONOLITH_LENDER_PIN, TOTAL_COLLATERAL_URL, TROVE_MANAGER,
 } from "./fixtures/numeric-corpus-fixtures";
 import type { AdapterResult } from "../types";
+import * as indexProbe from "../../../../../scripts/lib/reserve-index-probe.mjs";
+import { LIVE_RESERVE_ADAPTER_FETCHERS } from "..";
+import { UNDATED_INDEX_REPORT_CANDIDATE_WARNING_CODE } from "../independent-assurance";
+import { LIVE_RESERVE_FRESHNESS_SEC } from "../../../lib/live-reserve-policy";
+import { NEWER_UNREVIEWED_REPORT_WARNING_CODE } from "../../../lib/live-reserves/store-shared";
 import m0SolanaCapture from "./fixtures/m0-solana-local-2026-10-21.json";
 // Keep numeric-contract source ownership explicit alongside registered replay.
 import "../custody-inventory";
@@ -237,9 +242,9 @@ const NUMERIC_CORPUS_CASES: Record<string, NumericAdapterCorpusCase> = {
         kavaRow("BUSD", "low", 1.3526381503986986),
         kavaRow("USDT", "low", 0.161275069344107),
       ]),
-      metadata: { freshnessMode: "not-applicable", totalReserveUsd: expect.closeTo(63_740_454.117967, 6) },
-      warnings: [],
-      absentMetadata: [],
+      metadata: { freshnessMode: "not-applicable", ratioUnavailableReason: "not-comparable" },
+      warnings: [{ code: "collateral-proxy-priced", effect: "info", severity: "info" }],
+      absentMetadata: ["totalReserveUsd", "collateralizationRatio"],
       requestUrls: Object.keys(KAVA_LCD_FIXTURES),
       displayUrl: TOTAL_COLLATERAL_URL,
     },
@@ -384,6 +389,14 @@ const CORPUS_BACKLOG = Object.fromEntries(
   Object.entries(CAPTURE_BACKLOG).filter(([key]) => NUMERIC_CORPUS_CASES[key] === undefined),
 );
 const caseEntries = Object.entries(CORPUS_CASES) as [LiveReserveAdapterKey, NumericAdapterCorpusCase][];
+
+it("keeps the script probe's written declarations equal to the Worker exports", () => {
+  // The annotation is the type half: a missing, extra or differently typed export fails typecheck:worker.
+  const exported: typeof indexProbe = {
+    LIVE_RESERVE_ADAPTER_FETCHERS, LIVE_RESERVE_FRESHNESS_SEC, NEWER_UNREVIEWED_REPORT_WARNING_CODE, UNDATED_INDEX_REPORT_CANDIDATE_WARNING_CODE,
+  };
+  expect({ ...indexProbe }).toEqual(exported);
+});
 
 describe("adapter corpus replay", () => {
   it("routes every adapter key to a corpus case or a reviewed exemption", () => {

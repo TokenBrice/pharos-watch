@@ -27,7 +27,7 @@ import { DEPEG_ARCHIVE_EPOCH_DATE, MIN_DEPEG_PAGE_DEVIATION_BPS } from "@/lib/de
 import { LIQUIDITY_SCORE_WEIGHTS } from "@shared/lib/liquidity-score-weights";
 import { PSI_CONDITION_BANDS } from "@shared/lib/psi-policy";
 import { GAUGE_BAND_RANGES } from "@shared/lib/mint-burn-gauge-bands";
-import { V9_GRADE_THRESHOLDS, V9_PILLAR_WEIGHTS } from "@shared/types/safety-score-v9-grade";
+import { SAFETY_SCORE_GRADE_FLOORS, SAFETY_SCORE_PILLAR_WEIGHTS } from "@shared/lib/safety-score-display-scale";
 import {
   CHAIN_HEALTH_METHODOLOGY_CHANGELOG_PATH,
   CHAIN_HEALTH_METHODOLOGY_VERSION_LABEL,
@@ -109,8 +109,8 @@ const DEWS_BAND_TEXT = DEWS_THREAT_BANDS.map((band, index) =>
 const PSI_FIRST_BAND = PSI_CONDITION_BANDS[0]!.band;
 const PSI_LAST_BAND = PSI_CONDITION_BANDS[PSI_CONDITION_BANDS.length - 1]!.band;
 const LIQUIDITY_WEIGHT_TEXT = LIQUIDITY_SCORE_WEIGHTS.map((w) => `${w.label} (${w.displayWeight})`).join(", ");
-const TOP_GRADE = V9_GRADE_THRESHOLDS[0]!;
-const LOWEST_PASSING_GRADE = V9_GRADE_THRESHOLDS[V9_GRADE_THRESHOLDS.length - 2]!;
+const TOP_GRADE = SAFETY_SCORE_GRADE_FLOORS[0]!;
+const LOWEST_PASSING_GRADE = SAFETY_SCORE_GRADE_FLOORS[SAFETY_SCORE_GRADE_FLOORS.length - 2]!;
 
 export const DEFINITIONS = {
   psi: {
@@ -150,7 +150,7 @@ export const DEFINITIONS = {
       "Three-pillar assessment of backing, exit quality, and economic control, with peg, deployment, dependency, and policy-limit effects applied explicitly.",
     detail:
       "The published score follows the bounded-headroom pillar aggregate through peg and deployment adjustments, then applies any binding caps. Insufficient required evidence produces NR.",
-    long: `Pharos's risk grade for a stablecoin. It evaluates Backing (${pct(V9_PILLAR_WEIGHTS.backing)}), Exit (${pct(V9_PILLAR_WEIGHTS.exit)}), and Economic Control (${pct(V9_PILLAR_WEIGHTS.control)}) with bounded aggregation, so a strong pillar cannot average away a weak material path. Peg behavior, dependencies, wrappers, evidence quality, track record, and whole-score limits can then only constrain the result. Grades run from ${TOP_GRADE.grade} (${TOP_GRADE.min}+) to F (below ${LOWEST_PASSING_GRADE.min}); NR means required evidence is insufficient.`,
+    long: `Pharos's risk grade for a stablecoin. It evaluates Backing (${pct(SAFETY_SCORE_PILLAR_WEIGHTS.backing)}), Exit (${pct(SAFETY_SCORE_PILLAR_WEIGHTS.exit)}), and Economic Control (${pct(SAFETY_SCORE_PILLAR_WEIGHTS.control)}) with bounded aggregation, so a strong pillar cannot average away a weak material path. Peg behavior, dependencies, wrappers, evidence quality, track record, and whole-score limits can then only constrain the result. Grades run from ${TOP_GRADE.grade} (${TOP_GRADE.min}+) to F (below ${LOWEST_PASSING_GRADE.min}); NR means required evidence is insufficient.`,
     listed: true,
     seeAlso: ["pegScore", "dependencyRisk", "mintAuthorityScore"],
     // The active Safety Score methodology is identity-based: no inline version chip.

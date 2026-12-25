@@ -1569,6 +1569,7 @@
       "risk": "medium",
       "sources": [
         "scripts/**",
+        ".github/workflows/assurance-report-discovery.yml",
         ".github/workflows/validation-archive-roll.yml",
         "assets/fonts/**",
         "public/critical-css-loader.js",
@@ -1610,7 +1611,7 @@
           ]
         },
         {
-          "sources": ["scripts/maintenance/publish-social-previews.ts", "scripts/lib/cloudflare-pages-r2.ts"],
+          "sources": ["scripts/maintenance/publish-social-previews.ts", "scripts/maintenance/publish-dataset-editions.ts", "scripts/lib/cloudflare-pages-r2.ts"],
           "local": [
             { "path": "docs/og-images.md", "anchor": "1-route-cards" },
             { "path": "docs/deployment-process.md", "anchor": "social-preview-storage-prerequisites" }
@@ -1661,6 +1662,13 @@
           "local": [
             { "path": "docs/testing.md", "anchor": "performance-guardrails" },
             { "path": "docs/scripts.md", "anchor": "operator-cli-contract" }
+          ]
+        },
+        {
+          "sources": ["scripts/maintenance/check-assurance-report-freshness.ts", "scripts/maintenance/__tests__/check-assurance-report-freshness.test.ts", "scripts/lib/reserve-index-probe.*", ".github/workflows/assurance-report-discovery.yml"],
+          "local": [
+            { "path": "docs/runbooks/workflow-incidents.md", "anchor": "assurance-report-age" },
+            { "path": "docs/live-reserves.md", "anchor": "adding-a-new-adapter" }
           ]
         }
       ],
@@ -1739,6 +1747,10 @@
           "tests": ["scripts/__tests__/check-live-api-cache-policy.test.ts", "scripts/__tests__/ci-workflow-scope.test.ts"]
         },
         {
+          "sources": ["scripts/maintenance/check-assurance-report-freshness.ts", "scripts/lib/reserve-index-probe.*"],
+          "tests": ["scripts/maintenance/__tests__/check-assurance-report-freshness.test.ts"]
+        },
+        {
           "sources": ["scripts/maintenance/freeze-validation-archive.ts"],
           "tests": ["scripts/maintenance/__tests__/freeze-validation-archive.test.ts"]
         },
@@ -1763,7 +1775,7 @@
           "tests": ["scripts/__tests__/watch-worker-cron.test.ts"]
         },
         {
-          "sources": [".github/workflows/validation-archive-roll.yml"],
+          "sources": [".github/workflows/assurance-report-discovery.yml", ".github/workflows/validation-archive-roll.yml"],
           "tests": ["scripts/__tests__/ci-workflow-scope.test.ts"]
         }
       ]

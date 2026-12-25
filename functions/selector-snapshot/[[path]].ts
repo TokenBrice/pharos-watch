@@ -16,14 +16,17 @@ import { readBoundedRequestBody } from "../lib/bounded-request-body";
 import { clientAddressLimiterSubject, hashClientIp } from "@shared/lib/client-ip-hash";
 import { NOINDEX_HEADER_VALUE } from "../lib/noindex";
 import { jsonError } from "../lib/proxy-utils";
-import { recomputeVerifiedSelectorSnapshot } from "../lib/selector-canonical-snapshot";
+import { recomputeVerifiedSelectorSnapshot, type SelectorCanonicalSnapshotEnv } from "../lib/selector-canonical-snapshot";
 import { rejectIfNotSiteDataUiOrigin } from "../lib/site-data-origin";
+import { rejectWithoutSiteSession, type SiteSessionAdmissionEnv } from "../lib/site-session-admission";
 
 /**
  * Pages Function: `/selector-snapshot/*`
  *
- * - `POST /selector-snapshot` recomputes SelectorOutput from canonical sources.
  * - `GET /selector-snapshot/:sid` returns the frozen SelectorOutput or 404.
+ * - `createSelectorSnapshot` recomputes SelectorOutput from canonical sources.
+ *   It is mounted at `POST /_site-data/selector-snapshot`, the only path the
+ *   browser-session cookie is sent to.
  *
  * The shared selector snapshot module owns the replay contract, validation,
  * canonicalization, and sid computation. This function owns only origin/method
@@ -47,8 +50,8 @@ function jsonOk(body: unknown): Response {
 }
 
 /**
- * Per-isolate hashed-IP sliding-window limiter for unauthenticated POSTs.
- * The origin gate is spoofable and the zone WAF rate limits only cover
+ * Per-isolate hashed-IP sliding-window limiter for snapshot POSTs.
+ * One browser session can be replayed, the origin gate is spoofable and the zone WAF rate limits only cover
  * `api.pharos.watch/api/*`, so this path needs its own write throttle.
  * Isolate-local state is best-effort (resets on isolate recycle, not shared
  * across colos) but bounds the realistic single-source write-spam case.
@@ -163,14 +166,11 @@ async function refundDailyPostQuota(
   }
 }
 
-interface SelectorSnapshotEnv {
+export interface SelectorSnapshotEnv extends SelectorCanonicalSnapshotEnv, SiteSessionAdmissionEnv {
   SELECTOR_SNAPSHOTS?: KVNamespace;
   DB?: D1Database;
   SITE_ORIGIN?: string;
   OPS_UI_ORIGIN?: string;
-  SITE_API_ORIGIN?: string;
-  SITE_API_SHARED_SECRET?: string;
-  SITE_SESSION_SIGNING_KEY?: string;
   SELECTOR_SNAPSHOT_IP_HASH_SECRET?: string;
 }
 
@@ -200,10 +200,6 @@ function resolveSidFromParams(params: SelectorSnapshotContext["params"]): string
   return isSelectorSnapshotSid(candidate) ? candidate : null;
 }
 
-function hasSnapshotSegments(params: SelectorSnapshotContext["params"]): boolean {
-  return (params.path?.length ?? 0) > 0;
-}
-
 async function readSnapshotBody(request: Request): Promise<string | Response> {
   const result = await readBoundedRequestBody(request, SELECTOR_SNAPSHOT_MAX_PAYLOAD_BYTES);
   if (result.status === "too-large") {
@@ -226,8 +222,12 @@ function responseForValidationFailure(error: "unsafe" | "shape"): Response {
   return jsonError(400, "Invalid selector input shape");
 }
 
-async function handlePost(context: SelectorSnapshotContext): Promise<Response> {
-  const { request, env } = context;
+export async function createSelectorSnapshot(request: Request, env: SelectorSnapshotEnv): Promise<Response> {
+  const originDenied = rejectIfNotSiteDataUiOrigin(request, env, () => jsonError(404, "Not found"));
+  if (originDenied) return originDenied;
+  if (request.method !== "POST") return jsonError(405, "Method not allowed", { Allow: "POST" });
+  const sessionDenied = await rejectWithoutSiteSession(request, env);
+  if (sessionDenied) return sessionDenied;
 
   if (!env.SELECTOR_SNAPSHOTS) {
     return jsonError(500, "Selector snapshot store is not configured");
@@ -242,6 +242,9 @@ async function handlePost(context: SelectorSnapshotContext): Promise<Response> {
     return jsonError(429, "Too many snapshot writes; retry later", { "Retry-After": "60" });
   }
 
+  if (request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
+    return jsonError(415, "Expected application/json");
+  }
   const raw = await readSnapshotBody(request);
   if (raw instanceof Response) return raw;
 
@@ -413,16 +416,10 @@ export const onRequest = async (context: SelectorSnapshotContext): Promise<Respo
   }
 
   const method = request.method.toUpperCase();
-  if (method === "POST") {
-    if (hasSnapshotSegments(context.params)) {
-      return jsonError(405, "Method not allowed", { Allow: "GET" });
-    }
-    return handlePost(context);
-  }
   if (method === "GET") {
     const sid = resolveSidFromParams(context.params);
     if (!sid) return jsonError(404, "Not found");
     return handleGet(context, sid);
   }
-  return jsonError(405, "Method not allowed", { Allow: "GET, POST" });
+  return jsonError(405, "Method not allowed", { Allow: "GET" });
 };

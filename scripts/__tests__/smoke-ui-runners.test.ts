@@ -32,7 +32,7 @@ import {
   shouldSkipOpsUiProxyAssertion,
   shouldRetryOpsUiProxyStatus,
 } from "../maintenance/smoke-ops.mjs";
-import { fetchTopYieldIds, verifyBrowserPass, verifyDocument } from "../maintenance/smoke-pages-assets.mjs";
+import { fetchTopYieldIds, verifyBrowserPass, verifyDocument, verifyRetainedDatasetEditions } from "../maintenance/smoke-pages-assets.mjs";
 import {
   findFrameworkErrorMarker,
   getTopYieldRankingIds,
@@ -670,6 +670,21 @@ describe("Pages asset-coherence smoke helpers", () => {
     } finally {
       vi.unstubAllGlobals();
       vi.unstubAllEnvs();
+    }
+  });
+
+  it("requires retained dataset editions only from the retention start", async () => {
+    const now = Date.parse("2027-01-04T06:37:00Z");
+    const fetcher = vi.fn(async (url: URL) => Response.json({ _meta: { endpoint: url.pathname.split("/")[2], asOfISO: "2027-01-02T08:00:00Z", rowCount: 0 }, rows: [] }));
+    vi.stubGlobal("fetch", fetcher);
+    try {
+      expect(await verifyRetainedDatasetEditions("https://pharos.watch", now)).toEqual(["2027-01-02"]);
+      expect(fetcher).toHaveBeenCalledTimes(4);
+      fetcher.mockImplementation(async () => new Response("<!DOCTYPE html>", { status: 404 }));
+      await expect(verifyRetainedDatasetEditions("https://pharos.watch", now)).rejects.toThrow("returned HTTP 404");
+      expect(await verifyRetainedDatasetEditions("https://pharos.watch", Date.parse("2026-12-28T00:00:00Z"))).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 

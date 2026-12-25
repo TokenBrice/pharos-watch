@@ -109,7 +109,7 @@ Canonical binding ownership now lives in `shared/lib/env-contract.ts`; the worke
 | `OPS_API_SERVICE_TOKEN_SECRET` | `string` | - | required | - | Pages-managed Access service-token client secret used on the server-to-server hop to `ops-api.pharos.watch`. |
 | `SITE_ORIGIN` | `string` | - | - | optional | Site origin override used by the Pages `/_site-data/*` proxy when classifying production hosts. |
 | `SITE_API_ORIGIN` | `string` | - | - | required | Site-data upstream origin; production Pages hosts require `https://site-api.pharos.watch`. |
-| `SITE_API` | `Fetcher` | - | - | optional | Optional Pages service binding to stablecoin-api for /_site-data; retains the canonical site-api URL, secret and public-fetch fallback when absent. |
+| `SITE_API` | `Fetcher` | - | - | optional | Optional Pages service binding to stablecoin-api for /_site-data reads, dated scorecards and selector snapshots; retains the canonical site-api URL, secret and public-fetch fallback when absent. |
 | `SELECTOR_SNAPSHOTS` | `KVNamespace` | - | - | required | KV namespace binding for the Pages-only Stablecoin Picker snapshot store at `functions/selector-snapshot/[[path]].ts`; new content-addressed `s:{sid}` entries carry server-recomputed trust metadata, while legacy entries remain client-unverified. HMAC-IP write-quota counters live in D1 for atomic reservations. |
 | `SELECTOR_SNAPSHOT_IP_HASH_SECRET` | `string` | - | - | required | Dedicated HMAC pepper for selector-snapshot IP rate-limit and daily-quota keys; raw IP addresses are never stored. |
 <!-- ENV-CONTRACT:WORKER-INFRASTRUCTURE:END -->
@@ -543,7 +543,7 @@ Operational acceptance remains pending until the largest admitted generation, re
 
 ## Static Asset Invocation
 
-- Public RSC assets bypass Functions only at `/index.txt`, `/__next.*.txt`, `/stablecoin/*.txt`, `/api/index.txt`, and `/api/__next.*.txt`; `/critical-css-loader.js`, `/media/*`, and `/openapi.json` also serve directly. [Pages invocation wildcards](https://developers.cloudflare.com/pages/functions/routing/#functions-invocation-routes) match across slashes and support literal suffixes, so detail subroute text is covered without excluding HTML. Keep the combined include/exclude rules within 100. Never use blanket text, PNG or JSON exclusions: operator RSC stays host-gated, and map/social image and JSON handlers remain Function-backed.
+- Public RSC assets bypass Functions only at `/index.txt`, `/__next.*.txt`, `/stablecoin/*.txt`, `/api/index.txt`, and `/api/__next.*.txt`; every file in `public/` also serves directly, and `npm run check:site-csp-sync` fails when one lacks an exclusion or a cache rule. [Pages invocation wildcards](https://developers.cloudflare.com/pages/functions/routing/#functions-invocation-routes) match across slashes and support literal suffixes, so detail subroute text is covered without excluding HTML. Keep the combined include/exclude rules within 100. Never use blanket text, PNG or JSON exclusions: operator RSC stays host-gated, and map/social image and JSON handlers remain Function-backed.
 
 ---
 

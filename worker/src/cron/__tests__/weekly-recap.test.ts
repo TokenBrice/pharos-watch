@@ -53,32 +53,21 @@ vi.mock("../../lib/digest-safety-map", async (importOriginal) => ({
   resolveDigestSafetyMap: vi.fn(async () => ({ kind: "unavailable" as const, reason: "manifest-http-404" })),
 }));
 
+import { makeStreamResponse } from "./daily-digest.test-support";
 import { generateWeeklyRecap } from "../weekly-recap";
 import { fetchWithRetry } from "../../lib/fetch-retry";
-import {
-  deliverTelegramDigestEdition,
-  enqueueTelegramDigestEdition,
-} from "../../telegram/outbox/digest-outbox";
+import { deliverTelegramDigestEdition, enqueueTelegramDigestEdition } from "../../telegram/outbox/digest-outbox";
 import { runTelegramDigestDeliveryWithPermit } from "../digest/telegram-transport";
 import { shouldAttemptFetch } from "../../lib/circuit-breaker";
 import { ANTHROPIC_TIMEOUT_MS, DIGEST_MODEL } from "../digest/llm-config";
 import { DIGEST_STYLE_GATE_MODE_CACHE_KEYS } from "../../lib/digest-style-gate";
-import {
-  digestSafetyContextFromPersistedInput,
-  loadDigestSafetyContext,
-} from "../../lib/digest-safety-context";
+import { digestSafetyContextFromPersistedInput, loadDigestSafetyContext } from "../../lib/digest-safety-context";
 import { resolveDigestSafetyMap } from "../../lib/digest-safety-map";
 import { postDigestTweet } from "../../lib/twitter";
 import { deliverTwitterDigestWithLedger } from "../../lib/twitter-digest-ledger";
-import {
-  buildEditorialPrompt,
-  EDITORIAL_STYLE_HASH,
-  EDITORIAL_STYLE_VERSION,
-} from "@shared/lib/editorial-style";
-import {
-  ALLOWED_TONES,
-  validateDigestModelOutput,
-} from "../daily-digest/response";
+import { buildEditorialPrompt, EDITORIAL_STYLE_HASH, EDITORIAL_STYLE_VERSION } from "@shared/lib/editorial-style";
+import type { WeeklyRiskLeaderboardSignal } from "../weekly-recap/types";
+import { ALLOWED_TONES, validateDigestModelOutput } from "../daily-digest/response";
 
 const twitterCreds = () => ({ apiKey: "key", apiSecret: "secret", accessToken: "token", accessTokenSecret: "token-secret" });
 const telegramCreds = () => ({ botToken: "bot", chatId: "chat" });
@@ -113,6 +102,14 @@ const VALID_WEEKLY_EXTENDED = [
   "Blacklist activity accumulated 10 fixture events while grade transitions appeared on alternating days, giving the model enough secondary texture without overwhelming the market-cap arc. The Bank Run Gauge climbed from 10 to 14, a mild range that supports watchfulness rather than panic. Weekly structure should tie those pieces together instead of stapling them into a list.",
   "The weekly note should therefore synthesize the slow drift: PSI softened, enforcement kept tapping the glass, and supply rose by $4M from the first daily edition to the last. That is a complete recap, but it is still restrained enough for a market that mostly held together. A reader should leave with a coherent week, not seven smaller mornings, and should understand which signals were excluded because they were too small or too stale for a serious lead in public without drama today. Next week will decide whether the 10 observations consolidate into a durable trend or fade; if the gauge crosses 20, the recap flips from restrained to sharper.",
 ].join("\n\n");
+
+const pmusdDepeg = {
+  stablecoinId: "pmusd-protocol", symbol: "PMUSD", bps: -5284, direction: "below", mcapUsd: 65_000_000, impactScore: 343.5,
+};
+const pmusdLeadMeta = (startedAt: number) => {
+  const leadSignalId = `weekly:depeg:pmusd-protocol:${startedAt}`;
+  return { leadSignalId, lead: "depeg", tone: "forensic", coins: ["PMUSD"], usedCandidateIds: [leadSignalId] };
+};
 
 const existingGeneratedAt = Math.floor(Date.UTC(2026, 2, 30, 12, 0, 0) / 1000);
 const delivered = { telegramDelivered: true, telegramDeliveryStatus: "ok" };
@@ -156,57 +153,13 @@ function weeklyClaudeResponse(overrides: Partial<{
   extended: string;
   meta: Record<string, unknown>;
 }> = {}): Response {
-  const text = JSON.stringify({
-    title: overrides.title ?? "Weekly Calm",
-    text: overrides.text ?? "PSI softened by 4 points while USDT stayed near peg and blacklist activity kept tapping the glass.",
-    extended: overrides.extended ?? VALID_WEEKLY_EXTENDED,
-    meta: overrides.meta ?? {
-      leadSignalId: "weekly:psi",
-      lead: "psi-regime",
-      tone: "dry",
-      coins: ["USDT", "USDC"],
-      usedCandidateIds: ["weekly:psi"],
-    },
-  });
-  return mockAnthropicStreamResponse(text);
-}
-
-/**
- * Build an Anthropic SSE streaming Response body for `text`, matching the
- * production `stream: true` path in `requestDigestCopy`.
- */
-function mockAnthropicStreamResponse(text: string): Response {
-  const events: Array<{ event: string; data: unknown }> = [
-    {
-      event: "message_start",
-      data: {
-        type: "message_start",
-        message: {
-          id: "msg_test",
-          role: "assistant",
-          model: "claude-opus-5",
-          content: [],
-          usage: { input_tokens: 800, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 },
-        },
-      },
-    },
-    { event: "content_block_start", data: { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } } },
-    { event: "content_block_delta", data: { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } } },
-    { event: "content_block_stop", data: { type: "content_block_stop", index: 0 } },
-    { event: "message_delta", data: { type: "message_delta", delta: { stop_reason: "end_turn", stop_sequence: null }, usage: { output_tokens: 400 } } },
-    { event: "message_stop", data: { type: "message_stop" } },
-  ];
-  const encoded = events
-    .map((ev) => `event: ${ev.event}\ndata: ${JSON.stringify(ev.data)}\n\n`)
-    .join("");
-  const encoder = new TextEncoder();
-  const stream = new ReadableStream<Uint8Array>({
-    start(controller) {
-      controller.enqueue(encoder.encode(encoded));
-      controller.close();
-    },
-  });
-  return new Response(stream, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+  return makeStreamResponse(JSON.stringify({
+    title: "Weekly Calm",
+    text: "PSI softened by 4 points while USDT stayed near peg and blacklist activity kept tapping the glass.",
+    extended: VALID_WEEKLY_EXTENDED,
+    meta: { leadSignalId: "weekly:psi", lead: "psi-regime", tone: "dry", coins: ["USDT", "USDC"], usedCandidateIds: ["weekly:psi"] },
+    ...overrides,
+  }));
 }
 
 function mockWeeklyClaude(): void {
@@ -216,6 +169,35 @@ function mockWeeklyClaude(): void {
 function digestInsert(db: { getHistory(): Array<{ sql: string; binds: unknown[] }> }) {
   return db.getHistory().find((entry) => entry.sql.includes("INSERT INTO daily_digest"));
 }
+
+const insertedInput = (db: Parameters<typeof digestInsert>[0]) => JSON.parse(String(digestInsert(db)!.binds[3]));
+const insertedMeta = (db: Parameters<typeof digestInsert>[0]) => JSON.parse(String(digestInsert(db)!.binds[5]));
+
+const mondaySlotSec = Date.parse("2026-03-30T08:33:00Z") / 1000;
+const generateAt = (db: D1Database, scheduledAtSec: number) =>
+  generateWeeklyRecap(db, "anthropic-key", null, null, undefined, undefined, scheduledAtSec);
+
+/** Runs `body` on the latest schema with daily editions stored by `[generatedAt, title, input, meta]`. */
+async function withDigestSqlite(body: (
+  db: D1Database,
+  store: (at: number, title: string, input: unknown, meta?: unknown) => void,
+  weekly: () => Record<string, unknown>,
+) => Promise<void>) {
+  const { sqlite, db } = createLatestSchemaSqlite();
+  try {
+    const insert = sqlite.prepare("INSERT INTO daily_digest (generated_at, digest_title, digest_text, input_data, digest_meta) VALUES (?, ?, ?, ?, ?)");
+    await body(
+      db,
+      (at, title, input, meta) => { insert.run(at, title, "Daily fixture.", JSON.stringify(input), meta ? JSON.stringify(meta) : null); },
+      () => sqlite.prepare(`SELECT * FROM daily_digest WHERE json_extract(digest_meta, '$.type') = 'weekly'
+        AND json_extract(digest_meta, '$.internal') IS NULL ORDER BY id DESC LIMIT 1`).get()!,
+    );
+  } finally {
+    sqlite.close();
+  }
+}
+
+const metadataOf = (result: { metadata?: string | null }) => JSON.parse(String(result.metadata));
 
 /** Neither Telegram edition path (outbox enqueue or direct delivery) ran. */
 function expectNoTelegramEdition(): void {
@@ -237,17 +219,10 @@ function buildDailyRows() {
       totalMcapUsd: 100_000_000 + index * 1_000_000,
       supplyCoverage: { complete: true, observedCount: 2, unavailableCount: 0 },
       activeDepegCount: index,
-      stabilityIndex: {
-        score: 90 - index,
-        band: "BEDROCK",
-      },
-      blacklistActivity: {
-        eventCount: index,
-      },
+      stabilityIndex: { score: 90 - index, band: "BEDROCK" },
+      blacklistActivity: { eventCount: index },
       gradeTransitions: index % 2 === 0 ? [{ stablecoinId: "usdt-tether" }] : [],
-      mintBurnFlows: {
-        gaugeScore: 10 + index,
-      },
+      mintBurnFlows: { gaugeScore: 10 + index },
     }),
   }));
 }
@@ -265,17 +240,9 @@ function makeTables(overrides: Partial<{
     ...(["daily", "weekly"] as const).map((kind): MockTableConfig => matchFirst("SELECT value, updated_at FROM cache WHERE key = ?", overrides.styleGateModes
       ? { value: overrides.styleGateModes[kind], updated_at: Math.floor(Date.now() / 1000) }
       : null, { matchBinds: [DIGEST_STYLE_GATE_MODE_CACHE_KEYS[kind]] })),
-    {
-      match: weeklySelect,
-      rows: [],
-      first: overrides.existingWeekly ?? null,
-    },
+    { match: weeklySelect, rows: [], first: overrides.existingWeekly ?? null },
     matchRows("SELECT digest_title, digest_text, digest_meta", overrides.recentWeeklyRows ?? []),
-    {
-      match: "digest_meta, input_data",
-      rows: [],
-      first: null,
-    },
+    { match: "digest_meta, input_data", rows: [], first: null },
     matchRows("WITH latest_daily AS", overrides.dailyRows ?? buildDailyRows()),
     matchRows("INSERT INTO daily_digest", [], { runMeta: { changes: 1 } }),
   ];
@@ -336,7 +303,7 @@ describe("generateWeeklyRecap", () => {
     expect(recentWeeklyQuery?.sql).toContain("$.qualityGate");
     expect(insert?.binds[1]).toBe("PSI softened by 4 points while USDT stayed near peg and blacklist activity kept tapping the glass.");
     expect(insert?.binds[2]).toBe("Weekly Calm");
-    expect(JSON.parse(String(insert?.binds[5]))).toMatchObject({
+    expect(insertedMeta(db)).toMatchObject({
       leadSignalId: "weekly:psi",
       lead: "psi-regime",
       tone: "dry",
@@ -358,19 +325,19 @@ describe("generateWeeklyRecap", () => {
           httpAttempt: 1,
           requestedModel: DIGEST_MODEL,
           servedModel: "claude-opus-5",
-          inputTokens: 800,
+          inputTokens: 1000,
           cacheReadTokens: 0,
           cacheWriteTokens: 0,
-          outputTokens: 400,
+          outputTokens: 500,
           stopReason: "end_turn",
           refusalCategory: null,
-          costUsd: 0.014,
+          costUsd: 0.0175,
           httpStatus: 200,
         }],
       },
     });
-    expect(JSON.parse(String(insert?.binds[5]))).not.toHaveProperty("telegramDelivered");
-    expect(JSON.parse(String(insert?.binds[5]))).not.toHaveProperty("twitterDelivered");
+    expect(insertedMeta(db)).not.toHaveProperty("telegramDelivered");
+    expect(insertedMeta(db)).not.toHaveProperty("twitterDelivered");
     expectNoMetaUpdate(db);
     expect(enqueueTelegramDigestEdition).toHaveBeenCalledWith(db, expect.objectContaining({
       editionKey: "weekly:2026-03-30",
@@ -412,7 +379,7 @@ describe("generateWeeklyRecap", () => {
     const result = await runWeeklyRecap(db);
 
     expect(result.status).toBe("degraded");
-    expect(JSON.parse(result.metadata ?? "{}").reason).toBe("safety-canonical-snapshot");
+    expect(metadataOf(result).reason).toBe("safety-canonical-snapshot");
   });
 
   it("keeps chronic partial-supply week metadata out of the run status", async () => {
@@ -427,9 +394,8 @@ describe("generateWeeklyRecap", () => {
     // Chronic partial-cohort reasons stay persisted metadata for the prompt and
     // watchdog, never a standing cron condition (f8a6cdbee).
     expect(result.status).toBeUndefined();
-    expect(JSON.parse(result.metadata ?? "{}").reason).toBeUndefined();
-    const insert = digestInsert(db);
-    expect(JSON.parse(String(insert!.binds[3])).degradedSourcesThisWeek).toEqual(expect.arrayContaining(chronic));
+    expect(metadataOf(result).reason).toBeUndefined();
+    expect(insertedInput(db).degradedSourcesThisWeek).toEqual(expect.arrayContaining(chronic));
   });
 
   it("keeps weekly enforce independent from daily shadow and blocks the unresolved raw finding", async () => {
@@ -445,7 +411,7 @@ describe("generateWeeklyRecap", () => {
     expectNoTelegramEdition();
     const insert = digestInsert(db);
     expect(String(insert?.binds[4])).toContain("—");
-    expect(JSON.parse(String(insert?.binds[5]))).toMatchObject({
+    expect(insertedMeta(db)).toMatchObject({
       qualityGate: "blocked",
       styleGateMode: "enforce",
       editorialStyleGate: {
@@ -454,7 +420,7 @@ describe("generateWeeklyRecap", () => {
         retry: { eligible: true, attempted: true, outcome: "unresolved" },
       },
     });
-    expect(JSON.parse(String(result.metadata))).toMatchObject({
+    expect(metadataOf(result)).toMatchObject({
       channels: { telegram: { status: "skipped: quality-gate", disposition: "terminal-unsent" } },
     });
   });
@@ -465,7 +431,7 @@ describe("generateWeeklyRecap", () => {
       if (budget === "time") vi.setSystemTime(new Date(Date.now() + ANTHROPIC_TIMEOUT_MS * 0.5 + 30_000));
       const response = weeklyClaudeResponse({ text: "USDT held — watch next week." });
       if (budget === "time") return response;
-      return new Response((await response.text()).replace('"output_tokens":400', '"output_tokens":17000'), {
+      return new Response((await response.text()).replace('"output_tokens":500', '"output_tokens":17000'), {
         headers: { "Content-Type": "text/event-stream" },
       });
     });
@@ -473,8 +439,7 @@ describe("generateWeeklyRecap", () => {
     expect(fetchWithRetry).toHaveBeenCalledTimes(1);
     expectNoTelegramEdition();
     expect(postDigestTweet).not.toHaveBeenCalled();
-    const insert = digestInsert(db);
-    expect(JSON.parse(String(insert?.binds[5]))).toMatchObject({
+    expect(insertedMeta(db)).toMatchObject({
       qualityGate: "blocked",
       editorialStyleGate: { retry: { eligible: false, attempted: false, outcome: `skipped-${budget}-budget` } },
     });
@@ -564,7 +529,7 @@ describe("generateWeeklyRecap", () => {
 
     expect(result.status).toBe("skipped_neutral");
     expect(result.itemCount).toBe(0);
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
+    expect(metadataOf(result)).toMatchObject({
       reason: "not-monday",
       skipped: "not-monday",
       utcDay: 2,
@@ -582,11 +547,10 @@ describe("generateWeeklyRecap", () => {
   });
 
   it("skips a manual Monday run before the weekly event cutoff", async () => {
-    const cutoff = Date.parse("2026-03-30T08:33:00Z") / 1000;
     const db = mockD1Strict([]);
-    const result = await generateWeeklyRecap(db, "anthropic-key", null, null, undefined, undefined, cutoff - 1);
+    const result = await generateAt(db, mondaySlotSec - 1);
     expect(result.status).toBe("skipped_neutral");
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({ reason: "weekly-event-cutoff-not-reached", eventCutoff: cutoff });
+    expect(metadataOf(result)).toMatchObject({ reason: "weekly-event-cutoff-not-reached", eventCutoff: mondaySlotSec });
     expect(db.getHistory()).toEqual([]);
     expect(fetchWithRetry).not.toHaveBeenCalled();
   });
@@ -595,30 +559,20 @@ describe("generateWeeklyRecap", () => {
     vi.setSystemTime(new Date("2026-03-31T00:01:00.000Z"));
     mockWeeklyClaude();
     const db = mockD1(makeTables());
-    const mondaySlotSec = Math.floor(Date.parse("2026-03-30T08:33:00Z") / 1000);
 
-    const result = await generateWeeklyRecap(
-      db,
-      "anthropic-key",
-      null,
-      null,
-      undefined,
-      undefined,
-      mondaySlotSec,
-    );
+    const result = await generateAt(db, mondaySlotSec);
 
     expect(result.itemCount).toBe(1);
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
+    expect(metadataOf(result)).toMatchObject({
       digestDate: "2026-03-30",
       scheduledAtSec: mondaySlotSec,
     });
-    const insert = digestInsert(db);
     const midnight = Date.parse("2026-03-30T00:00:00Z") / 1000;
     const currentStart = midnight - 7 * 86_400;
     expect(db.getHistory().filter(({ sql }) => sql.includes("FROM blacklist_events")).map(({ binds }) => binds)).toEqual([
       [currentStart, midnight], [currentStart - 7 * 86_400, currentStart],
     ]);
-    expect(JSON.parse(String(insert?.binds[3])).gradeTransitionPeriods).toEqual({
+    expect(insertedInput(db).gradeTransitionPeriods).toEqual({
       current: { start: Date.parse("2026-03-23T00:00:00Z") / 1000, end: Date.parse("2026-03-30T00:00:00Z") / 1000 },
       prior: { start: Date.parse("2026-03-16T00:00:00Z") / 1000, end: Date.parse("2026-03-23T00:00:00Z") / 1000 },
     });
@@ -631,13 +585,13 @@ describe("generateWeeklyRecap", () => {
 
     expect(result.status).toBe("skipped_neutral");
     expect(result.itemCount).toBe(0);
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
+    expect(metadataOf(result)).toMatchObject({
       reason: "weekly-recap-exists",
       skipped: "weekly-recap-exists",
       existingGeneratedAt,
     });
     expect(fetchWithRetry).not.toHaveBeenCalled();
-    expect(deliverTelegramDigestEdition).not.toHaveBeenCalled();
+    expectNoTelegramEdition();
   });
 
   it("returns the neutral skip for a delivered week under production credential diagnostics", async () => {
@@ -662,13 +616,12 @@ describe("generateWeeklyRecap", () => {
     );
 
     expect(result.status).toBe("skipped_neutral");
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
+    expect(metadataOf(result)).toMatchObject({
       reason: "weekly-recap-exists",
       skipped: "weekly-recap-exists",
       existingGeneratedAt,
     });
-    expect(deliverTelegramDigestEdition).not.toHaveBeenCalled();
-    expect(enqueueTelegramDigestEdition).not.toHaveBeenCalled();
+    expectNoTelegramEdition();
   });
 
   it.each(["failed_permanent", "execution_unknown"])(
@@ -681,7 +634,7 @@ describe("generateWeeklyRecap", () => {
     const result = await runWeeklyRecap(db);
 
     expect(result.status).toBe("degraded");
-    expect(JSON.parse(String(result.metadata)).channels.telegram).toEqual({
+    expect(metadataOf(result).channels.telegram).toEqual({
       status: `outbox-${state}`, disposition: "terminal-unsent",
     });
     expectNoTelegramEdition();
@@ -700,12 +653,25 @@ describe("generateWeeklyRecap", () => {
     expect(result.metadata).toContain("telegram: skipped: quality-gate");
     expectNoTelegramEdition();
 
-    const insert = digestInsert(db);
-    const insertedMeta = JSON.parse(String(insert?.binds[5])) as Record<string, unknown>;
-    expect(insertedMeta.qualityGate).toBe("blocked");
-
-    expect(insertedMeta).not.toHaveProperty("telegramDelivered");
+    expect(insertedMeta(db).qualityGate).toBe("blocked");
+    expect(insertedMeta(db)).not.toHaveProperty("telegramDelivered");
     expectNoMetaUpdate(db);
+  });
+
+  it("blocks an uncorroborated yield headline that seven larger signals push off the leaderboard", async () => {
+    const rows = buildDailyRows();
+    rows[2]!.input_data = JSON.stringify({ ...JSON.parse(rows[2]!.input_data),
+      yieldAnomalies: [{ stablecoinId: "usds-sky", symbol: "USDS", currentApy: 43.74, apy7d: 9, apy30d: 5, warnings: ["spike"], mcapUsd: 4.52e9, sourceTvlUsd: 107e6 }],
+      supplyVelocity: Array.from({ length: 7 }, (_, index) => ({ coin: `BIG${index}`, change1d: -9e8, change7d: -9e8, signal: "accelerating" })),
+    });
+    const db = mockD1(makeTables({ dailyRows: rows }));
+    vi.mocked(fetchWithRetry).mockImplementation(async () => weeklyClaudeResponse({ title: "USDS Offers Savers 43.74%" }));
+    const result = await runWeeklyRecap(db);
+    const { weeklySignals } = insertedInput(db);
+    expect(weeklySignals.riskLeaderboard).toHaveLength(7);
+    expect(JSON.stringify(weeklySignals.riskLeaderboard)).not.toContain("USDS");
+    expect(result.metadata).toContain("blocked-yield-headline:hard");
+    expectNoTelegramEdition();
   });
 
   it("blocks weekly copy that makes grade claims while safety context is unavailable", async () => {
@@ -720,8 +686,7 @@ describe("generateWeeklyRecap", () => {
     expect(fetchWithRetry).toHaveBeenCalledTimes(2);
     expectNoTelegramEdition();
 
-    const insert = digestInsert(db);
-    expect(JSON.parse(String(insert?.binds[5]))).toMatchObject({
+    expect(insertedMeta(db)).toMatchObject({
       qualityGate: "blocked",
       safetyContext: {
         status: "unavailable",
@@ -758,9 +723,7 @@ describe("generateWeeklyRecap", () => {
     const result = await generateOnly(db);
 
     expect(result.itemCount).toBe(1);
-    const insert = digestInsert(db);
-    expect(insert).toBeDefined();
-    const persisted = JSON.parse(String(insert!.binds[3]));
+    const persisted = insertedInput(db);
     expect(persisted.gradeTransitionCount).toBe(safetyAvailable ? 0 : null);
     if (safetyAvailable) {
       expect(persisted.metricUnavailableReasons.gradeTransitions).toBeUndefined();
@@ -769,8 +732,7 @@ describe("generateWeeklyRecap", () => {
       expect(persisted.metricUnavailableReasons.gradeTransitions).toEqual([reason]);
       expect(persisted.degradedSources).toContain(reason);
     }
-    const firstRequest = firstClaudeRequest();
-    expect(firstRequest.messages[0].content).toContain(
+    expect(firstClaudeRequest().messages[0]?.content).toContain(
       safetyAvailable ? "Grade transitions: 0" : `Risk transitions: N/A (${reason})`,
     );
   });
@@ -789,11 +751,10 @@ describe("generateWeeklyRecap", () => {
     expect(result.itemCount).toBe(1);
     expect(fetchWithRetry).toHaveBeenCalledTimes(2);
     expect(result.metadata).not.toContain("unbound-safety-copy");
-    const insert = digestInsert(db);
-    expect(JSON.parse(String(insert?.binds[5]))).not.toMatchObject({ qualityGate: "blocked" });
-    const firstRequest = firstClaudeRequest();
-    expect(firstRequest.messages[0]?.content).toContain("Editorial omission:");
-    expect(firstRequest.messages[0]?.content).not.toContain("Safety source unavailable");
+    expect(insertedMeta(db)).not.toMatchObject({ qualityGate: "blocked" });
+    const prompt = firstClaudeRequest().messages[0]?.content;
+    expect(prompt).toContain("Editorial omission:");
+    expect(prompt).not.toContain("Safety source unavailable");
   });
 
   it("reports retryable Telegram outbox delivery without writing weekly shadows", async () => {
@@ -814,15 +775,14 @@ describe("generateWeeklyRecap", () => {
 
     expect(result.status).toBe("degraded");
     expect(result.metadata).toContain("telegram: queued: pending");
-    expect(JSON.parse(String(result.metadata))).toMatchObject({
+    expect(metadataOf(result)).toMatchObject({
       reason: "channel-not-delivered",
       channels: { telegram: { disposition: "retryable" } },
     });
     expect(enqueueTelegramDigestEdition).toHaveBeenCalledTimes(1);
     expect(deliverTelegramDigestEdition).toHaveBeenCalledTimes(1);
 
-    const insert = digestInsert(db);
-    expect(JSON.parse(String(insert?.binds[5]))).not.toHaveProperty("telegramDelivered");
+    expect(insertedMeta(db)).not.toHaveProperty("telegramDelivered");
     expectNoMetaUpdate(db);
   });
 
@@ -840,13 +800,13 @@ describe("generateWeeklyRecap", () => {
     expect(result.itemCount).toBe(0);
     expect(result.status).toBe(state === "sent" ? "skipped_neutral" : "degraded");
     if (state === "pending") {
-      expect(JSON.parse(String(result.metadata)).channels.telegram).toEqual({
+      expect(metadataOf(result).channels.telegram).toEqual({
         status: "outbox-pending", disposition: "retryable",
       });
     }
     expect(fetchWithRetry).not.toHaveBeenCalled();
     expect(resolveDigestSafetyMap).not.toHaveBeenCalled();
-    expect(db.getHistory().some((entry) => entry.sql.includes("INSERT INTO daily_digest"))).toBe(false);
+    expect(digestInsert(db)).toBeUndefined();
     expectNoTelegramEdition();
     expectNoMetaUpdate(db);
   });
@@ -864,7 +824,7 @@ describe("generateWeeklyRecap", () => {
     const result = await generateWeeklyRecap(db, "anthropic-key", twitterCreds());
     expect(result.status).toBe(expectedStatus === "skipped: already-sent" ? "skipped_neutral" : "degraded");
     if (expectedStatus !== "skipped: already-sent") {
-      expect(JSON.parse(String(result.metadata)).channels.twitter.status).toBe(expectedStatus);
+      expect(metadataOf(result).channels.twitter.status).toBe(expectedStatus);
     }
     expect(deliverTwitterDigestWithLedger).not.toHaveBeenCalled();
     expect(fetchWithRetry).not.toHaveBeenCalled();
@@ -880,7 +840,7 @@ describe("generateWeeklyRecap", () => {
       undefined, async (update) => {
         if (update.stage === "twitter-delivery") outbox.state = "sent";
       });
-    expect(JSON.parse(String(result.metadata)).channels.telegram).toEqual({
+    expect(metadataOf(result).channels.telegram).toEqual({
       status: "outbox-sent", disposition: "delivered",
     });
     expect(result.status).toBeUndefined();
@@ -898,9 +858,7 @@ describe("generateWeeklyRecap", () => {
   it("repairs non-JSON weekly output with a corrective retry", async () => {
     const db = mockD1(makeTables());
     vi.mocked(fetchWithRetry).mockResolvedValueOnce(
-      mockAnthropicStreamResponse(
-        "USDT stayed at 1.00 all week, blacklist pressure faded, and weekly flows stayed calm.",
-      ),
+      makeStreamResponse("USDT stayed at 1.00 all week, blacklist pressure faded, and weekly flows stayed calm."),
     );
     mockWeeklyClaude();
 
@@ -917,256 +875,134 @@ describe("generateWeeklyRecap", () => {
   });
 
 
-  it("selects the latest daily values per UTC date from SQLite before generating the recap", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      const insert = sqlite.prepare(`INSERT INTO daily_digest
-        (generated_at, digest_title, digest_text, input_data) VALUES (?, ?, ?, ?)`);
-      for (const row of buildDailyRows()) {
-        insert.run(row.generated_at, row.digest_title, row.digest_text, row.input_data);
-        const input = JSON.parse(row.input_data);
-        input.totalMcapUsd *= 2;
-        insert.run(row.generated_at + 60, row.digest_title, row.digest_text, JSON.stringify(input));
-      }
-      mockWeeklyClaude();
-      await generateOnly(db);
-      const persisted = sqlite.prepare("SELECT input_data FROM daily_digest WHERE json_extract(digest_meta, '$.type') = 'weekly'").get();
-      expect(persisted).toBeDefined();
-      const input = JSON.parse(String(persisted!.input_data));
-      expect(input.dailyDigests.map((day: { inputData: { totalMcapUsd: number } }) => day.inputData.totalMcapUsd))
-        .toEqual([200_000_000, 202_000_000, 204_000_000, 206_000_000, 208_000_000]);
-      expect(input.mcapRange).toEqual({ start: 200_000_000, end: 208_000_000, netChange: 8_000_000, pctChange: 4 });
-    } finally {
-      sqlite.close();
+  it("selects the latest daily values per UTC date from SQLite before generating the recap", () => withDigestSqlite(async (db, store, weekly) => {
+    for (const row of buildDailyRows()) {
+      const input = JSON.parse(row.input_data);
+      store(row.generated_at, row.digest_title, input);
+      store(row.generated_at + 60, row.digest_title, { ...input, totalMcapUsd: input.totalMcapUsd * 2 });
     }
-  });
+    mockWeeklyClaude();
+    await generateOnly(db);
+    const input = JSON.parse(String(weekly().input_data));
+    expect(input.dailyDigests.map((day: { inputData: { totalMcapUsd: number } }) => day.inputData.totalMcapUsd))
+      .toEqual([200_000_000, 202_000_000, 204_000_000, 206_000_000, 208_000_000]);
+    expect(input.mcapRange).toEqual({ start: 200_000_000, end: 208_000_000, netChange: 8_000_000, pctChange: 4 });
+  }));
 
-  it("bounds current and prior recap windows to seven UTC edition dates in SQLite", async () => {
-    vi.setSystemTime(new Date("2026-03-30T08:33:00Z"));
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      const insert = sqlite.prepare("INSERT INTO daily_digest (generated_at, digest_title, digest_text, input_data) VALUES (?, ?, ?, ?)");
-      const template = buildDailyRows()[0]!;
-      const base = Math.floor(Date.parse("2026-03-16T08:29:00Z") / 1000);
-      for (let index = 0; index < 15; index++) {
-        const input = JSON.parse(template.input_data);
-        input.stabilityIndex.score = 80 + index;
-        input.activeDepegCount = index;
-        insert.run(base + index * 86400, `Day ${index}`, template.digest_text, JSON.stringify(input));
-      }
-      mockWeeklyClaude();
-      await generateOnly(db);
-      const persisted = sqlite.prepare("SELECT input_data FROM daily_digest WHERE json_extract(digest_meta, '$.type') = 'weekly'").get();
-      const input = JSON.parse(String(persisted!.input_data));
-      expect(input.dailyDigests.map((day: { date: string }) => day.date)).toEqual([
-        "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-28", "2026-03-29", "2026-03-30",
-      ]);
-      expect(input.weekOverWeekDeltas).toMatchObject({
-        dataCoverage: { currentDays: 7, priorDays: 7 },
-        psi: { current: 91, prior: 84, delta: 7 },
-        activeDepegObservations: { current: 77, prior: 28 },
-      });
-    } finally {
-      sqlite.close();
+  it("bounds current and prior recap windows to seven UTC edition dates in SQLite", () => withDigestSqlite(async (db, store, weekly) => {
+    vi.setSystemTime(mondaySlotSec * 1000);
+    const template = buildDailyRows()[0]!;
+    const base = Date.parse("2026-03-16T08:29:00Z") / 1000;
+    for (let index = 0; index < 15; index++) {
+      const input = JSON.parse(template.input_data);
+      input.stabilityIndex.score = 80 + index;
+      input.activeDepegCount = index;
+      store(base + index * 86400, `Day ${index}`, input);
     }
-  });
+    mockWeeklyClaude();
+    await generateOnly(db);
+    const input = JSON.parse(String(weekly().input_data));
+    expect(input.dailyDigests.map((day: { date: string }) => day.date)).toEqual([
+      "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-28", "2026-03-29", "2026-03-30",
+    ]);
+    expect(input.weekOverWeekDeltas).toMatchObject({
+      dataCoverage: { currentDays: 7, priorDays: 7 },
+      psi: { current: 91, prior: 84, delta: 7 },
+      activeDepegObservations: { current: 77, prior: 28 },
+    });
+  }));
 
-  it("generates the public recap when only an internal weekly sentinel exists on the edition day", async () => {
-    vi.setSystemTime(new Date("2026-03-30T08:33:00Z"));
-    const scheduledAtSec = Math.floor(Date.parse("2026-03-30T08:33:00Z") / 1000);
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      const insert = sqlite.prepare(
-        `INSERT INTO daily_digest (generated_at, digest_title, digest_text, input_data, digest_meta)
-         VALUES (?, ?, ?, ?, ?)`,
-      );
-      for (const row of buildDailyRows()) {
-        insert.run(row.generated_at, row.digest_title, row.digest_text, row.input_data, null);
-      }
-      // A newer hidden daily row must not displace the public edition before ranking.
-      insert.run(buildDailyRows()[0].generated_at + 1, "Hidden daily", "placeholder", "{}", JSON.stringify({ internal: true }));
-      // The documented operational sentinel artifact: a hidden weekly row on
-      // the scheduled edition day.
-      insert.run(
-        scheduledAtSec,
-        "__bluechip_replay_guard__",
-        "placeholder",
-        "{}",
-        JSON.stringify({ type: "weekly", internal: true }),
-      );
-      mockWeeklyClaude();
+  it("generates the public recap when only an internal weekly sentinel exists on the edition day", () => withDigestSqlite(async (db, store, weekly) => {
+    vi.setSystemTime(mondaySlotSec * 1000);
+    const rows = buildDailyRows();
+    for (const row of rows) store(row.generated_at, row.digest_title, JSON.parse(row.input_data));
+    // A newer hidden daily row must not displace the public edition before ranking.
+    store(rows[0]!.generated_at + 1, "Hidden daily", {}, { internal: true });
+    // The documented operational sentinel artifact: a hidden weekly row on
+    // the scheduled edition day.
+    store(mondaySlotSec, "__bluechip_replay_guard__", {}, { type: "weekly", internal: true });
+    mockWeeklyClaude();
 
-      const result = await generateWeeklyRecap(
-        db,
-        "anthropic-key",
-        null,
-        null,
-        undefined,
-        undefined,
-        scheduledAtSec,
-      );
+    const result = await generateAt(db, mondaySlotSec);
 
-      // The sentinel is not this week's published recap, so the run builds one
-      // instead of returning "weekly-recap-exists".
-      expect(result.status).toBeUndefined();
-      expect(result.itemCount).toBe(1);
-      const generated = sqlite.prepare(
-        `SELECT digest_title FROM daily_digest
-          WHERE generated_at = ?
-            AND json_extract(digest_meta, '$.type') = 'weekly'
-            AND (digest_meta IS NULL OR json_extract(digest_meta, '$.internal') IS NULL)
-          ORDER BY id DESC
-          LIMIT 1`,
-      ).get(scheduledAtSec) as { digest_title: string | null } | undefined;
-      expect(generated?.digest_title).toBe("Weekly Calm");
+    // The sentinel is not this week's published recap, so the run builds one
+    // instead of returning "weekly-recap-exists".
+    expect(result.status).toBeUndefined();
+    expect(result.itemCount).toBe(1);
+    expect(weekly()).toMatchObject({ generated_at: mondaySlotSec, digest_title: "Weekly Calm" });
+    // A hidden placeholder is not a recent weekly angle either.
+    expect(firstClaudeRequest().messages[0]?.content).not.toContain("__bluechip_replay_guard__");
+  }));
 
-      // A hidden placeholder is not a recent weekly angle either.
-      const request = firstClaudeRequest();
-      expect(request.messages[0]?.content).not.toContain("__bluechip_replay_guard__");
-    } finally {
-      sqlite.close();
-    }
-  });
-
-  it("keys carried-over depegs to the declared window when the first edition is missing", async () => {
+  it("keys carried-over depegs to the declared window when the first edition is missing", () => withDigestSqlite(async (db, store, weekly) => {
     // Monday 2026-03-30 08:33 slot: the declared current window is
     // [Mon 2026-03-23 08:33, scheduledAt]. Tuesday's edition failed, so the six
     // readable editions start Wednesday and are still above the five-row floor.
-    const scheduledAtSec = Math.floor(Date.UTC(2026, 2, 30, 8, 33, 0) / 1000);
-    const editionBaseSec = Math.floor(Date.UTC(2026, 2, 25, 8, 29, 0) / 1000);
-    const depegStartedAt = Math.floor(Date.UTC(2026, 2, 23, 14) / 1000);
-    const leadSignalId = `weekly:depeg:pmusd-protocol:${depegStartedAt}`;
-    const template = buildDailyRows()[0]!;
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      const insert = sqlite.prepare(
-        "INSERT INTO daily_digest (generated_at, digest_title, digest_text, input_data) VALUES (?, ?, ?, ?)",
-      );
-      for (let index = 0; index < 6; index++) {
-        const input = JSON.parse(template.input_data);
-        input.activeDepegCount = index === 0 ? 1 : 0;
-        input.topDepegs = index === 0
-          ? [{
-              stablecoinId: "pmusd-protocol",
-              symbol: "PMUSD",
-              bps: -5284,
-              direction: "below",
-              mcapUsd: 65_000_000,
-              startedAt: depegStartedAt,
-              impactScore: 343.5,
-            }]
-          : [];
-        insert.run(editionBaseSec + index * 86_400, `Day ${index + 1}`, "Daily fixture.", JSON.stringify(input));
-      }
-      vi.mocked(fetchWithRetry).mockImplementation(async () => mockAnthropicStreamResponse(JSON.stringify({
-        title: "PMUSD Depeg Leads",
-        text: "PMUSD spent the week 5284 bps below peg on $65M while PSI stayed in BEDROCK.",
-        extended: [
-          "PMUSD opened the trailing edition window 5284 bps below its peg on $65M of supply and never recovered, so the weekly recap should treat it as the fresh critical event inside the declared window rather than a standing condition inherited from a prior recap. Tuesday's daily edition is missing, but the declared window still opened on Monday at 08:33 UTC, and the readable Wednesday to Monday editions all show the same open event. That read gap must not demote a genuinely new critical.",
-          VALID_WEEKLY_EXTENDED,
-        ].join("\n\n"),
-        meta: {
-          leadSignalId,
-          lead: "depeg",
-          tone: "forensic",
-          coins: ["PMUSD"],
-          usedCandidateIds: [leadSignalId],
-        },
-      })));
-
-      await generateWeeklyRecap(db, "anthropic-key", null, null, undefined, undefined, scheduledAtSec);
-
-      const persisted = sqlite
-        .prepare("SELECT input_data FROM daily_digest WHERE json_extract(digest_meta, '$.type') = 'weekly'")
-        .get() as { input_data: string } | undefined;
-      expect(persisted).toBeDefined();
-      const weeklyData = JSON.parse(persisted!.input_data) as {
-        weeklySignals: {
-          riskLeaderboard: Array<{
-            symbols: string[];
-            impactScore: number;
-            severityScore: number;
-            carriedOver?: boolean;
-            label: string;
-          }>;
-        };
-      };
-      const signal = weeklyData.weeklySignals.riskLeaderboard.find((entry) => entry.symbols.includes("PMUSD"));
-      expect(signal).toBeDefined();
-      // Started one hour after the declared window opened: new this week, not a
-      // standing condition, and full severity with no carried-over label.
-      expect(signal?.carriedOver ?? false).toBe(false);
-      expect(signal?.severityScore).toBe(signal?.impactScore);
-      expect(signal?.label).not.toContain("carried over");
-
-      const requestBody = firstClaudeRequest();
-      const prompt = requestBody.messages[0]?.content ?? "";
-      expect(prompt).toContain("NEW THIS WEEK");
-      expect(prompt).not.toContain("STANDING CONDITIONS");
-    } finally {
-      sqlite.close();
+    const editionBaseSec = Date.parse("2026-03-25T08:29:00Z") / 1000;
+    const startedAt = Date.parse("2026-03-23T14:00:00Z") / 1000;
+    const template = JSON.parse(buildDailyRows()[0]!.input_data);
+    for (let index = 0; index < 6; index++) {
+      store(editionBaseSec + index * 86_400, `Day ${index + 1}`, {
+        ...template, activeDepegCount: index === 0 ? 1 : 0, topDepegs: index === 0 ? [{ ...pmusdDepeg, startedAt }] : [],
+      });
     }
-  });
+    vi.mocked(fetchWithRetry).mockImplementation(async () => weeklyClaudeResponse({
+      title: "PMUSD Depeg Leads",
+      text: "PMUSD spent the week 5284 bps below peg on $65M while PSI stayed in BEDROCK.",
+      extended: [
+        "PMUSD opened the trailing edition window 5284 bps below its peg on $65M of supply and never recovered, so the weekly recap should treat it as the fresh critical event inside the declared window rather than a standing condition inherited from a prior recap. Tuesday's daily edition is missing, but the declared window still opened on Monday at 08:33 UTC, and the readable Wednesday to Monday editions all show the same open event. That read gap must not demote a genuinely new critical.",
+        VALID_WEEKLY_EXTENDED,
+      ].join("\n\n"),
+      meta: pmusdLeadMeta(startedAt),
+    }));
+
+    await generateAt(db, mondaySlotSec);
+
+    const { weeklySignals } = JSON.parse(String(weekly().input_data)) as { weeklySignals: { riskLeaderboard: WeeklyRiskLeaderboardSignal[] } };
+    const signal = weeklySignals.riskLeaderboard.find((entry) => entry.symbols.includes("PMUSD"));
+    expect(signal).toBeDefined();
+    // Started one hour after the declared window opened: new this week, not a
+    // standing condition, and full severity with no carried-over label.
+    expect(signal?.carriedOver ?? false).toBe(false);
+    expect(signal?.severityScore).toBe(signal?.impactScore);
+    expect(signal?.label).not.toContain("carried over");
+
+    const prompt = firstClaudeRequest().messages[0]?.content ?? "";
+    expect(prompt).toContain("NEW THIS WEEK");
+    expect(prompt).not.toContain("STANDING CONDITIONS");
+  }));
 
   it("surfaces critical weekly depegs in the risk leaderboard and spike metrics", async () => {
     const rows = buildDailyRows();
-    const criticalRowIndex = 2;
-    const criticalStartedAt = rows[criticalRowIndex]!.generated_at - 3600;
-    rows[criticalRowIndex] = {
-      ...rows[criticalRowIndex]!,
-      input_data: JSON.stringify({
-        ...(JSON.parse(rows[criticalRowIndex]!.input_data) as Record<string, unknown>),
-        activeDepegCount: 1,
-        topDepegs: [{
-          stablecoinId: "pmusd-protocol",
-          symbol: "PMUSD",
-          bps: -5284,
-          direction: "below",
-          mcapUsd: 65_000_000,
-          severityBasis: "current",
-          currentBps: -5284,
-          pegReference: 1,
-          priceObservedAt: rows[criticalRowIndex]!.generated_at,
-          startedAt: criticalStartedAt,
-          impactScore: 343.5,
-        }],
-      }),
-    };
-    const expectedLeadId = `weekly:depeg:pmusd-protocol:${criticalStartedAt}`;
-    const criticalExtended = VALID_WEEKLY_EXTENDED.replace(
-      "PSI opened",
-      "PMUSD spent Thursday 5284 bps below peg on $65M while PSI opened",
-    );
+    const row = rows[2]!;
+    const startedAt = row.generated_at - 3600;
+    row.input_data = JSON.stringify({
+      ...JSON.parse(row.input_data),
+      activeDepegCount: 1,
+      topDepegs: [{ ...pmusdDepeg, severityBasis: "current", currentBps: -5284, pegReference: 1, priceObservedAt: row.generated_at, startedAt }],
+    });
     const db = mockD1(makeTables({ dailyRows: rows }));
     vi.mocked(fetchWithRetry).mockImplementation(async () => weeklyClaudeResponse({
       title: "Weekly Depeg Lead",
       text: "PMUSD's 5284 bps depeg took the weekly lead while PSI only framed the regime.",
-      extended: criticalExtended,
-      meta: {
-        leadSignalId: expectedLeadId,
-        lead: "depeg",
-        tone: "forensic",
-        coins: ["PMUSD"],
-        usedCandidateIds: [expectedLeadId],
-      },
+      extended: VALID_WEEKLY_EXTENDED.replace("PSI opened", "PMUSD spent Thursday 5284 bps below peg on $65M while PSI opened"),
+      meta: pmusdLeadMeta(startedAt),
     }));
 
     const result = await generateOnly(db);
 
     expect(result.status).toBeUndefined();
-    const body = firstClaudeRequest();
-    expect(body.messages[0].content).toContain("Weekly Risk Leaderboard");
-    expect(body.messages[0].content).toContain("Weekly spike metrics");
-    expect(body.messages[0].content).toContain(expectedLeadId);
-    expect(body.messages[0].content).toContain("PMUSD");
-    expect(body.messages[0].content).toContain("Worst depeg by bps");
+    const prompt = firstClaudeRequest().messages[0]?.content;
+    for (const text of ["Weekly Risk Leaderboard", "Weekly spike metrics", pmusdLeadMeta(startedAt).leadSignalId, "PMUSD", "Worst depeg by bps"]) {
+      expect(prompt).toContain(text);
+    }
   });
 
   it("returns an intentional neutral skip when Anthropic credentials are missing", async () => {
     const db = mockD1([]);
     const result = await generateWeeklyRecap(db, null);
     expect(result).toMatchObject({ status: "skipped_neutral", itemCount: 0 });
-    expect(JSON.parse(result.metadata!)).toEqual({ reason: "missing-api-key" });
+    expect(metadataOf(result)).toEqual({ reason: "missing-api-key" });
     expect(db.getHistory()).toEqual([]);
     expect(fetchWithRetry).not.toHaveBeenCalled();
     expect(enqueueTelegramDigestEdition).not.toHaveBeenCalled();
@@ -1180,11 +1016,11 @@ describe("generateWeeklyRecap", () => {
     const db = mockD1(makeTables({ dailyRows }));
     const result = await generateWeeklyRecap(db, "anthropic-key");
     expect(result).toMatchObject({ status: "skipped_neutral", itemCount: 0 });
-    const metadata = JSON.parse(result.metadata!);
+    const metadata = metadataOf(result);
     expect(metadata.reason).toBe(reason);
     expect(metadata).not.toHaveProperty("outputPublishedAt");
     expect(fetchWithRetry).not.toHaveBeenCalled();
-    expect(db.getHistory().some((entry) => entry.sql.includes("INSERT INTO daily_digest"))).toBe(false);
+    expect(digestInsert(db)).toBeUndefined();
     expect(enqueueTelegramDigestEdition).not.toHaveBeenCalled();
   });
 
@@ -1195,10 +1031,9 @@ describe("generateWeeklyRecap", () => {
     const result = await generateOnly(db);
 
     expect(result).toMatchObject({ status: "degraded", itemCount: 0 });
-    expect(JSON.parse(result.metadata!)).toEqual({ reason: "anthropic-circuit-open" });
-    expect(db.getHistory().some((entry) => entry.sql.includes("INSERT INTO daily_digest"))).toBe(false);
-    expect(enqueueTelegramDigestEdition).not.toHaveBeenCalled();
+    expect(metadataOf(result)).toEqual({ reason: "anthropic-circuit-open" });
+    expect(digestInsert(db)).toBeUndefined();
     expect(fetchWithRetry).not.toHaveBeenCalled();
-    expect(deliverTelegramDigestEdition).not.toHaveBeenCalled();
+    expectNoTelegramEdition();
   });
 });

@@ -109,6 +109,14 @@ const COLLATERAL_DENOM_SLICE_META: Record<string, { name: string; risk: ReserveS
   swp: { name: "SWP", risk: "very-high" },
 };
 
+/**
+ * Denoms whose Kava oracle market is another asset's price. Kava prices HBTC as
+ * bitcoin, but its only open market (Curve, under $5 of daily volume) quoted
+ * 0.048 BTC on 2026-12-25. Neither figure supports a dollar total, so the book
+ * keeps Kava's own weights and publishes no reserve total or ratio.
+ */
+const PROXY_PRICED_DENOMS: ReadonlySet<string> = new Set(["hbtc"]);
+
 export interface KavaCdpState {
   collateral: KavaCdpTotalsPayload;
   principal: KavaCdpPrincipalPayload;
@@ -287,7 +295,16 @@ export function adaptKavaCdpState(state: KavaCdpState): AdapterResult {
   // live pricefeed price rather than assumed to be one dollar per USDX.
   const totalLiabilitiesUsd = principalTokens * usdxPrice;
   const collateralizationRatio = totalLiabilitiesUsd > 0 ? totalCollateralUsd / totalLiabilitiesUsd : undefined;
-  if (collateralizationRatio != null && collateralizationRatio < 1) {
+  const proxyPricedUsd = [...pricedByDenom.values()]
+    .reduce((sum, row) => sum + (PROXY_PRICED_DENOMS.has(row.denom) ? row.valueUsd : 0), 0);
+  if (proxyPricedUsd > 0) {
+    warnings.push(reserveInfoWarning(
+      "collateral-proxy-priced",
+      `${ADAPTER_KEY}: Kava's oracle values ${(proxyPricedUsd / totalCollateralUsd * 100).toFixed(1)}% of collateral at another asset's price; reserve total and ratio withheld`,
+    ));
+  }
+  // A withheld ratio cannot also support a coverage claim.
+  if (proxyPricedUsd === 0 && collateralizationRatio != null && collateralizationRatio < 1) {
     warnings.push(reserveDegradedWarning(
       "reserve-undercollateralized",
       `${ADAPTER_KEY}: CDP collateral covers ${(collateralizationRatio * 100).toFixed(2)}% of market-valued USDX principal`,
@@ -310,6 +327,7 @@ export function adaptKavaCdpState(state: KavaCdpState): AdapterResult {
     blockTimeIso: header.time,
     usdxPriceUsd: usdxPrice,
     principalUsdxTokens: principalTokens,
+    ...(proxyPricedUsd > 0 ? { oracleValuedCollateralUsd: totalCollateralUsd, proxyPricedCollateralUsd: proxyPricedUsd } : {}),
     collateralTypes: [...collateralTypes].sort().map((type) => {
       const param = paramsByType.get(type);
       return {
@@ -326,14 +344,15 @@ export function adaptKavaCdpState(state: KavaCdpState): AdapterResult {
     ...(warnings.length > 0 ? { warnings } : {}),
     metadata: {
       ...notApplicableFreshnessMetadata(details),
-      totalReserveUsd: totalCollateralUsd,
+      ...(proxyPricedUsd > 0
+        ? { ratioUnavailableReason: "not-comparable" as const }
+        : { totalReserveUsd: totalCollateralUsd, ...(collateralizationRatio !== undefined ? { collateralizationRatio } : {}) }),
       totalLiabilitiesUsd,
       supplyTokens,
       supplyUsd: supplyTokens * usdxPrice,
       // An unpriced collateral type fails the attempt above; priced denoms
       // without reviewed slice metadata are the only unknown exposure.
       unknownExposurePct: (unreviewedCollateralUsd / totalCollateralUsd) * 100,
-      ...(collateralizationRatio !== undefined ? { collateralizationRatio } : {}),
     },
   };
 }

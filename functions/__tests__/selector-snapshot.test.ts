@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createHash, createHmac } from "node:crypto";
-import type { D1Database, KVNamespace } from "@shared/types/cloudflare-runtime";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
+import { SITE_SESSION_COOKIE_NAME, SITE_SESSION_HINT_HEADER } from "@shared/lib/site-session-constants";
+import { mintSiteSessionToken } from "@shared/lib/site-session-token";
 import { makeKV, type TestKVNamespace } from "./helpers/mock-kv";
 import { makePagesProxyContext } from "./helpers/pages-context";
 import {
@@ -29,7 +30,8 @@ vi.mock("../lib/selector-canonical-snapshot", () => ({
   recomputeVerifiedSelectorSnapshot: recomputeVerifiedSelectorSnapshotMock,
 }));
 
-import { onRequest } from "../selector-snapshot/[[path]].ts";
+import { onRequest as onCreateRequest } from "../_site-data/selector-snapshot";
+import { onRequest, type SelectorSnapshotEnv as Env } from "../selector-snapshot/[[path]].ts";
 
 const databases = createLatestSchemaFixtureTracker();
 
@@ -51,38 +53,17 @@ function makeD1() {
   });
 }
 
-interface MakeEnvOverrides {
-  SELECTOR_SNAPSHOTS?: KVNamespace | undefined;
-  DB?: D1Database | undefined;
-  SITE_ORIGIN?: string;
-  OPS_UI_ORIGIN?: string;
-  SITE_API_ORIGIN?: string;
-  SITE_API_SHARED_SECRET?: string;
-  SELECTOR_SNAPSHOT_IP_HASH_SECRET?: string | undefined;
-}
-
-function makeEnv(overrides: MakeEnvOverrides = {}) {
-  const kvProvided = Object.prototype.hasOwnProperty.call(overrides, "SELECTOR_SNAPSHOTS");
-  const dbProvided = Object.prototype.hasOwnProperty.call(overrides, "DB");
-  const pepperProvided = Object.prototype.hasOwnProperty.call(overrides, "SELECTOR_SNAPSHOT_IP_HASH_SECRET");
-  const kv = kvProvided ? overrides.SELECTOR_SNAPSHOTS : makeKV();
-  const db = dbProvided ? overrides.DB : makeD1();
+/** An explicit `undefined` override removes that binding. */
+function makeEnv(overrides: Env = {}): Env {
   return {
-    SELECTOR_SNAPSHOTS: kv,
-    DB: db,
-    SITE_ORIGIN: overrides.SITE_ORIGIN ?? "https://pharos.watch",
-    OPS_UI_ORIGIN: overrides.OPS_UI_ORIGIN ?? "https://ops.pharos.watch",
-    SITE_API_ORIGIN: overrides.SITE_API_ORIGIN ?? "https://site-api.pharos.watch",
-    SITE_API_SHARED_SECRET: overrides.SITE_API_SHARED_SECRET ?? "site-api-test-secret",
-    SELECTOR_SNAPSHOT_IP_HASH_SECRET: pepperProvided
-      ? overrides.SELECTOR_SNAPSHOT_IP_HASH_SECRET
-      : "selector-snapshot-test-pepper-32-bytes",
+    SELECTOR_SNAPSHOTS: makeKV(),
+    DB: "DB" in overrides ? undefined : makeD1(),
+    SITE_ORIGIN: "https://pharos.watch",
+    OPS_UI_ORIGIN: "https://ops.pharos.watch",
+    SELECTOR_SNAPSHOT_IP_HASH_SECRET: "selector-snapshot-test-pepper-32-bytes",
+    SITE_SESSION_ENFORCEMENT: "observe",
+    ...overrides,
   };
-}
-
-/** Pages context bag for the `/selector-snapshot/[[path]]` catch-all. */
-function snapshotContext(request: Request, env: ReturnType<typeof makeEnv> = makeEnv()) {
-  return makePagesProxyContext({ request, env, mountPath: "/selector-snapshot" });
 }
 
 const POST_HEADERS = { "Content-Type": "application/json", Origin: "https://pharos.watch" } as const;
@@ -90,23 +71,16 @@ const SAMPLE_SID = "00112233445566778899aabbccddeeff";
 const postHeadersWithIp = (ip: string) => ({ ...POST_HEADERS, "CF-Connecting-IP": ip });
 const ipHash = (ip: string, pepper: string) => createHmac("sha256", pepper).update(ip).digest("hex").slice(0, 32);
 
-function postRequest(body: unknown, headers: HeadersInit = POST_HEADERS): Request {
-  return new Request("https://pharos.watch/selector-snapshot", {
-    method: "POST",
-    body: typeof body === "string" ? body : JSON.stringify(body),
-    headers,
-  });
-}
-
-function getRequest(sid: string): Request {
-  return new Request(`https://pharos.watch/selector-snapshot/${sid}`, { headers: { Origin: "https://pharos.watch" } });
-}
-
-type Env = ReturnType<typeof makeEnv>;
+const createWith = (init: RequestInit & { duplex?: "half" }, env: Env = makeEnv()) =>
+  onCreateRequest({ request: new Request("https://pharos.watch/_site-data/selector-snapshot", init), env });
 const sendPost = (body: unknown = buildSelectorSnapshotOutput(), env: Env = makeEnv(), headers: HeadersInit = POST_HEADERS) =>
-  onRequest(snapshotContext(postRequest(body, headers), env));
-const sendGet = (sid: string, env: Env = makeEnv()) =>
-  onRequest(snapshotContext(getRequest(sid), env));
+  createWith({ method: "POST", body: typeof body === "string" ? body : JSON.stringify(body), headers }, env);
+const kvOf = (env: Env) => env.SELECTOR_SNAPSHOTS as TestKVNamespace;
+const createSid = async (env: Env) => ((await (await sendPost(undefined, env)).json()) as { sid: string }).sid;
+const send = (method: string, path: string, env = makeEnv()) => onRequest(makePagesProxyContext({
+  request: new Request(`https://pharos.watch/selector-snapshot${path}`, { method, headers: { Origin: "https://pharos.watch" } }), env, mountPath: "/selector-snapshot",
+}));
+const sendGet = (sid: string, env?: Env) => send("GET", `/${sid}`, env);
 
 function buildVerifiedSnapshot(overrides: Record<string, unknown> = {}) {
   const validation = validateSelectorSnapshot(buildSelectorSnapshotOutput(overrides));
@@ -168,7 +142,7 @@ describe("selector-snapshot Pages Function", () => {
 
   describe("origin gating", () => {
     it("rejects POST without Origin/Referer", async () => {
-      const response = await sendPost(buildSelectorSnapshotOutput(), makeEnv(), { "Content-Type": "application/json" });
+      const response = await sendPost(undefined, makeEnv(), { "Content-Type": "application/json" });
       expect(response.status).toBe(404);
     });
   });
@@ -209,13 +183,13 @@ describe("selector-snapshot Pages Function", () => {
 
     it("stores a server-recomputed verified payload and returns its binding", async () => {
       const env = makeEnv();
-      const response = await sendPost(buildSelectorSnapshotOutput(), env);
+      const response = await sendPost(undefined, env);
       expect(response.status).toBe(200);
       expect(response.headers.get("Cache-Control")).toBe("no-store");
       const body = (await response.json()) as { sid: string; ev: string };
       expect(body.sid).toMatch(/^[0-9a-f]{32}$/);
       expect(body.ev).toBe(SELECTOR_SNAPSHOT_VERIFICATION_KIND);
-      const kv = env.SELECTOR_SNAPSHOTS as TestKVNamespace;
+      const kv = kvOf(env);
       expect(kv.__getStore().has(`s:${body.sid}`)).toBe(true);
       const stored = JSON.parse(kv.__getStore().get(`s:${body.sid}`) ?? "{}") as Record<string, unknown>;
       expect(stored).toMatchObject({
@@ -235,7 +209,7 @@ describe("selector-snapshot Pages Function", () => {
       const created = await sendPost({ input: canonical.input, verification: { canonicalSources: [{ source: "stablecoins", freshness: { status: "fresh" } }] } }, env);
       expect(created.status).toBe(200);
       const { sid } = await created.json() as { sid: string };
-      const kv = env.SELECTOR_SNAPSHOTS as TestKVNamespace;
+      const kv = kvOf(env);
       expect(JSON.parse(kv.__getStore().get(`s:${sid}`)!).verification.canonicalSources).toEqual(canonical.verification!.canonicalSources);
       for (let read = 0; read < 2; read++) {
         const replay = await sendGet(sid, env);
@@ -266,7 +240,7 @@ describe("selector-snapshot Pages Function", () => {
       expect(inputOnlyResponse.status).toBe(200);
       expect(forgedBody.sid).toBe(inputOnlyBody.sid);
       expect(recomputeVerifiedSelectorSnapshotMock).toHaveBeenCalledWith(canonical.input, expect.any(Request), expect.any(Object));
-      const stored = JSON.parse((env.SELECTOR_SNAPSHOTS as TestKVNamespace).__getStore().get(`s:${forgedBody.sid}`) ?? "{}") as typeof canonical;
+      const stored = JSON.parse(kvOf(env).__getStore().get(`s:${forgedBody.sid}`) ?? "{}") as typeof canonical;
       expect(stored.datasetHash).toBe(canonical.datasetHash);
       expect(stored.recommended[0]?.score).toBe(canonical.recommended[0]?.score);
       expect(stored.recommended[0]?.name).toBe(canonical.recommended[0]?.name);
@@ -309,14 +283,14 @@ describe("selector-snapshot Pages Function", () => {
           else { controller.enqueue(new Uint8Array([0xc3, 0x28])); controller.close(); }
         },
       });
-      const response = await onRequest(snapshotContext(new Request("https://pharos.watch/selector-snapshot", {
+      const response = await createWith({
         method: "POST", headers: postHeadersWithIp(failure === "stream error" ? "203.0.113.210" : "203.0.113.211"),
         body, duplex: "half",
-      } as RequestInit & { duplex: "half" }), env));
+      }, env);
       expect(response.status).toBe(400);
       expect(db.__getQuotaRows().size).toBe(0);
       expect(recomputeVerifiedSelectorSnapshotMock).not.toHaveBeenCalled();
-      expect((env.SELECTOR_SNAPSHOTS as TestKVNamespace).__getPutCalls()).toEqual([]);
+      expect(kvOf(env).__getPutCalls()).toEqual([]);
     });
 
     it.each([
@@ -329,8 +303,8 @@ describe("selector-snapshot Pages Function", () => {
 
     it.each([
       { label: "Content-Length advertises an oversized payload", headers: { ...POST_HEADERS, "Content-Length": String(200 * 1024) }, padding: "" },
-      { label: "the body itself exceeds the size cap", headers: POST_HEADERS, padding: "x".repeat(101 * 1024) },
-      { label: "a multibyte body exceeds the byte cap", headers: POST_HEADERS, padding: "🙂".repeat(30 * 1024) },
+      { label: "the body itself exceeds the size cap", headers: POST_HEADERS, padding: "x".repeat(9 * 1024) },
+      { label: "a multibyte body exceeds the byte cap", headers: POST_HEADERS, padding: "🙂".repeat(3 * 1024) },
     ])("returns 413 when $label", async ({ headers, padding }) => {
       const body = padding ? { ...buildSelectorSnapshotOutput(), oversizedTestPadding: padding } : buildSelectorSnapshotOutput();
       expect((await sendPost(body, makeEnv(), headers)).status).toBe(413);
@@ -341,28 +315,26 @@ describe("selector-snapshot Pages Function", () => {
       { label: "Content-Length falsely claims a small body", headers: { ...POST_HEADERS, "Content-Length": "1" } },
     ])("cancels the request stream and returns 413 when $label", async ({ headers }) => {
       const cancel = vi.fn();
-      const body = new ReadableStream<Uint8Array>({ start(c) { c.enqueue(new Uint8Array(101 * 1024)); }, cancel });
-      const response = await onRequest(snapshotContext(new Request("https://pharos.watch/selector-snapshot", {
-        method: "POST", body, headers, duplex: "half",
-      } as RequestInit & { duplex: "half" })));
+      const body = new ReadableStream<Uint8Array>({ start(c) { c.enqueue(new Uint8Array(9 * 1024)); }, cancel });
+      const response = await createWith({ method: "POST", body, headers, duplex: "half" });
       expect(response.status).toBe(413);
       expect(cancel).toHaveBeenCalled();
     });
 
     it("fails closed when the dedicated IP HMAC pepper is missing", async () => {
-      const response = await sendPost(buildSelectorSnapshotOutput(), makeEnv({ SELECTOR_SNAPSHOT_IP_HASH_SECRET: "" }));
+      const response = await sendPost(undefined, makeEnv({ SELECTOR_SNAPSHOT_IP_HASH_SECRET: "" }));
       expect(response.status).toBe(500);
       await expect(response.json()).resolves.toEqual({ error: "Snapshot write limiter is not configured" });
     });
 
     it("returns 503 when the D1 quota binding is missing for identified clients", async () => {
-      expect((await sendPost(buildSelectorSnapshotOutput(), makeEnv({ DB: undefined }), postHeadersWithIp("203.0.113.88"))).status).toBe(503);
+      expect((await sendPost(undefined, makeEnv({ DB: undefined }), postHeadersWithIp("203.0.113.88"))).status).toBe(503);
     });
 
     it("returns 503 before any canonical recomputation when the D1 quota reservation fails", async () => {
       const db = makeD1();
       db.__setRunHandler(() => { throw new Error("d1 unavailable"); });
-      expect((await sendPost(buildSelectorSnapshotOutput(), makeEnv({ DB: db }), postHeadersWithIp("203.0.113.89"))).status).toBe(503);
+      expect((await sendPost(undefined, makeEnv({ DB: db }), postHeadersWithIp("203.0.113.89"))).status).toBe(503);
       expect(recomputeVerifiedSelectorSnapshotMock).not.toHaveBeenCalled();
     });
 
@@ -373,44 +345,52 @@ describe("selector-snapshot Pages Function", () => {
       const response = await sendPost(buildSelectorSnapshotOutput({ datasetHash: "f".repeat(64) }), env, postHeadersWithIp("203.0.113.90"));
       expect(response.status).toBe(503);
       await expect(response.json()).resolves.toEqual({ error: "Canonical selector data temporarily unavailable" });
-      expect((env.SELECTOR_SNAPSHOTS as TestKVNamespace).__getStore().size).toBe(0);
+      expect(kvOf(env).__getStore().size).toBe(0);
       expect([...db.__getQuotaRows().values()]).toEqual([0, 0]);
     });
 
     it("refunds the reserved bucket when canonical recomputation crosses UTC midnight", async () => {
-      vi.useFakeTimers();
-      vi.setSystemTime(new Date("2026-06-23T23:59:59Z"));
+      vi.useFakeTimers({ now: Date.parse("2026-06-23T23:59:59Z") });
       const db = makeD1();
       const env = makeEnv({ DB: db });
       const ip = "203.0.113.96";
       const hash = ipHash(ip, env.SELECTOR_SNAPSHOT_IP_HASH_SECRET!);
       recomputeVerifiedSelectorSnapshotMock.mockImplementationOnce(async () => {
-        vi.setSystemTime(new Date("2026-06-24T00:00:05Z"));
+        vi.setSystemTime("2026-06-24T00:00:05Z");
         throw new Error("canonical source unavailable");
       });
-      expect((await sendPost(buildSelectorSnapshotOutput(), env, postHeadersWithIp(ip))).status).toBe(503);
+      expect((await sendPost(undefined, env, postHeadersWithIp(ip))).status).toBe(503);
       expect(db.__getQuotaRows()).toEqual(new Map([[`2026-06-23:global`, 0], [`2026-06-23:${hash}`, 0]]));
     });
 
     it("returns 503 when the KV write fails", async () => {
       const kv = makeKV();
       kv.__setWriteHandler(() => { throw new Error("kv unavailable"); });
-      expect((await sendPost(buildSelectorSnapshotOutput(), makeEnv({ SELECTOR_SNAPSHOTS: kv }))).status).toBe(503);
+      expect((await sendPost(undefined, makeEnv({ SELECTOR_SNAPSHOTS: kv }))).status).toBe(503);
     });
 
-    it("returns 405 when POST is sent with a sid segment", async () => {
-      const response = await onRequest(snapshotContext(new Request(`https://pharos.watch/selector-snapshot/${SAMPLE_SID}`, {
-        method: "POST", body: JSON.stringify(buildSelectorSnapshotOutput()), headers: POST_HEADERS,
-      })));
-      expect(response.status).toBe(405);
-      expect(response.headers.get("Allow")).toBe("GET");
+    it("rejects a non-JSON content type before reading the body", async () => {
+      expect((await sendPost(undefined, makeEnv(), { ...POST_HEADERS, "Content-Type": "text/plain" })).status).toBe(415);
+      expect(recomputeVerifiedSelectorSnapshotMock).not.toHaveBeenCalled();
+    });
+
+    // social-scorecard.test.ts owns the shared gate's mode and token matrix.
+    it("requires a signed browser session before quota or recomputation", async () => {
+      const key = "selector-session-test-key";
+      const env = makeEnv({ SITE_SESSION_ENFORCEMENT: undefined, SITE_SESSION_SIGNING_KEY: key });
+      const denied = await sendPost(undefined, env);
+      expect(denied.status).toBe(401);
+      expect(denied.headers.get(SITE_SESSION_HINT_HEADER)).toBe("required");
+      expect(recomputeVerifiedSelectorSnapshotMock).not.toHaveBeenCalled();
+      const token = await mintSiteSessionToken({ key, kind: "browser", nowSec: Math.floor(Date.now() / 1000) });
+      expect((await sendPost(undefined, env, { ...POST_HEADERS, Cookie: `${SITE_SESSION_COOKIE_NAME}=${token}` })).status).toBe(200);
     });
   });
 
   describe("GET storage", () => {
     it("returns the normalized stored payload", async () => {
       const env = makeEnv();
-      const { sid } = (await (await sendPost(buildSelectorSnapshotOutput(), env)).json()) as { sid: string };
+      const sid = await createSid(env);
       const get = await sendGet(sid, env);
       expect(get.status).toBe(200);
       expect(get.headers.get("Cache-Control")).toBe("private, no-store");
@@ -425,7 +405,7 @@ describe("selector-snapshot Pages Function", () => {
       const env = makeEnv();
       const legacy = { ...buildSelectorSnapshotOutput(), debug: { allSurvivors: [buildSnapshotRecommendation()] } };
       const sid = computeSelectorSnapshotSid(legacy);
-      (env.SELECTOR_SNAPSHOTS as TestKVNamespace).__getStore().set(`s:${sid}`, JSON.stringify(legacy));
+      kvOf(env).__getStore().set(`s:${sid}`, JSON.stringify(legacy));
       const get = await sendGet(sid, env);
       expect(get.status).toBe(200);
       expect(((await get.json()) as Record<string, unknown>).debug).toBeUndefined();
@@ -435,7 +415,7 @@ describe("selector-snapshot Pages Function", () => {
       const env = makeEnv();
       const legacyShape = buildProseSnapshot("Legacy prose.");
       const sid = computeSelectorSnapshotSid(legacyShape);
-      (env.SELECTOR_SNAPSHOTS as TestKVNamespace).__getStore().set(`s:${sid}`, JSON.stringify(legacyShape));
+      kvOf(env).__getStore().set(`s:${sid}`, JSON.stringify(legacyShape));
       const get = await sendGet(sid, env);
       expect(get.status).toBe(200);
       const body = (await get.json()) as { recommended: Record<string, unknown>[]; lowerRanked: Record<string, unknown>[] };
@@ -447,7 +427,7 @@ describe("selector-snapshot Pages Function", () => {
 
     it("replays a recognized legacy sid with explicit unverified provenance", async () => {
       const env = makeEnv();
-      const kv = env.SELECTOR_SNAPSHOTS as TestKVNamespace;
+      const kv = kvOf(env);
       const output = buildSelectorSnapshotOutput({
         engineVersion: "selector-v1.9",
         methodologyVersions: { ...(buildSelectorSnapshotOutput().methodologyVersions as Record<string, unknown>), exclusionFilters: "selector-v1.9" },
@@ -470,7 +450,7 @@ describe("selector-snapshot Pages Function", () => {
       const env = makeEnv();
       const forged = buildVerifiedSnapshot();
       const sid = computeSelectorSnapshotSid(forged);
-      (env.SELECTOR_SNAPSHOTS as TestKVNamespace).__getStore().set(`s:${sid}`, JSON.stringify(forged));
+      kvOf(env).__getStore().set(`s:${sid}`, JSON.stringify(forged));
       const response = await sendGet(sid, env);
       expect(response.status).toBe(200);
       await expect(response.json()).resolves.toMatchObject({ provenance: "client-unverified", snapshotSchemaVersion: 2 });
@@ -480,8 +460,8 @@ describe("selector-snapshot Pages Function", () => {
   describe("retention", () => {
     it("writes with the unread TTL and extends to full retention on first read only", async () => {
       const env = makeEnv();
-      const kv = env.SELECTOR_SNAPSHOTS as TestKVNamespace;
-      const { sid } = (await (await sendPost(buildSelectorSnapshotOutput(), env)).json()) as { sid: string };
+      const kv = kvOf(env);
+      const sid = await createSid(env);
       expect(kv.__getPutCalls()).toHaveLength(1);
       expect(kv.__getPutCalls()[0]).toMatchObject({ key: `s:${sid}`, options: { expirationTtl: SELECTOR_SNAPSHOT_UNREAD_TTL_SECONDS } });
 
@@ -498,8 +478,8 @@ describe("selector-snapshot Pages Function", () => {
 
     it("still serves the validated snapshot when the retention extension fails", async () => {
       const env = makeEnv();
-      const kv = env.SELECTOR_SNAPSHOTS as TestKVNamespace;
-      const { sid } = (await (await sendPost(buildSelectorSnapshotOutput(), env)).json()) as { sid: string };
+      const kv = kvOf(env);
+      const sid = await createSid(env);
       kv.__setWriteHandler(() => { throw new Error("extension unavailable"); });
       const get = await sendGet(sid, env);
       expect(get.status).toBe(200);
@@ -515,8 +495,7 @@ describe("selector-snapshot Pages Function", () => {
       const start = new Date("2026-06-20T12:00:00Z").getTime();
       vi.setSystemTime(start);
       const env = makeEnv();
-      const output = buildSelectorSnapshotOutput();
-      const sendIp = (ip: string) => sendPost(output, env, postHeadersWithIp(ip));
+      const sendIp = (ip: string) => sendPost(undefined, env, postHeadersWithIp(ip));
 
       for (let i = 0; i < 10; i++) expect((await sendIp("203.0.113.77")).status).toBe(200);
       const throttled = await sendIp("203.0.113.77");
@@ -537,19 +516,19 @@ describe("selector-snapshot Pages Function", () => {
     const ip = "203.0.113.90";
     const hash = ipHash(ip, env.SELECTOR_SNAPSHOT_IP_HASH_SECRET!);
     db.__seedQuota("2026-06-19", hash, 98);
-    const send = () => sendPost(buildSelectorSnapshotOutput(), env, postHeadersWithIp(ip));
-    vi.setSystemTime(new Date("2026-06-19T23:56:00Z"));
+    const send = () => sendPost(undefined, env, postHeadersWithIp(ip));
+    vi.setSystemTime("2026-06-19T23:56:00Z");
     expect((await send()).status).toBe(200);
     expect(db.__getQuotaRows().get(`2026-06-19:${hash}`)).toBe(99);
-    vi.setSystemTime(new Date("2026-06-19T23:57:00Z"));
+    vi.setSystemTime("2026-06-19T23:57:00Z");
     expect((await send()).status).toBe(200);
     expect(db.__getQuotaRows().get(`2026-06-19:${hash}`)).toBe(100);
-    vi.setSystemTime(new Date("2026-06-19T23:58:00Z"));
+    vi.setSystemTime("2026-06-19T23:58:00Z");
     const throttled = await send();
     expect(throttled.status).toBe(429);
     expect(throttled.headers.get("Retry-After")).toBe("86400");
     expect(db.__getQuotaRows().get(`2026-06-19:${hash}`)).toBe(100);
-    vi.setSystemTime(new Date("2026-06-20T00:00:00Z"));
+    vi.setSystemTime("2026-06-20T00:00:00Z");
     expect((await send()).status).toBe(200);
     expect(db.__getQuotaRows()).toEqual(new Map([
       [`2026-06-19:${hash}`, 100], [`2026-06-19:global`, 2], [`2026-06-20:${hash}`, 1], [`2026-06-20:global`, 1],
@@ -557,27 +536,25 @@ describe("selector-snapshot Pages Function", () => {
   });
 
   it("rejects an over-quota POST before any canonical recomputation", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-06-22T12:00:00Z"));
+    vi.useFakeTimers({ now: Date.parse("2026-06-22T12:00:00Z") });
     const db = makeD1();
     const env = makeEnv({ DB: db });
     const ip = "203.0.113.95";
     const hash = ipHash(ip, env.SELECTOR_SNAPSHOT_IP_HASH_SECRET!);
     db.__seedQuota("2026-06-22", hash, 100);
-    const response = await sendPost(buildSelectorSnapshotOutput(), env, postHeadersWithIp(ip));
+    const response = await sendPost(undefined, env, postHeadersWithIp(ip));
     expect(response.status).toBe(429);
     expect(response.headers.get("Retry-After")).toBe("86400");
     expect(recomputeVerifiedSelectorSnapshotMock).not.toHaveBeenCalled();
-    expect((env.SELECTOR_SNAPSHOTS as TestKVNamespace).__getPutCalls()).toEqual([]);
+    expect(kvOf(env).__getPutCalls()).toEqual([]);
     expect(db.__getQuotaRows().get(`2026-06-22:${hash}`)).toBe(100);
   });
 
   it("returns 429 before recomputation when the global daily cap is spent", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-06-24T12:00:00Z"));
+    vi.useFakeTimers({ now: Date.parse("2026-06-24T12:00:00Z") });
     const db = makeD1();
     db.__seedQuota("2026-06-24", "global", 2_000);
-    const response = await sendPost(buildSelectorSnapshotOutput(), makeEnv({ DB: db }), postHeadersWithIp("203.0.113.98"));
+    const response = await sendPost(undefined, makeEnv({ DB: db }), postHeadersWithIp("203.0.113.98"));
     expect(response.status).toBe(429);
     expect(response.headers.get("Retry-After")).toBe("86400");
     expect(recomputeVerifiedSelectorSnapshotMock).not.toHaveBeenCalled();
@@ -585,15 +562,14 @@ describe("selector-snapshot Pages Function", () => {
   });
 
   it("uses deterministic, IP-separated and configured-pepper HMAC quota identities", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-06-21T00:00:00Z"));
+    vi.useFakeTimers({ now: Date.parse("2026-06-21T00:00:00Z") });
     const db = makeD1();
     const p1 = "pepper-one-which-is-long-enough-for-tests";
     const p2 = "pepper-two-which-is-long-enough-for-tests";
     const ip1 = "203.0.113.201";
     const ip2 = "203.0.113.202";
     for (const [ip, pepper] of [[ip1, p1], [ip2, p1], [ip1, p2], [ip1, p1]]) {
-      expect((await sendPost(buildSelectorSnapshotOutput(), makeEnv({ DB: db, SELECTOR_SNAPSHOT_IP_HASH_SECRET: pepper }), postHeadersWithIp(ip))).status).toBe(200);
+      expect((await sendPost(undefined, makeEnv({ DB: db, SELECTOR_SNAPSHOT_IP_HASH_SECRET: pepper }), postHeadersWithIp(ip))).status).toBe(200);
     }
     expect(db.__getQuotaRows()).toEqual(new Map([
       ["2026-06-21:global", 4],
@@ -611,12 +587,11 @@ describe("selector-snapshot Pages Function", () => {
   });
 
   it("groups IPv6 callers by /64 for the per-IP daily bucket", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-06-25T12:00:00Z"));
+    vi.useFakeTimers({ now: Date.parse("2026-06-25T12:00:00Z") });
     const db = makeD1();
     const env = makeEnv({ DB: db });
     db.__seedQuota("2026-06-25", ipHash("2001:db8:1:2::/64", env.SELECTOR_SNAPSHOT_IP_HASH_SECRET!), 100);
-    const send = (ip: string) => sendPost(buildSelectorSnapshotOutput(), env, postHeadersWithIp(ip));
+    const send = (ip: string) => sendPost(undefined, env, postHeadersWithIp(ip));
     expect((await send("2001:db8:1:2:aaaa::1")).status).toBe(429);
     expect((await send("2001:db8:1:3::1")).status).toBe(200);
   });
@@ -640,8 +615,8 @@ describe("selector-snapshot Pages Function", () => {
       ["tampered score", (raw: string) => { const s = JSON.parse(raw); s.recommended[0].score = 100; return JSON.stringify(s); }],
     ])("returns 502 on %s", async (_label, mutate) => {
       const env = makeEnv();
-      const { sid } = (await (await sendPost(buildSelectorSnapshotOutput(), env)).json()) as { sid: string };
-      const kv = env.SELECTOR_SNAPSHOTS as TestKVNamespace;
+      const sid = await createSid(env);
+      const kv = kvOf(env);
       kv.__getStore().set(`s:${sid}`, mutate(kv.__getStore().get(`s:${sid}`) ?? "{}"));
       expect((await sendGet(sid, env)).status).toBe(502);
     });
@@ -653,21 +628,29 @@ describe("selector-snapshot Pages Function", () => {
     });
 
     it.each([
-      { label: "POST", request: () => postRequest(buildSelectorSnapshotOutput()) },
-      { label: "GET", request: () => getRequest(SAMPLE_SID) },
-    ])("returns 500 when the KV binding is missing on $label", async ({ request }) => {
-      expect((await onRequest(snapshotContext(request(), makeEnv({ SELECTOR_SNAPSHOTS: undefined })))).status).toBe(500);
+      { label: "POST", run: (env: Env) => sendPost(undefined, env) },
+      { label: "GET", run: (env: Env) => sendGet(SAMPLE_SID, env) },
+    ])("returns 500 when the KV binding is missing on $label", async ({ run }) => {
+      expect((await run(makeEnv({ SELECTOR_SNAPSHOTS: undefined }))).status).toBe(500);
     });
   });
 
   describe("unsupported methods", () => {
     it.each([
-      { method: "PUT", url: "https://pharos.watch/selector-snapshot" },
-      { method: "DELETE", url: `https://pharos.watch/selector-snapshot/${SAMPLE_SID}` },
-    ])("returns 405 with Allow on $method", async ({ method, url }) => {
-      const response = await onRequest(snapshotContext(new Request(url, { method, headers: { Origin: "https://pharos.watch" } })));
+      ["POST", ""],
+      ["POST", `/${SAMPLE_SID}`],
+      ["DELETE", `/${SAMPLE_SID}`],
+    ])("returns 405 with Allow on %s %s", async (method, path) => {
+      const response = await send(method, path);
       expect(response.status).toBe(405);
-      expect(response.headers.get("Allow")).toBe("GET, POST");
+      expect(response.headers.get("Allow")).toBe("GET");
+    });
+
+    it("exposes creation only as POST", async () => {
+      const response = await createWith({ headers: { Origin: "https://pharos.watch" } });
+      expect(response.status).toBe(405);
+      expect(response.headers.get("Allow")).toBe("POST");
+      expect(response.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
     });
   });
 });
