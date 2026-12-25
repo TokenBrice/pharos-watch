@@ -56,7 +56,7 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 
 ## Checks Owned By The Verifier
 
-- `npx vitest run shared/lib/__tests__/onchain-supply-probe.test.ts shared/lib/__tests__/nav-supply-rosters.test.ts`, plus the suites named under `Checks to consider` by `npm run agent:route -- --file shared/lib/onchain-supply-probe.ts --file shared/lib/supply-perimeter-changes.ts`.
+- `npx vitest run shared/lib/__tests__/onchain-supply-probe.test.ts worker/src/cron/__tests__/supply-rule-consumers.test.ts`, plus the suites named under `Checks to consider` by `npm run agent:route -- --file shared/lib/onchain-supply-probe.ts --file shared/lib/supply-perimeter-changes.ts`.
 - `npm run check:stablecoin-data`, `npm run typecheck`, `npm run typecheck:worker`, `npm run check:doc-sync`.
 - After an authorized deploy, the first production sync: the asset's `supplySource`, observation clock and chain rows in `/api/stablecoins`. A green deploy is not that observation.
 

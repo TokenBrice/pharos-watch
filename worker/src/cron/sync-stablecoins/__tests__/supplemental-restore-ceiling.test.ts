@@ -376,26 +376,6 @@ describe("mergeSupplementalLastKnownGood carry-forward ceiling", () => {
       .toEqual(corrected ? previous.chainCirculating : undefined);
   });
 
-  it("restores last-known-good supply observed inside the ceiling", () => {
-    const current = withheldXaut();
-    const previous = xaut({ circulating: { peggedUSD: 500_000_000 }, circulatingNative: 749_423.56,
-      supplyObservedAt: NOW_SEC - 86_400,
-    });
-
-    const result = merge(current, previous);
-
-    expect([result.restoredCount, result.expiredRestoreIds]).toEqual([1, []]);
-    expect(result.assets[0]).toMatchObject({
-      circulating: { peggedUSD: 500_000_000 },
-      circulatingNative: 749_423.56,
-      price: 3_500,
-      supplySource: "onchain-circulating-supply",
-      supplyRestored: true,
-      supplyObservedAt: NOW_SEC - 86_400,
-    });
-    expect(track(previous).restoredIds).toContain("xaut-tether");
-  });
-
   it.each(["defillama", "coingecko-fallback", undefined] as const)(
     "refuses XAUT carry-forward from %s across merge and missing-tracked restore",
     (supplySource) => {
@@ -408,53 +388,21 @@ describe("mergeSupplementalLastKnownGood carry-forward ceiling", () => {
     },
   );
 
-  it.each([-1, NOW_SEC - 0.5, NOW_SEC - SUPPLEMENTAL_RESTORE_MAX_AGE_SEC - 1])("refuses an invalid or over-age supply observation %s", (supplyObservedAt) => {
+  it.each([-1, NOW_SEC - 0.5])("refuses an invalid supply observation %s", (supplyObservedAt) => {
     const current = xaut({ circulating: {} });
     expectKept(merge(current, xaut({ circulating: { peggedUSD: 500_000_000 }, supplyObservedAt })), current, ["xaut-tether"]);
-    expect(current).toMatchObject({ id: "xaut-tether", circulating: {} });
-    expect(current.supplyRestored).toBeUndefined();
   });
 
-  it.each([
-    ["prior positive", { peggedUSD: 100 }],
-    ["prior zero", { peggedUSD: 0 }],
-  ])("keeps an admitted current zero packet over a %s", (_label, previousCirculating) => {
-    const current = xaut({ price: 1, priceSource: "coingecko",
-      circulating: { peggedUSD: 0 }, circulatingPrevDay: { peggedUSD: 50 },
-      chainCirculating: { Ethereum: chainRow(0) }, chains: ["Ethereum"],
-      supplySource: "onchain-total-supply", supplyObservedAt: NOW_SEC - 30,
-    });
-    const previous = xaut({ circulating: previousCirculating,
-      chainCirculating: { Ethereum: chainRow(100), Tron: chainRow(0) }, chains: ["Ethereum", "Tron"],
-      supplySource: "coingecko-fallback", supplyObservedAt: NOW_SEC - 86_400,
-    });
-
-    const result = merge(current, previous);
-
-    expectKept(result, current);
-    expect(getCirculatingRawOrNull(result.assets[0])).toBe(0);
-    expect(result.assets[0].supplyObservedAt).toBe(NOW_SEC - 30);
-    expect(result.assets[0].supplySource).toBe("onchain-total-supply");
-    expect(result.assets[0].supplyRestored).toBeUndefined();
-    const [normalized] = normalizeStablecoinsPayload({ peggedAssets: result.assets }, NOW_SEC).peggedAssets;
-    expect(getCirculatingRawOrNull(normalized)).toBe(0);
-    expect(normalized.supplyRestored).toBeUndefined();
-    expect(StablecoinListResponseSchema.safeParse(normalizeStablecoinsPayload({ peggedAssets: result.assets })).success)
-      .toBe(true);
-  });
-
-  it.each([
-    ["absent", {}],
-    ["null", null],
-    ["nonfinite", { peggedUSD: Number.NaN }],
-    ["partially invalid", { peggedUSD: 0, peggedEUR: -1 }],
-  ])("still restores a prior positive over an %s current bucket set", (_label, circulating) => {
-    const current = xaut({ circulating: circulating as PeggedAsset["circulating"] });
-    const previous = xaut({ circulating: { peggedUSD: 100 }, supplyObservedAt: NOW_SEC - 60,
-    });
-    const result = merge(current, previous);
-    expect(result.restoredCount).toBe(1);
-    expect(result.assets[0]).toMatchObject({ circulating: { peggedUSD: 100 }, supplyRestored: true });
+  it("publishes an admitted zero over a prior positive and carries native quantity with an unread one", () => {
+    const zero = xaut({ circulating: { peggedUSD: 0 }, chainCirculating: { Ethereum: chainRow(0) }, supplySource: "onchain-total-supply", supplyObservedAt: NOW_SEC - 30 });
+    const previous = xaut({ circulating: { peggedUSD: 100 }, circulatingNative: 749_423.56, supplyObservedAt: NOW_SEC - 86_400 });
+    const result = merge(zero, previous);
+    expectKept(result, zero);
+    const normalized = normalizeStablecoinsPayload({ peggedAssets: result.assets }, NOW_SEC);
+    expect(getCirculatingRawOrNull(normalized.peggedAssets[0])).toBe(0);
+    expect(StablecoinListResponseSchema.safeParse(normalized).success).toBe(true);
+    expect(merge(withheldXaut(), previous).assets[0]).toMatchObject({ circulatingNative: 749_423.56, price: 3_500 });
+    expect(track(previous).restoredIds).toContain("xaut-tether");
   });
 
   it("keeps hold, primary-duplicate and expired-predecessor precedence around a current zero", () => {

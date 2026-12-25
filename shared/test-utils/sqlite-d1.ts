@@ -23,8 +23,7 @@ export function createSqliteD1(
     return pending;
   };
   const batchExecutors = new WeakMap<D1PreparedStatement, () => unknown>();
-  // Hot suites repeat tens of thousands of statements; StatementSync objects
-  // are stateless between calls, so caching them avoids repeated parsing.
+  // StatementSync is stateless between calls; caching saves hot suites the re-parse.
   const preparedStatements = new Map<string, StatementSync>();
   const prepareCached = (sql: string): StatementSync => {
     const cached = preparedStatements.get(sql);
@@ -84,7 +83,7 @@ export function createSqliteD1(
     return statement;
   };
   return {
-    // D1 platform limits. Raw `sqlite` and exec() stay free for seeds and migrations.
+    // D1 platform limits. Raw `sqlite` and exec() stay free for seeds.
     prepare: (sql: string) => {
       if (Buffer.byteLength(sql) > D1_MAX_SQL_BYTES) throw new Error("D1_ERROR: statement too long");
       for (const [, index] of sql.matchAll(/\?(\d{3,})/g)) {
