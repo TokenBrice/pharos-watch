@@ -200,8 +200,8 @@ const REVIEWED_FRAX_FERRY_FALLBACK_RPCS: Readonly<Record<string, { rpcUrl: strin
 // state (5,603.41599996 FRAX, verified on-chain 2026-11-20 and 2026-11-23),
 // an own-liability row earning zero Backing credit. Reviewed ADR-29 exception:
 // used only if live zkEVM RPCs are unavailable AND the issuer payload confirms
-// asOfBlock.polygon_zkevm === 33391890. A live read that contradicts this
-// terminal balance fails closed.
+// asOfBlock.polygon_zkevm === 33391890. A live read or issuer row that
+// contradicts this terminal balance fails closed.
 const HALTED_POLYGON_ZKEVM_FERRY_PIN = {
   chain: "polygon-zkevm",
   holder: "0xeabd7625056bbd2c260f90d0b08759c69d971a5b",
@@ -876,9 +876,14 @@ export function adaptFraxBalanceSheet(
     }
     for (const [row, symbol] of ferryRows) {
       if (admittedRecoveredRows.has(row)) continue;
+      const terminalPin = HALTED_POLYGON_ZKEVM_FERRY_PINS.find((pin) =>
+        row.chain?.replaceAll("_", "-") === pin.chain && canonicalEvmAddress(row.address) === pin.holder);
       if (!hasReconciledFraxQuantity(row, payload.tokenPriceUsd?.[symbol])) {
         warnings.push(reserveFatalWarning("asset-coverage-incomplete",
           `Frax balance-sheet ${symbol} Ferry quantity and USD value are unavailable or inconsistent on ${row.chain ?? "unknown chain"}`));
+      } else if (terminalPin && row.tokenQuantityE18 !== String(terminalPin.rawBalance)) {
+        warnings.push(reserveFatalWarning("asset-coverage-incomplete",
+          `Frax balance-sheet ${symbol} Ferry quantity ${row.tokenQuantity} on ${row.chain} contradicts the terminal balance ${terminalPin.quantity} of the halted chain`));
       }
     }
   }

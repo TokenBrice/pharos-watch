@@ -18,7 +18,7 @@ import {
   runAdapter,
   runAdapterWithFakeTimers,
 } from "./reserve-adapter.test-support";
-import { BALANCE_SHEET_ENDPOINT, BALANCE_SHEET_SAMPLE, FERRY_ROWS } from "./fixtures/numeric-corpus-fixtures";
+import { BALANCE_SHEET_ENDPOINT, BALANCE_SHEET_SAMPLE, ferryRows } from "./fixtures/numeric-corpus-fixtures";
 
 function usdAssetRow(tokenSymbol: string, totalValueUsd: number) {
   return { tokenSymbol, totalValueUsd, category: "asset:owned:usd" };
@@ -38,37 +38,27 @@ describe("adaptFraxBalanceSheet", () => {
     ["ethereum", "address"], ["polygon_zkevm", "tokenAddress"], ["ethereum", "duplicate"],
     ["ethereum", "unvalued"], ["polygon_zkevm", "unvalued"],
     ["ethereum", "unmeasured"], ["polygon_zkevm", "zero-quantity"],
-    ["polygon_zkevm", "misvalued"], ["polygon_zkevm", "missing-price"], [null, "zero"], [null, "priced"],
-    ["sFRAX", "missing"], ["sFRAX", "duplicate"], ["sFRAX", "zero-quantity"], ["sFRAX", "misvalued"],
+    ["polygon_zkevm", "misvalued"], ["polygon_zkevm", "missing-price"], ["polygon_zkevm", "zeroed"], [null, "intact"],
+    ["sFRAX", "missing"], ["sFRAX", "duplicate"], ["sFRAX", "zero-quantity"], ["sFRAX", "misvalued"], ["sFRAX", "zeroed"],
   ])("checks the Ferry census on %s (%s)", (failed, fault) => {
-    const prices: Record<string, number> = { FRAX: 0.98983889, sFRAX: 1.153740693919875 };
-    const priced = fault === "misvalued" || fault === "missing-price" || fault === "priced";
-    const ferryRows = FERRY_ROWS.flatMap<NonNullable<FraxBalanceSheetResponse["assets"]>[number]>(row => {
-      const hit = failed === row.chain || failed === row.tokenSymbol;
-      if (row.chain === "polygon_zkevm" && priced) {
-        return [{ ...row, tokenQuantity: 5603.41599996, tokenQuantityE18: "5603415999960000000000",
-          totalValueUsd: hit && fault === "misvalued" ? 1 : 5603.41599996 * prices[row.tokenSymbol]! }];
-      }
-      if (!hit) return [row];
+    const rows = ferryRows(0.98983889).flatMap<NonNullable<FraxBalanceSheetResponse["assets"]>[number]>(row => {
+      if (row.category === "asset:contra") return [];
+      if (fault === "missing-price" || (failed !== row.chain && failed !== row.tokenSymbol)) return [row];
       if (fault === "missing") return [];
       if (fault === "duplicate") return [row, row];
-      if (fault === "unvalued") return [{ ...row, tokenQuantity: 5603.41599996 }];
+      if (fault === "unvalued") return [{ ...row, tokenQuantity: 5603.41599996, totalValueUsd: 0 }];
       if (fault === "unmeasured") return [{ ...row, tokenQuantity: undefined }];
-      if (fault === "zero-quantity") return [{ ...row, totalValueUsd: 1 }];
+      if (fault === "misvalued") return [{ ...row, totalValueUsd: 1 }];
+      if (fault.startsWith("zero")) return [{ ...row, tokenQuantity: 0, tokenQuantityE18: "0", totalValueUsd: fault === "zeroed" ? 0 : 1 }];
       return [{ ...row, [fault]: "0x0000000000000000000000000000000000000001" }];
     });
-    const result = adaptFraxBalanceSheet({
-      tokenPriceUsd: priced && fault !== "missing-price" ? prices : undefined,
-      totalAssets: ferryRows.reduce((sum, row) => sum + row.totalValueUsd, 100), assets: [
-        usdAssetRow("USDC", 100), ...ferryRows,
-      ],
+    const { warnings } = adaptFraxBalanceSheet({
+      tokenPriceUsd: fault === "missing-price" ? undefined : { FRAX: 0.98983889, sFRAX: 1 },
+      totalAssets: rows.reduce((sum, row) => sum + row.totalValueUsd, 100), assets: [usdAssetRow("USDC", 100), ...rows],
     }, "frax-frax");
-    if (failed) {
-      expect(result.warnings ?? []).toContainEqual(coverageWarning(failed));
-    } else {
-      expect(result.warnings?.some((warning) => warning.effect === "fatal")).toBeFalsy();
-      if (fault === "zero") expect(result.slices.map(row => row.pct)).toEqual([100]);
-    }
+    if (failed) expect(warnings ?? []).toContainEqual(coverageWarning(failed));
+    // Without a price, only the zkEVM rows fail: a zero row needs none.
+    if (!failed || fault === "missing-price") expect(warnings?.filter((warning) => warning.effect === "fatal")).toHaveLength(failed ? 2 : 0);
   });
 
   it.each(["intact", "misvalued", "missing", "false-zero", "true-zero"])("checks the Arbitrum Ferry row (%s)", (fault) => {
@@ -82,9 +72,9 @@ describe("adaptFraxBalanceSheet", () => {
       totalValueUsd: zero ? 0 : fault === "misvalued" ? 1 : 401208.1385442403,
     };
     const result = adaptFraxBalanceSheet({
-      totalAssets: 262_006_930.872, tokenPriceUsd: { FRAX: 0.98991932 }, assets: [
+      totalAssets: 262_006_930.872, tokenPriceUsd: { FRAX: 0.98991932, sFRAX: 1 }, assets: [
         { tokenSymbol: "USDC", category: "asset:owned:usd", totalValueUsd: 262_006_930.872 - (zero ? 0 : 401208.1385442403) },
-        ...FERRY_ROWS.filter(asset => asset.chain !== "arbitrum"),
+        ...ferryRows(0.98991932).filter(asset => asset.chain !== "arbitrum"),
         ...(fault === "missing" ? [] : [row]),
       ],
     }, "frax-frax", TRACKED_META_BY_ID.get("frax-frax")!.contracts);
@@ -108,8 +98,8 @@ describe("adaptFraxBalanceSheet", () => {
 
   it.each([false, true])("reconciles the Legacy FRAX leg of LP #548162 (false zero: %s)", (falseZero) => {
     const result = adaptFraxBalanceSheet({
-      totalAssets: 1_000_000, tokenPriceUsd: { FRAX: 0.98991932 }, assets: [
-        ...FERRY_ROWS,
+      totalAssets: 1_000_000, tokenPriceUsd: { FRAX: 0.98991932, sFRAX: 1 }, assets: [
+        ...ferryRows(0.98991932),
         usdAssetRow("USDC", 10_080.68),
         { chain: "ethereum", address: "0xb1748c79709f4ba2dd82834b8c82d4a505003f27",
           tokenAddress: "0x853d955acef822db058eb8505911ed77f175b99e", tokenSymbol: "FRAX",
@@ -128,7 +118,7 @@ describe("adaptFraxBalanceSheet", () => {
     const own = meta.reserves!.filter((_, index) => ownIndexes.has(index));
     const { slices } = adaptFraxBalanceSheet({
       totalAssets: 100, tokenPriceUsd: { FRAX: 1, sFRAX: 1, LFRAX: 1 }, assets: [
-        ...FERRY_ROWS,
+        ...ferryRows(),
         ...own.map(row => {
           const [, chain, tokenAddress] = row.sourceKey!.split(":");
           return { chain, tokenAddress, tokenSymbol: "FRAX", category: "asset:owned:frax",
@@ -178,7 +168,7 @@ describe("adaptFraxBalanceSheet", () => {
       { chain: "ethereum", tokenAddress: "0x5ca135cb8527d76e932f34b5145575f9d8cbe08e", tokenSymbol: "FPI", totalValueUsd: 10 },
       { chain: "fraxtal", tokenAddress: "0xfc00000000000000000000000000000000000003", tokenSymbol: "FPI", totalValueUsd: 10 },
     ].map((row) => ({ ...row, category: "asset:owned:frax" }));
-    const ok = adaptFraxBalanceSheet({ totalAssets: 100, assets: [...FERRY_ROWS, ...validRows] }, "frax-frax", fraxContracts);
+    const ok = adaptFraxBalanceSheet({ totalAssets: 100, tokenPriceUsd: { FRAX: 1, sFRAX: 1 }, assets: [...ferryRows(), ...validRows] }, "frax-frax", fraxContracts);
     expect(ok.warnings).toBeUndefined();
     expect(ok.slices).toEqual(expect.arrayContaining([
       expect.objectContaining({ sourceKey: "frax-balance-sheet:frxusd", coinId: "frxusd-frax", pct: expect.closeTo(55, 10) }),
@@ -200,9 +190,9 @@ describe("adaptFraxBalanceSheet", () => {
       { chain: "ethereum", tokenAddress: "0x0000000000000000000000000000000000000000", tokenSymbol: "FPI" },
     ]) {
       const res = adaptFraxBalanceSheet({
-        totalAssets: 100,
+        totalAssets: 100, tokenPriceUsd: { FRAX: 1, sFRAX: 1 },
         assets: [
-          ...FERRY_ROWS,
+          ...ferryRows(),
           usdAssetRow("USDC", 90),
           { ...bad, totalValueUsd: 10, category: "asset:owned:frax" },
         ],
@@ -214,7 +204,7 @@ describe("adaptFraxBalanceSheet", () => {
     const injectedEmpty = adaptFraxBalanceSheet({
       totalAssets: 100,
       assets: [
-        ...FERRY_ROWS,
+        ...ferryRows(),
         usdAssetRow("USDC", 90),
         { chain: "fraxtal", tokenAddress: "0xfc00000000000000000000000000000000000001", tokenSymbol: "FRAX", totalValueUsd: 10, category: "asset:owned:frax" },
       ],
@@ -247,8 +237,8 @@ describe("adaptFraxBalanceSheet", () => {
     ["unrelated address", { tokenAddress: "0x9d39a5de30e57443bff2a8307a4256c8797a3497" }],
   ] as const)(
     "withholds the retained Convex FRAX/USDe leg with %s", (_name, fault) => {
-      const result = adaptFraxBalanceSheet({ totalAssets: 261_892_727.7221, tokenPriceUsd: { FRAX: 0.98977746 }, assets: [
-        ...FERRY_ROWS,
+      const result = adaptFraxBalanceSheet({ totalAssets: 261_892_727.7221, tokenPriceUsd: { FRAX: 0.98977746, sFRAX: 1 }, assets: [
+        ...ferryRows(0.98977746),
         usdAssetRow("USDC", 235_439_287.51179385),
         { chain: "ethereum", address: "0xb1748c79709f4ba2dd82834b8c82d4a505003f27",
           tokenAddress: "0x853d955acef822db058eb8505911ed77f175b99e", tokenSymbol: "FRAX",
@@ -300,9 +290,9 @@ describe("adaptFraxBalanceSheet", () => {
   it("keeps subject reserves visible without emitting a self dependency", () => {
     const result = adaptFraxBalanceSheet(
       {
-        totalAssets: 100, tokenPriceUsd: { FRAX: 1 },
+        totalAssets: 100, tokenPriceUsd: { FRAX: 1, sFRAX: 1 },
         assets: [
-          ...FERRY_ROWS,
+          ...ferryRows(),
           { chain: "ethereum", tokenAddress: "0x853d955acef822db058eb8505911ed77f175b99e",
             tokenSymbol: "FRAX", tokenQuantity: 40, tokenQuantityE18: "40000000000000000000",
             totalValueUsd: 40, category: "asset:owned:usd" },
@@ -453,7 +443,7 @@ describe("frax balance-sheet fetch boundary", () => {
     const legacy = { chain: "ethereum", tokenAddress: "0x853d955acef822db058eb8505911ed77f175b99e", tokenSymbol: "FRAX" };
     const { result } = await runFraxBook({ json: { [BALANCE_SHEET_ENDPOINT]: {
         asOfTimestamp: BALANCE_SHEET_SAMPLE.asOfTimestamp,
-        totalAssets: 110, tokenPriceUsd: { FRAX: 1 },
+        totalAssets: 110, tokenPriceUsd: { FRAX: 1, sFRAX: 1 },
         assets: [
           usdAssetRow("USDC", 120),
           { tokenSymbol: "USDC", totalValueUsd: -20, category: "asset:contra" },
@@ -461,7 +451,7 @@ describe("frax balance-sheet fetch boundary", () => {
           { ...legacy, tokenQuantity: -20, tokenQuantityE18: mismatch ? "20000000000000000000" : "-20000000000000000000",
             totalValueUsd: -20, category: "asset:contra" },
           { tokenSymbol: "SDL", totalValueUsd: 0, category: "asset:owned:usd" },
-          ...FERRY_ROWS,
+          ...ferryRows(),
         ],
       } } }, { nowSec: 1_775_307_827 });
     expect(result.metadata).toMatchObject({ totalCollateralUsd: 110, redemption: { capacityUsd: 100 } });
@@ -525,10 +515,10 @@ describe("frax balance-sheet fetch boundary", () => {
       sfraxErrored = false,
     ): FraxBalanceSheetResponse => ({
       ...(asOfBlock ? { asOfBlock } : {}), asOfTimestamp: BALANCE_SHEET_SAMPLE.asOfTimestamp,
-      ...(tokenPriceUsd ? { tokenPriceUsd } : {}), totalAssets,
+      tokenPriceUsd: { sFRAX: 1, ...tokenPriceUsd }, totalAssets,
       assets: [
-        ...FERRY_ROWS.map((row) => [ETH_ZKEVM_FERRY, ZKEVM_FERRY].includes(row.address) || (sfraxErrored && row.tokenSymbol === "sFRAX")
-          ? { ...row, ...READ_ERROR, description: `ERROR: FraxFerry - ${row.tokenSymbol} on ${row.chain}` } : row),
+        ...ferryRows().flatMap((row) => row.address !== ETH_ZKEVM_FERRY && row.tokenAddress !== ZKEVM_FRAX && !(sfraxErrored && row.tokenSymbol === "sFRAX")
+          ? [row] : row.address ? [{ ...row, ...READ_ERROR, description: `ERROR: FraxFerry - ${row.tokenSymbol} on ${row.chain}` }] : []),
         usdAssetRow("USDC", totalAssets - extraAssets.reduce((s, a) => s + a.totalValueUsd, 0)),
         ...extraAssets,
       ],

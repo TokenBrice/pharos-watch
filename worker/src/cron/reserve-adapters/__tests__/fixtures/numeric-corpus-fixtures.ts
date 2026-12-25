@@ -225,7 +225,8 @@ export {
 // ---- Frax balance-sheet capture ----
 export const BALANCE_SHEET_ENDPOINT = "https://api.frax.finance/v2/lfrax/balance-sheet/latest";
 
-export const FERRY_ROWS = [
+// The zkEVM rows carry their terminal balances. A contra row offsets each, so that they add nothing to a test's total.
+export const ferryRows = (fraxPrice = 1) => [
   ["arbitrum", "0x5a9bef8cea603aac78a523fb245c1a9264d50706", "0x17fc002b466eec40dae837fc4be5c67993ddbd6f"],
   ["avalanche", "0x5dff474cea8a1fa929ac9a3ce2550376af11d2a8", "0xd24c2ad096400b6fbcd2ad8b24e7acbc21a1da64"],
   ["boba", "0x5cba95f0c97cf281c37ca7a24d68578ea60d0dd0", "0x7562f525106f5d54e891e005867bf489b5988cd9"],
@@ -249,15 +250,23 @@ export const FERRY_ROWS = [
   ["zksync", "0x31cda619b96c96bd7ed8463418e0f65c1ffc8d0a", "0xb4c1544cb4163f4c2eca1ae9ce999f63892d912a"],
   ["ethereum", "0x602ccfee6b4ba8eb5e35cf26e05fdede379e578e", "0xa663b02cf0a4b149d2ad41910cb81e23e1c41c32", "sFRAX"],
   ["polygon_zkevm", "0xe30521fe7f3beb6ad556887b50739d6c7ca667e6", "0x2c37fb628b35dfdfd515d41b0caae11b542773c3", "sFRAX"],
-].map(([chain, address, tokenAddress, tokenSymbol = "FRAX"]) => ({
-  chain, address, tokenAddress, tokenSymbol, category: "asset:owned:frax", totalValueUsd: 0, tokenQuantity: 0, tokenQuantityE18: "0",
-}));
+].flatMap(([chain, address, tokenAddress, tokenSymbol = "FRAX"]) => {
+  const row = { chain, address, tokenAddress, tokenSymbol, category: "asset:owned:frax", totalValueUsd: 0, tokenQuantity: 0, tokenQuantityE18: "0" };
+  if (chain !== "polygon_zkevm") return [row];
+  const [tokenQuantity, tokenQuantityE18, price] = tokenSymbol === "sFRAX"
+    ? [99_985, "99985000000000000000000", 1] as const : [5_603.41599996, "5603415999960000000000", fraxPrice] as const;
+  const totalValueUsd = tokenQuantity * price;
+  return [
+    { ...row, tokenQuantity, tokenQuantityE18, totalValueUsd },
+    { ...row, address: "", category: "asset:contra", tokenQuantity: -tokenQuantity, tokenQuantityE18: `-${tokenQuantityE18}`, totalValueUsd: -totalValueUsd },
+  ];
+});
 
 export const BALANCE_SHEET_SAMPLE: FraxBalanceSheetResponse = {
     asOfTimestamp: "2026-04-04T13:03:47.000Z",
-    totalAssets: 123_010_191,
+    totalAssets: 123_010_191, tokenPriceUsd: { FRAX: 1, sFRAX: 1 },
     assets: [
-    ...FERRY_ROWS,
+    ...ferryRows(),
     { tokenSymbol: "USDC", totalValueUsd: 415_981.93, category: "asset:owned:usd" },
     { tokenSymbol: "USTB", totalValueUsd: 17_676.98, category: "asset:owned:usd" },
     { tokenSymbol: "WTGXX", totalValueUsd: 51_149_947.74, category: "asset:owned:usd" },
