@@ -22,7 +22,7 @@
     }
   ],
   "collateral": "Segregated Shinsei Trust & Banking trust accounts holding yen cash and Japanese government bonds, with JGBs capped at 50% of reserves under Japan's Type III Electronic Payment Instrument framework",
-  "pegMechanism": "Trust-bank-backed JPY stablecoin issued by SBI Shinsei Trust Bank and distributed by SBI VC Trade in a closed-loop launch with external-wallet withdrawals disabled. The issuer also documents direct redemption by application and identity checks, followed by token transfer and JPY payment to a bank account in the holder's name. The September 30, 2026 terms set a standard two-bank-business-day period after request acceptance, with verification-related extensions; this is not an unconditional same-day payout guarantee.",
+  "pegMechanism": "Trust-bank-backed JPY stablecoin issued by SBI Shinsei Trust Bank and distributed by SBI VC Trade in a closed-loop launch with external-wallet withdrawals disabled. The issuer also documents direct redemption by application and identity checks, followed by token transfer and JPY payment to a bank account in the holder's name. The September 30, 2026 terms set a standard two-bank-business-day period after request acceptance, with verification-related extensions; this is not an unconditional same-day payout commitment.",
   "mechanismArchetype": "fiat-cash",
   "detailProvider": "defillama",
   "proofOfReserves": {
@@ -57,7 +57,7 @@
     },
     {
       "label": "Announcement",
-      "url": "https://startale.com/en/blog/jpysc"
+      "url": "https://startale.com/en/news/jpysc"
     },
     {
       "label": "Twitter",
@@ -85,20 +85,31 @@
     {
       "type": "info",
       "title": "Walled-garden circulation; peg-derived price",
-      "message": "JPYSC circulates only inside verified SBI VC Trade accounts: no external-wallet withdrawals and no public-chain secondary market yet. There are zero trading venues, so the tracked price is peg-derived (¥1.00) rather than market-discovered and cannot reflect market stress; supply and market cap come from the DefiLlama path, as CoinGecko's circulating-supply field is inconsistent with its own market cap. Startale says public-chain circulation is technically ready but awaiting legal and tax clarity."
+      "message": "JPYSC circulates only inside verified SBI VC Trade accounts, with external-wallet withdrawals disabled and no secondary trading venues yet. Aggregator quotes reflect contractual 1:1 JPY par rather than market-discovered pricing. On December 25, 2026, following Cabinet approval of Japan's FY2027 Tax Reform Outline, SBI Group and Startale scheduled public Ethereum deposits and withdrawals at SBI VC Trade for January 6, 2027.",
+      "asOf": "2026-12-25",
+      "sources": [
+        {
+          "label": "Startale and SBI Group: JPYSC public-chain circulation announcement (Dec 25, 2026)",
+          "url": "https://startale.com/ja/news/jpysc-public"
+        },
+        {
+          "label": "SBI VC Trade JPYSC product page",
+          "url": "https://www.sbivc.co.jp/jpysc"
+        }
+      ]
     }
   ],
   "featuredContent": [
     {
       "type": "blog",
-      "url": "https://startale.com/en/blog/jpysc",
+      "url": "https://startale.com/en/news/jpysc",
       "title": "Startale Group and SBI Holdings Introduce JPYSC, the First Trust Bank-Backed JPY Stablecoin",
       "description": "JPYSC is a Type III electronic payment instrument issued by Shinsei Trust & Banking, jointly developed with SBI Holdings, distributed via SBI VC Trade, and built for institutional cross-border and treasury payments.",
       "source": "Startale Group"
     },
     {
       "type": "article",
-      "url": "https://www.theblock.co/post/391386/sbi-holdings-startale-jpysc",
+      "url": "https://www.theblock.co/news/business/2026-02-26-sbi-holdings-startale-jpysc-391386",
       "title": "SBI Holdings unveils trust bank-backed JPY stablecoin with Q2 launch target",
       "description": "SBI Holdings and Startale unveil JPYSC as a trust bank-backed yen stablecoin targeting a Q2 2026 launch, after Japanese authorities approved JPYC in October 2025 as the country's first legally recognized yen-backed stablecoin.",
       "source": "The Block"
@@ -109,6 +120,13 @@
       "title": "SBI and Startale Launch JPYSC, Japan's First Trust-Backed Yen Stablecoin",
       "description": "JPYSC goes live June 24 2026 in a closed-loop phase for SBI VC Trade users; the trust-beneficiary structure exempts it from the ¥1M transfer cap and allows up to 50% JGB reserves.",
       "source": "Crypto Times"
+    },
+    {
+      "type": "blog",
+      "url": "https://startale.com/ja/news/jpysc-public",
+      "title": "SBI Group and Startale Schedule JPYSC Public Ethereum Circulation for January 6, 2027",
+      "description": "Following Cabinet approval of Japan's FY2027 Tax Reform Outline on December 25, 2026, SBI VC Trade scheduled fee-free Ethereum deposits and withdrawals for JPYSC starting January 6, 2027, with a 999,999,999 JPYSC per-withdrawal ceiling and no ¥1M statutory cap.",
+      "source": "Startale Group"
     }
   ],
   "milestones": [
@@ -117,14 +135,14 @@
       "type": "milestone",
       "title": "Startale and SBI unveil Strium L1 for tokenized securities and RWA trading",
       "description": "Strium described as destination for a 'complementary currency stack' of JPYSC and USDSC; likely deployment target for JPYSC.",
-      "sourceUrl": "https://startale.com/en/blog/strium-announcement"
+      "sourceUrl": "https://startale.com/en/news/strium-announcement"
     },
     {
       "date": "2026-02-27",
       "type": "announcement",
       "title": "Startale Group and SBI Holdings unveil JPYSC, first trust bank-backed JPY stablecoin",
       "description": "Brand and logo announced; issuer Shinsei Trust & Banking, distributor SBI VC Trade, technical lead Startale Group; Q2 2026 launch target under Japan's Type III electronic payment instrument framework.",
-      "sourceUrl": "https://startale.com/en/blog/jpysc"
+      "sourceUrl": "https://startale.com/en/news/jpysc"
     },
     {
       "date": "2026-03-26",
@@ -159,7 +177,7 @@
       "type": "partnership",
       "title": "SBI, DigiFT, and Startale partner on JPYSC-powered settlement for tokenized capital markets",
       "description": "Partnership covers JPYSC-powered settlement and on-chain dividend distribution for tokenized capital-markets products.",
-      "sourceUrl": "https://startale.com/en"
+      "sourceUrl": "https://startale.com/en/news/startale-sbi-digift"
     },
     {
       "date": "2026-07-16",
@@ -167,6 +185,27 @@
       "title": "SBI VC Trade opens applications for JPYSC Lending, Japan's first trust-based yen stablecoin lending service",
       "description": "Applications opened July 16 2026 with the lending period starting July 23; a promotional 3% annualized yield applies over a 12-week term, with standard yields projected at 1-3% thereafter. The service runs inside the SBI VC Trade account environment and does not change JPYSC's closed-loop status.",
       "sourceUrl": "https://www.fintechobserver.com/sbi-vc-trade-launches-japans-first-trust-based-yen-stablecoin-lending-service-with-3-promotional-yield/"
+    },
+    {
+      "date": "2026-10-27",
+      "type": "partnership",
+      "title": "SBI Group, Startale, and BlackRock sign MOU on tokenized MMF and JPYSC integration",
+      "description": "SBI Holdings, Startale, BlackRock Financial Management, and BlackRock Japan signed a memorandum of understanding to explore technical, distribution, and regulatory integration between a planned tokenized money market fund and JPYSC.",
+      "sourceUrl": "https://startale.com/en/news/blackrock-startale-sbi"
+    },
+    {
+      "date": "2026-11-13",
+      "type": "partnership",
+      "title": "SBI Holdings and National Bank of Cambodia sign MOU on JPYSC cross-border remittance proof-of-concept",
+      "description": "SBI Holdings and the National Bank of Cambodia signed a memorandum of understanding to explore Japan-Cambodia cross-border remittance testing using JPYSC as an institutional settlement layer.",
+      "sourceUrl": "https://www.sbivc.co.jp/newsview/antclunyhe"
+    },
+    {
+      "date": "2026-12-25",
+      "type": "regulatory",
+      "title": "Japan approves FY2027 Tax Reform Outline; SBI Group and Startale schedule JPYSC public Ethereum circulation for January 6, 2027",
+      "description": "Japan's Cabinet approved the FY2027 Tax Reform Outline exempting Specified Trust Beneficiary Rights from beneficiary-specific statements effective January 1, 2027. SBI Group and Startale announced SBI VC Trade will open fee-free Ethereum deposits and withdrawals for JPYSC on January 6, 2027 (about 16:00 JST) with a 999,999,999 JPYSC per-withdrawal ceiling, risk-screening delays, and phased faster withdrawals beginning January 27, 2027.",
+      "sourceUrl": "https://startale.com/ja/news/jpysc-public"
     }
   ],
   "priceBasis": "contractual-par",
@@ -176,7 +215,7 @@
     "reason": "Closed-loop yen token circulating only inside verified SBI VC Trade accounts with external withdrawals disabled and internal 1:1 JPY contractual par (no trading venues); out of scope under listing policy 2.0 and #2250.",
     "source": {
       "label": "SBI VC Trade official JPYSC page",
-      "url": "https://www.sbivc.co.jp/services/jpysc/"
+      "url": "https://www.sbivc.co.jp/jpysc"
     }
   }
 }
