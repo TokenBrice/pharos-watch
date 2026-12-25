@@ -119,7 +119,7 @@ export const CORPUS_NOT_REPLAYABLE = reasonsFromNames(
 );
 
 const CORPUS_BACKLOG_NAMES = [
-  "crvusd", "djed-cardano", "hliquity-hedera", "kerne-signed-por",
+  "crvusd", "djed-cardano", "dola-inverse", "hliquity-hedera", "kerne-signed-por",
   "leverup-lvusd", "money-llamma", "parallelizer-balances", "sodax-sonic",
 ] as const;
 export const CORPUS_BACKLOG = reasonsFromNames(
@@ -128,6 +128,7 @@ export const CORPUS_BACKLOG = reasonsFromNames(
   {
     crvusd: "Bound solely to crvusd-curve (excluded from Swarm #3 capture scope); behavioral coverage remains owned by crvusd.test.ts.",
     "djed-cardano": "Frozen coin (djed-coti) with no active catalog liveReservesConfig; behavioral coverage remains owned by m0-solana-wrapper.test.ts.",
+    "dola-inverse": "Optional repayments-v2 sidecar emits an informational warning (dola-frontier-bad-debt-unavailable) rather than a degraded warning on HTTP failure, which does not satisfy the G6 fault gate without an explicit reviewed exemption; behavioral coverage remains owned by dola-inverse.test.ts.",
     "hliquity-hedera": "Frozen coin (hchf-hedera-swiss-franc) with no active catalog liveReservesConfig; behavioral coverage remains owned by m0-solana-wrapper.test.ts.",
     "kerne-signed-por": "Pre-launch kUSD adapter; the signed payload is synthetic test data rather than a committed wire capture, so replay remains owned by kerne-signed-por.test.ts.",
     "leverup-lvusd": "Six captured Monad state responses at block 111423307 replay through the real RPC/price network boundary in leverup-lvusd.test.ts, including the severe designated-reserve deficit. A score-grade happy-path corpus capture is unavailable: the real book is undercollateralized and the historical market quote has no retained timestamp/confidence.",
@@ -138,9 +139,19 @@ export const CORPUS_BACKLOG = reasonsFromNames(
 );
 
 const CORPUS_BUNDLE = readGzipJsonFixture<{
-  cases: Record<string, WireCaptureEntry>;
-  inline: {
+  liveCases: Record<string, WireCaptureEntry>;
+  historicalCases: Record<string, WireCaptureEntry>;
+  historicalPayloads: {
     tether: { data_formatted: Array<Record<string, unknown>> };
+    usddItems: Array<{ vaultType: string; lockedValue: number }>;
+    river: Record<string, unknown>;
+  };
+}>(new URL("./fixtures/corpus-wire-captures.json.gz", import.meta.url));
+// Historical trimmed captures migrated from adapter tests (2026-03 to 2026-07; see bundle _provenance).
+const HISTORICAL = CORPUS_BUNDLE.historicalPayloads;
+// Synthetic happy-path payloads migrated from adapter tests (totals 100/400; not live captures).
+const SYNTHETIC = readGzipJsonFixture<{
+  payloads: {
     whitelabel: { data: Array<Record<string, unknown>> };
     usdtb: Record<string, unknown>;
     ethena: Record<string, unknown>;
@@ -149,17 +160,14 @@ const CORPUS_BUNDLE = readGzipJsonFixture<{
     falcon: { snapshot_date: number; tvl: string; usdf: Record<string, unknown> };
     jupusd: Record<string, unknown>;
     jupusdAux: Record<string, unknown>;
-    usddItems: Array<{ vaultType: string; lockedValue: number }>;
     reservoir: Record<string, unknown>;
-    river: Record<string, unknown>;
   };
-}>(new URL("./fixtures/corpus-wire-captures.json.gz", import.meta.url));
-const INLINE = CORPUS_BUNDLE.inline;
+}>(new URL("./fixtures/corpus-synthetic-payloads.json.gz", import.meta.url)).payloads;
 const TETHER_ENDPOINT = "https://app.tether.to/transparency.json";
 const TETHER_MXNT_CAPTURE = {
   data_formatted: TETHER_TRANSPARENCY_CAPTURE.data_formatted.filter((entry) => entry.iso === "mxnt"),
 };
-const TETHER_CAPTURE = INLINE.tether;
+const TETHER_CAPTURE = HISTORICAL.tether;
 const JPMORGAN_NAV_CAPTURE = readFileSync(new URL("./fixtures/jpmorgan-nav.html", import.meta.url), "utf8");
 const AXIS_TRANSPARENCY_CAPTURE: unknown = readGzipJsonFixture(new URL("./fixtures/axis-transparency-api-2026-11-02.json.gz", import.meta.url));
 const AXIS_DASHBOARD_BREAKDOWN = "dashboard_details";
@@ -201,19 +209,19 @@ const MEGAUSD_ONCHAIN_NETWORK: AdapterNetworkSpec = {
 
 const WHITELABEL_ENDPOINT = "https://whitelabel.ethena.fi/api/transparency";
 const USDTB_ENDPOINT = "https://usdtb.money/api/transparency/backing-and-supply/current";
-const WHITELABEL_CAPTURE = INLINE.whitelabel;
-const USDTB_CAPTURE = INLINE.usdtb;
+const WHITELABEL_CAPTURE = SYNTHETIC.whitelabel;
+const USDTB_CAPTURE = SYNTHETIC.usdtb;
 const ETHENA_ENDPOINT = "https://app.ethena.fi/api/positions/current/collateral";
 const ETHENA_STATUS_ENDPOINT = "https://app.ethena.fi/api/collateralization/status";
 const SKY_ENDPOINT = "https://info-sky.blockanalitica.com/groups/?days_ago=1&order=-debt";
 const FALCON_ENDPOINT = "https://api.falcon.finance/api/v1/transparency";
 const JUPUSD_ENDPOINT = "https://api.jupusd.money/api/data";
-const ETHENA_FIXTURE = INLINE.ethena;
-const ETHENA_STATUS_FIXTURE = INLINE.ethenaStatus;
-const SKY_FIXTURE = INLINE.sky;
-const FALCON_FIXTURE = INLINE.falcon;
-const JUPUSD_FIXTURE = INLINE.jupusd;
-const JUPUSD_AUXILIARY = INLINE.jupusdAux;
+const ETHENA_FIXTURE = SYNTHETIC.ethena;
+const ETHENA_STATUS_FIXTURE = SYNTHETIC.ethenaStatus;
+const SKY_FIXTURE = SYNTHETIC.sky;
+const FALCON_FIXTURE = SYNTHETIC.falcon;
+const JUPUSD_FIXTURE = SYNTHETIC.jupusd;
+const JUPUSD_AUXILIARY = SYNTHETIC.jupusdAux;
 const abiWord = (value: bigint) => value.toString(16).padStart(64, "0");
 const ETHENA_RPC = {
   "0x0fd761e0": "0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
@@ -252,7 +260,7 @@ const USDD_ADDITIONAL_FEEDS = {
   "https://app-api.usdd.io/data-platform/latest-collateral?chain=bsc":
     { code: 0, data: { items: [], totalCollateralValue: 0, totalSupplyValue: 0 } },
 };
-const USDD_LATEST_ITEMS = INLINE.usddItems;
+const USDD_LATEST_ITEMS = HISTORICAL.usddItems;
 const USDD_PSM_GEM_JOIN_WORD = "000000000000000000000000b50eb419ebeba06c80df5e9aaec494cef4297879";
 const USDD_PSM_USDD_WORD = "000000000000000000000000e91a7411e56ce79e83570570f49b9fc35b7727c5";
 const USDD_PSM_WORDS: Record<string, string> = {
@@ -336,7 +344,7 @@ const MAKINA_ALLOCATIONS_DRIFTED = structuredClone(MAKINA_ALLOCATIONS_FIXTURE);
 delete MAKINA_ALLOCATIONS_DRIFTED.data.positions[0].updated_at;
 
 const RESERVOIR_ENDPOINT = "https://fireworks-git-master-fortunafi.vercel.app/api/reserves/raw";
-const RESERVOIR_CAPTURE = INLINE.reservoir;
+const RESERVOIR_CAPTURE = SYNTHETIC.reservoir;
 const RESERVOIR_RPC: Record<string, AdapterRpcValue> = {
   "ethereum:0x09d4214c03d01f49544c0448dbe3a27f768f2b34:0x313ce567": null,
   "ethereum:0x4809010926aec940b550d34a46a52739f996d75d:0x33fdbbe5": null,
@@ -380,7 +388,7 @@ const resupplyCorpusRpc = (mismatchedVault = false): Record<string, AdapterRpcVa
 };
 
 const RIVER_ENDPOINT = "https://api.riverai.inc/protocol-info";
-const RIVER_CAPTURE = INLINE.river;
+const RIVER_CAPTURE = HISTORICAL.river;
 const RIVER_APP_BY_CHAIN: Record<string, string> = {
   ethereum: "0xb8374e4dff99202292da2fe34425e1de665b67e6",
   arbitrum: "0x07bbc5a83b83a5c440d1caedbf1081426d0aa4ec",
@@ -537,7 +545,10 @@ function resolveWireResponder(value: unknown): unknown {
       return async (req: Request) => {
         const text = await req.clone().text();
         const hit = routes.find(([substr]) => text.includes(substr));
-        const matched = hit ? hit[1] : routes[0]?.[1];
+        if (!hit) {
+          throw new Error(`Unmatched $byReq request to ${req.url}: ${text.slice(0, 160)}`);
+        }
+        const matched = hit[1];
         if (typeof matched === "object" && matched !== null && typeof (matched as Record<string, unknown>).$b64 === "string") {
           const m = matched as { $b64: string; ct?: string };
           return new Response(Buffer.from(m.$b64, "base64"), { status: 200, headers: { "content-type": m.ct ?? "application/cbor" } });
@@ -551,7 +562,7 @@ function resolveWireResponder(value: unknown): unknown {
 
 function buildWireCorpusCases(): Record<string, AdapterCorpusCase> {
   const out: Record<string, AdapterCorpusCase> = {};
-  for (const [key, entry] of Object.entries(CORPUS_BUNDLE.cases)) {
+  for (const [key, entry] of [...Object.entries(CORPUS_BUNDLE.liveCases), ...Object.entries(CORPUS_BUNDLE.historicalCases)]) {
     const jsonEntries: [string, unknown][] = entry.json
       ? Object.entries(entry.json).map(([u, v]) => [u, resolveWireResponder(v)])
       : [];

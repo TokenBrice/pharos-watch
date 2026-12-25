@@ -122,6 +122,10 @@ const NON_HTML_FIXTURE_EXEMPTIONS: Readonly<Record<string, string>> = {
     "Immutable Ethereum block 26700121 (2026-12-24T12:05:23Z) RPC capture accessed 2026-12-24T12:09:33.018Z; freezes the mF-ONE proxy and implementation identities and instant-redemption words for behavioral replay, not refreshable current capacity.",
   "onre-onyc-observer-pinned.json":
     "Immutable Ethereum block 26699898 (2026-12-24T11:20:23Z) RPC capture accessed 2026-12-24T11:24:32.208Z; freezes the ONyc offer identities and executable-quote words for behavioral replay, not refreshable current capacity.",
+  "corpus-wire-captures.json":
+    "Immutable corpus replay bundle: 42 live wire captures recorded 2026-12-25T19:08:00Z across multi-chain RPCs/APIs (with pinned block/bytecode state), 7 committed historical adapter fixtures, and historical trimmed payloads migrated from adapter tests; no automated refresh target in refresh-reserve-html-fixtures.ts (recapture manually against live endpoints when updating pinned adapter schemas).",
+  "corpus-synthetic-payloads.json":
+    "Synthetic happy-path payloads (totals 100/400) migrated from reserve-adapter tests (ethena, sky, falcon, jupusd, usdtb, whitelabel, reservoir); not live upstream captures and cannot age.",
 };
 
 /**

@@ -20,7 +20,7 @@ import type { FraxBalanceSheetResponse } from "../../frax";
 import type { UnitedPorPayload } from "../../united-por";
 
 const NUMERIC_DATA = readGzipJsonFixture<{
-  numeric: {
+  historicalPayloads: {
     megausdBacking: BackingAndSupplyPayload;
     kavaTotalCollateral: KavaCdpTotalsPayload;
     kavaTotalPrincipal: KavaCdpPrincipalPayload;
@@ -43,7 +43,7 @@ const NUMERIC_DATA = readGzipJsonFixture<{
       }>;
     };
   };
-}>(new URL("./corpus-wire-captures.json.gz", import.meta.url)).numeric;
+}>(new URL("./corpus-wire-captures.json.gz", import.meta.url)).historicalPayloads;
 
 export const MEGAUSD_URL = "https://app.megausd.money/api/transparency/backing-and-supply/current";
 export const MEGAUSD_BACKING: BackingAndSupplyPayload = NUMERIC_DATA.megausdBacking;
