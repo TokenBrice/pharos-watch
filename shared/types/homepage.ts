@@ -65,11 +65,15 @@ export const HomepageHeroSnapshotSchema = z.object({
 });
 
 export const HomepagePulseSchema = z.object({
+  observedAtSec: z.number().int().nonnegative().optional(),
+  nextExpiryAtMs: z.number().int().nonnegative().nullable().optional(),
   activeDepegs: z.object({
     activeCount: z.number().int().nonnegative(),
     hasLongRunning: z.boolean(),
     recentCount: z.number().int().nonnegative().nullable(),
     hasOpenIncidents: z.boolean(),
+    observedAtSec: z.number().int().nonnegative().optional(),
+    horizonExpiryAtMs: z.number().int().nonnegative().nullable().optional(),
     lead: z.object({
       symbol: z.string(),
       pegCurrency: z.string(),
@@ -77,6 +81,8 @@ export const HomepagePulseSchema = z.object({
       referenceNote: z.string().nullable(),
       evidence: z.enum(["outside", "inside", "unconfirmed"]),
       isLongRunning: z.boolean(),
+      referenceExpiryAtMs: z.number().int().nonnegative().nullable().optional(),
+      evidenceExpiryAtMs: z.number().int().nonnegative().nullable().optional(),
     }).nullable(),
   }).nullable(),
   pegHealth: z.object({
@@ -89,12 +95,19 @@ export const HomepagePulseSchema = z.object({
       moderate: z.number().int().nonnegative(),
       severe: z.number().int().nonnegative(),
     }),
+    referenceExpiryAtMs: z.number().int().nonnegative().nullable().optional(),
   }).nullable(),
   mintBurn: z.object({
     data: z.object({
       band: z.string().nullable(),
       netFlow24hUsd: z.number().finite().nullable(),
-      has24hActivity: z.boolean(),
+      netFlow24hSubtotal: z.object({
+        valueUsd: z.number().finite(),
+        included: z.number().int().nonnegative(),
+        total: z.number().int().positive(),
+        coverageUnknown: z.boolean().optional(),
+      }).nullable().optional(),
+      has24hActivity: z.boolean().nullable(),
     }).nullable(),
     meta: HomepageLaneMetaSchema,
   }),

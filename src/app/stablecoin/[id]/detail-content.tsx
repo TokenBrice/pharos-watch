@@ -57,6 +57,7 @@ import { useUtcDayNowMs } from "@/hooks/use-utc-day-clock";
 import { formatLiveCardAsOf } from "@/lib/stablecoin-detail-hero-metrics";
 import { alignAnchorAfterHydration, readLocationHashId, revealDeferredSectionsThroughAnchor } from "@/lib/anchor-reveal";
 import { cn } from "@/lib/utils";
+import { buildStaticAiSummaryClaimValues } from "@shared/lib/ai-summary-claims";
 import { formatElapsedSeconds } from "@shared/lib/format";
 import { scoreToGrade } from "@shared/lib/report-card-core";
 import { isClientTokenizedFundId } from "@shared/lib/stablecoins/aggregate-client-registry";
@@ -732,6 +733,7 @@ export function DetailContent({
   const card = isTokenizedFund ? null : viewModel.reportCard;
   const savedGrade = isTokenizedFund ? null : heroModel.savedGrade;
   const pegScore = viewModel.isNavToken ? null : viewModel.pegScoreResult?.pegScore ?? null;
+  const staticClaimValues = buildStaticAiSummaryClaimValues(viewModel.coin);
   const claimValues: AiSummaryClaimValues = {
     "report-card.grade": card?.grade ?? savedGrade?.grade ?? null,
     "report-card.score": card?.score ?? savedGrade?.score ?? null,
@@ -744,9 +746,9 @@ export function DetailContent({
     "peg-summary.grade": pegScore == null ? null : scoreToGrade(pegScore),
     "peg-summary.score": pegScore,
     "stablecoin.circulating-usd": viewModel.mcap,
-    "stablecoin.chain-count": viewModel.coinData.chains.length > 0 ? viewModel.coinData.chains.length : null,
-    "compliance.mica-status": viewModel.coin.mica?.status ?? null,
-    "stress-signals.dews-band": viewModel.isNavToken ? null : viewModel.stressSignal?.band ?? savedGrade?.dewsBand ?? null,
+    "stablecoin.chain-count": staticClaimValues["stablecoin.chain-count"] ?? null,
+    "compliance.mica-status": staticClaimValues["compliance.mica-status"] ?? null,
+    "stress-signals.dews-band": viewModel.isNavToken ? null : viewModel.stressSignal?.band ?? null,
     "reserves.top-share-pct":
       viewModel.reserves && !viewModel.reserves.estimated && viewModel.reserves.reserves.length > 0
         ? Math.max(...viewModel.reserves.reserves.map((slice) => slice.pct))

@@ -17,7 +17,7 @@ const USAGE = `Usage: npm run qa:a11y -- [--routes /,/status/] [--themes light,d
 Audits all src/app/**/page.tsx route templates (or explicit --routes) with @axe-core/playwright
 against WCAG 2.1 AA tags on the local static export replay. Dry runs only print the audit plan.`;
 
-export const WCAG_21_AA_TAGS = ["wcag2a", "wcag2aa", "wcag21aa"] as const;
+export const WCAG_21_AA_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] as const;
 export const DEFAULT_A11Y_THEMES = ["light", "dark"] as const;
 export const DEFAULT_A11Y_VIEWPORTS = [
   { width: 390, height: 844 },
@@ -396,7 +396,9 @@ export function buildA11yReport(
   const byRule: Record<string, { impact: string; occurrences: number; nodes: number }> = {};
   const byTheme: Record<string, number> = {};
   const byViewport: Record<string, number> = {};
-  const auditedTemplates = new Set<string>();
+  const attemptedTemplates = new Set<string>();
+  const okTemplates = new Set<string>();
+  const failedTemplates = new Set<string>();
   let completedAudits = 0;
   let failedAudits = 0;
   let totalViolations = 0;
@@ -417,7 +419,11 @@ export function buildA11yReport(
   };
 
   for (const result of results) {
-    if (result.template) auditedTemplates.add(result.template);
+    if (result.template) {
+      attemptedTemplates.add(result.template);
+      if (result.status === "ok") okTemplates.add(result.template);
+      else failedTemplates.add(result.template);
+    }
     if (result.status === "ok") completedAudits += 1;
     else failedAudits += 1;
     const viewportKey = `${result.width}x${result.height}`;
@@ -427,10 +433,11 @@ export function buildA11yReport(
     }
   }
 
+  const completedTemplates = new Set([...okTemplates].filter((template) => !failedTemplates.has(template)));
   const coveragePct = discoveredTemplates > 0
-    ? Number(((auditedTemplates.size / discoveredTemplates) * 100).toFixed(2))
+    ? Number(((completedTemplates.size / discoveredTemplates) * 100).toFixed(2))
     : 0;
-  const coverageComplete = !fullCatalog || auditedTemplates.size === discoveredTemplates;
+  const coverageComplete = !fullCatalog || completedTemplates.size === discoveredTemplates;
 
   return {
     status: failedAudits === 0 && coverageComplete ? "ok" : "incomplete",
@@ -439,7 +446,8 @@ export function buildA11yReport(
     routeTemplateCoverage: {
       fullCatalog,
       discoveredTemplates,
-      auditedTemplates: auditedTemplates.size,
+      attemptedTemplates: attemptedTemplates.size,
+      auditedTemplates: completedTemplates.size,
       coveragePct,
     },
     summary: {

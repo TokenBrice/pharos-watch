@@ -61,13 +61,23 @@ export async function onRequest({ request, env, next, waitUntil }: Context): Pro
   }
   try {
     let bytes: Uint8Array<ArrayBuffer> | null = null;
+    let r2Failed = false;
     if (env.SOCIAL_PREVIEWS) {
       // Production exports are R2-first (omitting out/og/v2/), so consult permanent
       // storage first and avoid an unnecessary static-asset miss probe. Objects from
       // every publisher generation are served: no metadata is required.
-      const stored = await env.SOCIAL_PREVIEWS.get(identity.key);
-      if (stored) {
-        bytes = new Uint8Array(await stored.arrayBuffer());
+      // Catch R2 read/PNG validation errors separately so a bundled static export
+      // fallback can still serve a verified PNG before returning 502.
+      try {
+        const stored = await env.SOCIAL_PREVIEWS.get(identity.key);
+        if (stored) {
+          const candidate = new Uint8Array(await stored.arrayBuffer());
+          assertSocialPreviewPng(candidate);
+          bytes = candidate;
+        }
+      } catch {
+        r2Failed = true;
+        bytes = null;
       }
     }
     if (!bytes) {
@@ -82,13 +92,13 @@ export async function onRequest({ request, env, next, waitUntil }: Context): Pro
           return fail(502);
         }
         bytes = (await bufferReadableStream(staticResponse.body, { maxBytes: SOCIAL_PREVIEW_ASSET_MAX_BYTES })).bytes;
+        assertSocialPreviewPng(bytes);
       } else {
         await staticResponse.body?.cancel();
-        if (staticResponse.status !== 404) return fail(502);
+        if (r2Failed || staticResponse.status !== 404) return fail(502);
         return fail(env.SOCIAL_PREVIEWS ? 404 : 503);
       }
     }
-    assertSocialPreviewPng(bytes);
     const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (byte) => byte.toString(16).padStart(2, "0")).join("");
     const etag = `"${hash}"`;
     // Indexable: Article JSON-LD names these images.

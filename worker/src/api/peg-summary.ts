@@ -30,7 +30,7 @@ import {
 } from "../lib/peg-analytics";
 import { countPegEventDays, loadPegAnalyticsCache } from "../lib/peg-analytics-cache";
 import { PegAnalyticsOpenIncidentSchema } from "../lib/peg-analytics-cache-decode";
-import { signalCrossesThreshold } from "@shared/lib/depeg-signals";
+import { hasPublishedDeviation, signalCrossesThreshold } from "@shared/lib/depeg-signals";
 import { getLegacyReferenceClosureStart, getReferenceMarket } from "@shared/lib/reference-market-hours";
 import { deriveCurrentPegObservationMap, selectCurrentPegDexPrices } from "../lib/current-peg-observations";
 import { deriveDexDeviationBps, hasFxReferenceEvidence } from "@shared/lib/current-peg-observations";
@@ -693,17 +693,21 @@ export const handlePegSummary = async (
     const projectedCoins: PegSummaryCoin[] = targetCoin ? [targetCoin] : [];
     const targetMeta = TRACKED_META_BY_ID.get(targetId);
     if (targetMeta?.flags.navToken === true && targetMeta.flags.pegCurrency !== "USD") {
-      // Preserve same-currency peer FX reference evidence for NAV quote matching.
+      // Preserve same-currency peer FX reference evidence for NAV quote matching so
+      // full and projected cohorts produce identical FX-reference verdicts.
       const currency = targetMeta.flags.pegCurrency;
       const seenObservedAt = new Set<number>();
+      let evidencePeer: PegSummaryCoin | null = null;
       let legacyPeer: PegSummaryCoin | null = null;
       let hasAdmittedPeer = false;
       for (const peer of coins) {
         if (peer.id === targetId || peer.pegCurrency !== currency) continue;
         const admission = peer.referenceAdmission;
         const ref = peer.pegReference;
+        const published = hasPublishedDeviation(peer);
         if (
-          ref?.source === "fx" && ref.usdPerTroyOunce === undefined
+          published
+          && ref?.source === "fx" && ref.usdPerTroyOunce === undefined
           && admission?.status === "admitted" && admission.kind === "fx"
           && admission.reason === "live-reference" && admission.source !== "peer-median"
           && peer.priceObservedAt != null
@@ -713,19 +717,24 @@ export const handlePegSummary = async (
             seenObservedAt.add(peer.priceObservedAt);
             projectedCoins.push(peer);
           }
-        } else if (!hasAdmittedPeer && !legacyPeer && !peer.pegReferenceUnavailable && ref && ref.usdPerTroyOunce === undefined && Number.isFinite(ref.valueUsd) && ref.valueUsd > 0) {
+        } else if (published && !evidencePeer) {
+          evidencePeer = peer;
+        } else if (!published && !legacyPeer && !peer.pegReferenceUnavailable && ref && ref.usdPerTroyOunce === undefined && Number.isFinite(ref.valueUsd) && ref.valueUsd > 0) {
           legacyPeer = peer;
         }
       }
-      if (!hasAdmittedPeer && legacyPeer) projectedCoins.push(legacyPeer);
+      if (!hasAdmittedPeer) {
+        if (evidencePeer) projectedCoins.push(evidencePeer);
+        else if (legacyPeer) projectedCoins.push(legacyPeer);
+      }
     }
     const targetIncident = openIncidentSplit?.openIncidents[targetId];
     return jsonResponse({
       coins: projectedCoins,
       summary: null,
-      ...(targetIncident && openIncidentSplit
+      ...(openIncidentSplit
         ? {
-            openIncidents: { [targetId]: targetIncident },
+            openIncidents: targetIncident ? { [targetId]: targetIncident } : {},
             openIncidentsAsOfSec: openIncidentSplit.openIncidentsAsOfSec,
           }
         : {}),

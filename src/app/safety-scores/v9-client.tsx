@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 import type { SafetyScoresPreview } from "@/lib/safety-grade-snapshot";
 import type { V9TableConsumerCard as V9ConsumerCard } from "@/lib/safety-score-v9-consumers";
 import { ECONOMIC_CONTROL_SHORT_LABEL } from "@shared/lib/classification";
+import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
 import type { ReportCardGradeRange } from "@shared/types/report-card-grade";
 import { SafetyScoresContentLoadingState } from "./loading-state";
 import {
@@ -114,7 +115,7 @@ function parseCompareIdsParam(raw: string): string[] {
   const ids: string[] = [];
   for (const part of raw.split(",")) {
     const id = part.trim();
-    if (!id || seen.has(id)) continue;
+    if (!id || seen.has(id) || !CLIENT_TRACKED_META_BY_ID.has(id)) continue;
     seen.add(id);
     ids.push(id);
     if (ids.length >= MAX_COMPARE_COINS) break;

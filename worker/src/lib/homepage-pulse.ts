@@ -13,11 +13,13 @@ import {
   normalizeFreezeStatusFromReview,
   type FreezeStatusBucketKey,
 } from "@shared/lib/classification/freeze";
+import { DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC } from "@shared/lib/depeg-closure";
+import { DEPEG_LONG_RUNNING_AGE_SEC, DEPEG_REESCALATION_WINDOW_SEC } from "@shared/lib/depeg-config";
 import { readDeviationProjection, relativeBps } from "@shared/lib/depeg-signals";
 import { computeFreezableSummary } from "@shared/lib/freezewatch/freezable-summary";
-import { aggregateCoinFlows24h, inferHas24hActivity } from "@shared/lib/mint-burn-coin-helpers";
-import { currentAdmissionUnavailableReason } from "@shared/lib/reference-admission";
-import { isLegacyReferenceDeviationHeld } from "@shared/lib/reference-market-hours";
+import { aggregateCoinFlows24h } from "@shared/lib/mint-burn-coin-helpers";
+import { currentAdmissionUnavailableReason, REFERENCE_INTRADAY_BUDGET_SEC } from "@shared/lib/reference-admission";
+import { getNextReferenceSessionTransitionSec, getReferenceMarket, isLegacyReferenceDeviationHeld } from "@shared/lib/reference-market-hours";
 import { hasReviewedProtocolInternalFlowSince } from "@shared/lib/reviewed-protocol-internal-flows";
 import { WORKER_ACTIVE_IDS, WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getCirculatingRawOrNull, getUsdMarketCapBaselineOrNull } from "@shared/lib/supply";
@@ -38,15 +40,25 @@ const MIN_TRACKED_MCAP_USD = 10_000_000;
 const REVIEWED_INTERNAL_FLOW_LOOKBACK_SEC = 8 * DAY_SECONDS;
 const OpenIncidentsMapSchema = z.record(z.string(), OpenIncidentSnapshotSchema);
 
+function minPositiveMs(...values: ReadonlyArray<number | null | undefined>): number | null {
+  let min: number | null = null;
+  for (const value of values) {
+    if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+      min = min === null ? value : Math.min(min, value);
+    }
+  }
+  return min;
+}
+
 function readUnroundedCoinDeviation(
   coin: PegSummaryCoin,
   nowSec?: number,
-): { deviationBps: number | null; referenceNote: string | null } {
+): { deviationBps: number | null; referenceNote: string | null; referenceExpiryAtMs: number | null } {
   const admission = coin.referenceAdmission;
   const projection = readDeviationProjection(coin, coin.pegCurrency === "USD", coin.priceObservedAt);
   if (projection !== undefined) {
     if (admission && admission.quoteObservedAtSec !== coin.priceObservedAt) {
-      return { deviationBps: null, referenceNote: null };
+      return { deviationBps: null, referenceNote: null, referenceExpiryAtMs: null };
     }
     if (nowSec != null && admission?.status === "admitted" && coin.pegCurrency && coin.pegCurrency !== "USD") {
       const reason = currentAdmissionUnavailableReason(admission, coin.pegCurrency, coin.priceObservedAt, nowSec);
@@ -54,8 +66,19 @@ function readUnroundedCoinDeviation(
         return {
           deviationBps: null,
           referenceNote: reason === "reference-market-closed" ? "Reference market closed" : "Reference not yet updated",
+          referenceExpiryAtMs: null,
         };
       }
+      const market = getReferenceMarket(coin.pegCurrency);
+      const sessionEdgeSec = getNextReferenceSessionTransitionSec(market, nowSec);
+      const refBudgetExpirySec = admission.referenceObservedAtSec + admission.budgetSec + 1;
+      const quoteBudgetExpirySec = admission.quoteObservedAtSec + REFERENCE_INTRADAY_BUDGET_SEC + 1;
+      const expirySec = minPositiveMs(sessionEdgeSec, refBudgetExpirySec, quoteBudgetExpirySec);
+      return {
+        deviationBps: projection,
+        referenceNote: null,
+        referenceExpiryAtMs: expirySec != null ? expirySec * 1000 : null,
+      };
     }
     return {
       deviationBps: projection,
@@ -65,6 +88,7 @@ function readUnroundedCoinDeviation(
           : admission?.status === "stale-reference"
             ? "Reference not yet updated"
             : null,
+      referenceExpiryAtMs: null,
     };
   }
   const published = coin.pegReferenceUnavailable || coin.currentPriceUnavailable
@@ -81,7 +105,37 @@ function readUnroundedCoinDeviation(
   return {
     deviationBps: held || raw == null || !Number.isFinite(raw) ? null : raw,
     referenceNote: held ? "Reference market closed" : null,
+    referenceExpiryAtMs: null,
   };
+}
+
+function nextIncidentHorizonExpiryMs(
+  openIncidents: Readonly<Record<string, OpenIncidentSnapshot>> | undefined,
+  clockSec: number,
+): number | null {
+  if (!openIncidents || !(clockSec > 0)) return null;
+  let earliestSec: number | null = null;
+  for (const incident of Object.values(openIncidents)) {
+    const tier = classifyOpenIncidentTier(incident, clockSec);
+    if (tier === "recent") {
+      const boundarySec = incident.startedAt + DEPEG_LONG_RUNNING_AGE_SEC + 1;
+      if (boundarySec > clockSec) earliestSec = earliestSec === null ? boundarySec : Math.min(earliestSec, boundarySec);
+    } else if (tier === "escalating" && incident.escalatedAt != null) {
+      const boundarySec = incident.escalatedAt + DEPEG_REESCALATION_WINDOW_SEC + 1;
+      if (boundarySec > clockSec) earliestSec = earliestSec === null ? boundarySec : Math.min(earliestSec, boundarySec);
+    }
+  }
+  return earliestSec != null ? earliestSec * 1000 : null;
+}
+
+function leadEvidenceExpiryMs(
+  incident: OpenIncidentSnapshot | undefined,
+  evidence: "outside" | "inside" | "unconfirmed",
+): number | null {
+  if (evidence === "unconfirmed") return null;
+  const last = incident?.coverage?.lastTrustedObservationAt;
+  if (typeof last !== "number" || !Number.isSafeInteger(last) || last <= 0) return null;
+  return (last + DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC + 1) * 1000;
 }
 
 type HomepagePulsePegSummary = Pick<
@@ -109,15 +163,21 @@ function buildActiveDepegsPulse(
   const rows = coins.map((coin) => {
     const incident = openIncidents?.[coin.id];
     const marketCapUsd = marketCaps.get(coin.id) ?? null;
-    const { deviationBps: bps, referenceNote } = readUnroundedCoinDeviation(coin, clockSec > 0 ? clockSec : undefined);
+    const { deviationBps: bps, referenceNote, referenceExpiryAtMs } = readUnroundedCoinDeviation(
+      coin,
+      clockSec > 0 ? clockSec : undefined,
+    );
+    const evidence = classifyOpenIncidentCoverage(incident?.coverage, clockSec);
     return {
       id: coin.id,
       symbol: coin.symbol ?? coin.id,
       pegCurrency: coin.pegCurrency,
       bps,
       referenceNote,
+      referenceExpiryAtMs,
+      evidenceExpiryAtMs: leadEvidenceExpiryMs(incident, evidence),
       exposureUsd: marketCapUsd == null || bps == null ? null : (marketCapUsd * Math.abs(bps)) / 10_000,
-      evidence: classifyOpenIncidentCoverage(incident?.coverage, clockSec),
+      evidence,
       tier: classifyOpenIncidentTier(incident, clockSec),
     };
   });
@@ -132,11 +192,14 @@ function buildActiveDepegsPulse(
     ? (partitioned.recentRows.length > 0 ? partitioned.recentRows : partitioned.longRunningRows)
     : partitioned.allRows;
   const lead = leadPool[0] ?? null;
+  const horizonExpiryAtMs = splitAvailable ? nextIncidentHorizonExpiryMs(openIncidents, clockSec) : null;
   return {
     activeCount,
     hasLongRunning,
     recentCount: splitAvailable ? partitioned.recentCount : null,
     hasOpenIncidents: openIncidents !== undefined,
+    observedAtSec: clockSec,
+    horizonExpiryAtMs,
     lead: lead
       ? {
           symbol: lead.symbol,
@@ -145,6 +208,8 @@ function buildActiveDepegsPulse(
           referenceNote: lead.referenceNote,
           evidence: lead.evidence,
           isLongRunning: hasLongRunning && partitioned.recentRows.length === 0,
+          referenceExpiryAtMs: lead.referenceExpiryAtMs,
+          evidenceExpiryAtMs: lead.evidenceExpiryAtMs,
         }
       : null,
   };
@@ -152,18 +217,27 @@ function buildActiveDepegsPulse(
 
 function buildPegHealthPulse(
   peg: { coins: readonly PegSummaryCoin[]; summary: HomepagePulsePegSummary | null } | null,
+  nowSec: number,
 ): HomepagePulse["pegHealth"] {
   if (!peg?.summary) return null;
   const buckets = { healthy: 0, mild: 0, moderate: 0, severe: 0 };
+  let referenceExpiryAtMs: number | null = null;
   for (const coin of peg.coins) {
-    const { deviationBps } = readUnroundedCoinDeviation(coin);
-    if (deviationBps != null) buckets[getPegDeviationLevel(Math.abs(deviationBps))] += 1;
+    const { deviationBps, referenceExpiryAtMs: coinExpiryAtMs } = readUnroundedCoinDeviation(
+      coin,
+      nowSec > 0 ? nowSec : undefined,
+    );
+    if (deviationBps != null) {
+      buckets[getPegDeviationLevel(Math.abs(deviationBps))] += 1;
+      referenceExpiryAtMs = minPositiveMs(referenceExpiryAtMs, coinExpiryAtMs);
+    }
   }
   return {
     coinsAtPeg: peg.summary.coinsAtPeg,
     totalTracked: peg.summary.totalTracked,
     medianDeviationBps: peg.summary.medianDeviationBps,
     buckets,
+    referenceExpiryAtMs,
   };
 }
 
@@ -281,18 +355,36 @@ export function buildHomepagePulse(input: {
   const flowsData = input.flows.data;
   const mintBurnData = flowsData
     ? (() => {
-        const activeCoins = flowsData.coins.filter((coin) => inferHas24hActivity(coin) !== false);
-        const totalNet = aggregateCoinFlows24h(flowsData.coins).net;
+        const aggregate = aggregateCoinFlows24h(flowsData.coins);
+        const totalNet = aggregate.net;
         return {
           band: flowsData.gauge.band,
-          netFlow24hUsd: totalNet.valueUsd ?? totalNet.subtotal?.valueUsd ?? null,
-          has24hActivity: activeCoins.length > 0,
+          netFlow24hUsd: totalNet.valueUsd,
+          netFlow24hSubtotal: totalNet.valueUsd == null && totalNet.subtotal
+            ? {
+                valueUsd: totalNet.subtotal.valueUsd,
+                included: totalNet.subtotal.included,
+                total: totalNet.subtotal.total,
+                ...(totalNet.subtotal.coverageUnknown ? { coverageUnknown: true } : {}),
+              }
+            : null,
+          has24hActivity: aggregate.has24hActivity,
         };
       })()
     : null;
+  const activeDepegs = buildActiveDepegsPulse(input.peg.data, marketCaps ?? new Map(), input.nowSec);
+  const pegHealth = buildPegHealthPulse(input.peg.data, input.nowSec);
+  const nextExpiryAtMs = minPositiveMs(
+    activeDepegs?.horizonExpiryAtMs,
+    activeDepegs?.lead?.referenceExpiryAtMs,
+    activeDepegs?.lead?.evidenceExpiryAtMs,
+    pegHealth?.referenceExpiryAtMs,
+  );
   return {
-    activeDepegs: buildActiveDepegsPulse(input.peg.data, marketCaps ?? new Map(), input.nowSec),
-    pegHealth: buildPegHealthPulse(input.peg.data),
+    observedAtSec: input.nowSec,
+    nextExpiryAtMs,
+    activeDepegs,
+    pegHealth,
     mintBurn: { data: mintBurnData, meta: input.flows.meta },
     supplyMoves: buildSupplyMovesPulse(assets, input.market.meta.updatedAt ?? input.nowSec),
     freezable: buildFreezablePulse(marketCaps, input.blacklist),

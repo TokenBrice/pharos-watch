@@ -171,7 +171,7 @@ function successHeadersForEndpoint(
 }
 
 const NOT_FOUND_PATHS = new Set([
-  "/api/events", "/api/stress-signals", "/api/digest-snapshot", "/api/mint-burn-flows",
+  "/api/events", "/api/peg-summary", "/api/stress-signals", "/api/digest-snapshot", "/api/mint-burn-flows",
   "/api/mint-burn-events", "/api/risk-check", "/api/resolve",
 ]);
 

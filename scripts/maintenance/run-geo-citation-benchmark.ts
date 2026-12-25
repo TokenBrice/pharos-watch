@@ -32,12 +32,26 @@ export const AI_CRAWLER_USER_AGENTS = [
   "OAI-SearchBot",
   "ClaudeBot",
   "PerplexityBot",
+  "Bingbot",
+] as const;
+export const UNOBSERVABLE_AI_ROBOTS_DIRECTIVES = [
   "Google-Extended",
   "Applebot-Extended",
-  "Bingbot",
 ] as const;
 
 const GA4_BASE = "https://analyticsdata.googleapis.com/v1beta/properties/";
+const GA4_ROW_LIMIT = 10_000;
+const GA4_EXPECTED_DIMENSIONS = ["sessionSource", "landingPagePlusQueryString"] as const;
+const GA4_EXPECTED_METRICS = ["sessions", "engagedSessions", "screenPageViews"] as const;
+
+function isNonNegativeDecimal(value: string): boolean {
+  if (!value) return false;
+  const dot = value.indexOf(".");
+  if (dot === -1) return /^\d+$/.test(value);
+  return dot > 0 && dot < value.length - 1
+    && /^\d+$/.test(value.slice(0, dot))
+    && /^\d+$/.test(value.slice(dot + 1));
+}
 const CLOUDFLARE_GRAPHQL_URL = "https://api.cloudflare.com/client/v4/graphql";
 const CLOUDFLARE_ZONE_LOOKUP_URL = "https://api.cloudflare.com/client/v4/zones?name=pharos.watch&per_page=2";
 const REQUEST_TIMEOUT_MS = 30_000;
@@ -149,6 +163,11 @@ export interface CrawlerUaRow {
   estimatedRequests: number;
 }
 
+export interface UnobservableCrawlerDirectiveRow {
+  directive: string;
+  reason: "robots-txt-directive-not-http-ua";
+}
+
 export interface CloudflareCrawlerMeasurement {
   status: "available" | "unavailable";
   reason: string | null;
@@ -157,6 +176,7 @@ export interface CloudflareCrawlerMeasurement {
   window: { from: string; to: string };
   zoneId: string | null;
   crawlers: CrawlerUaRow[];
+  unobservableDirectives: UnobservableCrawlerDirectiveRow[];
   markdownNegotiation: {
     estimatedTextMarkdownResponses: number | null;
     estimatedIndexMdRequests: number | null;
@@ -501,6 +521,10 @@ export function evaluateOfflineReadiness({
 }
 
 const Ga4ReportSchema = z.object({
+  kind: z.literal("analyticsData#runReport").optional(),
+  dimensionHeaders: z.array(z.object({ name: z.string() })).min(2),
+  metricHeaders: z.array(z.object({ name: z.string() })).min(3),
+  rowCount: z.number().int().nonnegative().optional(),
   rows: z.array(z.object({
     dimensionValues: z.array(z.object({ value: z.string() })).min(2),
     metricValues: z.array(z.object({ value: z.string() })).min(3),
@@ -575,7 +599,7 @@ export async function collectGa4AiReferrals({
             })),
           },
         },
-        limit: 10_000,
+        limit: GA4_ROW_LIMIT,
       }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
@@ -591,20 +615,83 @@ export async function collectGa4AiReferrals({
         totalSessions: null,
       };
     }
-    const payload = Ga4ReportSchema.parse(await response.json());
+    const parsedEnvelope = Ga4ReportSchema.safeParse(await response.json());
+    if (!parsedEnvelope.success) {
+      return {
+        status: "unavailable",
+        reason: "ga4-invalid-envelope",
+        detail: "GA4 runReport response did not match expected headers/rows envelope",
+        days,
+        propertyId,
+        domains: [],
+        totalSessions: null,
+      };
+    }
+    const payload = parsedEnvelope.data;
+    const dimNames = payload.dimensionHeaders.slice(0, 2).map((header) => header.name);
+    const metricNames = payload.metricHeaders.slice(0, 3).map((header) => header.name);
+    if (
+      dimNames.some((name, idx) => name !== GA4_EXPECTED_DIMENSIONS[idx])
+      || metricNames.some((name, idx) => name !== GA4_EXPECTED_METRICS[idx])
+      || ((payload.rowCount ?? 0) > 0 && (!payload.rows || payload.rows.length === 0))
+    ) {
+      return {
+        status: "unavailable",
+        reason: "ga4-invalid-envelope",
+        detail: "GA4 runReport headers or rowCount did not match requested dimensions/metrics",
+        days,
+        propertyId,
+        domains: [],
+        totalSessions: null,
+      };
+    }
+    const rows = payload.rows ?? [];
+    if ((payload.rowCount ?? 0) > GA4_ROW_LIMIT || rows.length >= GA4_ROW_LIMIT) {
+      return {
+        status: "unavailable",
+        reason: "ga4-result-truncated",
+        detail: `GA4 runReport hit or exceeded the ${GA4_ROW_LIMIT}-row cap (rows=${rows.length}, rowCount=${payload.rowCount ?? "unspecified"})`,
+        days,
+        propertyId,
+        domains: [],
+        totalSessions: null,
+      };
+    }
     const byDomain = new Map<string, { sessions: number; engagedSessions: number; screenPageViews: number; pages: Map<string, number> }>();
     for (const domain of AI_REFERRAL_DOMAINS) {
       byDomain.set(domain, { sessions: 0, engagedSessions: 0, screenPageViews: 0, pages: new Map() });
     }
-    for (const row of payload.rows ?? []) {
+    for (const row of rows) {
+      const rawMetrics = [row.metricValues[0].value, row.metricValues[1].value, row.metricValues[2].value];
+      if (!rawMetrics.every(isNonNegativeDecimal)) {
+        return {
+          status: "unavailable",
+          reason: "ga4-invalid-metric-value",
+          detail: `Non-numeric GA4 metric value encountered: ${rawMetrics.join(", ")}`,
+          days,
+          propertyId,
+          domains: [],
+          totalSessions: null,
+        };
+      }
+      const sessions = Number(rawMetrics[0]);
+      const engaged = Number(rawMetrics[1]);
+      const views = Number(rawMetrics[2]);
+      if (!Number.isFinite(sessions) || !Number.isFinite(engaged) || !Number.isFinite(views)) {
+        return {
+          status: "unavailable",
+          reason: "ga4-invalid-metric-value",
+          detail: "Non-finite GA4 metric value encountered",
+          days,
+          propertyId,
+          domains: [],
+          totalSessions: null,
+        };
+      }
       const source = row.dimensionValues[0].value.toLowerCase();
       const landing = row.dimensionValues[1].value.split("?", 1)[0] || "/";
       const matched = AI_REFERRAL_DOMAINS.find((d) => source.includes(d));
       if (!matched) continue;
-      const sessions = Number(row.metricValues[0].value);
-      const engaged = Number(row.metricValues[1].value);
-      const views = Number(row.metricValues[2].value);
-      if (!Number.isFinite(sessions) || !Number.isFinite(engaged) || !Number.isFinite(views)) continue;
       const bucket = byDomain.get(matched)!;
       bucket.sessions += sessions;
       bucket.engagedSessions += engaged;
@@ -661,6 +748,11 @@ export async function collectCloudflareAiCrawlers({
   const fromMs = toMs - hours * 3_600_000;
   const window = { from: new Date(fromMs).toISOString(), to: new Date(toMs).toISOString() };
 
+  const unobservableDirectives: UnobservableCrawlerDirectiveRow[] = UNOBSERVABLE_AI_ROBOTS_DIRECTIVES.map((directive) => ({
+    directive,
+    reason: "robots-txt-directive-not-http-ua",
+  }));
+
   const token = env.CLOUDFLARE_ZONE_ANALYTICS_READ?.trim() ?? "";
   const explicitZone = env.CLOUDFLARE_ZONE_ID?.trim();
   if (!token) {
@@ -672,6 +764,7 @@ export async function collectCloudflareAiCrawlers({
       window,
       zoneId: explicitZone ?? null,
       crawlers: [],
+      unobservableDirectives,
       markdownNegotiation: { estimatedTextMarkdownResponses: null, estimatedIndexMdRequests: null },
     };
   }
@@ -683,6 +776,7 @@ export async function collectCloudflareAiCrawlers({
       window,
       zoneId: null,
       crawlers: [],
+      unobservableDirectives,
       markdownNegotiation: { estimatedTextMarkdownResponses: null, estimatedIndexMdRequests: null },
     };
   }
@@ -755,6 +849,7 @@ export async function collectCloudflareAiCrawlers({
       window,
       zoneId,
       crawlers,
+      unobservableDirectives,
       markdownNegotiation: { estimatedTextMarkdownResponses, estimatedIndexMdRequests },
     };
   } catch (error) {
@@ -765,6 +860,7 @@ export async function collectCloudflareAiCrawlers({
       window,
       zoneId,
       crawlers: [],
+      unobservableDirectives,
       markdownNegotiation: { estimatedTextMarkdownResponses: null, estimatedIndexMdRequests: null },
     };
   }
@@ -827,6 +923,8 @@ export function renderGeoBenchmarkMarkdown(report: GeoBenchmarkReport): string {
         "| AI Crawler UA | Estimated Requests |",
         "| --- | ---: |",
         ...crawlers.crawlers.map((row) => `| ${row.crawler} | ${row.estimatedRequests} |`),
+        "",
+        `Unobservable robots.txt directives (not emitted as HTTP User-Agent headers): ${crawlers.unobservableDirectives.map((row) => `\`${row.directive}\``).join(", ")}.`,
       );
     }
   }

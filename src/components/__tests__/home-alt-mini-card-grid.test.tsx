@@ -2,7 +2,7 @@
 
 import { installMatchMediaMock, renderWithQueryClient } from "@/test-utils/frontend";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HomeAltMiniCardGrid } from "@/components/homepage/home-alt-mini-card-grid";
 import { DailyDigestCard } from "@/components/home-alt-mini-cards/daily-digest-card";
@@ -24,6 +24,7 @@ const snapshotState = vi.hoisted(() => ({
   isLoading: false,
   error: null as Error | null,
   dataUpdatedAt: 0,
+  refetch: vi.fn(async () => ({})),
 }));
 vi.mock("@/hooks/api-hooks", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/api-hooks")>()),
@@ -118,18 +119,32 @@ describe("HomeAltMiniCardGrid locked layout (Q6/Q7)", () => {
     expect(moveTile()).toMatch(/—.*Updating/);
   });
 
-  it("renders split >30d and reference notes from compact pulse activeDepegs on mobile", () => {
-    const tile = () => within(screen.getByTestId("mobile-pulse-kpi-grid")).getByRole("link", { name: /Active depegs/ }).textContent;
-    snapshotState.data = makePulseSnapshot({ activeDepegs: { activeCount: 3, hasLongRunning: true, recentCount: 2, hasOpenIncidents: true, lead: { symbol: "USDT", pegCurrency: "USD", bps: -50.4, referenceNote: null, evidence: "unconfirmed", isLongRunning: false } } });
+  it("renders split >30d, reference notes, partial flow subtotals, and withholds expired FX/horizon pulse fields on mobile", () => {
+    const tile = (name: RegExp) => within(screen.getByTestId("mobile-pulse-kpi-grid")).getByRole("link", { name }).textContent;
+    snapshotState.data = makePulseSnapshot({
+      activeDepegs: { activeCount: 3, hasLongRunning: true, recentCount: 2, hasOpenIncidents: true, lead: { symbol: "USDT", pegCurrency: "USD", bps: -50.4, referenceNote: null, evidence: "unconfirmed", isLongRunning: false } },
+      mintBurn: { data: { band: "MINTING", netFlow24hUsd: null, netFlow24hSubtotal: { valueUsd: 5_000_000, included: 3, total: 4 }, has24hActivity: true }, meta: freshMeta },
+    });
     const v = renderWithClient(<HomeAltMiniCardGrid />);
-    expect(tile()).toMatch(/3· 2 recent.*USDT ↓50 bps.*Recovery unconfirmed/);
-    snapshotState.data = makePulseSnapshot({ activeDepegs: { activeCount: 1, hasLongRunning: true, recentCount: 0, hasOpenIncidents: true, lead: { symbol: "DAI", pegCurrency: "USD", bps: -2500, referenceNote: null, evidence: "unconfirmed", isLongRunning: true } } });
+    expect(tile(/Active depegs/)).toMatch(/3· 2 recent.*USDT ↓50 bps.*Recovery unconfirmed/);
+    expect(tile(/Mint \/ Burn/)).toContain("+$5.0M (3/4)");
+    snapshotState.data = makePulseSnapshot({
+      activeDepegs: { activeCount: 1, hasLongRunning: true, recentCount: 0, hasOpenIncidents: true, lead: { symbol: "DAI", pegCurrency: "USD", bps: -2500, referenceNote: null, evidence: "unconfirmed", isLongRunning: true } },
+      mintBurn: { data: { band: "NEUTRAL", netFlow24hUsd: null, netFlow24hSubtotal: null, has24hActivity: null }, meta: freshMeta },
+    });
     v.rerender(<QueryClientProvider client={v.client}><HomeAltMiniCardGrid /></QueryClientProvider>);
-    expect(tile()).toMatch(/1· all >30d.*>30d · DAI ↓2500 bps.*Recovery unconfirmed/);
+    expect(tile(/Active depegs/)).toMatch(/1· all >30d.*>30d · DAI ↓2500 bps.*Recovery unconfirmed/);
+    expect(tile(/Mint \/ Burn/)).toContain("Activity unavailable");
     snapshotState.data = makePulseSnapshot({ activeDepegs: { activeCount: 1, hasLongRunning: false, recentCount: 1, hasOpenIncidents: true, lead: { symbol: "EURC", pegCurrency: "EUR", bps: null, referenceNote: "Reference not yet updated", evidence: "unconfirmed", isLongRunning: false } } });
     v.rerender(<QueryClientProvider client={v.client}><HomeAltMiniCardGrid /></QueryClientProvider>);
-    expect(tile()).toContain("Reference not yet updated");
-    expect(tile()).not.toContain("Near par");
+    expect(tile(/Active depegs/)).toContain("Reference not yet updated");
+    expect(tile(/Active depegs/)).not.toContain("Near par");
+    vi.useFakeTimers(); vi.setSystemTime(2_000_000); snapshotState.refetch.mockClear();
+    snapshotState.data = makePulseSnapshot({ observedAtSec: 1999, nextExpiryAtMs: 2_000_000, activeDepegs: { activeCount: 1, hasLongRunning: false, recentCount: 1, hasOpenIncidents: true, lead: { symbol: "EURC", pegCurrency: "EUR", bps: -120, referenceNote: null, evidence: "outside", isLongRunning: false, referenceExpiryAtMs: 2_000_000 } } });
+    v.rerender(<QueryClientProvider client={v.client}><HomeAltMiniCardGrid /></QueryClientProvider>);
+    act(() => { vi.advanceTimersByTime(0); });
+    expect([tile(/Active depegs/)?.includes("Reference not yet updated"), tile(/Active depegs/)?.includes("120 bps"), snapshotState.refetch.mock.calls.length]).toEqual([true, false, 1]);
+    vi.useRealTimers();
   });
 });
 

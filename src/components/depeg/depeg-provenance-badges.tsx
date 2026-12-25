@@ -6,6 +6,8 @@ interface DepegProvenanceBadgesProps {
   confirmationSources: string | null;
   source?: "live" | "backfill";
   reasonLeadingClass?: string;
+  /** Disable focusable tooltip triggers when rendered inside an interactive ancestor such as a link. */
+  interactive?: boolean;
 }
 
 const BADGE_CLASS =
@@ -79,11 +81,45 @@ export function DepegProvenanceBadges({
   confirmationSources,
   source,
   reasonLeadingClass = "",
+  interactive = true,
 }: DepegProvenanceBadgesProps) {
   if (!pendingReason && !confirmationSources && !source) return null;
   const sourceTooltip = source === "live"
     ? "Detected by the live depeg pipeline."
     : "Inserted by historical backfill.";
+  if (!interactive) {
+    return (
+      <>
+        {source ? (
+          <span
+            data-testid="event-source"
+            className={cn(reasonLeadingClass, BADGE_CLASS)}
+            title={sourceTooltip}
+          >
+            {source}
+          </span>
+        ) : null}
+        {pendingReason ? (
+          <span
+            data-testid="event-pending-reason"
+            className={cn(source ? "ml-1" : reasonLeadingClass, BADGE_CLASS)}
+            title="Reason this incident used the pending-confirmation path."
+          >
+            {formatDepegPendingReason(pendingReason)}
+          </span>
+        ) : null}
+        {confirmationSources ? (
+          <span
+            data-testid="event-confirmed-by"
+            className={cn(pendingReason || source ? "ml-1" : reasonLeadingClass, BADGE_CLASS)}
+            title="Sources that corroborated the pending incident."
+          >
+            confirmed: {formatDepegConfirmationSources(confirmationSources)}
+          </span>
+        ) : null}
+      </>
+    );
+  }
   return (
     <TooltipProvider delayDuration={220}>
       {source ? (

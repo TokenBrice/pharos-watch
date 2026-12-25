@@ -63,8 +63,29 @@ function buildHomepageIncidentsData(
     : { activeDepegCount };
 }
 
+/**
+ * Homepage pulse never renders flight-to-quality classification, so an FTQ-only
+ * Safety advisory on `/api/mint-burn-flows` must not degrade the pulse lane or
+ * force the entire homepage snapshot to `no-store`. Non-FTQ warnings remain intact.
+ */
+function stripIrrelevantFtqWarning(warning: string | null): string | null {
+  if (!warning) return null;
+  const entries = warning.match(/\d{3}\s+\S+\s+"(?:\\.|[^"])*"/g);
+  if (!entries) {
+    return /Flight-to-quality classification is unavailable\b/i.test(warning) ? null : warning;
+  }
+  const kept = entries.filter((entry) => !/^199\s+-\s+"Flight-to-quality classification is unavailable\b/i.test(entry));
+  return kept.length > 0 ? kept.join(", ") : null;
+}
+
 /** Owner handlers retain admission, completion fencing and publication health semantics. */
-async function readLane<T>(source: string, maxAgeSec: number, schema: z.ZodType<T>, read: () => Promise<Response>): Promise<{ data: T | null; meta: HomepageLaneMeta }> {
+async function readLane<T>(
+  source: string,
+  maxAgeSec: number,
+  schema: z.ZodType<T>,
+  read: () => Promise<Response>,
+  options?: { transformWarning?: (warning: string | null) => string | null },
+): Promise<{ data: T | null; meta: HomepageLaneMeta }> {
   const now = Math.floor(Date.now() / 1000);
   let meta: HomepageLaneMeta = {
     ...buildFreshnessMeta(now, maxAgeSec, source, { assessedAt: now }),
@@ -82,7 +103,8 @@ async function readLane<T>(source: string, maxAgeSec: number, schema: z.ZodType<
     const header = response.headers.get("X-Data-Updated-At");
     const updatedAt = header !== null && header !== "unknown" ? Number(header) : null;
     const timestamp = assessFreshnessTimestamp(now, updatedAt);
-    const warning = response.headers.get("Warning");
+    const rawWarning = response.headers.get("Warning");
+    const warning = options?.transformWarning ? options.transformWarning(rawWarning) : rawWarning;
     if (timestamp.reason === null && updatedAt !== null && updatedAt >= 0) {
       const verdict = buildFreshnessMeta(updatedAt, maxAgeSec, source, { assessedAt: now });
       meta = verdict.ageSeconds !== null
@@ -136,7 +158,13 @@ export async function handleHomepageSnapshot(db: D1Database, execCtx?: Execution
     readLane("stablecoins", API_FRESHNESS_MAX_AGE_SEC.stablecoins, StablecoinListResponseSchema, () => handleStablecoins(db, { readCache })),
     readLane("stability-index", API_FRESHNESS_MAX_AGE_SEC.stabilityIndex, StabilityIndexResponseSchema, () => handleStabilityIndex(db, new URL(API_PATHS.stabilityIndex(), "https://internal.invalid"))),
     readLane("peg-summary", API_FRESHNESS_MAX_AGE_SEC.pegSummary, HomepagePegSummaryLaneSchema, () => handlePegSummary(db, { readCache })),
-    readLane("mint-burn-flows", API_FRESHNESS_MAX_AGE_SEC.mintBurnFlows, MintBurnFlowsResponseSchema, () => handleMintBurnFlows(db, new URL(API_PATHS.mintBurnFlows(), "https://internal.invalid"))),
+    readLane(
+      "mint-burn-flows",
+      API_FRESHNESS_MAX_AGE_SEC.mintBurnFlows,
+      MintBurnFlowsResponseSchema,
+      () => handleMintBurnFlows(db, new URL(API_PATHS.mintBurnFlows(), "https://internal.invalid")),
+      { transformWarning: stripIrrelevantFtqWarning },
+    ),
     readLane("blacklist-summary", API_FRESHNESS_MAX_AGE_SEC.blacklistSummary, HomepageBlacklistLaneSchema, () => handleBlacklistSummary(db, execCtx)),
   ]);
   // The PSI sample clock can precede the response clock; never renew it.

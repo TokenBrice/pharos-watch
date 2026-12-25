@@ -60,6 +60,15 @@ const CURATED_COVERAGE_WINDOW_DAYS = 7;
 
 const LAST_SWEPT_RE = /<!--\s*last_swept_at:\s*(\d{4}-\d{2}-\d{2})\s*-->/;
 
+const FreezeWaveEventFactSchema = z.object({
+  id: z.string().min(1),
+  severity: z.enum(["high", "med", "low"]),
+  amountUsd: z.number().finite().positive().nullable(),
+  destroyed: z.boolean(),
+  chain: z.string().min(1).nullable(),
+});
+type FreezeWaveEventFact = z.infer<typeof FreezeWaveEventFactSchema>;
+
 const CandidateSchema = z.object({
   id: z.string().min(1).optional(),
   coinId: z.string().min(1),
@@ -70,6 +79,7 @@ const CandidateSchema = z.object({
   severity: z.string().optional(),
   queueRow: z.string().optional(),
   sourceIds: z.array(z.string().min(1)).optional(),
+  sourceEvents: z.array(FreezeWaveEventFactSchema).optional(),
 });
 export type Candidate = z.infer<typeof CandidateSchema>;
 
@@ -228,10 +238,73 @@ function formatWaveUsd(value: number): string {
   return `$${scaled.toFixed(precision).replace(/\.0+$|(?<=\.[0-9])0+$/, "")}${scale.suffix}`;
 }
 
+function pickHigherSeverity(a: string | undefined, b: string | undefined): "high" | "med" | "low" {
+  const rankA = a ? (CANDIDATE_SEVERITY_RANK[a] ?? 1) : 1;
+  const rankB = b ? (CANDIDATE_SEVERITY_RANK[b] ?? 1) : 1;
+  const best = Math.max(rankA, rankB);
+  return best >= 3 ? "high" : best >= 2 ? "med" : "low";
+}
+
+function summarizeFreezeWave(
+  rawSourceIds: readonly string[],
+  eventsById: ReadonlyMap<string, FreezeWaveEventFact>,
+  fallbackSeverity?: string,
+): { description: string; severity: "high" | "med" | "low"; sourceIds: string[]; sourceEvents: FreezeWaveEventFact[] } {
+  const sourceIds = [...new Set(rawSourceIds)].sort();
+  let maxSeverity: "high" | "med" | "low" = "low";
+  let totalUsd = 0;
+  let pricedCount = 0;
+  let destroyedCount = 0;
+  let hasMissingEventFacts = false;
+  const chainSet = new Set<string>();
+  const sourceEvents: FreezeWaveEventFact[] = [];
+
+  for (const sourceId of sourceIds) {
+    const fact = eventsById.get(sourceId);
+    if (!fact) {
+      hasMissingEventFacts = true;
+      continue;
+    }
+    sourceEvents.push(fact);
+    maxSeverity = pickHigherSeverity(maxSeverity, fact.severity);
+    if (fact.destroyed) destroyedCount += 1;
+    if (fact.amountUsd != null && Number.isFinite(fact.amountUsd) && fact.amountUsd > 0) {
+      totalUsd += fact.amountUsd;
+      pricedCount += 1;
+    }
+    if (fact.chain) chainSet.add(fact.chain);
+  }
+  if (hasMissingEventFacts && fallbackSeverity) {
+    maxSeverity = pickHigherSeverity(maxSeverity, fallbackSeverity);
+  }
+
+  const chains = [...chainSet].sort();
+  const count = sourceIds.length;
+  const countLabel = `${count} freeze ${count === 1 ? "event" : "events"}${
+    destroyedCount > 0 ? ` (${destroyedCount} destroyed)` : ""
+  }`;
+  // Withhold USD total whenever per-event amount data is incomplete across constituents.
+  const usdLabel = !hasMissingEventFacts && count > 0 && pricedCount === count
+    ? `${formatWaveUsd(totalUsd)} total`
+    : "amount unavailable";
+  const chainLabel = chains.length === 0
+    ? null
+    : chains.length <= 3
+      ? chains.join(", ")
+      : `${chains.slice(0, 3).join(", ")} +${chains.length - 3}`;
+
+  return {
+    description: [countLabel, usdLabel, chainLabel].filter(Boolean).join(" · "),
+    severity: maxSeverity,
+    sourceIds,
+    sourceEvents,
+  };
+}
+
 /**
  * Collapses same-day per-coin freeze/blacklist tape events into one compact daily
- * wave row per `(date, coinId)`, preserving every constituent `tape:<id>` in
- * `sourceIds` under a deterministic `freeze-wave:<coinId>:<date>` identity.
+ * wave row per `(date, coinId)`, preserving every constituent `tape:<id>` and
+ * per-event facts under a deterministic `freeze-wave:<coinId>:<date>` identity.
  */
 export function aggregateFreezeWaveCandidates(
   events: readonly TapeEventLite[],
@@ -251,54 +324,35 @@ export function aggregateFreezeWaveCandidates(
   const waves: Candidate[] = [];
   for (const { date, coinId, events: groupEvents } of groups.values()) {
     const sorted = [...groupEvents].sort((a, b) => a.ts - b.ts || a.id.localeCompare(b.id));
-    const sourceIds = [...new Set(sorted.map((event) => `tape:${event.id}`))].sort();
-    let maxSeverity: "high" | "med" | "low" = "low";
-    let totalUsd = 0;
-    let pricedCount = 0;
-    let destroyedCount = 0;
-    const chainSet = new Set<string>();
-
+    const eventsById = new Map<string, FreezeWaveEventFact>();
     for (const event of sorted) {
-      const sev = mapTapeSeverity(event.severity);
-      if (CANDIDATE_SEVERITY_RANK[sev] > CANDIDATE_SEVERITY_RANK[maxSeverity]) maxSeverity = sev;
-      if (event.type === "freeze.destroyed") destroyedCount += 1;
+      const sourceId = `tape:${event.id}`;
       const amount = event.payload?.amountUsdAtEvent;
-      if (typeof amount === "number" && Number.isFinite(amount) && amount > 0) {
-        totalUsd += amount;
-        pricedCount += 1;
-      }
+      const amountUsd = typeof amount === "number" && Number.isFinite(amount) && amount > 0 ? amount : null;
       const chain = typeof event.payload?.chainName === "string" && event.payload.chainName.trim()
         ? event.payload.chainName.trim()
         : typeof event.payload?.chainId === "string" && event.payload.chainId.trim()
           ? event.payload.chainId.trim()
           : null;
-      if (chain) chainSet.add(chain);
+      eventsById.set(sourceId, {
+        id: sourceId,
+        severity: mapTapeSeverity(event.severity),
+        amountUsd,
+        destroyed: event.type === "freeze.destroyed",
+        chain,
+      });
     }
-
-    const chains = [...chainSet].sort();
-    const countLabel = `${sorted.length} freeze ${sorted.length === 1 ? "event" : "events"}${
-      destroyedCount > 0 ? ` (${destroyedCount} destroyed)` : ""
-    }`;
-    const usdLabel = pricedCount === 0
-      ? "amount unavailable"
-      : pricedCount === sorted.length
-        ? `${formatWaveUsd(totalUsd)} total`
-        : `${formatWaveUsd(totalUsd)} priced (${pricedCount}/${sorted.length})`;
-    const chainLabel = chains.length === 0
-      ? null
-      : chains.length <= 3
-        ? chains.join(", ")
-        : `${chains.slice(0, 3).join(", ")} +${chains.length - 3}`;
-
+    const summary = summarizeFreezeWave([...eventsById.keys()], eventsById);
     waves.push({
       id: `freeze-wave:${coinId}:${date}`,
       coinId,
       date,
       kind: "blacklist-surge",
-      description: [countLabel, usdLabel, chainLabel].filter(Boolean).join(" · "),
+      description: summary.description,
       source: "freeze tape (/api/events)",
-      severity: maxSeverity,
-      sourceIds,
+      severity: summary.severity,
+      sourceIds: summary.sourceIds,
+      sourceEvents: summary.sourceEvents,
     });
   }
 
@@ -690,8 +744,34 @@ export function mergeSnapshots(
     }
     if (existing.sourceIds?.length || candidate.sourceIds?.length) {
       const mergedSourceIds = [...new Set([...(existing.sourceIds ?? []), ...(candidate.sourceIds ?? [])])].sort();
-      const winner = (candidate.sourceIds?.length ?? 0) >= (existing.sourceIds?.length ?? 0) ? candidate : existing;
-      candidates.set(id, { ...winner, id, sourceIds: mergedSourceIds });
+      const eventsById = new Map<string, FreezeWaveEventFact>();
+      for (const fact of [...(existing.sourceEvents ?? []), ...(candidate.sourceEvents ?? [])]) {
+        const prior = eventsById.get(fact.id);
+        eventsById.set(fact.id, prior
+          ? {
+              id: fact.id,
+              severity: pickHigherSeverity(prior.severity, fact.severity),
+              amountUsd: fact.amountUsd ?? prior.amountUsd,
+              destroyed: prior.destroyed || fact.destroyed,
+              chain: fact.chain ?? prior.chain,
+            }
+          : fact);
+      }
+      const summary = summarizeFreezeWave(
+        mergedSourceIds,
+        eventsById,
+        pickHigherSeverity(existing.severity, candidate.severity),
+      );
+      const base = existing.queueRow ? candidate : existing;
+      candidates.set(id, {
+        ...base,
+        id,
+        queueRow: undefined,
+        description: summary.description,
+        severity: summary.severity,
+        sourceIds: summary.sourceIds,
+        ...(summary.sourceEvents.length > 0 ? { sourceEvents: summary.sourceEvents } : {}),
+      });
       return;
     }
     candidates.set(id, candidate);
@@ -732,13 +812,20 @@ function renderCollectionBanner(collection: AnnotationCollection): string {
 export function renderReviewQueue(snapshot: AnnotationSnapshot, ledger: ReviewLedger, existingBody = "", hasLegacyBackup = false): string {
   const pending = snapshot.candidates.filter((candidate) => {
     const entry = ledger.entries[candidateId(candidate)];
-    if (entry && !OPEN_STATUSES.has(entry.status)) return false;
-    if (candidate.sourceIds?.length && candidate.sourceIds.every((sourceId) => {
-      const sourceEntry = ledger.entries[sourceId];
-      return Boolean(sourceEntry && !OPEN_STATUSES.has(sourceEntry.status));
-    })) {
-      return false;
+    if (candidate.sourceIds?.length) {
+      // A freeze wave closes only when every constituent sourceId has been reviewed,
+      // so later newly arrived same-day freeze events reopen a previously dismissed wave.
+      const waveReviewedIds = entry && !OPEN_STATUSES.has(entry.status) && entry.sourceIds?.length
+        ? new Set(entry.sourceIds)
+        : null;
+      const allReviewed = candidate.sourceIds.every((sourceId) => {
+        if (waveReviewedIds?.has(sourceId)) return true;
+        const sourceEntry = ledger.entries[sourceId];
+        return Boolean(sourceEntry && !OPEN_STATUSES.has(sourceEntry.status));
+      });
+      return !allReviewed;
     }
+    if (entry && !OPEN_STATUSES.has(entry.status)) return false;
     return true;
   });
   const notes = snapshot.coverage.map((entry) =>
@@ -781,7 +868,7 @@ export function readSnapshotHistory(directory: string): AnnotationSnapshot[] {
   return snapshots.sort((a, b) => a.generatedAt.localeCompare(b.generatedAt));
 }
 
-const DECISION_OPTIONS = ["status", "reason", "trigger", "reviewed-by"] as const;
+const DECISION_OPTIONS = ["status", "reason", "trigger", "reviewed-by", "source-ids"] as const;
 
 /** Read the tracked ledger; an absent default reads as empty, which suppresses nothing. */
 function readReviewLedger(path: string, explicit: boolean): ReviewLedger {
@@ -790,8 +877,24 @@ function readReviewLedger(path: string, explicit: boolean): ReviewLedger {
   return { schemaVersion: REVIEW_LEDGER_SCHEMA_VERSION, domain: "annotations", lastQuarterlyReviewAt: null, entries: {} };
 }
 
+function resolveWaveSourceIds(root: string, id: string, rawFlag: unknown, priorSourceIds?: readonly string[]): string[] | undefined {
+  const collected = new Set<string>(priorSourceIds ?? []);
+  if (typeof rawFlag === "string") {
+    for (const part of rawFlag.split(",").map((item) => item.trim()).filter(Boolean)) {
+      collected.add(part);
+    }
+  }
+  const snapshotPath = resolve(root, "agents/annotation-candidates.json");
+  if (existsSync(snapshotPath)) {
+    const snapshot = AnnotationSnapshotSchema.parse(JSON.parse(readFileSync(snapshotPath, "utf8")));
+    const match = snapshot.candidates.find((candidate) => candidateId(candidate) === id);
+    for (const sourceId of match?.sourceIds ?? []) collected.add(sourceId);
+  }
+  return collected.size > 0 ? [...collected].sort() : undefined;
+}
+
 /** Upsert one reviewer decision, or stamp the quarterly review, and rewrite canonical ledger bytes. */
-function recordReview(ledgerPath: string, ledger: ReviewLedger, values: Readonly<Record<string, unknown>>): string {
+function recordReview(ledgerPath: string, ledger: ReviewLedger, values: Readonly<Record<string, unknown>>, root: string): string {
   const decidedAt = typeof values["decided-at"] === "string" ? values["decided-at"] : new Date().toISOString();
   let next: ReviewLedger;
   let message: string;
@@ -801,12 +904,16 @@ function recordReview(ledgerPath: string, ledger: ReviewLedger, values: Readonly
       QUEUE_ID_RE.test(id),
       `--record-decision must be a printed queue row id (tape:, freeze-wave:, launch:, notice:, compliance:, or legacy:), got ${id}`,
     );
+    const sourceIds = id.startsWith("freeze-wave:") || typeof values["source-ids"] === "string"
+      ? resolveWaveSourceIds(root, id, values["source-ids"], ledger.entries[id]?.sourceIds)
+      : undefined;
     const entry = ReviewLedgerEntrySchema.parse({
       status: requireCliString(values.status, "--status"),
       decidedAt,
       reason: requireCliString(values.reason, "--reason"),
       ...(typeof values.trigger === "string" ? { trigger: values.trigger } : {}),
       ...(typeof values["reviewed-by"] === "string" ? { reviewedBy: values["reviewed-by"] } : {}),
+      ...(sourceIds ? { sourceIds } : {}),
     });
     next = { ...ledger, entries: { ...ledger.entries, [id]: entry } };
     message = `Recorded ${entry.status} for ${id}`;
@@ -858,6 +965,7 @@ export async function runAnnotationCandidates(argv: string[], root = ROOT,
       reason: { type: "string" },
       trigger: { type: "string" },
       "reviewed-by": { type: "string" },
+      "source-ids": { type: "string" },
       "decided-at": { type: "string" },
     },
     conflicts: [["replay", "fetch-history", "record-decision", "record-quarterly-review"]],
@@ -884,7 +992,7 @@ export async function runAnnotationCandidates(argv: string[], root = ROOT,
   assertCliUsage(values["decided-at"] === undefined || recording, "--decided-at requires --record-decision or --record-quarterly-review");
   if (recording) {
     // Recording may create a ledger at an explicit migration or test path.
-    const message = recordReview(ledgerPath, readReviewLedger(ledgerPath, false), values);
+    const message = recordReview(ledgerPath, readReviewLedger(ledgerPath, false), values, root);
     process.stdout.write(values.json ? JSON.stringify({ ledgerPath, message }) + "\n" : message);
     return;
   }

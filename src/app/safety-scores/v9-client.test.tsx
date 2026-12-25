@@ -493,4 +493,10 @@ describe("ReportCardsV9Client", () => {
     expect(mocks.freshnessNotices).toHaveBeenCalledWith(expect.objectContaining({ hasData: false }));
     vi.useRealTimers();
   });
+
+  it("filters untracked compare URL IDs before applying the compare slot cap", async () => {
+    window.history.replaceState(null, "", "/safety-scores/?compare=fake1,fake2,fake3,fake4,fake5,usdc-circle,usdt-tether");
+    await renderWithCards([usdcCard(), usdtCard()]);
+    expect(screen.getByRole("link", { name: /Compare 2 coins/i }).getAttribute("href")).toContain("usdc-circle");
+  });
 });

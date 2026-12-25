@@ -856,13 +856,17 @@ export function extractSidecarFindings(
     .sort((a, b) => b.days - a.days || a.domain.localeCompare(b.domain));
   if (newer.length === 0) return [];
 
-  const maxLagDays = newer[0]!.days;
-  const hasMaterialDomain = newer.some((item) => item.domain === "reserves" || item.domain === "compliance");
-  const severity: Severity = (hasMaterialDomain && maxLagDays > 30) || maxLagDays > 60
-    ? "high"
-    : maxLagDays > 30 || (hasMaterialDomain && maxLagDays > 14)
-      ? "medium"
-      : "low";
+  const severityRank: Record<Severity, number> = { low: 1, medium: 2, high: 3 };
+  const domainSeverity = (domain: SidecarDomain, days: number): Severity => {
+    const material = domain === "reserves" || domain === "compliance";
+    if ((material && days > 30) || days > 60) return "high";
+    if (days > 30 || (material && days > 14)) return "medium";
+    return "low";
+  };
+  const severity = newer.reduce<Severity>((best, item) => {
+    const current = domainSeverity(item.domain, item.days);
+    return severityRank[current] > severityRank[best] ? current : best;
+  }, "low");
   const detail = newer.map((item) => `${item.domain}@${item.date} (+${item.days}d)`).join(", ");
   return [{
     kind: "sidecar-facts-lag",

@@ -127,6 +127,7 @@ export function DepegFeed({
                       pendingReason={evt.pendingReason}
                       confirmationSources={evt.confirmationSources}
                       source={evt.source}
+                      interactive={false}
                     />
                     {isOngoing && (
                       <span className="flex items-center gap-1 text-xs text-state-danger font-medium">

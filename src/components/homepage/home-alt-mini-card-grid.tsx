@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { useMediaQuery } from "@/hooks/use-is-mobile";
+import { useMinuteClockSec } from "@/hooks/use-minute-clock-sec";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { HomeSectionErrorBoundary } from "@/components/homepage/home-section-error-boundary";
@@ -83,21 +85,75 @@ function MobilePulseKpiGrid(): React.JSX.Element {
   const snapshot = snapshotQuery.data;
   const isInitialLoading = snapshotQuery.isLoading && !snapshot;
   const pulse = snapshot?.pulse;
+  const nowSec = useMinuteClockSec();
+  const [expiryClockMs, setExpiryClockMs] = useState(0);
+  const nowMs = Math.max(nowSec > 0 ? nowSec * 1000 : 0, expiryClockMs);
+
+  const nextExpiryAtMs = pulse?.nextExpiryAtMs ?? null;
+  const pulseObservedAtSec = pulse?.observedAtSec ?? null;
+  const revalidatedKeyRef = useRef<string | null>(null);
+  const refetchSnapshot = snapshotQuery.refetch;
+
+  // Revalidate once and immediately advance the local expiry clock when any
+  // server-projected horizon, coverage, or FX reference expiry passes.
+  useEffect(() => {
+    if (nextExpiryAtMs == null) return;
+    const key = `${pulseObservedAtSec ?? "none"}:${nextExpiryAtMs}`;
+    if (revalidatedKeyRef.current === key) return;
+    const delayMs = Math.max(0, nextExpiryAtMs - Date.now());
+    const timer = setTimeout(() => {
+      if (revalidatedKeyRef.current === key) return;
+      revalidatedKeyRef.current = key;
+      setExpiryClockMs(Date.now());
+      if (refetchSnapshot) {
+        void Promise.resolve(refetchSnapshot({ cancelRefetch: false })).catch(() => undefined);
+      }
+    }, Math.min(delayMs, 2_147_483_647));
+    return () => clearTimeout(timer);
+  }, [nextExpiryAtMs, pulseObservedAtSec, refetchSnapshot]);
 
   const activeDepegs = pulse?.activeDepegs ?? null;
+  const horizonExpired =
+    nowMs > 0
+    && activeDepegs?.horizonExpiryAtMs != null
+    && nowMs >= activeDepegs.horizonExpiryAtMs;
   const fallbackIncidents = snapshot?.incidents.data ?? null;
   const activeCount = activeDepegs?.activeCount ?? fallbackIncidents?.activeDepegCount ?? null;
-  const hasLongRunning = activeDepegs
-    ? activeDepegs.hasLongRunning
-    : (fallbackIncidents?.longRunningActiveDepegCount ?? 0) > 0;
-  const recentCount = activeDepegs
-    ? activeDepegs.recentCount
-    : (fallbackIncidents?.recentActiveDepegCount ?? null);
-  const lead = activeDepegs?.lead ?? null;
+  const hasLongRunning = horizonExpired
+    ? false
+    : activeDepegs
+      ? activeDepegs.hasLongRunning
+      : (fallbackIncidents?.longRunningActiveDepegCount ?? 0) > 0;
+  const recentCount = horizonExpired
+    ? null
+    : activeDepegs
+      ? activeDepegs.recentCount
+      : (fallbackIncidents?.recentActiveDepegCount ?? null);
+  const rawLead = horizonExpired ? null : (activeDepegs?.lead ?? null);
+  const leadReferenceExpired =
+    nowMs > 0
+    && rawLead?.referenceExpiryAtMs != null
+    && nowMs >= rawLead.referenceExpiryAtMs;
+  const leadEvidenceExpired =
+    nowMs > 0
+    && rawLead?.evidenceExpiryAtMs != null
+    && nowMs >= rawLead.evidenceExpiryAtMs;
+  const lead = rawLead
+    ? {
+        ...rawLead,
+        bps: leadReferenceExpired ? null : rawLead.bps,
+        referenceNote: leadReferenceExpired ? "Reference not yet updated" : rawLead.referenceNote,
+        evidence: leadEvidenceExpired ? ("unconfirmed" as const) : rawLead.evidence,
+      }
+    : null;
   const hasOpenIncidents = activeDepegs?.hasOpenIncidents ?? false;
 
   const pegHealth = pulse?.pegHealth ?? null;
-  const pegBuckets = pegHealth?.buckets;
+  const pegHealthReferenceExpired =
+    nowMs > 0
+    && pegHealth?.referenceExpiryAtMs != null
+    && nowMs >= pegHealth.referenceExpiryAtMs;
+  const pegBuckets = pegHealthReferenceExpired ? undefined : pegHealth?.buckets;
   const pegBucketTotal = pegBuckets
     ? pegBuckets.healthy + pegBuckets.mild + pegBuckets.moderate + pegBuckets.severe
     : 0;
@@ -245,11 +301,15 @@ function MobilePulseKpiGrid(): React.JSX.Element {
         unavailable={!mintBurn}
         value={flowBandLabel}
         subline={
-          !mintBurn?.has24hActivity
+          mintBurn?.has24hActivity === false
             ? "No 24h activity"
-            : mintBurn.netFlow24hUsd != null
-              ? `Net ${formatSignedCompactUsd(mintBurn.netFlow24hUsd)}`
-              : "24h flows"
+            : mintBurn?.has24hActivity === null
+              ? "Activity unavailable"
+              : mintBurn?.netFlow24hUsd != null
+                ? `Net ${formatSignedCompactUsd(mintBurn.netFlow24hUsd)}`
+                : mintBurn?.netFlow24hSubtotal != null
+                  ? `Net ${formatSignedCompactUsd(mintBurn.netFlow24hSubtotal.valueUsd)}${mintBurn.netFlow24hSubtotal.coverageUnknown ? "*" : ""} (${mintBurn.netFlow24hSubtotal.included}/${mintBurn.netFlow24hSubtotal.total})`
+                  : "Net flows unavailable"
         }
       />
 

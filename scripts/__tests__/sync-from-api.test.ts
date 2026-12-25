@@ -363,7 +363,8 @@ describe("AI summary weakest-pillar claims", () => {
 
   it("checks sidecars, delisted/frozen lifecycle, new tokens, and offline sidecars-only mode", async () => {
     const sc = { newestDate: "2026-12-20", byDomain: { reserves: "2026-12-20" } };
-    expect([extractSidecarFindings({ text: "x", factsAsOf: "2026-11-01" }, sc)[0]?.severity, extractSidecarFindings({ text: "x" }, sc)[0]?.kind, extractSidecarFindings({ text: "x" }, sc, { status: "frozen" }).length, extractSidecarFindings({ text: "Active." }, undefined, { status: "delisted" })[0]?.kind, extractSidecarFindings({ text: "Delisted." }, undefined, { status: "delisted" }).length]).toEqual(["high", "missing-facts-as-of", 0, "delisted-missing-lifecycle-framing", 0]);
+    const mixed = { newestDate: "2026-12-06", byDomain: { risk: "2026-12-06", compliance: "2026-11-02" } };
+    expect([extractSidecarFindings({ text: "x", factsAsOf: "2026-11-01" }, sc)[0]?.severity, extractSidecarFindings({ text: "x", factsAsOf: "2026-11-01" }, mixed)[0]?.severity, extractSidecarFindings({ text: "x" }, sc)[0]?.kind, extractSidecarFindings({ text: "x" }, sc, { status: "frozen" }).length, extractSidecarFindings({ text: "Active." }, undefined, { status: "delisted" })[0]?.kind, extractSidecarFindings({ text: "Delisted." }, undefined, { status: "delisted" }).length]).toEqual(["high", "medium", "missing-facts-as-of", 0, "delisted-missing-lifecycle-framing", 0]);
     const c = makeCurrent({ micaStatus: "authorized", chainCount: 8 });
     expect([extractSummaryFindings({ text: "MiCA non-compliant, deployed on 2 chains." }, c).map((f) => f.kind), extractSummaryFindings({ text: "{{micaStatus}}", claimTokens: [{ token: "micaStatus", placeholder: "{{micaStatus}}", source: "compliance.mica-status", factsAsOf: "2026-12-01" }] }, c, { sidecarsOnly: true })]).toEqual([["mica-status", "chain-count"], []]);
     const root = makeRoot();
