@@ -639,7 +639,10 @@ interface BacktestMetricsPerAnchor {
 async function readBacktestRows(db: D1Database, stablecoinId: string, windowStart: number, windowEnd: number) {
   const rows = await db
     .prepare(
-      "SELECT snapshot_date, score, band, observed_at FROM stress_signal_history WHERE stablecoin_id = ? AND snapshot_date >= ? AND snapshot_date <= ? ORDER BY snapshot_date ASC",
+      `SELECT snapshot_date, score, band, observed_at, max_score, max_band, max_observed_at,
+              first_alert_at, first_alert_band, sample_count
+         FROM stress_signal_history
+        WHERE stablecoin_id = ? AND snapshot_date >= ? AND snapshot_date <= ? ORDER BY snapshot_date ASC`,
     )
     .bind(stablecoinId, windowStart, windowEnd)
     .all<BacktestDailyRow>();

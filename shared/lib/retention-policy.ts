@@ -370,6 +370,7 @@ export const RETENTION_NON_APPEND_TABLES: Readonly<Record<string, string>> = {
   status_discrepancy_state: "current discrepancy counters",
   status_state: "current status hysteresis state",
   stress_signal_history: "replaceable daily DEWS materialization",
+  stress_signal_history_generations: "daily DEWS history ledger; each daily reconcile prunes days older than the 365-day history",
   stress_signal_publication_rows: "generation-owned publication buffer",
   stress_signals: "bounded rolling DEWS computation buffer",
   stress_signals_latest: "current per-asset DEWS publication",
