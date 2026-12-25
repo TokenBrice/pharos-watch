@@ -6,8 +6,9 @@
     "effectiveAt": 1798212600,
     "summary": "A coin that is off its peg now loses points for that on top of the points for its past depegs. When such a coin lost its price, this extra penalty was dropped at once, and the score could rise. It now stays until a trusted price returns or the depeg closes. On December 25 figures, 1 coin changes grade and 2 more change score within their grade.",
     "impact": [
-      "The coin keeps the penalty of its last trusted price, however long the outage lasts. The next trusted price replaces it, and a price back at the peg ends it. A coin whose last trusted price was at its peg, or that never had a trusted price, gets no penalty from this rule. A price that fails our checks neither starts nor ends a penalty.",
-      "USDA (Alpha Partner) goes from 44 D to 38 F and cNGN from 44 to 42 D. Their last trusted prices are from November 19, 2026. wARS goes from 52 to 50 C-. Its last trusted price is from October 14, 2026.",
+      "The coin keeps the penalty of its last trusted price, however long the outage lasts. The next trusted price on the same side of the peg replaces it, and a trusted price back at the peg ends it. A coin whose last trusted price was at its peg, or that never had a trusted price, gets no penalty from this rule. A price that our depeg check does not accept neither starts nor ends a penalty, even when it shows the coin at its peg.",
+      "USDA (Alpha Partner) goes from 44 D to 38 F and cNGN from 44 to 42 D. Their last trusted prices are from November 19, 2026. wARS goes from 52 to 50 C-. Its last trusted price is from October 14, 2026. All three still show a price, about 14.8%, 6.9% and 7.1% below the peg. It comes from one source only, which our depeg check does not accept alone.",
+      "Short gaps count too. LUSD, for example, no longer moves from 81 to 82 A- each time its trusted price is missing for more than 20 minutes.",
       "The coin page marks such a penalty as held next to the peg history and gives the date of the last trusted price.",
       "The public Peg Score does not change. It still leaves this penalty out while a coin has no trusted price."
     ],
