@@ -68,12 +68,34 @@ function buildHomepageIncidentsData(
  * Safety advisory on `/api/mint-burn-flows` must not degrade the pulse lane or
  * force the entire homepage snapshot to `no-store`. Non-FTQ warnings remain intact.
  */
+function splitWarningEntries(warning: string): string[] {
+  const entries: string[] = [];
+  let start = 0;
+  let inQuotes = false;
+  let escaped = false;
+  for (let i = 0; i < warning.length; i += 1) {
+    const ch = warning[i];
+    if (escaped) {
+      escaped = false;
+    } else if (inQuotes && ch === "\\") {
+      escaped = true;
+    } else if (ch === '"') {
+      inQuotes = !inQuotes;
+    } else if (!inQuotes && ch === ",") {
+      const part = warning.slice(start, i).trim();
+      if (part) entries.push(part);
+      start = i + 1;
+    }
+  }
+  const tail = warning.slice(start).trim();
+  if (tail) entries.push(tail);
+  return entries;
+}
+
 function stripIrrelevantFtqWarning(warning: string | null): string | null {
   if (!warning) return null;
-  const entries = warning.match(/\d{3}\s+\S+\s+"(?:\\.|[^"])*"/g);
-  if (!entries) {
-    return /Flight-to-quality classification is unavailable\b/i.test(warning) ? null : warning;
-  }
+  const entries = splitWarningEntries(warning);
+  if (entries.length === 0) return null;
   const kept = entries.filter((entry) => !/^199\s+-\s+"Flight-to-quality classification is unavailable\b/i.test(entry));
   return kept.length > 0 ? kept.join(", ") : null;
 }

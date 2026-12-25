@@ -2,6 +2,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { parse, type DefaultTreeAdapterTypes } from "parse5";
 import { z } from "zod";
 import { isNegotiableMarkdownRoute } from "@shared/lib/markdown-route-policy";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
@@ -264,17 +265,33 @@ function routeToExportFile(outDir: string, route: string, filename: "index.html"
   return join(outDir, ...segments, filename);
 }
 
+type HtmlNode = DefaultTreeAdapterTypes.Node;
+type HtmlChildNode = DefaultTreeAdapterTypes.ChildNode;
+
+function walkHtmlTree(node: HtmlNode, visit: (current: HtmlNode) => boolean | void): void {
+  if (visit(node) === false) return;
+  if ("childNodes" in node && Array.isArray(node.childNodes)) {
+    for (const child of node.childNodes as HtmlChildNode[]) {
+      walkHtmlTree(child, visit);
+    }
+  }
+}
+
+function getElementAttr(el: DefaultTreeAdapterTypes.Element, name: string): string | undefined {
+  return el.attrs.find((attr) => attr.name.toLowerCase() === name)?.value;
+}
+
 function stripHtmlForTextSearch(html: string): string {
-  return html
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/\s+/g, " ");
+  const chunks: string[] = [];
+  walkHtmlTree(parse(html), (node) => {
+    if ("tagName" in node && (node.tagName === "script" || node.tagName === "style")) {
+      return false;
+    }
+    if (node.nodeName === "#text" && "value" in node && typeof node.value === "string") {
+      chunks.push(node.value);
+    }
+  });
+  return chunks.join(" ").replace(/\s+/g, " ");
 }
 
 function extractJsonLdTypes(html: string): { count: number; types: string[] } {
@@ -294,16 +311,23 @@ function extractJsonLdTypes(html: string): { count: number; types: string[] } {
     }
     if (Array.isArray(record["@graph"])) collectTypes(record["@graph"]);
   };
-  for (const match of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
-    const body = match[1]?.trim();
-    if (!body) continue;
+  walkHtmlTree(parse(html), (node) => {
+    if (!("tagName" in node) || node.tagName !== "script") return;
+    const typeAttr = getElementAttr(node as DefaultTreeAdapterTypes.Element, "type");
+    if (typeAttr?.toLowerCase() !== "application/ld+json") return false;
+    const body = ((node as DefaultTreeAdapterTypes.Element).childNodes ?? [])
+      .map((child) => (child.nodeName === "#text" && "value" in child ? child.value : ""))
+      .join("")
+      .trim();
+    if (!body) return false;
     try {
       collectTypes(JSON.parse(body));
       count += 1;
     } catch {
       // Malformed JSON-LD block does not count as valid structured data.
     }
-  }
+    return false;
+  });
   return { count, types: [...types].sort() };
 }
 

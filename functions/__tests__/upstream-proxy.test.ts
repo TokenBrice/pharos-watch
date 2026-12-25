@@ -1,32 +1,34 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchUpstreamProxy, MAX_PROXY_RESPONSE_BODY_BYTES } from "../lib/upstream-proxy";
+import { fetchUpstreamProxy, MAX_PROXY_RESPONSE_BODY_BYTES, resolveWildcardProxyPath } from "../lib/upstream-proxy";
 
+const CAP = MAX_PROXY_RESPONSE_BODY_BYTES;
 const OPTS = {
   upstreamUrl: "https://upstream.example.test/api/resource", method: "POST",
   headers: new Headers({ "X-Proxy-Test": "yes" }), body: "request-body",
   timeoutReason: new DOMException("proxy timed out", "TimeoutError"),
   logPrefix: "test-proxy", timeoutMessage: "upstream timed out", fetchFailedMessage: "upstream fetch failed",
 };
-const run = (overrides: Partial<Parameters<typeof fetchUpstreamProxy>[1]> = {}, req = new Request("https://pharos.watch/proxy")) =>
-  fetchUpstreamProxy(req, { ...OPTS, ...overrides });
+const run = (o: Partial<Parameters<typeof fetchUpstreamProxy>[1]> = {}, r = new Request("https://pharos.watch/proxy")) =>
+  fetchUpstreamProxy(r, { ...OPTS, ...o });
 
 describe("fetchUpstreamProxy", () => {
   afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
-  it("matches the 24 MiB ADR-26 V9 public representation ceiling", () => {
-    expect(MAX_PROXY_RESPONSE_BODY_BYTES).toBe(24 * 1024 * 1024);
+  it("matches cap and resolves wildcard paths", () => {
+    expect([
+      CAP, resolveWildcardProxyPath(["a", "b"], "/api/"), resolveWildcardProxyPath([], "/api/"),
+      resolveWildcardProxyPath("x", "/api/"), resolveWildcardProxyPath("", "/api/"), resolveWildcardProxyPath(undefined, "/api/"),
+    ]).toEqual([24 * 1024 * 1024, "/api/a/b", null, "/api/x", null, null]);
   });
 
-  it.each([true, false])("rejects a declared overflow despite a stalled cancel (streaming %s)", async (streamBody) => {
+  it.each([true, false])("rejects declared overflow with stalled cancel (stream=%s)", async (streamBody) => {
     const cancel = vi.fn(() => new Promise<void>(() => {}));
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(new ReadableStream({ cancel }), {
-      headers: { "Content-Length": String(MAX_PROXY_RESPONSE_BODY_BYTES + 1) },
-    }));
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(new ReadableStream({ cancel }), { headers: { "Content-Length": String(CAP + 1) } }));
     expect([(await run({ streamBody })).response.status, cancel.mock.calls.length]).toEqual([502, 1]);
   });
 
-  it("buffers the response while preserving status, headers, and upstream request options", async () => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("response-body", {
+  it("buffers response and preserves options", async () => {
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("response-body", {
       status: 206, statusText: "Partial Content", headers: { "Content-Type": "text/plain", "X-Upstream-Trace": "trace-123" },
     }));
     const res = await run();
@@ -34,13 +36,13 @@ describe("fetchUpstreamProxy", () => {
     if (!res.ok) return;
     expect([res.response.status, res.response.statusText, res.response.headers.get("X-Upstream-Trace"), await res.response.text()])
       .toEqual([206, "Partial Content", "trace-123", "response-body"]);
-    expect(fetchSpy).toHaveBeenCalledOnce();
-    const [url, init] = fetchSpy.mock.calls[0] ?? [];
+    expect(spy).toHaveBeenCalledOnce();
+    const [url, init] = spy.mock.calls[0] ?? [];
     expect([url, init?.method, Object.fromEntries(new Headers(init?.headers)), init?.body, init?.redirect, init?.signal instanceof AbortSignal])
       .toEqual([OPTS.upstreamUrl, "POST", { "x-proxy-test": "yes" }, "request-body", "manual", true]);
   });
 
-  it("normalizes an upstream fetch error to a 502 response", async () => {
+  it("normalizes fetch error to 502", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("network down"));
     const res = await run();
@@ -50,12 +52,12 @@ describe("fetchUpstreamProxy", () => {
 
   it.each([
     ["network", "declared", "9007199254740992"], ["network", "streamed", null],
-    ["binding", "declared", String(MAX_PROXY_RESPONSE_BODY_BYTES + 1)], ["binding", "streamed", null],
-  ] as const)("rejects %s %s overflow before buffering with 502 and cancels upstream", async (transport, kind, len) => {
+    ["binding", "declared", String(CAP + 1)], ["binding", "streamed", null],
+  ] as const)("rejects %s %s overflow with 502", async (transport, kind, len) => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const net = vi.spyOn(globalThis, "fetch"), cancel = vi.fn();
     const upstream = new Response(new ReadableStream<Uint8Array>({
-      start(c) { if (kind === "streamed") { c.enqueue(new Uint8Array(MAX_PROXY_RESPONSE_BODY_BYTES)); c.enqueue(new Uint8Array([1])); } },
+      start(c) { if (kind === "streamed") { c.enqueue(new Uint8Array(CAP)); c.enqueue(new Uint8Array([1])); } },
       cancel,
     }), { headers: len === null ? {} : { "Content-Length": len } });
     const bind = transport === "binding" ? vi.fn(async (_r: Request) => upstream) : null;
@@ -67,7 +69,7 @@ describe("fetchUpstreamProxy", () => {
     if (bind) expect(net).not.toHaveBeenCalled();
   });
 
-  it("retains bodyless 304 over a binding and 204 over fetch", async () => {
+  it("retains bodyless 304 and 204", async () => {
     const bind = { fetch: vi.fn(async () => new Response(null, { status: 304, headers: { ETag: '"g1"', Age: "59" } })) };
     const r304 = await run({ serviceBinding: bind });
     expect([r304.ok, r304.response.status, r304.response.body, r304.response.headers.get("Age"), r304.response.headers.get("ETag")])
@@ -77,7 +79,7 @@ describe("fetchUpstreamProxy", () => {
     expect([r204.ok, r204.response.status, r204.response.body]).toEqual([true, 204, null]);
   });
 
-  it.each(["binding", "fetch", "body"] as const)("classifies deadline during %s without firing early", async (phase) => {
+  it.each(["binding", "fetch", "body"] as const)("classifies %s deadline", async (phase) => {
     vi.useFakeTimers();
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const cancel = vi.fn(), net = vi.spyOn(globalThis, "fetch");
@@ -98,23 +100,21 @@ describe("fetchUpstreamProxy", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("accepts a closed stream at the byte cap and rejects declared cap+1 without pulling", async () => {
-    const bytes = new Uint8Array(MAX_PROXY_RESPONSE_BODY_BYTES); bytes[0] = 17; bytes[bytes.length - 1] = 29;
+  it("accepts cap bytes and rejects cap+1 without pulling", async () => {
+    const bytes = new Uint8Array(CAP); bytes[0] = 17; bytes[bytes.length - 1] = 29;
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(new ReadableStream({ start(c) { c.enqueue(bytes); c.close(); } })));
     const ok = await run(), buf = await ok.response.arrayBuffer();
-    expect([ok.ok, buf.byteLength, Buffer.from(buf).equals(Buffer.from(bytes.buffer))]).toEqual([true, MAX_PROXY_RESPONSE_BODY_BYTES, true]);
+    expect([ok.ok, buf.byteLength, Buffer.from(buf).equals(Buffer.from(bytes.buffer))]).toEqual([true, CAP, true]);
     for (const streamBody of [false, true]) {
       const pull = vi.fn(), cancel = vi.fn();
-      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(new ReadableStream({ pull, cancel }, { highWaterMark: 0 }), {
-        headers: { "Content-Length": String(MAX_PROXY_RESPONSE_BODY_BYTES + 1) },
-      }));
+      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(new ReadableStream({ pull, cancel }, { highWaterMark: 0 }), { headers: { "Content-Length": String(CAP + 1) } }));
       const res = await run({ streamBody });
       expect([res.ok, res.response.status, pull.mock.calls.length]).toEqual([false, 502, 0]);
       expect(cancel).toHaveBeenCalledWith(expect.objectContaining({ name: "ProxyResponseTooLargeError" }));
     }
   });
 
-  it("propagates a caller abort to a pending upstream body read", async () => {
+  it("propagates caller abort to body read", async () => {
     vi.useFakeTimers();
     let started!: () => void, cancelReason: unknown;
     const ready = new Promise<void>((r) => { started = r; });
@@ -138,7 +138,7 @@ describe("fetchUpstreamProxy", () => {
   describe("streamBody", () => {
     const STREAM = { streamBody: true, timeoutMs: 100 };
 
-    it("passes through Retry-After, releases timer on EOF/304, allows slow active streams, and aborts on disconnect", async () => {
+    it("handles Retry-After, 304, slow active streams, and disconnect", async () => {
       vi.useFakeTimers();
       let n = 0; const cancel = vi.fn(), ac = new AbortController();
       vi.spyOn(globalThis, "fetch")
@@ -161,21 +161,19 @@ describe("fetchUpstreamProxy", () => {
       expect([cancel.mock.calls.length, vi.getTimerCount()]).toEqual([1, 0]);
     });
 
-    it.each(["overflow", "deadline"] as const)("errors committed body stream on %s and cancels upstream", async (failure) => {
+    it.each(["overflow", "deadline", "error"] as const)("errors committed body on %s", async (f) => {
       vi.useFakeTimers();
       const cancel = vi.fn();
       vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(new ReadableStream<Uint8Array>({
-        start(c) { if (failure === "overflow") { c.enqueue(new Uint8Array(MAX_PROXY_RESPONSE_BODY_BYTES)); c.enqueue(new Uint8Array([1])); } },
+        start(c) { if (f === "overflow") { c.enqueue(new Uint8Array(CAP)); c.enqueue(new Uint8Array([1])); } else if (f === "error") c.error(new TypeError("boom")); },
         cancel,
       })));
       const res = await run(STREAM);
       expect(res).toMatchObject({ ok: true, response: { status: 200 } });
-      const settled = expect(res.response.arrayBuffer()).rejects.toMatchObject({
-        name: failure === "overflow" ? "ProxyResponseTooLargeError" : "TimeoutError",
-      });
+      const settled = expect(res.response.arrayBuffer()).rejects.toMatchObject({ name: f === "overflow" ? "ProxyResponseTooLargeError" : f === "error" ? "TypeError" : "TimeoutError" });
       await vi.advanceTimersByTimeAsync(100);
       await settled;
-      expect([cancel.mock.calls.length, vi.getTimerCount()]).toEqual([1, 0]);
+      expect([f === "error" ? 0 : cancel.mock.calls.length, vi.getTimerCount()]).toEqual([f === "error" ? 0 : 1, 0]);
     });
   });
 });
