@@ -7,7 +7,7 @@
     "summary": "Apyx creates apxUSD in its own wallet on Ethereum and destroys it there. Those coins do not reach or leave a holder, so they no longer count as mints or burns.",
     "impact": [
       "The events stay visible in the event list. They leave the net flow and pressure score of apxUSD, and the totals and the Bank Run Gauge that use them.",
-      "Stored history is corrected by one replay after the release. Until then, earlier days still include these movements."
+      "Stored history is not corrected. Eleven earlier hours, from September 21 to November 18, 2026, still include such burns, about $41.8 million in total. They leave the 95-day record one by one, the last around February 22, 2027."
     ],
     "commits": [],
     "reconstructed": false
