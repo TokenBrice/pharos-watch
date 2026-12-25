@@ -244,11 +244,13 @@ function parsePositionLiability(position: PositionDetailsEntry["positions"][numb
 
 /**
  * The positions that count for collateral, debt and pinned balances alike. A proposed position cannot mint before its veto
- * period ends, so it backs nothing yet; one that still reports debt counts.
+ * period ends, so it backs nothing yet; one that reports debt counts, also when that debt cannot be read in full.
  */
 function isActivePosition(position: PositionDetailsEntry["positions"][number], nowSec: number): boolean {
   if (position.closed || position.denied) return false;
-  return position.start === undefined || position.start <= nowSec || (parsePositionLiability(position)?.raw ?? 0n) > 0n;
+  if (position.start === undefined || position.start <= nowSec) return true;
+  const liability = parsePositionLiability(position);
+  return liability ? liability.raw > 0n : [position.minted, position.principal, position.interest].some((debt) => debt !== undefined);
 }
 
 export function adaptCollateralPositions(

@@ -536,6 +536,7 @@ describe("collateral positions liability admission through fetch and validation"
     ["mixed Frankencoin and dEURO debt fields", { minted: "1000000000000000000", zchfDecimals: 18 }, true],
     ["missing debt identity", { deuro: undefined }, false],
     ["unknown debt identity", { deuro: "0xunknown" }, false],
+    ["unread interest before a reported start", { start: now + 1, interest: undefined }, true],
   ] satisfies Array<[string, Partial<Position>, boolean]>)("withholds an incomplete denominator: %s", async (_name, patch, unparseable) => {
     const { result, report } = await runLiabilities({ ...debtPosition, ...patch }, now);
     expect(report.valid).toBe(true);
