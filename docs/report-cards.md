@@ -31,7 +31,7 @@ In v10.75 (`DEC-20261225-6 D5`), single-custodian reserve concentration scores i
 
 In v10.70, serial wrappers inherit Backing/Control/Exit ceilings (and excluded-pillar `pricedUnknownCeilings`) from required parents plus eight `wrapperStrategyCap` tiers; see [wrapper limits](#evidence-causes-and-scoring-inputs) and the [scoring changelog](https://pharos.watch/methodology/scoring-changelog/).
 
-In v10.69, provider allocations for syrupUSDT, sUSDat, sDOLA, srUSD, XGLD and wiTRY cover every reviewed deployment (including zeros) with split freshness checked separately from aggregate freshness; missing proof leaves the asset unavailable. [Allocation rules](process/report-cards-appendix.md#supply-attribution-and-in-flight-accounting) survive optional-observer expiry.
+In v10.69, provider allocations for syrupUSDT, sUSDat, sDOLA, srUSD, XGLD and wiTRY cover every reviewed deployment (including zeros), with split freshness checked separately from aggregate freshness and bound to captured generation/chain amounts; missing proof without independent observation leaves the asset unavailable. [Allocation rules](process/report-cards-appendix.md#supply-attribution-and-in-flight-accounting) survive optional-observer expiry.
 
 USDat's [reserve adapter](process/live-reserves-appendix.md) measures PYUSDx and USDC together (replacing its serial PYUSD claim; sUSDat keeps its USDat dependency); XO's prior M vault no longer allocates; DAI and USDS share [voting evidence](mint-authority-scoring.md) withdrawing prior governance qualification.
 
