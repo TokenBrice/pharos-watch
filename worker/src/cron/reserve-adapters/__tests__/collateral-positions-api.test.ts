@@ -279,10 +279,8 @@ describe("adaptCollateralPositions", () => {
 });
 
 
-// The catalog config for deuro-deuro owns the basket: runAdapter drives the
-// real nine-bridge roster, so a renamed param or dropped bridge fails the run
-// with the exact unanswered calldata. This mirror only carries the amounts the
-// assertions read back.
+// runAdapter drives the real nine-bridge roster of deuro-deuro. This mirror only
+// carries the amounts the assertions read back.
 const POSITIONS_URL = "https://api.deuro.com/ecosystem/collateral/positions/details";
 const PRICES_URL = "https://api.deuro.com/prices/mapping";
 const DEURO = "0xba3f535bbcccca2a154b573ca6c5a49baae0a3ea";

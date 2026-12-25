@@ -1323,12 +1323,8 @@ const CONVERT_SUPPLY = `0x07a2d13a${BigInt(TOTAL_SUPPLY).toString(16).padStart(6
 const BALANCE_CALL = `0x70a08231${VAULT.slice(2).padStart(64, "0")}`;
 const block = { number: 26143058, timestamp: 1791406799, hash: "0x30c540e0d79bcb658b321dd9d310c4bf000c048981907a0edc434d9d07f28941" };
 
-// Raw asset/supply/active-assets/held-cash/decimals/cooldown captures:
-// keyless Dwellir block 26143058, 2026-10-07T20:59:59Z; observations captured
-// at 21:00:37.560Z and 21:01:21.675Z (RS7 axis-accounting/claim-book pins).
-// Whole-supply conversion is a synthetic consistency boundary (the saved
-// conversion call observed one WAD). Unknown pause and reverted previews are
-// explicit negative boundary fixtures, not claims of observed route openness.
+// Raw captures: keyless Dwellir block 26143058, 2026-10-07T20:59:59Z.
+// The whole-supply conversion, unknown pause and reverted previews are synthetic boundaries, not observations.
 function run(overrides: Record<string, AdapterRpcValue> = {}) {
   return runAdapter("erc4626-single-asset", coin, {
     nowSec: block.timestamp + 60,

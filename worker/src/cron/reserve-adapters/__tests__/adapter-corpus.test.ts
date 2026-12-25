@@ -683,10 +683,8 @@ describe("alchemix-myt invariants", () => {
   });
 });
 
-// Ported from the retired theo-thusd-redemption.test.ts onto the shared
-// harness: the real Multicall3 encoding, observation plan and block pinning
-// run unchanged, so the former fetch-mock call-count assertions become
-// `network.rpcCalls` and block-header checks.
+// Real Multicall3 encoding, observation plan and block pinning; call counts are read
+// from `network.rpcCalls`.
 describe("theo-thusd-redemption invariants", () => {
   const nowSec = THEO_BLOCK.timestamp + 60;
   const assetRead = (asset: keyof typeof THEO_ASSETS, method: string) => `${THEO_ASSETS[asset]}:${method}`;

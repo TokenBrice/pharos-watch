@@ -910,10 +910,8 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
   });
 
   it("synthesizes an unknown bridge authority when covering overlays have no authority", () => {
-    // `bridgeAuthority()` always yields an authority for an authored control, so the
-    // unattributed fallback is only reachable by driving the merge directly. It must
-    // synthesize an explicitly unknown authority keyed to the route, so a bridge
-    // control with no attributable controller never reads as a safe one.
+    // Only a direct merge reaches the unattributed fallback. It must give an explicitly
+    // unknown authority keyed to the route, never one that reads as safe.
     expect(mergedBridgeAuthority([], BASE_ROUTE)).toEqual({
       authorityKey: `bridge-route:${BASE_ROUTE}`,
       model: "unknown",

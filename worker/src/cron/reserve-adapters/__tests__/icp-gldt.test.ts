@@ -28,10 +28,8 @@ const PARAMS = {
   risk: "low" as const,
 };
 
-// Live `get_swap_configs` reply from the GLDT swap canister (221 bytes). Its
-// `GeneralFractionalizationConfig` declares `division, ledger_id, swap_fee`; a
-// hand-written fixture had assumed `division, swap_fee, ledger_id`, which made
-// every prod run fail on `swap_fee is not a candid nat`.
+// Live `get_swap_configs` reply of the GLDT swap canister (221 bytes). The field order
+// is `division, ledger_id, swap_fee`; another order failed every production run.
 const SWAP_CONFIG_REPLY = JSON.parse(
   readFileSync(join(FIXTURES_DIR, "icp-gldt-get-swap-configs.json"), "utf8"),
 ) as { capturedAt: string; source: string; replyHex: string };
@@ -75,10 +73,8 @@ function state(overrides: Partial<IcpGldtState> = {}): IcpGldtState {
 
 describe("ICP wire codecs", () => {
   it("rejects malformed CBOR and preserves boundary fallback in-process", async () => {
-    // The bounded input list is the PR-tier proof of the rejection/fallback
-    // branch; the deep-nesting vector and the external kill deadline stay in
-    // the nightly child-process case below, where a decoder hang cannot wedge
-    // a PR worker.
+    // PR-tier proof of the rejection branch; the deep-nesting vector and the kill
+    // deadline stay in the nightly child-process case below.
     const malformed = [
       "", "5f", "5f58", "5f5801", "5f4100", "5f6100ff", "5f5fff",
       "58", "5900", "5a000000", "5bffffffffffffffff", "5b0000000000000002ff",
@@ -225,10 +221,8 @@ describe("parseIcpGldtSwapConfigs", () => {
 
 describe("encodeIcpGldtBalanceOfArg", () => {
   it("encodes the icrc7_balance_of account the way the canister's candid parser accepts", () => {
-    // The canister traps on a record field that inlines a composite opcode
-    // ("unknown opcode -18": an inline `opt` subaccount), so composite field
-    // types must be type-table references. The live canisters answered
-    // 85/26/6/5 for exactly these bytes.
+    // The canister traps on an inline composite field type ("unknown opcode -18"), so
+    // these must be type-table references. Live canisters answered 85/26/6/5 for these bytes.
     expect(Buffer.from(encodeIcpGldtBalanceOfArg(SWAP)).toString("hex")).toBe(
       "4449444c046d7b6e006c02b3b0dac30368ad86ca8305016d02010301010a0000000002300223010100",
     );

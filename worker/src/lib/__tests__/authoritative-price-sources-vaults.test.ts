@@ -268,10 +268,8 @@ describe("authoritative-price-sources", () => {
   });
 
   it("keeps a trusted composite parent trusted when any registered non-replay-safe lane joins its label", async () => {
-    // Trust monotonicity: agreeing corroborators must never downgrade a parent
-    // whose replay-safe core is trusted on its own. Iterates every registered
-    // non-replay-safe lane so a future soft source cannot regress the gate.
-    // Nominal references are not corroborating observations and never join consensus labels.
+    // Agreeing corroborators never downgrade a parent whose replay-safe core is trusted on its own.
+    // Nominal references are not corroborating observations.
     const softLanes = PRICING_SOURCE_REGISTRY.filter(
       (entry) => !entry.isReplaySafe && entry.trustTier !== "cached_replay" && entry.trustTier !== "nominal_reference",
     ).map((entry) => entry.key);
