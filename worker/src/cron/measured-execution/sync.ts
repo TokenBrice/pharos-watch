@@ -224,7 +224,7 @@ function createMeasuredQuoteRunner<TRequest>(
 }
 
 function createSingleBlockQuoteRunner(
-  quote: typeof quoteQuoterV2Requests | typeof quoteUniswapV4Requests | typeof quoteFluidDexRequests,
+  quote: typeof quoteQuoterV2Requests | typeof quoteUniswapV4Requests,
 ): MeasuredQuoteAdapterRunner {
   return createMeasuredQuoteRunner(
     ({ state, inputUsd }) => ({
@@ -304,7 +304,22 @@ const DEX_EXACT_QUOTE_V1_COMPATIBILITY_RUNNERS: Readonly<
   },
   "fluid-dex": {
     validate: validateFluidDexProfileProof,
-    quote: createSingleBlockQuoteRunner(quoteFluidDexRequests),
+    quote: createMeasuredQuoteRunner(
+      ({ state, inputUsd }) => ({
+        target: state.target,
+        inputUsd,
+        endpointAddress: state.deployment!.config.endpointAddress,
+        outputLiquidityLayerCapRaw: BigInt(state.fluidDexPoolProof!.outputLiquidityLayerCapRaw),
+      }),
+      (input, requests) => quoteFluidDexRequests({
+        requests,
+        blockNumber: input.requests[0]!.state.blockNumber!,
+        blockHash: input.requests[0]!.state.blockHash!,
+        chainRpcs: input.chainRpcs,
+        signal: input.signal,
+        rpcBudget: input.rpcBudget,
+      }),
+    ),
     verify: async ({ deployment, blockNumber, blockHash, chainRpcs, signal, rpcBudget }) => {
       if (deployment.kind !== "fluid-dex") throw new TypeError("Fluid DEX deployment kind mismatch");
       const verified = await verifyFluidDexDeployment({

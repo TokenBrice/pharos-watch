@@ -164,6 +164,10 @@ export function validateMeasuredExecutionProfile(
       provenance.factoryCodeHash !== deployment.factoryCodeHash ||
       provenance.liquidityLayerAddress !== deployment.liquidityLayerAddress ||
       provenance.liquidityLayerCodeHash !== deployment.liquidityLayerCodeHash ||
+      provenance.reservesResolverAddress !== deployment.reservesResolverAddress ||
+      provenance.reservesResolverCodeHash !== deployment.reservesResolverCodeHash ||
+      BigInt(provenance.outputWithdrawableLimitRaw) + BigInt(provenance.outputBorrowableLimitRaw) !==
+        BigInt(provenance.outputLiquidityLayerCapRaw) ||
       provenance.poolTokenAddresses.length !== evmProfile.poolTokenAddresses.length ||
       provenance.poolTokenAddresses.some((address, index) => address !== evmProfile.poolTokenAddresses![index]) ||
       evmProfile.executionEndpoint.address !== deployment.resolverAddress ||

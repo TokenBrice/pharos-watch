@@ -282,7 +282,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/measured-execution-deployment-policies.ts",
-      "sha256": "1255876a6f5d22e513bb737539e6e79dfbb9ab92c1ad1853250f7ac9f81aad1c"
+      "sha256": "719ba8d1b10eb23030d7cd97fd069c0f9d87e3043f759d73ba7300f15ad238ef"
     },
     {
       "path": "shared/lib/onchain-supply-excluded-representations.ts",
@@ -298,7 +298,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/p4-exit-route-capability-policy.ts",
-      "sha256": "2ffc02594003d2f09461a8ac7c270ab8825495cc03ff2912ad4dc055e1190947"
+      "sha256": "512ac8d5dd16097db204d9ba2079f533c7509842e7df41427cff3c0ccced0917"
     },
     {
       "path": "shared/lib/p4-exit-route-capacity.ts",
@@ -306,7 +306,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/p4-exit-route-measured-profile-validation.ts",
-      "sha256": "2035ad2cc5a476fe451347ccb175e4d475326599329ca578352aefac1d8b8173"
+      "sha256": "00e22e935d62e6b61b674c306f03a5b4a7b7e35ed240f25d1f58dd8891d0ccb8"
     },
     {
       "path": "shared/lib/p4-exit-route-observation-assembly.ts",
@@ -970,7 +970,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/measured-execution.ts",
-      "sha256": "41856ecd93655ef245f67b420211228dcb2f5c7da0f6796a63d51b13fd392abf"
+      "sha256": "64dd1d712287c23794ebfb293e6d9061172dc0d14bbfa9574676a6c6a0631ea6"
     },
     {
       "path": "shared/types/methodology-envelope.ts",
@@ -1495,7 +1495,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-25-block-26706857-shock-coverage.json.gz"
     }
   ],
-  "digest": "b951f1663179ba9d1ff3adbcf5145ae4efe3d041258bd6e8e40bff725dbd80f3"
+  "digest": "945491fb5a96f26bbde7f46149fa9bb87b809601315e08f004c76f9f39b06652"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

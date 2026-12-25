@@ -467,7 +467,8 @@ export const DEX_ROUTE_SOURCE_CAPABILITIES: readonly DexRouteSourceCapability[] 
     commonModeKeyKinds: ["chain", "protocol", "pool", "asset", "token", "fluid-liquidity-layer"],
     scoreEligible: true,
     limitations: [
-      "Activated only for Fluid DEX pools verified against the pinned FluidDexResolver, DexFactory, and Liquidity Layer.",
+      "Collection is shadow-only while lifecycle remains `shadow`; scoring activation requires a reviewed lifecycle flip.",
+      "Requires exact Fluid DEX pool verification against the pinned FluidDexResolver, DexReservesResolver, DexFactory, and Liquidity Layer, bounded by same-block Liquidity Layer withdrawable + borrowable output limits.",
       "Co-located Fluid pools on one chain share one Liquidity Layer physical resource key so capacity and diversification never double-sum.",
     ],
   },

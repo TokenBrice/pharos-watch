@@ -329,7 +329,7 @@ function estimateDeploymentSetupRpcRequests(deployment: TargetDeployment): numbe
     case "uniswap-v4":
       return 4; // PoolManager, StateView, Quoter bytecode, then immutable bindings.
     case "fluid-dex":
-      return 4; // Resolver, Factory, Liquidity bytecode, then immutable FACTORY()/LIQUIDITY() bindings.
+      return 5; // Resolver, ReservesResolver, Factory, Liquidity bytecode, then immutable FACTORY()/LIQUIDITY() bindings.
     case "curve-cryptoswap":
       return 10; // Pool/dependency code, dependency addresses, coins, and kill-state probe.
     case "curve-stableswap":
@@ -401,8 +401,9 @@ export function estimateAdmissionCohortRpcRequestBreakdown(
     uniswapV4Rows,
     (row) => `${row.target.chain}:uniswap-v4-pool-state`,
   );
-  // Fluid pool binding runs Pass 1 (getDexId + getDexTokens) and Pass 2 (getDexAddress).
-  quoteRpcRequests += 2 * countAdmissionBatches(
+  // Fluid pool binding runs Pass 1 (getDexId + getDexTokens), Pass 2 (getDexAddress),
+  // and Pass 3 (DexReservesResolver.getPoolReservesAdjusted).
+  quoteRpcRequests += 3 * countAdmissionBatches(
     fluidDexRows,
     (row) => `${row.target.chain}:fluid-dex-pool-binding`,
   );

@@ -140,17 +140,19 @@ export function getReviewedUniswapV4Deployment(chain: string): ReviewedUniswapV4
 }
 
 /**
- * Official Fluid DexResolver, DexFactory, and Liquidity Layer contracts from
- * Instadapp/fluid-contracts-public (`deployments/deployments.md`).
+ * Official Fluid DexResolver, DexReservesResolver, DexFactory, and Liquidity
+ * Layer contracts from Instadapp/fluid-contracts-public (`deployments/deployments.md`).
  * Runtime bytecode hashes and immutable FACTORY()/LIQUIDITY() bindings were
- * verified live on 2026-12-25 at Ethereum 26,709,357, Arbitrum 536,665,946,
- * Base 75,176,653, and Polygon 99,680,116 (CREATE2-identical across all 4).
+ * verified live on 2026-12-25 across Ethereum, Arbitrum, Base, and Polygon
+ * (CREATE2-identical across all 4 chains).
  */
 export const FLUID_DEX_DEPLOYMENT = {
   adapterProfileId: DEX_MEASURED_ADAPTER_PROFILE_IDS.fluidDex,
   protocol: "fluid",
   resolverAddress: "0x11d80cff056cef4f9e6d23da8672fe9873e5cc07",
   resolverCodeHash: "0x557f7395cba4ac1d126998cdc8b97d7ec3a120197bf31c5322c5dc9a8b1c2bd2",
+  reservesResolverAddress: "0x05bd8269a20c472b148246de20e6852091bf16ff",
+  reservesResolverCodeHash: "0x82b347361ebc80c598f1d26382c14beec81f53d6419773c8497204e4f71b37e1",
   factoryAddress: "0x91716c4eda1fb55e84bf8b4c7085f84285c19085",
   factoryCodeHash: "0x8127914bfb42dfaa98726e2a2dcd90b67480bab16a197926b19d3142754153d2",
   liquidityLayerAddress: "0x52aa899454998be5b000ad077a46bbe360f4e497",
