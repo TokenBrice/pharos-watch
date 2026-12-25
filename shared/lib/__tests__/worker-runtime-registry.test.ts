@@ -18,6 +18,7 @@ import {
   WORKER_READABLE_IDS,
   WORKER_TRACKED_META_BY_ID,
 } from "../stablecoins/worker-runtime-registry";
+import { lacksVerifiedReserveReport } from "../classification/reserve-report";
 import { deriveEffectiveDependencies } from "../dependency-derivation";
 import { WORKER_RUNTIME_LINK_LABELS } from "../stablecoins/worker-runtime-projection";
 
@@ -61,8 +62,10 @@ describe("Worker runtime stablecoin registry", () => {
         expect(projected[field], `${coin.id}.${field}`).toEqual(coin[field]);
       }
       expect(projected.pegScoreCoverage?.startDate, coin.id).toEqual(coin.pegScoreCoverage?.startDate);
-      expect(projected.proofOfReserves, coin.id).toEqual(coin.proofOfReserves ? {
-        url: coin.proofOfReserves.url, provider: coin.proofOfReserves.provider,
+      const proof = coin.proofOfReserves;
+      expect(projected.proofOfReserves, coin.id).toEqual(proof ? {
+        url: proof.url, provider: proof.provider,
+        ...(lacksVerifiedReserveReport(proof) ? { attestorTier: proof.attestorTier } : {}),
       } : undefined);
       expect(projected.links, coin.id).toEqual(coin.links
         ?.filter(({ label }, index) => index === 0 || WORKER_RUNTIME_LINK_LABELS.has(label))

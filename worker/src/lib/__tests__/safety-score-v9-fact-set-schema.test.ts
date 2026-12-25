@@ -109,22 +109,21 @@ describe("Safety Score V9 fact-set input primitives", () => {
 });
 
 describe("Safety Score V9 fact-set refinement rejections", () => {
-  it("rejects researchEvidence.observedAtSec later than compiledAtSec", () => {
-    const extension = makeV9Extension();
+  it.each([["observation", 1, null], ["publication", 0, 1]] as const)("rejects research evidence whose %s postdates the clock", (label, observed, published) => {
+    const extension = makeV9Extension(), at = extension.compiledAtSec;
     extension.assets[0]!.researchEvidence = [{
-      evidenceKey: "future-observation",
-      sourceId: "fixture.future-observation",
-      observedAtSec: extension.compiledAtSec + 1,
-      publishedAtSec: null,
-      url: "https://example.com/future-observation",
-      contentSha256: "a".repeat(64),
-      confidence: "verified",
-      maxAgeSec: 86_400,
+      evidenceKey: "future", sourceId: "fixture.future", url: "https://example.com/future",
+      observedAtSec: at + observed, publishedAtSec: published === null ? null : at + published,
+      contentSha256: "a".repeat(64), confidence: "verified", maxAgeSec: 86_400,
     }];
+    expect(() => SafetyScoreV9FactSetExtensionV2Schema.parse(extension))
+      .toThrow(`Research evidence ${label} cannot be later than the extension clock`);
+  });
 
-    expect(() => SafetyScoreV9FactSetExtensionV2Schema.parse(extension)).toThrow(
-      "Research evidence observation cannot be later than the extension clock",
-    );
+  it("rejects a supported mechanism exit that states no quality", () => {
+    const extension = makeV9Extension();
+    extension.assets[0]!.mechanismExitFacts = [{ factKey: "physical-redemption", disposition: "supported", quality: null }];
+    expect(() => SafetyScoreV9FactSetExtensionV2Schema.parse(extension)).toThrow("Supported mechanism exit facts require quality");
   });
 });
 

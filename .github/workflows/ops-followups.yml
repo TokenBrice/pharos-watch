@@ -97,3 +97,15 @@ jobs:
               print("::error::Missing or invalid standalone Due: YYYY-MM-DD —", *invalid)
               raise SystemExit(1)
           PY
+
+  incident:
+    needs: remind
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+      issues: write
+    uses: $/.github/workflows/upsert-incident-issue.yml
+    with:
+      key: ops-followups
+      title: Ops follow-up reminders failed
+      outcome: ${{ needs.remind.result == 'success' && 'success' || 'failure' }}

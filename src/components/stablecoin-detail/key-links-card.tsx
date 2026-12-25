@@ -5,7 +5,7 @@ import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosu
 import { RailCard } from "@/components/stablecoin-detail/rail-card";
 import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
 import { cn } from "@/lib/utils";
-import { getProofOfReservesStyle, POR_NEUTRAL_REPORT_LABEL } from "@shared/lib/classification";
+import { getProofOfReservesLabel, lacksVerifiedReserveReport } from "@shared/lib/classification";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 
 const SHORT_PROVIDER_MAX_CHARS = 80;
@@ -87,8 +87,9 @@ export function KeyLinksCard({ meta, anchors = false }: { meta: StablecoinMeta; 
           </div>
         ) : null}
         {proofOfReserves ? (() => {
-          const styleLabel = getProofOfReservesStyle(proofOfReserves)?.label ?? POR_NEUTRAL_REPORT_LABEL;
-          const providerSummary = parseProviderSummary(proofOfReserves.provider);
+          // An unverified record names no provider and links no reserve source (ADR-29).
+          const unverified = lacksVerifiedReserveReport(proofOfReserves);
+          const providerSummary = parseProviderSummary(unverified ? "" : proofOfReserves.provider);
           return (
             <div
               className={anchors ? cn("flex flex-wrap items-center gap-x-3 gap-y-1.5", SECTION_SCROLL_MT) : "space-y-1.5"}
@@ -96,7 +97,7 @@ export function KeyLinksCard({ meta, anchors = false }: { meta: StablecoinMeta; 
             >
               <p className="pharos-label">Proof of Reserves</p>
               <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground" title={providerSummary.note ?? undefined}>
-                {styleLabel}
+                {getProofOfReservesLabel(proofOfReserves)}
                 {providerSummary.lead ? ` by ${providerSummary.lead}` : ""}
               </p>
               {providerSummary.note ? (
@@ -104,10 +105,12 @@ export function KeyLinksCard({ meta, anchors = false }: { meta: StablecoinMeta; 
                   <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{providerSummary.note}</p>
                 </ModuleDisclosure>
               ) : null}
-              <a href={proofOfReserves.url} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
-                View reserves
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
+              {unverified ? null : (
+                <a href={proofOfReserves.url} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
+                  View reserves
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              )}
             </div>
           );
         })() : null}

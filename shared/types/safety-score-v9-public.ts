@@ -343,6 +343,39 @@ type SafetyScoreV9CardBase = Omit<z.infer<z.ZodObject<typeof SafetyScoreV9CardSh
   bindingCap: z.infer<typeof SafetyScoreV9CapSchema> | HistoricalCap | null;
 };
 
+/** Optional wire qualifiers of a published letter, shared by every compact card projection. */
+export const V9GradeQualifierShape = {
+  provisional: SafetyScoreV9CardShape.provisional,
+  unknownPricedWeightShare: SafetyScoreV9CardShape.unknownPricedWeightShare,
+  gradeHold: SafetyScoreV9CardShape.gradeHold,
+} as const;
+
+type V9GradeQualifiers = Pick<SafetyScoreV9CardBase, keyof typeof V9GradeQualifierShape>;
+
+/** Omits absent qualifiers so an unqualified letter keeps its original wire bytes. */
+export function pickV9GradeQualifiers({ provisional, unknownPricedWeightShare, gradeHold }: V9GradeQualifiers): V9GradeQualifiers {
+  return {
+    ...(provisional === undefined ? {} : { provisional }),
+    ...(unknownPricedWeightShare === undefined ? {} : { unknownPricedWeightShare }),
+    ...(gradeHold === undefined ? {} : { gradeHold }),
+  };
+}
+
+export function refineV9GradeQualifiers(
+  value: V9GradeQualifiers & Pick<SafetyScoreV9CardBase, "ratingStatus" | "score" | "grade">,
+  ctx: { addIssue: (issue: { code: "custom"; path?: PropertyKey[]; message: string }) => void },
+): void {
+  const { gradeHold } = value;
+  if (value.ratingStatus !== "rated") {
+    if (value.provisional !== undefined || value.unknownPricedWeightShare !== undefined || gradeHold !== undefined) {
+      ctx.addIssue({ code: "custom", message: "Only a rated result carries grade qualifiers" });
+    }
+  } else if (gradeHold !== undefined &&
+      (value.score === null || gradeHold.rawGrade !== scoreToGrade(value.score) || gradeHold.rawGrade === value.grade)) {
+    ctx.addIssue({ code: "custom", path: ["gradeHold"], message: "A grade hold retains a different letter beside the raw score band" });
+  }
+}
+
 function refineCardBase(
   card: SafetyScoreV9CardBase,
   ctx: { addIssue: (issue: { code: "custom"; path?: PropertyKey[]; message: string }) => void },

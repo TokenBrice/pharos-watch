@@ -5,7 +5,7 @@ import { ReserveSyncAdapterReliabilitySchema, ReserveSyncStatusSchema, type Rese
 import { getCaches, setCache } from "../db-cache";
 import { sleepWithSignal } from "../abort";
 import { D1_RESOURCE_WINDOW_MS, runWithOverloadRetry } from "../d1-overload-retry";
-import { parseJsonObject } from "../json-parse";
+import { parseJson, parseJsonObject } from "../json-parse";
 import { logWorkerEvent } from "../structured-log";
 import { parseWarningsStrict } from "./store-row-decoding";
 import { LIVE_RESERVE_HISTORY_RETENTION_SEC } from "./store-shared";
@@ -25,10 +25,13 @@ export interface ReserveSyncAttemptTimelineEntry {
   attemptId: string | null;
   status: ReserveSyncStatus;
   failureCategory: string | null;
-  warningCodes: string[];
+  /** `null` when the stored warnings are unreadable; an attempt without warnings is an empty list. */
+  warningCodes: string[] | null;
   lastError: string | null;
   /** Adapter/cron wall-clock instrumentation, read from current top-level metadata with legacy `metadata.diag` fallback. */
   durationMs: number | null;
+  /** Present when the stored metadata is unreadable: the null category and duration are then unknown, not absent. */
+  metadataUnavailable?: true;
 }
 
 interface AttemptHistoryRow {
@@ -69,17 +72,12 @@ function parseDiagDurationMs(metadata: Record<string, unknown>): number | null {
   return typeof durationMs === "number" && Number.isFinite(durationMs) && durationMs >= 0 ? durationMs : null;
 }
 
-function parseWarningCodes(value: string | null | undefined): string[] {
+function parseWarningCodes(value: string | null | undefined): string[] | null {
   if (!value) return [];
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(value);
-  } catch {
-    return [];
-  }
-  if (!Array.isArray(parsed)) return [];
+  const parsed = parseJson(value, "reserve-sync-attempt-history.warnings");
+  if (!parsed.ok || !Array.isArray(parsed.value)) return null;
   const codes: string[] = [];
-  for (const item of parsed as unknown[]) {
+  for (const item of parsed.value as unknown[]) {
     if (item == null || typeof item !== "object" || !("code" in item)) continue;
     const code = item.code;
     if (typeof code === "string") codes.push(code);
@@ -87,11 +85,11 @@ function parseWarningCodes(value: string | null | undefined): string[] {
   return codes;
 }
 
-function mapTimelineRow(
+function mapTimelineRow<Codes extends string[] | null>(
   row: AttemptHistoryRow,
-  metadata = parseJsonObject(row.metadata, "reserve-sync-attempt-history.metadata") ?? {},
-  warningCodes = parseWarningCodes(row.warnings),
-): ReserveSyncAttemptTimelineEntry {
+  metadata: Record<string, unknown> | null,
+  warningCodes: Codes,
+): ReserveSyncAttemptTimelineEntry & { warningCodes: Codes } {
   return {
     stablecoinId: row.stablecoin_id,
     attemptedAt: row.attempted_at,
@@ -99,10 +97,11 @@ function mapTimelineRow(
     breakerKey: row.breaker_key,
     attemptId: row.attempt_id ?? null,
     status: row.status as ReserveSyncStatus,
-    failureCategory: typeof metadata.failureCategory === "string" ? metadata.failureCategory : null,
+    failureCategory: typeof metadata?.failureCategory === "string" ? metadata.failureCategory : null,
     warningCodes,
     lastError: row.last_error ?? null,
-    durationMs: parseDiagDurationMs(metadata),
+    durationMs: metadata && parseDiagDurationMs(metadata),
+    ...(metadata ? {} : { metadataUnavailable: true as const }),
   };
 }
 
@@ -128,14 +127,18 @@ export async function loadReserveSyncAttemptTimeline(
     )
     .bind(stablecoinId, boundedLimit)
     .all<AttemptHistoryRow>());
-  return (result.results ?? []).map((row) => mapTimelineRow(row));
+  return (result.results ?? []).map((row) => mapTimelineRow(
+    row,
+    row.metadata ? parseJsonObject(row.metadata, "reserve-sync-attempt-history.metadata") : {},
+    parseWarningCodes(row.warnings),
+  ));
 }
 
 /** Circuit skips may inherit only the latest actual attempt, never an older matching failure. */
 export async function loadLatestNonSkippedReserveAttempt(
   db: D1Database,
   stablecoinId: string,
-): Promise<ReserveSyncAttemptTimelineEntry | null> {
+): Promise<(ReserveSyncAttemptTimelineEntry & { warningCodes: string[] }) | null> {
   const row = await db.prepare(
     `SELECT stablecoin_id, attempted_at, adapter_key, breaker_key, attempt_id,
             status, warnings, warning_count, last_error, metadata

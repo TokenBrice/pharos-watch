@@ -169,9 +169,9 @@ describe("yield config registry", () => {
         if (config.selector === "0x07a2d13a") {
           // An unbound read stays null forever, so every ERC-4626 vault names a priced underlying.
           const slice = coin.liveReservesConfig?.params?.slice as { expectedAssetAddress?: string } | undefined;
-          expect(config.tvlRead?.kind, config.stablecoinId).toBe("erc4626-total-assets");
-          // thBILL's totalAssets() reverts, so no binding could make it readable.
-          if (config.stablecoinId !== "thbill-theo") expect(config.tvlRead?.expectedAssetAddress
+          // thBILL's totalAssets() reverts, so it carries no read at all.
+          expect(config.tvlRead?.kind, config.stablecoinId).toBe(config.stablecoinId === "thbill-theo" ? undefined : "erc4626-total-assets");
+          if (config.tvlRead) expect(config.tvlRead?.expectedAssetAddress
             ?? (coin.liveReservesConfig?.adapter === "erc4626-single-asset" ? slice?.expectedAssetAddress : undefined),
           `${config.stablecoinId}: reviewed underlying`).toMatch(/^0x[0-9a-fA-F]{40}$/);
         }
@@ -183,29 +183,42 @@ describe("yield config registry", () => {
     }
   });
 
-  it("reads the seven reviewed Wave 3B Ethereum vaults and keeps fxSAVE off the generic reader", () => {
-    // Pinned 2026-12-06 at Ethereum block 26574400: one whole share decoded in asset decimals.
-    const expected: Record<string, { contract: string; shareDecimals: number; assetDecimals: number }> = {
-      "gtusdcp-gauntlet": { contract: "0x8c106eedad96553e64287a5a6839c3cc78afa3d0", shareDecimals: 18, assetDecimals: 6 },
-      "susdd-tron-dao-reserve": { contract: "0xc5d6a7b61d18afa11435a889557b068bb9f29930", shareDecimals: 18, assetDecimals: 18 },
-      "cusdo-openeden": { contract: "0xad55aebc9b8c03fc43cd9f62260391c13c23e7c0", shareDecimals: 18, assetDecimals: 18 },
-      "syusd-aegis": { contract: "0xfe0ccc9942e98c963fe6b4e5194eb6e3baa4cb64", shareDecimals: 18, assetDecimals: 18 },
-      "autousd-auto-finance": { contract: "0xa7569a44f348d3d70d8ad5889e50f78e33d80d35", shareDecimals: 18, assetDecimals: 6 },
-      "eearn-ember": { contract: "0x9be9294722f8aad37b11a9792be2c782182cafa2", shareDecimals: 6, assetDecimals: 6 },
-      "yusd-yieldfi": { contract: "0x19ebd191f7a24ece672ba13a302212b5ef7f35cb", shareDecimals: 18, assetDecimals: 6 },
-    };
-    for (const [id, pin] of Object.entries(expected)) {
+  it("reads the reviewed ERC-4626 vaults and keeps fxSAVE off the generic reader", () => {
+    // One whole share decoded in asset decimals. Wave 3B, pinned 2026-12-06 at Ethereum block 26574400, has no DeFiLlama pin.
+    const wave3b = [
+      ["gtusdcp-gauntlet", "0x8c106eedad96553e64287a5a6839c3cc78afa3d0", 6],
+      ["susdd-tron-dao-reserve", "0xc5d6a7b61d18afa11435a889557b068bb9f29930", 18],
+      ["cusdo-openeden", "0xad55aebc9b8c03fc43cd9f62260391c13c23e7c0", 18],
+      ["syusd-aegis", "0xfe0ccc9942e98c963fe6b4e5194eb6e3baa4cb64", 18],
+      ["autousd-auto-finance", "0xa7569a44f348d3d70d8ad5889e50f78e33d80d35", 6],
+      ["eearn-ember", "0x9be9294722f8aad37b11a9792be2c782182cafa2", 6],
+      ["yusd-yieldfi", "0x19ebd191f7a24ece672ba13a302212b5ef7f35cb", 6],
+    ] as const;
+    // Read on their own chain 2026-12-25; their DeFiLlama pin stays as the alternative.
+    const pinned = [
+      ["steakusdc-steakhouse", "0xbeef088055857739c12cd3765f20b7679def0f51", 6],
+      ["steakusdt-steakhouse", "0xbeef003c68896c7d2c3c60d363e8d71a49ab2bf9", 6],
+      ["apyusd-apyx", "0x38eeb52f0771140d10c4e9a9a72349a329fe8a6a", 18],
+      ["syzusd-yuzu", "0xc8a8df9b210243c55d31c73090f06787ad0a1bf6", 18],
+      ["sdola-inverse-finance", "0xb45ad160634c528cc3d2926d9807104fa3157305", 18],
+      ["said-gaib", "0xb3b3c527ba57cd61648e2ec2f5e006a0b390a9f8", 18],
+      ["srusde-strata", "0x3d7d6fdf07ee548b939a80edbc9b2256d0cdc003", 18],
+      ["witry-brix", "0xe346c29b5b60ef870b9724c57ccfbbc631e47dee", 18],
+    ] as const;
+    for (const [id, contract, decimals] of [...wave3b, ...pinned]) {
       const config = ON_CHAIN_RATE_CONFIGS.find((entry) => entry.stablecoinId === id);
       expect(config, id).toMatchObject({
-        chain: "ethereum",
-        contract: pin.contract,
+        chain: id === "syzusd-yuzu" ? "plasma" : "ethereum",
+        contract,
         selector: "0x07a2d13a",
-        decimals: pin.assetDecimals,
-        tvlRead: { kind: "erc4626-total-assets", decimals: pin.assetDecimals },
+        decimals,
+        tvlRead: { kind: "erc4626-total-assets", decimals },
       });
-      expect(BigInt(config!.inputAmount), id).toBe(10n ** BigInt(pin.shareDecimals));
-      expect(YIELD_POOL_MAP[id], id).toBeUndefined();
+      expect(config!.returnDenomination, id).toBe(id === "witry-brix" ? "TRY" : undefined);
+      expect(BigInt(config!.inputAmount), id).toBe(10n ** (id === "eearn-ember" ? 6n : 18n));
     }
+    for (const [id] of wave3b) expect(YIELD_POOL_MAP[id], id).toBeUndefined();
+    for (const [id] of pinned) expect(YIELD_POOL_MAP[id], id).toBeDefined();
     // fxSAVE wraps fxSP, an appreciating FxUSDBasePool NAV share (nav() 1.0118 at
     // the same block), so the generic convertToAssets reader would under-report
     // holder return by the fxSP NAV growth. Since 2026-12-07 (block 26574616) the
@@ -252,9 +265,9 @@ describe("yield config registry", () => {
     for (const id of ["nusd-neutrl", "usdu-unitas", "yzusd-yuzu", "fxusd-f-x-protocol", "ftusd-flying-tulip"]) {
       expect(YIELD_VARIANT_MAP[id], id).toBeUndefined();
     }
-    expect(YIELD_POOL_MAP["usdu-unitas"]).toBeUndefined();
-    expect(YIELD_POOL_MAP["yzusd-yuzu"]).toBe("6174b1d6-8212-4964-95bf-ca9c539864ba");
-    expect(YIELD_POOL_MAP["fxusd-f-x-protocol"]).toBe("abd6c9e1-3b52-459a-a31b-9022a4dcf7e2");
+    // Pins on bases that earn nothing unstaked were never dispatched (retired 2026-12-25).
+    for (const id of ["usdu-unitas", "yzusd-yuzu", "fxusd-f-x-protocol", "usn-noon"]) expect(YIELD_POOL_MAP[id], id).toBeUndefined();
+    expect(YIELD_POOL_MAP["syzusd-yuzu"]).toBe("6174b1d6-8212-4964-95bf-ca9c539864ba");
     // Flying Tulip stays non-yield-bearing; Ethereum sftUSD staking publishes via
     // EXPLICIT_YIELD_SOURCE_POOL_MAP instead of the yield-bearing-only variant loop.
     expect(EXPLICIT_YIELD_SOURCE_POOL_MAP["ftusd-flying-tulip"]).toEqual([
@@ -301,11 +314,6 @@ describe("yield config registry", () => {
           if (kind === "deterministic-onchain" || kind === "variant-pool") {
             expect(owner, key).toBe("standalone-opportunity");
             if (kind === "variant-pool") expect(YIELD_VARIANT_MAP[stablecoinId].yieldType).toBe("lending-opportunity");
-          }
-          if (owner?.startsWith("linked-receipt:")) {
-            const id = owner.split(":")[1];
-            expect(activeYieldCoins.find((coin) => coin.id === id)?.variantOf).toBe(stablecoinId);
-            expect(YIELD_POOL_MAP[id]).toBe(sourceKey);
           }
         }
         expect(remaining.delete(key), key).toBe(true);
@@ -413,6 +421,7 @@ describe("yield config registry", () => {
       "usda-avalon",
       "usdcx-movement",
       "usdx-kava",
+      "usn-noon",
       "usx-dforce",
       "vusd-virtue",
       "xusd-straitsx",

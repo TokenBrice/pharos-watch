@@ -1,3 +1,4 @@
+import { createCronResult } from "../lib/cron-result";
 import { z } from "zod";
 import type { ChainRpcConfig } from "../lib/chain-registry";
 import { getCaches, setCache, setCacheIfNewer } from "../lib/db-cache";
@@ -250,12 +251,12 @@ export async function syncYieldSupplemental(
     // read cannot mean "no drop": publishing would overwrite a collapsed
     // snapshot as the new baseline and hide the loss from the next run.
     const reason = "retained-family-state-unavailable";
-    return {
+    return createCronResult({
       status: "degraded",
       itemCount: 0,
-      metadata: JSON.stringify({ reason, syncStartSec: startSec }),
+      metadata: { reason, syncStartSec: startSec },
       productivity: { productive: false, reason },
-    };
+    });
   }
   const familySnapshotHashes: Partial<Record<SupplementalSourceFamilyKey, string>> = retainedFamilyRows
     ? Object.fromEntries(families.map((family) => [

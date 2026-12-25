@@ -1,3 +1,4 @@
+import { createCronResult } from "../../lib/cron-result";
 import type { D1Database } from "@shared/types/cloudflare-runtime";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { throwIfAborted } from "../../lib/abort";
@@ -108,12 +109,12 @@ export async function syncRpcProviderParity(
       error,
     });
     throwIfAborted(signal);
-    return {
+    return createCronResult({
       status: "error",
       itemCount: 0,
       error: toErrorMessage(error),
-      metadata: JSON.stringify({ reason: "rpc-parity-probe-failed", attempted: 0, deadlineMs }),
-    };
+      metadata: { reason: "rpc-parity-probe-failed", attempted: 0, deadlineMs },
+    });
   }
 
   // Evidence is written even for a truncated or abandoned run: the samples that

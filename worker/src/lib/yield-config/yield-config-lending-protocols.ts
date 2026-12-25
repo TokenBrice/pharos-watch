@@ -92,6 +92,9 @@ export const AUTO_LENDING_COLLISION_BLOCKLIST: Record<string, readonly AutoLendi
       reason: "Flare USDX is Hex Trust USDX, not Kava USDX",
     },
   ],
+  "usn-noon": [
+    { pool: "a18a761b", reason: "Morpho collateral market: USN posted there earns nothing" },
+  ],
   "usx-dforce": [
     { project: "kamino-lend", chain: "Solana", symbol: "USX", reason: "Kamino USX is Solana USX, not dForce USX" },
   ],

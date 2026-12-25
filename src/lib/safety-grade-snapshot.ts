@@ -35,11 +35,18 @@ interface ScoresLatestDataset {
   rows?: ScoresLatestDatasetRow[];
 }
 
+/** Published qualifiers of a dated letter; absent when the letter carries none. */
+export interface SafetyGradeQualifiers {
+  provisional?: true;
+  /** Recorded raw score band when the published letter is held; never re-derived. */
+  gradeHoldRawGrade?: SafetyGrade;
+}
+
 /**
  * One coin's published values in the release's scores-latest dataset, dated by
  * the dataset's `asOfISO`. Unavailable values stay null, never zero.
  */
-export interface ScoresLatestSnapshotRow {
+export interface ScoresLatestSnapshotRow extends SafetyGradeQualifiers {
   grade: SafetyGrade | null;
   score: number | null;
   dewsScore: number | null;
@@ -49,7 +56,7 @@ export interface ScoresLatestSnapshotRow {
   asOfMs: number;
 }
 
-export interface SnapshotSafetyAssessment {
+export interface SnapshotSafetyAssessment extends SafetyGradeQualifiers {
   grade: SafetyGrade;
   score: number | null;
   bucket: Exclude<V9GradeRiskBucket, "unavailable">;
@@ -93,18 +100,78 @@ function isSafetyGrade(value: unknown): value is SafetyGrade {
   return typeof value === "string" && (SAFETY_GRADE_VALUES as readonly string[]).includes(value);
 }
 
+function finiteOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+const SafetyDisplaySchema = z
+  .object({
+    gradeHold: z
+      .object({
+        rawGrade: z.string(),
+        heldFromGenerationId: z.string().min(1),
+      })
+      .strict()
+      .optional(),
+    provisional: z.unknown().optional(),
+  })
+  .passthrough()
+  .nullable()
+  .optional();
+
+/**
+ * The one reader of a dataset row's `safetyDisplay`. A qualifier that cannot
+ * be read is refused by name, so no caller prints the letter as unqualified.
+ */
+export function parseSafetyDisplay(
+  safetyDisplay: unknown,
+  score: number | null,
+  grade: SafetyGrade,
+): { qualifiers: SafetyGradeQualifiers } | { refusal: "invalid-provisional-label" | "invalid-grade-hold" } {
+  const display = SafetyDisplaySchema.safeParse(safetyDisplay);
+  if (!display.success) return { refusal: "invalid-grade-hold" };
+  const { provisional, gradeHold } = display.data ?? {};
+  if (provisional !== undefined && provisional !== true) return { refusal: "invalid-provisional-label" };
+  const rawGrade = gradeHold?.rawGrade;
+  if (rawGrade !== undefined
+    && (!isSafetyGrade(rawGrade) || score === null || rawGrade !== scoreToGrade(score) || rawGrade === grade)) {
+    return { refusal: "invalid-grade-hold" };
+  }
+  return {
+    qualifiers: {
+      ...(provisional === true ? { provisional } : {}),
+      ...(rawGrade === undefined ? {} : { gradeHoldRawGrade: rawGrade }),
+    },
+  };
+}
+
+/** ", provisional, grade held": the qualifier words after a dated grade or score. */
+export function formatSafetyQualifierSuffix(
+  { provisional, gradeHoldRawGrade }: { provisional?: boolean; gradeHoldRawGrade?: SafetyGrade | null },
+): string {
+  return `${provisional ? ", provisional" : ""}${gradeHoldRawGrade ? ", grade held" : ""}`;
+}
+
+/** "A (83, provisional)": the compact dated cell shared by HTML and Markdown tables. */
+export function formatSafetyScoreCell(assessment: SnapshotSafetyAssessment): string {
+  const qualifiers = formatSafetyQualifierSuffix(assessment);
+  return assessment.score !== null
+    ? `${assessment.grade} (${assessment.score}${qualifiers})`
+    : `${assessment.grade}${qualifiers}`;
+}
+
 export function toSnapshotSafetyAssessment(
   safetyGrade: unknown,
   safetyScore: unknown,
+  safetyDisplay?: unknown,
 ): SnapshotSafetyAssessment | null {
   if (!isSafetyGrade(safetyGrade)) return null;
   const bucket = getV9GradeRiskBucket(safetyGrade);
   if (bucket === "unavailable") return null;
-  return {
-    grade: safetyGrade,
-    score: typeof safetyScore === "number" && Number.isFinite(safetyScore) ? safetyScore : null,
-    bucket,
-  };
+  const score = finiteOrNull(safetyScore);
+  const display = parseSafetyDisplay(safetyDisplay, score, safetyGrade);
+  if ("refusal" in display) return null;
+  return { grade: safetyGrade, score, bucket, ...display.qualifiers };
 }
 
 function buildAssessmentIndex(): Map<string, SnapshotSafetyAssessment> {
@@ -112,7 +179,7 @@ function buildAssessmentIndex(): Map<string, SnapshotSafetyAssessment> {
   const rows = Array.isArray(SCORES_LATEST_DATASET.rows) ? SCORES_LATEST_DATASET.rows : [];
   for (const row of rows) {
     if (typeof row.stablecoinId !== "string" || isTokenizedFundId(row.stablecoinId)) continue;
-    const assessment = toSnapshotSafetyAssessment(row.safetyGrade, row.safetyScore);
+    const assessment = toSnapshotSafetyAssessment(row.safetyGrade, row.safetyScore, row.safetyDisplay);
     if (assessment) index.set(row.stablecoinId, assessment);
   }
   return index;
@@ -131,10 +198,6 @@ export function getSnapshotSafetyAssessment(stablecoinId: string): SnapshotSafet
   return ASSESSMENT_BY_STABLECOIN_ID.get(stablecoinId) ?? null;
 }
 
-function finiteOrNull(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
 /** Projects one dataset row; a row without a dated generation or any value is unavailable. */
 export function toScoresLatestSnapshotRow(
   row: ScoresLatestDatasetRow,
@@ -143,10 +206,14 @@ export function toScoresLatestSnapshotRow(
   const asOfMs = typeof asOfISO === "string" ? Date.parse(asOfISO) : Number.NaN;
   if (!Number.isFinite(asOfMs) || asOfMs <= 0) return null;
   const isTokenizedFund = typeof row.stablecoinId === "string" && isTokenizedFundId(row.stablecoinId);
-  const assessment = isTokenizedFund ? null : toSnapshotSafetyAssessment(row.safetyGrade, row.safetyScore);
+  const assessment = isTokenizedFund
+    ? null
+    : toSnapshotSafetyAssessment(row.safetyGrade, row.safetyScore, row.safetyDisplay);
   const projected: ScoresLatestSnapshotRow = {
     grade: assessment?.grade ?? null,
     score: assessment?.score ?? null,
+    ...(assessment?.provisional ? { provisional: assessment.provisional } : {}),
+    ...(assessment?.gradeHoldRawGrade ? { gradeHoldRawGrade: assessment.gradeHoldRawGrade } : {}),
     dewsScore: finiteOrNull(row.dewsScore),
     dewsBand: typeof row.dewsBand === "string" && isThreatBand(row.dewsBand) ? row.dewsBand : null,
     liquidityScore: finiteOrNull(row.liquidityScore),
@@ -172,7 +239,7 @@ export function getScoresLatestSnapshotRow(stablecoinId: string): ScoresLatestSn
 }
 
 /**
- * "Safety Score A (83/100) as of 2026-10-22": the dated grade from the same
+ * "Safety Score A (83/100, provisional) as of 2026-10-22": the dated grade from the same
  * scores-latest mirror and release date as the profile FAQ. Null when unrated.
  * A release pin renders the fixture's fixed date and grades instead.
  */
@@ -185,7 +252,9 @@ export function formatSnapshotSafetyScoreLabel(
     ? (release.assessments[stablecoinId] ?? null)
     : getSnapshotSafetyAssessment(stablecoinId);
   if (!assessment) return null;
-  const score = assessment.score !== null ? ` (${assessment.score}/100)` : "";
+  const score = assessment.score !== null
+    ? ` (${assessment.score}/100${formatSafetyQualifierSuffix(assessment)})`
+    : formatSafetyQualifierSuffix(assessment);
   return `Safety Score ${assessment.grade}${score} as of ${release?.snapshotDate ?? PUBLIC_DATASET_CURRENT_DATE}`;
 }
 
@@ -297,20 +366,7 @@ const SafetyScoresPreviewRowSchema = z
     safetyScore: z.number().finite().nullable().optional(),
     safetyGrade: z.string().nullable().optional(),
     ratingStatus: z.enum(["rated", "not-rated", "pipeline-gap"]).nullable().optional(),
-    safetyDisplay: z
-      .object({
-        gradeHold: z
-          .object({
-            rawGrade: z.string(),
-            heldFromGenerationId: z.string().min(1),
-          })
-          .strict()
-          .optional(),
-        provisional: z.unknown().optional(),
-      })
-      .passthrough()
-      .nullable()
-      .optional(),
+    safetyDisplay: SafetyDisplaySchema,
   })
   .passthrough();
 
@@ -393,23 +449,13 @@ export function admitSafetyScoresPreviewRows(
       omitted.push({ id: stablecoinId, reason: "invalid-rated-grade" });
       continue;
     }
-    const provisional = row.data.safetyDisplay?.provisional;
-    if (provisional !== undefined && provisional !== true) {
-      omitted.push({ id: stablecoinId, reason: "invalid-provisional-label" });
+    const display = parseSafetyDisplay(row.data.safetyDisplay, score, grade);
+    if ("refusal" in display) {
+      omitted.push({ id: stablecoinId, reason: display.refusal });
       continue;
     }
-    const gradeHold = row.data.safetyDisplay?.gradeHold ?? null;
-    const rawGrade = scoreToGrade(score);
-    if (gradeHold) {
-      if (
-        !isSafetyGrade(gradeHold.rawGrade)
-        || gradeHold.rawGrade !== rawGrade
-        || grade === gradeHold.rawGrade
-      ) {
-        omitted.push({ id: stablecoinId, reason: "invalid-grade-hold" });
-        continue;
-      }
-    } else if (grade !== rawGrade) {
+    const { provisional = false, gradeHoldRawGrade = null } = display.qualifiers;
+    if (gradeHoldRawGrade === null && grade !== scoreToGrade(score)) {
       omitted.push({ id: stablecoinId, reason: "score-grade-mismatch" });
       continue;
     }
@@ -425,8 +471,8 @@ export function admitSafetyScoresPreviewRows(
       href: buildStablecoinUrl(stablecoinId),
       grade,
       score,
-      provisional: provisional === true,
-      gradeHoldRawGrade: gradeHold ? (gradeHold.rawGrade as SafetyGrade) : null,
+      provisional,
+      gradeHoldRawGrade,
     });
   }
 

@@ -16,6 +16,7 @@ import { loadFreshFxRates, loadPreviousStablecoinsById, mergeSupplementalLastKno
 import { normalizeChainCirculating } from "../phase-helpers";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { getCache } from "../../../lib/db-cache";
+import { CHAIN_DROPOUT_STATE_KEY } from "../chain-dropout-guard";
 import { isValidFxRate } from "../../../lib/fx-config";
 import { loadFxRateState, persistFxRateState } from "../../../lib/fx-rate-state";
 import { loadFxAdmissionCoverage } from "../../../lib/fx-admission-coverage";
@@ -67,15 +68,25 @@ describe("validateAndWriteStablecoinsCache", () => {
     });
   });
 
-  it("measures two open hours across winning publications while public FX evidence is off", async () => {
-    const { db } = fixtures.open();
+  it.each([false, true])("measures two open hours and commits guard state with supply, lost acknowledgements %s", async (lostAck) => {
+    const { db, sqlite } = fixtures.open();
+    const batch = db.batch.bind(db);
+    let lose = false;
+    db.batch = async (statements) => {
+      const results = await batch(statements);
+      if (lose) { lose = false; throw new Error("Network connection lost"); }
+      return results as never;
+    };
+    const guard = async () => (await getCache(db, CHAIN_DROPOUT_STATE_KEY));
     const start = Date.parse("2026-11-17T12:00:00Z") / 1000;
     const clock = vi.spyOn(Date, "now");
     for (let interval = 0; interval <= 8; interval++) {
       const at = start + interval * 900;
       clock.mockReturnValue(at * 1000);
+      lose = lostAck && interval === 8;
       expect(await publish({ db, syncStartSec: at, validationContext: "main", assets: [legacyFxAsset(at, 1.1)],
-        fxReferenceObservations: {} })).toMatchObject({ written: true });
+        fxReferenceObservations: {}, chainDropoutState: String(at) })).toMatchObject({ written: true });
+      expect([lose, await guard()]).toEqual([false, { value: String(at), updatedAt: at }]);
     }
     const served = JSON.parse((await readCompanion(db)).body);
     expect(served.fxReferenceObservations).toBeUndefined();
@@ -83,6 +94,11 @@ describe("validateAndWriteStablecoinsCache", () => {
     const conditions = await buildPricingOperatorConditions(db, { nowSec: start + 7200, caches: {} });
     expect(conditions.find((condition) => condition.id === "reference-admission-outage:EUR"))
       .toMatchObject({ active: true, unknown: false });
+    const before = [await getCache(db, "stablecoins"), await guard()];
+    sqlite.exec(`CREATE TRIGGER reject_guard BEFORE INSERT ON cache WHEN NEW.key = '${CHAIN_DROPOUT_STATE_KEY}'
+      BEGIN SELECT RAISE(FAIL, 'guard failed'); END`);
+    await expect(publish({ db, syncStartSec: start + 8100, validationContext: "main", assets: [], chainDropoutState: "new" })).rejects.toThrow("guard failed");
+    expect([await getCache(db, "stablecoins"), await guard()]).toEqual(before);
   });
   it.each([false, true])("measures each legacy FX source separately with stale EUR = %s", async (staleEur) => {
     const { db, sqlite } = fixtures.open();
@@ -496,8 +512,9 @@ describe("validateAndWriteStablecoinsCache", () => {
     const result = await publish({
       db, assets: gate === "invalid" ? [makePeggedAsset({ name: 42 as never })] : [],
       syncStartSec: gate === "newer" ? 100 : 300, validationContext: "main",
-      signal: controller.signal,
+      signal: controller.signal, chainDropoutState: "unpublished",
     });
+    expect(await getCache(db, CHAIN_DROPOUT_STATE_KEY)).toBeNull();
     expect(await getCache(db, "stablecoins")).toEqual({ value: "prior", updatedAt: 200 });
     expect(await getCache(db, companionKey)).toEqual({ value: "companion", updatedAt: 50 });
     if (gate === "invalid") {

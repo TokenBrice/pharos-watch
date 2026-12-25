@@ -894,6 +894,8 @@ describe("runStatusSelfCheck", () => {
 
   it.each([undefined, "session-key"])("probes production lanes externally (session key: %s)", async (siteSessionSigningKey) => {
     const ctx = makeExecutionContext().ctx;
+    fetchMock.mockImplementation(async (input: unknown, init?: RequestInit) => /site-api.*\/api\/(?!health)/.test(String(input))
+      ? new Response("{}", { headers: { Warning: '110 - "Response is Stale"' } }) : buildProbeResponse(input, "healthy", init));
 
     const result = await selfCheck({
       selfUrl: "https://api.pharos.watch",
@@ -903,7 +905,11 @@ describe("runStatusSelfCheck", () => {
     });
     const metadata = JSON.parse(result.metadata ?? "{}") as {
       probePlanes?: { external?: { origins?: string[]; sampleCount?: number } };
+      failCount?: number; siteDataProbe?: { path: string; ok: boolean }; probeFreshnessWarnings?: unknown[];
     };
+    // A stale site page is recorded without failing a probe.
+    expect(metadata).toMatchObject({ failCount: 0, siteDataProbe: { ok: true } });
+    expect(metadata.probeFreshnessWarnings).toEqual([{ plane: "external", path: metadata.siteDataProbe!.path, warning: "stale-freshness-header" }]);
     const fetchUrls = fetchMock.mock.calls.map((call) => String(call[0]));
     const siteCall = fetchMock.mock.calls.find((call) => String(call[0]).startsWith("https://site-api.pharos.watch/"));
     const siteInit = siteCall?.[1] as RequestInit | undefined;

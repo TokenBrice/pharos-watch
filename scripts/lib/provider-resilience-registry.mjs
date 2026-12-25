@@ -687,4 +687,61 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
       "D1UsagePayloadError",
     ],
   },
+  {
+    id: "cloudflare-access-key-set",
+    family: "request-authentication",
+    description: "Cloudflare Access signing-key set read by the Worker and Pages token verifiers.",
+    files: ["shared/lib/cloudflare-access-jwt.ts"],
+    tests: ["shared/lib/__tests__/jwt-verify.test.ts"],
+    bareFetchFiles: ["shared/lib/cloudflare-access-jwt.ts"],
+    directFetchJustification:
+      "Runtime-neutral verifier shared by Worker and Pages, so it cannot use Worker transport. One attempt per read; every failure rejects the token.",
+    resilience: {
+      transport: "direct-fetch, single attempt behind a one-hour cache",
+      timeout: "AbortSignal.timeout() of five seconds covers headers and body.",
+      body: "64 KiB streamed cap, schema-checked keys; error-status bodies are cancelled.",
+      circuitSources: [],
+    },
+    requiredMarkers: [
+      "AbortSignal.timeout(JWKS_FETCH_TIMEOUT_MS)",
+      "response.body?.cancel()",
+      "maxBytes: JWKS_MAX_RESPONSE_BYTES",
+      "JwksResponseSchema",
+      "JWKS_REFETCH_COOLDOWN_MS",
+    ],
+  },
+  {
+    id: "turnstile-session-verification",
+    family: "request-authentication",
+    description: "Turnstile verification before the Pages function mints a browser session.",
+    files: ["functions/_site-data/session.ts"],
+    tests: ["functions/__tests__/site-data-proxy.test.ts"],
+    bareFetchFiles: ["functions/_site-data/session.ts"],
+    directFetchJustification:
+      "Pages functions must not import Worker transport. Turnstile tokens are single-use, so a retry cannot succeed; failure returns 503.",
+    resilience: {
+      transport: "direct-fetch, single attempt, redirects not followed",
+      timeout: "createTimeoutSignal() of ten seconds covers headers and body and follows the caller's signal.",
+      body: "4 KiB streamed cap; error-status bodies are cancelled.",
+      circuitSources: [],
+    },
+    requiredMarkers: ["createTimeoutSignal", "bufferReadableStream(response.body, { maxBytes: 4_096", "response.body?.cancel()"],
+  },
+  {
+    id: "pages-upstream-proxy",
+    family: "request-proxy",
+    description: "Pages proxy transport to the Pharos API origins when no service binding is configured.",
+    files: ["functions/lib/upstream-proxy.ts"],
+    tests: ["functions/__tests__/upstream-proxy.test.ts"],
+    bareFetchFiles: ["functions/lib/upstream-proxy.ts"],
+    directFetchJustification:
+      "First-party pass-through that may carry a mutating request, so it never retries; failures map to 502 or 504.",
+    resilience: {
+      transport: "direct-fetch, single attempt, redirects not followed",
+      timeout: "createTimeoutSignal() covers headers and body, including streamed bodies, and follows the caller's signal.",
+      body: "cappedResponseBody() bounds buffered and streamed bodies.",
+      circuitSources: [],
+    },
+    requiredMarkers: ["createTimeoutSignal", "cappedResponseBody(response.body", 'redirect: "manual"'],
+  },
 ];

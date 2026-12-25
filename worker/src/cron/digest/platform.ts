@@ -14,7 +14,7 @@ import {
   type CronResult,
 } from "../../lib/cron-logger";
 import { reportCronProgress } from "../../lib/cron-progress";
-import { createCronResult, createNeutralSkippedCronResult } from "../../lib/cron-result";
+import { createCronResult, type CronMetadataRecord, createNeutralSkippedCronResult } from "../../lib/cron-result";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { recordOutcomeSafe, shouldAttemptFetch } from "../../lib/circuit-breaker";
 import { findUnboundDigestSafetyClaimMarkers } from "../../lib/digest-safety-context";
@@ -301,11 +301,11 @@ export async function reportDigestRefusal(
     itemsTotal: 1,
     metadata: { ...metadata },
   });
-  return {
+  return createCronResult({
     status: "degraded",
     itemCount: 0,
-    metadata: JSON.stringify(metadata),
-  };
+    metadata: metadata as unknown as CronMetadataRecord & { reason: string },
+  });
 }
 
 export async function reportDigestLlmAttempt(

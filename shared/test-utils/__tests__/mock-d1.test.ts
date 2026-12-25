@@ -7,6 +7,8 @@ vi.mock("vitest", async (importOriginal) => ({
   onTestFinished: (callback: () => void) => cleanup.callbacks.push(callback),
 }));
 
+import { DatabaseSync } from "node:sqlite";
+import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { matchMarker, mockD1, mockD1Strict, sqlMarker } from "@shared/test-utils/mock-d1";
 
 afterEach(() => {
@@ -58,5 +60,20 @@ describe("marker-based match tables", () => {
     const written = await db.prepare(`${sqlMarker("dews:stress-latest-upsert")} INSERT OR REPLACE INTO stress_signals_latest VALUES (?) RETURNING stablecoin_id`).bind("usdt-tether").run();
     expect(written.meta).toEqual({ changes: 3 });
     expect(written.results).toEqual(ROWS);
+  });
+});
+
+describe("sqlite D1 platform limits", () => {
+  const db = createSqliteD1(new DatabaseSync(":memory:"));
+  const sqlOf = (bytes: number) => `SELECT 1 /*${"é".repeat((bytes - 13) / 2)}*/`;
+
+  it("caps bound values, numbered placeholders and UTF-8 statement bytes", async () => {
+    const all = async (sql: string, count = 0) => db.prepare(sql).bind(...Array(count).fill(1)).all();
+    await expect(all(`SELECT ${Array(100).fill("?").join("+")} AS n`, 100)).resolves.toMatchObject({ results: [{ n: 100 }] });
+    await expect(all("SELECT ?100 AS n", 100)).resolves.toMatchObject({ results: [{ n: 1 }] });
+    await expect(all("SELECT 1", 101)).rejects.toThrow("too many SQL variables");
+    await expect(all("SELECT ?101")).rejects.toThrow("too many SQL variables");
+    await expect(all(sqlOf(99_999))).resolves.toBeTruthy();
+    await expect(all(sqlOf(100_001))).rejects.toThrow("statement too long");
   });
 });

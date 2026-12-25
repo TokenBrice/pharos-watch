@@ -5,7 +5,21 @@ import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { DEWS_THREAT_BANDS } from "@shared/lib/dews-config";
+import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { isRecord } from "@shared/lib/type-guards";
+import {
+  BACKTEST_NEGATIVE_CONTROL_COHORT,
+  BACKTEST_NEGATIVE_CONTROLS,
+  backtestEra,
+  type BacktestEra,
+} from "@shared/lib/backtest-anchors";
+import {
+  evaluateBacktestWindow,
+  type BacktestClockMode,
+  type BacktestDailyRow,
+  type BacktestWindowEvaluation,
+  type BacktestWindowResult,
+} from "@shared/lib/backtest-window";
 import {
   CliUsageError,
   parseStrictCliArgs,
@@ -21,16 +35,16 @@ Offline DEWS and depeg-event stress-anchor backtest scaffold. No network or D1 m
 Options:
   --list-anchors     Print the locked anchor cohort and calm controls
   --events-json <p>  Exported depeg_events/dews rows (JSON or local read-only SQLite snapshot)
+  --clock-mode <m>   strict (default), or prior-day-bounded to add separate pre-0325 diagnostics
   --json             Emit machine-readable JSON instead of Markdown
   --out <path>       Write the rendered output to a local file
   -h, --help         Show this help`;
-
-const DAY_SECONDS = 86_400;
 
 export const STRESS_LOOKBACK_DAYS = 14;
 
 export interface StressAnchor {
   id: string;
+  era: BacktestEra;
   stablecoinId: string;
   title: string;
   sourcePath: string;
@@ -45,6 +59,7 @@ export interface StressAnchor {
 
 export interface StressNegativeControl {
   id: string;
+  era: BacktestEra;
   stablecoinId: string;
   title: string;
   sourcePath: string;
@@ -52,7 +67,8 @@ export interface StressNegativeControl {
   windowEndISO: string;
   windowStartAt: number;
   windowEndAt: number;
-  peakDeviationBps: number;
+  /** Null when no peak was measured; an absent depeg event is not a zero deviation. */
+  peakDeviationBps: number | null;
   verificationNote: string;
 }
 
@@ -70,14 +86,16 @@ function anchor(
   peakDeviationBps: number,
   outcome: string,
 ): StressAnchor {
+  const onsetAt = utcDayStartSec(eventStartISO);
   return Object.freeze({
     id,
+    era: backtestEra(onsetAt - STRESS_LOOKBACK_DAYS * DAY_SECONDS, onsetAt),
     stablecoinId,
     title,
     sourcePath,
     eventStartISO,
     eventEndISO,
-    onsetAt: utcDayStartSec(eventStartISO),
+    onsetAt,
     resolvedAt: utcDayStartSec(eventEndISO),
     peakDeviationBps,
     outcome,
@@ -159,6 +177,7 @@ export const STRESS_ANCHORS: readonly StressAnchor[] = Object.freeze([
 export const STRESS_NEGATIVE_CONTROLS: readonly StressNegativeControl[] = Object.freeze([
   Object.freeze({
     id: "buidl-calm-window",
+    era: "pre-dews" as const,
     stablecoinId: "buidl-blackrock",
     title: "BUIDL: the tokenized T-bill that held",
     sourcePath: "src/lib/case-studies/buidl-tokenized-tbill-2025.json",
@@ -170,6 +189,19 @@ export const STRESS_NEGATIVE_CONTROLS: readonly StressNegativeControl[] = Object
     verificationNote:
       "Calm negative control from the cited case study (survived, zero peak deviation); daily DEWS history must cover the full window before false-positive days are scored.",
   }),
+  ...BACKTEST_NEGATIVE_CONTROLS.map((control) => Object.freeze({
+    id: `${BACKTEST_NEGATIVE_CONTROL_COHORT}:${control.stablecoinId}`,
+    era: backtestEra(control.windowStart, control.windowEnd),
+    stablecoinId: control.stablecoinId,
+    title: control.description,
+    sourcePath: "shared/lib/backtest-anchors.ts",
+    windowStartISO: new Date(control.windowStart * 1000).toISOString().slice(0, 10),
+    windowEndISO: new Date(control.windowEnd * 1000).toISOString().slice(0, 10),
+    windowStartAt: control.windowStart,
+    windowEndAt: control.windowEnd,
+    peakDeviationBps: null,
+    verificationNote: control.verificationNote,
+  })),
 ]);
 
 export interface DepegEventRow {
@@ -179,27 +211,20 @@ export interface DepegEventRow {
   peakDeviationBps: number | null;
 }
 
-export interface StressSignalRow {
+export interface StressSignalRow extends BacktestDailyRow {
   stablecoinId: string;
-  observedAt: number | null;
-  score: number | null;
-  band: string | null;
 }
 
 export interface StressEventsInput {
   depegEvents?: readonly DepegEventRow[] | null;
   dews?: readonly StressSignalRow[] | null;
-}
-
-interface WindowEvaluation {
-  availability: "available" | "partial" | "unavailable";
-  reasons: string[];
-  observedDays: number;
-  expectedDays: number;
+  /** DEWS rows dropped for a clock that is present but unreadable; an absent clock is not malformed. */
+  rejectedMalformedClockRows?: number;
 }
 
 interface AnchorResult {
   id: string;
+  era: BacktestEra;
   stablecoinId: string;
   title: string;
   sourcePath: string;
@@ -212,12 +237,14 @@ interface AnchorResult {
     leadTimeDays: number | null;
     firstAlertBand: string | null;
     alertDays: number;
-    evaluation: WindowEvaluation;
+    priorDayPeakScore: number | null;
+    evaluation: BacktestWindowEvaluation;
   };
 }
 
 interface NegativeControlResult {
   id: string;
+  era: BacktestEra;
   stablecoinId: string;
   title: string;
   sourcePath: string;
@@ -226,15 +253,26 @@ interface NegativeControlResult {
   falsePositiveSignalDays: number | null;
   observedAlertDays: number;
   depegEventOverlaps: number | null;
-  evaluation: WindowEvaluation;
+  evaluation: BacktestWindowEvaluation;
+}
+
+interface PriorDayBoundedResult {
+  id: string;
+  detected: boolean | null;
+  leadTimeDaysMin: number | null;
+  boundedDays: number;
+  evaluation: BacktestWindowEvaluation;
 }
 
 export interface StressBacktestReport {
   anchors: AnchorResult[];
   negativeControls: NegativeControlResult[];
+  /** Opt-in diagnostics over date-bounded pre-0325 days; never part of `summary`. */
+  priorDayBounded?: PriorDayBoundedResult[];
   summary: {
     lookbackDays: number;
     anchorCount: number;
+    anchorsByEra: Record<BacktestEra, number>;
     depegEventInputRows: number | null;
     dewsInputRows: number | null;
     depegEventMatchedAnchors: number | null;
@@ -251,6 +289,7 @@ export interface StressBacktestReport {
     negativeControlFalsePositiveEvents: number | null;
     negativeControlAlertDaysObserved: number;
     skippedMissingClockRows: number;
+    rejectedMalformedClockRows: number;
   };
 }
 
@@ -302,23 +341,47 @@ function normalizeDepegEvent(row: Record<string, unknown>): DepegEventRow | null
   };
 }
 
-function normalizeDewsRow(row: Record<string, unknown>): StressSignalRow | null {
+/** A malformed clock must not read as an absent one: absence admits pre-0325 rows to bounded diagnostics. */
+function normalizeDewsRow(row: Record<string, unknown>): StressSignalRow | "malformed-clock" | null {
   const stablecoinId = firstString(row, ["stablecoinId", "stablecoin_id", "coinId"]);
   if (!stablecoinId) return null;
-  const observedAt = utcSeconds(firstValue(row, [
-    "observedAt",
-    "observed_at",
-    "computedAt",
-    "computed_at",
-  ]));
+  const rawClocks = [
+    firstValue(row, ["observedAt", "observed_at", "computedAt", "computed_at"]),
+    firstValue(row, ["snapshotDate", "snapshot_date"]),
+    row.max_observed_at,
+    row.first_alert_at,
+  ];
+  const clocks = rawClocks.map(utcSeconds);
+  if (rawClocks.some((value, index) => value !== undefined && value !== null && clocks[index] === null)) return "malformed-clock";
+  const [observedAt = null, day, maxObservedAt, firstAlertAt] = clocks;
+  // Rolling-signal exports carry only the clock, which names its own UTC day.
+  const snapshotDate = day ?? (observedAt === null ? Number.NaN : Math.floor(observedAt / DAY_SECONDS) * DAY_SECONDS);
   const score = finiteNumber(firstString(row, ["score"]) ?? row.score);
   const band = firstString(row, ["band", "threatBand"]) ?? bandFromScore(score);
-  return { stablecoinId, observedAt, score, band };
+  return {
+    stablecoinId,
+    snapshot_date: snapshotDate,
+    observed_at: observedAt,
+    score,
+    band,
+    max_score: finiteNumber(row.max_score),
+    max_band: firstString(row, ["max_band"]),
+    max_observed_at: maxObservedAt,
+    first_alert_at: firstAlertAt,
+    first_alert_band: firstString(row, ["first_alert_band"]),
+    sample_count: finiteNumber(row.sample_count),
+  };
 }
 
 function rowsFromArray(rows: readonly unknown[]): StressEventsInput {
   const depegEvents: DepegEventRow[] = [];
   const dews: StressSignalRow[] = [];
+  let rejectedMalformedClockRows = 0;
+  const admitDewsRow = (raw: Record<string, unknown>): void => {
+    const signal = normalizeDewsRow(raw);
+    if (signal === "malformed-clock") rejectedMalformedClockRows++;
+    else if (signal) dews.push(signal);
+  };
   const visit = (list: readonly unknown[]): void => {
     for (const raw of list) {
       if (!isRecord(raw)) continue;
@@ -334,22 +397,19 @@ function rowsFromArray(rows: readonly unknown[]): StressEventsInput {
         const event = normalizeDepegEvent(raw);
         if (event) depegEvents.push(event);
       } else if (hasDewsMarkers) {
-        const signal = normalizeDewsRow(raw);
-        if (signal) dews.push(signal);
+        admitDewsRow(raw);
       } else {
         const event = normalizeDepegEvent(raw);
         if (event) depegEvents.push(event);
-        else {
-          const signal = normalizeDewsRow(raw);
-          if (signal) dews.push(signal);
-        }
+        else admitDewsRow(raw);
       }
     }
   };
   visit(rows);
   return {
     depegEvents: depegEvents.length > 0 ? depegEvents : null,
-    dews: dews.length > 0 ? dews : null,
+    dews: dews.length + rejectedMalformedClockRows > 0 ? dews : null,
+    rejectedMalformedClockRows,
   };
 }
 
@@ -379,18 +439,20 @@ function parseStressEventsInputInner(raw: unknown): StressEventsInput {
     return {
       depegEvents: eventKey !== undefined ? (eventParsed?.depegEvents ?? []) : null,
       dews: dewsKey !== undefined ? (dewsParsed?.dews ?? []) : null,
+      rejectedMalformedClockRows: dewsParsed?.rejectedMalformedClockRows,
     };
   }
   const resultsParsed = absorb(raw.results, "results");
   return {
     depegEvents: resultsParsed.depegEvents ?? null,
     dews: resultsParsed.dews ?? null,
+    rejectedMalformedClockRows: resultsParsed.rejectedMalformedClockRows,
   };
 }
 
 export function parseStressEventsInput(raw: unknown): StressEventsInput {
   const parsed = parseStressEventsInputInner(raw);
-  const rows = (parsed.depegEvents?.length ?? 0) + (parsed.dews?.length ?? 0);
+  const rows = (parsed.depegEvents?.length ?? 0) + (parsed.dews?.length ?? 0) + (parsed.rejectedMalformedClockRows ?? 0);
   if (rows === 0) {
     throw new CliUsageError("Stress events input contains no depeg_events or DEWS rows");
   }
@@ -404,63 +466,29 @@ function percentileNearestRank(values: readonly number[], percentile: number): n
   return sorted[Math.max(0, rank - 1)] ?? null;
 }
 
-function isAlertBand(band: string | null): boolean {
-  return band === "ALERT" || band === "WARNING" || band === "DANGER";
-}
-
-function evaluateWindow(
-  rows: readonly StressSignalRow[],
+function evaluateCoinWindow(
+  dews: readonly StressSignalRow[] | null,
   stablecoinId: string,
   windowStart: number,
   windowEnd: number,
-): {
-  evaluation: WindowEvaluation;
-  alerts: StressSignalRow[];
-  observedAtValues: number[];
-} {
-  const firstDay = Math.ceil(windowStart / DAY_SECONDS) * DAY_SECONDS;
-  const cutoffDay = Math.floor(windowEnd / DAY_SECONDS) * DAY_SECONDS;
-  const expectedDays = Math.max(0, (cutoffDay - firstDay) / DAY_SECONDS);
-  const coinRows = rows.filter((row) => row.stablecoinId === stablecoinId);
-  const clocklessRows = coinRows.filter((row) => row.observedAt === null);
-  const scoped = coinRows.filter((row) =>
-    row.observedAt !== null &&
-    row.band !== null &&
-    row.observedAt >= windowStart &&
-    row.observedAt <= windowEnd,
-  );
-  const observedDays = new Set(scoped.map((row) => Math.floor(row.observedAt! / DAY_SECONDS) * DAY_SECONDS));
-  const priorDayCount = [...observedDays].filter((day) => day < cutoffDay).length;
-  const complete = expectedDays > 0 && priorDayCount === expectedDays;
-  const reasons = complete
-    ? []
-    : coinRows.length === 0
-      ? ["history-unavailable"]
-      : [
-          ...(clocklessRows.length > 0 ? ["observation-clock-unavailable"] : []),
-          ...(priorDayCount < expectedDays ? ["incomplete-daily-history"] : []),
-          ...(scoped.length === 0 && clocklessRows.length === 0 ? ["no-clock-readable-rows"] : []),
-        ];
-  return {
-    evaluation: {
-      availability: complete ? "available" : scoped.length > 0 ? "partial" : "unavailable",
-      reasons,
-      observedDays: observedDays.size,
-      expectedDays,
-    },
-    alerts: scoped
-      .filter((row) => isAlertBand(row.band))
-      .sort((left, right) => left.observedAt! - right.observedAt!),
-    observedAtValues: scoped
-      .map((row) => row.observedAt!)
-      .sort((left, right) => left - right),
-  };
+  clockMode?: BacktestClockMode,
+): BacktestWindowResult {
+  if (dews === null) {
+    return {
+      evaluation: { availability: "unavailable", reasons: ["no-dews-input"], observedDays: 0, expectedDays: 0 },
+      alerts: [],
+      priorDayPeakScore: null,
+      boundedDays: 0,
+    };
+  }
+  return evaluateBacktestWindow(dews.filter((row) => row.stablecoinId === stablecoinId), windowStart, windowEnd, clockMode);
 }
 
 export function computeStressBacktest(
   input: StressEventsInput,
   anchors: readonly StressAnchor[] = STRESS_ANCHORS,
   controls: readonly StressNegativeControl[] = STRESS_NEGATIVE_CONTROLS,
+  clockMode: BacktestClockMode = "strict",
 ): StressBacktestReport {
   const depegEvents = input.depegEvents ?? null;
   const dews = input.dews ?? null;
@@ -472,24 +500,12 @@ export function computeStressBacktest(
         event.stablecoinId === entry.stablecoinId &&
         event.startedAt <= entry.resolvedAt + DAY_SECONDS - 1 &&
         (event.endedAt ?? Number.POSITIVE_INFINITY) >= entry.onsetAt);
-    if (dews === null) {
-      return {
-        ...entry,
-        eventMatched,
-        dews: {
-          detected: null,
-          leadTimeDays: null,
-          firstAlertBand: null,
-          alertDays: 0,
-          evaluation: { availability: "unavailable", reasons: ["no-dews-input"], observedDays: 0, expectedDays: 0 },
-        },
-      };
-    }
-    const { evaluation, alerts } = evaluateWindow(dews, entry.stablecoinId, windowStart, entry.onsetAt);
+    const { evaluation, alerts, priorDayPeakScore } = evaluateCoinWindow(dews, entry.stablecoinId, windowStart, entry.onsetAt);
     const firstAlert = alerts[0] ?? null;
     const detected = evaluation.availability === "available" ? firstAlert !== null : null;
     return {
       id: entry.id,
+      era: entry.era,
       stablecoinId: entry.stablecoinId,
       title: entry.title,
       sourcePath: entry.sourcePath,
@@ -499,11 +515,10 @@ export function computeStressBacktest(
       eventMatched,
       dews: {
         detected,
-        leadTimeDays: detected === true && firstAlert?.observedAt != null
-          ? (entry.onsetAt - firstAlert.observedAt) / DAY_SECONDS
-          : null,
+        leadTimeDays: detected === true ? (entry.onsetAt - firstAlert!.at) / DAY_SECONDS : null,
         firstAlertBand: firstAlert?.band ?? null,
         alertDays: alerts.length,
+        priorDayPeakScore,
         evaluation,
       },
     };
@@ -516,38 +531,19 @@ export function computeStressBacktest(
         event.stablecoinId === control.stablecoinId &&
         event.startedAt <= control.windowEndAt &&
         (event.endedAt ?? Number.POSITIVE_INFINITY) >= control.windowStartAt).length;
-    if (dews === null) {
-      return {
-        ...control,
-        falsePositiveSignalDays: null,
-        observedAlertDays: 0,
-        depegEventOverlaps: observedEvents,
-        evaluation: { availability: "unavailable", reasons: ["no-dews-input"], observedDays: 0, expectedDays: 0 },
-      };
-    }
-    const { evaluation, alerts, observedAtValues } = evaluateWindow(
-      dews,
-      control.stablecoinId,
-      control.windowStartAt,
-      control.windowEndAt,
-    );
-    const alertDays = new Set(alerts.map((row) => Math.floor(row.observedAt! / DAY_SECONDS) * DAY_SECONDS));
+    const { evaluation, alerts } = evaluateCoinWindow(dews, control.stablecoinId, control.windowStartAt, control.windowEndAt);
     return {
       id: control.id,
+      era: control.era,
       stablecoinId: control.stablecoinId,
       title: control.title,
       sourcePath: control.sourcePath,
       windowStartAt: control.windowStartAt,
       windowEndAt: control.windowEndAt,
-      falsePositiveSignalDays: evaluation.availability === "available" ? alertDays.size : null,
-      observedAlertDays: alertDays.size,
+      falsePositiveSignalDays: evaluation.availability === "available" ? alerts.length : null,
+      observedAlertDays: alerts.length,
       depegEventOverlaps: observedEvents,
-      evaluation: {
-        ...evaluation,
-        observedDays: observedAtValues.length === 0
-          ? 0
-          : new Set(observedAtValues.map((value) => Math.floor(value / DAY_SECONDS) * DAY_SECONDS)).size,
-      },
+      evaluation,
     };
   });
 
@@ -563,12 +559,29 @@ export function computeStressBacktest(
     ? null
     : evaluableControls.reduce((sum, row) => sum + (row.depegEventOverlaps ?? 0), 0);
 
+  const anchorsByEra: Record<BacktestEra, number> = { "pre-dews": 0, "pre-0325": 0, "post-0325": 0 };
+  for (const entry of anchors) anchorsByEra[entry.era]++;
+  const priorDayBounded = clockMode !== "prior-day-bounded" ? undefined : anchors.map((entry): PriorDayBoundedResult => {
+    const windowStart = entry.onsetAt - STRESS_LOOKBACK_DAYS * DAY_SECONDS;
+    const { evaluation, alerts, boundedDays } = evaluateCoinWindow(dews, entry.stablecoinId, windowStart, entry.onsetAt, clockMode);
+    const detected = evaluation.availability === "available" ? alerts.length > 0 : null;
+    return {
+      id: entry.id,
+      detected,
+      leadTimeDaysMin: detected ? (entry.onsetAt - alerts[0]!.at) / DAY_SECONDS : null,
+      boundedDays,
+      evaluation,
+    };
+  });
+
   return {
     anchors: anchorResults,
     negativeControls,
+    ...(priorDayBounded ? { priorDayBounded } : {}),
     summary: {
       lookbackDays: STRESS_LOOKBACK_DAYS,
       anchorCount: anchors.length,
+      anchorsByEra,
       depegEventInputRows: depegEvents?.length ?? null,
       dewsInputRows: dews?.length ?? null,
       depegEventMatchedAnchors: depegEvents === null
@@ -586,7 +599,8 @@ export function computeStressBacktest(
       negativeControlFalsePositiveDays: falsePositiveDays,
       negativeControlFalsePositiveEvents: falsePositiveEvents,
       negativeControlAlertDaysObserved: negativeControls.reduce((sum, row) => sum + row.observedAlertDays, 0),
-      skippedMissingClockRows: dews?.filter((row) => row.observedAt === null).length ?? 0,
+      skippedMissingClockRows: dews?.filter((row) => row.observed_at === null).length ?? 0,
+      rejectedMalformedClockRows: input.rejectedMalformedClockRows ?? 0,
     },
   };
 }
@@ -602,17 +616,17 @@ export function renderStressAnchorTable(
     "",
     "## Historical Stress Anchors",
     "",
-    "| ID | Coin | Window (UTC) | Peak bps | Outcome | Source |",
-    "| --- | --- | --- | ---: | --- | --- |",
+    "| ID | Era | Coin | Window (UTC) | Peak bps | Outcome | Source |",
+    "| --- | --- | --- | --- | ---: | --- | --- |",
     ...anchors.map((row) =>
-      `| ${row.id} | ${row.stablecoinId} | ${row.eventStartISO}..${row.eventEndISO} | ${row.peakDeviationBps} | ${row.outcome} | ${row.sourcePath} |`),
+      `| ${row.id} | ${row.era} | ${row.stablecoinId} | ${row.eventStartISO}..${row.eventEndISO} | ${row.peakDeviationBps} | ${row.outcome} | ${row.sourcePath} |`),
     "",
     "## Negative-Control Calm Anchors",
     "",
-    "| ID | Coin | Window (UTC) | Peak bps | Source |",
-    "| --- | --- | --- | ---: | --- |",
+    "| ID | Era | Coin | Window (UTC) | Peak bps | Source |",
+    "| --- | --- | --- | --- | ---: | --- |",
     ...controls.map((row) =>
-      `| ${row.id} | ${row.stablecoinId} | ${row.windowStartISO}..${row.windowEndISO} | ${row.peakDeviationBps} | ${row.sourcePath} |`),
+      `| ${row.id} | ${row.era} | ${row.stablecoinId} | ${row.windowStartISO}..${row.windowEndISO} | ${row.peakDeviationBps ?? "n/a"} | ${row.sourcePath} |`),
     "",
   ];
   return lines.join("\n");
@@ -623,9 +637,9 @@ export function renderStressBacktestMarkdown(report: StressBacktestReport): stri
   return [
     "# Stress-Signal Backtest Summary",
     "",
-    `- Anchors: ${summary.anchorCount}; DEWS evaluable ${summary.dewsEvaluableAnchors}; detected ${summary.dewsDetectedAnchors}; detection rate ${summary.dewsDetectionRate === null ? "n/a" : `${Math.round(summary.dewsDetectionRate * 1000) / 10}%`}`,
+    `- Anchors: ${summary.anchorCount} (${Object.entries(summary.anchorsByEra).map(([era, count]) => `${era} ${count}`).join(", ")}); DEWS evaluable ${summary.dewsEvaluableAnchors}; detected ${summary.dewsDetectedAnchors}; detection rate ${summary.dewsDetectionRate === null ? "n/a" : `${Math.round(summary.dewsDetectionRate * 1000) / 10}%`}`,
     `- Depeg-event input rows: ${summary.depegEventInputRows ?? "unavailable"}; matched anchors: ${summary.depegEventMatchedAnchors ?? "n/a"}`,
-    `- DEWS input rows: ${summary.dewsInputRows ?? "unavailable"}; lookback ${summary.lookbackDays}d; lead-time p50/p90: ${summary.leadTimeDaysP50 ?? "n/a"}/${summary.leadTimeDaysP90 ?? "n/a"} days`,
+    `- DEWS input rows: ${summary.dewsInputRows ?? "unavailable"}; rejected for a malformed clock: ${summary.rejectedMalformedClockRows}; lookback ${summary.lookbackDays}d; lead-time p50/p90: ${summary.leadTimeDaysP50 ?? "n/a"}/${summary.leadTimeDaysP90 ?? "n/a"} days`,
     `- Negative controls: ${summary.negativeControlCount}; evaluable ${summary.evaluableNegativeControls}; false-positive days ${summary.negativeControlFalsePositiveDays ?? "n/a"}; false-positive events ${summary.negativeControlFalsePositiveEvents ?? "n/a"}`,
     "",
     "## Per-Anchor Results",
@@ -635,6 +649,17 @@ export function renderStressBacktestMarkdown(report: StressBacktestReport): stri
     ...report.anchors.map((row) =>
       `| ${row.id} | ${row.stablecoinId} | ${new Date(row.onsetAt * 1000).toISOString().slice(0, 10)} | ${row.eventMatched ?? "n/a"} | ${row.dews.detected ?? "n/a"} | ${row.dews.leadTimeDays ?? "n/a"} | ${row.dews.evaluation.availability} (${row.dews.evaluation.reasons.join(",") || "complete"}) |`),
     "",
+    ...(report.priorDayBounded ? [
+      "## Prior-Day-Bounded Diagnostics (not pooled above)",
+      "",
+      "Pre-0325 rows carry only their UTC day, so lead time is a minimum and the onset day is excluded.",
+      "",
+      "| Anchor | DEWS detected | Minimum lead days | Date-bounded days | Evaluation |",
+      "| --- | --- | ---: | ---: | --- |",
+      ...report.priorDayBounded.map((row) =>
+        `| ${row.id} | ${row.detected ?? "n/a"} | ${row.leadTimeDaysMin ?? "n/a"} | ${row.boundedDays} | ${row.evaluation.availability} (${row.evaluation.reasons.join(",") || "complete"}) |`),
+      "",
+    ] : []),
     "## Negative Controls",
     "",
     "| Control | Coin | False-positive days | Observed alert days | Coverage |",
@@ -672,11 +697,12 @@ function loadSqliteEvents(path: string): StressEventsInput {
         (db.prepare("PRAGMA table_info(stress_signal_history)").all() as Array<{ name?: unknown }>)
           .map((col) => String(col.name ?? "")),
       );
-      raw.stress_signal_history = db.prepare(
-        cols.has("observed_at")
-          ? "SELECT stablecoin_id, observed_at, score, band FROM stress_signal_history"
-          : "SELECT stablecoin_id, NULL AS observed_at, score, band FROM stress_signal_history",
-      ).all() as unknown[];
+      // Snapshots taken before 0325 or 0331 lack the newer columns; those stay unknown.
+      const optional = ["observed_at", "max_score", "max_band", "max_observed_at", "first_alert_at", "first_alert_band", "sample_count"]
+        .filter((name) => cols.has(name));
+      raw.stress_signal_history = db
+        .prepare(`SELECT ${["stablecoin_id", "snapshot_date", "score", "band", ...optional].join(", ")} FROM stress_signal_history`)
+        .all() as unknown[];
     } else if (dewsTable === "stress_signals") {
       raw.stress_signal_history = db
         .prepare("SELECT stablecoin_id, computed_at, score, band FROM stress_signals")
@@ -710,11 +736,13 @@ async function main(): Promise<void> {
     options: {
       "list-anchors": { type: "boolean" },
       "events-json": { type: "string" },
+      "clock-mode": { type: "string" },
       json: { type: "boolean" },
       out: { type: "string" },
     },
     conflicts: [
       ["list-anchors", "events-json"],
+      ["list-anchors", "clock-mode"],
     ],
   });
   if (writeCliHelpIfRequested(values, USAGE)) return;
@@ -723,11 +751,15 @@ async function main(): Promise<void> {
   if (!listAnchors && !eventsPath) {
     throw new CliUsageError("Provide --list-anchors or --events-json <path>");
   }
+  const clockMode = values["clock-mode"] ?? "strict";
+  if (clockMode !== "strict" && clockMode !== "prior-day-bounded") {
+    throw new CliUsageError("--clock-mode must be strict or prior-day-bounded");
+  }
   const asJson = values.json === true;
   const output = listAnchors
     ? renderListAnchors(asJson)
     : (() => {
-        const report = computeStressBacktest(loadEvents(eventsPath!));
+        const report = computeStressBacktest(loadEvents(eventsPath!), STRESS_ANCHORS, STRESS_NEGATIVE_CONTROLS, clockMode);
         return asJson ? `${JSON.stringify(report, null, 2)}\n` : renderStressBacktestMarkdown(report);
       })();
   if (typeof values.out === "string") {

@@ -49,7 +49,7 @@ import { resolveCompactLogoSrc } from "@/lib/logo-variants";
 import type { YieldType } from "@shared/types/yield-vocabulary";
 import type { YieldBenchmarkRegistry } from "@shared/types/yield";
 import type { YieldWorkbenchRanking } from "@/lib/yield-workbench-row";
-import { formatYieldApyDelta } from "@/lib/yield-presentation";
+import { formatYieldApyDelta, resolveYieldDisplaySafety } from "@/lib/yield-presentation";
 import { isOpportunityDerivedSafety, YIELD_OPPORTUNITY_SAFETY_DESCRIPTION } from "@shared/lib/yield-opportunity-provenance";
 
 interface ScatterPoint {
@@ -508,7 +508,7 @@ export function YieldScatterPlot({
   const { ref: chartContainerRef, ready: isChartReady, width, height } = useChartContainerReady<HTMLDivElement>();
   const rawData = useMemo(() => {
     return rankings
-      .filter((r) => r.safetyScore !== null && !(r.provenance?.usedDefaultSafety || r.provenance?.safetyProvenance === "default-safety"))
+      .filter((r) => r.safetyScore !== null && !resolveYieldDisplaySafety(r).usedDefaultSafety)
       .map((r) => {
         // E5: one resolution per row; a missing row rate resolves from the
         // registry by the row's benchmark key before the chart-wide USD frame.

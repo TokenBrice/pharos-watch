@@ -2,15 +2,15 @@ import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeApiRequest, makeApiUrl, stubCryptoForAuth } from "../../test-helpers/__shared/auth";
 import { handleBackfillDEWS } from "../backfill-dews";
-import { BACKTEST_ANCHORS } from "../../lib/backtest-anchors";
+import { BACKTEST_ANCHORS } from "@shared/lib/backtest-anchors";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import type { BacktestNegativeControl } from "../../lib/backtest-anchors";
-import type * as BacktestAnchors from "../../lib/backtest-anchors";
+import type { BacktestNegativeControl } from "@shared/lib/backtest-anchors";
+import type * as BacktestAnchors from "@shared/lib/backtest-anchors";
 import type { DatabaseSync } from "node:sqlite";
 import type { D1Database } from "@shared/types/cloudflare-runtime";
 
 const { controls } = vi.hoisted(() => ({ controls: [] as BacktestNegativeControl[] }));
-vi.mock("../../lib/backtest-anchors", async (importOriginal) => ({
+vi.mock("@shared/lib/backtest-anchors", async (importOriginal) => ({
   ...(await importOriginal<typeof BacktestAnchors>()),
   BACKTEST_NEGATIVE_CONTROLS: controls,
 }));
@@ -19,38 +19,22 @@ stubCryptoForAuth();
 
 const DAY = 86_400;
 
+/** Only the fields read directly; `toMatchObject` checks the rest. */
 type Metrics = {
-  detectionRate: number | null;
-  recall: number | null;
   precision: number | null;
-  precisionUnavailableReason: string | null;
   falsePositiveDays: number | null;
   falseNegativeIncidents: number;
-  evaluableAnchors: number;
-  excludedAnchors: number;
-  partialAnchors: number;
   leadTimeDaysP50: number | null;
   leadTimeDaysP90: number | null;
-  granularity: string;
-  dataSource: string;
-  alertChurn: { averageAlertDaysPerAnchor: number | null; bandTransitions: number | null };
+  alertChurn: object;
   cohortMetrics: {
-    byPegType: Record<string, { anchors: number; evaluableAnchors: number; detected: number; recall: number | null }>;
-    negativeControlCount: number;
+    byPegType: Record<string, { recall: number | null }>;
     evaluableNegativeControlCount: number;
     observedNegativeControlDays: number;
   };
-  perAnchor: Array<{
-    stablecoinId: string;
-    onsetAt: number;
-    detected: boolean | null;
-    leadTimeDays: number | null;
-    firstAlertBand: string | null;
-    alertDays: number;
-    bandTransitions: number;
-    evaluation: { availability: string; reasons: string[]; observedDays: number; expectedDays: number };
-  }>;
-  negativeControls: Array<{ falsePositiveDays: number | null; evaluation: Metrics["perAnchor"][number]["evaluation"] }>;
+  perAnchor: { onsetAt: number }[];
+  priorDayBounded?: { perAnchor: unknown[] };
+  negativeControls: unknown[];
 };
 
 function seedWindow(sqlite: DatabaseSync, stablecoinId: string, start: number, end: number, alertDay?: number) {
@@ -60,9 +44,9 @@ function seedWindow(sqlite: DatabaseSync, stablecoinId: string, start: number, e
   }
 }
 
-async function readMetrics(db: D1Database) {
-  const request = makeApiRequest("/api/backfill-dews?mode=backtest-metrics", { adminKey: "secret" });
-  return readJsonResponse<Metrics>(await handleBackfillDEWS({ db, url: makeApiUrl(request.url), trustedAdmin: true, request }), 200);
+async function readMetrics(db: D1Database, clockMode?: string, status = 200) {
+  const request = makeApiRequest(`/api/backfill-dews?mode=backtest-metrics${clockMode ? `&clock-mode=${clockMode}` : ""}`, { adminKey: "secret" });
+  return readJsonResponse<Metrics>(await handleBackfillDEWS({ db, url: makeApiUrl(request.url), trustedAdmin: true, request }), status);
 }
 
 afterEach(() => { controls.length = 0; });
@@ -135,8 +119,26 @@ describe("GET /api/backfill-dews?mode=backtest-metrics", () => {
     setRow.run(anchor.onsetAt + 1, "CALM", 0, anchor.stablecoinId, alertDay - DAY);
     expect((await readMetrics(db)).perAnchor[0]).toMatchObject({
       detected: null, leadTimeDays: null, alertDays: 0,
-      evaluation: { availability: "partial", observedDays: 11, reasons: ["observation-clock-unavailable", "observed-after-cutoff"] },
+      evaluation: { availability: "partial", observedDays: 11, reasons: ["observation-clock-outside-day", "observation-clock-unavailable"] },
     });
+  });
+
+  it("reports date-bounded pre-0325 days only on request and apart from strict metrics", async () => {
+    const { sqlite, db } = sqliteFixtures.open();
+    const anchor = BACKTEST_ANCHORS[0];
+    const onsetDay = Math.floor(anchor.onsetAt / DAY) * DAY;
+    seedWindow(sqlite, anchor.stablecoinId, anchor.onsetAt - 14 * DAY, anchor.onsetAt, onsetDay - 3 * DAY);
+    sqlite.exec("UPDATE stress_signal_history SET observed_at = NULL");
+    sqlite.prepare("UPDATE stress_signal_history SET band = 'DANGER' WHERE snapshot_date = ?").run(onsetDay);
+    const strict = await readMetrics(db);
+    expect(strict).toMatchObject({ evaluableAnchors: 0, recall: null });
+    const { priorDayBounded, ...rest } = await readMetrics(db, "prior-day-bounded");
+    expect(rest).toEqual(strict);
+    expect(priorDayBounded).toMatchObject({ evaluableAnchors: 1, detectionRate: 1 });
+    expect(priorDayBounded!.perAnchor[0]).toMatchObject({
+      detected: true, leadTimeDaysMin: (anchor.onsetAt - onsetDay + 2 * DAY) / DAY, alertDays: 1, boundedDays: 13,
+    });
+    await readMetrics(db, "loose", 400);
   });
 
   it("leaves empty history unavailable rather than counting missing anchors as false negatives", async () => {
@@ -190,7 +192,6 @@ describe("GET /api/backfill-dews?mode=backtest-metrics", () => {
     const { sqlite, db } = sqliteFixtures.open();
     const anchor = BACKTEST_ANCHORS[0];
     const start = Math.floor(anchor.onsetAt / DAY) * DAY + 30 * DAY;
-    // Synthetic controls exercise coverage semantics only; the production registry remains empty.
     controls.push({ stablecoinId: anchor.stablecoinId, windowStart: start, windowEnd: start + 2 * DAY,
       description: "Test-only control", verificationNote: "Synthetic fixture", sourceUrls: [] });
     // In-place band edits below stand in for same-clock rewrites; keep their recorded clocks.

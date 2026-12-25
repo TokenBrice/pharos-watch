@@ -192,3 +192,17 @@ jobs:
           { echo '### baseline'; echo '```json'; cat "$out"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           if [[ "$status" != 0 || "$DRY_RUN" == true ]]; then exit "$status"; fi
           "${cli[@]}" verify --manifest "pinned/validation/pre-cliff-${BASELINE_DATE:0:7}/manifest.json"
+
+  incident:
+    needs: archive
+    # The second slot retries the first. A later run rolls another day, so only a person closes this issue.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event.schedule == '30 2 * * *' && needs.archive.result != 'success' }}
+    permissions:
+      contents: read
+      issues: write
+    uses: $/.github/workflows/upsert-incident-issue.yml
+    with:
+      key: validation-archive-roll
+      title: Validation archive day not sealed
+      outcome: failure
+      runbook: docs/process/pre-cliff-baseline.md

@@ -18,7 +18,7 @@ import {
 } from "../lib/critical-ownership.mts";
 import installCriticalCoverageFilter from "../lib/critical-coverage-filter.mts";
 import { readCriticalCoverageMaps } from "../lib/critical-coverage-shards.mts";
-import { buildCriticalCoverageArgs, CRITICAL_TEST_FILES } from "../lib/critical-test-files.mts";
+import { buildCriticalCoverageArgs, buildTouchedCoverageArgs, CRITICAL_TEST_FILES } from "../lib/critical-test-files.mts";
 import { createTempRepoTracker } from "./helpers/test-state";
 
 const tempRepo = createTempRepoTracker("pharos-ownership");
@@ -390,6 +390,7 @@ describe("critical execution contracts", () => {
     const args = buildCriticalCoverageArgs([], { criticalFiles: [...ownership.keys()], ownership, changedFiles: ["src/first.ts"], exists: () => true });
     expect(args.filter((arg) => arg.startsWith("--coverage.include="))).toEqual(["--coverage.include=src/first.ts"]);
     expect(args.filter((arg) => arg.endsWith(".test.ts"))).toEqual(["src/first.test.ts", "src/second.test.ts"]);
+    expect(buildTouchedCoverageArgs(["src/first.ts"], { ownership, exists: () => true }).tests).toEqual(["src/first.test.ts"]);
   });
 
   it.each([["kept.ts", ["kept.ts"]], ["././kept.ts", ["kept.ts", "registry.json"]]])("persists enrolled sources' V8 results (%s)", async (include, kept) => {

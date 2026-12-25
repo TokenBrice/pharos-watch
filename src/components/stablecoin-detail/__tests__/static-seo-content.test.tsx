@@ -12,8 +12,8 @@ import { STABLECOIN_HISTORICAL_CONTEXT } from "@/lib/stablecoin-detail-historica
 
 vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 const mockGetSnapshotSafetyAssessment = vi.hoisted(() => vi.fn<(id: string) => { grade: string; score: number | null; bucket: string } | null>(() => null));
-vi.mock("@/lib/safety-grade-snapshot", () => ({ getSnapshotSafetyAssessment: mockGetSnapshotSafetyAssessment }));
-vi.mock("@/lib/datasets/public-dataset-current", () => ({ PUBLIC_DATASET_CURRENT_DATE: "2026-10-19" }));
+vi.mock("@/lib/safety-grade-snapshot", async (original) => ({ ...await original<object>(), getSnapshotSafetyAssessment: mockGetSnapshotSafetyAssessment }));
+vi.mock("@/lib/datasets/public-dataset-current", () => ({ PUBLIC_DATASET_CURRENT_DATE: "2026-10-19", PUBLIC_DATASET_CURRENT_EXPORTS: { "scores-latest": { rows: [] } } }));
 const mockRedemptionConfigs = vi.hoisted(() => ({}) as Record<string, unknown>);
 vi.mock("@shared/lib/redemption-backstop-configs", () => ({ REDEMPTION_BACKSTOP_CONFIGS: mockRedemptionConfigs }));
 

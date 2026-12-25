@@ -24,6 +24,7 @@ import { MIN_SAFETY_SCORE_FOR_YIELD } from "../../lib/yield-config/policy";
 import { isPriceDerivedYieldEligible, isStandaloneYieldOpportunity } from "../../lib/yield-config/yield-config-registry";
 import { resolveYieldBenchmarkDependencies } from "../../lib/yield-config/yield-benchmark-dependencies";
 import { deriveOnChainRateObservation, deriveBenchmarkRateYield } from "./resolve-returns";
+import { fetchChainlinkNavReads } from "./sources-chainlink-nav";
 import { buildDlChainFilter, getTrackedContractAddresses, buildReservedYieldPoolIds, getActiveStablecoinMeta } from "./resolve-pools";
 
 function buildConfigByStablecoinId<T extends { stablecoinId: string }>(configs: readonly T[]): Map<string, T> {
@@ -196,9 +197,14 @@ export async function resolveTrackedYieldSources(params: {
       dispatch.push(meta);
     }
   }
+  // Dormant: no id is enabled, so this resolves to an empty map without a request.
+  const navReads = await fetchChainlinkNavReads({
+    nowSec: params.startSec, signal: params.signal, chainRpcs: params.chainRpcs,
+  });
   const tier1CandidateIds: string[] = [];
   for (const meta of dispatch) {
-    if (onChainRateConfigById.has(meta.id) && params.onChainRates.has(meta.id)) {
+    const navRead = navReads.get(meta.id);
+    if ((onChainRateConfigById.has(meta.id) && params.onChainRates.has(meta.id)) || (navRead && !navRead.previousEpoch)) {
       tier1CandidateIds.push(meta.id);
     }
   }
@@ -271,6 +277,27 @@ export async function resolveTrackedYieldSources(params: {
         if (source.observationKind !== "anchor-only") hasAnySource = true;
       }
       if (observation.rejection) envelopeRejections.push(observation.rejection);
+    }
+
+    const navRead = holder && !rateConfig ? navReads.get(id) : undefined;
+    if (navRead) {
+      const previousRate = navRead.previousEpoch ?? tier1PrevRateRows.get(id);
+      tier1PrevRates.set(id, previousRate?.exchangeRate ?? null);
+      const { source, rejection } = deriveOnChainRateObservation({
+        id,
+        symbol,
+        rate: navRead.rate,
+        previousRate,
+        sourceObservedAt: navRead.sourceObservedAt,
+        nativePoolId: null,
+        sourceTvlUsd: null,
+        returnDenomination: navRead.returnDenomination,
+      });
+      if (source) {
+        resolved.push({ id, symbol, yield: { ...source, venueProtocol: navRead.venueProtocol } });
+        if (source.observationKind !== "anchor-only") hasAnySource = true;
+      }
+      if (rejection) envelopeRejections.push(rejection);
     }
 
     const alreadyResolvedKeys = new Set(
@@ -351,12 +378,15 @@ export async function resolveTrackedYieldSources(params: {
 
     if (!holder) continue;
 
+    // Only a DeFiLlama zero is doubtful enough to ask the price. A measured
+    // on-chain 0% is the answer, not a gap; an anchor-only seed is neither.
     const allDlSourcesZero = hasAnySource
       && resolved
         .filter((entry): entry is typeof entry & { yield: NonNullable<typeof entry.yield> } =>
-          entry.id === id && entry.yield != null && entry.yield.sourceKey !== comparisonPoolId,
+          entry.id === id && entry.yield != null && entry.yield.sourceKey !== comparisonPoolId
+          && entry.yield.observationKind !== "anchor-only",
         )
-        .every((entry) => entry.yield.currentApy === 0);
+        .every((entry) => entry.yield.dataSource === "defillama" && entry.yield.currentApy === 0);
 
     const shouldTryPriceDerived =
       (meta.flags.navToken || PRICE_DERIVED_FALLBACK_IDS.has(id))

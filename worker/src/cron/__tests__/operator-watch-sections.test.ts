@@ -30,7 +30,7 @@ import {
 import { CRON_SENTINEL_RULE_IDS } from "../cron-sentinel-rules";
 import { loadMintBurnStuckConfigs, MINT_BURN_EXTENDED_ATTEMPT_STATE_KEY } from "../mint-burn/run-state";
 import { loadProbeOperatorWatch } from "../operator-watch-probe";
-import { recordFxAdmissionCoverage } from "../../lib/fx-admission-coverage";
+import { prepareFxAdmissionSuccessor, recordFxAdmissionCoverage } from "../../lib/fx-admission-coverage";
 import { deriveCurrentPegObservationMap } from "../../lib/current-peg-observations";
 import { makeAsset } from "../../test-helpers/__shared/fixtures";
 
@@ -226,6 +226,7 @@ describe("loadCanaryOperatorWatch", () => {
       const generationId = `report-cards:v9:v1:${"a".repeat(64)}`;
       sqlite.prepare("UPDATE worker_canary_runs SET status = 'error', severity = 'error', error = ? WHERE check_id = ?")
         .run(`v9-publication-stale: age 7201s > budget 7200s; generation ${generationId}`, "safety-score-v9-publication");
+      sqlite.prepare("UPDATE worker_canary_runs SET status = 'degraded' WHERE check_id = ?").run(HEALTHY_ID);
       const evidence = await loadCanaryOperatorWatch(db, NOW + 60, "status");
       const label = evidence.conditions.find((entry) => entry.id === ERROR_ID)?.label ?? "";
       // The section helper drops any label too long for its line budget, so the
@@ -237,10 +238,14 @@ describe("loadCanaryOperatorWatch", () => {
       expect(v9).toMatchObject({ active: false, unknown: true });
       expect(v9?.label).toContain("Safety Score V9 stale");
       expect(v9?.label).not.toContain(generationId);
-      sqlite.prepare("UPDATE worker_canary_runs SET observed_at = ? WHERE check_id = ?")
-        .run(NOW + 900, "safety-score-v9-publication");
+      // Re-reading one observation confirms nothing; a second degraded or stale one pages.
+      const degraded = (entry: { id: string }) => entry.id === HEALTHY_ID;
+      expect((await loadCanaryOperatorWatch(db, NOW + 60, "status")).conditions.find(degraded)).toMatchObject({ active: false, unknown: true });
+      sqlite.prepare("UPDATE worker_canary_runs SET observed_at = ? WHERE check_id IN (?, ?)")
+        .run(NOW + 900, "safety-score-v9-publication", HEALTHY_ID);
       const second = await loadCanaryOperatorWatch(db, NOW + 960, "status");
       expect(second.conditions.find((entry) => entry.id === "safety-score-v9-publication")?.active).toBe(true);
+      expect(second.conditions.find(degraded)?.active).toBe(true);
       // Corrupt confirmation state holds prior state (unknown: true) and surfaces readFailed.
       sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
         .run("cron-staleness-watchdog:canary-confirm:v1", "{bad", NOW + 960);
@@ -361,7 +366,7 @@ describe("pricing operator conditions", () => {
     try {
       const start = Date.parse("2026-11-16T12:00:00Z") / 1000;
       const put = sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES ('stablecoins', ?, ?)");
-      const publish = async (slot: number, id: string, previousId: string, previousSlot: number, admitted = false, quoteOffset = 0) => {
+      const publish = async (slot: number, id: string, admitted = false, quoteOffset = 0) => {
         const at = start + slot * 900;
         const asset = makeAsset({ id: "brz-transfero", price: 0.18, priceSource: "coinbase",
           pegType: "peggedREAL", priceObservedAt: at + quoteOffset, priceObservedAtMode: "upstream" });
@@ -372,20 +377,22 @@ describe("pricing operator conditions", () => {
               sessionOpenedAtSec: Date.parse("2026-11-15T22:00:00Z") / 1000, preCloseUsdPerUnit: 0.179,
             } } } : {},
         }).get(asset.id);
+        await prepareFxAdmissionSuccessor(db, id).run();
         put.run(JSON.stringify({ fxAdmissionCoverageGeneration: id }), at);
-        await recordFxAdmissionCoverage(db, [asset], at, start + previousSlot * 900, id, previousId);
+        await recordFxAdmissionCoverage(db, [asset], at, id);
         return (await buildPricingOperatorConditions(db, { caches: {}, nowSec: at }))
           .find((condition) => condition.id === "reference-admission-outage:BRL");
       };
       for (let i = 0; i <= 8; i++) {
-        expect(await publish(i, String(i), String(i - 1), i - 1)).toMatchObject({ active: i === 8, unknown: false });
+        expect(await publish(i, String(i))).toMatchObject({ active: i === 8, unknown: false });
       }
-      expect(await publish(9, "9b", "9a", 9)).toMatchObject({ active: false });
-      expect(await publish(10, "10", "9b", 9, true)).toMatchObject({ active: false, unknown: false });
+      put.run(JSON.stringify({ fxAdmissionCoverageGeneration: "9a" }), start + 8_100);
+      expect(await publish(9, "9b")).toMatchObject({ active: false });
+      expect(await publish(10, "10", true)).toMatchObject({ active: false, unknown: false });
       put.run(JSON.stringify({ fxAdmissionCoverageGeneration: "other" }), start + 9_000);
       expect((await buildPricingOperatorConditions(db, { caches: {}, nowSec: start + 9_000 }))
         .find((condition) => condition.id === "reference-admission-outage:BRL")).toMatchObject({ unknown: true });
-      expect(await publish(11, "11", "other", 10, false, 60)).toMatchObject({ active: false, unknown: true });
+      expect(await publish(11, "11", false, 60)).toMatchObject({ active: false, unknown: true });
     } finally { sqlite.close(); }
   });
 
@@ -395,7 +402,12 @@ describe("pricing operator conditions", () => {
       const put = sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
       const event = (eventType: string, metadata: Record<string, unknown>) =>
         put.run(`cron:event:sync-fx-rates:${eventType}`, JSON.stringify({ job: "sync-fx-rates", eventType, metadata }), NOW);
-      const read = async () => pricingOperatorRuleIds(await buildPricingOperatorConditions(db, { caches: {}, nowSec: NOW }));
+      const conditions = () => buildPricingOperatorConditions(db, { caches: {}, nowSec: NOW });
+      const read = async () => pricingOperatorRuleIds(await conditions());
+      const quota = async () => (await conditions()).find(({ id }) => id === "openexchange-rates-quota-limited");
+      expect(await quota()).toMatchObject({ active: false, unknown: false });
+      event("openexchange-rates-quota-limited", {});
+      expect(await quota()).toMatchObject({ active: false, unknown: true, label: "Open Exchange Rates access restriction" });
       event("openexchange-rates-quota-limited", { attemptedAt: NOW - 30, statusCode: 403 });
       event("fx-regime-shift-confirmed", { generation: NOW, pegKey: "peggedTRY" });
       expect(await read()).toEqual(["openexchange-rates-quota-limited"]);

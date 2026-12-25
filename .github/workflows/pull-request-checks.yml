@@ -379,10 +379,39 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # Peak fan-out: validation 15 + Pages 1 + secrets 1 = 17 (16 typical without
-  # og-render-check), inside the 20-job public-repo concurrency ceiling. Matrix
-  # order still puts v9-resource-guard and v9-resource-queue first and
-  # static-compile last.
+  # Advisory, not in the gate: reports critical sources that this diff, or a
+  # test it changes, leaves below their weekly floor. Decide on blocking after
+  # one week of measured runtimes.
+  critical-coverage:
+    name: Touched critical coverage (advisory)
+    needs: prepare
+    if: ${{ github.event_name == 'pull_request' && needs.prepare.outputs.docs_only != 'true' }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - uses: ./.github/actions/setup-workspace # zizmor: ignore[self-repository] see the note above `jobs:`
+        with:
+          browser-cache: "false"
+          cache-npm: "false"
+          install-deps: "false"
+          workspace-artifact: restore
+          workspace-artifact-name: ${{ needs.prepare.outputs.workspace_artifact_name }}
+      - name: Measure touched critical sources
+        env:
+          CRITICAL_COVERAGE_COMPARE_REF: ${{ github.event.pull_request.base.sha }}
+          CRITICAL_COVERAGE_TOUCHED_ONLY: "1"
+        run: npm run coverage:critical
+
+  # Peak fan-out: validation 15 + coverage 1 + Pages 1 + secrets 1 = 18 (17
+  # typical without og-render-check), inside the 20-job public-repo concurrency
+  # ceiling. Matrix order still puts v9-resource-guard and v9-resource-queue
+  # first and static-compile last.
   pages-artifact:
     name: Pages artifact
     needs: prepare

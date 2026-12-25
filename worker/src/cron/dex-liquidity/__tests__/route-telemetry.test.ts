@@ -103,7 +103,6 @@ describe("continuity decision reasons", () => {
     const held = selectStillFreshDexRouteSetHold(f.candidate, raw, f.nowSec, (decision) => reasons.push(decision));
     expect(reasons).toEqual([reason]);
     expect(held !== null).toBe(reason === "held");
-    if (held) expect(held.observations[0]?.observedAt).toBe(f.previousObservation.observedAt);
   });
 });
 

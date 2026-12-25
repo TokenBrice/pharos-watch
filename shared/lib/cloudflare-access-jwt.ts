@@ -5,7 +5,9 @@
  * available in both Worker and Pages runtimes.
  */
 
+import { z } from "zod";
 import { base64UrlToBytes } from "./base64url";
+import { bufferReadableStream } from "./bounded-stream";
 
 export interface JwtVerifyOptions {
   token: string;
@@ -27,18 +29,17 @@ export interface VerifiedAccessJwtClaims {
   commonName: string | null;
 }
 
-interface JwksKey {
-  kid: string;
-  kty: string;
-  alg: string;
-  n: string;
-  e: string;
-  use?: string;
-}
+const JwksKeySchema = z.object({
+  kid: z.string().min(1),
+  kty: z.string(),
+  alg: z.string(),
+  n: z.string(),
+  e: z.string(),
+  use: z.string().optional(),
+});
+const JwksResponseSchema = z.object({ keys: z.array(z.unknown()) });
 
-interface JwksResponse {
-  keys: JwksKey[];
-}
+type JwksKey = z.output<typeof JwksKeySchema>;
 
 interface JwtHeader {
   kid: string;
@@ -59,13 +60,17 @@ interface JwtPayload {
 }
 
 interface CachedJwksEntry {
-  jwks: JwksResponse;
+  keys: JwksKey[];
   expiresAt: number;
+  /** Earliest time a token naming an unlisted key may trigger another read. */
+  refetchAfter: number;
 }
 
 const jwksCache = new Map<string, CachedJwksEntry>();
 const JWKS_CACHE_TTL_MS = 60 * 60 * 1000;
+const JWKS_REFETCH_COOLDOWN_MS = 30_000;
 const JWKS_FETCH_TIMEOUT_MS = 5_000;
+const JWKS_MAX_RESPONSE_BYTES = 64 * 1024;
 
 export function _resetJwksCache(): void {
   jwksCache.clear();
@@ -81,28 +86,47 @@ function decodeJsonPart<T>(part: string): T | null {
   }
 }
 
-async function fetchJwks(teamDomain: string, options: { forceRefresh?: boolean } = {}): Promise<JwksResponse | null> {
+async function fetchJwks(teamDomain: string, options: { forceRefresh?: boolean } = {}): Promise<JwksKey[] | null> {
   const now = Date.now();
   const cached = jwksCache.get(teamDomain);
   if (!options.forceRefresh && cached && now < cached.expiresAt) {
-    return cached.jwks;
+    return cached.keys;
   }
 
   try {
     const url = `https://${teamDomain}.cloudflareaccess.com/cdn-cgi/access/certs`;
-    const response = await fetch(url, { signal: AbortSignal.timeout(JWKS_FETCH_TIMEOUT_MS) });
-    if (!response.ok) return null;
-    const jwks = (await response.json()) as JwksResponse;
-    if (!jwks.keys || !Array.isArray(jwks.keys)) return null;
+    const signal = AbortSignal.timeout(JWKS_FETCH_TIMEOUT_MS);
+    const response = await fetch(url, { signal });
+    if (!response.ok || !response.body) {
+      await response.body?.cancel();
+      return null;
+    }
+    const { bytes } = await bufferReadableStream(response.body, { maxBytes: JWKS_MAX_RESPONSE_BYTES, signal });
+    const parsed = JwksResponseSchema.safeParse(JSON.parse(new TextDecoder().decode(bytes)));
+    // An unsupported key type must not hide the usable keys published beside it.
+    const keys = (parsed.data?.keys ?? []).flatMap((key) => JwksKeySchema.safeParse(key).data ?? []);
+    if (keys.length === 0) return null;
 
     jwksCache.set(teamDomain, {
-      jwks,
+      keys,
       expiresAt: now + JWKS_CACHE_TTL_MS,
+      refetchAfter: now + JWKS_REFETCH_COOLDOWN_MS,
     });
-    return jwks;
+    return keys;
   } catch {
     return null;
   }
+}
+
+/** Read the key set again for an unlisted key ID, at most once per cooldown. */
+async function refetchJwks(teamDomain: string): Promise<JwksKey[] | null> {
+  const now = Date.now();
+  const cached = jwksCache.get(teamDomain);
+  if (cached) {
+    if (now < cached.refetchAfter) return null;
+    cached.refetchAfter = now + JWKS_REFETCH_COOLDOWN_MS;
+  }
+  return fetchJwks(teamDomain, { forceRefresh: true });
 }
 
 function importAlgorithm(alg: string): { name: string; hash: string } | null {
@@ -199,15 +223,11 @@ export async function verifyAccessJwt(options: JwtVerifyOptions): Promise<boolea
     return false;
   }
 
-  let jwks = await fetchJwks(teamDomain);
-  if (!jwks) return false;
+  const keys = await fetchJwks(teamDomain);
+  if (!keys) return false;
 
-  let matchingKey = jwks.keys.find((k) => k.kid === header.kid);
-  if (!matchingKey) {
-    jwks = await fetchJwks(teamDomain, { forceRefresh: true });
-    if (!jwks) return false;
-    matchingKey = jwks.keys.find((k) => k.kid === header.kid);
-  }
+  const matchingKey = keys.find((k) => k.kid === header.kid)
+    ?? (await refetchJwks(teamDomain))?.find((k) => k.kid === header.kid);
   if (!matchingKey) return false;
 
   // Pin the verification algorithm to the JWKS key, never to the attacker-

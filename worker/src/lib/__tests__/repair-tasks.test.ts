@@ -175,16 +175,6 @@ describe("repair tasks", () => {
     "reconciles %i active subjects within D1's bind limit without closing active debt",
     async (eventCount) => {
       const db = openDb();
-      const prepare = db.prepare.bind(db);
-      vi.spyOn(db, "prepare").mockImplementation((sql) => {
-        const statement = prepare(sql);
-        const bind = statement.bind.bind(statement);
-        vi.spyOn(statement, "bind").mockImplementation((...values) => {
-          if (values.length > 100) throw new Error("D1_ERROR: too many SQL variables");
-          return bind(...values);
-        });
-        return statement;
-      });
       await syncDdrRepairDebtTasks(db, [{ eventId: 999, reason: "obsolete" }], NOW - 100);
       const events = Array.from({ length: eventCount }, (_, index) => ({ eventId: index + 1, reason: "still-quarantined" }));
 

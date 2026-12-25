@@ -11,6 +11,7 @@ import type {
 import type {
   YieldRankChangeAttribution,
 } from "@shared/types/yield-evidence-schemas";
+import type { SafetyGrade } from "@shared/types/report-card-grade";
 import { computePYS } from "@shared/lib/yield-scoring";
 import { YIELD_RANK_CHANGE_DRIVER_LABELS } from "@/lib/yield-source-presentation";
 import { getYieldBenchmarkDisplayLabel } from "@/lib/yield-benchmark";
@@ -114,6 +115,27 @@ export const YIELD_SCORE_QUALIFICATION_LABELS: Record<YieldScoreQualification, s
  * (`zchf-frankencoin` · `frankencoin`, `gho-aave` · `aave-v3`). Either way
  * holding the coin alone does not earn it; only the venue differs.
  */
+/**
+ * The Safety Score a yield surface may show. A default-safety score is a PYS
+ * input, not a measurement, so its score, letter and risk zone read as
+ * unavailable. Tokenized funds are not graded.
+ */
+export function resolveYieldDisplaySafety(row: {
+  safetyScore: number | null;
+  safetyGrade: SafetyGrade | "NR" | null;
+  isTokenizedFund?: boolean;
+  provenance?: { usedDefaultSafety?: boolean; safetyProvenance?: string | null } | null;
+}): { usedDefaultSafety: boolean; safetyScore: number | null; safetyGrade: SafetyGrade | null } {
+  const usedDefaultSafety = row.provenance?.usedDefaultSafety === true
+    || row.provenance?.safetyProvenance === "default-safety";
+  const observed = !usedDefaultSafety && !row.isTokenizedFund;
+  return {
+    usedDefaultSafety,
+    safetyScore: observed ? row.safetyScore : null,
+    safetyGrade: observed && row.safetyGrade !== "NR" ? row.safetyGrade : null,
+  };
+}
+
 export function isIssuerOwnYieldVenue(ranking: {
   id: string;
   sourceRisk?: { deploymentPlace?: string | null; venueProtocol?: string | null } | null;

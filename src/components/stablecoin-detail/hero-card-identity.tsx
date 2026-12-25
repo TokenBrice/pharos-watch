@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ScoreBadgeWrapper } from "@/components/score-badge-wrapper";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
+import { SafetyGradeQualifierLabels } from "@/components/safety-scores/safety-grade-qualifier-labels";
 import { Badge } from "@/components/ui/badge";
 import { formatDecimal } from "@shared/lib/format";
 import { getInfrastructureLabel } from "@shared/lib/infrastructure";
@@ -176,6 +177,12 @@ export function SafetyGradeHero({
         </span>
       </ScoreBadgeWrapper>
       {reportCard ? <SafetyGradeQualifiers card={reportCard} className="w-full justify-end text-right" /> : null}
+      {saved ? (
+        <SafetyGradeQualifierLabels
+          provisional={saved.provisional === true}
+          gradeHoldRawGrade={saved.gradeHoldRawGrade ?? null}
+        />
+      ) : null}
       {asOf ? (
         <span className="w-full text-right text-2xs text-muted-foreground">Grade {asOf}</span>
       ) : null}

@@ -112,6 +112,11 @@ export function buildSelectionReason(source: EvaluatedYieldSource, rejectedPeers
   return `${confidenceLabel} source selected by confidence-weighted arbitration`;
 }
 
+/** A rate read from the vault or its issuer: its 0% is a measurement, not an outage. */
+function isDirectMeasurement(source: EvaluatedYieldSource): boolean {
+  return source.dataSource === "onchain" || source.evidenceClass === "direct-first-party";
+}
+
 const CROSS_SOURCE_DIVERGENCE_THRESHOLD = 0.35;
 
 const PYS_SWITCH_ARBITRATION_MARGIN = 0.1;
@@ -143,6 +148,10 @@ export function selectYieldSourceGroup(params: {
       canonicalReference = candidate;
     }
   }
+
+  const hasMeasuredZero = params.provisional.some((candidate) =>
+    !candidate.rejected && candidate.currentApy === 0 && isDirectMeasurement(candidate)
+    && candidate.evidenceClass !== "discovered-observation");
 
   let divergenceFlags = 0;
   const candidates = params.provisional.map((candidate) => {
@@ -179,7 +188,11 @@ export function selectYieldSourceGroup(params: {
     ) {
       anomalies.push("canonical-zero-vs-positive");
     }
-    if (anomalies.includes("source-zero-vs-history")) rejected = true;
+    // An idle vault's measured 0% keeps the warning but stays eligible, so its
+    // history row (the next 7-day anchor) is still written.
+    if (anomalies.includes("source-zero-vs-history") && !isDirectMeasurement(candidate)) rejected = true;
+    // A price-implied return cannot outrank that measured 0%.
+    if (hasMeasuredZero && candidate.evidenceClass === "fallback" && candidate.currentApy > 0) rejected = true;
     return { ...candidate, anomalies, rejected };
   });
 

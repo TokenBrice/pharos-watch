@@ -12,7 +12,7 @@ import {
 } from "../lib/provider-resilience-registry.mjs";
 
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]);
-const DEFAULT_DIRECT_FETCH_ROOTS = ["worker/src"];
+const DEFAULT_DIRECT_FETCH_ROOTS = ["worker/src", "functions", "shared/lib"];
 const EXCLUDED_DIRS = new Set(["__tests__", "__mocks__", "test-helpers"]);
 // A bare fetch finding needs the `fetch` identifier (or a unicode escape that
 // can spell it). Files without either token cannot produce a call, so the scan

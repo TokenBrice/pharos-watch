@@ -505,6 +505,14 @@ describe("Safety Score v9 wrapper backing inheritance", () => {
       .toEqual(["issuer-undisclosed", "producer-failed"]);
   });
 
+  it("refuses mechanism facts the archetype does not define", () => {
+    const evaluate = (keys: string[]) => evaluateV9ArchetypeBacking({ archetype: "fiat-cash", asset: asset([]),
+      components: keys.map((componentKey) => ({ componentKey, fact: { status: knownStatus(componentKey), quality: "strong" as const, failureDomains: [],
+        scopedAssessments: [{ scopeId: "all", share: 1, quality: "strong" as const, status: knownStatus("all") }] } })) }, POLICY);
+    expect(() => evaluate(["custody-continuity"])).toThrow("contract does not match policy");
+    expect(() => evaluate(["assurance-and-reconciliation", "claim-and-segregation", "custody-continuity"])).toThrow("not applicable to this component");
+  });
+
   it("uses verified live parent backing without rerunning the child archetype", () => {
     const liveAsset: V9BackingAssetInput = {
       ...asset([stablecoinExposure("parent", 1, { issuer: "asset:parent", provenance: "live" })]),

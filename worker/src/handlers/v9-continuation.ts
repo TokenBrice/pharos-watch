@@ -310,7 +310,7 @@ export async function handleV9ContinuationBatch(
         ...(failureReason ? { reason: failureReason } : {}),
         deliveryAttempt: delivery.attempts,
         eventEntryMs,
-      });
+      }, deadline);
       if (!finished) {
         throw new Error("v9-queue-terminal-superseded");
       }
@@ -353,6 +353,7 @@ export async function handleV9ContinuationBatch(
             stage: message.stage,
             deliveryAttempt: delivery.attempts,
           },
+          deadline,
         ).catch(() => undefined);
       }
       throw error;

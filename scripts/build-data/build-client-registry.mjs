@@ -911,6 +911,9 @@ export function projectWorkerRuntimeCoin(coin, index) {
   if (coin.proofOfReserves) projected.proofOfReserves = {
     url: coin.proofOfReserves.url,
     ...(coin.proofOfReserves.provider == null ? {} : { provider: coin.proofOfReserves.provider }),
+    // Only the tiers that name no verified report, so redemption docs never cite one as a reserve feed.
+    ...(["none", "undisclosed"].includes(coin.proofOfReserves.attestorTier)
+      ? { attestorTier: coin.proofOfReserves.attestorTier } : {}),
   };
   if (coin.links) projected.links = coin.links
     .filter(({ label }, index) => index === 0 || WORKER_RUNTIME_LINK_LABELS.has(label))

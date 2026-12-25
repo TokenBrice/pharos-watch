@@ -1,4 +1,4 @@
-import { BACKING_LABELS, GOVERNANCE_LABELS, LAUNCH_PHASE_LABELS, PEG_LABELS_SHORT, getProfilePegLabel } from "@shared/lib/classification";
+import { BACKING_LABELS, GOVERNANCE_LABELS, LAUNCH_PHASE_LABELS, PEG_LABELS_SHORT, getProfilePegLabel, lacksVerifiedReserveReport } from "@shared/lib/classification";
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { buildStablecoinUrl } from "@shared/lib/urls";
@@ -308,7 +308,7 @@ export function buildStablecoinDatasetJsonLd(
     ...(issuerOrganizations.length > 0 ? { mentions: issuerOrganizations } : {}),
     ...(image ? { image } : {}),
     creator: organization,
-    ...(coin.proofOfReserves?.url ? { citation: [coin.proofOfReserves.url] } : {}),
+    ...(coin.proofOfReserves?.url && !lacksVerifiedReserveReport(coin.proofOfReserves) ? { citation: [coin.proofOfReserves.url] } : {}),
     publisher: organization,
     isAccessibleForFree: true,
     license: PHAROS_EDITORIAL_LICENSE_URL,

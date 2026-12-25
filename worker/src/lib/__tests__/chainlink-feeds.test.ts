@@ -4,19 +4,38 @@ import { createDeferredPromise } from "./deferred.test-support";
 const word = (v: bigint): string => v.toString(16).padStart(64, "0");
 const roundHex = (ans: bigint, updAt: number): `0x${string}` => `0x${[word(1n), word(ans >= 0n ? ans : (1n << 256n) + ans), word(0n), word(BigInt(updAt)), word(1n)].join("")}`;
 
-vi.mock("../evm-rpc", () => ({ fetchEvmCallHexAtBlock: vi.fn(), fetchEtherscanProxyHex: vi.fn(), fetchJsonRpcHexAtUrl: vi.fn() }));
+vi.mock("../evm-rpc", () => ({ fetchEvmCallHexAtBlock: vi.fn(), fetchEtherscanProxyHex: vi.fn(), fetchJsonRpcHexAtUrl: vi.fn(), fetchEvmMulticall3Aggregate3AtBlock: vi.fn() }));
 
-import { fetchEtherscanProxyHex, fetchEvmCallHexAtBlock, fetchJsonRpcHexAtUrl } from "../evm-rpc";
+import { fetchEtherscanProxyHex, fetchEvmCallHexAtBlock, fetchEvmMulticall3Aggregate3AtBlock, fetchJsonRpcHexAtUrl } from "../evm-rpc";
 import { CHAINLINK_REFERENCE_FEEDS as FEEDS, fetchChainlinkReferenceQuoteSnapshot as fetchSnap } from "../chainlink-feeds";
 import { parseChainlinkLatestRoundData as parseRound, parseSignedInt256Word as parseI256, requireChainlinkLatestRoundData as reqRound } from "../chainlink-round-data";
 
-const mEvm = vi.mocked(fetchEvmCallHexAtBlock), mEth = vi.mocked(fetchEtherscanProxyHex), mRpc = vi.mocked(fetchJsonRpcHexAtUrl);
+const mEvm = vi.mocked(fetchEvmCallHexAtBlock), mEth = vi.mocked(fetchEtherscanProxyHex), mRpc = vi.mocked(fetchJsonRpcHexAtUrl), mBatch = vi.mocked(fetchEvmMulticall3Aggregate3AtBlock);
 const NOW = 1_763_888_000, DEC8 = `0x${word(8n)}` as const, DEC_SEL = "0x313ce567", RND_SEL = "0xfeaf968c";
 const feedOf = (k: string) => FEEDS.find((f) => f.pegKey === k);
 
-afterEach(() => { vi.restoreAllMocks(); mEvm.mockReset(); mEth.mockReset(); mRpc.mockReset(); });
+afterEach(() => { vi.restoreAllMocks(); mEvm.mockReset(); mEth.mockReset(); mRpc.mockReset(); mBatch.mockReset(); });
 
 describe("fetchChainlinkReferenceQuoteSnapshot", () => {
+  it.each([
+    ["complete", 0], ["failed call", 1], ["malformed word", 1], ["wrong label", 1], ["short reply", 2], ["unavailable", 2], ["thrown", 2],
+  ] as const)("reads one aggregate per chain and sends only %s gaps to the per-feed path", async (mode, directCalls) => {
+    mBatch.mockImplementation(async (chainId, calls) => {
+      const rows = calls.map(({ label, callData }) => ({ label, success: true, returnData: callData === DEC_SEL ? DEC8 : roundHex(115_820_000n, NOW - 100) }));
+      if (chainId !== "arbitrum" || mode === "complete") return rows;
+      if (mode === "thrown") throw new Error("rpc down");
+      if (mode === "unavailable") return null;
+      if (mode === "short reply") return rows.slice(1);
+      Object.assign(rows[1]!, { "failed call": { success: false }, "malformed word": { returnData: DEC8 }, "wrong label": { label: "other" } }[mode]);
+      return rows;
+    });
+    mRpc.mockImplementation(async (_u, _m, p) => (p as [{ data: string }])[0].data === DEC_SEL ? DEC8 : roundHex(115_820_000n, NOW - 100));
+    expect((await fetchSnap(undefined, undefined, NOW, "drpc-key")).summary).toMatchObject({ usableQuotes: FEEDS.length, fetchErrors: 0 });
+    expect(mRpc).toHaveBeenCalledTimes(directCalls);
+    expect(mBatch.mock.calls.map(([chain, calls, block, opts]) => [chain, calls.length, block, opts?.extraRpcUrls])).toEqual([["base", "base"], ["ethereum", "eth"], ["arbitrum", "arbitrum"]].map(([chain, host]) =>
+      [chain, 2 * FEEDS.filter((f) => f.chainId === chain).length, "latest", [`https://lb.drpc.live/${chain}/drpc-key`, `https://${host}.drpc.org`]]));
+  });
+
   it("returns fresh quotes for configured feeds", async () => {
     const eur = feedOf("peggedEUR"); expect(eur).toBeDefined();
     mEvm.mockImplementation(async (_c, a, d) => a !== eur!.proxyAddress ? null : d === DEC_SEL ? DEC8 : d === RND_SEL ? roundHex(115_820_000n, NOW - 100) : null);

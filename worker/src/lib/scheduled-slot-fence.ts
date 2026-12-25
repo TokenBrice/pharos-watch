@@ -3,7 +3,8 @@ import type { ScheduledExecutionFence } from "./scheduled-execution-contract";
 import type { ScheduledWorkerRole } from "@shared/lib/scheduled-runner-registry";
 import { logWorkerEvent, logWorkerEventArgs } from "./structured-log";
 import { createLeaseOwner } from "./cron-lease-primitives";
-import { runWithOverloadRetry } from "./d1-overload-retry";
+import { boundedWindowWait, runWithOverloadRetry, type OverloadRetryOptions } from "./d1-overload-retry";
+import { runVerifiedCas } from "./fenced-atomic-publish";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import {
   reconcileStaleSlotArtifactsAndRecordEvent,
@@ -147,6 +148,32 @@ export interface ScheduledSlotSweepSummary {
 }
 
 
+/** Leaves the reconciler's silence test room to see the next heartbeat. */
+const SLOT_WAIT_MARGIN_MS = 5_000;
+
+/** A slot write may wait out a D1 window only before its deadline and before reconcilers may call the row silent. */
+function slotWindowWait(limitMs: number, lastHeartbeatMs: number, policy: ScheduledSlotPolicy): OverloadRetryOptions {
+  return boundedWindowWait(limitMs, lastHeartbeatMs + policy.slotSilenceSec * 1000 - SLOT_WAIT_MARGIN_MS);
+}
+
+/** Primary readback of the exact row a slot CAS would have written. */
+async function slotRowMatches(
+  db: D1Database,
+  slotKey: string,
+  slotStartedAt: number,
+  expected: Partial<Pick<SlotExecutionRow, "state" | "execution_owner" | "execution_generation">>
+    & { result_status?: string; finished_at?: number },
+): Promise<boolean> {
+  const row = await db
+    .prepare(
+      `SELECT state, result_status, execution_owner, execution_generation, finished_at
+         FROM cron_slot_executions WHERE slot_key = ? AND slot_started_at = ?`,
+    )
+    .bind(slotKey, slotStartedAt)
+    .first<Record<string, unknown>>();
+  return row != null && Object.entries(expected).every(([column, value]) => row[column] === value);
+}
+
 async function getScheduledSlotExecution(
   db: D1Database,
   slotKey: string,
@@ -239,8 +266,8 @@ async function finishStaleScheduledSlotExecution(
     staleSlotReconciliation: reconciliation,
     slotPolicy: resolveScheduledSlotPolicy(slot.slot_key),
   });
-  const result = await runWithOverloadRetry(() =>
-    db
+  return runVerifiedCas(async () => {
+    const result = await db
       .prepare(
         `UPDATE cron_slot_executions
          SET state = 'finished',
@@ -269,9 +296,12 @@ async function finishStaleScheduledSlotExecution(
         reconciliationGeneration,
         ...childJobs,
       )
-      .run(),
-  );
-  return (result.meta.changes ?? 0) === 1;
+      .run();
+    return (result.meta.changes ?? 0) === 1;
+  }, () => slotRowMatches(db, slot.slot_key, slot.slot_started_at, {
+    state: "finished", result_status: "error", execution_owner: reconciliationOwner,
+    execution_generation: reconciliationGeneration, finished_at: nowSec,
+  }));
 }
 
 async function claimStaleScheduledSlotForReconciliation(
@@ -282,8 +312,8 @@ async function claimStaleScheduledSlotForReconciliation(
 ): Promise<number | null> {
   const nextGeneration = slot.execution_generation + 1;
   const policy = resolveScheduledSlotPolicy(slot.slot_key);
-  const result = await runWithOverloadRetry(() =>
-    db
+  const claimed = await runVerifiedCas(async () => {
+    const result = await db
       .prepare(
         `UPDATE cron_slot_executions
             SET state = 'reconciling',
@@ -311,9 +341,12 @@ async function claimStaleScheduledSlotForReconciliation(
         nowSec - policy.slotSilenceSec,
         nowSec - policy.hardDeadSec,
       )
-      .run(),
-  );
-  return (result.meta.changes ?? 0) === 1 ? nextGeneration : null;
+      .run();
+    return (result.meta.changes ?? 0) === 1;
+  }, () => slotRowMatches(db, slot.slot_key, slot.slot_started_at, {
+    state: "reconciling", execution_owner: reconciliationOwner, execution_generation: nextGeneration,
+  }));
+  return claimed ? nextGeneration : null;
 }
 
 export async function sweepStaleScheduledSlotExecutions(
@@ -427,10 +460,13 @@ async function claimScheduledSlotExecution(
   invocationId: string | null,
   workerVersion: string | null,
   checkpoint: () => void,
+  deadlineMs: number,
 ): Promise<ScheduledSlotClaimResult> {
   const nowSec = Math.floor(Date.now() / 1000);
   checkpoint();
   const policy = resolveScheduledSlotPolicy(slotKey);
+  // Every claim stamps nowSec, so that is the heartbeat a waiting replay must stay inside.
+  const windowWait = () => slotWindowWait(deadlineMs, nowSec * 1000, policy);
   const staleBefore = nowSec - policy.slotSilenceSec;
   const inserted = await runWithOverloadRetry(() =>
     db
@@ -442,6 +478,7 @@ async function claimScheduledSlotExecution(
       )
       .bind(slotKey, slotStartedAt, owner, invocationId, workerVersion, nowSec, nowSec)
       .run(),
+    3, undefined, windowWait(),
   );
   checkpoint();
   if ((inserted.meta.changes ?? 0) > 0) {
@@ -526,6 +563,7 @@ async function claimScheduledSlotExecution(
           nowSec - policy.hardDeadSec,
         )
         .run(),
+      3, undefined, windowWait(),
     );
     checkpoint();
     // A transport retry can replay a committed CAS and report zero changes.
@@ -566,6 +604,7 @@ async function claimScheduledSlotExecution(
           )
           .bind(JSON.stringify({ staleSlotTakeover }), slotKey, slotStartedAt, owner, existing.execution_generation + 1)
           .run(),
+        3, undefined, windowWait(),
       );
       checkpoint();
       return {
@@ -595,8 +634,10 @@ async function claimCatchUpSlotExecution(
   workerVersion: string | null,
   request: ScheduledSlotCatchUpRequest,
   checkpoint: () => void,
+  deadlineMs: number,
 ): Promise<ScheduledSlotClaimResult> {
   const nowSec = Math.floor(Date.now() / 1000);
+  const windowWait = () => slotWindowWait(deadlineMs, nowSec * 1000, resolveScheduledSlotPolicy(slotKey));
   const marker: ScheduledSlotCatchUpMarker = { ...request, claimedAt: nowSec };
   const inserted = await runWithOverloadRetry(() => {
     checkpoint();
@@ -610,7 +651,7 @@ async function claimCatchUpSlotExecution(
       .bind(slotKey, slotStartedAt, owner, invocationId, workerVersion, nowSec, nowSec,
         JSON.stringify({ catchUp: marker }))
       .run();
-  });
+  }, 3, undefined, windowWait());
   checkpoint();
   if ((inserted.meta.changes ?? 0) > 0) return { status: "claimed", executionGeneration: 1, catchUp: marker };
 
@@ -683,7 +724,7 @@ async function claimCatchUpSlotExecution(
       .bind(owner, invocationId, workerVersion, nowSec, nowSec, JSON.stringify({ catchUp: reopenedMarker }),
         slotKey, slotStartedAt, existing.execution_generation, STALE_SLOT_ERROR)
       .run();
-  });
+  }, 3, undefined, windowWait());
   checkpoint();
   if ((reopened.meta.changes ?? 0) > 0) {
     return { status: "claimed", executionGeneration: existing.execution_generation + 1, catchUp: reopenedMarker };
@@ -728,10 +769,11 @@ async function finishScheduledSlotExecution(
   executionGeneration: number,
   resultStatus: "ok" | "degraded" | "error",
   metadata: string | null,
+  windowWait: OverloadRetryOptions,
 ): Promise<boolean> {
   const nowSec = Math.floor(Date.now() / 1000);
-  const result = await runWithOverloadRetry(() =>
-    db
+  return runVerifiedCas(async () => {
+    const result = await db
       .prepare(
         `UPDATE cron_slot_executions
          SET state = 'finished',
@@ -750,13 +792,13 @@ async function finishScheduledSlotExecution(
                AND execution_generation = cron_slot_executions.execution_generation AND terminal_token IS NULL)`,
       )
       .bind(resultStatus, nowSec, nowSec, metadata, slotKey, slotStartedAt, owner, executionGeneration)
-      .run(),
-    3,
-    undefined,
+      .run();
+    return (result.meta.changes ?? 0) === 1;
+  }, () => slotRowMatches(db, slotKey, slotStartedAt, {
+    state: "finished", result_status: resultStatus, execution_owner: owner,
+    execution_generation: executionGeneration, finished_at: nowSec,
     // Losing the finish write leaves a finished slot to the abandonment reconciler.
-    { waitOutResourceWindow: true },
-  );
-  return (result.meta.changes ?? 0) === 1;
+  }), undefined, windowWait);
 }
 
 function attachSlotRuntimeMetadata<T>(
@@ -795,20 +837,21 @@ async function runScheduledSlotLifecycle(
   db: D1Database,
   slotKey: string,
   fn: (signal: AbortSignal, fence: ScheduledExecutionFence) => Promise<ScheduledSlotFenceMetadata | void>,
-  opts: ScheduledSlotExecutionOptions,
+  opts: ScheduledSlotExecutionOptions & { deadline: SlotDeadline },
   slotController: AbortController,
   checkpoint: () => void,
-  onAdmitted: () => void,
+  onAdmitted: (executionGeneration: number) => void,
   onWorkSettlement: (drained: boolean) => void,
 ): Promise<ScheduledSlotExecutionResult> {
   const owner = opts.owner ?? createLeaseOwner(slotKey);
   const policy = resolveScheduledSlotPolicy(slotKey);
   const heartbeatSec = Math.max(15, opts.heartbeatSec ?? policy.heartbeatSec);
   checkpoint();
+  const claimStartedMs = Date.now();
   const claimResult = opts.catchUp
     ? await claimCatchUpSlotExecution(
       db, slotKey, opts.slotStartedAt, owner, opts.invocationId ?? owner, opts.workerVersion ?? null,
-      opts.catchUp, checkpoint,
+      opts.catchUp, checkpoint, opts.deadline.platformDeadlineMs,
     )
     : await claimScheduledSlotExecution(
       db,
@@ -818,6 +861,7 @@ async function runScheduledSlotLifecycle(
       opts.invocationId ?? owner,
       opts.workerVersion ?? null,
       checkpoint,
+      opts.deadline.platformDeadlineMs,
     );
   checkpoint();
 
@@ -840,7 +884,10 @@ async function runScheduledSlotLifecycle(
   const staleSlotTakeover = "staleSlotTakeover" in claimResult ? claimResult.staleSlotTakeover : undefined;
   const catchUp = claimResult.catchUp;
   const executionGeneration = claimResult.executionGeneration;
-  onAdmitted();
+  onAdmitted(executionGeneration);
+  // The claim stamped updated_at; until the first heartbeat lands it dates this slot's liveness.
+  let lastHeartbeatMs = claimStartedMs;
+  const terminalLimitMs = opts.deadline.platformDeadlineMs + SCHEDULED_SLOT_CONTROLLED_ERROR_RESERVE_MS;
   const executionFence: ScheduledExecutionFence = Object.freeze({
     scheduleKey: slotKey, slotStartedAt: opts.slotStartedAt, invocationId: opts.invocationId ?? owner,
     owner, generation: executionGeneration,
@@ -851,8 +898,9 @@ async function runScheduledSlotLifecycle(
        metadata = json_set(COALESCE(metadata, '{}'), '$.slotPolicy', json(?), '$.slotDeadlineMs', ?)
      WHERE slot_key = ? AND slot_started_at = ? AND state = 'running'
        AND execution_owner = ? AND execution_generation = ? AND invocation_id = ?`,
-  ).bind(JSON.stringify(policy), opts.deadline?.platformDeadlineMs ?? opts.deadlineMs ?? null,
-    slotKey, opts.slotStartedAt, owner, executionGeneration, executionFence.invocationId).run());
+  ).bind(JSON.stringify(policy), opts.deadline.platformDeadlineMs,
+    slotKey, opts.slotStartedAt, owner, executionGeneration, executionFence.invocationId).run(),
+  3, slotController.signal, slotWindowWait(opts.deadline.platformDeadlineMs, lastHeartbeatMs, policy));
   checkpoint();
   if ((stamped.meta.changes ?? 0) !== 1) throw new ScheduledSlotOwnershipLostError(slotKey, opts.slotStartedAt);
 
@@ -875,9 +923,11 @@ async function runScheduledSlotLifecycle(
       if (Date.now() - heartbeatLatestStartedAtMs < heartbeatSec * 1000) return;
       logWorkerEventArgs("lib", "warn", `[cron-slot] Slot ${slotKey}@${opts.slotStartedAt} heartbeat still in flight after ${heartbeatSec}s; starting a replacement attempt`);
     }
-    heartbeatLatestStartedAtMs = Date.now();
+    const heartbeatStartedMs = Date.now();
+    heartbeatLatestStartedAtMs = heartbeatStartedMs;
     const attempt: Promise<void> = touchScheduledSlotExecution(db, slotKey, opts.slotStartedAt, owner, executionGeneration)
       .then((touched) => {
+        if (touched) lastHeartbeatMs = Math.max(lastHeartbeatMs, heartbeatStartedMs);
         checkpoint();
         if (touched || heartbeatOwnershipLost) return;
         heartbeatOwnershipLost = true;
@@ -896,8 +946,7 @@ async function runScheduledSlotLifecycle(
   try {
     onWorkSettlement(false);
     const outcome = await settleAfterAbort(() => fn(slotController.signal, executionFence), slotController.signal, {
-      observer: true, platformDeadlineMs: opts.deadline
-        ? opts.deadline.platformDeadlineMs + SCHEDULED_SLOT_CONTROLLED_ERROR_RESERVE_MS : undefined,
+      observer: true, platformDeadlineMs: terminalLimitMs,
     });
     onWorkSettlement(outcome.status !== "aborted" || outcome.settled);
     if (outcome.status === "aborted") {
@@ -909,7 +958,7 @@ async function runScheduledSlotLifecycle(
     const metadata = outcome.value;
     const slotMetadata = {
       ...attachSlotRuntimeMetadata(metadata, heartbeatFailures, staleSlotTakeover),
-      slotPolicy: policy, ...(opts.deadline ? { slotDeadlineMs: opts.deadline.platformDeadlineMs } : {}),
+      slotPolicy: policy, slotDeadlineMs: opts.deadline.platformDeadlineMs,
       ...(catchUp ? { catchUp } : {}),
     };
     const resultStatus =
@@ -932,6 +981,7 @@ async function runScheduledSlotLifecycle(
       executionGeneration,
       resultStatus,
       slotMetadata ? JSON.stringify(slotMetadata) : null,
+      slotWindowWait(terminalLimitMs, lastHeartbeatMs, policy),
     );
     checkpoint();
     if (!finished) {
@@ -965,6 +1015,7 @@ async function runScheduledSlotLifecycle(
           ...(staleSlotTakeover ? { staleSlotTakeover } : {}),
           ...(catchUp ? { catchUp } : {}),
         }),
+        slotWindowWait(terminalLimitMs, lastHeartbeatMs, policy),
       );
       if (!finished) {
         throw new ScheduledSlotOwnershipLostError(slotKey, opts.slotStartedAt);
@@ -998,33 +1049,39 @@ export async function runScheduledSlotWithFence(
   const deadline = opts.deadline ?? createSlotDeadline(Date.now(), opts.deadlineMs);
   const owner = opts.owner ?? createLeaseOwner(slotKey);
   const controller = new AbortController();
-  let admitted = false;
+  let admittedGeneration: number | null = null;
   let workDrained = true;
   const checkpoint = () => assertSlotDeadline(deadline, controller.signal);
   const timeout = setTimeout(() => controller.abort(
     new ScheduledSlotDeadlineExceededError(slotKey, opts.slotStartedAt),
   ), deadline.remainingMs());
   const work = runScheduledSlotLifecycle(db, slotKey, fn, { ...opts, owner, deadline },
-    controller, checkpoint, () => { admitted = true; }, (drained) => { workDrained = drained; }).catch(async (error: unknown) => {
+    controller, checkpoint, (generation) => { admittedGeneration = generation; }, (drained) => { workDrained = drained; }).catch(async (error: unknown) => {
       if (!workDrained) throw error;
       // Also handles a claim/marker that committed after the caller timed out.
       // Never terminate an executing child: its ledger and lease remain the
       // recovery authority until it settles or the shared stale policy fires.
       // Merge into the claim so catch-up and takeover evidence survive a failed stamp.
       const failedMetadata = JSON.stringify({ reason: "scheduled-slot-failed", error: toErrorMessage(error),
-        disposition: admitted ? "claimed-failed" : "delivered-not-admitted",
+        disposition: admittedGeneration != null ? "claimed-failed" : "delivered-not-admitted",
         invocationId: opts.invocationId ?? owner, slotDeadlineMs: deadline.platformDeadlineMs });
+      const failedAt = Math.floor(Date.now() / 1000);
+      // Replay-safe despite the increment: the first commit leaves state
+      // 'running', which this owner alone can never re-enter. An admitted
+      // generation is pinned; before admission only the unique owner is known.
       await runWithOverloadRetry(() => db.prepare(
         `UPDATE cron_slot_executions
             SET state = 'finished', result_status = 'error', finished_at = ?, updated_at = ?,
                 execution_generation = execution_generation + 1,
                 metadata = CASE WHEN json_valid(metadata) THEN json_patch(metadata, ?) ELSE ? END
           WHERE slot_key = ? AND slot_started_at = ? AND execution_owner = ? AND state = 'running'
+            AND execution_generation = COALESCE(?, execution_generation)
             AND NOT EXISTS (SELECT 1 FROM scheduled_child_attempts
               WHERE execution_schedule_key = cron_slot_executions.slot_key
                 AND execution_slot_started_at = cron_slot_executions.slot_started_at AND terminal_token IS NULL)`,
-      ).bind(Math.floor(Date.now() / 1000), Math.floor(Date.now() / 1000), failedMetadata, failedMetadata,
-        slotKey, opts.slotStartedAt, owner).run()).catch((cleanupError: unknown) => {
+      ).bind(failedAt, failedAt, failedMetadata, failedMetadata,
+        slotKey, opts.slotStartedAt, owner, admittedGeneration).run(),
+      3, undefined, boundedWindowWait(deadline.platformDeadlineMs + SCHEDULED_SLOT_CONTROLLED_ERROR_RESERVE_MS)).catch((cleanupError: unknown) => {
           logWorkerEventArgs("lib", "warn", "[cron-slot] Fenced late-result cleanup failed:", cleanupError);
         });
       throw error;
@@ -1057,7 +1114,7 @@ export async function runScheduledSlotWithFence(
     logWorkerEvent({
       scope: "handler", level: "error", event: "scheduled-slot-delivery", status: "error",
       message: "Scheduled delivery failed within its event-entry deadline",
-      metadata: { reason: "scheduled-slot-failed", disposition: admitted ? "claimed-failed" : "delivered-not-admitted",
+      metadata: { reason: "scheduled-slot-failed", disposition: admittedGeneration != null ? "claimed-failed" : "delivered-not-admitted",
         scheduleKey: slotKey, slotStartedAt: opts.slotStartedAt, invocationId: opts.invocationId ?? owner,
         eventEntryMs: deadline.eventEntryMs, slotDeadlineMs: deadline.platformDeadlineMs },
       error,
