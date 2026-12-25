@@ -258,7 +258,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/onchain-supply-probe.ts",
-      "sha256": "16177f3af542ff74d12a59e40ab6a83b55f35fb7b8e5aadec9e639a95968f222"
+      "sha256": "ba40b79444fedc9b1e241238b5c14751c4c850321196b2444211e5a762f4d0fd"
     },
     {
       "path": "shared/lib/p4-exit-route-amm-simulation.ts",
@@ -810,7 +810,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/supply-perimeter-changes.ts",
-      "sha256": "85fc1007f1c2bd908e8d5bf7ca5bd7f71ce07c37d8839289bae60cb0c7d6dac8"
+      "sha256": "14b02c26adddad2481d982f315fbbf8049a4b7127497e7fbac7de7e2bb63a65d"
     },
     {
       "path": "shared/lib/supply.ts",
@@ -1459,7 +1459,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-24-block-26699684-shock-coverage.json.gz"
     }
   ],
-  "digest": "2de1ba4d19215f23cde0aaea84b3e7c7d5e4c5b40230b047c4ec2f4c7f846080"
+  "digest": "a9ba76cb901c8e0b40cf4b301c18d4f305139a58f3a0343e5c1d37ed37b1a2e5"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =
