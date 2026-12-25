@@ -50,7 +50,7 @@ const scriptSrc = (csp: string | null) => directive(csp, "script-src");
 const imgSrc = (csp: string | null) => directive(csp, "img-src");
 
 describe("alias host redirect", () => {
-  it.each(["/%E0%A4%A", "/%ZZ", "/%61dmin/", "/__pharos_%63sp.json", "/__pharos_csp%2ejson", "/_next/%252e%252e/admin", "/_site-data%2f../admin", "/%2561dmin", "/%5cadmin", "/%00admin"])("rejects malformed or non-canonical encoded path %s with 404 no-store", async (path) => {
+  it.each(["/%E0%A4%A", "/%ZZ", "/%61dmin/", "/__pharos_%63sp.json", "/__pharos_csp%2ejson", "/_next/%252e%252e/admin", "/_site-data%2f../admin", "/%2561dmin", "/%5cadmin", "/%00admin", "/admin%2F", "/pharoswatchbot/%61pp/", manifest])("rejects malformed or non-canonical encoded path %s with 404 no-store", async (path) => {
     const res = await onRequest(ctx(new Request(`${PHAROS}${path}`), {}));
     expect([res.status, res.headers.get("Cache-Control")]).toEqual([404, "no-store"]);
   });
@@ -209,8 +209,8 @@ describe("pages middleware markdown negotiation", () => {
   ])("marks direct generated markdown asset %s as noindex with canonical link", async (path, canonicalPath) => {
     const res = await onRequest(ctx(req(path, undefined, "https://preview.stablecoin-dashboard.pages.dev"), { [path]: "# Markdown export" }));
     expect(h(res, "Content-Type")).toMatch(/text\/markdown/);
-    expect([res.status, h(res, "X-Robots-Tag"), h(res, "Link"), await res.text()])
-      .toEqual([200, "noindex, follow", `<${PHAROS}${canonicalPath}>; rel="canonical"`, "# Markdown export"]);
+    expect([res.status, h(res, "X-Robots-Tag"), h(res, "Link"), h(res, "CDN-Cache-Control"), h(res, "Cloudflare-CDN-Cache-Control"), await res.text()])
+      .toEqual([200, "noindex, follow", `<${PHAROS}${canonicalPath}>; rel="canonical"`, "no-store", "no-store", "# Markdown export"]);
   });
 
   it("caches public HTML/MD in caches.default by salt/bucket/format, serves variant 304, and isolates ops/errors", async () => {
@@ -251,13 +251,11 @@ describe("pages middleware markdown negotiation", () => {
 
     const staticCc = { "Cache-Control": "public, max-age=0, must-revalidate" };
     const cc = async (r: Request, s = 200) => h(await onRequest(ctx(r, saltManifest, async () => htmlResponse(html, s, staticCc))), "Cache-Control");
-    expect([await cc(req("/status/", undefined, "https://ops.pharos.watch")), await cc(req("/api/key-pickup/")), await cc(req("/missing/"), 404)])
-      .toEqual(["private, no-store", "private, no-store", "no-store"]);
-    expect([...store.keys()].some((k) => /\/ops\/|key-pickup|missing/.test(k))).toBe(false);
-    for (const bad of [manifest, "/%61dmin/", "/admin%2F", "/pharoswatchbot/%61pp/", "/%ZZ"]) {
-      const r = await onRequest(ctx(req(bad), saltManifest, nextHome));
-      expect([r.status, h(r, "Cache-Control")], bad).toEqual([404, "no-store"]);
-    }
+    expect([await cc(req("/status/", undefined, "https://ops.pharos.watch")), await cc(req("/api/key-pickup/")), await cc(req("/missing/"), 404), await cc(req("/share/scorecard/x/")), await cc(req("/methodology/index.md"), 404)])
+      .toEqual(["private, no-store", "private, no-store", "no-store", "no-store", "no-store"]);
+    const adminJson = await onRequest(ctx(req("/api/admin/x"), {}, async () => new Response("{}", { headers: staticCc })));
+    expect([h(adminJson, "Cache-Control"), h(adminJson, "CDN-Cache-Control"), h(adminJson, "Content-Security-Policy")]).toEqual(["private, no-store", "no-store", null]);
+    expect([...store.keys()].some((k) => /\/ops\/|key-pickup|missing|scorecard/.test(k))).toBe(false);
     expect(nextHome.mock.calls.length).toBe(1);
   });
 

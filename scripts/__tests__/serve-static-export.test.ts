@@ -99,7 +99,8 @@ describe("serve-static-export", () => {
     const afterMd = (await markExportScripts(root)).releaseSalt;
     await writeFile(path.join(root, "_headers"), "/*\n  X-Test: 1\n");
     const afterHeaders = (await markExportScripts(root)).releaseSalt;
-    expect(new Set([releaseSalt, afterMd, afterHeaders]).size).toBe(3);
+    vi.stubEnv("GITHUB_SHA", "f".repeat(40));
+    expect(new Set([releaseSalt, afterMd, afterHeaders, (await markExportScripts(root)).releaseSalt]).size).toBe(4);
     const baseUrl = await startExport(root);
     const res = await fetch(`${baseUrl}/pharoswatchbot/app/`);
     const csp = res.headers.get("Content-Security-Policy") ?? "";

@@ -258,6 +258,8 @@ export async function markExportScripts(
   if (existsSync(releaseMarkerPath)) {
     digestLines.push(`release:${sha256Hex(await readFile(releaseMarkerPath))}`);
   }
+  // Partition the POP cache per commit even when two releases export identical bytes.
+  if (process.env.GITHUB_SHA) digestLines.push(`github-sha:${process.env.GITHUB_SHA}`);
   digestLines.push(...await collectFunctionsSourceDigests(repoRoot));
 
   if (assets.size > 0) {

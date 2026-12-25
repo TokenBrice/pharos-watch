@@ -44,6 +44,7 @@ const OPERATOR_HOST_PATHS = ["/admin", "/admin-api", "/api/admin", "/status", "/
 const PRIVATE_NO_STORE_PATH_PREFIXES = ["/admin", "/admin-api", "/api/admin", "/ops", "/api/key-pickup"] as const;
 const NON_CACHEABLE_PATH_PREFIXES = [
   ...PRIVATE_NO_STORE_PATH_PREFIXES,
+  "/share/scorecard",
   "/__pharos_release.json",
   "/cdn-cgi",
 ] as const;
@@ -90,8 +91,7 @@ function decodeCanonicalPathname(rawPathname: string): string | null {
 function noStoreNotFoundResponse(method: string): Response {
   const base = noindexTextNotFoundResponse();
   const headers = new Headers(base.headers);
-  headers.set("CDN-Cache-Control", "no-store");
-  headers.set("Cloudflare-CDN-Cache-Control", "no-store");
+  setOuterCdnNoStore(headers);
   return new Response(method === "HEAD" ? null : "Not found", { status: 404, headers });
 }
 
@@ -216,6 +216,15 @@ function buildVariantEtag(
   return base ? `W/"${base}-${hostBucket}-${format}"` : null;
 }
 
+function isPrivateRoute(hostBucket: HostBucket, pathname: string): boolean {
+  return hostBucket === "ops" || matchesPathPrefix(pathname, PRIVATE_NO_STORE_PATH_PREFIXES);
+}
+
+function setOuterCdnNoStore(headers: Headers): void {
+  headers.set("Cloudflare-CDN-Cache-Control", "no-store");
+  headers.set("CDN-Cache-Control", "no-store");
+}
+
 function hasPrivateOrNoStore(headers: Headers): boolean {
   if (headers.has("Set-Cookie")) return true;
   const cc = (headers.get("Cache-Control") ?? "").toLowerCase();
@@ -239,8 +248,7 @@ function applyClientDocumentCacheHeaders(
   // Keep outer CDN strictly no-store on document responses so stale HTML can
   // never skew against rotated /_next/static/inline/<hash>.js chunks across
   // deploys/rollbacks; POP caching lives solely in releaseSalt-keyed caches.default.
-  headers.set("Cloudflare-CDN-Cache-Control", "no-store");
-  headers.set("CDN-Cache-Control", "no-store");
+  setOuterCdnNoStore(headers);
 
   if (!cacheable) {
     headers.set("Cache-Control", privateNoStore ? "private, no-store" : "no-store");
@@ -352,11 +360,10 @@ async function finalizeDocumentResponse(
   const variantEtag = isCacheableResponse
     ? buildVariantEtag(response.headers.get("ETag"), hostBucket, format, releaseSalt)
     : null;
-  const isPrivateRoute = hostBucket === "ops" || matchesPathPrefix(pathname, PRIVATE_NO_STORE_PATH_PREFIXES);
   const existingCc = (response.headers.get("Cache-Control") ?? "").toLowerCase();
   const privateNoStore =
     response.status < 400
-    && (isPrivateRoute || existingCc.includes("private") || response.headers.has("Set-Cookie"));
+    && (isPrivateRoute(hostBucket, pathname) || existingCc.includes("private") || response.headers.has("Set-Cookie"));
 
   const headers = new Headers(response.headers);
   if (variantEtag) headers.set("ETag", variantEtag);
@@ -432,11 +439,15 @@ export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
   const directMarkdownCanonicalPath = getCanonicalPathForMarkdownAsset(pathname);
   if (directMarkdownCanonicalPath) {
     const directMarkdownResponse = await ctx.next();
-    if (!directMarkdownResponse.ok && directMarkdownResponse.status !== 304) return directMarkdownResponse;
+    const found = directMarkdownResponse.ok || directMarkdownResponse.status === 304;
 
     return cloneResponse(directMarkdownResponse, {
       method: ctx.request.method,
-      mutateHeaders: (headers) => addDirectMarkdownAssetSeoHeaders(headers, directMarkdownCanonicalPath),
+      mutateHeaders: (headers) => {
+        setOuterCdnNoStore(headers);
+        if (found) addDirectMarkdownAssetSeoHeaders(headers, directMarkdownCanonicalPath);
+        else headers.set("Cache-Control", "no-store");
+      },
     });
   }
 
@@ -495,7 +506,13 @@ export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
 
   const fallback = await ctx.next();
   if (!isHtmlResponse(fallback) || fallback.status === 304) {
-    return fallback;
+    if (!isPrivateRoute(hostBucket, pathname)) return fallback;
+    return cloneResponse(fallback, {
+      mutateHeaders: (headers) => {
+        setOuterCdnNoStore(headers);
+        headers.set("Cache-Control", "private, no-store");
+      },
+    });
   }
 
   const cspApplied = injectHtmlCsp(fallback, {
