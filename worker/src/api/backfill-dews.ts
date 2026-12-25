@@ -35,6 +35,7 @@ import type {
 } from "../lib/dews/contracts";
 import { malformedInputDegradesRun } from "../lib/dews/malformed-input";
 import { computeAndStoreDEWS } from "../lib/dews/service";
+import { acquireCronLease, createLeaseOwner, releaseCronLease } from "../lib/cron-lease-primitives";
 import { getDexLiquidityTrendTolerances, getDexTvlObservedAt, selectLiquidityObservation, assessObservedTrendBaseline } from "../lib/dex-liquidity-response";
 import type { DexHistoryRow } from "../lib/dex-liquidity-response";
 import { parseOptionalDayWindow } from "../lib/backfill-day-window";
@@ -65,6 +66,9 @@ interface EventResult {
   };
   leadTimeDays: number | null;
 }
+
+/** Outlives the longest compute-dews run, so an interrupted refresh blocks the schedule briefly at most. */
+const REFRESH_LEASE_TTL_SEC = 360;
 
 type DewsRepairMode = "refresh-current" | "prune-history";
 
@@ -344,7 +348,12 @@ async function handleRefreshCurrentRepair(
     });
   }
 
-  const execution = await computeAndStoreDEWS(db);
+  // The scheduled job's own lease, so two generations never run at once or share a clock.
+  const owner = createLeaseOwner("compute-dews");
+  if (!await acquireCronLease(db, "compute-dews", owner, REFRESH_LEASE_TTL_SEC)) {
+    return errorResponse(409, "compute-dews is running; retry when it has finished.");
+  }
+  const execution = await computeAndStoreDEWS(db).finally(() => releaseCronLease(db, "compute-dews", owner));
   const executionMetadata = parseJsonObject(execution.metadata);
 
   return jsonResponse({

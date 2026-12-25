@@ -527,7 +527,7 @@ Current-state DEWS repair preview under the live `$1M` DEX trust floor, with can
 
 ### `POST /api/backfill-dews?repair=refresh-current`
 
-Immediately republishes current `stress_signals` rows under the live `$1M` DEX trust floor. The response includes the dry-run preview payload plus the executed `computeAndStoreDEWS()` summary.
+Immediately republishes current `stress_signals` rows under the live `$1M` DEX trust floor. The response includes the dry-run preview payload plus the executed `computeAndStoreDEWS()` summary, or 409 while `compute-dews` runs.
 
 ### `GET /api/backfill-dews?repair=prune-history&dry-run=true`
 
