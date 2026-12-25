@@ -51,13 +51,10 @@ export function buildLatestSchemaTemplate(migrationsDir: string = MIGRATIONS_DIR
   }
 }
 
-/** The baseline's CREATE statement for one table or index (statements are blank-line separated). */
-export function baselineCreateStatement(name: string, migrationsDir: string = MIGRATIONS_DIR): string {
-  const heads = ["TABLE", "INDEX", "UNIQUE INDEX"].map((kind) => `CREATE ${kind} IF NOT EXISTS ${name}`);
-  const statement = readFileSync(path.join(migrationsDir, "0000_baseline.sql"), "utf8").split(/;\n\n/)
-    .map((chunk) => chunk.slice(chunk.indexOf("\nCREATE ") + 1)).find((chunk) => heads.some((head) => chunk.startsWith(head) && /[\s(]/.test(chunk.charAt(head.length))));
-  if (!statement) throw new Error(`0000_baseline.sql has no CREATE TABLE/INDEX statement for ${name}`);
-  return `${statement};`;
+/** The baseline's CREATE statement for one table or index. */
+export function baselineCreateStatement(name: string): string {
+  const baseline = readFileSync(path.join(MIGRATIONS_DIR, "0000_baseline.sql"), "utf8");
+  return [...baseline.matchAll(/^CREATE [A-Z ]+ (\w+)[^]*?;$/gm)].find((match) => match[1] === name)![0];
 }
 
 /**
