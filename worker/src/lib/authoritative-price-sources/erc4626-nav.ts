@@ -6,6 +6,7 @@ import { recordOutcomeSafe, shouldAttemptFetch } from "../circuit-breaker";
 import { readVaultRateCache, writeVaultRateCache } from "./rate-cache";
 import { CIRCUIT_SOURCE } from "../constants";
 import { idleCdoTrancheProvider } from "./idle-cdo-tranche";
+import { m0ExtensionProvider } from "./m0-extension";
 import {
   buildCachedRateLiveOverride,
   buildParentDerivedLiveOverride,
@@ -211,7 +212,7 @@ export function getFreshSingleSourceNavParentId(stablecoinId: string): string | 
  * caller's run-local map: an admitted same-run parent observation or the
  * previous published payload. This reuses the exact protocol-redeem route —
  * parent-trust gate (a cadence budget only for a previous-payload supply read), live
- * registered ERC-4626 convertToAssets or Idle CDO virtualPrice read, and the bounded cached-rate degradation lane — so no
+ * registered ERC-4626 convertToAssets, Idle CDO virtualPrice or M0 1:1 extension read, and the bounded cached-rate degradation lane — so no
  * freshness policy is bypassed. The result values supply only; the live
  * override stage re-prices the published row in the same run.
  */
@@ -226,7 +227,7 @@ export async function resolveVaultNavSupplyPrice(
   const config = ERC4626_NAV_VAULTS_BY_ID.get(stablecoinId);
   const provider = config ? erc4626NavProvider
     : PREVIEW_REDEEM_VAULTS_BY_ID.has(stablecoinId) ? previewRedeemProvider
-    : idleCdoTrancheProvider.matches(stablecoinId) ? idleCdoTrancheProvider : null;
+    : [idleCdoTrancheProvider, m0ExtensionProvider].find((route) => route.matches(stablecoinId)) ?? null;
   const parentId = config?.parentId ?? provider?.liveParentByAssetId?.[stablecoinId];
   if (!provider || !parentId) return null;
   const parentAsset = parentAssetsById.get(parentId);

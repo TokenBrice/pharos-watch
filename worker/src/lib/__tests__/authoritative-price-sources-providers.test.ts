@@ -47,7 +47,7 @@ import { inheritedTrackedPriceProvider } from "../authoritative-price-sources/in
 import { iusdInfinifiProvider } from "../authoritative-price-sources/infinifi-iusd";
 import { createProtocolRedeemProvider } from "../authoritative-price-sources/protocol-redeem-provider";
 import { encodeUint256 } from "../evm-selectors";
-import { createAuthoritativeLivePriceOverrideStats as overrideStats } from "../authoritative-price-sources";
+import { createAuthoritativeLivePriceOverrideStats as overrideStats, resolveVaultNavSupplyPrice } from "../authoritative-price-sources";
 import { buildPriceValidationContext } from "../price-validation";
 import { validatePublishedAssetPrice } from "../price-publish-policy";
 import * as extraction from "../historical-depeg-extraction";
@@ -483,10 +483,13 @@ describe("Wave 2 authoritative adapters", () => {
   it("m0ExtensionProvider verifies M0/mUSD state and fails closed on guards", async () => {
     const musd = freshParent("musd-metamask", 0.9991, "coingecko", { nowSec: WAVE2_NOW, priceConfidence: "single-source" });
     const run = (a: PeggedAsset, c: LivePriceContext) => m0ExtensionProvider.fetchLivePrice!(a, c);
-    mockWave2Batch(WAVE2_M0_GOOD);
-    expect(await run(unpricedChild("m-m0"), ctxOf(musd))).toMatchObject({
-      price: 0.9991, source: "coingecko", confidence: "single-source", observedAt: WAVE2_NOW - 60, metadata: { inheritedFrom: "musd-metamask", parentReplaySafe: true },
-    });
+    // The same read prices M and values its supply.
+    for (const read of [() => run(unpricedChild("m-m0"), ctxOf(musd)), () => resolveVaultNavSupplyPrice("m-m0", ctxOf(musd).assetsById)]) {
+      mockWave2Batch(WAVE2_M0_GOOD);
+      expect(await read()).toMatchObject({
+        price: 0.9991, source: "coingecko", confidence: "single-source", observedAt: WAVE2_NOW - 60, metadata: { inheritedFrom: "musd-metamask", parentReplaySafe: true },
+      });
+    }
     for (const [t, p] of [[freshParent("m-m0", 1, "coingecko"), musd], [unpricedChild("m-m0"), null], [unpricedChild("m-m0"), freshParent("musd-metamask", 1, "coingecko", { nowSec: WAVE2_NOW })]] as const) {
       expect(await run(t, ctxOf(p))).toBeNull();
     }

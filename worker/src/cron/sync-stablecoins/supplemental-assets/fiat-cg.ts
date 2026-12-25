@@ -275,12 +275,17 @@ export async function fetchFiatCoinGeckoTokens(
         const priceQuote = { priceResolution, priceConfidence };
         // A quote that publication would reject never values native stock. Without the price cache that is unknown, since
         // pricing reads it again and may then refuse, so nothing is valued, not even at par. Solayer sUSD uses its payout.
+        // BUIDL, msUSD, AUSD and M need a dated quote: without one the last chain-read supply stands. M has none of its
+        // own, so mUSD's quote values its supply through the 1:1 route that also prices M.
         const isBuidl = meta.id === "buidl-blackrock";
-        if (isBuidl || ((priceResolution || replaySnapshot === null) && prefersReviewedNativeFiatSupply(meta) && meta.id !== "susd-solayer")) {
+        const mQuote = meta.id === "m-m0" && !priceResolution
+          ? await resolveVaultNavSupplyPrice(meta.id, previousAssetsById ?? new Map(), db, signal, chainRpcs, previousAssetsById) : null;
+        const needsQuote = isBuidl || meta.id === "msusd-metronome" || meta.id === "ausd-agora" || (meta.id === "m-m0" && !mQuote);
+        if (needsQuote || ((priceResolution || replaySnapshot === null) && prefersReviewedNativeFiatSupply(meta) && meta.id !== "susd-solayer")) {
           const candidate = buildSupplementalAsset({
             meta, ...priceQuote, nowSec, mcap: null, supplySource: "onchain-supply-withheld",
           });
-          if (replaySnapshot === null || (isBuidl && !validateAssetPricingSourceFreshness(meta.id, {
+          if (replaySnapshot === null || !priceResolution || (isBuidl && !validateAssetPricingSourceFreshness(meta.id, {
             source: candidate.priceSource || "defillama", observedAt: assetPriceObservationClock(candidate),
             observedAtMode: candidate.priceObservedAtMode, nowSec: syncStartSec ?? runNowSec,
           }).accepted) || !validatePublishedAssetPrice({
@@ -293,8 +298,8 @@ export async function fetchFiatCoinGeckoTokens(
         // delisting) fall back to the authoritative protocol-redeem NAV route
         // for supply valuation only; the published price stays with the live
         // override stage. Fail-closed: no trusted NAV -> the coin stays out.
-        let navSupplyPrice: number | undefined;
-        let navSupplyObservedAt: number | null | undefined;
+        let navSupplyPrice = mQuote?.price;
+        let navSupplyObservedAt = mQuote?.observedAt;
         const requiresClassScope = nativeWorkflow === "pinned-native-shares";
         const reserveNav = navLikeAsset && (!priceResolution || requiresClassScope)
           ? await loadReserveNavSupplyPrice(meta, db, nowSec) : null;
@@ -325,7 +330,7 @@ export async function fetchFiatCoinGeckoTokens(
           ? await fetchSusdSolayerNavPrice({ assetsById: new Map(), chainRpcs }, signal) : undefined;
         const priceForSupply = payout !== undefined ? payout?.price : navLikeAsset
           ? priceResolution?.price ?? navSupplyPrice
-          : priceResolution?.price ?? pegReferencePrice ?? usdPegDefault;
+          : priceResolution?.price ?? navSupplyPrice ?? pegReferencePrice ?? usdPegDefault;
 
         if (nativeWorkflow === "zephyr-scanner") {
           if (!zephyrProtocolStats) {
