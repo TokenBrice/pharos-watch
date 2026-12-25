@@ -1498,7 +1498,7 @@ const V9PegFactV2Schema = z
     referenceKey: CanonicalTextSchema,
     methodologyVersion: CanonicalTextSchema,
     pegScore: z.number().finite().min(0).max(100).nullable(),
-    /** Last trusted price of an open depeg whose penalty `pegScore` keeps without a newer one. */
+    /** Last trusted price behind the depeg penalty that `pegScore` keeps without a newer one. */
     depegPenaltyKeptSinceSec: UnixSecondsSchema.optional(),
     currentDeviationBps: z.number().finite().nonnegative().nullable(),
     activeDepeg: z.boolean().nullable(),

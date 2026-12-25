@@ -21,6 +21,7 @@ import { summarizeCollateralDriftFromLiveReserveMap } from "../collateral-drift"
 import type { StablecoinsCacheLoadResult } from "../stablecoins-cache";
 import { derivePegAnalyticsSnapshot } from "../peg-analytics";
 import { getCaches } from "../db-cache";
+import { getPriceCache } from "../price-cache";
 import { getFxRatesMetaKey, hydrateFxRateState } from "../fx-rate-state";
 import { parseJson } from "../json-parse";
 import {
@@ -686,6 +687,9 @@ export async function buildNativeSafetyScoreV9Capture(
   // asserts the same equality), and `clockSec` is the peg-analytics clock.
   const pegPremiumWeight = V9_CANDIDATE_POLICY_V1.policy.semantic.formula.pegPremiumWeight;
   const directionalPegScoreById: Record<string, number | null> = {};
+  // The price cache keeps the last price of a coin that has none now.
+  const lastPriceById = Object.values(pegDataById).some((row) => row.currentPriceUnavailable === true && row.eventCount > 0)
+    ? await getPriceCache(db) : null;
   for (const [stablecoinId, pegRow] of Object.entries(pegDataById)) {
     const events = pegAnalytics.eventsByCoin?.get(stablecoinId) ?? [];
     const trackingStartSec = pegRow.historyCoverage?.startedAt ?? null;
@@ -702,7 +706,9 @@ export async function buildNativeSafetyScoreV9Capture(
     directionalPegScoreById[stablecoinId] = computePremiumWeightedPegScore(
       events, trackingStartSec, clockSec, pegPremiumWeight, pegCurrency,
     );
-    const keptPenalty = computeKeptPenaltyPegScore(events, trackingStartSec, clockSec, pegPremiumWeight, pegCurrency);
+    const lastPrice = lastPriceById?.get(stablecoinId);
+    const keptPenalty = computeKeptPenaltyPegScore(events, trackingStartSec, clockSec, pegPremiumWeight, pegCurrency,
+      pegRow.currentPriceUnavailable === true ? lastPrice?.observedAt ?? lastPrice?.updatedAt ?? 0 : undefined);
     if (keptPenalty) pegEvidenceById[stablecoinId] = { ...pegEvidenceById[stablecoinId], keptPenalty };
   }
   const safetyScoreV9DirectionalPeg = {

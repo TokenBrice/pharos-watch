@@ -397,8 +397,9 @@ export function computePremiumWeightedPegScore(
 }
 
 /**
- * The same Safety peg input for an open depeg without a trusted price: its last active penalty stays until a trusted
- * price returns or the event closes (DEC-20261225-1). Null when no penalty is kept or the rounded score does not change.
+ * The same Safety peg input while prices are missing. An open depeg without a trusted price keeps its last active penalty
+ * until a trusted price returns or the event closes (DEC-20261225-1). A coin with no price at all since `lastPriceSec` is
+ * scored as of that time, so its recorded depegs stop fading too (DEC-20261225-2). Null when nothing is kept.
  */
 export function computeKeptPenaltyPegScore(
   events: DepegEvent[],
@@ -406,9 +407,18 @@ export function computeKeptPenaltyPegScore(
   nowSec: number,
   premiumWeight: number,
   pegCurrency?: string,
+  lastPriceSec?: number,
 ): { pegScore: number; sinceSec: number } | null {
-  if (!events.some((event) => event.endedAt === null)) return null;
+  const unpriced = lastPriceSec !== undefined && events.some(isScoredPegEvent);
+  if (!unpriced && !events.some((event) => event.endedAt === null)) return null;
   const kept = computePegScoreCore(events, trackingStartSec, nowSec, premiumWeight, pegCurrency, true);
+  if (unpriced && kept.premiumWeightedPegScore !== null) {
+    // The dates of an event were priced as well, also where the cached price carries an earlier source clock.
+    const lastSec = Math.min(nowSec, events.reduce((last, event) => Math.max(
+      last, event.startedAt, event.endedAt ?? 0, event.priceCoverage?.lastTrustedObservationAt ?? 0), lastPriceSec));
+    const pegScore = computePegScoreCore(events, trackingStartSec, lastSec, premiumWeight, pegCurrency, true).premiumWeightedPegScore;
+    if (pegScore !== null && pegScore <= kept.premiumWeightedPegScore) return { pegScore, sinceSec: kept.penaltyKeptSinceSec ?? lastSec };
+  }
   if (kept.penaltyKeptSinceSec === null || kept.premiumWeightedPegScore === null ||
       kept.premiumWeightedPegScore === computePremiumWeightedPegScore(events, trackingStartSec, nowSec, premiumWeight, pegCurrency)) return null;
   return { pegScore: kept.premiumWeightedPegScore, sinceSec: kept.penaltyKeptSinceSec };

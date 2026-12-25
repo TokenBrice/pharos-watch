@@ -1307,7 +1307,7 @@ function publicEvidenceReasons(input: V9PublicCardProjectionInput): readonly V9P
   const keptSinceSec = input.scoreInput.peg.depegPenaltyKeptSinceSec;
   return keptSinceSec === undefined ? reasons : [...reasons, {
     code: "peg-price-unavailable-adverse-history", path: "peg", responsibility: "measured-adverse",
-    message: `No trusted price since ${formatUtcDayLabel(new Date(keptSinceSec * 1000))}, so the open depeg keeps its last penalty.`,
+    message: `No trusted price since ${formatUtcDayLabel(new Date(keptSinceSec * 1000))}, so the depeg penalty stays as it was then.`,
   }];
 }
 

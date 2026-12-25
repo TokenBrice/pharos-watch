@@ -3,7 +3,7 @@ import type { SafetyScoreV9CurrentResponse } from "@shared/types/safety-score-v9
 import { makeWorkerV9Card } from "../../test-helpers/report-cards-v9";
 import {
   assessV9Publication,
-  buildSafetyScoreV9AcceptedPublicationBaseline,
+  buildSafetyScoreV9AcceptedPublicationBaseline as buildBaseline,
   expiredMeasuredExitAssetIds,
   expiredMeasuredExitAssetIdsFromRoutes,
   projectExpiredMeasuredExitRoutes,
@@ -79,7 +79,7 @@ function candidate(
 }
 
 function acceptedPublication(value = candidate()) {
-  return buildSafetyScoreV9AcceptedPublicationBaseline(value);
+  return buildBaseline(value);
 }
 
 function currentInputHealth(): V9PublicationInputHealth {
@@ -181,7 +181,7 @@ describe("Safety Score V9 publication assessment", () => {
     };
     expect(first).toEqual({ assetIds: ["alpha"], witnessesByAssetId: { alpha: [witness] } });
     const stubbed = candidate([producerFailedCard(), ...publication.cards.slice(1)]);
-    const baseline = buildSafetyScoreV9AcceptedPublicationBaseline(stubbed, first.witnessesByAssetId);
+    const baseline = buildBaseline(stubbed, first.witnessesByAssetId);
 
     // Next cycle: an alternate route is selected and the stale former route is
     // no longer in the card. The stub carries no route identity; the witness does.
@@ -211,15 +211,15 @@ describe("Safety Score V9 publication assessment", () => {
     const stubbed = candidate([producerFailedCard(), makeWorkerV9Card({ id: "beta" })]);
     const witness = { routeId: "route", dexGenerationId: "dex-liquidity-1", observationWindowEndedAt: clockSec, freshnessMaxSec: 10_800 };
     const parse = (value: unknown) => AcceptedPublicationBaselineSchema.safeParse(value).success;
-    expect(parse(buildSafetyScoreV9AcceptedPublicationBaseline(stubbed, { alpha: [witness] }))).toBe(true);
+    expect(parse(buildBaseline(stubbed, { alpha: [witness] }))).toBe(true);
     // Absent witnesses keep the pre-10.35 baseline bytes.
-    expect(buildSafetyScoreV9AcceptedPublicationBaseline(stubbed)).not.toHaveProperty("dexExpiryByAssetId");
-    expect(parse(buildSafetyScoreV9AcceptedPublicationBaseline(publication, { alpha: [witness] }))).toBe(false);
-    expect(parse(buildSafetyScoreV9AcceptedPublicationBaseline(stubbed, { missing: [witness] }))).toBe(false);
-    expect(parse(buildSafetyScoreV9AcceptedPublicationBaseline(stubbed, {
+    expect(buildBaseline(stubbed)).not.toHaveProperty("dexExpiryByAssetId");
+    expect(parse(buildBaseline(publication, { alpha: [witness] }))).toBe(false);
+    expect(parse(buildBaseline(stubbed, { missing: [witness] }))).toBe(false);
+    expect(parse(buildBaseline(stubbed, {
       alpha: [{ ...witness, observationWindowEndedAt: stubbed.publishedAtSec + 1 }],
     }))).toBe(false);
-    expect(parse(buildSafetyScoreV9AcceptedPublicationBaseline(stubbed, { alpha: [witness, witness] }))).toBe(false);
+    expect(parse(buildBaseline(stubbed, { alpha: [witness, witness] }))).toBe(false);
   });
 
   it("protects contributing backup routes, but ignores unused and zero-credit alternatives", () => {
@@ -252,7 +252,7 @@ describe("Safety Score V9 publication assessment", () => {
       };
       card.breakdowns!.exit.primaryRoute!.key = "redemption:current:issuer";
     }
-    const baseline = buildSafetyScoreV9AcceptedPublicationBaseline(publication);
+    const baseline = buildBaseline(publication);
     fixedInput.clockSec += 10_801;
     fixedInput.dexGenerationId = "dex-liquidity-next";
     card.breakdowns!.exit.primaryRoute!.key = "redemption:next:issuer";
@@ -268,7 +268,7 @@ describe("Safety Score V9 publication assessment", () => {
   it("detects a rated-to-pipeline-gap transition when its former measured route expires", () => {
     const { fixedInput, publication, clockSec } = measuredHistoryFixture();
     publication.sourceGenerations.dex = fixedInput.dexGenerationId;
-    const baseline = buildSafetyScoreV9AcceptedPublicationBaseline(publication);
+    const baseline = buildBaseline(publication);
     fixedInput.clockSec = clockSec + 10_801;
     fixedInput.dexGenerationId = "dex-liquidity-next";
     publication.cards[0] = producerFailedCard();
@@ -316,7 +316,7 @@ describe("Safety Score V9 publication assessment", () => {
 
   it("continues to admit fresh adverse measurements after deterministic failures reset maturity", () => {
     const { fixedInput, observation, publication, card } = measuredHistoryFixture();
-    const baseline = buildSafetyScoreV9AcceptedPublicationBaseline(publication);
+    const baseline = buildBaseline(publication);
     observation.observationHistory!.successfulObservationCount = 0;
     observation.observationHistory!.consecutiveSuccessCount = 0;
     observation.executableUsd = 0;
@@ -492,8 +492,17 @@ describe("Safety Score V9 publication assessment", () => {
     })).toThrow();
   });
 
+  const t0 = 1_700_000_000;
+  const publicationAt = (cards: Parameters<typeof candidate>[0], age: number, name: string) => ({
+    ...candidate(cards), sourceGenerations: { registry: "registry:test", dex: `dex-liquidity-${t0 + age}` },
+    asOfSec: t0 + age, publishedAtSec: t0 + age + 30, publicationGenerationId: `report-cards:v9:v1:${name}`,
+  });
+  const exitWitnesses = (publication: ReturnType<typeof publicationAt>, prior = {}, options: object = {}) =>
+    AcceptedPublicationBaselineSchema.parse(buildBaseline(publication, {}, {
+      priorVerifiedEmptyExitByAssetId: prior, verifiedEmptyCarryMaxAgeSec: 172_800, ...options,
+    })).verifiedEmptyExitByAssetId;
+
   it("populates, carries across unavailable runs up to 48h, expires, clears, and validates verifiedEmptyExitByAssetId (v10.50)", () => {
-    const t0 = 1_700_000_000;
     const exitCard = (id: string, score: 0 | null) => {
       const card = makeWorkerV9Card({ id, score: 18, grade: "F" });
       card.pillars.exit = {
@@ -507,60 +516,38 @@ describe("Safety Score V9 publication assessment", () => {
       };
       return card;
     };
-    const publicationAt = (cards: Parameters<typeof candidate>[0], age: number, name: string) => ({
-      ...candidate(cards), sourceGenerations: { registry: "registry:test", dex: `dex-liquidity-${t0 + age}` },
-      asOfSec: t0 + age, publishedAtSec: t0 + age + 30, publicationGenerationId: `report-cards:v9:v1:${name}`,
-    });
     const beta = makeWorkerV9Card({ id: "beta", score: 80, grade: "A-" });
 
-    const baseline0 = AcceptedPublicationBaselineSchema.parse(buildSafetyScoreV9AcceptedPublicationBaseline(
+    const baseline0 = AcceptedPublicationBaselineSchema.parse(buildBaseline(
       publicationAt([exitCard("alpha", 0), beta, exitCard("gamma", 0)], 0, "pub0")));
-    expect(Object.keys(baseline0.verifiedEmptyExitByAssetId ?? {})).toEqual(["alpha", "gamma"]);
-    expect(baseline0.verifiedEmptyExitByAssetId).toEqual({
-      alpha: { verifiedAtSec: t0, dexGenerationId: "dex-liquidity-1700000000", publicationGenerationId: "report-cards:v9:v1:pub0" },
-      gamma: { verifiedAtSec: t0, dexGenerationId: "dex-liquidity-1700000000", publicationGenerationId: "report-cards:v9:v1:pub0" },
-    });
+    const witnesses = baseline0.verifiedEmptyExitByAssetId!;
+    const alpha = { verifiedAtSec: t0, dexGenerationId: "dex-liquidity-1700000000", publicationGenerationId: "report-cards:v9:v1:pub0" };
+    expect(Object.keys(witnesses)).toEqual(["alpha", "gamma"]);
+    expect(witnesses).toEqual({ alpha, gamma: alpha });
 
     // Intermediate unavailable run within 48h preserves original verifiedAtSec; positive route on gamma clears gamma immediately.
     const pub1 = publicationAt([exitCard("alpha", null), beta, makeWorkerV9Card({ id: "gamma", score: 75, grade: "B+" })], 3_600, "pub1");
-    const baseline1 = AcceptedPublicationBaselineSchema.parse(
-      buildSafetyScoreV9AcceptedPublicationBaseline(pub1, {}, {
-        priorVerifiedEmptyExitByAssetId: baseline0.verifiedEmptyExitByAssetId,
-        verifiedEmptyCarryMaxAgeSec: 172_800,
-      }),
-    );
-    expect(baseline1.verifiedEmptyExitByAssetId).toEqual({
-      alpha: { verifiedAtSec: t0, dexGenerationId: "dex-liquidity-1700000000", publicationGenerationId: "report-cards:v9:v1:pub0" },
-    });
+    expect(exitWitnesses(pub1, witnesses)).toEqual({ alpha });
     // An included alternative is a positive route even without a primary, so nothing is carried.
     const alternativeCard = exitCard("alpha", null);
     alternativeCard.breakdowns!.exit.alternatives = [{
       key: "dex:alt", routeId: "alt", lane: "dex", label: "Backup", routeFamily: "dex-amm", score: 40, included: true, exclusionReason: null,
     }] as never;
-    expect(buildSafetyScoreV9AcceptedPublicationBaseline({ ...pub1, cards: [alternativeCard] }, {}, {
-      priorVerifiedEmptyExitByAssetId: baseline0.verifiedEmptyExitByAssetId,
-    }).verifiedEmptyExitByAssetId).toBeUndefined();
+    expect(exitWitnesses(publicationAt([alternativeCard], 3_600, "pub1"), witnesses)).toBeUndefined();
 
     // Past 48h window, carried witness expires.
-    const baselineExpired = AcceptedPublicationBaselineSchema.parse(
-      buildSafetyScoreV9AcceptedPublicationBaseline(publicationAt([exitCard("alpha", null)], 172_801, "pubExpired"), {}, {
-        priorVerifiedEmptyExitByAssetId: baseline1.verifiedEmptyExitByAssetId,
-        verifiedEmptyCarryMaxAgeSec: 172_800,
-      }),
-    );
-    expect(baselineExpired.verifiedEmptyExitByAssetId).toBeUndefined();
+    expect(exitWitnesses(publicationAt([exitCard("alpha", null)], 172_801, "pubExpired"), { alpha })).toBeUndefined();
 
     // Schema rejects unsorted keys, unknown asset IDs, and future verifiedAtSec.
-    const { alpha, gamma } = baseline0.verifiedEmptyExitByAssetId!;
     for (const verifiedEmptyExitByAssetId of [
-      { gamma, alpha }, { unknown: alpha }, { alpha: { ...alpha, verifiedAtSec: baseline0.publishedAtSec + 1 } },
+      { gamma: alpha, alpha }, { unknown: alpha }, { alpha: { ...alpha, verifiedAtSec: baseline0.publishedAtSec + 1 } },
     ]) expect(AcceptedPublicationBaselineSchema.safeParse({ ...baseline0, verifiedEmptyExitByAssetId }).success).toBe(false);
   });
 
   it("handles ungraded tokenized funds in exit expiry, cardDeteriorated exemption, and verified-empty Exit carry", () => {
     const { fixedInput, observation, card, publication, clockSec } = measuredHistoryFixture();
     publication.sourceGenerations.dex = fixedInput.dexGenerationId;
-    const baseline = buildSafetyScoreV9AcceptedPublicationBaseline(publication);
+    const baseline = buildBaseline(publication);
     fixedInput.clockSec = clockSec + 10_801;
     fixedInput.dexGenerationId = "dex-liquidity-next";
     const fundNrReason = {
@@ -594,37 +581,15 @@ describe("Safety Score V9 publication assessment", () => {
       observationWindowEndedAt: clockSec, freshnessMaxSec: 10_800,
     }]);
     // Verified-empty Exit witnesses record, carry, and clear for ungraded tokenized funds via internalExitStateByAssetId.
-    const t0 = 1_700_000_000;
-    const fundPub0 = {
-      ...candidate([ungradedFund]),
-      sourceGenerations: { registry: "registry:test", dex: "dex-liquidity-1700000000" },
-      asOfSec: t0, publishedAtSec: t0 + 30, publicationGenerationId: "report-cards:v9:v1:fund0",
-    };
-    const fundBase0 = AcceptedPublicationBaselineSchema.parse(
-      buildSafetyScoreV9AcceptedPublicationBaseline(fundPub0, {}, { internalExitStateByAssetId: { alpha: "verified-empty" } }),
-    );
-    expect(fundBase0.verifiedEmptyExitByAssetId).toEqual({
+    const recorded = exitWitnesses(publicationAt([ungradedFund], 0, "fund0"), {}, { internalExitStateByAssetId: { alpha: "verified-empty" } });
+    expect(recorded).toEqual({
       alpha: { verifiedAtSec: t0, dexGenerationId: "dex-liquidity-1700000000", publicationGenerationId: "report-cards:v9:v1:fund0" },
     });
-    const fundPub1 = { ...fundPub0, asOfSec: t0 + 3_600, publishedAtSec: t0 + 3_630, publicationGenerationId: "report-cards:v9:v1:fund1" };
-    const fundBaseCarry = AcceptedPublicationBaselineSchema.parse(
-      buildSafetyScoreV9AcceptedPublicationBaseline(fundPub1, {}, {
-        priorVerifiedEmptyExitByAssetId: fundBase0.verifiedEmptyExitByAssetId,
-        verifiedEmptyCarryMaxAgeSec: 172_800,
-      }),
-    );
-    expect(fundBaseCarry.verifiedEmptyExitByAssetId).toEqual(fundBase0.verifiedEmptyExitByAssetId);
-    const fundBaseClear = AcceptedPublicationBaselineSchema.parse(
-      buildSafetyScoreV9AcceptedPublicationBaseline(fundPub1, {}, {
-        priorVerifiedEmptyExitByAssetId: fundBase0.verifiedEmptyExitByAssetId,
-        verifiedEmptyCarryMaxAgeSec: 172_800,
-        internalExitStateByAssetId: { alpha: "positive-route" },
-      }),
-    );
-    expect(fundBaseClear.verifiedEmptyExitByAssetId).toBeUndefined();
+    const fundPub1 = publicationAt([ungradedFund], 3_600, "fund1");
+    expect(exitWitnesses(fundPub1, recorded)).toEqual(recorded);
+    expect(exitWitnesses(fundPub1, recorded, { internalExitStateByAssetId: { alpha: "positive-route" } })).toBeUndefined();
     // A weak measured Exit records its payout coins; a run that holds it keeps its date, and any other run ends it.
-    const weakBase = (weakExitStateByAssetId: object, priorVerifiedEmptyExitByAssetId = {}) => AcceptedPublicationBaselineSchema.parse(
-      buildSafetyScoreV9AcceptedPublicationBaseline(fundPub1, {}, { priorVerifiedEmptyExitByAssetId, weakExitStateByAssetId } as never)).verifiedEmptyExitByAssetId;
+    const weakBase = (weakExitStateByAssetId: object, prior = {}) => exitWitnesses(fundPub1, prior, { weakExitStateByAssetId });
     const weak = weakBase({ alpha: { score: 27, payoutKeys: ["usdc-circle"] } });
     expect(weak).toMatchObject({ alpha: { verifiedAtSec: t0 + 3_600, scoreCeiling: 27, payoutKeys: ["usdc-circle"] } });
     expect(weakBase({ alpha: { heldInputMissingAtSec: t0 + 9 } }, weak)).toEqual({ alpha: { ...weak!.alpha, inputMissingAtSec: t0 + 9 } });

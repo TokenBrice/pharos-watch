@@ -472,6 +472,18 @@ describe("Safety Score V9 directional peg fact", () => {
     expect(buildPeg(context)).toMatchObject({ pegScore, depegPenaltyKeptSinceSec: 1 });
   });
 
+  it("counts the quiet time after a closed depeg only up to the last price", () => {
+    const lastEventAt = DIRECTIONAL_CLOCK_SEC - 4 * 365 * 86_400;
+    const score = (keptPenalty?: { pegScore: number; sinceSec: number }) => {
+      const context = factBuilderContext(makeV9FixedInput({ clockSec: DIRECTIONAL_CLOCK_SEC, eventCount: 1, lastEventAt,
+        worstDeviationBps: -900, pegScore: SUMMARY_PEG_SCORE, safetyScoreV9DirectionalPeg: directionalPeg({ activeDiscountPeakBpsById: {} }) }));
+      context.fixedInput.pegEvidenceById = { [DIRECTIONAL_ASSET_ID]: { ...(keptPenalty ? { keptPenalty } : {}) } };
+      return buildPeg(context).pegScore;
+    };
+    expect(score()).toBeGreaterThan(DIRECTIONAL_PEG_SCORE);
+    expect(score({ pegScore: 77, sinceSec: lastEventAt + 86_400 })).toBe(77);
+  });
+
   it("enforces the severe discount cap before seven observed days", () => {
     const fixed = openEventInput(-4_556, {
       pegScore: null,

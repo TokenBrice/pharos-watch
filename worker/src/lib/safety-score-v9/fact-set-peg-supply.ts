@@ -323,7 +323,8 @@ export function buildPeg(context: AssetBuildContext): V9AssetFactsV2["peg"] {
     )
       ? directionalPeg.pegScoreById[context.asset.assetId]
       : undefined;
-  // Reviewed rule DEC-20261225-1: an open depeg keeps its last active penalty until a trusted price returns.
+  // DEC-20261225-1: an open depeg keeps its last active penalty until a trusted price returns. DEC-20261225-2: past
+  // depegs do not fade while the coin has no price.
   const keptPenalty = capturedDirectionalPegScore == null ? undefined : historyEvidence?.keptPenalty;
   const historyScore = !peg ? null : directionalPeg === undefined ? peg.pegScore :
     keptPenalty?.pegScore ?? capturedDirectionalPegScore ?? null;
@@ -335,7 +336,7 @@ export function buildPeg(context: AssetBuildContext): V9AssetFactsV2["peg"] {
   const pegScore = !peg || (lastAffectedAtSec === null && peg.lastEventAt !== null) ? historyScore : deriveSafetyScoreV9PegScore({
     pegScore: historyScore, activeDepeg: peg.activeDepeg || activeDepeg,
     lastEventAt: lastAffectedAtSec === undefined ? peg.lastEventAt : lastAffectedAtSec,
-  }, context.fixedInput.clockSec);
+  }, keptPenalty?.sinceSec ?? context.fixedInput.clockSec);
   // A directional capture must still reconcile its two open-event views: the
   // summary's active flag requires the any-direction witness, a captured
   // discount requires the summary to report an open event, and the asset needs
