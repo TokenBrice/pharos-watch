@@ -3,13 +3,13 @@ import { encodeAbiParameters, keccak256, parseAbiParameters } from "viem/utils";
 import { classifyBridgeAwareBurnRows as classifyRows } from "../mint-burn-bridge-classifier";
 import {
   MINT_BURN_CONFIGS, validateMintBurnBridgeDetection as validateDet,
-  type MintBurnCcipBridgeDetectionConfig, type MintBurnLayerZeroOftBridgeDetectionConfig,
-  type MintBurnPaxosPathBridgeDetectionConfig, type MintBurnSecuritizeWormholeBridgeDetectionConfig,
-  type MintBurnWormholeNttBridgeDetectionConfig,
+  type MintBurnCcipBridgeDetectionConfig, type MintBurnCircleGatewayBridgeDetectionConfig,
+  type MintBurnLayerZeroOftBridgeDetectionConfig, type MintBurnPaxosPathBridgeDetectionConfig,
+  type MintBurnSecuritizeWormholeBridgeDetectionConfig, type MintBurnWormholeNttBridgeDetectionConfig,
 } from "../mint-burn-contracts";
 import { normalizeMintBurnBridgeDetections } from "../mint-burn-contracts-types";
 import {
-  ccipBridgeDetection, cctpBridgeDetection, layerZeroOftBridgeDetection,
+  ccipBridgeDetection, cctpBridgeDetection, circleGatewayBridgeDetection, layerZeroOftBridgeDetection,
   paxosPathBridgeDetection, securitizeWormholeBridgeDetection, wormholeNttBridgeDetection,
 } from "../mint-burn-contracts-helpers";
 import { BRIDGE_TOPICS as T } from "../mint-burn-bridge-classifier-protocols";
@@ -323,5 +323,37 @@ describe("multi-chain helpers, Wormhole NTT and composite detection", () => {
       [[burn, dsI(dst, "0x123"), sT(zero, dst, 9_995_000n, "0x124"), { ...rEvt, data: "0x" }], [["standard", "effective_burn"], ["standard", "review_required"]]],
       [[dsI(dst, "0x1"), sT(zero, dst, 9_995_000n, "0x2"), dsB(src, "", "0x3"), sT(src, zero, 1_000_000n, "0x4")], [["standard", null], ["standard", "effective_burn"]]],
     ] as const) expect(run("bsc", buidl, sDet, [...logs])).toEqual(exp);
+
+    const usdc = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", gDet = circleGatewayBridgeDetection("usdc-circle", "ethereum");
+    validateDet(gDet);
+    expect(() => circleGatewayBridgeDetection("usdc-circle", "fantom")).toThrow(/Unreviewed/);
+    expect(() => validateDet({ ...gDet, gatewayWalletAddress: gDet.gatewayMinterAddress } as MintBurnCircleGatewayBridgeDetectionConfig)).toThrow();
+    const [gM, gW, gFee] = [gDet.gatewayMinterAddress, gDet.gatewayWalletAddress, "0xfbaf3a19b1c02b8bef52a7e9fa855c86c69ab95c"] as const;
+    const gT = (f: string, t: string, v: bigint, i: string) => lg(usdc, [T.transfer, f === zero ? zero : pad(f), t === zero ? zero : pad(t)], `0x${word(v)}`, i);
+    const gMint = (m: string, to: string, v: bigint, i: string) => lg(usdc, [T.mint, pad(m), pad(to)], `0x${word(v)}`, i);
+    const gBurn = (b: string, v: bigint, i: string) => lg(usdc, [T.burn, pad(b)], `0x${word(v)}`, i);
+    const gAtt = (to: string, v: bigint, i: string, tok = usdc) => lg(gM, [T.gatewayAttestationUsed, pad(tok), pad(to), `0x${word(1n)}`], `0x${word(0n)}${pad(user).slice(2)}${pad(user).slice(2)}${word(v)}`, i);
+    const gEv = (v: bigint, fee: bigint, i: string, avail = v + fee, withdr = 0n, tok = usdc) =>
+      lg(gW, [T.gatewayBurned, pad(tok), pad(user), `0x${word(2n)}`], `0x${word(0n)}${pad(dest).slice(2)}${pad(user).slice(2)}${word(v)}${word(fee)}${word(avail)}${word(withdr)}`, i);
+    const gInsuff = (i: string) => lg(gW, [T.gatewayInsufficientBalance, pad(usdc), pad(user)], `0x${word(210n)}${word(200n)}${word(0n)}`, i);
+    for (const [logs, exp] of [
+      // Multi-event forward-summing Gateway burn with InsufficientBalance + separate ordinary EOA burn negative control
+      [[gEv(100n, 5n, "0x1"), gInsuff("0x2"), gEv(200n, 10n, "0x3"), gT(gW, gFee, 15n, "0x4"), gBurn(gW, 300n, "0x5"), gT(gW, zero, 300n, "0x6"), gBurn(other, 50n, "0x7"), gT(other, zero, 50n, "0x8")],
+        [["bridge_transfer", "bridge_burn"], ["standard", "effective_burn"]]],
+      // Zero-fee Gateway burn (fee transfer omitted)
+      [[gEv(100n, 0n, "0x1"), gBurn(gW, 100n, "0x2"), gT(gW, zero, 100n, "0x3")], [["bridge_transfer", "bridge_burn"]]],
+      // Partial-group-sum attack: [100, 200] must NOT split and match burn(200)
+      [[gEv(100n, 5n, "0x1"), gEv(200n, 10n, "0x2"), gT(gW, gFee, 10n, "0x3"), gBurn(gW, 200n, "0x4"), gT(gW, zero, 200n, "0x5")], [["standard", "review_required"]]],
+      // Fail-closed burn controls: wrong fee, balance mismatch (val+fee != avail+withdr), missing Burn, gap
+      [[gEv(100n, 5n, "0x1"), gT(gW, gFee, 4n, "0x2"), gBurn(gW, 100n, "0x3"), gT(gW, zero, 100n, "0x4")], [["standard", "review_required"]]],
+      [[gEv(100n, 5n, "0x1", 99n, 0n), gT(gW, gFee, 5n, "0x2"), gBurn(gW, 100n, "0x3"), gT(gW, zero, 100n, "0x4")], [["standard", "review_required"]]],
+      [[gEv(100n, 5n, "0x1"), gT(gW, gFee, 5n, "0x2"), gT(gW, zero, 100n, "0x3")], [["standard", "review_required"]]],
+      // Gateway mint alongside ordinary EOA mint negative control, plus fail-closed mint controls
+      [[gMint(gM, dest, 500n, "0x1"), gT(zero, dest, 500n, "0x2"), gAtt(dest, 500n, "0x3"), gMint(other, dest, 99n, "0x4"), gT(zero, dest, 99n, "0x5")],
+        [["bridge_transfer", null], ["standard", null]]],
+      [[gMint(gM, dest, 500n, "0x1"), gT(zero, dest, 500n, "0x2")], [["standard", "review_required"]]],
+      [[gMint(other, dest, 500n, "0x1"), gT(zero, dest, 500n, "0x2"), gAtt(dest, 500n, "0x3")], [["standard", "review_required"]]],
+      [[gMint(gM, dest, 500n, "0x1"), gT(zero, dest, 500n, "0x2"), { ...gAtt(dest, 500n, "0x3"), data: "0x" }], [["standard", "review_required"]]],
+    ] as const) expect(run("ethereum", usdc, gDet, [...logs])).toEqual(exp);
   });
 });
