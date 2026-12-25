@@ -685,47 +685,36 @@ describe("Safety Score v9 deterministic replay CLI", () => {
 });
 
 describe("future-dated curated review guard", () => {
+  const s = (t: string) => Date.parse(t) / 1e3;
   it("flags USDU's composition and review dates at the November 19 capture clock", () => {
-    const assetId = "usdu-usdu-finance";
-    const meta = ACTIVE_META_BY_ID.get(assetId)!;
-    const clock = Date.parse("2026-11-19T20:18:12Z") / 1_000;
-    expect(findFutureDatedCuratedReviews(clock, new Map([[assetId, meta]]), [])).toEqual([
-      { assetId, field: "compositionAsOf", date: "2026-12-23" },
-      { assetId, field: "reviewedAt", date: "2026-12-23" },
+    const id = "usdu-usdu-finance";
+    expect(findFutureDatedCuratedReviews(s("2026-11-19T20:18:12Z"), new Map([[id, ACTIVE_META_BY_ID.get(id)!]]), [])).toEqual([
+      { assetId: id, field: "compositionAsOf", date: "2026-12-23" },
+      { assetId: id, field: "reviewedAt", date: "2026-12-23" },
     ]);
   });
 
-  function anyReviewedAtSec(): { assetId: string; sec: number } {
-    for (const [assetId, meta] of ACTIVE_META_BY_ID) {
-      const at = (meta as { reserveReview?: { reviewedAt?: string } }).reserveReview?.reviewedAt;
-      if (typeof at === "string" && at.length > 0) {
-        const sec = Date.parse(`${at}T00:00:00.000Z`) / 1_000;
-        if (Number.isFinite(sec)) return { assetId, sec };
-      }
-    }
-    throw new Error("no curated reserve review in the registry");
-  }
-
   it("flags a review dated after the capture clock", () => {
-    const { assetId, sec } = anyReviewedAtSec();
-    const rows = findFutureDatedCuratedReviews(sec - 86_400);
-    expect(rows.some((row) => row.assetId === assetId && row.field === "reviewedAt")).toBe(true);
+    const [id, m] = [...ACTIVE_META_BY_ID].find(([, v]) => (v as { reserveReview?: { reviewedAt?: string } }).reserveReview?.reviewedAt)!;
+    const at = (m as { reserveReview: { reviewedAt: string } }).reserveReview.reviewedAt;
+    expect(findFutureDatedCuratedReviews(s(`${at}T00:00:00Z`) - 86_400).some((r) => r.assetId === id && r.field === "reviewedAt")).toBe(true);
   });
 
-  it("compares exact overlay and component instants without delaying same-day date-only reviews", () => {
-    const clockSec = Date.parse("2026-10-18T12:00:00Z") / 1_000;
-    const meta = ACTIVE_META_BY_ID.values().next().value!;
-    const rows = findFutureDatedCuratedReviews(clockSec, new Map([["fixture", meta]]), [{
-      assetId: "fixture", reviewedAt: "2026-10-18T12:00:00.125Z", components: {
-        earlier: { review: { reviewedAt: "2026-10-18T11:59:59Z" } },
-        exact: { review: { reviewedAt: "2026-10-18T12:00:00Z" } },
-        later: { review: { reviewedAt: "2026-10-18T12:00:01Z" } },
-        dateOnly: { review: { reviewedAt: "2026-10-18" } },
-      },
-    }]);
-    expect(rows.filter(row => row.field.startsWith("mechanism."))).toEqual([
-      { assetId: "fixture", field: "mechanism.components.later.review.reviewedAt", date: "2026-10-18T12:00:01Z" },
-      { assetId: "fixture", field: "mechanism.reviewedAt", date: "2026-10-18T12:00:00.125Z" },
+  it("compares overlay, component, and collateralizationMeasurement instants", () => {
+    const d = "2026-10-18", m = ACTIVE_META_BY_ID.values().next().value!, f = "mechanism.collateralizationMeasurement.measuredAt";
+    const rows = findFutureDatedCuratedReviews(s(`${d}T12:00:00Z`), new Map([["a", m], ["b", m], ["c", m]]), [
+      { assetId: "a", reviewedAt: `${d}T12:00:00.125Z`, collateralizationMeasurement: { measuredAt: `${d}T12:00:01Z` }, components: {
+        earlier: { review: { reviewedAt: `${d}T11:59:59Z` } }, exact: { review: { reviewedAt: `${d}T12:00:00Z` } },
+        later: { review: { reviewedAt: `${d}T12:00:01Z` } }, dateOnly: { review: { reviewedAt: d } },
+      } },
+      { assetId: "b", reviewedAt: "2026-10-17", collateralizationMeasurement: { measuredAt: d }, components: {} },
+      { assetId: "c", reviewedAt: "2026-10-17", collateralizationMeasurement: { measuredAt: `${d}T12:00:00Z` }, components: {} },
+    ]);
+    expect(rows.filter((r) => r.field.startsWith("mechanism."))).toEqual([
+      { assetId: "a", field: f, date: `${d}T12:00:01Z` },
+      { assetId: "a", field: "mechanism.components.later.review.reviewedAt", date: `${d}T12:00:01Z` },
+      { assetId: "a", field: "mechanism.reviewedAt", date: `${d}T12:00:00.125Z` },
+      { assetId: "b", field: f, date: d },
     ]);
   });
 });
