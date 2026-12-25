@@ -233,6 +233,34 @@
         "surface:6d25d337342565d006927cd4"
       ],
       "rationale": "The 5 October 2026 allocation CSV names Horsemart Service Limited for all 39 bar serials, but no custody continuity terms are published: the terms allow the operator to appoint and sub-delegate custodians and expressly disclaim liability for custodian insolvency, property loss in custody or transit, and the adequacy of custodian insurance, while clause 4.2 denies holders any proprietary interest in the bars. The docs name only HKGX-accredited vaults and a generic 'Regular audits by accredited firms' claim. Segregation, bankruptcy remoteness, an insurance schedule and a custodian failure or replacement procedure remain undisclosed."
+    },
+    {
+      "_order": 2340,
+      "id": "sw3-3a1-20261225-xgz-goldzip-exit-cost",
+      "assetId": "xgz-goldzip",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:xgz-goldzip:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "GoldZip Rules Section 7 (Fee Schedule) charges US$100 per application plus a 0.25% Redemption Fee 'calculated at the prevailing gold price determined by the Operator at the time of the Redemption, payable in US$' (1 kg minimum), plus a 0.01% on-chain transfer fee (verified live on Ethereum at block 26709438: getFeeRate()=1 / MAX_FEE_RATE=10000), plus 5 XGZ late collection fee and storage 'waived until further notice'. Operator-determined valuation and completely undisclosed physical transport, insurance, assay, and bullion-to-USD liquidation costs prevent establishing any complete numeric all-in USD cost ceiling.",
+      "sourcesRefs": [
+        "source:a1ef5a910aee65f16b6e566d",
+        "source:11faedcd2d467c70d0768d88"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4d9bab8afc89f3ca9653ff25",
+        "surface:1292e79ff3692495b1939eae",
+        "surface:6abb24bf64dffa5afdf75a1f",
+        "surface:66eca2693408d346f1c91c02"
+      ]
     }
   ],
   "sourceObservations": [
@@ -451,6 +479,30 @@
         "excerpt": "The Operator and the Operator Associates may appoint any person to act as agent or delegate of the Operator or Operator Associate (as the case may be) for any purpose whatsoever including the appointment of one or more custodians.",
         "assertion": "Custodians may be appointed and sub-delegated at the operator's discretion; the terms impose no segregation, trust, SPV or replacement-custodian requirement."
       }
+    },
+    {
+      "_order": 3389,
+      "id": "source:a1ef5a910aee65f16b6e566d",
+      "value": {
+        "url": "https://goldzip.io/goldzip-rules/",
+        "observedAt": "2026-12-25T19:25:30Z",
+        "datumAsOf": null,
+        "location": "Section 7 Fee Schedule (Next.js bundle /_next/static/chunks/209b9010e087d0a2.js)",
+        "excerpt": "Application Fee | US$100 for each application ... Redemption Fee | 0.25% of the value of the gold redeemed, calculated at the prevailing gold price determined by the Operator at the time of the Redemption, payable in US$.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding cost bound for xgz-goldzip."
+      }
+    },
+    {
+      "_order": 3390,
+      "id": "source:11faedcd2d467c70d0768d88",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/1/0x29ed41cb1013a4df63d87b82346b384847db7511?fields=abi",
+        "observedAt": "2026-12-25T19:24:35Z",
+        "datumAsOf": null,
+        "location": "Ethereum block 26709438 (0x299bba324e9759f397eae62b08a175f72d5f71caf0b4b2c282d4581e1b8e94be)",
+        "excerpt": "XGZ proxy 0x69af64f4... -> HKGXToken 0x29ed41cb...: getFeeRate()=1 (0.01%), MAX_FEE_RATE()=10000, paused()=false, totalSupply()=39000.00000000 XGZ",
+        "assertion": "Reviewed primary issuer documentation discloses no binding cost bound for xgz-goldzip."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -583,6 +635,26 @@
       "_order": 3010,
       "id": "surface:a78820caad010846fb84966d",
       "value": "https://goldzip-1.gitbook.io/goldzip/goldzip-xgz/physical-gold/transparency-and-assurance.md"
+    },
+    {
+      "_order": 3977,
+      "id": "surface:4d9bab8afc89f3ca9653ff25",
+      "value": "https://goldzip.io/goldzip-rules/"
+    },
+    {
+      "_order": 3978,
+      "id": "surface:1292e79ff3692495b1939eae",
+      "value": "https://goldzip.io/terms-conditions/"
+    },
+    {
+      "_order": 3979,
+      "id": "surface:6abb24bf64dffa5afdf75a1f",
+      "value": "https://goldzip-1.gitbook.io/goldzip/goldzip-xgz/what-is-usdxgz/specifications.md"
+    },
+    {
+      "_order": 3980,
+      "id": "surface:66eca2693408d346f1c91c02",
+      "value": "https://sourcify.dev/server/v2/contract/1/0x29ed41cb1013a4df63d87b82346b384847db7511?fields=abi"
     }
   ]
 }

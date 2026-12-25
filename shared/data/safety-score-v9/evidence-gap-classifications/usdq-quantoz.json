@@ -208,6 +208,35 @@
         "surface:0542cebcfc88d3426c1bbbb9"
       ],
       "rationale": "Quantoz documents direct USDQ redemption and states \"For amounts less than €1M: Requests will be processed within 1 business day\", with 3/5/20-business-day higher bands and separate notice requirements. These processing bands and the disclosed post-suspension \"2% per wallet and 5% of total reserves\" ceilings do not quantify an issuer-wide funded executable payout floor or guarantee final bank receipt."
+    },
+    {
+      "_order": 2309,
+      "id": "sw3-3a1-20261225-usdq-quantoz-exit-settlement",
+      "assetId": "usdq-quantoz",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:usdq-quantoz:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Quantoz Payments publishes amount-based processing tiers in its April 30, 2026 Terms of Service §27.2 ('<€1M: 1 business day; €1M-€10M: 3 business days; €10M-€100M: 5 business days; >€100M: 20 business days', with §27.3 adding 2- or 5-business-day advance notice for >=€1M/€10M), but sets no unconditional request-to-bank-credit deadline. Quantoz's direct-redemption guide notes that 'On-chain compliance checks may take up to one week after receipt is confirmed' and 'The right to redeem at any time does not mean an instant bank credit', while Terms §24.4 allows up to six months for compliance/error resolution and §29.2 permits non-execution for justified reasons.",
+      "sourcesRefs": [
+        "source:89fa4e69c2516c114d62f8cf",
+        "source:acc80f766f3552ecb7c2cf77",
+        "source:b8afeebfa1657d828b026645"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a84fc68ae361f71789f39ac",
+        "surface:52480b5b5c8c0a2e8910ab70",
+        "surface:3d3c031ea5267c5d0c26a51b",
+        "surface:0542cebcfc88d3426c1bbbb9"
+      ]
     }
   ],
   "sourceObservations": [
@@ -258,6 +287,42 @@
         "excerpt": "Redemptions capped at 2% per wallet and 5% of total reserves;",
         "assertion": "The USDQ whitepaper amended 30 April 2026 discloses post-suspension ceilings, not a guaranteed funded payout floor."
       }
+    },
+    {
+      "_order": 3343,
+      "id": "source:89fa4e69c2516c114d62f8cf",
+      "value": {
+        "url": "https://www.quantoz.com/token-redemption/",
+        "observedAt": "2026-12-25T19:22:55Z",
+        "datumAsOf": null,
+        "location": "FAQ: How long does direct redemption take?",
+        "excerpt": "Timing includes holder verification, token receipt, compliance checks and bank processing. On-chain compliance checks may take up to one week after receipt is confirmed. Payout then follows the processing schedule in the Terms of Service. The right to redeem at any time does not mean an instant bank credit.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for usdq-quantoz."
+      }
+    },
+    {
+      "_order": 3344,
+      "id": "source:acc80f766f3552ecb7c2cf77",
+      "value": {
+        "url": "https://www.quantoz.com/documents/terms-of-service-q-s-30-4-2026.pdf",
+        "observedAt": "2026-12-25T19:21:30Z",
+        "datumAsOf": "2026-04-30",
+        "location": "Sections 24.4, 27.1-27.4, and 29.2",
+        "excerpt": "27.2 Processing Timelines: (a) <€1M: 1 business day; (b) €1M-€10M: 3 business days; (c) €10M-€100M: 5 business days; (d) >€100M: 20 business days. 27.3 Notice Period: 2 business days (€1M-€10M), 5 business days (>€10M). 24.4: resolution of errors/exceptions (including sanctions/compliance) may require up to six (6) months. 29.2: not obliged to execute if there is another justified reason.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for usdq-quantoz."
+      }
+    },
+    {
+      "_order": 3345,
+      "id": "source:b8afeebfa1657d828b026645",
+      "value": {
+        "url": "https://www.quantoz.com/documents/usdq-wp-1.4-30-04-2026.pdf",
+        "observedAt": "2026-12-25T19:21:30Z",
+        "datumAsOf": "2026-04-30",
+        "location": "Redemption procedure (MiCA Whitepaper v1.4)",
+        "excerpt": "Quantoz Payments will acknowledge receipt of the redemption request within two (2) business days, contingent on the completion of compliance checks... Quantoz Payments will send the corresponding amount in US dollars to the USDQ Account Holder's bank account, within two business days after receipt of USDQ on the public address.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for usdq-quantoz."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -265,6 +330,11 @@
       "_order": 566,
       "id": "surface:0542cebcfc88d3426c1bbbb9",
       "value": "https://www.quantoz.com/documents/usdq-wp-1.4-30-04-2026.pdf"
+    },
+    {
+      "_order": 3935,
+      "id": "surface:52480b5b5c8c0a2e8910ab70",
+      "value": "https://www.quantoz.com/resources"
     }
   ]
 }

@@ -142,6 +142,36 @@
         "surface:ef9b4b7e6f7c61061c82db5b"
       ],
       "rationale": "EUROP terms grant holder redemption at par, preserve it despite automation thresholds and document bank transfer. Client-dependent automated/manual tiers are unquantified and can entail longer review/suspension/cancellation; no issuer-wide executable limit or funded capacity is published. Next-Business-Day order execution is expressly conditional on AML/CTF and complete information and is not bank-credit completion."
+    },
+    {
+      "_order": 2296,
+      "id": "sw3-3a1-20261225-europ-schuman-exit-settlement",
+      "assetId": "europ-schuman",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:europ-schuman:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Schuman Financial (Salvus SAS) publishes processing tiers — Payment T&Cs v1.0 states 'Redemption orders are executed no later than the end of the next Business Day following valid receipt' (subject to AML/CTF checks) and EURØP MiCA Redemption Policy §4.2 states retail payout is 'expected to take no more than 5 business days unless discrepancies are identified' — but sets no unconditional request-to-bank-credit deadline. Platform T&Cs v1.1 §4.4 and Payment T&Cs reserve rights to suspend, refuse, or delay execution for AML/CTF, security, compliance, or regulatory reasons, and MiCA Redemption Policy §8.1 allows MiCAR Art. 55 recovery/redemption suspension.",
+      "sourcesRefs": [
+        "source:02bde971885e8a1b637d87d5",
+        "source:3b94e4af27552ccd5a482674",
+        "source:45c4447fa63476eef9416af5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1d3e0acbd0f4ebf453cc7919",
+        "surface:99cbe92bd7f2a7ba5c6026d5",
+        "surface:ef9b4b7e6f7c61061c82db5b",
+        "surface:4e2a5010548847fe324e871c",
+        "surface:fecff302f6d02ed3dfd14cc2"
+      ]
     }
   ],
   "sourceObservations": [
@@ -227,6 +257,42 @@
         "location": "§6 Redemption of Electronic Money",
         "excerpt": "Redemption orders are executed no later than the end of the next Business Day following valid receipt of the Holder’s request, subject to AML/CTF checks and the availability of complete information.",
         "assertion": "Payment terms establish direct holder par redemption and payout to holder IBAN but the next-day clause binds order execution, not completed bank-account receipt."
+      }
+    },
+    {
+      "_order": 3315,
+      "id": "source:02bde971885e8a1b637d87d5",
+      "value": {
+        "url": "https://schuman.io/wp-content/uploads/2026.06.03%20E%20Payment%20T%26Cs%20v1.0.pdf",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Payment T&Cs v1.0 (dated 2026-06-03), Redemption execution & AML/CTF clauses",
+        "excerpt": "Redemption orders are executed no later than the end of the next Business Day following valid receipt of the Holder's request, subject to AML/CTF checks and the availability of complete information... The Issuer reserves the right to suspend or delay the issuance, redemption, or execution of Transactions pending completion of AML/CTF checks, or where legal or regulatory reporting obligations apply.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for europ-schuman."
+      }
+    },
+    {
+      "_order": 3316,
+      "id": "source:3b94e4af27552ccd5a482674",
+      "value": {
+        "url": "https://schuman.io/legal-center/",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "EURØP MiCA Redemption Policy, §4.2 (Execution of Schuman EMT redemption — Retail Holders) & §8.1",
+        "excerpt": "Once verifications are performed and all redemption eligibility criteria are met, Schuman will provide payment to the Retail Holder to their bank account. This process is expected to take no more than 5 business days unless discrepancies are identified during the redemption process.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for europ-schuman."
+      }
+    },
+    {
+      "_order": 3317,
+      "id": "source:45c4447fa63476eef9416af5",
+      "value": {
+        "url": "https://schuman.io/wp-content/uploads/2026.06.03%20B%20Platform%20T%26Cs%20v1.1.pdf",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Platform T&Cs v1.1 (dated 2026-06-03), §4.4",
+        "excerpt": "Schuman reserves the right to refuse or delay any withdrawal instruction as required for security, compliance, or regulatory reasons.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for europ-schuman."
       }
     }
   ],

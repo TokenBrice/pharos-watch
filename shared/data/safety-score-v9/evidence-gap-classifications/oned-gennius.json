@@ -244,6 +244,61 @@
         "surface:abb7701f16c2c222ad606330"
       ],
       "rationale": "Coinbase identifies ONED on Base and documents eligible-account redemption into USDC. The reviewed help page and custom-stablecoin legal terms publish no executable amount/limit, funded facility size or committed completion SLA. Custodied USDC backing and 1:1 entitlement are not redemption capacity."
+    },
+    {
+      "_order": 2321,
+      "id": "sw3-3a1-20261225-oned-gennius-exit-settlement",
+      "assetId": "oned-gennius",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:oned-gennius:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Governing Coinbase Appendix 4 §13.3.1 explicitly states CCS redemption requests 'may not be processed immediately' and §13.3.2 permits discretionary pause/refusal, without publishing any maximum completion window or payout SLA.",
+      "sourcesRefs": [
+        "source:d36ceedb500b74a4551d2962",
+        "source:76772c52f4da456896364093"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ec23b5b1af4cffb296f85468",
+        "surface:f5d6db6ce85930bb4870ffe7",
+        "surface:4d082014b359a5f95599d3f0",
+        "surface:abb7701f16c2c222ad606330"
+      ]
+    },
+    {
+      "_order": 2322,
+      "id": "sw3-3a1-20261225-oned-gennius-exit-cost",
+      "assetId": "oned-gennius",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:oned-gennius:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Coinbase Appendix 4 §13.4.1 reserves the right to charge a redemption fee disclosed only at request initiation; neither Coinbase nor Gennius publishes a fixed public numeric fee rate or maximum cost ceiling for ONED-to-USDC redemptions.",
+      "sourcesRefs": [
+        "source:714486ce65fb8c6607606498"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ec23b5b1af4cffb296f85468",
+        "surface:f5d6db6ce85930bb4870ffe7",
+        "surface:4d082014b359a5f95599d3f0",
+        "surface:abb7701f16c2c222ad606330"
+      ]
     }
   ],
   "sourceObservations": [
@@ -377,6 +432,42 @@
         "location": "Appendix 4, Section 13.3.1, Redemption of a CCS",
         "excerpt": "may not be processed immediately.",
         "assertion": "Custom-stablecoin redemption requires an eligible account and allows delayed processing without a quantitative capacity or committed completion maximum."
+      }
+    },
+    {
+      "_order": 3365,
+      "id": "source:d36ceedb500b74a4551d2962",
+      "value": {
+        "url": "https://www.coinbase.com/legal/user_agreement/united_states",
+        "observedAt": "2026-12-25T19:21:00Z",
+        "datumAsOf": null,
+        "location": "Appendix 4, Section 13.3.1 & 13.3.2 (Coinbase Custom Stablecoins)",
+        "excerpt": "Requests to redeem CCS (which, for the avoidance of doubt, will result in Coinbase converting such CCS and depositing the corresponding Reserve Asset to your Digital Asset Wallet on a 1:1 basis, minus any Coinbase fees) may not be processed immediately. 13.3.2. Additionally, Coinbase may, in our reasonable discretion, (i) pause redemptions of any CCS for a corresponding Reserve Asset if there is a significant dislocation in the external market price ... (iv) refuse a redemption request if the arrangement with the CCS Partner has been terminated or suspended, or the CCS has been delisted.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for oned-gennius."
+      }
+    },
+    {
+      "_order": 3366,
+      "id": "source:76772c52f4da456896364093",
+      "value": {
+        "url": "https://oned.global/end-user-terms-and-conditions",
+        "observedAt": "2026-12-25T19:20:00Z",
+        "datumAsOf": null,
+        "location": "Opening incorporation clause",
+        "excerpt": "USE OF ONED IS SUBJECT TO COINBASE'S TERMS AND CONDITIONS LOCATED AT https://www.coinbase.com/legal/user_agreement/united_states ... If any of the terms and conditions in these Terms are inconsistent or in conflict with the Coinbase Terms, the terms and conditions of the Coinbase Terms will apply to the extent of such inconsistency or conflict.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for oned-gennius."
+      }
+    },
+    {
+      "_order": 3367,
+      "id": "source:714486ce65fb8c6607606498",
+      "value": {
+        "url": "https://www.coinbase.com/legal/user_agreement/united_states",
+        "observedAt": "2026-12-25T19:22:00Z",
+        "datumAsOf": null,
+        "location": "Appendix 4, Section 13.4.1 (Additional Terms)",
+        "excerpt": "13.4.1. Coinbase may charge a fee in connection with a request to mint or redeem a CCS, and any such fee will be disclosed to you at the time you initiate such request. Any changes to such fees will be effectuated in accordance with Section 3.3 of the User Agreement.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding cost bound for oned-gennius."
       }
     }
   ],

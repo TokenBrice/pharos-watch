@@ -112,6 +112,34 @@
         "surface:1d8cfecedce785812066e49c"
       ],
       "rationale": "No numeric same-notional executable redemption capacity, daily TRYB throughput cap, or committed liquidity buffer floor is published by BiLira. The TRYB Terms of Use (last edited 2026-11-08, Sections 3.8, 3.13, 3.15-3.16) establish an eventual 1:1 TRY conversion right through the Platform alongside broad discretionary prohibition/blacklisting powers, and defer unaddressed operational terms to the Framework Agreement. The BiLira Framework Agreement provides that Turkish Lira withdrawal requests are processed on the same day \"subject to FAST transaction limits and cash balance remuneration rules\" without publishing a fixed numeric redemption capacity bound, daily aggregate limit, or funded payout commitment."
+    },
+    {
+      "_order": 2306,
+      "id": "sw3-3a1-20261225-tryb-bilira-exit-settlement",
+      "assetId": "tryb-bilira",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:tryb-bilira:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "No unconditional end-to-end TRYB-to-credited-TRY settlement SLA is published. TRYB Terms of Use (Last edited 2026-11-08) §3.2 states only that upon confirmation of a 'Sell TRYB' request, BiLira instructs its bank to transfer TRY without specifying when the customer's bank account is credited, and §2.4 defers platform operations to the Framework Agreement. The Framework Agreement (Last edited 2026-03-06) commits to process cash withdrawal requests submitted during working days and business hours (08:30-17:00) no later than the same day (subject to FAST limits outside hours and cash-remuneration rules), but explicitly disclaims liability for bank/blockchain/third-party delays outside BiLira's control and does not bind end-to-end credited-TRY settlement across the sell-TRYB + bank-credit legs.",
+      "sourcesRefs": [
+        "source:eb6a2751ea817819d8fc0030",
+        "source:d233b3b3c115db6fb1936600"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b6bacf9499cac4ca77fadd6a",
+        "surface:630768c7f10ec8e6f0f05959",
+        "surface:5813fcb16082ed3ac7980326",
+        "surface:1d8cfecedce785812066e49c"
+      ]
     }
   ],
   "sourceObservations": [
@@ -173,6 +201,30 @@
         "location": "BiLira Framework Agreement — Turkish Lira deposits and withdrawals",
         "excerpt": "Turkish Lira withdrawal requests shall be processed on the same day, subject to FAST transaction limits and cash balance remuneration rules. ... The Platform shall not be liable for delays occurring outside its control in Turkish lira and crypto asset deposits and withdrawals.",
         "assertion": "The Framework Agreement subjects TRY withdrawals to external FAST transaction limits and disclaims third-party delays without publishing a numeric TRYB redemption capacity floor or aggregate daily ceiling."
+      }
+    },
+    {
+      "_order": 3335,
+      "id": "source:eb6a2751ea817819d8fc0030",
+      "value": {
+        "url": "https://www.bilira.co/en/legal-information/tryb-terms-of-use",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Section 3.2 (Last edited 2026-11-08)",
+        "excerpt": "the Customer submits a 'Sell TRYB' request through the Platform upon confirmation of the 'sell TRYB request.' ... the Company provides the Company's bank with a withdrawal request which specifies the amount of TRY to be transferred to the Customer's bank account ... and the Company's bank, pursuant to the withdrawal request specified in limb (b), will send TRY to the Customer's bank account.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for tryb-bilira."
+      }
+    },
+    {
+      "_order": 3336,
+      "id": "source:d233b3b3c115db6fb1936600",
+      "value": {
+        "url": "https://www.bilira.co/en/legal-information/framework-agreement",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Principles Regarding Deposit, Withdrawal Transactions and Platform Balances (Last edited 2026-03-06)",
+        "excerpt": "BiLira shall process cash withdrawal requests submitted by the Customer during working days and business hours no later than the same day. For transactions outside working days and outside the hours of 08:30 – 17:00 on any day, FAST transaction limits shall apply. ... The Platform shall not be held responsible for delays occurring outside its control regarding Turkish lira and crypto asset deposits and withdrawals.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for tryb-bilira."
       }
     }
   ],

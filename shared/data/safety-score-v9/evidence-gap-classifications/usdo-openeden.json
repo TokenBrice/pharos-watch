@@ -110,6 +110,37 @@
         "surface:ab9ae6e42df993feccfab74d"
       ],
       "rationale": "USDO terms commit to processing and transmission \"within T+2 U.S. business days\" after acceptance, subject to the agreement, and current documentation identifies USDC as the primary redemption output. This conditional processing/transmission timeline is not a quantitative issuer-wide funded executable amount or a submission-to-final-receipt guarantee; reserves do not supply that missing capacity datum."
+    },
+    {
+      "_order": 2308,
+      "id": "sw3-3a1-20261225-usdo-openeden-exit-settlement",
+      "assetId": "usdo-openeden",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:usdo-openeden:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "OpenEden's October 14, 2026 USDO User Agreement §2.4 publishes a processing tier — transmitting proceeds 'within T+2 U.S. business days from the date such redemptions are accepted for processing on the Platform' (docs state redemptions typically settle in 1-2 business days after the 8am UTC US-business-day cut-off, off-chain KYT/whitelist revalidation, and FIFO queue) — but sets no unconditional request-to-bank-credit deadline. The commitment begins only after Platform acceptance and is subject to §9.3 refusal/suspension, Schedule 1 §6.2 Downtime, and force majeure.",
+      "sourcesRefs": [
+        "source:e2222abb12661f2185c997ac",
+        "source:e97672da53632cf386b55ed0",
+        "source:14ffc62e44d90eb2ba82a3e6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:44b59c906cf69f257ccd7d67",
+        "surface:16ede89a5ca41a32b2322a91",
+        "surface:07f5ceacc776b13cca5cf0f0",
+        "surface:f87584e3fbf4159ed95ae2b9",
+        "surface:ab9ae6e42df993feccfab74d",
+        "surface:7b21a9a19808ef5d95dfcaec"
+      ]
     }
   ],
   "sourceObservations": [
@@ -196,6 +227,42 @@
         "excerpt": "There is no option to redeem USDO directly to USD fiat at the moment.",
         "assertion": "The primary route is USDC redemption for onboarded KYC users, distinct from the unavailable USD-fiat feature."
       }
+    },
+    {
+      "_order": 3340,
+      "id": "source:e2222abb12661f2185c997ac",
+      "value": {
+        "url": "https://1846699559-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FNjlMezbFeyn4pWdMN4xV%2Fuploads%2F6KSopl2YVcjSeb8gqeao%2FUSDO%20-%20User%20Agreement%20-%2020261014.pdf?alt=media&token=cf474fc9-af48-41fa-8f6f-756613bbb64c",
+        "observedAt": "2026-12-25T19:21:30Z",
+        "datumAsOf": "2026-10-14",
+        "location": "Section 2.4, Section 2.5, Section 9.3, and Schedule 1 Section 6.2",
+        "excerpt": "Subject to the terms in this User Agreement, the Issuer commits to processing USDO redemptions and to transmit Digital Asset redemption proceeds to redeeming users within T+2 U.S. business days from the date such redemptions are accepted for processing on the Platform... except during (i) situations set out in Section 9.3... (ii) scheduled or unscheduled Downtime (as defined in Section 6.2 of the Schedule 1: USDO Terms); or (iii) force majeure conditions.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for usdo-openeden."
+      }
+    },
+    {
+      "_order": 3341,
+      "id": "source:e97672da53632cf386b55ed0",
+      "value": {
+        "url": "https://docs.openeden.com/usdo/usdo-token/redemption-workflow",
+        "observedAt": "2026-12-25T19:21:00Z",
+        "datumAsOf": null,
+        "location": "Manual Redemption Process Overview & Instant Redemption Process Overview",
+        "excerpt": "After the cut-off time, and only during US business days, OED will: Revalidate all redemption requests to ensure they are valid (perform KYT and double-check the whitelist off-chain). Bring back liquidity to fulfil redemption requests in a First-In-First-Out (FIFO) order... Redemptions typically settle within 1 business day but can take up to 2 business days.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for usdo-openeden."
+      }
+    },
+    {
+      "_order": 3342,
+      "id": "source:14ffc62e44d90eb2ba82a3e6",
+      "value": {
+        "url": "https://docs.openeden.com/usdo/usdo-token/cut-off-time",
+        "observedAt": "2026-12-25T19:21:30Z",
+        "datumAsOf": null,
+        "location": "Cut-Off Time",
+        "excerpt": "The daily cut-off time is set at 8am UTC... Any requests made after the cut-off time will be rolled over to the next business day.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for usdo-openeden."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -248,6 +315,21 @@
       "_order": 3605,
       "id": "surface:ab9ae6e42df993feccfab74d",
       "value": "https://docs.openeden.com/usdo/faq.md"
+    },
+    {
+      "_order": 3932,
+      "id": "surface:07f5ceacc776b13cca5cf0f0",
+      "value": "https://docs.openeden.com/usdo/usdo-token/redemption-workflow"
+    },
+    {
+      "_order": 3933,
+      "id": "surface:f87584e3fbf4159ed95ae2b9",
+      "value": "https://docs.openeden.com/usdo/usdo-token/cut-off-time"
+    },
+    {
+      "_order": 3934,
+      "id": "surface:7b21a9a19808ef5d95dfcaec",
+      "value": "https://docs.openeden.com/usdo/developers/contracts.md"
     }
   ]
 }

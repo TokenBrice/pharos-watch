@@ -139,6 +139,35 @@
         "surface:1d39b117aa0a51313bf9ec63"
       ],
       "rationale": "Hex Trust USDX product materials and HTMI disclosures establish the issuer redemption channel for approved onboarded parties under agreements. The public surfaces do not publish an executable amount/limit, funded payout facility size or committed completion bound. Backing claims, custody and marketing statements are not executable redemption capacity."
+    },
+    {
+      "_order": 2310,
+      "id": "sw3-3a1-20261225-usdx-hex-trust-exit-settlement",
+      "assetId": "usdx-hex-trust",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:usdx-hex-trust:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "No public redemption settlement timeline or payout deadline is disclosed by HT Digital Assets (HTMI) / Hex Trust. The entire public site (sitemap.xml lists only https://www.htdigitalassets.com/; /faq and /usdx return HTTP 404) states only marketing copy ('USDX is tradable on exchanges and redeemable 1:1 by approved parties anytime') while /disclaimer defers direct redemption entirely to separate onboarding and contractual agreements without specifying any processing window or USD delivery SLA.",
+      "sourcesRefs": [
+        "source:919c988421a97ae42d90d898",
+        "source:08ea711d9a00f07f37e4fb73"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8b379a2433f4797a101124fb",
+        "surface:1d39b117aa0a51313bf9ec63",
+        "surface:a2701a28efb30b52999e4d6a",
+        "surface:e7322b345b83aa026cb95c6d",
+        "surface:b4b07e6268e05a8c4e072b6a"
+      ]
     }
   ],
   "sourceObservations": [
@@ -273,6 +302,30 @@
         "excerpt": "Minting and Redemption of USDX requires the successful completion of HTMI’s onboarding procedures",
         "assertion": "Identifies HTMI Limited as issuer and requires onboarding plus redemption agreements; publishes no numerical redemption allowance, facility size or committed completion SLA."
       }
+    },
+    {
+      "_order": 3346,
+      "id": "source:919c988421a97ae42d90d898",
+      "value": {
+        "url": "https://www.htdigitalassets.com/",
+        "observedAt": "2026-12-25T19:21:30Z",
+        "datumAsOf": null,
+        "location": "How Does It Work / Redeem 1:1 Anytime & FAQ",
+        "excerpt": "USDX is tradable on exchanges and redeemable 1:1 by approved parties anytime.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for usdx-hex-trust."
+      }
+    },
+    {
+      "_order": 3347,
+      "id": "source:08ea711d9a00f07f37e4fb73",
+      "value": {
+        "url": "https://www.htdigitalassets.com/disclaimer",
+        "observedAt": "2026-12-25T19:21:30Z",
+        "datumAsOf": null,
+        "location": "Legal Disclaimer (no settlement timeline or redemption schedule published)",
+        "excerpt": "Access to products and services referenced herein may be subject to legal and regulatory requirements and may not be available in all jurisdictions or to all users.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for usdx-hex-trust."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -320,6 +373,21 @@
       "_order": 3253,
       "id": "surface:9d603d34d7df3325f712168e",
       "value": "https://www.hextrust.com/"
+    },
+    {
+      "_order": 3936,
+      "id": "surface:a2701a28efb30b52999e4d6a",
+      "value": "https://www.htdigitalassets.com/sitemap.xml"
+    },
+    {
+      "_order": 3937,
+      "id": "surface:e7322b345b83aa026cb95c6d",
+      "value": "https://www.htdigitalassets.com/faq"
+    },
+    {
+      "_order": 3938,
+      "id": "surface:b4b07e6268e05a8c4e072b6a",
+      "value": "https://www.htdigitalassets.com/usdx"
     }
   ]
 }

@@ -140,6 +140,36 @@
         "surface:849ff1b80f80a7ea7aafe66d"
       ],
       "rationale": "The IDRT issuer route documents bank payout and a withdrawal fee. Its advertised timing depends on the queue; no executable amount, processing ceiling, funded facility size or committed completion SLA is stated. Circulating supply and backing do not establish payout capacity."
+    },
+    {
+      "_order": 2300,
+      "id": "sw3-3a1-20261225-idrt-rupiah-token-exit-settlement",
+      "assetId": "idrt-rupiah-token",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:idrt-rupiah-token:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Resting on Rupiah Token's live FAQs (read 2026-12-25): the withdrawal-timing FAQ states payout takes \"under 1 working hour, depending on queue\" (\"Kurang dari 1 jam kerja sejak Anda klik 'Confirm', tergantung antrian.\") and the service-hours FAQ restricts processing to weekdays 08:00-17:00 excluding national holidays. Because the published timing is expressly queue-dependent and limited to working hours, no unconditional request-to-bank-credit deadline or maximum settlement SLA is disclosed.",
+      "sourcesRefs": [
+        "source:ae8e767447c124724608ca30",
+        "source:7af95ccbeb10f83ea8fbd823"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:74130640bc69fb2ec866636b",
+        "surface:7f670b3040c8ec532596ea2f",
+        "surface:9d8ca348fccdff692df82597",
+        "surface:f3118a48575792fba3c3ffd8",
+        "surface:a749a87515c02e90923f51de",
+        "surface:c42a4e23c9b397736f6f0b5a"
+      ]
     }
   ],
   "sourceObservations": [
@@ -238,6 +268,30 @@
         "excerpt": "Anda dapat melakukan withdraw di Rupiah Token setelah melakukan verifikasi identitas (KYC) dan mendaftarkan akun bank.",
         "assertion": "Withdrawal requires KYC and a registered bank account and pays out by bank transfer, so bank-side charges sit outside the issuer formula."
       }
+    },
+    {
+      "_order": 3325,
+      "id": "source:ae8e767447c124724608ca30",
+      "value": {
+        "url": "https://rupiahtoken.com/faq/berapa-waktu-yang-dibutuhkan-hingga-rupiah-masuk-ke-rekening-bank-saya",
+        "observedAt": "2026-12-25T19:21:00Z",
+        "datumAsOf": null,
+        "location": "Withdrawal timing FAQ",
+        "excerpt": "Kurang dari 1 jam kerja sejak Anda klik “Confirm”, tergantung antrian.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for idrt-rupiah-token."
+      }
+    },
+    {
+      "_order": 3326,
+      "id": "source:7af95ccbeb10f83ea8fbd823",
+      "value": {
+        "url": "https://rupiahtoken.com/faq/apakah-layanan-pencairan-idrt-aktif-24-jam",
+        "observedAt": "2026-12-25T19:21:00Z",
+        "datumAsOf": null,
+        "location": "24-hour service FAQ",
+        "excerpt": "Layanan pencairan IDRT hanya buka di jam kerja (pukul 08:00 AM – 05:00 PM, setiap hari Senin – Jumat, hari libur nasional tutup)",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for idrt-rupiah-token."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -295,6 +349,21 @@
       "_order": 3875,
       "id": "surface:c42a4e23c9b397736f6f0b5a",
       "value": "https://rupiahtoken.com/faq/bagaimana-cara-withdraw-idrt-yang-saya-miliki-di-rupiahtoken-com"
+    },
+    {
+      "_order": 3923,
+      "id": "surface:7f670b3040c8ec532596ea2f",
+      "value": "https://rupiahtoken.com/signin"
+    },
+    {
+      "_order": 3924,
+      "id": "surface:9d8ca348fccdff692df82597",
+      "value": "https://rupiahtoken.com/register"
+    },
+    {
+      "_order": 3925,
+      "id": "surface:a749a87515c02e90923f51de",
+      "value": "https://rupiahtoken.com/faq/apakah-layanan-pencairan-idrt-aktif-24-jam"
     }
   ]
 }

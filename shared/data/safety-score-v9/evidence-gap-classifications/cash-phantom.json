@@ -166,6 +166,38 @@
         "surface:baec80af71243b9042157315"
       ],
       "rationale": "CASH is redeemable to USD via Bridge, whose ACH documentation states \"the same day ACH transaction limit is $1 million\" and publishes bank/cutoff-dependent settlement timing. This payment-rail transaction ceiling and compliant-order processing commitment do not establish CASH-specific issuer-wide funded executable capacity; reserves are not an execution facility."
+    },
+    {
+      "_order": 2294,
+      "id": "sw3-3a1-20261225-cash-phantom-exit-settlement",
+      "assetId": "cash-phantom",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:cash-phantom:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Bridge Building Inc Stablecoin Terms Section 03 commits only to processing an order within two Business Days following Bridge's determination that the order complies with applicable User Terms, unless prevented or delayed by factors outside Bridge's reasonable control. Both the compliance-review start and external bank-credit completion are unbounded. Bridge's orchestration cutoffs page explicitly notes Next Day ACH funds 'typically land in 1-2 banking days' (and Same Day ACH caps at $1M per transaction, below CASH's $6.97M stress notional), while Phantom Cash FAQ confirms Bridge may hold any wire/ACH for compliance review without guaranteeing approval.",
+      "sourcesRefs": [
+        "source:8ac1f2f1721f595c3eaa61f0",
+        "source:0467df28baa641fcc72b6cda",
+        "source:f4636cb1c0cc3a2052949177"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7bc75a9864421b4627938a4a",
+        "surface:6ef83cb1ab41496be4b651c6",
+        "surface:3fa7174cf6deb42eec4b9aff",
+        "surface:0eac7142b371c5b2c3416b12",
+        "surface:ec9e14b263d466902ba449c7",
+        "surface:5d2e1df6790b5a8a2117d42c",
+        "surface:88f84cf1ac96d7edddb3e520"
+      ]
     }
   ],
   "sourceObservations": [
@@ -288,6 +320,42 @@
         "excerpt": "Bridge manages the complete token lifecycle through Open Issuance APIs without publishing source code, IDL, or per-program instruction/authority inventories for Solana program BkP8vo1p69Wj1ZfduswNvyQvKEaMpRtXFY1bYdSmaQVm.",
         "assertion": "Issuer documentation does not disclose the instruction surface, mutable targets, or permission closure required for a complete Solana executionScope."
       }
+    },
+    {
+      "_order": 3311,
+      "id": "source:8ac1f2f1721f595c3eaa61f0",
+      "value": {
+        "url": "https://www.bridge.xyz/legal/bridge-stablecoin-terms/bridge-building-inc",
+        "observedAt": "2026-12-25T19:18:00Z",
+        "datumAsOf": null,
+        "location": "Section 03 Bridge Stablecoin Redemption Rights",
+        "excerpt": "Notwithstanding Section 6.1 of the applicable User Terms, when you place an Order to sell or redeem Bridge Stablecoins with us, we will process your sale/redemption Order within two (2) Business Days following our determination that your Order complies with the applicable User Terms, unless prevented or delayed due to factors outside our reasonable control.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for cash-phantom."
+      }
+    },
+    {
+      "_order": 3312,
+      "id": "source:0467df28baa641fcc72b6cda",
+      "value": {
+        "url": "https://apidocs.bridge.xyz/platform/orchestration/more/cutoffs",
+        "observedAt": "2026-12-25T19:21:00Z",
+        "datumAsOf": null,
+        "location": "Processing windows & cutoff times (USD Next Day ACH / Same Day ACH)",
+        "excerpt": "Bridge submits batches in the evening each banking day. Transactions submitted post-cutoff may take an additional 1 day to process. ACH funds typically land in 1–2 banking days. ... Please note the same day ACH transaction limit is $1 million",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for cash-phantom."
+      }
+    },
+    {
+      "_order": 3313,
+      "id": "source:f4636cb1c0cc3a2052949177",
+      "value": {
+        "url": "https://help.phantom.com/articles/cash-general-faq-44800866087443",
+        "observedAt": "2026-12-25T19:21:00Z",
+        "datumAsOf": null,
+        "location": "Is an email from Bridge legitimate?",
+        "excerpt": "Bridge is Phantom's bank-payment partner. It may email from support@bridge.xyz to request information about a payment, including a wire or ACH transfer that needs a compliance review. Bridge needs the requested information to review whether it can release the payment. Responding does not guarantee approval.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for cash-phantom."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -320,6 +388,11 @@
       "_order": 3892,
       "id": "surface:fbf1327f202469379bf4b0ef",
       "value": "https://www.cashstable.com/"
+    },
+    {
+      "_order": 3920,
+      "id": "surface:ec9e14b263d466902ba449c7",
+      "value": "https://help.phantom.com/hc/en-us/articles/44800531617939-Cash-fees"
     }
   ]
 }

@@ -2239,6 +2239,63 @@
         "surface:6e859770226ffd6ba39c38c4"
       ],
       "rationale": "The exact Commission FRNT direct-LSP redemption right is confirmed. Current rules require submission within two Business Days subject to exceptions; the public LSP template describes wire initiation and privately communicated limits but is not an executed agreement. Neither is a funded executable amount/limit/facility or a committed completed-payment SLA. Reserve balances and the reserve-policy Liquidity Fund are not inferred as redemption capacity."
+    },
+    {
+      "_order": 2317,
+      "id": "sw3-3a1-20261225-frnt-wyoming-exit-settlement",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:frnt-wyoming:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Wyoming Stable Token Commission rules (reserves.pdf, effective 2026-09-23) Chapter 4 §2(d)-(e) publish a processing tier — submitting USD notional value to an authenticated Licensed Service Provider 'within two Business Days' (Mon-Fri 9am-5pm MT excluding federal holidays) — but set no unconditional request-to-bank-credit deadline. Section 4(d) carves out broad delay exceptions (fraud review, forks, exploits, power/equipment failures, force majeure), Terms §3.9.2 permits suspension during blockchain Downtime, and direct holder-to-bank receipt depends on the intermediary LSP.",
+      "sourcesRefs": [
+        "source:780d4b6b92cd7dba3cdd43ef",
+        "source:947d248dcefd06bba9a4c89c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:5516e20bcbab28a9bf911b01",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:327ef21ca7869f50c6217981"
+      ]
+    },
+    {
+      "_order": 2318,
+      "id": "sw3-3a1-20261225-frnt-wyoming-exit-cost",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:frnt-wyoming:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "The Commission's issuance page discloses zero Commission fee, and direct redemption is restricted to KYB-approved Licensed Service Providers (LSPs). Neither the Commission rules (reserves.pdf, effective 2026-09-23), token terms (terms.pdf), nor the issuance page discloses or caps LSP fees or bank/payment-rail charges, leaving all-in redemption cost unquantified.",
+      "sourcesRefs": [
+        "source:959e3cc52128eb3393f09391",
+        "source:24be35dc3d427c00f425318a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f26861fd646a76669fff8d67",
+        "surface:327ef21ca7869f50c6217981",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:5516e20bcbab28a9bf911b01",
+        "surface:b4b55fb7960af79dabf3f733"
+      ]
     }
   ],
   "sourceObservations": [
@@ -2397,6 +2454,54 @@
         "excerpt": "Agency may impose volume and transaction limits.",
         "assertion": "The unsigned template leaves numerical limits private; its five-hour clause is wire initiation, not bank-credit completion."
       }
+    },
+    {
+      "_order": 3357,
+      "id": "source:780d4b6b92cd7dba3cdd43ef",
+      "value": {
+        "url": "https://stabletoken.wyo.gov/assets/media/reserves.pdf",
+        "observedAt": "2026-12-25T19:20:00Z",
+        "datumAsOf": "2026-09-23",
+        "location": "Chapter 4, Section 2(d)-(e) and Section 4(d)",
+        "excerpt": "If the Redemption Request from the Licensed Service Provider is made within a Business Day, the Commission, or other representative authorized by the Commission, shall submit the notional value of the WYST as prescribed in subsection (c) to the Licensed Service Provider promptly, but no more than two (2) Business Day(s), and consistent with Section 4 of this Chapter. ... (d) The Commission may delay a Redemption Request if, at the time of the Redemption Request, unforeseen circumstances exist.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for frnt-wyoming."
+      }
+    },
+    {
+      "_order": 3358,
+      "id": "source:947d248dcefd06bba9a4c89c",
+      "value": {
+        "url": "https://stabletoken.wyo.gov/assets/media/terms.pdf",
+        "observedAt": "2026-12-25T19:20:00Z",
+        "datumAsOf": null,
+        "location": "Section 3.9.2 Downtime and Service Suspension",
+        "excerpt": "During Downtime on network blockchains, the Commission Staff may suspend all activities related to WYST, including but not limited to issuing, redeeming, sending, and receiving WYST.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for frnt-wyoming."
+      }
+    },
+    {
+      "_order": 3359,
+      "id": "source:959e3cc52128eb3393f09391",
+      "value": {
+        "url": "https://stabletoken.wyo.gov/assets/IssuanceRedemptionPage-CM6vPxSM.js",
+        "observedAt": "2026-12-25T19:19:00Z",
+        "datumAsOf": null,
+        "location": "Issuance and Redemption fee and limitation disclosures",
+        "excerpt": "Fee: None charged by the Commission ... Redemption limitations. Only Licensed Service Providers may redeem FRNT directly with the Commission.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding cost bound for frnt-wyoming."
+      }
+    },
+    {
+      "_order": 3360,
+      "id": "source:24be35dc3d427c00f425318a",
+      "value": {
+        "url": "https://stabletoken.wyo.gov/assets/media/reserves.pdf",
+        "observedAt": "2026-12-25T19:20:00Z",
+        "datumAsOf": "2026-09-23",
+        "location": "Chapter 4, Sections 2-3",
+        "excerpt": "Except as otherwise provided in subsection (b), the Commission shall not accept Redemption Requests directly from Token Holders.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding cost bound for frnt-wyoming."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -2464,6 +2569,21 @@
       "_order": 3512,
       "id": "surface:4815b03bd03ffa6a8f0cbe61",
       "value": "https://stabletoken.wyo.gov/assets/media/WYSTC_-_LSP_Agreement_-_TEMPLATE_v.1.2.0_2026.02.18_FINAL.pdf"
+    },
+    {
+      "_order": 3948,
+      "id": "surface:5516e20bcbab28a9bf911b01",
+      "value": "https://stabletoken.wyo.gov/assets/media/terms.pdf"
+    },
+    {
+      "_order": 3949,
+      "id": "surface:327ef21ca7869f50c6217981",
+      "value": "https://stabletoken.wyo.gov/assets/IssuanceRedemptionPage-CM6vPxSM.js"
+    },
+    {
+      "_order": 3950,
+      "id": "surface:f26861fd646a76669fff8d67",
+      "value": "https://stabletoken.wyo.gov/"
     }
   ]
 }

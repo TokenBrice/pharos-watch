@@ -118,6 +118,59 @@
         "surface:154feedc718cecf174c8eb83"
       ],
       "rationale": "Transfero’s current BRZ materials establish direct redemption after KYC/KYB, involving an onchain burn and offchain BRL settlement. They publish no executable redemption amount, quantitative limit, funded payout facility size or committed completion SLA for the configured issuer rail. Reserve balances and secondary-market or account-transfer limits are not established capacity for this route."
+    },
+    {
+      "_order": 2313,
+      "id": "sw3-3a1-20261225-brz-transfero-exit-settlement",
+      "assetId": "brz-transfero",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:brz-transfero:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "BRZ Token Holder Terms v1.0 (effective December 15, 2026) sections 5.2, 5.3, and 5.5 establish eligible-holder redemption after request approval and BRZ burn with BRL payout to an authorized Brazilian financial/payment institution account, and permit refusal, suspension, or delay for eligibility, legal/court orders, AML/sanctions suspicion, or operational emergencies, while publishing no numeric processing deadline, business-day SLA, or banking cut-off. Transfero's BRZ product page and Whitepaper likewise omit any binding completion timeframe.",
+      "sourcesRefs": [
+        "source:12213c9bef5ea322e8770f51"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ab6b4f68117a0d8e79283fa3",
+        "surface:f9e2143de2f4cd0f33d8d95f",
+        "surface:02304ad5c9230793242bce14",
+        "surface:b718cb0c4b2c6db668ef2a8c"
+      ]
+    },
+    {
+      "_order": 2314,
+      "id": "sw3-3a1-20261225-brz-transfero-exit-cost",
+      "assetId": "brz-transfero",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:brz-transfero:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "BRZ Token Holder Terms v1.0 Section 5.4 confirms the Issuer charges no redemption fee and Transfero SPSAV Ltda. charges none on the effective date, but explicitly allows Authorized Distributors to charge their own client-term fees (disclosed only at request confirmation) without publishing a numeric ceiling across distributors or bounding third-party/network charges. This aligns with the config's existing v9RouteReviewTerms.missingScoringFields: ['capacity', 'settlement', 'cost'].",
+      "sourcesRefs": [
+        "source:c189164836699f3f87df0aaa"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ab6b4f68117a0d8e79283fa3",
+        "surface:f9e2143de2f4cd0f33d8d95f",
+        "surface:02304ad5c9230793242bce14"
+      ]
     }
   ],
   "sourceObservations": [
@@ -180,6 +233,30 @@
         "excerpt": "Direct mint and redemption go through Transfero with KYC/KYB",
         "assertion": "The issuer distinguishes direct BRZ burn/offchain BRL settlement from secondary transfers; it provides no numerical redemption amount or maximum processing deadline."
       }
+    },
+    {
+      "_order": 3351,
+      "id": "source:12213c9bef5ea322e8770f51",
+      "value": {
+        "url": "https://framerusercontent.com/assets/liBuAfH3bbfKKLQtqzlgsZJQ8.pdf",
+        "observedAt": "2026-12-25T19:19:00Z",
+        "datumAsOf": null,
+        "location": "BRZ Token Holder Terms v1.0 (effective Dec 15, 2026), Sections 5.3 and 5.5 (pages 3-4)",
+        "excerpt": "5.3 After receipt of the BRZ and approval of the request, the BRZ will be burned and the Redemption Price will be paid in BRL, through the Authorized Distributor or by the Issuer, as applicable, to an account held in the name of the Eligible Holder at a financial or payment institution authorized in Brazil or, for clients of the Issuer outside Brazil, as agreed with the Issuer. ... 5.5 The Issuer and the Authorized Distributor may refuse, suspend or delay a redemption only (a) if the Holder is not an Eligible Holder, (b) if required by law, by a court order or by an order of a competent authority, (c) in case of reasonable suspicion of fraud, theft, money laundering, terrorist financing or sanctions evasion, or (d) during an operational incident or an emergency declared under the Policies, and only for as long as the circumstance lasts.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for brz-transfero."
+      }
+    },
+    {
+      "_order": 3352,
+      "id": "source:c189164836699f3f87df0aaa",
+      "value": {
+        "url": "https://framerusercontent.com/assets/liBuAfH3bbfKKLQtqzlgsZJQ8.pdf",
+        "observedAt": "2026-12-25T19:20:00Z",
+        "datumAsOf": null,
+        "location": "BRZ Token Holder Terms v1.0 (effective Dec 15, 2026), Section 5.4 (page 4)",
+        "excerpt": "5.4 The Issuer does not charge any fee for redemption. The Authorized Distributor may charge the fees disclosed in its client terms, which will be informed to the Holder before the request is confirmed. On the date of these Terms, Transfero Sociedade Prestadora de Serviços de Ativos Virtuais (SPSAV) Ltda. does not charge any fee for the redemption of BRZ.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding cost bound for brz-transfero."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -217,6 +294,21 @@
       "_order": 3492,
       "id": "surface:154feedc718cecf174c8eb83",
       "value": "https://transfero.com/blog/brz-morpho-polygon-lending"
+    },
+    {
+      "_order": 3941,
+      "id": "surface:ab6b4f68117a0d8e79283fa3",
+      "value": "https://framerusercontent.com/assets/liBuAfH3bbfKKLQtqzlgsZJQ8.pdf"
+    },
+    {
+      "_order": 3942,
+      "id": "surface:f9e2143de2f4cd0f33d8d95f",
+      "value": "https://framerusercontent.com/assets/AJgVNV1uyiCx2cH0AgcWTXdW4.pdf"
+    },
+    {
+      "_order": 3943,
+      "id": "surface:b718cb0c4b2c6db668ef2a8c",
+      "value": "https://transferopayments.zendesk.com/hc/en-001/articles/42892203357587-BRZ-The-Brazilian-Real-BRL-Stablecoin"
     }
   ]
 }

@@ -124,6 +124,34 @@
         "surface:37a60a5b8d249cb3b61e99cf"
       ],
       "rationale": "No binding executable redemption capacity bound is published for VNX British Pound (VGBP) on its offchain-issuer redemption route. Although VNX Global Ltd.'s non-binding institutional GitBook pages state a \">=10% of total reserves\" (\"at least 10%\") T+0 fiat cash floor and a \">10% of supply\" daily redemption-pressure review trigger (alongside a GBP 100,000 institutional minimum), the governing VNX Global Terms (VNX-Global-Terms.pdf, Clause 3.2) place reserve composition \"within the sole control and at the sole and absolute discretion of the Company\", reserve \"the right to delay the redemption or withdrawal of VNX Stablecoins if such delay is necessitated by the illiquidity or unavailability or loss of any VNX Stablecoin Reserves\", and reserve \"the right to redeem VNX Stablecoins by in-kind redemptions of securities and other assets held in VNX Stablecoin Reserves\". In addition, VNX's own GitBook pages contradict each other—and liquidity-buffers contradicts itself on the same page—stating \"15%\" (\"a further 15% redeemable within 48 hours\" on reserve-transparency; \"The additional 15% layer\" and \"~25% of reserves\" in liquidity-buffers prose) versus \"90%\" (\"90% of total reserves\" / \">=90%\" in 48-hour deposits in liquidity-buffers overview/table, reserve-management table, investment-policy, and stablecoin-specific-risks). Consequently, the published \">=10%\" T+0 cash floor is not a binding capacity bound, and no binding same-notional executable capacity bound is published."
+    },
+    {
+      "_order": 2339,
+      "id": "sw3-3a1-20261225-vgbp-vnx-exit-cost",
+      "assetId": "vgbp-vnx",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:vgbp-vnx:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Under live VNX Global Terms Annex III (PDF Last-Modified 2026-06-25). Annex III(C)(a) charges GBP 30 per SWIFT fiat withdrawal; Annex III(C)(b) imposes an account-history-dependent 3% unused-funds charge on fiat withdrawals exceeding USD 100,000-equivalent when the user has not spent >=75% of cumulative funds since registration; Annex III(A) charges a 2% conversion fee for separately instructed conversion; third-party bank/network fees remain unbounded. Institutional product pages publish the GBP 100,000 minimum but no all-in fee ceiling. Because vgbp-vnx has no EXIT_DEX_COVERAGE or unavailable-rail confidence gaps, authoring this single C row clears ALL Exit U causes (moving limitedEvidenceCauses from ['C','U'] to ['C']).",
+      "sourcesRefs": [
+        "source:a3fc3fd50821cf23737bc3c9",
+        "source:6f74922697adf7418f2f31ee"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ede0f06f736509fa272169b8",
+        "surface:0d1ffa5ea6e295e4ae297304",
+        "surface:44b1a1392c367d33d2e174bd",
+        "surface:37a60a5b8d249cb3b61e99cf"
+      ]
     }
   ],
   "sourceObservations": [
@@ -210,6 +238,30 @@
         "excerpt": "VNX issues VCHF and VGBP across multiple blockchains. EVM deployments use the OpenZeppelin contract library; Solana deployments use the Solana Token Program (SPL). ... This page is the canonical contract-address list — verify here before transacting.",
         "assertion": "The registry lists per-chain token deployments but publishes no bridge-route row, route-level controller, or supply partition that could carry a reviewed bridge tier."
       }
+    },
+    {
+      "_order": 3387,
+      "id": "source:a3fc3fd50821cf23737bc3c9",
+      "value": {
+        "url": "https://prod-global-terms.s3.sa-east-1.amazonaws.com/VNX-Global-Terms.pdf",
+        "observedAt": "2026-12-25T19:22:00Z",
+        "datumAsOf": null,
+        "location": "Annex III: Fee Schedule (A), (C)(a)-(b)",
+        "excerpt": "(A) Conversion fee. ... Conversion fee is equal to 2% of the transaction value. ... (C) Fiat currency withdrawal fees a. SWIFT transfer fee Every time you withdraw fiat funds from your Platform User Account you will be charged the fee in the amount of GBP 30 and CHF 30 for SWIFT transfers. b. Large amount unused fiat funds withdrawal fee If (i) you wish to withdraw fiat funds from your User Account on the Platform and if (ii) you have not spent at least 75% of the funds earlier transferred to your User Account, you will be charged the fee in the amount of three (3) per cent on the fiat funds amount exceeding USD 100,000 (or equivalent in other currencies Fiat and/or digital assets)...",
+        "assertion": "Reviewed primary issuer documentation discloses no binding cost bound for vgbp-vnx."
+      }
+    },
+    {
+      "_order": 3388,
+      "id": "source:6f74922697adf7418f2f31ee",
+      "value": {
+        "url": "https://vnx.gitbook.io/vnx-global/institutional/products/minting-and-redemption.md",
+        "observedAt": "2026-12-25T19:22:00Z",
+        "datumAsOf": null,
+        "location": "Customer eligibility",
+        "excerpt": "Customer eligibility — VCHF/VGBP minimum transaction threshold is CHF/GBP 100,000; verified Customers only.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding cost bound for vgbp-vnx."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -222,6 +274,16 @@
       "_order": 3831,
       "id": "surface:37a60a5b8d249cb3b61e99cf",
       "value": "https://vnx.io/british-pound"
+    },
+    {
+      "_order": 3975,
+      "id": "surface:0d1ffa5ea6e295e4ae297304",
+      "value": "https://vnx.gitbook.io/vnx-global/institutional/products/minting-and-redemption.md"
+    },
+    {
+      "_order": 3976,
+      "id": "surface:44b1a1392c367d33d2e174bd",
+      "value": "https://vnx.gitbook.io/vnx-global/institutional/products/stablecoins.md"
     }
   ]
 }

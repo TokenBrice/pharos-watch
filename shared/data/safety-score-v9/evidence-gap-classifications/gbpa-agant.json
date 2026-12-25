@@ -278,6 +278,70 @@
         "surface:201b3eab644783533e62145d"
       ],
       "rationale": "The exact Agant GBPA rail is confirmed through issuer product text and issuer-published reserve attestation workflow. The reviewed surfaces specify no executable redemption amount/limit, committed funded facility size or completed-payment SLA. The £1,000,000 callback threshold governs approvals, not capacity; reserves and marketing are not executable payout capacity. Public Holder/Distribution Agreements were not available in these reviewed surfaces."
+    },
+    {
+      "_order": 2319,
+      "id": "sw3-3a1-20261225-gbpa-agant-exit-settlement",
+      "assetId": "gbpa-agant",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:gbpa-agant:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Agant's public off-ramp and rails documentation describes burning GBPA upon receipt and processing a bank transfer to a whitelisted UK bank account, with no numeric bank-credit SLA or completion maximum. app.agant.io/terms-of-service is gated behind Cloudflare Access login, and the governing Distribution Agreement and Holder Terms are not publicly accessible.",
+      "sourcesRefs": [
+        "source:68011b2dd3c43d415efd3f6a",
+        "source:d89b0b86207c2f96495ddba8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2c0bd8194488a6cf8ba35dc6",
+        "surface:8557889afd422c5c2fbb8291",
+        "surface:9d86c0bf37c079a018adb7d5",
+        "surface:7fe8c8fb19590a280a49d720",
+        "surface:a5dfcdf3fc724413f275f286",
+        "surface:6635a81da45d8fc76037d154",
+        "surface:ebae2699a56230877eb31b84",
+        "surface:5377cd1935773d4de7aa7d44",
+        "surface:fca3e171a2fb8be0a4bfa281"
+      ]
+    },
+    {
+      "_order": 2320,
+      "id": "sw3-3a1-20261225-gbpa-agant-exit-cost",
+      "assetId": "gbpa-agant",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:gbpa-agant:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "None of Agant's public product or documentation pages publishes a numeric redemption fee schedule or bank-transfer cost ceiling; platform Terms of Service are behind Cloudflare Access and the governing Distribution Agreement is private.",
+      "sourcesRefs": [
+        "source:2ba132ce1ebfa9ab2a917e92",
+        "source:7fd506424446a2e8846053b8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2c0bd8194488a6cf8ba35dc6",
+        "surface:9d86c0bf37c079a018adb7d5",
+        "surface:7fe8c8fb19590a280a49d720",
+        "surface:a5dfcdf3fc724413f275f286",
+        "surface:6635a81da45d8fc76037d154",
+        "surface:ebae2699a56230877eb31b84",
+        "surface:5377cd1935773d4de7aa7d44"
+      ]
     }
   ],
   "sourceObservations": [
@@ -327,6 +391,54 @@
         "location": "Governance and Operational Controls; On redemption (burn)",
         "excerpt": "Tokens are burned via the GBPA Token Burn mechanism and GBP is transferred from the Agant Backing Assets Bank Account",
         "assertion": "The issuer-published September attestation describes the burn-to-whitelisted-bank-account workflow. Approval thresholds and reserve balances specify no payout cap or committed capacity."
+      }
+    },
+    {
+      "_order": 3361,
+      "id": "source:68011b2dd3c43d415efd3f6a",
+      "value": {
+        "url": "https://docs.agant.io/XDREhsGKwMiuddKPr5Rt/platform/off-ramp.md",
+        "observedAt": "2026-12-25T19:19:00Z",
+        "datumAsOf": null,
+        "location": "Overview & Example Flow",
+        "excerpt": "Once the tokens are received, Agant instantly converts them to fiat and delivers the funds to your whitelisted bank account... Agant monitors the wallet and processes a bank transfer to your configured account upon settlement.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for gbpa-agant."
+      }
+    },
+    {
+      "_order": 3362,
+      "id": "source:d89b0b86207c2f96495ddba8",
+      "value": {
+        "url": "https://app.agant.io/terms-of-service",
+        "observedAt": "2026-12-25T19:19:00Z",
+        "datumAsOf": null,
+        "location": "HTTP redirect to Cloudflare Access login",
+        "excerpt": "Sign in ・ Cloudflare Access Agant Log in to Agant Platform",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for gbpa-agant."
+      }
+    },
+    {
+      "_order": 3363,
+      "id": "source:2ba132ce1ebfa9ab2a917e92",
+      "value": {
+        "url": "https://docs.agant.io/XDREhsGKwMiuddKPr5Rt/platform/off-ramp.md",
+        "observedAt": "2026-12-25T19:19:00Z",
+        "datumAsOf": null,
+        "location": "Full off-ramp documentation",
+        "excerpt": "Agant enables your business to off-ramp supported stablecoins into fiat currency - automatically and securely using Agant Rails. (No fee schedule or numeric cost ceiling appears on this page or linked rails/transactions/onboarding docs.)",
+        "assertion": "Reviewed primary issuer documentation discloses no binding cost bound for gbpa-agant."
+      }
+    },
+    {
+      "_order": 3364,
+      "id": "source:7fd506424446a2e8846053b8",
+      "value": {
+        "url": "https://app.agant.io/terms-of-service",
+        "observedAt": "2026-12-25T19:19:00Z",
+        "datumAsOf": null,
+        "location": "HTTP redirect to Cloudflare Access login",
+        "excerpt": "Sign in ・ Cloudflare Access Agant Log in to Agant Platform",
+        "assertion": "Reviewed primary issuer documentation discloses no binding cost bound for gbpa-agant."
       }
     }
   ],
@@ -385,6 +497,41 @@
       "_order": 3513,
       "id": "surface:2c0bd8194488a6cf8ba35dc6",
       "value": "https://www.agant.io/gbpa"
+    },
+    {
+      "_order": 3951,
+      "id": "surface:9d86c0bf37c079a018adb7d5",
+      "value": "https://app.agant.io/terms-of-service"
+    },
+    {
+      "_order": 3952,
+      "id": "surface:7fe8c8fb19590a280a49d720",
+      "value": "https://docs.agant.io/XDREhsGKwMiuddKPr5Rt/llms.txt"
+    },
+    {
+      "_order": 3953,
+      "id": "surface:a5dfcdf3fc724413f275f286",
+      "value": "https://docs.agant.io/XDREhsGKwMiuddKPr5Rt/platform/off-ramp.md"
+    },
+    {
+      "_order": 3954,
+      "id": "surface:6635a81da45d8fc76037d154",
+      "value": "https://docs.agant.io/XDREhsGKwMiuddKPr5Rt/concepts/rails.md"
+    },
+    {
+      "_order": 3955,
+      "id": "surface:ebae2699a56230877eb31b84",
+      "value": "https://docs.agant.io/XDREhsGKwMiuddKPr5Rt/concepts/transactions.md"
+    },
+    {
+      "_order": 3956,
+      "id": "surface:5377cd1935773d4de7aa7d44",
+      "value": "https://docs.agant.io/XDREhsGKwMiuddKPr5Rt/overview/onboarding.md"
+    },
+    {
+      "_order": 3957,
+      "id": "surface:fca3e171a2fb8be0a4bfa281",
+      "value": "https://docs.agant.io/XDREhsGKwMiuddKPr5Rt/tokens/gbp-stablecoin-gbpa.md"
     }
   ]
 }

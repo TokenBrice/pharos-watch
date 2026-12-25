@@ -1896,6 +1896,30 @@
         "excerpt": "Redemption pressure — daily redemptions >10% of supply trigger liquidity-position review and emergency reserve-tranche access. ... Customer eligibility — VCHF/VGBP minimum transaction threshold is CHF/GBP 100,000; verified Customers only.",
         "assertion": "The institutional Minting and Redemption page defines daily redemptions above 10% of supply as an internal liquidity-position review trigger and sets a CHF/GBP 100,000 minimum threshold, without publishing a binding capacity bound, daily payout floor, or queue limit."
       }
+    },
+    {
+      "_order": 3383,
+      "id": "source:671131dd320e9458c9f2a963",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf",
+        "observedAt": "2026-12-25T19:22:00Z",
+        "datumAsOf": "2025-10-01",
+        "location": "Whitepaper v1.0, p. 3 (No e-money or deposits)",
+        "excerpt": "As pure ERC20 stablecoins, wFIAT stablecoins do not represent user deposits, they are not e-money in any jurisdiction, and a token holder cannot claim any funds or any obligations from the issuer (a token holder could only sell the token in the market –there is no 'redemption' right).",
+        "assertion": "Ripio's wFIAT Whitepaper p. 3 explicitly disclaims any holder redemption right against the issuer, conflicting with the live wFIAT landing page."
+      }
+    },
+    {
+      "_order": 3384,
+      "id": "source:10985c0c10098257d4359136",
+      "value": {
+        "url": "https://www.ripio.com/en/wfiat",
+        "observedAt": "2026-12-25T19:22:00Z",
+        "datumAsOf": null,
+        "location": "Live wFIAT product page",
+        "excerpt": "Redeem whenever you want. Burn the token and receive local currency in your bank account. No delays, no hidden fees.",
+        "assertion": "Ripio's live wFIAT page claims on-demand redemption with no delays or hidden fees, directly contradicting the wFIAT Whitepaper p. 3 and publishing no binding terms, limits, fee schedule, or settlement SLA."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -4983,6 +5007,81 @@
       "_order": 2903,
       "id": "surface:ac85c57455d1f7f5bc4dbd10",
       "value": "https://allunity.com/trust-center/"
+    },
+    {
+      "_order": 3921,
+      "id": "surface:f4b92fa3378214ea65f00963",
+      "value": "https://framerusercontent.com/assets/LL1R6F0Eu0cvvBOEaZSA3z0BAI.pdf"
+    },
+    {
+      "_order": 3922,
+      "id": "surface:57b3b381a3ce94ca12f5957f",
+      "value": "https://allunity.com/whitepaper/"
+    },
+    {
+      "_order": 1178,
+      "id": "surface:7fad00ee6e4a33959e1b77cc",
+      "value": "https://apidocs.bridge.xyz/platform/issuance/minting-and-burning"
+    },
+    {
+      "_order": 1530,
+      "id": "surface:27193b47bb4e08c5d2951ebd",
+      "value": "https://apidocs.bridge.xyz/platform/orchestration/more/cutoffs.md"
+    },
+    {
+      "_order": 3967,
+      "id": "surface:d06754e416f10bfa6f468eaa",
+      "value": "https://docs.tenbinlabs.xyz/solution-overview/minting-and-redemption.md"
+    },
+    {
+      "_order": 3968,
+      "id": "surface:6cf8aabf6f62383517c4305d",
+      "value": "https://docs.tenbinlabs.xyz/solution-overview/minting-and-redemption/cosigned-vs-standard-orders.md"
+    },
+    {
+      "_order": 3969,
+      "id": "surface:3bfbdbc3b50318c77a4bb1e6",
+      "value": "https://tenbinlabs.xyz/terms-of-use"
+    },
+    {
+      "_order": 3970,
+      "id": "surface:162b1290a271051b977da9a7",
+      "value": "https://docs.tenbinlabs.xyz/solution-overview/minting-and-redemption/protocol-pricing.md"
+    },
+    {
+      "_order": 3971,
+      "id": "surface:0eca343fe520fd613bf7df0c",
+      "value": "https://docs.tenbinlabs.xyz/hedging-and-risk/peg-mechanism/conditional-market-adjustment-fee.md"
+    },
+    {
+      "_order": 3972,
+      "id": "surface:d9aa18fa6f38eb3e4993ba58",
+      "value": "https://docs.tenbinlabs.xyz/hedging-and-risk/collateral-management.md"
+    },
+    {
+      "_order": 2699,
+      "id": "surface:29b905fed91fb6b0c26b5145",
+      "value": "https://brale.xyz/legal/business-user-agreement"
+    },
+    {
+      "_order": 3994,
+      "id": "surface:f5af4715b59aaba49e61a0cb",
+      "value": "https://doma.io/content/terms-of-service.en.json"
+    },
+    {
+      "_order": 3995,
+      "id": "surface:19672a9c74a7a1e81e9c7e85",
+      "value": "https://doma.io/content/reserve-policy.en.json"
+    },
+    {
+      "_order": 3996,
+      "id": "surface:daaaa9201811fb1a595319f7",
+      "value": "https://api.doma.io/api/public/fees"
+    },
+    {
+      "_order": 3997,
+      "id": "surface:b33c3c66f90015fbae82cc5d",
+      "value": "https://doma.io/proof-of-reserves"
     }
   ]
 }

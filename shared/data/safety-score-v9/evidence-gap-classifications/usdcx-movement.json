@@ -129,6 +129,36 @@
         "surface:4938d45d84a300ede01c7c43"
       ],
       "rationale": "Whole-allocation leverage cannot be inferred from 1:1 token backing or the inherited no-local-issuance exception. The reviewed issuer technical specification and developer terms do not establish a complete no-borrowing surface or contractual maximum across required layers. Retain existing P3 custodyEscrow and rehypothecationCorrelation C reviews unchanged."
+    },
+    {
+      "_order": 2312,
+      "id": "sw3-3a1-20261225-usdcx-movement-exit-settlement",
+      "assetId": "usdcx-movement",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:usdcx-movement:queue-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "xReserve.sol and Circle docs describe a 2-stage off-chain attestation sequence (Movement remote-domain operator signs burn intent -> Circle xReserve attestation service issues WithdrawAttestation -> on-chain withdraw()), but neither Circle nor Movement publishes a binding maximum end-to-end withdrawal completion window or SLA. Mirrors existing backing C classification uw-usdcx-movement-dd74c0be5c6ccf7f.",
+      "sourcesRefs": [
+        "source:840a1c0b58a608968a18d246"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:df62fc49bee5014af5fb2e83",
+        "surface:4a1aeb6e5a7afe6ae1565ee2",
+        "surface:7161feaeb729027d00450767",
+        "surface:e7085f440a8a0b4fb5ae5ed5",
+        "surface:b97e137c6b375842291ed13a",
+        "surface:b56d29fcc7770f7c1426c29b",
+        "surface:4938d45d84a300ede01c7c43"
+      ]
     }
   ],
   "sourceObservations": [
@@ -215,6 +245,18 @@
         "excerpt": "Circle-deployed xReserve holds USDC as a reserve; Movement USDCx is fully backed 1:1 by USDC.",
         "assertion": "The 1:1 issuance claim does not establish complete borrowing-surface absence across reserve custody and holder-claim layers."
       }
+    },
+    {
+      "_order": 3350,
+      "id": "source:840a1c0b58a608968a18d246",
+      "value": {
+        "url": "https://raw.githubusercontent.com/circlefin/evm-xreserve-contracts/master/src/xReserve.sol",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Public issuer documentation",
+        "excerpt": "This process requires authorization from the remote domain operator through observer signatures. xReserve's attestation infrastructure performs additional verification and generates a WithdrawAttestation.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for usdcx-movement."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -292,6 +334,16 @@
       "_order": 2161,
       "id": "surface:1f6da5a6a8d34f8e57d8edda",
       "value": "https://eth.blockscout.com/address/0x8888888199b2Df864bf678259607d6D5EBb4e3Ce"
+    },
+    {
+      "_order": 3939,
+      "id": "surface:4a1aeb6e5a7afe6ae1565ee2",
+      "value": "https://developers.circle.com/xreserve/tutorials/initiate-a-withdrawal-as-a-remote-blockchain"
+    },
+    {
+      "_order": 3940,
+      "id": "surface:e7085f440a8a0b4fb5ae5ed5",
+      "value": "https://raw.githubusercontent.com/circlefin/evm-xreserve-contracts/master/src/xReserve.sol"
     }
   ]
 }
