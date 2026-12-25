@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { encodeAbiParameters, parseAbiParameters } from "viem/utils";
+import { encodeAbiParameters, keccak256, parseAbiParameters } from "viem/utils";
 import { classifyBridgeAwareBurnRows } from "../mint-burn-bridge-classifier";
 import {
   MINT_BURN_CONFIGS,
@@ -292,5 +292,32 @@ describe("multi-chain helpers, Wormhole NTT and composite detection", () => {
     run(cRows, [ccip, ntt], [lg(tok, [BRIDGE_TOPICS.transfer, pad(pool), zero], amt, "0x1"), lg(pool, [BRIDGE_TOPICS.ccipBurned, pad(rcpt)], amt, "0x2"),
       { ...out[0]!, logIndex: "0x3" }, { ...out[1]!, logIndex: "0x4" }, { ...out[2]!, logIndex: "0x5" }, lg(tok, [BRIDGE_TOPICS.transfer, pad(pool), zero], `0x${word(2n)}`, "0x6"), lg(tok, [BRIDGE_TOPICS.transfer, pad(other), zero], `0x${word(3n)}`, "0x7")]);
     expect(cRows.map((r) => [r.flow_type, r.burn_type])).toEqual([["bridge_transfer", "bridge_burn"], ["bridge_transfer", "bridge_burn"], ["standard", "review_required"], ["standard", "effective_burn"]]);
+  });
+
+  it.each([
+    ["pull-then-burn", ["fund", "burn", "pkt", "oft"], [["bridge_transfer", "bridge_burn"]]],
+    ["no-funding", ["burn", "pkt", "oft"], [["standard", "review_required"]]],
+    ["no-packet", ["fund", "burn", "oft"], [["standard", "review_required"]]],
+    ["packet-before-burn", ["fund", "pkt", "burn", "oft"], [["standard", "review_required"]]],
+    ["extra-native-burn", ["fund", "burn", "pkt", "oft", "native"], [["bridge_transfer", "bridge_burn"], ["standard", "effective_burn"]]],
+  ] as const)("enforces fail-closed OFT pull-then-burn ordering (%s)", (_name, seq, expected) => {
+    const adapter = pool, ep: `0x${string}` = `0x${"7".repeat(40)}`, user = other, tx = "0xoft", amt = `0x${word(500n)}`;
+    const hdr = `${word(1n).slice(-16)}${(30101).toString(16).padStart(8, "0")}${pad(adapter).slice(2)}${(30110).toString(16).padStart(8, "0")}${pad(rcpt).slice(2)}`;
+    const guid = keccak256(`0x${hdr}`);
+    const pktData = encodeAbiParameters(parseAbiParameters("bytes,bytes,address"), [`0x01${hdr}${guid.slice(2)}`, "0x", ep]);
+    const oftDet: MintBurnLayerZeroOftBridgeDetectionConfig = { protocol: "layerzero-oft", tokenAddress: tok, endpointAddress: ep, endpointId: 30101, oappAddress: adapter, knownBridgeContractAddresses: [adapter] };
+    const mk = (k: typeof seq[number], i: number) => {
+      const idx = `0x${(i + 1).toString(16)}`;
+      if (k === "fund") return lg(tok, [BRIDGE_TOPICS.transfer, pad(user), pad(adapter)], amt, idx);
+      if (k === "burn") return lg(tok, [BRIDGE_TOPICS.transfer, pad(adapter), zero], amt, idx);
+      if (k === "native") return lg(tok, [BRIDGE_TOPICS.transfer, pad(user), zero], amt, idx);
+      if (k === "pkt") return lg(ep, [BRIDGE_TOPICS.packetSent], pktData, idx);
+      return lg(adapter, [BRIDGE_TOPICS.oftSent, guid, pad(user)], `0x${word(30110n)}${word(500n)}${word(500n)}`, idx);
+    };
+    const logs = seq.map(mk);
+    const rows = logs.filter((l) => l.topics[0] === BRIDGE_TOPICS.transfer && l.topics[2] === zero)
+      .map((l) => makeBridgeRow({ id: `ethereum-${tx}-${Number(l.logIndex)}`, tx_hash: tx, direction: "burn", counterparty: `0x${l.topics[1]!.slice(-40)}` }));
+    classifyBridgeAwareBurnRows(rows, oftDet, new Map([[tx, ctx(logs)]]));
+    expect(rows.map((r) => [r.flow_type, r.burn_type])).toEqual(expected);
   });
 });

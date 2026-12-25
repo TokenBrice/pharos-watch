@@ -382,6 +382,27 @@ function classifyLayerZeroOftTx(
     const send = isEvent(event, event.address, BRIDGE_TOPICS.oftSent, 3, 3);
     if (!send && !isEvent(event, event.address, BRIDGE_TOPICS.oftReceived, 3, 2)) continue;
     const data = words(event);
+    // OFT amounts are local-decimal integers; source debit can differ from remote credit (fees/dust).
+    let transfer: Log | undefined;
+    let funding: Log | undefined;
+    if (send) {
+      if (event.address !== tokenAddress) {
+        const adapterBurn = matchTransfer(logs, used, tokenAddress, event, addressWord(event.address), ZERO, data[1]);
+        if (adapterBurn) {
+          funding = matchTransfer(logs, used, tokenAddress, adapterBurn, event.topics[2], addressWord(event.address), data[1]);
+          if (!funding) continue;
+          transfer = adapterBurn;
+        }
+      }
+      if (!transfer) {
+        transfer = matchTransfer(logs, used, tokenAddress, event, event.topics[2], ZERO, data[1]);
+      }
+    } else {
+      const recipient = event.topics[2] === ZERO && detection.zeroRecipientAddress
+        ? addressWord(detection.zeroRecipientAddress) : event.topics[2];
+      transfer = matchTransfer(logs, used, tokenAddress, event, ZERO, recipient, data[1]);
+    }
+    if (!transfer) continue;
     const packet = logs.some((log) => {
       try {
         if (send && isEvent(log, endpoint, BRIDGE_TOPICS.packetSent, 1)) {
@@ -392,6 +413,7 @@ function classifyLayerZeroOftTx(
             && payload.slice(92, 100) === BigInt(data[0]).toString(16).padStart(8, "0")
             && `0x${payload.slice(164, 228)}` === event.topics[1]
             && keccak256(`0x${payload.slice(4, 164)}`) === event.topics[1]
+            && Number(transfer.logIndex) < Number(log.logIndex)
             && Number(log.logIndex) < Number(event.logIndex);
         }
         if (!send && isEvent(log, endpoint, BRIDGE_TOPICS.packetDelivered, 1, 4)) {
@@ -404,13 +426,12 @@ function classifyLayerZeroOftTx(
       } catch { /* Malformed endpoint evidence is not a route proof. */ }
       return false;
     });
-    // OFT amounts are local-decimal integers; source debit can differ from remote credit (fees/dust).
-    const recipient = !send && event.topics[2] === ZERO && detection.zeroRecipientAddress
-      ? addressWord(detection.zeroRecipientAddress) : event.topics[2];
-    const transfer = matchTransfer(logs, used, tokenAddress, event, send ? event.topics[2] : ZERO, send ? ZERO : recipient, data[1]);
-    if (!transfer) continue;
-    if (packet) markTransfer(txRows, transfer, used);
-    else unprovenTransfers.add(transfer);
+    if (packet) {
+      if (funding) used.add(funding);
+      markTransfer(txRows, transfer, used);
+    } else {
+      unprovenTransfers.add(transfer);
+    }
   }
 }
 
