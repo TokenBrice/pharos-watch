@@ -69,9 +69,6 @@ export const legacy = {
   },
   "no-bare-details": {
     "src/app/api/api-disclosure.tsx": 1,
-    "src/components/cemetery/cemetery-causes.tsx": 1,
-    "src/components/cemetery/cemetery-chart-footer.tsx": 1,
-    "src/components/cemetery/plot-map-legend.tsx": 1,
     "src/components/disclosure-panel.tsx": 1,
     "src/components/stablecoin-detail/module-disclosure.tsx": 1,
     "src/components/status/lazy-details.tsx": 1
