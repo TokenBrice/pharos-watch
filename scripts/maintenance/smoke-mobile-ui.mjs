@@ -4,6 +4,7 @@ import { tsImport } from "tsx/esm/api";
 const { siteSessionCookie } = await tsImport("../lib/site-session.ts", import.meta.url);
 
 import { mkdir } from "node:fs/promises";
+import { getAllAppRoutes } from "../lib/app-route-catalog.mjs";
 import { isExpectedYieldDeepRouteUrl, isFatalRuntimeMessage } from "../lib/pages-asset-smoke.mjs";
 import { join } from "node:path";
 import {
@@ -29,6 +30,7 @@ const DEFAULT_TOUCH_HARD_FLOOR_PX = 24;
 const DEFAULT_DESKTOP_VIEWPORT = { label: "desktop-1280x900", width: 1280, height: 900 };
 export const DEFAULT_TABLET_VIEWPORT = { label: "tablet-768x1024", width: 768, height: 1024 };
 export const DEFAULT_MOBILE_UI_THEMES = ["light"];
+export const DEFAULT_MOBILE_AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21aa"];
 const ALLOWED_THEMES = new Set(["light", "dark"]);
 const DEFAULT_MOBILE_UI_WORKERS = 2;
 const MAX_MOBILE_UI_WORKERS = 6;
@@ -66,8 +68,11 @@ export const DEFAULT_MOBILE_UI_VIEWPORTS = [
 export function parseArgs(argv) {
   const skipDesktopDefault = (process.env.SMOKE_MOBILE_UI_SKIP_DESKTOP ?? "1") !== "0";
   const args = {
+    allRoutes: process.env.SMOKE_MOBILE_UI_ALL_ROUTES === "1",
+    axe: process.env.SMOKE_MOBILE_UI_AXE === "1",
     desktopViewport: process.env.SMOKE_MOBILE_UI_DESKTOP_VIEWPORT ?? "",
     failureScreenshotDir: process.env.SMOKE_MOBILE_UI_FAILURE_SCREENSHOT_DIR ?? "",
+    includeDark: process.env.SMOKE_MOBILE_UI_INCLUDE_DARK === "1",
     includeTablet: process.env.SMOKE_MOBILE_UI_INCLUDE_TABLET === "1",
     routes: process.env.SMOKE_MOBILE_UI_ROUTES ?? "",
     skipDesktop: skipDesktopDefault,
@@ -84,8 +89,11 @@ export function parseArgs(argv) {
   parseCliOptions(argv, {
     "--url": smokeValue((value) => { args.url = value; }),
     "--routes": smokeValue((value) => { args.routes = value; }),
+    "--all-routes": () => { args.allRoutes = true; },
+    "--axe": () => { args.axe = true; },
     "--viewports": smokeValue((value) => { args.viewports = value; }),
     "--themes": smokeValue((value) => { args.themes = value; }),
+    "--include-dark": () => { args.includeDark = true; },
     "--include-tablet": () => { args.includeTablet = true; },
     "--desktop-viewport": smokeValue((value) => { args.desktopViewport = value; }),
     "--timeout-ms": smokeValue((value) => { args.timeoutMs = value; }),
@@ -101,8 +109,9 @@ export function parseArgs(argv) {
   return args;
 }
 
-export function parseRouteList(input, fallback = DEFAULT_MOBILE_UI_ROUTES) {
-  return normalizeRouteList(input, fallback);
+export function parseRouteList(input, fallback = DEFAULT_MOBILE_UI_ROUTES, { allRoutes = false } = {}) {
+  const effectiveFallback = allRoutes ? getAllAppRoutes() : fallback;
+  return normalizeRouteList(input, effectiveFallback);
 }
 
 function parseViewportToken(token) {
@@ -213,6 +222,38 @@ export function getTableScanOutcome(tableScan) {
   return {
     failCount: tableScan?.issues?.length ?? 0,
     issues: tableScan?.issues ?? [],
+  };
+}
+
+export function getAxeScanOutcome(axeScan) {
+  const violations = axeScan?.violations ?? [];
+  const nodeCount = violations.reduce((sum, entry) => sum + (entry.nodeCount ?? entry.nodes?.length ?? 0), 0);
+  return {
+    failCount: violations.length,
+    nodeCount,
+    violations,
+  };
+}
+
+let cachedAxeBuilderPromise = null;
+async function loadAxeBuilder() {
+  if (!cachedAxeBuilderPromise) {
+    cachedAxeBuilderPromise = import("@axe-core/playwright").then((mod) => mod.default ?? mod.AxeBuilder);
+  }
+  return cachedAxeBuilderPromise;
+}
+
+async function runRouteAxeScan(page) {
+  const AxeBuilder = await loadAxeBuilder();
+  const axe = await new AxeBuilder({ page }).withTags(DEFAULT_MOBILE_AXE_TAGS).analyze();
+  const violations = axe.violations.map((violation) => ({
+    id: violation.id,
+    impact: violation.impact ?? "unknown",
+    nodeCount: violation.nodes.length,
+  }));
+  return {
+    passesCount: axe.passes.length,
+    violations,
   };
 }
 
@@ -606,7 +647,7 @@ const ROUTE_CAPTURE_FN = Function(`return (${buildRouteCaptureScript()});`)();
 // table-scan logic (skeleton transition, header overlap, sr-only exclusion).
 export { ROUTE_CAPTURE_FN };
 
-export async function captureRoute(page, { route, scanTableGeometry, scanTouchTargets, timeoutMs, url, viewport, waitMs }) {
+export async function captureRoute(page, { axe = false, route, scanTableGeometry, scanTouchTargets, timeoutMs, url, viewport, waitMs }) {
   const routeUrl = joinUrl(url, route);
   const response = await page.goto(routeUrl, { timeout: timeoutMs, waitUntil: "domcontentloaded" });
   await waitForSettledPage(page, waitMs);
@@ -617,8 +658,10 @@ export async function captureRoute(page, { route, scanTableGeometry, scanTouchTa
     touchHardFloorPx: DEFAULT_TOUCH_HARD_FLOOR_PX,
     touchTargetPx: DEFAULT_TOUCH_TARGET_PX,
   });
+  const axeScan = axe ? await runRouteAxeScan(page) : null;
   return {
     ...summary,
+    axeScan,
     route,
     routeUrl,
     finalUrl: page.url(),
@@ -747,6 +790,17 @@ export function assertRouteSummary(summary, { consoleMessages = [], strictTouchT
       );
     }
   }
+  if (summary.axeScan) {
+    const axeOutcome = getAxeScanOutcome(summary.axeScan);
+    if (axeOutcome.failCount > 0) {
+      failures.push(
+        `axe WCAG 2.1 AA violations=${axeOutcome.failCount} (${axeOutcome.violations
+          .slice(0, 4)
+          .map((entry) => `${entry.id} [${entry.impact}] x${entry.nodeCount ?? entry.nodes?.length ?? 1}`)
+          .join("; ")})`,
+      );
+    }
+  }
   return failures;
 }
 
@@ -845,7 +899,7 @@ async function createThemedContext(browser, url, sessionCookie, theme) {
 export async function run(argv = process.argv.slice(2)) {
   const rawArgs = parseArgs(argv);
   const url = ensureHttpUrl(rawArgs.url, "Missing URL. Pass --url http://localhost:3000 or set SMOKE_MOBILE_UI_URL.");
-  const routes = parseRouteList(rawArgs.routes);
+  const routes = parseRouteList(rawArgs.routes, DEFAULT_MOBILE_UI_ROUTES, { allRoutes: rawArgs.allRoutes });
   const parsedViewports = parseViewportList(rawArgs.viewports);
   const hasTabletViewport = parsedViewports.some(
     (vp) => vp.width === DEFAULT_TABLET_VIEWPORT.width && vp.height === DEFAULT_TABLET_VIEWPORT.height,
@@ -853,7 +907,10 @@ export async function run(argv = process.argv.slice(2)) {
   const viewports = rawArgs.includeTablet && !hasTabletViewport
     ? [...parsedViewports, DEFAULT_TABLET_VIEWPORT]
     : parsedViewports;
-  const themes = parseThemeList(rawArgs.themes);
+  const parsedThemes = parseThemeList(rawArgs.themes);
+  const themes = rawArgs.includeDark && !parsedThemes.includes("dark")
+    ? [...parsedThemes, "dark"]
+    : parsedThemes;
   const mobilePlans = toCheckPlans(routes, viewports, themes);
   const mobileWorkerCount = getMobileWorkerCount(mobilePlans.length, rawArgs.workers);
   const desktopViewport = parseDesktopViewport(rawArgs.desktopViewport);
@@ -861,9 +918,12 @@ export async function run(argv = process.argv.slice(2)) {
   const waitMs = parsePositiveInt(rawArgs.waitMs, DEFAULT_WAIT_MS);
 
   console.log(`[mobile-ui-smoke] URL ${url}`);
-  console.log(`[mobile-ui-smoke] Routes ${routes.join(", ")}`);
+  console.log(`[mobile-ui-smoke] Routes (${routes.length}${rawArgs.allRoutes ? ", all-routes" : ""}) ${routes.join(", ")}`);
   console.log(`[mobile-ui-smoke] Mobile viewports ${viewports.map(formatViewport).join(", ")}`);
   console.log(`[mobile-ui-smoke] Themes ${themes.join(", ")}`);
+  if (rawArgs.axe) {
+    console.log(`[mobile-ui-smoke] Axe WCAG 2.1 AA gate enabled (${DEFAULT_MOBILE_AXE_TAGS.join(", ")})`);
+  }
   if (!rawArgs.skipDesktop) {
     console.log(`[mobile-ui-smoke] Desktop spot viewport ${formatViewport(desktopViewport)}`);
   }
@@ -894,7 +954,8 @@ export async function run(argv = process.argv.slice(2)) {
       return;
     }
     const touch = mode === "mobile" ? ` touchChecked=${summary.touchScan.checked}` : "";
-    console.log(`[mobile-ui-smoke] OK ${mode} ${prefix} overflow=${summary.overflowDelta}px tablesChecked=${summary.tableScan.checked}${touch}`);
+    const axe = summary.axeScan ? ` axeViolations=${summary.axeScan.violations.length}` : "";
+    console.log(`[mobile-ui-smoke] OK ${mode} ${prefix} overflow=${summary.overflowDelta}px tablesChecked=${summary.tableScan.checked}${touch}${axe}`);
     printConsoleWarnings(prefix, result.consoleMessages);
     if (mode === "mobile" && !rawArgs.skipTouch && !rawArgs.strictTouchTargets) printTouchWarnings(prefix, summary.touchScan);
   }
@@ -911,6 +972,7 @@ export async function run(argv = process.argv.slice(2)) {
             pagesByTheme.set(theme, page);
           }
           const result = await runRouteCheck(page, {
+            axe: rawArgs.axe,
             failureScreenshotDir: rawArgs.failureScreenshotDir,
             route,
             scanTableGeometry: true,
@@ -939,6 +1001,7 @@ export async function run(argv = process.argv.slice(2)) {
         try {
           for (const route of routes) {
             const result = await runRouteCheck(desktopPage, {
+              axe: rawArgs.axe,
               failureScreenshotDir: rawArgs.failureScreenshotDir,
               route,
               scanTableGeometry: true,

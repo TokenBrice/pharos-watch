@@ -160,6 +160,7 @@ export const CLI_ARGV_POLICY = Object.freeze({
     strict("scripts/maintenance/publish-social-previews.ts"),
     strict("scripts/maintenance/pulse-report/build-pulse-pdf.mjs"),
     strict("scripts/maintenance/pulse-report/fetch-pulse-data.mjs"),
+    strict("scripts/maintenance/qa-a11y.ts"),
     strict("scripts/maintenance/qa-visual.ts"),
     strict("scripts/maintenance/qualify-worker-memory.mjs"),
     strict("scripts/maintenance/reconcile-dependency-graph.ts"),

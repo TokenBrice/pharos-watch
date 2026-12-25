@@ -22,7 +22,7 @@ const groups = [
   ["local-write", "none", "dry-run", "curation-audits", "changelog:collect scaffold:pre-launch-stub"],
   ["local-write", "none", "dry-run", "operator-cli-contract", "tests:retire doc-ownership:edit"],
   ["local-write", "remote", "dry-run", "curation-audits", "refresh:assurance-reports"],
-  ["local-write", "local", "execute", "smoke-and-operations", "dev:next qa:visual"],
+  ["local-write", "local", "execute", "smoke-and-operations", "dev:next qa:a11y qa:visual"],
   ["local-write", "remote", "execute", "smoke-and-operations", "dev preview:agent"],
   ["read-only", "remote", "execute", "smoke-and-operations", "dev:proxy start serve:static-export"],
   ["local-write", "local", "check", "smoke-and-operations", `
@@ -119,7 +119,7 @@ const supports = [
   ["check:generated-artifacts generated:write bootstrap:generated bootstrap:generated:all bootstrap:generated:history bootstrap:generated:worker generated:compile-input generated:post-refresh prebuild generate:safety-score-v9-evaluation-build", "--json --dry-run --only --phase --build-lifecycle --continue-on-error"],
   ["check:generated-artifacts generated:write", "--changed --staged --base --fix"],
   ["check:generated-artifacts", "--integrity-only"],
-  ["postbuild preview:agent qa:visual ci:upsert-red-issue", "--dry-run --json"],
+  ["postbuild preview:agent qa:a11y qa:visual ci:upsert-red-issue", "--dry-run --json"],
   ["publish:dataset-editions publish:social-previews register:telegram", "--dry-run --execute"],
   ["register:telegram", "--check"],
   ["migrate:stablecoin-sidecar", "--dry-run"],
