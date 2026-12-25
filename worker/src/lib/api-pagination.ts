@@ -98,6 +98,8 @@ interface PaginatedEventResponseConfig<TRow, TEvent, TExtra extends Record<strin
     /** One job, or every lane that can produce the served rows. */
     producerJob: string | readonly string[];
     maxAgeSec: number;
+    /** Optional custom freshness clock resolver overriding cron_runs lookup. */
+    resolveClock?: () => Promise<CronTimestampLookupResult>;
   };
   cacheControl: string;
   /**
@@ -419,7 +421,9 @@ export async function buildPaginatedEventResponse<
     cursorValues: pagination.cursorValues,
   });
 
-  const freshness = await getLatestSuccessfulCronTimestampResult(db, config.freshness.producerJob);
+  const freshness = config.freshness.resolveClock
+    ? await config.freshness.resolveClock()
+    : await getLatestSuccessfulCronTimestampResult(db, config.freshness.producerJob);
   const extraBody = config.buildExtraBody ? await config.buildExtraBody(events, total, freshness) : {};
 
   return jsonFreshResponse(

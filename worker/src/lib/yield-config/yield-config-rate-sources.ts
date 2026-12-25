@@ -275,12 +275,12 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
     inputAmount:
       "0x0000000000000000000000000000000000000000000000000000000000000000",
   },
-  // Reviewed 2026-12-25 (DEC-20261225-1 D21): ysyBOLD stakes yBOLD (flat 1.0 PPS);
+  // Reviewed 2026-12-25 (DEC-20261225-4 D21): ysyBOLD stakes yBOLD (flat 1.0 PPS);
   // Ethereum block 26706530 verified convertToAssets(1e18) = 1.13703234 (0 bps exit fee).
   erc4626Rate("ybold-yearn", "ethereum", "0x23346b04a7f55b8760e5860aa5a77383d63491cd", 18, 18, 18, {
     assetCoinId: "ybold-yearn", expectedAssetAddress: "0x9f4330700a36b29952869fac9b33f45eedd8a3d8",
   }),
-  // Reviewed 2026-12-25 (DEC-20261225-1 D23): sUSDai executable redemptionSharePrice()
+  // Reviewed 2026-12-25 (DEC-20261225-4 D23): sUSDai executable redemptionSharePrice()
   // (0xecab31a0) on Arbitrum returns conservative redemption NAV (exact and padded calls
   // matched on Arbitrum mainnet); separate from optimistic convertToAssets deposit price
   // and starts a fresh `onchain:susdai-usd-ai` series without splicing DL history.
@@ -352,7 +352,7 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
     code: "accrual-ended",
     since: "2026-12-25",
     nextReviewAt: "2027-01-25",
-    note: "Quarantined under DEC-20261225-1: Base on-chain rebases have been frozen since 2026-10-05 and cgUSD trades below peg, so modeled Treasury yield is withheld until verified rebases resume.",
+    note: "Quarantined under DEC-20261225-4: Base on-chain rebases have been frozen since 2026-10-05 and cgUSD trades below peg, so modeled Treasury yield is withheld until verified rebases resume.",
   },
   "gldy-streamex": {
     code: "issuer-distributed-yield",
@@ -370,7 +370,7 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
     since: "2026-11-18",
     nextReviewAt: "2027-01-25",
     evidenceUrl: "https://docs.hyperbeat.org/resources/retired-products",
-    note: "Hyperbeat wound down hbUSDT: deposits closed on 2026-11-18 and the share rate has been flat since 2026-11-11, so price-derived yield is excluded under DEC-20261225-1.",
+    note: "Hyperbeat wound down hbUSDT: deposits closed on 2026-11-18 and the share rate has been flat since 2026-11-11, so price-derived yield is excluded under DEC-20261225-4.",
   },
   "pusd-polaris": {
     code: "no-public-yield-source",

@@ -786,7 +786,7 @@ export function reviewedDependencyMeta(): V9ExtensionRegistryMeta {
   });
 }
 
-export async function runV9ChunkedCandidateInMemory(fixedInput: Readonly<SafetyScoreV9CompilerInput>, maxChunkAssets = 1) {
+export async function runV9ChunkedCandidateInMemory(fixedInput: Readonly<SafetyScoreV9CompilerInput>, maxChunkAssets = 1, weakExitState: V9EvalChunkSummaryPayload["weakExitState"] = []) {
   const plan = planV9ChunkedEvaluation({
     fixedInput, extensionOptions: {}, evaluationFailures: new Map(), policy: V9_CANDIDATE_POLICY_V1, maxChunkAssets,
   });
@@ -818,6 +818,7 @@ export async function runV9ChunkedCandidateInMemory(fixedInput: Readonly<SafetyS
     chunkSummaries.push(outcome.chunkSummary);
     cardShards.push(outcome.cardShard);
   }
+  chunkSummaries[0]!.weakExitState.push(...weakExitState);
   const assembled = await assembleV9ChunkedCandidate({
     envelope: V9_CANDIDATE_POLICY_V1, policyVersion: v9PolicyVersion(V9_CANDIDATE_POLICY_V1), publishedAtSec: fixedInput.clockSec, ...identity,
     dependencyPlan: plan.dependencyPlan, compilerFactSchemaDigest: plan.compilerFactSchemaDigest,

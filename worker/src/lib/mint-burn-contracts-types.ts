@@ -71,6 +71,8 @@ export interface MintBurnLayerZeroOftBridgeDetectionConfig {
   oappAddress: string;
   endpointId: number;
   zeroRecipientAddress?: string;
+  /** Reviewed outbound debit model: direct `from -> 0x0` burn (default) or `from -> emitter` then `emitter -> 0x0`. */
+  debitMode?: "direct" | "pull-then-burn";
 }
 
 export interface MintBurnCctpBridgeDetectionConfig {
@@ -85,10 +87,36 @@ export interface MintBurnCctpBridgeDetectionConfig {
   }>;
 }
 
+export interface MintBurnWormholeNttBridgeDetectionConfig {
+  protocol: "wormhole-ntt";
+  tokenAddress: string;
+  nttManagerAddress: string;
+  transceiverAddresses: string[];
+  knownBridgePoolAddresses: string[];
+}
+
 export type MintBurnBridgeDetectionConfig =
   | MintBurnCcipBridgeDetectionConfig
   | MintBurnLayerZeroOftBridgeDetectionConfig
-  | MintBurnCctpBridgeDetectionConfig;
+  | MintBurnCctpBridgeDetectionConfig
+  | MintBurnWormholeNttBridgeDetectionConfig;
+
+export type MintBurnBridgeDetection =
+  | MintBurnBridgeDetectionConfig
+  | readonly MintBurnBridgeDetectionConfig[];
+
+export function isMintBurnBridgeDetectionList(
+  detection: MintBurnBridgeDetection,
+): detection is readonly MintBurnBridgeDetectionConfig[] {
+  return Array.isArray(detection);
+}
+
+export function normalizeMintBurnBridgeDetections(
+  detection: MintBurnBridgeDetection | undefined,
+): readonly MintBurnBridgeDetectionConfig[] {
+  if (!detection) return [];
+  return isMintBurnBridgeDetectionList(detection) ? detection : [detection];
+}
 
 export interface MintBurnEventDef {
   signature: string;
@@ -133,7 +161,7 @@ export interface MintBurnContractConfig {
   events: MintBurnEventDef[];
   enabled?: boolean;
   tier?: MintBurnTier;
-  bridgeDetection?: MintBurnBridgeDetectionConfig;
+  bridgeDetection?: MintBurnBridgeDetection;
   originDollarRebaseVault?: string;
   adapterKind: MintBurnAdapterKind;
   startBlockSource: string;
@@ -151,7 +179,7 @@ export interface MintBurnContractConfigSpec {
   events: MintBurnEventDef[];
   enabled?: boolean;
   tier?: MintBurnTier;
-  bridgeDetection?: MintBurnBridgeDetectionConfig;
+  bridgeDetection?: MintBurnBridgeDetection;
   originDollarRebaseVault?: string;
   adapterKind?: MintBurnAdapterKind;
   startBlockSource?: string;

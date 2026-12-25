@@ -23,7 +23,7 @@ import { compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension, materia
 import { normalizeSafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
 import { buildSafetyScoreV9RetainedRedemptionRoutes as retainedRedemptions, buildSafetyScoreV9RouteReviews as routeReviews } from "../safety-score-v9/extension-routes";
 import { V9_EVALUATION_TEST_TIMEOUT_MS, makeV9BoundedUnknownFeeRedemptionFixedInput as boundedUnknownFeeRedemptionFixedInput, makeV9FixedInput as exactFixedInput, makeV9Extension as extension, makeV9QueuedRedemptionFixedInput as queuedRedemption, v9RouteReview as routeReview, v9ExitRouteObservation, v9Status } from "../../test-helpers/v9-fixed-input";
-import { buildRoutes } from "../safety-score-v9/fact-set-exit";
+import { buildRoutes, resolveHeldExitCeiling } from "../safety-score-v9/fact-set-exit";
 import { captureRedemptionReserveQuarantine } from "../safety-score-v9/redemption-reserve-quarantine";
 import { buildSupply } from "../safety-score-v9/fact-set-peg-supply";
 import { buildSafetyScoreV9Candidate } from "../safety-score-v9/candidate";
@@ -1014,9 +1014,7 @@ describe("rejected-source route factor exclusion", () => {
     const fixed = exactFixedInput(), reviewed = reviewedFor(fixed);
     reviewed.assets[0]!.retainedRoutes = [{ lane: "redemption", observation: obs, disposition: "rejected",
       rejection: { code: "captured-reader-rejected", reason: "The captured producer rejected this route.", rejectedAtSec: fixed.clockSec } }];
-    if (withReview) {
-      reviewed.assets[0]!.routeReviews.push({ ...redemptionOf(routeReviews(queue, "alpha")), routeId: obs.routeId });
-    }
+    if (withReview) reviewed.assets[0]!.routeReviews.push({ ...redemptionOf(routeReviews(queue, "alpha")), routeId: obs.routeId });
     const compiled = compileIsolated(fixed, reviewed);
     expect(compiled.quarantines).toEqual([]);
     const asset = compiled.factSet.assets[0]!, route = asset.exitRoutes.find((r) => r.routeId === obs.routeId)!;
@@ -1071,10 +1069,8 @@ describe("compiled Control causal minimum regressions", () => {
 });
 
 describe("direct exit fact builder", () => {
-
   it("reports absent exit observations as missing, not a known zero-exit market", () => {
-    const fixed = exactFixedInput({ includeDexObservations: false, includeDexCoverage: false });
-    const reviewed = reviewedFor(fixed);
+    const fixed = exactFixedInput({ includeDexObservations: false, includeDexCoverage: false }), reviewed = reviewedFor(fixed);
     reviewed.assets[0]!.routeReviews = [];
     const ctx = factBuilderContext(fixed, reviewed);
     const res = buildRoutes(ctx, buildSupply(ctx));
@@ -1101,9 +1097,8 @@ describe("direct exit fact builder", () => {
         unsupportedReasons: status === "populated" ? {} : { deploymentCensusUnavailable: 1 },
         ...covPatch,
       });
-      if (status === "populated" && !covPatch) {
-        d.dexDeploymentSupplyCoverageById.alpha = { ...VERIFIED_NO_POOLS, unknownChains: [] };
-      } else delete d.dexDeploymentSupplyCoverageById.alpha;
+      if (status === "populated" && !covPatch) d.dexDeploymentSupplyCoverageById.alpha = { ...VERIFIED_NO_POOLS, unknownChains: [] };
+      else delete d.dexDeploymentSupplyCoverageById.alpha;
       const fixed = rebuildFixed(d);
       const rev = structuredClone(extension({ clockSec, registryFingerprint: fixed.registryFingerprint }));
       rev.assets[0]!.routeReviews = [];
@@ -1112,8 +1107,7 @@ describe("direct exit fact builder", () => {
     const cardOf = (p: ReturnType<typeof buildSafetyScoreV9Candidate>) => p.candidate.cards.find((c) => c.id === "alpha")!;
     const factsOf = (p: ReturnType<typeof buildSafetyScoreV9Candidate>) => p.compiledFacts.assets.find((a) => a.assetId === "alpha")!;
 
-    const base = run(t0, "populated");
-    const baseCard = cardOf(base);
+    const base = run(t0, "populated"), baseCard = cardOf(base);
     expect(baseCard.pillars.exit.score).toBe(0);
     expect(baseCard.pillars.exit.reasons).toContainEqual(expect.objectContaining({ code: "no-viable-exit-path", cause: "D" }));
     const emptyScore = baseCard.score!;
@@ -1123,9 +1117,7 @@ describe("direct exit fact builder", () => {
     });
     const t1 = t0 + 3_600;
     expect(cardOf(run(t1, "unknown")).score!).toBeGreaterThan(emptyScore);
-    const capped = run(t1, "unknown", accepted);
-    const cappedFacts = factsOf(capped);
-    const cappedCard = cardOf(capped);
+    const capped = run(t1, "unknown", accepted), cappedFacts = factsOf(capped), cappedCard = cardOf(capped);
     expect(cappedFacts.priorVerifiedEmptyExitCeiling).toEqual({ scoreCeiling: 0, verifiedAtSec: t0, sourceGenerationId: base.candidate.sourceGenerations.dex, maxAgeSec: 172_800 });
     expect(cappedFacts.exitStatus.observationState).toBe("missing");
     expect(cappedFacts.gaps).toContainEqual(expect.objectContaining({
@@ -1134,7 +1126,7 @@ describe("direct exit fact builder", () => {
     expect(cappedCard.score).toBe(emptyScore);
     expect(cappedCard.pillars.exit.reasons.some((r) => r.code === "no-viable-exit-path")).toBe(false);
     expect(cappedCard.scoreTrace.aggregation?.pricedUnknownPillars).toContainEqual(expect.objectContaining({ pillar: "exit", score: 0 }));
-    const lowAccepted = { ...accepted, verifiedEmptyExitByAssetId: { alpha: { ...accepted.verifiedEmptyExitByAssetId!.alpha, score: 25 } } };
+    const lowAccepted = { ...accepted, verifiedEmptyExitByAssetId: { alpha: { ...accepted.verifiedEmptyExitByAssetId!.alpha, scoreCeiling: 25 } } };
     const lowCapped = run(t1, "unknown", lowAccepted);
     expect(cardOf(lowCapped).scoreTrace.aggregation?.pricedUnknownPillars).toContainEqual(expect.objectContaining({ pillar: "exit", score: 25 }));
     // Unmeasured branches with retained target-unresolved pools or unsupported surfaces also enforce the prior ceiling.
@@ -1154,6 +1146,25 @@ describe("direct exit fact builder", () => {
     });
     expect(recovered.compiledFacts.assets[0]!.priorVerifiedEmptyExitCeiling).toBeUndefined();
     expect(buildSafetyScoreV9AcceptedPublicationBaseline(recovered.candidate, {}, { priorVerifiedEmptyExitByAssetId: accepted.verifiedEmptyExitByAssetId }).verifiedEmptyExitByAssetId).toBeUndefined();
+  });
+
+  it("holds a weak Exit, with its own date, while a payout price or the chain rows are missing (v10.73)", () => {
+    const fixed = exactFixedInput(), now = fixed.clockSec, verifiedAtSec = now - 90 * 86_400, weak = { scoreCeiling: 27, payoutKeys: ["usdc-circle"] };
+    const grace = factBuilderContext().extension.routeFreshness.redemptionMaxAgeSec;
+    const held = (witness: object, priced = false, chains = fixed.chainCirculatingById) => {
+      const ctx = factBuilderContext(rebuildFixed({ ...fixed, chainCirculatingById: chains, exitOutputPriceById: priced ? { "usdc-circle": { ...outputPrice(1, "coingecko", now), admission: "guarded-nav" as const } } : {} }));
+      return resolveHeldExitCeiling({ ...ctx, verifiedEmptyExitByAssetId: { alpha: { verifiedAtSec, dexGenerationId: "dex:then", publicationGenerationId: "then", ...witness } } }).priorVerifiedEmptyExitCeiling;
+    };
+    expect(held(weak)).toEqual({ scoreCeiling: 27, verifiedAtSec, sourceGenerationId: "dex:then", inputMissingAtSec: now });
+    expect(held(weak, true)).toBeUndefined();
+    // A price that is back leaves the producers two runs to measure again.
+    expect(held({ ...weak, inputMissingAtSec: now - grace }, true)).toMatchObject({ inputMissingAtSec: now - grace });
+    expect(held({ ...weak, inputMissingAtSec: now - grace - 1 }, true)).toBeUndefined();
+    expect(held({}, true, { alpha: {} })).toMatchObject({ scoreCeiling: 0, verifiedAtSec });
+    // With payout coins too, unless the supply only ever was a total.
+    expect(held({ ...weak, chainRows: true }, true, { alpha: {} })).toMatchObject({ scoreCeiling: 27, inputMissingAtSec: now });
+    expect(held(weak, true, { alpha: {} })).toBeUndefined();
+    expect(held({}, true)).toBeUndefined();
   });
 
   it("marks physical-commodity-delivery USD capacity not-applicable without affecting non-physical routes", () => {

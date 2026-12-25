@@ -711,7 +711,7 @@ export const BACKFILL_REPLAY_SUPPRESSIONS: readonly BackfillReplaySuppression[] 
     ],
     reviewedAt: "2026-10-31",
   },
-  // 2026-12-25 Operator-approved (DEC-20261225-1, D9) multi-reviewer Path-A
+  // 2026-12-25 Operator-approved (DEC-20261225-4, D9) multi-reviewer Path-A
   // artifact suppressions (44 Opus+Neon dual-verified + 2 Astra tie-break
   // confirmed = 46 events across 16 non-overlapping ±2h windows).
   {

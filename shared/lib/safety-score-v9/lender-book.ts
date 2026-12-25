@@ -48,7 +48,7 @@ export function evaluateV1019LenderBook(
   return evaluateLenderBookCore(fact, parentBacking, policy);
 }
 
-/** DEC-20261225-1 D18 3b: evaluate an age-expired (>8h) complete lender book as a ceiling only. */
+/** DEC-20261225-4 D18 3b: evaluate an age-expired (>8h) complete lender book as a ceiling only. */
 export function evaluateV1019LenderBookCeiling(
   fact: V1019LenderBookFact,
   parentBacking: number,

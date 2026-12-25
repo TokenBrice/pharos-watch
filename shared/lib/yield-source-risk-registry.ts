@@ -186,7 +186,7 @@ export const YIELD_RISK_CONFIG = {
   "flying-tulip-ftusd": review([3, 4, 4, 4, 4], "partial", "2026-12-07"),
   "midas-rwa": review([2, 4, 4, 3, 3], "partial", "2026-12-07"),
   onre: review([2, 4, 4, 4, 3], "partial", "2026-12-07"),
-  // ── DEC-20261225-1 D22: adjudicated, allowlisted and variant venues (reviewed 2026-12-25) ──
+  // ── DEC-20261225-4 D22: adjudicated, allowlisted and variant venues (reviewed 2026-12-25) ──
   brix: review([3, 5, 4, 4, 3], "verified", "2026-12-25"),
   makina: review([4, 4, 5, 4, 5], "verified", "2026-12-25"),
   "aster-usdf": review([2, 4, 4, 4, 3], "partial", "2026-12-25"),
@@ -324,7 +324,7 @@ export const YIELD_VARIANT_CHILD_VENUE_PROTOCOLS: Readonly<Record<string, string
   "fxsave-f-x-protocol": "fx-protocol",
   "siusd-infinifi": "infinifi",
   "fliteusd-fluid": "fluid-lite",
-  // DEC-20261225-1 D22: variant protocols + primary variant children.
+  // DEC-20261225-4 D22: variant protocols + primary variant children.
   "susd1plus-lorenzo": "lorenzo-protocol",
   "susdd-tron-dao-reserve": "usdd-tron-dao-reserve",
   "susdx-axis": "axis-protocol",

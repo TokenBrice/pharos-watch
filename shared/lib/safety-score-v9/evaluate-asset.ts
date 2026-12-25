@@ -1973,6 +1973,8 @@ function pegInput(
     applicable,
     score: applicable ? asset.peg.pegScore : null,
     activeDepegBps: applicable && asset.peg.activeDepeg === true ? asset.peg.activeDepegBps : null,
+    ...(applicable && asset.peg.depegPenaltyKeptSinceSec !== undefined
+      ? { depegPenaltyKeptSinceSec: asset.peg.depegPenaltyKeptSinceSec } : {}),
     reasons: canonicalReasons(reasons),
   };
 }
@@ -2199,7 +2201,7 @@ function evaluateBackingFacts(
       : { cdpLiquidationCapacitySelection: liquidationCapacitySelection }),
     ...(inheritedStablecoinBacking === undefined ? {} : { inheritedStablecoinBacking }),
     ...(asset.lenderBook === undefined ? {} : { lenderBook: asset.lenderBook }),
-    // v10.48 / DEC-20261225-1 D18 3b: age-expired reviewed compositions and
+    // v10.48 / DEC-20261225-4 D18 3b: age-expired reviewed compositions and
     // expired (>8h) lender books act as downward-only reserve ceilings.
     ...(admittedScoreCeiling === undefined ? {} : { admittedScoreCeiling }),
     trackRecordMonths: conservativeTrackRecordMonths(asset.implementation.launchedAtSec, identity.asOfSec),

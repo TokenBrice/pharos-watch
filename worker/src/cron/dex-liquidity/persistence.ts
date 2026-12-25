@@ -257,7 +257,7 @@ interface DexRouteClosureValuation {
   rejectedAssetIds: ReadonlySet<string>;
   poolReasons?: ReadonlyMap<string, string>;
   omittedRouteIds?: ReadonlySet<string>;
-  /** DEC-20261225-1 D18 (I2): run-level upstream read failures/degradations permitting the 1h route-set hold. */
+  /** DEC-20261225-4 D18 (I2): run-level upstream read failures/degradations permitting the 1h route-set hold. */
   upstreamReadFailures?: readonly string[];
 }
 
@@ -603,7 +603,7 @@ export function selectStillFreshDexRouteSetHold(
   }
 
   const carriedBestCapacityUsd = Math.max(0, ...carriedNonFiat.map(stressCapacityUsd));
-  // DEC-20261225-1 D18 (I5): enforce the 1-hour hold clock across every carried route, not only the best-capacity route.
+  // DEC-20261225-4 D18 (I5): enforce the 1-hour hold clock across every carried route, not only the best-capacity route.
   if (carriedNonFiat.some((observation) => observation.observedAt > nowSec)) {
     onDecision?.("prior-future");
     return null;
@@ -619,7 +619,7 @@ export function selectStillFreshDexRouteSetHold(
     onDecision?.(carriedBestCapacityUsd < DEX_ROUTE_SET_HOLD_MIN_PRIOR_CAPACITY_USD ? "capacity-below-floor" : "not-collapsed");
     return null;
   }
-  // DEC-20261225-1 D18 (I2): require explicit upstream read-failure evidence matching a missing/dropped
+  // DEC-20261225-4 D18 (I2): require explicit upstream read-failure evidence matching a missing/dropped
   // route's provider and chain (or pool reason) that explains the >=50% capacity collapse.
   const hasUpstreamReadFailure = carriedNonFiat.some((route) => {
     if (candidateIds.has(route.routeId) || route.scope.kind !== "chain-contract") return false;

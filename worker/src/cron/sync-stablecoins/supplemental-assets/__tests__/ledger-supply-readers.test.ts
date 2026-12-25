@@ -1,4 +1,3 @@
-import { REVIEWED_ONCHAIN_SUPPLY_PLANS } from "@shared/lib/onchain-supply-probe";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { encodeFunctionResult, pad, parseAbi, toHex } from "viem/utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -106,6 +105,4 @@ it("counts native xDAI as bridge mints less burns at one block, with no figure o
   };
   expect([await xdai(1_342n, 1_303n), await xdai(null, 1n), await xdai(9n, 1n, 1), await xdai(9n, 0n)]).toEqual([39n, null, null, null]);
   await expect(xdai(1n, 2n)).rejects.toThrow("exceeds");
-  // Off until the stored history is repaired (DEC-20261224-4).
-  expect(REVIEWED_ONCHAIN_SUPPLY_PLANS["xdai-gnosis"]).toBeUndefined();
 });

@@ -7,6 +7,7 @@ import {
 } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { detectDefiLlamaContractFillDefaultPrices } from "@shared/lib/pricing-source-policy";
 import { REVIEWED_ONCHAIN_SUPPLY_PLANS, getOnchainSupplyHoldReason, isOnchainSupplyPartitionExcluded, prefersReviewedNativeFiatSupply, selectCuratedAggregateOnchainSupplyProbeContracts, selectSupplementalOnchainSupplyProbeContract } from "@shared/lib/onchain-supply-probe";
+import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { ONCHAIN_PARTITION_DIVERGENCE_DETAIL_LIMIT, type OnchainPartitionSummary } from "@shared/types/status/cron";
@@ -25,7 +26,7 @@ import { resolveContractFillLineageGroup, validatePublishedAssetPrice } from "..
 import { buildPreviousTrustedPriceLookup } from "../pricing";
 import { validatePricingSourceFreshness } from "../../../lib/pricing-source-freshness";
 import { loadReserveNavSupplyPrice, reserveNavSupplyScopeReason } from "../../../lib/reserve-nav-price";
-import { loadReplayPriceCacheForTrustedContinuity, restoreCuratedAggregateChainPartition, restorePreferredNativeSupply, reviewedOnchainSupplyHoldFields } from "../shared";
+import { latestHbdQuote, loadReplayPriceCacheForTrustedContinuity, restoreCuratedAggregateChainPartition, restorePreferredNativeSupply, reviewedOnchainSupplyHoldFields } from "../shared";
 import { assetPriceObservationClock, validateAssetPricingSourceFreshness } from "../shared";
 import { fetchCuratedAggregateOnChainMcap, fetchOnChainMcap, fetchOnChainSupplyPartition, fetchPinnedNativeShares, prefersOnChainSupplyMcap, toPublicChainCirculating } from "./onchain-supply";
 import {
@@ -247,24 +248,31 @@ export async function fetchFiatCoinGeckoTokens(
           }).accepted))) priceResolution = contractQuote;
         }
         const isBuidl = meta.id === "buidl-blackrock";
-        const needsDatedQuote = isBuidl || meta.id === "msusd-metronome" || meta.id === "m-m0";
+        const needsDatedQuote = isBuidl || ["msusd-metronome", "ausd-agora", "mai-qidao", "m-m0"].includes(meta.id);
         priceResolution ??= datedQuote ?? resolveLowVolumeCoinGeckoPrice(cgData, meta.geckoId) ?? (needsDatedQuote ? null : quote);
         const pegReferencePrice = toPositiveFiniteNumber(fxFallbackRates?.[pKey]);
         if (nativeWorkflow === "hive-debt") {
           if (!hiveSupply) return null;
           const hbdPriceResolution = priceResolution && isReasonablePrice(priceResolution.price, pKey, fxFallbackRates)
             ? priceResolution : null;
-          // HBD savings pay interest in HBD units; the token is not an accumulating NAV share.
-          const valuationPrice = hbdPriceResolution?.price ?? pegReferencePrice ?? 1.0;
-          const mcap = hiveSupply.supply * valuationPrice;
-          if (!Number.isFinite(mcap) || mcap < 0) return null;
+          // HBD savings pay interest in HBD units; the token is not an accumulating NAV share. The Hive market is read later
+          // in the run and half the reads find no recent trade, so the last price we published values the units for up to a
+          // day. Never par, HBD trades well below it (DEC-20261225-2): without such a price restoreMissingTrackedAssets()
+          // carries the last supply figure, or the row stays without one so that its price can return.
+          const previous = previousAssetsById?.get(meta.id);
+          const quote = latestHbdQuote(previous, nowSec);
+          if (!quote && previous && getCirculatingRawOrNull(previous) != null) return null;
+          const valuationPrice = quote?.price ?? null;
+          const mcap = valuationPrice == null ? null : hiveSupply.supply * valuationPrice;
+          if (mcap != null && (!Number.isFinite(mcap) || mcap < 0)) return null;
           return buildSupplementalAsset({
-            meta, priceResolution: hbdPriceResolution, nowSec, mcap, supplySource: "onchain-circulating-supply",
+            meta, priceResolution: hbdPriceResolution, nowSec, mcap,
+            supplySource: mcap == null ? "onchain-supply-withheld" : "onchain-circulating-supply",
             supplyObservedAt: hiveSupply.observedAt,
             chainLabels: ["Hive"],
             circulatingNative: hiveSupply.supply,
             valuationPriceUsd: valuationPrice,
-            valuationObservedAtSec: hbdPriceResolution?.observedAt,
+            valuationObservedAtSec: quote?.observedAt,
           });
         }
         // USD is the base currency; fxFallbackRates omits peggedUSD. Default to 1.0 for
@@ -279,8 +287,8 @@ export async function fetchFiatCoinGeckoTokens(
         const priceQuote = { priceResolution, priceConfidence };
         // A quote that publication would reject never values native stock. Without the price cache that is unknown, since
         // pricing reads it again and may then refuse, so nothing is valued, not even at par. Solayer sUSD uses its payout.
-        // BUIDL, msUSD and M need a dated quote: without one the last chain-read supply stands. M has none of its
-        // own, so mUSD's quote values its supply through the 1:1 route that also prices M.
+        // BUIDL, msUSD, AUSD, MAI and M need a dated quote: without one the last chain-read supply stands. M has none of
+        // its own, so mUSD's quote values its supply through the 1:1 route that also prices M.
         const mQuote = meta.id === "m-m0" && !priceResolution
           ? await resolveVaultNavSupplyPrice(meta.id, previousAssetsById ?? new Map(), db, signal, chainRpcs, previousAssetsById) : null;
         if ((needsDatedQuote && !mQuote) || ((priceResolution || replaySnapshot === null) && prefersReviewedNativeFiatSupply(meta) && meta.id !== "susd-solayer")) {

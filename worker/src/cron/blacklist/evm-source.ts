@@ -25,7 +25,14 @@ import {
   type EtherscanLogEntry,
   type RateLimitedFetch,
 } from "../../lib/evm-logs";
-import { BLACKLIST_INDEX_REREAD_SEC, buildBlacklistRow, type BlacklistRow, type BlacklistScanCoverageOutcome } from "../../lib/blacklist/shared";
+import {
+  BLACKLIST_INDEX_REREAD_SEC,
+  buildBlacklistRow,
+  shouldPreferRpcLogScan,
+  type BlacklistRow,
+  type BlacklistScanCoverageOutcome,
+} from "../../lib/blacklist/shared";
+export { shouldPreferRpcLogScan };
 import {
   blacklistRuntimeBudgetReached,
   blacklistShouldStopBeforeNextConfig,
@@ -33,15 +40,17 @@ import {
   type BlacklistRunBudget,
 } from "../../lib/blacklist/run-budget";
 
-const RPC_LOG_SCAN_CHAIN_IDS = new Set(["base", "optimism", "avalanche", "bsc", "gnosis"]);
 const INDEXING_SAFETY_SEC = 15 * 60;
 /** Unreviewed chains keep the historical 2 s assumption for the safe-head margin. */
 const UNKNOWN_CHAIN_BLOCK_INTERVAL_SEC = 2;
 
+/** Safe per-call eth_getLogs block span for EVM chains without an explicit override. */
+const DEFAULT_RPC_LOG_SCAN_WINDOW = { alchemy: 10_000, fallback: 10_000 } as const;
+
 /** Explorer scans are normally cursor-to-safe-head. Arbitrum is explicitly
  * bounded because its high block height makes an accidental genesis-to-head
  * query both slow and difficult to prove complete. */
-export const EXPLORER_LOG_SCAN_WINDOWS: Readonly<Record<string, number>> = {
+const EXPLORER_LOG_SCAN_WINDOWS: Readonly<Record<string, number>> = {
   arbitrum: 25_000_000,
 };
 /** Per-chain `eth_getLogs` windows. Gnosis is capped at 9_000 because dRPC's free
@@ -216,10 +225,6 @@ export interface FetchEvmEventsIncrementalResult {
   providerCalls: number;
   maxSplitDepth: number;
   failureSamples: string[];
-}
-
-export function shouldPreferRpcLogScan(chainId: string): boolean {
-  return RPC_LOG_SCAN_CHAIN_IDS.has(chainId);
 }
 
 function nominalBlocks(evmChainId: number, seconds: number): number {
@@ -399,9 +404,12 @@ async function resolveRpcLogTarget(
     const chainHead = await getAlchemyBlockNumber(target.url, runBudget.subrequestBudget, signal, runBudget.deadlineMs);
     if (chainHead != null) {
       const chainWindow = RPC_LOG_SCAN_WINDOWS[chainId];
+      const defaultWindow = shouldPreferRpcLogScan(chainId) ? DEFAULT_RPC_LOG_SCAN_WINDOW[target.windowClass] : Infinity;
       const scanWindowBlocks = target.endpoint.operator === "dwellir"
-        ? Math.min(chainWindow?.alchemy ?? Infinity, target.endpoint.maxLogBlockSpan ?? Infinity)
-        : chainWindow?.[target.windowClass] ?? Infinity;
+        ? Math.min(chainWindow?.alchemy ?? DEFAULT_RPC_LOG_SCAN_WINDOW.alchemy, target.endpoint.maxLogBlockSpan ?? Infinity)
+        : chainWindow != null
+          ? chainWindow[target.windowClass]
+          : Math.min(defaultWindow, target.endpoint.maxLogBlockSpan ?? Infinity);
       return {
         rpcUrl: target.url,
         endpoint: target.endpoint,

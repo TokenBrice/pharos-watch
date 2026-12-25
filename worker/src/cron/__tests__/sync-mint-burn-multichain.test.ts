@@ -80,7 +80,7 @@ import { recalcAffectedHours } from "../../lib/mint-burn-pipeline/persistence";
 import type * as DbModule from "../../lib/db";
 import type * as PersistenceModule from "../../lib/mint-burn-pipeline/persistence";
 import type * as MintBurnRpcModule from "../../lib/mint-burn-pipeline/rpc";
-import type { ChainRpcConfig } from "../../lib/chain-registry";
+import { buildChainRpcs, type ChainRpcConfig } from "../../lib/chain-registry";
 import { mintBurnScanFingerprint } from "../../lib/mint-burn-pipeline/scan-coverage";
 import { upsertMintBurnSyncState } from "../../lib/mint-burn-pipeline/sync-state";
 import * as coverageRepair from "../mint-burn/repair-coverage";
@@ -444,5 +444,31 @@ describe("syncMintBurn — multi-chain invariant", () => {
     });
     expect(readCursor(sqlite, key))
       .toEqual({ last_block: failedBlock - 1 });
+  });
+
+  it("isolates a disabled pending Dwellir-only route without blocking admitted Ethereum", async () => {
+    const { sqlite, db } = await openMintBurnDb();
+    const pendingGnosis = { ...MINT_BURN_CONFIGS[1]!, chain: { chainId: "gnosis", chainName: "Gnosis", evmChainId: 100, explorerUrl: "https://gnosisscan.io", type: "evm" as const }, contractAddress: `0x${"9".repeat(40)}`, stablecoinId: "usdc-circle", symbol: "USDC" };
+    MINT_BURN_CONFIGS.push(pendingGnosis);
+    const origBuild = vi.mocked(buildAlchemyUrl).getMockImplementation();
+    vi.mocked(buildAlchemyUrl).mockImplementation((chainId) => chainId === "gnosis" ? null : `https://${chainId}.g.alchemy.example/v2/`);
+    try {
+      const ts = Math.floor(Date.now() / 1000) - 60;
+      const ethKey = `ethereum-${USDT_CONTRACT}`, gnosisKey = `gnosis-${pendingGnosis.contractAddress}`;
+      seedCursor(sqlite, ethKey, 21_999_999);
+      seedCursor(sqlite, gnosisKey, 100);
+      vi.mocked(getMintBurnFinalizedHead).mockResolvedValue({ number: 22_000_000, timestamp: ts, hash: `0x${"a".repeat(64)}` });
+      vi.mocked(fetchAlchemyLogs).mockImplementation(async (_u, _a, _t, _f, to) => mintBurnScanResult(to));
+      vi.mocked(resolveBlockTimestamps).mockImplementation(async (_u, bs) => new Map(bs.map((b) => [b, ts])));
+      const chainRpcs = buildChainRpcs("alchemy-key", undefined, { dwellirApiKey: "dwellir-key", dwellirRoutingDisabledChains: new Set(["gnosis"]) });
+      const res = await syncMintBurn(db, "alchemy-key", { disabledConfigIds: ["usdai-usd-ai"], chainRpcs });
+      const meta = JSON.parse(res.metadata);
+      expect([res.status, readCursor(sqlite, ethKey), readCursor(sqlite, gnosisKey)]).toEqual(["ok", { last_block: 22_000_000 }, { last_block: 100 }]);
+      expect(meta.configSamples.find((s: { key: string }) => s.key === gnosisKey)).toMatchObject({ attempted: false, skippedReason: "no-admitted-rpc-endpoints", advancedTo: null });
+      await expect(syncMintBurn(db, null, { disabledConfigIds: ["usdai-usd-ai"] })).rejects.toThrow("No ALCHEMY_API_KEY configured");
+    } finally {
+      if (origBuild) vi.mocked(buildAlchemyUrl).mockImplementation(origBuild);
+      MINT_BURN_CONFIGS.pop();
+    }
   });
 });

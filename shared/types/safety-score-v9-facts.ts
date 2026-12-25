@@ -1498,6 +1498,8 @@ const V9PegFactV2Schema = z
     referenceKey: CanonicalTextSchema,
     methodologyVersion: CanonicalTextSchema,
     pegScore: z.number().finite().min(0).max(100).nullable(),
+    /** Last trusted price behind the depeg penalty that `pegScore` keeps without a newer one. */
+    depegPenaltyKeptSinceSec: UnixSecondsSchema.optional(),
     currentDeviationBps: z.number().finite().nonnegative().nullable(),
     activeDepeg: z.boolean().nullable(),
     activeDepegBps: z.number().finite().nonnegative().nullable(),
@@ -1704,7 +1706,7 @@ export const V1019LenderBookFactSchema = z.strictObject({
   latestAttemptFailure: LenderBookFailedAttemptSchema.optional(),
   observation: LenderBookObservationSchema.nullable(),
   collaterals: z.array(LenderCollateralResolutionSchema),
-  /** DEC-20261225-1 D18 3b: age-expired (>8h) complete book retained as ceiling-only. */
+  /** DEC-20261225-4 D18 3b: age-expired (>8h) complete book retained as ceiling-only. */
   ceilingOnly: z.literal(true).optional(),
 }).superRefine((fact, ctx) => {
   const keys = fact.collaterals.map((collateral) => collateral.marketKey);
@@ -1770,8 +1772,10 @@ const V9AssetFactsBaseFields = {
     scoreCeiling: z.number().finite().min(0).max(100),
     verifiedAtSec: UnixSecondsSchema,
     sourceGenerationId: CanonicalTextSchema,
-    maxAgeSec: z.number().int().positive(),
-    /** DEC-20261225-1 D18: once the ceiling budget expires, transition to unavailable instead of defaulting to 50. */
+    // v10.73: absent while the hold waits for a missing input instead of a time limit.
+    maxAgeSec: z.number().int().positive().optional(),
+    inputMissingAtSec: UnixSecondsSchema.optional(),
+    /** DEC-20261225-4 D18: once the ceiling budget expires, transition to unavailable instead of defaulting to 50. */
     expired: z.literal(true).optional(),
   }).strict().optional(),
   exitRoutes: canonicalArrayBy(V9ExitRouteFactV2Schema, (route) => route.routeKey),

@@ -67,7 +67,7 @@ export function compareCandidates(a: EvaluatedYieldSource, b: EvaluatedYieldSour
   if (confidenceDiff !== 0) return confidenceDiff;
 
   if (a.sourceRiskPenaltyProvided || b.sourceRiskPenaltyProvided) {
-    // Option 2 risk-aware arbitration (DEC-20261225-1 D21): discovered external
+    // Option 2 risk-aware arbitration (DEC-20261225-4 D21): discovered external
     // opportunities compare risk-adjusted yieldEfficiency (incorporating capped
     // opportunity safety) so parents surface safer blue-chip venues over low-grade
     // child vaults, while equal-safety candidates preserve exact rowUtility order.

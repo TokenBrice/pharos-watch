@@ -14,7 +14,7 @@ export const YIELD_POOL_RESTRICTED_REWARD_IDS: ReadonlySet<string> = new Set([
   // apy 7.00% = apyBase 3.85% + apyReward 3.16% (observed 2026-11-17).
   "32f586b4-5358-5aa2-88ee-c842139e7023",
   // roxUSDCy (Ethereum): exclude open Merkl rewards consistently across all
-  // Morpho rows so roxUSDCy publishes base-only (DEC-20261225-1 D23).
+  // Morpho rows so roxUSDCy publishes base-only (DEC-20261225-4 D23).
   "caa9ffc0-2983-4c18-9556-4e3ad4dfe6ac",
 ]);
 

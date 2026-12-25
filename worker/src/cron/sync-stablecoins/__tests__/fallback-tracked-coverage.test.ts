@@ -52,6 +52,7 @@ function previousMainRow(meta: (typeof ACTIVE_STABLECOINS)[number], restored = f
     circulating: { [pegType]: 10_000_000 }, circulatingPrevDay: { [pegType]: 9_000_000 },
     chainCirculating: { Ethereum: { current: 10_000_000 } }, chains: ["Ethereum"],
     supplySource: meta.id === "xaut-tether" ? "onchain-circulating-supply" : "defillama", supplyObservedAt, ...(restored ? { supplyRestored: true } : {}),
+    ...(meta.id === "hbd-hive" ? { circulatingNative: 10_000_000, valuationPriceUsd: 1, valuationObservedAtSec: MAIN_CLOCK } : {}),
   };
 }
 
@@ -242,10 +243,10 @@ describe("DefiLlama outage publication with a complete previous publication", ()
     // coins are dropped (fail closed) instead of republished with a newer clock.
     const result = await runOutage(db, MAIN_CLOCK + SUPPLEMENTAL_RESTORE_MAX_AGE_SEC + 1);
     const expired = await publishedPayload(db);
-    for (const meta of RESTORABLE) expect(expired.has(meta.id), meta.id).toBe(false);
+    for (const meta of RESTORABLE) expect(expired.has(meta.id), meta.id).toBe(meta.id === "hbd-hive");
     for (const row of expired.values()) expect(row.supplyObservedAt === MAIN_CLOCK, row.id).toBe(false);
     const metadata = JSON.parse(result.metadata!);
-    expect(metadata.trackedCoverage.droppedIds.total).toBe(RESTORABLE.length + 1);
+    expect(metadata.trackedCoverage.droppedIds.total).toBe(RESTORABLE.length);
     expect(metadata.capabilities).toMatchObject({ stablecoinsCache: false });
   });
 });

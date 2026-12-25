@@ -121,7 +121,7 @@ export function computeYieldCandidateStatistics(
   // B5: score the same variance the read path re-derives from the 2-dp rounded
   // `yieldStability` (computeYieldStability rounds), so the served PYS cannot
   // diverge from the published one and emit a phantom ±1 `pysDelta`.
-  // Option A2b (DEC-20261225-1 D21): when a provider supplies an overriding 30d
+  // Option A2b (DEC-20261225-4 D21): when a provider supplies an overriding 30d
   // APY, cap stability by the two-point dispersion between currentApy and
   // providerApy30d so a short flat sample window cannot mask a large rate drop.
   const sampleStability = computeYieldStability(samples);

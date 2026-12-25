@@ -719,8 +719,8 @@ function summarizeBridgeDomainExposure(
       if (knownZeroExposure) continue;
       if (!validJoin) {
         unresolvedDomains.add(key);
-        // The chain's supply is known, so an open control review does not make its share smaller.
-        if (selected?.reviewState !== "selected-reviewed" || review.lapsedReview === true) continue;
+        // The chain's supply is known, so an open, lapsed or retired review does not make its share smaller.
+        if (selected === undefined || (selected.reviewState !== "selected-reviewed" && review.lapsedReview !== true)) continue;
       }
       const tiers = tiersByDomain.get(key) ?? new Set<V9BridgeRouteTier>();
       tiers.add(review.tier);
