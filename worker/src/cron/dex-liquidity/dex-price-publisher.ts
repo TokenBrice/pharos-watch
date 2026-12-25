@@ -18,7 +18,7 @@ import {
 } from "./types";
 import { dexPriceConfidenceForSourceFamily } from "./constants";
 import { classifyDexObservationPrice } from "../../lib/dex-liquidity-price-sanity";
-import { admitsRollbackDexVote, configuredPrimaryUpstreamKeys, getDexGroupLineage, getDexObservationLineage, selectIndependentChallengerPools, type DexPriceLineage } from "../../lib/dex-liquidity-price-lineage";
+import { admitsRollbackDexVote, classifyDexObservationLineage, configuredPrimaryUpstreamKeys, getDexGroupLineage, getDexObservationLineage, selectIndependentChallengerPools, type DexLineageGapReason, type DexPriceLineage } from "../../lib/dex-liquidity-price-lineage";
 import { pricesAgreeWithinBps } from "../../lib/price-divergence";
 import { DIVERGENCE_THRESHOLD_BPS } from "@shared/lib/pricing-pipeline-constants";
 import { dexPriceEvidenceWeight } from "./coingecko-tickers-shared";
@@ -53,6 +53,14 @@ function projectAggregateClock(clock: number | null, lineage: DexPriceLineage | 
     : { aggregateObservedAt: clock };
 }
 
+/** What happened to one current protocol lane: registered, in budget, and above the TVL floor. */
+type DexLaneOutcome =
+  | "votes-lineage-proven"
+  | "votes-lineage-absent"
+  | "withheld-lineage-unproven"
+  | "withheld-shares-primary-upstream"
+  | "withheld-shares-peer-upstream";
+
 function projectProtocolSources(
   sources: ReturnType<typeof aggregateProtocolSources>, clock: number | null, primaryKeys: ReadonlySet<string>, nowSec: number,
 ) {
@@ -71,7 +79,11 @@ function projectProtocolSources(
   const lineageSources = sources.filter((source) => source.upstreamKeys?.length &&
     (selected.has(source) || (current.has(source) && !admissible.has(source))))
     .map((source) => clock == null ? source : { ...source, aggregateObservedAt: clock });
-  return { displaySources, votingSources: displaySources.filter((_, index) => selected.has(sources[index]!)), lineageSources };
+  const laneOutcomes = [...current].map((source): DexLaneOutcome =>
+    selected.has(source) ? source.upstreamKeys === undefined ? "votes-lineage-absent" : "votes-lineage-proven"
+      : source.upstreamKeys?.length === 0 ? "withheld-lineage-unproven"
+        : admissible.has(source) ? "withheld-shares-peer-upstream" : "withheld-shares-primary-upstream");
+  return { displaySources, votingSources: displaySources.filter((_, index) => selected.has(sources[index]!)), lineageSources, laneOutcomes };
 }
 
 /** Publish retained-pool prices plus independent, zero-TVL exchange price evidence. */
@@ -82,6 +94,14 @@ export interface DexPricePersistenceDiagnostics {
     totalContributorCount: number;
     fallbackReason: "no-in-budget-contributors" | null;
   }>;
+  /** Telemetry only; admission and voting never read it. Absent lineage and unproven lineage stay separate. */
+  priceLaneLineage?: {
+    observationsByLineage: Partial<Record<"lineage-proven" | DexLineageGapReason, number>>;
+    currentLanesByOutcome: Partial<Record<DexLaneOutcome, number>>;
+    /** Coins with two current lanes, and coins where at least two of them can each supply an independent vote. */
+    coinsWithTwoCurrentPriceLanes: number;
+    coinsWithTwoUsablePriceLanes: number;
+  };
   rejectedObservationCount: number;
   rejectedByStablecoin: Array<{
     stablecoinId: string;
@@ -227,6 +247,20 @@ async function stageAndCommitDexPrices({
   const withheldByStablecoin: NonNullable<DexPricePersistenceDiagnostics["withheldByStablecoin"]> = [];
   const curveNavRejectedByStablecoin: NonNullable<DexPricePersistenceDiagnostics["curveNavRejectedByStablecoin"]> = [];
   const contributorAdmissionByStablecoin: NonNullable<DexPricePersistenceDiagnostics["contributorAdmissionByStablecoin"]> = [];
+  const priceLaneLineage: NonNullable<DexPricePersistenceDiagnostics["priceLaneLineage"]> = {
+    observationsByLineage: {}, currentLanesByOutcome: {}, coinsWithTwoCurrentPriceLanes: 0, coinsWithTwoUsablePriceLanes: 0,
+  };
+  const recordPriceLanes = (rows: readonly DexPriceObs[], outcomes: readonly DexLaneOutcome[]) => {
+    const { observationsByLineage, currentLanesByOutcome } = priceLaneLineage;
+    for (const row of rows) {
+      const lineage = classifyDexObservationLineage(row);
+      const key = typeof lineage === "string" ? lineage : "lineage-proven";
+      observationsByLineage[key] = (observationsByLineage[key] ?? 0) + 1;
+    }
+    for (const outcome of outcomes) currentLanesByOutcome[outcome] = (currentLanesByOutcome[outcome] ?? 0) + 1;
+    if (outcomes.length >= 2) priceLaneLineage.coinsWithTwoCurrentPriceLanes++;
+    if (outcomes.filter((outcome) => outcome.startsWith("votes-")).length >= 2) priceLaneLineage.coinsWithTwoUsablePriceLanes++;
+  };
   const recordCurveNavRejections = (
     stablecoinId: string,
     rejections: readonly CurveNavQuoteRejectionRecord[],
@@ -525,7 +559,8 @@ async function stageAndCommitDexPrices({
     const meta = WORKER_TRACKED_META_BY_ID.get(id);
     const primaryKeys = configuredPrimaryUpstreamKeys(id);
     // The old fallback reads protocol prices even when their voting clock is withheld.
-    const { displaySources, votingSources, lineageSources } = projectProtocolSources(protocolSources, aggregateObservedAt, primaryKeys, admittedAtSec);
+    const { displaySources, votingSources, lineageSources, laneOutcomes } = projectProtocolSources(protocolSources, aggregateObservedAt, primaryKeys, admittedAtSec);
+    recordPriceLanes(sanePriceObs, laneOutcomes);
     const hasDisplayOnlySources = votingSources.length !== displaySources.length;
     // Main also treats protocol sources as individual fallback challengers.
     const sources = votingSources.filter((source) => source.upstreamKeys === undefined);
@@ -673,6 +708,7 @@ async function stageAndCommitDexPrices({
   }
   return {
     ...(contributorAdmissionByStablecoin.length > 0 ? { contributorAdmissionByStablecoin } : {}),
+    ...(Object.keys(priceLaneLineage.observationsByLineage).length > 0 ? { priceLaneLineage } : {}),
     rejectedObservationCount,
     rejectedByStablecoin,
     truncatedStablecoins: Math.max(0, rejectedStablecoinCount - rejectedByStablecoin.length),
