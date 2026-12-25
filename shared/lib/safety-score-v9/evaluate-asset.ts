@@ -1453,6 +1453,7 @@ function controlPillar(
       }];
     });
   });
+  const unlocated = unlocatedV9SupplyRow(asset.supply.selectedBridgeRoutes);
   const bridgeReview = asset.economicControlReview.bridge;
   const bridgeFloor = lapsedBridgeReviewFloor(envelope.policy.semantic);
   const lapsedBridgeDeploymentCeilings: V9ScopedRiskSignal[] = [];
@@ -1493,8 +1494,9 @@ function controlPillar(
           failureDomainKeys: [`bridge-review:${asset.assetId}`],
           economicLossScope: "deployment",
           uncertainty: true,
+          // The share includes supply without a chain row, so its slice is named and no second charge follows.
           holdingSlices: deploymentHoldingSlices(asset, (row) =>
-            row.reviewState !== "unmatched" && row.reviewedRouteKind !== "native" &&
+            (row === unlocated || row.reviewState !== "unmatched") && row.reviewedRouteKind !== "native" &&
             !activeKeys.has(row.deploymentRouteKey), exposureShare),
           exposureShare,
           exposedScore: bridgeFloor,
@@ -1530,7 +1532,6 @@ function controlPillar(
       }
     }
   }
-  const unlocated = unlocatedV9SupplyRow(asset.supply.selectedBridgeRoutes);
   if (unlocated) {
     pillar.unlocatedSupply = { key: unlocated.deploymentRouteKey, share: unlocated.supplyShare };
     // Any deployment-local authority could hold the missing supply, so the weakest one takes it.

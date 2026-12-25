@@ -1016,7 +1016,7 @@ describe("Safety Score v9 fact evaluation", () => {
 
   it("keeps a known bridge weakness priced whatever else about it is open", () => {
     type Control = V9AssetFactsV2["controls"][number];
-    const run = (gaps?: Partial<Control>, route: { lapsedReview?: true; upperBound?: true; rowLost?: true; shared?: true } = {}, share = 0.4, tier: "external-lock-mint" | "external-validated-network" = "external-lock-mint") => {
+    const run = (gaps?: Partial<Control>, route: { lapsedReview?: true; upperBound?: true; rowLost?: true; shared?: true; allLapsed?: true } = {}, share = 0.4, tier: "external-lock-mint" | "external-validated-network" = "external-lock-mint") => {
       const input = coreFixture();
       const asset = factsAt(input);
       asset.dependencies.edges = [];
@@ -1035,7 +1035,7 @@ describe("Safety Score v9 fact evaluation", () => {
       if (route.shared) factsAt(input, 1).controls.push(control);
       asset.economicControlReview.bridge = {
         status: knownStatus("evidence:base", "control.bridge.review"),
-        routes: [{ controlKey: control.controlKey, tier, ...(route.lapsedReview && { lapsedReview: true }) }],
+        routes: [{ controlKey: control.controlKey, tier, ...(route.lapsedReview && { lapsedReview: true }) }], ...(route.allLapsed && { lapsedReview: true }),
       };
       Object.assign(asset.supply, {
         selectedBridgeRoutes: [{ ...bridgeSupplyRow(control.deploymentKey, share), ...(route.upperBound && { evidenceKind: "upper-bound" }) }, bridgeSupplyRow("ethereum:native", 1 - share)],
@@ -1047,6 +1047,7 @@ describe("Safety Score v9 fact evaluation", () => {
         asset.supply.selectedBridgeRoutes = [bridgeSupplyRow(control.deploymentKey, 0), bridgeSupplyRow("ethereum:native", 1 - share),
           { ...bridgeSupplyRow("x:unlocated-supply", share), reviewState: "unmatched", reviewedRouteKind: undefined }];
       }
+      if (route.allLapsed) asset.supply.selectedBridgeRoutes[1]!.reviewedRouteKind = "native";
       const { scoreInput, trace } = evalInputAsset(input);
       return { score: trace.preCapScore!, control: scoreInput.pillars.control.score, basis: scoreInput.pillars.control.structuralSignals.find((s) => s.kind === "material-bridge")?.responsibility };
     };
@@ -1054,8 +1055,8 @@ describe("Safety Score v9 fact evaluation", () => {
     expect(cleared.basis).toBe("measured-adverse");
     expect(run({})).toEqual(cleared);
     // A lost row costs what its chain cost, once, and nothing without a known loss.
-    for (const [gaps, tier, shared] of [[undefined], [{ incidentState: "active" }], [undefined, "external-validated-network"], [undefined, "external-validated-network", true]] as const) {
-      expect(run(gaps, { rowLost: true, shared }, 0.4, tier).score).toBeCloseTo(run(gaps, { shared }, 0.4, tier).score, 9);
+    for (const [gaps, tier, shared, allLapsed] of [[undefined], [{ incidentState: "active" }], [undefined, "external-validated-network"], [undefined, "external-validated-network", true], [undefined, "external-validated-network", undefined, true]] as const) {
+      expect(run(gaps, { rowLost: true, shared, allLapsed }, 0.4, tier).score).toBeCloseTo(run(gaps, { shared, allLapsed }, 0.4, tier).score, 9);
     }
     // Between the 10% and 15% share floors no open question lifts the known tier out of the Control pillar.
     const small = (gaps?: Partial<Control>) => run(gaps, {}, 0.12, "external-validated-network").control;
