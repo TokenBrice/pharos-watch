@@ -205,10 +205,7 @@ describe("computePegScore", () => {
   });
 
   it("returns 100 for a coin with no depeg events over 30+ days", () => {
-    const result = computePegScore([], NOW - 60 * DAY, NOW);
-    expect(result.pegScore).toBe(100);
-    expect(result.pegPct).toBeCloseTo(100);
-    expect(result.severityScore).toBeCloseTo(100);
+    expect(computePegScore([], NOW - 60 * DAY, NOW)).toMatchObject({ pegScore: 100, pegPct: 100, severityScore: 100 });
   });
 
   it("scores the explicit four-year window while preserving a younger first-seen anchor", () => {
@@ -282,8 +279,9 @@ describe("computePegScore", () => {
     const at = (offset: number, bps: number) => makeEvent({ startedAt: NOW - offset * DAY, endedAt: NOW - (offset - 1) * DAY, peakDeviationBps: bps });
     const score = (events: PegScoreEvent[]) => computePegScore(events, start, NOW);
 
-    it("is 0 with a single below-peg event", () => expect(score([at(30, -400)]).spreadPenalty).toBe(0));
-    it("is 0 when two events have equal |bps| (zero stddev)", () => expect(score([at(40, -300), at(20, -300)]).spreadPenalty).toBe(0));
+    it("is 0 for one below-peg event, equal |bps| or an above-peg-only history", () => {
+      for (const events of [[at(30, -400)], [at(40, -300), at(20, -300)], [at(60, 100), at(30, 6544)]]) expect(score(events).spreadPenalty).toBe(0);
+    });
 
     it("confidence-weights the spread mean/variance so a downgrade lowers the penalty", () => {
       const high = score([{ ...at(60, -200), provenance: { confidenceTier: "high" } }, { ...at(30, -800), provenance: { confidenceTier: "high" } }]);
@@ -306,8 +304,6 @@ describe("computePegScore", () => {
       },
     );
 
-    it("caps spreadPenalty at 15 for extreme variance", () => expect(score([at(80, -1), at(40, -100_000)]).spreadPenalty).toBe(15));
-
     it("excludes an above-peg spike without diluting the below-peg spread", () => {
       const belowPeg = [at(60, -100), at(30, -900)];
       const baseline = score(belowPeg);
@@ -319,7 +315,9 @@ describe("computePegScore", () => {
       expect(result).toMatchObject({ scoredEventCount: 3, worstDeviationBps: 6544 });
     });
 
-    it("keeps the maximum spread penalty for a below-peg spike", () => expect(score([at(60, -100), at(30, -900), at(10, -6544)]).spreadPenalty).toBe(15));
+    it("caps spreadPenalty at 15 for extreme variance or a below-peg spike", () => {
+      for (const events of [[at(80, -1), at(40, -100_000)], [at(60, -100), at(30, -900), at(10, -6544)]]) expect(score(events).spreadPenalty).toBe(15);
+    });
 
     it("does not treat a symmetric above/below pair as two downside observations", () => {
       const result = score([at(60, -6544), at(30, 6544)]);
@@ -327,7 +325,6 @@ describe("computePegScore", () => {
       expect(result.severityScore).toBeLessThan(100);
     });
 
-    it("assigns no spread penalty to an above-peg-only history", () => expect(score([at(60, 100), at(30, 6544)]).spreadPenalty).toBe(0));
   });
 });
 
@@ -356,16 +353,10 @@ describe("young coin with chronic depegs", () => {
     makeEvent({ startedAt: trackingStart + i * 6 * 3600, endedAt: trackingStart + i * 6 * 3600 + 7200, peakDeviationBps: -350 }),
   );
 
-  it("scores chronic depegs against the coin's actual age", () => {
-    const result = computePegScore(events, trackingStart, now);
-    expect(result.pegScore).not.toBeNull();
-    expect(result.pegScore!).toBeLessThan(80);
-  });
-
-  it("does not dilute a young coin's chronic depegs across four years", () => {
-    const correct = computePegScore(events, trackingStart, now);
-    const diluted = computePegScore(events, now - 4 * 365.25 * DAY, now);
-    expect(diluted.pegScore!).toBeGreaterThan(correct.pegScore! + 15);
+  it("scores chronic depegs against the coin's actual age, not across four years", () => {
+    const { pegScore } = computePegScore(events, trackingStart, now);
+    expect(pegScore).toBeLessThan(80);
+    expect(computePegScore(events, now - 4 * 365.25 * DAY, now).pegScore!).toBeGreaterThan(pegScore! + 15);
   });
 });
 
@@ -411,18 +402,12 @@ describe("computeRecentPegStats", () => {
 });
 
 describe("computePegScore when the tracking anchor is at or after the scoring clock", () => {
-  const openDepeg = () => makeEvent({ startedAt: NOW - DAY, endedAt: null, peakDeviationBps: -9000 });
+  const openDepeg = makeEvent({ startedAt: NOW - DAY, endedAt: null, peakDeviationBps: -9000 });
 
   it.each([NOW, NOW + 30 * DAY])("does not invent at-peg occupancy for anchor %i", (anchor) => {
-    expect(computePegScore([openDepeg()], anchor, NOW)).toMatchObject({ pegScore: null, pegPct: null, eventCount: 1, activeDepeg: true, trackingSpanDays: 0 });
-  });
-
-  it("publishes no occupancy for an empty history when the anchor equals the clock", () => {
-    expect(computePegScore([], NOW, NOW).pegPct).toBeNull();
-  });
-
-  it("agrees with the recent companion that the same anchor is unobserved", () => {
-    for (const anchor of [NOW, NOW + 30 * DAY]) expect(computeRecentPegStats([openDepeg()], anchor, NOW)).toBeNull();
+    expect(computePegScore([openDepeg], anchor, NOW)).toMatchObject({ pegScore: null, pegPct: null, eventCount: 1, activeDepeg: true, trackingSpanDays: 0 });
+    expect(computePegScore([], anchor, NOW).pegPct).toBeNull();
+    expect(computeRecentPegStats([openDepeg], anchor, NOW)).toBeNull();
   });
 });
 

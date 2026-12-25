@@ -198,9 +198,7 @@ describe("V9 consumed reserve scoring-clock admission", () => {
     const loaded = await mocks.inputs();
     loaded.dexLiquiditySnapshot = {
       latestUpdatedAt: RUN,
-      map: Object.fromEntries(ACTIVE_STABLECOINS
-        .filter((coin) => coin.id !== "usdc-circle")
-        .map((coin) => [coin.id, { methodologyVersion: "1.0" }])),
+      map: Object.fromEntries(ACTIVE_STABLECOINS.filter((coin) => coin.id !== "usdc-circle").map((coin) => [coin.id, { methodologyVersion: "1.0" }])),
       quarantined: { "usdc-circle": { reason: "invalid-coverage-evidence", methodologyVersion: "2.0" } },
     };
     mocks.inputs.mockResolvedValue(loaded);
@@ -219,9 +217,7 @@ describe("V9 consumed reserve scoring-clock admission", () => {
       ...loaded.redemptionBackstopMap["iusd-infinifi"].reserveInput,
       stablecoinId: assetId,
       configFingerprint: computeLiveReserveConfigFingerprint(ACTIVE_META_BY_ID.get(assetId)!.liveReservesConfig!),
-      freshness: assessReserveFetchFreshness({
-        fetchedAt: RUN - 59, attemptId: "success", metadata: { freshnessMode: "unverified" },
-      }, RUN, 172800),
+      freshness: assessReserveFetchFreshness({ fetchedAt: RUN - 59, attemptId: "success", metadata: { freshnessMode: "unverified" } }, RUN, 172800),
       redemptionCapacityEvidence: { sourceTimestamp, blockNumber: 26164363, outputAssetKeys: ["usdc-circle"] },
     };
     loaded.redemptionBackstopMap = { [assetId]: {
@@ -246,34 +242,16 @@ describe("V9 lender-book capture availability provenance", () => {
     fixture(clockSec);
     const loaded = await mocks.inputs();
     if (hasReserve) {
-      loaded.liveReserveProvenanceMap.set("kpkusdcprime-kpk", {
-        source: "erc4626-single-asset",
-        fetchedAt: observedAtSec,
-      });
+      loaded.liveReserveProvenanceMap.set("kpkusdcprime-kpk", { source: "erc4626-single-asset", fetchedAt: observedAtSec });
     }
     const { input } = await captureNow();
     const marker = input.liveReserveProvenanceMap["kpkusdcyield-kpk"];
-    expect(marker).toMatchObject({
-      source: "morpho-lender-book:capture-availability",
-      fetchedAt: 0,
-      lenderBookObservation: {
-        status: "unavailable",
-        reason: "missing-observation",
-        acquiredAtSec: clockSec,
-      },
-    });
+    expect(marker).toMatchObject({ source: "morpho-lender-book:capture-availability", fetchedAt: 0, lenderBookObservation: { status: "unavailable", reason: "missing-observation", acquiredAtSec: clockSec } });
     if (hasReserve) {
-      expect(input.liveReserveProvenanceMap["kpkusdcprime-kpk"]).toMatchObject({
-        source: "erc4626-single-asset",
-        fetchedAt: observedAtSec,
-        lenderBookObservation: { status: "unavailable", reason: "missing-observation" },
-      });
+      expect(input.liveReserveProvenanceMap["kpkusdcprime-kpk"]).toMatchObject({ source: "erc4626-single-asset", fetchedAt: observedAtSec, lenderBookObservation: { status: "unavailable", reason: "missing-observation" } });
     }
     // Exercise the real aggregate source compiler without unrelated asset facts.
-    const extension = buildSafetyScoreV9BaselineExtensionFromNormalizedInput({
-      ...input,
-      activeAssetIds: [],
-    }, { registryFingerprint: input.registryFingerprint });
+    const extension = buildSafetyScoreV9BaselineExtensionFromNormalizedInput({ ...input, activeAssetIds: [] }, { registryFingerprint: input.registryFingerprint });
     expect(extension.sources.liveReserves.observedAtSec).toBe(hasReserve ? observedAtSec : 0);
     expect(loaded.liveReserveProvenanceMap.has("kpkusdcyield-kpk")).toBe(false);
   });
@@ -290,13 +268,9 @@ describe("Safety Score V9 capture — reviewed 1:1 wrapper peg observation inher
     expect(runInheritance([pegRow({ admittedDeviationBps: null }), observedParent()]).get(CHILD)?.currentDeviationBps).toBeNull();
   });
   it("publishes the parent's admitted observation for a nominal pure-wrapper row", () => {
-    const result = runInheritance([pegRow(), observedParent()]);
-    const child = result.get(CHILD)!;
-    expect(child.currentDeviationBps).toBe(-5);
+    const child = runInheritance([pegRow(), observedParent()]).get(CHILD)!;
+    expect(child).toMatchObject({ currentDeviationBps: -5, priceSource: "coingecko", priceObservedAt: 1_774_651_720, priceObservedAtMode: "upstream" });
     expect(child.pegReference).toEqual(OBSERVED_REFERENCE);
-    expect(child.priceSource).toBe("coingecko");
-    expect(child.priceObservedAt).toBe(1_774_651_720);
-    expect(child.priceObservedAtMode).toBe("upstream");
     expect(child).not.toHaveProperty("currentPriceUnavailable");
     expect(child).not.toHaveProperty("nominalPriceReference");
     // The fact-set admission gate (`isObservedPrice`) now admits the row, so a
@@ -308,17 +282,9 @@ describe("Safety Score V9 capture — reviewed 1:1 wrapper peg observation inher
   });
 
   it("leaves the row nominal when the tracked parent has no admitted observation", () => {
-    const nominalParent = observedParent({
-      currentDeviationBps: null,
-      currentPriceUnavailable: true,
-      pegReference: null,
-      priceSource: "protocol-par",
-      priceObservedAtMode: "nominal_reference",
-    });
-    const child = runInheritance([pegRow(), nominalParent]).get(CHILD)!;
-    expect(child.currentDeviationBps).toBeNull();
-    expect(child.currentPriceUnavailable).toBe(true);
-    expect(child.priceSource).toBe("protocol-par");
+    const nominalParent = observedParent({ currentDeviationBps: null, currentPriceUnavailable: true, pegReference: null, priceSource: "protocol-par", priceObservedAtMode: "nominal_reference" });
+    const child = runInheritance([pegRow(), nominalParent]).get(CHILD)!; expect(child.currentDeviationBps).toBeNull();
+    expect(child).toMatchObject({ currentPriceUnavailable: true, priceSource: "protocol-par" });
     expect(isObservedPrice(child)).toBe(false);
   });
 
@@ -487,21 +453,8 @@ const DAY = 86_400;
 const PREMIUM_WEIGHT = V9_CANDIDATE_POLICY_V1.policy.semantic.formula.pegPremiumWeight;
 const TRACKING_START_SEC = CLOCK_SEC - 1_400 * DAY;
 
-function depegEvent(
-  overrides: Partial<DepegEvent> & Pick<DepegEvent, "id" | "peakDeviationBps" | "startedAt" | "endedAt">,
-): DepegEvent {
-  return {
-    stablecoinId: ASSET_ID,
-    symbol: "USDT",
-    pegType: "peggedUSD",
-    direction: overrides.peakDeviationBps > 0 ? "above" : "below",
-    startPrice: 1,
-    peakPrice: 1,
-    recoveryPrice: null,
-    pegReference: 1,
-    source: "live",
-    ...overrides,
-  } as DepegEvent;
+function depegEvent(overrides: Partial<DepegEvent> & Pick<DepegEvent, "id" | "peakDeviationBps" | "startedAt" | "endedAt">): DepegEvent {
+  return { stablecoinId: ASSET_ID, symbol: "USDT", pegType: "peggedUSD", direction: overrides.peakDeviationBps > 0 ? "above" : "below", startPrice: 1, peakPrice: 1, recoveryPrice: null, pegReference: 1, source: "live", ...overrides } as DepegEvent;
 }
 
 /** A synthetic event set: two audit-eligible opens, two audit-excluded opens, one closed event. */
@@ -523,20 +476,10 @@ function events(): DepegEvent[] {
 
 function directionalPegRow(pegScore: number | null): PegSummaryCoin {
   return {
-    id: ASSET_ID,
-    symbol: "USDT",
-    name: "Tether",
-    pegType: "peggedUSD",
-    pegCurrency: "USD",
-    governance: "centralized",
+    id: ASSET_ID, symbol: "USDT", name: "Tether", pegType: "peggedUSD", pegCurrency: "USD", governance: "centralized",
     currentDeviationBps: -8,
     pegScore,
-    pegPct: 99.9,
-    severityScore: 99.9,
-    spreadPenalty: 0,
-    eventCount: 5,
-    worstDeviationBps: -5_000,
-    activeDepeg: true,
+    pegPct: 99.9, severityScore: 99.9, spreadPenalty: 0, eventCount: 5, worstDeviationBps: -5_000, activeDepeg: true,
     lastEventAt: CLOCK_SEC - 3 * DAY,
     trackingSpanDays: 1_400,
     historyCoverage: { startedAt: TRACKING_START_SEC, source: "audited-replay", status: "verified" },
@@ -631,7 +574,6 @@ describe("Safety Score V9 directional peg capture", () => {
 
     // Audit-excluded opens (3000/5000 bps) are neither witnesses nor caps.
     expect(input.activeDepegPeakBpsById[ASSET_ID]).toBe(1_619);
-    expect(input.safetyScoreV9DirectionalPeg).toBeDefined();
     const directionalPeg = input.safetyScoreV9DirectionalPeg!;
     expect(directionalPeg.premiumWeight).toBe(PREMIUM_WEIGHT);
     // The open premium appears only in the any-direction map.
@@ -688,31 +630,12 @@ describe("Safety Score V9 directional peg capture", () => {
     expect(input.safetyScoreV9DirectionalPeg!.activeDiscountPeakBpsById[ASSET_ID]).toBe(900);
   });
 
-  it("maps an open premium only to a null discount entry", async () => {
-    const captureEvents = [
-      depegEvent({ id: 1, peakDeviationBps: 1_619, startedAt: CLOCK_SEC - 3 * DAY, endedAt: null }),
-    ];
-    const fixture = consistentPegData(captureEvents);
-    const { input } = await loadCapture(fixture.pegDataById, fixture.eventsByCoin);
-
-    expect(input.activeDepegPeakBpsById[ASSET_ID]).toBe(1_619);
-    expect(input.safetyScoreV9DirectionalPeg!.activeDiscountPeakBpsById).toEqual({ [ASSET_ID]: null });
-  });
-
   it("keys the discount map by every witness id, including assets outside the peg rows", async () => {
     // A configured-reference parent needs no scored peg row of its own, and a
     // premium-only asset still records the observed "no discount" as null.
-    const captureEvents = [
-      depegEvent({ id: 1, peakDeviationBps: -1_200, startedAt: CLOCK_SEC - 10 * DAY, endedAt: null }),
-    ];
-    const fixture = consistentPegData(captureEvents);
-    const eventsByCoin = new Map(fixture.eventsByCoin);
-    eventsByCoin.set("extra-parent", [
-      depegEvent({ id: 2, stablecoinId: "extra-parent", peakDeviationBps: -800, startedAt: CLOCK_SEC - 5 * DAY, endedAt: null }),
-    ]);
-    eventsByCoin.set("extra-premium", [
-      depegEvent({ id: 3, stablecoinId: "extra-premium", peakDeviationBps: 900, startedAt: CLOCK_SEC - 5 * DAY, endedAt: null }),
-    ]);
+    const open = (id: number, peakDeviationBps: number, stablecoinId = ASSET_ID) => depegEvent({ id, stablecoinId, peakDeviationBps, startedAt: CLOCK_SEC - 5 * DAY, endedAt: null });
+    const fixture = consistentPegData([open(1, -1_200)]);
+    const eventsByCoin = new Map(fixture.eventsByCoin).set("extra-parent", [open(2, -800, "extra-parent")]).set("extra-premium", [open(3, 900, "extra-premium")]);
     const { input } = await loadCapture(fixture.pegDataById, eventsByCoin);
 
     expect(input.activeDepegPeakBpsById).toEqual({ [ASSET_ID]: 1_200, "extra-parent": 800, "extra-premium": 900 });
