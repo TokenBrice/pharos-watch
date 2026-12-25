@@ -8,6 +8,11 @@ const { recordCredits } = vi.hoisted(() => ({ recordCredits: vi.fn() }));
 
 const url = "https://retry-budget.n.dwellir.com";
 const calls = [{ method: "eth_call", params: [{ to: "0xToken", data: "0x18160ddd" }, "latest"] }];
+const SIXTEEN = `0x${"10".padStart(64, "0")}`;
+const answer = (init: RequestInit) => {
+  const result = { jsonrpc: "2.0", id: 1, result: SIXTEEN };
+  return Response.json(Array.isArray(JSON.parse(String(init.body))) ? [result] : result);
+};
 type Transport = "single" | "batch" | "no-batch";
 
 function retryChain(transport: Transport, registryUrl?: string) {
@@ -47,22 +52,14 @@ describe.each(["single", "batch", "no-batch"] as const)("physical RPC retries: %
 
   function setupFetch() {
     const fetchMock = vi.fn().mockRejectedValueOnce(new TypeError("connection reset"))
-      .mockImplementation(async (_url: string, init: RequestInit) => {
-        const payload = JSON.parse(String(init.body));
-        const result = { jsonrpc: "2.0", id: 1, result: "0xff" };
-        return Response.json(Array.isArray(payload) ? [result] : result);
-      });
+      .mockImplementation(async (_url: string, init: RequestInit) => answer(init));
     vi.stubGlobal("fetch", fetchMock);
     return fetchMock;
   }
 
   it("keeps a supplemental provider available when the deadline expires at fetch admission", async () => {
     const chainRpcs = retryChain(transport);
-    const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
-      const payload = JSON.parse(String(init.body));
-      const result = { jsonrpc: "2.0", id: 1, result: "0x10" };
-      return Response.json(Array.isArray(payload) ? [result] : result);
-    });
+    const fetchMock = vi.fn(async (_url: string, init: RequestInit) => answer(init));
     vi.stubGlobal("fetch", fetchMock);
     const beforeRequest = vi.fn(() => true);
     // The RPC-level deadline check passes, but the fetch-level check does not.
@@ -74,7 +71,7 @@ describe.each(["single", "batch", "no-batch"] as const)("physical RPC retries: %
     nowSpy.mockRestore();
 
     expect(await invoke(transport, { chainRpcs, beforeRequest }))
-      .toEqual(transport === "single" ? 16n : ["0x10"]);
+      .toEqual(transport === "single" ? 16n : [SIXTEEN]);
     expect(fetchMock.mock.calls.map(([requestedUrl]) => requestedUrl)).toEqual([url]);
     expect(recordCredits.mock.calls).toEqual([[1]]);
   });
@@ -84,9 +81,7 @@ describe.each(["single", "batch", "no-batch"] as const)("physical RPC retries: %
     const chainRpcs = retryChain(transport, registryUrl);
     const fetchMock = vi.fn(async (requestedUrl: string, init: RequestInit) => {
       if (requestedUrl === registryUrl) return Response.json({ error: "unavailable" }, { status: 503 });
-      const payload = JSON.parse(String(init.body));
-      const result = { jsonrpc: "2.0", id: 1, result: "0x10" };
-      return Response.json(Array.isArray(payload) ? [result] : result);
+      return answer(init);
     });
     vi.stubGlobal("fetch", fetchMock);
     const beforeRequest = vi.fn((requestedUrl: string) => requestedUrl !== url);
@@ -101,7 +96,7 @@ describe.each(["single", "batch", "no-batch"] as const)("physical RPC retries: %
 
     fetchMock.mockClear();
     expect(await invoke(transport, { chainRpcs, beforeRequest: () => true, maxRetries: 0 }))
-      .toEqual(transport === "single" ? 16n : ["0x10"]);
+      .toEqual(transport === "single" ? 16n : [SIXTEEN]);
     expect(fetchMock.mock.calls.map(([requestedUrl]) => requestedUrl)).toEqual([url]);
     expect(recordCredits.mock.calls).toEqual([[1]]);
   });
@@ -147,7 +142,7 @@ describe.each(["single", "batch", "no-batch"] as const)("physical RPC retries: %
     const beforeRequest = vi.fn(() => true);
     const pending = invoke(transport, { deadlineMs: 5_000, beforeRequest });
     await vi.runAllTimersAsync();
-    expect(await pending).toEqual(transport === "single" ? 255n : ["0xff"]);
+    expect(await pending).toEqual(transport === "single" ? 16n : [SIXTEEN]);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(beforeRequest.mock.calls).toEqual([[url], [url]]);
     expect(recordCredits.mock.calls).toEqual([[1], [1]]);
