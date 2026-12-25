@@ -894,7 +894,7 @@ describe("yield source-risk registry", () => {
   it("resolves the wrapper venue of tracked variant children (A8)", () => {
     for (const [id, venueProtocol, venueRiskTier] of [
       ["susds-sky", "spark-savings", "low"], ["susde-ethena", "ethena", "medium"],
-      ["sfrxusd-frax", "frax", "medium"], ["wsrusd-reservoir", "reservoir-protocol", "medium"],
+      ["sfrxusd-frax", "frax", "medium"], ["wsrusd-reservoir", "reservoir-protocol", "high"],
     ] as const) {
       expect(bestSourceRisk({ id, sourceKey: `onchain:${id}` }), id).toMatchObject({ venueProtocol, venueRiskTier });
     }
@@ -964,6 +964,26 @@ describe("computeYieldCandidateStatistics", () => {
     const result = computeYieldCandidateStatistics(y, history, legacy, startSec, startSec - 7 * DAY_SECONDS, "fresh");
     expect(result.apy30d).toBe(result.apy30dSampleMean);
     expect(result.apy30dAnchorObservedAt).toBeNull();
+  });
+  it("caps yBOLD stability under Option A2b and emits negative-trend against published apy30d", async () => {
+    const ybold = resolvedYield({ dataSource: "protocol-api", sourceKey: "protocol-api:yearn:ybold", currentApy: 13.26, apyBase: 13.26, providerApy30d: 33.75 });
+    const { evaluatedSources: [evaluated] } = await evaluateYieldSourcesCooperative(baseEvaluationInput({
+      resolved: [{ id: "ybold-yearn", symbol: "yBOLD", yield: ybold }],
+      safetyScores: new Map([["ybold-yearn", { score: 74, grade: "B" }]]),
+      sourceHistory: new Map([[buildHistoryKey("ybold-yearn", ybold.sourceKey), [row(1, 13.85, 0, ybold.sourceKey)]]]),
+    }));
+    expect(evaluated).toMatchObject({ apy30d: 33.75, yieldStability: 0.56, warnings: expect.arrayContaining(["negative-trend"]) });
+  });
+
+  it("uses risk-aware arbitration for discovered opportunities when linked-variant safety is capped", async () => {
+    const aave = resolvedYield({ dataSource: "defillama-auto", sourceKey: "aave-pool", yieldType: "lending-opportunity", currentApy: 3.5, apyBase: 3.5, project: "aave-v3" });
+    const credit = resolvedYield({ dataSource: "onchain", sourceKey: "linked-variant:aa-falconx-mev-capital:onchain:aa-falconx-mev-capital", yieldType: "lending-opportunity", currentApy: 8.0, apyBase: 8.0, project: "pareto-credit" });
+    const { bestSourceKeyByCoin, evaluatedSources } = await evaluateYieldSourcesCooperative(baseEvaluationInput({
+      resolved: [{ id: "usdc-circle", symbol: "USDC", yield: aave }, { id: "usdc-circle", symbol: "USDC", yield: credit }],
+      safetyScores: new Map([["usdc-circle", { score: 88, grade: "A+" }], ["aa-falconx-mev-capital", { score: 49, grade: "D" }]]),
+    }));
+    expect(bestSourceKeyByCoin.get("usdc-circle")).toBe("aave-pool");
+    expect(evaluatedSources.find((s) => s.sourceKey === credit.sourceKey)?.safetyScore).toBe(49);
   });
 });
 

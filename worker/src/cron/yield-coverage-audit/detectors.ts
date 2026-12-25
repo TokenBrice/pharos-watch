@@ -115,6 +115,7 @@ interface IdentifyStaleAutoLendingOverrideOptions {
    * envelope, missing symbol, exposure, ...): their pin is unavailable, not missing.
    */
   rejectedPoolIds?: ReadonlySet<string>;
+  overridePoolMap?: Readonly<Record<string, string>>;
 }
 
 /** Registry that pins a curated DeFiLlama yield surface for one asset (B20). */
@@ -949,7 +950,7 @@ export function identifyStaleAutoLendingOverrides(
   const safetyScores = options.safetyScores;
   const rejectedPoolIds = options.rejectedPoolIds;
 
-  for (const [stablecoinId, poolId] of Object.entries(AUTO_LENDING_POOL_MAP).sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [stablecoinId, poolId] of Object.entries(options.overridePoolMap ?? AUTO_LENDING_POOL_MAP).sort(([a], [b]) => a.localeCompare(b))) {
     const pool = poolById.get(poolId);
     if (!pool) {
       if (rejectedPoolIds?.has(poolId)) continue;

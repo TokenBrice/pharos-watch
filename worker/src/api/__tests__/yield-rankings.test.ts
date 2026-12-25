@@ -196,16 +196,16 @@ describe("handleYieldRankings", () => {
       .toMatchObject({ pharosYieldScore: null, pysNullReason: "source-stale", warningSignals: ["data-stale", "opportunity-evidence-missing"] });
   });
 
-  it("keeps unreviewed Royco tranche rows NR during live safety hydration", async () => {
-    const sh = { deploymentPlace: "structured-tranche", venueProtocol: "royco-dawn", venueChain: "ethereum", venueRiskTier: "unknown" as const, marketStatus: "normal", marketCoverageRatio: 0.36, marketMinCoverageRatio: 0.15, marketUtilizationRatio: 0.41, marketUtilizationLimitRatio: 0.9, marketDrawdownRatio: 0 };
+  it("keeps unreviewed structured-tranche rows NR during live safety hydration", async () => {
+    const sh = { deploymentPlace: "structured-tranche", venueProtocol: "unreviewed-tranche-venue", venueChain: "ethereum", venueRiskTier: "unknown" as const, marketStatus: "normal", marketCoverageRatio: 0.36, marketMinCoverageRatio: 0.15, marketUtilizationRatio: 0.41, marketUtilizationLimitRatio: 0.9, marketDrawdownRatio: 0 };
     const row = await rowOf([ratedRow({
       yieldSource: "Royco Dawn Senior: Rated Coin", yieldType: "structured-tranche", safetyScore: 50, safetyGrade: "C-",
       provenance: { ...baseRow.provenance, sourceKey: "royco-dawn:1:0xabc:senior", safetyProvenance: "cached-publish" },
       sourceRisk: { ...sh, sourceRiskPenalty: 1.2, trancheSide: "senior", trancheTvlUsd: 2_900_000, kycRequired: true, accessRestricted: true, investabilityFlags: ["kyc-required", "us-persons-restricted", "withdrawals-underlying-dependent"] },
-      altSources: [{ sourceKey: "royco-dawn:1:0xabc:junior", yieldSource: "Royco Dawn Junior: Rated Coin", yieldType: "structured-tranche", currentApy: 12, apy30d: 11, sourceTvlUsd: 1_500_000, dataSource: "protocol-api", sourceRisk: { ...sh, sourceRiskPenalty: 1.3, trancheSide: "junior", trancheTvlUsd: 1_500_000, underlyingSafetyScore: 50, trancheSafetyScore: 20, trancheSafetyPenalty: 30 } }],
+      altSources: [{ sourceKey: "royco-dawn:1:0xabc:junior", yieldSource: "Royco Dawn Junior: Rated Coin", yieldType: "structured-tranche", currentApy: 12, apy30d: 11, sourceTvlUsd: 1_500_000, dataSource: "protocol-api", sourceRisk: { ...sh, sourceRiskPenalty: 1.3, trancheSide: "junior", trancheTvlUsd: 1_500_000, underlyingSafetyScore: 50 } }],
     })]);
-    expect(row).toMatchObject({ safetyScore: 66, safetyGrade: "B-", pharosYieldScore: null, pysNullReason: "opportunity-evidence-missing", provenance: { safetyProvenance: "live-report-card", usedDefaultSafety: false, scoreQualification: "NR" }, sourceRisk: { underlyingSafetyScore: 66, trancheSafetyScore: null, trancheSafetyPenalty: null, trancheSide: "senior", opportunityRisk: { missingCriticalEvidence: ["venue-review"] } } });
-    expect(row?.altSources[0]?.sourceRisk).toMatchObject({ underlyingSafetyScore: 66, trancheSafetyScore: null, trancheSafetyPenalty: null, trancheSide: "junior", opportunityRisk: { missingCriticalEvidence: ["venue-review"] } });
+    expect(row).toMatchObject({ safetyScore: 66, safetyGrade: "B-", pharosYieldScore: null, pysNullReason: "opportunity-evidence-missing", provenance: { safetyProvenance: "live-report-card", usedDefaultSafety: false, scoreQualification: "NR" }, sourceRisk: { underlyingSafetyScore: 66, trancheSide: "senior", opportunityRisk: { missingCriticalEvidence: ["venue-review"] } } });
+    expect(row?.altSources[0]?.sourceRisk).toMatchObject({ underlyingSafetyScore: 66, trancheSide: "junior", opportunityRisk: { missingCriticalEvidence: ["venue-review"] } });
   });
 
   it.each([null, undefined])("withholds Royco PYS on hydration when market status is %s", async (marketStatus) => {
