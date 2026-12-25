@@ -8,29 +8,13 @@ import { getDexPriceSourceEntries } from "@shared/lib/dex-price-sources";
 import { isRecord } from "@shared/lib/type-guards";
 import { isCurveNavSpotQuoteEvidenceShape } from "../dex-liquidity-curve-policy";
 
-interface LegacyDexPoolSource {
-  protocol: string;
-  chain: string;
-  price: number;
-  tvl: number;
-  observedAt?: unknown;
-}
-
-interface LegacyChallengerPoolRow {
-  poolId?: unknown;
-  chain?: unknown;
-  protocol?: unknown;
-  sourceFamily?: unknown;
-  priceUsd?: unknown;
-  lineagePriceUsd?: unknown;
-  tvlUsd?: unknown;
-  priceObservedAt?: unknown;
-  curveNavSpotQuote?: unknown;
-  quotePublishedAtSec?: unknown;
-  quoteExpiresAtSec?: unknown;
-}
-
 type LegacyJsonDecodeReason = "missing" | "json-parse-failed" | "invalid-shape";
+
+function parseLegacyFiniteNumber(value: unknown): number {
+  if (typeof value === "number") return value;
+  if (typeof value === "string" && value.trim().length > 0) return Number(value);
+  return Number.NaN;
+}
 
 function decodeLegacyJsonArray<T>(
   value: string,
@@ -75,6 +59,8 @@ export async function loadLegacyDexPoolChallengers(
   nowSec: number,
   /** Collects coins whose stored challenger pools at the TVL floor cannot be read. */
   unreadableCoins?: Set<string>,
+  /** Coins already covered by an authoritative fresh published challenger snapshot. */
+  skipCoins?: ReadonlySet<string>,
 ): Promise<Map<string, DexPriceChallengerLoadRow[]>> {
   const challengersByStablecoin = new Map<string, DexPriceChallengerLoadRow[]>();
 
@@ -85,10 +71,8 @@ export async function loadLegacyDexPoolChallengers(
          FROM dex_liquidity
          WHERE stablecoin_id != '__global__'
            AND (top_pools_json IS NOT NULL OR challenger_pools_json IS NOT NULL)
-           AND updated_at >= ?
            AND ${DEX_LIQUIDITY_PUBLISHED_ROW_FILTER}`,
     )
-    .bind(cutoffSec)
     .all<{
       stablecoin_id: string;
       top_pools_json: string | null;
@@ -97,9 +81,11 @@ export async function loadLegacyDexPoolChallengers(
     }>();
 
   for (const row of rows.results ?? []) {
+    if (skipCoins?.has(row.stablecoin_id)) continue;
+    const isStaleRow = !Number.isFinite(row.updated_at) || row.updated_at < cutoffSec;
     const qualifying: DexPriceChallengerLoadRow[] = [];
     if (row.challenger_pools_json != null) {
-      const stored = decodeLegacyJsonArray<LegacyChallengerPoolRow>(
+      const stored = decodeLegacyJsonArray<unknown>(
         row.challenger_pools_json,
         {
           stablecoinId: row.stablecoin_id,
@@ -110,16 +96,21 @@ export async function loadLegacyDexPoolChallengers(
       );
       if (stored === null) unreadableCoins?.add(row.stablecoin_id);
       for (const pool of stored ?? []) {
+        if (!isRecord(pool)) {
+          unreadableCoins?.add(row.stablecoin_id);
+          continue;
+        }
         const lineage = readDexPriceLineage(pool);
         const curveNavSpotQuote = pool.curveNavSpotQuote !== undefined
           ? (isCurveNavSpotQuoteEvidenceShape(pool.curveNavSpotQuote) ? pool.curveNavSpotQuote : null)
           : undefined;
         const price = ((lineage.upstreamKeys?.length && lineage.pricePoolKeys?.length) || curveNavSpotQuote !== undefined) &&
           typeof pool.lineagePriceUsd === "number"
-          ? pool.lineagePriceUsd : Number(pool.priceUsd);
-        const tvlUsd = typeof pool.tvlUsd === "number" ? pool.tvlUsd : Number(pool.tvlUsd);
-        if (tvlUsd < minPoolTvlUsd) continue;
-        if (curveNavSpotQuote === null || !Number.isFinite(price) || price <= 0 || !Number.isFinite(tvlUsd)) {
+          ? pool.lineagePriceUsd : parseLegacyFiniteNumber(pool.priceUsd);
+        const tvlUsd = parseLegacyFiniteNumber(pool.tvlUsd);
+        const tvlInvalid = !Number.isFinite(tvlUsd) || tvlUsd < 0;
+        if (!tvlInvalid && tvlUsd < minPoolTvlUsd) continue;
+        if (tvlInvalid || curveNavSpotQuote === null || !Number.isFinite(price) || price <= 0) {
           unreadableCoins?.add(row.stablecoin_id);
           continue;
         }
@@ -153,9 +144,7 @@ export async function loadLegacyDexPoolChallengers(
     // Rows written before the challenger projection existed keep the historical
     // display-slice fallback rather than losing legacy evidence entirely.
     if (qualifying.length === 0 && row.top_pools_json != null) {
-      const pools = decodeLegacyJsonArray<LegacyChallengerPoolRow & {
-        project?: unknown; price?: unknown; displayPrice?: unknown; challengerTvlUsd?: unknown; priceEvidenceTvlUsd?: unknown;
-      }>(
+      const pools = decodeLegacyJsonArray<unknown>(
         row.top_pools_json,
         {
           stablecoinId: row.stablecoin_id,
@@ -165,18 +154,32 @@ export async function loadLegacyDexPoolChallengers(
         },
       );
       if (pools == null) {
+        unreadableCoins?.add(row.stablecoin_id);
         continue;
       }
       if (!Array.isArray(pools) || pools.length === 0) continue;
       for (const pool of pools) {
+        if (!isRecord(pool)) {
+          unreadableCoins?.add(row.stablecoin_id);
+          continue;
+        }
         const curveNavSpotQuote = pool.curveNavSpotQuote !== undefined
           ? (isCurveNavSpotQuoteEvidenceShape(pool.curveNavSpotQuote) ? pool.curveNavSpotQuote : null)
           : undefined;
-        if (curveNavSpotQuote === null) continue;
+        const rawTvlUsd = parseLegacyFiniteNumber(pool.tvlUsd);
+        const boundRaw = pool.challengerTvlUsd !== undefined ? pool.challengerTvlUsd : pool.priceEvidenceTvlUsd;
+        const boundTvlUsd = boundRaw !== undefined ? parseLegacyFiniteNumber(boundRaw) : rawTvlUsd;
+        const tvlInvalid = !Number.isFinite(rawTvlUsd) || rawTvlUsd < 0 || !Number.isFinite(boundTvlUsd) || boundTvlUsd < 0;
+        const tvlUsd = tvlInvalid ? Number.NaN : Math.min(rawTvlUsd, boundTvlUsd);
+        if (!tvlInvalid && tvlUsd < minPoolTvlUsd) continue;
         const hasBoundedProjection = typeof pool.challengerTvlUsd === "number";
-        const price = hasBoundedProjection ? pool.displayPrice : Number(pool.price);
-        const tvlUsd = Math.min(Number(pool.tvlUsd), Number(pool.challengerTvlUsd ?? pool.priceEvidenceTvlUsd ?? pool.tvlUsd));
-        if (typeof price !== "number" || !Number.isFinite(price) || price <= 0 || !Number.isFinite(tvlUsd) || tvlUsd < minPoolTvlUsd) continue;
+        const price = hasBoundedProjection
+          ? parseLegacyFiniteNumber(pool.displayPrice)
+          : parseLegacyFiniteNumber(pool.price);
+        if (tvlInvalid || curveNavSpotQuote === null || !Number.isFinite(price) || price <= 0) {
+          unreadableCoins?.add(row.stablecoin_id);
+          continue;
+        }
         qualifying.push({
           stablecoinId: row.stablecoin_id,
           ...readDexPriceLineage(pool),
@@ -188,7 +191,9 @@ export async function loadLegacyDexPoolChallengers(
           tvlUsd,
           snapshotAt: row.updated_at,
           publishedAt: row.updated_at,
-          ...(typeof pool.priceObservedAt === "number" && { priceObservedAt: pool.priceObservedAt }),
+          ...(typeof pool.priceObservedAt === "number" && Number.isFinite(pool.priceObservedAt)
+            ? { priceObservedAt: pool.priceObservedAt }
+            : {}),
           ...(curveNavSpotQuote !== undefined ? { curveNavSpotQuote } : {}),
           ...(typeof pool.quotePublishedAtSec === "number" && Number.isSafeInteger(pool.quotePublishedAtSec)
             ? { quotePublishedAtSec: pool.quotePublishedAtSec }
@@ -201,27 +206,28 @@ export async function loadLegacyDexPoolChallengers(
     }
 
     if (qualifying.length > 0) {
-      challengersByStablecoin.set(row.stablecoin_id, qualifying);
+      if (isStaleRow) unreadableCoins?.add(row.stablecoin_id);
+      else challengersByStablecoin.set(row.stablecoin_id, qualifying);
     }
   }
 
   const priceRows = await db
     .prepare(
-      "SELECT stablecoin_id, price_sources_json, updated_at FROM dex_prices WHERE price_sources_json IS NOT NULL AND updated_at >= ?",
+      "SELECT stablecoin_id, price_sources_json, updated_at FROM dex_prices WHERE price_sources_json IS NOT NULL",
     )
-    .bind(cutoffSec)
     .all<{ stablecoin_id: string; price_sources_json: string; updated_at: number }>();
 
   for (const row of priceRows.results ?? []) {
-    if (challengersByStablecoin.has(row.stablecoin_id)) continue;
+    if (skipCoins?.has(row.stablecoin_id) || challengersByStablecoin.has(row.stablecoin_id)) continue;
+    const isStaleRow = !Number.isFinite(row.updated_at) || row.updated_at < cutoffSec;
     let aggregateObservedAt: number | null | undefined;
-    const sources = decodeLegacyJsonArray<LegacyDexPoolSource>(row.price_sources_json, {
+    const sources = decodeLegacyJsonArray<unknown>(row.price_sources_json, {
       stablecoinId: row.stablecoin_id,
       source: "dex_prices",
       context: "dex_prices.price_sources_json",
       updatedAt: row.updated_at,
     }, (parsed) => {
-      const entries = getDexPriceSourceEntries(parsed, "legacy-challenger")?.filter(isRecord);
+      const entries = getDexPriceSourceEntries(parsed, "legacy-challenger");
       if (!entries) return null;
       const clockCarriers = [parsed, ...entries].filter((entry) => isRecord(entry) && "aggregateObservedAt" in entry);
       if (clockCarriers.length > 0) {
@@ -230,42 +236,52 @@ export async function loadLegacyDexPoolChallengers(
       return entries;
     });
     if (sources == null) {
+      unreadableCoins?.add(row.stablecoin_id);
       continue;
     }
     if (!Array.isArray(sources) || sources.length === 0) continue;
 
     const qualifying: DexPriceChallengerLoadRow[] = [];
     for (const source of sources) {
-        // Protocol summaries with receipts belong to the promotion surface.
-        if (readDexPriceLineage(source).upstreamKeys !== undefined) continue;
-        const price = typeof source.price === "number" ? source.price : Number(source.price);
-        const tvl = Number(source.tvl);
-        if (
-          typeof source.chain !== "string" ||
-          typeof source.protocol !== "string" ||
-          !Number.isFinite(price) ||
-          price <= 0 ||
-          !Number.isFinite(tvl) ||
-          tvl < minPoolTvlUsd
-        ) continue;
-        const legacyAggregateObservedAt = source.observedAt == null ? aggregateObservedAt : null;
-        qualifying.push({
-          stablecoinId: row.stablecoin_id,
-          poolId: `${row.stablecoin_id}:${source.protocol}:${source.chain}`,
-          chain: source.chain,
-          protocol: source.protocol,
-          sourceFamily: "legacy-price-sources",
-          priceUsd: price,
-          tvlUsd: tvl,
-          snapshotAt: row.updated_at,
-          publishedAt: row.updated_at,
-          ...(typeof source.observedAt === "number"
-            ? { priceObservedAt: source.observedAt }
-            : legacyAggregateObservedAt !== undefined && { legacyAggregateObservedAt }),
-        });
+      if (!isRecord(source)) {
+        unreadableCoins?.add(row.stablecoin_id);
+        continue;
+      }
+      // Protocol summaries with receipts belong to the promotion surface.
+      if (readDexPriceLineage(source).upstreamKeys !== undefined) continue;
+      const price = parseLegacyFiniteNumber(source.price);
+      const tvl = parseLegacyFiniteNumber(source.tvl);
+      const tvlInvalid = !Number.isFinite(tvl) || tvl < 0;
+      if (!tvlInvalid && tvl < minPoolTvlUsd) continue;
+      if (
+        tvlInvalid ||
+        typeof source.chain !== "string" ||
+        typeof source.protocol !== "string" ||
+        !Number.isFinite(price) ||
+        price <= 0
+      ) {
+        unreadableCoins?.add(row.stablecoin_id);
+        continue;
+      }
+      const legacyAggregateObservedAt = source.observedAt == null ? aggregateObservedAt : null;
+      qualifying.push({
+        stablecoinId: row.stablecoin_id,
+        poolId: `${row.stablecoin_id}:${source.protocol}:${source.chain}`,
+        chain: source.chain,
+        protocol: source.protocol,
+        sourceFamily: "legacy-price-sources",
+        priceUsd: price,
+        tvlUsd: tvl,
+        snapshotAt: row.updated_at,
+        publishedAt: row.updated_at,
+        ...(typeof source.observedAt === "number" && Number.isFinite(source.observedAt)
+          ? { priceObservedAt: source.observedAt }
+          : legacyAggregateObservedAt !== undefined && { legacyAggregateObservedAt }),
+      });
     }
     if (qualifying.length > 0) {
-      challengersByStablecoin.set(row.stablecoin_id, qualifying);
+      if (isStaleRow) unreadableCoins?.add(row.stablecoin_id);
+      else challengersByStablecoin.set(row.stablecoin_id, qualifying);
     }
   }
 
