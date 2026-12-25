@@ -24,6 +24,7 @@ import usd3 from "@shared/data/stablecoins/coins/usd3-3jane.json";
 import msusd from "@shared/data/stablecoins/coins/msusd-metronome.json";
 import m from "@shared/data/stablecoins/coins/m-m0.json";
 import ausd from "@shared/data/stablecoins/coins/ausd-agora.json";
+import mai from "@shared/data/stablecoins/coins/mai-qidao.json";
 
 const fetchWithRetryMock = vi.fn();
 const probeTrackedTokenSupplyMock = vi.fn();
@@ -181,19 +182,25 @@ describe("fetchFiatCoinGeckoTokens", () => {
     expect(await readHbd(1_000)).toMatchObject({ circulating: {}, supplySource: "onchain-supply-withheld" });
   });
 
-  it("retains the original native supply clock through bounded restoration and then expires it", async () => {
-    const previous = await readHbd(1_000, { price: 1, priceObservedAt: observedAt });
-    const previousById = new Map([[hbd.id, previous]]);
-    const restored = restoreMissingTrackedAssets([], previousById, nowSec);
-    expect(restored.assets.find((asset) => asset.id === hbd.id)).toMatchObject({
-      circulating: { peggedUSD: 1_000 }, supplyObservedAt: nowSec - 30, supplyRestored: true,
-    });
-    const expired = restoreMissingTrackedAssets([], previousById, nowSec + 7 * 86_400);
-    expect(expired.droppedIds).toContain(hbd.id);
-    expect(expired.assets.some((asset) => asset.id === hbd.id)).toBe(false);
+  it("carries HBD at the newest published price for seven days, then keeps the row without a supply", async () => {
+    const previous = { ...await readHbd(1_000, { price: 0.9, priceObservedAt: observedAt }), price: 0.8, priceObservedAt: nowSec };
+    const restore = (row: object, at = nowSec) => {
+      const { assets, droppedIds } = restoreMissingTrackedAssets([], new Map([[hbd.id, { ...previous, ...row }]]), at);
+      expect(droppedIds).not.toContain(hbd.id);
+      return assets.find(({ id }) => id === hbd.id);
+    };
+    const carried = { circulating: { peggedUSD: 800 }, valuationPriceUsd: 0.8, valuationObservedAtSec: nowSec, supplyObservedAt: observedAt, supplyRestored: true };
+    expect(restore({})).toMatchObject(carried);
+    expect(restore({ ...carried, price: null }, nowSec + 6 * 86_400)).toMatchObject(carried);
+    const unavailable = { price: null, circulating: {}, supplySource: "onchain-supply-withheld" };
+    expect(restore({}, nowSec + 7 * 86_400)).toMatchObject(unavailable);
+    // The undated $1 of rows from before Pricing 7.72 is no market price.
+    const nominal = { price: null, circulating: { peggedUSD: 1_000 }, valuationPriceUsd: 1, valuationObservedAtSec: undefined };
+    expect(restore(nominal)).toMatchObject(unavailable);
+    expect(restore({ ...nominal, price: 0.8 })).toMatchObject(carried);
   });
 
-  it("withholds HBD on a native read failure even when CoinGecko reports a positive cap", async () => {
+  it("withholds HBD on a native read failure despite a CoinGecko cap", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       expect(await readHbd(null)).toBeUndefined();
@@ -316,21 +323,22 @@ describe("fetchFiatCoinGeckoTokens", () => {
     }
   });
 
-  it("values msUSD, AUSD and M only at a dated quote, never at a nominal dollar", async () => {
-    FIAT_CG_METAS.push(...[msusd, ausd, m].map((meta) => ({ ...meta, flags: { ...meta.flags, pegCurrency: "USD" } }) as unknown as (typeof FIAT_CG_METAS)[number]));
+  it("values msUSD, AUSD, MAI and M only at a dated quote, never at a nominal dollar", async () => {
+    const metas = [msusd, ausd, mai, m];
+    FIAT_CG_METAS.push(...metas.map((meta) => ({ ...meta, flags: { ...meta.flags, pegCurrency: "USD" } }) as unknown as (typeof FIAT_CG_METAS)[number]));
     try {
-      const undated = Object.fromEntries([msusd, ausd].map(({ geckoId }) => [`coingecko:${geckoId}`, { price: 0.86 }]));
+      const undated = Object.fromEntries([msusd, ausd, mai].map(({ geckoId }) => [`coingecko:${geckoId}`, { price: 0.86 }]));
       fetchWithRetryMock.mockImplementation(async () => jsonResponse({ coins: undated }));
       const supply = vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockImplementation(async (_chain, _to, data) =>
         (data === TOTAL_SUPPLY_SELECTOR ? 100n : 1n) * 10n ** 18n);
       const read = async (usd?: number) => (await fetchFiatCoinGeckoTokens(usd ? { [msusd.geckoId]: { usd, last_updated_at: nowSec } } : {},
-        undefined, undefined, undefined, undefined, undefined, undefined, undefined, nowSec, new Map())).slice(-3);
+        undefined, undefined, undefined, undefined, undefined, undefined, undefined, nowSec, new Map())).slice(-4);
       expect((await read(0.83))[0]).toMatchObject({ supplySource: "onchain-circulating-supply", valuationPriceUsd: 0.83 });
       supply.mockClear();
-      expect(await read()).toEqual([msusd, ausd, m].map(({ id }) =>
+      expect(await read()).toEqual(metas.map(({ id }) =>
         expect.objectContaining({ id, price: null, circulating: {}, supplySource: "onchain-supply-withheld" })));
-      expect(supply.mock.calls.filter(([, to]) => [...msusd.contracts, ...m.contracts].some(({ address }) => address === to))).toEqual([]);
-    } finally { FIAT_CG_METAS.splice(-3); }
+      expect(supply.mock.calls.filter(([, to]) => metas.some(({ contracts }) => contracts.some(({ address }) => address === to)))).toEqual([]);
+    } finally { FIAT_CG_METAS.splice(-4); }
   });
 
   it("withholds wm-m0 rather than publishing CoinGecko fallback", async () => {

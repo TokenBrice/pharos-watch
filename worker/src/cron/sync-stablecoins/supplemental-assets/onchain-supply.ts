@@ -23,7 +23,7 @@ import {
 import type { SfraxStockPerimeterObservation } from "@shared/types/sfrax-supply";
 import type { SupplyObservedAtKind } from "@shared/types/supply";
 import { fetchSfraxStockSupply } from "./sfrax-supply";
-import { fetchEvmBlockNumber, fetchEvmBlockHeader, fetchEvmUint256AtBlock, type EvmBlockHeader, type EvmRpcOptions } from "../../../lib/evm-rpc";
+import { fetchEvmBlockNumber, fetchEvmBlockHeader, fetchEvmMulticall3Aggregate3AtBlock, fetchEvmUint256AtBlock, parseUint256Hex, type EvmBlockHeader, type EvmRpcOptions } from "../../../lib/evm-rpc";
 import { readFreshPinnedHead } from "../../../lib/evm-pinned-head";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { isFixedDecimalDeployment } from "@shared/lib/deployment-amounts";
@@ -87,6 +87,7 @@ import { observeSolanaTokenSupply } from "../../../lib/native-token-supply";
 import { scaledSolanaRawAmount } from "../../../lib/solana-observation";
 import { jsonRequestExecutor } from "../../../lib/json-request";
 import { mapWithConcurrency } from "../../../lib/concurrency";
+import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import type { PeggedAsset } from "../enrich-prices";
 import { isSupplyObservationWithinRestoreCeiling, rescaleChainPartition } from "../shared";
 
@@ -94,6 +95,8 @@ export { computeExcludedBalanceAdjustedSupplyRaw };
 export { prefersOnChainSupplyMcap } from "@shared/lib/onchain-supply-probe";
 
 const EXCLUDED_BALANCE_READ_CONCURRENCY = 1;
+/** Longer holder lists are read in one Multicall3 call or not at all; one by one they would outlast the block's freshness. */
+const MAX_SINGLE_BALANCE_READS = 10;
 const MOVEMENT_USDCX_ID = "usdcx-movement";
 const MOVEMENT_XRESERVE = "0x8888888199b2Df864bf678259607d6D5EBb4e3Ce";
 const MOVEMENT_XRESERVE_CALL = "0xc47cf5ef000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb480000000000000000000000000000000000000000000000000000000000002715";
@@ -445,16 +448,16 @@ async function adjustOnChainSupplyForExcludedBalances(input: {
     ...(holderAddresses ?? []).map((holder) => ({ contract: input.supplyContract.address, data: encodeBalanceOfCallData(holder) })),
     ...(input.excludedDeposits ?? []).map(({ contract, selector, holder }) => ({ contract, data: encodeAddressCallData(selector, holder) })),
   ];
-  const balances = await mapWithConcurrency(
-    reads,
-    EXCLUDED_BALANCE_READ_CONCURRENCY,
-    ({ contract, data }) => {
-      if (!input.observedBlock) throw new Error("excluded balances require a canonical supply block");
-      return fetchEvmUint256AtBlock(input.supplyContract.chain, contract, data, input.observedBlock.number,
-        { ...input.rpcOptions, signal: input.signal, stateBlockHash: input.observedBlock.hash });
-    },
-    { signal: input.signal },
-  );
+  const { observedBlock } = input;
+  if (!observedBlock) throw new Error("excluded balances require a canonical supply block");
+  const options = { ...input.rpcOptions, signal: input.signal, stateBlockHash: observedBlock.hash };
+  const balances = reads.length > MAX_SINGLE_BALANCE_READS
+    ? (await fetchEvmMulticall3Aggregate3AtBlock(input.supplyContract.chain,
+      reads.map(({ contract, data }, index) => ({ label: String(index), target: contract, callData: data, allowFailure: false })),
+      observedBlock.number, options))?.map(({ success, returnData }) => success ? parseUint256Hex(returnData) : null) ?? [null]
+    : await mapWithConcurrency(reads, EXCLUDED_BALANCE_READ_CONCURRENCY,
+      ({ contract, data }) => fetchEvmUint256AtBlock(input.supplyContract.chain, contract, data, observedBlock.number, options),
+      { signal: input.signal });
 
   if (balances.some((balance): balance is null => balance == null)) {
     throw new Error("configured excluded-balance read returned null");
@@ -928,7 +931,39 @@ export async function fetchListedChainSupplyUsd(
   return totalUsd;
 }
 
+/**
+ * A plan with a `readBudgetSec` must be read within it, and its oldest leg must still be fresh once the last one is read.
+ * Otherwise the plan is unreadable and the caller carries the last supply; the other coins of the job go on. Two legs are
+ * read at a time: with the other coin read alongside and the DefiLlama list that is four connections, the slot's share.
+ */
 export async function fetchCuratedAggregateOnChainMcap(
+  ...args: Parameters<typeof readCuratedAggregateOnChainMcap>
+): Promise<OnChainMcapResult | null> {
+  const [meta, priceUsd, chainRpcs, signal, dwellirNative, onFailure, legConcurrency = 2] = args;
+  const budgetSec = REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id]?.readBudgetSec;
+  if (budgetSec == null) return readCuratedAggregateOnChainMcap(...args);
+  const budget = createTimeoutSignal({ timeoutMs: budgetSec * 1000, parentSignal: signal,
+    timeoutReason: new DOMException("On-chain supply plan deadline", "TimeoutError") });
+  let reason = "read-budget-exhausted";
+  try {
+    const result = await readCuratedAggregateOnChainMcap(meta, priceUsd, chainRpcs, budget.signal, dwellirNative, onFailure, legConcurrency);
+    if (result?.observedAt == null || Math.floor(Date.now() / 1000) - result.observedAt <= JOINED_SUPPLY_OBSERVATION_MAX_AGE_SEC) return result;
+    reason = "oldest-leg-stale";
+  } catch (error) {
+    throwIfAborted(signal);
+    if (!budget.isTimedOut()) throw error;
+  } finally {
+    budget.dispose();
+  }
+  logWorkerEvent({
+    scope: "handler", job: "sync-stablecoins", level: "warn", event: "onchain-supply-aggregate-withheld",
+    message: "[fiat-cg] On-chain supply plan was not read in time", metadata: { stablecoinId: meta.id, reason, rule: "R4" },
+  });
+  onFailure?.("legs-unreadable");
+  return null;
+}
+
+async function readCuratedAggregateOnChainMcap(
   meta: WorkerStablecoinMetaView,
   priceUsd: number,
   chainRpcs?: Map<string, ChainRpcConfig>,
