@@ -15,11 +15,11 @@ import {
   simulateScenarioCall,
 } from "./context";
 
-// Evidence pins (2026-12-07 finalized blocks):
-// Ethereum: 26,575,648 (0x3ca99131f3f58cea1b28d47830257f3b9b6215152594963c89162d901e3f5045, 2026-12-07T03:28:23Z)
-// Arbitrum: 530,980,422 (0xd421f618b975aa8ed312ded84cd1d593bfbf70dbbf78b9596375a51b9e1227b9, 2026-12-07T03:27:45Z)
-// BNB Chain: 137,884,746 (0xef2d16567ce37b397a33bf8474b3238f0f8fda82d03387bdfa2dc5ca839b3016, 2026-12-07T03:42:25Z)
-const ETH_PIN_BLOCK = 26575648n;
+// Evidence pins (2026-12-25 blocks):
+// Ethereum: 26,707,437 (2026-12-25T12:40:59Z)
+// Arbitrum: 536,586,031 (2026-12-25T12:41:06Z)
+// BNB Chain: 141,410,235 (2026-12-25T12:41:06Z)
+const ETH_PIN_BLOCK = 26707437n;
 
 const EIP1967_IMPL_SLOT = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc" as Hex;
 const EIP1967_ADMIN_SLOT = "0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103" as Hex;
@@ -482,8 +482,8 @@ const checks: readonly ScenarioCheck[] = [
           unrestrictedApprovedShareOfSupplyPct: unrestrictedApprovedSharePct,
         },
         {
-          selfRefSharePct: 85.61,
-          externalSharePct: 14.39,
+          selfRefSharePct: 85.89,
+          externalSharePct: 14.11,
           usycUnlistedTransfer: "execution reverted",
           ustblUnlistedTransfer: "execution reverted",
           usualMUnlistedUnwrap: "execution reverted",
@@ -526,10 +526,10 @@ const checks: readonly ScenarioCheck[] = [
           floorPrice: floorPriceNum,
         },
         {
-          lockedSharePct: 90.11,
+          lockedSharePct: 89.66,
           beforeMaturity: true,
           endTime: 1844335800,
-          rtCoveragePct: 0.163,
+          rtCoveragePct: 0.165,
           floorPrice: 0.92,
         },
         "Tests that over half of Ethereum USD0 stays locked inside bUSD0 prior to maturity, with limited rt-bUSD0 early-exit supply and a below-par governance floor.",
@@ -867,7 +867,7 @@ const checks: readonly ScenarioCheck[] = [
         bscSupplyUsd0: (Number(bscSupply) / 1e18).toFixed(2),
       };
       const recorded = {
-        ethereumOftLockedUsd0: "1157.81",
+        ethereumOftLockedUsd0: "1175.69",
         ethereumCcipLockedUsd0: "6.50",
         arbitrumSupplyUsd0: "1000.36",
         bscSupplyUsd0: "0.00",

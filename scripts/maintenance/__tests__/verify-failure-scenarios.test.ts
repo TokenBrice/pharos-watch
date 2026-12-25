@@ -300,9 +300,9 @@ describe("PYUSD and USD1 bytecode fail-closed checks", () => {
 describe("Sky shared collateral book parser", () => {
   const b32 = (s: string) => `0x${Buffer.from(s).toString("hex").padEnd(64, "0")}` as `0x${string}`;
   const cases = [
-    { id: "dai-makerdao", totalBn: 8_332_000_000n, shares: { "LITE-PSM-USDC-A": 460n, "ALLOCATOR-SPARK-A": 297n, "ALLOCATOR-BLOOM-A": 138n, "ALLOCATOR-OBEX-A": 27n, "ALLOCATOR-GROVE-A": 16n } },
+    { id: "dai-makerdao", totalBn: 8_915_000_000n, shares: { "LITE-PSM-USDC-A": 487n, "ALLOCATOR-SPARK-A": 246n, "ALLOCATOR-BLOOM-A": 168n, "ALLOCATOR-OBEX-A": 25n, "ALLOCATOR-GROVE-A": 15n } },
     { id: "usds-sky", totalBn: 7_587_000_000n, shares: { "LITE-PSM-USDC-A": 373n, "ALLOCATOR-SPARK-A": 342n, "ALLOCATOR-BLOOM-A": 159n, "ALLOCATOR-GROVE-A": 17n } },
-    { id: "susds-sky", totalBn: 8_332_000_000n, shares: { "LITE-PSM-USDC-A": 460n, "ALLOCATOR-SPARK-A": 297n, "ALLOCATOR-BLOOM-A": 138n, "ALLOCATOR-OBEX-A": 27n, "ALLOCATOR-GROVE-A": 16n } },
+    { id: "susds-sky", totalBn: 8_915_000_000n, shares: { "LITE-PSM-USDC-A": 487n, "ALLOCATOR-SPARK-A": 246n, "ALLOCATOR-BLOOM-A": 168n, "ALLOCATOR-OBEX-A": 25n, "ALLOCATOR-GROVE-A": 15n } },
   ] as const;
 
   it.each(cases)("parses LitePSM USDC and every configured debt share for checked-in $id", async ({ id, totalBn, shares }) => {

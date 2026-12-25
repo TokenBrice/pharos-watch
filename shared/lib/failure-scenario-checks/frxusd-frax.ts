@@ -745,7 +745,9 @@ const checks: readonly ScenarioCheck[] = [
       const recorded = context.record.keyFigures.find((entry) => entry.label === "Permissionless stablecoin custodian balance")?.value;
       if (!recorded) return { verdict: "unavailable", reason: "Recorded permissionless custodian balance figure is missing" };
       const totalUsd = Number(balances.usdc + balances.usdb + balances.ausd) / 1e6;
-      const observed = totalUsd >= 1_000_000 ? `$${(totalUsd / 1e6).toFixed(1)}M` : `$${totalUsd.toFixed(2)}`;
+      const observed = totalUsd >= 1_000_000
+        ? `$${(totalUsd / 1e6).toFixed(1)}M`
+        : `$${totalUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
       return compareEvidence(observed, recorded, "On-chain USDC, USDB and AUSD balances in the three permissionless stablecoin custodian vaults.");
     },
   },

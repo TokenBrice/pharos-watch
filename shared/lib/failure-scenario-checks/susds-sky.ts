@@ -24,6 +24,7 @@ const ABI = parseAbi([
   "function wards(address account) view returns (uint256)",
   "function buds(address account) view returns (uint256)",
   "function can(address owner, address spender) view returns (uint256)",
+  "function deposits(address account) view returns (uint256)",
   "function totalSupply() view returns (uint256)",
   "function totalAssets() view returns (uint256)",
   "function balanceOf(address account) view returns (uint256)",
@@ -477,6 +478,36 @@ const checks: readonly ScenarioCheck[] = [
   },
   sky.checks.allocatorIdentities,
   sky.checks.hatApprovalWeight,
+  {
+    id: "chief-top-delegate-share",
+    kind: "figure",
+    recordField: { collection: "keyFigures", label: "Largest Chief VoteDelegate share" },
+    label: "Top VoteDelegate deposit share of SKY locked in Chief",
+    async run(context) {
+      const { client, blockNumber } = requireScenarioChain(context);
+      const published = scenarioRecordedFigure(context, "Largest Chief VoteDelegate share");
+      const chief = scenarioSourceAddress(context.record, "chief");
+      const skyToken = scenarioSourceAddress(context.record, "sky");
+      const delegate = scenarioSourceAddress(context.record, "chief-top-delegate");
+      const [deposit, locked] = await Promise.all([
+        client.readContract({ address: chief, abi: ABI, functionName: "deposits", args: [delegate], blockNumber }),
+        client.readContract({ address: skyToken, abi: ABI, functionName: "balanceOf", args: [chief], blockNumber }),
+      ]);
+      if (locked === 0n) return { verdict: "unavailable", reason: "Chief SKY balance returned zero" };
+      const pctStr = `${(Number((deposit * 1_000n + locked / 2n) / locked) / 10).toFixed(1)}%`;
+      return {
+        verdict: pctStr === published ? "holds" : "changed",
+        recorded: published,
+        observed: {
+          delegate: delegate.toLowerCase(),
+          sharePct: pctStr,
+          depositSky: formatUnits(deposit, 18),
+          chiefLockedSky: formatUnits(locked, 18),
+        },
+        reason: "Tracks the recorded top VoteDelegate share of Chief deposits; underlying owners can redelegate.",
+      };
+    },
+  },
   {
     id: "susds-nav-rate",
     kind: "figure",

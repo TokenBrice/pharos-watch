@@ -318,7 +318,7 @@ export default [
   },
   scenarioDocumentWatch(
     "redemption-terms",
-    "Paxos USD stablecoin redemption, segregation and upgrade/freeze terms (sections 1.1.1, 2.2.2, 2.7, 3.5) and USDG EU Whitepaper (Part D.1)",
+    "Paxos USD stablecoin redemption, segregation and upgrade/freeze terms (sections 1.1.1, 2.2.2, 2.7, 3.4) and USDG EU Whitepaper (Part D.1)",
     [
       { sourceId: "paxos-terms", publisher: "Paxos" },
       { sourceId: "usdg-eu-whitepaper", publisher: "Paxos EU" },

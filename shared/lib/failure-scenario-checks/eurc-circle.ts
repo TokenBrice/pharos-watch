@@ -53,12 +53,11 @@ const v4QuoteAbi = parseAbi([
 ]);
 
 const usdc: Address = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
-const eurcv: Address = "0x5f7827fdeb7c20b443265fc2f40845b715385ff2";
 const probeAccount: Address = "0x00000000000000000000000000000000000a77ac";
 const implementationSlot = keccak256(toHex("org.zeppelinos.proxy.implementation"));
 const adminSlot = keccak256(toHex("org.zeppelinos.proxy.admin"));
 const reviewedImplementationHash = "0xcdfb7d322961af3acae7a8f7ee8b69c205b36f576cc5b077f170c7eb8ecbe3ea";
-const univ3QuoteFigure = "EURCV per EURC, 1M sale at pin";
+const univ3QuoteFigure = "USDC for 1M EURC, Uniswap V3 0.05%";
 
 const publishedComparisonReason =
   "Compared at the published rounding precision; this is token inventory/quote drift, not a reserve solvency or cash-access verdict.";
@@ -306,16 +305,16 @@ const checks: readonly ScenarioCheck[] = [
   {
     kind: "figure",
     recordField: { collection: "keyFigures", label: univ3QuoteFigure },
-    id: "eurc-univ3-eurcv-quote",
-    label: "Uniswap V3 EURC/EURCV 0.01% static 1M sale quote",
+    id: "eurc-univ3-usdc-quote",
+    label: "Uniswap V3 EURC/USDC 0.05% static 1M EURC sale quote",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
       const token = scenarioSourceAddress(context.record, "eurc-token");
-      const pool = scenarioSourceAddress(context.record, "univ3-eurcv");
+      const pool = scenarioSourceAddress(context.record, "univ3-usdc");
       const token0 = await client.readContract({ address: pool, abi: poolAbi, functionName: "token0", blockNumber });
       const token1 = await client.readContract({ address: pool, abi: poolAbi, functionName: "token1", blockNumber });
-      if (![token0, token1].some((entry) => entry.toLowerCase() === token.toLowerCase()) || ![token0, token1].some((entry) => entry.toLowerCase() === eurcv)) {
-        return { verdict: "changed", observed: [token0, token1], recorded: [token, eurcv], reason: "Recorded EURC/EURCV pool token pair changed" };
+      if (![token0, token1].some((entry) => entry.toLowerCase() === token.toLowerCase()) || ![token0, token1].some((entry) => entry.toLowerCase() === usdc)) {
+        return { verdict: "changed", observed: [token0, token1], recorded: [token, usdc], reason: "Recorded EURC/USDC pool token pair changed" };
       }
       const fee = await client.readContract({ address: pool, abi: poolAbi, functionName: "fee", blockNumber });
       const call = await client.call({
@@ -323,21 +322,20 @@ const checks: readonly ScenarioCheck[] = [
         data: encodeFunctionData({
           abi: quoteAbi,
           functionName: "quoteExactInputSingle",
-          args: [{ tokenIn: token, tokenOut: eurcv, amountIn: 1_000_000n * 10n ** 6n, fee, sqrtPriceLimitX96: 0n }],
+          args: [{ tokenIn: token, tokenOut: usdc, amountIn: 1_000_000n * 10n ** 6n, fee, sqrtPriceLimitX96: 0n }],
         }),
         blockNumber,
       });
       if (!call.data) return { verdict: "unavailable", reason: "Uniswap QuoterV2 returned no quote data" };
       const data = decodeFunctionResult({ abi: quoteAbi, functionName: "quoteExactInputSingle", data: call.data });
-      // EURCV uses 18 decimals; dividing by 1,000,000 EURC gives 24 effective decimals per EURC.
-      return comparePublished(data[0], scenarioRecordedFigure(context, univ3QuoteFigure), 24);
+      return comparePublished(data[0], scenarioRecordedFigure(context, univ3QuoteFigure));
     },
   },
   {
     kind: "figure",
     recordField: { collection: "exposure", label: "Static exit quotes" },
     id: "eurc-univ4-usdc-quote",
-    label: "Uniswap V4 EURC/USDC 0.03% static 1M EURC sale quote",
+    label: "Uniswap V4 EURC/USDC 0.03% static 250k EURC sale quote",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
       const token = scenarioSourceAddress(context.record, "eurc-token");
@@ -346,13 +344,13 @@ const checks: readonly ScenarioCheck[] = [
         data: encodeFunctionData({
           abi: v4QuoteAbi,
           functionName: "quoteExactInputSingle",
-          args: [[[token, usdc, 300, 6, zeroAddress], true, 1_000_000n * 10n ** 6n, "0x"]],
+          args: [[[token, usdc, 300, 6, zeroAddress], true, 250_000n * 10n ** 6n, "0x"]],
         }),
         blockNumber,
       });
       if (!call.data) return { verdict: "unavailable", reason: "Uniswap V4 Quoter returned no quote data" };
       const data = decodeFunctionResult({ abi: v4QuoteAbi, functionName: "quoteExactInputSingle", data: call.data });
-      return comparePublished(data[0], scenarioRecordedExposureMatch(context, "Static exit quotes", /quotes (\d+\.\d+M) USDC/));
+      return comparePublished(data[0], scenarioRecordedExposureMatch(context, "Static exit quotes", /quotes (\d+\.\d+[kM]) USDC/));
     },
   },
 ];
