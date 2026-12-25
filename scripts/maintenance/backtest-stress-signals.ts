@@ -218,6 +218,8 @@ export interface StressSignalRow extends BacktestDailyRow {
 export interface StressEventsInput {
   depegEvents?: readonly DepegEventRow[] | null;
   dews?: readonly StressSignalRow[] | null;
+  /** DEWS rows dropped for a clock that is present but unreadable; an absent clock is not malformed. */
+  rejectedMalformedClockRows?: number;
 }
 
 interface AnchorResult {
@@ -287,6 +289,7 @@ export interface StressBacktestReport {
     negativeControlFalsePositiveEvents: number | null;
     negativeControlAlertDaysObserved: number;
     skippedMissingClockRows: number;
+    rejectedMalformedClockRows: number;
   };
 }
 
@@ -338,18 +341,21 @@ function normalizeDepegEvent(row: Record<string, unknown>): DepegEventRow | null
   };
 }
 
-function normalizeDewsRow(row: Record<string, unknown>): StressSignalRow | null {
+/** A malformed clock must not read as an absent one: absence admits pre-0325 rows to bounded diagnostics. */
+function normalizeDewsRow(row: Record<string, unknown>): StressSignalRow | "malformed-clock" | null {
   const stablecoinId = firstString(row, ["stablecoinId", "stablecoin_id", "coinId"]);
   if (!stablecoinId) return null;
-  const observedAt = utcSeconds(firstValue(row, [
-    "observedAt",
-    "observed_at",
-    "computedAt",
-    "computed_at",
-  ]));
+  const rawClocks = [
+    firstValue(row, ["observedAt", "observed_at", "computedAt", "computed_at"]),
+    firstValue(row, ["snapshotDate", "snapshot_date"]),
+    row.max_observed_at,
+    row.first_alert_at,
+  ];
+  const clocks = rawClocks.map(utcSeconds);
+  if (rawClocks.some((value, index) => value !== undefined && value !== null && clocks[index] === null)) return "malformed-clock";
+  const [observedAt = null, day, maxObservedAt, firstAlertAt] = clocks;
   // Rolling-signal exports carry only the clock, which names its own UTC day.
-  const snapshotDate = utcSeconds(firstValue(row, ["snapshotDate", "snapshot_date"]))
-    ?? (observedAt === null ? Number.NaN : Math.floor(observedAt / DAY_SECONDS) * DAY_SECONDS);
+  const snapshotDate = day ?? (observedAt === null ? Number.NaN : Math.floor(observedAt / DAY_SECONDS) * DAY_SECONDS);
   const score = finiteNumber(firstString(row, ["score"]) ?? row.score);
   const band = firstString(row, ["band", "threatBand"]) ?? bandFromScore(score);
   return {
@@ -360,8 +366,8 @@ function normalizeDewsRow(row: Record<string, unknown>): StressSignalRow | null 
     band,
     max_score: finiteNumber(row.max_score),
     max_band: firstString(row, ["max_band"]),
-    max_observed_at: utcSeconds(row.max_observed_at),
-    first_alert_at: utcSeconds(row.first_alert_at),
+    max_observed_at: maxObservedAt,
+    first_alert_at: firstAlertAt,
     first_alert_band: firstString(row, ["first_alert_band"]),
     sample_count: finiteNumber(row.sample_count),
   };
@@ -370,6 +376,12 @@ function normalizeDewsRow(row: Record<string, unknown>): StressSignalRow | null 
 function rowsFromArray(rows: readonly unknown[]): StressEventsInput {
   const depegEvents: DepegEventRow[] = [];
   const dews: StressSignalRow[] = [];
+  let rejectedMalformedClockRows = 0;
+  const admitDewsRow = (raw: Record<string, unknown>): void => {
+    const signal = normalizeDewsRow(raw);
+    if (signal === "malformed-clock") rejectedMalformedClockRows++;
+    else if (signal) dews.push(signal);
+  };
   const visit = (list: readonly unknown[]): void => {
     for (const raw of list) {
       if (!isRecord(raw)) continue;
@@ -385,22 +397,19 @@ function rowsFromArray(rows: readonly unknown[]): StressEventsInput {
         const event = normalizeDepegEvent(raw);
         if (event) depegEvents.push(event);
       } else if (hasDewsMarkers) {
-        const signal = normalizeDewsRow(raw);
-        if (signal) dews.push(signal);
+        admitDewsRow(raw);
       } else {
         const event = normalizeDepegEvent(raw);
         if (event) depegEvents.push(event);
-        else {
-          const signal = normalizeDewsRow(raw);
-          if (signal) dews.push(signal);
-        }
+        else admitDewsRow(raw);
       }
     }
   };
   visit(rows);
   return {
     depegEvents: depegEvents.length > 0 ? depegEvents : null,
-    dews: dews.length > 0 ? dews : null,
+    dews: dews.length + rejectedMalformedClockRows > 0 ? dews : null,
+    rejectedMalformedClockRows,
   };
 }
 
@@ -430,18 +439,20 @@ function parseStressEventsInputInner(raw: unknown): StressEventsInput {
     return {
       depegEvents: eventKey !== undefined ? (eventParsed?.depegEvents ?? []) : null,
       dews: dewsKey !== undefined ? (dewsParsed?.dews ?? []) : null,
+      rejectedMalformedClockRows: dewsParsed?.rejectedMalformedClockRows,
     };
   }
   const resultsParsed = absorb(raw.results, "results");
   return {
     depegEvents: resultsParsed.depegEvents ?? null,
     dews: resultsParsed.dews ?? null,
+    rejectedMalformedClockRows: resultsParsed.rejectedMalformedClockRows,
   };
 }
 
 export function parseStressEventsInput(raw: unknown): StressEventsInput {
   const parsed = parseStressEventsInputInner(raw);
-  const rows = (parsed.depegEvents?.length ?? 0) + (parsed.dews?.length ?? 0);
+  const rows = (parsed.depegEvents?.length ?? 0) + (parsed.dews?.length ?? 0) + (parsed.rejectedMalformedClockRows ?? 0);
   if (rows === 0) {
     throw new CliUsageError("Stress events input contains no depeg_events or DEWS rows");
   }
@@ -589,6 +600,7 @@ export function computeStressBacktest(
       negativeControlFalsePositiveEvents: falsePositiveEvents,
       negativeControlAlertDaysObserved: negativeControls.reduce((sum, row) => sum + row.observedAlertDays, 0),
       skippedMissingClockRows: dews?.filter((row) => row.observed_at === null).length ?? 0,
+      rejectedMalformedClockRows: input.rejectedMalformedClockRows ?? 0,
     },
   };
 }
@@ -627,7 +639,7 @@ export function renderStressBacktestMarkdown(report: StressBacktestReport): stri
     "",
     `- Anchors: ${summary.anchorCount} (${Object.entries(summary.anchorsByEra).map(([era, count]) => `${era} ${count}`).join(", ")}); DEWS evaluable ${summary.dewsEvaluableAnchors}; detected ${summary.dewsDetectedAnchors}; detection rate ${summary.dewsDetectionRate === null ? "n/a" : `${Math.round(summary.dewsDetectionRate * 1000) / 10}%`}`,
     `- Depeg-event input rows: ${summary.depegEventInputRows ?? "unavailable"}; matched anchors: ${summary.depegEventMatchedAnchors ?? "n/a"}`,
-    `- DEWS input rows: ${summary.dewsInputRows ?? "unavailable"}; lookback ${summary.lookbackDays}d; lead-time p50/p90: ${summary.leadTimeDaysP50 ?? "n/a"}/${summary.leadTimeDaysP90 ?? "n/a"} days`,
+    `- DEWS input rows: ${summary.dewsInputRows ?? "unavailable"}; rejected for a malformed clock: ${summary.rejectedMalformedClockRows}; lookback ${summary.lookbackDays}d; lead-time p50/p90: ${summary.leadTimeDaysP50 ?? "n/a"}/${summary.leadTimeDaysP90 ?? "n/a"} days`,
     `- Negative controls: ${summary.negativeControlCount}; evaluable ${summary.evaluableNegativeControls}; false-positive days ${summary.negativeControlFalsePositiveDays ?? "n/a"}; false-positive events ${summary.negativeControlFalsePositiveEvents ?? "n/a"}`,
     "",
     "## Per-Anchor Results",

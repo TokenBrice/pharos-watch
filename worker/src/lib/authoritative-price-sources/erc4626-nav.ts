@@ -4,7 +4,7 @@ import type { ChainRpcConfig } from "../chain-registry";
 import { logWorkerEventArgs } from "../structured-log";
 import { recordOutcomeSafe, shouldAttemptFetch } from "../circuit-breaker";
 import { mapWithConcurrency } from "../concurrency";
-import { fetchEvmMulticall3Aggregate3AtBlock, MULTICALL3_ADDRESS, type EvmMulticall3Call } from "../evm-rpc";
+import { fetchEvmMulticall3Aggregate3AtBlock, forkChainRpcs, MULTICALL3_ADDRESS, type EvmMulticall3Call } from "../evm-rpc";
 import { getPublicFallbackRpcUrls } from "../public-rpc-registry";
 import { readVaultRateCache, writeVaultRateCache } from "./rate-cache";
 import { CIRCUIT_SOURCE } from "../constants";
@@ -215,11 +215,12 @@ const VAULT_BATCH_SHADOW = {
 } as const;
 const GET_CURRENT_BLOCK_TIMESTAMP_SELECTOR = "0x0f28c97d";
 const GET_BLOCK_NUMBER_SELECTOR = "0x42cbb15c";
+const SINGLE_ABI_WORD = /^0x[0-9a-fA-F]{64}$/;
 
 type VaultBatchIndeterminateReason =
-  | "budget-exhausted" | "batch-unavailable" | "identity-mismatch" | "metadata-missing" | "metadata-impossible" | "timestamp-future";
+  | "budget-exhausted" | "batch-unavailable" | "identity-mismatch" | "metadata-missing" | "metadata-malformed" | "metadata-impossible" | "timestamp-future";
 
-/** Telemetry only: these reads never price, cache, or move a circuit. */
+/** Telemetry only: these reads never price, cache, move a circuit, or demote a live RPC. */
 export interface VaultNavBatchShadowStats {
   vaults: number;
   aggregates: number;
@@ -272,6 +273,7 @@ export async function observeVaultNavBatchShadow(input: {
   const startedAtMs = Date.now();
   const deadlineMs = Math.min(startedAtMs + VAULT_BATCH_SHADOW.budgetMs, input.stageDeadlineMs);
   const aggregates = planVaultBatchAggregates(input.stablecoinIds);
+  const shadowChainRpcs = input.chainRpcs && forkChainRpcs(input.chainRpcs);
   const stats: VaultNavBatchShadowStats = {
     vaults: aggregates.reduce((sum, vaults) => sum + vaults.length, 0),
     aggregates: aggregates.length,
@@ -297,12 +299,15 @@ export async function observeVaultNavBatchShadow(input: {
       // Explicitly unsplit: chunks of a "latest" read could come from different blocks.
       multicallBatchSize: calls.length,
       extraRpcUrls: [...(rpcUrls ?? getPublicFallbackRpcUrls(chain))],
-      chainRpcs: rpcUrls ? undefined : input.chainRpcs,
+      chainRpcs: rpcUrls ? undefined : shadowChainRpcs,
     });
     if (!results) return "batch-unavailable";
     if (results.length !== calls.length || results.some((row, index) => row.label !== calls[index]!.label)) return "identity-mismatch";
-    const [timestamp, blockNumber] = results.slice(0, 2).map((row) => row.success ? decodeUint256WordBigInt(row.returnData) : null);
-    if (timestamp == null || blockNumber == null) return "metadata-missing";
+    const metadata = results.slice(0, 2);
+    if (metadata.some((row) => !row.success)) return "metadata-missing";
+    // Each getter returns exactly one word; extra or missing bytes are not a clock.
+    if (metadata.some((row) => !SINGLE_ABI_WORD.test(row.returnData))) return "metadata-malformed";
+    const [timestamp, blockNumber] = metadata.map((row) => BigInt(row.returnData)) as [bigint, bigint];
     if ([timestamp, blockNumber].some((value) => value <= 0n || value > BigInt(Number.MAX_SAFE_INTEGER))) return "metadata-impossible";
     const ageSec = Math.floor(Date.now() / 1000) - Number(timestamp);
     if (ageSec < -VAULT_BATCH_SHADOW.futureToleranceSec) return "timestamp-future";

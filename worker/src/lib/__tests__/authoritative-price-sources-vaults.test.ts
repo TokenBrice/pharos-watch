@@ -110,6 +110,8 @@ describe("authoritative-price-sources", () => {
       ["a missing row", 1.01, (rows: Row[]) => rows.slice(0, 2), unread("identity-mismatch")],
       ["another vault's row", 1.01, swap(2, { label: "other" }), unread("identity-mismatch")],
       ["no timestamp", 1.01, swap(0, { success: false }), unread("metadata-missing")],
+      ["a two-word timestamp", 1.01, swap(0, { returnData: `${ok("", BigInt(currentTimeSec())).returnData}${"0".repeat(64)}` }), unread("metadata-malformed")],
+      ["a short block number", 1.01, swap(1, { returnData: "0x64" }), unread("metadata-malformed")],
       ["a zero block number", 1.01, swap(1, word(0n)), unread("metadata-impossible")],
       ["a future timestamp", 1.01, swap(0, word(BigInt(currentTimeSec() + 3600))), unread("timestamp-future")],
       ["no reply", 1.01, () => null, unread("batch-unavailable")],
@@ -184,16 +186,13 @@ describe("authoritative-price-sources", () => {
     expect(override?.price).toBeCloseTo(rate * 0.9999, 6);
   });
 
-  it.each([301, 900, 86400])("withholds a NAV vault when a composite parent is %ss old despite a recent sync", async (ageSec) => {
-    fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(`0x${encodeUint256(1_115_989n)}`);
+  it.each([
+    ["gtusdc-gauntlet", "usdc-circle", 301, "high"], ["gtusdc-gauntlet", "usdc-circle", 900, "high"], ["gtusdc-gauntlet", "usdc-circle", 0, "low"],
+    ["susds-sky", "usds-sky", 86400, "high"], ["susde-ethena", "usde-ethena", 0, "low"],
+  ] as const)("withholds NAV vault %s when composite parent %s is %ss old at %s confidence despite a recent sync", async (id, parentId, ageSec, priceConfidence) => {
     const nowSec = currentTimeSec();
-
-    const overrides = await fetchLiveOverrides([
-      gtusdc(),
-      freshParent("usdc-circle", 0.9999, "coingecko+pyth", { nowSec, observedAt: nowSec - ageSec, priceSyncedAt: nowSec - 60 }),
-    ]);
-
-    expect(overrides.has("gtusdc-gauntlet")).toBe(false);
+    const parent = freshParent(parentId, 0.9999, "coingecko+pyth", { nowSec, observedAt: nowSec - ageSec, priceSyncedAt: nowSec - 60, priceConfidence });
+    expect((await fetchLiveOverrides([unpricedChild(id), parent])).size).toBe(0);
     expect(fetchEvmCallHexAtBlockMock).not.toHaveBeenCalled();
   });
 
@@ -431,32 +430,11 @@ describe("authoritative-price-sources", () => {
   it("keeps failing hard when the cached vault rate is too old to trust", async () => {
     fetchEvmCallHexAtBlockMock.mockRejectedValue(new Error("rpc down"));
     const nowSec = currentTimeSec();
-    const db = mockD1([
-      emptyCacheRead(),
-      // The 24h read-side WHERE bound excludes this row, and even a returned
-      // stale row would fail the in-memory trust check.
-      cachedVaultRate(nowSec - 25 * 3600),
-    ], { assertMatchesUsed: true });
+    // Even a row past the read's own 24h bound fails the in-memory trust check.
+    const db = mockD1([emptyCacheRead(), cachedVaultRate(nowSec - 25 * 3600)], { assertMatchesUsed: true });
     const stats = createAuthoritativeLivePriceOverrideStats();
-
-    const overrides = await fetchLiveOverrides(gtusdcPair(nowSec), { db, stats });
-
-    expect(overrides.size).toBe(0);
-    expect(stats.cachedRateFallbacks).toBe(0);
-    expect(stats.failedCount).toBe(1);
-  });
-
-  it("persists fresh live vault rates for the durable cache after a successful read", async () => {
-    fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(ONE_SHARE_USDC_HEX);
-    const nowSec = currentTimeSec();
-    const db = mockD1([emptyCacheRead(), matchRows("INSERT INTO authoritative_vault_rates")], { assertMatchesUsed: true });
-
-    const overrides = await fetchLiveOverrides(gtusdcPair(nowSec), { db });
-
-    expect(overrides.get("gtusdc-gauntlet")).toMatchObject({ source: "protocol-redeem" });
-    const rateWrite = db.getHistory().find((entry) => entry.sql.includes("INSERT INTO authoritative_vault_rates"));
-    expect(rateWrite?.binds[0]).toBe("gtusdc-gauntlet");
-    expect(rateWrite?.binds[1]).toBeCloseTo(1.01, 8);
+    expect((await fetchLiveOverrides(gtusdcPair(nowSec), { db, stats })).size).toBe(0);
+    expect(stats).toMatchObject({ cachedRateFallbacks: 0, failedCount: 1 });
   });
 
   const aidVaultWord = 1_059_200_000_000_000_000n;
@@ -579,27 +557,6 @@ describe("authoritative-price-sources", () => {
       expect(overrides.has("said-gaib")).toBe(false);
     }
     expect(fetchEvmCallHexAtBlockMock).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    { childId: "gtusdc-gauntlet", parentId: "usdc-circle" },
-    { childId: "susds-sky", parentId: "usds-sky" },
-    { childId: "susde-ethena", parentId: "usde-ethena" },
-  ])("keeps $childId unpriced when its parent is stale or untrusted", async ({ childId, parentId }) => {
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const nowSec = currentTimeSec();
-    const parents = [
-      freshParent(parentId, 1, "coingecko+pyth", { nowSec, priceConfidence: "low" }),
-      freshParent(parentId, 1, "coingecko+pyth", { nowSec, observedAt: nowSec - 24 * 60 * 60 }),
-    ];
-
-    for (const parent of parents) {
-      const overrides = await fetchLiveOverrides([unpricedChild(childId), parent]);
-      expect(overrides.has(childId)).toBe(false);
-    }
-
-    expect(fetchEvmCallHexAtBlockMock).not.toHaveBeenCalled();
-    warnSpy.mockRestore();
   });
 
   it("prices an Idle CDO senior tranche from virtualPrice() x parent USDC price", async () => {

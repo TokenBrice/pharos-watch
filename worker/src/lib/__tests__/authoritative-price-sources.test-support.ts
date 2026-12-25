@@ -85,6 +85,7 @@ vi.mock("@shared/lib/stablecoins/worker-runtime-registry", async (importOriginal
 
 vi.mock("../evm-rpc", () => ({
   MULTICALL3_ADDRESS: "0xmulticall3",
+  forkChainRpcs: (chainRpcs: unknown) => chainRpcs,
   fetchEvmMulticall3Aggregate3AtBlock: (...args: unknown[]) => fetchEvmMulticall3Aggregate3AtBlockMock(...args),
   fetchEvmRpcBatch: (...args: unknown[]) => fetchEvmRpcBatchMock(...args),
   fetchEvmCallHexAtBlock: (...args: unknown[]) => fetchEvmCallHexAtBlockMock(...args),

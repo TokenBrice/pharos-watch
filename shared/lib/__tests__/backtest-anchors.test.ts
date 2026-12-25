@@ -41,6 +41,15 @@ describe("backtest anchor fixture", () => {
     expect(evaluateBacktestWindow(...window).evaluation.availability).toBe("unavailable");
   });
 
+  it.each([
+    [{}, 97], [{ max_observed_at: DAY_SECONDS }, null], [{ max_observed_at: -1 }, null], [{ max_observed_at: null }, null],
+    [{ max_score: Infinity }, null], [{ max_band: "PANIC" }, null], [{ sample_count: 0 }, null], [{ sample_count: 1.5 }, null],
+  ])("admits a sealed day's peak only on the peak's own evidence: %o", (change, priorDayPeakScore) => {
+    const row = { snapshot_date: 0, score: 12, band: "CALM", observed_at: 60, max_score: 97, max_band: "DANGER", max_observed_at: 90, sample_count: 2 };
+    expect(evaluateBacktestWindow([{ ...row, ...change }], 0, DAY_SECONDS))
+      .toMatchObject({ evaluation: { availability: "available" }, priorDayPeakScore });
+  });
+
   it("keeps anchor metadata coherent", () => {
     for (const anchor of BACKTEST_ANCHORS) {
       expect(anchor.onsetAt).toBeGreaterThanOrEqual(DEWS_HISTORY_START_SEC);

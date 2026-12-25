@@ -43,15 +43,31 @@ export interface BacktestWindowResult {
   boundedDays: number;
 }
 
-/** Readings of one row whose clock lies inside the row's own UTC day. */
+/** A reading counts only with a recognized band and a clock inside its row's own UTC day. */
+function readClocked(row: BacktestDailyRow, at?: number | null, band?: string | null): { at: number; band: string }[] {
+  return at != null && at >= row.snapshot_date && at < row.snapshot_date + DAY_SECONDS && band != null && isThreatBand(band)
+    ? [{ at, band }]
+    : [];
+}
+
+/** A summary without at least one folded sample is unknown. */
+function hasDailySummary(row: BacktestDailyRow): boolean {
+  return Number.isInteger(row.sample_count) && row.sample_count! > 0;
+}
+
 function readClockedReadings(row: BacktestDailyRow): { at: number; band: string }[] {
-  const summary = row.sample_count == null
-    ? []
-    : [[row.first_alert_at, row.first_alert_band], [row.max_observed_at, row.max_band]] as const;
-  return [[row.observed_at, row.band] as const, ...summary].flatMap(([at, band]) =>
-    at != null && at >= row.snapshot_date && at < row.snapshot_date + DAY_SECONDS && band != null && isThreatBand(band)
-      ? [{ at, band }]
-      : []);
+  return [
+    ...readClocked(row, row.observed_at, row.band),
+    ...(hasDailySummary(row)
+      ? [...readClocked(row, row.first_alert_at, row.first_alert_band), ...readClocked(row, row.max_observed_at, row.max_band)]
+      : []),
+  ];
+}
+
+/** The seal's clock says nothing about the peak, so the peak needs valid evidence of its own. */
+function readPeakScore(row: BacktestDailyRow): number | null {
+  return hasDailySummary(row) && row.max_score != null && row.max_score >= 0 && row.max_score <= 100
+    && readClocked(row, row.max_observed_at, row.max_band).length > 0 ? row.max_score : null;
 }
 
 /**
@@ -98,7 +114,8 @@ export function evaluateBacktestWindow(
       const first = alerts.get(day);
       if (isDewsAlertBand(reading.band) && (!first || reading.at < first.at)) alerts.set(day, reading);
     }
-    if (day < cutoffDay && row.sample_count != null && row.max_score != null) peaks.set(day, row.max_score);
+    const peak = readPeakScore(row);
+    if (day < cutoffDay && peak != null) peaks.set(day, peak);
   }
 
   const complete = expectedDays > 0 && [...observedDays].filter((day) => day < cutoffDay).length === expectedDays;

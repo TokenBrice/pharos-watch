@@ -414,6 +414,13 @@ function demoteFailedDwellirAttempt(
   demotedSupplementalRpcOriginsByRun.set(chainRpcs, demoted);
 }
 
+/** Copy a run's routing with its current demotions; failures seen through the copy never reach the original. */
+export function forkChainRpcs(chainRpcs: Map<string, ChainRpcConfig>): Map<string, ChainRpcConfig> {
+  const fork = new Map(chainRpcs);
+  demotedSupplementalRpcOriginsByRun.set(fork, new Set(demotedSupplementalRpcOriginsByRun.get(chainRpcs)));
+  return fork;
+}
+
 /** Recent state is admitted only for the exact authenticated number/hash. */
 function stateReadRequirement(selector: unknown, options?: EvmRpcOptions): EvmRpcReadRequirement {
   if (selector === "latest" || selector === "safe" || selector === "finalized" || selector === "pending") {

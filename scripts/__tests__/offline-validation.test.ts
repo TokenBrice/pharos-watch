@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { computeStressBacktest as backtest, parseStressEventsInput as parse } from "../maintenance/backtest-stress-signals";
+import { computeStressBacktest as backtest, parseStressEventsInput as parse, STRESS_ANCHORS } from "../maintenance/backtest-stress-signals";
 import {
-  cli, dewsInput, emptyWranglerRows, eventInput, nullClockInput, syntheticReport, wranglerRows,
+  cli, day, dewsInput, emptyWranglerRows, eventInput, nullClockInput, syntheticReport, wranglerRows,
 } from "./helpers/offline-validation-fixtures";
 
 describe("offline CLIs", () => {
@@ -34,5 +34,14 @@ describe("offline CLIs", () => {
     const nullClock = backtest(parse(nullClockInput));
     expect(nullClock.summary.skippedMissingClockRows).toBe(1);
     expect(nullClock.anchors[0]?.dews).toMatchObject({ detected: null, alertDays: 0 });
+  });
+
+  it.each([[null, true, 14, 0], ["not-a-clock", null, 13, 1]])("bounds an absent clock but rejects a malformed one: %s", (clock, detected, boundedDays, rejected) => {
+    const usr = STRESS_ANCHORS.find(({ id }) => id === "usr-resolv-2026")!;
+    const dews = Array.from({ length: 14 }, (_, index) => ({
+      stablecoin_id: usr.stablecoinId, snapshot_date: usr.onsetAt - (index + 1) * day, band: "ALERT", observed_at: index ? null : clock,
+    }));
+    expect(backtest(parse({ dews }), [usr], [], "prior-day-bounded"))
+      .toMatchObject({ priorDayBounded: [{ detected, boundedDays }], summary: { rejectedMalformedClockRows: rejected } });
   });
 });

@@ -169,9 +169,9 @@ A failed live RPC remains a circuit failure even when the cached rate rescues pu
 does not record a live success or failure. Cron metadata exposes
 `cachedRateFallbacks` and the attempt ledger records the cached source per asset.
 
-After these reads settle, a shadow pass repeats the ERC-4626 rates in one Multicall3 aggregate per chain and RPC set
-(≤100 calls, never split, block number and timestamp included). `vaultNavBatchShadow` reports parity, batch clock age and
-one indeterminate reason per chain; it never prices, caches or moves a circuit.
+Afterwards, a shadow pass repeats the ERC-4626 rates in one Multicall3 aggregate per chain and RPC set
+(≤100 calls, never split, with block number and timestamp). `vaultNavBatchShadow` reports parity, batch clock age and
+one indeterminate reason per chain; it never prices, caches, moves a circuit or demotes a live RPC.
 
 `erc4626-nav.ts` owns the explicit ERC-4626 route allowlist and parent-trust opt-ins; `defineRegistryErc4626NavVault` derives exact addresses and share/asset decimals from canonical contract metadata on the selected chain. Routes keep the vault rate denominated in
 the tracked parent asset. The rate becomes a USD price only after multiplication by a
