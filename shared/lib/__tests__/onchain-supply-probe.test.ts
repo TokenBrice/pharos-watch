@@ -164,7 +164,6 @@ describe("curated on-chain supply paths", () => {
     { id: "usdrf-realfi", chains: ["cardano", "ethereum"], zero: [] },
     { id: "msusd-metronome", chains: ["ethereum", "optimism", "base", "plasma", "hemi"], zero: [] },
     { id: "xaum-matrixdock", chains: ["ethereum", "bsc", "sui", "plume", "solana", "stellar", "hyperevm", "arc"], zero: ["plume", "hyperevm"] },
-    { id: "xdai-gnosis", chains: ["gnosis"], zero: [] },
     { id: "idrx-idrx", chains: ["polygon", "base", "bsc", "celo", "klaytn", "monad", "gnosis", "etherlink", "worldchain", "solana", "solana"], zero: ["etherlink"] },
   ])("requires the complete reviewed NAV roster and accounting policy for $id", ({ id, chains, zero, canonical, decimals }) => {
     const meta = TRACKED_META_BY_ID.get(id)!;
@@ -210,7 +209,7 @@ describe("curated on-chain supply paths", () => {
       "cadd-cad-digital", "krwq-iq", "xofm-mento", "zarm-mento", "tgbp-tokenised", "cadc-cad-coin", "jpym-mento", "strusd-tori", "asusdf-astherus",
       "usat-tether", "yousd-yield-optimizer", "usdat-saturn", "usdsc-startale", "usdx-hex-trust",
       "apyusd-apyx", "chfm-mento", "brz-transfero", "eurau-allunity", "zaru-blocktower", "audx-aussie-dollar-token",
-      "usdon-ondo", "money-defi-money", "lisusd-lista", "meusd-mezo", "apxusd-apyx", "idrx-idrx", "myrc-blox", "cusd-cap", "xmd-metal-dollar", "kgst-kyrgyz-som", "usdrf-realfi", "msusd-metronome", "ausd-agora", "m-m0", "xdai-gnosis"]) {
+      "usdon-ondo", "money-defi-money", "lisusd-lista", "meusd-mezo", "apxusd-apyx", "idrx-idrx", "myrc-blox", "cusd-cap", "xmd-metal-dollar", "kgst-kyrgyz-som", "usdrf-realfi", "msusd-metronome", "ausd-agora", "m-m0"]) {
       expect([prefersReviewedNativeFiatSupply(TRACKED_META_BY_ID.get(id)!), requiresOnchainSupplyStateClock(id)]).toEqual([true, true]);
     }
     // A gross packet cannot be admitted or restored for a coin that leaves out reviewed stock.

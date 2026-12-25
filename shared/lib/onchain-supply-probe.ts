@@ -452,6 +452,12 @@ interface ReviewedOnchainSupplyPlan {
   shareRates?: "erc4626";
 }
 
+/**
+ * Off until the 2,122 stored days of xDAI are repaired (#2813): they follow wrapped WXDAI, so switching the
+ * live figure alone would leave a false step in the chart. Turn on together with its perimeter entry.
+ */
+const XDAI_NATIVE_SUPPLY_ENABLED: boolean = false;
+
 /** Ripio's minting and distribution wallets, which DefiLlama reports as unreleased. */
 const RIPIO_UNRELEASED_WALLETS = ["0xb6c9e6451a4b4f65249f60de4fd12da1088a2807", "0x7e3022272b9d6386eb36569c8e5b7a2457d48d5c"];
 
@@ -1778,11 +1784,13 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // xDAI is the native coin of Gnosis Chain (DEC-20261224-1 item 13). Bridge mints less bridge burns were
   // 38,735,266.09 at block 49956010 on 2026-12-24 (four operators); WXDAI wraps 32,311,183.72 of them.
   // Another 33,283 xDAI sent to the zero address outside the bridge stay counted, as on the bridge's books.
-  "xdai-gnosis": {
-    preferMcap: true,
-    requireStateClock: true,
-    aggregateContracts: [{ chain: "gnosis", reader: "xdai-native" }],
-  },
+  ...(XDAI_NATIVE_SUPPLY_ENABLED ? {
+    "xdai-gnosis": {
+      preferMcap: true,
+      requireStateClock: true,
+      aggregateContracts: [{ chain: "gnosis", reader: "xdai-native" }],
+    },
+  } satisfies Record<string, ReviewedOnchainSupplyPlan> : {}),
   // PAXG is issuer-native on Ethereum, Solana, Base and Robinhood Chain. The Ethereum LayerZero
   // OFTWrapper 0xd09ede557ef195983c9544a5724046fbd6e8a3c6 is a burn/mint
   // SupplyController (approvalRequired false; balanceOf 0), so Ethereum

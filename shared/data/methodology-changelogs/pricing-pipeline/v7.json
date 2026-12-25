@@ -1,12 +1,11 @@
 [
   {
     "version": "7.72",
-    "title": "AUSD that Agora holds itself no longer counts, and xDAI counts the native coin",
+    "title": "AUSD that Agora holds itself no longer counts as supply",
     "date": "2026-12-25",
     "effectiveAt": 1798212600,
-    "summary": "The supply of AUSD leaves out tokens that its issuer Agora holds itself. The supply of xDAI is the native coin of Gnosis Chain, not only the part wrapped as WXDAI. Comparisons across this date are withheld, so the step does not look like a loss.",
+    "summary": "The supply of AUSD leaves out tokens that its issuer Agora holds itself. Comparisons across this date are withheld, so the step does not look like a loss.",
     "impact": [
-      "xDAI goes from 32.1 million to 38.5 million: what Gnosis Chain's bridge minted less what it burned. Its stored days, back to March 2, 2021, were corrected to the same count first, so the chart has no step. No Safety Score changes.",
       "AUSD goes from 108.2 million to 92.2 million tokens, or from about $108.1M to $92.1M. Agora holds the other 15.9 million itself. One wallet with 5.93 million AUSD has no known owner and stays counted. AUSD on Sui, Injective and CORE cannot be read and is not counted, so the total is about 0.16 million (0.2%) below the 92.3 million that Agora reports.",
       "The chains where AUSD can be minted through LayerZero now hold 83% of the counted supply instead of 81%. On December 25 figures this takes the Safety Score of AUSD from 69 to 68. The grade stays B-."
     ],
