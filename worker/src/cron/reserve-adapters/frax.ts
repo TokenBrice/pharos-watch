@@ -230,8 +230,8 @@ const HALTED_POLYGON_ZKEVM_FERRY_PINS = [HALTED_POLYGON_ZKEVM_FERRY_PIN, HALTED_
 
 type FerrySymbol = "FRAX" | "sFRAX";
 
-// Ferry rows that may be read on-chain when the issuer's own read failed.
-const RECOVERABLE_FERRY_POSITIONS: ReadonlyArray<readonly [chain: string, holder: string, token: string, symbol: FerrySymbol]> = [
+// The balance sheet must list each of these rows once. When the issuer's own read of one failed, it may be read on-chain.
+const REVIEWED_FERRY_POSITIONS: ReadonlyArray<readonly [chain: string, holder: string, token: string, symbol: FerrySymbol]> = [
   ...REVIEWED_FRAX_FERRY_POSITIONS.map(([chain, holder, token]) => [chain, holder, token, "FRAX"] as const),
   ["ethereum", "0x602ccfee6b4ba8eb5e35cf26e05fdede379e578e", "0xa663b02cf0a4b149d2ad41910cb81e23e1c41c32", "sFRAX"],
   [HALTED_POLYGON_ZKEVM_SFRAX_FERRY_PIN.chain, HALTED_POLYGON_ZKEVM_SFRAX_FERRY_PIN.holder, HALTED_POLYGON_ZKEVM_SFRAX_FERRY_PIN.token, "sFRAX"],
@@ -318,7 +318,7 @@ function findRecoverableReviewedFerryRows(
   assets: readonly BalanceSheetAsset[],
 ): Array<{ row: BalanceSheetAsset; chain: string; holder: string; token: string; symbol: FerrySymbol }> {
   const recoverable: Array<{ row: BalanceSheetAsset; chain: string; holder: string; token: string; symbol: FerrySymbol }> = [];
-  for (const [chain, holder, token, symbol] of RECOVERABLE_FERRY_POSITIONS) {
+  for (const [chain, holder, token, symbol] of REVIEWED_FERRY_POSITIONS) {
     const rows = assets.filter((asset) =>
       asset.category?.startsWith("asset:") &&
       asset.chain?.replaceAll("_", "-") === chain &&
@@ -439,10 +439,11 @@ async function recoverErroredReviewedRows(
     : undefined;
 
   for (const { row, chain, holder, token, symbol } of ferryCandidates) {
-    // Set only while the issuer payload confirms the terminal block.
+    // Every live read must match the terminal balance. The pin stands in for a failed read only while the issuer
+    // payload confirms the terminal block.
     const terminalPin = HALTED_POLYGON_ZKEVM_FERRY_PINS.find((pin) =>
-      chain === pin.chain && holder === pin.holder && token === pin.token &&
-      payload.asOfBlock?.polygon_zkevm === pin.terminalBlock);
+      chain === pin.chain && holder === pin.holder && token === pin.token);
+    const fallbackPin = payload.asOfBlock?.polygon_zkevm === terminalPin?.terminalBlock ? terminalPin : undefined;
 
     let failureClass: string | null = null;
     const live = await catchAndWarn(
@@ -451,11 +452,11 @@ async function recoverErroredReviewedRows(
         const extraRpcUrls = [rpc?.rpcUrl, rpc?.fallbackRpcUrl].filter(
           (url): url is string => typeof url === "string" && url.length > 0,
         );
-        const maxCallTimeoutMs = terminalPin
+        const maxCallTimeoutMs = fallbackPin
           ? RECOVERY_HALTED_CHAIN_TIMEOUT_MS
           : RECOVERY_LIVE_CHAIN_TIMEOUT_MS;
-        const maxRetries = terminalPin ? 0 : 1;
-        const legBudgetMs = terminalPin ? RECOVERY_HALTED_CHAIN_BUDGET_MS : undefined;
+        const maxRetries = fallbackPin ? 0 : 1;
+        const legBudgetMs = fallbackPin ? RECOVERY_HALTED_CHAIN_BUDGET_MS : undefined;
 
         const balBudget = computeRecoveryCallBudget(recoveryDeadlineMs, maxCallTimeoutMs, legBudgetMs);
         const balanceRaw = await runAdapterIo(
@@ -534,7 +535,7 @@ async function recoverErroredReviewedRows(
         source: "onchain-rpc",
       });
     } else if (
-      terminalPin &&
+      fallbackPin &&
       failureClass !== "terminal-pin-mismatch" &&
       failureClass !== "deadline-exceeded" &&
       failureClass !== "invalid-decimals" &&
@@ -547,10 +548,10 @@ async function recoverErroredReviewedRows(
         holder,
         token,
         symbol,
-        quantity: terminalPin.quantity,
+        quantity: fallbackPin.quantity,
         source: "halted-chain-pin",
-        pinnedBlock: terminalPin.terminalBlock,
-        verifiedAt: terminalPin.verifiedAt,
+        pinnedBlock: fallbackPin.terminalBlock,
+        verifiedAt: fallbackPin.verifiedAt,
       });
     }
   }
@@ -856,28 +857,28 @@ export function adaptFraxBalanceSheet(
   }
 
   const warnings: LiveReserveWarning[] = [];
-  const ferryRows = new Set<BalanceSheetAsset>();
+  const ferryRows = new Map<BalanceSheetAsset, FerrySymbol>();
   if (subjectId === "frax-frax") {
     for (const row of assets) {
       if (row.category?.startsWith("asset:") &&
-          typeof row.description === "string" && /^\s*FraxFerry\s*-\s*FRAX\s/i.test(row.description)) ferryRows.add(row);
+          typeof row.description === "string" && /^\s*FraxFerry\s*-\s*FRAX\s/i.test(row.description)) ferryRows.set(row, "FRAX");
     }
-    for (const [chain, holder, token] of REVIEWED_FRAX_FERRY_POSITIONS) {
+    for (const [chain, holder, token, symbol] of REVIEWED_FERRY_POSITIONS) {
       const rows = assets.filter(asset => asset.category?.startsWith("asset:") &&
         asset.chain?.replaceAll("_", "-") === chain &&
         canonicalEvmAddress(asset.address) === holder && canonicalEvmAddress(asset.tokenAddress) === token);
       if (rows.length === 1) {
-        ferryRows.add(rows[0]);
+        ferryRows.set(rows[0]!, symbol);
       } else {
         warnings.push(reserveFatalWarning("asset-coverage-incomplete",
-          `Frax balance-sheet expected one reviewed Ferry asset row on ${chain.replaceAll("-", "_")} (${holder}, ${token}), found ${rows.length}`));
+          `Frax balance-sheet expected one reviewed ${symbol} Ferry asset row on ${chain.replaceAll("-", "_")} (${holder}, ${token}), found ${rows.length}`));
       }
     }
-    for (const row of ferryRows) {
+    for (const [row, symbol] of ferryRows) {
       if (admittedRecoveredRows.has(row)) continue;
-      if (!hasReconciledFraxQuantity(row, payload.tokenPriceUsd?.FRAX)) {
+      if (!hasReconciledFraxQuantity(row, payload.tokenPriceUsd?.[symbol])) {
         warnings.push(reserveFatalWarning("asset-coverage-incomplete",
-          `Frax balance-sheet Ferry quantity and USD value are unavailable or inconsistent on ${row.chain ?? "unknown chain"}`));
+          `Frax balance-sheet ${symbol} Ferry quantity and USD value are unavailable or inconsistent on ${row.chain ?? "unknown chain"}`));
       }
     }
   }
