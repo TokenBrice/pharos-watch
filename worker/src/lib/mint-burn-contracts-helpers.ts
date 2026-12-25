@@ -155,6 +155,7 @@ export function layerZeroOftBridgeDetection(
   chainId: string,
   oappAddress = knownBridgeContractAddresses[0],
   zeroRecipientAddress?: string,
+  debitMode?: "direct" | "pull-then-burn",
 ): MintBurnLayerZeroOftBridgeDetectionConfig {
   const endpoint = LAYERZERO_V2_ENDPOINTS_BY_CHAIN[chainId];
   if (!endpoint) throw new Error(`Unreviewed LayerZero endpoint id for ${chainId}`);
@@ -166,6 +167,7 @@ export function layerZeroOftBridgeDetection(
     oappAddress,
     endpointId: endpoint.eid,
     ...(zeroRecipientAddress ? { zeroRecipientAddress } : {}),
+    ...(debitMode ? { debitMode } : {}),
   };
 }
 

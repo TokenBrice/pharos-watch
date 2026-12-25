@@ -270,11 +270,11 @@ describe("fetchAlchemyLogs", () => {
     fetchMock.mockReset().mockResolvedValueOnce(rpcRes([]));
     await fetchLogs({ topics: [{ index: 0, value: ["0xtopic-a", "0xtopic-b"] }], budget: createBudget(10) });
     expect(JSON.parse(String((fetchMock.mock.calls[0]?.[1] as RequestInit).body)).params[0]?.topics[0]).toEqual(["0xtopic-a", "0xtopic-b"]);
-    fetchMock.mockResolvedValueOnce(wideRangeResp()).mockResolvedValueOnce(rpcRes([makeLog("0xleft")])).mockResolvedValueOnce(rpcErr(-32602, "invalid filter", 400));
+    fetchMock.mockResolvedValueOnce(wideRangeResp()).mockResolvedValueOnce(rpcRes([makeLog("0xleft", 120)])).mockResolvedValueOnce(rpcErr(-32602, "invalid filter", 400));
     expect(await fetchLogs()).toMatchObject({ complete: false, scannedToBlock: 150, logs: [expect.objectContaining({ transactionHash: "0xleft" })] });
     let release!: () => void, started!: () => void;
     const leftStarted = new Promise<void>((r) => { started = r; });
-    fetchMock.mockResolvedValueOnce(wideRangeResp()).mockImplementationOnce(async () => { started(); await new Promise<void>((r) => { release = r; }); return rpcRes([makeLog("0xleft")]); }).mockResolvedValueOnce(rpcRes([makeLog("0xright", 0x176f051)]));
+    fetchMock.mockResolvedValueOnce(wideRangeResp()).mockImplementationOnce(async () => { started(); await new Promise<void>((r) => { release = r; }); return rpcRes([makeLog("0xleft", 120)]); }).mockResolvedValueOnce(rpcRes([makeLog("0xright", 175)]));
     const pending = fetchLogs();
     await leftStarted; const midCalls = fetchMock.mock.calls.length; release();
     const seq = await pending;
@@ -525,5 +525,30 @@ describe("fetchAlchemyLogsMultiAddress", () => {
     expect(await run([a, b], 20, { endpoint: cap })).toMatchObject({ complete: true, calls: 3 });
     stub(() => rpcRes([mk(a, 10, 0), mk(a, 10, 1)]));
     expect(await fetchAlchemyLogs(url, a, [], 10, 10, createBudget(10), undefined, { endpoint: cap })).toMatchObject({ complete: false, failureReason: "log-result-cap-exceeded" });
+  });
+
+  it.each([
+    ["single-paged", "single", "paged", 5],
+    ["single-split", "single", "split", 21],
+    ["multi-paged", "multi", "paged", 5],
+    ["multi-split", "multi", "split", 21],
+  ] as const)("rejects out-of-range leaf page and keeps verified prefix (%s)", async (_l, path, mode, badBlock) => {
+    const pagedEp: RpcEndpoint = { ...endpoint, maxLogBlockSpan: 10 };
+    stub((f) => {
+      const lo = Number(f.fromBlock), hi = Number(f.toBlock);
+      if (mode === "split" && lo === 1 && hi === 20) return wideRangeResp();
+      if (hi === 10) return rpcRes([mk(a, 5, 0)]);
+      return rpcRes([mk(a, 15, 1), mk(a, badBlock, 2)]);
+    });
+    const extra = mode === "paged" ? { endpoint: pagedEp, respectEndpointLogSpan: true } : undefined;
+    if (path === "single") {
+      expect(await fetchAlchemyLogs(url, a, [], 1, 20, createBudget(10), undefined, extra))
+        .toMatchObject({ complete: false, scannedToBlock: 10, failureReason: "invalid-raw-log", logs: [expect.objectContaining({ blockNumber: "0x5" })] });
+    } else {
+      const res = await run([a, b], 20, extra);
+      expect(res).toMatchObject({ complete: false, failureReason: "invalid-raw-log" });
+      expect(res.resultsByAddress.get(a)).toMatchObject({ complete: false, scannedToBlock: 10, failureReason: "invalid-raw-log", logs: [expect.objectContaining({ blockNumber: "0x5" })] });
+      expect(res.resultsByAddress.get(b)).toMatchObject({ complete: false, scannedToBlock: 10, logs: [] });
+    }
   });
 });

@@ -383,18 +383,17 @@ function classifyLayerZeroOftTx(
     if (!send && !isEvent(event, event.address, BRIDGE_TOPICS.oftReceived, 3, 2)) continue;
     const data = words(event);
     // OFT amounts are local-decimal integers; source debit can differ from remote credit (fees/dust).
+    const debitMode = detection.debitMode ?? "direct";
     let transfer: Log | undefined;
     let funding: Log | undefined;
     if (send) {
-      if (event.address !== tokenAddress) {
+      if (debitMode === "pull-then-burn") {
         const adapterBurn = matchTransfer(logs, used, tokenAddress, event, addressWord(event.address), ZERO, data[1]);
-        if (adapterBurn) {
-          funding = matchTransfer(logs, used, tokenAddress, adapterBurn, event.topics[2], addressWord(event.address), data[1]);
-          if (!funding) continue;
-          transfer = adapterBurn;
-        }
-      }
-      if (!transfer) {
+        if (!adapterBurn) continue;
+        funding = matchTransfer(logs, used, tokenAddress, adapterBurn, event.topics[2], addressWord(event.address), data[1]);
+        if (!funding) continue;
+        transfer = adapterBurn;
+      } else {
         transfer = matchTransfer(logs, used, tokenAddress, event, event.topics[2], ZERO, data[1]);
       }
     } else {
@@ -443,14 +442,15 @@ export function classifyLayerZeroOft(rows: MintBurnBridgeClassifiableRow[], dete
  * Receipt-bound Wormhole NTT classifier (Mode.BURNING).
  * - Outbound burn: Transfer(nttManager, 0, amount) -> SendTransceiverMessage(recipientChain, { sourceNttManagerAddress: nttManager, ... })
  *   on configured transceiver -> TransferSent(recipient, refundAddress, amount, fee, recipientChain, msgSequence) on nttManager.
- * - Inbound mint: ReceivedMessage(...) on configured transceiver -> TransferRedeemed(digest) on nttManager
- *   -> adjacent Transfer(0, recipient, amount) on tokenAddress.
+ * - Inbound mint: contiguous ReceivedMessage(...) on configured transceiver -> MessageAttestedTo(digest, transceiver, uint8) on nttManager
+ *   -> TransferRedeemed(digest) on nttManager -> [optional exact Mint(nttManager, recipient, amount)] -> Transfer(0, recipient, amount).
  */
 export function classifyWormholeNtt(
   rows: MintBurnBridgeClassifiableRow[],
   logs: Log[],
   detection: MintBurnWormholeNttBridgeDetectionConfig,
   used: Set<Log>,
+  unprovenTransfers?: Set<Log>,
 ): void {
   const tokenAddress = detection.tokenAddress.toLowerCase();
   const manager = detection.nttManagerAddress.toLowerCase();
@@ -487,35 +487,68 @@ export function classifyWormholeNtt(
       continue;
     }
 
-    // Inbound mint proof: ReceivedMessage on transceiver -> TransferRedeemed(bytes32 indexed digest) -> Transfer(0, recipient, amount)
+    // Inbound mint proof: contiguous ReceivedMessage(transceiver) -> MessageAttestedTo(digest, transceiver, uint8)
+    // -> TransferRedeemed(bytes32 indexed digest) -> [optional exact Mint] -> Transfer(0, recipient, amount).
     if (isEvent(event, manager, BRIDGE_TOPICS.nttTransferRedeemed, 2, 0) && event.topics[1] !== ZERO) {
+      const digest = event.topics[1]!;
       const eventIndex = Number(event.logIndex);
-      const transceiverReceive = [...logs].reverse().find((log) => {
-        if (used.has(log) || !transceivers.has(log.address) || Number(log.logIndex) >= eventIndex) return false;
-        if (!isEvent(log, log.address, BRIDGE_TOPICS.nttReceivedMessage, 1, 4)) return false;
-        const recvWords = words(log);
-        return recvWords[0] !== ZERO
-          && BigInt(recvWords[1]) <= 0xffffn
-          && BigInt(recvWords[3]) <= 0xffffffffffffffffn;
-      });
-      if (!transceiverReceive) continue;
-
       const eventPos = logs.indexOf(event);
+      const next1 = logs[eventPos + 1];
+      const next2 = logs[eventPos + 2];
+      const isValidMintTransfer = (log: Log): boolean =>
+        !used.has(log) && isEvent(log, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1)
+        && log.topics[1] === ZERO && address(log.topics[2]) != null && log.data !== ZERO;
+      const isExactMintCompanion = (companion: Log, transfer: Log): boolean =>
+        !used.has(companion) && isEvent(companion, tokenAddress, BRIDGE_TOPICS.mint, 3, 1)
+        && companion.topics[1] === managerWord && companion.topics[2] === transfer.topics[2]
+        && companion.data === transfer.data;
+
       let mintTransfer: Log | undefined;
-      for (let idx = eventPos + 1; idx < logs.length; idx++) {
-        const candidate = logs[idx]!;
-        if (candidate.address !== tokenAddress) break;
-        if (candidate.topics[0] === BRIDGE_TOPICS.transfer) {
-          if (!used.has(candidate) && isEvent(candidate, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1)
-            && candidate.topics[1] === ZERO && address(candidate.topics[2]) != null && candidate.data !== ZERO) {
-            mintTransfer = candidate;
-          }
-          break;
-        }
+      let mintCompanion: Log | undefined;
+      let mintContiguous = false;
+      if (next1 && isValidMintTransfer(next1)) {
+        mintTransfer = next1;
+        mintContiguous = Number(next1.logIndex) === eventIndex + 1;
+      } else if (next1 && next2 && isValidMintTransfer(next2) && isExactMintCompanion(next1, next2)) {
+        mintCompanion = next1;
+        mintTransfer = next2;
+        mintContiguous = Number(next1.logIndex) === eventIndex + 1 && Number(next2.logIndex) === eventIndex + 2;
       }
       if (!mintTransfer) continue;
-      used.add(transceiverReceive);
-      markTransfer(rows, mintTransfer, used);
+
+      const attestation = logs[eventPos - 1];
+      const transceiverReceive = logs[eventPos - 2];
+      const attestWords = attestation && !used.has(attestation)
+        && isEvent(attestation, manager, BRIDGE_TOPICS.nttMessageAttestedTo, 1, 3)
+        && Number(attestation.logIndex) === eventIndex - 1
+        ? words(attestation)
+        : null;
+      const attestedTransceiver = attestWords ? address(attestWords[1]) : null;
+      const attestationValid = attestWords != null
+        && attestWords[0] === digest
+        && attestedTransceiver != null
+        && transceivers.has(attestedTransceiver)
+        && BigInt(attestWords[2]) <= 0xffn;
+
+      const receiveWords = attestationValid && transceiverReceive && !used.has(transceiverReceive)
+        && transceiverReceive.address === attestedTransceiver
+        && isEvent(transceiverReceive, attestedTransceiver, BRIDGE_TOPICS.nttReceivedMessage, 1, 4)
+        && Number(transceiverReceive.logIndex) === eventIndex - 2
+        ? words(transceiverReceive)
+        : null;
+      const receiveValid = receiveWords != null
+        && receiveWords[0] !== ZERO
+        && BigInt(receiveWords[1]) <= 0xffffn
+        && BigInt(receiveWords[3]) <= 0xffffffffffffffffn;
+
+      if (mintContiguous && attestationValid && receiveValid) {
+        used.add(transceiverReceive!);
+        used.add(attestation!);
+        if (mintCompanion) used.add(mintCompanion);
+        markTransfer(rows, mintTransfer, used);
+      } else {
+        unprovenTransfers?.add(mintTransfer);
+      }
     }
   }
 }
@@ -571,7 +604,7 @@ export function classifyCompositeBridge(
     const used = new Set<Log>();
     if (!logs) { markContextUnavailable(txRows); continue; }
 
-    const unprovenOftTransfers = new Set<Log>();
+    const unprovenBridgeTransfers = new Set<Log>();
     for (const detection of detections) {
       switch (detection.protocol) {
         case "cctp":
@@ -581,15 +614,15 @@ export function classifyCompositeBridge(
           classifyCcip(txRows, logs, detection, used);
           break;
         case "layerzero-oft":
-          classifyLayerZeroOftTx(txRows, logs, detection, used, unprovenOftTransfers);
+          classifyLayerZeroOftTx(txRows, logs, detection, used, unprovenBridgeTransfers);
           break;
         case "wormhole-ntt":
-          classifyWormholeNtt(txRows, logs, detection, used);
+          classifyWormholeNtt(txRows, logs, detection, used, unprovenBridgeTransfers);
           break;
       }
     }
 
-    for (const transfer of unprovenOftTransfers) {
+    for (const transfer of unprovenBridgeTransfers) {
       if (used.has(transfer)) continue;
       for (const row of transferRows(txRows, transfer)) {
         if (row.flow_type !== "standard") continue;

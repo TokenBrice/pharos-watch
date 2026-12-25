@@ -24,10 +24,7 @@ vi.mock("../../lib/alchemy-logs", async (importOriginal) => ({
   buildAlchemyUrl: vi.fn((chainId: string) => `https://${chainId}.g.alchemy.example/v2/`),
   getAlchemyBlockNumber: vi.fn(async (url: string) => (url.includes("ethereum") ? 22_000_000 : 250_000_000)),
   getAlchemyTransactionContextBatchMany: vi.fn(async (_url: string, txHashes: string[]) =>
-    new Map(txHashes.map((txHash) => [txHash, {
-      tx: { hash: txHash, to: "0xrouter", input: "0x96f4e9f9" },
-      receipt: { transactionHash: txHash, to: "0xrouter", logs: [] },
-    }])),
+    new Map(txHashes.map((txHash) => [txHash, defaultTxContext(txHash)])),
   ),
   fetchAlchemyLogs: vi.fn(async () => ({ logs: [], complete: true, scannedToBlock: 22_000_000, calls: 1, maxDepth: 0 })),
   resolveBlockTimestamps: vi.fn(async () => new Map()),
@@ -107,10 +104,7 @@ export function resetMintBurnMocks(): void {
     return number == null ? null : { number, timestamp: 1_700_000_000, hash: `0x${"a".repeat(64)}` };
   });
   vi.mocked(getAlchemyTransactionContextBatchMany).mockReset().mockImplementation(async (_url, txHashes: string[]) =>
-    new Map(txHashes.map((txHash) => [txHash, {
-      tx: { hash: txHash, to: "0xrouter", input: "0x96f4e9f9" },
-      receipt: { transactionHash: txHash, to: "0xrouter", logs: [] },
-    }])),
+    new Map(txHashes.map((txHash) => [txHash, defaultTxContext(txHash)])),
   );
   vi.mocked(fetchAlchemyLogs).mockReset().mockResolvedValue({
     logs: [],
@@ -209,6 +203,13 @@ export function makeMintBurnDb(options: MintBurnDbOptions = {}): D1Database {
     return batch<T>(statements);
   };
   return db;
+}
+
+function defaultTxContext(txHash: string) {
+  return {
+    tx: { hash: txHash, to: "0xrouter", input: "0x96f4e9f9", blockHash: mintBurnTestHash(2) },
+    receipt: { transactionHash: txHash, to: "0xrouter", status: "0x1", blockHash: mintBurnTestHash(2), logs: [makeMintBurnMintLog({ txHash })] },
+  };
 }
 
 /** A zero-address `Transfer` log (a mint) for `contract`. */

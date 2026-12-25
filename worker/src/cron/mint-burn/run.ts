@@ -247,10 +247,10 @@ export class MintBurnRun {
     }
 
     const apiKey = alchemyApiKey ?? "";
-    const missingRpcChain = [...new Set(enabledConfigs.map((config) => config.chain.chainId))]
-      .find((chainId) => chainId !== "tron" && !hasAdmittedMintBurnRpc(chainId, apiKey, options.chainRpcs));
-    if (missingRpcChain) {
-      throw new Error(!alchemyApiKey ? "No ALCHEMY_API_KEY configured" : `No admitted mint/burn RPC endpoints for ${missingRpcChain}`);
+    const evmChainIds = [...new Set(enabledConfigs.map((config) => config.chain.chainId))]
+      .filter((chainId) => chainId !== "tron");
+    if (evmChainIds.length > 0 && !evmChainIds.some((chainId) => hasAdmittedMintBurnRpc(chainId, apiKey, options.chainRpcs))) {
+      throw new Error(!alchemyApiKey ? "No ALCHEMY_API_KEY configured" : `No admitted mint/burn RPC endpoints for ${evmChainIds[0]}`);
     }
 
     const runStateSnapshot = await getMintBurnRunState(db, jobName);

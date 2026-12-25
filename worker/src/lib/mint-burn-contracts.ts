@@ -52,6 +52,9 @@ function validateSingleMintBurnBridgeDetection(d: MintBurnBridgeDetectionConfig)
   if (d.protocol === "layerzero-oft" && (!Number.isSafeInteger(d.endpointId) || d.endpointId <= 0)) {
     throw new Error("mint-burn bridge config: invalid LayerZero endpoint id");
   }
+  if (d.protocol === "layerzero-oft" && d.debitMode !== undefined && d.debitMode !== "direct" && d.debitMode !== "pull-then-burn") {
+    throw new Error("mint-burn bridge config: invalid LayerZero OFT debitMode");
+  }
   if (d.protocol === "cctp" && (d.deployments.length === 0
     || d.deployments.some((entry) => entry.version !== 1 && entry.version !== 2))) {
     throw new Error("mint-burn bridge config: invalid CCTP deployment version");

@@ -28,6 +28,7 @@ export const MINT_BURN_PENDING_RUNTIME_BUDGET_MS = 6 * 60_000;
 export const MINT_BURN_REQUEST_RESERVE = 10;
 export const MINT_BURN_MULTI_ADDRESS_BATCH_SIZE = 16;
 export const MINT_BURN_PREFETCH_MAX_CALLS = 48;
+export const MINT_BURN_PREFETCH_MAX_MS = MINT_BURN_CONSERVATION_PREPASS_MAX_MS;
 const MINT_BURN_MIN_CONFIG_WINDOW_MS = 60_000;
 const MINT_BURN_PENDING_MAX_SCAN_RANGE = 500_000;
 const MINT_BURN_EXTENDED_PENDING_TURNS_PER_RUN = 1;
@@ -249,14 +250,15 @@ export async function runMintBurnConfigPhase(input: {
     return total;
   };
 
-  // Chunk-scoped multi-address prefetch state: holds at most one chunk (<= 16 configs)
-  // in memory at a time, releasing each config's logs immediately as it is processed.
+  // Chunk-scoped multi-address prefetch state: never opens a new chunk while any
+  // prior prefetched entry remains retained, enforcing a strict <= 16-config bound.
   const activePrefetchCache = new Map<string, MintBurnPrefetchedLogs>();
   const prefetchAttemptedKeys = new Set<string>();
   const prefetchCallCap = Math.max(0, Math.floor(input.prefetchMaxCalls ?? MINT_BURN_PREFETCH_MAX_CALLS));
   let prefetchCallsUsed = 0;
 
   const prefetchChunkAt = async (startIndex: number): Promise<void> => {
+    if (activePrefetchCache.size > 0) return;
     const anchor = configs[startIndex]!;
     const anchorKey = configKey(anchor);
     if (isPending(anchor) || deferredKeys.has(anchorKey) || prefetchAttemptedKeys.has(anchorKey)) return;
@@ -306,10 +308,12 @@ export async function runMintBurnConfigPhase(input: {
     // One validator shared across halves AND mint/burn directions of this chunk.
     const chunkValidator = createMintBurnLogIdentityValidator();
     const stagedByKey = new Map<string, Map<string, AlchemyLogsFetchResult>>();
+    const prefetchDeadlineMs = Math.min(deadlineMs - minimumConfigWindowMs, Date.now() + MINT_BURN_PREFETCH_MAX_MS);
+    if (Date.now() >= prefetchDeadlineMs) return;
 
     for (const [label, eventDef] of eventDefsByLabel) {
       const maxCalls = availablePrefetchCalls();
-      if (maxCalls <= 0 || budgetExhausted(input.budget) || Date.now() + minimumConfigWindowMs >= deadlineMs) break;
+      if (maxCalls <= 0 || budgetExhausted(input.budget) || Date.now() >= prefetchDeadlineMs) break;
       const targetMembers = chunk.filter((member) => member.config.events.some((ev) => eventDefLabel(ev) === label));
       if (targetMembers.length < 2) continue;
 
@@ -323,7 +327,7 @@ export async function runMintBurnConfigPhase(input: {
           anchorRange.scanTo,
           input.budget,
           input.signal,
-          { deadlineMs, maxCalls, endpointHeads: chainContext.endpointHeads, validator: chunkValidator },
+          { deadlineMs: prefetchDeadlineMs, maxCalls, endpointHeads: chainContext.endpointHeads, validator: chunkValidator },
         ),
         (res) => res.forkConflict === true,
       );

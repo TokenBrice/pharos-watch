@@ -71,6 +71,8 @@ export interface MintBurnLayerZeroOftBridgeDetectionConfig {
   oappAddress: string;
   endpointId: number;
   zeroRecipientAddress?: string;
+  /** Reviewed outbound debit model: direct `from -> 0x0` burn (default) or `from -> emitter` then `emitter -> 0x0`. */
+  debitMode?: "direct" | "pull-then-burn";
 }
 
 export interface MintBurnCctpBridgeDetectionConfig {

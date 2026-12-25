@@ -281,11 +281,27 @@ describe("multi-chain helpers, Wormhole NTT and composite detection", () => {
       run([r], ntt, logs);
       expect(r, mut).toMatchObject({ flow_type: "standard", burn_type: "review_required" });
     }
-    const recv = lg(xcvr, [BRIDGE_TOPICS.nttReceivedMessage], `0x${word(88n)}${word(30n)}${pad(mgr).slice(2)}${word(1n)}`, "0x1"), redeem = lg(mgr, [BRIDGE_TOPICS.nttTransferRedeemed, `0x${word(77n)}`], "0x", "0x2"), mint = lg(tok, [BRIDGE_TOPICS.transfer, zero, pad(rcpt)], amt, "0x4"), aux = lg(tok, [BRIDGE_TOPICS.mint, pad(mgr), pad(rcpt)], amt, "0x3");
-    for (const [logs, exp] of [[[recv, redeem, { ...mint, logIndex: "0x3" }], "bridge_transfer"], [[recv, redeem, aux, mint], "bridge_transfer"], [[redeem, { ...mint, logIndex: "0x3" }], "standard"], [[recv, redeem, lg(other, [zero], "0x", "0x3"), mint], "standard"]] as const) {
+    const d1 = `0x${word(77n)}`, d2 = `0x${word(78n)}`, xcvr2 = `0x${"8".repeat(40)}`;
+    const ntt2: MintBurnWormholeNttBridgeDetectionConfig = { ...ntt, transceiverAddresses: [xcvr, xcvr2] };
+    const mkRecv = (addr: string, i: string) => lg(addr, [BRIDGE_TOPICS.nttReceivedMessage], `0x${word(88n)}${word(30n)}${pad(mgr).slice(2)}${word(1n)}`, i);
+    const mkAtt = (d: string, x: string, i: string) => lg(mgr, [BRIDGE_TOPICS.nttMessageAttestedTo], `${d}${pad(x).slice(2)}${word(0n)}`, i);
+    const mkRed = (d: string, i: string) => lg(mgr, [BRIDGE_TOPICS.nttTransferRedeemed, d], "0x", i);
+    const mkMint = (i: string) => lg(tok, [BRIDGE_TOPICS.transfer, zero, pad(rcpt)], amt, i);
+    const aux = lg(tok, [BRIDGE_TOPICS.mint, pad(mgr), pad(rcpt)], amt, "0x4");
+    for (const [logs, expFlow, expBurn] of [
+      [[mkRecv(xcvr, "0x1"), mkAtt(d1, xcvr, "0x2"), mkRed(d1, "0x3"), mkMint("0x4")], "bridge_transfer", null],
+      [[mkRecv(xcvr, "0x1"), mkAtt(d1, xcvr, "0x2"), mkRed(d1, "0x3"), aux, mkMint("0x5")], "bridge_transfer", null],
+      [[mkRed(d1, "0x3"), mkMint("0x4")], "standard", "review_required"],
+      [[mkRecv(xcvr, "0x1"), mkAtt(d2, xcvr, "0x2"), mkRed(d1, "0x3"), mkMint("0x4")], "standard", "review_required"],
+      [[mkRecv(xcvr2, "0x1"), mkAtt(d1, xcvr, "0x2"), mkRed(d1, "0x3"), mkMint("0x4")], "standard", "review_required"],
+      [[mkRecv(xcvr, "0x1"), mkAtt(d1, xcvr, "0x2"), mkRecv(xcvr, "0x3"), mkAtt(d2, xcvr, "0x4"), mkRed(d1, "0x5"), mkMint("0x6")], "standard", "review_required"],
+      [[mkRecv(xcvr, "0x1"), mkAtt(d1, xcvr, "0x3"), mkRed(d1, "0x4"), mkMint("0x5")], "standard", "review_required"],
+      [[mkRecv(xcvr, "0x1"), mkAtt(d1, xcvr, "0x2"), mkRed(d1, "0x3"), mkMint("0x5")], "standard", "review_required"],
+      [[mkRecv(xcvr, "0x1"), mkAtt(d1, xcvr, "0x2"), mkRed(d1, "0x3"), lg(other, [zero], "0x", "0x4"), mkMint("0x5")], "standard", null],
+    ] as const) {
       const r = makeBridgeRow({ id: `ethereum-${tx}-${Number(logs[logs.length - 1]!.logIndex)}`, tx_hash: tx, direction: "mint", counterparty: rcpt });
-      run([r], ntt, [...logs]);
-      expect(r.flow_type).toBe(exp);
+      run([r], ntt2, [...logs]);
+      expect([r.flow_type, r.burn_type]).toEqual([expFlow, expBurn]);
     }
     const ccip: MintBurnCcipBridgeDetectionConfig = { protocol: "ccip", tokenAddress: tok, knownBridgePoolAddresses: [pool] };
     const cRows = [[1, pool], [3, mgr], [6, pool], [7, other]].map(([i, cp]) => makeBridgeRow({ id: `ethereum-${tx}-${i}`, tx_hash: tx, direction: "burn", counterparty: cp as string }));
@@ -295,17 +311,20 @@ describe("multi-chain helpers, Wormhole NTT and composite detection", () => {
   });
 
   it.each([
-    ["pull-then-burn", ["fund", "burn", "pkt", "oft"], [["bridge_transfer", "bridge_burn"]]],
-    ["no-funding", ["burn", "pkt", "oft"], [["standard", "review_required"]]],
-    ["no-packet", ["fund", "burn", "oft"], [["standard", "review_required"]]],
-    ["packet-before-burn", ["fund", "pkt", "burn", "oft"], [["standard", "review_required"]]],
-    ["extra-native-burn", ["fund", "burn", "pkt", "oft", "native"], [["bridge_transfer", "bridge_burn"], ["standard", "effective_burn"]]],
-  ] as const)("enforces fail-closed OFT pull-then-burn ordering (%s)", (_name, seq, expected) => {
+    ["pull-then-burn", "pull-then-burn", ["fund", "burn", "pkt", "oft"], [["bridge_transfer", "bridge_burn"]]],
+    ["no-funding", "pull-then-burn", ["burn", "pkt", "oft"], [["standard", "review_required"]]],
+    ["no-packet", "pull-then-burn", ["fund", "burn", "oft"], [["standard", "review_required"]]],
+    ["packet-before-burn", "pull-then-burn", ["fund", "pkt", "burn", "oft"], [["standard", "review_required"]]],
+    ["extra-native-burn", "pull-then-burn", ["fund", "burn", "pkt", "oft", "native"], [["bridge_transfer", "bridge_burn"], ["standard", "effective_burn"]]],
+    ["missing-adapter-burn", "pull-then-burn", ["fund", "native", "pkt", "oft"], [["standard", "effective_burn"]]],
+    ["unfunded-plus-native", "pull-then-burn", ["burn", "native", "pkt", "oft"], [["standard", "review_required"], ["standard", "effective_burn"]]],
+    ["direct-mixed", "direct", ["burn", "native", "pkt", "oft"], [["standard", "review_required"], ["bridge_transfer", "bridge_burn"]]],
+  ] as const)("enforces explicit OFT debit mode (%s)", (_name, debitMode, seq, expected) => {
     const adapter = pool, ep: `0x${string}` = `0x${"7".repeat(40)}`, user = other, tx = "0xoft", amt = `0x${word(500n)}`;
     const hdr = `${word(1n).slice(-16)}${(30101).toString(16).padStart(8, "0")}${pad(adapter).slice(2)}${(30110).toString(16).padStart(8, "0")}${pad(rcpt).slice(2)}`;
     const guid = keccak256(`0x${hdr}`);
     const pktData = encodeAbiParameters(parseAbiParameters("bytes,bytes,address"), [`0x01${hdr}${guid.slice(2)}`, "0x", ep]);
-    const oftDet: MintBurnLayerZeroOftBridgeDetectionConfig = { protocol: "layerzero-oft", tokenAddress: tok, endpointAddress: ep, endpointId: 30101, oappAddress: adapter, knownBridgeContractAddresses: [adapter] };
+    const oftDet: MintBurnLayerZeroOftBridgeDetectionConfig = { protocol: "layerzero-oft", tokenAddress: tok, endpointAddress: ep, endpointId: 30101, oappAddress: adapter, knownBridgeContractAddresses: [adapter], debitMode };
     const mk = (k: typeof seq[number], i: number) => {
       const idx = `0x${(i + 1).toString(16)}`;
       if (k === "fund") return lg(tok, [BRIDGE_TOPICS.transfer, pad(user), pad(adapter)], amt, idx);

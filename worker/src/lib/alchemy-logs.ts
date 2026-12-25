@@ -139,6 +139,14 @@ export function buildAlchemyUrl(chainId: string, apiKey: string): string | null 
   return buildAlchemyRpcUrl(slug, apiKey);
 }
 
+const HEX_QUANTITY = /^0x[0-9a-f]+$/i;
+
+function isLogInRequestedRange(log: AlchemyLogEntry, fromBlock: number, toBlock: number): boolean {
+  if (!HEX_QUANTITY.test(log.blockNumber)) return false;
+  const blockNumber = Number(log.blockNumber);
+  return Number.isSafeInteger(blockNumber) && blockNumber >= fromBlock && blockNumber <= toBlock;
+}
+
 function isAlchemyLogEntry(value: unknown): value is AlchemyLogEntry {
   if (!value || typeof value !== "object") return false;
   const log = value as Record<string, unknown>;
@@ -638,6 +646,10 @@ async function fetchAlchemyLogsRange(
         return { logs: [], complete: false, scannedToBlock: fromBlock - 1, calls: 1, maxDepth: depth,
           failureReason: "invalid-log-payload" };
       }
+      if (!rpc.result.every((log) => isLogInRequestedRange(log, fromBlock, toBlock))) {
+        return { logs: [], complete: false, scannedToBlock: fromBlock - 1, calls: 1, maxDepth: depth,
+          failureReason: "invalid-raw-log" };
+      }
       if (maxLogResults == null || rpc.result.length < maxLogResults) {
         return { logs: rpc.result, complete: true, scannedToBlock: toBlock, calls: 1, maxDepth: depth };
       }
@@ -822,7 +834,7 @@ export async function fetchAlchemyLogsMultiAddress(
           const reason = entry?.failureReason ?? page.failureReason;
           firstFailureReason ??= reason;
           failedByAddress.set(addr, {
-            logs: [],
+            logs: [...logsByAddress.get(addr)!, ...(entry?.logs ?? [])],
             complete: false,
             scannedToBlock: entry?.scannedToBlock ?? start - 1,
             calls: totalCalls,
@@ -917,6 +929,9 @@ async function fetchAlchemyLogsMultiAddressRange(
     if (Array.isArray(rpc.result)) {
       if (!rpc.result.every((log) => isAlchemyLogEntry(log) && log.blockHash.length > 0)) {
         return makeFailedMultiAddressResult(addresses, fromBlock, 1, blockDepth, "invalid-log-payload");
+      }
+      if (!rpc.result.every((log) => isLogInRequestedRange(log, fromBlock, toBlock))) {
+        return makeFailedMultiAddressResult(addresses, fromBlock, 1, blockDepth, "invalid-raw-log");
       }
       if (maxLogResults == null || rpc.result.length < maxLogResults) {
         // Reject entire batch response if any log carries an unrequested emitter address.

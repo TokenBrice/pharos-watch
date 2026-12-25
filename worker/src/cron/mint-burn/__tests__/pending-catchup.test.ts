@@ -11,7 +11,7 @@ import { mintBurnTapeEligibleSql } from "../../../lib/mint-burn-tape-claim";
 import { createMintBurnConfigSummary } from "../sync-config";
 import { mintBurnScanRequestFloor, syncMintBurnConfigWithRetries } from "../scan-with-retry";
 import { mintBurnConfigKey as configKey } from "../../../lib/mint-burn-contract-identity";
-import { MINT_BURN_MULTI_ADDRESS_BATCH_SIZE, runMintBurnConfigPhase } from "../run-configs";
+import { MINT_BURN_MULTI_ADDRESS_BATCH_SIZE, MINT_BURN_PREFETCH_MAX_MS, runMintBurnConfigPhase } from "../run-configs";
 import { transferMintBurn } from "../../../lib/mint-burn-contracts-helpers";
 import type * as ScanRetryModule from "../scan-with-retry";
 
@@ -313,5 +313,35 @@ describe("pending-admission catch-up budget", () => {
     await run(2);
     expect([sizes, vi.mocked(syncMintBurnConfigWithRetries).mock.calls.slice(16).every(([s]) => s.prefetchedLogs == null)])
       .toEqual([[MINT_BURN_MULTI_ADDRESS_BATCH_SIZE, MINT_BURN_MULTI_ADDRESS_BATCH_SIZE], true]);
+  });
+
+  it("bounds interleaved prefetch retained cache to <=16 and enforces prefetch wall-clock deadline", async () => {
+    const cfgs = Array.from({ length: 32 }, (_, i) => makeMintBurnConfig({ chain: { chainId: "ethereum" }, events: transferMintBurn(),
+      asset: { stablecoinId: `i-${i}`, startBlock: 1, contractAddress: `0x${(i + 1).toString(16).padStart(40, "0")}`, tier: "extended" } }));
+    const lastBlocks = new Map(cfgs.map((c, i) => [configKey(c), i % 2 === 0 ? 0 : 50]));
+    const retained = new Set<string>();
+    let maxRetained = 0, prefetchCalls = 0, expireClock = false;
+    const baseScan = vi.mocked(syncMintBurnConfigWithRetries).getMockImplementation()!;
+    vi.mocked(syncMintBurnConfigWithRetries).mockImplementation(async (scan) => {
+      retained.delete(scan.config.contractAddress.toLowerCase());
+      return baseScan(scan);
+    });
+    vi.stubGlobal("fetch", vi.fn(async (_u, o: RequestInit) => {
+      const b = JSON.parse(String(o.body)) as { id: number; method: string; params: [{ address: string | string[] }] };
+      if (b.method === "eth_getLogs") {
+        prefetchCalls++;
+        for (const a of Array.isArray(b.params[0].address) ? b.params[0].address : [b.params[0].address]) retained.add(a.toLowerCase());
+        maxRetained = Math.max(maxRetained, retained.size);
+        if (expireClock) vi.setSystemTime(Date.now() + MINT_BURN_PREFETCH_MAX_MS);
+      }
+      return new Response(JSON.stringify({ jsonrpc: "2.0", id: b.id, result: b.method === "eth_getLogs" ? [] : "0x1000" }));
+    }));
+    const ep = { url: "https://e.test", operator: "alchemy" as const, keyed: true, position: "registry" as const, stateHistory: "archive" as const, logsHistory: "full" as const };
+    const ctx = () => new Map([["ethereum", { chainHead: 100, rpcEndpoints: [ep], endpointHeads: new Map([[ep.url, 100]]), chainTimestampCache: new Map(), txContextCache: new Map() }]]);
+    await runMintBurnConfigPhase({ ...input(), configs: cfgs, pendingAdmissionKeys: new Set(), lane: "extended", budget: { count: 0, limit: 200 }, lastBlocksAfterRun: new Map(lastBlocks), chainContexts: ctx() });
+    expect([maxRetained <= MINT_BURN_MULTI_ADDRESS_BATCH_SIZE, maxRetained, retained.size]).toEqual([true, MINT_BURN_MULTI_ADDRESS_BATCH_SIZE, 0]);
+    prefetchCalls = 0; expireClock = true;
+    await runMintBurnConfigPhase({ ...input(), configs: cfgs.slice(0, 4).filter((_, i) => i % 2 === 0), pendingAdmissionKeys: new Set(), lane: "extended", budget: { count: 0, limit: 200 }, lastBlocksAfterRun: new Map(), chainContexts: ctx() });
+    expect(prefetchCalls).toBe(1);
   });
 });

@@ -69,6 +69,8 @@ function toTxContext(batch: AlchemyTransactionContextBatch): TxContextResolution
     (typeof txRecord.to !== "string" && txRecord.to !== null)
     || typeof txRecord.input !== "string"
     || (typeof receiptRecord.to !== "string" && receiptRecord.to !== null)
+    || (receiptRecord.status !== undefined && receiptRecord.status !== "0x1")
+    || (txRecord.hash !== undefined && receiptRecord.transactionHash !== undefined && txRecord.hash !== receiptRecord.transactionHash)
     || !Array.isArray(receiptRecord.logs)
     || !receiptRecord.logs.every((log) => {
       if (!log || typeof log !== "object") return false;
@@ -79,7 +81,9 @@ function toTxContext(batch: AlchemyTransactionContextBatch): TxContextResolution
         && logRecord.topics.every((topic) => typeof topic === "string" && /^0x[0-9a-f]{64}$/i.test(topic))
         && typeof logRecord.data === "string" && /^0x[0-9a-f]*$/i.test(logRecord.data) && logRecord.data.length % 2 === 0
         && typeof logRecord.logIndex === "string" && /^0x[0-9a-f]+$/i.test(logRecord.logIndex)
-        && Number.isSafeInteger(Number(logRecord.logIndex));
+        && Number.isSafeInteger(Number(logRecord.logIndex))
+        && logRecord.removed !== true
+        && (logRecord.transactionHash === undefined || logRecord.transactionHash === receiptRecord.transactionHash);
     })
     || new Set(receiptRecord.logs.map((log) => Number((log as Record<string, unknown>).logIndex))).size !== receiptRecord.logs.length
   ) {
@@ -174,10 +178,18 @@ async function resolveTxContextBatch(
       const batch = fetched.get(txHash) ?? { tx: null, receipt: null };
       const expectedHash = options?.blockHashesByTx?.get(txHash);
       const hashMatches = expectedHash == null || (batch.receipt != null
-        && (batch.receipt.blockHash == null || (typeof batch.receipt.blockHash === "string" && batch.receipt.blockHash.toLowerCase() === expectedHash))
-        && (batch.tx?.blockHash == null || (typeof batch.tx.blockHash === "string" && batch.tx.blockHash.toLowerCase() === expectedHash))
+        && batch.tx != null
+        && batch.receipt.status === "0x1"
+        && typeof batch.receipt.blockHash === "string" && batch.receipt.blockHash.toLowerCase() === expectedHash
+        && typeof batch.tx.blockHash === "string" && batch.tx.blockHash.toLowerCase() === expectedHash
+        && batch.receipt.transactionHash === txHash && batch.tx.hash === txHash
+        && (batch.receipt.blockNumber == null || batch.tx.blockNumber == null || Number(batch.receipt.blockNumber) === Number(batch.tx.blockNumber))
         && batch.receipt.logs.length > 0
-        && batch.receipt.logs.every((log) => log.blockHash?.toLowerCase() === expectedHash));
+        && batch.receipt.logs.every((log) =>
+          log.blockHash?.toLowerCase() === expectedHash
+          && log.removed === false
+          && log.transactionHash === txHash
+          && (batch.receipt!.blockNumber == null || log.blockNumber === batch.receipt!.blockNumber)));
       let resolution = hashMatches ? toTxContext(batch) : { context: null, shortfall: true,
         ...(batch.unavailableReason ? { unavailableReason: batch.unavailableReason } : {}) };
       if (options?.requireCanonicalReceipt && !resolution.shortfall && !resolution.context?.supplyProofContext) {
