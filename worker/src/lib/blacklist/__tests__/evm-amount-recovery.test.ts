@@ -97,67 +97,32 @@ it.each([
     expect(result.amount).toBe(receiptLogs === logs ? Number(amount) : null);
     expect(result.amountSource).toBe(receiptLogs === logs ? "event" : "unavailable");
   }
+  if (symbol === "USDP") {
+    vi.mocked(fetchJsonWithRetry).mockResolvedValueOnce({ response: new Response(null), body: { result: { logs } } });
+    expect((await recoverBlacklistAmountForRow(destroy, { ...paxos, decimals: 6 }, recoveryOptions())).amount).toBeCloseTo(Number(raw) / 1e6, 6);
+    vi.mocked(fetchJsonWithRetry).mockResolvedValueOnce({ response: new Response(null), body: { result: { logs } } });
+    expect((await recoverBlacklistAmountForRow(destroy, { ...paxos, contractAddress: other }, recoveryOptions())).amount).toBeNull();
+  }
 });
 
 describe("reconcileEvmEventBalance", () => {
-  it("proves an unchanged balance, including measured zero", () => {
-    expect(reconcileEvmEventBalance(row, config, 12n, 12n, [])).toBe(12n);
-    expect(reconcileEvmEventBalance(row, config, 0n, 0n, [])).toBe(0n);
-  });
-
-  it("attributes only inbound and outbound transfers preceding the freeze", () => {
-    const logs = [transfer(8, 7n), transfer(2, 20n, address, other),
-      transfer(7, 30n, address, other), transfer(1, 10n)];
-    expect(reconcileEvmEventBalance(row, config, 100n, 67n, logs)).toBe(90n);
-  });
-
-  it("deduplicates by transaction and log index and nets self-transfers to zero", () => {
-    const inbound = transfer(1, 10n);
-    const self = transfer(2, 999n, address, address);
-    expect(reconcileEvmEventBalance(row, config, 20n, 30n, [inbound, self, inbound, self])).toBe(30n);
-  });
-
-  it("requires exact raw-unit reconciliation above floating-point precision", () => {
-    const raw = 2n ** 100n;
-    expect(reconcileEvmEventBalance(row, config, raw, raw + 1n, [])).toBeNull();
-    expect(reconcileEvmEventBalance(row, config, raw, raw + 1n, [transfer(1, 1n)])).toBe(raw + 1n);
-  });
-
-  it("rejects a negative intermediate even when the final bracket reconciles", () => {
-    expect(reconcileEvmEventBalance(row, config, 10n, 19n,
-      [transfer(1, 11n, address, other), transfer(8, 20n)])).toBeNull();
-  });
-
-  it.each([`ethereum-${txHash}-0x05`, `ethereum-${txHash}-0xA`, `ethereum-${txHash}-5`,
-    `ethereum-${txHash}-0x5-01`, `ethereum-${txHash}-0x5-extra`, `ethereum-${txHash}-0x20000000000000`,
-    `ethereum-0x${"cd".repeat(32)}-0x5`, `arbitrum-${txHash}-0x5`])("rejects ambiguous event identity %s", (id) => {
-    expect(reconcileEvmEventBalance({ ...row, id }, config, 10n, 10n, [])).toBeNull();
-  });
-
-  it("accepts canonical array-element suffixes", () => {
-    expect(reconcileEvmEventBalance({ ...row, id: row.id + "-12" }, config, 10n, 10n, [])).toBe(10n);
-  });
-
-  it("rejects inconsistent duplicate data, shared log positions, and transfer/freeze collisions", () => {
-    expect(reconcileEvmEventBalance(row, config, 10n, 11n,
-      [transfer(1, 1n), transfer(1, 2n)])).toBeNull();
-    expect(reconcileEvmEventBalance(row, config, 10n, 12n,
-      [transfer(1, 1n), { ...transfer(1, 1n), transactionHash: "0x" + "cd".repeat(32) }])).toBeNull();
-    expect(reconcileEvmEventBalance(row, config, 10n, 11n, [transfer(5, 1n)])).toBeNull();
-  });
-
-  it.each([
-    { address: other }, { blockNumber: "0x65" }, { data: "0x1" }, { removed: true },
-    { topics: [transferTopic, "0x" + "f".repeat(64), word(address)] },
-  ])("rejects malformed or unrelated transfer evidence %j", (overrides) => {
-    expect(reconcileEvmEventBalance(row, config, 10n, 11n, [{ ...transfer(1, 1n), ...overrides }])).toBeNull();
-  });
-
-  it("rejects transfer evidence from conflicting block hashes", () => {
-    expect(reconcileEvmEventBalance(row, config, 10n, 12n, [
-      { ...transfer(1, 1n), blockHash: "0x" + "11".repeat(32) },
-      { ...transfer(2, 1n), blockHash: "0x" + "22".repeat(32) },
-    ])).toBeNull();
+  it("reconciles balances, nets self-transfers, handles bigints, and rejects negative/ambiguous/conflicting/malformed evidence", () => {
+    expect([reconcileEvmEventBalance(row, config, 12n, 12n, []), reconcileEvmEventBalance(row, config, 0n, 0n, []), reconcileEvmEventBalance({ ...row, id: row.id + "-12" }, config, 10n, 10n, [])]).toEqual([12n, 0n, 10n]);
+    expect(reconcileEvmEventBalance(row, config, 100n, 67n, [transfer(8, 7n), transfer(2, 20n, address, other), transfer(7, 30n, address, other), transfer(1, 10n)])).toBe(90n);
+    const in1 = transfer(1, 10n), self = transfer(2, 999n, address, address), raw = 2n ** 100n;
+    expect([reconcileEvmEventBalance(row, config, 20n, 30n, [in1, self, in1, self]), reconcileEvmEventBalance(row, config, raw, raw + 1n, []), reconcileEvmEventBalance(row, config, raw, raw + 1n, [transfer(1, 1n)]), reconcileEvmEventBalance(row, config, 10n, 19n, [transfer(1, 11n, address, other), transfer(8, 20n)])]).toEqual([30n, null, raw + 1n, null]);
+    for (const id of [`ethereum-${txHash}-0x05`, `ethereum-${txHash}-0xA`, `ethereum-${txHash}-5`, `ethereum-${txHash}-0x5-01`, `ethereum-${txHash}-0x5-extra`, `ethereum-${txHash}-0x20000000000000`, `ethereum-0x${"cd".repeat(32)}-0x5`, `arbitrum-${txHash}-0x5`]) {
+      expect(reconcileEvmEventBalance({ ...row, id }, config, 10n, 10n, [])).toBeNull();
+    }
+    expect([
+      reconcileEvmEventBalance(row, config, 10n, 11n, [transfer(1, 1n), transfer(1, 2n)]),
+      reconcileEvmEventBalance(row, config, 10n, 12n, [transfer(1, 1n), { ...transfer(1, 1n), transactionHash: "0x" + "cd".repeat(32) }]),
+      reconcileEvmEventBalance(row, config, 10n, 11n, [transfer(5, 1n)]),
+      reconcileEvmEventBalance(row, config, 10n, 12n, [{ ...transfer(1, 1n), blockHash: "0x" + "11".repeat(32) }, { ...transfer(2, 1n), blockHash: "0x" + "22".repeat(32) }]),
+    ]).toEqual([null, null, null, null]);
+    for (const o of [{ address: other }, { blockNumber: "0x65" }, { data: "0x1" }, { removed: true }, { topics: [transferTopic, "0x" + "f".repeat(64), word(address)] }]) {
+      expect(reconcileEvmEventBalance(row, config, 10n, 11n, [{ ...transfer(1, 1n), ...o }])).toBeNull();
+    }
   });
 });
 
@@ -250,6 +215,36 @@ describe("EVM bracket recovery", () => {
     expect(options.runBudget.subrequestBudget.count).toBe(rejectFirst ? 2 : 1);
   });
 
+  it("falls back to Dwellir archive+full-logs batch while rejecting recent/noBatch/disabled", async () => {
+    mockRpcBracket(bracketResults());
+    const ep = (url: string, o: Partial<RpcEndpoint> = {}): RpcEndpoint => ({ url, operator: "dwellir", keyed: true, position: "registry", stateHistory: "archive", logsHistory: "full", ...o });
+    const chainRpcs = new Map<string, ChainRpcConfig>([["ethereum", { chainId: "ethereum", chainName: "Ethereum", type: "evm", explorerUrl: "https://etherscan.io", endpoints: [ep("https://r.t", { stateHistory: "recent" }), ep("https://nb.t", { noBatch: true }), ep("https://d.t", { routingDisabled: true }), ep("https://ok.t")] }]]);
+    expect(await recoverBlacklistAmountForRow({ ...row, event_type: "blacklist" }, config, { ...recoveryOptions(), chainRpcs, drpcApiKey: null })).toMatchObject({ amount: 90, lastProvider: "chain_rpc" });
+    expect(vi.mocked(fetchJsonWithRetry).mock.calls.map(([u]) => String(u))).toEqual(["https://ok.t"]);
+  });
+
+  it.each([false, true])("rejects Dwellir batch at maxLogResults cap with balanced omitted transfers (etherscan=%s)", async (hasEtherscan) => {
+    const out = [transfer(4, 10_000000n, address, other), transfer(6, 10_000000n, address, other)];
+    const inc = [transfer(1, 10_000000n), transfer(2, 10_000000n)];
+    const allLogs = [...inc, transfer(3, 50_000000n), ...out, transfer(7, 50_000000n, address, other)];
+    mockBracket(100_000000n, 100_000000n, allLogs);
+    const etherscan = vi.mocked(fetchJsonWithRetry).getMockImplementation()!;
+    vi.mocked(fetchJsonWithRetry).mockImplementation(async (...args) => {
+      if (new URL(String(args[0])).hostname === "api.etherscan.io") return etherscan(...args);
+      args[3]?.beforeRequest?.();
+      const body = JSON.parse(String(args[1]?.body));
+      if (Array.isArray(body)) {
+        return { response: new Response(null, { status: 200 }), body: [rawWord(100_000000n), rawWord(100_000000n), out.map(rpcTransfer), inc.map(rpcTransfer)].map((result, i) => ({ id: i + 1, result })) };
+      }
+      const res = body.method === "eth_call" ? rawWord(100_000000n) : (body.params[0].topics[1] ? out : inc).map(rpcTransfer);
+      return { response: new Response(null, { status: 200 }), body: { jsonrpc: "2.0", id: 1, result: res } };
+    });
+    const chainRpcs = new Map<string, ChainRpcConfig>([["ethereum", { chainId: "ethereum", chainName: "Ethereum", type: "evm", explorerUrl: "https://etherscan.io",
+      endpoints: [{ url: "https://cap.t", operator: "dwellir", keyed: true, position: "registry", stateHistory: "archive", logsHistory: "full", maxLogResults: 2 }] }]]);
+    expect(await recoverBlacklistAmountForRow({ ...row, event_type: "blacklist" }, config, { ...recoveryOptions(), etherscanApiKey: hasEtherscan ? "k" : null, chainRpcs, drpcApiKey: null }))
+      .toMatchObject(hasEtherscan ? { amount: 160, amountStatus: "resolved", lastProvider: "etherscan" } : { amount: null, amountStatus: "provider_failed" });
+  });
+
   it.each(["blacklist", "unblacklist"])("resolves a no-transfer %s with four sequential numbered reads", async (event_type) => {
     mockBracket(12_500000n, 12_500000n);
     const mock = vi.mocked(fetchJsonWithRetry);
@@ -316,72 +311,37 @@ describe("EVM bracket recovery", () => {
         : { amountStatus: "provider_failed", amount: null, lastErrorClass: "provider_null" });
   });
 
-  it("preserves a proven EURC zero and its unavailable historical USD quote without suppression", async () => {
-    const eurc = CONTRACT_CONFIGS.find((candidate) =>
-      candidate.stablecoin === "EURC" && candidate.chain.chainId === "ethereum")!;
+  it("preserves EURC zero, enforces subrequest/10-row/partial/deadline caps, and skips post-deadline logs", async () => {
+    const eurc = CONTRACT_CONFIGS.find((c) => c.stablecoin === "EURC" && c.chain.chainId === "ethereum")!;
     mockBracket(0n, 0n);
-    const candidate = pendingRow({ stablecoin: "EURC", amount_native: null,
-      amount_usd_at_event: null, amount_status: "recoverable_pending", amount_source: "unavailable",
-      suppression_reason: null });
-    expect(await enrichRowBalances({ rows: [candidate], config: eurc, ...recoveryOptions() }))
-      .toEqual({ attempted: 1, succeeded: 1, failed: 0 });
-    expect(candidate).toMatchObject({ amount_native: 0, amount_usd_at_event: null,
-      amount_status: "resolved", amount_source: "historical_balance", suppression_reason: null });
-    expect(shouldSuppressAsMirrorZero("EURC", candidate.event_type, candidate.amount_native, candidate.amount_source)).toBe(false);
-  });
+    const eRow = pendingRow({ stablecoin: "EURC", amount_native: null, amount_usd_at_event: null, amount_status: "recoverable_pending", amount_source: "unavailable", suppression_reason: null });
+    expect(await enrichRowBalances({ rows: [eRow], config: eurc, ...recoveryOptions() })).toEqual({ attempted: 1, succeeded: 1, failed: 0 });
+    expect([eRow, shouldSuppressAsMirrorZero("EURC", eRow.event_type, eRow.amount_native, eRow.amount_source)]).toEqual([expect.objectContaining({ amount_native: 0, amount_usd_at_event: null, amount_status: "resolved", amount_source: "historical_balance", suppression_reason: null }), false]);
 
-  it("stops new-row enrichment at the subrequest budget and leaves later rows pending", async () => {
     mockBracket(10_000000n, 10_000000n);
-    const rows = [0, 1].map((index) => pendingRow({ id: row.id + `-${index}`,
-      amount_native: null, amount_status: "recoverable_pending", amount_source: "unavailable", amount_attempt_count: 0 }));
-    const options = recoveryOptions(4);
-    expect(await enrichRowBalances({ rows, config, ...options })).toEqual({ attempted: 1, succeeded: 1, failed: 0 });
-    expect(options.runBudget.subrequestBudget.count).toBe(4);
-    expect(rows[1]).toMatchObject({ amount_native: null, amount_status: "recoverable_pending", amount_attempt_count: 0 });
-  });
+    const two = [0, 1].map((i) => pendingRow({ id: row.id + `-${i}`, amount_native: null, amount_status: "recoverable_pending", amount_source: "unavailable", amount_attempt_count: 0 }));
+    const o4 = recoveryOptions(4);
+    expect([await enrichRowBalances({ rows: two, config, ...o4 }), o4.runBudget.subrequestBudget.count, two[1]]).toEqual([{ attempted: 1, succeeded: 1, failed: 0 }, 4, expect.objectContaining({ amount_native: null, amount_status: "recoverable_pending", amount_attempt_count: 0 })]);
 
-  it("proves only the ten newest pending EVM rows and leaves deferred attempts untouched", async () => {
     mockRpcBracket(bracketResults());
-    const rows = Array.from({ length: 12 }, (_, index) => pendingRow({
-      id: row.id + `-${index}`, timestamp: 1_700_000_000 + index,
-      amount_attempt_count: 0, amount_last_attempted_at: null,
-    }));
-    const options = { ...recoveryOptions(100), drpcApiKey: "test-drpc" };
-    expect(await enrichRowBalances({ rows, config, ...options })).toEqual({ attempted: 10, succeeded: 10, failed: 0 });
-    expect(rows.slice(0, 2)).toEqual(expect.arrayContaining([
-      expect.objectContaining({ amount_native: null, amount_status: "recoverable_pending", amount_attempt_count: 0, amount_last_attempted_at: null }),
-      expect.objectContaining({ amount_native: null, amount_status: "recoverable_pending", amount_attempt_count: 0, amount_last_attempted_at: null }),
-    ]));
-    expect(rows.slice(2).every((candidate) => candidate.amount_status === "resolved" && candidate.amount_attempt_count === 1)).toBe(true);
-    expect(options.runBudget.subrequestBudget.count).toBe(10);
-  });
+    const twelve = Array.from({ length: 12 }, (_, i) => pendingRow({ id: row.id + `-${i}`, timestamp: 1_700_000_000 + i, amount_attempt_count: 0, amount_last_attempted_at: null }));
+    const o100 = { ...recoveryOptions(100), drpcApiKey: "test-drpc" };
+    expect([await enrichRowBalances({ rows: twelve, config, ...o100 }), o100.runBudget.subrequestBudget.count, twelve.slice(2).every((c) => c.amount_status === "resolved" && c.amount_attempt_count === 1)]).toEqual([{ attempted: 10, succeeded: 10, failed: 0 }, 10, true]);
+    expect(twelve.slice(0, 2).every((c) => c.amount_native === null && c.amount_status === "recoverable_pending" && c.amount_attempt_count === 0 && c.amount_last_attempted_at === null)).toBe(true);
 
-  it("stops a partial bracket before exceeding its subrequest budget", async () => {
+    vi.mocked(fetchJsonWithRetry).mockClear();
     mockBracket(10n, 10n);
-    const options = recoveryOptions(3);
-    expect(await recoverBlacklistAmountForRow({ ...row, event_type: "blacklist" }, config, options))
-      .toMatchObject({ amount: null, amountStatus: "provider_failed", lastErrorClass: "budget_exhausted" });
-    expect(options.runBudget.subrequestBudget.count).toBe(3);
-    expect(fetchJsonWithRetry).toHaveBeenCalledTimes(3);
-  });
+    const o3 = recoveryOptions(3);
+    expect([await recoverBlacklistAmountForRow({ ...row, event_type: "blacklist" }, config, o3), o3.runBudget.subrequestBudget.count, vi.mocked(fetchJsonWithRetry).mock.calls.length]).toEqual([expect.objectContaining({ amount: null, amountStatus: "provider_failed", lastErrorClass: "budget_exhausted" }), 3, 3]);
 
-  it("does not fetch logs when the deadline expires while waiting for the limiter", async () => {
+    vi.mocked(fetchJsonWithRetry).mockClear();
     mockBracket(10n, 10n);
-    const options = recoveryOptions();
-    let now = Date.now();
+    const oD = recoveryOptions();
+    let now = Date.now(), adm = 0;
     const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
-    let admitted = 0;
-    options.etherscanLimiter = async <T>(fn: () => Promise<T>) => {
-      if (++admitted === 3) now = options.runBudget.deadlineMs;
-      return fn();
-    };
+    oD.etherscanLimiter = async <T>(fn: () => Promise<T>) => { if (++adm === 3) now = oD.runBudget.deadlineMs; return fn(); };
     try {
-      expect(await recoverBlacklistAmountForRow({ ...row, event_type: "blacklist" }, config, options))
-        .toMatchObject({ amount: null, amountStatus: "provider_failed", lastErrorClass: "runtime_budget" });
-      expect(fetchJsonWithRetry).toHaveBeenCalledTimes(2);
-      expect(options.runBudget.subrequestBudget.count).toBe(2);
-    } finally {
-      clock.mockRestore();
-    }
+      expect([await recoverBlacklistAmountForRow({ ...row, event_type: "blacklist" }, config, oD), vi.mocked(fetchJsonWithRetry).mock.calls.length, oD.runBudget.subrequestBudget.count]).toEqual([expect.objectContaining({ amount: null, amountStatus: "provider_failed", lastErrorClass: "runtime_budget" }), 2, 2]);
+    } finally { clock.mockRestore(); }
   });
 });

@@ -2,35 +2,15 @@ import { jsonResponse } from "@shared/test-utils/mock-fetch";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../../lib/blacklist/tron-replay-provider", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../lib/blacklist/tron-replay-provider")>()),
-  fetchTronHeadBlock: vi.fn(),
-  fetchTronRawTokenBalance: vi.fn(),
-  fetchTronTransactionInfo: vi.fn(),
-  fetchTronTransferWindow: vi.fn(),
-  fetchTronDestroyWindowClear: vi.fn(),
+vi.mock("../../../lib/blacklist/tron-replay-provider", async (imp) => ({
+  ...(await imp<typeof import("../../../lib/blacklist/tron-replay-provider")>()),
+  fetchTronHeadBlock: vi.fn(), fetchTronRawTokenBalance: vi.fn(), fetchTronTransactionInfo: vi.fn(),
+  fetchTronTransferWindow: vi.fn(), fetchTronDestroyWindowClear: vi.fn(),
 }));
-vi.mock("../../../lib/circuit-breaker", () => ({
-  recordOutcomeSafe: vi.fn().mockResolvedValue(null),
-}));
+vi.mock("../../../lib/circuit-breaker", () => ({ recordOutcomeSafe: vi.fn().mockResolvedValue(null) }));
 
-import {
-  backfillTronBlacklistAmounts,
-  recoverTronFreezeAmountForRow,
-  resolveQueueOutcomeForFailure,
-  sumSignedTransfers,
-  type TronReplayRow,
-} from "../../../lib/blacklist/tron-amount-recovery";
-import {
-  TronReplayProviderError,
-  fetchTronHeadBlock,
-  fetchTronRawTokenBalance,
-  fetchTronTransactionInfo,
-  fetchTronTransferWindow,
-  fetchTronDestroyWindowClear,
-  type TronReplayProviderContext,
-  type TronTransferWindow,
-} from "../../../lib/blacklist/tron-replay-provider";
+import { backfillTronBlacklistAmounts, recoverTronFreezeAmountForRow, resolveQueueOutcomeForFailure, sumSignedTransfers, type TronReplayRow } from "../../../lib/blacklist/tron-amount-recovery";
+import { TronReplayProviderError, fetchTronHeadBlock, fetchTronRawTokenBalance, fetchTronTransactionInfo, fetchTronTransferWindow, fetchTronDestroyWindowClear, type TronReplayProviderContext, type TronTransferWindow } from "../../../lib/blacklist/tron-replay-provider";
 import { recordOutcomeSafe } from "../../../lib/circuit-breaker";
 import { CIRCUIT_SOURCE } from "../../../lib/constants";
 import { createBudget, createRateLimiter } from "../../../lib/evm-logs";
@@ -42,825 +22,355 @@ import { createLatestSchemaSqlite, createLatestSchemaFixtureTracker } from "@sha
 import type * as TronReplayProvider from "../../../lib/blacklist/tron-replay-provider";
 import { makePendingBlacklistRow } from "./balance.test-support";
 
-const TRON_USDT_CONFIG_ID = "tron-tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t";
-const FREEZE_ADDRESS = "0x6f566c6d608550fb50c9365bdb6665e1c8e53caa";
+const mTx = vi.mocked(fetchTronTransactionInfo), mHead = vi.mocked(fetchTronHeadBlock), mWin = vi.mocked(fetchTronTransferWindow);
+const mBal = vi.mocked(fetchTronRawTokenBalance), mDst = vi.mocked(fetchTronDestroyWindowClear), mCirc = vi.mocked(recordOutcomeSafe);
+const CFG_ID = "tron-tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t", FREEZE_ADDR = "0x6f566c6d608550fb50c9365bdb6665e1c8e53caa";
 const FREEZE_TX = "0f5dc79bc6b27530e8bd50f89d256146d3186b13f053cc6fb52791eaac3335e6";
-const FREEZE_BLOCK = 86_476_871;
-const FREEZE_SECONDS = 1_790_102_928;
-const FREEZE_MS = FREEZE_SECONDS * 1000;
-const ANCHOR_MS = FREEZE_MS + 20 * 60_000;
-const SETTLE_HEAD_MS = ANCHOR_MS + 3_000;
-
-const resolvedConfig = getBlacklistConfigByKey(TRON_USDT_CONFIG_ID);
-if (!resolvedConfig) throw new Error("Tron USDT config missing from the registry");
-const config = resolvedConfig;
-const resolvedFreezeTopic = config.events.find((event) => event.eventType === "blacklist" && !event.hasAmount)?.topicHash;
-if (!resolvedFreezeTopic) throw new Error("Tron USDT blacklist topic missing from the registry");
-const freezeTopic = resolvedFreezeTopic;
-
+const FREEZE_BLOCK = 86_476_871, FREEZE_SEC = 1_790_102_928, FREEZE_MS = FREEZE_SEC * 1000, ANCHOR_MS = FREEZE_MS + 20 * 60_000, SETTLE_MS = ANCHOR_MS + 3_000;
+const config = getBlacklistConfigByKey(CFG_ID)!, freezeTopic = config.events.find((e) => e.eventType === "blacklist" && !e.hasAmount)!.topicHash;
 type Flow = { timestampMs: number; value: bigint; direction: "in" | "out" };
 
-async function makeRow(overrides: Partial<TronReplayRow> = {}): Promise<TronReplayRow> {
-  return {
-    ...makePendingBlacklistRow({ chain_id: "tron", chain_name: "Tron" }),
-    id: `tron-${FREEZE_TX}-1`,
-    stablecoin: "USDT",
-    event_type: "blacklist",
-    address: FREEZE_ADDRESS,
-    tx_hash: FREEZE_TX,
-    block_number: FREEZE_BLOCK,
-    timestamp: FREEZE_SECONDS,
-    config_key: TRON_USDT_CONFIG_ID,
-    contract_address: config.contractAddress,
-    provenance_source: null,
-    provenance_observed_at: null,
-    queue_attempt_count: 0,
-    ...overrides,
-  };
+const makeRow = async (o: Partial<TronReplayRow> = {}): Promise<TronReplayRow> => ({
+  ...makePendingBlacklistRow({ chain_id: "tron", chain_name: "Tron" }), id: `tron-${FREEZE_TX}-1`, stablecoin: "USDT", event_type: "blacklist",
+  address: FREEZE_ADDR, tx_hash: FREEZE_TX, block_number: FREEZE_BLOCK, timestamp: FREEZE_SEC, config_key: CFG_ID,
+  contract_address: config.contractAddress, provenance_source: null, provenance_observed_at: null, queue_attempt_count: 0, ...o,
+});
+const provider = () => ({ apiKey: "tron-key", limiter: <T,>(fn: () => Promise<T>) => fn(), budget: createBudget(1000), pagesFetched: { count: 0 } });
+const destroyRes = (outcome: "clear" | "evidence_mismatch" | "state_raced" | "runtime_budget", pagesFetched = 1, capExceeded?: true) => ({
+  outcome, observation: { urls: [], watermarkMs: SETTLE_MS + 60_000, pagesFetched, outcome }, ...(capExceeded ? { capExceeded } : {}),
+});
+interface StubOpts {
+  settleFlows?: Flow[]; balance?: bigint; ledgerComplete?: boolean; ledgerCompleteForCap?: (m: number) => boolean;
+  ledgerStopped?: boolean; ledgerWatermarkMs?: number; settleComplete?: boolean; settleStopped?: boolean;
+  settleWatermarkMs?: number; receiptTimestampMs?: number; anchorTimestampMs?: number; settleHeadTimestampMs?: number;
+  captureMaxPages?: number[]; consumeLedgerPages?: number;
 }
+const IN_OUT_3M: Flow[] = [{ timestampMs: FREEZE_MS - 120_000, value: 3_000_000n, direction: "in" }, { timestampMs: FREEZE_MS - 60_000, value: 3_000_000n, direction: "out" }];
+const stubInflow = (value: bigint, o?: StubOpts) => stubEvidence([{ timestampMs: FREEZE_MS - 60_000, value, direction: "in" }], o);
 
-function provider() {
-  return {
-    apiKey: "tron-key",
-    limiter: <T,>(fn: () => Promise<T>) => fn(),
-    budget: createBudget(1000),
-    pagesFetched: { count: 0 },
-  };
-}
-
-function destroyResult(outcome: "clear" | "evidence_mismatch" | "state_raced" | "runtime_budget", pagesFetched = 1, capExceeded?: true) {
-  return {
-    outcome,
-    observation: { urls: [], watermarkMs: SETTLE_HEAD_MS + 60_000, pagesFetched, outcome },
-    ...(capExceeded ? { capExceeded } : {}),
-  };
-}
-
-interface StubOptions {
-  settleFlows?: Flow[];
-  balance?: bigint;
-  ledgerComplete?: boolean;
-  /** Cap-dependent completeness: overrides `ledgerComplete` per read. */
-  ledgerCompleteForCap?: (maxPages: number) => boolean;
-  ledgerStopped?: boolean;
-  ledgerWatermarkMs?: number;
-  settleComplete?: boolean;
-  settleStopped?: boolean;
-  settleWatermarkMs?: number;
-  receiptTimestampMs?: number;
-  anchorTimestampMs?: number;
-  settleHeadTimestampMs?: number;
-  captureMaxPages?: number[];
-  consumeLedgerPages?: number;
-}
-
-/** 3 USDT in, then the same 3 USDT out, both before the freeze. */
-const IN_THEN_OUT_3M: Flow[] = [
-  { timestampMs: FREEZE_MS - 120_000, value: 3_000_000n, direction: "in" },
-  { timestampMs: FREEZE_MS - 60_000, value: 3_000_000n, direction: "out" },
-];
-
-function stubPreFreezeInflow(value: bigint, overrides?: StubOptions) {
-  return stubEvidence([{ timestampMs: FREEZE_MS - 60_000, value, direction: "in" }], overrides);
-}
-
-async function stubEvidence(flows: Flow[], overrides: StubOptions = {}) {
-  const account = await tronHexAddressToBase58(FREEZE_ADDRESS);
-  const tokenHex = await tronBase58ToHex(config.contractAddress);
-  if (!account || !tokenHex) throw new Error("address encoding unavailable");
-  const counterparty = "T-Counterparty";
-  const toTransfers = (source: Flow[]) =>
-    source.map((flow) => ({
-      // Identity keyed on flow content, so repeating a flow repeats its identity
-      // exactly the way a duplicated provider record does.
-      transactionId: `tx-${flow.direction}-${flow.timestampMs}-${flow.value}`,
-      timestampMs: flow.timestampMs,
-      from: flow.direction === "in" ? counterparty : account,
-      to: flow.direction === "in" ? account : counterparty,
-      value: flow.value,
-    }));
-  const net = (source: Flow[]) =>
-    source.reduce((total, flow) => total + (flow.direction === "in" ? flow.value : -flow.value), BigInt(0));
-  const anchorMs = overrides.anchorTimestampMs ?? ANCHOR_MS;
-  const settleHeadMs = overrides.settleHeadTimestampMs ?? (anchorMs + 3_000);
-
-  vi.mocked(fetchTronTransactionInfo).mockResolvedValue({
-    blockNumber: FREEZE_BLOCK,
-    timestampMs: overrides.receiptTimestampMs ?? FREEZE_MS,
-    succeeded: true,
-    logs: [{
-      address: tokenHex.toLowerCase(),
-      topics: [freezeTopic, `0x${FREEZE_ADDRESS.slice(2).padStart(64, "0")}`],
-    }],
+async function stubEvidence(flows: Flow[], o: StubOpts = {}) {
+  const account = (await tronHexAddressToBase58(FREEZE_ADDR))!, tokenHex = (await tronBase58ToHex(config.contractAddress))!;
+  const toTx = (src: Flow[]) => src.map((f) => ({ transactionId: `tx-${f.direction}-${f.timestampMs}-${f.value}`, timestampMs: f.timestampMs, from: f.direction === "in" ? "T-Counterparty" : account, to: f.direction === "in" ? account : "T-Counterparty", value: f.value }));
+  const net = (src: Flow[]) => src.reduce((t, f) => t + (f.direction === "in" ? f.value : -f.value), 0n);
+  const anchorMs = o.anchorTimestampMs ?? ANCHOR_MS, settleMs = o.settleHeadTimestampMs ?? (anchorMs + 3_000);
+  mTx.mockResolvedValue({ blockNumber: FREEZE_BLOCK, timestampMs: o.receiptTimestampMs ?? FREEZE_MS, succeeded: true, logs: [{ address: tokenHex.toLowerCase(), topics: [freezeTopic, `0x${FREEZE_ADDR.slice(2).padStart(64, "0")}`] }] });
+  let headCalls = 0, ledgerReads = 0;
+  mHead.mockImplementation(async () => headCalls++ % 2 === 0 ? { blockId: "a".repeat(64), blockNumber: FREEZE_BLOCK + 400, timestampMs: anchorMs } : { blockId: "b".repeat(64), blockNumber: FREEZE_BLOCK + 401, timestampMs: settleMs });
+  mWin.mockImplementation(async (ctx, _a, _c, minMs, maxMs, maxP): Promise<TronTransferWindow> => {
+    o.captureMaxPages?.push(maxP);
+    if (minMs === 0 && maxMs === anchorMs) {
+      if (++ledgerReads === 1) ctx.pagesFetched.count += o.consumeLedgerPages ?? 0;
+      return { transfers: toTx(flows), watermarkMs: o.ledgerWatermarkMs ?? maxMs + 60_000, complete: o.ledgerCompleteForCap?.(maxP) ?? o.ledgerComplete ?? true, stopped: o.ledgerStopped ?? false };
+    }
+    if (o.settleComplete === false) ctx.pagesFetched.count += maxP;
+    return { transfers: toTx(o.settleFlows ?? []), watermarkMs: o.settleWatermarkMs ?? (o.settleComplete === false ? settleMs - 1 : maxMs + 60_000), complete: o.settleComplete ?? true, stopped: o.settleStopped ?? false };
   });
-  let headCalls = 0;
-  vi.mocked(fetchTronHeadBlock).mockImplementation(async () => {
-    const isAnchor = headCalls++ % 2 === 0;
-    return isAnchor
-      ? { blockId: "a".repeat(64), blockNumber: FREEZE_BLOCK + 400, timestampMs: anchorMs }
-      : { blockId: "b".repeat(64), blockNumber: FREEZE_BLOCK + 401, timestampMs: settleHeadMs };
-  });
-  let ledgerReads = 0;
-  vi.mocked(fetchTronTransferWindow).mockImplementation(
-    async (_ctx, _account, _contract, minTimestampMs, maxTimestampMs, maxPages): Promise<TronTransferWindow> => {
-      overrides.captureMaxPages?.push(maxPages);
-      if (minTimestampMs === 0 && maxTimestampMs === anchorMs) {
-        ledgerReads++;
-        if (ledgerReads === 1) _ctx.pagesFetched.count += overrides.consumeLedgerPages ?? 0;
-        return {
-          transfers: toTransfers(flows),
-          watermarkMs: overrides.ledgerWatermarkMs ?? maxTimestampMs + 60_000,
-          complete: overrides.ledgerCompleteForCap?.(maxPages) ?? overrides.ledgerComplete ?? true,
-          stopped: overrides.ledgerStopped ?? false,
-        };
-      }
-      if (overrides.settleComplete === false) _ctx.pagesFetched.count += maxPages;
-      const settleFlows = overrides.settleFlows ?? [];
-      return {
-        transfers: toTransfers(settleFlows),
-        watermarkMs: overrides.settleWatermarkMs ?? (overrides.settleComplete === false ? settleHeadMs - 1 : maxTimestampMs + 60_000),
-        complete: overrides.settleComplete ?? true,
-        stopped: overrides.settleStopped ?? false,
-      };
-    },
-  );
-  vi.mocked(fetchTronRawTokenBalance).mockResolvedValue(overrides.balance ?? net(flows));
+  mBal.mockResolvedValue(o.balance ?? net(flows));
 }
-
-function makeRunBudget(overrides: { subrequestLimit?: number; deadlineMs?: number } = {}) {
-  return {
-    subrequestBudget: createBudget(overrides.subrequestLimit ?? 1000),
-    deadlineMs: overrides.deadlineMs ?? Date.now() + 60_000,
-    minimumConfigWindowMs: 0,
-  };
-}
-
+const makeRunBudget = (o: { subrequestLimit?: number; deadlineMs?: number } = {}) => ({ subrequestBudget: createBudget(o.subrequestLimit ?? 1000), deadlineMs: o.deadlineMs ?? Date.now() + 60_000, minimumConfigWindowMs: 0 });
 const fixtures = createLatestSchemaFixtureTracker();
-async function pendingDb() {
-  const row = await makeRow();
-  const fixture = fixtures.open();
-  fixture.sqlite.prepare(`INSERT INTO blacklist_events
-    (id, stablecoin, chain_id, chain_name, event_type, address, tx_hash, block_number,
-     timestamp, explorer_tx_url, explorer_address_url, contract_address, config_key)
-    VALUES (?, 'USDT', 'tron', 'Tron', 'blacklist', ?, ?, ?, ?, '', '', ?, ?)`)
-    .run(row.id, row.address, row.tx_hash, row.block_number, row.timestamp, config.contractAddress, TRON_USDT_CONFIG_ID);
-  return fixture;
-}
-
-const QUEUE_TABLES = [
-  { match: "blacklist-amount-repair-queue-enqueue", rows: [] },
-  { match: "blacklist-amount-repair-queue-reconcile-resolved", rows: [] },
-  { match: "blacklist-amount-repair-queue-finish", rows: [] },
-  { match: "price_cache", rows: [], first: null, allowUnused: true },
+const insertEvent = (sqlite: DatabaseSync, row: TronReplayRow) => sqlite.prepare(`INSERT INTO blacklist_events (id,stablecoin,chain_id,chain_name,event_type,address,tx_hash,block_number,timestamp,explorer_tx_url,explorer_address_url,contract_address,config_key) VALUES (?,'USDT','tron','Tron','blacklist',?,?,?,?,'','',?,?)`).run(row.id, row.address, row.tx_hash, row.block_number, row.timestamp, config.contractAddress, CFG_ID);
+async function pendingDb() { const r = await makeRow(), f = fixtures.open(); insertEvent(f.sqlite, r); return f; }
+const Q_TABLES = [
+  { match: "blacklist-amount-repair-queue-enqueue", rows: [] }, { match: "blacklist-amount-repair-queue-reconcile-resolved", rows: [] },
+  { match: "blacklist-amount-repair-queue-finish", rows: [] }, { match: "price_cache", rows: [], first: null, allowUnused: true },
 ];
+const replayDb = (rows: TronReplayRow[], checkZero = false) => mockD1([
+  { match: "blacklist-tron-replay-candidates", rows: rows as unknown as Record<string, unknown>[] }, ...Q_TABLES, ...(checkZero ? [{ match: "amount_native = ?", rows: [] }] : []),
+]);
 
-function replayQueueDb(rows: TronReplayRow[], checkZeroRows = false) {
-  return mockD1([
-    { match: "blacklist-tron-replay-candidates", rows: rows as unknown as Record<string, unknown>[] },
-    ...QUEUE_TABLES,
-    ...(checkZeroRows ? [{ match: "amount_native = ?", rows: [] }] : []),
-  ]);
-}
+beforeEach(() => { mTx.mockReset(); mHead.mockReset(); mWin.mockReset(); mBal.mockReset(); mDst.mockReset().mockResolvedValue(destroyRes("clear")); mCirc.mockClear().mockResolvedValue(null); });
+afterEach(() => { fixtures.closeAll(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-
-beforeEach(() => {
-  vi.mocked(fetchTronTransactionInfo).mockReset();
-  vi.mocked(fetchTronHeadBlock).mockReset();
-  vi.mocked(fetchTronTransferWindow).mockReset();
-  vi.mocked(fetchTronRawTokenBalance).mockReset();
-  vi.mocked(fetchTronDestroyWindowClear).mockReset().mockResolvedValue(destroyResult("clear"));
-  vi.mocked(recordOutcomeSafe).mockClear().mockResolvedValue(null);
-});
-
-afterEach(() => {
-  fixtures.closeAll();
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-});
-
-/** Replays the default freeze row through the default config and provider. */
-const recoverDefaultRow = async () => recoverTronFreezeAmountForRow(await makeRow(), config, provider());
-
-async function expectUnresolved(errorClass: string) {
-  const recovery = await recoverDefaultRow();
-  expect(recovery.amount).toBeNull();
-  expect(recovery.lastErrorClass).toBe(errorClass);
-}
+const recoverDefault = async () => recoverTronFreezeAmountForRow(await makeRow(), config, provider());
+const expectUnresolved = async (cls: string) => { const r = await recoverDefault(); expect([r.amount, r.lastErrorClass]).toEqual([null, cls]); };
 
 describe("proven-zero repair queue", () => {
   it("closes proved zeroes without re-enqueuing them as legacy derived zeroes", async () => {
     const sqlite = new DatabaseSync(":memory:");
     try {
-      sqlite.exec(`CREATE TABLE blacklist_events(id, event_type, amount_source, amount_native, amount_status, provenance_source,
-          amount_last_error_class, amount_last_attempted_at, suppression_reason, chain_id DEFAULT 'tron');
-        CREATE TABLE blacklist_amount_repair_queue(event_id PRIMARY KEY, status, priority, reason, available_at, created_at, updated_at, last_error_class, completed_at);
-        INSERT INTO blacklist_events(id, event_type, amount_source, amount_native, amount_status, provenance_source) VALUES
-          ('zero', 'blacklist', 'derived', 0, 'resolved', 'trongrid-transfer-replay-zero'),
-          ('cli-zero', 'blacklist', 'derived', 0, 'resolved', 'trongrid-transfer-replay-zero:hash'),
-          ('legacy', 'blacklist', 'derived', 0, 'resolved', NULL);
+      sqlite.exec(`CREATE TABLE blacklist_events(id,event_type,amount_source,amount_native,amount_status,provenance_source,amount_last_error_class,amount_last_attempted_at,suppression_reason,chain_id DEFAULT 'tron');
+        CREATE TABLE blacklist_amount_repair_queue(event_id PRIMARY KEY,status,priority,reason,available_at,created_at,updated_at,last_error_class,completed_at);
+        INSERT INTO blacklist_events(id,event_type,amount_source,amount_native,amount_status,provenance_source) VALUES ('zero','blacklist','derived',0,'resolved','trongrid-transfer-replay-zero'),('cli-zero','blacklist','derived',0,'resolved','trongrid-transfer-replay-zero:hash'),('legacy','blacklist','derived',0,'resolved',NULL);
         INSERT INTO blacklist_amount_repair_queue(event_id,status) VALUES ('zero','retry');`);
-      const db = { prepare: (sql: string) => ({
-        bind: (...values: number[]) => ({ run: async () => sqlite.prepare(sql).run(...values) }),
-      }) } as unknown as D1Database;
+      const db = { prepare: (sql: string) => ({ bind: (...v: number[]) => ({ run: async () => sqlite.prepare(sql).run(...v) }) }) } as unknown as D1Database;
       await refreshBlacklistAmountRepairQueue(db, 1_790_000_000);
-      expect(sqlite.prepare("SELECT event_id,status FROM blacklist_amount_repair_queue ORDER BY event_id").all())
-        .toEqual([{ event_id: "legacy", status: "pending" }, { event_id: "zero", status: "resolved" }]);
-    } finally {
-      sqlite.close();
-    }
+      expect(sqlite.prepare("SELECT event_id,status FROM blacklist_amount_repair_queue ORDER BY event_id").all()).toEqual([{ event_id: "legacy", status: "pending" }, { event_id: "zero", status: "resolved" }]);
+    } finally { sqlite.close(); }
   });
 });
 
 describe("sumSignedTransfers", () => {
   it("nets only transfers at or before the bound and flags boundary ambiguity", () => {
-    const ledger = [
-      { transactionId: "a", timestampMs: 1_000, from: "T1", to: "account", value: BigInt(500) },
-      { transactionId: "b", timestampMs: 2_000, from: "account", to: "T1", value: BigInt(200) },
-      { transactionId: "c", timestampMs: 3_000, from: "account", to: "T1", value: BigInt(100) },
-      { transactionId: "d", timestampMs: 3_000, from: "T1", to: "T2", value: BigInt(7) },
-    ];
-    const sum = sumSignedTransfers(ledger, "account", 3_000);
-    expect(sum.net).toBe(BigInt(200));
-    expect(sum.atBoundaryTransfers).toBe(1);
-    expect(sum.unrelatedTransfers).toBe(1);
+    const sum = sumSignedTransfers([
+      { transactionId: "a", timestampMs: 1_000, from: "T1", to: "account", value: 500n },
+      { transactionId: "b", timestampMs: 2_000, from: "account", to: "T1", value: 200n },
+      { transactionId: "c", timestampMs: 3_000, from: "account", to: "T1", value: 100n },
+      { transactionId: "d", timestampMs: 3_000, from: "T1", to: "T2", value: 7n },
+    ], "account", 3_000);
+    expect([sum.net, sum.atBoundaryTransfers, sum.unrelatedTransfers]).toEqual([200n, 1, 1]);
   });
 });
 
 describe("resolveQueueOutcomeForFailure", () => {
   it("classifies deterministic unrecoverable, parked, and retryable error classes by prior attempts", () => {
-    expect(resolveQueueOutcomeForFailure("provider_unsupported", 0)).toBe("unrecoverable");
-    expect(resolveQueueOutcomeForFailure("config_missing", 0)).toBe("unrecoverable");
-    expect(resolveQueueOutcomeForFailure("ambiguous_config", 0)).toBe("unrecoverable");
-    expect(resolveQueueOutcomeForFailure("evidence_mismatch", 0)).toBe("retry");
-    expect(resolveQueueOutcomeForFailure("evidence_mismatch", 1)).toBe("unrecoverable");
-    expect(resolveQueueOutcomeForFailure("history_over_cap", 0)).toBe("park");
-    expect(resolveQueueOutcomeForFailure("history_over_cap", 1)).toBe("park");
-    expect(resolveQueueOutcomeForFailure("history_over_cap", 2)).toBe("unrecoverable");
-    expect(resolveQueueOutcomeForFailure("ambiguous", 0)).toBe("park");
-    expect(resolveQueueOutcomeForFailure("ambiguous", 5)).toBe("park");
-    expect(resolveQueueOutcomeForFailure("provider_http_error", 3)).toBe("retry");
+    for (const [cls, n, exp] of [
+      ["provider_unsupported", 0, "unrecoverable"], ["config_missing", 0, "unrecoverable"], ["ambiguous_config", 0, "unrecoverable"],
+      ["evidence_mismatch", 0, "retry"], ["evidence_mismatch", 1, "unrecoverable"], ["history_over_cap", 0, "park"],
+      ["history_over_cap", 1, "park"], ["history_over_cap", 2, "unrecoverable"], ["ambiguous", 0, "park"], ["ambiguous", 5, "park"], ["provider_http_error", 3, "retry"],
+    ] as const) expect(resolveQueueOutcomeForFailure(cls, n)).toBe(exp);
   });
 });
 
 describe("recoverTronFreezeAmountForRow", () => {
-  it.each(["0x", "41", "base58"])("proves the same historical freeze through the accepted %s address form", async (format) => {
-    await stubPreFreezeInflow(2_000_000n);
-    const address = format === "base58" ? await tronHexAddressToBase58(FREEZE_ADDRESS)
-      : format === "41" ? `41${FREEZE_ADDRESS.slice(2)}` : FREEZE_ADDRESS;
-    expect(address).not.toBeNull();
-    expect(await recoverTronFreezeAmountForRow(await makeRow({ address: address! }), config, provider()))
-      .toMatchObject({ amount: 2, lastErrorClass: null });
+  it.each(["0x", "41", "base58"])("proves the same historical freeze through the accepted %s address form", async (fmt) => {
+    await stubInflow(2_000_000n);
+    const addr = fmt === "base58" ? await tronHexAddressToBase58(FREEZE_ADDR) : fmt === "41" ? `41${FREEZE_ADDR.slice(2)}` : FREEZE_ADDR;
+    expect(addr).not.toBeNull();
+    expect(await recoverTronFreezeAmountForRow(await makeRow({ address: addr! }), config, provider())).toMatchObject({ amount: 2, lastErrorClass: null });
   });
 
   it("scales an ordinary 18-decimal USD1 balance before enforcing output range", async () => {
-    await stubEvidence([{ timestampMs: FREEZE_MS - 60_000, value: 10n ** 18n, direction: "in" }]);
-    expect(await recoverTronFreezeAmountForRow(await makeRow(), { ...config, decimals: 18, stablecoin: "USD1" }, provider()))
-      .toMatchObject({ amount: 1, lastErrorClass: null });
+    await stubInflow(10n ** 18n);
+    expect(await recoverTronFreezeAmountForRow(await makeRow(), { ...config, decimals: 18, stablecoin: "USD1" }, provider())).toMatchObject({ amount: 1, lastErrorClass: null });
+  });
+
+  it("matches unindexed and bool-direction Tron receipt freeze logs", async () => {
+    const tokenHex = (await tronBase58ToHex(config.contractAddress))!.toLowerCase(), addrWord = `0x${FREEZE_ADDR.slice(2).padStart(64, "0")}`, boolTopic = `0x${"9".repeat(64)}`;
+    const boolCfg = { ...config, events: [{ signature: "Blacklisted(address,bool)", topicHash: boolTopic, eventType: "blacklist" as const, hasAmount: false, eventTypeFromDataBoolIndex: 0 }] };
+    for (const [cfg, topics, data, exp] of [[config, [freezeTopic], addrWord, 5], [boolCfg, [boolTopic, addrWord], `0x${"0".repeat(63)}1`, 5], [boolCfg, [boolTopic, addrWord], `0x${"0".repeat(64)}`, null]] as const) {
+      await stubInflow(5_000_000n);
+      mTx.mockResolvedValueOnce({ blockNumber: FREEZE_BLOCK, timestampMs: FREEZE_MS, succeeded: true, logs: [{ address: tokenHex, topics: [...topics], data }] });
+      expect(await recoverTronFreezeAmountForRow(await makeRow(), cfg, provider())).toMatchObject(exp == null ? { amount: null, lastErrorClass: "evidence_mismatch" } : { amount: exp, lastErrorClass: null });
+    }
   });
 
   it("rejects excessive decimal-scaled output rather than excessive raw units", async () => {
-    await stubEvidence([{ timestampMs: FREEZE_MS - 60_000, value: (BigInt(Number.MAX_SAFE_INTEGER) + 100n) * 10n ** 18n, direction: "in" }]);
-    expect(await recoverTronFreezeAmountForRow(await makeRow(), { ...config, decimals: 18 }, provider()))
-      .toMatchObject({ amount: null, lastErrorClass: "evidence_mismatch" });
+    await stubInflow((BigInt(Number.MAX_SAFE_INTEGER) + 100n) * 10n ** 18n);
+    expect(await recoverTronFreezeAmountForRow(await makeRow(), { ...config, decimals: 18 }, provider())).toMatchObject({ amount: null, lastErrorClass: "evidence_mismatch" });
   });
 
   it.each([0n, 2_000_000n])("defers stale complete history with reconciled net %s", async (net) => {
-    // Old positive activity returns to zero. A stale index can omit a newer
-    // inflow before freeze and equal outflow after unfreeze without changing
-    // today's balance, while understating the freeze amount.
     await stubEvidence([
-      { timestampMs: FREEZE_MS - 180_000, value: 3_000_000n, direction: "in" },
-      { timestampMs: FREEZE_MS - 120_000, value: 3_000_000n, direction: "out" },
+      { timestampMs: FREEZE_MS - 180_000, value: 3_000_000n, direction: "in" }, { timestampMs: FREEZE_MS - 120_000, value: 3_000_000n, direction: "out" },
       ...(net > 0n ? [{ timestampMs: FREEZE_MS - 90_000, value: net, direction: "in" as const }] : []),
     ], { ledgerWatermarkMs: FREEZE_MS - 60_000, consumeLedgerPages: 2 });
-    const recovery = await recoverDefaultRow();
-    expect(recovery).toMatchObject({ amount: null, lastErrorClass: "state_raced", pagesUsed: 2 });
-    expect(fetchTronRawTokenBalance).not.toHaveBeenCalled();
-    expect(fetchTronDestroyWindowClear).not.toHaveBeenCalled();
+    expect(await recoverDefault()).toMatchObject({ amount: null, lastErrorClass: "state_raced", pagesUsed: 2 });
+    expect([mBal.mock.calls.length, mDst.mock.calls.length]).toEqual([0, 0]);
   });
 
-  it("accepts history coverage exactly at the anchor", async () => {
-    await stubPreFreezeInflow(2_000_000n, {
-      ledgerWatermarkMs: ANCHOR_MS,
-    });
-    expect(await recoverDefaultRow())
-      .toMatchObject({ amount: 2, lastErrorClass: null });
-  });
-
-  it("defers a complete settle history with stale coverage", async () => {
-    await stubPreFreezeInflow(2_000_000n, {
-      settleWatermarkMs: SETTLE_HEAD_MS - 1,
-    });
-    expect(await recoverDefaultRow())
-      .toMatchObject({ amount: null, lastErrorClass: "state_raced" });
-  });
-
-  it("resolves a non-trivial reconciled zero with a clear destroy window", async () => {
-    await stubEvidence(IN_THEN_OUT_3M);
-    const recovery = await recoverDefaultRow();
-    expect(recovery.amount).toBe(0);
-    expect(recovery.lastErrorClass).toBeNull();
-  });
-
-  it("keeps a zero unresolved when a later destroy cannot be excluded", async () => {
-    await stubEvidence(IN_THEN_OUT_3M);
-    vi.mocked(fetchTronDestroyWindowClear).mockResolvedValue(destroyResult("evidence_mismatch"));
-    await expectUnresolved("evidence_mismatch");
-  });
-
-  it("keeps a destroy-window index race uncounted as a state race", async () => {
-    await stubEvidence(IN_THEN_OUT_3M);
-    vi.mocked(fetchTronDestroyWindowClear).mockResolvedValue(destroyResult("state_raced"));
-    await expectUnresolved("state_raced");
+  it("accepts history at anchor, defers stale settle, and separates destroy/empty/zero outcomes", async () => {
+    await stubInflow(2_000_000n, { ledgerWatermarkMs: ANCHOR_MS });
+    expect(await recoverDefault()).toMatchObject({ amount: 2, lastErrorClass: null });
+    await stubInflow(2_000_000n, { settleWatermarkMs: SETTLE_MS - 1 });
+    expect(await recoverDefault()).toMatchObject({ amount: null, lastErrorClass: "state_raced" });
+    await stubEvidence(IN_OUT_3M);
+    expect(await recoverDefault()).toMatchObject({ amount: 0, lastErrorClass: null });
+    for (const outcome of ["evidence_mismatch", "state_raced"] as const) {
+      await stubEvidence(IN_OUT_3M); mDst.mockResolvedValue(destroyRes(outcome)); await expectUnresolved(outcome);
+    }
+    await stubEvidence([]);
+    expect((await recoverDefault()).amount).toBeNull();
   });
 
   it.each([
-    // Only three pages remain for the row, so the destroy window is capped at
-    // three; the provider's cap exit proves the window was truncated, and a
-    // truncated window is a runtime condition that must not park the row.
-    ["treats a destroy window truncated by the remaining run budget as a runtime condition", () => destroyResult("evidence_mismatch", 3, true), "runtime_budget"],
-    // Same three-page budget as the truncation case, but the mismatch is a
-    // positively observed victim on the last allowed page (no cap exit), so it
-    // stays evidence_mismatch instead of being reclassified as a runtime condition.
-    ["keeps a destroy observed on the final budget page a deterministic mismatch", () => destroyResult("evidence_mismatch", 3), "evidence_mismatch"],
-  ] as const)("%s", async (_title, destroy, errorClass) => {
-    await stubEvidence(IN_THEN_OUT_3M);
-    vi.mocked(fetchTronDestroyWindowClear).mockResolvedValue(destroy());
-    const recovery = await recoverTronFreezeAmountForRow(await makeRow(), config, provider(), { pagesRemaining: 3 });
-    expect(recovery.amount).toBeNull();
-    expect(recovery.lastErrorClass).toBe(errorClass);
-  });
-
-  it("does not mistake an empty history and zero balance for proven zero", async () => {
-    await stubEvidence([]);
-    expect((await recoverDefaultRow()).amount).toBeNull();
+    ["treats truncated destroy window as runtime_budget", () => destroyRes("evidence_mismatch", 3, true), "runtime_budget"],
+    ["keeps destroy on final budget page deterministic", () => destroyRes("evidence_mismatch", 3), "evidence_mismatch"],
+  ] as const)("%s", async (_t, destroy, cls) => {
+    await stubEvidence(IN_OUT_3M); mDst.mockResolvedValue(destroy());
+    expect(await recoverTronFreezeAmountForRow(await makeRow(), config, provider(), { pagesRemaining: 3 })).toMatchObject({ amount: null, lastErrorClass: cls });
   });
 
   it.each([
     ["rejects a negative freeze balance even if later inflows reconcile", "evidence_mismatch", 1_000_000n, "out", FREEZE_MS + 60_000, 2_000_000n],
-    ["treats a transfer inside the freeze millisecond as ambiguous", "ambiguous", BigInt(2_000_000), "in", FREEZE_MS, BigInt(10)],
-  ] as const)("%s", async (_title, errorClass, priorValue, direction, timestampMs, laterValue) => {
-    await stubEvidence([
-      { timestampMs: FREEZE_MS - 60_000, value: priorValue, direction },
-      { timestampMs, value: laterValue, direction: "in" },
-    ]);
-    const recovery = await recoverDefaultRow();
-    expect(recovery.amount).toBeNull();
-    expect(recovery.lastErrorClass).toBe(errorClass);
+    ["treats a transfer inside the freeze millisecond as ambiguous", "ambiguous", 2_000_000n, "in", FREEZE_MS, 10n],
+  ] as const)("%s", async (_t, cls, v1, dir, ts2, v2) => {
+    await stubEvidence([{ timestampMs: FREEZE_MS - 60_000, value: v1, direction: dir }, { timestampMs: ts2, value: v2, direction: "in" }]);
+    await expectUnresolved(cls);
   });
 
-  it("derives the balance held at the freeze and excludes later receipts", async () => {
-    await stubEvidence([
-      { timestampMs: FREEZE_MS - 60_000, value: BigInt(3_000_000), direction: "in" },
-      { timestampMs: FREEZE_MS + 30_000, value: BigInt(1_000_000), direction: "in" },
-    ]);
-    const recovery = await recoverDefaultRow();
-    expect(recovery.amount).toBe(3);
-    expect(recovery.lastErrorClass).toBeNull();
+  it("derives the balance held at freeze and excludes later receipts", async () => {
+    await stubEvidence([{ timestampMs: FREEZE_MS - 60_000, value: 3_000_000n, direction: "in" }, { timestampMs: FREEZE_MS + 30_000, value: 1_000_000n, direction: "in" }]);
+    expect(await recoverDefault()).toMatchObject({ amount: 3, lastErrorClass: null });
   });
 
   it.each([
-    ["refuses to resolve when the ledger does not reconcile with the confirmed balance", "evidence_mismatch", { balance: BigInt(2_500_000) }],
-    ["refuses when the receipt does not match the stored event", "evidence_mismatch", { receiptTimestampMs: FREEZE_MS + 1000 }],
-    ["classifies a landing transfer between the ledger and the balance read as a state race", "state_raced", { settleFlows: [{ timestampMs: ANCHOR_MS + 1_000, value: BigInt(5), direction: "in" as const }] }],
-  ])("%s", async (_title, errorClass, evidence) => {
-    await stubPreFreezeInflow(2_000_000n, evidence);
-    const recovery = await recoverDefaultRow();
-    expect(recovery.amount).toBeNull();
-    expect(recovery.lastErrorClass).toBe(errorClass);
-  });
+    ["ledger mismatch", "evidence_mismatch", { balance: 2_500_000n }],
+    ["receipt timestamp mismatch", "evidence_mismatch", { receiptTimestampMs: FREEZE_MS + 1000 }],
+    ["landing transfer race", "state_raced", { settleFlows: [{ timestampMs: ANCHOR_MS + 1_000, value: 5n, direction: "in" as const }] }],
+    ["unprovable settle window", "state_raced", { settleComplete: false }],
+    ["ledger over cap", "history_over_cap", { ledgerComplete: false }],
+    ["ledger runtime stop", "runtime_budget", { ledgerComplete: false, ledgerStopped: true }],
+  ])("fails closed on %s", async (_t, cls, ev) => { await stubInflow(2_000_000n, ev); await expectUnresolved(cls); });
 
-  it("refuses duplicated transfer records even when the net flow reconciles", async () => {
-    const base = { timestampMs: FREEZE_MS - 120_000, value: BigInt(3_000_000), direction: "in" as const };
-    const matchedIn = { timestampMs: FREEZE_MS - 60_000, value: BigInt(2_000_000), direction: "in" as const };
-    const matchedOut = { timestampMs: FREEZE_MS + 30_000, value: BigInt(2_000_000), direction: "out" as const };
-    // The provider repeats the ±2M pair with identical identities. The doubled
-    // flows still cancel at the current-balance checkpoint (net 3M), but the
-    // duplicated pre-freeze inflow would inflate the derived freeze balance.
-    await stubEvidence([base, matchedIn, matchedOut, matchedIn, matchedOut]);
-    await expectUnresolved("evidence_mismatch");
-  });
-
-  it("reports an unprovable settle window as a state race", async () => {
-    await stubPreFreezeInflow(2_000_000n, {
-      settleComplete: false,
-    });
-    const recovery = await recoverDefaultRow();
-    expect(recovery.lastErrorClass).toBe("state_raced");
-  });
-
-  it("separates a ledger over the page cap from a run-window stop", async () => {
-    await stubPreFreezeInflow(2_000_000n, {
-      ledgerComplete: false,
-    });
-    const truncated = await recoverDefaultRow();
-    expect(truncated.lastErrorClass).toBe("history_over_cap");
-
-    await stubPreFreezeInflow(2_000_000n, {
-      ledgerComplete: false,
-      ledgerStopped: true,
-    });
-    const stopped = await recoverDefaultRow();
-    expect(stopped.lastErrorClass).toBe("runtime_budget");
-  });
-
-  it("waits for index runway before trusting a fresh freeze", async () => {
-    await stubPreFreezeInflow(2_000_000n);
-    vi.mocked(fetchTronHeadBlock).mockReset().mockResolvedValue({
-      blockId: "b".repeat(64),
-      blockNumber: FREEZE_BLOCK + 2,
-      timestampMs: FREEZE_MS + 60_000,
-    });
+  it("rejects duplicated transfer records, immature heads, and provider failures while metering pages", async () => {
+    const base = { timestampMs: FREEZE_MS - 120_000, value: 3_000_000n, direction: "in" as const };
+    const mIn = { timestampMs: FREEZE_MS - 60_000, value: 2_000_000n, direction: "in" as const };
+    const mOut = { timestampMs: FREEZE_MS + 30_000, value: 2_000_000n, direction: "out" as const };
+    await stubEvidence([base, mIn, mOut, mIn, mOut]); await expectUnresolved("evidence_mismatch");
+    await stubInflow(2_000_000n);
+    mHead.mockReset().mockResolvedValue({ blockId: "b".repeat(64), blockNumber: FREEZE_BLOCK + 2, timestampMs: FREEZE_MS + 60_000 });
     await expectUnresolved("state_raced");
-  });
-
-  it("classifies provider failures without writing an amount", async () => {
-    vi.mocked(fetchTronTransactionInfo).mockRejectedValue(
-      new TronReplayProviderError("provider_http_error", "HTTP 503"),
-    );
+    mTx.mockRejectedValue(new TronReplayProviderError("provider_http_error", "HTTP 503"));
     await expectUnresolved("provider_http_error");
-  });
-
-  it("meters pages consumed before a failing read", async () => {
-    const ctx = provider();
-    await stubPreFreezeInflow(2_000_000n);
-    vi.mocked(fetchTronTransferWindow).mockImplementation(async () => {
-      // Simulate two pages already fetched, then a provider failure.
-      ctx.pagesFetched.count += 2;
-      throw new TronReplayProviderError("provider_http_error", "HTTP 429");
-    });
-
-    const recovery = await recoverTronFreezeAmountForRow(await makeRow(), config, ctx);
-    expect(recovery.lastErrorClass).toBe("provider_http_error");
-    expect(recovery.pagesUsed).toBe(2);
+    const ctx = provider(); await stubInflow(2_000_000n);
+    mWin.mockImplementation(async () => { ctx.pagesFetched.count += 2; throw new TronReplayProviderError("provider_http_error", "HTTP 429"); });
+    expect(await recoverTronFreezeAmountForRow(await makeRow(), config, ctx)).toMatchObject({ lastErrorClass: "provider_http_error", pagesUsed: 2 });
     expect(ctx.pagesFetched.count).toBe(2);
   });
 });
 
-async function expectNoReplayAttempt(row: TronReplayRow, backfill: (db: D1Database) => Promise<unknown>) {
-  const db = replayQueueDb([row]);
-
-  const result = await backfill(db);
-
-  expect(result).toMatchObject({ attempted: 0, resolved: 0, retried: 0, parked: 0 });
-  expect(db.getHistory().some((entry) => entry.sql.includes("amount_attempt_count = COALESCE"))).toBe(false);
+async function expectNoAttempt(row: TronReplayRow, bf: (db: D1Database) => Promise<unknown>) {
+  const db = replayDb([row]);
+  expect(await bf(db)).toMatchObject({ attempted: 0, resolved: 0, retried: 0, parked: 0 });
+  expect(db.getHistory().some((e) => e.sql.includes("amount_attempt_count = COALESCE"))).toBe(false);
   return db;
 }
 
 describe("backfillTronBlacklistAmounts", () => {
-  const backfill = (db: D1Database) => backfillTronBlacklistAmounts(db, {
-    trongridApiKey: "tron-key",
-    limiter: createRateLimiter(1000),
-    runBudget: makeRunBudget(),
-  });
+  const backfill = (db: D1Database, runBudget = makeRunBudget(), trongridApiKey: string | null = "tron-key") =>
+    backfillTronBlacklistAmounts(db, { trongridApiKey, limiter: createRateLimiter(1000), runBudget });
 
   it.each([
-    ["ledger", "full", null],
-    ["settle", "full", null],
-    ["ledger", "wrong-account", null],
-    ["settle", "wrong-account", null],
-    ["ledger", "short", null],
-    ["ledger", "full", "resolved"],
-    ["ledger", "short", "resolved"],
-    ["ledger", "full", "suppressed"],
-    ["ledger", "short", "suppressed"],
-    ["ledger", "full", "permanently_unavailable"],
-    ["ledger", "short", "permanently_unavailable"],
-  ] as const)("admits only complete same-account %s evidence (%s, race=%s)", async (window, shape, race) => {
-    const actual = await vi.importActual<typeof TronReplayProvider>(
-      "../../../lib/blacklist/tron-replay-provider",
-    );
-    const prepareEvidence = async () => {
-      await stubPreFreezeInflow(2_000_000n);
-      vi.mocked(fetchTronTransferWindow).mockImplementation(actual.fetchTronTransferWindow);
-    };
-    await prepareEvidence();
+    ["ledger", "full", null], ["settle", "full", null], ["ledger", "wrong-account", null], ["settle", "wrong-account", null], ["ledger", "short", null],
+    ["ledger", "full", "resolved"], ["ledger", "short", "resolved"], ["ledger", "full", "suppressed"], ["ledger", "short", "suppressed"],
+    ["ledger", "full", "permanently_unavailable"], ["ledger", "short", "permanently_unavailable"],
+  ] as const)("admits only complete same-account %s evidence (%s, race=%s)", async (win, shape, race) => {
+    const actual = await vi.importActual<typeof TronReplayProvider>("../../../lib/blacklist/tron-replay-provider");
+    const prep = async () => { await stubInflow(2_000_000n); mWin.mockImplementation(actual.fetchTronTransferWindow); };
+    await prep();
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
       const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url);
-      const ledger = url.searchParams.get("min_timestamp") === "0";
-      const targeted = ledger === (window === "ledger");
-      const account = url.pathname.split("/")[3]!;
-      const data = ledger && !url.searchParams.has("fingerprint") ? [{
-        transaction_id: "initial-inflow", block_timestamp: FREEZE_MS - 60_000,
-        from: "T-Counterparty", to: account, type: "Transfer", value: "2000000",
-      }] : [];
-      if (targeted && shape === "full") {
-        while (data.length < 200) data.push({
-          transaction_id: `approval-${data.length}`, block_timestamp: ledger ? FREEZE_MS - 30_000 : ANCHOR_MS + 1,
-          from: account, to: "T-Counterparty", type: "Approval", value: "0",
-        });
-      }
+      const ledger = url.searchParams.get("min_timestamp") === "0", targeted = ledger === (win === "ledger"), account = url.pathname.split("/")[3]!;
+      const data = ledger && !url.searchParams.has("fingerprint") ? [{ transaction_id: "initial-inflow", block_timestamp: FREEZE_MS - 60_000, from: "T-Counterparty", to: account, type: "Transfer", value: "2000000" }] : [];
+      if (targeted && shape === "full") while (data.length < 200) data.push({ transaction_id: `approval-${data.length}`, block_timestamp: ledger ? FREEZE_MS - 30_000 : ANCHOR_MS + 1, from: account, to: "T-Counterparty", type: "Approval", value: "0" });
       let next: string | undefined;
-      if (targeted && shape === "wrong-account" && !url.searchParams.has("fingerprint")) {
-        url.pathname = `/v1/accounts/${config.contractAddress}/transactions/trc20`;
-        url.searchParams.set("fingerprint", "foreign-empty-terminal");
-        next = url.toString();
-      }
-      return jsonResponse({
-        success: true, data,
-        meta: { at: SETTLE_HEAD_MS + 60_000, ...(next ? { links: { next } } : {}) },
-      });
+      if (targeted && shape === "wrong-account" && !url.searchParams.has("fingerprint")) { url.pathname = `/v1/accounts/${config.contractAddress}/transactions/trc20`; url.searchParams.set("fingerprint", "foreign-empty-terminal"); next = url.toString(); }
+      return jsonResponse({ success: true, data, meta: { at: SETTLE_MS + 60_000, ...(next ? { links: { next } } : {}) } });
     }));
     const admitted = shape === "short";
-    expect(await recoverDefaultRow())
-      .toMatchObject({ amount: admitted ? 2 : null, lastErrorClass: admitted ? null : "provider_null" });
+    expect(await recoverDefault()).toMatchObject({ amount: admitted ? 2 : null, lastErrorClass: admitted ? null : "provider_null" });
 
-    await prepareEvidence();
+    await prep();
     const row = await makeRow();
-    let eventBefore: unknown;
-    let queueBefore: unknown;
+    let evBefore: unknown, qBefore: unknown;
     const { sqlite, db } = createLatestSchemaSqlite({ onAll: (sql) => {
       if (!race || !sql.includes("blacklist-tron-replay-candidates")) return;
-      sqlite.prepare(`UPDATE blacklist_events SET amount_native = ?, amount_status = ?, suppression_reason = ? WHERE id = ?`)
-        .run(race === "resolved" ? 7 : null, race === "suppressed" ? "recoverable_pending" : race,
-          race === "suppressed" ? "operator-reviewed" : null, row.id);
-      eventBefore = sqlite.prepare("SELECT * FROM blacklist_events WHERE id = ?").get(row.id);
-      queueBefore = sqlite.prepare("SELECT * FROM blacklist_amount_repair_queue WHERE event_id = ?").get(row.id);
+      sqlite.prepare("UPDATE blacklist_events SET amount_native=?,amount_status=?,suppression_reason=? WHERE id=?")
+        .run(race === "resolved" ? 7 : null, race === "suppressed" ? "recoverable_pending" : race, race === "suppressed" ? "operator-reviewed" : null, row.id);
+      evBefore = sqlite.prepare("SELECT * FROM blacklist_events WHERE id=?").get(row.id);
+      qBefore = sqlite.prepare("SELECT * FROM blacklist_amount_repair_queue WHERE event_id=?").get(row.id);
     } });
     try {
-      sqlite.prepare(`INSERT INTO blacklist_events
-        (id, stablecoin, chain_id, chain_name, event_type, address, tx_hash, block_number,
-         timestamp, explorer_tx_url, explorer_address_url, contract_address, config_key)
-        VALUES (?, 'USDT', 'tron', 'Tron', 'blacklist', ?, ?, ?, ?, '', '', ?, ?)`)
-        .run(row.id, row.address, row.tx_hash, row.block_number, row.timestamp, config.contractAddress, TRON_USDT_CONFIG_ID);
-      const result = await backfillTronBlacklistAmounts(db, {
-        trongridApiKey: "tron-key", limiter: provider().limiter, runBudget: makeRunBudget(),
-      });
+      insertEvent(sqlite, row);
+      const result = await backfillTronBlacklistAmounts(db, { trongridApiKey: "tron-key", limiter: provider().limiter, runBudget: makeRunBudget() });
       if (race) {
-        expect(sqlite.prepare("SELECT * FROM blacklist_events WHERE id = ?").get(row.id)).toEqual(eventBefore);
-        expect(sqlite.prepare("SELECT * FROM blacklist_amount_repair_queue WHERE event_id = ?").get(row.id)).toEqual(queueBefore);
+        expect([sqlite.prepare("SELECT * FROM blacklist_events WHERE id=?").get(row.id), sqlite.prepare("SELECT * FROM blacklist_amount_repair_queue WHERE event_id=?").get(row.id)]).toEqual([evBefore, qBefore]);
         expect(result).toMatchObject({ attempted: 0, resolved: 0, retried: 0, parked: 0 });
         return;
       }
       expect(result).toMatchObject({ attempted: 1, resolved: admitted ? 1 : 0, retried: admitted ? 0 : 1, parked: 0 });
-      expect(sqlite.prepare(`SELECT amount_native, amount_status, amount_last_error_class
-        FROM blacklist_events WHERE id = ?`).get(row.id)).toEqual({
-        amount_native: admitted ? 2 : null,
-        amount_status: admitted ? "resolved" : "provider_failed",
-        amount_last_error_class: admitted ? null : "provider_null",
+      expect(sqlite.prepare("SELECT amount_native,amount_status,amount_last_error_class FROM blacklist_events WHERE id=?").get(row.id)).toEqual({
+        amount_native: admitted ? 2 : null, amount_status: admitted ? "resolved" : "provider_failed", amount_last_error_class: admitted ? null : "provider_null",
       });
-      expect(sqlite.prepare(`SELECT status, last_error_class FROM blacklist_amount_repair_queue
-        WHERE event_id = ?`).get(row.id)).toEqual({
-        status: admitted ? "resolved" : "retry", last_error_class: admitted ? null : "provider_null",
-      });
-    } finally {
-      sqlite.close();
-    }
+      expect(sqlite.prepare("SELECT status,last_error_class FROM blacklist_amount_repair_queue WHERE event_id=?").get(row.id)).toEqual({ status: admitted ? "resolved" : "retry", last_error_class: admitted ? null : "provider_null" });
+    } finally { sqlite.close(); }
   });
 
   it("keeps stale primary history queued without persisting an amount or an attempt", async () => {
     const row = await makeRow();
-    await stubEvidence([
-      { timestampMs: FREEZE_MS - 120_000, value: 3_000_000n, direction: "in" },
-      { timestampMs: FREEZE_MS - 90_000, value: 3_000_000n, direction: "out" },
-    ], { ledgerWatermarkMs: FREEZE_MS - 60_000, consumeLedgerPages: 2 });
-    const db = replayQueueDb([row]);
-    const result = await backfillTronBlacklistAmounts(db, {
-      trongridApiKey: "tron-key", limiter: createRateLimiter(1000), runBudget: makeRunBudget(),
-    });
-    expect(result).toMatchObject({ attempted: 0, resolved: 0, retried: 0, parked: 0 });
-    const writes = db.getHistory().filter((entry) => entry.sql.includes("UPDATE blacklist_events") ||
-      entry.sql.includes("amount_attempt_count = COALESCE") || entry.sql.includes("blacklist-amount-repair-queue-finish"));
-    expect(writes).toEqual([]);
-    expect(recordOutcomeSafe).not.toHaveBeenCalled();
+    await stubEvidence([{ timestampMs: FREEZE_MS - 120_000, value: 3_000_000n, direction: "in" }, { timestampMs: FREEZE_MS - 90_000, value: 3_000_000n, direction: "out" }], { ledgerWatermarkMs: FREEZE_MS - 60_000, consumeLedgerPages: 2 });
+    const db = replayDb([row]);
+    expect(await backfill(db)).toMatchObject({ attempted: 0, resolved: 0, retried: 0, parked: 0 });
+    expect(db.getHistory().filter((e) => e.sql.includes("UPDATE blacklist_events") || e.sql.includes("amount_attempt_count = COALESCE") || e.sql.includes("blacklist-amount-repair-queue-finish"))).toEqual([]);
+    expect(mCirc).not.toHaveBeenCalled();
   });
 
   it.each([
     ["persists a derived replay with provenance, closes the queue row, and reports the circuit outcome", false],
     ["records attempt bookkeeping, a bounded retry, and a provider failure outcome", true],
-  ])("%s", async (_title, mismatch) => {
+  ])("%s", async (_t, mismatch) => {
     vi.spyOn(Date, "now").mockReturnValue(1_790_200_000_000);
-    await stubPreFreezeInflow(4_500_000n,
-      mismatch ? { balance: 9_000_000n } : {});
+    await stubInflow(4_500_000n, mismatch ? { balance: 9_000_000n } : {});
     const { sqlite, db } = await pendingDb();
-    const result = await backfillTronBlacklistAmounts(db, {
-      trongridApiKey: "tron-key", limiter: provider().limiter, runBudget: makeRunBudget(),
-    });
-    expect(result).toMatchObject(mismatch
-      ? { attempted: 1, resolved: 0, retried: 1, parked: 0 }
-      : { attempted: 1, resolved: 1, retried: 0, parked: 0 });
+    const res = await backfillTronBlacklistAmounts(db, { trongridApiKey: "tron-key", limiter: provider().limiter, runBudget: makeRunBudget() });
+    expect(res).toMatchObject(mismatch ? { attempted: 1, resolved: 0, retried: 1, parked: 0 } : { attempted: 1, resolved: 1, retried: 0, parked: 0 });
     if (mismatch) {
-      expect(sqlite.prepare(`SELECT amount_native, amount_status, amount_last_error_class,
-        amount_last_provider, amount_attempt_count FROM blacklist_events`).get()).toEqual({
-        amount_native: null, amount_status: "provider_failed", amount_last_error_class: "evidence_mismatch",
-        amount_last_provider: "trongrid", amount_attempt_count: 1,
-      });
-      expect(sqlite.prepare(`SELECT status, attempt_count, available_at - amount_last_attempted_at AS delay
-        FROM blacklist_amount_repair_queue JOIN blacklist_events ON id = event_id`).get())
-        .toEqual({ status: "retry", attempt_count: 1, delay: 300 });
+      expect(sqlite.prepare("SELECT amount_native,amount_status,amount_last_error_class,amount_last_provider,amount_attempt_count FROM blacklist_events").get()).toEqual({ amount_native: null, amount_status: "provider_failed", amount_last_error_class: "evidence_mismatch", amount_last_provider: "trongrid", amount_attempt_count: 1 });
+      expect(sqlite.prepare("SELECT status,attempt_count,available_at - amount_last_attempted_at AS delay FROM blacklist_amount_repair_queue JOIN blacklist_events ON id = event_id").get()).toEqual({ status: "retry", attempt_count: 1, delay: 300 });
     } else {
-      expect(sqlite.prepare(`SELECT amount_native, amount_source, amount_status, provenance_source,
-        provenance_observed_at FROM blacklist_events`).get()).toEqual({
-        amount_native: 4.5, amount_source: "derived", amount_status: "resolved",
-        provenance_source: "trongrid-transfer-replay", provenance_observed_at: 1_790_200_000,
-      });
-      expect(sqlite.prepare("SELECT status, attempt_count FROM blacklist_amount_repair_queue").get())
-        .toEqual({ status: "resolved", attempt_count: 1 });
+      expect(sqlite.prepare("SELECT amount_native,amount_source,amount_status,provenance_source,provenance_observed_at FROM blacklist_events").get()).toEqual({ amount_native: 4.5, amount_source: "derived", amount_status: "resolved", provenance_source: "trongrid-transfer-replay", provenance_observed_at: 1_790_200_000 });
+      expect(sqlite.prepare("SELECT status,attempt_count FROM blacklist_amount_repair_queue").get()).toEqual({ status: "resolved", attempt_count: 1 });
     }
-    expect(recordOutcomeSafe).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.TRONGRID, true);
+    expect(mCirc).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.TRONGRID, true);
   });
 
-  it("refreshes the repair queue before selecting candidates", async () => {
-    const db = mockD1([
-      { match: "blacklist-tron-replay-candidates", rows: [] },
-      ...QUEUE_TABLES,
-    ]);
-    await backfillTronBlacklistAmounts(db, {
-      trongridApiKey: null,
-      limiter: createRateLimiter(1000),
-      runBudget: makeRunBudget(),
-    });
-    expect(db.getHistory().some((entry) => entry.sql.includes("blacklist-amount-repair-queue-enqueue"))).toBe(true);
-  });
-
-  it("parks history_over_cap on early attempts and marks permanently_unavailable once prior attempts reach 2", async () => {
-    for (const [attempts, parked, unrecoverable, qStatus, aStatus] of [
-      [1, 1, 0, "retry", "provider_failed"], [2, 0, 1, "unrecoverable", "permanently_unavailable"],
+  it("parks history_over_cap (then unrecoverable at 2) and keeps ambiguous rows parked for manual review", async () => {
+    for (const [att, parked, unrec, qStatus, errCls, aStatus, ambig] of [
+      [1, 1, 0, "retry", "history_over_cap", "provider_failed", false],
+      [2, 0, 1, "unrecoverable", "history_over_cap", "permanently_unavailable", false],
+      [3, 1, 0, "retry", "ambiguous", "ambiguous", true],
     ] as const) {
-      const row = await makeRow({ queue_attempt_count: attempts });
-      await stubPreFreezeInflow(4_500_000n, { ledgerComplete: false });
-      const db = mockD1([
-        { match: "blacklist-tron-replay-candidates", rows: [row as unknown as Record<string, unknown>] },
-        ...QUEUE_TABLES, { match: "amount_attempt_count = COALESCE", rows: [] },
-      ]);
-      expect(await backfill(db)).toMatchObject({ attempted: 1, resolved: 0, retried: 0, parked, unrecoverable });
-      const qFinish = db.getHistory().find((e) => e.sql.includes("blacklist-amount-repair-queue-finish"));
-      const attempt = db.getHistory().find((e) => e.sql.includes("amount_attempt_count = COALESCE"));
-      expect([qFinish?.binds[0], attempt?.binds[1], attempt?.binds[3]]).toEqual([qStatus, "history_over_cap", aStatus]);
-      if (parked) expect(Number(qFinish?.binds[1])).toBeGreaterThan(Date.now() / 1000 + 6 * 24 * 3600);
+      const row = await makeRow({ queue_attempt_count: att });
+      if (ambig) await stubEvidence([{ timestampMs: FREEZE_MS - 60_000, value: 2_000_000n, direction: "in" }, { timestampMs: FREEZE_MS, value: 10n, direction: "in" }]);
+      else await stubInflow(4_500_000n, { ledgerComplete: false });
+      const db = mockD1([{ match: "blacklist-tron-replay-candidates", rows: [row as unknown as Record<string, unknown>] }, ...Q_TABLES, { match: "amount_attempt_count = COALESCE", rows: [] }]);
+      expect(await backfill(db)).toMatchObject({ attempted: 1, resolved: 0, retried: 0, parked, unrecoverable: unrec });
+      const qFin = db.getHistory().find((e) => e.sql.includes("blacklist-amount-repair-queue-finish")), aUp = db.getHistory().find((e) => e.sql.includes("amount_attempt_count = COALESCE"));
+      expect([qFin?.binds[0], aUp?.binds[1], aUp?.binds[3]]).toEqual([qStatus, errCls, aStatus]);
+      if (parked && !ambig) expect(Number(qFin?.binds[1])).toBeGreaterThan(Date.now() / 1000 + 6 * 24 * 3600);
     }
   });
 
-  it("keeps ambiguous rows parked with ambiguous status for manual review", async () => {
-    const row = await makeRow({ queue_attempt_count: 3 });
-    await stubEvidence([
-      { timestampMs: FREEZE_MS - 60_000, value: BigInt(2_000_000), direction: "in" },
-      { timestampMs: FREEZE_MS, value: BigInt(10), direction: "in" },
-    ]);
-    const db = mockD1([
-      { match: "blacklist-tron-replay-candidates", rows: [row as unknown as Record<string, unknown>] },
-      ...QUEUE_TABLES,
-      { match: "amount_attempt_count = COALESCE", rows: [] },
-    ]);
+  it("skips booking attempts on empty queue, chain race, destroy race, stale primary, and young freeze", async () => {
+    const emptyDb = mockD1([{ match: "blacklist-tron-replay-candidates", rows: [] }, ...Q_TABLES]);
+    expect(await backfill(emptyDb, makeRunBudget(), null)).toMatchObject({ attempted: 0, resolved: 0, retried: 0, parked: 0 });
+    expect([emptyDb.getHistory().some((e) => e.sql.includes("blacklist-amount-repair-queue-enqueue")), mTx.mock.calls.length]).toEqual([true, 0]);
 
-    const result = await backfill(db);
-
-    expect(result).toMatchObject({ attempted: 1, resolved: 0, retried: 0, parked: 1, unrecoverable: 0 });
-    const queueFinish = db.getHistory().find((entry) => entry.sql.includes("blacklist-amount-repair-queue-finish"));
-    expect(queueFinish?.binds[0]).toBe("retry");
-    const attempt = db.getHistory().find((entry) => entry.sql.includes("amount_attempt_count = COALESCE"));
-    expect(attempt?.binds[1]).toBe("ambiguous");
-    expect(attempt?.binds[3]).toBe("ambiguous");
-  });
-
-  it("does not book an attempt when the chain races the proof window", async () => {
     const row = await makeRow();
-    await stubPreFreezeInflow(4_500_000n, {
-      settleFlows: [{ timestampMs: ANCHOR_MS + 1_000, value: BigInt(5), direction: "in" }],
-    });
-    await expectNoReplayAttempt(row, backfill);
-    expect(vi.mocked(recordOutcomeSafe)).not.toHaveBeenCalled();
+    await stubEvidence(IN_OUT_3M, { ledgerWatermarkMs: FREEZE_MS - 60_000, consumeLedgerPages: 2 });
+    const staleDb = await expectNoAttempt(row, backfill);
+    expect([staleDb.getHistory().filter((e) => e.sql.includes("UPDATE blacklist_events") || e.sql.includes("blacklist-amount-repair-queue-finish")), mCirc.mock.calls.length]).toEqual([[], 0]);
+
+    await stubInflow(4_500_000n, { settleFlows: [{ timestampMs: ANCHOR_MS + 1_000, value: 5n, direction: "in" }] });
+    await expectNoAttempt(row, backfill); expect(mCirc).not.toHaveBeenCalled();
+
+    await stubEvidence(IN_OUT_3M); mDst.mockResolvedValue(destroyRes("state_raced"));
+    await expectNoAttempt(row, backfill); expect(mCirc).not.toHaveBeenCalled();
+
+    await stubInflow(4_500_000n, { anchorTimestampMs: FREEZE_MS + 10 * 60_000 });
+    expect((await expectNoAttempt(row, backfill)).getHistory().some((e) => e.sql.includes("blacklist-amount-repair-queue-finish"))).toBe(false);
   });
 
-  it("does not book an attempt when the destroy window races the index", async () => {
-    const row = await makeRow();
-    await stubEvidence(IN_THEN_OUT_3M);
-    vi.mocked(fetchTronDestroyWindowClear).mockResolvedValue(destroyResult("state_raced"));
-    await expectNoReplayAttempt(row, backfill);
-    expect(vi.mocked(recordOutcomeSafe)).not.toHaveBeenCalled();
-  });
-
-  it("counts destroy-window pages inside the lane page budget", async () => {
-    const rows = [await makeRow(), await makeRow({ id: `tron-${FREEZE_TX}-2` })];
-    const destroyCaps: number[] = [];
+  it("counts destroy-window pages and clamps row page caps inside the lane budget", async () => {
+    const rows = [await makeRow(), await makeRow({ id: `tron-${FREEZE_TX}-2` })], caps: number[] = [];
     let lane: TronReplayProviderContext | undefined;
-    await stubEvidence(IN_THEN_OUT_3M, { consumeLedgerPages: 110 });
-    vi.mocked(fetchTronDestroyWindowClear).mockImplementation(async (ctx, _contract, _account, _events, _from, _through, maxPages) => {
-      if (maxPages === undefined) throw new Error("Expected an explicit destroy-window page cap");
-      destroyCaps.push(maxPages);
-      lane = ctx;
-      ctx.pagesFetched.count += 1;
-      return destroyResult("clear", 1);
+    await stubEvidence(IN_OUT_3M, { consumeLedgerPages: 110 });
+    mDst.mockImplementation(async (ctx, _c, _a, _e, _f, _t, maxP) => {
+      if (maxP === undefined) throw new Error("Expected an explicit destroy-window page cap");
+      caps.push(maxP); lane = ctx; ctx.pagesFetched.count += 1; return destroyRes("clear", 1);
     });
-    const db = replayQueueDb(rows, true);
+    expect(await backfill(replayDb(rows, true))).toMatchObject({ attempted: 2, resolved: 2 });
+    expect([caps, lane?.pagesFetched.count]).toEqual([[10, 9], 112]);
 
-    const result = await backfill(db);
-
-    // The ledger consumes 110 of the 120-page run budget, so each row's destroy
-    // window may only spend what is left, and its pages count against the same
-    // budget: the second row's cap shrinks below the first one's.
-    expect(result).toMatchObject({ attempted: 2, resolved: 2 });
-    expect(destroyCaps).toEqual([10, 9]);
-    expect(lane?.pagesFetched.count).toBe(112);
-  });
-
-  it("clamps each row's page cap to the remaining run page budget", async () => {
-    const rows = [await makeRow(), await makeRow({ id: `tron-${FREEZE_TX}-2` })];
-    const captureMaxPages: number[] = [];
-    await stubPreFreezeInflow(4_500_000n, {
-      captureMaxPages,
-      consumeLedgerPages: 100,
-    });
-    const db = replayQueueDb(rows, true);
-
-    await backfill(db);
-
-    // Two window reads per row: the ledger (clamped to the remaining budget) and the settle window.
-    // The first ledger read consumes 100 of the 120-page run budget, so the second
-    // row's ledger and settle caps must shrink to the 20 pages left.
-    expect(captureMaxPages[0]).toBe(40);
-    expect(captureMaxPages[2]).toBe(20);
-    expect(captureMaxPages[3]).toBe(20);
+    const maxP: number[] = [];
+    await stubInflow(4_500_000n, { captureMaxPages: maxP, consumeLedgerPages: 100 });
+    await backfill(replayDb(rows, true));
+    expect([maxP[0], maxP[2], maxP[3]]).toEqual([40, 20, 20]);
   });
 
   it.each([false, true])("keeps run-capped rows queued (deadline %s)", async (expired) => {
-    const runBudget = makeRunBudget();
-    const rows = [
-      await makeRow({ id: "tron-heavy" }),
-      await makeRow({ id: "tron-budget-cut", tx_hash: "2".repeat(64) }),
-    ];
-    const captureMaxPages: number[] = [];
-    // The ledger needs 25 pages, inside the 40-page per-history cap; a run with
-    // only 20 pages left truncates it. Only a per-history-cap truncation is
-    // deterministically over-cap.
-    await stubPreFreezeInflow(4_500_000n, {
-      captureMaxPages,
-      consumeLedgerPages: 100,
-      ledgerCompleteForCap: (maxPages) => {
-        if (expired && maxPages < 25) runBudget.deadlineMs = 0;
-        return maxPages >= 25;
-      },
-    });
-    const db = replayQueueDb(rows, true);
-
-    const result = await backfillTronBlacklistAmounts(db, {
-      trongridApiKey: "tron-key",
-      limiter: createRateLimiter(1000),
-      runBudget,
-    });
-
-    expect(captureMaxPages).toEqual([40, 20, 20]);
-    expect(result).toMatchObject({
-      attempted: 1,
-      resolved: 1,
-      retried: 0,
-      parked: 0,
-      runtimeBudgetReached: expired, pageCapReached: !expired,
-    });
-    const finishedIds = db.getHistory()
-      .filter((entry) => entry.sql.includes("blacklist-amount-repair-queue-finish"))
-      .map((entry) => entry.binds[6]);
-    expect(finishedIds).toEqual(["tron-heavy"]);
-    expect(db.getHistory().some((entry) =>
-      entry.sql.includes("amount_attempt_count = COALESCE") && entry.binds.includes("tron-budget-cut"))).toBe(false);
-  });
-
-  it("does not book an attempt for a freeze younger than the indexing margin", async () => {
-    const row = await makeRow();
-    await stubPreFreezeInflow(4_500_000n, {
-      // The solidified head trails wall clock by about a minute, so a freeze
-      // admitted at the scan's 15-minute margin has less runway at replay time.
-      anchorTimestampMs: FREEZE_MS + 10 * 60_000,
-    });
-    const db = await expectNoReplayAttempt(row, backfill);
-    expect(db.getHistory().some((entry) => entry.sql.includes("blacklist-amount-repair-queue-finish"))).toBe(false);
+    const rb = makeRunBudget(), maxP: number[] = [], rows = [await makeRow({ id: "tron-heavy" }), await makeRow({ id: "tron-budget-cut", tx_hash: "2".repeat(64) })];
+    await stubInflow(4_500_000n, { captureMaxPages: maxP, consumeLedgerPages: 100, ledgerCompleteForCap: (m) => { if (expired && m < 25) rb.deadlineMs = 0; return m >= 25; } });
+    const db = replayDb(rows, true);
+    expect(await backfill(db, rb)).toMatchObject({ attempted: 1, resolved: 1, retried: 0, parked: 0, runtimeBudgetReached: expired, pageCapReached: !expired });
+    expect([maxP, db.getHistory().filter((e) => e.sql.includes("blacklist-amount-repair-queue-finish")).map((e) => e.binds[6]), db.getHistory().some((e) => e.sql.includes("amount_attempt_count = COALESCE") && e.binds.includes("tron-budget-cut"))])
+      .toEqual([[40, 20, 20], ["tron-heavy"], false]);
   });
 
   it.each([true, false])("caps the final settle read (complete %s)", async (settleComplete) => {
-    const captureMaxPages: number[] = [];
-    await stubPreFreezeInflow(4_500_000n, {
-      captureMaxPages,
-      consumeLedgerPages: 110, settleComplete,
-    });
-    const db = mockD1([
-      { match: "blacklist-tron-replay-candidates", rows: [await makeRow() as unknown as Record<string, unknown>] },
-      ...QUEUE_TABLES,
-      { match: "amount_native = ?", rows: [] },
-    ]);
-
-    const result = await backfillTronBlacklistAmounts(db, {
-      trongridApiKey: "tron-key",
-      limiter: createRateLimiter(1000),
-      runBudget: makeRunBudget(),
-    });
-
-    // 120-page run budget: the ledger read is capped at 40 and consumes 110, so the
-    // settle read that follows may only spend the 10 pages still left.
-    expect(captureMaxPages).toEqual([40, 10]);
-    expect(result.pageCapReached === true).toBe(!settleComplete);
-  });
-
-  it("does nothing when no Tron freeze row is outstanding", async () => {
-    const db = mockD1([
-      { match: "blacklist-tron-replay-candidates", rows: [] },
-      ...QUEUE_TABLES,
-    ]);
-    const result = await backfillTronBlacklistAmounts(db, {
-      trongridApiKey: null,
-      limiter: createRateLimiter(1000),
-      runBudget: makeRunBudget(),
-    });
-    expect(result).toMatchObject({ attempted: 0, resolved: 0, retried: 0, parked: 0 });
-    expect(vi.mocked(fetchTronTransactionInfo)).not.toHaveBeenCalled();
+    const maxP: number[] = [];
+    await stubInflow(4_500_000n, { captureMaxPages: maxP, consumeLedgerPages: 110, settleComplete });
+    expect([maxP, (await backfill(replayDb([await makeRow()], true))).pageCapReached === true]).toEqual([[40, 10], !settleComplete]);
   });
 });

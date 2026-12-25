@@ -1,4 +1,4 @@
-import { getMintBurnFinalizedHead, mintBurnRpcEndpoints } from "../../lib/mint-burn-pipeline/rpc";
+import { getMintBurnFinalizedHead, hasAdmittedMintBurnRpc, mintBurnRpcEndpoints } from "../../lib/mint-burn-pipeline/rpc";
 import type { ChainRpcConfig, RpcEndpoint } from "../../lib/chain-registry";
 import { throwIfAborted } from "../../lib/abort";
 import type { MintBurnTxContext } from "../../lib/mint-burn-bridge-classifier";
@@ -33,6 +33,17 @@ export async function loadMintBurnChainContexts(input: {
   const chainContexts = new Map<string, MintBurnChainContext>();
   for (const chainId of [...new Set(input.configs.map((config) => config.chain.chainId))]) {
     throwIfAborted(input.signal);
+    if (chainId !== "tron" && !hasAdmittedMintBurnRpc(chainId, input.apiKey, input.chainRpcs)) {
+      chainContexts.set(chainId, {
+        chainHead: null,
+        chainHeadFailureReason: "no-admitted-rpc-endpoints",
+        rpcEndpoints: [],
+        endpointHeads: new Map<string, number>(),
+        chainTimestampCache: new Map<string, number>(),
+        txContextCache: new Map<string, MintBurnTxContext | null>(),
+      });
+      continue;
+    }
     const rpcEndpoints = mintBurnRpcEndpoints(chainId, input.apiKey, input.chainRpcs);
     const tronReader = chainId === "tron" ? new TronJsonRpcReader({
       dwellirNative: input.dwellirNative, trongridApiKey: input.trongridApiKey,

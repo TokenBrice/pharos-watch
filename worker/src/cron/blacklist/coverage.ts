@@ -1,7 +1,13 @@
 import { BLACKLIST_DERIVED_GENERATION_KEY, BLACKLIST_EVENT_COVERAGE_KEY, BLACKLIST_EVENT_COVERAGE_PROGRESS_KEY } from "../../lib/blacklist-cache-keys";
 import { CONTRACT_CONFIGS } from "../../lib/blacklist-contracts";
+import { DWELLIR_CHAINS } from "@shared/lib/dwellir-chains";
 import { fetchEvmBlockHeader } from "../../lib/evm-rpc";
-import type { ChainRpcConfig } from "../../lib/chain-registry";
+import {
+  DWELLIR_ONLY_REGISTRY_CHAINS,
+  getChainRpc,
+  registryRpcEndpoints,
+  type ChainRpcConfig,
+} from "../../lib/chain-registry";
 import { blacklistRuntimeBudgetReached, blacklistSubrequestBudgetReached, type BlacklistRunBudget } from "../../lib/blacklist/run-budget";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { includeActiveTrackedIds } from "../shared/exclude-frozen";
@@ -19,6 +25,17 @@ const CoverageProgressSchema = z.object({
   rosterFingerprint: z.string(),
   spans: z.record(z.string(), CursorSpanSchema),
 });
+
+function isFinalizedTagUnsupported(chainId: string, chainRpcs?: Map<string, ChainRpcConfig>): boolean {
+  if (chainRpcs) {
+    const endpoints = registryRpcEndpoints(getChainRpc(chainRpcs, chainId));
+    if (endpoints.length > 0) {
+      return endpoints.every((endpoint) => endpoint.finalizedTagUnsupported === true);
+    }
+  }
+  return DWELLIR_ONLY_REGISTRY_CHAINS.has(chainId)
+    && DWELLIR_CHAINS.some((entry) => entry.chainId === chainId && entry.finalizedTagUnsupported === true);
+}
 
 /** Intersect all materialized scan intervals after checking their finalized event-time bounds. */
 export async function publishBlacklistEventCoverage(
@@ -91,6 +108,7 @@ export async function publishBlacklistEventCoverage(
         end = Math.min(end, Math.floor(span.toCursor / 1_000));
         continue;
       }
+      if (isFinalizedTagUnsupported(chainId, chainRpcs)) { end = 0; break; }
       const finalized = await readHeader(chainId, "finalized");
       if (!finalized) { headerUnavailable = true; end = 0; break; }
       const upper = Math.min(finalized.number, span.toCursor);

@@ -21,24 +21,14 @@ function chainRpcFixture(urls: string[]): Map<string, ChainRpcConfig> {
 
 const tronConfig: ContractEventConfig = {
   configKey: "tron-tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t",
-  chain: {
-    chainId: "tron",
-    chainName: "Tron",
-    evmChainId: null,
-    explorerUrl: "https://tronscan.org",
-    type: "tron",
-  },
-  stablecoinId: "usdt-tether",
-  stablecoin: "USDT",
-  contractAddress: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
-  decimals: 6,
-  events: [],
+  chain: { chainId: "tron", chainName: "Tron", evmChainId: null, explorerUrl: "https://tronscan.org", type: "tron" },
+  stablecoinId: "usdt-tether", stablecoin: "USDT", contractAddress: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t", decimals: 6, events: [],
 };
+const noop = async <T>(fn: () => Promise<T>) => fn();
+const readTron = (addr: string, budget = createBudget(10)) => fetchTronTokenCurrentBalance(tronConfig, addr, null, noop, budget);
 
 describe("fetchTronTokenCurrentBalance", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
+  afterEach(() => { vi.restoreAllMocks(); });
 
   it.each([1, 10])("stops Tron REST fallback when JSON-RPC exhausts budget %i", async (limit) => {
     const fetchMock = mockFetch([
@@ -47,38 +37,14 @@ describe("fetchTronTokenCurrentBalance", () => {
     ], { requireMatch: true });
     const budget = createBudget(limit);
     budget.count = limit - 1;
-    const amount = await fetchTronTokenCurrentBalance(
-      tronConfig, "TCtVtrdy8sSXGMx1QYUjMrAvau1pduC2Aa", null, async (fn) => fn(), budget,
-    );
-    expect(budget.count).toBe(limit);
-    expect(amount).toBeNull();
-    expect(fetchMock.getHistory()).toHaveLength(1);
+    expect([await readTron("TCtVtrdy8sSXGMx1QYUjMrAvau1pduC2Aa", budget), budget.count, fetchMock.getHistory().length]).toEqual([null, limit, 1]);
   });
 
-  it("extracts the configured token balance from the Tron account payload", async () => {
-    mockFetch([{
-      match: "api.trongrid.io",
-      body: {
-        data: [
-          {
-            trc20: [
-              { TXYZ: "1" },
-              { [tronConfig.contractAddress]: "50000003770001" },
-            ],
-          },
-        ],
-      },
-    }]);
-
-    const amount = await fetchTronTokenCurrentBalance(
-      tronConfig,
-      "0x2004662f694f30fd269e4cccba222654b5f0538b",
-      null,
-      async (fn) => fn(),
-      createBudget(10),
-    );
-
-    expect(amount).toBe(50_000_003.770001);
+  it("extracts tracked balance and returns null when absent", async () => {
+    mockFetch([{ match: "api.trongrid.io", body: { data: [{ trc20: [{ TXYZ: "1" }, { [tronConfig.contractAddress]: "50000003770001" }] }] } }]);
+    expect(await readTron("0x2004662f694f30fd269e4cccba222654b5f0538b")).toBe(50_000_003.770001);
+    mockFetch([{ match: "api.trongrid.io", body: { data: [{ trc20: [{ TXYZ: "1" }] }] } }]);
+    expect(await readTron("TCtVtrdy8sSXGMx1QYUjMrAvau1pduC2Aa")).toBeNull();
   });
 
   it.each(["   ", "0x00", "-1", "1.2", "0"])("validates both encodings before resolving a Tron balance (%j)", async (raw) => {
@@ -87,26 +53,7 @@ describe("fetchTronTokenCurrentBalance", () => {
       { match: "/v1/accounts/", body: { data: [{ trc20: [{ [tronConfig.contractAddress]: raw }] }] } },
     ]);
     const budget = createBudget(2);
-    expect(await fetchTronTokenCurrentBalance(tronConfig, "TCtVtrdy8sSXGMx1QYUjMrAvau1pduC2Aa", null,
-      async (fn) => fn(), budget)).toBe(raw === "0" ? 0 : null);
-    expect(budget.count).toBe(2);
-  });
-
-  it("returns null when the account has no tracked token balance entry", async () => {
-    mockFetch([{
-      match: "api.trongrid.io",
-      body: { data: [{ trc20: [{ TXYZ: "1" }] }] },
-    }]);
-
-    const amount = await fetchTronTokenCurrentBalance(
-      tronConfig,
-      "TCtVtrdy8sSXGMx1QYUjMrAvau1pduC2Aa",
-      null,
-      async (fn) => fn(),
-      createBudget(10),
-    );
-
-    expect(amount).toBeNull();
+    expect([await readTron("TCtVtrdy8sSXGMx1QYUjMrAvau1pduC2Aa", budget), budget.count]).toEqual([raw === "0" ? 0 : null, 2]);
   });
 });
 
@@ -115,47 +62,21 @@ describe.each([100, "latest"] as const)("fetchEvmTokenBalance at %s", (blockNumb
     vi.restoreAllMocks();
   });
 
-  it("skips registry-positioned Dwellir in balance recovery", async () => {
+  it("prefers incumbent RPCs and falls back to Dwellir archive (excluding recent/disabled)", async () => {
     const rpcs = chainRpcFixture(["https://chain-rpc.test"]);
-    const config = rpcs.get("ethereum")!;
-    config.endpoints = [{
-      url: "https://dwellir-balance.test", operator: "dwellir", keyed: true,
-      position: "registry", stateHistory: "archive", logsHistory: "full",
-    }, ...config.endpoints];
-    const fetchMock = mockFetch([
-      { match: "chain-rpc.test", body: { id: 1, result: `0x${word(1_000_000)}` } },
-    ], { requireMatch: true });
-    const amount = await fetchEvmTokenBalance(
-      ethereumConfig, "0x0000000000000000000000000000000000000abc", blockNumberOrTag,
-      null, null, async (fn) => fn(), createBudget(10), undefined, rpcs,
-    );
-    expect(amount).toBe(1);
-    expect(fetchMock.getHistory().map((call) => call.url)).toEqual(["https://chain-rpc.test/"]);
+    const dw = (url: string, o: Partial<RpcEndpoint> = {}): RpcEndpoint => ({ url, operator: "dwellir", keyed: true, position: "registry", stateHistory: "archive", logsHistory: "full", ...o });
+    rpcs.get("ethereum")!.endpoints = [dw("https://dw-r.t", { stateHistory: "recent" }), dw("https://dw-d.t", { routingDisabled: true }), dw("https://dw-ok.t"), ...rpcs.get("ethereum")!.endpoints];
+    const read = () => fetchEvmTokenBalance(ethereumConfig, "0x0000000000000000000000000000000000000abc", blockNumberOrTag, null, null, async (fn) => fn(), createBudget(10), undefined, rpcs);
+    const m1 = mockFetch([{ match: "chain-rpc.test", body: { id: 1, result: `0x${word(1_000_000)}` } }], { requireMatch: true });
+    expect([await read(), m1.getHistory().map((c) => c.url)]).toEqual([1, ["https://chain-rpc.test/"]]);
+    const m2 = mockFetch([{ match: "chain-rpc.test", body: { id: 1, result: null } }, { match: "dw-ok.t", body: { id: 1, result: `0x${word(2_000_000)}` } }], { requireMatch: true });
+    expect([await read(), m2.getHistory().map((c) => c.url)]).toEqual([2, ["https://chain-rpc.test/", "https://dw-ok.t/"]]);
   });
 
   it("reads the requested balance via the Etherscan proxy path", async () => {
-    const fetchMock = mockFetch([{
-      match: "etherscan.io",
-      body: {
-        status: "1",
-        message: "OK",
-        result: "0x0000000000000000000000000000000000000000000000000000000002faf080",
-      },
-    }]);
-
-    const amount = await fetchEvmTokenBalance(
-      ethereumConfig,
-      "0x0000000000000000000000000000000000000abc",
-      blockNumberOrTag,
-      "test-key",
-      null, // no dRPC
-      async (fn) => fn(),
-      createBudget(10),
-    );
-
-    expect(amount).toBe(50);
-    expect(new URL(fetchMock.getHistory()[0].url).searchParams.get("tag"))
-      .toBe(blockNumberOrTag === "latest" ? "latest" : "0x64");
+    const fetchMock = mockFetch([{ match: "etherscan.io", body: { status: "1", message: "OK", result: "0x0000000000000000000000000000000000000000000000000000000002faf080" } }]);
+    const amount = await fetchEvmTokenBalance(ethereumConfig, "0x0000000000000000000000000000000000000abc", blockNumberOrTag, "test-key", null, noop, createBudget(10));
+    expect([amount, new URL(fetchMock.getHistory()[0].url).searchParams.get("tag")]).toEqual([50, blockNumberOrTag === "latest" ? "latest" : "0x64"]);
   });
 
   it.each([0, 1, 2])("selects the first successful provider after %i failures", async (failures) => {
@@ -164,29 +85,16 @@ describe.each([100, "latest"] as const)("fetchEvmTokenBalance at %s", (blockNumb
       { match: "chain-rpc.test", body: { id: 1, result: failures > 1 ? null : `0x${word(2_000_000)}` } },
       { match: "etherscan.io", body: { result: `0x${word(3_000_000)}` } },
     ], { requireMatch: true });
-    const amount = await fetchEvmTokenBalance(
-      ethereumConfig, "0x0000000000000000000000000000000000000abc", blockNumberOrTag,
-      "etherscan-key", "drpc-key", async (fn) => fn(), createBudget(10), undefined,
-      chainRpcFixture(["https://chain-rpc.test"]),
-    );
+    const amount = await fetchEvmTokenBalance(ethereumConfig, "0x0000000000000000000000000000000000000abc", blockNumberOrTag, "etherscan-key", "drpc-key", noop, createBudget(10), undefined, chainRpcFixture(["https://chain-rpc.test"]));
     expect(amount).toBe(failures + 1);
     const history = fetchMock.getHistory();
-    expect(history.map(({ url }) => new URL(url).hostname)).toEqual(
-      ["lb.drpc.org", "chain-rpc.test", "api.etherscan.io"].slice(0, failures + 1),
-    );
-    for (const request of history) {
-      expect(request.body ? JSON.parse(request.body).params[1] : new URL(request.url).searchParams.get("tag"))
-        .toBe(blockNumberOrTag === "latest" ? "latest" : "0x64");
-    }
+    expect(history.map(({ url }) => new URL(url).hostname)).toEqual(["lb.drpc.org", "chain-rpc.test", "api.etherscan.io"].slice(0, failures + 1));
+    for (const r of history) expect(r.body ? JSON.parse(r.body).params[1] : new URL(r.url).searchParams.get("tag")).toBe(blockNumberOrTag === "latest" ? "latest" : "0x64");
   });
 
   it("retains an observed zero without consulting later providers", async () => {
     const fetchMock = mockFetch([{ match: "drpc.org", body: { id: 1, result: `0x${"0".repeat(64)}` } }], { requireMatch: true });
-    expect(await fetchEvmTokenBalance(
-      ethereumConfig, "0x0000000000000000000000000000000000000abc", blockNumberOrTag,
-      "etherscan-key", "drpc-key", async (fn) => fn(), createBudget(10),
-    )).toBe(0);
-    expect(fetchMock.getHistory()).toHaveLength(1);
+    expect([await fetchEvmTokenBalance(ethereumConfig, "0x0000000000000000000000000000000000000abc", blockNumberOrTag, "etherscan-key", "drpc-key", noop, createBudget(10)), fetchMock.getHistory().length]).toEqual([0, 1]);
   });
 });
 

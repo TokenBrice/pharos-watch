@@ -203,6 +203,7 @@ function makePhaseInput(opts: {
     criticalConfigBudgetLimit: 100,
     extendedConfigBudgetLimit: 50,
     affectedHours: new Map(),
+    prefetchMaxCalls: 0,
   };
 }
 

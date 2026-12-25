@@ -19,6 +19,7 @@ import { D1_SAFE_IN_CLAUSE_BIND_LIMIT } from "../../lib/d1-primitives";
 import type { CronProgressReporter } from "../../lib/cron-logger";
 import { reportCronProgress } from "../../lib/cron-progress";
 import { loadMintBurnChainContexts } from "./chain-context";
+import { hasAdmittedMintBurnRpc } from "../../lib/mint-burn-pipeline/rpc";
 import { publishMintBurnScan } from "./recalc";
 import { pruneMintBurnRetention } from "./retention";
 import { runMintBurnSupplyReconciliation } from "../../lib/mint-burn-supply-reconciliation";
@@ -245,10 +246,12 @@ export class MintBurnRun {
       };
     }
 
-    if (!alchemyApiKey && enabledConfigs.some((config) => config.chain.chainId !== "tron")) {
-      throw new Error("No ALCHEMY_API_KEY configured");
-    }
     const apiKey = alchemyApiKey ?? "";
+    const evmChainIds = [...new Set(enabledConfigs.map((config) => config.chain.chainId))]
+      .filter((chainId) => chainId !== "tron");
+    if (evmChainIds.length > 0 && !evmChainIds.some((chainId) => hasAdmittedMintBurnRpc(chainId, apiKey, options.chainRpcs))) {
+      throw new Error(!alchemyApiKey ? "No ALCHEMY_API_KEY configured" : `No admitted mint/burn RPC endpoints for ${evmChainIds[0]}`);
+    }
 
     const runStateSnapshot = await getMintBurnRunState(db, jobName);
     const runState = runStateSnapshot.state;
