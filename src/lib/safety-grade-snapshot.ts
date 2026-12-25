@@ -251,10 +251,11 @@ const SAFETY_SCORES_PREVIEW_PROJECTION_FIELDS = {
 
 /**
  * v1 is the pre-open-evidence projection still present in retained dated
- * artifacts and pre-cutover mirrors; v2 adds the open-question counts, which
- * this scores-only preview never reads, so they stay opaque here. Any other
- * version is unrecognized: the page serves its neutral skeleton and the build
- * wrapper warns with the reason instead of quietly dropping the preview.
+ * artifacts and pre-cutover mirrors; v2 adds the open-question counts and
+ * optional peg-score unavailable reason, which this scores-only preview never
+ * reads, so they stay opaque here. Any other version is unrecognized: the page
+ * serves its neutral skeleton and the build wrapper warns with the reason
+ * instead of quietly dropping the preview.
  */
 export const SAFETY_SCORES_PREVIEW_PROJECTION_VERSIONS = [1, 2] as const;
 export const SAFETY_SCORES_PREVIEW_MAX_ROWS = 20;
@@ -272,6 +273,7 @@ const SafetyScoresPreviewDisplayProjectionSchema = z.discriminatedUnion("version
       ...SAFETY_SCORES_PREVIEW_PROJECTION_FIELDS,
       openEvidence: z.unknown(),
       openEvidenceUnavailableReason: z.unknown(),
+      pegScoreUnavailableReason: z.unknown().optional(),
     })
     .strict(),
 ]);
