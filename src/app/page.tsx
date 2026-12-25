@@ -11,7 +11,7 @@ import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { getLogoSrc, logosById } from "@/lib/logos";
 import { getHomepageHeroSnapshot, getHomepageOverviewPreview } from "@/lib/homepage-static-snapshot";
-import { getHomepageDataBootstrapScript } from "@/lib/data-bootstrap-script";
+import { DATA_BOOTSTRAP_SCRIPT_SRC, getHomepageDataBootstrapJson } from "@/lib/data-bootstrap-script";
 import { HomepageEvidenceProvider } from "@/lib/homepage-evidence";
 import {
   CORE_AGGREGATE_STABLECOIN_COUNT,
@@ -49,8 +49,10 @@ export default async function HomePage() {
     <div className="space-y-5 sm:space-y-6">
       <script
         id="pharos-home-data-bootstrap"
-        dangerouslySetInnerHTML={{ __html: getHomepageDataBootstrapScript() }}
+        type="application/json"
+        dangerouslySetInnerHTML={{ __html: getHomepageDataBootstrapJson() }}
       />
+      <script src={DATA_BOOTSTRAP_SCRIPT_SRC} data-bootstrap-target="pharos-home-data-bootstrap" defer />
       <JsonLdScript
         json={safeJsonLd(
             buildCollectionItemListJsonLd({

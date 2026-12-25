@@ -544,8 +544,8 @@ describe("smoke-mobile-ui defaults and theme/tablet options", () => {
   });
 });
 describe("assertNonceProtectedHtml", () => {
-  const csp = "default-src 'self'; script-src 'self' 'nonce-abc123' 'unsafe-eval'";
-  const good = '<script nonce="abc123">self.__next_f=[];</script><script src="/app.js"></script>';
+  const csp = "default-src 'self'; script-src 'self' https://challenges.cloudflare.com/turnstile/v0/api.js";
+  const good = '<script type="application/ld+json">{}</script><script src="/_next/static/inline/abc.js"></script>';
   const headers = { "content-security-policy": csp, "content-type": "text/html" };
   it("checks deployed HTML including the custom 404", async () => {
     const paths: string[] = [];
@@ -560,7 +560,7 @@ describe("assertNonceProtectedHtml", () => {
     let notFoundHits = 0;
     await verifyPagesDeploymentNonces(origin, async (url) => {
       const path = new URL(String(url)).pathname;
-      if (path === "/404" && ++notFoundHits === 1) return new Response(good, { headers: { "content-security-policy": "script-src 'self'", "content-type": "text/html" }, status: 404 });
+      if (path === "/404" && ++notFoundHits === 1) return new Response("<script>1</script>", { headers: { "content-security-policy": csp, "content-type": "text/html" }, status: 404 });
       if (path === "/stablecoin/usdt-tether/" && ++detailHits === 1) return new Response("not ready", { status: 404 });
       return new Response(good, { headers, status: path === "/404" ? 404 : 200 });
     }, { attempts: 2, delayMs: 0, sleepImpl: async () => {} });
@@ -572,11 +572,11 @@ describe("assertNonceProtectedHtml", () => {
     }, { attempts: 3, delayMs: 0, sleepImpl: async () => {} })).rejects.toThrow("unsafe inline");
     expect(unsafeHits).toBe(1);
     await expect(verifyPagesDeploymentNonces(origin, async () => new Response(good, { headers }), { attempts: 0 })).rejects.toThrow("positive integer attempts");
-    await expect(verifyPagesDeploymentNonces(origin, async () => new Response("", { headers }))).rejects.toThrow("no inline");
+    await expect(verifyPagesDeploymentNonces(origin, async () => new Response("", { headers }))).rejects.toThrow("no externalized scripts");
   });
   it.each([
     ["script-src 'self'", "<script>1</script>", "Ops UI CSP script-src is missing a nonce"],
-    [csp, '<script nonce="wrong"></script><script></script>', "Ops UI has 2 inline script(s) without the CSP nonce"],
+    ["script-src 'self' 'nonce-abc123'", '<script nonce="wrong"></script><script></script>', "Ops UI has 2 inline script(s) without the CSP nonce"],
   ])("rejects %s", (policy, html, error) => {
     const response = new Response(null, { headers: { "Content-Security-Policy": policy } });
     expect(() => assertNonceProtectedHtml(response, html, "Ops UI")).toThrow(error);

@@ -1,18 +1,18 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { jsonResponse } from "@shared/test-utils/mock-fetch";
 import { QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { runInNewContext } from "node:vm";
-import { addNonceToInlineScripts, htmlDigest } from "@shared/lib/site-csp";
 import { isSiteDataAllowedUiHostname } from "@shared/lib/site-data-lane";
 import { FRONTEND_API_QUERY_DESCRIPTORS } from "@/lib/api-query-descriptors";
-import { getHomepageDataBootstrapScript, getStablecoinDetailDataBootstrapScript } from "@/lib/data-bootstrap-script";
+import { getHomepageDataBootstrapJson, getStablecoinDetailDataBootstrapJson } from "@/lib/data-bootstrap-script";
 import { ApiFetchError, SchemaValidationError } from "@/lib/api";
 import { seedStablecoinDetailQueryCache } from "@/lib/detail-snapshot";
 import { PUBLIC_API_ACCEPT } from "@/lib/api-request-policy";
 import { getSiteDataBootstrapPolicy } from "@/lib/api-url";
 import { createApiPollingQueryOptions, createApiPollingQueryOptionsWithMeta } from "@/hooks/use-api-query";
-import { claimDataBootstrap, discardDataBootstrap, hasDataBootstrap, startDataBootstrap, type DataBootstrapConfig } from "../data-bootstrap";
+import { claimDataBootstrap, discardDataBootstrap, hasDataBootstrap, type DataBootstrapConfig } from "../data-bootstrap";
 import { DEFAULT_REQUEST_TIMEOUT_MS } from "../request-lifecycle";
 import { asMetaQueryOptions, createRegisteredApiPollingQueryOptions } from "@/hooks/api-hooks";
 import { reconcileStablecoinLiveSummary } from "@/lib/stablecoin-live-summary-query";
@@ -62,9 +62,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const runBootstrap = () => runInNewContext(getStablecoinDetailDataBootstrapScript("usdt-tether"), {
-  window: browser, fetch, setTimeout, clearTimeout, AbortController, DOMException, Date,
-});
+const bootstrapLoaderSource = readFileSync("public/data-bootstrap.js", "utf8");
+function runBootstrapLoader(targetId: string, json: string, fetchImpl: typeof fetch = fetch) {
+  const document = {
+    currentScript: { getAttribute: (name: string) => (name === "data-bootstrap-target" ? targetId : null) },
+    getElementById: (id: string) => (id === targetId ? { textContent: json } : null),
+  };
+  return runInNewContext(bootstrapLoaderSource, {
+    window: browser, document, fetch: fetchImpl, setTimeout, clearTimeout, AbortController, DOMException, Date,
+  });
+}
+const startDataBootstrap = (cfg: DataBootstrapConfig) => runBootstrapLoader("pharos-test-bootstrap", JSON.stringify(cfg));
+const runBootstrap = () => runBootstrapLoader("pharos-detail-data-bootstrap", getStablecoinDetailDataBootstrapJson("usdt-tether"));
 
 describe("document data bootstrap", () => {
   it.each([false, true])("adopts pending/settled transport once and dedupes canonical observers (settled=%s)", async (settled) => {
@@ -249,13 +258,9 @@ describe("document data bootstrap", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("executes the serialized route manifest as a plain nonced parser script", async () => {
+  it("executes the serialized route JSON manifest via the static external loader", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response('{"value":1}'));
-    const script = getHomepageDataBootstrapScript();
-    const source = `<script id="bootstrap">${script}</script>`;
-    const html = await addNonceToInlineScripts(source, "response-nonce", { [await htmlDigest(source)]: [7] });
-    expect(html).toContain('<script nonce="response-nonce" id="bootstrap">');
-    runInNewContext(script, { window: browser, fetch: fetchSpy, setTimeout, clearTimeout, AbortController, DOMException, Date });
+    runBootstrapLoader("pharos-home-data-bootstrap", getHomepageDataBootstrapJson(), fetchSpy);
     expect(fetchSpy.mock.calls.map(([input]) => input)).toEqual([
       "/_site-data/homepage-snapshot", "/_site-data/stability-index",
     ]);
@@ -288,8 +293,7 @@ describe("document data bootstrap", () => {
     browser.location.pathname = "/stablecoin/usdt-tether/";
     const { promise, resolve: release } = Promise.withResolvers<Response>();
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementationOnce(() => promise);
-    const script = getStablecoinDetailDataBootstrapScript("usdt-tether");
-    runInNewContext(script, { window: browser, fetch: fetchSpy, setTimeout, clearTimeout, AbortController, DOMException, Date });
+    runBootstrapLoader("pharos-detail-data-bootstrap", getStablecoinDetailDataBootstrapJson("usdt-tether"), fetchSpy);
     const summary = {
       price: 1, priceSource: null, priceConfidence: null, priceUpdatedAt: 100, priceObservedAt: 90,
       supplyObservedAt: 80, circulating: { peggedUSD: 10 }, circulatingPrevDay: {},

@@ -5,21 +5,31 @@ import {
   getGeneratedMarkdownAssetPath,
   isNegotiableMarkdownRoute,
 } from "@shared/lib/markdown-route-policy";
-import { cloneResponse } from "@shared/lib/http-response";
+import { cloneResponse, etagMatches } from "@shared/lib/http-response";
 import { noindexTextNotFoundResponse } from "./lib/noindex";
-import { injectHtmlCsp } from "./lib/csp-inject";
+import { injectHtmlCsp, loadReleaseSalt } from "./lib/csp-inject";
 import { resolveOpsUiOrigin } from "./lib/ops-origin";
+import { isHtmlResponse } from "./lib/proxy-utils";
 
 interface MiddlewareEnv {
   ASSETS?: { fetch: typeof fetch };
   OPS_UI_ORIGIN?: string;
 }
 
+interface EdgeCache {
+  match(request: Request): Promise<Response | undefined>;
+  put(request: Request, response: Response): Promise<void>;
+}
+
 interface MiddlewareContext {
   request: Request;
   env: MiddlewareEnv;
   next: (input?: Request | string, init?: RequestInit) => Promise<Response>;
+  waitUntil?: (promise: Promise<unknown>) => void;
 }
+
+type HostBucket = "public" | "ops" | "miniapp";
+type DocumentFormat = "html" | "md";
 
 const PASSTHROUGH_PREFIXES = ["/_site-data/", "/_next/"] as const;
 // What the ops host still serves (each path and its descendants): operator
@@ -27,9 +37,31 @@ const PASSTHROUGH_PREFIXES = ["/_site-data/", "/_next/"] as const;
 // admin history reads. Passthrough prefixes and public/_routes.json exclusions
 // (fonts, icons, logos) never reach this check.
 const OPERATOR_HOST_PATHS = ["/admin", "/admin-api", "/api/admin", "/status", "/__pharos_release.json", "/cdn-cgi"] as const;
+const NON_CACHEABLE_PATH_PREFIXES = [
+  "/admin",
+  "/admin-api",
+  "/api/admin",
+  "/ops",
+  "/api/key-pickup",
+  "/__pharos_release.json",
+  "/cdn-cgi",
+] as const;
+
+const EDGE_CACHE_ORIGIN = "https://edge-cache.internal";
+const POP_CACHE_STORAGE_CONTROL = "public, max-age=3600";
+const PUBLIC_BROWSER_CACHE_CONTROL = "public, max-age=0, must-revalidate";
+const PUBLIC_CDN_CACHE_CONTROL = "public, max-age=60, stale-while-revalidate=300";
+
+function matchesPathPrefix(pathname: string, prefixes: readonly string[]): boolean {
+  return prefixes.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+}
 
 function isOperatorHostPath(pathname: string): boolean {
-  return OPERATOR_HOST_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+  return matchesPathPrefix(pathname, OPERATOR_HOST_PATHS);
+}
+
+function isNonCacheablePath(pathname: string): boolean {
+  return matchesPathPrefix(pathname, NON_CACHEABLE_PATH_PREFIXES);
 }
 
 function parseQ(params: string[]): number {
@@ -94,12 +126,6 @@ function addVaryToken(headers: Headers, token: string): void {
   }
 }
 
-function addNegotiationCacheHeaders(headers: Headers): void {
-  addVaryToken(headers, "Accept");
-  headers.set("Cloudflare-CDN-Cache-Control", "no-store");
-  headers.set("CDN-Cache-Control", "no-store");
-}
-
 function addDirectMarkdownAssetSeoHeaders(headers: Headers, canonicalPath: string): void {
   const canonicalUrl = new URL(canonicalPath, SITE_ORIGIN);
   const canonicalLink = `<${canonicalUrl.toString()}>; rel="canonical"`;
@@ -121,20 +147,175 @@ function getMarkdownFrontMatterRobots(markdown: string): string | null {
   return /^robots: "([^"\n]+)"$/m.exec(markdown.slice(4, end))?.[1] ?? null;
 }
 
-function withNegotiationHeaders(response: Response, method: string): Response {
-  return cloneResponse(response, {
-    method,
-    mutateHeaders: addNegotiationCacheHeaders,
-  });
+function getEdgeCache(): EdgeCache | undefined {
+  return (globalThis as { caches?: { default?: EdgeCache } }).caches?.default;
 }
 
-function withHtmlCsp(response: Response, { request, env }: MiddlewareContext, pathname: string, operatorHost: boolean): Promise<Response> {
-  return injectHtmlCsp(response, {
-    assets: env.ASSETS,
-    method: request.method,
-    cspOptions: { telegramMiniApp: isTelegramMiniAppPath(pathname), operatorHost },
-    mutateHeaders: (headers) => addVaryToken(headers, "Accept-Encoding"),
+function resolveHostBucket(operatorHost: boolean, pathname: string): HostBucket {
+  if (operatorHost) return "ops";
+  if (isTelegramMiniAppPath(pathname)) return "miniapp";
+  return "public";
+}
+
+function buildEdgeCacheKey(releaseSalt: string, hostBucket: HostBucket, format: DocumentFormat, pathname: string): Request {
+  const normalizedPath = pathname.startsWith("/") ? pathname : `/${pathname}`;
+  return new Request(`${EDGE_CACHE_ORIGIN}/${releaseSalt}/${hostBucket}/${format}${normalizedPath}`, { method: "GET" });
+}
+
+function buildVariantEtag(
+  assetEtag: string | null,
+  hostBucket: HostBucket,
+  format: DocumentFormat,
+  releaseSalt: string | undefined,
+): string | null {
+  const cleanAsset = assetEtag?.trim().replace(/^W\//i, "").replace(/^"|"$/g, "") ?? "";
+  const base = cleanAsset || releaseSalt || "";
+  return base ? `W/"${base}-${hostBucket}-${format}"` : null;
+}
+
+function hasPrivateOrNoStore(headers: Headers): boolean {
+  if (headers.has("Set-Cookie")) return true;
+  const cc = (headers.get("Cache-Control") ?? "").toLowerCase();
+  return cc.includes("no-store") || cc.includes("private");
+}
+
+function applyClientDocumentCacheHeaders(
+  headers: Headers,
+  { negotiable, cacheable }: { negotiable: boolean; cacheable: boolean },
+): void {
+  addVaryToken(headers, "Accept-Encoding");
+  if (negotiable) addVaryToken(headers, "Accept");
+
+  if (!cacheable) {
+    headers.set("Cloudflare-CDN-Cache-Control", "no-store");
+    headers.set("CDN-Cache-Control", "no-store");
+    return;
+  }
+
+  headers.set("Cache-Control", PUBLIC_BROWSER_CACHE_CONTROL);
+  if (negotiable) {
+    // Cloudflare's outer CDN cannot cache-key arbitrary Vary: Accept; keep it
+    // no-store while our synthetic format-keyed caches.default serves POP hits.
+    headers.set("Cloudflare-CDN-Cache-Control", "no-store");
+    headers.set("CDN-Cache-Control", "no-store");
+  } else {
+    headers.delete("Cloudflare-CDN-Cache-Control");
+    headers.set("CDN-Cache-Control", PUBLIC_CDN_CACHE_CONTROL);
+  }
+}
+
+function buildStorageCopy(response: Response): Response {
+  const headers = new Headers(response.headers);
+  headers.set("Cache-Control", POP_CACHE_STORAGE_CONTROL);
+  headers.set("Vary", "Accept-Encoding");
+  headers.delete("CDN-Cache-Control");
+  headers.delete("Cloudflare-CDN-Cache-Control");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
+async function storeInEdgeCache(
+  edgeCache: EdgeCache | undefined,
+  cacheKey: Request | null,
+  response: Response,
+  waitUntil?: (promise: Promise<unknown>) => void,
+): Promise<void> {
+  if (!edgeCache || !cacheKey) return;
+  const storageCopy = buildStorageCopy(response);
+  try {
+    const store = Promise.resolve(edgeCache.put(cacheKey, storageCopy)).catch(() => {
+      void storageCopy.body?.cancel().catch(() => {});
+    });
+    if (waitUntil) waitUntil(store);
+    else await store;
+  } catch {
+    void storageCopy.body?.cancel().catch(() => {});
+  }
+}
+
+async function serveFromEdgeCache(
+  edgeCache: EdgeCache | undefined,
+  cacheKey: Request | null,
+  request: Request,
+  negotiable: boolean,
+): Promise<Response | null> {
+  if (!edgeCache || !cacheKey) return null;
+  try {
+    const cached = await edgeCache.match(cacheKey);
+    if (!cached || cached.status !== 200) {
+      await cached?.body?.cancel();
+      return null;
+    }
+    const headers = new Headers(cached.headers);
+    applyClientDocumentCacheHeaders(headers, { negotiable, cacheable: true });
+    const cachedEtag = headers.get("ETag");
+    if (cachedEtag && etagMatches(request.headers.get("If-None-Match"), cachedEtag)) {
+      await cached.body?.cancel();
+      return new Response(null, { status: 304, headers });
+    }
+    if (request.method === "HEAD") {
+      await cached.body?.cancel();
+      return new Response(null, { status: 200, headers });
+    }
+    return new Response(cached.body, { status: 200, headers });
+  } catch {
+    return null;
+  }
+}
+
+async function finalizeDocumentResponse(
+  response: Response,
+  {
+    request,
+    waitUntil,
+    edgeCache,
+    cacheKey,
+    hostBucket,
+    format,
+    releaseSalt,
+    negotiable,
+    cacheableRoute,
+  }: {
+    request: Request;
+    waitUntil?: (promise: Promise<unknown>) => void;
+    edgeCache: EdgeCache | undefined;
+    cacheKey: Request | null;
+    hostBucket: HostBucket;
+    format: DocumentFormat;
+    releaseSalt: string | undefined;
+    negotiable: boolean;
+    cacheableRoute: boolean;
+  },
+): Promise<Response> {
+  const isCacheableResponse =
+    cacheableRoute && response.status === 200 && !hasPrivateOrNoStore(response.headers);
+  const variantEtag = isCacheableResponse
+    ? buildVariantEtag(response.headers.get("ETag"), hostBucket, format, releaseSalt)
+    : null;
+
+  const headers = new Headers(response.headers);
+  if (variantEtag) headers.set("ETag", variantEtag);
+  applyClientDocumentCacheHeaders(headers, { negotiable, cacheable: isCacheableResponse });
+  if (!isCacheableResponse && !headers.has("Cache-Control")) {
+    headers.set("Cache-Control", hostBucket === "ops" ? "private, no-store" : "no-store");
+  }
+
+  const prepared = new Response(request.method === "HEAD" ? null : response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
   });
+  if (request.method === "HEAD") await response.body?.cancel();
+
+  if (isCacheableResponse && request.method === "GET" && edgeCache && cacheKey) {
+    await storeInEdgeCache(edgeCache, cacheKey, prepared.clone(), waitUntil);
+  }
+
+  if (variantEtag && etagMatches(request.headers.get("If-None-Match"), variantEtag)) {
+    await prepared.body?.cancel();
+    return new Response(null, { status: 304, headers: prepared.headers });
+  }
+
+  return prepared;
 }
 
 function decodeCanonicalPathname(rawPathname: string): string | null {
@@ -167,7 +348,7 @@ export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
   const pathname = decodeCanonicalPathname(url.pathname);
   if (pathname === null) return noindexTextNotFoundResponse();
 
-  // The deployment inventory is fetched internally through ASSETS only.
+  // The deployment release salt manifest is fetched internally through ASSETS only.
   if (pathname === `/${CSP_INVENTORY_FILE}`) return noindexTextNotFoundResponse();
 
   if (matchesPassthrough(pathname) || !isNegotiableMethod(ctx.request.method)) {
@@ -193,8 +374,14 @@ export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
     headers.set("Cache-Control", "no-store");
     headers.delete("ETag");
     headers.delete("Last-Modified");
+    if (ctx.request.method === "HEAD") await asset.body?.cancel();
     const response = new Response(ctx.request.method === "HEAD" ? null : asset.body, { status: 404, headers });
-    return withHtmlCsp(response, ctx, pathname, operatorHost);
+    return injectHtmlCsp(response, {
+      method: ctx.request.method,
+      cspOptions: { telegramMiniApp: isTelegramMiniAppPath(pathname), operatorHost },
+      noStore: true,
+      mutateHeaders: (h) => addVaryToken(h, "Accept-Encoding"),
+    });
   }
 
   const directMarkdownCanonicalPath = getCanonicalPathForMarkdownAsset(pathname);
@@ -208,10 +395,21 @@ export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
     });
   }
 
-  const shouldTryMarkdown =
-    isNegotiableMarkdownRoute(pathname) && prefersMarkdown(ctx.request.headers.get("Accept"));
+  const negotiable = isNegotiableMarkdownRoute(pathname);
+  const wantMarkdown = negotiable && prefersMarkdown(ctx.request.headers.get("Accept"));
+  const hostBucket = resolveHostBucket(operatorHost, pathname);
+  const format: DocumentFormat = wantMarkdown ? "md" : "html";
+  const cacheableRoute = !operatorHost && !isNonCacheablePath(pathname);
+  const edgeCache = cacheableRoute ? getEdgeCache() : undefined;
+  const releaseSalt = cacheableRoute ? await loadReleaseSalt(ctx.env.ASSETS) : undefined;
+  const cacheKey = cacheableRoute && releaseSalt
+    ? buildEdgeCacheKey(releaseSalt, hostBucket, format, url.pathname)
+    : null;
 
-  if (shouldTryMarkdown && ctx.env.ASSETS) {
+  const cachedHit = await serveFromEdgeCache(edgeCache, cacheKey, ctx.request, negotiable);
+  if (cachedHit) return cachedHit;
+
+  if (wantMarkdown && ctx.env.ASSETS) {
     const mdUrl = new URL(url);
     mdUrl.pathname = getGeneratedMarkdownAssetPath(pathname) ?? pathname;
     mdUrl.search = "";
@@ -220,23 +418,55 @@ export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
     if (mdResponse.ok) {
       const markdown = await mdResponse.text();
       const robots = getMarkdownFrontMatterRobots(markdown);
-      return cloneResponse(mdResponse, {
-        method: ctx.request.method,
+      const rendered = cloneResponse(mdResponse, {
         body: markdown,
         mutateHeaders: (headers) => {
           headers.delete("Content-Length");
           headers.set("Content-Type", "text/markdown; charset=utf-8; variant=GFM");
           if (robots) headers.set("X-Robots-Tag", robots);
-          addNegotiationCacheHeaders(headers);
         },
+      });
+      return finalizeDocumentResponse(rendered, {
+        request: ctx.request,
+        waitUntil: ctx.waitUntil,
+        edgeCache,
+        cacheKey,
+        hostBucket,
+        format: "md",
+        releaseSalt,
+        negotiable: true,
+        cacheableRoute,
       });
     }
     await mdResponse.body?.cancel();
   }
 
   const fallback = await ctx.next();
-  const negotiated = isNegotiableMarkdownRoute(pathname)
-    ? withNegotiationHeaders(fallback, ctx.request.method)
-    : fallback;
-  return withHtmlCsp(negotiated, ctx, pathname, operatorHost);
+  if (!isHtmlResponse(fallback) || fallback.status === 304) {
+    return fallback;
+  }
+
+  const cspApplied = injectHtmlCsp(fallback, {
+    method: "GET",
+    cspOptions: { telegramMiniApp: isTelegramMiniAppPath(pathname), operatorHost },
+    noStore: !cacheableRoute || fallback.status !== 200,
+  });
+
+  // If the client requested Markdown on a negotiable route whose .md twin was missing,
+  // do not store the HTML fallback under the `md` cache key; key it under `html`.
+  const actualCacheKey = cacheableRoute && releaseSalt
+    ? buildEdgeCacheKey(releaseSalt, hostBucket, "html", url.pathname)
+    : null;
+
+  return finalizeDocumentResponse(cspApplied, {
+    request: ctx.request,
+    waitUntil: ctx.waitUntil,
+    edgeCache,
+    cacheKey: actualCacheKey,
+    hostBucket,
+    format: "html",
+    releaseSalt,
+    negotiable,
+    cacheableRoute,
+  });
 };

@@ -68,8 +68,18 @@ function getCspDirective(csp, directiveName) {
     .find((directive) => directive.startsWith(`${directiveName} `)) ?? "";
 }
 
-function getInlineScriptTags(html) {
-  return [...html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>/gi)].map((match) => match[0]);
+function getScriptTagType(scriptTag) {
+  const match = scriptTag.match(/\btype=(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+  return (match?.[1] ?? match?.[2] ?? match?.[3] ?? "").split(";", 1)[0].trim().toLowerCase();
+}
+
+function getExecutableInlineScriptTags(html) {
+  return [...html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>/gi)]
+    .map((match) => match[0])
+    .filter((tag) => {
+      const type = getScriptTagType(tag);
+      return type !== "application/ld+json" && type !== "application/json";
+    });
 }
 
 function getScriptTagNonce(scriptTag) {
@@ -78,14 +88,19 @@ function getScriptTagNonce(scriptTag) {
 }
 
 export function assertNonceProtectedHtml(response, body, label, { requireInline = false } = {}) {
-  const inlineScripts = getInlineScriptTags(body);
+  const scriptSrc = getCspDirective(response.headers.get("Content-Security-Policy"), "script-src");
+  assert(scriptSrc.includes("'self'"), `${label} CSP script-src is missing 'self'`);
+  assert(!scriptSrc.includes("'unsafe-inline'"), `${label} CSP script-src still permits unsafe inline scripts`);
+  assert(!scriptSrc.includes("'unsafe-eval'"), `${label} CSP script-src still permits unsafe-eval`);
+
+  const inlineScripts = getExecutableInlineScriptTags(body);
   if (inlineScripts.length === 0) {
-    assert(!requireInline, `${label} has no inline scripts to verify`);
+    if (requireInline) {
+      assert(/<script[^>]*\bsrc=/i.test(body), `${label} has no externalized scripts to verify`);
+    }
     return;
   }
 
-  const scriptSrc = getCspDirective(response.headers.get("Content-Security-Policy"), "script-src");
-  assert(!scriptSrc.includes("'unsafe-inline'"), `${label} CSP script-src still permits unsafe inline scripts`);
   const nonceMatch = scriptSrc.match(/(?:^|\s)'nonce-([^']+)'(?:\s|$)/);
   const cspNonce = nonceMatch?.[1] ?? "";
   assert(cspNonce, `${label} CSP script-src is missing a nonce`);

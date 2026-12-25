@@ -48,7 +48,7 @@ import { deriveLiquidationEngine } from "@/components/stablecoin-detail/mechanis
 import { readDetailSnapshot } from "@/lib/stablecoin-detail-snapshot-reader";
 import { getSnapshotSafetyAssessment } from "@/lib/safety-grade-snapshot";
 import { projectFrozenSnapshotLiveSummary } from "@/lib/frozen-snapshot-live-summary";
-import { getStablecoinDetailDataBootstrapScript } from "@/lib/data-bootstrap-script";
+import { DATA_BOOTSTRAP_SCRIPT_SRC, getStablecoinDetailDataBootstrapJson } from "@/lib/data-bootstrap-script";
 import { getCurrentRedemptionConfig } from "@/lib/redemption-review-currency";
 import type { HeroPassportItemViewModel } from "@/lib/stablecoin-detail-passport";
 import {
@@ -291,7 +291,14 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
   return (
     <>
       {coin.status !== "frozen" ? (
-        <script id="pharos-detail-data-bootstrap" dangerouslySetInnerHTML={{ __html: getStablecoinDetailDataBootstrapScript(id) }} />
+        <>
+          <script
+            id="pharos-detail-data-bootstrap"
+            type="application/json"
+            dangerouslySetInnerHTML={{ __html: getStablecoinDetailDataBootstrapJson(id) }}
+          />
+          <script src={DATA_BOOTSTRAP_SCRIPT_SRC} data-bootstrap-target="pharos-detail-data-bootstrap" defer />
+        </>
       ) : null}
       {/* No page-level Suspense: a boundary here made static export emit a
           throwaway skeleton into <main> and outline the entire dossier into a

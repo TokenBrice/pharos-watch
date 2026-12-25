@@ -147,6 +147,10 @@
   ! Cache-Control
   Cache-Control: public, max-age=604800
 
+/data-bootstrap.js
+  ! Cache-Control
+  Cache-Control: public, max-age=604800
+
 /logos/*
   ! Cache-Control
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800

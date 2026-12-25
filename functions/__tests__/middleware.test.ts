@@ -1,16 +1,16 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { buildContentSecurityPolicy, htmlDigest } from "@shared/lib/site-csp";
-import { resetCspInventoryCacheForTests } from "../lib/csp-inject";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { buildStaticContentSecurityPolicy } from "@shared/lib/site-csp";
+import { resetReleaseSaltCacheForTests } from "../lib/csp-inject";
 import { onRequest as onDigestRequest } from "../digest/[[path]]";
 import { LATEST_DAILY_DIGEST } from "@/lib/digest-registry";
 import { onRequest, prefersMarkdown } from "../_middleware";
 
-beforeEach(resetCspInventoryCacheForTests);
-
 const manifest = "/__pharos_csp.json";
-async function approved(html: string, offsets = [html.indexOf("<script") + 7]) {
-  return { [manifest]: JSON.stringify({ [await htmlDigest(html)]: offsets }) };
-}
+const SALT = "a1b2c3d4e5f607189abc";
+const saltManifest = { [manifest]: JSON.stringify({ v: 2, releaseSalt: SALT }) };
+
+beforeEach(resetReleaseSaltCacheForTests);
+afterEach(() => vi.unstubAllGlobals());
 
 const htmlResponse = (body: string, status = 200, headers: Record<string, string> = {}) =>
   new Response(body, { status, headers: { "Content-Type": "text/html", ...headers } });
@@ -114,22 +114,21 @@ describe("prefersMarkdown", () => {
   });
 });
 
-it.each(["/404", "/404/", "/_not-found", "/_not-found/"])("serves %s as a nonce-protected 404", async (path) => {
+it.each(["/404", "/404/", "/_not-found", "/_not-found/"])("serves %s as a static-CSP no-store 404", async (path) => {
   for (const method of ["GET", "HEAD"]) {
     const request = new Request(`https://pharos.watch${path}`, { method, headers: { "If-None-Match": "*" } });
     const next = vi.fn(async (assetRequest?: Request | string) => {
       if (!(assetRequest instanceof Request)) throw new Error("Expected an error document request");
       expect(new URL(assetRequest.url).pathname).toBe("/404");
       expect(assetRequest.headers.has("If-None-Match")).toBe(false);
-      return new Response("<script>1</script>", { headers: { "Content-Type": "text/html", "Cache-Control": "public, max-age=600", ETag: '"error"' } });
+      return new Response('<script src="/_next/static/inline/a.js"></script>', { headers: { "Content-Type": "text/html", "Cache-Control": "public, max-age=600", ETag: '"error"' } });
     });
-    const env = { ASSETS: { fetch: makeAssetsFetch(await approved("<script>1</script>")) } };
+    const env = { ASSETS: { fetch: makeAssetsFetch(saltManifest) } };
     const response = await onRequest({ request, env, next });
     expect(response.status).toBe(404);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-    const nonce = scriptSrc(response.headers.get("Content-Security-Policy")).match(/'nonce-([^']+)'/)?.[1];
-    expect(nonce).toBeTruthy();
-    expect(await response.text()).toBe(method === "HEAD" ? "" : `<script nonce="${nonce}">1</script>`);
+    expect([response.headers.get("Cache-Control"), response.headers.get("CDN-Cache-Control"), response.headers.get("ETag")]).toEqual(["no-store", "no-store", null]);
+    expect(scriptSrc(response.headers.get("Content-Security-Policy"))).toBe("script-src 'self' https://www.googletagmanager.com/gtag/js https://challenges.cloudflare.com/turnstile/v0/api.js");
+    expect(await response.text()).toBe(method === "HEAD" ? "" : '<script src="/_next/static/inline/a.js"></script>');
   }
 });
 
@@ -216,72 +215,59 @@ describe("pages middleware markdown negotiation", () => {
       .toEqual([200, "noindex, follow", `<${PHAROS}${canonicalPath}>; rel="canonical"`, "# Markdown export"]);
   });
 
-  it("fails closed on changed HTML or missing, invalid and misaligned inventories", async () => {
-    const html = "<script>1</script>";
-    const entry = `"${await htmlDigest(html)}":[7]`;
-    const oversized = `{${entry},"${await htmlDigest("other")}":[${Array.from({ length: 300_000 }, (_, i) => 10 * (i + 1))}]}`;
-    const invalid = ["{", `{ ${entry}}`, `{${entry},${entry}}`, `{${entry},"bad":[]}`, oversized];
-    const offsets = [[7, 7], [7, 100], [8]].map((list) => approved(html, list));
-    for (const inventories of [{}, ...invalid.map((body) => ({ [manifest]: body })), ...await Promise.all(offsets), await approved(html + "!")]) {
-      resetCspInventoryCacheForTests();
-      const res = await onRequest(ctx(new Request("https://pharos.watch/"), { ...inventories, "/": html }));
-      expect(await res.text()).toBe(html);
-      expect(res.headers.get("Content-Security-Policy")).not.toContain("nonce-");
+  it("caches public HTML/MD in caches.default by salt/bucket/format, serves variant 304, and isolates ops/errors", async () => {
+    const store = new Map<string, { body: ArrayBuffer; status: number; headers: [string, string][] }>();
+    const edgeCache = {
+      match: vi.fn(async (k: Request) => {
+        const hit = store.get(k.url);
+        return hit ? new Response(hit.body.slice(0), { status: hit.status, headers: hit.headers }) : undefined;
+      }),
+      put: vi.fn(async (k: Request, r: Response) => {
+        store.set(k.url, { body: await r.arrayBuffer(), status: r.status, headers: Array.from(r.headers.entries()) });
+      }),
+    };
+    vi.stubGlobal("caches", { default: edgeCache });
+
+    const html = '<script src="/_next/static/inline/a.js"></script><script type="application/ld+json">{}</script>';
+    const nextHome = vi.fn(async () => htmlResponse(html, 200, { ETag: '"home1"' }));
+    const first = await onRequest(ctx(req("/"), saltManifest, nextHome));
+    expect([first.status, first.headers.get("ETag"), first.headers.get("Cache-Control"), first.headers.get("CDN-Cache-Control"), await first.text()])
+      .toEqual([200, 'W/"home1-public-html"', "public, max-age=0, must-revalidate", "public, max-age=60, stale-while-revalidate=300", html]);
+    expect(store.has(`https://edge-cache.internal/${SALT}/public/html/`)).toBe(true);
+    expect(first.headers.get("Content-Security-Policy")).not.toContain("nonce-");
+    expect(imgSrc(first.headers.get("Content-Security-Policy"))).toContain("https://*.googletagmanager.com");
+
+    const hit = await onRequest(ctx(req("/"), {}, nextHome));
+    expect([hit.status, await hit.text(), nextHome.mock.calls.length]).toEqual([200, html, 1]);
+    expect([(await onRequest(ctx(req("/", { method: "HEAD" }), {}, nextHome))).status, (await onRequest(ctx(req("/", { headers: { "If-None-Match": 'W/"home1-public-html"' } }), {}, nextHome))).status]).toEqual([200, 304]);
+
+    const mdFiles = { ...saltManifest, "/stablecoin/usdt-tether/index.md": "# USDT", "/stablecoin/usdt-tether/index.html": html };
+    const mdRes = await onRequest(ctx(mdRequest("/stablecoin/usdt-tether/"), mdFiles));
+    expect([mdRes.status, mdRes.headers.get("ETag"), mdRes.headers.get("CDN-Cache-Control"), mdRes.headers.get("Vary")])
+      .toEqual([200, `W/"${SALT}-public-md"`, "no-store", "Accept-Encoding, Accept"]);
+    expect(store.has(`https://edge-cache.internal/${SALT}/public/md/stablecoin/usdt-tether/`)).toBe(true);
+    expect((await onRequest(ctx(req("/stablecoin/usdt-tether/", { headers: { Accept: "text/markdown", "If-None-Match": `W/"${SALT}-public-html"` } }), mdFiles))).status).toBe(200);
+    expect((await onRequest(ctx(req("/stablecoin/usdt-tether/", { headers: { Accept: "text/markdown", "If-None-Match": `W/"${SALT}-public-md"` } }), mdFiles))).status).toBe(304);
+
+    const ops = await onRequest(ctx(req("/status/", undefined, "https://ops.pharos.watch"), saltManifest, async () => htmlResponse(html)));
+    expect(ops.headers.get("CDN-Cache-Control")).toBe("no-store");
+    expect([...store.keys()].some((k) => k.includes("/ops/"))).toBe(false);
+    expect((await onRequest(ctx(req(manifest), saltManifest))).status).toBe(404);
+  });
+
+  it("bypasses edge cache cleanly when manifest is missing or malformed while keeping static CSP", async () => {
+    const put = vi.fn();
+    vi.stubGlobal("caches", { default: { match: vi.fn(), put } });
+    for (const inv of [{}, { [manifest]: "{" }, { [manifest]: '{"v":2,"releaseSalt":"bad"}' }]) {
+      resetReleaseSaltCacheForTests();
+      const res = await onRequest(ctx(req("/"), { ...inv, "/index.html": "<html>ok</html>" }));
+      expect([res.status, await res.text()]).toEqual([200, "<html>ok</html>"]);
+      expect(scriptSrc(res.headers.get("Content-Security-Policy"))).toContain("script-src 'self'");
     }
+    expect(put).not.toHaveBeenCalled();
   });
 
-  it("nonces approved inline scripts and JSON-LD only", async () => {
-    const req = new Request("https://pharos.watch/");
-    const html = '<script>1</script><script src="/app.js"></script><script>2</script><script type="application/ld+json">{}</script>';
-    const context = ctx(req, { "/": html, ...await approved(html, [7, html.lastIndexOf("<script") + 7]) });
-    const res = await onRequest(context);
-    const body = await res.text();
-    const csp = res.headers.get("Content-Security-Policy") ?? "";
-
-    expect(csp).toContain("script-src 'self' 'nonce-");
-    expect(csp).not.toContain("'unsafe-eval'");
-    expect(csp).toContain("https://www.googletagmanager.com");
-    expect(csp).not.toContain("https://static.cloudflareinsights.com");
-    expect(imgSrc(csp)).toContain("https://www.googletagmanager.com");
-    expect(imgSrc(csp)).toContain("https://*.googletagmanager.com");
-    expect(scriptSrc(csp)).not.toContain("'unsafe-inline'");
-    expect(res.headers.get("Cloudflare-CDN-Cache-Control")).toBe("no-store");
-    expect(res.headers.get("CDN-Cache-Control")).toBe("no-store");
-    const nonce = scriptSrc(csp).match(/'nonce-([^']+)'/)?.[1];
-    expect(nonce).toBeTruthy();
-    expect(body).toBe(`<script nonce="${nonce}">1</script><script src="/app.js"></script><script>2</script><script nonce="${nonce}" type="application/ld+json">{}</script>`);
-    const again = ctx(req, { "/": html });
-    const fresh = await (await onRequest(again)).text();
-    expect(fresh).toContain("nonce=");
-    expect(fresh).not.toBe(body);
-    expect(again.env.ASSETS.fetch).not.toHaveBeenCalled();
-    expect(context.env.ASSETS.fetch).toHaveBeenCalledTimes(1);
-    expect((await onRequest(ctx(new Request(new URL(manifest, req.url)), await approved(html)))).status).toBe(404);
-  });
-
-  it.each(["gzip, deflate, br", "identity"])("serves decoded HTML with nonce for Accept-Encoding: %s", async (enc) => {
-    const html = "<html><head><script>window.__INLINE__ = true;</script></head></html>";
-    const res = await onRequest(ctx(req("/", { headers: { "Accept-Encoding": enc } }), { "/index.html": html, ...await approved(html) }));
-    expect(res.headers.get("Content-Encoding")).toBeNull();
-    expect(res.headers.get("Vary")).toContain("Accept-Encoding");
-    expect(res.headers.get("Content-Security-Policy")).toContain("script-src 'self' 'nonce-");
-    expect(await res.text()).toMatch(/<script nonce="[^"]+">window\.__INLINE__ = true;<\/script>/);
-  });
-
-  it("keeps HEAD responses unencoded even when the client accepts gzip", async () => {
-    const res = await onRequest(ctx(req("/", { method: "HEAD", headers: { "Accept-Encoding": "gzip" } }), { "/index.html": "<html><script>1</script></html>" }));
-    expect([res.headers.get("Content-Encoding"), await res.text()]).toEqual([null, ""]);
-    expect(res.headers.get("Content-Security-Policy")).toContain("script-src 'self' 'nonce-");
-  });
-
-  it("strips a stale upstream Content-Encoding and serves decoded HTML", async () => {
-    const html = "<html><script>1</script></html>";
-    const res = await onRequest(ctx(req("/", { headers: { "Accept-Encoding": "gzip" } }), await approved(html), async () => new Response(html, { headers: { "Content-Type": "text/html", "Content-Encoding": "gzip" } })));
-    expect(res.headers.get("Content-Encoding")).toBeNull();
-    expect(await res.text()).toMatch(/<script nonce="[^"]+">1<\/script>/);
-  });
-
-  it("passes an HTML 304 revalidation through without a body or a new nonce", async () => {
+  it("passes an HTML 304 revalidation through without mutating headers or body", async () => {
     const res = await onRequest(ctx(req("/share/scorecard/x/", { headers: { "If-None-Match": '"page"' } }), {}, async () => new Response(null, { status: 304, headers: { "Content-Type": "text/html", ETag: '"page"' } })));
     expect([res.status, res.headers.get("ETag"), res.headers.get("Content-Security-Policy"), await res.text()]).toEqual([304, '"page"', null, ""]);
   });
@@ -292,17 +278,18 @@ describe("pages middleware markdown negotiation", () => {
   });
 
   it("allows Telegram bridge script and framing only on the Mini App route", async () => {
-    const res = await onRequest(ctx(req("/pharoswatchbot/app/"), {}, async () => htmlResponse("<html><script>1</script></html>", 200, { "X-Frame-Options": "DENY" })));
+    const res = await onRequest(ctx(req("/pharoswatchbot/app/"), saltManifest, async () => htmlResponse("<html></html>", 200, { "X-Frame-Options": "DENY", ETag: '"tg"' })));
     const csp = res.headers.get("Content-Security-Policy") ?? "";
     expect(scriptSrc(csp)).toContain("https://telegram.org");
     expect(csp).toContain("frame-ancestors https://telegram.org https://*.telegram.org");
-    expect([res.headers.get("X-Frame-Options"), res.headers.get("X-Robots-Tag")]).toEqual([null, "noindex, nofollow"]);
+    expect([res.headers.get("X-Frame-Options"), res.headers.get("X-Robots-Tag"), res.headers.get("ETag")]).toEqual([null, "noindex, nofollow", 'W/"tg-miniapp-html"']);
   });
 
-  it("keeps the static fallback CSP free of unsafe inline script execution", () => {
-    const directives = buildContentSecurityPolicy("abc123").split(";").map((v) => v.trim());
+  it("keeps the static CSP free of unsafe inline script execution and nonces", () => {
+    const directives = buildStaticContentSecurityPolicy().split(";").map((v) => v.trim());
     const scripts = scriptSrc(directives.join(";"));
-    expect(scripts).toContain("'nonce-abc123'");
+    expect(scripts).toContain("'self'");
+    expect(scripts).not.toContain("nonce-");
     expect(scripts).not.toContain("'unsafe-inline'");
     expect(scripts).not.toContain("'unsafe-eval'");
     expect(directives).toEqual(expect.arrayContaining(["object-src 'none'", "base-uri 'self'", "frame-ancestors 'none'"]));

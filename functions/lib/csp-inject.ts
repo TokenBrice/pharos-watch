@@ -3,11 +3,9 @@ import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import {
   CSP_INVENTORY_FILE,
   CSP_INVENTORY_MAX_BYTES,
-  type CspInventory,
-  parseCspInventory,
-  addNonceToInlineScripts,
-  buildContentSecurityPolicy,
-  createCspNonce,
+  type ContentSecurityPolicyOptions,
+  buildStaticContentSecurityPolicy,
+  parseReleaseSaltManifest,
 } from "@shared/lib/site-csp";
 import { cloneResponse } from "@shared/lib/http-response";
 import { NOINDEX_HEADER_VALUE } from "./noindex";
@@ -16,63 +14,57 @@ import { isHtmlResponse } from "./proxy-utils";
 type Assets = { fetch: typeof fetch };
 
 // One immutable Pages bundle per isolate. Binding wrappers can change across
-// requests, so retain only validated data, never a binding or pending fetch.
-let cachedInventory: CspInventory | undefined;
+// requests, so retain only the validated release salt, never a binding or pending fetch.
+let cachedReleaseSalt: string | undefined;
 
-export function resetCspInventoryCacheForTests(): void {
-  cachedInventory = undefined;
+export function resetReleaseSaltCacheForTests(): void {
+  cachedReleaseSalt = undefined;
 }
 
-async function loadInventory(assets?: Assets): Promise<CspInventory | undefined> {
-  if (!assets) return;
-  if (cachedInventory) return cachedInventory;
+export async function loadReleaseSalt(assets?: Assets): Promise<string | undefined> {
+  if (!assets) return undefined;
+  if (cachedReleaseSalt) return cachedReleaseSalt;
   try {
     const response = await assets.fetch(new Request(new URL(`/${CSP_INVENTORY_FILE}`, SITE_ORIGIN)));
     if (response.status !== 200 || !response.body) {
       await response.body?.cancel();
-      return;
+      return undefined;
     }
     const { bytes } = await bufferReadableStream(response.body, { maxBytes: CSP_INVENTORY_MAX_BYTES });
-    cachedInventory = parseCspInventory(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-    return cachedInventory;
+    cachedReleaseSalt = parseReleaseSaltManifest(new TextDecoder("utf-8", { fatal: true }).decode(bytes)).releaseSalt;
+    return cachedReleaseSalt;
   } catch {
-    // An unavailable or invalid deployment asset must never authorize scripts.
-    return;
+    // Missing or invalid manifest fails safe: bypasses edge caching without breaking HTML serving.
+    return undefined;
   }
 }
 
 export interface InjectHtmlCspOptions {
-  assets?: Assets;
   method: string;
-  cspOptions?: { telegramMiniApp?: boolean; operatorHost?: boolean };
-  /** Apply handler-specific header mutations (e.g. Vary) before the body is rewritten. */
+  cspOptions?: ContentSecurityPolicyOptions;
+  noStore?: boolean;
+  /** Apply handler-specific header mutations (e.g. Vary, ETag, Cache-Control). */
   mutateHeaders?: (headers: Headers) => void;
 }
 
 /**
- * Rewrite an HTML response to carry a fresh CSP nonce and no-store cache headers.
- * Non-HTML and bodyless 304 responses pass through untouched: a 304 cannot carry a
- * body, and a new nonce would not match the HTML the client revalidated. The decoded body is returned, so any
- * inherited upstream Content-Encoding is dropped to keep the transport encoding sane.
+ * Apply the strict static nonce-free Content-Security-Policy header to an HTML
+ * response without decoding or rewriting the body stream. Non-HTML and 304
+ * responses pass through untouched.
  */
-export async function injectHtmlCsp(response: Response, options: InjectHtmlCspOptions): Promise<Response> {
+export function injectHtmlCsp(response: Response, options: InjectHtmlCspOptions): Response {
   if (!isHtmlResponse(response) || response.status === 304) return response;
 
-  const nonce = createCspNonce();
-  const head = options.method === "HEAD";
-  const original = head ? null : await response.text();
-  const html = original === null ? null : await addNonceToInlineScripts(original, nonce, await loadInventory(options.assets));
-  const policy = buildContentSecurityPolicy(head || html !== original ? nonce : undefined, options.cspOptions);
+  const policy = buildStaticContentSecurityPolicy(options.cspOptions);
 
   return cloneResponse(response, {
-    body: html,
+    method: options.method,
     mutateHeaders(headers) {
       headers.set("Content-Security-Policy", policy);
-      headers.set("Cloudflare-CDN-Cache-Control", "no-store");
-      headers.set("CDN-Cache-Control", "no-store");
-      headers.delete("Content-Length");
-      // response.text() is decoded. Let the edge negotiate compression again.
-      if (!head) headers.delete("Content-Encoding");
+      if (options.noStore) {
+        headers.set("Cloudflare-CDN-Cache-Control", "no-store");
+        headers.set("CDN-Cache-Control", "no-store");
+      }
       if (options.cspOptions?.telegramMiniApp) {
         headers.delete("X-Frame-Options");
         headers.set("X-Robots-Tag", NOINDEX_HEADER_VALUE);

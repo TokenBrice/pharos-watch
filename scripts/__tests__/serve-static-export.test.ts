@@ -1,11 +1,12 @@
 import { createServer, get, type Server } from "node:http";
 import type { IncomingHttpHeaders } from "node:http";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { parseReleaseSaltManifest } from "@shared/lib/site-csp";
 
-import { inlineScriptOffsets, markExportScripts } from "../maintenance/mark-export-scripts";
+import { externalizeHtmlInlineScripts, markExportScripts } from "../maintenance/mark-export-scripts";
 import { createStaticExportServer } from "../maintenance/serve-static-export";
 
 const roots: string[] = [];
@@ -88,40 +89,40 @@ describe("serve-static-export", () => {
     expect(response.headers.get("Location")).toBe(location);
   });
 
-  it("excludes inert scripts and rejects ambiguous markup", () => {
-    const script = "<script></script>";
-    expect(inlineScriptOffsets("\u0001\uffff" + script)).toEqual([9]);
-    for (const tag of ["template", "textarea", "noscript"]) {
-      expect(inlineScriptOffsets(`<${tag}>${script}</${tag}>`)).toEqual([]);
-    }
-    expect(inlineScriptOffsets(`<!--${script}--><script SRC = 'x'></script>`)).toEqual([]);
-    for (const html of ["<script>", "<script NONCE></script>", "<script src=a src=b></script>"]) {
-      expect(() => inlineScriptOffsets(html)).toThrow();
-    }
+  it("externalizes inline scripts, preserves JSON blocks, deduplicates shared scripts, and rejects bad markup", () => {
+    const assets = new Map<string, string>();
+    const theme = '((e)=>{e.classList.add("dark")})(document.documentElement)';
+    const ld = '<script type="application/ld+json">{"@type":"WebSite"}</script>';
+    const boot = '<script type="application/json" id="pharos-home-data-bootstrap">{"route":"/"}</script>';
+    const first = externalizeHtmlInlineScripts(`<!doctype html><html><head><script>${theme}</script></head><body>${ld}${boot}<div hidden id="S:0">x</div><script>$RC=function(){}</script><script>self.__next_f.push([1,"a"])</script><script>self.__next_f.push([1,"b"])</script></body></html>`, assets);
+    expect(first.externalizedCount).toBe(4);
+    expect(first.html).toContain(ld + boot);
+    expect(first.html).toMatch(/<head><script src="\/_next\/static\/inline\/[a-f0-9]{20}\.js"><\/script><\/head>/);
+    expect(first.html).toMatch(/<div hidden id="S:0">x<\/div><script src="\/_next\/static\/inline\/[a-f0-9]{20}\.js"><\/script><\/body>/);
+    expect(assets.size).toBe(2);
+    expect(externalizeHtmlInlineScripts(`<!doctype html><html><head><script>${theme}</script></head><body><script>self.__next_f.push([1,"c"])</script></body></html>`, assets).externalizedCount).toBe(2);
+    expect(assets.size).toBe(3);
+    for (const tag of ["template", "textarea", "noscript"]) expect(externalizeHtmlInlineScripts(`<${tag}><script>1</script></${tag}>`, new Map()).externalizedCount).toBe(0);
+    for (const html of ["<script>", "<script NONCE></script>", "<script src=a src=b></script>", '<script type="module">1</script>']) expect(() => externalizeHtmlInlineScripts(html, new Map())).toThrow();
   });
 
-  it("serves Mini App HTML with Telegram-specific CSP", async () => {
+  it("serves Mini App HTML with static Telegram CSP and writes v2 releaseSalt manifest", async () => {
     const root = await makeRoot();
     await mkdir(path.join(root, "pharoswatchbot", "app"), { recursive: true });
-    await writeFile(path.join(root, "pharoswatchbot", "app", "index.html"), "<html>🌊é<script>1</script></html>");
-    await markExportScripts(root);
-
+    await writeFile(path.join(root, "pharoswatchbot", "app", "index.html"), "<html><body>🌊é<script>self.__next_f.push([0])</script></body></html>");
+    const { releaseSalt } = await markExportScripts(root);
+    expect(parseReleaseSaltManifest(await readFile(path.join(root, "__pharos_csp.json"), "utf8")).releaseSalt).toBe(releaseSalt);
     const baseUrl = await startExport(root);
-
-    const response = await fetch(`${baseUrl}/pharoswatchbot/app/`);
-    const csp = response.headers.get("Content-Security-Policy") ?? "";
-
-    expect(response.status).toBe(200);
-    expect(csp).toContain("https://telegram.org");
+    const res = await fetch(`${baseUrl}/pharoswatchbot/app/`);
+    const csp = res.headers.get("Content-Security-Policy") ?? "";
+    const body = await res.text();
+    expect([res.status, res.headers.get("X-Robots-Tag")]).toEqual([200, "noindex, nofollow"]);
+    expect(csp).toContain("https://telegram.org/js/telegram-web-app.js");
     expect(csp).toContain("frame-ancestors https://telegram.org https://*.telegram.org");
-    expect(response.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
-    async function readNonce(res: Response) {
-      const nonce = (await res.text()).match(/🌊é<script nonce="([^"]+)">1<\/script>/)?.[1];
-      expect(nonce).toBeTruthy();
-      expect(directive(res.headers.get("Content-Security-Policy") ?? "", "script-src").split(" ")).toContain(`'nonce-${nonce}'`);
-      return nonce;
-    }
-    expect(await readNonce(response)).not.toBe(await readNonce(await fetch(response.url)));
+    expect(csp).not.toContain("nonce-");
+    const scriptPath = body.match(/🌊é<script src="(\/_next\/static\/inline\/[a-f0-9]{20}\.js)"><\/script><\/body>/)?.[1];
+    expect(scriptPath).toBeTruthy();
+    expect(await (await fetch(`${baseUrl}${scriptPath}`)).text()).toBe("self.__next_f.push([0])");
   });
 
   it("allows analytics image beacons in local static-export CSP", async () => {

@@ -549,7 +549,11 @@ export function runReportBuildSize({
           : rel === "modulepreload" || (rel === "preload" && attrs.get("as")?.toLowerCase() === "script")
             ? attrs.get("href") : undefined;
         const pathname = src?.split(/[?#]/, 1)[0];
-        if (pathname?.startsWith("/_next/") && pathname.endsWith(".js")) scriptSrcs.add(pathname);
+        if (
+          pathname?.startsWith("/_next/")
+          && !pathname.startsWith("/_next/static/inline/")
+          && pathname.endsWith(".js")
+        ) scriptSrcs.add(pathname);
       }
       let eagerGzipBytes = 0;
       let scriptCount = 0;
