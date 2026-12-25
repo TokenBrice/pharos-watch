@@ -21,11 +21,12 @@ import { RESPONSE_READY_CACHE_SCHEMA_IDS } from "../../lib/response-ready-cache-
 import { prepareCacheUpsert } from "../../lib/db-cache";
 import { executeAtomicBatch } from "../../lib/db";
 import { getLatestSuccessfulReserveSnapshotMetadata } from "../../lib/live-reserves/store";
-import { recordFxAdmissionCoverage } from "../../lib/fx-admission-coverage";
+import { prepareFxAdmissionSuccessor, recordFxAdmissionCoverage } from "../../lib/fx-admission-coverage";
 import { getFxReferenceTypeFromState, hasVerifiedLegacyRate } from "../../lib/fx-rate-state";
 import { prepareStablecoinsGenerationCompanion } from "../../lib/stablecoins-cache";
 import { savePriceCache, type PriceCacheWriteEntry } from "../../lib/price-cache";
 import { readNativeChainPartition, type PeggedAsset } from "../../lib/pegged-asset";
+import { CHAIN_DROPOUT_STATE_KEY } from "./chain-dropout-guard";
 import { returnIfAborted } from "./runtime";
 import {
   getStablecoinsCacheAgeSec,
@@ -68,6 +69,8 @@ export interface ValidateAndCacheInput extends StablecoinsFxSelection {
   signal?: AbortSignal;
   /** "main" or "fallback" - controls log messages */
   validationContext: "main" | "fallback";
+  /** Validated guard state (`serializeChainDropoutState`), committed with the supply generation it describes. */
+  chainDropoutState?: string;
 }
 
 type PublicationAdmission =
@@ -335,14 +338,17 @@ export async function validateAndWriteStablecoinsCache(
     `).bind(stablecoinsCacheBody, syncStartSec, syncStartSec, bootstrap.supplyObservedAt)
     : prepareCacheUpsert(db, { key: "stablecoins", value: stablecoinsCacheBody, updatedAt: syncStartSec }, "if-newer");
   const responseReadyKey = getResponseReadyCacheKey("stablecoins");
-  // Identify exactly which accepted cohort the clocked write replaced, including equal-clock retries.
-  const [prior, committed] = await executeAtomicBatch(db, [
-    db.prepare(`SELECT updated_at, CASE WHEN json_valid(value) THEN json_extract(value, '$.fxAdmissionCoverageGeneration') END AS generation
-                FROM cache WHERE key = 'stablecoins'`), write,
+  const [prior, , committed] = await executeAtomicBatch(db, [
+    db.prepare("SELECT updated_at FROM cache WHERE key = 'stablecoins'"),
+    // Names exactly which accepted cohort the clocked write replaces, including equal-clock retries.
+    prepareFxAdmissionSuccessor(db, coverageGeneration), write,
     // The fast reader uses the source clock. Invalidate a replaced equal-clock body in the same transaction.
+    // Must directly follow `write`: `changes()` reads the last DML.
     db.prepare("DELETE FROM cache WHERE key = ? AND updated_at = ? AND changes() = 1").bind(responseReadyKey, syncStartSec),
+    ...(input.chainDropoutState === undefined ? []
+      : [prepareStablecoinsGenerationCompanion(db, CHAIN_DROPOUT_STATE_KEY, input.chainDropoutState, syncStartSec, coverageGeneration)]),
   ], { returnResults: true, signal });
-  const previous = prior.results[0] as { updated_at: number; generation: string | null } | undefined;
+  const previous = prior.results[0] as { updated_at: number } | undefined;
   const written = committed.meta.changes === 1;
   if (bootstrap && !written && (previous?.updated_at ?? 0) <= syncStartSec) {
     return {
@@ -371,8 +377,7 @@ export async function validateAndWriteStablecoinsCache(
       state: fxState, decisionAt: now, contributors: pegRates.contributors,
       pegs: input.fxReferenceObservations === undefined ? undefined : legacyFxPegSet,
     };
-    await recordFxAdmissionCoverage(db, coverageAssets, syncStartSec,
-      previous?.updated_at ?? null, coverageGeneration, previous?.generation ?? null, legacy).catch((error: unknown) => {
+    await recordFxAdmissionCoverage(db, coverageAssets, syncStartSec, coverageGeneration, legacy).catch((error: unknown) => {
       logWorkerEventArgs("handler", "warn", "[sync-stablecoins] FX admission coverage write failed:", error);
     });
     try {

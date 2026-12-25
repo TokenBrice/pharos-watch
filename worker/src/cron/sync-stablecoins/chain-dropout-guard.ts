@@ -11,7 +11,7 @@ import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { FIXED_PEG_SEVERE_DOWNSIDE_RATIO } from "@shared/lib/pricing-source-policy";
 import type { SupplyChainGuardProvenance } from "@shared/types/supply";
 import { buildChainRpcs, registryRpcEndpoints, type ChainRpcConfig } from "../../lib/chain-registry";
-import { getCache, setCacheIfNewer } from "../../lib/db-cache";
+import { getCache } from "../../lib/db-cache";
 import { fetchTextWithRetry } from "../../lib/fetch-retry";
 import { DEFILLAMA_BASE, USER_AGENT } from "../../lib/constants";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
@@ -24,7 +24,7 @@ import { pendingCarriedSupplyBaselines, type PeggedAsset } from "../../lib/pegge
 import { REVIEWED_CHAIN_SUPPLY_COLLAPSES } from "./chain-dropout-seed";
 import { fetchCuratedAggregateOnChainMcap, fetchListedChainSupplyUsd, toPublicChainCirculating } from "./supplemental-assets/onchain-supply";
 
-const CHAIN_DROPOUT_STATE_KEY = "sync-stablecoins:chain-dropout-state";
+export const CHAIN_DROPOUT_STATE_KEY = "sync-stablecoins:chain-dropout-state";
 export const CHAIN_DROPOUT_POLICY = {
   minBaselineUsd: 1_000_000,
   collapseRatio: 0.5,
@@ -162,15 +162,25 @@ export async function loadChainDropoutState(db: D1Database, signal?: AbortSignal
   }
 }
 
-/** Call only after this generation's stablecoins cache write succeeds (not a CAS skip). */
-export async function persistChainDropoutState(db: D1Database, result: SupplyChainGuardResult, observedAt: number, signal?: AbortSignal): Promise<void> {
-  if (result.stateReadFailed) return;
-  try {
-    await setCacheIfNewer(db, CHAIN_DROPOUT_STATE_KEY, JSON.stringify(ChainDropoutStateSchema.parse(result.state)), observedAt, signal);
-  } catch (error) {
-    rethrowIfAborted(error, signal);
-    warn("supply-chain-guard-state-write-failed", "Published supply but could not persist chain dropout state", { reason: "state-write-failed" }, error);
-  }
+/** Half of D1's 2 MB row limit: a value D1 would reject must never roll the supply publication back. */
+const CHAIN_DROPOUT_STATE_MAX_BYTES = 1_000_000;
+
+export type ChainDropoutStateMissingReason = "state-read-failed" | "state-invalid" | "state-oversized";
+export type SerializedChainDropoutState = { value: string } | { missingReason: ChainDropoutStateMissingReason };
+
+/**
+ * Validated before the supply batch it joins. A state that cannot be published leaves the older row in place
+ * and names why: the next run reconciles that row with the publication (`recoverStateFromPublication`).
+ */
+export function serializeChainDropoutState(result: Pick<SupplyChainGuardResult, "state" | "stateReadFailed">): SerializedChainDropoutState {
+  if (result.stateReadFailed) return { missingReason: "state-read-failed" };
+  const parsed = ChainDropoutStateSchema.safeParse(result.state);
+  const value = parsed.success ? JSON.stringify(parsed.data) : null;
+  const bytes = value == null ? null : new TextEncoder().encode(value).byteLength;
+  if (value != null && bytes! <= CHAIN_DROPOUT_STATE_MAX_BYTES) return { value };
+  const missingReason = value == null ? "state-invalid" : "state-oversized";
+  warn("supply-chain-guard-state-unpublishable", "Publishing supply without a chain dropout state for this generation", { reason: missingReason, bytes });
+  return { missingReason };
 }
 
 interface Candidate {
