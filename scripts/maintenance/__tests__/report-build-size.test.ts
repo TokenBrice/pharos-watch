@@ -108,6 +108,9 @@ afterEach(() => {
   emptyRoots.cleanup();
 });
 
+const has = (text: string, ...parts: string[]) => { for (const part of parts) expect(text).toContain(part); };
+const fails = (r: ReturnType<typeof runReport>, ...parts: string[]) => { expect(r.status).toBe(1); has(r.stderr, ...parts); };
+
 describe("report-build-size", () => {
   it("exports the same HTML route set its blocking byte and eager-JS gates measure", () => {
     const routes = gatedHtmlRoutes();
@@ -124,56 +127,41 @@ describe("report-build-size", () => {
   });
 
   it("reports the payload inventory measured from the generated build", () => {
-    const result = runReport(syntheticBuild());
+    const r = runReport(syntheticBuild());
 
-    expect(result.status).toBe(0);
-    expect(result.stdout).toContain(`out total files: ${OUT_FILES}`);
+    expect(r.status).toBe(0);
     // Required empty prose documents add file count without changing raw bytes.
-    expect(result.stdout).toContain("out total raw size: 1.31 KiB");
-    expect(result.stdout).toContain(`JS chunks: ${JS_BYTES} B across 2 files`);
-    expect(result.stdout).toContain(`CSS chunks: ${CSS_BYTES} B across 1 files`);
-    expect(result.stdout).toContain(`static media: ${MEDIA_BYTES} B across 1 files`);
-    expect(result.stdout).toContain(`HTML: ${HTML_BYTES} B across ${HTML_FILES} files`);
-    expect(result.stdout).toContain(`TXT/RSC helpers: ${TXT_BYTES} B across ${3 + REQUIRED_DETAIL_ROUTES.length} files`);
-    expect(result.stdout).toContain("Font manifest sample\n  /layout: static/media/inter.woff2");
+    has(r.stdout, `out total files: ${OUT_FILES}`, "out total raw size: 1.31 KiB", `JS chunks: ${JS_BYTES} B across 2 files`,
+      `CSS chunks: ${CSS_BYTES} B across 1 files`, `static media: ${MEDIA_BYTES} B across 1 files`,
+      `HTML: ${HTML_BYTES} B across ${HTML_FILES} files`, `TXT/RSC helpers: ${TXT_BYTES} B across ${3 + REQUIRED_DETAIL_ROUTES.length} files`, "Font manifest sample\n  /layout: static/media/inter.woff2");
   });
 
-
   it("fails the deploy gate when the build exceeds the direct-upload file limit", () => {
-    const result = runReport(syntheticBuild(), { budgets: { PHAROS_SIZE_BUDGET_TOTAL_OUT_FILES: "3" } });
+    const r = runReport(syntheticBuild(), { budgets: { PHAROS_SIZE_BUDGET_TOTAL_OUT_FILES: "3" } });
 
-    expect(result.status).toBe(1);
-    expect(result.stdout).toContain(`FAIL total out files: ${OUT_FILES} / 3`);
-    expect(result.stderr).toContain(`- total out files is ${OUT_FILES}, budget is 3`);
+    has(r.stdout, `FAIL total out files: ${OUT_FILES} / 3`);
+    fails(r, `- total out files is ${OUT_FILES}, budget is 3`);
   });
 
   it("fails the deploy gate when the compiled CSS lost the desktop search width utility", () => {
-    const result = runReport(syntheticBuild({ css: ".sm\\:w-full{width:100%}".padEnd(CSS_BYTES, "\n") }));
-
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain("compiled CSS is missing the desktop search width utility");
+    fails(runReport(syntheticBuild({ css: ".sm\\:w-full{width:100%}".padEnd(CSS_BYTES, "\n") })), "compiled CSS is missing the desktop search width utility");
   });
 
   it("blocks an exceeded named payload byte ceiling and identifies its asset", () => {
-    const result = runReport(syntheticBuild(), { budgets: { PHAROS_SIZE_BUDGET_LARGEST_JS_BYTES: "100" } });
-    expect(result.status).toBe(1);
-    expect(result.stdout).toContain("OVER largest JS chunk: 500 B / 100 B (+400 B (+400.0%); blocking)");
-    expect(result.stderr).toContain(`largest JS chunk exceeds its byte ceiling (500 B / 100 B); responsible: ${ZOD_CHUNK}`);
-    expect(result.stepSummary).toContain("| largest JS chunk | 500 B | 100 B | +400 B (+400.0%) | blocking | ⚠️ |");
-    expect(result.stepSummary).toContain(`| largest HTML file | ${SHELL_HTML.length} B | 2.64 MiB |`);
-    expect(result.stepSummary).toContain("File headroom and classic-Zod reach are advisory diagnostics.");
-    expect(result.stepSummary).toContain(`| classic Zod HTML references | ${(100 / HTML_FILES).toFixed(1)}% | 75.0% |`);
+    const r = runReport(syntheticBuild(), { budgets: { PHAROS_SIZE_BUDGET_LARGEST_JS_BYTES: "100" } });
+    has(r.stdout, "OVER largest JS chunk: 500 B / 100 B (+400 B (+400.0%); blocking)");
+    fails(r, `largest JS chunk exceeds its byte ceiling (500 B / 100 B); responsible: ${ZOD_CHUNK}`);
+    has(r.stepSummary, "| largest JS chunk | 500 B | 100 B | +400 B (+400.0%) | blocking | ⚠️ |", `| largest HTML file | ${SHELL_HTML.length} B | 2.64 MiB |`,
+      "File headroom and classic-Zod reach are advisory diagnostics.", `| classic Zod HTML references | ${(100 / HTML_FILES).toFixed(1)}% | 75.0% |`);
   });
 
   it("gates /cemetery/ on its own raw HTML, gzip HTML and RSC flight ceilings", () => {
     const build = syntheticBuild({ extraFiles: { "out/cemetery/index.html": CEMETERY_HTML, "out/cemetery/index.txt": "cemetery-flight".padEnd(CEMETERY_FLIGHT_BYTES, "0") } });
-    const result = runReport(build, { budgets: { PHAROS_SIZE_BUDGET_CEMETERY_HTML_BYTES: "1000", PHAROS_SIZE_BUDGET_CEMETERY_HTML_GZIP_BYTES: "1000", PHAROS_SIZE_BUDGET_CEMETERY_FLIGHT_BYTES: "100" } });
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain("- cemetery html exceeds its byte ceiling");
-    expect(result.stderr).toContain("responsible: out/cemetery/index.html (html)");
-    expect(result.stdout).toContain("  ok cemetery html gzip:");
-    expect(result.stderr).not.toContain("cemetery html gzip exceeds");
-    expect(result.stderr).toContain(`- cemetery RSC flight exceeds its byte ceiling (${CEMETERY_FLIGHT_BYTES} B / 100 B); responsible: out/cemetery/index.txt (RSC flight)`);
+    const r = runReport(build, { budgets: { PHAROS_SIZE_BUDGET_CEMETERY_HTML_BYTES: "1000", PHAROS_SIZE_BUDGET_CEMETERY_HTML_GZIP_BYTES: "1000", PHAROS_SIZE_BUDGET_CEMETERY_FLIGHT_BYTES: "100" } });
+    fails(r, "- cemetery html exceeds its byte ceiling", "responsible: out/cemetery/index.html (html)");
+    has(r.stdout, "  ok cemetery html gzip:");
+    expect(r.stderr).not.toContain("cemetery html gzip exceeds");
+    has(r.stderr, `- cemetery RSC flight exceeds its byte ceiling (${CEMETERY_FLIGHT_BYTES} B / 100 B); responsible: out/cemetery/index.txt (RSC flight)`);
   });
 
   it.each(PROSE_ROUTE_SAMPLES)(
@@ -184,9 +172,7 @@ describe("report-build-size", () => {
         : ["/_next/static/chunks/app/page-abcd.js", "/_next/static/chunks/recharts-vendor-abcd.js"];
       for (const src of forbiddenScripts) {
         const build = syntheticBuild({ extraFiles: { [`out/${route}/index.html`]: `<script src="${src}"></script>` } });
-        const result = runReport(build);
-        expect(result.status).toBe(1);
-        expect(result.stderr).toContain(`/${route}/ must not reference homepage/chart script: ${src}`);
+        fails(runReport(build), `/${route}/ must not reference homepage/chart script: ${src}`);
       }
     },
   );
@@ -202,9 +188,7 @@ describe("report-build-size", () => {
     (route) => {
       const build = syntheticBuild();
       rmSync(join(build, "out", route, "index.html"));
-      const result = runReport(build);
-      expect(result.status).toBe(1);
-      expect(result.stderr).toContain(`/${route}/ expected prose HTML is missing: out/${route}/index.html`);
+      fails(runReport(build), `/${route}/ expected prose HTML is missing: out/${route}/index.html`);
     },
   );
 
@@ -218,21 +202,19 @@ describe("report-build-size", () => {
   it("enforces independent homepage HTML and referenced-script gzip ceilings with env overrides", () => {
     const build = syntheticBuild();
     const html = runReport(build, { budgets: { PHAROS_SIZE_BUDGET_HOME_HTML_BYTES: "10" } });
-    expect(html.status).toBe(1);
-    expect(html.stderr).toContain("home html exceeds its byte ceiling");
-    expect(html.stepSummary).toContain("| home html |");
+    fails(html, "home html exceeds its byte ceiling");
+    has(html.stepSummary, "| home html |");
     const js = runReport(build, { budgets: { PHAROS_SIZE_BUDGET_HOME_EAGER_JS_GZIP_BYTES: "1" } });
-    expect(js.status).toBe(1);
-    expect(js.stderr).toContain("home eager JS gzip exceeds its byte ceiling");
-    expect(js.stepSummary).toContain("| home eager JS gzip |");
+    fails(js, "home eager JS gzip exceeds its byte ceiling");
+    has(js.stepSummary, "| home eager JS gzip |");
     expect(runReport(build).status).toBe(0);
   });
 
   it("counts a duplicate homepage script reference once", () => {
     const build = syntheticBuild({ extraFiles: { "out/index.html": SHELL_HTML + SHELL_HTML } });
-    const result = runReport(build);
-    expect(result.stdout).toContain("(1 scripts, gzip)");
-    expect(result.status).toBe(0);
+    const r = runReport(build);
+    has(r.stdout, "(1 scripts, gzip)");
+    expect(r.status).toBe(0);
   });
 
   it("counts URL-encoded dynamic-route chunk paths", () => {
@@ -240,23 +222,18 @@ describe("report-build-size", () => {
       [`${DETAIL_ROUTE}/index.html`]: '<script src="/_next/static/chunks/app/stablecoin/%5Bid%5D/page-abc.js"></script>',
       "out/_next/static/chunks/app/stablecoin/[id]/page-abc.js": 'console.log("detail");',
     } });
-    const result = runReport(build, { budgets: { PHAROS_SIZE_BUDGET_DETAIL_EAGER_JS_GZIP_BYTES: "1" } });
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain("stablecoin/usdc-circle eager JS gzip exceeds its byte ceiling");
-    expect(result.stderr).toContain("stablecoin/usdc-circle (1 scripts, gzip)");
+    fails(runReport(build, { budgets: { PHAROS_SIZE_BUDGET_DETAIL_EAGER_JS_GZIP_BYTES: "1" } }), "stablecoin/usdc-circle eager JS gzip exceeds its byte ceiling", "stablecoin/usdc-circle (1 scripts, gzip)");
   });
 
   it.each([BUDGET_ROUTES[0]])("enforces the /%s/ eager-script gzip budget", (route) => {
     const build = syntheticBuild({ extraFiles: { [`out/${route}/index.html`]: SHELL_HTML + SHELL_HTML } });
     // Positive control: the ceiling failing below is otherwise satisfiable.
     expect(runReport(build).status).toBe(0);
-    const result = runReport(build, {
+    const r = runReport(build, {
       budgets: { [`PHAROS_SIZE_BUDGET_${route.toUpperCase().replaceAll("-", "_")}_EAGER_JS_GZIP_BYTES`]: "1" },
     });
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain(`${route} eager JS gzip exceeds its byte ceiling`);
-    expect(result.stderr).toContain(`${route} (1 scripts, gzip)`);
-    expect(result.stepSummary).toContain(`| ${route} eager JS gzip |`);
+    fails(r, `${route} eager JS gzip exceeds its byte ceiling`, `${route} (1 scripts, gzip)`);
+    has(r.stepSummary, `| ${route} eager JS gzip |`);
   });
 
   it("counts quoted script and module preloads once across cache-busting queries", () => {
@@ -273,19 +250,14 @@ describe("report-build-size", () => {
       "out/_next/static/chunks/extra.js": "extra",
       "out/_next/static/chunks/ignored.js": "ignored",
     } });
-    const result = runReport(build, { budgets: { PHAROS_SIZE_BUDGET_JPYSC_SBI_STARTALE_EAGER_JS_GZIP_BYTES: "1" } });
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain(`${INACTIVE_DETAIL_ROUTE} eager JS gzip exceeds its byte ceiling`);
-    expect(result.stderr).toContain(`${INACTIVE_DETAIL_ROUTE} (3 scripts, gzip)`);
+    fails(runReport(build, { budgets: { PHAROS_SIZE_BUDGET_JPYSC_SBI_STARTALE_EAGER_JS_GZIP_BYTES: "1" } }), `${INACTIVE_DETAIL_ROUTE} eager JS gzip exceeds its byte ceiling`, `${INACTIVE_DETAIL_ROUTE} (3 scripts, gzip)`);
   });
 
   it("gates heavy profiles and heavy routes on their own HTML ceilings", () => {
     const build = syntheticBuild({ extraFiles: { "out/compliance/index.html": SHELL_HTML, "out/stablecoin/gho-aave/index.html": DETAIL_HTML } });
-    const result = runReport(build, { budgets: { PHAROS_SIZE_BUDGET_COMPLIANCE_HTML_BYTES: "10", PHAROS_SIZE_BUDGET_HEAVY_DETAIL_HTML_BYTES: "10" } });
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain("compliance html exceeds its byte ceiling");
-    expect(result.stderr).toContain("stablecoin/gho-aave html exceeds its byte ceiling");
-    expect(result.stderr).not.toContain("usdc-circle html exceeds");
+    const r = runReport(build, { budgets: { PHAROS_SIZE_BUDGET_COMPLIANCE_HTML_BYTES: "10", PHAROS_SIZE_BUDGET_HEAVY_DETAIL_HTML_BYTES: "10" } });
+    fails(r, "compliance html exceeds its byte ceiling", "stablecoin/gho-aave html exceeds its byte ceiling");
+    expect(r.stderr).not.toContain("usdc-circle html exceeds");
   });
 
   it.each([
@@ -302,7 +274,7 @@ describe("report-build-size", () => {
   it("blocks --check on missing build or eager chunk; advisory without --check", () => {
     const m = runReport(syntheticBuild({ extraFiles: { "out/index.html": '<script src="/_next/static/chunks/m.js"></script><script src="/_next/static/inline/a.js"></script><script src="/data-bootstrap.js?v=1"></script>' } }));
     expect([m.status, m.stderr]).toEqual([1, expect.stringContaining("missing eager JS chunk: /_next/static/inline/a.js")]);
-    expect(m.stderr).toContain("missing eager JS chunk: /data-bootstrap.js");
+    has(m.stderr, "missing eager JS chunk: /data-bootstrap.js");
     const ok = runReport(syntheticBuild({ extraFiles: {
       "out/index.html": `${SHELL_HTML}<script src="/_next/static/inline/a.js"></script><script src="/data-bootstrap.js?v=1"></script>`,
       "out/_next/static/inline/a.js": "x".repeat(400), "out/data-bootstrap.js": "y".repeat(200),
@@ -312,6 +284,6 @@ describe("report-build-size", () => {
 
     const gated = runReportProcess(emptyRoot, { check: true }), advisory = runReportProcess(emptyRoot, { check: false });
     expect([existsSync(join(emptyRoot, "out")), gated.status, advisory.status]).toEqual([false, 1, 0]);
-    expect(gated.stderr).toContain("[build-size] Missing out/. Run npm run build first.");
+    has(gated.stderr, "[build-size] Missing out/. Run npm run build first.");
   });
 });

@@ -1,5 +1,5 @@
 import { createServer, get, type Server } from "node:http";
-import type { IncomingHttpHeaders } from "node:http";
+import type { IncomingHttpHeaders, IncomingMessage } from "node:http";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -32,6 +32,11 @@ async function listen(server: Server) {
   return `http://127.0.0.1:${address.port}`;
 }
 
+const listenJson = (payload: (req: IncomingMessage) => unknown) => listen(createServer((req, res) => {
+  res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify(payload(req)));
+}));
+
 async function startExport(rootDir: string, overrides: Parameters<typeof createStaticExportServer>[0] = {}) {
   return listen(createStaticExportServer({ port: 0, rootDir, apiBaseUrl: "http://127.0.0.1:1", ...overrides }).server);
 }
@@ -48,16 +53,10 @@ function rawGet(baseUrl: string, requestPath: string, encoding = "identity") {
 }
 
 function directive(csp: string, name: string): string {
-  return (
-    csp
-      .split(";")
-      .map((part) => part.trim())
-      .find((part) => part.startsWith(`${name} `)) ?? ""
-  );
+  return csp.split(";").map((part) => part.trim()).find((part) => part.startsWith(`${name} `)) ?? "";
 }
 
 describe("serve-static-export", () => {
-
   it.each([
     ["/digest/2026-10-31/", "/digest/#date=2026-10-31"],
     ["/digest/2026-11-01/?ref=x", "/digest/?ref=x#date=2026-11-01"],
@@ -67,9 +66,9 @@ describe("serve-static-export", () => {
     await mkdir(path.join(root, "digest"));
     await writeFile(path.join(root, "digest/retired-dates.json"), '["2026-10-31","2026-11-01"]');
     const base = await startExport(root);
-    const response = await fetch(`${base}${route}`, { redirect: "manual" });
-    expect(response.status).toBe(302);
-    expect(response.headers.get("Location")).toBe(location);
+    const res = await fetch(`${base}${route}`, { redirect: "manual" });
+    expect(res.status).toBe(302);
+    expect(res.headers.get("Location")).toBe(location);
   });
 
   it("externalizes inline scripts, preserves JSON blocks, deduplicates shared scripts, and rejects bad markup", () => {
@@ -91,11 +90,12 @@ describe("serve-static-export", () => {
 
   it("serves Mini App HTML with static Telegram CSP and writes v2 releaseSalt manifest", async () => {
     const root = await makeRoot();
-    await mkdir(path.join(root, "pharoswatchbot", "app"), { recursive: true });
-    await writeFile(path.join(root, "pharoswatchbot", "app", "index.html"), "<html><body>🌊é<script>self.__next_f.push([0])</script></body></html>");
+    const app = path.join(root, "pharoswatchbot", "app");
+    await mkdir(app, { recursive: true });
+    await writeFile(path.join(app, "index.html"), "<html><body>🌊é<script>self.__next_f.push([0])</script></body></html>");
     const { releaseSalt } = await markExportScripts(root);
     expect(parseReleaseSaltManifest(await readFile(path.join(root, "__pharos_csp.json"), "utf8")).releaseSalt).toBe(releaseSalt);
-    await writeFile(path.join(root, "pharoswatchbot", "app", "index.md"), "# Updated MD");
+    await writeFile(path.join(app, "index.md"), "# Updated MD");
     const afterMd = (await markExportScripts(root)).releaseSalt;
     await writeFile(path.join(root, "_headers"), "/*\n  X-Test: 1\n");
     const afterHeaders = (await markExportScripts(root)).releaseSalt;
@@ -117,15 +117,12 @@ describe("serve-static-export", () => {
   it("allows analytics image beacons in local static-export CSP", async () => {
     const root = await makeRoot();
     await writeFile(path.join(root, "index.html"), "<html><script>1</script></html>");
-
     const baseUrl = await startExport(root);
-
-    const response = await fetch(`${baseUrl}/`);
-    const csp = response.headers.get("Content-Security-Policy") ?? "";
+    const res = await fetch(`${baseUrl}/`);
+    const csp = res.headers.get("Content-Security-Policy") ?? "";
     const imgSrc = directive(csp, "img-src");
-
-    expect(response.status).toBe(200);
-    expect(await response.text()).not.toContain("nonce=");
+    expect(res.status).toBe(200);
+    expect(await res.text()).not.toContain("nonce=");
     expect(imgSrc).toContain("https://www.googletagmanager.com");
     expect(imgSrc).toContain("https://*.googletagmanager.com");
   });
@@ -134,28 +131,22 @@ describe("serve-static-export", () => {
     { requestPath: "/api/peg-summary?range=7d", adminHeader: null },
     { requestPath: "/api/api-keys/audit-log?limit=1", adminHeader: "1" },
   ])("proxies nested $requestPath with its admin header", async ({ requestPath, adminHeader }) => {
-    const upstreamBaseUrl = await listen(createServer((req, res) => {
-      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-      res.end(JSON.stringify({ url: req.url, adminHeader: req.headers["x-pharos-admin"] ?? null }));
-    }));
-    const baseUrl = await startExport(await makeRoot(), { apiBaseUrl: upstreamBaseUrl });
-    const response = await fetch(`${baseUrl}${requestPath}`, {
+    const upstream = await listenJson((req) => ({ url: req.url, adminHeader: req.headers["x-pharos-admin"] ?? null }));
+    const baseUrl = await startExport(await makeRoot(), { apiBaseUrl: upstream });
+    const res = await fetch(`${baseUrl}${requestPath}`, {
       headers: adminHeader ? { "X-Pharos-Admin": adminHeader } : {},
     });
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ url: requestPath, adminHeader });
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ url: requestPath, adminHeader });
   });
 
   it("proxies allowlisted /_site-data paths to their API upstream paths", async () => {
-    const upstream = await listen(createServer((req, res) => {
-      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-      res.end(JSON.stringify({ url: req.url, siteSecret: req.headers["x-pharos-site-proxy-secret"] ?? null }));
-    }));
+    const upstream = await listenJson((req) => ({ url: req.url, siteSecret: req.headers["x-pharos-site-proxy-secret"] ?? null }));
     const baseUrl = await startExport(await makeRoot(), { siteApiBaseUrl: upstream });
     vi.stubEnv("STATIC_EXPORT_SITE_API_SHARED_SECRET", "site-secret");
-    const response = await fetch(`${baseUrl}/_site-data/stablecoins?limit=1`);
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ url: "/api/stablecoins?limit=1", siteSecret: "site-secret" });
+    const res = await fetch(`${baseUrl}/_site-data/stablecoins?limit=1`);
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ url: "/api/stablecoins?limit=1", siteSecret: "site-secret" });
   });
 
   it("proxies POST bodies and headers for public write endpoints", async () => {
@@ -196,9 +187,9 @@ describe("serve-static-export", () => {
   it("refuses POST to static and site-data routes", async () => {
     const baseUrl = await startExport(await makeRoot());
     for (const requestPath of ["/", "/_site-data/stablecoins"]) {
-      const response = await fetch(`${baseUrl}${requestPath}`, { method: "POST" });
-      expect(response.status).toBe(405);
-      expect(response.headers.get("allow")).toBe("GET, HEAD");
+      const res = await fetch(`${baseUrl}${requestPath}`, { method: "POST" });
+      expect(res.status).toBe(405);
+      expect(res.headers.get("allow")).toBe("GET, HEAD");
     }
   });
 
@@ -207,5 +198,4 @@ describe("serve-static-export", () => {
     const baseUrl = await startExport(await makeRoot(), { apiBaseUrl: upstream });
     expect((await fetch(`${baseUrl}/api/peg-summary`)).status).toBe(502);
   });
-
 });

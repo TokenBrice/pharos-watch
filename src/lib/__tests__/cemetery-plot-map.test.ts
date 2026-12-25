@@ -309,22 +309,19 @@ describe("validatePlotMapCapacity", () => {
     const synth = (count: number, year: number, tag: string) =>
       Array.from({ length: count }, (_, k) => {
         const src = rec26[k % rec26.length];
-        return row(src.causeOfDeath, `${year}-${String(1 + (k % 12)).padStart(2, "0")}-${String(1 + (k % 28)).padStart(2, "0")}`, {
-          id: `${tag}-${k}`,
-          peakMcap: src.peakMcap,
-        });
+        return row(src.causeOfDeath, `${year}-${String(1 + (k % 12)).padStart(2, "0")}-${String(1 + (k % 28)).padStart(2, "0")}`, { id: `${tag}-${k}`, peakMcap: src.peakMcap });
       });
-    for (const extra of [synth(1, 2027, "p27a"), synth(15, 2027, "p27b"), synth(48, 2027, "p27c"), [...synth(48, 2027, "p27d"), ...synth(48, 2028, "p28d")]]) {
-      const m = desktopPlot([...CEMETERY_ENTRIES, ...extra]);
-      const r = validatePlotMapCapacity(m);
+    const expectFits = (entries: readonly CemeteryPlotMapInput[]) => {
+      const r = validatePlotMapCapacity(desktopPlot([...CEMETERY_ENTRIES, ...entries]));
       expect(r).toMatchObject({ ok: true, issues: [] });
       expect(r.facePx).toBeGreaterThanOrEqual(PLOT_LAYOUT.faceFloorPx);
-      expect(r.fittedFacePx).toBeGreaterThanOrEqual(PLOT_LAYOUT.faceFloorPx);
+      return r;
+    };
+    for (const extra of [synth(1, 2027, "p27a"), synth(15, 2027, "p27b"), synth(48, 2027, "p27c"), [...synth(48, 2027, "p27d"), ...synth(48, 2028, "p28d")]]) {
+      expect(expectFits(extra).fittedFacePx).toBeGreaterThanOrEqual(PLOT_LAYOUT.faceFloorPx);
     }
     for (const cause of ["algorithmic-failure", "regulatory"] as const) {
-      const r = validatePlotMapCapacity(desktopPlot([...CEMETERY_ENTRIES, row(cause, "2027-05-15", { id: `col27-${cause}`, peakMcap: 15e9 })]));
-      expect(r).toMatchObject({ ok: true, issues: [] });
-      expect(r.facePx).toBeGreaterThanOrEqual(PLOT_LAYOUT.faceFloorPx);
+      expectFits([row(cause, "2027-05-15", { id: `col27-${cause}`, peakMcap: 15e9 })]);
     }
     const runaway = { ...desktop, floorWidth: 3200, viewBox: [desktop.viewBox[0], desktop.viewBox[1], 2470, desktop.viewBox[3]] as [number, number, number, number] };
     expect(validatePlotMapCapacity(runaway).issues.map((i) => i.kind)).toContain("pan-ratio");
