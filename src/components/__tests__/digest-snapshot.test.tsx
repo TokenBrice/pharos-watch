@@ -77,7 +77,7 @@ describe("DigestSnapshot", () => {
     expect(container.textContent).not.toContain("pipeline gap");
   });
   it("prints rounded scores, labelled reason codes and duplicate symbols without debug syntax", () => {
-    const coin = { symbol: "USDA", grade: "C", score: 47.81, pillars: { backing: { score: 53.239999999999995 }, exit: { score: 42.54 }, control: { score: 60 } }, reasonCodes: ["missing-reserve-composition"], caps: [], bindingCap: null };
+    const coin = { symbol: "USDA", grade: "C", score: 47.81, pillars: { backing: { score: 53.239999999999995 }, exit: { score: 42.54 }, control: { score: 60 } }, reasonCodes: ["peg-price-unavailable-adverse-history"], caps: [], bindingCap: null };
     mockSnapshot({
       totalMcapUsd: 250e9,
       safetyScores: { model: "v9", mentionedCoins: [coin, { ...coin, score: 30 }], gradeDistribution: { C: 2 }, provenance: { ...makeReportCardsV9Response().safetyScoreIdentity, methodologyVersion: "10.0", publishedAt: 1_756_684_800 } },
@@ -85,10 +85,10 @@ describe("DigestSnapshot", () => {
     });
     const text = render(<DigestSnapshot date="2026-09-01" />).container.textContent ?? "";
     expect(text).toContain("backing 53.2, exit 42.5, control 60");
-    expect(text).toContain("Reserve composition not published");
+    expect(text).toContain("No trusted price, and the peg record is adverse");
     expect(text).toContain("12.35% APY");
     expect(text).toContain("Negative trend");
-    expect(text).not.toMatch(/=|missing-reserve-composition|negative-trend/);
+    expect(text).not.toMatch(/=|peg-price-unavailable|negative-trend/);
   });
 
   it("keeps the edition's captured depeg count when the day-overlap query returns other episodes", () => {
