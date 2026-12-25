@@ -11,8 +11,10 @@ import type { BlacklistStablecoin } from "@shared/types/blacklist";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { throwIfAborted } from "../../src/lib/abort";
 import { invalidateBlacklistDerivedCaches } from "../../src/lib/blacklist-cache-invalidation";
+import { chunkArray } from "../../src/lib/collections";
 import { D1_BATCH_SIZE } from "../../src/lib/constants";
-import { buildInClause, executeAtomicBatch, runChunkedInRead } from "../../src/lib/db";
+import { D1_SAFE_IN_CLAUSE_BIND_LIMIT } from "../../src/lib/d1-primitives";
+import { buildInClause, executeAtomicBatch } from "../../src/lib/db";
 import { isDefiLlamaContractQuoteExcluded } from "../../src/lib/defillama-contract-quote-exclusions";
 import {
   projectEventTimePriceHistory,
@@ -114,24 +116,29 @@ async function loadRepairSupplyHistory(
   if (assetIds.length === 0 || timestamps.length === 0) return new Map();
   const minDay = Math.min(...timestamps.map(eventDay)) - 2 * DAY_SECONDS;
   const maxDay = Math.max(...timestamps.map(eventDay)) + 2 * DAY_SECONDS;
-  const rows = await runChunkedInRead(
-    assetIds,
-    (inClauseSql) => `SELECT stablecoin_id, snapshot_date, ${SUPPLY_HISTORY_MARKET_PRICE_SQL} AS price,
-         ${SUPPLY_HISTORY_MARKET_PRICE_CLOCK_SQL} AS price_observed_at
-       FROM supply_history
-       WHERE stablecoin_id IN (${inClauseSql})
-         AND snapshot_date >= ?
-         AND snapshot_date <= ?
-         AND ${SUPPLY_HISTORY_MARKET_PRICE_SQL} IS NOT NULL
-       ORDER BY stablecoin_id ASC, snapshot_date ASC`,
-    async (whereSql, binds) => {
-      const result = await db
-        .prepare(whereSql)
-        .bind(...binds, minDay, maxDay)
-        .all<{ stablecoin_id: string; snapshot_date: number; price: number; price_observed_at: number | null }>();
-      return result.results ?? [];
-    },
-  );
+  const rows: Array<{
+    stablecoin_id: string;
+    snapshot_date: number;
+    price: number;
+    price_observed_at: number | null;
+  }> = [];
+  for (const idChunk of chunkArray(assetIds, D1_SAFE_IN_CLAUSE_BIND_LIMIT)) {
+    const inClause = buildInClause(idChunk);
+    const result = await db
+      .prepare(
+        `SELECT stablecoin_id, snapshot_date, ${SUPPLY_HISTORY_MARKET_PRICE_SQL} AS price,
+           ${SUPPLY_HISTORY_MARKET_PRICE_CLOCK_SQL} AS price_observed_at
+         FROM supply_history
+         WHERE stablecoin_id IN (${inClause.sql})
+           AND snapshot_date >= ?
+           AND snapshot_date <= ?
+           AND ${SUPPLY_HISTORY_MARKET_PRICE_SQL} IS NOT NULL
+         ORDER BY stablecoin_id ASC, snapshot_date ASC`,
+      )
+      .bind(...inClause.binds, minDay, maxDay)
+      .all<{ stablecoin_id: string; snapshot_date: number; price: number; price_observed_at: number | null }>();
+    rows.push(...(result.results ?? []));
+  }
   return projectEventTimePriceHistory(rows, assessedAtSec);
 }
 
