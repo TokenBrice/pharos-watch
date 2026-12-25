@@ -433,6 +433,7 @@ describe("runPostEnrichmentPricePipeline", () => {
   it.each([
     ["iusd-initia", "defillama-contract", null],
     ["iusd-initia", "protocol-redeem", null],
+    ["weusd-picwe", "protocol-redeem", null],
     ["usdr-rise", "defillama-contract", null],
     ["alusdb-alchemix", "defillama-contract", 0.99907],
     ["svzchf-frankencoin", "dexscreener-exact", null, "base"],

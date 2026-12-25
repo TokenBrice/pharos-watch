@@ -415,15 +415,19 @@ export function stampPriceMetadata(
 
 const CONTRACT_QUOTE_SOURCES = ["defillama-contract", "dexscreener-exact", "coingecko-onchain-address"];
 
+/** Assets whose inherited price was withdrawn before a market quoted them (DEC-20261224-8). */
+const WITHDRAWN_INHERITED_PRICE_IDS = new Set(["weusd-picwe"]);
+
 /** A staged, cached or restored quote that this release would no longer collect for the asset. */
 export function isRetiredQuote(assetId: string, source: string | null | undefined, chain?: string): boolean {
   const parts = splitCompositePriceSource(source ?? "");
   const quoteChain = shareRateQuoteChain(assetId);
   // Cached rows never say which chain's vault they price, so they cannot stand in for the quoted one.
   if (quoteChain && chain !== quoteChain && CONTRACT_QUOTE_SOURCES.some((key) => parts.includes(key))) return true;
-  return isDefiLlamaContractQuoteExcluded(assetId) && (parts.includes("defillama-contract") ||
-    // Its inherited price was withdrawn by the same review. Other retired routes age out on their own budget.
-    (parts.includes("protocol-redeem") && !hasAuthoritativePriceRoute(assetId)));
+  const excluded = isDefiLlamaContractQuoteExcluded(assetId);
+  return (excluded && parts.includes("defillama-contract")) ||
+    // A review withdrew the inherited price. Other retired routes age out on their own budget.
+    ((excluded || WITHDRAWN_INHERITED_PRICE_IDS.has(assetId)) && parts.includes("protocol-redeem") && !hasAuthoritativePriceRoute(assetId));
 }
 
 /** A replayed price is published as "cached". Only another source kept beside it still names its quote. */
@@ -431,7 +435,7 @@ function hasRetiredPrice(asset: PeggedAsset): boolean {
   if (asset.priceSource !== "cached") return isRetiredQuote(asset.id, asset.priceSource);
   const sources = [...asset.agreeSources ?? [], ...asset.consensusSources ?? []].filter((source) => source !== "cached");
   return sources.length > 0 ? sources.some((source) => isRetiredQuote(asset.id, source))
-    : isDefiLlamaContractQuoteExcluded(asset.id) || shareRateQuoteChain(asset.id) !== undefined;
+    : isDefiLlamaContractQuoteExcluded(asset.id) || WITHDRAWN_INHERITED_PRICE_IDS.has(asset.id) || shareRateQuoteChain(asset.id) !== undefined;
 }
 
 export function clearPriceMetadata(asset: PeggedAsset): void {
