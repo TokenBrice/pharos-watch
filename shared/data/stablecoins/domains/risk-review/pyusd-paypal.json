@@ -1323,7 +1323,7 @@
         "routeChecks": {
           "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
           "rateLimits": "At Arbitrum block 535803790, the messenger had a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill, allowAnyMintAndBurnAddress=true.",
-          "pausersAdminsUpgraders": "On Arbitrum the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint a manager who appoints new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
+          "pausersAdminsUpgraders": "On Arbitrum the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
         },
         "observedAt": "2026-12-22",
         "observedBlock": 535803790,
@@ -1388,7 +1388,7 @@
         "routeChecks": {
           "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
           "rateLimits": "At X Layer block 79210858, the messenger had a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill, allowAnyMintAndBurnAddress=true.",
-          "pausersAdminsUpgraders": "On X Layer the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint a manager who appoints new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
+          "pausersAdminsUpgraders": "On X Layer the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
         },
         "observedAt": "2026-12-22",
         "observedBlock": 79210858,
@@ -1453,7 +1453,7 @@
         "routeChecks": {
           "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
           "rateLimits": "At Polygon block 99516246, the messenger had a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill, allowAnyMintAndBurnAddress=true.",
-          "pausersAdminsUpgraders": "On Polygon the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint a manager who appoints new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
+          "pausersAdminsUpgraders": "On Polygon the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
         },
         "observedAt": "2026-12-22",
         "observedBlock": 99516246,
@@ -1475,8 +1475,12 @@
             "signer": "paxos",
             "observedAt": "2026-12-25",
             "observedBlock": 99656843,
-            "evidence": "The messenger code has one function that mints. It needs one signature from a witness and one from an attestor. The full role history up to Polygon block 99656843 names one key for each role, and only the Paxos key that administers PYUSD here can appoint another. The code equals the verified Ink messenger, apart from its built-in address and chain number.",
+            "evidence": "Paxos documents its own attestation as the only route from a burn to a mint. The messenger code has one function that mints. It needs one signature from a witness and one from an attestor. The full role history up to Polygon block 99656843 names one key for each role, the same two as on Ethereum, and only the Paxos key that administers PYUSD here can appoint another. The code equals the verified Ink messenger, apart from its built-in address and chain number.",
             "sources": [
+              {
+                "label": "Paxos PATH: burn, attestation and mint",
+                "url": "https://docs.paxos.com/guides/path/how-it-works.md"
+              },
               {
                 "label": "Paxos PATH messenger on Polygon",
                 "url": "https://polygonscan.com/address/0x33A1a8D1D7543943FB6e99F039DbefA42279feb3"
@@ -1518,7 +1522,7 @@
         "routeChecks": {
           "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
           "rateLimits": "At Ink block 64481484, the messenger had a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill, allowAnyMintAndBurnAddress=true.",
-          "pausersAdminsUpgraders": "On Ink the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint a manager who appoints new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
+          "pausersAdminsUpgraders": "On Ink the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
         },
         "observedAt": "2026-12-22",
         "observedBlock": 64481484,
@@ -1540,8 +1544,12 @@
             "signer": "paxos",
             "observedAt": "2026-12-25",
             "observedBlock": 64691700,
-            "evidence": "The verified messenger has one function that mints. It needs one signature from a witness and one from an attestor. The full role history up to Ink block 64691700 names one key for each role, and only the Paxos key that administers PYUSD here can appoint another.",
+            "evidence": "Paxos documents its own attestation as the only route from a burn to a mint. The verified messenger has one function that mints. It needs one signature from a witness and one from an attestor. The full role history up to Ink block 64691700 names one key for each role, the same two as on Ethereum, and only the Paxos key that administers PYUSD here can appoint another.",
             "sources": [
+              {
+                "label": "Paxos PATH: burn, attestation and mint",
+                "url": "https://docs.paxos.com/guides/path/how-it-works.md"
+              },
               {
                 "label": "Paxos PATH messenger on Ink",
                 "url": "https://explorer.inkonchain.com/address/0x9a9165Ebd450ac4C20f11e29bdA5CBe141458058"
