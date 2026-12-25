@@ -15,11 +15,13 @@ const fixture = readGzipJsonFixture<{ chartPoints: unknown; histories: Parameter
   new URL("../../../../shared/test-utils/fixtures/hero-chart-oct10.json.gz", import.meta.url),
 );
 
-const owners = vi.hoisted(() => ({ stablecoins: vi.fn(), charts: vi.fn(), supply: vi.fn(), psi: vi.fn(), peg: vi.fn() }));
+const owners = vi.hoisted(() => ({ stablecoins: vi.fn(), charts: vi.fn(), supply: vi.fn(), psi: vi.fn(), peg: vi.fn(), flows: vi.fn(), blacklist: vi.fn() }));
 vi.mock("../cache-handlers", () => ({ handleStablecoins: owners.stablecoins, handleStablecoinCharts: owners.charts }));
 vi.mock("../supply-history", () => ({ handleSupplyHistory: owners.supply }));
 vi.mock("../peg-summary", () => ({ handlePegSummary: owners.peg }));
 vi.mock("../stability-index", () => ({ handleStabilityIndex: owners.psi }));
+vi.mock("../mint-burn-flows", () => ({ handleMintBurnFlows: owners.flows }));
+vi.mock("../../lib/blacklist-summary-service", () => ({ handleBlacklistSummary: owners.blacklist }));
 
 const now = 1_800_000_000;
 const method = { version: "1.0", versionLabel: "v1.0", currentVersion: "1.0", currentVersionLabel: "v1.0", changelogPath: "/methodology/", asOf: now, isCurrent: true };
@@ -36,6 +38,8 @@ function response(body: unknown, updatedAt: number | null = now, warning?: strin
     ...(warning ? { Warning: warning } : {}),
   });
 }
+const flowsBody = { gauge: { score: 12, band: "MINTING", intensitySemantics: "signed-v2", flightToQuality: null, flightIntensity: null, trackedCoins: 1, trackedMcapUsd: 100 }, coins: [], hourly: [], updatedAt: now };
+const blBody = { stats: { recentFreezeCount24h: 3 } };
 beforeEach(() => {
   vi.spyOn(Date, "now").mockReturnValue(now * 1000);
   owners.stablecoins.mockImplementation(async () => response(data));
@@ -47,6 +51,8 @@ beforeEach(() => {
   });
   owners.psi.mockImplementation(async () => response({ current, history: [], methodology: method }));
   owners.peg.mockImplementation(async () => response(pegBody()));
+  owners.flows.mockImplementation(async () => response(flowsBody));
+  owners.blacklist.mockImplementation(async () => response(blBody));
 });
 afterEach(() => { vi.restoreAllMocks(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
 
@@ -75,17 +81,20 @@ describe("compact homepage snapshot", () => {
     expect(body.market.data).toEqual(buildLiveHomepageHeroSnapshot(data, now));
     expect(body.psi.data).toEqual({ score: 91.9, band: "BEDROCK", computedAt: now });
     expect(body.incidents.data).toEqual({ activeDepegCount: 2 });
-    for (const lane of Object.values(body)) expect(lane.meta).toMatchObject({ updatedAt: now, assessedAt: now, status: "fresh" });
+    expect(body.pulse).toMatchObject({ activeDepegs: { activeCount: 2 }, mintBurn: { data: { band: "MINTING", has24hActivity: false } }, freezable: { freezeCount24h: 3 } });
+    for (const lane of [body.market, body.psi, body.incidents]) expect(lane.meta).toMatchObject({ updatedAt: now, assessedAt: now, status: "fresh" });
     expect(body.market.meta.freshBudgetSec).toBeGreaterThan(0);
   });
 
   it("keeps independent lanes available and never publishes a failed incident read as zero", async () => {
     owners.peg.mockRejectedValue(new Error("D1 failed"));
+    owners.blacklist.mockRejectedValue(new Error("bl failed"));
     const res = await handleHomepageSnapshot(mockD1());
     const body = HomepageSnapshotSchema.parse(await res.json());
     expect(body.market.data?.totalUsd).toBe(100);
     expect(body.psi.data?.score).toBe(91.9);
     expect(body.incidents).toMatchObject({ data: null, meta: { updatedAt: null, status: "unknown", reason: "source-read-failed" } });
+    expect(body.pulse?.freezable.freezeCount24h).toBeNull();
     expect(res.headers.get("Cache-Control")).toBe("no-store");
   });
 
@@ -141,7 +150,7 @@ describe("composed homepage cache deadlines", () => {
     const handler = kind === "snapshot" ? handleHomepageSnapshot : handleHomepageHistory;
     const payload: unknown = await (await handler(mockD1())).json();
     const metas = kind === "snapshot"
-      ? Object.values(HomepageSnapshotSchema.parse(payload)).map((lane) => lane.meta)
+      ? (({ market, psi, incidents, pulse }) => [market.meta, psi.meta, incidents.meta, ...(pulse ? [pulse.mintBurn.meta, pulse.freezable.blacklistMeta] : [])])(HomepageSnapshotSchema.parse(payload))
       : Object.values(HomepageHistorySchema.parse(payload).sources);
     const budget = Math.min(...metas.map((meta) => meta.freshBudgetSec));
     (kind === "snapshot" ? owners.stablecoins : owners.charts).mockImplementation(async () => {

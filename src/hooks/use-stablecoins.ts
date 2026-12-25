@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import type { StablecoinListResponse, SupplyHistoryPoint } from "@shared/types/supply";
+import type { StablecoinListResponse, StablecoinMcapsResponse, SupplyHistoryPoint } from "@shared/types/supply";
 import type { SupplyHistoryWindow } from "@shared/lib/api-query-history";
 import {
   asMetaQueryOptions,
@@ -21,6 +21,16 @@ export function useStablecoins(overrides?: QueryControlOverrides) {
       // M1: home + screener filter/sort the cached list client-side, so keep the
       // prior payload visible during the 15-min background refetch instead of
       // wiping to a skeleton. The RefreshingBar signals the in-flight refresh.
+      keepPreviousData: true,
+      ...overrides,
+    },
+  );
+}
+
+export function useStablecoinMcaps(overrides?: QueryControlOverrides) {
+  return useRegisteredApiQuery<StablecoinMcapsResponse>(
+    FRONTEND_API_QUERY_DESCRIPTORS.stablecoinMcaps,
+    {
       keepPreviousData: true,
       ...overrides,
     },

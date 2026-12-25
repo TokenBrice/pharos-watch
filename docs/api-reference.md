@@ -615,7 +615,7 @@ Generated from `public/openapi.json` (`Pharos API` v2026-11). REST catalogue ope
 | GET | `/api/depeg-events` | Depeg incidents | Peg Monitoring | `X-API-Key` required | `stablecoin` (query, optional, string); `limit` (query, optional, integer); `offset` (query, optional, integer); `cursor` (query, optional, string); `active` (query, optional, boolean); `includeTotal` (query, optional, boolean); `ledgerGeneration` (query, optional, string); `includePending` (query, optional, boolean); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 409, 429, 503 |
 | GET | `/api/depeg-resolver` | Depeg Duration Resolver | Risk, Peg Monitoring | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
 | GET | `/api/depeg-resolver-review` | Depeg Duration Resolver Reviewer | Risk, Peg Monitoring | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
-| GET | `/api/peg-summary` | Peg summary | Peg Monitoring | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/peg-summary` | Peg summary | Peg Monitoring | `X-API-Key` required | `stablecoin` (query, optional, string); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
 | GET | `/api/usds-status` | USDS freeze status | Risk | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
 | GET | `/api/dex-liquidity` | DEX liquidity | Liquidity | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
 | GET | `/api/dex-liquidity-history` | DEX liquidity history | Liquidity, History | `X-API-Key` required | `stablecoin` (query, required, string); `days` (query, optional, integer); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
@@ -819,7 +819,7 @@ Per-coin peg scores, reference evidence, coverage-aware recent metrics, and aggr
 
 - **Operation ID:** `pegSummary`
 - **Path:** `/api/peg-summary`
-- **Parameters:** `If-None-Match` (header, optional, string)
+- **Parameters:** `stablecoin` (query, optional, string); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`PegSummaryResponse`](https://pharos.watch/openapi.json#/components/schemas/PegSummaryResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 

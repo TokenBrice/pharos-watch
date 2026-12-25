@@ -198,21 +198,29 @@ describe("stablecoin detail request budget", () => {
     await waitFor(() => expect(requests).toHaveLength(7));
     expect(requests).toEqual(expect.arrayContaining([
       expect.stringContaining("/api/stablecoin-live-summary/usdt-tether"),
-      expect.stringContaining("/api/peg-summary"),
+      expect.stringContaining("/api/peg-summary?stablecoin=usdt-tether"),
       expect.stringContaining("/api/supply-history?stablecoin=usdt-tether&days=90"),
       expect.stringContaining("/api/yield-rankings-coin?stablecoin=usdt-tether"),
       expect.stringContaining("/api/dex-liquidity-coin?stablecoin=usdt-tether"),
       expect.stringContaining("/api/report-cards/v9-detail?stablecoin=usdt-tether"),
-      expect.stringContaining("/api/stress-signals"),
+      expect.stringContaining("/api/stress-signals?stablecoin=usdt-tether&days=1"),
     ]));
-    expect(requests.some((path) => /\/api\/(?:dex-liquidity|yield-rankings|redemption-backstops)(?:\?|$)/.test(path))).toBe(false);
+    expect(requests.some((path) => /\/api\/(?:dex-liquidity|yield-rankings|redemption-backstops|peg-summary|stress-signals|mint-burn-flows)(?:\?|$)/.test(path) && !path.includes("stablecoin="))).toBe(false);
     expect(requests.some((path) => /\/api\/report-cards\/v9(?:\?|$)/.test(path))).toBe(false);
 
     rerender({ flowsNear: true });
 
     await waitFor(() => expect(requests).toHaveLength(8));
-    expect(requests[7]).toContain("/api/mint-burn-flows");
+    expect(requests[7]).toContain("/api/mint-burn-flows?stablecoin=usdt-tether");
     queryClient.clear();
+
+    // Untracked coins must not fire a 404 mint-burn-flows request.
+    const u = TRACKED_META_BY_ID.get("susdt-spark")!, uReqs = installPendingFetchRecorder();
+    const uClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderHook(() => useStablecoinDetailViewModel({ id: u.id, coin: u, summary: null, supplementalQueryControls: { ...DISABLED_DETAIL_QUERY_CONTROLS, flows: true } }), { wrapper: queryWrapper(uClient) });
+    await waitFor(() => expect(uReqs.length).toBeGreaterThanOrEqual(2));
+    expect(uReqs.some((p) => p.includes("/api/mint-burn-flows"))).toBe(false);
+    uClient.clear();
   });
 });
 
@@ -453,9 +461,9 @@ describe("stablecoin detail request budget", () => {
     const fresh = renderWithSnapshot(detailSnapshot(Date.now()));
     await waitFor(() => expect(fresh.result.current.status).toBe("ready"));
     await waitFor(() => expect(requests).toHaveLength(1));
-    expect(requests[0]).toContain("/api/peg-summary");
+    expect(requests[0]).toContain("/api/peg-summary?stablecoin=usdt-tether");
     expect(fresh.queryClient.getQueryState(["stablecoins"])).toBeUndefined();
-    expect(fresh.queryClient.getQueryState(["peg-summary"])).toBeDefined();
+    expect(fresh.queryClient.getQueryState(["peg-summary", "usdt-tether"])).toBeDefined();
     expect(fresh.queryClient.getQueryData(["stablecoin-live-summary", "usdt-tether"])).toBeDefined();
     fresh.unmount();
     fresh.queryClient.clear();
@@ -465,7 +473,7 @@ describe("stablecoin detail request budget", () => {
     await waitFor(() => expect(requests).toHaveLength(3));
     expect(requests).toEqual(expect.arrayContaining([
       expect.stringContaining("/api/stablecoin-live-summary/usdt-tether"),
-      expect.stringContaining("/api/peg-summary"),
+      expect.stringContaining("/api/peg-summary?stablecoin=usdt-tether"),
       expect.stringContaining("/api/supply-history?stablecoin=usdt-tether&days=90"),
     ]));
     expired.unmount();

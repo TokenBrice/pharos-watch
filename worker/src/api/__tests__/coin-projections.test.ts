@@ -14,6 +14,9 @@ import { makeRedemptionRow, completedRun } from "./redemption-backstops.test-sup
 import { handleDexLiquidity, handleDexLiquidityCoin, handleDexLiquidityTable } from "../dex-liquidity";
 import { handleRedemptionBackstops, handleRedemptionBackstopCoin } from "../redemption-backstops";
 import { handleYieldRankings, handleYieldRankingsCoin } from "../yield-rankings-cache";
+import { handleStablecoinMcaps } from "../stablecoin-mcaps";
+import { StablecoinMcapsResponseSchema } from "@shared/types/supply";
+import { makeAsset } from "../../test-helpers/__shared/fixtures";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { FRESHNESS_RATIOS } from "@shared/lib/status-thresholds";
 import { conditionalGetResponse, scopeResponseEtag } from "../../lib/api-response";
@@ -313,5 +316,19 @@ describe("site-only coin projections", () => {
         expect((await handler(db, new URL(`https://site-api.pharos.watch/api/projection${query}`))).status).toBe(400);
       }
     }
+  });
+
+  it("projects /api/stablecoin-mcaps with observed zero, null unavailable, and freshness", async () => {
+    freezeClock();
+    const { sqlite, db } = openDatabase();
+    expect((await handleStablecoinMcaps(db)).status).toBe(503);
+    insert(sqlite, "cache", { key: "stablecoins", updated_at: now, value: JSON.stringify({ peggedAssets: [
+      makeAsset({ id: "usdt-tether", circulating: { peggedUSD: 100 } }),
+      makeAsset({ id: "usdc-circle", circulating: { peggedUSD: 0 } }),
+      makeAsset({ id: "dai-makerdao", circulating: {} }),
+    ] }) });
+    const res = await handleStablecoinMcaps(db);
+    expectFreshHeaders(res);
+    expect(StablecoinMcapsResponseSchema.parse(await res.json())).toEqual({ mcaps: { "usdt-tether": 100, "usdc-circle": 0, "dai-makerdao": null }, updatedAt: now });
   });
 });

@@ -19,6 +19,14 @@ export function useMintBurnFlows(hours = 24, opts?: { enabled?: boolean }) {
   );
 }
 
+/** Per-coin flows — returns compact single-coin totals, chains[], and hourly[]. */
+export function useMintBurnFlowsCoin(stablecoinId: string, hours = 24, opts?: { enabled?: boolean }) {
+  return useRegisteredApiQuery<MintBurnPerCoinResponse>(
+    FRONTEND_API_QUERY_DESCRIPTORS.mintBurnFlowsCoin(stablecoinId, hours),
+    { enabled: !!stablecoinId && (opts?.enabled ?? true) },
+  );
+}
+
 export function mintBurnFlowsCoinQueryOptions(stablecoinId: string, hours = 24, opts?: { enabled?: boolean }) {
   return asMetaQueryOptions<MintBurnPerCoinResponse>(
     createRegisteredApiPollingQueryOptions<MintBurnPerCoinResponse>(

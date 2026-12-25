@@ -64,6 +64,57 @@ export const HomepageHeroSnapshotSchema = z.object({
   history: HomepageHistorySchema.optional(),
 });
 
+export const HomepagePulseSchema = z.object({
+  activeDepegs: z.object({
+    activeCount: z.number().int().nonnegative(),
+    hasLongRunning: z.boolean(),
+    recentCount: z.number().int().nonnegative().nullable(),
+    hasOpenIncidents: z.boolean(),
+    lead: z.object({
+      symbol: z.string(),
+      pegCurrency: z.string(),
+      bps: z.number().finite().nullable(),
+      referenceNote: z.string().nullable(),
+      evidence: z.enum(["outside", "inside", "unconfirmed"]),
+      isLongRunning: z.boolean(),
+    }).nullable(),
+  }).nullable(),
+  pegHealth: z.object({
+    coinsAtPeg: z.number().int().nonnegative(),
+    totalTracked: z.number().int().nonnegative(),
+    medianDeviationBps: z.number().finite().nullable(),
+    buckets: z.object({
+      healthy: z.number().int().nonnegative(),
+      mild: z.number().int().nonnegative(),
+      moderate: z.number().int().nonnegative(),
+      severe: z.number().int().nonnegative(),
+    }),
+  }).nullable(),
+  mintBurn: z.object({
+    data: z.object({
+      band: z.string().nullable(),
+      netFlow24hUsd: z.number().finite().nullable(),
+      has24hActivity: z.boolean(),
+    }).nullable(),
+    meta: HomepageLaneMetaSchema,
+  }),
+  supplyMoves: z.object({
+    evaluated: z.boolean(),
+    upCount: z.number().int().nonnegative(),
+    downCount: z.number().int().nonnegative(),
+    peak: z.object({
+      symbol: z.string(),
+      pctChange: z.number().finite(),
+    }).nullable(),
+  }).nullable(),
+  freezable: z.object({
+    freezableShare: z.number().finite().nonnegative().nullable(),
+    coverage: z.enum(["complete", "partial", "unavailable"]),
+    freezeCount24h: z.number().int().nonnegative().nullable(),
+    blacklistMeta: HomepageLaneMetaSchema,
+  }),
+});
+
 export const HomepageSnapshotSchema = z.object({
   market: z.object({
     data: HomepageHeroSnapshotSchema.omit({ history: true }).nullable(),
@@ -81,8 +132,14 @@ export const HomepageSnapshotSchema = z.object({
     }).nullable(),
     meta: HomepageLaneMetaSchema,
   }),
+  pulse: HomepagePulseSchema.optional(),
 }).refine(
-  (snapshot) => Object.values(snapshot).every((lane) => lane.data !== null || !!lane.meta.reason),
+  (snapshot) =>
+    [snapshot.market, snapshot.psi, snapshot.incidents].every((lane) => lane.data !== null || !!lane.meta.reason)
+    && (!snapshot.pulse || (
+      (snapshot.pulse.mintBurn.data !== null || !!snapshot.pulse.mintBurn.meta.reason)
+      && (snapshot.pulse.freezable.freezeCount24h !== null || !!snapshot.pulse.freezable.blacklistMeta.reason)
+    )),
   "Unavailable lanes require a reason",
 );
 
@@ -90,4 +147,5 @@ export type HomepageHeroSnapshot = z.output<typeof HomepageHeroSnapshotSchema>;
 export type HomepageHeroCohort = z.output<typeof HomepageCohortSchema>;
 export type HomepageLaneMeta = z.output<typeof HomepageLaneMetaSchema>;
 export type HomepageHistory = z.output<typeof HomepageHistorySchema>;
+export type HomepagePulse = z.output<typeof HomepagePulseSchema>;
 export type HomepageSnapshot = z.output<typeof HomepageSnapshotSchema>;

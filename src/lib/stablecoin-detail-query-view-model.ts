@@ -32,7 +32,13 @@ import type {
   StablecoinMeta,
 } from "@shared/types/stablecoin-meta-schemas";
 import type {
+  MintBurnFlowsResponse,
+  MintBurnPerCoinResponse,
+} from "@shared/types/mint-burn";
+import type {
+  StressSignalDetailResponse,
   StressSignalEntry,
+  StressSignalsAllResponse,
 } from "@shared/types/stress";
 import type {
   YieldRanking,
@@ -356,6 +362,34 @@ function detailSnapshotStaleQuery(
     : dailySnapshot;
 }
 
+export function hasDetailFlowEntry(
+  data: MintBurnFlowsResponse | MintBurnPerCoinResponse | undefined,
+  stablecoinId: string,
+): boolean {
+  if (!data) return false;
+  if ("stablecoinId" in data) return data.stablecoinId === stablecoinId;
+  return data.coins.some((entry) => entry.stablecoinId === stablecoinId);
+}
+
+function isStressSignalMissingForCoin(
+  data: StressSignalsAllResponse | StressSignalDetailResponse | undefined,
+): boolean {
+  if (!data || !("current" in data) || data.current !== null) return false;
+  const reasons = data.currentReasons ?? [];
+  return reasons.includes("single-coin-current-row-missing")
+    && !reasons.includes("current-rows-read-failed")
+    && !reasons.includes("publication-pointer-unavailable");
+}
+
+function resolveDetailStressSignal(
+  data: StressSignalsAllResponse | StressSignalDetailResponse | undefined,
+  stablecoinId: string,
+): StressSignalEntry | null {
+  if (!data) return null;
+  if ("current" in data) return data.current;
+  return data.signals[stablecoinId] ?? null;
+}
+
 export function buildDetailStaleQueries(
   queries: StablecoinDetailViewModelQueryInputs,
   supplemental: StablecoinDetailViewModelSupplementalInputs,
@@ -377,7 +411,16 @@ export function buildDetailStaleQueries(
     staleQueryFrom("reportCards", queries.reportCards, (data) => Boolean(data?.cards?.length)),
     staleQueryFrom("redemptionBackstops", queries.redemptionBackstops, (data) => Boolean(data?.coins)),
     { ...staleQueryFrom("yieldRankings", supplemental.yieldRankings, (data) => Boolean(data)), secondary: true },
-    { ...staleQueryFrom("stressSignals", supplemental.stressSignals, (data) => Boolean(data)), secondary: true },
+    ...(isStressSignalMissingForCoin(supplemental.stressSignals.data) && !supplemental.stressSignals.error && !supplemental.stressSignals.isLoading
+      ? []
+      : [{
+          ...staleQueryFrom(
+            "stressSignals",
+            supplemental.stressSignals,
+            (data) => Boolean(data && ("current" in data ? data.current != null : true)),
+          ),
+          secondary: true,
+        }]),
     {
       label: "Supply history",
       secondary: true,
@@ -403,15 +446,15 @@ export function buildDetailStaleQueries(
     });
   }
   const flows = supplemental.flows;
-  const flowEntry = flows.data?.coins.find((coin) => coin.stablecoinId === stablecoinId);
-  if (flows.enabled && (flowEntry != null || flows.isLoading || flows.error != null)) {
+  const flowPresent = hasDetailFlowEntry(flows.data, stablecoinId);
+  if (flows.enabled && (flowPresent || flows.isLoading || flows.error != null)) {
     const meta = resolveDetailFlowMeta(flows);
     result.push({
       preset: "mintBurnFlows",
       secondary: true,
       dataUpdatedAt: flows.dataUpdatedAt,
       error: flows.error,
-      hasData: flowEntry != null,
+      hasData: flowPresent,
       meta,
       isLoading: flows.isLoading,
     });
@@ -461,15 +504,15 @@ export function buildDetailFeatureSnapshot(
 ): DetailFeatureSnapshot {
   const { yieldRankings, stressSignals, flows, blacklist, reserves } = supplemental;
   const yieldRanking = yieldRankings.data?.rankings.find((candidate) => candidate.id === id) ?? null;
-  const stressSignal = stressSignals.data?.signals[id] ?? null;
-  const flowEntry = flows.data?.coins.find((entry) => entry.stablecoinId === id) ?? null;
+  const stressSignal = resolveDetailStressSignal(stressSignals.data, id);
+  const flowPresent = hasDetailFlowEntry(flows.data, id);
   const blacklistSymbol = getBlacklistLedgerStablecoinById(id);
   const blacklistSupported = blacklistSymbol !== null;
   const blacklistEventCount = blacklistSymbol
     ? blacklist.summary?.stats.perCoinTotalEvents[blacklistSymbol] ?? 0
     : 0;
 
-  const hasFlows = flows.enabled && (flows.isLoading || flows.error != null || flowEntry != null);
+  const hasFlows = flows.enabled && (flows.isLoading || flows.error != null || flowPresent);
   const hasBlacklist = blacklistSupported
     && blacklist.enabled
     && (blacklist.isLoading || blacklist.error != null || blacklistEventCount > 0);

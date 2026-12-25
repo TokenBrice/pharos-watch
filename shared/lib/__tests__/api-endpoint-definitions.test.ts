@@ -62,7 +62,7 @@ describe("endpoint definition factory parity", () => {
       !endpoint.adminRequired && !endpoint.cacheBypass && endpoint.methods.includes("GET"));
     expect(cacheable.filter((endpoint) => (endpoint.cacheKeyIgnoresQuery === true) === (endpoint.cacheKeyQueryParams != null))
       .map(({ key }) => key)).toEqual([]);
-    expect(cacheable.filter((endpoint) => endpoint.cacheKeyQueryParams != null).length).toBe(26);
+    expect(cacheable.filter((endpoint) => endpoint.cacheKeyQueryParams != null).length).toBe(27);
   });
 
   it("registers email pickup and its operator routes", () => {

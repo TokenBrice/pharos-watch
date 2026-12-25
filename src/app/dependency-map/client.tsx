@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { useDependencyGraph } from "@/hooks/use-dependency-graph";
-import { useStablecoins } from "@/hooks/use-stablecoins";
+import { useStablecoinMcaps } from "@/hooks/use-stablecoins";
 import { useCoinStates } from "@/hooks/use-coin-states";
 import { logosById } from "@/lib/logos";
 import { DependencyMapBasinList } from "@/components/dependency-watershed/dependency-map-basin-list";
@@ -12,7 +12,6 @@ import { ChartSkeleton } from "@/components/chart-skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 import { QueryErrorNotice } from "@/components/query-error-notice";
 import { StaleDataBanner } from "@/components/stale-data-banner";
-import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
 import { DependencyHero } from "./dependency-hero";
 import { DependencyHubsBoard, LiveIncidentsUpstream } from "./dependency-hubs-board";
@@ -23,7 +22,7 @@ import type { SupplyOf } from "@shared/lib/dependency-exposure";
 
 export function DependencyMapClient() {
   const reportCardsQuery = useDependencyGraph();
-  const stablecoinsQuery = useStablecoins();
+  const stablecoinsQuery = useStablecoinMcaps();
   // The live-state layer: the coin-state ladder over the structural publication.
   const { byId: coinStates } = useCoinStates();
   const {
@@ -40,15 +39,15 @@ export function DependencyMapClient() {
   } = stablecoinsQuery;
   const logos = logosById;
   // A failed refetch keeps the retained supply generation and its own clock; the shared banner ages it.
-  const hasRetainedSupply = !!stablecoinsData?.peggedAssets?.length;
+  const hasRetainedSupply = Object.keys(stablecoinsData?.mcaps ?? {}).length > 0;
   // A first supply read in flight is not an unavailable one: the hero must not
   // claim missing data before the request settles (R2/ADR-29).
   const supplyPending = isLoadingSupply && !hasRetainedSupply && !stablecoinsError;
 
-  const mcapMap = useMemo(() => {
-    if (!stablecoinsData?.peggedAssets) return new Map<string, number | null>();
-    return new Map(stablecoinsData.peggedAssets.map((asset) => [asset.id, getCirculatingRawOrNull(asset)]));
-  }, [stablecoinsData]);
+  const mcapMap = useMemo(
+    () => new Map<string, number | null>(Object.entries(stablecoinsData?.mcaps ?? {})),
+    [stablecoinsData?.mcaps],
+  );
 
   const dependencyEdges = useMemo(() => (reportData?.edges ?? []).filter(edge => edge && typeof edge.from === "string" && typeof edge.to === "string"), [reportData]);
 
