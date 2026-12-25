@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SafetyScoreV9ResolvedCurrentCardSchema, type SafetyScoreV9CurrentCard } from "../types/safety-score-v9-public";
+import { SafetyScoreV9ResolvedCurrentCardSchema, pickV9GradeQualifiers, type SafetyScoreV9CurrentCard } from "../types/safety-score-v9-public";
 import { resolveV9PublicWitnessTexts } from "../types/safety-score-v9-public-witness-texts";
 import {
   ReportCardsV9TableResponseSchema, ReportCardsV9DetailResponseSchema,
@@ -39,6 +39,8 @@ export function projectV9TableCard(card: SafetyScoreV9CurrentCard): ReportCardsV
     accessPosture: { freezeExposure: resolved.accessPosture.freezeExposure },
     nrReasons: resolved.nrReasons, reasonCodes: resolved.reasonCodes,
     mint: component && component.score !== null ? { score: component.score, posture: component.posture } : null,
+    ...pickV9GradeQualifiers(resolved),
+    ...(resolved.localAuthorityExposure === undefined ? {} : { localAuthorityExposure: resolved.localAuthorityExposure }),
   };
 }
 function envelope(snapshot: ReportCardsV9ProjectionSource) {
