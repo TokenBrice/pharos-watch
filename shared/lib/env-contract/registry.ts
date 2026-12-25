@@ -900,7 +900,7 @@ const ENV_BINDING_DEFINITIONS = [
   {
     key: "SITE_API",
     valueType: "Fetcher",
-    description: "Optional Pages service binding to stablecoin-api for /_site-data; retains the canonical site-api URL, secret and public-fetch fallback when absent.",
+    description: "Optional Pages service binding to stablecoin-api for /_site-data reads, dated scorecards and selector snapshots; retains the canonical site-api URL, secret and public-fetch fallback when absent.",
     docs: { includeInOperatorOriginAccess: true },
     runtimes: {
       pagesSiteData: { status: "optional" },

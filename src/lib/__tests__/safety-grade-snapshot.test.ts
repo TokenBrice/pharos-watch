@@ -420,32 +420,22 @@ describe("buildSafetyScoresPreview", () => {
     expect(usdt).toBeNull();
   });
 
-  it("admits both readable projection versions and refuses an unknown one", () => {
-    const score = 85;
-    const rows = [ratedRow("asset-a", score, scoreToGrade(score))];
+  it("admits v1/v2 projections (including optional v2 pegScoreUnavailableReason) and refuses unknown versions", () => {
+    const rows = [ratedRow("asset-a", 85, scoreToGrade(85))];
+    const admitted = { eligibleRatedCount: 1, rows: [{ id: "asset-a" }] };
+    const base = makePreviewProjection(rows);
+    const v2 = {
+      ...base,
+      version: 2,
+      openEvidence: { semantics: "open-question-v1", totals: { questions: 2, open: 1, issuer: 1, documentation: 0, obligations: 3 } },
+      openEvidenceUnavailableReason: null,
+    };
+    const preview = (displayProjection: unknown) =>
+      buildSafetyScoresPreview(makePreviewDataset(rows, { displayProjection }), PREVIEW_REGISTRY, PREVIEW_ASSESSED_AT_SEC);
 
-    expect(buildPreview(rows))
-      .toMatchObject({ eligibleRatedCount: 1, rows: [{ id: "asset-a" }] });
-
-    // v2 adds the open-question counts; the Safety block this preview reads is
-    // unchanged, and the counts stay the generator's contract.
-    const v2 = makePreviewDataset(rows, {
-      displayProjection: {
-        ...makePreviewProjection(rows),
-        version: 2,
-        openEvidence: {
-          semantics: "open-question-v1",
-          totals: { questions: 2, open: 1, issuer: 1, documentation: 0, obligations: 3 },
-        },
-        openEvidenceUnavailableReason: null,
-      },
-    });
-    expect(buildSafetyScoresPreview(v2, PREVIEW_REGISTRY, PREVIEW_ASSESSED_AT_SEC))
-      .toMatchObject({ eligibleRatedCount: 1, rows: [{ id: "asset-a" }] });
-
-    const unknown = makePreviewDataset(rows, {
-      displayProjection: { ...makePreviewProjection(rows), version: 3 },
-    });
-    expect(buildSafetyScoresPreview(unknown, PREVIEW_REGISTRY, PREVIEW_ASSESSED_AT_SEC)).toBeNull();
+    expect(buildPreview(rows)).toMatchObject(admitted);
+    expect(preview(v2)).toMatchObject(admitted);
+    expect(preview({ ...v2, pegScoreUnavailableReason: "source-snapshot-omits-peg-score" })).toMatchObject(admitted);
+    expect(preview({ ...base, version: 3 })).toBeNull();
   });
 });

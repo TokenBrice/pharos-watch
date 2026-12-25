@@ -32,7 +32,8 @@ import {
   writeStoredSelectorRun,
 } from "./session-storage";
 import { useSelector } from "@/hooks/use-selector";
-import { RequestSequence, isRequestCancellation, requestJson } from "@/lib/request";
+import { RequestSequence, isRequestCancellation } from "@/lib/request";
+import { postWithSiteSession } from "@/lib/site-session-request";
 import { copyText } from "@/lib/clipboard";
 import { CACHE_FRESHNESS_LANES } from "@shared/lib/api-freshness";
 import type { SchemaLike } from "@shared/lib/schema-like";
@@ -160,14 +161,9 @@ export function SelectorClient() {
     const { shareUrl, copyResult } = await shareRequests.current.run(async (signal) => {
       let payload: SnapshotWriteResponse;
       try {
-        payload = await requestJson<SnapshotWriteResponse>("/selector-snapshot/", {
+        payload = await postWithSiteSession("/_site-data/selector-snapshot", { input: output.input }, {
           signal,
           schema: SnapshotWriteResponseSchema,
-          init: {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ input: output.input }),
-          },
         });
       } catch (error) {
         if (isRequestCancellation(error)) throw error;

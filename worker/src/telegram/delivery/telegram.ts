@@ -1,4 +1,5 @@
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
+import { formatDigestDataNote } from "@shared/lib/digest-data-notes";
 import { parseRetryAfterSeconds } from "@shared/lib/retry-after";
 import { cancelResponseBodyQuietly, readResponseTextBoundedWithSignal } from "../../lib/response-body";
 import { parseJsonObject } from "../../lib/json-parse";
@@ -115,7 +116,7 @@ export function buildTelegramMessage(
   const label = weekly ? "Weekly Recap" : "Daily";
   const tape = [editionNumber ? `${label} #${editionNumber}` : weekly ? label : "", ...(details?.tape ?? [])]
     .filter(Boolean).join(" · ");
-  const notes = details?.dataNotes?.filter(Boolean).join("\n");
+  const notes = details?.dataNotes?.filter(Boolean).map(formatDigestDataNote).join("\n");
   const sections = [
     `<b>${escapeHtml(title)}</b>${tape ? `\n${escapeHtml(tape)}` : ""}`,
     body,

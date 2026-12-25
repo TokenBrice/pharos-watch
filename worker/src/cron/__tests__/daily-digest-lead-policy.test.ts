@@ -7,7 +7,7 @@ import { makeAsset } from "../../test-helpers/__shared/fixtures";
 import { currentPegObservation, makeCollectorCtx } from "./daily-digest.test-support";
 import { collectActiveDepegs } from "../daily-digest/collectors-market";
 import { buildEditorialCandidates, buildStoryClusters, compareEditorialCandidates } from "../daily-digest/editorial-candidates";
-import { parseDigestModelResponse, validateDigestModelOutput } from "../daily-digest/response";
+import { parseDigestModelResponse, validateDigestModelOutput, type DigestYieldFact } from "../daily-digest/response";
 import { buildCriticalDailyLeadRequirements } from "../daily-digest/critical-lead-requirements";
 import { buildChangeSummary } from "../daily-digest/digest-change-summary";
 import { digestNeedsRevision, parseDigestAudit } from "../digest/heavy-review";
@@ -221,6 +221,9 @@ describe("triggers, lifecycle flags, cause context, and standing ledger", () => 
 });
 
 const BASE = makeDigestSnapshotFixture("2026-07-18").inputData;
+const DEWS_COUNTS = { bandCounts: { calm: 1, watch: 1, alert: 0, warning: 0, danger: 0 }, yesterdayBandCounts: { calm: 2, watch: 0, alert: 0, warning: 0, danger: 0 } };
+const modelOutput = (digestTitle: string, digestText: string, digestMeta: string | null = null, digestExtended = "A.\n\nB.\n\nC.") =>
+  ({ digestTitle, digestText, digestExtended, digestMeta, strippedDashCount: 0, usedRawTextFallback: false });
 const quietShift = (overrides: Partial<NonNullable<DigestInputData["liquidityShifts"]>[number]> = {}, extra: Partial<DigestInputData> = {}): DigestInputData => ({
   ...BASE, topDepegs: [], supplyVelocity: [], mintBurnFlows: undefined, biggestSupplyChange: null,
   liquidityShifts: [{ symbol: "USDS", currentScore: 46, previousScore: 56, scoreDelta: -10, currentTvl: 13_720_000, previousTvl: 152e6, mcapUsd: 6.71e9, tvlChangePct: -0.91, expectedScoreDeltaFromTvl: -11, coverageClass: "primary", coverageConfidence: 0.9, ...overrides }],
@@ -231,13 +234,13 @@ describe("liquidity lead gating and total order", () => {
   it("gates uncorroborated moves, rejects DEWS self-corroboration, accepts same-direction evidence, and blocks suppressed leads", () => {
     expect(buildEditorialCandidates(quietShift()).find((e) => e.id === "liquidity:usds")).toMatchObject({ artifactRisk: "high", suppressReason: expect.stringContaining("unverified single-source DEX TVL collapse") });
     expect(buildEditorialCandidates(quietShift({ currentTvl: 130e6, tvlChangePct: -0.14 })).find((e) => e.id === "liquidity:usds")?.suppressReason).toContain("no independent depeg, flow, or supply corroboration");
-    const withDews = quietShift({}, { dewsStress: { bandCounts: { calm: 1, watch: 1, alert: 0, warning: 0, danger: 0 }, yesterdayBandCounts: { calm: 2, watch: 0, alert: 0, warning: 0, danger: 0 }, bandChanges: [{ symbol: "USDS", from: "CALM", to: "WATCH", score: 40, topDriver: "liq" }], elevatedCoins: [] } });
+    const withDews = quietShift({}, { dewsStress: { ...DEWS_COUNTS, bandChanges: [{ symbol: "USDS", from: "CALM", to: "WATCH", score: 40, topDriver: "liq" }], elevatedCoins: [] } });
     expect(buildEditorialCandidates(withDews).find((e) => e.id === "liquidity:usds")?.suppressReason).toContain("no independent");
     const withDepeg = quietShift({}, { topDepegs: [{ symbol: "USDS", bps: -420, mcapUsd: 6.71e9, stablecoinId: "usds-sky", currentBps: -420 }] });
     const liqDep = buildEditorialCandidates(withDepeg).find((e) => e.id === "liquidity:usds");
     expect(liqDep?.suppressReason).toBeUndefined();
     expect(liqDep?.headlineFacts).toEqual(expect.arrayContaining([expect.stringContaining("corroborated by active depeg")]));
-    const withSup = quietShift({}, { topDepegs: BASE.topDepegs, supplyVelocity: [{ coin: "USDS", change1d: -120e6, change7d: -400e6, signal: "accelerating" }], dewsStress: { bandCounts: { calm: 1, watch: 1, alert: 0, warning: 0, danger: 0 }, yesterdayBandCounts: { calm: 2, watch: 0, alert: 0, warning: 0, danger: 0 }, bandChanges: [{ symbol: "USDS", from: "CALM", to: "WATCH", score: 40, topDriver: "liq", mcapUsd: 6.71e9 }], elevatedCoins: [] } });
+    const withSup = quietShift({}, { topDepegs: BASE.topDepegs, supplyVelocity: [{ coin: "USDS", change1d: -120e6, change7d: -400e6, signal: "accelerating" }], dewsStress: { ...DEWS_COUNTS, bandChanges: [{ symbol: "USDS", from: "CALM", to: "WATCH", score: 40, topDriver: "liq", mcapUsd: 6.71e9 }], elevatedCoins: [] } });
     const cands = buildEditorialCandidates(withSup);
     const liq = cands.find((e) => e.id === "liquidity:usds")!, dews = cands.find((e) => e.kind === "dews")!, dep = cands.find((e) => e.kind === "depeg" && !e.suppressReason)!;
     expect(liq.suppressReason).toBeUndefined();
@@ -246,8 +249,25 @@ describe("liquidity lead gating and total order", () => {
     expect(dep.impactScore).toBeGreaterThan(liq.impactScore);
     expect(cands.indexOf(dep)).toBeLessThan(cands.indexOf(liq));
 
-    const blocked = validateDigestModelOutput({ digestTitle: "USDS Pool Empties", digestText: "$USDS bled 91%.", digestExtended: "A.\n\nB.\n\nC.", digestMeta: JSON.stringify({ leadSignalId: "liquidity:usds" }), strippedDashCount: 0, usedRawTextFallback: false }, { kind: "daily", suppressedCandidateIds: ["liquidity:usds"] });
+    const blocked = validateDigestModelOutput(modelOutput("USDS Pool Empties", "$USDS bled 91%.", JSON.stringify({ leadSignalId: "liquidity:usds" })), { kind: "daily", suppressedCandidateIds: ["liquidity:usds"] });
     expect(blocked).toContainEqual(expect.objectContaining({ code: "suppressed-lead", severity: "hard" }));
+  });
+
+  it.each([
+    ["USDS Rate Peaks At 43.74%, Then Eases", "Quiet day.", "blocked-yield-headline"],
+    ["USDS Supply Falls 3%", "$USDS, a $4.5B coin, saw its yield hit 43.7%.", "yield-sized-by-market-cap"],
+    ["USDS Supply Falls 3%", "A $107M vault on the $4.52B $USDS saw its yield hit 43.7%.", null],
+    ["USDS Supply Falls 3%", "USDS pays 12.4% on $4.52B.", "yield-sized-by-market-cap"],
+    ["USDS Supply Falls 3%", "USDS offers 43.7% at Vault on $4.52 billion, with $900M at Other.", "yield-sized-by-market-cap"],
+    ["USDS Supply Falls 3%", "USDS fell 3% to $4.52B.", null],
+  ])("checks who earns a venue's rate: %s / %s", (digestTitle, digestText, code) => {
+    const found = validateDigestModelOutput(modelOutput(digestTitle, digestText),
+      { kind: "weekly", blockedYieldSymbols: ["USDS"], yieldFacts: [
+        // Three editions of one week; an exact rate outranks a near one.
+        [2.3e9, 43.2, "Vault"], [107e6, 43.7, "Vault"], [900e6, 12, "Other"],
+      ].map(([sourceTvlUsd, currentApy, yieldSource]) => ({ symbol: "USDS", mcapUsd: 4.52e9, sourceTvlUsd, currentApy, yieldSource }) as DigestYieldFact) })
+      .filter((issue) => /yield/.test(issue.code));
+    expect(found.map((issue) => [issue.code, issue.severity])).toEqual(code ? [[code, "hard"]] : []);
   });
 
   const cand = (id: string, artifactRisk: DigestEditorialCandidate["artifactRisk"], impactScore: number, extra: Partial<DigestEditorialCandidate> = {}): DigestEditorialCandidate =>
@@ -281,7 +301,7 @@ describe("overhaul ranking, clustering, lead-shadowing, validators, and heavy re
       yieldAnomalies: [y],
       liquidityShifts: [{ stablecoinId: "usds-sky", symbol: "USDS", currentScore: 46, previousScore: 56, scoreDelta: -10, currentTvl: 10e6, previousTvl: 100e6, mcapUsd: 6e9, tvlChangePct: -0.9, expectedScoreDeltaFromTvl: -10, coverageClass: "primary", coverageConfidence: 0.9 }],
       mintBurnFlows: { gaugeScore: -25, gaugeBand: "CAUTIOUS", flightToQuality: { active: false, safeNetUsd: 0, riskyNetUsd: 0 }, topPressure: [{ stablecoinId: "usds-sky", symbol: "USDS", intensity: 100, net24hUsd: 20e6, gaugeWeightShare: 0.05 }] },
-      dewsStress: { bandCounts: { calm: 1, watch: 1, alert: 0, warning: 0, danger: 0 }, yesterdayBandCounts: { calm: 2, watch: 0, alert: 0, warning: 0, danger: 0 }, bandChanges: [{ stablecoinId: "usds-sky", symbol: "USDS", from: "CALM", to: "WATCH", score: 40, topDriver: "liq", mcapUsd: 6e9 }], elevatedCoins: [] },
+      dewsStress: { ...DEWS_COUNTS, bandChanges: [{ stablecoinId: "usds-sky", symbol: "USDS", from: "CALM", to: "WATCH", score: 40, topDriver: "liq", mcapUsd: 6e9 }], elevatedCoins: [] },
       redemptionBackstops: [{ stablecoinId: "usds-sky", symbol: "USDS", effectiveExitScore: 72, immediateCapacityUsd: 50e6, immediateCapacityRatio: 0.08, slippage1mBps: 18 }],
       chainSupplyRotation: [{ chainId: "ethereum", currentMcapUsd: 100e9, change7dUsd: 250e6, change7dPct: 0.25 }],
     };
@@ -293,6 +313,8 @@ describe("overhaul ranking, clustering, lead-shadowing, validators, and heavy re
     const yieldCand = cands.find((c) => c.id === "yield:usds-sky");
     expect(yieldCand).toMatchObject({ novelty: "chronic", impactScore: 5.5 });
     expect(yieldCand?.suppressReason).toBeUndefined();
+    expect(buildEditorialCandidates({ ...input, yieldAnomalies: [{ ...y, sourceTvlUsd: null }] }).find((c) => c.kind === "yield"))
+      .toMatchObject({ impactScore: 0, headlineFacts: expect.arrayContaining(["venue TVL unavailable"]) });
     expect(buildEditorialCandidates({ ...input, mintBurnFlows: undefined }, null).find((c) => c.id === "yield:usds-sky")).toMatchObject({ suppressReason: "uncorroborated single-source yield flag", novelty: "new" });
     expect(buildEditorialCandidates({ ...input, mintBurnFlows: { ...input.mintBurnFlows!, topPressure: [{ stablecoinId: "usg", symbol: "USG", intensity: -100, net24hUsd: -100_000 }] } }).find((c) => c.id === "mint-burn:usg:pressure")!.impactScore).toBeLessThan(1);
     const clusters = buildStoryClusters(input, cands);
@@ -308,7 +330,7 @@ describe("overhaul ranking, clustering, lead-shadowing, validators, and heavy re
     input.editorialCandidates = buildEditorialCandidates(input, null);
     const reqs = buildCriticalDailyLeadRequirements(input, { recentLeadSignalIds: ["depeg:big-chronic:active", "depeg:big-chronic:active"] });
     expect(reqs?.[0]).toMatchObject({ severity: "hard", candidateIds: ["depeg:fresh-crash:active"], mentionTokens: ["NEWC"] });
-    expect(validateDigestModelOutput({ digestTitle: "Quiet Supply", digestText: "Supply drifted.", digestExtended: "USDC added $10M.\n\nUSDT held.\n\nNEWC sits 3000 bps below peg.", digestMeta: JSON.stringify({ leadSignalId: "depeg:fresh-crash:active" }), strippedDashCount: 0, usedRawTextFallback: false }, { kind: "daily", leadRequirements: reqs })).toContainEqual(expect.objectContaining({ code: "required-lead-buried", severity: "hard" }));
+    expect(validateDigestModelOutput(modelOutput("Quiet Supply", "Supply drifted.", JSON.stringify({ leadSignalId: "depeg:fresh-crash:active" }), "USDC added $10M.\n\nUSDT held.\n\nNEWC sits 3000 bps below peg."), { kind: "daily", leadRequirements: reqs })).toContainEqual(expect.objectContaining({ code: "required-lead-buried", severity: "hard" }));
   });
 
   it("hardens prefix stripping, coin symbols, rounding/movement lints, disclaimer lint, and heavy review", () => {
@@ -319,8 +341,8 @@ describe("overhaul ranking, clustering, lead-shadowing, validators, and heavy re
     expect(issues.map((i) => i.code)).not.toContain("missing-forward-look");
     expect(issues.map((i) => i.code)).not.toContain("unverifiable-movement-claim");
     expect(issues).toContainEqual(expect.objectContaining({ code: "defensive-disclaimer", severity: "soft" }));
-    expect(validateDigestModelOutput({ digestTitle: "USDC Slip", digestText: "USDC trades at $0.995, 120 bps below peg while PSI reads 91 BEDROCK.", digestExtended: "A.\n\nB.\n\nC.", digestMeta: null, strippedDashCount: 0, usedRawTextFallback: false }, { kind: "daily", depegFacts: [{ symbol: "USDC", currentPriceUsd: 0.995, currentBps: -50 }] })).toContainEqual(expect.objectContaining({ code: "price-bps-observation-mismatch", severity: "hard" }));
-    expect(validateDigestModelOutput({ digestTitle: "apxUSD Move", digestText: "apxUSD narrowed from 300 to 400 bps.", digestExtended: "A.\n\nB.\n\nC.", digestMeta: null, strippedDashCount: 0, usedRawTextFallback: false }, { kind: "daily", depegFacts: [{ symbol: "apxUSD", currentBps: -400 }], prevDepegFacts: [{ symbol: "apxUSD", currentBps: -300 }] })).toContainEqual(expect.objectContaining({ code: "unverifiable-movement-claim", severity: "hard" }));
+    expect(validateDigestModelOutput(modelOutput("USDC Slip", "USDC trades at $0.995, 120 bps below peg while PSI reads 91 BEDROCK."), { kind: "daily", depegFacts: [{ symbol: "USDC", currentPriceUsd: 0.995, currentBps: -50 }] })).toContainEqual(expect.objectContaining({ code: "price-bps-observation-mismatch", severity: "hard" }));
+    expect(validateDigestModelOutput(modelOutput("apxUSD Move", "apxUSD narrowed from 300 to 400 bps."), { kind: "daily", depegFacts: [{ symbol: "apxUSD", currentBps: -400 }], prevDepegFacts: [{ symbol: "apxUSD", currentBps: -300 }] })).toContainEqual(expect.objectContaining({ code: "unverifiable-movement-claim", severity: "hard" }));
     const cleanAudit = parseDigestAudit('```json\n{"claims":[{"claim":"x","verdict":"supported"}],"editorial":[{"issue":"nit"}]}\n```')!;
     expect(digestNeedsRevision(cleanAudit, [{ code: "repeated-tone", severity: "soft", message: "s" }])).toBe(false);
     expect(digestNeedsRevision(cleanAudit, [{ code: "tweet-too-long", severity: "hard", message: "h" }])).toBe(true);

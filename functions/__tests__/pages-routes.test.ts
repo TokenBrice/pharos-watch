@@ -2,30 +2,12 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import routes from "../../public/_routes.json";
+import { findPublicAssetGaps, invokesPagesFunctions } from "../../scripts/ci/check-site-csp-sync";
 
 const headersFile = readFileSync(resolve(process.cwd(), "public/_headers"), "utf8");
 const redirectsFile = readFileSync(resolve(process.cwd(), "public/_redirects"), "utf8");
 
-// Pages wildcards span slashes, including when followed by a literal suffix.
-// https://developers.cloudflare.com/pages/functions/routing/#functions-invocation-routes
-function invokesFunctions(path: string): boolean {
-  const matches = (rule: string) => {
-    const parts = rule.split("*");
-    if (parts.length === 1) return path === rule;
-    const first = parts[0];
-    const last = parts[parts.length - 1];
-    if (!path.startsWith(first) || !path.endsWith(last) || path.length < first.length + last.length) return false;
-    let cursor = first.length;
-    const end = path.length - last.length;
-    for (const middle of parts.slice(1, -1)) {
-      const found = path.indexOf(middle, cursor);
-      if (found < 0 || found + middle.length > end) return false;
-      cursor = found + middle.length;
-    }
-    return true;
-  };
-  return routes.include.some(matches) && !routes.exclude.some(matches);
-}
+const invokesFunctions = (path: string) => invokesPagesFunctions(path, routes);
 
 function activeRedirectLines(): string[] {
   return redirectsFile
@@ -76,6 +58,8 @@ describe("Pages function routes", () => {
     "/portfolio-bootstrap.js",
     "/media/defi-dad.jpg",
     "/openapi.json",
+    "/datasets/scores-latest/latest.csv",
+    "/datasets/stablecoin-cemetery.json",
   ])("serves public static asset %s without Functions", (path) => {
     expect(invokesFunctions(path)).toBe(false);
   });
@@ -103,10 +87,27 @@ describe("Pages function routes", () => {
     "/social-posts/2026-10-18.png",
     "/social-posts/2026-10-18.json",
     "/selector-snapshot/example",
+    "/datasets/scores-latest/2026-12-01.json",
+    "/_site-data/selector-snapshot",
+    "/og/v2/example.png",
+    "/share/scorecard/example.png",
+    "/digest/2026-10-18",
+    "/blog/safety-score-v10/",
   ])("retains middleware, redirects or Function-backed handling for %s", (path) => {
     expect(invokesFunctions(path)).toBe(true);
   });
 
+  it("reports public files without an invocation exclusion or cache rule", () => {
+    const headers = "/*\n  Cache-Control: no-cache\n/a/*.png\n  Cache-Control: public\n";
+    expect(findPublicAssetGaps(["/a/x.png", "/a/x.svg", "/b.png", "/_headers"], { include: ["/*"], exclude: ["/a/*"] }, headers)).toEqual([
+      "/a/x.svg: add a Cache-Control rule to public/_headers",
+      "/b.png: add an exclude rule to public/_routes.json",
+      "/b.png: add a Cache-Control rule to public/_headers",
+    ]);
+    expect(findPublicAssetGaps(["/datasets/scores-latest/2026-12-01.json"], { include: ["/*"], exclude: ["/datasets/*"] }, headersFile)).toEqual([
+      "/datasets/scores-latest/2026-12-01.json: remove the exclude rule from public/_routes.json",
+    ]);
+  });
 });
 
 describe("Pages static headers", () => {

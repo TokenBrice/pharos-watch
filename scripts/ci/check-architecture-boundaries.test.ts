@@ -17,23 +17,27 @@ function fixture() {
   return root;
 }
 
+function contractsFixture(entry: string) {
+  const root = fixture();
+  writeText(root, "package.json", JSON.stringify({ workspaces: ["shared/contracts"] }));
+  writeText(root, "shared/contracts/package.json", JSON.stringify({ name: "@pharos/contracts", exports: { [`./${entry}`]: `./${entry}.ts` } }));
+  return root;
+}
+
 const ADAPTER = "worker/src/cron/reserve-adapters/example.ts";
 const SCRUBBER = "src/lib/api-key-verification-url.ts";
 const ANALYTICS = "src/components/google-analytics.tsx";
 const LIGHT = "src/lib/api-query-domains/stability-light.ts";
 
-const expectNoViolations = (root: string, rule: NonNullable<Parameters<typeof checkArchitectureBoundaries>[1]>[number]) => expect(checkArchitectureBoundaries(root, [rule])).toEqual([]);
+type Rule = NonNullable<Parameters<typeof checkArchitectureBoundaries>[1]>[number];
+const expectNoViolations = (root: string, rule: Rule) => expect(checkArchitectureBoundaries(root, [rule])).toEqual([]);
 
 function expectFetchRetryViolation(root: string, source: string) {
   writeText(root, "worker/src/lib/fetch-retry.ts", source);
-  expect(checkArchitectureBoundaries(root, ["reserve-network"])).toEqual([
-    `reserve-network: ${ADAPTER} -> worker/src/lib/fetch-retry.ts: forbidden dependency`,
-  ]);
+  expectViolation(root, "reserve-network", `reserve-network: ${ADAPTER} -> worker/src/lib/fetch-retry.ts: forbidden dependency`);
 }
 
-const expectViolation = (root: string, rule: NonNullable<Parameters<typeof checkArchitectureBoundaries>[1]>[number], violation: string) => expect(checkArchitectureBoundaries(root, [rule])).toEqual([
-  violation,
-]);
+const expectViolation = (root: string, rule: Rule, violation: string) => expect(checkArchitectureBoundaries(root, [rule])).toEqual([violation]);
 
 describe("resolved architecture boundaries", () => {
   it("keeps JSON machine-readable and escapes GitHub annotation properties and messages", () => {
@@ -94,9 +98,7 @@ describe("resolved architecture boundaries", () => {
     const root = fixture();
     writeText(root, ADAPTER, 'export { run } from "@shared/lib/helper";');
     writeText(root, "shared/lib/helper.ts", source);
-    expect(checkArchitectureBoundaries(root, ["reserve-network"])).toEqual([
-      `reserve-network: ${ADAPTER} -> shared/lib/helper.ts: network capability`,
-    ]);
+    expectViolation(root, "reserve-network", `reserve-network: ${ADAPTER} -> shared/lib/helper.ts: network capability`);
   });
 
   it("permits comments, type-only edges, and locally shadowed network names", () => {
@@ -122,11 +124,7 @@ describe("resolved architecture boundaries", () => {
   });
 
   it("follows workspace exports to forbidden route dependencies", () => {
-    const root = fixture();
-    writeText(root, "package.json", JSON.stringify({ workspaces: ["shared/contracts"] }));
-    writeText(root, "shared/contracts/package.json", JSON.stringify({
-      name: "@pharos/contracts", exports: { "./content": "./content.ts" },
-    }));
+    const root = contractsFixture("content");
     writeText(root, "src/components/card.ts", 'export { value } from "@pharos/contracts/content";');
     writeText(root, "shared/contracts/content.ts", 'export { value } from "../../src/app/learn/content";');
     writeText(root, "src/app/learn/content.ts", "export const value = 1;");
@@ -134,11 +132,7 @@ describe("resolved architecture boundaries", () => {
   });
 
   it("fails closed on an unexported workspace dependency", () => {
-    const root = fixture();
-    writeText(root, "package.json", JSON.stringify({ workspaces: ["shared/contracts"] }));
-    writeText(root, "shared/contracts/package.json", JSON.stringify({
-      name: "@pharos/contracts", exports: { "./public": "./public.ts" },
-    }));
+    const root = contractsFixture("public");
     writeText(root, "shared/contracts/public.ts", "export const value = 1;");
     writeText(root, "src/components/card.ts", 'export { value } from "@pharos/contracts/private";');
     expectViolation(root, "frontend-routes", "frontend-routes: src/components/card.ts: unresolved dependency @pharos/contracts/private: Unresolved workspace export @pharos/contracts/private: subpath is not exported");
@@ -167,29 +161,19 @@ describe("resolved architecture boundaries", () => {
     writeText(root, SCRUBBER, 'export { scrub } from "@shared/lib/bridge";');
     writeText(root, "shared/lib/bridge.ts", 'export { scrub } from "../types/index";');
     writeText(root, "shared/types/index.ts", "export const scrub = () => 1;");
-    expect(checkArchitectureBoundaries(root, ["verification-url"])).toEqual([
-      `verification-url: ${SCRUBBER} -> shared/lib/bridge.ts -> shared/types/index.ts: forbidden dependency`,
-    ]);
+    expectViolation(root, "verification-url", `verification-url: ${SCRUBBER} -> shared/lib/bridge.ts -> shared/types/index.ts: forbidden dependency`);
     writeText(root, SCRUBBER, "export const scrub = () => 1;");
     expectNoViolations(root, "verification-url");
     writeText(root, ANALYTICS, "export const render = () => 1;");
-    expect(checkArchitectureBoundaries(root, ["verification-url"])).toEqual([
-      `verification-url: google-analytics must reach ${SCRUBBER}`,
-    ]);
+    expectViolation(root, "verification-url", `verification-url: google-analytics must reach ${SCRUBBER}`);
   });
 
   it("keeps the verification scrubber out of workspace contracts while erasing type-only edges", () => {
-    const root = fixture();
-    writeText(root, "package.json", JSON.stringify({ workspaces: ["shared/contracts"] }));
-    writeText(root, "shared/contracts/package.json", JSON.stringify({
-      name: "@pharos/contracts", exports: { "./api-meta": "./api-meta.ts" },
-    }));
+    const root = contractsFixture("api-meta");
     writeText(root, ANALYTICS, 'export { scrub } from "@/lib/api-key-verification-url";');
     writeText(root, SCRUBBER, 'export { scrub } from "@pharos/contracts/api-meta";');
     writeText(root, "shared/contracts/api-meta.ts", "export const scrub = () => 1; export type Meta = string;");
-    expect(checkArchitectureBoundaries(root, ["verification-url"])).toEqual([
-      `verification-url: ${SCRUBBER} -> shared/contracts/api-meta.ts: forbidden dependency`,
-    ]);
+    expectViolation(root, "verification-url", `verification-url: ${SCRUBBER} -> shared/contracts/api-meta.ts: forbidden dependency`);
     writeText(root, SCRUBBER, 'import type { Meta } from "@pharos/contracts/api-meta"; export const scrub = () => 1;');
     expectNoViolations(root, "verification-url");
   });
@@ -199,9 +183,7 @@ describe("resolved architecture boundaries", () => {
     writeText(root, LIGHT, 'export const load = () => import("@shared/lib/bridge");');
     writeText(root, "shared/lib/bridge.ts", 'export * from "../types/stability";');
     writeText(root, "shared/types/stability.ts", "export const schema = {};");
-    expect(checkArchitectureBoundaries(root, ["stability-light"])).toEqual([
-      `stability-light: ${LIGHT} -> shared/lib/bridge.ts -> shared/types/stability.ts: forbidden dependency`,
-    ]);
+    expectViolation(root, "stability-light", `stability-light: ${LIGHT} -> shared/lib/bridge.ts -> shared/types/stability.ts: forbidden dependency`);
     writeText(root, LIGHT, 'import type { Schema } from "@shared/types/stability"; export const parse = () => 1;');
     expectNoViolations(root, "stability-light");
   });
@@ -212,9 +194,20 @@ describe("resolved architecture boundaries", () => {
     writeText(root, "src/lib/api-query-domains/bridge.ts", 'export { schema } from "zod/v4";');
     writeText(root, "node_modules/zod/package.json", JSON.stringify({ name: "zod", exports: { "./v4": "./v4/index.js" } }));
     writeText(root, "node_modules/zod/v4/index.js", "export const schema = {};");
-    expect(checkArchitectureBoundaries(root, ["stability-light"])).toEqual([
-      `stability-light: ${LIGHT} -> src/lib/api-query-domains/bridge.ts -> package:zod: forbidden dependency`,
-    ]);
+    expectViolation(root, "stability-light", `stability-light: ${LIGHT} -> src/lib/api-query-domains/bridge.ts -> package:zod: forbidden dependency`);
+  });
+
+  it("rejects zod and policy data reached from definition copy", () => {
+    const root = fixture();
+    writeText(root, "node_modules/zod/package.json", '{"name":"zod"}');
+    writeText(root, "node_modules/zod/index.js", "");
+    writeText(root, "shared/data/safety-score-v9/policy.json", "{}");
+    for (const file of ["lib/glossary.ts", "lib/methodology-context.ts", "components/methodology-hint.tsx", "components/term.tsx"]) {
+      writeText(root, `src/${file}`, "export {};");
+    }
+    writeText(root, "src/lib/definitions.ts", 'import "zod"; import "@shared/data/safety-score-v9/policy.json";');
+    expect(checkArchitectureBoundaries(root, ["definitions-light"])).toEqual(["package:zod", "shared/data/safety-score-v9/policy.json"].map(
+      (target) => `definitions-light: src/lib/definitions.ts -> ${target}: forbidden dependency`));
   });
 
   it("resolves import-equals and refuses escaped require loaders", () => {
@@ -222,9 +215,7 @@ describe("resolved architecture boundaries", () => {
     writeText(root, ADAPTER, 'import transport = require("../../lib/fetch-retry"); export { transport };');
     expectFetchRetryViolation(root, "export const run = () => 1;");
     writeText(root, ADAPTER, 'const load = require; export const run = () => load("../../lib/fetch-retry");');
-    expect(checkArchitectureBoundaries(root, ["reserve-network"])).toEqual([
-      `reserve-network: ${ADAPTER}: non-literal executable dependency (escaped require)`,
-    ]);
+    expectViolation(root, "reserve-network", `reserve-network: ${ADAPTER}: non-literal executable dependency (escaped require)`);
   });
 
   it.each(['import("./missing")', 'require(target)', 'import("node:not-a-real-builtin")'])("fails closed on unresolved graph edges: %s", (load) => {
@@ -265,9 +256,7 @@ describe("Telegram public surface", () => {
     const root = fixture();
     writeText(root, "worker/src/lib/consumer.ts", source);
     writeText(root, target, "export const value = 1; export type Value = number;");
-    expect(checkArchitectureBoundaries(root, ["telegram-public-surface"])).toEqual([
-      `telegram-public-surface: worker/src/lib/consumer.ts -> ${target}: forbidden dependency`,
-    ]);
+    expectViolation(root, "telegram-public-surface", `telegram-public-surface: worker/src/lib/consumer.ts -> ${target}: forbidden dependency`);
   });
 
   it.each([
@@ -279,9 +268,7 @@ describe("Telegram public surface", () => {
     writeText(root, "worker/src/telegram/store/private.ts", "export const value = 1;");
     expectNoViolations(root, "telegram-public-surface");
     writeText(root, "worker/src/lib/unregistered.ts", `export * from "repo/${target}";`);
-    expect(checkArchitectureBoundaries(root, ["telegram-public-surface"])).toEqual([
-      `telegram-public-surface: worker/src/lib/unregistered.ts -> ${target}: forbidden dependency`,
-    ]);
+    expectViolation(root, "telegram-public-surface", `telegram-public-surface: worker/src/lib/unregistered.ts -> ${target}: forbidden dependency`);
   });
 
   it("permits core-to-cron imports and unrelated shared infrastructure", () => {
@@ -304,9 +291,7 @@ describe("Telegram public surface", () => {
     writeText(root, entry, "export const value = 1;");
     writeText(root, "worker/src/cron/digest/publish.ts", 'export { value } from "../../telegram/outbox/digest-outbox";');
     writeText(root, "worker/src/handlers/scheduled/digest-trigger-poll.ts", "export const value = 1;");
-    expect(checkArchitectureBoundaries(root, ["telegram-public-surface"])).toEqual([
-      `telegram-public-surface: worker/src/handlers/scheduled/digest-trigger-poll.ts -> ${entry}: stale public grant`,
-    ]);
+    expectViolation(root, "telegram-public-surface", `telegram-public-surface: worker/src/handlers/scheduled/digest-trigger-poll.ts -> ${entry}: stale public grant`);
   });
 
   it("checks external re-export bridges without treating public entries as transitive bans", () => {
@@ -329,9 +314,7 @@ describe("Telegram public surface", () => {
     writeText(root, target, "export const value = 1;");
     expectNoViolations(root, "telegram-public-surface");
     writeText(root, "worker/src/lib/unregistered.ts", `export * from "repo/${target}";`);
-    expect(checkArchitectureBoundaries(root, ["telegram-public-surface"])).toEqual([
-      `telegram-public-surface: worker/src/lib/unregistered.ts -> ${target}: forbidden dependency`,
-    ]);
+    expectViolation(root, "telegram-public-surface", `telegram-public-surface: worker/src/lib/unregistered.ts -> ${target}: forbidden dependency`);
   });
 
   it("counts registered type-only edges and rejects the retired admin-actions transport grant", () => {
@@ -360,9 +343,7 @@ describe("Telegram public surface", () => {
     expectNoViolations(root, "materialization-no-full-parser");
 
     writeText(root, reader, 'import { parseSafetyScoreV9Publication as parse } from "./codec"; export const value = parse;');
-    expect(checkArchitectureBoundaries(root, ["materialization-no-full-parser"])).toEqual([
-      `${"materialization-no-full-parser"}: ${reader}: references the full publication parser`,
-    ]);
+    expectViolation(root, "materialization-no-full-parser", `${"materialization-no-full-parser"}: ${reader}: references the full publication parser`);
   });
 
   it("keeps failure-scenario leaves registry-free below the context", () => {

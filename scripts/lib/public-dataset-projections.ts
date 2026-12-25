@@ -466,6 +466,8 @@ const ScoresLatestDisplayProjectionSchema = z
     openEvidenceUnavailableReason: z
       .enum(SCORES_LATEST_OPEN_EVIDENCE_UNAVAILABLE_REASONS)
       .nullable(),
+    /** Names why every `pegScore` is null. Absent on editions written before 2026-12-26. */
+    pegScoreUnavailableReason: z.literal("source-snapshot-omits-peg-score").optional(),
   })
   .strict()
   .superRefine((projection, ctx) => {
@@ -684,6 +686,8 @@ function projectEnrichedScoresLatest(
       return {
         stablecoinId: id,
         symbol,
+        // The snapshot envelope and its Safety cards carry a peg multiplier, not the
+        // peg score, so the column stays unavailable instead of being reconstructed.
         pegScore: null,
         safetyScore: card?.score ?? null,
         safetyGrade: card?.grade ?? null,
@@ -736,6 +740,7 @@ function buildScoresDisplayProjection(
       : publication
         ? "open-evidence-unavailable"
         : "safety-publication-unavailable",
+    ...(publication ? { pegScoreUnavailableReason: "source-snapshot-omits-peg-score" as const } : {}),
   };
 }
 

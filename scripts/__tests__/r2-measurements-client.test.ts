@@ -8,6 +8,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import sharp from "sharp";
 import { R2ObjectExistsError, SignedR2ObjectClient, type R2PutOptions } from "../lib/r2-object-client";
+import { publishDatasetEditions, runDatasetEditionPublisherCli } from "../maintenance/publish-dataset-editions";
 import { publishSocialPreviews, runSocialPreviewPublisherCli } from "../maintenance/publish-social-previews";
 import { SOCIAL_PREVIEW_MAP_PATH } from "../lib/social-preview-build";
 import { SOCIAL_PREVIEW_BUCKET_NAME } from "../../shared/lib/social-preview-storage";
@@ -35,6 +36,11 @@ const credentials = {
   secretAccessKey: "secret-key",
   now: () => new Date("2026-09-03T12:34:56.000Z"),
 };
+
+const previewClient = (fetch: typeof globalThis.fetch) => new SignedR2ObjectClient({
+  ...credentials, fetch, bucket: SOCIAL_PREVIEW_BUCKET_NAME,
+  accessKeyEnv: "R2_SOCIAL_PREVIEWS_ACCESS_KEY_ID", secretKeyEnv: "R2_SOCIAL_PREVIEWS_SECRET_ACCESS_KEY",
+});
 
 describe("R2 measurements client", () => {
   it("verifies new and existing pinned catalog bytes", async () => {
@@ -119,10 +125,7 @@ describe("shared R2 object transport", () => {
       .mockResolvedValueOnce(new Response(null, { headers: {
         "content-length": "4", "content-type": "image/png", "x-amz-meta-png-sha256": "original-hash",
       } }));
-    const client = new SignedR2ObjectClient({
-      ...credentials, fetch: fetchMock, bucket: SOCIAL_PREVIEW_BUCKET_NAME,
-      accessKeyEnv: "R2_SOCIAL_PREVIEWS_ACCESS_KEY_ID", secretKeyEnv: "R2_SOCIAL_PREVIEWS_SECRET_ACCESS_KEY",
-    });
+    const client = previewClient(fetchMock);
     await expect(client.put("evergreen/v2/card.png", Buffer.from("body"), {
       ifNoneMatch: "*", contentType: "image/png", cacheControl: "public, max-age=31536000, immutable",
       customMetadata: { "png-sha256": "original-hash" },
@@ -142,10 +145,7 @@ describe("shared R2 object transport", () => {
       .mockResolvedValueOnce(page(["evergreen/v2/a.png"], "a+b/c="))
       .mockResolvedValueOnce(page(["evergreen/v2/b&amp;c.png"]))
       .mockResolvedValueOnce(new Response("denied", { status: 403 }));
-    const client = new SignedR2ObjectClient({
-      ...credentials, fetch: fetchMock, bucket: SOCIAL_PREVIEW_BUCKET_NAME,
-      accessKeyEnv: "R2_SOCIAL_PREVIEWS_ACCESS_KEY_ID", secretKeyEnv: "R2_SOCIAL_PREVIEWS_SECRET_ACCESS_KEY",
-    });
+    const client = previewClient(fetchMock);
     await expect(client.list("evergreen/v2/")).resolves.toEqual(["evergreen/v2/a.png", "evergreen/v2/b&c.png"]);
     const [[first, firstInit], [second, secondInit]] = fetchMock.mock.calls;
     expect(first).toBe("https://account-123.r2.cloudflarestorage.com/pharos-social-previews?list-type=2&prefix=evergreen%2Fv2%2F");
@@ -389,6 +389,62 @@ describe("permanent social preview publication", () => {
     await expect(publish({ execute: true, renderMissing })).rejects.toThrow("Invalid social preview PNG");
     expect(client.put).not.toHaveBeenCalled();
   });
+});
+
+describe("dated dataset edition archive", () => {
+  const topics = ["top-stablecoins", "depeg-history", "scores-latest", "peg-mechanism-distribution"];
+  // One record whose quoted field holds a comma, a quote and a line break.
+  const body = (topic: string, extension: string, date = "2026-12-24") => {
+    const _meta = { endpoint: topic, asOfISO: `${date}T08:00:00Z`, rowCount: 1 };
+    return extension === "csv" ? `# Pharos pharos.watch | Endpoint: ${topic} | As of: ${_meta.asOfISO} | x\nid,name\na,"b,""\nc"\n`
+      : extension === "json" ? JSON.stringify({ _meta, rows: [{}] }) : `${JSON.stringify({ _meta })}\n{}\n`;
+  };
+
+  it("archives an export once, dry by default, and refuses a malformed edition", async () => {
+    const { repoRoot, write, client, stored, env, fetchImpl, noS3 } = await publicationFixture();
+    for (const topic of topics) for (const extension of ["csv", "json", "ndjson"]) write(`out/datasets/${topic}/2026-12-24.${extension}`, body(topic, extension));
+    const publish = (execute = false) => publishDatasetEditions({ repoRoot, client, env, fetchImpl, execute });
+    await expect(publish()).resolves.toEqual({ files: 12, created: 0, existing: 0, missing: [], dryRun: true });
+    noS3();
+    await expect(publish(true)).resolves.toMatchObject({ created: 12, existing: 0 });
+    write("out/datasets/scores-latest/2026-12-24.csv", body("scores-latest", "csv").replace("\na,", "\nchanged,"));
+    await expect(publish(true)).resolves.toMatchObject({ created: 0, existing: 12 });
+    expect(stored.get("datasets/v1/scores-latest/2026-12-24.csv")?.bytes.toString()).toBe(body("scores-latest", "csv"));
+    const refuse = async (extension: string, value: string, message: string) => {
+      write(`out/datasets/depeg-history/2026-12-24.${extension}`, value);
+      await expect(publish(true)).rejects.toThrow(message);
+      write(`out/datasets/depeg-history/2026-12-24.${extension}`, body("depeg-history", extension));
+    };
+    await refuse("json", "<!DOCTYPE html>", "Invalid dataset edition depeg-history/2026-12-24.json");
+    for (const extension of ["csv", "json", "ndjson"]) await refuse(extension, body("depeg-history", extension, "2026-11-07"), "dated 2026-11-07");
+    const csv = body("depeg-history", "csv");
+    for (const broken of [`${csv}d\n`, csv.slice(0, -1), csv.slice(0, -3)]) await refuse("csv", broken, "truncated or uneven CSV records");
+    await refuse("csv", `${csv}d,e\n`, "Inconsistent dataset edition depeg-history/2026-12-24");
+    rmSync(join(repoRoot, "out/datasets/depeg-history/2026-12-24.ndjson"));
+    await expect(publish(true)).rejects.toThrow("Incomplete dataset edition depeg-history/2026-12-24: only csv, json");
+  });
+
+  it("recovers the first release's bytes and names dates without a deployment", async () => {
+    const { repoRoot, client, env } = await publicationFixture();
+    const deployment = (id: string, created_on: string, status = "success") =>
+      ({ url: `https://${id}.stablecoin-dashboard.pages.dev`, created_on, latest_stage: { name: "deploy", status } });
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input));
+      if (url.hostname === "api.cloudflare.com") return Response.json({ success: true, result: [
+        deployment("late", "2026-12-02T15:00:00Z"), deployment("first", "2026-12-02T09:00:00Z"),
+        deployment("failed", "2026-12-02T08:00:00Z", "failure"), deployment("old", "2026-12-01T09:00:00Z"),
+      ] });
+      const [, , topic, file] = url.pathname.split("/");
+      return url.hostname.startsWith("first.") && file!.startsWith("2026-12-01.")
+        ? new Response(body(topic!, file!.split(".")[1]!, "2026-12-01")) : new Response("<html>", { status: 404 });
+    });
+    await expect(publishDatasetEditions({ repoRoot, client, env, fetchImpl, backfill: { from: "2026-12-01", to: "2026-12-02" } }))
+      .resolves.toEqual({ files: 12, created: 0, existing: 0, missing: ["2026-12-02"], dryRun: true });
+    expect(new Set(fetchImpl.mock.calls.map(([url]) => new URL(String(url)).hostname.split(".")[0]))).toEqual(new Set(["api", "first"]));
+  });
+
+  it.each([["--execute", "--dry-run"], ["--backfill-to=2026-12-01"], ["--backfill-from=2026-02-30"], ["--backfill-from=2026-12-02", "--backfill-to=2026-12-01"], ["--backfill-from=2026-12-01", "--out-dir=out"]])(
+    "rejects invalid usage %s %s", async (...argv) => { await expect(runDatasetEditionPublisherCli(argv.filter(Boolean))).rejects.toThrow(); });
 });
 
 describe("public snapshot archive CLI", () => {

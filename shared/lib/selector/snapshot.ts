@@ -29,7 +29,8 @@ export {
 } from "./snapshot-schemas";
 
 export const SELECTOR_SNAPSHOT_SID_PATTERN = /^[0-9a-f]{32}$/;
-export const SELECTOR_SNAPSHOT_MAX_PAYLOAD_BYTES = 100 * 1024;
+// Creation reads only the wizard input (a few hundred bytes), never the output.
+export const SELECTOR_SNAPSHOT_MAX_PAYLOAD_BYTES = 8 * 1024;
 export const SELECTOR_SNAPSHOT_TTL_SECONDS = 60 * 60 * 24 * 365 * 5;
 // Unauthenticated POSTs get a bounded unread TTL; the first successful read
 // extends the snapshot to the full retention TTL. Caps the storage blast

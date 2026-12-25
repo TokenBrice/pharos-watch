@@ -250,12 +250,12 @@ describe("adaptKavaCdpState", () => {
 
     expect(result.metadata).toMatchObject({
       freshnessMode: "not-applicable",
-      totalReserveUsd: expect.closeTo(expectedTotalCollateralUsd, 6),
+      ratioUnavailableReason: "not-comparable",
       totalLiabilitiesUsd: expect.closeTo(4_942_260.09302322, 6),
       supplyTokens: expect.closeTo(10_001_377.482335, 6),
       supplyUsd: expect.closeTo(6_600_909.1383411, 6),
-      collateralizationRatio: expect.closeTo(12.897025433353196, 6),
       details: expect.objectContaining({
+        oracleValuedCollateralUsd: expect.closeTo(expectedTotalCollateralUsd, 6),
         proofKind: "kava-cdp-module-totals",
         chainId: "kava_2222-10",
         blockHeight: 22494995,
@@ -264,10 +264,18 @@ describe("adaptKavaCdpState", () => {
         principalUsdxTokens: expect.closeTo(expectedPrincipalTokens, 6),
       }),
     });
-    // Every non-zero collateral type is priced today, so no warnings fire; the
-    // zero-balance legacy types (HARD/SWP) are simply absent from the mix.
-    expect(result.warnings ?? []).toEqual([]);
+    // Kava prices HBTC as bitcoin, so the book's total and ratio stay unpublished.
+    expect(result.metadata).not.toHaveProperty("totalReserveUsd");
+    expect(result.metadata).not.toHaveProperty("collateralizationRatio");
+    expect(result.warnings?.map(({ code }) => code)).toEqual(["collateral-proxy-priced"]);
     expect(result.metadata?.unknownExposurePct).toBe(0);
+  });
+
+  it.each([[true, []], [false, ["reserve-undercollateralized"]]])("claims undercollateralization only on comparable value (proxy-priced=%s)", (proxy, codes) => {
+    const state = makeState();
+    state.principal.total_principal[0]!.amount.amount = "300000000000000";
+    if (!proxy) state.collateral.total_collateral.find((row) => row.amount.denom === "hbtc")!.amount.amount = "0";
+    expect(adaptKavaCdpState(state).warnings?.map(({ code }) => code).filter((code) => code !== "collateral-proxy-priced")).toEqual(codes);
   });
 
   it("counts a priced but unreviewed denom as unknown exposure", () => {
@@ -314,8 +322,8 @@ describe("adaptKavaCdpState", () => {
     state.params.params.collateral_params = state.params.params.collateral_params.filter((row) => row.type !== "swp-a");
     const result = adaptKavaCdpState(state);
     expect(result.slices).toHaveLength(7);
-    expect(result.metadata?.totalReserveUsd).toBeCloseTo(expectedTotalCollateralUsd, 6);
-    expect(result.warnings ?? []).toEqual([]);
+    expect(result.metadata?.details?.oracleValuedCollateralUsd).toBeCloseTo(expectedTotalCollateralUsd, 6);
+    expect(result.warnings?.map(({ code }) => code)).toEqual(["collateral-proxy-priced"]);
   });
 
   it("fails closed when the USDX liability price market is missing", () => {
@@ -388,9 +396,7 @@ describe("fetchKavaCdpReserves", () => {
         [`${ARCHIVE_LCD_ORIGIN}/cosmos/base/tendermint/v1beta1/blocks/latest`]: archiveBlock,
       },
     });
-    const { result } = await runAdapterWithFakeTimers(() =>
-      runKava(network),
-    );
+    const { result } = await runAdapterWithFakeTimers(() => runKava(network));
     expect(result.slices).toHaveLength(7);
     expect(result.metadata?.details).toMatchObject({ blockHeight: 23626256 });
     const archiveUrls = network.requests
@@ -415,28 +421,21 @@ describe("fetchKavaCdpReserves", () => {
         [`${ARCHIVE_LCD_ORIGIN}/cosmos/base/tendermint/v1beta1/blocks/latest`]: archiveBlock,
       },
     });
-    const { result } = await runAdapterWithFakeTimers(() =>
-      runKava(network),
-    );
+    const { result } = await runAdapterWithFakeTimers(() => runKava(network));
     expect(result.metadata?.details).toMatchObject({ blockHeight: 23626300 });
-    expect(result.metadata?.totalReserveUsd).toBeCloseTo(expectedTotalCollateralUsd + 100_000, 4);
+    expect(result.metadata?.details?.oracleValuedCollateralUsd).toBeCloseTo(expectedTotalCollateralUsd + 100_000, 4);
     const urls = network.requests.map((request) => request.url);
     const firstArchiveIndex = urls.findIndex((url) => url.startsWith(`${ARCHIVE_LCD_ORIGIN}/`));
     expect(firstArchiveIndex).toBeGreaterThan(0);
     expect(urls.slice(firstArchiveIndex)).toEqual(Object.keys(ARCHIVE_KAVA_LCD_FIXTURES));
   });
 
-  it("fails closed when every configured origin returns HTTP 502", async () => {
-    await expect(
-      runAdapterWithFakeTimers(() =>
-        runKava({
-            json: {
-              [TOTAL_COLLATERAL_URL]: { status: 502, body: "Bad Gateway" },
-              [ARCHIVE_TOTAL_COLLATERAL_URL]: { status: 502, body: "Bad Gateway" },
-            },
-          }, { validate: false }),
-      ),
-    ).rejects.toThrow(/502/);
+  it.each([
+    ["returns HTTP 502", { status: 502, body: "Bad Gateway" }, /502/],
+    ["drops a required field", { total_collateral: undefined }, /schema validation/],
+  ])("fails closed when every configured origin %s", async (_case, response, message) => {
+    const network = kavaNetwork({ [TOTAL_COLLATERAL_URL]: response, [ARCHIVE_TOTAL_COLLATERAL_URL]: response });
+    await expect(runAdapterWithFakeTimers(() => runKava(network, { validate: false }))).rejects.toThrow(message);
   });
 
   it("propagates cancellation without probing the archive fallback", async () => {
@@ -460,12 +459,6 @@ describe("fetchKavaCdpReserves", () => {
     expectAdapterWarning(result, "collateral-coverage-incomplete", "fatal");
   });
 
-  it("fails closed when an upstream response drops a required field on every origin", async () => {
-    await expect(runKava(kavaNetwork({
-        [TOTAL_COLLATERAL_URL]: { total_collateral: undefined },
-        [ARCHIVE_TOTAL_COLLATERAL_URL]: { total_collateral: undefined },
-      }), { validate: false })).rejects.toThrow(/schema validation/);
-  });
 });
 
 const MIRROR_BASE = "https://mainnet-public.mirrornode.hedera.com/api/v1";
@@ -486,7 +479,6 @@ const PROTOCOL_PRICE = 6_314_601n; // HBAR/USD oracle word, 8 decimals
 const TCR = 257_565_087n; // 2.5757 in 8-decimal ratio units
 const HBAR_PRICE_USD = 0.0781731404466302;
 const CHF_USD_RATE = 1.239;
-
 
 function hederaNetwork(options: {
   fxDate?: string;
@@ -530,7 +522,6 @@ function hederaNetwork(options: {
 }
 
 const NOW_SEC = 1_788_980_926;
-
 
 function buildState(overrides: Partial<HliquityHederaState> = {}): HliquityHederaState {
   return {
@@ -702,7 +693,6 @@ describe("fetchHliquityHederaReserves", () => {
     ]));
   });
 });
-
 
 it.each([-601, 601])("rejects a latest mirror block offset by %i seconds before reading contracts", async (offset) => {
   const network = hederaNetwork();
