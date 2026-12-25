@@ -11,7 +11,8 @@
         "label": "Morpho-authored MetaMorpho source: variable assets per share",
         "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xdd0f28e19c1780eb6396170735d45153d261490d"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

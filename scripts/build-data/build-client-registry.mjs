@@ -35,6 +35,7 @@ import { getHeroPegLabel } from "../../shared/lib/classification.ts";
 import { getReserves } from "../../shared/lib/reserve-templates.ts";
 import { decodeClientList } from "../../shared/lib/stablecoins/client-list.ts";
 import {
+  WORKER_RUNTIME_CURATED_RESERVE_REVIEW_FIELDS,
   WORKER_RUNTIME_LINK_LABELS,
   WORKER_RUNTIME_ROUTE_ASSET_IDS,
   WORKER_RUNTIME_ROUTE_FIELDS,
@@ -68,6 +69,7 @@ const MINT_AUTHORITY_SUMMARY_FIELD = "mintAuthoritySummary";
 const MINT_AUTHORITY_STATUS_FIELD = "mintAuthorityStatus";
 const EMPTY_SOURCE_BY_ID = new Map();
 const MICA_COMPLIANCE_FIELDS = [
+  "reviewedAt",
   "status",
   "tokenType",
   "authorizationType",
@@ -918,11 +920,20 @@ export function projectWorkerRuntimeCoin(coin, index) {
   if (coin.links) projected.links = coin.links
     .filter(({ label }, index) => index === 0 || WORKER_RUNTIME_LINK_LABELS.has(label))
     .map(({ label, url }) => ({ label, url }));
-  // Only configured, non-suspended feeds need complete adapter inputs; a
-  // suspended feed keeps its review so the curated fallback stays complete.
+  // Configured, non-suspended feeds need complete adapter inputs; suspended
+  // feeds keep their full review so curated fallbacks stay complete. Readable
+  // curated-only coins project the compact reserveReview slice needed for
+  // curated reserve fallbacks and composition freshness checks.
   if (isPlainObject(coin.liveReservesConfig)) {
     if (!coin.liveReservesConfig.suspended) projected.liveReservesConfig = coin.liveReservesConfig;
     if (coin.reserveReview) projected.reserveReview = coin.reserveReview;
+  } else if (
+    coin.status !== "pre-launch"
+    && Array.isArray(coin.reserves)
+    && coin.reserves.length > 0
+    && isPlainObject(coin.reserveReview)
+  ) {
+    projected.reserveReview = projectRawCoin(coin.reserveReview, WORKER_RUNTIME_CURATED_RESERVE_REVIEW_FIELDS);
   }
   if (
     (coin.status == null || coin.status === "active")

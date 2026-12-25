@@ -11,7 +11,8 @@
         "label": "Strata FAQs: appreciating ERC-4626 exchange rate and redemption",
         "url": "https://docs.strata.markets/resources/faqs"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

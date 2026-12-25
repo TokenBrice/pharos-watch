@@ -298,6 +298,17 @@ describe("buildPageMetadata", () => {
     expect(metadata.twitter).toMatchObject({ site: "@PharosWatch", creator: "@TokenBrice" });
   });
 
+  it("advertises Markdown alternates for exact/subhub twins while excluding live dashboards and noindex app routes", () => {
+    for (const path of ["/about/", "/api/", "/api/reference/", "/api/terms/", "/freezewatch/usdt/", "/depeg/archive/", "/depeg/usdc-2023-03-11/"]) {
+      const meta = buildPageMetadata({ title: "T", description: "D", canonical: path });
+      expect(meta.alternates?.types?.["text/markdown"], path).toEqual([{ title: "T (Markdown)", url: `${path}index.md` }]);
+    }
+    for (const path of ["/", "/api/key-pickup/", "/pharoswatchbot/app/", "/freezewatch/", "/depeg/"]) {
+      const meta = buildPageMetadata({ title: "T", description: "D", canonical: path });
+      expect(meta.alternates?.types, path).toBeUndefined();
+    }
+  });
+
   it("rejects a missing public destination instead of sharing the homepage", () => {
     expect(() => buildPageMetadata({
       title: "New profile", description: "A public profile.", canonical: "/stablecoin/unmapped-profile/",

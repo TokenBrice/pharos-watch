@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import aiSummaries from "../../data/ai-summaries.json";
 import { DIGEST_ENTRIES, isDigestIndexable, isStaticDigestEdition } from "../../src/lib/digest-registry";
 import { CHANGELOG_MONTH_ARCHIVES, isIndexableChangelogMonth, RECENT_CHANGELOGS } from "../../src/lib/changelog-history";
@@ -133,66 +132,36 @@ import type {
 import type {
   StablecoinMeta,
 } from "@shared/types/stablecoin-meta-schemas";
+import {
+  absolutizeMarkdownLinks,
+  coinLink,
+  escapeMarkdownLinkLabel,
+  familyFrontMatter,
+  finishMarkdown,
+  frontMatterBlock,
+  mdLink,
+  NOINDEX_FOLLOW,
+  renderMarkdownLink,
+  renderTable,
+  REPO_ROOT,
+  robotsFrontMatter,
+  STATIC_CONTEXT_NOTE,
+  type MarkdownRoute,
+  type MarkdownSourceLink,
+} from "./markdown-format-helpers";
+import {
+  iterateDepegRoutes,
+  iterateFreezeWatchRoutes,
+  iterateStaticPageRoutes,
+} from "./markdown-static-renderers";
 
-const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-
-export interface MarkdownRoute {
-  /** Route path beginning and ending with slash, e.g. `/stablecoin/usdt-tether/`. */
-  path: string;
-  /** Fully rendered markdown body including YAML front matter. */
-  body: string;
-}
+export { absolutizeMarkdownLinks, frontMatterBlock, type MarkdownRoute };
 
 const summaries = aiSummaries as StablecoinAiSummariesById;
-
-/**
- * Front-matter `robots` value for a twin whose HTML route is `noindex, follow`;
- * `functions/_middleware.ts` echoes it as `X-Robots-Tag` on negotiated Markdown.
- */
-const NOINDEX_FOLLOW = "noindex, follow";
-
-function robotsFrontMatter(indexable: boolean): string {
-  return indexable ? "" : NOINDEX_FOLLOW;
-}
-
-export function frontMatterBlock(attrs: Record<string, string>): string {
-  return (
-    "---\n" +
-    Object.entries(attrs)
-      .filter(([, value]) => value.length > 0)
-      .map(([key, value]) => `${key}: ${JSON.stringify(value)}`)
-      .join("\n") +
-    "\n---\n\n"
-  );
-}
 
 function cleanMarkdownText(value: string | undefined): string | null {
   const text = value?.trim();
   return text ? text : null;
-}
-
-type MarkdownSourceLink = { label: string; url: string };
-
-/** Keep a quoted source label on one line and inside its link text. */
-function escapeMarkdownLinkLabel(value: string): string {
-  return value
-    .replaceAll("\\", "\\\\")
-    .replaceAll("[", "\\[")
-    .replaceAll("]", "\\]")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-/**
- * Angle-delimited destinations keep parentheses and fragments intact; the two
- * characters that would close or confuse that delimiter are percent-encoded.
- */
-function safeMarkdownDestination(url: string): string {
-  return url.replaceAll("<", "%3C").replaceAll(">", "%3E");
-}
-
-function renderMarkdownLink(link: MarkdownSourceLink): string {
-  return `- [${escapeMarkdownLinkLabel(link.label)}](<${safeMarkdownDestination(link.url)}>)`;
 }
 
 function dedupeSourceLinks(links: readonly MarkdownSourceLink[]): MarkdownSourceLink[] {
@@ -378,7 +347,9 @@ export function renderStablecoinDetail(
     parts.push(
       [
         "## Quick answers",
-        ...buildStablecoinFaqItems(coin, release).map((item) => `### ${item.question}\n\n${item.answer}`),
+        ...buildStablecoinFaqItems(coin, release).map(
+          (item) => `### ${item.question}\n\n${absolutizeMarkdownLinks(item.answer)}`,
+        ),
       ].join("\n\n"),
     );
   }
@@ -437,11 +408,14 @@ export function renderChangelogIndex(entries: readonly ChangelogEntry[] = RECENT
     .join("\n\n");
 
   const archive = CHANGELOG_MONTH_ARCHIVES.find((candidate) => candidate.path === path);
+  const archiveMonth = archive?.month ?? /^\/changelog\/(?:archive\/)?(\d{4}-\d{2})\/$/.exec(path)?.[1];
+  const urn = formatPharosUrn("page", archiveMonth ? `changelog-${archiveMonth}` : "changelog");
   return (
     frontMatterBlock({
       title: "Changelog: What's New on Pharos",
       canonical: `https://pharos.watch${path}`,
       description: "Weekly release notes for Pharos.",
+      urn,
       robots: robotsFrontMatter(!archive || isIndexableChangelogMonth(archive.month)),
     }) +
     `# Changelog\n\n${sections}\n` +
@@ -458,6 +432,7 @@ export function renderDigestDetail(digest: DigestContentEntry): string {
       canonical: `https://pharos.watch/digest/${digest.date}/`,
       datePublished: iso,
       description: digest.text.slice(0, 160),
+      urn: formatPharosUrn("digest", digest.date),
       robots: robotsFrontMatter(isDigestIndexable(digest)),
     }) +
     `# ${digest.title}\n\n## Executive Summary\n\n${digest.text}\n\n## Extended\n\n${digest.extended}\n`
@@ -478,8 +453,9 @@ export function renderDocMarkdown(doc: PublicDoc): string {
       title: doc.title,
       canonical: `https://pharos.watch/docs/${doc.slug}/`,
       description: doc.summary,
+      urn: formatPharosUrn("methodology", doc.slug),
     }) +
-    preparePublicDocMarkdown(source, { absoluteLinks: true })
+    absolutizeMarkdownLinks(preparePublicDocMarkdown(source, { absoluteLinks: true }))
   );
 }
 
@@ -496,6 +472,7 @@ export function renderDocsIndexMarkdown(): string {
       title: "Documentation",
       canonical: "https://pharos.watch/docs/",
       description: "Architectural, methodology, and design documentation for Pharos.",
+      urn: formatPharosUrn("page", "docs"),
     }) +
     `# Documentation\n\n${sections}\n`
   );
@@ -516,45 +493,8 @@ export function* iterateDocRoutes(): Generator<MarkdownRoute> {
 // live supply, prices and Chain Health stay on the HTML route and the API.
 // ---------------------------------------------------------------------------
 
-const SITE = "https://pharos.watch";
-
-function absoluteUrl(path: string): string {
-  return path.startsWith("http") ? path : `${SITE}${path}`;
-}
-
-function mdLink(label: string, path: string): string {
-  return `[${escapeMarkdownLinkLabel(label)}](<${safeMarkdownDestination(absoluteUrl(path))}>)`;
-}
-
-function tableCell(value: string): string {
-  return value.replaceAll("|", "\\|").replace(/\s+/g, " ").trim();
-}
-
-function renderTable(headers: readonly string[], rows: readonly (readonly string[])[]): string {
-  return [
-    `| ${headers.map(tableCell).join(" | ")} |`,
-    `| ${headers.map(() => "---").join(" | ")} |`,
-    ...rows.map((row) => `| ${row.map(tableCell).join(" | ")} |`),
-  ].join("\n");
-}
-
-function familyFrontMatter(attrs: { title: string; path: string; description: string } & Record<string, string>): string {
-  const { title, path, description, ...rest } = attrs;
-  return frontMatterBlock({
-    title,
-    canonical: absoluteUrl(path),
-    description,
-    license: PHAROS_EDITORIAL_LICENSE_URL,
-    ...rest,
-  }).trimEnd();
-}
-
-function finishMarkdown(parts: readonly (string | null | undefined | false)[]): string {
-  return `${parts.filter(Boolean).join("\n\n")}\n`;
-}
-
-function coinLink(coin: Pick<StablecoinMeta, "id" | "name" | "symbol">): string {
-  return mdLink(`${coin.name} (${coin.symbol})`, buildStablecoinUrl(coin.id));
+function routeUrnSlug(path: string): string {
+  return path.replace(/^\/+|\/+$/g, "").replaceAll("/", "-").toLowerCase();
 }
 
 function coinPegLabel(coin: Pick<StablecoinMeta, "flags" | "pegReferenceId">): string {
@@ -568,9 +508,6 @@ function coinLine(coin: Pick<StablecoinMeta, "id" | "name" | "symbol" | "flags" 
   return `- ${coinLink(coin)}: ${coinPegLabel(coin)} · ${BACKING_LABELS_SHORT[coin.flags.backing]} · ${GOVERNANCE_LABELS_SHORT[coin.flags.governance]}`;
 }
 
-const STATIC_CONTEXT_NOTE =
-  "This Markdown twin carries the build-time registry and editorial content of the page. Live supply, prices, peg deviation and liquidity are not included; open the HTML page or the [API](https://pharos.watch/api/) for current data.";
-
 // /compare/ -----------------------------------------------------------------
 
 type StaticComparisonPage = (typeof STATIC_COMPARISON_PAGES)[number];
@@ -581,6 +518,7 @@ export function renderCompareHubMarkdown(): string {
       title: "Compare Stablecoins: Side-by-Side Analysis",
       path: "/compare/",
       description: `Compare ${HEADLINE_STABLECOIN_COUNT} stablecoins side by side across peg stability, liquidity depth, Safety Scores, supply history, mint/burn flows, and structural risk using Pharos live data.`,
+      urn: formatPharosUrn("page", "compare"),
     }),
     "# Compare Stablecoins",
     `The live compare tool puts two to five of the ${HEADLINE_STABLECOIN_COUNT} active stablecoins in one view. The ${STATIC_COMPARISON_PAGES.length} static briefs below explain structural differences for selected pairs; open the live tool for current market data.`,
@@ -607,6 +545,7 @@ export function renderComparisonMarkdown(page: StaticComparisonPage, nowSec?: nu
       title: page.title,
       path: page.href,
       description: page.description,
+      urn: formatPharosUrn("page", `compare-${page.slug}`),
       ...(editorial ? { dateModified: editorial.updatedAt } : {}),
     }),
     `# ${left.name} (${left.symbol}) vs ${right.name} (${right.symbol})`,
@@ -636,7 +575,7 @@ export function renderComparisonMarkdown(page: StaticComparisonPage, nowSec?: nu
     ].join("\n\n"),
     [
       "## FAQ",
-      ...buildComparisonFaqItems(page).map((item) => `### ${item.question}\n\n${item.answer}`),
+      ...buildComparisonFaqItems(page).map((item) => `### ${item.question}\n\n${absolutizeMarkdownLinks(item.answer)}`),
     ].join("\n\n"),
     [
       "## Research links",
@@ -684,6 +623,7 @@ export function renderStablecoinsDirectoryMarkdown(): string {
       title: "Stablecoins by Peg, Backing, Governance & Infrastructure",
       path: "/stablecoins/",
       description: `Browse ${HEADLINE_STABLECOIN_COUNT} active stablecoins sorted by peg currency, collateral backing, governance model, and shared infrastructure.`,
+      urn: formatPharosUrn("page", "stablecoins"),
     }),
     "# Stablecoins",
     `Every stablecoin profile Pharos tracks, and the ${HEADLINE_STABLECOIN_COUNT} active stablecoins grouped by peg currency, backing type, governance model and shared infrastructure. For how each design keeps its peg, see the ${mdLink("mechanism explainers", "/learn/mechanisms/")}.`,
@@ -705,6 +645,7 @@ function renderTaxonomyHubMarkdown(route: StablecoinTaxonomyHubRouteConfig): str
       title: route.title,
       path: route.path,
       description: route.description(getStablecoinTaxonomyHubTotal(route)),
+      urn: formatPharosUrn("page", routeUrnSlug(route.path)),
     }),
     `# ${route.title}`,
     ...route.leadParagraphs,
@@ -715,7 +656,12 @@ function renderTaxonomyHubMarkdown(route: StablecoinTaxonomyHubRouteConfig): str
 
 function renderTaxonomyCohortMarkdown(page: StablecoinTaxonomyHubRouteConfig["pages"][number]): string {
   return finishMarkdown([
-    familyFrontMatter({ title: page.title, path: page.href, description: page.description }),
+    familyFrontMatter({
+      title: page.title,
+      path: page.href,
+      description: page.description,
+      urn: formatPharosUrn("page", routeUrnSlug(page.href)),
+    }),
     `# ${page.title}`,
     page.intro,
     `## Tracked stablecoins (${page.coins.length})\n\n${page.coins.map(coinLine).join("\n")}`,
@@ -737,7 +683,12 @@ function renderPegHubMarkdown(page: (typeof PEG_HUB_PAGES)[number]): string {
     cohortIds.has(comparison.left.id) && cohortIds.has(comparison.right.id));
   const related = [...(PEG_REGIME_HUBS[page.value] ?? []), ...getRelatedPegHubs(page)];
   return finishMarkdown([
-    familyFrontMatter({ title: page.title, path: page.href, description: page.description }),
+    familyFrontMatter({
+      title: page.title,
+      path: page.href,
+      description: page.description,
+      urn: formatPharosUrn("page", routeUrnSlug(page.href)),
+    }),
     `# ${page.title}`,
     page.intro,
     page.riskSummary,
@@ -797,6 +748,7 @@ function renderFreezeFreeStablecoinsMarkdown(nowSec = Math.floor(Date.now() / 1_
       title: "Freeze-Free Stablecoins",
       path: "/stablecoins/freeze-free/",
       description: `${coins.length} active stablecoins with no direct holder-freeze control and no reserve-majority (>50%) upstream freeze exposure established in Pharos's review. Not a censorship-resistance guarantee.`,
+      urn: formatPharosUrn("page", "stablecoins-freeze-free"),
     }),
     "# Freeze-Free Stablecoins",
     `Pharos lists ${coins.length} active stablecoins whose freeze-control review established no direct holder-freeze control and no reserve-majority (strictly more than 50% of measured backing) upstream freeze exposure. That is not a finding of zero exposure: collateral below the majority threshold can still sit with freezable issuers or custodians, and incomplete reserve visibility can leave the question open. Unknown or unreviewed assets, pre-launch and retired assets, and tokenized funds are excluded.`,
@@ -918,6 +870,7 @@ export function renderComplianceMarkdown(): MarkdownRoute[] {
       title: "Stablecoin Compliance Tracker: MiCA & GENIUS Act",
       path: "/compliance/",
       description: `${summary.micaAuthorized} of ${hubMicaInScope} in-scope active stablecoins (${summary.micaAssessed} assessed) hold MiCA authorization. GENIUS Act: ${signals.approved} approved, ${signals.intent} issuer or filing signals across ${summary.geniusTracked} tracked coins${effective ? "" : ` (effective ${GENIUS_REGIME_STATE.effectiveDate})`}.`,
+      urn: formatPharosUrn("page", "compliance"),
     }),
     "# Compliance Tracker",
     "Where each assessed stablecoin stands under EU MiCA and the U.S. GENIUS Act, sourced from public registers, regulator notices, and issuer disclosures.",
@@ -989,6 +942,7 @@ export function renderChainsDirectoryMarkdown(): string {
       title: "Stablecoin Distribution by Chain",
       path: "/chains/",
       description: "Ranking blockchain networks by stablecoin supply, health score, and composition. Explore per-chain stablecoin analytics on Pharos.",
+      urn: formatPharosUrn("page", "chains"),
     }),
     "# Chains",
     `Pharos profiles ${entries.length} blockchain networks. Deployment counts are checked-in registry contracts for active stablecoins, not supply. The live leaderboard ranks chains by supply and Chain Health Score (${mdLink(`methodology ${CHAIN_HEALTH_METHODOLOGY_VERSION}`, CHAIN_HEALTH_METHODOLOGY_CHANGELOG_PATH)}).`,
@@ -1035,6 +989,7 @@ export function renderChainMarkdown(chainId: string): string {
       description: stablecoins.length > 0
         ? `${meta.name} stablecoin profile: ${stablecoins.length} tracked stablecoins with ${contractCount} mapped contracts in the Pharos registry.`
         : `${meta.name} stablecoin profile: no active tracked stablecoin contract is mapped in the Pharos registry yet.`,
+      urn: formatPharosUrn("page", `chain-${chainId}`),
       robots: robotsFrontMatter(isChainProfileIndexable(chainId)),
     }),
     `# ${meta.name} Stablecoins`,
@@ -1071,6 +1026,7 @@ export function renderCaseStudiesHubMarkdown(): string {
       title: `Stablecoin Depeg History: ${CASE_STUDY_LIST.length} Case Studies`,
       path: "/learn/case-studies/",
       description: `${CASE_STUDY_LIST.length} stablecoin depeg and failure case studies, from Terra to USDC at SVB: what broke, why the design allowed it, and how each played out (${counts.died} died, ${counts.wounded} wounded, ${counts.survived} survived).`,
+      urn: formatPharosUrn("page", "case-studies"),
     }),
     "# Stablecoin Depeg Case Studies",
     `${CASE_STUDY_LIST.length} long-form retrospectives on stablecoin depegs, failures and recoveries: ${counts.died} died, ${counts.wounded} wounded, ${counts.survived} survived.`,
@@ -1091,6 +1047,7 @@ export function renderCaseStudyMarkdown(study: (typeof CASE_STUDY_LIST)[number])
       title: study.metaTitle ?? study.title,
       path,
       description: study.metaDescription,
+      urn: formatPharosUrn("page", `case-study-${study.slug}`),
       datePublished: study.datePublished,
     }),
     `# ${study.title}`,
@@ -1113,6 +1070,7 @@ export function renderMechanismsHubMarkdown(): string {
       title: "Stablecoin Mechanism Explainers",
       path: "/learn/mechanisms/",
       description: "Learn how every stablecoin mechanism holds its peg: fiat-backed, tokenized Treasuries, CDP, delta-neutral, algorithmic, tokenized credit funds, and commodity claims.",
+      urn: formatPharosUrn("page", "mechanisms"),
     }),
     "# How a stablecoin holds its peg",
     "The mechanism a coin uses determines how it survives stress. These explainers map every tracked design: what produces the peg, where it tends to fail, and which Pharos signals fire first when it does.",
@@ -1139,6 +1097,7 @@ export function renderMechanismMarkdown(archetype: MechanismArchetype): string {
       title: MECHANISM_EXPLAINER_TITLES[archetype],
       path: getMechanismExplainerPath(archetype),
       description: cleanProse(content.subtitle),
+      urn: formatPharosUrn("page", `mechanism-${archetype}`),
     }),
     `# ${content.headline}`,
     cleanProse(content.subtitle),
@@ -1212,6 +1171,7 @@ export function renderFailureScenarioDossierMarkdown(entry: ReturnType<typeof se
       title: failureScenarioDossierTitle(coin.symbol),
       path: failureScenarioDossierPath(coin.id),
       description: failureScenarioDossierDescription(coin.symbol),
+      urn: formatPharosUrn("page", `scenario-${coin.id}`, approved),
       datePublished: approved,
       dateModified: approved > pinned ? approved : pinned,
     }),
@@ -1246,6 +1206,7 @@ export function renderWithdrawnFailureScenarioMarkdown(coin: Pick<StablecoinMeta
       title: `${coin.symbol} Failure Scenario Withdrawn or Under Review`,
       path: failureScenarioDossierPath(coin.id),
       description: `The ${coin.symbol} failure scenario is withdrawn or awaiting maintainer re-approval.`,
+      urn: formatPharosUrn("page", `scenario-${coin.id}`),
       robots: NOINDEX_FOLLOW,
     }),
     `# ${coin.symbol} failure scenario: withdrawn or under review`,
@@ -1265,6 +1226,7 @@ export function renderScenariosHubMarkdown(now?: Date): string {
       title: "Stablecoin Failure Scenarios: How They Could Break",
       path: "/learn/scenarios/",
       description: "Curated hypothetical failure paths for selected stablecoins: each step, missing safeguards, who could stop it, and falsifiers. Not a Safety Score input.",
+      urn: formatPharosUrn("page", "scenarios"),
       ...(latest ? { dateModified: latest.slice(0, 10) } : {}),
     }),
     "# How stablecoins could break",
@@ -1301,14 +1263,14 @@ export function* iterateLearnRoutes(): Generator<MarkdownRoute> {
 const BLOG_DESCRIPTION =
   "Product updates and the story of Pharos: what shipped, what's next, and why we build stablecoin risk tooling in the open.";
 
-/** Root-relative links and images resolve against the canonical origin. */
-function absolutizeMarkdownLinks(markdown: string): string {
-  return markdown.replace(/\]\(\/(?!\/)/g, `](${SITE}/`);
-}
-
 export function renderBlogIndexMarkdown(): string {
   return finishMarkdown([
-    familyFrontMatter({ title: "Stablecoin Research & Product Updates", path: "/blog/", description: BLOG_DESCRIPTION }),
+    familyFrontMatter({
+      title: "Stablecoin Research & Product Updates",
+      path: "/blog/",
+      description: BLOG_DESCRIPTION,
+      urn: formatPharosUrn("page", "blog"),
+    }),
     "# Blog",
     BLOG_DESCRIPTION,
     BLOG_POSTS.map((post) => `- ${post.datePublished}: ${mdLink(post.title, `/blog/${post.slug}/`)}: ${post.description}`).join("\n"),
@@ -1323,6 +1285,7 @@ export function renderBlogPostMarkdown(post: (typeof BLOG_POSTS)[number]): strin
       title: post.title,
       path: `/blog/${post.slug}/`,
       description: post.description,
+      urn: formatPharosUrn("page", `blog-${post.slug}`),
       datePublished: post.datePublished,
     }),
     `# ${post.title}`,
@@ -1336,7 +1299,7 @@ export function* iterateBlogRoutes(): Generator<MarkdownRoute> {
   for (const post of BLOG_POSTS) yield { path: `/blog/${post.slug}/`, body: renderBlogPostMarkdown(post) };
 }
 
-/** Every exported-family route, in a stable order. */
+/** Every exported-family and exact static route, in a stable order. */
 export function* iterateExportedFamilyRoutes(): Generator<MarkdownRoute> {
   yield* iterateCompareRoutes();
   yield* iterateStablecoinsDirectoryRoutes();
@@ -1344,4 +1307,7 @@ export function* iterateExportedFamilyRoutes(): Generator<MarkdownRoute> {
   yield* iterateChainRoutes();
   yield* iterateLearnRoutes();
   yield* iterateBlogRoutes();
+  yield* iterateStaticPageRoutes();
+  yield* iterateFreezeWatchRoutes();
+  yield* iterateDepegRoutes();
 }

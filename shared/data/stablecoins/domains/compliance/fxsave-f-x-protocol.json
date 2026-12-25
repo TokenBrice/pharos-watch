@@ -11,7 +11,8 @@
         "label": "f(x) fxSAVE share redemption integration",
         "url": "https://fxprotocol.gitbook.io/fx-docs/developers/integrating-fxsave.md"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

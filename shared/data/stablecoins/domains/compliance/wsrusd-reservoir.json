@@ -11,7 +11,8 @@
         "label": "wsrUSD verified contract: yield-compounding rUSD share conversion",
         "url": "https://etherscan.io/address/0xd3fd63209fa2d55b07a0f6db36c2f43900be3094#code"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

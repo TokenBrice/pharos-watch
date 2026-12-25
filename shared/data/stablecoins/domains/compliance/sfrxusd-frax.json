@@ -15,7 +15,8 @@
         "label": "Frax documentation: frxUSD staking and redemption overview",
         "url": "https://docs.frax.com/frxusd/stake-and-unstake-overview"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

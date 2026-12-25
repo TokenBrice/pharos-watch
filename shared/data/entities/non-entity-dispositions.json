@@ -1,0 +1,776 @@
+{
+  "schemaVersion": 1,
+  "dispositions": [
+    {
+      "raw": "On-chain parent-token custody; not independent financial assurance",
+      "surfaces": [
+        "attestor"
+      ],
+      "disposition": "onchain-self-custody",
+      "rationale": "Describes on-chain parent-token custody rather than an attesting entity."
+    },
+    {
+      "raw": "Bima USBD native issuance (Liquity-v1-fork CDP) with LayerZero OFT source/destination overlay",
+      "surfaces": [
+        "bridge-protocol"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "layerzero",
+        "liquity"
+      ],
+      "rationale": "Raw bridge-protocol string references multiple distinct protocols/entities (layerzero, liquity)."
+    },
+    {
+      "raw": "Centrifuge V3 spoke messaging (LayerZero and Chainlink CCIP)",
+      "surfaces": [
+        "bridge-protocol"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "chainlink-ccip",
+        "layerzero"
+      ],
+      "rationale": "Raw bridge-protocol string references multiple distinct protocols/entities (chainlink-ccip, layerzero)."
+    },
+    {
+      "raw": "Curve LayerZero scrvUSD bridge and MinterProxy",
+      "surfaces": [
+        "bridge-protocol"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "curve-finance",
+        "layerzero"
+      ],
+      "rationale": "Raw bridge-protocol string references multiple distinct protocols/entities (curve-finance, layerzero)."
+    },
+    {
+      "raw": "Curve X-DAO LayerZero Bridge",
+      "surfaces": [
+        "bridge-protocol"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "curve-finance",
+        "layerzero"
+      ],
+      "rationale": "Raw bridge-protocol string references multiple distinct protocols/entities (curve-finance, layerzero)."
+    },
+    {
+      "raw": "LayerZero OFT (Quantoz lockbox and mint-burn adapters)",
+      "surfaces": [
+        "bridge-protocol"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "layerzero",
+        "quantoz-payments-bv"
+      ],
+      "rationale": "Raw bridge-protocol string references multiple distinct protocols/entities (layerzero, quantoz-payments-bv)."
+    },
+    {
+      "raw": "M0 Portal (Wormhole NTT lock/mint representation of Ethereum-native M)",
+      "surfaces": [
+        "bridge-protocol"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "m0-protocol",
+        "wormhole"
+      ],
+      "rationale": "Raw bridge-protocol string references multiple distinct protocols/entities (m0-protocol, wormhole)."
+    },
+    {
+      "raw": "M0 Portal (Wormhole NTT)",
+      "surfaces": [
+        "bridge-protocol"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "m0-protocol",
+        "wormhole"
+      ],
+      "rationale": "Raw bridge-protocol string references multiple distinct protocols/entities (m0-protocol, wormhole)."
+    },
+    {
+      "raw": "M0 Portal Lite (Hyperlane)",
+      "surfaces": [
+        "bridge-protocol"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "hyperlane",
+        "m0-protocol"
+      ],
+      "rationale": "Raw bridge-protocol string references multiple distinct protocols/entities (hyperlane, m0-protocol)."
+    },
+    {
+      "raw": "M0 Portal V2 (Hyperlane default adapter)",
+      "surfaces": [
+        "bridge-protocol"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "hyperlane",
+        "m0-protocol"
+      ],
+      "rationale": "Raw bridge-protocol string references multiple distinct protocols/entities (hyperlane, m0-protocol)."
+    },
+    {
+      "raw": "M0 Portal V2 (LayerZero default adapter)",
+      "surfaces": [
+        "bridge-protocol"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "layerzero",
+        "m0-protocol"
+      ],
+      "rationale": "Raw bridge-protocol string references multiple distinct protocols/entities (layerzero, m0-protocol)."
+    },
+    {
+      "raw": "M0 Portal V2 (Wormhole adapter)",
+      "surfaces": [
+        "bridge-protocol"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "m0-protocol",
+        "wormhole"
+      ],
+      "rationale": "Raw bridge-protocol string references multiple distinct protocols/entities (m0-protocol, wormhole)."
+    },
+    {
+      "raw": "M0 Portal V2 (Wormhole and Hyperlane adapters)",
+      "surfaces": [
+        "bridge-protocol"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "hyperlane",
+        "m0-protocol",
+        "wormhole"
+      ],
+      "rationale": "Raw bridge-protocol string references multiple distinct protocols/entities (hyperlane, m0-protocol, wormhole)."
+    },
+    {
+      "raw": "M0 Portal V2 / Hyperlane",
+      "surfaces": [
+        "bridge-protocol"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "hyperlane",
+        "m0-protocol"
+      ],
+      "rationale": "Raw bridge-protocol string references multiple distinct protocols/entities (hyperlane, m0-protocol)."
+    },
+    {
+      "raw": "M0 Portal v2 burn-mint $M through Hyperlane, wrapped into the local MUSD extension",
+      "surfaces": [
+        "bridge-protocol"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "hyperlane",
+        "m0-protocol"
+      ],
+      "rationale": "Raw bridge-protocol string references multiple distinct protocols/entities (hyperlane, m0-protocol)."
+    },
+    {
+      "raw": "M0 Portal V2 with Hyperlane adapter",
+      "surfaces": [
+        "bridge-protocol"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "hyperlane",
+        "m0-protocol"
+      ],
+      "rationale": "Raw bridge-protocol string references multiple distinct protocols/entities (hyperlane, m0-protocol)."
+    },
+    {
+      "raw": "M0 PYUSDx native issuance with LayerZero Portal transfer rail",
+      "surfaces": [
+        "bridge-protocol"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "layerzero",
+        "m0-protocol"
+      ],
+      "rationale": "Raw bridge-protocol string references multiple distinct protocols/entities (layerzero, m0-protocol)."
+    },
+    {
+      "raw": "m0-solana-portal-wormhole-ntt",
+      "surfaces": [
+        "bridge-protocol"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "m0-protocol",
+        "wormhole"
+      ],
+      "rationale": "Raw bridge-protocol string references multiple distinct protocols/entities (m0-protocol, wormhole)."
+    },
+    {
+      "raw": "Nerona USDnr (M0 SpokePortal / Hyperlane representation)",
+      "surfaces": [
+        "bridge-protocol"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "hyperlane",
+        "m0-protocol"
+      ],
+      "rationale": "Raw bridge-protocol string references multiple distinct protocols/entities (hyperlane, m0-protocol)."
+    },
+    {
+      "raw": "Securitize / Wormhole",
+      "surfaces": [
+        "bridge-protocol"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "securitize-llc",
+        "wormhole"
+      ],
+      "rationale": "Raw bridge-protocol string references multiple distinct protocols/entities (securitize-llc, wormhole)."
+    },
+    {
+      "raw": "Usual cross-chain USD0 (Chainlink CCIP / LayerZero)",
+      "surfaces": [
+        "bridge-protocol"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "chainlink-ccip",
+        "layerzero"
+      ],
+      "rationale": "Raw bridge-protocol string references multiple distinct protocols/entities (chainlink-ccip, layerzero)."
+    },
+    {
+      "raw": "Yuzu syzUSD bridgeable/OFT representation with CCIP surfaces",
+      "surfaces": [
+        "bridge-protocol"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "chainlink-ccip",
+        "layerzero"
+      ],
+      "rationale": "Raw bridge-protocol string references multiple distinct protocols/entities (chainlink-ccip, layerzero)."
+    },
+    {
+      "raw": "Yuzu syzUSD BridgeableTokenUpgradeable representation (Chainlink CCIP CCT with unwired LayerZero OFT surfaces)",
+      "surfaces": [
+        "bridge-protocol"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "chainlink-ccip",
+        "layerzero"
+      ],
+      "rationale": "Raw bridge-protocol string references multiple distinct protocols/entities (chainlink-ccip, layerzero)."
+    },
+    {
+      "raw": "Additional NYDFS-approved U.S. depository institutions and asset custodians (not publicly identified)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "undisclosed",
+      "rationale": "Ripple RLUSD attestations do not name secondary depository institutions beyond BNY."
+    },
+    {
+      "raw": "BitGo Bank & Trust (money market fund shares and a deposit at Western Alliance Bank)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "bitgo-bank-and-trust-na",
+        "western-alliance-bank"
+      ],
+      "rationale": "Raw string names two distinct regulated entities (BitGo Bank & Trust and Western Alliance Bank) without an explicit split."
+    },
+    {
+      "raw": "Carniceria Tropical SA (Steakhouse vault service operator and curator)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "non-custodian-curator",
+      "relatedEntityIds": [
+        "carniceria-tropical-sa"
+      ],
+      "rationale": "Steakhouse Financial operates as non-custodial Morpho vault curator rather than reserve custodian."
+    },
+    {
+      "raw": "Circle International Bermuda Limited; cirBTC BTC held at First National Digital Currency Bank, N.A. (Circle National Trust)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "circle-international-bermuda-ltd",
+        "circle-national-trust"
+      ],
+      "rationale": "Raw string names two ring-fenced Circle legal entities (Bermuda BMA entity and OCC national trust bank)."
+    },
+    {
+      "raw": "Circle-deployed xReserve smart contract",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "onchain-self-custody",
+      "relatedEntityIds": [
+        "circle-internet-financial-llc"
+      ],
+      "rationale": "On-chain smart-contract escrow deployed by Circle rather than a bank/trust custody account."
+    },
+    {
+      "raw": "Copper / Ceffu off-exchange settlement custody routes",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "copper-markets-ag",
+        "ceffu"
+      ],
+      "rationale": "Names two separate off-exchange settlement custodians (Copper and Ceffu) without per-custodian shares."
+    },
+    {
+      "raw": "Custodian(s) not publicly named in the June 2026 report",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "undisclosed",
+      "rationale": "Tether Gold XAUt attestation does not publicly identify vault custodians."
+    },
+    {
+      "raw": "Exact Spark Morpho vault and Morpho lending contracts",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "spark",
+        "morpho"
+      ],
+      "rationale": "Names both Spark vault and Morpho lending market contracts; non-custodial borrower-collateral surface."
+    },
+    {
+      "raw": "Fidelity and Western Asset Management",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "fidelity-investments",
+        "western-asset-management"
+      ],
+      "rationale": "Names two distinct asset managers (Fidelity and Western Asset Management) without an explicit split."
+    },
+    {
+      "raw": "JTC Luxembourg (independent fund administrator; monthly NAV valuation)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "non-custodian-curator",
+      "relatedEntityIds": [
+        "jtc-luxembourg"
+      ],
+      "rationale": "JTC Luxembourg is the independent fund administrator performing NAV valuation, not an asset custodian."
+    },
+    {
+      "raw": "M0 minter collateral SPVs",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "generic-category",
+      "relatedEntityIds": [
+        "m0-protocol"
+      ],
+      "rationale": "Category label for M0 minter bankruptcy-remote SPVs without a single named legal custodian."
+    },
+    {
+      "raw": "Mento governance-approved strategies and operational accounts",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "generic-category",
+      "relatedEntityIds": [
+        "mento-protocol"
+      ],
+      "rationale": "Generic description of governance-approved strategy accounts rather than a named legal custodian."
+    },
+    {
+      "raw": "Mento Reserve safes and protocol contracts",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "onchain-self-custody",
+      "relatedEntityIds": [
+        "mento-protocol"
+      ],
+      "rationale": "On-chain protocol reserve contracts and safes."
+    },
+    {
+      "raw": "OnRe Safe 0x5c13F4cc53B4CD95350e796C190D25C94DA47e4B (custody and treasury on Ethereum)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "onchain-self-custody",
+      "relatedEntityIds": [
+        "on-re-sac-ltd"
+      ],
+      "rationale": "On-chain Ethereum Safe multisig contract controlled by OnRe."
+    },
+    {
+      "raw": "OnRe Squads v4 multisig vault 45YnzauhsBM8CpUz96Djf8UG5vqq2Dua62wuW9H3jaJ5 (program-controlled collateral on Solana)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "onchain-self-custody",
+      "relatedEntityIds": [
+        "on-re-sac-ltd"
+      ],
+      "rationale": "On-chain Solana Squads v4 multisig program holding collateral directly."
+    },
+    {
+      "raw": "ORIGYN GLDT swap canister (Internet Computer)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "onchain-self-custody",
+      "rationale": "Smart-contract canister on Internet Computer rather than an off-chain institutional custodian."
+    },
+    {
+      "raw": "Paxos Trust Company, N.A. and qualified custodians or sub-custodians",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "paxos-trust-company-na"
+      ],
+      "rationale": "Combines Paxos Trust Company, N.A. with unnamed additional custodians/sub-custodians, preventing a single-custodian whole-book claim."
+    },
+    {
+      "raw": "Reserve custodians and counterparties (not publicly identified)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "undisclosed",
+      "rationale": "Tether USDT attestations do not disclose individual reserve custodians."
+    },
+    {
+      "raw": "Sentora Digital Holdings (BVI) Ltd, risk curator; issuer states it is not a custodian",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "non-custodian-curator",
+      "relatedEntityIds": [
+        "sentora-digital-holdings-bvi"
+      ],
+      "rationale": "Sentora is an ERC-4626 risk curator; issuer disclosures explicitly state it is not a custodian."
+    },
+    {
+      "raw": "Standard Chartered / Libeara",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "standard-chartered-bank-sg",
+        "libeara"
+      ],
+      "rationale": "Names two distinct legal entities (Standard Chartered Bank and Libeara) without separation."
+    },
+    {
+      "raw": "Steakhouse Confidential Prime USDC VaultV2 0xbeef00a59b577423653a1526c7009bde103f542b",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "onchain-self-custody",
+      "relatedEntityIds": [
+        "morpho"
+      ],
+      "rationale": "On-chain Morpho VaultV2 smart contract holding vault shares and lending positions."
+    },
+    {
+      "raw": "Undisclosed Futures Commission Merchant (FCM) clearing partner(s)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "undisclosed",
+      "rationale": "Tenbin does not publicly name its FCM clearing partners."
+    },
+    {
+      "raw": "Undisclosed pathUSD-specific depository institutions, securities custodians and digital-asset wallet providers",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "undisclosed",
+      "rationale": "Bridge disclosures do not publicly name the pathUSD reserve custodians."
+    },
+    {
+      "raw": "Undisclosed qualified gold custodians",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "undisclosed",
+      "rationale": "Pleasing Gold does not publicly identify its physical gold vault custodians."
+    },
+    {
+      "raw": "USDtb upstream reserve context (BUIDL/Securitize; Anchorage Digital Bank issuance)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "blackrock-buidl-fund-ltd",
+        "securitize-llc",
+        "anchorage-digital-bank-na"
+      ],
+      "rationale": "Names multiple upstream entities across BUIDL, Securitize, and Anchorage Digital Bank in one prose string."
+    },
+    {
+      "raw": "WBTC Bitcoin custodians backing borrower WBTC collateral; not direct custodian of the vault's USDT receivable",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "generic-category",
+      "rationale": "Generic reference to upstream WBTC custodians behind borrower collateral rather than a direct vault custodian."
+    },
+    {
+      "raw": "Circle International Bermuda Limited (token administrator, BMA-licensed); Hashnote International Short Duration Fund Ltd. (Cayman Islands mutual fund)",
+      "surfaces": [
+        "genius-issuer"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "circle-international-bermuda-ltd",
+        "hashnote-international-short-duration-fund-ltd"
+      ],
+      "rationale": "Names two distinct legal entities: the BMA-licensed token administrator and the Cayman mutual fund issuer."
+    },
+    {
+      "raw": "Metallicus / Metal DAO",
+      "surfaces": [
+        "genius-issuer"
+      ],
+      "disposition": "multi-party-unsplit",
+      "rationale": "Combines corporate operator Metallicus and on-chain governance Metal DAO in one unsplit string."
+    },
+    {
+      "raw": "Moneta Digital LLC / Norwegian Block Exchange AS",
+      "surfaces": [
+        "genius-issuer"
+      ],
+      "disposition": "multi-party-unsplit",
+      "rationale": "Names two distinct legal entities across USDM operational/issuance roles without a single legal-entity attribution."
+    },
+    {
+      "raw": "Tetra Trust Company (through CAD Digital Inc.)",
+      "surfaces": [
+        "genius-issuer"
+      ],
+      "disposition": "multi-party-unsplit",
+      "rationale": "Names two distinct Canadian legal entities (Tetra Trust Company and CAD Digital Inc.) in one raw string."
+    },
+    {
+      "raw": "WisdomTree Digital Management, Inc. (fund manager) / WisdomTree Digital Trust (fund issuer)",
+      "surfaces": [
+        "genius-issuer"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "wisdomtree-digital-management-inc",
+        "wisdomtree-digital-trust"
+      ],
+      "rationale": "Names two distinct WisdomTree legal entities (fund manager and statutory trust issuer)."
+    },
+    {
+      "raw": "Aave Governance-selected Chainlink or CAPO reserve sources",
+      "surfaces": [
+        "oracle-provider"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "aave",
+        "chainlink"
+      ],
+      "rationale": "Raw oracle-provider string references multiple distinct protocols/entities (aave, chainlink)."
+    },
+    {
+      "raw": "Chainlink ACRED NAV / Aave LlamaGuard",
+      "surfaces": [
+        "oracle-provider"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "aave",
+        "chainlink"
+      ],
+      "rationale": "Raw oracle-provider string references multiple distinct protocols/entities (aave, chainlink)."
+    },
+    {
+      "raw": "Chainlink ETH/USD with RedStone fallback (ChainlinkBasePriceFeed)",
+      "surfaces": [
+        "oracle-provider"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "chainlink",
+        "redstone"
+      ],
+      "rationale": "Raw oracle-provider string references multiple distinct protocols/entities (chainlink, redstone)."
+    },
+    {
+      "raw": "Chainlink JAAA NAV / Aave LlamaGuard",
+      "surfaces": [
+        "oracle-provider"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "aave",
+        "chainlink"
+      ],
+      "rationale": "Raw oracle-provider string references multiple distinct protocols/entities (aave, chainlink)."
+    },
+    {
+      "raw": "Chainlink JTRSY NAV / Aave LlamaGuard",
+      "surfaces": [
+        "oracle-provider"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "aave",
+        "chainlink"
+      ],
+      "rationale": "Raw oracle-provider string references multiple distinct protocols/entities (aave, chainlink)."
+    },
+    {
+      "raw": "Chainlink mGlobal NAV / Aave LlamaGuard",
+      "surfaces": [
+        "oracle-provider"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "aave",
+        "chainlink"
+      ],
+      "rationale": "Raw oracle-provider string references multiple distinct protocols/entities (aave, chainlink)."
+    },
+    {
+      "raw": "Chainlink tBTC/USD with Curve fallback",
+      "surfaces": [
+        "oracle-provider"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "chainlink",
+        "curve-finance"
+      ],
+      "rationale": "Raw oracle-provider string references multiple distinct protocols/entities (chainlink, curve-finance)."
+    },
+    {
+      "raw": "Chainlink USCC NAV / Aave LlamaGuard",
+      "surfaces": [
+        "oracle-provider"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "aave",
+        "chainlink"
+      ],
+      "rationale": "Raw oracle-provider string references multiple distinct protocols/entities (aave, chainlink)."
+    },
+    {
+      "raw": "Chainlink USTB NAV / Aave LlamaGuard",
+      "surfaces": [
+        "oracle-provider"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "aave",
+        "chainlink"
+      ],
+      "rationale": "Raw oracle-provider string references multiple distinct protocols/entities (aave, chainlink)."
+    },
+    {
+      "raw": "Chainlink USYC NAV / Aave LlamaGuard",
+      "surfaces": [
+        "oracle-provider"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "aave",
+        "chainlink"
+      ],
+      "rationale": "Raw oracle-provider string references multiple distinct protocols/entities (aave, chainlink)."
+    },
+    {
+      "raw": "Chainlink VBILL NAV / Aave LlamaGuard",
+      "surfaces": [
+        "oracle-provider"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "aave",
+        "chainlink"
+      ],
+      "rationale": "Raw oracle-provider string references multiple distinct protocols/entities (aave, chainlink)."
+    },
+    {
+      "raw": "Chainlink WBTC/BTC and BTC/USD with Curve fallback",
+      "surfaces": [
+        "oracle-provider"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "chainlink",
+        "curve-finance"
+      ],
+      "rationale": "Raw oracle-provider string references multiple distinct protocols/entities (chainlink, curve-finance)."
+    },
+    {
+      "raw": "Ojo PT Feed Pendle Chainlink-compatible Oracle",
+      "surfaces": [
+        "oracle-provider"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "chainlink",
+        "pendle"
+      ],
+      "rationale": "Raw oracle-provider string references multiple distinct protocols/entities (chainlink, pendle)."
+    },
+    {
+      "raw": "Pendle redemption-rate plus Pyth HYPE/USD wrapper",
+      "surfaces": [
+        "oracle-provider"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "pendle",
+        "pyth"
+      ],
+      "rationale": "Raw oracle-provider string references multiple distinct protocols/entities (pendle, pyth)."
+    },
+    {
+      "raw": "QiDao Moo Aave AVAX composite over Chainlink AVAX/USD; Chainlink AVAX/USD direct for the AVAX vault",
+      "surfaces": [
+        "oracle-provider"
+      ],
+      "disposition": "multi-party-unsplit",
+      "relatedEntityIds": [
+        "aave",
+        "chainlink"
+      ],
+      "rationale": "Raw oracle-provider string references multiple distinct protocols/entities (aave, chainlink)."
+    }
+  ]
+}

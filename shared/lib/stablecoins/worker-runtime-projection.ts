@@ -15,3 +15,11 @@ export const WORKER_RUNTIME_ROUTE_FIELDS = [
 export const WORKER_RUNTIME_LINK_LABELS: ReadonlySet<string> = new Set([
   "App", "Dashboard", "Docs", "Earn", "Mint", "Portal", "Proof of Reserve", "Stake", "Transparency", "Website",
 ]);
+
+/** Compact `reserveReview` slice projected for readable curated-only coins without a live-reserve feed. */
+export const WORKER_RUNTIME_CURATED_RESERVE_REVIEW_FIELDS = [
+  "reviewedAt",
+  "compositionAsOf",
+  "scope",
+  "nonLinkDispositions",
+] as const;

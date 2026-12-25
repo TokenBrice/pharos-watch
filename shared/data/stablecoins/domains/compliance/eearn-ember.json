@@ -11,7 +11,8 @@
         "label": "Current eEARN EmberVault verified implementation: variable-rate shares",
         "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9b2e2Eef7ffe1b15ca8C61E65538b51cA8977c7E"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

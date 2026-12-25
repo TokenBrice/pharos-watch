@@ -2,6 +2,7 @@
 title: "Changelog: What's New on Pharos"
 canonical: "https://pharos.watch/changelog/2026-01/"
 description: "Weekly release notes for Pharos."
+urn: "urn:pharos:page:changelog-2026-01"
 ---
 
 # Changelog

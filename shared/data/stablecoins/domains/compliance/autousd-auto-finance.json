@@ -11,7 +11,8 @@
         "label": "Auto Finance deployment addresses: exact autoUSD Autopool",
         "url": "https://docs.auto.finance/developer-docs/contracts-overview/contract-addresses"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",
