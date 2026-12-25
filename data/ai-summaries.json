@@ -3377,17 +3377,17 @@
   },
   "syrupusdc-maple": {
     "title": "Institutional lending, vaulted",
-    "text": "Maple's syrupUSDC turns USDC into an ERC-4626 receipt for institutional lending. Maple's own disclosures state the token is not backed by USDC one-to-one and carries no redemption guarantee. Deposits fund overcollateralized fixed-rate loans plus supporting yield strategies held in a segregated portfolio, and value accrues through NAV. Withdrawals are served by a FIFO queue as liquidity becomes available; Maple's FAQ still cites 30 days, but its legal risk disclosure promises no maximum period. The Network Firm verifies loan collateral from custodian feeds, but only for syrupUSDC and syrupUSDT combined and without naming custodians or their allocations, so the custody evidence behind the backing pillar is incomplete. The economic-control pillar is held back because the bridge controls behind syrupUSDC's deployments on other chains remain unresolved in Pharos's review. The report card carries a {{grade}} overall grade. A private-credit book denominated in someone else's dollar carries two credit stories: the USDC dependency is scored from independent data, while borrower performance inside the pool rests on Maple's own disclosure.",
-    "updatedAt": "2026-12-24",
+    "text": "Maple's syrupUSDC turns USDC into an ERC-4626 receipt for institutional lending. Maple's own disclosures state the token is not backed by USDC one-to-one and carries no redemption guarantee. The pool mainly holds overcollateralized fixed-rate loans, RLUSD, shares of the USTB Treasury fund and USDC supplied to Aave, so syrupUSDC also depends on RLUSD and USTB. Value accrues through NAV. Withdrawals are served by a FIFO queue as liquidity becomes available; Maple's FAQ still cites 30 days, but its legal risk disclosure promises no maximum period. The Network Firm verifies loan collateral from custodian feeds for syrupUSDC, syrupUSDT and syrupUSDG, and gives an amount for syrupUSDC. It names no custodians and does not compare reserves with the tokens issued, so the custody evidence behind the backing pillar is incomplete. The economic-control pillar is held back because the bridge controls behind syrupUSDC's deployments on other chains remain unresolved in Pharos's review. The report card carries a {{grade}} overall grade. The RLUSD, USTB and Aave positions can be read on-chain, while borrower performance inside the pool rests on Maple's own disclosure.",
+    "updatedAt": "2026-12-25",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
+        "factsAsOf": "2026-12-24"
       }
     ]
   },
