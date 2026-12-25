@@ -41,7 +41,6 @@ const WAVE2B1_REVIEWED_AT = "2026-12-07";
 
 const DEFERRED_BLACKLIST_COVERAGE_MANIFEST = [
   { symbol: "AID", stablecoinId: "aid-gaib", chainId: "base", reason: "deferred_contract_creation_verification" },
-  { symbol: "TGBP", stablecoinId: "tgbp-tokenised", chainId: "base", reason: "deferred_contract_creation_verification" },
   { symbol: "TGBP", stablecoinId: "tgbp-tokenised", chainId: "bsc", reason: "deferred_contract_creation_verification" },
   { symbol: "TUSD", stablecoinId: "tusd-trueusd", chainId: "bsc", contractAddress: "0x40af3827f39d0eacbf4a168f8d4ee67c121d11c9", reason: "deferred_contract_creation_verification" },
   { symbol: "TUSD", stablecoinId: "tusd-trueusd", chainId: "avalanche", reason: "deferred_contract_creation_verification" },
@@ -50,12 +49,7 @@ const DEFERRED_BLACKLIST_COVERAGE_MANIFEST = [
   { symbol: "USDA", stablecoinId: "usda-avalon", chainId: "bsc", reason: "deferred_contract_creation_verification" },
   { symbol: "AEUR", stablecoinId: "aeur-anchored-coins", chainId: "bsc", reason: "deferred_contract_creation_verification" },
   { symbol: "JPYC", stablecoinId: "jpyc-jpyc", chainId: "avalanche", reason: "deferred_contract_creation_verification" },
-  // A7A5 is 98.75% on Tron and the tracked token emitted Blacklisted/DestroyedBlackFunds,
-  // but its Tron result-key and amount decoding still needs review.
-  { symbol: "A7A5", stablecoinId: "a7a5-old-vector", chainId: "tron", reason: "deferred_tron_result_key_verification" },
-  // Wave-1 Ethereum pilot non-Ethereum deployments (usdf-falcon CCIP representations and usdgo-osl native deployments).
-  { symbol: "USDF", stablecoinId: "usdf-falcon", chainId: "bsc", reason: "deferred_contract_creation_verification", reviewer: WAVE1_PILOT_REVIEWER, reviewedAt: WAVE1_PILOT_REVIEWED_AT },
-  { symbol: "USDF", stablecoinId: "usdf-falcon", chainId: "base", reason: "deferred_contract_creation_verification", reviewer: WAVE1_PILOT_REVIEWER, reviewedAt: WAVE1_PILOT_REVIEWED_AT },
+  // Wave-1 Ethereum pilot non-Ethereum deployments (usdf-falcon unsupported chains and usdgo-osl native deployments).
   { symbol: "USDF", stablecoinId: "usdf-falcon", chainId: "xdc", reason: "deferred_unsupported_chain_scanner", reviewer: WAVE1_PILOT_REVIEWER, reviewedAt: WAVE1_PILOT_REVIEWED_AT },
   { symbol: "USDF", stablecoinId: "usdf-falcon", chainId: "solana", reason: "deferred_unsupported_chain_scanner", reviewer: WAVE1_PILOT_REVIEWER, reviewedAt: WAVE1_PILOT_REVIEWED_AT },
   { symbol: "USDGO", stablecoinId: "usdgo-osl", chainId: "solana", reason: "deferred_unsupported_chain_scanner", reviewer: WAVE1_PILOT_REVIEWER, reviewedAt: WAVE1_PILOT_REVIEWED_AT },
@@ -64,16 +58,14 @@ const DEFERRED_BLACKLIST_COVERAGE_MANIFEST = [
   { symbol: "USD0", stablecoinId: "usd0-usual", chainId: "arbitrum", reason: "deferred_contract_creation_verification", reviewer: WAVE2A_REVIEWER, reviewedAt: WAVE2A_REVIEWED_AT },
   { symbol: "USD0", stablecoinId: "usd0-usual", chainId: "base", reason: "deferred_contract_creation_verification", reviewer: WAVE2A_REVIEWER, reviewedAt: WAVE2A_REVIEWED_AT },
   { symbol: "USD0", stablecoinId: "usd0-usual", chainId: "bsc", reason: "deferred_contract_creation_verification", reviewer: WAVE2A_REVIEWER, reviewedAt: WAVE2A_REVIEWED_AT },
-  // Wave-2B-1 susde-ethena ships Ethereum StakedUSDeV2 FULL_RESTRICTED_STAKER_ROLE (RoleGranted/RoleRevoked) only;
-  // LockedAmountRedistributed under destroy is intentionally deferred per owner decision D4 pending owner wording lock.
-  // Supported-scanner EVM OFT deployments need their own event/creation-block review; Plasma is material (~19%) on an
-  // unsupported scanner chain (remaining peripheral/unpeered OFT and non-EVM deployments stay out of scanner scope).
+  // Wave-2B-1 susde-ethena ships Ethereum StakedUSDeV2 FULL_RESTRICTED_STAKER_ROLE (RoleGranted/RoleRevoked) plus
+  // verified Dwellir OFTs (XLayer, Plasma, Mantle, Robinhood, Linea); LockedAmountRedistributed / RedistributeFunds
+  // under destroy stay deferred per owner decision D4 pending owner wording lock.
   { symbol: "SUSDE", stablecoinId: "susde-ethena", chainId: "arbitrum", reason: "deferred_contract_creation_verification", reviewer: WAVE2B1_REVIEWER, reviewedAt: WAVE2B1_REVIEWED_AT },
   { symbol: "SUSDE", stablecoinId: "susde-ethena", chainId: "avalanche", reason: "deferred_contract_creation_verification", reviewer: WAVE2B1_REVIEWER, reviewedAt: WAVE2B1_REVIEWED_AT },
   { symbol: "SUSDE", stablecoinId: "susde-ethena", chainId: "base", reason: "deferred_contract_creation_verification", reviewer: WAVE2B1_REVIEWER, reviewedAt: WAVE2B1_REVIEWED_AT },
   { symbol: "SUSDE", stablecoinId: "susde-ethena", chainId: "bsc", reason: "deferred_contract_creation_verification", reviewer: WAVE2B1_REVIEWER, reviewedAt: WAVE2B1_REVIEWED_AT },
   { symbol: "SUSDE", stablecoinId: "susde-ethena", chainId: "optimism", reason: "deferred_contract_creation_verification", reviewer: WAVE2B1_REVIEWER, reviewedAt: WAVE2B1_REVIEWED_AT },
-  { symbol: "SUSDE", stablecoinId: "susde-ethena", chainId: "plasma", reason: "deferred_unsupported_chain_scanner", reviewer: WAVE2B1_REVIEWER, reviewedAt: WAVE2B1_REVIEWED_AT },
 ] as const satisfies ReadonlyArray<{
   symbol: BlacklistStablecoin;
   stablecoinId: string;
@@ -136,6 +128,26 @@ const WAIVED_BLACKLIST_COVERAGE_MANIFEST: readonly WaivedBlacklistCoverageEntry[
     chainId: "bsc",
     contractAddress: "0x14016e85a25aeb13065688cafb43044c2ef86784",
     reason: "bridged_token_without_blacklist_events",
+  },
+  // Verified 2026-12-25 (b2b-onchain-abi-audit.json): Falcon USDf BSC & Base CCIP BurnMintERC677
+  // deployments have no freeze/blacklist event surface.
+  {
+    symbol: "USDF",
+    stablecoinId: "usdf-falcon",
+    chainId: "bsc",
+    contractAddress: "0xb3b02e4a9fb2bd28cc2ff97b0ab3f6b3ec1ee9d2",
+    reason: "bridged_token_without_blacklist_events",
+    reviewer: "B2b on-chain ABI audit",
+    reviewedAt: "2026-12-25",
+  },
+  {
+    symbol: "USDF",
+    stablecoinId: "usdf-falcon",
+    chainId: "base",
+    contractAddress: "0x8210c0634ab8f273806e4b7866e9db353773c44b",
+    reason: "bridged_token_without_blacklist_events",
+    reviewer: "B2b on-chain ABI audit",
+    reviewedAt: "2026-12-25",
   },
 ];
 

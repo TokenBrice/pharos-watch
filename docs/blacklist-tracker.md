@@ -1,10 +1,10 @@
 # Blacklist Tracker
 
-FreezeWatch tracks observed stablecoin blacklist, freeze, release and destroy events across supported deployments. Scans run every six hours. Observed history, current control exposure and last-known frozen balances answer different questions; none is a probability of a future freeze.
+FreezeWatch tracks observed stablecoin blacklist, freeze, release and destroy events across supported deployments. Scans run every two hours across three shards (six-hour full cycle). Observed history, current control exposure and last-known frozen balances answer different questions; none is a probability of a future freeze.
 
 ## Methodology And Ownership
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-blacklist-tracker -->`v4.72`<!-- GENERATED-END: methodology-version-blacklist-tracker -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-blacklist-tracker -->`v4.73`<!-- GENERATED-END: methodology-version-blacklist-tracker -->
 - **Public changelog:** [Blacklist Tracker history](https://pharos.watch/methodology/blacklist-tracker-changelog/)
 
 ## Public Exposure Contract
@@ -110,7 +110,7 @@ Circle mirror actions are suppressed only when an emitted event-time zero proves
 
 ### Coverage and limitations
 
-Coverage advances only through contiguous evidence across every required event family. A bounded scan, incomplete pagination, provider failure or unresolved frontier is not full catch-up. Freshness uses the oldest required deployment's proven full-coverage success; rebuilding a summary or finishing a run cannot renew that observation clock. A deployment that has never succeeded leaves coverage freshness unavailable. Observations from other deployments can still contribute to the summary. If a finalized-header read fails while extending a scan, the weekly recap retains the previously verified interval when its generation, contract roster and scan bounds still match. The extension requires fresh header evidence.
+Coverage advances only through contiguous evidence across every required event family. A bounded scan, incomplete pagination, provider failure or unresolved frontier is not full catch-up. Freshness uses the oldest established deployment's proven full-coverage success while disclosing never-succeeded deployments in `onboardingConfigCount` (unavailable if none have succeeded); rebuilding a summary or finishing a run cannot renew that clock. Observations from other deployments can still contribute to the summary. If a finalized-header read fails while extending a scan, the weekly recap retains the previously verified interval when its generation, contract roster and scan bounds still match. The extension requires fresh header evidence.
 
 EVM scans stop 15 minutes behind the observed chain head. `getEvmSafeHead()` converts that margin to blocks with the reviewed `nominalBlockIntervalSec` in `CHAIN_META` (`shared/types/chain-identity.ts`); unreviewed chains fall back to 2 seconds. Since v4.66, BSC uses its 0.45-second post-Fermi interval, so the margin is 2,000 blocks rather than 300. Base keeps its 2-second canonical block: Flashblocks' 200 ms preconfirmations do not advance block numbers. The interval is head-relative arithmetic only and never dates an event.
 
@@ -142,7 +142,7 @@ Event history, the historical freeze ledger and local net-active state are separ
 
 ### Event History
 
-Historical native amounts retain their evidence source and resolution status. USD-pegged FreezeWatch assets without a separate price-asset lookup — including `USDF` (`usdf-falcon`, consistent with the `USDX` and `USDA` precedent), `USDGO` (`usdgo-osl`), and `USD0` (`usd0-usual`) — value event-time and ledger amounts at 1:1 USD par. Non-USD and NAV-accruing assets with coin-specific valuation — including `sUSDe` (`susde-ethena`, ledger symbol `SUSDE`), which accrues above $1 — require an attributed quote for historical event-time USD; a current quote cannot supply historical USD evidence. The current ingestion and recovery lanes have no such historical quote source, so native amounts can be resolved while event-time USD stays unavailable, whereas current freeze-ledger snapshots value against fresh coin-specific quotes.
+Historical native amounts retain their evidence source and resolution status. USD-pegged FreezeWatch assets without a separate price-asset lookup (`USDF`, `USDGO`, `USD0`, etc.) value event-time and ledger amounts at 1:1 USD par. Non-USD, gold, and NAV-accruing assets (`sUSDe`, `EURC`, `PAXG`, etc.) value event-time USD via the DEC-08 observed/replay-safe quote window (`±86,400s`, fail-closed `unavailable` when absent), plus bounded automatic D1 backfill (up to 200 rows/run); current freeze-ledger snapshots use fresh coin-specific quotes.
 
 USD aggregates are null when every amount is unpriced. Mixed cohorts retain known and unavailable observation counts. Their known subtotals carry a partial label except on the Tracked frozen total and Total wiped value cards. A successfully observed empty cohort has numeric zero with zero observations; an unavailable read is not an empty cohort. Explicit observed zero stays zero. Small native amounts retain sufficient significant digits to avoid displaying a nonzero observation as zero.
 

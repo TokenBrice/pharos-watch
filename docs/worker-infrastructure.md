@@ -188,7 +188,7 @@ Interval / offset are logical-slot seconds, not job freshness or delivery eviden
 | `depegResolverOffset` | `13,28,43,58 * * * *` | 900 / 780 | `13 * * * *`<br>`28 * * * *`<br>`43 * * * *`<br>`58 * * * *` | public |
 | `v9PublicationOffset` | `22 * * * *` | 3600 / 1320 | `22 * * * *`<br>`52 * * * *` | heavy |
 | `statusSelfCheckOffset` | `9,24,39,54 * * * *` | 900 / 540 | `9 * * * *`<br>`24 * * * *`<br>`39 * * * *`<br>`54 * * * *` | public |
-| `sixHourlyBlacklist` | `3 */6 * * *` | 21600 / 180 | `3 */6 * * *` | public |
+| `sixHourlyBlacklist` | `3 */2 * * *` | 7200 / 180 | `3 */2 * * *` | public |
 | `halfHourlyMintBurnCritical` | `4,34 * * * *` | 1800 / 240 | `4 * * * *`<br>`34 * * * *` | public |
 | `twoHourlyDexDiscovery` | `6 */6 * * *` | 21600 / 360 | `6 */6 * * *` | public |
 | `halfHourlyMintBurnExtended` | `18 * * * *` | 3600 / 1080 | `18 * * * *` | public |

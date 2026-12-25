@@ -1210,6 +1210,10 @@ const V9OracleControlReviewV2Schema = z
     // them as a single non-binding oracle diagnostic. Absent when the oracle
     // branch-materiality lever is inactive or no sub-material weak branch exists.
     subMaterialWeakBand: z.enum(["moderate", "low"]).optional(),
+    // Optional so retained historical fact captures still parse. Current
+    // producers emit canonical feed:<chain>:<address> domains from applicable
+    // current oracle branches.
+    failureDomains: CanonicalFailureDomainsSchema.optional(),
   })
   .strict()
   .superRefine((review, ctx) => {
@@ -1236,7 +1240,7 @@ const V9OracleControlReviewV2Schema = z
     }
     if (
       review.status.applicability.state === "not-applicable" &&
-      (review.tier !== null || review.branches.length > 0)
+      (review.tier !== null || review.branches.length > 0 || (review.failureDomains?.length ?? 0) > 0)
     ) {
       ctx.addIssue({ code: "custom", message: "Not-applicable oracle review cannot claim oracle facts" });
     }
@@ -1755,6 +1759,16 @@ const V9AssetFactsBaseFields = {
   dependencies: V9EffectiveDependenciesV3Schema,
   reserveStatus: V9FactStatusV2Schema,
   reserveExposures: canonicalArrayBy(V9ReserveExposureFactV2Schema, (exposure) => exposure.exposureKey),
+  // Optional so retained historical fact captures still parse. Coin-level
+  // verified direct custodian failure domains (share: null for multi-provider
+  // or unmeasured custody profiles; zero invented shares per ADR-28).
+  custodyFailureDomains: z
+    .object({
+      status: V9FactStatusV2Schema,
+      failureDomains: CanonicalFailureDomainsSchema,
+    })
+    .strict()
+    .optional(),
   reserveBoundFacts: canonicalArrayBy(V9ReserveBoundedFactSchema, (row) => row.fact.factKey).optional(),
   reserveScopeAdmissions: z.array(ReserveScopedAdmissionSchema).optional(),
   exitStatus: V9FactStatusV2Schema,
@@ -2157,6 +2171,7 @@ export function factStatuses(asset: V9AssetFactsBase): Array<{ label: string; st
     ...mechanismStatuses,
     { label: "dependencies", status: asset.dependencies.status },
     { label: "reserve-envelope", status: asset.reserveStatus },
+    ...(asset.custodyFailureDomains ? [{ label: "custody-profile", status: asset.custodyFailureDomains.status }] : []),
     ...(asset.lenderBook ? [{ label: "lenderBook", status: asset.lenderBook.status }] : []),
     ...(asset.lenderBook?.acceptedSourceStatus ? [{ label: "lenderBook:accepted-source", status: asset.lenderBook.acceptedSourceStatus }] : []),
     ...(asset.lenderBook?.latestAttemptStatus ? [{ label: "lenderBook:latest-attempt", status: asset.lenderBook.latestAttemptStatus }] : []),

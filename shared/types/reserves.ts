@@ -77,6 +77,8 @@ export const PublicReserveSliceSchema = z.object({
   blacklistabilityExposure: ReserveBlacklistabilityExposureSchema.optional(),
   assetClass: ReserveAssetClassSchema.optional(),
   issuerOrObligor: z.string().min(1).optional(),
+  /** Optional canonical entity ID from shared/data/entities/entities.json for explicit slice-level custodian attribution. */
+  custodianEntityId: z.string().min(1).optional(),
   riskFactors: z.array(ReserveRiskFactorSchema).min(1).optional(),
   liquidityHorizon: ReserveLiquidityHorizonSchema.optional(),
   maturityDaysMax: z.number().finite().int().nonnegative().optional(),

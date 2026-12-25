@@ -43,6 +43,7 @@ const BURNER_ROLE = keccak256(toHex("BURNER_ROLE"));
 const ETH_USDC: Address = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 const ETH_USDT: Address = "0xdac17f958d2ee523a2206206994597c13d831ec7";
 const ETH_USD1: Address = "0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d";
+const ETH_FDUSD: Address = "0xc5f0f7b66764f6ec8c8dff7ba683102295e16409";
 const BSC_USDT: Address = "0x55d398326f99059ff775485246999027b3197955";
 
 const ETH_CHAIN_SELECTOR = 5009297550715157269n;
@@ -779,33 +780,58 @@ const checks: readonly ScenarioCheck[] = [
   {
     id: "insurance-fund-onchain",
     kind: "observation",
-    label: "Published Insurance Fund wallet on-chain stablecoin holdings",
+    label: "Published Insurance Fund wallets on-chain stablecoin holdings and code sizes",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context, 1);
-      const wallet = scenarioSourceAddress(context.record, "insurance-fund");
+      const retiredSafe = scenarioSourceAddress(context.record, "insurance-fund");
+      const fdusdWallet = scenarioSourceAddress(context.record, "insurance-fund-fdusd");
+      const usdtWallet = scenarioSourceAddress(context.record, "insurance-fund-usdt");
       const usdf = scenarioSourceAddress(context.record, "usdf-eth");
-      const readBalances = async (block: bigint) => {
-        const [usdfBal, usdcBal, usdtBal, usd1Bal] = await Promise.all([
-          client.readContract({ address: usdf, abi: ABI, functionName: "balanceOf", args: [wallet], blockNumber: block }),
-          client.readContract({ address: ETH_USDC, abi: ABI, functionName: "balanceOf", args: [wallet], blockNumber: block }),
-          client.readContract({ address: ETH_USDT, abi: ABI, functionName: "balanceOf", args: [wallet], blockNumber: block }),
-          client.readContract({ address: ETH_USD1, abi: ABI, functionName: "balanceOf", args: [wallet], blockNumber: block }),
+      const readState = async (block: bigint) => {
+        const [
+          retiredUsdf,
+          retiredUsdc,
+          retiredUsdt,
+          retiredUsd1,
+          fdusdBal,
+          usdtBal,
+          fdusdCodeBytes,
+          usdtCodeBytes,
+        ] = await Promise.all([
+          client.readContract({ address: usdf, abi: ABI, functionName: "balanceOf", args: [retiredSafe], blockNumber: block }),
+          client.readContract({ address: ETH_USDC, abi: ABI, functionName: "balanceOf", args: [retiredSafe], blockNumber: block }),
+          client.readContract({ address: ETH_USDT, abi: ABI, functionName: "balanceOf", args: [retiredSafe], blockNumber: block }),
+          client.readContract({ address: ETH_USD1, abi: ABI, functionName: "balanceOf", args: [retiredSafe], blockNumber: block }),
+          client.readContract({ address: ETH_FDUSD, abi: ABI, functionName: "balanceOf", args: [fdusdWallet], blockNumber: block }),
+          client.readContract({ address: ETH_USDT, abi: ABI, functionName: "balanceOf", args: [usdtWallet], blockNumber: block }),
+          readScenarioCodeBytes(context, 1, fdusdWallet, block),
+          readScenarioCodeBytes(context, 1, usdtWallet, block),
         ]);
         return {
-          usdf: formatUnits(usdfBal, 18),
-          usdc: formatUnits(usdcBal, 6),
-          usdt: formatUnits(usdtBal, 6),
-          usd1: formatUnits(usd1Bal, 18),
+          retiredSafe: {
+            usdf: formatUnits(retiredUsdf, 18),
+            usdc: formatUnits(retiredUsdc, 6),
+            usdt: formatUnits(retiredUsdt, 6),
+            usd1: formatUnits(retiredUsd1, 18),
+          },
+          fdusdWallet: {
+            fdusd: formatUnits(fdusdBal, 18),
+            codeBytes: fdusdCodeBytes,
+          },
+          usdtWallet: {
+            usdt: formatUnits(usdtBal, 6),
+            codeBytes: usdtCodeBytes,
+          },
         };
       };
       const [observed, recorded] = await Promise.all([
-        readBalances(blockNumber),
-        readBalances(baselineBlock(context, 1)),
+        readState(blockNumber),
+        readState(baselineBlock(context, 1)),
       ]);
       return compareEvidence(
         observed,
         recorded,
-        "Checks on-chain balances at the published Insurance Fund address; off-chain reserves or other wallets are not measured.",
+        "Checks on-chain balances and code sizes for the retired Safe and the two code-less Insurance Fund wallets Falcon lists; off-chain key controls and off-chain reserves are unverified.",
       );
     },
   },

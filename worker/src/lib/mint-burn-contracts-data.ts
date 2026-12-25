@@ -8,6 +8,7 @@ import {
   cctpBridgeDetection,
   layerZeroOftBridgeDetection,
   transferMintBurn,
+  wormholeNttBridgeDetection,
 } from "./mint-burn-contracts-helpers";
 
 const ETHEREUM = requireChainConfig("ethereum");
@@ -43,12 +44,30 @@ const EXTENDED_ETHEREUM_TRANSFER_EXPANSION_SPECS: Array<{
   { stablecoinId: "a7a5-old-vector", dustThreshold: 10_000 },
   { stablecoinId: "brz-transfero", dustThreshold: 10_000 },
   { stablecoinId: "kag-kinesis", dustThreshold: 10 },
-  { stablecoinId: "satusd-river", dustThreshold: 10_000 },
+  {
+    stablecoinId: "satusd-river",
+    dustThreshold: 10_000,
+    bridgeDetection: layerZeroOftBridgeDetection([
+      "0x1958853a8be062dc4f401750eb233f5850f0d0d2",
+    ], "satusd-river", "ethereum"),
+  },
   { stablecoinId: "usdq-quantoz", dustThreshold: 10_000 },
-  { stablecoinId: "usdx-hex-trust", dustThreshold: 10_000 },
+  {
+    stablecoinId: "usdx-hex-trust",
+    dustThreshold: 10_000,
+    bridgeDetection: layerZeroOftBridgeDetection([
+      "0xf8750b54d86be7ae9e32b4a0c826811198d63313",
+    ], "usdx-hex-trust", "ethereum"),
+  },
   { stablecoinId: "usat-tether", dustThreshold: 10_000 },
   { stablecoinId: "ggbr-goldfish-gold", dustThreshold: 10 },
-  { stablecoinId: "xsgd-straitsx", dustThreshold: 10_000 },
+  {
+    stablecoinId: "xsgd-straitsx",
+    dustThreshold: 10_000,
+    bridgeDetection: ccipBridgeDetection([
+      "0xf545802e523c0caa3aaaf8449870a0aeb13b6a69",
+    ], "xsgd-straitsx"),
+  },
   { stablecoinId: "idrt-rupiah-token", dustThreshold: 10_000 },
   { stablecoinId: "tryb-bilira", dustThreshold: 10_000 },
   { stablecoinId: "eurs-stasis", dustThreshold: 10_000 },
@@ -69,7 +88,13 @@ const EXTENDED_ETHEREUM_TRANSFER_EXPANSION_SPECS: Array<{
   { stablecoinId: "dusd-alto", dustThreshold: 10_000 },
   { stablecoinId: "ftusd-flying-tulip", dustThreshold: 10_000 },
   { stablecoinId: "chfau-allunity", dustThreshold: 10_000 },
-  { stablecoinId: "mxnb-juno", dustThreshold: 10_000 },
+  {
+    stablecoinId: "mxnb-juno",
+    dustThreshold: 10_000,
+    bridgeDetection: layerZeroOftBridgeDetection([
+      "0xeb53dcd00cb466f11158870a89cdaa1bea3159b3",
+    ], "mxnb-juno", "ethereum", undefined, undefined, "pull-then-burn"),
+  },
   { stablecoinId: "cjpy-yamato", dustThreshold: 10_000 },
   { stablecoinId: "stusds-sky", dustThreshold: 10_000 },
   { stablecoinId: "busd0-usual", dustThreshold: 10_000 },
@@ -82,7 +107,15 @@ const EXTENDED_ETHEREUM_TRANSFER_EXPANSION_SPECS: Array<{
   // --- Top-50 supported expansion (Ethereum only) ---
   { stablecoinId: "usdf-falcon", dustThreshold: 10_000 },
   { stablecoinId: "usyc-hashnote", dustThreshold: 10_000 },
-  { stablecoinId: "rlusd-ripple", dustThreshold: 10_000 },
+  {
+    stablecoinId: "rlusd-ripple",
+    dustThreshold: 10_000,
+    bridgeDetection: wormholeNttBridgeDetection(
+      "0x2a71afb11f4633a2681eaa19a01c47990f67e938",
+      ["0x7b17afd3a51ca042cb70a8a334bc4f171fd74089"],
+      "rlusd-ripple",
+    ),
+  },
   { stablecoinId: "buidl-blackrock", dustThreshold: 10_000 },
   { stablecoinId: "usdd-tron-dao-reserve", dustThreshold: 10_000 },
   { stablecoinId: "usdtb-ethena", dustThreshold: 10_000 },
@@ -114,9 +147,21 @@ const EXTENDED_ETHEREUM_TRANSFER_EXPANSION_SPECS: Array<{
   { stablecoinId: "euri-banking-circle", dustThreshold: 10_000 },
   { stablecoinId: "gusd-gemini", dustThreshold: 10_000 },
   { stablecoinId: "usdp-paxos", dustThreshold: 10_000 },
-  { stablecoinId: "xusd-straitsx", dustThreshold: 10_000 },
+  {
+    stablecoinId: "xusd-straitsx",
+    dustThreshold: 10_000,
+    bridgeDetection: ccipBridgeDetection([
+      "0xbf9661c40b9462400f81b0d8fde5941e2137be28",
+    ], "xusd-straitsx"),
+  },
   { stablecoinId: "musd-metamask", dustThreshold: 10_000 },
-  { stablecoinId: "yusd-aegis", dustThreshold: 10_000 },
+  {
+    stablecoinId: "yusd-aegis",
+    dustThreshold: 10_000,
+    bridgeDetection: layerZeroOftBridgeDetection([
+      "0xaf12b0ae5a72d7b8a8ec675f3e76e2db56143565",
+    ], "yusd-aegis", "ethereum", undefined, undefined, "pull-then-burn"),
+  },
   { stablecoinId: "lusd-liquity", dustThreshold: 10_000 },
   { stablecoinId: "usdcv-societe-generale-forge", dustThreshold: 10_000 },
   { stablecoinId: "eure-monerium", dustThreshold: 10_000 },
@@ -141,12 +186,24 @@ const EXTENDED_ETHEREUM_TRANSFER_EXPANSION_SPECS: Array<{
   { stablecoinId: "audd-novatti", dustThreshold: 10_000 },
   { stablecoinId: "jpyc-jpyc", dustThreshold: 10_000 },
   { stablecoinId: "xaum-matrixdock", dustThreshold: 10 },
-  { stablecoinId: "europ-schuman", dustThreshold: 10_000 },
+  {
+    stablecoinId: "europ-schuman",
+    dustThreshold: 10_000,
+    bridgeDetection: layerZeroOftBridgeDetection([
+      "0xde1a8a3f0d2bba8a4d0454c1eb5ace2239b221be",
+    ], "europ-schuman", "ethereum"),
+  },
   { stablecoinId: "deuro-deuro", dustThreshold: 10_000 },
   { stablecoinId: "tgbp-tokenised", dustThreshold: 10_000 },
   { stablecoinId: "syrupusdc-maple", dustThreshold: 10_000 },
   { stablecoinId: "syrupusdt-maple", dustThreshold: 10_000 },
-  { stablecoinId: "aid-gaib", dustThreshold: 10_000 },
+  {
+    stablecoinId: "aid-gaib",
+    dustThreshold: 10_000,
+    bridgeDetection: layerZeroOftBridgeDetection([
+      "0x1ba86bb13d635290cc77dc8446ca86afe9e41da1",
+    ], "aid-gaib", "ethereum"),
+  },
   { stablecoinId: "apxusd-apyx", dustThreshold: 10_000 },
 ];
 
@@ -242,7 +299,12 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
   ethereumTransfer("gho-aave", 10_000, ETHEREUM_COVERAGE_FLOOR_BLOCK),
   defaultFloorTransfer("usde-ethena"),
   ethereumTransfer("usds-sky", 10_000, ETHEREUM_COVERAGE_FLOOR_BLOCK),
-  ethereumTransfer("frxusd-frax", 10_000, ETHEREUM_COVERAGE_FLOOR_BLOCK),
+  {
+    ...ethereumTransfer("frxusd-frax", 10_000, ETHEREUM_COVERAGE_FLOOR_BLOCK),
+    bridgeDetection: layerZeroOftBridgeDetection([
+      "0x566a6442a5a6e9895b9dca97cc7879d632c6e4b0",
+    ], "frxusd-frax", "ethereum"),
+  },
   ethereumTransfer("bold-liquity", 10_000, ETHEREUM_COVERAGE_FLOOR_BLOCK),
   {
     // SwanDAO swanUSD: Monolith V2 Factory deployment index 2. The Coin is a
@@ -264,7 +326,12 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
   },
   extendedTransfer("fxusd-f-x-protocol", 10_000, 19_287_523),
   extendedTransfer("crvusd-curve", 10_000, 17_257_952),
-  extendedTransfer("ausd-agora", 10_000, 20_257_620),
+  {
+    ...extendedTransfer("ausd-agora", 10_000, 20_257_620),
+    bridgeDetection: layerZeroOftBridgeDetection([
+      "0x9cab7ede13dc56652e44d2404e969c212f22689b",
+    ], "ausd-agora", "ethereum"),
+  },
   {
     chain: ETHEREUM,
     stablecoinId: "zchf-frankencoin",
@@ -506,5 +573,10 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
   // Track the reUSD token's canonical zero-address Transfers. The vault
   // Deposited event reports deposited collateral units, so USDC/USDT mints
   // are not valid 18-decimal reUSD issuance amounts.
-  extendedTransfer("reusd-re-protocol", 10_000, 21_675_000),
+  {
+    ...extendedTransfer("reusd-re-protocol", 10_000, 21_675_000),
+    bridgeDetection: ccipBridgeDetection([
+      "0xf00b3b06690bc7e2bc6a9ccae55d17b7cd818465",
+    ], "reusd-re-protocol"),
+  },
 ];

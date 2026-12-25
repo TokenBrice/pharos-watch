@@ -535,7 +535,7 @@ describe("rpc parity probe", () => {
     }
 
     const dwellirCalls = transport.calls.filter((call) => isDwellir(call.url));
-    expect(dwellirCalls).toHaveLength(22);
+    expect(dwellirCalls).toHaveLength(31);
     for (const call of dwellirCalls) {
       expect(call.headers["x-api-key"]).toBe(API_KEY);
       expect(call.headers.authorization).toBeUndefined();
@@ -951,7 +951,7 @@ describe("rpc parity probe", () => {
     const { samples: [sample] } = await runProbe({ targets: [target(chainId)], fetchText: transport.fetchText });
     expect(sample.sentinelFreshness).toMatchObject({
       method: "arbsys-block-number", verdict: "fresh", reason: "served-block-in-range",
-      servedBlock: localHead, lagBlocks: 0, discriminating: true, toleranceBlocks: chainId === "arbitrum" ? 24 : chainId === "elysium" ? 30 : 6,
+      servedBlock: localHead, lagBlocks: 0, discriminating: true, toleranceBlocks: chainId === "arbitrum" ? 24 : chainId === "elysium" ? 30 : 48,
     });
     expect(transport.calls.find((call) => call.params[1] === "latest")?.params[0]).toEqual({
       to: "0x0000000000000000000000000000000000000064", data: "0xa3b1b31d",
@@ -964,10 +964,10 @@ describe("rpc parity probe", () => {
     { chainId: "arbitrum", offset: 25, tolerance: 24, verdict: "indeterminate", reason: "served-block-ahead" },
     { chainId: "arbitrum", offset: -24, tolerance: 24, verdict: "fresh", reason: "served-block-in-range" },
     { chainId: "arbitrum", offset: -25, tolerance: 24, verdict: "stale", reason: "served-block-behind" },
-    { chainId: "robinhood", offset: 6, tolerance: 6, verdict: "fresh", reason: "served-block-in-range" },
-    { chainId: "robinhood", offset: 7, tolerance: 6, verdict: "indeterminate", reason: "served-block-ahead" },
-    { chainId: "robinhood", offset: -6, tolerance: 6, verdict: "fresh", reason: "served-block-in-range" },
-    { chainId: "robinhood", offset: -7, tolerance: 6, verdict: "stale", reason: "served-block-behind" },
+    { chainId: "robinhood", offset: 48, tolerance: 48, verdict: "fresh", reason: "served-block-in-range" },
+    { chainId: "robinhood", offset: 49, tolerance: 48, verdict: "indeterminate", reason: "served-block-ahead" },
+    { chainId: "robinhood", offset: -48, tolerance: 48, verdict: "fresh", reason: "served-block-in-range" },
+    { chainId: "robinhood", offset: -49, tolerance: 48, verdict: "stale", reason: "served-block-behind" },
   ])("uses the shared chain-time tolerance on $chainId at offset $offset", async (scenario) => {
     const transport = createFakeTransport((call) => {
       if (call.method === "eth_blockNumber") return rpcResult("0x64");

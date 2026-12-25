@@ -50,13 +50,18 @@ const AVAILABILITY_REASON_CODES: ReadonlySet<V9ReasonCode> = new Set<V9ReasonCod
 function materialityRootKeys(
   exposure: V9ReserveExposureFactV2,
   upstream: V9ResolvedUpstreamExposure | undefined,
+  scoreReserveCustodianConcentration: boolean,
 ): readonly string[] {
   if (upstream && upstream.score === null) {
     if (upstream.failureRootAssetIds && upstream.failureRootAssetIds.length > 0) {
       return uniqueSorted(upstream.failureRootAssetIds.map((id) => `asset:${id}`));
     }
     const domainRoots = upstream.failureDomains
-      .filter((domain) => domain.kind === "reserve-issuer" || domain.kind === "reserve-custodian")
+      .filter(
+        (domain) =>
+          domain.kind === "reserve-issuer" ||
+          (scoreReserveCustodianConcentration && domain.kind === "reserve-custodian"),
+      )
       .map(domainKey);
     if (domainRoots.length > 0) return uniqueSorted(domainRoots);
     return [`asset:${upstream.upstreamAssetId}`];
@@ -257,6 +262,7 @@ type ReserveMaterialityWeightFor = (exposure: V9ReserveExposureFactV2) => number
 function buildReserveMaterialityWeightFor(
   exposures: readonly V9ReserveExposureFactV2[],
   upstreamByExposure: ReadonlyMap<string, V9ResolvedUpstreamExposure>,
+  scoreReserveCustodianConcentration: boolean,
 ): ReserveMaterialityWeightFor {
   // Materiality is judged on the AGGREGATE exposure to a shared FAILED
   // dependency root, not the immediate reserve row: splitting one exposure
@@ -267,7 +273,11 @@ function buildReserveMaterialityWeightFor(
   const rootAggregateWeight = new Map<string, number>();
   const rootsByExposure = new Map<string, readonly string[]>();
   for (const exposure of exposures) {
-    const roots = materialityRootKeys(exposure, upstreamByExposure.get(exposure.exposureKey));
+    const roots = materialityRootKeys(
+      exposure,
+      upstreamByExposure.get(exposure.exposureKey),
+      scoreReserveCustodianConcentration,
+    );
     rootsByExposure.set(exposure.exposureKey, roots);
     for (const root of roots) {
       rootAggregateWeight.set(root, (rootAggregateWeight.get(root) ?? 0) + exposure.weight);
@@ -769,11 +779,17 @@ function collectReserveDomainConcentrationGroups(params: {
   contributions: readonly V9BackingContribution[];
   measuredFailureDomainsByComponent: ReadonlyMap<string, ReadonlySet<string>>;
   issuerConcentrationExemptComponentKeys: ReadonlySet<string>;
+  scoreReserveCustodianConcentration: boolean;
 }): ReserveDomainConcentrationGroup[] {
   const domainGroups = new Map<string, ReserveDomainConcentrationGroup>();
   for (const contribution of params.contributions.filter((entry) => entry.source === "reserve-exposure")) {
     for (const domain of contribution.failureDomains) {
-      if (domain.kind !== "reserve-issuer" && domain.kind !== "reserve-custodian") continue;
+      if (
+        domain.kind !== "reserve-issuer" &&
+        !(params.scoreReserveCustodianConcentration && domain.kind === "reserve-custodian")
+      ) {
+        continue;
+      }
       if (
         domain.kind === "reserve-issuer" &&
         params.issuerConcentrationExemptComponentKeys.has(contribution.componentKey)
@@ -805,9 +821,14 @@ function collectReserveCommonModeStructuralReasons(
   policy: V9BackingEvaluationPolicy,
   backing: V9BackingSemanticPolicy,
 ): V9BackingStructuralReason[] {
+  // Custodian concentration is priced once in `reserve:concentration` when
+  // `scoreReserveCustodianConcentration` is enabled; emitting a second
+  // moderate `unsafe-backing` structural reason for the same custodian would
+  // double-charge one shared custodian across split reserve slices.
   return domainGroups
     .filter(
       (group) =>
+        group.domain.kind !== "reserve-custodian" &&
         group.measured &&
         group.exposures.length >= backing.structural.commonModeMinExposures &&
         group.share + SCORE_EPSILON >= backing.structural.commonModeShare,
@@ -1095,8 +1116,13 @@ function evaluateGenericV9ReserveExposures(
       ),
     );
   }
+  const scoreReserveCustodianConcentration = backing.reserve.scoreReserveCustodianConcentration === true;
   const threshold = backing.structural.materialExposureShare;
-  const materialityWeightFor = buildReserveMaterialityWeightFor(exposures, upstreamByExposure);
+  const materialityWeightFor = buildReserveMaterialityWeightFor(
+    exposures,
+    upstreamByExposure,
+    scoreReserveCustodianConcentration,
+  );
   for (const exposure of exposures) {
     const upstream = upstreamByExposure.get(exposure.exposureKey);
     appendReserveExposureEvaluation({
@@ -1135,6 +1161,7 @@ function evaluateGenericV9ReserveExposures(
     contributions,
     measuredFailureDomainsByComponent,
     issuerConcentrationExemptComponentKeys,
+    scoreReserveCustodianConcentration,
   });
   structuralReasons.push(...collectReserveCommonModeStructuralReasons(domainGroups, policy, backing));
   const concentration = appendReserveConcentrationContribution({

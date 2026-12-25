@@ -9,6 +9,7 @@ import type { ResearchEvidence, ComponentEvidence } from "../../types/safety-sco
 export type ReviewEvidenceComponentKey =
   | "control"
   | `control:${string}`
+  | "custody-profile"
   | "dependencies"
   | "economic-control:mint"
   | "economic-control:oracle"

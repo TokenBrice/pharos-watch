@@ -15,6 +15,8 @@ export const SCHEMA_DICTIONARY_05_BLACKLIST: SchemaDictionaryFragment = {
   paths: {
     "BlacklistResponse.events": "Page of normalized issuer freeze, unfreeze, blacklist, and destruction events.",
     "BlacklistResponse.total": "Total matching blacklist events (exact when `totalExact` is true, otherwise a lower bound).",
+    "BlacklistResponse.coverage": "Rollout coverage metadata disclosing newly onboarded configurations still completing initial historical sync.",
+    "BlacklistResponse.coverage.onboardingConfigCount": "Number of newly added blacklist contract configurations that have not yet completed their initial historical sync.",
     "BlacklistResponse.events.id": "Unique identifier of the normalized blacklist event record.",
     "BlacklistResponse.events.stablecoin": "Uppercase blacklist-tracker stablecoin ticker symbol (e.g. `USDC`, `USDT`).",
     "BlacklistResponse.events.eventType": "Normalized issuer action type (`blacklist`, `unblacklist`, or `destroy`).",
@@ -138,6 +140,7 @@ export const SCHEMA_DICTIONARY_05_BLACKLIST: SchemaDictionaryFragment = {
     "BlacklistSummaryResponse.dataQuality.coverage.supportedConfigs": "Count of active monitored contract configurations.",
     "BlacklistSummaryResponse.dataQuality.coverage.unsupportedDeferredConfigs": "Count of deferred freeze-capable configurations.",
     "BlacklistSummaryResponse.refresh": "Sync lag diagnostics listing contract configurations behind the freshness target.",
+    "BlacklistSummaryResponse.refresh.onboardingConfigCount": "Number of newly onboarded contract configurations still catching up from initial historical sync outside the established freshness clock.",
     "BlacklistSummaryResponse.refresh.behindConfigs": "Contract configurations whose last successful sync lags behind target cadence.",
     "BlacklistSummaryResponse.refresh.behindConfigs.symbol": "Uppercase stablecoin ticker symbol of the lagging configuration.",
     "BlacklistSummaryResponse.refresh.behindConfigs.lastSucceededAt": "Unix-second (UTC) timestamp of the lagging configuration's last successful sync, or null.",

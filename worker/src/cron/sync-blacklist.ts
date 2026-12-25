@@ -9,6 +9,10 @@ import { reportCronProgress, withBudgetMetadata } from "../lib/cron-progress";
 import { D1_RESOURCE_WINDOW_MS, runWithOverloadRetry } from "../lib/d1-overload-retry";
 import { backfillAmounts, type BlacklistAmountBackfillResult } from "../lib/blacklist/amount-recovery";
 import {
+  backfillBlacklistHistoricalUsdFromD1,
+  type BlacklistD1HistoricalUsdBackfillResult,
+} from "../lib/blacklist/d1-historical-usd";
+import {
   backfillTronBlacklistAmounts,
   type TronAmountBackfillResult,
 } from "../lib/blacklist/tron-amount-recovery";
@@ -150,10 +154,12 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
   let amountBackfill: BlacklistAmountBackfillResult | null = null;
   let tronAmountBackfill: TronAmountBackfillResult | null = null;
   let tronOrderBackfill: TronOrderBackfillResult | null = null;
+  let historicalUsdBackfill: BlacklistD1HistoricalUsdBackfillResult | null = null;
   let amountRepair: RepairStageOutcome = REPAIR_OK;
   let tronOrderRepair: RepairStageOutcome = REPAIR_OK;
   let tronAmountRepair: RepairStageOutcome = REPAIR_OK;
   let debtRepair: RepairStageOutcome = REPAIR_OK;
+  let historicalUsdRepair: RepairStageOutcome = REPAIR_OK;
   // Amount-gap rows this run inserted must reach the durable repair queue even
   // when the maintenance tail loses its window to scan overruns, circuits or
   // budgets: queue admission is bookkeeping, not a provider repair attempt.
@@ -275,6 +281,17 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
         : "subrequest-budget-exhausted",
     );
   }
+  if (!blacklistRuntimeBudgetReached(maintenanceRunBudget)) {
+    try {
+      historicalUsdBackfill = await backfillBlacklistHistoricalUsdFromD1(db, maintenanceRunBudget, signal, summaryFence);
+      historicalUsdRepair = measuredRepair(historicalUsdBackfill.runtimeBudgetReached);
+    } catch (err) {
+      historicalUsdRepair = { outcome: "failed", reason: REPAIR_EXCEPTION_REASON };
+      logWorkerEventArgs("handler", "warn", "[sync-blacklist] D1 historical USD backfill failed:", err);
+    }
+  } else {
+    historicalUsdRepair = skippedRepair("maintenance-budget-exhausted");
+  }
   const subrequestBudgetReached = blacklistSubrequestBudgetReached(runBudget);
   runtimeBudgetHit ||= counters.currentBalanceCacheCounters.budgetExhausted;
   const coverageFailures = Object.values(scan.coverageVerdicts).filter((verdict) => verdict === "failed").length;
@@ -301,7 +318,7 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
     incompleteRuntimeConfigs,
     subrequestBudgetHit: subrequestBudgetReached,
   });
-  const { oldestSuccessAt, neverSucceeded } = getOldestBlacklistSuccessAt(configStates);
+  const { oldestSuccessAt, neverSucceeded, onboardingConfigCount } = getOldestBlacklistSuccessAt(configStates);
   const coverageLaggingWithinTolerance = Object.values(scan.coverageVerdicts)
     .filter((verdict) => verdict === "lagging-within-tolerance").length;
   const scanStatus: SyncBlacklistResult["status"] =
@@ -358,7 +375,9 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
             producerGapMetricSnapshots = gapSnapshot.written;
           }
           operation = "materializeBlacklistSummarySnapshot";
-          const summarySnapshot = await materializeBlacklistSummarySnapshot(db, snapshotNow, oldestSuccessAt, behindConfigs, summaryFence);
+          const summarySnapshot = await materializeBlacklistSummarySnapshot(
+            db, snapshotNow, oldestSuccessAt, behindConfigs, summaryFence, onboardingConfigCount,
+          );
           producerSummarySnapshot = summarySnapshot.written;
           producerSnapshotReason = summarySnapshot.reason ?? null;
         } catch (error) {
@@ -411,6 +430,7 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
     ...(tronOrderRepair.outcome === "failed" ? ["blacklist-tron-order-repair-failed"] : []),
     ...(tronAmountRepair.outcome === "failed" ? ["blacklist-tron-amount-repair-failed"] : []),
     ...(debtRepair.outcome === "failed" ? ["blacklist-current-balance-debt-repair-failed"] : []),
+    ...(historicalUsdRepair.outcome === "failed" ? ["blacklist-historical-usd-repair-failed"] : []),
   ];
   const status: SyncBlacklistResult["status"] =
     scanStatus === "ok" && failureReasons.length > 0 ? "degraded" : scanStatus;
@@ -472,6 +492,7 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
         shardSelectedConfigs: scan.shardConfigStates.length,
         shardBaseQuotaCount: scan.shardSelection.baseQuotaCount,
         shardOverdueCatchUpCount: scan.shardSelection.overdueCatchUpCount,
+        shardOnboardingSelectedCount: scan.shardSelection.onboardingSelectedCount,
         totalRosterConfigs: scan.shardSelection.totalRosterCount,
         ...(status !== "ok" ? {
           reason: reasons[0] ?? "blacklist-source-coverage-incomplete",
@@ -529,6 +550,10 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
         tronOrderBlocksDeferred: tronOrderBackfill?.blocksDeferred ?? null,
         currentBalanceDebtOutcome: debtRepair.outcome,
         currentBalanceDebtReason: debtRepair.reason,
+        historicalUsdRepairOutcome: historicalUsdRepair.outcome,
+        historicalUsdRepairReason: historicalUsdRepair.reason,
+        historicalUsdUpdated: historicalUsdBackfill?.updated ?? null,
+        historicalUsdUnpriced: historicalUsdBackfill?.unpriced ?? null,
         maintenanceRuntimeBudgetMs: SYNC_BLACKLIST_MAINTENANCE_BUDGET_MS,
         runtimeBudgetReached: runtimeBudgetHit,
         subrequestBudgetReached,
@@ -538,6 +563,7 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
         oldestConfigSuccessAgeSec:
           oldestSuccessAt == null ? null : Math.max(0, Math.floor(Date.now() / 1000) - oldestSuccessAt),
         configsNeverSucceeded: neverSucceeded,
+        onboardingConfigCount,
         enrichAttempted: counters.enrichCounters.attempted,
         enrichSucceeded: counters.enrichCounters.succeeded,
         enrichFailed: counters.enrichCounters.failed,

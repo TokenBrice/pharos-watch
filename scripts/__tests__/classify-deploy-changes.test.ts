@@ -73,68 +73,39 @@ describe("Pages artifact selection", () => {
     },
   );
 
-  it.each([
-    // Agent tooling mirrors repository skills; none of it is compiled or read.
-    ".claude/skills/ci-slim-pass/SKILL.md",
-    ".codex/skills/ci-slim-pass/SKILL.md",
-    ".agents/skills/ci-slim-pass/SKILL.md",
-  ])("validates a skill or agent-tooling change without building either lane %s", (path) => {
-    expect(classifyChangedFiles([path])).toMatchObject({
-      pagesArtifactRequired: false,
-      v9ResourceRequired: false,
-    });
-  });
-
-  it.each([
-    // Deploys, but cannot change the static export the PR lane builds.
-    "shared/lib/admin-gate.ts",
-    "functions/api/admin/[[path]].ts",
-    "shared/data/safety-score-v9/evaluation-build-manifest-v1.ts",
-  ])("validates without building for a Pages path outside the export closure %s", (path) => {
-    expect(classifyChangedFiles([path])).toMatchObject({
-      pagesChanged: true,
-      pagesDeployRequired: true,
-      pagesArtifactRequired: false,
-    });
-    expect(hasPagesPublishImpact([path])).toBe(true);
-  });
-
-  it.each([
-    // The closure is built from the post-change tree, so a deleted module is in
-    // no closure: base∪head semantics make every deletion an input.
-    "src/app/legacy-route/page.tsx",
-    "shared/lib/retired-helper.ts",
-  ])("builds the artifact for a path the checkout no longer contains %s", (path) => {
-    expect(existsSync(resolve(import.meta.dirname, "../..", path)), path).toBe(false);
-    expect(classifyChangedFiles([path])).toMatchObject({ pagesChanged: true, pagesArtifactRequired: true });
-  });
-
-  it.each([
-    "shared/lib/__tests__/retired-helper.test.ts",
-    "worker/src/lib/__tests__/retired-helper.test-support.ts",
-  ])("runs neither lane for a deleted test-only file %s", (path) => {
-    expect(existsSync(resolve(import.meta.dirname, "../..", path)), path).toBe(false);
-    expect(classifyChangedFiles([path])).toMatchObject({ pagesArtifactRequired: false, v9ResourceRequired: false });
-  });
-
-  it.each(["shared/test-utils/alt-peg-fixtures.ts", "worker/src/test-helpers/pending-depeg-fixtures.ts"])(
-    "skips deploys and artifact lanes for non-closure test helper %s",
-    (path) => {
-      expect(existsSync(resolve(import.meta.dirname, "../..", path)), path).toBe(true);
-      expect(classifyChangedFiles([path])).toMatchObject({
-        pagesDeployRequired: false, workerDeployRequired: false,
-        pagesArtifactRequired: false, v9ResourceRequired: false,
-      });
+  it.each([".claude/skills/ci-slim-pass/SKILL.md", ".codex/skills/ci-slim-pass/SKILL.md", ".agents/skills/ci-slim-pass/SKILL.md"])(
+    "validates a skill or agent-tooling change without building either lane %s", (path) => {
+      expect(classifyChangedFiles([path])).toMatchObject({ pagesArtifactRequired: false, v9ResourceRequired: false });
     },
   );
-
+  it.each(["shared/lib/admin-gate.ts", "functions/api/admin/[[path]].ts", "shared/data/safety-score-v9/evaluation-build-manifest-v1.ts"])(
+    "validates without building for a Pages path outside the export closure %s", (path) => {
+      expect(classifyChangedFiles([path])).toMatchObject({ pagesChanged: true, pagesDeployRequired: true, pagesArtifactRequired: false });
+      expect(hasPagesPublishImpact([path])).toBe(true);
+    },
+  );
+  it.each(["src/app/legacy-route/page.tsx", "shared/lib/retired-helper.ts"])(
+    "builds the artifact for a path the checkout no longer contains %s", (path) => {
+      expect(existsSync(resolve(import.meta.dirname, "../..", path)), path).toBe(false);
+      expect(classifyChangedFiles([path])).toMatchObject({ pagesChanged: true, pagesArtifactRequired: true });
+    },
+  );
+  it.each(["shared/lib/__tests__/retired-helper.test.ts", "worker/src/lib/__tests__/retired-helper.test-support.ts"])(
+    "runs neither lane for a deleted test-only file %s", (path) => {
+      expect(existsSync(resolve(import.meta.dirname, "../..", path)), path).toBe(false);
+      expect(classifyChangedFiles([path])).toMatchObject({ pagesArtifactRequired: false, v9ResourceRequired: false });
+    },
+  );
+  it.each(["shared/test-utils/alt-peg-fixtures.ts", "worker/src/test-helpers/pending-depeg-fixtures.ts"])(
+    "skips deploys and artifact lanes for non-closure test helper %s", (path) => {
+      expect(existsSync(resolve(import.meta.dirname, "../..", path)), path).toBe(true);
+      expect(classifyChangedFiles([path])).toMatchObject({ pagesDeployRequired: false, workerDeployRequired: false, pagesArtifactRequired: false, v9ResourceRequired: false });
+    },
+  );
   it("keeps V9 queue-probe test helpers enrolled in the V9 resource lane", () => {
     const path = "worker/src/test-helpers/v9-queue-harness.ts";
     expect(existsSync(resolve(import.meta.dirname, "../..", path)), path).toBe(true);
-    expect(classifyChangedFiles([path])).toMatchObject({
-      pagesDeployRequired: false, workerDeployRequired: false,
-      pagesArtifactRequired: false, v9ResourceRequired: true,
-    });
+    expect(classifyChangedFiles([path])).toMatchObject({ pagesDeployRequired: false, workerDeployRequired: false, pagesArtifactRequired: false, v9ResourceRequired: true });
   });
 
   it("keeps a deleted Worker module out of the export lane while v9 still runs", () => {
@@ -188,112 +159,41 @@ describe("Pages artifact selection", () => {
   );
 
   it("keeps the export's on-disk inputs, which are never import edges", () => {
-    for (const path of [
-      "docs/depeg-detection.md",
-      "public/_redirects",
-      "public/datasets/stablecoins.json",
-      "shared/data/stablecoins/coins/usdc-circle.json",
-      "data/depeg-events/2024.json",
-      "scripts/maintenance/static-export-replay/responses.json",
-      "scripts/maintenance/lighthouse-replay/safety-scores/v9-table.json",
-    ]) {
-      expect(hasPagesArtifactImpact([path]), path).toBe(true);
-      expect(classifyChangedFiles([path]).pagesArtifactRequired, path).toBe(true);
+    for (const path of ["docs/depeg-detection.md", "public/_redirects", "public/datasets/stablecoins.json", "shared/data/stablecoins/coins/usdc-circle.json", "data/depeg-events/2024.json", "scripts/maintenance/static-export-replay/responses.json", "scripts/maintenance/lighthouse-replay/safety-scores/v9-table.json"]) {
+      expect([hasPagesArtifactImpact([path]), classifyChangedFiles([path]).pagesArtifactRequired], path).toEqual([true, true]);
     }
-    for (const path of [
-      "scripts/maintenance/smoke-static-export-ui.ts",
-      "scripts/maintenance/static-export-replay/responses.json",
-      "scripts/maintenance/lighthouse-replay/safety-scores/v9-table.json",
-    ]) {
+    for (const path of ["scripts/maintenance/smoke-static-export-ui.ts", "scripts/maintenance/static-export-replay/responses.json", "scripts/maintenance/lighthouse-replay/safety-scores/v9-table.json"]) {
       expect(classifyChangedFiles([path]).pagesDeployRequired, path).toBe(false);
     }
   });
-
   it("keeps every module behind the lane's npm scripts selected", () => {
-    const scripts: Record<string, string> = JSON.parse(
-      readFileSync(resolve(import.meta.dirname, "../../package.json"), "utf8"),
-    ).scripts;
-    // Every repository path a lane command names, not just the first: a chained
-    // command (`a.ts && b.ts`) must select the lane for each of its modules.
+    const scripts: Record<string, string> = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../package.json"), "utf8")).scripts;
     const modulePath = /((?:scripts|src|shared|worker|functions)\/[\w./[\]-]+\.(?:[cm]?[jt]sx?|mjs))/g;
-    for (const name of [
-      "check:pages-artifact",
-      "generated:compile-input",
-      "generated:post-refresh",
-      "postbuild",
-      "check:pages-release",
-      "smoke:static-export-ui",
-      "check:feature-flag-inlining",
-      "check:build-size",
-      "check:phishing-signatures",
-      "seo:check",
-    ]) {
-      const files = [...(scripts[name] ?? "").matchAll(modulePath)].map((match) => match[1]!);
+    for (const name of ["check:pages-artifact", "generated:compile-input", "generated:post-refresh", "postbuild", "check:pages-release", "smoke:static-export-ui", "check:feature-flag-inlining", "check:build-size", "check:phishing-signatures", "seo:check"]) {
+      const files = [...(scripts[name] ?? "").matchAll(modulePath)].map((m) => m[1]!);
       expect(files.length, name).toBeGreaterThan(0);
-      for (const file of files) {
-        expect(hasPagesArtifactImpact([file]), `${name} -> ${file}`).toBe(true);
-        expect(classifyChangedFiles([file]).pagesArtifactRequired, file).toBe(true);
-      }
+      for (const file of files) expect([hasPagesArtifactImpact([file]), classifyChangedFiles([file]).pagesArtifactRequired], `${name} -> ${file}`).toEqual([true, true]);
     }
   });
-
-  it.each([[[]], [[""]], [["../outside.ts"]], [["/outside/page.tsx"]], [["src//app/page.tsx"]], [["unclassified/runtime.ts"]]])(
-    "builds the artifact for an empty, malformed or unclassifiable diff %j", (files) => {
-      expect(hasPagesArtifactImpact(files)).toBe(true);
-    },
-  );
-
-  it("builds the artifact when the lane's closure cannot be built", () => {
-    const missing = {
-      existsSync: () => false,
-      readFileSync: () => "",
-      statSync: () => ({ isFile: () => true }),
-    };
-    expect(hasLaneInputImpact(["src/components/header.tsx"], {
-      id: "unreadable-lane",
-      roots: ["src/app/page.tsx"],
-      ignoredPrefixes: ["src/"],
-      deletionNonInputPrefixes: [],
-    }, { fs: missing })).toBe(true);
+  it.each([[[]], [[""]], [["../outside.ts"]], [["/outside/page.tsx"]], [["src//app/page.tsx"]], [["unclassified/runtime.ts"]]])("builds the artifact for an empty, malformed or unclassifiable diff %j", (files) => {
+    expect(hasPagesArtifactImpact(files)).toBe(true);
   });
-
-  it.each([
-    "src/components/__tests__/header.test.tsx",
-    "shared/lib/classification.spec.ts",
-    "src/app/__tests__/page.test.tsx",
-  ])("validates but does not build the artifact for test-only path %s", (path) => {
+  it("builds the artifact when the lane's closure cannot be built", () => {
+    expect(hasLaneInputImpact(["src/components/header.tsx"], { id: "unreadable-lane", roots: ["src/app/page.tsx"], ignoredPrefixes: ["src/"], deletionNonInputPrefixes: [] }, { fs: { existsSync: () => false, readFileSync: () => "", statSync: () => ({ isFile: () => true }) } })).toBe(true);
+  });
+  it.each(["src/components/__tests__/header.test.tsx", "shared/lib/classification.spec.ts", "src/app/__tests__/page.test.tsx"])("validates but does not build the artifact for test-only path %s", (path) => {
     expect(classifyChangedFiles([path])).toMatchObject({ pagesChanged: true, pagesArtifactRequired: false });
   });
 });
 
 describe("critical CSS pipeline selection", () => {
-  it.each([
-    "src/app/globals.css",
-    "src/styles/tables.css",
-    "src/styles/tokens/semantic.css",
-    "src/components/harbor/harbor.module.css",
-    "postcss.config.mjs",
-    "next.config.ts",
-    "scripts/maintenance/inline-homepage-critical-css.ts",
-    "scripts/maintenance/critical-css-worker.mjs",
-    "package.json",
-    "package-lock.json",
-  ])("requires the full critical-CSS pass for %s", (path) => {
-    expect(classifyChangedFiles([path]).pagesCriticalCssFullPass).toBe(true);
-    expect(hasCriticalCssPipelineImpact([path])).toBe(true);
+  it.each(["src/app/globals.css", "src/styles/tables.css", "src/styles/tokens/semantic.css", "src/components/harbor/harbor.module.css", "postcss.config.mjs", "next.config.ts", "scripts/maintenance/inline-homepage-critical-css.ts", "scripts/maintenance/critical-css-worker.mjs", "package.json", "package-lock.json"])("requires the full critical-CSS pass for %s", (path) => {
+    expect([classifyChangedFiles([path]).pagesCriticalCssFullPass, hasCriticalCssPipelineImpact([path])]).toEqual([true, true]);
   });
-
-  it.each([
-    "src/app/page.tsx",
-    "src/components/header.tsx",
-    "shared/data/stablecoins/coins/usdc-circle.json",
-    "docs/testing.md",
-  ])("permits the gate-scoped pass for %s", (path) => {
+  it.each(["src/app/page.tsx", "src/components/header.tsx", "shared/data/stablecoins/coins/usdc-circle.json", "docs/testing.md"])("permits the gate-scoped pass for %s", (path) => {
     expect(classifyChangedFiles([path]).pagesCriticalCssFullPass).toBe(false);
   });
-
-  it.each([[[]], [[""]], [["../outside.css"]], [["../outside.ts"]], [["./src/app/page.tsx"]], [["src//app/page.tsx"]],
-    [["/outside/page.tsx"]], [["src/app/../page.tsx"]], [["..\\outside.ts"]]])("fails closed to the full pass for unknown input %j", (files) => {
+  it.each([[[]], [[""]], [["../outside.css"]], [["../outside.ts"]], [["./src/app/page.tsx"]], [["src//app/page.tsx"]], [["/outside/page.tsx"]], [["src/app/../page.tsx"]], [["..\\outside.ts"]]])("fails closed to the full pass for unknown input %j", (files) => {
     expect(hasCriticalCssPipelineImpact(files)).toBe(true);
   });
 });
@@ -441,18 +341,16 @@ describe("hasWorkerDeployImpact", () => {
   });
 
   it("does not run worker checks for known Pages-only shared helpers", () => {
-    const pagesOnlySharedFiles = [
-      "shared/lib/public-docs.ts",
-      "shared/lib/pharosville-api-contract.ts",
-      "shared/types/pharosville.ts",
-      "shared/lib/selector/engine.ts",
-      "shared/data/funding/costs.json",
-    ];
-
-    for (const file of pagesOnlySharedFiles) {
-      expect(hasWorkerDeployImpact([file]), file).toBe(false);
-      expect(hasWorkerReleaseImpact([file]), file).toBe(false);
-      expect(hasPagesDeployImpact([file]), file).toBe(true);
+    for (const file of ["shared/lib/public-docs.ts", "shared/lib/pharosville-api-contract.ts", "shared/types/pharosville.ts", "shared/lib/selector/engine.ts", "shared/data/funding/costs.json"]) {
+      expect([hasWorkerDeployImpact([file]), hasWorkerReleaseImpact([file]), hasPagesDeployImpact([file])], file).toEqual([false, false, true]);
+    }
+  });
+  it("redeploys the Worker for entity registry edits while keeping non-scoring loan-collateral Pages-only", () => {
+    for (const file of ["shared/data/entities/aliases.json", "shared/lib/entities/resolve.ts", "shared/types/entities.ts"]) {
+      expect([hasWorkerDeployImpact([file]), hasWorkerReleaseImpact([file])], file).toEqual([true, true]);
+    }
+    for (const file of ["shared/data/loan-collateral-exposure/morpho-vaults.json", "shared/lib/loan-collateral-exposure/index.ts", "shared/types/loan-collateral-exposure.ts"]) {
+      expect([hasWorkerDeployImpact([file]), hasWorkerReleaseImpact([file]), hasPagesDeployImpact([file])], file).toEqual([false, false, true]);
     }
   });
 });
@@ -494,40 +392,16 @@ describe("hasWorkerReleaseImpact", () => {
 
 describe("hasDeployImpact", () => {
   it("deploys for deploy-classifier infrastructure but not validation-only tooling", () => {
-    const deploySupportFiles = [
-      "scripts/lib/deploy-impact.mts",
-      "scripts/lib/automation-registry.mjs",
-      "scripts/ci/classify-deploy-changes.ts",
-      ".github/workflows/deploy-cloudflare.yml",
-    ];
-
-    for (const file of deploySupportFiles) {
-      expect(hasDeployImpact([file]), file).toBe(true);
-      expect(hasWorkerDeployImpact([file]), file).toBe(true);
-      expect(hasWorkerReleaseImpact([file]), file).toBe(false);
-      expect(hasPagesDeployImpact([file]), file).toBe(true);
+    for (const file of ["scripts/lib/deploy-impact.mts", "scripts/lib/automation-registry.mjs", "scripts/ci/classify-deploy-changes.ts", ".github/workflows/deploy-cloudflare.yml"]) {
+      expect([hasDeployImpact([file]), hasWorkerDeployImpact([file]), hasWorkerReleaseImpact([file]), hasPagesDeployImpact([file])], file).toEqual([true, true, false, true]);
     }
-
-    for (const file of [
-      ".github/actions/setup-workspace/action.yml",
-      "scripts/ci/check-env-contract.ts",
-      "scripts/maintenance/run-all-tests.ts",
-      "scripts/maintenance/run-pr-static-checks.ts",
-    ]) {
+    for (const file of [".github/actions/setup-workspace/action.yml", "scripts/ci/check-env-contract.ts", "scripts/maintenance/run-all-tests.ts", "scripts/maintenance/run-pr-static-checks.ts"]) {
       expect(hasDeployImpact([file]), file).toBe(false);
     }
   });
-
   it("derives deploy support impact from the structured automation registry", () => {
-    const registryDeploySupportFiles = [
-      ...DEPLOY_IMPACT_REGISTRY.fullDeployInfra.exactPaths,
-      ...DEPLOY_IMPACT_REGISTRY.fullDeployGuardrails.exactPaths,
-    ];
-
-    for (const file of registryDeploySupportFiles) {
-      expect(hasDeployImpact([file]), file).toBe(true);
-      expect(hasPagesDeployImpact([file]), file).toBe(true);
-      expect(hasWorkerDeployImpact([file]), file).toBe(true);
+    for (const file of [...DEPLOY_IMPACT_REGISTRY.fullDeployInfra.exactPaths, ...DEPLOY_IMPACT_REGISTRY.fullDeployGuardrails.exactPaths]) {
+      expect([hasDeployImpact([file]), hasPagesDeployImpact([file]), hasWorkerDeployImpact([file])], file).toEqual([true, true, true]);
     }
   });
 });
@@ -551,83 +425,31 @@ describe("classifyDeployChanges", () => {
   });
 
   it.each([
-    [["src/app/page.tsx", "docs/testing.md"], false, true],
-    [["worker/src/api/health.ts", "docs/testing.md"], true, false],
+    [["src/app/page.tsx", "docs/testing.md"], false, true], [["worker/src/api/health.ts", "docs/testing.md"], true, false],
     [["src/app/page.tsx", "shared/lib/classification.ts"], true, true],
-    [["package.json", "package-lock.json", "public/_redirects", "scripts/maintenance/run-pr-static-checks.ts",
-      "scripts/maintenance/smoke-ui.mjs", "shared/lib/public-docs.ts", "src/app/pharosville/page.tsx"], true, true],
-    [[".github/workflows/pages-release.yml"], false, true],
-    [[".github/workflows/pages-prepare.yml"], false, true],
-    [["docs/testing.md", "docs/process/notes.md"], false, false, false, true],
-    [["src/components/__tests__/header.test.tsx"], false, true, false],
-    [["src/components/header.tsx", "src/components/__tests__/header.test.tsx"], false, true],
-    [["src/NOT-AGENTS.md"], false, true],
+    [["package.json", "package-lock.json", "public/_redirects", "scripts/maintenance/run-pr-static-checks.ts", "scripts/maintenance/smoke-ui.mjs", "shared/lib/public-docs.ts", "src/app/pharosville/page.tsx"], true, true],
+    [[".github/workflows/pages-release.yml"], false, true], [[".github/workflows/pages-prepare.yml"], false, true],
+    [["docs/testing.md", "docs/process/notes.md"], false, false, false, true], [["src/components/__tests__/header.test.tsx"], false, true, false],
+    [["src/components/header.tsx", "src/components/__tests__/header.test.tsx"], false, true], [["src/NOT-AGENTS.md"], false, true],
   ] as const)("routes push %j with or without agent guides", (files, worker, pages, publish: boolean = pages, docsOnly: boolean = false) => {
     expect(classifyChangedFiles([...guides, ...files])).toMatchObject({ workerDeployRequired: worker, pagesDeployRequired: publish });
-    const result = classifyDeployChanges({
-      baseSha: "70ed0512d6a23dccc2e5a4e65ff3ab3f4c0e45e2",
-      eventName: "push",
-      execFile: (_file, args) => args[0] === "ls-tree" ? "" : files.join("\0"),
-      headSha: "25197af364c3c9ada9f9f394e4d65f62e6554f6e",
-    });
-    expect(result).toMatchObject({
-      deployRequired: worker || pages,
-      workerChanged: worker,
-      workerDeployRequired: worker,
-      pagesChanged: pages,
-      pagesArtifactRequired: publish,
-      pagesDeployRequired: publish,
-      docsOnly,
-      changedFiles: [...files].sort(),
-    });
+    expect(classifyDeployChanges({ baseSha: "70ed0512d6a23dccc2e5a4e65ff3ab3f4c0e45e2", eventName: "push", execFile: (_f, a) => a[0] === "ls-tree" ? "" : files.join("\0"), headSha: "25197af364c3c9ada9f9f394e4d65f62e6554f6e" }))
+      .toMatchObject({ deployRequired: worker || pages, workerChanged: worker, workerDeployRequired: worker, pagesChanged: pages, pagesArtifactRequired: publish, pagesDeployRequired: publish, docsOnly, changedFiles: [...files].sort() });
   });
-
   it("routes the editorial-style generator source through full PR checks", () => {
-    const result = classifyChangedFiles(["docs/editorial-style.md"]);
-
-    expect(result.deployRequired).toBe(false);
-    expect(result.docsOnly).toBe(false);
+    expect(classifyChangedFiles(["docs/editorial-style.md"])).toMatchObject({ deployRequired: false, docsOnly: false });
   });
-
   it("passes push refs to git diff as arguments", () => {
     const received: unknown[] = [];
-    const execFile = (cmd: string, args: readonly string[]) => {
-      received.push([cmd, args]);
-      return "src/app/page.tsx\0";
-    };
-
-    classifyDeployChanges({
-      baseSha: "aaa; touch /tmp/should-not-run",
-      eventName: "push",
-      execFile,
-      headSha: "bbb && echo injected",
-    });
-
-    expect(received).toEqual([
-      ["git", ["diff", "--name-only", "--no-renames", "-z", "aaa; touch /tmp/should-not-run...bbb && echo injected"]],
-    ]);
+    classifyDeployChanges({ baseSha: "aaa; touch /tmp/should-not-run", eventName: "push", execFile: (cmd, args) => { received.push([cmd, args]); return "src/app/page.tsx\0"; }, headSha: "bbb && echo injected" });
+    expect(received).toEqual([["git", ["diff", "--name-only", "--no-renames", "-z", "aaa; touch /tmp/should-not-run...bbb && echo injected"]]]);
   });
 
   describe("DEPLOY_COMPARE_ACTIVE_WORKERS active Worker comparison", () => {
-    const baseSha = "1".repeat(40);
-    const activeSha = "2".repeat(40);
-    const otherSha = "3".repeat(40);
-    const headSha = "4".repeat(40);
-    const cfEnv: NodeJS.ProcessEnv = {
-      NODE_ENV: "test",
-      CLOUDFLARE_ACCOUNT_ID: "acct-1",
-      CLOUDFLARE_API_TOKEN: "tok-1",
-      DEPLOY_EVENT_NAME: "push",
-      DEPLOY_BASE_SHA: baseSha,
-      DEPLOY_HEAD_SHA: headSha,
-      DEPLOY_COMPARE_ACTIVE_WORKERS: "true",
-    };
-    const cfResponse = (deployments: unknown[]) =>
-      new Response(JSON.stringify({ success: true, result: { deployments } }), { status: 200 });
-    const activeDeploy = (message: string, percentage = 100) => ({
-      annotations: { "workers/message": message },
-      versions: [{ version_id: "v1", percentage }],
-    });
+    const baseSha = "1".repeat(40), activeSha = "2".repeat(40), otherSha = "3".repeat(40), headSha = "4".repeat(40);
+    const cfEnv: NodeJS.ProcessEnv = { NODE_ENV: "test", CLOUDFLARE_ACCOUNT_ID: "acct-1", CLOUDFLARE_API_TOKEN: "tok-1", DEPLOY_EVENT_NAME: "push", DEPLOY_BASE_SHA: baseSha, DEPLOY_HEAD_SHA: headSha, DEPLOY_COMPARE_ACTIVE_WORKERS: "true" };
+    const cfResponse = (deployments: unknown[]) => new Response(JSON.stringify({ success: true, result: { deployments } }), { status: 200 });
+    const activeDeploy = (message: string, percentage = 100) => ({ annotations: { "workers/message": message }, versions: [{ version_id: "v1", percentage }] });
 
     it.each([
       ["split SHAs", [activeDeploy(`GitHub Actions deploy ${activeSha}`), activeDeploy(`GitHub Actions deploy ${otherSha}`)], true],
@@ -635,66 +457,35 @@ describe("classifyDeployChanges", () => {
       ["non-100% traffic", [activeDeploy(`GitHub Actions deploy ${activeSha}`, 50), activeDeploy(`GitHub Actions deploy ${activeSha}`)], true],
       ["non-ancestor SHA", [activeDeploy(`GitHub Actions deploy ${activeSha}`), activeDeploy(`GitHub Actions deploy ${activeSha}`)], false],
     ] as const)("fails closed to workerDeployRequired=true on %s", async (_label, perScript, isAncestor) => {
-      const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async (input) => {
-        const url = String(input);
-        return cfResponse([url.includes("stablecoin-heavy") ? perScript[1] : perScript[0]]);
-      });
-      const execFile = vi.fn((_cmd: string, args: readonly string[]) => {
-        if (args[0] === "merge-base") {
-          if (!isAncestor) throw new Error("not ancestor");
-          return "";
-        }
-        return "docs/testing.md\0";
-      });
+      const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async (input) => cfResponse([String(input).includes("stablecoin-heavy") ? perScript[1] : perScript[0]]));
+      const execFile = vi.fn((_cmd: string, args: readonly string[]) => { if (args[0] === "merge-base") { if (!isAncestor) throw new Error("not ancestor"); return ""; } return "docs/testing.md\0"; });
       expect(await activatedWorkerBase(cfEnv, { fetchImpl, execFile })).toBeUndefined();
-      const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-      const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+      const errSpy = vi.spyOn(console, "error").mockImplementation(() => {}), logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
       try {
         const result = await runCli(cfEnv, true, { fetchImpl, execFile });
-        expect(result.workerDeployRequired).toBe(true);
-        expect(result.deployRequired).toBe(true);
+        expect([result.workerDeployRequired, result.deployRequired]).toEqual([true, true]);
         expect(result.reason).toContain("active Worker comparison: Missing push diff base/head");
-      } finally {
-        errSpy.mockRestore();
-        logSpy.mockRestore();
-      }
+      } finally { errSpy.mockRestore(); logSpy.mockRestore(); }
     });
-
     it("fails closed on API error or missing Cloudflare credentials", async () => {
-      const failingFetch = vi.fn<typeof fetch>().mockResolvedValue(new Response("boom", { status: 500 }));
-      const execFile = vi.fn(() => "docs/testing.md\0");
+      const failingFetch = vi.fn<typeof fetch>().mockResolvedValue(new Response("boom", { status: 500 })), execFile = vi.fn(() => "docs/testing.md\0"), missingCredsFetch = vi.fn<typeof fetch>();
       expect(await activatedWorkerBase(cfEnv, { fetchImpl: failingFetch, execFile })).toBeUndefined();
-      const missingCredsFetch = vi.fn<typeof fetch>();
       expect(await activatedWorkerBase({ ...cfEnv, CLOUDFLARE_API_TOKEN: "" }, { fetchImpl: missingCredsFetch, execFile })).toBeUndefined();
       expect(missingCredsFetch).not.toHaveBeenCalled();
     });
-
     it("classifies Worker impact from a verified matching ancestor SHA and never fetches when flag is off", async () => {
-      const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async () =>
-        cfResponse([activeDeploy(`GitHub Actions deploy ${activeSha}`)]),
-      );
-      const execFile = vi.fn((_cmd: string, args: readonly string[]) => {
-        if (args[0] === "merge-base") return "";
-        if (args.at(-1) === `${activeSha}...${headSha}`) return "worker/src/api/health.ts\0";
-        return "docs/testing.md\0";
-      });
-      const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-      const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+      const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async () => cfResponse([activeDeploy(`GitHub Actions deploy ${activeSha}`)]));
+      const execFile = vi.fn((_cmd: string, args: readonly string[]) => args[0] === "merge-base" ? "" : args.at(-1) === `${activeSha}...${headSha}` ? "worker/src/api/health.ts\0" : "docs/testing.md\0");
+      const errSpy = vi.spyOn(console, "error").mockImplementation(() => {}), logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
       try {
         const activeResult = await runCli(cfEnv, true, { fetchImpl, execFile });
-        expect(activeResult.workerDeployRequired).toBe(true);
-        expect(activeResult.pagesDeployRequired).toBe(false);
+        expect([activeResult.workerDeployRequired, activeResult.pagesDeployRequired]).toEqual([true, false]);
         expect(activeResult.reason).toContain("active Worker comparison: Detected 1 changed file(s) in push range");
         expect(fetchImpl).toHaveBeenCalledTimes(2);
-
         fetchImpl.mockClear();
-        const offResult = await runCli({ ...cfEnv, DEPLOY_COMPARE_ACTIVE_WORKERS: "false" }, true, { fetchImpl, execFile });
-        expect(offResult.workerDeployRequired).toBe(false);
+        expect((await runCli({ ...cfEnv, DEPLOY_COMPARE_ACTIVE_WORKERS: "false" }, true, { fetchImpl, execFile })).workerDeployRequired).toBe(false);
         expect(fetchImpl).not.toHaveBeenCalled();
-      } finally {
-        errSpy.mockRestore();
-        logSpy.mockRestore();
-      }
+      } finally { errSpy.mockRestore(); logSpy.mockRestore(); }
     });
   });
 });

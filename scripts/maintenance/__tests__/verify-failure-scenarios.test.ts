@@ -227,39 +227,21 @@ describe("Cap pinned scenario evidence", () => {
   });
 
   it("accepts the complete reviewed minimal proxy and its current pointer", async () => {
-    expect(await runCapCheck("fr-vault-runtime")).toMatchObject({
-      verdict: "holds",
-      observed: { cloneTarget: `0x${capCloneTarget}`, vault: capVault },
-    });
+    expect(await runCapCheck("fr-vault-runtime")).toMatchObject({ verdict: "holds", observed: { cloneTarget: `0x${capCloneTarget}`, vault: capVault } });
   });
-
   it("replays the entire proposer suffix through the evidence pin", async () => {
-    const context = capContext();
-    const check = capChecks.find((entry) => entry.id === "timelock-proposer")!;
-    expect(await check.run(context)).toMatchObject({
-      verdict: "holds",
-      observed: { minDelaySec: 86400, replayedProposers: [capDevSafe], cachedThroughBlock: 26176412 },
-    });
+    const context = capContext(), check = capChecks.find((e) => e.id === "timelock-proposer")!;
+    expect(await check.run(context)).toMatchObject({ verdict: "holds", observed: { minDelaySec: 86400, replayedProposers: [capDevSafe], cachedThroughBlock: 26176412 } });
     const logs = vi.mocked(context.chains[1]!.client.getLogs);
     expect(logs).toHaveBeenCalledTimes(35);
     expect(logs).toHaveBeenNthCalledWith(1, expect.objectContaining({ fromBlock: 26176413n, toBlock: 26186412n }));
     expect(logs).toHaveBeenLastCalledWith(expect.objectContaining({ toBlock: 26521648n }));
   });
-
-  it.each([
-    `0x003d3d373d3d3d363d73${capCloneTarget}5af43d82803e903d91602b57fd5bf3`,
-    `0x363d3d373d3d3d363d73${capCloneTarget}5af43d82803e903d91602b57fd5bf2`,
-    `0x613fff5f5260205ff300${capCloneTarget}${"00".repeat(15)}`,
-    `0x363d3d373d3d3d363d73${"0".repeat(40)}5af43d82803e903d91602b57fd5bf3`,
-  ])("detects a runtime or target change: %s", async (value) => {
+  it.each([`0x003d3d373d3d3d363d73${capCloneTarget}5af43d82803e903d91602b57fd5bf3`, `0x363d3d373d3d3d363d73${capCloneTarget}5af43d82803e903d91602b57fd5bf2`, `0x613fff5f5260205ff300${capCloneTarget}${"00".repeat(15)}`, `0x363d3d373d3d3d363d73${"0".repeat(40)}5af43d82803e903d91602b57fd5bf3`])("detects a runtime or target change: %s", async (value) => {
     expect((await runCapCheck("fr-vault-runtime", { bytecode: { value } })).verdict).toBe("changed");
   });
-
   it.each([undefined, "", "0x", "0x0", "0xzz"])("preserves missing or malformed runtime as unavailable: %s", async (value) => {
-    await expect(runCapCheck("fr-vault-runtime", { bytecode: { value } })).rejects.toMatchObject({
-      name: "ScenarioReadUnavailableError",
-      message: expect.stringContaining("Bytecode unavailable"),
-    });
+    await expect(runCapCheck("fr-vault-runtime", { bytecode: { value } })).rejects.toMatchObject({ name: "ScenarioReadUnavailableError", message: expect.stringContaining("Bytecode unavailable") });
   });
 });
 
@@ -300,9 +282,9 @@ describe("PYUSD and USD1 bytecode fail-closed checks", () => {
 describe("Sky shared collateral book parser", () => {
   const b32 = (s: string) => `0x${Buffer.from(s).toString("hex").padEnd(64, "0")}` as `0x${string}`;
   const cases = [
-    { id: "dai-makerdao", totalBn: 8_332_000_000n, shares: { "LITE-PSM-USDC-A": 460n, "ALLOCATOR-SPARK-A": 297n, "ALLOCATOR-BLOOM-A": 138n, "ALLOCATOR-OBEX-A": 27n, "ALLOCATOR-GROVE-A": 16n } },
+    { id: "dai-makerdao", totalBn: 8_915_000_000n, shares: { "LITE-PSM-USDC-A": 487n, "ALLOCATOR-SPARK-A": 246n, "ALLOCATOR-BLOOM-A": 168n, "ALLOCATOR-OBEX-A": 25n, "ALLOCATOR-GROVE-A": 15n } },
     { id: "usds-sky", totalBn: 7_587_000_000n, shares: { "LITE-PSM-USDC-A": 373n, "ALLOCATOR-SPARK-A": 342n, "ALLOCATOR-BLOOM-A": 159n, "ALLOCATOR-GROVE-A": 17n } },
-    { id: "susds-sky", totalBn: 8_332_000_000n, shares: { "LITE-PSM-USDC-A": 460n, "ALLOCATOR-SPARK-A": 297n, "ALLOCATOR-BLOOM-A": 138n, "ALLOCATOR-OBEX-A": 27n, "ALLOCATOR-GROVE-A": 16n } },
+    { id: "susds-sky", totalBn: 8_915_000_000n, shares: { "LITE-PSM-USDC-A": 487n, "ALLOCATOR-SPARK-A": 246n, "ALLOCATOR-BLOOM-A": 168n, "ALLOCATOR-OBEX-A": 25n, "ALLOCATOR-GROVE-A": 15n } },
   ] as const;
 
   it.each(cases)("parses LitePSM USDC and every configured debt share for checked-in $id", async ({ id, totalBn, shares }) => {
@@ -418,11 +400,12 @@ describe("explicit document baseline refresh", () => {
 
 describe("scenario approval brief and hash-bound recording", () => {
   const eurc = records["eurc-circle"]!;
+  const eurcDraft = { ...eurc, review: { status: "draft" as const } };
   const sourceFile = readFileSync("data/failure-scenarios.json", "utf8");
   const hash = computeFailureScenarioContentHash(eurc);
 
   it("lists the primary sources to check on a first approval and names the exact fingerprint", () => {
-    const brief = buildScenarioBrief(eurc, { unavailableReason: "never approved" });
+    const brief = buildScenarioBrief(eurcDraft, { unavailableReason: "never approved" });
     expect(brief).toMatchObject({ reviewState: "draft", contentSha256: hash, changes: null, recommendation: { decision: "approve-if-confirmed" } });
     const card = renderScenarioBrief(brief);
     expect(card).toContain(`Primary sources to check (${eurc.sources.length})`);
@@ -451,7 +434,8 @@ describe("scenario approval brief and hash-bound recording", () => {
   it("finds the approved baseline in history and skips unapproved or mismatched revisions", () => {
     const approved = JSON.stringify({ "eurc-circle": { ...eurc, review: { status: "approved", reviewedBy: "Maintainer", reviewedAt: "2026-12-01T00:00:00.000Z", contentSha256: hash } } });
     const tampered = JSON.stringify({ "eurc-circle": { ...eurc, review: { status: "approved", reviewedBy: "Maintainer", reviewedAt: "2026-12-01T00:00:00.000Z", contentSha256: "f".repeat(64) } } });
-    const revisions: Record<string, string> = { new: sourceFile, mid: tampered, old: approved };
+    const draft = JSON.stringify({ "eurc-circle": eurcDraft });
+    const revisions: Record<string, string> = { new: draft, mid: tampered, old: approved };
     expect(findApprovedBaseline("eurc-circle", undefined, (commit) => revisions[commit]!, ["new", "mid", "old"])).toMatchObject({ commit: "old", reviewedBy: "Maintainer" });
     expect(findApprovedBaseline("eurc-circle", "e".repeat(64), (commit) => revisions[commit]!, ["new", "mid", "old"])).toHaveProperty("unavailableReason");
   });

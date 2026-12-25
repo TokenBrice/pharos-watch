@@ -546,7 +546,10 @@ function evaluateOraclePhase(context: ControlEvaluationContext): void {
       addReason("missing-oracle-profile", "local-component", "oracle:tier");
     } else {
       const linkedControls = [...oracleControls.values()];
-      const failureDomains = canonicalDomains(linkedControls.flatMap((control) => control.failureDomains));
+      const failureDomains = canonicalDomains([
+        ...linkedControls.flatMap((control) => control.failureDomains),
+        ...(oracle.failureDomains ?? []),
+      ]);
       components.push({
         componentKey: retainedOracleTier === null ? "oracle" : "oracle:known-paths",
         kind: "oracle",
