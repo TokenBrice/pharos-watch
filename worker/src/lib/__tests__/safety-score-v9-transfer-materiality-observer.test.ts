@@ -1196,13 +1196,13 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
   // raw totalSupply() rows must never be summed into a partition: GLDT is native
   // on the Internet Computer and reaches Ethereum/Base/Arbitrum through Omnity's
   // ICP-custody lock/mint bridge, so summing the four deployments would double
-  // count the same liability. The review path must fail closed (null) instead.
+  // count the same liability. No route may take a share.
   // (vusd-virtue was the prior second fixture; it is quarantined as of the
   // 2026-09-24 coverage review and no longer enters V9 evaluation.)
   it.each(["idrt-rupiah-token", "gldt-gold-dao"])(
     "does not sum the excluded %s representation inventory",
     (assetId) => {
-      expect(review(assetId, generation(assetId))).toBeNull();
+      expect(review(assetId, generation(assetId))!.selectedRouteSupplyShare).toBe(0);
     },
   );
 });

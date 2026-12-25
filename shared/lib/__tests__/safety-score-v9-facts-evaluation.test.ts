@@ -1016,7 +1016,7 @@ describe("Safety Score v9 fact evaluation", () => {
 
   it("keeps a known bridge weakness priced when only its incident clearance is missing", () => {
     type Control = V9AssetFactsV2["controls"][number];
-    const run = (gaps?: Partial<Control>, route: { lapsedReview?: true; upperBound?: true } = {}, share = 0.4, tier: "external-lock-mint" | "external-validated-network" = "external-lock-mint") => {
+    const run = (gaps?: Partial<Control>, route: { lapsedReview?: true; upperBound?: true; rowLost?: true } = {}, share = 0.4, tier: "external-lock-mint" | "external-validated-network" = "external-lock-mint") => {
       const input = coreFixture();
       const asset = factsAt(input);
       asset.dependencies.edges = [];
@@ -1040,12 +1040,18 @@ describe("Safety Score v9 fact evaluation", () => {
         selectedBridgeRoutes: [{ ...bridgeSupplyRow(control.deploymentKey, share), ...(route.upperBound && { evidenceKind: "upper-bound" }) }, bridgeSupplyRow("ethereum:native", 1 - share)],
         selectedRouteSupplyShare: 1, unknownRouteSupplyShare: 0, unreviewedRouteSupplyShare: 0,
       });
+      if (route.rowLost) {
+        control.materialSupplyShare = null;
+        Object.assign(asset.supply, { selectedRouteSupplyShare: 1 - share, unknownRouteSupplyShare: share });
+        Object.assign(asset.supply.selectedBridgeRoutes[0]!, { deploymentRouteKey: "unmatched-chain:alpha:unlocated-supply", reviewState: "unmatched" });
+      }
       const { scoreInput, trace } = evalInputAsset(input);
       return { score: trace.preCapScore!, control: scoreInput.pillars.control.score, basis: scoreInput.pillars.control.structuralSignals.find((s) => s.kind === "material-bridge")?.responsibility };
     };
     const cleared = run();
     expect(cleared.basis).toBe("measured-adverse");
     expect(run({})).toEqual(cleared);
+    expect(run(undefined, { rowLost: true }).score).toBeLessThanOrEqual(cleared.score);
     // Between the 10% and 15% share floors only a route with other gaps leaves the Control pillar.
     const small = (gaps?: Partial<Control>) => run(gaps, {}, 0.12, "external-validated-network").control;
     expect([small(), small({}), small({ claimImpairment: "unknown" })]).toEqual([65, 65, 75]);

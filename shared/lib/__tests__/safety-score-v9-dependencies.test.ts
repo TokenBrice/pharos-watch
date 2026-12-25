@@ -424,7 +424,7 @@ describe("commonModeSignalSeverity proportional materiality", () => {
   ): V9CommonModeContext => ({
     supplyExposure: { shareBySlug: new Map(Object.entries(shareBySlug)), unattributedShare, unmatchedChainLabelPoolShare, complete: supplyComplete },
     dexExposureByDomain: new Map(Object.entries(dexExposureByDomain)),
-    bridgeExposureByDomain: new Map(Object.entries(bridgeExposureByDomain).map(([key, e]) => [key, { ...e, reviewedTiersComplete: e.reviewedTiersComplete ?? true }])) as V9CommonModeContext["bridgeExposureByDomain"],
+    bridgeExposureByDomain: new Map(Object.entries(bridgeExposureByDomain).map(([key, e]) => [key, { ...e, unattributedShare: 0, reviewedTiersComplete: e.reviewedTiersComplete ?? true }])) as V9CommonModeContext["bridgeExposureByDomain"],
   });
   const failClosed = context({}, 1, {}, {}, false);
   const defaultReviews = new Map(resolveChainMaturityAdmissionsAt().reviews.map((review) => [review.chainSlug, review]));

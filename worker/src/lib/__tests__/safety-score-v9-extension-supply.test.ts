@@ -280,7 +280,7 @@ describe("buildSafetyScoreV9SupplyAdmission review", () => {
       },
     } as unknown as ReportCardsFixedInput;
     expect(safetyScoreV9ChainRows(fixedInput, "syzusd-yuzu")).toEqual({});
-    expect(buildSupplyReview(fixedInput, "syzusd-yuzu", syzusdRiskReview.bridgeRouteRisk as BridgeRouteRiskProfile)).toBeNull();
+    expect(buildSupplyReview(fixedInput, "syzusd-yuzu", syzusdRiskReview.bridgeRouteRisk as BridgeRouteRiskProfile)!.unknownRouteSupplyShare).toBe(1);
   });
 
   it("reconciles per-chain supply onto single reviewed routes and buckets the rest", () => {
@@ -590,7 +590,7 @@ describe("curated native single-route supply attribution", () => {
   });
 
   it("lets observed chain rows win over the curated attribution", () => {
-    const review = xdaiReview({ chainRows: { gnosis: { current: 123 } } })!;
+    const review = xdaiReview({ chainRows: { gnosis: { current: 123 } }, aggregate: { circulating: { peggedUSD: 123 } } })!;
     expect(review.selectedBridgeRoutes).toHaveLength(1);
     expect(review.selectedBridgeRoutes[0]).toMatchObject({ deploymentRouteKey: XDAI_ROUTE_ID, supplyUsd: 123 });
   });

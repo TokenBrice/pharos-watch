@@ -28,6 +28,9 @@ const V9_FACT_SET_DIGEST_DOMAINS = {
  */
 export const V9_UNCANONICALIZED_CHAIN_POOL_ROUTE_PREFIX = "unmatched-chain-label-pool:";
 
+/** Chain label of the part of a coin's supply that no captured chain row accounts for. */
+export const V9_UNLOCATED_SUPPLY_LABEL = "unlocated-supply";
+
 export function isV9UncanonicalizedChainPoolRoute(deploymentRouteKey: string): boolean {
   return deploymentRouteKey.startsWith(V9_UNCANONICALIZED_CHAIN_POOL_ROUTE_PREFIX);
 }

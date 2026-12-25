@@ -1,4 +1,6 @@
 import { economicPartitionInventoryDigest } from "@shared/lib/safety-score-v9/economic-partition";
+import { V9_UNLOCATED_SUPPLY_LABEL } from "@shared/lib/safety-score-v9/facts";
+import { selectCuratedAggregateOnchainSupplyProbeContracts } from "@shared/lib/onchain-supply-probe";
 import { sha256Hex } from "@shared/lib/sha256";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { supplyAttributionPinMaxAgeSec, V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
@@ -9,7 +11,7 @@ import { XAUT_ASSET_ID, XAUT_SUPPLY_ATTRIBUTION_CARRY_FORWARD_MAX_AGE_SEC, XAUT_
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import type { SupplyAttributionJournalV1 } from "@shared/lib/safety-score-v9-supply-attribution-journal";
 import { SUPPLY_ATTRIBUTION_JOURNAL_FIXED_INPUT_MAX_ASSETS } from "@shared/lib/safety-score-v9-supply-attribution-journal";
-import { CENTRIFUGE_BURN_MINT_ASSET_IDS, REVIEWED_ECONOMIC_SUPPLY_PLANS, economicSplitClockStatus, hasCompleteEligibleProviderSupply, unreconciledProviderDestination } from "./supply-attribution-contract";
+import { CENTRIFUGE_BURN_MINT_ASSET_IDS, REVIEWED_ECONOMIC_SUPPLY_PLANS, REVIEWED_SUPPLY_ATTRIBUTION_ENVELOPE, economicSplitClockStatus, hasCompleteEligibleProviderSupply, unreconciledProviderDestination } from "./supply-attribution-contract";
 import type { SafetyScoreV9SupplyAttributionInput } from "./supply-attribution-source-contract";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { WORKER_RUNTIME_ROUTE_ASSET_IDS } from "@shared/lib/stablecoins/worker-runtime-projection";
@@ -73,6 +75,24 @@ export function safetyScoreV9ChainRows(
   return fixedInput.chainCirculatingById[assetId] ?? {};
 }
 
+/**
+ * A lost or shrunken provider row leaves part of the aggregate without a chain. That part stays in the denominator
+ * as supply on an unknown chain, so the rows that are left never gain weight.
+ */
+function withUnlocatedSupply(fixedInput: Readonly<SafetyScoreV9CompilerInput>, assetId: string, rows: V9CurrentChainRows): V9CurrentChainRows {
+  if (SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_ASSET_IDS.includes(assetId)) return rows;
+  const meta = ACTIVE_META_BY_ID.get(assetId);
+  const supply = fixedInput.aggregateCirculatingById?.[assetId];
+  // With no row at all, only a multi-chain coin that is listed or read chain by chain owes them.
+  if (Object.keys(rows).length === 0 && ((meta?.contracts?.length ?? 0) <= 1 ||
+    REVIEWED_SUPPLY_ATTRIBUTION_ENVELOPE.independentLiabilityAssetIds.includes(assetId) || (supply?.observedAtSec !== null && (selectCuratedAggregateOnchainSupplyProbeContracts(meta!)?.length ?? 0) <= 1))) return rows;
+  const policy = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;
+  const aggregate = getCirculatingRawOrNull(supply) ?? 0;
+  const unlocated = aggregate - Object.values(rows).reduce((sum, row) => sum + row.current, 0);
+  return unlocated > Math.max(policy.conservationAbsoluteToleranceUsd, aggregate * policy.conservationRelativeTolerance)
+    ? { ...rows, [V9_UNLOCATED_SUPPLY_LABEL]: { current: unlocated } } : rows;
+}
+
 /** Keep the captured rows intact for diagnostics even if allocation fails. */
 export function safetyScoreV9ChainAllocation(
   fixedInput: Readonly<SafetyScoreV9CompilerInput>,
@@ -91,7 +111,7 @@ export function safetyScoreV9ChainAllocation(
       return { chainRows: {}, unreconciled };
     }
   }
-  return { chainRows, unreconciled };
+  return { chainRows: withUnlocatedSupply(fixedInput, assetId, chainRows), unreconciled };
 }
 
 export function safetyScoreV9ChainSupplyObservedAtSec(

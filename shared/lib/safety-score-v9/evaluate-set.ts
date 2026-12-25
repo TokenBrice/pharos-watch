@@ -280,6 +280,8 @@ export interface V9ConservativeShareBounds {
 
 export interface V9BridgeDomainExposure {
   shareBounds: V9ConservativeShareBounds;
+  /** Supply no reviewed route accounts for. An open network can reach it. */
+  unattributedShare: number;
   holdingSlices?: V9StructuralSignal["holdingSlices"];
   reviewedTiers: readonly V9BridgeRouteTier[];
   reviewedTiersComplete: boolean;
@@ -780,6 +782,7 @@ function summarizeBridgeDomainExposure(
         key,
         {
           shareBounds: { lower, upper },
+          unattributedShare: unresolvedShare,
           holdingSlices: holdingsByDomain.get(key),
           reviewedTiers: [...(tiersByDomain.get(key) ?? [])].sort(compareText),
           reviewedTiersComplete: !unresolvedJoin && !unresolvedDomains.has(key),
@@ -935,7 +938,7 @@ function commonModeShareForDomain(
       // An open question on one copy leaves the known share of the network in place.
       const known = exposure.shareBounds.lower;
       return isV9MaterialShare(known, materiality.commonModeShareThreshold)
-        ? { share: known, mature: false, partlyUnresolved: true }
+        ? { share: clampShare(known + exposure.unattributedShare), mature: false, partlyUnresolved: true }
         : { share: null, mature: false };
     }
     default:

@@ -800,18 +800,18 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
     expect(exitStressRequest(asset)?.requestedNotionalUsd).toBe(25_000_000);
     expect(evaluateFirstAsset(compiled).exit.stressRequest?.requestedNotionalUsd).toBe(25_000_000);
   });
-  it.each<Record<string, number>>([{}, { peggedUSD: 20 }, { peggedUSD: 120 }])(
-    "preserves captured chain quantities without a reviewed economic plan (%j)",
-    aggregateCirculating => {
+  it.each<[Record<string, number>, number]>([[{}, 0], [{ peggedUSD: 20 }, 0], [{ peggedUSD: 125 }, 25]])(
+    "keeps captured chain quantities and the unlocated rest without a reviewed economic plan (%j)",
+    (aggregateCirculating, rest) => {
       const compiled = compileSafetyScoreV9FactSet(
         exactFixedInput({ aggregateCirculating, chainSupplyByChain: { ethereum: supplyPoint(100) } }),
         nullSupplyReviewExtension({ bridge: "not-applicable" }),
       );
-      expect(compiled.assets[0]!.supply.circulatingUsd).toBe(100);
+      expect(compiled.assets[0]!.supply.circulatingUsd).toBe(100 + rest);
       expect(compiled.assets[0]!.supply.chainDistribution).toEqual({
-        chains: [{ chainId: "ethereum", supplyUsd: 100, supplyShare: 1 }],
-        unattributedSupplyUsd: 0,
-        unattributedSupplyShare: 0,
+        chains: [{ chainId: "ethereum", supplyUsd: 100, supplyShare: 100 / (100 + rest) }],
+        unattributedSupplyUsd: rest,
+        unattributedSupplyShare: rest / (100 + rest),
       });
     },
   );
