@@ -6,6 +6,8 @@ import { join } from "node:path";
 
 import executionReviewRegistry from "@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json";
 import reserveBounds from "@shared/data/safety-score-v9/reserve-bound-facts-v1.json";
+import { compileBridgeReach } from "@shared/lib/safety-score-v9/bridge-outsider-reach";
+import { normalizeDeploymentId } from "@shared/types/deployment-id";
 import { compileReviewedControlScope, v1005ReviewIsCurrent, weightedReviewIsCurrent } from "@shared/lib/safety-score-v9/control-scope";
 import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
 import { exitExecutionInKindReviewDigest, exitExecutionReviewDigest } from "@shared/lib/safety-score-v9/exit-execution";
@@ -213,7 +215,8 @@ function rowKeys(rows: readonly { family: string; assetId: string; disposition: 
 describe("buildCurationExpiryReport evidence families", () => {
   it.each([
     ["gusd-gemini", "2027-02-07"],
-    ["usdc-circle", "2027-02-07"],
+    ["usdc-circle", "2027-03-10"],
+    ["gdlr-doma", "2027-02-03"],
     ["pyusd-paypal", null],
   ] as const)("queues only report-derived assurance for %s (last admitted %s)", (assetId, date) => {
     const metaById = new Map([[assetId, ACTIVE_META_BY_ID.get(assetId)!]]);
@@ -229,7 +232,7 @@ describe("buildCurationExpiryReport evidence families", () => {
     const replay = familyReplay({ extensionAssets: extension.assets, liveReserveMap: initial.liveReserveMap });
     replay.pipeline.fixedInput.clockSec = initial.clockSec;
     const sources = emptySources({ metaById });
-    const report = buildCurationExpiryReport(replay, 0, sources, initial.clockSec, parseCurationExpiryHorizon("2027-02-15"));
+    const report = buildCurationExpiryReport(replay, 0, sources, initial.clockSec, parseCurationExpiryHorizon("2027-03-15"));
     expect(report.status).toBe("complete");
     expect(report.reserveRows).toEqual([]);
     if (date === null) {
@@ -282,7 +285,7 @@ describe("buildCurationExpiryReport evidence families", () => {
       expect(report.upcoming.some((row) => row.family === "assurance-report")).toBe(false);
     } else {
       expect(report.upcoming).toContainEqual(expect.objectContaining({
-        family: "assurance-report", assetId, lastAdmittedSec: Date.parse("2027-02-07") / 1_000,
+        family: "assurance-report", assetId, lastAdmittedSec: Date.parse("2027-03-10") / 1_000,
       }));
     }
   });
@@ -397,7 +400,7 @@ describe("buildCurationExpiryReport evidence families", () => {
         } },
         review: { scopedQuestions: [{ controlRef: "ethereum:0xabc", question: "Is the minter key independent?", reviewedAt: isoSec(questionReviewed), reviewer: "test" }] },
       },
-      bridgeRouteRisk: { scopedQuestions: [{ controlRef: "route-a", question: "Who can pause the bridge?", reviewedAt: isoDate(CLOCK_SEC - 200 * DAY), reviewer: "test" }] },
+      bridgeRouteRisk: { controls: [{ outsiderReach: [{ routeRef: "ethereum:0xdef", kind: "escrow", observedAt: isoDate(HORIZON_SEC - DAY - 90 * DAY) }] }], scopedQuestions: [{ controlRef: "route-a", question: "Who can pause the bridge?", reviewedAt: isoDate(CLOCK_SEC - 200 * DAY), reviewer: "test" }] },
     } as unknown as StablecoinMeta;
     const report = buildCurationExpiryReport(familyReplay(), 10, emptySources({ metaById: new Map([["controlled", meta]]) }));
     const process = report.upcoming.find((row) => row.family === "mint-control")!;
@@ -406,6 +409,7 @@ describe("buildCurationExpiryReport evidence families", () => {
     const question = report.upcoming.find((row) => row.family === "scoped-control-question")!;
     expect(question.lastAdmittedSec).toBe(HORIZON_SEC - 1);
     expect(question.scope).toContain("ethereum:0xabc");
+    expect(report.upcoming.find((row) => row.family === "bridge-control")).toMatchObject({ disposition: "admitted", lastAdmittedSec: Date.parse(isoDate(HORIZON_SEC - DAY)) / 1_000, scope: expect.stringContaining("outsider-reach ethereum:0xdef") });
     expect(report.lapsed.map((row) => [row.family, row.scope.split(" ")[0]])).toEqual([["scoped-control-question", "bridge-control"]]);
   });
 
@@ -504,6 +508,12 @@ describe("evidence family boundary parity with production resolvers (canonical r
         const expired = (clockSec: number) => compileReviewedControlScope(record, (record as { controllerDeployment: string }).controllerDeployment,
           row.assetId, clockSec, V9_REVIEW_EVIDENCE_MAX_AGE_SEC).diagnostics.includes("execution-review-expired");
         expect([row.source, expired(row.lastAdmittedSec), expired(row.lastAdmittedSec + 1)]).toEqual([row.source, false, true]);
+      } else if (kind === "outsider-reach") {
+        const profile = meta.bridgeRouteRisk!, control = profile.controls![Number(pointer[2])]!;
+        const deploymentId = normalizeDeploymentId((record as { routeRef: string }).routeRef);
+        const current = (clockSec: number) => compileBridgeReach({ assetId: row.assetId, deploymentId, clockSec,
+          controls: [{ control, failureDomainKeys: ["bridge"] }], tokenShare: () => 0 })[0]!.mintShare !== null;
+        expect([row.source, current(row.lastAdmittedSec), current(row.lastAdmittedSec + 1)]).toEqual([row.source, true, false]);
       } else {
         const current = (clockSec: number) => kind === "weighted-quorum"
           ? weightedReviewIsCurrent(record, clockSec, V9_REVIEW_EVIDENCE_MAX_AGE_SEC)

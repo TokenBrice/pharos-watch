@@ -357,11 +357,11 @@ describe("client registry field contract", () => {
         ? resolveMintAuthorityStatusKind(source.mintAuthority) : undefined);
       expect(projected.mechanismArchetype, source.id).toBe(resolveMechanismArchetype(source, sourceById) ?? undefined);
     }
-    const unresolvedIds = ["kag-kinesis", "kau-kinesis", "krw-kb-kookmin", "usdb-blast", "xdai-gnosis", "xo-exodus"];
+    const unresolvedIds = ["kag-kinesis", "kau-kinesis", "krw-kb-kookmin", "usdb-blast", "xdai-gnosis"];
     const unresolved = listCoins.filter((coin: StablecoinClientListMeta) => unresolvedIds.includes(coin.id));
-    expect(unresolved).toHaveLength(6);
+    expect(unresolved).toHaveLength(5);
     expect(unresolved.every((coin: StablecoinClientListMeta) => coin.mintAuthorityStatus === "unknown")).toBe(true);
-    expect(unresolved.filter((coin: StablecoinClientListMeta) => coin.status !== "pre-launch")).toHaveLength(5);
+    expect(unresolved.filter((coin: StablecoinClientListMeta) => coin.status !== "pre-launch")).toHaveLength(4);
   });
 
   it.each([

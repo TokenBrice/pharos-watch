@@ -83,6 +83,15 @@ const completedChildren = {
   "sync-kinesis-supply": "completed", "cron-sentinel": "completed",
 } as const;
 
+const mockSlotCoTenancy = () => vi.mocked(getReserveProducerPriority).mockResolvedValue({
+  reason: "same-role-slot-co-tenancy", scheduleKey: "fourHourlyReserveSync",
+  slotStartedAt: 900, observedAt: 1000, lookaheadSec: 1440, condition: "same-role-slot-running",
+});
+
+const expectCheckpointFinished = (attemptNo: number) => expect(finishLiveReserveCheckpoint).toHaveBeenCalledWith(
+  expect.anything(), expect.objectContaining({ attemptNo }), { state: "completed", error: null },
+);
+
 describe("runFourHourlyReserveSyncSlot", () => {
   let runLeasedCron: ReturnType<typeof vi.fn>;
   let errorSpy: ReturnType<typeof vi.spyOn>;
@@ -167,10 +176,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
   );
 
   it("defers a direct checkpoint replay beside a same-role graph slot", async () => {
-    vi.mocked(getReserveProducerPriority).mockResolvedValue({
-      reason: "same-role-slot-co-tenancy", scheduleKey: "fourHourlyReserveSync",
-      slotStartedAt: 900, observedAt: 1000, lookaheadSec: 1440, condition: "same-role-slot-running",
-    });
+    mockSlotCoTenancy();
     const result = await runFourHourlyReserveSyncSlot(buildRuntime(recoveryCheckpoint()));
     expect(result.reserveTailSettled).toBeUndefined();
     expect(result).toMatchObject({ jobsErrored: 0, jobsDegraded: 0, jobsNeutralSkipped: 4 });
@@ -186,10 +192,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
   it.each(["released", "not-owned", "already-started"] as const)(
     "awaits the second guard's release without starting children or concealing a CAS miss (%s)",
     async (disposition) => {
-      vi.mocked(getReserveProducerPriority).mockResolvedValue({
-        reason: "same-role-slot-co-tenancy", scheduleKey: "fourHourlyReserveSync",
-        slotStartedAt: 900, observedAt: 1000, lookaheadSec: 1440, condition: "same-role-slot-running",
-      });
+      mockSlotCoTenancy();
       let completeRelease!: () => void;
       let releaseStarted!: () => void;
       const gate = new Promise<void>((resolve) => { completeRelease = resolve; });
@@ -224,10 +227,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
   );
 
   it.each([undefined, "foreign-invocation"])("does not release another invocation's checkpoint (%s)", async (invocationId) => {
-    vi.mocked(getReserveProducerPriority).mockResolvedValue({
-      reason: "same-role-slot-co-tenancy", scheduleKey: "fourHourlyReserveSync",
-      slotStartedAt: 900, observedAt: 1000, lookaheadSec: 1440, condition: "same-role-slot-running",
-    });
+    mockSlotCoTenancy();
     const runtime = buildRuntime(recoveryCheckpoint());
     runtime.invocationId = invocationId;
     const result = await runFourHourlyReserveSyncSlot(runtime);
@@ -511,9 +511,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
     expect(retrySummary).toMatchObject({ jobsErrored: 0, jobsSkipped: 0 });
     expect(ranJobs()).toEqual(["sync-redemption-backstops"]);
     expect(checkCollateralDrift).toHaveBeenCalledTimes(1);
-    expect(finishLiveReserveCheckpoint).toHaveBeenCalledWith(
-      expect.anything(), expect.objectContaining({ attemptNo: 3 }), { state: "completed", error: null },
-    );
+    expectCheckpointFinished(3);
   });
 
   it("retires the failed sentinel checkpoint after duration recovers", async () => {
@@ -612,11 +610,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
     expect(ranJobs().sort()).toEqual([
       "cron-sentinel", "sync-redemption-backstops",
     ]);
-    expect(finishLiveReserveCheckpoint).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ attemptNo: 3 }),
-      { state: "completed", error: null },
-    );
+    expectCheckpointFinished(3);
   });
 
   it("reopens a legacy completed queue child when its durable frontier is unfinished", async () => {
@@ -652,11 +646,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
 
     expect(ranJobs()).toEqual(["sync-redemption-backstops"]);
     expect(checkCollateralDrift).not.toHaveBeenCalled();
-    expect(finishLiveReserveCheckpoint).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ attemptNo: 2 }),
-      { state: "completed", error: null },
-    );
+    expectCheckpointFinished(2);
   });
 
   it("leaves sidecars retryable when orchestration fails after queue exhaustion", async () => {

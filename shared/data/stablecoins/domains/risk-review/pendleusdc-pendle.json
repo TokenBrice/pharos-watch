@@ -143,336 +143,223 @@
   },
   "oracleRisk": {
     "tier": "single-source-or-laggy",
-    "summary": "Exact oracle topology traced at Ethereum block 26197390 (2026-10-15T10:43:11Z): PT-reUSD uses the minimum of a 900-second Pendle TWAP and a fixed linear-discount price; PT-sUSDS uses the same Ojo minimum behind a deviation-timelock selector; PT-sUSDE uses a fixed linear-discount primary behind that selector. Backup paths share the PT pricing leg and add an underlying Chainlink/USD leg with a constant-one USDC quote. No independent live USDC depeg feed is selected. These are known synthetic/single-market pricing paths, not independently redundant dollar feeds. Share NAV remains internal accounting; funded liquidation recovery is not established. Both selector roots use their primary oracle at this pin; challengeExpiresAt and healingExpiresAt are zero. MorphoChainlinkOracleV2 rejects negative feed answers but accepts zero, and the selector does not add a positive-price check.",
+    "summary": "At Ethereum block 26699692 (2026-12-24T10:38:47Z) the vault lends in 2 Morpho markets priced by 2 oracles. Shares of vault assets by price source: a single or delayed price source (100.00%). No market oracle checks the age of its feeds.",
     "role": "collateral-pricing",
     "branchModel": "multi-branch",
     "branchApplicability": {
       "disposition": "branches-required",
-      "reviewedAt": "2026-10-03",
-      "reviewer": "Sol refinement 2026-10-03 (Refine09)",
-      "rationale": "ERC-4626 accounting is not a borrower-oracle exemption. The current adapter exposes USDC loans secured by oracle-valued collateral, with separate liquidation branches.",
+      "reviewedAt": "2026-12-24",
+      "reviewer": "Pharos on-chain re-read 2026-12-24",
+      "rationale": "Every open loan is liquidated on an oracle price, so each oracle is reviewed. The vault share itself reads no price feed.",
       "sources": [
         {
-          "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
-          "url": "https://blue-api.morpho.org/graphql"
+          "label": "Morpho vault page",
+          "url": "https://app.morpho.org/ethereum/vault/0x55c1b6e461a6334b567baf0feb5d728715446f05"
         },
         {
-          "label": "Morpho market oracle interface, immutable market oracle identity and source selection",
-          "url": "https://docs.morpho.org/learn/concepts/oracle/"
+          "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+          "url": "https://etherscan.io/block/26699692"
         },
         {
-          "label": "Morpho oracle-driven liquidation and VaultV2 proportional loss realization",
+          "label": "Morpho liquidation and bad debt",
           "url": "https://docs.morpho.org/learn/concepts/liquidation/"
-        },
-        {
-          "label": "Pendle Ecosystem USDC exact vault identity and accounting",
-          "url": "https://api.morpho.org/graphql"
-        },
-        {
-          "label": "Morpho Vault V2 mechanism documentation",
-          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-        },
-        {
-          "label": "Pinned VaultV2 primary source, gate and loss semantics",
-          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
-        },
-        {
-          "label": "Pinned MorphoMarketV1AdapterV2 primary source",
-          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
-        },
-        {
-          "label": "Ethereum block 26107703 replay locator; observed via Alchemy Ethereum RPC (credential omitted)",
-          "url": "https://ethereum-rpc.publicnode.com"
-        },
-        {
-          "label": "Exact VaultV2 partial source with matching deployed bytecode",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x55c1b6e461a6334b567baf0feb5d728715446f05"
-        },
-        {
-          "label": "Exact adapter partial source with matching deployed bytecode",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa2f362079dbc570a6df5bd04ad91002d17c0db9a"
         }
       ]
     },
-    "reviewedAt": "2026-10-15",
-    "reviewer": "Rev_PendleusdcPendle, batch64 primary-source review",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos on-chain re-read 2026-12-24",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Exact block 26114891: immutable oracle, feed and fallback configuration",
-        "url": "https://etherscan.io/block/26114891"
+        "label": "Morpho vault page",
+        "url": "https://app.morpho.org/ethereum/vault/0x55c1b6e461a6334b567baf0feb5d728715446f05"
       },
       {
-        "label": "Verified Ojo minimum-price feed and timestamp checks",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5aab95e3c6f9ba0ccfa0a17c2c7235633c7c6585"
+        "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+        "url": "https://etherscan.io/block/26699692"
       },
       {
-        "label": "Verified deviation-timelock oracle selector and revert fallback",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9b4655239e91dc9e1f7599bb88fba41b4542de5b"
-      },
-      {
-        "label": "Fixed Pendle PT linear-discount primary price",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa572dad7db3d975e9ce780db1cf3bf959401cd35"
-      },
-      {
-        "label": "PT-reUSD synthetic timestamp adapter",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7cfd3ed001d9d65d4022db4e15c6101db2bbc994"
-      },
-      {
-        "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
-        "url": "https://blue-api.morpho.org/graphql"
-      },
-      {
-        "label": "Morpho market oracle interface, immutable market oracle identity and source selection",
-        "url": "https://docs.morpho.org/learn/concepts/oracle/"
-      },
-      {
-        "label": "Morpho oracle-driven liquidation and VaultV2 proportional loss realization",
-        "url": "https://docs.morpho.org/learn/concepts/liquidation/"
-      },
-      {
-        "label": "Pendle Ecosystem USDC exact vault identity and accounting",
-        "url": "https://api.morpho.org/graphql"
-      },
-      {
-        "label": "Morpho Vault V2 mechanism documentation",
-        "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-      },
-      {
-        "label": "Pinned VaultV2 primary source, gate and loss semantics",
-        "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
-      },
-      {
-        "label": "Pinned MorphoMarketV1AdapterV2 primary source",
-        "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
-      },
-      {
-        "label": "Ethereum block 26107703 replay locator; observed via Alchemy Ethereum RPC (credential omitted)",
+        "label": "Ethereum RPC operator 1",
         "url": "https://ethereum-rpc.publicnode.com"
       },
       {
-        "label": "Exact VaultV2 partial source with matching deployed bytecode",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x55c1b6e461a6334b567baf0feb5d728715446f05"
+        "label": "Ethereum RPC operator 2",
+        "url": "https://gateway.tenderly.co/public/mainnet"
       },
       {
-        "label": "Exact adapter partial source with matching deployed bytecode",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa2f362079dbc570a6df5bd04ad91002d17c0db9a"
+        "label": "Morpho Vault V2 accounting and redemption",
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
       },
       {
-        "label": "Ethereum block 26197390, hash 0x7b440503cf5ab984190e71b6363dc024da6e6944ed5cf22073f6eca2a26092de, 2026-10-15T10:43:11Z; fresh role, gate, adapter, market and oracle topology census",
-        "url": "https://eth-mainnet.g.alchemy.com/v2/"
+        "label": "VaultV2 source",
+        "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
       },
       {
-        "label": "Verified MorphoChainlinkOracleV2 accepts zero answers and rejects negative answers only",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x217d6ddcdb95112c51657f6270e8c079cfdb51f0"
+        "label": "MorphoMarketV1AdapterV2 source",
+        "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
+      },
+      {
+        "label": "Morpho liquidation and bad debt",
+        "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+      },
+      {
+        "label": "Morpho market oracles",
+        "url": "https://docs.morpho.org/developers/contracts/oracles/"
       }
     ],
     "branches": [
       {
-        "id": "market-1e9d614631a7df0ec07fb05b2c8cb2491575fd1a63a33bf187a6afb295a4fc64",
-        "label": "PT-reUSD-10DEC2026 / USDC",
+        "id": "oracle-0x500c08c14004dc62934be8923db02b47ba07e27f",
+        "label": "PT-reUSD-20MAY2027 market oracle 0x500c08c1",
         "tier": "single-source-or-laggy",
-        "summary": "Block 26197390 reconfirmed the exact market oracle 0x217d6ddcdb95112c51657f6270e8c079cfdb51f0. Its only nonzero pricing input is OjoPTFeed 0x77ee147391eac11c92817e771860ff4aad265d89, an immutable clone of 0x5aab95e3c6f9ba0ccfa0a17c2c7235633c7c6585. Ojo selects the lower of the 900-second Pendle TWAP at 0x570ea68f11e63a9108514eb73dc4f88232c9e7f6 and a 6%-annualized fixed linear-discount feed at 0x8e42d93eac7dfef8d061dd18a2acfc839e724309 through timestamp adapter 0x7cfd3ed001d9d65d4022db4e15c6101db2bbc994. The adapter replaces updatedAt with block.timestamp; this is not proof of external feed freshness. USDC is assumed one, not externally priced. Refreshed at 2026-10-15T10:43:11Z; exact root price()=982764805571600317000000000000000000.",
+        "summary": "At Ethereum block 26699692 (2026-12-24T10:38:47Z) this oracle prices PT-reUSD-20MAY2027 collateral in market 0x3db97ef6275e32389d0b6fb5d342e8c1d04b6bd867d99cb8bdcef177a8dc5b3b (liquidation limit 91.5%, 99.82% of vault assets). The only input is an Ojo feed that returns the lower of a 900-second average price from Pendle market 0x081e16e607D66C87066Ec56aa82dc98844BCB411 and a formula with a fixed 3% yearly discount to maturity. The Pendle leg also relies on the reUSD rate that its issuer publishes. USDC is taken as one US dollar.",
         "collateralAssets": [
-          "PT-reUSD-10DEC2026"
+          "0x5fa2b8e778eefc416811cd13322fac6eb36f29e0"
         ],
         "chains": [
           "ethereum"
         ],
         "feeds": [
           {
-            "provider": "Verified MorphoChainlinkOracleV2 with one Ojo synthetic-price leg",
-            "path": "Collateral/USDC price() for market 0x1e9d614631a7df0ec07fb05b2c8cb2491575fd1a63a33bf187a6afb295a4fc64",
-            "address": "0x217d6ddcdb95112c51657f6270e8c079cfdb51f0",
+            "provider": "Ojo principal-token feed",
+            "path": "BASE_FEED_1",
+            "address": "0xcc84c47214fa4e0945b1c467dcb6b0b144f5e329",
             "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197390
-          },
-          {
-            "provider": "Ojo minimum of 900-second Pendle TWAP and synthetic linear discount",
-            "path": "baseFeedOne of 0x217d6ddcdb95112c51657f6270e8c079cfdb51f0 ; API decimals=18",
-            "address": "0x77ee147391eac11c92817e771860ff4aad265d89",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197390
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0xcc84c47214fa4e0945b1c467dcb6b0b144f5e329"
+            ]
           }
         ],
-        "fallbackBehavior": "No alternate root price source: Ojo calls both feeds and chooses the minimum. Its 24-hour stale check applies only to nonzero updatedAt; the linear feed is wrapped to stamp current block time. A failed feed call reverts Ojo. The outer Morpho oracle rejects negative feed answers but accepts zero, and does not enforce updatedAt. No live USDC/USD feed is selected.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699692,
         "collateralParameters": [
           {
-            "asset": "PT-reUSD-10DEC2026",
+            "asset": "0x5fa2b8e778eefc416811cd13322fac6eb36f29e0",
             "maximumLtvPct": 91.5,
-            "note": "Immutable market liquidation loan-to-value from Morpho API, not vault utilization or a liquidation execution guarantee."
+            "note": "Fixed liquidation limit: 91.5% in market 0x3db97ef6."
           }
         ],
-        "liquidationMechanism": "Any external liquidator may repay debt and receive collateral when oracle-valued LTV exceeds LLTV. Actual callability and stressed sale execution on this exact feed were not measured.",
-        "liquidationState": "unknown",
-        "backstop": "The reviewed code/documentation establishes permissionless incentivized liquidation; no funded exact-market recovery backstop was established.",
-        "shutdownOrBadDebtBehavior": "Morpho losses reduce the adapter claim; VaultV2 accrual realizes reduced realAssets as proportional share-price depreciation. No exact-market funded shutdown recovery or legal priority is established.",
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
         "sources": [
           {
-            "label": "Exact Ojo minimum-price code; block 26114891 FEED_1/FEED_2 and 900-second TWAP reads",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5aab95e3c6f9ba0ccfa0a17c2c7235633c7c6585"
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/ethereum/vault/0x55c1b6e461a6334b567baf0feb5d728715446f05"
           },
           {
-            "label": "PT-reUSD timestamp replacement and fixed-price input",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7cfd3ed001d9d65d4022db4e15c6101db2bbc994"
+            "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+            "url": "https://etherscan.io/block/26699692"
           },
           {
-            "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
-            "url": "https://blue-api.morpho.org/graphql"
-          },
-          {
-            "label": "Morpho market oracle interface, immutable market oracle identity and source selection",
-            "url": "https://docs.morpho.org/learn/concepts/oracle/"
-          },
-          {
-            "label": "Morpho oracle-driven liquidation and VaultV2 proportional loss realization",
+            "label": "Morpho liquidation and bad debt",
             "url": "https://docs.morpho.org/learn/concepts/liquidation/"
           },
           {
-            "label": "ethereum idToMarketParams and exact price() archive calls at block 26110242, read 2026-10-03; credentials omitted",
-            "url": "https://eth-mainnet.g.alchemy.com"
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
           },
           {
-            "label": "Ethereum block 26197390, hash 0x7b440503cf5ab984190e71b6363dc024da6e6944ed5cf22073f6eca2a26092de, 2026-10-15T10:43:11Z; fresh role, gate, adapter, market and oracle topology census",
-            "url": "https://eth-mainnet.g.alchemy.com/v2/"
+            "label": "MorphoChainlinkOracleV2 source for oracle 0x500c08c1",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x500c08c14004dc62934be8923db02b47ba07e27f?fields=all"
           }
         ],
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197390
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
       },
       {
-        "id": "market-22fe4c688161863c73571a2b8db65cc11a4a6bceee4f0dea4aa83e4b784f1bd9",
-        "label": "PT-sUSDS-26NOV2026 / USDC",
+        "id": "oracle-0x7281b7d67725a4fa37819915b2accb6438b7c3cc",
+        "label": "PT-sUSDE-25FEB2027 market oracle 0x7281b7d6",
         "tier": "single-source-or-laggy",
-        "summary": "Block 26197390 binds this market to immutable MetaOracleDeviationTimelock clone 0x3464a61a68c486241fe07201c913f055bdce35bf. Primary 0x89dae86eb86cbc4dd2f52031c997a21ab9a950c5 uses Ojo 0x16bdf4c1a1fbd0d3a181dcee4141bb106e22b002: minimum of 900-second Pendle TWAP 0xe7d40a9a3d09108bb9119e0133b99ac02471c100 and 13%-annualized fixed discount 0xf5532b1df22f97a0660386958b5dcdb94be8533c. Backup 0x77ae9b629096d0ae0206878b163cca232276c88e shares that Ojo leg and adds underlying/USD Chainlink 0xff30586cd0f29ed462364c7e81375fc0c71219b1 over constant-one USDC feed 0xc3866d726c204c0836e0677a31973c649888973d. Correlated backup is not independent PT or USDC price discovery. Refreshed at 2026-10-15T10:43:11Z; exact root price()=985200178526128869000000.",
+        "summary": "At Ethereum block 26699692 (2026-12-24T10:38:47Z) this oracle prices PT-sUSDE-25FEB2027 collateral in market 0x00f01e6f516adca8e48311fcbb9e86417ea8b8067d2c584dabb9d10edb220c5d (liquidation limit 91.5%, 0.18% of vault assets). The main price is a formula: par minus a fixed 6% yearly discount that shrinks to zero at maturity. It does not read a market. The second oracle uses the same formula and multiplies it by Chainlink USDe / USD, so the two share one failure point.",
         "collateralAssets": [
-          "PT-sUSDS-26NOV2026"
+          "0x425c0ba61271e6b7a538a4c34a77ed825a81017c"
         ],
         "chains": [
           "ethereum"
         ],
         "feeds": [
           {
-            "provider": "Immutable deviation-timelock selector over correlated synthetic PT paths",
-            "path": "Collateral/USDC price() for market 0x22fe4c688161863c73571a2b8db65cc11a4a6bceee4f0dea4aa83e4b784f1bd9",
-            "address": "0x3464a61a68c486241fe07201c913f055bdce35bf",
+            "provider": "Pendle linear discount formula",
+            "path": "main oracle BASE_FEED_1",
+            "address": "0x9f1b325d13bb04ecb9fa53dfc48363ec69186bd7",
             "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197390
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0x9f1b325d13bb04ecb9fa53dfc48363ec69186bd7"
+            ]
+          },
+          {
+            "provider": "Pendle linear discount formula",
+            "path": "second oracle BASE_FEED_1",
+            "address": "0x9f1b325d13bb04ecb9fa53dfc48363ec69186bd7",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0x9f1b325d13bb04ecb9fa53dfc48363ec69186bd7"
+            ]
+          },
+          {
+            "provider": "Chainlink USDe / USD",
+            "path": "second oracle BASE_FEED_2",
+            "address": "0xa569d910839ae8865da8f8e70fffb0cba869f961",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0xa569d910839ae8865da8f8e70fffb0cba869f961"
+            ]
+          },
+          {
+            "provider": "Constant one US dollar",
+            "path": "second oracle QUOTE_FEED_1",
+            "address": "0xc3866d726c204c0836e0677a31973c649888973d",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699692,
+            "failureDomainKeys": [
+              "feed:ethereum:0xc3866d726c204c0836e0677a31973c649888973d"
+            ]
           }
         ],
-        "fallbackBehavior": "Primary selected at the pin. Deviation threshold is 0.75%; permissionless challenge lasts 57600 seconds and healing 86400 seconds. price() immediately tries the other configured oracle on a revert. Both paths share Ojo PT pricing; the backup alone adds underlying/USD Chainlink. Ojo ignores zero updatedAt, so its unwrapped fixed-discount feed has no external timestamp requirement. At the refreshed pin both challenge and healing expiration timestamps are zero; no active transition is inferred.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699692,
         "collateralParameters": [
           {
-            "asset": "PT-sUSDS-26NOV2026",
+            "asset": "0x425c0ba61271e6b7a538a4c34a77ed825a81017c",
             "maximumLtvPct": 91.5,
-            "note": "Immutable market liquidation loan-to-value from Morpho API, not vault utilization or a liquidation execution guarantee."
+            "note": "Fixed liquidation limit: 91.5% in market 0x00f01e6f."
           }
         ],
-        "liquidationMechanism": "Any external liquidator may repay debt and receive collateral when oracle-valued LTV exceeds LLTV. Actual callability and stressed sale execution on this exact feed were not measured.",
-        "liquidationState": "unknown",
-        "backstop": "The reviewed code/documentation establishes permissionless incentivized liquidation; no funded exact-market recovery backstop was established.",
-        "shutdownOrBadDebtBehavior": "Morpho losses reduce the adapter claim; VaultV2 accrual realizes reduced realAssets as proportional share-price depreciation. No exact-market funded shutdown recovery or legal priority is established.",
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
         "sources": [
           {
-            "label": "Exact immutable MetaOracleDeviationTimelock code; block 26114891 primary/backup, threshold and delays",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9b4655239e91dc9e1f7599bb88fba41b4542de5b"
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/ethereum/vault/0x55c1b6e461a6334b567baf0feb5d728715446f05"
           },
           {
-            "label": "PT-sUSDS primary minimum-price input; block 26114891 feed enumeration",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x89dae86eb86cbc4dd2f52031c997a21ab9a950c5"
+            "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+            "url": "https://etherscan.io/block/26699692"
           },
           {
-            "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
-            "url": "https://blue-api.morpho.org/graphql"
-          },
-          {
-            "label": "Morpho market oracle interface, immutable market oracle identity and source selection",
-            "url": "https://docs.morpho.org/learn/concepts/oracle/"
-          },
-          {
-            "label": "Morpho oracle-driven liquidation and VaultV2 proportional loss realization",
+            "label": "Morpho liquidation and bad debt",
             "url": "https://docs.morpho.org/learn/concepts/liquidation/"
           },
           {
-            "label": "ethereum idToMarketParams and exact price() archive calls at block 26110242, read 2026-10-03; credentials omitted",
-            "url": "https://eth-mainnet.g.alchemy.com"
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
           },
           {
-            "label": "Ethereum block 26197390, hash 0x7b440503cf5ab984190e71b6363dc024da6e6944ed5cf22073f6eca2a26092de, 2026-10-15T10:43:11Z; fresh role, gate, adapter, market and oracle topology census",
-            "url": "https://eth-mainnet.g.alchemy.com/v2/"
+            "label": "MetaOracleDeviationTimelock source for oracle 0x7281b7d6",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x9b4655239e91dc9e1f7599bb88fba41b4542de5b?fields=all"
           }
         ],
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197390
-      },
-      {
-        "id": "market-5613b170ded221c588b6e9637b910f49e5508680ceede207f44aa72e5c46cb05",
-        "label": "PT-sUSDE-26NOV2026 / USDC",
-        "tier": "single-source-or-laggy",
-        "summary": "Block 26197390 binds this market to immutable MetaOracleDeviationTimelock clone 0xf8b29e7e9c00ce531434775f7923cc9fbca01b08. Primary 0x8fca98c9abee4dcb33ba9f3d17db4ad57f72706d uses only fixed 6%-annualized PT linear-discount oracle 0xa572dad7db3d975e9ce780db1cf3bf959401cd35; this is a maturity/time formula, not a live collateral or USDC dollar price. Backup 0xe2f4cfe07aecd7fd8fb0d293a22cde7d08175465 shares the same PT leg and adds underlying/USD Chainlink 0xa569d910839ae8865da8f8e70fffb0cba869f961 over constant-one USDC feed 0xc3866d726c204c0836e0677a31973c649888973d. Formula independence and live USDC depeg detection are not asserted. Refreshed at 2026-10-15T10:43:11Z; exact root price()=993169313165905632000000.",
-        "collateralAssets": [
-          "PT-sUSDE-26NOV2026"
-        ],
-        "chains": [
-          "ethereum"
-        ],
-        "feeds": [
-          {
-            "provider": "Immutable deviation-timelock selector with fixed linear-discount primary",
-            "path": "Collateral/USDC price() for market 0x5613b170ded221c588b6e9637b910f49e5508680ceede207f44aa72e5c46cb05",
-            "address": "0xf8b29e7e9c00ce531434775f7923cc9fbca01b08",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197390
-          }
-        ],
-        "fallbackBehavior": "Primary selected at the pin. Deviation threshold is 0.75%; challenge lasts 57600 seconds and healing 86400 seconds, with permissionless state transitions. price() tries the other configured oracle on a revert. The fixed linear-discount feed returns zero round timestamps; outer Morpho accepts zero as well as positive feed answers, without timestamp rejection. Backup shares the PT formula and adds one underlying/USD feed, not a live USDC feed. At the refreshed pin both challenge and healing expiration timestamps are zero; no active transition is inferred.",
-        "collateralParameters": [
-          {
-            "asset": "PT-sUSDE-26NOV2026",
-            "maximumLtvPct": 91.5,
-            "note": "Immutable market liquidation loan-to-value from Morpho API, not vault utilization or a liquidation execution guarantee."
-          }
-        ],
-        "liquidationMechanism": "Any external liquidator may repay debt and receive collateral when oracle-valued LTV exceeds LLTV. Actual callability and stressed sale execution on this exact feed were not measured.",
-        "liquidationState": "unknown",
-        "backstop": "The reviewed code/documentation establishes permissionless incentivized liquidation; no funded exact-market recovery backstop was established.",
-        "shutdownOrBadDebtBehavior": "Morpho losses reduce the adapter claim; VaultV2 accrual realizes reduced realAssets as proportional share-price depreciation. No exact-market funded shutdown recovery or legal priority is established.",
-        "sources": [
-          {
-            "label": "Exact immutable MetaOracleDeviationTimelock code; block 26114891 primary/backup, threshold and delays",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9b4655239e91dc9e1f7599bb88fba41b4542de5b"
-          },
-          {
-            "label": "PT-sUSDE fixed linear-discount primary and zero round timestamps",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa572dad7db3d975e9ce780db1cf3bf959401cd35"
-          },
-          {
-            "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
-            "url": "https://blue-api.morpho.org/graphql"
-          },
-          {
-            "label": "Morpho market oracle interface, immutable market oracle identity and source selection",
-            "url": "https://docs.morpho.org/learn/concepts/oracle/"
-          },
-          {
-            "label": "Morpho oracle-driven liquidation and VaultV2 proportional loss realization",
-            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
-          },
-          {
-            "label": "ethereum idToMarketParams and exact price() archive calls at block 26110242, read 2026-10-03; credentials omitted",
-            "url": "https://eth-mainnet.g.alchemy.com"
-          },
-          {
-            "label": "Ethereum block 26197390, hash 0x7b440503cf5ab984190e71b6363dc024da6e6944ed5cf22073f6eca2a26092de, 2026-10-15T10:43:11Z; fresh role, gate, adapter, market and oracle topology census",
-            "url": "https://eth-mainnet.g.alchemy.com/v2/"
-          }
-        ],
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197390
+        "fallbackBehavior": "When the active oracle fails, the price call tries the other one at once. If the two prices differ by more than 0.75%, anyone can open a challenge; the second oracle takes over after 16 hours if the gap is still there, and the first one returns after 24 hours of agreement. The first oracle was active at this block and no challenge was open."
       }
     ],
     "paths": [
@@ -483,133 +370,81 @@
         "pricingAuthority": "internal-price",
         "applicability": {
           "disposition": "top-level-only",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine09)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "confidence": "probable",
-          "rationale": "The exact vault uses accrued totalAssets and totalSupply plus pending fee shares to convert deposits/redemptions; borrower pricing remains in the separate market paths below.",
+          "rationale": "The vault values a share from its own USDC balance plus what its adapters report, less fees. It reads no price feed. At Ethereum block 26699692 (2026-12-24T10:38:47Z) the vault balance and the adapter reports added up to total assets exactly. This covers the vault share only, not the loans behind it.",
           "sources": [
             {
-              "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
-              "url": "https://blue-api.morpho.org/graphql"
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/ethereum/vault/0x55c1b6e461a6334b567baf0feb5d728715446f05"
             },
             {
-              "label": "Morpho market oracle interface, immutable market oracle identity and source selection",
-              "url": "https://docs.morpho.org/learn/concepts/oracle/"
+              "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699692"
             },
             {
-              "label": "Morpho oracle-driven liquidation and VaultV2 proportional loss realization",
-              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
-            },
-            {
-              "label": "Pendle Ecosystem USDC exact vault identity and accounting",
-              "url": "https://api.morpho.org/graphql"
-            },
-            {
-              "label": "Morpho Vault V2 mechanism documentation",
+              "label": "Morpho Vault V2 accounting and redemption",
               "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
             },
             {
-              "label": "Pinned VaultV2 primary source, gate and loss semantics",
+              "label": "VaultV2 source",
               "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
-            },
-            {
-              "label": "Pinned MorphoMarketV1AdapterV2 primary source",
-              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
-            },
-            {
-              "label": "Ethereum block 26107703 replay locator; observed via Alchemy Ethereum RPC (credential omitted)",
-              "url": "https://ethereum-rpc.publicnode.com"
-            },
-            {
-              "label": "Exact VaultV2 partial source with matching deployed bytecode",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x55c1b6e461a6334b567baf0feb5d728715446f05"
-            },
-            {
-              "label": "Exact adapter partial source with matching deployed bytecode",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa2f362079dbc570a6df5bd04ad91002d17c0db9a"
             }
           ]
         }
       },
       {
-        "id": "market-1e9d614631a7df0ec07fb05b2c8cb2491575fd1a63a33bf187a6afb295a4fc64",
+        "id": "oracle-0x500c08c14004dc62934be8923db02b47ba07e27f",
         "chain": "ethereum",
-        "address": "0x217d6ddcdb95112c51657f6270e8c079cfdb51f0",
+        "address": "0x500c08c14004dc62934be8923db02b47ba07e27f",
         "pricingAuthority": "external-price",
-        "branchId": "market-1e9d614631a7df0ec07fb05b2c8cb2491575fd1a63a33bf187a6afb295a4fc64",
+        "branchId": "oracle-0x500c08c14004dc62934be8923db02b47ba07e27f",
         "applicability": {
           "disposition": "branches-required",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine09)",
-          "confidence": "probable",
-          "rationale": "This active lender exposure depends on the exact market collateral oracle for borrowing capacity and liquidation, despite the vault having no own borrowing position.",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
           "sources": [
             {
-              "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
-              "url": "https://blue-api.morpho.org/graphql"
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/ethereum/vault/0x55c1b6e461a6334b567baf0feb5d728715446f05"
             },
             {
-              "label": "Morpho market oracle interface, immutable market oracle identity and source selection",
-              "url": "https://docs.morpho.org/learn/concepts/oracle/"
+              "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699692"
             },
             {
-              "label": "Morpho oracle-driven liquidation and VaultV2 proportional loss realization",
+              "label": "Morpho liquidation and bad debt",
               "url": "https://docs.morpho.org/learn/concepts/liquidation/"
             }
           ]
         }
       },
       {
-        "id": "market-22fe4c688161863c73571a2b8db65cc11a4a6bceee4f0dea4aa83e4b784f1bd9",
+        "id": "oracle-0x7281b7d67725a4fa37819915b2accb6438b7c3cc",
         "chain": "ethereum",
-        "address": "0x3464a61a68c486241fe07201c913f055bdce35bf",
+        "address": "0x7281b7d67725a4fa37819915b2accb6438b7c3cc",
         "pricingAuthority": "external-price",
-        "branchId": "market-22fe4c688161863c73571a2b8db65cc11a4a6bceee4f0dea4aa83e4b784f1bd9",
+        "branchId": "oracle-0x7281b7d67725a4fa37819915b2accb6438b7c3cc",
         "applicability": {
           "disposition": "branches-required",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine09)",
-          "confidence": "probable",
-          "rationale": "This active lender exposure depends on the exact market collateral oracle for borrowing capacity and liquidation, despite the vault having no own borrowing position.",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
           "sources": [
             {
-              "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
-              "url": "https://blue-api.morpho.org/graphql"
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/ethereum/vault/0x55c1b6e461a6334b567baf0feb5d728715446f05"
             },
             {
-              "label": "Morpho market oracle interface, immutable market oracle identity and source selection",
-              "url": "https://docs.morpho.org/learn/concepts/oracle/"
+              "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699692"
             },
             {
-              "label": "Morpho oracle-driven liquidation and VaultV2 proportional loss realization",
-              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
-            }
-          ]
-        }
-      },
-      {
-        "id": "market-5613b170ded221c588b6e9637b910f49e5508680ceede207f44aa72e5c46cb05",
-        "chain": "ethereum",
-        "address": "0xf8b29e7e9c00ce531434775f7923cc9fbca01b08",
-        "pricingAuthority": "external-price",
-        "branchId": "market-5613b170ded221c588b6e9637b910f49e5508680ceede207f44aa72e5c46cb05",
-        "applicability": {
-          "disposition": "branches-required",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine09)",
-          "confidence": "probable",
-          "rationale": "This active lender exposure depends on the exact market collateral oracle for borrowing capacity and liquidation, despite the vault having no own borrowing position.",
-          "sources": [
-            {
-              "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
-              "url": "https://blue-api.morpho.org/graphql"
-            },
-            {
-              "label": "Morpho market oracle interface, immutable market oracle identity and source selection",
-              "url": "https://docs.morpho.org/learn/concepts/oracle/"
-            },
-            {
-              "label": "Morpho oracle-driven liquidation and VaultV2 proportional loss realization",
+              "label": "Morpho liquidation and bad debt",
               "url": "https://docs.morpho.org/learn/concepts/liquidation/"
             }
           ]

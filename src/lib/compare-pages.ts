@@ -802,7 +802,7 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
           { label: "Circle: EURC MiCA white paper", href: "https://www.circle.com/fr/legal/mica-eurc-whitepaper" },
           { label: "Circle: USDC and EURC redemption structure", href: "https://help.circle.com/support/en/usdc-eurc-redemption-structure?id=kb_article_view&sysparm_article=KB0010644" },
           { label: "SG-FORGE: EUR CoinVertible reserves", href: "https://www.sgforge.com/product/coinvertible/" },
-          { label: "SG-FORGE: EURCV MiCA white paper", href: "https://www.sgforge.com/wp-content/uploads/2026/09/EURCV-WP-Ethereum_Solana_XRPL_Stellar_Canton_2026-09-30.pdf" },
+          { label: "SG-FORGE: EURCV MiCA white paper", href: "https://www.sgforge.com/wp-content/uploads/2026/12/EURCV-whitepaper-30092026.pdf" },
         ],
       },
     ],
@@ -857,28 +857,28 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
     ],
   },
   "usdt-tether-vs-frax-frax": {
-    updatedAt: "2026-12-07",
-    sourcesCheckedAt: "2026-12-07",
+    updatedAt: "2026-12-24",
+    sourcesCheckedAt: "2026-12-24",
     intro: "Tether's USDT and Legacy Frax Dollar (FRAX) both target one US dollar under very different backing and exit architectures. USDT is an issuer-redeemable liability with quarterly reserve reports, while legacy FRAX relies on protocol-owned liquidity and AMO balance-sheet management.",
-    answer: "Tether discloses U.S. Treasuries and repos alongside precious metals, Bitcoin and secured loans in quarterly BDO Italia attestations, with direct issuer blacklist controls. Legacy FRAX's balance sheet mixes tokenized money-market funds such as WTGXX, USTB and BUIDL with internal Frax liquidity (frxUSD, sFRAX, sfrxUSD and legacy FRAX) without independent reserve attestations. Crucially, FRAX holders have no guaranteed right to redeem directly for reserve assets.",
+    answer: "Tether discloses U.S. Treasuries and repos alongside precious metals, Bitcoin and secured loans in quarterly BDO Italia attestations, with direct issuer blacklist controls. Legacy FRAX's balance sheet consists mostly of Frax's own tokens (FRAX, sFRAX and LFRAX), with smaller frxUSD and USDe holdings and no independent reserve attestations. Crucially, FRAX holders have no guaranteed right to redeem directly for reserve assets.",
     sections: [
       {
         question: "How do exit routes and assurance disclosures differ?",
-        answer: "Verified Tether customers can request direct fiat redemption subject to Tether's US$100,000 minimum and 0.10% fee ($1,000 minimum), backed by quarterly third-party assurance reports. Legacy FRAX relies on AMO smart contracts, governance-managed pools and secondary markets for exit, with self-published balance-sheet reporting and inherited freeze exposure from its tokenized fund and stablecoin holdings.",
+        answer: "Verified Tether customers can request direct fiat redemption subject to Tether's US$100,000 minimum and 0.10% fee ($1,000 minimum), backed by quarterly third-party assurance reports. Legacy FRAX relies on AMO smart contracts, governance-managed pools and secondary markets for exit, with self-published balance-sheet reporting and inherited freeze exposure from its frxUSD, USDe and other stablecoin holdings.",
         sources: [
           { label: "Tether: reserve disclosures", href: "https://tether.to/en/transparency" },
           { label: "Tether: redemption minimum and fees", href: "https://tether.to/en/fees/" },
-          { label: "Frax: legacy FRAX documentation", href: "https://docs.frax.finance/frax-v1-original/frax" },
-          { label: "Frax: balance sheet facts", href: "https://facts.frax.finance/frax/balance-sheet" },
+          { label: "Frax: FRAX v3 overview", href: "https://docs.frax.finance/frax-v3-100-cr-and-more/overview" },
+          { label: "Frax: Legacy FRAX balance sheet", href: "https://api.frax.finance/v2/lfrax/balance-sheet/latest" },
         ],
       },
     ],
   },
   "usdc-circle-vs-frax-frax": {
-    updatedAt: "2026-12-07",
-    sourcesCheckedAt: "2026-12-07",
+    updatedAt: "2026-12-24",
+    sourcesCheckedAt: "2026-12-24",
     intro: "Circle's USDC and Legacy Frax Dollar (FRAX) both target one US dollar, pairing a regulated issuer-redeemable stablecoin against a protocol-managed balance sheet. Their reserve transparency, redemption rights and regulatory status differ across every operational layer.",
-    answer: "Circle backs USDC with U.S. Treasuries, overnight repos and segregated bank cash through the BlackRock-managed Circle Reserve Fund at BNY Mellon, with monthly Deloitte examinations and EU MiCA EMT authorization. Legacy FRAX holds tokenized money-market funds (WTGXX, USTB, BUIDL) alongside internal protocol-owned liquidity (frxUSD, sFRAX, sfrxUSD and FRAX) without third-party examinations or MiCA authorization. USDC carries direct freeze controls, while FRAX inherits freeze exposure.",
+    answer: "Circle backs USDC with U.S. Treasuries, overnight repos and segregated bank cash through the BlackRock-managed Circle Reserve Fund at BNY Mellon, with monthly Deloitte examinations and EU MiCA EMT authorization. Legacy FRAX is backed mostly by Frax's own tokens (FRAX, sFRAX and LFRAX), with smaller frxUSD and USDe holdings and no third-party examinations or MiCA authorization. USDC carries direct freeze controls, while FRAX inherits freeze exposure.",
     sections: [
       {
         question: "What redemption rights do holders have for USDC versus legacy FRAX?",
@@ -886,8 +886,8 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
         sources: [
           { label: "Circle: reserve disclosures", href: "https://www.circle.com/transparency" },
           { label: "Circle: USDC terms", href: "https://www.circle.com/legal/usdc-terms" },
-          { label: "Frax: legacy FRAX documentation", href: "https://docs.frax.finance/frax-v1-original/frax" },
-          { label: "Frax: balance sheet facts", href: "https://facts.frax.finance/frax/balance-sheet" },
+          { label: "Frax: FRAX v3 overview", href: "https://docs.frax.finance/frax-v3-100-cr-and-more/overview" },
+          { label: "Frax: Legacy FRAX balance sheet", href: "https://api.frax.finance/v2/lfrax/balance-sheet/latest" },
         ],
       },
     ],
@@ -904,8 +904,8 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
         sources: [
           { label: "Tether Gold: reserves and reports", href: "https://gold.tether.to/reports" },
           { label: "Tether Gold: FAQ and redemption terms", href: "https://gold.tether.to/faq" },
-          { label: "Matrixdock: XAUm minting and redeeming", href: "https://matrixdock.gitbook.io/matrixdock-docs/english/gold-token-xaum/minting-and-redeeming" },
-          { label: "Matrixdock: physical gold vault audits", href: "https://matrixdock.gitbook.io/matrixdock-docs/english/gold-token-xaum/physical-gold-vault-audit" },
+          { label: "Matrixdock: XAUm minting and redeeming", href: "https://docs.matrixdock.com/#/english/gold-token-xaum/minting-and-redeeming" },
+          { label: "Matrixdock: physical gold vault audits", href: "https://docs.matrixdock.com/#/english/gold-token-xaum/physical-gold-vault-audit" },
         ],
       },
     ],
@@ -1893,7 +1893,7 @@ export function buildStaticComparisonJsonLd(
 export function buildComparisonFaqItems(page: StaticComparisonPage): ComparisonFaqItem[] {
   const { left, right } = page;
   const grades = getComparisonGrades(left, right);
-  const safetyAnswer = `Safety is not decided by ticker alone. Use this static page for the structural comparison, then open the live ${page.shortTitle} compare tool and Safety Scores page for current V10 Backing, Exit, and Economic Control pillars plus peg behavior, dependency exposure, evidence quality, and structural caps.`;
+  const safetyAnswer = `Safety is not decided by ticker alone. Use this static page for the structural comparison, then open the live ${page.shortTitle} compare tool and Safety Scores page for current V10 Backing, Exit, and Economic Control pillars plus peg behavior, dependency exposure, evidence quality, and whole-score limits.`;
 
   return [
     {

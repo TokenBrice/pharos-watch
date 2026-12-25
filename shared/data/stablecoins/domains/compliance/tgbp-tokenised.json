@@ -54,7 +54,7 @@
     "reserveDisclosureUrl": "https://www.tokenisedgbp.com/transparency",
     "redemptionPolicyPresent": true,
     "monthlyAttestationPresent": true,
-    "notes": "BCP's FCA registration and sandbox participation establish UK regulatory context only. No public GENIUS PPSI approval, state-qualified approval, official application, or registered foreign-issuer exception was located for BCP Technologies Ltd or tGBP. The reviewed product materials also did not establish that tGBP is offered to U.S. persons, so the payment-stablecoin applicability call is product-based rather than a finding of U.S. distribution. The transparency hub publishes a monthly independent accountants report series through August 2026; the opened Andersen August report is agreed-upon procedures, not an audit or review assurance engagement. DASP not-yet-restricted records the pre-effective GENIUS framework and does not establish U.S. distribution or permission under other laws.",
+    "notes": "BCP's FCA registration and sandbox participation establish UK regulatory context only. No public GENIUS PPSI approval, state-qualified approval, official application, or registered foreign-issuer exception was located for BCP Technologies Ltd or tGBP. The reviewed product materials also did not establish that tGBP is offered to U.S. persons, so the payment-stablecoin applicability call is product-based rather than a finding of U.S. distribution. The transparency hub publishes a monthly independent accountants report series through November 2026; the opened Andersen November report is agreed-upon procedures, not an audit or review assurance engagement. DASP not-yet-restricted records the pre-effective GENIUS framework and does not establish U.S. distribution or permission under other laws.",
     "references": [
       {
         "label": "OCC GENIUS Act proposed rule",
@@ -116,11 +116,11 @@
         "sourceDate": "2026-01-06"
       },
       {
-        "label": "Andersen tGBP independent accountants report: August 2026",
-        "url": "https://www.tokenisedgbp.com/assets/reports/independent-accounts-report-2026-08-31.pdf",
+        "label": "Andersen tGBP independent accountants report: November 2026",
+        "url": "https://www.tokenisedgbp.com/assets/reports/independent-accounts-report-2026-11-30.pdf",
         "sourceKind": "auditor-report",
-        "accessedAt": "2026-10-07",
-        "sourceDate": "2026-08-31"
+        "accessedAt": "2026-12-24",
+        "sourceDate": "2026-12-14"
       }
     ],
     "negativeEvidenceReview": {

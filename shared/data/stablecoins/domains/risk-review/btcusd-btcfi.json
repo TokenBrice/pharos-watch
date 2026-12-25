@@ -38,14 +38,14 @@
   },
   "oracleRisk": {
     "tier": "standard-external",
-    "summary": "BtcUSD is a BiFi-style multi-handler CDP on Bifrost: market manager 0xd7b21280 prices each collateral handler through oracle proxy 0x6853f777, which maps handlers to Bifrost native Chainlink-compatible USD feeds (WBTC/USD, BTCB/USD, BTC/USD). Borrow limit is 50% LTV and margin-call limits are 95% (99.9% for BTCB); liquidations are third-party partial liquidations with an owner circuit breaker, no liquidation delay or auction window on any handler, and no secondary-feed failover.",
+    "summary": "BtcUSD is a BiFi-style multi-handler CDP on Bifrost: market manager 0xd7b21280 prices each collateral handler through oracle proxy 0x6853f777, which maps handlers to Bifrost native Chainlink-compatible USD feeds (WBTC/USD, BTCB/USD, BTC/USD, JPY/USD). Borrow limit is 50% LTV on the Bitcoin handlers and 80% on Unified JPYC; margin-call limits are 95% (99.9% for BTCB); liquidations are third-party partial liquidations with an owner circuit breaker, no liquidation delay or auction window on any handler, and no secondary-feed failover.",
     "role": "collateral-pricing",
     "branchModel": "multi-branch",
     "branchApplicability": {
       "disposition": "branches-required",
-      "reviewedAt": "2026-07-28",
-      "reviewer": "Grok wave-8 controls oracle research",
-      "rationale": "BTCFi's getAvailableBtcfiHandlers API and identical-bytecode Bifrost handlers enumerate four collateral markets (WBTC, BTCB, BTC, cbBTC) plus the BtcUSD debt handler. On-chain at Bifrost block 37135464, oracle proxy getOracleFeed(handlerId) returns distinct feed addresses for WBTC and BTCB and a shared BTC/USD feed for native BTC and cbBTC, while getTokenHandlerBorrowLimit/MarginCallLimit differ by handler (BTCB margin-call 99.9% vs 95% elsewhere). Market-specific feed and liquidation-parameter branches are therefore required.",
+      "reviewedAt": "2026-12-24",
+      "reviewer": "Pharos on-chain re-read 2026-12-24",
+      "rationale": "BTCFi's getAvailableBtcfiHandlers API and identical-bytecode Bifrost handlers enumerate the Bitcoin markets (WBTC, BTCB, BTC, cbBTC) and the BtcUSD debt handler; at Bifrost block 41410044 the market manager also supports a fifth collateral market, Unified JPYC (handler 5), and no handler after it. At that block oracle proxy getOracleFeed(handlerId) returns distinct feed addresses for WBTC and BTCB and a shared BTC/USD feed for native BTC and cbBTC, while getTokenHandlerBorrowLimit/MarginCallLimit differ by handler (BTCB margin-call 99.9% vs 95% elsewhere; Unified JPYC borrow limit 80% vs 50% elsewhere). Market-specific feed and liquidation-parameter branches are therefore required.",
       "sources": [
         {
           "label": "BTCFi supported-handler API",
@@ -351,6 +351,71 @@
         "sources": [
           {
             "label": "Bifrost public EVM RPC (handler, oracle-proxy, and margin-call reads at block 37135464, 2026-07-28; feeds, borrow/margin-call limits, circuit breaker, and liquidation-path callability re-read at block 37501309, 2026-08-09)",
+            "url": "https://public-01.mainnet.bifrostnetwork.com/bifrost"
+          },
+          {
+            "label": "BTCFi supported-handler API",
+            "url": "https://www.btcfi.one/api/getAvailableBtcfiHandlers?isTestnet=false"
+          },
+          {
+            "label": "BiFi oracleProxy source",
+            "url": "https://github.com/bifrost-platform/BIFI/blob/master/contracts/oracle/oracleProxy.sol"
+          },
+          {
+            "label": "BiFi liquidationManager source",
+            "url": "https://github.com/bifrost-platform/BIFI/blob/master/contracts/marketManager/liquidationManager.sol"
+          }
+        ]
+      },
+      {
+        "id": "jpyc",
+        "label": "Unified JPYC collateral handler",
+        "tier": "standard-external",
+        "summary": "Handler 5 (Unified JPYC, a Bifrost representation of JPYC Inc. yen tokens) is priced with a Bifrost JPY/USD feed, so the token is valued as one yen and a JPYC depeg is not priced. Its 80% borrow limit is higher than the 50% limit on the Bitcoin handlers.",
+        "collateralAssets": [
+          "JPYC"
+        ],
+        "chains": [
+          "bifrost"
+        ],
+        "feeds": [
+          {
+            "provider": "Bifrost native price oracle (Chainlink-compatible)",
+            "path": "JPY/USD",
+            "address": "0xd06b9b6a4a4f2ff72fc2c7f9101e54f85f8a4e68",
+            "chain": "bifrost",
+            "observedAt": "2026-12-24",
+            "observedBlock": 41410044,
+            "failureDomainKeys": [
+              "oracle:bifrost:jpy-usd",
+              "contract:bifrost:0xd06b9b6a4a4f2ff72fc2c7f9101e54f85f8a4e68"
+            ]
+          }
+        ],
+        "fallbackBehavior": "Same BiFi oracle proxy path: latestAnswer only, zero-price revert, owner-replaceable feed mapping; no secondary feed.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 41410044,
+        "collateralParameters": [
+          {
+            "asset": "JPYC",
+            "maximumLtvPct": 80,
+            "minimumCollateralRatioPct": 125,
+            "note": "getTokenHandlerBorrowLimit(5)=0.8e18; getTokenHandlerMarginCallLimit(5)=0.95e18. The handler held 203,973,666.60 JPYC worth $1,260,161.55 at the oracle price of $0.00617806, or 32.61% of all collateral."
+          }
+        ],
+        "liquidationMechanism": "Shared BiFi partialLiquidation path using this handler's margin-call limit and the JPY/USD price. The limits and feed were read at block 41410044 (2026-12-24); the shared liquidation code was last reviewed on 2026-08-09. liquidationDelaySec 0 is the absence of any waiting period, not an unset field.",
+        "liquidationDelaySec": 0,
+        "backstop": "No stability pool or protocol-owned backstop identified; recovery depends on external liquidators.",
+        "shutdownOrBadDebtBehavior": "Shared market-manager circuit breaker and zero-price revert.",
+        "failureDomainKeys": [
+          "protocol:btcfi",
+          "oracle:bifrost:jpy-usd",
+          "contract:bifrost:0x6853f7774d0558ff3d9a8dba8036305a095c6750",
+          "contract:bifrost:0x6894ae31cae97f228590f6dc7bbea7449f4db980"
+        ],
+        "sources": [
+          {
+            "label": "Bifrost public EVM RPC (handler 5 limits, feed, price and deposits read at block 41410044, 2026-12-24)",
             "url": "https://public-01.mainnet.bifrostnetwork.com/bifrost"
           },
           {

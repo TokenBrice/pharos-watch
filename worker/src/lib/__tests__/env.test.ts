@@ -71,27 +71,19 @@ describe("parseDwellirRoutingDisabledChains", () => {
   });
 });
 
+const expectRunner = (enabled: boolean) => (value?: string) => {
+  expect(resolveDdrRepairTaskRunnerConfig({ DDR_REPAIR_TASK_RUNNER_ENABLED: value })).toEqual({
+    enabled,
+    warning: null,
+  });
+};
+
 describe("resolveDdrRepairTaskRunnerConfig", () => {
-  it.each(["1", "true", "yes", "on", "enabled", " TRUE "])('%s enables the repair runner', (value) => {
-    expect(resolveDdrRepairTaskRunnerConfig({ DDR_REPAIR_TASK_RUNNER_ENABLED: value })).toEqual({
-      enabled: true,
-      warning: null,
-    });
-  });
+  it.each(["1", "true", "yes", "on", "enabled", " TRUE "])('%s enables the repair runner', expectRunner(true));
 
-  it.each(["0", "false", "no", "off", "disabled", " OFF "])('%s disables the repair runner', (value) => {
-    expect(resolveDdrRepairTaskRunnerConfig({ DDR_REPAIR_TASK_RUNNER_ENABLED: value })).toEqual({
-      enabled: false,
-      warning: null,
-    });
-  });
+  it.each(["0", "false", "no", "off", "disabled", " OFF "])('%s disables the repair runner', expectRunner(false));
 
-  it.each([undefined, "", "   "])('defaults absent/empty value %j to enabled', (value) => {
-    expect(resolveDdrRepairTaskRunnerConfig({ DDR_REPAIR_TASK_RUNNER_ENABLED: value })).toEqual({
-      enabled: true,
-      warning: null,
-    });
-  });
+  it.each([undefined, "", "   "])('defaults absent/empty value %j to enabled', expectRunner(true));
 
   it("fails closed with a structured warning for an invalid non-empty value", () => {
     expect(resolveDdrRepairTaskRunnerConfig({ DDR_REPAIR_TASK_RUNNER_ENABLED: "maybe" })).toEqual({

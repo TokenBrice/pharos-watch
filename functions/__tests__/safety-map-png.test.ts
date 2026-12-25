@@ -24,6 +24,11 @@ function seededKv(entries: Record<string, Uint8Array> = {}): TestKVNamespace {
   return kv;
 }
 
+function expectHeader(response: Response, status: number, name: string, value: string) {
+  expect(response.status).toBe(status);
+  expect(response.headers.get(name)).toBe(value);
+}
+
 describe("GET /safety-scores/map.png", () => {
   afterEach(() => vi.restoreAllMocks());
 
@@ -32,8 +37,7 @@ describe("GET /safety-scores/map.png", () => {
 
     const response = await onRequest(mapContext(mapRequest(), { SELECTOR_SNAPSHOTS: kv }));
 
-    expect(response.status).toBe(200);
-    expect(response.headers.get("Content-Type")).toBe("image/png");
+    expectHeader(response, 200, "Content-Type", "image/png");
     expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
     expect(response.headers.get("Cache-Control")).toBe(
       "public, max-age=60, s-maxage=300, stale-while-revalidate=86400",
@@ -48,8 +52,7 @@ describe("GET /safety-scores/map.png", () => {
       mapContext(mapRequest("?date=2026-08-21"), { SELECTOR_SNAPSHOTS: kv }),
     );
 
-    expect(response.status).toBe(200);
-    expect(response.headers.get("Content-Type")).toBe("image/png");
+    expectHeader(response, 200, "Content-Type", "image/png");
     expect(response.headers.get("Cache-Control")).toBe(
       "public, max-age=31536000, s-maxage=31536000, immutable",
     );
@@ -64,15 +67,13 @@ describe("GET /safety-scores/map.png", () => {
       mapContext(mapRequest(query), { SELECTOR_SNAPSHOTS: seededKv(seed) }),
     );
 
-    expect(response.status).toBe(404);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectHeader(response, 404, "Cache-Control", "no-store");
   });
 
   it("404s with no-store when the namespace is not bound", async () => {
     const response = await onRequest(mapContext(mapRequest(), {}));
 
-    expect(response.status).toBe(404);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectHeader(response, 404, "Cache-Control", "no-store");
     expect(response.headers.get("Content-Type")).toBe("text/plain; charset=utf-8");
   });
 
@@ -91,8 +92,7 @@ describe("GET /safety-scores/map.png", () => {
       ),
     );
 
-    expect(response.status).toBe(400);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectHeader(response, 400, "Cache-Control", "no-store");
     expect(getSpy).not.toHaveBeenCalled();
   });
 
@@ -114,8 +114,7 @@ describe("GET /safety-scores/map.png", () => {
         mapContext(mapRequest("", method), { SELECTOR_SNAPSHOTS: kv }),
       );
 
-      expect(response.status).toBe(405);
-      expect(response.headers.get("Allow")).toBe("GET, HEAD");
+      expectHeader(response, 405, "Allow", "GET, HEAD");
       expect(response.headers.get("Cache-Control")).toBe("no-store");
     },
   );
@@ -130,8 +129,7 @@ describe("GET /safety-scores/map.png", () => {
         mapContext(mapRequest("", "HEAD"), { SELECTOR_SNAPSHOTS: kv }),
       );
 
-      expect(response.status).toBe(200);
-      expect(response.headers.get("Content-Type")).toBe("image/png");
+      expectHeader(response, 200, "Content-Type", "image/png");
       expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
       expect(response.headers.get("Cache-Control")).toBe(
         "public, max-age=60, s-maxage=300, stale-while-revalidate=86400",
@@ -152,8 +150,7 @@ describe("GET /safety-scores/map.png", () => {
 
     const response = await onRequest(mapContext(mapRequest(), { SELECTOR_SNAPSHOTS: kv }));
 
-    expect(response.status).toBe(503);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectHeader(response, 503, "Cache-Control", "no-store");
     expect(warn).toHaveBeenCalled();
   });
 });
@@ -240,14 +237,12 @@ describe("GET /safety-scores/map.json", () => {
 
   it("rejects unsupported methods with Allow", async () => {
     const response = await manifestOnRequest(mapContext(new Request("https://pharos.watch/safety-scores/map.json", { method: "POST" }), {}));
-    expect(response.status).toBe(405);
-    expect(response.headers.get("Allow")).toBe("GET, HEAD");
+    expectHeader(response, 405, "Allow", "GET, HEAD");
   });
 
   it("returns unavailable when the binding is absent", async () => {
     const response = await manifestOnRequest(mapContext(new Request("https://pharos.watch/safety-scores/map.json"), {}));
-    expect(response.status).toBe(404);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectHeader(response, 404, "Cache-Control", "no-store");
   });
   it("serves the published commit marker without cache retention", async () => {
     const kv = makeKV();
@@ -265,8 +260,7 @@ describe("GET /safety-scores/map.json", () => {
       { SELECTOR_SNAPSHOTS: kv },
     ));
 
-    expect(response.status).toBe(200);
-    expect(response.headers.get("Content-Type")).toBe("application/json; charset=utf-8");
+    expectHeader(response, 200, "Content-Type", "application/json; charset=utf-8");
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(await response.json()).toEqual(manifest);
   });

@@ -48,6 +48,7 @@ import {
   type V9OracleBranchKind,
   type V9OracleBranchReview,
 } from "./control-primitives";
+import { unlocatedV9SupplyRow } from "./facts";
 
 const ORACLE_BRANCHES = [
   "feed",
@@ -101,6 +102,7 @@ export function evaluateV9EconomicControl(args: EvaluateV9EconomicControlArgs): 
   const materialShareThreshold = policy.materiality.deploymentMaterialSharePct / 100;
   const unresolvedFullCeilingShareThreshold = policy.materiality.unresolvedDeploymentFullCeilingSharePct / 100;
   const unresolvedCohort = unresolvedDeploymentCohort(facts, facts.controls);
+  const unlocatedShare = unlocatedV9SupplyRow(facts.supply.selectedBridgeRoutes)?.supplyShare ?? 0;
   const controlBinding = (control: V9DeploymentControlFactV2, bound: number | null = null) =>
     bindingByMateriality(
       control,
@@ -111,12 +113,16 @@ export function evaluateV9EconomicControl(args: EvaluateV9EconomicControlArgs): 
       ) &&
         unresolvedCohort.share !== null && unresolvedCohort.share < unresolvedFullCeilingShareThreshold &&
         unresolvedCohort.controlKeys.has(control.controlKey) &&
+        // The known tier of a reviewed bridge binds from the ordinary share, whatever else about the route is open.
+        !args.bridge.routes.some((route) => route.controlKey === control.controlKey &&
+          route.tier !== "opaque-or-unknown" && route.lapsedReview !== true) &&
         facts.supply.selectedBridgeRoutes.some(
           (row) => row.deploymentRouteKey === control.deploymentKey && row.reviewState !== "unmatched",
         )
         ? unresolvedFullCeilingShareThreshold
         : materialShareThreshold,
       bound,
+      unlocatedShare,
     );
   const controlsByKey = new Map(controls.map((control) => [control.controlKey, control]));
   const issuanceFacts = facts.issuanceFacts;
@@ -620,16 +626,17 @@ function evaluateBridgePhase(context: ControlEvaluationContext): void {
     unattributedBridgeShare !== null && unattributedBridgeShare < unresolvedFullCeilingShareThreshold;
 
   const bridge = args.bridge;
+  const addNative = () => components.push({
+    componentKey: "bridge:native",
+    kind: "bridge",
+    posture: "single-chain-or-native",
+    score: policy.control.bridgeTierQuality["single-chain-or-native"],
+    binding: true,
+    controlKeys: [],
+    failureDomains: [],
+  });
   if (bridge.status.applicability.state === "not-applicable") {
-    components.push({
-      componentKey: "bridge:native",
-      kind: "bridge",
-      posture: "single-chain-or-native",
-      score: policy.control.bridgeTierQuality["single-chain-or-native"],
-      binding: true,
-      controlKeys: [],
-      failureDomains: [],
-    });
+    addNative();
   } else if (bridge.status.applicability.state === "unresolved" && !resolveV9StatusCauses([bridge.status], facts.gaps).excluded) {
     addReason("runtime-bridge-materiality-unavailable", "deployment-control", "bridge");
   } else if (bridge.status.observationState === "missing" && !resolveV9StatusCauses([bridge.status], facts.gaps).excluded) {
@@ -670,6 +677,10 @@ function evaluateBridgePhase(context: ControlEvaluationContext): void {
     );
     if (bridge.routes.length === 0 && (unresolvedBridgeResidueBinds || !hasUnresolvedSupplyRows)) {
       addReason("missing-bridge-route-rows", "deployment-control", "bridge:routes");
+    } else if (bridge.routes.length === 0 && completeSubthresholdUnresolvedJoins && facts.supply.selectedBridgeRoutes.every((row) =>
+      row.reviewedRouteKind === "native" || row === unlocatedV9SupplyRow(facts.supply.selectedBridgeRoutes))) {
+      // A lost chain row does not end the native bridge finding of the rows that were read.
+      addNative();
     }
     const seenBridgeControls = new Set<string>();
     for (const route of [...bridge.routes].sort((left, right) => compareText(left.controlKey, right.controlKey))) {

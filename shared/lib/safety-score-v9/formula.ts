@@ -152,6 +152,8 @@ export interface V9ScoreCoverage {
   exitPricedUnknownCeiling?: number;
   /** v10.57: additive downward-only deployment ceilings for lapsed/retired bridge reviews (never adverseAttribution). */
   lapsedBridgeDeploymentCeilings?: readonly V9ScopedRiskSignal[];
+  /** The part of the supply that no captured chain row accounts for. */
+  unlocatedSupply?: { key: string; share: number };
 }
 
 export interface V9ScoreTrace {
@@ -787,12 +789,21 @@ export function scoreV9Input(
     const scoped = scopedRiskSignal(signal, policy);
     return scoped === null ? [] : [scoped];
   });
-  const lapsedBridgeDeploymentCeilings = coverage?.lapsedBridgeDeploymentCeilings ?? [];
+  const scopedSignals = [...compositeScopedSignals, ...(coverage?.lapsedBridgeDeploymentCeilings ?? [])];
+  if (coverage?.unlocatedSupply && scopedSignals.length > 0) {
+    // It could sit behind any of the coin's known risks, so the worst of them prices it, once.
+    const { key, share } = coverage.unlocatedSupply;
+    scopedSignals.push({
+      signalKey: key, exposureKey: key, riskEventKey: key, failureDomainKeys: [key],
+      economicLossScope: "deployment", uncertainty: true,
+      holdingSlices: [{ key, share }], exposureShare: share,
+      exposedScore: Math.min(...scopedSignals.map((signal) => signal.exposedScore)),
+      reason: "Part of the supply has no captured chain row. It counts at this coin's worst known chain or bridge risk.",
+    });
+  }
   const scopedRisk = baseAssetScoreRaw === null ? null : resolveV9LocalAuthorityRisk(
     baseAssetScoreRaw,
-    lapsedBridgeDeploymentCeilings.length === 0
-      ? compositeScopedSignals
-      : [...compositeScopedSignals, ...lapsedBridgeDeploymentCeilings],
+    scopedSignals,
     deploymentAuthorities,
     (quality) => scoreV9WithControlReplaced(
       aggregationPillars, quality, pegMultiplierRaw!, policy, includedPillars,
@@ -1004,6 +1015,7 @@ export function scoreV9Input(
     deploymentAdjustments:
       scopedRisk?.adjustments.map((adjustment) => ({
         ...adjustment,
+        exposedScore: roundTo(adjustment.exposedScore, 4),
         scoreBefore: roundTo(adjustment.scoreBefore, 4),
         scoreAfter: roundTo(adjustment.scoreAfter, 4),
         adjustmentPoints: roundTo(adjustment.adjustmentPoints, 4),

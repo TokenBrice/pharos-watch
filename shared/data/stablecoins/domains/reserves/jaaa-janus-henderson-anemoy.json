@@ -22,8 +22,8 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-03",
-    "reviewer": "SOL-III Safety Score V9 reserve review; W1R23 share-liquidity classification",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
     "confidence": "verified",
     "sources": [
       {
@@ -37,13 +37,25 @@
       {
         "label": "Anemoy JAAA factsheet, June 2026 (fund identity and service providers)",
         "url": "https://ipfs.centrifuge.io/ipfs/bafybeid4o4lmkh3hg6cxuzomjkkbyepl2sylmy3o2ojxcmoidhvkofo3le"
+      },
+      {
+        "label": "Anemoy JAAA pool disclosure: holdings table with 36 CLO tranches (read 2026-12-24)",
+        "url": "https://ipfs.centrifuge.io/ipfs/bafkreiauaazfd67dsxvihul4vrckaymurmxpetfaz2o77l2nnsbgv7tkry"
+      },
+      {
+        "label": "Centrifuge API: JAAA shares in issue and price on 2026-07-21 and 2026-09-22 (read 2026-12-24)",
+        "url": "https://api.centrifuge.io/"
+      },
+      {
+        "label": "Ethereum JAAA share supply at blocks 26029535 and 26043635 (2026-09-22 and 2026-09-24, 00:00 UTC), two RPC operators",
+        "url": "https://etherscan.io/token/0x5a0f93d040de44e78f251b03c43be9cf317dcf64"
       }
     ],
-    "rationale": "The independent Chainlink producer measures the current JAAA fund-share NAV, not a durable 95/5 holdings split. The exact direct reserve is therefore one Janus Henderson Anemoy AAA CLO Fund share exposure with credit, custody, liquidity, legal, and concentration risks retained. The exact June 2026 JAAA tokenized BVI fund factsheet discloses daily subscriptions and redemptions, settlement usually T+1, establishing the ordinary one-day share-liquidity horizon only. This is not a guaranteed maximum or an underlying CLO maturity; investor eligibility, potential exceptional delays and stressed execution remain distinct limitations.",
+    "rationale": "The independent Chainlink producer measures the current JAAA fund-share NAV, not a durable 95/5 holdings split. The exact direct reserve is therefore one Janus Henderson Anemoy AAA CLO Fund share exposure with credit, custody, liquidity, legal, and concentration risks retained. The exact June 2026 JAAA tokenized BVI fund factsheet discloses daily subscriptions and redemptions, settlement usually T+1, establishing the ordinary one-day share-liquidity horizon only. This is not a guaranteed maximum or an underlying CLO maturity; investor eligibility, potential exceptional delays and stressed execution remain distinct limitations. The feed read $1.062260 per share on 2026-12-24 at 08:17 UTC. Anemoy's pool disclosure now lists 36 CLO tranches with ISIN, maturity and market value. The 35 rows with a value total $577.33M, and the largest is $30.03M. This does not replace the fund-share row: the table covers invested assets only, one row has no value, and its two dates conflict. Prices are dated September 22, 2026, while the table says July 21, 2026. The total is about 91% of fund value on either date ($635.5M at the end of September 22, $634.6M on July 21), and the rest is not itemized.",
     "compositionBasis": "Exact live Chainlink JAAA NAV row and issuer fund disclosure",
     "compositionAsOf": "2026-07-15",
     "scope": "full-composition",
-    "knownUnknownExposure": "The fund-share identity is known, but current CLO security, cash-buffer, custodian, and counterparty weights are not reproduced by the NAV feed.",
+    "knownUnknownExposure": "The fund-share identity is known. The published table names the CLO tranches of one past date, but not cash, unsettled trades or the present mix, and about 9% of fund value on that date is not itemized. The Ethereum share supply fell by 150.8M shares (about $158M) on September 22 and 23, so the mix has probably changed since.",
     "knownUnknownExposurePct": 100,
     "nonLinkDispositions": [
       {
@@ -51,7 +63,7 @@
         "reserveName": "Janus Henderson Anemoy AAA CLO Fund NAV",
         "pct": 100,
         "disposition": "basket-needs-split",
-        "rationale": "The NAV feed proves the fund-share value but does not publish current security-level holdings or cash weights."
+        "rationale": "The NAV feed proves the fund-share value. The issuer's holdings table carries two conflicting dates, leaves out cash and has a row without a value, so it cannot set weights."
       }
     ]
   },

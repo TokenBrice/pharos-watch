@@ -232,7 +232,7 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
     notes: [
       "Modeled route is the source-reviewed eligible-investor primary-market redemption path, not ordinary secondary-market sale liquidity",
       "GLDY distributes gold-leasing yield, so redemption quality depends on both gold backing and the issuer's leasing/custody program staying current",
-      "The fund may pay U.S. dollars, unspecified stablecoins or physical gold. These conditional alternatives require a selected binding payout and its exact valuation; they are not a weighted basket. Wintermute RFQ's USDC output and instant secondary-sale execution do not describe this fund route.",
+      "The fund may pay U.S. dollars, USDC, select digital assets or physical gold (issuer app, read 2026-12-24). These conditional alternatives require a selected binding payout and its exact valuation; they are not a weighted basket. Wintermute RFQ's USDC output and instant secondary-sale execution do not describe this fund route.",
       "The July 23 disclosure allows extraordinary redemption gates and describes a longest wait of 12 calendar months for lease roll-off/full-fund liquidation. This contingent fund wait is not converted into seconds or treated as a bound on final delivered USD. No fixed funded capacity or full-supply completion is inferred.",
       "The disclosed roughly $12M liquidity and Wintermute's 1,000-GLDY/$4.5M-per-48h limit describe secondary sales, not this fund's funded redemption capacity. The issuer app states a $500 minimum redemption fee and possible 90 days' notice (read 2026-12-23) but not the fee rate; the non-primary 2% listing and Chainlink reserve feed are not redemption evidence.",
     ],
@@ -291,11 +291,11 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
         "https://vnx.li/blog",
         ["route", "access", "settlement"],
       ),
-      sourceRefRouteCapacityAccess("VNX Gold executive summary", "https://vnx.gitbook.io/vnx-platform/vnx-gold/executive-summary"),
-      sourceRefRouteCapacityFees("VNX Gold token details", "https://vnx.gitbook.io/vnx-platform/vnx-gold/token-details"),
+      sourceRefRouteCapacityAccess("VNX Gold executive summary", "https://web.archive.org/web/20260715010128/https://vnx.gitbook.io/vnx-platform/vnx-gold/executive-summary"),
+      sourceRefRouteCapacityFees("VNX Gold token details", "https://web.archive.org/web/20260715005516/https://vnx.gitbook.io/vnx-platform/vnx-gold/token-details"),
       sourceRef(
         "VNX Gold operations",
-        "https://vnx.gitbook.io/vnx-platform/vnx-gold/operations-with-vnx-gold-on-vnx-platform",
+        "https://web.archive.org/web/20260715005126/https://vnx.gitbook.io/vnx-platform/vnx-gold/operations-with-vnx-gold-on-vnx-platform",
         ["route", "fees", "access", "settlement"],
       ),
       sourceRef(
@@ -580,7 +580,7 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRefFull("SilverTimes Token Whitepaper v9.2 (July 2026)", "https://www.silvertimes.io/docs/SilverTimes_Token_whitepaper_v9.2.pdf"),
       sourceRef("SilverTimes Transparency and Reserves Report STT-TR-2026-SEP", "https://www.silvertimes.io/docs/SilverTimes_Transparency_Report_STT-TR-2026-SEP.pdf", ["capacity"]),
       sourceRef("SilverTimes official website FAQ (redemption fee and 3-5 business day processing)", "https://www.silvertimes.io/", ["route", "fees", "access", "settlement"]),
-      sourceRef("SilverTimes Terms and Conditions (Hong Kong governing law)", "https://www.silvertimes.io/terms", ["route", "access"]),
+      sourceRef("SilverTimes Terms and Conditions (Hong Kong governing law)", "https://www.silvertimes.io/terms", ["access"]),
       sourceRef("Hong Kong Customs Dutiable Commodities scope (0% duty/VAT on silver bullion)", "https://www.customs.gov.hk/en/service-enforcement-information/trade-facilitation/dutiable-commodities/index.html", ["fees"]),
     ],
     notes: [

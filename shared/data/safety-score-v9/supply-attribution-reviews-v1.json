@@ -3821,6 +3821,188 @@
           "routeId": "xlayer:0xb6ceceab302e2e4948951ee7843fc24e92933061"
         }
       ]
+    },
+    {
+      "assetId": "usdt-tether",
+      "chainId": "optimism",
+      "reviewer": "Pharos chain partition review 2026-12-24",
+      "reviewedAtSec": 1798109400,
+      "expiresAtSec": 1829645400,
+      "evidenceUrls": [
+        "https://docs.usdt0.to/technical-documentation/deployments",
+        "https://mainnet.optimism.io"
+      ],
+      "adapterSourceUrls": [
+        "https://raw.githubusercontent.com/DefiLlama/peggedassets-server/c61c91f121dced05d1d905a283b614f9ebead626/src/adapters/peggedAssets/tether/config.ts",
+        "https://raw.githubusercontent.com/DefiLlama/peggedassets-server/c61c91f121dced05d1d905a283b614f9ebead626/src/adapters/peggedAssets/tether/index.ts",
+        "https://raw.githubusercontent.com/DefiLlama/peggedassets-server/c61c91f121dced05d1d905a283b614f9ebead626/src/adapters/peggedAssets/helper/getSupply.ts"
+      ],
+      "accounting": "disjoint-same-unit-total-supplies",
+      "exhaustiveChainScope": true,
+      "rationale": "The pinned DefiLlama Tether config lists exactly two Optimism contracts, both under bridgedFromETH: 94b0...8e58, USDT moved through the Optimism bridge, and 01bf...1071, USDT0. The adapter adds their totalSupply values with six decimals and makes no Optimism deduction. The chain row is therefore the sum of two separate tokens in the same USDT unit: 172,547,508.82 and 189,929,975.17 at block 161255134 on December 24, 2026. This review covers only how the Optimism row splits. It does not certify USDT's global supply or either bridge's Ethereum lock.",
+      "deployments": [
+        {
+          "address": "0x01bff41798a0bcf287b996046ca68b395dbc1071",
+          "decimals": 6,
+          "routeId": "optimism:0x01bff41798a0bcf287b996046ca68b395dbc1071"
+        },
+        {
+          "address": "0x94b008aa00579c1307b0ef2c499ad98a8ce58e58",
+          "decimals": 6,
+          "routeId": "optimism:0x94b008aa00579c1307b0ef2c499ad98a8ce58e58"
+        }
+      ]
+    },
+    {
+      "assetId": "tusd-trueusd",
+      "chainId": "bsc",
+      "reviewer": "Pharos chain partition review 2026-12-24",
+      "reviewedAtSec": 1798109400,
+      "expiresAtSec": 1829645400,
+      "evidenceUrls": [
+        "https://tusd.io/",
+        "https://bsc-dataseed.binance.org"
+      ],
+      "adapterSourceUrls": [
+        "https://raw.githubusercontent.com/DefiLlama/peggedassets-server/c61c91f121dced05d1d905a283b614f9ebead626/src/adapters/peggedAssets/true-usd/index.ts",
+        "https://raw.githubusercontent.com/DefiLlama/peggedassets-server/c61c91f121dced05d1d905a283b614f9ebead626/src/adapters/peggedAssets/helper/getSupply.ts"
+      ],
+      "accounting": "disjoint-same-unit-total-supplies",
+      "exhaustiveChainScope": true,
+      "rationale": "The pinned DefiLlama TrueUSD adapter lists exactly two BNB Chain contracts: 40af...11c9, issued by TrueUSD, and 1401...6784, bridged from Ethereum (Binance-Peg TUSD). It adds both totalSupply values with 18 decimals and makes no BNB Chain deduction. The chain row is therefore the sum of two separate tokens in the same TUSD unit: 10,030,363.88 and 878,682.76 at block 141202767 on December 24, 2026. This review covers only how the BNB Chain row splits. It does not certify TUSD's global supply or the Binance-Peg backing.",
+      "deployments": [
+        {
+          "address": "0x14016e85a25aeb13065688cafb43044c2ef86784",
+          "decimals": 18,
+          "routeId": "bsc:0x14016e85a25aeb13065688cafb43044c2ef86784"
+        },
+        {
+          "address": "0x40af3827f39d0eacbf4a168f8d4ee67c121d11c9",
+          "decimals": 18,
+          "routeId": "bsc:0x40af3827f39d0eacbf4a168f8d4ee67c121d11c9"
+        }
+      ]
+    },
+    {
+      "assetId": "weusd-picwe",
+      "chainId": "movement",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "reviewedAtSec": 1798070400,
+      "expiresAtSec": 1814140800,
+      "evidenceUrls": [
+        "https://mainnet.movementnetwork.xyz/v1/accounts/0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0/resource/0x1::fungible_asset::ConcurrentSupply?ledger_version=246146507",
+        "https://rpc.sentio.xyz/movement/v1/accounts/0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0/resource/0x1::fungible_asset::ConcurrentSupply?ledger_version=246146507",
+        "https://stablecoins.llama.fi/stablecoin/278"
+      ],
+      "adapterSourceUrls": [
+        "https://raw.githubusercontent.com/DefiLlama/peggedassets-server/c61c91f121dced05d1d905a283b614f9ebead626/src/adapters/peggedAssets/weusd/index.ts"
+      ],
+      "accounting": "single-counted-deployment",
+      "exhaustiveChainScope": true,
+      "rationale": "Two PicWe tokens are live on Movement. The pinned DefiLlama adapter reads only weusd::total_supply of the legacy package 0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d, whose token is 0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0. Its 2026-12-23 Movement figure, 465,086.702603, equals that token's on-chain supply at Movement ledger version 246146507 (block 110113458, 2026-12-24T12:08:53Z), read on three operators. The newer package 0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6 had 841.516499 outstanding, which the adapter does not read. The whole Movement row therefore belongs to the legacy token. The newer token keeps its own reviewed route and controls and gets no part of the row.",
+      "deployments": [
+        {
+          "address": "0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0",
+          "decimals": 6,
+          "routeId": "movement:0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0"
+        },
+        {
+          "address": "0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6",
+          "decimals": 6,
+          "routeId": "movement:0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6",
+          "countedByProvider": false
+        }
+      ]
+    },
+    {
+      "assetId": "idrx-idrx",
+      "chainId": "solana",
+      "reviewer": "Pharos chain partition review 2026-12-24 (Claude Opus 5.6)",
+      "reviewedAtSec": 1798130700,
+      "expiresAtSec": 1829666700,
+      "evidenceUrls": [
+        "https://docs.idrx.co/introduction/supported-chain-and-contract-address",
+        "https://api.mainnet-beta.solana.com",
+        "https://solana-rpc.publicnode.com"
+      ],
+      "adapterSourceUrls": [
+        "https://raw.githubusercontent.com/TokenBrice/pharos-watch/1580cb1528157f41210367c659a7ae5745ec2350/shared/lib/onchain-supply-probe.ts"
+      ],
+      "accounting": "disjoint-same-unit-total-supplies",
+      "exhaustiveChainScope": true,
+      "rationale": "Pharos counts IDRX with its own on-chain plan, which adds exactly two Solana mints and makes no Solana deduction: idrxZc...wDur, the current mint, and idrxTd...UArhr, the retired mint that IDRX still redeems 1:1 (DEC-20261224-3). They are separate SPL mints with two decimals in the same rupiah unit, so the chain row is their sum. Two operators returned the same finalized slot 485468954 and block hash 9DNP9ewS5ZxkkqckXAfXnUFR4kdWPVshfGLXA5mFfXw2 (2026-12-24T16:44:45Z) with 92,676,902.38 and 77,853,244.27 outstanding. Read both supplies and decimals in one finalized snapshot. This review covers only how the Solana row splits; each mint keeps its own reviewed route and controls.",
+      "deployments": [
+        {
+          "address": "idrxTdNftk6tYedPv2M7tCFHBVCpk5rkiNRd8yUArhr",
+          "decimals": 2,
+          "routeId": "solana:idrxTdNftk6tYedPv2M7tCFHBVCpk5rkiNRd8yUArhr"
+        },
+        {
+          "address": "idrxZcP8xiKkYk6XGD4uz1dxEYCWSgKDHqgjsBbwDur",
+          "decimals": 2,
+          "routeId": "solana:idrxZcP8xiKkYk6XGD4uz1dxEYCWSgKDHqgjsBbwDur"
+        }
+      ]
+    },
+    {
+      "assetId": "gldt-gold-dao",
+      "chainId": "ethereum",
+      "reviewer": "Pharos chain partition review 2026-12-24 (Claude Opus 5.6)",
+      "reviewedAtSec": 1798151520,
+      "expiresAtSec": 1829687520,
+      "evidenceUrls": [
+        "https://api.gldt.org/v1/tokens/gldt/bridge/supply",
+        "https://ethereum-rpc.publicnode.com",
+        "https://rpc.mevblocker.io"
+      ],
+      "adapterSourceUrls": [
+        "https://raw.githubusercontent.com/TokenBrice/pharos-watch/be470c294f6012e79aa90690adca027a4945bf76/shared/lib/onchain-supply-probe.ts"
+      ],
+      "accounting": "disjoint-same-unit-total-supplies",
+      "exhaustiveChainScope": true,
+      "rationale": "Pharos counts GLDT with its own on-chain plan, which adds exactly two Ethereum tokens and makes no Ethereum deduction: 0x084b...383b, the official token that the GLDT swap canister mints after it burns GLDT on ICP, and 0x8685...a856, the OneSec copy of GLDT locked on ICP. They are separate ERC-20 contracts with eight decimals in the same GLDT unit, so the chain row is their sum. Two operators returned the same block 26703218 and hash 0x71fc81fb09e666c0ec1da72e1e9a568d72b1929c4133ac38af3ca7c7488fed39 (2026-12-24T22:29:11Z) with 300 and 7.64444464 GLDT outstanding. This review covers only how the Ethereum row splits; each token keeps its own reviewed route and controls.",
+      "deployments": [
+        {
+          "address": "0x084b8b9819573a5ebc92b834e06608e0f41f383b",
+          "decimals": 8,
+          "routeId": "ethereum:0x084b8b9819573a5ebc92b834e06608e0f41f383b"
+        },
+        {
+          "address": "0x86856814e74456893cfc8946bedcbb472b5fa856",
+          "decimals": 8,
+          "routeId": "ethereum:0x86856814e74456893cfc8946bedcbb472b5fa856"
+        }
+      ]
+    },
+    {
+      "assetId": "gldt-gold-dao",
+      "chainId": "base",
+      "reviewer": "Pharos chain partition review 2026-12-24 (Claude Opus 5.6)",
+      "reviewedAtSec": 1798151520,
+      "expiresAtSec": 1829687520,
+      "evidenceUrls": [
+        "https://api.gldt.org/v1/tokens/gldt/bridge/supply",
+        "https://mainnet.base.org",
+        "https://base-rpc.publicnode.com"
+      ],
+      "adapterSourceUrls": [
+        "https://raw.githubusercontent.com/TokenBrice/pharos-watch/be470c294f6012e79aa90690adca027a4945bf76/shared/lib/onchain-supply-probe.ts"
+      ],
+      "accounting": "disjoint-same-unit-total-supplies",
+      "exhaustiveChainScope": true,
+      "rationale": "Pharos counts GLDT with its own on-chain plan, which adds exactly two Base tokens and makes no Base deduction: 0x084b...383b, the official token that the GLDT swap canister mints after it burns GLDT on ICP, and 0x8685...a856, the OneSec copy of GLDT locked on ICP. They are separate ERC-20 contracts with eight decimals in the same GLDT unit, so the chain row is their sum. Two operators returned the same block 74805386 and hash 0x836fca78d0a30a0154d2233e88a320739eb38229c9eabdf0b5f53eacaf95d013 (2026-12-24T22:30:52Z) with 0 and 5,237.30834064 GLDT outstanding. This review covers only how the Base row splits; each token keeps its own reviewed route and controls.",
+      "deployments": [
+        {
+          "address": "0x084b8b9819573a5ebc92b834e06608e0f41f383b",
+          "decimals": 8,
+          "routeId": "base:0x084b8b9819573a5ebc92b834e06608e0f41f383b"
+        },
+        {
+          "address": "0x86856814e74456893cfc8946bedcbb472b5fa856",
+          "decimals": 8,
+          "routeId": "base:0x86856814e74456893cfc8946bedcbb472b5fa856"
+        }
+      ]
     }
   ],
   "providerRowExclusionReviews": [],

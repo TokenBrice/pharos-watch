@@ -78,6 +78,22 @@ export const REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS: readonly ReviewedRedempt
     reviewedDate: "2026-12-07",
     allowedRouteFamilyIfProven: null,
   },
+  {
+    id: "usdinfra-dawn",
+    disposition: "defer",
+    reasonCode: "secondary-market-only",
+    blocker: "DAWN states that selling USD.infra for USDC, in its app or on an exchange, is not a guaranteed 1:1 redemption because the price is set when the order fills.",
+    rationale: "The verified M0 extension source limits unwrapping to M to approved authorities. DAWN's vault terms publish no USD.infra redemption right, fee, limit or settlement time, and the KYC redemption route they describe is for sUSD.infra.",
+    evidenceNeeded: "Published USD.infra redemption terms naming who can redeem, the payout asset, fees, timing and capacity.",
+    evidenceUrls: [
+      "https://docs.infrastructure.finance/usd.infra-vault/core-primitives-usd.infra-and-susd.infra",
+      "https://infrastructure.finance/USD.infra-terms-and-disclosures",
+      "https://github.com/m0-platform/solana-m-extensions/blob/f5bfdf4d85c21b0f0accc91f840b44f3e5e87722/programs/m_ext/src/instructions/unwrap.rs",
+    ],
+    reviewer: "Pharos USD.infra addition review",
+    reviewedDate: "2026-12-24",
+    allowedRouteFamilyIfProven: null,
+  },
   reviewedOn("2026-10-07", {
     id: "usdx-axis",
     disposition: "defer",
@@ -167,7 +183,7 @@ export const REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS: readonly ReviewedRedempt
       "Issuer terms proving direct EUROT redemption for euros, including eligibility, minimums, fees, and settlement.",
     evidenceUrls: [
       "https://www.token.com.tr/rezerv-tokenlar/euro-token-eurot/",
-      "https://www.token.com.tr/rezerv-kanitlari/",
+      "https://web.archive.org/web/20260722203305/https://www.token.com.tr/rezerv-kanitlari/",
     ],
     allowedRouteFamilyIfProven: null,
   }),
@@ -194,22 +210,6 @@ export const REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS: readonly ReviewedRedempt
       "Exact deployed LVUSD/USDC gateway, live activation condition, daily quota, exchange-rate calculation, fee, and current executable USDC inventory.",
     evidenceUrls: ["https://leverup.gitbook.io/docs/liquidity-layer/lvusd-stablecoin"],
     allowedRouteFamilyIfProven: "stablecoin-redeem",
-  }),
-  reviewedOn("2026-10-07", {
-    id: "mai-qidao",
-    disposition: "defer",
-    reasonCode: "capacity-unpublished",
-    blocker:
-      "QiDao's PSM documentation is reachable at /docs/peg-stability-module and explicitly describes permissionless MAI redemption after a three-day public withdrawal queue. It names USDC and DAI strategies but gives no numeric redemption fee or live executable PSM capacity.",
-    rationale:
-      "Recovered three-day PSM queue docs name USDC/DAI strategies but do not close the active deployment census, withdrawal fee, withdrawable liquidity or pending liabilities. The legacy 15-chain list and current two-chain text also need reconciliation; deposited assets or CDP repayment fees cannot substitute for current payout capacity.",
-    evidenceNeeded:
-      "Exact active PSM deployments and complete payout identities, current queue and fee parameters, pause state, and same-run executable withdrawal capacity.",
-    evidenceUrls: [
-      "https://docs.mai.finance/docs/peg-stability-module",
-      "https://docs.mai.finance/docs/fees",
-    ],
-    allowedRouteFamilyIfProven: "queue-redeem",
   }),
   reviewed({
     id: "money-defi-money",
@@ -259,7 +259,7 @@ export const REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS: readonly ReviewedRedempt
     rationale:
       "Issuer marketing claims and owner-controlled mint/burn permissions do not create a holder redemption right.",
     evidenceNeeded: "Audited reserve evidence and binding official redemption terms backed by a live route.",
-    evidenceUrls: ["https://alphapartner.vip/", "https://ap-organization-1.gitbook.io/alpha-partners"],
+    evidenceUrls: ["https://ap-organization-1.gitbook.io/alpha-partners"],
     allowedRouteFamilyIfProven: null,
   }),
   reviewedOn("2026-12-18", {

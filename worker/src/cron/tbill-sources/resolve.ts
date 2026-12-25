@@ -6,7 +6,7 @@ import type { Env } from "../../lib/env";
 import { throwIfAborted } from "../../lib/abort";
 import { assessFreshnessTimestamp } from "../../lib/api-freshness-age";
 import { NO_MARKET_EVIDENCE, NO_REJECTED_MARKET_EVIDENCE, buildHardcodedUsdBenchmark, withYieldBenchmarkStaticMeta, type ParsedYieldBenchmarkMeta, type ParsedYieldBenchmarkRegistry } from "../yield-sync/benchmarks";
-import { type BenchmarkFetchResult, type BenchmarkProviderAttemptDiagnostic } from "./shared";
+import { isBenchmarkRecordNearingBound, type BenchmarkFetchResult, type BenchmarkProviderAttemptDiagnostic } from "./shared";
 import { BENCHMARK_FETCH_DESCRIPTORS, type BenchmarkResolutionPolicy } from "./providers";
 
 const TREASURY_CIRCUIT_PREFIX = "TREASURY_RATES:";
@@ -166,6 +166,10 @@ export async function resolveBenchmarkProvider(params: {
   let rejected: PendingBenchmarkRejection | null = null;
   let confirmation: BenchmarkRateConfirmation | null = null;
   const responseDiagnostics: BenchmarkProviderAttemptDiagnostic[] = [];
+  const isCurrent = (recordDate: string, observedAt: number) => classifyYieldBenchmarkFreshness(
+    { key, ageSeconds: assessFreshnessTimestamp(fetchedAt, observedAt).ageSeconds, isFallback: false, fallbackMode: null },
+    { recordDate, nowSec: fetchedAt, maxRecordAgeSec: getYieldBenchmarkRecordMaxAgeSeconds(key, recordDate) },
+  ) === "healthy";
 
   if (allowed && hasCredentials) {
     for (const provider of policy.orderedProviders) {
@@ -178,17 +182,15 @@ export async function resolveBenchmarkProvider(params: {
       if (!fetched) continue;
       // Reject stale fixings before they can replace market or level-shift evidence.
       const { recordDate } = fetched;
-      const { ageSeconds } = assessFreshnessTimestamp(fetchedAt, fetched.fetchedAt ?? fetchedAt);
-      if (classifyYieldBenchmarkFreshness(
-        { key, ageSeconds, isFallback: false, fallbackMode: null },
-        { recordDate, nowSec: fetchedAt, maxRecordAgeSec: getYieldBenchmarkRecordMaxAgeSeconds(key, recordDate) },
-      ) !== "healthy") {
+      if (!isCurrent(recordDate, fetched.fetchedAt ?? fetchedAt)) {
         const diagnostic = responseDiagnostics.at(-1);
         if (diagnostic?.recordDate === recordDate && diagnostic.failure == null) {
           diagnostic.failure = (benchmarkRecordAgeSeconds(recordDate, fetchedAt) ?? 0) < 0 ? "future-record" : "stale-record";
         }
         continue;
       }
+      // Only a strictly newer print replaces the one a preferred provider already supplied.
+      if (parsed && recordDate <= parsed.recordDate) continue;
       const assessment = assessYieldBenchmarkRate(
         key, fetched.rate, previousMarketRate,
         previousRejection ? { recordDate: fetched.recordDate, nowSec: fetchedAt, previousRejection } : undefined,
@@ -208,19 +210,20 @@ export async function resolveBenchmarkProvider(params: {
       }
       parsed = fetched;
       source = provider.sourceSelection === "observation" ? fetched.source ?? provider.source : provider.source;
-      if (assessment.confirmedLevelShift && previousMarketRate != null && previousRejection?.recordDate) {
-        confirmation = {
-          key,
-          rate: fetched.rate,
-          recordDate: fetched.recordDate,
-          previousMarketRate,
-          previousRejectedMarketRate: previousRejection.rate,
-          previousRejectedMarketRecordDate: previousRejection.recordDate,
-          previousRejectedMarketFetchedAt: previousRejection.fetchedAt,
-          confirmedAt: fetchedAt,
-        };
-      }
-      break;
+      confirmation = assessment.confirmedLevelShift && previousMarketRate != null && previousRejection?.recordDate
+        ? {
+            key,
+            rate: fetched.rate,
+            recordDate: fetched.recordDate,
+            previousMarketRate,
+            previousRejectedMarketRate: previousRejection.rate,
+            previousRejectedMarketRecordDate: previousRejection.recordDate,
+            previousRejectedMarketFetchedAt: previousRejection.fetchedAt,
+            confirmedAt: fetchedAt,
+          }
+        : null;
+      // A record about to expire does not end the search: the next provider may hold a newer print.
+      if (!isBenchmarkRecordNearingBound(key, recordDate, fetchedAt)) break;
     }
   }
 
@@ -231,10 +234,16 @@ export async function resolveBenchmarkProvider(params: {
   if (recordThisOutcome && policy.outcomeTiming === "before-meta") {
     await recordOutcome(db, circuitSource, parsed != null);
   }
-  const meta = parsed
+  // An older print never replaces a newer admitted fixing that is still current on its own fetch clock.
+  const { lastMarketRate, lastMarketRecordDate, lastMarketFetchedAt, lastMarketSource } = previousBenchmark ?? {};
+  const held = parsed && lastMarketRate != null && lastMarketFetchedAt != null && lastMarketRecordDate && lastMarketRecordDate > parsed.recordDate
+    && lastMarketSource && lastMarketSource !== "hardcoded-fallback" && isCurrent(lastMarketRecordDate, lastMarketFetchedAt)
+    ? buildResolvedBenchmark({ key, rate: lastMarketRate, recordDate: lastMarketRecordDate, fetchedAt: lastMarketFetchedAt, nowSec: fetchedAt, source: lastMarketSource })
+    : null;
+  const meta = held ?? (parsed
     ? buildResolvedBenchmark({ key, rate: parsed.rate, recordDate: parsed.recordDate, fetchedAt: parsed.fetchedAt != null ? Math.min(parsed.fetchedAt, fetchedAt) : fetchedAt, nowSec: fetchedAt, source: source! })
     : buildRetainedBenchmark(previousBenchmark, fallbackMode, rejected)
-      ?? (policy.terminalFallback === "hardcoded-usd" ? buildHardcodedUsdBenchmark(fallbackMode) : null);
+      ?? (policy.terminalFallback === "hardcoded-usd" ? buildHardcodedUsdBenchmark(fallbackMode) : null));
   if (recordThisOutcome && policy.outcomeTiming === "after-meta") {
     await recordOutcome(db, circuitSource, parsed != null);
   }
@@ -243,7 +252,7 @@ export async function resolveBenchmarkProvider(params: {
     parsed,
     meta,
     failureMode: parsed ? null : meta?.fallbackMode ?? fallbackMode,
-    ...(confirmation ? { confirmation } : {}),
+    ...(confirmation && !held ? { confirmation } : {}),
     ...(responseDiagnostics.length > 0 ? { responseDiagnostics } : {}),
   };
 }

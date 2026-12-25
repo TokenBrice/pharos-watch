@@ -342,7 +342,7 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "At HyperEVM block 45076319 on 2026-09-05, the syzUSD proxy resolves to implementation 0xf8dd5939a0d31c96f1a7f5c0799a5c5d15af7c94, the dual-surface BridgeableTokenUpgradeable contract whose 15,693-byte bytecode carries both LayerZero OFT functions (lzReceive, setPeer, peers, enforcedOptions, endpoint) and OpenZeppelin grantRole machinery; HyperEVMScan shows public tag 'Yuzu: syzUSD Token', historical Set Peer transactions at blocks 33049961 and 39366601, and CCIP role grants at blocks 38838026 and 38838074 by owner 0x4ea00dc0c2b3933b9b41c6cc372832fe844a89ae. Live peers(uint32) reads across EIDs 30100-30400 (including Plasma 30383, Ethereum 30101, Monad 30390) all return zero, so the LayerZero surface is exposed but carries no live peers today; the issuer's current documented transport is Chainlink CCIP, whose security-infrastructure page lists the syzUSD Token Manager lanes 'Plasma <> Monad / Ethereum / HyperEVM / Sei / Pharos' while the LayerZero page documents a Plasma-HyperEVM DVN configuration only. On the CCIP side, TokenAdminRegistry 0xce44363496abc3a9e53b3f404a740f992d977bdf maps this token to BurnMintTokenPool 0xd32ab76a165f1a716986ba8c58344e3df4397f5e (typeAndVersion 1.6.1) whose getToken() returns this token, getRouter() returns 0x13b3332b66389b1467ca6ebd6fa79775ccef65ec matching the Chainlink CCIP HyperEVM directory, owner() returns the Yuzu EOA, getRateLimitAdmin() returns EOA 0x238faec6db0d168ba1bcf924aa96ff131ea99af2 as of block 54617204, getSupportedChains() returns only the Plasma selector 9335212494177455608, getRemoteToken(Plasma) returns canonical syzUSD 0xc8a8df9b210243c55d31c73090f06787ad0a1bf6, and inbound (capacity 3,300,000 syzUSD, refill 38.19444 syzUSD/s) and outbound (capacity 3,000,000 syzUSD, refill 34.72222 syzUSD/s) rate limits are enabled. The pool holds both CCIP_MINTER_ROLE and CCIP_BURNER_ROLE on the token and the token's default admin role is held by the Yuzu EOA; total supply read 0.21 syzUSD. This is a CCIP burn/mint representation, not a native issuance deployment, and the LayerZero OFT surface is recorded as machinery only, not a verified live rail. At Plasma block 41002030, the Plasma pool capped its HyperEVM lane at 1 wei with no refill.",
+        "reviewNote": "At HyperEVM block 45076319 on 2026-09-05, the syzUSD proxy resolves to implementation 0xf8dd5939a0d31c96f1a7f5c0799a5c5d15af7c94, the dual-surface BridgeableTokenUpgradeable contract whose 15,693-byte bytecode carries both LayerZero OFT functions (lzReceive, setPeer, peers, enforcedOptions, endpoint) and OpenZeppelin grantRole machinery; HyperEVMScan shows public tag 'Yuzu: syzUSD Token', historical Set Peer transactions at blocks 33049961 and 39366601, and CCIP role grants at blocks 38838026 and 38838074 by owner 0x4ea00dc0c2b3933b9b41c6cc372832fe844a89ae. Live peers(uint32) reads across EIDs 30100-30400 (including Plasma 30383, Ethereum 30101, Monad 30390) all return zero, so the LayerZero surface is exposed but carries no live peers today; the issuer's current documented transport is Chainlink CCIP, whose security-infrastructure page lists the syzUSD Token Manager lanes 'Plasma <> Monad / Ethereum / HyperEVM / Sei / Pharos' while the LayerZero page documents a Plasma-HyperEVM DVN configuration only. On the CCIP side, TokenAdminRegistry 0xce44363496abc3a9e53b3f404a740f992d977bdf maps this token to BurnMintTokenPool 0xd32ab76a165f1a716986ba8c58344e3df4397f5e (typeAndVersion 1.6.1) whose getToken() returns this token, getRouter() returns 0x13b3332b66389b1467ca6ebd6fa79775ccef65ec matching the Chainlink CCIP HyperEVM directory, owner() returns the Yuzu EOA, getRateLimitAdmin() returns EOA 0x238faec6db0d168ba1bcf924aa96ff131ea99af2 as of block 54617204, getSupportedChains() returns only the Plasma selector 9335212494177455608, getRemoteToken(Plasma) returns canonical syzUSD 0xc8a8df9b210243c55d31c73090f06787ad0a1bf6, and inbound (capacity 3,300,000 syzUSD, refill 38.19444 syzUSD/s) and outbound (capacity 3,000,000 syzUSD, refill 34.72222 syzUSD/s) rate limits are enabled. The pool holds both CCIP_MINTER_ROLE and CCIP_BURNER_ROLE on the token and the token's default admin role is held by the Yuzu EOA; total supply read 0.21 syzUSD. This is a CCIP burn/mint representation, not a native issuance deployment, and the LayerZero OFT surface is recorded as machinery only, not a verified live rail. The lane is closed in practice: since 2026-12-17T09:04:55Z the Plasma pool has limited it to 1 wei with no refill in both directions (still so at Plasma block 41137337 on 2026-12-24), although Yuzu's bridge page says that all lanes are healthy.",
         "mappingVersion": "bridge-route-facts-v1",
         "failureDomainKeys": [
           "protocol:chainlink-ccip",
@@ -759,6 +759,22 @@
         },
         "capDescription": "CCIP releases use configured per-route rate limits, but these are not immutable whole-escrow bounds: EOA 0x238faec6db0d168ba1bcf924aa96ff131ea99af2 can change them without delay. The pool owner, a 48-hour timelock, can change the rate-limit administrator and router, or appoint a rebalancer whose withdrawLiquidity transfers escrowed syzUSD without consuming route limits. The pool does not mint independent native liabilities; exhaustive execution and affected-liability reach remain unresolved.",
         "canRaiseCap": true,
+        "outsiderReach": [
+          {
+            "routeRef": "plasma:0xc8a8df9b210243c55d31c73090f06787ad0a1bf6",
+            "kind": "escrow",
+            "heldTokens": 5494384.12,
+            "observedAt": "2026-12-24",
+            "observedBlock": 41170177,
+            "evidence": "Read from two public operators at Plasma block 41170177: CCIP pool 0x31672de4726227feb22f2dfbcfa985c71bea86b2 is a lock-release pool and holds 5,494,384.12 syzUSD. It releases these tokens and mints none.",
+            "sources": [
+              {
+                "label": "syzUSD bridge escrow",
+                "url": "https://plasmascan.to/address/0x31672de4726227feb22f2dfbcfa985c71bea86b2"
+              }
+            ]
+          }
+        ],
         "observedAt": "2026-12-22",
         "observedBlock": 41002985,
         "sources": [

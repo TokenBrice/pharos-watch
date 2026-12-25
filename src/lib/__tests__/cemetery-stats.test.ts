@@ -189,14 +189,11 @@ describe("pattern: deaths-more-frequent (curated-only guard)", () => {
     expect(trend?.answer).toContain("tracked archive (10 against 0)");
   });
 
-  it("is omitted when the curated rise clears 25% but not 5 records", () => {
-    const stats = buildCemeteryStats([...rows(6, "abandoned", "2026-03"), ...rows(4, "abandoned", "2025-03")]);
-    expect(stats.keyFacts.curatedTrend.direction).toBe("flat");
-    expect(patternKeys(stats)).not.toContain("deaths-more-frequent");
-  });
-
-  it("is omitted when the curated rise clears 5 records but not 25%", () => {
-    const stats = buildCemeteryStats([...rows(26, "abandoned", "2026-03"), ...rows(21, "abandoned", "2025-03")]);
+  it.each([
+    ["is omitted when the curated rise clears 25% but not 5 records", 6, 4],
+    ["is omitted when the curated rise clears 5 records but not 25%", 26, 21],
+  ] as const)("%s", (_title, current, previousCount) => {
+    const stats = buildCemeteryStats([...rows(current, "abandoned", "2026-03"), ...rows(previousCount, "abandoned", "2025-03")]);
     expect(stats.keyFacts.curatedTrend.direction).toBe("flat");
     expect(patternKeys(stats)).not.toContain("deaths-more-frequent");
   });

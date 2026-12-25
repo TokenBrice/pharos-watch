@@ -7,7 +7,7 @@
       "reviewedAt": "2026-07-20",
       "sources": [
         {
-          "label": "Anchorage USAT policies and disclosures (South Dakota reserve trust, creditor separation, and no-rehypothecation policy)",
+          "label": "Anchorage USAT policies and disclosures, last updated August 21 2026 (non-clients, reserve trust; read December 24 2026)",
           "url": "https://www.anchorage.com/usat-policies-disclosures"
         },
         {
@@ -21,13 +21,40 @@
         {
           "label": "Tether USAT launch announcement (2026-01-27): Cantor Fitzgerald as designated reserve custodian and preferred primary dealer",
           "url": "https://tether.io/news/tether-announces-the-launch-of-usat-the-federally-regulated-dollar-backed-stablecoin-made-in-america/"
+        },
+        {
+          "label": "Anchorage Digital Bank Covered Stablecoin Terms, effective October 13 2025 (sections 1, 3, 5 and 6; read December 24 2026)",
+          "url": "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-terms"
+        },
+        {
+          "label": "Deloitte USAT reserve examination for October 31 2026, signed November 20 2026 (segregated, unencumbered fiduciary trust accounts for holders)",
+          "url": "https://learn.anchorage.com/10.31.26_USAT-Stablecoin-Attestation-Report.pdf"
         }
       ],
-      "notes": "Carried forward from the 2026-07-15 review: OCC-supervised Anchorage Digital Bank places USAT reserves in one or more accounts titled in the name of the USAT Reserve Trust, a South Dakota express trust for which ADB is the appointed trustee, segregated from the bank's general assets and unavailable to its creditors or anyone other than lawful USAT holders, with a general prohibition on lending, pledging, or rehypothecation; Deloitte's May 2026 examination itemizes and reconciles the reserves, supporting strong claim and segregation, and direct redemption remains limited to Anchorage clients. New this review: Tether's January 27, 2026 launch announcement names Cantor Fitzgerald as the designated reserve custodian and preferred primary dealer, and Deloitte's May 2026 report confirms reserve assets maintained in segregated, unencumbered fiduciary trust accounts held for the benefit of USAT token holders, comprising $15,589,006 of cash at FDIC-insured depository institutions plus $141,444,000 of overnight U.S. Treasury reverse repurchase agreements in SIPC-insured brokerage accounts against 156,516,514 USAT outstanding. That documented trust structure plus a named designated custodian supports limited custody continuity. NOT established: the Deloitte report itself names no custodian or bank, so Cantor Fitzgerald's role rests on issuer-family disclosure only; allocation shares, substitute-custodian or failure-recovery arrangements, and the identities of the cash depository banks remain undisclosed.",
+      "notes": "Carried forward from the 2026-07-15 review: OCC-supervised Anchorage Digital Bank places USAT reserves in one or more accounts titled in the name of the USAT Reserve Trust, a South Dakota express trust for which ADB is the appointed trustee, segregated from the bank's general assets and unavailable to its creditors or anyone other than lawful USAT holders, with a general prohibition on lending, pledging, or rehypothecation; Deloitte's May 2026 examination itemizes and reconciles the reserves, and direct redemption remains limited to Anchorage clients. Claim and segregation has its own review of December 24 2026. New this review: Tether's January 27, 2026 launch announcement names Cantor Fitzgerald as the designated reserve custodian and preferred primary dealer, and Deloitte's May 2026 report confirms reserve assets maintained in segregated, unencumbered fiduciary trust accounts held for the benefit of USAT token holders, comprising $15,589,006 of cash at FDIC-insured depository institutions plus $141,444,000 of overnight U.S. Treasury reverse repurchase agreements in SIPC-insured brokerage accounts against 156,516,514 USAT outstanding. That documented trust structure plus a named designated custodian supports limited custody continuity. NOT established: the Deloitte report itself names no custodian or bank, so Cantor Fitzgerald's role rests on issuer-family disclosure only; allocation shares, substitute-custodian or failure-recovery arrangements, and the identities of the cash depository banks remain undisclosed.",
       "metrics": {},
       "components": {
         "claimAndSegregation": {
-          "quality": "strong"
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-12-24T20:46:44Z",
+            "reviewer": "Pharos holder claim review 2026-12-24 (DEC-20261224-8)",
+            "rationale": "USAT has the same issuer and the same position as USDPT. Anchorage's USAT policies, last updated August 21 2026, title the reserve in the name of the USAT Reserve Trust, keep it apart from the bank's own assets and bar lending or pledging except in limited cases, and Deloitte's examination for October 31 2026 reports segregated, unencumbered fiduciary trust accounts held for USAT holders. That supports segregation. The claim of most holders is weak: the policies are not a contract and create no rights, the bank redeems only for clients, and holding USAT gives others no client rights. The bank's general stablecoin terms say the same. The trust agreement is not published. The rating is therefore limited instead of strong, like RLUSD.",
+            "sources": [
+              {
+                "label": "Anchorage USAT policies and disclosures, last updated August 21 2026 (non-clients, reserve trust; read December 24 2026)",
+                "url": "https://www.anchorage.com/usat-policies-disclosures"
+              },
+              {
+                "label": "Anchorage Digital Bank Covered Stablecoin Terms, effective October 13 2025 (sections 1, 3, 5 and 6; read December 24 2026)",
+                "url": "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-terms"
+              },
+              {
+                "label": "Deloitte USAT reserve examination for October 31 2026, signed November 20 2026 (segregated, unencumbered fiduciary trust accounts for holders)",
+                "url": "https://learn.anchorage.com/10.31.26_USAT-Stablecoin-Attestation-Report.pdf"
+              }
+            ]
+          }
         },
         "custodyContinuity": {
           "quality": "limited"

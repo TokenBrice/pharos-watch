@@ -11,7 +11,7 @@ import type {
 import { buildChainRpcs } from "../../../lib/chain-registry";
 import {
   getStableObservationBlockNumber,
-  observeExecutableRedemptionRoute,
+  observeExecutableRedemptionRoute as observeRoute,
   EXECUTABLE_REDEMPTION_OBSERVERS,
 } from "../../../lib/redemption-backstop-capacity/observers/executable-redemption-observers";
 import {
@@ -23,7 +23,7 @@ import {
   buildExecutableRedemptionCapacityTelemetry, projectErc4626RedemptionMetadata, projectErc4626RedemptionTelemetry,
 } from "../erc4626-redemption-capacity";
 import { EIP1967_IMPLEMENTATION_SLOT } from "../../../lib/reserve-observation/onchain-identity";
-import { EXECUTABLE_REDEMPTION_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/redemption-backstop-capacity";
+import { EXECUTABLE_REDEMPTION_OBSERVATION_MAX_AGE_SEC as MAX_AGE_SEC } from "@shared/lib/redemption-backstop-capacity";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import { erc20Abi, erc4626Abi } from "../../../lib/redemption-backstop-capacity/observers/executable-redemption-abis";
 import { EARN_PROTOCOL_CONFIG_ABI, EARN_VALIDATOR_ABI, EARN_VAULT_ABI } from "../../../lib/redemption-backstop-capacity/observers/ember-eearn-observer";
@@ -38,6 +38,7 @@ import { observeApyusdUnlockReceipt } from "../../../lib/redemption-backstop-cap
 import monetrix from "./fixtures/monetrix-observer-pinned.json";
 import saturn from "./fixtures/saturn-observer-pinned.json";
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { mockD1Strict } from "@shared/test-utils/mock-d1";
 import { buildRedemptionBackstopEntry } from "../../../lib/redemption-backstop/sources";
 import { resolveExecutableObserverCapacity } from "../../../lib/redemption-backstop-capacity/executable-observer";
@@ -48,6 +49,9 @@ const forestOldPins = [
   readGzipJsonFixture<Fixture>(new URL("./fixtures/forest-road-observer-pinned.json.gz", import.meta.url)),
 ];
 const apyusd = readGzipJsonFixture<Fixture>(new URL("./fixtures/apyusd-observer-pinned.json.gz", import.meta.url));
+const mfOne = readGzipJsonFixture<Fixture>(new URL("./fixtures/midas-mfone-observer-pinned.json.gz", import.meta.url));
+const onyc = readGzipJsonFixture<Fixture>(new URL("./fixtures/onre-onyc-observer-pinned.json.gz", import.meta.url));
+const maiPsm = readGzipJsonFixture<Fixture>(new URL("./fixtures/mai-psm-observer-pinned.json.gz", import.meta.url));
 
 function encodedResult<const A extends Abi, F extends NonNullable<EncodeFunctionResultParameters<A>["functionName"]>>(abi: A, functionName: F, result: EncodeFunctionResultParameters<A, F>["result"]) {
   return encodeFunctionResult<A, F>({ abi, functionName, result } as EncodeFunctionResultParameters<A, F>);
@@ -283,41 +287,35 @@ function lidoClient(overrides: Record<string, Hex | null> = {}): ExecutableRedem
   };
 }
 
-const observeLido = (overrides: Record<string, Hex | null> = {}) => observeExecutableRedemptionRoute(
-  "earnusd-lido", lidoPin.identities.shares.address, new AbortController().signal, undefined,
-  { client: lidoClient(overrides), nowSec: lidoPin.blockTimestamp },
-);
+const observeNoon = (readClient: ExecutableRedemptionReadClient) =>
+  observeRoute("susn-noon", NOON_SUSN_VAULT, new AbortController().signal, undefined, { client: readClient, nowSec: NOW });
+const observeEarn = (readClient: ExecutableRedemptionReadClient) =>
+  observeRoute("eearn-ember", EARN_VAULT, new AbortController().signal, undefined, { client: readClient, nowSec: NOW });
+const observeLidoWith = (client: ExecutableRedemptionReadClient, observerId?: "lido-earnusd-queue", signal = new AbortController().signal, options = {}) =>
+  observeRoute("earnusd-lido", lidoPin.identities.shares.address, signal, undefined, { client, nowSec: lidoPin.blockTimestamp, ...options }, observerId);
+const observeLido = (overrides: Record<string, Hex | null> = {}) => observeLidoWith(lidoClient(overrides));
 
 describe("Lido earnUSD queue observation", () => {
   it("fails closed on a pre-aborted run without accepting route facts", async () => {
     const controller = new AbortController();
     controller.abort(new Error("scheduled run aborted"));
-    await expect(observeExecutableRedemptionRoute(
-      "earnusd-lido", lidoPin.identities.shares.address, controller.signal, undefined,
-      { client: lidoClient(), nowSec: lidoPin.blockTimestamp }, "lido-earnusd-queue",
-    )).rejects.toThrow("scheduled run aborted");
+    await expect(observeLidoWith(lidoClient(), "lido-earnusd-queue", controller.signal)).rejects.toThrow("scheduled run aborted");
   });
   it("withholds observations when the block transport fails", async () => {
     const client = lidoClient();
     client.blockNumber = async () => null;
-    await expect(observeExecutableRedemptionRoute(
-      "earnusd-lido", lidoPin.identities.shares.address, new AbortController().signal, undefined,
-      { client, nowSec: lidoPin.blockTimestamp }, "lido-earnusd-queue",
-    )).rejects.toThrow(/block number unavailable/);
+    await expect(observeLidoWith(client, "lido-earnusd-queue")).rejects.toThrow(/block number unavailable/);
   });
   it.each([
-    { delta: -EXECUTABLE_REDEMPTION_OBSERVATION_MAX_AGE_SEC, admitted: true },
-    { delta: -EXECUTABLE_REDEMPTION_OBSERVATION_MAX_AGE_SEC - 1, admitted: false },
+    { delta: -MAX_AGE_SEC, admitted: true },
+    { delta: -MAX_AGE_SEC - 1, admitted: false },
     { delta: MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC, admitted: true },
     { delta: MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC + 1, admitted: false },
   ])("uses the same shared pinned-clock boundaries as capacity admission ($delta)", async ({ delta, admitted }) => {
     const client = lidoClient();
     const timestamp = lidoPin.blockTimestamp + delta;
     client.blockTimestamp = async () => timestamp;
-    const result = observeExecutableRedemptionRoute(
-      "earnusd-lido", lidoPin.identities.shares.address, new AbortController().signal, undefined,
-      { client, nowSec: lidoPin.blockTimestamp }, "lido-earnusd-queue",
-    );
+    const result = observeLidoWith(client, "lido-earnusd-queue");
     if (admitted) {
       await expect(result).resolves.toMatchObject({ sourceTimestamp: timestamp, capacityState: "unquantified" });
     } else {
@@ -334,10 +332,7 @@ describe("Lido earnUSD queue observation", () => {
       vi.spyOn(client, "blockNumber"), vi.spyOn(client, "blockTimestamp"),
       vi.spyOn(client, "codeHash"), vi.spyOn(client, "storage"), vi.spyOn(client, "multicall"),
     ];
-    await observeExecutableRedemptionRoute(
-      "earnusd-lido", lidoPin.identities.shares.address, new AbortController().signal, undefined,
-      { client, nowSec: lidoPin.blockTimestamp, rpcOptions: { chainRpcs, beforeRequest, extraRpcUrls, deadlineMs } },
-    );
+    await observeLidoWith(client, undefined, undefined, { rpcOptions: { chainRpcs, beforeRequest, extraRpcUrls, deadlineMs } });
     for (const spy of spies) {
       expect(spy).toHaveBeenCalled();
       for (const args of spy.mock.calls) {
@@ -445,10 +440,7 @@ describe("Lido earnUSD queue observation", () => {
   it("rejects current implementation drift rather than continuing with a historical queue", async () => {
     const readClient = lidoClient();
     readClient.storage = async () => storageWord(EARN_VAULT);
-    await expect(observeExecutableRedemptionRoute(
-      "earnusd-lido", lidoPin.identities.shares.address, new AbortController().signal, undefined,
-      { client: readClient, nowSec: lidoPin.blockTimestamp },
-    )).rejects.toThrow(/implementation identity drift/);
+    await expect(observeLidoWith(readClient)).rejects.toThrow(/implementation identity drift/);
   });
 });
 
@@ -468,7 +460,7 @@ describe("specialized executable redemption observers", () => {
       // A reserve run's context clock is minutes old by the time this observer reads chain head.
       const staleRunContext: AdapterContext = { nowSec: NOW - 180 };
       try {
-        const observation = await observeExecutableRedemptionRoute(
+        const observation = await observeRoute(
           coinId,
           contractAddress,
           new AbortController().signal,
@@ -486,13 +478,7 @@ describe("specialized executable redemption observers", () => {
   it.each([[0n, "any-holder"], [1n, "whitelisted-primary"]] as const)(
     "measures eEARN queue state and fee with %s allowed holders without counting idle USDC",
     async (withdrawAllowListCount, holderEligibility) => {
-      const observation = await observeExecutableRedemptionRoute(
-        "eearn-ember",
-        EARN_VAULT,
-        new AbortController().signal,
-        undefined,
-        { client: client("earn", { earnOverrides: { withdrawAllowListCount } }), nowSec: NOW },
-      );
+      const observation = await observeEarn(client("earn", { earnOverrides: { withdrawAllowListCount } }));
 
       const telemetry = buildExecutableRedemptionCapacityTelemetry(observation!, 100n)!;
       const nested = projectErc4626RedemptionTelemetry(telemetry);
@@ -519,13 +505,7 @@ describe("specialized executable redemption observers", () => {
   );
 
   it("withholds the unproven-settlement-bound marker when eEARN withdrawals are paused", async () => {
-    const observation = await observeExecutableRedemptionRoute(
-      "eearn-ember",
-      EARN_VAULT,
-      new AbortController().signal,
-      undefined,
-      { client: client("earn", { earnOverrides: { withdrawalsPaused: true } }), nowSec: NOW },
-    );
+    const observation = await observeEarn(client("earn", { earnOverrides: { withdrawalsPaused: true } }));
 
     // A paused queue is a measured pause, not an evidence gap: the zero stays
     // a measured zero and V9 keeps the no-viable-exit-path treatment.
@@ -537,7 +517,7 @@ describe("specialized executable redemption observers", () => {
 
   it("fails eEARN closed on pinned implementation-code drift", async () => {
     await expect(
-      observeExecutableRedemptionRoute(
+      observeRoute(
         "eearn-ember",
         EARN_VAULT,
         new AbortController().signal,
@@ -553,13 +533,7 @@ describe("specialized executable redemption observers", () => {
   });
 
   it("publishes the measured idle USN with the live 7-day withdrawPeriod bound", async () => {
-    const observation = await observeExecutableRedemptionRoute(
-      "susn-noon",
-      NOON_SUSN_VAULT,
-      new AbortController().signal,
-      undefined,
-      { client: client("noon"), nowSec: NOW },
-    );
+    const observation = await observeNoon(client("noon"));
 
     expect(observation).toMatchObject({
       capacityRaw: 35_610_286_304_365_360_371_879_357n,
@@ -587,27 +561,15 @@ describe("specialized executable redemption observers", () => {
       address.toLowerCase() === NOON_SUSN_VAULT && slot === EIP1967_IMPLEMENTATION_SLOT
         ? storageWord("0xebbcbc6672683e1956125e7c5e89e14ceac8cd3d")
         : readStorage(address, slot, block, options);
-    await expect(observeExecutableRedemptionRoute(
-      "susn-noon", NOON_SUSN_VAULT, new AbortController().signal, undefined,
-      { client: readClient, nowSec: NOW },
-    )).rejects.toThrow(/implementation identity drift/);
+    await expect(observeNoon(readClient)).rejects.toThrow(/implementation identity drift/);
   });
 
   it("rejects code drift on the newly reviewed Noon implementation", async () => {
-    await expect(observeExecutableRedemptionRoute(
-      "susn-noon", NOON_SUSN_VAULT, new AbortController().signal, undefined,
-      { client: client("noon", { driftAddress: NOON_SUSN_VAULT_IMPL }), nowSec: NOW },
-    )).rejects.toThrow(/implementation identity drift/);
+    await expect(observeNoon(client("noon", { driftAddress: NOON_SUSN_VAULT_IMPL }))).rejects.toThrow(/implementation identity drift/);
   });
 
   it("fails susn-noon closed on withdrawal-handler pointer drift", async () => {
-    await expect(observeExecutableRedemptionRoute(
-      "susn-noon",
-      NOON_SUSN_VAULT,
-      new AbortController().signal,
-      undefined,
-      { client: client("noon", { handlerPointer: storageWord(USN_NOON) }), nowSec: NOW },
-    )).rejects.toThrow(/withdrawal-handler pointer/);
+    await expect(observeNoon(client("noon", { handlerPointer: storageWord(USN_NOON) }))).rejects.toThrow(/withdrawal-handler pointer/);
   });
 
   it.each([
@@ -616,24 +578,12 @@ describe("specialized executable redemption observers", () => {
   ] satisfies SusnNoonOverrides[])(
     "leaves the susn-noon settlement bound unknown when the live read fails or is out of range: %o",
     async (susnNoonOverrides) => {
-      await expect(observeExecutableRedemptionRoute(
-        "susn-noon",
-        NOON_SUSN_VAULT,
-        new AbortController().signal,
-        undefined,
-        { client: client("noon", { susnNoonOverrides }), nowSec: NOW },
-      )).rejects.toThrow(/failed closed/);
+      await expect(observeNoon(client("noon", { susnNoonOverrides }))).rejects.toThrow(/failed closed/);
     },
   );
 
   it("publishes a measured zero with the live bound while the noon vault is paused", async () => {
-    const observation = await observeExecutableRedemptionRoute(
-      "susn-noon",
-      NOON_SUSN_VAULT,
-      new AbortController().signal,
-      undefined,
-      { client: client("noon", { susnNoonOverrides: { vaultPaused: true } }), nowSec: NOW },
-    );
+    const observation = await observeNoon(client("noon", { susnNoonOverrides: { vaultPaused: true } }));
     expect(observation).toMatchObject({ capacityRaw: 0n, routeStatus: "paused", settlementDelaySec: 604_800 });
   });
 });
@@ -725,11 +675,21 @@ describe("executable identity failure propagation", () => {
 });
 
 const {
-  "usdfr-par-controller": FOREST_ROAD_USDFR_OBSERVER,
+  "usdfr-par-controller": FOREST,
   "monetrix-funded-queue": MONETRIX_FUNDED_QUEUE_OBSERVER,
   "saturn-v2-queue": SATURN_V2_QUEUE_OBSERVER,
   "apyusd-unlock-receipt": APYUSD_UNLOCK_RECEIPT_OBSERVER,
+  "mai-base-psm-queue": MAI_PSM_OBSERVER,
+  "hermetica-usdh-reserve": HERMETICA_USDH_OBSERVER,
+  "onre-onyc-offer": ONYC_OBSERVER,
+  "midas-mfone-instant": MF_ONE_OBSERVER,
 } = EXECUTABLE_REDEMPTION_OBSERVERS;
+
+it("pays a dollar coin from every direct observer, as the exit curve assumes", () => {
+  const pegs = Object.values(EXECUTABLE_REDEMPTION_OBSERVERS).filter(({ sourceLane }) => sourceLane === "direct")
+    .flatMap(({ outputAssetKeys }) => outputAssetKeys.map((key) => WORKER_TRACKED_META_BY_ID.get(key)?.flags.pegCurrency));
+  expect(new Set(pegs)).toEqual(new Set(["USD"]));
+});
 
 interface Fixture {
   block: { number: number; timestamp: number; hash: string };
@@ -785,12 +745,14 @@ function fixtureClient(fixture: Fixture, options: ClientOptions = {}): Executabl
   };
 }
 function observe(descriptor: ExecutableRedemptionObserverDescriptor, fixture: Fixture, options: ClientOptions = {}, now = fixture.block.timestamp + 30) {
-  return observeExecutableRedemptionRoute(descriptor.coinId, descriptor.inputContract, new AbortController().signal, undefined,
+  return observeRoute(descriptor.coinId, descriptor.inputContract, new AbortController().signal, undefined,
     { client: fixtureClient(fixture, options), nowSec: now }, descriptor.observerId);
 }
 const CASES = [
-  { descriptor: FOREST_ROAD_USDFR_OBSERVER, fixture: forest }, { descriptor: MONETRIX_FUNDED_QUEUE_OBSERVER, fixture: monetrix },
+  { descriptor: FOREST, fixture: forest }, { descriptor: MONETRIX_FUNDED_QUEUE_OBSERVER, fixture: monetrix },
   { descriptor: SATURN_V2_QUEUE_OBSERVER, fixture: saturn }, { descriptor: APYUSD_UNLOCK_RECEIPT_OBSERVER, fixture: apyusd },
+  { descriptor: MAI_PSM_OBSERVER, fixture: maiPsm }, { descriptor: ONYC_OBSERVER, fixture: onyc },
+  { descriptor: MF_ONE_OBSERVER, fixture: mfOne },
 ];
 for (const { descriptor, fixture } of CASES) {
   describe(descriptor.coinId, () => {
@@ -813,8 +775,8 @@ for (const { descriptor, fixture } of CASES) {
       }
     });
     for (const { clock, boundary, offsetSec, admitted } of [
-      { clock: "stale", boundary: "just inside", offsetSec: EXECUTABLE_REDEMPTION_OBSERVATION_MAX_AGE_SEC - 1, admitted: true },
-      { clock: "stale", boundary: "just beyond", offsetSec: EXECUTABLE_REDEMPTION_OBSERVATION_MAX_AGE_SEC + 1, admitted: false },
+      { clock: "stale", boundary: "just inside", offsetSec: MAX_AGE_SEC - 1, admitted: true },
+      { clock: "stale", boundary: "just beyond", offsetSec: MAX_AGE_SEC + 1, admitted: false },
       { clock: "future", boundary: "just inside", offsetSec: -MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC + 1, admitted: true },
       { clock: "future", boundary: "just beyond", offsetSec: -MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC - 1, admitted: false },
     ]) {
@@ -831,15 +793,43 @@ for (const { descriptor, fixture } of CASES) {
     }
   });
 }
+describe("sYUSD instant exit", () => {
+  const observer = EXECUTABLE_REDEMPTION_OBSERVERS["aegis-syusd-instant"];
+  const VAULT_YUSD = 11364192940396167125317076n;
+  // Ethereum block 26700308 on 2026-12-24, the same on two operators.
+  const fixture: Fixture = {
+    block: { number: 26700308, timestamp: 1798116191, hash: "0x3dfc6d4b2151387a1144ca5660b74d993ebd465d18ac7cfba8eabeb47a266f16" },
+    identities: [{
+      address: observer.inputContract, codeHash: "0x1add83744891a190212182a46761ba1f14b3fbb1de86a30177bdea49be1d8812",
+      implementationAddress: "0xb0c63bb1667b6e9215aee562af2957739b2676fe",
+      implementationCodeHash: "0x1f30f47fe44b1fd10e2beb72e10b9667186fa3cd483431687bd04b7bc58c9187",
+    }],
+    calls: [],
+  };
+  const observeWith = (state: ClientOptions["state"] = {}) => observe(observer, fixture, { state: {
+    asset: words("0x4274cd7277c7bb0806bd5fe84b9adae466a8da0a"), "total-assets": words(VAULT_YUSD), cooldown: words(604_800),
+    "instant-fee": words(50), "insurance-fund": words("0x4fe78ef65bd8edded480efab030ba680646503c8"), "vault-yusd": words(VAULT_YUSD), ...state,
+  } });
+  it("pays the vault's YUSD at once for the live fee while the cooldown is on", async () => {
+    expect(await observeWith()).toMatchObject({ capacityRaw: VAULT_YUSD, routeStatus: "open", settlementDelaySec: 0, feeBps: 50, diagnostics: { cooldownExitSec: 604_800 } });
+    expect(await observeWith({ cooldown: words(0), "insurance-fund": words(0) })).toMatchObject({ capacityRaw: VAULT_YUSD, feeBps: 0 });
+  });
+  it("closes without a fee recipient and withholds a changed or unreadable vault", async () => {
+    expect(await observeWith({ "insurance-fund": words(0) })).toMatchObject({ capacityState: "closed", capacityRaw: 0n });
+    for (const state of [{ asset: words(1) }, { "instant-fee": null }, { "instant-fee": words(10_001) }, { "total-assets": words(0) }]) {
+      await expect(observeWith(state)).rejects.toThrow();
+    }
+  });
+});
 describe("native quote guards remain independent of all-in USD admission", () => {
   for (const { descriptor, fixture, pause } of [
-    { descriptor: FOREST_ROAD_USDFR_OBSERVER, fixture: forest, pause: "controller-paused" },
+    { descriptor: FOREST, fixture: forest, pause: "controller-paused" },
     { descriptor: APYUSD_UNLOCK_RECEIPT_OBSERVER, fixture: apyusd, pause: "vault-paused" },
   ]) {
     it(`${descriptor.coinId} retains one quote batch without inventing all-in cost evidence`, async () => {
       const client = fixtureClient(fixture);
       const multicall = vi.spyOn(client, "multicall");
-      const result = await observeExecutableRedemptionRoute(descriptor.coinId, descriptor.inputContract,
+      const result = await observeRoute(descriptor.coinId, descriptor.inputContract,
         new AbortController().signal, undefined, { client, nowSec: fixture.block.timestamp + 30 }, descriptor.observerId);
       expect(result).toMatchObject({ capacityState: "measured", routeStatus: "open", allInFeeBps: null });
       const quoteBatches = multicall.mock.calls.filter(([calls]) => calls.some(c => c.label.startsWith("preview")));
@@ -861,7 +851,7 @@ describe("native quote guards remain independent of all-in USD admission", () =>
     it(`${descriptor.coinId} preserves adverse status while already avoiding unnecessary quote calls`, async () => {
       const client = fixtureClient(fixture, { state: { [pause]: words(1) }, quote: null });
       const multicall = vi.spyOn(client, "multicall");
-      const result = await observeExecutableRedemptionRoute(descriptor.coinId, descriptor.inputContract,
+      const result = await observeRoute(descriptor.coinId, descriptor.inputContract,
         new AbortController().signal, undefined, { client, nowSec: fixture.block.timestamp + 30 }, descriptor.observerId);
       expect(result).toMatchObject({ capacityState: "closed", capacityRaw: 0n, routeStatus: "paused", allInFeeBps: null });
       expect(multicall.mock.calls.some(([calls]) => calls.some(c => c.label.startsWith("preview")))).toBe(false);
@@ -871,8 +861,8 @@ describe("native quote guards remain independent of all-in USD admission", () =>
 });
 describe("USDfr exact par controller", () => {
   it("admits the post-upgrade controller while rejecting the old pin and withholding all-in capacity", async () => {
-    for (const old of forestOldPins) await expect(observe(FOREST_ROAD_USDFR_OBSERVER, old)).rejects.toThrow(/implementation identity drift/);
-    const observation = await observe(FOREST_ROAD_USDFR_OBSERVER, forest);
+    for (const old of forestOldPins) await expect(observe(FOREST, old)).rejects.toThrow(/implementation identity drift/);
+    const observation = await observe(FOREST, forest);
     expect(observation).toMatchObject({
       blockNumber: 26644213, routeStatus: "open", capacityState: "measured",
       capacityRaw: 313420467390n, underlyingDecimals: 6, allInFeeBps: null,
@@ -891,7 +881,7 @@ describe("USDfr exact par controller", () => {
   });
 
   it("measures only guarded cash and only the KYC holder cohort", async () => {
-    const r = await observe(FOREST_ROAD_USDFR_OBSERVER, forest);
+    const r = await observe(FOREST, forest);
     expect(r).toMatchObject({ capacityRaw: 313420467390n, capacityState: "measured", feeBps: 0, holderEligibility: "whitelisted-primary", underlyingDecimals: 6 });
     expect(r?.diagnostics).toMatchObject({ anyHolderCertified: false, gasCostVerified: false, gasCostReason: "kyc-holder-redemption-gas-unobserved", reserveCompositionUsedAsCapacity: false });
     expect(r?.diagnostics.quotes).toContainEqual({ inputRaw: "100000000000000000000000", outputRaw: "100000000000", burnedRaw: "100000000000000000000000", supportedByInventory: true });
@@ -899,42 +889,42 @@ describe("USDfr exact par controller", () => {
   });
   for (const label of ["controller-paused", "reserve-paused", "token-paused", "usdc-paused", "reserve-blacklisted"]) {
     it(`records measured closure for ${label}`, async () => {
-      expect(await observe(FOREST_ROAD_USDFR_OBSERVER, forest, { state: { [label]: words(1) } })).toMatchObject({ capacityRaw: 0n, capacityState: "closed", routeStatus: "paused" });
+      expect(await observe(FOREST, forest, { state: { [label]: words(1) } })).toMatchObject({ capacityRaw: 0n, capacityState: "closed", routeStatus: "paused" });
     });
   }
   it("does not substitute physical donations for the recorded idle ledger", async () => {
-    expect((await observe(FOREST_ROAD_USDFR_OBSERVER, forest, { state: { physical: words(800000000000n) } }))?.capacityRaw).toBe(313420467390n);
+    expect((await observe(FOREST, forest, { state: { physical: words(800000000000n) } }))?.capacityRaw).toBe(313420467390n);
   });
   it("closes the custodied par path when the ledger is short", async () => {
-    expect(await observe(FOREST_ROAD_USDFR_OBSERVER, forest, { state: { physical: words(1) } })).toMatchObject({ capacityState: "closed", capacityRaw: 0n });
-    expect(await observe(FOREST_ROAD_USDFR_OBSERVER, forest, { state: { "custody-shortfall": words(1) } })).toMatchObject({ capacityState: "closed" });
+    expect(await observe(FOREST, forest, { state: { physical: words(1) } })).toMatchObject({ capacityState: "closed", capacityRaw: 0n });
+    expect(await observe(FOREST, forest, { state: { "custody-shortfall": words(1) } })).toMatchObject({ capacityState: "closed" });
   });
   it("distinguishes genuine zero idle from a failed read", async () => {
-    expect(await observe(FOREST_ROAD_USDFR_OBSERVER, forest, { state: { idle: words(0), physical: words(0) } })).toMatchObject({ capacityState: "measured", capacityRaw: 0n, routeStatus: "open" });
+    expect(await observe(FOREST, forest, { state: { idle: words(0), physical: words(0) } })).toMatchObject({ capacityState: "measured", capacityRaw: 0n, routeStatus: "open" });
   });
   it("caps the supported input by supply rather than overquoting or accepting dust", async () => {
-    const r = await observe(FOREST_ROAD_USDFR_OBSERVER, forest, { state: { "effective-supply": words(2000000000000n), supply: words(2000000000000n) } });
+    const r = await observe(FOREST, forest, { state: { "effective-supply": words(2000000000000n), supply: words(2000000000000n) } });
     expect(r?.capacityRaw).toBe(2n);
-    await expect(observe(FOREST_ROAD_USDFR_OBSERVER, forest, { state: { "effective-supply": words(1) } })).rejects.toThrow();
+    await expect(observe(FOREST, forest, { state: { "effective-supply": words(1) } })).rejects.toThrow();
   });
   for (const state of [{ "controller-role": words(0) }, { "minter-role": words(0) }, { "usdc-decimals": words(18) }, { "token-decimals": words(6) }, { usdc: words(1) }, { "token-compliance": words(1) }, { modules: words(1, 2, 3) }]) {
-    it("withholds capacity on authority, decimals or module drift", async () => { await expect(observe(FOREST_ROAD_USDFR_OBSERVER, forest, { state })).rejects.toThrow(); });
+    it("withholds capacity on authority, decimals or module drift", async () => { await expect(observe(FOREST, forest, { state })).rejects.toThrow(); });
   }
   it("closes the unratified custody arm independently of inventory", async () => {
-    expect(await observe(FOREST_ROAD_USDFR_OBSERVER, forest, { state: { arm: words(1, 2, 0, 1) } })).toMatchObject({ capacityState: "closed" });
+    expect(await observe(FOREST, forest, { state: { arm: words(1, 2, 0, 1) } })).toMatchObject({ capacityState: "closed" });
   });
   it("supports ratified arm state without falsely retaining its freeze", async () => {
-    expect(await observe(FOREST_ROAD_USDFR_OBSERVER, forest, { state: { arm: words(1, 2, 0, 1), incident: words(2, 0) } })).toMatchObject({ capacityState: "measured" });
+    expect(await observe(FOREST, forest, { state: { arm: words(1, 2, 0, 1), incident: words(2, 0) } })).toMatchObject({ capacityState: "measured" });
   });
   it("rejects underbacking and unsupported junior-draw arithmetic", async () => {
-    await expect(observe(FOREST_ROAD_USDFR_OBSERVER, forest, { state: { "backing-invariant": words(0) } })).rejects.toThrow();
-    await expect(observe(FOREST_ROAD_USDFR_OBSERVER, forest, { state: { backing: words(1) } })).rejects.toThrow();
+    await expect(observe(FOREST, forest, { state: { "backing-invariant": words(0) } })).rejects.toThrow();
+    await expect(observe(FOREST, forest, { state: { backing: words(1) } })).rejects.toThrow();
   });
   for (const quote of [null, words(0, 0), words(1, 1)]) it("rejects missing, sub-par or mismatched same-notional quotes", async () => {
-    await expect(observe(FOREST_ROAD_USDFR_OBSERVER, forest, { quote })).rejects.toThrow();
+    await expect(observe(FOREST, forest, { quote })).rejects.toThrow();
   });
   it("rejects a mismatched block hash identity", async () => {
-    await expect(observe(FOREST_ROAD_USDFR_OBSERVER, forest, { hash: "0x1234" })).rejects.toThrow();
+    await expect(observe(FOREST, forest, { hash: "0x1234" })).rejects.toThrow();
   });
 });
 describe("Monetrix pooled escrow", () => {
@@ -958,6 +948,122 @@ describe("Monetrix pooled escrow", () => {
   });
   it("rejects decimals, obligation inconsistency and invalid config cooldown", async () => {
     for (const state of [{ "usdc-decimals": words(18) }, { "usdm-decimals": words(18) }, { "vault-shortfall": words(0) }, { cooldown: words(0) }]) await expect(observe(MONETRIX_FUNDED_QUEUE_OBSERVER, monetrix, { state })).rejects.toThrow();
+  });
+});
+describe("MAI Base PSM queue", () => {
+  it("counts only USDC left after queued requests, claimable after three days", async () => {
+    const r = await observe(MAI_PSM_OBSERVER, maiPsm);
+    expect(r).toMatchObject({ capacityRaw: 278_367_684_470n, capacityState: "measured", routeStatus: "open", feeBps: 30, allInFeeBps: 31, settlementDelaySec: 259_200 });
+    const entry = await buildRedemptionBackstopEntry(mockD1Strict([]), "mai-qidao", getRedemptionBackstopConfig("mai-qidao")!, 11_800_000, null, maiPsm.block.timestamp + 30, {
+      executableRedemptionObservation: r,
+      executableObserverValuation: { outputAssetKey: "usdc-circle", priceUsd: 1, observedAt: maiPsm.block.timestamp },
+    });
+    expect(entry.capacityProfile?.eventualUsd).toBeCloseTo(278_367.68447, 5);
+    expect(entry.capacityProfile?.immediateUsd ?? null).toBeNull();
+  });
+  it("drops a PSM that pauses requests or claims, or shuts down before a new request matures", async () => {
+    const now = maiPsm.block.timestamp;
+    for (const state of [{ "0-request-paused": words(1) }, { "0-claim-paused": words(1) }, { "0-stopped": words(1), "0-upgrade": words(now + 86_400) }]) {
+      expect((await observe(MAI_PSM_OBSERVER, maiPsm, { state }))?.capacityRaw).toBe(278_367_684_470n - 89_199_229_633n);
+    }
+    const paused = { "0-claim-paused": words(1), "1-claim-paused": words(1), "2-claim-paused": words(1) };
+    expect(await observe(MAI_PSM_OBSERVER, maiPsm, { state: paused })).toMatchObject({ capacityRaw: 0n, capacityState: "closed", routeStatus: "paused", feeBps: null });
+  });
+  it("caps capacity at what the yield vault can pay and rejects a changed vault or payout token", async () => {
+    expect((await observe(MAI_PSM_OBSERVER, maiPsm, { state: { "1-redeemable": words(131_704_832_527n) } }))?.capacityRaw).toBe(278_367_684_470n - 93_166_241_286n + 1n);
+    for (const label of ["0-gem", "2-usdc"]) await expect(observe(MAI_PSM_OBSERVER, maiPsm, { state: { [label]: words(1) } })).rejects.toThrow("identity drift");
+  });
+});
+describe("Midas mF-ONE instant vault", () => {
+  const limit = 200_000n * 10n ** 18n;
+  it("publishes the daily limit after the fee, not the larger funding behind it", async () => {
+    const full = await observe(MF_ONE_OBSERVER, mfOne, { state: { "vault-daily-used": words(0) } });
+    expect(full).toMatchObject({ capacityState: "measured", routeStatus: "open", feeBps: 100, allInFeeBps: 101, settlementDelaySec: 0, holderEligibility: "whitelisted-primary" });
+    const rate = BigInt(full!.diagnostics!.rateRaw as string);
+    expect(full!.capacityRaw).toBe(limit * rate / 10n ** 30n * 99n / 100n);
+    expect(await observe(MF_ONE_OBSERVER, mfOne, { state: { "vault-daily-used": words(limit) } })).toMatchObject({ capacityRaw: 0n, capacityState: "measured", routeStatus: "degraded" });
+  });
+  it.each([
+    ["vault mTBILL", { "vault-mtbill": words(0) }], ["mTBILL vault pause", { "mtbill-paused": words(1) }], ["USTB balance", { "mtbill-ustb": words(0) }],
+    ["USTB fee", { "ustb-fee": words(5) }], ["withdrawn fee waiver", { "mtbill-fee-waived": words(0) }],
+  ])("measures zero when the funding chain breaks at %s", async (_, state) => {
+    expect((await observe(MF_ONE_OBSERVER, mfOne, { state: { ...state, "mtbill-usdc": words(0), "vault-usdc": words(0) } }))!.capacityRaw).toBe(0n);
+  });
+  it("closes on a function pause and withholds a failed read or a changed price feed", async () => {
+    expect(await observe(MF_ONE_OBSERVER, mfOne, { state: { "vault-instant-paused": words(1) } })).toMatchObject({ capacityState: "closed", routeStatus: "paused" });
+    await expect(observe(MF_ONE_OBSERVER, mfOne, { state: { "vault-daily-used": null } })).rejects.toThrow("vault-daily-used unavailable");
+    await expect(observe(MF_ONE_OBSERVER, mfOne, { state: { "vault-nav-feed": words(1) } })).rejects.toThrow("identity drift");
+  });
+});
+describe("OnRe ONyc offer on Ethereum", () => {
+  const quote = (size: number, out: bigint) => words(1_179_246_125n, BigInt(size) * 10n ** 9n, 0, 0, out, 0, 0);
+  it("keeps part basis points up to the 200 bps limit, gas included", async () => {
+    const at = (haircutBps: number) => ({ "preview-10000": quote(10_000, BigInt(Math.floor(11_792_461_250 * (1 - haircutBps / 10_000)))), "preview-25000": null });
+    expect(await observe(ONYC_OBSERVER, onyc, { state: at(198.4) })).toMatchObject({ routeStatus: "open", feeBps: 198.41, allInFeeBps: 199.41 });
+    expect(await observe(ONYC_OBSERVER, onyc, { state: at(199.1) })).toMatchObject({ routeStatus: "degraded", capacityRaw: 0n, feeBps: 199.11 });
+  });
+  it("stops at the first rejected or too costly size", async () => {
+    expect(await observe(ONYC_OBSERVER, onyc, { state: { "preview-100000": null } })).toMatchObject({ diagnostics: { saleOnyc: 50_000 } });
+    expect(await observe(ONYC_OBSERVER, onyc, { state: { "preview-10000": quote(10_000, 11_000_000_000n) } })).toMatchObject({ capacityRaw: 0n, capacityState: "measured", routeStatus: "degraded" });
+  });
+  it("withholds evidence when the smallest sale has no quote or a quote exceeds value or vault", async () => {
+    await expect(observe(ONYC_OBSERVER, onyc, { state: { "preview-10000": null } })).rejects.toThrow("preview-10000 unavailable");
+    await expect(observe(ONYC_OBSERVER, onyc, { state: { "preview-10000": quote(10_000, 11_792_461_251n) } })).rejects.toThrow("reconcile");
+    await expect(observe(ONYC_OBSERVER, onyc, { state: { "vault-usdg": words(1) } })).rejects.toThrow("reconcile");
+  });
+  it("closes on the kill switch without quoting", async () => {
+    expect(await observe(ONYC_OBSERVER, onyc, { state: { app: words(1, 0, 0) }, quote: null })).toMatchObject({ capacityRaw: 0n, capacityState: "closed", routeStatus: "paused" });
+  });
+});
+describe("Hermetica USDh reserve on Stacks", () => {
+  const hash = `0x${"ab".repeat(32)}` as const;
+  const uint = (value: number) => `01${value.toString(16).padStart(32, "0")}`;
+  // The custody contract as read on 2026-12-24.
+  const CUSTODY = "0a06162a554e032dff998a8882a98229fd214c54e2516f1672656465656d696e672d726573657276652d76312d32";
+  const wallet = (adjustment: number, approved = true, custody = approved ? CUSTODY : "09") =>
+    `0x0c000000050b626c6f636b2d64656c6179${uint(10)}0f637573746f64792d61646472657373${custody}066d696e746572030e70726963652d736c697070616765${uint(adjustment)}0872656465656d6572${approved ? "03" : "04"}`;
+  let active = 0, peak = 0;
+  const read = (overrides: Record<string, string | null> = {}) => {
+    const values: Record<string, string | null> = {
+      "get-balance": `0x07${uint(8_547_877_507)}`, "check-is-enabled": "0x0703", "get-redeem-enabled": "0x03",
+      "get-contract-active": "0x03", "check-is-supported-asset": "0x03", "get-redeem-fee": `0x${uint(0)}`, "get-whitelist": wallet(0), ...overrides,
+    };
+    const client: ExecutableRedemptionReadClient = {
+      blockNumber: async () => BLOCK, blockTimestamp: async () => NOW, blockHeader: async () => ({ number: BLOCK, timestamp: NOW, hash }),
+      codeHash: async () => null, storage: async () => null, multicall: async () => null,
+      clarityCall: async (_contract, name, _args, pin) => {
+        expect(pin).toBe(hash);
+        peak = Math.max(peak, ++active);
+        await Promise.resolve();
+        active--;
+        return values[name]!;
+      },
+    };
+    return observeRoute("usdh-hermetica", HERMETICA_USDH_OBSERVER.inputContract, new AbortController().signal, undefined, { client, nowSec: NOW }, "hermetica-usdh-reserve");
+  };
+  it("measures the USDCx reserve and the highest cost among approved wallets", async () => {
+    expect(await read()).toMatchObject({ capacityRaw: 8_547_877_507n, capacityState: "measured", routeStatus: "open", settlementDelaySec: 0, feeBps: 0, allInFeeBps: 1 });
+    expect(peak).toBe(1);
+    // The contract's fee is a share of the wallet's price adjustment: 5% of 10 bps, rounded up.
+    expect(await read({ "get-redeem-fee": `0x${uint(500)}`, "get-whitelist": wallet(10) })).toMatchObject({ feeBps: 11, allInFeeBps: 12 });
+    expect(await read({ "get-redeem-fee": `0x${uint(500)}` })).toMatchObject({ feeBps: 0, allInFeeBps: 1 });
+  });
+  it("records a switched-off route as closed and an empty reserve as a measured zero", async () => {
+    for (const off of [{ "check-is-enabled": `0x08${uint(1004)}` }, { "get-redeem-enabled": "0x04" }, { "check-is-supported-asset": "0x04" }] as Record<string, string>[]) {
+      expect(await read(off)).toMatchObject({ capacityRaw: 0n, capacityState: "closed", routeStatus: "paused" });
+    }
+    expect(await read({ "get-balance": `0x07${uint(0)}` })).toMatchObject({ capacityRaw: 0n, capacityState: "measured", routeStatus: "degraded" });
+  });
+  it("withholds evidence on any failed read, retired contracts or withdrawn approvals", async () => {
+    for (const name of ["get-balance", "check-is-enabled", "get-redeem-enabled", "get-contract-active", "check-is-supported-asset", "get-redeem-fee", "get-whitelist"]) {
+      await expect(read({ [name]: null }), name).rejects.toThrow("unavailable");
+      await expect(read({ [name]: "0x09" }), name).rejects.toThrow("malformed");
+    }
+    for (const bad of ["0x08", `0x08${uint(1006)}`, `0x08${uint(1004)}00`]) await expect(read({ "check-is-enabled": bad })).rejects.toThrow("malformed protocol state");
+    for (const custody of ["0a0", "0a05", CUSTODY.slice(0, -2), CUSTODY.replace("0a06", "0a07"), CUSTODY.replace("1672", "1772"), CUSTODY.replace("1672", "16ff")]) await expect(read({ "get-whitelist": wallet(0, true, custody) })).rejects.toThrow("malformed redeemer");
+    await expect(read({ "get-whitelist": `0x08${wallet(0).slice(2)}` })).rejects.toThrow("malformed redeemer");
+    await expect(read({ "get-contract-active": "0x04" })).rejects.toThrow("inactive");
+    await expect(read({ "get-whitelist": wallet(0, false) })).rejects.toThrow("approved");
   });
 });
 describe("Saturn V2 queue", () => {
@@ -1058,7 +1164,7 @@ describe("registered apyUSD source-to-capacity admission", () => {
       { executableObserverValuation: null },
       { executableRedemptionObservation: { ...observation!, allInFeeBps: null } },
       { executableRedemptionObservation: { ...observation!, allInFeeBps: 15, outputAssetKeys: ["usdc-circle"] } },
-      { executableRedemptionObservation: { ...observation!, allInFeeBps: 15, sourceTimestamp: now - EXECUTABLE_REDEMPTION_OBSERVATION_MAX_AGE_SEC - 1 } },
+      { executableRedemptionObservation: { ...observation!, allInFeeBps: 15, sourceTimestamp: now - MAX_AGE_SEC - 1 } },
     ]) {
       const entry = await buildRedemptionBackstopEntry(db, "apyusd-apyx", config, 200_000_000, null, now, {
         executableRedemptionObservation: { ...observation!, allInFeeBps: 15 },

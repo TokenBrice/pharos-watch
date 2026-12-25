@@ -285,8 +285,10 @@ export function YieldIntelligenceMethodologySection() {
                     source that spans whole settlements; without one it shows no current APY.
                   </p>
                   <p>
-                    The size of an on-chain vault source is the vault&apos;s own assets at their observed USD price. A
-                    curated pool&apos;s size is used only when that read is unavailable. The yBOLD rate is the 7-day return
+                    When the coin itself earns the yield, its TVL is the coin&apos;s full published supply on all chains.
+                    It is blank when that supply is unavailable, and rates inferred from the coin&apos;s price show none.
+                    For a lending market, stability pool or other deposit, TVL is what the venue holds: a vault&apos;s own
+                    assets at their observed USD price, or a curated pool&apos;s size when that read is unavailable. The yBOLD rate is the 7-day return
                     of staked yBOLD (ysyBOLD), and its score uses Yearn&apos;s 30-day return; unstaked yBOLD earns 0%.
                   </p>
                   <p>{YIELD_REVIEWED_HOLD_DESCRIPTION}</p>
@@ -298,7 +300,7 @@ export function YieldIntelligenceMethodologySection() {
                     snapshots and <code>rate-derived</code> rows wait 36 hours
                     for the daily benchmark producer. Each source class also emits a midpoint <code>aging</code>{" "}
                     warning (27h price-derived, 30h rate-derived) once an observation misses its refresh slot but has not
-                    reached the stale bound. Ordinary exchange-rate anchors expire after 14 days; price-derived and
+                    reached the stale bound. The JLTXX row ages after 84 hours and expires after six days. Ordinary exchange-rate anchors expire after 14 days; price-derived and
                     slow NAV anchors remain valid through their configured 45-day comparison window.
                   </p>
                   <p>

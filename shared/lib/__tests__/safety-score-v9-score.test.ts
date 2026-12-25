@@ -84,6 +84,8 @@ describe("scoreV9EvaluatedAsset", () => {
     expect(trace.deploymentAdjustments[0]?.exposedScore).toBe(exposedQuality);
     expect(trace.caps).toEqual([]);
     expect(scoreEval({ dependencyStructuralSignals: [{ ...signal, exposedScore: 40 }] }).deploymentAdjustedScore).toBe(67.5);
+    // Node and workerd disagree past the 13th decimal, so the published trace keeps four.
+    expect(scoreEval({ dependencyStructuralSignals: [{ ...signal, exposedScore: 64.04918005009827 }] }).deploymentAdjustments[0]?.exposedScore).toBe(64.0492);
     const unresolved = scoreEval({
       dependencyStructuralSignals: [{ ...signal, materialSharePct: undefined, responsibility: "integration-missing" }],
     });
@@ -785,6 +787,7 @@ describe("cause-aware fixed-H20 aggregation", () => {
   it("rejects malformed included scores, duplicate masks and invalid weights", () => {
     expect(() => aggregateV9SmoothBoundedHeadroom({ backing: null, exit: 80, control: 80 }, WEIGHTS, 20)).toThrow(/backing pillar/);
     expect(() => aggregateV9SmoothBoundedHeadroom({ backing: 80, exit: 80, control: 80 }, WEIGHTS, 20, ["exit", "exit"])).toThrow(/unique/);
+    expect(() => aggregateV9SmoothBoundedHeadroom({ backing: 80, exit: 80, control: 80 }, WEIGHTS, 0)).toThrow(/headroom must be positive/);
     for (const weights of [{ backing: 0, exit: 0.75, control: 0.25 }, { backing: NaN, exit: 0.35, control: 0.25 }, { backing: 0.5, exit: 0.35, control: 0.25 }]) {
       expect(() => aggregateV9SmoothBoundedHeadroom({ backing: 80, exit: 80, control: 80 }, weights, 20)).toThrow();
     }

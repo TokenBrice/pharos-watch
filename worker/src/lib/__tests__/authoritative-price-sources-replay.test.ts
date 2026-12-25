@@ -25,6 +25,14 @@ vi.mock("../historical-market-prices", () => ({
 }));
 
 const fetchMarketBackfillPriceSeriesMock = vi.fn();
+const mockSeries = (...points: Array<[timestamp: number, price: number]>) =>
+  fetchMarketBackfillPriceSeriesMock.mockResolvedValue(makeHistoricalPriceSeries(points.map(([timestamp, price]) => ({ timestamp, price }))));
+const currentTimeSec = () => Math.floor(Date.now() / 1000);
+const cusdMeta = () => makeHistoricalMeta("cusd-cap", "Cap cUSD", "CUSD", { flags: { governance: "centralized-dependent" } });
+const DEFAULT_RPCS = expect.objectContaining({ extraRpcUrls: ["https://ethereum-rpc.publicnode.com", "https://eth.drpc.org"] });
+const contextOf = (parent: ReturnType<typeof freshParent>) => ({ assetsById: new Map([[parent.id, parent]]) });
+const REDEEMED = { source: "protocol-redeem", confidence: "high" } as const;
+const SINGLE = { source: "coingecko", confidence: "single-source" } as const;
 
 const QUOTE_HEX =
   "0x000000000000000000000000000000000000000000000000000000e8d435370b0000000000000000000000000000000000000000000000000000000000000000";
@@ -36,34 +44,38 @@ describe("authoritative-price-sources", () => {
     fetchMarketBackfillPriceSeriesMock.mockReset();
   });
 
-  it("replays historical cUSD prices through the same authoritative provider", async () => {
-    resolveClosestBlockAtOrBeforeTimestampMock.mockResolvedValueOnce(22_874_100).mockResolvedValueOnce(22_875_000);
-    fetchEvmCallHexAtBlockMock.mockResolvedValue(QUOTE_HEX);
-    fetchMarketBackfillPriceSeriesMock.mockResolvedValue(makeHistoricalPriceSeries([
-      { timestamp: 1_710_000_000, price: 1 }, { timestamp: 1_710_086_400, price: 1 },
-    ]));
-    const result = await fetchAuthoritativeHistoricalPriceSeries(
-      makeHistoricalMeta("cusd-cap", "Cap cUSD", "CUSD", { flags: { governance: "centralized-dependent" } }),
-      { candidateTimestamps: [1_710_000_000, 1_710_086_400], supplySnapshots: [{ ts: 1_710_000_000, supply: 100_000_000 }, { ts: 1_710_086_400, supply: 105_000_000 }] },
-    );
-    expect(result).toEqual({
-      matched: true, source: "protocol-redeem",
-      prices: [{ timestamp: 1_710_000_000, price: 0.99999266 }, { timestamp: 1_710_086_400, price: 0.99999266 }],
+  it.each([
+    {
+      name: "cUSD prices through the same authoritative provider", meta: cusdMeta(), quote: QUOTE_HEX, blocks: [22_874_100, 22_875_000],
+      market: [[1_710_000_000, 1], [1_710_086_400, 1]] as Array<[number, number]>, prices: [0.99999266, 0.99999266],
+      supplySnapshots: [{ ts: 1_710_000_000, supply: 100_000_000 }, { ts: 1_710_086_400, supply: 105_000_000 }],
+      vault: "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc", calldata: /^0xb7c4a6bf/,
+    },
+    {
+      name: "iUSD prices through the infiniFi redeem quote", quote: IUSD_QUOTE_HEX, blocks: [24_133_673, 24_209_239],
+      meta: makeHistoricalMeta("iusd-infinifi", "infiniFi USD", "IUSD", { flags: { backing: "crypto-backed", governance: "centralized-dependent", yieldBearing: true } }),
+      market: [[1_767_196_936, 0.9], [1_768_107_667, 1.02]] as Array<[number, number]>, prices: [0.9, 1.02], supplySnapshots: undefined,
+      vault: "0xCb1747E89a43DEdcF4A2b831a0D94859EFeC7601", calldata: /^0xf308cf65/,
+    },
+  ])("replays historical $name", async ({ meta, quote, blocks, market, prices, supplySnapshots, vault, calldata }) => {
+    for (const block of blocks) resolveClosestBlockAtOrBeforeTimestampMock.mockResolvedValueOnce(block);
+    fetchEvmCallHexAtBlockMock.mockResolvedValue(quote);
+    mockSeries(...market);
+    const candidateTimestamps = market.map(([timestamp]) => timestamp);
+    expect(await fetchAuthoritativeHistoricalPriceSeries(meta, { candidateTimestamps, supplySnapshots })).toEqual({
+      matched: true, source: "protocol-redeem", prices: candidateTimestamps.map((timestamp, index) => ({ timestamp, price: prices[index] })),
     });
     expect(resolveClosestBlockAtOrBeforeTimestampMock).toHaveBeenCalledTimes(2);
     expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledTimes(2);
-    expect(fetchEvmCallHexAtBlockMock).toHaveBeenNthCalledWith(
-      1, "ethereum", "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc", expect.stringMatching(/^0xb7c4a6bf/), 22_874_100,
-      expect.objectContaining({ extraRpcUrls: ["https://ethereum-rpc.publicnode.com", "https://eth.drpc.org"] }),
-    );
+    expect(fetchEvmCallHexAtBlockMock).toHaveBeenNthCalledWith(1, "ethereum", vault, expect.stringMatching(calldata), blocks[0], DEFAULT_RPCS);
   });
 
   it("returns matched null historical prices when the authoritative provider fails", async () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     resolveClosestBlockAtOrBeforeTimestampMock.mockRejectedValue(new Error("rpc index down"));
-    fetchMarketBackfillPriceSeriesMock.mockResolvedValue(makeHistoricalPriceSeries([{ timestamp: 1_710_000_000, price: 1 }]));
+    mockSeries([1_710_000_000, 1]);
     const result = await fetchAuthoritativeHistoricalPriceSeries(
-      makeHistoricalMeta("cusd-cap", "Cap cUSD", "CUSD", { flags: { governance: "centralized-dependent" } }),
+      cusdMeta(),
       { candidateTimestamps: [1_710_000_000], supplySnapshots: [{ ts: 1_710_000_000, supply: 100_000_000 }] },
     );
     expect(result).toEqual({ matched: true, source: "protocol-redeem", prices: null });
@@ -80,19 +92,19 @@ describe("authoritative-price-sources", () => {
     expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledTimes(1);
     expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledWith(
       "ethereum", "0xCb1747E89a43DEdcF4A2b831a0D94859EFeC7601", expect.stringMatching(/^0xf308cf65/), "latest",
-      expect.objectContaining({ extraRpcUrls: ["https://ethereum-rpc.publicnode.com", "https://eth.drpc.org"] }),
+      DEFAULT_RPCS,
     );
-    expect(overrides.get("iusd-infinifi")).toMatchObject({ price: 1, source: "protocol-redeem", confidence: "high" });
+    expect(overrides.get("iusd-infinifi")).toMatchObject({ price: 1, ...REDEEMED });
   });
 
   it("returns a live USDAI override from tracked PYUSD pricing", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = currentTimeSec();
     const overrides = await fetchLiveOverrides([
       asset("usdai-usd-ai", { circulating: { peggedUSD: 27_000_000 } }),
       freshParent("pyusd-paypal", 1.00006543, "coingecko+defillama-list+pyth", { nowSec, circulating: { peggedUSD: 880_000_000 } }),
     ]);
     expect(overrides.get("usdai-usd-ai")).toEqual({
-      price: 1.00006543, source: "protocol-redeem", confidence: "high", observedAt: nowSec - 60, observedAtMode: "upstream",
+      price: 1.00006543, ...REDEEMED, observedAt: nowSec - 60, observedAtMode: "upstream",
       metadata: {
         inheritedFrom: "pyusd-paypal", parentSource: "coingecko+defillama-list+pyth",
         parentConfidence: "high", parentObservedAt: nowSec - 60, parentObservedAtMode: "upstream", parentReplaySafe: true,
@@ -102,8 +114,8 @@ describe("authoritative-price-sources", () => {
   });
 
   it("returns live inherited overrides for M0 extension assets from tracked M pricing", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
-    const ids = ["wm-m0", "usdk-kast", "usdnr-nerona"] as const;
+    const nowSec = currentTimeSec();
+    const ids = ["wm-m0", "usdk-kast", "usdnr-nerona", "usdr-rise"] as const;
     const overrides = await fetchLiveOverrides([
       ...ids.map((id) => asset(id, { circulating: { peggedUSD: 24_000_000 } })),
       freshParent("xo-exodus", 0.987, "coingecko", { nowSec, priceConfidence: "single-source" }),
@@ -113,35 +125,37 @@ describe("authoritative-price-sources", () => {
     expect(overrides.has("xo-exodus")).toBe(false);
     for (const id of ids) {
       expect(overrides.get(id)).toMatchObject({
-        price: 0.99981234, source: "protocol-redeem", confidence: "high", observedAt: nowSec - 60,
+        price: 0.99981234, ...REDEEMED, observedAt: nowSec - 60,
         metadata: { inheritedFrom: "m-m0", parentReplaySafe: true },
       });
     }
   });
 
-  it("returns live inherited overrides for AUSD and USDC extension assets", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+  it("returns live inherited overrides for USDC extension assets but not the drained iUSD vault", async () => {
+    const nowSec = currentTimeSec();
     const overrides = await fetchLiveOverrides([
       asset("iusd-initia", { circulating: { peggedUSD: 54_000_000 } }),
       asset("usdcx-movement", { circulating: { peggedUSD: 6_000_000 } }),
       asset("weusd-picwe", { circulating: { peggedUSD: 500_000 } }),
-      freshParent("ausd-agora", 1.000012, "coingecko+pyth", { nowSec, circulating: { peggedUSD: 120_000_000 } }),
       freshParent("usdc-circle", 0.99998, "coingecko+pyth", { nowSec, circulating: { peggedUSD: 61_000_000_000 } }),
     ]);
-    for (const [id, price, parent] of [["iusd-initia", 0.99998, "usdc-circle"], ["usdcx-movement", 0.99998, "usdc-circle"], ["weusd-picwe", 0.9899802, "usdc-circle"]] as const) {
-      expect(overrides.get(id)).toMatchObject({ price, source: "protocol-redeem", confidence: "high", metadata: { inheritedFrom: parent, parentReplaySafe: true } });
+    expect(overrides.has("iusd-initia")).toBe(false);
+    // No market quote means no WEUSD price: its stated redemption value is not one.
+    expect(overrides.has("weusd-picwe")).toBe(false);
+    for (const [id, price, parent] of [["usdcx-movement", 0.99998, "usdc-circle"]] as const) {
+      expect(overrides.get(id)).toMatchObject({ price, ...REDEEMED, metadata: { inheritedFrom: parent, parentReplaySafe: true } });
     }
   });
 
   it.each([["protocol-derived", "protocol-redeem"], ["cached replay", "cached"], ["unregistered", "not-a-registered-source"]])(
-    "treats a fresh %s incumbent as a non-market WEUSD price",
+    "treats a fresh %s incumbent as a non-market ONED price",
     async (_kind, incumbentSource) => {
-      const nowSec = Math.floor(Date.now() / 1000);
+      const nowSec = currentTimeSec();
       const overrides = await fetchLiveOverrides([
-        freshParent("weusd-picwe", 0.99, incumbentSource, { nowSec }),
+        freshParent("oned-gennius", 0.99, incumbentSource, { nowSec }),
         freshParent("usdc-circle", 0.99998, "coingecko+pyth", { nowSec }),
       ]);
-      expect(overrides.get("weusd-picwe")).toMatchObject({ price: 0.9899802, source: "protocol-redeem", metadata: { inheritedFrom: "usdc-circle" } });
+      expect(overrides.get("oned-gennius")).toMatchObject({ price: 0.99998, source: "protocol-redeem", metadata: { inheritedFrom: "usdc-circle" } });
     },
   );
 
@@ -183,32 +197,8 @@ describe("authoritative-price-sources", () => {
     expect(result).toEqual({ matched: true, source: "protocol-par", prices: null });
   });
 
-  it("replays historical iUSD prices through the infiniFi redeem quote", async () => {
-    resolveClosestBlockAtOrBeforeTimestampMock.mockResolvedValueOnce(24_133_673).mockResolvedValueOnce(24_209_239);
-    fetchEvmCallHexAtBlockMock.mockResolvedValue(IUSD_QUOTE_HEX);
-    fetchMarketBackfillPriceSeriesMock.mockResolvedValue(makeHistoricalPriceSeries([
-      { timestamp: 1_767_196_936, price: 0.9 }, { timestamp: 1_768_107_667, price: 1.02 },
-    ]));
-    const result = await fetchAuthoritativeHistoricalPriceSeries(
-      makeHistoricalMeta("iusd-infinifi", "infiniFi USD", "IUSD", { flags: { backing: "crypto-backed", governance: "centralized-dependent", yieldBearing: true } }),
-      { candidateTimestamps: [1_767_196_936, 1_768_107_667] },
-    );
-    expect(result).toEqual({
-      matched: true, source: "protocol-redeem",
-      prices: [{ timestamp: 1_767_196_936, price: 0.9 }, { timestamp: 1_768_107_667, price: 1.02 }],
-    });
-    expect(resolveClosestBlockAtOrBeforeTimestampMock).toHaveBeenCalledTimes(2);
-    expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledTimes(2);
-    expect(fetchEvmCallHexAtBlockMock).toHaveBeenNthCalledWith(
-      1, "ethereum", "0xCb1747E89a43DEdcF4A2b831a0D94859EFeC7601", expect.stringMatching(/^0xf308cf65/), 24_133_673,
-      expect.objectContaining({ extraRpcUrls: ["https://ethereum-rpc.publicnode.com", "https://eth.drpc.org"] }),
-    );
-  });
-
   it("replays historical USDAI prices from the tracked PYUSD market series and forwards API key", async () => {
-    fetchMarketBackfillPriceSeriesMock.mockResolvedValue(makeHistoricalPriceSeries([
-      { timestamp: 1_759_363_200, price: 0.99994 }, { timestamp: 1_759_366_800, price: 1.00011 },
-    ]));
+    mockSeries([1_759_363_200, 0.99994], [1_759_366_800, 1.00011]);
     const meta = makeHistoricalMeta("usdai-usd-ai", "USDai", "USDai", { flags: { governance: "centralized-dependent" } });
     const result = await fetchAuthoritativeHistoricalPriceSeries(meta, { candidateTimestamps: [1_759_363_200, 1_759_366_800] });
     expect(fetchMarketBackfillPriceSeriesMock).toHaveBeenCalledWith(
@@ -225,7 +215,7 @@ describe("authoritative-price-sources", () => {
   });
 
   it.each([
-    ["usdk-kast", true, "protocol-redeem"], ["xo-exodus", false, null], ["usdnr-nerona", true, "protocol-redeem"],
+    ["usdk-kast", true, "protocol-redeem"], ["xo-exodus", false, null], ["usdnr-nerona", true, "protocol-redeem"], ["usdr-rise", true, "protocol-redeem"],
     ["wm-m0", false, null], ["m-m0", false, null], ["weusd-picwe", false, null], ["oned-gennius", false, null], ["pyusdx-moonpay", false, null],
   ] as const)("preserves backfill / own market history for %s without synthesizing parent series", async (id, matched, source) => {
     const result = await fetchAuthoritativeHistoricalPriceSeries(
@@ -237,7 +227,7 @@ describe("authoritative-price-sources", () => {
   });
 
   it("skips untrusted M parents and falls back to nominal par for USDK/USDN", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = currentTimeSec();
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const par = { price: 1, source: "protocol-par", confidence: null, observedAt: null, observedAtMode: "nominal_reference" };
     for (const parent of [
@@ -257,13 +247,13 @@ describe("authoritative-price-sources", () => {
   });
 
   it("applies M0 parent trust rules for protocol-authoritative, address-composite, single-source, and same-run chains", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = currentTimeSec();
     const proto = await fetchLiveOverrides([
       asset("usdk-kast"),
       freshParent("m-m0", 0.9998, "protocol-redeem", { nowSec, priceConfidence: "single-source", priceObservedAtMode: "local_fetch" }),
     ]);
     expect(proto.get("usdk-kast")).toMatchObject({
-      price: 0.9998, source: "protocol-redeem", confidence: "high",
+      price: 0.9998, ...REDEEMED,
       metadata: { inheritedFrom: "m-m0", parentSource: "protocol-redeem", parentConfidence: "single-source", parentReplaySafe: true },
     });
 
@@ -271,11 +261,11 @@ describe("authoritative-price-sources", () => {
       asset("usdk-kast"), asset("xo-exodus"), asset("wm-m0"),
       freshParent("m-m0", 0.9998, "alchemy-address+coingecko+coingecko-onchain-address+moralis-address", { nowSec, priceObservedAtMode: "local_fetch" }),
     ]);
-    expect(addr.get("usdk-kast")).toMatchObject({ price: 0.9998, source: "protocol-redeem", confidence: "high", metadata: { inheritedFrom: "m-m0", parentReplaySafe: false } });
+    expect(addr.get("usdk-kast")).toMatchObject({ price: 0.9998, ...REDEEMED, metadata: { inheritedFrom: "m-m0", parentReplaySafe: false } });
     expect(addr.has("xo-exodus")).toBe(false);
     expect(addr.has("wm-m0")).toBe(false);
 
-    const singleIds = ["wm-m0", "usdk-kast", "usdnr-nerona"] as const;
+    const singleIds = ["wm-m0", "usdk-kast", "usdnr-nerona", "usdr-rise"] as const;
     const single = await fetchLiveOverrides([
       ...singleIds.map((id) => asset(id)), unpricedChild("xo-exodus"),
       freshParent("m-m0", 0.999674, "coingecko", { nowSec, priceConfidence: "single-source" }),
@@ -283,7 +273,7 @@ describe("authoritative-price-sources", () => {
     expect(single.has("xo-exodus")).toBe(false);
     for (const id of singleIds) {
       expect(single.get(id)).toMatchObject({
-        price: 0.999674, source: "coingecko", confidence: "single-source",
+        price: 0.999674, ...SINGLE,
         metadata: { inheritedFrom: "m-m0", parentSource: "coingecko", parentConfidence: "single-source", parentReplaySafe: true },
       });
     }
@@ -298,7 +288,7 @@ describe("authoritative-price-sources", () => {
     });
 
     const m0Spy = vi.spyOn(m0ExtensionProvider, "fetchLivePrice").mockResolvedValue({
-      price: 0.999812, source: "coingecko", confidence: "single-source", observedAt: nowSec - 60, observedAtMode: "upstream",
+      price: 0.999812, ...SINGLE, observedAt: nowSec - 60, observedAtMode: "upstream",
       metadata: { inheritedFrom: "musd-metamask", parentReplaySafe: true },
     });
     try {
@@ -306,9 +296,9 @@ describe("authoritative-price-sources", () => {
         unpricedChild("m-m0"), unpricedChild("wm-m0"), unpricedChild("usdn-noble"),
         freshParent("musd-metamask", 0.999812, "coingecko", { nowSec, priceConfidence: "single-source" }),
       ]);
-      expect(chain.get("m-m0")).toMatchObject({ price: 0.999812, source: "coingecko", confidence: "single-source", metadata: { inheritedFrom: "musd-metamask", parentReplaySafe: true } });
+      expect(chain.get("m-m0")).toMatchObject({ price: 0.999812, ...SINGLE, metadata: { inheritedFrom: "musd-metamask", parentReplaySafe: true } });
       for (const id of ["wm-m0", "usdn-noble"]) {
-        expect(chain.get(id)).toMatchObject({ price: 0.999812, source: "coingecko", confidence: "single-source", metadata: { inheritedFrom: "m-m0", parentReplaySafe: true } });
+        expect(chain.get(id)).toMatchObject({ price: 0.999812, ...SINGLE, metadata: { inheritedFrom: "m-m0", parentReplaySafe: true } });
       }
     } finally {
       m0Spy.mockRestore();
@@ -322,11 +312,9 @@ describe("authoritative-price-sources", () => {
 
     resolveClosestBlockAtOrBeforeTimestampMock.mockResolvedValueOnce(22_874_100);
     fetchEvmCallHexAtBlockMock.mockResolvedValue(QUOTE_HEX);
-    fetchMarketBackfillPriceSeriesMock.mockResolvedValue(makeHistoricalPriceSeries([
-      { timestamp: 1_710_000_000, price: 1 }, { timestamp: 1_710_086_400, price: 1 },
-    ]));
+    mockSeries([1_710_000_000, 1], [1_710_086_400, 1]);
     expect(await fetchAuthoritativeHistoricalPriceSeries(
-      makeHistoricalMeta("cusd-cap", "Cap cUSD", "CUSD", { flags: { governance: "centralized-dependent" } }),
+      cusdMeta(),
       { candidateTimestamps: [1_710_000_000, 1_710_086_400] },
     )).toEqual({ matched: true, source: "protocol-redeem", prices: null });
   });
@@ -338,7 +326,7 @@ describe("reviewed issuer conversion price references", () => {
   });
 
   it("values missing ONED and PYUSDx prices from their distinct tracked redemption assets", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = currentTimeSec();
     const overrides = await fetchLiveOverrides([
       unpricedChild("oned-gennius"),
       unpricedChild("pyusdx-moonpay"),
@@ -361,7 +349,7 @@ describe("reviewed issuer conversion price references", () => {
   });
 
   it("preserves fresh own market discounts instead of hiding them behind redemption references", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = currentTimeSec();
     const overrides = await fetchLiveOverrides([
       freshParent("oned-gennius", 0.94, "coingecko", { nowSec }),
       freshParent("pyusdx-moonpay", 0.92, "defillama", { nowSec }),
@@ -374,7 +362,7 @@ describe("reviewed issuer conversion price references", () => {
   });
 
   it("replaces stale own quotes but fails closed when the redemption parent is untrusted", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = currentTimeSec();
     const overrides = await fetchLiveOverrides([
       freshParent("oned-gennius", 0.94, "coingecko", { nowSec, observedAt: nowSec - 6 * 86400 }),
       freshParent("pyusdx-moonpay", 0.92, "defillama", { nowSec, observedAt: nowSec - 6 * 86400 }),
@@ -400,35 +388,21 @@ describe("inheritedTrackedPriceProvider", () => {
   });
   afterEach(() => { vi.useRealTimers(); });
 
-  it("applies the WEUSD missing-price redemption floor without rounding the parent's market price to par", async () => {
-    const parent = freshParent("usdc-circle", 0.98, "coingecko+pyth", { nowSec });
-    await expect(fetchLive(unpricedChild("weusd-picwe"), { assetsById: new Map([[parent.id, parent]]) })).resolves.toMatchObject({
-      price: 0.9702, source: "protocol-redeem", confidence: "high", observedAt: nowSec - 60,
-      metadata: { inheritedFrom: "usdc-circle", parentReplaySafe: true },
-    });
-  });
-
-  it("keeps an own market discount at the freshness boundary but uses the floor once its observation is stale", async () => {
+  it("keeps an own market discount at the freshness boundary but uses the parent price once its observation is stale", async () => {
     const maxAge = getPricingSourceRegistryEntry("coingecko")!.maxTrustedAgeSec!;
     const parent = freshParent("usdc-circle", 0.98, "coingecko+pyth", { nowSec });
-    const ctx = { assetsById: new Map([[parent.id, parent]]) };
-    const child = freshParent("weusd-picwe", 0.8, "coingecko", { nowSec, observedAt: nowSec - maxAge, priceSyncedAt: nowSec });
+    const ctx = contextOf(parent);
+    const child = freshParent("oned-gennius", 0.8, "coingecko", { nowSec, observedAt: nowSec - maxAge, priceSyncedAt: nowSec });
     await expect(fetchLive(child, ctx)).resolves.toBeNull();
-    await expect(fetchLive({ ...child, priceObservedAt: nowSec - maxAge - 1 }, ctx)).resolves.toMatchObject({ price: 0.9702, source: "protocol-redeem" });
-  });
-
-  it("does not treat protocol-derived incumbent provenance as a competing market quote", async () => {
-    const parent = freshParent("usdc-circle", 0.98, "coingecko+pyth", { nowSec });
-    await expect(fetchLive(freshParent("weusd-picwe", 1, "protocol-redeem", { nowSec }), { assetsById: new Map([[parent.id, parent]]) }))
-      .resolves.toMatchObject({ price: 0.9702, source: "protocol-redeem" });
+    await expect(fetchLive({ ...child, priceObservedAt: nowSec - maxAge - 1 }, ctx)).resolves.toMatchObject({ price: 0.98, source: "protocol-redeem" });
   });
 
   it("requires reported single-source confidence for wM from M and preserves only fresh non-fallback own wM markets", async () => {
     const parent = freshParent("m-m0", 0.98, "coingecko", { nowSec });
-    const ctx = { assetsById: new Map([[parent.id, parent]]) };
+    const ctx = contextOf(parent);
     await expect(fetchLive(unpricedChild("wm-m0"), ctx)).resolves.toBeNull();
     ctx.assetsById.set(parent.id, { ...parent, priceConfidence: "single-source" });
-    const expected = { price: 0.98, source: "coingecko", confidence: "single-source", metadata: { inheritedFrom: "m-m0", parentReplaySafe: true } };
+    const expected = { price: 0.98, ...SINGLE, metadata: { inheritedFrom: "m-m0", parentReplaySafe: true } };
     await expect(fetchLive(unpricedChild("wm-m0"), ctx)).resolves.toMatchObject(expected);
     for (const kept of [
       freshParent("wm-m0", 0.96, "coingecko", { nowSec, priceConfidence: "single-source" }),
@@ -442,9 +416,9 @@ describe("inheritedTrackedPriceProvider", () => {
   });
 
   it("does not publish a derived price with a missing or cached redemption parent", async () => {
-    await expect(fetchLive(unpricedChild("weusd-picwe"), { assetsById: new Map() })).resolves.toBeNull();
+    await expect(fetchLive(unpricedChild("oned-gennius"), { assetsById: new Map() })).resolves.toBeNull();
     const parent = freshParent("usdc-circle", 0.98, "cached", { nowSec });
-    await expect(fetchLive(unpricedChild("weusd-picwe"), { assetsById: new Map([[parent.id, parent]]) })).resolves.toBeNull();
+    await expect(fetchLive(unpricedChild("oned-gennius"), contextOf(parent))).resolves.toBeNull();
   });
 
   it.each(["wm-m0", "usdk-kast"])("does not upgrade untrusted M fallback, cached, or stale quotes into %s", async (id) => {
@@ -453,7 +427,7 @@ describe("inheritedTrackedPriceProvider", () => {
       freshParent("m-m0", 0.999229, "cached", { nowSec }),
       freshParent("m-m0", 0.999229, "coingecko", { nowSec, observedAt: nowSec - 10_000, priceConfidence: "single-source" }),
     ]) {
-      expect(await fetchLive(unpricedChild(id), { assetsById: new Map([[parent.id, parent]]) })).toEqual(
+      expect(await fetchLive(unpricedChild(id), contextOf(parent))).toEqual(
         id === "usdk-kast" ? { price: 1, source: "protocol-par", confidence: null, observedAt: null, observedAtMode: "nominal_reference" } : null,
       );
     }

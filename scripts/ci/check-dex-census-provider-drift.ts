@@ -78,6 +78,31 @@ export interface DexCensusProviderDriftReport {
   scannedRowCount: number;
   trackedRowCount: number;
   drift: DexCensusProviderDrift[];
+  /** Rows a reviewed provider addition superseded, inside its rotation allowance. */
+  pending: DexCensusProviderDrift[];
+}
+
+/**
+ * Reviewed provider additions the rotation is still working through. A row
+ * observed before `addedAt` that lacks only this provider is pending until
+ * `allowedUntil`; from that date it fails again. A row observed later always
+ * fails: the registry already named the provider when it was written. This
+ * changes only what fails here. Readers still classify the row themselves.
+ */
+const REVIEWED_PROVIDER_ADDITIONS = [
+  { chain: "monad", provider: "curve", addedAt: "2026-11-28T10:35:07Z", allowedUntil: "2027-01-11T00:00:00Z" },
+  { chain: "plasma", provider: "curve", addedAt: "2026-12-21T23:01:18Z", allowedUntil: "2027-01-11T00:00:00Z" },
+] as const;
+
+function awaitsRotation({ chain, address, observedAt }: DexCensusProviderRow, persisted: readonly string[], nowMs: number): boolean {
+  if (observedAt === null || !Number.isInteger(observedAt) || observedAt <= 0) return false;
+  return REVIEWED_PROVIDER_ADDITIONS.some((addition) => {
+    const completed = [...persisted, addition.provider];
+    return chain === addition.chain &&
+      observedAt * 1000 < Date.parse(addition.addedAt) && nowMs < Date.parse(addition.allowedUntil) &&
+      new Set(completed).size === completed.length &&
+      !isCensusProviderSetSupersededByRegistry(chain, address, completed);
+  });
 }
 
 /** Accept both a wrangler `--json` envelope and a bare row array. */
@@ -138,8 +163,10 @@ function trackedDeploymentKeys(): Set<string> {
 export function findDexCensusProviderDrift(
   rows: readonly DexCensusProviderRow[],
   trackedKeys: ReadonlySet<string> = trackedDeploymentKeys(),
+  nowMs = Date.now(),
 ): DexCensusProviderDriftReport {
   const drift: DexCensusProviderDrift[] = [];
+  const pending: DexCensusProviderDrift[] = [];
   let trackedRowCount = 0;
   for (const row of rows) {
     const key = `${row.stablecoinId}|${canonicalExitRouteAssetKey(row.chain, row.address)}`;
@@ -147,7 +174,7 @@ export function findDexCensusProviderDrift(
     trackedRowCount++;
     if (row.persistedProviders == null) continue;
     if (!isCensusProviderSetSupersededByRegistry(row.chain, row.address, row.persistedProviders)) continue;
-    drift.push({
+    (awaitsRotation(row, row.persistedProviders, nowMs) ? pending : drift).push({
       stablecoinId: row.stablecoinId,
       chain: row.chain,
       address: row.address,
@@ -162,7 +189,7 @@ export function findDexCensusProviderDrift(
     (left, right) =>
       left.stablecoinId.localeCompare(right.stablecoinId) || left.chain.localeCompare(right.chain),
   );
-  return { scannedRowCount: rows.length, trackedRowCount, drift };
+  return { scannedRowCount: rows.length, trackedRowCount, drift, pending };
 }
 
 export function formatDrift(entry: DexCensusProviderDrift): string {
@@ -193,11 +220,12 @@ export function runDexCensusProviderDriftCheck(
   }
 
   process.stdout.write(`Census coverage: ${report.scannedRowCount} rows, ${report.trackedRowCount} tracked deployments.\n`);
+  for (const entry of report.pending) process.stdout.write(`Pending rotation: ${formatDrift(entry)}\n`);
   return reportViolations({
     label: "dex census provider drift",
     heading: "Census rows contradicted by the live discovery registry",
     violations: report.drift.map((entry) => formatDrift(entry)),
-    hint: "Each row was written before its chain gained discovery coverage. The windowed crawl overwrites it on its next rotation; delete the row to force an immediate re-census.",
+    hint: "The registry resolves a different provider set than each row names. The windowed crawl overwrites it on its next rotation; delete the row to force an immediate re-census.",
     scannedCount: report.trackedRowCount,
   });
 }

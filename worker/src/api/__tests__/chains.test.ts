@@ -224,16 +224,16 @@ describe("handleChains", () => {
     const cache = stablecoinsCache([
       asset("usdt-tether", { Ethereum: { current: 100 } }),
       asset("dai-makerdao", { Ethereum: { current: 0 } }),
-      eurcAsset(0), asset("buidl-blackrock", { Base: { current: 500 } }),
+      eurcAsset(0), asset("buidl-blackrock", { Base: { current: 500 } }), asset("eusd-own", { Ethereum: { current: 7 } }),
     ]);
-    const entry = Date.parse("2026-12-02T00:00:00Z") / 1000;
-    for (const updatedAt of [entry - 1, entry]) {
+    const entry = Date.parse("2026-12-02T00:00:00Z") / 1000, eusdExit = Date.parse("2026-12-25T00:00:00Z") / 1000;
+    for (const updatedAt of [entry - 1, entry, eusdExit]) {
       cache.first.updated_at = updatedAt;
-      const body = await readChains(cache);
+      const body = await readChains(cache), totalUsd = updatedAt < eusdExit ? 107 : 100;
       const missingAssetIds = updatedAt < entry ? ["usdc-circle"] : ["alusdb-alchemix", "usdc-circle"];
       expect(body).toMatchObject({
-        updatedAt, globalTotalUsd: 100,
-        chains: [{ id: "ethereum", totalUsd: 100, unavailableSupplyObservationCount: 0 }],
+        updatedAt, globalTotalUsd: totalUsd,
+        chains: [{ id: "ethereum", totalUsd, unavailableSupplyObservationCount: 0 }],
         supplyCoverage: { aggregateUnavailableAssetCount: missingAssetIds.length, missingAssetIds,
           chainUnavailableObservationCount: 0, chainIdsWithUnavailableObservations: [] },
       });
@@ -549,7 +549,7 @@ describe("handleChains", () => {
       unattributedTotalUsd: null,
       attributionDiscrepancyUsd: null,
       dominanceGeometryTotalUsd: null,
-      supplyCoverage: { aggregateUnavailableAssetCount: 4, missingAssetIds: ["dai-makerdao", "eurc-circle", "usdt-tether"] },
+      supplyCoverage: { aggregateUnavailableAssetCount: 5, missingAssetIds: ["dai-makerdao", "eurc-circle", "eusd-own", "usdt-tether"] },
     });
     expect(body.updatedAt).toBe(cache.first.updated_at);
   });

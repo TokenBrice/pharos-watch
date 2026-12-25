@@ -13,7 +13,7 @@
   "variantKind": "strategy-vault",
   "pegReferenceId": "pyusd-paypal",
   "collateral": "PYUSD held in an immutable Morpho Vault V2 built to supply a mWIN-collateralized lending market through a MorphoMarketV1AdapterV2. On December 1, 2026 the curator set that market's cap to zero, leaving the PYUSD idle apart from dust. Sentora describes mWIN as tokenized Wellington-managed structured credit, including bonds, CLOs and asset-backed credit. Those assets would be borrower collateral, not directly owned reserves of the vault-share holder. Allocations can change under curator controls, and raising a cap carries a three-day delay.",
-  "pegMechanism": "ERC-4626 shares convert to PYUSD at the current assets-per-share rate. Interest, fees and recognized losses change share value. At Ethereum block 26197000, liquidityAdapter() was zero, so ordinary cash redemptions used idle PYUSD unless assets were first deallocated. Permissionless forceDeallocate carries a 1% penalty on deallocated assets; an in-kind lending-position exit is not guaranteed cash redemption. VaultV2 maxWithdraw and maxRedeem deliberately return zero as conservative underestimates, not measurements of available exit liquidity.",
+  "pegMechanism": "ERC-4626 shares convert to PYUSD at the current assets-per-share rate. Interest, fees and recognized losses change share value. At Ethereum block 26699693 (2026-12-24), liquidityAdapter() was zero, so ordinary cash redemptions used idle PYUSD unless assets were first deallocated. Permissionless forceDeallocate carries a 1% penalty on deallocated assets; an in-kind lending-position exit is not guaranteed cash redemption. VaultV2 maxWithdraw and maxRedeem deliberately return zero as conservative underestimates, not measurements of available exit liquidity.",
   "mechanismArchetype": "protocol-position",
   "archetypeOverride": true,
   "mechanismArchetypeReview": {
@@ -122,9 +122,9 @@
         "expectedAssetAddress": "0x6c3ea9036406852006290770bedfcaba0e23a0e8"
       },
       "deployedExposure": {
-        "basis": "At Ethereum block 26197000 (2026-10-15T09:24:59Z), PYUSD idle raw 3109139525532 plus sole adapter 0x0d7d615c2d3b9d3656a045d8e584aada84910c8b realAssets raw 9592754991797 equaled totalAssets raw 12701894517329 exactly. adaptersLength and marketIdsLength were both 1. Market 0xeecbfa4b6caa83c5000ce68a77808c80504e2ff56e81095c7742a615ecd9c774 lent PYUSD against mWIN at 77% LLTV; adapter borrowShares and collateral were zero. The reviewed descriptor covers non-idle PYUSD-denominated lender claims, not idle cash or ultimate collateral ownership.",
-        "reviewedAt": "2026-10-15",
-        "sourceUrl": "https://api-ethereum-mainnet.n.dwellir.com"
+        "basis": "At Ethereum block 26699693 (2026-12-24T10:38:59Z), total assets are 197,345.57 PYUSD, all idle in the vault except 0.006 PYUSD. Only the lent part counts as a lending position; idle PYUSD is counted separately. The vault does not own the borrowers' collateral.",
+        "reviewedAt": "2026-12-24",
+        "sourceUrl": "https://app.morpho.org/ethereum/vault/0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57"
       },
       "redemptionLiquidity": {
         "source": "morpho-vault-v2",

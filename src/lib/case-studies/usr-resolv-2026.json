@@ -42,14 +42,14 @@
     },
     {
       "dateISO": "2026-03-26",
-      "headline": "First burn of counterfeit supply",
-      "body": "Resolv neutralizes about 46M of the unbacked USR, roughly 57% of the minted supply, through direct burns and blacklisting of attacker-held wrapped tokens. Pre-exploit holders are routed through an allowlist to redeem 1:1, while open-market trading stays suspended.",
+      "headline": "About 46M counterfeit tokens burned or blacklisted",
+      "body": "Resolv has neutralized about 46M of the unbacked USR, roughly 57% of the minted supply: about 9.2M burned on 22 March, and about 36.7M held by the attacker as wrapped tokens and blacklisted. Pre-exploit holders are routed through an allowlist to redeem 1:1, while open-market trading stays suspended.",
       "severity": "med"
     },
     {
       "dateISO": "2026-04-06",
-      "headline": "Second burn, but no recovery",
-      "body": "A contract upgrade destroys a further ~36.7M attacker-held tokens, trimming the net loss to roughly $34M. USR does not return to peg; reporting puts the protocol at about $95M of assets against roughly $173M of liabilities, near 55% collateralization.",
+      "headline": "Blacklisted tokens destroyed, but no recovery",
+      "body": "A contract upgrade destroys the ~36.7M blacklisted tokens, completing the ~46M total and leaving a net loss of roughly $34M. USR does not return to peg; reporting puts the protocol at about $95M of assets against roughly $173M of liabilities, near 55% collateralization.",
       "severity": "med",
       "href": "https://cryptonews.net/news/security/32662430/"
     },
@@ -84,7 +84,7 @@
       "heading": "The single-key attack surface",
       "paragraphs": [
         "The decisive weakness was governance plumbing, not financial engineering. A role with authority to release minted tokens was held by one externally owned account, and the code path it drove lacked the checks that would have made the authority survivable: an oracle to sanity-check deposit value against tokens issued, a per-call amount limit, and a hard cap on supply growth per interval. Any one of those would have bounded the damage; together their absence turned a single credential into an unlimited mint.",
-        "Privileged minting is exactly the control surface Pharos treats as a first-class risk. FreezeWatch tracks holder-facing freeze, blacklist, and seizure controls, including privileged burns from arbitrary holders; mint-only authority is outside its status model. Those holder-facing powers cut both ways: Resolv used its freeze and burn authority to destroy roughly 46M, then a further ~36.7M, of counterfeit tokens. The unbacked issuance came through a separate privileged mint path. The asset's flags already marked it centralized-dependent on governance; the incident is what that dependency looks like when the key fails.",
+        "Privileged minting is exactly the control surface Pharos treats as a first-class risk. FreezeWatch tracks holder-facing freeze, blacklist, and seizure controls, including privileged burns from arbitrary holders; mint-only authority is outside its status model. Those holder-facing powers cut both ways: Resolv used its freeze and burn authority to destroy roughly 46M counterfeit tokens, about 9.2M on 22 March and about 36.7M on 6 April. The unbacked issuance came through a separate privileged mint path. The asset's flags already marked it centralized-dependent on governance; the incident is what that dependency looks like when the key fails.",
         "Containment also showed the limits of after-the-fact control. Burns reduced the net loss from the headline ~$80M minted toward roughly $34M, and an allowlist let pre-exploit holders redeem first, but the burns could not reach tokens already swapped into ETH and the redemption queue could only pay out the reserve that remained. The arithmetic was fixed once the supply was created."
       ]
     },

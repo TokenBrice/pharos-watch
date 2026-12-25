@@ -84,6 +84,8 @@ const FIXTURES_DIR = (() => {
 
 export type Severity = "high" | "medium" | "low";
 
+type Pillar = "backing" | "exit" | "control";
+
 export interface Current {
   name: string;
   symbol: string;
@@ -102,7 +104,13 @@ export interface Current {
   depegCount: number | null;
   circulatingUsd?: number | null;
   /** Published weakest included pillar; absent when the card has none. */
-  weakestPillar?: "backing" | "exit" | "control" | null;
+  weakestPillar?: Pillar | null;
+  /** Cap family that sets the published score; null when no cap binds. */
+  bindingCapSource?: string | null;
+  /** Every cap family on the card, binding or not. */
+  capSources?: readonly string[];
+  /** Current reserve slices as percentages of the whole asset. */
+  reserveShares?: ReadonlyArray<{ label: string; pct: number }>;
 }
 
 export interface Finding {
@@ -250,6 +258,12 @@ export function buildCurrentMap(
       depegCount: typeof pegRow?.eventCount === "number" ? pegRow.eventCount : null,
       circulatingUsd: getCirculatingRawOrNull(stablecoin),
       weakestPillar: card.weakestPillar?.pillar ?? null,
+      bindingCapSource: card.bindingCap?.source ?? null,
+      capSources: card.caps?.map((cap) => cap.source),
+      reserveShares: card.breakdowns?.backing?.components.flatMap((component) =>
+        component.source === "reserve-exposure" && component.wholeAssetWeight != null
+          ? [{ label: component.label, pct: component.wholeAssetWeight * 100 }]
+          : []),
     });
   }
   return map;
@@ -350,6 +364,101 @@ function liquidityFinding(text: string, match: RegExpMatchArray, claimed: string
   };
 }
 
+const SENTENCE_BREAK = /(?<=[.!?;])\s+/;
+
+// 9. Pillar rank: "exit is the weakest pillar", "backing leads the card", "held down by control".
+const PILLAR = "(?:economic[\\s-]+)?(backing|exit|control)(?:\\s+(?:pillar|score))?";
+const RANK = "(weakest|lowest|strongest|highest|best)";
+const PILLAR_RANK_RES = [
+  new RegExp(`\\b${PILLAR}(?:,|\\s+(?:is|remains|sits\\s+as|stays|scores|grades|ranks)|\\s+as)(?:\\s+(?:still|now|by\\s+far|only|narrowly|just))*\\s+(?:the\\s+)?${RANK}\\b`, "gi"),
+  new RegExp(`\\b${RANK}(?:\\s+(?:of|the|three|pillars?|score|line|on|card))*(?:\\s+(?:is|remains)|,)\\s+(?:the\\s+)?${PILLAR}\\b`, "gi"),
+  new RegExp(`\\b${PILLAR}\\s+(?:still\\s+|now\\s+)?(leads)\\b`, "gi"),
+  new RegExp(`\\b(held|dragged|pulled)\\s+(?:down|back)\\s+(?:most\\s+|hardest\\s+|mainly\\s+)?by\\s+(?:its\\s+|the\\s+)?${PILLAR}\\b`, "gi"),
+];
+
+function pillarRankFindings(sentence: string, cur: Current): Finding[] {
+  const scores: Record<Pillar, number | null> = {
+    backing: cur.backingScore, exit: cur.exitScore, control: cur.controlScore,
+  };
+  const known = (Object.keys(scores) as Pillar[]).filter((pillar) => scores[pillar] != null);
+  const top = known.length === 3 ? known.reduce((a, b) => (scores[b]! > scores[a]! ? b : a)) : null;
+  return PILLAR_RANK_RES.flatMap((re) => [...sentence.matchAll(re)].flatMap((m): Finding[] => {
+    const words = [m[1].toLowerCase(), m[2].toLowerCase()];
+    const claimed = words.find((word): word is Pillar => word in scores);
+    const rank = words.find((word) => !(word in scores));
+    if (!claimed || !rank) return [];
+    const strongest = /strongest|highest|best|leads/.test(rank);
+    const current = strongest ? top : cur.weakestPillar;
+    if (!current || claimed === current) return [];
+    if (scores[claimed] != null && scores[claimed] === scores[current]) return [];
+    return [{ kind: strongest ? "strongest-pillar" : "weakest-pillar", claim: m[0], claimed, current, severity: "medium" }];
+  }));
+}
+
+// Whole-score cap families a summary may name; null marks families the current methodology retired.
+const CAP_FAMILIES: Array<[RegExp, string | null]> = [
+  [/\btrack-record\s+(?:cap|ceiling|limit)/i, "track-record"],
+  [/\b(?:parent|wrapper)(?:'s)?\s+(?:cap|ceiling|limit)\b|\bcan(?:not| never)\s+(?:rate|score)\s+above\b/i, "parent"],
+  [/\bactive-depeg\s+(?:cap|ceiling|limit)/i, "active-depeg"],
+  [/\brealized-(?:holder-)?loss\s+(?:cap|ceiling|limit)/i, "realized-holder-loss"],
+  [/\bspeculative-credit\s+(?:cap|ceiling|limit)/i, "speculative-credit"],
+  [/\b(?:structural|centralized-mint|(?:shared|critical)-dependency|oracle-topology|control-path)\s+(?:cap|ceiling)/i, null],
+];
+
+function capFindings(sentence: string, cur: Current): Finding[] {
+  if (!cur.capSources) return [];
+  const current = cur.bindingCapSource ?? "no binding cap";
+  const binds = /\b(?:binds|binding|sets|held|holds|caps|capped)\b/i.test(sentence);
+  const findings = CAP_FAMILIES.flatMap(([re, source]): Finding[] => {
+    const claim = sentence.match(re)?.[0];
+    if (!claim) return [];
+    if (source === null) return [{ kind: "retired-cap", claim, claimed: claim, current, severity: "medium" }];
+    if (cur.capSources!.includes(source) && (!binds || cur.bindingCapSource === source)) return [];
+    return [{ kind: "score-cap", claim, claimed: source, current, severity: "medium" }];
+  });
+  const generic = sentence.match(/\b(?:cap\s+bind(?:s|ing)|binding\s+cap|caps?\s+the\s+(?:score|grade|rating))\b/i)?.[0];
+  if (generic && findings.length === 0 && cur.bindingCapSource == null) {
+    findings.push({ kind: "score-cap", claim: generic, claimed: "a cap binds", current, severity: "medium" });
+  }
+  return findings;
+}
+
+const SHARE_WORDS: Record<string, number> = {
+  "a quarter": 25, "a third": 33, "half": 50, "two thirds": 67, "three quarters": 75, "four fifths": 80,
+};
+const SHARE = `(?:(\\d{1,3}(?:\\.\\d+)?)\\s?(?:%|percent)|(${Object.keys(SHARE_WORDS).join("|")}))`;
+
+/** Slice label without its qualifier, shortened to two words when that still names one slice. */
+function reserveSliceName(label: string, labels: readonly string[]): string {
+  const base = label.split(/\s*[(,]/)[0];
+  const short = base.split(/\s+/).slice(0, 2).join(" ");
+  const name = labels.filter((other) => other.startsWith(short)).length === 1 ? short : base;
+  return name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function reserveShareFindings(sentence: string, cur: Current): Finding[] {
+  const shares = cur.reserveShares ?? [];
+  // One slice means the card carries no composition to compare against.
+  if (shares.length < 2) return [];
+  const top = shares.reduce((a, b) => (b.pct > a.pct ? b : a));
+  const labels = shares.map(({ label }) => label);
+  return shares.flatMap(({ label, pct }): Finding[] => {
+    const name = reserveSliceName(label, labels);
+    const share = sentence.match(new RegExp(`${SHARE}\\s+(?:(?!and\\b|with\\b|inside\\b|outside\\b)[\\w'-]+\\s+){0,6}?${name}(?![\\w])`, "i"))
+      ?? sentence.match(new RegExp(`\\b${name}(?:\\s+\\w+)?,\\s+(?:\\w+\\s+){0,2}${SHARE}\\s+of\\s+(?:the|its)\\s+(?:book|reserve|basket|backing)`, "i"));
+    if (share) {
+      const claimed = share[1] ? Number(share[1]) : SHARE_WORDS[share[2].toLowerCase()];
+      if (Math.abs(claimed - pct) >= 10) {
+        return [{ kind: "reserve-share", claim: share[0], claimed: `${claimed}%`, current: `${pct.toFixed(1)}%`, severity: "medium" }];
+      }
+    }
+    const leader = sentence.match(new RegExp(`\\b(?:led by|dominated by|largest (?:reserve )?(?:slice|component|holding|position|share)(?: is|,)?)\\s+(?:the\\s+)?${name}(?![\\w])`, "i"));
+    return leader && pct < top.pct
+      ? [{ kind: "reserve-leader", claim: leader[0], claimed: label, current: top.label, severity: "medium" }]
+      : [];
+  });
+}
+
 export function extractFindings(text: string, cur: Current): Finding[] {
   const t = normalize(text);
   const out: Finding[] = [];
@@ -386,8 +495,8 @@ export function extractFindings(text: string, cur: Current): Finding[] {
     });
   }
 
-  // Token-standard names ("ERC-20 holder") are not holder counts.
-  const holderScopeRe = /(?<![\w-])(\d[\d,]*)\s+(holders?|users?)\b/gi;
+  // Token-standard names ("ERC-20 holder") and years ("in 2026 holders") are not holder counts.
+  const holderScopeRe = /(?<![\w-])(?!(?:19|20)\d{2}\s)(\d[\d,]*)\s+(holders?|users?)\b/gi;
   for (const match of t.matchAll(holderScopeRe)) {
     push({
       kind: "holder-address-scope",
@@ -539,28 +648,17 @@ export function extractFindings(text: string, cur: Current): Finding[] {
     push({ kind: "depeg-count", claim: m[0], claimed: String(claimed), current: String(cur.depegCount), severity });
   }
 
-  // 9. Weakest-pillar claims: "exit is the weakest of the three pillars",
-  //    "the weakest pillar is economic control".
-  if (cur.weakestPillar) {
-    const pillar = "(backing|exit|(?:economic\\s+)?control)";
-    const weakestRe = new RegExp(
-      `\\b${pillar}(?:\\s+pillar)?\\s+(?:is|remains|sits\\s+as|stays)\\s+(?:still\\s+|now\\s+)?(?:the\\s+)?weakest\\b` +
-        `|\\bweakest\\s+(?:of\\s+the\\s+three\\s+)?(?:pillars?\\s+)?(?:is|remains)\\s+(?:the\\s+)?${pillar}\\b`,
-      "gi",
-    );
-    for (const m of t.matchAll(weakestRe)) {
-      const claimed = (m[1] ?? m[2] ?? "").toLowerCase().replace(/^economic\s+/, "");
-      if (claimed && claimed !== cur.weakestPillar) {
-        push({ kind: "weakest-pillar", claim: m[0], claimed, current: cur.weakestPillar, severity: "medium" });
-      }
-    }
+  for (const sentence of t.split(SENTENCE_BREAK)) {
+    for (const finding of pillarRankFindings(sentence, cur)) push(finding);
+    for (const finding of capFindings(sentence, cur)) push(finding);
+    for (const finding of reserveShareFindings(sentence, cur)) push(finding);
   }
 
   // 10. Superseded Safety Score majors ("v9's freshness bound"). Protocol versions (Liquity V2,
   // Aave v3) share the token shape, so only a Safety Score sentence counts; pre-v9 claims are
   // already owned by the retired-dimension findings above.
   const currentMajor = Number.parseInt(currentMethodologyVersion.currentVersion, 10);
-  for (const sentence of t.split(/(?<=[.!?])\s+/)) {
+  for (const sentence of t.split(SENTENCE_BREAK)) {
     if (!/\b(?:safety|score|scorecard|report\s+card|card|pillars?|grades?|multiplier|freshness)\b/i.test(sentence)) continue;
     for (const m of sentence.matchAll(/\b[vV](\d{1,2})(?:'s)?\b/g)) {
       const major = Number(m[1]);

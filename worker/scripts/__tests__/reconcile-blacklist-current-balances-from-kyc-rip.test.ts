@@ -220,34 +220,22 @@ describe("current-balance kyc.rip reconciliation", () => {
     expect(derivedCacheRows(sqlite)).toEqual(cachesBefore);
   });
 
-  it("blocks admission when normalized rows are below the minimum", async () => {
+  it.each([
+    ["blocks admission when normalized rows are below the minimum", /below minimum/, { ...currentRows[0], chain: "TRON", address: "invalid-tron-address" }, { ...applyOptions, minRows: 2 }],
+    ["blocks admission when normalized ids are duplicated", /duplicates id/, currentRows[0], applyOptions],
+  ] as const)("%s", async (_title, error, row, options) => {
     const fetchImpl = mockFeed([
       currentRows[0],
-      { ...currentRows[0], chain: "TRON", address: "invalid-tron-address" },
+      row,
     ]);
     const d1 = createRemoteD1Mock([{ count: 3 }]);
 
     await expect(
       runCurrentBalanceReconciliation(
-        { ...applyOptions, minRows: 2 },
+        options,
         { fetchImpl, d1 },
       ),
-    ).rejects.toThrow(/below minimum/);
-
-    expect(d1.queryMock).not.toHaveBeenCalled();
-    expect(d1.executeStatementsMock).not.toHaveBeenCalled();
-  });
-
-  it("blocks admission when normalized ids are duplicated", async () => {
-    const fetchImpl = mockFeed([currentRows[0], currentRows[0]]);
-    const d1 = createRemoteD1Mock([{ count: 3 }]);
-
-    await expect(
-      runCurrentBalanceReconciliation(
-        applyOptions,
-        { fetchImpl, d1 },
-      ),
-    ).rejects.toThrow(/duplicates id/);
+    ).rejects.toThrow(error);
 
     expect(d1.queryMock).not.toHaveBeenCalled();
     expect(d1.executeStatementsMock).not.toHaveBeenCalled();

@@ -28,8 +28,8 @@
         "url": "https://fraxscan.com/address/0xfc00000000000000000000000000000000000002"
       },
       {
-        "label": "Frax balance sheet API",
-        "url": "https://api.frax.finance/v2/frax/balance-sheet/latest"
+        "label": "Frax Legacy FRAX balance-sheet API",
+        "url": "https://api.frax.finance/v2/lfrax/balance-sheet/latest"
       },
       {
         "label": "frxUSD verified implementation (Blockscout)",
@@ -54,15 +54,11 @@
       {
         "label": "Fraxtal observation block",
         "url": "https://fraxscan.com/block/42789885"
-      },
-      {
-        "label": "Ethereum block named by the 2026-10-19T11:43:47Z balance sheet",
-        "url": "https://etherscan.io/block/26226398"
       }
     ],
-    "evidence": "Legacy Ethereum FRAX 0x853d955acef822db058eb8505911ed77f175b99e is the verified immutable FRAXStablecoin. pool_burn_from delegates to allowance-checking _burnFrom; there is no privileged blacklist, freeze, pause, seizure or proxy-upgrade path. Ethereum is 86.1245% of the uncorrected 2026-10-19 supply census. Fraxtal's reported 10.3924% is a migrated frxUSD route: the DefiLlama adapter queries 0xfc00000000000000000000000000000000000001, whose name/symbol at Fraxtal block 42789885 (2026-10-19T06:14:41Z) are Frax USD/frxUSD, with implementation 0x0000000083bdf23788585d499eab0d92a8befb1d. Removing that route makes Ethereum approximately 96.11% of identified legacy FRAX; other reported chains are individually below 10%. WFRAX 0xfc00000000000000000000000000000000000002 is a distinct native-gas wrapper, not this adapter measurement. CrossChainCanonical mint/bridge/exchange administration does not establish privileged arbitrary-holder restrictions on the material legacy token. There is no declared parent. The official balance-sheet response as of 2026-10-19T11:43:47Z names Ethereum block 26226398 and chain-specific observation blocks. Numeric asset rows sum to $274,369,143.894685, matching declared totalAssets to rounding. Remove $46,954,503.446366 FRAX, $37,464,407.690520 sFRAX and $1,939,560.054273 LFRAX self/wrapper value from both numerator and denominator: total self value is $86,358,471.191159 and the external published-composition denominator is $188,010,672.703526. The conservative qualifying numerator is $163,419,775.842721: WTGXX $67,553,751.767196, frxUSD $39,436,705.139000, sfrxUSD $20,544,386.721249, USTB $20,021,176.745276 and BUIDL $15,863,755.470000. These terminate in issuer/custodian control, giving at least 86.92047823% qualifying external exposure, above 50%; remaining external holdings stay in the denominator without counting toward this conservative floor. FPI, frxUSD and other distinct Frax-issued tokens are external assets for legacy FRAX, not self legs merely because they share an issuer. For sensitivity, retaining self legs at this observation gives 59.56200961%; the earlier v4.4 response at 2026-10-19T06:03:47Z gave 59.54611360% of $274,469,214.90. Both pass, so Upstream is unchanged. The balance sheet is a dated issuer disclosure with chain-specific blocks, not an atomic cross-chain on-chain measurement. Historical frxUSD freeze/thaw-log absence through block 25730449 does not remove its active owner freeze/burn capability.",
-    "reviewer": "FreezeWatch v4.5 self-leg review 2026-10-19",
-    "reviewedAt": "2026-10-19"
+    "evidence": "Legacy Ethereum FRAX 0x853d955acef822db058eb8505911ed77f175b99e is the verified immutable FRAXStablecoin. pool_burn_from delegates to allowance-checking _burnFrom; there is no privileged blacklist, freeze, pause, seizure or proxy-upgrade path. Ethereum is 86.1245% of the uncorrected 2026-10-19 supply census. Fraxtal's reported 10.3924% is a migrated frxUSD route: the DefiLlama adapter queries 0xfc00000000000000000000000000000000000001, whose name/symbol at Fraxtal block 42789885 (2026-10-19T06:14:41Z) are Frax USD/frxUSD, with implementation 0x0000000083bdf23788585d499eab0d92a8befb1d. Removing that route makes Ethereum approximately 96.11% of identified legacy FRAX; other reported chains are individually below 10%. WFRAX 0xfc00000000000000000000000000000000000002 is a distinct native-gas wrapper, not this adapter measurement. CrossChainCanonical mint/bridge/exchange administration does not establish privileged arbitrary-holder restrictions on the material legacy token. There is no declared parent. The reserve test uses the issuer's separate Legacy FRAX balance sheet, as of 2026-12-24T20:23:47Z (Ethereum block 26702592). Its 189 asset rows sum to $105,890,096.35, matching declared totalAssets. Remove $40,833,692 FRAX, $37,879,423 sFRAX and $1,940,956 LFRAX self/wrapper value from numerator and denominator: the external denominator is $25,236,025. The qualifying numerator is $17,441,734: frxUSD $10,327,958, USDe $6,479,612 (reviewed as Upstream), USDC $417,502, axlUSDC $103,733, and $112,929 in WTGXX, USTB, BUIDL, sfrxUSD, AUSD, USCC and USDT. That is 69.1%, above 50%, so Upstream is unchanged. Sensitivities: without USDe the share is 43.4%, and with self legs in the denominator 16.5%. frxETH-family tokens, USDS, DAI and FPI stay in the denominator without counting toward the numerator. The earlier 2026-10-19 reading (86.9%) used Frax's combined sheet, whose tokenized Treasury funds are reserves of frxUSD. The balance sheet is a dated issuer disclosure with chain-specific blocks, not an atomic cross-chain on-chain measurement. Historical frxUSD freeze/thaw-log absence through block 25730449 does not remove its active owner freeze/burn capability.",
+    "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+    "reviewedAt": "2026-12-24"
   },
   "oracleRisk": {
     "tier": "single-source-or-laggy",
@@ -73,7 +69,7 @@
       "disposition": "top-level-only",
       "reviewedAt": "2026-11-24",
       "reviewer": "Pharos R1 primary-source oracle review 2026-11-24 (owner ruling 1)",
-      "rationale": "Legacy FRAX is classified under the tbill/protocol-reserve mechanism archetype and does not operate a borrower-owned CDP collateral or liquidation engine. On-chain price sensitivity sits at the top-level FraxPoolV3 / FRAXStablecoin single-source external Chainlink reference feeds (consumed without staleness or failover guards) alongside governance-set collateral_prices[].",
+      "rationale": "Legacy FRAX defends its price through market operations and does not operate a borrower-owned CDP collateral or liquidation engine. On-chain price sensitivity sits at the top-level FraxPoolV3 / FRAXStablecoin single-source external Chainlink reference feeds (consumed without staleness or failover guards) alongside governance-set collateral_prices[].",
       "sources": [
         {
           "label": "Verified Ethereum FraxPoolV3 source (collateral_prices, setCollateralPrice, setOracles, unguarded latestRoundData)",

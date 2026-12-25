@@ -26,18 +26,18 @@
     "attestorJurisdiction": "United States",
     "attestorLicense": "PCAOB-registered",
     "latestReport": {
-      "periodEnd": "2026-10-30",
-      "publishedAt": "2026-11-25",
+      "periodEnd": "2026-11-30",
+      "publishedAt": "2026-12-22",
       "publishedAtBasis": "signed-date-standin",
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "Catalog correction pass 2026-11-29: October examination (report dates October 23 and October 30, 2026) and management assertion dated November 25, 2026 retrieved (SHA-256 b6af59ec5e8b83dff32fd37c3fb273d960bbc61105a1598921030c3776c2c833); upload date not separately stated",
+      "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
       "confidence": "verified",
       "sources": [
         {
-          "label": "Deloitte USDC examination report: October 2026",
-          "url": "https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/USDCAttestationReports/2026/2026%20USDC_Examination%20Report%20October%2026.pdf"
+          "label": "Deloitte USDC examination report: November 2026",
+          "url": "https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/USDCAttestationReports/2026/2026%20USDC_Examination%20Report%20November%2026.pdf"
         }
       ]
     }
@@ -565,13 +565,13 @@
     {
       "type": "warning",
       "title": "Noble native USDC discontinued",
-      "message": "Circle is ending USDC and CCTP V1 support on Noble. Circle Mint stopped October 13, 2026, burn limits taper from October 31, and Noble USDC and CCTP pause permanently on January 12, 2027. Bridge off beforehand; from January 13, only manual Circle Help Center redemption applies.",
+      "message": "Circle is ending USDC and CCTP V1 support on Noble. New minting through Circle Mint stopped October 13, 2026. Redemption from Noble through Circle Mint stays open until January 12, 2027, when Noble USDC and CCTP pause permanently. CCTP burn limits have been falling since October 31. Move off Noble beforehand; from January 13, only manual redemption by Circle applies.",
       "kind": "deadline",
       "deadline": "2027-01-12",
       "chains": [
         "noble"
       ],
-      "asOf": "2026-11-26",
+      "asOf": "2026-12-24",
       "sources": [
         {
           "label": "Circle: Noble sunset",

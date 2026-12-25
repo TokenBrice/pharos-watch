@@ -67,6 +67,11 @@
       "chain": "bsc",
       "address": "0x758a3e0b1f842c9306b783f8a4078c6c8c03a270",
       "decimals": 18
+    },
+    {
+      "chain": "tac",
+      "address": "0x9bb6983ca454320bd8691409690b4fccd489ee96",
+      "decimals": 18
     }
   ],
   "custodyModel": "mixed",

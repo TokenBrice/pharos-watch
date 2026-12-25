@@ -24,12 +24,12 @@
     "confidence": "manual-review",
     "sources": [
       {
-        "label": "Token Teknoloji GRAMG product page",
-        "url": "https://www.token.com.tr/en/reserve-tokens/gram-gold-gramg/"
+        "label": "Token Teknoloji GRAMG product page (archived 2026-06-18)",
+        "url": "https://web.archive.org/web/20260618015607/https://www.token.com.tr/en/reserve-tokens/gram-gold-gramg/"
       },
       {
-        "label": "Token Teknoloji proof of reserves",
-        "url": "https://www.token.com.tr/en/proof-of-reserves/"
+        "label": "Token Teknoloji proof of reserves (archived 2026-07-22)",
+        "url": "https://web.archive.org/web/20260722194924/https://www.token.com.tr/en/proof-of-reserves/"
       }
     ],
     "rationale": "Token Teknoloji's English GRAMG product copy says equivalent PAXG is added to an on-chain reserve wallet, while the same page's FAQ says GRAMG holds physical gold, mostly at the Turkish Central Bank, and the issuer's proof page describes gold held at Turkish banks and the Central Bank. The issuer does not reconcile these claims, so neither reserve form nor a PAXG dependency is published as fact.",
@@ -62,12 +62,12 @@
     "confidence": "manual-review",
     "sources": [
       {
-        "label": "Token Teknoloji GRAMG product page",
-        "url": "https://www.token.com.tr/en/reserve-tokens/gram-gold-gramg/"
+        "label": "Token Teknoloji GRAMG product page (archived 2026-06-18)",
+        "url": "https://web.archive.org/web/20260618015607/https://www.token.com.tr/en/reserve-tokens/gram-gold-gramg/"
       },
       {
-        "label": "Token Teknoloji proof of reserves",
-        "url": "https://www.token.com.tr/en/proof-of-reserves/"
+        "label": "Token Teknoloji proof of reserves (archived 2026-07-22)",
+        "url": "https://web.archive.org/web/20260722194924/https://www.token.com.tr/en/proof-of-reserves/"
       }
     ],
     "uncertainty": "The issuer alternately describes an on-chain PAXG reserve and physical gold held through Turkish banks, the Central Bank, and company vaults. It does not reconcile which custody path backs current GRAMG supply or disclose provider shares, segregation, bankruptcy treatment, or rehypothecation terms.",

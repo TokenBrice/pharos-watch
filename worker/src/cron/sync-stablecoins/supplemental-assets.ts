@@ -112,9 +112,9 @@ export async function fetchSupplementalTrackedTokens(
   // pair, and fiat-cg's on-chain fallbacks must not stack in one trigger.
   // `partitionStageGate` holds fiat-cg's four-read partition stage until the
   // overlapping DefiLlama read settles.
-  const goldTokens = await fetchGoldTokens(cgData, signal, db, chainRpcs, dwellirNative, commodityValuationEvidence);
+  const goldTokens = await fetchGoldTokens(cgData, signal, db, chainRpcs, dwellirNative, commodityValuationEvidence, previousAssetsById);
   const silverTokens = await fetchSilverTokens(cgData, signal, coingeckoApiKey, db, chainRpcs, dwellirNative, commodityValuationEvidence);
-  const fiatCgTokens = await fetchFiatCoinGeckoTokens(cgData, signal, chainRpcs, fxFallbackRates, db, previousAssetsById, dwellirNative, reportPartitionSummary, syncStartSec, replayPriceCache, partitionStageGate);
+  const fiatCgTokens = await fetchFiatCoinGeckoTokens(cgData, signal, chainRpcs, fxFallbackRates, db, previousAssetsById, dwellirNative, reportPartitionSummary, syncStartSec, replayPriceCache, partitionStageGate, commodityValuationEvidence?.validationReferences);
 
   return { goldTokens, silverTokens, fiatCgTokens };
 }

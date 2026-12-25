@@ -5,6 +5,8 @@ import { TRACKED_META_BY_ID, TRACKED_STABLECOINS, FROZEN_IDS } from "@shared/lib
 import listingDecisionsAsset from "@shared/data/stablecoins/listing-decisions.json";
 import {
   getAboutSourceIssues,
+  getBridgeIssuerSignatureIssues,
+  getUnsharedBridgeNameIssues,
   getEditorialCoverageIssues,
   extractAdapterMappedCoinIds,
   getCollidingSymbolContractIssues,
@@ -268,6 +270,23 @@ describe("commodity-allocated peg-match guard", () => {
   });
 });
 
+describe("bridge outsider reach guards", () => {
+  const usdg = TRACKED_META_BY_ID.get("usdg-paxos")!;
+
+  it("accepts an issuer signature only for a coin its signer issues", () => {
+    expect(getBridgeIssuerSignatureIssues([usdg])).toEqual([]);
+    expect(getBridgeIssuerSignatureIssues([{ ...usdg, id: "ausd-agora" }])[0]).toContain("names paxos as issuer signer");
+  });
+
+  it("rejects a bridge network known only by an unshared name", () => {
+    const naming = (...failureDomainKeys: string[]) =>
+      getUnsharedBridgeNameIssues([{ id: "x", bridgeRouteRisk: { routes: [{ id: "r", failureDomainKeys }] } } as never]);
+    expect(naming("protocol:new-layerzero-rail")[0]).toContain("only as protocol:new-layerzero-rail");
+    expect(naming("protocol:new-layerzero-rail", "protocol:layerzero")).toEqual([]);
+    expect(naming("protocol:frax-ferry", "ccip-router:base:0x1")).toEqual([]);
+  });
+});
+
 describe("reserve public-label guard", () => {
   it("keeps reserve names within the Safety Score V9 backing component label limit", () => {
     expect(getReservePublicLabelIssues({ reserves: [{ name: "A".repeat(160), pct: 100, risk: "low" }] } as never)).toEqual([]);
@@ -289,7 +308,8 @@ describe("listing class precedence and unresolved mechanism review", () => {
   const decide = (listingClass: string) => ({ ...decisions, listingClassById: { [coin.id]: listingClass } });
   const unresolved = (overrides: Partial<StablecoinMeta> = {}): StablecoinMeta =>
     ({ ...coin, mechanismArchetypeReview: review, ...overrides });
-  const invalidHold = 'listing-decisions.json class for "fixture-usd" is review-hold (no valid unresolved mechanism review with null mechanismArchetype); expected core-stablecoin or tokenized-fund';
+  const classIs = (rest: string) => `listing-decisions.json class for "fixture-usd" is ${rest}`;
+  const invalidHold = classIs('review-hold (no valid unresolved mechanism review with null mechanismArchetype); expected core-stablecoin or tokenized-fund');
   const gov = (c: StablecoinMeta, d = decisions) => getListingGovernanceIssues([c], d);
 
   it("holds review-hold while a sourced dated review is unresolved, even with navToken set", () => {
@@ -299,10 +319,10 @@ describe("listing class precedence and unresolved mechanism review", () => {
 
   it.each(["core-stablecoin", "tokenized-fund"])("rejects %s during unresolved review and preserves variant precedence", (listingClass) => {
     expect(gov(unresolved(), decide(listingClass))).toContain(
-      `listing-decisions.json class for "fixture-usd" is ${listingClass}; expected review-hold (unresolved mechanism review)`,
+      classIs(`${listingClass}; expected review-hold (unresolved mechanism review)`),
     );
     expect(gov(unresolved({ variantOf: "usdc-circle" }), decide(listingClass))).toContain(
-      `listing-decisions.json class for "fixture-usd" is ${listingClass}; expected stablecoin-variant (variantOf "usdc-circle")`,
+      classIs(`${listingClass}; expected stablecoin-variant (variantOf "usdc-circle")`),
     );
   });
 
@@ -312,7 +332,7 @@ describe("listing class precedence and unresolved mechanism review", () => {
       expect(gov({ ...coin, mechanismArchetype: "rwa-credit-fund", flags: { ...coin.flags, navToken: false } }, decide(listingClass))).toEqual([]);
     }
     expect(gov(coin, decide("stablecoin-variant"))).toEqual([
-      'listing-decisions.json class for "fixture-usd" is stablecoin-variant (variantOf is absent); expected core-stablecoin or tokenized-fund',
+      classIs('stablecoin-variant (variantOf is absent); expected core-stablecoin or tokenized-fund'),
     ]);
   });
 
@@ -335,11 +355,11 @@ describe("listing class precedence and unresolved mechanism review", () => {
   it("keeps delisting precedence and does not admit active excluded rows through the hold", () => {
     expect(gov(unresolved({ status: "delisted" }), decide("excluded"))).toEqual([]);
     expect(gov(unresolved({ status: "delisted" }))).toEqual([
-      'listing-decisions.json class for "fixture-usd" is review-hold; delisted assets must be excluded',
+      classIs('review-hold; delisted assets must be excluded'),
     ]);
     expect(gov({ ...coin, status: "delisted", variantOf: "usdc-circle" }, decide("excluded"))).toEqual([]);
     expect(gov({ ...coin, status: "delisted", variantOf: "usdc-circle" }, decide("stablecoin-variant"))).toEqual([
-      'listing-decisions.json class for "fixture-usd" is stablecoin-variant; delisted assets must be excluded',
+      classIs('stablecoin-variant; delisted assets must be excluded'),
     ]);
     expect(gov(unresolved(), decide("excluded"))).toContain(
       'listing-decisions.json marks non-delisted "fixture-usd" as excluded',
@@ -354,7 +374,7 @@ describe("listing class precedence and unresolved mechanism review", () => {
     }
     expect(gov(unresolved({ variantOf: "usdc-circle" }), decide("stablecoin-variant"))).toEqual([]);
     expect(gov(unresolved({ variantOf: "usdc-circle" }))).toEqual([
-      'listing-decisions.json class for "fixture-usd" is review-hold; expected stablecoin-variant (variantOf "usdc-circle")',
+      classIs('review-hold; expected stablecoin-variant (variantOf "usdc-circle")'),
     ]);
     expect(gov({ ...coin, mechanismArchetype: "tbill", mechanismArchetypeReview: review })).toEqual([invalidHold]);
     expect(gov({ ...coin, priceBasis: "contractual-par", exitMechanism: "discretionary" }, decide("core-stablecoin"))).toEqual([
@@ -488,12 +508,13 @@ const parentRelationships: Partial<StablecoinMeta>[] = [
   },
 ];
 
-const unblacklistableParent = () => makeMeta("parent", { blacklistabilityReview: makeReview(false) });
+const reviewed = (status: Parameters<typeof makeReview>[0]) => ({ blacklistabilityReview: makeReview(status) });
+const unblacklistableParent = () => makeMeta("parent", reviewed(false));
 
 describe("blacklistability review data checks", () => {
   it("requires review coverage", () => {
-    const direct = makeMeta("direct", { flags: { ...BASE_FLAGS, governance: "centralized" }, blacklistabilityReview: makeReview(true) });
-    const inherited = makeMeta("inherited", { reserves: [{ name: "Direct reserve", pct: 100, risk: "low", coinId: "direct" }], blacklistabilityReview: makeReview("inherited") });
+    const direct = makeMeta("direct", { flags: { ...BASE_FLAGS, governance: "centralized" }, ...reviewed(true) });
+    const inherited = makeMeta("inherited", { reserves: [{ name: "Direct reserve", pct: 100, risk: "low", coinId: "direct" }], ...reviewed("inherited") });
     expect(findBlacklistabilityReviewIssues([direct, inherited, makeMeta("missing")])).toEqual([
       { id: "missing", message: "stablecoin requires blacklistabilityReview" },
     ]);
@@ -515,8 +536,8 @@ describe("blacklistability review data checks", () => {
 
   describe.each(parentRelationships)("declared parent relationship %j", (relationship) => {
     it.each([true, "possible", "inherited"] as const)("rejects a No child when its parent resolves to %s", (parentStatus) => {
-      const parent = makeMeta("parent", { blacklistabilityReview: makeReview(parentStatus) });
-      const child = makeMeta("child", { ...relationship, blacklistabilityReview: makeReview(false) });
+      const parent = makeMeta("parent", reviewed(parentStatus));
+      const child = makeMeta("child", { ...relationship, ...reviewed(false) });
       expect(findBlacklistabilityReviewIssues([child, parent])).toEqual([{
         id: "child",
         message: `blacklistabilityReview.reviewedStatus cannot be false while declared parent "parent" resolves to ${String(parentStatus)}`,
@@ -524,7 +545,7 @@ describe("blacklistability review data checks", () => {
     });
 
     it.each([undefined, []])("rejects stale parent-only inheritance with reserves %j", (reserves) => {
-      const child = makeMeta("child", { ...relationship, reserves, blacklistabilityReview: makeReview("inherited") });
+      const child = makeMeta("child", { ...relationship, reserves, ...reviewed("inherited") });
       expect(findBlacklistabilityReviewIssues([unblacklistableParent(), child])).toEqual([{
         id: "child",
         message: "blacklistabilityReview.reviewedStatus inherited has only declared parent(s) resolving to false (parent) and no exposed or custodial reserve candidate",
@@ -532,7 +553,7 @@ describe("blacklistability review data checks", () => {
     });
 
     it("catches the sDOLA pattern even when the false parent is the entire reserve", () => {
-      const child = makeMeta("child", { ...relationship, reserves: [{ name: "Parent claim", pct: 100, risk: "low", coinId: "parent" }], blacklistabilityReview: makeReview("inherited") });
+      const child = makeMeta("child", { ...relationship, reserves: [{ name: "Parent claim", pct: 100, risk: "low", coinId: "parent" }], ...reviewed("inherited") });
       expect(findBlacklistabilityReviewIssues([unblacklistableParent(), child])).toEqual([
         expect.objectContaining({ id: "child", message: expect.stringContaining("only declared parent(s)") }),
       ]);
@@ -541,8 +562,8 @@ describe("blacklistability review data checks", () => {
     it.each([false, true, "possible", "inherited"] as const)(
       "accepts a child with reviewed status %s when the parent is exposed unless the child is No",
       (childStatus) => {
-        const parent = makeMeta("parent", { blacklistabilityReview: makeReview(true) });
-        const child = makeMeta("child", { ...relationship, blacklistabilityReview: makeReview(childStatus) });
+        const parent = makeMeta("parent", reviewed(true));
+        const child = makeMeta("child", { ...relationship, ...reviewed(childStatus) });
         expect(findBlacklistabilityReviewIssues([parent, child])).toHaveLength(childStatus === false ? 1 : 0);
       },
     );
@@ -551,8 +572,8 @@ describe("blacklistability review data checks", () => {
       "does not apply active consistency checks to %s children",
       (status) => {
         for (const reviewedStatus of [false, "inherited"] as const) {
-          const parent = makeMeta("parent", { blacklistabilityReview: makeReview(reviewedStatus === false) });
-          const child = makeMeta("child", { ...relationship, status, blacklistabilityReview: makeReview(reviewedStatus) });
+          const parent = makeMeta("parent", reviewed(reviewedStatus === false));
+          const child = makeMeta("child", { ...relationship, status, ...reviewed(reviewedStatus) });
           expect(findBlacklistabilityReviewIssues([parent, child])).toEqual([]);
         }
       },
@@ -561,9 +582,9 @@ describe("blacklistability review data checks", () => {
 
   it.each([true, "possible", "inherited"] as const)("keeps an exposed %s reserve candidate without recomputing the 50%% test", (reserveStatus) => {
     const parent = unblacklistableParent();
-    const reserve = makeMeta("reserve", { blacklistabilityReview: makeReview(reserveStatus) });
+    const reserve = makeMeta("reserve", reviewed(reserveStatus));
     const child = makeMeta("child", {
-      variantOf: parent.id, blacklistabilityReview: makeReview("inherited"),
+      variantOf: parent.id, ...reviewed("inherited"),
       reserves: [{ name: "Parent", pct: 99, risk: "low", coinId: parent.id }, { name: "Other reserve", pct: 1, risk: "low", coinId: reserve.id }],
     });
     expect(findBlacklistabilityReviewIssues([parent, reserve, child])).toEqual([]);
@@ -573,7 +594,7 @@ describe("blacklistability review data checks", () => {
   const checkReserveCandidate = (fields: ReserveFields) => {
     const parent = unblacklistableParent();
     return findBlacklistabilityReviewIssues([parent, makeMeta("child", {
-      variantOf: parent.id, blacklistabilityReview: makeReview("inherited"),
+      variantOf: parent.id, ...reviewed("inherited"),
       reserves: [{ name: "Reserve", pct: 100, risk: "low", ...fields }],
     })]);
   };
@@ -597,25 +618,25 @@ describe("blacklistability review data checks", () => {
 
   it("checks both parent declarations and deduplicates an identical parent", () => {
     const parent = unblacklistableParent();
-    const other = makeMeta("other", { blacklistabilityReview: makeReview("possible") });
-    const child = makeMeta("child", { ...parentRelationships[1], variantOf: other.id, blacklistabilityReview: makeReview(false) });
+    const other = makeMeta("other", reviewed("possible"));
+    const child = makeMeta("child", { ...parentRelationships[1], variantOf: other.id, ...reviewed(false) });
     expect(findBlacklistabilityReviewIssues([parent, other, child])).toEqual([
       expect.objectContaining({ id: "child", message: expect.stringContaining('"other"') }),
     ]);
-    expect(findBlacklistabilityReviewIssues([parent, other, { ...child, blacklistabilityReview: makeReview("inherited") }])).toEqual([]);
-    expect(findBlacklistabilityReviewIssues([{ ...parent, blacklistabilityReview: makeReview(true) }, { ...child, variantOf: parent.id }])).toHaveLength(1);
+    expect(findBlacklistabilityReviewIssues([parent, other, { ...child, ...reviewed("inherited") }])).toEqual([]);
+    expect(findBlacklistabilityReviewIssues([{ ...parent, ...reviewed(true) }, { ...child, variantOf: parent.id }])).toHaveLength(1);
   });
 
   it("accepts a No child of a No parent and does not invent a false status for missing reviews", () => {
     const parent = unblacklistableParent();
-    const child = makeMeta("child", { variantOf: parent.id, blacklistabilityReview: makeReview(false) });
+    const child = makeMeta("child", { variantOf: parent.id, ...reviewed(false) });
     expect(findBlacklistabilityReviewIssues([parent, child])).toEqual([]);
-    expect(findBlacklistabilityReviewIssues([makeMeta("parent"), { ...child, blacklistabilityReview: makeReview("inherited") }]))
+    expect(findBlacklistabilityReviewIssues([makeMeta("parent"), { ...child, ...reviewed("inherited") }]))
       .toEqual([{ id: "parent", message: "stablecoin requires blacklistabilityReview" }]);
   });
 
   it("leaves reserve-based inheritance without a declared parent to evidence review", () => {
-    expect(findBlacklistabilityReviewIssues([makeMeta("reserve-based", { blacklistabilityReview: makeReview("inherited") })])).toEqual([]);
+    expect(findBlacklistabilityReviewIssues([makeMeta("reserve-based", reviewed("inherited"))])).toEqual([]);
   });
 });
 
@@ -814,9 +835,11 @@ describe("mechanism archetype coverage", () => {
     disposition, reviewedAt: "2026-07-13", reviewer: "test", rationale, sources: [{ label: "Docs", url: "https://example.com" }],
   });
 
+  const findingKinds = (result: ReturnType<typeof analyzeMechanismArchetypeCoverage>) => result.findings.map(({ id, kind }) => ({ id, kind }));
+
   it("blocks silent gaps and unreviewed overrides", () => {
     const result = analyzeMechanismArchetypeCoverage([makeMeta("gap"), makeMeta("override", { mechanismArchetype: "tbill", archetypeOverride: true })]);
-    expect(result.findings.map(({ id, kind }) => ({ id, kind }))).toEqual([
+    expect(findingKinds(result)).toEqual([
       { id: "gap", kind: "missing-unresolved-review" },
       { id: "override", kind: "invalid-override-review" },
     ]);
@@ -828,7 +851,7 @@ describe("mechanism archetype coverage", () => {
       makeMeta("child", { variantOf: "parent", variantKind: "strategy-vault" }),
     ]);
     expect(result).toMatchObject({ active: 1, direct: 0, inherited: 0, reviewedUnresolved: 0, resolved: 0 });
-    expect(result.findings.map(({ id, kind }) => ({ id, kind }))).toEqual([{ id: "child", kind: "missing-unresolved-review" }]);
+    expect(findingKinds(result)).toEqual([{ id: "child", kind: "missing-unresolved-review" }]);
   });
 
   it("does not count a variant's unresolved review when its parent cannot resolve", () => {
@@ -837,7 +860,7 @@ describe("mechanism archetype coverage", () => {
       makeMeta("child", { variantOf: "parent", variantKind: "strategy-vault", mechanismArchetypeReview: archReview("unresolved", "No classified parent.") }),
     ]);
     expect(result).toMatchObject({ active: 2, reviewedUnresolved: 0, resolved: 0 });
-    expect(result.findings.map(({ id, kind }) => ({ id, kind }))).toEqual([
+    expect(findingKinds(result)).toEqual([
       { id: "child", kind: "missing-classification" },
       { id: "parent", kind: "missing-unresolved-review" },
     ]);
@@ -850,7 +873,7 @@ describe("mechanism archetype coverage", () => {
       makeMeta("override", { mechanismArchetype: "tbill", archetypeOverride: true, mechanismArchetypeReview: review }),
     ]);
     expect(result).toMatchObject({ active: 2, direct: 1, inherited: 0, reviewedUnresolved: 0, resolved: 1 });
-    expect(result.findings.map(({ id, kind }) => ({ id, kind }))).toEqual([{ id: "gap", kind: "missing-classification" }]);
+    expect(findingKinds(result)).toEqual([{ id: "gap", kind: "missing-classification" }]);
   });
 });
 

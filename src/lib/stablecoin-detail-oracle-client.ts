@@ -407,7 +407,8 @@ export function projectOracleRiskClientSummary(coin: StablecoinMeta): OracleRisk
     summary: branch.summary,
     debtSharePct: branch.debtSharePct ?? null,
     feeds: (branch.feeds ?? []).map((feed, index) => ({
-      key: `${feed.provider}:${feed.path}:${feed.chain}:${index}`,
+      // A position, not the text again: every row ships in the page payload.
+      key: `${branch.id}:${index}`,
       provider: feed.provider,
       path: feed.path,
       chain: feed.chain,
@@ -422,7 +423,7 @@ export function projectOracleRiskClientSummary(coin: StablecoinMeta): OracleRisk
           : null,
     })),
     collateralParameters: (branch.collateralParameters ?? []).map((parameter, index) => ({
-      key: `${parameter.asset}:${index}`,
+      key: String(index),
       asset: parameter.asset,
       maxLtvLabel: formatPct(parameter.maximumLtvPct),
       minCrLabel: formatPct(parameter.minimumCollateralRatioPct),

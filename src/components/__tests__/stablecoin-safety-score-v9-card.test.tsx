@@ -13,6 +13,15 @@ import { makeReportCardsV9Response, makeV9Card, makeV9Pillars } from "@/test/fix
 // weakest (the card auto-expands it), so they declare their pillars.
 const EXIT_WEAKEST_PILLARS = makeV9Pillars({ backing: 88, exit: 84, control: 86 });
 
+const exitComponents = () => [
+  { key: "access" as const, label: "Access", score: 90, weight: 0.2, effectiveScoringWeight: 0.2, weightedContribution: 18, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const },
+  { key: "settlement" as const, label: "Settlement", score: 84, weight: 0.15, effectiveScoringWeight: 0.15, weightedContribution: 12.6, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const },
+  { key: "executionCertainty" as const, label: "Execution certainty", score: 80, weight: 0.15, effectiveScoringWeight: 0.15, weightedContribution: 12, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const },
+  { key: "capacity" as const, label: "Capacity", score: 78, weight: 0.25, effectiveScoringWeight: 0.25, weightedContribution: 19.5, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const },
+  { key: "outputAssetQuality" as const, label: "Output asset quality", score: 92, weight: 0.15, effectiveScoringWeight: 0.15, weightedContribution: 13.8, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const },
+  { key: "cost" as const, label: "Cost", score: 81, weight: 0.1, effectiveScoringWeight: 0.1, weightedContribution: 8.1, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const },
+];
+
 describe("StablecoinSafetyScoreV9Card", () => {
   it("shows provisional weight and held letters separately beside the grade, clearing both on a normal rating", () => {
     const identity = makeReportCardsV9Response().safetyScoreIdentity;
@@ -75,7 +84,7 @@ describe("StablecoinSafetyScoreV9Card", () => {
         reasons: [],
       },
       dependencies: {
-        serial: [{ upstreamAssetId: "usdc-circle", score: 84, ratingStatus: 84 === null ? "not-rated" as const : "rated" as const, partialEvidence: null, causeGapRefs: [], limitedEvidenceCauses: 84 === null ? ["U" as const] : [], blocked: false }],
+        serial: [{ upstreamAssetId: "usdc-circle", score: 84, ratingStatus: "rated", partialEvidence: null, causeGapRefs: [], limitedEvidenceCauses: [], blocked: false }],
         basket: [],
         cycleBlocked: false,
         reasonCodes: [],
@@ -133,21 +142,7 @@ describe("StablecoinSafetyScoreV9Card", () => {
         maxCostBps: 100,
         comparisonWindowSec: 86_400,
       },
-      primaryRoute: { key: "redemption:primary", routeId: "primary", lane: "redemption", label: "Direct redemption", routeFamily: "issuer-redemption", score: 84, components: [
-        { key: "access", label: "Access", score: 90, weight: 0.2, effectiveScoringWeight: 0.2, weightedContribution: 18, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const },
-        { key: "settlement", label: "Settlement", score: 84, weight: 0.15, effectiveScoringWeight: 0.15, weightedContribution: 12.6, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const },
-        { key: "executionCertainty", label: "Execution certainty", score: 80, weight: 0.15, effectiveScoringWeight: 0.15, weightedContribution: 12, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const },
-        { key: "capacity", label: "Capacity", score: 78, weight: 0.25, effectiveScoringWeight: 0.25, weightedContribution: 19.5, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const },
-        { key: "outputAssetQuality", label: "Output asset quality", score: 92, weight: 0.15, effectiveScoringWeight: 0.15, weightedContribution: 13.8, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const },
-        { key: "cost", label: "Cost", score: 81, weight: 0.1, effectiveScoringWeight: 0.1, weightedContribution: 8.1, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const },
-      ], confidenceFactor: 1, confidenceDimensions: { observation: {factor: 1, cause: null, causeGapRefs: []}, model: {factor: 1, cause: null, causeGapRefs: []}, capacityMethod: {factor: 1, cause: null, causeGapRefs: []} }, capacityEvidenceTier: 'live-direct' as const, rawSameNotionalCostBps: null, supportedComponentCeiling: [
-        { key: "access", label: "Access", score: 90, weight: 0.2, effectiveScoringWeight: 0.2, weightedContribution: 18, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const },
-        { key: "settlement", label: "Settlement", score: 84, weight: 0.15, effectiveScoringWeight: 0.15, weightedContribution: 12.6, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const },
-        { key: "executionCertainty", label: "Execution certainty", score: 80, weight: 0.15, effectiveScoringWeight: 0.15, weightedContribution: 12, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const },
-        { key: "capacity", label: "Capacity", score: 78, weight: 0.25, effectiveScoringWeight: 0.25, weightedContribution: 19.5, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const },
-        { key: "outputAssetQuality", label: "Output asset quality", score: 92, weight: 0.15, effectiveScoringWeight: 0.15, weightedContribution: 13.8, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const },
-        { key: "cost", label: "Cost", score: 81, weight: 0.1, effectiveScoringWeight: 0.1, weightedContribution: 8.1, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const },
-      ].reduce((sum, component) => sum + component.weightedContribution, 0),
+      primaryRoute: { key: "redemption:primary", routeId: "primary", lane: "redemption", label: "Direct redemption", routeFamily: "issuer-redemption", score: 84, components: exitComponents(), confidenceFactor: 1, confidenceDimensions: { observation: {factor: 1, cause: null, causeGapRefs: []}, model: {factor: 1, cause: null, causeGapRefs: []}, capacityMethod: {factor: 1, cause: null, causeGapRefs: []} }, capacityEvidenceTier: 'live-direct' as const, rawSameNotionalCostBps: null, supportedComponentCeiling: exitComponents().reduce((sum, component) => sum + component.weightedContribution, 0),
       capsApplied: [], },
       diversification: null,
       alternatives: [{ key: "dex:curve", routeId: "curve", lane: "dex", label: "Curve liquidity", routeFamily: "dex-amm", score: 77, included: true, exclusionReason: null, confidenceDimensions: null, capacityEvidenceTier: 'unknown' as const, rawSameNotionalCostBps: null, }],

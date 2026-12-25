@@ -1,6 +1,6 @@
 import { unixNowSec as nowSec } from "@shared/lib/time-constants";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { mockD1, type MockD1Database } from "@shared/test-utils/mock-d1";
 import type { StatusCause } from "@shared/types/status";
 import { PublicStatusHistoryResponseSchema } from "@shared/types/status";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
@@ -34,6 +34,14 @@ function staleTransition(created_at: number, code: StatusCause["code"], message:
     id: 1, created_at, next_status: "stale", reason: "raw-stale-immediate-escalation",
     causes: [{ code, layer: "availability", severity: "critical", message }],
   });
+}
+
+async function expectStatus(db: MockD1Database, status: "stale" | "degraded" | "healthy") {
+  assessPublicHealthMock.mockResolvedValue(makePublicHealth(status));
+
+  const body = await readHistory(db);
+  expect(body.currentStatus).toBe(status);
+  return body;
 }
 
 describe("handlePublicStatusHistory", () => {
@@ -278,10 +286,7 @@ describe("handlePublicStatusHistory", () => {
         stateLastChangedAt: now - 3600,
       });
 
-      assessPublicHealthMock.mockResolvedValue(makePublicHealth("healthy"));
-
-      const body = await readHistory(db);
-      expect(body.currentStatus).toBe("healthy");
+      const body = await expectStatus(db, "healthy");
       expect(body.lastChangedAt).toBeNull();
     });
 
@@ -292,11 +297,7 @@ describe("handlePublicStatusHistory", () => {
           staleTransition(now - 3600, "cache_ratio_stale", "Cache freshness exceeded stale threshold."),
         ],
       });
-      assessPublicHealthMock.mockResolvedValue(makePublicHealth("degraded"));
-
-      const body = await readHistory(db);
-
-      expect(body.currentStatus).toBe("degraded");
+      const body = await expectStatus(db, "degraded");
       expect(body.lastChangedAt).toBeNull();
     });
 
@@ -324,11 +325,7 @@ describe("handlePublicStatusHistory", () => {
         ],
       });
 
-      assessPublicHealthMock.mockResolvedValue(makePublicHealth("healthy"));
-
-      const body = await readHistory(db);
-
-      expect(body.currentStatus).toBe("healthy");
+      const body = await expectStatus(db, "healthy");
       expect(body.transitions.map((transition) => transition.id)).toEqual([3, 2, 1]);
       expect(body.transitions.map((transition) => `${transition.from}->${transition.to}`)).toEqual([
         "degraded->healthy",
@@ -355,11 +352,7 @@ describe("handlePublicStatusHistory", () => {
         ],
       });
 
-      assessPublicHealthMock.mockResolvedValue(makePublicHealth("healthy"));
-
-      const body = await readHistory(db);
-
-      expect(body.currentStatus).toBe("healthy");
+      const body = await expectStatus(db, "healthy");
       expect(body.transitions).toHaveLength(0);
     });
 
@@ -384,11 +377,7 @@ describe("handlePublicStatusHistory", () => {
           }),
         ],
       });
-      assessPublicHealthMock.mockResolvedValue(makePublicHealth("healthy"));
-
-      const body = await readHistory(db);
-
-      expect(body.currentStatus).toBe("healthy");
+      const body = await expectStatus(db, "healthy");
       expect(body.transitions.map(({ id, to }) => ({ id, to }))).toEqual([
         { id: 2, to: "healthy" },
         { id: 1, to: "degraded" },

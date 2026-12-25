@@ -355,7 +355,7 @@ describe("real stablecoin catalog composed records", () => {
     expect(extraSlices).toEqual([]);
     expect(wrapperSlice).toMatchObject({ coinId: coin.variantOf, depType: "wrapper" });
     expect(residualSlice).toMatchObject({
-      name: "Sky Savings USDS deployed strategy positions",
+      name: "Accrued savings interest not yet paid into the vault",
       risk: "high",
     });
     expect(residualSlice?.coinId).toBeUndefined();

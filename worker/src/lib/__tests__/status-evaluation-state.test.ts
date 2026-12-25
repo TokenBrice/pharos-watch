@@ -49,6 +49,7 @@ import {
   STABLECOIN_PRICE_GAP_REVIEWS,
 } from "../stablecoin-publication-coverage";
 import { DEPEG_BLIND_EVENT_REVIEWS } from "../canary-checks-depeg";
+import methodologyPolicy from "@shared/data/safety-score-v9/methodology-policy-candidate-v1.json";
 
 /** Data-quality evaluation over the default input with `overrides` applied. */
 const evaluateDataQuality = (overrides: Parameters<typeof makeDataQualityEvaluationInput>[0]) => evaluateDataQualityStatus(makeDataQualityEvaluationInput(overrides));
@@ -699,6 +700,7 @@ describe("status cause text", () => {
       runtimeMissingCapacity: 6,
       missingCapacityOkThreshold: 1,
       activeConfigured: 90,
+      exitProviderExhausted: null,
     });
     // A failed run without coverage fields proves nothing (R2), and an older
     // clean generation must not stand in for the one actually served.
@@ -722,6 +724,7 @@ describe("status cause text", () => {
           structuralMissingCapacity: 55,
           missingCapacityOkThreshold: 4,
           activeConfigured: 361,
+          exitExecutionProviderExhausted: 3,
         },
       },
     ])).toEqual({
@@ -731,6 +734,7 @@ describe("status cause text", () => {
       runtimeMissingCapacity: 2,
       missingCapacityOkThreshold: 4,
       activeConfigured: 361,
+      exitProviderExhausted: 3,
     });
   });
 
@@ -742,6 +746,7 @@ describe("status cause text", () => {
       runtimeMissingCapacity,
       missingCapacityOkThreshold: 2,
       activeConfigured: 120,
+      exitProviderExhausted: 0,
     });
     const atBudget = evaluateDataQuality({
       redemptionCapacityCoverage: coverage(2),
@@ -776,6 +781,15 @@ describe("status cause text", () => {
     expect(mixedCause).toMatchObject({ value: 5, threshold: 2 });
     expect(mixedCause?.message).toContain("5 runtime missing-capacity route(s)");
     expect(mixedCause?.message).toContain("44 structural evidence-limit route(s) excluded from the floor");
+  });
+
+  it.each([[2, 1], [0, 0], [null, 0]])("warns, without grading the status, when %s vault exits had no answering provider", (exitExecutionProviderExhausted, count) => {
+    const { status, causes } = evaluateDataQuality({ redemptionCapacityCoverage: readRedemptionCapacityCoverage([{ startedAt: 1, status: "ok",
+      metadata: { unresolvedMissingCapacity: 0, missingCapacityOkThreshold: 1, exitExecutionProviderExhausted } }])! });
+    expect(status).toBe("healthy");
+    expect(causes).toHaveLength(count);
+    if (count) expect(causes[0]).toMatchObject({ code: "redemption_exit_provider_failures", severity: "warning", value: 2, threshold: 1,
+      message: expect.stringContaining(`at most ${methodologyPolicy.semantic.exit.executionModels["erc4626-instant"].heldReadingMaxAgeSec / 3600} hours`) });
   });
 
   it("emits a distinct warning cause for DDR repair debt", () => {

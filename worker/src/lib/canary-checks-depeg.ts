@@ -59,15 +59,15 @@ export const DEPEG_NO_PARITY_QUOTE_REVIEWS: readonly StablecoinPriceGapReview[] 
   {
     stablecoinId: "susd-solayer",
     owner: "ops",
-    reason: "Re-reviewed 2026-12-19 13:03 UTC. Solayer sUSD published $1.181400 of accrued USD per raw token from protocol-redeem alone (high confidence, upstream priceObservedAt 12:46:31 UTC). The completed 12:46:33 UTC sync-stablecoins census recorded susd-solayer as primary-unusable with observedNonParityProtocolRedeem: true. Both 12:54:07 UTC canaries classified it as noParityQuoteByDesign (63 unavailable, 4 actionable). DEX pricing reported missing-price with one $8,108 Raydium sUSD/USDC pool below the $1M floor. No comparable accrued-token market quote was admitted. Self-serve withdrawals end 2026-12-31. Solayer announced manual processing thereafter. Ops retains the separate holder-exit and freeze decision under #2340 due 2027-01-02.",
+    reason: "Re-reviewed 2026-12-24 10:43 UTC. The published sUSD mark comes from protocol-redeem alone (upstream clock 09:16:36 UTC). The four sync-stablecoins censuses from 09:47 to 10:31 UTC list susd-solayer as primary-unusable with observedNonParityProtocolRedeem: true. That mark was the token's interest multiplier (1.1814). From this release it is the fixed payout in the program's sunset account, 1.147624 USDC per raw token (Solana slot 485368360, two operators). Both are values per raw token, not market quotes against $1, and no comparable market quote is admitted. Self-serve withdrawals end 2026-12-31. Solayer announced manual processing thereafter. Ops retains the separate holder-exit and freeze decision under #2340 due 2027-01-02.",
     sources: [
       "https://api.pharos.watch/api/stablecoins",
-      "https://api.pharos.watch/api/dex-liquidity",
+      "https://solscan.io/account/EtKFLi9f8HnUpDbc9y8KeaA1dbYeYgUq34ruAJ9P2cZh",
       "https://x.com/solayer_labs/status/2080010441087222114",
       "https://github.com/TokenBrice/pharos-watch/issues/2340",
     ],
-    reviewedAt: Date.UTC(2026, 11, 19, 13, 3) / 1000,
-    expiresAt: Date.UTC(2026, 11, 26, 13, 3) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 24, 10, 43) / 1000,
+    expiresAt: Date.UTC(2026, 11, 31, 10, 43) / 1000,
   },
 ];
 
@@ -431,9 +431,9 @@ export const DEPEG_BLIND_EVENT_REVIEWS: readonly z.infer<typeof DepegBlindEventR
   },
   {
     eventId: 91037, stablecoinId: "usdr-rise", owner: "ops",
-    reason: "Re-reviewed 2026-12-19 13:03 UTC. Event 91037 remained open and blind at 12:54:07 UTC (blindAge 3,652,650s). The DefiLlama contract fallback $1.011947 (+119 bps) requires confirmation. DEX reports missing-price. Priced TVL, contributor count and family coverage are unavailable despite $15.71M in retained pools.",
+    reason: "Re-reviewed 2026-12-24 18:58 UTC. Owner ruling DEC-20261224-6 keeps event 91037 and marks it as caused by the Pharos price source, not by the market. It remained open and blind at 18:45:13 UTC (blindAge 4,105,716s). The DefiLlama contract fallback $1.012435 (+124 bps) requires confirmation; it equals M held per USDR and includes yield owed to the RISE operational Safe. DEX reports missing-price; one family (cg_onchain, $3,312) is below the $1M/two-family floor. USDR now inherits M's single-source quote ($0.999424 at 18:45:42 UTC), so the event can close after 24 hours of continuous in-band observations.",
     sources: ["https://api.pharos.watch/api/stablecoins", "https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?active=true"],
-    reviewedAt: Date.UTC(2026, 11, 19, 13, 3) / 1000, expiresAt: Date.UTC(2027, 0, 2, 13, 3) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 24, 18, 58) / 1000, expiresAt: Date.UTC(2027, 0, 7, 18, 58) / 1000,
   },
   {
     eventId: 90807, stablecoinId: "xaum-matrixdock", owner: "ops",

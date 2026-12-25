@@ -8,7 +8,7 @@
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "WBTC, cbBTC (majority), tBTC, ETH, wstETH, sfrxETH and weETH. Most of this value sits in Yield Basis leveraged BTC/crvUSD and ETH/crvUSD liquidity positions; the rest secures LLAMMA (Lending-Liquidating AMM) borrow markets, where collateral is converted gradually and can still be hard liquidated. A separate Curve DAO allocation lends crvUSD against sreUSD. WBTC/cbBTC custody by BitGo/Coinbase introduces centralized dependency",
+  "collateral": "WBTC, cbBTC (majority), tBTC, ETH, wstETH, sfrxETH and weETH. Most of this value sits in Yield Basis leveraged BTC/crvUSD and ETH/crvUSD liquidity positions; the rest secures LLAMMA (Lending-Liquidating AMM) borrow markets, where collateral is converted gradually and can still be hard liquidated. A separate Curve DAO allocation lends crvUSD against sreUSD. The supply shown here includes all 60 million crvUSD of that allocation, of which about 42 million was not lent out on December 24, 2026, while Curve's own supply figure leaves it out. WBTC/cbBTC custody by BitGo/Coinbase introduces centralized dependency",
   "pegMechanism": "Peg Stability Reserve (PegKeeper) contracts deposit or withdraw pre-minted crvUSD into Curve pools paired with USDC, USDT, PYUSD, and frxUSD to restore the peg; borrow rate adjusts dynamically, rising when crvUSD trades below $1 to incentivize repayments",
   "mechanismArchetype": "cdp",
   "llamaId": "110",
@@ -98,7 +98,7 @@
   "governanceQuality": "dao-governance",
   "liveReservesConfig": {
     "adapter": "crvusd",
-    "version": 5,
+    "version": 6,
     "semantics": "collateral-mix",
     "breakerScope": "crvusd-curve",
     "display": {

@@ -223,7 +223,7 @@ The short historical landing below describes only the retired standalone engine.
 
 ## Methodology Versioning
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-mint-authority -->`v1.3`<!-- GENERATED-END: methodology-version-mint-authority --> (terminal — lane closed)
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-mint-authority -->`v1.4`<!-- GENERATED-END: methodology-version-mint-authority --> (no separate score; entries after `v1.3` record changes to the shared control rules)
 - **Runtime/version source:** `shared/lib/methodology-versions/mint-authority.ts`
 - **Structured changelog:** `shared/data/methodology-changelogs/mint-authority/`
 - **Scoring source:** none — the retired engine module was deleted with the lane; the live mint component lives in `shared/lib/safety-score-v9/control.ts`
@@ -264,8 +264,8 @@ Detail pages formerly displayed that standalone score, band, component breakdown
 When adding or updating `mintAuthority` metadata:
 
 1. Verify source links, current controls, thresholds, module/guard status, cap authority, proxy/admin reads, bridge route checks, and unresolved questions. Author the optional `headline` (the detail card's verdict, ≤25 words, no raw identifiers; schema-validated through `shared/lib/summary-budget.ts`) for every new or promoted profile, and keep the reviewer narrative in `summary`.
-2. Curate metadata from verified primary sources and pinned native-control reads. Generated unknowns or historical scanner candidates are not evidence.
+2. Curate metadata from verified primary sources and pinned native-control reads. Generated unknowns or historical scanner candidates are not evidence. `weightedQuorum` accepts XRPL signer lists, EVM weighted contracts and Sui native multisigs. A Sui multisig address is the hash of its keys, weights and threshold, so recompute it from an on-chain signature before recording the signers.
 3. Use the advisory audits for review breadth and ownership: `npm run audit:mint-authority-review` for the curated review backlog (add `-- --live` for the advisory cited-source probe, or `-- --json --report agents/mint-authority-review/audit.json` for saved JSON), and `npm run audit:mint-bridge-ownership` for authored mint/bridge domain ownership. Neither gates a merge; see [Curation Audits](./scripts.md#curation-audits).
 4. Regenerate stablecoin projections and run metadata checks.
 5. Run focused scoring and surface tests when score-affecting fields change.
-6. For live mint scoring or display changes, update this contract, the overall [Report Cards](./report-cards.md) contract where affected, `/methodology`, route docs, and the Safety Score structured changelog when methodology changes. The Mint Authority `v1.3` lane and its historical formulas remain terminal.
+6. For live mint scoring or display changes, update this contract, the overall [Report Cards](./report-cards.md) contract where affected, `/methodology`, route docs, and the Safety Score structured changelog when methodology changes. A changed shared control rule also gets a Mint Authority entry; the standalone score and its formulas stay retired.

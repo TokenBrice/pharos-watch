@@ -56,13 +56,17 @@ describe("classifyAdminMutationFailure", () => {
     );
   });
 
-  it("treats a 409 naming this execution's own reservation as unknown", () => {
+  it.each([
+    ["treats a 409 naming this execution's own reservation as unknown", "unknown", KEY, "Idempotency key is currently reserved"],
+    ["treats a 409 for a different key as a plain failure", "failed", "someone-elses-key", "Idempotency key is currently reserved"],
+    ["treats an unrelated 409 as a plain failure", "failed", KEY, "name already exists"],
+  ] as const)("%s", (_title, expected, idempotencyKey, message) => {
     const error = mutationError({
       status: 409,
-      data: { error: "Idempotency key is currently reserved" },
-      idempotencyKey: KEY,
+      data: { error: message },
+      idempotencyKey,
     });
-    expect(classifyAdminMutationFailure(error, KEY)).toBe("unknown");
+    expect(classifyAdminMutationFailure(error, KEY)).toBe(expected);
   });
 
   it("treats a reservation-ownership loss reported as a replay as unknown", () => {
@@ -73,20 +77,6 @@ describe("classifyAdminMutationFailure", () => {
       idempotentReplay: true,
     });
     expect(classifyAdminMutationFailure(error, KEY)).toBe("unknown");
-  });
-
-  it("treats a 409 for a different key as a plain failure", () => {
-    const error = mutationError({
-      status: 409,
-      data: { error: "Idempotency key is currently reserved" },
-      idempotencyKey: "someone-elses-key",
-    });
-    expect(classifyAdminMutationFailure(error, KEY)).toBe("failed");
-  });
-
-  it("treats an unrelated 409 as a plain failure", () => {
-    const error = mutationError({ status: 409, data: { error: "name already exists" }, idempotencyKey: KEY });
-    expect(classifyAdminMutationFailure(error, KEY)).toBe("failed");
   });
 
   it("treats an ordinary 4xx as a plain failure", () => {

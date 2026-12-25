@@ -223,7 +223,7 @@ export {
 };
 
 // ---- Retired frax.test.ts balance-sheet capture ----
-export const BALANCE_SHEET_ENDPOINT = "https://api.frax.finance/v2/frax/balance-sheet/latest";
+export const BALANCE_SHEET_ENDPOINT = "https://api.frax.finance/v2/lfrax/balance-sheet/latest";
 
 const ETHEREUM_FRAX = "0x853d955acef822db058eb8505911ed77f175b99e";
 
@@ -484,7 +484,69 @@ const saturnBook = {
   [`${legacyM}:balanceOf(address)`]: 0n,
 };
 
+// HyperEVM 54749738, one latest-state batch read through Alchemy and dRPC, 2026-12-24 10:51:23 UTC.
+const monetrixBlock = { number: 54749738, timestamp: 1798109483 };
+const monetrixWord = (value: bigint | string) => (typeof value === "bigint" ? value.toString(16) : value.slice(2)).padStart(64, "0");
+const monetrixVault = "0x5586c2c8223c73ec0b41d6352748e6c173372e11";
+const monetrixStrategy = "0x6e25e5d971bda9799f7a5242f4720b5b3f939200";
+const hypercore = (suffix: string, ...args: (bigint | string)[]) => `0x${suffix.padStart(40, "0")}:0x${args.map(monetrixWord).join("")}`;
+const hypercoreWords = (...values: bigint[]) => `0x${values.map(monetrixWord).join("")}`;
+export const monetrixNetwork = (borrowed = 76455887490667n): AdapterNetworkSpec => ({ block: monetrixBlock, rpc: {
+  "0xca11bde05977b3631167028862be2a173976ca11:getBlockNumber()": BigInt(monetrixBlock.number),
+  "0xca11bde05977b3631167028862be2a173976ca11:getCurrentBlockTimestamp()": BigInt(monetrixBlock.timestamp),
+  "0x8950a5136f3994f82b998e37e1183b8a37c12705:totalBackingSigned()": 1841717189766n,
+  "0xe2d2959f89b6389deb624bf076fe7d9e5401f377:totalSupply()": 1832173248242n,
+  [`0xb88339cb7199b77e23db6e890353e22632ba630f:0x70a08231${monetrixWord(monetrixVault)}`]: 61933355n,
+  [`0xb88339cb7199b77e23db6e890353e22632ba630f:0x70a08231${monetrixWord("0xa118b1dbeb940944d071dbec787a2d2e8d3b6578")}`]: 77291618691n,
+  [hypercore("80f", 0n, monetrixVault)]: hypercoreWords(0n, 0n, 0n, 0n),
+  [hypercore("80f", 0n, monetrixStrategy)]: hypercoreWords(191921230860n, 190982726780n, 1914757184960n, 2106678415820n),
+  [hypercore("801", monetrixVault, 0n)]: hypercoreWords(120113367200n, 0n, 0n),
+  [hypercore("801", monetrixVault, 150n)]: hypercoreWords(9755934n, 0n, 505181760n),
+  [hypercore("801", monetrixVault, 197n)]: hypercoreWords(0n, 0n, 0n),
+  ...Object.fromEntries([0n, 150n, 197n].map((token) => [hypercore("801", monetrixStrategy, token), hypercoreWords(0n, 0n, 0n)])),
+  [hypercore("811", monetrixVault, 0n)]: hypercoreWords(0n, 0n, 42119246261784n, 42128969432742n),
+  [hypercore("811", monetrixStrategy, 0n)]: hypercoreWords(76455804819247n, borrowed, 0n, 0n),
+  [hypercore("811", monetrixStrategy, 150n)]: hypercoreWords(0n, 0n, 2735423564288n, 2735423564288n),
+  [hypercore("811", monetrixStrategy, 197n)]: hypercoreWords(0n, 0n, 2038131200n, 2038131200n),
+  [hypercore("807", 159n)]: 696290n,
+  [hypercore("807", 0n)]: 483560n,
+} });
+
+// Ethereum 26702762, publicnode and mevblocker, 2026-12-24 20:57:47 UTC.
+const mapleBlock = { number: 26702762, timestamp: 1798145867, hash: "0x5a009a5982ca2d0aacc59576e92767184bdb6e1c981b434707443de2500f5306" };
+const mapleStrategies = [
+  ["0x083ae322f060777bcf5a2801c5c13a8e3ec54ec1", "0x331601031b6781531c3dc20e15c4c11814ae02d5", 71631393086845n, 0n],
+  ["0x019b109329fb69047d2f7420b641b103306f0d4e", "0xa129ce4e20897c4ef57d1d0b24b8537109ec324b", 168080322925611n, 168034236504983n],
+  ["0xe8c04874b1332a95ba15961c5e4a13f28ba65c3c", "0x973a4d8605592525f5029c3ab989304a186561df", 95067836362639n, 95038730700000n],
+  ["0x32b84210deab0a44e48e4da8c98f82620df9bec2", "0x4454815d04aec6c69585aaba8373a316ebcf7649", 9000000000000n, 9000000000000n],
+  ["0xfd0c3501be98a21be893fffc288fa267b41a1acc", "0x79c3461594f7c319e63b6d0227eb41c01ab1b993", 0n, 0n],
+  ["0x0ba365b4059db87dda04575ebeca5ae1a9881180", "0x25d73704b0df8f84839461da0399627bec91c495", 0n, 0n],
+] as const;
+export const mapleNetwork = (ustb: bigint | null = 8393929504797n): AdapterNetworkSpec => ({ block: mapleBlock, rpc: {
+  "asset()": usdc, "manager()": "0x7ad5ffa5fdf509e30186f4609c2f6269f4b6158f", "decimals()": 6n,
+  "strategyListLength()": 7n, "strategyList(uint256)": ({ data }) => ["0x6aceb4caba81fa6a8065059f3a944fb066a10fac", ...[3, 1, 4, 2, 5, 0].map((i) => mapleStrategies[i][0])][Number(`0x${data.slice(10)}`)],
+  "totalAssets()": 641515375527520n, "totalSupply()": 534769448137287n, "convertToAssets(uint256)": 641515375527520n, "unrealizedLosses()": 0n,
+  "assetsUnderManagement()": 297735693143234n, [`${usdc}:balanceOf(address)`]: 130009191n,
+  "0x8292bb45bf1ee4d140127049757c2e0ff06317ed:balanceOf(address)": 168545923001870000000007000n,
+  "0x8292bb45bf1ee4d140127049757c2e0ff06317ed:decimals()": 18n,
+  "0x43415eb6ff9db7e26a15b704e7a3edce97d31c4e:balanceOf(address)": ustb,
+  "latestRoundData()": hypercoreWords(1n, 11325101n, 1798121963n, 1798121963n, 1n),
+  ...Object.fromEntries(mapleStrategies.flatMap(([manager, underlying, share, deployed]) => [
+    [`${manager}:underlyingStrategy()`, underlying], [`${manager}:assetsOf(address)`, share],
+    [`${underlying}:totalDeployedAssets()`, deployed], [`${underlying}:deployedAssetsOf(address)`, deployed],
+  ])),
+} });
+
 export const NUMERIC_CORPUS_FIXTURES = {
+  "maple-syrup-pool": {
+    coinId: "syrupusdc-maple", nowSec: mapleBlock.timestamp, network: mapleNetwork(),
+    drift: { label: "the USTB left the wallet", outcome: "degraded" as const, network: mapleNetwork(0n) },
+  },
+  "monetrix-hypercore": {
+    coinId: "usdm-monetrix", nowSec: monetrixBlock.timestamp, network: monetrixNetwork(),
+    drift: { label: "the borrowed USDC no longer matches the accountant total", outcome: "error" as const, error: /do not add up/,
+      network: monetrixNetwork(0n) },
+  },
   "saturn-pyusdx": {
     coinId: "usdat-saturn", nowSec: saturnBlock.timestamp, network: { block: saturnBlock, rpc: saturnBook },
     drift: { label: "extra accounted raw unit", outcome: "error", error: /unreconciled-alternatives/,

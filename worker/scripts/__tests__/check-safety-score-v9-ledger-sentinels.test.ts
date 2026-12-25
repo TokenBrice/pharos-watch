@@ -447,32 +447,15 @@ describe("ledger sentinel verdicts", () => {
     });
   });
 
-  it("blocks closure on an unrated (quarantined or pipeline-gap) asset but keeps open verdicts", () => {
-    const blocked = reportFor(registry({ items: [], ratingStatus: "pipeline-gap" }), ledger([decision()]));
-    expect(onlyRow(blocked)).toMatchObject({ verdict: "unverifiable", reason: "asset-not-rated" });
+  it.each([
+    ["blocks closure on an unrated (quarantined or pipeline-gap) asset but keeps open verdicts", { verdict: "still-open", blocks: ["asset-not-rated"] }, "asset-not-rated", { items: [], ratingStatus: "pipeline-gap" }, { ratingStatus: "pipeline-gap" }],
+    ["blocks closure when the asset or its work type is absent from the registry", { verdict: "unverifiable", reason: "work-type-retired" }, "asset-absent-from-registry", { items: [], assets: [{ assetId: "beta", items: [] }] }, { items: [], workTypes: ["RESERVE_SLICE"] }],
+  ])("%s", (_title, openVerdict, reason, blockedItem, openItem) => {
+    const blocked = reportFor(registry(blockedItem), ledger([decision()]));
+    expect(onlyRow(blocked)).toMatchObject({ verdict: "unverifiable", reason });
 
-    const open = reportFor(registry({ ratingStatus: "pipeline-gap" }), ledger([decision()]));
-    expect(onlyRow(open)).toMatchObject({ verdict: "still-open", blocks: ["asset-not-rated"] });
-  });
-
-  it("blocks closure when the asset or its work type is absent from the registry", () => {
-    const absentAsset = reportFor(
-      registry({ items: [], assets: [{ assetId: "beta", items: [] }] }),
-      ledger([decision()]),
-    );
-    expect(onlyRow(absentAsset)).toMatchObject({
-      verdict: "unverifiable",
-      reason: "asset-absent-from-registry",
-    });
-
-    const retiredWorkType = reportFor(
-      registry({ items: [], workTypes: ["RESERVE_SLICE"] }),
-      ledger([decision()]),
-    );
-    expect(onlyRow(retiredWorkType)).toMatchObject({
-      verdict: "unverifiable",
-      reason: "work-type-retired",
-    });
+    const open = reportFor(registry(openItem), ledger([decision()]));
+    expect(onlyRow(open)).toMatchObject(openVerdict);
   });
 
   it("never judges a decision against a capture older than the decision", () => {

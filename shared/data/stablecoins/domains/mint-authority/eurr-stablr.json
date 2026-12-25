@@ -9,7 +9,7 @@
       {
         "date": "2026-05-24",
         "status": "active",
-        "summary": "A compromised StablR mint/governance key let the attacker mint 4.5M unbacked EURR as part of a coordinated USDR/EURR attack, leaving both tokens undercollateralized and forcing mint/redeem suspension.",
+        "summary": "A compromised StablR mint/governance key let the attacker mint unbacked EURR (first put at 4.5M, on August 25 at about 6.41M) as part of a coordinated USDR/EURR attack, leaving both tokens undercollateralized and forcing mint/redeem suspension.",
         "sources": [
           {
             "label": "StablR official incident notice",

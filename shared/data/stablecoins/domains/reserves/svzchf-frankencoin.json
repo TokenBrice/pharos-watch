@@ -62,7 +62,7 @@
     "compositionBasis": "Pinned SavingsVaultZCHF_2 and Frankencoin Savings state reconciliation at Ethereum block 26506626; measured idle/deployed split under separate underlying and vault :deployed keys",
     "compositionAsOf": "2026-11-27",
     "scope": "full-composition",
-    "knownUnknownExposure": "Local underlying identity and Savings-module principal are fully reconciled onchain. Upstream ZCHF CDP collateral realization, auction liquidity, and stressed CHF/USD conversion remain parent-layer risks.",
+    "knownUnknownExposure": "Local underlying identity and Savings-module principal are fully reconciled onchain. Upstream ZCHF CDP collateral realization, auction liquidity, and stressed CHF/USD conversion remain parent-layer risks. The pinned review and the live reserve read cover the Ethereum vault only. On 2026-12-24 the Gnosis, Base and Optimism vaults held about 28% of all deposited ZCHF, each inside its own chain's BridgedSavings module.",
     "knownUnknownExposurePct": 0
   },
   "custodyProfile": {

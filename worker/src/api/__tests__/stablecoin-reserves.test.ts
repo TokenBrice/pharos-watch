@@ -144,7 +144,7 @@ describe("handleStablecoinReserves", () => {
     } finally { meta.status = priorStatus; }
   });
 
-  it.each(["kusd-kerne", "tgbp-tokenised", "usdxl-last"])(
+  it.each(["kusd-kerne", "tgbp-tokenised"])(
     "retains pre-launch and suspended 404 contract for %s", async (id) => {
       expect((await handleStablecoinReserves(mockD1(), id)).status).toBe(404);
     },

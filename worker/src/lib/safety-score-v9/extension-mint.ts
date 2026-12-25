@@ -1,7 +1,7 @@
 import { resolveChainId } from "@shared/types/chain-identity";
 import { normalizeDeploymentId } from "@shared/types/deployment-id";
 import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC, V9_SCOPED_QUESTION_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
-import { V9_AMBIGUOUS_CHAIN_ROUTE_PREFIX } from "@shared/lib/safety-score-v9/facts";
+import { unlocatedV9SupplyRow, V9_AMBIGUOUS_CHAIN_ROUTE_PREFIX } from "@shared/lib/safety-score-v9/facts";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { compileReviewedMintControlScopes, resolveV1005MintAuthorityProfile, partialControlScopeSemantics, weightedReviewIsCurrent, sortV1005ProcessDiagnostics, v1005ProofIsClosed, v1005ReviewIsCurrent, type V9ReviewedControlProjection } from "@shared/lib/safety-score-v9/control-scope";
 import { compareText, domainDigest } from "@shared/lib/safety-score-v9/primitives";
@@ -240,7 +240,7 @@ function resolveMintControlDeploymentScopes(
   if (rootIssuance && matched.some((row) => row!.reviewedRouteKind !== "controlled")) return null;
   // Reaching every reconciled deployment is economically asset-wide even when
   // the review happens to enumerate those deployments one by one.
-  if (deploymentRefs.length === rows.length) return null;
+  if (deploymentRefs.length === rows.length - (unlocatedV9SupplyRow(rows) ? 1 : 0)) return null;
 
   return matched.map((row) => ({
     deploymentKey: row!.deploymentRouteKey,

@@ -10,6 +10,7 @@ import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime
 import { supplyAttributionPinMaxAgeSec, V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import reviewedEconomicSupplyPlans from "@shared/data/safety-score-v9/supply-attribution-reviews-v1.json";
 import { isFixedDecimalDeployment } from "@shared/lib/deployment-amounts";
+import { CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS } from "@shared/lib/onchain-supply-excluded-representations";
 import type { BridgeRouteRiskProfile } from "@shared/types/stablecoin-meta-control-schemas";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { escrowBackingAccounts, ReviewedEconomicSupplyPlanEnvelopeSchema, ReviewedEconomicSupplyPlanSchema, ReviewedEconomicDeploymentPartitionSchema, ReviewedProviderChainPartitionSchema, type ReviewedProviderChainPartition, type ReviewedEconomicSupplyPlan, type ReviewedEconomicDeploymentPartition, type EconomicSupplyObservation, type EconomicSupplyReference } from "@shared/types/safety-score-v9-supply-attribution";
@@ -395,12 +396,23 @@ function routeAddress(routeId: string): string | null {
   return separator <= 0 || separator === routeId.length - 1 ? null : routeId.slice(separator + 1);
 }
 
+/** Routes and contracts whose stock is additive. An escrowed copy is already counted in its canonical register. */
+export function additiveSupplyDeployments<Route extends { id: string }, Contract extends { chain: string; address: string }>(
+  assetId: string,
+  meta: { contracts?: readonly Contract[]; bridgeRouteRisk?: { routes?: readonly Route[] } } | undefined,
+) {
+  const escrowed = new Set((CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS[assetId] ?? [])
+    .map(({ chain, address }) => normalizeDeploymentId(`${chain}:${address}`)));
+  return {
+    routes: (meta?.bridgeRouteRisk?.routes ?? []).filter((route) => !escrowed.has(normalizeDeploymentId(route.id))),
+    contracts: (meta?.contracts ?? []).filter(({ chain, address }) => !escrowed.has(normalizeDeploymentId(`${chain}:${address}`))),
+  };
+}
+
 export function buildReviewedDeploymentRouteInventory(
   assetId: string,
 ): ReviewedDeploymentRouteInventory | null {
-  const meta = WORKER_ACTIVE_META_BY_ID.get(assetId);
-  const routes = meta?.bridgeRouteRisk?.routes ?? [];
-  const contracts = meta?.contracts ?? [];
+  const { routes, contracts } = additiveSupplyDeployments(assetId, WORKER_ACTIVE_META_BY_ID.get(assetId));
   if (routes.length === 0 || routes.length !== contracts.length) return null;
   if (contracts.some(contract => !isFixedDecimalDeployment(contract))) return null;
 
@@ -541,8 +553,7 @@ function reviewedDeploymentInventoryValidationError(
 ): string | null {
   if (assetId === "wm-m0") return null;
   const identities = CENTRIFUGE_BURN_MINT_DEPLOYMENT_IDENTITIES[assetId];
-  const meta = WORKER_ACTIVE_META_BY_ID.get(assetId);
-  const routes = meta?.bridgeRouteRisk?.routes ?? [];
+  const { routes } = additiveSupplyDeployments(assetId, WORKER_ACTIVE_META_BY_ID.get(assetId));
   if (!identities || routes.length !== inventory.routes.length) {
     return `unsupported reviewed deployment attribution asset ${assetId}`;
   }
@@ -955,7 +966,7 @@ export const REVIEWED_PROVIDER_CHAIN_PARTITIONS = createReviewedAssetRegistry({
   keyPath: "chainId",
 });
 
-/** Preserves a provider row, splitting only a reviewed disjoint same-unit chain census. */
+/** Preserves a provider row: splits a reviewed disjoint same-unit census, or gives the whole row to its only counted deployment. */
 export function deriveReviewedProviderChainPartition(input: {
   review: ReviewedProviderChainPartition;
   meta: Pick<StablecoinMeta, "contracts" | "bridgeRouteRisk">;
@@ -971,9 +982,10 @@ export function deriveReviewedProviderChainPartition(input: {
     !Number.isFinite(input.supplyUsd) || input.supplyUsd < 0) return null;
   const contracts = (meta.contracts ?? []).filter(row => resolveChainId(row.chain) === review.chainId);
   const routes = (meta.bridgeRouteRisk?.routes ?? []).filter(row => resolveChainId(row.destinationChain) === review.chainId);
+  const singleCounted = review.accounting === "single-counted-deployment";
   if (contracts.length !== review.deployments.length || routes.length !== review.deployments.length ||
-    observations.length !== review.deployments.length ||
-    new Set(observations.map(row => row.deploymentKey)).size !== observations.length ||
+    (!singleCounted && (observations.length !== review.deployments.length ||
+      new Set(observations.map(row => row.deploymentKey)).size !== observations.length)) ||
     new Set(contracts.map(row => normalizeAddress(review.chainId, row.address))).size !== contracts.length ||
     new Set(routes.map(row => row.id)).size !== routes.length) return null;
   const maxDecimals = Math.max(...review.deployments.map(row => row.decimals));
@@ -982,13 +994,15 @@ export function deriveReviewedProviderChainPartition(input: {
   for (const deployment of review.deployments) {
     const contract = contracts.find(row => normalizeAddress(review.chainId, row.address) === deployment.address);
     const route = routes.find(row => row.id === deployment.routeId);
-    const observation = observations.find(row => row.deploymentKey === deployment.routeId);
     if (!contract || !isFixedDecimalDeployment(contract) || contract.decimals !== deployment.decimals ||
-      !route || route.contractAddress.toLowerCase() !== deployment.address || route.reviewDisposition !== "reviewed" ||
-      !observation || observation.status !== "accepted" || observation.rawTokenUnits === null ||
+      !route || normalizeAddress(review.chainId, route.contractAddress) !== deployment.address || route.reviewDisposition !== "reviewed") return null;
+    // One counted token owns the row without a ratio, as on a single-route chain.
+    if (singleCounted) continue;
+    const observation = observations.find(row => row.deploymentKey === deployment.routeId);
+    if (!observation || observation.status !== "accepted" || observation.rawTokenUnits === null ||
       !RAW_SUPPLY_RE.test(observation.rawTokenUnits) || observation.rawTokenUnits.length > 78 || observation.decimals !== deployment.decimals ||
       observation.blockNumber === null || !RAW_SUPPLY_RE.test(observation.blockNumber) ||
-      !observation.blockHash || !EVM_BLOCK_HASH_RE.test(observation.blockHash) ||
+      !observation.blockHash || !(review.chainId === "solana" ? SOLANA_BLOCK_HASH_RE : EVM_BLOCK_HASH_RE).test(observation.blockHash) ||
       observation.observedAtSec === null || !Number.isInteger(observation.observedAtSec) ||
       observation.observedAtSec > input.clockSec ||
       input.clockSec - observation.observedAtSec > REVIEWED_DEPLOYMENT_SUPPLY_MAX_AGE_SEC) return null;
@@ -997,6 +1011,8 @@ export function deriveReviewedProviderChainPartition(input: {
     anchor = pin;
     quantities.push(BigInt(observation.rawTokenUnits) * 10n ** BigInt(maxDecimals - deployment.decimals));
   }
+  if (singleCounted) return review.deployments.filter(row => row.countedByProvider !== false)
+    .map(row => ({ routeId: row.routeId, supplyUsd: input.supplyUsd }));
   const total = quantities.reduce((sum, value) => sum + value, 0n);
   if (total === 0n) return input.supplyUsd === 0 ? review.deployments.map(row => ({ routeId: row.routeId, supplyUsd: 0 })) : null;
   if (input.supplyUsd === 0) return null;
@@ -1508,7 +1524,7 @@ export function hasCompleteEligibleProviderSupply(input: {
   if (unreconciledProviderDestination(assetId, providerRows)) return false;
   const rows = canonicalEligibleProviderSupply(providerRows);
   if (!rows) return false;
-  const routes = meta.bridgeRouteRisk?.routes ?? [];
+  const { routes, contracts } = additiveSupplyDeployments(assetId, meta);
   if (routes.length === 0) return false;
   const plan = REVIEWED_ECONOMIC_SUPPLY_PLANS.get(assetId);
   const inventory = plan && buildReviewedEconomicDeploymentInventory(assetId, plan, meta);
@@ -1525,7 +1541,7 @@ export function hasCompleteEligibleProviderSupply(input: {
     routesPerChain.set(chain, (routesPerChain.get(chain) ?? 0) + 1);
   }
   if ([...routesPerChain.values()].some(count => count !== 1)) return false;
-  for (const contract of meta.contracts ?? []) {
+  for (const contract of contracts) {
     const chain = resolveChainId(contract.chain);
     if (!chain || !rows.has(chain) || !routes.some(route => resolveChainId(route.destinationChain) === chain &&
       normalizeAddress(chain, route.contractAddress) === normalizeAddress(chain, contract.address))) return false;

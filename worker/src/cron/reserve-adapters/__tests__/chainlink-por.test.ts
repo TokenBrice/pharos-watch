@@ -81,6 +81,10 @@ function runPor(
 
 const expectNoCollateralizationRatio = (result: { metadata?: { collateralizationRatio?: unknown } | null }) => expect(result.metadata?.collateralizationRatio).toBeUndefined();
 
+type PorRun = Awaited<ReturnType<typeof runPor>>;
+const warned = ({ warnings }: PorRun["result"], code: string) => warnings?.some((w) => w.code === code) ?? false;
+const supplyReads = ({ rpcCalls }: PorRun["network"]) => rpcCalls.filter((call) => call.selector === "0x18160ddd");
+
 describe("adaptChainlinkPorResponse", () => {
   const params: ChainlinkPorParams = {
     porFeedAddress: "0xBE456fd14720C3aCCc30A2013Bffd782c9Cb75D5",
@@ -161,8 +165,8 @@ describe("adaptChainlinkPorResponse", () => {
     expect(result.metadata?.totalReserveUsd).toBeUndefined();
     expect(result.metadata?.supplyUsd).toBeUndefined();
     expectNoCollateralizationRatio(result);
-    expect(result.warnings?.some((w) => w.code === "por-reserve-under-supply")).not.toBe(true);
-    expect(result.warnings?.some((w) => w.code === "por-reserve-over-supply")).not.toBe(true);
+    expect(warned(result, "por-reserve-under-supply")).not.toBe(true);
+    expect(warned(result, "por-reserve-over-supply")).not.toBe(true);
   });
 
   it("compares gram-denominated reserves 1:1 against token supply for gram-pegged tokens", () => {
@@ -182,7 +186,7 @@ describe("adaptChainlinkPorResponse", () => {
     });
     expect(result.metadata?.supplyUsd).toBeUndefined();
     expect(result.metadata?.totalReserveUsd).toBeUndefined();
-    expect(result.warnings?.some((w) => w.code === "por-reserve-under-supply")).toBe(true);
+    expect(warned(result, "por-reserve-under-supply")).toBe(true);
     expect(result.warnings?.find((w) => w.code === "por-reserve-under-supply")?.effect).toBe("degraded");
   });
 
@@ -194,7 +198,7 @@ describe("adaptChainlinkPorResponse", () => {
     );
 
     expect(result.metadata?.collateralizationRatio).toBe(0.99);
-    expect(result.warnings?.some((w) => w.code === "por-reserve-under-supply")).toBe(true);
+    expect(warned(result, "por-reserve-under-supply")).toBe(true);
     expect(result.warnings?.find((w) => w.code === "por-reserve-under-supply")?.effect).toBe("degraded");
   });
 
@@ -207,7 +211,7 @@ describe("adaptChainlinkPorResponse", () => {
 
     // reserves = 1600 USD / supply = 1000 tokens -> ratio = 1.6
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(1.6, 5);
-    expect(result.warnings?.some((w) => w.code === "por-reserve-over-supply")).toBe(true);
+    expect(warned(result, "por-reserve-over-supply")).toBe(true);
     expect(result.warnings?.find((w) => w.code === "por-reserve-over-supply")?.effect).toBe("degraded");
   });
 
@@ -253,8 +257,8 @@ describe("adaptChainlinkPorResponse", () => {
     });
     expectWarnings(result, ["por-supply-scope-incomplete"]);
     expectWarningEffect(result, "por-supply-scope-incomplete", "info");
-    expect(result.warnings?.some((w) => w.code === "por-reserve-over-supply")).not.toBe(true);
-    expect(result.warnings?.some((w) => w.code === "por-reserve-under-supply")).not.toBe(true);
+    expect(warned(result, "por-reserve-over-supply")).not.toBe(true);
+    expect(warned(result, "por-reserve-under-supply")).not.toBe(true);
   });
 
   it("withholds the ratio when an unscoped roster omits a non-EVM chain", () => {
@@ -358,7 +362,7 @@ describe("fetchChainlinkPorReserves", () => {
       tronSupply: 400_000000000000000000n,
     }), now);
 
-    expect(network.rpcCalls.filter((call) => call.selector === "0x18160ddd")).toHaveLength(3);
+    expect(supplyReads(network)).toHaveLength(3);
     expect(network.requests.some((request) => request.url === TRON_SUPPLY_ENDPOINT)).toBe(true);
     // The readable EVM+Tron subset is published as a diagnostic, but without a
     // reviewed scope proving Solana is outside the liability it is not a ratio.
@@ -426,8 +430,8 @@ describe("fetchChainlinkPorReserves", () => {
 
     expect(network.requests.some((request) => request.url === TRON_SUPPLY_ENDPOINT)).toBe(false);
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(1.0, 5);
-    expect(result.warnings?.some((w) => w.code === "por-supply-chain-omitted")).not.toBe(true);
-    expect(result.warnings?.some((w) => w.code === "partial-supply-read-failure")).not.toBe(true);
+    expect(warned(result, "por-supply-chain-omitted")).not.toBe(true);
+    expect(warned(result, "partial-supply-read-failure")).not.toBe(true);
   });
 
   it("skips a contract supply probe when catalog decimals are missing", async () => {
@@ -443,7 +447,7 @@ describe("fetchChainlinkPorReserves", () => {
       evmSupply: { [addresses.avalanche]: 150_000000000000000000n },
     }), now);
 
-    expect(network.rpcCalls.filter((call) => call.selector === "0x18160ddd")).toHaveLength(1);
+    expect(supplyReads(network)).toHaveLength(1);
     expect(network.rpcCalls.find((call) => call.selector === "0x18160ddd")?.contract).toBe(
       addresses.avalanche,
     );
@@ -494,7 +498,7 @@ describe("fetchChainlinkPorReserves", () => {
       reserves: 1_234_500_000_000n,
     }), now);
 
-    expect(network.rpcCalls.filter((call) => call.selector === "0x18160ddd")).toHaveLength(0);
+    expect(supplyReads(network)).toHaveLength(0);
     expect(result.metadata).toMatchObject({
       reserveUnit: "XAU",
       reserveUnitLabel: "troy ounces of gold",
@@ -533,7 +537,7 @@ describe("fetchChainlinkPorReserves", () => {
       evmSupply: { [tokenAddress]: 2_386_227_834_200000000000000n },
     }), now);
 
-    expect(network.rpcCalls.filter((call) => call.selector === "0x18160ddd")).toHaveLength(1);
+    expect(supplyReads(network)).toHaveLength(1);
     expect(result.metadata).toMatchObject({
       reserveUnit: "XAU_G",
       reserveUnitLabel: "grams of fine gold",
@@ -542,8 +546,8 @@ describe("fetchChainlinkPorReserves", () => {
     expect(result.metadata?.supplyTokens).toBeCloseTo(2_386_227.8342, 3);
     expect(result.metadata?.supplyUsd).toBeUndefined();
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(2_567_133.466 / 2_386_227.8342, 5);
-    expect(result.warnings?.some((w) => w.code === "por-reserve-under-supply")).not.toBe(true);
-    expect(result.warnings?.some((w) => w.code === "por-reserve-over-supply")).not.toBe(true);
+    expect(warned(result, "por-reserve-under-supply")).not.toBe(true);
+    expect(warned(result, "por-reserve-over-supply")).not.toBe(true);
   });
 
   it("publishes KAU's declared not-comparable scope instead of a scope-mismatch degradation", async () => {
@@ -562,7 +566,7 @@ describe("fetchChainlinkPorReserves", () => {
       }),
     });
 
-    expect(network.rpcCalls.filter((call) => call.selector === "0x18160ddd")).toHaveLength(1);
+    expect(supplyReads(network)).toHaveLength(1);
     expect(result.metadata?.totalReserveQuantity).toBeCloseTo(2_567_133.466, 3);
     expect(result.metadata?.supplyTokens).toBeCloseTo(1_640_000, 3);
     expectNoCollateralizationRatio(result);
@@ -572,8 +576,8 @@ describe("fetchChainlinkPorReserves", () => {
       liabilityScope: { basis: "not-comparable", canonicalChain: "kinesis" },
     });
     expectWarningEffect(result, "por-supply-scope-incomplete", "info");
-    expect(result.warnings?.some((w) => w.code === "por-reserve-over-supply")).not.toBe(true);
-    expect(result.warnings?.some((w) => w.code === "por-reserve-under-supply")).not.toBe(true);
+    expect(warned(result, "por-reserve-over-supply")).not.toBe(true);
+    expect(warned(result, "por-reserve-under-supply")).not.toBe(true);
   });
 
   it("omits registry-typed non-EVM chains like NEAR instead of firing EVM reads at them", async () => {
@@ -589,11 +593,11 @@ describe("fetchChainlinkPorReserves", () => {
       evmSupply: { [addresses.ethereum]: 150_000000000000000000n },
     }), now);
 
-    expect(network.rpcCalls.filter((call) => call.selector === "0x18160ddd")).toHaveLength(1);
+    expect(supplyReads(network)).toHaveLength(1);
     const omitted = result.warnings?.find((w) => w.code === "por-supply-chain-omitted");
     expect(omitted?.severity).toBe("info");
     expect(omitted?.message).toContain("near");
-    expect(result.warnings?.some((w) => w.code === "partial-supply-read-failure")).not.toBe(true);
+    expect(warned(result, "partial-supply-read-failure")).not.toBe(true);
     expect(result.metadata?.supplyReadComplete).toBe(true);
     expect(result.metadata?.supplyCoverageComplete).toBe(false);
     expectNoCollateralizationRatio(result);
@@ -618,8 +622,8 @@ describe("fetchChainlinkPorReserves", () => {
       },
     }), now);
 
-    expect(network.rpcCalls.filter((call) => call.selector === "0x18160ddd")).toHaveLength(2);
-    expect(result.warnings?.some((w) => w.code === "partial-supply-read-failure")).not.toBe(true);
+    expect(supplyReads(network)).toHaveLength(2);
+    expect(warned(result, "partial-supply-read-failure")).not.toBe(true);
     expect(result.metadata?.supplyReadComplete).toBe(true);
     expect(result.metadata?.supplyUsd).toBe(150);
   });
@@ -692,11 +696,11 @@ describe("fetchChainlinkPorReserves with TUSD's reviewed liability scope", () =>
       },
     });
     const scope = result.metadata?.liabilityScope as { excludedChains: Array<{ chain: string }> };
-    expect(scope.excludedChains.map((entry) => entry.chain)).toEqual(["polygon", "arbitrum", "optimism", "fantom", "near"]);
+    expect(scope.excludedChains.map((entry) => entry.chain)).toEqual(["polygon", "arbitrum", "optimism", "fantom", "near", "bsc", "cronos"]);
     expect(result.metadata?.ratioUnavailableReason).toBeUndefined();
     expect(result.warnings).toBeUndefined();
-    const supplyReads = network.rpcCalls.filter((call) => call.selector === "0x18160ddd").map((call) => call.contract).sort();
-    expect(supplyReads).toEqual(Object.keys(NATIVE_SUPPLY).sort());
+    const readContracts = supplyReads(network).map((call) => call.contract).sort();
+    expect(readContracts).toEqual(Object.keys(NATIVE_SUPPLY).sort());
   });
 
   it("withholds the ratio, never zero-filling, when an included Tron read fails", async () => {
@@ -717,25 +721,25 @@ describe("fetchChainlinkPorReserves with TUSD's reviewed liability scope", () =>
     expectWarningEffect(result, "partial-supply-read-failure", "degraded");
   });
 
-  it("withholds the ratio when the catalog gains a chain the scope does not classify", async () => {
+  it.each(["base", "bsc"])("withholds the ratio when the catalog gains a %s deployment the scope does not classify", async (chain) => {
     const { result, network, coin } = await runAdapter("chainlink-por", "tusd-trueusd", {
       nowSec: SUPPLY_READ_AT,
       network: tusdNetwork(),
       coin: {
         contracts: [
           ...(resolveAdapterCoin("chainlink-por", "tusd-trueusd").coin.contracts ?? []),
-          { chain: "base", address: "0x00000000000000000000000000000000000000b5", decimals: 18 },
+          { chain, address: "0x00000000000000000000000000000000000000b5", decimals: 18 },
         ],
       },
     });
 
-    expect(coin.contracts?.some((contract) => contract.chain === "base")).toBe(true);
+    expect(coin.contracts?.at(-1)?.chain).toBe(chain);
     expectNoCollateralizationRatio(result);
     expect(result.metadata?.supplyUsd).toBeCloseTo(EXPECTED_SUPPLY, 2);
     expect(result.metadata).toMatchObject({
       supplyCoverageComplete: false,
       ratioUnavailableReason: "liability-scope-unclassified-chain",
-      liabilityScope: { unclassifiedChains: ["base"] },
+      liabilityScope: { unclassifiedChains: [chain] },
     });
     expectWarningEffect(result, "por-liability-scope-unclassified", "degraded");
     expect(network.rpcCalls.some((call) => call.contract === "0x00000000000000000000000000000000000000b5")).toBe(false);
@@ -1016,7 +1020,7 @@ describe("fetchUsd1BundleOracleReserves", () => {
       { chain: "tron", tokenAddress: TRON_TOKEN, supplyRaw: TRON_SUPPLY.toString(), decimals: 18, observedAt: IN_BOUND_SUPPLY_READ_AT },
     ]));
     expect(result.warnings).toBeUndefined();
-    expect(network.rpcCalls.filter((call) => call.selector === "0x18160ddd").map((call) => call.chain).sort())
+    expect(supplyReads(network).map((call) => call.chain).sort())
       .toEqual(["bsc", "ethereum", "tempo"]);
     expect(network.rpcCalls.some((call) => call.contract === BRIDGE_TOKEN)).toBe(false);
   });

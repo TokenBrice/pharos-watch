@@ -34,6 +34,8 @@ beforeEach(() => {
 });
 afterEach(() => { vi.clearAllMocks(); });
 
+const expectSavedTable = (text: string) => expect(screen.getByTestId("saved-table").textContent).toContain(text);
+
 it.each([
   ["peg", "pegSummary"], ["liquidity", "dexLiquidity"], ["ratings", "reportCards"],
 ] as const)("exposes only stale %s health while retaining saved table values", (key, preset) => {
@@ -43,9 +45,9 @@ it.each([
   const view = render(<StablecoinFilteredTable activeFilters={[]} />);
   expect(screen.getByRole("status").textContent).toContain(label);
   expect(screen.getByRole("status").textContent).not.toContain("Prices");
-  expect(screen.getByTestId("saved-table").textContent).toContain('"liquidityScore":72');
-  expect(screen.getByTestId("saved-table").textContent).toContain('"currentDeviationBps":-15');
-  expect(screen.getByTestId("saved-table").textContent).toContain('"grade":"B+"');
+  expectSavedTable('"liquidityScore":72');
+  expectSavedTable('"currentDeviationBps":-15');
+  expectSavedTable('"grade":"B+"');
 
   // Degraded and failed-over-saved-data reads are operator signal (ADR-42).
   mocks[key].mockReturnValue({ ...saved, meta: { ...saved.meta, status: "degraded" } });
@@ -61,18 +63,18 @@ it.each([
   fireEvent.click(screen.getByRole("button", { name: /retry/i }));
   expect(saved.refetch).toHaveBeenCalledOnce();
   expect(mocks.stablecoins().refetch).not.toHaveBeenCalled();
-  expect(screen.getByTestId("saved-table").textContent).toContain('"grade":"B+"');
+  expectSavedTable('"grade":"B+"');
 });
 
 it("opens cohort hubs in grade order, matching their Ranked by Risk title", () => {
   render(<StablecoinFilteredTable activeFilters={["rwa-backed"]} />);
-  expect(screen.getByTestId("saved-table").textContent).toContain('"initialSort":{"key":"grade","direction":"desc"}');
+  expectSavedTable('"initialSort":{"key":"grade","direction":"desc"}');
 });
 
 it("marks a failed stablecoins read as unavailable for the shared table", () => {
   mocks.stablecoins.mockReturnValue({ ...query(undefined), error: new Error("HTTP 503") });
   render(<StablecoinFilteredTable activeFilters={["rwa-backed"]} />);
-  expect(screen.getByTestId("saved-table").textContent).toContain('"unavailable":true');
+  expectSavedTable('"unavailable":true');
 });
 
 it("shows neither held publication nor a failed refresh over saved ratings", () => {
@@ -83,7 +85,7 @@ it("shows neither held publication nor a failed refresh over saved ratings", () 
   render(<StablecoinFilteredTable activeFilters={[]} />);
   expect(screen.queryByText(/Ratings are held at the last verified snapshot/)).toBeNull();
   expect(screen.queryByText("Refresh failed; showing saved data")).toBeNull();
-  expect(screen.getByTestId("saved-table").textContent).toContain('"grade":"B+"');
+  expectSavedTable('"grade":"B+"');
 });
 
 it("renders the cohort summary KPI strip with null-safe unavailable handling and wires inline coin search", () => {
@@ -113,12 +115,12 @@ it("renders the cohort summary KPI strip with null-safe unavailable handling and
 
   const searchInput = screen.getByLabelText("Filter coins in this cohort by name or symbol");
   fireEvent.change(searchInput, { target: { value: "usdc" } });
-  expect(screen.getByTestId("saved-table").textContent).toContain('"searchQuery":"usdc"');
+  expectSavedTable('"searchQuery":"usdc"');
   // Cohort summary stats stay anchored to the full unfiltered cohort (R7 / ADR-34).
   expect(summary.textContent).toContain("$1.00K");
 
   fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
-  expect(screen.getByTestId("saved-table").textContent).toContain('"searchQuery":""');
+  expectSavedTable('"searchQuery":""');
 });
 
 it("preserves unavailable cohort KPIs as dashes when no supply is observed", () => {

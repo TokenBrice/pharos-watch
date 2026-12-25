@@ -535,6 +535,7 @@ describe("validateYieldRankingsPayloadForPublish", () => {
       sourceRiskPenaltyReason: "provided",
       sourceRiskPenaltyProvided: false,
       sourceDepthRatio: 0.0005,
+      sourceTvlBasis: "coin-supply",
       observationCount30d: 4,
     });
     const altB = makeEvaluatedSource({
@@ -556,6 +557,7 @@ describe("validateYieldRankingsPayloadForPublish", () => {
     const firstAlt = ranking?.altSources[0];
     expect(ranking?.sourceRole).toBe("canonical-holder");
     expect(firstAlt).toMatchObject({
+      sourceTvlBasis: "coin-supply",
       sourceRole: "audit-alternate",
       confidenceTier: "curated",
       calculationMode: "market-api",

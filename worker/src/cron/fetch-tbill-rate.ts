@@ -10,6 +10,8 @@ import { resolveBenchmarkProviderMap, resolveBenchmarkProvider, type ResolvedBen
 import { buildBenchmarkRegistry, publishBenchmarks } from "./tbill-sources/publication";
 import { buildMetadata, resolveBenchmarkRefreshNeed, buildBenchmarkDegradationReasons, buildBenchmarkRunMetadata, buildGbpResponseDiagnosticMetadata, buildFailedBenchmarkResponseDiagnostics, getBenchmarkRetryKeys } from "./tbill-sources/metadata";
 
+const TBILL_DEFERRED_AFTER_SUPPLEMENTAL_CATCH_UP_REASON = "deferred-after-supplemental-catch-up";
+
 export interface FetchTbillRateOptions {
   /**
    * Skip this run when the published registry already carries a market
@@ -18,6 +20,13 @@ export interface FetchTbillRateOptions {
    * descriptor so the daily cadence stays authoritative.
    */
   minRegistryAgeSec?: number;
+  /**
+   * The supplemental catch-up already spent part of this slot: a due retry waits
+   * for the next slot unless a benchmark is missing, expired or in the last day
+   * of its record bound or fetch TTL, where waiting would blank the scores that
+   * depend on it.
+   */
+  deferUnlessUrgent?: boolean;
 }
 
 export async function fetchTbillRate(
@@ -38,14 +47,15 @@ export async function fetchTbillRate(
   const refreshNeed = minRegistryAgeSec == null
     ? null
     : resolveBenchmarkRefreshNeed({ registry: previous, nowSec: fetchedAt, minRegistryAgeSec, lastAttemptAtSec });
-  if (refreshNeed && !refreshNeed.refresh) {
+  if (refreshNeed && (!refreshNeed.refresh || (options?.deferUnlessUrgent && !refreshNeed.urgent))) {
+    const reason = refreshNeed.refresh ? TBILL_DEFERRED_AFTER_SUPPLEMENTAL_CATCH_UP_REASON : "risk-free-registry-fresh";
     return {
       status: "skipped_neutral",
       itemCount: 0,
       metadata: buildMetadata({
-        reason: "risk-free-registry-fresh",
+        reason,
         skipped: true,
-        skipReason: "risk-free-registry-fresh",
+        skipReason: reason,
         minRegistryAgeSec,
         newestMarketAgeSec: refreshNeed.newestMarketAgeSec,
         usdMarketAgeSec: refreshNeed.usdMarketAgeSec,

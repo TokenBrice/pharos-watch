@@ -178,6 +178,7 @@ export async function computeStablecoinScores(
   closureValuationRejectedAssetIds: ReadonlySet<string> = new Set(),
   closureValuationMarketMarks?: ReadonlyMap<string, DexMarketMark>,
   closureValuationAssessedAtSec?: number,
+  currentPriceById?: ReadonlyMap<string, number>,
 ): Promise<{
   scores: Map<string, FullScoreResult>;
   scoredMetrics: Map<string, LiquidityMetrics>;
@@ -575,6 +576,9 @@ export async function computeStablecoinScores(
     evidence: joinEvidence,
     nowSec: routeObservedAt,
     rejectsQuotedTarget,
+    currentPriceById,
+    // This reason also stops persistence from holding the previous publication's route.
+    onDeferredPriceMismatch: (target) => rememberValuationRejection(target, "token-reference-price-mismatch"),
   });
   const measuredCarryVetoReasons = new Map<string, Map<string, string>>();
   const recordCarryVeto = (stablecoinId: string, poolKey: string, reason: string) => {

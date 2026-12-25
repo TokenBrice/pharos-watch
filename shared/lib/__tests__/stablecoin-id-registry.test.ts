@@ -98,18 +98,14 @@ describe("scoped ID registries", () => {
     expect(PSI_INCLUSIVE_REGISTRY_BY_ID.has(id)).toBe(true);
   });
 
-  it("keeps pre-launch IDs tracked but not readable or PSI-inclusive", () => {
-    expect(PRE_LAUNCH_ID).toBeTruthy();
-    expect(TRACKED_REGISTRY_BY_ID.has(PRE_LAUNCH_ID!)).toBe(true);
-    expect(READABLE_REGISTRY_BY_ID.has(PRE_LAUNCH_ID!)).toBe(false);
-    expect(PSI_INCLUSIVE_REGISTRY_BY_ID.has(PRE_LAUNCH_ID!)).toBe(false);
-  });
-
-  it("keeps frozen IDs readable but not PSI-inclusive", () => {
-    expect(FROZEN_ID).toBeTruthy();
-    expect(TRACKED_REGISTRY_BY_ID.has(FROZEN_ID!)).toBe(true);
-    expect(READABLE_REGISTRY_BY_ID.has(FROZEN_ID!)).toBe(true);
-    expect(PSI_INCLUSIVE_REGISTRY_BY_ID.has(FROZEN_ID!)).toBe(false);
+  it.each([
+    ["keeps pre-launch IDs tracked but not readable or PSI-inclusive", false, PRE_LAUNCH_ID],
+    ["keeps frozen IDs readable but not PSI-inclusive", true, FROZEN_ID],
+  ] as const)("%s", (_title, readable, id) => {
+    expect(id).toBeTruthy();
+    expect(TRACKED_REGISTRY_BY_ID.has(id!)).toBe(true);
+    expect(READABLE_REGISTRY_BY_ID.has(id!)).toBe(readable);
+    expect(PSI_INCLUSIVE_REGISTRY_BY_ID.has(id!)).toBe(false);
   });
 
   it("keeps quarantined and delisted IDs readable but not PSI-inclusive", () => {

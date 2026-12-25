@@ -243,11 +243,22 @@ const LEGACY_EDITORIAL = [
   "ec2491be10e1ba80fee20bea",
 ];
 
-const summaries = z.record(z.string(), z.object({ title: z.string(), text: z.string() }));
+// Shrink only, from the adoption of `no-pillar-ranking` (policy 1.5): summaries
+// that may not be rewritten, such as those of frozen coins.
+const LEGACY_PILLAR_RANKING = [
+  "119e43ecf57da72a49215fbd", "4d2688545784a250d6dc7961", "554fcba8b44128c1b5af18d2", "631c0a248683f9e41ac7470c",
+  "6b34a2cc94f2776b236ea86e", "85733039e2b2bad1a972e525", "89ba6cf1f19411581eed5cfe", "a163e44c5c9f58e32ce4f6fe",
+  "bbbe1b04ad9e1932f5d8f38d", "bf3c3b9003d811e34831a3e3",
+];
+
+const summaries = z.record(z.string(), z.object({ title: z.string(), text: z.string(), updatedAt: z.string().optional(), factsAsOf: z.string().optional() }));
+const MONTH = "(?:January|February|March|April|May|June|July|August|September|October|November|December)";
+/** The group is set when the text names a month without a day. */
+const STATED_DATE = new RegExp(String.raw`\b(?:\d{1,2} ${MONTH}|${MONTH} \d{1,2},?|(${MONTH})) 20\d{2}\b`, "g");
 const annotations = z.array(z.object({ label: z.string(), note: z.string().optional(), quoted: z.boolean().optional() }));
 
 function proseGuard(issues: string[]) {
-  const remaining = new Set<string>(LEGACY_EDITORIAL);
+  const remaining = new Set<string>([...LEGACY_EDITORIAL, ...LEGACY_PILLAR_RANKING]);
   function reject(path: string, field: string, rule: string, value: string, message: string) {
     const fingerprint = createHash("sha256").update(JSON.stringify([path, field, rule, value])).digest("hex").slice(0, 24);
     if (!remaining.delete(fingerprint)) issues.push(`${path}:${field} [${rule}] ${message}`);
@@ -268,6 +279,12 @@ function proseGuard(issues: string[]) {
       const data = summaries.parse(JSON.parse(readFileSync(join(root, summaryPath), "utf8")));
       for (const [id, row] of Object.entries(data)) {
         for (const field of ["title", "text"] as const) scan(summaryPath, `${id}.${field}`, "coin-summary", row[field]);
+        // A date after the last edit is a deadline, not a fact. A month still running at that edit can be one too.
+        const edited = row.updatedAt ?? "";
+        const newest = [...row.text.matchAll(STATED_DATE)]
+          .map(([date, month]) => new Date(`${date} UTC`).toISOString().slice(0, month ? 7 : 10))
+          .filter((date) => date.length === 7 ? date < edited.slice(0, 7) : date <= edited).sort().at(-1);
+        if (row.factsAsOf && newest && newest > row.factsAsOf) issues.push(`${summaryPath}:${id}.factsAsOf [fact-date] The text states a fact of ${newest}`);
       }
     } catch (error) { issues.push(`${summaryPath}: ${String(error)}`); }
 
@@ -344,8 +361,9 @@ function proseGuard(issues: string[]) {
       const prior = execFileSync("git", ["show", "--end-of-options", `${base}:scripts/ci/check-editorial-content.ts`], { encoding: "utf8" });
       // The first adoption has no baseline. Once present, replacements as
       // well as net growth must fail even when old debt is removed together.
-      if (prior.includes("const LEGACY_EDITORIAL = [")) {
-        for (const fingerprint of LEGACY_EDITORIAL) {
+      for (const [name, fingerprints] of Object.entries({ LEGACY_EDITORIAL, LEGACY_PILLAR_RANKING })) {
+        if (!prior.includes(`const ${name} = [`)) continue;
+        for (const fingerprint of fingerprints) {
           if (!prior.includes(`"${fingerprint}"`)) issues.push(`[new-editorial-allowance] Remove ${fingerprint}`);
         }
       }

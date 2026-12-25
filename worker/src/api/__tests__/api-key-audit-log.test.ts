@@ -4,6 +4,27 @@ import { mockD1 } from "@shared/test-utils/mock-d1";
 import { registerUnauthorizedEndpointContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { handleApiKeyAuditLog } from "../api-key-audit-log";
 
+async function readAuditRow(id: number, action: string, detailJson: string, createdAt: number) {
+  const db = mockD1([
+    {
+      match: "FROM api_key_audit_log",
+      rows: [
+        {
+          id,
+          api_key_id: 7,
+          action,
+          actor: "admin",
+          detail_json: detailJson,
+          created_at: createdAt,
+        },
+      ],
+    },
+  ]);
+
+  const request = new Request("https://api.pharos.watch/api/api-keys/audit-log");
+  return handleApiKeyAuditLog({ db, trustedAdmin: true, request });
+}
+
 describe("api-key-audit-log handler", () => {
   registerUnauthorizedEndpointContract({
     name: "API key audit log",
@@ -15,24 +36,7 @@ describe("api-key-audit-log handler", () => {
   });
 
   it("returns recent audit entries", async () => {
-    const db = mockD1([
-      {
-        match: "FROM api_key_audit_log",
-        rows: [
-          {
-            id: 1,
-            api_key_id: 7,
-            action: "created",
-            actor: "admin",
-            detail_json: '{"name":"Smoke"}',
-            created_at: 1000,
-          },
-        ],
-      },
-    ]);
-
-    const request = new Request("https://api.pharos.watch/api/api-keys/audit-log");
-    const response = await handleApiKeyAuditLog({ db, trustedAdmin: true, request });
+    const response = await readAuditRow(1, "created", '{"name":"Smoke"}', 1000);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
 
     const body = await readJsonResponse(response, 200) as { entries: Array<{ action: string; detail: unknown }> };
@@ -73,24 +77,7 @@ describe("api-key-audit-log handler", () => {
 
   it("keeps the handler healthy when detail_json is malformed", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const db = mockD1([
-      {
-        match: "FROM api_key_audit_log",
-        rows: [
-          {
-            id: 2,
-            api_key_id: 7,
-            action: "updated",
-            actor: "admin",
-            detail_json: "{bad-json",
-            created_at: 1001,
-          },
-        ],
-      },
-    ]);
-
-    const request = new Request("https://api.pharos.watch/api/api-keys/audit-log");
-    const response = await handleApiKeyAuditLog({ db, trustedAdmin: true, request });
+    const response = await readAuditRow(2, "updated", "{bad-json", 1001);
 
     const body = await readJsonResponse(response, 200) as { entries: Array<{ detail: unknown }> };
     expect(body.entries[0]?.detail).toBeNull();

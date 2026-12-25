@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.4",
+    "title": "Shared wallets on Sui count as shared control",
+    "date": "2026-12-24",
+    "effectiveAt": 1798155000,
+    "summary": "A wallet on Sui that needs several signatures is now accepted as proof that no single key controls minting, as on other chains. There is still no separate Mint Authority score. Mint risk is graded once, in the Economic Control pillar of the Safety Score.",
+    "impact": [
+      "The rule applies to BUCK first. Its signing wallet has six keys and needs at least three signatures. No score moves.",
+      "This list now also records changes to the shared rules for control. What they do to a coin is in the Safety Score changelog, version 10.71 for this change."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "1.3",
     "title": "Retired: mint risk is graded once by Safety Score V9",
     "date": "2026-08-08",

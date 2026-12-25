@@ -169,6 +169,11 @@ describe("live reserve catalog integrity", () => {
       if (JSON.stringify(catalogChains) !== JSON.stringify(scopedChains)) {
         failures.push(`${id}: catalog [${catalogChains.join(", ")}] vs scope [${scopedChains.join(", ")}]`);
       }
+      for (const { chain, address } of [...scope.included, ...scope.excluded]) {
+        if (address && !source.contracts?.some((contract) => contract.chain === chain && contract.address === address)) {
+          failures.push(`${id}: scope names unknown ${chain} deployment ${address}`);
+        }
+      }
       for (const entry of scope.included) {
         if (!readerChainType[entry.reader]?.(entry.chain)) failures.push(`${id}: ${entry.reader} cannot read ${entry.chain}`);
       }

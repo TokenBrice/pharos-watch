@@ -254,6 +254,8 @@ export interface PoolEntry extends Omit<DexLiquidityPool, "source" | "extra" | "
     curveNavSpotQuoteRejectedReason?: string;
     /** Internal all-retained target descriptor; stripped before top-pool publication. */
     measuredExecutionTarget?: DexMeasuredExecutionTarget;
+    /** Internal: the hourly QuoterV2 identity probe did not read the pool this run but will be back in time; stripped before publication. */
+    measuredExecutionTargetDeferred?: true;
     /** Internal multi-direction packet for reviewed pools; stripped before publication. */
     measuredExecutionTargets?: DexMeasuredExecutionTarget[];
     /** Internal multi-direction measured packet consumed by P4 before publication. */

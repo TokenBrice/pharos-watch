@@ -80,6 +80,7 @@ export const LIVE_RESERVE_ADAPTER_FETCHERS: Record<LiveReserveAdapterKey, Adapte
   "m0-wrapper-underlying": lazyAdapter(() => import("./m0-wrapper-underlying").then((mod) => mod.fetchM0WrapperUnderlyingReserves)),
   "m0-solana-wrapper": lazyAdapter(() => import("./m0-solana-wrapper").then((mod) => mod.fetchM0SolanaWrapperReserves)),
   "makina-strategy": lazyAdapter(() => import("./makina-strategy").then((mod) => mod.fetchMakinaStrategyReserves)),
+  "maple-syrup-pool": lazyAdapter(() => import("./maple-syrup-pool").then((mod) => mod.fetchMapleSyrupPoolReserves)),
   "matrixdock-frs": lazyAdapter(() => import("./matrixdock-frs").then((mod) => mod.fetchMatrixdockFrsReserves)),
   "megausd-custody": lazyAdapter(() => import("./custody-inventory").then((mod) => mod.fetchCustodyInventoryReserves)),
   "megausd-custody-onchain": lazyAdapter(() =>
@@ -89,6 +90,7 @@ export const LIVE_RESERVE_ADAPTER_FETCHERS: Record<LiveReserveAdapterKey, Adapte
   "moc-v3-buckets": lazyAdapter(() => import("./usdrif-rif").then((mod) => mod.fetchUsdrifRifReserves)),
   "money-llamma": lazyAdapter(() => import("./money-llamma").then((mod) => mod.fetchMoneyReserves)),
   "monolith-lender": lazyAdapter(() => import("./monolith-lender").then((mod) => mod.fetchMonolithLenderReserves)),
+  "monetrix-hypercore": lazyAdapter(() => import("./monetrix-hypercore").then((mod) => mod.fetchMonetrixHypercoreReserves)),
   "origin-vault-balances": lazyAdapter(() => import("./origin-vault-balances").then((mod) => mod.fetchOriginVaultBalancesReserves)),
   "parallelizer-balances": lazyAdapter(() => import("./parallelizer-balances").then((mod) => mod.fetchParallelizerBalancesReserves)),
   "alchemix-myt": lazyAdapter(() => import("./alchemix-myt").then((mod) => mod.fetchAlchemixMytReserves)),
@@ -123,6 +125,7 @@ export const LIVE_RESERVE_ADAPTER_FETCHERS: Record<LiveReserveAdapterKey, Adapte
   "usd1-bundle-oracle": lazyAdapter(() => import("./usd1-bundle-oracle").then((mod) => mod.fetchUsd1BundleOracleReserves)),
   "usdd-data-platform": lazyAdapter(() => import("./usdd-data-platform").then((mod) => mod.fetchUsddDataPlatformReserves)),
   "usdtb-transparency": lazyAdapter(() => import("./custody-inventory").then((mod) => mod.fetchCustodyInventoryReserves)),
+  "usdxl-facilitators": lazyAdapter(() => import("./usdxl-facilitators").then((mod) => mod.fetchUsdxlFacilitatorsReserves)),
   "xdai-bridge": lazyAdapter(() => import("./xdai-bridge").then((mod) => mod.fetchXdaiBridgeReserves)),
   "xpr-account-balances": lazyAdapter(() => import("./xpr-account-balances").then((mod) => mod.fetchXprAccountBalancesReserves)),
   yamato: lazyAdapter(() => import("./yamato").then((mod) => mod.fetchYamatoReserves)),

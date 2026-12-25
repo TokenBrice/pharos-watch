@@ -9,27 +9,14 @@ import type { ContractEventConfig } from "../../../lib/blacklist-contracts";
 import type { ChainRpcConfig, RpcEndpoint } from "../../../lib/chain-registry";
 import { createBudget } from "../../../lib/evm-logs";
 
+import { word } from "../../../test-helpers/__shared/evm-multicall.test-support";
 import { ethereumConfig } from "./balance.test-support";
 
 /** Registry-only chain config: this lane resolves chain RPCs from registry endpoints. */
 function chainRpcFixture(urls: string[]): Map<string, ChainRpcConfig> {
-  const endpoints: RpcEndpoint[] = urls.map((url) => ({
-    url,
-    operator: "public",
-    keyed: false,
-    position: "registry",
-    stateHistory: "archive",
-    logsHistory: "full",
-  }));
-  return new Map([
-    ["ethereum", {
-      chainId: "ethereum",
-      chainName: "Ethereum",
-      type: "evm",
-      endpoints,
-      explorerUrl: "https://etherscan.io",
-    }],
-  ]);
+  const endpoints: RpcEndpoint[] = urls.map((url) =>
+    ({ url, operator: "public", keyed: false, position: "registry", stateHistory: "archive", logsHistory: "full" }));
+  return new Map([["ethereum", { chainId: "ethereum", chainName: "Ethereum", type: "evm", endpoints, explorerUrl: "https://etherscan.io" }]]);
 }
 
 const tronConfig: ContractEventConfig = {
@@ -136,7 +123,7 @@ describe.each([100, "latest"] as const)("fetchEvmTokenBalance at %s", (blockNumb
       position: "registry", stateHistory: "archive", logsHistory: "full",
     }, ...config.endpoints];
     const fetchMock = mockFetch([
-      { match: "chain-rpc.test", body: { id: 1, result: "0x0f4240" } },
+      { match: "chain-rpc.test", body: { id: 1, result: `0x${word(1_000_000)}` } },
     ], { requireMatch: true });
     const amount = await fetchEvmTokenBalance(
       ethereumConfig, "0x0000000000000000000000000000000000000abc", blockNumberOrTag,
@@ -173,9 +160,9 @@ describe.each([100, "latest"] as const)("fetchEvmTokenBalance at %s", (blockNumb
 
   it.each([0, 1, 2])("selects the first successful provider after %i failures", async (failures) => {
     const fetchMock = mockFetch([
-      { match: "drpc.org", body: { id: 1, result: failures > 0 ? null : "0x0f4240" } },
-      { match: "chain-rpc.test", body: { id: 1, result: failures > 1 ? null : "0x1e8480" } },
-      { match: "etherscan.io", body: { result: "0x2dc6c0" } },
+      { match: "drpc.org", body: { id: 1, result: failures > 0 ? null : `0x${word(1_000_000)}` } },
+      { match: "chain-rpc.test", body: { id: 1, result: failures > 1 ? null : `0x${word(2_000_000)}` } },
+      { match: "etherscan.io", body: { result: `0x${word(3_000_000)}` } },
     ], { requireMatch: true });
     const amount = await fetchEvmTokenBalance(
       ethereumConfig, "0x0000000000000000000000000000000000000abc", blockNumberOrTag,
@@ -210,11 +197,8 @@ describe("fetchEvmTokenBalanceRaw", () => {
 
   it.each(["drpc", "chain_rpc", "etherscan"] as const)("preserves raw precision through %s", async (provider) => {
     const raw = 9_007_199_254_740_993n;
-    const fetchMock = mockFetch([
-      { match: "drpc.org", body: { id: 1, result: "0x" + raw.toString(16) } },
-      { match: "chain-rpc.test", body: { id: 1, result: "0x" + raw.toString(16) } },
-      { match: "etherscan.io", body: { result: "0x" + raw.toString(16) } },
-    ], { requireMatch: true });
+    const fetchMock = mockFetch(["drpc.org", "chain-rpc.test", "etherscan.io"].map((match) =>
+      ({ match, body: { id: 1, result: `0x${word(raw)}` } })), { requireMatch: true });
     const budget = createBudget(10);
     const onProviderAttempt = vi.fn();
     expect(await fetchEvmTokenBalanceRaw(
@@ -228,7 +212,7 @@ describe("fetchEvmTokenBalanceRaw", () => {
     expect(onProviderAttempt).toHaveBeenCalledExactlyOnceWith(provider);
   });
 
-  it.each([["0x00", 0n], [null, null]] as const)("reads pinned state without an unpinned fallback for %s", async (result, expected) => {
+  it.each([[`0x${word(0)}`, 0n], [null, null]] as const)("reads pinned state without an unpinned fallback for %s", async (result, expected) => {
     const now = Math.floor(Date.now() / 1000);
     const header = { number: 100, timestamp: now - 1, hash: `0x${"a".repeat(64)}` as const };
     const fetchMock = mockFetch([{ match: "chain-rpc.test", body: { jsonrpc: "2.0", id: 1, result } }], { requireMatch: true });
@@ -245,10 +229,10 @@ describe("fetchEvmTokenBalanceRaw", () => {
     expect(budget.count).toBe(1);
   });
 
-  it.each(["0x", "-1", "0xzz", "0x" + "ff".repeat(33)])("rejects invalid uint256 %s and tries the next provider", async (result) => {
+  it.each(["0x", "0x1234", "-1", "0xzz", "0x" + "ff".repeat(33)])("rejects invalid uint256 %s and tries the next provider", async (result) => {
     const fetchMock = mockFetch([
       { match: "drpc.org", body: { id: 1, result } },
-      { match: "chain-rpc.test", body: { id: 1, result: "0x00" } },
+      { match: "chain-rpc.test", body: { id: 1, result: `0x${word(0)}` } },
     ], { requireMatch: true });
     const budget = createBudget(10);
     expect(await fetchEvmTokenBalanceRaw(

@@ -3,6 +3,7 @@ import type { LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-ada
 import {
   DECIMALS_SELECTOR,
   TOTAL_SUPPLY_SELECTOR,
+  encodeBalanceOfCallData,
 } from "../../lib/evm-selectors";
 import type { AdapterFn, AdapterResult } from "./types";
 import { chainlinkFeedCalls, parseChainlinkFeed } from "./chainlink-feed";
@@ -17,7 +18,7 @@ import {
 import { buildDocumentedRedemptionTelemetry } from "./redemption";
 import { decodeUint256Word } from "../../lib/evm-abi-codec";
 import { multicallResultOrNull } from "./erc4626";
-import { validateDecimals } from "./slice-math";
+import { compositionPctFromRaw, validateDecimals } from "./slice-math";
 import { chainlinkNavMaxOracleAgeSec } from "../../lib/chainlink-nav-freshness";
 
 export type ChainlinkNavParams = LiveReserveAdapterParamsByKey["chainlink-nav"];
@@ -33,6 +34,8 @@ export interface ChainlinkNavData {
   /** Deployment whose contract supply is read; the datum is chain-scoped. */
   chain?: string;
   tokenAddress?: string;
+  /** Raw token total per `params.declaredHoldings` row, in the same order. */
+  declaredHoldingsRaw?: readonly bigint[];
 }
 
 function decodeDecimalsResult(raw: bigint | null, source: string): number {
@@ -46,6 +49,38 @@ function decodeDecimalsResult(raw: bigint | null, source: string): number {
   }
 }
 
+/** NAV portfolio with each declared stablecoin holding split out at par. */
+function navSlices(data: ChainlinkNavData, params: ChainlinkNavParams): AdapterResult["slices"] {
+  const navSlice = {
+    ...(params.sourceKey ? { sourceKey: params.sourceKey } : {}),
+    name: params.assetLabel,
+    pct: 100,
+    risk: params.assetRisk,
+  };
+  if (!params.declaredHoldings) return [navSlice];
+  const scale = 10n ** 18n;
+  const total = data.navPerToken * data.totalSupply * scale / 10n ** BigInt(data.navDecimals + data.tokenDecimals);
+  const holdings = params.declaredHoldings.map((holding, index) => {
+    const raw = data.declaredHoldingsRaw?.[index];
+    if (raw == null) throw new Error(`chainlink-nav: ${holding.sourceKey} balance is unavailable`);
+    return { holding, value: raw * scale / 10n ** BigInt(holding.decimals) };
+  });
+  const remainder = holdings.reduce((left, { value }) => left - value, total);
+  if (remainder <= 0n) throw new Error("chainlink-nav: declared holdings are not below the NAV portfolio value");
+  return [
+    { ...navSlice, pct: compositionPctFromRaw(remainder, total, "chainlink-nav remainder") },
+    // An observed zero balance has no slice; the wallets are still listed in metadata.
+    ...holdings.filter(({ value }) => value > 0n).map(({ holding, value }) => ({
+      sourceKey: holding.sourceKey,
+      name: holding.label,
+      pct: compositionPctFromRaw(value, total, holding.sourceKey),
+      risk: holding.risk,
+      coinId: holding.coinId,
+      depType: holding.depType,
+    })),
+  ];
+}
+
 /** Pure transformation from decoded NAV oracle data + params -> AdapterResult. Exported for testing. */
 export function adaptChainlinkNavResponse(data: ChainlinkNavData, params: ChainlinkNavParams): AdapterResult {
   if (data.navPerToken <= 0n) {
@@ -55,14 +90,7 @@ export function adaptChainlinkNavResponse(data: ChainlinkNavData, params: Chainl
   const oracleTimestampSource = data.oracleTimestampSource ?? (data.roundId === 0n ? "unavailable" : "oracle-round");
 
   return {
-    slices: [
-      {
-        ...(params.sourceKey ? { sourceKey: params.sourceKey } : {}),
-        name: params.assetLabel,
-        pct: 100,
-        risk: params.assetRisk,
-      },
-    ],
+    slices: navSlices(data, params),
     ...(params.navScope === "portfolio"
       ? {
         warnings: [reserveDegradedWarning(
@@ -78,6 +106,11 @@ export function adaptChainlinkNavResponse(data: ChainlinkNavData, params: Chainl
       // The contract read is one deployment, never the token's cross-chain total.
       ...(data.chain ? { totalSupplyChain: data.chain } : {}),
       ...(data.tokenAddress ? { totalSupplyTokenAddress: data.tokenAddress } : {}),
+      ...(params.declaredHoldings ? {
+        declaredHoldings: params.declaredHoldings.map(({ sourceKey, tokenAddress, decimals, wallets }, index) => ({
+          sourceKey, tokenAddress, wallets, amount: decimalStringFromBigInt(data.declaredHoldingsRaw![index]!, decimals),
+        })),
+      } : {}),
       navDecimals: data.navDecimals,
       tokenDecimals: data.tokenDecimals,
       oracleRoundId: data.roundId.toString(),
@@ -110,6 +143,9 @@ export const fetchChainlinkNavCore: AdapterFn = async (coin, config, signal, ctx
       { label: "token-decimals", contract: params.tokenAddress, data: DECIMALS_SELECTOR },
       { label: "token-total-supply", contract: params.tokenAddress, data: TOTAL_SUPPLY_SELECTOR },
       ...chainlinkFeedCalls(params.oracleAddress),
+      ...(params.declaredHoldings ?? []).flatMap(({ tokenAddress, wallets }, row) => wallets.map((wallet, index) => ({
+        label: `holding-${row}-${index}`, contract: tokenAddress, data: encodeBalanceOfCallData(wallet),
+      }))),
     ],
     chain: input.chain,
     signal,
@@ -127,6 +163,12 @@ export const fetchChainlinkNavCore: AdapterFn = async (coin, config, signal, ctx
     throw new Error("chainlink-nav: token totalSupply() call failed");
   }
 
+  const declaredHoldingsRaw = params.declaredHoldings?.map(({ sourceKey, wallets }, row) => wallets.reduce((sum, _, index) => {
+    const balance = decodeUint256Word(multicallResultOrNull(feedReads, `holding-${row}-${index}`));
+    if (balance == null) throw new Error(`chainlink-nav: ${sourceKey} balance call failed`);
+    return sum + balance;
+  }, 0n));
+
   const adapted = adaptChainlinkNavResponse(
     {
       navPerToken,
@@ -138,6 +180,7 @@ export const fetchChainlinkNavCore: AdapterFn = async (coin, config, signal, ctx
       oracleTimestampSource: "oracle-round",
       chain: input.chain,
       tokenAddress: params.tokenAddress,
+      ...(declaredHoldingsRaw ? { declaredHoldingsRaw } : {}),
     },
     params,
   );

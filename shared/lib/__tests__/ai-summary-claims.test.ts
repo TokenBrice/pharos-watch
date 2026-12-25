@@ -176,8 +176,8 @@ describe("AI summary editorial corrections", () => {
     expect(redcoin).toContain("not independent verification of public-chain supply");
   });
 
-  it("dates BRLA's cash and cash equivalents mix to October", () => {
-    expect(summaries["brla-brla-digital"].text).toMatch(/October 2026 report .*cash and cash equivalents/);
+  it("dates BRLA's cash and cash equivalents mix to November", () => {
+    expect(summaries["brla-brla-digital"].text).toMatch(/November 2026 report .*cash and cash equivalents/);
     expect(summaries["brla-brla-digital"]).not.toHaveProperty("factsAsOf");
   });
 

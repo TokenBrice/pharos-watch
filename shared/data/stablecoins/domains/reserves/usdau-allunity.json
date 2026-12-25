@@ -2,11 +2,11 @@
   "id": "usdau-allunity",
   "reserves": [
     {
-      "name": "USD cash and eligible USD HQLA reserve basket",
+      "name": "USD bank reserves at EU credit institutions",
       "pct": 100,
       "risk": "low",
-      "assetClass": "other",
-      "issuerOrObligor": "EU-regulated credit institutions and eligible USD HQLA issuers; allocation undisclosed",
+      "assetClass": "bank-deposit",
+      "issuerOrObligor": "Undisclosed EU-regulated credit institutions",
       "riskFactors": [
         "counterparty",
         "custody",
@@ -19,10 +19,18 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-15",
-    "reviewer": "Pharos discovery prelaunch research",
-    "confidence": "probable",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos report renewal 2026-12-24 (October report read in full; DEC-20261224-1 item 15)",
+    "confidence": "verified",
     "sources": [
+      {
+        "label": "Deloitte independent auditor report on AllUnity's reserve report as of 31 October 2026 (signed 18 December 2026; download behind terms)",
+        "url": "https://dataexchangesuite.deloitte.de/isae/file/0M13e5asUoBDnr8put1i/2026-10_IndependentAuditorReport_AllUnityReserveReport.pdf"
+      },
+      {
+        "label": "AllUnity Trust Center, reserve statement and Deloitte report list (observed 2026-12-24)",
+        "url": "https://allunity.com/trust-center/"
+      },
       {
         "label": "AllUnity USDAU whitepaper v1.0",
         "url": "https://framerusercontent.com/assets/sPpJ0HkkQ4ACpeSeqJbuGC433QQ.html"
@@ -36,20 +44,21 @@
         "url": "https://allunity.com/news/allunity-launches-usdau-a-fully-reserved-micar-compliant-us-dollar-stablecoin-and-introduces-instant-fx-capabilities"
       }
     ],
-    "rationale": "The whitepaper describes the entire permitted reserve envelope as USD cash or eligible USD HQLAs in separate accounts at EU credit institutions. This unsplit basket records the issuer model, not measured current holdings or an independent reserve reconciliation.",
-    "compositionBasis": "Issuer whitepaper reserve envelope; current allocation and USDAU report scope unverified",
-    "scope": "classification-only",
-    "knownUnknownExposure": "Current cash/HQLA split, bank and instrument allocations, maturities, reserve total and independent report coverage are not verified.",
-    "knownUnknownExposurePct": 100,
+    "rationale": "AllUnity's reserve report gives 0.50 USDAU in circulation and USD 0.50 of reserve assets at 31 October 2026, and zero at 30 September 2026. It states that the reserve is held as deposits, measured at nominal amount, in segregated and unencumbered accounts at regulated financial institutions, and that no reserve amount was invested in highly liquid financial instruments. Deloitte's report signed 18 December 2026 gives an unmodified opinion with reasonable assurance under German (IDW) auditing standards. The white paper also permits eligible USD high-quality liquid assets; none were held at that date.",
+    "compositionBasis": "AllUnity reserve report as of 31 October 2026 with Deloitte's reasonable-assurance opinion",
+    "scope": "full-composition",
+    "knownUnknownExposure": "No reserve asset class is unclassified. The balance is USD 0.50, so it says little about how a larger reserve would be held. Banks, bank shares and maturities are not published.",
+    "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
-        "reserveName": "USD cash and eligible USD HQLA reserve basket",
+        "reserveName": "USD bank reserves at EU credit institutions",
         "pct": 100,
-        "disposition": "basket-needs-split",
-        "rationale": "No sourced allocation separates cash from eligible HQLAs or identifies instrument weights."
+        "disposition": "untracked-exogenous-asset",
+        "rationale": "USD bank deposits are external reserve assets, not a tracked stablecoin dependency."
       }
-    ]
+    ],
+    "compositionAsOf": "2026-10-31"
   },
   "custodyProfile": {
     "providers": [
@@ -74,7 +83,7 @@
         "url": "https://allunity.com/news/allunity-launches-usdau-a-fully-reserved-micar-compliant-us-dollar-stablecoin-and-introduces-instant-fx-capabilities"
       }
     ],
-    "uncertainty": "Banking Circle is named for reserve and transaction banking, without a disclosed reserve share. The whitepaper describes segregation and statutory insolvency safeguards; current institutions, asset allocations and all custody layers remain unverified.",
+    "uncertainty": "Banking Circle is named for reserve and transaction banking, without a disclosed reserve share. The whitepaper describes segregation and statutory insolvency safeguards; current institutions and all custody layers remain unverified.",
     "knownUnknownExposurePct": 100
   }
 }

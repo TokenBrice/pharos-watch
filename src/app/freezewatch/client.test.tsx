@@ -149,6 +149,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const mockSummary = () => mocks.useBlacklistSummary.mockReturnValue(stubQuery({ data: makeSummary() }));
+
 describe("FreezeWatchClient", () => {
   it("keeps the route coin through an address lookup", () => {
     currentSearch = "?stablecoin=USDT&chain=tron";
@@ -166,7 +168,7 @@ describe("FreezeWatchClient", () => {
 
   it.each(["", "?stablecoin=USDT&chain=tron"])("applies the real USDC/Ethereum lattice cell from %s", (search) => {
     currentSearch = search;
-    mocks.useBlacklistSummary.mockReturnValue(stubQuery({ data: makeSummary() }));
+    mockSummary();
     const { rerender } = render(<FreezeWatchClient />);
     fireEvent.click(screen.getByRole("button", { name: "USDC Ethereum coverage supported" }));
     expect(mocks.replaceParams).toHaveBeenCalledOnce();
@@ -181,7 +183,7 @@ describe("FreezeWatchClient", () => {
   it("names stale-success Supply independently of fresh blacklist clocks and ignores stale optional reportCards", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-20T12:00:00Z"));
-    mocks.useBlacklistSummary.mockReturnValue(stubQuery({ data: makeSummary() }));
+    mockSummary();
     mocks.useBlacklistEventsPage.mockReturnValue(stubQuery({ data: { events: [], total: 0 } }));
     mocks.useReportCardsV9.mockReturnValue(stubQuery({
       data: { cards: [] },
@@ -209,7 +211,7 @@ describe("FreezeWatchClient", () => {
   });
 
   it("names failed Supply without raising a page-top alarm for optional Report Cards", () => {
-    mocks.useBlacklistSummary.mockReturnValue(stubQuery({ data: makeSummary() }));
+    mockSummary();
     mocks.useBlacklistEventsPage.mockReturnValue(stubQuery({ data: { events: [], total: 0 } }));
     mocks.useStablecoins.mockReturnValue(stubQuery({ error: new Error("supply offline") }));
     mocks.useReportCardsV9.mockReturnValue(stubQuery({ error: new Error("scores offline") }));
@@ -285,7 +287,7 @@ describe("FreezeWatchClient", () => {
     const observedOnly = CLIENT_ACTIVE_STABLECOINS
       .filter((meta) => CLIENT_TRACKED_META_BY_ID.get(meta.id)?.blacklistStatus === false)
       .map((meta) => makeStablecoin({ id: meta.id, circulating: { peggedUSD: 1_000_000 } }));
-    mocks.useBlacklistSummary.mockReturnValue(stubQuery({ data: makeSummary() }));
+    mockSummary();
     mocks.useStablecoins.mockReturnValue(stubQuery({ data: { peggedAssets: observedOnly } }));
 
     render(<FreezeWatchClient />);
@@ -369,7 +371,7 @@ describe("FreezeWatchClient", () => {
 
   it("auto-clears active ledger filters when checking an address and reveals the unfiltered verdict", () => {
     currentSearch = "?stablecoin=USDC&chain=ethereum";
-    mocks.useBlacklistSummary.mockReturnValue(stubQuery({ data: makeSummary() }));
+    mockSummary();
     mocks.useBlacklistEventsPage.mockImplementation((params: { stablecoin?: string; query?: string }) =>
       stubQuery({
         data: params.stablecoin === "all" && params.query === ADDR ? found : empty,
@@ -393,7 +395,7 @@ describe("FreezeWatchClient", () => {
     HTMLElement.prototype.scrollIntoView = scrollSpy;
     const oneYes = CLIENT_ACTIVE_STABLECOINS.find((m) => CLIENT_TRACKED_META_BY_ID.get(m.id)?.blacklistStatus === true);
     const oneNo = CLIENT_ACTIVE_STABLECOINS.find((m) => CLIENT_TRACKED_META_BY_ID.get(m.id)?.blacklistStatus === false);
-    mocks.useBlacklistSummary.mockReturnValue(stubQuery({ data: makeSummary() }));
+    mockSummary();
     mocks.useStablecoins.mockReturnValue(
       stubQuery({
         data: {

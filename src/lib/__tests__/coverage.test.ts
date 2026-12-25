@@ -404,7 +404,7 @@ describe("coverage reserve resolution from the client registry", () => {
     }
   });
 
-  it.each(["tgbp-tokenised", "usdxl-last"])(
+  it.each(["tgbp-tokenised"])(
     "resolves %s through the fallback rather than its suspended reader",
     (id) => {
       const coin = CLIENT_ACTIVE_STABLECOINS.find((entry) => entry.id === id);

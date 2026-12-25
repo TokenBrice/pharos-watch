@@ -1,5 +1,56 @@
 [
   {
+    "version": "7.71",
+    "title": "Coins that the issuer of msUSD holds itself no longer count as supply",
+    "date": "2026-12-25",
+    "effectiveAt": 1798183800,
+    "summary": "The supply of msUSD leaves out tokens that its issuer holds itself. M and GLDT are read on more chains. WEUSD shows no price until it has a market quote. For msUSD and M, comparisons across this date are withheld, so the step does not look like growth or a loss.",
+    "impact": [
+      "msUSD (Metronome) goes from 45.0 million to 21.2 million tokens, or from about $37.4M to $17.6M. The other 23.8 million sit in contracts and wallets that Metronome controls. Most of them were minted into a vault that Metronome owns almost entirely.",
+      "M now has its own rows on Linea, Soneium, RISE, Fluent, BNB Chain and Base, and its Solana row no longer includes an old token. The total does not change.",
+      "GLDT goes from 494,000 to 494,300 tokens. Gold DAO also issues it directly on Ethereum and Base, 300 tokens so far. The total now equals the issuer's figure and the 4,943 grams of locked gold.",
+      "WEUSD has no price until a market quote exists. The $0.99 shown before came from the price of USDC and from what the issuer says it pays. It was not a price at which WEUSD traded.",
+      "The pages of alUSD and USDA now name tokens that are not counted: 170,527 alUSD on Fantom, because the bridge behind them is dead, and 275.1 million USDA on APChain, because the issuer's share is unknown."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
+    "version": "7.70",
+    "title": "Supply is counted on every chain and without coins the issuer still holds",
+    "date": "2026-12-24",
+    "effectiveAt": 1798155000,
+    "summary": "The way supply is counted changes for 36 coins. For savUSD only the split between chains changes, not the total. Supply is read from the coin's own contracts on more chains, or it leaves out coins that the issuer or the protocol still holds. Each change is dated. Comparisons across that date are withheld, so it does not look like growth or a loss.",
+    "impact": [
+      "Coins that never reached holders no longer count: USDon goes from $84.3M to $20.1M, apxUSD from $252.8M to $201.1M, GGBR from $75.1M to $66.0M, lisUSD from $54.2M to $45.0M, MUSD (Mezo) from $18.7M to $4.70M, USDQ (Quantoz) from $2.00M to $0.45M, MYRC from about $1.52M to $0.54M and MONEY from $13.9M to about $53,000. A deposit that a protocol makes in its own pool, as Mezo did with MUSD, can now be left out too; if it cannot be read, no supply is shown.",
+      "Supply read from the coins' own contracts: thBILL goes from $117.4M to $45.0M, BRZ from $48.3M to $13.4M, XAUm from $63.5M to $64.8M, KGST from $8.62M to $9.31M, USDrf from $5.08M to $6.61M, XMD from about $0.81M to $2.07M and IDRX from $1.00M to $1.11M. frxUSD gains 3.8% on Somnia, wARS 6.6% on HyperEVM and Arc, USDm (Mento) 0.9% on Polygon and UUSD (Anything Labs) 0.85% on Robinhood Chain. cUSD (Cap) no longer counts its copies on MegaETH and Tempo twice. siUSD now shows its copies on Base and Monad as chains of their own; its total does not change.",
+      "Solayer sUSD is counted at the dollar amount its wind-down pays, about $624,000 instead of $714,000.",
+      "Supply changes over 1, 7 and 30 days are withheld when the way of counting changed at any moment in between, not only at the two ends.",
+      "A sudden drop on one chain is accepted when that chain itself confirms the new figure in the same run.",
+      "A supply counted from a coin's own contracts takes only a price that passes our checks. Without one, the last accepted supply stays for up to seven days, and after that none is shown.",
+      "iUSD (Initia) no longer copies the USDC price. It shows no price until it has a market quote of its own.",
+      "USDR (RISE) takes the price of M, the dollar token that backs it. The earlier quote of about $1.012 also counted yield owed to the issuer. The depeg event it opened in November came from that quote and not from the market. It stays in the history.",
+      "The chart of all stablecoins no longer adds swanUSD twice. About $8M was counted double since December 3.",
+      "sAID has a price and supply again. It uses DefiLlama's quote for its contract, because CoinGecko removed the coin.",
+      "The JLTXX price stays usable for six days instead of five, which covers long holiday weekends. A coin with several vaults is priced only from the vault its price source quotes."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
+    "version": "7.69",
+    "title": "Solayer sUSD is priced at the fixed amount holders are paid",
+    "date": "2026-12-24",
+    "effectiveAt": 1798128000,
+    "summary": "Solayer has been winding sUSD down since October 23, 2026 and pays holders a fixed 1.147624 USDC per on-chain token unit. The price now shows that payout, about $1.15. It showed about $1.18 before, which is 2.9% more than anyone is paid.",
+    "impact": [
+      "The payout is read from Solayer's own wind-down account on Solana. If the account or its block time fails a check, this source gives no price.",
+      "The payout is an amount per token unit, not a market quote against $1, so the peg comparison stays unavailable. Published supply and the Safety Score do not change."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.68",
     "title": "Restore four native headlines and withhold mismatched supply changes",
     "date": "2026-12-23",

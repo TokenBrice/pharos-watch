@@ -28,6 +28,10 @@ function usdAssetRow(tokenSymbol: string, totalValueUsd: number) {
 import fraxBalanceSheetFixture from "./fixtures/frax-balance-sheet.json";
 const FRAX_BALANCE_SHEET_FIXTURE = fraxBalanceSheetFixture as unknown as FraxBalanceSheetResponse;
 
+const coverageWarning = (text: string) => expect.objectContaining({
+  code: "asset-coverage-incomplete", effect: "fatal", message: expect.stringContaining(text),
+});
+
 describe("adaptFraxBalanceSheet", () => {
   it.each([
     ["ethereum", "missing"], ["polygon_zkevm", "missing"],
@@ -84,9 +88,7 @@ describe("adaptFraxBalanceSheet", () => {
       ],
     }, "frax-frax", TRACKED_META_BY_ID.get("frax-frax")!.contracts);
     if (fault !== "intact" && fault !== "true-zero") {
-      expect(result.warnings ?? []).toContainEqual(expect.objectContaining({
-        code: "asset-coverage-incomplete", effect: "fatal", message: expect.stringContaining("arbitrum"),
-      }));
+      expect(result.warnings ?? []).toContainEqual(coverageWarning("arbitrum"));
     } else expect(result.warnings?.some(warning => warning.effect === "fatal")).toBeFalsy();
   });
 
@@ -157,10 +159,7 @@ describe("adaptFraxBalanceSheet", () => {
       // The unverified remainder cannot publish as FRAX; it stays withheld.
       ["frax-balance-sheet:source-total-gap", 10, undefined],
     ]);
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "asset-coverage-incomplete", effect: "fatal",
-      message: expect.stringContaining("matches no verified FRAX deployment"),
-    }));
+    expect(result.warnings).toContainEqual(coverageWarning("matches no verified FRAX deployment"));
   });
 
   it("pins frxUSD, sfrxUSD, and FPI rows on Legacy FRAX to tracked sibling deployments", () => {
@@ -219,10 +218,7 @@ describe("adaptFraxBalanceSheet", () => {
         { chain: "fraxtal", tokenAddress: "0xfc00000000000000000000000000000000000001", tokenSymbol: "FRAX", totalValueUsd: 10, category: "asset:owned:frax" },
       ],
     }, "frax-frax", fraxContracts, { frxUSD: [] });
-    expect(injectedEmpty.warnings).toContainEqual(expect.objectContaining({
-      code: "asset-coverage-incomplete", effect: "fatal",
-      message: expect.stringContaining("matches no verified frxUSD deployment"),
-    }));
+    expect(injectedEmpty.warnings).toContainEqual(coverageWarning("matches no verified frxUSD deployment"));
     expect(injectedEmpty.slices.some((slice) => slice.sourceKey === "frax-balance-sheet:frxusd")).toBe(false);
   });
 
@@ -239,10 +235,7 @@ describe("adaptFraxBalanceSheet", () => {
     } else {
       // A near-miss mint is not a verified FRAX identity: withheld, not published.
       expect(result.slices.some(row => row.sourceKey === "frax-balance-sheet:frax")).toBe(false);
-      expect(result.warnings).toContainEqual(expect.objectContaining({
-        code: "asset-coverage-incomplete", effect: "fatal",
-        message: expect.stringContaining("matches no verified FRAX deployment"),
-      }));
+      expect(result.warnings).toContainEqual(coverageWarning("matches no verified FRAX deployment"));
     }
   });
 

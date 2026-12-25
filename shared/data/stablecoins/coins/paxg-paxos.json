@@ -28,23 +28,24 @@
     "cadence": "monthly",
     "attestorJurisdiction": "United States",
     "latestReport": {
-      "periodEnd": "2026-10-30",
-      "publishedAt": "2026-11-25",
+      "periodEnd": "2026-11-30",
+      "publishedAt": "2026-12-21",
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "Safety Score partial-evidence curation 2026-12-01; October 30 KPMG report PDF read; report and composition refreshed together",
+      "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
       "confidence": "verified",
       "sources": [
         {
-          "label": "KPMG PAXG Redemption Assets Report - October 30, 2026",
-          "url": "https://framerusercontent.com/assets/MYK9AZ20FCoqgvSxOMgztIRvaM.pdf"
+          "label": "KPMG PAXG Redemption Assets Report - November 30, 2026",
+          "url": "https://framerusercontent.com/assets/l9DYLigrfO3kNBvpX7ECGtlYBXE.pdf"
         },
         {
           "label": "Paxos PAXG transparency reports",
           "url": "https://www.paxos.com/transparency/paxg"
         }
-      ]
+      ],
+      "publishedAtBasis": "signed-date-standin"
     }
   },
   "links": [
@@ -66,7 +67,7 @@
     },
     {
       "label": "PAX Gold destruction fees effective September 1, 2026",
-      "url": "https://support.paxos.com/articles/2899561282-pax-gold-fees"
+      "url": "https://support.paxos.com/articles/5590384005-pax-gold-paxg-overview"
     },
     {
       "label": "PAX Gold redemption and fee terms",

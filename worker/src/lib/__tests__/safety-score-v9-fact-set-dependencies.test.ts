@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { prepareDependency } from "../safety-score-v9/extension-dependencies";
-import fraxMetaSource from "@shared/data/stablecoins/coins/frax-frax.json";
-import fraxReserveSource from "@shared/data/stablecoins/domains/reserves/frax-frax.json";
+import usd3MetaSource from "@shared/data/stablecoins/coins/usd3-reserve-protocol.json";
+import usd3ReserveSource from "@shared/data/stablecoins/domains/reserves/usd3-reserve-protocol.json";
 import { evaluateV9FactSet } from "@shared/lib/safety-score-v9/evaluate-set";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { createNativeSafetyScoreV9CohortInput, FULL_REGISTRY_CLOCK_SEC } from "./fixtures/safety-score-v9-full-registry-input";
@@ -318,14 +318,14 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
     expect(compiled.dependencies.status.observationState).toBe("known");
   });
 
-  it("preserves the reviewed Frax USDB non-link", () => {
-    const frax = { ...fraxMetaSource, reserves: fraxReserveSource.reserves, reserveReview: fraxReserveSource.reserveReview } as unknown as V9ExtensionRegistryMeta;
-    const usdb = frax.reserves!.find((r) => r.name.startsWith("USDB"))!;
-    expect(frax.reserveReview?.nonLinkDispositions).toContainEqual(expect.objectContaining({
-      reserveIndex: frax.reserves!.indexOf(usdb), disposition: "untracked-exogenous-asset", candidateCoinIds: ["usdb-bridge"],
+  it("preserves the reviewed USD3 vault-share non-link", () => {
+    const usd3 = { ...usd3MetaSource, reserves: usd3ReserveSource.reserves, reserveReview: usd3ReserveSource.reserveReview } as unknown as V9ExtensionRegistryMeta;
+    const vault = usd3.reserves!.find((r) => r.name.startsWith("Steakhouse USDC"))!;
+    expect(usd3.reserveReview?.nonLinkDispositions).toContainEqual(expect.objectContaining({
+      reserveIndex: usd3.reserves!.indexOf(vault), disposition: "untracked-exogenous-asset", candidateCoinIds: ["usdc-circle"],
     }));
     const classifications = buildReviewedReserveClassifications(
-      [{ ...usdb, coinId: "usdb-bridge", depType: "collateral" }], frax, Date.parse(`${frax.reserveReview!.reviewedAt}T00:00:00.000Z`) / 1_000,
+      [{ ...vault, coinId: "usdc-circle", depType: "collateral" }], usd3, Date.parse(`${usd3.reserveReview!.reviewedAt}T00:00:00.000Z`) / 1_000,
     );
     expect(classifications).toEqual([expect.objectContaining({ trackedAssetDisposition: "reviewed-non-link", trackedAssetId: null })]);
   });

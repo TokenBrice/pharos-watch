@@ -397,7 +397,7 @@ describe("fetchTbillRate", () => {
       jpyRate: 0.1, audSource: "rba-cash-rate-target",
       audRate: 4.3, mxnSource: "banxico-cetes-28d",
       mxnRate: 10.45, brlSource: "bcb-selic",
-      cadSource: "boc-valet-v122530", cadRate: 4.75,
+      cadSource: "boc-valet-v39078", cadRate: 4.75,
       rubSource: "cbr-key-rate", rubRate: 14.5,
       trySource: "cbrt-evds-tlref", tryRate: 40,
     });
@@ -1322,8 +1322,8 @@ describe("classifyYieldBenchmarkFreshness", () => {
     })).toBe("healthy");
   });
 
-  it("applies the bound per key: a 42-day-old CAD print is current where USD would be stale", () => {
-    const recordDate = "2026-05-14";
+  it("applies the bound per key: a week-old CAD print is current where USD would be stale", () => {
+    const recordDate = "2026-06-18";
     expect(classifyYieldBenchmarkFreshness(FRESH_FETCH, {
       recordDate,
       maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.CAD,
@@ -1385,10 +1385,10 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
       }, { highWaterMark: 0 }), { status: 403, headers: { "Content-Type": "text/html" } }));
     vi.stubGlobal("fetch", physical);
     try {
-      const { tryBocCorra } = await import("../tbill-sources/boc");
+      const { tryBocBankRate } = await import("../tbill-sources/boc");
       const { tryBcbSelic } = await import("../tbill-sources/bcb");
       const observe = vi.fn();
-      const pending = (legacy ? tryBcbSelic : tryBocCorra)(undefined, observe);
+      const pending = (legacy ? tryBcbSelic : tryBocBankRate)(undefined, observe);
       await vi.runAllTimersAsync();
       if (legacy) {
         expect(await pending).toBeNull();
@@ -1502,7 +1502,7 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
     seedRegistry({
       ...Object.fromEntries(YIELD_BENCHMARK_KEY_VALUES.filter(key => key !== "SGD").map(key => [key, { ...USD, key }])),
       ...(key ? { [key]: cacheEntry({ key, rate: 2.25, recordDate: "2025-01-01",
-        fetchedAt: fetchedAt - 3600, source: "boc-valet-v122530" }) } : {}),
+        fetchedAt: fetchedAt - 3600, source: "boc-valet-v39078" }) } : {}),
     }, fetchedAt - 3600);
     const calls = trackRequests();
     const result = await runHourlyRetry();
@@ -1616,18 +1616,51 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
     expect(calls.length).toBeGreaterThan(0);
   });
 
-  it("refreshes a T+1 series nearing its record bound even while USD is fresh", async () => {
-    const fetchedAt = FROZEN_SEC;
-    const nearBoundDate = new Date(FROZEN_NOW.getTime() - 4.5 * 86400_000).toISOString().slice(0, 10);
+  const NEAR_BOUND_DATE = "2026-06-21";
+  const runAfterCatchUp = () => fetchTbillRate(db, undefined, BANXICO_TEST_ENV,
+    { minRegistryAgeSec: RETRY_BOUND_SEC, deferUnlessUrgent: true });
+
+  it.each(["USD", "EUR", "GBP"] as const)("refreshes %s nearing its record bound even after a catch-up", async (key) => {
     seedRegistry({
-      USD: usdEntry(fetchedAt - 3600),
-      GBP: cacheEntry({ key: "GBP", rate: 4.1, recordDate: nearBoundDate,
-        fetchedAt: fetchedAt - 3600, source: FRED_SONIA }),
-    }, fetchedAt - 3600);
+      USD: usdEntry(FROZEN_SEC - 3600),
+      [key]: { ...usdEntry(FROZEN_SEC - 3600, NEAR_BOUND_DATE), key },
+    }, FROZEN_SEC - 3600);
     const calls = trackRequests();
-    const result = await runHourlyRetry();
-    expect(result.status).not.toBe("skipped_neutral");
-    expect(calls.length).toBeGreaterThan(0);
+    await runAfterCatchUp();
+    expectRequested(calls, "id=DGS3MO", true);
+    expectRequested(calls, TREASURY_HOST, false);
+  });
+
+  it.each([
+    ["defers", FRED_DATE, 23, 0],
+    ["runs", "2026-06-18", 1, 1],
+    ["runs", FRED_DATE, 25, 1],
+  ] as const)("%s a retained JPY retry after a catch-up when its record is dated %s and %s hours old", async (_, recordDate, hours, requests) => {
+    const healthy = usdEntry(FROZEN_SEC - 3600);
+    seedRegistry({
+      ...Object.fromEntries(YIELD_BENCHMARK_KEY_VALUES.filter(key => key !== "SGD").map(key => [key, { ...healthy, key }])),
+      JPY: { ...usdEntry(FROZEN_SEC - hours * 3600, recordDate), key: "JPY", isFallback: true, fallbackMode: "jpy-call-rate-failed-retained" },
+    }, FROZEN_SEC - 3600);
+    const calls = trackRequests();
+    const result = await runAfterCatchUp();
+    expect(runMetadata(result).skipReason).toBe(requests ? undefined : "deferred-after-supplemental-catch-up");
+    expect(calls).toHaveLength(requests);
+  });
+
+  it.each([
+    ["newer Treasury", TREASURY_XML_SNIPPET, "treasury-yield-xml", FRED_DATE],
+    ["same-date Treasury", TREASURY_XML_SNIPPET.replaceAll("06-24-2026", "06-21-2026"), FRED_USD, NEAR_BOUND_DATE],
+    ["held Treasury", null, "treasury-yield-xml", FRED_DATE, FROZEN_SEC - 7_200],
+    ["held but expired Treasury", null, FRED_USD, NEAR_BOUND_DATE, FROZEN_SEC - 176_400],
+  ])("compares a FRED print nearing its bound with a %s print", async (_, xml, source, recordDate, heldAt = 0) => {
+    if (heldAt) seedRegistry({ USD: { ...usdEntry(heldAt), lastMarketSource: "treasury-yield-xml" } }, heldAt);
+    mockFeeds({
+      "id=DGS3MO": new Response(`DATE,DGS3MO\n${NEAR_BOUND_DATE},3.70\n`, { status: 200 }),
+      [TREASURY_HOST]: xml === null ? null : new Response(xml, { status: 200 }),
+    });
+    await runDaily();
+    expectRate("USD", { source, recordDate, isFallback: false, ...(source !== FRED_USD && { fetchedAt: heldAt || FROZEN_SEC }) });
+    expectOutcome("USD", true);
   });
 
   it.each([
@@ -1855,16 +1888,16 @@ describe("BCB SELIC parsers", () => {
 
 describe("parseBocValetSeries", () => {
   it.each([
-    ["extracts the most recent V122530 observation", "4.74", 4.74, "2026-03-26"],
+    ["extracts the most recent V39078 observation", "4.74", 4.74, "2026-03-26"],
     ["skips invalid trailing rows and returns the latest valid observation", null, 4.75, "2026-03-25"],
   ] as const)("%s", (_, v, rate, recordDate) => {
-    const observations = [{ d: "2026-03-25", V122530: { v: "4.75" } }, { d: "2026-03-26", V122530: { v } }];
-    expect(parseBocValetSeries(JSON.stringify({ observations }), "V122530")).toEqual({ rate, recordDate });
+    const observations = [{ d: "2026-03-25", V39078: { v: "4.75" } }, { d: "2026-03-26", V39078: { v } }];
+    expect(parseBocValetSeries(JSON.stringify({ observations }), "V39078")).toEqual({ rate, recordDate });
   });
 
   it("returns null when the series code is missing", () => {
     const payload = JSON.stringify({ observations: [{ d: "2026-03-26" }] });
-    expect(parseBocValetSeries(payload, "V122530")).toBeNull();
+    expect(parseBocValetSeries(payload, "V39078")).toBeNull();
   });
 });
 

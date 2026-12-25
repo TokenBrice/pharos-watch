@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 3,
+  "receiptMode": "prospective-offline",
+  "kind": "safety-score-v9-new-asset-admission-receipt",
+  "assetId": "roxusdcy-rockawayx",
+  "prospectiveInputId": "prospective-admission:v1:f3c1b4debe72d808c6ecb505ebafe1f51ed09f49705c07cee463fbbc9401373f",
+  "admissionClockSec": 1798150697,
+  "evaluatedCohortIds": [
+    "roxusdcy-rockawayx",
+    "usdc-circle"
+  ],
+  "absentRuntimeLanes": [
+    "chain-supply",
+    "dex",
+    "live-reserves",
+    "peg",
+    "redemption"
+  ],
+  "supplyObservation": {
+    "circulating": {
+      "peggedUSD": 26171987
+    },
+    "observedAtSec": 1798110570,
+    "url": "https://api.coingecko.com/api/v3/simple/price?ids=rockawayx-usdc-yield&vs_currencies=usd&include_market_cap=true&include_last_updated_at=true",
+    "field": "rockawayx-usdc-yield.usd_market_cap",
+    "retrievedAtSec": 1798110576
+  },
+  "registryFingerprint": "044f313e07c53abe48e622786f7b6879fbeea464a14874b73ece70ed9e1b24f8",
+  "evaluationBuildDigest": "2fcbe8e7344d0defdbd2ae93a68cf09b0d3e023eb98073129e12baab3f80429f",
+  "card": {
+    "id": "roxusdcy-rockawayx",
+    "openBucketQuestionsCarried": 3,
+    "inheritedOpenBucketQuestionsCarried": 0,
+    "openBucketObligationsCarried": 3,
+    "documentationObligationsCarried": 1
+  },
+  "questions": [
+    {
+      "questionKey": "roxusdcy-rockawayx|component|exit-routes",
+      "bucket": "open",
+      "inherited": false,
+      "obligations": 1,
+      "codes": [
+        {
+          "code": "missing-runtime-route-evidence",
+          "obligations": 1,
+          "documentation": false
+        }
+      ]
+    },
+    {
+      "questionKey": "roxusdcy-rockawayx|component|mechanism-risk-review",
+      "bucket": "open",
+      "inherited": false,
+      "obligations": 1,
+      "codes": [
+        {
+          "code": "missing-archetype",
+          "obligations": 1,
+          "documentation": false
+        }
+      ]
+    },
+    {
+      "questionKey": "roxusdcy-rockawayx|reserve-exposure|reserve:6c64502e597b3e836f6f5619",
+      "bucket": "open",
+      "inherited": false,
+      "obligations": 1,
+      "codes": [
+        {
+          "code": "material-reserve-slice-unstructured",
+          "obligations": 1,
+          "documentation": false
+        }
+      ]
+    },
+    {
+      "questionKey": "roxusdcy-rockawayx|component|access:transfer",
+      "bucket": "documentation",
+      "inherited": false,
+      "obligations": 1,
+      "codes": [
+        {
+          "code": "missing-access-review",
+          "obligations": 1,
+          "documentation": true
+        }
+      ]
+    }
+  ]
+}

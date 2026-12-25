@@ -21,6 +21,7 @@ import {
   type V9ParentBoundedUncertaintyAttribution,
   type V9PillarAdverseAttribution,
   type V9PillarReasonProvenance,
+  type V9ScoreCoverage,
   type V9ScoreTrace,
 } from "./formula";
 import type { V9WrapperParentLimit } from "./wrapper-risk";
@@ -68,6 +69,7 @@ export interface V9PillarEvaluation {
   pricedUnknownScoreCeiling?: number;
   /** v10.57: additive downward-only deployment ceilings for lapsed/retired bridge reviews. */
   lapsedBridgeDeploymentCeilings?: readonly V9ScopedRiskSignal[];
+  unlocatedSupply?: V9ScoreCoverage["unlocatedSupply"];
 }
 
 export interface V9ProductionScoreIdentity {
@@ -562,6 +564,7 @@ export function scoreV9EvaluatedAsset(
       ...(input.pillars.control.lapsedBridgeDeploymentCeilings?.length
         ? { lapsedBridgeDeploymentCeilings: input.pillars.control.lapsedBridgeDeploymentCeilings }
         : {}),
+      ...(input.pillars.control.unlocatedSupply ? { unlocatedSupply: input.pillars.control.unlocatedSupply } : {}),
     },
     (ordinary) => resolveV9AssetPremium(input, ordinary, envelope),
   );

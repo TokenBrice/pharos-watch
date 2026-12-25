@@ -79,11 +79,14 @@ describe("endpoint definition factory parity", () => {
     });
   });
 
-  it("keeps donor claims wallet-authenticated and outside site-data caching", () => {
-    expect(ENDPOINT_DEFINITIONS.find((endpoint) => endpoint.key === "donor-key-claim")).toMatchObject({
-      path: "/api/donor-key-claims", methods: ["POST"],
+  it.each([
+    ["keeps donor claims wallet-authenticated and outside site-data caching", "/api/donor-key-claims", "exempt", "donor-key-claim"],
+    ["keeps MCP optional-auth POST and outside site-data caching", "/api/mcp", "optional", "mcp"],
+  ] as const)("%s", (_title, path, publicApiAccess, key) => {
+    expect(ENDPOINT_DEFINITIONS.find((endpoint) => endpoint.key === key)).toMatchObject({
+      path, methods: ["POST"],
       adminRequired: false, mutatingAdmin: false, cacheBypass: true,
-      publicApiAccess: "exempt", siteDataAccess: "denied",
+      publicApiAccess, siteDataAccess: "denied",
     });
   });
 
@@ -92,14 +95,6 @@ describe("endpoint definition factory parity", () => {
       path: "/api/dex-liquidity-history",
       publicApiAccess: "protected",
       siteDataAccess: "denied",
-    });
-  });
-
-  it("keeps MCP optional-auth POST and outside site-data caching", () => {
-    expect(ENDPOINT_DEFINITIONS.find((endpoint) => endpoint.key === "mcp")).toMatchObject({
-      path: "/api/mcp", methods: ["POST"],
-      adminRequired: false, mutatingAdmin: false, cacheBypass: true,
-      publicApiAccess: "optional", siteDataAccess: "denied",
     });
   });
 

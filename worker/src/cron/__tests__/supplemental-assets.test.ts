@@ -1,6 +1,8 @@
 import { makeStablecoinMeta } from "@shared/test-utils/stablecoin";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import type { PeggedAsset } from "../sync-stablecoins/enrich-prices";
 import {
   computeExcludedBalanceAdjustedSupplyRaw,
   getSupplementalDefiLlamaContractPriceKey,
@@ -66,6 +68,14 @@ describe("computeExcludedBalanceAdjustedSupplyRaw", () => {
     expect(computeExcludedBalanceAdjustedSupplyRaw(1_000n, [1_001n])).toBeNull();
   });
 });
+
+const bbqusdcMeta = () => makeMeta([
+  {
+    chain: "ethereum",
+    address: "0xBEEfFF209270748ddd194831b3fa287a5386f5bC",
+    decimals: 18,
+  },
+], "bbqusdc-steakhouse");
 
 describe("resolveSupplementalPrice", () => {
   it("rejects stale supplemental CoinGecko rows with upstream timestamps", () => {
@@ -138,16 +148,22 @@ describe("resolveSupplementalPrice", () => {
 
   it("resolves a fresh DefiLlama exact-contract quote for no-gecko supplemental assets", () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const meta = makeMeta([
-      {
-        chain: "ethereum",
-        address: "0xBEEfFF209270748ddd194831b3fa287a5386f5bC",
-        decimals: 18,
-      },
-    ], "bbqusdc-steakhouse");
+    const meta = bbqusdcMeta();
 
     expect(getSupplementalDefiLlamaContractPriceKey(meta)).toBe(
       "ethereum:0xbeefff209270748ddd194831b3fa287a5386f5bc",
+    );
+    // svZCHF has four vaults with different share prices; its price is the Ethereum one.
+    expect(getSupplementalDefiLlamaContractPriceKey(WORKER_ACTIVE_META_BY_ID.get("svzchf-frankencoin")!)).toBe(
+      "ethereum:0xe5f130253ff137f9917c0107659a4c5262abf6b0",
+    );
+    // CoinGecko removed sAID, but its id stays recorded (#2792).
+    expect(getSupplementalDefiLlamaContractPriceKey(WORKER_ACTIVE_META_BY_ID.get("said-gaib")!)).toBe(
+      "ethereum:0xb3b3c527ba57cd61648e2ec2f5e006a0b390a9f8",
+    );
+    // USD3's Base copy must not hide the only price that values its supply.
+    expect(getSupplementalDefiLlamaContractPriceKey(WORKER_ACTIVE_META_BY_ID.get("usd3-3jane")!)).toBe(
+      "ethereum:0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc",
     );
     expect(resolveSupplementalContractPrice(
       {
@@ -171,13 +187,7 @@ describe("resolveSupplementalPrice", () => {
 
   it("rejects DefiLlama exact-contract quotes without matching symbol and confidence", () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const meta = makeMeta([
-      {
-        chain: "ethereum",
-        address: "0xBEEfFF209270748ddd194831b3fa287a5386f5bC",
-        decimals: 18,
-      },
-    ], "bbqusdc-steakhouse");
+    const meta = bbqusdcMeta();
     const key = "ethereum:0xbeefff209270748ddd194831b3fa287a5386f5bc";
 
     expect(resolveSupplementalContractPrice(
@@ -198,13 +208,7 @@ describe("resolveSupplementalPrice", () => {
 
   it("rejects unreasonable DefiLlama exact-contract quotes", () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const meta = makeMeta([
-      {
-        chain: "ethereum",
-        address: "0xBEEfFF209270748ddd194831b3fa287a5386f5bC",
-        decimals: 18,
-      },
-    ], "bbqusdc-steakhouse");
+    const meta = bbqusdcMeta();
 
     expect(resolveSupplementalContractPrice(
       {
@@ -344,13 +348,7 @@ describe("fetchSupplementalPriceData", () => {
           },
         },
       } }]);
-    const meta = makeMeta([
-      {
-        chain: "ethereum",
-        address: "0xBEEfFF209270748ddd194831b3fa287a5386f5bC",
-        decimals: 18,
-      },
-    ], "bbqusdc-steakhouse");
+    const meta = bbqusdcMeta();
 
     await expect(fetchSupplementalPriceData([meta], "supplemental-test")).resolves.toEqual({
       coins: {
@@ -543,6 +541,27 @@ describe("fetchGoldTokens", () => {
     expect(xaut?.circulatingNative).toBeUndefined();
   });
 
+  it("keeps GLDY's last chain supply when a read fails and never returns to the CoinGecko cap", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    mockFetch([{ match: "/prices/current/", body: { coins: {} } }, { match: "/protocol/", body: {} }], { requireMatch: true });
+    const cg = { "streamex-gldy": { usd: 3_650, usd_market_cap: 11_237_384, last_updated_at: now } };
+    const previous = {
+      id: "gldy-streamex", name: "Streamex Gold Yield", symbol: "GLDY", pegType: "peggedGOLD", price: 3_650,
+      supplySource: "onchain-total-supply", supplyObservedAt: now - 900, supplyObservedAtKind: "pinned-state",
+      circulating: { peggedGOLD: 13_900_000 }, circulatingNative: 13_900_000 / 3_650,
+      chainCirculating: { Base: { current: 4_500_000, chainId: "base" }, Solana: { current: 9_400_000, chainId: "solana" } },
+    } as unknown as PeggedAsset;
+    const read = async (prior?: PeggedAsset) => (await fetchGoldTokens(cg, undefined, undefined, undefined, undefined, undefined,
+      new Map(prior ? [[prior.id, prior]] : []))).find(({ id }) => id === "gldy-streamex");
+
+    await expect(read(previous)).resolves.toMatchObject({
+      price: 3_650, circulating: { peggedGOLD: 13_900_000 }, supplySource: "onchain-total-supply", supplyObservedAt: now - 900, supplyRestored: true,
+    });
+    await expect(read({ ...previous, supplySource: "coingecko-fallback" })).resolves.toMatchObject({
+      price: 3_650, circulating: {}, supplySource: "onchain-supply-withheld",
+    });
+  });
+
   it("skips DefiLlama protocol fanout while the DL protocols circuit is open", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const db = mockD1([
@@ -553,9 +572,10 @@ describe("fetchGoldTokens", () => {
     ]);
     const fetchMock = mockFetch([{ match: "/prices/current/", body: { coins: {} } }], { requireMatch: true });
 
-    await expect(fetchGoldTokens({}, undefined, db)).resolves.toEqual([
-      expect.objectContaining({ id: "xaut-tether", circulating: {}, supplySource: "onchain-supply-withheld" }),
-    ]);
+    // GLDT's CoinGecko cap misses the tokens burned on ICP, so it does not stand in for the unread chains.
+    const cg = { [WORKER_ACTIVE_META_BY_ID.get("gldt-gold-dao")!.geckoId!]: { usd: 1.2, usd_market_cap: 592_800, last_updated_at: nowSec } };
+    await expect(fetchGoldTokens(cg, undefined, db)).resolves.toEqual(["xaut-tether", "gldy-streamex", "xaum-matrixdock", "ggbr-goldfish-gold", "gldt-gold-dao"].map((id) =>
+      expect.objectContaining({ id, circulating: {}, supplySource: "onchain-supply-withheld" })));
 
     expect(fetchMock).toHaveBeenCalled();
     expect(fetchMock.mock.calls.every(([url]) => !String(url).includes("/protocol/"))).toBe(true);

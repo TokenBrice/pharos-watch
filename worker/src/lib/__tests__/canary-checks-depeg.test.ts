@@ -182,7 +182,7 @@ describe("depeg canary checks", () => {
   ] as const)("grades actionable census gaps: %s", async (kind, nominal, reason, reviewClock, overrides, actionable) => {
     const review = kind === "psi" ? psi[0] : gaps[0];
     if (kind === "psi") expect([review?.reviewedAt, review?.expiresAt]).toEqual(
-      [Date.UTC(2026, 11, 19, 13, 3) / 1000, Date.UTC(2027, 0, 3, 13, 3) / 1000],
+      [Date.UTC(2026, 11, 24, 11, 47) / 1000, Date.UTC(2027, 0, 8, 11, 47) / 1000],
     );
     if (kind !== "psi") psi.length = 0;
     const reopen = Date.UTC(2026, 10, 8, 23) / 1000;
@@ -241,7 +241,7 @@ describe("depeg canary checks", () => {
   });
 
   it("limits the authored sUSD review to seven days", () => {
-    expect(susdReview.reviewedAt).toBe(Date.UTC(2026, 11, 19, 13, 3) / 1000);
+    expect(susdReview.reviewedAt).toBe(Date.UTC(2026, 11, 24, 10, 43) / 1000);
     expect(susdReview.expiresAt - susdReview.reviewedAt).toBeLessThanOrEqual(7 * 86_400);
   });
 
@@ -468,7 +468,7 @@ describe("depeg canary checks", () => {
   });
 
   it("validates the blind review registry and rejects duplicates", () => {
-    const at = Date.UTC(2026, 11, 19, 13, 3) / 1000;
+    const at = Date.UTC(2026, 11, 24, 18, 58) / 1000;
     for (const entry of DEPEG_BLIND_EVENT_REVIEWS) {
       expect([DepegBlindEventReviewSchema.safeParse(entry).success, entry.expiresAt - entry.reviewedAt]).toEqual([true, 14 * 86400]);
     }

@@ -10,6 +10,7 @@ import {
 import { recordDwellirCredits } from "./rpc-provider-budget";
 import { getRpcRequestObserver } from "./rpc-request-observer";
 import { ETHERSCAN_V2_BASE } from "./constants";
+import { decodeUint256Word } from "./evm-abi-codec";
 import { encodeAddress, encodeUint256 } from "./evm-selectors";
 import { fetchJsonWithRetry, fetchTextWithRetry } from "./fetch-retry";
 import type { BodyReadObserver } from "./response-body";
@@ -56,6 +57,10 @@ export interface EvmRpcOptions {
   timeoutMs?: number;
   /** Observation-local preference, updated only after a result or batch passes admission. */
   rpcAffinity?: { url?: string };
+  /** Pin every read to this one endpoint with no failover; the caller owns the next attempt. */
+  onlyRpcUrl?: string;
+  /** An endpoint executed calls of a batch that then failed in part or was dropped, so an answer may be lost. */
+  onIncompleteBatch?: () => void;
   /** Optional streamed response-body ceiling; omitted callers retain the fetch helper's default. */
   maxResponseBytes?: number;
   /** Absolute wall-clock deadline. Each retry/fallback caps its timeout to the remaining time. */
@@ -153,12 +158,19 @@ export function isSplittableLogRangeError(signal: LogRangeErrorSignal): boolean 
   return LOG_RANGE_LIMIT_PATTERNS.some((pattern) => pattern.test(message));
 }
 
-function isRpcExecutionRevertError(error: { code?: number; message?: string }): boolean {
+export function isRpcExecutionRevertError(error: { code?: number; message?: string }): boolean {
   return error.code === 3 || /\brevert/i.test(error.message ?? "");
 }
 
 export function isRpcBatchNotExecutedError(error: { code?: number; message?: string }): boolean {
   return !isRpcExecutionRevertError(error) && RPC_BATCH_NOT_EXECUTED_PATTERN.test(error.message ?? "");
+}
+
+/** The contract answered this row, with a value or a revert, whether or not its envelope is usable. */
+function isExecutedRow(row: unknown): boolean {
+  if (row === null || typeof row !== "object") return false;
+  const { result, error } = row as { result?: unknown; error?: { code?: number; message?: string } | null };
+  return error == null ? result != null : isRpcExecutionRevertError(error);
 }
 
 function isRpcRateLimitError(error: { code?: number; message?: string }): boolean {
@@ -356,6 +368,7 @@ function resolveMulticallBatchSize(callsLength: number, rawBatchSize: number | u
 interface BuildRpcUrlsOptions {
   requirements: readonly EvmRpcReadRequirement[];
   excludeSupplementalRpc?: boolean;
+  onlyRpcUrl?: string;
 }
 
 /**
@@ -520,7 +533,20 @@ function buildRpcUrls(
       ? endpoints.filter(endpoint => endpoint.operator !== "dwellir" && endpoint.position === "supplemental").map(endpoint => endpoint.url)
       : []),
   ];
-  return [...new Set(urls.filter(url => typeof url === "string" && url.length > 0 && eligible(url)))];
+  return [...new Set(urls.filter(url => typeof url === "string" && url.length > 0 && eligible(url) &&
+    (options.onlyRpcUrl === undefined || url === options.onlyRpcUrl)))];
+}
+
+/** Endpoints that can serve every one of these reads, in routing order, for a caller that pins one per attempt. */
+export function evmRpcUrlsForCalls(
+  chainId: string | undefined,
+  calls: readonly EvmRpcBatchCall[],
+  options?: EvmRpcOptions,
+): string[] {
+  return buildRpcUrls(chainId, options?.extraRpcUrls, options?.chainRpcs, {
+    requirements: calls.map(call => rpcReadRequirement(call, options)),
+    excludeSupplementalRpc: options?.excludeSupplementalRpc, onlyRpcUrl: options?.onlyRpcUrl,
+  });
 }
 
 /** Page sizing starts with the first eligible provider, independent of archive state. */
@@ -546,7 +572,7 @@ function requestRpcUrls(
       finalizedTag: blockTag === "finalized", observedHeadBlock: options?.observedHeadBlock }
     : stateReadRequirement(stateBlockSelector(blockTag as number | "latest", options), options);
   return buildRpcUrls(chainId, options?.extraRpcUrls, options?.chainRpcs, {
-    requirements: [requirement], excludeSupplementalRpc: options?.excludeSupplementalRpc,
+    requirements: [requirement], excludeSupplementalRpc: options?.excludeSupplementalRpc, onlyRpcUrl: options?.onlyRpcUrl,
   });
 }
 
@@ -864,10 +890,7 @@ async function runEvmRpcBatch<Value>(
   if ((chainId === "tron" || (chainId && options?.chainRpcs?.get(chainId)?.type === "tron")) &&
       calls.some(call => requiresHistoricalEvmState(call.method, call.params))) return null;
   const requirements = calls.map(call => rpcReadRequirement(call, options));
-  const urls = buildRpcUrls(chainId, options?.extraRpcUrls, options?.chainRpcs, {
-    requirements,
-    excludeSupplementalRpc: options?.excludeSupplementalRpc,
-  });
+  const urls = evmRpcUrlsForCalls(chainId, calls, options);
   if (urls.length === 0 || calls.length === 0) return null;
 
   const configuredTimeoutMs = options?.timeoutMs ?? 10_000;
@@ -881,6 +904,8 @@ async function runEvmRpcBatch<Value>(
     const noBatch = endpoint?.noBatch === true;
     const requestCount = noBatch ? calls.length : 1;
     const byId = new Map<number, JsonRpcEnvelope<unknown>>();
+    const answers: unknown[] = [];
+    let used = false;
 
     try {
       for (let requestIndex = 0; requestIndex < requestCount; requestIndex += 1) {
@@ -921,6 +946,7 @@ async function runEvmRpcBatch<Value>(
           continue endpoints;
         }
         if (result.status === "parse-error") throw result.error;
+        answers.push(...(Array.isArray(result.body) ? result.body as unknown[] : [result.body]));
         if (result.status === "http-error" || result.status === "invalid-envelope" || result.invalidRows > 0) continue endpoints;
         for (const [id, row] of result.rows) byId.set(id, row);
       }
@@ -937,6 +963,7 @@ async function runEvmRpcBatch<Value>(
       const projected = project(byId);
       if (projected !== null) {
         if (options?.rpcAffinity && !hasRateLimit) options.rpcAffinity.url = rpcUrl;
+        used = true;
         return projected;
       }
     } catch (error) {
@@ -946,6 +973,9 @@ async function runEvmRpcBatch<Value>(
         return null;
       }
       demoteFailedDwellirAttempt(options?.chainRpcs, rpcUrl);
+    } finally {
+      const executed = answers.filter(isExecutedRow).length;
+      if (executed > 0 && (!used || executed < calls.length)) options?.onIncompleteBatch?.();
     }
   }
 
@@ -1005,9 +1035,9 @@ export async function fetchEvmRpcBatchDetailed(
   });
 }
 
+/** Exactly one ABI word: a cut-off reply is unread, never a smaller number. */
 export function parseUint256Hex(value: unknown): bigint | null {
-  if (typeof value !== "string" || !/^0x[0-9a-fA-F]{1,64}$/.test(value)) return null;
-  return BigInt(value);
+  return typeof value === "string" ? decodeUint256Word(value) : null;
 }
 
 export async function fetchJsonRpcHexAtUrl(
@@ -1198,7 +1228,7 @@ export async function fetchEvmUint256AtBlock(
   options?: EvmRpcOptions,
 ): Promise<bigint | null> {
   const outcome = await fetchEvmCallOutcome(
-    chainId, to, data, blockNumberOrTag, options, (value) => value !== "0x" && value.length <= 66,
+    chainId, to, data, blockNumberOrTag, options, (value) => parseUint256Hex(value) != null,
   );
   return outcome.status === "data" ? parseUint256Hex(outcome.value) : null;
 }

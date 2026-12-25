@@ -401,7 +401,7 @@ describe("adaptAttestationPdfIndex", () => {
     expect(result.metadata).not.toHaveProperty("collateralizationRatio");
   });
 
-  it("uses ZARP's reviewed October balances from Kempen's audit feed rather than the November report date", () => {
+  it("uses ZARP's reviewed November balances from Kempen's audit feed rather than the December report date", () => {
     const params = parseLiveReserveAdapterParams("attestation-pdf-index", zarp.liveReservesConfig.params);
     const feedXml = `<?xml version="1.0" encoding="UTF-8"?><rss><channel>
       <item><content:encoded><![CDATA[<p><a href="https://kempengroup.co.za/wp-content/uploads/2026/11/Other-Client-Report-2026-11-20.pdf">Download Report</a></p>]]></content:encoded></item>
@@ -412,14 +412,14 @@ describe("adaptAttestationPdfIndex", () => {
       indexUrl: zarp.liveReservesConfig.inputs.primary.url,
     });
     expect(result.metadata).toMatchObject({
-      sourceTimestamp: Date.UTC(2026, 9, 31) / 1000,
-      reportBalanceDate: "2026-10-31",
-      reportDate: "2026-11-01",
+      sourceTimestamp: Date.UTC(2026, 10, 30) / 1000,
+      reportBalanceDate: "2026-11-30",
+      reportDate: "2026-12-01",
       reportPdfUrl: params.reviewedReport!.url,
       freshnessMode: "verified",
     });
     const validation = expectValidAdapterOutput("attestation-pdf-index", result, {
-      now: Date.UTC(2026, 10, 23) / 1000,
+      now: Date.UTC(2026, 11, 23) / 1000,
       maxSourceAgeSec: zarp.liveReservesConfig.scoring?.maxSourceAgeSec,
     });
     expect(validation.warnings).toEqual([]);
@@ -771,6 +771,23 @@ describe("adaptOnReSchedule", () => {
     const tampered = CSV.replace("142,768,536.03", "142,768,000.00");
     expect(() => adaptOnReSchedule(parseOnReSchedule(tampered)))
       .toThrow("but the declared Total is");
+  });
+
+  it("keeps zero rows, maps the vault and per-chain rows, and rejects a Total that omits the last rows", () => {
+    const sheet = (total: string) => [
+      "Asset,Amount (USD),Allocation,Snapshot date,11/12/2026", "Short-Term US T-Bills,60.00,60",
+      "Redemption Vault (Solana),5.00,5", "Redemption Vault (Ethereum),15.00,15", "syrupUSDC,0.00,0",
+      "USDG (Solana),1.00,1", "USDG (Ethereum),9.00,9", "USDC (Solana),8.00,8", "USDC (Ethereum),2.00,2",
+      `Total,${total},100`, "AUM,100.00",
+    ].join("\n");
+    const run = (total: string) => adaptOnReSchedule(parseOnReSchedule(sheet(total)));
+    const result = run("100.00");
+    expect(result.metadata?.unknownExposurePct).toBe(0);
+    expect(Object.fromEntries(result.slices.map((slice) => [slice.sourceKey, slice.pct]))).toEqual({
+      "onre-holdings-csv:us-t-bills": 60, "onre-holdings-csv:usdg": 30, "onre-holdings-csv:usdc": 10,
+    });
+    expect(() => run("80.00")).toThrow("asset amounts sum to 100.00 but the declared Total is 80.00");
+    expect(() => run("0.00")).toThrow("must be positive");
   });
 
   it("fails closed when the Total or AUM row is missing", () => {

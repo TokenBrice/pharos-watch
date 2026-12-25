@@ -83,7 +83,19 @@
     },
     "params": {
       "rpcUrl": "https://ethereum-rpc.publicnode.com",
-      "fallbackRpcUrl": "https://eth.drpc.org"
+      "fallbackRpcUrl": "https://eth.drpc.org",
+      "redemptionCapacity": {
+        "kind": "ondo-token-router",
+        "managerAddress": "0x05CCbB4b74854f8A067b83475E8c34f5a413D7e1",
+        "routerAddress": "0x99B8d1D1c17a10CD1A878d1A44c11fd7E4daD7bC",
+        "outputTokenAddress": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "outputDecimals": 6,
+        "outputCoinId": "usdc-circle",
+        "sourceUrls": [
+          "https://sourcify.dev/server/v2/contract/1/0x05CCbB4b74854f8A067b83475E8c34f5a413D7e1?fields=all",
+          "https://sourcify.dev/server/v2/contract/1/0x99B8d1D1c17a10CD1A878d1A44c11fd7E4daD7bC?fields=all"
+        ]
+      }
     }
   },
   "launchDate": "2025-09-03"

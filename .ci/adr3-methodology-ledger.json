@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "lanes": {
     "pricing-pipeline": {
-      "version": "v7.68",
+      "version": "v7.71",
       "semanticDigest": "sha256:5797a1aa226a23a4f00801b1519f4cd2695fabb2b1a31a327555ef908ee3363f"
     },
     "stability-index": {
@@ -10,16 +10,16 @@
       "semanticDigest": "sha256:828f3934fe6f6de10786f9787823a9e9d2df1108a734706c4b0398ec9c3ccb3e"
     },
     "redemption-backstop": {
-      "version": "v4.70",
+      "version": "v4.71",
       "semanticDigest": "sha256:37b9add396e8213ab8e6ba4605b21f735fc06c9dc74b99664db1570a45670aec"
     },
     "mint-burn-flow": {
-      "version": "v6.54",
+      "version": "v6.55",
       "semanticDigest": "sha256:35940dcfc61c0c18eb52ce5df2927fafd26123ebc2ecbd27cb66275bd7b143a1"
     },
     "mint-authority": {
-      "version": "v1.3",
-      "semanticDigest": "sha256:24c77b9b3e407047cb56a827452bdc264c0b8c7cdd7b195b349fd0f69dec19b9"
+      "version": "v1.4",
+      "semanticDigest": "sha256:6bc0f863ad5988f99bfc392af947722dc40c8699cc43a3e31850e98666ab2d62"
     },
     "depeg-dews": {
       "version": "v6.62",
@@ -30,15 +30,15 @@
       "semanticDigest": "sha256:1c29318d9b7849b6c9ade6fef8c98647484d73dcdb182e3109ba9dad5b3a88b2"
     },
     "yield": {
-      "version": "v8.73",
+      "version": "v8.75",
       "semanticDigest": "sha256:7420eac37a6dd519031ed4e1b7ad7b9fb3a8e4abd5847c4eb65939ffb4d4dabd"
     },
     "safety-score": {
-      "version": "v10.70",
-      "semanticDigest": "sha256:eda3fc44032549b5d62e5fa328494076eb875a2f315ebe3fd991212c6865e5ea"
+      "version": "v10.72",
+      "semanticDigest": "sha256:b5fa6a66acbb314f574666fb18c457663d3c4d06b05224ff407f0cf92c232a67"
     },
     "blacklist-tracker": {
-      "version": "v4.71",
+      "version": "v4.72",
       "semanticDigest": "sha256:ba10fb05e5d9c54a7199a7598b7921fe5dbed281de3b162376eac5d71c12407a"
     },
     "chain-health": {
@@ -46,7 +46,7 @@
       "semanticDigest": "sha256:421bac4fb092a305c4337f9d70b945bf11c4692ac94d7ed24edb7f4d24c9adb9"
     },
     "liquidity-score": {
-      "version": "v7.70",
+      "version": "v7.71",
       "semanticDigest": "sha256:75e09100359670eec86510582aaa87556c22ce6ed06803e27e35cd0c1606f3fe"
     }
   }

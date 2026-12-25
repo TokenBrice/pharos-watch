@@ -12,16 +12,16 @@
         "url": "https://github.com/solana-program/token/blob/405c9172df3aeb508712142aae1caf0d31ada671/program/src/processor.rs"
       },
       {
-        "label": "Hubble USDH documentation (censorship-resistant, decentralized stablecoin)",
-        "url": "https://docs.hubbleprotocol.io/faq/usdh-stablecoin"
+        "label": "Hubble USDH documentation (censorship-resistant, decentralized stablecoin) (archived 2026-07-18)",
+        "url": "https://web.archive.org/web/20260718165033/https://docs.hubbleprotocol.io/faq/usdh-stablecoin"
       },
       {
-        "label": "Hubble technical resources and proof-of-reserve vaults",
-        "url": "https://docs.hubbleprotocol.io/resources/technical-resources"
+        "label": "Hubble technical resources and proof-of-reserve vaults (archived 2026-08-10)",
+        "url": "https://web.archive.org/web/20260810142514/https://docs.hubbleprotocol.io/resources/technical-resources"
       },
       {
-        "label": "Hubble Peg Stability Module documentation",
-        "url": "https://docs.hubbleprotocol.io/faq/usdh-peg-stability/peg-stability-module"
+        "label": "Hubble Peg Stability Module documentation (archived 2026-06-11)",
+        "url": "https://web.archive.org/web/20260611231308/https://docs.hubbleprotocol.io/faq/usdh-peg-stability/peg-stability-module"
       },
       {
         "label": "Scope Hubble feed OraclePrices account",
@@ -56,8 +56,8 @@
       "rationale": "At finalized Solana slot 435626373 the three configured BorrowingMarketState accounts held distinct non-dust debt and collateral inventories: market0 YSp9bJpQom2HA7VThxYZX9pNwrcBH88NBcBNWs5yskR (43,821.46 USDH; multi-asset DeFi Treasury deposits), market2 2catbAPzCLX6YZA1axobPEYwbNo1XQaqhvWrZfR4Yxms (19,161.93 USDH; KUSDHUSDCORCA only), and dust market1 B6gckY3KmWR2u1gwruE55Hxoj5uqiTTtuXLbE6Bu7bZq (2.06 USDH). Official docs assign original-vault liquidations to the USDH Stability Vault and market-based liquidations to newly onboarded vaults, and Scope index types differ (PythPull vs KToken), so market-specific oracle and liquidation rows are required rather than a single asset-level path.",
       "sources": [
         {
-          "label": "Hubble hybrid liquidation model",
-          "url": "https://docs.hubbleprotocol.io/faq/liquidations/hybrid-liquidation-model"
+          "label": "Hubble hybrid liquidation model (archived 2026-05-14)",
+          "url": "https://web.archive.org/web/20260514221126/https://docs.hubbleprotocol.io/faq/liquidations/hybrid-liquidation-model"
         },
         {
           "label": "Hubble official SDK config (borrowingMarketStates)",
@@ -90,12 +90,12 @@
         "url": "https://github.com/hubbleprotocol/hubble-common/blob/master/packages/hubble-sdk/src/Hubble.ts"
       },
       {
-        "label": "Hubble hybrid liquidation model",
-        "url": "https://docs.hubbleprotocol.io/faq/liquidations/hybrid-liquidation-model"
+        "label": "Hubble hybrid liquidation model (archived 2026-05-14)",
+        "url": "https://web.archive.org/web/20260514221126/https://docs.hubbleprotocol.io/faq/liquidations/hybrid-liquidation-model"
       },
       {
-        "label": "Hubble redistribution / bad-debt docs",
-        "url": "https://docs.hubbleprotocol.io/faq/liquidations/redistribution"
+        "label": "Hubble redistribution / bad-debt docs (archived 2026-06-11)",
+        "url": "https://web.archive.org/web/20260611220941/https://docs.hubbleprotocol.io/faq/liquidations/redistribution"
       },
       {
         "label": "Solana mainnet RPC",
@@ -259,16 +259,16 @@
         ],
         "sources": [
           {
-            "label": "Hubble borrowing docs (80% max LTV example)",
-            "url": "https://docs.hubbleprotocol.io/faq/borrowing"
+            "label": "Hubble borrowing docs (80% max LTV example) (archived 2026-07-18)",
+            "url": "https://web.archive.org/web/20260718165033/https://docs.hubbleprotocol.io/faq/borrowing"
           },
           {
-            "label": "Hubble hybrid liquidation model",
-            "url": "https://docs.hubbleprotocol.io/faq/liquidations/hybrid-liquidation-model"
+            "label": "Hubble hybrid liquidation model (archived 2026-05-14)",
+            "url": "https://web.archive.org/web/20260514221126/https://docs.hubbleprotocol.io/faq/liquidations/hybrid-liquidation-model"
           },
           {
-            "label": "Hubble redistribution / bad-debt docs",
-            "url": "https://docs.hubbleprotocol.io/faq/liquidations/redistribution"
+            "label": "Hubble redistribution / bad-debt docs (archived 2026-06-11)",
+            "url": "https://web.archive.org/web/20260611220941/https://docs.hubbleprotocol.io/faq/liquidations/redistribution"
           },
           {
             "label": "Scope mainnet Hubble feed config",
@@ -351,12 +351,12 @@
             "url": "https://github.com/hubbleprotocol/hubble-common/blob/master/packages/hubble-sdk/src/constants/tokens.ts"
           },
           {
-            "label": "Hubble hybrid liquidation model",
-            "url": "https://docs.hubbleprotocol.io/faq/liquidations/hybrid-liquidation-model"
+            "label": "Hubble hybrid liquidation model (archived 2026-05-14)",
+            "url": "https://web.archive.org/web/20260514221126/https://docs.hubbleprotocol.io/faq/liquidations/hybrid-liquidation-model"
           },
           {
-            "label": "Hubble redistribution / bad-debt docs",
-            "url": "https://docs.hubbleprotocol.io/faq/liquidations/redistribution"
+            "label": "Hubble redistribution / bad-debt docs (archived 2026-06-11)",
+            "url": "https://web.archive.org/web/20260611220941/https://docs.hubbleprotocol.io/faq/liquidations/redistribution"
           },
           {
             "label": "Solana mainnet RPC",

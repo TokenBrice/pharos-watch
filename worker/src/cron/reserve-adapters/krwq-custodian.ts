@@ -9,10 +9,11 @@ import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitive
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning } from "@shared/types/live-reserves";
-import { encodeBalanceOfCallData } from "../../lib/evm-selectors";
-import { decodeStrictAddressWord } from "../../lib/evm-abi-codec";
+import { encodeBalanceOfCallData, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
+import { decodeStrictAddressWord, decodeStrictBoolWord } from "../../lib/evm-abi-codec";
 import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import {
+  buildRedemptionSnapshotMetadata,
   decimalNumberFromBigInt,
   fetchErc20Balance,
   fetchErc20TotalSupply,
@@ -36,6 +37,9 @@ const ADAPTER_KEY = "krwq-custodian";
 const USDC_ETHEREUM = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 const USDC_BASE = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
 const KRWQ_ETHEREUM = "0xc00db6b41473d065027f5ed6fada20fde75f142e";
+// LayerZero adapter escrowing the KRWQ represented on other chains (identity
+// reviewed in shared/lib/onchain-supply-probe.ts).
+const KRWQ_OFT_ESCROW = "0xbdc82654f3574a113cdbd62f39cbe02e5b522d57";
 // Reviewed September 15, 2026: verified custodian immutable token bindings;
 // treasury Safe shares the custodian owner's 3-of-5 signer set. This is dated
 // identity evidence, not continuous Safe control or legal segregation monitoring.
@@ -125,6 +129,12 @@ export interface KrwqCustodianBindings {
   usdc: boolean;
   frxusd: boolean;
 }
+
+/** Null when a custodian's fee, access flag or KRW price could not be read. */
+export type KrwqCustodianTerms = Record<"usdc" | "frxusd", { feeBps: number; isPublic: boolean; krwUsd: number } | null> & {
+  /** KRWQ on Ethereum outside the LayerZero escrow; the only KRWQ a custodian can burn. */
+  ethereumKrwq: number | null;
+};
 
 export interface KrwqSupplyContribution {
   chain: string;
@@ -226,6 +236,7 @@ export function adaptKrwqCustodian(
   onchain: KrwqOnchainBalances,
   supply: KrwqSupplyAggregate,
   bindings?: KrwqCustodianBindings,
+  terms?: KrwqCustodianTerms,
 ): AdapterResult {
   const sourceTimestamp = parseTimestampLikeToUnixSeconds(payload.timestamp);
   if (sourceTimestamp == null) {
@@ -323,6 +334,44 @@ export function adaptKrwqCustodian(
     ));
   }
 
+  // Each custodian burns Ethereum KRWQ and pays its own token in the same
+  // transaction. KRWQ on other chains is escrowed on Ethereum and has to be bridged
+  // back first, so it cannot be redeemed at once. The Base treasury pays no one.
+  const usdcTerms = terms?.usdc;
+  const frxusdTerms = terms?.frxusd;
+  let redemption = {};
+  if (bindings?.usdc && bindings.frxusd && usdcTerms && frxusdTerms && terms.ethereumKrwq != null
+    && onchain.usdc != null && onchain.frxusd != null) {
+    const usdcUsd = decimalNumberFromBigInt(onchain.usdc, 6);
+    const frxusdUsd = decimalNumberFromBigInt(onchain.frxusd, 18);
+    const custodianUsd = usdcUsd + frxusdUsd;
+    const feeBps = Math.max(usdcTerms.feeBps, frxusdTerms.feeBps);
+    const ethereumKrwqUsd = terms.ethereumKrwq * Math.min(usdcTerms.krwUsd, frxusdTerms.krwUsd) * (1 - feeBps / 10_000);
+    redemption = buildRedemptionSnapshotMetadata({
+      capacityUsd: Math.min(custodianUsd, ethereumKrwqUsd),
+      capacityKind: "live-direct",
+      freshnessKind: "same-run-onchain",
+      routeStatus: "open",
+      routeStatusSource: "onchain",
+      routeObserved: true,
+      holderEligibility: usdcTerms.isPublic && frxusdTerms.isPublic ? "any-holder" : "whitelisted-primary",
+      settlementDelaySec: 0,
+      feeBps,
+      outputAssetKeys: ["usdc-circle", "frxusd-frax"],
+      ...(custodianUsd > 0 ? {
+        basketWeights: [
+          { assetId: "usdc-circle", weight: usdcUsd / custodianUsd },
+          { assetId: "frxusd-frax", weight: frxusdUsd / custodianUsd },
+        ],
+      } : {}),
+    });
+  } else if (terms) {
+    warnings.push(reserveInfoWarning(
+      "krwq-redemption-terms-unread",
+      "Custodian redemption terms or Ethereum KRWQ supply could not be read; redemption capacity is unavailable",
+    ));
+  }
+
   const grossSupplyTokens = supply.contributions.reduce(
     (total, contribution) => total + decimalNumberFromBigInt(contribution.raw, contribution.decimals),
     0,
@@ -333,6 +382,7 @@ export function adaptKrwqCustodian(
     ...(warnings.length > 0 ? { warnings } : {}),
     metadata: {
       ...verifiedFreshnessMetadata(sourceTimestamp),
+      ...redemption,
       totalReserveUsd,
       // Every reviewed custodian leg is required above; an unreviewed extra
       // leg leaves the unknown share unavailable.
@@ -370,11 +420,15 @@ export const fetchKrwqCustodianReserves: AdapterFn = async (coin, config, signal
 
   const onchain: KrwqOnchainBalances = { usdc: null, frxusd: null, treasury: null };
   const bindings: KrwqCustodianBindings = { usdc: false, frxusd: false };
+  const terms: KrwqCustodianTerms = { usdc: null, frxusd: null, ethereumKrwq: null };
 
   // Both Ethereum legs read in a single Multicall3 aggregate (the frxUSD
   // balanceOf can revert, so each call is allowFailure=true and decoded
   // independently).
-  const ethCalls: OnchainMulticall3Call[] = [];
+  const ethCalls: OnchainMulticall3Call[] = [
+    { label: "krwq-supply", contract: KRWQ_ETHEREUM, data: TOTAL_SUPPLY_SELECTOR, allowFailure: true },
+    { label: "krwq-escrow", contract: KRWQ_ETHEREUM, data: encodeBalanceOfCallData(KRWQ_OFT_ESCROW), allowFailure: true },
+  ];
   for (const leg of KRWQ_LEGS) {
     if (leg.chain !== "ethereum") continue;
     const holder = REVIEWED_HOLDERS[leg.key];
@@ -387,6 +441,10 @@ export const fetchKrwqCustodianReserves: AdapterFn = async (coin, config, signal
     ethCalls.push(
       { label: `${leg.key}-krwq`, contract: holder, data: "0x1ee5e23a", allowFailure: true },
       { label: `${leg.key}-collateral`, contract: holder, data: "0x9de54cd3", allowFailure: true },
+      { label: `${leg.key}-fee`, contract: holder, data: "0x965fa21e", allowFailure: true }, // redeemFee(), 1e18 = 100%
+      { label: `${leg.key}-public`, contract: holder, data: "0xdc9a1535", allowFailure: true }, // isPublic()
+      // getCustodianOraclePrice() reverts on a stale KRW price, as redeem() does.
+      { label: `${leg.key}-price`, contract: holder, data: "0x8b2ebdaa", allowFailure: true },
     );
   }
   if (ethCalls.length > 0) {
@@ -400,6 +458,19 @@ export const fetchKrwqCustodianReserves: AdapterFn = async (coin, config, signal
         bindings[leg.key] = krwq?.success === true && collateral?.success === true
           && decodeStrictAddressWord(krwq.returnData) === KRWQ_ETHEREUM
           && decodeStrictAddressWord(collateral.returnData) === leg.tokenAddress;
+        const read = (name: string) => results.find((result) => result.label === `${leg.key}-${name}`);
+        const fee = uint256FromMulticallResult(read("fee"));
+        const price = uint256FromMulticallResult(read("price"));
+        const access = read("public");
+        const isPublic = access?.success ? decodeStrictBoolWord(access.returnData) : null;
+        if (fee != null && fee <= 10n ** 18n && price != null && price > 0n && isPublic != null) {
+          terms[leg.key] = { feeBps: Number(fee) / 1e14, isPublic, krwUsd: decimalNumberFromBigInt(price, 8) };
+        }
+      }
+      const krwqSupply = uint256FromMulticallResult(results.find((result) => result.label === "krwq-supply"));
+      const krwqEscrow = uint256FromMulticallResult(results.find((result) => result.label === "krwq-escrow"));
+      if (krwqSupply != null && krwqEscrow != null && krwqEscrow <= krwqSupply) {
+        terms.ethereumKrwq = decimalNumberFromBigInt(krwqSupply - krwqEscrow, 18);
       }
     }
   }
@@ -418,5 +489,5 @@ export const fetchKrwqCustodianReserves: AdapterFn = async (coin, config, signal
 
   const supply = await aggregateKrwqSupply(coin, signal, ctx);
 
-  return adaptKrwqCustodian(payload, onchain, supply, bindings);
+  return adaptKrwqCustodian(payload, onchain, supply, bindings, terms);
 };

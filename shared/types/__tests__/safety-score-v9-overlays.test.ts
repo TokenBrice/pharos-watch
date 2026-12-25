@@ -3,7 +3,7 @@ import mechanismOverlays from "@shared/data/safety-score-v9/mechanism-review-ove
 import transferOverlays from "@shared/data/safety-score-v9/transfer-review-overlays-v1.json";
 import stablecoinsGenerated from "@shared/data/stablecoins/coins.generated.json";
 import type { StablecoinMeta } from "../stablecoin-meta-schemas";
-import { SafetyScoreV9MechanismReviewOverlayFileSchema } from "../safety-score-v9-mechanism-overlays";
+import { SafetyScoreV9MechanismReviewOverlayFileSchema, uncoveredCollateralizationRatios, type SafetyScoreV9MechanismReviewOverlay } from "../safety-score-v9-mechanism-overlays";
 import { SafetyScoreV9ReviewedTransferFileSchema } from "../safety-score-v9-transfer-overlays";
 import { V1005CompiledVotingControlSchema, V1005IssuanceProcessSchema } from "../safety-score-v9-facts";
 import { makeCompiledVotingControl, makeOperationalIssuanceProcess } from "../../lib/__tests__/safety-score-v9-fixtures.test-support";
@@ -158,6 +158,18 @@ describe("shared Safety Score V9 overlay boundaries", () => {
     if (!result.success) {
       expect(result.error.issues).toContainEqual(expect.objectContaining({ code: "custom", path: [path] }));
     }
+  });
+
+  it.each([
+    ["no haircut", {}, true], ["a haircut that covers it", { collateralizationMeasurement: { ratio: 0.904 } }, false],
+    ["a haircut that is now too small", { collateralizationMeasurement: { ratio: 0.93 } }, true],
+    ["a reason", { ratioBelowOneReason: { downToRatio: 0.9 } }, false], ["an outgrown reason", { ratioBelowOneReason: { downToRatio: 0.95 } }, true],
+  ])("reviews a recorded or live ratio of 0.9 with %s", (_name, overlay, uncovered) => {
+    const gaps = (recorded?: number, live = new Map<string, number>()) => uncoveredCollateralizationRatios(
+      [{ assetId: "alpha", metrics: { collateralizationRatio: recorded }, ...overlay } as unknown as SafetyScoreV9MechanismReviewOverlay], live).map((gap) => gap.source);
+    expect(gaps(0.9)).toEqual(uncovered ? ["recorded"] : []);
+    expect(gaps(undefined, new Map([["alpha", 0.9]]))).toEqual(uncovered ? ["live"] : []);
+    expect(gaps(0.9951)).toEqual([]); // rounding
   });
 
   it("never shadows a complete canonical assurance report with unavailable curation", () => {

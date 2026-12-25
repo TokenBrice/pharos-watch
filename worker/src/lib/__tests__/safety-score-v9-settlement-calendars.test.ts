@@ -111,7 +111,7 @@ describe("business-calendar settlement consumers", () => {
     expect(buildSafetyScoreV9RouteReviews(fixed(row, clockSec), assetId)[0])
       .toMatchObject({ settlementModel: "queued", settlementSlaSec: 259200 });
   });
-  it.each(["syusd-aegis", "avusd-avant", "savusd-avant", "usn-noon",
+  it.each(["avusd-avant", "savusd-avant", "usn-noon",
     "ustbl-spiko", "eutbl-spiko"])(
     "does not promote %s processing/cooldown/conditional terms into completed settlement", (assetId) => {
       const config = getRedemptionBackstopConfig(assetId)!;

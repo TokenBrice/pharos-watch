@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import mechanismReviewOverlaysAsset from "@shared/data/safety-score-v9/mechanism-review-overlays-v1.json";
 import xdaiMetaSource from "@shared/data/stablecoins/coins/xdai-gnosis.json";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
+import { isMechanismOverlayCurrent } from "@shared/lib/safety-score-v9/evidence";
 import { evaluateV9Backing } from "@shared/lib/safety-score-v9/archetypes";
 import { V9_MECHANISM_FIELDS } from "@shared/lib/safety-score-v9/mechanism-fields";
 import { V9MechanismRiskReviewSchema } from "@shared/types/safety-score-v9-backing";
@@ -19,7 +20,7 @@ import {
   getSafetyScoreV9MechanismReviewedUnavailableComponents as reviewedUnavailableComponents,
   getSafetyScoreV9MechanismOverlayEvidence as mechanismOverlayEvidence,
   MechanismReviewOverlaySchema,
-  isMechanismOverlayCurrent,
+  renewLapsedMechanismOverlay,
   SAFETY_SCORE_V9_MECHANISM_REVIEW_OVERLAYS_DIGEST,
   type MechanismReviewOverlay,
 } from "../safety-score-v9/extension-mechanism";
@@ -254,7 +255,7 @@ describe("buildMechanismReview", () => {
     ).toBeNull();
   });
 
-  it("prices the dated LVUSD census while current and withdraws the expired measurement", () => {
+  it("prices the dated LVUSD census and keeps its haircut past the review budget (#2785)", () => {
     const overlay = MechanismReviewOverlaySchema.parse(
       mechanismReviewOverlaysAsset.overlays.find((row) => row.assetId === "lvusd-leverup"),
     );
@@ -274,6 +275,11 @@ describe("buildMechanismReview", () => {
         evidenceRefIds: ["extension-evidence:mechanism:collateralization:lvusd-leverup:monad:88937390"],
       },
     });
+    const datedReading = { ...overlay.collateralizationMeasurement!, measuredAt: "2026-07-19T06:00:00Z" };
+    expect(expandOverlayReview({ ...overlay, collateralizationMeasurement: datedReading }).collateralizationMeasurement?.measuredAt)
+      .toBe("2026-07-19T06:00:00Z");
+    const renewed = renewLapsedMechanismOverlay(overlay, reviewedAtSec + 40_000_000, 0);
+    expect([renewed.reviewedAt > overlay.reviewedAt, expandOverlayReview(renewed).collateralizationMeasurement?.measuredAt]).toEqual([true, overlay.reviewedAt]);
     const input = {
       ...backingAsset([exposure({
         key: "usdc",
@@ -290,8 +296,7 @@ describe("buildMechanismReview", () => {
     expect(measured.score).toBeCloseTo(baseline.score! * 0.638707, 8);
     const expiredClockSec = reviewedAtSec
       + V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.mechanismOverlayMaxAgeSec;
-    expect(evaluateV9Backing({ ...input, asOfSec: expiredClockSec }, review, V9_CANDIDATE_POLICY_V1))
-      .toEqual(baseline);
+    expect(evaluateV9Backing({ ...input, asOfSec: expiredClockSec }, review, V9_CANDIDATE_POLICY_V1).score).toBe(measured.score);
     expect(buildMechanismReview(
       fixedInputStub({}, expiredClockSec),
       { id: overlay.assetId } as MechanismMeta,

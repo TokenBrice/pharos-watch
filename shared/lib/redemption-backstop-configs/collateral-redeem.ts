@@ -181,9 +181,9 @@ const MENTO_ROUTE_CONFIGS = defineConfigFamily(
     },
     {
       id: "ceur-celo",
-      outputAssets: ["cusd-celo"],
-      reviewedAt: REVIEWED_REDEMPTION_OUTPUTS_AT,
-      outputAssetType: "stable-single" as const,
+      outputAssets: ["cusd-celo", "eurc-circle"],
+      reviewedAt: "2026-12-24",
+      outputAssetType: "stable-basket" as const,
       ...mentoFxFpmmFees,
       docs: [
         sourceRefRouteCapacity("Mento V3 reserve docs", "https://docs.mento.org/mento-v3/dive-deeper/the-reserve"),
@@ -193,8 +193,9 @@ const MENTO_ROUTE_CONFIGS = defineConfigFamily(
         MENTO_V3_DOC,
       ],
       notes: [
-        "Mento V3 documents EURm as Reserve-backed. The route measured here is the Celo EURm/USDm FPMM, which swaps EURm into USDm (tracked as cusd-celo) at the oracle rate minus fees during FX market hours. A second Celo FPMM pays axlEUROC (Axelar-bridged EURC) and is rebalanced by the reserve; its capacity is not counted here.",
-        "The EURm/USDm FPMM requires a current quote for immediate capacity. Scheduled closures can retain a delayed inventory bound subject to trading limits and the independent breaker check.",
+        "Mento V3 documents EURm as Reserve-backed. Two Celo FPMM pools are measured at one block: EURm into USDm (tracked as cusd-celo) and EURm into axlEUROC (Axelar-bridged EURC), each at the oracle rate minus fees during FX market hours.",
+        "At Celo block 86211186 (2026-12-24T11:32:24Z) the axlEUROC pool 0x3aA7c431C06B10F7422e69d3E69b66807A6aF696 held 55,113.61 axlEUROC and charged 50 bps (30 LP plus 20 protocol), against 25 bps on the USDm pool. axlEUROC is valued in dollars through the EUR/USD feed of that pool's own Mento oracle adapter. The higher of the two fees is reported for the route, and the fee and capacity of each pool are kept with the reading.",
+        "Each FPMM requires a current quote for immediate capacity. Scheduled closures can retain a delayed inventory bound subject to trading limits and the independent breaker check.",
       ],
     },
     {
@@ -228,6 +229,7 @@ const MENTO_ROUTE_CONFIGS = defineConfigFamily(
       notes: [
         "GBPm is a mento-protocol/bold (Liquity v2 fork) CDP branch collateralized by USDm.",
         "Live reserve sync now reads the branch's ActivePool debt against GBPm total supply each run, reporting the resulting ratio as direct redemption capacity, and CollateralRegistry.getRedemptionRateWithDecay() as the current redemption fee.",
+        "Redemption works only while Mento's FX market is open: it closes from Friday 21:00 to Sunday 23:00 UTC, on December 25 and January 1, and from 22:00 UTC on December 24 and December 31. During a closure the capacity counts as delayed until the reopening.",
       ],
     },
   ],
@@ -357,16 +359,8 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         "Fee-only correction reviewed 2026-10-20: Felix documents min(0.5% + baseRate, 100%), not a generally fee-free route. Fresh reserve metadata may supply the current on-chain fee; the documented formula alone is not an evaluated same-notional cost or executable capacity. Original route review start is retained.",
       ],
     }),
-    "meusd-mezo": defineCollateralConfig({
+    "meusd-mezo": defineLiveCollateralConfig({
       outputAssets: ["asset:btc"],
-      capacityModel: { kind: "unquantified" },
-      v9RouteReviewTerms: {
-        scoringDisposition: "bounded-terms-gap",
-        missingScoringFields: ["capacity"],
-        rationale: "Gross ActivePool debt and BTC collateral do not identify executable eligible-Trove redemption capacity for the requested holder amount. The native-pool reader supplies fee and route diagnostics only; no supply-sized or historical capacity bound is inferred.",
-        reviewedAt: "2026-10-15",
-        docs: [sourceRefFull("Mezo MUSD redemption guide", "https://mezo.org/docs/developers/musd/musd-redemptions")],
-      },
       reviewedAt: REVIEWED_DIRECT_REDEMPTION_AT,
       costModel: fixedFee(75, "75 bps of the BTC drawn, paid by the redeemer"),
       docs: [
@@ -379,7 +373,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         ]),
       ],
       notes: [
-        "Fresh native-pool telemetry supplies BTC backing totals, TCR/MCR route status and the on-chain redemption-rate read. Gross ActivePool debt is not executable eligible-Trove capacity; capacity stays unquantified, not an observed zero or full-supply fallback.",
+        "Redemption only reaches Trove debt. Live capacity is that debt less the 200 MUSD gas reserve of each Trove and the 1,800 MUSD the last Trove must keep; it was 2,971 MUSD on two Trove loans at Mezo block 14113223 (2026-12-24). Enclave loans and the bootstrap loan cannot be redeemed against.",
       ],
     }),
     "nect-beraborrow": defineLiveCollateralConfig({

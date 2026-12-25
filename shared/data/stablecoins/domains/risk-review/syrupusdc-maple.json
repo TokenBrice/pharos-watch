@@ -43,7 +43,7 @@
   },
   "oracleRisk": {
     "tier": "privileged-internal-pricing",
-    "summary": "syrupUSDC conversion is calculated on-chain from pool assets and unrealized losses, but its price-relevant loss inputs are privileged. At Ethereum block 26097123 the pool uses manager 0x7ad5ffa5fdf509e30186f4609c2f6269f4b6158f and open-term strategy 0x6aceb4caba81fa6a8065059f3a944fb066a10fac. The verified active strategy implementation permits the Pool Delegate or Governor to impair loans and conditionally remove impairment; those changes affect withdrawal conversion through unrealizedLosses. This wrapper-local authority is distinct from Circle's USDC controls; no protective delay or complete strategy-permission census is asserted.",
+    "summary": "syrupUSDC conversion is calculated on-chain from pool assets and unrealized losses, but its price-relevant loss inputs are privileged. At Ethereum block 26699991 (2026-12-24) the pool uses manager 0x7ad5ffa5fdf509e30186f4609c2f6269f4b6158f and open-term strategy 0x6aceb4caba81fa6a8065059f3a944fb066a10fac. The verified active strategy implementation permits the Pool Delegate or Governor to impair loans and conditionally remove impairment; those changes affect withdrawal conversion through unrealizedLosses. This wrapper-local authority is distinct from Circle's USDC controls; no protective delay or complete strategy-permission census is asserted. The manager was upgraded on 2026-10-27 to implementation 0x47feaa096efe5d44ed9378a29705c47c60ffc3b5; the loan strategy implementation is unchanged.",
     "role": "coin-price-feed",
     "branchModel": "single-path",
     "branchApplicability": {
@@ -81,14 +81,18 @@
       {
         "label": "Maple pool accounting",
         "url": "https://docs.maple.finance/technical-resources/pools/accounting/pool-accounting.md"
+      },
+      {
+        "label": "Maple syrupUSDC pool, PoolManager and strategy reads at Ethereum block 26699991 (2026-12-24T11:39:23Z)",
+        "url": "https://etherscan.io/block/26699991"
       }
     ]
   },
   "bridgeRouteRisk": {
     "tier": "external-lock-mint",
-    "summary": "Ethereum is the sole canonical syrupUSDC issuance route. Maple's September 28, 2026 CCIP 2.0 disclosure confirms Ethereum LockRelease escrow and matching destination minting, so the end-to-end remote routes are lock-mint even when destination tokens use burn/mint. The Q4 migration changes token pools, not holder token addresses. Native minting and redemption beyond Ethereum are future functionality. Historical controller observations remain dated independently and do not establish the authority of replacement pools. Independently observed on 2026-10-11 at Ethereum block 26155000 (2026-10-09T12:57:47Z), TokenAdminRegistry resolves the canonical token to LockReleaseTokenPool 1.5.1 at 0x20b79d39bd44deee4f89b1e9d0e3b945fde06491. Its complete current supported-chain array has eight selectors, and each remote token/pool mapping matches the Solana, Arbitrum, Base, Ink, Tempo, Monad, Robinhood and Arc identities in the issuer directory. X Layer joined later: at X Layer block 79216030 (2026-12-23) its CCIP BurnMint pool resolves to the issuer-listed token. This pinned current configuration is not a historical lane census, in-flight reconciliation or deployment supply-share measurement.",
-    "reviewedAt": "2026-08-23",
-    "reviewer": "Pharos bridge-route re-verification; 2026-08-23 Chainlink directory coverage refresh",
+    "summary": "Ethereum is the sole canonical syrupUSDC issuance route. TokenAdminRegistry resolves the token to LockReleaseTokenPool 2.0.0 at 0x50c57d3ecB41f5d917B5a6B4FcB86122D9dC6C3e (repointed on 30 November 2026), with escrowed shares held in ERC20LockBox 0x80376EDAaD8f6a836973C5938273048C17C68767. Lanes to Base, Arbitrum, Ink, Monad, Robinhood, Tempo, Arc, X Layer and Solana remain lock-mint. Retired 1.x pools on Base, Arbitrum, Ink, Monad, Robinhood and Tempo still hold the token mint and burn roles.",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos Maple CCIP 2.0 re-read 2026-12-24",
     "confidence": "manual-review",
     "protocols": [
       {
@@ -157,8 +161,8 @@
         "url": "https://docs.maple.finance/integrate/crosschain/syrupusd-crosschain.md"
       },
       {
-        "label": "Canonical syrupUSDC pool binding and eight exact remote token/pool mappings; Ethereum block 26155000, hash 0x66b0949c52520c504b6f19d8d7924c3f0ad9eafa82828f22ba34cb759192e5aa, block time 2026-10-09T12:57:47Z; observed 2026-10-11T00:50:10.914Z and 2026-10-11T00:50:49.166Z by Sol curation campaign 2026-10-11 (C18SyrupUSDT)",
-        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com"
+        "label": "Canonical syrupUSDC pool binding, lockbox and nine remote token/pool mappings; Ethereum block 26701371, 2026-12-24T16:16:59Z, two RPC operators",
+        "url": "https://etherscan.io/block/26701371"
       }
     ],
     "routes": [
@@ -504,7 +508,7 @@
     "controls": [
       {
         "id": "syrupusdc-ethereum-ccip-escrow",
-        "label": "syrupUSDC published Ethereum CCIP LockRelease escrow",
+        "label": "syrupUSDC Ethereum CCIP ERC20LockBox escrow",
         "routeRefs": [
           "ethereum:0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b",
           "base:0x660975730059246a68521a3e2fbd4740173100f5",
@@ -521,21 +525,47 @@
           "escrow"
         ],
         "controllerChain": "ethereum",
-        "controllerAddress": "0x20b79d39bd44deee4f89b1e9d0e3b945fde06491",
+        "controllerAddress": "0x80376edaad8f6a836973c5938273048c17c68767",
         "authorityType": "contract",
-        "modulesOrGuardsStatus": "unknown",
-        "observedAt": "2026-10-09",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "lockboxOrEscrow": "Escrowed shares sit in ERC20LockBox 2.0.0 0x80376edaad8f6a836973c5938273048c17c68767. LockReleaseTokenPool 2.0.0 0x50c57d3ecb41f5d917b5a6b4fcb86122d9dc6c3e is its only authorized caller and has no advanced hooks.",
+          "rateLimits": "The pool rate-limit administrator is 3-of-5 Safe 0xce1ce7c7f436dcc4e28bc8bf86115514d3dc34e8.",
+          "pausersAdminsUpgraders": "RBACTimelock 0x44835bbba9d40deda9b64858095ecfb2693c9449 owns the pool and the lockbox and can authorize further lockbox callers, which can withdraw the escrow. Its ordinary delay is 10800 seconds; proposers are 0xe53289f32c8e690b7173aa33affe9b6b0cb0012f and 0xd9757aa52907798d1af2fda7a6c0cc733e5acf7e, the executor is 0xf3e54a1fda3d4351c8bd5065678c0f5ddd0d7bcb, and bypasser 0x117ec8ad107976e1dbcc21717ff78407bc36aadc acts without delay."
+        },
+        "observedAt": "2026-12-24",
+        "observedBlock": 26701371,
         "sources": [
           {
-            "label": "Chainlink syrupUSDC directory: Ethereum LockRelease pool 1.5.1",
-            "url": "https://docs.chain.link/ccip/directory/mainnet/token/syrupUSDC"
+            "label": "Ethereum ERC20LockBox",
+            "url": "https://etherscan.io/address/0x80376edaad8f6a836973c5938273048c17c68767"
+          },
+          {
+            "label": "Ethereum LockReleaseTokenPool 2.0.0",
+            "url": "https://etherscan.io/address/0x50c57d3ecb41f5d917b5a6b4fcb86122d9dc6c3e"
           },
           {
             "label": "Maple CCIP 2.0 rollout: home escrow, matching destination mint and unchanged token identities",
             "url": "https://maple.finance/insights/syrupusd-assets-are-upgrading-to-chainlink-ccip-2-0"
           }
         ],
-        "evidence": "Documentary observation 2026-10-09T10:37:55Z by Sol curation campaign 2026-10-09 (Lane32Maple): Chainlink publishes this exact Ethereum syrupUSDC token pool as LockRelease version 1.5.1. Maple's 2026-09-28 notice describes home-chain escrow supporting matching remote circulation and a Q4 replacement-pool rollout. This control is distinct from MapleCCIPReceiver. No block-pinned active registration, escrow balance, owner execution, limits, router/RMN, pause, peer census or migration completion is established by this directory observation."
+        "evidence": "At Ethereum block 26701371, TokenAdminRegistry resolved syrupUSDC to LockReleaseTokenPool 2.0.0 0x50c57d3ecb41f5d917b5a6b4fcb86122d9dc6c3e, repointed on 30 November 2026, and that pool's lockbox was 0x80376edaad8f6a836973c5938273048c17c68767. This control is distinct from MapleCCIPReceiver. The lockbox held 179,862,342.94 syrupUSDC.",
+        "outsiderReach": [
+          {
+            "routeRef": "ethereum:0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b",
+            "kind": "escrow",
+            "heldTokens": 179747715.26,
+            "observedAt": "2026-12-24",
+            "observedBlock": 26702819,
+            "evidence": "Read from two public operators at Ethereum block 26702819: the CCIP lockbox 0x80376edaad8f6a836973c5938273048c17c68767 serves every chain and holds 179,747,715.26 syrupUSDC. It releases these tokens and mints none.",
+            "sources": [
+              {
+                "label": "syrupUSDC bridge escrow",
+                "url": "https://etherscan.io/address/0x80376edaad8f6a836973c5938273048c17c68767"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "syrupusdc-arc-burn-mint-token-pool",
@@ -551,8 +581,8 @@
         "authorityType": "contract",
         "canRaiseCap": true,
         "capDescription": "The exact CCIP pool holds MINTER_ROLE on a BurnMintERC20 whose immutable maxSupply is zero (unlimited); this is not a bounded numeric supply cap.",
-        "observedAt": "2026-10-03",
-        "observedBlock": 24123045,
+        "observedAt": "2026-12-24",
+        "observedBlock": 38071780,
         "sources": [
           {
             "label": "Chainlink exact syrupUSDC Arc pool identity",
@@ -571,7 +601,7 @@
             "url": "https://explorer.arc.io/api/v2/blocks/24123045"
           }
         ],
-        "evidence": "At Arc block 24123045 (2026-10-03T22:48:02Z), token hasRole(MINTER_ROLE,0x6be14e674f741faa78da2fecf00870c8b753a0bb)=true, pool getToken()=0x0dc6b79f3c3854e4d74514fd4d29be6c96beee39, token maxSupply()=0, and pool eth_getCode was nonempty. Verified source gates mint by MINTER_ROLE and treats maxSupply zero as unlimited. This identifies the direct representation mint contract only; no claim of complete administrative execution census or measured liability share."
+        "evidence": "At Arc block 38071780 (2026-12-24), token hasRole(MINTER_ROLE,0x6be14e674f741faa78da2fecf00870c8b753a0bb)=true, pool getToken()=0x0dc6b79f3c3854e4d74514fd4d29be6c96beee39, token maxSupply()=0, and pool eth_getCode was nonempty. Verified source gates mint by MINTER_ROLE and treats maxSupply zero as unlimited. This identifies the direct representation mint contract only; no claim of complete administrative execution census or measured liability share."
       },
       {
         "id": "syrupusdc-xlayer-burn-mint-token-pool",
@@ -587,8 +617,8 @@
         "authorityType": "contract",
         "canRaiseCap": true,
         "capDescription": "The exact CCIP pool holds MINTER_ROLE on a token whose maxSupply is zero (unlimited); this is not a bounded numeric supply cap.",
-        "observedAt": "2026-12-23",
-        "observedBlock": 79216030,
+        "observedAt": "2026-12-24",
+        "observedBlock": 79360034,
         "sources": [
           {
             "label": "Maple syrupUSD crosschain mainnet addresses",
@@ -599,7 +629,7 @@
             "url": "https://rpc.xlayer.tech"
           }
         ],
-        "evidence": "At X Layer block 79216030 (2026-12-23), token hasRole(MINTER_ROLE,0xf981950e47ec3d060b524ecbda80e146e6e36a90)=true, pool getToken()=0xd503b0581aa504e75b345bf4cb8c359d8d1a042f, pool typeAndVersion()=BurnMintTokenPool 2.0.0 and token maxSupply()=0. The pool owner is 0x17826aeeadda9e5f15917fdfe7f05dcba931ae61, and 0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b holds the token DEFAULT_ADMIN_ROLE. This identifies the direct representation mint contract only; administrator internals were not reviewed."
+        "evidence": "At X Layer block 79360034 (2026-12-24), token hasRole(MINTER_ROLE,0xf981950e47ec3d060b524ecbda80e146e6e36a90)=true, pool getToken()=0xd503b0581aa504e75b345bf4cb8c359d8d1a042f, pool typeAndVersion()=BurnMintTokenPool 2.0.0 and token maxSupply()=0. The pool owner is 0x17826aeeadda9e5f15917fdfe7f05dcba931ae61, and 0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b holds the token DEFAULT_ADMIN_ROLE. This identifies the direct representation mint contract only. The administrator contract reports a 259,200-second default delay."
       },
       {
         "id": "syrupusdc-ethereum-ccip-receiver-admin",
@@ -643,8 +673,9 @@
           ],
           "threshold": 3,
           "enabledModules": [],
-          "observedAt": "2026-12-23",
-          "source": "onchain"
+          "observedAt": "2026-12-24",
+          "source": "onchain",
+          "observedBlock": 26701403
         },
         "modulesOrGuardsStatus": "none-detected",
         "routeChecks": {
@@ -659,7 +690,7 @@
           "The DEFAULT_ADMIN Safe can authorize UUPS upgrades to the MapleCCIPReceiver implementation.",
           "The receiver can rescue tokens and withdraw funds; exact active remote-peer and route-limit state was not fully enumerated."
         ],
-        "observedAt": "2026-08-16",
+        "observedAt": "2026-12-24",
         "sources": [
           {
             "label": "MapleCCIPReceiver proxy",
@@ -674,7 +705,8 @@
             "url": "https://github.com/maple-labs/address-registry/blob/main/contracts/MapleAddressRegistryETH.sol"
           }
         ],
-        "evidence": "Fresh Ethereum review identified MapleCCIPReceiver proxy 0x02B6A75c5D1F430F0614dc5AC8aD5F9D35fbA2c4 with verified UUPS implementation 0x23CEF2965Db19f67A996371F9Cb1A2F33D2b4821 and the fixed Ethereum CCIP Router 0x80226fc0Ee2b096224EeAc085Bb9a8cba1146f7D. RoleGranted logs identify DEFAULT_ADMIN_ROLE account 0xce1ce7c7f436dcc4e28bc8bf86115514d3dc34e8; the Safe is 3-of-5 with the five owners recorded above and no enabled module. The verified receiver source gives this admin chain-type, fee, deposit/redemption, rescue, withdrawal, and UUPS-upgrade powers. At Ethereum block 26691915 (2026-12-23) the Safe is still 3-of-5 with no module or guard; two owners were replaced since the August review and the list above is current."
+        "evidence": "At Ethereum block 26701403 (2026-12-24T16:23:47Z), a fresh read confirmed MapleCCIPReceiver proxy 0x02B6A75c5D1F430F0614dc5AC8aD5F9D35fbA2c4 with verified UUPS implementation 0x23CEF2965Db19f67A996371F9Cb1A2F33D2b4821 and the fixed Ethereum CCIP Router 0x80226fc0Ee2b096224EeAc085Bb9a8cba1146f7D. RoleGranted logs identify DEFAULT_ADMIN_ROLE account 0xce1ce7c7f436dcc4e28bc8bf86115514d3dc34e8; the Safe is 3-of-5 with the five owners recorded above and no enabled module. The verified receiver source gives this admin chain-type, fee, deposit/redemption, rescue, withdrawal, and UUPS-upgrade powers. At Ethereum block 26691915 (2026-12-23) the Safe is still 3-of-5 with no module or guard; two owners were replaced since the August review and the list above is current.",
+        "observedBlock": 26701403
       },
       {
         "id": "syrupusdc-base-burn-mint-token-pool",
@@ -687,32 +719,32 @@
           "bridge-burn"
         ],
         "controllerChain": "base",
-        "controllerAddress": "0xa36955b2bc12aee77ff7519482d16c7b86dbe42a",
+        "controllerAddress": "0x3b916abc1811c9e1c69b41bf469733a0b2d1e05c",
         "failureDomainKeys": [
           "protocol:chainlink-ccip",
           "contract:base:0x660975730059246a68521a3e2fbd4740173100f5",
-          "contract:base:0xa36955b2bc12aee77ff7519482d16c7b86dbe42a"
+          "contract:base:0x3b916abc1811c9e1c69b41bf469733a0b2d1e05c"
         ],
         "authorityType": "contract",
         "routeChecks": {
           "trustedPeerOrRemote": "The Base BurnMintTokenPool holds MINTER_ROLE and BURNER_ROLE on the Base syrupUSDC BurnMintERC20; its Ethereum CCIP selector is 5009297550715157269 and the pool owner governs remote-pool configuration.",
           "caps": "No aggregate or per-call mint ceiling was evidenced in the reviewed reads; representation capacity is governed by CCIP pool and rate-limit configuration."
         },
-        "capDescription": "The Base BurnMintTokenPool is the destination token's current MINTER_ROLE and BURNER_ROLE holder for the CCIP burn/mint representation; no independent numeric mint ceiling was evidenced.",
+        "capDescription": "The registered CCIP 2.0 pool holds MINTER_ROLE and BURNER_ROLE. The retired 1.5.1 pool 0xA36955b2Bc12Aee77FF7519482D16C7B86DBe42a has not had either role revoked and stays owned by the same timelock. No independent numeric mint ceiling was evidenced.",
         "canRaiseCap": true,
-        "observedAt": "2026-08-16",
-        "observedBlock": 50067565,
+        "observedAt": "2026-12-24",
+        "observedBlock": 74693409,
         "sources": [
           {
             "label": "Base syrupUSDC BurnMintERC20 verified source",
             "url": "https://base.blockscout.com/api/v2/smart-contracts/0x660975730059246a68521a3e2fbd4740173100f5"
           },
           {
-            "label": "Base BurnMintTokenPool",
-            "url": "https://basescan.org/address/0xa36955b2bc12aee77ff7519482d16c7b86dbe42a"
+            "label": "Base BurnMintTokenPool 2.0.0",
+            "url": "https://basescan.org/address/0x3b916abc1811c9e1c69b41bf469733a0b2d1e05c"
           }
         ],
-        "evidence": "At Base block 50067565 on 2026-08-16, verified BurnMintERC20 behavior was observed for syrupUSDC and the Base BurnMintTokenPool 0xa36955b2bc12aee77ff7519482d16c7b86dbe42a held the token's current MINTER_ROLE and BURNER_ROLE. This is bridge-representation mint/burn authority, not native MaplePool issuance."
+        "evidence": "At Base block 74693409, registered BurnMintTokenPool 2.0.0 0x3b916abc1811c9e1c69b41bf469733a0b2d1e05c held the token's MINTER_ROLE and BURNER_ROLE and was owned by RBACTimelock 0x7b0328745a01634c32efaf041d91432a075b308d. The retired 1.5.1 pool 0xa36955b2bc12aee77ff7519482d16c7b86dbe42a still held both roles. This is bridge-representation mint/burn authority, not native MaplePool issuance."
       },
       {
         "id": "syrupusdc-base-ccip-pool-owner-timelock",
@@ -729,7 +761,7 @@
         "controllerAddress": "0x7b0328745a01634c32efaf041d91432a075b308d",
         "failureDomainKeys": [
           "protocol:chainlink-ccip",
-          "contract:base:0xa36955b2bc12aee77ff7519482d16c7b86dbe42a",
+          "contract:base:0x3b916abc1811c9e1c69b41bf469733a0b2d1e05c",
           "timelock:base:0x7b0328745a01634c32efaf041d91432a075b308d",
           "contract:base:0x881e3a65b4d4a04dd529061dd0071cf975f58bcd",
           "contract:base:0xc842c69d54f83170c42c4d556b4f6b2ca53dd3e8",
@@ -739,19 +771,18 @@
         "authorityType": "timelock",
         "timelockDelaySec": 10800,
         "routeChecks": {
-          "trustedPeerOrRemote": "The Base pool owner configures the remote pool for Ethereum CCIP selector 5009297550715157269. The reviewed route dependencies are Router 0x881e3A65B4d4a04dD529061dd0071cf975F58bCD and RMN proxy 0xC842c69d54F83170C42C4d556B4F6B2ca53Dd3E8; a complete current remote-pool state dump was not available.",
-          "rateLimits": "The Base pool reports rate-limit admin 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9; current aggregate and per-direction rate-limit values were not fully dumped.",
+          "trustedPeerOrRemote": "The Base pool owner configures the remote pool for Ethereum CCIP selector 5009297550715157269. The reviewed route dependencies are Router 0x881e3A65B4d4a04dD529061dd0071cf975F58bCD and RMN proxy 0xC842c69d54F83170C42C4d556B4F6B2ca53Dd3E8; its only Ethereum remote pool is 0x50c57d3ecb41f5d917b5a6b4fcb86122d9dc6c3e.",
+          "rateLimits": "At Base block 74695250 (2026-12-24T16:23:45Z), the 2.0.0 pool's Ethereum lane (selector 5009297550715157269) had enabled token buckets: outbound capacity 8,620,689 syrupUSDC refilling at 2,394 per second, inbound capacity 9,482,757.9 refilling at 2,633.4 per second. Rate-limit administrator 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9 can change them, so they are transfer throttles, not supply caps.",
           "caps": "The RBACTimelock owner can change pool route and rate-limit configuration after its 10,800-second delay; no complete current route-cap state was evidenced.",
           "pausersAdminsUpgraders": "The Base BurnMintTokenPool owner is RBACTimelock 0x7b0328745a01634c32efaf041d91432a075b308d with a 10,800-second delay. The token's separate DEFAULT_ADMIN_ROLE is GovernorTimelock 0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b."
         },
         "capDescription": "The Base pool owner timelock can change remote-pool, router/RMN, and rate-limit configuration after three hours; the configured ManyChainMultiSig bypasser is recorded below.",
         "canRaiseCap": true,
         "bypassSurfaces": [
-          "ManyChainMultiSig 0x68c38b653535daAF7E067CBC814cD34E88280CfE is the Base bypasser; its live configuration has 66 signers and a 3-of-3 top quorum group.",
-          "Current remote-pool and rate-limit state was not fully enumerated."
+          "ManyChainMultiSig 0x68c38b653535daAF7E067CBC814cD34E88280CfE is the Base bypasser; its live configuration has 66 signers and a 3-of-3 top quorum group."
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 50067565,
+        "observedAt": "2026-12-24",
+        "observedBlock": 74693409,
         "sources": [
           {
             "label": "Base BurnMintTokenPool",
@@ -766,7 +797,7 @@
             "url": "https://base-rpc.publicnode.com"
           }
         ],
-        "evidence": "At the fresh Base review, the BurnMintTokenPool owner was RBACTimelock 0x7b0328745a01634c32efaf041d91432a075b308d with current delay 10,800 seconds; its Router was 0x881e3A65B4d4a04dD529061dd0071cf975F58bCD, RMN proxy 0xC842c69d54F83170C42C4d556B4F6B2ca53Dd3E8, rate-limit admin 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9, and supported Ethereum selector 5009297550715157269. At Base block 74121730 (2026-12-23), ManyChainMultiSig bypasser 0x68c38b653535daAF7E067CBC814cD34E88280CfE has 66 signers and a 3-of-3 top quorum group."
+        "evidence": "At Base block 74693409, the BurnMintTokenPool owner was RBACTimelock 0x7b0328745a01634c32efaf041d91432a075b308d with current delay 10,800 seconds; its Router was 0x881e3A65B4d4a04dD529061dd0071cf975F58bCD, RMN proxy 0xC842c69d54F83170C42C4d556B4F6B2ca53Dd3E8, rate-limit admin 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9, and supported Ethereum selector 5009297550715157269. ManyChainMultiSig bypasser 0x68c38b653535daAF7E067CBC814cD34E88280CfE has 66 signers and a 3-of-3 top quorum group."
       },
       {
         "id": "syrupusdc-base-cct-default-admin-timelock",
@@ -785,15 +816,15 @@
           "timelock:base:0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b"
         ],
         "authorityType": "timelock",
-        "timelockDelaySec": 86400,
+        "timelockDelaySec": 259200,
         "routeChecks": {
           "caps": "DEFAULT_ADMIN_ROLE can grant or revoke the token's MINTER_ROLE and BURNER_ROLE; no independent numeric token cap was evidenced.",
-          "pausersAdminsUpgraders": "GovernorTimelock 0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b is the current Base token DEFAULT_ADMIN_ROLE holder and its MIN_DELAY() is 86,400 seconds. The verified BurnMintERC20 is not a proxy, so no token implementation upgrade path is attributed here."
+          "pausersAdminsUpgraders": "GovernorTimelock 0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b is the current Base token DEFAULT_ADMIN_ROLE holder. Its default delay is 259200 s, execution window 172800 s, MIN_DELAY 86400 s, no per-function override for grantRole on the token. PROPOSER: Safe 4-of-8 0xfdc1603a3b6675eab4d29119752c19fed730639e (owners 0x0c3b9359309231081b9ae48632ec25440bedbe0b, 0x5024fa86412d8cd318d1d53f58d438f6546d498a, 0x7c68e34c3c753b4c339085bbedd11b81f6c17fe6, 0x8b4f5e8cd055e983d8c17fc8409e3a2361678415, 0x908288eb05db6bf53f61cf8a24b32f1604a7d327, 0xa38796c4ff795fdb25baa883fc3e70040cad9675, 0xd2a7afd124e23b4028a2aa12f2312429d7353302, 0xeba7846f4250265013ecd4a8af6e142e961d4d5a; no modules, no guard). EXECUTOR: Safe 3-of-5 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9 (v1.4.1, no modules, no guard; owners 0x06aa475f597b9f404d6cf443a19392a2936a9a2e, 0x46aee00f1af171d0d50bf3db2fd93da8a121d851, 0x48d5db41f6fb04d2ff5fd28a07fa9e4578db3e65, 0x83bf7dfe279902aa28f9d31114c58faa40b5d365, 0xdbdac09ab7832cf93ddafcf112fd082010e1394d) and EOA 0x6d9f3a385796a5407c06a5bf18e903916548993e. CANCELLER: Safe 3-of-6 0x013b906178aefe190ac238e1b08d4c9ba9a3894c (owners 0x391ebf0d4913ad4204e85f139542beabe765b18b, 0x44a6dd2749309691d0912258245de288fd3733ca, 0x4e107c30a68c9fe7236f0091160198ddad074e4b, 0x54ccab4d3e6694a092b0db186e5150b3669e3b74, 0x8ce4d92ce97b4e970f95281c8fd75c90d2808624, 0xefb5b834c1e06937731ec01e524704c3ddb4f897; no modules, no guard). ROLE_ADMIN: Safe 0xfdc1603a3b6675eab4d29119752c19fed730639e and EOA 0xa04bddfb5bce1afc0a939749dc721ba762019b2a. The verified BurnMintERC20 is not a proxy, so no token implementation upgrade path is attributed here."
         },
         "capDescription": "The Base token DEFAULT_ADMIN_ROLE holder can change bridge-role grants after the GovernorTimelock delay; the BurnMintERC20 implementation itself is not upgradeable.",
         "canRaiseCap": true,
-        "observedAt": "2026-08-16",
-        "observedBlock": 50067565,
+        "observedAt": "2026-12-24",
+        "observedBlock": 74693409,
         "sources": [
           {
             "label": "Base syrupUSDC BurnMintERC20 verified source",
@@ -804,7 +835,7 @@
             "url": "https://basescan.org/address/0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b"
           }
         ],
-        "evidence": "At Base block 50067565, the token's current DEFAULT_ADMIN_ROLE was GovernorTimelock 0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b. The prior admin 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9 granted DEFAULT_ADMIN_ROLE to GovernorTimelock at Base block 38488177, and the current GovernorTimelock MIN_DELAY() was 86,400 seconds."
+        "evidence": "At Base block 74693409, the token's DEFAULT_ADMIN_ROLE holder was GovernorTimelock 0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b. The GovernorTimelock default delay is 259,200 seconds (MIN_DELAY 86,400 seconds is only the floor for per-function overrides). The prior admin 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9 granted DEFAULT_ADMIN_ROLE to it at Base block 38488177."
       },
       {
         "id": "syrupusdc-base-ccip-rate-limit-admin",
@@ -819,18 +850,37 @@
         "controllerAddress": "0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9",
         "failureDomainKeys": [
           "protocol:chainlink-ccip",
-          "contract:base:0xa36955b2bc12aee77ff7519482d16c7b86dbe42a",
-          "contract:base:0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9"
+          "contract:base:0x3b916abc1811c9e1c69b41bf469733a0b2d1e05c",
+          "safe:base:0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9"
         ],
-        "authorityType": "contract",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x06aa475f597b9f404d6cf443a19392a2936a9a2e",
+            "0x46aee00f1af171d0d50bf3db2fd93da8a121d851",
+            "0x48d5db41f6fb04d2ff5fd28a07fa9e4578db3e65",
+            "0x83bf7dfe279902aa28f9d31114c58faa40b5d365",
+            "0xdbdac09ab7832cf93ddafcf112fd082010e1394d"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 74693409,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
         "routeChecks": {
-          "rateLimits": "At Base block 52024946 (0x319d672), Ethereum selector 5009297550715157269 returned enabled inbound and outbound TokenBuckets. Raw inbound capacity was 9482757900000 and refill rate was 2633400000 raw units per second; raw outbound capacity was 8620689000000 and refill rate was 2394000000 raw units per second. Token decimals() returned 6. getRateLimitAdmin() returned 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9. This observation covers only that remote-chain selector.",
-          "pausersAdminsUpgraders": "The same identity is getCCIPAdmin() on the Base BurnMintERC20. The verified source states that this identity registers with the CCIP token-admin registry and has no other token powers."
+          "rateLimits": "At Base block 74695250 (2026-12-24T16:23:45Z), the 2.0.0 pool's Ethereum lane (selector 5009297550715157269) had enabled token buckets: outbound capacity 8,620,689 syrupUSDC refilling at 2,394 per second, inbound capacity 9,482,757.9 refilling at 2,633.4 per second. Rate-limit administrator 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9 can change them, so they are transfer throttles, not supply caps.",
+          "pausersAdminsUpgraders": "The same identity is getCCIPAdmin() on the Base BurnMintERC20. The verified source states that this identity registers with the CCIP token-admin registry and has no other token powers. It is also an executor on the Base GovernorTimelock."
         },
         "capDescription": "The Base CCIP rate-limit administrator can change the enabled inbound and outbound token buckets. Observed selector-specific capacity and refill values are mutable transfer throttles, not immutable aggregate-supply caps.",
         "canRaiseCap": true,
-        "observedAt": "2026-08-16",
-        "observedBlock": 50067565,
+        "observedAt": "2026-12-24",
+        "observedBlock": 74693409,
         "sources": [
           {
             "label": "Base syrupUSDC BurnMintERC20 verified source",
@@ -849,7 +899,7 @@
             "url": "https://docs.chain.link/ccip/v1/evm/api-reference/v1.6.1/rate-limiter"
           }
         ],
-        "evidence": "At the fresh Base review, 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9 was the BurnMintTokenPool rate-limit admin and the token's getCCIPAdmin() identity. A live code read confirmed this identity is a contract on Base; the verified BurnMintERC20 source limits its token role to CCIP token-admin registry registration rather than other token powers."
+        "evidence": "At Base block 74693409, 3-of-5 Safe 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9 was the BurnMintTokenPool rate-limit admin and the token's getCCIPAdmin() identity, with no modules or guard. The verified BurnMintERC20 source limits its token role to CCIP token-admin registry registration rather than other token powers."
       },
       {
         "id": "syrupusdc-arbitrum-burn-mint-token-pool",
@@ -862,32 +912,32 @@
           "bridge-burn"
         ],
         "controllerChain": "arbitrum",
-        "controllerAddress": "0x660975730059246a68521a3e2fbd4740173100f5",
+        "controllerAddress": "0x3d15345abe64d51e85e49daf2dfa46175aeb5097",
         "failureDomainKeys": [
           "protocol:chainlink-ccip",
           "contract:arbitrum:0x41ca7586cc1311807b4605fbb748a3b8862b42b5",
-          "contract:arbitrum:0x660975730059246a68521a3e2fbd4740173100f5"
+          "contract:arbitrum:0x3d15345abe64d51e85e49daf2dfa46175aeb5097"
         ],
         "authorityType": "contract",
         "routeChecks": {
           "trustedPeerOrRemote": "The Arbitrum BurnMintTokenPool holds MINTER_ROLE and BURNER_ROLE on the Arbitrum syrupUSDC BurnMintERC20; its Ethereum CCIP selector is 5009297550715157269 and the pool owner governs remote-pool configuration.",
           "caps": "No aggregate or per-call mint ceiling was evidenced in the reviewed reads; representation capacity is governed by CCIP pool and rate-limit configuration."
         },
-        "capDescription": "The Arbitrum BurnMintTokenPool is the destination token's current MINTER_ROLE and BURNER_ROLE holder for the CCIP burn/mint representation; no independent numeric mint ceiling was evidenced.",
+        "capDescription": "The registered CCIP 2.0 pool holds MINTER_ROLE and BURNER_ROLE. The retired 1.5.1 pool 0x660975730059246A68521a3e2FBD4740173100f5 has not had either role revoked and stays owned by the same timelock. No independent numeric mint ceiling was evidenced.",
         "canRaiseCap": true,
-        "observedAt": "2026-08-16",
-        "observedBlock": 495302427,
+        "observedAt": "2026-12-24",
+        "observedBlock": 536334622,
         "sources": [
           {
             "label": "Arbitrum syrupUSDC BurnMintERC20 verified source",
             "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x41ca7586cc1311807b4605fbb748a3b8862b42b5"
           },
           {
-            "label": "Arbitrum BurnMintTokenPool verified source",
-            "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x660975730059246a68521a3e2fbd4740173100f5"
+            "label": "Arbitrum BurnMintTokenPool 2.0.0",
+            "url": "https://arbiscan.io/address/0x3d15345abe64d51e85e49daf2dfa46175aeb5097"
           }
         ],
-        "evidence": "At Arbitrum block 495302427 on 2026-08-16, verified BurnMintERC20 behavior was observed for syrupUSDC and the Arbitrum BurnMintTokenPool 0x660975730059246a68521a3e2fbd4740173100f5 held the token's current MINTER_ROLE and BURNER_ROLE. This is bridge-representation mint/burn authority, not native MaplePool issuance."
+        "evidence": "At Arbitrum block 536334622, registered BurnMintTokenPool 2.0.0 0x3d15345abe64d51e85e49daf2dfa46175aeb5097 held the token's MINTER_ROLE and BURNER_ROLE and was owned by RBACTimelock 0x8a89770722c84b60ce02989aedb22ac4791f8c7f. The retired 1.5.1 pool 0x660975730059246a68521a3e2fbd4740173100f5 still held both roles. This is bridge-representation mint/burn authority, not native MaplePool issuance."
       },
       {
         "id": "syrupusdc-arbitrum-ccip-pool-owner-timelock",
@@ -904,7 +954,7 @@
         "controllerAddress": "0x8a89770722c84b60ce02989aedb22ac4791f8c7f",
         "failureDomainKeys": [
           "protocol:chainlink-ccip",
-          "contract:arbitrum:0x660975730059246a68521a3e2fbd4740173100f5",
+          "contract:arbitrum:0x3d15345abe64d51e85e49daf2dfa46175aeb5097",
           "timelock:arbitrum:0x8a89770722c84b60ce02989aedb22ac4791f8c7f",
           "contract:arbitrum:0x141fa059441e0ca23ce184b6a78bafd2a517dde8",
           "contract:arbitrum:0xc311a21e6fef769344eb1515588b9d535662a145",
@@ -914,19 +964,18 @@
         "authorityType": "timelock",
         "timelockDelaySec": 10800,
         "routeChecks": {
-          "trustedPeerOrRemote": "The Arbitrum pool owner configures the remote pool for Ethereum CCIP selector 5009297550715157269. The reviewed route dependencies are Router 0x141fa059441e0ca23ce184b6a78bafd2a517dde8 and RMN proxy 0xc311a21e6fef769344eb1515588b9d535662a145; a complete current remote-pool state dump was not available.",
-          "rateLimits": "The Arbitrum pool reports rate-limit admin 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9; current aggregate and per-direction rate-limit values were not fully dumped.",
+          "trustedPeerOrRemote": "The Arbitrum pool owner configures the remote pool for Ethereum CCIP selector 5009297550715157269. The reviewed route dependencies are Router 0x141fa059441e0ca23ce184b6a78bafd2a517dde8 and RMN proxy 0xc311a21e6fef769344eb1515588b9d535662a145; its only Ethereum remote pool is 0x50c57d3ecb41f5d917b5a6b4fcb86122d9dc6c3e.",
+          "rateLimits": "At Arbitrum block 536336009 (2026-12-24T16:23:44Z), the 2.0.0 pool's Ethereum lane (selector 5009297550715157269) had enabled token buckets: outbound capacity 8,620,689 syrupUSDC refilling at 2,394 per second, inbound capacity 9,482,757.9 refilling at 2,633.4 per second. Rate-limit administrator 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9 can change them, so they are transfer throttles, not supply caps.",
           "caps": "The RBACTimelock owner can change pool route and rate-limit configuration after its 10,800-second delay; no complete current route-cap state was evidenced.",
-          "pausersAdminsUpgraders": "The Arbitrum BurnMintTokenPool owner is RBACTimelock 0x8a89770722c84b60ce02989aedb22ac4791f8c7f with a 10,800-second delay. Its constructor admin is EOA 0x88E104D83599DaB09050B4Fe9486B3dFa2d3c0DE, with two proposers and three cancellers; ManyChainMultiSig 0xF4c257b5c6c526d56367A602E87B1932D13e67cb is the configured bypasser."
+          "pausersAdminsUpgraders": "The Arbitrum BurnMintTokenPool owner is RBACTimelock 0x8a89770722c84b60ce02989aedb22ac4791f8c7f with a 10,800-second delay. Its admin role is held by the timelock itself; it has two proposers and four cancellers, and ManyChainMultiSig 0xF4c257b5c6c526d56367A602E87B1932D13e67cb is the configured bypasser."
         },
         "capDescription": "The Arbitrum pool owner timelock can change remote-pool, router/RMN, and rate-limit configuration after three hours; the configured ManyChainMultiSig bypasser is recorded below.",
         "canRaiseCap": true,
         "bypassSurfaces": [
-          "ManyChainMultiSig 0xF4c257b5c6c526d56367A602E87B1932D13e67cb is the Arbitrum bypasser; its live configuration has 69 signers and a 3-of-3 top quorum group.",
-          "The RBACTimelock constructor admin is EOA 0x88E104D83599DaB09050B4Fe9486B3dFa2d3c0DE; current remote-pool and rate-limit state was not fully enumerated."
+          "ManyChainMultiSig 0xF4c257b5c6c526d56367A602E87B1932D13e67cb is the Arbitrum bypasser; its live configuration has 66 signers and a 3-of-3 top quorum group."
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 495302427,
+        "observedAt": "2026-12-24",
+        "observedBlock": 536334622,
         "sources": [
           {
             "label": "Arbitrum BurnMintTokenPool verified source",
@@ -941,16 +990,49 @@
             "url": "https://arbitrum-one-rpc.publicnode.com"
           }
         ],
-        "evidence": "At the fresh Arbitrum review, the BurnMintTokenPool owner was RBACTimelock 0x8a89770722c84b60ce02989aedb22ac4791f8c7f with current delay 10,800 seconds; its Router was 0x141fa059441e0ca23ce184b6a78bafd2a517dde8, RMN proxy 0xc311a21e6fef769344eb1515588b9d535662a145, rate-limit admin 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9, and supported Ethereum selector 5009297550715157269. The timelock constructor admin, proposer/canceller assignments, and ManyChainMultiSig bypasser are recorded above."
+        "evidence": "At Arbitrum block 536334622, the BurnMintTokenPool owner was RBACTimelock 0x8a89770722c84b60ce02989aedb22ac4791f8c7f with current delay 10,800 seconds; its Router was 0x141fa059441e0ca23ce184b6a78bafd2a517dde8, RMN proxy 0xc311a21e6fef769344eb1515588b9d535662a145, rate-limit admin 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9, and supported Ethereum selector 5009297550715157269. The proposer/canceller counts and ManyChainMultiSig bypasser are recorded above."
       },
       {
-        "id": "syrupusdc-arbitrum-cct-default-admin-rate-limit",
-        "label": "syrupUSDC Arbitrum CCT DEFAULT_ADMIN and CCIP rate-limit admin",
+        "id": "syrupusdc-arbitrum-cct-default-admin-timelock",
+        "label": "syrupUSDC Arbitrum CCT DEFAULT_ADMIN GovernorTimelock",
         "routeRefs": [
           "arbitrum:0x41ca7586cc1311807b4605fbb748a3b8862b42b5"
         ],
         "capabilities": [
-          "admin",
+          "admin"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:arbitrum:0x41ca7586cc1311807b4605fbb748a3b8862b42b5",
+          "timelock:arbitrum:0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b"
+        ],
+        "authorityType": "timelock",
+        "timelockDelaySec": 259200,
+        "routeChecks": {
+          "caps": "DEFAULT_ADMIN_ROLE can grant or revoke the token's MINTER_ROLE and BURNER_ROLE; no independent numeric token cap was evidenced.",
+          "pausersAdminsUpgraders": "GovernorTimelock 0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b is the token DEFAULT_ADMIN_ROLE holder. Its default delay is 259200 s, execution window 172800 s, MIN_DELAY 86400 s, no per-function override for grantRole on the token. PROPOSER: Safe 4-of-8 0xfdc1603a3b6675eab4d29119752c19fed730639e (owners 0x0c3b9359309231081b9ae48632ec25440bedbe0b, 0x5024fa86412d8cd318d1d53f58d438f6546d498a, 0x7c68e34c3c753b4c339085bbedd11b81f6c17fe6, 0x8b4f5e8cd055e983d8c17fc8409e3a2361678415, 0x908288eb05db6bf53f61cf8a24b32f1604a7d327, 0xa38796c4ff795fdb25baa883fc3e70040cad9675, 0xd2a7afd124e23b4028a2aa12f2312429d7353302, 0xeba7846f4250265013ecd4a8af6e142e961d4d5a; no modules, no guard). EXECUTOR: Safe 3-of-5 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9 (v1.4.1, no modules, no guard; owners 0x06aa475f597b9f404d6cf443a19392a2936a9a2e, 0x46aee00f1af171d0d50bf3db2fd93da8a121d851, 0x48d5db41f6fb04d2ff5fd28a07fa9e4578db3e65, 0x83bf7dfe279902aa28f9d31114c58faa40b5d365, 0xdbdac09ab7832cf93ddafcf112fd082010e1394d) and EOA 0x6d9f3a385796a5407c06a5bf18e903916548993e. CANCELLER: Safe 3-of-6 0x013b906178aefe190ac238e1b08d4c9ba9a3894c (owners 0x391ebf0d4913ad4204e85f139542beabe765b18b, 0x44a6dd2749309691d0912258245de288fd3733ca, 0x4e107c30a68c9fe7236f0091160198ddad074e4b, 0x54ccab4d3e6694a092b0db186e5150b3669e3b74, 0x8ce4d92ce97b4e970f95281c8fd75c90d2808624, 0xefb5b834c1e06937731ec01e524704c3ddb4f897; no modules, no guard). ROLE_ADMIN: Safe 0xfdc1603a3b6675eab4d29119752c19fed730639e and EOA 0xa04bddfb5bce1afc0a939749dc721ba762019b2a."
+        },
+        "capDescription": "The Arbitrum token DEFAULT_ADMIN_ROLE holder can change bridge-role grants after the GovernorTimelock delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 536334622,
+        "sources": [
+          {
+            "label": "Arbitrum GovernorTimelock",
+            "url": "https://arbiscan.io/address/0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b"
+          }
+        ],
+        "evidence": "At Arbitrum block 536334622, the token's DEFAULT_ADMIN_ROLE holder was GovernorTimelock 0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b."
+      },
+      {
+        "id": "syrupusdc-arbitrum-cct-default-admin-rate-limit",
+        "label": "syrupUSDC Arbitrum CCIP rate-limit admin",
+        "routeRefs": [
+          "arbitrum:0x41ca7586cc1311807b4605fbb748a3b8862b42b5"
+        ],
+        "capabilities": [
           "rate-limit"
         ],
         "controllerChain": "arbitrum",
@@ -958,19 +1040,37 @@
         "failureDomainKeys": [
           "protocol:chainlink-ccip",
           "contract:arbitrum:0x41ca7586cc1311807b4605fbb748a3b8862b42b5",
-          "contract:arbitrum:0x660975730059246a68521a3e2fbd4740173100f5",
-          "contract:arbitrum:0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9"
+          "contract:arbitrum:0x3d15345abe64d51e85e49daf2dfa46175aeb5097",
+          "safe:arbitrum:0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9"
         ],
-        "authorityType": "contract",
-        "routeChecks": {
-          "rateLimits": "At Arbitrum block 510589959 (0x1e6efc07), Ethereum selector 5009297550715157269 returned enabled inbound and outbound TokenBuckets. Raw inbound capacity was 9482757900000 and refill rate was 2633400000 raw units per second; raw outbound capacity was 8620689000000 and refill rate was 2394000000 raw units per second. Token decimals() returned 6. getRateLimitAdmin() returned 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9. This observation covers only that remote-chain selector.",
-          "caps": "The current DEFAULT_ADMIN_ROLE can grant or revoke the token's MINTER_ROLE and BURNER_ROLE; no independent numeric token cap was evidenced.",
-          "pausersAdminsUpgraders": "The Arbitrum token's current DEFAULT_ADMIN_ROLE and getCCIPAdmin() are 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9. The verified BurnMintERC20 is not a proxy; getCCIPAdmin() also registers with the CCIP token-admin registry, while the role holder can administer token roles."
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x06aa475f597b9f404d6cf443a19392a2936a9a2e",
+            "0x46aee00f1af171d0d50bf3db2fd93da8a121d851",
+            "0x48d5db41f6fb04d2ff5fd28a07fa9e4578db3e65",
+            "0x83bf7dfe279902aa28f9d31114c58faa40b5d365",
+            "0xdbdac09ab7832cf93ddafcf112fd082010e1394d"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 536334622,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
         },
-        "capDescription": "The Arbitrum CCT administrator can change bridge token role grants and route throttles. Observed selector-specific capacity and refill values are mutable transfer throttles, not immutable aggregate-supply caps.",
+        "modulesOrGuardsStatus": "none-detected",
+        "routeChecks": {
+          "rateLimits": "At Arbitrum block 536336009 (2026-12-24T16:23:44Z), the 2.0.0 pool's Ethereum lane (selector 5009297550715157269) had enabled token buckets: outbound capacity 8,620,689 syrupUSDC refilling at 2,394 per second, inbound capacity 9,482,757.9 refilling at 2,633.4 per second. Rate-limit administrator 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9 can change them, so they are transfer throttles, not supply caps.",
+          "pausersAdminsUpgraders": "The same identity is getCCIPAdmin() on the Arbitrum BurnMintERC20 and registers with the CCIP token-admin registry. It no longer holds the token DEFAULT_ADMIN_ROLE."
+        },
+        "capDescription": "The Arbitrum CCIP rate-limit administrator can change the enabled inbound and outbound token buckets. Observed selector-specific capacity and refill values are mutable transfer throttles, not immutable aggregate-supply caps.",
         "canRaiseCap": true,
-        "observedAt": "2026-08-16",
-        "observedBlock": 495302427,
+        "observedAt": "2026-12-24",
+        "observedBlock": 536334622,
         "sources": [
           {
             "label": "Arbitrum syrupUSDC BurnMintERC20 verified source",
@@ -989,7 +1089,7 @@
             "url": "https://docs.chain.link/ccip/v1/evm/api-reference/v1.6.1/rate-limiter"
           }
         ],
-        "evidence": "At Arbitrum block 495302427 on 2026-08-16, 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9 was the current DEFAULT_ADMIN_ROLE and getCCIPAdmin() identity on the CCT token and the BurnMintTokenPool rate-limit admin. A live code read confirmed this identity is a contract on Arbitrum."
+        "evidence": "At Arbitrum block 536334622, 3-of-5 Safe 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9 was the BurnMintTokenPool rate-limit admin and the token's getCCIPAdmin() identity, with no modules or guard."
       },
       {
         "id": "syrupusdc-solana-ccip-mint-authority",
@@ -1001,24 +1101,28 @@
           "bridge-mint"
         ],
         "controllerChain": "solana",
-        "controllerAddress": "BL428ZGJqpmWRxJx8G3d52eEgTYyWyHj5suUZERdxk1w",
+        "controllerAddress": "8NuBdT239xkFJVSytBDokhePuGEXw8r6itvQSN5RfKnN",
         "failureDomainKeys": [
           "protocol:chainlink-ccip",
           "mint:solana:AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj",
-          "authority:solana:BL428ZGJqpmWRxJx8G3d52eEgTYyWyHj5suUZERdxk1w"
+          "authority:solana:8NuBdT239xkFJVSytBDokhePuGEXw8r6itvQSN5RfKnN"
         ],
-        "authorityType": "eoa",
+        "authorityType": "multisig",
+        "threshold": 1,
+        "signerCount": 2,
+        "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
-          "trustedPeerOrRemote": "The Solana SPL mint is a CCIP bridge representation; the exact Solana CCIP pool/program, remote peers, and administrative/upgrader identities were not enumerable from the reviewed mint account.",
-          "caps": "The SPL mint authority can create representation supply; no route-level aggregate cap was evidenced from the mint account read."
+          "trustedPeerOrRemote": "Pool 7RCDNwfsKrKC8girwNKa8iEVV78Hq5nwyLFDXwdTZLJM (program 41FGToCmdaWa1dgZLKFAjvmx6e6AjVTX7SVRibvsMGVB) is the pool in the Solana token registry and in the Ethereum pool. Its only Ethereum remote is 0x50c57d3ecb41f5d917b5a6b4fcb86122d9dc6c3e.",
+          "caps": "The pool limits syrupUSDC to 9,482,757.9 inbound (refill 2,633.4 per second) and 8,620,689 outbound (refill 2,394 per second). These limits do not bind the ordinary key, which can mint without the pool."
         },
-        "capDescription": "The Solana SPL mint authority can mint the CCIP representation; the reviewed account read did not establish an aggregate route cap or the controlling CCIP program configuration.",
+        "capDescription": "Mints through the CCIP pool are rate-limited. The second signer of the 1-of-2 mint multisig is an ordinary key without a limit, so there is no aggregate cap.",
         "canRaiseCap": true,
         "bypassSurfaces": [
-          "The exact Solana CCIP pool/program, remote peers, rate limits, and admin/upgrader identities remain an evidence gap."
+          "The ordinary key 76QpxAGtsrbwP5nmdCVHyQe2AHVML7cqhxF9FpBxLJjp can mint alone. It is also the pool's rate-limit admin.",
+          "The pool owner GoFoFfEDgALWRTw5dSY3VZQSwbFpvBEhDv1sFAWzYpbf, a CCIP timelock with a three-hour delay and one account that can bypass it, can upgrade the pool program and change the remote pool."
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 439740802,
+        "observedAt": "2026-12-24",
+        "observedBlock": 485498200,
         "sources": [
           {
             "label": "Solana finalized RPC account read",
@@ -1031,9 +1135,13 @@
           {
             "label": "Solana syrupUSDC mint explorer",
             "url": "https://solscan.io/token/AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj"
+          },
+          {
+            "label": "Solana slot 485498200, 2026-12-24T18:30:48Z, two RPC operators: active CCIP pool, limits, owner and authorities",
+            "url": "https://solscan.io/account/7RCDNwfsKrKC8girwNKa8iEVV78Hq5nwyLFDXwdTZLJM"
           }
         ],
-        "evidence": "At finalized Solana slot 439740802 on 2026-08-16, the SPL mint AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj had mintAuthority BL428ZGJqpmWRxJx8G3d52eEgTYyWyHj5suUZERdxk1w. Maple's official Solana announcement describes access as CCIP-powered and bridgeable from Ethereum; the account read did not identify the exact CCIP pool/program or its admin and peer configuration."
+        "evidence": "At finalized Solana slot 485498200, the SPL mint AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj had mintAuthority 8NuBdT239xkFJVSytBDokhePuGEXw8r6itvQSN5RfKnN, an SPL multisig needing 1 of 2 signers: 4q584pmvUj2rMLt2zEb9Y9v3k4dKFj252w9VR5g5TXPg (a program-derived pool signer) and 76QpxAGtsrbwP5nmdCVHyQe2AHVML7cqhxF9FpBxLJjp (an ordinary key, also the freeze authority). That single key can mint without the bridge pool. GoFoFfEDgALWRTw5dSY3VZQSwbFpvBEhDv1sFAWzYpbf is the pool owner, the program's upgrade authority and the registry administrator. Maple's page still lists the retired pool HrTBpF3LqSxXnjnYdR4htnBLyMHNZ6eNaDZGPundvHbm; its Ethereum lane was deleted on 2026-12-11 and its signer is not in the mint multisig."
       },
       {
         "id": "syrupusdc-solana-ccip-freeze-authority",
@@ -1053,10 +1161,10 @@
         ],
         "authorityType": "eoa",
         "routeChecks": {
-          "pausersAdminsUpgraders": "The Solana SPL freezeAuthority can freeze token accounts for the bridge representation. The exact CCIP program, remote peers, rate limits, and admin/upgrader identities were not enumerable from the reviewed mint account."
+          "pausersAdminsUpgraders": "The Solana SPL freezeAuthority can freeze token accounts of the bridge representation. The same ordinary key is a signer of the 1-of-2 mint multisig and the rate-limit admin of the CCIP pool."
         },
-        "observedAt": "2026-10-01",
-        "observedBlock": 452213032,
+        "observedAt": "2026-12-24",
+        "observedBlock": 485498200,
         "sources": [
           {
             "label": "Solana finalized RPC account read",
@@ -1065,9 +1173,607 @@
           {
             "label": "Solana syrupUSDC mint explorer",
             "url": "https://solscan.io/token/AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj"
+          },
+          {
+            "label": "Solana slot 485498200, 2026-12-24T18:30:48Z, two RPC operators: active CCIP pool, limits, owner and authorities",
+            "url": "https://solscan.io/account/7RCDNwfsKrKC8girwNKa8iEVV78Hq5nwyLFDXwdTZLJM"
           }
         ],
-        "evidence": "At finalized Solana slot 452213032 on 2026-10-01, the SPL mint freezeAuthority was 76QpxAGtsrbwP5nmdCVHyQe2AHVML7cqhxF9FpBxLJjp, replacing the prior recorded GoFoFfEDgALWRTw5dSY3VZQSwbFpvBEhDv1sFAWzYpbf. The representation retains an active freeze authority; this is Bridge Risk, not native MaplePool mint authority."
+        "evidence": "At finalized Solana slot 485498200, the SPL mint freezeAuthority was 76QpxAGtsrbwP5nmdCVHyQe2AHVML7cqhxF9FpBxLJjp. The representation retains an active freeze authority; this is Bridge Risk, not native MaplePool mint authority."
+      },
+      {
+        "id": "syrupusdc-monad-burn-mint-token-pool",
+        "label": "syrupUSDC Monad BurnMintTokenPool",
+        "routeRefs": [
+          "monad:0xab6e5a0c3799d020c790d34f7b2c02639e238af7"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn"
+        ],
+        "controllerChain": "monad",
+        "controllerAddress": "0x76e1d575363ecef97d02f58884638c7154f4454c",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:monad:0xab6e5a0c3799d020c790d34f7b2c02639e238af7",
+          "contract:monad:0x76e1d575363ecef97d02f58884638c7154f4454c"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The registered CCIP 2.0 pool holds MINTER_ROLE and BURNER_ROLE. The retired 1.x pool 0x4ea35565147a7a6bfdaf7e605bdcda4bd039a540 still holds the same mint authority under the same owner. No independent numeric mint ceiling was evidenced.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 133632537,
+        "sources": [
+          {
+            "label": "Monad BurnMintTokenPool 2.0.0",
+            "url": "https://monadscan.com/address/0x76e1d575363ecef97d02f58884638c7154f4454c"
+          }
+        ],
+        "evidence": "At Monad block 133632537, pool 0x76e1d575363ecef97d02f58884638c7154f4454c held MINTER_ROLE and BURNER_ROLE on the token and was owned by RBACTimelock 0x0c43bb1a15a1ff1cbddff2b8f9518c1b0d3b17e2."
+      },
+      {
+        "id": "syrupusdc-monad-ccip-pool-owner-timelock",
+        "label": "syrupUSDC Monad BurnMintTokenPool owner RBACTimelock",
+        "routeRefs": [
+          "monad:0xab6e5a0c3799d020c790d34f7b2c02639e238af7"
+        ],
+        "capabilities": [
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "monad",
+        "controllerAddress": "0x0c43bb1a15a1ff1cbddff2b8f9518c1b0d3b17e2",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:monad:0x76e1d575363ecef97d02f58884638c7154f4454c",
+          "timelock:monad:0x0c43bb1a15a1ff1cbddff2b8f9518c1b0d3b17e2",
+          "contract:monad:0xfb8c97bd8a6bc3646a478ba9b8dba5c923a0f225",
+          "contract:monad:0xfa546248c54939aa6c48279cdc1eaf9a1125c411"
+        ],
+        "authorityType": "timelock",
+        "timelockDelaySec": 10800,
+        "routeChecks": {
+          "pausersAdminsUpgraders": "The Monad BurnMintTokenPool owner is RBACTimelock 0x0c43bb1a15a1ff1cbddff2b8f9518c1b0d3b17e2 with a 10,800-second delay."
+        },
+        "capDescription": "The Monad pool owner timelock can change remote-pool, router and rate-limit configuration after three hours; the configured bypassers act without that delay.",
+        "canRaiseCap": true,
+        "bypassSurfaces": [
+          "0xfb8c97bd8a6bc3646a478ba9b8dba5c923a0f225 is a configured Monad bypasser and can act without the delay.",
+          "0xfa546248c54939aa6c48279cdc1eaf9a1125c411 is a configured Monad bypasser and can act without the delay."
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 133632537,
+        "sources": [
+          {
+            "label": "Monad RBACTimelock",
+            "url": "https://monadscan.com/address/0x0c43bb1a15a1ff1cbddff2b8f9518c1b0d3b17e2"
+          }
+        ],
+        "evidence": "At Monad block 133632537, owner() of pool 0x76e1d575363ecef97d02f58884638c7154f4454c was 0x0c43bb1a15a1ff1cbddff2b8f9518c1b0d3b17e2 and getMinDelay() was 10800."
+      },
+      {
+        "id": "syrupusdc-monad-cct-default-admin-timelock",
+        "label": "syrupUSDC Monad CCT DEFAULT_ADMIN GovernorTimelock",
+        "routeRefs": [
+          "monad:0xab6e5a0c3799d020c790d34f7b2c02639e238af7"
+        ],
+        "capabilities": [
+          "admin"
+        ],
+        "controllerChain": "monad",
+        "controllerAddress": "0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:monad:0xab6e5a0c3799d020c790d34f7b2c02639e238af7",
+          "timelock:monad:0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b"
+        ],
+        "authorityType": "timelock",
+        "timelockDelaySec": 259200,
+        "routeChecks": {
+          "caps": "DEFAULT_ADMIN_ROLE can grant or revoke the token's MINTER_ROLE and BURNER_ROLE; no independent numeric token cap was evidenced.",
+          "pausersAdminsUpgraders": "GovernorTimelock 0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b is the token DEFAULT_ADMIN_ROLE holder. Its default delay is 259200 s, execution window 172800 s, MIN_DELAY 86400 s, no per-function override for grantRole on the token. PROPOSER: Safe 4-of-8 0xfdc1603a3b6675eab4d29119752c19fed730639e (owners 0x0c3b9359309231081b9ae48632ec25440bedbe0b, 0x5024fa86412d8cd318d1d53f58d438f6546d498a, 0x7c68e34c3c753b4c339085bbedd11b81f6c17fe6, 0x8b4f5e8cd055e983d8c17fc8409e3a2361678415, 0x908288eb05db6bf53f61cf8a24b32f1604a7d327, 0xa38796c4ff795fdb25baa883fc3e70040cad9675, 0xd2a7afd124e23b4028a2aa12f2312429d7353302, 0xeba7846f4250265013ecd4a8af6e142e961d4d5a; no modules, no guard). EXECUTOR: Safe 3-of-5 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9 (v1.4.1, no modules, no guard; owners 0x06aa475f597b9f404d6cf443a19392a2936a9a2e, 0x46aee00f1af171d0d50bf3db2fd93da8a121d851, 0x48d5db41f6fb04d2ff5fd28a07fa9e4578db3e65, 0x83bf7dfe279902aa28f9d31114c58faa40b5d365, 0xdbdac09ab7832cf93ddafcf112fd082010e1394d) and EOA 0x6d9f3a385796a5407c06a5bf18e903916548993e. CANCELLER: Safe 3-of-6 0x013b906178aefe190ac238e1b08d4c9ba9a3894c (owners 0x391ebf0d4913ad4204e85f139542beabe765b18b, 0x44a6dd2749309691d0912258245de288fd3733ca, 0x4e107c30a68c9fe7236f0091160198ddad074e4b, 0x54ccab4d3e6694a092b0db186e5150b3669e3b74, 0x8ce4d92ce97b4e970f95281c8fd75c90d2808624, 0xefb5b834c1e06937731ec01e524704c3ddb4f897; no modules, no guard). ROLE_ADMIN: Safe 0xfdc1603a3b6675eab4d29119752c19fed730639e and EOA 0xa04bddfb5bce1afc0a939749dc721ba762019b2a."
+        },
+        "capDescription": "The Monad token DEFAULT_ADMIN_ROLE holder can change bridge-role grants after the GovernorTimelock delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 133632537,
+        "sources": [
+          {
+            "label": "Monad GovernorTimelock",
+            "url": "https://monadscan.com/address/0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b"
+          }
+        ],
+        "evidence": "At Monad block 133632537, the token's DEFAULT_ADMIN_ROLE holder was GovernorTimelock 0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b."
+      },
+      {
+        "id": "syrupusdc-ink-burn-mint-token-pool",
+        "label": "syrupUSDC Ink BurnMintTokenPool",
+        "routeRefs": [
+          "ink:0x3c23e6fb09064e9a64829fa8fee27ad19a27bfa9"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn"
+        ],
+        "controllerChain": "ink",
+        "controllerAddress": "0xeaf5b8241d843439994725cfb21b98d726d21d8e",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:ink:0x3c23e6fb09064e9a64829fa8fee27ad19a27bfa9",
+          "contract:ink:0xeaf5b8241d843439994725cfb21b98d726d21d8e"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The registered CCIP 2.0 pool holds MINTER_ROLE and BURNER_ROLE. The retired 1.x pool 0xa3361ff0d9ca1cba31335a3280eece47f1a08f43 still holds the same mint authority under the same owner. No independent numeric mint ceiling was evidenced.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 64630642,
+        "sources": [
+          {
+            "label": "Ink BurnMintTokenPool 2.0.0",
+            "url": "https://explorer.inkonchain.com/address/0xeaf5b8241d843439994725cfb21b98d726d21d8e"
+          }
+        ],
+        "evidence": "At Ink block 64630642, pool 0xeaf5b8241d843439994725cfb21b98d726d21d8e held MINTER_ROLE and BURNER_ROLE on the token and was owned by RBACTimelock 0x13ac97663d19ff20fe467bfa580748505e664beb."
+      },
+      {
+        "id": "syrupusdc-ink-ccip-pool-owner-timelock",
+        "label": "syrupUSDC Ink BurnMintTokenPool owner RBACTimelock",
+        "routeRefs": [
+          "ink:0x3c23e6fb09064e9a64829fa8fee27ad19a27bfa9"
+        ],
+        "capabilities": [
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "ink",
+        "controllerAddress": "0x13ac97663d19ff20fe467bfa580748505e664beb",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:ink:0xeaf5b8241d843439994725cfb21b98d726d21d8e",
+          "timelock:ink:0x13ac97663d19ff20fe467bfa580748505e664beb"
+        ],
+        "authorityType": "timelock",
+        "timelockDelaySec": 10800,
+        "routeChecks": {
+          "pausersAdminsUpgraders": "The Ink BurnMintTokenPool owner is RBACTimelock 0x13ac97663d19ff20fe467bfa580748505e664beb with a 10,800-second delay."
+        },
+        "capDescription": "The Ink pool owner timelock can change remote-pool, router and rate-limit configuration after three hours.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 64630642,
+        "sources": [
+          {
+            "label": "Ink RBACTimelock",
+            "url": "https://explorer.inkonchain.com/address/0x13ac97663d19ff20fe467bfa580748505e664beb"
+          }
+        ],
+        "evidence": "At Ink block 64630642, owner() of pool 0xeaf5b8241d843439994725cfb21b98d726d21d8e was 0x13ac97663d19ff20fe467bfa580748505e664beb and getMinDelay() was 10800.",
+        "bypassSurfaces": [
+          "0x8d9001df517fd5f88d8bbb8efed5b08de174386e is a configured Ink bypasser and can act without the delay.",
+          "0x3237c0d7b58bec8dc17f00103b784bd6678f789e is a configured Ink bypasser and can act without the delay."
+        ]
+      },
+      {
+        "id": "syrupusdc-ink-cct-default-admin-timelock",
+        "label": "syrupUSDC Ink CCT DEFAULT_ADMIN GovernorTimelock",
+        "routeRefs": [
+          "ink:0x3c23e6fb09064e9a64829fa8fee27ad19a27bfa9"
+        ],
+        "capabilities": [
+          "admin"
+        ],
+        "controllerChain": "ink",
+        "controllerAddress": "0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:ink:0x3c23e6fb09064e9a64829fa8fee27ad19a27bfa9",
+          "timelock:ink:0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b"
+        ],
+        "authorityType": "timelock",
+        "timelockDelaySec": 259200,
+        "routeChecks": {
+          "caps": "DEFAULT_ADMIN_ROLE can grant or revoke the token's MINTER_ROLE and BURNER_ROLE; no independent numeric token cap was evidenced.",
+          "pausersAdminsUpgraders": "GovernorTimelock 0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b is the token DEFAULT_ADMIN_ROLE holder. Its default delay is 259200 s, execution window 172800 s, MIN_DELAY 86400 s, no per-function override for grantRole on the token. PROPOSER: Safe 4-of-8 0xfdc1603a3b6675eab4d29119752c19fed730639e (owners 0x0c3b9359309231081b9ae48632ec25440bedbe0b, 0x5024fa86412d8cd318d1d53f58d438f6546d498a, 0x7c68e34c3c753b4c339085bbedd11b81f6c17fe6, 0x8b4f5e8cd055e983d8c17fc8409e3a2361678415, 0x908288eb05db6bf53f61cf8a24b32f1604a7d327, 0xa38796c4ff795fdb25baa883fc3e70040cad9675, 0xd2a7afd124e23b4028a2aa12f2312429d7353302, 0xeba7846f4250265013ecd4a8af6e142e961d4d5a; no modules, no guard). EXECUTOR: Safe 3-of-5 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9 (v1.4.1, no modules, no guard; owners 0x06aa475f597b9f404d6cf443a19392a2936a9a2e, 0x46aee00f1af171d0d50bf3db2fd93da8a121d851, 0x48d5db41f6fb04d2ff5fd28a07fa9e4578db3e65, 0x83bf7dfe279902aa28f9d31114c58faa40b5d365, 0xdbdac09ab7832cf93ddafcf112fd082010e1394d) and EOA 0x6d9f3a385796a5407c06a5bf18e903916548993e. CANCELLER: Safe 3-of-6 0x013b906178aefe190ac238e1b08d4c9ba9a3894c (owners 0x391ebf0d4913ad4204e85f139542beabe765b18b, 0x44a6dd2749309691d0912258245de288fd3733ca, 0x4e107c30a68c9fe7236f0091160198ddad074e4b, 0x54ccab4d3e6694a092b0db186e5150b3669e3b74, 0x8ce4d92ce97b4e970f95281c8fd75c90d2808624, 0xefb5b834c1e06937731ec01e524704c3ddb4f897; no modules, no guard). ROLE_ADMIN: Safe 0xfdc1603a3b6675eab4d29119752c19fed730639e and EOA 0xa04bddfb5bce1afc0a939749dc721ba762019b2a."
+        },
+        "capDescription": "The Ink token DEFAULT_ADMIN_ROLE holder can change bridge-role grants after the GovernorTimelock delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 64630642,
+        "sources": [
+          {
+            "label": "Ink GovernorTimelock",
+            "url": "https://explorer.inkonchain.com/address/0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b"
+          }
+        ],
+        "evidence": "At Ink block 64630642, the token's DEFAULT_ADMIN_ROLE holder was GovernorTimelock 0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b."
+      },
+      {
+        "id": "syrupusdc-robinhood-burn-mint-token-pool",
+        "label": "syrupUSDC Robinhood Chain BurnMintTokenPool",
+        "routeRefs": [
+          "robinhood:0xc6a4854eeb493224d5f9485e12dd3a81f22eee14"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn"
+        ],
+        "controllerChain": "robinhood",
+        "controllerAddress": "0xbfe1826919a643fe20913447e126aa2720436931",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:robinhood:0xc6a4854eeb493224d5f9485e12dd3a81f22eee14",
+          "contract:robinhood:0xbfe1826919a643fe20913447e126aa2720436931"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The registered CCIP 2.0 pool holds MINTER_ROLE and BURNER_ROLE. The retired 1.x pool 0x50056397cf6ccf50d1748e95c32ec361951ee6f9 still holds the same mint authority under the same owner. No independent numeric mint ceiling was evidenced.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 145761396,
+        "sources": [
+          {
+            "label": "Robinhood Chain BurnMintTokenPool 2.0.0",
+            "url": "https://robinhoodchain.blockscout.com/address/0xbfe1826919a643fe20913447e126aa2720436931"
+          }
+        ],
+        "evidence": "At Robinhood Chain block 145761396, pool 0xbfe1826919a643fe20913447e126aa2720436931 held MINTER_ROLE and BURNER_ROLE on the token and was owned by RBACTimelock 0xf09afe78d3c7d359b334d7cb88995751f7ec5e13."
+      },
+      {
+        "id": "syrupusdc-robinhood-ccip-pool-owner-timelock",
+        "label": "syrupUSDC Robinhood Chain BurnMintTokenPool owner RBACTimelock",
+        "routeRefs": [
+          "robinhood:0xc6a4854eeb493224d5f9485e12dd3a81f22eee14"
+        ],
+        "capabilities": [
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "robinhood",
+        "controllerAddress": "0xf09afe78d3c7d359b334d7cb88995751f7ec5e13",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:robinhood:0xbfe1826919a643fe20913447e126aa2720436931",
+          "timelock:robinhood:0xf09afe78d3c7d359b334d7cb88995751f7ec5e13",
+          "contract:robinhood:0x0cff501cdb93e72221231ca5b6b1a3321a338b14"
+        ],
+        "authorityType": "timelock",
+        "timelockDelaySec": 10800,
+        "routeChecks": {
+          "pausersAdminsUpgraders": "The Robinhood Chain BurnMintTokenPool owner is RBACTimelock 0xf09afe78d3c7d359b334d7cb88995751f7ec5e13 with a 10,800-second delay."
+        },
+        "capDescription": "The Robinhood Chain pool owner timelock can change remote-pool, router and rate-limit configuration after three hours; the configured bypassers act without that delay.",
+        "canRaiseCap": true,
+        "bypassSurfaces": [
+          "0x0cff501cdb93e72221231ca5b6b1a3321a338b14 is a configured Robinhood Chain bypasser and can act without the delay."
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 145761396,
+        "sources": [
+          {
+            "label": "Robinhood Chain RBACTimelock",
+            "url": "https://robinhoodchain.blockscout.com/address/0xf09afe78d3c7d359b334d7cb88995751f7ec5e13"
+          }
+        ],
+        "evidence": "At Robinhood Chain block 145761396, owner() of pool 0xbfe1826919a643fe20913447e126aa2720436931 was 0xf09afe78d3c7d359b334d7cb88995751f7ec5e13 and getMinDelay() was 10800."
+      },
+      {
+        "id": "syrupusdc-robinhood-cct-default-admin-safe",
+        "label": "syrupUSDC Robinhood Chain CCT DEFAULT_ADMIN Safe",
+        "routeRefs": [
+          "robinhood:0xc6a4854eeb493224d5f9485e12dd3a81f22eee14"
+        ],
+        "capabilities": [
+          "admin"
+        ],
+        "controllerChain": "robinhood",
+        "controllerAddress": "0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:robinhood:0xc6a4854eeb493224d5f9485e12dd3a81f22eee14",
+          "safe:robinhood:0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x06aa475f597b9f404d6cf443a19392a2936a9a2e",
+            "0x46aee00f1af171d0d50bf3db2fd93da8a121d851",
+            "0x48d5db41f6fb04d2ff5fd28a07fa9e4578db3e65",
+            "0x83bf7dfe279902aa28f9d31114c58faa40b5d365",
+            "0xdbdac09ab7832cf93ddafcf112fd082010e1394d"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 145761396,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "The Robinhood Chain token administrator can change mint and burn role grants with no timelock.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 145761396,
+        "sources": [
+          {
+            "label": "Robinhood Chain token admin Safe",
+            "url": "https://robinhoodchain.blockscout.com/address/0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9"
+          }
+        ],
+        "evidence": "At Robinhood Chain block 145761396, 3-of-5 Safe 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9 held the token admin role, with no modules or guard."
+      },
+      {
+        "id": "syrupusdc-tempo-burn-mint-token-pool",
+        "label": "syrupUSDC Tempo BurnMintTokenPool",
+        "routeRefs": [
+          "tempo:0x20c0000000000000000000008191667423f70e67"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn"
+        ],
+        "controllerChain": "tempo",
+        "controllerAddress": "0xb72b8cf2b626b7766fe448be2c40a2633dce4dbe",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:tempo:0x20c0000000000000000000008191667423f70e67",
+          "contract:tempo:0xb72b8cf2b626b7766fe448be2c40a2633dce4dbe"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The registered CCIP 2.0 pool holds ISSUER_ROLE. The retired 1.x pool 0xee71b1a542beedf2270437fdeac190bd9abbcb19 still holds the same mint authority under the same owner. No independent numeric mint ceiling was evidenced.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 55442234,
+        "sources": [
+          {
+            "label": "Tempo BurnMintTokenPool 2.0.0",
+            "url": "https://explore.tempo.xyz/address/0xb72b8cf2b626b7766fe448be2c40a2633dce4dbe"
+          }
+        ],
+        "evidence": "At Tempo block 55442234, pool 0xb72b8cf2b626b7766fe448be2c40a2633dce4dbe held ISSUER_ROLE on the token and was owned by RBACTimelock 0xd31db306e5d79f0018ac92e08492284201493ea1."
+      },
+      {
+        "id": "syrupusdc-tempo-ccip-pool-owner-timelock",
+        "label": "syrupUSDC Tempo BurnMintTokenPool owner RBACTimelock",
+        "routeRefs": [
+          "tempo:0x20c0000000000000000000008191667423f70e67"
+        ],
+        "capabilities": [
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "tempo",
+        "controllerAddress": "0xd31db306e5d79f0018ac92e08492284201493ea1",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:tempo:0xb72b8cf2b626b7766fe448be2c40a2633dce4dbe",
+          "timelock:tempo:0xd31db306e5d79f0018ac92e08492284201493ea1",
+          "contract:tempo:0x7f0252830b6946152152c37bd0d02dd5158d9d71"
+        ],
+        "authorityType": "timelock",
+        "timelockDelaySec": 10800,
+        "routeChecks": {
+          "pausersAdminsUpgraders": "The Tempo BurnMintTokenPool owner is RBACTimelock 0xd31db306e5d79f0018ac92e08492284201493ea1 with a 10,800-second delay."
+        },
+        "capDescription": "The Tempo pool owner timelock can change remote-pool, router and rate-limit configuration after three hours; the configured bypassers act without that delay.",
+        "canRaiseCap": true,
+        "bypassSurfaces": [
+          "0x7f0252830b6946152152c37bd0d02dd5158d9d71 is a configured Tempo bypasser and can act without the delay."
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 55442234,
+        "sources": [
+          {
+            "label": "Tempo RBACTimelock",
+            "url": "https://explore.tempo.xyz/address/0xd31db306e5d79f0018ac92e08492284201493ea1"
+          }
+        ],
+        "evidence": "At Tempo block 55442234, owner() of pool 0xb72b8cf2b626b7766fe448be2c40a2633dce4dbe was 0xd31db306e5d79f0018ac92e08492284201493ea1 and getMinDelay() was 10800."
+      },
+      {
+        "id": "syrupusdc-tempo-cct-default-admin-safe",
+        "label": "syrupUSDC Tempo CCT DEFAULT_ADMIN Safe",
+        "routeRefs": [
+          "tempo:0x20c0000000000000000000008191667423f70e67"
+        ],
+        "capabilities": [
+          "admin"
+        ],
+        "controllerChain": "tempo",
+        "controllerAddress": "0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:tempo:0x20c0000000000000000000008191667423f70e67",
+          "safe:tempo:0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x06aa475f597b9f404d6cf443a19392a2936a9a2e",
+            "0x46aee00f1af171d0d50bf3db2fd93da8a121d851",
+            "0x48d5db41f6fb04d2ff5fd28a07fa9e4578db3e65",
+            "0x83bf7dfe279902aa28f9d31114c58faa40b5d365",
+            "0xdbdac09ab7832cf93ddafcf112fd082010e1394d"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 55442234,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "The Tempo token administrator can change mint and burn role grants with no timelock.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 55442234,
+        "sources": [
+          {
+            "label": "Tempo token admin Safe",
+            "url": "https://explore.tempo.xyz/address/0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9"
+          }
+        ],
+        "evidence": "At Tempo block 55442234, 3-of-5 Safe 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9 held the token admin role, with no modules or guard."
+      },
+      {
+        "id": "syrupusdc-arc-ccip-pool-owner-timelock",
+        "label": "syrupUSDC Arc BurnMintTokenPool owner RBACTimelock",
+        "routeRefs": [
+          "arc:0x0dc6b79f3c3854e4d74514fd4d29be6c96beee39"
+        ],
+        "capabilities": [
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "arc",
+        "controllerAddress": "0x3ec62564f66874f619640cbb7fd42a157f21a442",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:arc:0x6be14e674f741faa78da2fecf00870c8b753a0bb",
+          "timelock:arc:0x3ec62564f66874f619640cbb7fd42a157f21a442",
+          "contract:arc:0x0cff501cdb93e72221231ca5b6b1a3321a338b14"
+        ],
+        "authorityType": "timelock",
+        "timelockDelaySec": 10800,
+        "routeChecks": {
+          "pausersAdminsUpgraders": "The Arc BurnMintTokenPool owner is RBACTimelock 0x3ec62564f66874f619640cbb7fd42a157f21a442 with a 10,800-second delay."
+        },
+        "capDescription": "The Arc pool owner timelock can change remote-pool, router and rate-limit configuration after three hours; the configured bypassers act without that delay.",
+        "canRaiseCap": true,
+        "bypassSurfaces": [
+          "0x0cff501cdb93e72221231ca5b6b1a3321a338b14 is a configured Arc bypasser and can act without the delay."
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 38071780,
+        "sources": [
+          {
+            "label": "Arc RBACTimelock",
+            "url": "https://explorer.arc.io/address/0x3ec62564f66874f619640cbb7fd42a157f21a442"
+          }
+        ],
+        "evidence": "At Arc block 38071780, owner() of pool 0x6be14e674f741faa78da2fecf00870c8b753a0bb was 0x3ec62564f66874f619640cbb7fd42a157f21a442 and getMinDelay() was 10800."
+      },
+      {
+        "id": "syrupusdc-arc-cct-default-admin-timelock",
+        "label": "syrupUSDC Arc CCT DEFAULT_ADMIN GovernorTimelock",
+        "routeRefs": [
+          "arc:0x0dc6b79f3c3854e4d74514fd4d29be6c96beee39"
+        ],
+        "capabilities": [
+          "admin"
+        ],
+        "controllerChain": "arc",
+        "controllerAddress": "0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:arc:0x0dc6b79f3c3854e4d74514fd4d29be6c96beee39",
+          "timelock:arc:0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b"
+        ],
+        "authorityType": "timelock",
+        "timelockDelaySec": 259200,
+        "routeChecks": {
+          "caps": "DEFAULT_ADMIN_ROLE can grant or revoke the token's MINTER_ROLE and BURNER_ROLE; no independent numeric token cap was evidenced.",
+          "pausersAdminsUpgraders": "GovernorTimelock 0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b is the token DEFAULT_ADMIN_ROLE holder. Its default delay is 259200 s, execution window 172800 s, MIN_DELAY 86400 s, no per-function override for grantRole on the token. PROPOSER: Safe 4-of-8 0xfdc1603a3b6675eab4d29119752c19fed730639e (owners 0x0c3b9359309231081b9ae48632ec25440bedbe0b, 0x5024fa86412d8cd318d1d53f58d438f6546d498a, 0x7c68e34c3c753b4c339085bbedd11b81f6c17fe6, 0x8b4f5e8cd055e983d8c17fc8409e3a2361678415, 0x908288eb05db6bf53f61cf8a24b32f1604a7d327, 0xa38796c4ff795fdb25baa883fc3e70040cad9675, 0xd2a7afd124e23b4028a2aa12f2312429d7353302, 0xeba7846f4250265013ecd4a8af6e142e961d4d5a; no modules, no guard). EXECUTOR: Safe 3-of-5 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9 (v1.4.1, no modules, no guard; owners 0x06aa475f597b9f404d6cf443a19392a2936a9a2e, 0x46aee00f1af171d0d50bf3db2fd93da8a121d851, 0x48d5db41f6fb04d2ff5fd28a07fa9e4578db3e65, 0x83bf7dfe279902aa28f9d31114c58faa40b5d365, 0xdbdac09ab7832cf93ddafcf112fd082010e1394d) and EOA 0x6d9f3a385796a5407c06a5bf18e903916548993e. CANCELLER: Safe 3-of-6 0x013b906178aefe190ac238e1b08d4c9ba9a3894c (owners 0x391ebf0d4913ad4204e85f139542beabe765b18b, 0x44a6dd2749309691d0912258245de288fd3733ca, 0x4e107c30a68c9fe7236f0091160198ddad074e4b, 0x54ccab4d3e6694a092b0db186e5150b3669e3b74, 0x8ce4d92ce97b4e970f95281c8fd75c90d2808624, 0xefb5b834c1e06937731ec01e524704c3ddb4f897; no modules, no guard). ROLE_ADMIN: Safe 0xfdc1603a3b6675eab4d29119752c19fed730639e and EOA 0xa04bddfb5bce1afc0a939749dc721ba762019b2a."
+        },
+        "capDescription": "The Arc token DEFAULT_ADMIN_ROLE holder can change bridge-role grants after the GovernorTimelock delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 38071780,
+        "sources": [
+          {
+            "label": "Arc GovernorTimelock",
+            "url": "https://explorer.arc.io/address/0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b"
+          }
+        ],
+        "evidence": "At Arc block 38071780, the token's DEFAULT_ADMIN_ROLE holder was GovernorTimelock 0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b."
+      },
+      {
+        "id": "syrupusdc-xlayer-ccip-pool-owner-timelock",
+        "label": "syrupUSDC X Layer BurnMintTokenPool owner RBACTimelock",
+        "routeRefs": [
+          "xlayer:0xd503b0581aa504e75b345bf4cb8c359d8d1a042f"
+        ],
+        "capabilities": [
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "xlayer",
+        "controllerAddress": "0x17826aeeadda9e5f15917fdfe7f05dcba931ae61",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:xlayer:0xf981950e47ec3d060b524ecbda80e146e6e36a90",
+          "timelock:xlayer:0x17826aeeadda9e5f15917fdfe7f05dcba931ae61",
+          "contract:xlayer:0x587d19ddf735d6b536aadb1a2a92938eb23b8d5c",
+          "contract:xlayer:0x3237c0d7b58bec8dc17f00103b784bd6678f789e"
+        ],
+        "authorityType": "timelock",
+        "timelockDelaySec": 10800,
+        "routeChecks": {
+          "pausersAdminsUpgraders": "The X Layer BurnMintTokenPool owner is RBACTimelock 0x17826aeeadda9e5f15917fdfe7f05dcba931ae61 with a 10,800-second delay."
+        },
+        "capDescription": "The X Layer pool owner timelock can change remote-pool, router and rate-limit configuration after three hours; the configured bypassers act without that delay.",
+        "canRaiseCap": true,
+        "bypassSurfaces": [
+          "0x587d19ddf735d6b536aadb1a2a92938eb23b8d5c is a configured X Layer bypasser and can act without the delay.",
+          "0x3237c0d7b58bec8dc17f00103b784bd6678f789e is a configured X Layer bypasser and can act without the delay."
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 79360034,
+        "sources": [
+          {
+            "label": "X Layer RBACTimelock",
+            "url": "https://www.oklink.com/x-layer/address/0x17826aeeadda9e5f15917fdfe7f05dcba931ae61"
+          }
+        ],
+        "evidence": "At X Layer block 79360034, owner() of pool 0xf981950e47ec3d060b524ecbda80e146e6e36a90 was 0x17826aeeadda9e5f15917fdfe7f05dcba931ae61 and getMinDelay() was 10800."
+      },
+      {
+        "id": "syrupusdc-xlayer-cct-default-admin-timelock",
+        "label": "syrupUSDC X Layer CCT DEFAULT_ADMIN GovernorTimelock",
+        "routeRefs": [
+          "xlayer:0xd503b0581aa504e75b345bf4cb8c359d8d1a042f"
+        ],
+        "capabilities": [
+          "admin"
+        ],
+        "controllerChain": "xlayer",
+        "controllerAddress": "0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:xlayer:0xd503b0581aa504e75b345bf4cb8c359d8d1a042f",
+          "timelock:xlayer:0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b"
+        ],
+        "authorityType": "timelock",
+        "timelockDelaySec": 259200,
+        "routeChecks": {
+          "caps": "DEFAULT_ADMIN_ROLE can grant or revoke the token's MINTER_ROLE and BURNER_ROLE; no independent numeric token cap was evidenced.",
+          "pausersAdminsUpgraders": "GovernorTimelock 0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b is the token DEFAULT_ADMIN_ROLE holder. Its default delay is 259200 s, execution window 172800 s, MIN_DELAY 86400 s, no per-function override for grantRole on the token. PROPOSER: Safe 4-of-8 0xfdc1603a3b6675eab4d29119752c19fed730639e (owners 0x0c3b9359309231081b9ae48632ec25440bedbe0b, 0x5024fa86412d8cd318d1d53f58d438f6546d498a, 0x7c68e34c3c753b4c339085bbedd11b81f6c17fe6, 0x8b4f5e8cd055e983d8c17fc8409e3a2361678415, 0x908288eb05db6bf53f61cf8a24b32f1604a7d327, 0xa38796c4ff795fdb25baa883fc3e70040cad9675, 0xd2a7afd124e23b4028a2aa12f2312429d7353302, 0xeba7846f4250265013ecd4a8af6e142e961d4d5a; no modules, no guard). EXECUTOR: Safe 3-of-5 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9 (v1.4.1, no modules, no guard; owners 0x06aa475f597b9f404d6cf443a19392a2936a9a2e, 0x46aee00f1af171d0d50bf3db2fd93da8a121d851, 0x48d5db41f6fb04d2ff5fd28a07fa9e4578db3e65, 0x83bf7dfe279902aa28f9d31114c58faa40b5d365, 0xdbdac09ab7832cf93ddafcf112fd082010e1394d) and EOA 0x6d9f3a385796a5407c06a5bf18e903916548993e. CANCELLER: Safe 3-of-6 0x013b906178aefe190ac238e1b08d4c9ba9a3894c (owners 0x391ebf0d4913ad4204e85f139542beabe765b18b, 0x44a6dd2749309691d0912258245de288fd3733ca, 0x4e107c30a68c9fe7236f0091160198ddad074e4b, 0x54ccab4d3e6694a092b0db186e5150b3669e3b74, 0x8ce4d92ce97b4e970f95281c8fd75c90d2808624, 0xefb5b834c1e06937731ec01e524704c3ddb4f897; no modules, no guard). ROLE_ADMIN: Safe 0xfdc1603a3b6675eab4d29119752c19fed730639e and EOA 0xa04bddfb5bce1afc0a939749dc721ba762019b2a."
+        },
+        "capDescription": "The X Layer token DEFAULT_ADMIN_ROLE holder can change bridge-role grants after the GovernorTimelock delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 79360034,
+        "sources": [
+          {
+            "label": "X Layer GovernorTimelock",
+            "url": "https://www.oklink.com/x-layer/address/0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b"
+          }
+        ],
+        "evidence": "At X Layer block 79360034, the token's DEFAULT_ADMIN_ROLE holder was GovernorTimelock 0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b."
       }
     ]
   }

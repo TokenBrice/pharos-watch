@@ -67,7 +67,7 @@ beforeEach(() => {
     expect(number).toBe(packet.block.number);
     const seen = headersSeen.get(chain) ?? 0;
     headersSeen.set(chain, seen + 1);
-    return { ...packet.block, timestamp: packet.block.timestamp + SHIFT, hash: (changedHeader === chain && seen > 0 ? `0x${"f".repeat(64)}` : packet.block.hash) as `0x${string}` };
+    return { ...packet.block, timestamp: packet.block.timestamp + SHIFT, hash: (changedHeader === chain && seen % 2 === 1 ? `0x${"f".repeat(64)}` : packet.block.hash) as `0x${string}` };
   });
   vi.spyOn(evmRpc, "fetchEvmRpcBatch").mockImplementation(async (chain, calls, options) => {
     const packet = chain ? evmCaptures[chain] : undefined;
@@ -156,6 +156,9 @@ describe("sFRAX current-token-stock perimeter", () => {
       if (!("frozen" in b)) for (const bad of [p.blocks.blast, { ...b, timestamp: NOW - 301 }, { ...b, timestamp: NOW + 1 }]) expect(deriveSfraxStockPerimeter({ ...p, blocks: { ...p.blocks, [c]: bad } })).toBeNull();
     }
     changedHeader = "fraxtal";
+    await expect(fetchSfraxStockSupply(meta, PRICE)).resolves.toBeNull();
+    changedHeader = undefined;
+    vi.mocked(Date.now).mockReturnValue((NOW + 86400) * 1000);
     await expect(fetchSfraxStockSupply(meta, PRICE)).resolves.toBeNull();
   });
   it("refuses unbound ferry identities and prefunded stock above issued supply", async () => {

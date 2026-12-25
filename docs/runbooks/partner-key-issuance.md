@@ -17,7 +17,7 @@ Procedure for issuing and retiring operator-issued partner API keys (internal ti
 
 ## Renewal
 
-Put the term's T-14 date in the owner's calendar when the key is issued; there is no automated reminder. Renewal is a new term at the published price, paid in stablecoins only to the addresses published on `/funding/`, never to an address sent by direct message. Extend `expiresAt` before it lapses; after expiry the key stops authenticating, and a lapsed key is re-issued fresh rather than argued back to life.
+From 14 days before expiry, the operator Telegram alerts name each active non-donor key by id, plan and date. Renewal is a new term at the published price, paid in stablecoins only to the addresses published on `/funding/`, never to an address sent by direct message. Extend `expiresAt` before it lapses; after expiry the key stops authenticating, and a lapsed key is re-issued fresh rather than argued back to life.
 
 ## Re-issue on leak
 

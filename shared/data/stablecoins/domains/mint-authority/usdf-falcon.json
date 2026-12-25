@@ -179,7 +179,7 @@
         },
         {
           "label": "Falcon Finance smart-contract addresses",
-          "url": "https://docs.falcon.finance/resources/app-smart-contracts"
+          "url": "https://docs.falcon.finance/resources/smart-contracts/"
         },
         {
           "label": "Falcon USDf minting mechanisms",
@@ -207,7 +207,7 @@
         },
         {
           "label": "Falcon current deployment directory including Solana USDf, retrieved 2026-10-20",
-          "url": "https://docs.falcon.finance/resources/smart-contracts.md"
+          "url": "https://docs.falcon.finance/resources/smart-contracts/"
         },
         {
           "label": "Chainlink USDf five-network token and pool inventory, retrieved 2026-10-20",

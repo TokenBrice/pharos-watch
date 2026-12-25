@@ -108,8 +108,8 @@
     "review": {
       "sources": [
         {
-          "label": "Token Teknoloji GRAMG",
-          "url": "https://www.token.com.tr/rezerv-tokenlar/gram-gold-gramg/"
+          "label": "Token Teknoloji GRAMG (archived 2026-08-13)",
+          "url": "https://web.archive.org/web/20260813183015/https://www.token.com.tr/rezerv-tokenlar/gram-gold-gramg/"
         }
       ],
       "evidence": "At Avalanche block 92980453 and Polygon block 92143429 on 2026-08-16, both GRAMG deployments were direct contracts with identical non-empty runtime and no verified proxy, beacon, implementation, or admin path. Avalanche owner and supply manager were EOA 0xff80b391b286887d446b1124820f87d5b049b4fb; Polygon owner and supply manager were EOA 0xd61c0129f6c35a675db6e2a067b31e75b2573077, with the Avalanche EOA staged as proposed owner. Verified StableCoin source permits each current owner or supply manager to mint uncapped supply and permits the proposed owner to claim Polygon ownership without delay. Those native mint facts remain in Mint Authority. The separate externalTransfer/externalTransferFrom issuer rail is authored under Bridge Risk and has no verified peer, validator, escrow, replay, conservation, or rate-limit machinery. Avalanche is positively identified by issuer documentation as the canonical chain; Polygon's independent-liability versus representation role remains unresolved. Conflicting PAXG, bank-held-gold, and company-vault disclosures publish no quantities or liabilities reconciliation, so reconciliation remains unknown.",

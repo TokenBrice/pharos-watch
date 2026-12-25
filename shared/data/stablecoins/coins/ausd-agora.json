@@ -134,6 +134,11 @@
       "chain": "injective",
       "address": "factory/inj1n636d9gzrqggdk66n2f97th0x8yuhfrtx520e7/ausd",
       "decimals": 6
+    },
+    {
+      "chain": "fraxtal",
+      "address": "0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
+      "decimals": 6
     }
   ],
   "custodyModel": "institutional-top",

@@ -5,6 +5,7 @@ import {
 } from "@shared/lib/live-reserve-adapters";
 import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { rethrowIfAborted } from "../../lib/abort";
+import { mapWithConcurrency } from "../../lib/concurrency";
 import {
   requireRecord,
   buildUnknownExposureWarning,
@@ -27,18 +28,11 @@ const ASSET_STRING_RE = /^([0-9]+(?:\.[0-9]+)?)\s+([A-Za-z][A-Za-z0-9.]*)$/;
 
 type XprAccountBalancesParams = LiveReserveAdapterParamsByKey[typeof ADAPTER_KEY];
 
-interface XprChainInfoPayload {
-  chain_id?: unknown;
-  head_block_num?: unknown;
-  head_block_id?: unknown;
-  head_block_time?: unknown;
-}
-
 // Field values stay `unknown`: requireString / requireHeadBlockNumber / the
 // asset-string parser below are the authority for each value, with the labels
 // the failover path rethrows. The schemas only assert each body is the kind of
 // container the reader indexes into.
-const XprChainInfoPayloadSchema: z.ZodType<XprChainInfoPayload> = z.object({
+const XprChainInfoPayloadSchema = z.object({
   chain_id: z.unknown().optional(),
   head_block_num: z.unknown().optional(),
   head_block_id: z.unknown().optional(),
@@ -64,7 +58,8 @@ interface XprReadBatch {
     headBlockTime: string;
   };
   supplyTokens: number;
-  balances: Map<string, number>;
+  /** Balances by token contract, then by symbol. */
+  balances: Map<string, Map<string, number>>;
 }
 
 function endpoint(baseUrl: string, action: string): string {
@@ -112,6 +107,7 @@ async function readBatch(
   signal: AbortSignal,
   ctx?: AdapterContext,
 ): Promise<XprReadBatch> {
+  const balanceCodes = [...new Set(params.slices.map((slice) => slice.code ?? params.balanceCode))];
   const [rawInfo, rawStats, rawBalances] = await Promise.all([
     fetchJsonPostWithRetry<unknown>(
       endpoint(baseUrl, "get_info"),
@@ -127,17 +123,16 @@ async function readBatch(
       REQUEST_TIMEOUT_MS,
       ctx,
     ),
-    fetchJsonPostWithRetry<unknown>(
+    mapWithConcurrency(balanceCodes, 2, (code) => fetchJsonPostWithRetry<unknown>(
       endpoint(baseUrl, "get_currency_balance"),
-      { code: params.balanceCode, account: params.treasuryAccount },
+      { code, account: params.treasuryAccount },
       signal,
       REQUEST_TIMEOUT_MS,
       ctx,
-    ),
+    )),
   ]);
   const infoPayload = parseXprPayload(XprChainInfoPayloadSchema, rawInfo, "get_info");
   const statsPayload = parseXprPayload(XprCurrencyStatsPayloadSchema, rawStats, "get_currency_stats");
-  const balancesPayload = parseXprPayload(XprCurrencyBalancesPayloadSchema, rawBalances, "get_currency_balance");
 
   const chainInfo = {
     chainId: requireString(infoPayload.chain_id, "chain_id"),
@@ -154,14 +149,14 @@ async function readBatch(
     );
   }
 
-  if (!Array.isArray(balancesPayload)) {
-    throw new Error(`${ADAPTER_KEY}: get_currency_balance response is not an array`);
-  }
-  const balances = new Map<string, number>();
-  for (const entry of balancesPayload) {
-    const parsed = parseAssetAmount(entry, "account balance");
-    balances.set(parsed.symbol, (balances.get(parsed.symbol) ?? 0) + parsed.amount);
-  }
+  const balances = new Map(balanceCodes.map((code, index) => {
+    const bySymbol = new Map<string, number>();
+    for (const entry of parseXprPayload(XprCurrencyBalancesPayloadSchema, rawBalances[index], "get_currency_balance")) {
+      const parsed = parseAssetAmount(entry, "account balance");
+      bySymbol.set(parsed.symbol, (bySymbol.get(parsed.symbol) ?? 0) + parsed.amount);
+    }
+    return [code, bySymbol] as const;
+  }));
 
   return { chainInfo, supplyTokens: supply.amount, balances };
 }
@@ -169,16 +164,18 @@ async function readBatch(
 function adaptBatch(batch: XprReadBatch, params: XprAccountBalancesParams): AdapterResult {
   const warnings: LiveReserveWarning[] = [];
   const measured = params.slices.map((slice) => {
-    const amount = batch.balances.get(slice.symbol);
+    const code = slice.code ?? params.balanceCode;
+    const amount = batch.balances.get(code)?.get(slice.symbol);
     if (amount === undefined) {
       throw new Error(
-        `${ADAPTER_KEY}: configured slice symbol ${slice.symbol} missing from ${params.balanceCode} balances of ${params.treasuryAccount}`,
+        `${ADAPTER_KEY}: configured slice symbol ${slice.symbol} missing from ${code} balances of ${params.treasuryAccount}`,
       );
     }
-    return { ...slice, value: amount };
+    return { ...slice, code, value: amount };
   });
 
-  const holdings = measured.reduce((sum, entry) => sum + entry.value, 0);
+  const holdings = measured.reduce((sum, entry) => sum + (entry.unvalued ? 0 : entry.value), 0);
+  const unvaluedSymbols = measured.filter((entry) => entry.unvalued).map((entry) => entry.symbol).join(", ");
   const supply = batch.supplyTokens;
   if (!Number.isFinite(holdings)) {
     throw new Error(`${ADAPTER_KEY}: measured holdings are not finite`);
@@ -196,27 +193,34 @@ function adaptBatch(batch: XprReadBatch, params: XprAccountBalancesParams): Adap
   // so measured slices deliberately carry no coinId dependency link.
   warnings.push(reserveInfoWarning(
     "bridge-wrapper-unverified",
-    `${ADAPTER_KEY}: ${measured.map((entry) => entry.symbol).join(", ")} are bridge wrappers on ${params.balanceCode} whose upstream 1:1 backing is not independently published; slices carry no coinId dependency link`,
+    `${ADAPTER_KEY}: ${measured.filter((entry) => entry.code === params.balanceCode).map((entry) => entry.symbol).join(", ")} are bridge wrappers on ${params.balanceCode} whose upstream 1:1 backing is not independently published; slices carry no coinId dependency link`,
   ));
 
   if (uncovered > 0) {
     warnings.push(buildUnknownExposureWarning({ adapterKey: "xpr-account-balances", code: "xpr-unmeasured-treasury",
-    message: `${ADAPTER_KEY}: ${params.supplySymbol} supply not covered by measured ${params.balanceCode} balances of ${params.treasuryAccount}`,
+    message: `${ADAPTER_KEY}: ${params.supplySymbol} supply not covered by the counted balances of ${params.treasuryAccount}${unvaluedSymbols ? `; not counted, no independent price: ${unvaluedSymbols}` : ""}`,
     unknownExposurePct, }));
   }
 
+  // An unvalued balance names the uncovered supply, up to its own quantity.
+  // That share stays unknown exposure: naming a holding does not price it.
+  let unnamed = uncovered;
   const slices = slicesFromValues(
     [
-      ...measured.map((entry) => ({
-        sourceKey: `xpr:${batch.chainInfo.chainId}:${params.balanceCode}:${entry.symbol.toLowerCase()}`,
-        value: entry.value,
-        name: entry.name,
-        risk: entry.risk,
-        assetClass: "stablecoin" as const,
-      })),
-      ...(uncovered > 0
+      ...measured.map((entry) => {
+        const value = entry.unvalued ? Math.min(entry.value, unnamed) : entry.value;
+        if (entry.unvalued) unnamed -= value;
+        return {
+          sourceKey: `xpr:${batch.chainInfo.chainId}:${entry.code}:${entry.symbol.toLowerCase()}`,
+          value,
+          name: entry.name,
+          risk: entry.risk,
+          assetClass: entry.unvalued ? "other" as const : "stablecoin" as const,
+        };
+      }),
+      ...(unnamed > 0
         ? [{
-            value: uncovered,
+            value: unnamed,
             name: params.unknownSlice.name,
             risk: params.unknownSlice.risk,
             assetClass: "other" as const,
@@ -227,7 +231,7 @@ function adaptBatch(batch: XprReadBatch, params: XprAccountBalancesParams): Adap
 
   return {
     slices,
-    ...(warnings.length > 0 ? { warnings } : {}),
+    warnings,
     metadata: {
       ...notApplicableFreshnessMetadata(),
       supplyTokens: supply,
@@ -243,7 +247,7 @@ function adaptBatch(batch: XprReadBatch, params: XprAccountBalancesParams): Adap
         supplySymbol: params.supplySymbol,
         measuredHoldingsTokens: holdings,
         uncoveredTokens: uncovered,
-        accountBalances: Object.fromEntries(batch.balances),
+        accountBalances: Object.fromEntries([...batch.balances].map(([code, bySymbol]) => [code, Object.fromEntries(bySymbol)])),
       },
     },
   };
@@ -256,7 +260,8 @@ function adaptBatch(batch: XprReadBatch, params: XprAccountBalancesParams): Adap
  * bracketed by `get_info` so every snapshot carries its head block number and
  * time. Emits one slice per configured measured symbol, an explicit unknown
  * slice for any supply remainder, and `collateralizationRatio = holdings /
- * supply` with an honest `unknownExposurePct`. Each configured node is tried
+ * supply` with an honest `unknownExposurePct`. An `unvalued` symbol keeps its
+ * own slice but counts as unknown, not as holdings. Each configured node is tried
  * in order and the last error is rethrown when every one fails, so a single
  * unhealthy RPC cannot silently truncate the read.
  */

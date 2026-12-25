@@ -32,6 +32,20 @@ function cron(overrides: Partial<CronStatus> = {}): CronStatus {
   };
 }
 
+const publishedGeneration = (startedAgo: number, publishedAgo: number) => ({
+  generationId: "dex-published",
+  sourceState: "published",
+  state: "published" as const,
+  startedAt: NOW - startedAgo,
+  validatedAt: null,
+  publishedAt: NOW - publishedAgo,
+  failedAt: null,
+  candidateRows: 407,
+  publishedRows: 407,
+  expectedRows: 407,
+  failureReason: null,
+});
+
 function failedDexPublication(): PublicationHealth {
   return {
     checkedAt: NOW,
@@ -40,19 +54,7 @@ function failedDexPublication(): PublicationHealth {
         surface: "dex-liquidity",
         label: "DEX liquidity publication",
         sourceOfTruth: "dex_liquidity_publication_generations",
-        lastPublishedGeneration: {
-          generationId: "dex-published",
-          sourceState: "published",
-          state: "published",
-          startedAt: NOW - 8_000,
-          validatedAt: null,
-          publishedAt: NOW - 7_900,
-          failedAt: null,
-          candidateRows: 407,
-          publishedRows: 407,
-          expectedRows: 407,
-          failureReason: null,
-        },
+        lastPublishedGeneration: publishedGeneration(8_000, 7_900),
         lastAttemptedGeneration: {
           generationId: "dex-failed",
           sourceState: "failed",
@@ -73,6 +75,11 @@ function failedDexPublication(): PublicationHealth {
     },
   };
 }
+
+const erroredCron = (ageSec: number) => cron({
+  runs: [{ startedAt: NOW - ageSec, durationMs: 300, status: "error" }],
+  healthy: false,
+});
 
 describe("buildDependencyHealth", () => {
   it("attributes an unhealthy neutral skip to the required attempt it inherits", () => {
@@ -321,25 +328,13 @@ describe("buildDependencyHealth", () => {
       },
       crons: {
         "sync-stablecoins": cron(),
-        "sync-dex-liquidity": cron({
-          runs: [{ startedAt: NOW - 600, durationMs: 300, status: "error" }],
-          healthy: false,
-        }),
+        "sync-dex-liquidity": erroredCron(600),
         "sync-yield-data": cron({
           expectedIntervalSec: 3_600,
         }),
-        "compute-dews": cron({
-          runs: [{ startedAt: NOW - 3_600, durationMs: 300, status: "error" }],
-          healthy: false,
-        }),
-        "compute-safety-score-v9": cron({
-          runs: [{ startedAt: NOW - 3_000, durationMs: 300, status: "error" }],
-          healthy: false,
-        }),
-        "sync-redemption-backstops": cron({
-          runs: [{ startedAt: NOW - 3_000, durationMs: 300, status: "error" }],
-          healthy: false,
-        }),
+        "compute-dews": erroredCron(3_600),
+        "compute-safety-score-v9": erroredCron(3_000),
+        "sync-redemption-backstops": erroredCron(3_000),
       },
     });
 
@@ -403,11 +398,7 @@ describe("buildDependencyHealth", () => {
             surface: "dex-liquidity",
             label: "DEX liquidity publication",
             sourceOfTruth: "dex_liquidity_publication_generations",
-            lastPublishedGeneration: {
-              generationId: "dex-published", sourceState: "published", state: "published",
-              startedAt: NOW - 10_000, validatedAt: null, publishedAt: NOW - 60, failedAt: null,
-              candidateRows: 407, publishedRows: 407, expectedRows: 407, failureReason: null,
-            },
+            lastPublishedGeneration: publishedGeneration(10_000, 60),
             lastAttemptedGeneration: {
               generationId: "dex-candidate", sourceState: "staged", state: "candidate",
               startedAt: NOW - 9_000, validatedAt: null, publishedAt: null, failedAt: null,

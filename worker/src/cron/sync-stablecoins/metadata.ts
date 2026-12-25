@@ -580,6 +580,7 @@ export function buildStablecoinsSyncResult(input: {
   stalenessCheckFailureReason?: string;
   supplyGapReconciliation?: SupplyGapReconciliationResult | null;
   supplyChainGuard?: Omit<SupplyChainGuardResult, "state">;
+  missingLegsNotStarted?: string[];
   trackedCoverage?: TrackedCoverageRestoreResult | null;
   gtProbe: { stats: GtProbeStats };
   depegErrorCount: number;
@@ -734,6 +735,7 @@ export function buildStablecoinsSyncResult(input: {
     ...(supplyQuarantined ? ["supply-chain-dropout-quarantine"] : []),
     ...depegObservation.reasons,
     ...(preferredNativeSupply ? [preferredNativeSupply.reason] : []),
+    ...(input.missingLegsNotStarted?.length ? ["supply-missing-leg-not-started"] : []),
     ...(openDepegContinuityUnavailable ? ["open-depeg-continuity-unavailable"] : []),
   ];
   if (qualityReasons.length > 0 || depegObservation.fields) {
@@ -746,6 +748,7 @@ export function buildStablecoinsSyncResult(input: {
       } : {}),
       ...depegObservation.fields,
       ...(preferredNativeSupply ? { preferredNativeSupply } : {}),
+      ...(input.missingLegsNotStarted?.length ? { missingLegsNotStarted: boundedIds(input.missingLegsNotStarted) } : {}),
       ...(openDepegContinuityUnavailable ? { openDepegContinuityUnavailableReason: openDepegContinuityUnavailable } : {}),
     };
   }

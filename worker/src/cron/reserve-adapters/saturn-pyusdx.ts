@@ -91,7 +91,6 @@ export const fetchSaturnPyusdxReserves: AdapterFn = async (coin, config, signal,
   const admittedUsdc = v.usdcHeld < v.usdc ? v.usdcHeld : v.usdc;
   const excessUsdc = v.usdcHeld - admittedUsdc;
   const backing = admittedPyusdx + admittedUsdc;
-  if (!backing) fail("empty-backing");
   const warnings = [];
   if (backing < v.supply) warnings.push(reserveDegradedWarning("reserve-undercollateralized",
     `Saturn USDat backing shortfall of ${v.supply - backing} raw units`));
@@ -103,7 +102,10 @@ export const fetchSaturnPyusdxReserves: AdapterFn = async (coin, config, signal,
     v.paused ? "route-paused" : "saturn-pyusdx-route-unverified", pauseReason,
   ));
   return {
-    slices: [
+    // A measured total loss still has to replace the last healthy packet, so it needs a row.
+    slices: !backing ? [
+      { name: "No admitted backing", sourceKey: "saturn-pyusdx:no-admitted-backing", pct: 100, risk: "very-high" as const },
+    ] : [
       { ...params.slice, sourceKey: "saturn-pyusdx:pyusd", assetClass: "stablecoin" as const,
         pct: compositionPctFromRaw(admittedPyusdx, backing, KEY) },
       { ...params.usdcSlice, sourceKey: "saturn-pyusdx:usdc", assetClass: "stablecoin" as const,

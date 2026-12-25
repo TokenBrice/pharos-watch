@@ -18,6 +18,18 @@ function artifact(cards: unknown[], volatile: Record<string, unknown> = {}) {
   };
 }
 
+const replayRecord = (policyVersion: string, candidateId: string, digit: string) => ({
+  policyVersion,
+  candidateId,
+  resultDigest: digit.repeat(64),
+  evaluatedSet: {
+    evaluatedSetDigest: digit.repeat(64),
+    scoreResultDigest: digit.repeat(64),
+    assets: [{ id: "usdc-circle", stressState: { stateDigest: digit.repeat(64), request: 100 } }],
+  },
+  compilerFactSchemaDigest: digit.repeat(64),
+});
+
 describe("diffReplayArtifacts", () => {
   it.each([
     {}, { pipeline: { candidate: {} } },
@@ -84,28 +96,8 @@ describe("diffReplayArtifacts", () => {
     });
     // A pure version activation: every VERSION_ACTIVATION_KEYS value moves,
     // nested and top level, and nothing scored does.
-    const baseline = artifact([card()], {
-      policyVersion: "9.06",
-      candidateId: "safety-score-v9:v1:aaaa",
-      resultDigest: "a".repeat(64),
-      evaluatedSet: {
-        evaluatedSetDigest: "a".repeat(64),
-        scoreResultDigest: "a".repeat(64),
-        assets: [{ id: "usdc-circle", stressState: { stateDigest: "a".repeat(64), request: 100 } }],
-      },
-      compilerFactSchemaDigest: "a".repeat(64),
-    });
-    const activated = artifact([card({ scoreResultDigest: "b".repeat(64) })], {
-      policyVersion: "9.07",
-      candidateId: "safety-score-v9:v1:bbbb",
-      resultDigest: "b".repeat(64),
-      evaluatedSet: {
-        evaluatedSetDigest: "b".repeat(64),
-        scoreResultDigest: "b".repeat(64),
-        assets: [{ id: "usdc-circle", stressState: { stateDigest: "b".repeat(64), request: 100 } }],
-      },
-      compilerFactSchemaDigest: "b".repeat(64),
-    });
+    const baseline = artifact([card()], replayRecord("9.06", "safety-score-v9:v1:aaaa", "a"));
+    const activated = artifact([card({ scoreResultDigest: "b".repeat(64) })], replayRecord("9.07", "safety-score-v9:v1:bbbb", "b"));
 
     expect(diffReplayArtifacts(baseline, activated)).toEqual({ equal: true, entries: [] });
 

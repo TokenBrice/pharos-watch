@@ -4,7 +4,7 @@ import type { SafetyScoreV9SolanaRpcFetcher, fetchSafetyScoreV9SolanaRpc } from 
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
 import { buildChainRpcs, logScanRpcEndpoints } from "../chain-registry";
-import { observeSafetyScoreV9TransferMaterialityGeneration, probeDeploymentSupply, TRANSFER_MATERIALITY_CAPTURE_BUDGET, transferMaterialityObserverResolvesRpc } from "../safety-score-v9/transfer-materiality-observer";
+import { observeSafetyScoreV9TransferMaterialityGeneration, observeSolanaChainPartitions, probeDeploymentSupply, TRANSFER_MATERIALITY_CAPTURE_BUDGET, transferMaterialityObserverResolvesRpc } from "../safety-score-v9/transfer-materiality-observer";
 import {
   exactInputBoundTransferMaterialityPacket,
   SAFETY_SCORE_V9_TRANSFER_MATERIALITY_ASSET_IDS,
@@ -169,8 +169,7 @@ describe("complete independent-liability censuses", () => {
 
   it("keeps new Alchemy census readers state-only and outside log-scan inventories", () => {
     const configured = input().chainRpcs;
-    // Berachain and Ink Alchemy endpoints were promoted to reviewed full-log registry
-    // readers for CCIP history (wave-4 P2); the remaining census readers stay state-only.
+    // Berachain and Ink are reviewed full-log readers for CCIP history. Other census readers stay state-only.
     for (const chain of ["hyperevm", "linea", "scroll", "zksync", "abstract", "unichain", "worldchain", "megaeth", "stable"]) {
       expect(configured.get(chain)?.endpoints.find(endpoint => endpoint.operator === "alchemy"), chain)
         .toMatchObject({ position: "supplemental", stateHistory: "archive", logsHistory: "none" });
@@ -229,6 +228,32 @@ describe("complete independent-liability censuses", () => {
       expect(generation.observationsByAssetId[assetId].find(row => row.deploymentKey.startsWith("solana:")))
         .toMatchObject({ status: "accepted", blockNumber: "100", observedAtSec: CLOCK - 10, rawTokenUnits: "100" });
     }
+  });
+
+  it("keeps a Solana chain split that was read before the scoring clock", async () => {
+    const mint = (observedAtSec: number) => ({
+      observeEconomicSolanaMint: async () => ({ ...(await censusDependencies().observeEconomicSolanaMint({ address: "", decimals: 2, clockSec: 0 }))!, observedAtSec }),
+      fetchSafetyScoreV9SolanaRpc: censusDependencies().fetchSafetyScoreV9SolanaRpc,
+    });
+    const scoringClockSec = 1798130760;
+    const census = async (observedAtSec: number) => (await observeCensus({
+      ...input(), scoringClockSec, activeAssetIds: ["idrx-idrx"],
+      solanaPartitionRows: await observeSolanaChainPartitions({ chainRpcs: new Map() }, mint(observedAtSec)),
+    }, { observeEconomicSolanaMint: async () => null })).observationsByAssetId["idrx-idrx"];
+    const row = { status: "accepted", blockNumber: "100", blockHash: "1".repeat(32) };
+    expect(await census(scoringClockSec)).toMatchObject([row, row]);
+    expect(await census(scoringClockSec + 1)).toMatchObject([{ status: "rejected" }, { status: "rejected" }]);
+  });
+
+  it.each([0, 1])("refuses a valid Solana chain split only past its deadline (%s)", async (passed) => {
+    vi.useFakeTimers({ now: CLOCK * 1000 });
+    const rpc = censusDependencies(), mint = rpc.observeEconomicSolanaMint;
+    const late = vi.fn<typeof mint>(async (target) => {
+      await vi.advanceTimersByTimeAsync(passed * TRANSFER_MATERIALITY_CAPTURE_BUDGET.chainTimeoutMs);
+      return mint(target);
+    });
+    const { size } = await observeSolanaChainPartitions({ chainRpcs: new Map() }, { ...rpc, observeEconomicSolanaMint: late }).finally(vi.useRealTimers);
+    expect([late.mock.calls.length > 0, size > 0]).toEqual([true, !passed]);
   });
 
   it.each(["unavailable", "wrong-count", "future", "decimals", "missing-mint"] as const)(
@@ -994,8 +1019,7 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
     const reviewedControllerCount = meta.bridgeRouteRisk!.routes!.filter(
       (route) => route.issuanceModel === "bridge-representation" && route.controllerAddress,
     ).length;
-    // Exact materiality factors remain visible once per controller. Unknown
-    // incidents prevent the evaluator's formerly duplicated aggregate tier view.
+    // One witness per controller. Unknown incidents prevent a duplicated aggregate tier view.
     const materialityGapIds = expectOneMaterialityReasonPerGap(before, beforeReasons);
     expect(materialityGapIds).toHaveLength(reviewedControllerCount);
     expect(afterReasons.filter((reason) => reason.code === "runtime-bridge-materiality-unavailable")).toHaveLength(0);
@@ -1123,8 +1147,7 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
     const foreignAddress = `0x${"9".repeat(40)}`;
     displaced.contractAddress = foreignAddress;
     displaced.id = `${displaced.destinationChain}:${foreignAddress}`;
-    // The route set keeps full cardinality but no longer joins the packet's
-    // authoritative deployment keys, so no share may be allocated.
+    // Full cardinality, but no join to the packet's deployment keys: no share may be allocated.
     expect(review("sfrxusd-frax", generation("sfrxusd-frax"), profile)).toBeNull();
   });
 
@@ -1138,8 +1161,7 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
   });
 
   it("keeps real wsrUSD ineligible for independent-liability summation over its canonical escrow", async () => {
-    // The other tests deliberately mock synthetic disjoint inventories. This
-    // assertion instead binds C38's enrollment ruling to the real registry.
+    // Binds C38's enrollment ruling to the real registry, not to a mocked inventory.
     const actual = await vi.importActual<typeof SupplyAttributionContract>(
       "../safety-score-v9/supply-attribution-contract",
     );
@@ -1169,25 +1191,18 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
     expect(extension.assets[0]!.supplyReview).toBeNull();
     expect(extension.assets[0]!.admissionQuarantine).toBeUndefined();
     expect(compiled.controls.filter(control => control.controlKind === "bridge")).toHaveLength(20);
-    // Every exact controller witness remains despite the unresolved incident
-    // disposition preventing the aggregate's formerly duplicated tier view.
+    // One witness per controller, without the duplicated aggregate tier view.
     expect(expectOneMaterialityReasonPerGap(compiled, reasons)).toHaveLength(20);
     expect(compiled.economicControlReview.bridge.status.gapIds).toContain(`${assetId}:gap:economic-control:bridge`);
     expect(compiled.gaps.filter((gap) => gap.reasonCode === "missing-bridge-routes")).toHaveLength(1);
     expect(compiled.supply.selectedBridgeRoutes).toEqual([]);
   });
 
-  // idrt and GLDT both carry multi-deployment representation inventories whose
-  // raw totalSupply() rows must never be summed into a partition: GLDT is native
-  // on the Internet Computer and reaches Ethereum/Base/Arbitrum through Omnity's
-  // ICP-custody lock/mint bridge, so summing the four deployments would double
-  // count the same liability. The review path must fail closed (null) instead.
-  // (vusd-virtue was the prior second fixture; it is quarantined as of the
-  // 2026-09-24 coverage review and no longer enters V9 evaluation.)
+  // Raw totalSupply() rows of representations must never be summed: GLDT's EVM tokens are locks of its Internet Computer supply.
   it.each(["idrt-rupiah-token", "gldt-gold-dao"])(
     "does not sum the excluded %s representation inventory",
     (assetId) => {
-      expect(review(assetId, generation(assetId))).toBeNull();
+      expect(review(assetId, generation(assetId))!.selectedRouteSupplyShare).toBe(0);
     },
   );
 });

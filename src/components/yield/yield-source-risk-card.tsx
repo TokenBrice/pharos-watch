@@ -31,6 +31,7 @@ export interface YieldSourceRiskCardProps {
   sourceLabel: string;
   sourceRisk: YieldSourceRisk;
   sourceTvlUsd: number | null;
+  sourceTvlBasis?: YieldRanking["sourceTvlBasis"];
   sourceDepthLens: YieldSourceDepthLens;
   yieldType: YieldType;
   sourceRole?: YieldSourceRole | null;
@@ -85,6 +86,7 @@ export function YieldSourceRiskCard({
   sourceLabel,
   sourceRisk,
   sourceTvlUsd,
+  sourceTvlBasis,
   sourceDepthLens,
   yieldType,
   sourceRole = null,
@@ -104,7 +106,7 @@ export function YieldSourceRiskCard({
     posture,
     isYieldSourcePostureScoringWindowOnly(postureInput, posture, freshness?.status === "stale"),
   );
-  const depthDisplay = getYieldSourceDepthDisplay({ depthLens: sourceDepthLens, yieldType, sourceRole, sourceTvlUsd });
+  const depthDisplay = getYieldSourceDepthDisplay({ depthLens: sourceDepthLens, yieldType, sourceRole, sourceTvlUsd, sourceTvlBasis });
   const venueTier = sourceRisk?.venueRiskTier ?? null;
   const venueConfidence = sourceRisk?.venueRiskConfidence ?? null;
   const dependency = sourceRisk?.dependencyConcentration ?? null;

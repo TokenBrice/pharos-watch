@@ -4,7 +4,7 @@
     "mintPath": "user-collateralized-governed",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "BUCK is Bucket Protocol's legacy Sui stablecoin. The shared protocol object retains its TreasuryCap, while both AdminCaps and the policy-0, version-28 UpgradeCap (package 0xeb1e424a6a8caa786e2db568f9089876657b6a71f5318f0cfc3dd711225b3e42, upgraded 2026-11-18) are owned by 0x19f528cf4b5d0d8bcbc33c66405d149ea726a4dc1bc773537dc65364d4e58be4, a native Sui multisig with threshold 6 of total weight 9 across six keys. CDP mint ceilings are zero, but BUCK can still be minted against deposits through the V1 Reservoirs. Cap-raising and mint-logic upgrade powers remain economically unbounded.",
+    "summary": "BUCK is Bucket Protocol's legacy Sui stablecoin. The shared protocol object retains its TreasuryCap, while both AdminCaps and the policy-0, version-28 UpgradeCap (package 0xeb1e424a6a8caa786e2db568f9089876657b6a71f5318f0cfc3dd711225b3e42, upgraded 2026-11-18) are owned by 0x19f528cf4b5d0d8bcbc33c66405d149ea726a4dc1bc773537dc65364d4e58be4, a native Sui multisig with threshold 6 of total weight 9 across six keys, so at least three signatures are needed. CDP mint ceilings are zero, but BUCK can still be minted against deposits through the V1 Reservoirs. Cap-raising and mint-logic upgrade powers remain economically unbounded.",
     "controls": [
       {
         "chain": "sui",
@@ -35,20 +35,83 @@
         "address": "0x19f528cf4b5d0d8bcbc33c66405d149ea726a4dc1bc773537dc65364d4e58be4",
         "label": "Bucket AdminCap and UpgradeCap owner (weighted multisig, 6 of total weight 9)",
         "role": "minter-admin",
-        "authorityType": "unknown",
+        "authorityType": "multisig",
+        "weightedQuorum": {
+          "scheme": "sui",
+          "deployment": "sui:0x19f528cf4b5d0d8bcbc33c66405d149ea726a4dc1bc773537dc65364d4e58be4",
+          "signers": [
+            {
+              "account": "0x2b986d2381347d9e1c903167cf9b36da5f8eaba6f0db44e0c60e40ea312150ca",
+              "weight": 2
+            },
+            {
+              "account": "0x00ac9a7e7997bcf87fdee7786be1c777cb79da38b08c77b3e3ec3e091fc08c56",
+              "weight": 2
+            },
+            {
+              "account": "0x1f874fca1f6f151a9eeb46ee9a3a043a6bb68bf39b880b64ed1ab037ca7c307e",
+              "weight": 2
+            },
+            {
+              "account": "0x6e81458695e92a4da0c888f2ad9df9dd6e95d4e4d7611793a1d1fb370c30c304",
+              "weight": 1
+            },
+            {
+              "account": "0x09c6ebc32e90b8557c415fcd62f8a40bcc8e7888891145cf14393bf251741a12",
+              "weight": 1
+            },
+            {
+              "account": "0x7bed2c9a10e00a18f5b95d3b87d0ef0003de06971347d4e2f6377d370bc0b485",
+              "weight": 1
+            }
+          ],
+          "quorum": 6,
+          "pin": {
+            "position": "359438805",
+            "hash": "5byywZ1hfjdEYtjUh3tAxcPCNcp271ZuGmqKG7kmj6oP",
+            "runtimeIdentity": "sui-native-multisig",
+            "signerIdentity": "0x19f528cf4b5d0d8bcbc33c66405d149ea726a4dc1bc773537dc65364d4e58be4"
+          },
+          "status": "verified",
+          "reviewedAt": "2026-12-24",
+          "expiresAt": "2027-05-24",
+          "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+          "sources": [
+            {
+              "label": "Sui mainnet GraphQL owner, package and transaction-signature reads at checkpoint 359438805",
+              "url": "https://graphql.mainnet.sui.io/graphql"
+            },
+            {
+              "label": "Sui mainnet JSON-RPC (Suiet), same checkpoint digest, objects and signature",
+              "url": "https://mainnet.suiet.app"
+            },
+            {
+              "label": "Sui docs: multisig addresses and weights",
+              "url": "https://docs.sui.io/concepts/cryptography/transaction-auth/multisig"
+            }
+          ]
+        },
         "directMintAbility": "can-authorize",
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "The same address owns the Bucket AdminCap used to raise mint ceilings and the unrestricted policy-0, version-28 UpgradeCap for package 0xeb1e424a6a8caa786e2db568f9089876657b6a71f5318f0cfc3dd711225b3e42. The address is a native Sui multisig with signing threshold 6 of total weight 9 across six keys; the key holders are not disclosed. The code-replacement path remains economically unbounded.",
-        "observedAt": "2026-12-22",
-        "observedBlock": 358874000,
+        "capDescription": "The same address owns the Bucket AdminCap used to raise mint ceilings and the unrestricted policy-0, version-28 UpgradeCap for package 0xeb1e424a6a8caa786e2db568f9089876657b6a71f5318f0cfc3dd711225b3e42. The address is a native Sui multisig with signing threshold 6 of total weight 9 across six keys, so at least three signatures are needed; the key holders are not disclosed. The code-replacement path remains economically unbounded.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 359438805,
         "sources": [
           {
-            "label": "Sui mainnet GraphQL Checkpoint.query owner and Move-content reads at checkpoint 336266194",
+            "label": "Sui mainnet GraphQL owner, package and transaction-signature reads at checkpoint 359438805",
             "url": "https://graphql.mainnet.sui.io/graphql"
+          },
+          {
+            "label": "Sui mainnet JSON-RPC (Suiet), same checkpoint digest, objects and signature",
+            "url": "https://mainnet.suiet.app"
+          },
+          {
+            "label": "Sui docs: multisig addresses and weights",
+            "url": "https://docs.sui.io/concepts/cryptography/transaction-auth/multisig"
           }
         ],
-        "evidence": "At checkpoint 358874000 (2026-12-22) this address owns the AdminCaps and the policy-0 UpgradeCap, now at package version 28 and package 0xeb1e424a6a8caa786e2db568f9089876657b6a71f5318f0cfc3dd711225b3e42 (upgraded 2026-11-18). The owner is a native Sui multisig address with signing threshold 6 of total weight 9 across six Ed25519 keys: 0x2b986d2381347d9e1c903167cf9b36da5f8eaba6f0db44e0c60e40ea312150ca, 0x00ac9a7e7997bcf87fdee7786be1c777cb79da38b08c77b3e3ec3e091fc08c56 and 0x1f874fca1f6f151a9eeb46ee9a3a043a6bb68bf39b880b64ed1ab037ca7c307e with weight 2 each, and 0x6e81458695e92a4da0c888f2ad9df9dd6e95d4e4d7611793a1d1fb370c30c304, 0x09c6ebc32e90b8557c415fcd62f8a40bcc8e7888891145cf14393bf251741a12 and 0x7bed2c9a10e00a18f5b95d3b87d0ef0003de06971347d4e2f6377d370bc0b485 with weight 1 each. The three weight-2 keys can act together, so three signatures can be enough. No timelock was found and the key holders are not disclosed. Decoded from transactions DNsZQuBAU5VLYnBrg8byHsWAxspVsoBXLqem2iqJiySE and 2fE7JKhtMEswZLQaVtJU4HvmP489CA8z6nk5XCBQiVyr."
+        "evidence": "At checkpoint 359438805 (digest 5byywZ1hfjdEYtjUh3tAxcPCNcp271ZuGmqKG7kmj6oP, 2026-12-24T12:22:42.766Z) two independent Sui operators return the same owner for the BUCK AdminCap 0xfa5775562f1df8b70ac72e07138d74c93f0398bf54803283f6beb75781d44979, the collateral AdminCap 0xc5e6b0761451b655d701909937eb94041597ebb4ae01549f74c76d81318cac19 and the policy-0 UpgradeCap 0x332cc625c24f8d95a2a8455248aa33fa669bdeeb2e83d7ade6e31a8814d0ec85, which points to package version 28 0xeb1e424a6a8caa786e2db568f9089876657b6a71f5318f0cfc3dd711225b3e42 (upgraded 2026-11-18). The owner is a native Sui multisig: signing threshold 6 of total weight 9 across six Ed25519 keys, three with weight 2 (0x2b986d2381347d9e1c903167cf9b36da5f8eaba6f0db44e0c60e40ea312150ca, 0x00ac9a7e7997bcf87fdee7786be1c777cb79da38b08c77b3e3ec3e091fc08c56, 0x1f874fca1f6f151a9eeb46ee9a3a043a6bb68bf39b880b64ed1ab037ca7c307e) and three with weight 1 (0x6e81458695e92a4da0c888f2ad9df9dd6e95d4e4d7611793a1d1fb370c30c304, 0x09c6ebc32e90b8557c415fcd62f8a40bcc8e7888891145cf14393bf251741a12, 0x7bed2c9a10e00a18f5b95d3b87d0ef0003de06971347d4e2f6377d370bc0b485). A Sui multisig address is the hash of its keys, weights and threshold; recomputing it from the signature of transaction 2fE7JKhtMEswZLQaVtJU4HvmP489CA8z6nk5XCBQiVyr gives this address, so the signer set cannot change without moving the capabilities to another address. The three weight-2 keys can act together, so three signatures can be enough. The five latest transactions each carried four signatures. No timelock was found and the key holders are not disclosed."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -65,7 +128,7 @@
           "url": "https://graphql.mainnet.sui.io/graphql"
         }
       ],
-      "evidence": "Current native-control identity reviewed at checkpoint 336266194 (2026-10-20T22:19:11.887Z). The shared protocol retains its exact BUCK TreasuryCap. Both AdminCaps and the unrestricted policy-0 package UpgradeCap (version 28, package 0xeb1e424a6a8caa786e2db568f9089876657b6a71f5318f0cfc3dd711225b3e42, re-read at checkpoint 358874000 on 2026-12-22) belong to the same address 0x19f528cf4b5d0d8bcbc33c66405d149ea726a4dc1bc773537dc65364d4e58be4; the prior separate owners remain historical observations, not current controllers. Existing cap-raising and mint-logic-replacement economics stay unbounded. The current address is a native Sui multisig with signing threshold 6 of total weight 9 across six keys; its key holders are not disclosed. This ownership review supplies no reserve reconciliation, executable liquidation capacity or source-equivalence proof.",
+      "evidence": "Current native-control identity reviewed at checkpoint 336266194 (2026-10-20T22:19:11.887Z). The shared protocol retains its exact BUCK TreasuryCap. Both AdminCaps and the unrestricted policy-0 package UpgradeCap (version 28, package 0xeb1e424a6a8caa786e2db568f9089876657b6a71f5318f0cfc3dd711225b3e42, re-read at checkpoint 358874000 on 2026-12-22) belong to the same address 0x19f528cf4b5d0d8bcbc33c66405d149ea726a4dc1bc773537dc65364d4e58be4; the prior separate owners remain historical observations, not current controllers. Existing cap-raising and mint-logic-replacement economics stay unbounded. The current address is a native Sui multisig with signing threshold 6 of total weight 9 across six keys, re-read on two operators at checkpoint 359438805 on 2026-12-24 and proved by recomputing the address; its key holders are not disclosed. This ownership review supplies no reserve reconciliation, executable liquidation capacity or source-equivalence proof.",
       "reviewer": "FD06 bottom-up refinement 2026-10-21",
       "reviewedAt": "2026-10-20",
       "disposition": "scoreable"
@@ -77,8 +140,8 @@
       ],
       "canChangeMintLogic": true,
       "controlRef": "Bucket AdminCap and UpgradeCap owner (weighted multisig, 6 of total weight 9)",
-      "observedAt": "2026-12-22",
-      "observedBlock": 358874000,
+      "observedAt": "2026-12-24",
+      "observedBlock": 359438805,
       "sources": [
         {
           "label": "Sui mainnet GraphQL checkpoint-pinned UpgradeCap read",

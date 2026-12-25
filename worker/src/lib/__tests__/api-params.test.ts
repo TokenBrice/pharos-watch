@@ -226,28 +226,16 @@ describe("parseFloatParam", () => {
     expect(parseFloatParam("25.75", 0, 0, 100, "minAmount")).toBe(25.75);
   });
 
-  it("returns 400 for malformed float input", async () => {
-    const result = parseFloatParam("oops", 0, 0, 100, "minAmount");
+  it.each([
+    ["returns 400 for malformed float input", () => parseFloatParam("oops", 0, 0, 100, "minAmount"), "Invalid minAmount: must be a number"],
+    ["returns 400 for non-finite float input", () => parseFloatParam(`${"9".repeat(400)}.5`, 0, 0, 100, "minAmount"), "Invalid minAmount: must be a number"],
+    ["rejects out-of-range floats when rangePolicy is reject", () => parseFloatParam("100.5", 0, 0, 100, "minAmount", { rangePolicy: "reject" }), "Invalid minAmount: must be between 0 and 100"],
+  ] as const)("%s", async (_title, parse, error) => {
+    const result = parse();
     expect(result).toBeInstanceOf(Response);
     const response = result as Response;
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "Invalid minAmount: must be a number" });
-  });
-
-  it("rejects out-of-range floats when rangePolicy is reject", async () => {
-    const result = parseFloatParam("100.5", 0, 0, 100, "minAmount", { rangePolicy: "reject" });
-    expect(result).toBeInstanceOf(Response);
-    const response = result as Response;
-    expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "Invalid minAmount: must be between 0 and 100" });
-  });
-
-  it("returns 400 for non-finite float input", async () => {
-    const result = parseFloatParam(`${"9".repeat(400)}.5`, 0, 0, 100, "minAmount");
-    expect(result).toBeInstanceOf(Response);
-    const response = result as Response;
-    expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "Invalid minAmount: must be a number" });
+    expect(await response.json()).toEqual({ error });
   });
 });
 
@@ -343,23 +331,15 @@ describe("parseEnumParam", () => {
 });
 
 describe("parseRequiredStablecoinIdParam", () => {
-  it("returns a 400 response when the parameter is missing", async () => {
-    const result = parseRequiredStablecoinIdParam(new URLSearchParams(""), "stablecoin");
+  it.each([
+    ["returns a 400 response when the parameter is missing", 400, "Missing required parameter: stablecoin", ""],
+    ["returns a 404 response when the stablecoin is unknown", 404, "Unknown stablecoin", "stablecoin=not-a-stablecoin"],
+  ] as const)("%s", async (_title, status, error, query) => {
+    const result = parseRequiredStablecoinIdParam(new URLSearchParams(query), "stablecoin");
     expect(result).toBeInstanceOf(Response);
     const response = result as Response;
-    expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "Missing required parameter: stablecoin" });
-  });
-
-  it("returns a 404 response when the stablecoin is unknown", async () => {
-    const result = parseRequiredStablecoinIdParam(
-      new URLSearchParams("stablecoin=not-a-stablecoin"),
-      "stablecoin",
-    );
-    expect(result).toBeInstanceOf(Response);
-    const response = result as Response;
-    expect(response.status).toBe(404);
-    expect(await response.json()).toEqual({ error: "Unknown stablecoin" });
+    expect(response.status).toBe(status);
+    expect(await response.json()).toEqual({ error });
   });
 
   it("returns the canonical stablecoin id when the parameter is valid", () => {

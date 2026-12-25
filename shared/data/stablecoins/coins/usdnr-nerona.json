@@ -84,7 +84,7 @@
       "wrapperAddress": "0xd48e565561416de59da1050ed70b8d75e8ef28f9",
       "expectedMTokenAddress": "0x866A2BF4E572CbcF37D5071A7a58503Bfb36be1b",
       "expectedSwapFacilityAddress": "0xB6807116b3B1B321a390594e31ECD6e0076f6278",
-      "swapperAddress": "0xD925C84b55E4e44a53749fF5F2a5A13F63D128fd",
+      "swapperAddress": "0x0000000000000000000000000000000000000001",
       "slice": {
         "name": "M token held by Nerona USDnr",
         "risk": "very-low",
@@ -100,7 +100,18 @@
         {
           "chain": "fluent"
         }
-      ]
+      ],
+      "holderExit": {
+        "tokenAddress": "0x437cc33344a0B27A429f795ff6B469C72698B291",
+        "outputCoinId": "wm-m0"
+      },
+      "stableBacking": {
+        "tokenAddress": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "name": "USDC held by Nerona USDnr",
+        "risk": "low",
+        "coinId": "usdc-circle",
+        "depType": "wrapper"
+      }
     }
   },
   "launchDate": "2026-04-24"

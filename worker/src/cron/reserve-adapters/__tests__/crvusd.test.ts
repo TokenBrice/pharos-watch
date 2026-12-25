@@ -10,7 +10,17 @@ import {
   type AdapterRpcValue,
 } from "./reserve-adapter.test-support";
 
-import { adaptCrvUsd, adaptCrvUsdOnchain } from "../crvusd";
+import * as crvUsdAdapter from "../crvusd";
+
+const NO_LEND_OPERATOR = { mintedCrvUsd: 0, lentCrvUsd: 0, idleCrvUsd: 0, collateralUsd: 0, unattributedCrvUsd: 0 };
+const adaptCrvUsd = (
+  payload: Parameters<typeof crvUsdAdapter.adaptCrvUsd>[0],
+  yieldBasis: Parameters<typeof crvUsdAdapter.adaptCrvUsd>[1],
+) => crvUsdAdapter.adaptCrvUsd(payload, yieldBasis, NO_LEND_OPERATOR);
+const adaptCrvUsdOnchain = (
+  markets: Parameters<typeof crvUsdAdapter.adaptCrvUsdOnchain>[0],
+  yieldBasis: Parameters<typeof crvUsdAdapter.adaptCrvUsdOnchain>[1],
+) => crvUsdAdapter.adaptCrvUsdOnchain(markets, yieldBasis, NO_LEND_OPERATOR);
 
 type TestHexAddress = `0x${string}`;
 
@@ -28,6 +38,13 @@ const LLAMMA_AMM = "0x00000000000000000000000000000000000000a1";
 const LLAMMA_CONTROLLER = "0x00000000000000000000000000000000000000a2";
 const CURVE_CONTROLLER_FACTORY = "0xC9332fdCB1C491Dcc683bAe86Fe3cb70360738BC";
 const YIELD_BASIS_FACTORY = "0x370a449febb9411c95bf897021377fe0b7d100c0";
+const CRVUSD = "0xf939e0a03fb07f59a73314e73794be0e57ac1b4e";
+const LEND_FACTORY = "0xd99391df68cdb38a89828a6d51f3976e3e76afff";
+const LEND_OPERATOR = "0x21862ca8d044c104ac9eb728c86bc38b8625becd";
+const LEND_VAULT = "0xc32b0cf36e06c790a568667a17de80cba95a5aad";
+const LEND_CONTROLLER = "0x4f79fe450a2baf833e8f50340bd230f5a3ecafe9";
+const LEND_AMM = "0x437722a015eefb96a6a2a882f3b27caf3c2bc41c";
+const SREUSD = "0x557ab1e003951a73c12d16f0fea8490e39c33c35";
 const CURVE_FACTORY_ABI = parseAbi([
   "function n_collaterals() view returns (uint256)",
   "function collaterals(uint256) view returns (address)",
@@ -50,6 +67,25 @@ const CURVE_AMM_BANDS_ABI = parseAbi([
 
 const BANDS_Y_SELECTOR = toFunctionSelector("bands_y(int256)");
 const BANDS_X_SELECTOR = toFunctionSelector("bands_x(int256)");
+
+const wbtcBand = (softLiquidatedCrvUsdUsd: number) => [
+  {
+    marketId: 0,
+    symbol: "WBTC",
+    collateralAddress: BTC_ASSET,
+    ammAddress: LLAMMA_AMM,
+    collateralUsd: 100,
+    softLiquidatedCrvUsdUsd,
+    minBand: 0,
+    maxBand: 1,
+    bandCount: 2,
+  },
+];
+
+const expectBandedSlices = (result: { slices: unknown }) => expect(result.slices).toEqual([
+  expectedSlice("crvusd:btc", "Custodied BTC (ex: wBTC/cbBTC)", expect.closeTo(200 / 3, 8), "medium"),
+  expectedSlice("crvusd:eth", "ETH", expect.closeTo(100 / 3, 8), "very-low"),
+]);
 
 describe("adaptCrvUsd", () => {
   it("groups official Curve market data into Pharos reserve buckets", () => {
@@ -102,10 +138,7 @@ describe("adaptCrvUsd", () => {
       ] },
     );
 
-    expect(result.slices).toEqual([
-      expectedSlice("crvusd:btc", "Custodied BTC (ex: wBTC/cbBTC)", expect.closeTo(200 / 3, 8), "medium"),
-      expectedSlice("crvusd:eth", "ETH", expect.closeTo(100 / 3, 8), "very-low"),
-    ]);
+    expectBandedSlices(result);
     expect(result.metadata).toMatchObject({
       marketCount: 4,
       directMarketCount: 2,
@@ -189,26 +222,11 @@ describe("adaptCrvUsd", () => {
 
   it("uses not-applicable freshness for direct LLAMMA onchain exposures", () => {
     const result = adaptCrvUsdOnchain(
-      [
-        {
-          marketId: 0,
-          symbol: "WBTC",
-          collateralAddress: BTC_ASSET,
-          ammAddress: LLAMMA_AMM,
-          collateralUsd: 100,
-          softLiquidatedCrvUsdUsd: 2,
-          minBand: 0,
-          maxBand: 1,
-          bandCount: 2,
-        },
-      ],
+      wbtcBand(2),
       { complete: true, warnings: [], markets: [{ marketId: 1, symbol: "WETH", usd: 50 }] },
     );
 
-    expect(result.slices).toEqual([
-      expectedSlice("crvusd:btc", "Custodied BTC (ex: wBTC/cbBTC)", expect.closeTo(200 / 3, 8), "medium"),
-      expectedSlice("crvusd:eth", "ETH", expect.closeTo(100 / 3, 8), "very-low"),
-    ]);
+    expectBandedSlices(result);
     expect(result.metadata).toMatchObject({
       freshnessMode: "not-applicable",
       directCollateralUsd: 100,
@@ -223,19 +241,7 @@ describe("adaptCrvUsd", () => {
 
   it("does not infer redemption telemetry from LLAMMA inventory alone", () => {
     const result = adaptCrvUsdOnchain(
-      [
-        {
-          marketId: 0,
-          symbol: "WBTC",
-          collateralAddress: BTC_ASSET,
-          ammAddress: LLAMMA_AMM,
-          collateralUsd: 100,
-          softLiquidatedCrvUsdUsd: 25,
-          minBand: 0,
-          maxBand: 1,
-          bandCount: 2,
-        },
-      ],
+      wbtcBand(25),
       { complete: true, warnings: [], markets: [] },
     );
 
@@ -309,7 +315,19 @@ interface YieldBasisScenario {
   totalSupply?: bigint;
 }
 
+/** crvUSD and share units; the default is an operator that has minted nothing. */
+interface LendOperatorScenario {
+  factoryMinted: bigint;
+  minted: bigint;
+  shares: bigint;
+  vaultShares: bigint;
+  debt: bigint;
+  cash: bigint;
+  collateral: bigint | null;
+}
+
 interface CrvUsdScenario {
+  lendOperator?: LendOperatorScenario;
   llamma?: LlammaScenario;
   yieldBasis?: YieldBasisScenario;
   /** When present the run uses the HTTP Curve markets input with this payload. */
@@ -351,7 +369,21 @@ function crvUsdNetwork(scenario: CrvUsdScenario): AdapterNetworkSpec {
     json[CURVE_MARKETS_URL] = scenario.curvePayload;
   }
 
-  const rpc: Record<string, AdapterRpcValue> = {};
+  const lend = scenario.lendOperator
+    ?? { factoryMinted: 0n, minted: 0n, shares: 0n, vaultShares: 1n, debt: 0n, cash: 0n, collateral: 0n };
+  json[priceUrl([priceKey(SREUSD)])] = {
+    coins: { [priceKey(SREUSD)]: { price: 1.03, timestamp: NOW_SEC, confidence: 0.99 } },
+  };
+  const rpc: Record<string, AdapterRpcValue> = {
+    [`${LEND_FACTORY}:markets(address)`]: LEND_OPERATOR,
+    [`${CURVE_CONTROLLER_FACTORY}:debt_ceiling_residual(address)`]: lend.factoryMinted,
+    [`${CRVUSD}:balanceOf(address)`]: (call: AdapterRpcCall) => call.data.endsWith(LEND_CONTROLLER.slice(2)) ? lend.cash : 0n,
+    [`${LEND_OPERATOR}:mintedAmount()`]: lend.minted,
+    [`${LEND_VAULT}:balanceOf(address)`]: lend.shares,
+    [`${LEND_VAULT}:totalSupply()`]: lend.vaultShares,
+    [`${LEND_CONTROLLER}:total_debt()`]: lend.debt,
+    [`${SREUSD}:balanceOf(address)`]: (call: AdapterRpcCall) => call.data.endsWith(LEND_AMM.slice(2)) ? lend.collateral : 0n,
+  };
   if (llamma) {
     rpc[`${CURVE_CONTROLLER_FACTORY}:n_collaterals()`] = marketCount;
     rpc[`${CURVE_CONTROLLER_FACTORY}:collaterals(uint256)`] = (call: AdapterRpcCall) => {
@@ -441,7 +473,7 @@ describe("fetchCrvUsdReserves", () => {
     // DefiLlama price lookup.
     expect(network.rpcCalls.some((call) => call.selector === BANDS_Y_SELECTOR)).toBe(false);
     expect(network.rpcCalls.some((call) => call.selector === BANDS_X_SELECTOR)).toBe(false);
-    expect(network.requests.some((request) => request.url.includes("prices/current"))).toBe(false);
+    expect(network.requests.some((request) => request.url.includes("prices/current") && !request.url.includes(SREUSD))).toBe(false);
   });
 
   it("streams aggregate LLAMMA band reads above the former global cap per market", async () => {
@@ -475,8 +507,7 @@ describe("fetchCrvUsdReserves", () => {
     expectWarningEffect(result, "yield-basis-incomplete", "fatal");
     expect(result.metadata).not.toHaveProperty("yieldBasisCollateralUsd");
     expect(result.metadata).not.toHaveProperty("yieldBasisCollateralPct");
-    expect(network.rpcCalls.filter((call) => call.method === "eth_call").map((call) => call.selector))
-      .toEqual([toFunctionSelector("market_count()")]);
+    expect(network.rpcCalls.some((call) => call.selector === toFunctionSelector("markets(uint256)"))).toBe(false);
   });
 
   it("reads Yield Basis market descriptors and withdraw previews as Multicall3 waves", async () => {
@@ -533,10 +564,7 @@ describe("fetchCrvUsdReserves", () => {
       yieldBasis: { marketCount: 2 },
     });
 
-    expect(result.slices).toEqual([
-      expectedSlice("crvusd:btc", "Custodied BTC (ex: wBTC/cbBTC)", expect.closeTo(200 / 3, 8), "medium"),
-      expectedSlice("crvusd:eth", "ETH", expect.closeTo(100 / 3, 8), "very-low"),
-    ]);
+    expectBandedSlices(result);
     expect(result.metadata).toMatchObject({
       yieldBasisMarketCount: 2,
       yieldBasisActiveMarketCount: 2,
@@ -562,11 +590,8 @@ describe("fetchCrvUsdReserves", () => {
     expect(result.metadata).not.toHaveProperty("yieldBasisCollateralUsd");
     expect(result.metadata).not.toHaveProperty("yieldBasisCollateralPct");
     expect(result.metadata?.details).toMatchObject({ measuredDirectCollateralUsd: 100 });
-    const ethCallSelectors = network.rpcCalls
-      .filter((call) => call.method === "eth_call")
-      .map((call) => call.selector);
-    expect(ethCallSelectors.length).toBeGreaterThan(0);
-    if (mode === "http") expect(ethCallSelectors.every((selector) => selector === toFunctionSelector("market_count()"))).toBe(true);
+    expect(network.rpcCalls.some((call) => call.selector === toFunctionSelector("market_count()"))).toBe(true);
+    expect(network.rpcCalls.some((call) => call.selector === toFunctionSelector("markets(uint256)"))).toBe(false);
   });
 
   it("withholds the whole book when Yield Basis token decimals are out of bounds", async () => {
@@ -585,7 +610,7 @@ describe("fetchCrvUsdReserves", () => {
     expectWarningEffect(result, "yield-basis-incomplete", "fatal");
     expect(result.metadata).not.toHaveProperty("yieldBasisActiveMarketCount");
     expect(network.rpcCalls.some((call) => call.selector === toFunctionSelector("decimals()"))).toBe(true);
-    expect(network.requests.some((request) => request.url.includes("prices/current"))).toBe(false);
+    expect(network.requests.some((request) => request.url.includes("prices/current") && !request.url.includes(SREUSD))).toBe(false);
   });
 
   it.each([0, 1])("publishes observed empty Yield Basis as measured zero (%s registered markets)", async (marketCount) => {
@@ -647,5 +672,44 @@ describe("fetchCrvUsdReserves", () => {
 
     expect(result.slices).toEqual([]);
     expectWarningEffect(result, "curve-markets-incomplete", "fatal");
+  });
+
+  describe("Curve lend operator", () => {
+    const E18 = 10n ** 18n;
+    // The operator owns three quarters of the vault: 60 minted, 20 lent, 60 idle, 24 sreUSD across all lenders.
+    const LEND = {
+      factoryMinted: 60n * E18, minted: 60n * E18, shares: 3n, vaultShares: 4n,
+      debt: 20n * E18, cash: 60n * E18, collateral: 24n * E18,
+    };
+
+    it("adds the operator's share of sreUSD collateral and keeps idle crvUSD out of the mix", async () => {
+      const { result } = await runCrvUsd({ llamma: { marketCount: 1 }, yieldBasis: {}, lendOperator: LEND });
+      const collateralUsd = 24 * 0.75 * 1.03;
+      expect(result.slices).toEqual([
+        expectedSlice("crvusd:btc", "Custodied BTC (ex: wBTC/cbBTC)", expect.closeTo(10_000 / (100 + collateralUsd), 8), "medium"),
+        expectedSlice("crvusd:sreusd", "sreUSD (Resupply savings, Curve lending market)", expect.closeTo(100 * collateralUsd / (100 + collateralUsd), 8), "high"),
+      ]);
+      // reUSD is mostly backed by crvUSD: a link here would close a dependency circle.
+      expect(result.slices.every((slice) => slice.coinId === undefined)).toBe(true);
+      expect(result.metadata).toMatchObject({
+        lendOperatorMintedCrvUsd: 60, lendOperatorLentCrvUsd: 15, lendOperatorIdleCrvUsd: 45, unknownExposurePct: 0,
+      });
+    });
+
+    it("shows operator mint outside the reviewed market as unmapped", async () => {
+      const { result } = await runCrvUsd({
+        llamma: { marketCount: 1 }, yieldBasis: {}, lendOperator: { ...LEND, factoryMinted: 160n * E18, collateral: 0n },
+      }, { validate: false });
+      expect(result.metadata).toMatchObject({ unknownExposurePct: 50 });
+      expectWarningEffect(result, "unknown-market", "degraded");
+    });
+
+    it.each([
+      ["an unreadable leg", { collateral: null }, /lend operator/],
+      ["more operator debt than the factory minted", { factoryMinted: 1n }, /accounting is inconsistent/],
+    ])("rejects the whole book on %s", async (_label, override, message) => {
+      await expect(runCrvUsd({ llamma: { marketCount: 1 }, yieldBasis: {}, lendOperator: { ...LEND, ...override } }))
+        .rejects.toThrow(message);
+    });
   });
 });

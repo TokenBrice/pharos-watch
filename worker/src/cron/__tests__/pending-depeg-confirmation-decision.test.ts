@@ -158,6 +158,38 @@ afterEach(() => {
 
 const lifecycleOf = (sqlite: DatabaseSync, row: { stablecoin_id: string; id: number }) => readLifecycle(sqlite, row.stablecoin_id, row.id);
 
+async function planWithNativeQuote(row: PendingDepegRow, db: D1Database, price: number) {
+  const plan = makePlan({
+    row,
+    asset: makeAsset({ id: row.stablecoin_id, symbol: row.symbol, geckoId: "celo-euro", price: 1.16 }),
+    pegReference: 1,
+    authoritativePrice: 1.16,
+    nativeSignal: deriveDepegSignal(price, 1),
+    nativePegQuote: {
+      stablecoinId: row.stablecoin_id,
+      geckoId: "celo-euro",
+      pegCurrency: "EUR",
+      price,
+      updatedAt: NOW_SEC - 30, derivation: tradedPair,
+    },
+    nativeSourceKey: "native:eur",
+    temporalSameDirectionConfirmed: true,
+  });
+
+  const evidence = await collectPlanEvidence(db, plan);
+
+  expect(evidence.offchainStatus).toBe("insufficient");
+  expect(evidence.offchainPeakCandidate).toBeNull();
+  return { evidence, plan };
+}
+
+function openPendingRow(id: number) {
+  const { sqlite, db } = openFixture();
+  const row = makePendingRow({ id });
+  insertPending(sqlite, row);
+  return { row, db, sqlite };
+}
+
 describe("evaluatePromotionDecision", () => {
   it("promotes and persists complete event and outcome rows", async () => {
     const { sqlite, db } = openFixture();
@@ -245,9 +277,7 @@ describe("evaluatePromotionDecision", () => {
   });
 
   it("rejects when authoritative primary remains depegged but two independent hard sources oppose", async () => {
-    const { sqlite, db } = openFixture();
-    const row = makePendingRow({ id: 102 });
-    insertPending(sqlite, row);
+    const { row, db, sqlite } = openPendingRow(102);
     const plan = makePlan({
       row,
       primaryStatus: "confirm",
@@ -275,9 +305,7 @@ describe("evaluatePromotionDecision", () => {
   });
 
   it("rejects secondary evidence when the primary is not still depegged", async () => {
-    const { sqlite, db } = openFixture();
-    const row = makePendingRow({ id: 103 });
-    insertPending(sqlite, row);
+    const { row, db, sqlite } = openPendingRow(103);
     const plan = makePlan({ row });
     const evidence = makeEvidence({
       offchainStatus: "recover",
@@ -296,9 +324,7 @@ describe("evaluatePromotionDecision", () => {
   });
 
   it("keeps pending when evidence is mixed or insufficient", async () => {
-    const { sqlite, db } = openFixture();
-    const row = makePendingRow({ id: 104 });
-    insertPending(sqlite, row);
+    const { row, db, sqlite } = openPendingRow(104);
 
     await settle(db, makePlan({ row }), makeEvidence());
 
@@ -306,9 +332,7 @@ describe("evaluatePromotionDecision", () => {
   });
 
   it("keeps expired-base pending rows when confirmation provider circuits are open", async () => {
-    const { sqlite, db } = openFixture();
-    const row = makePendingRow({ id: 105 });
-    insertPending(sqlite, row);
+    const { row, db, sqlite } = openPendingRow(105);
     const plan = makePlan({ row, age: DEPEG_PENDING_EXPIRY_SEC + 1 });
     const evidence = makeEvidence({
       unavailableSources: ["coingecko-confirm:upstream-error"],
@@ -416,27 +440,7 @@ describe("evaluatePromotionDecision native quote plausibility bound", () => {
       peg_reference: 1,
     });
     insertPending(sqlite, row);
-    const plan = makePlan({
-      row,
-      asset: makeAsset({ id: row.stablecoin_id, symbol: row.symbol, geckoId: "celo-euro", price: 1.16 }),
-      pegReference: 1,
-      authoritativePrice: 1.16,
-      nativeSignal: deriveDepegSignal(2.598389348610164, 1),
-      nativePegQuote: {
-        stablecoinId: row.stablecoin_id,
-        geckoId: "celo-euro",
-        pegCurrency: "EUR",
-        price: 2.598389348610164,
-        updatedAt: NOW_SEC - 30, derivation: tradedPair,
-      },
-      nativeSourceKey: "native:eur",
-      temporalSameDirectionConfirmed: true,
-    });
-
-    const evidence = await collectPlanEvidence(db, plan);
-
-    expect(evidence.offchainStatus).toBe("insufficient");
-    expect(evidence.offchainPeakCandidate).toBeNull();
+    const { evidence, plan } = await planWithNativeQuote(row, db, 2.598389348610164);
     expect(evidence.confirmingSources).not.toContain("native:eur");
     expect(evidence.unavailableSources).toContain("native:eur:native-quote-above-peg-reference-band");
 
@@ -460,27 +464,7 @@ describe("evaluatePromotionDecision native quote plausibility bound", () => {
       peg_reference: 1,
     });
     insertPending(sqlite, row);
-    const plan = makePlan({
-      row,
-      asset: makeAsset({ id: row.stablecoin_id, symbol: row.symbol, geckoId: "celo-euro", price: 1.16 }),
-      pegReference: 1,
-      authoritativePrice: 1.16,
-      nativeSignal: deriveDepegSignal(0.2, 1),
-      nativePegQuote: {
-        stablecoinId: row.stablecoin_id,
-        geckoId: "celo-euro",
-        pegCurrency: "EUR",
-        price: 0.2,
-        updatedAt: NOW_SEC - 30, derivation: tradedPair,
-      },
-      nativeSourceKey: "native:eur",
-      temporalSameDirectionConfirmed: true,
-    });
-
-    const evidence = await collectPlanEvidence(db, plan);
-
-    expect(evidence.offchainStatus).toBe("insufficient");
-    expect(evidence.offchainPeakCandidate).toBeNull();
+    const { evidence, plan } = await planWithNativeQuote(row, db, 0.2);
     expect(evidence.opposingSources).not.toContain("native:eur");
     expect(evidence.hardOpposingSources).not.toContain("native:eur");
     expect(evidence.unavailableSources).toContain("native:eur:native-quote-extreme-move");
@@ -494,9 +478,7 @@ describe("evaluatePromotionDecision native quote plausibility bound", () => {
 describe("evaluatePromotionDecision opposite-direction corroboration", () => {
   it.each(["offchain", "cex"])("vetoes %s rejection with stale DEX", async (opponent) => {
     for (const aggregateObservedAt of [null, NOW_SEC - 4500, NOW_SEC - 21_600]) {
-      const { sqlite, db } = openFixture();
-      const row = makePendingRow({ id: 206 });
-      insertPending(sqlite, row);
+      const { row, db, sqlite } = openPendingRow(206);
       const plan = makePlan({ row, temporalSameDirectionConfirmed: true, evidence: opponent === "offchain"
         ? makeEvidence({ offchainStatus: "contradict", opposingSources: ["coingecko-confirm"] }) : emptyEvidence() });
       const evidence = await collectPlanEvidence(db, plan, {
@@ -547,9 +529,7 @@ describe("evaluatePromotionDecision opposite-direction corroboration", () => {
   });
 
   it("collects fresh funded opposite-direction DEX evidence without promoting", async () => {
-    const { sqlite, db } = openFixture();
-    const row = makePendingRow({ id: 202 });
-    insertPending(sqlite, row);
+    const { row, db, sqlite } = openPendingRow(202);
     const plan = makePlan({ row });
     const evidence = await collectPlanEvidence(db, plan, {
       dexPriceRows: new Map([[row.stablecoin_id, { stablecoin_id: row.stablecoin_id, dex_price_usd: 1.05, deviation_from_primary_bps: null, source_pool_count: 2, source_total_tvl: 5_000_000, updated_at: NOW_SEC - 30, aggregateObservedAt: NOW_SEC - 30 }]]),
@@ -996,9 +976,7 @@ describe("evaluatePromotionDecision promotion peak aggregation across channels",
     { opposingCount: 2, opposingPrice: 1 },
     { opposingCount: 2, opposingPrice: 1.02 },
   ])("requires the high-TVL pool vote with $opposingCount opposing groups at $opposingPrice before pool-only promotion", async ({ opposingCount, opposingPrice }) => {
-    const { sqlite, db } = openFixture();
-    const row = makePendingRow({ id: 304 });
-    insertPending(sqlite, row);
+    const { row, db, sqlite } = openPendingRow(304);
     const plan = makePlan({
       row, authoritativePrice: 0.98, primaryStatus: "confirm", primarySameDirectionDepegged: true,
       temporalSameDirectionConfirmed: true,

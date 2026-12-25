@@ -25,25 +25,61 @@
     "reviewedAt": "2026-12-19"
   },
   "bridgeRouteRisk": {
-    "tier": "opaque-or-unknown",
-    "summary": "The prior Solana representation review no longer applies. Current XO is minted directly on Solana by the issuer gateway program, with no bridge step observed.",
-    "reviewedAt": "2026-12-19",
-    "reviewer": "Pharos XO migration review",
-    "confidence": "unknown",
+    "tier": "single-chain-or-native",
+    "summary": "XO has no bridge. MoonPay's issuer program mints it directly on Solana, the only chain where Pharos tracks it. All 93 transactions of that program up to December 24, 2026 were read, and none contains a deposit, burn or bridge message. The program's source is not published. Its keys and upgrade power are reviewed under Mint Authority. The earlier Portal route no longer applies, because the mint left it on December 17, 2026.",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+    "confidence": "verified",
     "sources": [
       {
         "label": "XO migration on Solana",
         "url": "https://solscan.io/tx/49S4fx7dom8CsDBHLQ7JPKxLxcZzEB6xrWSc1fyegRiYSmDjFdn27yf6XVcHiPqa4hGStYbsGexxZex4FNbXky1P"
       },
       {
-        "label": "Alchemy Solana Account Archive, finalized getAccountInfo at slots 482659991 and 483362580 (base64)",
-        "url": "https://solana-mainnet.g.alchemy.com"
+        "label": "XO Token-2022 mint",
+        "url": "https://explorer.solana.com/address/xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y"
+      },
+      {
+        "label": "Solana public RPC, operator 1",
+        "url": "https://api.mainnet-beta.solana.com"
+      },
+      {
+        "label": "Solana public RPC, operator 2",
+        "url": "https://solana-rpc.publicnode.com"
       }
     ],
-    "retired": {
-      "reviewedAt": "2026-12-19",
-      "reviewer": "Pharos XO migration review",
-      "reason": "The XO mint no longer names the extension mint authority. The former Portal, extension and shared upgrade controls cannot establish a current route."
-    }
+    "routes": [
+      {
+        "id": "solana:xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y",
+        "destinationChain": "solana",
+        "canonicalChain": "solana",
+        "contractAddress": "xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y",
+        "protocol": "MoonPay issuer program (Solana Token-2022)",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "At finalized Solana slot 485389934 (2026-12-24T11:58:26Z), two RPC operators returned the same mint, config, role and program accounts. Since the program took over the mint, supply has grown only through 41 proposed mints and six accrual mints, each a direct mint without a deposit, burn or bridge message in the same transaction. The transactions were read from one operator.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 485389934,
+        "sources": [
+          {
+            "label": "XO Token-2022 mint",
+            "url": "https://explorer.solana.com/address/xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y"
+          },
+          {
+            "label": "Solana public RPC, operator 1",
+            "url": "https://api.mainnet-beta.solana.com"
+          },
+          {
+            "label": "Solana public RPC, operator 2",
+            "url": "https://solana-rpc.publicnode.com"
+          }
+        ]
+      }
+    ]
   }
 }

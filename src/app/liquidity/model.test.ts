@@ -20,6 +20,11 @@ function makeLiquidity(overrides: Partial<DexLiquidityData> = {}): DexLiquidityD
   };
 }
 
+const measuredLiquidity = (fraction: number | null, measuredTvlUsd: number | null) => makeLiquidity({
+  weightedBalanceRatio: fraction, organicFraction: fraction,
+  balanceMeasuredTvlUsd: measuredTvlUsd, organicMeasuredTvlUsd: measuredTvlUsd,
+});
+
 describe("liquidity page model", () => {
   it("shares HTTP warning decoding without changing liquidity-specific quality copy", () => {
     expect(formatLiquidityWarningMessage('199 - "Latest sync-dex-liquidity run shows high quality drift (assets=a,b)"'))
@@ -134,25 +139,14 @@ describe("liquidity page model", () => {
         weightedBalanceRatio: 0.75, organicFraction: 0.5,
         balanceMeasuredTvlUsd: weight, organicMeasuredTvlUsd: weight,
       }),
-      [second.id]: makeLiquidity({
-        weightedBalanceRatio: null, organicFraction: null,
-        balanceMeasuredTvlUsd: 1_000, organicMeasuredTvlUsd: 1_000,
-      }),
-      [third.id]: makeLiquidity({
-        weightedBalanceRatio: 0, organicFraction: 0,
-        balanceMeasuredTvlUsd: null, organicMeasuredTvlUsd: null,
-      }),
-      [fourth.id]: makeLiquidity({
-        weightedBalanceRatio: null, organicFraction: null,
-        balanceMeasuredTvlUsd: null, organicMeasuredTvlUsd: null,
-      }),
+      [second.id]: measuredLiquidity(null, 1_000),
+      [third.id]: measuredLiquidity(0, null),
+      [fourth.id]: measuredLiquidity(null, null),
     };
     expect(buildLiquidityViewModel(map, "all", "").summaryStats).toMatchObject({
       avgBalance: weight === 100 ? 75 : null, avgOrganic: weight === 100 ? 50 : null,
     });
-    map[second.id] = makeLiquidity({
-      weightedBalanceRatio: 0, organicFraction: 0, balanceMeasuredTvlUsd: 100, organicMeasuredTvlUsd: 100,
-    });
+    map[second.id] = measuredLiquidity(0, 100);
     expect(buildLiquidityViewModel(map, "all", "").summaryStats).toMatchObject({
       avgBalance: weight === 100 ? 38 : 0, avgOrganic: weight === 100 ? 25 : 0,
     });

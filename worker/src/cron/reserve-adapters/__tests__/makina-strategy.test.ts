@@ -62,6 +62,17 @@ const REDEMPTION_STATE = {
 
 const runDusd = adapterFixture("makina-strategy", "dusd-dialectic");
 
+function adaptAt(updatedAt: number, accountedAt: number, sourceTimestamp: number) {
+  const allocations = structuredClone(ALLOCATIONS_FIXTURE);
+  for (const position of allocations.data.positions) position.updated_at = updatedAt;
+  const result = adaptMakinaStrategyReserves(STRATEGY_FIXTURE, allocations, PARAMS, {
+    ...REDEMPTION_STATE,
+    machineAccounting: { aumUsd: 11000, accountedAt, blockNumber: 25646765, blockTimestamp: 1785311000 },
+  });
+  expect(result.metadata?.sourceTimestamp).toBe(sourceTimestamp);
+  return result;
+}
+
 describe("makina-strategy adapter", () => {
   it("rejects a future position even when another position is older", () => {
     const allocations = structuredClone(ALLOCATIONS_FIXTURE);
@@ -432,23 +443,11 @@ describe("makina-strategy adapter", () => {
   });
 
   it("preserves the older global-accounting freshness bound after a position refresh and flow", () => {
-    const allocations = structuredClone(ALLOCATIONS_FIXTURE);
-    for (const position of allocations.data.positions) position.updated_at = 1785310775;
-    const result = adaptMakinaStrategyReserves(STRATEGY_FIXTURE, allocations, PARAMS, {
-      ...REDEMPTION_STATE,
-      machineAccounting: { aumUsd: 11000, accountedAt: 1785310700, blockNumber: 25646765, blockTimestamp: 1785311000 },
-    });
-    expect(result.metadata?.sourceTimestamp).toBe(1785310700);
+    adaptAt(1785310775, 1785310700, 1785310700);
   });
 
   it("bounds source freshness by onchain global accounting instead of its read block", () => {
-    const allocations = structuredClone(ALLOCATIONS_FIXTURE);
-    for (const position of allocations.data.positions) position.updated_at = 1785310739;
-    const result = adaptMakinaStrategyReserves(STRATEGY_FIXTURE, allocations, PARAMS, {
-      ...REDEMPTION_STATE,
-      machineAccounting: { aumUsd: 11000, accountedAt: 1785310740, blockNumber: 25646765, blockTimestamp: 1785311000 },
-    });
-    expect(result.metadata?.sourceTimestamp).toBe(1785310739);
+    const result = adaptAt(1785310739, 1785310740, 1785310739);
     expect(result.metadata?.details?.onchainMachineAccountingTimestamp).toBe(1785310740);
   });
 

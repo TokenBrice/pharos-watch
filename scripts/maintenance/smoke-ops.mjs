@@ -101,11 +101,12 @@ export function assertNonceProtectedHtml(response, body, label, { requireInline 
 // could otherwise send the probe to an older deployment on the public host.
 // Retry transient 404/5xx on 200-expected routes or a momentarily un-nonced CSP
 // (when /__pharos_csp.json has not yet finished propagating in env.ASSETS)
-// briefly right after Cloudflare Pages upload completes.
+// right after Cloudflare Pages upload completes, as patiently as the release
+// marker step: in run 51619748950 all six attempts (3 s apart) answered 404.
 export async function verifyPagesDeploymentNonces(
   origin,
   fetchImpl = fetch,
-  { attempts = 6, delayMs = 3_000, sleepImpl = sleep } = {},
+  { attempts = 24, delayMs = 5_000, sleepImpl = sleep } = {},
 ) {
   assert(Number.isInteger(attempts) && attempts >= 1, `verifyPagesDeploymentNonces requires positive integer attempts, got ${attempts}`);
   for (const [path, status] of [["/", 200], ["/404", 404], ["/stablecoin/usdt-tether/", 200]]) {

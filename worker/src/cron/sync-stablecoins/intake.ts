@@ -19,7 +19,7 @@ import { validatePublishedAssetPrice } from "../../lib/price-publish-policy";
 import { reportStablecoinsStage, returnIfAborted } from "./runtime";
 import { createCronResult } from "../../lib/cron-result";
 import { isRecord } from "@shared/lib/type-guards";
-import { isKinesisWrapperSupplyId, prefersReviewedNativeFiatSupply } from "@shared/lib/onchain-supply-probe";
+import { isKinesisWrapperSupplyId, prefersReviewedNativeFiatSupply, reviewedMissingLegs } from "@shared/lib/onchain-supply-probe";
 import { isKinesisWrapperSupplyCutoverActive } from "@shared/lib/supply-perimeter-changes";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import type { PeggedAsset } from "./enrich-prices";
@@ -42,7 +42,8 @@ import {
   reconcileTrackedSupplyGaps,
   type SupplyGapReconciliationResult,
 } from "./supply-gap-reconciliation";
-import { guardChainDropouts, loadChainDropoutState, type SupplyChainGuardResult } from "./chain-dropout-guard";
+import { guardChainDropouts, hasChainDropoutBaseline, loadChainDropoutState, type SupplyChainGuardResult } from "./chain-dropout-guard";
+import { addReviewedMissingLegs, missingLegStarted, settleMissingLegProvenance } from "./missing-legs";
 import {
   clearPriceMetadata,
   hydrateGeckoIdAliases,
@@ -74,6 +75,7 @@ interface StablecoinsIntakeMainResult extends StablecoinsFxSelection {
   cgData: CoinGeckoMcapData;
   supplyGapReconciliation: SupplyGapReconciliationResult;
   supplyChainGuard: SupplyChainGuardResult;
+  missingLegsNotStarted: string[];
   trackedCoverage: TrackedCoverageRestoreResult;
   exactParUsdListObservations: Map<string, number>;
 }
@@ -395,10 +397,11 @@ export async function loadStablecoinsIntake(
   // Admit only object rows before the frozen merge (which reads `id`) and every later transform, so a null
   // or primitive provider row is quarantined per asset instead of crashing the whole run (DEC-03).
   const rowAdmission = admitPeggedAssetRows(rawPeggedAssets);
-  // Only our own on-chain reads can attach a partition to a provider row.
+  // Only our own on-chain reads can attach a partition or a missing chain to a provider row.
   for (const row of rowAdmission.rows) {
     delete row.chainPartition;
     delete row.nativeChainPartition;
+    delete row.supplyMissingLegs;
   }
 
   // A price the response repeats verbatim across many assets is DefiLlama's
@@ -612,6 +615,26 @@ export async function loadStablecoinsIntake(
 
   applyTrackedAssetOverrides(assets);
 
+  const chainDropoutState = await loadChainDropoutState(input.db, input.signal);
+  const hasGuardBaseline = (assetId: string, chainId: string) => hasChainDropoutBaseline(chainDropoutState.state, assetId, chainId);
+  // The provider's history never held a reviewed missing chain, and the guard keeps no baseline for a small chain. Once
+  // such a chain counts, an empty list row therefore carries the whole last publication or publishes no supply.
+  const emptied = assets.filter((asset) => getCirculatingRawOrNull(asset) === 0 && reviewedMissingLegs(asset.id).some(({ chain }) =>
+    missingLegStarted(chain, hasGuardBaseline(asset.id, chain), previousAssetsById.get(asset.id))));
+  if (emptied.length > 0) {
+    const carried = mergeSupplementalLastKnownGood(emptied.map((asset) => ({
+      ...asset, circulating: {}, chainCirculating: {}, chains: [], supplyUnavailableReason: "supply-chain-dropout" as const,
+    })), previousAssetsById, new Set(), input.syncStartSec);
+    assets = [...assets.filter((asset) => !emptied.includes(asset)), ...carried.assets];
+    logWorkerEvent({
+      scope: "lib",
+      job: "sync-stablecoins",
+      level: "warn",
+      event: "supply-missing-leg-empty-list-row",
+      message: "Empty list row for a coin with a reviewed missing chain; carrying the last publication or withholding supply",
+      metadata: { assetIds: emptied.map((asset) => asset.id), restoredCount: carried.restoredCount },
+    });
+  }
   const supplyGapReconciliation = await reconcileTrackedSupplyGaps(
     assets,
     input.signal,
@@ -646,7 +669,6 @@ export async function loadStablecoinsIntake(
     });
   }
 
-  const chainDropoutState = await loadChainDropoutState(input.db, input.signal);
   // Recovery from the last accepted publication is the only fallback for an unreadable guard state.
   // If that publication is unreadable too, a quarantined collapse whose prevDay has aged to zero is
   // indistinguishable from a first run, so this generation is withheld rather than bootstrapped.
@@ -668,8 +690,18 @@ export async function loadStablecoinsIntake(
       }),
     };
   }
+  const { unreconciled: unreconciledAssets, notStarted: missingLegsNotStarted } = await addReviewedMissingLegs({
+    assets,
+    listObservations,
+    previousAssetsById,
+    hasGuardBaseline,
+    now: input.syncStartSec,
+    chainRpcs: input.chainRpcs,
+    signal: input.signal,
+  });
   const supplyChainGuard = await guardChainDropouts({
     assets,
+    unreconciledAssets,
     now: input.syncStartSec,
     ...chainDropoutState,
     fxFallbackRates: freshFxFallbackRates,
@@ -678,6 +710,8 @@ export async function loadStablecoinsIntake(
     chainRpcs: input.chainRpcs,
     signal: input.signal,
   });
+
+  settleMissingLegProvenance(assets, listObservations);
 
   // B2 final admission: a carried supply value is published only with the clock
   // of the read that produced it. Anything else is withheld, never re-dated.
@@ -749,6 +783,7 @@ export async function loadStablecoinsIntake(
     cgData,
     supplyGapReconciliation,
     supplyChainGuard,
+    missingLegsNotStarted,
     trackedCoverage,
     exactParUsdListObservations,
   };

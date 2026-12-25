@@ -315,56 +315,77 @@ describe("pinned native yield", () => {
     variable_interest_model: { base_rate_half_second: 0, slope_half_second: 7.9365e-10, jump_slope_half_second: 1.269841e-8, kink: 0.9 },
   });
   const run = (start = now, score = 61) => fetchMetalXSource(start, signal, prices("xmd-metal-dollar", 0.9747270015787918), score);
+  const primary = "https://proton.eu.eosamsterdam.net/v2/";
+  const cash = delta("accounts", { amount: 323364.324118, symbol: "XMD" });
+  const flags = (redeem_enabled = true) => delta("markets.enbl", { underlying_symbol, mint_enabled: true, redeem_enabled });
+  /** Answers by path; `down` returns the status of a host that must fail. */
+  const serve = (rows: { market?: unknown; flags?: unknown } = {}, down: (url: string) => number | undefined = () => undefined) =>
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      const status = down(url);
+      if (status) return new Response(null, { status });
+      return Response.json(url.endsWith("/get_info") ? info : url.includes("table=accounts") ? cash
+        : url.includes("table=markets.enbl") ? rows.flags ?? flags() : rows.market ?? market);
+    });
   it("compounds the Metal X borrow rate before utilization and reserves at one irreversible block", async () => {
-    const fetch = vi.spyOn(globalThis, "fetch");
-    for (const body of [info, market, delta("accounts", { amount: 323364.324118, symbol: "XMD" }),
-      delta("markets.enbl", { underlying_symbol, mint_enabled: true, redeem_enabled: true })]) {
-      fetch.mockResolvedValueOnce(Response.json(body));
-    }
+    const fetch = serve();
     const source = await run();
     expect(source?.currentApy).toBeCloseTo(3.03970632, 7);
     expect(source?.sourceTvlUsd).toBeCloseTo(1532658.3773, 3);
     expect(source?.chain).toBe("xpr");
     expect(source?.sourceObservedAt).toBe(Date.parse(timestamp + "Z") / 1000 - 0.5);
+    expect(fetch).toHaveBeenCalledTimes(4);
     for (const [url] of fetch.mock.calls.slice(1)) expect(url).toContain("before=419842012&limit=1");
   });
 
-  it("rejects stale, incomplete, unindexed and unavailable XPR reads and fails over on 504", async () => {
-    const fetch = vi.spyOn(globalThis, "fetch");
+  it("rejects stale, incomplete, unindexed, unconfirmed and disabled XPR reads", async () => {
+    const fetch = serve();
     expect(await run(now, 49)).toBeNull();
     expect(fetch).not.toHaveBeenCalled();
-    fetch.mockResolvedValueOnce(Response.json(info));
     await expect(run(now + 86400)).rejects.toThrow("clock");
-    // Failover when get_info primary returns 503 and primary Hyperion returns 504;
-    // the failed Hyperion host is dropped for the remaining delta reads.
-    fetch.mockResolvedValueOnce(new Response(null, { status: 503 }))
-      .mockResolvedValueOnce(Response.json(info))
-      .mockResolvedValueOnce(new Response(null, { status: 504 }))
-      .mockResolvedValueOnce(Response.json(market))
-      .mockResolvedValueOnce(Response.json(delta("accounts", { amount: 323364.324118, symbol: "XMD" })))
-      .mockResolvedValueOnce(Response.json(delta("markets.enbl", { underlying_symbol, mint_enabled: true, redeem_enabled: true })));
-    const recovered = await run();
-    expect(recovered?.currentApy).toBeCloseTo(3.03970632, 7);
-    const failoverCalls = fetch.mock.calls.slice(-6);
-    expect(String(failoverCalls[1]![0])).toBe("https://api-xprnetwork-main.saltant.io/v1/chain/get_info");
-    expect((failoverCalls[1]![1]?.headers as Record<string, string>)?.Accept).toBe("application/json");
-    expect((failoverCalls[1]![1]?.headers as Record<string, string>)?.["User-Agent"]).toBeTruthy();
-    expect(failoverCalls.slice(-3).every(([url]) => String(url).startsWith("https://proton.eosusa.io/"))).toBe(true);
-    // Once the primary Hyperion host failed, a later failure on the fallback does not retry the failed primary.
-    fetch.mockResolvedValueOnce(Response.json(info))
-      .mockResolvedValueOnce(new Response(null, { status: 504 }))
-      .mockResolvedValueOnce(Response.json(market))
-      .mockResolvedValueOnce(new Response(null, { status: 504 }));
-    await expect(run()).rejects.toThrow("invalid-response");
-    for (const body of [{ ...market, last_indexed_block: pin - 1 }, { deltas: [] }]) {
-      fetch.mockResolvedValueOnce(Response.json(info))
-        .mockResolvedValueOnce(Response.json(body))
-        .mockResolvedValueOnce(Response.json(body));
+    const late = { ...market, deltas: [{ ...market.deltas[0], timestamp: "2026-12-18T17:48:18.000" }] };
+    for (const [rows, error] of [
+      [{ market: { ...market, last_indexed_block: pin - 1 } }, "invalid-response"], [{ market: { deltas: [] } }, "invalid-response"],
+      [{ market: late }, "unconfirmed-row"], [{ flags: flags(false) }, "unsupported-market"],
+    ] as const) {
+      fetch.mockClear();
+      serve(rows);
+      await expect(run()).rejects.toThrow(error);
+    }
+    // A disabled market is not asked again at the next host, which may still show it enabled.
+    expect(fetch).toHaveBeenCalledTimes(4);
+  });
+
+  it("fails over per XPR read and throws once both hosts fail", async () => {
+    const fetch = serve({}, (url) => url.startsWith("https://proton.greymass.com") ? 503 : url.startsWith(primary) ? 504 : undefined);
+    expect((await run())?.currentApy).toBeCloseTo(3.03970632, 7);
+    expect(fetch.mock.calls.filter(([url]) => String(url).startsWith("https://proton.eosusa.io/v2/"))).toHaveLength(3);
+    const headers = fetch.mock.calls[1]![1]?.headers as Record<string, string>;
+    expect([headers.Accept, Boolean(headers["User-Agent"])]).toEqual(["application/json", true]);
+    for (const path of ["get_info", "table=accounts"]) {
+      serve({}, (url) => url.includes(path) ? 503 : undefined);
       await expect(run()).rejects.toThrow("invalid-response");
     }
-    fetch.mockResolvedValueOnce(new Response(null, { status: 503 }))
-      .mockResolvedValueOnce(new Response(null, { status: 503 }));
-    await expect(run()).rejects.toThrow("invalid-response");
+  });
+
+  it.each([
+    ["hangs", 60_000],
+    ["refuses at once", 0],
+  ])("answers inside the 12 s source budget when every primary XPR host %s and each fallback needs 3.8 s", async (_case, primaryMs) => {
+    vi.useFakeTimers();
+    const down = (url: string) => url.startsWith("https://proton.greymass.com") || url.startsWith(primary) ? 429 : undefined;
+    const respond = serve({}, down).getMockImplementation()!;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      await new Promise((resolve, reject) => {
+        init!.signal!.addEventListener("abort", () => reject(init!.signal!.reason));
+        setTimeout(resolve, down(String(input)) ? primaryMs : 3_800);
+      });
+      return respond(input, init);
+    });
+    const result = runTimedOptionalSource("Metal X", undefined, (budget) =>
+      fetchMetalXSource(now, budget, prices("xmd-metal-dollar", 0.9747270015787918), 61), null);
+    await vi.advanceTimersByTimeAsync(11_999);
+    await expect(result).resolves.toMatchObject({ venueProtocol: "metal-x" });
   });
 
   it("binds sUSDh to its Stacks tip, admits mid-run blocks up to wall clock, and rejects par fallback", async () => {

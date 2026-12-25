@@ -3,9 +3,9 @@ import { StablecoinLiveSummarySchema, type StablecoinLiveSummary } from "../type
 import { isObservedPrice } from "./pricing-source-policy";
 import { normalizeStablecoinLiveSummary } from "./stablecoin-live-summary-normalize";
 import { chainSupplyReconciles } from "./chains/circulating";
-import { getStrictCanonicalNativePegBucket, hasValidOriginalSupplyObservedAt, isAdmittedCanonicalNativeSupplySource, isPinnedNativeSharesWorkflow, requiresCanonicalNativeSupply, requiresOriginalSupplyObservedAt } from "./onchain-supply-probe";
+import { getStrictCanonicalNativePegBucket, hasValidOriginalSupplyObservedAt, isAdmittedCanonicalNativeSupplySource, isPinnedNativeSharesWorkflow, requiresCanonicalNativeSupply, requiresOriginalSupplyObservedAt, reviewedMissingLegs } from "./onchain-supply-probe";
 import { admitSupplyBuckets, projectUsdMarketCapBaselineBuckets, sumPegBucketsOrNull } from "./supply";
-import { isAmbiguousSupplyPerimeterDay, isEarlierSupplyPerimeter } from "./supply-perimeter-changes";
+import { isAmbiguousSupplyPerimeterDay, isEarlierSupplyPerimeter, isSameSupplyPerimeter } from "./supply-perimeter-changes";
 
 export { normalizeStablecoinLiveSummary };
 
@@ -28,6 +28,7 @@ function detailBucketsAt(
   targetDate: number,
   field: "totalCirculatingUSD" | "totalCirculating",
   stablecoinId: string,
+  perimeterClock: number,
 ): Record<string, number> {
   let chosen: Record<string, number> | undefined;
   let chosenDate = Number.NEGATIVE_INFINITY;
@@ -35,7 +36,7 @@ function detailBucketsAt(
   for (const token of detail.tokens ?? []) {
     if (scopedXaut && token.nativeSupplySource !== "onchain-circulating-supply") continue;
     const date = scopedXaut ? token.nativeSupplyObservedAt : token.date;
-    if (typeof date !== "number" || !Number.isFinite(date) || date <= 0 || date > targetDate || isEarlierSupplyPerimeter(stablecoinId, date)) continue;
+    if (typeof date !== "number" || !Number.isFinite(date) || date <= 0 || date > targetDate || !isSameSupplyPerimeter(stablecoinId, date, perimeterClock)) continue;
     if ((!scopedXaut && isAmbiguousSupplyPerimeterDay(stablecoinId, date)) || targetDate - date > DETAIL_BUCKET_MAX_BACKFILL_SEC) continue;
     if (date > chosenDate) {
       chosenDate = date;
@@ -109,7 +110,8 @@ export function projectStablecoinLiveSummary(
   }
   const supplyObservedAt = hasCurrentSupply ? detail.currentSupplyObservedAt ?? null : supplyUnavailable ? null : historyObservedAt;
   // A perimeter change applies only once the served generation has adopted it.
-  if (isEarlierSupplyPerimeter(stablecoinId, supplyObservedAt ?? latestDate ?? Number.POSITIVE_INFINITY)) stablecoinId = "";
+  const perimeterClock = supplyObservedAt ?? latestDate ?? Number.POSITIVE_INFINITY;
+  if (isEarlierSupplyPerimeter(stablecoinId, perimeterClock) && isSameSupplyPerimeter(stablecoinId, 0, perimeterClock)) stablecoinId = "";
   let currentNative = detail.currentCirculatingNative;
   if (currentNative === undefined && !supplyUnavailable) {
     if (hasCurrentSupply) {
@@ -125,21 +127,21 @@ export function projectStablecoinLiveSummary(
   const circulatingPrevWeek = supplyObservedAt == null ? {} : projectUsdMarketCapBaselineBuckets(
     baselineAsset, "week", hasCurrentSupply && detail.currentCirculatingPrevWeekUSD !== undefined
       ? admittedDetailBuckets(detail.currentCirculatingPrevWeekUSD)
-      : detailBucketsAt(detail, supplyObservedAt - 7 * 86_400, "totalCirculatingUSD", stablecoinId),
+      : detailBucketsAt(detail, supplyObservedAt - 7 * 86_400, "totalCirculatingUSD", stablecoinId, perimeterClock),
   );
   const circulatingPrevMonth = supplyObservedAt == null ? {} : projectUsdMarketCapBaselineBuckets(
     baselineAsset, "month", hasCurrentSupply && detail.currentCirculatingPrevMonthUSD !== undefined
       ? admittedDetailBuckets(detail.currentCirculatingPrevMonthUSD)
-      : detailBucketsAt(detail, supplyObservedAt - 30 * 86_400, "totalCirculatingUSD", stablecoinId),
+      : detailBucketsAt(detail, supplyObservedAt - 30 * 86_400, "totalCirculatingUSD", stablecoinId, perimeterClock),
   );
   // Provider token history still counts the chains a matched comparison perimeter excludes (Pricing v6.90), so
   // its prior quantity values the canonical prior bucket at the current quantity's own valuation.
   // Native on-chain/scanner supplies must compare against same-producer D1 baselines rather than provider history.
   const currentUsd = sumPegBucketsOrNull(circulating);
   const matchedPerimeter = hasCurrentSupply && detail.currentSupplyComparisonExcludedChains !== undefined;
-  const usesNativeSupplyBaselines = hasCurrentSupply
-    && typeof detail.currentSupplySource === "string"
-    && NATIVE_SUPPLY_BASELINE_SOURCES.has(detail.currentSupplySource);
+  // Provider token history never held reviewed missing legs, so those coins read recorded baselines too.
+  const usesNativeSupplyBaselines = hasCurrentSupply && (reviewedMissingLegs(stablecoinId).length > 0
+    || (typeof detail.currentSupplySource === "string" && NATIVE_SUPPLY_BASELINE_SOURCES.has(detail.currentSupplySource)));
   // CoinGecko can count issuer wallets (JPYC) or miss chains (EURQ), so a change against it needs a matching newest row.
   const latestNative = sumPegBucketsOrNull(latest?.totalCirculating);
   const historyIsMarketCap = detail.tokensSource === undefined ? detailProvider === "coingecko" : detail.tokensSource === "coingecko-market-cap";
@@ -151,7 +153,7 @@ export function projectStablecoinLiveSummary(
       return typeof baselineNative === "number" && Number.isFinite(baselineNative) && baselineNative >= 0 ? baselineNative : null;
     }
     if (!matchedPerimeter) {
-      return historyCountsOtherQuantity ? null : sumPegBucketsOrNull(detailBucketsAt(detail, targetDate, "totalCirculating", stablecoinId));
+      return historyCountsOtherQuantity ? null : sumPegBucketsOrNull(detailBucketsAt(detail, targetDate, "totalCirculating", stablecoinId, perimeterClock));
     }
     const priorUsd = sumPegBucketsOrNull(prior);
     return priorUsd == null || currentNative == null || currentUsd == null || currentUsd <= 0 ? null : priorUsd * currentNative / currentUsd;
@@ -177,7 +179,7 @@ export function projectStablecoinLiveSummary(
     circulating,
     ...(detail.supplyChangeBaselines !== undefined ? { supplyChangeBaselines: detail.supplyChangeBaselines } : {}),
     circulatingPrevDay: supplyUnavailable ? {} : hasCurrentSupply ? admittedDetailBuckets(detail.currentCirculatingPrevDayUSD)
-      : historyObservedAt == null ? {} : detailBucketsAt(detail, historyObservedAt - 86_400, "totalCirculatingUSD", stablecoinId),
+      : historyObservedAt == null ? {} : detailBucketsAt(detail, historyObservedAt - 86_400, "totalCirculatingUSD", stablecoinId, perimeterClock),
     circulatingPrevWeek,
     circulatingPrevMonth,
     nativeSupply: {

@@ -12,6 +12,8 @@ import {
 
 afterEach(() => vi.useRealTimers());
 
+const intakeRow = (intakeBytes: number | null, declaredBytes: null | number, limitBytes: number, outcome: string) => ({ intakeBytes, declaredBytes, limitBytes, outcome });
+
 describe("response body cancellation and byte boundaries", () => {
   it("cancels a stalled strict read with the original parent reason", async () => {
     const cancel = vi.fn();
@@ -62,7 +64,7 @@ describe("response body cancellation and byte boundaries", () => {
   it("accepts exact UTF-8 byte limits and rejects overflow despite fewer characters", async () => {
     const observe = vi.fn();
     await expect(readResponseTextWithinLimitWithSignal(new Response("éé"), 4, undefined, observe)).resolves.toBe("éé");
-    expect(observe).toHaveBeenLastCalledWith({ intakeBytes: 4, declaredBytes: null, limitBytes: 4, outcome: "accepted" });
+    expect(observe).toHaveBeenLastCalledWith(intakeRow(4, null, 4, "accepted"));
     await expect(readResponseTextWithinLimitWithSignal(new Response("éé"), 3)).rejects.toMatchObject({
       name: "ResponseBodyTooLargeError", maxBytes: 3, observedBytes: 4,
     });
@@ -135,19 +137,19 @@ describe("readResponseTextWithinLimitWithSignal", () => {
     await expect(readResponseTextWithinLimitWithSignal(new Response("abcdef", {
       headers: { "Content-Length": "100" },
     }), 5, undefined, observe)).rejects.toMatchObject({ code: "resource-budget-exceeded" });
-    expect(observe).toHaveBeenLastCalledWith({ intakeBytes: 0, declaredBytes: 100, limitBytes: 5, outcome: "rejected" });
+    expect(observe).toHaveBeenLastCalledWith(intakeRow(0, 100, 5, "rejected"));
     await expect(readResponseBytesWithinLimitWithSignal(new Response("abcdef", {
       headers: { "Content-Length": "1" },
     }), 5, undefined, observe)).rejects.toMatchObject({ observedBytes: 6 });
-    expect(observe).toHaveBeenLastCalledWith({ intakeBytes: 6, declaredBytes: 1, limitBytes: 5, outcome: "rejected" });
+    expect(observe).toHaveBeenLastCalledWith(intakeRow(6, 1, 5, "rejected"));
   });
 
   it("reports intake before JSON decoding and unavailable body-less evidence", async () => {
     const observe = vi.fn();
     await expect(readResponseJsonWithinLimitWithSignal(new Response("{bad"), 4, undefined, observe)).rejects.toBeInstanceOf(SyntaxError);
-    expect(observe).toHaveBeenLastCalledWith({ intakeBytes: 4, declaredBytes: null, limitBytes: 4, outcome: "accepted" });
+    expect(observe).toHaveBeenLastCalledWith(intakeRow(4, null, 4, "accepted"));
     await expect(readResponseJsonWithinLimitWithSignal(new Response(null), 20, undefined, observe)).rejects.toBeInstanceOf(SyntaxError);
-    expect(observe).toHaveBeenLastCalledWith({ intakeBytes: null, declaredBytes: null, limitBytes: 20, outcome: "rejected" });
+    expect(observe).toHaveBeenLastCalledWith(intakeRow(null, null, 20, "rejected"));
   });
 
   it("keeps native null bodies empty with unknown intake across transport modes", async () => {
@@ -155,8 +157,8 @@ describe("readResponseTextWithinLimitWithSignal", () => {
     await expect(readResponseBytesWithinLimitWithSignal(new Response(null), 0, undefined, observe)).resolves.toEqual(new Uint8Array(0));
     await expect(readResponseTextWithinLimitWithSignal(new Response(null), 0, undefined, observe)).resolves.toBe("");
     expect(observe.mock.calls.map(([evidence]) => evidence)).toEqual([
-      { intakeBytes: null, declaredBytes: null, limitBytes: 0, outcome: "accepted" },
-      { intakeBytes: null, declaredBytes: null, limitBytes: 0, outcome: "accepted" },
+      intakeRow(null, null, 0, "accepted"),
+      intakeRow(null, null, 0, "accepted"),
     ]);
     await expect(readResponseTextBoundedWithSignal(new Response(null), 0)).resolves.toBe("");
   });
@@ -170,9 +172,9 @@ describe("readResponseTextWithinLimitWithSignal", () => {
     await expect(readResponseTextWithinLimitWithSignal(new Response(null, {
       headers: { "Content-Length": "2" },
     }), 1, signal, observe)).rejects.toMatchObject({ name: "ResponseBodyTooLargeError" });
-    expect(observe).toHaveBeenLastCalledWith({ intakeBytes: 0, declaredBytes: 2, limitBytes: 1, outcome: "rejected" });
+    expect(observe).toHaveBeenLastCalledWith(intakeRow(0, 2, 1, "rejected"));
     await expect(readResponseTextWithinLimitWithSignal(new Response(null), 0, signal, observe)).rejects.toBe(reason);
-    expect(observe).toHaveBeenLastCalledWith({ intakeBytes: null, declaredBytes: null, limitBytes: 0, outcome: "rejected" });
+    expect(observe).toHaveBeenLastCalledWith(intakeRow(null, null, 0, "rejected"));
     await expect(readResponseTextBoundedWithSignal(new Response(null), 0, signal)).rejects.toBe(reason);
   });
 
@@ -187,8 +189,8 @@ describe("readResponseTextWithinLimitWithSignal", () => {
         await expect(readResponseBytesWithinLimitWithSignal(response, 10, undefined, observe)).rejects.toBeInstanceOf(TypeError);
       }
       expect(observe.mock.calls.map(([evidence]) => evidence)).toEqual([
-        { intakeBytes: 0, declaredBytes: null, limitBytes: 10, outcome: "rejected" },
-        { intakeBytes: 0, declaredBytes: null, limitBytes: 10, outcome: "rejected" },
+        intakeRow(0, null, 10, "rejected"),
+        intakeRow(0, null, 10, "rejected"),
       ]);
     } finally {
       reader.releaseLock();
@@ -207,7 +209,7 @@ describe("readResponseTextWithinLimitWithSignal", () => {
     await vi.advanceTimersByTimeAsync(0);
     parent.abort(new Error("stop"));
     await rejection;
-    expect(observe).toHaveBeenLastCalledWith({ intakeBytes: 3, declaredBytes: null, limitBytes: 5, outcome: "rejected" });
+    expect(observe).toHaveBeenLastCalledWith(intakeRow(3, null, 5, "rejected"));
   });
 
   it("caps timeout reads and cancels a stalled stream at the existing deadline", async () => {

@@ -172,6 +172,16 @@ function makeHealth(overrides: Partial<YieldHealthSummary> = {}): YieldHealthSum
   };
 }
 
+const unknownCoverage = () => ({
+  status: "unknown" as const,
+  threshold: 0.75,
+  totalRows: 0,
+  bestRows: 0,
+  altRows: 0,
+  rowsWithSourceRisk: 0,
+  fields: {} as YieldHealthSummary["sourceRiskCoverage"]["fields"],
+});
+
 describe("YieldHealthCard", () => {
   status.mockReturnValue({});
 
@@ -254,15 +264,7 @@ describe("YieldHealthCard", () => {
     render(
       <YieldHealthCard
         health={makeHealth({
-          sourceRiskCoverage: {
-            status: "unknown",
-            threshold: 0.75,
-            totalRows: 0,
-            bestRows: 0,
-            altRows: 0,
-            rowsWithSourceRisk: 0,
-            fields: {} as YieldHealthSummary["sourceRiskCoverage"]["fields"],
-          },
+          sourceRiskCoverage: unknownCoverage(),
           coverageAudit: {
             ...makeHealth().coverageAudit,
             headlineGapCount: null,
@@ -306,15 +308,7 @@ describe("YieldHealthCard", () => {
           rankingCount: null,
           rankingStatus: "stale",
           rankingUnavailableReason: "rankings-malformed",
-          sourceRiskCoverage: {
-            status: "unknown",
-            threshold: 0.75,
-            totalRows: 0,
-            bestRows: 0,
-            altRows: 0,
-            rowsWithSourceRisk: 0,
-            fields: {} as YieldHealthSummary["sourceRiskCoverage"]["fields"],
-          },
+          sourceRiskCoverage: unknownCoverage(),
         })}
       />,
     );

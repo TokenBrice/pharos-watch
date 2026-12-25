@@ -50,6 +50,15 @@ const ReportAdjustmentSchema = z.union([
     alreadyNettedIntoAssets: z.literal(true),
     treatment: z.string().trim().min(1),
   }).strict(),
+  // Signed as printed: a negative line reduces the assets behind the tokens. It
+  // changes the ratio only, because it belongs to no reserve asset category.
+  z.object({
+    code: z.string().trim().min(1),
+    label: z.string().trim().min(1),
+    amount: DecimalStringSchema,
+    kind: z.literal("net-other-assets"),
+    treatment: z.string().trim().min(1),
+  }).strict(),
 ]);
 
 export const IndependentAssuranceManifestSchema = z
@@ -289,8 +298,12 @@ export function reconcileIndependentAssuranceManifest(
       );
     }
   }
-  const reserveShortfall = compareDecimal(computedAssetTotal, liabilityTotal) < 0
-    ? decimalDifference(liabilityTotal, computedAssetTotal)
+  const netAssetTotal = decimalSum([
+    computedAssetTotal,
+    ...(manifest.adjustments ?? []).flatMap((row) => "kind" in row && row.kind === "net-other-assets" ? [row.amount] : []),
+  ], "net asset total");
+  const reserveShortfall = compareDecimal(netAssetTotal, liabilityTotal) < 0
+    ? decimalDifference(liabilityTotal, netAssetTotal)
     : "0";
 
   const reportedAssetDifference = decimalDifference(manifest.reportedAssetTotal, computedAssetTotal);
@@ -320,7 +333,7 @@ export function reconcileIndependentAssuranceManifest(
     computedAssetTotal,
     liabilityTotal,
     collateralizationRatio: compareDecimal(liabilityTotal, "0") > 0
-      ? decimalToNumber(computedAssetTotal, "computed asset total") /
+      ? decimalToNumber(netAssetTotal, "net asset total") /
         decimalToNumber(liabilityTotal, "liability total")
       : null,
     reserveShortfall,

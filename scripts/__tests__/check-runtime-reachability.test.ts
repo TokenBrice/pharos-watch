@@ -42,6 +42,12 @@ const writeWorkspace = (extra: Record<string, string>, workspaces = ["shared/loc
   ...extra,
 }, root);
 
+async function checkValidPolicy(root: string, policy: string) {
+  const result = await checkPolicy(policy, root);
+  expect(result.configurationErrors).toEqual([]);
+  return result;
+}
+
 describe("runtime reachability policies", () => {
   it.each([
     ["worker/src/lib/safety-score-v9/accepted-projections.ts", "./safety-score-v9/accepted-projections"],
@@ -53,8 +59,7 @@ describe("runtime reachability policies", () => {
       "worker/src/lib/public-projection-regression.ts": `export { default as heavy } from "${specifier}";\n`,
       [forbidden]: forbidden.endsWith(".json") ? '{"heavy":true}\n' : "export default true;\n",
     }, writePublicInitializationFixture());
-    const result = await checkPolicy("public-safety-projections", root);
-    expect(result.configurationErrors).toEqual([]);
+    const result = await checkValidPolicy(root, "public-safety-projections");
     expect(result.violations).toContainEqual({ entrypoint, forbidden, kind: "reachable" });
   });
 
@@ -104,8 +109,7 @@ describe("runtime reachability policies", () => {
   it.each(["public", "heavy"])("rejects a DOM-only shared module reached by a %s runner", async (role) => {
     const entrypoint = `worker/src/handlers/scheduled/${role}-ok.ts`;
     const root = writeScheduled({ [entrypoint]: 'import { href } from "@shared/lib/browser";\nexport { href };\n', "shared/lib/browser.ts": "export const href = window.location.href;\n" });
-    const result = await checkPolicy("scheduled", root);
-    expect(result.configurationErrors).toEqual([]);
+    const result = await checkValidPolicy(root, "scheduled");
     expect(result.entrypointCount).toBe(5);
     expect(result.violations).toContainEqual({ entrypoint, forbidden: "shared/lib/browser.ts", kind: "reachable" });
   });
@@ -129,8 +133,7 @@ describe("runtime reachability policies", () => {
 
   it("rejects a forbidden import directly from the scheduled handler", async () => {
     const root = writeScheduled({ "worker/src/handlers/scheduled.ts": 'export { href } from "@shared/lib/browser";\n', "shared/lib/browser.ts": "export const href = window.location.href;\n" });
-    const result = await checkPolicy("scheduled", root);
-    expect(result.configurationErrors).toEqual([]);
+    const result = await checkValidPolicy(root, "scheduled");
     expect(result.violations).toContainEqual({ entrypoint: "worker/src/handlers/scheduled.ts", forbidden: "shared/lib/browser.ts", kind: "reachable" });
   });
 
@@ -156,8 +159,7 @@ describe("runtime reachability policies", () => {
       "worker/src/cron/telegram/sources/telegram-alert-context.ts": `import { ${loader} } from "../../../lib/${module}";\nexport const buildAlertContextLines = ${loader};\n`,
       [`worker/src/lib/${module}.ts`]: `export const ${loader} = () => true;\n`,
     });
-    const result = await checkPolicy("mint-burn", root);
-    expect(result.configurationErrors).toEqual([]);
+    const result = await checkValidPolicy(root, "mint-burn");
     expect(result.violations).toContainEqual({ entrypoint: "worker/src/handlers/scheduled/five-minute-telegram.ts", forbidden: `worker/src/lib/${module}.ts`, kind: "reachable" });
   });
 
@@ -167,8 +169,7 @@ describe("runtime reachability policies", () => {
       "worker/src/lib/alert-safety-source-cache.ts": 'import type { ActiveSafetyScoreSource } from "./safety-score-active-source";\nexport const loadActiveAlertSafetySourceAssessment = (): Pick<ActiveSafetyScoreSource, "kind"> => ({ kind: "v9" });\n',
       "worker/src/lib/safety-score-active-source.ts": 'export interface ActiveSafetyScoreSource { kind: "v9" }\nexport const loadActiveSafetyScoreSource = () => ({ kind: "v9" });\n',
     });
-    const result = await checkPolicy("mint-burn", root);
-    expect(result.configurationErrors).toEqual([]);
+    const result = await checkValidPolicy(root, "mint-burn");
     expect(result.violations).toEqual([]);
   });
 
@@ -179,8 +180,7 @@ describe("runtime reachability policies", () => {
       "shared/local/public.ts": 'import "ordinary-third-party";\nimport "stablecoin-api/private";\nexport { secret } from "../../worker/src/secret";\n',
       "worker/src/secret.ts": "export const secret = true;\n",
     }, ["shared/local", "worker"]);
-    const result = await checkPolicy("pages-functions", root);
-    expect(result.configurationErrors).toEqual([]);
+    const result = await checkValidPolicy(root, "pages-functions");
     expect(result.violations).toContainEqual({ entrypoint: "functions/example.ts", forbidden: "worker/src/secret.ts", kind: "reachable" });
   });
 
@@ -195,8 +195,7 @@ describe("runtime reachability policies", () => {
       "shared/local/public.ts": 'export interface Payload { ok: boolean }\nexport { secret } from "../../worker/src/secret";\n',
       "worker/src/secret.ts": "export const secret = true;\n",
     });
-    const result = await checkPolicy("pages-functions", root);
-    expect(result.configurationErrors).toEqual([]);
+    const result = await checkValidPolicy(root, "pages-functions");
     expect(result.violations).toEqual([]);
   });
 
@@ -206,8 +205,7 @@ describe("runtime reachability policies", () => {
       "shared/local/public.ts": 'export { value } from "../../worker/src/lib/safety-score-v9/accepted-projections";\n',
       "worker/src/lib/safety-score-v9/accepted-projections.ts": "export const value = true;\n",
     }, ["shared/local"], writePublicInitializationFixture());
-    const result = await checkPolicy("public-safety-projections", root);
-    expect(result.configurationErrors).toEqual([]);
+    const result = await checkValidPolicy(root, "public-safety-projections");
     expect(result.violations).toEqual([]);
   });
 
@@ -251,8 +249,7 @@ describe("runtime reachability policies", () => {
     '/* client boundary */\n"use strict";\n"use client"', "\uFEFF'use client';",
   ])("rejects the fat stablecoin registry from a client directive prologue: %s", async (directive) => {
     const root = writeFiles({ "src/client.tsx": `${directive}\nimport { coins } from "@shared/lib/stablecoins/registry";\nexport { coins };\n`, [REG]: "export const coins = [];\n" });
-    const result = await checkPolicy("client-registry", root);
-    expect(result.configurationErrors).toEqual([]);
+    const result = await checkValidPolicy(root, "client-registry");
     expect(result.entrypointCount).toBe(1);
     expect(result.violations).toEqual([{ entrypoint: "src/client.tsx", forbidden: REG, kind: "reachable" }]);
   });
@@ -263,8 +260,7 @@ describe("runtime reachability policies", () => {
       "src/server.tsx": 'export const server = true;\n"use client";\nexport { coins } from "@shared/lib/stablecoins/registry";',
       [REG]: "export const coins = [];",
     });
-    const result = await checkPolicy("client-registry", root);
-    expect(result.configurationErrors).toEqual([]);
+    const result = await checkValidPolicy(root, "client-registry");
     expect(result.entrypointCount).toBe(1);
     expect(result.violations).toEqual([]);
   });

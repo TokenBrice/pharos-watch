@@ -1,5 +1,5 @@
 import { toFunctionSelector } from "viem/utils";
-import { requireChainlinkLatestRoundData } from "../../lib/chainlink-round-data";
+import { requireCompletedChainlinkRound } from "../../lib/chainlink-round-data";
 import { decodeStrictAddressWord } from "../../lib/evm-abi-codec";
 import { fetchEvmStorageAtBlock } from "../../lib/evm-rpc";
 import { DECIMALS_SELECTOR, LATEST_ROUND_DATA_SELECTOR, TOTAL_SUPPLY_SELECTOR, encodeBalanceOfCallData, encodeUint256 } from "../../lib/evm-selectors";
@@ -37,15 +37,8 @@ function decimals<const L extends string>(label: L, contract: string, expected: 
 }
 
 function round<const L extends string>(label: L, contract: string) {
-  return customObservation({ label, contract, data: LATEST_ROUND_DATA_SELECTOR, decode: (raw) => {
-    if (raw.length !== 322) throw new Error("Malformed latestRoundData");
-    const result = requireChainlinkLatestRoundData(raw, label);
-    const answeredInRound = BigInt(`0x${raw.slice(-64)}`);
-    if (!result.roundId || answeredInRound < result.roundId || answeredInRound >= 1n << 80n) {
-      throw new Error("Incomplete price round");
-    }
-    return result;
-  } });
+  return customObservation({ label, contract, data: LATEST_ROUND_DATA_SELECTOR,
+    decode: (raw) => requireCompletedChainlinkRound(raw, label) });
 }
 
 export const fetchSaturnSusdatReserves: AdapterFn = async (coin, config, signal, ctx) => {

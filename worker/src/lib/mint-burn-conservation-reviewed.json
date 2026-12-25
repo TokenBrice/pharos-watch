@@ -3125,7 +3125,7 @@
         "proxy": {
           "isProxy": true,
           "kind": "eip1967",
-          "implementation": "0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b",
+          "implementation": "0xdd97c532fe49726111d0db1a34982128cd24a200",
           "implementationSourceVerified": true
         },
         "externalMatches": [
@@ -3138,11 +3138,11 @@
           }
         ],
         "onChain": {
-          "block": 26035746,
-          "blockHash": "0x989ed6a0d01b7cf6d7741605209efb773cb9330e468703d45ced97062e776632",
+          "block": 26700157,
+          "blockHash": "0x147de06df3ac3e26e9e6d38aa53f574b378dbb7e7f58eb02f737d3013b712a2f",
           "decimals": 18,
           "symbol": "EURCV",
-          "totalSupplyRaw": "140033562000000000000000000",
+          "totalSupplyRaw": "642710888810000000000000000",
           "hasCode": true
         }
       },
@@ -3176,7 +3176,7 @@
       },
       "zeroRecipientTransferReverts": true,
       "identityIssue": null,
-      "notes": "SG Forge SmartCoin V4 behind verified ERC1967Proxy (impl 0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b verified). transfer/transferFrom redirect sends to redemption addresses into the registrar (plain transfer, no supply change, no zero address); _transfer requires from/to != address(0) (lines 236-237) -> zero-recipient transfers revert. freeze/unfreeze only gate transfers. UUPS upgradeTo/upgradeToAndCall gated by onlyTechnical + authorizeImplementation list (recorded as upgradeability fact only). CoinGecko societe-generale-forge-eurcv platforms.ethereum matches, decimal_place 18.",
+      "notes": "SG Forge SmartCoin V4 behind verified ERC1967Proxy (impl 0xdd97c532fe49726111d0db1a34982128cd24a200 verified). transfer/transferFrom redirect sends to redemption addresses into the registrar (plain transfer, no supply change, no zero address); _transfer requires from/to != address(0) (lines 236-237) -> zero-recipient transfers revert. freeze/unfreeze only gate transfers. UUPS upgradeTo/upgradeToAndCall gated by onlyTechnical + authorizeImplementation list (recorded as upgradeability fact only). CoinGecko societe-generale-forge-eurcv platforms.ethereum matches, decimal_place 18. Re-reviewed 2026-12-24: the proxy moved from 0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b to 0xdd97c532fe49726111d0db1a34982128cd24a200 at block 26441341 (2026-11-18). Both verified sources are identical; the new deployment carries new registrar, operations and technical addresses.",
       "windows": [
         {
           "fromBlock": 26028679,
@@ -3207,8 +3207,8 @@
           "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
         }
       ],
-      "reviewedAt": "2026-09-22",
-      "reviewer": "SemA32"
+      "reviewedAt": "2026-12-24",
+      "reviewer": "Pharos implementation re-review 2026-12-24"
     },
     {
       "chainId": "ethereum",
@@ -3833,7 +3833,7 @@
         "proxy": {
           "isProxy": true,
           "kind": "eip1967",
-          "implementation": "0xa6b2c3d2910246fb0adb02e5f6b39e29026e6d50",
+          "implementation": "0x7378124a4977a16ecd0fba4631ad0feb7a1926b9",
           "implementationSourceVerified": true
         },
         "externalMatches": [
@@ -3846,11 +3846,11 @@
           }
         ],
         "onChain": {
-          "block": 26035720,
-          "blockHash": "0xb68d70afabb5d7847874e5e2e520bd417f0cf26b1225926e6307682166599053",
+          "block": 26700157,
+          "blockHash": "0x147de06df3ac3e26e9e6d38aa53f574b378dbb7e7f58eb02f737d3013b712a2f",
           "decimals": 18,
           "symbol": "FDUSD",
-          "totalSupplyRaw": "214866267100000000000000000",
+          "totalSupplyRaw": "187442599180000000000000000",
           "hasCode": true
         }
       },
@@ -3884,7 +3884,7 @@
       },
       "zeroRecipientTransferReverts": true,
       "identityIssue": null,
-      "notes": "OZ v4 ERC20Upgradeable base: _transfer requires from != 0 and to != 0 (ERC20Upgradeable.sol:236-237); _mint/_burn require nonzero account and emit Transfer(0,account,amount)/Transfer(account,0,amount) with exact amount. EIP-7598 transferWithAuthorization/receiveWithAuthorization (StablecoinV2) route through _transfer (zero-safe). freeze/unfreeze only block transfers; no admin wipe/burnFrom path. Proxy: OZ TransparentUpgradeabilityProxy, impl slot verified on-chain at pinned block.",
+      "notes": "OZ v4 ERC20Upgradeable base: _transfer requires from != 0 and to != 0 (ERC20Upgradeable.sol:236-237); _mint/_burn require nonzero account and emit Transfer(0,account,amount)/Transfer(account,0,amount) with exact amount. EIP-7598 transferWithAuthorization/receiveWithAuthorization (StablecoinV2) route through _transfer (zero-safe). freeze/unfreeze only block transfers; no admin wipe/burnFrom path. StablecoinV3 (since block 26649004, 2026-12-17) adds owner-only recoverFrozenFunds, which moves a frozen balance to the owner through _transfer with a normal Transfer and no supply change; mint and burn are unchanged from StablecoinV2. Proxy: OZ TransparentUpgradeabilityProxy, impl slot verified on-chain at pinned block. From the upgrade to block 26700157 the zero-address Transfer net equals the change in totalSupply exactly.",
       "windows": [
         {
           "fromBlock": 26028679,
@@ -3915,8 +3915,8 @@
           "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
         }
       ],
-      "reviewedAt": "2026-09-22",
-      "reviewer": "SemA11"
+      "reviewedAt": "2026-12-24",
+      "reviewer": "Pharos implementation re-review 2026-12-24"
     },
     {
       "chainId": "ethereum",
@@ -5962,7 +5962,7 @@
               "kind": "eth_getStorageAt",
               "slot": "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc"
             },
-            "expect": "0x82948060c4b72684bededec342350ab344975145"
+            "expect": "0x279dea9abf796d59a8421b578112b6e77ec4e6f1"
           }
         ]
       },
@@ -5983,7 +5983,7 @@
           "proxyAddress": "0xe75d77b1865ae93c7eaa3040b038d7aa7bc02f70",
           "proxySourceVerified": true,
           "proxyName": "VaultProxy",
-          "implementation": "0x82948060c4b72684bededec342350ab344975145",
+          "implementation": "0x279dea9abf796d59a8421b578112b6e77ec4e6f1",
           "implementationSourceVerified": true,
           "implementationName": "OUSDVault (VaultCore)"
         },
@@ -5997,11 +5997,11 @@
           }
         ],
         "onChain": {
-          "block": 26035968,
-          "blockHash": "0xba6ce8f31811af6bcc673d9d768014392e6eae34c3be16de461590f4df918b98",
+          "block": 26701700,
+          "blockHash": "0xedfa31d314cc3b584c9daf9860caaeeaefde840b82d01c5c13b4d773c5709bdd",
           "decimals": 18,
           "symbol": "OUSD",
-          "totalSupplyRaw": "6144569966301286844472217",
+          "totalSupplyRaw": "5661638117065337060562110",
           "hasCode": true,
           "vaultAddress": "0xe75d77b1865ae93c7eaa3040b038d7aa7bc02f70",
           "vaultOToken": "0x2a8e1e676ec238d8a992307b495b45b3feaa5e86"
@@ -6028,7 +6028,7 @@
           "emitsZeroTransfer": false,
           "sameAmount": false,
           "accountedByInvariant": true,
-          "note": "OUSD.sol L597-628, only the vault; emits TotalSupplyUpdatedHighres and no zero-address Transfer. The vault's _rebase (VaultCore L431-467) is the only caller in the reviewed implementation: it emits YieldDistribution(trustee, yield, fee) first, mints the fee (counted as a Transfer), then calls changeSupply(supply+yield). The rebase's non-Transfer contribution is exactly yield − fee, summed from the vault's emitted already-rounded event words (yield slot 1 minus fee slot 2; reviewed guard yield > fee)."
+          "note": "OUSD.sol L597-628, only the vault; emits TotalSupplyUpdatedHighres and no zero-address Transfer. The vault's _rebase (VaultCore L437-473) is the only caller in the reviewed implementation: it emits YieldDistribution(trustee, yield, fee) first, mints the fee (counted as a Transfer), then calls changeSupply(supply+yield). The rebase's non-Transfer contribution is exactly yield − fee, summed from the vault's emitted already-rounded event words (yield slot 1 minus fee slot 2; reviewed guard yield > fee)."
         }
       ],
       "unpairedPaths": [],
@@ -6039,39 +6039,39 @@
       "zeroRecipientTransferReverts": true,
       "zeroRecipientTransferBurns": null,
       "identityIssue": null,
-      "notes": "Exact additive law: totalSupply(to) − totalSupply(from) = Σ zero-address Transfer mints − burns + Σ(YieldDistribution.yield − fee), events in (from,to]. Two 7200-block rehearsals with two rebases each have BigInt residual 0; deleting any of the four actual fee-mint Transfer logs produces the exact nonzero cross-contract residual the checkpoint-reset alternative masks (P6 report). Guards: mutual token↔vault identity pinned by vaultAddress()/oToken(), and both proxies' reviewed implementations pinned by their EIP-1967 implementation slots, at both boundaries — an upgrade permanently fails the pin at every later boundary rather than only the range containing the Upgraded event; every YieldDistribution must pair with a later TotalSupplyUpdatedHighres in the same transaction; newSupply == uint128.max fails closed as rebase-supply-saturation; legacy TotalSupplyUpdated and proxy Upgraded events fail closed. Fee Transfer is counted once (in Transfers), so only yield − fee is added. Evidence: agents/2026-09-22-mint-burn-conservation-expansion/admission/p6-ousd-origin-protocol/ (REPORT.md, invariant.json, rehearsal.json, rpc-journal.json) and p56-identity/probe-result.json.",
+      "notes": "Exact additive law: totalSupply(to) − totalSupply(from) = Σ zero-address Transfer mints − burns + Σ(YieldDistribution.yield − fee), events in (from,to]. Two 7200-block rehearsals with two rebases each have BigInt residual 0; deleting any of the four actual fee-mint Transfer logs produces the exact nonzero cross-contract residual the checkpoint-reset alternative masks (P6 report). Guards: mutual token↔vault identity pinned by vaultAddress()/oToken(), and both proxies' reviewed implementations pinned by their EIP-1967 implementation slots, at both boundaries — an upgrade permanently fails the pin at every later boundary rather than only the range containing the Upgraded event; every YieldDistribution must pair with a later TotalSupplyUpdatedHighres in the same transaction; newSupply == uint128.max fails closed as rebase-supply-saturation; legacy TotalSupplyUpdated and proxy Upgraded events fail closed. Fee Transfer is counted once (in Transfers), so only yield − fee is added. Evidence: agents/2026-09-22-mint-burn-conservation-expansion/admission/p6-ousd-origin-protocol/ (REPORT.md, invariant.json, rehearsal.json, rpc-journal.json) and p56-identity/probe-result.json. Re-reviewed 2026-12-24: the Vault moved from 0x82948060c4b72684bededec342350ab344975145 to 0x279dea9abf796d59a8421b578112b6e77ec4e6f1 at block 26692588 through its 48-hour timelock. In the new verified source mintForStrategy, burnForStrategy, withdrawals and _rebase are unchanged; user mints add a backing check and the pause roles change. Two disjoint windows after the upgrade (26692733-26697333 and 26697333-26701933) have residual 0. Neither contains a burn; the token implementation, which owns burn accounting, did not change.",
       "windows": [
         {
-          "fromBlock": 26028858,
-          "fromBlockHash": "0x232554cd538da3e671150e4f8e3038a3282236becc7ddb70cbe7120da6bf40ba",
-          "fromTimestamp": 1790029703,
-          "toBlock": 26036009,
-          "toBlockHash": "0xfa50a659824fc4442c4bafa142a42d4fb14fcb4ca73693d3cdf6df69902a1f14",
-          "toTimestamp": 1790116103,
-          "mintRaw": "1171681003948971154450",
-          "burnRaw": "25842170000000000000000",
-          "supplyDeltaRaw": "-24670488996051028845550",
+          "fromBlock": 26697333,
+          "fromBlockHash": "0x825de2eb0c5334a03f38873479b90407fd757e9bd9336f347df7715b1136dfa0",
+          "fromTimestamp": 1798080263,
+          "toBlock": 26701933,
+          "toBlockHash": "0x1b2a938af31b6ef95d15dd1ed199b59f8e29bec0664250fcf49f34edb93a7716",
+          "toTimestamp": 1798135859,
+          "mintRaw": "410415698721911587200",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "410415698721911587200",
           "residualRaw": "0",
-          "logCount": 8,
-          "journalSha256": "3bfc36b48ca33c29815148f0df558b1d10b02518824677172ebd2d3ed982e186"
+          "logCount": 2,
+          "journalSha256": "37690af03c4cf28ce2f92bcea968e85f135133d0e4bcb04228bb0e514a6985b9"
         },
         {
-          "fromBlock": 26021714,
-          "fromBlockHash": "0x9ede749535344f1a2e301896aefc6218cc107e51b8a162b31d19dda843744157",
-          "fromTimestamp": 1789943303,
-          "toBlock": 26028858,
-          "toBlockHash": "0x232554cd538da3e671150e4f8e3038a3282236becc7ddb70cbe7120da6bf40ba",
-          "toTimestamp": 1790029703,
-          "mintRaw": "1166886502321090290023",
+          "fromBlock": 26692733,
+          "fromBlockHash": "0x1e04aa91faa2045fa9b23ebc1cf43d2436d583c0270d92da9114fd8016c177de",
+          "fromTimestamp": 1798024583,
+          "toBlock": 26697333,
+          "toBlockHash": "0x825de2eb0c5334a03f38873479b90407fd757e9bd9336f347df7715b1136dfa0",
+          "toTimestamp": 1798080263,
+          "mintRaw": "839603998041358200276",
           "burnRaw": "0",
-          "supplyDeltaRaw": "1166886502321090290023",
+          "supplyDeltaRaw": "839603998041358200276",
           "residualRaw": "0",
           "logCount": 4,
-          "journalSha256": "3bfc36b48ca33c29815148f0df558b1d10b02518824677172ebd2d3ed982e186"
+          "journalSha256": "37690af03c4cf28ce2f92bcea968e85f135133d0e4bcb04228bb0e514a6985b9"
         }
       ],
-      "reviewedAt": "2026-09-23",
-      "reviewer": "P56Invariants"
+      "reviewedAt": "2026-12-24",
+      "reviewer": "Pharos implementation re-review 2026-12-24"
     },
     {
       "chainId": "ethereum",
@@ -9617,7 +9617,7 @@
         "proxy": {
           "isProxy": true,
           "kind": "eip1967",
-          "implementation": "0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b",
+          "implementation": "0xdd97c532fe49726111d0db1a34982128cd24a200",
           "implementationSourceVerified": true
         },
         "externalMatches": [
@@ -9630,11 +9630,11 @@
           }
         ],
         "onChain": {
-          "block": 26035728,
-          "blockHash": "0x13f6b0820817a9d57346f89ed29acb2b5c687dec43142414a851a31693983826",
+          "block": 26700157,
+          "blockHash": "0x147de06df3ac3e26e9e6d38aa53f574b378dbb7e7f58eb02f737d3013b712a2f",
           "decimals": 18,
           "symbol": "USDCV",
-          "totalSupplyRaw": "10557061000000000000000000",
+          "totalSupplyRaw": "8753736000000000000000000",
           "hasCode": true
         }
       },
@@ -9668,7 +9668,7 @@
       },
       "zeroRecipientTransferReverts": true,
       "identityIssue": null,
-      "notes": "OZ v4.7 ERC1967Proxy at token address; impl SmartCoin V4 (verified, 18 files). EIP-1967 slot read at pinned block matches 0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b. SmartCoin itself is UUPS with a two-operator upgrade gate. OZ v4 _transfer requires from/to != 0 (ERC20Upgradeable.sol:236-237); redemption-address redirect in transfer/transferFrom moves funds to registrar with a normal Transfer (SmartCoin.sol:274-306), never a zero-address one. Societe Generale–FORGE CoinVertible V4. Redemption-address redirect only reroutes balances (no supply effect).",
+      "notes": "OZ v4.7 ERC1967Proxy at token address; impl SmartCoin V4 (verified, 18 files). EIP-1967 slot read at pinned block matches 0xdd97c532fe49726111d0db1a34982128cd24a200. SmartCoin itself is UUPS with a two-operator upgrade gate. OZ v4 _transfer requires from/to != 0 (ERC20Upgradeable.sol:236-237); redemption-address redirect in transfer/transferFrom moves funds to registrar with a normal Transfer (SmartCoin.sol:274-306), never a zero-address one. Societe Generale–FORGE CoinVertible V4. Redemption-address redirect only reroutes balances (no supply effect). Re-reviewed 2026-12-24: the proxy moved from 0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b to 0xdd97c532fe49726111d0db1a34982128cd24a200 at block 26441393 (2026-11-18). Both verified sources are identical; the new deployment carries new registrar, operations and technical addresses.",
       "windows": [
         {
           "fromBlock": 26028679,
@@ -9699,8 +9699,8 @@
           "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
         }
       ],
-      "reviewedAt": "2026-09-22",
-      "reviewer": "SemA33"
+      "reviewedAt": "2026-12-24",
+      "reviewer": "Pharos implementation re-review 2026-12-24"
     },
     {
       "chainId": "ethereum",

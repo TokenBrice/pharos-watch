@@ -244,9 +244,9 @@ export function makeCircuitCacheRow(
   };
 }
 
-export function makeOpenProtocolRedeemCircuitDb(nowSec: number) {
+export function makeOpenProtocolRedeemCircuitDb(nowSec: number, source: string = CIRCUIT_SOURCE.PROTOCOL_REDEEM) {
   return mockD1([
-    makeCircuitCacheRow(CIRCUIT_SOURCE.PROTOCOL_REDEEM, {
+    makeCircuitCacheRow(source, {
       record: {
         state: "open",
         consecutiveFailures: 3,
@@ -323,7 +323,7 @@ export const WAVE2_M0_GOOD = [
 export const WAVE2_M0_BAD: readonly (readonly [number, string, string])[] = [
   [0, "0x6000", "runtime-code"], [5, addrWord("0x0000000000000000000000000000000000000001"), "identity"],
   [8, uWord(1n), "swap-disabled"], [11, uWord(0n), "swap-disabled"], [17, uWord(500_000_000_000n), "backing-insufficient"],
-  [18, uWord(8_999_999_999_999n), "backing-insufficient"],
+  [18, uWord(8_999_999_999_999n), "backing-insufficient"], [8, "0x", "state-invalid"],
 ];
 
 export const WAVE2_NUSD_GOOD = [

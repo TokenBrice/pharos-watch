@@ -32,6 +32,18 @@
       "url": "https://cdn.metallicus.com/Metal_DAO_Whitepaper_v1.0.pdf"
     }
   ],
+  "contracts": [
+    {
+      "chain": "xpr",
+      "address": "xmd.token",
+      "decimals": 6
+    },
+    {
+      "chain": "ethereum",
+      "address": "0xa6707a8a00e94d1834ccda2856c9cf948941078d",
+      "decimals": 6
+    }
+  ],
   "jurisdiction": {
     "country": "United States"
   },
@@ -42,12 +54,12 @@
     {
       "type": "info",
       "title": "Native XPR asset expanded to Ethereum",
-      "message": "XMD circulates natively on XPR Network (a chain Pharos does not index at the contract level) and expanded to Ethereum in September 2026; supply currently relies on market feeds.",
-      "asOf": "2026-11-26",
+      "message": "XMD circulates natively on XPR Network and expanded to Ethereum in September 2026. Each network has its own treasury. Pharos counts the supply on both.",
+      "asOf": "2026-12-24",
       "sources": [
         {
-          "label": "Metal Dollar: reserves",
-          "url": "https://metaldollar.com/reserves"
+          "label": "Metal Dollar: networks",
+          "url": "https://metaldollar.com/networks"
         }
       ]
     }
@@ -93,10 +105,17 @@
           "symbol": "XPYUSD",
           "name": "XPYUSD (bridge-wrapped PayPal USD) held by the xmd.treasury contract",
           "risk": "low"
+        },
+        {
+          "symbol": "MPD",
+          "code": "mpd.token",
+          "unvalued": true,
+          "name": "MPD (Metallicus-issued mpd.token dollar token) held by the xmd.treasury contract",
+          "risk": "high"
         }
       ],
       "unknownSlice": {
-        "name": "Unmeasured xmd.treasury holdings (non-xtokens basket balances, e.g. MPD)",
+        "name": "Unmeasured xmd.treasury holdings",
         "risk": "high"
       }
     }

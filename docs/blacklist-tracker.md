@@ -4,7 +4,7 @@ FreezeWatch tracks observed stablecoin blacklist, freeze, release and destroy ev
 
 ## Methodology And Ownership
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-blacklist-tracker -->`v4.71`<!-- GENERATED-END: methodology-version-blacklist-tracker -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-blacklist-tracker -->`v4.72`<!-- GENERATED-END: methodology-version-blacklist-tracker -->
 - **Public changelog:** [Blacklist Tracker history](https://pharos.watch/methodology/blacklist-tracker-changelog/)
 
 ## Public Exposure Contract
@@ -119,6 +119,8 @@ The separate USDS status producer reads the proxy's ERC-1967 implementation slot
 Tron event scans prefer admitted Dwellir JSON-RPC, with TronGrid fallback. The provider change preserves the configured event families and historical event identities. RPC scans retain the 15-minute indexing margin and cannot pass a validated solidified head no older than ten minutes; stale head evidence cannot certify catch-up. Block hashes bind event timestamps, and complete block-log context proves transaction-local identities and execution order. An emitted destroy amount can resolve that event's quantity, while amountless freezes still require the confirmed transfer-replay evidence above.
 
 RLUSD clawbacks lack a dedicated event in the verified ABI and are not event-covered. USDA role-gated burns do not emit the configured destroy event. Binance-Peg USDT on BSC and legacy bridged USDT on Optimism emit no blacklist events and are not scanned; Optimism's separate USDT0 deployment is scanned. Removing a non-emitting scan preserves recorded history.
+
+Since 2026-12-17, FDUSD's owner on Ethereum and BNB Chain can move a frozen balance to its own address. The contract emits `FrozenFundsRecovered(address,address,uint256)` with the frozen account in `topics[2]`. FreezeWatch records it as a destroy with its emitted amount, as it does for USD1's `FrozenFundsReallocated`: the frozen account loses the tokens, but total supply does not change. FDUSD on Arbitrum still runs the earlier contract without this function.
 
 USDU (Universal), YUSD (Aegis), USDKG, USDCV and ZeUSD have reviewed holder controls outside the event roster. The control reviews alone do not establish the deployment block and complete event layout, including which arguments are indexed, required for historical scans.
 

@@ -21,7 +21,7 @@ import { tryRbaCashRateTarget } from "./rba";
 import { trySixSar3mcCsv } from "./six";
 import { tryBanxicoCetes } from "./banxico";
 import { classifyBcbSelicObservation, tryBcbSelic, tryBcbSelicAnnualized, tryBcbSelicRelay } from "./bcb";
-import { tryBocCorra } from "./boc";
+import { tryBocBankRate } from "./boc";
 import { tryCbrtTlref } from "./cbrt";
 import { tryCbrKeyRate } from "./cbr";
 
@@ -166,7 +166,7 @@ export const BENCHMARK_RESOLUTION_POLICIES: Record<Exclude<YieldBenchmarkKey, "S
   },
   BRL: standardBenchmarkPolicy(tryBrlBenchmark, "bcb-selic", "bcb-selic-failed"),
   AUD: standardBenchmarkPolicy(({ signal, onDiagnostic }) => tryRbaCashRateTarget(signal, onDiagnostic), "rba-cash-rate-target", "aud-cash-rate-failed"),
-  CAD: standardBenchmarkPolicy(({ signal, onDiagnostic }) => tryBocCorra(signal, onDiagnostic), "boc-valet-v122530", "boc-corra-failed"),
+  CAD: standardBenchmarkPolicy(({ signal, onDiagnostic }) => tryBocBankRate(signal, onDiagnostic), "boc-valet-v39078", "boc-corra-failed"),
   RUB: standardBenchmarkPolicy(({ signal, onDiagnostic }) => tryCbrKeyRate(signal, onDiagnostic), "cbr-key-rate", "cbr-key-rate-failed"),
   TRY: standardBenchmarkPolicy(({ signal, onDiagnostic }) => tryCbrtTlref(signal, onDiagnostic), "cbrt-evds-tlref", "cbrt-tlref-failed"),
 };

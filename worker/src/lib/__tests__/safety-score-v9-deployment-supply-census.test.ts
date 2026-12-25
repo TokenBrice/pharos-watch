@@ -217,7 +217,7 @@ interface SolanaRpcOptions {
   readonly blockTimeSec?: number;
   readonly slot?: number;
   readonly slots?: number[] | null;
-  readonly blockHash?: string;
+  readonly blockHash?: string | null;
   readonly accounts?: (SolanaAccountFixture | null)[];
   readonly calls?: [string, unknown[]][];
 }
@@ -253,6 +253,7 @@ function solanaRpc(options: SolanaRpcOptions = {}): SafetyScoreV9SolanaRpcFetche
     }
     if (method === "getBlocks") return (options.slots === undefined ? [slot - 1] : options.slots) as T;
     if (method === "getBlock") {
+      if (options.blockHash === null) return null;
       return {
         blockTime: options.blockTimeSec ?? CLOCK - 60,
         blockhash: options.blockHash ?? SOLANA_BLOCK_HASH,
@@ -300,6 +301,23 @@ function evmDeps(
     })),
     sha256Hex: async () => "f".repeat(64),
   };
+}
+
+async function runSolanaCensus(chainUsd: number, supply: string) {
+  const meta = fixtureMeta("ausd-agora", [{ chain: "solana", address: SOLANA_MINT }]);
+  return run(["ausd-agora"], [meta], {
+    "ausd-agora": {
+      aggregateUsd: 1_000_000_000,
+      // 10 USD measured against a 5 USD provider allocation on the chain.
+      chainUsd: { solana: chainUsd },
+      priceUsd: 1,
+      priceObservedAtSec: PRICE_OBSERVED_AT,
+    },
+  }, {
+    dependencies: { nonEvm: {
+      fetchSafetyScoreV9SolanaRpc: solanaRpc({ supply }),
+    } },
+  });
 }
 
 describe("deployment supply census assembly", () => {
@@ -557,20 +575,7 @@ describe("deployment supply census assembly", () => {
   });
 
   it("bounds a non-EVM chain by its provider allocation before admission", async () => {
-    const meta = fixtureMeta("ausd-agora", [{ chain: "solana", address: SOLANA_MINT }]);
-    const generation = await run(["ausd-agora"], [meta], {
-      "ausd-agora": {
-        aggregateUsd: 1_000_000_000,
-        // 10 USD measured against a 5 USD provider allocation on the chain.
-        chainUsd: { solana: 5 },
-        priceUsd: 1,
-        priceObservedAtSec: PRICE_OBSERVED_AT,
-      },
-    }, {
-      dependencies: { nonEvm: {
-        fetchSafetyScoreV9SolanaRpc: solanaRpc({ supply: "10000000" }),
-      } },
-    });
+    const generation = await runSolanaCensus(5, "10000000");
 
     const census = packet(generation, "ausd-agora");
     expect(census.deployments).toEqual([]);
@@ -621,19 +626,7 @@ describe("deployment supply census assembly", () => {
   });
 
   it("carries a sub-1% Solana bound and keeps >=1% rows for the consumer's escrow outcome", async () => {
-    const meta = fixtureMeta("ausd-agora", [{ chain: "solana", address: SOLANA_MINT }]);
-    const generation = await run(["ausd-agora"], [meta], {
-      "ausd-agora": {
-        aggregateUsd: 1_000_000_000,
-        chainUsd: { solana: 1_000_000_000 },
-        priceUsd: 1,
-        priceObservedAtSec: PRICE_OBSERVED_AT,
-      },
-    }, {
-      dependencies: { nonEvm: {
-        fetchSafetyScoreV9SolanaRpc: solanaRpc({ supply: "5000000" }),
-      } },
-    });
+    const generation = await runSolanaCensus(1_000_000_000, "5000000");
     const row = packet(generation, "ausd-agora").deployments[0]!;
     expect(row.shareUpper).toBeLessThan(0.01);
     expect(row.shareUpper).toBeGreaterThan(0);
@@ -957,6 +950,7 @@ describe("Solana finalized-slot census", () => {
       [solanaMint({ owner: "NotATokenProgram" }), solanaTarget("MintA"), "read-unavailable"],
       [solanaMint({ parsedType: "account" }), solanaTarget("MintA"), "read-unavailable"],
       [solanaMint({ supply: "01" }), solanaTarget("MintA"), "read-unavailable"],
+      [solanaMint({ supply: "1".repeat(79) }), solanaTarget("MintA"), "read-unavailable"],
       [solanaMint({ decimals: 9 }), solanaTarget("MintA"), "route-unreviewed"],
       [solanaMint({ owner: TOKEN_PROGRAM }), solanaTarget("MintA", { programOwner: TOKEN_2022_PROGRAM }), "route-unreviewed"],
     ];
@@ -972,6 +966,7 @@ describe("Solana finalized-slot census", () => {
       [{ slots: [] }, "missing-block-pin"],
       [{ slots: [499], blockHash: "not-a-blockhash" }, "missing-block-pin"],
       [{ slots: null }, "read-unavailable"],
+      [{ blockHash: null }, "read-unavailable"],
     ];
     for (const [opts, expected] of cases) {
       const res = measured(await readSolana(opts));

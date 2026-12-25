@@ -55,33 +55,6 @@
       "rationale": "Source-scoped correction. The complete reserve category has no disclosed account type, withdrawal condition or one-day realization bound. Generic bank reserves and a cash-or-HQLA permission do not establish the full captured position as demand deposits. Keep original composition and review dates; only unsupported one-day liquidity becomes unknown."
     },
     {
-      "_order": 1908,
-      "id": "rs2-033-eurau-reserve-composition-20261030",
-      "assetId": "eurau-allunity",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "reserve-composition",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "reserve-composition"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-30T11:00:00Z",
-      "reviewer": "RS2-033 research sprint 2026-10-30 (Reserve composition)",
-      "sourcesRefs": [
-        "source:a6e4567e39f9ac766afde787"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:7c296f954a4f1125613646ca",
-        "surface:98b547eee0da4d9761e549c1",
-        "surface:e33426384e1ee9e479cb6d44",
-        "surface:0ad1e5b7ccf9137eba0fe549"
-      ],
-      "rationale": "Re-verified 2026-10-30 against the live trust center. AllUnity still publishes only an aggregate full-backing statement for EU CRR bank reserves and still lists the EURAU reserve audit report as 'coming soon'. No dated reserve inventory, category weights, bank identities, provider shares, balances or reserve-to-liability reconciliation is published, so the dated, allocable reserve composition the datum requires remains undisclosed; the curated envelope's single 100% bank-deposit class rests on that aggregate statement alone."
-    },
-    {
       "_order": 1909,
       "id": "rs2-033-eurau-mapping-bridge-base-20261030",
       "assetId": "eurau-allunity",
@@ -319,11 +292,6 @@
       "_order": 1035,
       "id": "surface:09faedc57615dfd79a257833",
       "value": "https://allunity.com/eurau"
-    },
-    {
-      "_order": 2903,
-      "id": "surface:ac85c57455d1f7f5bc4dbd10",
-      "value": "https://allunity.com/trust-center/"
     },
     {
       "_order": 3433,

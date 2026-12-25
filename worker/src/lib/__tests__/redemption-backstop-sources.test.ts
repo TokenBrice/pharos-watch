@@ -101,6 +101,16 @@ describe("buildRedemptionBackstopEntry", () => {
     expect(await runCfg(id, 2e7, { reserveSnapshotMetadata })).toMatchObject({ routeStatus, resolutionState, immediateCapacityUsd: execUsd, immediateCapacityRatio: execUsd / 2e7, capacityProfile: { immediateUsd: execUsd, scoringUsd: execUsd } });
   });
 
+  it.each([
+    [0, { settlementModel: "atomic", immediateCapacityUsd: 1e7, queueEnabled: false, capsApplied: [] }],
+    [7 * 86_400, { settlementModel: "days", immediateCapacityUsd: null, queueEnabled: true, score: 70, capsApplied: expect.arrayContaining(["queue-route-cap"]) }],
+  ])("follows sUSDe's live cooldown of %s seconds", async (settlementDelaySec, expected) => {
+    const id = "susde-ethena";
+    const reserveSnapshotMetadata = snapNA(id, { capacityUsd: 1e7, capacityKind: "live-direct", freshnessKind: "same-run-onchain",
+      settlementDelaySec, routeStatus: "open", routeStatusSource: "onchain" }, { fetchedAt: now, source: "erc4626-single-asset" });
+    expect(await runCfg(id, 1e7, { reserveSnapshotMetadata })).toMatchObject({ settlementDelaySec, ...expected });
+  });
+
   const mentoEntry = (id: string, at: number, delay: number, now = at, paused = false) =>
     buildEnt(d1(), id, cfg(id), 1e5, null, now, { exitExecutionReviews: [], reserveSnapshotMetadata: snapNA(id, {
       capacityUsd: paused ? 0 : 1e4, capacityKind: delay ? "documented-bound" : "live-direct-bounded",
@@ -114,11 +124,12 @@ describe("buildRedemptionBackstopEntry", () => {
     ["2026-12-20T23:00:00Z", 0, "atomic", 100, 30],
   ] as const)("separates live FX fees and delayed FPMM bounds at %s", async (date, delay, settlementModel, settlementScore, executionCostBps) => {
     const clk = iso(date);
-    for (const id of ["ceur-celo", "chfm-mento", "jpym-mento"]) {
+    for (const id of ["ceur-celo", "chfm-mento", "gbpm-mento", "jpym-mento"]) {
       const entry = await mentoEntry(id, clk, delay);
       expect(entry).toMatchObject({ settlementModel, settlementScore, settlementDelaySec: delay, feeBps: 30,
         immediateCapacityUsd: delay ? null : 1e4, capacityProfile: { scoringHorizon: delay ? "eventual" : "immediate", scoringUsd: 1e4 } });
-      expect(entry.capacityProfile!.exitRouteObservations![0]!.executionCostBps).toBe(executionCostBps);
+      // GBPm's branch rate only decays while the market is closed, so its live fee still bounds the delayed exit.
+      expect(entry.capacityProfile!.exitRouteObservations![0]!.executionCostBps).toBe(id === "gbpm-mento" ? 30 : executionCostBps);
     }
   });
 
@@ -151,6 +162,11 @@ describe("buildRedemptionBackstopEntry", () => {
     const ent = await build(id, c, 2e7, null, { stablecoinsCache, exitExecutionEnvelope: env, exitExecutionReviews: [review] });
     expect(ent.score).toBe(base.score);
     expect(ent.capacityProfile).toEqual(base.capacityProfile);
+    const onExitProviderFailure = vi.fn();
+    const freshPrices = { ...stablecoinsCache, payload: { peggedAssets: stablecoinsCache.payload.peggedAssets.map((asset) => ({ ...asset, priceObservedAt: now })) } };
+    const unread = await build(id, c, 2e7, null, { stablecoinsCache: freshPrices, exitExecutionEnvelope: env, exitExecutionReviews: [review], onExitProviderFailure });
+    expect(unread.executionRouteFailures).toEqual([{ modelId: "erc4626-instant", reason: "erc4626-read-unavailable:eth_blockNumber", responsibility: "producer-failed" }]);
+    expect(onExitProviderFailure.mock.calls).toEqual([[{ provider: "none", reason: "no-answer", exhausted: true }]]);
     const { sqlite, db } = createLatestSchemaSqlite();
     try {
       await upsertSnaps(db, [ent], { runId: "redemption:withheld-price" });
@@ -425,9 +441,7 @@ describe("buildRedemptionBackstopEntry", () => {
     ["krusdc-keyrock", "paused", undefined, "pause"],
     ["usdat-saturn", "open", undefined, "mask"],
     ["usdat-saturn", "paused", undefined, "pause"],
-    ["reusd-re-protocol", "open", undefined, "mask"],
     ["usdfc-secured-finance", "open", undefined, "allow"],
-    ["meusd-mezo", "open", undefined, "allow"],
   ] as const)("telemetry policy %s %s -> %s", async (id, routeStatus, outputAssetKeys, mode) => {
     expect(cfg(id).capacityModel).toEqual({ kind: "unquantified" });
     const s = snapNA(id, { routeStatus, routeStatusSource: "onchain", outputAssetKeys, holderEligibility: "any-holder",
@@ -442,6 +456,33 @@ describe("buildRedemptionBackstopEntry", () => {
       else if (mode === "pause") expect(e).toMatchObject({ resolutionState: "impaired", score: null, feeBps: base.feeBps, routeStatus: "paused", routeStatusSource: "onchain", reserveInput: ri });
       else expect(e).toEqual(base);
     }
+  });
+
+  it("takes reUSD instant capacity and fee only from telemetry that pays sUSDe", async () => {
+    const id = "reusd-re-protocol";
+    const run = (outputAssetKeys: string[]) => {
+      const s = snapNA(id, { routeStatus: "open", routeStatusSource: "onchain", outputAssetKeys, holderEligibility: "verified-customer",
+        capacityUsd: 6e6, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", sourceTimestamp: now, blockNumber: 123, feeBps: 25 });
+      return runCfg(id, 1.7e8, { reserveSnapshotMetadata: s, reserveEvidence: evidence(id, s, now), reserveInput: riFor(id, s.fetchedAt) });
+    };
+    expect(await run(["susde-ethena"])).toMatchObject({ immediateCapacityUsd: 6e6, feeBps: 25, settlementModel: "atomic", routeFamily: "stablecoin-redeem" });
+    expect((await run([USDC]))?.immediateCapacityUsd).toBeNull();
+  });
+
+  it("scores sYUSD's instant fee-bearing exit, not its cooldown", async () => {
+    const id = "syusd-aegis", s = snapNA(id, { routeStatus: "open", routeStatusSource: "onchain", outputAssetKeys: ["yusd-aegis"], holderEligibility: "any-holder",
+      capacityUsd: 11e6, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", settlementDelaySec: 0, sourceTimestamp: now, blockNumber: 123, feeBps: 75 });
+    expect(await runCfg(id, 11e6, { reserveSnapshotMetadata: s, reserveEvidence: evidence(id, s, now), reserveInput: riFor(id, s.fetchedAt) }))
+      .toMatchObject({ routeFamily: "stablecoin-redeem", settlementModel: "atomic", settlementDelaySec: 0, routeStatus: "open", immediateCapacityUsd: 11e6, feeBps: 75 });
+    expect(await runCfg(id, 11e6, { reserveSnapshotMetadata: null })).toMatchObject({ immediateCapacityUsd: null, feeBps: 50 });
+  });
+
+  it("takes MUSD capacity only from live eligible Trove debt", async () => {
+    const id = "meusd-mezo", s = snapNA(id, { routeStatus: "open", routeStatusSource: "onchain", holderEligibility: "any-holder",
+      capacityUsd: 2971, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", settlementDelaySec: 0, sourceTimestamp: now, blockNumber: 123, feeBps: 75 });
+    expect(await runCfg(id, 19e6, { reserveSnapshotMetadata: s, reserveEvidence: evidence(id, s, now), reserveInput: riFor(id, s.fetchedAt) }))
+      .toMatchObject({ routeStatus: "open", immediateCapacityUsd: 2971, feeBps: 75 });
+    expect((await runCfg(id, 19e6, { reserveSnapshotMetadata: null }))?.immediateCapacityUsd).toBeNull();
   });
 
   it("keeps GBPA capacity unquantified", async () => {
@@ -806,13 +847,28 @@ describe("buildRedemptionBackstopEntry", () => {
     const codes = ["unknown-position", "material-unknown-exposure"];
     if (scenario === "blocking") codes.push("stale-source-data");
     const reserveSnapshotMetadata = liveSnap(id, {
-      ...infinifiQueue(7.7e6, "open", 0), ...(scenario === "unproven" ? {} : { unmappedLiquidUsd: 0 }),
+      ...infinifiQueue(7.7e6, "open", 0), ...(scenario === "unproven" ? {} : { hookFarmLiquidityUsd: 7.7e6 }),
     }, {
       fetchedAt: now, source: "infinifi", syncStatus: "degraded", warningCount: codes.length,
       warnings: codes.map((code) => ({ code, message: code, severity: "warning", effect: "degraded" })),
     });
     expect(await runCfg(id, 6.4e7, { reserveSnapshotMetadata })).toMatchObject({ provider: "reserve-sync-metadata", ...scenario === "composition-only"
       ? { immediateCapacityUsd: 7.7e6, settlementDelaySec: 0 } : { immediateCapacityUsd: null, capacityRejectionReason: "degraded-snapshot" } });
+  });
+
+  it.each([
+    [true, 5e6, 5e6, "live-direct"], [false, 5e6, 4e6, "documented-bound"], [false, 2e5, 2e5, "documented-bound"],
+  ] as const)("lets an undated JupUSD book (dated: %s, vault %s) lower the 4%% fallback, never raise it", async (dated, vaultUsd, capacityUsd, confidence) => {
+    const clock = dated ? { sourceTimestamp: now } : {};
+    const reserveSnapshotMetadata = liveSnap("jupusd-jupiter", { freshnessMode: dated ? "verified" : "unverified", ...clock,
+      redemption: { capacityUsd: vaultUsd, capacityKind: "live-direct-bounded", freshnessKind: dated ? "verified-source-timestamp" : "unverified", ...clock,
+        routeStatus: "open", routeStatusSource: "protocol-api", outputAssetKeys: [USDC] },
+    }, { fetchedAt: now, source: "jupusd", ...(dated ? {} : { admission: { eligible: false, reasons: ["invalid-freshness"], freshness: null } }) });
+    const reserveInput = { generationId: "g1" } as NonNullable<Opts>["reserveInput"];
+    const entry = await runCfg("jupusd-jupiter", 1e8, { reserveSnapshotMetadata, reserveInput });
+    expect(entry).toMatchObject({ immediateCapacityUsd: capacityUsd, capacityConfidence: confidence });
+    // The binding names the undated amount only while that amount sets the capacity.
+    expect(entry.reserveInput).toEqual(dated ? reserveInput : capacityUsd === vaultUsd ? { ...reserveInput, undatedCapacityCapUsd: vaultUsd } : undefined);
   });
 
   it("uses fresh live redemption fee telemetry for fixed-fee routes", async () => {

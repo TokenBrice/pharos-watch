@@ -153,6 +153,9 @@ describe("hourly price corroboration", () => {
       expect(filtered).toEqual([
         { id: "a7a5-old-vector", source: "defillama-contract", price: 0.0124, observedAt: slot09 - 2 * 3600, observedAtMode: "upstream" },
       ]);
+      // The collector quotes one vault of a per-chain share price and says which.
+      expect(filterStageablePriceObservations([{ id: "svzchf-frankencoin", source: "defillama-contract", price: 1.19, observedAt: slot09, observedAtMode: "upstream" }], slot09))
+        .toMatchObject([{ chain: "ethereum" }]);
       await writePriceCorroborationObservations(db, filtered, slot09 + 1);
       const contractLoad = await loadPriceCorroborationObservations(db, publicationSelection);
       expect(contractLoad.summary.eligibleObservationCount).toBe(1);

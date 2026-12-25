@@ -49,7 +49,7 @@
     {
       "dateISO": "2025-10-11",
       "headline": "Primary redemption absorbs the run; print recovers",
-      "body": "Ethena's mint-and-redeem channel cleared at one dollar as supply fell sharply: the protocol reported roughly $2 billion redeemed within about 24 hours, and supply moved from roughly $9 billion toward $6 billion almost immediately, without basis positions needing to be unwound. Independent attestors reported USDe remained overcollateralized by roughly $66 million across the event.",
+      "body": "Ethena's mint-and-redeem channel cleared at one dollar as supply fell sharply: the protocol reported roughly $2 billion redeemed within about 24 hours, without basis positions needing to be unwound. DefiLlama's daily history shows supply moving from $14.7 billion on October 10 to $12.7 billion on October 12. Independent attestors reported USDe remained overcollateralized by roughly $66 million across the event.",
       "severity": "med"
     },
     {
@@ -84,7 +84,7 @@
       "heading": "How the delta-neutral design held",
       "paragraphs": [
         "The deleveraging that caused the chaos elsewhere was, mechanically, favorable to Ethena's backing. As spot crypto fell, the short perpetual hedges that offset the BTC and ETH collateral moved into profit, which cushions rather than erodes the dollar value of the position. This is the structural difference from an undercollateralized algorithmic design, where a falling market and a falling token reinforce each other into a death spiral.",
-        "The redemption record is the cleaner proof. The protocol reported roughly $2 billion redeemed within about 24 hours while primary redemption kept clearing at par, and it did not need to unwind basis positions to honor that flow because a large share of backing already sat in liquid stablecoins. Independent attestors reported the book stayed modestly overcollateralized throughout, on the order of $66 million, rather than tipping into a shortfall. The bleed did not stop at the event window: USDe's market value fell from roughly $14.7 billion on the eve of the crash toward about $6 billion over the following two months (on the order of $8 billion in net outflows) as capital rotated into overcollateralized alternatives, a sustained confidence drain rather than a single-day shock.",
+        "The redemption record is the cleaner proof. The protocol reported roughly $2 billion redeemed within about 24 hours while primary redemption kept clearing at par, and it did not need to unwind basis positions to honor that flow because a large share of backing already sat in liquid stablecoins. Independent attestors reported the book stayed modestly overcollateralized throughout, on the order of $66 million, rather than tipping into a shortfall. The bleed did not stop at the event window: DefiLlama's daily history shows USDe supply falling from $14.7 billion on October 10 to $6.5 billion on December 15 (on the order of $8 billion in net outflows) as capital rotated into overcollateralized alternatives, a sustained confidence drain rather than a single-day shock.",
         "The genuine exposure the delta-neutral model carries is venue and counterparty risk on the hedge, and auto-deleveraging is its sharpest edge. When an exchange's insurance fund is exhausted, it can force-close profitable positions, which can include Ethena's protective shorts, leaving the corresponding spot temporarily unhedged. The mitigant is that hedges can be re-established and profit-and-loss realized to restore neutrality, and that backing is spread across multiple venues and custodians rather than concentrated on one exchange."
       ]
     },
@@ -141,6 +141,10 @@
     {
       "label": "Cointelegraph: Ethena founder says USDe depeg due to Binance oracle issue",
       "href": "https://cointelegraph.com/news/usde-depeg-oracle-issues-ethena-founder"
+    },
+    {
+      "label": "DefiLlama: USDe daily circulating supply",
+      "href": "https://stablecoins.llama.fi/stablecoincharts/all?stablecoin=146"
     },
     {
       "label": "Ethena: USDe transparency dashboard (live collateral and attestations)",

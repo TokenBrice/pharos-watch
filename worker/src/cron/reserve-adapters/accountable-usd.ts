@@ -4,8 +4,8 @@ import type { AccountableData, AccountableParams, AccountableReserves } from "./
 import type { AdapterResult } from "./types";
 import {
   buildDeploymentSnapshotMetadata,
-  extractAssetBreakdownEntries,
   extractBucketEntries,
+  extractNestedEntries,
   extractOptionalReserveScalar,
   extractProtocolOwnedUsd,
   validateMappedBucketValues,
@@ -49,9 +49,12 @@ export function adaptUsdDashboard(
   const layout = params.layout ?? "reserves-types";
   const bucket = params.bucket ?? "type";
   const breakdownBucket = layout === "asset-breakdown" ? "asset-breakdown" : bucket;
+  const venues = layout === "asset-breakdown" ? [] : extractBucketEntries(reserves, bucket);
   const breakdown = layout === "asset-breakdown"
-    ? extractAssetBreakdownEntries(data, params)
-    : extractBucketEntries(reserves, bucket);
+    ? extractNestedEntries(Object.entries(data.assetBreakdown ?? {}).map(([name, value]) => ({ name, value })), data, params)
+    : extractNestedEntries(venues, data, params)
+      // A nested zero is an observed one: its siblings already reconcile to the venue total.
+      .filter(({ name, value }) => value !== 0 || venues.some((venue) => venue.name === name));
   const nestedHoldings = layout === "asset-breakdown" && Object.keys(params.riskMap ?? {}).some((key) => key.includes("/"));
   if (breakdown.length === 0) {
     throw new Error(

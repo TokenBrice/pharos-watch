@@ -294,7 +294,7 @@ function reserveSummaryText(coin: ComparisonCoinEntry): string | null {
   const lead = sorted[0];
   const scope = coin.meta.reserveCompositionScope === "scoped-report"
     ? ` of ${SCOPED_REPORT_DENOMINATORS[coin.id] ?? "scoped reserve report"}`
-    : coin.meta.reserveCompositionScope === "nominal-issuance-paths" ? " of reviewed nominal issuance paths" : "";
+    : coin.meta.reserveCompositionScope === "nominal-issuance-paths" ? " of reviewed outside collateral" : "";
   return `${lead.name} ${formatPercent(lead.pct, 0)}${scope}${reserves.length > 1 ? ` · ${reserves.length} slices` : ""}`;
 }
 

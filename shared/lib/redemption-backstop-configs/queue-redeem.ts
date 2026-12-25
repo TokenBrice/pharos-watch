@@ -18,12 +18,10 @@ import {
   REVIEWED_FIRST_WAVE_AT,
   REVIEWED_REMEDIATION_AT,
   REVIEWED_STABLECOIN_AUDIT_AT,
-  REVIEWED_WRAPPER_WAVE_AT,
   REVIEWED_YIELD_COVERAGE_WAVE_AT,
 } from "./review-dates";
 
 const REVIEWED_QUEUE_REDEMPTION_AT = REVIEWED_FIRST_WAVE_AT;
-const REVIEWED_WRAPPER_QUEUE_AT = REVIEWED_WRAPPER_WAVE_AT;
 const REVIEWED_PHASE_4_COVERAGE_AT = "2026-05-10";
 
 const {
@@ -532,10 +530,10 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       minRedeemUsd: 10_000,
       reviewedAt: "2026-10-20",
       docs: [
-        sourceRef("Falcon redeem guide: minimum and account-credit cooldown, retrieved 2026-10-20", "https://docs.falcon.finance/resources/quick-app-guide/navigating-the-swap-tab/redeem.md", ["route", "access", "settlement"]),
-        sourceRef("Falcon withdrawal guide: separate wallet withdrawal subject to a fee, retrieved 2026-10-20", "https://docs.falcon.finance/resources/quick-app-guide/navigating-the-transfer-tab/withdraw-assets.md", ["route", "fees", "settlement"]),
-        sourceRef("Falcon FAQ: zero protocol-specific fee, passed-through gas and execution, retrieved 2026-10-20", "https://docs.falcon.finance/resources/frequently-asked-questions-faq.md", ["route", "fees", "access", "settlement"]),
-        sourceRef("Falcon terms dated 11 August 2026: fee discretion and suspension, retrieved 2026-10-20", "https://docs.falcon.finance/resources/terms-of-use.md", ["route", "fees", "access", "settlement"]),
+        sourceRef("Falcon redeem guide: minimum and account-credit cooldown, retrieved 2026-10-20", "https://docs.falcon.finance/resources/quick-app-guide/navigating-the-swap-tab/redeem/", ["route", "access", "settlement"]),
+        sourceRef("Falcon withdrawal guide: separate wallet withdrawal subject to a fee, retrieved 2026-10-20", "https://docs.falcon.finance/resources/quick-app-guide/navigating-the-transfer-tab/withdraw-assets/", ["route", "fees", "settlement"]),
+        sourceRef("Falcon FAQ: zero protocol-specific fee, passed-through gas and execution, retrieved 2026-10-20", "https://docs.falcon.finance/resources/frequently-asked-questions-faq/", ["route", "fees", "access", "settlement"]),
+        sourceRef("Falcon terms dated 11 August 2026: fee discretion and suspension, retrieved 2026-10-20", "https://docs.falcon.finance/resources/terms-of-use/", ["route", "fees", "access", "settlement"]),
       ],
     },
   }),
@@ -578,35 +576,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     ],
     telemetrySubject: "the pool's idle USDT balance",
     settlementConstraint: "the FIFO queue",
-  }),
-  "reusd-re-protocol": defineQueueRedeemConfig({
-    accessModel: "whitelisted-onchain",
-    outputAssetType: "stable-basket",
-    outputAssets: ["usdc-circle", "dai-makerdao", "susde-ethena", "usde-ethena"],
-    capacityModel: { kind: "unquantified" },
-    reviewedAt: "2026-12-18",
-    costModel: documentedVariableFee(
-      "Instant redemption fee read onchain on Ethereum: 25 bps, raised from 6 bps on 21 December 2026. Issuer documentation still states 6 bps. Gas and third-party charges remain separate, leaving the all-in cost unbounded.",
-      "formula",
-    ),
-    v9RouteReviewTerms: {
-      scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["capacity", "settlement", "cost"],
-      reviewedAt: "2026-12-18",
-      rationale: "Instant redemptions are capped at 20% daily and 10% per wallet against each chain's reserve capacity high-water mark, with a maximum of $1,000,000 of reUSD value per transaction. Remaining allowances and spendable inventory require onchain verification. The pro rata queue has no guaranteed completion time and the protocol fee leaves total costs unknown.",
-      docs: [
-        sourceRefFull("Re Protocol about reUSD", "https://docs.re.xyz/products/about-reusd"),
-        sourceRefFull("Re Protocol redemptions guide", "https://docs.re.xyz/minting-and-redemptions/redemptions"),
-      ],
-    },
-    docs: [
-      sourceRefFull("Re Protocol about reUSD", "https://docs.re.xyz/products/about-reusd"),
-      sourceRefFull("Re Protocol redemptions guide", "https://docs.re.xyz/minting-and-redemptions/redemptions"),
-    ],
-    notes: [
-      "Eligible KYC-approved holders can redeem instantly subject to available liquidity and chain, wallet and transaction limits. Aggregate vault balances do not establish executable capacity.",
-      "The issuer describes a pro rata queue with no guaranteed payout date once the buffer falls below 1% of reUSD supply, but the contracts do not switch to it automatically: a protocol administrator must open the queue window, and none had been opened on Ethereum as of 23 December 2026.",
-    ],
   }),
   "susdai-usd-ai": defineReviewedQueueRedeemConfig("2026-04-04", {
     costModel: documentedVariableFee(
@@ -731,73 +700,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     ],
     telemetrySubject: "the vault's full fxSP backing released on demand from its Convex staking position",
     settlementConstraint: "the live fxSP redeemCoolDownPeriod() value published by reserve sync",
-  }),
-  "susde-ethena": erc4626ReserveTelemetryQueueConfig({
-    reviewedAt: REVIEWED_WRAPPER_QUEUE_AT,
-    accessModel: "permissionless-onchain",
-    settlementModel: "days",
-    costModel: fixedFee(
-      0,
-      "Ethena staking docs and StakedUSDeV2 contract describe unstaking as burning sUSDe for proportionate USDe, after any cooldown in force (zero since 26 November 2026), with no protocol redemption fee",
-    ),
-    docs: [
-      sourceRef("Ethena staking docs", "https://docs.ethena.fi/solution-design/staking-usde", [
-        "route",
-        "capacity",
-        "settlement",
-      ]),
-      sourceRef(
-        "Ethena staking key functions",
-        "https://docs.ethena.fi/solution-design/staking-usde/staking-key-functions",
-        ["route", "access", "settlement"],
-      ),
-      sourceRef(
-        "Ethena StakedUSDeV2 contract",
-        "https://github.com/ethena-labs/code4arena-contest/blob/main/protocols/USDe/contracts/StakedUSDeV2.sol",
-        ["route", "fees"],
-      ),
-      sourceRef("Ethena key addresses", "https://docs.ethena.fi/solution-design/key-addresses", ["route"]),
-    ],
-    notes: [
-      "With a nonzero cooldown, sUSDe burns immediately into a claim on underlying USDe that the user can withdraw only after the cooldown window has elapsed; when cooldownDuration() is zero, StakedUSDeV2 disables the cooldown path and eligible holders redeem sUSDe directly for USDe through ERC-4626 withdraw or redeem",
-      "The staking contract has no holder allowlist, so any address can redeem unless Ethena has fully restricted it. A soft restriction blocks new deposits only.",
-    ],
-    telemetrySubject: "the staking contract's USDe holdings",
-    settlementConstraint: "the live cooldownDuration() value published by reserve sync (rather than a fixed 7-day assumption)",
-  }),
-  "syusd-aegis": erc4626ReserveTelemetryQueueConfig({
-      reviewedAt: "2026-12-22",
-      settlementModel: "days",
-      costModel: fixedFee(0, "The 7-day cooldown exit charges no protocol fee; on Ethereum, instant withdraw or redeem charges a 50-basis-point fee (on-chain read 2026-12-22; Aegis docs state 0% protocol fee)"),
-      docs: [
-        sourceRef("Aegis sYUSD docs", "https://docs.aegis.im/tokens/syusd-yield-bearing-token", [
-          "route",
-          "capacity",
-          "fees",
-          "settlement",
-        ]),
-        sourceRef("Aegis smart contracts", "https://docs.aegis.im/smart-contracts", ["route"]),
-        sourceRef("Verified Ethereum sYUSD source", "https://sourcify.dev/server/v2/contract/1/0xb0c63bb1667b6e9215aee562af2957739b2676fe?fields=sources", ["route", "fees", "settlement"]),
-      ],
-      notes: [
-        "sYUSD exits through a documented 7-day cooldown back into YUSD at the live staking-vault exchange rate",
-        "The wrapper queue is distinct from YUSD's own primary-market redemption path. The Ethereum contract also offers an instant, fee-bearing YUSD exit from vault holdings, which this queue route does not score",
-      ],
-      telemetrySubject: "the staking vault's YUSD holdings",
-      settlementConstraint: "the cooldown",
-    v9RouteReviewTerms: {
-      scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["settlement"],
-      rationale: "The seven-day cooldown establishes withdrawal eligibility, not a sourced maximum to completed receipt of YUSD for this exact request.",
-      reviewedAt: "2026-08-24",
-      docs: [
-        sourceRef(
-          "sYUSD Ethereum contract read at block 25825927",
-          "https://etherscan.io/address/0xfe0ccc9942e98c963fe6b4e5194eb6e3baa4cb64",
-          ["route"],
-        ),
-      ],
-    },
   }),
   "witry-brix": defineQueueRedeemConfig({
     reviewedAt: "2026-12-22",
@@ -1016,7 +918,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     settlementModel: "queued",
     capacityModel: { kind: "unquantified" },
     costModel: undisclosedReviewedFee(
-      "Saturn displays the USDat-to-USDC output and route cost before confirmation and rejects quotes above the greater of $3 or 10 bps. This interface acceptance guard excludes wallet gas and does not prove a completed same-notional all-in cost or funded solver capacity.",
+      "Saturn displays the USDat-to-USDC output and route cost before confirmation and rejects quotes costing more than the larger of 3 USDC or 0.05% of the USDat input. This interface acceptance guard excludes wallet gas and does not prove a completed same-notional all-in cost or funded solver capacity.",
     ),
     reviewedAt: "2026-10-09",
     v9RouteReviewTerms: {
@@ -1030,54 +932,11 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     },
     docs: [
       sourceRef("Saturn USDat mint and redeem (reviewed 2026-10-09)", "https://saturncredit.gitbook.io/saturn-docs/solution/usdat-overview/mint-and-redeem.md", ["route", "access", "fees", "settlement"]),
+      sourceRef("Saturn FAQ on mint and redeem costs (reviewed 2026-12-24)", "https://saturncredit.gitbook.io/saturn-docs/get-started/saturn-faqs", ["fees"]),
     ],
     notes: [
       "Primary minting and direct PYUSDx wrapping remain whitelisted flows. The separate Ethereum USDat-to-USDC holder route explicitly permits requests without Saturn address whitelisting; supported-wallet and jurisdiction eligibility are not an any-holder guarantee.",
       "M0 OrderBook escrows submitted USDat, approved solvers pay USDC and partial fills are possible. Secondary-market Curve swaps remain a separate exit. The quoted route-cost guard excludes wallet gas and does not restore executable capacity or final settlement bounds.",
-    ],
-  }),
-  "usdnr-nerona": defineQueueRedeemConfig({
-    accessModel: "whitelisted-onchain",
-    outputAssets: ["m-m0"],
-    settlementModel: "days",
-    capacityModel: { kind: "reserve-sync-metadata" },
-    costModel: fixedFee(
-      0,
-      "Nerona's fee documentation states there are no mint or redeem fees on USDnr itself at the protocol level; the 1% instant fee and the four-day unwind apply to sUSDnr, not USDnr",
-    ),
-    reviewedAt: REVIEWED_EXIT_CREDIT_AT,
-    docs: [
-      sourceRef("Nerona redemptions", "https://docs.nerona.xyz/redemptions", ["route", "capacity", "settlement"]),
-      sourceRef("Nerona fees and revenue", "https://docs.nerona.xyz/fees-revenue", ["fees"]),
-    ],
-    notes: [
-      "Direct USDnr to M unwrap is limited to M0 SwapFacility M-swapper-role addresses, while any holder can swap USDnr 1:1 into wM through the SwapFacility with no issuer KYC gate, subject to pause and freeze controls; T-bill yield accrues to M0/Nerona rather than USDnr holders",
-      "Fresh live reserve metadata reads the current M balance held by the USDnr extension as the directly redeemable bound and verifies the M0 SwapFacility path is not paused; if the live snapshot is unavailable, the route is left unrated instead of using a static supply heuristic",
-      "Fee bounded 2026-08-12 at 0 bps for the modeled USDnr -> M leg, which is the leg this config scores. The docs' 0.01% figure is the Uniswap V3 pool tier on the separate downstream wM -> USDC corridor, so it is not a fee of the modeled route; a holder continuing to USDC pays it plus AMM slippage on top.",
-      "Doc citations replaced 2026-08-12: the previously cited docs.nerona.finance host no longer resolves, and the current documentation lives at docs.nerona.xyz.",
-    ],
-  }),
-  "usdh-hermetica": defineQueueRedeemConfig({
-    outputAssetType: "stable-basket",
-    outputAssets: ["usdc-circle", "usdt-tether"],
-    accessModel: "whitelisted-onchain",
-    settlementModel: "days",
-    capacityModel: { kind: "supply-ratio", ratio: 0.1, confidence: "heuristic", basis: "strategy-buffer" },
-    costModel: undisclosedReviewedFee(
-      "The documented approved-participant USDC/USDT redemption route has no published fixed or all-in same-notional fee bound. Generic platform fees may change. The deployed minting-otc-v1-1 source discloses configurable fee arithmetic for a BTC-address payout flow, not verified fee terms for this stablecoin payout rail.",
-    ),
-    reviewedAt: "2026-04-16",
-    docs: [
-      sourceRef("Hermetica", "https://hermetica.fi/", ["route"]),
-      sourceRefRouteCapacityAccess("Hermetica documentation", "https://docs.hermetica.fi/"),
-      sourceRef("Hermetica approved-participant stablecoin redemptions", "https://docs.hermetica.fi/usdh/how-it-works/mint", ["route", "access"]),
-      sourceRef("Hermetica fee discretion, Terms of Service section 8.2", "https://docs.hermetica.fi/resources/legal/terms-of-service.md", ["fees"]),
-      sourceRef("Exact deployed Hermetica OTC source; BTC-address payout is a distinct flow", "https://api.hiro.so/v2/contracts/source/SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG/minting-otc-v1-1", ["fees"]),
-    ],
-    notes: [
-      "KYC-gated, whitelist-only mint and redeem on Stacks; backing is a mixed book of preferred shares, STRCx, unitemized Copper positions and a small USDC reserve, reported monthly",
-      "The 10% ratio is a reviewed heuristic reflecting typical delta-neutral protocol cash buffers rather than a published Hermetica-specific figure",
-      "On Stacks, whitelisted wallets redeem for USDCx in one transaction, paid from a reserve contract that held 8,547.88 USDCx on 2026-12-23. The contract's redemption fee was zero, and Hermetica can change it or set a price adjustment of up to 10% per wallet.",
     ],
   }),
   "usdrif-rif": defineReviewedQueueRedeemConfig(REVIEWED_PHASE_4_COVERAGE_AT, {
@@ -1292,6 +1151,37 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       "Secondary-market exits, the governance floor redemption (0.92 floor) and the USUAL-fee early exit are excluded from the modeled route",
     ],
   }),
+  "mai-qidao": defineReviewedQueueRedeemConfig("2026-12-24", {
+    holderEligibility: "any-holder",
+    settlementModel: "days",
+    executionModel: "deterministic-onchain",
+    outputAssets: ["usdc-circle"],
+    capacityModel: {
+      kind: "executable-observer",
+      observerId: "mai-base-psm-queue",
+      capacityUse: "measured",
+      requiredOutputAssetKeys: ["usdc-circle"],
+    },
+    costModel: fixedFee(30, "0.3% of the redeemed amount with a 1 dollar minimum, read from each Base PSM on 2026-12-24. The PSM owner can change both; the live value is read on every run, plus 1 bp for gas."),
+    v9RouteReviewTerms: {
+      settlementDelaySec: 259_200,
+      reviewedAt: "2026-12-24",
+      docs: [
+        sourceRef("QiDao Peg Stability Module", "https://docs.mai.finance/docs/peg-stability-module", ["route", "access", "settlement"]),
+        sourceRef("Verified Base Beefy PSM source: request, 3-day wait, claim", "https://basescan.org/address/0x83d41737d086033a9c3ace2f1ad9350d7d91cf02#code", ["route", "access", "fees", "settlement"]),
+      ],
+    },
+    docs: [
+      sourceRef("QiDao Peg Stability Module", "https://docs.mai.finance/docs/peg-stability-module", ["route", "access", "settlement"]),
+      sourceRef("QiDao contract registry", "https://docs.mai.finance/docs/functions/smart-contract-addresses", ["route"]),
+      sourceRef("Verified Base Beefy PSM source", "https://basescan.org/address/0x83d41737d086033a9c3ace2f1ad9350d7d91cf02#code", ["route", "capacity", "access", "fees", "settlement"]),
+      sourceRef("Verified Base Morpho PSM source", "https://basescan.org/address/0x88960e693CE3bd88e8b46450097aB9Ec25b6cd4C#code", ["route", "capacity", "access", "fees", "settlement"]),
+    ],
+    notes: [
+      "Any holder can lock MAI in one of the three PSMs on Base and claim USDC after 3 days. Each address can have one pending request per PSM.",
+      "Capacity is the USDC those PSMs can pay minus requests already queued. The PSM on Polygon (USDC) and the one on Linea (DAI) pay out the same way but are not counted, so the measured amount is a lower bound.",
+    ],
+  }),
   "usdm-monetrix": defineQueueRedeemConfig({
     settlementModel: "days",
     executionModel: "deterministic-onchain",
@@ -1368,7 +1258,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     notes: [
       "Any USDV holder may queue direct market redemptions on a 24-hour epoch cycle; requests in the final 12 hours of an epoch settle in the next epoch (up to ~48 hours).",
       "Per-24h caps apply (Stablecoin market: 5 to 50,000 USDV/tx, 150,000/wallet, 250,000 global; HYPE market: 100 to 10,000 USDV/tx, 50,000/wallet and global). A separate USDC PSM (25 bps) serves instant exits only up to its idle HyperEVM buffer (~$20.9K at the 2026-11-27 review).",
-      "Redemption fills only against positions in the chosen market; the HYPE/kHYPE market had no borrowers at the 2026-12-22 check, so no WHYPE or kHYPE could be redeemed.",
+      "Redemption fills only against positions in the chosen market; the HYPE/kHYPE market had one borrower, owing 3,000 USDV against kHYPE, at the 2026-12-24 check.",
     ],
   }),
   "rcusd-r25": defineQueueRedeemConfig({

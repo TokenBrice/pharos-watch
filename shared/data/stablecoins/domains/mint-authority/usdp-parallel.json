@@ -4,33 +4,25 @@
     "mintPath": "user-collateralized-governed",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "manual-review",
-    "summary": "USDp is minted against collateral through the Parallelizer on Ethereum, Base, Avalanche and HyperEVM; on the other 19 reviewed deployments the documented source of supply is the LayerZero bridging module. Each chain's ParallelAccessManager assigns mint(address,uint256) to role 110, held by the chain-local bridging and flash-loan modules and, on the four collateral chains, also by the Parallelizer and the sUSDp Savings module, which mints accrued yield at a rate capped by a limit the team Safe can change. Parallel team Safes hold the manager admin path without a configured delay: 4-of-6 on 21 deployments (the Ethereum Safe, shared Safe 0xc5201ffe on 18 routes, Polygon and Plume), and 5-of-8 with a signer set that includes four other signers on Fraxtal and Sei. These admins can re-authorize role 110, upgrade the token and, where present, change Parallelizer diamond logic, so canonical mint risk remains economically unbounded.",
+    "summary": "USDp is minted against collateral through the Parallelizer on Ethereum, Base, Avalanche and HyperEVM; on the other 19 reviewed deployments the documented source of supply is the LayerZero bridging module. The full history of mint permissions on Arbitrum, Scroll, Gnosis, Unichain, Plume, Katana, Fraxtal and Hemi confirms this: only the bridge and a flash-loan module, whose loans are repaid in the same transaction, ever held the mint role there. USDp there is a bridge copy and is reviewed under Bridge Risk. On Sonic its own Parallelizer and savings contract could mint until April 8, 2026. Each chain's ParallelAccessManager assigns mint(address,uint256) to role 110, held by the chain-local bridging and flash-loan modules and, on the four collateral chains, also by the Parallelizer and the sUSDp Savings module, which mints accrued yield at a rate capped by a limit the team Safe can change. Parallel team Safes hold the manager admin path without a configured delay: 4-of-6 on 21 deployments (the Ethereum Safe, shared Safe 0xc5201ffe on 18 chains, Polygon and Plume), and 5-of-8 with a signer set that includes four other signers on Fraxtal and Sei. These admins can re-authorize role 110, upgrade the token and, where present, change Parallelizer diamond logic, so canonical mint risk remains economically unbounded.",
     "upgradeability": {
       "model": "diamond",
       "deploymentRefs": [
         "ethereum:0x9b3a8f7cec208e247d97dee13313690977e24459",
         "base:0x76a9a0062ec6712b99b4f63bd2b4270185759dd5",
-        "arbitrum:0x76a9a0062ec6712b99b4f63bd2b4270185759dd5",
         "optimism:0x90337e484b1cb02132fc150d3afa262147348545",
         "avalanche:0x9ee1963f05553ef838604dd39403be21cef26aa4",
         "sonic:0x08417cdb7f52a5021bb4eb6e0deaf3f295c3f182",
         "sei:0x048c4e07d170eedee8772ca76aee1c4e2d133d5c",
-        "hyperliquid:0xbe65f0f410a72bec163dc65d46c83699e957d588",
-        "scroll:0x9ee1963f05553ef838604dd39403be21cef26aa4",
+        "hyperevm:0xbe65f0f410a72bec163dc65d46c83699e957d588",
         "ink:0x9ee1963f05553ef838604dd39403be21cef26aa4",
         "worldchain:0x8fcf9118fdd359f6277cdd143c2da206e64140f3",
         "bsc:0x048c4e07d170eedee8772ca76aee1c4e2d133d5c",
         "xlayer:0x8fcf9118fdd359f6277cdd143c2da206e64140f3",
         "polygon:0x1250304f66404cd153fa39388ddcdaec7e0f1707",
         "berachain:0x9ee1963f05553ef838604dd39403be21cef26aa4",
-        "gnosis:0x9ee1963f05553ef838604dd39403be21cef26aa4",
-        "unichain:0x9ee1963f05553ef838604dd39403be21cef26aa4",
         "linea:0x8fcf9118fdd359f6277cdd143c2da206e64140f3",
-        "plume:0x8fcf9118fdd359f6277cdd143c2da206e64140f3",
-        "plasma:0xc2f8b5d893217462ae9c9879c9285a5a3aabcb8f",
-        "katana:0x8fcf9118fdd359f6277cdd143c2da206e64140f3",
-        "fraxtal:0x8fcf9118fdd359f6277cdd143c2da206e64140f3",
-        "hemi:0x8fcf9118fdd359f6277cdd143c2da206e64140f3"
+        "plasma:0xc2f8b5d893217462ae9c9879c9285a5a3aabcb8f"
       ],
       "proxyAddresses": [
         "0x6efeddf9269c3683ba516cb0e2124fe335f262a2"
@@ -150,23 +142,17 @@
         "address": "0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95",
         "deploymentRefs": [
           "base:0x76a9a0062ec6712b99b4f63bd2b4270185759dd5",
-          "arbitrum:0x76a9a0062ec6712b99b4f63bd2b4270185759dd5",
           "optimism:0x90337e484b1cb02132fc150d3afa262147348545",
           "avalanche:0x9ee1963f05553ef838604dd39403be21cef26aa4",
           "sonic:0x08417cdb7f52a5021bb4eb6e0deaf3f295c3f182",
-          "hyperliquid:0xbe65f0f410a72bec163dc65d46c83699e957d588",
-          "scroll:0x9ee1963f05553ef838604dd39403be21cef26aa4",
+          "hyperevm:0xbe65f0f410a72bec163dc65d46c83699e957d588",
           "ink:0x9ee1963f05553ef838604dd39403be21cef26aa4",
           "worldchain:0x8fcf9118fdd359f6277cdd143c2da206e64140f3",
           "bsc:0x048c4e07d170eedee8772ca76aee1c4e2d133d5c",
           "xlayer:0x8fcf9118fdd359f6277cdd143c2da206e64140f3",
           "berachain:0x9ee1963f05553ef838604dd39403be21cef26aa4",
-          "gnosis:0x9ee1963f05553ef838604dd39403be21cef26aa4",
-          "unichain:0x9ee1963f05553ef838604dd39403be21cef26aa4",
           "linea:0x8fcf9118fdd359f6277cdd143c2da206e64140f3",
-          "plasma:0xc2f8b5d893217462ae9c9879c9285a5a3aabcb8f",
-          "katana:0x8fcf9118fdd359f6277cdd143c2da206e64140f3",
-          "hemi:0x8fcf9118fdd359f6277cdd143c2da206e64140f3"
+          "plasma:0xc2f8b5d893217462ae9c9879c9285a5a3aabcb8f"
         ],
         "label": "Parallel team Safe 4/6 (non-Ethereum ParallelAccessManager ADMIN_ROLE)",
         "role": "governor",
@@ -197,7 +183,7 @@
         },
         "observedAt": "2026-12-22",
         "observedBlock": 73911037,
-        "evidence": "Verified on-chain 2026-12-22. USDp.authority() resolves to four non-Ethereum ParallelAccessManagers: 0x0e4e7ca9d7b1e6293d0713efefb4bca010debf46 (Base, Arbitrum, OP Mainnet), 0xfd28f108e95f4d41daae9dbfff707d677985998e (17 chains), 0x8efb3ded78fbaef2a4efe01e01bbd911e4094b78 (Sonic) and 0x7df74bbb6f82ec1bcb1562a30ef5bf5c326e2811 (Polygon); each maps mint(address,uint256) to role 110. Safe 0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95 holds ADMIN_ROLE and role 10 with zero delay on the 18 referenced routes and is 4-of-6 (owners 0x244a875233a8898aa97753cd919857271079682c, 0x29b62c32f18a10b7caaf7935faa488c608b5affc, 0x79603115df2ba00659adc63192325cf104ca529c, 0x9061e7260b0b17d5cd9e236ceadf503f427f8aaf, 0xbabb038737a7ae0dca02075e79ed5b7704c29827, 0xd758e17c0d96a6c753995d86e891e07286858130; no modules, no guard, no timelock delay). Polygon Safe 0x2046c0416a558c40cb112e5ebb0ca764c3c5c32a and Plume Safe 0xd22b9e8ee5b6490c667d90c6819e53e9503ee139 carry the same six owners and threshold 4. The Fraxtal and Sei Safes still carry the previous eight signers with threshold 5.",
+        "evidence": "Verified on-chain 2026-12-22. USDp.authority() resolves to four non-Ethereum ParallelAccessManagers: 0x0e4e7ca9d7b1e6293d0713efefb4bca010debf46 (Base, Arbitrum, OP Mainnet), 0xfd28f108e95f4d41daae9dbfff707d677985998e (17 chains), 0x8efb3ded78fbaef2a4efe01e01bbd911e4094b78 (Sonic) and 0x7df74bbb6f82ec1bcb1562a30ef5bf5c326e2811 (Polygon); each maps mint(address,uint256) to role 110. Safe 0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95 holds ADMIN_ROLE and role 10 with zero delay on 18 deployments, the bridge copies on Arbitrum, Scroll, Gnosis, Unichain, Katana and Hemi included, and is 4-of-6 (owners 0x244a875233a8898aa97753cd919857271079682c, 0x29b62c32f18a10b7caaf7935faa488c608b5affc, 0x79603115df2ba00659adc63192325cf104ca529c, 0x9061e7260b0b17d5cd9e236ceadf503f427f8aaf, 0xbabb038737a7ae0dca02075e79ed5b7704c29827, 0xd758e17c0d96a6c753995d86e891e07286858130; no modules, no guard, no timelock delay). Polygon Safe 0x2046c0416a558c40cb112e5ebb0ca764c3c5c32a and Plume Safe 0xd22b9e8ee5b6490c667d90c6819e53e9503ee139 carry the same six owners and threshold 4. The Fraxtal and Sei Safes still carry the previous eight signers with threshold 5.",
         "sources": [
           {
             "label": "ParallelAccessManager (Base)",
@@ -247,10 +233,9 @@
         "address": "0x0e4e7ca9d7b1e6293d0713efefb4bca010debf46",
         "deploymentRefs": [
           "base:0x76a9a0062ec6712b99b4f63bd2b4270185759dd5",
-          "arbitrum:0x76a9a0062ec6712b99b4f63bd2b4270185759dd5",
           "optimism:0x90337e484b1cb02132fc150d3afa262147348545"
         ],
-        "label": "Base, Arbitrum, and Optimism ParallelAccessManager role-110 mint gate",
+        "label": "Base and Optimism ParallelAccessManager role-110 mint gate",
         "role": "minter-admin",
         "authorityType": "contract",
         "directMintAbility": "can-authorize",
@@ -258,7 +243,6 @@
         "capDescription": "Each referenced USDp mint selector is assigned to AccessManager role 110. The chain-local manager gates direct minters, while role 10 administration can reassign role 110 without a configured delay.",
         "failureDomainKeys": [
           "contract:base:0x0e4e7ca9d7b1e6293d0713efefb4bca010debf46",
-          "contract:arbitrum:0x0e4e7ca9d7b1e6293d0713efefb4bca010debf46",
           "contract:optimism:0x0e4e7ca9d7b1e6293d0713efefb4bca010debf46"
         ],
         "bypassSurfaces": [
@@ -277,7 +261,7 @@
             "url": "https://basescan.org/address/0x76a9a0062ec6712b99b4f63bd2b4270185759dd5"
           }
         ],
-        "evidence": "The reviewed deployment map returns this manager from authority() on Base, Arbitrum, and OP Mainnet. Current representative reads assign the USDp mint selector to role 110. Base block 0x2fbfd6a confirmed the manager/role path. Read on 2026-12-22, role 110 was held by these documented modules: base: parallelizer 0xc3bef21ea7deb5c34cf33e918c8e28972c8048ed, sUSDp 0x472ed57b376fe400259fb28e5c46eb53f0e3e7e7, bridge 0x4dde0e308cfb60515218c6ad2df1134fc48531fc, flash 0x08417cdb7f52a5021bb4eb6e0deaf3f295c3f182; arbitrum: bridge 0x4dde0e308cfb60515218c6ad2df1134fc48531fc, flash 0x08417cdb7f52a5021bb4eb6e0deaf3f295c3f182; optimism: bridge 0x76a9a0062ec6712b99b4f63bd2b4270185759dd5, flash 0x3ebe332d2aa8ccb5ddc051c9925d9a41708e54d9. Grant history was not enumerated on these three chains."
+        "evidence": "The reviewed deployment map returns this manager from authority() on Base, Arbitrum, and OP Mainnet. Current representative reads assign the USDp mint selector to role 110. Base block 0x2fbfd6a confirmed the manager/role path. Read on 2026-12-22, role 110 was held by these documented modules: base: parallelizer 0xc3bef21ea7deb5c34cf33e918c8e28972c8048ed, sUSDp 0x472ed57b376fe400259fb28e5c46eb53f0e3e7e7, bridge 0x4dde0e308cfb60515218c6ad2df1134fc48531fc, flash 0x08417cdb7f52a5021bb4eb6e0deaf3f295c3f182; arbitrum: bridge 0x4dde0e308cfb60515218c6ad2df1134fc48531fc, flash 0x08417cdb7f52a5021bb4eb6e0deaf3f295c3f182; optimism: bridge 0x76a9a0062ec6712b99b4f63bd2b4270185759dd5, flash 0x3ebe332d2aa8ccb5ddc051c9925d9a41708e54d9. Grant history was not enumerated on Base and OP Mainnet. On 2026-12-24 the full role-110 grant history on Arbitrum was read (manager events to block 536259896): only the bridge 0x4dde0e308cfb60515218c6ad2df1134fc48531fc and the flash-loan module 0x08417cdb7f52a5021bb4eb6e0deaf3f295c3f182 were ever granted the role. Both still held it at block 536265555."
       },
       {
         "chain": "sonic",
@@ -310,7 +294,7 @@
             "url": "https://docs.parallel.best/products/parallel-v3/how-it-works/parallelizer-module"
           }
         ],
-        "evidence": "The current Sonic USDp authority() read returned this ParallelAccessManager and the token-side mint selector mapped to role 110. An older documented role-110 holder failed the current hasRole check at Sonic block 0x4a0a117. Read on 2026-12-22, role 110 was held by these documented modules: sonic: bridge 0xda818995ddeee3ac36bf492133e1feae1fa377e6, flash 0x2cb56df31b909854b01d4b1ead5676cf90e885e7. Grant history was not enumerated on Sonic."
+        "evidence": "The current Sonic USDp authority() read returned this ParallelAccessManager and the token-side mint selector mapped to role 110. An older documented role-110 holder failed the current hasRole check at Sonic block 0x4a0a117. Read on 2026-12-22, role 110 was held by these documented modules: sonic: bridge 0xda818995ddeee3ac36bf492133e1feae1fa377e6, flash 0x2cb56df31b909854b01d4b1ead5676cf90e885e7. On 2026-12-24 the full role-110 grant history on Sonic was read. Four contracts were granted the role: the bridge, the flash-loan module, 0xbefbae2330186f031b469e26283acc66bb5f8826 and 0xe8a3da6f5ed1cf04c58ac7f6a7383641e877517b. The last two lost it at block 66853414, and at block 84554859 only the bridge and the flash-loan module held it."
       },
       {
         "chain": "avalanche",
@@ -318,21 +302,14 @@
         "deploymentRefs": [
           "avalanche:0x9ee1963f05553ef838604dd39403be21cef26aa4",
           "sei:0x048c4e07d170eedee8772ca76aee1c4e2d133d5c",
-          "hyperliquid:0xbe65f0f410a72bec163dc65d46c83699e957d588",
-          "scroll:0x9ee1963f05553ef838604dd39403be21cef26aa4",
+          "hyperevm:0xbe65f0f410a72bec163dc65d46c83699e957d588",
           "ink:0x9ee1963f05553ef838604dd39403be21cef26aa4",
           "worldchain:0x8fcf9118fdd359f6277cdd143c2da206e64140f3",
           "bsc:0x048c4e07d170eedee8772ca76aee1c4e2d133d5c",
           "xlayer:0x8fcf9118fdd359f6277cdd143c2da206e64140f3",
           "berachain:0x9ee1963f05553ef838604dd39403be21cef26aa4",
-          "gnosis:0x9ee1963f05553ef838604dd39403be21cef26aa4",
-          "unichain:0x9ee1963f05553ef838604dd39403be21cef26aa4",
           "linea:0x8fcf9118fdd359f6277cdd143c2da206e64140f3",
-          "plume:0x8fcf9118fdd359f6277cdd143c2da206e64140f3",
-          "plasma:0xc2f8b5d893217462ae9c9879c9285a5a3aabcb8f",
-          "katana:0x8fcf9118fdd359f6277cdd143c2da206e64140f3",
-          "fraxtal:0x8fcf9118fdd359f6277cdd143c2da206e64140f3",
-          "hemi:0x8fcf9118fdd359f6277cdd143c2da206e64140f3"
+          "plasma:0xc2f8b5d893217462ae9c9879c9285a5a3aabcb8f"
         ],
         "label": "Avalanche and shared non-Ethereum ParallelAccessManager role-110 mint gate",
         "role": "minter-admin",
@@ -359,7 +336,7 @@
             "url": "https://docs.parallel.best/products/parallel-v3/how-it-works/parallelizer-module"
           }
         ],
-        "evidence": "Current authority() reads return this manager for Avalanche, Sei, HyperEVM, Scroll, Ink, Worldchain, BNB Chain, X Layer, Berachain, Gnosis, Unichain, Linea, Plume, Plasma, Katana, Fraxtal, and Hemi. Representative current token reads assign mint(address,uint256) to role 110. Read on 2026-12-22, role 110 was held by these documented modules: avalanche: parallelizer 0x41d58951cbd12d4ef49b0437897677bbf5547c80, sUSDp 0x9d92c21205383651610f90722131655a5b8ed3e0, bridge 0x9ffacb3db5cb74bdd4c68af3b7cf203130c699ec, flash 0x9e0dcf7a33bbde6689560c5c807dd2a3df991277; sei: bridge 0x7b54f3d993d3bca077946034ea710f9c07420c72, flash 0xc0e62f863bbd9dab9d2f79e4ecc248e60c4fe3fa; hyperevm: parallelizer 0x1250304f66404cd153fa39388ddcdaec7e0f1707, sUSDp 0x9b3a8f7cec208e247d97dee13313690977e24459, bridge 0xc3bef21ea7deb5c34cf33e918c8e28972c8048ed, flash 0x15452454a9735d68df430879b2941316a09295b1; scroll: bridge 0x9ffacb3db5cb74bdd4c68af3b7cf203130c699ec, flash 0x9e0dcf7a33bbde6689560c5c807dd2a3df991277; ink: bridge 0x9ffacb3db5cb74bdd4c68af3b7cf203130c699ec, flash 0x9e0dcf7a33bbde6689560c5c807dd2a3df991277; worldchain: bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7, flash 0x46b053ce47f16390574bb8f54caccd04c1e3faf2; bsc: bridge 0x7b54f3d993d3bca077946034ea710f9c07420c72, flash 0xc0e62f863bbd9dab9d2f79e4ecc248e60c4fe3fa; xlayer: bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7, flash 0x46b053ce47f16390574bb8f54caccd04c1e3faf2; berachain: bridge 0x9ffacb3db5cb74bdd4c68af3b7cf203130c699ec, flash 0x9e0dcf7a33bbde6689560c5c807dd2a3df991277; gnosis: bridge 0x9ffacb3db5cb74bdd4c68af3b7cf203130c699ec, flash 0x9e0dcf7a33bbde6689560c5c807dd2a3df991277; unichain: bridge 0x9ffacb3db5cb74bdd4c68af3b7cf203130c699ec, flash 0x9e0dcf7a33bbde6689560c5c807dd2a3df991277; linea: bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7, flash 0x46b053ce47f16390574bb8f54caccd04c1e3faf2; plume: bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7, flash 0x46b053ce47f16390574bb8f54caccd04c1e3faf2; plasma: bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7, flash 0x46b053ce47f16390574bb8f54caccd04c1e3faf2; katana: bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7, flash 0x46b053ce47f16390574bb8f54caccd04c1e3faf2; fraxtal: bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7, flash 0x46b053ce47f16390574bb8f54caccd04c1e3faf2; hemi: bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7, flash 0x46b053ce47f16390574bb8f54caccd04c1e3faf2. The list matches the full grant history on Avalanche, Unichain, Plume and Hemi; history was not enumerated on the other chains."
+        "evidence": "Current authority() reads return this manager for Avalanche, Sei, HyperEVM, Scroll, Ink, Worldchain, BNB Chain, X Layer, Berachain, Gnosis, Unichain, Linea, Plume, Plasma, Katana, Fraxtal, and Hemi. Representative current token reads assign mint(address,uint256) to role 110. Read on 2026-12-22, role 110 was held by these documented modules: avalanche: parallelizer 0x41d58951cbd12d4ef49b0437897677bbf5547c80, sUSDp 0x9d92c21205383651610f90722131655a5b8ed3e0, bridge 0x9ffacb3db5cb74bdd4c68af3b7cf203130c699ec, flash 0x9e0dcf7a33bbde6689560c5c807dd2a3df991277; sei: bridge 0x7b54f3d993d3bca077946034ea710f9c07420c72, flash 0xc0e62f863bbd9dab9d2f79e4ecc248e60c4fe3fa; hyperevm: parallelizer 0x1250304f66404cd153fa39388ddcdaec7e0f1707, sUSDp 0x9b3a8f7cec208e247d97dee13313690977e24459, bridge 0xc3bef21ea7deb5c34cf33e918c8e28972c8048ed, flash 0x15452454a9735d68df430879b2941316a09295b1; scroll: bridge 0x9ffacb3db5cb74bdd4c68af3b7cf203130c699ec, flash 0x9e0dcf7a33bbde6689560c5c807dd2a3df991277; ink: bridge 0x9ffacb3db5cb74bdd4c68af3b7cf203130c699ec, flash 0x9e0dcf7a33bbde6689560c5c807dd2a3df991277; worldchain: bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7, flash 0x46b053ce47f16390574bb8f54caccd04c1e3faf2; bsc: bridge 0x7b54f3d993d3bca077946034ea710f9c07420c72, flash 0xc0e62f863bbd9dab9d2f79e4ecc248e60c4fe3fa; xlayer: bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7, flash 0x46b053ce47f16390574bb8f54caccd04c1e3faf2; berachain: bridge 0x9ffacb3db5cb74bdd4c68af3b7cf203130c699ec, flash 0x9e0dcf7a33bbde6689560c5c807dd2a3df991277; gnosis: bridge 0x9ffacb3db5cb74bdd4c68af3b7cf203130c699ec, flash 0x9e0dcf7a33bbde6689560c5c807dd2a3df991277; unichain: bridge 0x9ffacb3db5cb74bdd4c68af3b7cf203130c699ec, flash 0x9e0dcf7a33bbde6689560c5c807dd2a3df991277; linea: bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7, flash 0x46b053ce47f16390574bb8f54caccd04c1e3faf2; plume: bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7, flash 0x46b053ce47f16390574bb8f54caccd04c1e3faf2; plasma: bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7, flash 0x46b053ce47f16390574bb8f54caccd04c1e3faf2; katana: bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7, flash 0x46b053ce47f16390574bb8f54caccd04c1e3faf2; fraxtal: bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7, flash 0x46b053ce47f16390574bb8f54caccd04c1e3faf2; hemi: bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7, flash 0x46b053ce47f16390574bb8f54caccd04c1e3faf2. The list matches the full grant history on Avalanche, Unichain, Plume and Hemi. On 2026-12-24 the full role-110 grant history was read on Scroll, Gnosis, Plume, Katana, Fraxtal and Hemi: on each chain only the bridge and the flash-loan module were ever granted the role, and both still held it. The history was not enumerated on Sei, HyperEVM, Ink, World Chain, BNB Chain, X Layer, Berachain, Linea and Plasma."
       },
       {
         "chain": "polygon",
@@ -440,101 +417,6 @@
           }
         ],
         "evidence": "At Polygon block 99511375, Safe 0x2046c0416a558c40cb112e5ebb0ca764c3c5c32a held ADMIN_ROLE and role 10 on ParallelAccessManager 0x7df74bbb6f82ec1bcb1562a30ef5bf5c326e2811 with zero execution delay. The Safe returned threshold 4 with six owners, no enabled modules and no guard. Role 110 is held by the chain's BridgeableTokenP 0x9afdb5a5ec2bbdddaa4573baa25caa4e4e4a2ca9 and FlashParallel module 0xc15fd01a21e8f6625f709b16f6b3562d2848da5f."
-      },
-      {
-        "chain": "plume",
-        "address": "0xd22b9e8ee5b6490c667d90c6819e53e9503ee139",
-        "deploymentRefs": [
-          "plume:0x8fcf9118fdd359f6277cdd143c2da206e64140f3"
-        ],
-        "label": "Plume Parallel team Safe 4/6 (ParallelAccessManager ADMIN_ROLE)",
-        "role": "governor",
-        "authorityType": "safe",
-        "directMintAbility": "can-authorize",
-        "threshold": 4,
-        "signerCount": 6,
-        "canRaiseCap": true,
-        "modulesOrGuardsStatus": "none-detected",
-        "safe": {
-          "owners": [
-            "0x244a875233a8898aa97753cd919857271079682c",
-            "0x29b62c32f18a10b7caaf7935faa488c608b5affc",
-            "0x79603115df2ba00659adc63192325cf104ca529c",
-            "0x9061e7260b0b17d5cd9e236ceadf503f427f8aaf",
-            "0xbabb038737a7ae0dca02075e79ed5b7704c29827",
-            "0xd758e17c0d96a6c753995d86e891e07286858130"
-          ],
-          "threshold": 4,
-          "enabledModules": [],
-          "guard": "0x0000000000000000000000000000000000000000",
-          "observedAt": "2026-12-22",
-          "observedBlock": 114076121,
-          "source": "onchain"
-        },
-        "failureDomainKeys": [
-          "safe:plume:0xd22b9e8ee5b6490c667d90c6819e53e9503ee139"
-        ],
-        "observedAt": "2026-12-22",
-        "observedBlock": 114076121,
-        "sources": [
-          {
-            "label": "Parallel governance Safe inventory",
-            "url": "https://docs.parallel.best/governance/dao-multisigs"
-          },
-          {
-            "label": "Plume USDp route",
-            "url": "https://explorer.plume.org/address/0x8fcf9118fdd359f6277cdd143c2da206e64140f3"
-          }
-        ],
-        "evidence": "At Plume block 114076121, Safe 0xd22b9e8ee5b6490c667d90c6819e53e9503ee139 held ADMIN_ROLE and role 10 on ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e with zero execution delay. The Safe returned threshold 4 with six owners, no enabled modules and no guard. Role 110 is held by the chain's BridgeableTokenP 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7 and FlashParallel module 0x46b053ce47f16390574bb8f54caccd04c1e3faf2."
-      },
-      {
-        "chain": "fraxtal",
-        "address": "0xf6cd93af204947c9aaf55b15d907f8f4d08b91a3",
-        "deploymentRefs": [
-          "fraxtal:0x8fcf9118fdd359f6277cdd143c2da206e64140f3"
-        ],
-        "label": "Fraxtal Parallel team Safe 5/8 (ParallelAccessManager ADMIN_ROLE)",
-        "role": "governor",
-        "authorityType": "safe",
-        "directMintAbility": "can-authorize",
-        "threshold": 5,
-        "signerCount": 8,
-        "canRaiseCap": true,
-        "modulesOrGuardsStatus": "none-detected",
-        "safe": {
-          "owners": [
-            "0x35b3e718aafd5f932450eeb8690d022a96aad78a",
-            "0x8222624ae36fa6d21e32801cca2b5af54669e290",
-            "0xd758e17c0d96a6c753995d86e891e07286858130",
-            "0x79603115df2ba00659adc63192325cf104ca529c",
-            "0xbabb038737a7ae0dca02075e79ed5b7704c29827",
-            "0x244a875233a8898aa97753cd919857271079682c",
-            "0x06c24d990eaac2659565827788bddb8c8fe31142",
-            "0x4c5d1029c2c64fc6477529d5a391ca667a514b4c"
-          ],
-          "threshold": 5,
-          "enabledModules": [],
-          "guard": "0x0000000000000000000000000000000000000000",
-          "observedAt": "2026-08-16",
-          "source": "onchain"
-        },
-        "failureDomainKeys": [
-          "safe:fraxtal:0xf6cd93af204947c9aaf55b15d907f8f4d08b91a3"
-        ],
-        "observedAt": "2026-10-01",
-        "observedBlock": 42014292,
-        "sources": [
-          {
-            "label": "Parallel governance Safe inventory",
-            "url": "https://docs.parallel.best/governance/dao-multisigs"
-          },
-          {
-            "label": "Fraxtal Parallel team Safe",
-            "url": "https://fraxscan.com/address/0xF6Cd93af204947c9aAF55B15d907f8F4D08b91A3#code"
-          }
-        ],
-        "evidence": "At the reviewed Fraxtal head state, Safe 0xf6cd93af204947c9aaf55b15d907f8f4d08b91a3 held ADMIN_ROLE and role 10 on ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e. The Safe returned threshold 5, eight Parallel signers, including four that the team Safes on the other deployments do not carry, no enabled modules, and no guard; role 110 remains the USDp mint selector assignment."
       },
       {
         "chain": "sei",

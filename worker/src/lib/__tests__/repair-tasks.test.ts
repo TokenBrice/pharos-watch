@@ -126,6 +126,14 @@ function expectSingleRepair(result: { metadata?: string }, outcome: {
   expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({ claimed: 1, ...outcome });
 }
 
+function expectRepairPending(db: SqliteD1, table: string, state: string) {
+  expect(countOf(db, table)).toEqual({ count: 0 });
+  expect(db.sqlite.prepare("SELECT current_event_id FROM depeg_resolver_incidents WHERE incident_key = ?").get(INCIDENT_KEY))
+    .toEqual({ current_event_id: 41 });
+  expect(db.sqlite.prepare("SELECT state, next_attempt_at FROM worker_repair_tasks WHERE task_id = ?").get(TASK_42))
+    .toEqual({ state, next_attempt_at: NOW + DDR_REPAIR_RUNNER_BACKOFF_SEC_V1 });
+}
+
 describe("repair tasks", () => {
   const openDbs: SqliteD1[] = [];
   const openDb = () => {
@@ -500,11 +508,7 @@ describe("repair tasks", () => {
     expect(countOf(db, "depeg_resolver_event_repair_authorizations WHERE event_id = 42")).toEqual({ count: 0 });
     expect(countOf(db, "depeg_resolver_event_repair_authorization_consumptions WHERE event_id = 42")).toEqual({ count: 0 });
     expect(countOf(db, "depeg_resolver_incident_event_links WHERE event_id = 42")).toEqual({ count: 0 });
-    expect(countOf(db, "depeg_resolver_incident_revisions WHERE current_event_id = 42")).toEqual({ count: 0 });
-    expect(db.sqlite.prepare("SELECT current_event_id FROM depeg_resolver_incidents WHERE incident_key = ?").get(INCIDENT_KEY))
-      .toEqual({ current_event_id: 41 });
-    expect(db.sqlite.prepare("SELECT state, next_attempt_at FROM worker_repair_tasks WHERE task_id = ?").get(TASK_42))
-      .toEqual({ state: "failed", next_attempt_at: NOW + DDR_REPAIR_RUNNER_BACKOFF_SEC_V1 });
+    expectRepairPending(db, "depeg_resolver_incident_revisions WHERE current_event_id = 42", "failed");
   });
 
   it("defers a natural predecessor with ambiguous revision lineage", async () => {
@@ -512,11 +516,7 @@ describe("repair tasks", () => {
     seedNaturalPredecessorFixture(db, { includeRevision: false });
 
     expectSingleRepair(await runRepairs(db), { autoRepairCount: 0, closed: 0, deferred: 1, failed: 0 });
-    expect(countOf(db, "depeg_resolver_event_repair_authorizations WHERE event_id = 42")).toEqual({ count: 0 });
-    expect(db.sqlite.prepare("SELECT current_event_id FROM depeg_resolver_incidents WHERE incident_key = ?").get(INCIDENT_KEY))
-      .toEqual({ current_event_id: 41 });
-    expect(db.sqlite.prepare("SELECT state, next_attempt_at FROM worker_repair_tasks WHERE task_id = ?").get(TASK_42))
-      .toEqual({ state: "deferred", next_attempt_at: NOW + DDR_REPAIR_RUNNER_BACKOFF_SEC_V1 });
+    expectRepairPending(db, "depeg_resolver_event_repair_authorizations WHERE event_id = 42", "deferred");
   });
 
   function readFlapCapState(db: SqliteD1) {

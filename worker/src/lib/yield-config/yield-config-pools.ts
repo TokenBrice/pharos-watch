@@ -126,6 +126,8 @@ export const YIELD_POOL_MAP: Record<string, string> = {
   "fliteusd-fluid": "488f06db-5a36-450e-9ba9-b4321be39c7c",
   // StableEarn Prime PYUSD (gPYUSDse) - morpho-blue on Stable, $77.5M TVL
   "gpyusdse-galaxy": "7fd83ff8-a794-53fc-8652-7453a856c2b9",
+  // RockawayX USDC Yield (roxUSDCy) - morpho-blue on Ethereum, $27.5M TVL
+  "roxusdcy-rockawayx": "caa9ffc0-2983-4c18-9556-4e3ad4dfe6ac",
   // ── Wave 3B Y2/Y3/Y4: verified 2026-12-07 against yields.llama.fi/pools ──
   // earnUSD - Lido Earn USD Mellow vault, Ethereum, $55.4M TVL (poolMeta "Lido
   //           earnUSD"; the on-chain token is symbol earnUSD / name "Lido Earn

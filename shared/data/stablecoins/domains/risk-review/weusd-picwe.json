@@ -4,20 +4,20 @@
     "reviewedStatus": "possible",
     "sources": [
       {
-        "label": "PicWe official WEUSD contract inventory",
-        "url": "https://docs.picwe.org/developers/contracts"
+        "label": "PicWe official WEUSD contract inventory (archived 2026-07-21)",
+        "url": "https://web.archive.org/web/20260721101734/https://docs.picwe.org/developers/contracts"
       },
       {
-        "label": "PicWe WEUSD product documentation",
-        "url": "https://docs.picwe.org/what-is-weusd"
+        "label": "PicWe WEUSD product documentation (archived 2026-07-21)",
+        "url": "https://web.archive.org/web/20260721102945/https://docs.picwe.org/what-is-weusd"
       },
       {
-        "label": "PicWe FAQ (critical contracts can be paused)",
-        "url": "https://docs.picwe.org/faq"
+        "label": "PicWe FAQ (critical contracts can be paused) (archived 2026-07-21)",
+        "url": "https://web.archive.org/web/20260721104326/https://docs.picwe.org/faq"
       },
       {
-        "label": "PicWe security (pause mechanisms marketing)",
-        "url": "https://docs.picwe.org/developers/security"
+        "label": "PicWe security (pause mechanisms marketing) (archived 2026-08-09)",
+        "url": "https://web.archive.org/web/20260809034417/https://docs.picwe.org/developers/security"
       },
       {
         "label": "Sourcify verified BSC PicWe_USD ABI (chain 56)",
@@ -102,7 +102,7 @@
       {
         "source": "docs",
         "name": "PicWe proprietary cross-chain bridge (burn/mint + Keeper Network)",
-        "url": "https://docs.picwe.org/cross-chain-transfer",
+        "url": "https://web.archive.org/web/20260721101758/https://docs.picwe.org/cross-chain-transfer",
         "bridgeTypes": [
           "issuer-native-burn-mint"
         ],
@@ -120,12 +120,12 @@
     ],
     "sources": [
       {
-        "label": "PicWe cross-chain transfer docs (burn/mint, self-built bridge, signed messages, no LayerZero/Wormhole)",
-        "url": "https://docs.picwe.org/cross-chain-transfer"
+        "label": "PicWe cross-chain transfer docs (burn/mint, self-built bridge, signed messages, no LayerZero/Wormhole) (archived 2026-07-21)",
+        "url": "https://web.archive.org/web/20260721101758/https://docs.picwe.org/cross-chain-transfer"
       },
       {
-        "label": "PicWe What is WEUSD docs (omni-chain native, no bridges)",
-        "url": "https://docs.picwe.org/what-is-weusd"
+        "label": "PicWe What is WEUSD docs (omni-chain native, no bridges) (archived 2026-07-21)",
+        "url": "https://web.archive.org/web/20260721102945/https://docs.picwe.org/what-is-weusd"
       },
       {
         "label": "Movement Aptos REST: WEUSD weusd_cross_chain_gas / mint resources",
@@ -191,8 +191,8 @@
         "observedBlock": 116362149,
         "sources": [
           {
-            "label": "PicWe cross-chain transfer docs",
-            "url": "https://docs.picwe.org/cross-chain-transfer"
+            "label": "PicWe cross-chain transfer docs (archived 2026-07-21)",
+            "url": "https://web.archive.org/web/20260721101758/https://docs.picwe.org/cross-chain-transfer"
           },
           {
             "label": "WEUSD on BSC fixed-block role/code observation 2026-08-16",
@@ -218,8 +218,8 @@
         "observedBlock": 50067179,
         "sources": [
           {
-            "label": "PicWe cross-chain transfer docs",
-            "url": "https://docs.picwe.org/cross-chain-transfer"
+            "label": "PicWe cross-chain transfer docs (archived 2026-07-21)",
+            "url": "https://web.archive.org/web/20260721101758/https://docs.picwe.org/cross-chain-transfer"
           },
           {
             "label": "WEUSD on Base fixed-block role/code observation 2026-08-16",
@@ -245,8 +245,8 @@
         "observedBlock": 495300024,
         "sources": [
           {
-            "label": "PicWe cross-chain transfer docs",
-            "url": "https://docs.picwe.org/cross-chain-transfer"
+            "label": "PicWe cross-chain transfer docs (archived 2026-07-21)",
+            "url": "https://web.archive.org/web/20260721101758/https://docs.picwe.org/cross-chain-transfer"
           },
           {
             "label": "WEUSD on Arbitrum fixed-block role/code observation 2026-08-16",
@@ -272,8 +272,8 @@
         "observedBlock": 87694882,
         "sources": [
           {
-            "label": "PicWe cross-chain transfer docs",
-            "url": "https://docs.picwe.org/cross-chain-transfer"
+            "label": "PicWe cross-chain transfer docs (archived 2026-07-21)",
+            "url": "https://web.archive.org/web/20260721101758/https://docs.picwe.org/cross-chain-transfer"
           },
           {
             "label": "WEUSD on Plume fixed-block role/code observation 2026-08-16",
@@ -299,12 +299,43 @@
         "observedBlock": 85281248,
         "sources": [
           {
-            "label": "PicWe cross-chain transfer docs",
-            "url": "https://docs.picwe.org/cross-chain-transfer"
+            "label": "PicWe cross-chain transfer docs (archived 2026-07-21)",
+            "url": "https://web.archive.org/web/20260721101758/https://docs.picwe.org/cross-chain-transfer"
           },
           {
             "label": "Movement WEUSD fixed-ledger package/resource observation 2026-08-16",
             "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6/resources"
+          }
+        ]
+      },
+      {
+        "id": "movement:0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0",
+        "destinationChain": "movement",
+        "canonicalChain": "movement",
+        "contractAddress": "0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0",
+        "protocol": "PicWe legacy Movement mint and redeem",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Legacy WEUSD token of the older PicWe package 0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d. It is minted and redeemed on Movement and its package has no cross-chain module, so no bridge control applies. At Movement ledger version 246146507 (block 110113458, 2026-12-24T12:08:53Z) it had 465,086.702603 WEUSD outstanding, against 841.516499 for the token of the newer package 0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6. DefiLlama's Movement figure reads only this legacy token.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 110113458,
+        "sources": [
+          {
+            "label": "Movement legacy WEUSD supply at ledger version 246146507 (official node)",
+            "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0/resource/0x1::fungible_asset::ConcurrentSupply?ledger_version=246146507"
+          },
+          {
+            "label": "Same read on a second operator (Sentio)",
+            "url": "https://rpc.sentio.xyz/movement/v1/accounts/0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0/resource/0x1::fungible_asset::ConcurrentSupply?ledger_version=246146507"
+          },
+          {
+            "label": "Movement legacy PicWe package registry at ledger version 246146507",
+            "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d/resource/0x1::code::PackageRegistry?ledger_version=246146507"
           }
         ]
       }
@@ -338,8 +369,8 @@
             "url": "https://bsc-rpc.publicnode.com"
           },
           {
-            "label": "PicWe cross-chain transfer documentation",
-            "url": "https://docs.picwe.org/cross-chain-transfer"
+            "label": "PicWe cross-chain transfer documentation (archived 2026-07-21)",
+            "url": "https://web.archive.org/web/20260721101758/https://docs.picwe.org/cross-chain-transfer"
           }
         ],
         "evidence": "At BSC block 116362149, Cross-Chain contract 0x4b3495391ebb170af31185aed7bb4dfa903ed1fd had live bytecode, paused() returned false, and the contract held MINTER_ROLE on the local WEUSD deployment. The contract is not an EIP-1967 proxy. PicWe's official route is source-burn/target-mint with keeper-signed messages; public explorer source did not establish the exact keeper quorum, replay protection, or internal rate-limit implementation."
@@ -440,8 +471,8 @@
             "url": "https://rpc.plume.org"
           },
           {
-            "label": "PicWe cross-chain transfer documentation",
-            "url": "https://docs.picwe.org/cross-chain-transfer"
+            "label": "PicWe cross-chain transfer documentation (archived 2026-07-21)",
+            "url": "https://web.archive.org/web/20260721101758/https://docs.picwe.org/cross-chain-transfer"
           }
         ],
         "evidence": "At Plume block 87694882, Cross-Chain contract 0x4b3495391ebb170af31185aed7bb4dfa903ed1fd had live bytecode, paused() returned false, and the contract held MINTER_ROLE on the local WEUSD deployment. The contract is not an EIP-1967 proxy. Public source did not establish the exact keeper quorum, replay protection, or internal rate-limit implementation for this issuer-native route."

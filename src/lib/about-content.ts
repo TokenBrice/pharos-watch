@@ -67,19 +67,19 @@ export const DATA_SOURCE_GROUPS = [
     label: "Reserve transparency",
     summary: "Issuer and protocol reserve APIs, third-party attestations, proof-of-reserve feeds, and direct on-chain vault reads.",
     sources:
-      "Issuer and protocol reserve APIs, dashboards, proof-of-reserve feeds, independent accounting examinations, and direct on-chain vault reads including Circle, Tether, Paxos/KPMG, Ripple/Deloitte, First Digital Labs, SG-FORGE, Sky/MakerDAO, Ethena, Frax, Aave GHO, OpenEden, Origin, Reserve Protocol, Chainlink PoR/NAV oracles, Chronicle Proof of Asset, Morpho vaults, Saturn sUSDat vault accounting, Spark, Curve, Pendle, Accountable, Axis, MegaUSD, Coinbase ONED, Wyoming FRNT, SEC EDGAR Form N-MFP3 filings, and direct bridge/custodian balance reads.",
+      "Issuer and protocol reserve APIs, dashboards, proof-of-reserve feeds, independent accounting examinations, and direct on-chain vault reads including Circle, Tether, Paxos/KPMG, Ripple/Deloitte, First Digital Labs, SG-FORGE, Sky/MakerDAO, Ethena, Frax, Aave GHO, OpenEden, Origin, Reserve Protocol, Chainlink PoR/NAV oracles, Chronicle Proof of Asset, Morpho vaults, Maple syrupUSDC pool strategies and wallets, Saturn sUSDat vault accounting, Spark, Curve, Pendle, Accountable, Axis, MegaUSD, Coinbase ONED, Wyoming FRNT, SEC EDGAR Form N-MFP3 filings, and direct bridge/custodian balance reads.",
   },
   {
     label: "On-chain reads & events",
     summary: "Block explorers, multi-chain RPC providers, and pinned contract reads for supply, freezes, and mint/burn flows.",
     sources:
-      "Dwellir, Alchemy, dRPC, PublicNode, Etherscan v2, TronGrid, selected public EVM and non-EVM RPC/indexer endpoints (Solana, Starknet, Sui, Aptos, Stellar Horizon/Soroban, Noble LCD, XRPL, Initia, ICP, Hydration Substrate), pinned vault and redemption-queue contract reads, and reconciled freeze-ledger bootstrap records from kyc.rip / stables.rip. Bridge research also checks Frax balance sheets, Ethena deployments, TON Center, Tether Gold and Tenet. These research checks do not change published supply.",
+      "Dwellir, Alchemy, dRPC, PublicNode, Etherscan v2, TronGrid, selected public EVM and non-EVM RPC/indexer endpoints (Solana, Stacks, Starknet, Sui, Aptos, Stellar Horizon/Soroban, Noble LCD, XRPL, XPR Network, Cardano through Koios, Initia, ICP, Hydration Substrate), pinned vault and redemption-queue contract reads, and reconciled freeze-ledger bootstrap records from kyc.rip / stables.rip. Bridge research also checks Frax balance sheets, Ethena deployments, TON Center, Tether Gold and Tenet. These research checks do not change published supply.",
   },
   {
     label: "Reference data",
     summary: "Chain-risk snapshots, central-bank FX feeds, commodity marks, and currency benchmark rates.",
     sources:
-      "eurostablecoins.xyz, L2BEAT chain-risk and Interop snapshots, Chainlink Data Feeds, ECB (Frankfurter and ECB Data API), Open Exchange Rates, fawazahmed0/currency-api, ExchangeRate-API, gold-api.com, FRED, New York Fed EFFR, Treasury.gov, SIX SARON, Bank of England SONIA, Bank of Japan, Banxico CETES, BCB SELIC, Reserve Bank of Australia, Bank of Canada CORRA, Central Bank of Russia, and CBRT TLREF.",
+      "eurostablecoins.xyz, L2BEAT chain-risk and Interop snapshots, Chainlink Data Feeds, ECB (Frankfurter and ECB Data API), Open Exchange Rates, fawazahmed0/currency-api, ExchangeRate-API, gold-api.com, FRED, New York Fed EFFR, Treasury.gov, SIX SARON, Bank of England SONIA, Bank of Japan, Banxico CETES, BCB SELIC, Reserve Bank of Australia, Bank of Canada Bank Rate, Central Bank of Russia, and CBRT TLREF.",
   },
   {
     label: "Regulatory registers",

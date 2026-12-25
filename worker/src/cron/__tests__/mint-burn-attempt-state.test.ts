@@ -48,6 +48,20 @@ function persistedState(db: MockD1Database, cacheKey: string): string {
   return write!.binds[1] as string;
 }
 
+const attemptStateJson = (lastDisposition: string) => JSON.stringify({
+  version: 1,
+  updatedAt: 1_000,
+  cycle: { startedAt: 1_000, lastCompletedAt: null, lastDurationSec: null },
+  entries: {
+    "config-0": {
+      firstObservedAt: 1_000,
+      lastAttemptedAt: null,
+      lastDisposition,
+      providerDeferredUntil: null,
+    },
+  },
+});
+
 describe("mint/burn per-config attempt state", () => {
   it("covers a 129-config roster 40 per run without ever stalling", async () => {
     const roster = Array.from({ length: 129 }, (_, index) => `config-${index}`);
@@ -111,19 +125,7 @@ describe("mint/burn per-config attempt state", () => {
   });
 
   it("keeps a config past the old 75-minute clock inside the pass window non-stalled", async () => {
-    const cached = JSON.stringify({
-      version: 1,
-      updatedAt: 1_000,
-      cycle: { startedAt: 1_000, lastCompletedAt: null, lastDurationSec: null },
-      entries: {
-        "config-0": {
-          firstObservedAt: 1_000,
-          lastAttemptedAt: null,
-          lastDisposition: "extended-deferred-under-pressure",
-          providerDeferredUntil: null,
-        },
-      },
-    });
+    const cached = attemptStateJson("extended-deferred-under-pressure");
     const nowSec = 1_000 + 76 * 60;
     const db = mockD1([cachedRow("mint-burn:attempt-state:job", cached, 1_000)]);
 
@@ -163,19 +165,7 @@ describe("mint/burn per-config attempt state", () => {
   });
 
   it("requires an actual attempt even while a provider deferral is active", async () => {
-    const cached = JSON.stringify({
-      version: 1,
-      updatedAt: 1_000,
-      cycle: { startedAt: 1_000, lastCompletedAt: null, lastDurationSec: null },
-      entries: {
-        "config-0": {
-          firstObservedAt: 1_000,
-          lastAttemptedAt: null,
-          lastDisposition: "runtime-budget-exhausted",
-          providerDeferredUntil: null,
-        },
-      },
-    });
+    const cached = attemptStateJson("runtime-budget-exhausted");
     const deferred = await updateAttempt({ db: mockD1([cachedRow("mint-burn:attempt-state:job", cached, 1_000)]), jobName: "job", enabledConfigKeys: ["config-0"], configBreakdown: [{ key: "config-0", attempted: false, skippedReason: "deferred" }], activeProviderDeferrals: new Map([["config-0", 7_000]]), nowSec: 6_000 });
 
     expect(deferred.summary.providerDeferredThisRun).toBe(1);

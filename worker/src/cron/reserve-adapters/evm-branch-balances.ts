@@ -8,7 +8,7 @@ import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
-import { DECIMALS_SELECTOR, encodeAddressCallData, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
+import { DECIMALS_SELECTOR, encodeAddressCallData, PAUSED_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 import type { AdapterFn } from "./types";
 import {
   buildCoverageShortfallWarnings,
@@ -25,7 +25,7 @@ import {
   fetchBranchPriceMap,
   readBranchBalanceParams,
 } from "./branch-balances";
-import { decodeUint256Word } from "../../lib/evm-abi-codec";
+import { decodeNonZeroAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { addressFromWord, decodeWords, decodeUintArray } from "./evm-branch-observation";
 import { observeHoneyFactoryRedemptionCapacity, type RedemptionCapacityObservation } from "./honey-factory";
 import { applyBabelFishAccounting } from "./babelfish";
@@ -39,13 +39,15 @@ const DEFAULT_DEBT_DECIMALS = 18;
 // on 2026-12-06 and 2026-12-18. Keep signed shortfallRaw and both totals exact.
 const PUSD_MAX_DIFFERENCE_RAW = 10_000n;
 const PUSD_MAX_BLOCK_AGE_SEC = 10 * 60;
+const NEST_PREVIEW_SHARES = 1_000_000_000n; // 1,000 pUSD
 
 function requirePlumeRoster(coin: ReserveAdapterCoin, params: BranchBalanceParams) {
   const bridge = coin.reserves?.find((row) => row.coinId === "usdc-circle" && row.intermediary?.kind === "bridge")?.intermediary;
   const vault = params.debtContract?.toLowerCase();
   const deployments = coin.contracts ?? [];
   if (!bridge?.verified || bridge.chain !== "plume" || !bridge.contract || !vault ||
-      params.debtSelector !== TOTAL_SUPPLY_SELECTOR || params.debtDecimals !== 6 || params.redemptionCapacity ||
+      params.debtSelector !== TOTAL_SUPPLY_SELECTOR || params.debtDecimals !== 6 ||
+      params.redemptionCapacity?.kind !== "nest-instant-redeem" ||
       deployments.length !== 2 || params.branches.length !== 3) {
     throw new Error("pusd-plume: incomplete vault or bridge identity");
   }
@@ -96,6 +98,64 @@ async function readDeploymentSupplies(
     total += supply;
   }
   return { byChain, total };
+}
+
+// Instant redemption burns pUSD and pays native USDC from the vault on the same
+// chain. Moving pUSD to the other chain first is not atomic, so each vault counts
+// only up to the pUSD that exists beside it. USDC.e is never paid out.
+async function readNestInstantRedemption(
+  capacity: Extract<NonNullable<BranchBalanceParams["redemptionCapacity"]>, { kind: "nest-instant-redeem" }>,
+  vault: string,
+  bridgedKey: string,
+  plans: ReadonlyMap<string, Awaited<ReturnType<typeof pinnedBlockPlan>>>,
+  balances: Awaited<ReturnType<typeof fetchBranchBalances>>,
+  supplyByChain: Record<string, string>,
+  signal: AbortSignal,
+) {
+  const chains = [];
+  let feeBps = 0;
+  for (const [chain, { ctx }] of plans) {
+    const reader = makeOnchainCallers({ chain }, { signal, ctx });
+    const [assetRaw, shareRaw, previewRaw, pausedRaw] = await Promise.all([
+      reader.raw(capacity.nestVault, "0x38d52e0f"), // asset()
+      reader.raw(capacity.nestVault, "0xa8d5fd65"), // share()
+      reader.raw(capacity.nestVault, `0xca1435f3${NEST_PREVIEW_SHARES.toString(16).padStart(64, "0")}`), // previewInstantRedeem(uint256)
+      reader.raw(capacity.complianceProxy, PAUSED_SELECTOR),
+    ]);
+    const asset = decodeNonZeroAddressWord(assetRaw)?.toLowerCase();
+    const paused = decodeStrictBoolWord(pausedRaw);
+    const [paid, fee] = previewRaw ? decodeWords(previewRaw, "previewInstantRedeem") : [];
+    // The roster holds native USDC and one bridged token; only the native branch is a reviewed payout.
+    const held = `${chain}:${asset}` === bridgedKey ? null
+      : balances.find(({ branch }) => branch.chain === chain && branch.token.address.toLowerCase() === asset)?.balanceRaw;
+    if (decodeNonZeroAddressWord(shareRaw)?.toLowerCase() !== vault.toLowerCase() || held == null || paused == null ||
+        paid == null || fee == null || paid + fee === 0n) {
+      return null;
+    }
+    const supply = BigInt(supplyByChain[chain]!);
+    const redeemable = paused ? 0n : held < supply ? held : supply;
+    feeBps = Math.max(feeBps, Number((fee * 1_000_000n) / (paid + fee)) / 100);
+    chains.push({
+      chain, paused, nativeUsdc: decimalNumberFromBigInt(held, 6), supply: decimalNumberFromBigInt(supply, 6),
+      capacityUsd: decimalNumberFromBigInt(redeemable, 6),
+    });
+  }
+  const closed = chains.every(({ paused }) => paused);
+  return buildRedemptionSnapshotMetadata({
+    capacityUsd: chains.reduce((sum, { capacityUsd }) => sum + capacityUsd, 0),
+    capacityKind: "live-direct",
+    freshnessKind: "same-run-onchain",
+    routeStatus: closed ? "paused" : "open",
+    routeStatusSource: "onchain",
+    routeObserved: true,
+    ...(closed ? { routeStatusReason: "The pUSD compliance proxy is paused on every chain" } : {}),
+    holderEligibility: "whitelisted-primary",
+    settlementDelaySec: 0,
+    feeBps,
+    outputAssetKeys: ["usdc-circle"],
+    sourceUrls: [...capacity.sourceUrls],
+    chainCapacities: chains,
+  });
 }
 
 export const fetchEvmBranchBalancesReserves: AdapterFn = async (coin, config, signal, ctx) => {
@@ -278,6 +338,12 @@ export const fetchEvmBranchBalancesReserves: AdapterFn = async (coin, config, si
     };
   }
 
+  const nestRedemption = plume && deploymentDebt && redemptionCapacityParams?.kind === "nest-instant-redeem"
+    ? await readNestInstantRedemption(
+        redemptionCapacityParams, params.debtContract!, plume.bridgedKey, chainPlans, balances, deploymentDebt.byChain, signal,
+      )
+    : null;
+
   const priceMapWarnings: LiveReserveWarning[] = [];
   const priceObservations = new Map<string, BranchPriceObservation>();
   const priceMap = params.priceOracle
@@ -310,8 +376,15 @@ export const fetchEvmBranchBalancesReserves: AdapterFn = async (coin, config, si
         })
       : {}),
     ...(redemptionCapacity.metadata ?? {}),
+    ...nestRedemption,
   };
   const commonWarnings = [...priceMapWarnings, ...redemptionCapacity.warnings];
+  if (plume && !nestRedemption) {
+    commonWarnings.push(reserveInfoWarning(
+      "pusd-redemption-unread",
+      "The pUSD instant redemption contracts could not be read; redemption capacity is unavailable",
+    ));
+  }
 
   const totalDebtUsd = debtRaw != null ? decimalNumberFromBigInt(debtRaw, debtDecimals) : undefined;
   const result = adaptBranchBalanceReserves({

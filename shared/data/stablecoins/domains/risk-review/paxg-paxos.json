@@ -240,7 +240,63 @@
             "url": "https://docs.layerzero.network/v2/get-started/overview"
           }
         ],
-        "evidence": "At Ethereum block 26095800, getAllSupplyControllerAddresses() still includes adapter 0xd09ede557ef195983c9544a5724046fbd6e8a3c6; getSupplyControllerConfig(adapter) confirms capacity 13,320 PAXG and refill 0.155 PAXG per second. The EIP-1967 implementation and owner() match the prior review. endpoint() and peers(30168) were read without assigning a stronger bridge tier."
+        "evidence": "At Ethereum block 26095800, getAllSupplyControllerAddresses() still includes adapter 0xd09ede557ef195983c9544a5724046fbd6e8a3c6; getSupplyControllerConfig(adapter) confirms capacity 13,320 PAXG and refill 0.155 PAXG per second. The EIP-1967 implementation and owner() match the prior review. endpoint() and peers(30168) were read without assigning a stronger bridge tier.",
+        "outsiderReach": [
+          {
+            "routeRef": "ethereum:0x45804880de22913dafe09f4980848ece6ecbaf78",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26702647,
+            "evidence": "Read from two public operators at Ethereum block 26702647: of 190 LayerZero networks, only Base, Robinhood Chain, Solana can send PAXG here, and each path requires LayerZero Labs, Canary and Paxos, with no optional signer.",
+            "sources": [
+              {
+                "label": "PAXG LayerZero adapter proxy",
+                "url": "https://etherscan.io/address/0xd09ede557ef195983c9544a5724046fbd6e8a3c6"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          },
+          {
+            "routeRef": "solana:5GgRAEmv8ZxF2PR5hY72Qs5x1bnQ6UK2RbTPoqJ3wSwW",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 485534345,
+            "evidence": "Read from two public operators at Solana slot 485534345: of 190 LayerZero networks, only Ethereum can send PAXG here, and that path requires LayerZero Labs, Canary and Paxos, with no optional signer.",
+            "sources": [
+              {
+                "label": "PAXG LayerZero adapter proxy",
+                "url": "https://etherscan.io/address/0xd09ede557ef195983c9544a5724046fbd6e8a3c6"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          },
+          {
+            "routeRef": "base:0xe904aea5e1b110c9174728fa2effc8aed19e98ef",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 74769294,
+            "evidence": "Read from two public operators at Base block 74769294: of 190 LayerZero networks, only Ethereum can send PAXG here, and that path requires LayerZero Labs, Canary and Paxos, with no optional signer.",
+            "sources": [
+              {
+                "label": "PAXG LayerZero adapter proxy",
+                "url": "https://etherscan.io/address/0xd09ede557ef195983c9544a5724046fbd6e8a3c6"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "paxg-solana-layerzero-oft-store",
@@ -293,7 +349,45 @@
             "url": "https://www.paxos.com/blog/bringing-paxg-to-solana"
           }
         ],
-        "evidence": "At slot 421037033 the paxosVkYu program executed InitOft and RegisterOapp, creating store CdxPHbQ… and an escrow token account for mint 5GgRAE… on LayerZero endpoint 76y77prsi…. At slot 439966894 an LzReceive on paxosVkYu cleared a message via that endpoint and mintTo'd 4.505618 PAXG with only CdxPHbQ as the Token-2022 multisig signer. PayPal's PYUSD LayerZero guide uses the same program-id paxosVkYu… for lz:oft:solana:send. This is destination-side OFT machinery on a native Token-2022 mint, not the only Solana issuance path."
+        "evidence": "At slot 421037033 the paxosVkYu program executed InitOft and RegisterOapp, creating store CdxPHbQ… and an escrow token account for mint 5GgRAE… on LayerZero endpoint 76y77prsi…. At slot 439966894 an LzReceive on paxosVkYu cleared a message via that endpoint and mintTo'd 4.505618 PAXG with only CdxPHbQ as the Token-2022 multisig signer. PayPal's PYUSD LayerZero guide uses the same program-id paxosVkYu… for lz:oft:solana:send. This is destination-side OFT machinery on a native Token-2022 mint, not the only Solana issuance path.",
+        "outsiderReach": [
+          {
+            "routeRef": "ethereum:0x45804880de22913dafe09f4980848ece6ecbaf78",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26702647,
+            "evidence": "Read from two public operators at Ethereum block 26702647: of 190 LayerZero networks, only Base, Robinhood Chain, Solana can send PAXG here, and each path requires LayerZero Labs, Canary and Paxos, with no optional signer.",
+            "sources": [
+              {
+                "label": "OFT InitOft / RegisterOapp tx",
+                "url": "https://explorer.solana.com/tx/dL2UEkzUxemZVATaYSj86Sr8L2SjWndKvgCBH4VdUX3qELE2N2MyNGwxT7XMsWbXPZEzZsw7V1TsgkzQ8McsJ4q"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          },
+          {
+            "routeRef": "solana:5GgRAEmv8ZxF2PR5hY72Qs5x1bnQ6UK2RbTPoqJ3wSwW",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 485534345,
+            "evidence": "Read from two public operators at Solana slot 485534345: of 190 LayerZero networks, only Ethereum can send PAXG here, and that path requires LayerZero Labs, Canary and Paxos, with no optional signer.",
+            "sources": [
+              {
+                "label": "OFT InitOft / RegisterOapp tx",
+                "url": "https://explorer.solana.com/tx/dL2UEkzUxemZVATaYSj86Sr8L2SjWndKvgCBH4VdUX3qELE2N2MyNGwxT7XMsWbXPZEzZsw7V1TsgkzQ8McsJ4q"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "paxg-base-layerzero-adapter",
@@ -337,7 +431,45 @@
             "url": "https://github.com/paxosglobal/paxos-token-contracts"
           }
         ],
-        "evidence": "At Base block 73948430 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x32528Dd09114763Af13692C311e865F28Fc5CAEf as a supply controller with a 4,440 PAXG rolling capacity with a 0.052 PAXG-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+        "evidence": "At Base block 73948430 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x32528Dd09114763Af13692C311e865F28Fc5CAEf as a supply controller with a 4,440 PAXG rolling capacity with a 0.052 PAXG-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b.",
+        "outsiderReach": [
+          {
+            "routeRef": "ethereum:0x45804880de22913dafe09f4980848ece6ecbaf78",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26702647,
+            "evidence": "Read from two public operators at Ethereum block 26702647: of 190 LayerZero networks, only Base, Robinhood Chain, Solana can send PAXG here, and each path requires LayerZero Labs, Canary and Paxos, with no optional signer.",
+            "sources": [
+              {
+                "label": "PAXG Base LayerZero adapter",
+                "url": "https://basescan.org/address/0x32528Dd09114763Af13692C311e865F28Fc5CAEf"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          },
+          {
+            "routeRef": "base:0xe904aea5e1b110c9174728fa2effc8aed19e98ef",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 74769294,
+            "evidence": "Read from two public operators at Base block 74769294: of 190 LayerZero networks, only Ethereum can send PAXG here, and that path requires LayerZero Labs, Canary and Paxos, with no optional signer.",
+            "sources": [
+              {
+                "label": "PAXG Base LayerZero adapter",
+                "url": "https://basescan.org/address/0x32528Dd09114763Af13692C311e865F28Fc5CAEf"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "paxg-ethereum-path-messenger",
@@ -386,7 +518,27 @@
             "url": "https://docs.paxos.com/guides/path/supported-networks.md"
           }
         ],
-        "evidence": "At Ethereum block 26689039 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x40D16A860e295fb4E096Cdb5e99C32721194add4 as a PAXG supply controller with a 7,500 PAXG rolling capacity and a refill of about 0.087 PAXG per second and any mint or burn address. sendTo is open to anyone."
+        "evidence": "At Ethereum block 26689039 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x40D16A860e295fb4E096Cdb5e99C32721194add4 as a PAXG supply controller with a 7,500 PAXG rolling capacity and a refill of about 0.087 PAXG per second and any mint or burn address. sendTo is open to anyone.",
+        "outsiderReach": [
+          {
+            "routeRef": "ethereum:0x45804880de22913dafe09f4980848ece6ecbaf78",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26702708,
+            "evidence": "Paxos runs PATH and documents its own attestation as the only route from a burn to a mint. The verified Ethereum messenger mints only with a Paxos witness and a Paxos attestor signature. Ethereum block 26702708 returned the same two signer roles.",
+            "sources": [
+              {
+                "label": "Paxos PATH: burn, attestation and mint",
+                "url": "https://docs.paxos.com/guides/path/how-it-works.md"
+              },
+              {
+                "label": "Paxos PATH messenger on Ethereum",
+                "url": "https://etherscan.io/address/0x40D16A860e295fb4E096Cdb5e99C32721194add4"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "paxg-base-path-messenger",
@@ -431,7 +583,27 @@
             "url": "https://docs.paxos.com/guides/path/supported-networks.md"
           }
         ],
-        "evidence": "At Base block 73947596 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x3FA5458C54e5A40923552bC6FE2992FFd803fC75 as a PAXG supply controller with a 7,500 PAXG rolling capacity and a refill of about 0.087 PAXG per second and any mint or burn address. sendTo is open to anyone."
+        "evidence": "At Base block 73947596 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x3FA5458C54e5A40923552bC6FE2992FFd803fC75 as a PAXG supply controller with a 7,500 PAXG rolling capacity and a refill of about 0.087 PAXG per second and any mint or burn address. sendTo is open to anyone.",
+        "outsiderReach": [
+          {
+            "routeRef": "base:0xe904aea5e1b110c9174728fa2effc8aed19e98ef",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 74774585,
+            "evidence": "Paxos runs PATH and documents its own attestation as the only route from a burn to a mint. The verified Ethereum messenger mints only with a Paxos witness and a Paxos attestor signature. Base block 74774585 returned the same two signer roles.",
+            "sources": [
+              {
+                "label": "Paxos PATH: burn, attestation and mint",
+                "url": "https://docs.paxos.com/guides/path/how-it-works.md"
+              },
+              {
+                "label": "Paxos PATH messenger on Base",
+                "url": "https://basescan.org/address/0x3FA5458C54e5A40923552bC6FE2992FFd803fC75"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "paxg-solana-path-messenger",
@@ -475,7 +647,27 @@
             "url": "https://docs.paxos.com/guides/path/supported-networks.md"
           }
         ],
-        "evidence": "At Solana slot 484772538 (2026-12-22), PATH messenger PDA 6R6zRZFntspps31cCJEFwWuM6o8G9exMSDbkt5tbFGoV was one of the five signers of the threshold-one PAXG mint multisig. It signed PAXG mints in PATH CompleteSend (slot 484756396)."
+        "evidence": "At Solana slot 484772538 (2026-12-22), PATH messenger PDA 6R6zRZFntspps31cCJEFwWuM6o8G9exMSDbkt5tbFGoV was one of the five signers of the threshold-one PAXG mint multisig. It signed PAXG mints in PATH CompleteSend (slot 484756396).",
+        "outsiderReach": [
+          {
+            "routeRef": "solana:5GgRAEmv8ZxF2PR5hY72Qs5x1bnQ6UK2RbTPoqJ3wSwW",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 485536304,
+            "evidence": "Paxos runs PATH and documents its own attestation as the only route from a burn to a mint. The PATH program was live at Solana slot 485536304.",
+            "sources": [
+              {
+                "label": "Paxos PATH: burn, attestation and mint",
+                "url": "https://docs.paxos.com/guides/path/how-it-works.md"
+              },
+              {
+                "label": "Paxos PATH program on Solana",
+                "url": "https://solscan.io/account/PATHoSqtK84oEVFGj6vdrRx9dvh1vhDYuBqGmX3eC5Y"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "paxg-robinhood-layerzero-adapter",
@@ -519,7 +711,45 @@
             "url": "https://github.com/paxosglobal/paxos-token-contracts"
           }
         ],
-        "evidence": "At Robinhood Chain block 144498115 (2026-12-23), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x9795f78b7c549508506b572f5afACBAdc5241E60 as a supply controller with a 4,440 PAXG rolling capacity with a 0.052 PAXG-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+        "evidence": "At Robinhood Chain block 144498115 (2026-12-23), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x9795f78b7c549508506b572f5afACBAdc5241E60 as a supply controller with a 4,440 PAXG rolling capacity with a 0.052 PAXG-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b.",
+        "outsiderReach": [
+          {
+            "routeRef": "ethereum:0x45804880de22913dafe09f4980848ece6ecbaf78",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26702647,
+            "evidence": "Read from two public operators at Ethereum block 26702647: of 190 LayerZero networks, only Base, Robinhood Chain, Solana can send PAXG here, and each path requires LayerZero Labs, Canary and Paxos, with no optional signer.",
+            "sources": [
+              {
+                "label": "PAXG Robinhood Chain LayerZero adapter",
+                "url": "https://robinhoodchain.blockscout.com/address/0x9795f78b7c549508506b572f5afACBAdc5241E60"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          },
+          {
+            "routeRef": "robinhood:0x121bbe58fe4684057fb66d2dd535a19e16b4f66f",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 145901925,
+            "evidence": "Read from two public operators at Robinhood Chain block 145901925: of 190 LayerZero networks, only Ethereum can send PAXG here, and that path requires LayerZero Labs, Canary and Paxos, with no optional signer.",
+            "sources": [
+              {
+                "label": "PAXG Robinhood Chain LayerZero adapter",
+                "url": "https://robinhoodchain.blockscout.com/address/0x9795f78b7c549508506b572f5afACBAdc5241E60"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "paxg-robinhood-path-messenger",
@@ -564,7 +794,27 @@
             "url": "https://docs.paxos.com/guides/path/supported-networks.md"
           }
         ],
-        "evidence": "At Robinhood Chain block 144498115 (2026-12-23), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0xB1d84E3fE81Ed394677FDa105bF966288287d656 as a PAXG supply controller with a 7,500 PAXG rolling capacity and a refill of about 0.087 PAXG per second and any mint or burn address. sendTo is open to anyone."
+        "evidence": "At Robinhood Chain block 144498115 (2026-12-23), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0xB1d84E3fE81Ed394677FDa105bF966288287d656 as a PAXG supply controller with a 7,500 PAXG rolling capacity and a refill of about 0.087 PAXG per second and any mint or burn address. sendTo is open to anyone.",
+        "outsiderReach": [
+          {
+            "routeRef": "robinhood:0x121bbe58fe4684057fb66d2dd535a19e16b4f66f",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 145910648,
+            "evidence": "Paxos runs PATH and documents its own attestation as the only route from a burn to a mint. The verified Ethereum messenger mints only with a Paxos witness and a Paxos attestor signature. Robinhood Chain block 145910648 returned the same two signer roles.",
+            "sources": [
+              {
+                "label": "Paxos PATH: burn, attestation and mint",
+                "url": "https://docs.paxos.com/guides/path/how-it-works.md"
+              },
+              {
+                "label": "Paxos PATH messenger on Robinhood Chain",
+                "url": "https://robinhoodchain.blockscout.com/address/0xB1d84E3fE81Ed394677FDa105bF966288287d656"
+              }
+            ]
+          }
+        ]
       }
     ]
   }

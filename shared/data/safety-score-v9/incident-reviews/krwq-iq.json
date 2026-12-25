@@ -145,7 +145,12 @@
         "source:5c1da94beb6b7aa5fd2e93ba",
         "source:021c6a40fc4a55bd28323ce4",
         "source:b28a597ba1ddb00bdd4a5f92"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24",
+        "reviewer": "Claude control-drift review 2026-12-24",
+        "reason": "The lane gained two recorded controls on 2026-12-24, the token owner Safe and the ProxyAdmin Safe. A review of the full control set replaces this row."
+      }
     },
     {
       "_order": 523,
@@ -181,6 +186,83 @@
         "source:5c1da94beb6b7aa5fd2e93ba",
         "source:021c6a40fc4a55bd28323ce4",
         "source:e8764ed22d2d00ed372fb839"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24",
+        "reviewer": "Claude control-drift review 2026-12-24",
+        "reason": "The lane gained two recorded controls on 2026-12-24, the token owner Safe and the ProxyAdmin Safe. A review of the full control set replaces this row."
+      }
+    },
+    {
+      "_order": 916,
+      "reviewId": "ctldrift-krwq-iq-codex-20261224",
+      "assetId": "krwq-iq",
+      "scope": {
+        "kind": "control",
+        "routeId": "codex:0xe898e1cffa565aae8bacc364aa7d65d6a2d20f16",
+        "controlIds": [
+          "krwq-codex-oft-layerzero-endpoint",
+          "krwq-codex-oft-owner-safe",
+          "krwq-codex-proxy-admin-safe",
+          "krwq-ethereum-oft-adapter-safe",
+          "krwq-layerzero-dvn-validation"
+        ]
+      },
+      "reviewedAt": "2026-12-24T18:27:07Z",
+      "reviewer": "Claude control-drift review 2026-12-24",
+      "windowStartSec": 1768396081,
+      "windowEndSec": 1798133994,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:1813ba22848a38c1fa02587f",
+        "source:7e32bc109027b52cface7e52",
+        "source:2d8bf6033f1c62efb3018abf",
+        "source:f3b20bb53e7417939ecc33aa",
+        "source:a17a33c2c17d9b63011ad732",
+        "source:d89c9156e9e7061e94b64f8c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:31b5e03ed031bff1b125b7c0",
+        "surface:3bb422a533a8da0fb93c2f37",
+        "surface:1a172cbf2524a855a948803a",
+        "surface:76909be95221b66ce60d5107",
+        "surface:b7fbaa72e0a9334bea21b344"
+      ]
+    },
+    {
+      "_order": 917,
+      "reviewId": "ctldrift-krwq-iq-morph-20261224",
+      "assetId": "krwq-iq",
+      "scope": {
+        "kind": "control",
+        "routeId": "morph-l2:0xe898e1cffa565aae8bacc364aa7d65d6a2d20f16",
+        "controlIds": [
+          "krwq-ethereum-oft-adapter-safe",
+          "krwq-layerzero-dvn-validation",
+          "krwq-morph-oft-layerzero-endpoint",
+          "krwq-morph-oft-owner-safe",
+          "krwq-morph-proxy-admin-safe"
+        ]
+      },
+      "reviewedAt": "2026-12-24T18:27:07Z",
+      "reviewer": "Claude control-drift review 2026-12-24",
+      "windowStartSec": 1771389882,
+      "windowEndSec": 1798133994,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:9e55bcba57922b629faea42c",
+        "source:c78c7be6a4c12b980d05ed17",
+        "source:2d8bf6033f1c62efb3018abf",
+        "source:f3b20bb53e7417939ecc33aa",
+        "source:a17a33c2c17d9b63011ad732",
+        "source:d89c9156e9e7061e94b64f8c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:31b5e03ed031bff1b125b7c0",
+        "surface:d144d42b037e2112346ec9fd",
+        "surface:1a172cbf2524a855a948803a",
+        "surface:76909be95221b66ce60d5107",
+        "surface:b7fbaa72e0a9334bea21b344"
       ]
     }
   ],
@@ -382,6 +464,83 @@
         "location": "Block31402659 hash0x62a2eb7596d72b3779f2b9b7d4a65fd70f8300e087c9dcbed272212b6e84de15 timestamp2026-10-11T07:23:05.000Z; J25FPI-krwq-codex-public-implementation.json",
         "excerpt": "EIP1967 implementation0x26aa7259616e760f3de20120baee8c4e0bbc7981"
       }
+    },
+    {
+      "_order": 5011,
+      "id": "source:1813ba22848a38c1fa02587f",
+      "value": {
+        "label": "Codex state at block 34619093",
+        "url": "https://rpc.codex.xyz",
+        "observedAt": "2026-12-24T18:17:33Z",
+        "location": "Block 34619093, hash 0x3d86860f733b425f427d46cf2f5428c8d81ce9b8d36c93eca7ada467614f55e5; same values on a second operator. Samples on 2026-03-06, 2026-04-18, 2026-05-20 and at the pinned block for verifiers",
+        "excerpt": "Token owner, ProxyAdmin owner and Endpoint delegate are Safe 0xa3e0b562c6fd7d6f570b2afc2cc4e240226d8b54, 3 of 5. Implementation 0x26aa7259616e760f3de20120baee8c4e0bbc7981, unchanged since creation. The verified token source has no pause function. Verifiers toward Ethereum: 3 of 3 verifiers at every sample: LayerZero Labs, Twinstake and Canary. LayerZero Labs was never the only verifier at a sample."
+      }
+    },
+    {
+      "_order": 5012,
+      "id": "source:7e32bc109027b52cface7e52",
+      "value": {
+        "label": "Codex deployment transaction",
+        "url": "https://explorer.codex.xyz/tx/0x0da545a6c3b165a148d2859eca68ee50d3c032bc46291c79b4be28cc45641d4e",
+        "observedAt": "2026-12-24T18:17:33Z",
+        "location": "Block 19749007",
+        "excerpt": "Created 2026-01-14T13:08:01Z."
+      }
+    },
+    {
+      "_order": 5013,
+      "id": "source:2d8bf6033f1c62efb3018abf",
+      "value": {
+        "label": "DefiLlama hacks list",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-24T17:39:54Z",
+        "location": "1,441 rows, all fields",
+        "excerpt": "No row concerns KRWQ or IQ."
+      }
+    },
+    {
+      "_order": 5014,
+      "id": "source:f3b20bb53e7417939ecc33aa",
+      "value": {
+        "label": "Rekt leaderboard",
+        "url": "https://rekt.news/leaderboard",
+        "observedAt": "2026-12-24T18:09:43Z",
+        "location": "339 titles",
+        "excerpt": "No title concerns KRWQ or IQ."
+      }
+    },
+    {
+      "_order": 5015,
+      "id": "source:d89c9156e9e7061e94b64f8c",
+      "value": {
+        "label": "IQ blog",
+        "url": "https://blog.iqai.com/",
+        "observedAt": "2026-12-24T18:16:26Z",
+        "location": "Front page and targeted searches",
+        "excerpt": "No KRWQ bridge incident or suspension notice found."
+      }
+    },
+    {
+      "_order": 5016,
+      "id": "source:9e55bcba57922b629faea42c",
+      "value": {
+        "label": "Morph state at block 31915414",
+        "url": "https://rpc.morphl2.io",
+        "observedAt": "2026-12-24T18:17:42Z",
+        "location": "Block 31915414, hash 0xa42394c2003a118718d8e7a7e777d77eebae5e04bed966ac373ae828a29d3eec; same values on a second operator. Samples on 2026-03-06, 2026-04-18, 2026-05-20 and at the pinned block for verifiers",
+        "excerpt": "Token owner, ProxyAdmin owner and Endpoint delegate are Safe 0x8d8e155b26f2e9ded254c4cc77559072f91efd84, 3 of 5. Implementation 0x26aa7259616e760f3de20120baee8c4e0bbc7981, unchanged since creation. The verified token source has no pause function. Verifiers toward Ethereum: 3 of 3 verifiers at every sample: LayerZero Labs, Horizen and Twinstake. LayerZero Labs was never the only verifier at a sample."
+      }
+    },
+    {
+      "_order": 5017,
+      "id": "source:c78c7be6a4c12b980d05ed17",
+      "value": {
+        "label": "Morph deployment transaction",
+        "url": "https://explorer-api.morph.network/api/v2/transactions/0xea7568a2926b28fb2ac7a09517e8a80974d8f1cd10d154dbc066bc8992cd4605",
+        "observedAt": "2026-12-24T18:17:42Z",
+        "location": "Block 20864112",
+        "excerpt": "Created 2026-02-18T04:44:42Z."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -437,6 +596,51 @@
         "kind": "explorer-events",
         "url": "https://explorer.codex.xyz/receipt/0x0da545a6c3b165a148d2859eca68ee50d3c032bc46291c79b4be28cc45641d4e",
         "finding": "Codex has no indexer; address JSON404/blank shell is not a negative. Exact rendered creation transaction and receipt activity were recovered: success19749007/2026-01-14T13:08:01Z, Upgraded and AdminChanged creation events, implementation0x26aa7259616e760f3de20120baee8c4e0bbc7981. Chain81224 Conduit verifies target proxy and implementation exact-match independently. Fresh approved EIP1967 read at31402659 (2026-10-11T07:23:05Z) confirms same CURRENT implementation, not only creation state. Verified OFT ABI exposes no emergency getter. WaveF option1 exact rendered deployment/receipt activity is bounded to displayed receipt; no claim of later event enumeration or lifetime census."
+      }
+    },
+    {
+      "_order": 2695,
+      "id": "surface:31b5e03ed031bff1b125b7c0",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://blog.iqai.com/",
+        "finding": "The front page of the IQ blog, krwq.cash and targeted searches for KRWQ with bridge, LayerZero and incident terms showed no bridge incident or suspension. The full blog archive was not read."
+      }
+    },
+    {
+      "_order": 2696,
+      "id": "surface:3bb422a533a8da0fb93c2f37",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.codex.xyz",
+        "finding": "All token and ProxyAdmin logs from creation at block 19749007 through block 34619093 were read from one operator. The implementation never changed. The deployer key 0x9feab70f3c4a944b97b7565bac4991df5b7a69ff passed the token to the Safe on 2026-02-26 and the ProxyAdmin on 2026-07-24. The only peer event is the setup one toward Ethereum on 2026-01-14 (block 19749431). No other owner or upgrade event exists. The token has no pause function."
+      }
+    },
+    {
+      "_order": 2697,
+      "id": "surface:1a172cbf2524a855a948803a",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,441 rows and all fields searched for KRWQ, IQ and the chain name on 2026-12-24. No row concerns KRWQ or IQ."
+      }
+    },
+    {
+      "_order": 2698,
+      "id": "surface:76909be95221b66ce60d5107",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard",
+        "finding": "All 339 listed titles checked. None concerns KRWQ or IQ. A leaderboard is not a complete archive."
+      }
+    },
+    {
+      "_order": 2699,
+      "id": "surface:d144d42b037e2112346ec9fd",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.morphl2.io",
+        "finding": "All token and ProxyAdmin logs from creation at block 20864112 through block 31915414 were read from one operator. The implementation never changed. The deployer key 0x9feab70f3c4a944b97b7565bac4991df5b7a69ff passed the token to the Safe on 2026-02-26 and the ProxyAdmin on 2026-07-24. The only peer event is the setup one toward Ethereum on 2026-02-18 (block 20864315). No other owner or upgrade event exists. The token has no pause function."
       }
     }
   ]

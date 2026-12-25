@@ -165,6 +165,16 @@ function makeReceiptLog(txHash: string, topics: string[]) {
 
 const mockUsdtBlockTimestamp = () => vi.mocked(resolveBlockTimestamps).mockResolvedValueOnce(new Map([[22_000_000, 1_718_650_752]]));
 
+async function runMintBurn(db: D1Database) {
+  const result = await syncMintBurn(db, "alchemy-key");
+  const meta = JSON.parse(result.metadata);
+  return { meta, result };
+}
+
+/** Answers the next log scans in this order. */
+const mockScans = (...scans: Parameters<typeof mintBurnScanResult>[]) =>
+  scans.forEach((scan) => vi.mocked(fetchAlchemyLogs).mockResolvedValueOnce(mintBurnScanResult(...scan)));
+
 describe("syncMintBurn", () => {
   beforeEach(() => {
     resetMintBurnMocks();
@@ -182,10 +192,7 @@ describe("syncMintBurn", () => {
   it("reports inserted rows (not parsed rows) through the MintBurnRun aggregate", async () => {
     const db = makeDb();
 
-    vi.mocked(fetchAlchemyLogs)
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000, [makeMintLog(), makeMintLog({ txHash: mintBurnTestHash(11), logIndex: 1 })]))
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000))
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000));
+    mockScans([22_000_000, [makeMintLog(), makeMintLog({ txHash: mintBurnTestHash(11), logIndex: 1 })]], [22_000_000], [22_000_000]);
 
     mockUsdtBlockTimestamp();
 
@@ -282,9 +289,7 @@ describe("syncMintBurn", () => {
     const db = makeDb();
     const config = MINT_BURN_CONFIGS[0]!;
 
-    vi.mocked(fetchAlchemyLogs)
-      .mockResolvedValueOnce(mintBurnScanResult(21_949_999, [makeMintLog({ blockNumber: 21_910_000 })]))
-      .mockResolvedValueOnce(mintBurnScanResult(21_949_999));
+    mockScans([21_949_999, [makeMintLog({ blockNumber: 21_910_000 })]], [21_949_999]);
     vi.mocked(resolveBlockTimestamps).mockResolvedValueOnce(new Map([[21_910_000, 1_718_650_752]]));
 
     const result = await scanConfig({ db, config, fromBlock: 21_900_000, scanTo: 21_949_999 });
@@ -299,9 +304,7 @@ describe("syncMintBurn", () => {
     const db = makeDb();
     const config = MINT_BURN_CONFIGS[0]!;
 
-    vi.mocked(fetchAlchemyLogs)
-      .mockResolvedValueOnce(mintBurnScanResult(21_960_000, [makeMintLog({ blockNumber: 21_910_000 })]))
-      .mockResolvedValueOnce(mintBurnScanResult(21_960_000));
+    mockScans([21_960_000, [makeMintLog({ blockNumber: 21_910_000 })]], [21_960_000]);
     vi.mocked(resolveBlockTimestamps).mockResolvedValueOnce(new Map([
       [21_955_001, 1_718_650_750], [21_960_000, 1_718_650_752],
     ]));
@@ -323,9 +326,7 @@ describe("syncMintBurn", () => {
     const config = MINT_BURN_CONFIGS[0]!;
     const failedBlock = 21_910_000;
     vi.mocked(decodeUint256AtSlotOrNull).mockReturnValue(null);
-    vi.mocked(fetchAlchemyLogs)
-      .mockResolvedValueOnce(mintBurnScanResult(21_960_000, [makeMintLog({ blockNumber: failedBlock })]))
-      .mockResolvedValueOnce(mintBurnScanResult(21_960_000));
+    mockScans([21_960_000, [makeMintLog({ blockNumber: failedBlock })]], [21_960_000]);
 
     const result = await scanConfig({ db, config, fromBlock: 21_900_000, scanTo: 21_960_000 });
 
@@ -340,9 +341,7 @@ describe("syncMintBurn", () => {
     const db = makeDb();
     const config = MINT_BURN_CONFIGS[0]!;
     const malformedBlock = 21_910_000;
-    vi.mocked(fetchAlchemyLogs)
-      .mockResolvedValueOnce(mintBurnScanResult(21_960_000, [{ ...makeMintLog({ blockNumber: malformedBlock }), logIndex: "0x" }]))
-      .mockResolvedValueOnce(mintBurnScanResult(21_960_000));
+    mockScans([21_960_000, [{ ...makeMintLog({ blockNumber: malformedBlock }), logIndex: "0x" }]], [21_960_000]);
 
     const result = await scanConfig({ db, config, fromBlock: 21_900_000, scanTo: 21_960_000 });
 
@@ -379,9 +378,7 @@ describe("syncMintBurn", () => {
       });
     }
     vi.mocked(decodeUint256AtSlotOrNull).mockReturnValue(null);
-    vi.mocked(fetchAlchemyLogs)
-      .mockResolvedValueOnce(mintBurnScanResult(21_960_000, [failedLog]))
-      .mockResolvedValueOnce(mintBurnScanResult(21_960_000));
+    mockScans([21_960_000, [failedLog]], [21_960_000]);
 
     const result = await scanConfig({ db, config, fromBlock: failedBlock, scanTo: 21_960_000 });
 
@@ -603,8 +600,7 @@ describe("syncMintBurn", () => {
 
     mockUsdtBlockTimestamp();
 
-    const result = await syncMintBurn(db, "alchemy-key");
-    const meta = JSON.parse(result.metadata);
+    const { meta } = await runMintBurn(db);
     const usdt = (meta.configSamples as Array<Record<string, unknown>>).find((row) => row.symbol === "USDT");
 
     expect(usdt?.failedEventDefs).toBeTruthy();
@@ -616,15 +612,11 @@ describe("syncMintBurn", () => {
   it("re-scans partial event coverage before accepting a prefix proof", async () => {
     const db = makeDb();
 
-    vi.mocked(fetchAlchemyLogs)
-      .mockResolvedValueOnce(mintBurnScanResult(21_960_000, [], { complete: false, calls: 3, maxDepth: 1 }))
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000, [makeBurnLog({ blockNumber: 22_000_000 })]))
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000));
+    mockScans([21_960_000, [], { complete: false, calls: 3, maxDepth: 1 }], [22_000_000, [makeBurnLog({ blockNumber: 22_000_000 })]], [22_000_000]);
 
     mockUsdtBlockTimestamp();
 
-    const result = await syncMintBurn(db, "alchemy-key");
-    const meta = JSON.parse(result.metadata);
+    const { meta } = await runMintBurn(db);
     const usdt = (meta.configSamples as Array<Record<string, unknown>>).find((row) => row.symbol === "USDT");
 
     expect(usdt?.advancedTo).toBe(21_960_000);
@@ -635,18 +627,14 @@ describe("syncMintBurn", () => {
   it("retries missing event timestamps before advancing a certified prefix", async () => {
     const db = makeDb();
 
-    vi.mocked(fetchAlchemyLogs)
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000, [
+    mockScans([22_000_000, [
           makeMintLog({ blockNumber: 21_950_002, txHash: mintBurnTestHash(12), logIndex: 0 }),
           makeMintLog({ blockNumber: 22_000_000, txHash: mintBurnTestHash(13), logIndex: 1 }),
-        ]))
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000))
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000));
+        ]], [22_000_000], [22_000_000]);
 
     mockUsdtBlockTimestamp();
 
-    const result = await syncMintBurn(db, "alchemy-key");
-    const meta = JSON.parse(result.metadata);
+    const { meta } = await runMintBurn(db);
     const usdt = (meta.configSamples as Array<Record<string, unknown>>).find((row) => row.symbol === "USDT");
 
     expect(usdt?.missingTimestampCount).toBe(1);
@@ -660,9 +648,7 @@ describe("syncMintBurn", () => {
     const db = makeDb();
 
     vi.mocked(decodeUint256AtSlotOrNull).mockReturnValue(1);
-    vi.mocked(fetchAlchemyLogs)
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000, [{ ...makeMintLog({ blockNumber: 21_950_001 }), data: `0x${(1_000_000n).toString(16).padStart(64, "0")}` }]))
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000, [{ ...makeBurnLog({ blockNumber: 21_950_002 }), data: `0x${(1_000_000n).toString(16).padStart(64, "0")}` }]));
+    mockScans([22_000_000, [{ ...makeMintLog({ blockNumber: 21_950_001 }), data: `0x${(1_000_000n).toString(16).padStart(64, "0")}` }]], [22_000_000, [{ ...makeBurnLog({ blockNumber: 21_950_002 }), data: `0x${(1_000_000n).toString(16).padStart(64, "0")}` }]]);
 
     const result = await syncMintBurn(db, "alchemy-key", { lane: "critical" });
     const meta = JSON.parse(result.metadata);
@@ -728,9 +714,7 @@ describe("syncMintBurn", () => {
   it("reports bridge burn classification counters in metadata", async () => {
     const db = makeDb();
 
-    vi.mocked(fetchAlchemyLogs)
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000))
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000, [
+    mockScans([22_000_000], [22_000_000, [
           makeBurnLog({
             txHash: mintBurnTestHash(14),
             sender: "0x9359cd75549dae00cdd8d22297bc9b13fbbe4b79",
@@ -740,8 +724,7 @@ describe("syncMintBurn", () => {
             sender: "0x1234000000000000000000000000000000000000",
             logIndex: 1,
           }),
-        ]))
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000));
+        ]], [22_000_000]);
 
     mockUsdtBlockTimestamp();
     vi.mocked(getAlchemyTransactionContextBatchMany).mockImplementation(async (_url, txHashes: string[]) =>
@@ -776,8 +759,7 @@ describe("syncMintBurn", () => {
           }])),
     );
 
-    const result = await syncMintBurn(db, "alchemy-key");
-    const meta = JSON.parse(result.metadata);
+    const { meta } = await runMintBurn(db);
 
     expect(meta.burnClassification.bridgeBurns).toBe(1);
     expect(meta.burnClassification.effectiveBurns).toBe(1);
@@ -787,15 +769,11 @@ describe("syncMintBurn", () => {
   it("withholds tx-context shortfall rows and keeps the frontier retryable", async () => {
     const db = makeDb();
 
-    vi.mocked(fetchAlchemyLogs)
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000, [makeMintLog({ txHash: mintBurnTestHash(16) })]))
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000))
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000));
+    mockScans([22_000_000, [makeMintLog({ txHash: mintBurnTestHash(16) })]], [22_000_000], [22_000_000]);
     mockUsdtBlockTimestamp();
     vi.mocked(getAlchemyTransactionContextBatchMany).mockResolvedValueOnce(new Map());
 
-    const result = await syncMintBurn(db, "alchemy-key");
-    const meta = JSON.parse(result.metadata);
+    const { meta, result } = await runMintBurn(db);
     const usdt = meta.configSamples.find((entry: { symbol: string }) => entry.symbol === "USDT");
 
     expect(result.status).toBe("ok");
@@ -816,10 +794,7 @@ describe("syncMintBurn", () => {
   it("isolates an Alchemy circuit-denied transaction context and continues another config", async () => {
     const actualAlchemy = await vi.importActual<typeof import("../../lib/alchemy-logs")>("../../lib/alchemy-logs");
     vi.mocked(getAlchemyTransactionContextBatchMany).mockImplementation(actualAlchemy.getAlchemyTransactionContextBatchMany);
-    vi.mocked(fetchAlchemyLogs)
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000, [makeMintLog({ txHash: mintBurnTestHash(17) })]))
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000))
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000));
+    mockScans([22_000_000, [makeMintLog({ txHash: mintBurnTestHash(17) })]], [22_000_000], [22_000_000]);
     mockUsdtBlockTimestamp();
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
@@ -838,8 +813,7 @@ describe("syncMintBurn", () => {
     const db = makeDb({ runState: { degradedStreak: 2 } });
     vi.mocked(createBudget).mockImplementation(() => ({ count: 190, limit: 200 }));
 
-    const result = await syncMintBurn(db, "alchemy-key");
-    const meta = JSON.parse(result.metadata);
+    const { meta, result } = await runMintBurn(db);
 
     expect(result.status).toBe("ok");
     expect(meta.criticalCoverage.contractsEnabled).toBe(1);
@@ -859,8 +833,7 @@ describe("syncMintBurn", () => {
       .mockResolvedValueOnce(mintBurnScanResult(22_000_000))
       .mockResolvedValueOnce(mintBurnScanResult(22_000_000));
 
-    const result = await syncMintBurn(db, "alchemy-key");
-    const meta = JSON.parse(result.metadata);
+    const { meta } = await runMintBurn(db);
     const fetchedContracts = vi.mocked(fetchAlchemyLogs).mock.calls.map((call) => call[1] as string);
 
     expect(fetchedContracts[0]).toBe("0xdac17f958d2ee523a2206206994597c13d831ec7");
@@ -877,8 +850,7 @@ describe("syncMintBurn", () => {
       return mintBurnScanResult(22_000_000);
     });
 
-    const result = await syncMintBurn(db, "alchemy-key");
-    const meta = JSON.parse(result.metadata);
+    const { meta } = await runMintBurn(db);
     const usdc = (meta.configSamples as Array<Record<string, unknown>>).find((row) => row.symbol === "USDC");
 
     expect(meta.runtimeBudgetHit).toBe(true);
@@ -892,16 +864,12 @@ describe("syncMintBurn", () => {
   it("allows bridge-aware critical configs to use the larger tx-context budget", async () => {
     const db = makeDb();
 
-    vi.mocked(fetchAlchemyLogs)
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000, Array.from({ length: 70 }, (_, index) =>
+    mockScans([22_000_000, Array.from({ length: 70 }, (_, index) =>
           makeMintLog({ blockNumber: 21_960_000, txHash: mintBurnTestHash(100 + index), logIndex: index }),
-        )))
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000))
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000));
+        )], [22_000_000], [22_000_000]);
     vi.mocked(resolveBlockTimestamps).mockResolvedValueOnce(new Map([[21_960_000, 1_718_650_752]]));
 
-    const result = await syncMintBurn(db, "alchemy-key");
-    const meta = JSON.parse(result.metadata);
+    const { meta } = await runMintBurn(db);
     const usdt = meta.configSamples.find((entry: { symbol: string }) => entry.symbol === "USDT");
 
     expect(usdt?.requestBudgetLimit).toBe(150);
@@ -1013,15 +981,11 @@ describe("syncMintBurn", () => {
       saturated: true,
     });
 
-    vi.mocked(fetchAlchemyLogs)
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000, [makeMintLog({ txHash: mintBurnTestHash(18), logIndex: 0 })]))
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000, [makeBurnLog({ txHash: mintBurnTestHash(18), logIndex: 1 })]))
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000));
+    mockScans([22_000_000, [makeMintLog({ txHash: mintBurnTestHash(18), logIndex: 0 })]], [22_000_000, [makeBurnLog({ txHash: mintBurnTestHash(18), logIndex: 1 })]], [22_000_000]);
 
     mockUsdtBlockTimestamp();
 
-    const result = await syncMintBurn(db, "alchemy-key");
-    const meta = JSON.parse(result.metadata);
+    const { meta } = await runMintBurn(db);
 
     expect(meta.nullPriceBacklogRecent).toBe(12);
     expect(meta.nullPriceBacklogHistorical).toBe(45);
@@ -1033,8 +997,7 @@ describe("syncMintBurn", () => {
   it("emits budgetUsed and budgetLimit in metadata via withBudgetMetadata", async () => {
     const db = makeDb();
 
-    const result = await syncMintBurn(db, "alchemy-key");
-    const meta = JSON.parse(result.metadata);
+    const { meta } = await runMintBurn(db);
 
     expect(meta.budgetLimit).toBe(200);
     expect(typeof meta.budgetUsed).toBe("number");
@@ -1045,10 +1008,7 @@ describe("syncMintBurn", () => {
   it("downgrades to degraded and flags metadata when recalcAffectedHours throws", async () => {
     const db = makeDb();
 
-    vi.mocked(fetchAlchemyLogs)
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000, [makeMintLog()]))
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000))
-      .mockResolvedValueOnce(mintBurnScanResult(22_000_000));
+    mockScans([22_000_000, [makeMintLog()]], [22_000_000], [22_000_000]);
 
     mockUsdtBlockTimestamp();
     // Insert path must succeed so affectedHours gets populated before recalc runs.
@@ -1059,8 +1019,7 @@ describe("syncMintBurn", () => {
 
     vi.mocked(recalcAffectedHours).mockRejectedValueOnce(new Error("D1 timeout during hourly recalc"));
 
-    const result = await syncMintBurn(db, "alchemy-key");
-    const meta = JSON.parse(result.metadata);
+    const { meta, result } = await runMintBurn(db);
 
     expect(vi.mocked(recalcAffectedHours)).toHaveBeenCalledTimes(1);
     expect(result.status).toBe("degraded");

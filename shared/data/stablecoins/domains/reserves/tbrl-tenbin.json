@@ -2,18 +2,51 @@
   "id": "tbrl-tenbin",
   "reserves": [
     {
-      "name": "Unallocated reserve mix (on-chain Morpho V2 stablecoin vault + cross-product Ripple Prime / FCM USD cash, stablecoins, and CME BRL futures margin)",
-      "pct": 100,
+      "name": "USDC lent through Tenbin's tBRL vault (Spark USDC Vault, Steakhouse Prime USDC, Aave)",
+      "pct": 74.0987,
+      "risk": "high",
+      "coinId": "usdc-circle",
+      "depType": "collateral",
+      "blacklistable": true,
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Borrowers and strategies behind the Spark USDC Vault, Steakhouse Prime USDC and Aave USDC positions",
+      "riskFactors": [
+        "credit",
+        "counterparty",
+        "liquidity",
+        "smart-contract",
+        "concentration"
+      ],
+      "liquidityHorizon": "unknown"
+    },
+    {
+      "name": "Idle USDC in Tenbin's contracts",
+      "pct": 0.4607,
+      "risk": "medium",
+      "coinId": "usdc-circle",
+      "depType": "collateral",
+      "blacklistable": true,
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "Circle USDC",
+      "riskFactors": [
+        "counterparty",
+        "custody",
+        "smart-contract"
+      ],
+      "liquidityHorizon": "immediate"
+    },
+    {
+      "name": "Off-chain balance at Hidden Road Partners / Ripple Prime (CME BRL futures margin account; asset mix undisclosed)",
+      "pct": 25.4406,
       "risk": "high",
       "assetClass": "other",
-      "issuerOrObligor": "Circle USDC (on-chain Morpho V2 vault) and Ripple Prime / undisclosed Futures Commission Merchant (FCM) clearing partners (cross-product unallocated off-chain balance)",
+      "issuerOrObligor": "Hidden Road Partners / Ripple Prime and undisclosed Futures Commission Merchant (FCM) clearing partners",
       "riskFactors": [
         "counterparty",
         "custody",
         "market",
         "basis",
         "liquidity",
-        "smart-contract",
         "concentration"
       ],
       "liquidityHorizon": "unknown",
@@ -22,10 +55,22 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-27",
-    "reviewer": "Pharos Listing Policy v2 PR-2 pinned reserve audit",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
     "confidence": "probable",
     "sources": [
+      {
+        "label": "Tenbin public assets API: tBRL backing by location, off-chain figure timed 2026-12-24T10:14:56Z (read 2026-12-24)",
+        "url": "https://public-api.tenbin.xyz/v1/assets"
+      },
+      {
+        "label": "Ethereum finalized block 26699716 (2026-12-24T10:43:35Z), read through PublicNode and a second operator",
+        "url": "https://ethereum-rpc.publicnode.com"
+      },
+      {
+        "label": "Chainlink aggregated Tenbin off-chain reserves on Base, updated 2026-12-24T10:17:03Z, read through PublicNode and Base",
+        "url": "https://base-rpc.publicnode.com"
+      },
       {
         "label": "Tenbin: Proof of Reserves",
         "url": "https://docs.tenbinlabs.xyz/hedging-and-risk/proof-of-reserves.md"
@@ -41,29 +86,21 @@
       {
         "label": "Tenbin contracts: deployments.json",
         "url": "https://github.com/tenbinlabs/tenbin-contracts/blob/master/deployments.json"
-      },
-      {
-        "label": "Ethereum PublicNode RPC (finalized block 26505955)",
-        "url": "https://ethereum-rpc.publicnode.com"
-      },
-      {
-        "label": "Base PublicNode RPC (finalized block 62923312, Chainlink Aggregated PoR)",
-        "url": "https://base-rpc.publicnode.com"
       }
     ],
-    "rationale": "At finalized Ethereum block 26505955 (hash 0xa50e54c6703eaed980d65280d5d8eb0d0bda24f104ed8f48d94814aafedd0767, 2026-11-27T10:30:47Z), tBRL totalSupply was 2,604,641.380283959 tBRL (~$461,425 USD at DefiLlama's $0.17715482 quote, or ~$461,134 USD at Chainlink BRL/USD $0.177043). The deployed tBRL Morpho V2 Vault (0xe275a69b93a5745e1560ee82d033205d323bfad9) held totalAssets() = 355,144.70 USDC (an on-chain liability-coverage ratio of ~77.0% of tBRL value), while CollateralManager (0x67eb9338bad71443adc1f6c319d5400292a8b7e4) held 0 idle USDC and Controller.ratio() was set to 0.15 (15% routed to CustodianModule for off-chain hedging). Separately, at finalized Base block 62923312, Chainlink's Tenbin Aggregated Off-Chain Reserves feed (0x7b1c8c60c05913af3aa21bae3b32a02ab4f39bd3) reported $291,208.36 (updated 2026-11-27T10:06:07Z) across all Tenbin assets combined at Ripple Prime, combining USD cash, USDC, and unrealized futures P&L. Because per-token off-chain asset totals are not segregated across tGLD, tMXN, and tBRL, neither tBRL's total reserves nor its off-chain share is established; whole-book reserve weights are therefore withheld as a single 100% unclassified residual pending per-token reserve totals.",
-    "compositionBasis": "Issuer collateral architecture and pinned Ethereum Morpho V2 Vault totalAssets() at block 26505955 (355,144.70 USDC, ~77.0% liability coverage); whole-book reserve denominator not independently observed, because the Chainlink off-chain PoR is aggregated across products and the token-level split Tenbin has since published is issuer-reported",
-    "compositionAsOf": "2026-11-27",
-    "scope": "classification-only",
-    "knownUnknownExposure": "Whole-book reserve weights are withheld because, at the 2026-11-27 review, Tenbin reported off-chain reserves at Ripple Prime and undisclosed FCM clearing accounts (combining USD cash, USDC, and unrealized CME futures P&L) only as one combined cross-product Chainlink PoR figure ($291,208.36 across tGLD, tMXN, and tBRL). Pinned on-chain Morpho V2 USDC (355,144.70 USDC) equals ~77.0% of tBRL liabilities, not a whole-book reserve weight. On 2026-12-23 Tenbin's public API reported a tBRL figure: 85,311.31 USD at its prime broker within 336,288.66 USD of total backing. That split is issuer-reported and not independently verified, so the weights stay withheld until the next reserve review.",
-    "knownUnknownExposurePct": 100,
+    "rationale": "Tenbin's public API now splits tBRL's backing by location. The on-chain part was checked at Ethereum block 26699716 (2026-12-24T10:43:35Z) with two operators: the tBRL CollateralManager's shares in Tenbin's Morpho V2 vault 0xe275a69b93a5745e1560ee82d033205d323bfad9 convert to 249,539.83 USDC, and the CollateralManager, CustodianModule and RevenueModule hold 1,551.63 idle USDC, which matches the API's idle figure to the cent. On December 22 the vault held about half in the Spark USDC Vault, half in Steakhouse Prime USDC and under 1% in Aave USDC. The off-chain part, USD 85,675.31 at Hidden Road Partners, is Tenbin's own figure. Its three products report USD 193,602.17 off-chain in total, against USD 196,564.02 in the Chainlink aggregate two minutes later, so the aggregate is consistent with the split but does not prove it. Weights divide each part by the USD 336,766.77 total. The off-chain mix of cash, USDC and unrealized futures results is not published, so that share stays an unclassified residual.",
+    "compositionBasis": "On-chain balances at Ethereum block 26699716 plus Tenbin's reported tBRL off-chain balance of 2026-12-24T10:14:56Z",
+    "compositionAsOf": "2026-12-24",
+    "scope": "full-composition",
+    "knownUnknownExposure": "25.4406% of the backing sits off-chain at Hidden Road Partners and undisclosed FCM accounts. The amount is issuer-reported and its split between cash, USDC and futures margin is not published.",
+    "knownUnknownExposurePct": 25.4406,
     "nonLinkDispositions": [
       {
-        "reserveIndex": 0,
-        "reserveName": "Unallocated reserve mix (on-chain Morpho V2 stablecoin vault + cross-product Ripple Prime / FCM USD cash, stablecoins, and CME BRL futures margin)",
-        "pct": 100,
+        "reserveIndex": 2,
+        "reserveName": "Off-chain balance at Hidden Road Partners / Ripple Prime (CME BRL futures margin account; asset mix undisclosed)",
+        "pct": 25.4406,
         "disposition": "basket-needs-split",
-        "rationale": "Pinned on-chain Morpho V2 vault balances (355,144.70 USDC, ~77.0% of tBRL liability value) cannot be converted into whole-book reserve weights without a segregated per-token off-chain reserve total; Chainlink's Base feed reports only one cross-product off-chain balance across tGLD, tMXN, and tBRL."
+        "rationale": "The prime-broker balance combines cash, USDC and unrealized futures results without a published breakdown."
       }
     ]
   },

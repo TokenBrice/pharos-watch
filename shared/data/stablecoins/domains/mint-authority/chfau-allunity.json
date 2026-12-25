@@ -220,7 +220,7 @@
       }
     ],
     "economicCapSemantics": "unbounded",
-    "reconciliation": "unknown",
+    "reconciliation": "periodic",
     "supervision": "prudential",
     "review": {
       "sources": [
@@ -253,6 +253,10 @@
           "url": "https://allunity.com/trust-center"
         },
         {
+          "label": "Deloitte independent auditor report on AllUnity's reserve report as of 31 October 2026 (signed 18 December 2026; download behind terms)",
+          "url": "https://dataexchangesuite.deloitte.de/isae/file/0M13e5asUoBDnr8put1i/2026-10_IndependentAuditorReport_AllUnityReserveReport.pdf"
+        },
+        {
           "label": "CHFAU whitepaper v1.2, last amended 2026-06-09: B.12 six-network token identity and F.4(2)(ii), printed page 43, daily whole-CHFAU reconciliation",
           "url": "https://framerusercontent.com/assets/lfHzRwNo9LAdtDuKhicsDSTFM2g.pdf"
         },
@@ -261,7 +265,7 @@
           "url": "https://www.esma.europa.eu/esmas-activities/digital-finance-and-innovation/markets-crypto-assets-regulation-mica"
         }
       ],
-      "evidence": "On 2026-07-21, Ethereum block 25584014, Base block 48941293, and Polygon block 90644625 each resolved the CHFAU proxy to implementation 0x5cad3aaa... and confirmed the same active EOA MINTER_ROLE (0xd443f046...) and DEFAULT_ADMIN_ROLE (0xddaca43e...). AllUnity's live CHFAU page identifies those three deterministic EVM deployments plus native Tempo TIP-20 0x20c000...b28e1; the Tempo token reported symbol CHFAU, 6 decimals, and zero supply at block 31095212, and its role holders are readable through hasRole and RoleMembershipUpdated logs. As of 2026-12-22 AllUnity's Trust Center lists Deloitte independent auditor reports for July to October 2026, whose CHFAU coverage has not been reviewed. The ESMA MiCA register and BaFin authorization match AllUnity GmbH as the EMI and CHFAU EMT issuer, so prudential supervision is present but independent reconciliation remains unknown. Economic-posture fields reviewed 2026-08-15: issuer EOAs can mint or replace mint logic without delay, no dated whole-supply reserve attestation has been confirmed for CHFAU, and BaFin supervises the authorized EMI issuer. The 2026-10-20 review relied on CHFAU whitepaper v1.2, last amended 2026-06-09, F.4(2)(ii), printed page 43, describing daily reconciliations of outstanding CHFAU at CHF par against CHFAU Reserve Assets. B.12 identifies Ethereum, Solana, Base, Tempo, Polygon and Arc, matching the six exact deployments listed on the issuer's CHFAU page and retained in this asset's route inventory.",
+      "evidence": "On 2026-07-21, Ethereum block 25584014, Base block 48941293, and Polygon block 90644625 each resolved the CHFAU proxy to implementation 0x5cad3aaa... and confirmed the same active EOA MINTER_ROLE (0xd443f046...) and DEFAULT_ADMIN_ROLE (0xddaca43e...). AllUnity's live CHFAU page identifies those three deterministic EVM deployments plus native Tempo TIP-20 0x20c000...b28e1; the Tempo token reported symbol CHFAU, 6 decimals, and zero supply at block 31095212, and its role holders are readable through hasRole and RoleMembershipUpdated logs. AllUnity's Trust Center lists monthly Deloitte reports for July to October 2026. The report for 31 October 2026, read 2026-12-24, reconciles CHFAU in circulation on all six deployments to CHF reserves at 30 September and 31 October. The ESMA MiCA register and BaFin authorization match AllUnity GmbH as the EMI and CHFAU EMT issuer, so prudential supervision is present, and the Deloitte reports support periodic independent reconciliation. Only the reconciliation field was reviewed on 2026-12-24. Economic-posture fields reviewed 2026-08-15: issuer EOAs can mint or replace mint logic without delay and BaFin supervises the authorized EMI issuer. The 2026-10-20 review relied on CHFAU whitepaper v1.2, last amended 2026-06-09, F.4(2)(ii), printed page 43, describing daily reconciliations of outstanding CHFAU at CHF par against CHFAU Reserve Assets. B.12 identifies Ethereum, Solana, Base, Tempo, Polygon and Arc, matching the six exact deployments listed on the issuer's CHFAU page and retained in this asset's route inventory.",
       "reviewer": "Codex SOL-V mint-tier research; Sol economic-posture batch 2026-08-15",
       "reviewedAt": "2026-10-20"
     }

@@ -134,24 +134,28 @@
           "strusd-ethereum-ccip-rate-admin"
         ]
       },
-      "reviewedAt": "2026-10-15T14:46:27.979Z",
-      "reviewer": "IncidentReviewsRefresh independent expanded-controller research (2026-10-15)",
+      "reviewedAt": "2026-12-24T12:34:11Z",
+      "reviewer": "Pharos #2818 incident review 2026-12-24",
       "windowStartSec": 1780953047,
-      "windowEndSec": 1792075587,
+      "windowEndSec": 1798113515,
       "conclusion": "no-known-incident",
-      "searchedSurfacesRefs": [
-        "surface:8355a9d2490d74b36334ba78",
-        "surface:e02876de28e0a350b151fb3a",
-        "surface:97a133c7954304ea4b4c4235"
-      ],
       "sourcesRefs": [
-        "source:c9838982e87ecee55606eb87",
-        "source:4e8ca71bb7cb8ca8a900104e",
-        "source:ed8cfa02d8c56a174dcfddd5",
+        "source:483e86c9ee3a5d384e25b583",
+        "source:81715a26f57848c7c8a6c476",
+        "source:b5dca214720c1eecd7124b9d",
+        "source:94f59c736534b1a99d2b15c8",
         "source:0d985b699d3d60d668f28436",
-        "source:502b0c1c87b7dac0406b835d",
-        "source:a4fc97ee6191825bff9233cc",
-        "source:cef28c1e83ac7477d0560b3b"
+        "source:cef28c1e83ac7477d0560b3b",
+        "source:480b4e6239f831e7d3a8bf43",
+        "source:c186271bf25b89ae670776e8",
+        "source:33edb438dde24377d4e6c625"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7c0b95fc0e4e09eb67391702",
+        "surface:1fa1ba7d44655e2dff0c73db",
+        "surface:7af5a9403e12671739301437",
+        "surface:a5d8455a62f049b32373c0c8",
+        "surface:57c7cc27eb803938c7ba5010"
       ]
     },
     {
@@ -167,24 +171,28 @@
           "strusd-monad-ccip-rate-admin"
         ]
       },
-      "reviewedAt": "2026-10-15T14:46:27.979Z",
-      "reviewer": "IncidentReviewsRefresh independent expanded-controller research (2026-10-15)",
+      "reviewedAt": "2026-12-24T12:34:11Z",
+      "reviewer": "Pharos #2818 incident review 2026-12-24",
       "windowStartSec": 1789150111,
-      "windowEndSec": 1792075587,
+      "windowEndSec": 1798113869,
       "conclusion": "no-known-incident",
-      "searchedSurfacesRefs": [
-        "surface:8355a9d2490d74b36334ba78",
-        "surface:3fdc4c510a84d5446c4a80a6",
-        "surface:97a133c7954304ea4b4c4235"
-      ],
       "sourcesRefs": [
-        "source:ed02b40b0911d373ad6fa3c7",
-        "source:4e8ca71bb7cb8ca8a900104e",
-        "source:ed8cfa02d8c56a174dcfddd5",
-        "source:502b0c1c87b7dac0406b835d",
+        "source:6da11b1733f74443144e00b6",
+        "source:58458706fe0a7618aabaac15",
+        "source:b5dca214720c1eecd7124b9d",
+        "source:94f59c736534b1a99d2b15c8",
         "source:e8a8af2dbeb308addf99f2c3",
-        "source:a4fc97ee6191825bff9233cc",
-        "source:cef28c1e83ac7477d0560b3b"
+        "source:cef28c1e83ac7477d0560b3b",
+        "source:480b4e6239f831e7d3a8bf43",
+        "source:c186271bf25b89ae670776e8",
+        "source:33edb438dde24377d4e6c625"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7c0b95fc0e4e09eb67391702",
+        "surface:1fa1ba7d44655e2dff0c73db",
+        "surface:7af5a9403e12671739301437",
+        "surface:a5d8455a62f049b32373c0c8",
+        "surface:99c1d88599b4d08c5474f4b3"
       ]
     },
     {
@@ -487,83 +495,6 @@
       }
     },
     {
-      "_order": 3601,
-      "id": "source:c9838982e87ecee55606eb87",
-      "value": {
-        "label": "Expanded exact-controller events and emergency-state census",
-        "url": "https://api-ethereum-mainnet.n.dwellir.com",
-        "observedAt": "2026-10-15T14:45:53.691Z",
-        "location": "ethereum block 26197398, 2026-10-15T10:44:47Z, hash 0x6fd1992621fb11dd9599781da3964b4af01610ac03562cc0735ea6dd7cf9ad87; integration/incident-refresh/strusd-ethereum-{events,emergency-pointers,curse,pool-restriction}.json; pool-creation.json; earlier strusd-ethereum-peers.json",
-        "excerpt": "Expanded ethereum aggregate independently researches token 0x280839980a7ed0d7717f64125fe241012e5f5815, pool 0xb12e0794fb2191672ba7a1811edc9713c8c2c38b, owner Safe 0x0c6bbfd2d5666d44bf28580edeec0263692c8316 and separate rate administrator 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7. Exact-address all-event census over 26147399–26197398 inclusive (50,000 blocks) includes token/pool/Safe/rate-admin and contains ordinary token/pool activity, no observed pool ownership/role/admin/peer/rate-limit/emergency change. At block 26197398 (2026-10-15T10:44:47Z; hash 0x6fd1992621fb11dd9599781da3964b4af01610ac03562cc0735ea6dd7cf9ad87), current owner/rate-admin unchanged, rate-admin nonce=0, RMN global isCursed=false and exact pool token-restriction flag=false. Current separately captured lane limiter state remains documented, not an immutable cap. getRebalancer=zero and canAcceptLiquidity=true. Creation receipt and historical token creation establish the earlier start. Bounded event and current-state evidence is not a lifetime event census; holder-level blacklist, native mint, wrapper, key-custody and other-chain conclusions are excluded."
-      }
-    },
-    {
-      "_order": 3602,
-      "id": "source:4e8ca71bb7cb8ca8a900104e",
-      "value": {
-        "label": "DefiLlama complete independent incident dataset",
-        "url": "https://api.llama.fi/hacks",
-        "observedAt": "2026-10-15T14:08:56.720Z",
-        "location": "Complete 1302-row response; common-trackers.json",
-        "excerpt": "All serialized rows searched for strUSD, Tori, CCIP and Chainlink: no matching target incident; generic or other-protocol incidents are not attributed. Non-discovery, not proof of absence."
-      }
-    },
-    {
-      "_order": 3603,
-      "id": "source:ed8cfa02d8c56a174dcfddd5",
-      "value": {
-        "label": "Issuer exact chain token and CCIP pool map",
-        "url": "https://docs.tori.finance/resources/contracts.md",
-        "observedAt": "2026-10-15T14:44:28.650Z",
-        "location": "integration/incident-refresh/tori-contracts-capture.json; retrieved source text",
-        "excerpt": "Issuer binds Ethereum canonical strUSD LockRelease pool and Monad/Pharos BurnMint deployments to Chainlink CCIP; exact token/pool are separate listed addresses. Documentation and announcements searched for strUSD, Tori, bridge and the reviewed chain; no exact bridge incident identified."
-      }
-    },
-    {
-      "_order": 3604,
-      "id": "source:502b0c1c87b7dac0406b835d",
-      "value": {
-        "label": "CCIP provider published security advisories",
-        "url": "https://github.com/smartcontractkit/chainlink-ccip/security/advisories",
-        "observedAt": "2026-10-15T14:44:49.376Z",
-        "location": "integration/incident-refresh/chainlink-advisories-capture.json; retrieved source text",
-        "excerpt": "There aren't any published security advisories. Provider-disclosure search is bounded to published material, not undisclosed failures."
-      }
-    },
-    {
-      "_order": 3605,
-      "id": "source:a4fc97ee6191825bff9233cc",
-      "value": {
-        "label": "Rekt independent current index and indexed search",
-        "url": "https://rekt.news/",
-        "observedAt": "2026-10-15T14:44:49.832Z",
-        "location": "integration/incident-refresh/rekt-capture.json; current index through October14 2026 plus targeted site:rekt.news strUSD/Tori search",
-        "excerpt": "Current index and targeted strUSD/Tori indexed search identify no exact-control bridge incident. March31 Tori code/audit coverage is not a reported realized bridge failure. No exhaustive archive claim."
-      }
-    },
-    {
-      "_order": 3606,
-      "id": "source:cef28c1e83ac7477d0560b3b",
-      "value": {
-        "label": "Issuer incident announcement and unaffected disposition",
-        "url": "https://x.com/tori_finance/status/2091481346849857639",
-        "observedAt": "2026-10-15T14:44:47.381Z",
-        "location": "integration/incident-refresh/tori-unaffected-capture.json; retrieved source text",
-        "excerpt": "August23 statement: Term Finance was exploited; Tori is not affected, trUSD and strUSD had zero exposure and all operations continue as normal. This is an explicit unaffected disposition for another protocol, not an absence guarantee."
-      }
-    },
-    {
-      "_order": 3607,
-      "id": "source:ed02b40b0911d373ad6fa3c7",
-      "value": {
-        "label": "Expanded exact-controller events and emergency-state census",
-        "url": "https://api-monad-mainnet-full.n.dwellir.com",
-        "observedAt": "2026-10-15T14:45:54.143Z",
-        "location": "monad block 113592633, 2026-10-15T10:45:00Z, hash 0x2c5bd70d98facb6255ab73f1afe5bfe6766d9038fbc1da72b6543bc1fd208f68; integration/incident-refresh/strusd-monad-{events,emergency-pointers,curse,pool-restriction}.json; pool-creation-public.json; earlier strusd-monad-peers.json",
-        "excerpt": "Expanded monad aggregate independently researches token 0x683fb58ee77172626d5b49087ddac71ef7825d20, pool 0x936a28338985b905f7e932af379533666df6d1ec, owner Safe 0x0c6bbfd2d5666d44bf28580edeec0263692c8316 and separate rate administrator 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7. Exact-address all-event census over 113542634–113592633 inclusive (50,000 blocks) includes token/pool/Safe/rate-admin and contains ordinary token/pool activity, no observed pool ownership/role/admin/peer/rate-limit/emergency change. At block 113592633 (2026-10-15T10:45:00Z; hash 0x2c5bd70d98facb6255ab73f1afe5bfe6766d9038fbc1da72b6543bc1fd208f68), current owner/rate-admin unchanged, rate-admin nonce=0, RMN global isCursed=false and exact pool token-restriction flag=false. Current separately captured lane limiter state remains documented, not an immutable cap. Creation receipt and historical token creation establish the earlier start. Bounded event and current-state evidence is not a lifetime event census; holder-level blacklist, native mint, wrapper, key-custody and other-chain conclusions are excluded."
-      }
-    },
-    {
       "_order": 3643,
       "id": "source:84b70fbccb90fce8aa684ee2",
       "value": {
@@ -627,6 +558,50 @@
         "observedAt": "2026-10-20T22:22:50Z",
         "location": "Current feed and indexed site search for Tori/trUSD/strUSD with CCIP/Pharos/incident/hack",
         "excerpt": "No exact Pharos strUSD/CCIP incident identified in retrieved feed or indexed search. Search locates a March 31 2026 Tori audit brief, not a reported realized bridge compromise; no incident inferred from that audit."
+      }
+    },
+    {
+      "_order": 4972,
+      "id": "source:483e86c9ee3a5d384e25b583",
+      "value": {
+        "label": "Ethereum strUSD event search",
+        "url": "https://gateway.tenderly.co/public/mainnet",
+        "observedAt": "2026-12-24T12:05:36Z",
+        "location": "eth_getLogs 26650088 to 26700087",
+        "excerpt": "Token 0x280839980a7ed0d7717f64125fe241012e5f5815 and pool 0x63aaefd6e9f8a306ad6ad60f18f882ee7da866b9 emitted 402 logs. The token logs are transfers, approvals, deposits, withdrawals, reward payments and one cancelled cooldown. The pool logs are transfers in and out and limit consumption."
+      }
+    },
+    {
+      "_order": 4973,
+      "id": "source:81715a26f57848c7c8a6c476",
+      "value": {
+        "label": "Ethereum strUSD bridge state",
+        "url": "https://eth-mainnet.public.blastapi.io",
+        "observedAt": "2026-12-24T12:33:50Z",
+        "location": "Block 26700087 (0x5642d8498706873d957c58422533255eac56e22460d42e7dfa30064466650e60, 2026-12-24T11:58:35Z), two RPC operators",
+        "excerpt": "TokenPool 2.0.0 0x63aaefd6e9f8a306ad6ad60f18f882ee7da866b9 is owned by Safe 0x0c6bbfd2d5666d44bf28580edeec0263692c8316, with rate administrator 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7. Every lane limit is enabled. isCursed() is false."
+      }
+    },
+    {
+      "_order": 4974,
+      "id": "source:6da11b1733f74443144e00b6",
+      "value": {
+        "label": "Monad strUSD event search",
+        "url": "https://monad.gateway.tenderly.co",
+        "observedAt": "2026-12-24T12:10:36Z",
+        "location": "eth_getLogs 132982180 to 133582179",
+        "excerpt": "Token 0x683fb58ee77172626d5b49087ddac71ef7825d20 and pool 0x52e34c46ce7ce0cbdb8864d7a02fb0a9ae9b3012 emitted 62 logs. The token logs are transfers and approvals. The pool logs are transfers in and out and limit consumption."
+      }
+    },
+    {
+      "_order": 4975,
+      "id": "source:58458706fe0a7618aabaac15",
+      "value": {
+        "label": "Monad strUSD bridge state",
+        "url": "https://rpc.monad.xyz",
+        "observedAt": "2026-12-24T12:33:50Z",
+        "location": "Block 133582179 (0x976264e404d4e07861e6e966f5c4af1dd9ae30b22a8b063c13779776437e8ec3, 2026-12-24T12:04:29Z), two RPC operators",
+        "excerpt": "TokenPool 2.0.0 0x52e34c46ce7ce0cbdb8864d7a02fb0a9ae9b3012 is owned by Safe 0x0c6bbfd2d5666d44bf28580edeec0263692c8316, with rate administrator 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7. Every lane limit is enabled. isCursed() is false."
       }
     }
   ],
@@ -701,42 +676,6 @@
         "kind": "explorer-events",
         "url": "https://monadscan.com/address/0x683fb58ee77172626d5b49087ddac71ef7825d20#code",
         "finding": "Exact MonadScan token page displays latest25 of64 transactions (Approve, Transfer and bridge/admin operations); pool page displays1 internal transaction and >10 token transfers. Events iframe challenges are explicitly not counted as readable events. Wave F substitute: verified token/pool ABI-derived21 control/config/blacklist/mint/burn-role topics queried on exact token and pool at112406227–112406326, provider maximum100 blocks documented in retained I19M Dwellir error; zero matching logs in that bounded range, not lifetime absence. Explorer successful creation transaction0x4eccf7f048a7ea86739555a16350d56d195544054eebe64f3a6d68659a88a248 internally creates exact strUSD token at103963391,2026-09-11T18:08:31Z. At112406326 (2026-10-11T07:14:56Z,hash0xe7f6c7be06e7c4c68e79f898290c9e8e283c662bac9186bf2c26e515b31e8504), exact pool supported selectors5009297550715157269/7801139999541420232 have inbound/outbound enabled with capacity1500000000000000000000000 and refill69444444444444444444; configured RMN0x99dfca5d88f4d9c023531f4403966b8d61562acd global and both subject curses=false. Exact token blackList(pool)=false. Verified StakedTrUSDL2 ABI has address-specific blacklist, no global paused/freeze getter; no nonexistent getter or all-holder clearance inferred."
-      }
-    },
-    {
-      "_order": 1727,
-      "id": "surface:8355a9d2490d74b36334ba78",
-      "value": {
-        "kind": "issuer-announcements",
-        "url": "https://x.com/tori_finance/status/2091481346849857639",
-        "finding": "Issuer announcements and current official exact-deployment docs searched for strUSD, bridge, CCIP and the reviewed chain. No exact bridge failure established; Term Finance incident explicitly reported unaffected."
-      }
-    },
-    {
-      "_order": 1728,
-      "id": "surface:e02876de28e0a350b151fb3a",
-      "value": {
-        "kind": "explorer-events",
-        "url": "https://api-ethereum-mainnet.n.dwellir.com",
-        "finding": "Expanded ethereum aggregate independently researches token 0x280839980a7ed0d7717f64125fe241012e5f5815, pool 0xb12e0794fb2191672ba7a1811edc9713c8c2c38b, owner Safe 0x0c6bbfd2d5666d44bf28580edeec0263692c8316 and separate rate administrator 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7. Exact-address all-event census over 26147399–26197398 inclusive (50,000 blocks) includes token/pool/Safe/rate-admin and contains ordinary token/pool activity, no observed pool ownership/role/admin/peer/rate-limit/emergency change. At block 26197398 (2026-10-15T10:44:47Z; hash 0x6fd1992621fb11dd9599781da3964b4af01610ac03562cc0735ea6dd7cf9ad87), current owner/rate-admin unchanged, rate-admin nonce=0, RMN global isCursed=false and exact pool token-restriction flag=false. Current separately captured lane limiter state remains documented, not an immutable cap. getRebalancer=zero and canAcceptLiquidity=true. Creation receipt and historical token creation establish the earlier start. Bounded event and current-state evidence is not a lifetime event census; holder-level blacklist, native mint, wrapper, key-custody and other-chain conclusions are excluded."
-      }
-    },
-    {
-      "_order": 1729,
-      "id": "surface:97a133c7954304ea4b4c4235",
-      "value": {
-        "kind": "incident-tracker",
-        "url": "https://api.llama.fi/hacks",
-        "finding": "Complete1302-row dataset and bounded Rekt index/indexed exact-name searches found no exact Tori/strUSD bridge incident. Published CCIP provider advisories searched; no published advisory."
-      }
-    },
-    {
-      "_order": 1730,
-      "id": "surface:3fdc4c510a84d5446c4a80a6",
-      "value": {
-        "kind": "explorer-events",
-        "url": "https://api-monad-mainnet-full.n.dwellir.com",
-        "finding": "Expanded monad aggregate independently researches token 0x683fb58ee77172626d5b49087ddac71ef7825d20, pool 0x936a28338985b905f7e932af379533666df6d1ec, owner Safe 0x0c6bbfd2d5666d44bf28580edeec0263692c8316 and separate rate administrator 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7. Exact-address all-event census over 113542634–113592633 inclusive (50,000 blocks) includes token/pool/Safe/rate-admin and contains ordinary token/pool activity, no observed pool ownership/role/admin/peer/rate-limit/emergency change. At block 113592633 (2026-10-15T10:45:00Z; hash 0x2c5bd70d98facb6255ab73f1afe5bfe6766d9038fbc1da72b6543bc1fd208f68), current owner/rate-admin unchanged, rate-admin nonce=0, RMN global isCursed=false and exact pool token-restriction flag=false. Current separately captured lane limiter state remains documented, not an immutable cap. Creation receipt and historical token creation establish the earlier start. Bounded event and current-state evidence is not a lifetime event census; holder-level blacklist, native mint, wrapper, key-custody and other-chain conclusions are excluded."
       }
     },
     {

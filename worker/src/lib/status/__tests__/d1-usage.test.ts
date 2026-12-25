@@ -56,6 +56,15 @@ function mockSuccessfulAnalytics(groups: Array<Record<string, unknown>> = []) {
   };
 }
 
+const emptyGrowth = (window: string, windowSeconds: number) => ({
+  window,
+  windowSeconds,
+  sampleCount: 1,
+  spanHours: 0,
+  valid: false,
+  growthBytesPerDay: null,
+});
+
 describe("getD1UsageSummary", () => {
   it("preserves the public summary shape for valid REST and GraphQL payloads", async () => {
     mockFetch([
@@ -108,38 +117,10 @@ describe("getD1UsageSummary", () => {
         forecastSpanHours: 0,
         growthBytesPerDay: null,
         growthWindows: [
-          {
-            window: "24h",
-            windowSeconds: 86_400,
-            sampleCount: 1,
-            spanHours: 0,
-            valid: false,
-            growthBytesPerDay: null,
-          },
-          {
-            window: "72h",
-            windowSeconds: 259_200,
-            sampleCount: 1,
-            spanHours: 0,
-            valid: false,
-            growthBytesPerDay: null,
-          },
-          {
-            window: "7d",
-            windowSeconds: 604_800,
-            sampleCount: 1,
-            spanHours: 0,
-            valid: false,
-            growthBytesPerDay: null,
-          },
-          {
-            window: "30d",
-            windowSeconds: 2_592_000,
-            sampleCount: 1,
-            spanHours: 0,
-            valid: false,
-            growthBytesPerDay: null,
-          },
+          emptyGrowth("24h", 86_400),
+          emptyGrowth("72h", 259_200),
+          emptyGrowth("7d", 604_800),
+          emptyGrowth("30d", 2_592_000),
         ],
         conservativeWindow: null,
         nextThresholdAt: null,
@@ -225,10 +206,8 @@ describe("getD1UsageSummary", () => {
     });
   });
 
-  it("fails clearly when GraphQL returns errors", async () => {
-    mockFetch([
-      mockSuccessfulDatabaseInfo(),
-      {
+  it.each([
+    ["fails clearly when GraphQL returns errors", () => expect(getD1UsageSummary(CONFIG, NOW)).rejects.toThrow("D1 analytics quota exceeded"), () => ({
         match: "/graphql",
         body: {
           errors: [{ message: "D1 analytics quota exceeded" }],
@@ -240,43 +219,8 @@ describe("getD1UsageSummary", () => {
             },
           },
         },
-      },
-    ]);
-
-    await expect(getD1UsageSummary(CONFIG, NOW)).rejects.toThrow("D1 analytics quota exceeded");
-  });
-
-  it("fails clearly when REST reports an unsuccessful envelope", async () => {
-    mockFetch([
-      {
-        match: "/d1/database/db-123",
-        body: {
-          success: false,
-          errors: [{ message: "database token rejected" }],
-        },
-      },
-      mockSuccessfulAnalytics([]),
-    ]);
-
-    await expect(getD1UsageSummary(CONFIG, NOW)).rejects.toThrow("database token rejected");
-  });
-
-  it("keeps a present-but-null analytics metric unavailable instead of a zero-volume claim", async () => {
-    mockFetch([
-      mockSuccessfulDatabaseInfo(),
-      mockSuccessfulAnalytics([
-        {
-          sum: {
-            readQueries: null,
-            writeQueries: null,
-            rowsRead: null,
-            rowsWritten: null,
-          },
-        },
-      ]),
-    ]);
-
-    await expect(getD1UsageSummary(CONFIG, NOW)).resolves.toMatchObject({
+      })],
+    ["keeps a present-but-null analytics metric unavailable instead of a zero-volume claim", () => expect(getD1UsageSummary(CONFIG, NOW)).resolves.toMatchObject({
       readQueries24h: null,
       writeQueries24h: null,
       rowsRead24h: null,
@@ -299,44 +243,35 @@ describe("getD1UsageSummary", () => {
           nextThresholdPercent: null,
         },
       },
-    });
-  });
-
-  it("fails clearly when GraphQL analytics nodes are missing", async () => {
+    }), () => mockSuccessfulAnalytics([{ sum: { readQueries: null, writeQueries: null, rowsRead: null, rowsWritten: null } }])],
+    ["fails clearly when GraphQL analytics nodes are missing", () => expect(getD1UsageSummary(CONFIG, NOW)).rejects.toThrow(
+      "Cloudflare D1 analytics response was missing d1AnalyticsAdaptiveGroups",
+    ), () => ({ match: "/graphql", body: { data: { viewer: { accounts: [{}] } } } })],
+    ["fails clearly when GraphQL analytics metrics are malformed", () => expect(getD1UsageSummary(CONFIG, NOW)).rejects.toThrow(
+      "Cloudflare D1 analytics sum.readQueries must be a finite number when present",
+    ), () => mockSuccessfulAnalytics([{ sum: { readQueries: "not-a-number" } }])],
+  ] as const)("%s", async (_title, assertion, response) => {
     mockFetch([
       mockSuccessfulDatabaseInfo(),
+      response(),
+    ]);
+
+    await assertion();
+  });
+
+  it("fails clearly when REST reports an unsuccessful envelope", async () => {
+    mockFetch([
       {
-        match: "/graphql",
+        match: "/d1/database/db-123",
         body: {
-          data: {
-            viewer: {
-              accounts: [{}],
-            },
-          },
+          success: false,
+          errors: [{ message: "database token rejected" }],
         },
       },
+      mockSuccessfulAnalytics([]),
     ]);
 
-    await expect(getD1UsageSummary(CONFIG, NOW)).rejects.toThrow(
-      "Cloudflare D1 analytics response was missing d1AnalyticsAdaptiveGroups",
-    );
-  });
-
-  it("fails clearly when GraphQL analytics metrics are malformed", async () => {
-    mockFetch([
-      mockSuccessfulDatabaseInfo(),
-      mockSuccessfulAnalytics([
-        {
-          sum: {
-            readQueries: "not-a-number",
-          },
-        },
-      ]),
-    ]);
-
-    await expect(getD1UsageSummary(CONFIG, NOW)).rejects.toThrow(
-      "Cloudflare D1 analytics sum.readQueries must be a finite number when present",
-    );
+    await expect(getD1UsageSummary(CONFIG, NOW)).rejects.toThrow("database token rejected");
   });
 
   it("fails clearly when Cloudflare returns invalid JSON", async () => {

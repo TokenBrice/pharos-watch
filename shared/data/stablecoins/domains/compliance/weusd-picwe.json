@@ -6,20 +6,20 @@
       "summary": "PicWe markets WEUSD as the settlement currency of its RWA ecosystem with a one dollar target, cross-chain payment use and redemption into USDC. Section 2(22) of the GENIUS Act requires an issuer obligation to convert, redeem or repurchase for a fixed amount of monetary value and expressly excludes a digital asset denominated in a fixed amount of monetary value from that limb, and section 2(17) confines monetary value to national currency or deposits. The published materials identify no legal WEUSD issuer or redemption obligor, the mint page and FAQ disagree on redemption fees, and the wallet terms cover only a non-custodial wallet service, so the statutory issuer obligation element is unresolved and applicability remains unclear.",
       "references": [
         {
-          "label": "PicWe WEUSD documentation",
-          "url": "https://docs.picwe.org/what-is-weusd",
+          "label": "PicWe WEUSD documentation (archived 2026-07-21)",
+          "url": "https://web.archive.org/web/20260721102945/https://docs.picwe.org/what-is-weusd",
           "sourceKind": "issuer-disclosure",
           "accessedAt": "2026-10-28"
         },
         {
-          "label": "PicWe mint and redeem documentation",
-          "url": "https://docs.picwe.org/mint-and-redeem",
+          "label": "PicWe mint and redeem documentation (archived 2026-08-09)",
+          "url": "https://web.archive.org/web/20260809051416/https://docs.picwe.org/mint-and-redeem",
           "sourceKind": "issuer-disclosure",
           "accessedAt": "2026-10-28"
         },
         {
-          "label": "PicWe FAQ",
-          "url": "https://docs.picwe.org/faq",
+          "label": "PicWe FAQ (archived 2026-07-21)",
+          "url": "https://web.archive.org/web/20260721104326/https://docs.picwe.org/faq",
           "sourceKind": "issuer-disclosure",
           "accessedAt": "2026-10-28"
         },
@@ -42,32 +42,32 @@
     "notes": "Reviewed 2026-10-28. PicWe docs describe 1:1 USDC minting and USDC redemption with a 1% redemption fee while the FAQ claims instant fee free 1:1 redemption; the published route converts only into USDC, a digital asset. PicWe FAQ decentralization claims coexist with emergency pause controls, and no disclosure names a legal WEUSD issuer, so no issuerEntity is supplied. The PicWe Wallet terms bind only Copariot Labs for a non-custodial wallet service and do not create a WEUSD issuance obligation. Base coin notices record disputed backing and a market price below one dollar; that is a peg quality issue and not a statutory classification ground. No exact token public GENIUS approval, application, state qualification, foreign registration or enforcement action was found in the checked sources, and GENIUS remains pre-effective in the reviewed primary sources.",
     "references": [
       {
-        "label": "PicWe WEUSD documentation",
-        "url": "https://docs.picwe.org/what-is-weusd",
+        "label": "PicWe WEUSD documentation (archived 2026-07-21)",
+        "url": "https://web.archive.org/web/20260721102945/https://docs.picwe.org/what-is-weusd",
         "sourceKind": "issuer-disclosure",
         "accessedAt": "2026-10-28"
       },
       {
-        "label": "PicWe mint and redeem documentation",
-        "url": "https://docs.picwe.org/mint-and-redeem",
+        "label": "PicWe mint and redeem documentation (archived 2026-08-09)",
+        "url": "https://web.archive.org/web/20260809051416/https://docs.picwe.org/mint-and-redeem",
         "sourceKind": "issuer-disclosure",
         "accessedAt": "2026-10-28"
       },
       {
-        "label": "PicWe FAQ",
-        "url": "https://docs.picwe.org/faq",
+        "label": "PicWe FAQ (archived 2026-07-21)",
+        "url": "https://web.archive.org/web/20260721104326/https://docs.picwe.org/faq",
         "sourceKind": "issuer-disclosure",
         "accessedAt": "2026-10-28"
       },
       {
-        "label": "PicWe website",
-        "url": "https://www.picwe.org/en",
+        "label": "PicWe website (archived 2026-07-25)",
+        "url": "https://web.archive.org/web/20260725174557/https://www.picwe.org/en",
         "sourceKind": "issuer-disclosure",
         "accessedAt": "2026-10-28"
       },
       {
-        "label": "PicWe Wallet terms of service",
-        "url": "https://wallet.picwe.org/terms-of-service",
+        "label": "PicWe Wallet terms of service (archived 2026-04-22)",
+        "url": "https://web.archive.org/web/20260422155836/https://wallet.picwe.org/terms-of-service",
         "sourceKind": "issuer-disclosure",
         "accessedAt": "2026-10-28"
       },

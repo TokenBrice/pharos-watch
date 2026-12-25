@@ -69,11 +69,8 @@ describe("StablecoinDetailSeoContent", () => {
     expect(jsonLd.mainEntity[2].acceptedAnswer.text).toBe(answer);
     unmount();
 
-    for (const id of ["pht-pht", "mai-qidao"]) {
-      const { jsonLd: unresolved, unmount: u } = renderFaqJsonLd(buildStablecoinFaqItems(TRACKED_META_BY_ID.get(id)!));
-      expect(unresolved.mainEntity[2].acceptedAnswer.text).toContain("Reserve evidence: a reserve review with unresolved allocation.");
-      u();
-    }
+    const { jsonLd: unresolved } = renderFaqJsonLd(buildStablecoinFaqItems(TRACKED_META_BY_ID.get("pht-pht")!));
+    expect(unresolved.mainEntity[2].acceptedAnswer.text).toContain("Reserve evidence: a reserve review with unresolved allocation.");
   });
 
   it.each([
@@ -83,7 +80,7 @@ describe("StablecoinDetailSeoContent", () => {
     ["satusd-river", /gross product deposits for satUSD.*62\.5% Prime Vault custodial BTC collateral/],
     ["xo-exodus", /XO's reserve review findings.*Unresolved whole-token reserve composition/],
     ["avusd-avant", /avUSD's reserve review findings.*Unresolved whole-token reserve composition/],
-    ["dusd-alto", /DUSD's reviewed nominal issuance paths.*83\.5% frxUSD.*16\.3% WETH.*0\.2% Syrup USDC.*under 0\.1% sUSDe/],
+    ["dusd-alto", /DUSD's reviewed outside collateral.*99\.9% frxUSD.*under 0\.1% ETH.*under 0\.1% Syrup USDC.*under 0\.1% sUSDe/],
     ["usd0-usual", /82\.9% Self-referential claim \(U0R bUSD0 Zero Rate Vault\)/],
   ])("describes the reviewed backing evidence for %s", (id, expected) => {
     render(<FaqSection items={buildStablecoinFaqItems(TRACKED_META_BY_ID.get(id)!)} collapsed />);

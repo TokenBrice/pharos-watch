@@ -527,15 +527,15 @@ describe("direct peg fact builder", () => {
     });
   });
 
-  it.each([true, undefined])("does not hide an explicit current-price failure behind a quiet history: %s", (currentPriceUnavailable) => {
+  it.each(["currentPriceUnavailable", "pegReferenceUnavailable", undefined] as const)("does not hide an explicit read failure behind a quiet history: %s", (flag) => {
     const { baseInputGenerationId: _base, ...rest } = makeV9FixedInput({ currentDeviationBps: null, eventCount: 0, worstDeviationBps: null, lastEventAt: null, activeDepeg: false });
     const id = rest.activeAssetIds[0]!;
-    const c = factBuilderContext(createReportCardsFixedInput({ ...rest, pegDataById: { ...rest.pegDataById, [id]: { ...rest.pegDataById[id]!, currentPriceUnavailable } } }));
+    const c = factBuilderContext(createReportCardsFixedInput({ ...rest, pegDataById: { ...rest.pegDataById, [id]: { ...rest.pegDataById[id]!, ...(flag && { [flag]: true }) } } }));
     const peg = buildPeg(c);
-    expect(peg.status.observationState).toBe(currentPriceUnavailable ? "bounded-unknown" : "known");
-    expect(peg.currentDeviationBps).toBe(currentPriceUnavailable ? null : 0);
-    if (currentPriceUnavailable) expect(gapCodes(c)).toContainEqual(expect.objectContaining({ causeProof: expect.objectContaining({ cause: "A", producerState: "producer-failed", rejectionCode: "peg-current-price-unavailable" }) }));
-    else expect(c.gaps.size).toBe(0);
+    expect(peg.status.observationState).toBe(flag ? "bounded-unknown" : "known");
+    expect([peg.currentDeviationBps, peg.pegScore === null]).toEqual(flag ? [null, true] : [0, false]);
+    if (flag === "currentPriceUnavailable") expect(gapCodes(c)).toContainEqual(expect.objectContaining({ causeProof: expect.objectContaining({ cause: "A", producerState: "producer-failed", rejectionCode: "peg-current-price-unavailable" }) }));
+    if (!flag) expect(c.gaps.size).toBe(0);
   });
 
   it("does not replace an absent peg observation with neutral peg values", () => {
@@ -603,7 +603,7 @@ describe("direct peg fact builder", () => {
   it.each([
     ["chainlink-nav", 4 * 86_400, "known", 4 * 86_400], ["chainlink-nav+coingecko", 14_743, "known", 4 * 86_400],
     ["chainlink-nav+coingecko", 4 * 86_400 + 1, "stale", 4 * 86_400], ["superstate-liquidity", 4 * 86_400, "known", 4 * 86_400],
-    ["jpmorgan-nav", 5 * 86_400, "known", 5 * 86_400], ["chainlink-nav+coingecko-low-volume", 1_801, "stale", 1_800],
+    ["jpmorgan-nav", 6 * 86_400, "known", 6 * 86_400], ["chainlink-nav+coingecko-low-volume", 1_801, "stale", 1_800],
     ["coingecko-low-volume", 1_801, "stale", 1_800], ["chainlink-nav+unregistered-feed", 1_801, "stale", 1_800],
   ] as const)("applies issuer NAV-oracle peg freshness budget for %s at age %is", (src, ageSec, state, maxAgeSec) => {
     const c = ctxFor({ clockSec: 1_800_000_000, currentDeviationBps: 0, pegObservedAtSec: 1_800_000_000 - ageSec, pegScore: 100 });
@@ -734,9 +734,9 @@ describe("Safety Score V9 peg-reference inheritance", () => {
   it.each([
     { priceSource: "protocol-par" },
     { priceSource: "pyth", priceObservedAtMode: "nominal_reference" as const },
-  ])("withholds a nominal current peg fact despite a scored summary: %j", (provenance) => {
-    const parent = compileParent(patchParentPeg(parentDepegPeg(twoAssetInput(), 700), provenance)).peg;
-    expect(parent.pegScore).toBeNull();
+  ])("keeps only the recorded history beside a nominal current price: %j", (provenance) => {
+    const parent = compileParent(patchParentPeg(parentDepegPeg(twoAssetInput(), 700), { ...provenance, pegScore: 77 })).peg;
+    expect(parent.pegScore).toBe(77);
     expect(parent.currentDeviationBps).toBeNull();
     expect(parent.activeDepegBps).toBeNull();
   });
@@ -745,7 +745,7 @@ describe("Safety Score V9 peg-reference inheritance", () => {
     { priceSource: "protocol-par", priceObservedAtMode: "nominal_reference" as const, producerState: "unsupported-reader", rejectionCode: "peg-nominal-reference-only" },
     { priceSource: "missing", currentPriceUnavailable: true, producerState: "producer-failed", rejectionCode: "peg-current-price-unavailable" },
   ])("binds a captured unusable current peg to A without admitting parity: $rejectionCode", ({ producerState, rejectionCode, ...provenance }) => {
-    const fixed = patchParentPeg(twoAssetInput(), { ...provenance, currentDeviationBps: null, eventCount: 2, worstDeviationBps: -189 });
+    const fixed = patchParentPeg(twoAssetInput(), { ...provenance, pegScore: 77, currentDeviationBps: null, eventCount: 2, lastEventAt: INHERITANCE_CLOCK_SEC - 100, worstDeviationBps: -189 });
     const parent = compileParent(fixed);
     const gap = parent.gaps.find((e) => e.gapId === `${PARENT_ID}:gap:peg`)!;
     expect(gap.causeProof).toMatchObject({ cause: "A", producerState, rejectionCode });
@@ -753,7 +753,7 @@ describe("Safety Score V9 peg-reference inheritance", () => {
       disposition: "rejected", causeBinding: { assetId: PARENT_ID, scope: { componentKey: "peg", requiredDatum: "peg" }, producerState, rejectionCode },
     });
     expect(parent.peg.currentDeviationBps).toBeNull();
-    expect(parent.peg.pegScore).toBeNull();
+    expect(parent.peg.pegScore).toBe(77);
     expect(fixed.pegDataById[PARENT_ID]!.worstDeviationBps).toBe(-189);
   });
 

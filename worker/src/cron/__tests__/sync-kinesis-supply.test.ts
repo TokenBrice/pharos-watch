@@ -52,11 +52,21 @@ function kagResponse(circulation = 3_742_495, mint = 10_523_270, redemption = 6_
 }
 
 describe("parseKinesisResponse", () => {
-  it("parses a single object", () => {
-    expect(parseKinesisResponse({ circulation: 100, mint: 200, redemption: 100 })).toEqual({
-      circulation: 100,
-      mint: 200,
-      redemption: 100,
+  it.each([
+    ["parses a single object", 100, 200, { circulation: 100, mint: 200, redemption: 100 }],
+    ["parses a newest-first Horizon envelope by date", 100, 200, {
+        history_latest_ledger: 42_691_026,
+        records: [
+          { date: "2026-03-23T00:00:00Z", circulation: "100", mint: "200", redemption: "100" },
+          { date: "2026-03-22T00:00:00Z", circulation: "90", mint: "190", redemption: "100" },
+        ],
+      }],
+    ["accepts numeric zero and canonical zero strings", 0, 0, { circulation: 0, mint: "0", redemption: 0 }],
+  ] as const)("%s", (_title, circulation, mint, body) => {
+    expect(parseKinesisResponse(body)).toEqual({
+      circulation,
+      mint,
+      redemption: circulation,
     });
   });
 
@@ -66,18 +76,6 @@ describe("parseKinesisResponse", () => {
       { date: "2026-03-22", circulation: 90, mint: 190, redemption: 100 },
     ];
     expect(parseKinesisResponse(data)).toEqual({ circulation: 100, mint: 200, redemption: 100 });
-  });
-
-  it("parses a newest-first Horizon envelope by date", () => {
-    expect(
-      parseKinesisResponse({
-        history_latest_ledger: 42_691_026,
-        records: [
-          { date: "2026-03-23T00:00:00Z", circulation: "100", mint: "200", redemption: "100" },
-          { date: "2026-03-22T00:00:00Z", circulation: "90", mint: "190", redemption: "100" },
-        ],
-      }),
-    ).toEqual({ circulation: 100, mint: 200, redemption: 100 });
   });
 
   it("returns null for an empty array", () => {
@@ -94,15 +92,14 @@ describe("parseKinesisResponse", () => {
     expect(parseKinesisResponse({ circulation: value, mint: 0, redemption: 0 })).toBeNull();
   });
 
-  it("accepts numeric zero and canonical zero strings", () => {
-    expect(parseKinesisResponse({ circulation: 0, mint: "0", redemption: 0 })).toEqual({
-      circulation: 0,
-      mint: 0,
-      redemption: 0,
-    });
-  });
-
 });
+
+async function mockKauOnly() {
+  vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
+  vi.spyOn(Math, "random").mockReturnValue(0);
+  vi.mocked(fetchTextWithRetry).mockResolvedValue(await textResult(kauResponse()));
+  vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, source) => source !== "kinesis-kag-horizon");
+}
 
 describe("syncKinesisSupply", () => {
   it("writes Horizon observations under native program identities once the wrappers cut over", async () => {
@@ -362,10 +359,7 @@ describe("syncKinesisSupply", () => {
 
   it("retries D1 overloads when upserting onchain supply", async () => {
     vi.useFakeTimers();
-    vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
-    vi.spyOn(Math, "random").mockReturnValue(0);
-    vi.mocked(fetchTextWithRetry).mockResolvedValue(await textResult(kauResponse()));
-    vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, source) => source !== "kinesis-kag-horizon");
+    await mockKauOnly();
     const runFn = vi
       .fn()
       .mockRejectedValueOnce(new Error("D1_ERROR: D1 DB is overloaded. Requests queued for too long."))
@@ -401,10 +395,7 @@ describe("syncKinesisSupply", () => {
   it("does not record provider failure when D1 persistence fails after a successful fetch", async () => {
     vi.useFakeTimers();
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
-    vi.spyOn(Math, "random").mockReturnValue(0);
-    vi.mocked(fetchTextWithRetry).mockResolvedValue(await textResult(kauResponse()));
-    vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, source) => source !== "kinesis-kag-horizon");
+    await mockKauOnly();
     const runFn = vi.fn().mockRejectedValue(new Error("D1 DB storage operation exceeded timeout"));
 
     const { db } = makeDb(runFn);

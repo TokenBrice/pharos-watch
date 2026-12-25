@@ -17,21 +17,17 @@
     "attestorTier": "niche",
     "cadence": "real-time",
     "latestReport": {
-      "periodEnd": "2026-09-30",
-      "publishedAt": "2026-10-08",
+      "periodEnd": "2026-10-31",
+      "publishedAt": "2026-11-13",
       "publishedAtBasis": "signed-date-standin",
       "assuranceMethod": "review",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "FD24 bottom-up refinement 2026-10-20: September Moore CPA ISAE 3000 limited-assurance report reviewed, including scanned pages 1-5; four-network supply reconciled. Moore signed October 7; board approval signed October 8 is the conservative publication-date stand-in. No audit opinion, future liquidity or stablecoin/RWUSD par-value assurance is claimed.",
+      "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
       "confidence": "verified",
       "sources": [
         {
-          "label": "United Stables Reserves Report as at September 30 2026; Moore CPA Limited ISAE 3000 conclusion signed October 7 and board approval October 8",
-          "url": "https://u.tech/assets/audit-report/USL%20-%20Assurance%20%26%20Reserves%20Report%20for%20Sep_08102026.pdf"
-        },
-        {
-          "label": "United Stables monthly independent assurance reports",
+          "label": "United Stables Reserves Report as at October 31, 2026, with Moore CPA Limited assurance report signed November 13, 2026, scanned pages 1-5 read (report list, retrieved 2026-12-24; file SHA-256 4fa70cab086b5b74ffaf8de27c6b1b073235dd581a22370f57998793fa4626b9)",
           "url": "https://u.tech/transparency/audit-report/"
         }
       ]

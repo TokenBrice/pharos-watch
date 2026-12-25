@@ -7,10 +7,6 @@ import type { AdapterFn } from "./types";
 import type { HtmlAssuranceProfile } from "./independent-assurance-types";
 
 const WIDEN_HOST = "fwc.widen.net";
-const FIDD_OCTOBER_2026_VIEWER_URL =
-  "https://fwc.widen.net/s/bk9ks59hxt/fidelity-digital-assets---fidd-reserve-attestation-report---october";
-const FIDD_OCTOBER_2026_REPORT_URL =
-  "https://fwc.widen.net/content/oulzoztl4p/original/Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---October.pdf?u=zfczv1&download=true";
 const FIDD_YEAR_CONTEXT_PREFIX = "FIDD report year:";
 
 // Fidelity's WAF answers HTTP 403 to crawler user agents that carry no contact
@@ -38,16 +34,8 @@ export function fiddReportDate(href: string, text: string): string | null {
   if (!yearlessMatch || !yearContext) return null;
   const month = monthNumberFromLabel(yearlessMatch[1])!;
   const year = Number(yearContext[1]);
-  // October 31, 2026 is a Saturday, so PwC's last-business-day examination is
-  // as of October 30, 2026. Pin only the exact reviewed October URLs so any
-  // revised or later report still dates to month-end.
-  if (
-    year === 2026 &&
-    month === 10 &&
-    (href === FIDD_OCTOBER_2026_VIEWER_URL || href === FIDD_OCTOBER_2026_REPORT_URL)
-  ) {
-    return "2026-10-30";
-  }
+  // PwC examines the last business day. When that is not the month-end, pin the
+  // exact reviewed URLs to the examined date here.
   return formatValidIsoDate(year, month, lastDayOfMonth(year, month)!, 2000);
 }
 

@@ -22,6 +22,25 @@ vi.mock("@/lib/api", () => ({
   buildApiUrl: (path: string) => `https://api.example.test${path}`,
 }));
 
+async function expectSameKeyOnResubmit() {
+  fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+  await screen.findByText("Thanks — submitted!");
+
+  const firstKey = new Headers((fetchMock.mock.calls[0]?.[1] as RequestInit).headers).get("Idempotency-Key");
+  const secondKey = new Headers((fetchMock.mock.calls[1]?.[1] as RequestInit).headers).get("Idempotency-Key");
+  expect(secondKey).toBe(firstKey);
+}
+
+function submitFeedback() {
+  render(<FeedbackModal open onOpenChange={vi.fn()} />);
+
+  fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Chart broken" } });
+  fireEvent.change(screen.getByLabelText("Description"), {
+    target: { value: "The chart does not render after loading." },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+}
+
 describe("FeedbackModal", () => {
   beforeEach(() => {
     installFetch();
@@ -75,41 +94,19 @@ describe("FeedbackModal", () => {
 
   it("reuses the idempotency key when an unchanged submission is retried", async () => {
     installFetch([new TypeError("network down"), { body: { ok: true } }]);
-    render(<FeedbackModal open onOpenChange={vi.fn()} />);
-
-    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Chart broken" } });
-    fireEvent.change(screen.getByLabelText("Description"), {
-      target: { value: "The chart does not render after loading." },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+    submitFeedback();
     await screen.findByText("Network error. Please try again.");
 
-    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
-    await screen.findByText("Thanks — submitted!");
-
-    const firstKey = new Headers((fetchMock.mock.calls[0]?.[1] as RequestInit).headers).get("Idempotency-Key");
-    const secondKey = new Headers((fetchMock.mock.calls[1]?.[1] as RequestInit).headers).get("Idempotency-Key");
-    expect(secondKey).toBe(firstKey);
+    await expectSameKeyOnResubmit();
   });
 
   it.each([
     [503, "Feedback service temporarily unavailable. Please try again."],
   ])("reuses the idempotency key after a retryable HTTP %i", async (status, message) => {
     installFetch([{ body: { error: message }, status }, { body: { ok: true } }]);
-    render(<FeedbackModal open onOpenChange={vi.fn()} />);
-
-    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Chart broken" } });
-    fireEvent.change(screen.getByLabelText("Description"), {
-      target: { value: "The chart does not render after loading." },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+    submitFeedback();
     await screen.findByText(message);
 
-    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
-    await screen.findByText("Thanks — submitted!");
-
-    const firstKey = new Headers((fetchMock.mock.calls[0]?.[1] as RequestInit).headers).get("Idempotency-Key");
-    const secondKey = new Headers((fetchMock.mock.calls[1]?.[1] as RequestInit).headers).get("Idempotency-Key");
-    expect(secondKey).toBe(firstKey);
+    await expectSameKeyOnResubmit();
   });
 });

@@ -448,21 +448,22 @@ describe("adaptAccountableDashboard", () => {
         total_reserves: { value: 100, name: "Total Reserves" },
       })).rejects.toThrow(/Unsupported Accountable bucket/);
   });
-  it("treats Unitas deployment buckets as the same high-risk strategy basket", async () => {
-    const result = await runReserves(usdu.liveReservesConfig, 1.059395, "1784376513803", {
-        interval: "live",
-        verifiability: "100",
-        total_reserves: { value: 100, name: "Total Reserves" },
-        reserves_split: [bucket("Binance", 50.6), bucket("Solana", 48.3), bucket("BNB Smart Chain", 1.1)],
-      });
+  it("splits Unitas venues into itemized assets and keeps the Binance account opaque", async () => {
+    const run = (solana: Record<string, number>) => runReserves(usdu.liveReservesConfig, 1.059395, "1784376513803", {
+      total_reserves: { value: 100, name: "Total Reserves" },
+      reserves_split: [bucket("Binance", 50), bucket("Solana", 48), bucket("BNB Smart Chain", 2)],
+      nested_split: { Binance: { "Binance account": 50 }, Solana: solana, "BNB Smart Chain": { BUSDT: 2, BNB: 0 } },
+    });
+    const result = await run({ JLP: 47, USDC: 1 });
 
     expect(result.slices).toEqual([
-      location("deployment", "binance", "Binance", 50.6),
-      location("deployment", "solana", "Solana", 48.3),
-      location("deployment", "bnb-smartchain", "BNB Smart Chain", 1.1),
+      location("deployment", "binance", "Binance account (contents not itemized)", 50),
+      location("deployment", "solana:jlp", "JLP (Jupiter Perps LP token) on Solana", 47),
+      expect.objectContaining({ pct: 2, risk: "low", coinId: "usdt-tether", depType: "collateral" }),
+      expect.objectContaining({ pct: 1, risk: "low", coinId: "usdc-circle", depType: "collateral" }),
     ]);
-    expect(result.warnings?.some((warning) => warning.code === "unmapped-bucket")).not.toBe(true);
-    expectNoAssetLinks(result);
+    expect(result.warnings).toBeUndefined();
+    await expect(run({ JLP: 40, USDC: 1 })).rejects.toThrow("nested holdings do not reconcile");
   });
 
   it.each([
@@ -625,16 +626,17 @@ describe("adaptAccountableDashboard", () => {
     },
   );
 
-  it("maps the new Yuzu [Re]_reUSD_LP and [Morpho]_USDC buckets with reviewed classifications", async () => {
+  it("maps the Yuzu [Re]_reUSD, [Re]_reUSD_LP and [Morpho]_USDC buckets with reviewed classifications", async () => {
     const result = await runReserves(config, 1.101272, "1781945117382", {
         ...datedSplit(100, 1_781_945_000),
-        exposure_split: { "[Re]_reUSD_LP": { value: 30 }, "[Morpho]_USDC": { value: 70 } },
+        exposure_split: { "[Re]_reUSD": { value: 20 }, "[Re]_reUSD_LP": { value: 30 }, "[Morpho]_USDC": { value: 50 } },
       });
 
-    expectMapped(result, "exposure_split", 2);
+    expectMapped(result, "exposure_split", 3);
     for (const [key, name, pct, risk, coinId] of [
+      ["re-reusd", "Re reUSD", 20, "high", "reusd-re-protocol"],
       ["re-reusd-lp", "Re reUSD LP", 30, "high", "reusd-re-protocol"],
-      ["morpho-usdc", "Morpho USDC", 70, "medium", "usdc-circle"],
+      ["morpho-usdc", "Morpho USDC", 50, "medium", "usdc-circle"],
     ] as const) {
       hasSlice(result, { sourceKey: yuzuKey(key), name, pct, risk, coinId, depType: "collateral" });
     }

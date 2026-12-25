@@ -284,7 +284,7 @@ export function buildMechanismBackingView(assetId: string): MechanismBackingView
 
   return {
     archetype,
-    reviewedAt: overlay.reviewedAt,
+    reviewedAt: overlay.metricsMeasuredAt ?? overlay.reviewedAt,
     metrics,
     protocolFacts,
     notes,

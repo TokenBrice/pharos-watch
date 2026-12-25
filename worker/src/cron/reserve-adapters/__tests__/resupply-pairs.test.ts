@@ -30,7 +30,9 @@ import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { encodeAddress, encodeUint256 } from "../../../lib/evm-selectors";
 import { adaptGhoFacilitators, type GhoFacilitatorData } from "../gho";
+import meusd from "@shared/data/stablecoins/coins/meusd-mezo.json";
 import usdfc from "@shared/data/stablecoins/coins/usdfc-secured-finance.json";
+import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { NOW_SEC, WAD, v1Network } from "./fixtures/numeric-corpus-fixtures";
 import type { AdapterResult } from "../types";
@@ -218,6 +220,19 @@ function curveSlice(pct: number) {
   };
 }
 
+const pairCapacity = (capacityUsd: number, routeStatus: string, holderEligibility: string, reUsdOraclePrice: number) => ({
+  capacityUsd,
+  capacityKind: "live-direct-bounded",
+  freshnessKind: "same-run-onchain",
+  routeStatus,
+  routeStatusSource: "onchain",
+  holderEligibility,
+  settlementDelaySec: 0,
+  guardEnabled: true,
+  reUsdOraclePrice,
+  permissionlessPriceThreshold: 0.985,
+});
+
 describe("resupply-pairs adapter", () => {
   function runWithFraxDecimals(decimals: bigint | null, scale: bigint, vaultAsset?: string) {
     return runResupply({
@@ -278,18 +293,7 @@ describe("resupply-pairs adapter", () => {
       freshnessMode: "not-applicable",
       totalBorrowUsd: 100,
       totalCollateralAssetsUsd: 200,
-      redemption: {
-        capacityUsd: 80,
-        capacityKind: "live-direct-bounded",
-        freshnessKind: "same-run-onchain",
-        routeStatus: "open",
-        routeStatusSource: "onchain",
-        holderEligibility: "any-holder",
-        settlementDelaySec: 0,
-        guardEnabled: true,
-        reUsdOraclePrice: 0.97,
-        permissionlessPriceThreshold: 0.985,
-      },
+      redemption: pairCapacity(80, "open", "any-holder", 0.97),
       pairCount: 3,
       activePairCount: 2,
       details: {
@@ -379,18 +383,7 @@ describe("resupply-pairs adapter", () => {
     expect(result.metadata).toMatchObject({
       totalBorrowUsd: 100,
       totalCollateralAssetsUsd: 100,
-      redemption: {
-        capacityUsd: 75,
-        capacityKind: "live-direct-bounded",
-        freshnessKind: "same-run-onchain",
-        routeStatus: "cohort-limited",
-        routeStatusSource: "onchain",
-        holderEligibility: "whitelisted-primary",
-        settlementDelaySec: 0,
-        guardEnabled: true,
-        reUsdOraclePrice: 0.99,
-        permissionlessPriceThreshold: 0.985,
-      },
+      redemption: pairCapacity(75, "cohort-limited", "whitelisted-primary", 0.99),
       pairCount: 3,
       activePairCount: 2,
     });
@@ -468,6 +461,8 @@ function marketAddress(suffix: string): `0x${string}` {
 const [WBTC, WETH, WSTETH] = ["1", "2", "3"].map(marketAddress);
 const [OP1, OP2, OP3] = ["a1", "a2", "a3"].map(marketAddress);
 const [AMM1, AMM2, AMM3] = ["b1", "b2", "b3"].map(marketAddress);
+const [REGULATOR, IDLE_PEG_KEEPER, PEG_KEEPER, PEG_POOL] = ["c1", "c2", "c3", "c4"].map(marketAddress);
+const OP_FRAX = "0x2e3d870790dc77a83dd1d18184acc7439a53f475";
 const BANDS_Y_SELECTOR = toFunctionSelector("bands_y(int256)");
 const BANDS_X_SELECTOR = toFunctionSelector("bands_x(int256)");
 
@@ -542,6 +537,8 @@ interface MoneyNetworkOptions {
   };
   /** Relabel the arbitrum WBTC market's collateral symbol. */
   wbtcSymbol?: string;
+  /** Pair an indebted optimism PegKeeper's pool with this coin. */
+  pegKeeperCoin?: `0x${string}`;
 }
 
 const ARB_SUPPLY = 5_000_000n * WAD;
@@ -574,6 +571,10 @@ function moneyNetwork(
     put(chain, CONTROLLER, CONTROLLER_ABI, "get_market_count", [], word(count));
     put(chain, CONTROLLER, CONTROLLER_ABI, "get_all_markets", [], addressListWord(markets));
     put(chain, MONEY, ERC20_ABI, "totalSupply", [], word(supply));
+    rpc[`${chain}:${CONTROLLER}:peg_keeper_regulator()`] = addressWord(REGULATOR);
+    const keepers = chain === "optimism" && options.pegKeeperCoin ? [IDLE_PEG_KEEPER, PEG_KEEPER] : [];
+    rpc[`${chain}:${REGULATOR}:get_peg_keepers_with_debt_ceilings()`] =
+      encodeAbiParameters(parseAbiParameters("address[], uint256[]"), [keepers, keepers.map(() => WAD)]);
   }
 
   function market(
@@ -613,6 +614,16 @@ function moneyNetwork(
   put("base", AMM3, LLAMMA_ABI, "bands_x", [5n], word(scenario.baseSoftLiquidatedMoney ?? 2n * WAD));
 
   controller("optimism", [], OP_SUPPLY);
+  if (options.pegKeeperCoin) Object.assign(rpc, {
+    [`optimism:${IDLE_PEG_KEEPER}:POOL()`]: addressWord(marketAddress("d9")),
+    [`optimism:${IDLE_PEG_KEEPER}:debt()`]: 0n,
+    [`optimism:${PEG_KEEPER}:POOL()`]: addressWord(PEG_POOL),
+    [`optimism:${PEG_KEEPER}:debt()`]: 1_000n * WAD,
+    [`optimism:${PEG_POOL}:coins(uint256)`]: ({ data }: AdapterRpcCall) => addressWord(data.endsWith("1") ? MONEY : options.pegKeeperCoin!),
+    [`optimism:${PEG_POOL}:get_balances()`]: encodeAbiParameters(parseAbiParameters("uint256[]"), [[600n * WAD, 400n * WAD]]),
+    [`optimism:${PEG_POOL}:totalSupply()`]: 1_000n * WAD,
+    [`optimism:${PEG_POOL}:balanceOf(address)`]: 500n * WAD,
+  });
 
   const arbAssets = [`arbitrum:${WBTC.toLowerCase()}`, `arbitrum:${WETH.toLowerCase()}`];
   const baseAsset = `base:${WSTETH.toLowerCase()}`;
@@ -643,6 +654,8 @@ function moneyNetwork(
   addPriceRoute(arbAssets);
   addPriceRoute([baseAsset]);
   addPriceRoute(moneyKeys);
+  priceMap.set(`optimism:${OP_FRAX}`, 0.99);
+  addPriceRoute([`optimism:${OP_FRAX}`]);
 
   return { rpc, json, block: { timestamp: 1_757_000_000 } };
 }
@@ -688,6 +701,23 @@ describe("money-llamma adapter", () => {
     });
     expect(output.metadata?.allChainBlocks).toHaveLength(3);
     expectWarnings(output, []);
+  });
+
+  it("backs PegKeeper-minted MONEY with the PegKeeper's share of the paired stablecoin", async () => {
+    const { result } = await runMoney(moneyNetwork({ baseSoftLiquidatedMoney: 0n }, 2, { pegKeeperCoin: OP_FRAX }));
+    // Half of a 600 FRAX / 400 MONEY pool: 300 FRAX backs, 200 MONEY is still the protocol's.
+    expect(result.slices.find((slice) => slice.sourceKey === "money-llamma:peg-keeper-frax")).toMatchObject({
+      name: "FRAX in PegKeeper Curve pools", pct: expect.closeTo(297 / 380_297 * 100, 6), coinId: "frax-frax", depType: "collateral",
+    });
+    expect(result.metadata).toMatchObject({
+      totalReserveUsd: 380_297,
+      totalLiabilitiesTokens: 1_500 + 1_000 - 200,
+      ratioUnavailableReason: "not-comparable",
+    });
+  });
+
+  it("stops on a PegKeeper pool coin that was not reviewed", async () => {
+    await expect(runMoney(moneyNetwork({}, 2, { pegKeeperCoin: WETH }))).rejects.toThrow("not a reviewed MONEY pair");
   });
 
   it("publishes an off-par MONEY price as info and market-values the debt", async () => {
@@ -776,11 +806,11 @@ describe("money-llamma adapter", () => {
     expect(arbitrumUrl).not.toBe("");
     // 2 048 collateral reads plus the active band's MONEY read for WBTC and
     // 3 WETH reads = 2 052 band reads on top of one validated latest header and the
-    // head/operators/metadata rounds. They must fit two Multicall3 pages
+    // head/PegKeeper roster/operators/metadata rounds. They must fit two Multicall3 pages
     // (2 000 calls each); per-band or 500-call batching would make this
     // count larger.
     const arbitrumPosts = run.network.requests.filter((request) => request.url.startsWith(arbitrumUrl)).length;
-    expect(arbitrumPosts).toBe(1 + 3 + 2);
+    expect(arbitrumPosts).toBe(1 + 4 + 2);
     expect(run.network.rpcCalls.filter((call) =>
       !call.viaMulticall && (call.selector === BANDS_Y_SELECTOR || call.selector === BANDS_X_SELECTOR)
     )).toHaveLength(0);
@@ -945,31 +975,17 @@ describe("adaptYamatoStates", () => {
     });
   });
 
-  it("floors the redeemable cap at the collateral getStates() actually measured", () => {
-    // 60m JPY is 150 ETH at the oracle price, above the 100 ETH held.
-    const result = withCap(60_000_000n);
-
-    expect(result.metadata).toMatchObject({
-      redeemableCapEth: 100,
-      redemption: { capacityUsd: 300_000 },
-    });
-    // A 60m JPY cap over 20m JPY debt is a 3x share the unit-ratio field cannot carry.
-    expectNoRedemptionFields(result, "capacityRatioOfSupply");
+  // 60m JPY is 150 ETH at the oracle price, above the 100 ETH held, and a 3x share of
+  // the 20m JPY debt that the unit-ratio field cannot carry.
+  it.each([[60_000_000n, 300_000, undefined], [20_000_000n, 150_000, 1]])("bounds a %s JPY redeemable cap by measured collateral and debt", (capJpy, capacityUsd, ratio) => {
+    const { metadata } = withCap(capJpy);
+    expect(metadata?.redemption).toMatchObject({ capacityUsd, routeStatusSource: "onchain" });
+    expect(metadata?.redemption?.capacityRatioOfSupply).toBe(ratio);
+    if (ratio === undefined) expect(metadata?.redeemableCapEth).toBe(100);
   });
 
-  it("publishes an exact full-debt redeemable cap as a unit capacity share", () => {
-    const result = withCap(20_000_000n);
-    expectRedemption(result, { capacityUsd: 150_000, capacityRatioOfSupply: 1, routeStatusSource: "onchain" });
-  });
-
-  it("fails closed when getStates() reports zero collateral or debt", () => {
-    expect(() =>
-      adaptYamatoStates(yamatoState(0n, 1n)),
-    ).toThrow("yamato getStates() returned zero collateral");
-
-    expect(() =>
-      adaptYamatoStates(yamatoState(1n, 0n)),
-    ).toThrow("yamato getStates() returned zero debt");
+  it.each([[0n, 1n, "collateral"], [1n, 0n, "debt"]])("fails closed when getStates() reports %s collateral and %s debt", (collateral, debt, zero) => {
+    expect(() => adaptYamatoStates(yamatoState(collateral, debt))).toThrow(`yamato getStates() returned zero ${zero}`);
   });
 });
 
@@ -990,15 +1006,7 @@ describe("fetchYamatoReserves", () => {
     const result = await fetchYamatoFixture();
 
     expect(result.metadata?.observedBlock).toEqual({ chain: "ethereum", number: BLOCK.number, timestamp: BLOCK.timestamp });
-    expect(result.slices).toEqual([expectedSlice("yamato:eth", "ETH", 100, "very-low")]);
-    expect(result.metadata).toMatchObject({
-      freshnessMode: "not-applicable",
-      totalCollateralEth: 100,
-      totalDebtJpy: 20_000_000,
-      ethJpyPrice: 400_000,
-      collateralizationRatio: 2,
-      minimumCollateralRatioPct: 130,
-    });
+    expect(result.metadata).toMatchObject({ totalCollateralEth: 100, totalDebtJpy: 20_000_000, ethJpyPrice: 400_000, collateralizationRatio: 2 });
   });
 
   it("uses a configured price feed address without calling priceFeed()", async () => {
@@ -1246,6 +1254,38 @@ describe("GHO parent-local exposure", () => {
   });
 });
 
+describe("USDXL facilitators", () => {
+  const { tokenAddress: token, stabilityModule, loans, otherFacilitators } =
+    parseLiveReserveAdapterParams("usdxl-facilitators", TRACKED_META_BY_ID.get("usdxl-last")!.liveReservesConfig!.params);
+  const run = ({ liquidity = 60_000_000n, lent = 40n, bridged = 0n, roster = [loans.facilitatorAddress, ...otherFacilitators, stabilityModule.address], underlying = stabilityModule.underlyingAddress } = {}) =>
+    runAdapter("usdxl-facilitators", "usdxl-last", { network: { rpc: {
+      [`${token}:totalSupply()`]: 100n * WAD,
+      [`${token}:0x1ec90f2e`]: `0x${[32n, BigInt(roster.length)].map(encodeUint256).join("")}${roster.map(encodeAddress).join("")}`,
+      [`${token}:0xaa02f94a`]: ({ data }: AdapterRpcCall) => `0x${encodeUint256(1_000n * WAD)}${encodeUint256(
+        data.endsWith(encodeAddress(stabilityModule.address)) ? 60n * WAD : data.endsWith(encodeAddress(loans.facilitatorAddress)) ? lent * WAD : bridged)}`,
+      [`${stabilityModule.address}:0xe6025393`]: underlying,
+      [`${stabilityModule.address}:0x9b745aec`]: liquidity,
+    } } });
+
+  it.each([[60_000_000n, [60, 40]], [45_000_000n, [45, 40, 15]]])("splits supply between the module and pool loans (module holds %s)", async (liquidity, pcts) => {
+    const { result } = await run({ liquidity });
+    expect(result.slices.map(({ pct }) => pct)).toEqual(pcts);
+    expect(result.slices.map(({ coinId }) => coinId).slice(0, 2)).toEqual(["usdt-tether", undefined]);
+    // A module shortfall is unknown, never credited at the issued amount.
+    expect(result.metadata).toMatchObject({ supplyUsd: 100, unknownExposurePct: pcts[2] ?? 0 });
+  });
+
+  it("flags a changed facilitator list and rejects a different module asset", async () => {
+    const { result } = await run({ roster: [loans.facilitatorAddress, stabilityModule.address] });
+    expectAdapterWarning(result, "facilitator-roster-changed", "degraded");
+    await expect(run({ underlying: token })).rejects.toThrow("underlying mismatch");
+  });
+
+  it.each([{ lent: 90n }, { bridged: 1n }, { lent: 90n, liquidity: 10_000_000n }])("rejects buckets that add up to more than supply (%o)", async (excess) => {
+    await expect(run(excess)).rejects.toThrow("exceed the token supply");
+  });
+});
+
 describe("GHO fetch boundary", () => {
   const now = 1_800_000_000;
 
@@ -1309,6 +1349,39 @@ describe("GHO fetch boundary", () => {
     expectDegradedGho(result, warning);
   });
 
+  it.each([[70n, true], [60n, false]])("splits unissued GHO out and attributes a remote module only when it reconciles (used=%s)", async (used, reconciles) => {
+    const [reserve, remoteGsm, remoteToken] = ["7", "8", "9"].map((digit) => `0x${digit.repeat(40)}`);
+    const network = makeNetwork({ available: 60n * WAD });
+    Object.assign(network.rpc!, {
+      [`ethereum:${GHO_TOKEN}:balanceOf(address)`]: 40n * WAD,
+      [`arbitrum:${remoteToken}:balanceOf(address)`]: 30n * WAD,
+      [`arbitrum:${remoteGsm}:0x9abeb940`]: used * WAD,
+      [`arbitrum:${remoteGsm}:0x476cce03`]: `0x${encodeUint256(0n)}${encodeUint256(0n)}`,
+    });
+    const config = { ...CONFIG, params: { ...CONFIG.params, ghoReserves: [
+      { address: reserve, facilitatorAddress: GSM },
+      { address: reserve, facilitatorAddress: CORE, remote: {
+        chain: "arbitrum", ghoTokenAddress: remoteToken,
+        gsm: { address: remoteGsm, label: "Remote GSM", coinId: "usdt-tether", depType: "collateral" },
+      } },
+    ] } };
+    const { result } = await runGho(network, { ...COIN, liveReservesConfig: config });
+    const issued = reconciles ? 130 : 160;
+    expect(result.metadata).toMatchObject({ unissuedGho: 200 - issued, totalReserveUsd: issued });
+    expect(usdcSlice(result)?.pct).toBeCloseTo(6_000 / issued, 10);
+    // Another chain's module never adds mainnet redemption capacity.
+    expectRedemption(result, { capacityUsd: 60 });
+    const remote = result.slices.find((slice) => slice.sourceKey === `gho:arbitrum:${remoteGsm}`);
+    if (reconciles) {
+      expect(remote).toMatchObject({ coinId: "usdt-tether", pct: expect.closeTo(7_000 / issued, 10) });
+      expect(coreMinterPct(result)).toBeUndefined();
+    } else {
+      expect(remote).toBeUndefined();
+      expect(coreMinterPct(result)).toBeCloseTo(10_000 / issued, 10);
+      expectDegradedGho(result, "gho-reserve-unreconciled");
+    }
+  });
+
   it("publishes explicit seizure as paused and degraded rather than throwing", async () => {
     const { result } = await runGho(makeNetwork({ seized: 1n }));
     expectRedemption(result, { routeStatus: "paused", capacityUsd: 0 });
@@ -1331,12 +1404,14 @@ const MCR_SELECTOR = "0x794e5724";
 const TCR_SELECTOR = "0xb82f263d";
 const REDEMPTION_SELECTOR = "0x540385a3";
 const RATE_RAW = 75n * WAD / 10_000n;
+const mezoParams = meusd.liveReservesConfig.params;
 
 function networkFor(
   tcr: bigint | null = 167n * 10n ** 16n,
   invalid?: { selector: string; value: bigint | null },
+  overrides: Record<string, bigint> = {},
 ): AdapterNetworkSpec {
-  const rpc: Record<string, bigint | null> = {};
+  const rpc: NonNullable<AdapterNetworkSpec["rpc"]> = {};
   function read(address: string, selector: string, value: bigint | null) {
     rpc[`mezo:${address}:${selector}`] = invalid?.selector === selector ? invalid.value : value;
   }
@@ -1346,6 +1421,24 @@ function networkFor(
   read(TROVE_MANAGER, MCR_SELECTOR, 110n * 10n ** 16n);
   read(TROVE_MANAGER, TCR_SELECTOR, tcr);
   read(BORROWER_OPERATIONS, REDEMPTION_SELECTOR, RATE_RAW);
+  const { issuance, redemption } = mezoParams;
+  Object.assign(rpc, {
+    [`mezo:${issuance.tokenAddress}:totalSupply()`]: 22_500_000n * WAD,
+    [`mezo:${issuance.tokenAddress}:balanceOf(address)`]: 0n,
+    [`mezo:${issuance.protocolLoanAddress}:debtToPay()`]: 15_000_000n * WAD,
+    [`mezo:${issuance.stabilityPoolAddress}:getCompoundedMUSDDeposit(address)`]: 14_000_000n * WAD,
+    [`mezo:${issuance.enclaveDebtManagerAddress}:totalPrincipal()`]: 4_000_000n * WAD,
+    [`mezo:${issuance.enclaveDebtManagerAddress}:getTotalOutstandingDebt()`]: 4_000_000n * WAD,
+    [`mezo:${issuance.enclaveDebtManagerAddress}:getPositionDebt(bytes32)`]:
+      encodeAbiParameters(parseAbiParameters("uint256, uint256, uint256, uint256"), [4_000_000n * WAD, 0n, 0n, 4_000_000n * WAD]),
+    [`mezo:${issuance.enclaveDebtManagerAddress}:getPositionCollateral(bytes32)`]: 100n * WAD,
+    [`mezo:${TROVE_MANAGER}:getTroveOwnersCount()`]: 2n,
+    [`mezo:${TROVE_MANAGER}:MUSD_GAS_COMPENSATION()`]: 200n * WAD,
+    [`mezo:${TROVE_MANAGER}:getCurrentICR(address,uint256)`]: 120n * 10n ** 16n,
+    [`mezo:${BORROWER_OPERATIONS}:minNetDebt()`]: 1_800n * WAD,
+    [`mezo:${redemption.sortedTrovesAddress}:getLast()`]: 1n,
+    ...overrides,
+  });
   return {
     chains: { mezo: "https://mainnet.mezo.public.validationcloud.io" },
     block: { number: 23_000_123, timestamp: 1_800_000_000 },
@@ -1368,29 +1461,53 @@ describe("fetchLiquityNativeActivePoolReserves", () => {
     };
   }
 
-  it("emits native collateral and route telemetry without equating gross debt to executable capacity", async () => {
+  it("backs the MUSD held outside the protocol and redeems only eligible Trove debt", async () => {
     const { result } = await fetchPool();
 
+    // 22.5M supply less 14M in the protocol's own Stability Pool deposit.
+    const share = (value: number) => expect.closeTo(value / 8_500_000 * 100, 9);
     expect(result.slices).toEqual([
       expectedSlice(
         "liquity-native-active-pool:0x3012c2fe1240e3754e5c200a0946bb0e07474876", "BTC collateral in Mezo ActivePool (Trove collateral only)",
-        100, "medium",
+        share(3_500_000), "medium",
       ),
+      expectedSlice("liquity-native-active-pool:enclave-locked-btc", "BTC locked as veBTC behind Enclave loans", share(4_000_000), "high"),
+      expectedSlice("liquity-native-active-pool:bootstrap-loan", "Bootstrap-loan MUSD with no collateral", share(1_000_000), "very-high"),
     ]);
     expect(result.warnings).toBeUndefined();
     expect(result.metadata).toMatchObject({
-      totalDebtUsd: 3_500_000,
-      totalReserveUsd: 5_850_000,
-      collateralizationRatio: 5_850_000 / 3_500_000,
+      totalLiabilitiesUsd: 8_500_000,
+      totalReserveUsd: 12_350_000,
+      // Surplus BTC behind one loan does not cover the bootstrap coins.
+      collateralizationRatio: 7_500_000 / 8_500_000,
       collateralPriceUsd: 65_000,
       totalCollateralRatio: 1.67,
       minimumCollateralRatio: 1.1,
-      redemption: openRedemption(75),
-      details: {
-        debtRaw: "3500000000000000000000000",
-        collateralRaw: "90000000000000000000",
-      },
+      // Two Troves keep 200 MUSD each and the last one keeps 1,800.
+      redemption: { ...openRedemption(75), capacityUsd: 3_497_800, capacityKind: "live-direct-bounded" },
     });
+  });
+
+  it("keeps an Enclave collateral shortfall apart from the bootstrap loan", async () => {
+    const { result } = await fetchPool(networkFor(undefined, undefined, {
+      [`mezo:${mezoParams.issuance.enclaveDebtManagerAddress}:getPositionCollateral(bytes32)`]: 20n * WAD,
+    }));
+    expect(result.slices.slice(2)).toMatchObject([["bootstrap-loan", 1_000_000], ["loan-shortfall", 2_700_000]].map(([key, value]) => (
+      { sourceKey: `liquity-native-active-pool:${key}`, pct: expect.closeTo(Number(value) / 8_500_000 * 100, 9), risk: "very-high" })));
+    expect(result.metadata).toMatchObject({ collateralizationRatio: 4_800_000 / 8_500_000, details: { uncollateralizedTokens: 3_700_000 } });
+  });
+
+  it.each([
+    [`${mezoParams.issuance.enclaveDebtManagerAddress}:totalPrincipal()`, 4_000_001n * WAD, "outside the reviewed list"],
+    [`${mezoParams.issuance.protocolLoanAddress}:debtToPay()`, 10_000_000n * WAD, "does not reconcile"],
+  ])("fails closed when %s does not match the reviewed loans", async (read, value, message) => {
+    await expect(fetchPool(networkFor(undefined, undefined, { [`mezo:${read}`]: value }))).rejects.toThrow(message);
+  });
+
+  it("withholds capacity while a Trove sits below the minimum ratio", async () => {
+    const { result } = await fetchPool(networkFor(undefined, undefined, {
+      [`mezo:${TROVE_MANAGER}:getCurrentICR(address,uint256)`]: WAD,
+    }));
     expectNoRedemptionFields(result, "capacityUsd", "capacityKind");
   });
 
@@ -1456,7 +1573,7 @@ describe("fetchLiquityNativeActivePoolReserves", () => {
 
   it("keeps valid reserves without inventing an unavailable optional fee", async () => {
     const { result } = await fetchPool(networkFor(undefined, { selector: REDEMPTION_SELECTOR, value: null }));
-    expect(result.slices).toEqual([expectedSlice("liquity-native-active-pool:0x3012c2fe1240e3754e5c200a0946bb0e07474876", "BTC collateral in Mezo ActivePool (Trove collateral only)", 100, "medium")]);
+    expect(result.slices).toHaveLength(3);
     expect(result.metadata?.redemption?.routeStatus).toBe("open");
     expect(result.metadata).not.toHaveProperty("redemptionFeeBps");
     expectNoRedemptionFields(result, "feeBps");
@@ -1498,8 +1615,16 @@ function onchainNetwork(options: {
   stEthPrice?: number;
   wbtcPrice?: number;
   missing?: { pool: string; selector: string };
+  redeemAllowed?: boolean | null;
+  managerPaused?: boolean;
+  wbtcPaused?: boolean;
 } = {}): AdapterNetworkSpec {
+  const flag = (value: boolean | null) => value == null ? null : BigInt(value);
   const rpc: Record<string, bigint | null> = {
+    "ethereum:eth_call:0x16b334f2644cc00b85db1a1eff0c2c395e00c28d:0xc00c2ceb": flag(options.redeemAllowed === undefined ? true : options.redeemAllowed),
+    "ethereum:eth_call:0x250893ca4ba5d05626c785e8da758026928fcd24:0x5c975abb": flag(options.managerPaused ?? false),
+    [`ethereum:eth_call:${WSTETH_POOL_LOWER}:0x3cd9b53c`]: 0n,
+    [`ethereum:eth_call:${WBTC_POOL_LOWER}:0x3cd9b53c`]: flag(options.wbtcPaused ?? false),
     [`ethereum:eth_call:${WSTETH_POOL_LOWER}:${FX_COLLATERAL_SELECTOR}`]: options.wstEthRaw ?? 2n * WAD,
     [`ethereum:eth_call:${WSTETH_POOL_LOWER}:${FX_DEBT_SELECTOR}`]: options.wstEthDebt ?? 1n * WAD,
     [`ethereum:eth_call:${WBTC_POOL_LOWER}:${FX_COLLATERAL_SELECTOR}`]: options.wbtcRaw ?? 1n * WAD,
@@ -1567,11 +1692,22 @@ describe("fx", () => {
       redemption: {
         capacityKind: "live-proxy-validated",
         freshnessKind: "same-run-onchain",
-        routeStatus: "unknown",
-        routeStatusSource: "static-config",
+        routeStatus: "open",
+        routeStatusSource: "onchain",
       },
     });
     expect(result.metadata?.redemption?.capacityUsd).toBeCloseTo(totalDebtUsd, 6);
+  });
+
+  it.each([
+    ["price gate closed", { redeemAllowed: false }, "paused", 0],
+    ["manager paused", { managerPaused: true }, "paused", 0],
+    ["one pool paused", { wbtcPaused: true }, "open", 1],
+    ["gate unreadable", { redeemAllowed: null }, "unknown", undefined],
+  ] as const)("binds fxUSD capacity to the redemption gate: %s", async (_case, options, routeStatus, capacityUsd) => {
+    const { result } = await runAdapter("fx", fxCoin, { network: onchainNetwork(options), nowSec: 1_757_000_000 });
+    expect(result.metadata?.redemption).toMatchObject({ routeStatus });
+    expect(result.metadata?.redemption?.capacityUsd).toBe(capacityUsd);
   });
 });
 

@@ -1,0 +1,111 @@
+{
+  "overlays": [
+    {
+      "_order": 435,
+      "assetId": "usdinfra-dawn",
+      "archetype": "tbill",
+      "reviewedAt": "2026-12-24T10:52:47Z",
+      "sources": [
+        {
+          "label": "DAWN: USD.infra and sUSD.infra",
+          "url": "https://docs.infrastructure.finance/usd.infra-vault/core-primitives-usd.infra-and-susd.infra"
+        },
+        {
+          "label": "USD.infra vault terms and disclosures",
+          "url": "https://infrastructure.finance/USD.infra-terms-and-disclosures"
+        },
+        {
+          "label": "DAWN: proof of reserves",
+          "url": "https://docs.infrastructure.finance/usd.infra-vault/proof-of-reserves"
+        },
+        {
+          "label": "M0 Solana extension source at the verified commit",
+          "url": "https://github.com/m0-platform/solana-m-extensions/tree/f5bfdf4d85c21b0f0accc91f840b44f3e5e87722/programs/m_ext/src/instructions"
+        },
+        {
+          "label": "Solana public RPC reads at finalized slots 485370770 to 485371987 (2026-12-24), repeated on a second operator",
+          "url": "https://solana-rpc.publicnode.com"
+        }
+      ],
+      "notes": "Reviewed DAWN's USD.infra documentation, vault terms and proof-of-reserves page, the verified M0 extension source, and Solana state at finalized slots 485370770 to 485371764 (2026-12-24, 10:49 to 10:52 UTC). The vault held M worth 86,122,874 against 86,102,227.175496 USD.infra. The holder's claim is on M through the extension program, which supports limited fundClaimAndSeniority only. DAWN publishes no independent valuation, maturity schedule or loss order for USD.infra, so the other three components are recorded as unavailable.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "applicability": "unavailable",
+          "rationale": "DAWN describes M0 reserve reporting and a daily exchange rate for sUSD.infra. It publishes no independent valuation or dated reserve-to-liability report for USD.infra itself.",
+          "sourceUrl": "https://docs.infrastructure.finance/usd.infra-vault/proof-of-reserves",
+          "review": {
+            "reviewedAt": "2026-12-24",
+            "reviewer": "Pharos USD.infra addition review",
+            "rationale": "The proof-of-reserves page, vault terms and token page were read on 2026-12-24. None names an independent valuer or links a dated USD.infra report.",
+            "sources": [
+              {
+                "label": "DAWN: USD.infra and sUSD.infra",
+                "url": "https://docs.infrastructure.finance/usd.infra-vault/core-primitives-usd.infra-and-susd.infra"
+              },
+              {
+                "label": "USD.infra vault terms and disclosures",
+                "url": "https://infrastructure.finance/USD.infra-terms-and-disclosures"
+              },
+              {
+                "label": "DAWN: proof of reserves",
+                "url": "https://docs.infrastructure.finance/usd.infra-vault/proof-of-reserves"
+              }
+            ]
+          }
+        },
+        "durationAndLiquidity": {
+          "applicability": "unavailable",
+          "rationale": "DAWN says the backing includes short-duration U.S. Treasuries through M0. It gives no maturity schedule, maximum maturity or time to turn USD.infra's backing into cash.",
+          "sourceUrl": "https://infrastructure.finance/USD.infra-terms-and-disclosures",
+          "review": {
+            "reviewedAt": "2026-12-24",
+            "reviewer": "Pharos USD.infra addition review",
+            "rationale": "The same pages were read on 2026-12-24. They give no maturity or cash-conversion terms for the USD.infra backing.",
+            "sources": [
+              {
+                "label": "DAWN: USD.infra and sUSD.infra",
+                "url": "https://docs.infrastructure.finance/usd.infra-vault/core-primitives-usd.infra-and-susd.infra"
+              },
+              {
+                "label": "USD.infra vault terms and disclosures",
+                "url": "https://infrastructure.finance/USD.infra-terms-and-disclosures"
+              },
+              {
+                "label": "DAWN: proof of reserves",
+                "url": "https://docs.infrastructure.finance/usd.infra-vault/proof-of-reserves"
+              }
+            ]
+          }
+        },
+        "lossRecoveryDesign": {
+          "applicability": "unavailable",
+          "rationale": "The vault terms set out a creditor claim for sUSD.infra holders. They state no claim, loss order or recapitalization duty for USD.infra holders.",
+          "sourceUrl": "https://infrastructure.finance/USD.infra-terms-and-disclosures",
+          "review": {
+            "reviewedAt": "2026-12-24",
+            "reviewer": "Pharos USD.infra addition review",
+            "rationale": "Section 3.5 of the vault terms describes USD.infra without a holder claim or loss order. Read on 2026-12-24.",
+            "sources": [
+              {
+                "label": "DAWN: USD.infra and sUSD.infra",
+                "url": "https://docs.infrastructure.finance/usd.infra-vault/core-primitives-usd.infra-and-susd.infra"
+              },
+              {
+                "label": "USD.infra vault terms and disclosures",
+                "url": "https://infrastructure.finance/USD.infra-terms-and-disclosures"
+              },
+              {
+                "label": "DAWN: proof of reserves",
+                "url": "https://docs.infrastructure.finance/usd.infra-vault/proof-of-reserves"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

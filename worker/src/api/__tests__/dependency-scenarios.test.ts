@@ -124,10 +124,13 @@ describe("dependency scenario read handler", () => {
     const rejected = await (await handleDependencyScenarios(database(JSON.stringify(oldBytes)))).json();
     expect(rejected).toMatchObject({ artifact: null, freshness: { status: "unavailable" } });
   });
-  it("returns earlier-generation when accepted publication advances, including held publications", async () => {
-    loadIdentity.mockResolvedValue({ kind: "held", safetyScoreIdentity: { publicationGenerationId: "accepted-2" } });
+  it.each([
+    ["returns earlier-generation when accepted publication advances, including held publications", "held", { publicationGenerationId: "accepted-2" }, "earlier-generation", "source-generation-mismatch"],
+    ["keeps a valid artifact noncurrent when accepted publication cannot be read", "error", null, "unavailable", "accepted-publication-unavailable"],
+  ] as const)("%s", async (_title, kind, safetyScoreIdentity, status, reason) => {
+    loadIdentity.mockResolvedValue({ kind, safetyScoreIdentity });
     const body = DependencyScenariosResponseSchema.parse(await (await handleDependencyScenarios(database())).json());
-    expect(body.freshness).toMatchObject({ status: "earlier-generation", reason: "source-generation-mismatch", ageSec: 100 });
+    expect(body.freshness).toMatchObject({ status, reason, ageSec: 100 });
   });
   it("returns unavailable for missing or malformed artifacts, never a false current result", async () => {
     const missingResponse = await handleDependencyScenarios(database(null));
@@ -136,11 +139,6 @@ describe("dependency scenario read handler", () => {
     expect(missing).toMatchObject({ artifact: null, freshness: { status: "unavailable", reason: "artifact-unavailable", ageSec: null } });
     const malformed = await (await handleDependencyScenarios(database("not-json"))).json();
     expect(malformed).toMatchObject({ artifact: null, freshness: { status: "unavailable", reason: "artifact-read-failed", ageSec: null } });
-  });
-  it("keeps a valid artifact noncurrent when accepted publication cannot be read", async () => {
-    loadIdentity.mockResolvedValue({ kind: "error", safetyScoreIdentity: null });
-    const body = DependencyScenariosResponseSchema.parse(await (await handleDependencyScenarios(database())).json());
-    expect(body.freshness).toMatchObject({ status: "unavailable", reason: "accepted-publication-unavailable", ageSec: 100 });
   });
 });
 

@@ -7,6 +7,15 @@
  *   1. Whole-profile bridge expiry (`reviewedAt = "2020-01-01"` across all
  *      assets with `bridgeRouteRisk`): asserts 0 score rises, 0 preCap rises,
  *      0 monotonicity violations, and 0 new quarantines.
+ *      Losing every negative incident clearance instead (#2739): asserts 0
+ *      rises and 0 violations. Assets that quarantine fail closed, because
+ *      their economic partition needs the cleared controls, are listed.
+ *      Lapse of each kind of backing review for age alone (#2785): mechanism
+ *      overlays, then archetype reviews and reserve classifications on top, and
+ *      reserve compositions alone. Runs once, offline without live reserves so
+ *      the reviewed compositions are in use, except that the classifications
+ *      are read on bare live rows: asserts 0 rises, 0 new quarantines and 0
+ *      violations.
  *   2. Whole-profile bridge retirement (`retired` tombstone across all assets
  *      with `bridgeRouteRisk`): asserts 0 score rises, 0 preCap rises,
  *      0 monotonicity violations, and 0 new quarantines.
@@ -56,6 +65,8 @@ import {
   writeCliHelpIfRequested,
 } from "../../scripts/lib/cli-args.mjs";
 import { buildSafetyScoreV9Candidate } from "../src/lib/safety-score-v9/candidate";
+import { getSafetyScoreV9NegativeIncidentReviews } from "../src/lib/safety-score-v9/extension-incidents";
+import { MECHANISM_REVIEW_OVERLAYS, type MechanismReviewOverlay } from "../src/lib/safety-score-v9/extension-mechanism";
 import {
   computeNativeDexLiquidityPayloadFingerprint,
   normalizeNativeV9Input,
@@ -91,6 +102,8 @@ interface SweepOutcome {
   preCapRises: string[];
   inheritableRises: string[];
   newQuarantines: string[];
+  /** Quarantines this evidence loss must cause: the asset loses its rating instead of rising. */
+  failClosedQuarantines?: string[];
   violations: MonotonicityViolation[];
   advisory?: boolean;
 }
@@ -348,10 +361,11 @@ function loadCaptureInput(capturePath: string) {
 
 function cloneMetaMap(
   mutate: (assetId: string, meta: StablecoinMeta) => StablecoinMeta | null,
+  source: ReadonlyMap<string, StablecoinMeta> = ACTIVE_META_BY_ID,
 ): { metaById: Map<string, StablecoinMeta>; mutatedCount: number } {
   const metaById = new Map<string, StablecoinMeta>();
   let mutatedCount = 0;
-  for (const [assetId, meta] of ACTIVE_META_BY_ID) {
+  for (const [assetId, meta] of source) {
     const next = mutate(assetId, meta);
     if (next !== null) {
       metaById.set(assetId, next);
@@ -861,6 +875,7 @@ async function main(): Promise<void> {
       if (s.preCapRises.length > 0) process.stderr.write(`  preCapRises: ${s.preCapRises.slice(0, 15).join(", ")}\n`);
       if (s.inheritableRises.length > 0) process.stderr.write(`  inheritableRises: ${s.inheritableRises.slice(0, 15).join(", ")}\n`);
       if (s.newQuarantines.length > 0) process.stderr.write(`  newQuarantines: ${s.newQuarantines.join(", ")}\n`);
+      if (s.failClosedQuarantines?.length) process.stdout.write(`  failClosedQuarantines: ${s.failClosedQuarantines.join(", ")}\n`);
       for (const v of s.violations.slice(0, 15)) {
         process.stderr.write(`  violation ${v.assetId}: ${v.scoreBefore}->${v.scoreAfter} [${v.witnesses.map((w) => w.code).join(",")}]\n`);
       }
@@ -883,6 +898,7 @@ async function runSweeps(
     fixedInput: Readonly<SafetyScoreV9CompilerInput>,
     metaById?: Map<string, StablecoinMeta>,
     useCaptureEnrichment = true,
+    reviews: Omit<NonNullable<Parameters<typeof buildSafetyScoreV9Candidate>[0]["registry"]>, "metaById"> = {},
   ) => {
     const transferMaterialityGeneration = !useCaptureEnrichment
       ? null
@@ -901,11 +917,11 @@ async function runSweeps(
       transferMaterialityGeneration,
       laneIncidentCertificates: useCaptureEnrichment ? captureInput.laneIncidentCertificates : undefined,
       laneEmitterDescriptors: useCaptureEnrichment ? captureInput.laneEmitterDescriptors : undefined,
-      ...(metaById ? { registry: { metaById } } : {}),
+      registry: { ...reviews, ...(metaById ? { metaById } : {}) },
     });
   };
-  const runCandidate = (metaById?: Map<string, StablecoinMeta>) =>
-    runCandidateOnInput(captureInput.fixedInput, metaById, true);
+  const runCandidate = (metaById?: Map<string, StablecoinMeta>, reviews?: Parameters<typeof runCandidateOnInput>[3]) =>
+    runCandidateOnInput(captureInput.fixedInput, metaById, true, reviews);
 
   const baseline = await runCandidate();
   runNegativeSelfTest(baseline);
@@ -926,6 +942,103 @@ async function runSweeps(
       await runCandidate(expired.metaById),
     ),
   );
+
+  // Sweep 1b: loss of every negative incident clearance, with all other bridge evidence unchanged.
+  const { clockSec: sweepClockSec, activeAssetIds } = captureInput.fixedInput;
+  const withoutClearance = await runCandidate(undefined, {
+    readNegativeIncidentReviews: () => ({ reviews: [], unreadableProviders: new Map() }),
+  });
+  const clearanceLoss = summarizeSweep(
+    "incident-clearance-loss",
+    activeAssetIds.filter((id) => getSafetyScoreV9NegativeIncidentReviews(id, sweepClockSec).reviews.length > 0).length,
+    baseline,
+    withoutClearance,
+  );
+  if (clearanceLoss.mutatedAssets === 0) throw new Error("Incident-clearance sweep found no current clearance");
+  const partitionQuarantines = new Set(withoutClearance.quarantines
+    .filter((row) => row.message.includes("economic-partition-missing")).map((row) => row.assetId));
+  clearanceLoss.failClosedQuarantines = clearanceLoss.newQuarantines.filter((id) => partitionQuarantines.has(id));
+  clearanceLoss.newQuarantines = clearanceLoss.newQuarantines.filter((id) => !partitionQuarantines.has(id));
+  sweeps.push(clearanceLoss);
+
+  // Sweep 1c: each kind of backing review lapses for age alone (#2785).
+  if (distribution === "skewed") {
+    const { baseInputGenerationId: _generationId, ...capturedInput } = captureInput.fixedInput;
+    const enriched = captureInput.transferMaterialityGeneration !== null;
+    const input = enriched ? captureInput.fixedInput
+      : normalizeSafetyScoreV9CompilerInput({ ...capturedInput, liveReserveMap: {}, liveReserveProvenanceMap: {} });
+    const daysAgo = (days: number) => new Date((sweepClockSec - days * 86_400) * 1_000).toISOString().slice(0, 10);
+    const dateComposition = (meta: StablecoinMeta, age: number): StablecoinMeta | null => {
+      const review = meta.reserveReview, report = meta.proofOfReserves?.latestReport;
+      if (!review?.compositionAsOf || daysAgo(age) >= review.compositionAsOf) return null;
+      return {
+        ...meta,
+        reserveReview: { ...review, compositionAsOf: daysAgo(age), reviewedAt: daysAgo(age - 1) },
+        ...(report?.periodEnd === review.compositionAsOf ? { proofOfReserves: { ...meta.proofOfReserves!, latestReport: {
+          ...report, periodEnd: daysAgo(age), publishedAt: daysAgo(age - 1),
+        } } } : {}),
+      };
+    };
+    // Reviews lapse in the order of their dates, so each lapse below is dated after the ones it is read beside.
+    // A composition that reached an age budget in the three days before the clock is dated before those days.
+    const { evidenceExpiry } = V9_CANDIDATE_POLICY_V1.policy.semantic.evidence;
+    const compositionBudgetsSec = [evidenceExpiry.reviewedReserveCompositionMaxAgeSec + evidenceExpiry.reviewedReserveCompositionGraceSec,
+      evidenceExpiry.namedFirmReserveReportMaxAgeSec, evidenceExpiry.regulatorPeriodicFilingCompositionMaxAgeSec];
+    const inOrder = cloneMetaMap((_id, meta) => {
+      const ageSec = sweepClockSec - Date.parse(meta.reserveReview?.compositionAsOf ?? "") / 1_000;
+      return compositionBudgetsSec.some((maxAgeSec) => ageSec > maxAgeSec && ageSec <= maxAgeSec + 3 * 86_400)
+        ? dateComposition(meta, Math.ceil(ageSec / 86_400) + 3) : null;
+    }).metaById;
+    const mechanismOverlays = { get(assetId: string): MechanismReviewOverlay | undefined {
+      const overlay = MECHANISM_REVIEW_OVERLAYS.get(assetId);
+      return overlay && { ...overlay, reviewedAt: daysAgo(367), components: Object.fromEntries(
+        Object.entries(overlay.components).map(([key, component]) => [key, component.review
+          ? { ...component, review: { ...component.review, reviewedAt: daysAgo(367) } } : component]),
+      ) as MechanismReviewOverlay["components"] };
+    } };
+    const lapse = async (
+      name: string, before: Awaited<ReturnType<typeof runCandidate>>,
+      { metaById, mutatedCount }: ReturnType<typeof cloneMetaMap>, reviews?: Parameters<typeof runCandidateOnInput>[3],
+    ) => {
+      if (mutatedCount === 0) throw new Error(`${name} sweep found nothing to lapse`);
+      const after = await runCandidateOnInput(input, metaById, true, reviews);
+      sweeps.push(summarizeSweep(name, mutatedCount, before, after));
+      return after;
+    };
+    const inDate = await runCandidateOnInput(input, inOrder);
+    const reviewedBooks = new Set(inDate.compiledFacts.assets
+      .filter((asset) => asset.reserveExposures.length > 0 && !input.liveReserveMap[asset.assetId]?.length)
+      .map((asset) => asset.assetId));
+    // Stay inside the separate age budget of the assurance report itself.
+    await lapse("reserve-composition-lapse", inDate, cloneMetaMap((assetId, meta) => reviewedBooks.has(assetId)
+      ? dateComposition(meta, meta.proofOfReserves?.latestReport?.periodEnd === meta.reserveReview?.compositionAsOf ? 45 : 140) : null, inOrder));
+    // The other three lapse on top of one another: a review that lapses beside
+    // an already lapsed one must not raise the coin either.
+    const mechanismLapsed = await lapse("mechanism-review-lapse", inDate,
+      cloneMetaMap((assetId, meta) => MECHANISM_REVIEW_OVERLAYS.get(assetId) ? meta : null, inOrder), { mechanismOverlays });
+    const archetypeLapse = cloneMetaMap((_id, meta) => meta.mechanismArchetypeReview
+      ? { ...meta, mechanismArchetypeReview: { ...meta.mechanismArchetypeReview, reviewedAt: daysAgo(366) } } : null, inOrder);
+    await lapse("archetype-review-lapse", mechanismLapsed, archetypeLapse, { mechanismOverlays });
+    // A reserve classification applies to live rows only, so offline each reviewed book is served as bare live rows.
+    // An enriched capture keeps its own: its supply attribution is bound to the captured input.
+    const bareRows = Object.fromEntries([...ACTIVE_META_BY_ID].flatMap(([assetId, { reserves, reserveReview }]) => reserves?.length && reserveReview
+      ? [[assetId, reserves.map(({ name, pct, risk, sourceKey }) => ({ name, pct, risk, ...(sourceKey && { sourceKey }) }))]] : []));
+    const liveInput = enriched ? input : normalizeSafetyScoreV9CompilerInput({
+      ...capturedInput,
+      liveReserveMap: bareRows,
+      liveReserveProvenanceMap: Object.fromEntries(Object.keys(bareRows)
+        .map((assetId) => [assetId, { source: "sweep-fixture", fetchedAt: sweepClockSec - 3_600 }])),
+    });
+    const classified = await runCandidateOnInput(liveInput, archetypeLapse.metaById, true, { mechanismOverlays });
+    const unclassified = await runCandidateOnInput(liveInput, cloneMetaMap((_id, meta) => meta.reserveReview
+      ? { ...meta, reserveReview: { ...meta.reserveReview, reviewedAt: daysAgo(366) } } : null, archetypeLapse.metaById).metaById, true, { mechanismOverlays });
+    const classifiedRows = (pipeline: typeof classified) => new Map(pipeline.compiledFacts.assets
+      .map((asset) => [asset.assetId, asset.reserveExposures.filter((row) => row.assetClass !== null).length]));
+    const rowsAfter = classifiedRows(unclassified);
+    const lost = [...classifiedRows(classified)].filter(([assetId, rows]) => (rowsAfter.get(assetId) ?? rows) < rows).length;
+    if (lost === 0) throw new Error("reserve-classification-lapse sweep lost no reviewed classification");
+    sweeps.push(summarizeSweep("reserve-classification-lapse", lost, classified, unclassified));
+  }
 
   // Sweep 2: Whole-profile bridge retirement tombstone across all assets with bridgeRouteRisk
   const retiredDate = new Date(captureInput.fixedInput.clockSec * 1_000).toISOString().slice(0, 10);

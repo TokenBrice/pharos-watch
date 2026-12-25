@@ -60,63 +60,6 @@
       "rationale": "The exact issuance-to-backing reconciliation for reUSD is undisclosed. Daily bank-balance checking, historical TNF agreed-upon procedures (not token-backing assurance), NAV calculation and pooled metrics do not reconcile current token liabilities, tranche attribution and the complete reserve denominator."
     },
     {
-      "_order": 657,
-      "id": "uw-reusd-re-protocol-e7d19b95ca7d819f",
-      "assetId": "reusd-re-protocol",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "cost",
-        "pillar": "exit",
-        "requiredDatum": "cost",
-        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:reusd-re-protocol:queue-redeem"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T22:53:19Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R30)",
-      "sourcesRefs": [
-        "source:016870fa1c32ebbbc05c0140"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:c63564b35ee1bcd752750196",
-        "surface:bb94ccc8b1ff4a3ccf042635",
-        "surface:c326c159357ff7da99bb5c66",
-        "surface:210edf043b4deba95c93f559",
-        "surface:0e761d7dd87d1f5163ba9e71",
-        "surface:e726db243ca04a093ee9d96f"
-      ],
-      "rationale": "The exact complete current queue-redemption cost is undisclosed in the reviewed public documents. Earlier starting-at 6 bps metadata is a floor, not an all-in current fee; current docs defer to a fee schedule and binding offering terms allow adjustments."
-    },
-    {
-      "_order": 658,
-      "id": "uw-reusd-re-protocol-2dd91b57d1ea1201",
-      "assetId": "reusd-re-protocol",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "settlement",
-        "pillar": "exit",
-        "requiredDatum": "settlement",
-        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:reusd-re-protocol:queue-redeem"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T22:53:19Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R30)",
-      "sourcesRefs": [
-        "source:6a126ff6e1c84cb202e49d80"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:c63564b35ee1bcd752750196",
-        "surface:c326c159357ff7da99bb5c66",
-        "surface:bb94ccc8b1ff4a3ccf042635",
-        "surface:08191bb043852e113de0cefd",
-        "surface:e726db243ca04a093ee9d96f"
-      ],
-      "rationale": "Maximum full-notional reUSD queue settlement time is not disclosed. Quarterly windows are opportunities, not a completion SLA; binding terms allow unfulfilled requests to roll over and impose no obligation to liquidate backing for redemptions."
-    },
-    {
       "_order": 1432,
       "id": "campaign-L69ReUSD-reusd-tempo-incident-state",
       "assetId": "reusd-re-protocol",
@@ -243,30 +186,6 @@
       }
     },
     {
-      "_order": 693,
-      "id": "source:016870fa1c32ebbbc05c0140",
-      "value": {
-        "url": "https://docs.re.xyz/minting-and-redemptions/redemptions.md",
-        "observedAt": "2026-10-03T22:53:19Z",
-        "datumAsOf": null,
-        "location": "Published product disclosure",
-        "excerpt": "Refer to current fee schedule",
-        "assertion": "Redemption page defers to a fee schedule; it does not give the complete currently applicable queue-redemption charge."
-      }
-    },
-    {
-      "_order": 694,
-      "id": "source:6a126ff6e1c84cb202e49d80",
-      "value": {
-        "url": "https://storage.googleapis.com/re-files-production/docs/token_agreement_reUSD_v2.pdf",
-        "observedAt": "2026-10-03T22:53:19Z",
-        "datumAsOf": null,
-        "location": "Registered Holders & Redemption Rights, p.5",
-        "excerpt": "Redemption requests remain in queue if unfulfilled and roll over to subsequent redemption dates while maintaining queue position.",
-        "assertion": "The binding agreement explicitly allows rolling queue requests without a maximum completion interval."
-      }
-    },
-    {
       "_order": 1669,
       "id": "source:b38e0a043e67e3874ac6bd1e",
       "value": {
@@ -355,19 +274,9 @@
       "value": "https://docs.re.xyz/products/smart-contracts.md"
     },
     {
-      "_order": 1861,
-      "id": "surface:210edf043b4deba95c93f559",
-      "value": "https://re.xyz/terms"
-    },
-    {
       "_order": 1862,
       "id": "surface:0e761d7dd87d1f5163ba9e71",
       "value": "https://re.xyz/disclosure"
-    },
-    {
-      "_order": 1863,
-      "id": "surface:08191bb043852e113de0cefd",
-      "value": "https://storage.googleapis.com/re-files-production/docs/token_agreement_reUSD_v2.pdf"
     },
     {
       "_order": 2874,

@@ -54,6 +54,8 @@ function setSources({ rows = [forecast], reviewRows = [predictionRow], stale = f
   });
 }
 
+const expectLinkText = (label: string, text: string) => expect(screen.getByText(label).closest("a")?.textContent).toContain(text);
+
 describe("HomeAltDdrOverview", () => {
   it("keeps invalidated, pending, and no-call states visible without live verdicts or durations", () => {
     const frozen = { resolution: { tier: "recovery_likely", factors: [] }, duration: { suppressed: false, medianSec: 86_400 }, sourceRow: { currentDeviationBps: -300, peakDeviationBps: -300 } };
@@ -69,10 +71,10 @@ describe("HomeAltDdrOverview", () => {
     });
     render(<HomeAltDdrOverview />);
     expectText("1 forecasts");
-    expect(screen.getByText("WITHDRAWN").closest("a")?.textContent).toContain("invalidated");
-    expect(screen.getByText("PENDING").closest("a")?.textContent).toContain("Forecast not locked yet");
-    expect(screen.getByText("NO-CALL").closest("a")?.textContent).toContain("no call");
-    expect(screen.getByText("VALID").closest("a")?.textContent).toContain("locked ~1d");
+    expectLinkText("WITHDRAWN", "invalidated");
+    expectLinkText("PENDING", "Forecast not locked yet");
+    expectLinkText("NO-CALL", "no call");
+    expectLinkText("VALID", "locked ~1d");
     expect(screen.getByText("WITHDRAWN").closest("a")?.textContent).not.toContain("~1d");
     expect(screen.getByText("WITHDRAWN").closest("a")?.textContent).not.toContain("Likely");
     expect(screen.getAllByText("locked ~1d")).toHaveLength(1);
@@ -165,10 +167,10 @@ describe("HomeAltDdrOverview", () => {
     });
     setSources({ rows: [lockedUnder("v5a", "5.0", "at_risk"), lockedUnder("v5b", "5.0", "recovery_unlikely"), lockedUnder("old", "4.3", "at_risk")] });
     render(<HomeAltDdrOverview />);
-    expect(screen.getByText("V5A").closest("a")?.textContent).toContain("Stress");
-    expect(screen.getByText("V5B").closest("a")?.textContent).toContain("Terminal");
-    expect(screen.getByText("V5B").closest("a")?.textContent).toContain("may not recover");
-    expect(screen.getByText("OLD").closest("a")?.textContent).toContain("At risk");
+    expectLinkText("V5A", "Stress");
+    expectLinkText("V5B", "Terminal");
+    expectLinkText("V5B", "may not recover");
+    expectLinkText("OLD", "At risk");
     expect(screen.getByText("OLD").closest("a")?.textContent).not.toContain("Stress");
     expect(screen.getByText("3 forecasts").parentElement?.textContent).toBe("1Stress1At risk1Terminal3 forecasts");
   });

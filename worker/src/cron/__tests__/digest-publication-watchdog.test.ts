@@ -159,6 +159,12 @@ function mockCurrentMap(date = DATE): void {
 
 const OPS_CREDS = { operatorTelegramCreds: { botToken: "bot", chatId: "ops" } };
 
+const operatorCreds = () => ({
+  operatorTelegramCreds: { botToken: "bot", chatId: "ops" },
+});
+
+const missedDigestDb = () => fakeDb({ dailyRow: false, twitterState: JSON.stringify({ state: "sent" }) });
+
 describe("digest publication watchdog", () => {
   beforeEach(() => {
     sendToChatMock.mockClear();
@@ -185,7 +191,7 @@ describe("digest publication watchdog", () => {
 
   it("alerts when the daily row is missing after 08:54 UTC", async () => {
     const result = await runDigestPublicationWatchdog(
-      fakeDb({ dailyRow: false, twitterState: JSON.stringify({ state: "sent" }) }),
+      missedDigestDb(),
       at("2026-08-31T08:55:00Z"),
       OPS_CREDS,
     );
@@ -396,13 +402,9 @@ describe("digest publication watchdog", () => {
   it("does not let the advisory cooldown hide a later blocking daily failure", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ date: "2026-08-30" })));
     const db = healthyDigestDb();
-    await runDigestPublicationWatchdog(db, at("2026-08-31T08:00:00Z"), {
-      operatorTelegramCreds: { botToken: "bot", chatId: "ops" },
-    });
+    await runDigestPublicationWatchdog(db, at("2026-08-31T08:00:00Z"), operatorCreds());
     db.set({ dailyRow: false });
-    await runDigestPublicationWatchdog(db, at("2026-08-31T08:55:00Z"), {
-      operatorTelegramCreds: { botToken: "bot", chatId: "ops" },
-    });
+    await runDigestPublicationWatchdog(db, at("2026-08-31T08:55:00Z"), operatorCreds());
     expect(sendToChatMock).toHaveBeenCalledTimes(1);
     expect(sendToChatMock.mock.calls[0]?.[1]).toContain("Late daily digest row");
   });
@@ -451,26 +453,18 @@ describe("digest publication watchdog", () => {
   });
 
   it("deduplicates a persistent condition within a UTC day", async () => {
-    const db = fakeDb({ dailyRow: false, twitterState: JSON.stringify({ state: "sent" }) });
-    await runDigestPublicationWatchdog(db, at("2026-08-31T08:55:00Z"), {
-      operatorTelegramCreds: { botToken: "bot", chatId: "ops" },
-    });
-    await runDigestPublicationWatchdog(db, at("2026-08-31T09:10:00Z"), {
-      operatorTelegramCreds: { botToken: "bot", chatId: "ops" },
-    });
+    const db = missedDigestDb();
+    await runDigestPublicationWatchdog(db, at("2026-08-31T08:55:00Z"), operatorCreds());
+    await runDigestPublicationWatchdog(db, at("2026-08-31T09:10:00Z"), operatorCreds());
     expect(sendToChatMock).toHaveBeenCalledTimes(1);
   });
 
   it("sends a recovery notice when the publication condition clears", async () => {
-    const db = fakeDb({ dailyRow: false, twitterState: JSON.stringify({ state: "sent" }) });
-    await runDigestPublicationWatchdog(db, at("2026-08-31T08:55:00Z"), {
-      operatorTelegramCreds: { botToken: "bot", chatId: "ops" },
-    });
+    const db = missedDigestDb();
+    await runDigestPublicationWatchdog(db, at("2026-08-31T08:55:00Z"), operatorCreds());
     // Move beyond the alert cooldown before the successful publication.
     db.set({ dailyRow: true });
-    await runDigestPublicationWatchdog(db, at("2026-08-31T09:30:00Z"), {
-      operatorTelegramCreds: { botToken: "bot", chatId: "ops" },
-    });
+    await runDigestPublicationWatchdog(db, at("2026-08-31T09:30:00Z"), operatorCreds());
     expect(sendToChatMock).toHaveBeenCalledTimes(2);
     expect(sendToChatMock.mock.calls[1]?.[1]).toContain("Recovered: daily digest row");
   });
@@ -492,7 +486,7 @@ describe("digest publication watchdog", () => {
   });
 
   it("resets both alerted and recovered ledgers on the next UTC day", async () => {
-    const db = fakeDb({ dailyRow: false, twitterState: JSON.stringify({ state: "sent" }) });
+    const db = missedDigestDb();
     const options = { operatorTelegramCreds: { botToken: "bot", chatId: "ops" } };
     await runDigestPublicationWatchdog(db, at(`${DATE}T08:55:00Z`), options);
     db.set({ dailyRow: true });
@@ -509,10 +503,8 @@ describe("digest publication watchdog", () => {
 
   it("retries a failed delivery without consuming its transition", async () => {
     sendToChatMock.mockResolvedValueOnce({ ok: false }).mockResolvedValue({ ok: true });
-    const db = fakeDb({ dailyRow: false, twitterState: JSON.stringify({ state: "sent" }) });
-    const first = await runDigestPublicationWatchdog(db, at(`${DATE}T08:55:00Z`), {
-      operatorTelegramCreds: { botToken: "bot", chatId: "ops" },
-    });
+    const db = missedDigestDb();
+    const first = await runDigestPublicationWatchdog(db, at(`${DATE}T08:55:00Z`), operatorCreds());
     expect(first.status).toBe("degraded");
     expect(JSON.parse(first.metadata ?? "{}").reason).toBe("operator-alert-delivery-failed");
     expect(JSON.parse(first.metadata ?? "{}").alertTransitions).toMatchObject({
@@ -520,9 +512,7 @@ describe("digest publication watchdog", () => {
     });
     expect(db.cache.has("digest-publication-watchdog:alert:v1")).toBe(false);
 
-    const retry = await runDigestPublicationWatchdog(db, at(`${DATE}T08:56:00Z`), {
-      operatorTelegramCreds: { botToken: "bot", chatId: "ops" },
-    });
+    const retry = await runDigestPublicationWatchdog(db, at(`${DATE}T08:56:00Z`), operatorCreds());
     expect(retry.status).toBe("ok");
     expect(JSON.parse(retry.metadata ?? "{}").alertTransitions).toMatchObject({
       stale: ["daily-row"], sent: true,
@@ -531,7 +521,7 @@ describe("digest publication watchdog", () => {
   });
 
   it("re-alerts a second blocking condition after the shared cooldown", async () => {
-    const db = fakeDb({ dailyRow: false, twitterState: JSON.stringify({ state: "sent" }) });
+    const db = missedDigestDb();
     const options = { operatorTelegramCreds: { botToken: "bot", chatId: "ops" } };
     await runDigestPublicationWatchdog(db, at(`${DATE}T08:55:00Z`), options);
     db.set({ weeklyRow: false });
@@ -573,7 +563,7 @@ describe("digest publication watchdog", () => {
   });
 
   it("leaves a transition pending when operator credentials are null", async () => {
-    const db = fakeDb({ dailyRow: false, twitterState: JSON.stringify({ state: "sent" }) });
+    const db = missedDigestDb();
     const result = await runDigestPublicationWatchdog(db, at("2026-08-31T08:55:00Z"), {
       operatorTelegramCreds: null,
     });
@@ -587,9 +577,7 @@ describe("digest publication watchdog", () => {
       reason: "operator-alert-credentials-missing",
     });
 
-    const retry = await runDigestPublicationWatchdog(db, at("2026-08-31T08:56:00Z"), {
-      operatorTelegramCreds: { botToken: "bot", chatId: "ops" },
-    });
+    const retry = await runDigestPublicationWatchdog(db, at("2026-08-31T08:56:00Z"), operatorCreds());
     expect(JSON.parse(retry.metadata ?? "{}").alertTransitions).toMatchObject({
       stale: ["daily-row"], sent: true,
     });

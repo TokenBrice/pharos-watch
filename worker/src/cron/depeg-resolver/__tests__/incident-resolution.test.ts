@@ -340,6 +340,22 @@ describe("allocateDdrRunId", () => {
   });
 });
 
+const liveRedemptionRun = () => ({
+  match: "FROM redemption_backstop_runs",
+  rows: [
+    {
+      run_id: "run-live",
+      completed_at: NOW_SEC - 30,
+      expected_count: 1,
+      written_count: 1,
+      min_updated_at: NOW_SEC - 60,
+      max_updated_at: NOW_SEC - 60,
+      methodology_version: "4.07",
+      metadata_json: null,
+    },
+  ],
+});
+
 describe("loadDdrContext", () => {
   it.each([
     { priceSource: "coingecko", priceObservedAtMode: "nominal_reference", expected: null },
@@ -639,21 +655,7 @@ describe("loadDdrContext", () => {
           },
         ],
       },
-      {
-        match: "FROM redemption_backstop_runs",
-        rows: [
-          {
-            run_id: "run-live",
-            completed_at: NOW_SEC - 30,
-            expected_count: 1,
-            written_count: 1,
-            min_updated_at: NOW_SEC - 60,
-            max_updated_at: NOW_SEC - 60,
-            methodology_version: "4.07",
-            metadata_json: null,
-          },
-        ],
-      },
+      liveRedemptionRun(),
       {
         match: "FROM redemption_backstop_run_rows",
         rows: [
@@ -846,21 +848,7 @@ describe("loadDdrContext", () => {
     const db = mockResolverD1([
       ...publishedDewsConfigs(),
       stablecoinsCache(NOW_SEC),
-      {
-        match: "FROM redemption_backstop_runs",
-        rows: [
-          {
-            run_id: "run-live",
-            completed_at: NOW_SEC - 30,
-            expected_count: 1,
-            written_count: 1,
-            min_updated_at: NOW_SEC - 60,
-            max_updated_at: NOW_SEC - 60,
-            methodology_version: "4.07",
-            metadata_json: null,
-          },
-        ],
-      },
+      liveRedemptionRun(),
       {
         match: "FROM redemption_backstop_run_rows",
         rows: [],
@@ -1100,7 +1088,7 @@ describe("resolveDdrIncidents", () => {
 
   it.each([0, 1, 2])("omits stale context and incomparable supply (%s)", (perimeter) => {
     const now = perimeter ? 1794614400 - (perimeter - 1) * DAY + (perimeter === 2 ? 8 * 3600 : 0) : NOW_SEC;
-    const id = perimeter ? "gho-aave" : "usdc-circle";
+    const id = perimeter ? "usdf-falcon" : "usdc-circle";
     const map = <T>(row: T) => new Map([[id, row]]);
     const context = loadedContext({
       active: [activeInput({ stablecoinId: id, startedAt: now - DAY })],

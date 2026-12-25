@@ -78,26 +78,19 @@ describe("persistDepegResolverReviewArtifacts", () => {
     expect(sqlite.prepare("SELECT value FROM cache WHERE key = 'depeg-resolver-review:snapshot'").get()).toBeUndefined();
   });
 
-  it("does not count a computed review as durable when its cache publication fails", async () => {
-    const { db, sqlite } = fixtures.open();
-    sqlite.exec(`CREATE TRIGGER reject_review BEFORE INSERT ON cache
+  it.each([
+    ["does not count a computed review as durable when its cache publication fails", `CREATE TRIGGER reject_review BEFORE INSERT ON cache
       WHEN NEW.key = 'depeg-resolver-review:snapshot'
-      BEGIN SELECT RAISE(ABORT, 'review publication unavailable'); END;`);
-    const result = await persistDepegResolverReviewArtifacts(db, diagnostic(), DEFAULT_DDR_V2_STORE_CONTRACTS);
-    expect(result).toMatchObject({ assessmentWriteCount: 3, reviewRows: 0 });
-    expect(result.reviewError).toContain("review publication unavailable");
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM depeg_resolver_assessments").get()).toEqual({ count: 3 });
-    expect(sqlite.prepare("SELECT value FROM cache WHERE key = 'depeg-resolver-review:snapshot'").get()).toBeUndefined();
-  });
-
-  it("returns a zero assessment count and does not publish a review after an assessment transaction fails", async () => {
+      BEGIN SELECT RAISE(ABORT, 'review publication unavailable'); END;`, "review publication unavailable", 3],
+    ["returns a zero assessment count and does not publish a review after an assessment transaction fails", `CREATE TRIGGER reject_assessment BEFORE INSERT ON depeg_resolver_assessments
+      BEGIN SELECT RAISE(ABORT, 'assessment write unavailable'); END;`, "assessment write unavailable", 0],
+  ] as const)("%s", async (_title, trigger, reviewError, assessmentWriteCount) => {
     const { db, sqlite } = fixtures.open();
-    sqlite.exec(`CREATE TRIGGER reject_assessment BEFORE INSERT ON depeg_resolver_assessments
-      BEGIN SELECT RAISE(ABORT, 'assessment write unavailable'); END;`);
+    sqlite.exec(trigger);
     const result = await persistDepegResolverReviewArtifacts(db, diagnostic(), DEFAULT_DDR_V2_STORE_CONTRACTS);
-    expect(result).toMatchObject({ assessmentWriteCount: 0, reviewRows: 0 });
-    expect(result.reviewError).toContain("assessment write unavailable");
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM depeg_resolver_assessments").get()).toEqual({ count: 0 });
+    expect(result).toMatchObject({ assessmentWriteCount, reviewRows: 0 });
+    expect(result.reviewError).toContain(reviewError);
+    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM depeg_resolver_assessments").get()).toEqual({ count: assessmentWriteCount });
     expect(sqlite.prepare("SELECT value FROM cache WHERE key = 'depeg-resolver-review:snapshot'").get()).toBeUndefined();
   });
 

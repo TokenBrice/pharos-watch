@@ -973,6 +973,21 @@ export const V1005InProcessAssetIssuanceFactsSchema = z.union([
 ]);
 
 /**
+ * What parties outside the issuer could mint or release through one bridge name
+ * on this control's deployment, as shares of the coin's supply.
+ */
+const V9BridgeReachV1Schema = z
+  .object({
+    key: CanonicalTextSchema,
+    /** Null: no current proof, so the whole deployment supply counts. */
+    mintShare: FractionSchema.nullable(),
+    /** Escrowed tokens. They back supply on other chains. */
+    releaseShare: FractionSchema,
+  })
+  .strict();
+export type V9BridgeReachV1 = z.infer<typeof V9BridgeReachV1Schema>;
+
+/**
  * Reviewed control posture shared by the compiled control fact
  * (`V9DeploymentControlFactV2`) and the producer-side control review overlay
  * (`worker/src/lib/safety-score-v9/fact-set-schema.ts`): every compiled field
@@ -1014,6 +1029,7 @@ export const V9DeploymentControlFactBaseSchema = z
     authority: V9ControlAuthoritySchema,
     delaySec: z.number().int().nonnegative().nullable(),
     materialSupplyShare: FractionSchema.nullable(),
+    bridgeReach: canonicalArrayBy(V9BridgeReachV1Schema, (reach) => reach.key, 1).optional(),
     // A reviewer authored a scoped open question naming this control, and that
     // review is fresh at compile time. Grants the bounded scoped-gap ceiling
     // instead of the control-unverified ceiling while the question stays open.
@@ -1879,6 +1895,24 @@ const V9AssetFactsV3ObjectSchema = z
     // inside its age budget. Present only on that fallback; it caps the
     // fallback's reserve component and is never a source of exposures or edges.
     expiredReviewedAdmittedReserveScore: z.number().finite().min(0).max(100).optional(),
+    // Backing facts read as if a mechanism review, reserve classification or
+    // reserve composition that lapsed for age alone were still in date, one
+    // reading per lapse, oldest first. They only price a ceiling on the
+    // published Backing and keep its parent cap: never evidence, an exposure or
+    // a dependency edge. Their evidence IDs resolve to nothing here.
+    inDateBackings: z.array(z.object({
+      archetype: V9AssetFactsBaseFields.archetype,
+      mechanismRiskReview: V9AssetFactsBaseFields.mechanismRiskReview,
+      dependencies: V9AssetFactsBaseFields.dependencies,
+      reserveStatus: V9AssetFactsBaseFields.reserveStatus,
+      reserveExposures: V9AssetFactsBaseFields.reserveExposures,
+      reserveBoundFacts: V9AssetFactsBaseFields.reserveBoundFacts,
+      reserveResiduals: canonicalArrayBy(V9ReserveResidualFactSchema, (residual) => residual.residualId),
+      reserveCompositionEvidenceClass: V9ReserveCompositionEvidenceClassSchema.optional(),
+      reserveCompositionProvenance: V9ReserveCompositionProvenanceSchema.optional(),
+      expiredReviewedAdmittedReserveScore: z.number().finite().min(0).max(100).optional(),
+      gaps: canonicalArrayBy(V9FactGapV3Schema, (gap) => gap.gapId),
+    }).strict()).min(1).optional(),
     // Historical witnesses retain their original freshness independently of
     // authority status. A retired lane may no longer have a matching control.
     controlIncidentHistory: canonicalArrayBy(z.object({

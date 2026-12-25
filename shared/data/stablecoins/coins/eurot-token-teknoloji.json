@@ -16,8 +16,8 @@
   "geckoId": "token-teknoloji-a-s-euro",
   "proofOfReserves": {
     "type": "self-reported",
-    "url": "https://www.token.com.tr/en/proof-of-reserves/",
-    "provider": "Token Teknoloji reserve proof page (generic page shared by seven tokens; EUROT-specific evidence is one sentence naming Ziraat Participation Bank and Akbank; the linked bank letters are bare certificates last updated 2024-08-09, ~24 months old)",
+    "url": "https://web.archive.org/web/20260722194924/https://www.token.com.tr/en/proof-of-reserves/",
+    "provider": "Token Teknoloji reserve proof page (withdrawn: returned 404 on 2026-12-24, archived copy from 2026-07-22 linked; generic page shared by seven tokens; EUROT-specific evidence is one sentence naming Ziraat Participation Bank and Akbank; the linked bank letters are bare certificates last updated 2024-08-09, ~24 months old)",
     "cadence": "ad-hoc",
     "attestorJurisdiction": "Turkey",
     "attestorTier": "self"
@@ -30,10 +30,6 @@
     {
       "label": "Twitter",
       "url": "https://x.com/tokencomtr"
-    },
-    {
-      "label": "Proof of Reserve",
-      "url": "https://www.token.com.tr/en/proof-of-reserves/"
     }
   ],
   "jurisdiction": {

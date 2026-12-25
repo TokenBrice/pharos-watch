@@ -4,12 +4,8 @@
     "reviewedStatus": "possible",
     "sources": [
       {
-        "label": "Enosys Loans official documentation",
-        "url": "https://help.enosys.global/enosys/enosys-ecosystem/enosys-loans"
-      },
-      {
-        "label": "Enosys Loans technical documentation",
-        "url": "https://help.enosys.global/enosys/enosys-ecosystem/enosys-loans/technical-docs"
+        "label": "Enosys Loans official documentation (archived 2025-12-06)",
+        "url": "https://web.archive.org/web/20251206121034/https://help.enosys.global/enosys/enosys-ecosystem/enosys-loans"
       },
       {
         "label": "CDP Flare proxy verified source and ABI",
@@ -30,10 +26,6 @@
       {
         "label": "Official flrfinance Bold fork reviewed as non-exact source",
         "url": "https://github.com/flrfinance/bold/blob/9069b371ba53d24664e3660594f0f779eb10a52f/contracts/src/BoldToken.sol"
-      },
-      {
-        "label": "Enosys official documentation index",
-        "url": "https://help.enosys.global/enosys/llms.txt"
       },
       {
         "label": "Official footer Terms of Service target, unavailable at review",
@@ -68,8 +60,8 @@
           "url": "https://www.enosys.global/products/loans"
         },
         {
-          "label": "Enosys Loans documentation",
-          "url": "https://help.enosys.global/enosys/enosys-ecosystem/enosys-loans"
+          "label": "Enosys Loans documentation (archived 2025-12-06)",
+          "url": "https://web.archive.org/web/20251206121034/https://help.enosys.global/enosys/enosys-ecosystem/enosys-loans"
         },
         {
           "label": "Finalized Flare block 65066600",
@@ -82,8 +74,8 @@
     "confidence": "verified",
     "sources": [
       {
-        "label": "Enosys Loans documentation",
-        "url": "https://help.enosys.global/enosys/enosys-ecosystem/enosys-loans"
+        "label": "Enosys Loans documentation (archived 2025-12-06)",
+        "url": "https://web.archive.org/web/20251206121034/https://help.enosys.global/enosys/enosys-ecosystem/enosys-loans"
       },
       {
         "label": "Flare FTSOv2 feed registry",

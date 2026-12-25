@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "Custodied BTC (ex: wBTC/cbBTC)",
-      "pct": 55.1,
+      "pct": 59.36,
       "risk": "medium",
       "blacklistable": true,
       "assetClass": "cryptoasset",
@@ -19,7 +19,7 @@
     },
     {
       "name": "ETH",
-      "pct": 22.4,
+      "pct": 10.65,
       "risk": "very-low",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Ethereum native asset (no issuer or custodian layer)",
@@ -31,7 +31,7 @@
     },
     {
       "name": "tBTC",
-      "pct": 12.6,
+      "pct": 11.46,
       "risk": "medium",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Threshold Network tBTC bridge and signer set",
@@ -46,7 +46,7 @@
     },
     {
       "name": "wstETH / sfrxETH / weETH",
-      "pct": 9.9,
+      "pct": 5.98,
       "risk": "low",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Lido (wstETH), Frax (sfrxETH), and Ether.fi (weETH) liquid staking issuers",
@@ -57,11 +57,26 @@
       ],
       "liquidityHorizon": "immediate",
       "sourceKey": "crvusd:eth-lst"
+    },
+    {
+      "name": "sreUSD (Resupply savings, Curve lending market)",
+      "pct": 12.55,
+      "risk": "high",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Resupply sreUSD vault and reUSD, posted by borrowers in the Curve sreUSD lending market",
+      "riskFactors": [
+        "smart-contract",
+        "liquidity",
+        "market",
+        "counterparty"
+      ],
+      "liquidityHorizon": "immediate",
+      "sourceKey": "crvusd:sreusd"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-07-20",
-    "reviewer": "Kimi P2 reserve cohort rc-4 (lead usdf-falcon)",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Issue 2816 live-reader review (lend operator leg)",
     "confidence": "verified",
     "sources": [
       {
@@ -73,44 +88,59 @@
         "url": "https://www.curve.finance/crvusd/"
       },
       {
-        "label": "Curve sreUSD LlamaLend market (block 26689577, 2026-12-23)",
-        "url": "https://etherscan.io/address/0xc32b0cf36e06c790a568667a17de80cba95a5aad"
+        "label": "Curve sreUSD lending market vault: operator shares, total supply and assets (block 26699600, 2026-12-24)",
+        "url": "https://etherscan.io/address/0xc32b0cf36e06c790a568667a17de80cba95a5aad#readContract"
+      },
+      {
+        "label": "CurveLendMinterFactory: registered operator and minted crvUSD",
+        "url": "https://etherscan.io/address/0xd99391df68cdb38a89828a6d51f3976e3e76afff#code"
       }
     ],
-    "rationale": "The prior per-market debt-share rows (WBTC, wstETH, tBTC, WETH, sfrxETH, cbBTC, weETH) never matched the live crvusd reserve adapter, which buckets on-chain LLAMMA band balances plus the Yield Basis collateral leg into four canonical exposures, so the v9 classification overlay could not attach. The envelope is restated on the adapter's exact bucket identities and 2026-07-19 captured weights; the adapter refreshes weights at runtime and each bucket now carries a complete failure-domain identity. PegKeeper counterassets remain stabilization-pool counterparties, not proportional collateral.",
-    "compositionBasis": "Live crvusd reserve adapter bucket identities and weights captured 2026-07-19 from Curve ControllerFactory/LLAMMA band balances and the Yield Basis on-chain collateral leg",
-    "compositionAsOf": "2026-07-19",
+    "rationale": "The adapter reads three legs at one Ethereum block: LLAMMA band balances, Yield Basis positions, and the sreUSD collateral behind crvUSD that the Curve DAO minted into the sreUSD lending market. Weights are the 2026-12-24 capture at block 26699679; the adapter refreshes them at runtime. The lending leg counts only the operator's share of the market. At block 26699600 two RPC operators agreed on 60,000,000 crvUSD minted, 18.16 million crvUSD of market debt, 42.02 million crvUSD waiting unlent, and 20.17 million sreUSD of collateral. Unlent crvUSD is the coin itself, so it is reported beside the mix and never counted as collateral. PegKeeper counterassets remain stabilization-pool counterparties, not proportional collateral.",
+    "compositionBasis": "Live crvusd reserve adapter output at Ethereum block 26699679: Curve ControllerFactory/LLAMMA band balances, the Yield Basis collateral leg and the CurveLendOperator sreUSD market",
+    "compositionAsOf": "2026-12-24",
     "scope": "full-composition",
-    "knownUnknownExposure": "All four live collateral buckets are identified; per-market constituents inside each bucket (e.g. WBTC vs cbBTC vs LBTC) change with market usage and are aggregated by design. These buckets do not cover crvUSD minted by CurveLendOperator into the sreUSD LlamaLend market 0xc32b0cf36e06c790a568667a17de80cba95a5aad. At Ethereum block 26689577 (2026-12-23) it had minted 60,000,000 crvUSD, of which about 18.3 million was lent against sreUSD and 41.9 million sat idle.",
+    "knownUnknownExposure": "All five live collateral buckets are identified; per-market constituents inside each bucket (e.g. WBTC vs cbBTC vs LBTC) change with market usage and are aggregated by design. crvUSD minted by the Curve lend operator factory into any market other than the reviewed sreUSD market is shown as unmapped.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
         "reserveName": "Custodied BTC (ex: wBTC/cbBTC)",
-        "pct": 55.1,
+        "pct": 59.36,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Custodied Bitcoin wrappers are external crypto collateral, not tracked stablecoin dependencies."
       },
       {
         "reserveIndex": 1,
         "reserveName": "ETH",
-        "pct": 22.4,
+        "pct": 10.65,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Native ETH is external crypto collateral, not a tracked stablecoin dependency."
       },
       {
         "reserveIndex": 2,
         "reserveName": "tBTC",
-        "pct": 12.6,
+        "pct": 11.46,
         "disposition": "untracked-exogenous-asset",
         "rationale": "tBTC is external crypto collateral, not a tracked stablecoin dependency."
       },
       {
         "reserveIndex": 3,
         "reserveName": "wstETH / sfrxETH / weETH",
-        "pct": 9.9,
+        "pct": 5.98,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Liquid staking tokens are external crypto collateral, not tracked stablecoin dependencies."
+      },
+      {
+        "reserveIndex": 4,
+        "reserveName": "sreUSD (Resupply savings, Curve lending market)",
+        "pct": 12.55,
+        "disposition": "not-applicable",
+        "candidateCoinIds": [
+          "sreusd-resupply",
+          "reusd-resupply"
+        ],
+        "rationale": "sreUSD is a claim on reUSD, and reUSD is itself backed mostly by crvUSD lending markets. A dependency link would close a circle in which each coin supports the other, so this row stays an unlinked high-risk position."
       }
     ]
   },

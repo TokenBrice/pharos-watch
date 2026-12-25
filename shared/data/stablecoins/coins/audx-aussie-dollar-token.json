@@ -83,6 +83,31 @@
       "chain": "ink",
       "address": "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
       "decimals": 18
+    },
+    {
+      "chain": "bsc",
+      "address": "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+      "decimals": 18
+    },
+    {
+      "chain": "arbitrum",
+      "address": "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+      "decimals": 18
+    },
+    {
+      "chain": "morph-l2",
+      "address": "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+      "decimals": 18
+    },
+    {
+      "chain": "hyperevm",
+      "address": "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+      "decimals": 18
+    },
+    {
+      "chain": "solana",
+      "address": "AUDXrwm6dhhAw4aaXPemvS5ZJR7am2KUZ2axLL9TVff4",
+      "decimals": 6
     }
   ],
   "collateralQuality": "rwa",
@@ -96,18 +121,18 @@
     "cadence": "monthly",
     "attestorJurisdiction": "Australia",
     "latestReport": {
-      "periodEnd": "2026-10-31",
-      "publishedAt": "2026-11-12",
+      "periodEnd": "2026-11-30",
+      "publishedAt": "2026-12-08",
       "publishedAtBasis": "signed-date-standin",
       "assuranceMethod": "review",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "GLM evidence renewal 2026-11-19 (audx October admission, #2143)",
+      "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
       "confidence": "verified",
       "sources": [
         {
-          "label": "Aura Partners AUDX Independent Limited Assurance Report - October 2026 (dated November 12)",
-          "url": "https://www.audxtoken.com/_files/ugd/539754_a37924845b55425fa08a4f96fdc23f20.pdf"
+          "label": "Aura Partners AUDX Independent Limited Assurance Report - November 2026 (dated December 8)",
+          "url": "https://www.audxtoken.com/_files/ugd/539754_7003e13cc2e74fadaab233f837d87e65.pdf"
         }
       ]
     }

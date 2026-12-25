@@ -114,6 +114,12 @@ const sampleIssues: IssueHygieneInput = {
   ],
 };
 
+function expectMarkdown(markdown: string, first: string, second: string, third: string) {
+  expect(markdown).toContain(first);
+  expect(markdown).toContain(second);
+  expect(markdown).toContain(third);
+}
+
 describe("weekly CI report", () => {
   it("maps matrix job names to the lane and budget registry", () => {
     expect(laneOfJobName("tests (1/4)")).toBe("tests");
@@ -259,15 +265,9 @@ describe("weekly CI report", () => {
         { section: "issue-hygiene", reason: "issues:not-supplied" },
       ],
     }));
-    expect(markdown).toContain("| tests | 200 | 240 | 280 | 3 | 2 |");
-    expect(markdown).toContain("Over budget at p50: v9-resource-guard (240s vs 180s), v9-resource-queue (220s vs 200s), static-guards (130s vs 120s), tests (240s vs 200s), pages-artifact (360s vs 200s)");
-    expect(markdown).toContain("failure rate 66.7 %");
-    expect(markdown).toContain("Unavailable — no nightly test-timings artifact");
-    expect(markdown).toContain("Unavailable — the added-file log");
-    expect(markdown).toContain("Unavailable — the tracked file list");
-    expect(markdown).toContain("Unavailable — no GitHub issue hygiene snapshot");
-    expect(markdown).toContain("`test-timings:missing`");
-    expect(markdown).toContain("`issues:not-supplied`");
+    expectMarkdown(markdown, "| tests | 200 | 240 | 280 | 3 | 2 |", "Over budget at p50: v9-resource-guard (240s vs 180s), v9-resource-queue (220s vs 200s), static-guards (130s vs 120s), tests (240s vs 200s), pages-artifact (360s vs 200s)", "failure rate 66.7 %");
+    expectMarkdown(markdown, "Unavailable — no nightly test-timings artifact", "Unavailable — the added-file log", "Unavailable — the tracked file list");
+    expectMarkdown(markdown, "Unavailable — no GitHub issue hygiene snapshot", "`test-timings:missing`", "`issues:not-supplied`");
     expect(markdown).not.toContain("0 file(s) exceed");
     expect(markdown).not.toContain("Opened 0, closed 0");
   });
@@ -287,22 +287,12 @@ describe("weekly CI report", () => {
       ],
       issues: sampleIssues,
     }));
-    expect(markdown).toContain("Source run: https://example.test/run/1");
-    expect(markdown).toContain("1 file(s) exceed the 10 s per-file budget");
-    expect(markdown).toContain("| `scripts/__tests__/slow.test.ts` | 25.0 s |");
-    expect(markdown).toContain("3 test file(s) added.");
-    expect(markdown).toContain("2 added file(s) could not be measured");
-    expect(markdown).toContain("Census is commit-dated:");
-    expect(markdown).toContain("ratio 0.91");
-    expect(markdown).toContain("2 of 3 tracked single-file route signatures");
-    expect(markdown).toContain("| worker-api | 76000 | 1 | 2 |");
+    expectMarkdown(markdown, "Source run: https://example.test/run/1", "1 file(s) exceed the 10 s per-file budget", "| `scripts/__tests__/slow.test.ts` | 25.0 s |");
+    expectMarkdown(markdown, "3 test file(s) added.", "2 added file(s) could not be measured", "Census is commit-dated:");
+    expectMarkdown(markdown, "ratio 0.91", "2 of 3 tracked single-file route signatures", "| worker-api | 76000 | 1 | 2 |");
     expect(markdown).toMatch(/src\/components\/a.tsx[^\n]+200 B over ceiling\.[\s\S]+worker\/src\/api\/a.ts[^\n]+1 B over ceiling\./);
-    expect(markdown).toContain("## Issue hygiene (7d)");
-    expect(markdown).toContain("Opened 2, closed 3 (currently closed, latest closure in window; net -1); 13 open total (3 actionable, 8 standing tracker(s), 1 calendar >7d, 1 upstream-wait).");
-    expect(markdown).toContain("| `ops:followup` | 2 |");
-    expect(markdown).toContain("| `ops:calendar` | 3 |");
-    expect(markdown).toContain("| `ops:upstream-wait` | 2 |");
-    expect(markdown).toContain("| `ops:decision` | 1 |");
+    expectMarkdown(markdown, "## Issue hygiene (7d)", "Opened 2, closed 3 (currently closed, latest closure in window; net -1); 13 open total (3 actionable, 8 standing tracker(s), 1 calendar >7d, 1 upstream-wait).", "| `ops:followup` | 2 |");
+    expectMarkdown(markdown, "| `ops:calendar` | 3 |", "| `ops:upstream-wait` | 2 |", "| `ops:decision` | 1 |");
     expect(markdown).toContain("| `bug` | 1 |");
   });
 

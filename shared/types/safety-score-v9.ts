@@ -1035,6 +1035,10 @@ const V9ControlPolicySchema = z
   .strict();
 
 /**
+ * `heldReadingMaxAgeSec`: how long the last good vault reading may stand in when no
+ * provider answers (DEC-20261224-1 item 7). A held certificate carries it as its
+ * `sourceMaxAgeSec` and keeps its own clocks.
+ *
  * A2 capture margin: a capture admits a price leg only while
  * `age <= priceMaxAgeSec - evaluationLagSec`, so publication lag cannot age a
  * certificate past `priceMaxAgeSec` between capture and evaluation. The margin
@@ -1042,7 +1046,11 @@ const V9ControlPolicySchema = z
  */
 const V9ExitExecutionModelPolicySchema = ExitExecutionModelPolicySchema.extend({
   evaluationLagSec: z.number().int().nonnegative().optional(),
+  heldReadingMaxAgeSec: z.number().int().positive().optional(),
 }).superRefine((model, ctx) => {
+  if (model.heldReadingMaxAgeSec !== undefined && model.heldReadingMaxAgeSec <= model.sourceMaxAgeSec) {
+    issue(ctx, ["heldReadingMaxAgeSec"], "A held reading must outlast an ordinary one");
+  }
   if (model.evaluationLagSec !== undefined && model.evaluationLagSec >= model.priceMaxAgeSec) {
     issue(ctx, ["evaluationLagSec"], "Evaluation-lag margin must stay inside the price window");
   }

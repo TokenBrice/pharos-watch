@@ -1277,6 +1277,9 @@ describe("nonce-authenticated Curve LayerZero pending history", () => {
     ["rejects replayed consumption of an already issued nonce", (f: ReturnType<typeof curveFixture>) => {
       f.send(0); f.receive(0, "Issued"); f.receive(0, "Issued", 1n, 1);
     }, "replayed-or-missing-nonce"],
+    ["rejects a log that a reorganisation removed", (f: ReturnType<typeof curveFixture>) => {
+      f.send(0); f.sent[0]![0]!.removed = true;
+    }, "log-invalid"],
   ] as const)("%s", async (_title, replay, reason) => {
     const f = curveFixture();
     replay(f);

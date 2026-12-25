@@ -425,16 +425,12 @@
           "controlRef": "tempo:0xe8c9c99ecad0686a14a00d8521c572281e938008",
           "question": "The identified 1-of-1 Safe has sole signer 0x295df6b70f4ed2be704bd802a4d805fe700bd7e9; the human or organizational key controller, independence from other Sentora role signers, and independently attested key custody/signing policy are undisclosed. Sentora terms do not identify the key holder.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine10)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Exact Sentora vault",
               "url": "https://app.morpho.org/tempo/vault/0x9a044ae05e5e6290dcf56afd69548565e957a626"
-            },
-            {
-              "label": "Pinned RPC identity, accounting and controls",
-              "url": "https://rpc.tempo.xyz"
             },
             {
               "label": "Morpho Vault V2 documentation",
@@ -455,6 +451,10 @@
             {
               "label": "Sentora Terms of Use, June 2026, sections 4.3 and 21.4",
               "url": "https://sentora.com/legal/terms-of-use"
+            },
+            {
+              "label": "Tempo block 55408853, 2026-12-24T11:19:28Z, two RPC operators: still owner; 1-of-1 Safe with the same owners, no modules, no guard. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.",
+              "url": "https://rpc.tempo.xyz"
             }
           ]
         },
@@ -462,16 +462,12 @@
           "controlRef": "tempo:0x9e396de3312d373b87f9bd8763fb48184b42aac0",
           "question": "The identified 1-of-1 Safe has sole signer 0x992592e073aa9b98daed79ee05c4af832e1d0abe; the human or organizational key controller, independence from other Sentora role signers, and independently attested key custody/signing policy are undisclosed. Sentora terms do not identify the key holder.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine10)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Exact Sentora vault",
               "url": "https://app.morpho.org/tempo/vault/0x9a044ae05e5e6290dcf56afd69548565e957a626"
-            },
-            {
-              "label": "Pinned RPC identity, accounting and controls",
-              "url": "https://rpc.tempo.xyz"
             },
             {
               "label": "Morpho Vault V2 documentation",
@@ -492,6 +488,10 @@
             {
               "label": "Sentora Terms of Use, June 2026, sections 4.3 and 21.4",
               "url": "https://sentora.com/legal/terms-of-use"
+            },
+            {
+              "label": "Tempo block 55408853, 2026-12-24T11:19:28Z, two RPC operators: still curator, allocator, sentinel; 1-of-1 Safe with the same owners, no modules, no guard. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.",
+              "url": "https://rpc.tempo.xyz"
             }
           ]
         }

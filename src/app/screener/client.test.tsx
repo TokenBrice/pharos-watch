@@ -119,6 +119,11 @@ function getFreshnessProps() {
   };
 }
 
+function expectEmptyTable(dataState: string, disabled: boolean) {
+  expect(tableProps()).toMatchObject({ dataState, rows: [] });
+  expect(exportProps()).toMatchObject({ disabled, data: [] });
+}
+
 describe("ScreenerClient freshness notices", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -276,20 +281,17 @@ describe("ScreenerClient freshness notices", () => {
     hook.mockReturnValue(queryResult(undefined, 0, { isLoading: true }));
     const view = render(<ScreenerClient />);
     expect(view.getByText("Loading screener inputs…")).toBeTruthy();
-    expect(tableProps()).toMatchObject({ dataState: "loading", rows: [] });
-    expect(exportProps()).toMatchObject({ disabled: true, data: [] });
+    expectEmptyTable("loading", true);
 
     hook.mockReturnValue(offlineQuery());
     view.rerender(<ScreenerClient />);
     expect(view.getByText("Screener counts unavailable.")).toBeTruthy();
     expect(view.queryByText(/screenable coins/)).toBeNull();
-    expect(tableProps()).toMatchObject({ dataState: "unavailable", rows: [] });
-    expect(exportProps()).toMatchObject({ disabled: true, data: [] });
+    expectEmptyTable("unavailable", true);
 
     hook.mockReturnValue(queryResult(empty));
     view.rerender(<ScreenerClient />);
-    expect(tableProps()).toMatchObject({ dataState: "ready", rows: [] });
-    expect(exportProps()).toMatchObject({ disabled: false, data: [] });
+    expectEmptyTable("ready", false);
     expect(view.queryByText("Screener counts unavailable.")).toBeNull();
 
     hook.mockReturnValue(queryResult(empty, 1_700_000_000, { error: new Error("refresh failed") }));
@@ -395,8 +397,7 @@ describe("ScreenerClient freshness notices", () => {
     setUrlFilters("mintAuthorityScores=nr");
     mocks.useReportCardsV9.mockReturnValue(queryResult({ cards: [] }, 1));
     render(<ScreenerClient />);
-    expect(tableProps()).toMatchObject({ dataState: "unavailable", rows: [] });
-    expect(exportProps()).toMatchObject({ disabled: true, data: [] });
+    expectEmptyTable("unavailable", true);
   });
   it("keeps the global data gate tied to the primary stablecoin rows", () => {
     const stablecoinsError = new Error("stablecoin list unavailable");

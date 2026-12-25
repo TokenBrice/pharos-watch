@@ -73,16 +73,13 @@ describe("validateVariantRelationships", () => {
     expect(val([pA(), mkChild("child-a", "parent-a", { mechanismArchetype: "fiat-cash", archetypeOverride: true })])).toEqual([expect.stringContaining("archetypeOverride is only valid for an intentional departure")]);
   });
 
-  it("fails when a child diverges from the parent's archetype without an override", () => {
-    const errs = val([pA(), mkChild("child-a", "parent-a", { mechanismArchetype: "synthetic-delta-neutral" })]);
+  it.each([
+    ["fails when a child diverges from the parent's archetype without an override", "synthetic-delta-neutral", "fiat-cash", () => pA()],
+    ["fails when a child declares an archetype but the parent's archetype is null (no override)", "parent-a", "no archetype", () => pA(null)],
+  ] as const)("%s", (_title, childText, parentText, parent) => {
+    const errs = val([parent(), mkChild("child-a", "parent-a", { mechanismArchetype: "synthetic-delta-neutral" })]);
     expect(errs).toHaveLength(1);
-    for (const s of ["child-a", "synthetic-delta-neutral", "fiat-cash", "archetypeOverride: true"]) expect(errs[0]).toContain(s);
-  });
-
-  it("fails when a child declares an archetype but the parent's archetype is null (no override)", () => {
-    const errs = val([pA(null), mkChild("child-a", "parent-a", { mechanismArchetype: "synthetic-delta-neutral" })]);
-    expect(errs).toHaveLength(1);
-    for (const s of ["child-a", "parent-a", "no archetype", "archetypeOverride: true"]) expect(errs[0]).toContain(s);
+    for (const s of ["child-a", childText, parentText, "archetypeOverride: true"]) expect(errs[0]).toContain(s);
   });
 
   it("passes when a child declares an archetype against a null-parent with override set", () => {

@@ -67,8 +67,8 @@
         "authorityType": "safe",
         "directMintAbility": "parameter-only",
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197390,
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699712,
         "sources": [
           {
             "label": "Pendle Ecosystem USDC exact vault identity and accounting",
@@ -101,9 +101,13 @@
           {
             "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
             "url": "https://blue-api.morpho.org/graphql"
+          },
+          {
+            "label": "Ethereum block 26699712, 2026-12-24T10:42:47Z, read with two RPC operators",
+            "url": "https://etherscan.io/block/26699712"
           }
         ],
-        "evidence": "At Ethereum block 26197390 (2026-10-15T10:43:11Z), owner() returned this 4-of-7 Safe and curator() returned 0x4687e45bb5518a995913a24bb2816fe2031d74d8. getOwners() returned the seven listed addresses; getModulesPaginated(0x1,100) returned no modules and terminal 0x1. Guard is zero; fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. The owner can replace curator and sentinels without a vault timelock. Owner and curator share six signer addresses; no independent-human, key-custody or complete fallback execution-scope certification is claimed.",
+        "evidence": "At Ethereum block 26197390 (2026-10-15T10:43:11Z), owner() returned this 4-of-7 Safe and curator() returned 0x4687e45bb5518a995913a24bb2816fe2031d74d8. getOwners() returned the seven listed addresses; getModulesPaginated(0x1,100) returned no modules and terminal 0x1. Guard is zero; fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. The owner can replace curator and sentinels without a vault timelock. Owner and curator share six signer addresses; no independent-human, key-custody or complete fallback execution-scope certification is claimed. Re-read at Ethereum block 26699712 (2026-12-24T10:42:47Z): still a 4-of-7 Safe with the same owners, no modules and no guard. The issuer documents checked on 2026-12-24 do not say who holds the keys.",
         "failureDomainKeys": [
           "safe:ethereum:0xb83a77677c51aaf6c45b0b64199eae6938559e5e"
         ],
@@ -122,8 +126,8 @@
           "threshold": 4,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 26197390,
-          "observedAt": "2026-10-15",
+          "observedBlock": 26699712,
+          "observedAt": "2026-12-24",
           "source": "onchain",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99"
         },
@@ -154,13 +158,13 @@
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 26197390,
-          "observedAt": "2026-10-15",
+          "observedBlock": 26699712,
+          "observedAt": "2026-12-24",
           "source": "onchain",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99"
         },
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197390,
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699712,
         "sources": [
           {
             "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
@@ -173,9 +177,13 @@
           {
             "label": "Ethereum block 26197390, 2026-10-15T10:43:11Z; curator Safe quorum, modules, guard and fallback",
             "url": "https://eth-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Ethereum block 26699712, 2026-12-24T10:42:47Z, read with two RPC operators",
+            "url": "https://etherscan.io/block/26699712"
           }
         ],
-        "evidence": "At Ethereum block 26197390 (2026-10-15T10:43:11Z), curator() returned this 3-of-6 Safe. getOwners() returned the six listed owners; getModulesPaginated(0x1,100) returned no modules and terminal 0x1; guard was zero and fallback handler was 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. Curator submits changes to adapters, caps, fees and allocators, and can reduce caps or revoke pending actions. Armitage curates this Pendle vault and Pendle approves eligible assets. The six current curator signer addresses also belong to the owner Safe; human independence, key custody and complete handler execution scope remain unestablished.",
+        "evidence": "At Ethereum block 26197390 (2026-10-15T10:43:11Z), curator() returned this 3-of-6 Safe. getOwners() returned the six listed owners; getModulesPaginated(0x1,100) returned no modules and terminal 0x1; guard was zero and fallback handler was 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. Curator submits changes to adapters, caps, fees and allocators, and can reduce caps or revoke pending actions. Armitage curates this Pendle vault and Pendle approves eligible assets. The six current curator signer addresses also belong to the owner Safe; human independence, key custody and complete handler execution scope remain unestablished. Re-read at Ethereum block 26699712 (2026-12-24T10:42:47Z): still a 3-of-6 Safe with the same owners, no modules and no guard. The issuer documents checked on 2026-12-24 do not say who holds the keys.",
         "canRaiseCap": false
       },
       {
@@ -190,8 +198,8 @@
         "directMintAbility": "parameter-only",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197390,
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699712,
         "sources": [
           {
             "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
@@ -204,9 +212,13 @@
           {
             "label": "Fully verified DeallocateProxy source (only authorized deallocation forwarding)",
             "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x12f6e7646808aa948ba7a625ef6e02f55efc684b"
+          },
+          {
+            "label": "Ethereum block 26699712, 2026-12-24T10:42:47Z, read with two RPC operators",
+            "url": "https://etherscan.io/block/26699712"
           }
         ],
-        "evidence": "At Ethereum block 26197390 (2026-10-15T10:43:11Z), isAllocator(address) returned true and deployed code was nonempty. The verified immutable DeallocateProxy exposes only deallocation forwarding, requiring the caller to be an allocator of the target vault. Its contract code does not forward allocate, liquidity-adapter, maxRate, fee, cap, upgrade or share-mint calls; generic allocator privileges do not expand this helper's callable interface."
+        "evidence": "At Ethereum block 26197390 (2026-10-15T10:43:11Z), isAllocator(address) returned true and deployed code was nonempty. The verified immutable DeallocateProxy exposes only deallocation forwarding, requiring the caller to be an allocator of the target vault. Its contract code does not forward allocate, liquidity-adapter, maxRate, fee, cap, upgrade or share-mint calls; generic allocator privileges do not expand this helper's callable interface. At Ethereum block 26699712 (2026-12-24T10:42:47Z) this helper is no longer an allocator of the vault, so it can no longer move the vault's loans."
       },
       {
         "chain": "ethereum",
@@ -220,8 +232,8 @@
         "directMintAbility": "parameter-only",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197390,
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699712,
         "sources": [
           {
             "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
@@ -230,9 +242,13 @@
           {
             "label": "Ethereum block 26197390, 2026-10-15T10:43:11Z; allocator membership and empty runtime",
             "url": "https://eth-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Ethereum block 26699712, 2026-12-24T10:42:47Z, read with two RPC operators",
+            "url": "https://etherscan.io/block/26699712"
           }
         ],
-        "evidence": "At Ethereum block 26197390 (2026-10-15T10:43:11Z), isAllocator(address) returned true and eth_getCode returned 0x. The allocator can allocate/deallocate within configured bounds, select liquidity adapter/data and set maxRate, without a vault timelock. It cannot mint arbitrary vault shares or parent USDC, increase caps or appoint another allocator. The published Morpho allocator census contains this EOA, the second listed EOA and the deallocation helper."
+        "evidence": "At Ethereum block 26197390 (2026-10-15T10:43:11Z), isAllocator(address) returned true and eth_getCode returned 0x. The allocator can allocate/deallocate within configured bounds, select liquidity adapter/data and set maxRate, without a vault timelock. It cannot mint arbitrary vault shares or parent USDC, increase caps or appoint another allocator. The published Morpho allocator census contains this EOA, the second listed EOA and the deallocation helper. Re-read at Ethereum block 26699712 (2026-12-24T10:42:47Z): still an allocator of the vault and still a plain account without code. The issuer documents checked on 2026-12-24 do not say who holds the keys."
       },
       {
         "chain": "ethereum",
@@ -246,8 +262,8 @@
         "directMintAbility": "parameter-only",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197390,
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699712,
         "sources": [
           {
             "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
@@ -256,9 +272,13 @@
           {
             "label": "Ethereum block 26197390, 2026-10-15T10:43:11Z; allocator membership and empty runtime",
             "url": "https://eth-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Ethereum block 26699712, 2026-12-24T10:42:47Z, read with two RPC operators",
+            "url": "https://etherscan.io/block/26699712"
           }
         ],
-        "evidence": "At Ethereum block 26197390 (2026-10-15T10:43:11Z), isAllocator(address) returned true and eth_getCode returned 0x. The allocator can allocate/deallocate within configured bounds, select liquidity adapter/data and set maxRate, without a vault timelock. It cannot mint arbitrary vault shares or parent USDC, increase caps or appoint another allocator. The published Morpho allocator census contains this EOA, the second listed EOA and the deallocation helper."
+        "evidence": "At Ethereum block 26197390 (2026-10-15T10:43:11Z), isAllocator(address) returned true and eth_getCode returned 0x. The allocator can allocate/deallocate within configured bounds, select liquidity adapter/data and set maxRate, without a vault timelock. It cannot mint arbitrary vault shares or parent USDC, increase caps or appoint another allocator. The published Morpho allocator census contains this EOA, the second listed EOA and the deallocation helper. Re-read at Ethereum block 26699712 (2026-12-24T10:42:47Z): still an allocator of the vault and still a plain account without code. The issuer documents checked on 2026-12-24 do not say who holds the keys."
       },
       {
         "chain": "ethereum",
@@ -272,8 +292,8 @@
         "directMintAbility": "none",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197390,
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699712,
         "sources": [
           {
             "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
@@ -282,9 +302,13 @@
           {
             "label": "Ethereum block 26197390, 2026-10-15T10:43:11Z; sentinel membership and empty runtime",
             "url": "https://eth-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Ethereum block 26699712, 2026-12-24T10:42:47Z, read with two RPC operators",
+            "url": "https://etherscan.io/block/26699712"
           }
         ],
-        "evidence": "At Ethereum block 26197390 (2026-10-15T10:43:11Z), isSentinel(address) returned true and eth_getCode returned 0x. The published Morpho sentinel census contains this address. It can revoke pending changes, decrease caps and deallocate without a vault timelock, but cannot set maxRate, raise caps or mint arbitrary vault shares or parent USDC."
+        "evidence": "At Ethereum block 26197390 (2026-10-15T10:43:11Z), isSentinel(address) returned true and eth_getCode returned 0x. The published Morpho sentinel census contains this address. It can revoke pending changes, decrease caps and deallocate without a vault timelock, but cannot set maxRate, raise caps or mint arbitrary vault shares or parent USDC. Re-read at Ethereum block 26699712 (2026-12-24T10:42:47Z): still a sentinel of the vault and still a plain account without code. The issuer documents checked on 2026-12-24 do not say who holds the keys."
       }
     ],
     "upgradeability": {
@@ -396,40 +420,20 @@
           "controlRef": "ethereum:0xb83a77677c51aaf6c45b0b64199eae6938559e5e",
           "question": "For this identified Pendle Ecosystem USDC owner parameter authority controller, what evidence establishes independent human signers/operators, actual key custody and signing policy? The address and Safe quorum/owner inventory is identified on-chain, but human independence and custody procedures remain unestablished.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol mint-authority calibration v2 2026-10-03 (Refine09)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "sources": [
             {
-              "label": "Pendle Ecosystem USDC exact vault identity and accounting",
-              "url": "https://api.morpho.org/graphql"
+              "label": "Ethereum block 26699712, 2026-12-24T10:42:47Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699712"
             },
             {
-              "label": "Morpho Vault V2 mechanism documentation",
-              "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+              "label": "Armitage by Wintermute vault page",
+              "url": "https://armitage.wintermute.com/vaults/ethereum/pendle-ecosystem-usdc"
             },
             {
-              "label": "Pinned VaultV2 primary source, gate and loss semantics",
+              "label": "VaultV2 source",
               "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
-            },
-            {
-              "label": "Pinned MorphoMarketV1AdapterV2 primary source",
-              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
-            },
-            {
-              "label": "Ethereum block 26107703 replay locator; observed via Alchemy Ethereum RPC (credential omitted)",
-              "url": "https://ethereum-rpc.publicnode.com"
-            },
-            {
-              "label": "Exact VaultV2 partial source with matching deployed bytecode",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x55c1b6e461a6334b567baf0feb5d728715446f05"
-            },
-            {
-              "label": "Exact adapter partial source with matching deployed bytecode",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa2f362079dbc570a6df5bd04ad91002d17c0db9a"
-            },
-            {
-              "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
-              "url": "https://blue-api.morpho.org/graphql"
             }
           ]
         },
@@ -437,20 +441,20 @@
           "controlRef": "ethereum:0x4687e45bb5518a995913a24bb2816fe2031d74d8",
           "question": "For the identified Armitage by Wintermute curator of Pendle Ecosystem USDC, what evidence establishes independent human signers/operators, actual key custody and signing policy? The address and Safe quorum/owner inventory is identified on-chain, but human independence and custody procedures remain unestablished.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol mint-authority calibration v2 2026-10-03 (Refine09)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "sources": [
             {
-              "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
-              "url": "https://blue-api.morpho.org/graphql"
+              "label": "Ethereum block 26699712, 2026-12-24T10:42:47Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699712"
             },
             {
-              "label": "Wintermute Armitage exact Pendle Ecosystem USDC vault attribution",
+              "label": "Armitage by Wintermute vault page",
               "url": "https://armitage.wintermute.com/vaults/ethereum/pendle-ecosystem-usdc"
             },
             {
-              "label": "Ethereum archive RPC curator Safe quorum/modules/guard at block 26107703; credentials omitted",
-              "url": "https://eth-mainnet.g.alchemy.com"
+              "label": "VaultV2 source",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
             }
           ]
         },
@@ -458,16 +462,20 @@
           "controlRef": "ethereum:0x73b40e49eb625e6b2ee8e41c8a5509f3e206a53b",
           "question": "For this identified Pendle Ecosystem USDC allocator 0x73b40e49eb625e6b2ee8e41c8a5509f3e206a53b controller, what evidence establishes independent human signers/operators, actual key custody and signing policy? The address is identified on-chain, but human independence and custody procedures remain unestablished.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol mint-authority calibration v2 2026-10-03 (Refine09)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "sources": [
             {
-              "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
-              "url": "https://blue-api.morpho.org/graphql"
+              "label": "Ethereum block 26699712, 2026-12-24T10:42:47Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699712"
             },
             {
-              "label": "ethereum RPC role/code census at block 26110242; credentials omitted",
-              "url": "https://ethereum-rpc.publicnode.com"
+              "label": "Armitage by Wintermute vault page",
+              "url": "https://armitage.wintermute.com/vaults/ethereum/pendle-ecosystem-usdc"
+            },
+            {
+              "label": "VaultV2 source",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
             }
           ]
         },
@@ -475,16 +483,20 @@
           "controlRef": "ethereum:0xc007eb51e3d3285d192f43a35a7a5dacc35a8d99",
           "question": "For this identified Pendle Ecosystem USDC allocator 0xc007eb51e3d3285d192f43a35a7a5dacc35a8d99 controller, what evidence establishes independent human signers/operators, actual key custody and signing policy? The address is identified on-chain, but human independence and custody procedures remain unestablished.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol mint-authority calibration v2 2026-10-03 (Refine09)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "sources": [
             {
-              "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
-              "url": "https://blue-api.morpho.org/graphql"
+              "label": "Ethereum block 26699712, 2026-12-24T10:42:47Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699712"
             },
             {
-              "label": "ethereum RPC role/code census at block 26110242; credentials omitted",
-              "url": "https://ethereum-rpc.publicnode.com"
+              "label": "Armitage by Wintermute vault page",
+              "url": "https://armitage.wintermute.com/vaults/ethereum/pendle-ecosystem-usdc"
+            },
+            {
+              "label": "VaultV2 source",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
             }
           ]
         },
@@ -492,16 +504,20 @@
           "controlRef": "ethereum:0x77fcf2c8bb9c6a0da2d21f331e15fd83a63e9fbe",
           "question": "For this identified Pendle Ecosystem USDC sentinel 0x77fcf2c8bb9c6a0da2d21f331e15fd83a63e9fbe controller, what evidence establishes independent human signers/operators, actual key custody and signing policy? The address is identified on-chain, but human independence and custody procedures remain unestablished.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol mint-authority calibration v2 2026-10-03 (Refine09)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "sources": [
             {
-              "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
-              "url": "https://blue-api.morpho.org/graphql"
+              "label": "Ethereum block 26699712, 2026-12-24T10:42:47Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699712"
             },
             {
-              "label": "ethereum RPC role/code census at block 26110242; credentials omitted",
-              "url": "https://ethereum-rpc.publicnode.com"
+              "label": "Armitage by Wintermute vault page",
+              "url": "https://armitage.wintermute.com/vaults/ethereum/pendle-ecosystem-usdc"
+            },
+            {
+              "label": "VaultV2 source",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
             }
           ]
         }

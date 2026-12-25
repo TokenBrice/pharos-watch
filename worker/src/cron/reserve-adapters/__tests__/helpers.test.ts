@@ -63,6 +63,21 @@ function solanaSupplyResponse(amount?: string) {
   });
 }
 
+const expectSolanaPost = (signal: AbortSignal, url: string) => expect(vi.mocked(fetchWithRetry)).toHaveBeenNthCalledWith(
+  1,
+  url,
+  expect.objectContaining({ method: "POST", signal }),
+  2,
+  {
+    timeoutMs: 10_000,
+    maxResponseBytes: 2 * 1024 * 1024,
+    returnFinalResponse: true,
+    throwOnFinalNetworkError: true,
+    onResponse: undefined,
+    onBodyRead: expect.any(Function),
+  },
+);
+
 describe("buildRedemptionSnapshotMetadata", () => {
   it("nests fee telemetry inside redemption metadata without a legacy top-level field", () => {
     expect(buildRedemptionSnapshotMetadata({
@@ -562,34 +577,22 @@ describe("buildCoverageShortfallWarnings", () => {
     })).toEqual([]);
   });
 
-  it("honors a custom threshold ratio", () => {
-    expect(buildCoverageShortfallWarnings({
-      code: "nav-coverage-gap",
-      message: (pct) => `${pct}%`,
-      coverageRatio: 0.992,
-      thresholdRatio: 0.99,
-    })).toEqual([]);
-    expect(buildCoverageShortfallWarnings({
-      code: "nav-coverage-gap",
-      message: (pct) => `${pct}%`,
-      coverageRatio: 0.985,
-      thresholdRatio: 0.99,
-    })).toHaveLength(1);
-  });
-
-  it("treats binary rounding just under an exact threshold as covered", () => {
+  it.each([
+    ["honors a custom threshold ratio", "nav-coverage-gap", 0.992, 0.99, 0.985],
     // asUSDF in prod: backing / (supply * exchangePrice) = 0.9999999999999999.
+    ["treats binary rounding just under an exact threshold as covered", "reserve-undercollateralized", 0.9999999999999999, 1, 0.99999],
+  ] as const)("%s", (_title, code, covered, thresholdRatio, short) => {
     expect(buildCoverageShortfallWarnings({
-      code: "reserve-undercollateralized",
+      code,
       message: (pct) => `${pct}%`,
-      coverageRatio: 0.9999999999999999,
-      thresholdRatio: 1,
+      coverageRatio: covered,
+      thresholdRatio,
     })).toEqual([]);
     expect(buildCoverageShortfallWarnings({
-      code: "reserve-undercollateralized",
+      code,
       message: (pct) => `${pct}%`,
-      coverageRatio: 0.99999,
-      thresholdRatio: 1,
+      coverageRatio: short,
+      thresholdRatio,
     })).toHaveLength(1);
   });
 });
@@ -663,17 +666,19 @@ describe("parseTimestampLikeToUnixSeconds", () => {
 });
 
 describe("source timestamp summaries", () => {
-  it("computes count and extrema without changing submitted values", () => {
-    const values = Object.freeze([1_000, 4_700, 2_000, 1_000]);
+  it.each([
+    ["computes count and extrema without changing submitted values", Object.freeze([1_000, 4_700, 2_000, 1_000]), 4, 0],
+    ["distinguishes optional alternative clocks from incomplete material coverage", [null, 4_700, "2026-02-30", 1_000], 2, 2],
+  ] as const)("%s", (_title, values, timestampCount, untimestampedCount) => {
     expect(summarizeSourceTimestamps(values)).toEqual({
       sourceTimestamp: 1_000,
       latestSourceTimestamp: 4_700,
       sourceTimestampSpreadSec: 3_700,
-      timestampCount: 4,
+      timestampCount,
     });
     expect(summarizeSourceTimestampsRequiringCoverage(values)).toEqual({
       ...summarizeSourceTimestamps(values),
-      untimestampedCount: 0,
+      untimestampedCount,
     });
   });
 
@@ -688,20 +693,6 @@ describe("source timestamp summaries", () => {
         untimestampedCount: values.length,
       });
     }
-  });
-
-  it("distinguishes optional alternative clocks from incomplete material coverage", () => {
-    const values = [null, 4_700, "2026-02-30", 1_000];
-    expect(summarizeSourceTimestamps(values)).toEqual({
-      sourceTimestamp: 1_000,
-      latestSourceTimestamp: 4_700,
-      sourceTimestampSpreadSec: 3_700,
-      timestampCount: 2,
-    });
-    expect(summarizeSourceTimestampsRequiringCoverage(values)).toEqual({
-      ...summarizeSourceTimestamps(values),
-      untimestampedCount: 2,
-    });
   });
 });
 
@@ -769,20 +760,7 @@ describe("fetchJsonWithRetry", () => {
       "https://api.mainnet.solana.com",
       "https://solana-rpc.publicnode.com",
     ]);
-    expect(vi.mocked(fetchWithRetry)).toHaveBeenNthCalledWith(
-      1,
-      "https://solana-mainnet.g.alchemy.com/v2/alchemy-key",
-      expect.objectContaining({ method: "POST", signal }),
-      2,
-      {
-        timeoutMs: 10_000,
-        maxResponseBytes: 2 * 1024 * 1024,
-        returnFinalResponse: true,
-        throwOnFinalNetworkError: true,
-        onResponse: undefined,
-        onBodyRead: expect.any(Function),
-      },
-    );
+    expectSolanaPost(signal, "https://solana-mainnet.g.alchemy.com/v2/alchemy-key");
   });
 
   it("attaches the registered Alchemy auth header to keyed Solana RPC POSTs", async () => {
@@ -848,20 +826,7 @@ describe("fetchJsonWithRetry", () => {
       "https://runtime-fallback.example/solana",
       "https://explicit.example/solana",
     ]);
-    expect(vi.mocked(fetchWithRetry)).toHaveBeenNthCalledWith(
-      1,
-      "https://runtime.example/solana",
-      expect.objectContaining({ method: "POST", signal }),
-      2,
-      {
-        timeoutMs: 10_000,
-        maxResponseBytes: 2 * 1024 * 1024,
-        returnFinalResponse: true,
-        throwOnFinalNetworkError: true,
-        onResponse: undefined,
-        onBodyRead: expect.any(Function),
-      },
-    );
+    expectSolanaPost(signal, "https://runtime.example/solana");
   });
 });
 

@@ -358,12 +358,8 @@
           "url": "https://explorer.solana.com/address/5H4voZhzySsVvwVYDAKku8MZGuYBC7cXaBKDPW4YHWW1"
         },
         {
-          "label": "AREVA VNX fiat-token report for 2024",
-          "url": "https://vnx.li/wp-content/uploads/2025/02/VNX-COMMODITIES-AG_Report-per-31.12.2024_comp.pdf"
-        },
-        {
-          "label": "VNX transparency",
-          "url": "https://vnx.li/transparency/"
+          "label": "VNX transparency (archived 2026-07-25)",
+          "url": "https://web.archive.org/web/20260725174838/https://vnx.li/transparency/"
         },
         {
           "label": "Liechtenstein FMA register search - VNX",
@@ -371,7 +367,7 @@
         },
         {
           "label": "VNX exchange-operations suspension notice",
-          "url": "https://vnx.li/important-notice-upcoming-suspension-of-exchange-operations-on-the-vnx-platform/"
+          "url": "https://vnx.li/news/vnx-platform-closure.html"
         }
       ]
     },

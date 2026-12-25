@@ -39,7 +39,7 @@ export const PSI_HISTORICAL_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview
     stablecoinId: "ust-terra",
     owner: "ops",
     reason:
-      "Re-reviewed 2026-12-19 13:03 UTC. Both 12:54 UTC canaries acknowledged UST's historical PSI gap. CoinGecko quoted USTC at $0.00317909 at 12:59:09 UTC ($1.02M in 24h volume), with active Binance, Bitazza, LBank, MEXC and BigONE USDT tickers. DefiLlama detail 3 reports price 0 with history ending 2022-06-22. Its CoinGecko proxy quoted $0.00317752 at 12:59:17 UTC. The Shuttle wrappers diverge. Ethereum SushiSwap UST/WETH showed $0.003192 on $7,317 liquidity and BSC PancakeSwap UST/BUSD showed $0.01193 on $107,587 ($52.16 in 24h volume). Exchangeability into native USTC remains unverified. Ops rechecks for independent corroboration under the severe-downside gate by expiry.",
+      "Re-reviewed 2026-12-24 11:47 UTC. CoinGecko quoted USTC at $0.00321432 at 11:46:33 UTC ($970K in 24h volume), with Binance, Bitazza, LBank, MEXC and BigONE USDT tickers. DefiLlama detail 3 reports price 0 with history ending 2022-06-22. Its CoinGecko proxy quoted $0.00320023 at 11:46:24 UTC. The Shuttle wrappers diverge. Ethereum SushiSwap UST/WETH showed $0.003213 on $7,353 liquidity and BSC PancakeSwap UST/BUSD showed $0.01161 on $105,598 ($738.56 in 24h volume). Exchangeability into native USTC remains unverified. Ops rechecks for independent corroboration under the severe-downside gate by expiry.",
     sources: [
       "https://api.coingecko.com/api/v3/simple/price?ids=terrausd&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
       "https://api.coingecko.com/api/v3/coins/terrausd/tickers",
@@ -50,8 +50,8 @@ export const PSI_HISTORICAL_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview
       "https://raw.githubusercontent.com/terra-money/shuttle/main/TERRA_ASSET.md",
       "https://classic-bridge.terra.money/",
     ],
-    reviewedAt: Date.UTC(2026, 11, 19, 13, 3) / 1000,
-    expiresAt: Date.UTC(2027, 0, 3, 13, 3) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 24, 11, 47) / 1000,
+    expiresAt: Date.UTC(2027, 0, 8, 11, 47) / 1000,
   },
 ];
 
@@ -65,7 +65,7 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     stablecoinId: "dllr-sovryn",
     owner: "ops",
     reason:
-      "Re-reviewed 2026-12-19 13:03 UTC. Pharos still publishes no price. CoinGecko's $0.98964 ($256.78 in 24h volume) remains frozen at 2026-11-06T23:11:07Z, beyond the seven-day low-volume budget. The ticker lookup returned coin not found. DefiLlama detail 160 has a null price, its coins API has no CoinGecko or Rootstock contract quote, and DexScreener and GeckoTerminal returned no exact-contract pools. Sovryn's Nov 10 manifest records Mynt conversions blocked by the ZUSD halt at its Nov 7 checkpoint (#2322). The Nov 25 incident thread update provides no reopening evidence. Ops rechecks market and conversion recovery by expiry.",
+      "Re-reviewed 2026-12-24 11:47 UTC. Pharos still publishes no price. CoinGecko's $0.98964 ($256.78 in 24h volume) remains frozen at 2026-11-06T23:11:07Z, beyond the seven-day low-volume budget. The ticker lookup returned coin not found. DefiLlama detail 160 has a null price, its coins API has no CoinGecko or Rootstock contract quote, and DexScreener and GeckoTerminal returned no exact-contract pools. Sovryn's Nov 10 manifest records Mynt conversions blocked by the ZUSD halt at its Nov 7 checkpoint (#2322). The incident thread has no post after Nov 25, and the forum lists no reopening notice. Ops rechecks market and conversion recovery by expiry.",
     sources: [
       "https://api.coingecko.com/api/v3/simple/price?ids=sovryn-dollar,monerium-gbp-emoney&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
       "https://api.coingecko.com/api/v3/coins/sovryn-dollar/tickers",
@@ -76,8 +76,8 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
       "https://forum.sovryn.com/t/sovryn-mitigation-and-recovery-manifest/3611",
       "https://forum.sovryn.com/t/sovryn-incident-report-31-october-1-november-2026/3609.json",
     ],
-    reviewedAt: Date.UTC(2026, 11, 19, 13, 3) / 1000,
-    expiresAt: Date.UTC(2027, 0, 3, 13, 3) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 24, 11, 47) / 1000,
+    expiresAt: Date.UTC(2027, 0, 8, 11, 47) / 1000,
   },
   {
     stablecoinId: "gbpe-monerium",
@@ -99,7 +99,7 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     stablecoinId: "fusd-finchain",
     owner: "ops",
     reason:
-      "Re-reviewed 2026-12-16 17:10 UTC. Pharos still publishes no price. DefiLlama detail 390 publishes price null, and its coins API returned no quotes for Ethereum, Avalanche, Sonic or Monad. Keyed CoinGecko search still finds no FinChain listing, and exact-contract DexScreener reads on Ethereum and Avalanche returned empty arrays. FinChain's API reports 5,013,765.94 FUSD total supply across Avalanche, Ethereum, Monad, Sonic and exSat with a FUSDLP reserve ratio of 1.001322, and no FUSD market quote. Ops rechecks issuer and market sources by expiry.",
+      "Re-reviewed 2026-12-24 11:47 UTC. Pharos still publishes no price. DefiLlama detail 390 publishes price null, and its coins API returned no quotes for Ethereum, Avalanche, Sonic or Monad. CoinGecko search still finds no FinChain listing, and exact-contract DexScreener reads on Ethereum and Avalanche returned empty arrays. FinChain's API reports 5,017,756.10 FUSD total supply across Avalanche, Ethereum, Monad, Sonic and exSat with a FUSDLP reserve ratio of 1.001322, and no FUSD market quote. Ops rechecks issuer and market sources by expiry.",
     sources: [
       "https://stablecoins.llama.fi/stablecoin/390",
       "https://coins.llama.fi/prices/current/ethereum:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c,avalanche:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c,sonic:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c,monad:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c",
@@ -109,14 +109,14 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
       "https://api.finchain.global/api/v0/fusd-data",
       "https://fusd.finchain.global/",
     ],
-    reviewedAt: Date.UTC(2026, 11, 16, 17, 10) / 1000,
-    expiresAt: Date.UTC(2026, 11, 31, 17, 10) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 24, 11, 47) / 1000,
+    expiresAt: Date.UTC(2027, 0, 8, 11, 47) / 1000,
   },
   {
     stablecoinId: "xusd-babelfish",
     owner: "ops",
     reason:
-      "Re-reviewed 2026-12-19 13:03 UTC. Pharos still publishes no price. CoinGecko's $0.994825 ($1,976.63 in 24h volume) remains frozen at 2026-10-31T13:14:42Z, beyond the seven-day low-volume budget. The ticker lookup returned coin not found. DefiLlama's coins API has no CoinGecko or Rootstock contract quote and GeckoTerminal returned no exact-contract pools. Sovryn records the Nov 2 XUSD/WRBTC delisting. The latest incident thread post (Nov 25) asks how the 66,134.071550 XUSD in escrow will be treated. Ops retains the separate loss, redemption and lifecycle decision and rechecks for a market by expiry.",
+      "Re-reviewed 2026-12-24 11:47 UTC. Pharos still publishes no price. CoinGecko's $0.994825 ($1,976.63 in 24h volume) remains frozen at 2026-10-31T13:14:42Z, beyond the seven-day low-volume budget. The ticker lookup returned coin not found. DefiLlama's coins API has no CoinGecko or Rootstock contract quote and GeckoTerminal returned no exact-contract pools. Sovryn records the Nov 2 XUSD/WRBTC delisting. The latest incident thread post is still the Nov 25 question about the 66,134.071550 XUSD in escrow, without an answer. Ops retains the separate loss, redemption and lifecycle decision and rechecks for a market by expiry.",
     sources: [
       "https://api.coingecko.com/api/v3/simple/price?ids=xusd-babelfish&vs_currencies=usd&include_24hr_vol=true&include_market_cap=true&include_last_updated_at=true",
       "https://api.coingecko.com/api/v3/coins/xusd-babelfish/tickers",
@@ -124,31 +124,31 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
       "https://api.geckoterminal.com/api/v2/networks/rootstock/tokens/0xb5999795be0ebb5bab23144aa5fd6a02d080299f/pools",
       "https://forum.sovryn.com/t/sovryn-incident-report-31-october-1-november-2026/3609.json",
     ],
-    reviewedAt: Date.UTC(2026, 11, 19, 13, 3) / 1000,
-    expiresAt: Date.UTC(2027, 0, 3, 13, 3) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 24, 11, 47) / 1000,
+    expiresAt: Date.UTC(2027, 0, 8, 11, 47) / 1000,
   },
   {
     stablecoinId: "sbold-k3-capital",
     owner: "ops",
     reason:
-      "Re-reviewed 2026-12-19 13:03 UTC. Pharos still publishes no price. At finalized Ethereum block 26664492 (12:45:11 UTC, 0xc233b5eafadd5b98fcad1eae9314ccd4390ce34126fcf0e5e4d12d7d9ce136b8), the K3 vault remains paused with 4.779790 BOLD against 4.372e19 sBOLD shares. convertToAssets(1e18) returns zero. CoinGecko has no quote or tickers, DefiLlama's coins API returned no quote, DexScreener returned no pairs and GeckoTerminal's largest pool held $58.98 with zero 24h volume. Keep cached-rate rescue disabled and the economic-float-unreconciled supply hold intact. Ops rechecks sources by expiry. The Nov 23 owner decision in #2106 awaits the K3 recovery outcome before restoration or cemetery, with no fixed lifecycle deadline.",
+      "Re-reviewed 2026-12-24 11:47 UTC. Pharos still publishes no price. At Ethereum block 26700019 (11:44:59 UTC, 0x16e9e5c617aff321b613470e6a51044965bbb984feeaea71eac73b78416cbdab), the K3 vault remains paused with totalAssets() of 4.785067 BOLD (4.779790 on Dec 19) against 4.372e19 sBOLD shares. Its BOLD token balance is unchanged at 1.000000. convertToAssets(1e18) returns zero. CoinGecko has no quote or tickers, DefiLlama's coins API returned no quote, DexScreener returned no pairs and GeckoTerminal's largest pool held $47.15 with zero 24h volume. Keep cached-rate rescue disabled and the economic-float-unreconciled supply hold intact. Ops rechecks sources by expiry. The Nov 23 owner decision in #2106 awaits the K3 recovery outcome before restoration or cemetery, with no fixed lifecycle deadline.",
     sources: [
       "https://api.coingecko.com/api/v3/simple/price?ids=sbold-by-k3-capital&vs_currencies=usd&include_market_cap=true&include_24hr_vol=true&include_last_updated_at=true",
       "https://api.coingecko.com/api/v3/coins/sbold-by-k3-capital/tickers",
       "https://coins.llama.fi/prices/current/coingecko:sbold-by-k3-capital,ethereum:0x50bd66d59911f5e086ec87ae43c811e0d059dd11",
       "https://api.dexscreener.com/token-pairs/v1/ethereum/0x50bd66d59911f5e086ec87ae43c811e0d059dd11",
       "https://api.geckoterminal.com/api/v2/networks/eth/tokens/0x50bd66d59911f5e086ec87ae43c811e0d059dd11/pools",
-      "https://etherscan.io/block/26664492",
+      "https://etherscan.io/block/26700019",
       "https://github.com/TokenBrice/pharos-watch/issues/2106",
     ],
-    reviewedAt: Date.UTC(2026, 11, 19, 13, 3) / 1000,
-    expiresAt: Date.UTC(2027, 0, 3, 13, 3) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 24, 11, 47) / 1000,
+    expiresAt: Date.UTC(2027, 0, 8, 11, 47) / 1000,
   },
   {
     stablecoinId: "moveusd-cfx",
     owner: "ops",
     reason:
-      "Re-reviewed 2026-12-19 13:06 UTC. Pharos has no price. Three consecutive sync-stablecoins runs through 13:00:33 UTC reported orca-exact:quote-unavailable. Orca pool 63DFX4pkJkDs4LV5s1x1Z1658rkx8yvt7MY9XXGsBMUh reported 110.380487 USDC in the verified output vault at a 0.99005 USDC mark, far below the 9,405 USDC needed to sell 10,000 MOVEUSD within 5% of spot. DefiLlama detail 389 has a null price and CoinGecko returned no quote for cfx-moveusd. Ops rechecks depth and admissible markets by expiry. Keep the executable quote guard (#1921, #2056).",
+      "Re-reviewed 2026-12-24 11:47 UTC. Pharos still publishes no price. Orca pool 63DFX4pkJkDs4LV5s1x1Z1658rkx8yvt7MY9XXGsBMUh reported 110.378200 USDC in the output vault at a 0.99005 USDC mark, far below the 9,405 USDC needed to sell 10,000 MOVEUSD within 5% of spot. DefiLlama detail 389 has a null price and CoinGecko returned no quote for cfx-moveusd. Ops rechecks depth and admissible markets by expiry. Keep the executable quote guard (#1921, #2056).",
     sources: [
       "https://api.coingecko.com/api/v3/simple/price?ids=cfx-moveusd&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
       "https://api.orca.so/v2/solana/pools/63DFX4pkJkDs4LV5s1x1Z1658rkx8yvt7MY9XXGsBMUh",
@@ -156,8 +156,24 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
       "https://solscan.io/token/3AdhVEX6k85yNivHVXDEiY3WyP2WgFQTUZCahGaeC2qm",
       "https://github.com/TokenBrice/pharos-watch/issues/2056",
     ],
-    reviewedAt: Date.UTC(2026, 11, 19, 13, 6) / 1000,
-    expiresAt: Date.UTC(2027, 0, 3, 13, 6) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 24, 11, 47) / 1000,
+    expiresAt: Date.UTC(2027, 0, 8, 11, 47) / 1000,
+  },
+  {
+    stablecoinId: "weusd-picwe",
+    owner: "ops",
+    reason:
+      "Reviewed 2026-12-24 12:36 UTC. Pharos stops showing 99% of the USDC price for WEUSD, so it has no price until a market quotes one (DEC-20261224-8). CoinGecko's $0.665381 ($17.65 in 24h volume) has been frozen since 2026-11-18T03:25:18Z, beyond the seven-day low-volume budget, and its ticker lookup returned coin not found. DefiLlama detail 278 has a null price and its coins API has no CoinGecko or contract quote. DexScreener returned no pairs. GeckoTerminal lists five BSC WEUSD/USDC pools, the largest holding $1,820.78, all with zero 24h volume, and none on Base, Arbitrum, Plume or Movement. Ops rechecks for an admissible quote by expiry.",
+    sources: [
+      "https://api.coingecko.com/api/v3/simple/price?ids=weusd&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
+      "https://api.coingecko.com/api/v3/coins/weusd/tickers",
+      "https://stablecoins.llama.fi/stablecoin/278",
+      "https://coins.llama.fi/prices/current/coingecko:weusd,bsc:0xdd73ea766b80417c0607a3f08e34a0c415d89d56",
+      "https://api.dexscreener.com/latest/dex/tokens/0xdd73ea766b80417c0607a3f08e34a0c415d89d56",
+      "https://api.geckoterminal.com/api/v2/networks/bsc/tokens/0xdd73ea766b80417c0607a3f08e34a0c415d89d56/pools",
+    ],
+    reviewedAt: Date.UTC(2026, 11, 24, 12, 36) / 1000,
+    expiresAt: Date.UTC(2027, 0, 8, 12, 36) / 1000,
   },
   {
     stablecoinId: "tryb-bilira",
@@ -176,6 +192,41 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     ],
     reviewedAt: Date.UTC(2026, 11, 18, 7, 10) / 1000,
     expiresAt: Date.UTC(2027, 0, 2, 7, 10) / 1000,
+  },
+  {
+    stablecoinId: "iusd-initia",
+    owner: "ops",
+    reason:
+      "Reviewed 2026-12-24 10:50 UTC. Pharos stops copying USDC's price to iUSD because the vault behind it was drained. Two Initia nodes still report halt block 24,692,814 (2026-12-16T12:56:45Z) as the latest block, where the vault held 589.999349 USDC.inj against 1,449,615.039066 iUSD. No iUSD trade can settle while the chain is halted. CoinGecko's $1.45 is frozen at 2026-12-17T20:51:09Z and its only ticker is marked stale and anomalous. DefiLlama's contract quote kept moving after the halt, so it does not come from iUSD trades and is excluded. Ops rechecks the chain, the vault and the markets by expiry (#2815).",
+    sources: [
+      "https://initia-rpc.polkachu.com/status",
+      "https://rpc.initia.xyz/status",
+      "https://api.coingecko.com/api/v3/simple/price?ids=iusd-2&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
+      "https://api.coingecko.com/api/v3/coins/iusd-2/tickers",
+      "https://coins.llama.fi/prices/current/initia:0x6c69733a9e722f3660afb524f89fce957801fa7e4408b8ef8fe89db9627b570e",
+      "https://x.com/initia/status/2133209890445463918",
+      "https://github.com/TokenBrice/pharos-watch/issues/2815",
+    ],
+    reviewedAt: Date.UTC(2026, 11, 24, 10, 50) / 1000,
+    expiresAt: Date.UTC(2027, 0, 8, 10, 50) / 1000,
+  },
+  {
+    stablecoinId: "idrt-rupiah-token",
+    owner: "ops",
+    reason:
+      "Reviewed 2026-12-24 18:34 UTC. No usable price exists. CoinGecko's $0.00004715 ($911.69 in 24h volume) is frozen at 2026-12-15T13:10:38Z, beyond the seven-day low-volume budget, and its ticker list is empty. DefiLlama detail 505 has a null price and its coins API returned no quote for CoinGecko or the Ethereum, BNB Chain and Polygon contracts. DexScreener's pairs on those chains hold about $2,317 with $25 in 24h volume, far below the liquidity floor, and quote $0.00002 to $0.00008. The issuer's website shows no market quote. The rupiah FX rate is not used as a price. Ops rechecks for an admissible quote by expiry (DEC-20261224-5).",
+    sources: [
+      "https://api.coingecko.com/api/v3/simple/price?ids=rupiah-token&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
+      "https://api.coingecko.com/api/v3/coins/rupiah-token/tickers",
+      "https://stablecoins.llama.fi/stablecoin/505",
+      "https://coins.llama.fi/prices/current/coingecko:rupiah-token,ethereum:0x998ffe1e43facffb941dc337dd0468d52ba5b48a,bsc:0x66207e39bb77e6b99aab56795c7c340c08520d83,polygon:0x554cd6bdd03214b10aafa3e0d4d42de0c5d2937b",
+      "https://api.dexscreener.com/token-pairs/v1/polygon/0x554cd6bdd03214b10aafa3e0d4d42de0c5d2937b",
+      "https://api.dexscreener.com/token-pairs/v1/bsc/0x66207e39bb77e6b99aab56795c7c340c08520d83",
+      "https://rupiahtoken.com/",
+      "https://github.com/TokenBrice/pharos-watch/issues/2792",
+    ],
+    reviewedAt: Date.UTC(2026, 11, 24, 18, 34) / 1000,
+    expiresAt: Date.UTC(2027, 0, 7, 18, 34) / 1000,
   },
 ];
 

@@ -34,29 +34,23 @@ afterEach(() => {
   for (const key of Object.keys(logosByIdMock)) delete logosByIdMock[key];
 });
 
+const weeklyCoin = (id: string, symbol: string, supply: number, previousWeek: number) => makeStablecoin({
+  id,
+  symbol,
+  currentSupply: supply,
+  previousWeekSupply: previousWeek,
+});
+
+const supplyMove = (id: string, symbol: string, currentSupply: number, previousWeekSupply: number) => makeStablecoin({ id, symbol, currentSupply, previousWeekSupply });
+
 describe("SupplyMovesCard", () => {
   it("links the peak supply mover to its stablecoin page", () => {
     useStablecoinsMock.mockReturnValue({
       data: {
         peggedAssets: [
-          makeStablecoin({
-            id: "usdr-real",
-            symbol: "USDR",
-            currentSupply: 30_200_000,
-            previousWeekSupply: 10_000_000,
-          }),
-          makeStablecoin({
-            id: "usdc-circle",
-            symbol: "USDC",
-            currentSupply: 12_000_000,
-            previousWeekSupply: 10_000_000,
-          }),
-          makeStablecoin({
-            id: "eur-stasis",
-            symbol: "EURS",
-            currentSupply: 10_000_000,
-            previousWeekSupply: 20_000_000,
-          }),
+          weeklyCoin("usdr-real", "USDR", 30_200_000, 10_000_000),
+          weeklyCoin("usdc-circle", "USDC", 12_000_000, 10_000_000),
+          weeklyCoin("eur-stasis", "EURS", 10_000_000, 20_000_000),
         ],
       },
       isLoading: false,
@@ -75,7 +69,7 @@ describe("SupplyMovesCard", () => {
   });
 
   it("omits a repriced position when its token count is unchanged", () => {
-    const coin = makeStablecoin({ id: "xaut-tether", symbol: "XAUT", currentSupply: 49_000_000, previousWeekSupply: 50_000_000 });
+    const coin = supplyMove("xaut-tether", "XAUT", 49_000_000, 50_000_000);
     coin.circulatingNative = 50_000_000;
     useStablecoinsMock.mockReturnValue({ data: { peggedAssets: [coin] }, isLoading: false, dataUpdatedAt: Date.now() });
     render(<SupplyMovesCard />);
@@ -84,9 +78,7 @@ describe("SupplyMovesCard", () => {
   });
 
   it.each([undefined, {}])("distinguishes a legacy weekly series from a withheld comparison (%j)", (supplyChangeBaselines) => {
-    const { supplyChangeBaselines: _baselines, ...legacy } = makeStablecoin({
-      id: "usdc-circle", symbol: "USDC", currentSupply: 25_000_000, previousWeekSupply: 20_000_000,
-    });
+    const { supplyChangeBaselines: _baselines, ...legacy } = weeklyCoin("usdc-circle", "USDC", 25_000_000, 20_000_000);
     useStablecoinsMock.mockReturnValue({ data: { peggedAssets: [{ ...legacy, supplyChangeBaselines }] }, isLoading: false, dataUpdatedAt: Date.now() });
     render(<SupplyMovesCard />);
     if (supplyChangeBaselines === undefined) {
@@ -97,7 +89,7 @@ describe("SupplyMovesCard", () => {
   });
 
   it.each(["current", "week"])("uses dated USD stock when the %s native count is absent", (missing) => {
-    const coin = makeStablecoin({ id: "usdc-circle", symbol: "USDC", currentSupply: 25_000_000, previousWeekSupply: 20_000_000 });
+    const coin = supplyMove("usdc-circle", "USDC", 25_000_000, 20_000_000);
     coin.circulatingPrevWeek = { peggedUSD: 10_000_000 };
     if (missing === "week") coin.supplyChangeBaselines.week.circulatingNative = null;
     else coin.circulatingNative = null;
@@ -107,12 +99,7 @@ describe("SupplyMovesCard", () => {
   });
 
   it.each(["current", "previous week"] as const)("skips coins with unavailable %s supply", (unavailable) => {
-    const coin = makeStablecoin({
-      id: "usdr-real",
-      symbol: "USDR",
-      currentSupply: 30_000_000,
-      previousWeekSupply: 20_000_000,
-    });
+    const coin = weeklyCoin("usdr-real", "USDR", 30_000_000, 20_000_000);
     if (unavailable === "current") coin.circulating = {};
     else {
       Object.assign(coin, { supplyChangeBaselines: {} });
@@ -122,7 +109,7 @@ describe("SupplyMovesCard", () => {
       data: {
         peggedAssets: [
           coin,
-          makeStablecoin({ id: "usdc-circle", symbol: "USDC", currentSupply: 12_000_000, previousWeekSupply: 10_000_000 }),
+          supplyMove("usdc-circle", "USDC", 12_000_000, 10_000_000),
         ],
       },
       isLoading: false,
@@ -136,10 +123,10 @@ describe("SupplyMovesCard", () => {
   });
 
   it.each([true, undefined] as const)("excludes partial-chain coins from mover ranking (explicit partial=%s)", (partialCoverage) => {
-    const partial = makeStablecoin({ id: "usdr-real", symbol: "USDR", currentSupply: 10_000_000, previousWeekSupply: 30_000_000 });
+    const partial = supplyMove("usdr-real", "USDR", 10_000_000, 30_000_000);
     partial.supplyChainGuard = makeChainGapGuard(partialCoverage);
     useStablecoinsMock.mockReturnValue({
-      data: { peggedAssets: [partial, makeStablecoin({ id: "usdc-circle", symbol: "USDC", currentSupply: 12_000_000, previousWeekSupply: 10_000_000 })] },
+      data: { peggedAssets: [partial, supplyMove("usdc-circle", "USDC", 12_000_000, 10_000_000)] },
       isLoading: false,
       dataUpdatedAt: Date.now(),
     });
@@ -181,8 +168,8 @@ describe("SupplyMovesCard", () => {
     useStablecoinsMock.mockReturnValue({
       data: {
         peggedAssets: [
-          makeStablecoin({ id: "usdai-usd-ai", symbol: "USDAI", currentSupply: 218_267_235, previousWeekSupply: 307_738_160 }),
-          makeStablecoin({ id: "usdc-circle", symbol: "USDC", currentSupply: 12_000_000, previousWeekSupply: 10_000_000 }),
+          supplyMove("usdai-usd-ai", "USDAI", 218_267_235, 307_738_160),
+          supplyMove("usdc-circle", "USDC", 12_000_000, 10_000_000),
         ],
       },
       isLoading: false,
@@ -204,7 +191,7 @@ describe("SupplyMovesCard", () => {
             id: "usdai-usd-ai", symbol: "USDAI", currentSupply: 218_267_235,
             previousWeekSupply: 307_738_160, supplyObservedAt,
           }),
-          makeStablecoin({ id: "usdc-circle", symbol: "USDC", currentSupply: 12_000_000, previousWeekSupply: 10_000_000 }),
+          supplyMove("usdc-circle", "USDC", 12_000_000, 10_000_000),
         ],
       },
       isLoading: false,

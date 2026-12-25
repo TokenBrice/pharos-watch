@@ -2,7 +2,7 @@
   "id": "ctusd-citrea",
   "mintAuthority": {
     "mintPath": "permissioned-minter",
-    "authorityPosture": "unbounded-reconciled",
+    "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
     "summary": "ctUSD is a natively issued stablecoin on Citrea. Since a December 10, 2026 upgrade it is no longer an M wrapper, and its contract holds no reserve asset. New ctUSD is minted through M0's IssuerGateway, where one externally owned account both proposes and executes mints after a delay and within a refilling rate limit (5 minutes and 25 million ctUSD at Citrea block 16936993). Accrued yield is minted separately to a 3-of-5 Safe, outside that limit. A second externally owned account can change the limits, upgrade the token and the gateway, and grant mint roles, all with no timelock. The mint controls below are native liability controls, not bridge machinery. Current M0 Portal configuration does not authorize a direct ctUSD bridge representation, and Bridge Risk retains the reviewed Citrea native route only.",
     "upgradeability": {

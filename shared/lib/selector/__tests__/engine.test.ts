@@ -507,13 +507,17 @@ describe("runSelector — universal properties", () => {
     return { rows };
   }
 
-  it("never recommends an NR asset across a representative route matrix", () => {
-    const data = routeMatrixData();
-    for (const input of routeInputs()) {
+  function expectNoNrRecommendation(inputs: ReturnType<typeof routeInputs>, data: SelectorData) {
+    for (const input of inputs) {
       const out = runSelector(input, data, FIXTURE_DATASET);
       expect(out.universe.active).toBeGreaterThan(1);
       expect(out.recommended.some((r) => r.safetyGrade === "NR"), `${input.pegCurrency}/${input.profile}/${input.horizon}/${input.depegTolerance}/${input.composability}/${input.exitSpeed}`).toBe(false);
     }
+  }
+
+  it("never recommends an NR asset across a representative route matrix", () => {
+    const data = routeMatrixData();
+    expectNoNrRecommendation(routeInputs(), data);
     const treasury = runSelector(makeInput({ profile: "treasury" }), data, FIXTURE_DATASET);
     expect(treasury.coverageWarnings.skippedForCoverage).toContainEqual({
       id: "yzusd-yuzu", symbol: "YZUSD", missingSignals: ["safety-nr: Critical V9 evidence remains unresolved.", "safetyScore"],
@@ -521,12 +525,7 @@ describe("runSelector — universal properties", () => {
   });
 
   it("never recommends an NR asset across the combinatorial route suite", { tags: ["nightly"] }, () => {
-    const data = routeMatrixData();
-    for (const input of routeInputs("full")) {
-      const out = runSelector(input, data, FIXTURE_DATASET);
-      expect(out.universe.active).toBeGreaterThan(1);
-      expect(out.recommended.some((r) => r.safetyGrade === "NR"), `${input.pegCurrency}/${input.profile}/${input.horizon}/${input.depegTolerance}/${input.composability}/${input.exitSpeed}`).toBe(false);
-    }
+    expectNoNrRecommendation(routeInputs("full"), routeMatrixData());
   });
 
   it("does not re-admit an NR row through relaxed fallback", () => {

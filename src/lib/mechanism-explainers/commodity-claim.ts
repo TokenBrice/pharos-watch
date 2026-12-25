@@ -41,7 +41,7 @@ export const content: ArchetypeContent = {
     },
     {
       headline: "Physical redemption that no holder can reach",
-      body: "Physical delivery usually requires a whole London Good Delivery bar (several hundred troy ounces of gold, a six-figure position), plus fabrication, insurance, and freight fees, collection at the vault's jurisdiction, and sometimes eligibility limited to a specific class of account. A redemption right that exists on paper but is unreachable for essentially every holder does not function as an exit.",
+      body: "Physical delivery usually requires a whole London Good Delivery bar (several hundred troy ounces of gold, a seven-figure position), plus fabrication, insurance, and freight fees, collection at the vault's jurisdiction, and sometimes eligibility limited to a specific class of account. A redemption right that exists on paper but is unreachable for essentially every holder does not function as an exit.",
     },
     {
       headline: "Commodity price is not a depeg",
@@ -51,7 +51,7 @@ export const content: ArchetypeContent = {
   representativeCoins: [
     {
       coinId: "xaut-tether",
-      note: "Tether Gold. One token represents one troy ounce of gold on a specific London Good Delivery bar held in Switzerland; a lookup tool maps a holder's balance to bar serial numbers. Physical redemption requires a full bar and collection in Switzerland.",
+      note: "Tether Gold. One token represents one troy ounce of gold on a specific London Good Delivery bar held in Switzerland; a lookup tool maps a holder's balance to bar serial numbers. Physical redemption requires a full bar and delivery within Switzerland.",
     },
     {
       coinId: "paxg-paxos",
@@ -83,7 +83,7 @@ export const content: ArchetypeContent = {
     {
       id: "per-ounce-per-gram-silver",
       title: "Per-ounce, per-gram, and silver",
-      body: "Gold tokens are usually denominated per troy ounce (XAUT, PAXG, XAUm) or per gram (KAU, CGO). Silver tokens (XAGm, KAG) share the mechanism but have very different storage economics, because the same dollar of reserve is roughly eighty times the physical volume.",
+      body: "Gold tokens are usually denominated per troy ounce (XAUT, PAXG, XAUm) or per gram (KAU, CGO). Silver tokens (XAGm, KAG) share the mechanism but have very different storage economics, because the same dollar of reserve is roughly eighty times the weight of metal.",
     },
     {
       id: "etf-wrappers",

@@ -371,15 +371,25 @@ describe("sync-stablecoins stage helpers", () => {
     });
   });
 
-  it("flags stale price snapshots when >95% of compared rows are identical", () => {
-    const previous = Array.from({ length: 60 }, (_, i) => ({ id: `coin-${i}`, price: 1 + i * 0.001 }));
-    const current = previous.map((row, i) => ({ ...row, price: i < 58 ? row.price : row.price + 0.1 }));
+  it.each([
+    ["flags stale price snapshots when >95% of compared rows are identical", 58, true, (_: unknown, i: number) => ({ id: `coin-${i}`, price: 1 + i * 0.001 }), (row: { price: number }, i: number) => ({ ...row, price: i < 58 ? row.price : row.price + 0.1 })],
+    ["does not count same-price rows as stale when observation metadata advances", 0, false, (_: unknown, i: number) => ({
+      id: `coin-${i}`,
+      price: 1,
+      priceObservedAt: 1_700_000_000,
+      priceSyncedAt: 1_700_000_010,
+      priceSource: "coingecko",
+      priceConfidence: "single-source",
+    }), (row: { price: number }) => ({ ...row, priceObservedAt: 1_700_000_300, priceSyncedAt: 1_700_000_310 })],
+  ] as const)("%s", (_title, identical, stale, previousRow, currentRow) => {
+    const previous = Array.from({ length: 60 }, previousRow);
+    const current = previous.map(currentRow);
 
     const summary = computePriceStalenessSummary(previous as never[], current as never[]);
 
     expect(summary.compared).toBe(60);
-    expect(summary.identical).toBe(58);
-    expect(summary.stale).toBe(true);
+    expect(summary.identical).toBe(identical);
+    expect(summary.stale).toBe(stale);
   });
 
   it("counts a frozen republication as identical when only this run's priceSyncedAt advances", () => {
@@ -398,28 +408,6 @@ describe("sync-stablecoins stage helpers", () => {
     const summary = computePriceStalenessSummary(previous as never[], current as never[]);
 
     expect(summary).toEqual({ compared: 60, identical: 60, stale: true });
-  });
-
-  it("does not count same-price rows as stale when observation metadata advances", () => {
-    const previous = Array.from({ length: 60 }, (_, i) => ({
-      id: `coin-${i}`,
-      price: 1,
-      priceObservedAt: 1_700_000_000,
-      priceSyncedAt: 1_700_000_010,
-      priceSource: "coingecko",
-      priceConfidence: "single-source",
-    }));
-    const current = previous.map((row) => ({
-      ...row,
-      priceObservedAt: 1_700_000_300,
-      priceSyncedAt: 1_700_000_310,
-    }));
-
-    const summary = computePriceStalenessSummary(previous as never[], current as never[]);
-
-    expect(summary.compared).toBe(60);
-    expect(summary.identical).toBe(0);
-    expect(summary.stale).toBe(false);
   });
 
   it("does not flag stale when compared population is too small", () => {

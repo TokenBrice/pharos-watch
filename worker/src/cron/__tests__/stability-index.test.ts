@@ -243,6 +243,14 @@ function persistedSampleCount(db: TestDb): number {
   return Number(row.count);
 }
 
+async function computeStatus(db: TestDb, status: string) {
+  const result = await computeAndStoreStabilityIndex(db);
+  expect(result.status).toBe(status);
+  return result;
+}
+
+const nextCache = (cache: Awaited<ReturnType<typeof loadStablecoinsCache>>) => vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cache);
+
 describe("computeAndStoreStabilityIndex", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -321,8 +329,7 @@ describe("computeAndStoreStabilityIndex", () => {
       value: 0.98, observedAt: now - 60, source: "coingecko", derivation: { kind: "traded-pair" },
     });
     expect(retained.updated_at).toBe(now - 60);
-    const result = await computeAndStoreStabilityIndex(db);
-    expect(result.status).toBe("ok");
+    const result = await computeStatus(db, "ok");
     expect(result.itemCount).toBe(1);
     expect(metadataOf(result).reason).toBe("psi-sample-published");
     expect(readInsertedInputSnapshot(db).contributors).toEqual([expect.objectContaining({ id: CNGN_ID, bps: -200 })]);
@@ -358,8 +365,7 @@ describe("computeAndStoreStabilityIndex", () => {
           observedAt,
         );
       }
-      const result = await computeAndStoreStabilityIndex(db);
-      expect(result.status).toBe("ok");
+      const result = await computeStatus(db, "ok");
       const snapshot = readInsertedInputSnapshot(db);
       if (kind === "legacy") {
         expect(snapshot.contributors).toEqual([expect.objectContaining({ id: CNGN_ID, bps: -200 })]);
@@ -439,9 +445,7 @@ describe("computeAndStoreStabilityIndex", () => {
     const db = makeDb();
     db.sqlite.exec("DELETE FROM stress_signal_publication_rows");
 
-    const result = await computeAndStoreStabilityIndex(db);
-
-    expect(result.status).toBe("degraded");
+    const result = await computeStatus(db, "degraded");
     expect(result.itemCount).toBe(0);
     const metadata = metadataOf(result);
     expect(metadata.fallbackMode).toBe("dews-unavailable");
@@ -459,9 +463,7 @@ describe("computeAndStoreStabilityIndex", () => {
       dewsRows: [{ stablecoin_id: "usdt-tether", score: 72, band: "WARNING", computed_at: staleComputedAt }],
     });
 
-    const result = await computeAndStoreStabilityIndex(db);
-
-    expect(result.status).toBe("degraded");
+    const result = await computeStatus(db, "degraded");
     const metadata = metadataOf(result);
     expect(metadata.fallbackMode).toBe("dews-unavailable");
     expect(metadata.dewsUnavailable).toBe(true);
@@ -476,7 +478,7 @@ describe("computeAndStoreStabilityIndex", () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const staleComputedAt = nowSec - CRON_INTERVALS["compute-dews"] * 2 - 1;
     const freshComputedAt = nowSec - 60;
-    vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([
+    nextCache(cacheOk([
       makeStabilityAsset(),
       makeStabilityAsset({
         id: "usdc-circle", name: "USD Coin", symbol: "USDC", geckoId: "usd-coin",
@@ -491,9 +493,7 @@ describe("computeAndStoreStabilityIndex", () => {
       ],
     });
 
-    const result = await computeAndStoreStabilityIndex(db);
-
-    expect(result.status).toBe("degraded");
+    const result = await computeStatus(db, "degraded");
     expect(result.itemCount).toBe(0);
     const metadata = metadataOf(result);
     expect(metadata.fallbackMode).toBe("dews-unavailable");
@@ -537,9 +537,7 @@ describe("computeAndStoreStabilityIndex", () => {
       ],
     });
 
-    const result = await computeAndStoreStabilityIndex(db);
-
-    expect(result.status).toBe("ok");
+    const result = await computeStatus(db, "ok");
     const metadata = metadataOf(result);
     expect(metadata.dewsRowsRead).toBe(1);
     expect(metadata.dewsLatestComputedAt).toBe(publishedAt);
@@ -558,9 +556,7 @@ describe("computeAndStoreStabilityIndex", () => {
       ],
     });
 
-    const result = await computeAndStoreStabilityIndex(db);
-
-    expect(result.status).toBe("ok");
+    const result = await computeStatus(db, "ok");
     const metadata = metadataOf(result);
     expect(metadata.dewsRowsRead).toBe(1);
     expect(metadata.dewsLatestComputedAt).toBe(publishedAt);
@@ -576,9 +572,7 @@ describe("computeAndStoreStabilityIndex", () => {
       ],
     });
 
-    const result = await computeAndStoreStabilityIndex(db);
-
-    expect(result.status).toBe("ok");
+    const result = await computeStatus(db, "ok");
     const metadata = metadataOf(result);
     expect(metadata.dewsRowsRead).toBe(1);
     expect(metadata.dewsStressBreadth).toBe(0);
@@ -649,7 +643,7 @@ describe("computeAndStoreStabilityIndex", () => {
     db.sqlite.prepare("UPDATE depeg_events SET last_trusted_price_at = ?, admitted_coverage_json = ? WHERE id = 1")
       .run(now - 5400, JSON.stringify([{ fromSec: now - 7200, toSec: now - 5399 }]));
     for (const [price, contributors] of [[0.98, 1], [null, 0]] as const) {
-      vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([makeStabilityAsset({ price })], now));
+      nextCache(cacheOk([makeStabilityAsset({ price })], now));
       expect((await computeAndStoreStabilityIndex(db)).status).toBe("ok");
       const snapshot = readInsertedInputSnapshot(db);
       expect(snapshot.contributors).toHaveLength(contributors);
@@ -681,7 +675,7 @@ describe("computeAndStoreStabilityIndex", () => {
         makeStabilityAsset({ id: "usdc-circle", circulating: { peggedUSD: 75e9 }, circulatingPrevWeek: { peggedUSD: 75e9 } }),
       ], now);
       cache.payload.fxFallbackRates = { peggedEUR: 1.1 };
-      vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cache);
+      nextCache(cache);
       expect((await computeAndStoreStabilityIndex(db)).status).toBe("ok");
       expect(db.sqlite.prepare("SELECT score FROM stability_index_samples").get()).toMatchObject({ score });
       expect(readInsertedInputSnapshot(db).contributors.map(({ bps }) => bps)).toEqual(score === 90.9 ? [-3000] : []);
@@ -693,9 +687,7 @@ describe("computeAndStoreStabilityIndex", () => {
   it("fails closed when the active depeg query is unavailable", async () => {
     const db = makeDb({ depegQueryFails: true });
 
-    const result = await computeAndStoreStabilityIndex(db);
-
-    expect(result.status).toBe("degraded");
+    const result = await computeStatus(db, "degraded");
     const metadata = metadataOf(result);
     expect(metadata.fallbackMode).toBe("depeg-events-unavailable");
     expect(metadata.depegEventsUnavailable).toBe(true);
@@ -706,16 +698,14 @@ describe("computeAndStoreStabilityIndex", () => {
   it("excludes active depegs from an accepted DEWS generation", async () => {
     const db = makeDb({ dewsUnavailable: false });
 
-    const result = await computeAndStoreStabilityIndex(db);
-
-    expect(result.status).toBe("ok");
+    const result = await computeStatus(db, "ok");
     const metadata = metadataOf(result);
     expect(metadata.dewsUnavailable).toBe(false);
     expect(metadata.dewsStressBreadth).toBe(0);
   });
 
   it("excludes current market cap without observed prev-week supply from the trend ratio", async () => {
-    vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([
+    nextCache(cacheOk([
       makeStabilityAsset(),
       makeStabilityAsset({
         id: "xaut-tether", name: "Tether Gold", symbol: "XAUT", geckoId: "tether-gold",
@@ -858,7 +848,7 @@ describe("computeAndStoreStabilityIndex", () => {
     if (peerOnset) cache.payload.fxFallbackRates = { peggedEUR: 1.067 };
     for (const observations of peerOnset ? [undefined, {}] : [undefined]) {
       cache.payload.fxReferenceObservations = observations;
-      vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cache);
+      nextCache(cache);
       expect((await computeAndStoreStabilityIndex(db)).status).toBe("ok");
       expect(readInsertedInputSnapshot(db)).toMatchObject({
         contributors: [{ id, bps: expect.closeTo(bps, precision) }],
@@ -890,12 +880,12 @@ describe("computeAndStoreStabilityIndex", () => {
             sessionOpenedAtSec: getReferenceSessionState("metal", now).sessionOpenedAtSec! },
         } };
       }
-      vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cache);
+      nextCache(cache);
       expect((await computeAndStoreStabilityIndex(db)).status).toBe("ok");
       expect(readInsertedInputSnapshot(db).contributors).toMatchObject([{ id, bps: 0 }]);
       if (!clocked) {
         delete cache.payload.peggedAssets[0]!.commodityEntitlement;
-        vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cache);
+        nextCache(cache);
         await computeAndStoreStabilityIndex(db);
         expect(readInsertedInputSnapshot(db)).toMatchObject({ contributors: [], openDepegsWithoutPrice: 1 });
       }
@@ -914,7 +904,7 @@ describe("computeAndStoreStabilityIndex", () => {
       circulating: { peggedEUR: 110_000_000 }, circulatingPrevWeek: { peggedEUR: 110_000_000 },
       valuationPriceUsd: 1.1, valuationObservedAtSec: now - 60, supplyChangeBaselines: { week },
     });
-    vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([asset], now));
+    nextCache(cacheOk([asset], now));
     expect((await computeAndStoreStabilityIndex(db)).status).toBe("ok");
     expect(readInsertedInputSnapshot(db)).toMatchObject({
       mcap7dChangePct: 10, nativeQuantityMomentum: { "eurc-circle": 0 },
@@ -922,12 +912,11 @@ describe("computeAndStoreStabilityIndex", () => {
     for (const overrides of [{ supplyChangeBaselines: {} }, { supplyChangeBaselines: { day: week, week: null } },
       { supplyObservedAt: undefined }, { valuationObservedAtSec: now - 86400 },
       { valuationPriceUsd: null, valuationObservedAtSec: null }]) {
-      vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([{ ...asset, ...overrides }], now));
-      const result = await computeAndStoreStabilityIndex(db);
-      expect(result.status).toBe("degraded");
+      nextCache(cacheOk([{ ...asset, ...overrides }], now));
+      const result = await computeStatus(db, "degraded");
       expect(metadataOf(result)).toMatchObject({ reason: "trend-inputs-unavailable", trendUnavailableIds: ["eurc-circle"] });
     }
-    vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([{ ...asset, supplyChangeBaselines: { day: week } }], now));
+    nextCache(cacheOk([{ ...asset, supplyChangeBaselines: { day: week } }], now));
     expect((await computeAndStoreStabilityIndex(db)).status).toBe("ok");
     expect(readInsertedInputSnapshot(db).mcap7dChangePct).toBe(0);
   });
@@ -942,7 +931,7 @@ describe("computeAndStoreStabilityIndex", () => {
       supplyObservedAt: now - 60, supplyChangeBaselines: { week: {
         observedAt: now - 60 - 7 * 86400, circulatingUsd: 160e9, circulatingNative: 160e9 / 0.999,
       } }, circulatingNative: 150e9 / 0.999, valuationPriceUsd: 0.999, valuationObservedAtSec: null });
-    vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([usdt,
+    nextCache(cacheOk([usdt,
       makeStabilityAsset({ id: "usdc-circle", circulating: { peggedUSD: 75e9 }, circulatingPrevWeek: { peggedUSD: 75e9 } }),
     ], now));
     expect((await computeAndStoreStabilityIndex(db)).status).toBe("ok");
@@ -992,7 +981,7 @@ describe("computeAndStoreStabilityIndex", () => {
 
   it("falls back to recent replay-safe cached prices for open depegs missing current snapshot prices", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([makeUnpricedFalconAsset()], nowSec));
+    nextCache(cacheOk([makeUnpricedFalconAsset()], nowSec));
     const db = makeDb({
       depegRows: [depegRow("usdf-falcon", nowSec - 3_600)],
       priceCacheRows: [{ asset_id: "usdf-falcon", price: 0.5413, updated_at: nowSec - 300 }],
@@ -1011,7 +1000,7 @@ describe("computeAndStoreStabilityIndex", () => {
 
   it("maps legacy PSI depeg ids onto the canonical live cache asset", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([
+    nextCache(cacheOk([
       makeStabilityAsset({
         id: "ust-terra", name: "TerraUSD", symbol: "UST", geckoId: "terrausd",
         pegMechanism: "algorithmic", price: 0.12, priceConfidence: "single-source",
@@ -1032,7 +1021,7 @@ describe("computeAndStoreStabilityIndex", () => {
   });
 
   it("does not turn a nominal par reference into observed calm for an open depeg", async () => {
-    vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([makeStabilityAsset({
+    nextCache(cacheOk([makeStabilityAsset({
       price: 1, priceSource: "protocol-par", priceObservedAtMode: "nominal_reference",
       priceObservedAt: null,
     })]));
@@ -1052,7 +1041,7 @@ describe("computeAndStoreStabilityIndex", () => {
     ["usbd-bima", "protocol-par", "nominal_reference", false],
   ] as const)("admits replay price for %s from %s (%s) only when it is replay-safe", async (id, source, observedAtMode, observed) => {
     const nowSec = Math.floor(Date.now() / 1000);
-    vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([makeStabilityAsset({ id, price: null })], nowSec));
+    nextCache(cacheOk([makeStabilityAsset({ id, price: null })], nowSec));
     const db = makeDb({
       depegRows: [depegRow(id, nowSec - 3600)],
       priceCacheRows: [{ asset_id: id, price: 0.98, updated_at: nowSec - 60 }],
@@ -1072,7 +1061,7 @@ describe("computeAndStoreStabilityIndex", () => {
   });
 
   it("persists the PSI universe coverage and names a shortfall", async () => {
-    vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([makeStabilityAsset()]));
+    nextCache(cacheOk([makeStabilityAsset()]));
     const db = makeDb();
     const { result, snapshot } = await runWithSnapshot(db);
     const expected = snapshot.universeCoverage.expected;
@@ -1101,7 +1090,7 @@ describe("computeAndStoreStabilityIndex", () => {
     for (const id of PSI_HISTORICAL_IDS) {
       peggedAssets.push(makeStabilityAsset({ id, symbol: id.slice(0, 6) }));
     }
-    vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk(peggedAssets));
+    nextCache(cacheOk(peggedAssets));
     const db = makeDb();
     const { result, snapshot } = await runWithSnapshot(db);
     expect(snapshot.universeCoverage.missingFromCacheIds).toHaveLength(4);
@@ -1116,7 +1105,7 @@ describe("computeAndStoreStabilityIndex", () => {
   it("keeps an unreadable core supply out of the universe-coverage finding", async () => {
     const coreIds = [...WORKER_CORE_AGGREGATE_ACTIVE_IDS];
     const noSupply = new Set(coreIds.filter((id) => id !== "usdt-tether").slice(0, 4));
-    vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk(coreIds.map((id) => makeStabilityAsset({
+    nextCache(cacheOk(coreIds.map((id) => makeStabilityAsset({
       id,
       symbol: id.slice(0, 6),
       ...(noSupply.has(id) ? { circulating: {} } : {}),
@@ -1134,7 +1123,7 @@ describe("computeAndStoreStabilityIndex", () => {
   });
 
   it("flags an outage-fallback restore without admitting it as an observed core member", async () => {
-    vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([
+    nextCache(cacheOk([
       makeStabilityAsset(),
       makeStabilityAsset({
         id: "usdc-circle", symbol: "USDC", supplyRestored: true,
@@ -1158,7 +1147,7 @@ describe("computeAndStoreStabilityIndex", () => {
   });
 
   it("keeps a routine main-path carry as an observed weight", async () => {
-    vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([
+    nextCache(cacheOk([
       makeStabilityAsset(),
       makeStabilityAsset({
         id: "usdc-circle", symbol: "USDC", supplyRestored: true,
@@ -1180,7 +1169,7 @@ describe("computeAndStoreStabilityIndex", () => {
 
   it("publishes ok with explicit input quality when an open depeg has no usable price", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([makeUnpricedFalconAsset()], nowSec));
+    nextCache(cacheOk([makeUnpricedFalconAsset()], nowSec));
 
     const db = makeDb({
       depegRows: [depegRow("usdf-falcon", nowSec - 3_600)],
@@ -1208,7 +1197,7 @@ describe("computeAndStoreStabilityIndex", () => {
     ["overflow", { peggedUSD: Number.MAX_VALUE, peggedEUR: Number.MAX_VALUE }],
   ])("omits %s current supply from denominators, stressed weights and contributors", async (_label, circulating) => {
     const now = Math.floor(Date.now() / 1000);
-    vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([
+    nextCache(cacheOk([
       makeStabilityAsset({ price: 0.98 }),
       makeStabilityAsset({ id: "usdc-circle", symbol: "USDC", circulating, price: 0.9 }),
     ], now));
@@ -1218,8 +1207,7 @@ describe("computeAndStoreStabilityIndex", () => {
         stablecoin_id, score: 72, band: "WARNING", computed_at: now - 300,
       })),
     });
-    const result = await computeAndStoreStabilityIndex(db);
-    expect(result.status).toBe("ok");
+    const result = await computeStatus(db, "ok");
     expect(readInsertedInputSnapshot(db)).toMatchObject({
       totalMcapUsd: 100_000_000,
       dewsStressBreadth: 0,
@@ -1230,7 +1218,7 @@ describe("computeAndStoreStabilityIndex", () => {
   });
 
   it("admits explicit zero current supply rather than reporting absence", async () => {
-    vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([makeStabilityAsset(), makeStabilityAsset({
+    nextCache(cacheOk([makeStabilityAsset(), makeStabilityAsset({
       id: "usdc-circle", circulating: { peggedUSD: 0 }, circulatingPrevWeek: { peggedUSD: 0 },
     })]));
     const result = await computeAndStoreStabilityIndex(makeDb());
@@ -1241,12 +1229,11 @@ describe("computeAndStoreStabilityIndex", () => {
 
   it.each<[Record<string, number> | undefined]>([[undefined], [{}], [{ peggedUSD: NaN }], [{ peggedUSD: -1 }]])(
     "excludes unavailable previous-week supply from both trend sides", async (circulatingPrevWeek) => {
-      vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([makeStabilityAsset(), makeStabilityAsset({
+      nextCache(cacheOk([makeStabilityAsset(), makeStabilityAsset({
         id: "usdc-circle", circulating: { peggedUSD: 900_000_000 }, circulatingPrevWeek,
       })]));
       const db = makeDb();
-      const result = await computeAndStoreStabilityIndex(db);
-      expect(result.status).toBe("ok");
+      await computeStatus(db, "ok");
       expect(readInsertedInputSnapshot(db)).toMatchObject({
         totalMcapUsd: 1_000_000_000,
         mcap7dChangePct: ((100_000_000 - 98_000_000) / 98_000_000) * 100,
@@ -1261,9 +1248,8 @@ describe("computeAndStoreStabilityIndex", () => {
       await computeAndStoreStabilityIndex(db);
       const priorSnapshot = readInsertedInputSnapshot(db);
       vi.advanceTimersByTime(1_800_000);
-      vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([makeStabilityAsset({ circulatingPrevWeek })]));
-      const result = await computeAndStoreStabilityIndex(db);
-      expect(result.status).toBe("degraded");
+      nextCache(cacheOk([makeStabilityAsset({ circulatingPrevWeek })]));
+      const result = await computeStatus(db, "degraded");
       expect(result.itemCount).toBe(0);
       expect(metadataOf(result)).toMatchObject({
         reason: "trend-inputs-unavailable", mcap7dChangePct: null, preservedCurrentSample: true,
@@ -1274,13 +1260,12 @@ describe("computeAndStoreStabilityIndex", () => {
   );
 
   it.each([0, -1, Number.MAX_VALUE])("holds a nonpositive or overflowing aggregate market cap (%s)", async (amount) => {
-    vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([
+    nextCache(cacheOk([
       makeStabilityAsset({ circulating: { peggedUSD: amount } }),
       makeStabilityAsset({ id: "usdc-circle", circulating: { peggedUSD: amount } }),
     ]));
     const db = makeDb();
-    const result = await computeAndStoreStabilityIndex(db);
-    expect(result.status).toBe("degraded");
+    const result = await computeStatus(db, "degraded");
     expect(metadataOf(result).reason).toBe("insufficient-market-cap");
     expect(persistedSampleCount(db)).toBe(0);
   });
@@ -1288,7 +1273,7 @@ describe("computeAndStoreStabilityIndex", () => {
   it("pairs a 7d baseline whose finalized stock clock straddled UTC midnight", async () => {
     vi.setSystemTime(new Date("2026-11-27T12:00:00Z"));
     const now = Math.floor(Date.now() / 1000);
-    vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([
+    nextCache(cacheOk([
       makeStabilityAsset({
         id: "xaut-tether", symbol: "XAUT", pegType: "peggedGOLD",
         supplySource: "onchain-circulating-supply", supplyObservedAt: now - 900,
@@ -1298,8 +1283,7 @@ describe("computeAndStoreStabilityIndex", () => {
       }),
     ], now));
     const db = makeDb({ depegRows: [] });
-    const result = await computeAndStoreStabilityIndex(db);
-    expect(result.status).toBe("ok");
+    const result = await computeStatus(db, "ok");
     expect(metadataOf(result).trendUnavailableIds).toEqual([]);
   });
 

@@ -51,42 +51,16 @@ export interface ReviewedSupplyValueRebaseline {
 
 export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueRebaseline[] = [
   {
-    stablecoinId: "eurcv-societe-generale-forge",
-    baselineUsd: 712_524_272,
-    reviewedAt: Date.UTC(2026, 11, 16, 22, 35) / 1000,
-    expiresAt: Date.UTC(2026, 11, 30, 22, 35) / 1000,
-    evidenceUrls: [
-      "https://etherscan.io/tx/0xa0edc85cb7bbc6a61925c4291376de2f34790562b1e75fdcc41e84f09b986853",
-      "https://etherscan.io/tx/0x9b087f807675c85f04a3ff59ee3c29044b51525058f0d57a24dcde19b120988d",
-      "https://etherscan.io/tx/0xd7a3d9ccd5d19844aa89e44359842dc9936263aa53a8d813a5a897a864f048a8",
-      "https://www.sgforge.com/product/coinvertible/",
-    ],
-    reason: "Reviewed 2026-12-16 22:35 UTC. Genuine issuance, not double-counting: three Ethereum mints totaled €500M, bringing Ethereum block 26,645,902 to 640.518M EURCV. Combined with XRPL (10M), Stellar (15.031M), and Solana (2.474M), on-chain stock totals €668.023M (consistent with SG-FORGE's €670.242M figure; CoinGecko lags). Matches the live $712,524,272 onchain-total-supply publication.",
-  },
-  {
     stablecoinId: "sparkusdc-spark",
-    baselineUsd: 21_016_944.94,
-    reviewedAt: Date.UTC(2026, 11, 19, 13, 3) / 1000,
-    expiresAt: Date.UTC(2027, 0, 2, 13, 3) / 1000,
+    baselineUsd: 3_139_165.88,
+    reviewedAt: Date.UTC(2026, 11, 24, 11, 49) / 1000,
+    expiresAt: Date.UTC(2027, 0, 7, 11, 49) / 1000,
     evidenceUrls: [
       "https://basescan.org/address/0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a#readContract",
-      "https://basescan.org/block/71349800",
-      "https://basescan.org/block/72469627",
-      "https://api.pharos.watch/api/stablecoins",
+      "https://basescan.org/block/74612805",
+      "https://pharos.watch/stablecoin/sparkusdc-spark/",
     ],
-    reason: "Re-reviewed 2026-12-19 13:03 UTC. The single Base vault contracted after the December deposits. Between blocks 71,349,800 (Dec 16 22:32:15 UTC) and 72,469,627 (Dec 19 12:45:01 UTC), totalSupply fell from 25,579,736 to 19,271,881 shares and totalAssets from 27,895,418 to 21,022,969 USDC. The underlying stayed Base USDC and convertToAssets(1e18) rose from 1.090527 to 1.090862 USDC. The published $21,016,944.94 uses the same share count and a $1.090550 valuation. This supersedes the $27.88M review and the held $3.28M pre-deposit comparison.",
-  },
-  {
-    stablecoinId: "eusd-own",
-    baselineUsd: 18_134.13,
-    reviewedAt: Date.UTC(2026, 11, 18, 7, 10) / 1000,
-    expiresAt: Date.UTC(2027, 0, 1, 7, 10) / 1000,
-    evidenceUrls: [
-      "https://stablecoins.llama.fi/stablecoin/484",
-      "https://api.coingecko.com/api/v3/coins/own-eusd",
-      "https://github.com/own-protocol/own-v2/blob/main/docs/contracts-robinhood.md",
-    ],
-    reason: "Reviewed 2026-12-18 07:10 UTC (#2705). Providers converged after additional Robinhood Chain burns from 52,787.23 (2026-12-17) and 134,211.74 (2026-12-16). Finalized Robinhood Chain block 140937275 (2026-12-18T06:52:41Z, hash 0x10000596e99abd98a91e88eb3bc947b4f24cd442c114057c4acbcef47cbb9a2a) reads totalSupply() = 18,134.12786723075 eUSD on 0x8b84d644cecaee6d21373f37e1ba00f85ed7cdb7. Matches DefiLlama 484 ($18,134.13) and CoinGecko own-eusd ($18,124.08 at $0.999446).",
+    reason: "Re-reviewed 2026-12-24 11:49 UTC. The December deposits left the single Base vault again. At block 74612805 (11:48:56 UTC, 0x9a47977b89578d6775cf2e2e378cbc64144451a2faa027f6a318d97a25ce3632), three RPC operators read 2,876,124 shares and 3,139,166 USDC of totalAssets, down from 19,271,881 shares and 21,022,969 USDC on Dec 19. convertToAssets(1e18) is 1.091456 USDC, so the share price did not fall. Pharos publishes $3.14M. This supersedes the $21.02M review.",
   },
 ];
 
@@ -100,16 +74,7 @@ export interface ReviewedSupplyCarry {
 }
 
 /** Operational acknowledgement only; publication and its carry ceiling are unchanged. */
-export const REVIEWED_SUPPLY_CARRIES: readonly ReviewedSupplyCarry[] = [
-  {
-    stablecoinId: "said-gaib",
-    reviewedAt: Date.UTC(2026, 11, 16, 17, 10) / 1000,
-    expiresAt: Date.UTC(2026, 11, 30, 17, 10) / 1000,
-    owner: "ops",
-    reason: "nav-parent-price-gap",
-    evidence: "Re-reviewed 2026-12-16 17:10 UTC. The live publication (https://api.pharos.watch/api/stablecoins) carries $13,819,700.83 of sAID onchain-total-supply with supplyRestored true and supplyObservedAt 2026-12-14T16:16:12Z. Parent AID still publishes a $0.998655 protocol-redeem fallback (priceObservedAt 2026-12-16T16:46:10Z, priceConfidence fallback), which fails the ERC-4626 NAV parent trust gate and leaves the carry active; ops status still lists said-gaib under supply_carry_reviews_acknowledged. Ops rechecks the carry when AID sustains an eligible NAV parent quote or by expiry.",
-  },
-];
+export const REVIEWED_SUPPLY_CARRIES: readonly ReviewedSupplyCarry[] = [];
 
 /**
  * A review covers only the carry mechanism it was written for: a chain-dropout

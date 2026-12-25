@@ -33,7 +33,12 @@
         "source:fa36a6a56c2e98e6b467ef45",
         "source:edd0b0373016da34d0342965",
         "source:13813ac87dab074b91c02823"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24",
+        "reviewer": "Pharos #2818 incident review 2026-12-24",
+        "reason": "Replaced on 2026-12-24 by a review of the current pool 0x6823666fd0869050a0530eb15ba568936234d463 and its rate administrator."
+      }
     },
     {
       "_order": 486,
@@ -69,6 +74,84 @@
         "source:357da708c9a6a415ec56707b",
         "source:1d01e7863ce3c6e7d8adafca",
         "source:bdb627766e1deeaf896899de"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24",
+        "reviewer": "Pharos #2818 incident review 2026-12-24",
+        "reason": "Replaced on 2026-12-24 by a review of the current pool 0x6f6818c72a7ffc72b2ed90fd7e8df1d17c18b195 and its rate administrator. The reviewed pool 0xc7692e0501f534b9709406f50c660619967bbf0a is no longer on Tori's contract list."
+      }
+    },
+    {
+      "_order": 895,
+      "reviewId": "trusd-tori-ethereum-bridge-controls-20261224",
+      "assetId": "trusd-tori",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0xd0580192e98ea6ceb9c7b6191ed2e27560911697",
+        "controlIds": [
+          "trusd-ethereum-ccip-pool-owner",
+          "trusd-ethereum-ccip-rate-admin"
+        ]
+      },
+      "reviewedAt": "2026-12-24T12:34:10Z",
+      "reviewer": "Pharos #2818 incident review 2026-12-24",
+      "windowStartSec": 1780952687,
+      "windowEndSec": 1798113515,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:24183c44ef337bcc7c49272c",
+        "source:a72a163d460f877f2d40b2cc",
+        "source:b5dca214720c1eecd7124b9d",
+        "source:94f59c736534b1a99d2b15c8",
+        "source:bc044256e055465b237911ce",
+        "source:cef28c1e83ac7477d0560b3b",
+        "source:480b4e6239f831e7d3a8bf43",
+        "source:c186271bf25b89ae670776e8",
+        "source:33edb438dde24377d4e6c625"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7c0b95fc0e4e09eb67391702",
+        "surface:1fa1ba7d44655e2dff0c73db",
+        "surface:7af5a9403e12671739301437",
+        "surface:a5d8455a62f049b32373c0c8",
+        "surface:57c7cc27eb803938c7ba5010"
+      ]
+    },
+    {
+      "_order": 896,
+      "reviewId": "trusd-tori-monad-bridge-controls-20261224",
+      "assetId": "trusd-tori",
+      "scope": {
+        "kind": "control",
+        "routeId": "monad:0x770a579ea200784723b31b8668b0773ba80393c9",
+        "controlIds": [
+          "trusd-monad-ccip-pool-mint",
+          "trusd-monad-ccip-pool-owner",
+          "trusd-monad-ccip-rate-admin"
+        ]
+      },
+      "reviewedAt": "2026-12-24T12:34:10Z",
+      "reviewer": "Pharos #2818 incident review 2026-12-24",
+      "windowStartSec": 1789205550,
+      "windowEndSec": 1798113869,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:b050350cb776cfb8d36e752c",
+        "source:031ef957dd87fdb1b8fea9cf",
+        "source:b5dca214720c1eecd7124b9d",
+        "source:94f59c736534b1a99d2b15c8",
+        "source:1d01e7863ce3c6e7d8adafca",
+        "source:cef28c1e83ac7477d0560b3b",
+        "source:480b4e6239f831e7d3a8bf43",
+        "source:c186271bf25b89ae670776e8",
+        "source:33edb438dde24377d4e6c625"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7c0b95fc0e4e09eb67391702",
+        "surface:1fa1ba7d44655e2dff0c73db",
+        "surface:7af5a9403e12671739301437",
+        "surface:a5d8455a62f049b32373c0c8",
+        "surface:99c1d88599b4d08c5474f4b3"
       ]
     }
   ],
@@ -192,6 +275,50 @@
         "observedAt": "2026-10-11T07:23:17Z",
         "location": "Success receipt, exact token creation block104145062",
         "excerpt": "Token first creation2026-09-12T09:32:30Z; used instead of later pool creation for review start. Retained retrieved receipt reviewed at observation clock; no sibling start substitution."
+      }
+    },
+    {
+      "_order": 4966,
+      "id": "source:24183c44ef337bcc7c49272c",
+      "value": {
+        "label": "Ethereum trUSD event search",
+        "url": "https://gateway.tenderly.co/public/mainnet",
+        "observedAt": "2026-12-24T12:05:34Z",
+        "location": "eth_getLogs 26650088 to 26700087",
+        "excerpt": "Token 0xd0580192e98ea6ceb9c7b6191ed2e27560911697 and pool 0x6823666fd0869050a0530eb15ba568936234d463 emitted 1,069 logs. The token logs are transfers and approvals. The pool logs are transfers in and out and limit consumption."
+      }
+    },
+    {
+      "_order": 4967,
+      "id": "source:a72a163d460f877f2d40b2cc",
+      "value": {
+        "label": "Ethereum trUSD bridge state",
+        "url": "https://eth-mainnet.public.blastapi.io",
+        "observedAt": "2026-12-24T12:33:50Z",
+        "location": "Block 26700087 (0x5642d8498706873d957c58422533255eac56e22460d42e7dfa30064466650e60, 2026-12-24T11:58:35Z), two RPC operators",
+        "excerpt": "TokenPool 2.0.0 0x6823666fd0869050a0530eb15ba568936234d463 is owned by Safe 0x0c6bbfd2d5666d44bf28580edeec0263692c8316, with rate administrator 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7. Every lane limit is enabled. isCursed() is false."
+      }
+    },
+    {
+      "_order": 4970,
+      "id": "source:b050350cb776cfb8d36e752c",
+      "value": {
+        "label": "Monad trUSD event search",
+        "url": "https://monad.gateway.tenderly.co",
+        "observedAt": "2026-12-24T12:10:37Z",
+        "location": "eth_getLogs 132982180 to 133582179",
+        "excerpt": "Token 0x770a579ea200784723b31b8668b0773ba80393c9 and pool 0x6f6818c72a7ffc72b2ed90fd7e8df1d17c18b195 emitted 24 logs. The token logs are transfers and approvals. The pool logs are one inbound transfer and its limit consumption."
+      }
+    },
+    {
+      "_order": 4971,
+      "id": "source:031ef957dd87fdb1b8fea9cf",
+      "value": {
+        "label": "Monad trUSD bridge state",
+        "url": "https://rpc.monad.xyz",
+        "observedAt": "2026-12-24T12:33:50Z",
+        "location": "Block 133582179 (0x976264e404d4e07861e6e966f5c4af1dd9ae30b22a8b063c13779776437e8ec3, 2026-12-24T12:04:29Z), two RPC operators",
+        "excerpt": "TokenPool 2.0.0 0x6f6818c72a7ffc72b2ed90fd7e8df1d17c18b195 is owned by Safe 0x0c6bbfd2d5666d44bf28580edeec0263692c8316, with rate administrator 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7. Every lane limit is enabled. isCursed() is false."
       }
     }
   ],

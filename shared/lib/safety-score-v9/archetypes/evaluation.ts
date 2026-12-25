@@ -106,7 +106,6 @@ function finalizeBackingResult(result: Omit<V9BackingResult, "aggregationDisposi
 export function applyV9MeasuredCollateralization(
   result: V9BackingResult,
   measurement: V9MechanismRiskReview["collateralizationMeasurement"],
-  policy: V9BackingEvaluationPolicy,
   asOfSec?: number,
 ): V9BackingResult {
   if (
@@ -120,12 +119,10 @@ export function applyV9MeasuredCollateralization(
     asOfSec === undefined ||
     !Number.isFinite(asOfSec)
   ) return result;
-  const measuredAtSec = parseIsoDateOrUtcInstantSec(measurement.measuredAt);
-  const maxAgeSec = policy.policy.semantic.evidence.evidenceExpiry.mechanismOverlayMaxAgeSec;
+  // An old shortfall stays priced until a newer measurement replaces it (#2785).
   if (
-    !Number.isFinite(measuredAtSec) ||
+    !Number.isFinite(parseIsoDateOrUtcInstantSec(measurement.measuredAt)) ||
     reviewAdmissionSec(measurement.measuredAt) > asOfSec ||
-    measuredAtSec + maxAgeSec <= asOfSec ||
     result.collateralizationApplications?.some(
       (application) => application.measurementId === measurement.measurementId,
     )
@@ -431,7 +428,7 @@ export function createUnavailableV9BackingResult(
   const hasReserveSubject = asset.inheritedStablecoinBacking !== undefined ||
     asset.reserveExposures.length > 0 || asset.reserveStatus.evidenceRefIds.length > 0 ||
     (asset.reserveBoundFacts ?? []).some(row => row.status.observationState === "known");
-  const hasMechanismSubject = hasReserveSubject || unavailableReview.mechanismRiskReview.status.evidenceRefIds.length > 0;
+  const hasMechanismSubject = hasReserveSubject || asset.hasLapsedSubject === true || unavailableReview.mechanismRiskReview.status.evidenceRefIds.length > 0;
   if (!hasMechanismSubject) {
     return finalizeBackingResult({ ...shared, rateability: "rateable", score: null,
       contributions: [] });

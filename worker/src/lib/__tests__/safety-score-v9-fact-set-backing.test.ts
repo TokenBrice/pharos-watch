@@ -157,6 +157,12 @@ describe("mechanism component evidence clocks and diagnostic history", () => {
     expect(recovery.status.evidenceRefIds).toEqual(expect.arrayContaining(rep.map((r) => r.evidenceId)));
   });
 
+  it.each([["self-verification", "known", "weak"], ["examination", "stale", null]] as const)("reads an overdue %s report as %s", (assuranceMethod, observationState, quality) => {
+    const m = expiredMeta(), p = m.proofOfReserves!, fixed = mkFixed({ assetId: AID, clockSec: EXP_CLK, reserves: [] });
+    const asset = comp0(fixed, buildBaseExt(fixed, mMap(AID, { ...m, proofOfReserves: { ...p, latestReport: { ...p.latestReport!, assuranceMethod } } })));
+    expect(asset.mechanismRiskReview.review).toMatchObject({ assuranceAndReconciliation: { quality, status: { observationState } } });
+  });
+
   it("rebinds each admitted scoped assurance fragment to its own evidence clock", () => {
     const c = NO_HIST_CLK, fixed = mkFixed({ assetId: AID, clockSec: c, reserves: [] }), ext = mkExt({ clockSec: c, registryFingerprint: fixed.registryFingerprint }), ea = ext.assets[0]!;
     if (ea.mechanismRiskReview!.archetype !== "fiat-cash") throw new Error("Expected fiat-cash fixture");
@@ -295,6 +301,44 @@ describe("v10.48 age-only expired composition attribution", () => {
     expect(e!.residual).toMatchObject({ score: expect.closeTo(f!.res, 6), admittedScoreCeiling: expect.closeTo(f!.res, 6) });
   });
 
+  it.each([
+    [["mechanism"], [], 10], [["classification"], [], 10], [["composition"], [], 10], [["soundPart", "weakPart"], ["soundPart"], 10],
+    [["classification", "mechanism"], ["classification"], 95], [["classification", "archetype"], ["classification"], 10], [["classification"], [], 99],
+  ])("never raises the score or drops a parent cap when %j lapses after %j, holding %d%% beta (#2785)", (lapsed, before, betaPct) => {
+    const [old, later] = ["2020-01-01", "2020-01-02"], tracked = CBOOKS.tracked(), weak = { quality: "weak" as const }, sources = [{ label: "Terms", url: "https://example.com/terms" }];
+    const parts = lapsed.includes("weakPart");
+    const run = (lapses: string[]) => {
+      const clockSec = lapses.includes("composition") ? AGE_CLK : FRESH_SEC, dated = (kind: string) => lapses.includes(kind) ? later : "2026-07-01";
+      const alpha: RegMeta = { ...tracked, id: "alpha", ...(parts && { proofOfReserves: undefined }), reserveReview: { ...tracked.reserveReview!, ...(lapses.includes("classification") && { reviewedAt: old }) },
+        reserves: [{ ...tracked.reserves![0]!, coinId: "beta", pct: betaPct }, { ...tracked.reserves![1]!, pct: 100 - betaPct, risk: "very-high", assetClass: "private-credit", liquidityHorizon: "over-seven-days" }] };
+      if (lapsed.includes("archetype")) Object.assign(alpha, { mechanismArchetype: "shared-reserve", mechanismArchetypeReview: { disposition: "resolved",
+        reviewedAt: dated("archetype"), reviewer: "fixture", rationale: "Fixture holder claim.", sources } });
+      const part = (quality: "strong" | "weak", reviewedAt: string) => ({ quality, review: { reviewedAt, reviewer: "fixture", rationale: "Fixture part.", sources } });
+      const overlay = { assetId: "alpha", archetype: "fiat-cash" as const, reviewedAt: dated("mechanism"), sources, notes: "Fixture.", metrics: {},
+        components: { claimAndSegregation: parts ? part("strong", lapses.includes("soundPart") ? old : "2026-07-01") : weak,
+          custodyContinuity: parts ? part("weak", dated("weakPart")) : weak, assuranceAndReconciliation: weak } };
+      const r = buildCand({ fixedInput: mkTwo({ clockSec, omitAlphaReserve: true }), publishedAtSec: clockSec + 10,
+        registry: { metaById: new Map([["alpha", alpha], ["beta", { ...CBOOKS.strong(), id: "beta" }]]), mechanismOverlays: { get: (id) => id === "alpha" ? overlay : undefined } } });
+      expect(r.quarantines).toEqual([]);
+      const { backing, trace } = r.evaluatedSet.assets.find((a) => a.assetId === "alpha")!;
+      return { readings: r.compiledFacts.assets.find((a) => a.assetId === "alpha")!.inDateBackings?.length ?? 0, score: backing.score!, final: trace.finalScore!, parent: trace.wrapperParentLimit?.parentAssetId };
+    };
+    const prior = run(before), late = run(lapsed);
+    expect(late.score).toBeLessThanOrEqual(prior.score + 1e-6);
+    expect(late.final).toBeLessThanOrEqual(prior.final);
+    expect([prior.readings, late.readings]).toEqual([before.length, lapsed.length]);
+    expect([prior.parent, late.parent]).toEqual(betaPct === 99 ? ["beta", "beta"] : [undefined, undefined]);
+  });
+
+  it("keeps Parallel USDp's Backing when its adverse branch review lapses after the August ones (#2785)", () => {
+    const [prior, late] = [-1, 1].map((sec) => compCeil(META.get("usdp-parallel")!, iso("2027-10-10") + sec).card.pillars.backing.score!);
+    expect(late).toBeLessThanOrEqual(prior!);
+  });
+
+  it("keeps UTY's Backing at the very second a component review lapses", () => {
+    expect(compCeil(META.get("uty-xsy")!, iso("2027-07-20")).backing).not.toBeNull();
+  });
+
   it("v10.64 carries a withdrawn expired book's ceiling without renaming the fallback gap", () => {
     const book = CBOOKS.weak(), name = "Unclassified current backing";
     const withdrawn = (carry: boolean): RegMeta => ({ ...book, reserves: [{ name, pct: 100, risk: "high", assetClass: "other", liquidityHorizon: "unknown" }],
@@ -308,6 +352,10 @@ describe("v10.48 age-only expired composition attribution", () => {
     expect([gap(carried)?.reasonCode, gap(carried)]).toEqual(["missing-reserve-composition", gap(bare)]);
     expect(carried!.reserves).toBeCloseTo(Math.min(bare!.reserves, exp!.facts.expiredReviewedAdmittedReserveScore!), 6);
     expect(compCeil(withdrawn(true), FRESH_SEC).facts.expiredReviewedAdmittedReserveScore).toBeUndefined();
+    const broken = withdrawn(true);
+    broken.reserveReview!.withdrawnComposition!.reserveReview = { ...book.reserveReview!, sources: undefined as never };
+    const kept = compCeil(broken, AGE_CLK);
+    expect([gap(kept), kept.reserves, kept.facts.expiredReviewedAdmittedReserveScore]).toEqual([gap(bare), bare!.reserves, undefined]);
   });
 
   it("keeps origin treatment when the admitted rows cannot compile", () => {
@@ -696,8 +744,8 @@ describe("direct backing reserve builder", () => {
     const ord = comp(false), own = comp(true);
     expect(own.asset.reserveExposures[0]).toMatchObject({ selfReferential: true, status: { observationState: "stale" } });
     expect(own.asset.reserveCompositionProvenance).toBeUndefined();
-    expect(own.score.score).toBe(ord.score.score);
-    expect(own.score.contributions.find((r) => r.componentKey === "reserve:unclassified-residual:unidentified")?.score).toBe(40);
+    expect([ord.score.score, own.score.score]).toEqual([41.5, 6.225]);
+    expect(own.score.contributions.find((r) => r.componentKey === "reserve:unclassified-residual:unidentified")?.score).toBe(6.225);
   });
 
   it("rejects reserve weights exceeding the whole-asset denominator", () => {

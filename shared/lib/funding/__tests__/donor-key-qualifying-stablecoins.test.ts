@@ -35,6 +35,12 @@ const REVIEWED_EXCLUSIONS: Readonly<Record<string, Partial<Record<FundingChain, 
       reason: "PYUSD0 LayerZero representation; not on Paxos's PYUSD mainnet list.",
     },
   },
+  "usdt-tether": {
+    optimism: {
+      address: "0x01bff41798a0bcf287b996046ca68b395dbc1071",
+      reason: "USDT0 on Optimism joined the catalog on 2026-12-24 and never counted here; counting it is an owner decision.",
+    },
+  },
   "doc-money-on-chain": {
     ethereum: {
       address: "0x69f6d4d4813f8e2e618dae7572e04b6d5329e207",

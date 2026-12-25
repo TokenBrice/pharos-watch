@@ -24,7 +24,7 @@
   "genius": {
     "applicability": "non-payment-token",
     "applicabilityBasis": {
-      "summary": "svZCHF represents the Ethereum ERC-4626 SavingsVaultZCHF_2 contract at 0xe5f130253ff137f9917c0107659a4c5262abf6b0, an interest-accruing savings wrapper over ZCHF. Verified contract code calculates share redemption from variable totalAssets (deposited ZCHF plus Leadrate accrued interest in the Savings module) divided by totalSupply and redeems shares for ZCHF rather than a fixed monetary-value obligation from a payment-stablecoin issuer under GENIUS Act section 2(22).",
+      "summary": "svZCHF is an interest-accruing ERC-4626 savings wrapper over ZCHF, reviewed here on the Ethereum SavingsVaultZCHF_2 contract at 0xe5f130253ff137f9917c0107659a4c5262abf6b0; the Gnosis, Base and Optimism vaults run the same code. Verified contract code calculates share redemption from variable totalAssets (deposited ZCHF plus Leadrate accrued interest in the Savings module) divided by totalSupply and redeems shares for ZCHF rather than a fixed monetary-value obligation from a payment-stablecoin issuer under GENIUS Act section 2(22).",
       "references": [
         {
           "label": "Exact verified SavingsVaultZCHF_2 ERC-4626 source",

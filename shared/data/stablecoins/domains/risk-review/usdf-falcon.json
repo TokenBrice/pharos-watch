@@ -80,6 +80,20 @@
         "name": "Chainlink CCT",
         "url": "https://docs.chain.link/ccip/concepts/cross-chain-token/overview",
         "note": "Burn/Mint routes burn source units and mint equivalent destination units after validated cross-chain transfer, while the Ethereum Lock/Release route holds canonical USDf in escrow."
+      },
+      {
+        "source": "docs",
+        "name": "Axelar Interchain Token Service",
+        "slug": "axelar",
+        "providerKey": "axelar",
+        "providerSurfaces": [
+          "attestation-set"
+        ],
+        "url": "https://docs.axelar.dev/its/overview",
+        "bridgeTypes": [
+          "lockAndMint"
+        ],
+        "note": "Used only for the XRPL EVM copy. USDf is locked in an Ethereum token manager and matching units are minted on XRPL EVM."
       }
     ],
     "sources": [
@@ -93,7 +107,7 @@
       },
       {
         "label": "Falcon Finance smart-contract addresses",
-        "url": "https://docs.falcon.finance/resources/app-smart-contracts"
+        "url": "https://docs.falcon.finance/resources/smart-contracts/"
       },
       {
         "label": "Ethereum USDf LockReleaseTokenPool",
@@ -122,6 +136,14 @@
       {
         "label": "XDC USDf BurnMintTokenPool",
         "url": "https://xdcscan.com/address/0x33570299e0d73f07c82d005de75de54cf4582fcc#code"
+      },
+      {
+        "label": "XRPL EVM explorer: USDf token",
+        "url": "https://explorer.xrplevm.org/token/0x5E54c1bbc5F19C7A39CC6ff7dbdFBdF438a3CD60"
+      },
+      {
+        "label": "Ethereum USDf Axelar token manager",
+        "url": "https://etherscan.io/address/0x468c1eB1d9c8116E93ad9eBe7Fb26Fe43E9B2Fd7"
       }
     ],
     "routes": [
@@ -152,7 +174,7 @@
           },
           {
             "label": "Falcon Finance smart-contract addresses",
-            "url": "https://docs.falcon.finance/resources/app-smart-contracts"
+            "url": "https://docs.falcon.finance/resources/smart-contracts/"
           }
         ]
       },
@@ -190,7 +212,7 @@
           },
           {
             "label": "Falcon Finance smart-contract addresses",
-            "url": "https://docs.falcon.finance/resources/app-smart-contracts"
+            "url": "https://docs.falcon.finance/resources/smart-contracts/"
           },
           {
             "label": "BSC USDf BurnMintERC20",
@@ -236,7 +258,7 @@
           },
           {
             "label": "Falcon Finance smart-contract addresses",
-            "url": "https://docs.falcon.finance/resources/app-smart-contracts"
+            "url": "https://docs.falcon.finance/resources/smart-contracts/"
           },
           {
             "label": "Base USDf BurnMintERC20",
@@ -282,7 +304,7 @@
           },
           {
             "label": "Falcon Finance smart-contract addresses",
-            "url": "https://docs.falcon.finance/resources/app-smart-contracts"
+            "url": "https://docs.falcon.finance/resources/smart-contracts/"
           },
           {
             "label": "XDC USDf BurnMintERC20",
@@ -347,6 +369,45 @@
           {
             "label": "Solscan Falcon USD mint identity",
             "url": "https://solscan.io/token/9ksrtYx1vnRxr4X5YqmGxqRMRBhgsc6FfQwWjB1KZq2x"
+          }
+        ]
+      },
+      {
+        "id": "xrpl-evm:0x5e54c1bbc5f19c7a39cc6ff7dbdfbdf438a3cd60",
+        "sourceChain": "ethereum",
+        "destinationChain": "xrpl-evm",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x5e54c1bbc5f19c7a39cc6ff7dbdfbdf438a3cd60",
+        "protocol": "Axelar Interchain Token Service",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-validated-network",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "controllerChain": "ethereum",
+        "controllerAddress": "0x468c1eb1d9c8116e93ad9ebe7fb26fe43e9b2fd7",
+        "failureDomainKeys": [
+          "protocol:axelar-network",
+          "contract:ethereum:0x468c1eb1d9c8116e93ad9ebe7fb26fe43e9b2fd7",
+          "contract:xrpl-evm:0x5e54c1bbc5f19c7a39cc6ff7dbdfbdf438a3cd60"
+        ],
+        "reviewDisposition": "reviewed",
+        "reviewNote": "At XRPL EVM block 9201871 (2026-12-24T10:28:52Z) the USDf interchain token had a supply of 52,906,708. At Ethereum block 26699651 (2026-12-24T10:30:23Z) the Axelar token manager held 52,906,817.245 USDf in a lock-and-unlock arrangement for the same interchain token ID, so the XRPL EVM units are copies of locked Ethereum USDf and add no supply. The Ethereum token manager sets no flow limit. Two RPC operators agreed on both chains. Control of the Axelar service, its validators and the XRPL EVM side was not reviewed.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 9201871,
+        "sources": [
+          {
+            "label": "XRPL EVM explorer: USDf token",
+            "url": "https://explorer.xrplevm.org/token/0x5E54c1bbc5F19C7A39CC6ff7dbdFBdF438a3CD60"
+          },
+          {
+            "label": "Ethereum USDf Axelar token manager",
+            "url": "https://etherscan.io/address/0x468c1eB1d9c8116E93ad9eBe7Fb26Fe43E9B2Fd7"
+          },
+          {
+            "label": "Falcon Finance: USDf supply and networks",
+            "url": "https://falcon.finance/news/usdf-surpasses-600m-whats-fueling-the-growth"
           }
         ]
       }
@@ -415,7 +476,23 @@
             "url": "https://etherscan.io/address/0x1e482b60bf19cb1cc859389e0ea3ded153f16bd7#code"
           }
         ],
-        "evidence": "At Ethereum block 25862840 on 2026-08-29, LockReleaseTokenPool 0xecf61d6faa3b9fae7195af3bc9891450c1733f78 remained the canonical CCIP escrow and owner() remained Safe 0x1e482b60bf19cb1cc859389e0ea3ded153f16bd7. Current Safe reads returned threshold 4 with the six owners already recorded, getModulesPaginated(0x1,100) returned an empty module list, and the guard and module-guard storage slots were zero. getToken() remained the native USDf proxy and the pool does not call the token's privileged mint path. Its remote mappings, router, and lane configuration remain bridge-route controls; normal movement still relies on CCIP validation for remote burn/mint accounting."
+        "evidence": "At Ethereum block 25862840 on 2026-08-29, LockReleaseTokenPool 0xecf61d6faa3b9fae7195af3bc9891450c1733f78 remained the canonical CCIP escrow and owner() remained Safe 0x1e482b60bf19cb1cc859389e0ea3ded153f16bd7. Current Safe reads returned threshold 4 with the six owners already recorded, getModulesPaginated(0x1,100) returned an empty module list, and the guard and module-guard storage slots were zero. getToken() remained the native USDf proxy and the pool does not call the token's privileged mint path. Its remote mappings, router, and lane configuration remain bridge-route controls; normal movement still relies on CCIP validation for remote burn/mint accounting.",
+        "outsiderReach": [
+          {
+            "routeRef": "ethereum:0xfa2b947eec368f42195f24f36d2af29f7c24cec2",
+            "kind": "escrow",
+            "heldTokens": 165299947.78,
+            "observedAt": "2026-12-24",
+            "observedBlock": 26702819,
+            "evidence": "Read from two public operators at Ethereum block 26702819: CCIP pool 0xecf61d6faa3b9fae7195af3bc9891450c1733f78 is a lock-release pool and holds 165,299,947.78 USDf. It releases these tokens and mints none.",
+            "sources": [
+              {
+                "label": "USDf bridge escrow",
+                "url": "https://etherscan.io/address/0xecf61d6faa3b9fae7195af3bc9891450c1733f78"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "usdf-falcon-bsc-burn-mint-pool",

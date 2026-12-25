@@ -72,6 +72,16 @@
   "contracts": [
     {
       "chain": "ethereum",
+      "address": "0x084b8b9819573a5ebc92b834e06608e0f41f383b",
+      "decimals": 8
+    },
+    {
+      "chain": "base",
+      "address": "0x084b8b9819573a5ebc92b834e06608e0f41f383b",
+      "decimals": 8
+    },
+    {
+      "chain": "ethereum",
       "address": "0x86856814e74456893cfc8946bedcbb472b5fa856",
       "decimals": 8
     },

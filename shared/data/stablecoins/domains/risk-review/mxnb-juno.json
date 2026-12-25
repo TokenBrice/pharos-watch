@@ -18,7 +18,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "All six listed EVM MXNB deployments are issuer-native FiatTokenV2_2 liabilities, and each also grants minter rights to an issuer-owned LayerZero mint/burn OFT adapter, so MXNB moves between these chains by burn and mint under a single EOA owner. No bridge escrow or wrapped representation is involved. No static supply shares or independent-liability eligibility are authored.",
+    "summary": "MXNB is issued directly on six EVM networks and Solana. Each EVM deployment is a FiatTokenV2_2 token that also grants minter rights to an issuer-owned LayerZero mint/burn OFT adapter, so MXNB moves between those networks by burn and mint under a single EOA owner. The Solana mint accepts a LayerZero program or one wallet as minter, and is connected to Arbitrum. No bridge escrow or wrapped representation is involved. No static supply shares or independent-liability eligibility are authored.",
     "reviewedAt": "2026-10-10",
     "reviewer": "Sol curation campaign 2026-10-11 (L35MXNB)",
     "confidence": "verified",
@@ -286,6 +286,50 @@
           }
         ],
         "evidence": "At Arc block 37781569, adapter 0xeb53dcd00cb466f11158870a89cdaa1bea3159b3 was a minter on the token, and its owner() and LayerZero delegate were EOA 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739."
+      },
+      {
+        "id": "mxnb-solana-layerzero-oft-admin",
+        "label": "MXNB Solana LayerZero OFT administrator",
+        "routeRefs": [
+          "solana:FbvEGABKDRgbkDpsmeFAGqACXaVu9w4CYK9rx9jtBNnh"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config",
+          "admin",
+          "upgrade"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "GTevd8PWXWJwgYhZwcMgs3PbV45PMksZjidutcquV5Qs",
+        "failureDomainKeys": [
+          "protocol:layerzero",
+          "program:solana:5F8wNRsFbUjF8vb4Vm7TAAB9GteA3MKg3TukjkGTsN6i",
+          "wallet:solana:GTevd8PWXWJwgYhZwcMgs3PbV45PMksZjidutcquV5Qs"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "lockboxOrEscrow": "The OFT store is one of the two mint signers. It mints and burns MXNB directly.",
+          "trustedPeerOrRemote": "The store has a peer for Arbitrum, and the Arbitrum adapter names the store as its Solana peer. The Ethereum and Polygon adapters name no Solana peer; no peer account exists for Ethereum, Polygon, Avalanche or Base.",
+          "pausersAdminsUpgraders": "One wallet administers the OFT store and can upgrade its program with no timelock."
+        },
+        "canRaiseCap": true,
+        "capDescription": "The mint has no maximum supply.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 485370912,
+        "sources": [
+          {
+            "label": "MXNB OFT program on Solana explorer",
+            "url": "https://explorer.solana.com/address/5F8wNRsFbUjF8vb4Vm7TAAB9GteA3MKg3TukjkGTsN6i"
+          },
+          {
+            "label": "MXNB OFT store on Solana explorer",
+            "url": "https://explorer.solana.com/address/DNvzXNp5gQgdkVLxvycj88Qvuwu9XQpMi8MCq1MDhFgd"
+          }
+        ],
+        "evidence": "At slot 485370912, store DNvzXNp5gQgdkVLxvycj88Qvuwu9XQpMi8MCq1MDhFgd of program 5F8wNRsFbUjF8vb4Vm7TAAB9GteA3MKg3TukjkGTsN6i recorded wallet GTevd8PWXWJwgYhZwcMgs3PbV45PMksZjidutcquV5Qs as administrator, and the program data named the same wallet as upgrade authority. At Arbitrum block 536261097, peers(30168) on adapter 0xeb53dcd00cb466f11158870a89cdaa1bea3159b3 returned the store."
       }
     ],
     "routes": [
@@ -477,6 +521,32 @@
             "url": "https://api-arc-mainnet.n.dwellir.com"
           }
         ]
+      },
+      {
+        "id": "solana:FbvEGABKDRgbkDpsmeFAGqACXaVu9w4CYK9rx9jtBNnh",
+        "destinationChain": "solana",
+        "contractAddress": "FbvEGABKDRgbkDpsmeFAGqACXaVu9w4CYK9rx9jtBNnh",
+        "protocol": "Juno/Bitso issuer-native MXNB",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "The issuer's transparency page lists this Token-2022 mint. Two RPC operators agreed at slot 485370197 (2026-12-24): supply 500 MXNB, 6 decimals, not paused. Its mint authority is 1-of-2 token multisig GcayETKtBJDtSDrnox36UGtER2nUvBvV8HoSSqKh6Zvi: wallet 8hNDzzfSo8e3ivccihmjPMZkRPj9e3X93JttdSmY5EiE or LayerZero OFT store DNvzXNp5gQgdkVLxvycj88Qvuwu9XQpMi8MCq1MDhFgd. The wallet alone can also freeze accounts, pause the token and move or burn any holder's balance. MXNB minted here is the issuer's own liability, not a claim on tokens locked elsewhere.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 485370197,
+        "sources": [
+          {
+            "label": "MXNB supported networks",
+            "url": "https://mxnb.mx/en-US/transparency"
+          },
+          {
+            "label": "MXNB mint on Solana explorer",
+            "url": "https://explorer.solana.com/address/FbvEGABKDRgbkDpsmeFAGqACXaVu9w4CYK9rx9jtBNnh"
+          }
+        ]
       }
     ],
     "nativeExternalTransferReviews": [
@@ -488,12 +558,13 @@
           "arbitrum:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
           "avalanche:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
           "base:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
-          "arc:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+          "arc:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
+          "solana:FbvEGABKDRgbkDpsmeFAGqACXaVu9w4CYK9rx9jtBNnh"
         ],
         "tier": "external-validated-network",
-        "reviewedAt": "2026-12-23",
-        "reviewer": "Pharos bridge transfer review 2026-12-23",
-        "rationale": "A LayerZero mint/burn OFT adapter holds minter rights on each of the six EVM MXNB deployments: 0xeb53dcd00cb466f11158870a89cdaa1bea3159b3 on Ethereum, Polygon, Arbitrum, Base and Arc, and 0xbe86b9f53a50dd04afb087900a85c1b11ba3c26e on Avalanche. Read on 2026-12-23 at Ethereum block 26691844, Polygon 99538889, Arbitrum 535921907, Avalanche 103872566, Base 74117445 and Arc 37841415. Later reads the same day show all six adapters peered with each other. One EOA, 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739, owns every adapter. LayerZero verifiers validate the messages. This records the transport tier only, not the verifier set, rate limits, an amount bound or a full chain census.",
+        "reviewedAt": "2026-12-24",
+        "reviewer": "Pharos bridge transfer review 2026-12-24",
+        "rationale": "A LayerZero mint/burn OFT adapter holds minter rights on each of the six EVM MXNB deployments: 0xeb53dcd00cb466f11158870a89cdaa1bea3159b3 on Ethereum, Polygon, Arbitrum, Base and Arc, and 0xbe86b9f53a50dd04afb087900a85c1b11ba3c26e on Avalanche. Read on 2026-12-23 at Ethereum block 26691844, Polygon 99538889, Arbitrum 535921907, Avalanche 103872566, Base 74117445 and Arc 37841415. Later reads the same day show all six adapters peered with each other. One EOA, 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739, owns every adapter. On December 24, 2026 a LayerZero OFT store on Solana could mint MXNB there and was peered with the Arbitrum adapter. LayerZero verifiers validate the messages. This records the transport tier only, not the verifier set, rate limits, an amount bound or a full chain census.",
         "sources": [
           {
             "label": "MXNB OFT adapter on Ethereum",
@@ -506,6 +577,10 @@
           {
             "label": "LayerZero OFT documentation",
             "url": "https://docs.layerzero.network/v2/developers/evm/oft/quickstart"
+          },
+          {
+            "label": "MXNB OFT store on Solana",
+            "url": "https://explorer.solana.com/address/DNvzXNp5gQgdkVLxvycj88Qvuwu9XQpMi8MCq1MDhFgd"
           }
         ]
       }

@@ -23,7 +23,7 @@ const WARNING_SIGNAL_DESCRIPTIONS: Record<string, string> = {
   "yield-divergence": "Current APY diverges from comparable source history. Cross-check retained alternates before sizing exposure.",
   "negative-trend": "APY trend is falling. Compare the 7d and 30d views before relying on the headline APY.",
   "reward-heavy": "A large share of APY comes from incentives. Inspect the base/reward split and expect rewards to change faster than base yield.",
-  "tvl-outflow": "Venue TVL is falling. Check venue depth and recent withdrawals before relying on the quote.",
+  "tvl-outflow": "Source TVL is falling. Check depth and recent withdrawals before relying on the quote.",
   "data-stale": "Latest source observation is older than expected. Treat APY as stale until the source refreshes.",
   aging: "Latest source observation is older than the usual publication cadence but within the stale bound. Expect a refresh; treat the APY as slightly lagged.",
   "data-freshness-unknown": "The provider did not report when it observed the yield. A score on this row uses the pool batch delivery time.",
@@ -33,7 +33,7 @@ const WARNING_SIGNAL_DESCRIPTIONS: Record<string, string> = {
   "safety-unrated": "Report Card safety evidence is unavailable. Check the published score qualification and safety provenance; this warning alone does not establish a fallback score.",
   "opportunity-evidence-missing": "Critical opportunity-risk evidence, such as venue review or market size, is missing; PYS is not rated until it is available.",
   "zero-yield": "Current source reports zero yield. Verify whether the program paused or the source failed.",
-  "low-source-tvl": "Venue TVL is small. Use the depth lens and retained alternates before comparing this APY with deeper venues.",
+  "low-source-tvl": "Source TVL is small. Use the depth lens and retained alternates before comparing this APY with deeper venues.",
 };
 
 export function formatYieldWarningSignal(signal: string) {

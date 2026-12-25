@@ -66,14 +66,14 @@
   },
   "oracleRisk": {
     "tier": "standard-external",
-    "summary": "Five registered Metronome msUSD Pools span Ethereum, Optimism, Base, and Hemi. Ethereum, Optimism, and Base use Chainlink collateral feeds with no alternate provider; Hemi wires RedStone main/fallback providers but its main path is currently unconfigured, so live collateral prices use RedStone push feeds. Every branch hardcodes msUSD debt at $1, liquidates immediately with no protocol bad-debt backstop, and stops liquidations during reversible shutdown.",
+    "summary": "Four registered Metronome msUSD Pools, one per chain, span Ethereum, Optimism, Base, and Hemi. Ethereum, Optimism, and Base use Chainlink collateral feeds with no alternate provider; Hemi wires RedStone main/fallback providers but its main path is currently unconfigured, so live collateral prices use RedStone push feeds. Every branch hardcodes msUSD debt at $1, liquidates immediately with no protocol bad-debt backstop, and stops liquidations during reversible shutdown.",
     "role": "collateral-pricing",
     "branchModel": "multi-branch",
     "branchApplicability": {
       "disposition": "branches-required",
-      "reviewedAt": "2026-07-14",
-      "reviewer": "Codex Safety Score V9 data research",
-      "rationale": "Finalized registry and Pool reads found five callable msUSD CDP issuance pools: two registered Ethereum pools, one Optimism pool, one Base pool, and one Hemi pool. Each is an independent cross-margin branch with its own registered collateral set and DebtToken; Ethereum Pool 2 is dormant but remains active and capped for new issuance. Plasma has active bridge and AMO mint authority but its PoolRegistry has no registered pools and a dead-address master oracle, so it has no borrower debt or liquidation branch. The legacy BSC pool is unregistered with zero msUSD and DebtToken supply, and retired Avalanche used a distinct zero-supply vsUSD system. The five rows therefore exhaust every live or debt-bearing msUSD collateral-liquidation branch.",
+      "reviewedAt": "2026-12-24",
+      "reviewer": "Pharos on-chain re-read 2026-12-24",
+      "rationale": "The pool registries were read again on 2026-12-24 with two RPC operators: Ethereum block 26699925, Optimism block 161256419, Base block 74606257 and Hemi block 6020403 each return one msUSD Pool. Each is an independent cross-margin branch with its own collateral set and debt token. The second Ethereum pool, 0x574a32f1047C631653D9283d36e73cF9BA67B940, is no longer registered. The msUSD debt token on Optimism is inactive, so that pool takes no new msUSD borrowing. Borrowed msUSD is 736,346.66 on Ethereum, 378,910.66 on Optimism, 4,662.01 on Base and almost nothing on Hemi, about 1.12M in total, against 44.93M msUSD supply on these four chains. 26,866,009 msUSD of Ethereum supply was issued through the protocol's own market operations, not by borrowers. Plasma had no registered pool on December 22; it could not be read again today. The July 14 review found the legacy BNB Chain pool unregistered with no msUSD, and the retired Avalanche system used a different token. The price feeds in the branch rows keep their July 14 review.",
       "sources": [
         {
           "label": "Metronome Synth official contracts",
@@ -82,6 +82,10 @@
         {
           "label": "Pinned Metronome Pool source",
           "url": "https://github.com/autonomoussoftware/metronome-synth-public/blob/3f6a1016c7980ac603be397a7c3d73644e62dbe7/contracts/Pool.sol"
+        },
+        {
+          "label": "Ethereum block 26699925 (2026-12-24T11:25:47Z) used for the registry, debt and supply reads",
+          "url": "https://etherscan.io/block/26699925"
         }
       ]
     },
@@ -350,79 +354,6 @@
           {
             "label": "Ethereum MasterOracle verified contract",
             "url": "https://eth.blockscout.com/address/0x80704Acdf97723963263c78F861F091ad04F46E2?tab=contract"
-          }
-        ]
-      },
-      {
-        "id": "ethereum-pool-2-usdc",
-        "label": "Ethereum Pool 2 USDC branch",
-        "tier": "standard-external",
-        "summary": "Ethereum Pool 2 is registered, open, and capped for new issuance even though its USDC collateral and msUSD debt supplies were zero at the reviewed block.",
-        "collateralAssets": [
-          "USDC"
-        ],
-        "chains": [
-          "ethereum"
-        ],
-        "feeds": [
-          {
-            "provider": "Metronome USDPeggedTokenOracle",
-            "path": "msUSD debt hardcoded to $1; no market-price or depeg input",
-            "address": "0x278957E88bDbA45442acc49E07Ac143d893bAfB1",
-            "chain": "ethereum",
-            "observedAt": "2026-07-14",
-            "observedBlock": 25531381,
-            "failureDomainKeys": [
-              "oracle:metronome:msusd-fixed-peg"
-            ]
-          },
-          {
-            "provider": "Metronome ChainlinkOracle",
-            "path": "Chainlink USDC/USD -> USDC collateral value",
-            "address": "0xc9E1a09622afdB659913fefE800fEaE5DBbFe9d7",
-            "chain": "ethereum",
-            "stalenessBoundSec": 86400,
-            "observedAt": "2026-07-14",
-            "observedBlock": 25531445,
-            "failureDomainKeys": [
-              "oracle:ethereum:chainlink-usdc"
-            ]
-          }
-        ],
-        "fallbackBehavior": "MasterOracle uses the default ChainlinkOracle for USDC. Nonpositive or data older than the configured 86,400-second bound reverts; there is no second provider or stored-last-good fallback, and msUSD debt remains fixed at $1.",
-        "observedAt": "2026-07-14",
-        "observedBlock": 25531381,
-        "collateralParameters": [
-          {
-            "asset": "USDC",
-            "maximumLtvPct": 85,
-            "note": "Active DepositToken 0x3cd510b7348c8e0303D8448Fd35A2789a5ac7f91; zero supply and 100,000 USDC cap at the observed block."
-          }
-        ],
-        "liquidationMechanism": "A permissionless caller may liquidate any other account immediately when current oracle-valued debt exceeds the sum of oracle-valued collateral multiplied by each collateral factor. The caller burns its own msUSD, the Pool burns the borrower's matching DebtToken, and the selected DepositToken seizes oracle-quoted collateral equal to repayment value plus a 10% liquidator incentive and 8% protocol fee. Each call is capped at 50% of that borrower's selected debt-token balance; debtFloorInUsd is zero.",
-        "liquidationDelaySec": 0,
-        "backstop": "No Stability Pool, collateral auction, insurance reserve, governance-token debt auction, or other bad-debt absorber exists in the reviewed Pool, DebtToken, FeeProvider, or registry graph. Liquidations are funded only by external liquidators supplying msUSD and are limited by available borrower collateral.",
-        "shutdownOrBadDebtBehavior": "Pool.liquidate reverts if the requested seizure exceeds the borrower's selected collateral balance. Collateral-backed partial liquidations can continue, but collateral-exhausted debt remains on the borrower's DebtToken balance; the reviewed contracts expose no write-off, redistribution, or socialization path. Governor or guardian shutdown sets everythingStopped and pauses issue, repay, deposit, withdraw, liquidate, and swap; the governor can later call open(), so shutdown is reversible but also disables liquidation while active.",
-        "failureDomainKeys": [
-          "oracle:metronome:msusd-fixed-peg",
-          "oracle:ethereum:chainlink-feed-registry",
-          "oracle:ethereum:metronome-master-oracle",
-          "liquidation:ethereum:metronome-pool-v1.3.2",
-          "backstop:metronome:none",
-          "shutdown:ethereum:metronome-pool-registry"
-        ],
-        "sources": [
-          {
-            "label": "Ethereum PoolRegistry verified contract",
-            "url": "https://eth.blockscout.com/address/0x11eaD85C679eAF528c9C1FE094bF538Db880048A?tab=contract"
-          },
-          {
-            "label": "Ethereum Pool 2 verified contract",
-            "url": "https://eth.blockscout.com/address/0x574a32f1047C631653D9283d36e73cF9BA67B940?tab=contract"
-          },
-          {
-            "label": "Pinned Metronome Pool source",
-            "url": "https://github.com/autonomoussoftware/metronome-synth-public/blob/3f6a1016c7980ac603be397a7c3d73644e62dbe7/contracts/Pool.sol"
           }
         ]
       },

@@ -401,7 +401,27 @@
             "url": "https://github.com/paxosglobal/usdg-contract"
           }
         ],
-        "evidence": "At Ethereum block 26689039 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x147BdE4F997f0d4C7544ED0C55eAcf1E5E6bf9c4 as a supply controller with a 225,000,000 USDG rolling capacity with a 2,604 USDG-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+        "evidence": "At Ethereum block 26689039 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x147BdE4F997f0d4C7544ED0C55eAcf1E5E6bf9c4 as a supply controller with a 225,000,000 USDG rolling capacity with a 2,604 USDG-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b.",
+        "outsiderReach": [
+          {
+            "routeRef": "ethereum:0xe343167631d89b6ffc58b88d6b7fb0228795491d",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26702644,
+            "evidence": "Read from two public operators at Ethereum block 26702644: of 190 LayerZero networks, only Arbitrum, Ink, Mantle, Robinhood Chain, Solana, X Layer can send USDG here, and each path requires LayerZero Labs, Canary and Paxos, with no optional signer.",
+            "sources": [
+              {
+                "label": "USDG Ethereum LayerZero wrapper",
+                "url": "https://etherscan.io/address/0x147BdE4F997f0d4C7544ED0C55eAcf1E5E6bf9c4"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "usdg-arbitrum-layerzero-wrapper",
@@ -444,7 +464,27 @@
             "url": "https://github.com/paxosglobal/usdg-contract"
           }
         ],
-        "evidence": "At Arbitrum block 535795316 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0xC3274Ec3f772D8534575EaAd5231cf250a48b6b6 as a supply controller with a 25,000,000 USDG rolling capacity with a 290 USDG-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+        "evidence": "At Arbitrum block 535795316 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0xC3274Ec3f772D8534575EaAd5231cf250a48b6b6 as a supply controller with a 25,000,000 USDG rolling capacity with a 290 USDG-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b.",
+        "outsiderReach": [
+          {
+            "routeRef": "arbitrum:0x004b506865409877c9fa29bfb1eba929984b9bbc",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 536388690,
+            "evidence": "Read from two public operators at Arbitrum block 536388690: of 190 LayerZero networks, only Ethereum can send USDG here, and that path requires LayerZero Labs, Canary and Paxos, with no optional signer.",
+            "sources": [
+              {
+                "label": "USDG Arbitrum LayerZero wrapper",
+                "url": "https://arbiscan.io/address/0xC3274Ec3f772D8534575EaAd5231cf250a48b6b6"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "usdg-ink-layerzero-wrapper",
@@ -486,7 +526,27 @@
             "url": "https://github.com/paxosglobal/usdg-contract"
           }
         ],
-        "evidence": "At Ink block 64479269 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x9E12C058a20C5b0eEbAA00E44a712EC54b838971 as a supply controller with a 25,000,000 USDG rolling capacity with a 290 USDG-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+        "evidence": "At Ink block 64479269 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x9E12C058a20C5b0eEbAA00E44a712EC54b838971 as a supply controller with a 25,000,000 USDG rolling capacity with a 290 USDG-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b.",
+        "outsiderReach": [
+          {
+            "routeRef": "ink:0xe343167631d89b6ffc58b88d6b7fb0228795491d",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 64645819,
+            "evidence": "Read from two public operators at Ink block 64645819: of 190 LayerZero networks, only Ethereum can send USDG here, and that path requires LayerZero Labs, Canary and Paxos, with no optional signer.",
+            "sources": [
+              {
+                "label": "USDG Ink LayerZero wrapper",
+                "url": "https://explorer.inkonchain.com/address/0x9E12C058a20C5b0eEbAA00E44a712EC54b838971"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "usdg-xlayer-layerzero-wrapper",
@@ -528,7 +588,27 @@
             "url": "https://github.com/paxosglobal/usdg-contract"
           }
         ],
-        "evidence": "At X Layer block 79208651 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x9a7164112029b81c07636AB7b59fA813E0883BBF as a supply controller with a 50,000,000 USDG rolling capacity with a 579 USDG-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+        "evidence": "At X Layer block 79208651 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x9a7164112029b81c07636AB7b59fA813E0883BBF as a supply controller with a 50,000,000 USDG rolling capacity with a 579 USDG-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b.",
+        "outsiderReach": [
+          {
+            "routeRef": "xlayer:0x4ae46a509f6b1d9056937ba4500cb143933d2dc8",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 79375192,
+            "evidence": "Read from two public operators at X Layer block 79375192: of 190 LayerZero networks, only Ethereum, Solana can send USDG here, and each path requires LayerZero Labs, Canary and Paxos, with no optional signer.",
+            "sources": [
+              {
+                "label": "USDG X Layer LayerZero wrapper",
+                "url": "https://www.oklink.com/xlayer/address/0x9a7164112029b81c07636AB7b59fA813E0883BBF"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "usdg-robinhood-layerzero-wrapper",
@@ -571,7 +651,27 @@
             "url": "https://github.com/paxosglobal/usdg-contract"
           }
         ],
-        "evidence": "At Robinhood Chain block 144428951 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x0d54755f5106BfdB43f7a35f5D49a23F940628d1 as a supply controller with a 200,000,000 USDG rolling capacity with a 2,315 USDG-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+        "evidence": "At Robinhood Chain block 144428951 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x0d54755f5106BfdB43f7a35f5D49a23F940628d1 as a supply controller with a 200,000,000 USDG rolling capacity with a 2,315 USDG-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b.",
+        "outsiderReach": [
+          {
+            "routeRef": "robinhood:0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 145901915,
+            "evidence": "Read from two public operators at Robinhood Chain block 145901915: of 190 LayerZero networks, only Ethereum, Solana can send USDG here, and each path requires LayerZero Labs, Canary and Paxos, with no optional signer.",
+            "sources": [
+              {
+                "label": "USDG Robinhood Chain LayerZero wrapper",
+                "url": "https://robinhoodchain.blockscout.com/address/0x0d54755f5106BfdB43f7a35f5D49a23F940628d1"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "usdg-mantle-layerzero-wrapper",
@@ -614,7 +714,27 @@
             "url": "https://github.com/paxosglobal/usdg-contract"
           }
         ],
-        "evidence": "At Mantle block 104923700 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x397dfb068F773022e25A28bb934CF4C8CF78dC45 as a supply controller with a 50,000,000 USDG rolling capacity with a 579 USDG-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+        "evidence": "At Mantle block 104923700 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x397dfb068F773022e25A28bb934CF4C8CF78dC45 as a supply controller with a 50,000,000 USDG rolling capacity with a 579 USDG-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b.",
+        "outsiderReach": [
+          {
+            "routeRef": "mantle:0x063c1d1ef6e9099ce3e8e9ad5c6173d12c49c086",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 105006967,
+            "evidence": "Read from two public operators at Mantle block 105006967: of 190 LayerZero networks, only Ethereum can send USDG here, and that path requires LayerZero Labs, Canary and Paxos, with no optional signer.",
+            "sources": [
+              {
+                "label": "USDG Mantle LayerZero wrapper",
+                "url": "https://mantlescan.xyz/address/0x397dfb068F773022e25A28bb934CF4C8CF78dC45"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "usdg-solana-layerzero-oft-store",
@@ -652,7 +772,27 @@
             "url": "https://solscan.io/token/2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH"
           }
         ],
-        "evidence": "At Solana slot 484772538 (2026-12-22), the USDG mint authority was the threshold-one Token-2022 multisig 8kC6WyMQvcKynL3oXxJdH1aH6sEpuL4KQHX2tY8nDkwy, and LayerZero OFT store 75sq4xbQ1snnWKmwZ9sDZjzaLxgiZedPcegXwCCQ2bnp was one of its six signers."
+        "evidence": "At Solana slot 484772538 (2026-12-22), the USDG mint authority was the threshold-one Token-2022 multisig 8kC6WyMQvcKynL3oXxJdH1aH6sEpuL4KQHX2tY8nDkwy, and LayerZero OFT store 75sq4xbQ1snnWKmwZ9sDZjzaLxgiZedPcegXwCCQ2bnp was one of its six signers.",
+        "outsiderReach": [
+          {
+            "routeRef": "solana:2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 485533927,
+            "evidence": "Read from two public operators at Solana slot 485533927: of 190 LayerZero networks, only Ethereum, Robinhood Chain, X Layer can send USDG here, and each path requires LayerZero Labs, Canary and Paxos, with no optional signer.",
+            "sources": [
+              {
+                "label": "USDG Solana LayerZero OFT store",
+                "url": "https://solscan.io/account/75sq4xbQ1snnWKmwZ9sDZjzaLxgiZedPcegXwCCQ2bnp"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "usdg-ethereum-path-messenger",
@@ -701,7 +841,27 @@
             "url": "https://docs.paxos.com/guides/path/supported-networks.md"
           }
         ],
-        "evidence": "At Ethereum block 26689039 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x40D16A860e295fb4E096Cdb5e99C32721194add4 as a USDG supply controller with a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill and any mint or burn address. sendTo is open to anyone."
+        "evidence": "At Ethereum block 26689039 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x40D16A860e295fb4E096Cdb5e99C32721194add4 as a USDG supply controller with a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill and any mint or burn address. sendTo is open to anyone.",
+        "outsiderReach": [
+          {
+            "routeRef": "ethereum:0xe343167631d89b6ffc58b88d6b7fb0228795491d",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26702708,
+            "evidence": "Paxos runs PATH and documents its own attestation as the only route from a burn to a mint. The verified Ethereum messenger mints only with a Paxos witness and a Paxos attestor signature. Ethereum block 26702708 returned the same two signer roles.",
+            "sources": [
+              {
+                "label": "Paxos PATH: burn, attestation and mint",
+                "url": "https://docs.paxos.com/guides/path/how-it-works.md"
+              },
+              {
+                "label": "Paxos PATH messenger on Ethereum",
+                "url": "https://etherscan.io/address/0x40D16A860e295fb4E096Cdb5e99C32721194add4"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "usdg-arbitrum-path-messenger",
@@ -746,7 +906,27 @@
             "url": "https://docs.paxos.com/guides/path/supported-networks.md"
           }
         ],
-        "evidence": "At Arbitrum block 535795316 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x9DB353112A0b78cC12aEAD618f792c826D5C679A as a USDG supply controller with a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill and any mint or burn address. sendTo is open to anyone."
+        "evidence": "At Arbitrum block 535795316 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x9DB353112A0b78cC12aEAD618f792c826D5C679A as a USDG supply controller with a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill and any mint or burn address. sendTo is open to anyone.",
+        "outsiderReach": [
+          {
+            "routeRef": "arbitrum:0x004b506865409877c9fa29bfb1eba929984b9bbc",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 536392170,
+            "evidence": "Paxos runs PATH and documents its own attestation as the only route from a burn to a mint. The verified Ethereum messenger mints only with a Paxos witness and a Paxos attestor signature. Arbitrum block 536392170 returned the same two signer roles.",
+            "sources": [
+              {
+                "label": "Paxos PATH: burn, attestation and mint",
+                "url": "https://docs.paxos.com/guides/path/how-it-works.md"
+              },
+              {
+                "label": "Paxos PATH messenger on Arbitrum",
+                "url": "https://arbiscan.io/address/0x9DB353112A0b78cC12aEAD618f792c826D5C679A"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "usdg-ink-path-messenger",
@@ -791,7 +971,27 @@
             "url": "https://docs.paxos.com/guides/path/supported-networks.md"
           }
         ],
-        "evidence": "At Ink block 64479269 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x9a9165Ebd450ac4C20f11e29bdA5CBe141458058 as a USDG supply controller with a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill and any mint or burn address. sendTo is open to anyone."
+        "evidence": "At Ink block 64479269 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x9a9165Ebd450ac4C20f11e29bdA5CBe141458058 as a USDG supply controller with a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill and any mint or burn address. sendTo is open to anyone.",
+        "outsiderReach": [
+          {
+            "routeRef": "ink:0xe343167631d89b6ffc58b88d6b7fb0228795491d",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 64646874,
+            "evidence": "Paxos runs PATH and documents its own attestation as the only route from a burn to a mint. The verified Ethereum messenger mints only with a Paxos witness and a Paxos attestor signature. Ink block 64646874 returned the same two signer roles.",
+            "sources": [
+              {
+                "label": "Paxos PATH: burn, attestation and mint",
+                "url": "https://docs.paxos.com/guides/path/how-it-works.md"
+              },
+              {
+                "label": "Paxos PATH messenger on Ink",
+                "url": "https://explorer.inkonchain.com/address/0x9a9165Ebd450ac4C20f11e29bdA5CBe141458058"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "usdg-xlayer-path-messenger",
@@ -836,7 +1036,27 @@
             "url": "https://docs.paxos.com/guides/path/supported-networks.md"
           }
         ],
-        "evidence": "At X Layer block 79208651 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0xbD600eb915D96830584833F722a7803b43575481 as a USDG supply controller with a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill and any mint or burn address. sendTo is open to anyone."
+        "evidence": "At X Layer block 79208651 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0xbD600eb915D96830584833F722a7803b43575481 as a USDG supply controller with a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill and any mint or burn address. sendTo is open to anyone.",
+        "outsiderReach": [
+          {
+            "routeRef": "xlayer:0x4ae46a509f6b1d9056937ba4500cb143933d2dc8",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 79376251,
+            "evidence": "Paxos runs PATH and documents its own attestation as the only route from a burn to a mint. The verified Ethereum messenger mints only with a Paxos witness and a Paxos attestor signature. X Layer block 79376251 returned the same two signer roles.",
+            "sources": [
+              {
+                "label": "Paxos PATH: burn, attestation and mint",
+                "url": "https://docs.paxos.com/guides/path/how-it-works.md"
+              },
+              {
+                "label": "Paxos PATH messenger on X Layer",
+                "url": "https://www.oklink.com/xlayer/address/0xbD600eb915D96830584833F722a7803b43575481"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "usdg-robinhood-path-messenger",
@@ -881,7 +1101,27 @@
             "url": "https://docs.paxos.com/guides/path/supported-networks.md"
           }
         ],
-        "evidence": "At Robinhood Chain block 144428951 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0xB1d84E3fE81Ed394677FDa105bF966288287d656 as a USDG supply controller with a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill and any mint or burn address. sendTo is open to anyone."
+        "evidence": "At Robinhood Chain block 144428951 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0xB1d84E3fE81Ed394677FDa105bF966288287d656 as a USDG supply controller with a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill and any mint or burn address. sendTo is open to anyone.",
+        "outsiderReach": [
+          {
+            "routeRef": "robinhood:0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 145910648,
+            "evidence": "Paxos runs PATH and documents its own attestation as the only route from a burn to a mint. The verified Ethereum messenger mints only with a Paxos witness and a Paxos attestor signature. Robinhood Chain block 145910648 returned the same two signer roles.",
+            "sources": [
+              {
+                "label": "Paxos PATH: burn, attestation and mint",
+                "url": "https://docs.paxos.com/guides/path/how-it-works.md"
+              },
+              {
+                "label": "Paxos PATH messenger on Robinhood Chain",
+                "url": "https://robinhoodchain.blockscout.com/address/0xB1d84E3fE81Ed394677FDa105bF966288287d656"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "usdg-mantle-path-messenger",
@@ -926,7 +1166,27 @@
             "url": "https://docs.paxos.com/guides/path/supported-networks.md"
           }
         ],
-        "evidence": "At Mantle block 104923700 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x42891c42f12252e3667B06576Af1eF1b457F92F1 as a USDG supply controller with a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill and any mint or burn address. sendTo is open to anyone."
+        "evidence": "At Mantle block 104923700 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x42891c42f12252e3667B06576Af1eF1b457F92F1 as a USDG supply controller with a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill and any mint or burn address. sendTo is open to anyone.",
+        "outsiderReach": [
+          {
+            "routeRef": "mantle:0x063c1d1ef6e9099ce3e8e9ad5c6173d12c49c086",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 105007486,
+            "evidence": "Paxos runs PATH and documents its own attestation as the only route from a burn to a mint. The verified Ethereum messenger mints only with a Paxos witness and a Paxos attestor signature. Mantle block 105007486 returned the same two signer roles.",
+            "sources": [
+              {
+                "label": "Paxos PATH: burn, attestation and mint",
+                "url": "https://docs.paxos.com/guides/path/how-it-works.md"
+              },
+              {
+                "label": "Paxos PATH messenger on Mantle",
+                "url": "https://mantlescan.xyz/address/0x42891c42f12252e3667B06576Af1eF1b457F92F1"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "usdg-solana-path-messenger",
@@ -970,7 +1230,27 @@
             "url": "https://docs.paxos.com/guides/path/supported-networks.md"
           }
         ],
-        "evidence": "At Solana slot 484772538 (2026-12-22), PATH messenger PDA E6ZSahbyZhgat4f2UCVvErurgJbC2LjKH9jPTcG1FKbv was one of the six signers of the threshold-one USDG mint multisig. It signed mints in PATH CompleteSend (slot 484673315)."
+        "evidence": "At Solana slot 484772538 (2026-12-22), PATH messenger PDA E6ZSahbyZhgat4f2UCVvErurgJbC2LjKH9jPTcG1FKbv was one of the six signers of the threshold-one USDG mint multisig. It signed mints in PATH CompleteSend (slot 484673315).",
+        "outsiderReach": [
+          {
+            "routeRef": "solana:2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 485536304,
+            "evidence": "Paxos runs PATH and documents its own attestation as the only route from a burn to a mint. The PATH program was live at Solana slot 485536304.",
+            "sources": [
+              {
+                "label": "Paxos PATH: burn, attestation and mint",
+                "url": "https://docs.paxos.com/guides/path/how-it-works.md"
+              },
+              {
+                "label": "Paxos PATH program on Solana",
+                "url": "https://solscan.io/account/PATHoSqtK84oEVFGj6vdrRx9dvh1vhDYuBqGmX3eC5Y"
+              }
+            ]
+          }
+        ]
       }
     ]
   }

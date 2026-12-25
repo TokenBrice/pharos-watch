@@ -10,10 +10,12 @@ import {
   DECIMALS_SELECTOR,
   PAUSED_SELECTOR,
   TOTAL_SUPPLY_SELECTOR,
+  encodeAddress,
   encodeBalanceOfCallData,
   encodeUint256,
 } from "../../lib/evm-selectors";
-import type { AdapterFn } from "./types";
+import { mapWithConcurrency } from "../../lib/concurrency";
+import type { AdapterContext, AdapterFn } from "./types";
 import { decodeNonZeroAddressWord, decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word, strictUint256Decoder } from "../../lib/evm-abi-codec";
 import { MULTICALL3_ADDRESS } from "../../lib/evm-rpc";
 import { resolveCoinContractAddress } from "../../lib/reserve-observation/evm";
@@ -68,6 +70,8 @@ import { observeMorphoLenderBook } from "./morpho-lender-book";
 import { supportsLenderBookObservation } from "@shared/lib/safety-score-v9/lender-book-registry";
 
 const YEARN_V3_IS_SHUTDOWN_SELECTOR = "0xbf86d690";
+/** A reviewed `unheldSliceName` explains only a small gap (percent of totalAssets()); a larger one is not what was reviewed. */
+const UNHELD_SLICE_NAME_MAX_PCT = 0.1;
 
 type Erc4626WrapperProfile = Pick<LiveReserveAdapterParamsByKey["erc4626-single-asset"],
   "redemptionLiquidity" | "redemptionRoute" | "walletCashAccounting">;
@@ -95,6 +99,71 @@ function isTrackedParUsdContract(chain: string, address: string): boolean {
     if (meta.contracts?.some((c) => c.chain === chain && c.address.toLowerCase() === address)) return true;
   }
   return false;
+}
+
+type Erc4626Params = LiveReserveAdapterParamsByKey["erc4626-single-asset"];
+/** sUSDS-style share rates carry 27 decimals; probe at that scale to keep the holding value exact. */
+const HOLDING_RATE_PROBE = 10n ** 27n;
+
+/**
+ * Value of the reviewed ERC-4626 position held by the contract that takes this
+ * vault's idle assets, in vault-asset units. Null when any read or identity
+ * check fails, so the deployed share stays unattributed instead of guessed.
+ */
+async function readDeployedHoldingRaw(
+  holding: NonNullable<Erc4626Params["deployedHolding"]>,
+  vault: string,
+  underlyingDecimals: bigint | null,
+  batchOptions: Omit<Parameters<typeof fetchOnchainMulticall3>[0], "calls">,
+): Promise<bigint | null> {
+  const results = await fetchOnchainMulticall3({
+    ...batchOptions,
+    calls: [
+      { label: "taker", contract: vault, data: `${toFunctionSelector("hasRole(bytes32,address)")}${holding.takerRole.slice(2)}${encodeAddress(holding.holder)}` },
+      { label: "asset", contract: holding.token, data: ERC4626_ASSET_SELECTOR },
+      { label: "balance", contract: holding.token, data: encodeBalanceOfCallData(holding.holder) },
+      { label: "rate", contract: holding.token, data: `${ERC4626_CONVERT_TO_ASSETS_SELECTOR}${encodeUint256(HOLDING_RATE_PROBE)}` },
+      { label: "decimals", contract: holding.tokenAsset, data: DECIMALS_SELECTOR },
+    ],
+  });
+  const word = (label: string) => multicallResultOrNull(results, label);
+  const [balance, rate, decimals] = ["balance", "rate", "decimals"].map((label) => decodeUint256Word(word(label)));
+  if (
+    decodeStrictBoolWord(word("taker")) !== true || decodeStrictAddressWord(word("asset")) !== holding.tokenAsset.toLowerCase()
+    || balance == null || rate == null || rate === 0n || decimals == null || decimals > 36n || underlyingDecimals == null
+  ) return null;
+  return balance * rate * 10n ** underlyingDecimals / (HOLDING_RATE_PROBE * 10n ** decimals);
+}
+
+/** Totals and idle balances of the token's other-chain vaults. A partial book is never published. */
+async function readAdditionalVaults(
+  vaults: NonNullable<Erc4626Params["additionalVaults"]>,
+  underlyingDecimals: bigint | null,
+  options: { signal: AbortSignal; ctx?: AdapterContext; timeoutMs: number },
+) {
+  return mapWithConcurrency(vaults, 2, async (vault) => {
+    const rpc = { ...options, chain: vault.chain, rpcUrl: vault.rpcUrl, fallbackRpcUrl: vault.fallbackRpcUrl };
+    const plan = await pinnedBlockPlan({ ...rpc, ctx: { ...options.ctx, observedBlock: undefined } });
+    const results = await fetchOnchainMulticall3({
+      ...rpc,
+      ctx: plan.ctx,
+      calls: [
+        { label: "asset", contract: vault.address, data: ERC4626_ASSET_SELECTOR },
+        { label: "total", contract: vault.address, data: ERC4626_TOTAL_ASSETS_SELECTOR },
+        { label: "idle", contract: vault.assetAddress, data: encodeBalanceOfCallData(vault.address) },
+        { label: "decimals", contract: vault.assetAddress, data: DECIMALS_SELECTOR },
+      ],
+    });
+    const word = (label: string) => multicallResultOrNull(results, label);
+    const [totalRaw, idleRaw, decimals] = ["total", "idle", "decimals"].map((label) => decodeUint256Word(word(label)));
+    if (
+      decodeStrictAddressWord(word("asset")) !== vault.assetAddress.toLowerCase()
+      || totalRaw == null || idleRaw == null || decimals == null || decimals !== underlyingDecimals
+    ) {
+      throw new Error(`ERC-4626 vault on ${vault.chain} could not be read or does not match its reviewed asset`);
+    }
+    return { ...vault, totalRaw, heldRaw: idleRaw < totalRaw ? idleRaw : totalRaw, observedBlock: plan.observedBlock };
+  });
 }
 
 export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, signal, _ctx) => {
@@ -491,14 +560,36 @@ export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, s
   const heldRaw = idleUnderlyingBalanceRaw == null || excludesWalletCash
     ? 0n
     : idleUnderlyingBalanceRaw < totalAssetsRaw ? idleUnderlyingBalanceRaw : totalAssetsRaw;
-  const idlePct = compositionPctFromRaw(heldRaw, totalAssetsRaw, "erc4626-single-asset idle share");
+  const additionalVaults = params.additionalVaults
+    ? await readAdditionalVaults(params.additionalVaults, underlyingDecimalsRaw, { signal, ctx: _ctx, timeoutMs: timeout })
+    : [];
+  const bookRaw = additionalVaults.reduce((sum, vault) => sum + vault.totalRaw, totalAssetsRaw);
+  const bookIdleRaw = additionalVaults.reduce((sum, vault) => sum + vault.heldRaw, heldRaw);
+  const idlePct = compositionPctFromRaw(bookIdleRaw, bookRaw, "erc4626-single-asset idle share");
+  const holding = params.deployedHolding;
+  const holdingRaw = holding && idleUnderlyingBalanceRaw != null
+    ? await readDeployedHoldingRaw(holding, contractAddress, underlyingDecimalsRaw, batchOptions)
+    : null;
+  // Attribute no more than the vault placed: the holder may also back other chains' vaults.
+  const attributedRaw = holdingRaw == null ? 0n
+    : holdingRaw < totalAssetsRaw - heldRaw ? holdingRaw : totalAssetsRaw - heldRaw;
+  if (holding && holdingRaw == null) {
+    warnings.push(reserveDegradedWarning(
+      "erc4626-deployed-holding-unverified",
+      `${holding.name} could not be read or no longer matches the reviewed holder; the deployed share is unattributed`,
+    ));
+  }
   // A reviewed `deployedExposure` covers the non-idle positions, not idle
   // holdings. Publish measured shares under distinct keys; classification
   // enrichment remains subject to the consumer's unique-match and age gates.
   // An unreadable holding stays unattributed.
   const reviewedDeployedExposure = idleUnderlyingBalanceRaw == null ? null : params.deployedExposure ?? null;
-  const deployedPct = compositionPctFromRaw(totalAssetsRaw - heldRaw, totalAssetsRaw, "erc4626-single-asset deployed share");
-  const unknownExposurePct = params.pooledClaim ? 100 : reviewedDeployedExposure ? 0 : 100 - idlePct;
+  const deployedPct = compositionPctFromRaw(bookRaw - bookIdleRaw, bookRaw, "erc4626-single-asset deployed share");
+  const attributedPct = compositionPctFromRaw(attributedRaw, bookRaw, "erc4626-single-asset attributed share");
+  const unknownExposurePct = params.pooledClaim ? 100 : reviewedDeployedExposure ? 0
+    : attributedRaw > 0n
+      ? compositionPctFromRaw(bookRaw - bookIdleRaw - attributedRaw, bookRaw, "erc4626-single-asset unattributed share")
+      : 100 - idlePct;
   const slices: ReserveSlice[] = [];
   if (params.pooledClaim) {
     slices.push({
@@ -548,10 +639,22 @@ export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, s
         ...(sliceConfig.depType ? { depType: sliceConfig.depType } : {}),
       });
     }
+    if (holding && attributedPct > 0) {
+      slices.push({
+        sourceKey: `erc4626-single-asset:${primaryInput.chain}:${holding.holder.toLowerCase()}:${holding.token.toLowerCase()}`,
+        name: holding.name,
+        pct: attributedPct,
+        risk: holding.risk,
+        ...(holding.coinId ? { coinId: holding.coinId } : {}),
+        ...(holding.depType ? { depType: holding.depType } : {}),
+      });
+    }
     if (unknownExposurePct > 0) {
       slices.push({
         sourceKey: `erc4626-single-asset:${primaryInput.chain}:${contractAddress.toLowerCase()}:deployed`,
-        name: `${coin.name} ${idleUnderlyingBalanceRaw == null ? "unattributed reserve exposure" : "deployed strategy positions"}`,
+        name: idleUnderlyingBalanceRaw != null && params.unheldSliceName && unknownExposurePct <= UNHELD_SLICE_NAME_MAX_PCT
+          ? params.unheldSliceName
+          : `${coin.name} ${idleUnderlyingBalanceRaw == null ? "unattributed reserve exposure" : "deployed strategy positions"}`,
         pct: unknownExposurePct,
         risk: "high",
       });
@@ -612,6 +715,12 @@ export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, s
       ...(reviewedDeployedExposure
         ? { deployedPct, deployedExposureBasis: reviewedDeployedExposure.basis }
         : {}),
+      ...(holding && holdingRaw != null ? { deployedHoldingRaw: holdingRaw.toString() } : {}),
+      ...(additionalVaults.length > 0 ? {
+        additionalVaults: additionalVaults.map(({ chain, totalRaw, heldRaw: idleRaw, observedBlock }) => ({
+          chain, totalAssetsRaw: totalRaw.toString(), idleRaw: idleRaw.toString(), observedBlock,
+        })),
+      } : {}),
       ...(unstakeWindowSec != null ? { unstakeWindowSec } : {}),
       ...(assetAddress ? { assetAddress } : {}),
       ...(redemptionCapacity

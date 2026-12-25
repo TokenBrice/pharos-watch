@@ -28,6 +28,8 @@ import {
   type PriceValidationReferences,
 } from "../price-validation";
 
+const pegContext = (pegType: string, pegCurrency: string) => buildPriceValidationContext({ pegType, pegCurrency });
+
 describe("buildPriceValidationContext", () => {
   it("does not let provider NAV flags override an omitted tracked false flag", () => {
     expect(buildPriceValidationContext({ stablecoinId: "brz-transfero", navToken: true }).navToken).toBe(false);
@@ -63,7 +65,7 @@ describe("buildPriceValidationContext", () => {
   });
 
   it("falls back to raw inputs for untracked assets", () => {
-    expect(buildPriceValidationContext({ pegType: "peggedJPY", pegCurrency: "JPY" })).toMatchObject({
+    expect(pegContext("peggedJPY", "JPY")).toMatchObject({
       pegType: "peggedJPY",
       pegClass: "fiat_fx",
       tracked: false,
@@ -294,7 +296,7 @@ describe("validatePriceCandidate", () => {
   };
 
   it("accepts fixed-peg prices inside the reference band", () => {
-    const context = buildPriceValidationContext({ pegType: "peggedEUR", pegCurrency: "EUR" });
+    const context = pegContext("peggedEUR", "EUR");
     const result = validatePriceCandidate(1.08, context, "fallback_enrichment", freshRefs);
 
     expect(result.accepted).toBe(true);
@@ -302,7 +304,7 @@ describe("validatePriceCandidate", () => {
   });
 
   it("rejects low-nominal FX noise in strict modes", () => {
-    const context = buildPriceValidationContext({ pegType: "peggedJPY", pegCurrency: "JPY" });
+    const context = pegContext("peggedJPY", "JPY");
     const result = validatePriceCandidate(1.0, context, "dex_observation", freshRefs);
 
     expect(result.accepted).toBe(false);
@@ -310,11 +312,11 @@ describe("validatePriceCandidate", () => {
   });
 
   it("keeps lower-nominal fiat pegs on bounded fiat validation paths", () => {
-    const myr = buildPriceValidationContext({ pegType: "peggedMYR", pegCurrency: "MYR" });
-    const krw = buildPriceValidationContext({ pegType: "peggedKRW", pegCurrency: "KRW" });
-    const kgs = buildPriceValidationContext({ pegType: "peggedKGS", pegCurrency: "KGS" });
-    const ngn = buildPriceValidationContext({ pegType: "peggedNGN", pegCurrency: "NGN" });
-    const vnd = buildPriceValidationContext({ pegType: "peggedVND", pegCurrency: "VND" });
+    const myr = pegContext("peggedMYR", "MYR");
+    const krw = pegContext("peggedKRW", "KRW");
+    const kgs = pegContext("peggedKGS", "KGS");
+    const ngn = pegContext("peggedNGN", "NGN");
+    const vnd = pegContext("peggedVND", "VND");
     const noReference: PriceValidationReferences = { rates: {}, type: "none", updatedAt: null };
 
     expect(validatePriceCandidate(0.21, myr, "fallback_enrichment", freshRefs).reasonCode).toBe("within_reference_band");
@@ -350,7 +352,7 @@ describe("validatePriceCandidate", () => {
   });
 
   it("caps USD reference upper bound at the hardcoded USD publish ceiling", () => {
-    const context = buildPriceValidationContext({ pegType: "peggedUSD", pegCurrency: "USD" });
+    const context = pegContext("peggedUSD", "USD");
     const result = validatePriceCandidate(1.5, context, "fallback_enrichment", freshRefs);
 
     expect(result.accepted).toBe(false);
@@ -359,7 +361,7 @@ describe("validatePriceCandidate", () => {
   });
 
   it("uses the USD upside ratio for fiat FX references while preserving the commodity 2x band", () => {
-    const eur = buildPriceValidationContext({ pegType: "peggedEUR", pegCurrency: "EUR" });
+    const eur = pegContext("peggedEUR", "EUR");
     const highEur = validatePriceCandidate(1.29, eur, "fallback_enrichment", freshRefs);
     const nearBoundEur = validatePriceCandidate(1.28, eur, "fallback_enrichment", freshRefs);
 
@@ -368,7 +370,7 @@ describe("validatePriceCandidate", () => {
     expect(highEur.boundsUsed?.max).toBeCloseTo(1.08 * 1.19, 6);
     expect(nearBoundEur.accepted).toBe(true);
 
-    const gold = buildPriceValidationContext({ pegType: "peggedGOLD", pegCurrency: "GOLD" });
+    const gold = pegContext("peggedGOLD", "GOLD");
     const nearCommodityBound = validatePriceCandidate(5_700, gold, "fallback_enrichment", freshRefs);
     const highCommodity = validatePriceCandidate(5_900, gold, "fallback_enrichment", freshRefs);
 
@@ -379,7 +381,7 @@ describe("validatePriceCandidate", () => {
   });
 
   it("allows catastrophic downside in authoritative mode while keeping strict fallback behavior", () => {
-    const context = buildPriceValidationContext({ pegType: "peggedUSD", pegCurrency: "USD" });
+    const context = pegContext("peggedUSD", "USD");
 
     const authoritative = validatePriceCandidate(0.0001, context, "primary_authoritative", freshRefs);
     const fallback = validatePriceCandidate(0.0001, context, "fallback_enrichment", freshRefs);
@@ -391,8 +393,8 @@ describe("validatePriceCandidate", () => {
   });
 
   it("flags severe fixed-peg downside against tracked references", () => {
-    const usd = buildPriceValidationContext({ pegType: "peggedUSD", pegCurrency: "USD" });
-    const eur = buildPriceValidationContext({ pegType: "peggedEUR", pegCurrency: "EUR" });
+    const usd = pegContext("peggedUSD", "USD");
+    const eur = pegContext("peggedEUR", "EUR");
     const nav = buildPriceValidationContext({ stablecoinId: "ousg-ondo-finance" });
 
     expect(isSevereFixedPegDownside(0.49, usd, freshRefs)).toBe(true);
@@ -402,7 +404,7 @@ describe("validatePriceCandidate", () => {
   });
 
   it("scales commodity references by unit size", () => {
-    const fullOunce = buildPriceValidationContext({ pegType: "peggedGOLD", pegCurrency: "GOLD" });
+    const fullOunce = pegContext("peggedGOLD", "GOLD");
     const fractional = buildPriceValidationContext({ stablecoinId: "ggbr-goldfish-gold" });
 
     expect(validatePriceCandidate(2_915, fullOunce, "fallback_enrichment", freshRefs).accepted).toBe(true);
@@ -420,7 +422,7 @@ describe("validatePriceCandidate", () => {
   });
 
   it("shares fixed-peg evaluation logic with direct reference validation", () => {
-    const context = buildPriceValidationContext({ pegType: "peggedJPY", pegCurrency: "JPY" });
+    const context = pegContext("peggedJPY", "JPY");
     const result = validatePriceCandidateAgainstReference(1.5071416, context, "historical_backfill", {
       price: 1,
       type: "fresh",

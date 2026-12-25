@@ -49,6 +49,11 @@ function transferAttestation() {
   };
 }
 
+const freezeGaps = (reasonCode: string, responsibility: string, cause: string) => [
+  { gapId: "alpha:gap:access:freeze", reasonCode, responsibility, causeProof: { cause } },
+  { gapId: "alpha:gap:access:freeze:blacklist:alpha", reasonCode, responsibility, causeProof: { cause } },
+];
+
 describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evidence", { timeout: V9_EVALUATION_TEST_TIMEOUT_MS }, () => {
   it("keeps oracle-free archetypes not-applicable while CDP remains required", () => {
     const mintAuthority = commodityOracleMeta().mintAuthority;
@@ -232,25 +237,16 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
     freeze.structuralDisposition = "inherited-upstream";
     const gaps = (asset: { gaps: Array<{ gapId: string; reasonCode: string; responsibility: string }> }) => asset.gaps.filter((gap) => gap.gapId.includes(":gap:access:freeze"));
     const inheritedAsset = compileSafetyScoreV9FactSet(exactFixedInput(), reviewed).assets[0]!;
-    expect(gaps(inheritedAsset)).toMatchObject([
-      { gapId: "alpha:gap:access:freeze", reasonCode: "inherited-access-exposure", responsibility: "measured-adverse", causeProof: { cause: "D" } },
-      { gapId: "alpha:gap:access:freeze:blacklist:alpha", reasonCode: "inherited-access-exposure", responsibility: "measured-adverse", causeProof: { cause: "D" } },
-    ]);
+    expect(gaps(inheritedAsset)).toMatchObject(freezeGaps("inherited-access-exposure", "measured-adverse", "D"));
     const missing = structuredClone(reviewed);
     delete missing.assets[0]!.accessReview!.freeze.structuralDisposition;
     const missingAsset = compileSafetyScoreV9FactSet(exactFixedInput(), missing).assets[0]!;
-    expect(gaps(missingAsset)).toMatchObject([
-      { gapId: "alpha:gap:access:freeze", reasonCode: "missing-access-review", responsibility: "unresearched", causeProof: { cause: "U" } },
-      { gapId: "alpha:gap:access:freeze:blacklist:alpha", reasonCode: "missing-access-review", responsibility: "unresearched", causeProof: { cause: "U" } },
-    ]);
+    expect(gaps(missingAsset)).toMatchObject(freezeGaps("missing-access-review", "unresearched", "U"));
     const possible = structuredClone(reviewed);
     possible.assets[0]!.accessReview!.freeze.structuralDisposition = "reviewed-possible";
     possible.assets[0]!.accessReview!.freeze.reviews[0] = { ...possible.assets[0]!.accessReview!.freeze.reviews[0]!, source: "blacklist", upstreamAssetId: null, failureDomains: [] };
     const possibleAsset = compileSafetyScoreV9FactSet(exactFixedInput(), possible).assets[0]!;
-    expect(gaps(possibleAsset)).toMatchObject([
-      { gapId: "alpha:gap:access:freeze", reasonCode: "reviewed-possible-access", responsibility: "measured-adverse", causeProof: { cause: "D" } },
-      { gapId: "alpha:gap:access:freeze:blacklist:alpha", reasonCode: "reviewed-possible-access", responsibility: "measured-adverse", causeProof: { cause: "D" } },
-    ]);
+    expect(gaps(possibleAsset)).toMatchObject(freezeGaps("reviewed-possible-access", "measured-adverse", "D"));
     expect(inheritedAsset.accessReview.freeze.status.observationState).toBe("bounded-unknown");
     expect(missingAsset.accessReview.freeze.status.observationState).toBe(inheritedAsset.accessReview.freeze.status.observationState);
     expect(possibleAsset.accessReview.freeze.status.observationState).toBe(inheritedAsset.accessReview.freeze.status.observationState);

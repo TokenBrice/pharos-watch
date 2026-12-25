@@ -103,6 +103,17 @@ function runtime(mode: string | undefined): ScheduledRuntimeContext {
 
 const leasedMetadata = () => JSON.parse((latestLeasedResult as CronResult).metadata ?? "{}");
 
+const recoverySlot = () => ({
+  scheduleKey: "fourHourlyReserveSync",
+  slotStartedAt: 800,
+  attemptNo: 2,
+  executionGeneration: 2,
+  sourceAttemptNo: 1,
+  childDispositions: {},
+});
+
+const recoverSlot = () => runFiveMinuteReserveRecoverySlot(runtime("recover"));
+
 describe("reserve recovery mode", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -127,7 +138,7 @@ describe("reserve recovery mode", () => {
       reason: "same-role-slot-co-tenancy", scheduleKey: "fourHourlyReserveSync", slotStartedAt: 900,
       observedAt: 1000, lookaheadSec: 1440, condition: "same-role-slot-running",
     });
-    await runFiveMinuteReserveRecoverySlot(runtime("recover"));
+    await recoverSlot();
     expect(latestLeasedResult).toMatchObject({ status: "ok" });
     expect(mocks.configRecoveryInitialized).toBe(false);
     expect(mocks.reserveSlotInitialized).toBe(false);
@@ -141,7 +152,7 @@ describe("reserve recovery mode", () => {
     expect(mocks.configRecoveryInitialized).toBe(false);
     expect(mocks.reserveSlotInitialized).toBe(false);
 
-    await runFiveMinuteReserveRecoverySlot(runtime("recover"));
+    await recoverSlot();
     expect(mocks.configRecoveryInitialized).toBe(true);
     expect(mocks.reserveSlotInitialized).toBe(false);
     expect(mocks.runReserveSlot).not.toHaveBeenCalled();
@@ -207,7 +218,7 @@ describe("reserve recovery mode", () => {
           });
         }
       }
-      await runFiveMinuteReserveRecoverySlot(runtime("recover"));
+      await recoverSlot();
       expect(latestLeasedResult).toMatchObject({ status });
       expect(leasedMetadata()).toMatchObject({ reason, producerPriority: priority });
       expect(confirmedCronOutputAt(latestLeasedResult, leasedMetadata(), 1000)).toBeNull();
@@ -223,7 +234,7 @@ describe("reserve recovery mode", () => {
       reason: "producer-slot-priority", scheduleKey: "fourHourlyReserveSync", slotStartedAt: 1791907860,
       observedAt: 1791908204, lookaheadSec: 1440, condition: "current-slot-unfinished",
     });
-    await runFiveMinuteReserveRecoverySlot(runtime("recover"));
+    await recoverSlot();
     expect(latestLeasedResult).toMatchObject({ status: "skipped_neutral", itemCount: 0 });
     expect(leasedMetadata()).toMatchObject({
       reason: "producer-slot-priority", attemptedCount: 0, checkpointsClaimed: 0,
@@ -234,7 +245,7 @@ describe("reserve recovery mode", () => {
 
   it("does not turn a failed priority read into a successful poll", async () => {
     mocks.priority.mockRejectedValue(new Error("producer-slot-read-failed"));
-    const summary = await runFiveMinuteReserveRecoverySlot(runtime("recover"));
+    const summary = await recoverSlot();
     expect(summary.jobsErrored).toBe(1);
     expect(latestLeasedResult).toBeUndefined();
     expect(mocks.configRecovery).not.toHaveBeenCalled();
@@ -252,7 +263,7 @@ describe("reserve recovery mode", () => {
       jobsErrored: 0, jobsDegraded: 0, jobsSkipped: 1,
       jobs: [{ job: "sync-live-reserves", status: "skipped_neutral", reason: "producer-slot-priority" }],
     });
-    await runFiveMinuteReserveRecoverySlot(runtime("recover"));
+    await recoverSlot();
     expect(latestLeasedResult).toMatchObject({ status: "skipped_neutral" });
     const metadata = leasedMetadata();
     expect(metadata.reason).toBe("producer-slot-priority");
@@ -301,14 +312,7 @@ describe("reserve recovery mode", () => {
   });
 
   it("claims and replays only in recover mode", async () => {
-    const checkpoint = {
-      scheduleKey: "fourHourlyReserveSync",
-      slotStartedAt: 800,
-      attemptNo: 2,
-      executionGeneration: 2,
-      sourceAttemptNo: 1,
-      childDispositions: {},
-    };
+    const checkpoint = recoverySlot();
     mocks.claim.mockResolvedValue({ disposition: "claimed", checkpoint });
 
     const value = runtime("recover");
@@ -408,7 +412,7 @@ describe("reserve recovery mode", () => {
       reason: "producer-slot-priority", scheduleKey: "fourHourlyReserveSync", slotStartedAt: 1000,
       observedAt: 1000, lookaheadSec: 1440, condition,
     });
-    await runFiveMinuteReserveRecoverySlot(runtime("recover"));
+    await recoverSlot();
     expect(latestLeasedResult).toMatchObject({ status: condition === "current-slot-unfinished" ? "skipped_neutral" : "ok" });
     expect(mocks.configRecovery).not.toHaveBeenCalled();
     expect(leasedMetadata()).toMatchObject({
@@ -423,7 +427,7 @@ describe("reserve recovery mode", () => {
       expect(reportProgress).toHaveBeenLastCalledWith({ stage: "recovering-reserve-config" });
       throw new Error("config recovery failed");
     });
-    const result = await runFiveMinuteReserveRecoverySlot(runtime("recover"));
+    const result = await recoverSlot();
     expect(result.jobsErrored).toBe(1);
     expect(reportProgress.mock.calls.map(([update]) => update.stage)).toEqual([
       "preparing-reserve-checkpoint", "recovering-reserve-config",
@@ -436,7 +440,7 @@ describe("reserve recovery mode", () => {
       inspection: { ...EMPTY_INSPECTION, incompatibleCheckpointCount: 14 },
       prepared: [],
     });
-    const result = await runFiveMinuteReserveRecoverySlot(runtime("recover"));
+    const result = await recoverSlot();
     expect(result.jobsDegraded).toBe(0);
     expect(latestLeasedResult).toMatchObject({ status: "ok" });
     expect(leasedMetadata()).toMatchObject({
@@ -459,7 +463,7 @@ describe("reserve recovery mode", () => {
         reason: "producer-slot-priority", scheduleKey: "fourHourlyReserveSync", slotStartedAt: 1000,
         observedAt: 1000, lookaheadSec: 1440, condition: "next-slot-lookahead",
       });
-    await runFiveMinuteReserveRecoverySlot(runtime("recover"));
+    await recoverSlot();
     expect(latestLeasedResult).toMatchObject({ status });
     expect(leasedMetadata()).toMatchObject({
       reason: errors ? "reserve-replay-child-error" : degraded ? "reserve-replay-child-degraded" : "producer-slot-priority",
@@ -468,11 +472,8 @@ describe("reserve recovery mode", () => {
 
   it("prioritizes checkpoint continuation over targeted config repair", async () => {
     mocks.configRecovery.mockResolvedValue({ disposition: "config-recovery-checked", attempted: ["usdt-tether"], healed: [], failed: ["usdt-tether"], deferredCount: 0 });
-    mocks.claim.mockResolvedValue({ disposition: "claimed", checkpoint: {
-      scheduleKey: "fourHourlyReserveSync", slotStartedAt: 800,
-      attemptNo: 2, executionGeneration: 2, sourceAttemptNo: 1, childDispositions: {},
-    } });
-    const result = await runFiveMinuteReserveRecoverySlot(runtime("recover"));
+    mocks.claim.mockResolvedValue({ disposition: "claimed", checkpoint: recoverySlot() });
+    const result = await recoverSlot();
     expect(result.jobsDegraded).toBe(0);
     expect(mocks.runReserveSlot).toHaveBeenCalledTimes(1);
     expect(leasedMetadata()).toMatchObject({
@@ -484,12 +485,12 @@ describe("reserve recovery mode", () => {
 
   it("reports capacity deferral but not producer-lease contention as degraded", async () => {
     mocks.configRecovery.mockResolvedValue({ attempted: [], healed: [], failed: [], deferredCount: 2 });
-    expect((await runFiveMinuteReserveRecoverySlot(runtime("recover"))).jobsDegraded).toBe(1);
+    expect((await recoverSlot()).jobsDegraded).toBe(1);
     mocks.configRecovery.mockResolvedValue({
       disposition: "config-recovery-skipped", reason: "sync-live-reserves-lease-held",
       attempted: [], healed: [], failed: [],
     });
-    expect((await runFiveMinuteReserveRecoverySlot(runtime("recover"))).jobsDegraded).toBe(0);
+    expect((await recoverSlot()).jobsDegraded).toBe(0);
     expect(leasedMetadata()).toMatchObject({
       configRecovery: { disposition: "config-recovery-skipped", reason: "sync-live-reserves-lease-held" },
     });
@@ -502,12 +503,9 @@ describe("reserve recovery mode", () => {
       attempted: ["covered"], healed: ["covered"], failed: [], deferredCount: 0, warnings,
     });
     if (hasCheckpoint) {
-      mocks.claim.mockResolvedValue({ disposition: "claimed", checkpoint: {
-        scheduleKey: "fourHourlyReserveSync", slotStartedAt: 800,
-        attemptNo: 2, executionGeneration: 2, sourceAttemptNo: 1, childDispositions: {},
-      } });
+      mocks.claim.mockResolvedValue({ disposition: "claimed", checkpoint: recoverySlot() });
     }
-    expect((await runFiveMinuteReserveRecoverySlot(runtime("recover"))).jobsDegraded).toBe(hasCheckpoint ? 0 : 1);
+    expect((await recoverSlot()).jobsDegraded).toBe(hasCheckpoint ? 0 : 1);
     expect(leasedMetadata()).toMatchObject({
       checkpointsClaimed: hasCheckpoint ? 1 : 0,
       configRecovery: hasCheckpoint ? { disposition: "deferred-for-cohort" }
@@ -520,15 +518,12 @@ describe("reserve recovery mode", () => {
     [0, 1, 1, "reserve-replay-child-degraded", "degraded"],
     [0, 0, 1, "reserve-replay-deferred", "degraded"],
   ])("names the primary reason with child precedence (%s/%s/%s)", async (errors, degraded, skipped, reason, status) => {
-    mocks.claim.mockResolvedValue({ disposition: "claimed", checkpoint: {
-      scheduleKey: "fourHourlyReserveSync", slotStartedAt: 800, attemptNo: 2,
-      executionGeneration: 2, sourceAttemptNo: 1, childDispositions: {},
-    } });
+    mocks.claim.mockResolvedValue({ disposition: "claimed", checkpoint: recoverySlot() });
     mocks.configRecovery.mockResolvedValue({
       attempted: ["coin"], healed: [], failed: ["coin"], missingFetcherCount: 1, deferredCount: 1,
     });
     mocks.runReserveSlot.mockResolvedValue({ jobsErrored: errors, jobsDegraded: degraded, jobsSkipped: skipped, jobs: [] });
-    await runFiveMinuteReserveRecoverySlot(runtime("recover"));
+    await recoverSlot();
     expect(latestLeasedResult).toMatchObject({ status });
     expect(leasedMetadata()).toMatchObject({
       reason, reasons: expect.arrayContaining([reason]),
@@ -542,7 +537,7 @@ describe("reserve recovery mode", () => {
       reason: "producer-slot-priority", scheduleKey: "fourHourlyReserveSync", slotStartedAt: 1000,
       observedAt: 1000, lookaheadSec: 1440, condition,
     });
-    await runFiveMinuteReserveRecoverySlot(runtime("recover"));
+    await recoverSlot();
     expect(latestLeasedResult).toMatchObject({ status: "degraded" });
     expect(leasedMetadata()).toMatchObject({
       reason: "reserve-config-recovery-failed",
@@ -560,7 +555,7 @@ describe("reserve recovery mode", () => {
         job, status: "skipped_neutral", reason: "reserve-cohort-continuation",
       })),
     });
-    await runFiveMinuteReserveRecoverySlot(runtime("recover"));
+    await recoverSlot();
     expect(latestLeasedResult).toMatchObject({ status: "ok", itemCount: 1 });
     expect(leasedMetadata()).toMatchObject({
       disposition: "cohort-continuation", continuationPending: true, reasons: [],

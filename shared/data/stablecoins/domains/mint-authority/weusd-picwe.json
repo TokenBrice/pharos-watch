@@ -4,7 +4,7 @@
     "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "WEUSD has independent native issuance on BSC, Base, Arbitrum, HashKey Chain, Plume, and Movement. The PicWe admin EOA is an uncapped EVM native minter/admin across the five EVM deployments, while the Movement package publisher controls the native mint/redeem modules and their undelayed compatible upgrades. PicWe's self-built burn/mint bridge contract, relayer, and bridge-module upgrade surface are assessed separately under bridgeRouteRisk. About 95% of supply is a legacy Movement token, 0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0, from an older package. A single key, 0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d, can upgrade that package without delay (read December 23, 2026).",
+    "summary": "WEUSD has independent native issuance on BSC, Base, Arbitrum, HashKey Chain, Plume, and Movement. The PicWe admin EOA is an uncapped EVM native minter/admin across the five EVM deployments, while the Movement package publisher controls the native mint/redeem modules and their undelayed compatible upgrades. PicWe's self-built burn/mint bridge contract, relayer, and bridge-module upgrade surface are assessed separately under bridgeRouteRisk. About 95% of supply is a legacy Movement token, 0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0, from an older package. A single key, 0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d, can upgrade that package without delay (read December 24, 2026).",
     "upgradeability": {
       "model": "custom",
       "deploymentRefs": [
@@ -23,8 +23,8 @@
       "observedBlock": 85281248,
       "sources": [
         {
-          "label": "PicWe WEUSD contract directory",
-          "url": "https://docs.picwe.org/developers/contracts"
+          "label": "PicWe WEUSD contract directory (archived 2026-07-21)",
+          "url": "https://web.archive.org/web/20260721101734/https://docs.picwe.org/developers/contracts"
         },
         {
           "label": "Movement Aptos REST: WEUSD package registry",
@@ -90,8 +90,8 @@
         "evidence": "Independently retrieved 2026-10-20 at BSC block 125063414, hash 0xbab0708773795ff028a6da5f7562f2265dd413c1be529d3926919e5569c93ea8, timestamp 2026-10-01T07:50:06Z: hasRole(keccak256(MINTER_ROLE),0x5d54f1092fd1750a3ab96972dc1867c5b23ef22c) on canonical WEUSD returned true and eth_getCode returned 13149 bytes. The issuer directory names this exact 40-hex-digit contract, whereas the earlier exclusion omitted the final C. Verified WeUSDMintRedeem source exposes public mintWeUSD against its configured stablecoin and an ADMIN_ROLE-controlled setStablecoin, plus cross-chain reserve withdrawal and accounting functions. This records the positively identified BSC native mint path only; no immutable collateral gate, complete execution inventory, new signer independence or current all-chain reserve reconciliation is asserted. The separately retained issuer EOA's unrestricted mint/admin powers remain binding.",
         "sources": [
           {
-            "label": "Issuer exact native mint/redeem directory, retrieved 2026-10-20",
-            "url": "https://docs.picwe.org/developers/contracts"
+            "label": "Issuer exact native mint/redeem directory, retrieved 2026-10-20 (archived 2026-07-21)",
+            "url": "https://web.archive.org/web/20260721101734/https://docs.picwe.org/developers/contracts"
           },
           {
             "label": "Pinned BSC account and MINTER_ROLE observations, block 125063414",
@@ -116,7 +116,7 @@
         "observedBlock": 50067179,
         "evidence": "Independently retrieved 2026-10-20 at Base block 50067179, hash 0x1db23e7435345383f5bcd913a8141e0ae1036476ef02b39072c8a99d0f6b0e3b, timestamp 2026-08-16T23:41:45Z: the exact issuer-published contract ending F22C holds MINTER_ROLE on native WEUSD and has 13149 bytes of code, byte-equal to the independently observed BSC mint/redeem runtime. Restores a native path wrongly excluded through a truncated address; no complete execution certificate, immutable collateral gate, signer independence or refreshed sibling observation is asserted.",
         "sources": [
-          {"label": "Issuer exact native mint/redeem directory, retrieved 2026-10-20", "url": "https://docs.picwe.org/developers/contracts"},
+          {"label": "Issuer exact native mint/redeem directory, retrieved 2026-10-20 (archived 2026-07-21)", "url": "https://web.archive.org/web/20260721101734/https://docs.picwe.org/developers/contracts"},
           {"label": "Pinned Base role and runtime observations at block 50067179", "url": "https://base-mainnet.g.alchemy.com/v2/"},
           {"label": "Verified native mint/redeem source with byte-equal observed sibling runtime", "url": "https://sourcify.dev/server/v2/contract/56/0x5d54f1092fd1750a3ab96972dc1867c5b23ef22c?fields=sources,abi"}
         ]
@@ -134,7 +134,7 @@
         "observedBlock": 495300024,
         "evidence": "Independently retrieved 2026-10-20 at Arbitrum block 495300024, hash 0xf0747fdc519a41a1ef24bc4527aba1b7602b5e97c050156af7a252eba7d63c0e, timestamp 2026-08-16T23:44:24Z: the exact issuer-published contract ending F22C holds MINTER_ROLE on native WEUSD and has 13149 bytes of code, byte-equal to the independently observed BSC mint/redeem runtime. Restores a native path wrongly excluded through a truncated address; no complete execution certificate, immutable collateral gate, signer independence or refreshed sibling observation is asserted.",
         "sources": [
-          {"label": "Issuer exact native mint/redeem directory, retrieved 2026-10-20", "url": "https://docs.picwe.org/developers/contracts"},
+          {"label": "Issuer exact native mint/redeem directory, retrieved 2026-10-20 (archived 2026-07-21)", "url": "https://web.archive.org/web/20260721101734/https://docs.picwe.org/developers/contracts"},
           {"label": "Pinned Arbitrum role and runtime observations at block 495300024", "url": "https://arb-mainnet.g.alchemy.com/v2/"},
           {"label": "Verified native mint/redeem source with byte-equal observed sibling runtime", "url": "https://sourcify.dev/server/v2/contract/56/0x5d54f1092fd1750a3ab96972dc1867c5b23ef22c?fields=sources,abi"}
         ]
@@ -152,7 +152,7 @@
         "observedBlock": 87694882,
         "evidence": "Independently retrieved 2026-10-20 at Plume block 87694882, hash 0x696693292187ce31cd750ec0e19326d941fcbd86f08cec75e917640ebb59715e, timestamp 2026-08-16T23:44:35Z: the exact issuer-published contract ending F22C holds MINTER_ROLE on native WEUSD and has 13149 bytes of code, byte-equal to the independently observed BSC mint/redeem runtime. Restores a native path wrongly excluded through a truncated address; no complete execution certificate, immutable collateral gate, signer independence or refreshed sibling observation is asserted.",
         "sources": [
-          {"label": "Issuer exact native mint/redeem directory, retrieved 2026-10-20", "url": "https://docs.picwe.org/developers/contracts"},
+          {"label": "Issuer exact native mint/redeem directory, retrieved 2026-10-20 (archived 2026-07-21)", "url": "https://web.archive.org/web/20260721101734/https://docs.picwe.org/developers/contracts"},
           {"label": "Pinned Plume role and runtime observations at block 87694882", "url": "https://rpc.plume.org"},
           {"label": "Verified native mint/redeem source with byte-equal observed sibling runtime", "url": "https://sourcify.dev/server/v2/contract/56/0x5d54f1092fd1750a3ab96972dc1867c5b23ef22c?fields=sources,abi"}
         ]
@@ -174,8 +174,8 @@
         "evidence": "At Movement ledger version 196018785 / block height 85281248, the PicWe account 0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6 had package picwe at upgrade_number 0 with compatible upgrade policy 1 and an authentication key equal to the publishing account. This is the native Movement mint/redeem authority for weusd_mint_redeem and can publish compatible replacements with no on-chain timelock. The same package contains weusd_cross_chain_gas; that bridge-module upgrade capability is separately represented under Bridge Risk, while this Mint Authority control covers the native mint-critical package path. The EVM WEUSD contracts on BSC, Base, Arbitrum, and Plume have zero EIP-1967 implementation slots and are not proxies.",
         "sources": [
           {
-            "label": "PicWe WEUSD contract directory",
-            "url": "https://docs.picwe.org/developers/contracts"
+            "label": "PicWe WEUSD contract directory (archived 2026-07-21)",
+            "url": "https://web.archive.org/web/20260721101734/https://docs.picwe.org/developers/contracts"
           },
           {
             "label": "Movement Aptos REST: WEUSD account",
@@ -190,6 +190,48 @@
             "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6/module/weusd_mint_redeem"
           }
         ]
+      },
+      {
+        "label": "PicWe legacy Movement package publisher",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "upgrade-only",
+        "chain": "movement",
+        "address": "0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d",
+        "deploymentRefs": [
+          "movement:0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0"
+        ],
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 110113458,
+        "evidence": "At Movement ledger version 246146507 (block 110113458, 2026-12-24T12:08:53Z) two operators return the same package registry for 0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d: package picwe, upgrade_number 17, compatible upgrade policy 1, no published source. The account's authentication key equals its address and its transactions carry one Ed25519 signature, so one key can replace the code that mints this token, with no on-chain timelock. The token 0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0 had 465,086.702603 WEUSD outstanding. Its weusd module holds the mint, transfer and burn capabilities and lets weusd_operations, system_manager and utils call mint. Users mint through weusd_operations::mintWeUSD and mint_weusd_for. A separate price key, 0xe479f5e3d09b4f3b716ecc7b1a4f08db5b52eba2a90061db83e593863ba3f60f, posts the MOVE price; its last update was on 2025-11-30. The module code is not published, so the effect of that key on mint amounts is not established. The package has no cross-chain module.",
+        "sources": [
+          {
+            "label": "Movement legacy PicWe package registry at ledger version 246146507",
+            "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d/resource/0x1::code::PackageRegistry?ledger_version=246146507"
+          },
+          {
+            "label": "Movement legacy weusd module at ledger version 246146507",
+            "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d/module/weusd?ledger_version=246146507"
+          },
+          {
+            "label": "Movement legacy weusd_operations module at ledger version 246146507",
+            "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d/module/weusd_operations?ledger_version=246146507"
+          },
+          {
+            "label": "Transactions signed by the legacy package account",
+            "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d/transactions?limit=25"
+          },
+          {
+            "label": "Movement legacy WEUSD supply at ledger version 246146507 (official node)",
+            "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0/resource/0x1::fungible_asset::ConcurrentSupply?ledger_version=246146507"
+          },
+          {
+            "label": "Same read on a second operator (Sentio)",
+            "url": "https://rpc.sentio.xyz/movement/v1/accounts/0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0/resource/0x1::fungible_asset::ConcurrentSupply?ledger_version=246146507"
+          }
+        ]
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -201,28 +243,28 @@
       "reviewedAt": "2026-08-16",
       "sources": [
         {
-          "label": "PicWe WEUSD contract directory",
-          "url": "https://docs.picwe.org/developers/contracts"
+          "label": "PicWe WEUSD contract directory (archived 2026-07-21)",
+          "url": "https://web.archive.org/web/20260721101734/https://docs.picwe.org/developers/contracts"
         },
         {
           "label": "BscScan WEUSD contract",
           "url": "https://bscscan.com/address/0xdd73ea766b80417c0607a3f08e34a0c415d89d56#code"
         },
         {
-          "label": "PicWe WEUSD docs",
-          "url": "https://docs.picwe.org/what-is-weusd"
+          "label": "PicWe WEUSD docs (archived 2026-07-21)",
+          "url": "https://web.archive.org/web/20260721102945/https://docs.picwe.org/what-is-weusd"
         },
         {
           "label": "Movement Aptos REST: WEUSD contract resources",
           "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6/resources"
         },
         {
-          "label": "PicWe WEUSD Mint & Redeem documentation",
-          "url": "https://docs.picwe.org/mint-and-redeem"
+          "label": "PicWe WEUSD Mint & Redeem documentation (archived 2026-08-09)",
+          "url": "https://web.archive.org/web/20260809051416/https://docs.picwe.org/mint-and-redeem"
         },
         {
-          "label": "PicWe cross-chain transfer documentation",
-          "url": "https://docs.picwe.org/cross-chain-transfer"
+          "label": "PicWe cross-chain transfer documentation (archived 2026-07-21)",
+          "url": "https://web.archive.org/web/20260721101758/https://docs.picwe.org/cross-chain-transfer"
         }
       ]
     }

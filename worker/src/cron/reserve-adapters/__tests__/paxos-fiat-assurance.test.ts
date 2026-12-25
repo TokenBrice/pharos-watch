@@ -60,24 +60,25 @@ const hash = (value: string | Uint8Array) => createHash("sha256").update(value).
 const unixSeconds = (date: string) => Date.parse(date) / 1000;
 
 const SITE = "https://framerusercontent.com/sites/3LisDBBNdK504GXe51PoGF";
-const MAIN_URL = `${SITE}/script_main.wa79stHA.mjs`;
-// Full captures from script_main.wa79stHA (2026-12-08T14:24Z) except USDG,
-// republished under script_main.Q7iOimmU (2026-12-12T03:02:10Z).
+const MAIN_URL = `${SITE}/script_main.DwgyNylc.mjs`;
+// Full captures named by script_main.DwgyNylc (2026-12-24T10:30:33Z).
 const PAGE_CAPTURES = {
-  PAXG: { file: "./fixtures/paxos/paxg-2026-12-08.module.txt.gz", bytes: 30_448, sha256: "b27755075f94b284a2f962fce0ae7737c8887eb809a4a54c6fffacb4a3e2ecf0", reports: 86 },
-  PYUSD: { file: "./fixtures/paxos/pyusd-2026-12-08.module.txt.gz", bytes: 27_018, sha256: "776c1d20248fb24486948e00a8dc77f98df4c16b698a47fcfc5eeb457513d34b", reports: 40 },
-  USDG: { file: "./fixtures/paxos/usdg-2026-12-12.module.txt.gz", bytes: 23_407, sha256: "3a4e06740601eeb2ddfa254fe695b02bbb413cdca477110b668eb5a9c422a89b", reports: 25 },
-  USDP: { file: "./fixtures/paxos/usdp-2026-12-08.module.txt.gz", bytes: 31_489, sha256: "8ea9671a2834af54a7a0ee00ffc7156f9f4c31d7b814eac94a227aa93ff6b275", reports: 98 },
+  PAXG: { file: "./fixtures/paxos/paxg-2026-12-24.module.txt.gz", bytes: 30_575, sha256: "6c53a881821eea75edd0b78a123f8098c78abe3845f5fbe8ace94c21b6b24205", reports: 87 },
+  PYUSD: { file: "./fixtures/paxos/pyusd-2026-12-24.module.txt.gz", bytes: 27_145, sha256: "c85d089bebd9200ee8dd37cf5d0598c798d42eb77beaceb70d561dcd7250aeb9", reports: 41 },
+  USDG: { file: "./fixtures/paxos/usdg-2026-12-24.module.txt.gz", bytes: 23_433, sha256: "4166f6486a67a1df969e43f46b1dc40eaf3b9a0aa7c77e19da7d2ebbdb045f4a", reports: 26 },
+  USDP: { file: "./fixtures/paxos/usdp-2026-12-24.module.txt.gz", bytes: 31_616, sha256: "9948ed2cdd8a8953a65ad3950e9862b0cc6ce5558ff5f79563372f628bef3626", reports: 99 },
 } as const;
+const NOW = "2026-12-24T10:31:00Z";
+const AS_OF = "2026-11-30T17:00:00-05:00";
 const CASES = [
-  { product: "PAXG", id: "paxg-paxos", module: "avuWnv-e4HFIELSNnQP7baCWD7zHbPbWAQvl15RQSvE.COc2L5Bz.mjs", now: "2026-12-08T00:00:00Z", assets: 446552, liabilities: 446552, asOf: "2026-10-30T17:00:00-04:00", classes: ["commodity-allocated"] },
-  { product: "PYUSD", id: "pyusd-paypal", module: "SAVHUiEw0HPq6DH05ipqb0NsQ55rBrp9DKKYEGwJw58.BbQRZPiU.mjs", now: "2026-12-08T00:00:00Z", assets: 2841351208, liabilities: 2834081181, asOf: "2026-10-30T17:00:00-04:00", classes: ["bank-deposit", "repo", "treasury-bill"] },
-  { product: "USDG", id: "usdg-paxos", module: "VCnptFUDJ9zC1XGhKVLaHKgjVwd_uoajx8isWFtlaF0.lNs2fJje.mjs", now: "2026-12-12T03:03:00Z", assets: 3010206586, liabilities: 3005563294, asOf: "2026-10-30T17:00:00-04:00", classes: ["bank-deposit", "money-market-fund", "treasury-bill"] },
-  { product: "USDP", id: "usdp-paxos", module: "Q_3-xrtnLJJNxvsH7wMSKf8GP9X7Npwm0qG9kcCmT8Y.BNfXNrLg.mjs", now: "2026-12-08T00:00:00Z", assets: 22536743, liabilities: 22498494, asOf: "2026-10-30T17:00:00-04:00", classes: ["bank-deposit", "repo"] },
+  { product: "PAXG", id: "paxg-paxos", module: "JdyvXkaadsCIh6NBzhirmPsHpDj92Fg1denN-Ez-fBk.DQ-NaHDE.mjs", assets: 448142, liabilities: 448141, classes: ["commodity-allocated"] },
+  { product: "PYUSD", id: "pyusd-paypal", module: "ZAEWbqmCaEOW90M0IZAb9wVy_UmTEtZSgnZMdHUpguM.CYSj6rf6.mjs", assets: 2319550078, liabilities: 2311861258, classes: ["bank-deposit", "repo", "treasury-bill"] },
+  { product: "USDG", id: "usdg-paxos", module: "nr-jpafgw2kP2hvXZ5EIYSsx5R_RlL3NQ9E3h_ChUSk.BfA4o_Mr.mjs", assets: 2587539431, liabilities: 2582046813, classes: ["bank-deposit", "money-market-fund", "treasury-bill"] },
+  { product: "USDP", id: "usdp-paxos", module: "DxhBfrYpw63ge-_h7XwWlgXkrxsPXroWlCiuinXBkA4.B4edv8Gg.mjs", assets: 22322847, liabilities: 22282837, classes: ["bank-deposit", "repo"] },
 ] as const;
 const stripCaptureHeader = (text: string) => text.replace(/^<!--[^]*?-->\s*/, "");
 const readText = (name: string) => stripCaptureHeader(readFileSync(new NodeURL(`./fixtures/paxos/${name}`, import.meta.url), "utf8"));
-const MIGRATED_MAIN = readText("main-2026-12-08.mjs.txt");
+const MIGRATED_MAIN = readText("main-2026-12-24.mjs.txt");
 function fixture(product: string): string {
   const capture = PAGE_CAPTURES[product as keyof typeof PAGE_CAPTURES];
   // https://framerusercontent.com/sites/3LisDBBNdK504GXe51PoGF/<pageModuleId>.<chunk>.mjs
@@ -126,22 +127,20 @@ describe("Paxos product assurance", () => {
     const newerPage = `${page}\nconst september={file:\`${NEWER_PDF}\`};`;
     expect(newerPage).not.toBe(page);
     expect(newerPage).toContain(manifest.reportUrl);
-    const mainUrl = row.product === "USDG" ? `${SITE}/script_main.Q7iOimmU.mjs` : MAIN_URL;
-    const main = row.product === "USDG" ? readText("main-2026-12-12.mjs.txt") : MIGRATED_MAIN;
     const network = installAdapterNetwork({
       html: {
-        [manifest.officialIndexUrl]: `<script src="${mainUrl}"></script>`,
-        [mainUrl]: () => main.replace(row.module, changed ? nextModule : row.module),
-        [new URL(row.module, mainUrl).href]: page,
-        [new URL(nextModule, mainUrl).href]: newerPage,
+        [manifest.officialIndexUrl]: `<script src="${MAIN_URL}"></script>`,
+        [MAIN_URL]: () => MIGRATED_MAIN.replace(row.module, changed ? nextModule : row.module),
+        [new URL(row.module, MAIN_URL).href]: page,
+        [new URL(nextModule, MAIN_URL).href]: newerPage,
         [manifest.reportUrl]: pdfResponse(PDF),
       },
     });
-    const nowSec = Math.floor(unixSeconds(row.now));
+    const nowSec = Math.floor(unixSeconds(NOW));
     const { result } = await runAdapter("paxos-independent-assurance", row.id, { network, nowSec });
     expect(result.warnings?.some((w) => w.code === "newer-unreviewed-report")).not.toBe(true);
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(row.assets / row.liabilities, 12);
-    expect(result.metadata?.sourceTimestamp).toBe(unixSeconds(row.asOf));
+    expect(result.metadata?.sourceTimestamp).toBe(unixSeconds(AS_OF));
     expect(result.slices.map((s) => s.assetClass).sort()).toEqual([...row.classes].sort());
     expectLiabilityMismatch(original);
     changed = true;
@@ -151,12 +150,12 @@ describe("Paxos product assurance", () => {
     expect(newer.warnings).toContainEqual(expect.objectContaining({ code: "newer-unreviewed-report", effect: "degraded", message: expect.stringContaining(NEWER_PDF) }));
   });
 
-  it("rejects the retired USDG page identity before requesting its archive", async () => {
+  it("rejects a retired page identity before requesting its archive", async () => {
     const manifest = getManifest("USDG");
     const network = installAdapterNetwork({
       html: {
         [manifest.officialIndexUrl]: `<script src="${MAIN_URL}"></script>`,
-        [MAIN_URL]: MIGRATED_MAIN,
+        [MAIN_URL]: MIGRATED_MAIN.replace(CASES[2].module, "VCnptFUDJ9zC1XGhKVLaHKgjVwd_uoajx8isWFtlaF0.lNs2fJje.mjs"),
       },
     });
     await expect(runAdapter("paxos-independent-assurance", "usdg-paxos", { network, validate: false }))
@@ -178,7 +177,7 @@ describe("Paxos product assurance", () => {
       },
     });
     await expect(runAdapter("paxos-independent-assurance", row.id, {
-      network, nowSec: Math.floor(unixSeconds("2026-12-01T00:00:00Z")), validate: false,
+      network, nowSec: Math.floor(unixSeconds(NOW)), validate: false,
     })).rejects.toThrow(gate === "length" ? "PDF byte length" : "PDF SHA-256");
   });
 });
@@ -249,7 +248,8 @@ describe("Paxos discovered main module and report-selection list", () => {
     // The September 30 capture predates only the September 30 report itself.
     expect(readPaxosReportSelection(SEPTEMBER_PAGE)).toEqual(selection.filter((url) => url !== REPORT_URL));
     expect(selection).toContain(REPORT_URL);
-    const archivedWithoutNewer = BINDING.reviewedReportAssetIds.filter((id) => `https://framerusercontent.com/assets/${id}.pdf` !== CURRENT_REPORT_URL);
+    const laterReports: string[] = [`${ASSET}MYK9AZ20FCoqgvSxOMgztIRvaM.pdf`, CURRENT_REPORT_URL];
+    const archivedWithoutNewer = BINDING.reviewedReportAssetIds.filter((id) => !laterReports.includes(`${ASSET}${id}.pdf`));
     expect(selection.map((url) => url.replace(/^.*\/(\w+)\.pdf$/, "$1")).sort()).toEqual([...archivedWithoutNewer].sort());
   });
 
@@ -427,15 +427,15 @@ describe("Paxos discovered main module and report-selection list", () => {
 
   it("reconciles every native gold liability and rejects an omitted Solana row", () => {
     const manifest = getManifest("PAXG");
-    expect(reconcile(manifest)).toMatchObject({ computedAssetTotal: "446552", liabilityTotal: "446552", collateralizationRatio: 1 });
+    expect(reconcile(manifest)).toMatchObject({ computedAssetTotal: "448142", liabilityTotal: "448141", collateralizationRatio: 448142 / 448141 });
     for (const row of [
-      { code: "solana", label: "PAXG redeemable Solana tokens", amount: "3211" },
+      { code: "solana", label: "PAXG redeemable Solana tokens", amount: "4435" },
       { code: "robinhood", label: "PAXG redeemable Robinhood tokens", amount: "10" },
-      { code: "base", label: "PAXG redeemable Base tokens", amount: "440" },
-      { code: "access-restricted", label: "PAXG temporarily access-restricted tokens backed by reserves", amount: "1951" },
+      { code: "base", label: "PAXG redeemable Base tokens", amount: "845" },
+      { code: "access-restricted", label: "PAXG temporarily access-restricted tokens backed by reserves", amount: "414" },
     ]) expect(manifest.liabilities).toContainEqual(row);
     expect(() => reconcile({ ...manifest, liabilities: manifest.liabilities.filter((row) => row.code !== "solana") }))
-      .toThrow("liability total 443341 does not match manifest 446552");
+      .toThrow("liability total 443706 does not match manifest 448141");
   });
 });
 
@@ -583,8 +583,8 @@ const FIXTURE_PDF_BYTES = new TextEncoder().encode("%PDF-1.7\nfixture\n");
 function viewerUrl(id: string, period: string) {
   return `https://fwc.widen.net/s/${id}/fidelity-digital-assets---fidd-reserve-attestation-report---${period}`;
 }
-const VIEWER_URL = viewerUrl("bk9ks59hxt", "october");
-const NOVEMBER_VIEWER_URL = viewerUrl("nextreport", "november");
+const VIEWER_URL = viewerUrl("gmbclftp8p", "november");
+const NEWER_VIEWER_URL = viewerUrl("nextreport", "december");
 const SEPTEMBER_VIEWER_URL = viewerUrl("bbtmltgbgf", "september-2026");
 const CDN_PDF_URL =
   "https://cf-store.widencdn.net/fwc/1/4/7/147b4558-cc40-4196-b5a8-d5ad517e019a.pdf?response-content-type=application%2Fpdf";
@@ -603,13 +603,13 @@ function fidelityIndex(indexHtml: string) {
 }
 
 function fiddIndexFixture(extraInAccordion = ""): string {
-  const links = link(VIEWER_URL, "October") + link(SEPTEMBER_VIEWER_URL, "September");
+  const links = link(VIEWER_URL, "November") + link(SEPTEMBER_VIEWER_URL, "September");
   return `<html><body><h5 class="coh-accordion-title"><a href="#y2026">2026</a></h5><div id="y2026">${links}${extraInAccordion}</div></body></html>`;
 }
 
 function viewerFixture(withDownloadAnchor = true): string {
-  return `<html><head><title>Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---October.pdf</title></head><body>${withDownloadAnchor
-    ? `<a id="download" href="/content/oulzoztl4p/original/Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---October.pdf?u=zfczv1&amp;download=true"><span>Download</span></a>`
+  return `<html><head><title>Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---November.pdf</title></head><body>${withDownloadAnchor
+    ? `<a id="download" href="/content/ugpzsop1fk/original/Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---November.pdf?u=5lvvtn&amp;download=true"><span>Download</span></a>`
     : ""}</body></html>`;
 }
 
@@ -660,8 +660,7 @@ describe("fidd-independent-assurance (PwC FIDD examination)", () => {
   function prepareViewer() {
     const reviewed = getManifest("FIDD");
     const profile = fiddIndependentAssuranceProfile(fiddParams().viewerUrlPattern);
-    return (index: string, reportDate = reviewed.reportDate) =>
-      profile.prepareIndexHtml!(index, new AbortController().signal, undefined, { ...reviewed, reportDate });
+    return (index: string) => profile.prepareIndexHtml!(index, new AbortController().signal, undefined, reviewed);
   }
 
   afterEach(() => {
@@ -669,27 +668,31 @@ describe("fidd-independent-assurance (PwC FIDD examination)", () => {
     vi.restoreAllMocks();
   });
 
-  it("reviews the October 30, 2026 PwC examination with the October 30 column figures", () => {
+  it("reviews the November 30, 2026 PwC examination and takes the ratio from net assets", () => {
     const manifest = getManifest("FIDD");
     expect(manifest.assuranceTier).toBe("independent-assurance");
     expect(manifest.attestor).toBe("PricewaterhouseCoopers LLP");
     expect(manifest.conclusion).toBe("unmodified");
-    expect(manifest.reportAsOf).toBe("2026-10-30T17:00:00-04:00");
-    expect(manifest.reportIssuedAt).toBe("2026-11-24T23:59:00-04:00");
+    expect(manifest.reportAsOf).toBe("2026-11-30T17:00:00-05:00");
+    expect(manifest.reportIssuedAt).toBe("2026-12-23T23:59:00-05:00");
     expect(manifest.assets).toEqual([
-      { code: "cash-deposits", label: expect.stringContaining("Cash deposits held in bank deposit accounts"), amount: "20446256.98" },
-      { code: "us-treasury-bills", label: "U.S. Treasury bills (October 30 column)", amount: "36556390.08" },
+      { code: "cash-deposits", label: expect.stringContaining("Cash deposits held in bank deposit accounts"), amount: "21486002.20" },
+      { code: "us-treasury-bills", label: "U.S. Treasury bills (November 30 column)", amount: "32330844.23" },
     ]);
     expect(manifest.liabilities).toEqual([
-      { code: "ethereum", label: expect.stringContaining("Ethereum Mainnet tokens"), amount: "47410463" },
+      { code: "ethereum", label: expect.stringContaining("Ethereum Mainnet tokens"), amount: "51210469" },
     ]);
     expect(reconcile(manifest)).toMatchObject({
-      computedAssetTotal: "57002647.06",
-      liabilityTotal: "47410463",
+      computedAssetTotal: "53816846.43",
+      liabilityTotal: "51210469",
+      collateralizationRatio: 53714758.86 / 51210469,
       reportedAssetDifference: "0",
       reportedLiabilityDifference: "0",
       reserveShortfall: "0",
     });
+    // Gross holdings above the token count do not hide a net shortfall.
+    const [netOther] = manifest.adjustments!;
+    expect(reconcile({ ...manifest, adjustments: [{ ...netOther, amount: "-2606478.43" }] }).reserveShortfall).toBe("101");
   });
 
   it("declares the independent-assurance descriptor", () => {
@@ -702,9 +705,8 @@ describe("fidd-independent-assurance (PwC FIDD examination)", () => {
   it("derives the report year from dated viewer/PDF names or accordion year context", () => {
     expect(fiddReportDate("https://fwc.widen.net/s/id/report---august26", "")).toBe("2026-08-31");
     expect(fiddReportDate(SEPTEMBER_VIEWER_URL, "")).toBe("2026-09-30");
-    expect(fiddReportDate(VIEWER_URL, "FIDD report year:2026")).toBe("2026-10-30");
+    expect(fiddReportDate(VIEWER_URL, "FIDD report year:2026")).toBe("2026-11-30");
     expect(fiddReportDate(VIEWER_URL, "")).toBeNull();
-    expect(fiddReportDate(NOVEMBER_VIEWER_URL, "FIDD report year:2026")).toBe("2026-11-30");
     expect(fiddReportDate("https://fwc.widen.net/content/report---august-2026.pdf", "")).toBe("2026-08-31");
     expect(fiddReportDate("https://fwc.widen.net/content/report---january2027.pdf", "")).toBe("2027-01-31");
   });
@@ -712,13 +714,13 @@ describe("fidd-independent-assurance (PwC FIDD examination)", () => {
   it("reads only the reviewed-period viewer and names a newer viewer from the index alone", async () => {
     // The newer viewer is unreachable: discovery must not depend on it.
     const network = installAdapterNetwork({
-      html: { [VIEWER_URL]: viewerFixture(), [NOVEMBER_VIEWER_URL]: { status: 503, body: "unavailable" } },
+      html: { [VIEWER_URL]: viewerFixture(), [NEWER_VIEWER_URL]: { status: 503, body: "unavailable" } },
     });
     const prepare = prepareViewer();
-    const prepared = await prepare(fiddIndexFixture(link(VIEWER_URL, "October again") + link(NOVEMBER_VIEWER_URL, "November")));
+    const prepared = await prepare(fiddIndexFixture(link(VIEWER_URL, "November again") + link(NEWER_VIEWER_URL, "December")));
     expect(prepared).toMatchObject({
-      html: expect.stringContaining("October.pdf"),
-      newerUnreviewedReport: { reportDate: "2026-11-30", reportUrl: NOVEMBER_VIEWER_URL },
+      html: expect.stringContaining("November.pdf"),
+      newerUnreviewedReport: { reportDate: "2026-12-31", reportUrl: NEWER_VIEWER_URL },
     });
     expect(network.requests.map((request) => request.url)).toEqual([VIEWER_URL]);
   });
@@ -726,12 +728,9 @@ describe("fidd-independent-assurance (PwC FIDD examination)", () => {
   it("rejects a yearless viewer link outside any year accordion and duplicate reviewed-period viewers", async () => {
     installAdapterNetwork({ html: { [VIEWER_URL]: viewerFixture() } });
     const prepare = prepareViewer();
-    await expect(prepare(link(VIEWER_URL, "October outside accordion"))).rejects.toThrow("no dated attestation viewer link found");
-    const altOct = VIEWER_URL.replace("bk9ks59hxt", "otherviewer");
-    await expect(prepare(fiddIndexFixture(link(altOct, "October revised"))))
-      .resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-10-31", reportUrl: altOct } });
-    const september = link(viewerUrl("otherviewer", "september-2026"), "September dup");
-    await expect(prepare(fiddIndexFixture(september), "2026-09-30")).rejects.toThrow("reviewed-period viewer link is missing or duplicated");
+    await expect(prepare(link(VIEWER_URL, "November outside accordion"))).rejects.toThrow("no dated attestation viewer link found");
+    const revised = link(viewerUrl("otherviewer", "november"), "November revised");
+    await expect(prepare(fiddIndexFixture(revised))).rejects.toThrow("reviewed-period viewer link is missing or duplicated");
   });
 
 
@@ -972,8 +971,8 @@ describe("MYRC hash-pinned examination", () => {
 
   it("publishes actual examined cash/fund quantities and clock, retaining the three-cent disclosure difference", async () => {
     expect(currentCoin.liveReservesConfig).toBeUndefined();
-    expect(currentCoin.reserveReview?.compositionAsOf).toBe("2026-08-31");
-    expect(currentCoin.reserves?.map(({ pct }) => pct)).toEqual([66.68, 33.32]);
+    expect(currentCoin.reserveReview?.compositionAsOf).toBe("2026-10-31");
+    expect(currentCoin.reserves?.map(({ pct }) => pct)).toEqual([71.06, 26.72, 2.22]);
     installReport();
     const result = await fetchReport();
     expect(result.slices.map((slice) => slice.sourceKey)).toEqual([

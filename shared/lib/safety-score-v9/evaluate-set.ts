@@ -22,6 +22,7 @@ import { clampShare } from "../math";
 import { sha256HexFromUtf8Chunks } from "../sha256";
 import { stableJsonStringifyChunksV1 } from "../stable-json";
 import { isV9MaterialShare, v9StructuralSignalSharePct } from "./backing-primitives";
+import { bridgeNetworkKey, countedBridgeShare } from "./bridge-outsider-reach";
 import { assertV9FactSetCompiledInProcess } from "./compile";
 import { deploymentHoldingSlices } from "./control-bridge-join";
 import { isKnownRequired } from "./control-primitives";
@@ -30,6 +31,7 @@ import {
   createV9DependencyResolutionContext,
   distinctV9RootLiabilityIds,
   resolveV9DependencyInput,
+  resolveV9InDateDependencyInputs,
   type V9CommonModeMember,
   type V9DependencyEvaluationPlan,
   type V9DependencyPlanningAsset,
@@ -45,6 +47,7 @@ import {
   deploymentExposureKey,
   deploymentRiskEventKey,
   evaluateV9Asset,
+  isIncidentOnlyReviewedBridgeControl,
   projectV9EffectiveBackingPillarScore,
   resolveV9WrapperFormDiscount,
   upstreamExitAccessScore,
@@ -55,6 +58,7 @@ import {
   isV9RepresentationGroupRoute,
   isV9UncanonicalizedChainPoolRoute,
   readCompiledV9FactSetForEvaluation,
+  unlocatedV9SupplyRow,
   type V9EvaluationFactSetRead,
 } from "./facts";
 import { deserializeV9FactShard, serializeV9FactShard } from "./fact-shard";
@@ -151,9 +155,10 @@ export class V9AssetEvaluationError extends Error {
 type V9PlanningControl = Pick<V9AssetFactsV3["controls"][number],
   "controlKey" | "failureDomains" | "status" | "scope" | "economicLossScope" |
   "claimImpairment" | "deploymentKey" | "materialSupplyShare" | "controlKind" |
-  "capabilities" | "executionScopeComplete" | "controllerAssetId"> & {
+  "capabilities" | "executionScopeComplete" | "controllerAssetId" | "bridgeReach"> & {
   executionScope?: true;
   authorityKnown: boolean;
+  incidentOnlyGap: boolean;
   capSemanticsKind: V9AssetFactsV3["controls"][number]["capSemantics"]["kind"];
 };
 type V9PlanningBridge = V9AssetFactsV3["economicControlReview"]["bridge"];
@@ -169,7 +174,32 @@ export type V9PlanningFacts = Pick<V9AssetFactsV3, "assetId" | "assetIssuerKey" 
     routes: readonly Pick<V9PlanningBridge["routes"][number], "controlKey" | "tier" | "lapsedReview">[];
   };
   dexExposureByDomain: ReadonlyMap<string, V9ConservativeShareBounds>;
+  readAfterAssetIds?: readonly string[];
 };
+
+/** Every evaluated upstream read comes from a dependency or a tracked reserve claim. */
+function upstreamAssetIds(facts: {
+  dependencies: { edges: readonly { upstreamAssetId: string }[] };
+  reserveExposures: readonly { trackedAssetId: string | null }[];
+}): string[] {
+  return [
+    ...facts.dependencies.edges.map((edge) => edge.upstreamAssetId),
+    ...facts.reserveExposures.flatMap(({ trackedAssetId }) => trackedAssetId === null ? [] : [trackedAssetId]),
+  ];
+}
+
+export function planningUpstreamAssetIds(facts: V9PlanningFacts): string[] {
+  return uniqueSorted([...upstreamAssetIds(facts), ...(facts.readAfterAssetIds ?? [])]);
+}
+
+/** Coins that name one bridge network differently still share it. */
+function withBridgeNetworkKeys(domains: readonly V9FailureDomainRef[]): V9FailureDomainRef[] {
+  const byKey = new Map(domains.map((domain) => {
+    const named = domain.kind === "bridge-route" ? { ...domain, key: bridgeNetworkKey(domain.key) } : domain;
+    return [domainKey(named), named] as const;
+  }));
+  return [...byKey].sort(([left], [right]) => compareText(left, right)).map(([, domain]) => domain);
+}
 
 export function projectPlanningFacts(asset: V9AssetFactsV3, envelope: V9ValidatedPolicyEnvelope): V9PlanningFacts {
   return {
@@ -180,21 +210,22 @@ export function projectPlanningFacts(asset: V9AssetFactsV3, envelope: V9Validate
     exitRoutes: asset.exitRoutes.map(({ routeKey, status, failureDomains, lane, scoreEligible, coverageClass }) =>
       ({ routeKey, status, failureDomains, lane, scoreEligible, coverageClass })),
     controls: asset.controls.map((control) => ({
-      controlKey: control.controlKey, failureDomains: control.failureDomains, status: control.status,
+      controlKey: control.controlKey, failureDomains: withBridgeNetworkKeys(control.failureDomains), status: control.status,
       scope: control.scope, economicLossScope: control.economicLossScope, claimImpairment: control.claimImpairment,
       deploymentKey: control.deploymentKey, materialSupplyShare: control.materialSupplyShare, controlKind: control.controlKind,
       capabilities: control.capabilities, executionScopeComplete: control.executionScopeComplete,
-      controllerAssetId: control.controllerAssetId,
+      controllerAssetId: control.controllerAssetId, bridgeReach: control.bridgeReach,
       ...(control.executionScope || control.executionScopeContributors ? { executionScope: true as const } : {}),
-      authorityKnown: control.authority !== null, capSemanticsKind: control.capSemantics.kind,
+      authorityKnown: control.authority !== null, incidentOnlyGap: isIncidentOnlyReviewedBridgeControl(asset, control), capSemanticsKind: control.capSemantics.kind,
     })),
     peg: { failureDomains: asset.peg.failureDomains, status: asset.peg.status },
-    supply: asset.supply,
+    supply: { ...asset.supply, failureDomains: withBridgeNetworkKeys(asset.supply.failureDomains) },
     bridge: {
       status: asset.economicControlReview.bridge.status,
       routes: asset.economicControlReview.bridge.routes.map(({ controlKey, tier, lapsedReview }) => ({ controlKey, tier, lapsedReview })),
     },
     dexExposureByDomain: summarizeDexDomainExposure(asset, envelope),
+    ...(asset.inDateBackings && { readAfterAssetIds: uniqueSorted(asset.inDateBackings.flatMap(upstreamAssetIds)) }),
   } satisfies V9PlanningFacts & V9DependencyPlanningAsset;
 }
 
@@ -250,6 +281,8 @@ export interface V9ConservativeShareBounds {
 
 export interface V9BridgeDomainExposure {
   shareBounds: V9ConservativeShareBounds;
+  /** Supply without a chain row. An open network can reach it. */
+  unlocatedShare: number;
   holdingSlices?: V9StructuralSignal["holdingSlices"];
   reviewedTiers: readonly V9BridgeRouteTier[];
   reviewedTiersComplete: boolean;
@@ -603,16 +636,25 @@ function summarizeBridgeDomainExposure(
   );
   const lowerByDomain = new Map<string, number>();
   const holdingsByDomain = new Map<string, NonNullable<V9StructuralSignal["holdingSlices"]>>();
+  const count = (key: string, selected: V9PlanningFacts["supply"]["selectedBridgeRoutes"][number], share: number) => {
+    lowerByDomain.set(key, (lowerByDomain.get(key) ?? 0) + share);
+    if (selected.evidenceKind === "upper-bound" || share === 0) return;
+    holdingsByDomain.set(key, [...(holdingsByDomain.get(key) ?? []), { key: selected.deploymentRouteKey, share }]);
+  };
   const tiersByDomain = new Map<string, Set<V9BridgeRouteTier>>();
   const validJoinedDeployments = new Set<string>();
   const lapsedBridgeDeployments = new Set<string>();
+  const attributedLapsedDeployments = new Set<string>();
   const joinedDomainDeployments = new Set<string>();
+  const reviewedNativeRails = new Set<string>();
   const unresolvedDomains = new Set<string>();
   const supplyBridgeDomainKeys: ReadonlySet<string> = new Set(
     asset.supply.failureDomains.filter((domain) => domain.kind === "bridge-route").map(domainKey),
   );
   const domainKeys = new Set(supplyBridgeDomainKeys);
-  const bridgeReviewKnown = isKnownRequired(asset.bridge.status);
+  // A reviewed coin with native routes only has no bridge claim, but its native chains can still carry a shared rail.
+  const bridgeReviewKnown = isKnownRequired(asset.bridge.status) ||
+    (asset.bridge.status.applicability.state === "not-applicable" && asset.bridge.status.observationState === "known");
   const supplyConsistent = bridgeSupplyIsConsistent(asset.supply);
   let unresolvedJoin = !bridgeReviewKnown || !supplyConsistent;
 
@@ -626,6 +668,11 @@ function summarizeBridgeDomainExposure(
     const bridgeDomains = control.failureDomains.filter((domain) => domain.kind === "bridge-route");
     if (bridgeDomains.length === 0) {
       unresolvedJoin = true;
+      continue;
+    }
+    if (review.lapsedReview === true) attributedLapsedDeployments.add(control.deploymentKey);
+    if (control.scope === "global") {
+      reviewedNativeRails.add(control.controlKey);
       continue;
     }
     const selected = selectedByDeployment.get(control.deploymentKey);
@@ -642,8 +689,10 @@ function summarizeBridgeDomainExposure(
       control.materialSupplyShare !== null &&
       control.materialSupplyShare <
         representationGroupMaterialShareThreshold;
+    // A missing incident clearance does not change which supply this route carries.
     const validControl =
       (isKnownRequired(control.status) ||
+        control.incidentOnlyGap ||
         boundedRepresentationGroupMechanism) &&
       control.controlKind === "bridge" &&
       control.capabilities.includes("bridge-mint");
@@ -670,21 +719,38 @@ function summarizeBridgeDomainExposure(
       if (knownZeroExposure) continue;
       if (!validJoin) {
         unresolvedDomains.add(key);
-        continue;
+        // The chain's supply is known, so an open control review does not make its share smaller.
+        if (selected?.reviewState !== "selected-reviewed" || review.lapsedReview === true) continue;
       }
       const tiers = tiersByDomain.get(key) ?? new Set<V9BridgeRouteTier>();
       tiers.add(review.tier);
       tiersByDomain.set(key, tiers);
       const joinedDomainDeployment = `${key}\u0000${control.deploymentKey}`;
       if (!joinedDomainDeployments.has(joinedDomainDeployment)) {
-        lowerByDomain.set(key, (lowerByDomain.get(key) ?? 0) + selected.supplyShare);
-        if (selected.evidenceKind !== "upper-bound") {
-          const slices = holdingsByDomain.get(key) ?? [];
-          slices.push({ key: selected.deploymentRouteKey, share: selected.supplyShare });
-          holdingsByDomain.set(key, slices);
-        }
+        count(key, selected, countedBridgeShare(
+          control.bridgeReach?.find((reach) => reach.key === domain.key), selected.supplyShare));
         joinedDomainDeployments.add(joinedDomainDeployment);
       }
+    }
+  }
+
+  // A bridge that mints or releases on a native chain reaches the supply there,
+  // whatever is still open in its control review. A native chain without its own
+  // supply row stays in the unattributed pool below.
+  const backingByDomain = new Map(lowerByDomain);
+  for (const control of asset.controls) {
+    if (control.controlKind !== "bridge" || control.scope !== "global") continue;
+    const selected = selectedByDeployment.get(control.deploymentKey);
+    for (const domain of control.failureDomains) {
+      if (domain.kind !== "bridge-route") continue;
+      const reach = control.bridgeReach?.find((candidate) => candidate.key === domain.key);
+      if (!reach && (control.bridgeReach || !reviewedNativeRails.has(control.controlKey))) continue;
+      const key = domainKey(domain);
+      domainKeys.add(key);
+      if (selected?.reviewState !== "selected-reviewed") continue;
+      const backing = backingByDomain.get(key) ?? 0;
+      count(key, selected, countedBridgeShare(reach, selected.supplyShare, backing));
+      if (reach) backingByDomain.set(key, Math.max(0, backing - reach.releaseShare));
     }
   }
 
@@ -700,7 +766,8 @@ function summarizeBridgeDomainExposure(
     const attributableDomain = `bridge-route:${route.deploymentRouteKey}`;
     if (supplyBridgeDomainKeys.has(attributableDomain)) {
       unresolvedDomains.add(attributableDomain);
-    } else {
+    } else if (!attributedLapsedDeployments.has(route.deploymentRouteKey)) {
+      // A lapsed route is unresolved only for the shared domains it names, handled above.
       unresolvedJoin = true;
     }
   }
@@ -716,6 +783,7 @@ function summarizeBridgeDomainExposure(
         key,
         {
           shareBounds: { lower, upper },
+          unlocatedShare: unlocatedV9SupplyRow(asset.supply.selectedBridgeRoutes)?.supplyShare ?? 0,
           holdingSlices: holdingsByDomain.get(key),
           reviewedTiers: [...(tiersByDomain.get(key) ?? [])].sort(compareText),
           reviewedTiersComplete: !unresolvedJoin && !unresolvedDomains.has(key),
@@ -794,6 +862,7 @@ interface V9CommonModeShareInfo {
   share: number | null;
   mature: boolean;
   chainMaturityUnresolved?: boolean;
+  partlyUnresolved?: boolean;
 }
 
 function commonModeHoldings(
@@ -865,10 +934,13 @@ function commonModeShareForDomain(
       };
     case "bridge-route": {
       const exposure = context.bridgeExposureByDomain.get(domainKey(failureDomain));
-      return {
-        share: exposure !== undefined && exposure.reviewedTiersComplete ? exposure.shareBounds.upper : null,
-        mature: false,
-      };
+      if (!exposure) return { share: null, mature: false };
+      if (exposure.reviewedTiersComplete) return { share: exposure.shareBounds.upper, mature: false };
+      // An open question on one copy leaves the known share of the network in place.
+      const known = clampShare(exposure.shareBounds.lower + exposure.unlocatedShare);
+      return isV9MaterialShare(known, materiality.commonModeShareThreshold)
+        ? { share: known, mature: false, partlyUnresolved: true }
+        : { share: null, mature: false };
     }
     default:
       return null;
@@ -1156,6 +1228,10 @@ export function commonModeSignalsByAsset(
       // share the unattributed chain pool. Each event retains its domain key.
       const pooled = (group.failureDomain.kind === "bridge-route" || group.failureDomain.kind === "chain") &&
         ownShare !== null && unlocatedV9ExposureShare(ownShare, located) > 0;
+      // The score prices supply without a chain row once, on this slice.
+      const unlocated = pooled ? unlocatedV9SupplyRow(assetsById.get(assetId)!.supply.selectedBridgeRoutes) : undefined;
+      const pricedSlices = unlocated && holdingSlices
+        ? [...holdingSlices, { key: unlocated.deploymentRouteKey, share: unlocated.supplyShare }] : holdingSlices;
       let reason: string;
       if (pooled) {
         const measured = located > 0 ? `${formatCommonModeSharePct(located)} measured` : "Share unmeasured";
@@ -1163,6 +1239,7 @@ export function commonModeSignalsByAsset(
         if (shareInfo?.chainMaturityUnresolved) reason += ` ${qualifier}.`;
       } else if (ownShare !== null) {
         reason = `This asset's own reviewed share is ${formatCommonModeSharePct(ownShare)} at ${key}, ${qualifier}.`;
+        if (shareInfo?.partlyUnresolved) reason += " The rest is unresolved.";
       } else {
         const groupClause = controlCensus
           ? `${effectiveMembers.length} reviewed paths across ${censusAssetIds.length} independent root liabilities share ${key}`
@@ -1194,7 +1271,7 @@ export function commonModeSignalsByAsset(
                   ? `common-mode-slice:${assetId}:${key}`
                   : deploymentExposureKey(localDeploymentKeys),
               riskEventKey: deploymentRiskEventKey("common-mode", [key]),
-              ...(severity !== "low" && holdingSlices && { holdingSlices }),
+              ...(severity !== "low" && pricedSlices && { holdingSlices: pricedSlices }),
             }
           : {}),
         recoveryPath:
@@ -1379,11 +1456,7 @@ function evaluateV9FactSetRead(
   };
   if (projection) {
     for (const asset of planningAssets) {
-      // Every evaluated upstream read comes from a dependency or a tracked reserve claim.
-      const upstreams = uniqueSorted([
-        ...asset.dependencies.edges.map((edge) => edge.upstreamAssetId),
-        ...asset.reserveExposures.flatMap((exposure) => exposure.trackedAssetId === null ? [] : [exposure.trackedAssetId]),
-      ]);
+      const upstreams = planningUpstreamAssetIds(asset);
       projection.upstreams.set(asset.assetId, upstreams);
       for (const upstreamId of upstreams) {
         projection.remainingReaders.set(upstreamId, (projection.remainingReaders.get(upstreamId) ?? 0) + 1);
@@ -1410,6 +1483,7 @@ function evaluateV9FactSetRead(
     const { evaluatedAsset, unavailabilityRoots } = evaluateV9Asset({
       asset,
       resolved,
+      inDateResolved: resolveV9InDateDependencyInputs(dependencyResolutionContext, asset, upstreamResultsById),
       dependencyPlan,
       envelope,
       evaluatedById: downstreamEvaluatedById,

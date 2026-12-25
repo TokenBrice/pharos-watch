@@ -2,6 +2,7 @@ import { logWorkerEvent } from "./structured-log";
 import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "./abort";
 import {
   D1_HEAVY_STATEMENT_IDLE_RATIO, D1_RESOURCE_WINDOW_MS, d1RetryDisposition, isD1ResourceWindowError, runWithOverloadRetry,
+  type OverloadRetryOptions,
 } from "./d1-overload-retry";
 import { runBoundedPrune, runBoundedPruneGroup, UnknownPruneOutcomeError } from "./bounded-prune";
 import { toErrorMessage } from "@shared/lib/error-utils";
@@ -38,11 +39,13 @@ export async function deleteCapped(
   batchLimit: number,
   runLimit: number,
   signal?: AbortSignal,
+  retry?: OverloadRetryOptions,
 ): Promise<CappedDeleteResult> {
   const result = await runBoundedPrune({
     batchLimit,
     runLimit,
     signal,
+    retry,
     deleteBatch: async (limit) => directChanges(await db.prepare(`${sql} RETURNING 1`).bind(...bindsForLimit(limit)).run()),
   });
   return { pruned: result.deleted, cappedAtLimit: result.truncated };
@@ -71,12 +74,14 @@ async function deleteGenerationBatch(
   db: D1Database,
   statement: GenerationPruneStatement,
   signal?: AbortSignal,
+  retry?: OverloadRetryOptions,
 ): Promise<CappedDeleteResult> {
   let pruned = 0;
   const pass = await runBoundedPrune({
     batchLimit: statement.generationLimit,
     runLimit: statement.generationLimit,
     signal,
+    retry,
     deleteBatch: async (limit) => {
       const result = await db.prepare(`${statement.sql} RETURNING generation_id`)
         .bind(...statement.bindsForLimit(limit)).run<{ generation_id: string }>();
@@ -327,6 +332,8 @@ export async function runCappedPruneFamily<StatementKey extends string, ProbeKey
   signal?: AbortSignal;
   statements: Record<StatementKey, CappedPruneStatement | GenerationPruneStatement>;
   probes?: Record<ProbeKey, CappedPruneProbe>;
+  /** Applied to every statement and probe; omitted, an overload gets only the short backoff. */
+  retry?: OverloadRetryOptions;
 }): Promise<CappedPruneFamilyResult<StatementKey, ProbeKey>> {
   const startedAtMs = Date.now();
   const changed = {} as Record<StatementKey, number>;
@@ -344,9 +351,9 @@ export async function runCappedPruneFamily<StatementKey extends string, ProbeKey
     for (const key of Object.keys(changed) as StatementKey[]) {
       const statement = input.statements[key];
       const pass = "generationLimit" in statement
-        ? await deleteGenerationBatch(input.db, statement, input.signal)
+        ? await deleteGenerationBatch(input.db, statement, input.signal, input.retry)
         : await deleteCapped(
-            input.db, statement.sql, statement.bindsForLimit, statement.batchLimit, statement.runLimit, input.signal,
+            input.db, statement.sql, statement.bindsForLimit, statement.batchLimit, statement.runLimit, input.signal, input.retry,
           );
       changed[key] = pass.pruned;
       retentionTruncated[key] = pass.cappedAtLimit;
@@ -364,6 +371,7 @@ export async function runCappedPruneFamily<StatementKey extends string, ProbeKey
         },
         3,
         input.signal,
+        input.retry,
       );
       probes[key] = row ?? {};
     }

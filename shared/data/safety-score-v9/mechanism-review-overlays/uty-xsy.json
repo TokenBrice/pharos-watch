@@ -4,18 +4,18 @@
       "_order": 171,
       "assetId": "uty-xsy",
       "archetype": "synthetic-delta-neutral",
-      "reviewedAt": "2026-07-20",
+      "reviewedAt": "2026-12-24T11:16:08Z",
       "sources": [
         {
-          "label": "XSY protocol mechanics (rules-driven strategy modules: long spot + short perpetual futures, on-chain lending, structured yield)",
+          "label": "XSY protocol mechanics (optional strategy modules: long spot plus short perpetual futures, on-chain lending, structured yield; read December 24 2026)",
           "url": "https://xsy-1.gitbook.io/xsy-main/protocol-mechanics"
         },
         {
-          "label": "XSY risks (funding risk, exchange liquidation risk with minimal-leverage claim, OES custody via Ceffu and Copper Clearloop with segregated bankruptcy-remote accounts and daily PnL settlement)",
+          "label": "XSY risks (funding, liquidation, custodian and exchange failure; segregated bankruptcy-remote accounts where off-exchange settlement providers are used; read December 24 2026)",
           "url": "https://xsy-1.gitbook.io/xsy-main/risks"
         },
         {
-          "label": "YieldPoint core flows (USDC deposit swept to custodian wallet; 7-day async redemption via WithdrawalRequest from the on-chain buffer; yUTY instant hub redemption)",
+          "label": "YieldPoint core flows (USDC deposits swept to a custodian wallet; 7-day redemption from the on-chain buffer; read December 24 2026)",
           "url": "https://docs.yieldpoint.io/protocol/architecture/flows"
         },
         {
@@ -23,11 +23,11 @@
           "url": "https://accountable.xsy.fi/"
         },
         {
-          "label": "Accountable XSY reserve API read 2026-07-20 (data as of 2026-07-10/11: collateralization 1.097498, reserves $15,956,742.16 vs supply $14,539,200.85, venue split, insurance_fund 0, basis_trades ETH)",
+          "label": "Accountable XSY reserve API read December 24 2026 (source timestamp December 16 2026 22:31:00 UTC: reserves $13,029,652.26 vs supply 12,997,151.43, insurance_fund 0, basis_trades empty)",
           "url": "https://cache.accountable.capital/dashboard/xsy"
         }
       ],
-      "notes": "Historical Accountable observation retained at its original 2026-07-20 review start: snapshot 2026-07-11T06:25:13Z, latest timeline point 2026-07-10, reserves $15,956,742.16 and supply $14,539,200.85. reserveToSupplyRatio 1.097498 is a historical solvency diagnostic only. Source-scoped correction (primary sources reopened 2026-10-20): withdraw hedgeCoverageRatio=1 because a delta-neutral strategy policy is not an observed all-venue hedge measurement; withdraw marginBufferPct=9.749788 because reserve excess is not posted margin minus maintenance requirements; withdraw lossAbsorptionShare=0.097498 because the same reserve excess is not independently committed first-loss capital. Current issuer mechanics describe optional strategy modules, not a complete current position roster. The Accountable dashboard supplies aggregate reserves/liabilities and location buckets, not hedge notionals, venue margin requirements or an enforceable loss waterfall. insurance_fund=0 does not make all reserve surplus funded first-loss support. Historical venue shares and all component quality reviews retain their original pins and are not renewed by this correction.",
+      "notes": "Evidence read again on December 24 2026. The Accountable feed was last updated on December 16 2026 at 22:31 UTC, so the figures below describe that moment. It shows $13,029,652.26 of reserves against 12,997,151.43 UTY (1.002501), split by location: Base 73.0351%, Avalanche 18.2940%, Ethereum 8.6281%, Copper 0.0312%, Katana 0.0092%, Hyperliquid 0.0023%; six more locations hold under $4 each. In July the same feed showed 52.0% on Base, 19.9% at Copper, 16.6% on Avalanche, 11.5% on Katana and a ratio of 1.097498. Venue and custody moves from adequate to limited: the issuer's statement about segregated, bankruptcy-remote accounts covers off-exchange settlement providers, and the one named in the feed, Copper, now holds 0.03% of reserves. For the rest the feed gives totals per chain without wallet addresses or a custodian name, and Base deposits go to a custodian wallet. Hedge reconciliation moves from limited to unavailable: the feed's basis-trade list is empty and no hedge size is published. Loss absorption moves from limited to unavailable: the insurance fund reads 0 and reserves exceed supply by 0.25%, and neither figure is a committed loss buffer. Funding and basis stress, margin and liquidation, and unwind capacity keep their July 20 2026 ratings and dates; the pages behind them still say the same, but they were not graded again. The three metrics stay unavailable: a hedging policy is not a measured hedge ratio, excess reserves are not posted margin, and a surplus is not committed first-loss capital.",
       "metrics": {
         "hedgeCoverageRatio": null,
         "marginBufferPct": null,
@@ -41,7 +41,7 @@
         },
         "marginBufferPct": {
           "state": "unavailable",
-          "rationale": "The cited Accountable reserves/supply ratio measures aggregate solvency, not posted venue margin, maintenance requirements or excess margin headroom. The previously derived 9.749788 percent is not this metric.",
+          "rationale": "The Accountable reserves/supply ratio measures aggregate solvency, not posted venue margin, maintenance requirements or spare margin.",
           "sourceUrl": "https://cache.accountable.capital/dashboard/xsy"
         },
         "lossAbsorptionShare": {
@@ -51,12 +51,12 @@
         }
       },
       "analogousMetrics": {
-        "reserveToSupplyRatio": 1.097498
+        "reserveToSupplyRatio": 1.002501
       },
       "venueShares": [
         {
           "venueKey": "base-onchain",
-          "share": 0.519748,
+          "share": 0.730351,
           "failureDomains": [
             {
               "kind": "chain",
@@ -65,18 +65,8 @@
           ]
         },
         {
-          "venueKey": "copper-clearloop",
-          "share": 0.199467,
-          "failureDomains": [
-            {
-              "kind": "reserve-custodian",
-              "key": "copper"
-            }
-          ]
-        },
-        {
           "venueKey": "avalanche-onchain",
-          "share": 0.165962,
+          "share": 0.18294,
           "failureDomains": [
             {
               "kind": "chain",
@@ -85,18 +75,8 @@
           ]
         },
         {
-          "venueKey": "katana-onchain",
-          "share": 0.114567,
-          "failureDomains": [
-            {
-              "kind": "chain",
-              "key": "katana"
-            }
-          ]
-        },
-        {
           "venueKey": "ethereum-onchain",
-          "share": 0.000234,
+          "share": 0.086281,
           "failureDomains": [
             {
               "kind": "chain",
@@ -105,8 +85,28 @@
           ]
         },
         {
+          "venueKey": "copper-clearloop",
+          "share": 0.000312,
+          "failureDomains": [
+            {
+              "kind": "reserve-custodian",
+              "key": "copper"
+            }
+          ]
+        },
+        {
+          "venueKey": "katana-onchain",
+          "share": 0.000092,
+          "failureDomains": [
+            {
+              "kind": "chain",
+              "key": "katana"
+            }
+          ]
+        },
+        {
           "venueKey": "hyperliquid",
-          "share": 0.000019,
+          "share": 0.000023,
           "failureDomains": [
             {
               "kind": "dex-protocol",
@@ -117,22 +117,59 @@
       ],
       "components": {
         "venueAndCustody": {
-          "quality": "adequate"
+          "quality": "limited"
         },
         "hedgeReconciliation": {
-          "quality": "limited"
+          "applicability": "unavailable",
+          "rationale": "The Accountable feed lists no basis trades, and no source read publishes hedge sizes, positions or a check of hedges against spot holdings.",
+          "sourceUrl": "https://cache.accountable.capital/dashboard/xsy"
         },
         "fundingBasisStress": {
-          "quality": "limited"
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-07-20",
+            "reviewer": "Pharos XSY mechanism review 2026-07-20",
+            "rationale": "Rating from the July 20 2026 review of the issuer's funding-risk disclosure; not graded again in December.",
+            "sources": [
+              {
+                "label": "XSY risks",
+                "url": "https://xsy-1.gitbook.io/xsy-main/risks"
+              }
+            ]
+          }
         },
         "marginAndLiquidation": {
-          "quality": "limited"
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-07-20",
+            "reviewer": "Pharos XSY mechanism review 2026-07-20",
+            "rationale": "Rating from the July 20 2026 review of the issuer's liquidation-risk disclosure; not graded again in December.",
+            "sources": [
+              {
+                "label": "XSY risks",
+                "url": "https://xsy-1.gitbook.io/xsy-main/risks"
+              }
+            ]
+          }
         },
         "unwindCapacity": {
-          "quality": "limited"
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-07-20",
+            "reviewer": "Pharos XSY mechanism review 2026-07-20",
+            "rationale": "Rating from the July 20 2026 review of the 7-day redemption flow; not graded again in December.",
+            "sources": [
+              {
+                "label": "YieldPoint core flows",
+                "url": "https://docs.yieldpoint.io/protocol/architecture/flows"
+              }
+            ]
+          }
         },
         "lossAbsorption": {
-          "quality": "limited"
+          "applicability": "unavailable",
+          "rationale": "The Accountable feed reports an insurance fund of 0 and reserves only 0.25% above supply. No committed first-loss capital or loss waterfall is published.",
+          "sourceUrl": "https://cache.accountable.capital/dashboard/xsy"
         }
       }
     }

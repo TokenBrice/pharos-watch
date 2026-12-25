@@ -86,24 +86,27 @@ describe("getFilterTags — tracked variants", () => {
   });
 });
 
+function tagsFor(pegCurrency: "EUR" | "GOLD" | "USD", tag: string) {
+  const tags = getFilterTags(makeCoin({ flags: { pegCurrency, governance: "centralized", backing: "rwa-backed", yieldBearing: false, rwa: true, navToken: false } }));
+  expect(tags).toContain(tag);
+  return tags;
+}
+
 describe("getFilterTags — peg-group tags", () => {
   it("USD peg emits usd-peg and no group tag", () => {
-    const tags = getFilterTags(makeCoin({ flags: { pegCurrency: "USD", governance: "centralized", backing: "rwa-backed", yieldBearing: false, rwa: true, navToken: false } }));
-    expect(tags).toContain("usd-peg");
+    const tags = tagsFor("USD", "usd-peg");
     expect(tags).not.toContain("commodity-peg");
     expect(tags).not.toContain("fiat-non-usd-peg");
   });
 
   it("GOLD peg emits gold-peg and commodity-peg group tag", () => {
-    const tags = getFilterTags(makeCoin({ flags: { pegCurrency: "GOLD", governance: "centralized", backing: "rwa-backed", yieldBearing: false, rwa: true, navToken: false } }));
-    expect(tags).toContain("gold-peg");
+    const tags = tagsFor("GOLD", "gold-peg");
     expect(tags).toContain("commodity-peg");
     expect(tags).not.toContain("fiat-non-usd-peg");
   });
 
   it("EUR peg emits eur-peg and fiat-non-usd-peg group tag", () => {
-    const tags = getFilterTags(makeCoin({ flags: { pegCurrency: "EUR", governance: "centralized", backing: "rwa-backed", yieldBearing: false, rwa: true, navToken: false } }));
-    expect(tags).toContain("eur-peg");
+    const tags = tagsFor("EUR", "eur-peg");
     expect(tags).toContain("fiat-non-usd-peg");
     expect(tags).not.toContain("commodity-peg");
     expect(tags).not.toContain("usd-peg");

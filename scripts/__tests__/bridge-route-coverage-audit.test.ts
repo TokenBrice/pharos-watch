@@ -25,6 +25,20 @@ function fixture(routes: NonNullable<NonNullable<StablecoinMeta["bridgeRouteRisk
   } as unknown as StablecoinMeta;
 }
 
+const reviewedRoute = (chain: string, contractAddress: string) => ({
+  id: chain,
+  destinationChain: chain,
+  contractAddress,
+  protocol: "profile-reviewed route",
+  issuanceModel: "bridge-representation",
+  routeClass: "third-party",
+  riskTier: "external-lock-mint",
+  semantics: "lock-mint",
+  scope: "global",
+  reviewDisposition: "reviewed",
+  observedAt: "2026-07-13",
+} as const);
+
 describe("bridge-route coverage audit", () => {
   it("reports honest complete and unresolved registry coverage", () => {
     const audit = buildBridgeRouteCoverageAudit(ACTIVE_STABLECOINS, "2026-07-13T00:00:00.000Z");
@@ -104,32 +118,8 @@ describe("bridge-route coverage audit", () => {
 
   it("rejects mechanically copied all-global profile rows", () => {
     const coin = fixture([
-      {
-        id: "ethereum",
-        destinationChain: "ethereum",
-        contractAddress: "0xaaa",
-        protocol: "profile-reviewed route",
-        issuanceModel: "bridge-representation",
-        routeClass: "third-party",
-        riskTier: "external-lock-mint",
-        semantics: "lock-mint",
-        scope: "global",
-        reviewDisposition: "reviewed",
-        observedAt: "2026-07-13",
-      },
-      {
-        id: "base",
-        destinationChain: "base",
-        contractAddress: "0xbbb",
-        protocol: "profile-reviewed route",
-        issuanceModel: "bridge-representation",
-        routeClass: "third-party",
-        riskTier: "external-lock-mint",
-        semantics: "lock-mint",
-        scope: "global",
-        reviewDisposition: "reviewed",
-        observedAt: "2026-07-13",
-      },
+      reviewedRoute("ethereum", "0xaaa"),
+      reviewedRoute("base", "0xbbb"),
     ]);
     const audit = buildBridgeRouteCoverageAudit([coin], "2026-07-13T00:00:00.000Z");
 

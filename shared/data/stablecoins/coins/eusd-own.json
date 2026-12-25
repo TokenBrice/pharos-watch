@@ -1,6 +1,6 @@
 {
   "id": "eusd-own",
-  "status": "active",
+  "status": "delisted",
   "name": "Own eUSD",
   "symbol": "eUSD",
   "brand": "Own",
@@ -55,27 +55,6 @@
     "provider": "On-chain Robinhood Chain PSM, LiquidityManager, and EUSDManager accounting; not independent financial assurance",
     "cadence": "real-time"
   },
-  "liveReservesConfig": {
-    "adapter": "curated-validated",
-    "version": 1,
-    "semantics": "collateral-mix",
-    "breakerScope": "eusd-own",
-    "display": {
-      "url": "https://docs.own.money/resources/addresses",
-      "label": "Own Robinhood Chain PSM, LP vaults, and CDP managers"
-    },
-    "inputs": {
-      "primary": {
-        "kind": "onchain-evm",
-        "chain": "robinhood",
-        "rpcMode": "public-rpc"
-      }
-    },
-    "params": {
-      "rpcUrl": "https://rpc.mainnet.chain.robinhood.com",
-      "fallbackRpcUrl": "https://robinhood-rpc.publicnode.com"
-    }
-  },
   "mechanismArchetypeReview": {
     "disposition": "resolved",
     "reviewedAt": "2026-11-27",
@@ -95,5 +74,13 @@
         "url": "https://github.com/own-protocol/own-v2/blob/main/docs/contracts-robinhood.md"
       }
     ]
+  },
+  "listingStatusReview": {
+    "changedAt": "2026-12-25",
+    "reason": "Removed from active tracking. About 9,794 eUSD were in circulation on December 24, 2026, and it trades too rarely for a current price. This is not a report of a failure.",
+    "source": {
+      "label": "DefiLlama Own eUSD (id 484) supply and price record",
+      "url": "https://stablecoins.llama.fi/stablecoin/484"
+    }
   }
 }

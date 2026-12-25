@@ -50,7 +50,7 @@ const ReservoirReservesResponseSchema = z.object({
 
 export type ReservoirReservesResponse = z.output<typeof ReservoirReservesResponseSchema>;
 
-type ReservoirBucketKey = "usd1" | "pyusd" | "rlusd" | "ausd" | "gho" | "usdt" | "usdc" | "agua" | "rusd" | "prime" | "prime-unverified" | "usdat" | "usdg" | "steakhouse-usdg";
+type ReservoirBucketKey = "usd1" | "pyusd" | "rlusd" | "ausd" | "gho" | "usdt" | "usdc" | "agua" | "rusd" | "prime" | "prime-unverified" | "hastra-auto" | "usdat" | "usdg" | "steakhouse-usdg";
 
 
 // Stable buckets that provide broader balance-sheet liquidity context. This
@@ -185,6 +185,15 @@ const RESERVOIR_BUCKETS: readonly ValueBucketRule<ReservoirBalanceItem, Reservoi
     risk: "high",
     sourceKey: "reservoir:prime-unverified",
     match: (item) => /\bPRIME\b/.test(item.label),
+  },
+  {
+    key: "hastra-auto",
+    name: "Hastra AUTO real-world auto credit",
+    risk: "high",
+    sourceKey: "reservoir:hastra-auto",
+    // Staked wYLDS, a private-credit share. It is not a stablecoin claim.
+    match: (item) => item.chainId === 1
+      && item.address?.toLowerCase() === "0x997e2efbce91d170b00ea402e35a66c887ee1da9",
   },
   {
     key: "usdat",

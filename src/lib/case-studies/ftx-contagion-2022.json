@@ -6,12 +6,12 @@
   "lead": [
     "The FTX failure was a counterparty event, not a stablecoin event. On 2 November 2022 CoinDesk published Alameda Research's balance sheet, showing that of roughly $14.6B in assets a large share (around $5.8B) was its affiliate's own FTT token rather than independent collateral. Four days later Binance announced it would liquidate its FTT holdings, a bank run followed, FTX halted withdrawals on 8 November, and the company filed for Chapter 11 on 11 November. None of that touched a stablecoin's reserves directly.",
     "The contagion travelled through proximity. Alameda was one of the largest market makers and liquidity providers in crypto, so its forced deleveraging hit whatever it was holding or had pledged, including stablecoin positions it appeared to be dumping into thin weekend liquidity. The assets that deviated were not the ones with the most fragile mechanics but the ones nearest the failing counterparty. That is the distinguishing signature of exchange-collapse contagion: a solvent peg can still print below par if the entity unwinding into it is large enough and the venue is shallow enough.",
-    "Three pegs are worth separating. USDT briefly showed a ~$0.96 quote on a handful of venues and data aggregators, but the deviation was contested and reclaimed par within the session. USDD slid to roughly $0.96 on suspected Alameda selling and recovered after the Tron DAO Reserve intervened. HUSD, the Huobi-ecosystem dollar already being unwound after Justin Sun took it over and steered volume into his own USDD, collapsed toward ~$0.28 and never came back, the clearest peg death of the episode."
+    "Three pegs are worth separating. USDT briefly showed a ~$0.96 quote on a handful of venues and data aggregators, but the deviation was contested and reclaimed par within the session. USDD slid to roughly $0.96 on suspected Alameda selling and recovered most of the loss after the Tron DAO Reserve intervened. HUSD, the Huobi-ecosystem dollar already being unwound after Justin Sun took it over and steered volume into his own USDD, collapsed toward ~$0.28 on 31 October, before FTX's troubles became public, and never came back."
   ],
   "takeaways": [
     "Exchange-collapse contagion picks targets by proximity, not design fragility: the pegs that moved were the ones a deleveraging Alameda was holding, pledging, or dumping into.",
-    "HUSD was the only outright casualty: already being wound down via a Huobi delisting and a forced exit into USDT, it fell toward ~$0.28 in October 2022 and never recovered (now in the cemetery).",
-    "USDD slid to roughly $0.96 on suspected Alameda Curve selling but recovered once the Tron DAO Reserve stepped in; it remained live, structurally scarred rather than dead.",
+    "HUSD was the only outright casualty of the period, and it came before FTX failed: wound down via a Huobi delisting and a forced exit into USDT, it fell toward ~$0.28 on 31 October 2022 and never recovered (now in the cemetery).",
+    "USDD slid to roughly $0.96 on suspected Alameda Curve selling and was back to about $0.985 to $0.99 by mid-November, after the Tron DAO Reserve stepped in; it remained live, structurally scarred rather than dead.",
     "USDT's ~$0.96 print was shallow, venue-specific, and disputed (attributed to a data/price-discrepancy issue rather than a reserve problem), and par was reclaimed quickly."
   ],
   "relatedCoins": [
@@ -21,7 +21,7 @@
     },
     {
       "coinId": "usdd-tron-dao-reserve",
-      "note": "Tron's stablecoin; slid to roughly $0.96 on suspected Alameda selling around 2022-11-09/10 with a ~$725M market cap, then recovered after the Tron DAO Reserve pledged to buy USDT to shore up collateral."
+      "note": "Tron's stablecoin; slid to roughly $0.96 on suspected Alameda selling around 2022-11-09/10 with a ~$725M market cap, then recovered to about $0.985 to $0.99 by mid-November after the Tron DAO Reserve pledged to buy USDT to shore up collateral."
     }
   ],
   "archetype": "fiat-cash",
@@ -77,8 +77,8 @@
     },
     {
       "dateISO": "2022-11-16",
-      "headline": "The survivors reclaim par; HUSD does not",
-      "body": "By mid-month USDT and USDD had returned to within a fraction of a cent of a dollar as Alameda's forced selling cleared and reserves were reinforced. HUSD stayed broken (delisted, abandoned, and routed into other assets) and was retired to the stablecoin cemetery.",
+      "headline": "USDT reclaims par and USDD recovers most of its loss; HUSD does not",
+      "body": "By mid-month USDT was back at a dollar. USDD had recovered to about $0.985 to $0.99, still a cent or more short, as Alameda's forced selling cleared and reserves were reinforced. HUSD stayed broken (delisted, abandoned, and routed into other assets) and was retired to the stablecoin cemetery.",
       "severity": "low"
     }
   ],
@@ -107,23 +107,23 @@
       "paragraphs": [
         "HUSD was a fiat-backed dollar tied to the Huobi exchange ecosystem. Its decline began before FTX's final days: after Justin Sun took a senior position at Huobi, the exchange moved to delist HUSD and shift trading volume into Sun's own stablecoin, USDD. With its home venue actively winding it down and helping users swap into USDT, HUSD lost the one thing a custodial dollar depends on: a credible redemption path.",
         "On 31 October 2022 HUSD fell about 72% from its peg, touching roughly $0.28, and its market capitalization had already collapsed from a peak of about $1.05B in May 2021 to around $63M. There was no run on reserves in the usual sense; the issuer's ecosystem simply chose to stop supporting it, and the token had no independent demand to fall back on. It never reclaimed the dollar and now sits in the Pharos cemetery, recorded as a counterparty failure rather than a mechanism failure.",
-        "HUSD is the cleanest illustration of the thesis. It was not the weakest stablecoin design in the market but a custodial dollar whose fate was decided by the entity that controlled it. When that entity pivoted to a competing product, the peg died, and the FTX-weekend stablecoin turmoil that pulled USDD toward $0.96 was the same Sun-and-USDD nexus that had already finished HUSD off."
+        "HUSD is the cleanest illustration of the thesis. It was not the weakest stablecoin design in the market but a custodial dollar whose fate was decided by the entity that controlled it. When that entity pivoted to a competing product, the peg died, more than a week before the FTX turmoil pulled USDD toward $0.96."
       ]
     },
     {
       "id": "wobbles-that-held-usdd-and-usdt",
       "heading": "The wobbles that held: USDD and USDT",
       "paragraphs": [
-        "USDD was the more genuinely strained survivor. Around 9-10 November it slid to roughly $0.96 on several exchanges, which Justin Sun publicly attributed to Alameda selling USDD to fund FTX. At a market cap near $725M, USDD's collateral looked ample on paper but was largely staked and illiquid; counting only liquid reserves, its effective coverage was much tighter. The Tron DAO Reserve announced plans to buy up to $1B of USDT to reinforce backing, and the peg recovered, though it had clearly absorbed real damage.",
+        "USDD was the more genuinely strained survivor. Around 9-10 November it slid to roughly $0.96 on several exchanges, which Justin Sun publicly attributed to Alameda selling USDD to fund FTX. At a market cap near $725M, USDD's collateral looked ample on paper but was largely staked and illiquid; counting only liquid reserves, its effective coverage was much tighter. The Tron DAO Reserve announced plans to buy up to $1B of USDT to reinforce backing, and the peg recovered to about $0.985 to $0.99 by mid-November, still short of a dollar.",
         "USDT's deviation should be read more skeptically. A ~$0.96 quote appeared on a subset of venues and data aggregators around 10 November, but other venues showed lows nearer $0.97, Tether characterized it as a price-discrepancy issue rather than a reserve problem, and at least one aggregator later acknowledged a data fault. Tether did separately freeze USDT tied to FTX, and there was visible speculation that Alameda was shorting USDT, but the largest fiat-backed stablecoin reclaimed par within the session and within about two weeks was trading at $0.999.",
-        "Both assets stayed live and both reclaimed the dollar, which is why neither is the subject of this study. They are the control cases: they show how shallow and recoverable a contagion deviation is when the underlying reserves are sound and an intervention or arbitrage closes the gap."
+        "Both assets stayed live. USDT reclaimed the dollar and USDD recovered most of its loss, which is why neither is the subject of this study. They are the control cases: they show how shallow and largely recoverable a contagion deviation is when the underlying reserves are sound and an intervention or arbitrage closes the gap."
       ]
     },
     {
       "id": "lessons",
       "heading": "Lessons",
       "paragraphs": [
-        "The peg that breaks is not always the weakest design but the one nearest the failing counterparty. FTX impaired no stablecoin's reserves, yet it killed HUSD and dented USDD and USDT, because contagion travelled through Alameda's positions and the venues it traded on. Counterparty and venue proximity belong in a peg's risk picture alongside collateral quality.",
+        "The peg that breaks is not always the weakest design but the one nearest the failing counterparty. FTX impaired no stablecoin's reserves, yet it dented USDD and USDT, because contagion travelled through Alameda's positions and the venues it traded on. HUSD had already broken on October 31, after Huobi moved to delist it. Counterparty and venue proximity belong in a peg's risk picture alongside collateral quality.",
         "A custodial dollar is only as durable as the entity that runs it. HUSD had no mechanical flaw; it died because its controlling ecosystem chose to stop supporting it and pointed users at a competing token. Concentration of an issuer's distribution and redemption in a single exchange is a structural fragility, not a convenience.",
         "Distinguish a data print from a depeg. The USDT ~$0.96 quote was shallow, venue-specific, and disputed, and it reclaimed par almost immediately, a different category of event from USDD's real-collateral strain or HUSD's terminal abandonment. Treating every off-par tick as equivalent overstates contagion; reading the source, depth, and recovery of each deviation is what separates noise from a genuine break."
       ]
@@ -150,7 +150,7 @@
     },
     {
       "href": "/stablecoin/usdd-tron-dao-reserve/",
-      "label": "USDD: slid to ~$0.96, then recovered"
+      "label": "USDD: slid to ~$0.96, then largely recovered"
     }
   ],
   "sources": [
@@ -180,6 +180,6 @@
     }
   ],
   "metaTitle": "FTX Collapse and Stablecoins (Nov 2022): HUSD, USDD",
-  "metaDescription": "How the November 2022 FTX collapse rippled into stablecoins: HUSD died, USDD slid to ~$0.96 and recovered, and USDT's contested wobble held.",
+  "metaDescription": "Stablecoins around the November 2022 FTX collapse: HUSD had just died, USDD slid to ~$0.96 and largely recovered, and USDT's contested wobble held.",
   "datePublished": "2026-06-15"
 }

@@ -15,6 +15,7 @@ import {
   type AdapterNetworkSpec,
 } from "./reserve-adapter.test-support";
 import { createDwellirNativeCapability } from "../../../lib/dwellir-native";
+import type { AdapterResult } from "../types";
 
 const TRON_LATEST = "https://app-api.usdd.io/data-platform/latest-collateral?chain=tron";
 const ETHEREUM_LATEST = "https://app-api.usdd.io/data-platform/latest-collateral?chain=ethereum";
@@ -93,6 +94,11 @@ function tronNetwork(options: {
     },
     calls,
   };
+}
+
+function expectUnverifiedClock(result: AdapterResult) {
+  expect(result.metadata?.sourceTimestamp).toBeUndefined();
+  expect(result.metadata?.freshnessMode).toBe("unverified");
 }
 
 describe("adaptUsddLatestCollateral", () => {
@@ -212,8 +218,7 @@ describe("adaptUsddLatestCollateral", () => {
     const result = adaptUsddLatestCollateral(
       collateralResponse([{ vaultType: "PSM-USDT-A", lockedValue: 100 }]),
     );
-    expect(result.metadata?.sourceTimestamp).toBeUndefined();
-    expect(result.metadata?.freshnessMode).toBe("unverified");
+    expectUnverifiedClock(result);
     expect(result.metadata?.details).not.toHaveProperty("historyTimestamp");
   });
 });
@@ -351,8 +356,7 @@ describe("fetchUsddDataPlatformReserves", () => {
       },
       nowSec: NOW_SEC,
     }));
-    expect(result.metadata?.sourceTimestamp).toBeUndefined();
-    expect(result.metadata?.freshnessMode).toBe("unverified");
+    expectUnverifiedClock(result);
   });
 
   it("fails closed instead of publishing a surviving chain as the whole book", async () => {
@@ -457,8 +461,7 @@ describe("USDD collateral-history freshness join", () => {
       network: { json: { [ETHEREUM_LATEST]: truncated, [ETHEREUM_HISTORY]: { code: 0, data: { items: [liveRow] } } } },
       nowSec: NOW_SEC,
     });
-    expect(result.metadata?.sourceTimestamp).toBeUndefined();
-    expect(result.metadata?.freshnessMode).toBe("unverified");
+    expectUnverifiedClock(result);
     expect(result.metadata).toMatchObject({ itemizedCollateralUsd: 100, itemizedCollateralReconciled: false });
     expect(result.warnings).toEqual([expect.objectContaining({ code: "itemized-collateral-mismatch", effect: "degraded" })]);
     expect(network.fetchSpy.getHistory().map(request => request.url)).toEqual([ETHEREUM_LATEST]);
@@ -494,8 +497,7 @@ describe("USDD collateral-history freshness join", () => {
       expect(settled).toBe(false);
       await vi.advanceTimersByTimeAsync(1);
       const { result, network } = await outcome;
-      expect(result.metadata?.sourceTimestamp).toBeUndefined();
-      expect(result.metadata?.freshnessMode).toBe("unverified");
+      expectUnverifiedClock(result);
       expect(network.fetchSpy.getHistory().filter(request => request.url === TRON_HISTORY)).toHaveLength(1);
       expect(result.metadata?.redemption).toMatchObject({ capacityKind: "live-direct" });
     } finally {
@@ -510,8 +512,7 @@ describe("USDD collateral-history freshness join", () => {
       nowSec: NOW_SEC,
       allowUnmatched: true,
     }));
-    expect(result.metadata?.sourceTimestamp).toBeUndefined();
-    expect(result.metadata?.freshnessMode).toBe("unverified");
+    expectUnverifiedClock(result);
   });
 });
 
@@ -593,31 +594,19 @@ describe("fetchUsddDataPlatformReserves Tron PSM redemption telemetry", () => {
     expect(result.metadata).not.toHaveProperty("redemptionFeeBps");
   });
 
-  it("reports a zero GemJoin balance as an open route with no capacity", async () => {
+  it.each([
+    ["reports a zero GemJoin balance as an open route with no capacity", 0, "open", () => ({ ...defaultPsmWords(), "balanceOf(address)": toWord(0n) })],
+    ["marks the route paused when buyGem is disabled", 33_195_883.987282, "paused", () => ({ ...defaultPsmWords(), "buyEnabled()": toWord(0n) })],
+  ] as const)("%s", async (_title, capacityUsd, routeStatus, words) => {
     const { spec } = tronNetwork({
-      words: { ...defaultPsmWords(), "balanceOf(address)": toWord(0n) },
+      words: words(),
     });
     const { result } = await runUsdd({
       network: spec,
       nowSec: NOW_SEC,
     });
 
-    expect(result.metadata?.redemption).toMatchObject({ capacityUsd: 0, routeStatus: "open" });
-  });
-
-  it("marks the route paused when buyGem is disabled", async () => {
-    const { spec } = tronNetwork({
-      words: { ...defaultPsmWords(), "buyEnabled()": toWord(0n) },
-    });
-    const { result } = await runUsdd({
-      network: spec,
-      nowSec: NOW_SEC,
-    });
-
-    expect(result.metadata?.redemption).toMatchObject({
-      capacityUsd: 33_195_883.987282,
-      routeStatus: "paused",
-    });
+    expect(result.metadata?.redemption).toMatchObject({ capacityUsd, routeStatus });
   });
 
   it("withholds redemption telemetry when a read fails", async () => {

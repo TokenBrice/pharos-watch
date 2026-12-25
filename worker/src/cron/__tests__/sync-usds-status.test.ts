@@ -27,6 +27,14 @@ const mockProbe = (call: { body: unknown; status?: number }) =>
     { match: "action=eth_call", ...call },
   ]);
 
+async function expectUsdsDegraded(reason: string) {
+  const db = mockD1();
+  const result = await syncUsdsStatus(db, "etherscan-key");
+  expect(result).toMatchObject({ status: "degraded", itemCount: 0 });
+  expect(JSON.parse(result.metadata!)).toMatchObject({ reason });
+  return db;
+}
+
 describe("syncUsdsStatus", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -95,10 +103,7 @@ describe("syncUsdsStatus", () => {
   it("skips an open Etherscan circuit without network or publication", async () => {
     vi.spyOn(circuitBreaker, "shouldAttemptFetch").mockResolvedValue(false);
     const fetch = mockFetch([]);
-    const db = mockD1();
-    const result = await syncUsdsStatus(db, "etherscan-key");
-    expect(result).toMatchObject({ status: "degraded", itemCount: 0 });
-    expect(JSON.parse(result.metadata!)).toMatchObject({ reason: "etherscan-circuit-open" });
+    const db = await expectUsdsDegraded("etherscan-circuit-open");
     expect(fetch).not.toHaveBeenCalled();
     expect(getCacheInsert(db)).toBeUndefined();
   });
@@ -131,10 +136,7 @@ describe("syncUsdsStatus", () => {
   ])("withholds a verdict without charging the circuit for %s", async (_label, body) => {
     const outcome = vi.spyOn(circuitBreaker, "recordOutcomeSafe");
     mockProbe({ body: { jsonrpc: "2.0", id: 1, ...body } });
-    const db = mockD1();
-    const result = await syncUsdsStatus(db, "etherscan-key");
-    expect(result).toMatchObject({ status: "degraded", itemCount: 0 });
-    expect(JSON.parse(result.metadata!)).toMatchObject({ reason: "freeze-probe-inconclusive" });
+    const db = await expectUsdsDegraded("freeze-probe-inconclusive");
     expect(outcome).not.toHaveBeenCalled();
     expect(getCacheInsert(db)).toBeUndefined();
   });
@@ -170,10 +172,7 @@ describe("syncUsdsStatus", () => {
   it("returns degraded on invalid implementation-slot payload", async () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     mockFetch([{ match: "action=eth_getStorageAt", body: { result: "0x" } }]);
-    const db = mockD1();
-    const result = await syncUsdsStatus(db, "etherscan-key");
-    expect(result).toMatchObject({ status: "degraded", itemCount: 0 });
-    expect(JSON.parse(result.metadata!)).toMatchObject({ reason: "implementation-slot-unavailable" });
+    const db = await expectUsdsDegraded("implementation-slot-unavailable");
     expect(JSON.parse(String(warnSpy.mock.calls[0]?.[0]))).toMatchObject({
       event: "implementation-slot-unavailable", job: "sync-usds-status", level: "warn", message: "Failed to read implementation slot",
     });

@@ -36,6 +36,11 @@ import { getConditionBand, PSI_COMPONENT_LIMITS } from "@shared/lib/psi-policy";
 
 const AUG6 = Date.UTC(2026, 7, 6) / 1000;
 const MAY9 = 1_746_384_000; // 2025-05-09T00:00:00Z
+const supplyPair = (stablecoinId: string, day: number, currentMcap: number, priorMcap: number, currentPrice?: number, priorPrice?: number) =>
+  psiSupplyPair({ stablecoinId, day, currentMcap, priorMcap, currentPrice, priorPrice });
+const depegRow = (stablecoinId: string, day: number, startedOffsetSec: number, endedOffsetSec: number | null, peakDeviationBps: number) =>
+  psiDepegRow({ stablecoinId, day, startedOffsetSec, endedOffsetSec, peakDeviationBps });
+const supplyRow = (stablecoin_id: string, snapshot_date: number, circulating_usd: number) => ({ stablecoin_id, snapshot_date, circulating_usd });
 const dewsFor = (day: number, entries: Array<[string, string]>) =>
   buildHistoricalDewsMap(entries.map(([stablecoin_id, band]) => ({ stablecoin_id, snapshot_date: day, band })));
 
@@ -73,9 +78,9 @@ describe("buildSupplySnapshotMap", () => {
 
   it("filters rows outside the PSI universe", () => {
     const result = buildSupplySnapshotMap([
-      { stablecoin_id: "usdt-tether", snapshot_date: DAY, circulating_usd: 100 },
-      { stablecoin_id: "ust-terra", snapshot_date: DAY, circulating_usd: 5 },
-      { stablecoin_id: "not-a-psi-coin", snapshot_date: DAY, circulating_usd: 999 },
+      supplyRow("usdt-tether", DAY, 100),
+      supplyRow("ust-terra", DAY, 5),
+      supplyRow("not-a-psi-coin", DAY, 999),
     ]);
     expect(result.has("usdt-tether")).toBe(true);
     expect(result.has("ust-terra")).toBe(true);
@@ -142,7 +147,7 @@ describe("buildStabilityInputForDay", () => {
   });
 
   it("handles no active depegs", () => {
-    const result = buildPsiStabilityInput(AUG6, psiSupplyPair({ stablecoinId: "usdt-tether", day: AUG6, currentMcap: 1000, priorMcap: 900 }), [], AUG6 + 2 * DAY);
+    const result = buildPsiStabilityInput(AUG6, supplyPair("usdt-tether", AUG6, 1000, 900), [], AUG6 + 2 * DAY);
     expect(result.depegCount).toBe(0);
     expect(result.depegs).toEqual([]);
     expect(result.totalMcapUsd).toBe(1000);
@@ -157,20 +162,19 @@ describe("buildStabilityInputForDay", () => {
     };
     expect(readAdmittedNativeEventObservation(event, AUG6 + DAY, true)).toBeNull();
     const result = buildStabilityInputForDay(AUG6, AUG6 + 2 * DAY, [event],
-      buildSupplySnapshotMap([{ stablecoin_id: id, snapshot_date: AUG6, circulating_usd: 1e9 }]));
+      buildSupplySnapshotMap([supplyRow(id, AUG6, 1e9)]));
     expect(result.openDepegsWithoutPrice).toBe(1);
     expect(result.depegs).toEqual([]);
   });
 
   it("uses the worst absolute bps for active coin depegs", () => {
-    const result = buildPsiStabilityInput(AUG6, psiSupplyPair({ stablecoinId: "usdt-tether", day: AUG6, currentMcap: 2_000_000, priorMcap: 1_500_000, currentPrice: 0.975 }), [
-      psiDepegRow({ stablecoinId: "usdt-tether", day: AUG6, startedOffsetSec: -4 * DAY, endedOffsetSec: null, peakDeviationBps: 120 }),
-      psiDepegRow({ stablecoinId: "usdt-tether", day: AUG6, startedOffsetSec: -2 * DAY, endedOffsetSec: null, peakDeviationBps: -250 }),
+    const result = buildPsiStabilityInput(AUG6, supplyPair("usdt-tether", AUG6, 2_000_000, 1_500_000, 0.975), [
+      depegRow("usdt-tether", AUG6, -4 * DAY, null, 120),
+      depegRow("usdt-tether", AUG6, -2 * DAY, null, -250),
     ]);
     expect(result.depegCount).toBe(1);
     expect(result.depegs).toEqual([{ bps: -250, mcapUsd: 2_000_000, depegAgeDays: 4 }]);
-    expect(result.historicalPriceCoverageCount).toBe(1);
-    expect(result.peakDeviationFallbackCount).toBe(0);
+    expect(result).toMatchObject({ historicalPriceCoverageCount: 1, peakDeviationFallbackCount: 0 });
   });
 
   it.each(["timed onset", "untimed daily estimate"])("uses the stored USD reference with %s evidence", (basis) => {
@@ -225,7 +229,7 @@ describe("buildStabilityInputForDay", () => {
       stablecoin_id: "xaut-tether", started_at: startedAt, ended_at: null, source: "live",
       peg_type: "peggedGOLD", peg_reference: 3_905.57, start_price: 3_968.1082, peak_deviation_bps: 160,
     };
-    const supply = buildSupplySnapshotMap([{ stablecoin_id: event.stablecoin_id, snapshot_date: day, circulating_usd: 1e9 }]);
+    const supply = buildSupplySnapshotMap([supplyRow(event.stablecoin_id, day, 1e9)]);
     const session = getReferenceSessionState("metal", startedAt), source = "gold-api.com" as const;
     const observation = {
       pegKey: "peggedGOLD" as const, usdPerUnit: event.peg_reference, observedAtSec: startedAt - 60, source, cadence: "intraday" as const,
@@ -245,19 +249,18 @@ describe("buildStabilityInputForDay", () => {
 
   it("includes resolved depegs that are still active on the target day", () => {
     const result = buildPsiStabilityInput(
-      AUG6, psiSupplyPair({ stablecoinId: "usdc-circle", day: AUG6, currentMcap: 500_000, priorMcap: 500_000, currentPrice: 1.018 }),
-      [psiDepegRow({ stablecoinId: "usdc-circle", day: AUG6, startedOffsetSec: -DAY, endedOffsetSec: DAY + 60, peakDeviationBps: 180 })],
+      AUG6, supplyPair("usdc-circle", AUG6, 500_000, 500_000, 1.018),
+      [depegRow("usdc-circle", AUG6, -DAY, DAY + 60, 180)],
     );
     expect(result.depegCount).toBe(1);
     expect(result.depegs[0]).toEqual({ bps: 180, mcapUsd: 500_000, depegAgeDays: 1 });
-    expect(result.historicalPriceCoverageCount).toBe(1);
-    expect(result.peakDeviationFallbackCount).toBe(0);
+    expect(result).toMatchObject({ historicalPriceCoverageCount: 1, peakDeviationFallbackCount: 0 });
   });
 
   it("counts depegs that start later during the target UTC day", () => {
     const result = buildPsiStabilityInput(
-      AUG6, psiSupplyPair({ stablecoinId: "usdc-circle", day: AUG6, currentMcap: 500_000, priorMcap: 500_000 }),
-      [{ ...psiDepegRow({ stablecoinId: "usdc-circle", day: AUG6, startedOffsetSec: 12 * 3600, endedOffsetSec: 18 * 3600, peakDeviationBps: -250 }), start_price: 0.982 }],
+      AUG6, supplyPair("usdc-circle", AUG6, 500_000, 500_000),
+      [{ ...depegRow("usdc-circle", AUG6, 12 * 3600, 18 * 3600, -250), start_price: 0.982 }],
     );
     expect(result.depegCount).toBe(1);
     expect(result.depegs[0]).toEqual({ bps: -180, mcapUsd: 500_000, depegAgeDays: 0 });
@@ -265,8 +268,8 @@ describe("buildStabilityInputForDay", () => {
 
   it("maps legacy PSI depeg ids onto canonical historical supply snapshots", () => {
     const result = buildPsiStabilityInput(
-      AUG6, psiSupplyPair({ stablecoinId: "ust-terra", day: AUG6, currentMcap: 18_000_000_000, priorMcap: 17_500_000_000 }),
-      [{ ...psiDepegRow({ stablecoinId: "ust-terra-classic", day: AUG6, startedOffsetSec: 0, endedOffsetSec: null, peakDeviationBps: -9900 }), start_price: 0.01 }],
+      AUG6, supplyPair("ust-terra", AUG6, 18_000_000_000, 17_500_000_000),
+      [{ ...depegRow("ust-terra-classic", AUG6, 0, null, -9900), start_price: 0.01 }],
     );
     expect(result.depegCount).toBe(1);
     expect(result.depegs).toEqual([{ bps: -9900, mcapUsd: 18_000_000_000, depegAgeDays: 0 }]);
@@ -274,7 +277,7 @@ describe("buildStabilityInputForDay", () => {
 
   it.each([[10, -135], [25, -140]])("only uses onset-day observations by the replay cutoff, mark at hour %s", (hour, bps) => {
     const rows = [{ stablecoin_id: "usdt-tether", snapshot_date: AUG6, circulating_usd: 2e6, price: 0.9865, price_observed_at: AUG6 + hour * 3600 }];
-    const event = { ...psiDepegRow({ stablecoinId: "usdt-tether", day: AUG6, startedOffsetSec: 6 * 3600, endedOffsetSec: null, peakDeviationBps: -9900 }), start_price: 0.986 };
+    const event = { ...depegRow("usdt-tether", AUG6, 6 * 3600, null, -9900), start_price: 0.986 };
     const replay = buildPsiStabilityInput(AUG6, rows, [event]);
     expect(replay.depegs[0]?.bps).toBe(bps);
     expect(replay.peakDeviationFallbackCount).toBe(0);
@@ -283,24 +286,23 @@ describe("buildStabilityInputForDay", () => {
 
   it.each(["usr-resolv", "gyen-gyen"])("uses %s weights and coverage before freeze", (id) => {
     const march = Date.UTC(2026, 2, 25) / 1000;
-    const pair = (day: number) => psiSupplyPair({ stablecoinId: id, day, currentMcap: 2e6, priorMcap: 1e6, currentPrice: 0.98 });
+    const pair = (day: number) => supplyPair(id, day, 2e6, 1e6, 0.98);
     expect(buildPsiStabilityInput(march, pair(march))).toMatchObject({ totalMcapUsd: 2e6, coveredUniverseCount: 1, mcap7dChangePct: 100 });
     expect(buildPsiStabilityInput(AUG6, pair(AUG6))).toMatchObject({ totalMcapUsd: 0, coveredUniverseCount: 0, mcap7dChangePct: null });
   });
 
   it("includes multi-day events with sub-threshold daily prices (matching live cron behavior)", () => {
     const result = buildPsiStabilityInput(
-      AUG6, psiSupplyPair({ stablecoinId: "usdt-tether", day: AUG6, currentMcap: 2_000_000, priorMcap: 1_500_000, currentPrice: 0.993, priorPrice: 1 }),
-      [psiDepegRow({ stablecoinId: "usdt-tether", day: AUG6, startedOffsetSec: -3 * DAY, endedOffsetSec: null, peakDeviationBps: -1200 })],
+      AUG6, supplyPair("usdt-tether", AUG6, 2_000_000, 1_500_000, 0.993, 1),
+      [depegRow("usdt-tether", AUG6, -3 * DAY, null, -1200)],
     );
     expect(result.depegCount).toBe(1);
     expect(result.depegs).toEqual([{ bps: -70, mcapUsd: 2_000_000, depegAgeDays: 3 }]);
-    expect(result.historicalPriceCoverageCount).toBe(1);
-    expect(result.peakDeviationFallbackCount).toBe(0);
+    expect(result).toMatchObject({ historicalPriceCoverageCount: 1, peakDeviationFallbackCount: 0 });
   });
 
   it("reports unavailable trend rather than flat growth without a paired prior denominator", () => {
-    const result = buildPsiStabilityInput(AUG6, [{ stablecoin_id: "usdt-tether", snapshot_date: AUG6, circulating_usd: 1000 }]);
+    const result = buildPsiStabilityInput(AUG6, [supplyRow("usdt-tether", AUG6, 1000)]);
     expect(result.totalMcapUsd).toBe(1000);
     expect(result.mcap7dChangePct).toBeNull();
     expect(result.trendUnavailableIds).toContain("usdt-tether");
@@ -309,11 +311,11 @@ describe("buildStabilityInputForDay", () => {
   it.each([[14, 0], [14, 1], [14, 2], [13, 0], [20, 0]])("pairs trend identities independently of current supply (%s / %s)", (date, age) => {
     const day = Date.UTC(2026, 10, date) / 1000;
     const input = buildPsiStabilityInput(day, [
-      ...psiSupplyPair({ stablecoinId: "usdt-tether", day, currentMcap: 2e9, priorMcap: 2e9 }),
-      { stablecoin_id: "usdc-circle", snapshot_date: day, circulating_usd: 10e9 },
-      { stablecoin_id: "dai-makerdao", snapshot_date: day - 21 * DAY, circulating_usd: 3e9 },
-      ...psiSupplyPair({ stablecoinId: "usds-sky", day, currentMcap: 0, priorMcap: 0 }),
-      ...psiSupplyPair({ stablecoinId: "gho-aave", day: day - age * DAY, currentMcap: age === 2 ? 699e6 : 268e6, priorMcap: 699e6 }),
+      ...supplyPair("usdt-tether", day, 2e9, 2e9),
+      supplyRow("usdc-circle", day, 10e9),
+      supplyRow("dai-makerdao", day - 21 * DAY, 3e9),
+      ...supplyPair("usds-sky", day, 0, 0),
+      ...supplyPair("gho-aave", day - age * DAY, age === 2 ? 699e6 : 268e6, 699e6),
     ]);
     expect(input.totalMcapUsd).toBe(12e9 + (age === 2 ? 699e6 : 268e6));
     expect(input.mcap7dChangePct).toBe(0);
@@ -324,16 +326,16 @@ describe("buildStabilityInputForDay", () => {
   });
 
   it("holds a measured zero paired prior denominator instead of inventing a trend", () => {
-    const input = buildPsiStabilityInput(AUG6, psiSupplyPair({ stablecoinId: "usdt-tether", day: AUG6, currentMcap: 1e9, priorMcap: 0 }));
+    const input = buildPsiStabilityInput(AUG6, supplyPair("usdt-tether", AUG6, 1e9, 0));
     expect(input.mcap7dChangePct).toBeNull();
     expect(input.trendUnavailableIds).not.toContain("usdt-tether");
   });
 
   it("reports PSI-universe coverage metadata", () => {
     const input = buildPsiStabilityInput(MAY9, [
-      { stablecoin_id: "usdt-tether", snapshot_date: MAY9, circulating_usd: 100_000_000 },
-      { stablecoin_id: "ust-terra", snapshot_date: MAY9, circulating_usd: 5_000_000 },
-      { stablecoin_id: "not-a-psi-coin", snapshot_date: MAY9, circulating_usd: 999_000_000 },
+      supplyRow("usdt-tether", MAY9, 100_000_000),
+      supplyRow("ust-terra", MAY9, 5_000_000),
+      supplyRow("not-a-psi-coin", MAY9, 999_000_000),
     ], [], MAY9);
     expect(input.totalMcapUsd).toBe(105_000_000);
     expect(input.eligibleUniverseCount).toBeGreaterThan(input.coveredUniverseCount);
@@ -344,15 +346,15 @@ describe("buildStabilityInputForDay", () => {
   it("uses PSI-bounded market cap for depeg denominators", () => {
     const input = buildPsiStabilityInput(MAY9, [
       { stablecoin_id: "usdt-tether", snapshot_date: MAY9, circulating_usd: 100_000_000, price: 0.988 },
-      { stablecoin_id: "not-a-psi-coin", snapshot_date: MAY9, circulating_usd: 900_000_000 },
-    ], [psiDepegRow({ stablecoinId: "usdt-tether", day: MAY9, startedOffsetSec: -DAY, endedOffsetSec: null, peakDeviationBps: -120 })], MAY9 + DAY);
+      supplyRow("not-a-psi-coin", MAY9, 900_000_000),
+    ], [depegRow("usdt-tether", MAY9, -DAY, null, -120)], MAY9 + DAY);
     expect(input.totalMcapUsd).toBe(100_000_000);
     expect(input.depegs).toEqual([{ bps: -120, mcapUsd: 100_000_000, depegAgeDays: 1 }]);
   });
 
   it("produces identical output with and without a universe cache and memoizes by day", () => {
     const { now, supplyByCoin } = buildPsiDayInput({
-      day: AUG6, now: AUG6 + 2 * DAY, supplyRows: psiSupplyPair({ stablecoinId: "usdt-tether", day: AUG6, currentMcap: 1000, priorMcap: 900 }),
+      day: AUG6, now: AUG6 + 2 * DAY, supplyRows: supplyPair("usdt-tether", AUG6, 1000, 900),
     });
     const uncached = buildStabilityInputForDay(AUG6, now, [], supplyByCoin);
     const cache: PsiUniverseCache = new Map();
@@ -382,10 +384,10 @@ describe("buildStabilityInputForDay", () => {
     });
     const supply = buildPsiHistoricalSupplySnapshotMap([
       ...[cutover - DAY, cutover].flatMap((d) => [
-        { stablecoin_id: "usdt-tether", snapshot_date: d, circulating_usd: 100e9 },
-        { stablecoin_id: "buidl-blackrock", snapshot_date: d, circulating_usd: 2e9 },
-        { stablecoin_id: "fpi-frax", snapshot_date: d, circulating_usd: 7e6 },
-        { stablecoin_id: "apxusd-apyx", snapshot_date: d, circulating_usd: 0.5e9 },
+        supplyRow("usdt-tether", d, 100e9),
+        supplyRow("buidl-blackrock", d, 2e9),
+        supplyRow("fpi-frax", d, 7e6),
+        supplyRow("apxusd-apyx", d, 0.5e9),
       ]),
       { stablecoin_id: "bib01-backed", snapshot_date: Date.UTC(2026, 2, 1) / 1000, circulating_usd: 0.1e9 },
     ], membership);
@@ -406,6 +408,7 @@ describe("buildStabilityInputForDay", () => {
     expect(live.get("usdcx-movement")?.windows).toEqual([{ from: -Infinity, until: Date.UTC(2026, 10, 27) / 1000 }]);
     expect(live.get("benji-franklin-templeton")?.windows).toEqual([{ from: Date.UTC(2021, 3, 6) / 1000, until: Date.UTC(2026, 9, 30) / 1000 }]);
     expect(live.get("jpydf-deltaforesight")?.windows).toEqual([{ from: Date.UTC(2026, 10, 27) / 1000, until: Infinity }]);
+    expect(live.get("eusd-own")?.windows).toEqual([{ from: Date.UTC(2026, 10, 27) / 1000, until: Date.UTC(2026, 11, 25) / 1000 }]);
     for (const [id, until] of [
       ["wtgxx-wisdomtree", Date.UTC(2026, 9, 30) / 1000], ["tbill-openeden", Date.UTC(2026, 9, 30) / 1000],
       ["jltxx-jpmorgan", Date.UTC(2026, 9, 3) / 1000], ["cetes-etherfuse", Date.UTC(2026, 10, 10) / 1000],
@@ -415,7 +418,7 @@ describe("buildStabilityInputForDay", () => {
 
 describe("psi-replay", () => {
   it("distinguishes missing DEWS archive from an observed all-CALM day", () => {
-    const supplyRows = psiSupplyPair({ stablecoinId: "usdt-tether", day: MAY9, currentMcap: 100e9, priorMcap: 100e9 });
+    const supplyRows = supplyPair("usdt-tether", MAY9, 100e9, 100e9);
     const missing = replayPsiDay(MAY9, "3.0", supplyRows);
     expect(missing.result).toBeNull();
     expect(missing.unavailableReason).toBe("dews-archive-unavailable");
@@ -432,14 +435,14 @@ describe("psi-replay", () => {
   });
 
   it("holds replay when prior-week trend evidence is absent even for pre-v3 days", () => {
-    const replay = replayPsiDay(MAY9, "2.1", [{ stablecoin_id: "usdt-tether", snapshot_date: MAY9, circulating_usd: 100e9 }]);
+    const replay = replayPsiDay(MAY9, "2.1", [supplyRow("usdt-tether", MAY9, 100e9)]);
     expect(replay.result).toBeNull();
     expect(replay.unavailableReason).toBe("trend-inputs-unavailable");
     expect(replay.input.mcap7dChangePct).toBeNull();
   });
 
   it("withholds the day and its partial samples if scoring refuses a slice", () => {
-    const supply = psiSupplyPair({ stablecoinId: "usdt-tether", day: MAY9, currentMcap: 100e9, priorMcap: 100e9 });
+    const supply = supplyPair("usdt-tether", MAY9, 100e9, 100e9);
     const score = stabilityIndex.computeStabilityIndex;
     const scorer = vi.spyOn(stabilityIndex, "computeStabilityIndex").mockImplementationOnce(score).mockReturnValueOnce(null);
     try {
@@ -457,8 +460,8 @@ describe("psi-replay", () => {
 
   it("computes historical DEWS stress breadth from daily stress history", () => {
     const supplyByCoin = buildSupplySnapshotMap([
-      { stablecoin_id: "usdt-tether", snapshot_date: MAY9, circulating_usd: 100_000_000_000 },
-      { stablecoin_id: "usdc-circle", snapshot_date: MAY9, circulating_usd: 64_000_000_000 },
+      supplyRow("usdt-tether", MAY9, 100_000_000_000),
+      supplyRow("usdc-circle", MAY9, 64_000_000_000),
     ]);
     const universe = getPsiHistoricalUniverseForDay(supplyByCoin, MAY9);
     expect(computePsiStressBreadth(dewsFor(MAY9, [["usdt-tether", "WARNING"], ["usdc-circle", "CALM"]]).get(MAY9)!, universe.mcapById, new Set()))
@@ -467,10 +470,10 @@ describe("psi-replay", () => {
 
   it("replays v2.x without stress breadth but v3.x with stress breadth", () => {
     const supplyRows = [
-      ...psiSupplyPair({ stablecoinId: "usdt-tether", day: MAY9, currentMcap: 100e9, priorMcap: 100e9, currentPrice: 0.99 }),
-      ...psiSupplyPair({ stablecoinId: "usdc-circle", day: MAY9, currentMcap: 64e9, priorMcap: 64e9 }),
+      ...supplyPair("usdt-tether", MAY9, 100e9, 100e9, 0.99),
+      ...supplyPair("usdc-circle", MAY9, 64e9, 64e9),
     ];
-    const depegEvents = [psiDepegRow({ stablecoinId: "usdt-tether", day: MAY9, startedOffsetSec: -DAY, endedOffsetSec: null, peakDeviationBps: -100 })];
+    const depegEvents = [depegRow("usdt-tether", MAY9, -DAY, null, -100)];
     const dewsByDay = dewsFor(MAY9, [["usdt-tether", "WARNING"], ["usdc-circle", "ALERT"]]);
 
     const v21 = replayPsiDay(MAY9, "2.1", supplyRows, depegEvents, dewsByDay);
@@ -483,9 +486,9 @@ describe("psi-replay", () => {
 
   it("keeps crisis-like replay sensitivity when adding bounded stress breadth", () => {
     const replay = replayPsiDay(MAY9, "3.0", [
-      ...psiSupplyPair({ stablecoinId: "usdt-tether", day: MAY9, currentMcap: 145e9, priorMcap: 145e9, currentPrice: 0.97 }),
-      ...psiSupplyPair({ stablecoinId: "usdc-circle", day: MAY9, currentMcap: 60e9, priorMcap: 60e9 }),
-    ], [psiDepegRow({ stablecoinId: "usdt-tether", day: MAY9, startedOffsetSec: -DAY, endedOffsetSec: null, peakDeviationBps: -300 })],
+      ...supplyPair("usdt-tether", MAY9, 145e9, 145e9, 0.97),
+      ...supplyPair("usdc-circle", MAY9, 60e9, 60e9),
+    ], [depegRow("usdt-tether", MAY9, -DAY, null, -300)],
     dewsFor(MAY9, [["usdt-tether", "WARNING"], ["usdc-circle", "ALERT"]]));
     expect(replay.result?.band).toBe("MELTDOWN");
     expect(replay.result?.score).toBeLessThan(20);
@@ -494,9 +497,9 @@ describe("psi-replay", () => {
   it("keeps SVB-like historical price shocks as sharp replay drawdowns", () => {
     const day = 1_678_579_200; // 2023-03-11
     const replay = replayPsiDay(day, "3.2", [
-      ...psiSupplyPair({ stablecoinId: "usdc-circle", day, currentMcap: 43e9, priorMcap: 43.5e9, currentPrice: 0.88, priorPrice: 1 }),
-      ...psiSupplyPair({ stablecoinId: "usdt-tether", day, currentMcap: 73e9, priorMcap: 72e9, currentPrice: 1.001, priorPrice: 1 }),
-    ], [psiDepegRow({ stablecoinId: "usdc-circle", day, startedOffsetSec: -DAY, endedOffsetSec: null, peakDeviationBps: -1200 })],
+      ...supplyPair("usdc-circle", day, 43e9, 43.5e9, 0.88, 1),
+      ...supplyPair("usdt-tether", day, 73e9, 72e9, 1.001, 1),
+    ], [depegRow("usdc-circle", day, -DAY, null, -1200)],
     dewsFor(day, [["usdc-circle", "WARNING"]]));
     expect(replay.input.depegs).toEqual([{ bps: -1200, mcapUsd: 43_000_000_000, depegAgeDays: 1 }]);
     expect(replay.result?.band).toBe("MELTDOWN");
@@ -505,9 +508,9 @@ describe("psi-replay", () => {
 
   it.each([undefined, [0, 3600, 23 * 3600]])("weights an hour of admitted overlap using slots %j", (offsets) => {
     const day = Date.UTC(2026, 10, 15) / 1000, reopen = day + 23 * 3600;
-    const supply = psiSupplyPair({ stablecoinId: "usdt-tether", day, currentMcap: 1e9, priorMcap: 1e9 });
+    const supply = supplyPair("usdt-tether", day, 1e9, 1e9);
     const event = {
-      ...psiDepegRow({ stablecoinId: "usdt-tether", day, startedOffsetSec: 23 * 3600, endedOffsetSec: null, peakDeviationBps: -200 }),
+      ...depegRow("usdt-tether", day, 23 * 3600, null, -200),
       start_price: 0.98, admittedCoverage: [{ fromSec: reopen, toSec: day + DAY }],
     };
     const replay = replayHistoricalPsiForDay({
@@ -519,10 +522,10 @@ describe("psi-replay", () => {
 
   it.each([0.995, undefined])("ignores a 20:00 quote at the sole 02:00 slot with onset price %s", (startPrice) => {
     const day = Date.UTC(2026, 10, 16) / 1000;
-    const event = { ...psiDepegRow({ stablecoinId: "usdt-tether", day, startedOffsetSec: 3600, endedOffsetSec: null, peakDeviationBps: -120 }), start_price: startPrice };
+    const event = { ...depegRow("usdt-tether", day, 3600, null, -120), start_price: startPrice };
     const run = (price: number) => replayHistoricalPsiForDay({
       day, now: day + DAY, methodologyVersion: "2.1", depegEvents: [event], sampleSlots: [day + 7200],
-      supplyByCoin: buildSupplySnapshotMap(psiSupplyPair({ stablecoinId: "usdt-tether", day, currentMcap: 1e9, priorMcap: 1e9 })
+      supplyByCoin: buildSupplySnapshotMap(supplyPair("usdt-tether", day, 1e9, 1e9)
         .map((row) => ({ ...row, price, price_observed_at: row.snapshot_date + 20 * 3600 }))),
     });
     const early = run(0.985);
@@ -540,9 +543,9 @@ describe("psi-replay", () => {
   it("replays legacy UST depeg rows against the canonical shadow asset", () => {
     const day = 1_652_140_800; // 2022-05-10
     const replay = replayPsiDay(day, "1.0", [
-      ...psiSupplyPair({ stablecoinId: "ust-terra", day, currentMcap: 15_682_326_993, priorMcap: 18_700_360_530, currentPrice: 0.01 }),
-      ...psiSupplyPair({ stablecoinId: "usdt-tether", day, currentMcap: 82e9, priorMcap: 81.5e9, currentPrice: 1, priorPrice: 1 }),
-    ], [psiDepegRow({ stablecoinId: "ust-terra-classic", day, startedOffsetSec: -28_700, endedOffsetSec: null, peakDeviationBps: -9900 })]);
+      ...supplyPair("ust-terra", day, 15_682_326_993, 18_700_360_530, 0.01),
+      ...supplyPair("usdt-tether", day, 82e9, 81.5e9, 1, 1),
+    ], [depegRow("ust-terra-classic", day, -28_700, null, -9900)]);
     expect(replay.input.depegs).toEqual([{ bps: -9900, mcapUsd: 15_682_326_993, depegAgeDays: expect.any(Number) }]);
     expect(replay.result?.band).toBe("MELTDOWN");
     expect(replay.result?.score).toBeLessThan(20);
@@ -550,8 +553,8 @@ describe("psi-replay", () => {
 
   it("stamps pre-cutover replays as core-stablecoins-v1 and post-cutover replays as core-stablecoins-v2", () => {
     const cutover = CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC;
-    const pre = replayPsiDay(cutover - DAY, "2.1", psiSupplyPair({ stablecoinId: "usdt-tether", day: cutover - DAY, currentMcap: 100e9, priorMcap: 100e9 }));
-    const post = replayPsiDay(cutover, "2.1", psiSupplyPair({ stablecoinId: "usdt-tether", day: cutover, currentMcap: 100e9, priorMcap: 100e9 }));
+    const pre = replayPsiDay(cutover - DAY, "2.1", supplyPair("usdt-tether", cutover - DAY, 100e9, 100e9));
+    const post = replayPsiDay(cutover, "2.1", supplyPair("usdt-tether", cutover, 100e9, 100e9));
     expect(historicalPsiInputSnapshot(pre, "3.70").aggregateUniverse).toBe("core-stablecoins-v1");
     expect(historicalPsiInputSnapshot(post, "3.71").aggregateUniverse).toBe("core-stablecoins-v2");
   });

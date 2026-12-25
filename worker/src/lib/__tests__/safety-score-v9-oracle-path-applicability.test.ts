@@ -823,21 +823,14 @@ function branch(id: string, tier: OracleRiskTier, debtSharePct?: number): Oracle
 }
 
 describe("deriveOracleBranchMateriality", () => {
-  it("leaves the reviewed aggregate tier untouched when no branch carries a measured share (mim-shape)", () => {
-    const branches = [
-      branch("weth", "opaque-or-unknown"),
-      branch("wbtc", "single-source-or-laggy"),
-    ];
+  it.each([
     // Authored single-source-or-laggy must NOT be worsened to the opaque worst
     // branch: the lever is inactive without measured shares, so byte-held
     // multi-branch assets never move.
-    expect(deriveOracleBranchMateriality(branches, "single-source-or-laggy")).toEqual({
-      tier: "single-source-or-laggy",
-    });
-  });
-
-  it("relaxes to the worst MATERIAL branch when weak branches are sub-material (crvUSD-shape)", () => {
-    const branches = [
+    ["leaves the reviewed aggregate tier untouched when no branch carries a measured share (mim-shape)", { tier: "single-source-or-laggy" }, () => [branch("weth", "opaque-or-unknown"), branch("wbtc", "single-source-or-laggy")]],
+    // Material branches (>=10% or unmeasured) are all standard-external; the
+    // 5-10% weak branches (tBTC/cbBTC) leave a moderate diagnostic.
+    ["relaxes to the worst MATERIAL branch when weak branches are sub-material (crvUSD-shape)", { tier: "standard-external", subMaterialWeakBand: "moderate" }, () => [
       branch("wbtc", "standard-external", 50.2),
       branch("wsteth", "standard-external", 25.5),
       branch("weth", "standard-external", 5.1),
@@ -847,13 +840,11 @@ describe("deriveOracleBranchMateriality", () => {
       branch("weeth", "single-source-or-laggy", 0.42),
       branch("lbtc", "single-source-or-laggy", 0),
       branch("legacy-sfrxeth", "single-source-or-laggy", 0.45),
-    ];
-    // Material branches (>=10% or unmeasured) are all standard-external; the
-    // 5-10% weak branches (tBTC/cbBTC) leave a moderate diagnostic.
-    expect(deriveOracleBranchMateriality(branches, "single-source-or-laggy")).toEqual({
-      tier: "standard-external",
-      subMaterialWeakBand: "moderate",
-    });
+    ]],
+    ["bands a sub-material weak branch below 5% as a low diagnostic only", { tier: "standard-external", subMaterialWeakBand: "low" }, () => [branch("safe", "standard-external", 90), branch("dust", "single-source-or-laggy", 0.45)]],
+  ] as const)("%s", (_title, expected, makeBranches) => {
+    const branches = makeBranches();
+    expect(deriveOracleBranchMateriality(branches, "single-source-or-laggy")).toEqual(expected);
   });
 
   it.each([
@@ -890,17 +881,6 @@ describe("deriveOracleBranchMateriality", () => {
       branch("safe", "standard-external", 90),
       branch("unknown", "opaque-or-unknown", share),
     ], "opaque-or-unknown")).toEqual({ tier: "standard-external" });
-  });
-
-  it("bands a sub-material weak branch below 5% as a low diagnostic only", () => {
-    const branches = [
-      branch("safe", "standard-external", 90),
-      branch("dust", "single-source-or-laggy", 0.45),
-    ];
-    expect(deriveOracleBranchMateriality(branches, "single-source-or-laggy")).toEqual({
-      tier: "standard-external",
-      subMaterialWeakBand: "low",
-    });
   });
 
 });

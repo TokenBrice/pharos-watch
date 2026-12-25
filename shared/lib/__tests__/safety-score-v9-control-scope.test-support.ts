@@ -19,3 +19,9 @@ export function weightedQuorum(weights = [1, 1, 1, 3, 1, 1], quorum = 3) {
     quorum, masterKey: "disabled", regularKey: { state: "absent" }, pin: { ...pin, position: "107363734", runtimeIdentity: "xrpl-account-root" }, status: "verified", reviewedAt: "2026-10-01", expiresAt: "2026-10-31", reviewer: "fixture verifier", sources: [{ label: "Validated ledger", url: "https://xrpl.org/docs/references/http-websocket-apis/public-api-methods/account-methods/account_info" }],
   });
 }
+/** Six Sui keys, 6 of total weight 9. */
+export function suiWeightedQuorum() {
+  const { masterKey: _masterKey, regularKey: _regularKey, ...review } = weightedQuorum([2, 2, 2, 1, 1, 1], 6);
+  return V9WeightedQuorumSchema.parse({ ...review, scheme: "sui", deployment: `sui:0x${"a".repeat(64)}`,
+    signers: review.signers.map((signer, index) => ({ ...signer, account: `0x${String(index).repeat(64)}` })) });
+}

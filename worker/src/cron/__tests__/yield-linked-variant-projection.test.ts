@@ -39,6 +39,7 @@ async function evaluate(resolved: ResolvedYieldEntry[], sourceHistory?: Evaluate
       USD: buildHardcodedUsdBenchmark("linked-variant-test"),
     },
     stablecoinSupplyById: new Map([["usdc-circle", 10_000_000], ...resolved.map(({ id }) => [id, 10_000_000] as const)]),
+    stablecoinPrevWeekSupplyById: new Map(resolved.map(({ id }) => [id, 10_000_000])),
   });
   return await evaluateYieldSourcesCooperative(input, { yieldToEventLoop: () => Promise.resolve() });
 }
@@ -97,6 +98,8 @@ describe("appendLinkedVariantParentYieldSources", () => {
       const projections = evaluatedSources.filter(({ id, sourceKey }) => id === parentId && sourceKey !== "other-pool");
       expect.soft(projections.map((quote) => [quote.sourceKey, ...terms(quote)]), JSON.stringify(states))
         .toEqual(winner ? [[prefix + winner.sourceKey, ...terms({ ...winner, venueProtocol: "morpho-blue" })]] : []);
+      // The deposit row keeps the vault's own size and never compares it with the vault coin's supply.
+      expect.soft(projections.every((quote) => quote.sourceTvlUsd === 1_000_000 && quote.prevTvlUsd === null), JSON.stringify(states)).toBe(true);
     }
   });
 

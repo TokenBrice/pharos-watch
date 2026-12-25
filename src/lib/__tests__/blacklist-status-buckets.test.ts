@@ -7,6 +7,7 @@ import {
   filterStablecoinsByBlacklistStatus,
   getBlacklistStatusBucketForStablecoin,
   resolveBlacklistStatusBucket,
+  type BlacklistStatusBucket,
 } from "@shared/lib/blacklist-status-buckets";
 import {
   computeFreezableSummary,
@@ -39,12 +40,21 @@ vi.mock("@shared/lib/stablecoins/client-registry", () => ({
   ]),
 }));
 
+const expectBuckets = (buckets: BlacklistStatusBucket[], yesCap: number, unavailable: number, noCap: number) => expect(buckets.map(({ key, count, marketCap, supplyUnavailableCount }) => ({ key, count, marketCap, supplyUnavailableCount }))).toEqual([
+  { key: "yes", count: 1, marketCap: yesCap, supplyUnavailableCount: unavailable },
+  { key: "upstream", count: 1, marketCap: 40, supplyUnavailableCount: 0 },
+  { key: "possible", count: 0, marketCap: 0, supplyUnavailableCount: 0 },
+  { key: "no", count: 1, marketCap: noCap, supplyUnavailableCount: unavailable },
+]);
+
+const coinWithSupply = (id: string, usd: number) => makeStablecoin({ id, circulating: { peggedUSD: usd } });
+
 const SUPPLIED_COINS: StablecoinData[] = [
   makeStablecoin({ id: "usdt-tether", circulating: { peggedUSD: 120, peggedEUR: 30 } }),
-  makeStablecoin({ id: "usdp-parallel", circulating: { peggedUSD: 40 } }),
+  coinWithSupply("usdp-parallel", 40),
   makeStablecoin({ id: "lusd-liquity", circulating: { peggedUSD: 10, peggedEUR: 5 } }),
-  makeStablecoin({ id: "usdn-smardex", circulating: { peggedUSD: 9_000 } }),
-  makeStablecoin({ id: "runtime-only", circulating: { peggedUSD: 50_000 } }),
+  coinWithSupply("usdn-smardex", 9_000),
+  coinWithSupply("runtime-only", 50_000),
 ];
 
 describe("blacklist status buckets", () => {
@@ -66,12 +76,7 @@ describe("blacklist status buckets", () => {
   it("sums every circulating denomination of reviewed active coins only", () => {
     const buckets = buildBlacklistStatusBuckets(SUPPLIED_COINS);
 
-    expect(buckets.map(({ key, count, marketCap, supplyUnavailableCount }) => ({ key, count, marketCap, supplyUnavailableCount }))).toEqual([
-      { key: "yes", count: 1, marketCap: 150, supplyUnavailableCount: 0 },
-      { key: "upstream", count: 1, marketCap: 40, supplyUnavailableCount: 0 },
-      { key: "possible", count: 0, marketCap: 0, supplyUnavailableCount: 0 },
-      { key: "no", count: 1, marketCap: 15, supplyUnavailableCount: 0 },
-    ]);
+    expectBuckets(buckets, 150, 0, 15);
     expect(computeFreezableSummary(buckets)).toMatchObject({
       coverage: "complete",
       supplyUnavailableCount: 0,
@@ -83,17 +88,12 @@ describe("blacklist status buckets", () => {
 
   it("keeps registry counts but excludes reviewed coins without runtime supply from every total", () => {
     const buckets = buildBlacklistStatusBuckets([
-      makeStablecoin({ id: "usdp-parallel", circulating: { peggedUSD: 40 } }),
+      coinWithSupply("usdp-parallel", 40),
       // Empty and wholly invalid buckets are unavailable, not a confirmed zero.
       makeStablecoin({ id: "lusd-liquity", circulating: {} }),
     ]);
 
-    expect(buckets.map(({ key, count, marketCap, supplyUnavailableCount }) => ({ key, count, marketCap, supplyUnavailableCount }))).toEqual([
-      { key: "yes", count: 1, marketCap: 0, supplyUnavailableCount: 1 },
-      { key: "upstream", count: 1, marketCap: 40, supplyUnavailableCount: 0 },
-      { key: "possible", count: 0, marketCap: 0, supplyUnavailableCount: 0 },
-      { key: "no", count: 1, marketCap: 0, supplyUnavailableCount: 1 },
-    ]);
+    expectBuckets(buckets, 0, 1, 0);
     // Only one small asset is observed: the share is explicitly partial, not a full-market 100%.
     expect(computeFreezableSummary(buckets)).toMatchObject({
       coverage: "partial",
@@ -112,7 +112,7 @@ describe("blacklist status buckets", () => {
     for (const exposed of exposedCases) {
       const buckets = buildBlacklistStatusBuckets([
         ...exposed.map((coin) => makeStablecoin(coin)),
-        makeStablecoin({ id: "lusd-liquity", circulating: { peggedUSD: 10 } }),
+        coinWithSupply("lusd-liquity", 10),
       ]);
       expect(computeFreezableSummary(buckets)).toMatchObject({
         coverage: "partial",
@@ -127,13 +127,13 @@ describe("blacklist status buckets", () => {
   it("publishes the observed subtotal for a partly observed exposed subset and keeps explicit zero", () => {
     expect(computeFreezableSummary(buildBlacklistStatusBuckets([
       makeStablecoin({ id: "usdt-tether", circulating: {} }),
-      makeStablecoin({ id: "usdp-parallel", circulating: { peggedUSD: 40 } }),
-      makeStablecoin({ id: "lusd-liquity", circulating: { peggedUSD: 10 } }),
+      coinWithSupply("usdp-parallel", 40),
+      coinWithSupply("lusd-liquity", 10),
     ]))).toMatchObject({ coverage: "partial", freezableMarketCap: 40, freezableShare: 80 });
     expect(computeFreezableSummary(buildBlacklistStatusBuckets([
       makeStablecoin({ id: "usdt-tether", circulating: { peggedUSD: 0 } }),
-      makeStablecoin({ id: "usdp-parallel", circulating: { peggedUSD: 0 } }),
-      makeStablecoin({ id: "lusd-liquity", circulating: { peggedUSD: 10 } }),
+      coinWithSupply("usdp-parallel", 0),
+      coinWithSupply("lusd-liquity", 10),
     ]))).toMatchObject({ coverage: "complete", freezableMarketCap: 0, freezableShare: 0 });
   });
 
@@ -150,8 +150,8 @@ describe("blacklist status buckets", () => {
 
   it("keeps an explicit observed zero distinct from missing supply", () => {
     const buckets = buildBlacklistStatusBuckets([
-      makeStablecoin({ id: "usdt-tether", circulating: { peggedUSD: 100 } }),
-      makeStablecoin({ id: "usdp-parallel", circulating: { peggedUSD: 0 } }),
+      coinWithSupply("usdt-tether", 100),
+      coinWithSupply("usdp-parallel", 0),
       makeStablecoin({ id: "lusd-liquity", circulating: { peggedUSD: 0 } }),
     ]);
 

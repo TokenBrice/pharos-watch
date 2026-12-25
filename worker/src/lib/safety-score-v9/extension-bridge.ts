@@ -6,6 +6,7 @@ import { resolveChainId } from "@shared/types/chain-identity";
 import { normalizeDeploymentId } from "@shared/types/deployment-id";
 import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC, V9_SCOPED_QUESTION_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
 import { compareText, domainDigest } from "@shared/lib/safety-score-v9/primitives";
+import { bridgeNetworkKey, reachesSupply, compileBridgeReach } from "@shared/lib/safety-score-v9/bridge-outsider-reach";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { providerRowExclusionShares } from "@shared/lib/safety-score-v9/control-bridge-join";
 import { compileReviewedControlScope, effectiveAuthoritySignatureRequirement, partialControlScopeSemantics, reviewedControlScopeSemantics, weightedReviewIsCurrent } from "@shared/lib/safety-score-v9/control-scope";
@@ -306,12 +307,18 @@ function mergedBridgeModulesOrGuards(
 
 function mergedBridgeFailureDomains(
   entries: readonly StructuredBridgeOverlayEntry[],
+  bridgeReach: NonNullable<ControlOverlay["bridgeReach"]>,
 ): ControlOverlay["failureDomains"] {
   const domains = new Map<string, ControlOverlay["failureDomains"][number]>();
   for (const entry of entries) {
     for (const domain of entry.overlay.failureDomains) {
       domains.set(`${domain.kind}:${domain.key}`, domain);
     }
+  }
+  // A control past its review date is not an entry, but the bridge it names still reaches this chain.
+  const named = new Set([...domains.values()].map((domain) => bridgeNetworkKey(domain.key)));
+  for (const { key } of bridgeReach) {
+    if (!named.has(key)) domains.set(`bridge-route:${key}`, { kind: "bridge-route", key });
   }
   return [...domains.values()].sort((left, right) =>
     compareText(`${left.kind}:${left.key}`, `${right.kind}:${right.key}`),
@@ -324,6 +331,7 @@ function structuredBridgeRouteControl(
   entries: readonly StructuredBridgeOverlayEntry[],
   materialSupplyShare: number | null,
   routeObservationCurrent = true,
+  bridgeReach: NonNullable<ControlOverlay["bridgeReach"]> = [],
 ): ControlOverlay {
   if (entries.length === 0) throw new Error(`Missing structured bridge overlays for ${route.id}`);
   const capabilities = [...new Set(entries.flatMap((entry) => entry.overlay.capabilities))].sort(compareText);
@@ -371,6 +379,8 @@ function structuredBridgeRouteControl(
     authority: mergedBridgeAuthority(entries, deploymentId),
     delaySec: Math.min(...delays),
     materialSupplyShare,
+    // A representation without a record counts in full anyway.
+    ...(bridgeReach.length > 0 && (nativeRoute || entries.some((entry) => entry.sourceControl.outsiderReach)) ? { bridgeReach } : {}),
     keyCustody: mergedBridgeKeyCustody(entries),
     ...(entries.some(entry => entry.overlay.keyCustodyReviewUnavailable === true)
       ? { keyCustodyReviewUnavailable: true } : {}),
@@ -386,7 +396,7 @@ function structuredBridgeRouteControl(
     } : {}),
     // Independent incident reviews are routed only after bridge aggregation.
     incidentState: "unknown",
-    failureDomains: mergedBridgeFailureDomains(entries),
+    failureDomains: mergedBridgeFailureDomains(entries, nativeRoute ? bridgeReach : []),
   };
 }
 
@@ -1044,6 +1054,8 @@ export function adaptBridgeReview(
    */
   censusDiagnostics: readonly V9DeploymentSupplyCensusDiagnosticV1[] = [],
   reviewedIncidents: readonly V9ReviewedIncident[] = [],
+  /** Share of this asset's supply that a token amount is worth. Null counts the whole deployment. */
+  tokenShare: (tokens: number) => number | null = () => null,
 ): {
   review: NonNullable<ExtensionAsset["economicControlReview"]>["bridge"];
   controls: ControlOverlay[];
@@ -1146,11 +1158,21 @@ export function adaptBridgeReview(
   // Partial research adds diagnostics, not new admission obligations for siblings.
   const hasCompleteScope = profile.controls?.some((control) =>
     compileReviewedControlScope(control.executionScope, `${control.controllerChain ?? "chain-unresolved"}:${control.controllerAddress ?? ""}`, meta.id, clockSec, V9_REVIEW_EVIDENCE_MAX_AGE_SEC).complete);
-  const structuredControls = (profile.controls ?? []).filter((control) =>
+  const structuredControls = new Set((profile.controls ?? []).filter((control) =>
     hasCompleteScope || (!reviewStale &&
-      (control.observedAt === undefined || researchReviewObservationState(control.observedAt, clockSec) === "current")));
-  const structuredOverlayEntries = structuredControls.flatMap((control) => {
-    const routeIds = [...new Set(control.routeRefs.map(normalizedBridgeDeploymentId))];
+      (control.observedAt === undefined || researchReviewObservationState(control.observedAt, clockSec) === "current"))));
+  const nativeRouteIds = new Set(
+    profileRoutes
+      .filter((route) => !isBridgeRepresentationRoute(route, profile, meta.id))
+      .map((route) => normalizedBridgeDeploymentId(route.id)),
+  );
+  const currentRouteIds = new Set([...structuredControls].flatMap((control) => control.routeRefs.map(normalizedBridgeDeploymentId)));
+  const structuredOverlayEntries = (profile.controls ?? []).flatMap((control) => {
+    // A bridged copy without a current control falls back to its route. A native chain has no such
+    // fallback, so the controls that can mint or release there stay after their review date.
+    const routeIds = [...new Set(control.routeRefs.map(normalizedBridgeDeploymentId))].filter((routeId) =>
+      structuredControls.has(control) ||
+      (nativeRouteIds.has(routeId) && !currentRouteIds.has(routeId) && reachesSupply(control)));
     return routeIds.map((routeId) => {
       const route = routesById.get(routeId);
       if (!route) {
@@ -1182,6 +1204,17 @@ export function adaptBridgeReview(
       entry,
     ]);
   }
+  const bridgeReachOn = (route: BridgeRouteDeployment, routeId: string) => compileBridgeReach({
+    assetId: meta.id,
+    deploymentId: routeId,
+    routeKeys: route.routeClass === "native" ? route.failureDomainKeys ?? [] : [],
+    // An expired sibling control still can mint, so it stays in the sum.
+    controls: (profile.controls ?? [])
+      .filter((control) => control.routeRefs.some((ref) => normalizedBridgeDeploymentId(ref) === routeId))
+      .map((control) => ({ control, failureDomainKeys: bridgeFailureDomains(route, control).map((domain) => domain.key) })),
+    clockSec,
+    tokenShare,
+  });
   const structuredRouteControlsByDeployment = new Map<string, ControlOverlay>();
   for (const [routeId, entries] of structuredOverlaysByDeployment) {
     const route = routesById.get(routeId);
@@ -1194,6 +1227,7 @@ export function adaptBridgeReview(
         entries,
         safetyScoreV9RouteSupplyShare(supplyReview ?? null, routeId),
         bridgeRouteObservationState(route, clockSec) === "current",
+        bridgeReachOn(route, routeId),
       ),
     );
   }
@@ -1350,6 +1384,25 @@ export function adaptBridgeReview(
   // A native liability can still rely on external message validation. Keep the
   // rail's tier separate from native issuance: no mint capability, supply share
   // or favorable controller/cap closure is inferred from an OFT label.
+  const nativeRailControl = (
+    controlKey: string, deploymentKey: string, authorityKey: string, failureDomains: ControlOverlay["failureDomains"],
+  ): ControlOverlay => ({
+    controlKey,
+    deploymentKey,
+    controlKind: "bridge",
+    scope: "global",
+    capabilities: ["parameter-change"],
+    capSemantics: { kind: "not-applicable", bound: null },
+    claimImpairment: "unknown",
+    economicLossScope: "unknown",
+    authority: { authorityKey, model: "unknown", threshold: null },
+    delaySec: null,
+    materialSupplyShare: null,
+    keyCustody: "unknown",
+    modulesOrGuards: "unknown",
+    incidentState: "unknown",
+    failureDomains,
+  });
   const nativeTransferEntries = (profile.nativeExternalTransferReviews ?? []).flatMap((transfer) => {
     if (reviewStale || Date.parse(transfer.reviewedAt) / 1_000 > clockSec ||
         researchReviewObservationState(transfer.reviewedAt, clockSec) !== "current") return [];
@@ -1374,23 +1427,8 @@ export function adaptBridgeReview(
         "safety-score-v9.native-external-transfer-control-key.v1",
         { transferId: transfer.id, routeId },
       ).slice(0, 20)}`;
-      const control: ControlOverlay = existingControl ?? {
-        controlKey,
-        deploymentKey: routeId,
-        controlKind: "bridge",
-        scope: "global",
-        capabilities: ["parameter-change"],
-        capSemantics: { kind: "not-applicable", bound: null },
-        claimImpairment: "unknown",
-        economicLossScope: "unknown",
-        authority: { authorityKey: `native-transfer:${meta.id}:${transfer.id}`, model: "unknown", threshold: null },
-        delaySec: null,
-        materialSupplyShare: null,
-        keyCustody: "unknown",
-        modulesOrGuards: "unknown",
-        incidentState: "unknown",
-        failureDomains: bridgeFailureDomains(route),
-      };
+      const control = existingControl ??
+        nativeRailControl(controlKey, routeId, `native-transfer:${meta.id}:${transfer.id}`, bridgeFailureDomains(route));
       return [{
         control,
         review: {
@@ -1403,12 +1441,25 @@ export function adaptBridgeReview(
       }];
     });
   });
+  // A native route that names a shared bridge without a control has no reading of what the bridge can move there.
+  const unreviewedNativeRails = profileRoutes.flatMap((route) => {
+    const routeId = normalizedBridgeDeploymentId(route.id);
+    if (route.routeClass !== "native" || structuredRouteIds.has(routeId) ||
+        nativeTransferEntries.some((entry) => entry.control.deploymentKey === routeId)) return [];
+    const bridgeReach = bridgeReachOn(route, routeId);
+    return bridgeReach.length === 0 ? [] : [{
+      ...nativeRailControl(`bridge-meta:${meta.id}:${domainDigest("safety-score-v9.native-rail-control-key.v1", routeId).slice(0, 20)}`,
+        routeId, `native-rail:${routeId}`, bridgeReach.map(({ key }) => ({ kind: "bridge-route" as const, key }))),
+      bridgeReach,
+    }];
+  });
   const controls = [
     ...structuredOverlays.filter((control) => !groupedRouteIds.has(control.deploymentKey)),
     ...profileControls,
     ...representationGroups.map((group) => group.control),
     ...unmatchedControls,
     ...nativeTransferEntries.filter((entry) => !structuredRouteIds.has(entry.control.deploymentKey)).map((entry) => entry.control),
+    ...unreviewedNativeRails,
   ].sort((left, right) => compareText(left.controlKey, right.controlKey));
   const profileControlsByDeployment = new Map<string, ControlOverlay>();
   for (const control of profileControls) {
@@ -1452,11 +1503,6 @@ export function adaptBridgeReview(
   // Canonical-side controls remain in the umbrella inventory. Native issuance
   // alone does not establish bridge exposure; a separately reviewed external
   // transfer rail does, even when its controller closure remains unresolved.
-  const nativeRouteIds = new Set(
-    profileRoutes
-      .filter((route) => !isBridgeRepresentationRoute(route, profile, meta.id))
-      .map((route) => normalizedBridgeDeploymentId(route.id)),
-  );
   const nativeTransferControlKeys = new Set(nativeTransferEntries.map((entry) => entry.control.controlKey));
   const bridgeClaimControls = controls.filter(
     (control) => nativeTransferControlKeys.has(control.controlKey) || !nativeRouteIds.has(control.deploymentKey),

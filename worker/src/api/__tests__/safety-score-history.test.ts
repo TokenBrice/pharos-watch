@@ -250,26 +250,21 @@ describe("handleSafetyScoreHistoryV2", () => {
     expect(body.malformedRows).toBe(1);
   });
 
-  it("returns 503 when persisted rows exist but none are valid", async () => {
-    const db = mockD1([
-      queryRows("FROM safety_score_history_v2", [{ ...v9BoundaryRow(), model: "v8" as const }]),
-    ]);
+  it.each([
+    ["returns 503 when persisted rows exist but none are valid", () => [queryRows("FROM safety_score_history_v2", [{ ...v9BoundaryRow(), model: "v8" as const }])]],
+    ["returns 503 when no V2 rows exist and every unmatched legacy row is malformed", () => [
+      matchMarker("safety-score-history-v2:legacy-unmatched", [makeHistoryRow({ grade: "Z" })]),
+      queryRows("FROM safety_score_history_v2"),
+      queryRows("cron_runs"),
+    ]],
+  ] as const)("%s", async (_title, tables) => {
+    const db = mockD1(tables());
 
     const response = await requestSafetyScoreHistoryV2(db, "?stablecoin=usdc-circle");
 
     await expect(readJsonResponse(response, 503)).resolves.toMatchObject({
       error: "Safety score history is temporarily unavailable",
     });
-  });
-
-  it("returns 503 when no V2 rows exist and every unmatched legacy row is malformed", async () => {
-    const db = mockD1([
-      matchMarker("safety-score-history-v2:legacy-unmatched", [makeHistoryRow({ grade: "Z" })]),
-      queryRows("FROM safety_score_history_v2"),
-      queryRows("cron_runs"),
-    ]);
-    const response = await requestSafetyScoreHistoryV2(db, "?stablecoin=usdc-circle");
-    await expect(readJsonResponse(response, 503)).resolves.toMatchObject({ error: "Safety score history is temporarily unavailable" });
   });
 
   it("does not disguise an unrelated read failure as the all-malformed 503", async () => {

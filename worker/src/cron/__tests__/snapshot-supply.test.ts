@@ -71,6 +71,14 @@ const completionMarker = buildSupplySnapshotCompletionMarker;
 
 const wroteSupplyHistory = (db: { getHistory(): Array<{ sql: string }> }) => db.getHistory().some((entry) => entry.sql.includes("INSERT OR REPLACE INTO supply_history"));
 
+const supplyRows = (usdcSupply: number) => [
+  { stablecoin_id: "dai-sky", circulating_usd: 10 },
+  { stablecoin_id: "fdusd-first-digital", circulating_usd: 30 },
+  { stablecoin_id: "pyusd-paypal", circulating_usd: 20 },
+  { stablecoin_id: "usdc-circle", circulating_usd: usdcSupply },
+  { stablecoin_id: "usdt-tether", circulating_usd: 100 },
+];
+
 describe("snapshotSupply", () => {
   const fixtures = createLatestSchemaFixtureTracker();
 
@@ -588,13 +596,7 @@ describe("snapshotSupply", () => {
           { id: "fdusd-first-digital", circulating: { peggedUSD: 30 } },
         ];
         await day.snapshotAt(900, recovered);
-        const replaced: DayRow[] = [
-          { stablecoin_id: "dai-sky", circulating_usd: 10 },
-          { stablecoin_id: "fdusd-first-digital", circulating_usd: 30 },
-          { stablecoin_id: "pyusd-paypal", circulating_usd: 20 },
-          { stablecoin_id: "usdc-circle", circulating_usd: 50 },
-          { stablecoin_id: "usdt-tether", circulating_usd: 100 },
-        ];
+        const replaced: DayRow[] = supplyRows(50);
         expect(day.dayRows()).toEqual(replaced);
         expect(day.ownedRowIds()).toEqual([...requiredIds].sort());
 
@@ -625,13 +627,7 @@ describe("snapshotSupply", () => {
           { id: "pyusd-paypal", circulating: { peggedUSD: 20 } },
           { id: "fdusd-first-digital", circulating: { peggedUSD: 30 } },
         ]);
-        const recoveredDay: DayRow[] = [
-          { stablecoin_id: "dai-sky", circulating_usd: 10 },
-          { stablecoin_id: "fdusd-first-digital", circulating_usd: 30 },
-          { stablecoin_id: "pyusd-paypal", circulating_usd: 20 },
-          { stablecoin_id: "usdc-circle", circulating_usd: 55 },
-          { stablecoin_id: "usdt-tether", circulating_usd: 100 },
-        ];
+        const recoveredDay: DayRow[] = supplyRows(55);
         expect(day.dayRows()).toEqual(recoveredDay);
         expect(day.ownedRowIds()).toEqual([...requiredIds].sort());
 

@@ -102,6 +102,8 @@ async function flushMicrotasks() {
 
 const mockHealthyBeefy = () => vi.mocked(fetchBeefySources).mockResolvedValue(healthyFamilyFetch([beefyCandidate()]));
 
+const mockBeefyVaults = () => vi.mocked(fetchMorphoVaultSources).mockResolvedValue(healthyFamilyFetch([beefyCandidate()]));
+
 describe("syncYieldSupplemental", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -254,7 +256,7 @@ describe("syncYieldSupplemental", () => {
 
     it("skips the fetch while the retained row is inside the daily cadence", async () => {
       vi.mocked(getCaches).mockResolvedValue(new Map([[pendleKey, familyRow(START_SEC - 5 * 3600)]]));
-      vi.mocked(fetchMorphoVaultSources).mockResolvedValue(healthyFamilyFetch([beefyCandidate()]));
+      mockBeefyVaults();
       const { result, meta } = await runSync();
 
       expect(fetchPendleMarketSources).not.toHaveBeenCalled();
@@ -278,7 +280,7 @@ describe("syncYieldSupplemental", () => {
 
     it("records the 429 window and keeps the retained row inside the budget", async () => {
       vi.mocked(getCaches).mockResolvedValue(new Map([[pendleKey, familyRow(START_SEC - 30 * 3600)]]));
-      vi.mocked(fetchMorphoVaultSources).mockResolvedValue(healthyFamilyFetch([beefyCandidate()]));
+      mockBeefyVaults();
       vi.mocked(fetchPendleMarketSources).mockResolvedValue({
         candidates: [], degraded: true, rateLimited: { backoffSec: 7200, source: "retry-after" },
       });
@@ -336,7 +338,7 @@ describe("syncYieldSupplemental", () => {
 
     it("fails closed when the retained family baseline cannot be read", async () => {
       vi.mocked(getCaches).mockRejectedValueOnce(new Error("d1 unavailable"));
-      vi.mocked(fetchMorphoVaultSources).mockResolvedValue(healthyFamilyFetch([beefyCandidate()]));
+      mockBeefyVaults();
       const { result, meta } = await runSync();
 
       expect(fetchPendleMarketSources).not.toHaveBeenCalled();
@@ -387,7 +389,7 @@ describe("syncYieldSupplemental", () => {
 
     it("degrades with the machine-readable reason when a fresh 429 arrives past the retained-row budget", async () => {
       vi.mocked(getCaches).mockResolvedValue(new Map([[pendleKey, familyRow(START_SEC - 49 * 3600)]]));
-      vi.mocked(fetchMorphoVaultSources).mockResolvedValue(healthyFamilyFetch([beefyCandidate()]));
+      mockBeefyVaults();
       vi.mocked(fetchPendleMarketSources).mockResolvedValue({
         candidates: [], degraded: true, rateLimited: { backoffSec: 7200, source: "retry-after" },
       });
@@ -487,7 +489,7 @@ describe("syncYieldSupplemental", () => {
     const key = getYieldSupplementalFamilyCacheKey("morpho");
     const rows = new Map([[key, oldRow]]);
     vi.mocked(getCaches).mockImplementation(async () => new Map(rows));
-    vi.mocked(fetchMorphoVaultSources).mockResolvedValue(healthyFamilyFetch([beefyCandidate()]));
+    mockBeefyVaults();
     vi.mocked(setCacheIfNewer).mockImplementation(async (_db, cacheKey, value, updatedAt) => {
       rows.set(cacheKey, { value, updatedAt });
       return { written: true, skippedBecauseNewer: false };

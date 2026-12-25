@@ -68,8 +68,8 @@ export interface MorphoReadMockOptions {
 export function morphoReadJson({
   version = "v2",
   chainId = 1,
-  vault = "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b",
-  asset = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+  vault = "0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a",
+  asset = "0xe343167631d89b6ffc58b88d6b7fb0228795491d",
   listed = true,
   dirAsset = asset,
   withdrawable = "90000000",
@@ -141,8 +141,8 @@ let activeNetwork: AdapterNetwork | undefined;
 
 export function installErc4626Network({
   chain = "ethereum",
-  vault = "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b",
-  asset = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+  vault = "0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a",
+  asset = "0xe343167631d89b6ffc58b88d6b7fb0228795491d",
   totalAssets = 100_000_000n,
   totalSupply = 100_000_000n,
   convertedAssets = 100_000_000n,
@@ -376,7 +376,7 @@ export function stusdsHandlers(options: {
   art: bigint; rate: bigint; dueRad?: bigint; duty?: bigint; rhoOffsetSec?: bigint; vat?: string;
 }) {
   const now = 1_800_000_000n;
-  const vault = "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b";
+  const vault = "0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a";
   const ilk = STUSDS_WIRING.ilk.slice(2);
   return ({ call }: { call?: { to?: string; data: string } }) => {
     if (!call) return undefined;
@@ -400,7 +400,7 @@ export function stusdsHandlers(options: {
 export function mockYearnV3Rpc(isShutdownRaw?: bigint | number, pausedRaw?: bigint | number) {
   const strategyA = "0x1111111111111111111111111111111111111111";
   const strategyB = "0x2222222222222222222222222222222222222222";
-  const vault = "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b";
+  const vault = "0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a";
   installErc4626Network({
     idleBalance: 5_000_000n,
     shutdown: isShutdownRaw,
@@ -494,13 +494,13 @@ export function makeMorphoCacheDb() {
 export const MORPHO_SUCCESS_CASES = [
   {
     source: "morpho-vault-v1" as const, version: "v1" as const,
-    statePath: "/v0/vaults-v1/1:0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b/state",
+    statePath: "/v0/vaults-v1/1:0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a/state",
     penalties: [] as string[],
     metadata: { morphoVaultV1LiquidityRaw: "30000000", morphoVaultV1LiquidityUsd: 30 },
   },
   {
     source: "morpho-vault-v2" as const, version: "v2" as const,
-    statePath: "/v1/vaults-v2/1:0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b/state",
+    statePath: "/v1/vaults-v2/1:0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a/state",
     penalties: ["20000000", "15000000"],
     metadata: {
       morphoVaultV2LiquidityRaw: "30000000", morphoVaultV2LiquidityUsd: 30,
@@ -550,7 +550,7 @@ export function buildMorphoFailureCases(nowSec = Math.floor(Date.now() / 1000)) 
     { label: "future last_accrual_timestamp", source: "morpho-vault-v2" as const, opts: { version: "v2" as const, lastAccrualTimestamp: nowSec + 600 }, code: "morpho-vault-v2-state-stale", callsState: true },
     {
       label: "HTTP 206 partial directory page", source: "morpho-vault-v2" as const,
-      opts: { version: "v2" as const, overrides: { "https://api.morpho.org/v0/vaults-v2?limit=1000": { status: 206, json: { data: [{ chain_id: 1, vault_address: "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b", asset_address: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48" }], cursor: null } } } },
+      opts: { version: "v2" as const, overrides: { "https://api.morpho.org/v0/vaults-v2?limit=1000": { status: 206, json: { data: [{ chain_id: 1, vault_address: "0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a", asset_address: "0xe343167631d89b6ffc58b88d6b7fb0228795491d" }], cursor: null } } } },
       code: "morpho-vault-v2-liquidity-unavailable", callsState: false,
     },
     {
@@ -561,14 +561,14 @@ export function buildMorphoFailureCases(nowSec = Math.floor(Date.now() / 1000)) 
     {
       label: "conflicting duplicate target asset", source: "morpho-vault-v2" as const,
       opts: { version: "v2" as const, overrides: { "https://api.morpho.org/v0/vaults-v2?limit=1000": { data: [
-        { chain_id: 1, vault_address: "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b", asset_address: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48" },
-        { chain_id: 1, vault_address: "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b", asset_address: "0x000000000000000000000000000000000000dead" },
+        { chain_id: 1, vault_address: "0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a", asset_address: "0xe343167631d89b6ffc58b88d6b7fb0228795491d" },
+        { chain_id: 1, vault_address: "0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a", asset_address: "0x000000000000000000000000000000000000dead" },
       ], cursor: null } } },
       code: "morpho-vault-v2-liquidity-invalid", callsState: false,
     },
     {
       label: "malformed target directory row", source: "morpho-vault-v2" as const,
-      opts: { version: "v2" as const, overrides: { "https://api.morpho.org/v0/vaults-v2?limit=1000": { data: [{ chain_id: 1, vault_address: "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b", asset_address: "bad" }], cursor: null } } },
+      opts: { version: "v2" as const, overrides: { "https://api.morpho.org/v0/vaults-v2?limit=1000": { data: [{ chain_id: 1, vault_address: "0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a", asset_address: "bad" }], cursor: null } } },
       code: "morpho-vault-v2-liquidity-invalid", callsState: false,
     },
     {

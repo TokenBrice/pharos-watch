@@ -415,8 +415,8 @@
           "controlRef": "Legacy UsdcVault Spark SPARK_PROXY ward",
           "question": "What human-control independence, operational signing policy and key-custody assurance support the identified Sky governance execution participants? The verified contract/ward census and current delay do not establish these custody facts.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine13)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Identified Chief governance authorization",
@@ -425,6 +425,10 @@
             {
               "label": "Pinned identified governance/ward census",
               "url": "https://etherscan.io/block/26110183"
+            },
+            {
+              "label": "Ethereum block 26699621, 2026-12-24T10:24:23Z, two RPC operators: still a ward of the vault; DSPause delay (172800 seconds) and Chief authority are unchanged.",
+              "url": "https://etherscan.io/block/26699621"
             }
           ]
         },

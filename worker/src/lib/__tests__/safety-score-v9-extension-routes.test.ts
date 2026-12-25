@@ -1,4 +1,8 @@
+import { URL } from "node:url";
 import { describe, expect, it } from "vitest";
+import { deriveDepegSignal } from "@shared/lib/depeg-signals";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
+import { EXECUTABLE_REDEMPTION_OBSERVERS, observeExecutableRedemptionRoute as observeRoute } from "../redemption-backstop-capacity/observers/executable-redemption-observers";
 import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import { DEX_MEASURED_ADAPTER_PROFILE_IDS as PROF_IDS } from "@shared/types/measured-execution";
 import { evaluateV9Exit as evalExit, projectV9ExitEvaluationRoute as projExit, resolveV9DistinctExitCapacity as distCap } from "@shared/lib/safety-score-v9/exit";
@@ -28,6 +32,8 @@ import { domainDigest } from "@shared/lib/safety-score-v9/primitives";
 import executionReviews from "@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json";
 import { boundedRouteTerms, capturedRouteReviews, emptyDexCoverage, exactCapacityPoint, exitOutputValue, freshCapture, outputPrice } from "./safety-score-v9-fact-builders.test-support";
 
+type Hex = `0x${string}`;
+const ONYC = EXECUTABLE_REDEMPTION_OBSERVERS["onre-onyc-offer"];
 const utc = (...a: Parameters<typeof Date.UTC>) => Date.UTC(...a) / 1e3;
 const iso = (s: string) => Date.parse(s) / 1e3;
 const NOW = utc(2026, 6, 13), V9_CLK = utc(2027, 0, 1), DAY = 86_400;
@@ -620,6 +626,44 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     expect(result.score).toBe(Math.max(...routes.map(route => evalExit({ circulatingUsd: 20e6, routes: [route] }, POL).score!)));
     expect(result.diversificationRouteKey).toBeNull();
     expect(result.diversificationBonus).toBe(0);
+  });
+
+  async function scoreObserved(id: string, key: string, bps: number, issued: number, clk: number, executableRedemptionObservation: Awaited<ReturnType<typeof observeRoute>>, circulatingUsd = issued) {
+    const row = await buildRedEntry({} as D1Database, id, getCfg(id)!, issued, null, clk, { executableRedemptionObservation, exitExecutionReviews: [],
+      executableObserverValuation: { outputAssetKey: key, priceUsd: 1 + bps / 10_000, observedAt: clk } });
+    const { comp } = compileRed(id, row, clk, "redemption:observed", f => {
+      f.pegDataById[key] = { ...f.pegDataById[id]!, id: key, currentDeviationBps: deriveDepegSignal(1 + bps / 10_000, 1)!.bps, priceObservedAt: clk };
+    });
+    return { row, trace: evalExit({ circulatingUsd, routes: comp.exitRoutes.map(projExit), gaps: comp.gaps }, POL).routes.find(r => r.lane === RED)! };
+  }
+
+  it.each([[0, 2e6], [-100, 2e6], [-100, 8_000], [100, 8_000]])("charges a %s bps USDC price once on the USDh reserve with %s USDh issued", async (bps, issued) => {
+    const priceUsd = 1 + bps / 10_000;
+    const { row, trace } = await scoreObserved("usdh-hermetica", USDC, bps, issued, V9_CLK, {
+      capacityRaw: 8_547_877_507n, capacitySource: "reserve", capacityState: "measured", outputAssetKeys: [USDC],
+      underlyingDecimals: 6, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", routeStatus: "open", routeStatusSource: "onchain",
+      routeStatusReason: "fixture", holderEligibility: "whitelisted-primary", feeBps: 0, allInFeeBps: 1, settlementDelaySec: 0,
+      blockNumber: 1, sourceTimestamp: V9_CLK, sourceUrls: ["https://docs.hermetica.fi/"], diagnostics: {},
+    }, 2e6);
+    expect(row.immediateCapacityUsd).toBeCloseTo(Math.min(8_547.877507 * priceUsd, issued), 1);
+    expect(trace.capacityPoint!.executableUsd).toBeCloseTo(Math.min(8_547.877507, issued) * Math.min(priceUsd, 1), 1);
+  });
+
+  it.each([[0, 1_161_907.79857, 148.03], [-51.9, 872_739.22, 133.66], [-156.5, 347_287.09, 184.78], [-178.1, 115_587.04, 199.6], [-100, 868_528.17, 181.66]])("scores the largest ONyc sale that stays affordable with USDG at %s bps, not the 7.08M vault balance", async (bps, coins, cost) => {
+    const { block, calls, identities } = readGzipJsonFixture<{ block: { number: number; timestamp: number; hash: Hex }; identities: { address: string; codeHash: Hex }[]; calls: { target: string; callData: string; returnData: Hex | null }[] }>(
+      new URL("../../cron/reserve-adapters/__tests__/fixtures/onre-onyc-observer-pinned.json.gz", import.meta.url));
+    const nowSec = block.timestamp + 30;
+    const { trace } = await scoreObserved("onyc-onre", "usdg-paxos", bps, 200e6, nowSec, await observeRoute("onyc-onre", ONYC.inputContract, new AbortController().signal, undefined, { nowSec, client: {
+      blockNumber: async () => block.number, blockTimestamp: async () => block.timestamp, blockHeader: async () => block, storage: async () => null,
+      codeHash: async address => identities.find(row => row.address === address.toLowerCase())?.codeHash ?? null,
+      multicall: async reads => reads.map(({ label, target, callData }) => {
+        const hit = calls.find(row => row.target === target.toLowerCase() && row.callData === callData.toLowerCase())?.returnData;
+        return { label, success: hit != null, returnData: hit ?? "0x" };
+      }),
+    } }, ONYC.observerId));
+    expect(trace.included).toBe(true);
+    expect(trace.capacityPoint!.executableUsd).toBeCloseTo(coins, 1);
+    expect(trace.capacityPoint!.allInCostBps ?? trace.capacityPoint!.executionCostBps).toBeCloseTo(cost, 1);
   });
 
   it.each([0, 1])("charges the reviewed lisUSD fee on legacy points with %s bp payout loss", loss => withCfg("lisusd-lista", { reviewedAt: "2026-07-01" }, () => {

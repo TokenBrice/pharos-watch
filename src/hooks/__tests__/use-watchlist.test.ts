@@ -21,13 +21,18 @@ const getJson = (key: string) => JSON.parse(window.localStorage.getItem(key) ?? 
 const setJson = (key: string, value: unknown) => window.localStorage.setItem(key, JSON.stringify(value));
 const setUrl = (path: string) => window.history.replaceState(null, "", path);
 
+async function renderWatchlist() {
+  const { result } = renderHook(() => useWatchlist());
+  await waitFor(() => expect(result.current.isHydrated).toBe(true));
+  return result;
+}
+
 describe("useWatchlist", () => {
   beforeEach(() => window.localStorage.clear());
   afterEach(() => vi.restoreAllMocks());
 
   it("adds, checks, removes, and toggles ids", async () => {
-    const { result } = renderHook(() => useWatchlist());
-    await waitFor(() => expect(result.current.isHydrated).toBe(true));
+    const result = await renderWatchlist();
     act(() => result.current.add("usdc-circle"));
     expect(result.current.has("usdc-circle")).toBe(true);
     act(() => result.current.toggle("usdc-circle"));
@@ -39,8 +44,7 @@ describe("useWatchlist", () => {
   });
 
   it("persists changes to localStorage", async () => {
-    const { result } = renderHook(() => useWatchlist());
-    await waitFor(() => expect(result.current.isHydrated).toBe(true));
+    const result = await renderWatchlist();
     act(() => { result.current.add("usdc-circle"); result.current.add("dai-mkr"); });
     await waitFor(() => {
       const stored = getJson(WATCHLIST_STORAGE_KEY);
@@ -51,8 +55,7 @@ describe("useWatchlist", () => {
 
   it("reads existing legacy yield watchlist from storage and dedupes", async () => {
     setJson(LEGACY_YIELD_KEY, ["usdc-circle", "usdc-circle", "dai-mkr"]);
-    const { result } = renderHook(() => useWatchlist());
-    await waitFor(() => expect(result.current.isHydrated).toBe(true));
+    const result = await renderWatchlist();
     await waitFor(() => expect([...result.current.idSet].sort()).toEqual(["dai-mkr", "usdc-circle"]));
   });
 
@@ -65,15 +68,13 @@ describe("useWatchlist", () => {
       if (key === WATCHLIST_STORAGE_KEY) throw new DOMException("Quota exceeded", "QuotaExceededError");
       return Reflect.apply(originalSetItem, this, [key, value]);
     });
-    const { result } = renderHook(() => useWatchlist());
-    await waitFor(() => expect(result.current.isHydrated).toBe(true));
+    const result = await renderWatchlist();
     await waitFor(() => expect([...result.current.idSet].sort()).toEqual(["dai-mkr", "usdc-circle"]));
     expect([window.localStorage.getItem(WATCHLIST_STORAGE_KEY), getJson(LEGACY_PINNED_KEY), getJson(LEGACY_YIELD_KEY)]).toEqual([null, pinned, yieldList]);
   });
 
   it("clears the list", async () => {
-    const { result } = renderHook(() => useWatchlist());
-    await waitFor(() => expect(result.current.isHydrated).toBe(true));
+    const result = await renderWatchlist();
     act(() => { result.current.add("a"); result.current.add("b"); });
     expect(result.current.count).toBe(2);
     act(() => result.current.clear());

@@ -88,70 +88,60 @@
       "rationale": "The accepted-request-to-bank-credit deadline for QCAD offchain-issuer redemption is not published. The governing QCAD Terms and Conditions (issuer-linked T&C on stablecorp.ca; SEDAR+ record 194b25dd) fix the payment obligation and the Delivery condition in Section 4.5 but state no T+n window, business-day count or SLA; Section 4.3(2) leaves transaction limits to the Servicer's discretion, which is a queue-control fact rather than a published processing time. The OSC exemptive-relief decision paragraph 32 likewise orders only that the fiat amount be transferred after burning, with no timing. The issuer's sitemap corpus (home, transparency, news, legal) publishes no redemption timeline. This classification binds the current route scope only; the older campaign-lane41 entry of the same factor carries route key redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0, which no longer matches the captured route."
     },
     {
-      "_order": 1254,
-      "id": "rs078-qcad-stablecorp-reserve-composition-20261029",
+      "_order": 2288,
       "assetId": "qcad-stablecorp",
       "scope": {
         "pillar": "backing",
-        "componentKey": "reserve-composition",
-        "factorKey": null,
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
         "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "reserve-composition"
+        "exposureId": "reserve:97f1ec9e1f07937717b334a2",
+        "requiredDatum": "maturityDaysMax"
       },
       "cause": "C",
       "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-29T19:31:00Z",
-      "reviewer": "RS-078 research sprint 2026-10-29",
+      "reviewedAt": "2026-12-24T11:14:01Z",
+      "reviewer": "Pharos report renewal 2026-12-24",
+      "rationale": "Stablecorp does not publish the longest maturity of the Canadian-dollar deposits behind QCAD. The report for September 30, 2026 shows only that the trust reserve is all Canadian currency in trust accounts. No zero-day assumption is made.",
+      "id": "gap:cebdb87b92a5f089cbc92e17",
       "sourcesRefs": [
-        "source:b728bfa209e2a2c5a0966ae3",
-        "source:58564a5dd116a37a7f1a9952",
-        "source:0ac14190b4fdc333638a9f18"
+        "source:4b5c645ed6b5b9b64d08a73f",
+        "source:e8ed32051986fd136106da98"
       ],
       "searchedSurfacesRefs": [
         "surface:0ef188e8848edc2aeb9789ff",
-        "surface:8d449a819cae129e01b41016",
-        "surface:ba61aafd3309f4dc9ab11994",
-        "surface:44e99d2131dd84e4f3caecc3",
-        "surface:df5143498f00a7353c7a2a3c",
-        "surface:349f2c56970b03e7e5f90629",
-        "surface:4e83b14db9f497840cfb23ff"
-      ],
-      "rationale": "The current reserve composition is still unpublished at the level the catalog needs. The newest attestation publishes a trust-only asset-class split at two August dates: 100% Canadian currency with evidence of indebtedness and money-market funds both N/A and $0. It names no depository institution, no instrument-level weights, and no legacy reserve account, while the issuer states that pre-November 20, 2025 QCAD is held in a separate custodial account not commingled with Trust reserve assets. The live balances API publishes aggregate parity and per-chain token supply only. Because the attested liability (CAD 1,653,040.54) is well below the current 2,475,652.73 CAD supply and the catalog also tracks Base (0) and Arc (500) deployments outside the attestation's approved blockchains, no reconciled all-catalog composition can be compiled from published data. Replaces campaign-lane41-qcad-stablecorp-reserve-composition with the newer August attestation evidence."
+        "surface:b0054f2ef3299c5e124069d3",
+        "surface:ff76b283d0910ad000a2571a",
+        "surface:44e99d2131dd84e4f3caecc3"
+      ]
     },
     {
-      "_order": 1445,
-      "id": "rs078-qcad-stablecorp-assurance-reconciliation-20261029",
+      "_order": 2289,
       "assetId": "qcad-stablecorp",
       "scope": {
         "pillar": "backing",
-        "componentKey": "mechanism-review:assuranceAndReconciliation",
-        "factorKey": null,
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
         "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+        "exposureId": "reserve:97f1ec9e1f07937717b334a2",
+        "requiredDatum": "liquidityHorizon"
       },
       "cause": "C",
       "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-29T19:31:00Z",
-      "reviewer": "RS-078 research sprint 2026-10-29",
+      "reviewedAt": "2026-12-24T11:14:01Z",
+      "reviewer": "Pharos report renewal 2026-12-24",
+      "rationale": "Stablecorp does not publish the withdrawal terms of the Canadian-dollar deposits behind QCAD. The report for September 30, 2026 shows only that they sit in trust accounts at Canadian financial institutions, so no one-day access is assumed.",
+      "id": "gap:88bbdff1a4e9859fb5ff935e",
       "sourcesRefs": [
-        "source:c672c1e8d7e992fb0aa55e05",
-        "source:67fbe123e2b0487cb556f648",
-        "source:c08d2da3c2698c80e9fdec12",
-        "source:afb10e6274af0013dad9eb02"
+        "source:4b5c645ed6b5b9b64d08a73f",
+        "source:e8ed32051986fd136106da98"
       ],
       "searchedSurfacesRefs": [
         "surface:0ef188e8848edc2aeb9789ff",
-        "surface:8d449a819cae129e01b41016",
-        "surface:bb452ae52a7d3a78791e3479",
-        "surface:ba61aafd3309f4dc9ab11994",
-        "surface:44e99d2131dd84e4f3caecc3",
-        "surface:df5143498f00a7353c7a2a3c",
+        "surface:b0054f2ef3299c5e124069d3",
         "surface:ff76b283d0910ad000a2571a",
-        "surface:4e83b14db9f497840cfb23ff"
-      ],
-      "rationale": "There is still no current aggregate assurance-and-reconciliation input. The newest published reasonable-assurance attestation (August 2026 book, two report dates, signed 2026-10-14) covers the QCAD Digital Trust only: circulation and reserve fair value both CAD 1,653,040.54 with a 100% Canadian-currency breakdown, and its Appendix A approved blockchains are Ethereum, Solana, Algorand and Stellar. It does not reconcile the pre-prospectus legacy reserve book, and it excludes the Base and Arc deployments that the issuer's own balances API reports. The live API reported totalSupply 2,475,652.73 CAD at 2026-10-29T19:10Z, i.e. 822,612.19 CAD (about 49.8%) above the newest attested liability, so the attested book no longer spans the tracked liability population. The issuer's own transparency index still lists July 2026 as its newest attestation. Replaces campaign-l12usdm-qcad-assurance-scope-20261010 with newer, better dated evidence."
+        "surface:44e99d2131dd84e4f3caecc3"
+      ]
     }
   ],
   "sourceObservations": [
@@ -240,87 +230,27 @@
       }
     },
     {
-      "_order": 2079,
-      "id": "source:c672c1e8d7e992fb0aa55e05",
-      "value": {
-        "url": "https://www.sedarplus.ca/csa-party/records/document.html?id=fbf56cb55e09ea802ca1ebf72554554f052a0cb99c7f1e2ba91706350a698de0",
-        "observedAt": "2026-10-29T19:27:00Z",
-        "datumAsOf": "2026-08-31",
-        "location": "QCAD Tokens Reserve Report and Breakdown of the Reserve Assets; Independent Practitioner's Reasonable Assurance Report",
-        "excerpt": "QCAD Tokens in Circulation 1,653,040.54 / Fair Value of Assets Held in QCAD Reserve $1,653,040.54; Canadian currency 100% $1,653,040.54; Evidence of Indebtedness N/A $0; Money Market Fund N/A $0; QCAD Token Approved Blockchains are Ethereum, Solana, Algorand and Stellar. Signed Vancouver, October 14, 2026.",
-        "assertion": "The newest independent reasonable assurance reconciles only the Trust book at two August dates and designates four blockchains; it states no aggregate book, no legacy reserve account and no Base or Arc coverage."
-      }
-    },
-    {
-      "_order": 2080,
-      "id": "source:67fbe123e2b0487cb556f648",
-      "value": {
-        "url": "https://api.sdc.stablecorp.ca/reports/balances?type=unformatted_json",
-        "observedAt": "2026-10-29T19:27:00Z",
-        "datumAsOf": "2026-10-29T19:10:00Z",
-        "location": "totalSupply, totalFiatReserves and chains",
-        "excerpt": "totalSupply 2475652.730000, totalFiatReserves 2475652.73; chains ETH 99.979803% (2,475,152.73), BASE 0, ARC 500 (0.020197%)",
-        "assertion": "Current reported supply is 49.8% above the newest attested liability and includes two chains outside the attestation's approved-blockchain list."
-      }
-    },
-    {
-      "_order": 2081,
-      "id": "source:c08d2da3c2698c80e9fdec12",
+      "_order": 3295,
+      "id": "source:4b5c645ed6b5b9b64d08a73f",
       "value": {
         "url": "https://stablecorp.ca/transparency",
-        "observedAt": "2026-10-29T19:27:00Z",
+        "observedAt": "2026-12-24T11:12:24Z",
         "datumAsOf": null,
-        "location": "Attestations index",
-        "excerpt": "attestation-2026-jul, attestation-2026-jun, attestation-2026-may, attestation-2026-apr",
-        "assertion": "The issuer's own report index still ends at July 2026 and does not surface the August attestation filed on SEDAR+."
+        "location": "Attestation list and reserve sections",
+        "excerpt": "Filings on SEDAR+",
+        "assertion": "The page links the monthly reports and shows total reserves and supply, but no account terms or balances per bank."
       }
     },
     {
-      "_order": 2082,
-      "id": "source:afb10e6274af0013dad9eb02",
+      "_order": 3296,
+      "id": "source:e8ed32051986fd136106da98",
       "value": {
-        "url": "https://www.sedarplus.ca/csa-party/records/document.html?id=6666d890fab71d252fa9af1a8666a452030d94252e83ba6cd3c1b3ddcb90c53d",
-        "observedAt": "2026-10-29T19:27:00Z",
-        "datumAsOf": "2026-07-31",
-        "location": "July 2026 trust attestation (prior reference)",
-        "excerpt": "The July 2026 QCAD Digital Trust assertion reports 1,652,020.55 QCAD and CAD 1,652,020.55 of Canadian currency.",
-        "assertion": "Both of the two most recent attestations are trust-only and pre-date the current 2.48M CAD liability."
-      }
-    },
-    {
-      "_order": 2083,
-      "id": "source:b728bfa209e2a2c5a0966ae3",
-      "value": {
-        "url": "https://www.sedarplus.ca/csa-party/records/document.html?id=fbf56cb55e09ea802ca1ebf72554554f052a0cb99c7f1e2ba91706350a698de0",
-        "observedAt": "2026-10-29T19:27:00Z",
-        "datumAsOf": "2026-08-31",
-        "location": "Breakdown of the Reserve Assets; criteria and approved blockchains",
-        "excerpt": "As of August 31, 2026: Canadian currency 100% $1,653,040.54; Evidence of Indebtedness (1) N/A $0; Money Market Fund (2) N/A $0; Total 100% $1,653,040.54. The segregated 'In Trust For' accounts with Canadian financial institutions that are clearly designated for the benefit of QCAD Holders.",
-        "assertion": "Only a two-date trust-scope asset-class split is published: no depository names, no instrument weights and no legacy-book composition."
-      }
-    },
-    {
-      "_order": 2084,
-      "id": "source:58564a5dd116a37a7f1a9952",
-      "value": {
-        "url": "https://api.sdc.stablecorp.ca/reports/balances?type=unformatted_json",
-        "observedAt": "2026-10-29T19:27:00Z",
-        "datumAsOf": "2026-10-29T19:10:00Z",
-        "location": "JSON totalSupply, totalFiatReserves and chains",
-        "excerpt": "totalSupply 2475652.730000, totalFiatReserves 2475652.73; chains ETH, BASE, ARC",
-        "assertion": "The live API supplies aggregate parity and chain supply only, with no instrument weights and no trust/legacy book join."
-      }
-    },
-    {
-      "_order": 2085,
-      "id": "source:0ac14190b4fdc333638a9f18",
-      "value": {
-        "url": "https://stablecorp.ca/",
-        "observedAt": "2026-10-29T19:27:00Z",
-        "datumAsOf": null,
-        "location": "FAQ: Legacy QCAD Tokens Issued Prior to the Prospectus",
-        "excerpt": "The reserve assets associated with any QCAD issued prior to November 20, 2025 are held in a separate custodial account and are not commingled with the Reserve Assets of QCAD Digital Trust qualified under the prospectus.",
-        "assertion": "The issuer expressly separates trust and legacy reserve books, so a trust-only split cannot support an all-catalog composition."
+        "url": "https://www.sedarplus.ca/csa-party/records/document.html?id=ea0614d024d323330738d8e82b8bdf83f6db072f5c788f4efcb1a16f16d80c81",
+        "observedAt": "2026-12-24T11:12:24Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Breakdown of the Reserve Assets, page 3 of 6",
+        "excerpt": "Canadian currency 100% $1,774,672.34",
+        "assertion": "The reserve is all Canadian currency in trust accounts. The report gives no withdrawal terms or maturities for those accounts."
       }
     }
   ],
@@ -356,11 +286,6 @@
       "value": "https://www.osc.ca/en/securities-law/orders-rulings-decisions/qcad-digital-trust"
     },
     {
-      "_order": 2893,
-      "id": "surface:bb452ae52a7d3a78791e3479",
-      "value": "https://www.sedarplus.ca/csa-party/records/document.html?id=6666d890fab71d252fa9af1a8666a452030d94252e83ba6cd3c1b3ddcb90c53d"
-    },
-    {
       "_order": 3173,
       "id": "surface:349f2c56970b03e7e5f90629",
       "value": "https://stablecorp.ca/news/index"
@@ -371,9 +296,9 @@
       "value": "https://stablecorp.ca/sitemap.xml"
     },
     {
-      "_order": 3175,
-      "id": "surface:8d449a819cae129e01b41016",
-      "value": "https://www.sedarplus.ca/csa-party/records/document.html?id=fbf56cb55e09ea802ca1ebf72554554f052a0cb99c7f1e2ba91706350a698de0"
+      "_order": 3902,
+      "id": "surface:b0054f2ef3299c5e124069d3",
+      "value": "https://www.sedarplus.ca/csa-party/records/document.html?id=ea0614d024d323330738d8e82b8bdf83f6db072f5c788f4efcb1a16f16d80c81"
     }
   ]
 }

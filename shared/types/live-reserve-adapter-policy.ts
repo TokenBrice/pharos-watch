@@ -70,7 +70,12 @@ export const NEXT_MONTH_DISCLOSURE_SOURCE_MAX_AGE_SEC = 70 * DAY_SECONDS;
  *  same adapter tighten back per coin via `scoring.maxSourceAgeSec`. Decision
  *  2026-10-24. */
 export const LAGGED_QUARTERLY_ATTESTATION_SOURCE_MAX_AGE_SEC = 150 * DAY_SECONDS;
-export const BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC = 5 * DAY_SECONDS;
+/** JPMorgan JLTXX dealing-date NAV, dated at UTC start of the dealing day. When
+ *  Friday is a holiday, Thursday's price stays the newest one until Monday's is
+ *  published at about 03:00 UTC on Tuesday, 5 days and 3 hours after its clock
+ *  (2026-12-24 -> 2026-12-29). Five days expired that price hours before its
+ *  successor. Owner ruling 2026-12-24: usable up to 6 days old. */
+export const BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC = 6 * DAY_SECONDS;
 /** Matrixdock's issuer-transmitted `FallbackReserveFeed` rounds (XAGm silver
  *  and the XAUm sibling feed). `setReserve()` is the only writer, so a round
  *  advances only when the issuer actually changes the reserve: this is a

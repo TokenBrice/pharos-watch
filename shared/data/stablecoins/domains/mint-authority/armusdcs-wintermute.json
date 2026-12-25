@@ -382,8 +382,8 @@
           "controlRef": "Wintermute USDC Select owner parameter authority",
           "question": "Independent human control, operational key custody and signing policy of the identified Wintermute USDC Select owner parameter authority at ethereum:0xb83a77677c51aaf6c45b0b64199eae6938559e5e are not publicly established; enumerated owners/threshold or a codeless EOA do not certify these safeguards.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Refine07 calibration v2 2026-10-03",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Wintermute USDC Select exact vault identity and accounting",
@@ -402,10 +402,6 @@
               "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
             },
             {
-              "label": "Ethereum block 26107703 replay locator; observed via Alchemy Ethereum RPC (credential omitted)",
-              "url": "https://ethereum-rpc.publicnode.com"
-            },
-            {
               "label": "Exact VaultV2 partial source with matching deployed bytecode",
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa2eaad0d586cf9fd73bb2c09cf6a7e3e187d68cd"
             },
@@ -414,8 +410,8 @@
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x3b9e060a2b05588126fda01b95e9485687fc91d7"
             },
             {
-              "label": "Exact Safe getOwners/getThreshold/modules pagination + guard/fallback storage at block 26110202, 2026-10-03",
-              "url": "https://ethereum-rpc.publicnode.com"
+              "label": "Ethereum block 26699888, 2026-12-24T11:18:23Z, two RPC operators: still owner; 4-of-7 Safe with the same owners, no modules, no guard.",
+              "url": "https://etherscan.io/block/26699888"
             }
           ]
         },

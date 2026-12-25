@@ -2,7 +2,7 @@
   "id": "kpkusdcyield-kpk",
   "name": "KPK USDC Yield",
   "symbol": "KPK_USDC_Yield",
-  "oneLiner": "KPK USDC Yield is a Morpho V2 USDC vault targeting incentive-rich collateral; shares accrue lending interest, absorb losses and redeem subject to liquidity.",
+  "oneLiner": "Ethereum Morpho V2 USDC vault run by KPK; shares can absorb losses. The Base vault is a separate, non-fungible token outside its market cap.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent",

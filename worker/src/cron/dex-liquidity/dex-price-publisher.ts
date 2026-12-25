@@ -1,4 +1,6 @@
+import { shareRateQuoteChain } from "@shared/lib/onchain-supply-probe";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { resolveChainId } from "@shared/types/chain-identity";
 import { weightedMedian } from "@shared/lib/stats";
 import { relativeBps } from "@shared/lib/depeg-signals";
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
@@ -288,8 +290,11 @@ async function stageAndCommitDexPrices({
     }
   }
   const handledCurveNavRejectionIds = new Set<string>();
-  for (const [id, observations] of priceEvidence) {
+  for (const [id, retained] of priceEvidence) {
     throwIfAborted(signal);
+    // Vaults with a share price per chain: only pools on the chain the asset price quotes may price it.
+    const quoteChain = shareRateQuoteChain(id);
+    const observations = quoteChain ? retained.filter(({ chain }) => resolveChainId(chain) === quoteChain) : retained;
     if (observations.length === 0) continue;
 
     const {

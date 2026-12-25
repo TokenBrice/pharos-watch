@@ -16,6 +16,8 @@ import { getPollingWindow } from "../api-query-polling";
 import { makeYieldProvenance, makeYieldRanking } from "@shared/test-utils/yield-ranking-fixtures";
 import { projectYieldRankingsSummary } from "@shared/lib/yield-rankings-summary";
 
+const supplyPoint = (now: number, day: number, daysAgo: number, usd: number) => ({ date: now - daysAgo * day, totalCirculatingUSD: { peggedUSD: usd }, totalCirculating: { peggedUSD: usd } });
+
 describe("frontend API query descriptors", () => {
   it("retains admission evidence from both the stablecoins and peg-summary wire shapes", async () => {
     const currentPeg = makeFxCurrentPeg("stale-reference", null);
@@ -88,11 +90,11 @@ describe("frontend API query descriptors", () => {
       price: 1, priceSource: "coingecko", priceConfidence: "high",
       currentCirculatingUSD: { peggedUSD: 200 }, currentCirculatingNative: 200, currentSupplyObservedAt: now,
       tokens: [
-        { date: now - 33 * day, totalCirculatingUSD: { peggedUSD: 50 }, totalCirculating: { peggedUSD: 50 } },
-        { date: now - 30 * day, totalCirculatingUSD: { peggedUSD: 80 }, totalCirculating: { peggedUSD: 80 } },
-        { date: now - 10 * day, totalCirculatingUSD: { peggedUSD: 100 }, totalCirculating: { peggedUSD: 100 } },
-        { date: now - 7 * day, totalCirculatingUSD: { peggedUSD: 140 }, totalCirculating: { peggedUSD: 140 } },
-        { date: now - 3 * day, totalCirculatingUSD: { peggedUSD: 160 }, totalCirculating: { peggedUSD: 160 } },
+        supplyPoint(now, day, 33, 50),
+        supplyPoint(now, day, 30, 80),
+        supplyPoint(now, day, 10, 100),
+        supplyPoint(now, day, 7, 140),
+        supplyPoint(now, day, 3, 160),
       ],
     });
     expect(summary.circulatingPrevWeek).toEqual({ peggedUSD: 140 });
@@ -121,9 +123,9 @@ describe("frontend API query descriptors", () => {
       price: 1, priceSource: "coingecko",
       currentCirculatingUSD: { peggedUSD: 200 }, ...(clock != null ? { currentSupplyObservedAt: clock } : {}),
       tokens: [
-        { date: now - 33 * day, totalCirculatingUSD: { peggedUSD: 50 }, totalCirculating: { peggedUSD: 50 } },
-        { date: now - 10 * day, totalCirculatingUSD: { peggedUSD: 100 }, totalCirculating: { peggedUSD: 100 } },
-        { date: now - 3 * day, totalCirculatingUSD: { peggedUSD: 160 }, totalCirculating: { peggedUSD: 160 } },
+        supplyPoint(now, day, 33, 50),
+        supplyPoint(now, day, 10, 100),
+        supplyPoint(now, day, 3, 160),
       ],
     });
     expect(summary.circulatingPrevWeek).toEqual({});

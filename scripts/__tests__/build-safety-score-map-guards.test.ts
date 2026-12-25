@@ -23,6 +23,8 @@ import {
   withSafetyMapAdverseAttribution,
 } from "./build-safety-score-map.test-support";
 
+const insufficientPillar = () => ({ score: null, aggregationDisposition: "included" as const, causeGapRefs: [], limitedEvidenceCauses: ["U" as const], supportedComponentKeys: [], evidenceLevel: "insufficient" as const, freshness: "unknown" as const, components: [], reasons: [] });
+
 describe("Safety map availability semantics", () => {
   it("omits technical nulls without moving them into NR and preserves partial rated stones", () => {
     const partial = makeReportCardsV9PartialCard("backing", "B", { id: "partial" });
@@ -94,9 +96,9 @@ function reportCardsPayload(): unknown {
         pegMultiplier: null,
         pegAdjustedScore: null,
         pillars: {
-          backing: { score: null, aggregationDisposition: "included", causeGapRefs: [], limitedEvidenceCauses: ["U"], supportedComponentKeys: [], evidenceLevel: "insufficient", freshness: "unknown", components: [], reasons: [] },
-          exit: { score: null, aggregationDisposition: "included", causeGapRefs: [], limitedEvidenceCauses: ["U"], supportedComponentKeys: [], evidenceLevel: "insufficient", freshness: "unknown", components: [], reasons: [] },
-          control: { score: null, aggregationDisposition: "included", causeGapRefs: [], limitedEvidenceCauses: ["U"], supportedComponentKeys: [], evidenceLevel: "insufficient", freshness: "unknown", components: [], reasons: [] },
+          backing: insufficientPillar(),
+          exit: insufficientPillar(),
+          control: insufficientPillar(),
         },
         weakestPillar: null,
         nrReasons: [{ code: "missing-pillar", message: "Fixture is not rated.", field: null, origin: "asset" }],

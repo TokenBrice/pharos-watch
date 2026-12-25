@@ -7,7 +7,7 @@
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "Live Accountable reserves: native Bitcoin, Solana JLP, Binance off-exchange margin and BSC vaults; ~10% of protocol fees route to an Insurance Fund",
+  "collateral": "Accountable reserve feed: native Bitcoin, JLP (Jupiter Perps LP token) on Solana, a Binance account whose contents are not itemized, and USDT on BNB Smart Chain; ~10% of protocol fees route to an Insurance Fund",
   "pegMechanism": "Overcollateralized and delta-neutral by issuer design: collateral includes native Bitcoin and Solana JLP, with short perpetuals hedging exposure through Copper/Ceffu off-exchange settlement; direct mint/redeem against USDT or USDC is restricted to whitelisted participants on Solana and BSC, while retail access is primarily secondary-market.",
   "mechanismArchetype": "synthetic-delta-neutral",
   "llamaId": "283",
@@ -74,17 +74,39 @@
       "bucket": "reserves_split",
       "riskMap": {
         "Binance": "high",
-        "Solana": "high",
-        "BNB Smart Chain": "high",
+        "Solana/JLP": "high",
+        "Solana/SOL": "high",
+        "Solana/USDC": "low",
+        "BNB Smart Chain/BUSDT": "low",
+        "BNB Smart Chain/BNB": "high",
         "Aster": "high",
         "Bitcoin": "medium"
       },
       "sourceKeyMap": {
         "Binance": "accountable:unitas:deployment:binance",
-        "Solana": "accountable:unitas:deployment:solana",
-        "BNB Smart Chain": "accountable:unitas:deployment:bnb-smartchain",
+        "Solana/JLP": "accountable:unitas:deployment:solana:jlp",
+        "Solana/SOL": "accountable:unitas:deployment:solana:sol",
+        "Solana/USDC": "accountable:unitas:deployment:solana:usdc",
+        "BNB Smart Chain/BUSDT": "accountable:unitas:deployment:bnb-smartchain:busdt",
+        "BNB Smart Chain/BNB": "accountable:unitas:deployment:bnb-smartchain:bnb",
         "Aster": "accountable:unitas:deployment:aster",
         "Bitcoin": "accountable:unitas:deployment:bitcoin"
+      },
+      "renameMap": {
+        "Binance": "Binance account (contents not itemized)",
+        "Solana/JLP": "JLP (Jupiter Perps LP token) on Solana",
+        "Solana/SOL": "SOL on Solana",
+        "Solana/USDC": "USDC on Solana",
+        "BNB Smart Chain/BUSDT": "USDT (BSC-USD) on BNB Smart Chain",
+        "BNB Smart Chain/BNB": "BNB on BNB Smart Chain"
+      },
+      "coinIdMap": {
+        "Solana/USDC": "usdc-circle",
+        "BNB Smart Chain/BUSDT": "usdt-tether"
+      },
+      "depTypeMap": {
+        "Solana/USDC": "collateral",
+        "BNB Smart Chain/BUSDT": "collateral"
       }
     }
   },

@@ -15,6 +15,8 @@ import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import {
   admitDexPriceRow,
   boundCacheControlMaxAge,
+  DEX_TVL_NULL_EFFECTIVE_SEC,
+  dexTvlCacheValidUntil,
   buildDexLiquidityWarning,
   getDexTvlObservedAt,
   getDexLiquidityTrendTolerances,
@@ -31,7 +33,7 @@ import { toErrorMessage } from "@shared/lib/error-utils";
 import { parseDexVolumeAvailabilityRecord, readStoredDexVolumeWindow } from "@shared/lib/dex-volume-availability";
 import { comparableWeeklyExitBaselines } from "../lib/dex-history-routes";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
-import { DAY_SECONDS, WEEK_SECONDS } from "@shared/lib/time-constants";
+import { DAY_SECONDS, unixNowSec, WEEK_SECONDS } from "@shared/lib/time-constants";
 import { readCoinProjectionId } from "../lib/api-coin-projection";
 import type { DexLiquidityData, DexLiquidityTableMap } from "@shared/types/dex-liquidity";
 import { getDexPriceSourceEntries } from "../lib/depeg-trust-policy";
@@ -43,6 +45,7 @@ export const handleDexLiquidity = async (
   db: D1Database,
   stablecoinId?: string,
   tableProjection = false,
+  clock = unixNowSec,
 ): Promise<Response> => {
   const coinFilter = stablecoinId ? " AND stablecoin_id = ?" : "";
   const coinBindings = stablecoinId ? [stablecoinId] : [];
@@ -145,7 +148,7 @@ export const handleDexLiquidity = async (
     histByCoin.set(row.stablecoin_id, arr);
   }
 
-  const nowSec = Math.floor(Date.now() / 1000);
+  const nowSec = clock();
   const deploymentCoverageById = buildDexDeploymentCoverage(deploymentResult.results ?? [], nowSec);
   const { day: trend24hToleranceSec, week: trend7dToleranceSec } = getDexLiquidityTrendTolerances();
   // A missing coin still carries the census selected in the same SQL snapshot.
@@ -160,11 +163,13 @@ export const handleDexLiquidity = async (
         cacheControl,
         datasetUpdatedAt,
         API_FRESHNESS_MAX_AGE_SEC.dexLiquidity,
+        { cacheValidUntil: dexTvlCacheValidUntil(nowSec) },
       )
     : stablecoinId ? { "Cache-Control": CACHE_PROFILES.noStore } : buildCronFreshnessHeaders(
         await getLatestSuccessfulCronTimestampResult(db, "sync-dex-liquidity"),
         API_FRESHNESS_MAX_AGE_SEC.dexLiquidity,
         cacheControl,
+        { cacheValidUntil: dexTvlCacheValidUntil(nowSec) },
       );
   if (tableProjection) {
     const table: DexLiquidityTableMap = {};
@@ -233,6 +238,7 @@ export const handleDexLiquidity = async (
       logWorkerEventArgs("api", "error", `[dex-liquidity] Quarantining malformed evidence row for ${id}:`, error);
     }
     if (id === stablecoinId) coinUnavailableReason = evidence == null ? "invalid-coverage-evidence" : null;
+    const withholdTvl = evidence == null && nowSec >= DEX_TVL_NULL_EFFECTIVE_SEC;
     const scoreDetails = normalizeDexScoreDetails(
       row.score_components_json,
       `dex-liquidity:${id}:score_components_json`,
@@ -282,7 +288,7 @@ export const handleDexLiquidity = async (
         id === "__global__" ? { scope: "global" } : { scope: "coin", stablecoinId: id },
       )]
         .filter(Boolean).join(", ") || null,
-      totalTvlUsd: currentTvl,
+      totalTvlUsd: withholdTvl ? null : currentTvl,
       totalVolume24hUsd: volume24h.measuredUsd,
       totalVolume7dUsd: volume7d.measuredUsd,
       ...(volume24h.availability ? { volume24hAvailability: volume24h.availability } : {}),
@@ -322,7 +328,7 @@ export const handleDexLiquidity = async (
       priceSourceCount: dexPrice?.source_pool_count ?? null,
       priceSourceTvl: dexPrice?.source_total_tvl ?? null,
       priceSources: (dexPrice ? getDexPriceSourceEntries(pricePayload, "display") : null) as DexLiquidityData["priceSources"],
-      effectiveTvlUsd: evidence?.effectiveTvlUsd ?? row.effective_tvl_usd ?? 0,
+      effectiveTvlUsd: withholdTvl ? null : evidence?.effectiveTvlUsd ?? row.effective_tvl_usd ?? 0,
       ...(evidence && scoreDetails.effectiveDepth ? { effectiveDepth: scoreDetails.effectiveDepth } : {}),
       avgPoolStress: row.avg_pool_stress ?? null,
       weightedBalanceRatio: row.weighted_balance_ratio ?? null,

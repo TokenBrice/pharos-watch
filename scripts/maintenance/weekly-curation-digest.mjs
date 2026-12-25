@@ -29,6 +29,7 @@ import { isValidIsoDateOnly, parseIsoDateOrUtcInstantSec } from "../../shared/ty
 import { REVIEW_LEDGER_STATUSES, parseReviewLedger } from "../../shared/types/review-ledgers.ts";
 import { REDEMPTION_BACKSTOP_CONFIGS } from "../../shared/lib/redemption-backstop-configs/index.ts";
 import { PHYSICAL_TO_USD_EXIT_POLICY } from "../../shared/lib/exit-route-scoring.ts";
+import { SAME_NOTIONAL_EXIT_OBSERVATION_FRESHNESS_POLICY } from "../../shared/lib/redemption-backstop-scoring.ts";
 import { NOTICE_STALE_DAYS } from "../../shared/lib/coin-state.ts";
 import { DEX_COVERAGE_WAIVERS } from "../../shared/lib/dex-deployment-coverage.ts";
 import {
@@ -42,6 +43,7 @@ import {
   DEPEG_BLIND_EVENT_REVIEWS,
   DEPEG_NO_PARITY_QUOTE_REVIEWS,
 } from "../../worker/src/lib/canary-checks-depeg.ts";
+import { DL_CONTRACT_QUOTE_EXCLUSIONS } from "../../worker/src/lib/defillama-contract-quote-exclusions.ts";
 import { RESERVE_FEED_REVIEWS } from "../../worker/src/lib/reserve-feed-reviews.ts";
 import {
   PSI_HISTORICAL_PRICE_GAP_REVIEWS,
@@ -57,6 +59,7 @@ import { YIELD_ADAPTER_LIFECYCLE } from "../../worker/src/lib/yield-config/yield
 import { YIELD_OPPORTUNITY_EXCLUSIONS } from "../../worker/src/lib/yield-config/yield-opportunity-exclusions.ts";
 import { REVIEWED_CHART_BUCKET_REBASELINES } from "../../worker/src/lib/stablecoin-charts-continuity.ts";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { REGISTRY_DRIFT_ACCEPTED } from "../lib/registry-drift-accepted.ts";
 
 const usage = "Usage: npm run digest:curation -- [--json] [--execute | --write] (archive Markdown locally)";
 export const TRACKER_QUERY = "is:issue is:open label:ops:tracker";
@@ -500,6 +503,11 @@ export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now(), coins 
       entries: STABLECOIN_PRICE_GAP_REVIEWS.map((entry) => ({ id: entry.stablecoinId, expiresAt: entry.expiresAt })),
     },
     {
+      registry: "DefiLlama contract-quote exclusions (DL_CONTRACT_QUOTE_EXCLUSIONS)",
+      ownerSkill: "review-registry-renewal",
+      entries: [...DL_CONTRACT_QUOTE_EXCLUSIONS].map(([id, { reviewBy }]) => ({ id, expiresAt: reviewBy })),
+    },
+    {
       registry: "PSI historical price-gap reviews (PSI_HISTORICAL_PRICE_GAP_REVIEWS)",
       ownerSkill: "review-registry-renewal",
       entries: PSI_HISTORICAL_PRICE_GAP_REVIEWS.map((entry) => ({ id: entry.stablecoinId, expiresAt: entry.expiresAt })),
@@ -555,6 +563,14 @@ export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now(), coins 
       }),
     },
     {
+      registry: "Redemption route terms (v9RouteReviewTerms.reviewedAt)",
+      ownerSkill: "safety-score-curation",
+      entries: Object.entries(REDEMPTION_BACKSTOP_CONFIGS).flatMap(([id, { v9RouteReviewTerms: terms }]) => terms?.reviewedAt
+        // The scorer admits the last second of the age limit.
+        ? [{ id, expiresAt: parseIsoDateOrUtcInstantSec(terms.reviewedAt) + SAME_NOTIONAL_EXIT_OBSERVATION_FRESHNESS_POLICY.documentedTermsMaxAgeSec + 1 }]
+        : []),
+    },
+    {
       coinField: "liveReservesConfig.suspended",
       registry: "Suspended reserve feeds (liveReservesConfig.suspended.reviewBy)",
       ownerSkill: "review-registry-renewal",
@@ -594,6 +610,11 @@ export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now(), coins 
         id: entry.assetSources ? `${entry.projects[0]}:${entry.assetSources.stablecoinId}` : entry.projects.join(","),
         expiresAt: entry.nextReviewAt,
       })),
+    },
+    {
+      registry: "Registry drift acceptances (REGISTRY_DRIFT_ACCEPTED)",
+      ownerSkill: "review-registry-renewal",
+      entries: REGISTRY_DRIFT_ACCEPTED.map((entry) => ({ id: `${entry.check}:${entry.key}`, expiresAt: entry.expiresAt })),
     },
     {
       sourceSymbol: "INTENTIONAL_GAP_REASONS_TYPED",

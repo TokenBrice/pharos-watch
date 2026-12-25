@@ -34,7 +34,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "IDRX's ten reviewed canonical deployments are issuer-native. The documented route is an issuer-operated burn/API/mint flow: a user burns on the source with burnBridge, submits txHashBurn plus source/destination chain IDs, amount, and bridge nonce to the IDRX API, and the issuer credits the destination through mint or mintBridge. Route-level conservation therefore depends on issuer nonce/accounting and operations; EVM MINTER_ROLE holders and generic mint() remain token-level unbounded native issuance and are not bounded by the bridge path. No third-party validator/DVN, escrow, peer, or rate-limit contract was evidenced. The Gnosis, Etherlink and World Chain tokens are paused and no longer listed by the issuer, so the route cannot run there. Structured controls below cover the observed EVM role/timelock surfaces and current Solana key; the Monad role inventory, API operator signing and reconciliation remain evidence gaps.",
+    "summary": "IDRX's ten reviewed canonical deployments are issuer-native. An eleventh, the retired Solana mint, is no longer a bridge destination, but the issuer still redeems it 1:1. The documented route is an issuer-operated burn/API/mint flow: a user burns on the source with burnBridge, submits txHashBurn plus source/destination chain IDs, amount, and bridge nonce to the IDRX API, and the issuer credits the destination through mint or mintBridge. Route-level conservation therefore depends on issuer nonce/accounting and operations; EVM MINTER_ROLE holders and generic mint() remain token-level unbounded native issuance and are not bounded by the bridge path. No third-party validator/DVN, escrow, peer, or rate-limit contract was evidenced. The Gnosis, Etherlink and World Chain tokens are paused and no longer listed by the issuer, so the route cannot run there. Structured controls below cover the observed EVM role/timelock surfaces and current Solana key; the Monad role inventory, API operator signing and reconciliation remain evidence gaps.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex mint-bridge-boundary migration",
     "confidence": "verified",
@@ -51,7 +51,7 @@
     "sources": [
       {
         "label": "IDRX",
-        "url": "https://home.idrx.co/"
+        "url": "https://idrx.co/en/"
       },
       {
         "label": "IDRX docs",
@@ -245,6 +245,32 @@
           {
             "label": "IDRX mint service",
             "url": "https://docs.idrx.co/services"
+          },
+          {
+            "label": "Solana mainnet JSON-RPC",
+            "url": "https://api.mainnet-beta.solana.com"
+          }
+        ]
+      },
+      {
+        "id": "solana:idrxTdNftk6tYedPv2M7tCFHBVCpk5rkiNRd8yUArhr",
+        "destinationChain": "solana",
+        "contractAddress": "idrxTdNftk6tYedPv2M7tCFHBVCpk5rkiNRd8yUArhr",
+        "protocol": "IDRX issuer-native issuance (retired mint)",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "IDRX's official supported-chain page calls this earlier Solana mint deprecated and promises its holders 1:1 redemption into the current IDRX or into rupiah, so it remains the issuer's own liability and not a bridged copy. Two RPC operators agreed on 2026-12-24 (finalized slots 485455577 and 485455580): supply 77,853,244.27 IDRX, 2 decimals, no freeze authority and mint authority CxFQVMMLzjXgN3eRXUr7mtyBGWxKPeWYJuX6Q97tEy5o, a 2-of-3 Squads v4 multisig.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 485455577,
+        "sources": [
+          {
+            "label": "IDRX supported chains and contract addresses",
+            "url": "https://docs.idrx.co/introduction/supported-chain-and-contract-address"
           },
           {
             "label": "Solana mainnet JSON-RPC",

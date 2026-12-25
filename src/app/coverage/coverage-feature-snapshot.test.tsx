@@ -10,6 +10,13 @@ import { makeStablecoinMeta } from "@shared/test-utils/stablecoin";
 import { coverageLensFeatures } from "@/lib/coverage-features";
 import { CoverageBadge } from "@/components/coverage/coverage-badge";
 
+const mechanismRows = () => [
+  { key: "issuer-or-backend-mint", label: "issuer/backend", count: 1 },
+  { key: "unknown", label: "unknown", count: 1 },
+  { key: "score-concentrated", label: "Concentrated", count: 1 },
+  { key: "score-nr", label: "NR", count: 1 },
+];
+
 describe("CoverageFeatureSnapshotRow", () => {
   it("renders a pipeline gap as unavailable, never NR or an ordinary missing safety row", () => {
     const row = buildCoverageRow({
@@ -59,18 +66,8 @@ describe("CoverageFeatureSnapshotRow", () => {
       countLabel: "Reviewed authority",
       coverageLabel: "50% with reviewed mint authority",
       shareLabel: "Reviewed mint-authority market-cap reach",
-      breakdown: [
-        { key: "issuer-or-backend-mint", label: "issuer/backend", count: 1 },
-        { key: "unknown", label: "unknown", count: 1 },
-        { key: "score-concentrated", label: "Concentrated", count: 1 },
-        { key: "score-nr", label: "NR", count: 1 },
-      ],
-      denominatorBreakdown: [
-        { key: "issuer-or-backend-mint", label: "issuer/backend", count: 1 },
-        { key: "unknown", label: "unknown", count: 1 },
-        { key: "score-concentrated", label: "Concentrated", count: 1 },
-        { key: "score-nr", label: "NR", count: 1 },
-      ],
+      breakdown: mechanismRows(),
+      denominatorBreakdown: mechanismRows(),
     };
 
     render(<CoverageFeatureSnapshotRow summary={summary} />);

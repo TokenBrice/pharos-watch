@@ -1199,12 +1199,15 @@ function descriptor(): LaneScreeningDescriptor {
 }
 
 describe("hosted lane screening phase", () => {
-  it("is inert while the reviewed catalog has no admitted lane", async () => {
+  it.each([
+    ["is inert while the reviewed catalog has no admitted lane", { status: "skipped", reason: "lane-screening-no-descriptors", catalog: 0 }, () => window, () => []],
+    ["keeps settlement headroom instead of admitting a phase with only its request minimum", { status: "skipped", reason: "lane-screening-window-insufficient" }, () => ({ deadlineMs: Date.now() + 70_000 } as never), () => [descriptor()]],
+  ] as const)("%s", async (_title, expected, executionWindow, descriptors) => {
     const run = vi.fn();
     const outcome = await runV9LaneScreeningShadowPhase({
-      db, signal, executionWindow: window, options: { descriptors: [], run },
+      db, signal, executionWindow: executionWindow(), options: { descriptors: descriptors(), run },
     });
-    expect(outcome).toMatchObject({ status: "skipped", reason: "lane-screening-no-descriptors", catalog: 0 });
+    expect(outcome).toMatchObject(expected);
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -1284,16 +1287,6 @@ describe("hosted lane screening phase", () => {
       db, signal, executionWindow: window, options: { descriptors: [descriptor()], run },
     });
     expect(outcome).toMatchObject({ status: "failed", reason: "lane-screening-failed", code: "D1Error" });
-  });
-
-  it("keeps settlement headroom instead of admitting a phase with only its request minimum", async () => {
-    const run = vi.fn();
-    const outcome = await runV9LaneScreeningShadowPhase({
-      db, signal, executionWindow: { deadlineMs: Date.now() + 70_000 } as never,
-      options: { descriptors: [descriptor()], run },
-    });
-    expect(outcome).toMatchObject({ status: "skipped", reason: "lane-screening-window-insufficient" });
-    expect(run).not.toHaveBeenCalled();
   });
 
   it("skips without a slot window and when the window is nearly spent", async () => {

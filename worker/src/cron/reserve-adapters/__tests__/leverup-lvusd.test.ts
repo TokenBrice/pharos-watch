@@ -220,8 +220,17 @@ describe("saturn-pyusdx adapter", () => {
     await expect(run({ [field]: value })).rejects.toThrow(reason);
   });
 
-  it("rejects empty backing and out-of-budget headers", async () => {
-    await expect(run({ ...book(0n), [base]: 0n })).rejects.toThrow("empty-backing");
+  it("publishes a verified total loss as degraded, unscored evidence", async () => {
+    const { result } = await runAdapter("saturn-pyusdx", "usdat-saturn", {
+      network: { ...network, rpc: { ...network.rpc, ...book(0n), [base]: 0n } }, nowSec,
+    });
+    expect(result.slices).toEqual([expect.objectContaining({ name: "No admitted backing", pct: 100, risk: "very-high" })]);
+    expect(result.warnings).toMatchObject([{ code: "reserve-undercollateralized", effect: "degraded" }]);
+    expect(result.metadata).toMatchObject({ collateralizationRatio: 0, details: { backingRaw: "0", deficitRaw: "75423019586807" } });
+    await expect(run({ ...book(0n), [base]: null })).rejects.toThrow("required-read-unavailable");
+  });
+
+  it("rejects out-of-budget headers", async () => {
     await expect(run({}, 601)).rejects.toThrow("invalid-block-pin");
     await expect(run({}, -601)).rejects.toThrow("invalid-block-pin");
     await expect(runAdapter("saturn-pyusdx", "usdat-saturn", { network, nowSec,

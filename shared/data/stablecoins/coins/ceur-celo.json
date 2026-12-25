@@ -98,7 +98,20 @@
             "poolAddress": "0x1aD2EA06502919F935D9c09028dF73a462979e29",
             "counterAsset": {
               "address": "0x765De816845861e75A25fCA122bb6898B8B1282a",
-              "decimals": 18
+              "decimals": 18,
+              "assetId": "cusd-celo"
+            }
+          },
+          {
+            "poolAddress": "0x3aA7c431C06B10F7422e69d3E69b66807A6aF696",
+            "counterAsset": {
+              "address": "0x061cc5a2C863E0C1Cb404006D559dB18A34C762d",
+              "decimals": 6,
+              "assetId": "eurc-circle",
+              "usdRate": {
+                "oracleAddress": "0xeb23e1339b2119c0f4a0097cb294e990c1fa6423",
+                "feedAddress": "0xf4f9bbda9Cd6841fCB9b1510f9269E2dB42a6E3a"
+              }
             }
           }
         ],

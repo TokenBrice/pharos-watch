@@ -162,6 +162,7 @@ export function resolveSupplementalPrice(
 
   const dlEntry = priceData.coins[`coingecko:${geckoId}`];
   const dlPrice = toPositiveFiniteNumber(dlEntry?.price);
+  const direct = resolveSupplementalCoinGeckoPrice(cgData, geckoId);
   if (dlPrice != null) {
     const observedAt = toPositiveFiniteNumber(dlEntry?.timestamp) ?? null;
     const resolution = {
@@ -171,10 +172,11 @@ export function resolveSupplementalPrice(
       observedAtMode: observedAt != null ? "upstream" as const : null,
     };
     const freshResolution = normalizeFreshSupplementalPriceResolution(resolution);
-    if (freshResolution) return freshResolution;
+    // A quote without an upstream time never beats a dated one.
+    if (freshResolution && (freshResolution.observedAt != null || direct?.observedAt == null)) return freshResolution;
   }
 
-  return resolveSupplementalCoinGeckoPrice(cgData, geckoId);
+  return direct;
 }
 
 export function resolveSupplementalCoinGeckoPrice(cgData: CoinGeckoMcapData, geckoId?: string): SupplementalPriceResolution | null {
@@ -196,7 +198,8 @@ export function resolveSupplementalCoinGeckoPrice(cgData: CoinGeckoMcapData, gec
 
 export function getSupplementalDefiLlamaContractPriceKey(
   meta: WorkerStablecoinMetaView,
-  reviewedChain = meta.id === "dusd-dialectic" ? "ethereum" : meta.id === "gldt-gold-dao" ? "icp" : undefined,
+  reviewedChain = meta.id === "dusd-dialectic" || meta.id === "svzchf-frankencoin" || meta.id === "said-gaib" || meta.id === "usd3-3jane" ? "ethereum"
+    : meta.id === "gldt-gold-dao" ? "icp" : undefined,
 ): string | null {
   if ((meta.geckoId && !reviewedChain) || !isSolomonPriceIdentityAllowed(meta.id, "defillama-contract")) return null;
 

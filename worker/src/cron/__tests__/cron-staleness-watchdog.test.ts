@@ -247,6 +247,23 @@ const meta = (result: { metadata?: string | null }) => JSON.parse(result.metadat
 const runWatchdog = (db: D1Database, opts: Parameters<typeof runCronStalenessWatchdog>[2] = options) => runCronStalenessWatchdog(db, undefined, opts);
 const runCanary = (db: D1Database) => runWatchdog(db, canaryOptions);
 
+const completionMarker = (today: number, ids: string[]) => ({
+  ...buildSupplySnapshotCompletionMarker({
+    snapshotDate: today,
+    coverage: buildSupplySnapshotCoverageExpectation(ids, []),
+    accountedActiveCount: ids.length,
+    ownedRowIds: ids,
+    missingActiveIds: [],
+    unavailableActiveIds: [],
+  }),
+  writtenRows: ids.length,
+});
+
+function expectSentMessage(count: number, index: number, text: string) {
+  expectSends(count);
+  expect(sendToChatMock.mock.calls[index]?.[1]).toContain(text);
+}
+
 describe("cron staleness watchdog", () => {
   beforeEach(() => {
     buildCacheStatusesMock.mockReset();
@@ -260,11 +277,9 @@ describe("cron staleness watchdog", () => {
     startClock();
     const failureRows = [{ key: "detail-write-failure:usdt-tether", value: '{"reason":"value-too-large"}', updated_at: epochNow() - 60 }];
     const db = fakeDb(failureRows); mockCacheStatus({});
-    await runWatchdog(db); expectSends(1);
-    expect(sendToChatMock.mock.calls[0]?.[1]).toContain("Detail cache write failures: usdt-tether (value-too-large)");
+    await runWatchdog(db); expectSentMessage(1, 0, "Detail cache write failures: usdt-tether (value-too-large)");
     failureRows.splice(0); vi.setSystemTime(new Date("2026-08-22T13:00:00Z"));
-    const recovery = await runWatchdog(db); expectSends(2);
-    expect(sendToChatMock.mock.calls[1]?.[1]).toContain("Detail cache writes recovered: usdt-tether (value-too-large)");
+    const recovery = await runWatchdog(db); expectSentMessage(2, 1, "Detail cache writes recovered: usdt-tether (value-too-large)");
     expect(meta(recovery).alertTransitions).toMatchObject({ recovered: ["detail-write:usdt-tether"], sent: true });
   });
 
@@ -273,15 +288,13 @@ describe("cron staleness watchdog", () => {
     const now = epochNow(), config = CONTRACT_CONFIGS.find((c) => WORKER_ACTIVE_IDS.has(c.stablecoinId))!, states = defaultBlacklistSyncState(now);
     for (const s of states) if (s.config_key === config.configKey) s.last_succeeded_at = now - 12 * 3600 - 1;
     const db = fakeDb([], undefined, {}, states); mockCacheStatus({});
-    const raised = await runWatchdog(db); expectSends(1);
-    expect(sendToChatMock.mock.calls[0]?.[1]).toContain("Stale blacklist configs");
+    const raised = await runWatchdog(db); expectSentMessage(1, 0, "Stale blacklist configs");
     expect(sendToChatMock.mock.calls[0]?.[1]).toContain(config.stablecoin);
     expect(meta(raised).firedRuleIds).toContain("blacklist-config-stale");
     expect(meta(raised).quality.reasons).toContain("blacklist-config-stale");
     vi.setSystemTime(new Date("2026-08-22T13:00:00Z"));
     for (const s of states) s.last_succeeded_at = epochNow() - 60;
-    const recovered = await runWatchdog(db); expectSends(2);
-    expect(sendToChatMock.mock.calls[1]?.[1]).toContain("Blacklist configs recovered");
+    const recovered = await runWatchdog(db); expectSentMessage(2, 1, "Blacklist configs recovered");
     expect(meta(recovered).alertTransitions).toMatchObject({ recovered: [`blacklist-config:${config.configKey}`], sent: true });
   });
 
@@ -310,13 +323,17 @@ describe("cron staleness watchdog", () => {
       entries: { [configKey]: { firstObservedAt: epochNow() - 86_400, lastAttemptedAt: epochNow() - 60, lastDisposition: "attempted", providerDeferredUntil: null, consecutiveIncomplete } },
     });
     cacheInsert(sqlite).run(stateKey, attemptState(2), epochNow() - 60);
+    sqlite.prepare("INSERT INTO api_keys (id, key_prefix, secret_hash, name, created_at, updated_at, expires_at) VALUES (145, 'p', 'h', 'n', 1, 1, ?)").run(epochNow() + 86_400);
     const raised = await runWatchdog(db);
+    expect(String(sendToChatMock.mock.calls)).toContain("expiring within 14 days: key 145 (no plan, ");
     expect(sendToChatMock.mock.calls.map((c) => String(c[1] ?? "")).join("\n")).toContain("Stuck mint/burn configs");
     expect(meta(raised).alertTransitions.stale).toContain(`mint-burn-config:${configKey}`);
     const before = sendToChatMock.mock.calls.length;
     vi.setSystemTime(new Date("2026-08-22T13:00:00Z"));
     sqlite.prepare("UPDATE cache SET value = ?, updated_at = ? WHERE key = ?").run(attemptState(0), epochNow() - 60, stateKey);
+    sqlite.exec("DROP TABLE api_keys");
     const recovered = await runWatchdog(db);
+    expect(meta(recovered).alertTransitions.recovered).not.toContain("api-key-expiry:145");
     expect(sendToChatMock.mock.calls.slice(before).map((c) => String(c[1] ?? "")).join("\n")).toContain("Mint/burn configs recovered");
     expect(meta(recovered).alertTransitions.recovered).toContain(`mint-burn-config:${configKey}`);
   });
@@ -330,8 +347,7 @@ describe("cron staleness watchdog", () => {
     vi.setSystemTime(new Date("2026-08-22T13:00:00Z")); loadPublicationHealthMock.mockRejectedValue(new Error("read failed"));
     await runWatchdog(db); expectSends(1);
     vi.setSystemTime(new Date("2026-08-22T14:00:00Z")); loadPublicationHealthMock.mockResolvedValue({ status: "accepted", reasons: [] });
-    await runWatchdog(db); expectSends(2);
-    expect(sendToChatMock.mock.calls[1]?.[1]).toContain("Safety Score publication released: v9 (coverage-below-floor)");
+    await runWatchdog(db); expectSentMessage(2, 1, "Safety Score publication released: v9 (coverage-below-floor)");
   });
 
   it("does not expect evidence from the retired Workflow observer", async () => {
@@ -615,31 +631,19 @@ describe("cron staleness watchdog", () => {
     expect(sendToChatMock).not.toHaveBeenCalled();
 
     const confirmed = await runWatchdog(db);
-    expectSends(1);
-    expect(sendToChatMock.mock.calls[0]?.[1]).toContain("Supply integrity findings");
+    expectSentMessage(1, 0, "Supply integrity findings");
     expect(sendToChatMock.mock.calls[0]?.[1]).toContain("snapshot overdue");
     expect(meta(confirmed).firedRuleIds).toContain("supply-snapshot-overdue");
     expect(confirmed.status).toBe("ok");
     expect(meta(confirmed).quality.reasons).toContain("supply-integrity-findings");
 
-    const currentMarker = {
-      ...buildSupplySnapshotCompletionMarker({
-        snapshotDate: today,
-        coverage: buildSupplySnapshotCoverageExpectation(ids, []),
-        accountedActiveCount: ids.length,
-        ownedRowIds: ids,
-        missingActiveIds: [],
-        unavailableActiveIds: [],
-      }),
-      writtenRows: ids.length,
-    };
+    const currentMarker = completionMarker(today, ids);
     sqlite.prepare("UPDATE cache SET value = ?, updated_at = ? WHERE key = ?")
       .run(JSON.stringify(currentMarker), nowSec + 60, "snapshot-supply:last-write");
     for (const id of ids) history.run(id, today, 101, null);
     vi.setSystemTime((nowSec + 3_600) * 1_000);
     const recovered = await runWatchdog(db);
-    expectSends(2);
-    expect(sendToChatMock.mock.calls[1]?.[1]).toContain("Supply integrity recovered");
+    expectSentMessage(2, 1, "Supply integrity recovered");
     expect(meta(recovered).alertTransitions.recovered).toContain("supply:snapshot-overdue");
   });
 
@@ -662,17 +666,7 @@ describe("cron staleness watchdog", () => {
     const insertCache = cacheInsert(sqlite);
     insertCache.run("stablecoins", cachePayload(new Set(ids.slice(0, 5))), nowSec - 60);
     const today = startOfUtcDaySec(new Date(nowSec * 1000));
-    insertCache.run("snapshot-supply:last-write", JSON.stringify({
-      ...buildSupplySnapshotCompletionMarker({
-        snapshotDate: today,
-        coverage: buildSupplySnapshotCoverageExpectation(ids, []),
-        accountedActiveCount: ids.length,
-        ownedRowIds: ids,
-        missingActiveIds: [],
-        unavailableActiveIds: [],
-      }),
-      writtenRows: ids.length,
-    }), nowSec - 60);
+    insertCache.run("snapshot-supply:last-write", JSON.stringify(completionMarker(today, ids)), nowSec - 60);
     const history = sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd) VALUES (?, ?, 100)");
     for (const id of ids) history.run(id, today);
     const runs = seedOtherFreshnessProducers(sqlite, nowSec);
@@ -755,8 +749,7 @@ describe("cron staleness watchdog", () => {
     mockCacheStatus({ stablecoins: 0 });
     await runWatchdog(db);
     await runWatchdog(db);
-    expectSends(2);
-    expect(sendToChatMock.mock.calls[1]?.[1]).toContain("Recovered producers");
+    expectSentMessage(2, 1, "Recovered producers");
     vi.useRealTimers();
   });
 
@@ -813,8 +806,7 @@ describe("cron staleness watchdog", () => {
     expect(meta(after).alertTransitions).toMatchObject({
       stale: ["sync-dex-liquidity"], cooldown: false, sent: true,
     });
-    expectSends(2);
-    expect(sendToChatMock.mock.calls[1]?.[1]).toContain("sync-dex-liquidity");
+    expectSentMessage(2, 1, "sync-dex-liquidity");
   });
 
   it("retries a stale transition after alert delivery fails", async () => {
@@ -956,7 +948,7 @@ describe("cron staleness watchdog", () => {
     if (kind.includes("-")) {
       const first = await runCanary(db);
       if (kind === "notice-first") { expectSends(0); expect(meta(first).depegNoticeTransitions).toMatchObject({ queuedDigest: true, pending: false }); }
-      else { expectSends(1); expect(sendToChatMock.mock.calls[0]?.[1]).toContain("Canary findings raised"); }
+      else { expectSentMessage(1, 0, "Canary findings raised"); }
       vi.setSystemTime((now + (kind === "same-run" ? 0 : 900)) * 1000);
       watch.canaryRows = canaryRows(kind === "notice-first" ? null : id, true);
       const second = await runCanary(db); expectSends(1);
@@ -973,11 +965,11 @@ describe("cron staleness watchdog", () => {
       expect((await db.prepare("SELECT value, updated_at FROM cache WHERE key = ?").bind("cron-staleness-watchdog:depeg-notice-state:v1").first<{ value: string }>())?.value).not.toContain("usdt-tether");
       return;
     }
-    expectSends(1); expect(sendToChatMock.mock.calls[0]?.[1]).toContain("Canary findings raised"); expect(sendToChatMock.mock.calls[0]?.[1]).toContain(id);
+    expectSentMessage(1, 0, "Canary findings raised"); expect(sendToChatMock.mock.calls[0]?.[1]).toContain(id);
     expect(meta(raised).firedRuleIds.includes("canary-finding")).toBe(true); expect(meta(raised).canaryWatch).toMatchObject({ active: 1, unknown: false });
     await runCanary(db); expectSends(1);
     watch.canaryRows = canaryRows(null); vi.setSystemTime(new Date((now + CRON_STALENESS_ALERT_COOLDOWN_SEC + 1) * 1e3));
-    await runCanary(db); expectSends(2); expect(sendToChatMock.mock.calls[1]?.[1]).toContain("Canary findings recovered");
+    await runCanary(db); expectSentMessage(2, 1, "Canary findings recovered");
   });
 
   it("holds a canary finding when its measurement fails instead of reporting recovery", async () => {
@@ -994,14 +986,14 @@ describe("cron staleness watchdog", () => {
     const held = await runCanary(db); expectSends(1); expect(meta(held).canaryWatch).toMatchObject({ active: 0 }); expect(meta(held).firedRuleIds).not.toContain("canary-finding");
     watch.canaryRows = ACTIVE_CANARY_CHECK_IDS.map((checkId) => ({ check_id: checkId, status: "ok", severity: "info", observed_at: now, duration_ms: 1, metadata_json: '{"executionStatus":"completed"}', error: null }));
     vi.setSystemTime(new Date((now + 2 * (CRON_STALENESS_ALERT_COOLDOWN_SEC + 1)) * 1e3));
-    await runCanary(db); expectSends(2); expect(sendToChatMock.mock.calls[1]?.[1]).toContain("Canary findings recovered");
+    await runCanary(db); expectSentMessage(2, 1, "Canary findings recovered");
   });
 
   it("alerts on a persistently failing probe path and keeps its prior state when evidence is unreadable", async () => {
     startClock(); const now = epochNow();
     const watch: FakeOperatorWatchRows = { canaryRows: [], probeRow: { created_at: now, details_json: JSON.stringify({ persistentProbeFailures: [{ plane: "external", lane: "external", origin: "https://api.pharos.watch", path: "/api/mint-burn-flows", failStreak: 2, lastProbedAt: now }] }) } };
     const db = fakeDb([], undefined, watch); mockCacheStatus({});
-    await runWatchdog(db); expectSends(1); expect(sendToChatMock.mock.calls[0]?.[1]).toContain("Probe paths persistently failing"); expect(sendToChatMock.mock.calls[0]?.[1]).toContain("/api/mint-burn-flows");
+    await runWatchdog(db); expectSentMessage(1, 0, "Probe paths persistently failing"); expect(sendToChatMock.mock.calls[0]?.[1]).toContain("/api/mint-burn-flows");
     vi.setSystemTime(new Date((now + CRON_STALENESS_ALERT_COOLDOWN_SEC + 1) * 1e3)); watch.probeRow = null;
     const unknown = await runWatchdog(db); expectSends(1); expect(meta(unknown).probeWatch).toMatchObject({ unknown: true });
   });
@@ -1014,7 +1006,7 @@ describe("cron staleness watchdog", () => {
     const quiet = await runWatchdog(db); expect(sendToChatMock).not.toHaveBeenCalled();
     expect(meta(quiet).probeWatch).toEqual({ active: 0, unknown: false }); expect(meta(quiet).firedRuleIds).not.toContain("probe-path-persistent-failure");
     watch.probeRow = { created_at: now, details_json: JSON.stringify({ persistentProbeFailures: [fail("/api/mint-burn-flows")] }) };
-    await runWatchdog(db); expectSends(1); expect(sendToChatMock.mock.calls[0]?.[1]).toContain("/api/mint-burn-flows");
+    await runWatchdog(db); expectSentMessage(1, 0, "/api/mint-burn-flows");
   });
 
   it("pages once when safety-score-v9-publication exceeds consumer max age and follows cooldown on recovery", async () => {

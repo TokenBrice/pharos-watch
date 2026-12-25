@@ -1,5 +1,6 @@
 import { CG_CHAIN_MAP } from "@shared/lib/chains";
 import { resolveChainId } from "@shared/types/chain-identity";
+import { shareRateQuoteChain } from "@shared/lib/onchain-supply-probe";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { normalizePricingSourceKeys } from "@shared/lib/pricing-sources";
@@ -277,12 +278,14 @@ export function buildAddressPriceTargets(params: {
       ...(meta?.contracts ?? []),
       ...(meta?.tradedContracts ?? []),
     ];
+    // Vaults with a share price per chain: only the reviewed contract the asset price quotes may price it.
+    const quoteChain = shareRateQuoteChain(asset.id);
     const deployments = applyReviewedAddressPriceTargetOverride({
       stablecoinId: asset.id,
       deployments: buildAssetDeployments(asset),
       metadataDeployments,
       providerChainMap: chainMap,
-    });
+    }).filter(({ chain, origin }) => !quoteChain || (resolveChainId(chain) === quoteChain && origin !== "asset.address"));
     if (params.cohort === "coverage-refresh" && targeting.addressLaneOwned) laneOwnedIds.add(asset.id);
     else if (params.cohort === "coverage-refresh" && targeting.addressLaneCorroborated) laneCorroboratedIds.add(asset.id);
     const hint = params.deploymentHints?.get(asset.id);

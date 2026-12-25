@@ -116,6 +116,12 @@ const NON_HTML_FIXTURE_EXEMPTIONS: Readonly<Record<string, string>> = {
     "HyperEVM latest-state RPC capture accessed 2026-10-07T22:20:50.462193+00:00 from https://rpc.hyperliquid.xyz/evm with recorded header 47935956; the endpoint ignores block selectors, so state is not authenticated to that header. Retained for diagnostic replay, not holder capacity.",
   "saturn-observer-pinned.json":
     "Immutable Ethereum block 26143056 RPC capture accessed 2026-10-07T22:20:50.462420+00:00 from https://ethereum.drpc.org; freezes Saturn V2 queue identities, balances and process-time fee words for diagnostic replay, not invented queue throughput.",
+  "mai-psm-observer-pinned.json":
+    "Immutable Base block 74600419 (2026-12-24T11:07:39Z) RPC capture accessed 2026-12-24T11:07:52.395Z; freezes the PSM identities, liquidity and queued-withdrawal words behind MAI's three-day queue for behavioral replay, not refreshable current capacity.",
+  "midas-mfone-observer-pinned.json":
+    "Immutable Ethereum block 26700121 (2026-12-24T12:05:23Z) RPC capture accessed 2026-12-24T12:09:33.018Z; freezes the mF-ONE proxy and implementation identities and instant-redemption words for behavioral replay, not refreshable current capacity.",
+  "onre-onyc-observer-pinned.json":
+    "Immutable Ethereum block 26699898 (2026-12-24T11:20:23Z) RPC capture accessed 2026-12-24T11:24:32.208Z; freezes the ONyc offer identities and executable-quote words for behavioral replay, not refreshable current capacity.",
 };
 
 /**

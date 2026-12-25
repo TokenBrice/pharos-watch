@@ -200,12 +200,7 @@ export function StabilityIndexMethodologySection() {
         </div>
         <MethodologyDiagramFlow
           inputCols={4}
-          inputs={[
-            { title: "Severity", subtitle: STABILITY_COMPONENT_ROWS[0].cells.range },
-            { title: "Breadth", subtitle: STABILITY_COMPONENT_ROWS[1].cells.range },
-            { title: "Stress Breadth", subtitle: STABILITY_COMPONENT_ROWS[2].cells.range },
-            { title: "Trend", subtitle: STABILITY_COMPONENT_ROWS[3].cells.range },
-          ]}
+          inputs={STABILITY_COMPONENT_ROWS.map(({ cells }) => ({ title: cells.component, subtitle: cells.range }))}
           steps={[
             { title: "Compute PSI", subtitle: "100 − penalties + trend", className: "md:w-80" },
             { title: "Condition band", subtitle: "BEDROCK through MELTDOWN", emphasis: "output", className: "md:w-80" },

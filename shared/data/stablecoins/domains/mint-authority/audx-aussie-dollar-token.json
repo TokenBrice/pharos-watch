@@ -14,12 +14,20 @@
         "ink:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
         "polygon:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
         "redbelly:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
-        "xdc:0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+        "xdc:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+        "bsc:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+        "arbitrum:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+        "morph-l2:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+        "hyperevm:0xd687759f35bb747a29246a4b9495c8f52c49e00c"
       ],
       "proxyAddresses": [
         "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
         "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
         "0x47a365e29697c700c75d58936b3d93a8a20a43c9",
+        "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+        "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+        "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+        "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
         "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
         "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
         "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
@@ -32,7 +40,11 @@
         "0x7e19a5a3c7fd664b16924bb376ca1e01e04f7f9c",
         "0xc616fd0e43dbacfedb9c7a8cf6669d83c4cc42b1",
         "0x6a0080d607c9ed4ecd7ccc8e1d4ad61c53501e4e",
-        "0x7e19a5a3c7fd664b16924bb376ca1e01e04f7f9c"
+        "0x7e19a5a3c7fd664b16924bb376ca1e01e04f7f9c",
+        "0x13c13a2bf3d95014f6a1cb732a537a2a4668f3bd",
+        "0x5d7b0d2ee2e0c2a60429461deaa64730af742397",
+        "0x13c13a2bf3d95014f6a1cb732a537a2a4668f3bd",
+        "0x6a0080d607c9ed4ecd7ccc8e1d4ad61c53501e4e"
       ],
       "adminAddresses": [
         "0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28",
@@ -83,7 +95,12 @@
           "ink:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
           "polygon:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
           "redbelly:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
-          "xdc:0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+          "xdc:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+          "bsc:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+          "arbitrum:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+          "morph-l2:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+          "hyperevm:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+          "solana:AUDXrwm6dhhAw4aaXPemvS5ZJR7am2KUZ2axLL9TVff4"
         ],
         "label": "TAU Pty Ltd issuance backend",
         "role": "direct-minter",
@@ -96,7 +113,7 @@
         "evidence": "Issuer-managed mint/redeem: TAU Pty Ltd creates AUDX supply against custodied AUD reserves targeting 1 AUDX = 1 AUD; no permissionless or user-collateralized mint route is described."
       },
       {
-        "label": "AUDX DEFAULT_ADMIN + MINTER_ROLE (Ethereum + Polygon + XDC + Base + Redbelly + Ink)",
+        "label": "AUDX DEFAULT_ADMIN + MINTER_ROLE (every EVM deployment except Conflux)",
         "role": "direct-minter",
         "authorityType": "eoa",
         "address": "0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28",
@@ -106,11 +123,15 @@
           "xdc:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
           "base:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
           "redbelly:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
-          "ink:0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+          "ink:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+          "bsc:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+          "arbitrum:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+          "morph-l2:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+          "hyperevm:0xd687759f35bb747a29246a4b9495c8f52c49e00c"
         ],
         "directMintAbility": "direct",
         "canRaiseCap": true,
-        "evidence": "Historical role grants remain recorded in the prior review. Pinned 2026-10-01 reads at Ethereum 26095997, Polygon 94756557, and XDC 107873731 confirm this address holds DEFAULT_ADMIN_ROLE, MINTER_ROLE, and UPGRADER_ROLE on those deployments, but none of those three roles on Conflux at block 158033031. Fresh MINTER_ROLE reads at Ethereum 26098746, Polygon 94778655, and XDC 107888005 remain true. Ethereum and Polygon runtime code is EIP-7702 delegation designator 0xef01000000fb7702036ff9f76044a501ac1aa74cbab16b; XDC returns 0x. The delegate is Fireblocks UniversalGaslessDelegate: verified source authorizes execution by the EOA itself or one ECDSA signature recovering that EOA, not an on-chain multisig. This identifies the delegate implementation without proving the issuer's off-chain MPC, HSM, quorum, or key-custody policy. No protective-control upgrade is inferred. Reads on 2026-12-22 at Base 73937307, Redbelly 3313766 and Ink 64479434 confirm the same address holds DEFAULT_ADMIN_ROLE, MINTER_ROLE and UPGRADER_ROLE there.",
+        "evidence": "Historical role grants remain recorded in the prior review. Pinned 2026-10-01 reads at Ethereum 26095997, Polygon 94756557, and XDC 107873731 confirm this address holds DEFAULT_ADMIN_ROLE, MINTER_ROLE, and UPGRADER_ROLE on those deployments, but none of those three roles on Conflux at block 158033031. Fresh MINTER_ROLE reads at Ethereum 26098746, Polygon 94778655, and XDC 107888005 remain true. Ethereum and Polygon runtime code is EIP-7702 delegation designator 0xef01000000fb7702036ff9f76044a501ac1aa74cbab16b; XDC returns 0x. The delegate is Fireblocks UniversalGaslessDelegate: verified source authorizes execution by the EOA itself or one ECDSA signature recovering that EOA, not an on-chain multisig. This identifies the delegate implementation without proving the issuer's off-chain MPC, HSM, quorum, or key-custody policy. No protective-control upgrade is inferred. Reads on 2026-12-22 at Base 73937307, Redbelly 3313766 and Ink 64479434 confirm the same address holds DEFAULT_ADMIN_ROLE, MINTER_ROLE and UPGRADER_ROLE there. Reads on 2026-12-24 at BNB Chain 141246243, Arbitrum 536333050, Morph 31910697 and HyperEVM 54769197 confirm the same three roles there.",
         "sources": [
           {
             "label": "Ethereum Blockscout AUDX contract",
@@ -376,6 +397,121 @@
           {
             "label": "Ink AUDX CCIP token pool",
             "url": "https://explorer.inkonchain.com/address/0x1c745907911617a7be1adbf491cc749c45729733"
+          }
+        ]
+      },
+      {
+        "chain": "bsc",
+        "address": "0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28",
+        "deploymentRefs": [
+          "bsc:0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+        ],
+        "label": "AUDX UUPS UPGRADER_ROLE (BNB Chain)",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 141246243,
+        "evidence": "At BNB Chain block 141246243, the EIP-1967 implementation slot on AUDX proxy 0xd687759f35bb747a29246a4b9495c8f52c49e00c held 0x13c13a2bf3d95014f6a1cb732a537a2a4668f3bd, the admin slot was zero, and this wallet held UPGRADER_ROLE, so it can replace mint logic with no contract-enforced delay.",
+        "sources": [
+          {
+            "label": "BNB Chain AUDX proxy",
+            "url": "https://bscscan.com/address/0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+          }
+        ]
+      },
+      {
+        "chain": "arbitrum",
+        "address": "0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28",
+        "deploymentRefs": [
+          "arbitrum:0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+        ],
+        "label": "AUDX UUPS UPGRADER_ROLE (Arbitrum)",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 536333050,
+        "evidence": "At Arbitrum block 536333050, the EIP-1967 implementation slot on AUDX proxy 0xd687759f35bb747a29246a4b9495c8f52c49e00c held 0x5d7b0d2ee2e0c2a60429461deaa64730af742397, the admin slot was zero, and this wallet held UPGRADER_ROLE, so it can replace mint logic with no contract-enforced delay.",
+        "sources": [
+          {
+            "label": "Arbitrum AUDX proxy",
+            "url": "https://arbiscan.io/address/0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+          }
+        ]
+      },
+      {
+        "chain": "morph-l2",
+        "address": "0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28",
+        "deploymentRefs": [
+          "morph-l2:0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+        ],
+        "label": "AUDX UUPS UPGRADER_ROLE (Morph)",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 31910697,
+        "evidence": "At Morph block 31910697, the EIP-1967 implementation slot on AUDX proxy 0xd687759f35bb747a29246a4b9495c8f52c49e00c held 0x13c13a2bf3d95014f6a1cb732a537a2a4668f3bd, the admin slot was zero, and this wallet held UPGRADER_ROLE, so it can replace mint logic with no contract-enforced delay.",
+        "sources": [
+          {
+            "label": "Morph AUDX proxy",
+            "url": "https://explorer.morphl2.io/address/0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+          }
+        ]
+      },
+      {
+        "chain": "hyperevm",
+        "address": "0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28",
+        "deploymentRefs": [
+          "hyperevm:0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+        ],
+        "label": "AUDX UUPS UPGRADER_ROLE (HyperEVM)",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 54769197,
+        "evidence": "At HyperEVM block 54769197, the EIP-1967 implementation slot on AUDX proxy 0xd687759f35bb747a29246a4b9495c8f52c49e00c held 0x6a0080d607c9ed4ecd7ccc8e1d4ad61c53501e4e, the admin slot was zero, and this wallet held UPGRADER_ROLE, so it can replace mint logic with no contract-enforced delay.",
+        "sources": [
+          {
+            "label": "HyperEVM AUDX proxy",
+            "url": "https://hyperevmscan.io/address/0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+          }
+        ]
+      },
+      {
+        "chain": "solana",
+        "address": "H3Hg6ZVsGJgEGCCvAr4srcjL6MuXsctoiQZAQ3yGkE5p",
+        "deploymentRefs": [
+          "solana:AUDXrwm6dhhAw4aaXPemvS5ZJR7am2KUZ2axLL9TVff4"
+        ],
+        "label": "AUDX Solana mint authority",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "capDescription": "The mint has no maximum supply.",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 485459824,
+        "evidence": "At finalized Solana slot 485459824 the Token-2022 mint named this wallet as mint authority. It is owned by the System Program, so it is a plain wallet with no multisig or program in front of it. Freeze authority and permanent delegate are a different address, DDqnbCxYrBA4kdBJ4yXU3nvGUsAoWmV3sGygKe3d52dj, which had no account on chain.",
+        "sources": [
+          {
+            "label": "AUDX reserve report, November 2026",
+            "url": "https://www.audxtoken.com/_files/ugd/539754_7003e13cc2e74fadaab233f837d87e65.pdf"
+          },
+          {
+            "label": "AUDX mint on Solana explorer",
+            "url": "https://explorer.solana.com/address/AUDXrwm6dhhAw4aaXPemvS5ZJR7am2KUZ2axLL9TVff4"
           }
         ]
       }

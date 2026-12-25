@@ -714,7 +714,24 @@
             "url": "https://rpc.monad.xyz"
           }
         ],
-        "evidence": "At Celo block 75020227 and Monad block 96614639, NTT Manager 0xa4096343485a44c0f8d05ae6da311c18d63e38bc returned the Celo and Monad token addresses, reciprocal peers for Wormhole chain IDs 14 and 48, getMode() = 1, getThreshold() = 1, and a 86400-second rate-limit duration. The registered transceiver was 0x40f8650acd6ca771a822b6d8da71b46b0bde4c1b and owner() on both managers was the Mento Safe. The manager's inbound settlement invokes destination token minting only for the cross-chain message path, so its bridge capability is retained here rather than scored as native Celo authority."
+        "evidence": "At Celo block 75020227 and Monad block 96614639, NTT Manager 0xa4096343485a44c0f8d05ae6da311c18d63e38bc returned the Celo and Monad token addresses, reciprocal peers for Wormhole chain IDs 14 and 48, getMode() = 1, getThreshold() = 1, and a 86400-second rate-limit duration. The registered transceiver was 0x40f8650acd6ca771a822b6d8da71b46b0bde4c1b and owner() on both managers was the Mento Safe. The manager's inbound settlement invokes destination token minting only for the cross-chain message path, so its bridge capability is retained here rather than scored as native Celo authority.",
+        "outsiderReach": [
+          {
+            "routeRef": "celo:0x765de816845861e75a25fca122bb6898b8b1282a",
+            "kind": "mint-limit",
+            "capacityTokens": 1000000,
+            "refillTokensPerSec": 11.5741,
+            "observedAt": "2026-12-24",
+            "observedBlock": 86243636,
+            "evidence": "Read from two public operators at Celo block 86243636: the Wormhole NTT manager mints and holds no cUSD. Only Polygon and Monad can send, each with an incoming limit of 500,000 cUSD that refills over 86,400 seconds. The limits' owner is the Mento Safe 0x58099b74f4acd642da77b4b7966b4138ec5ba458.",
+            "sources": [
+              {
+                "label": "Mento NTT Manager source",
+                "url": "https://github.com/mento-protocol/mento-stabletoken-ntt/blob/main/evm/src/NttManager/NttManager.sol"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "cusd-celo-monad-ntt-transceiver",

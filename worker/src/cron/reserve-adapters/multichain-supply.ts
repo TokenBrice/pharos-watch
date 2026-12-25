@@ -3,6 +3,7 @@ import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitive
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import { isFixedDecimalDeployment } from "@shared/lib/deployment-amounts";
 import { CHAIN_META } from "@shared/types/chain-identity";
+import { normalizeDeploymentId } from "@shared/types/deployment-id";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import {
   DEFAULT_MAX_RESERVE_SUPPLY_SKEW_SEC,
@@ -318,7 +319,8 @@ async function readIncludedSupply(
 /**
  * Reads liabilities over a reviewed issuer-native perimeter. Only `included`
  * chains are read, each with its declared reader; `excluded` chains are never
- * read or added. A catalog chain the scope does not classify is reported in
+ * read or added. An entry's `address` picks one deployment on a chain that
+ * hosts several. A catalog chain the scope does not classify is reported in
  * `unclassifiedChains`, and a failed or mis-scaled included read lands in
  * `failedChains` rather than counting as zero. A zero read is a valid empty
  * deployment. Throws only when no included read succeeds.
@@ -336,23 +338,29 @@ export async function aggregateScopedLiabilitySupply(options: {
 }): Promise<ScopedLiabilitySupply> {
   const { coin, scope, adapterKey, signal } = options;
   const contracts = coin.contracts ?? [];
-  const catalogChains = new Set(contracts.map((contract) => contract.chain));
-  const classified = new Set<string>();
+  const deploymentsOf = ({ chain, address }: { chain: string; address?: string }) => contracts.filter((contract) =>
+    contract.chain === chain
+    && (!address || normalizeDeploymentId(`${chain}:${contract.address}`) === normalizeDeploymentId(`${chain}:${address}`)));
+  const classified = new Set<ContractDeployment>();
   const invalidScopeChains = new Set<string>();
   const includedChains = new Set(scope.included.map((entry) => entry.chain));
+  for (const { chain } of scope.included) {
+    if (scope.included.filter((entry) => entry.chain === chain).length > 1) invalidScopeChains.add(chain);
+  }
   for (const entry of [...scope.included, ...scope.excluded]) {
-    if (classified.has(entry.chain) || !catalogChains.has(entry.chain)) invalidScopeChains.add(entry.chain);
-    classified.add(entry.chain);
+    const deployments = deploymentsOf(entry);
+    if (deployments.length === 0 || deployments.some((contract) => classified.has(contract))) invalidScopeChains.add(entry.chain);
+    for (const contract of deployments) classified.add(contract);
   }
   for (const entry of scope.excluded) {
-    if (contracts.filter((contract) => contract.chain === entry.chain).length !== 1
+    if (deploymentsOf(entry).length !== 1
       || (entry.relation === "lock-mint-representation"
         && (!entry.backedBy || !includedChains.has(entry.backedBy)))) {
       invalidScopeChains.add(entry.chain);
     }
   }
   const unclassifiedChains = [...new Set([
-    ...contracts.map((contract) => contract.chain).filter((chain) => !classified.has(chain)),
+    ...contracts.filter((contract) => !classified.has(contract)).map((contract) => contract.chain),
     ...invalidScopeChains,
   ])];
 
@@ -363,7 +371,7 @@ export async function aggregateScopedLiabilitySupply(options: {
     return true;
   });
   const reads = await mapWithConcurrency(uniqueIncluded, 4, async (entry): Promise<IncludedRead> => {
-    const deployments = contracts.filter((contract) => contract.chain === entry.chain);
+    const deployments = deploymentsOf(entry);
     if (deployments.length !== 1) {
       return {
         ok: false,
@@ -551,6 +559,7 @@ export function evaluateLiabilityCoverage(input: {
     includedChains: scope.included.map((entry) => entry.chain),
     excludedChains: scope.excluded.map((entry) => ({
       chain: entry.chain,
+      ...(entry.address ? { address: entry.address } : {}),
       relation: entry.relation,
       ...(entry.backedBy ? { backedBy: entry.backedBy } : {}),
       reason: entry.reason,

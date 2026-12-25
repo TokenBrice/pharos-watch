@@ -10,6 +10,9 @@ import { buildRedemptionBackstopEntry } from "../../../lib/redemption-backstop/s
 import { adaptReservoirReserves, type ReservoirReservesResponse } from "../reservoir";
 import { RESERVOIR_ENDPOINT, reservoirSnapshot, runReservoir, type ReservoirNetworkOptions } from "./reservoir.test-support";
 
+const book = (assets: ReservoirReservesResponse["assets"]): ReservoirReservesResponse =>
+  ({ assets, liabilities: [], totalAssets: "100", totalLiabilities: "95", equity: "5" });
+
 afterEach(() => vi.unstubAllGlobals());
 const PREVIEW_REDEEM_SELECTOR = toFunctionSelector("previewRedeem(uint256)");
 
@@ -117,26 +120,10 @@ describe("adaptReservoirReserves", () => {
   });
 
   it("classifies current Reservoir AUSD and Steakhouse Prime strategy rows", () => {
-    const { slices, unknownExposurePct, stableBucketLiquidityUsd, immediateRedeemableUsd } = adaptReservoirReserves({
-      assets: [
-        {
-          label: "Morpho - Grove x Steakhouse High Yield AUSD",
-          description: "The Steakhouse High Yield AUSD vault lends AUSD against approved collateral.",
-          iconPath: "/ausd.svg",
-          totalBalanceValue: "60",
-        },
-        {
-          label: "Morpho - Steakhouse Prime Instant V2 Adapter",
-          description: "Steakhouse Prime Instant vault aims to optimize yields by lending USDC.",
-          iconPath: "/USDC.svg",
-          totalBalanceValue: "40",
-        },
-      ],
-      liabilities: [],
-      totalAssets: "100",
-      totalLiabilities: "95",
-      equity: "5",
-    });
+    const { slices, unknownExposurePct, stableBucketLiquidityUsd, immediateRedeemableUsd } = adaptReservoirReserves(book([
+      { label: "Morpho - Grove x Steakhouse High Yield AUSD", totalBalanceValue: "60" },
+      { label: "Morpho - Steakhouse Prime Instant V2 Adapter", totalBalanceValue: "40" },
+    ]));
 
     expect(slices).toEqual([
       expectedSlice("reservoir:ausd", "AUSD lending markets", 60, "medium", "ausd-agora", "collateral"),
@@ -147,61 +134,27 @@ describe("adaptReservoirReserves", () => {
     expect(unknownExposurePct).toBe(0);
   });
 
-  it("classifies reviewed Reservoir PRIME and PT USDat rows as high-risk buckets", () => {
-    const { slices, unknownExposurePct } = adaptReservoirReserves({
-      assets: [
-        {
-          label: "Hastra - PRIME",
-          description: "Staked PRIME backed by real-world HELOC lending.",
-          totalBalanceValue: "35",
-        },
-        {
-          label: "Morpho - Sentora PRIME",
-          description: "Sentora PRIME Main lending against PRIME",
-          totalBalanceValue: "40",
-        },
-        {
-          label: "Pendle - PT USDat",
-          description: "Pendle principal token for USDat expiring on August 27 2026",
-          totalBalanceValue: "25",
-        },
-      ],
-      liabilities: [],
-      totalAssets: "100",
-      totalLiabilities: "95",
-      equity: "5",
-    });
+  it("classifies reviewed Reservoir PRIME, PT USDat and Hastra AUTO rows as high-risk buckets", () => {
+    const { slices, unknownExposurePct } = adaptReservoirReserves(book([
+      { label: "Hastra - PRIME", totalBalanceValue: "35" },
+      { label: "Morpho - Sentora PRIME", totalBalanceValue: "40" },
+      { label: "Pendle - PT USDat", totalBalanceValue: "20" },
+      { chainId: 1, address: "0x997E2Efbce91D170B00EA402e35a66C887EE1da9", label: "Hastra - AUTO", totalBalanceValue: "5" },
+    ]));
 
     expect(slices).toEqual([
       expect.objectContaining({ sourceKey: "reservoir:prime-unverified", pct: 75, risk: "high" }),
       expectedSlice(
         "reservoir:usdat", "Pendle PT USDat tokenized-treasury principal token",
-        25, "high", "usdat-saturn", "collateral",
+        20, "high", "usdat-saturn", "collateral",
       ),
+      expectedSlice("reservoir:hastra-auto", "Hastra AUTO real-world auto credit", 5, "high"),
     ]);
     expect(unknownExposurePct).toBe(0);
   });
 
-  it("returns empty slices for zero total assets", () => {
-    const { slices } = adaptReservoirReserves({
-      assets: [],
-      liabilities: [],
-      totalAssets: "0",
-      totalLiabilities: "0",
-      equity: "0",
-    });
-    expect(slices).toHaveLength(0);
-  });
-
-  it("returns empty slices for NaN total assets", () => {
-    const { slices } = adaptReservoirReserves({
-      assets: [{ label: "USDC", totalBalanceValue: "100" }],
-      liabilities: [],
-      totalAssets: "not-a-number",
-      totalLiabilities: "0",
-      equity: "0",
-    });
-    expect(slices).toHaveLength(0);
+  it.each(["0", "not-a-number"])("returns empty slices for total assets %s", (totalAssets) => {
+    expect(adaptReservoirReserves({ ...book([{ label: "USDC", totalBalanceValue: "100" }]), totalAssets }).slices).toEqual([]);
   });
 
   it("does not classify assets from non-authoritative description or icon metadata", () => {
@@ -560,69 +513,18 @@ describe("adaptReservoirReserves", () => {
     );
   });
 
-  it("classifies multi-stable labels via exclusive patterns", () => {
-    const { slices } = adaptReservoirReserves({
-      assets: [
-        // PYUSD/USDC label should go to PYUSD, not USDC, because PYUSD matches first.
-        { label: "Aave - PYUSD/USDC", totalBalanceValue: "50" },
-        { label: "Fluid - USDT0 (Plasma)", totalBalanceValue: "25" },
-        { label: "USDC", totalBalanceValue: "25" },
-      ],
-      liabilities: [],
-      totalAssets: "100",
-      totalLiabilities: "95",
-      equity: "5",
-    });
-
-    const pyusdSlice = slices.find((s) => s.name === "PYUSD lending markets");
-    const usdcSlice = slices.find((s) => s.name === "USDC positions");
-    const usdtSlice = slices.find((s) => s.name === "USDT / USDT0 positions");
-    expect(pyusdSlice?.pct).toBe(50);
-    expect(usdcSlice?.pct).toBe(25);
-    expect(usdtSlice?.pct).toBe(25);
-  });
-
-  it("attributes USDT0/USDC pool labels to USDT per the canonical order comment", () => {
-    const { slices } = adaptReservoirReserves({
-      assets: [
-        // USDT0 pools commonly pair with USDC on cross-chain routes; attribute
-        // them to USDT so the USDT0 wrapper is not double-counted.
-        { label: "Fluid - USDT0/USDC LP", totalBalanceValue: "100" },
-      ],
-      liabilities: [],
-      totalAssets: "100",
-      totalLiabilities: "95",
-      equity: "5",
-    });
-
-    const usdtSlice = slices.find((s) => s.name === "USDT / USDT0 positions");
-    const usdcSlice = slices.find((s) => s.name === "USDC positions");
-    expect(usdtSlice?.pct).toBe(100);
-    expect(usdcSlice).toBeUndefined();
-  });
-
-  it("attributes plain USDC labels exclusively to the USDC bucket even when USD1/USDT exist", () => {
-    const { slices } = adaptReservoirReserves({
-      assets: [
-        { label: "USDC", totalBalanceValue: "40" },
-        { label: "USDT", totalBalanceValue: "30" },
-        { label: "USD1", totalBalanceValue: "30" },
-      ],
-      liabilities: [],
-      totalAssets: "100",
-      totalLiabilities: "95",
-      equity: "5",
-    });
-
-    const usdcSlice = slices.find((s) => s.name === "USDC positions");
-    const usdtSlice = slices.find((s) => s.name === "USDT / USDT0 positions");
-    const usd1Slice = slices.find((s) => s.name === "USD1 lending markets");
-    expect(usdcSlice?.pct).toBe(40);
-    expect(usdtSlice?.pct).toBe(30);
-    expect(usd1Slice?.pct).toBe(30);
+  it.each([
+    // The first matching bucket wins, so a pair label never counts twice.
+    [{ "Aave - PYUSD/USDC": 50, "Fluid - USDT0 (Plasma)": 30, USDC: 20 },
+      { "PYUSD lending markets": 50, "USDT / USDT0 positions": 30, "USDC positions": 20 }],
+    [{ "Fluid - USDT0/USDC LP": 100 }, { "USDT / USDT0 positions": 100 }],
+    [{ USDC: 40, USDT: 35, USD1: 25 }, { "USDC positions": 40, "USDT / USDT0 positions": 35, "USD1 lending markets": 25 }],
+  ])("classifies the labels %j by exclusive patterns", (labels, expected) => {
+    const { slices } = adaptReservoirReserves(book(
+      Object.entries(labels).map(([label, value]) => ({ label, totalBalanceValue: String(value) }))));
+    expect(Object.fromEntries(slices.map((slice) => [slice.name, slice.pct]))).toEqual(expected);
   });
 });
-
 
 it("classifies Agua before its USDC denomination and excludes it from the USDC bucket", () => {
   const result = adaptReservoirReserves({

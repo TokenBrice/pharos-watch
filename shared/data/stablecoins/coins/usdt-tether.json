@@ -92,6 +92,11 @@
       "decimals": 6
     },
     {
+      "chain": "optimism",
+      "address": "0x01bff41798a0bcf287b996046ca68b395dbc1071",
+      "decimals": 6
+    },
+    {
       "chain": "polygon",
       "address": "0xc2132d05d31c914a87c6611c10748aeb04b58e8f",
       "decimals": 6
@@ -339,13 +344,6 @@
     {
       "chain": "iota",
       "address": "0x25afeacdd3b0e757ae40aa4b9852261003e1dffeeb37d2c4f2904bb809807ac9::usdt0::USDT0",
-      "decimals": 6
-    }
-  ],
-  "tradedContracts": [
-    {
-      "chain": "optimism",
-      "address": "0x01bFF41798a0BcF287b996046Ca68b395DbC1071",
       "decimals": 6
     }
   ],

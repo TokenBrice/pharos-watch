@@ -115,38 +115,28 @@ describe("sendToChat", () => {
     expect(result.retryAfterSec).toBe(30);
   });
 
-  it("returns retryAfterSec null when 429 has no Retry-After header", async () => {
-    fetchSpy.mockResolvedValueOnce(new Response("Too Many Requests", { status: 429 }));
+  it.each([
+    ["returns retryAfterSec null when 429 has no Retry-After header", { status: 429 }, "Too Many Requests"],
+    ["returns retryAfterSec null for a malformed Retry-After header", { status: 429, headers: { "Retry-After": "later-ish" } }, "Too Many Requests"],
+    ["returns retryAfterSec null for a negative Retry-After header", { status: 429, headers: { "Retry-After": "-1" } }, "Too Many Requests"],
+    ["returns retryAfterSec null for non-429 errors", { status: 500 }, "Server Error"],
+  ] as const)("%s", async (_title, init, body) => {
+    fetchSpy.mockResolvedValueOnce(new Response(body, init));
     const result = await sendToChat("12345", "test", "bot-token");
     expect(result.retryAfterSec).toBeNull();
   });
 
-  it("returns retryAfterSec null for a malformed Retry-After header", async () => {
-    fetchSpy.mockResolvedValueOnce(new Response("Too Many Requests", {
-      status: 429,
-      headers: { "Retry-After": "later-ish" },
-    }));
-    const result = await sendToChat("12345", "test", "bot-token");
-    expect(result.retryAfterSec).toBeNull();
-  });
-
-  it("returns retryAfterSec null for a negative Retry-After header", async () => {
-    fetchSpy.mockResolvedValueOnce(new Response("Too Many Requests", {
-      status: 429,
-      headers: { "Retry-After": "-1" },
-    }));
-    const result = await sendToChat("12345", "test", "bot-token");
-    expect(result.retryAfterSec).toBeNull();
-  });
-
-  it("uses Telegram JSON retry_after when the Retry-After header is absent", async () => {
+  it.each([
+    ["uses Telegram JSON retry_after when the Retry-After header is absent", 12, "Too Many Requests: retry after 12"],
+    ["does not infer global scope from Telegram description text", 38, "Too Many Requests: bot-wide retry after 38"],
+  ] as const)("%s", async (_title, retryAfterSec, description) => {
     fetchSpy.mockResolvedValueOnce(
       new Response(
         JSON.stringify({
           ok: false,
           error_code: 429,
-          description: "Too Many Requests: retry after 12",
-          parameters: { retry_after: 12 },
+          description,
+          parameters: { retry_after: retryAfterSec },
         }),
         { status: 429 },
       ),
@@ -154,7 +144,7 @@ describe("sendToChat", () => {
 
     const result = await sendToChat("12345", "test", "bot-token");
 
-    expect(result.retryAfterSec).toBe(12);
+    expect(result.retryAfterSec).toBe(retryAfterSec);
     expect(result.rateLimitScope).toBe("chat");
   });
 
@@ -172,25 +162,6 @@ describe("sendToChat", () => {
     const file = form.get("photo") as File;
     expect([file.name, file.type]).toEqual(["safety-map-2026-12-07.png", "image/png"]);
     expect(new Uint8Array(await file.arrayBuffer())).toEqual(png);
-  });
-
-  it("does not infer global scope from Telegram description text", async () => {
-    fetchSpy.mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          ok: false,
-          error_code: 429,
-          description: "Too Many Requests: bot-wide retry after 38",
-          parameters: { retry_after: 38 },
-        }),
-        { status: 429 },
-      ),
-    );
-
-    const result = await sendToChat("12345", "test", "bot-token");
-
-    expect(result.retryAfterSec).toBe(38);
-    expect(result.rateLimitScope).toBe("chat");
   });
 
   it.each([
@@ -241,12 +212,6 @@ describe("sendToChat", () => {
       blocked: false,
       delivery: "permanent_failure",
     });
-  });
-
-  it("returns retryAfterSec null for non-429 errors", async () => {
-    fetchSpy.mockResolvedValueOnce(new Response("Server Error", { status: 500 }));
-    const result = await sendToChat("12345", "test", "bot-token");
-    expect(result.retryAfterSec).toBeNull();
   });
 
   it("classifies timeout as retryable", async () => {

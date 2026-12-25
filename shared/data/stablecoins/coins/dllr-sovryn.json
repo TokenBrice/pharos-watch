@@ -20,10 +20,6 @@
       "url": "https://sovryn.com/sovryn-dollar"
     },
     {
-      "label": "Dapp",
-      "url": "https://app.mynt.xyz/"
-    },
-    {
       "label": "Explorer",
       "url": "https://rootstock.blockscout.com/token/0xc1411567d2670e24d9c4daaa7cda95686e1250aa"
     }
@@ -54,8 +50,8 @@
     "semantics": "collateral-mix",
     "breakerScope": "dllr-sovryn",
     "display": {
-      "url": "https://app.mynt.xyz/",
-      "label": "Mynt reserves"
+      "url": "https://rootstock.blockscout.com/address/0x5f777270259e32f79589fe82269db6209f7b7582",
+      "label": "Mynt reserve contract"
     },
     "inputs": {
       "primary": {

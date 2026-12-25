@@ -2143,396 +2143,361 @@
     {
       "assetId": "bbqusdc-steakhouse-v2",
       "scopeKind": "whole-allocation",
-      "reviewedAt": "2026-10-15",
-      "expiresAt": "2026-11-14",
-      "reviewer": "Batch64 exact-deployment review (Rev_BbqusdcSteakhouseV2)",
+      "reviewedAt": "2026-12-24",
+      "expiresAt": "2027-01-23",
+      "reviewer": "Pharos on-chain re-read 2026-12-24",
       "custody": "fully-onchain-no-offchain-custodian",
       "localLeverage": "no-borrowing-surface",
       "capitalReuse": "long-tail-overcollateralized-lending",
-      "rationale": "The complete current direct asset inventory is idle USDC and one MorphoMarketV1AdapterV2 lender book held by onchain contracts. Every enumerated adapter position has zero borrow shares and posted collateral. The reviewed VaultV2 and MorphoMarketV1AdapterV2 interfaces supply/withdraw lender assets and expose no local borrowing or external authorization surface; future adapter changes remain possible under current governance. The current basket includes structured, wrapped or non-blue-chip collateral; reuse is conservatively long-tail overcollateralized lending. This whole-allocation assertion covers immediate current share-issuer custody and local leverage only. It grants no borrower-SPV legal segregation, ultimate collateral custody, parent reserve assurance or signer-independence credit. Aggregate custodyModel is mixed: onchain lender positions sit alongside material off-chain-custodied structured collateral, while legal safeguards at those deeper layers remain unverified. Refreshed complete accounted book at Ethereum block 26197050 (2026-10-15T09:34:59Z): eight marketIds, zero idle USDC, and 45931780.405691 USDC expectedSupplyAssets exactly equal to totalAssets. Former cbBTC/syrupUSDC positions have residual internal shares but each rounds to zero accounting assets and is outside realAssets; they are not live allocation weights. All eight current Morpho positions have zero borrow shares and posted collateral. Allocator helpers may be mutable, but the current admitted adapter remains a lender-only MorphoMarketV1AdapterV2; no vault-level borrowing is inferred from unrelated helper Box/leverage methods.",
+      "rationale": "At Ethereum block 26699699 (2026-12-24T10:40:11Z), total assets are 31,108,601.38 USDC, none of it idle. Loans by borrower collateral, as a share of vault assets: mF-ONE 33.00%, wFalconX 28.00%, PRIME 19.15%, wmGLO 5.53%, cbBTC 3.52%, weETH 2.71%, AA_FalconXUSDC 1.66%; syrupUSDC, TSLAon under 0.01% each. A second adapter holds a fixed-term Morpho Midnight loan worth 2,000,825.87 USDC (6.43%), backed by PRIME or USDC and due on 2027-01-29. All positions are held by on-chain contracts. The adapter supplies and withdraws loans and has no function to borrow; its debt and posted collateral are zero in every market. The fixed-term adapter has every public function of the published MidnightAdapter release of 2026-12-12, which only buys loans and sells what it holds; an exact compiler match was not made. Its debt on Morpho Midnight is zero at this block. Part of the collateral is issuer-specific or lightly traded, so the lending counts as reuse against long-tail collateral. This covers the vault's own positions. It does not establish who holds the borrowers' collateral or who is paid first after a default.",
       "observations": [
         {
           "chain": "ethereum",
           "address": "0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757",
-          "function": "asset()/totalAssets()/totalSupply()/convertToAssets(1e18)/USDC.balanceOf(vault)/adaptersLength()",
-          "value": "{\"asset\": \"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\", \"totalAssetsRaw\": \"45931780405691\", \"totalSupplyRaw\": \"43613738672450057335999389\", \"navUSDC\": 1.053149, \"idleUnderlyingRaw\": \"0\", \"liquidityAdapter\": \"0xbfe734baab130048e20a64e800c4c2ec25756284\", \"accountedMarketCount\": 8}",
-          "block": 26197050
+          "function": "totalAssets()/totalSupply()/convertToAssets(1e18)/asset.balanceOf(vault)/adaptersLength()/liquidityAdapter()",
+          "value": "{\"totalAssetsRaw\":\"31108601375826\",\"totalSupplyRaw\":\"29202498258596074043704826\",\"assetsPerShareRaw\":\"1065271\",\"idleRaw\":\"0\",\"adapters\":2,\"liquidityAdapter\":\"0xbfe734baab130048e20a64e800c4c2ec25756284\"}",
+          "block": 26699699
         },
         {
           "chain": "ethereum",
           "address": "0xbfe734baab130048e20a64e800c4c2ec25756284",
-          "function": "marketIds()/idToMarketParams()/expectedSupplyAssets()/position()",
-          "value": "{\"marketId\": \"0xef2c308b5abecf5c8750a1aa82b47c558005feb7a03f4f8e1ad682d71ac8d0ba\", \"loanToken\": \"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\", \"collateralToken\": \"0x238a700ed6165261cf8b2e544ba797bc11e466ba\", \"oracle\": \"0x0cb1928eca8783f05a07d9ae2afb33f38bfbeb78\", \"lltv\": 0.915, \"expectedSupplyAssetsRaw\": \"14179756522865\", \"supplySharesRaw\": \"12967465445345023132\", \"borrowSharesRaw\": \"0\", \"postedCollateralRaw\": \"0\"}",
-          "block": 26197050
+          "function": "realAssets()/marketIdsLength()/parentVault(); vault.forceDeallocatePenalty(adapter)",
+          "value": "{\"realAssetsRaw\":\"29107775503311\",\"markets\":10,\"parentVault\":\"0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757\",\"penaltyWad\":\"10000000000000\"}",
+          "block": 26699699
         },
         {
           "chain": "ethereum",
           "address": "0xbfe734baab130048e20a64e800c4c2ec25756284",
-          "function": "marketIds()/idToMarketParams()/expectedSupplyAssets()/position()",
-          "value": "{\"marketId\": \"0x2a0b893471c785a1f0fda00df7fca578b703eef7ae7186d2429c2824b5212467\", \"loanToken\": \"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\", \"collateralToken\": \"0x4614f7a56a3eb83b2ff9fa4b4b9575b28fb68644\", \"oracle\": \"0x52ea2c12734b5bb61e1edf52bb0f01d9206493fc\", \"lltv\": 0.915, \"expectedSupplyAssetsRaw\": \"15515342470439\", \"supplySharesRaw\": \"15214448052605088304\", \"borrowSharesRaw\": \"0\", \"postedCollateralRaw\": \"0\"}",
-          "block": 26197050
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0xef2c308b5abecf5c8750a1aa82b47c558005feb7a03f4f8e1ad682d71ac8d0ba\",\"collateral\":\"mF-ONE\",\"collateralToken\":\"0x238a700ed6165261cf8b2e544ba797bc11e466ba\",\"oracle\":\"0x0cb1928eca8783f05a07d9ae2afb33f38bfbeb78\",\"lltvPct\":91.5,\"assetsRaw\":\"10265838634433\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 26699699
         },
         {
           "chain": "ethereum",
           "address": "0xbfe734baab130048e20a64e800c4c2ec25756284",
-          "function": "marketIds()/idToMarketParams()/expectedSupplyAssets()/position()",
-          "value": "{\"marketId\": \"0x1e9d614631a7df0ec07fb05b2c8cb2491575fd1a63a33bf187a6afb295a4fc64\", \"loanToken\": \"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\", \"collateralToken\": \"0xecfafdc7741323a945a163ed068b5a3c43483957\", \"oracle\": \"0x217d6ddcdb95112c51657f6270e8c079cfdb51f0\", \"lltv\": 0.915, \"expectedSupplyAssetsRaw\": \"9999156075131\", \"supplySharesRaw\": \"9751144311572688713\", \"borrowSharesRaw\": \"0\", \"postedCollateralRaw\": \"0\"}",
-          "block": 26197050
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x2a0b893471c785a1f0fda00df7fca578b703eef7ae7186d2429c2824b5212467\",\"collateral\":\"wFalconX\",\"collateralToken\":\"0x4614f7a56a3eb83b2ff9fa4b4b9575b28fb68644\",\"oracle\":\"0x52ea2c12734b5bb61e1edf52bb0f01d9206493fc\",\"lltvPct\":91.5,\"assetsRaw\":\"8710408514391\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 26699699
         },
         {
           "chain": "ethereum",
           "address": "0xbfe734baab130048e20a64e800c4c2ec25756284",
-          "function": "marketIds()/idToMarketParams()/expectedSupplyAssets()/position()",
-          "value": "{\"marketId\": \"0xeffa583f87a425f68b8ba0c62408b2afe5c30dac436c680fbd2ee3836f037e1d\", \"loanToken\": \"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\", \"collateralToken\": \"0xf6b1117ec07684d3958cad8beb1b302bfd21103f\", \"oracle\": \"0xeccf43900d96c79fb36122818b42f40bde01597c\", \"lltv\": 0.625, \"expectedSupplyAssetsRaw\": \"94308366\", \"supplySharesRaw\": \"93494324344796\", \"borrowSharesRaw\": \"0\", \"postedCollateralRaw\": \"0\"}",
-          "block": 26197050
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x755f954513d31d5f24aaf3d0cdc5e913a28383f8ea8ff85be9ffffa7371fb64d\",\"collateral\":\"PRIME\",\"collateralToken\":\"0x19ebb35279a16207ec4ba82799cc64715065f7f6\",\"oracle\":\"0x999eff9ca63d23a60a0cd19b9f65a0918674119a\",\"lltvPct\":86,\"assetsRaw\":\"5956886004435\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 26699699
         },
         {
           "chain": "ethereum",
           "address": "0xbfe734baab130048e20a64e800c4c2ec25756284",
-          "function": "marketIds()/idToMarketParams()/expectedSupplyAssets()/position()",
-          "value": "{\"marketId\": \"0x4565ac05d38b19374ccbb04c17cca60ca9353cd41824f0803d0fc7704f60eaed\", \"loanToken\": \"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\", \"collateralToken\": \"0x5086bf358635b81d8c47c66d1c8b9e567db70c72\", \"oracle\": \"0xa66a4f03fd8031973f8c7718904ce32385f54e70\", \"lltv\": 0.915, \"expectedSupplyAssetsRaw\": \"2051583647468\", \"supplySharesRaw\": \"1866890693820099119\", \"borrowSharesRaw\": \"0\", \"postedCollateralRaw\": \"0\"}",
-          "block": 26197050
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x74078d0416c5876d8c5a7a7425fc322377b4c7f80dc4d66e492dd7012b1d60b7\",\"collateral\":\"wmGLO\",\"collateralToken\":\"0xb8d692e46d624b3c650282ed3011bf6d7b1db5e8\",\"oracle\":\"0xc00c46f6f6abd02940eb92b7b8f094aa7bd0cfcb\",\"lltvPct\":91.5,\"assetsRaw\":\"1720544098949\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 26699699
         },
         {
           "chain": "ethereum",
           "address": "0xbfe734baab130048e20a64e800c4c2ec25756284",
-          "function": "marketIds()/idToMarketParams()/expectedSupplyAssets()/position()",
-          "value": "{\"marketId\": \"0x61765602144e91e5ac9f9e98b8584eae308f9951596fd7f5e0f59f21cd2bf664\", \"loanToken\": \"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\", \"collateralToken\": \"0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee\", \"oracle\": \"0x5635a2f38c5dfd1d8fdb176d9cb5aefa07bf6a68\", \"lltv\": 0.86, \"expectedSupplyAssetsRaw\": \"294598561120\", \"supplySharesRaw\": \"265159312102773467\", \"borrowSharesRaw\": \"0\", \"postedCollateralRaw\": \"0\"}",
-          "block": 26197050
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x64d65c9a2d91c36d56fbc42d69e979335320169b3df63bf92789e2c8883fcc64\",\"collateral\":\"cbBTC\",\"collateralToken\":\"0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf\",\"oracle\":\"0xa6d6950c9f177f1de7f7757fb33539e3ec60182a\",\"lltvPct\":86,\"assetsRaw\":\"935462501982\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 26699699
         },
         {
           "chain": "ethereum",
           "address": "0xbfe734baab130048e20a64e800c4c2ec25756284",
-          "function": "marketIds()/idToMarketParams()/expectedSupplyAssets()/position()",
-          "value": "{\"marketId\": \"0xfb8d92086861bae6fb778917afd1de5dbbc4ec70edfb636fed48238e225e7e3d\", \"loanToken\": \"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\", \"collateralToken\": \"0x54c1ff361b402f66c13107421e6a431c3375ef24\", \"oracle\": \"0xd703c55b871d999ea5435ac3721b19296ac249d1\", \"lltv\": 0.86, \"expectedSupplyAssetsRaw\": \"5932594\", \"supplySharesRaw\": \"5853099164837\", \"borrowSharesRaw\": \"0\", \"postedCollateralRaw\": \"0\"}",
-          "block": 26197050
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x85252bb8485c99bba46fe149c7dd2aad83672640f53c630890673cf1848ba16e\",\"collateral\":\"weETH\",\"collateralToken\":\"0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee\",\"oracle\":\"0xa3a7a3cefee206f9d7fe00ec3c83324ed4228411\",\"lltvPct\":86,\"assetsRaw\":\"842651547202\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 26699699
         },
         {
           "chain": "ethereum",
           "address": "0xbfe734baab130048e20a64e800c4c2ec25756284",
-          "function": "marketIds()/idToMarketParams()/expectedSupplyAssets()/position()",
-          "value": "{\"marketId\": \"0x85252bb8485c99bba46fe149c7dd2aad83672640f53c630890673cf1848ba16e\", \"loanToken\": \"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\", \"collateralToken\": \"0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee\", \"oracle\": \"0xa3a7a3cefee206f9d7fe00ec3c83324ed4228411\", \"lltv\": 0.86, \"expectedSupplyAssetsRaw\": \"3891242887708\", \"supplySharesRaw\": \"3783021139871796550\", \"borrowSharesRaw\": \"0\", \"postedCollateralRaw\": \"0\"}",
-          "block": 26197050
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0xe83d72fa5b00dcd46d9e0e860d95aa540d5ec106da5833108a9f826f21f36f52\",\"collateral\":\"AA_FalconXUSDC\",\"collateralToken\":\"0xc26a6fa2c37b38e549a4a1807543801db684f99c\",\"oracle\":\"0x52ea2c12734b5bb61e1edf52bb0f01d9206493fc\",\"lltvPct\":77,\"assetsRaw\":\"516200701531\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 26699699
+        },
+        {
+          "chain": "ethereum",
+          "address": "0xbfe734baab130048e20a64e800c4c2ec25756284",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0xbc99de6a88904cd0e69042ad6f266e63182801f030c636507c3caf590ffd84fe\",\"collateral\":\"cbBTC\",\"collateralToken\":\"0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf\",\"oracle\":\"0x9f983115741d0f7f2eae07831415057ad3de34d2\",\"lltvPct\":86,\"assetsRaw\":\"159639648462\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 26699699
+        },
+        {
+          "chain": "ethereum",
+          "address": "0xbfe734baab130048e20a64e800c4c2ec25756284",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x729badf297ee9f2f6b3f717b96fd355fc6ec00422284ce1968e76647b258cf44\",\"collateral\":\"syrupUSDC\",\"collateralToken\":\"0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b\",\"oracle\":\"0x80032f4cb6e3573b9ed61e888af658e48fb790cc\",\"lltvPct\":91.5,\"assetsRaw\":\"82979114\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 26699699
+        },
+        {
+          "chain": "ethereum",
+          "address": "0xbfe734baab130048e20a64e800c4c2ec25756284",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0xeffa583f87a425f68b8ba0c62408b2afe5c30dac436c680fbd2ee3836f037e1d\",\"collateral\":\"TSLAon\",\"collateralToken\":\"0xf6b1117ec07684d3958cad8beb1b302bfd21103f\",\"oracle\":\"0xeccf43900d96c79fb36122818b42f40bde01597c\",\"lltvPct\":62.5,\"assetsRaw\":\"60872812\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 26699699
+        },
+        {
+          "chain": "ethereum",
+          "address": "0x9701e28ce9a92a7589cf0e9e91cb947eeac2a7a4",
+          "function": "realAssets()/marketIdsLength()/parentVault(); vault.forceDeallocatePenalty(adapter)",
+          "value": "{\"realAssetsRaw\":\"2000825872515\",\"markets\":1,\"parentVault\":\"0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757\",\"penaltyWad\":\"0\"}",
+          "block": 26699699
+        },
+        {
+          "chain": "ethereum",
+          "address": "0x471686c42792f93528b000bef54bc10e3aa2045f",
+          "function": "toMarket(id)/credit(id,adapter)/debt(id,adapter)/lossFactor(id)",
+          "value": "{\"marketId\":\"0x936cf24a7930728ad46cf90f2a5d962dce2783727626105821b3159832655d6e\",\"maturity\":1801234800,\"creditRaw\":\"2011405878174\",\"debtRaw\":\"0\",\"lossFactor\":\"0\",\"collateral\":[{\"token\":\"0x19ebb35279a16207ec4ba82799cc64715065f7f6\",\"lltvPct\":86,\"oracle\":\"0x999eff9ca63d23a60a0cd19b9f65a0918674119a\"},{\"token\":\"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\",\"lltvPct\":98,\"oracle\":\"0x8d1a84515b54c58bac3b18315b6b1f17da5cf6ca\"}]}",
+          "block": 26699699
         }
       ],
       "sources": [
         {
-          "label": "Exact Morpho Vault V2 deployment",
+          "label": "Morpho vault page",
           "url": "https://app.morpho.org/ethereum/vault/0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757"
         },
         {
-          "label": "Verified deployment code identity",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757"
+          "label": "Ethereum block 26699699, 2026-12-24T10:40:11Z, read with two RPC operators",
+          "url": "https://etherscan.io/block/26699699"
         },
         {
-          "label": "Superseded Ethereum pin 26107704, 2026-10-02; retained historical evidence",
-          "url": "https://etherscan.io/block/26107704"
+          "label": "Ethereum RPC operator 1",
+          "url": "https://ethereum-rpc.publicnode.com"
         },
         {
-          "label": "Morpho complete current vault inventory",
-          "url": "https://api.morpho.org/graphql"
+          "label": "Ethereum RPC operator 2",
+          "url": "https://gateway.tenderly.co/public/mainnet"
         },
         {
-          "label": "Morpho Vault V2 gates",
-          "url": "https://docs.morpho.org/curate/concepts/gates.md"
+          "label": "Morpho Vault V2 accounting and redemption",
+          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
         },
         {
-          "label": "Morpho share accounting and loss realization",
+          "label": "VaultV2 source",
           "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
         },
         {
-          "label": "Exact Morpho lending adapter",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbfe734baab130048e20a64e800c4c2ec25756284"
+          "label": "MorphoMarketV1AdapterV2 source",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
         },
         {
-          "label": "Ethereum block 26197050, hash 0x5e8ca9eb6082e454ceb0d555bc3ca08de468e3e7e667b30e1fc7fda1e54599d6, 2026-10-15T09:34:59Z; pinned vault roles, Safe census, gates, runtime and eight-market inventory",
-          "url": "https://api-ethereum-mainnet.n.dwellir.com"
+          "label": "MidnightAdapter source, release 2026-12-12",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/2026-12-12/src/adapters/midnight/MidnightAdapter.sol"
         }
       ]
     },
     {
       "assetId": "cscbusdc-clearstar",
       "scopeKind": "whole-allocation",
-      "reviewedAt": "2026-10-15",
-      "expiresAt": "2026-11-02",
-      "reviewer": "Pharos batch-64 review (Rev_CscbusdcClearstar)",
+      "reviewedAt": "2026-12-24",
+      "expiresAt": "2027-01-23",
+      "reviewer": "Pharos on-chain re-read 2026-12-24",
       "custody": "fully-onchain-no-offchain-custodian",
       "localLeverage": "no-borrowing-surface",
       "capitalReuse": "long-tail-overcollateralized-lending",
-      "rationale": "At Base block 52630636 (2026-10-15T07:50:19Z), the complete direct inventory is zero idle USDC and eight supplied Morpho markets in one MorphoMarketV1AdapterV2. Itemized expectedSupplyAssets sum exactly to totalAssets, with zero adapter borrow shares and posted collateral in every market. The reviewed current vault/adapter interfaces supply and withdraw lender assets and expose no local borrowing path; future adapters remain curator-controlled. The cbBTC market accounts for 66.716041% of NAV. Other current collateral includes cbETH, cbXRP, cbADA, cbSOL, JitoSOL, cbZEC and cbHYPE. Current adapter/collateral/market cap IDs are separately enumerated below; the cbBTC collateral and exact market absolute caps are uint128 maximum, not a meaningful concentration ceiling, and their relative caps are 100%. The force-deallocation penalty is 0.3%, distinct from fee-free ordinary withdrawal. The fully-onchain custody assertion covers immediate vault/adapter/Morpho positions only; it does not establish ultimate collateral custody, legal segregation, parent financial assurance or beneficial signer independence. Aggregate custodyModel is mixed, reflecting Coinbase custody behind cbBTC collateral alongside the immediate onchain lending positions.",
+      "rationale": "At Base block 74591625 (2026-12-24T10:38:20Z), total assets are 42,571,985.04 USDC, of which 250.02 USDC (under 0.01%) is idle in the vault. Loans by borrower collateral, as a share of vault assets: cbXRP 61.33%, SOL 12.94%, cbBTC 11.62%, JitoSOL 4.66%, cbADA 3.09%, cbHYPE 1.82%, cbZEC 1.66%, cbDOGE 1.47%, cbETH 0.90%, cbLTC 0.51%. A second, fixed-term adapter is enabled and holds nothing. All positions are held by on-chain contracts. The adapter supplies and withdraws loans and has no function to borrow; its debt and posted collateral are zero in every market. The fixed-term adapter has every public function of the published MidnightAdapter release of 2026-12-12, which only buys loans and sells what it holds; an exact compiler match was not made. Its debt is zero because it holds no position. Part of the collateral is issuer-specific or lightly traded, so the lending counts as reuse against long-tail collateral. This covers the vault's own positions. It does not establish who holds the borrowers' collateral or who is paid first after a default.",
       "observations": [
         {
           "chain": "base",
           "address": "0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c",
-          "function": "asset()/totalAssets()/totalSupply()/convertToAssets(1e18)/USDC.balanceOf(vault)/liquidityAdapter()/forceDeallocatePenalty(adapter)",
-          "value": "{\"asset\":\"0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"totalAssetsRaw\":\"39060319078707\",\"totalSupplyRaw\":\"37919442037585257272817364\",\"navUSDC\":\"1.030086\",\"idleUSDC\":\"0\",\"liquidityAdapter\":\"0x812b71c33ae5eafebae967c5670e37eca3cab0ac\",\"forceDeallocatePenaltyWad\":\"3000000000000000\"}",
-          "block": 52630636
+          "function": "totalAssets()/totalSupply()/convertToAssets(1e18)/asset.balanceOf(vault)/adaptersLength()/liquidityAdapter()",
+          "value": "{\"totalAssetsRaw\":\"42571985039255\",\"totalSupplyRaw\":\"40929070915507736841733762\",\"assetsPerShareRaw\":\"1040140\",\"idleRaw\":\"250019606\",\"adapters\":2,\"liquidityAdapter\":\"0x812b71c33ae5eafebae967c5670e37eca3cab0ac\"}",
+          "block": 74591625
         },
         {
           "chain": "base",
           "address": "0x812b71c33ae5eafebae967c5670e37eca3cab0ac",
-          "function": "marketIds()/idToMarketParams()/expectedSupplyAssets()/position()",
-          "value": "{\"marketId\":\"0xfdfecf85a4dd90a7637ae2aaf28b35061166f0e62bfc714c565eed9f7e959783\",\"loanToken\":\"0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"collateralToken\":\"0xcb585250f852c6c6bf90434ab21a00f02833a4af\",\"oracle\":\"0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde\",\"irm\":\"0x46415998764c29ab2a25cbea6254146d50d22687\",\"lltvRaw\":770000000000000000,\"assetsRaw\":1659712061670,\"supplyShares\":\"1570790792258715271\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
-          "block": 52630636
+          "function": "realAssets()/marketIdsLength()/parentVault(); vault.forceDeallocatePenalty(adapter)",
+          "value": "{\"realAssetsRaw\":\"42571735019649\",\"markets\":13,\"parentVault\":\"0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c\",\"penaltyWad\":\"100000000000000\"}",
+          "block": 74591625
         },
         {
           "chain": "base",
           "address": "0x812b71c33ae5eafebae967c5670e37eca3cab0ac",
-          "function": "marketIds()/idToMarketParams()/expectedSupplyAssets()/position()",
-          "value": "{\"marketId\":\"0xdba352d93a64b17c71104cbddc6aef85cd432322a1446b5b65163cbbc615cd0c\",\"loanToken\":\"0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"collateralToken\":\"0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22\",\"oracle\":\"0x4756c26e01e61c7c2f86b10f4316e179db8f9425\",\"irm\":\"0x46415998764c29ab2a25cbea6254146d50d22687\",\"lltvRaw\":860000000000000000,\"assetsRaw\":726072865490,\"supplyShares\":\"621218582276100893\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
-          "block": 52630636
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0xd4a903dc6d949519060c7707f9604fdc9772c046e05c2e3a8fce0bd7196e4109\",\"collateral\":\"cbXRP\",\"collateralToken\":\"0xcb585250f852c6c6bf90434ab21a00f02833a4af\",\"oracle\":\"0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde\",\"lltvPct\":62.5,\"assetsRaw\":\"24986345080989\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591625
         },
         {
           "chain": "base",
           "address": "0x812b71c33ae5eafebae967c5670e37eca3cab0ac",
-          "function": "marketIds()/idToMarketParams()/expectedSupplyAssets()/position()",
-          "value": "{\"marketId\":\"0x9103c3b4e834476c9a62ea009ba2c884ee42e94e6e314a26f04d312434191836\",\"loanToken\":\"0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"collateralToken\":\"0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf\",\"oracle\":\"0x663becd10dae6c4a3dcd89f1d76c1174199639b9\",\"irm\":\"0x46415998764c29ab2a25cbea6254146d50d22687\",\"lltvRaw\":860000000000000000,\"assetsRaw\":26059498509593,\"supplyShares\":\"23489009961152018403\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
-          "block": 52630636
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x7dc02ff6c536b1d49d7fba770438d79f5bd1f1c78884629b7d1aaee19675782b\",\"collateral\":\"SOL\",\"collateralToken\":\"0x311935cd80b76769bf2ecc9d8ab7635b2139cf82\",\"oracle\":\"0xe9725430f3a72611ac72eddc650625bce4f45dc7\",\"lltvPct\":62.5,\"assetsRaw\":\"5506923674513\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591625
         },
         {
           "chain": "base",
           "address": "0x812b71c33ae5eafebae967c5670e37eca3cab0ac",
-          "function": "marketIds()/idToMarketParams()/expectedSupplyAssets()/position()",
-          "value": "{\"marketId\":\"0xf2a59ad1aec67664c564cb33c33538ab41372363204ce2bdcf00900b7d28c6ab\",\"loanToken\":\"0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"collateralToken\":\"0xcbada732173e39521cdbe8bf59a6dc85a9fc7b8c\",\"oracle\":\"0x35d87a743d1f2f7cafb42d855dc1c5df857ce45f\",\"irm\":\"0x46415998764c29ab2a25cbea6254146d50d22687\",\"lltvRaw\":770000000000000000,\"assetsRaw\":1107471090960,\"supplyShares\":\"1047645184708927064\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
-          "block": 52630636
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x9103c3b4e834476c9a62ea009ba2c884ee42e94e6e314a26f04d312434191836\",\"collateral\":\"cbBTC\",\"collateralToken\":\"0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf\",\"oracle\":\"0x663becd10dae6c4a3dcd89f1d76c1174199639b9\",\"lltvPct\":86,\"assetsRaw\":\"4948655420804\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591625
         },
         {
           "chain": "base",
           "address": "0x812b71c33ae5eafebae967c5670e37eca3cab0ac",
-          "function": "marketIds()/idToMarketParams()/expectedSupplyAssets()/position()",
-          "value": "{\"marketId\":\"0x09276541cfecb6920a80679a1deced4dde3ae64bf5fc2c9c1f9c21e0c152e1a5\",\"loanToken\":\"0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"collateralToken\":\"0x97be14dd8f994a5364573bc035d85309e7cb34de\",\"oracle\":\"0x78f772f5fcc03256260cc1165e34da9bb3f9be1c\",\"irm\":\"0x46415998764c29ab2a25cbea6254146d50d22687\",\"lltvRaw\":625000000000000000,\"assetsRaw\":2975384590132,\"supplyShares\":\"2912407605272244899\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
-          "block": 52630636
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x09276541cfecb6920a80679a1deced4dde3ae64bf5fc2c9c1f9c21e0c152e1a5\",\"collateral\":\"JitoSOL\",\"collateralToken\":\"0x97be14dd8f994a5364573bc035d85309e7cb34de\",\"oracle\":\"0x78f772f5fcc03256260cc1165e34da9bb3f9be1c\",\"lltvPct\":62.5,\"assetsRaw\":\"1984306427599\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591625
         },
         {
           "chain": "base",
           "address": "0x812b71c33ae5eafebae967c5670e37eca3cab0ac",
-          "function": "marketIds()/idToMarketParams()/expectedSupplyAssets()/position()",
-          "value": "{\"marketId\":\"0x7dc02ff6c536b1d49d7fba770438d79f5bd1f1c78884629b7d1aaee19675782b\",\"loanToken\":\"0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"collateralToken\":\"0x311935cd80b76769bf2ecc9d8ab7635b2139cf82\",\"oracle\":\"0xe9725430f3a72611ac72eddc650625bce4f45dc7\",\"irm\":\"0x46415998764c29ab2a25cbea6254146d50d22687\",\"lltvRaw\":625000000000000000,\"assetsRaw\":5971539057102,\"supplyShares\":\"5786621899438316508\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
-          "block": 52630636
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0xfdfecf85a4dd90a7637ae2aaf28b35061166f0e62bfc714c565eed9f7e959783\",\"collateral\":\"cbXRP\",\"collateralToken\":\"0xcb585250f852c6c6bf90434ab21a00f02833a4af\",\"oracle\":\"0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde\",\"lltvPct\":77,\"assetsRaw\":\"1122931293929\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591625
         },
         {
           "chain": "base",
           "address": "0x812b71c33ae5eafebae967c5670e37eca3cab0ac",
-          "function": "marketIds()/idToMarketParams()/expectedSupplyAssets()/position()",
-          "value": "{\"marketId\":\"0xe458a501c1103ca3b256f2bcb45d223263fb34b6349d82675494ce3a94ce1327\",\"loanToken\":\"0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"collateralToken\":\"0xb2000000000000000000008501b13360000cb2ec\",\"oracle\":\"0xa3cb2d7204f47a468b82c6fab1ca9675e9f7a272\",\"irm\":\"0x46415998764c29ab2a25cbea6254146d50d22687\",\"lltvRaw\":625000000000000000,\"assetsRaw\":368985252096,\"supplyShares\":\"367369951080239434\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
-          "block": 52630636
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0xf2a59ad1aec67664c564cb33c33538ab41372363204ce2bdcf00900b7d28c6ab\",\"collateral\":\"cbADA\",\"collateralToken\":\"0xcbada732173e39521cdbe8bf59a6dc85a9fc7b8c\",\"oracle\":\"0x35d87a743d1f2f7cafb42d855dc1c5df857ce45f\",\"lltvPct\":77,\"assetsRaw\":\"898547794646\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591625
         },
         {
           "chain": "base",
           "address": "0x812b71c33ae5eafebae967c5670e37eca3cab0ac",
-          "function": "marketIds()/idToMarketParams()/expectedSupplyAssets()/position()",
-          "value": "{\"marketId\":\"0x76629002c9fdb20fb2092053a4f22c5c65e04a81887218b9546f2a2d82b4c0a8\",\"loanToken\":\"0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"collateralToken\":\"0xb200000000000000000000451d033a5000cb479e\",\"oracle\":\"0x7fad8b8de2ddb7b4b415e1aa3613e45eef9e4bff\",\"irm\":\"0x46415998764c29ab2a25cbea6254146d50d22687\",\"lltvRaw\":625000000000000000,\"assetsRaw\":191655651664,\"supplyShares\":\"190902448327335515\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
-          "block": 52630636
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x76629002c9fdb20fb2092053a4f22c5c65e04a81887218b9546f2a2d82b4c0a8\",\"collateral\":\"cbHYPE\",\"collateralToken\":\"0xb200000000000000000000451d033a5000cb479e\",\"oracle\":\"0x7fad8b8de2ddb7b4b415e1aa3613e45eef9e4bff\",\"lltvPct\":62.5,\"assetsRaw\":\"774275315521\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591625
         },
         {
           "chain": "base",
-          "address": "0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c",
-          "function": "absoluteCap(bytes32)/relativeCap(bytes32)",
-          "value": "{\"id\":\"0x13ff47043c4f28ff9eb52ff2a760b64b77707c842acabb83558f6415c9cb4797\",\"absoluteCapRaw\":\"340282366920938463463374607431768211455\",\"relativeCapWad\":\"1000000000000000000\"}",
-          "block": 52630636
+          "address": "0x812b71c33ae5eafebae967c5670e37eca3cab0ac",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0xe458a501c1103ca3b256f2bcb45d223263fb34b6349d82675494ce3a94ce1327\",\"collateral\":\"cbZEC\",\"collateralToken\":\"0xb2000000000000000000008501b13360000cb2ec\",\"oracle\":\"0xa3cb2d7204f47a468b82c6fab1ca9675e9f7a272\",\"lltvPct\":62.5,\"assetsRaw\":\"704618695311\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591625
         },
         {
           "chain": "base",
-          "address": "0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c",
-          "function": "absoluteCap(bytes32)/relativeCap(bytes32)",
-          "value": "{\"id\":\"0x21ad8ede887df1e898a0dad1eb7cabf7f9949f7dfb011db1d79d1de7fc5c0070\",\"absoluteCapRaw\":\"5000000000000\",\"relativeCapWad\":\"1000000000000000000\"}",
-          "block": 52630636
+          "address": "0x812b71c33ae5eafebae967c5670e37eca3cab0ac",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x73527ddd796e6d4f48387adaae36f6f3d49d606d7f2a15eb0c931416a58875d8\",\"collateral\":\"cbDOGE\",\"collateralToken\":\"0xcbd06e5a2b0c65597161de254aa074e489deb510\",\"oracle\":\"0xa9d36600fb9eba7548857e61f836ec951e3091b2\",\"lltvPct\":62.5,\"assetsRaw\":\"625675628767\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591625
         },
         {
           "chain": "base",
-          "address": "0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c",
-          "function": "absoluteCap(bytes32)/relativeCap(bytes32)",
-          "value": "{\"id\":\"0x34b4cabb967dd23fb4d8ed4b0b64a74b0e56f0c5da46c29b76ac2e8f57038b2f\",\"absoluteCapRaw\":\"340282366920938463463374607431768211455\",\"relativeCapWad\":\"1000000000000000000\"}",
-          "block": 52630636
+          "address": "0x812b71c33ae5eafebae967c5670e37eca3cab0ac",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0xd7520ad198b497b6eb75bc690268f4597630dbc12e305e9d4105843bab36e41d\",\"collateral\":\"cbADA\",\"collateralToken\":\"0xcbada732173e39521cdbe8bf59a6dc85a9fc7b8c\",\"oracle\":\"0x35d87a743d1f2f7cafb42d855dc1c5df857ce45f\",\"lltvPct\":62.5,\"assetsRaw\":\"415372455385\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591625
         },
         {
           "chain": "base",
-          "address": "0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c",
-          "function": "absoluteCap(bytes32)/relativeCap(bytes32)",
-          "value": "{\"id\":\"0x4f3a3bc9df231cc34aa22a88325e3ecf807eae0b1fa80317c1077c2fbd550f09\",\"absoluteCapRaw\":\"340282366920938463463374607431768211455\",\"relativeCapWad\":\"1000000000000000000\"}",
-          "block": 52630636
+          "address": "0x812b71c33ae5eafebae967c5670e37eca3cab0ac",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0xdba352d93a64b17c71104cbddc6aef85cd432322a1446b5b65163cbbc615cd0c\",\"collateral\":\"cbETH\",\"collateralToken\":\"0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22\",\"oracle\":\"0x4756c26e01e61c7c2f86b10f4316e179db8f9425\",\"lltvPct\":86,\"assetsRaw\":\"326503488907\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591625
         },
         {
           "chain": "base",
-          "address": "0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c",
-          "function": "absoluteCap(bytes32)/relativeCap(bytes32)",
-          "value": "{\"id\":\"0x66d9a7d51430c0f54076cde0f282c5eb73db80fe380dc0eb0893594f743dc3d0\",\"absoluteCapRaw\":\"1000000000000\",\"relativeCapWad\":\"1000000000000000000\"}",
-          "block": 52630636
+          "address": "0x812b71c33ae5eafebae967c5670e37eca3cab0ac",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x9125d0fa03c3137166df68bcc72283477830de2a4a5536512374c573ad4583c3\",\"collateral\":\"cbLTC\",\"collateralToken\":\"0xcb17c9db87b595717c857a08468793f5bab6445f\",\"oracle\":\"0x47f961e6653423a77b1ef8fb680ee53bf7d8a00d\",\"lltvPct\":62.5,\"assetsRaw\":\"219116587232\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591625
         },
         {
           "chain": "base",
-          "address": "0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c",
-          "function": "absoluteCap(bytes32)/relativeCap(bytes32)",
-          "value": "{\"id\":\"0x6c88a5b0b45e997d553e378906dcfc53004fa40786b5ac8a7566b355ca820611\",\"absoluteCapRaw\":\"340282366920938463463374607431768211455\",\"relativeCapWad\":\"1000000000000000000\"}",
-          "block": 52630636
+          "address": "0x812b71c33ae5eafebae967c5670e37eca3cab0ac",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x0ca10126f6c94cbd9cf0a48cc9516ae5e3dec5aa68303e6d988ee37c5149bf0d\",\"collateral\":\"cbETH\",\"collateralToken\":\"0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22\",\"oracle\":\"0x97ff9cbd7e77348b2b8ffbb883bf29452ad18295\",\"lltvPct\":77,\"assetsRaw\":\"58463156046\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591625
         },
         {
           "chain": "base",
-          "address": "0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c",
-          "function": "absoluteCap(bytes32)/relativeCap(bytes32)",
-          "value": "{\"id\":\"0x7b3dae6d7135c52086e80b101c55dc8bc7f9e53482d3426365222803aa7ca7cd\",\"absoluteCapRaw\":\"340282366920938463463374607431768211455\",\"relativeCapWad\":\"1000000000000000000\"}",
-          "block": 52630636
-        },
-        {
-          "chain": "base",
-          "address": "0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c",
-          "function": "absoluteCap(bytes32)/relativeCap(bytes32)",
-          "value": "{\"id\":\"0x8d61e6832d5748f173f07f0c4d1c6e62f9ae583c911ab94a1db4b186c54de035\",\"absoluteCapRaw\":\"340282366920938463463374607431768211455\",\"relativeCapWad\":\"1000000000000000000\"}",
-          "block": 52630636
-        },
-        {
-          "chain": "base",
-          "address": "0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c",
-          "function": "absoluteCap(bytes32)/relativeCap(bytes32)",
-          "value": "{\"id\":\"0x90b5f450511c3c591509b62ac613803b24b6eef4e0adb00c09bb45b92abc0ad3\",\"absoluteCapRaw\":\"340282366920938463463374607431768211455\",\"relativeCapWad\":\"1000000000000000000\"}",
-          "block": 52630636
-        },
-        {
-          "chain": "base",
-          "address": "0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c",
-          "function": "absoluteCap(bytes32)/relativeCap(bytes32)",
-          "value": "{\"id\":\"0xa2d83b12782c911c9ca7250af5b4972b8035d7309baf6f70c73981e9a235e8cb\",\"absoluteCapRaw\":\"340282366920938463463374607431768211455\",\"relativeCapWad\":\"1000000000000000000\"}",
-          "block": 52630636
-        },
-        {
-          "chain": "base",
-          "address": "0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c",
-          "function": "absoluteCap(bytes32)/relativeCap(bytes32)",
-          "value": "{\"id\":\"0xab4ea0f56e0feb19f21699fb1ffc998277cac32153afd58839bd7a8003404aaa\",\"absoluteCapRaw\":\"340282366920938463463374607431768211455\",\"relativeCapWad\":\"1000000000000000000\"}",
-          "block": 52630636
-        },
-        {
-          "chain": "base",
-          "address": "0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c",
-          "function": "absoluteCap(bytes32)/relativeCap(bytes32)",
-          "value": "{\"id\":\"0xb03f8bdb3573790b6cee12991f4c359b34f140ae18ac7621f7a933bce47a7602\",\"absoluteCapRaw\":\"340282366920938463463374607431768211455\",\"relativeCapWad\":\"1000000000000000000\"}",
-          "block": 52630636
-        },
-        {
-          "chain": "base",
-          "address": "0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c",
-          "function": "absoluteCap(bytes32)/relativeCap(bytes32)",
-          "value": "{\"id\":\"0xcb7c9c9635ab037bb79a4e66a620ae9c75ead3fe45d586f8f405d87f764c95c8\",\"absoluteCapRaw\":\"340282366920938463463374607431768211455\",\"relativeCapWad\":\"1000000000000000000\"}",
-          "block": 52630636
-        },
-        {
-          "chain": "base",
-          "address": "0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c",
-          "function": "absoluteCap(bytes32)/relativeCap(bytes32)",
-          "value": "{\"id\":\"0xcd0e2d9fe219293f792193ae9e6ba898a9acd080e814502646cb2cf31ebd9402\",\"absoluteCapRaw\":\"1000000000000\",\"relativeCapWad\":\"1000000000000000000\"}",
-          "block": 52630636
-        },
-        {
-          "chain": "base",
-          "address": "0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c",
-          "function": "absoluteCap(bytes32)/relativeCap(bytes32)",
-          "value": "{\"id\":\"0xe7499a9cef52c9d51c4ad0b682f28ff1614c3a4adb7d671d2d88f849626b6a0c\",\"absoluteCapRaw\":\"1000000000000\",\"relativeCapWad\":\"1000000000000000000\"}",
-          "block": 52630636
-        },
-        {
-          "chain": "base",
-          "address": "0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c",
-          "function": "absoluteCap(bytes32)/relativeCap(bytes32)",
-          "value": "{\"id\":\"0xfc7a5efef4b8782f822031f3f9bdcc269b35fc2bed1669a3762cd89c5379b61b\",\"absoluteCapRaw\":\"10000000000000\",\"relativeCapWad\":\"1000000000000000000\"}",
-          "block": 52630636
-        },
-        {
-          "chain": "base",
-          "address": "0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c",
-          "function": "absoluteCap(bytes32)/relativeCap(bytes32)",
-          "value": "{\"id\":\"0xfdca7afd9d6f6745153ab5255e6c57a46b955a2161d265233c8ece0e0e3fde73\",\"absoluteCapRaw\":\"1000000000000\",\"relativeCapWad\":\"1000000000000000000\"}",
-          "block": 52630636
+          "address": "0xb8e9627b9644f6597a6c04f38498809cc406984a",
+          "function": "realAssets()/marketIdsLength()/parentVault(); vault.forceDeallocatePenalty(adapter)",
+          "value": "{\"realAssetsRaw\":\"0\",\"markets\":0,\"parentVault\":\"0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c\",\"penaltyWad\":\"0\"}",
+          "block": 74591625
         }
       ],
       "sources": [
         {
-          "label": "Exact Morpho Vault V2 deployment",
+          "label": "Morpho vault page",
           "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
         },
         {
-          "label": "Partially verified VaultV2 source; deployed bytes match pinned RPC, not complete compiler verification",
-          "url": "https://base.blockscout.com/api/v2/smart-contracts/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+          "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+          "url": "https://basescan.org/block/74591625"
         },
         {
-          "label": "Historical Base pin 52095852; retained evidence, not the current allocation pin",
-          "url": "https://basescan.org/block/52095852"
+          "label": "Base RPC operator 1",
+          "url": "https://mainnet.base.org"
         },
         {
-          "label": "Morpho complete current vault inventory",
-          "url": "https://api.morpho.org/graphql"
+          "label": "Base RPC operator 2",
+          "url": "https://base-rpc.publicnode.com"
         },
         {
-          "label": "Morpho Vault V2 gates",
-          "url": "https://docs.morpho.org/curate/concepts/gates.md"
+          "label": "Morpho Vault V2 accounting and redemption",
+          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
         },
         {
-          "label": "Morpho share accounting and loss realization",
+          "label": "VaultV2 source",
           "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
         },
         {
-          "label": "Exact Morpho lending adapter",
-          "url": "https://base.blockscout.com/api/v2/smart-contracts/0x812b71c33ae5eafebae967c5670e37eca3cab0ac"
+          "label": "MorphoMarketV1AdapterV2 source",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
         },
         {
-          "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
-          "url": "https://basescan.org/block/52630636"
+          "label": "MidnightAdapter source, release 2026-12-12",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/2026-12-12/src/adapters/midnight/MidnightAdapter.sol"
         }
       ]
     },
     {
       "assetId": "ethenausdc-steakhouse",
       "scopeKind": "whole-allocation",
-      "reviewedAt": "2026-10-15",
-      "expiresAt": "2026-11-15",
-      "reviewer": "Batch-64 primary-source review (Rev_EthenausdcSteakhouse)",
+      "reviewedAt": "2026-12-24",
+      "expiresAt": "2027-01-23",
+      "reviewer": "Pharos on-chain re-read 2026-12-24",
       "custody": "fully-onchain-no-offchain-custodian",
       "localLeverage": "no-borrowing-surface",
       "capitalReuse": "long-tail-overcollateralized-lending",
-      "rationale": "Complete same-block direct inventory is 131918.894879 USDC idle plus 0.000500 USDC supplied through the sole adapter to the USDe market 0x54cf9be57fdfa6457a660991907434ff9d295c465a603a50126ff647d50b7354. Its Morpho position has zero borrow shares and zero posted collateral. Root/adapter interfaces supply and withdraw lender assets; this share issuer has no local borrowing position. The residual collateral is synthetic USDe, so long-tail overcollateralized lending is retained rather than granting blue-chip-collateral credit. All three current adapter/collateral/market allocation IDs have absolute cap 1000000000000000000 raw USDC units and relative cap 1e18 (100%); forceDeallocatePenalty(adapter)=1e13 (0.001%). Future adapter/market allocations remain possible under current governance. Immediate custody is in onchain vault/adapter/Morpho contracts; this is not a whole-book claim about Circle reserves, ultimate USDe custody, legal segregation, human independence or financial assurance. The published current source and refreshed UUPS/helper role census do not establish a root borrowing permission or unbounded share minting.",
+      "rationale": "At Base block 74591639 (2026-12-24T10:38:23Z), total assets are 46,981.25 USDC, all of it idle in the vault. No loan is open. All positions are held by on-chain contracts. The adapter supplies and withdraws loans and has no function to borrow; its debt and posted collateral are zero in every market. No loan is open at this block. The vault can lend again under its current settings and new deposits are set to go to the USDe market, so the classification for lending against long-tail collateral stays. This covers the vault's own positions. It does not establish who holds the borrowers' collateral or who is paid first after a default.",
       "observations": [
         {
           "chain": "base",
           "address": "0xbeeff0be997cca5b1c13a7433c2004637975739e",
-          "function": "asset()/totalAssets()/totalSupply()/convertToAssets(1e18)/USDC.balanceOf(vault)/liquidityAdapter()/forceDeallocatePenalty(adapter)",
-          "value": "{\"asset\":\"0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"totalAssetsRaw\":\"131918895379\",\"totalSupplyRaw\":\"130220390662052565814633\",\"navUSDC\":1.013043,\"idleUSDC\":131918.894879,\"liquidityAdapter\":\"0x8c47e3c9a99b819222e37b91635bb9fed29c5319\",\"forceDeallocatePenaltyWad\":\"10000000000000\"}",
-          "block": 52635700
+          "function": "totalAssets()/totalSupply()/convertToAssets(1e18)/asset.balanceOf(vault)/adaptersLength()/liquidityAdapter()",
+          "value": "{\"totalAssetsRaw\":\"46981246898\",\"totalSupplyRaw\":\"46158155276033795145116\",\"assetsPerShareRaw\":\"1017831\",\"idleRaw\":\"46981246898\",\"adapters\":1,\"liquidityAdapter\":\"0x8c47e3c9a99b819222e37b91635bb9fed29c5319\"}",
+          "block": 74591639
         },
         {
           "chain": "base",
           "address": "0x8c47e3c9a99b819222e37b91635bb9fed29c5319",
-          "function": "marketIdsLength()/marketIds(0)/idToMarketParams()/expectedSupplyAssets()/position()/ids()/absoluteCap()/relativeCap()",
-          "value": "{\"marketCount\":1,\"marketId\":\"0x54cf9be57fdfa6457a660991907434ff9d295c465a603a50126ff647d50b7354\",\"loanToken\":\"0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"collateralToken\":\"0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34\",\"collateralSymbol\":\"USDe\",\"oracle\":\"0xf4b17c79492d68775e22e8dd0a2bb22854a39a47\",\"lltv\":\"0.915\",\"expectedSupplyAssetsRaw\":\"500\",\"supplyShares\":\"493863751\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\",\"allocationIds\":[\"0xff8165494d2838733d9e9e9596d46b44266f525c373556dcb48e6725968d5a82\",\"0x766b4edc6aca324a332db393d1f55a87fad3e151f695e95fa29c1334ea54c051\",\"0xb46cde57301ccacae0e359330d8cc38a63502daaefec8c04260990f939b76c97\"],\"absoluteCapRaw\":\"1000000000000000000\",\"relativeCapWad\":\"1000000000000000000\"}",
-          "block": 52635700
+          "function": "realAssets()/marketIdsLength()/parentVault(); vault.forceDeallocatePenalty(adapter)",
+          "value": "{\"realAssetsRaw\":\"0\",\"markets\":0,\"parentVault\":\"0xbeeff0be997cca5b1c13a7433c2004637975739e\",\"penaltyWad\":\"10000000000000\"}",
+          "block": 74591639
         }
       ],
       "sources": [
         {
-          "label": "Exact Morpho Vault V2 deployment",
+          "label": "Morpho vault page",
           "url": "https://app.morpho.org/base/vault/0xbeeff0be997cca5b1c13a7433c2004637975739e"
         },
         {
-          "label": "Partially verified VaultV2 source; deployed bytes match pinned RPC, not complete compiler verification",
-          "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbeeff0be997cca5b1c13a7433c2004637975739e"
+          "label": "Base block 74591639, 2026-12-24T10:38:23Z, read with two RPC operators",
+          "url": "https://basescan.org/block/74591639"
         },
         {
-          "label": "Base block 52635700, 2026-10-15T10:39:07.000Z; exact vault, market, gates, timelocks and Safe reads",
-          "url": "https://basescan.org/block/52635700"
+          "label": "Base RPC operator 1",
+          "url": "https://mainnet.base.org"
         },
         {
-          "label": "Morpho complete current vault inventory",
-          "url": "https://api.morpho.org/graphql"
+          "label": "Base RPC operator 2",
+          "url": "https://base-rpc.publicnode.com"
         },
         {
-          "label": "Morpho Vault V2 gates",
-          "url": "https://docs.morpho.org/curate/concepts/gates.md"
+          "label": "Morpho Vault V2 accounting and redemption",
+          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
         },
         {
-          "label": "Morpho share accounting and loss realization",
+          "label": "VaultV2 source",
           "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
         },
         {
-          "label": "Exact Morpho lending adapter",
-          "url": "https://base.blockscout.com/api/v2/smart-contracts/0x8c47e3c9a99b819222e37b91635bb9fed29c5319"
+          "label": "MorphoMarketV1AdapterV2 source",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
         }
       ]
     },
@@ -3266,8 +3231,8 @@
     {
       "scopeKind": "per-dimension",
       "assetId": "senpyusdmain-sentora",
-      "reviewer": "Batch64 review (Rev_SenpyusdmainSentora)",
-      "rationale": "Exact contract lender positions are identified, but the fully-onchain-no-offchain-custodian whole-book exemption is not established across this mixed Bitcoin-wrapper, liquid-staking and stablecoin-derivative collateral book. No residential-credit collateral is identified in the current eight-market census. Unknown underlying legal-layer custody and borrowing remain bounded.",
+      "reviewer": "Pharos on-chain re-read 2026-12-24",
+      "rationale": "The vault's own loan positions are known, but custody and borrowing behind the mixed Bitcoin-wrapper, staking and stablecoin collateral are not. The exemption for a fully on-chain book is not claimed.",
       "claims": [
         {
           "claimKey": "senpyusdmain-sentora-underlying-custodyescrow",
@@ -3287,54 +3252,49 @@
           },
           "disposition": "issuer-undisclosed",
           "statement": "legal-scope-undisclosed",
-          "rationale": "Pinned current vault/adapter lender positions do not establish ultimate collateral custody, all borrower/SPV borrowing authority or complete latent authorization closure. No favorable whole-book exemption is asserted.",
-          "reviewedAt": "2026-10-15",
-          "observedAtSec": 1792061087,
-          "expiresAtSec": 1793573027,
+          "rationale": "The vault's own positions do not show who holds the borrowers' collateral, how much those borrowers may owe elsewhere or who is paid first after a default. No exemption is claimed.",
+          "reviewedAt": "2026-12-24T11:45:00Z",
+          "observedAtSec": 1798108727,
+          "expiresAtSec": 1800662400,
           "sources": [
             {
-              "label": "Paypal USD Main exact vault",
+              "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699692"
+            },
+            {
+              "label": "Morpho vault page",
               "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
             },
             {
-              "label": "Exact verified VaultV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
-            },
-            {
-              "label": "Exact current MorphoMarketV1AdapterV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
-            },
-            {
-              "label": "Morpho Vault V2 accounting and redemption mechanics",
-              "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-            },
-            {
-              "label": "Ethereum RPC, pinned block 26197398, 2026-10-15T10:44:47Z",
+              "label": "Ethereum RPC operator 1",
               "url": "https://ethereum-rpc.publicnode.com"
             },
             {
-              "label": "Morpho exact-vault portfolio API",
-              "url": "https://api.morpho.org/graphql"
+              "label": "Ethereum RPC operator 2",
+              "url": "https://gateway.tenderly.co/public/mainnet"
             },
             {
-              "label": "Sentora Terms of Use, June 2026, sections 4.3 and 21.4",
+              "label": "Morpho Vault V2 accounting and redemption",
+              "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+            },
+            {
+              "label": "VaultV2 source",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+            },
+            {
+              "label": "MorphoMarketV1AdapterV2 source",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
+            },
+            {
+              "label": "Sentora terms of use",
               "url": "https://sentora.com/legal/terms-of-use"
-            },
-            {
-              "label": "Morpho Vault V2 and MarketV1AdapterV2 security audits; no financial assurance",
-              "url": "https://docs.morpho.org/get-started/resources/audits/"
             }
           ],
           "observations": [
             {
-              "sourceUrl": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2",
-              "observedAtSec": 1790981027,
-              "description": "Exact current lending adapter 0xc2a11ba52ad80124ccc60774c881f93738f334d4; 8 lender positions with zero local borrow shares and posted collateral at block 26107702, without proof of every underlying legal layer."
-            },
-            {
-              "sourceUrl": "https://ethereum-rpc.publicnode.com",
-              "observedAtSec": 1792061087,
-              "description": "Ethereum block 26197398 (2026-10-15T10:44:47Z): sole current adapter 0xc2a11ba52ad80124ccc60774c881f93738f334d4 has eight NAV-accounted lender positions, zero local borrow shares and zero posted collateral. This verifies local accounting only, not every borrower/collateral legal layer."
+              "sourceUrl": "https://etherscan.io/block/26699692",
+              "observedAtSec": 1798108727,
+              "description": "At Ethereum block 26699692 (2026-12-24T10:38:47Z), total assets are 341,554,712.31 PYUSD, of which 58,028,520.00 PYUSD (16.99%) is idle in the vault. Loans by borrower collateral, as a share of vault assets: kBTC 40.39%, syrupUSDC 14.72%, USDe 13.08%, sUSDe 12.91%, weETH 1.49%, cbBTC 0.42%; WBTC, LBTC, wstETH under 0.01% each. The adapter has no debt and no posted collateral. This covers the vault's own accounting, not the legal layers behind the collateral."
             }
           ]
         },
@@ -3356,54 +3316,49 @@
           },
           "disposition": "issuer-undisclosed",
           "statement": "legal-scope-undisclosed",
-          "rationale": "Pinned current vault/adapter lender positions do not establish ultimate collateral custody, all borrower/SPV borrowing authority or complete latent authorization closure. No favorable whole-book exemption is asserted.",
-          "reviewedAt": "2026-10-15",
-          "observedAtSec": 1792061087,
-          "expiresAtSec": 1793573027,
+          "rationale": "The vault's own positions do not show who holds the borrowers' collateral, how much those borrowers may owe elsewhere or who is paid first after a default. No exemption is claimed.",
+          "reviewedAt": "2026-12-24T11:45:00Z",
+          "observedAtSec": 1798108727,
+          "expiresAtSec": 1800662400,
           "sources": [
             {
-              "label": "Paypal USD Main exact vault",
+              "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699692"
+            },
+            {
+              "label": "Morpho vault page",
               "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
             },
             {
-              "label": "Exact verified VaultV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
-            },
-            {
-              "label": "Exact current MorphoMarketV1AdapterV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
-            },
-            {
-              "label": "Morpho Vault V2 accounting and redemption mechanics",
-              "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-            },
-            {
-              "label": "Ethereum RPC, pinned block 26197398, 2026-10-15T10:44:47Z",
+              "label": "Ethereum RPC operator 1",
               "url": "https://ethereum-rpc.publicnode.com"
             },
             {
-              "label": "Morpho exact-vault portfolio API",
-              "url": "https://api.morpho.org/graphql"
+              "label": "Ethereum RPC operator 2",
+              "url": "https://gateway.tenderly.co/public/mainnet"
             },
             {
-              "label": "Sentora Terms of Use, June 2026, sections 4.3 and 21.4",
+              "label": "Morpho Vault V2 accounting and redemption",
+              "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+            },
+            {
+              "label": "VaultV2 source",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+            },
+            {
+              "label": "MorphoMarketV1AdapterV2 source",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
+            },
+            {
+              "label": "Sentora terms of use",
               "url": "https://sentora.com/legal/terms-of-use"
-            },
-            {
-              "label": "Morpho Vault V2 and MarketV1AdapterV2 security audits; no financial assurance",
-              "url": "https://docs.morpho.org/get-started/resources/audits/"
             }
           ],
           "observations": [
             {
-              "sourceUrl": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2",
-              "observedAtSec": 1790981027,
-              "description": "Exact current lending adapter 0xc2a11ba52ad80124ccc60774c881f93738f334d4; 8 lender positions with zero local borrow shares and posted collateral at block 26107702, without proof of every underlying legal layer."
-            },
-            {
-              "sourceUrl": "https://ethereum-rpc.publicnode.com",
-              "observedAtSec": 1792061087,
-              "description": "Ethereum block 26197398 (2026-10-15T10:44:47Z): sole current adapter 0xc2a11ba52ad80124ccc60774c881f93738f334d4 has eight NAV-accounted lender positions, zero local borrow shares and zero posted collateral. This verifies local accounting only, not every borrower/collateral legal layer."
+              "sourceUrl": "https://etherscan.io/block/26699692",
+              "observedAtSec": 1798108727,
+              "description": "At Ethereum block 26699692 (2026-12-24T10:38:47Z), total assets are 341,554,712.31 PYUSD, of which 58,028,520.00 PYUSD (16.99%) is idle in the vault. Loans by borrower collateral, as a share of vault assets: kBTC 40.39%, syrupUSDC 14.72%, USDe 13.08%, sUSDe 12.91%, weETH 1.49%, cbBTC 0.42%; WBTC, LBTC, wstETH under 0.01% each. The adapter has no debt and no posted collateral. This covers the vault's own accounting, not the legal layers behind the collateral."
             }
           ]
         }
@@ -3412,8 +3367,8 @@
     {
       "scopeKind": "per-dimension",
       "assetId": "senpyusdmwin-sentora",
-      "reviewer": "Rev_SenpyusdmwinSentora",
-      "rationale": "The favorable whole-allocation on-chain-custody exemption is withdrawn: exact contract lending positions do not establish custody or borrowing authority across underlying tokenized credit/legal layers. Single-market concentration does not prove a wholly on-chain collateral book.",
+      "reviewer": "Pharos on-chain re-read 2026-12-24",
+      "rationale": "All but 0.006 PYUSD is idle at the reviewed block, but the vault is built to lend against a tokenized credit fund. Custody and borrowing behind that fund are not established, so the exemption for a fully on-chain book is not claimed.",
       "claims": [
         {
           "claimKey": "senpyusdmwin-sentora-underlying-custodyescrow",
@@ -3433,53 +3388,49 @@
           },
           "disposition": "issuer-undisclosed",
           "statement": "legal-scope-undisclosed",
-          "rationale": "Pinned current vault/adapter lender positions do not establish ultimate collateral custody, all borrower/SPV borrowing authority or complete latent authorization closure. No favorable whole-book exemption is asserted.",
-          "reviewedAt": "2026-10-15",
-          "observedAtSec": 1792056299,
-          "expiresAtSec": 1793664000,
+          "rationale": "The vault's own positions do not show who holds the borrowers' collateral, how much those borrowers may owe elsewhere or who is paid first after a default. No exemption is claimed.",
+          "reviewedAt": "2026-12-24T11:45:00Z",
+          "observedAtSec": 1798108739,
+          "expiresAtSec": 1800662400,
           "sources": [
             {
-              "label": "Exact Sentora vault",
+              "label": "Ethereum block 26699693, 2026-12-24T10:38:59Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699693"
+            },
+            {
+              "label": "Morpho vault page",
               "url": "https://app.morpho.org/ethereum/vault/0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57"
             },
             {
-              "label": "Pinned RPC identity, accounting and controls",
-              "url": "https://eth-mainnet.g.alchemy.com/v2"
+              "label": "Ethereum RPC operator 1",
+              "url": "https://ethereum-rpc.publicnode.com"
             },
             {
-              "label": "Morpho Vault V2 documentation",
+              "label": "Ethereum RPC operator 2",
+              "url": "https://gateway.tenderly.co/public/mainnet"
+            },
+            {
+              "label": "Morpho Vault V2 accounting and redemption",
               "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
             },
             {
-              "label": "Exact VaultV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57"
+              "label": "VaultV2 source",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
             },
             {
               "label": "MorphoMarketV1AdapterV2 source",
               "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
             },
             {
-              "label": "Paxos USD stablecoin terms, section 3.5",
-              "url": "https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions"
-            },
-            {
-              "label": "Sentora Terms of Use, June 2026, sections 4.3 and 21.4",
+              "label": "Sentora terms of use",
               "url": "https://sentora.com/legal/terms-of-use"
-            },
-            {
-              "label": "Morpho Vault V2 and MarketV1AdapterV2 security audits; no financial assurance",
-              "url": "https://docs.morpho.org/get-started/resources/audits/"
-            },
-            {
-              "label": "Ethereum block 26197000, 2026-10-15T09:24:59Z; complete current book",
-              "url": "https://api-ethereum-mainnet.n.dwellir.com"
             }
           ],
           "observations": [
             {
-              "sourceUrl": "https://api-ethereum-mainnet.n.dwellir.com",
-              "observedAtSec": 1792056299,
-              "description": "At Ethereum block 26197000 (hash 0x7f8f6377ac8f3948e1ac61d81c1a236b58c7ef57ef2743f18189cca1127aa66d; 2026-10-15T09:24:59Z), idle PYUSD raw 3109139525532 plus sole adapter 0x0d7d615c2d3b9d3656a045d8e584aada84910c8b realAssets raw 9592754991797 equals totalAssets raw 12701894517329. One mWIN collateral market remains funded at 77% LLTV; current adapter borrowShares and collateral are zero. The technical denominator is complete, but ultimate borrower/collateral legal custody, exact-holder insolvency priority and enforceable whole-book borrowing limits remain undisclosed. No favorable whole-book exemption is asserted."
+              "sourceUrl": "https://etherscan.io/block/26699693",
+              "observedAtSec": 1798108739,
+              "description": "At Ethereum block 26699693 (2026-12-24T10:38:59Z), total assets are 197,345.57 PYUSD, all idle in the vault except 0.006 PYUSD. The mWIN market still holds 0.006 PYUSD, and its cap is zero. The adapter has no debt and no posted collateral. This covers the vault's own accounting, not the legal layers behind the collateral."
             }
           ]
         },
@@ -3501,53 +3452,49 @@
           },
           "disposition": "issuer-undisclosed",
           "statement": "legal-scope-undisclosed",
-          "rationale": "Pinned current vault/adapter lender positions do not establish ultimate collateral custody, all borrower/SPV borrowing authority or complete latent authorization closure. No favorable whole-book exemption is asserted.",
-          "reviewedAt": "2026-10-15",
-          "observedAtSec": 1792056299,
-          "expiresAtSec": 1793664000,
+          "rationale": "The vault's own positions do not show who holds the borrowers' collateral, how much those borrowers may owe elsewhere or who is paid first after a default. No exemption is claimed.",
+          "reviewedAt": "2026-12-24T11:45:00Z",
+          "observedAtSec": 1798108739,
+          "expiresAtSec": 1800662400,
           "sources": [
             {
-              "label": "Exact Sentora vault",
+              "label": "Ethereum block 26699693, 2026-12-24T10:38:59Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699693"
+            },
+            {
+              "label": "Morpho vault page",
               "url": "https://app.morpho.org/ethereum/vault/0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57"
             },
             {
-              "label": "Pinned RPC identity, accounting and controls",
-              "url": "https://eth-mainnet.g.alchemy.com/v2"
+              "label": "Ethereum RPC operator 1",
+              "url": "https://ethereum-rpc.publicnode.com"
             },
             {
-              "label": "Morpho Vault V2 documentation",
+              "label": "Ethereum RPC operator 2",
+              "url": "https://gateway.tenderly.co/public/mainnet"
+            },
+            {
+              "label": "Morpho Vault V2 accounting and redemption",
               "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
             },
             {
-              "label": "Exact VaultV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57"
+              "label": "VaultV2 source",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
             },
             {
               "label": "MorphoMarketV1AdapterV2 source",
               "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
             },
             {
-              "label": "Paxos USD stablecoin terms, section 3.5",
-              "url": "https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions"
-            },
-            {
-              "label": "Sentora Terms of Use, June 2026, sections 4.3 and 21.4",
+              "label": "Sentora terms of use",
               "url": "https://sentora.com/legal/terms-of-use"
-            },
-            {
-              "label": "Morpho Vault V2 and MarketV1AdapterV2 security audits; no financial assurance",
-              "url": "https://docs.morpho.org/get-started/resources/audits/"
-            },
-            {
-              "label": "Ethereum block 26197000, 2026-10-15T09:24:59Z; complete current book",
-              "url": "https://api-ethereum-mainnet.n.dwellir.com"
             }
           ],
           "observations": [
             {
-              "sourceUrl": "https://api-ethereum-mainnet.n.dwellir.com",
-              "observedAtSec": 1792056299,
-              "description": "At Ethereum block 26197000 (hash 0x7f8f6377ac8f3948e1ac61d81c1a236b58c7ef57ef2743f18189cca1127aa66d; 2026-10-15T09:24:59Z), idle PYUSD raw 3109139525532 plus sole adapter 0x0d7d615c2d3b9d3656a045d8e584aada84910c8b realAssets raw 9592754991797 equals totalAssets raw 12701894517329. One mWIN collateral market remains funded at 77% LLTV; current adapter borrowShares and collateral are zero. The technical denominator is complete, but ultimate borrower/collateral legal custody, exact-holder insolvency priority and enforceable whole-book borrowing limits remain undisclosed. No favorable whole-book exemption is asserted."
+              "sourceUrl": "https://etherscan.io/block/26699693",
+              "observedAtSec": 1798108739,
+              "description": "At Ethereum block 26699693 (2026-12-24T10:38:59Z), total assets are 197,345.57 PYUSD, all idle in the vault except 0.006 PYUSD. The mWIN market still holds 0.006 PYUSD, and its cap is zero. The adapter has no debt and no posted collateral. This covers the vault's own accounting, not the legal layers behind the collateral."
             }
           ]
         }
@@ -4114,61 +4061,71 @@
     {
       "assetId": "pendleusdc-pendle",
       "scopeKind": "whole-allocation",
-      "reviewedAt": "2026-10-15",
-      "expiresAt": "2026-11-02",
-      "reviewer": "Rev_PendleusdcPendle, batch64 primary-source review",
+      "reviewedAt": "2026-12-24",
+      "expiresAt": "2027-01-23",
+      "reviewer": "Pharos on-chain re-read 2026-12-24",
       "custody": "fully-onchain-no-offchain-custodian",
       "localLeverage": "no-borrowing-surface",
       "capitalReuse": "long-tail-overcollateralized-lending",
-      "rationale": "Complete immediate wrapper inventory is one onchain Morpho adapter holding USDC lender claims across three principal-token collateral markets, with zero local borrow shares and posted collateral. The fully-onchain custody label concerns these immediate wrapper positions only; whole-book parent and borrower-collateral custody remains unknown. No legal segregation, insolvency remoteness or full-cash exit is inferred. All seven current adapter/collateral/market cap IDs were pinned: adapter and collateral absolute caps are uint128-max, all relative caps 100%, while reUSD/sUSDS/sUSDE market absolute caps are 60M/40M/10M USDC. Force-deallocation penalty is zero; it cannot create market liquidity.",
+      "rationale": "At Ethereum block 26699692 (2026-12-24T10:38:47Z), total assets are 9,353,128.93 USDC, none of it idle. Loans by borrower collateral, as a share of vault assets: PT-reUSD-20MAY2027 99.82%, PT-sUSDE-25FEB2027 0.18%. All positions are held by on-chain contracts. The adapter supplies and withdraws loans and has no function to borrow; its debt and posted collateral are zero in every market. Part of the collateral is issuer-specific or lightly traded, so the lending counts as reuse against long-tail collateral. This covers the vault's own positions. It does not establish who holds the borrowers' collateral or who is paid first after a default.",
       "observations": [
         {
           "chain": "ethereum",
           "address": "0x55c1b6e461a6334b567baf0feb5d728715446f05",
-          "function": "totalSupply()/accrueInterestView()/asset()/adaptersLength()",
-          "value": "At Ethereum block 26197390 (2026-10-15T10:43:11Z), totalSupply=54428789336656703110422943 atomic shares; accrueInterestView assets=55037908277824 atomic USDC, pending performance shares=1632717121445232583 and management shares=0. Idle USDC=0; one adapter enumerates three markets and summed expectedSupplyAssets=55037908277824 exactly. Share decimals=18, asset decimals=6; convertToAssets(1e18)=1011191.",
-          "block": 26197390
+          "function": "totalAssets()/totalSupply()/convertToAssets(1e18)/asset.balanceOf(vault)/adaptersLength()/liquidityAdapter()",
+          "value": "{\"totalAssetsRaw\":\"9353128931348\",\"totalSupplyRaw\":\"9149495747017855202579886\",\"assetsPerShareRaw\":\"1022255\",\"idleRaw\":\"0\",\"adapters\":1,\"liquidityAdapter\":\"0xa2f362079dbc570a6df5bd04ad91002d17c0db9a\"}",
+          "block": 26699692
         },
         {
           "chain": "ethereum",
           "address": "0xa2f362079dbc570a6df5bd04ad91002d17c0db9a",
-          "function": "marketIds()/expectedSupplyAssets()/Morpho.position()/idToMarketParams()",
-          "value": "{\"address\":\"0xa2f362079dbc570a6df5bd04ad91002d17c0db9a\",\"morpho\":\"0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb\",\"parentVault\":\"0x55c1b6e461a6334b567baf0feb5d728715446f05\",\"realAssets\":\"55037908277824\",\"forcePenaltyWad\":\"0\",\"markets\":[{\"marketId\":\"0x1e9d614631a7df0ec07fb05b2c8cb2491575fd1a63a33bf187a6afb295a4fc64\",\"loanToken\":\"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\",\"collateralToken\":\"0xecfafdc7741323a945a163ed068b5a3c43483957\",\"oracle\":\"0x217d6ddcdb95112c51657f6270e8c079cfdb51f0\",\"irm\":\"0x870ac11d48b15db9a138cf899d20f13f79ba00bc\",\"lltv\":\"915000000000000000\",\"supplyShares\":\"29060956036789193286\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\",\"expectedSupplyAssets\":\"29800370819809\"},{\"marketId\":\"0x22fe4c688161863c73571a2b8db65cc11a4a6bceee4f0dea4aa83e4b784f1bd9\",\"loanToken\":\"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\",\"collateralToken\":\"0xdc169abe56461a2e0c034da431ac2a3ebf596094\",\"oracle\":\"0x3464a61a68c486241fe07201c913f055bdce35bf\",\"irm\":\"0x870ac11d48b15db9a138cf899d20f13f79ba00bc\",\"lltv\":\"915000000000000000\",\"supplyShares\":\"16300580023005608457\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\",\"expectedSupplyAssets\":\"16439548895416\"},{\"marketId\":\"0x5613b170ded221c588b6e9637b910f49e5508680ceede207f44aa72e5c46cb05\",\"loanToken\":\"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\",\"collateralToken\":\"0xb195b618ea52b77cb2a58846f452f59f8dfa9390\",\"oracle\":\"0xf8b29e7e9c00ce531434775f7923cc9fbca01b08\",\"irm\":\"0x870ac11d48b15db9a138cf899d20f13f79ba00bc\",\"lltv\":\"915000000000000000\",\"supplyShares\":\"8756307438858721355\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\",\"expectedSupplyAssets\":\"8797988562599\"}]}",
-          "block": 26197390
+          "function": "realAssets()/marketIdsLength()/parentVault(); vault.forceDeallocatePenalty(adapter)",
+          "value": "{\"realAssetsRaw\":\"9353128931348\",\"markets\":2,\"parentVault\":\"0x55c1b6e461a6334b567baf0feb5d728715446f05\",\"penaltyWad\":\"0\"}",
+          "block": 26699692
+        },
+        {
+          "chain": "ethereum",
+          "address": "0xa2f362079dbc570a6df5bd04ad91002d17c0db9a",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x3db97ef6275e32389d0b6fb5d342e8c1d04b6bd867d99cb8bdcef177a8dc5b3b\",\"collateral\":\"PT-reUSD-20MAY2027\",\"collateralToken\":\"0x5fa2b8e778eefc416811cd13322fac6eb36f29e0\",\"oracle\":\"0x500c08c14004dc62934be8923db02b47ba07e27f\",\"lltvPct\":91.5,\"assetsRaw\":\"9336235890101\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 26699692
+        },
+        {
+          "chain": "ethereum",
+          "address": "0xa2f362079dbc570a6df5bd04ad91002d17c0db9a",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x00f01e6f516adca8e48311fcbb9e86417ea8b8067d2c584dabb9d10edb220c5d\",\"collateral\":\"PT-sUSDE-25FEB2027\",\"collateralToken\":\"0x425c0ba61271e6b7a538a4c34a77ed825a81017c\",\"oracle\":\"0x7281b7d67725a4fa37819915b2accb6438b7c3cc\",\"lltvPct\":91.5,\"assetsRaw\":\"16893041247\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 26699692
         }
       ],
       "sources": [
         {
-          "label": "Pendle Ecosystem USDC exact vault identity and accounting",
-          "url": "https://api.morpho.org/graphql"
+          "label": "Morpho vault page",
+          "url": "https://app.morpho.org/ethereum/vault/0x55c1b6e461a6334b567baf0feb5d728715446f05"
         },
         {
-          "label": "Morpho Vault V2 mechanism documentation",
-          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+          "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+          "url": "https://etherscan.io/block/26699692"
         },
         {
-          "label": "Pinned VaultV2 primary source, gate and loss semantics",
-          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
-        },
-        {
-          "label": "Pinned MorphoMarketV1AdapterV2 primary source",
-          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
-        },
-        {
-          "label": "Historical Ethereum block 26107703 replay locator; observed via Alchemy Ethereum RPC (credential omitted)",
+          "label": "Ethereum RPC operator 1",
           "url": "https://ethereum-rpc.publicnode.com"
         },
         {
-          "label": "Exact VaultV2 partial source with matching deployed bytecode",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x55c1b6e461a6334b567baf0feb5d728715446f05"
+          "label": "Ethereum RPC operator 2",
+          "url": "https://gateway.tenderly.co/public/mainnet"
         },
         {
-          "label": "Exact adapter partial source with matching deployed bytecode",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa2f362079dbc570a6df5bd04ad91002d17c0db9a"
+          "label": "Morpho Vault V2 accounting and redemption",
+          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
         },
         {
-          "label": "Ethereum block 26197390, hash 0x7b440503cf5ab984190e71b6363dc024da6e6944ed5cf22073f6eca2a26092de, 2026-10-15T10:43:11Z; fresh role, gate, adapter, market and oracle topology census",
-          "url": "https://eth-mainnet.g.alchemy.com/v2/"
+          "label": "VaultV2 source",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+        },
+        {
+          "label": "MorphoMarketV1AdapterV2 source",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
         }
       ]
     },
@@ -5376,49 +5333,141 @@
     {
       "assetId": "sirloinusdc-steakhouse",
       "scopeKind": "whole-allocation",
-      "reviewedAt": "2026-10-15",
-      "expiresAt": "2026-11-14",
-      "reviewer": "Pharos batch64 review Rev_SirloinusdcSteakhouse",
+      "reviewedAt": "2026-12-24",
+      "expiresAt": "2027-01-23",
+      "reviewer": "Pharos on-chain re-read 2026-12-24",
       "custody": "fully-onchain-no-offchain-custodian",
       "localLeverage": "no-borrowing-surface",
       "capitalReuse": "long-tail-overcollateralized-lending",
-      "rationale": "At Base block 52630636 (2026-10-15T07:50:19Z), the complete sole-adapter census has eight markets and zero idle USDC; summed expectedSupplyAssets=456333375359343 raw USDC equals adapter.realAssets() and totalAssets() exactly. Every current adapter position has zero borrow shares and posted collateral. Source-matched vault self-delegatecall is restricted to itself, and source-matched adapter code supplies/withdraws approved USDC markets without a borrow or arbitrary-call surface. Immediate custody is fully onchain and lending is capital reuse, not no-reuse. The book is 83.793% USDe-collateral lending and 8.335% mGLO by USDC lender-asset accounting at this pin, with six smaller collateral markets. No whole-book onchain-custody or legal segregation claim follows for borrower collateral and upstream USDC reserves.",
+      "rationale": "At Base block 74591646 (2026-12-24T10:38:24Z), total assets are 400,118,393.19 USDC, none of it idle. Loans by borrower collateral, as a share of vault assets: USDe 61.44%, mGLO 23.67%, cbBTC 6.10%, PRIME 3.90%, wFalconX 3.87%, cbZEC 0.44%, JitoSOL 0.34%, PAXG 0.11%, cbETH 0.07%, cbHYPE 0.06%; sUSDe under 0.01%. All positions are held by on-chain contracts. The adapter supplies and withdraws loans and has no function to borrow; its debt and posted collateral are zero in every market. Part of the collateral is issuer-specific or lightly traded, so the lending counts as reuse against long-tail collateral. This covers the vault's own positions. It does not establish who holds the borrowers' collateral or who is paid first after a default.",
       "observations": [
         {
           "chain": "base",
           "address": "0xbeeff2490feffa212fac2f6553682c219e6a8845",
-          "function": "asset()/totalAssets()/totalSupply()/adaptersLength()/adapters(0)/accrueInterestView(); matched eth_getCode",
-          "value": "{\"asset()\":\"0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"name()\":\"0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000022537465616b686f7573652048696768205969656c6420555344432045646974696f6e000000000000000000000000000000000000000000000000000000000000\",\"symbol()\":\"0x0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000b7369726c6f696e55534443000000000000000000000000000000000000000000\",\"decimals()\":\"0x0000000000000000000000000000000000000000000000000000000000000012\",\"owner()\":\"0x000000000000000000000000639bfa26472906ccd40513408284a8ad292bc5d6\",\"curator()\":\"0x000000000000000000000000827e86072b06674a077f592a531dce4590adecdb\",\"totalSupply()\":\"0x0000000000000000000000000000000000000000017488b4bdec048d0dfcfdb2\",\"totalAssets()\":\"0x00000000000000000000000000000000000000000000000000019f0864bcc96f\",\"adaptersLength()\":\"0x0000000000000000000000000000000000000000000000000000000000000001\",\"liquidityAdapter()\":\"0x0000000000000000000000004a70dc70cef79f51cc7f79c08f863b2841311165\",\"performanceFee()\":\"0x00000000000000000000000000000000000000000000000003782dace9d90000\",\"managementFee()\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"adapterRegistry()\":\"0x0000000000000000000000005c2531cbd2cf112cf687da3cd536708add7db10a\",\"receiveAssetsGate()\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"sendAssetsGate()\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"sendSharesGate()\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"receiveSharesGate()\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"accrueInterestView()\":\"0x00000000000000000000000000000000000000000000000000019f0864bcc96f0000000000000000000000000000000000000000000000006323ebf6120e59690000000000000000000000000000000000000000000000000000000000000000\",\"liquidityData()\":\"0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda029130000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34000000000000000000000000f4b17c79492d68775e22e8dd0a2bb22854a39a4700000000000000000000000046415998764c29ab2a25cbea6254146d50d226870000000000000000000000000000000000000000000000000cb2bba6f17b8000\",\"vaultCodeSha256\":\"1315f3b10efb23de1289f02d5e4f06b3de12f8293d3abaa84370e49b228c87e7\",\"idleUnderlyingRaw\":\"0\"}",
-          "block": 52630636
+          "function": "totalAssets()/totalSupply()/convertToAssets(1e18)/asset.balanceOf(vault)/adaptersLength()/liquidityAdapter()",
+          "value": "{\"totalAssetsRaw\":\"400118393194142\",\"totalSupplyRaw\":\"392308532895430337864452251\",\"assetsPerShareRaw\":\"1019907\",\"idleRaw\":\"0\",\"adapters\":1,\"liquidityAdapter\":\"0x4a70dc70cef79f51cc7f79c08f863b2841311165\"}",
+          "block": 74591646
         },
         {
           "chain": "base",
           "address": "0x4a70dc70cef79f51cc7f79c08f863b2841311165",
-          "function": "complete marketIds(i)/expectedSupplyAssets(id); Morpho idToMarketParams(id)/position(id,adapter); matched eth_getCode",
-          "value": "[{\"marketId\":\"0x29ae7ac08be3a58e11151fed74701fb8e6ffd8e76b1870cf17ad70f332752d0b\",\"expectedSupplyAssetsRaw\":\"38037011852588\",\"paramsRaw\":\"0x000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda02913000000000000000000000000fcc9cc1209651ed8867332d6f664cf82743a2584000000000000000000000000182e072f2c9c58c6f19f144c97986f7496c6a10900000000000000000000000046415998764c29ab2a25cbea6254146d50d226870000000000000000000000000000000000000000000000000cb2bba6f17b8000\",\"positionRaw\":\"0x00000000000000000000000000000000000000000000000207c00d743c34884400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\"},{\"marketId\":\"0x54cf9be57fdfa6457a660991907434ff9d295c465a603a50126ff647d50b7354\",\"expectedSupplyAssetsRaw\":\"382374291451706\",\"paramsRaw\":\"0x000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda029130000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34000000000000000000000000f4b17c79492d68775e22e8dd0a2bb22854a39a4700000000000000000000000046415998764c29ab2a25cbea6254146d50d226870000000000000000000000000000000000000000000000000cb2bba6f17b8000\",\"positionRaw\":\"0x0000000000000000000000000000000000000000000000147351d4b715c790c500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\"},{\"marketId\":\"0x76629002c9fdb20fb2092053a4f22c5c65e04a81887218b9546f2a2d82b4c0a8\",\"expectedSupplyAssetsRaw\":\"221656748729\",\"paramsRaw\":\"0x000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda02913000000000000000000000000b200000000000000000000451d033a5000cb479e0000000000000000000000007fad8b8de2ddb7b4b415e1aa3613e45eef9e4bff00000000000000000000000046415998764c29ab2a25cbea6254146d50d2268700000000000000000000000000000000000000000000000008ac7230489e8000\",\"positionRaw\":\"0x0000000000000000000000000000000000000000000000000310635f0b993dc500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\"},{\"marketId\":\"0xd4a903dc6d949519060c7707f9604fdc9772c046e05c2e3a8fce0bd7196e4109\",\"expectedSupplyAssetsRaw\":\"25522273940438\",\"paramsRaw\":\"0x000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda02913000000000000000000000000cb585250f852c6c6bf90434ab21a00f02833a4af000000000000000000000000031b2efc8d70042ac8d9f5c793c4149ec4b60fde00000000000000000000000046415998764c29ab2a25cbea6254146d50d2268700000000000000000000000000000000000000000000000008ac7230489e8000\",\"positionRaw\":\"0x00000000000000000000000000000000000000000000000153cd091750e6cebf00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\"},{\"marketId\":\"0xe458a501c1103ca3b256f2bcb45d223263fb34b6349d82675494ce3a94ce1327\",\"expectedSupplyAssetsRaw\":\"1920324796800\",\"paramsRaw\":\"0x000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda02913000000000000000000000000b2000000000000000000008501b13360000cb2ec000000000000000000000000a3cb2d7204f47a468b82c6fab1ca9675e9f7a27200000000000000000000000046415998764c29ab2a25cbea6254146d50d2268700000000000000000000000000000000000000000000000008ac7230489e8000\",\"positionRaw\":\"0x0000000000000000000000000000000000000000000000001a887f7df16248db00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\"},{\"marketId\":\"0x9103c3b4e834476c9a62ea009ba2c884ee42e94e6e314a26f04d312434191836\",\"expectedSupplyAssetsRaw\":\"6303852785658\",\"paramsRaw\":\"0x000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda02913000000000000000000000000cbb7c0000ab88b473b1f5afd9ef808440eed33bf000000000000000000000000663becd10dae6c4a3dcd89f1d76c1174199639b900000000000000000000000046415998764c29ab2a25cbea6254146d50d226870000000000000000000000000000000000000000000000000bef55718ad60000\",\"positionRaw\":\"0x0000000000000000000000000000000000000000000000004edaae7077b500c400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\"},{\"marketId\":\"0x0ca10126f6c94cbd9cf0a48cc9516ae5e3dec5aa68303e6d988ee37c5149bf0d\",\"expectedSupplyAssetsRaw\":\"1755787362756\",\"paramsRaw\":\"0x000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda029130000000000000000000000002ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec2200000000000000000000000097ff9cbd7e77348b2b8ffbb883bf29452ad1829500000000000000000000000046415998764c29ab2a25cbea6254146d50d226870000000000000000000000000000000000000000000000000aaf96eb9d0d0000\",\"positionRaw\":\"0x00000000000000000000000000000000000000000000000017765d02ee97b02e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\"},{\"marketId\":\"0x09276541cfecb6920a80679a1deced4dde3ae64bf5fc2c9c1f9c21e0c152e1a5\",\"expectedSupplyAssetsRaw\":\"198176420668\",\"paramsRaw\":\"0x000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda0291300000000000000000000000097be14dd8f994a5364573bc035d85309e7cb34de00000000000000000000000078f772f5fcc03256260cc1165e34da9bb3f9be1c00000000000000000000000046415998764c29ab2a25cbea6254146d50d2268700000000000000000000000000000000000000000000000008ac7230489e8000\",\"positionRaw\":\"0x00000000000000000000000000000000000000000000000002b1296fc0cc8b9900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\"}]",
-          "block": 52630636
+          "function": "realAssets()/marketIdsLength()/parentVault(); vault.forceDeallocatePenalty(adapter)",
+          "value": "{\"realAssetsRaw\":\"400118393194142\",\"markets\":12,\"parentVault\":\"0xbeeff2490feffa212fac2f6553682c219e6a8845\",\"penaltyWad\":\"10000000000000\"}",
+          "block": 74591646
+        },
+        {
+          "chain": "base",
+          "address": "0x4a70dc70cef79f51cc7f79c08f863b2841311165",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x54cf9be57fdfa6457a660991907434ff9d295c465a603a50126ff647d50b7354\",\"collateral\":\"USDe\",\"collateralToken\":\"0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34\",\"oracle\":\"0xf4b17c79492d68775e22e8dd0a2bb22854a39a47\",\"lltvPct\":91.5,\"assetsRaw\":\"245850382024433\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591646
+        },
+        {
+          "chain": "base",
+          "address": "0x4a70dc70cef79f51cc7f79c08f863b2841311165",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0xe0cda5bceeae3b1848cabfadba74ef8bf446e80874068eecbf0687d39b0021d9\",\"collateral\":\"mGLO\",\"collateralToken\":\"0xfcc9cc1209651ed8867332d6f664cf82743a2584\",\"oracle\":\"0xbfa7db7a65d24ac807de09419a18eca44a56c5be\",\"lltvPct\":91.5,\"assetsRaw\":\"90148543964753\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591646
+        },
+        {
+          "chain": "base",
+          "address": "0x4a70dc70cef79f51cc7f79c08f863b2841311165",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x9103c3b4e834476c9a62ea009ba2c884ee42e94e6e314a26f04d312434191836\",\"collateral\":\"cbBTC\",\"collateralToken\":\"0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf\",\"oracle\":\"0x663becd10dae6c4a3dcd89f1d76c1174199639b9\",\"lltvPct\":86,\"assetsRaw\":\"24403797531118\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591646
+        },
+        {
+          "chain": "base",
+          "address": "0x4a70dc70cef79f51cc7f79c08f863b2841311165",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0xae1cc0381fb28381ef9a846fc5150f3b7e9a4869bb07946506f7e4407c607030\",\"collateral\":\"PRIME\",\"collateralToken\":\"0x91cea5ee73eed4fa2bede28c1f86128d725e523c\",\"oracle\":\"0xa0ea97eaa0450200dcc0e69a072ff5ec0ba43564\",\"lltvPct\":86,\"assetsRaw\":\"15591765663495\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591646
+        },
+        {
+          "chain": "base",
+          "address": "0x4a70dc70cef79f51cc7f79c08f863b2841311165",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0xe919777193b24cc5d1e46406602b5cba638e392e830989f6aa5826f251d57f20\",\"collateral\":\"wFalconX\",\"collateralToken\":\"0x74854b7089281d6e45d33e204854d5bb450687ca\",\"oracle\":\"0xd3efd95dfec364e954435ac6e71d831407eb242b\",\"lltvPct\":91.5,\"assetsRaw\":\"15486044190632\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591646
+        },
+        {
+          "chain": "base",
+          "address": "0x4a70dc70cef79f51cc7f79c08f863b2841311165",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x29ae7ac08be3a58e11151fed74701fb8e6ffd8e76b1870cf17ad70f332752d0b\",\"collateral\":\"mGLO\",\"collateralToken\":\"0xfcc9cc1209651ed8867332d6f664cf82743a2584\",\"oracle\":\"0x182e072f2c9c58c6f19f144c97986f7496c6a109\",\"lltvPct\":91.5,\"assetsRaw\":\"4567836612556\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591646
+        },
+        {
+          "chain": "base",
+          "address": "0x4a70dc70cef79f51cc7f79c08f863b2841311165",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0xe458a501c1103ca3b256f2bcb45d223263fb34b6349d82675494ce3a94ce1327\",\"collateral\":\"cbZEC\",\"collateralToken\":\"0xb2000000000000000000008501b13360000cb2ec\",\"oracle\":\"0xa3cb2d7204f47a468b82c6fab1ca9675e9f7a272\",\"lltvPct\":62.5,\"assetsRaw\":\"1766124867234\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591646
+        },
+        {
+          "chain": "base",
+          "address": "0x4a70dc70cef79f51cc7f79c08f863b2841311165",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x09276541cfecb6920a80679a1deced4dde3ae64bf5fc2c9c1f9c21e0c152e1a5\",\"collateral\":\"JitoSOL\",\"collateralToken\":\"0x97be14dd8f994a5364573bc035d85309e7cb34de\",\"oracle\":\"0x78f772f5fcc03256260cc1165e34da9bb3f9be1c\",\"lltvPct\":62.5,\"assetsRaw\":\"1362309585721\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591646
+        },
+        {
+          "chain": "base",
+          "address": "0x4a70dc70cef79f51cc7f79c08f863b2841311165",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x48dca3ed245fb30931013a676d3451f7602b11150f92743ad93159628cbbe392\",\"collateral\":\"PAXG\",\"collateralToken\":\"0xe904aea5e1b110c9174728fa2effc8aed19e98ef\",\"oracle\":\"0x6a47f48780eaeb07ee18ca47a9c33c925961bfad\",\"lltvPct\":77,\"assetsRaw\":\"423849865432\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591646
+        },
+        {
+          "chain": "base",
+          "address": "0x4a70dc70cef79f51cc7f79c08f863b2841311165",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x0ca10126f6c94cbd9cf0a48cc9516ae5e3dec5aa68303e6d988ee37c5149bf0d\",\"collateral\":\"cbETH\",\"collateralToken\":\"0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22\",\"oracle\":\"0x97ff9cbd7e77348b2b8ffbb883bf29452ad18295\",\"lltvPct\":77,\"assetsRaw\":\"289302808285\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591646
+        },
+        {
+          "chain": "base",
+          "address": "0x4a70dc70cef79f51cc7f79c08f863b2841311165",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x76629002c9fdb20fb2092053a4f22c5c65e04a81887218b9546f2a2d82b4c0a8\",\"collateral\":\"cbHYPE\",\"collateralToken\":\"0xb200000000000000000000451d033a5000cb479e\",\"oracle\":\"0x7fad8b8de2ddb7b4b415e1aa3613e45eef9e4bff\",\"lltvPct\":62.5,\"assetsRaw\":\"228350932045\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591646
+        },
+        {
+          "chain": "base",
+          "address": "0x4a70dc70cef79f51cc7f79c08f863b2841311165",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x2319fa118eb9f7353609796b6f70018a5384d42169503515da52bfa0b194c6ac\",\"collateral\":\"sUSDe\",\"collateralToken\":\"0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2\",\"oracle\":\"0xefe4a8e53ff7c65fe07a079b54e26b48d1a51967\",\"lltvPct\":91.5,\"assetsRaw\":\"85148438\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 74591646
         }
       ],
       "sources": [
         {
-          "label": "Exact verified vault executable",
-          "url": "https://sourcify.dev/server/v2/contract/8453/0xbeeff2490feffa212fac2f6553682c219e6a8845?fields=all"
+          "label": "Morpho vault page",
+          "url": "https://app.morpho.org/base/vault/0xbeeff2490feffa212fac2f6553682c219e6a8845"
         },
         {
-          "label": "Exact verified sole adapter executable",
-          "url": "https://sourcify.dev/server/v2/contract/8453/0x4a70dc70cef79f51cc7f79c08f863b2841311165?fields=all"
+          "label": "Base block 74591646, 2026-12-24T10:38:24Z, read with two RPC operators",
+          "url": "https://basescan.org/block/74591646"
         },
         {
-          "label": "Pinned archive RPC",
-          "url": "https://api-base-mainnet-archive.n.dwellir.com"
+          "label": "Base RPC operator 1",
+          "url": "https://mainnet.base.org"
         },
         {
-          "label": "Steakhouse DeFi vault terms",
-          "url": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
+          "label": "Base RPC operator 2",
+          "url": "https://base-rpc.publicnode.com"
         },
         {
-          "label": "Base block 52630636, 2026-10-15T07:50:19Z; complete vault, controller and market census",
-          "url": "https://api-base-mainnet-archive.n.dwellir.com"
+          "label": "Morpho Vault V2 accounting and redemption",
+          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+        },
+        {
+          "label": "VaultV2 source",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+        },
+        {
+          "label": "MorphoMarketV1AdapterV2 source",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
         }
       ]
     },
@@ -5474,58 +5523,185 @@
     {
       "assetId": "steakusdg-steakhouse",
       "scopeKind": "whole-allocation",
-      "reviewedAt": "2026-10-15",
-      "expiresAt": "2026-11-15",
-      "reviewer": "Batch-64 review (Rev_SteakusdgSteakhouse)",
+      "reviewedAt": "2026-12-24",
+      "expiresAt": "2027-01-23",
+      "reviewer": "Pharos on-chain re-read 2026-12-24",
       "custody": "fully-onchain-no-offchain-custodian",
       "localLeverage": "no-borrowing-surface",
       "capitalReuse": "long-tail-overcollateralized-lending",
-      "rationale": "Robinhood block 89162029 (2026-10-15T10:43:17Z): complete sole-adapter census has five markets. Expected supplies total 519575704634991 raw USDG units plus idle 5104026716593 equals totalAssets 524679731351584 exactly. Each adapter position has zero borrowShares and zero posted collateral. Vault and adapter runtime exactly match their verified sources. No adapter borrowing, collateral-posting or arbitrary downstream-call surface is established by the reviewed source. Lending claims remain long-tail capital reuse. Immediate position custody is onchain; whole-book parent reserve custody and borrower collateral rights remain unknown, with no segregation or bankruptcy-remoteness assertion.",
+      "rationale": "At Robinhood Chain block 145577226 (2026-12-24T10:38:20Z), total assets are 599,319,882.08 USDG, of which 16,803,287.96 USDG (2.80%) is idle in the vault. Loans by borrower collateral, as a share of vault assets: USDe 57.95%, syrupUSDG 23.95%, mGLO 14.03%, spUSDG 1.14%, QQQ 0.05%, WETH 0.03%, SPY 0.02%; GOOGL, SPCX, NVDA, TSLA, AAPL, MSFT, AMZN, META, USO under 0.01% each. All positions are held by on-chain contracts. The adapter supplies and withdraws loans and has no function to borrow; its debt and posted collateral are zero in every market. Part of the collateral is issuer-specific or lightly traded, so the lending counts as reuse against long-tail collateral. This covers the vault's own positions. It does not establish who holds the borrowers' collateral or who is paid first after a default.",
       "observations": [
         {
           "chain": "robinhood",
           "address": "0xbeeff033f34c046626b8d0a041844c5d1a5409dd",
-          "function": "asset()/totalAssets()/totalSupply()/adaptersLength()/adapters(0)/accrueInterestView(); exact eth_getCode match",
-          "value": "{\"asset()\":\"0x0000000000000000000000005fc5360d0400a0fd4f2af552add042d716f1d168\",\"totalAssets()\":\"0x0000000000000000000000000000000000000000000000000001dd3185021020\",\"totalSupply()\":\"0x000000000000000000000000000000000000000001ada4336fa81e3bf02b64b1\",\"adaptersLength()\":\"0x0000000000000000000000000000000000000000000000000000000000000001\",\"adapters(uint256)\":\"0x00000000000000000000000044abc1d6ccff2696d98890b92e2157af242179c2\",\"liquidityAdapter()\":\"0x00000000000000000000000044abc1d6ccff2696d98890b92e2157af242179c2\",\"performanceFee()\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"managementFee()\":\"0x0000000000000000000000000000000000000000000000000000000000000000\"}",
-          "block": 89162029
+          "function": "totalAssets()/totalSupply()/convertToAssets(1e18)/asset.balanceOf(vault)/adaptersLength()/liquidityAdapter()",
+          "value": "{\"totalAssetsRaw\":\"599319882080365\",\"totalSupplyRaw\":\"589160840846914864479631657\",\"assetsPerShareRaw\":\"1017243\",\"idleRaw\":\"16803287960216\",\"adapters\":1,\"liquidityAdapter\":\"0x44abc1d6ccff2696d98890b92e2157af242179c2\"}",
+          "block": 145577226
         },
         {
           "chain": "robinhood",
           "address": "0x44abc1d6ccff2696d98890b92e2157af242179c2",
-          "function": "complete marketIds(i)/expectedSupplyAssets(id); engine position(id,adapter); exact eth_getCode match",
-          "value": "[{\"marketId\":\"0x127353ba63e08f74d8e9ce8a1c2b41b5f89c7167135b1c09fbed34a71b4cb06b\",\"expectedSupplyAssets\":\"223947\",\"paramsRaw\":\"0x0000000000000000000000005fc5360d0400a0fd4f2af552add042d716f1d1680000000000000000000000000bd7d308f8e1639fab988df18a8011f41eacad730000000000000000000000005e3645ed6ace5b212ad7cf51c75154897e2f80ad0000000000000000000000002bd3d5965b26b51814ac95127b2b80dd6ccc0fa10000000000000000000000000000000000000000000000000bef55718ad60000\",\"positionRaw\":\"0x00000000000000000000000000000000000000000000000000000033cfcb662100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\"},{\"marketId\":\"0x919a9b6b94dae7c86620eaf7a08e597aae8a4c3a9e9c7671771fbaf62b6b61c7\",\"expectedSupplyAssets\":\"131215324182392\",\"paramsRaw\":\"0x0000000000000000000000005fc5360d0400a0fd4f2af552add042d716f1d16800000000000000000000000040858070814a57fdf33a613ae84fe0a8b4a874f7000000000000000000000000152c638fad68913739ee19ba8ef47faeb09dca910000000000000000000000002bd3d5965b26b51814ac95127b2b80dd6ccc0fa10000000000000000000000000000000000000000000000000cb2bba6f17b8000\",\"positionRaw\":\"0x00000000000000000000000000000000000000000000000707b42a0e795efd7100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\"},{\"marketId\":\"0xc845da65a020ddca5f132efa8fea79676d8edfdea504226a4c01e7a9e34cddd6\",\"expectedSupplyAssets\":\"346452471891456\",\"paramsRaw\":\"0x0000000000000000000000005fc5360d0400a0fd4f2af552add042d716f1d1680000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34000000000000000000000000e64849bd4ad03dfabbe02bb521de19997a19055f0000000000000000000000002bd3d5965b26b51814ac95127b2b80dd6ccc0fa10000000000000000000000000000000000000000000000000cb2bba6f17b8000\",\"positionRaw\":\"0x000000000000000000000000000000000000000000000012922f4ff97a4e7f5200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\"},{\"marketId\":\"0x1efd13a2d1dc66a2466e7c25820537028e604791f00454d9c686fdfbf70f404d\",\"expectedSupplyAssets\":\"32694353424146\",\"paramsRaw\":\"0x0000000000000000000000005fc5360d0400a0fd4f2af552add042d716f1d168000000000000000000000000fed493f38c1aacb4ea4e6a11f8b9287849ee0096000000000000000000000000cb6edd02fdb9b0f2893e590ebed889214f4df6500000000000000000000000002bd3d5965b26b51814ac95127b2b80dd6ccc0fa10000000000000000000000000000000000000000000000000cb2bba6f17b8000\",\"positionRaw\":\"0x000000000000000000000000000000000000000000000001c277626d9630f3eb00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\"},{\"marketId\":\"0x0309c02dabf0be02682af1a2bde9a457f4df0f0b6bc889cde3f948e5315e4114\",\"expectedSupplyAssets\":\"9213554913050\",\"paramsRaw\":\"0x0000000000000000000000005fc5360d0400a0fd4f2af552add042d716f1d168000000000000000000000000de770c84fe66e063336b31737cfe9790f18c4087000000000000000000000000e694c531f65c4babc88a52d7178476e095e515740000000000000000000000002bd3d5965b26b51814ac95127b2b80dd6ccc0fa10000000000000000000000000000000000000000000000000cb2bba6f17b8000\",\"positionRaw\":\"0x0000000000000000000000000000000000000000000000007eb545b8c0bd0d2700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\"}]",
-          "block": 89162029
+          "function": "realAssets()/marketIdsLength()/parentVault(); vault.forceDeallocatePenalty(adapter)",
+          "value": "{\"realAssetsRaw\":\"582516594120149\",\"markets\":17,\"parentVault\":\"0xbeeff033f34c046626b8d0a041844c5d1a5409dd\",\"penaltyWad\":\"0\"}",
+          "block": 145577226
+        },
+        {
+          "chain": "robinhood",
+          "address": "0x44abc1d6ccff2696d98890b92e2157af242179c2",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0xc845da65a020ddca5f132efa8fea79676d8edfdea504226a4c01e7a9e34cddd6\",\"collateral\":\"USDe\",\"collateralToken\":\"0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34\",\"oracle\":\"0xe64849bd4ad03dfabbe02bb521de19997a19055f\",\"lltvPct\":91.5,\"assetsRaw\":\"347319441209107\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 145577226
+        },
+        {
+          "chain": "robinhood",
+          "address": "0x44abc1d6ccff2696d98890b92e2157af242179c2",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x919a9b6b94dae7c86620eaf7a08e597aae8a4c3a9e9c7671771fbaf62b6b61c7\",\"collateral\":\"syrupUSDG\",\"collateralToken\":\"0x40858070814a57fdf33a613ae84fe0a8b4a874f7\",\"oracle\":\"0x152c638fad68913739ee19ba8ef47faeb09dca91\",\"lltvPct\":91.5,\"assetsRaw\":\"143555100997331\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 145577226
+        },
+        {
+          "chain": "robinhood",
+          "address": "0x44abc1d6ccff2696d98890b92e2157af242179c2",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x93ed7865910b09f5a2e0dbfd4670c2d3bc1da9647f7c68e7975f37f497898cdb\",\"collateral\":\"mGLO\",\"collateralToken\":\"0xfed493f38c1aacb4ea4e6a11f8b9287849ee0096\",\"oracle\":\"0xd32146a0c1e4b79fd8d9ebcd4adc66b2b7397d4d\",\"lltvPct\":91.5,\"assetsRaw\":\"62636323416425\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 145577226
+        },
+        {
+          "chain": "robinhood",
+          "address": "0x44abc1d6ccff2696d98890b92e2157af242179c2",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x1efd13a2d1dc66a2466e7c25820537028e604791f00454d9c686fdfbf70f404d\",\"collateral\":\"mGLO\",\"collateralToken\":\"0xfed493f38c1aacb4ea4e6a11f8b9287849ee0096\",\"oracle\":\"0xcb6edd02fdb9b0f2893e590ebed889214f4df650\",\"lltvPct\":91.5,\"assetsRaw\":\"21476387049666\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 145577226
+        },
+        {
+          "chain": "robinhood",
+          "address": "0x44abc1d6ccff2696d98890b92e2157af242179c2",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x0309c02dabf0be02682af1a2bde9a457f4df0f0b6bc889cde3f948e5315e4114\",\"collateral\":\"spUSDG\",\"collateralToken\":\"0xde770c84fe66e063336b31737cfe9790f18c4087\",\"oracle\":\"0xe694c531f65c4babc88a52d7178476e095e51574\",\"lltvPct\":91.5,\"assetsRaw\":\"6859913206039\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 145577226
+        },
+        {
+          "chain": "robinhood",
+          "address": "0x44abc1d6ccff2696d98890b92e2157af242179c2",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x7508bd22c3b5623163666c34ef911c0bc36e36b4fce1a9093b7f22237e9016b0\",\"collateral\":\"QQQ\",\"collateralToken\":\"0xd5f3879160bc7c32ebb4dc785f8a4f505888de68\",\"oracle\":\"0xb245b8073ff100341b53458231e706b678a8acf8\",\"lltvPct\":77,\"assetsRaw\":\"286595221282\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 145577226
+        },
+        {
+          "chain": "robinhood",
+          "address": "0x44abc1d6ccff2696d98890b92e2157af242179c2",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x127353ba63e08f74d8e9ce8a1c2b41b5f89c7167135b1c09fbed34a71b4cb06b\",\"collateral\":\"WETH\",\"collateralToken\":\"0x0bd7d308f8e1639fab988df18a8011f41eacad73\",\"oracle\":\"0x5e3645ed6ace5b212ad7cf51c75154897e2f80ad\",\"lltvPct\":86,\"assetsRaw\":\"200624471599\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 145577226
+        },
+        {
+          "chain": "robinhood",
+          "address": "0x44abc1d6ccff2696d98890b92e2157af242179c2",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0xeb1739b2a69dd22a4285d366a06698a01018b37c24d2994fefe19cc72f313613\",\"collateral\":\"SPY\",\"collateralToken\":\"0x117cc2133c37b721f49de2a7a74833232b3b4c0c\",\"oracle\":\"0xae67ae490e82f186f34977cb6ed117b2585ecf6f\",\"lltvPct\":77,\"assetsRaw\":\"147492616350\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 145577226
+        },
+        {
+          "chain": "robinhood",
+          "address": "0x44abc1d6ccff2696d98890b92e2157af242179c2",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x7408b08b03e05ffd2d21c797489a0e77a28e4bb36acb4e827c69e805d06272b4\",\"collateral\":\"GOOGL\",\"collateralToken\":\"0x2e0847e8910a9732eb3fb1bb4b70a580adad4fe3\",\"oracle\":\"0x75e5f0e2fa72e6633371868ec62ddeaf534914d0\",\"lltvPct\":77,\"assetsRaw\":\"27125089154\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 145577226
+        },
+        {
+          "chain": "robinhood",
+          "address": "0x44abc1d6ccff2696d98890b92e2157af242179c2",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x10151e2ac82a820153520d9d77d56de1c84775e23b79bdc11e2e34282d9afa10\",\"collateral\":\"SPCX\",\"collateralToken\":\"0x4a0e65a3eccec6dbe60ae065f2e7bb85fae35eea\",\"oracle\":\"0xb9bde79161100a218d8b036cbf69cbcdfb71440a\",\"lltvPct\":62.5,\"assetsRaw\":\"3255245052\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 145577226
+        },
+        {
+          "chain": "robinhood",
+          "address": "0x44abc1d6ccff2696d98890b92e2157af242179c2",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x95312f02c1dae8407b2c80468a5657a9bd19c45ac277f1a61aa52c11444c5314\",\"collateral\":\"NVDA\",\"collateralToken\":\"0xd0601ce157db5bdc3162bbac2a2c8af5320d9eec\",\"oracle\":\"0x418da8be2d981f152fd9fc64ed42be2cdea52c5a\",\"lltvPct\":62.5,\"assetsRaw\":\"2645162679\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 145577226
+        },
+        {
+          "chain": "robinhood",
+          "address": "0x44abc1d6ccff2696d98890b92e2157af242179c2",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0xe29c7d3790037800101ecbad9c45de2067698d206cbcab7c25069a9f43c9eb98\",\"collateral\":\"TSLA\",\"collateralToken\":\"0x322f0929c4625ed5bad873c95208d54e1c003b2d\",\"oracle\":\"0x21167ce53f2cd12be8bc8525e0fda8474b042158\",\"lltvPct\":62.5,\"assetsRaw\":\"1669100666\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 145577226
+        },
+        {
+          "chain": "robinhood",
+          "address": "0x44abc1d6ccff2696d98890b92e2157af242179c2",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x947ae981cc823024ea00b602f6ea72d049cac05d66ef096198ceeb998651c175\",\"collateral\":\"AAPL\",\"collateralToken\":\"0xaf3d76f1834a1d425780943c99ea8a608f8a93f9\",\"oracle\":\"0xc03399c6b3179859f0104be26aee6f20f83589f3\",\"lltvPct\":62.5,\"assetsRaw\":\"12154229\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 145577226
+        },
+        {
+          "chain": "robinhood",
+          "address": "0x44abc1d6ccff2696d98890b92e2157af242179c2",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x6a3c410359177f0a921fc0990373c9ebb8703f079442c566e9d1b3a47dcbab09\",\"collateral\":\"MSFT\",\"collateralToken\":\"0xe93237c50d904957cf27e7b1133b510c669c2e74\",\"oracle\":\"0x35d43ff0da691d4b1b5dc4de658283612cb35673\",\"lltvPct\":77,\"assetsRaw\":\"3317682\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 145577226
+        },
+        {
+          "chain": "robinhood",
+          "address": "0x44abc1d6ccff2696d98890b92e2157af242179c2",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0xb35a172b251c20798f57c94c00533f68c55d7b887980ea859c3f8327d7879e42\",\"collateral\":\"AMZN\",\"collateralToken\":\"0x12f190a9f9d7d37a250758b26824b97ce941bf54\",\"oracle\":\"0x4eb423ad51d9b63da3188fa1fd00fd307e09026b\",\"lltvPct\":77,\"assetsRaw\":\"3084695\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 145577226
+        },
+        {
+          "chain": "robinhood",
+          "address": "0x44abc1d6ccff2696d98890b92e2157af242179c2",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x54f3f301f3a45a9c3093269159a3163f321b3992a498829ed16c129d6927c31d\",\"collateral\":\"META\",\"collateralToken\":\"0xc0d6457c16cc70d6790dd43521c899c87ce02f35\",\"oracle\":\"0x8f726c7021745668b2b014cc0fb09b40de90d5d8\",\"lltvPct\":62.5,\"assetsRaw\":\"2745339\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 145577226
+        },
+        {
+          "chain": "robinhood",
+          "address": "0x44abc1d6ccff2696d98890b92e2157af242179c2",
+          "function": "expectedSupplyAssets(id); Morpho.idToMarketParams(id)/position(id,adapter)",
+          "value": "{\"marketId\":\"0x51318ab2a26817c793a1c17965388a4f345075d605ffd282a5a496cf92622926\",\"collateral\":\"USO\",\"collateralToken\":\"0xa30fa36db767ad9ed3f7a60fc79526fb4d56d344\",\"oracle\":\"0x0d8b5888cd45cd83752700b0b364aed1d99667a9\",\"lltvPct\":62.5,\"assetsRaw\":\"32854\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\"}",
+          "block": 145577226
         }
       ],
       "sources": [
         {
-          "label": "Exact verified vault executable",
-          "url": "https://sourcify.dev/server/v2/contract/4663/0xbeeff033f34c046626b8d0a041844c5d1a5409dd?fields=all"
+          "label": "Morpho vault page",
+          "url": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
         },
         {
-          "label": "Exact verified sole adapter executable",
-          "url": "https://sourcify.dev/server/v2/contract/4663/0x44abc1d6ccff2696d98890b92e2157af242179c2?fields=all"
+          "label": "Robinhood Chain block 145577226, 2026-12-24T10:38:20Z, read with two RPC operators",
+          "url": "https://rpc.mainnet.chain.robinhood.com"
         },
         {
-          "label": "Robinhood block 89162029 (2026-10-15T10:43:17Z), complete allocation and position census",
-          "url": "https://api-robinhood-mainnet-archive.n.dwellir.com"
+          "label": "Robinhood Chain RPC operator 2",
+          "url": "https://robinhood-rpc.publicnode.com"
         },
         {
-          "label": "Steakhouse DeFi vault terms",
-          "url": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
+          "label": "Morpho Vault V2 accounting and redemption",
+          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+        },
+        {
+          "label": "VaultV2 source",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+        },
+        {
+          "label": "MorphoMarketV1AdapterV2 source",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
         }
       ]
     },
     {
       "assetId": "susdx-axis",
       "scopeKind": "whole-allocation",
-      "reviewedAt": "2026-10-15",
+      "reviewedAt": "2026-12-24",
       "expiresAt": "2027-01-01",
-      "reviewer": "Batch-64 review 2026-10-15 (Rev_SusdxAxis)",
+      "reviewer": "Batch-64 review 2026-10-15 (Rev_SusdxAxis); Claude control-drift review 2026-12-24",
       "custody": "fully-onchain-no-offchain-custodian",
       "localLeverage": "no-borrowing-surface",
       "capitalReuse": "none",
-      "rationale": "At Ethereum block 26197360 (2026-10-15T10:37:11Z), the exact V2 proxy resolves to 0x1d8191c20c06c5628f1a977bc6d6afe7dd541cf2 and pinned runtime bytecode matches the verified Blockscout implementation. The complete vault source and inherited ERC4626 sources hold USDx locally with no strategy, lending, approval or borrowing surface. Funded rewards and pending/claimable redemption buckets remain in-vault. USDx.balanceOf(vault) equals getVaultState.requiredAssets across every bucket, not totalAssets alone. rescueTokens can transfer only unrelated tokens or surplus USDx. This fully-onchain finding is contract-local; the catalog's whole-book custodyModel stays unknown, matching usdx-axis, because the parent USDx claim inherits offchain venue custody whose aggregate tier is unestablished. Upgrade, restrictions and permissioned servicing remain. Cancellations were paused at this pin; requests, claims, servicing and deposits were unpaused.",
+      "rationale": "At Ethereum block 26197360 (2026-10-15T10:37:11Z), the exact V2 proxy resolves to 0x1d8191c20c06c5628f1a977bc6d6afe7dd541cf2 and pinned runtime bytecode matches the verified Blockscout implementation. The complete vault source and inherited ERC4626 sources hold USDx locally with no strategy, lending, approval or borrowing surface. Funded rewards and pending/claimable redemption buckets remain in-vault. USDx.balanceOf(vault) equals getVaultState.requiredAssets across every bucket, not totalAssets alone. rescueTokens can transfer only unrelated tokens or surplus USDx. This fully-onchain finding is contract-local; the catalog's whole-book custodyModel stays unknown, matching usdx-axis, because the parent USDx claim inherits offchain venue custody whose aggregate tier is unestablished. Upgrade, restrictions and permissioned servicing remain. Cancellations were paused at this pin; requests, claims, servicing and deposits were unpaused. Update 2026-12-24: since block 26699098 the proxy uses 0x3b2d3e5ba6c90c5ec4c5002b6a131dbcef578b43, whose source is not published. Its runtime makes the same number of external calls as the verified version and the only selector it adds is one view function, so no strategy, lending or borrowing path was found. This is a bytecode reading, not a source review. At block 26701700 USDx.balanceOf(vault) again equals requiredAssets, and cancellations are open. The expiry date is unchanged.",
       "observations": [
         {
           "chain": "ethereum",
@@ -5533,11 +5709,18 @@
           "function": "asset()/totalAssets()/getVaultState()/USDx.balanceOf(vault)/EIP1967 implementation",
           "value": "asset=0xa1fa7777974312f7d801a8880714a218f76233f8; implementation=0x1d8191c20c06c5628f1a977bc6d6afe7dd541cf2; totalAssets=36018311186761451471271827; totalSupply=34697103474753935170938607; USDx balance=requiredAssets=45534526553486274453968047; pending=9494452838503114589099543; claimable=539148592078763963117; unvestedRewards=21223379629629629633560; solvent=true; cancelPaused=true; deployed implementation runtime matches verified source",
           "block": 26197360
+        },
+        {
+          "chain": "ethereum",
+          "address": "0xeb892628d1e58bc475a6dcb7f5dbc4f591632aa4",
+          "function": "asset()/totalAssets()/getVaultState()/USDx.balanceOf(vault)/EIP1967 implementation",
+          "value": "asset=0xa1fa7777974312f7d801a8880714a218f76233f8; implementation=0x3b2d3e5ba6c90c5ec4c5002b6a131dbcef578b43; totalAssets=34660423928814103707852941; totalSupply=32551982375356603914108833; USDx balance=requiredAssets=37896455719498902897915134; pending=2582335841082893154333218; claimable=595416465987208915502479; solvent=true; cancelPaused=false",
+          "block": 26701700
         }
       ],
       "sources": [
         {
-          "label": "Exact verified StakedUSDx implementation and complete inherited sources",
+          "label": "Verified StakedUSDx implementation before the 2026-12-24 upgrade, with inherited sources",
           "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x1d8191c20c06c5628f1a977bc6d6afe7dd541cf2"
         },
         {
@@ -5551,6 +5734,14 @@
         {
           "label": "Pinned Ethereum block 26197360, 2026-10-15T10:37:11Z",
           "url": "https://etherscan.io/block/26197360"
+        },
+        {
+          "label": "Current StakedUSDx implementation, no published source",
+          "url": "https://etherscan.io/address/0x3b2d3e5ba6c90c5ec4c5002b6a131dbcef578b43#code"
+        },
+        {
+          "label": "Pinned Ethereum block 26701700, 2026-12-24T17:23:35Z",
+          "url": "https://etherscan.io/block/26701700"
         }
       ]
     },

@@ -11,7 +11,8 @@
         "0x00000000efe302beaa2b3e6e1b18d08d69a9012a"
       ],
       "implementationAddresses": [
-        "0xc1e3c7d486d6a92fbe920232e439eec2ceb112da"
+        "0xc1e3c7d486d6a92fbe920232e439eec2ceb112da",
+        "0x0000000000000d1dd95e299c2ab8df107dc83aed"
       ],
       "adminAddresses": [
         "0xb8fcc66d613e5f54ee6a425ddbf4a2fdbe4dedee"
@@ -27,7 +28,8 @@
         "mantle:0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
         "katana:0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
         "immutable-zkevm:0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
-        "plume:0x00000000efe302beaa2b3e6e1b18d08d69a9012a"
+        "plume:0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
+        "fraxtal:0x00000000efe302beaa2b3e6e1b18d08d69a9012a"
       ],
       "canChangeMintLogic": true,
       "controlRef": "AUSD EVM role administrator and proxy-admin owner",
@@ -128,7 +130,8 @@
           "mantle:0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
           "katana:0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
           "immutable-zkevm:0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
-          "plume:0x00000000efe302beaa2b3e6e1b18d08d69a9012a"
+          "plume:0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
+          "fraxtal:0x00000000efe302beaa2b3e6e1b18d08d69a9012a"
         ],
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
@@ -140,7 +143,33 @@
             "url": "https://etherscan.io/address/0x00000000efe302beaa2b3e6e1b18d08d69a9012a"
           }
         ],
-        "evidence": "At Ethereum block 25712131, getAccessControlManagerRoleMembers() still returned only this EOA. AUSD.proxyAdminAddress() returned AgoraProxyAdmin 0xb8fcc66d613e5f54ee6a425ddbf4a2fdbe4dedee, whose owner() also returned this EOA. It can grant minter and rate-limit-manager roles and replace mint-critical implementation logic."
+        "evidence": "At Ethereum block 25712131, getAccessControlManagerRoleMembers() still returned only this EOA. AUSD.proxyAdminAddress() returned AgoraProxyAdmin 0xb8fcc66d613e5f54ee6a425ddbf4a2fdbe4dedee, whose owner() also returned this EOA. It can grant minter and rate-limit-manager roles and replace mint-critical implementation logic. At Fraxtal block 45659070 on 2026-12-24 the same AgoraProxyAdmin and owner controlled the Fraxtal proxy; that token still runs an older implementation without these roles."
+      },
+      {
+        "chain": "fraxtal",
+        "address": "0xf0e2fe027217bd70eb4d5eb8be7a7160066cce01",
+        "label": "AUSD Fraxtal administrator",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "deploymentRefs": [
+          "fraxtal:0x00000000efe302beaa2b3e6e1b18d08d69a9012a"
+        ],
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 45659070,
+        "sources": [
+          {
+            "label": "Agora AUSD issuance metrics",
+            "url": "https://api.agora.finance/v0/metrics"
+          },
+          {
+            "label": "AUSD on Fraxtal",
+            "url": "https://fraxscan.com/address/0x00000000efe302beaa2b3e6e1b18d08d69a9012a"
+          }
+        ],
+        "evidence": "At Fraxtal block 45659070 adminAddress() returned this account, which has no code. minterAddress() was zero, so no account can mint on Fraxtal; this administrator can name one."
       },
       {
         "chain": "solana",

@@ -3,18 +3,18 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, URL } from "node:url";
 import { describe, expect, it } from "vitest";
-import { adaptReMetrics } from "../re-metrics";
+import { encodeBalanceOfCallData } from "../../../lib/evm-selectors";
 import { validateAdapterOutput } from "../validate";
-import { extractEscapedJsonValueAfterKey } from "../html";
 import {
   adapterFixture,
+  encodeLatestRoundData,
   expectedSlice,
   expectAdapterWarning,
-  expectValidAdapterOutput,
   expectWarnings,
   installAdapterNetwork,
   runAdapter,
   expectWarningEffect,
+  type AdapterRpcValue,
 } from "./reserve-adapter.test-support";
 import { adaptCircleTransparency } from "../circle-transparency";
 import { getReserveAdapter } from "../index";
@@ -29,326 +29,108 @@ import { adaptQuantozTransparency } from "../quantoz-transparency";
 import { adaptSgForgeCoinvertible } from "../sgforge-coinvertible";
 
 const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
-const SAMPLE_HTML = readGzipTextFixture(new URL("./fixtures/re-metrics-series.html.gz", import.meta.url));
-const CURRENT_HTML = readGzipTextFixture(new URL("./fixtures/re-metrics-2026-09-30.html.gz", import.meta.url));
-
-function mutateFixtureField<T>(key: string, mutate: (value: T) => void): string {
-  const anchor = `\\"${key}\\":`;
-  const original = extractEscapedJsonValueAfterKey(SAMPLE_HTML, anchor, "re-metrics");
-  const value = JSON.parse(original) as T;
-  mutate(value);
-  // Next's embedded JSON leaves Unicode escapes single-escaped.
-  const fragment = anchor + original.replaceAll('"', '\\"');
-  if (!SAMPLE_HTML.includes(fragment)) throw new Error(`Missing encoded fixture field: ${key}`);
-  return SAMPLE_HTML.replace(fragment, anchor + JSON.stringify(JSON.stringify(value)).slice(1, -1));
-}
-
-function metricsHtml(tokenSymbol = "usdc", valueWei = "100000000000000000000", redemptionRows?: unknown[], asOf = "2026-04-14") {
-  const payload = {
-    initialChainBreakdowns: { ethereum: { asOf, rows: [{ tokenSymbol, valueWei, valueKnown: true }] } },
-    initialCards: [{ seriesKey: "offchain_capital", stats: { current: 100 }, points: [{ date: asOf.slice(0, 10), value: 100 }] }],
-    ...(redemptionRows === undefined ? {} : { redemptionRows }),
-  };
-  return `<script>self.__next_f.push([1,${JSON.stringify(JSON.stringify(payload))}]);</script>`;
-}
-
-type FixtureReserveRow = { tokenSymbol?: unknown; valueWei?: unknown; valueKnown?: unknown };
-type FixtureBreakdowns = Record<string, { rows: FixtureReserveRow[] }>;
-
-describe("adaptReMetrics", () => {
-  it("withholds token-specific dependencies when the issuer only supplies byAsset numerators", () => {
-    const result = adaptReMetrics(CURRENT_HTML);
-    expect(result.slices.every((slice) => slice.coinId == null && slice.depType == null)).toBe(true);
-    expect(result.slices.find((slice) => slice.sourceKey === "re-metrics:token:susde")?.pct).toBeGreaterThan(0);
-    expect(result.slices.find((slice) => slice.sourceKey === "re-metrics:token:susds")?.pct).toBeGreaterThan(0);
-    expect(result.slices.reduce((sum, slice) => sum + slice.pct, 0)).toBeCloseTo(100, 10);
-    expect(result.metadata).toMatchObject({
-      compositionScope: "protocol-pooled",
-      tokenAttribution: "withheld-offchain-denominator-and-tranche-waterfall",
-    });
-    expectAdapterWarning(result, "re-metrics-token-attribution-withheld", "info");
-  });
-  it("maps the Re metrics payload into live reserve slices", () => {
-    const result = adaptReMetrics(SAMPLE_HTML);
-
-    expect(result.slices.every((slice) => slice.coinId == null && slice.depType == null)).toBe(true);
-    expect(result.slices.reduce((sum, slice) => sum + slice.pct, 0)).toBeCloseTo(100, 10);
-    const breakdowns = JSON.parse(extractEscapedJsonValueAfterKey(
-      SAMPLE_HTML, '\\"initialChainBreakdowns\\":', "re-metrics",
-    )) as Record<string, { rows: Array<{ tokenSymbol: string; valueWei: string }> }>;
-    const rows = Object.values(breakdowns).flatMap(({ rows }) => rows);
-    const total = rows.reduce((sum, row) => sum + Number(BigInt(row.valueWei)) / 1e18, 250402573.22802934);
-    const susde = rows.filter((row) => row.tokenSymbol.toLowerCase() === "susde")
-      .reduce((sum, row) => sum + Number(BigInt(row.valueWei)) / 1e18, 0);
-    expect(result.slices.find((slice) => slice.sourceKey === "re-metrics:token:susde")?.pct)
-      .toBeCloseTo(susde / total * 100, 10);
-    expect(result.metadata).toMatchObject({
-      chainBreakdownCount: 4,
-      trackedTokenCount: 6,
-      offchainCapitalUsd: 250402573.22802934,
-      offchainAsOf: Date.parse("2026-11-10T00:00:00.000Z") / 1000,
-      sourceTimestamp: Math.floor(Date.parse("2026-11-10T00:00:00.000Z") / 1000),
-      freshnessMode: "verified",
-      stableAssetUsd: expect.any(Number),
-      redemptionRowsCount: 2,
-      redemption: {
-        capacityUsd: 166998504.4604357,
-        capacityKind: "live-direct-bounded",
-        freshnessKind: "same-run-api",
-        routeStatus: "unknown",
-        routeStatusSource: "protocol-api",
-        holderEligibility: "any-holder",
-      },
-    });
-    expectWarnings(result, ["re-metrics-offchain-capital-branch", "re-metrics-token-attribution-withheld"]);
-  });
-
-  it.each(["initialCards", "initialTvlData", "both"] as const)("parses %s with initialCards taking precedence and warns which branch fired", (format) => {
-    const payload = {
-      initialChainBreakdowns: {
-        ethereum: { asOf: "2026-04-14", rows: [{ tokenSymbol: "usdc", valueWei: "100000000000000000000", valueKnown: true }] },
-      },
-      ...(format !== "initialTvlData" ? {
-        initialCards: [{ seriesKey: "offchain_capital", stats: { current: 300 }, points: [{ date: "2026-04-14", value: 300 }] }],
-      } : {}),
-      ...(format !== "initialCards" ? { initialTvlData: [{ date: "2026-04-14", offchain_capital: 100 }] } : {}),
-    };
-    const html = `<script>self.__next_f.push([1,${JSON.stringify(JSON.stringify(payload))}]);</script>`;
-    const result = adaptReMetrics(html);
-    expect(result.metadata?.offchainCapitalUsd).toBe(format === "initialTvlData" ? 100 : 300);
-    expect(result.slices.find(({ sourceKey }) => sourceKey === "re-metrics:token:usdc")?.pct).toBe(format === "initialTvlData" ? 50 : 25);
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "re-metrics-offchain-capital-branch",
-      effect: "info",
-      message: expect.stringContaining(format === "initialTvlData" ? "initialTvlData fallback" : "initialCards series"),
-    }));
-  });
-
-  it("maps liUSD 4w explicitly instead of degrading as an unmapped token", () => {
-    const html = metricsHtml("liusd-4w");
-    const result = adaptReMetrics(html);
-
-    expect(result.slices).toEqual([
-      expectedSlice("re-metrics:token:liusd-4w", "liUSD 4w vault", 50, "medium"),
-      expectedSlice("re-metrics:offchain-capital", "Off-chain insurance / reinsurance capital", 50, "medium"),
-    ]);
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "re-metrics-offchain-capital-branch",
-      effect: "info",
-      message: expect.stringContaining("initialCards series"),
-    }));
-  });
-
-  it("extracts instant redemption vault capacity from redemptionRows", () => {
-    const html = metricsHtml("usdc", "100000000000000000000", [
-      { chainName: "Ethereum", vaultAddress: "0x5C454f5526e41fBE917b63475CD8CA7E4631B147",
-        custodialWalletAddress: "0x9eA38e09F41A9DE53972a68268BA0Dcc6d2fAdf8", totalReserveValueWei: "25000000000000000000000000" },
-      { chainName: "Base", vaultAddress: "0x9AB62AebAbE738AB233C447eEdCE88D1D0a61FE3",
-        custodialWalletAddress: "0x81d3C071d9c6d3d1f2f307004e9E5bB6db089f64", totalReserveValueWei: "500000000000000000000000" },
-    ], "2026-06-15T10:00:00.000Z");
-    const result = adaptReMetrics(html);
-
-    expect(result.metadata).toMatchObject({
-      redemptionRowsCount: 2,
-      redemption: {
-        capacityUsd: 25_500_000,
-        capacityKind: "live-direct-bounded",
-        freshnessKind: "same-run-api",
-        routeStatus: "unknown",
-        routeStatusSource: "protocol-api",
-        holderEligibility: "any-holder",
-      },
-      details: {
-        redemptionRows: [
-          expect.objectContaining({ chainName: "Ethereum", capacityUsd: 25_000_000 }),
-          expect.objectContaining({ chainName: "Base", capacityUsd: 500_000 }),
-        ],
-      },
-    });
-    expectValidAdapterOutput("re-metrics", result);
-  });
-
-  it("normalizes large wei-denominated token values", () => {
-    const html = metricsHtml("usdc", "100000000000000000000000123456");
-    const result = adaptReMetrics(html);
-
-    expect(result.metadata?.stableAssetUsd).toBe(100_000_000_000);
-    expect(result.slices[0]).toMatchObject({
-      sourceKey: "re-metrics:token:usdc",
-      risk: "low",
-    });
-    expect(result.slices[0].coinId).toBeUndefined();
-    expect(result.slices[0].depType).toBeUndefined();
-  });
-
-  it("throws when the page no longer exposes the expected metrics payload", () => {
-    expect(() => adaptReMetrics("<html></html>")).toThrow("layout-changed");
-  });
-
-  it("keeps parser failures distinguishable from layout drift", () => {
-    const malformedHtml = `
-<html>
-  <body>
-    <script>
-      self.__next_f.push([1,"...\\\"initialCards\\\":[bad-json],\\\"initialChainBreakdowns\\\":{}..."]);
-    </script>
-  </body>
-</html>
-`;
-    expect(() => adaptReMetrics(malformedHtml)).toThrow("parse-failed");
-  });
-
-  it.each([
-    ["initialChainBreakdowns", []],
-    ["initialCards", {}],
-    ["initialTvlData", {}],
-    ["redemptionRows", {}],
-  ])("rejects a wrong container for %s", (field, value) => {
-    const payload = {
-      initialChainBreakdowns: {
-        ethereum: { asOf: "2026-04-14", rows: [{ tokenSymbol: "usdc", valueWei: "100000000000000000000", valueKnown: true }] },
-      },
-      ...(field !== "initialTvlData" ? {
-        initialCards: [{ seriesKey: "offchain_capital", stats: { current: 100 }, points: [{ date: "2026-04-14", value: 100 }] }],
-      } : {}),
-      [field as string]: value,
-    };
-    const html = `<script>self.__next_f.push([1,${JSON.stringify(JSON.stringify(payload))}]);</script>`;
-    expect(() => adaptReMetrics(html)).toThrow("parse-failed");
-  });
-
-  it("keeps absent optional redemption data absent", () => {
-    expect(adaptReMetrics(metricsHtml()).metadata?.redemption).toBeUndefined();
-  });
-});
 
 describe("fetchReMetricsReserves", () => {
-  const url = "https://app.re.xyz/metrics";
-  const nowSec = Math.floor(Date.parse("2026-11-10T12:00:00Z") / 1000);
+  const nowSec = 1_798_109_100;
+  const SUSDE = "0x9d39a5de30e57443bff2a8307a4256c8797a3497";
+  const FEED = "avalanche:0xc79a363a3f849d8b3f6a1932f748ea9d4fb2f607";
+  const LP = "ethereum:0x5c2ab69eb2bf12a2f4572d178687bd4660512972";
+  const GATEWAY = "ethereum:0x8aeb9453ef22cb38abc7a3af9c208f65c1bfe31e";
+  const VAULT = "0x5c454f5526e41fbe917b63475cd8ca7e4631b147";
+  const CUSTODY = "0x295f67fdb21255a3db82964445628a706fbe689e";
+  const E18 = 10n ** 18n;
+  const susdeOf = (holder: string) => `ethereum:${SUSDE}:${encodeBalanceOfCallData(holder)}`;
+  // Whole-token balances: 40 sUSDe and 4 LP in custody, 10 sUSDe in the vault, 6 USDC on Base.
+  const rpc = (overrides: Record<string, AdapterRpcValue> = {}): Record<string, AdapterRpcValue> => ({
+    "balanceOf(address)": 0,
+    [susdeOf(CUSTODY)]: 40n * E18,
+    [susdeOf(VAULT)]: 10n * E18,
+    [`base:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913:${encodeBalanceOfCallData(CUSTODY)}`]: 6_000_000,
+    [`${LP}:balanceOf(address)`]: 4n * E18,
+    [`${LP}:get_virtual_price()`]: E18,
+    [`${FEED}:decimals()`]: 8,
+    [`${FEED}:latestRoundData()`]: encodeLatestRoundData({ answer: 90n * 10n ** 8n, updatedAt: nowSec - 40_000 }),
+    [`${GATEWAY}:currentMode()`]: 1,
+    [`${GATEWAY}:instantRedemption()`]: "0xa31deebb3680a3007120e74bcbdf4df36f042a40",
+    "activePayoutToken()": SUSDE,
+    "availableBalance(address)": 10n * E18,
+    "getRemainingDailyLimit()": 25n * E18,
+    "getRemainingUserLimit(address)": 12n * E18,
+    "paused()": false,
+    "feeBps()": 25,
+    "maxRedemption()": 1_000_000n * E18,
+    ...overrides,
+  });
+  const quote = (price: number) => ({ price, timestamp: nowSec, confidence: 0.99 });
+  const prices = { coins: {
+    [`ethereum:${SUSDE}`]: quote(2),
+    "ethereum:0x4c9edd5852cd905f086c759e8383e09bff1e68b3": quote(1),
+    "ethereum:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": quote(1),
+    // Older than the off-chain feed, so it dates the whole book.
+    "ethereum:0xdac17f958d2ee523a2206206994597c13d831ec7": { ...quote(1), timestamp: nowSec - 50_000 },
+  } };
+  const fixture = adapterFixture("re-metrics", "reusd-re-protocol", nowSec);
+  const runReusd = (overrides?: Record<string, AdapterRpcValue>, options?: Parameters<typeof fixture>[1], susde: object = quote(2)) => fixture({
+    rpc: rpc(overrides), block: { timestamp: nowSec - 60 },
+    json: { [`https://coins.llama.fi/prices/current/${Object.keys(prices.coins).sort().join(",")}`]: { coins: { ...prices.coins, [`ethereum:${SUSDE}`]: susde } } },
+  }, options);
 
-  const runReusd = adapterFixture("re-metrics", "reusd-re-protocol", nowSec);
-  const rePage = (html: string) => ({ html: { [url]: html } });
+  it("adds every documented wallet, redemption balances included, to the attested off-chain capital", async () => {
+    const { result } = await runReusd();
+    expect(result.slices).toEqual([
+      expectedSlice("re-metrics:token:susde", "sUSDe (delta-neutral ETH basis)", 50, "high"),
+      expectedSlice("re-metrics:offchain-capital", "Off-chain insurance / reinsurance capital", 45, "medium"),
+      expectedSlice("re-metrics:token:usdc", "USDC reserves", 3, "low"),
+      expectedSlice("re-metrics:token:reusd/susde", "reUSD / sUSDe LP position", 2, "high"),
+    ]);
+    expect(result.metadata).toMatchObject({
+      totalReserveUsd: 200, offchainCapitalUsd: 90, sourceTimestamp: nowSec - 50_000, freshnessMode: "verified",
+      redemption: { capacityUsd: 20, routeStatus: "open", feeBps: 25, holderEligibility: "verified-customer", outputAssetKeys: ["susde-ethena"] },
+    });
+    expectWarnings(result, ["re-metrics-token-attribution-withheld"]);
+  });
 
-  it("fetches the embedded metrics page through the shared network harness", async () => {
-    const { result, network } = await runReusd(rePage(SAMPLE_HTML));
-    expect(result.metadata).toMatchObject({ chainBreakdownCount: 4, trackedTokenCount: 6 });
-    expect(network.requests).toEqual([{ url, method: "GET" }]);
+  it.each([undefined, nowSec + 601])("claims no verified date for the book when the sUSDe quote is dated %s", async (timestamp) => {
+    const { metadata } = (await runReusd({}, {}, { ...quote(2), timestamp })).result;
+    expect(metadata).toMatchObject({ totalReserveUsd: 200, freshnessMode: "unverified", details: { observedBlocks: expect.any(Array) } });
+    expect(metadata).not.toHaveProperty("sourceTimestamp");
   });
 
   it.each([
-    ["missing amount", { valueWei: undefined }, "amount-unavailable"],
-    ["malformed amount", { valueWei: "broken" }, "amount-unavailable"],
-    ["negative amount", { valueWei: "-1" }, "amount-unavailable"],
-    ["numeric amount", { valueWei: 100 }, "amount-unavailable"],
-    ["unknown valuation", { valueKnown: false }, "valuation-unavailable"],
-    ["missing valuation", { valueKnown: undefined }, "valuation-unavailable"],
-    ["missing symbol", { tokenSymbol: undefined }, "identity-unavailable"],
-    ["blank symbol", { tokenSymbol: " " }, "identity-unavailable"],
-  ] as const)("withholds composition for a risky row with %s", async (_label, patch, reason) => {
-    const html = mutateFixtureField<FixtureBreakdowns>("initialChainBreakdowns", (breakdowns) => {
-      const row = Object.values(breakdowns).flatMap(({ rows }) => rows)
-        .find(({ tokenSymbol }) => typeof tokenSymbol === "string" && tokenSymbol.toLowerCase() === "susde");
-      if (!row) throw new Error("Missing sUSDe fixture position");
-      Object.assign(row, patch);
-    });
-    const { result } = await runReusd(rePage(html), { validate: false });
-    expect(result.slices).toEqual([]);
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: `re-metrics-reserve-${reason}`, effect: "fatal",
-    }));
-    expect(result.metadata?.freshnessMode).toBe("unverified");
-    expect(result.metadata?.stableAssetUsd).toBeUndefined();
-    expect(result.metadata?.redemption?.capacityUsd).toBe(166998504.4604357);
-    expect(validateAdapterOutput(result, { now: nowSec }).valid).toBe(false);
+    ["the remaining daily allowance", { "getRemainingDailyLimit()": 3n * E18 }, 6, "open"],
+    ["the daily allowance of one wallet", { "getRemainingUserLimit(address)": 2n * E18 }, 4, "open"],
+    ["the limit of one transaction", { "maxRedemption()": 5n * E18 }, 5, "open"],
+    ["a paused redemption module", { "ethereum:0xa31deebb3680a3007120e74bcbdf4df36f042a40:paused()": true }, 0, "paused"],
+    ["an open redemption window", { [`${GATEWAY}:currentMode()`]: 2 }, 0, "paused"],
+  ])("bounds instant capacity by %s", async (_label, overrides, capacityUsd, routeStatus) => {
+    const { result } = await runReusd(overrides);
+    expect(result.metadata?.redemption).toMatchObject({ capacityUsd, routeStatus });
   });
 
-  it("withholds composition when off-chain capital has no usable valuation", async () => {
-    const html = mutateFixtureField<Array<{ seriesKey: string; stats?: { current?: unknown }; points?: unknown[] }>>("initialCards", (cards) => {
-      const card = cards.find(({ seriesKey }) => seriesKey === "offchain_capital");
-      if (!card) throw new Error("Missing off-chain fixture capital");
-      card.stats = {};
-      card.points = [];
-    });
-    const { result } = await runReusd(rePage(html), { validate: false });
-    expect(result.slices).toEqual([]);
-    expectAdapterWarning(result, "re-metrics-offchain-value-unavailable", "fatal");
-    expect(validateAdapterOutput(result, { now: nowSec }).valid).toBe(false);
-  });
-
-  it("admits a positively identified explicit zero position without requiring its clock", async () => {
-    const html = mutateFixtureField<FixtureBreakdowns>("initialChainBreakdowns", (breakdowns) => {
-      breakdowns.zero = { rows: [{ tokenSymbol: "susde", valueWei: "0", valueKnown: true }] };
-    });
-    const { result } = await runReusd(rePage(html));
-    expect(result.slices).toEqual(adaptReMetrics(SAMPLE_HTML).slices);
-    expect(result.metadata?.freshnessMode).toBe("verified");
-  });
-
-  it.each([undefined, null, "broken", "-1", 100])("withholds partial redemption capacity for %s", async (amount) => {
-    const html = mutateFixtureField<Array<{ totalReserveValueWei?: unknown }>>("redemptionRows", (rows) => {
-      rows[0].totalReserveValueWei = amount;
-    });
-    const { result } = await runReusd(rePage(html));
-    expect(result.slices).toEqual(adaptReMetrics(SAMPLE_HTML).slices);
+  it.each([
+    ["an unreadable vault balance", { "availableBalance(address)": null }],
+    ["an unreadable transaction limit", { "maxRedemption()": null }],
+    ["an unreadable pause flag", { "paused()": null }],
+    ["a replaced redemption module", { [`${GATEWAY}:instantRedemption()`]: VAULT }],
+    ["a different payout token", { "activePayoutToken()": CUSTODY }],
+  ])("withholds route capacity but keeps the book for %s", async (_label, overrides) => {
+    const { result } = await runReusd(overrides);
     expect(result.metadata?.redemption).toBeUndefined();
-    expect(result.metadata?.redemptionRowsCount).toBeUndefined();
-    expectAdapterWarning(result, "re-metrics-redemption-incomplete", "degraded");
-  });
-
-  it("publishes observed zero redemption capacity rather than unavailable capacity", async () => {
-    const html = mutateFixtureField<Array<{ totalReserveValueWei: string }>>("redemptionRows", (rows) => {
-      for (const row of rows) row.totalReserveValueWei = "0";
-    });
-    const { result } = await runReusd(rePage(html));
-    expect(result.metadata?.redemption?.capacityUsd).toBe(0);
-    expect(result.metadata?.redemptionRowsCount).toBe(2);
-    expect(result.slices).toEqual(adaptReMetrics(SAMPLE_HTML).slices);
-  });
-
-  it("rejects a renamed chain-breakdown field instead of publishing stale composition", async () => {
-    const drifted = SAMPLE_HTML.replace("\\\"initialChainBreakdowns\\\":", "\\\"chainBreakdowns\\\":");
-    await expect(runReusd(rePage(drifted), { validate: false })).rejects.toThrow("layout-changed");
+    expect(result.metadata?.totalReserveUsd).toBe(200);
+    expectAdapterWarning(result, "re-metrics-redemption-incomplete", "info");
   });
 
   it.each([
-    ["an empty breakdowns object", {}],
-    ["chains whose rows all report no value", {
-      ethereum: { asOf: "2026-09-30", rows: [] },
-      base: { asOf: "2026-09-30", rows: [{ tokenSymbol: "usdc", valueWei: "0", valueKnown: true }] },
+    ["a failed wallet read", { [susdeOf(VAULT)]: null }],
+    ["a failed off-chain feed", { [`${FEED}:latestRoundData()`]: null }],
+    ["an off-chain feed older than three days", {
+      [`${FEED}:latestRoundData()`]: encodeLatestRoundData({ answer: 90n * 10n ** 8n, updatedAt: nowSec - 260_000 }),
     }],
-  ])("withholds composition for %s instead of publishing 100%% off-chain capital", (_label, initialChainBreakdowns) => {
-    const payload = {
-      initialChainBreakdowns,
-      initialCards: [{
-        seriesKey: "offchain_capital",
-        stats: { current: 250_178_472.84 },
-        points: [{ date: "2026-09-30", value: 250_178_472.84 }],
-      }],
-    };
-    const html = `<script>self.__next_f.push([1,${JSON.stringify(JSON.stringify(payload))}]);</script>`;
-    const result = adaptReMetrics(html);
-
-    expect(result.slices).toEqual([]);
-    expect(result.metadata).not.toHaveProperty("stableAssetUsd");
-    expectAdapterWarning(result, "re-metrics-reserve-rows-unavailable", "fatal");
-    expect(validateAdapterOutput(result, { now: Math.floor(Date.parse("2026-09-30") / 1000) }).valid).toBe(false);
+    ["a stale Base head", { "base:eth_getBlockByNumber:latest": { timestamp: nowSec - 601 } }],
+    ["a Base head from the future", { "base:eth_getBlockByNumber:latest": { timestamp: nowSec + 601 } }],
+  ])("publishes no book after %s", async (_label, overrides) => {
+    await expect(runReusd(overrides, { validate: false })).rejects.toThrow();
   });
-});
-
-
-it.each(["2025-01-01", "2099-01-01", undefined])("does not lend chain freshness to offchain capital dated %s", (date) => {
-  const payload = {
-    initialChainBreakdowns: {
-      ethereum: { asOf: "2026-09-12", rows: [{ tokenSymbol: "usdc", valueWei: "100000000000000000000", valueKnown: true }] },
-    },
-    initialCards: [{ seriesKey: "offchain_capital", stats: { current: 300 }, points: [{ date, value: 300 }] }],
-  };
-  const html = `<script>self.__next_f.push([1,${JSON.stringify(JSON.stringify(payload))}]);</script>`;
-  const result = adaptReMetrics(html);
-  const validated = validateAdapterOutput(result, { now: Date.parse("2026-09-12") / 1000, maxSourceAgeSec: 3 * 86400 });
-  expect([...(result.warnings ?? []), ...validated.warnings]).toContainEqual(expect.objectContaining({ effect: date === "2099-01-01" ? "fatal" : "degraded" }));
-  if (date === "2099-01-01") expect(validated.valid).toBe(false);
-  else expect(result.metadata?.sourceTimestamp).not.toBe(Date.parse("2026-09-12") / 1000);
 });
 
 const CIRCLE_HTML = readGzipTextFixture(new URL("./fixtures/circle-usdc.html.gz", import.meta.url));

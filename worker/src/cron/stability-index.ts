@@ -41,7 +41,7 @@ import { PEG_SCORE_EXCLUDED_AUDIT_VERDICTS } from "@shared/types/depeg-audit";
 import { reviewedDepegDisputeSql } from "@shared/data/depegs/reviewed-depeg-disposition-sql";
 import { getDepegRecoveryThresholdBps, getDepegThresholdBps } from "../lib/depeg-threshold-policy";
 import { POOL_CHALLENGE_MIN_TVL } from "../lib/price-depeg-voting-policy";
-import { isEarlierSupplyPerimeter, isAmbiguousSupplyPerimeterDay } from "@shared/lib/supply-perimeter-changes";
+import { isSameSupplyPerimeter, isAmbiguousSupplyPerimeterDay } from "@shared/lib/supply-perimeter-changes";
 import { isReplaySafePriceSource } from "@shared/lib/pricing-source-policy";
 import { protocolParProvider } from "../lib/authoritative-price-sources/protocol-par";
 import { NATIVE_EVENT_QUOTE_CACHE_PREFIX } from "../lib/native-peg-quote-cache";
@@ -162,7 +162,7 @@ export async function computeAndStoreStabilityIndex(
       matchesSupplySnapshotDay(week.observedAt, bucketUnixSecondsToUtcDay(clock) - 7 * DAY_SECONDS) &&
       !isOutageFallbackCarry(coin) && !isAmbiguousSupplyPerimeterDay(coin.id, week.observedAt) &&
       !isAmbiguousSupplyPerimeterDay(coin.id, clock) &&
-      isEarlierSupplyPerimeter(coin.id, clock) === isEarlierSupplyPerimeter(coin.id, week.observedAt);
+      isSameSupplyPerimeter(coin.id, clock, week.observedAt);
     const datedValuation = pairedStock &&
       hasDatedUsdValuation(coin.supplySource, clock, coin.valuationPriceUsd, coin.valuationObservedAtSec, now);
     const reportedDollarCap = coin.supplySource === "defillama";

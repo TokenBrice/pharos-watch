@@ -371,19 +371,13 @@ describe("fetchRiverProtocolInfoReserves branch redemption telemetry", () => {
     );
   });
 
-  it("drops a chain with a mismatched branch debt token", async () => {
-    const { result } = await runRiver(riverNetwork({
-      base: { branchDebtToken: "0x1111111111111111111111111111111111111111" },
-    }));
-
-    expect(result.metadata?.redemption?.capacityUsd).toBe(100_000);
-    expect(result.metadata?.details).toMatchObject({ redeemRoute: { droppedChains: ["base"] } });
-  });
-
-  it("drops a chain whose global TCR sits below its deepest branch MCR", async () => {
+  it.each([
+    ["drops a chain with a mismatched branch debt token", { branchDebtToken: "0x1111111111111111111111111111111111111111" }],
     // redeemCollateral() reverts with "Cannot redeem when TCR < MCR".
+    ["drops a chain whose global TCR sits below its deepest branch MCR", { tcr: (12n * ONE) / 10n, mcrs: [(15n * ONE) / 10n] }],
+  ])("%s", async (_title, base) => {
     const { result } = await runRiver(riverNetwork({
-      base: { tcr: (12n * ONE) / 10n, mcrs: [(15n * ONE) / 10n] },
+      base,
     }));
 
     expect(result.metadata?.redemption?.capacityUsd).toBe(100_000);

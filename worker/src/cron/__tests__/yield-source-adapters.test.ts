@@ -642,7 +642,10 @@ describe.each([
 describe("fetchPendleMarketSources", () => {
   afterEach(cleanupYieldSourceTest);
 
-  it("fetches /core/v1/markets/all once without authentication when PENDLE_API_KEY is unset", async () => {
+  it.each([
+    ["without authentication when PENDLE_API_KEY is unset", undefined, null],
+    ["with a Bearer token when PENDLE_API_KEY is configured", "  pendle-secret-key  ", "Bearer pendle-secret-key"],
+  ])("fetches /core/v1/markets/all once %s", async (_label, apiKey, authorization) => {
     const requests: Request[] = [];
     mockFetch([{
       match: "https://api-v2.pendle.finance/core/v1/markets/all",
@@ -652,24 +655,9 @@ describe("fetchPendleMarketSources", () => {
       },
     }], { strictUrl: true, requireMatch: true });
 
-    expect(await fetchPendleMarketSources()).toEqual({ candidates: [], degraded: false });
+    expect(await fetchPendleMarketSources(undefined, apiKey)).toEqual({ candidates: [], degraded: false });
     expect(requests).toHaveLength(1);
-    expect(requests[0]!.headers.get("Authorization")).toBeNull();
-  });
-
-  it("sends Authorization: Bearer when PENDLE_API_KEY is configured", async () => {
-    const requests: Request[] = [];
-    mockFetch([{
-      match: "https://api-v2.pendle.finance/core/v1/markets/all",
-      respond: (request: Request) => {
-        requests.push(request);
-        return { body: { markets: [] } };
-      },
-    }], { strictUrl: true, requireMatch: true });
-
-    expect(await fetchPendleMarketSources(undefined, "  pendle-secret-key  ")).toEqual({ candidates: [], degraded: false });
-    expect(requests).toHaveLength(1);
-    expect(requests[0]!.headers.get("Authorization")).toBe("Bearer pendle-secret-key");
+    expect(requests[0]!.headers.get("Authorization")).toBe(authorization);
   });
 
   const rateLimitCases: Array<{

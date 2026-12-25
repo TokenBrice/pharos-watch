@@ -234,7 +234,24 @@
             "url": "https://etherscan.io/address/0xbf9661c40b9462400f81b0d8fde5941e2137be28"
           }
         ],
-        "evidence": "At Ethereum block 26688430, owner() on CCIP pool 0xbf9661c40b9462400f81b0d8fde5941e2137be28 returned this address, a 3-of-7 Safe v1.4.1 with no enabled modules and a zero guard. It can change the pool's lanes and rate limits with no timelock. It cannot raise the pool's minter allowance, which the Ethereum MasterMinter Safe sets."
+        "evidence": "At Ethereum block 26688430, owner() on CCIP pool 0xbf9661c40b9462400f81b0d8fde5941e2137be28 returned this address, a 3-of-7 Safe v1.4.1 with no enabled modules and a zero guard. It can change the pool's lanes and rate limits with no timelock. It cannot raise the pool's minter allowance, which the Ethereum MasterMinter Safe sets.",
+        "outsiderReach": [
+          {
+            "routeRef": "ethereum:0xc08e7e23c235073c6807c2efe7021304cb7c2815",
+            "kind": "mint-limit",
+            "capacityTokens": 99999,
+            "refillTokensPerSec": 0,
+            "observedAt": "2026-12-24",
+            "observedBlock": 26702682,
+            "evidence": "Read from two public operators at Ethereum block 26702682: the CCIP pool can mint 99,999 XUSD in total until the issuer's MasterMinter raises its allowance. Monad is the only chain that can send.",
+            "sources": [
+              {
+                "label": "XUSD Ethereum CCIP pool",
+                "url": "https://etherscan.io/address/0xbf9661c40b9462400f81b0d8fde5941e2137be28"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "xusd-monad-ccip-pool-owner-safe",
@@ -288,7 +305,24 @@
             "url": "https://monadscan.com/address/0x3bcd717632d8e309d0208d9f0d8e4373a53fe79b"
           }
         ],
-        "evidence": "At Monad block 133142000, owner() on CCIP pool 0x3bcd717632d8e309d0208d9f0d8e4373a53fe79b returned this address, a 3-of-7 Safe v1.4.1 with no enabled modules and a zero guard. It can change the pool's lanes and rate limits with no timelock. It cannot raise the pool's minter allowance, which the Monad MasterMinter Safe sets."
+        "evidence": "At Monad block 133142000, owner() on CCIP pool 0x3bcd717632d8e309d0208d9f0d8e4373a53fe79b returned this address, a 3-of-7 Safe v1.4.1 with no enabled modules and a zero guard. It can change the pool's lanes and rate limits with no timelock. It cannot raise the pool's minter allowance, which the Monad MasterMinter Safe sets.",
+        "outsiderReach": [
+          {
+            "routeRef": "monad:0x53f13b7be518589169efa98170e19554f91e8e5c",
+            "kind": "mint-limit",
+            "capacityTokens": 99999,
+            "refillTokensPerSec": 0,
+            "observedAt": "2026-12-24",
+            "observedBlock": 133685251,
+            "evidence": "Read from two public operators at Monad block 133685251: the CCIP pool can mint 99,999 XUSD in total until the issuer's MasterMinter raises its allowance. Ethereum is the only chain that can send.",
+            "sources": [
+              {
+                "label": "XUSD Monad CCIP pool",
+                "url": "https://monadscan.com/address/0x3bcd717632d8e309d0208d9f0d8e4373a53fe79b"
+              }
+            ]
+          }
+        ]
       }
     ],
     "nativeExternalTransferReviews": [

@@ -30,8 +30,8 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
   "usdon-ondo": {
     ...psmSwapBase,
     executionModel: "rules-based-nav",
-    capacityModel: { kind: "unquantified" },
-    reviewedAt: "2026-10-20",
+    capacityModel: { kind: "reserve-sync-metadata", requiredOutputAssetKeys: ["usdc-circle"] },
+    reviewedAt: "2026-12-24",
     accessModel: "whitelisted-onchain",
     holderEligibility: "whitelisted-primary",
     settlementModel: "atomic",
@@ -49,9 +49,11 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
       ),
       sourceRef("Ondo Stocks fee and gas disclosure", "https://docs.ondo.finance/ondo-stocks/fees-and-taxes.md", ["fees"]),
       sourceRef("USDonManager verified redemption source", "https://eth.blockscout.com/api/v2/smart-contracts/0x05CCbB4b74854f8A067b83475E8c34f5a413D7e1", ["route", "access", "fees", "settlement"]),
+      sourceRef("Ondo token router verified source (reviewed 2026-12-24)", "https://sourcify.dev/server/v2/contract/1/0x99B8d1D1c17a10CD1A878d1A44c11fd7E4daD7bC?fields=all", ["capacity"]),
     ],
     notes: [
       "Corrected 2026-10-20: the configured channel is an inventory-dependent, separately whitelisted on-chain USDon-to-USDC swap, not fiat USD redemption. The earlier full-supply documented-bound model was unsupported by the cited platform backing and stock-redemption disclosures and is withdrawn; neither full-supply eventual capacity nor a replenishment completion guarantee is inferred.",
+      "Capacity is the USDC that Ondo's token router reports as available for USDon redemptions: 23,334,465.58 USDC at Ethereum block 26700196 (2026-12-24), against 32,828,952.94 USDon on Ethereum. It is the lesser of balance and allowance at a wallet Ondo controls, so Ondo can withdraw it at any time.",
     ],
   },
   "usdxl-last": {
@@ -213,7 +215,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
         "route",
         "settlement",
       ]),
-      sourceRef("Mynt app", "https://app.mynt.xyz/", ["route", "capacity", "fees", "settlement"]),
+      sourceRef("Mynt reserve contract", "https://rootstock.blockscout.com/address/0x5f777270259e32f79589fe82269db6209f7b7582", ["route", "capacity", "fees", "settlement"]),
     ],
     notes: [
       "Mynt was designed to convert DLLR 1:1 into holder-selected DOC or ZUSD, not a proportional basket. Both conversions are stopped by the ZUSD halt; DOC is not a currently working alternative. Output identities are retained for diagnosis, without payout weights or executable capacity.",
@@ -379,11 +381,11 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     docs: [
       sourceRef(
         "Hubble Peg Stability Module",
-        "https://docs.hubbleprotocol.io/faq/usdh-peg-stability/peg-stability-module",
+        "https://web.archive.org/web/20260611231308/https://docs.hubbleprotocol.io/faq/usdh-peg-stability/peg-stability-module",
         ["route", "fees", "settlement"],
       ),
-      sourceRefRouteCapacity("Why use Hubble", "https://docs.hubbleprotocol.io/why-use-hubble"),
-      sourceRef("Hubble technical resources", "https://docs.hubbleprotocol.io/resources/technical-resources", [
+      sourceRefRouteCapacity("Why use Hubble", "https://web.archive.org/web/20260718165033/https://docs.hubbleprotocol.io/why-use-hubble"),
+      sourceRef("Hubble technical resources", "https://web.archive.org/web/20260810142514/https://docs.hubbleprotocol.io/resources/technical-resources", [
         "route",
       ]),
     ],
@@ -540,7 +542,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     ],
     notes: [
       "XPR Network mint and redeem are open on chain: accounts without any KYC record redeem through xmd.treasury. Ethereum redeem is open to any non-frozen address while unpaused.",
-      "Pharos does not currently model XPR Network contracts, so this remains a static documented-bound route unless a supported-chain capacity adapter is added later.",
+      "Pharos reads XMD's supply and treasury balances on XPR Network, but not how much the treasury can redeem at once. This route therefore counts the full supply as redeemable over time and leaves the immediate amount unknown.",
       "Source-scoped correction. The direct XMD redemption is an XPR Network treasury exchange into one selected basket token, including local xtokens XUSDC, XPYUSD or XPAX representations. These are not canonical Circle USDC, Paxos PYUSD or USDP. The reviewed guide does not establish a composed bridge withdrawal into those canonical assets, and current reserve research does not verify the wrapper escrow. Preserve the original documented route provenance; keep the complete selected-output candidate set diagnostic without basket weights, combined capacity or canonical-parent valuation.",
     ],
   },
@@ -650,27 +652,6 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
       "Modeled 2026-11-27 as the Monolith PSM sell rail (Lender.sell) because it is the larger and par-paying of invUSD's two holder exits: it burns invUSD and pays USDS 1:1, permissionlessly, in one transaction, and continues working after the 2030-04-23T10:22:47Z immutability deadline although buys stop then. sell() carries no pause, allowlist or sell-fee branch. Verified at Ethereum block 26506036 (2026-11-27T10:46:59Z): psmAsset() is USDS 0xdc035d45d973e3ec169d2276ddab16f1e407384f (usds-sky) and psmVault() is sUSDS 0xa3931d71877c0e7a3148cb7eb4463524fec27fbd.",
       "Capacity is measured live every run by the monolith-lender adapter as the lower of freePsmAssets() (259,316.53 USDS at block 26506036, 48.48% of the 534,884.56 supply) and sUSDS.maxWithdraw(lender) (259,454.11 USDS). A zero balance publishes measured zero with a degraded route status.",
       "The second holder rail is borrower-specific sINV collateral redemption via redeem(borrower, amountIn, minAmountOut) at oracle price minus redeemFeeBps (250 bps at block 26506036, cap 500 bps before deadline), limited to opted-in free debt (2,556.23 invUSD, 0.48% of supply). It is not modeled because it pays volatile sINV and is tiny relative to the PSM leg.",
-    ],
-  },
-  "eusd-own": {
-    ...psmSwapBase,
-    outputAssets: ["usdg-paxos"],
-    capacityModel: { kind: "unquantified" },
-    costModel: fixedFee(
-      0,
-      "EUSDPsm assetConfig(USDG) sets 0 bps mint and redeem fees on Robinhood Chain; separate collateral redemptions charge 100 to 200 bps on EUSDManagers A through D, 0 bps on the legacy eSPY manager and 50 bps on eligible SPY/eUSD LP positions (LP redemption is off on the USDG/frxUSD liquidity manager).",
-    ),
-    reviewedAt: "2026-11-27",
-    docs: [
-      sourceRefFull("Own eUSD peg and PSM documentation", "https://docs.own.money/eusd/peg"),
-      sourceRef("Own eUSD redemptions documentation", "https://docs.own.money/eusd/redemptions", ["route", "access", "settlement"]),
-      sourceRef("Own eUSD risk parameters documentation", "https://docs.own.money/eusd/parameters", ["capacity", "fees"]),
-      sourceRefFull("Own EUSDPsm Solidity source", "https://github.com/own-protocol/own-v2/blob/main/src/eusd/EUSDPsm.sol"),
-      sourceRef("Own Robinhood Chain deployment record", "https://github.com/own-protocol/own-v2/blob/main/docs/contracts-robinhood.md", ["route", "capacity"]),
-    ],
-    notes: [
-      "At pinned Robinhood Chain block 124275851 (2026-11-27T13:16:48Z), EUSDPsm (0xa24a434b7dae50e24e92b19e0907f8878458ccad) held 65,879.28 USDG against 141,513.73 total eUSD supply (46.55% cover; 1,000,000 eUSD debt ceiling, 0 bps fee, unpauseable redemptions). Because curated-validated lacks live PSM capacity telemetry, capacity remains unquantified.",
-      "Beyond PSM capacity, holders can permissionlessly redeem against EUSDManager CDP positions (100 to 200 bps on Managers A through D, no fee on the legacy eSPY manager) and against SPY/eUSD LP positions holding at least 75% SPY (50 bps); redeemMinAssetShareBps is 0 on the USDG/frxUSD liquidity manager, so redemption there reverts.",
     ],
   },
 };

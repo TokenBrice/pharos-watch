@@ -119,7 +119,23 @@
         "coinId": "usdc-circle",
         "depType": "wrapper",
         "expectedAssetAddress": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
-      }
+      },
+      "additionalVaults": [
+        {
+          "chain": "avalanche",
+          "address": "0x28b3a8fb53b741a8fd78c0fb9a6b2393d896a43d",
+          "assetAddress": "0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e",
+          "rpcUrl": "https://avalanche-c-chain-rpc.publicnode.com",
+          "fallbackRpcUrl": "https://avalanche.drpc.org"
+        },
+        {
+          "chain": "xlayer",
+          "address": "0xf90e63079d97a0a1f479b2b168457f420caff6ba",
+          "assetAddress": "0xb6ceceab302e2e4948951ee7843fc24e92933061",
+          "rpcUrl": "https://rpc.xlayer.tech",
+          "fallbackRpcUrl": "https://xlayer.drpc.org"
+        }
+      ]
     }
   },
   "launchDate": "2025-10-21",

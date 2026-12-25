@@ -1150,6 +1150,8 @@ describe("pricing canaries", () => {
     expect(await runPricingCheck("stablecoins-active-price-coverage", stablecoinsRunRows({
       pricedActiveCount: 0, missingPriceCount: ACTIVE_IDS.size,
     }))).toMatchObject({ status: "error", severity: "error" });
+    expect(await runPricingCheck("stablecoins-active-price-coverage", stablecoinsRunRows({ pricedActiveCount: 1 })))
+      .toMatchObject({ status: "degraded", error: expect.stringContaining("do not add up") });
   });
 
   it("fails closed when the run does not report priced coverage", async () => {

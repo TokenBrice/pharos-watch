@@ -92,62 +92,6 @@
         "surface:b50b01ff8bdc0496479a9c48"
       ],
       "rationale": "Exact whole-wrapper leverage/encumbrance coverage remains undisclosed. USDT CME memo discloses a leveraged futures sleeve (roughly 2.8x-4.5x) and prime-broker financing, so no unlevered inference is made; sleeve terms do not establish current complete lending/DeFi coverage for any of the three pools. Native share accounting and generic strategy code cannot close that denominator."
-    },
-    {
-      "_order": 1631,
-      "id": "rs004-v9g-syrupusdc-solana-control",
-      "assetId": "syrupusdc-maple",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:bridge-meta:syrupusdc-maple:3130158f9271486e8274",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "control:bridge-meta:syrupusdc-maple:3130158f9271486e8274"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-30T11:02:26Z",
-      "reviewer": "RS2-004 research sprint 2026-10-30 (Maple syrupUSDC Solana control)",
-      "sourcesRefs": [
-        "source:53e69cb252cf1084e74d3410",
-        "source:ec8620029a61625e7aa2f2de"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:249e8c4d294558b70941f447",
-        "surface:97b89d3e8bd2a54719d5db65",
-        "surface:5e36fb307e73780989fb12b9",
-        "surface:27105ae947550af3a39dd850"
-      ],
-      "rationale": "The Solana syrupUSDC representation has two identified authorities: the SPL mint AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj with a single externally owned mint authority at the last pinned read, and the CCIP token pool account HrTBpF3LqSxXnjnYdR4htnBLyMHNZ6eNaDZGPundvHbm that Maple now publishes next to the token in its official crosschain integration page. The control identity stays unresolved because Maple publishes no pool-program upgrade authority, no pool config admin or rate-limit admin, no remote-peer or RMN state, no mint-authority key-custody scheme, signing policy or human approval boundary, and no statement that the mint authority is controlled only by the CCIP pool path. Verified SPL metadata and published addresses are address facts, not a control-identity or key-custody disclosure. This records issuer non-disclosure only and leaves the compiled control gap open."
-    },
-    {
-      "_order": 1632,
-      "id": "rs004-v9g-syrupusdc-solana-incident",
-      "assetId": "syrupusdc-maple",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:bridge-meta:syrupusdc-maple:3130158f9271486e8274",
-        "factorKey": "incidentState",
-        "routeKey": null,
-        "exposureId": "solana:AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj",
-        "requiredDatum": "incidentState"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-30T11:02:26Z",
-      "reviewer": "RS2-004 research sprint 2026-10-30 (Maple syrupUSDC Solana control)",
-      "sourcesRefs": [
-        "source:53e69cb252cf1084e74d3410",
-        "source:ec8620029a61625e7aa2f2de"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:249e8c4d294558b70941f447",
-        "surface:97b89d3e8bd2a54719d5db65",
-        "surface:5e36fb307e73780989fb12b9",
-        "surface:27105ae947550af3a39dd850"
-      ],
-      "rationale": "The unresolved datum for the Solana syrupUSDC CCIP representation is its deployment-scoped incident state. Maple's crosschain integration page and its Solana launch note publish addresses, pricing method and transport protocol but no incident register, no per-deployment incident disposition and no post-event report that covers this representation or its token pool. No negative incident review was retrieved for this exact deployment, and absence of disclosure is not evidence of absence. This records issuer non-disclosure only and leaves the compiled incidentState datum open."
     }
   ],
   "sourceObservations": [
@@ -186,30 +130,6 @@
         "excerpt": "syrupUSDC, syrupUSDT, and syrupUSDG normally have instant liquidity, but in rare cases withdrawals can take around 24h with the maximum possible time being 30 days.",
         "assertion": "The shared product FAQ states a 30-day expectation; it is contradicted by the exact-product consolidated risk disclosure that disclaims any guaranteed maximum, so the figure is not a binding settlement term for this route."
       }
-    },
-    {
-      "_order": 2330,
-      "id": "source:53e69cb252cf1084e74d3410",
-      "value": {
-        "url": "https://docs.maple.finance/integrate/crosschain/syrupusd-crosschain.md",
-        "observedAt": "2026-10-30T11:02:26Z",
-        "datumAsOf": null,
-        "location": "Asset Integration: Crosschain > syrupUSDC > Solana tab; Pricing syrupUSD assets",
-        "excerpt": "Solana: Token AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj, Pool HrTBpF3LqSxXnjnYdR4htnBLyMHNZ6eNaDZGPundvHbm, Receiver (Mint/Redeem) 0x02B6A75c5D1F430F0614dc5AC8aD5F9D35fbA2c4, Price Feed (syrupUSDC/USDC) CpNyiFt84q66665Kx64bobxZuMgZ2EecrhAJs1HikS2T ... All Chainlink Price Feeds and Price Streams for syrupUSD assets, on every chain, use the same pricing method: they relay the convertToExitAssets() value of the corresponding Maple Pool on Ethereum mainnet",
-        "assertion": "Now publishes the exact Solana token pool account HrTBpF3LqSxXnjnYdR4htnBLyMHNZ6eNaDZGPundvHbm alongside the token mint, the Ethereum MapleCCIPReceiver and the price feed. Publishes no CCIP SVM pool-program upgrade authority, no config admin, no rate limit, no remote-peer set, no mint-authority key custody or approval policy, and no incident register for the Solana representation."
-      }
-    },
-    {
-      "_order": 2331,
-      "id": "source:ec8620029a61625e7aa2f2de",
-      "value": {
-        "url": "https://maple.finance/insights/syrupusdc-expands-to-solana",
-        "observedAt": "2026-10-30T11:02:26Z",
-        "datumAsOf": null,
-        "location": "syrupUSDC Expands to Solana (5 Jun 2025) > The launch comes with $30M in Liquidity and $500K in Incentives",
-        "excerpt": "syrupUSDC is now natively available on Solana, powered by Chainlink's Cross-Chain Interoperability Protocol (CCIP). Users can swap into syrupUSDC directly on Solana or bridge it from Ethereum.",
-        "assertion": "Announces the Solana deployment and names CCIP as the transport only. Discloses no administrative or upgrade authority, no key-custody or approval boundary and no incident history for the Solana CCIP representation or its token pool."
-      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -217,16 +137,6 @@
       "_order": 3114,
       "id": "surface:edaf041ed34e052db1c3d267",
       "value": "https://docs.maple.finance/technical-resources/pools/withdrawal-manager.md"
-    },
-    {
-      "_order": 3275,
-      "id": "surface:97b89d3e8bd2a54719d5db65",
-      "value": "https://maple.finance/insights/syrupusdc-expands-to-solana"
-    },
-    {
-      "_order": 3276,
-      "id": "surface:27105ae947550af3a39dd850",
-      "value": "https://maple.finance/"
     }
   ]
 }

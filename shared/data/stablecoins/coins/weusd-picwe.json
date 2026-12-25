@@ -8,23 +8,15 @@
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "PicWe's current public docs describe WEUSD as minted and redeemed 1:1 against USDC during Phase 1, while the mint-authority review and earlier PicWe materials describe basket-style backing around 9 USDT + 1 MOVE. Pharos treats the backing model as disputed until PicWe reconciles the documentation with on-chain and market evidence.",
-  "pegMechanism": "Issuer-operated mint/redeem route through PicWe contracts. Current PicWe docs describe 1:1 USDC mint and redemption, but earlier basket materials and persistent secondary-market pricing near $0.91 indicate unresolved redemption/backing ambiguity.",
+  "collateral": "PicWe's last archived docs, from mid-2026, describe WEUSD as minted and redeemed 1:1 against USDC during Phase 1, while the mint-authority review and earlier PicWe materials describe basket-style backing around 9 USDT + 1 MOVE. Pharos treats the backing model as disputed until PicWe reconciles the documentation with on-chain and market evidence.",
+  "pegMechanism": "Issuer-operated mint/redeem route through PicWe contracts. PicWe's last archived docs describe 1:1 USDC mint and redemption with a 1% redemption fee, but earlier basket materials and persistent secondary-market pricing near $0.91 indicate unresolved redemption/backing ambiguity.",
   "llamaId": "278",
   "detailProvider": "defillama",
   "geckoId": "weusd",
   "links": [
     {
-      "label": "Website",
-      "url": "https://picwe.org/"
-    },
-    {
       "label": "Twitter",
       "url": "https://x.com/PicWeGlobal"
-    },
-    {
-      "label": "Docs",
-      "url": "https://docs.picwe.org/what-is-weusd"
     }
   ],
   "contracts": [
@@ -52,6 +44,11 @@
       "chain": "movement",
       "address": "0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6",
       "decimals": 6
+    },
+    {
+      "chain": "movement",
+      "address": "0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0",
+      "decimals": 6
     }
   ],
   "collateralQuality": "exotic",
@@ -60,17 +57,17 @@
   "notices": [
     {
       "type": "danger",
-      "title": "Severe depeg and conflicting reserve disclosures",
-      "message": "WEUSD has traded more than 30% below $1 on thin liquidity in November 2026 with no reconciled reserve proof. Current PicWe documentation describes 1:1 USDC backing while older materials describe a 9 USDT plus 1 MOVE basket, leaving redemption terms and collateral coverage disputed.",
-      "asOf": "2026-11-26",
+      "title": "Severe depeg, conflicting reserve disclosures, and site offline",
+      "message": "WEUSD traded more than 30% below $1 on thin liquidity in November 2026 with no reconciled reserve proof. On December 24, 2026, PicWe's website, documentation and wallet were all offline. The last archived documentation describes 1:1 USDC backing while older materials describe a 9 USDT plus 1 MOVE basket, leaving redemption terms and collateral coverage disputed.",
+      "asOf": "2026-12-24",
       "sources": [
         {
-          "label": "PicWe: WEUSD overview",
-          "url": "https://docs.picwe.org/what-is-weusd"
+          "label": "PicWe: WEUSD overview (archived 2026-07-21)",
+          "url": "https://web.archive.org/web/20260721102945/https://docs.picwe.org/what-is-weusd"
         },
         {
-          "label": "PicWe: mint and redeem",
-          "url": "https://docs.picwe.org/mint-and-redeem"
+          "label": "PicWe: mint and redeem (archived 2026-08-09)",
+          "url": "https://web.archive.org/web/20260809051416/https://docs.picwe.org/mint-and-redeem"
         }
       ]
     }
@@ -84,8 +81,8 @@
     "rationale": "Both disputed public descriptions use issuer-managed dollar-stablecoin reserves, so the mechanism family is reserve-backed even while composition remains unresolved.",
     "sources": [
       {
-        "label": "PicWe WEUSD docs",
-        "url": "https://docs.picwe.org/what-is-weusd"
+        "label": "PicWe WEUSD docs (archived 2026-07-21)",
+        "url": "https://web.archive.org/web/20260721102945/https://docs.picwe.org/what-is-weusd"
       }
     ]
   }

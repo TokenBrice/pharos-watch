@@ -10,7 +10,7 @@ import { pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import { splitCompositePriceSource } from "@shared/lib/pricing-sources";
-import { CURATED_AGGREGATE_ESCROW_RESIDUALS, getOnchainSupplyHoldReason, getStrictCanonicalNativePegBucket, hasReconciledStrictNativeSupplyPacket, isAdmittedCanonicalNativeSupplySource, isKinesisWrapperSupplyId, isOnchainSupplyPartitionExcluded, isPinnedNativeSharesWorkflow, prefersOnChainSupplyMcap, requiresOriginalSupplyObservedAt, selectCuratedAggregateOnchainSupplyProbeContracts, selectSupplementalOnchainSupplyProbeContract, SFRAX_STOCK_PERIMETER, isSfraxStockContractRoster } from "@shared/lib/onchain-supply-probe";
+import { CURATED_AGGREGATE_ESCROW_RESIDUALS, getOnchainSupplyHoldReason, getStrictCanonicalNativePegBucket, hasReconciledStrictNativeSupplyPacket, isAdmittedCanonicalNativeSupplySource, isKinesisWrapperSupplyId, isOnchainSupplyPartitionExcluded, isPinnedNativeSharesWorkflow, prefersOnChainSupplyMcap, requiresOriginalSupplyObservedAt, selectCuratedAggregateOnchainSupplyProbeContracts, selectSupplementalOnchainSupplyProbeContract, SFRAX_STOCK_PERIMETER, shareRateQuoteChain, isSfraxStockContractRoster } from "@shared/lib/onchain-supply-probe";
 import { isKinesisWrapperSupplyCutoverActive } from "@shared/lib/supply-perimeter-changes";
 import { deriveSfraxStockPerimeter } from "@shared/lib/sfrax-supply";
 import { chainSupplyReconciles } from "@shared/lib/chains/circulating";
@@ -24,6 +24,7 @@ import {
 import { setCacheIfNewer, getCache } from "../../lib/db-cache";
 import { parseJsonObject } from "../../lib/json-parse";
 import { getPriceCache, type PriceCacheEntry } from "../../lib/price-cache";
+import { hasAuthoritativePriceRoute } from "../../lib/authoritative-price-sources";
 import { isDefiLlamaContractQuoteExcluded } from "../../lib/defillama-contract-quote-exclusions";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import type { CronResult } from "../../lib/cron-logger";
@@ -412,6 +413,31 @@ export function stampPriceMetadata(
   }
 }
 
+const CONTRACT_QUOTE_SOURCES = ["defillama-contract", "dexscreener-exact", "coingecko-onchain-address"];
+
+/** Assets whose inherited price was withdrawn before a market quoted them (DEC-20261224-8). */
+const WITHDRAWN_INHERITED_PRICE_IDS = new Set(["weusd-picwe"]);
+
+/** A staged, cached or restored quote that this release would no longer collect for the asset. */
+export function isRetiredQuote(assetId: string, source: string | null | undefined, chain?: string): boolean {
+  const parts = splitCompositePriceSource(source ?? "");
+  const quoteChain = shareRateQuoteChain(assetId);
+  // Cached rows never say which chain's vault they price, so they cannot stand in for the quoted one.
+  if (quoteChain && chain !== quoteChain && CONTRACT_QUOTE_SOURCES.some((key) => parts.includes(key))) return true;
+  const excluded = isDefiLlamaContractQuoteExcluded(assetId);
+  return (excluded && parts.includes("defillama-contract")) ||
+    // A review withdrew the inherited price. Other retired routes age out on their own budget.
+    ((excluded || WITHDRAWN_INHERITED_PRICE_IDS.has(assetId)) && parts.includes("protocol-redeem") && !hasAuthoritativePriceRoute(assetId));
+}
+
+/** A replayed price is published as "cached". Only another source kept beside it still names its quote. */
+function hasRetiredPrice(asset: PeggedAsset): boolean {
+  if (asset.priceSource !== "cached") return isRetiredQuote(asset.id, asset.priceSource);
+  const sources = [...asset.agreeSources ?? [], ...asset.consensusSources ?? []].filter((source) => source !== "cached");
+  return sources.length > 0 ? sources.some((source) => isRetiredQuote(asset.id, source))
+    : isDefiLlamaContractQuoteExcluded(asset.id) || WITHDRAWN_INHERITED_PRICE_IDS.has(asset.id) || shareRateQuoteChain(asset.id) !== undefined;
+}
+
 export function clearPriceMetadata(asset: PeggedAsset): void {
   asset.price = null;
   delete asset.priceDerivation;
@@ -505,7 +531,7 @@ function markRestoredSupply(asset: PeggedAsset, nowSec: number): PeggedAsset | n
     else delete restored.chainPartition;
   }
   const priceObservedAt = assetPriceObservationClock(restored);
-  if (!validateAssetPricingSourceFreshness(restored.id, {
+  if (hasRetiredPrice(restored) || !validateAssetPricingSourceFreshness(restored.id, {
     source: restored.priceSource ?? "",
     observedAt: priceObservedAt,
     observedAtMode: restored.priceObservedAtMode,
@@ -905,6 +931,7 @@ export function mergeSupplementalLastKnownGood(
       }
       if (asset.price != null && typeof asset.price === "number" && asset.price > 0) {
         merged.price = asset.price;
+        merged.priceListFillDefault = asset.priceListFillDefault;
         merged.priceSource = asset.priceSource;
         merged.priceSelectedSource = asset.priceSelectedSource ?? null;
         merged.priceConfidence = asset.priceConfidence ?? null;
@@ -1003,6 +1030,7 @@ export function restoreMissingTrackedAssets(
         id, name: meta.name, symbol: meta.symbol, geckoId: meta.geckoId,
         pegType: pegTypeFromCurrency(meta.flags.pegCurrency), pegMechanism, price: null,
       });
+      if (hasRetiredPrice(current)) clearPriceMetadata(current);
       current.pegMechanism = pegMechanism;
       const retained = restorePreferredNativeSupply(current, previous, nowSec);
       restoredAssets.push(retained);
@@ -1076,6 +1104,7 @@ export function withholdUnclockedCarriedSupply(assets: PeggedAsset[]): string[] 
     delete asset.supplyObservedAt;
     delete asset.supplyObservedAtKind;
     delete asset.supplyGapFill;
+    delete asset.supplyMissingLegs;
     delete asset.chainPartition;
     delete asset.nativeChainPartition;
     delete asset.supplyPerimeter;

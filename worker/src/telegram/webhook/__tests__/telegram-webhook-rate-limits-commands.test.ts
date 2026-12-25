@@ -1,4 +1,4 @@
-import { matchCacheLookup, matchFirst } from "@shared/test-utils/mock-d1";
+import { matchCacheLookup, matchFirst, type MockD1Database } from "@shared/test-utils/mock-d1";
 import { buildDewsStablecoinIdsDigest } from "../../../lib/dews-publication-pointer";
 import { TELEGRAM_COMMAND_POLICIES } from "../../commands/definitions";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -52,6 +52,20 @@ vi.mock("../../../lib/safety-score-active-source", async () => {
   })) };
 });
 
+
+function expectHelpRateLimited(db: MockD1Database) {
+  const usageRow = db
+    .getHistory()
+    .find(
+      (entry) =>
+        entry.sql.includes("INSERT INTO telegram_usage_daily") &&
+        entry.binds[1] === "command" &&
+        entry.binds[3] === "/help",
+    );
+  expect(usageRow).toBeDefined();
+  expect(usageRow!.binds[4]).toBe("rate_limited");
+  expect(usageRow!.binds[6]).toBe("chat-flood");
+}
 
 describe("command ingress policy", () => {
   it("classifies every registered command and alias explicitly, without stale policy entries", () => {
@@ -146,17 +160,7 @@ describe("handleTelegramWebhook", () => {
 
     expect(res.status).toBe(200);
     expect(sentMessageBody().text).toContain("Too many commands at once");
-    const usageRow = db
-      .getHistory()
-      .find(
-        (entry) =>
-          entry.sql.includes("INSERT INTO telegram_usage_daily") &&
-          entry.binds[1] === "command" &&
-          entry.binds[3] === "/help",
-      );
-    expect(usageRow).toBeDefined();
-    expect(usageRow!.binds[4]).toBe("rate_limited");
-    expect(usageRow!.binds[6]).toBe("chat-flood");
+    expectHelpRateLimited(db);
     nowSpy.mockRestore();
   });
 
@@ -385,17 +389,7 @@ describe("telegram webhook per-chat flood cap", () => {
     // Only the failed flood notice — the /help handler never produced a reply.
     expect(sendAuditedTelegramReplyMock).toHaveBeenCalledTimes(1);
     expect(String(sendAuditedTelegramReplyMock.mock.calls[0]?.[2])).toContain("Too many commands");
-    const usageRow = db
-      .getHistory()
-      .find(
-        (entry) =>
-          entry.sql.includes("INSERT INTO telegram_usage_daily") &&
-          entry.binds[1] === "command" &&
-          entry.binds[3] === "/help",
-      );
-    expect(usageRow).toBeDefined();
-    expect(usageRow!.binds[4]).toBe("rate_limited");
-    expect(usageRow!.binds[6]).toBe("chat-flood");
+    expectHelpRateLimited(db);
     nowSpy.mockRestore();
     warn.mockRestore();
   });

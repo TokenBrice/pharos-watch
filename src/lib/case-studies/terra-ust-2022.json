@@ -6,7 +6,7 @@
   "lead": [
     "TerraUSD held its dollar peg through reflexivity, not reserves. The protocol let anyone burn $1 of UST to mint $1 of its sister token LUNA, or burn $1 of LUNA to mint one UST. As long as LUNA carried a deep, confident market, that two-way convertibility kept UST near par. The design had no cash, no Treasuries, and no collateral pool to fall back on, only the assumption that LUNA's market capitalization would stay comfortably larger than the UST it was meant to absorb.",
     "Most of the demand was rented. Anchor, Terra's flagship lending market, advertised a roughly 20% yield on UST deposits, and by spring 2022 around three-quarters of all UST sat parked there. That yield was subsidized rather than earned, and the subsidy reserve was visibly draining. When a wave of withdrawals hit a thinning on-chain liquidity base in early May, UST slipped below a dollar and the convertibility mechanism, designed to defend the peg, instead became the accelerant.",
-    "Within a week UST had fallen to the ~$0.10 dime level by May 12 and kept sliding toward a few cents in the sessions that followed, LUNA's supply ballooned from a few hundred million tokens into the trillions, and the Terra chain was halted twice to fend off a governance takeover. Peak UST market value of roughly $18.7B was effectively gone, and the shock rippled outward: USDT briefly traded under a dollar, MIM wobbled, and several leveraged crypto lenders later failed."
+    "Within a week UST had fallen to about $0.10 by May 13 and slid to a few cents in the weeks that followed, LUNA's supply ballooned from a few hundred million tokens into the trillions, and the Terra chain was halted twice to fend off a governance takeover. Peak UST market value of roughly $18.7B was effectively gone, and the shock rippled outward: USDT briefly traded under a dollar, MIM wobbled, and several leveraged crypto lenders later failed."
   ],
   "takeaways": [
     "An uncollateralized mint-burn peg defended only by a sister token (LUNA) has no floor: the same convertibility that holds par in calm markets becomes an unlimited dilution engine in a run.",
@@ -30,8 +30,8 @@
   "eventWindow": {
     "startISO": "2022-05-07",
     "endISO": "2022-05-13",
-    "peakDeviationBps": -9900,
-    "lowPrice": 0.01
+    "peakDeviationBps": -9200,
+    "lowPrice": 0.08
   },
   "cemeteryId": "ust-terrausd-2022-05",
   "timeline": [
@@ -68,13 +68,13 @@
     {
       "dateISO": "2022-05-12",
       "headline": "LUNA hyperinflates; the Terra chain is halted",
-      "body": "LUNA fell more than 96% as supply expanded from a few hundred million tokens toward the trillions. Validators halted the Terra blockchain near block 7,603,700 to prevent a cheap governance takeover, since so little of the inflated supply was still staked. UST traded around a dime.",
+      "body": "LUNA fell more than 96% as supply expanded from a few hundred million tokens toward the trillions. Validators halted the Terra blockchain near block 7,603,700 to prevent a cheap governance takeover, since so little of the inflated supply was still staked. UST traded between about $0.35 and $0.62.",
       "severity": "high"
     },
     {
       "dateISO": "2022-05-13",
-      "headline": "Second halt and a delegation freeze; UST near zero",
-      "body": "The chain was halted again and patched to disable LUNA delegations, locking down governance while assets remained on the network. LUNA was effectively worthless and UST kept falling below the ~$0.10 dime level of May 12 toward a few cents in later sessions. Peak UST value of roughly $18.7B had been erased.",
+      "headline": "Second halt and a delegation freeze; UST near a dime",
+      "body": "The chain was halted again and patched to disable LUNA delegations, locking down governance while assets remained on the network. LUNA was effectively worthless and UST traded near $0.10 for much of the day, with hourly prices as low as $0.08, before sliding to a few cents in later weeks. Peak UST value of roughly $18.7B had been erased.",
       "severity": "high"
     }
   ],

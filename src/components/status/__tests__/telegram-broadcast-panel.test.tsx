@@ -41,6 +41,23 @@ afterEach(() => {
   adminMutationMock.mockReset();
 });
 
+async function previewDraft(draft: string) {
+  adminMutationMock.mockResolvedValue(okResult({ targetChatCount: 12, chunkCount: 1 }));
+  render(<TelegramBroadcastPanel />);
+
+  typeMessage(draft);
+  // A valid canary is required on top of the confirmed preview.
+  fireEvent.change(screen.getByLabelText("Canary chat ID (private chat)"), { target: { value: "123456789" } });
+  fireEvent.click(button("Preview (dry run)"));
+  await waitFor(() => expect(button("Send live broadcast").disabled).toBe(false));
+}
+
+async function clickAndExpectCalls(label: string, calls: number) {
+  fireEvent.click(button(label));
+
+  await waitFor(() => expect(adminMutationMock).toHaveBeenCalledTimes(calls));
+}
+
 describe("TelegramBroadcastPanel", () => {
   it("keeps both actions disabled until the message and a confirmed preview exist", () => {
     render(<TelegramBroadcastPanel />);
@@ -61,9 +78,7 @@ describe("TelegramBroadcastPanel", () => {
     typeMessage();
     fireEvent.change(screen.getByLabelText("Audience"), { target: { value: "global-subscribers" } });
     fireEvent.change(screen.getByLabelText("Canary chat ID (private chat)"), { target: { value: "123456789" } });
-    fireEvent.click(button("Preview (dry run)"));
-
-    await waitFor(() => expect(adminMutationMock).toHaveBeenCalledTimes(1));
+    await clickAndExpectCalls("Preview (dry run)", 1);
     expect(adminMutationMock.mock.calls[0]?.[0]).toBe("/api/admin-telegram-broadcast");
     expect(adminMutationMock.mock.calls[0]?.[1]).toMatchObject({
       method: "POST",
@@ -79,9 +94,7 @@ describe("TelegramBroadcastPanel", () => {
     await waitFor(() => expect(button("Send live broadcast").disabled).toBe(false));
 
     adminMutationMock.mockResolvedValue(okResult({ enqueued: 12 }));
-    fireEvent.click(button("Send live broadcast"));
-
-    await waitFor(() => expect(adminMutationMock).toHaveBeenCalledTimes(2));
+    await clickAndExpectCalls("Send live broadcast", 2);
     expect(adminMutationMock.mock.calls[1]?.[1]).toMatchObject({ body: { dryRun: false, canaryChatId: "123456789" } });
     // The live send is a distinct idempotency intent from the preview.
     expect(adminMutationMock.mock.calls[1]?.[1]?.idempotencyKey).not.toBe(
@@ -90,22 +103,14 @@ describe("TelegramBroadcastPanel", () => {
   });
 
   it("requires re-preview after the previewed draft is edited", async () => {
-    adminMutationMock.mockResolvedValue(okResult({ targetChatCount: 12, chunkCount: 1 }));
-    render(<TelegramBroadcastPanel />);
-
-    typeMessage("<b>Draft A</b>");
-    // A valid canary is required on top of the confirmed preview.
-    fireEvent.change(screen.getByLabelText("Canary chat ID (private chat)"), { target: { value: "123456789" } });
-    fireEvent.click(button("Preview (dry run)"));
-    await waitFor(() => expect(button("Send live broadcast").disabled).toBe(false));
+    await previewDraft("<b>Draft A</b>");
 
     // Editing the message breaks the confirmed draft identity: the live send
     // must not transmit an unreviewed body.
     typeMessage("<b>Draft B</b>");
     expect(button("Send live broadcast").disabled).toBe(true);
 
-    fireEvent.click(button("Preview (dry run)"));
-    await waitFor(() => expect(adminMutationMock).toHaveBeenCalledTimes(2));
+    await clickAndExpectCalls("Preview (dry run)", 2);
     expect(adminMutationMock.mock.calls[1]?.[1]?.body).toMatchObject({ messageHtml: "<b>Draft B</b>" });
     await waitFor(() => expect(button("Send live broadcast").disabled).toBe(false));
 
@@ -155,8 +160,7 @@ describe("TelegramBroadcastPanel", () => {
     expect(adminMutationMock.mock.calls[2]?.[1]?.body).toMatchObject({ messageHtml, scope, dryRun: true });
     expect(adminMutationMock.mock.calls[2]?.[1]?.idempotencyKey).not.toBe(originalRequest?.idempotencyKey);
 
-    fireEvent.click(button("Send live broadcast"));
-    await waitFor(() => expect(adminMutationMock).toHaveBeenCalledTimes(4));
+    await clickAndExpectCalls("Send live broadcast", 4);
     expect(adminMutationMock.mock.calls[3]?.[1]?.body).toMatchObject({ messageHtml, scope, dryRun: false });
   });
 
@@ -167,26 +171,17 @@ describe("TelegramBroadcastPanel", () => {
     render(<TelegramBroadcastPanel />);
 
     typeMessage();
-    fireEvent.click(button("Preview (dry run)"));
-
-    await waitFor(() => expect(adminMutationMock).toHaveBeenCalledTimes(1));
+    await clickAndExpectCalls("Preview (dry run)", 1);
     expect(button("Send live broadcast").disabled).toBe(true);
   });
 
   it("refuses a live send from the failure banner once the previewed draft was edited", async () => {
-    adminMutationMock.mockResolvedValue(okResult({ targetChatCount: 12, chunkCount: 1 }));
-    render(<TelegramBroadcastPanel />);
-
-    typeMessage("<b>Draft A</b>");
-    fireEvent.change(screen.getByLabelText("Canary chat ID (private chat)"), { target: { value: "123456789" } });
-    fireEvent.click(button("Preview (dry run)"));
-    await waitFor(() => expect(button("Send live broadcast").disabled).toBe(false));
+    await previewDraft("<b>Draft A</b>");
 
     adminMutationMock.mockRejectedValue(
       new AdminMutationError("Broadcast rejected", { ...okResult({ enqueued: 0 }), status: 422 }),
     );
-    fireEvent.click(button("Send live broadcast"));
-    await waitFor(() => expect(adminMutationMock).toHaveBeenCalledTimes(2));
+    await clickAndExpectCalls("Send live broadcast", 2);
     await screen.findByText("Action failed");
 
     // The banner rebuilds the body from current form state, so an edit made
@@ -203,8 +198,7 @@ describe("TelegramBroadcastPanel", () => {
     render(<TelegramBroadcastPanel />);
 
     typeMessage();
-    fireEvent.click(button("Preview (dry run)"));
-    await waitFor(() => expect(adminMutationMock).toHaveBeenCalledTimes(1));
+    await clickAndExpectCalls("Preview (dry run)", 1);
     // No canary yet: the fleet send stays locked.
     expect(button("Send live broadcast").disabled).toBe(true);
 
@@ -217,13 +211,7 @@ describe("TelegramBroadcastPanel", () => {
   });
 
   it("clears preview confirmation after a live broadcast succeeds so sequential clicks cannot double-send", async () => {
-    adminMutationMock.mockResolvedValue(okResult({ targetChatCount: 12, chunkCount: 1 }));
-    render(<TelegramBroadcastPanel />);
-
-    typeMessage("<b>Maintenance</b>");
-    fireEvent.change(screen.getByLabelText("Canary chat ID (private chat)"), { target: { value: "123456789" } });
-    fireEvent.click(button("Preview (dry run)"));
-    await waitFor(() => expect(button("Send live broadcast").disabled).toBe(false));
+    await previewDraft("<b>Maintenance</b>");
 
     adminMutationMock.mockResolvedValue(okResult({ enqueued: 12 }));
     fireEvent.click(button("Send live broadcast"));

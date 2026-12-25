@@ -29,20 +29,18 @@ const digest = (value: unknown) => createHash("sha256").update(JSON.stringify(ca
 
 describe("ERC-4626 deployment parity", () => {
   it("preserves every rate field in deterministic source order, including Axis and independent precisions", () => {
-    // 70 ERC-4626/Axis/XGLD entries plus the three reviewed Wave 3B custom readers
-    // (fxSAVE nav, asUSDF exchangePrice, sUSD1+ unit NAV).
-    // STBT and USDN add two fixed-share rebase readers.
-    // Five standalone staking vaults join the existing Theo reader.
-    expect(ON_CHAIN_RATE_CONFIGS).toHaveLength(80);
-    // Includes XGLD's XAUt denomination and reviewed tvlRead bindings (susdc-spark-v1, susdat-saturn, wsrusd-reservoir).
-    expect(digest(ON_CHAIN_RATE_CONFIGS)).toBe("9009fcc6980ddf2d67245696385071b9885c63850090a9eee541cb642679653c");
+    // 70 ERC-4626/Axis/XGLD entries, three Wave 3B custom readers, two fixed-share
+    // rebase readers (STBT, USDN) and five standalone vaults beside Theo's.
+    expect(ON_CHAIN_RATE_CONFIGS).toHaveLength(81);
+    // Includes XGLD's XAUt denomination and reviewed tvlRead bindings (susdc-spark-v1, susdat-saturn, syrupusdc-maple, wsrusd-reservoir).
+    expect(digest(ON_CHAIN_RATE_CONFIGS)).toBe("15c27ceb0a1c2036d8ded4ae82fc0d2584ac76c0efa12482c0401d41ca6fc3f7");
   });
 
   it("preserves every NAV deployment triple, trust flag and route order", () => {
-    expect(navConfigs).toHaveLength(55);
+    expect(navConfigs).toHaveLength(56);
     expect(navConfigs[47]).toMatchObject({ id: "stusds-sky", parentId: "usds-sky", chain: "ethereum" });
-    expect(navConfigs[54]).toMatchObject({ id: "sgho-aave", parentId: "gho-aave", chain: "ethereum" });
+    expect(navConfigs[55]).toMatchObject({ id: "sgho-aave", parentId: "gho-aave", chain: "ethereum" });
     expect(digest(navConfigs.slice(0, 47))).toBe("046e3607bcf44822a7107c737e30db8089284367ccf2a6fd06cc739eb2e0bf61");
-    expect(digest(navConfigs)).toBe("16f4442e6f4ed4d21014351c4a2cafb471994b35f220cd224610d2c2d0148c61");
+    expect(digest(navConfigs)).toBe("cbb24ab36c596a056b714d6aee1c1e89bcf237734eeca98c5b46bb5b679ce418");
   });
 });

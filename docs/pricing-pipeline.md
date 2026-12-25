@@ -26,7 +26,7 @@ The output is the cached `price`, `priceSource`, `priceConfidence`, `priceObserv
 
 When an asset still has no usable current price after validation and fallback recovery, Pharos keeps `price = null`, `priceConfidence = null`, and serializes `priceSource = "missing"` so the cache payload stays structurally valid while still making the missing-price state explicit.
 
-XO needs an independent price after its Solana mint authority changed. The historical M conversion no longer supplies a quote. Initia iUSD still uses the USDC pricing reference, which cannot establish reserve coverage or prove that a redemption will settle. The [supply pipeline](supply-snapshot.md#supply-pipeline) keeps the original time of an eligible native census separate from the price and publication clocks.
+XO needs an independent price after its Solana mint authority changed. The historical M conversion no longer supplies a quote. Since its December 16 vault drain, Initia iUSD has no price until its own market quote is admitted. The [supply pipeline](supply-snapshot.md#supply-pipeline) keeps the original time of an eligible native census separate from the price and publication clocks.
 
 The public methodology's compact overview and current source-admission exceptions share typed content with its Markdown export in `src/lib/methodology-content.ts`. HBD, SOFID, ticker-only evidence, quarantine and original-clock caveats remain in the technical disclosure; source tables, formulas and bounded supply gap-fill rules retain their existing sections. Dated release and acceptance evidence belongs to canonical Pricing history, not a second overview diary.
 
@@ -35,7 +35,7 @@ USDFC is included in the reviewed CoinGecko low-volume fallback cohort. Its exac
 
 ## Versioning
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-pricing-pipeline -->`v7.68`<!-- GENERATED-END: methodology-version-pricing-pipeline -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-pricing-pipeline -->`v7.71`<!-- GENERATED-END: methodology-version-pricing-pipeline -->
 - **Canonical version module:** `shared/lib/methodology-versions/registry.ts`
 - **Public changelog route:** `/methodology/pricing-pipeline-changelog/`
 - **Longform methodology section:** `/methodology/#pricing-pipeline-methodology`
@@ -144,7 +144,7 @@ Broker sell quotes include spread. With a flat underlying FX rate and USDm at $1
 
 The DL coins API (`coins.llama.fi/prices/current/coingecko:{id}`) is excluded from primary consensus because it re-exports CoinGecko and cannot establish independent agreement. Exact contract-address queries remain eligible only for fallback enrichment.
 
-`DL_CONTRACT_QUOTE_EXCLUSIONS` in `worker/src/lib/defillama-contract-quote-exclusions.ts` blocks exact-contract lookups when DefiLlama maps a deployment to the wrong instrument. Missing-price enrichment and short-lived refresh skip excluded addresses and reject returned quotes. Historical mint/burn price repair skips the exact-contract chart (`repair:defillama-contract-chart-event-day`) but can still use CoinGecko and DefiLlama `coingecko:` charts. `reviewBy` records a manual recheck date. Entries remain active until removed. Remove the entry once the contract quote matches the intended instrument and differs from the misidentified one.
+`DL_CONTRACT_QUOTE_EXCLUSIONS` in `worker/src/lib/defillama-contract-quote-exclusions.ts` blocks exact-contract lookups when DefiLlama maps a deployment to the wrong instrument, quotes a token that cannot trade (Initia iUSD) or counts yield owed to the issuer (RISE USDR). Missing-price enrichment and short-lived refresh skip excluded addresses and reject returned quotes. Historical mint/burn price repair skips the exact-contract chart (`repair:defillama-contract-chart-event-day`) but can still use CoinGecko and DefiLlama `coingecko:` charts. `reviewBy` is a recheck date. Entries stay active until removed. Remove one once the quote matches the instrument.
 
 ## Consensus Rules
 
@@ -236,7 +236,7 @@ The hourly DEX writer separately retains original quote clocks in `dex_prices.pr
 
 Public FX evidence ships off by default. The scheduled stablecoins writer omits the observations field on both normal and fallback publications. Readers keep the existing peg comparison on those generations. A publication with the field, including an empty map, activates reference admission. See [deployment and rollback](./deployment-process.md#reference-and-supply-rollout).
 
-A Mento Broker sell quote describes executable USDm-valued proceeds. Solayer sUSD's accrued USD per raw token is a valuation multiplier. Current peg counts need comparable parity evidence. Reserve NAV admission uses the reviewed asset-specific freshness budget and retains its oracle round time. XAGm reserve coverage records the measured entitlement. The list keeps XAGm's USD quote and uses an incomparable peg label on the wire so a rollback Worker withholds its static-ounce comparison. The current Worker uses the quote-matched entitlement for silver peg comparisons. Historical comparisons also require dated entitlement.
+A Mento Broker sell quote describes executable USDm-valued proceeds. Solayer sUSD's fixed payout per raw token is a valuation. Current peg counts need comparable parity evidence. Reserve NAV admission uses the reviewed asset-specific freshness budget and retains its oracle round time. XAGm reserve coverage records the measured entitlement. The list keeps XAGm's USD quote and uses an incomparable peg label on the wire so a rollback Worker withholds its static-ounce comparison. The current Worker uses the quote-matched entitlement for silver peg comparisons. Historical comparisons also require dated entitlement.
 
 Solayer sUSD needs a dated market quote with `parityQuoteUnit: "accrued-token"` for primary $1 parity admission. Legacy quotes with an omitted unit and protocol valuations can still publish a USD price. They leave the current deviation and current-peg DEX comparison unavailable.
 

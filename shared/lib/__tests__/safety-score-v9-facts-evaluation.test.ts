@@ -31,6 +31,9 @@ import { computeV9UnknownPricedWeightShare } from "../../types/safety-score-v9-p
 import * as backingArchetypes from "../safety-score-v9/archetypes";
 
 const P = V9_CANDIDATE_POLICY_V1;
+const factsAt = (input: { assets: readonly unknown[] }, index = 0) => input.assets[index]! as V9AssetFactsV2;
+const expectReason = (evaluated: { scoreInput: { pillars: Record<"backing" | "exit" | "control", { reasons: readonly unknown[] }> } }, pillar: "backing" | "exit" | "control", reason: object) =>
+  expect(evaluated.scoreInput.pillars[pillar].reasons).toContainEqual(expect.objectContaining(reason));
 type V3Core = Omit<ReturnType<typeof CompiledV9FactSetV3Schema.parse>, "v9FactSetDigest">;
 type EvalResult = ReturnType<typeof evaluateV9FactSet>;
 
@@ -375,7 +378,7 @@ describe("Safety Score v9 fact evaluation", () => {
     const evaluated = evalCore(core);
     expect(asset.controls.find((c) => c.controlKey === asset.economicControlReview.mint.controlKey)?.status.gapIds).toEqual([]);
     expect(evaluated.scoreInput.pillars.control).toMatchObject({ evidenceLevel: "limited", limitedEvidenceCauses: ["U"], limitingCauseGapIds: [mintGap.gapId] });
-    expect(evaluated.scoreInput.pillars.control.reasons).toContainEqual(expect.objectContaining({ code: "unresolved-mint-authority", cause: "U", causeGapIds: [mintGap.gapId] }));
+    expectReason(evaluated, "control", { code: "unresolved-mint-authority", cause: "U", causeGapIds: [mintGap.gapId] });
     expect(evaluated.scoreInput.pillars.backing.evidenceLevel).toBe("limited");
     expect(evaluated.scoreInput.pillars.exit.evidenceLevel).toBe("adequate");
     expect(evaluated.trace).toMatchObject({ ratingStatus: "rated", finalScore: expect.any(Number), nrReasons: [] });
@@ -393,7 +396,7 @@ describe("Safety Score v9 fact evaluation", () => {
       reconciliation: reqStatus(gap.policyRuleId, "bounded-unknown", [gap.gapId], cause === "C" ? gap.evidenceRefIds : ["evidence:base"]),
     };
     const evaluated = evalCore(core);
-    expect(evaluated.scoreInput.pillars.control.reasons).toContainEqual(expect.objectContaining({ code: "mint-control-question", cause, causeGapIds: [gap.gapId] }));
+    expectReason(evaluated, "control", { code: "mint-control-question", cause, causeGapIds: [gap.gapId] });
     expect(evaluated.scoreInput.pillars.control.limitingCauseGapIds).toContain(gap.gapId);
   });
 
@@ -409,9 +412,9 @@ describe("Safety Score v9 fact evaluation", () => {
     expect(evaluated.trace.boundedUncertaintyAttribution).toContainEqual(expect.objectContaining({ cause: "U", code: "missing-same-notional-route", causeGapIds: [gap.gapId] }));
     expect(evaluated.trace.nrReasons.some((r) => r.field === "boundedUncertaintyAttribution")).toBe(false);
     asset.mechanismExitFacts = [{ factKey: "protocol-redemption", disposition: "supported", quality: "limited", evidenceRefIds: ["evidence:base"] }];
-    expect(evalCore(core).scoreInput.pillars.exit.reasons).toContainEqual(expect.objectContaining({
+    expectReason(evalCore(core), "exit", {
       code: "missing-runtime-route-evidence", path: "exit:mechanism-profile:protocol-redemption", responsibility: "integration-missing",
-    }));
+    });
   });
 
   it("keeps limitingCauseGapIds and public reasons consistent with limitedEvidenceCauses when an N/A physical-delivery route has factor gaps", () => {
@@ -615,7 +618,7 @@ describe("Safety Score v9 fact evaluation", () => {
     };
     const evaluated = evalCore(core);
     expect(evaluated.control.components.find((c) => c.kind === "oracle")).toMatchObject({ score: unknownQuality("control", cause, P.policy.semantic), cause, causeGapIds: [gap.gapId] });
-    expect(evaluated.scoreInput.pillars.control.reasons).toContainEqual(expect.objectContaining({ code: "oracle-topology-undisclosed", cause, causeGapIds: [gap.gapId], responsibility: cause === "C" ? "issuer-undisclosed" : "unresearched" }));
+    expectReason(evaluated, "control", { code: "oracle-topology-undisclosed", cause, causeGapIds: [gap.gapId], responsibility: cause === "C" ? "issuer-undisclosed" : "unresearched" });
     expect(evaluated.trace.boundedUncertaintyAttribution).toContainEqual(expect.objectContaining({ code: "oracle-topology-undisclosed", cause, causeGapIds: [gap.gapId] }));
     expect(evaluated.trace.nrReasons.some((r) => r.field === "boundedUncertaintyAttribution")).toBe(false);
     gap.reasonCode = "oracle-topology-undisclosed";
@@ -679,8 +682,8 @@ describe("Safety Score v9 fact evaluation", () => {
   it("inherits admitted parent claims monotonically but prices parent-denominated strategies independently", () => {
     const run = (quality: "adequate" | "strong", parentWeight = 1, assetClass: "stablecoin" | "protocol-position" = "stablecoin") => {
       const input = coreFixture();
-      const child = input.assets[1]! as unknown as V9AssetFactsV2;
-      const parent = input.assets[2]! as unknown as V9AssetFactsV2;
+      const child = factsAt(input, 1);
+      const parent = factsAt(input, 2);
       child.assetId = "child";
       parent.assetId = "parent";
       child.variantKind = "savings-passthrough";
@@ -734,7 +737,7 @@ describe("Safety Score v9 fact evaluation", () => {
   });
 
   it("deduplicates transitive physical-resource overlap in the capacity resolver", () => {
-    const alpha = coreFixture().assets[0]! as unknown as V9AssetFactsV2;
+    const alpha = factsAt(coreFixture());
     const projected = projectV9ExitEvaluationRoute(alpha.exitRoutes.find((r) => r.routeId === "amm-main")!);
     const mk = (routeKey: string, executableUsd: number, physicalResourceKeys: string[]) => ({
       ...projected, routeKey, physicalResourceKeys,
@@ -751,7 +754,7 @@ describe("Safety Score v9 fact evaluation", () => {
 
   it("keeps subthreshold DEX capacity low in common-mode materiality", () => {
     const input = coreFixture();
-    const alpha = input.assets[0]! as unknown as V9AssetFactsV2;
+    const alpha = factsAt(input);
     const delta = structuredClone(alpha);
     delta.assetId = "delta";
     input.activeAssetIds.push("delta");
@@ -767,7 +770,7 @@ describe("Safety Score v9 fact evaluation", () => {
   it("qualifies DEX common-mode groups with score-bearing routes only", () => {
     const run = (alphaEligible: boolean, deltaEligible: boolean) => {
       const input = coreFixture();
-      const alpha = input.assets[0]! as unknown as V9AssetFactsV2;
+      const alpha = factsAt(input);
       const delta = structuredClone(alpha);
       delta.assetId = "delta";
       input.activeAssetIds.push("delta");
@@ -789,7 +792,7 @@ describe("Safety Score v9 fact evaluation", () => {
   it("joins dependency-owned mint-control groups through asset issuer identity", () => {
     const run = (betaIssuer: string | null, gammaIssuer: string | null) => {
       const input = coreFixture();
-      for (const [asset, issuer] of [[input.assets[1]! as unknown as V9AssetFactsV2, betaIssuer], [input.assets[2]! as unknown as V9AssetFactsV2, gammaIssuer]] as const) {
+      for (const [asset, issuer] of [[factsAt(input, 1), betaIssuer], [factsAt(input, 2), gammaIssuer]] as const) {
         asset.assetIssuerKey = issuer;
         asset.dependencies = manualSerialDeps("alpha", [{ kind: "mint-control", key: "shared:dependency-minter" }]);
       }
@@ -808,8 +811,8 @@ describe("Safety Score v9 fact evaluation", () => {
   it("keeps merged and disjoint split mint-controller domains score-neutral while the diagnostic signal rekeys", () => {
     const run = (mintKey: (assetId: string) => string) => {
       const input = coreFixture();
-      const beta = input.assets[1]! as unknown as V9AssetFactsV2;
-      const gamma = input.assets[2]! as unknown as V9AssetFactsV2;
+      const beta = factsAt(input, 1);
+      const gamma = factsAt(input, 2);
       const delta = { ...structuredClone(beta), assetId: "delta" };
       const epsilon = { ...structuredClone(beta), assetId: "epsilon" };
       input.activeAssetIds.push("delta", "epsilon");
@@ -862,7 +865,7 @@ describe("Safety Score v9 fact evaluation", () => {
   });
 
   it("keeps a shared upgrade-control ceiling adverse when one member is bounded-unknown", () => {
-    const run = (boundedUnknownAssetId: string | null) => {
+    const run = (boundedUnknownAssetId: string | null, controllerAssetId?: string) => {
       const input = coreFixture();
       const assets = input.assets as unknown as V9AssetFactsV2[];
       const controlTemplate = structuredClone(assets[0]!.controls.find((c) => c.controlKey === "control:admin")!);
@@ -884,6 +887,7 @@ describe("Safety Score v9 fact evaluation", () => {
         }
         asset.controls.push({
           ...controlTemplate, controlKey, deploymentKey, status, failureDomains: [sharedDomain],
+          ...(controllerAssetId ? { controllerAssetId } : {}),
           ...(isBounded ? {
             authority: { authorityKey: `programdata:${asset.assetId}`, model: "unknown" as const, threshold: null },
             capSemantics: { kind: "unknown" as const, bound: null }, claimImpairment: "unknown" as const,
@@ -894,6 +898,9 @@ describe("Safety Score v9 fact evaluation", () => {
       }
       return evalInput(input);
     };
+
+    const attributed = run(null, "alpha");
+    expect(["alpha", "beta"].map((id) => depSignal(attributed, id, "upgrade-control:platform:fixture")?.severity)).toEqual(["low", "high"]);
 
     const allKnown = run(null);
     const degraded = run("gamma");
@@ -1000,16 +1007,72 @@ describe("Safety Score v9 fact evaluation", () => {
 
   it("rejects bridge reviews that reference a missing control before evaluation", () => {
     const input = coreFixture();
-    (input.assets[0]! as unknown as V9AssetFactsV2).economicControlReview.bridge = {
+    factsAt(input).economicControlReview.bridge = {
       status: knownStatus("evidence:base", "control.bridge.review"),
       routes: [{ controlKey: "control:missing-bridge", tier: "external-validated-network" }],
     };
     expect(() => compileNativeV3FactSet(input)).toThrow(/review references unknown control control:missing-bridge/);
   });
 
+  it("keeps a known bridge weakness priced whatever else about it is open", () => {
+    type Control = V9AssetFactsV2["controls"][number];
+    const run = (gaps?: Partial<Control>, route: { lapsedReview?: true; upperBound?: true; rowLost?: true; shared?: true; allLapsed?: true } = {}, share = 0.4, tier: "external-lock-mint" | "external-validated-network" = "external-lock-mint") => {
+      const input = coreFixture();
+      const asset = factsAt(input);
+      asset.dependencies.edges = [];
+      const control: Control = { ...bridgeControl(asset, "elm", share, "bridge:elm"), economicLossScope: "deployment" };
+      if (gaps) {
+        const gap = createV9FactGapV3({
+          gapId: "alpha:gap:elm", reasonCode: "unresolved-control-identity", ownerDomain: "control", policyRuleId: "v9.control.review",
+          observationState: "bounded-unknown", responsibility: "unresearched", evidenceRefIds: ["evidence:base"],
+          path: { kind: "deployment-control", deploymentKey: control.deploymentKey, controlKey: control.controlKey }, message: "Incident history is unreviewed.",
+        });
+        asset.gaps.push(gap);
+        asset.controlStatus = reqStatus(gap.policyRuleId, "bounded-unknown", [gap.gapId]);
+        Object.assign(control, { incidentState: "unknown", status: asset.controlStatus }, gaps);
+      }
+      asset.controls.push(control);
+      if (route.shared) factsAt(input, 1).controls.push(control);
+      asset.economicControlReview.bridge = {
+        status: knownStatus("evidence:base", "control.bridge.review"),
+        routes: [{ controlKey: control.controlKey, tier, ...(route.lapsedReview && { lapsedReview: true }) }], ...(route.allLapsed && { lapsedReview: true }),
+      };
+      Object.assign(asset.supply, {
+        selectedBridgeRoutes: [{ ...bridgeSupplyRow(control.deploymentKey, share), ...(route.upperBound && { evidenceKind: "upper-bound" }) }, bridgeSupplyRow("ethereum:native", 1 - share)],
+        selectedRouteSupplyShare: 1, unknownRouteSupplyShare: 0, unreviewedRouteSupplyShare: 0,
+      });
+      if (route.rowLost) {
+        control.materialSupplyShare = 0;
+        asset.supply.unknownRouteSupplyShare = 1 - (asset.supply.selectedRouteSupplyShare = 1 - share);
+        asset.supply.selectedBridgeRoutes = [bridgeSupplyRow(control.deploymentKey, 0), bridgeSupplyRow("ethereum:native", 1 - share),
+          { ...bridgeSupplyRow("x:unlocated-supply", share), reviewState: "unmatched", reviewedRouteKind: undefined }];
+      }
+      if (route.allLapsed) asset.supply.selectedBridgeRoutes[1]!.reviewedRouteKind = "native";
+      const { scoreInput, trace } = evalInputAsset(input);
+      return { score: trace.preCapScore!, control: scoreInput.pillars.control.score, basis: scoreInput.pillars.control.structuralSignals.find((s) => s.kind === "material-bridge")?.responsibility };
+    };
+    const cleared = run();
+    expect(cleared.basis).toBe("measured-adverse");
+    expect(run({})).toEqual(cleared);
+    // A lost row costs what its chain cost, once, and nothing without a known loss.
+    for (const [gaps, tier, shared, allLapsed] of [[undefined], [{ incidentState: "active" }], [undefined, "external-validated-network"], [undefined, "external-validated-network", true], [undefined, "external-validated-network", undefined, true]] as const) {
+      expect(run(gaps, { rowLost: true, shared, allLapsed }, 0.4, tier).score).toBeCloseTo(run(gaps, { shared, allLapsed }, 0.4, tier).score, 9);
+    }
+    // Between the 10% and 15% share floors no open question lifts the known tier out of the Control pillar.
+    const small = (gaps?: Partial<Control>) => run(gaps, {}, 0.12, "external-validated-network").control;
+    expect([small(), small({}), small({ claimImpairment: "unknown" })]).toEqual([65, 65, 65]);
+    for (const gaps of [
+      { capSemantics: { kind: "unknown", bound: null } }, { claimImpairment: "unknown" }, { scopedQuestionFresh: true },
+      { authority: { authorityKey: "elm", model: "unknown", threshold: null } },
+    ] as Partial<Control>[]) {
+      expect(run(gaps).score, JSON.stringify(gaps)).toBeLessThanOrEqual(cleared.score);
+    }
+    for (const route of [{ lapsedReview: true }, { upperBound: true }] as const) expect(run({}, route).basis).toBe("integration-missing");
+  });
+
   it("does not turn pillar or diagnostic reasons into a global limited-evidence cap", () => {
     const pillarInput = coreFixture();
-    const pillarAsset = pillarInput.assets[0]! as unknown as V9AssetFactsV2;
+    const pillarAsset = factsAt(pillarInput);
     const pillarGap = createV9FactGapV3({
       gapId: "gap:bounded-mechanism", reasonCode: "bounded-mechanism-review", ownerDomain: "backing",
       policyRuleId: "backing.mechanism.bounded", observationState: "bounded-unknown", responsibility: "unresearched",
@@ -1022,12 +1085,12 @@ describe("Safety Score v9 fact evaluation", () => {
     pillarReview.assuranceAndReconciliation = { ...pillarReview.assuranceAndReconciliation, status: reqStatus("backing.mechanism.bounded", "bounded-unknown", [pillarGap.gapId]), quality: null };
     const pillarEvaluated = evalInputAsset(pillarInput);
     expect(pillarEvaluated.scoreInput.pillars.backing).toMatchObject({ evidenceLevel: "strong", limitedEvidenceCauses: [], limitingCauseGapIds: [] });
-    expect(pillarEvaluated.scoreInput.pillars.backing.reasons).toContainEqual(expect.objectContaining({ code: "bounded-mechanism-review" }));
+    expectReason(pillarEvaluated, "backing", { code: "bounded-mechanism-review" });
     expect(pillarEvaluated.scoreInput.pillars.backing.score).toBeLessThan(evalInputAsset(coreFixture()).scoreInput.pillars.backing.score!);
     expect(pillarEvaluated.trace.caps.map((c) => c.kind)).not.toContain("evidence:limited");
 
     const diagInput = coreFixture();
-    const diagAsset = diagInput.assets[0]! as unknown as V9AssetFactsV2;
+    const diagAsset = factsAt(diagInput);
     const dexRoute = diagAsset.exitRoutes.find((r) => r.routeId === "amm-main")!;
     diagAsset.exitRoutes.find((r) => r.routeId === "issuer-main")!.failureDomains.push(dexRoute.failureDomains.find((d) => d.kind === "dex-protocol")!);
     const diagEvaluated = evalInputAsset(diagInput);
@@ -1153,7 +1216,7 @@ describe("Safety Score v9 fact evaluation", () => {
 
 function evaluateCorrelation(kind: "chain" | "dex-protocol" | "resource", state: "known" | "stale" | "unsourced" = "known") {
   const input = coreFixture();
-  const asset = input.assets[0]! as unknown as V9AssetFactsV2;
+  const asset = factsAt(input);
   const dex = asset.exitRoutes.find((route) => route.routeId === "amm-main")!;
   const redemption = asset.exitRoutes.find((route) => route.routeId === "issuer-main")!;
   if (kind === "resource") {
@@ -1180,7 +1243,7 @@ function evaluateCorrelation(kind: "chain" | "dex-protocol" | "resource", state:
     asset.gaps.push(gap);
     redemption.status = { ...redemption.status, observationState: "stale", gapIds: [gap.gapId] };
   }
-  return evaluateV9FactSet(compileNativeV3FactSet(input), V9_CANDIDATE_POLICY_V1).assets.find((row) => row.assetId === "alpha")!;
+  return evalInputAsset(input);
 }
 
 describe("known Exit correlation publication", () => {
@@ -1200,9 +1263,9 @@ describe("known Exit correlation publication", () => {
 
   it("retains U when a shared identity route is stale", () => {
     const evaluated = evaluateCorrelation("dex-protocol", "stale");
-    expect(evaluated.scoreInput.pillars.exit.reasons).toContainEqual(expect.objectContaining({
+    expectReason(evaluated, "exit", {
       code: "correlated-exit-routes", cause: "U", responsibility: "unresearched",
-    }));
+    });
     expect(evaluated.exit.diversificationBonus).toBe(0);
   });
 
@@ -1214,15 +1277,15 @@ describe("known Exit correlation publication", () => {
     const evaluated = evaluateCorrelation("resource");
     expect(evaluated.exit.diversificationBonus).toBe(0);
     expect(evaluated.exit.diversificationRouteKey).toBeNull();
-    expect(evaluated.scoreInput.pillars.exit.reasons).toContainEqual(expect.objectContaining({ code: "correlated-exit-routes" }));
+    expectReason(evaluated, "exit", { code: "correlated-exit-routes" });
   });
 
   it("keeps independent route credit and emits no correlation fact", () => {
     const input = coreFixture();
-    const asset = input.assets[0]! as unknown as V9AssetFactsV2;
+    const asset = factsAt(input);
     const dex = asset.exitRoutes.find((route) => route.routeId === "amm-main")!;
     dex.failureDomains.find((domain) => domain.kind === "chain")!.key = "ethereum";
-    const evaluated = evaluateV9FactSet(compileNativeV3FactSet(input), V9_CANDIDATE_POLICY_V1).assets.find((row) => row.assetId === "alpha")!;
+    const evaluated = evalInputAsset(input);
     expect(evaluated.exit.diversificationBonus).toBeGreaterThan(0);
     expect(evaluated.scoreInput.pillars.exit.reasons.some((reason) => reason.code === "correlated-exit-routes")).toBe(false);
   });
@@ -1256,7 +1319,7 @@ describe("v10.70 wrapper pillar dominance", () => {
     r1!.output = { ...r1!.output, kind: "tracked-stablecoin", assetKeys: ["gamma"] };
     const corr = evalCore(core, "alpha");
     expect(corr.exit.diversificationBonus).toBe(0);
-    expect(corr.scoreInput.pillars.exit.reasons).toContainEqual(expect.objectContaining({ code: "correlated-exit-routes", cause: "D" }));
+    expectReason(corr, "exit", { code: "correlated-exit-routes", cause: "D" });
     const u50 = wrapperChainFixture(true), ug = localGap("gap:u50", "missing-runtime-route-evidence", "exit", "v9.exit", "missing", "exit-route", "x");
     u50.a.gaps.push(ug); u50.a.exitRoutes = []; u50.a.evidence = u50.a.evidence.filter((e) => e.evidenceId !== "evidence:route");
     u50.a.exitStatus = reqStatus("v9.exit", "missing", [ug.gapId]);

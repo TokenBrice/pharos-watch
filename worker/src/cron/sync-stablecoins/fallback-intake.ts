@@ -170,8 +170,9 @@ export async function overlayFallbackCuratedAggregateSupply(
     if (isKinesisWrapperSupplyId(asset.id) && !isKinesisWrapperSupplyCutoverActive(asset.id, Math.floor(Date.now() / 1000))) continue;
     const meta = WORKER_ACTIVE_META_BY_ID.get(String(asset.id));
     if (!meta) continue;
-    if (isPinnedNativeSharesWorkflow(meta)) {
+    if (isPinnedNativeSharesWorkflow(meta) || meta.id === "susd-solayer") {
       // Pinned-native-shares workflows never inherit a CoinGecko outage cap; restore an eligible native packet or withhold.
+      // Solayer sUSD neither: its raw stock is worth the fixed payout, which this lane does not read.
       Object.assign(asset, restorePreferredNativeSupply(asset, previousAssetsById?.get(meta.id), Math.floor(Date.now() / 1000)));
       continue;
     }
@@ -182,7 +183,7 @@ export async function overlayFallbackCuratedAggregateSupply(
     const priceUsd = toPositiveFiniteNumber(asset.price);
     let onChainMcap: OnChainMcapResult | null = null;
     const commodity = meta.flags.pegCurrency === "GOLD" || meta.flags.pegCurrency === "SILVER";
-    if (priceUsd != null && ((!commodity && meta.id !== "buidl-blackrock") || (previousTrustedPrices !== null && validatePublishedAssetPrice({
+    if (priceUsd != null && ((!commodity && !prefersOnChainSupplyMcap(meta)) || (previousTrustedPrices !== null && validatePublishedAssetPrice({
       asset, validationContext: buildPriceValidationContext({ stablecoinId: meta.id }),
       previousTrustedPrice: previousTrustedPrices?.get(meta.id),
       validationReferences,
@@ -214,12 +215,13 @@ export async function overlayFallbackCuratedAggregateSupply(
     delete asset.valuationObservedAtSec;
     delete asset.supplyChangeBaselines;
     const nativeSupply = onChainMcap.nativeSupply;
+    const valuationPrice = onChainMcap.valuationPriceUsd ?? priceUsd;
     const quoteClock = asset.priceObservedAt;
-    if (nativeSupply != null && Number.isFinite(nativeSupply) && nativeSupply >= 0 && priceUsd != null &&
+    if (nativeSupply != null && Number.isFinite(nativeSupply) && nativeSupply >= 0 && valuationPrice != null &&
       quoteClock != null && Number.isSafeInteger(quoteClock) && quoteClock > 0 && asset.priceObservedAtMode === "upstream" &&
-      Math.abs(nativeSupply * priceUsd - onChainMcap.mcap) <= 1e-12 * Math.max(onChainMcap.mcap, 1)) {
+      Math.abs(nativeSupply * valuationPrice - onChainMcap.mcap) <= 1e-12 * Math.max(onChainMcap.mcap, 1)) {
       asset.circulatingNative = nativeSupply;
-      asset.valuationPriceUsd = priceUsd;
+      asset.valuationPriceUsd = valuationPrice;
       asset.valuationObservedAtSec = quoteClock;
     }
     asset.chainCirculating = toPublicChainCirculating(onChainMcap.chainCirculating);

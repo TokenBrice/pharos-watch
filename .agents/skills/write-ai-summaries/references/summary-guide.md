@@ -26,7 +26,7 @@ Stablecoin metadata lives in `shared/data/stablecoins/coins/*.json` (projected i
 
 The detail page at `pharos.watch/stablecoin/{id}` shows live scoring and analytical data. Inspect it in a browser when the session can, and check:
 
-- **Report card (Safety Score)**: Overall grade (A+ to F, or NR when evidence is insufficient) and the three pillars — backing, exit, economic control — with per-mechanism breakdown bars, binding caps ("why not higher"), and the mechanism review panel. Look for the interesting story: a strong overall grade with one weak pillar, a cap-held score, or an NR on a well-known coin
+- **Report card (Safety Score)**: Overall grade (A+ to F, or NR when evidence is insufficient) and the three pillars — backing, exit, economic control — with per-mechanism breakdown bars, whole-score limits ("why not higher"), and the mechanism review panel. Say what each pillar rests on. Do not rank the pillars or name the limit that sets the score: both change with the next scoring run and turn the text false. An NR on a well-known coin is worth explaining
 - **Peg score**: 0-100 score, active depeg status, depeg event count, worst historical deviation
 - **Liquidity score**: 0-100 score, DEX TVL, concentration (HHI), and coverage class from `LiquidityCoverageClassSchema` in `shared/types/dex-liquidity.ts`
 - **Redemption backstop**: Route family, access model, settlement model/terms, fees, and capacity ratio; read the current enums in `shared/types/redemption.ts` rather than reducing every route to a permissionless/whitelisted binary

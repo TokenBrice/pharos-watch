@@ -222,7 +222,7 @@ describe("runPostEnrichmentPricePipeline", () => {
       });
       expect(second.cachedFallbackCount).toBe(0);
       // Contract fills collapse related variants, even alongside undated list recoveries.
-      const assets = ["nusd-nexus", "usdu-usdu-finance", "usdc-circle", "iusd-initia"].map((id) =>
+      const assets = ["nusd-nexus", "usdu-usdu-finance", "usdc-circle", "usdcx-movement"].map((id) =>
         makeAsset({ id, pegType: "peggedUSD", price: null, priceSource: undefined, priceConfidence: null }));
       const list = (id: string, pegType = "peggedUSD", price = 0.999) => makeAsset({
         id, pegType, price, priceSource: "defillama", priceObservedAt: null, priceObservedAtMode: "unknown", priceSyncedAt: now,
@@ -230,7 +230,7 @@ describe("runPostEnrichmentPricePipeline", () => {
       const recovered = list("alusdb-alchemix");
       const rejected: [PeggedAsset, number, number?][] = [
         [list("rcusd-r25"), 0.9987, 1801], [list("rusd-reservoir"), 0.98],
-        [list("usdso-somnia"), 1], [list("usdr-rise"), 0.99987355779],
+        [list("usdso-somnia"), 1], [list("usdnr-nerona"), 0.99987355779],
         [list("itry-brix", "peggedTRY", 0.0195), 0.01951], [list("iusd-indigo-protocol"), 0.9995],
       ];
       const retained = rejected.map(([asset]) => asset);
@@ -251,7 +251,7 @@ describe("runPostEnrichmentPricePipeline", () => {
         priceSource: "defillama-contract", priceConfidence: "fallback", priceObservedAtMode: "upstream",
         agreeSources: ["defillama-contract"], consensusSources: ["defillama-contract"] });
       expect(fillResult).toMatchObject({ priceCacheEntries: [], priceObservationEffectiveness: { publication: {
-        alreadyPriced: 2, assetAbsent: 0, policyRejected: 7, selected: 3, notNeededAfterSelection: 0,
+        alreadyPriced: 1, assetAbsent: 0, policyRejected: 8, selected: 3, notNeededAfterSelection: 0,
       } } });
     } finally {
       guard.mockRestore();
@@ -396,9 +396,8 @@ describe("runPostEnrichmentPricePipeline", () => {
     expect(asset.priceSource).toBe("dexscreener-exact");
   });
 
-  // CR-43 / m6: pre-6.38 par rows (`protocol-redeem`) are never rewritten once a route
-  // publishes nominal references, so the cached-fallback lane must age them out on the
-  // source's own 15-minute registry budget, measured from the row's write clock.
+  // CR-43 / m6: old par rows (`protocol-redeem`) must age out on the source's own
+  // 15-minute budget, measured from the row's write clock.
   it.each([
     [899, 1.27],
     [900, null],
@@ -428,6 +427,35 @@ describe("runPostEnrichmentPricePipeline", () => {
       clock.mockRestore();
       sqlite.close();
     }
+  });
+
+  it.each([
+    ["iusd-initia", "defillama-contract", null],
+    ["iusd-initia", "protocol-redeem", null],
+    ["weusd-picwe", "protocol-redeem", null],
+    ["usdr-rise", "defillama-contract", null],
+    ["alusdb-alchemix", "defillama-contract", 0.99907],
+    ["svzchf-frankencoin", "dexscreener-exact", null, "base"],
+    ["svzchf-frankencoin", "defillama-contract", null],
+  ] as [string, string, number | null, string?][])("replays a stored %s %s quote only while this release still collects it", async (id, source, expected, chain) => {
+    const now = 1_800_000_000;
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now * 1000);
+    const quote = { price: 0.99907, observedAt: now - 420, observedAtMode: "upstream" as const };
+    try {
+      for (const store of source === "protocol-redeem" ? ["cached"] : ["cached", "staged"]) {
+        const { sqlite, db } = makeCacheDb();
+        if (store === "staged") await writePriceCorroborationObservations(db, [{ id, source, chain, ...quote }], now - 60);
+        const asset = makeAsset({ id, pegType: "peggedUSD", circulating: { peggedUSD: 1_449_615 }, price: null, priceSource: undefined, priceConfidence: null });
+        const result = await runPostEnrichmentPricePipeline({
+          ...pipelineInput(asset, db), syncStartSec: now,
+          priceCache: new Map(store === "cached" ? [[id, { ...quote, updatedAt: now - 420, source, confidence: "single-source", syncedAt: now - 420,
+            hasExplicitClocks: true, agreeSources: [source], consensusSources: [source] }]] : []),
+        }, "");
+        sqlite.close();
+        expect([store, asset.price ?? null]).toEqual([store, expected]);
+        if (store === "staged") expect(result).toMatchObject({ priceObservationEffectiveness: { publication: { policyRejected: expected == null ? 1 : 0 } } });
+      }
+    } finally { clock.mockRestore(); }
   });
 
   it.each([

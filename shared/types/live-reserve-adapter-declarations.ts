@@ -65,7 +65,7 @@ function configPolicy<
 
 const CONFIG_COLLATERAL_V1 = configPolicy(["collateral-mix"], [1]);
 const CONFIG_COLLATERAL_V2 = configPolicy(["collateral-mix"], [2]);
-const CONFIG_COLLATERAL_V5 = configPolicy(["collateral-mix"], [5]);
+const CONFIG_COLLATERAL_V6 = configPolicy(["collateral-mix"], [6]);
 const CONFIG_COLLATERAL_V1_V2 = configPolicy(["collateral-mix"], [1, 2]);
 const CONFIG_ATTESTATION_V1 = configPolicy(["attestation-mix"], [1]);
 const CONFIG_ATTESTATION_V1_V2 = configPolicy(["attestation-mix"], [1, 2]);
@@ -577,6 +577,17 @@ const chainlinkNavParamsSchema = z
       .regex(/^[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._:/-]*$/)
       .optional(),
     oracleMethod: z.literal("latestRoundData").optional(),
+    /** Issuer-declared reserve wallets holding a USD stablecoin (or its 1:1 receipt). The NAV slice becomes the remainder. */
+    declaredHoldings: z.array(z.object({
+      sourceKey: z.string().regex(/^[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._:/-]*$/),
+      label: z.string().min(1),
+      risk: LiveReserveRiskSchema,
+      coinId: z.string().min(1),
+      depType: z.literal("collateral"),
+      tokenAddress: EvmAddressSchema,
+      decimals: z.number().int().min(0).max(18),
+      wallets: z.array(EvmAddressSchema).min(1).max(8),
+    }).strict()).min(1).max(4).optional(),
     ...OptionalEvmRpcFields,
     ...OptionalOracleFreshnessFields,
   })
@@ -694,6 +705,22 @@ const capVaultAssetSchema = z
     name: z.string(),
     ...TrackedExposureFields,
     priceUsd: z.number().positive().optional(),
+    /** Splits the vault's accounting balance into loans, idle units and reviewed yield strategies. */
+    deployment: z
+      .object({
+        reserveVault: EvmAddressSchema,
+        loans: z.object({ name: z.string(), risk: LiveReserveRiskSchema }).strict(),
+        strategies: z
+          .array(z.object({
+            ...EvmAddressFields,
+            holding: EvmAddressSchema,
+            name: z.string(),
+            ...TrackedExposureFields,
+          }).strict())
+          .min(1),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -740,10 +767,13 @@ const issuerNativeLiabilityScopeSchema = z
     evidenceRef: z.string().trim().min(1),
     included: z.array(z.object({
       chain: z.string().trim().min(1),
+      /** Exact deployment, required on every entry of a chain that hosts more than one. */
+      address: z.string().trim().min(1).optional(),
       reader: z.enum(LIABILITY_SUPPLY_READER_VALUES),
     }).strict()).min(1),
     excluded: z.array(z.object({
       chain: z.string().trim().min(1),
+      address: z.string().trim().min(1).optional(),
       relation: z.enum(LIABILITY_SCOPE_EXCLUSION_RELATION_VALUES),
       backedBy: z.string().trim().min(1).optional(),
       reason: z.string().trim().min(1),
@@ -752,12 +782,14 @@ const issuerNativeLiabilityScopeSchema = z
   })
   .strict()
   .superRefine((scope, ctx) => {
-    const seen = new Set<string>();
-    for (const chain of [...scope.included, ...scope.excluded].map((entry) => entry.chain)) {
-      if (seen.has(chain)) {
+    const seen = new Map<string, Set<string | undefined>>();
+    for (const [index, { chain, address }] of [...scope.included, ...scope.excluded].entries()) {
+      const addresses = seen.get(chain);
+      // One included deployment per chain; a repeat must name distinct addresses throughout.
+      if (addresses && (index < scope.included.length || !address || addresses.has(undefined) || addresses.has(address))) {
         ctx.addIssue({ code: "custom", message: `chain ${chain} is classified more than once` });
       }
-      seen.add(chain);
+      seen.set(chain, (addresses ?? new Set()).add(address));
     }
   });
 
@@ -865,6 +897,20 @@ const collateralPositionsParamsSchema = z
 const curatedValidatedParamsSchema = z
   .object({
     ...OptionalEvmRpcFields,
+    // Ondo pays redemptions from token sources behind its router, not from the
+    // curated reserve book, so the router's own inventory getter is the bound.
+    redemptionCapacity: z
+      .object({
+        kind: z.literal("ondo-token-router"),
+        managerAddress: EvmAddressSchema,
+        routerAddress: EvmAddressSchema,
+        outputTokenAddress: EvmAddressSchema,
+        outputDecimals: z.number().int().nonnegative().max(36),
+        outputCoinId: z.string(),
+        ...RequiredSourceUrlsFields,
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -1099,6 +1145,8 @@ const erc4626SingleAssetParamsSchema = z
   .object({
     slice: reserveSliceDescriptorSchema,
     deployedExposure: erc4626DeployedExposureSchema.optional(),
+    // Reviewed name for the part of totalAssets() the vault does not hold.
+    unheldSliceName: z.string().trim().min(1).optional(),
     // Reviewed token balances outside totalAssets()/withdrawal accounting are
     // observations only, never holder-owned idle backing or cash capacity.
     walletCashAccounting: erc4626DeployedExposureSchema.extend({
@@ -1108,6 +1156,23 @@ const erc4626SingleAssetParamsSchema = z
     // Whole-token pooled claim, not an allocation to its accounting asset.
     // Underlying observations remain contextual and look-through stays unknown.
     pooledClaim: erc4626DeployedExposureSchema.optional(),
+    // Reviewed contract that takes the vault's idle assets and holds the backing
+    // as one ERC-4626 token. The role read binds the holder to this vault.
+    deployedHolding: z.object({
+      holder: EvmAddressSchema,
+      takerRole: z.string().regex(/^0x[0-9a-f]{64}$/),
+      token: EvmAddressSchema,
+      tokenAsset: EvmAddressSchema,
+      name: z.string(),
+      ...TrackedExposureFields,
+    }).strict().optional(),
+    // The same token's vaults on other chains, each with its own shares and assets.
+    additionalVaults: z.array(z.object({
+      chain: z.string().trim().min(1),
+      ...EvmAddressFields,
+      assetAddress: EvmAddressSchema,
+      ...OptionalEvmRpcFields,
+    }).strict()).min(1).max(4).optional(),
     redemptionRoute: z.enum(["async-request", "infinifi-unstake"]).optional(),
     redemptionLock: z.array(z.object({
       selector: z.union([EvmSelectorSchema, z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*\(\)$/)]),
@@ -1137,6 +1202,13 @@ const erc4626SingleAssetParamsSchema = z
         code: "custom",
         path: ["pooledClaim"],
         message: "Opaque pooled claims cannot carry token dependencies or a deployed-exposure allocation",
+      });
+    }
+    if ((params.deployedHolding || params.additionalVaults) && (params.pooledClaim || params.deployedExposure)) {
+      ctx.addIssue({
+        code: "custom",
+        path: [params.deployedHolding ? "deployedHolding" : "additionalVaults"],
+        message: "Measured holdings cannot be combined with a pooled claim or a reviewed deployed exposure",
       });
     }
     if (params.redemptionLock?.some((lock) => lock.target === "asset") && !params.slice.expectedAssetAddress) {
@@ -1291,6 +1363,10 @@ const m0WrapperUnderlyingParamsSchema = z
     ...OptionalSourceUrlsFields,
     ...OptionalEvmRpcFields,
     additionalDeployments: z.array(m0WrapperAdditionalDeploymentSchema).min(1).optional(),
+    /** Open M0 token any holder can swap into. Every deployment's facility is checked. */
+    holderExit: z.object({ tokenAddress: EvmAddressSchema, outputCoinId: z.string() }).strict().optional(),
+    /** Stablecoin the extension accepts besides M, on the primary chain. */
+    stableBacking: z.object({ tokenAddress: EvmAddressSchema, name: z.string(), ...TrackedExposureFields }).strict().optional(),
   })
   .strict();
 
@@ -1312,6 +1388,18 @@ const liquityNativeActivePoolParamsSchema = z
     borrowerOperationsAddress: EvmAddressSchema.optional(),
     redemptionRateSelector: EvmSelectorSchema.optional(),
     redemptionRateDecimals: z.number().int().nonnegative().optional(),
+    // Loans that mint the coin outside the Troves (Mezo MUSD).
+    issuance: z
+      .object({
+        tokenAddress: EvmAddressSchema,
+        protocolLoanAddress: EvmAddressSchema,
+        stabilityPoolAddress: EvmAddressSchema,
+        enclaveDebtManagerAddress: EvmAddressSchema,
+        enclavePositionIds: z.array(z.string().regex(/^0x[0-9a-f]{64}$/)).min(1),
+      })
+      .strict()
+      .optional(),
+    redemption: z.object({ sortedTrovesAddress: EvmAddressSchema }).strict().optional(),
     ...OptionalSourceUrlsFields,
     ...OptionalEvmRpcFields,
   })
@@ -1547,8 +1635,14 @@ const evmBranchBalancesParamsSchema = z
     debtSelector: EvmSelectorSchema.optional(),
     debtContract: EvmAddressSchema.optional(),
     debtDecimals: z.number().int().nonnegative().optional(),
-    redemptionCapacity: z
-      .object({
+    redemptionCapacity: z.discriminatedUnion("kind", [
+      z.object({
+        kind: z.literal("nest-instant-redeem"),
+        nestVault: EvmAddressSchema,
+        complianceProxy: EvmAddressSchema,
+        ...RequiredSourceUrlsFields,
+      }).strict(),
+      z.object({
         kind: z.literal("honey-factory-vaults"),
         factoryAddress: EvmAddressSchema,
         expectedHoneyAddress: EvmAddressSchema,
@@ -1580,8 +1674,8 @@ const evmBranchBalancesParamsSchema = z
           }
           addresses.add(address);
         });
-      })
-      .optional(),
+      }),
+    ]).optional(),
   })
   .strict();
 
@@ -1608,6 +1702,8 @@ const liquityV2BranchesParamsSchema = evmBranchBalancesParamsSchema
     branches: z.array(evmBranchBalanceBranchSchema.extend({
       /** Only reviewed plain tokens bypass ERC4626 identity/conversion reads. */
       kind: z.enum(["plain-token", "erc4626"]).optional(),
+      /** Holds the collateral and debt of liquidated Troves until they are redistributed. */
+      defaultPoolAddress: EvmAddressSchema.optional(),
     }).strict()).min(1),
     shutdownSelector: EvmSelectorSchema.optional(),
     mechanismMetrics: liquityV2MechanismMetricsSchema.optional(),
@@ -1663,6 +1759,18 @@ const ghoParamsSchema = z
     ...OptionalEvmRpcFields,
     gsmModules: z.array(ghoGsmModuleSchema).min(1),
     ghoTokenAddress: EvmAddressSchema.optional(),
+    /** Contracts holding minted but unissued GHO. A remote entry adds the stability
+     *  module that issues from it, so the parent's bucket splits into the two. */
+    ghoReserves: z.array(z.object({
+      ...EvmAddressFields,
+      facilitatorAddress: EvmAddressSchema,
+      remote: z.object({
+        chain: z.string().trim().min(1),
+        ghoTokenAddress: EvmAddressSchema,
+        gsm: ghoGsmModuleSchema.omit({ facilitatorAddress: true }),
+        ...OptionalEvmRpcFields,
+      }).strict().optional(),
+    }).strict()).min(1).optional(),
   })
   .strict();
 
@@ -1734,6 +1842,31 @@ const mentoLiquityV2CrRedemptionParamsSchema = z
 
 
 // Reviewed USDm output pools; identities and native units are checked live.
+const usdxlFacilitatorsParamsSchema = z
+  .object({
+    tokenAddress: EvmAddressSchema,
+    stabilityModule: z.object({
+      ...EvmAddressFields,
+      name: z.string(),
+      risk: LiveReserveRiskSchema,
+      coinId: z.string(),
+      depType: LiveReserveDependencyTypeSchema,
+      underlyingAddress: EvmAddressSchema,
+      underlyingDecimals: z.number().int().nonnegative().max(18),
+      issuerOrObligor: z.string(),
+    }).strict(),
+    loans: z.object({
+      facilitatorAddress: EvmAddressSchema,
+      name: z.string(),
+      risk: LiveReserveRiskSchema,
+      issuerOrObligor: z.string(),
+    }).strict(),
+    /** Registered facilitators with nothing outstanding; their issuance would show as unknown. */
+    otherFacilitators: z.array(EvmAddressSchema),
+    ...OptionalEvmRpcFields,
+  })
+  .strict();
+
 const mentoFpmmPoolsRedemptionParamsSchema = z.object({
   kind: z.literal("fpmm-pools"),
   selfTokenAddress: EvmAddressSchema,
@@ -1743,6 +1876,9 @@ const mentoFpmmPoolsRedemptionParamsSchema = z.object({
     counterAsset: z.object({
       address: EvmAddressSchema,
       decimals: z.number().int().nonnegative().max(36),
+      assetId: z.string().trim().min(1).optional(),
+      /** Mento oracle feed that prices a non-dollar output token's currency in USD. */
+      usdRate: z.object({ oracleAddress: EvmAddressSchema, feedAddress: EvmAddressSchema }).strict().optional(),
     }).strict(),
   }).strict()).min(1).max(2),
   ...OptionalSourceUrlsFields,
@@ -2047,6 +2183,10 @@ const initiaWrapperVaultParamsSchema = z
 const xprAccountBalanceSliceSchema = z
   .object({
     symbol: z.string().trim().min(1),
+    /** Token contract holding this balance when it is not `balanceCode`. */
+    code: z.string().trim().min(1).max(12).optional(),
+    /** No independent price: the quantity is named, never counted as backing. */
+    unvalued: z.literal(true).optional(),
     name: z.string(),
     risk: LiveReserveRiskSchema,
   })
@@ -2492,7 +2632,7 @@ const ADAPTER_DECLARATIONS = {
     evidenceClass: "independent",
     preferredFreshnessMode: "not-applicable",
     sharedSourceMode: "none",
-    configValidation: CONFIG_COLLATERAL_V5,
+    configValidation: CONFIG_COLLATERAL_V6,
     redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
     validation: TIMESTAMPLESS_WITH_UNKNOWN_CAP_VALIDATION,
   },
@@ -2503,7 +2643,7 @@ const ADAPTER_DECLARATIONS = {
     evidenceClass: "static-validated",
     sharedSourceMode: "none",
     configValidation: CONFIG_CURATED_VALIDATED,
-    redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
+    redemptionTelemetry: { capacity: "direct", capacityParamsGated: true, fee: "none" },
     // Curated composition is reviewer-owned and does not age; the same-run
     // supply/redemption reads are latest-state, so no source timestamp exists.
     validation: LATEST_STATE_VALIDATION,
@@ -2719,12 +2859,14 @@ const ADAPTER_DECLARATIONS = {
   }),
   "krwq-custodian": declareAdapter(noParamsSchema, HTTP_DASHBOARD_COLLATERAL_V1, {
     sourceOriginClass: "onchain-observation",
+    redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
   }),
   "liquity-v1": declareAdapter(liquityV1ParamsSchema, ONCHAIN_SINGLE_ASSET_V2),
   "liquity-native-active-pool": declareAdapter(liquityNativeActivePoolParamsSchema, ONCHAIN_SINGLE_ASSET_V1, {
     configValidation: CONFIG_COLLATERAL_V2,
-    // Gross debt and system TCR do not measure executable eligible-Trove debt.
-    redemptionTelemetry: { capacity: "none", fee: "current-bps" },
+    // Gross debt and system TCR do not measure executable eligible-Trove debt;
+    // only a config with `redemption` params reads the eligible part.
+    redemptionTelemetry: { capacity: "direct", capacityParamsGated: true, fee: "current-bps" },
   }),
   "liquity-v2-branches": declareAdapter(liquityV2BranchesParamsSchema, ONCHAIN_DYNAMIC_MIX_CURRENT_FEE_V1, {
     configValidation: CONFIG_COLLATERAL_V1_V2,
@@ -2816,10 +2958,11 @@ const ADAPTER_DECLARATIONS = {
     HTTP_DISCLOSURE_ATTESTATION_V1,
   ),
   "re-metrics": declareAdapter(noParamsSchema, HTTP_DASHBOARD_COLLATERAL_V1, {
-    primaryInputKinds: ["http-html"],
-    configValidation: configPolicy(["collateral-mix"], [3]),
-    redemptionTelemetry: DIRECT_CAPACITY_TELEMETRY,
-    validation: DASHBOARD_VALIDATION,
+    primaryInputKinds: ["onchain-evm"],
+    // V4 reads the documented wallets and the attested off-chain feed on chain.
+    configValidation: configPolicy(["collateral-mix"], [4]),
+    redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
+    validation: DASHBOARD_VERIFIED_VALIDATION,
   }),
   "resupply-pairs": declareAdapter(resupplyPairsParamsSchema, ONCHAIN_DYNAMIC_MIX_DIRECT_CAPACITY_V1),
   "reserve-protocol-dtf": declareAdapter(reserveProtocolDtfParamsSchema, ONCHAIN_DYNAMIC_MIX_DIRECT_CAPACITY_V1, {
@@ -2862,6 +3005,20 @@ const ADAPTER_DECLARATIONS = {
     configValidation: configPolicy(["collateral-mix"], [3]),
     preferredFreshnessMode: "verified",
     validation: VERIFIED_ONLY_VALIDATION,
+  }),
+  "monetrix-hypercore": declareAdapter(noParamsSchema, ONCHAIN_DYNAMIC_MIX_NO_TELEMETRY_V1, {
+    preferredFreshnessMode: "verified",
+    validation: VERIFIED_ONLY_VALIDATION,
+  }),
+  "maple-syrup-pool": declareAdapter(noParamsSchema, ONCHAIN_DYNAMIC_MIX_DIRECT_CAPACITY_V1, {
+    sourceOriginClass: "onchain-observation",
+    preferredFreshnessMode: "verified",
+    // The daily USTB fund price dates the split.
+    validation: {
+      ...VERIFIED_ONLY_VALIDATION,
+      maxSourceAgeSec: DISCLOSURE_SOURCE_MAX_AGE_SEC,
+      maxUnknownExposurePct: MATERIAL_UNKNOWN_EXPOSURE_PCT,
+    },
   }),
   "saturn-susdat": declareAdapter(noParamsSchema, ONCHAIN_DYNAMIC_MIX_NO_TELEMETRY_V1, {
     preferredFreshnessMode: "verified",
@@ -3000,6 +3157,10 @@ const ADAPTER_DECLARATIONS = {
       maxSourceAgeSec: DISCLOSURE_SOURCE_MAX_AGE_SEC,
       allowedFreshnessModes: VERIFIED_ONLY_FRESHNESS,
     },
+  }),
+  "usdxl-facilitators": declareAdapter(usdxlFacilitatorsParamsSchema, ONCHAIN_DYNAMIC_MIX_NO_TELEMETRY_V1, {
+    preferredFreshnessMode: "not-applicable",
+    validation: LATEST_STATE_WITH_UNKNOWN_CAP_VALIDATION,
   }),
   "usdd-data-platform": declareAdapter(usddDataPlatformParamsSchema, HTTP_DASHBOARD_COLLATERAL_V1, {
     // v2: collateral rows dropping `lockedValue` fail the sync closed instead

@@ -26,7 +26,8 @@ import {
   V9_DEPLOYMENT_SUPPLY_SHARE_REQUIRES_REVIEWED_ESCROW,
 } from "../safety-score-v9/extension-supply";
 import { deploymentSupplyCensusTargets } from "../safety-score-v9/deployment-supply-census";
-import { safetyScoreV9ChainRows } from "../safety-score-v9/supply-attribution";
+import { transferMaterialScope } from "../safety-score-v9/extension-access-lookthrough";
+import { safetyScoreV9ChainAllocation, safetyScoreV9ChainRows } from "../safety-score-v9/supply-attribution";
 import { deriveXautRepresentationGroupSupplyAttribution } from "../safety-score-v9/xaut-supply-attribution-contract";
 import { makeV9FixedInput, makeXautObservation, v9TestClockSec } from "../../test-helpers/v9-fixed-input";
 import { CURATED_NATIVE_SINGLE_ROUTE_SUPPLY_ATTRIBUTION } from "../safety-score-v9/curated-single-route-supply";
@@ -268,6 +269,11 @@ describe("buildSafetyScoreV9SupplyAdmission review", () => {
   it("returns null without supply rows and without routes on a multi-chain asset", () => {
     expect(buildSupplyReview(fixedInputStub({}), "alpha", undefined)).toBeNull();
     expect(buildSupplyReview(fixedInputStub({ ethereum: { current: 60 }, tron: { current: 40 } }), "alpha", undefined)).toBeNull();
+    // No clock on the aggregate.
+    const lost = (id: string) => ({ chainCirculatingById: { [id]: { Arbitrum: { current: 60 } } }, aggregateCirculatingById: { [id]: { circulating: { peggedUSD: 100 }, observedAtSec: null } } }) as never;
+    expect(buildSupplyReview(lost("usdai-usd-ai"), "usdai-usd-ai", ACTIVE_META_BY_ID.get("usdai-usd-ai")!.bridgeRouteRisk)).toBeNull();
+    // The chain of a lost row stays known.
+    expect(safetyScoreV9ChainAllocation(lost("pyusd-paypal"), "pyusd-paypal").chainRows).toMatchObject({ cardano: { current: 0 } });
   });
 
   it("does not substitute yzUSD chain rows for aggregate-only syzUSD supply", () => {
@@ -279,7 +285,7 @@ describe("buildSafetyScoreV9SupplyAdmission review", () => {
       },
     } as unknown as ReportCardsFixedInput;
     expect(safetyScoreV9ChainRows(fixedInput, "syzusd-yuzu")).toEqual({});
-    expect(buildSupplyReview(fixedInput, "syzusd-yuzu", syzusdRiskReview.bridgeRouteRisk as BridgeRouteRiskProfile)).toBeNull();
+    expect(buildSupplyReview(fixedInput, "syzusd-yuzu", syzusdRiskReview.bridgeRouteRisk as BridgeRouteRiskProfile)!.unknownRouteSupplyShare).toBe(1);
   });
 
   it("reconciles per-chain supply onto single reviewed routes and buckets the rest", () => {
@@ -493,6 +499,7 @@ describe("provider-origin HyperEVM supply identity", () => {
     ["usdxl-last", "0xca79db4b49f608ef54a5cb813fbed3a6387bc645"],
     ["usdm-monetrix", "0xe2d2959f89b6389deb624bf076fe7d9e5401f377"],
     ["usdv-delpho", "0x8c6eb3c8d1fddc752684274fb4a3eb98dbe9cd26"],
+    ["usdp-parallel", "0xbe65f0f410a72bec163dc65d46c83699e957d588"],
   ] as const;
 
   const input = (assetId: string, label = "Hyperliquid L1"): ReportCardsFixedInput => ({
@@ -520,6 +527,8 @@ describe("provider-origin HyperEVM supply identity", () => {
         expect(review.selectedBridgeRoutes.reduce((sum, r) => sum + r.supplyUsd, 0)).toBe(100);
       }
       expect(fixed.chainCirculatingById[assetId]![label]!.current).toBe(20);
+      expect(transferMaterialScope(fixed, assetId, ACTIVE_META_BY_ID.get(assetId)!, null, undefined, review).materialDeploymentKeys)
+        .toContain(`hyperevm:${address}`);
     });
   }
 
@@ -586,7 +595,7 @@ describe("curated native single-route supply attribution", () => {
   });
 
   it("lets observed chain rows win over the curated attribution", () => {
-    const review = xdaiReview({ chainRows: { gnosis: { current: 123 } } })!;
+    const review = xdaiReview({ chainRows: { gnosis: { current: 123 } }, aggregate: { circulating: { peggedUSD: 123 } } })!;
     expect(review.selectedBridgeRoutes).toHaveLength(1);
     expect(review.selectedBridgeRoutes[0]).toMatchObject({ deploymentRouteKey: XDAI_ROUTE_ID, supplyUsd: 123 });
   });

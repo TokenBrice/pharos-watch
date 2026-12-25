@@ -113,6 +113,12 @@ function evaluateWithApiKeyDb(request: Request) {
 
 const gate = (request: Request, env = makeEnv()) => evaluateAccessGate(request, new URL(request.url), env);
 
+function keyedRequest(apiKey: string) {
+  return new Request("https://api.pharos.watch/api/stablecoins", {
+    headers: { "X-API-Key": apiKey },
+  });
+}
+
 describe("evaluateAccessGate", () => {
   beforeEach(() => {
     resetApiKeyStateForTests();
@@ -450,9 +456,7 @@ describe("evaluateAccessGate", () => {
     env.API_KEY_LOOKUP_RATE_LIMIT = mode === "missing" ? undefined : { limit: vi.fn().mockRejectedValue(new Error("offline")) };
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     apiKeyMocks.authenticateApiKey.mockResolvedValue({ kind: "valid", key: validKey });
-    const request = new Request("https://api.pharos.watch/api/stablecoins", {
-      headers: { "X-API-Key": "ph_live_0123456789abcdef_abcdefghijklmnopqrstuvwxyzABCDEF" },
-    });
+    const request = keyedRequest("ph_live_0123456789abcdef_abcdefghijklmnopqrstuvwxyzABCDEF");
     expect((await gate(request, env)).response).toBeNull();
     expect(apiKeyMocks.authenticateApiKey).toHaveBeenCalledOnce();
     apiKeyMocks.authenticateApiKey.mockResolvedValue({ kind: "invalid" });
@@ -602,9 +606,7 @@ describe("evaluateAccessGate", () => {
       { status: 429, retryAfterSec: 900, noStore: true },
     );
     apiKeyMocks.checkApiKeyMonthlyRequestQuota.mockResolvedValueOnce(quotaResponse);
-    const request = new Request("https://api.pharos.watch/api/stablecoins", {
-      headers: { "X-API-Key": "ph_live_0123456789abcdef_abcdefghijklmnopqrstuvwxyzABCDEF" },
-    });
+    const request = keyedRequest("ph_live_0123456789abcdef_abcdefghijklmnopqrstuvwxyzABCDEF");
 
     const result = await gate(request, { ...makeEnv(), DB: db, API_KEY_HASH_PEPPER: "pepper" } as never);
 
@@ -615,107 +617,57 @@ describe("evaluateAccessGate", () => {
     expect(apiKeyMocks.recordApiKeyUsage).not.toHaveBeenCalled();
   });
 
-  it("uses the isolate-local limiter when public GET rate-limit storage fails", async () => {
+  it.each([["storage fails", false], ["circuit is open", true]])("uses the isolate-local limiter when the public GET rate-limit %s", async (_title, circuitOpen) => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     apiKeyMocks.authenticateApiKey.mockResolvedValueOnce({ kind: "valid", key: validKey });
-    apiKeyMocks.checkApiKeyRateLimit.mockRejectedValueOnce(new Error("d1 unavailable"));
+    if (circuitOpen) apiKeyMocks.isApiKeyRateLimitDependencyCircuitOpen.mockReturnValueOnce(true);
+    else apiKeyMocks.checkApiKeyRateLimit.mockRejectedValueOnce(new Error("d1 unavailable"));
     apiKeyMocks.checkIsolateLocalApiKeyRateLimit.mockReturnValueOnce(null);
     apiKeyMocks.recordApiKeyUsage.mockResolvedValueOnce(undefined);
-    const request = validApiKeyRequest();
 
-    const result = await evaluateWithApiKeyDb(request);
-
-    expect(result.response).toBeNull();
-    expect(apiKeyMocks.recordApiKeyRateLimitDependencyFailure).toHaveBeenCalled();
+    expect((await evaluateWithApiKeyDb(validApiKeyRequest())).response).toBeNull();
+    expect(apiKeyMocks.checkApiKeyRateLimit).toHaveBeenCalledTimes(circuitOpen ? 0 : 1);
+    if (!circuitOpen) expect(apiKeyMocks.recordApiKeyRateLimitDependencyFailure).toHaveBeenCalled();
     expect(apiKeyMocks.checkIsolateLocalApiKeyRateLimit).toHaveBeenCalledWith(7, 60);
     expect(parseWarnEvents(warn)).toContainEqual(expect.objectContaining({
-      event: "api_key_rate_limit_dependency_unavailable_fallback",
-      message: "API key rate-limit dependency unavailable; using isolate-local fallback limiter",
       route: "public-api-auth",
       requestLane: "public-api",
-      metadata: expect.objectContaining({
-        consecutiveFailures: 1,
-        circuitOpened: false,
+      ...(circuitOpen ? {
+        event: "api_key_rate_limit_circuit_open_fallback",
+        message: "API key rate-limit dependency circuit open; using isolate-local fallback limiter",
+      } : {
+        event: "api_key_rate_limit_dependency_unavailable_fallback",
+        message: "API key rate-limit dependency unavailable; using isolate-local fallback limiter",
+        metadata: expect.objectContaining({ consecutiveFailures: 1, circuitOpened: false }),
       }),
     }));
     warn.mockRestore();
   });
 
-  it("uses the isolate-local limiter while the public API rate-limit circuit is open", async () => {
+  it.each([
+    ["donor keys while the circuit is open", "GET", { id: 9, tier: "donor", rateLimitPerMinute: 10 }, true],
+    ["self-serve keys while the circuit is open", "GET", { id: 9, tier: "self-serve", rateLimitPerMinute: 30 }, true],
+    ["non-cacheable requests while the circuit is open", "POST", {}, true],
+    ["non-cacheable requests when rate-limit storage fails", "POST", {}, false],
+  ])("fails closed for %s instead of degrading per isolate", async (_title, method, key, circuitOpen) => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    apiKeyMocks.authenticateApiKey.mockResolvedValueOnce({ kind: "valid", key: validKey });
-    apiKeyMocks.isApiKeyRateLimitDependencyCircuitOpen.mockReturnValueOnce(true);
-    apiKeyMocks.checkIsolateLocalApiKeyRateLimit.mockReturnValueOnce(null);
-    apiKeyMocks.recordApiKeyUsage.mockResolvedValueOnce(undefined);
-    const request = validApiKeyRequest();
+    apiKeyMocks.authenticateApiKey.mockResolvedValueOnce({ kind: "valid", key: { ...validKey, ...key } });
+    if (circuitOpen) apiKeyMocks.isApiKeyRateLimitDependencyCircuitOpen.mockReturnValueOnce(true);
+    else apiKeyMocks.checkApiKeyRateLimit.mockRejectedValueOnce(new Error("d1 unavailable"));
 
-    const result = await evaluateWithApiKeyDb(request);
-
-    expect(result.response).toBeNull();
-    expect(apiKeyMocks.checkApiKeyRateLimit).not.toHaveBeenCalled();
-    expect(apiKeyMocks.checkIsolateLocalApiKeyRateLimit).toHaveBeenCalledWith(7, 60);
-    expect(parseWarnEvents(warn)).toContainEqual(expect.objectContaining({
-      event: "api_key_rate_limit_circuit_open_fallback",
-      message: "API key rate-limit dependency circuit open; using isolate-local fallback limiter",
-      route: "public-api-auth",
-      requestLane: "public-api",
-    }));
-    warn.mockRestore();
-  });
-
-  it.each(["donor", "self-serve"])("fails closed for %s keys while the rate-limit circuit is open instead of degrading per isolate", async (tier) => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    apiKeyMocks.authenticateApiKey.mockResolvedValueOnce({
-      kind: "valid",
-      key: { ...validKey, id: 9, tier, rateLimitPerMinute: tier === "donor" ? 10 : 30 },
-    });
-    apiKeyMocks.isApiKeyRateLimitDependencyCircuitOpen.mockReturnValueOnce(true);
-    const request = validApiKeyRequest();
-
-    const result = await evaluateWithApiKeyDb(request);
+    const result = await evaluateWithApiKeyDb(validApiKeyRequest(method));
 
     expect(result.response?.status).toBe(503);
     expect(result.response?.headers.get("Retry-After")).toBe("60");
+    expect(apiKeyMocks.checkApiKeyRateLimit).toHaveBeenCalledTimes(circuitOpen ? 0 : 1);
     expect(apiKeyMocks.checkIsolateLocalApiKeyRateLimit).not.toHaveBeenCalled();
     expect(apiKeyMocks.recordApiKeyUsage).not.toHaveBeenCalled();
-    expect(parseWarnEvents(warn)).toContainEqual(expect.objectContaining({
-      event: "api_key_rate_limit_circuit_open_fail_closed",
-    }));
-    warn.mockRestore();
-  });
-
-  it("fails closed for non-cacheable public API requests while the rate-limit circuit is open", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    apiKeyMocks.authenticateApiKey.mockResolvedValueOnce({ kind: "valid", key: validKey });
-    apiKeyMocks.isApiKeyRateLimitDependencyCircuitOpen.mockReturnValueOnce(true);
-    const request = validApiKeyRequest("POST");
-
-    const result = await evaluateWithApiKeyDb(request);
-
-    expect(result.response?.status).toBe(503);
-    expect(apiKeyMocks.checkApiKeyRateLimit).not.toHaveBeenCalled();
-    expect(apiKeyMocks.checkIsolateLocalApiKeyRateLimit).not.toHaveBeenCalled();
-    expect(apiKeyMocks.recordApiKeyUsage).not.toHaveBeenCalled();
-    expect(parseWarnEvents(warn)).toContainEqual(expect.objectContaining({
+    if (circuitOpen) expect(parseWarnEvents(warn)).toContainEqual(expect.objectContaining({
       event: "api_key_rate_limit_circuit_open_fail_closed",
       message: "API key rate-limit dependency circuit open; failing closed",
       route: "public-api-auth",
       requestLane: "public-api",
     }));
-    warn.mockRestore();
-  });
-
-  it("fails closed when non-cacheable public API rate-limit storage fails", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    apiKeyMocks.authenticateApiKey.mockResolvedValueOnce({ kind: "valid", key: validKey });
-    apiKeyMocks.checkApiKeyRateLimit.mockRejectedValueOnce(new Error("d1 unavailable"));
-    const request = validApiKeyRequest("POST");
-
-    const result = await evaluateWithApiKeyDb(request);
-
-    expect(result.response?.status).toBe(503);
-    expect(apiKeyMocks.checkIsolateLocalApiKeyRateLimit).not.toHaveBeenCalled();
-    expect(apiKeyMocks.recordApiKeyUsage).not.toHaveBeenCalled();
     warn.mockRestore();
   });
 
@@ -858,9 +810,7 @@ describe("evaluateAccessGate", () => {
       apiKeyMocks.authenticateApiKey.mockResolvedValueOnce({ kind: "valid", key });
       apiKeyMocks.checkApiKeyRateLimit.mockResolvedValueOnce(null);
       apiKeyMocks.recordApiKeyUsage.mockResolvedValueOnce(undefined);
-      const request = new Request("https://api.pharos.watch/api/stablecoins", {
-        headers: { "X-API-Key": "pharos_test_valid" },
-      });
+      const request = keyedRequest("pharos_test_valid");
 
       const result = await evaluateWithApiKeyDb(request);
 
@@ -888,9 +838,7 @@ describe("evaluateAccessGate", () => {
       const rateLimit429 = new Response(JSON.stringify({ error: "Rate limit exceeded" }), { status: 429 });
       apiKeyMocks.authenticateApiKey.mockResolvedValueOnce({ kind: "valid", key });
       apiKeyMocks.checkApiKeyRateLimit.mockResolvedValueOnce(rateLimit429);
-      const request = new Request("https://api.pharos.watch/api/stablecoins", {
-        headers: { "X-API-Key": "pharos_test_valid" },
-      });
+      const request = keyedRequest("pharos_test_valid");
 
       const result = await evaluateWithApiKeyDb(request);
 
@@ -900,9 +848,7 @@ describe("evaluateAccessGate", () => {
 
     it("falls through to the slow path from the cache-hit fast gate when a key is not entitled", async () => {
       endpointRequiredPlansMock.mockReturnValue(PAID_PLANS);
-      const request = new Request("https://api.pharos.watch/api/stablecoins", {
-        headers: { "X-API-Key": "pharos_test_valid" },
-      });
+      const request = keyedRequest("pharos_test_valid");
       const env = { ...makeEnv(), API_KEY_HASH_PEPPER: "pepper" } as never;
 
       for (const plan of [null, "free_partner"] as const) {
@@ -937,9 +883,12 @@ describe("evaluateAccessGate", () => {
       expect(svg).toContain("Unavailable");
       expect(svg).toContain("USDC");
 
-      limit.mockRejectedValueOnce(new Error("binding offline"));
-      const failOpen = await gate(req, env);
-      expect(failOpen.response).toBeNull();
+      // An OG image outage in the same isolate must not swallow the badge route's own log line.
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      limit.mockRejectedValue(new Error("binding offline"));
+      await gate(new Request("https://api.pharos.watch/api/og/stablecoin/usdc-usd-coin"), env);
+      for (let read = 0; read < 2; read += 1) expect((await gate(req, env)).response).toBeNull();
+      expect(parseWarnEvents(warn).filter((event) => event.route === "public-api-badge")).toHaveLength(1);
     });
   });
 });

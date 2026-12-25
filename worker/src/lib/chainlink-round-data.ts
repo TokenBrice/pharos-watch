@@ -71,3 +71,14 @@ export function requireChainlinkLatestRoundData(
   }
   return round;
 }
+
+/** The fail-closed variant that also refuses a cut-off response and a round that no answer completed. */
+export function requireCompletedChainlinkRound(hex: string, sourceLabel: string): ChainlinkLatestRoundData {
+  if (hex.length !== 322) throw new Error(`${sourceLabel}: malformed latestRoundData`);
+  const round = requireChainlinkLatestRoundData(hex, sourceLabel);
+  const answeredInRound = BigInt(`0x${hex.slice(-64)}`);
+  if (!round.roundId || answeredInRound < round.roundId || answeredInRound >= 1n << 80n) {
+    throw new Error(`${sourceLabel}: incomplete price round`);
+  }
+  return round;
+}
