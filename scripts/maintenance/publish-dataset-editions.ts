@@ -1,0 +1,193 @@
+#!/usr/bin/env node
+
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { PUBLIC_DATASET_TOPICS } from "../../shared/lib/api-endpoints/datasets";
+import {
+  assertDatasetEdition, DATASET_EDITION_CACHE_CONTROL, DATASET_EDITION_CONTENT_TYPES, DATASET_EDITION_OBJECT_PREFIX,
+  datasetEditionIdentity, type DatasetEditionExtension, type DatasetEditionIdentity,
+} from "../../shared/lib/dataset-edition-storage";
+import { SOCIAL_PREVIEW_BUCKET_NAME } from "../../shared/lib/social-preview-storage";
+import { isRecord } from "../../shared/lib/type-guards";
+import { assertCliUsage, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { loadCloudflareAccountStateManifest } from "../lib/cloudflare-account-state-manifest.mjs";
+import { preflightCloudflarePagesR2, readCloudflareResult } from "../lib/cloudflare-pages-r2";
+import { createMissingR2Objects, SignedR2ObjectClient } from "../lib/r2-object-client";
+
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const DAY_MS = 86_400_000;
+const EXTENSIONS = Object.keys(DATASET_EDITION_CONTENT_TYPES) as DatasetEditionExtension[];
+const DEPLOYMENTS_PER_PAGE = 25;
+const USAGE = `Usage: node --import tsx scripts/maintenance/publish-dataset-editions.ts [options]
+
+Archive dated /datasets/<topic>/<date> files in permanent R2 with create-only
+writes. The first published bytes win; objects are never overwritten or pruned.
+
+  --out-dir <path>        Pages export to archive, relative to the repository (default: out)
+  --backfill-from <date>  Recover editions from past Pages deployments instead, from this UTC date
+  --backfill-to <date>    Last UTC date to recover (default: --backfill-from)
+  --dry-run               Read and validate the editions without R2 access or writes (default)
+  --execute               Check Pages binding/lifecycle, then create absent objects
+  -h, --help              Show this help
+
+A backfill needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN with Pages
+project read access, also in a dry run. It copies the exact bytes that the first
+release of each edition served and never regenerates one. A date without any
+surviving deployment is reported as missing.
+Execute also requires R2 bucket lifecycle read access, R2_SOCIAL_PREVIEWS_ACCESS_KEY_ID
+and R2_SOCIAL_PREVIEWS_SECRET_ACCESS_KEY.`;
+
+type Edition = DatasetEditionIdentity & { bytes: Uint8Array };
+type Env = Readonly<Record<string, string | undefined>>;
+
+function readExportEditions(datasetsDir: string): Edition[] {
+  return PUBLIC_DATASET_TOPICS.flatMap((topic) => {
+    const editions = readdirSync(resolve(datasetsDir, topic)).flatMap((name) => {
+      const identity = datasetEditionIdentity(`/datasets/${topic}/${name}`);
+      return identity ? [{ ...identity, bytes: readFileSync(resolve(datasetsDir, topic, name)) }] : [];
+    });
+    if (editions.length === 0) throw new Error(`Export has no dated ${topic} edition`);
+    return editions;
+  });
+}
+
+async function listProductionDeployments(project: string, sinceMs: number, env: Env, fetchImpl: typeof fetch) {
+  const accountId = env.CLOUDFLARE_ACCOUNT_ID?.trim();
+  const apiToken = env.CLOUDFLARE_API_TOKEN?.trim();
+  if (!accountId || !apiToken) throw new Error("CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN are required for a backfill");
+  const origin = new RegExp(`^https://[a-z0-9]+\\.${project}\\.pages\\.dev$`);
+  const deployments: { url: string; createdMs: number }[] = [];
+  for (let page = 1; ; page++) {
+    const result = await readCloudflareResult(fetchImpl, apiToken,
+      `/accounts/${encodeURIComponent(accountId)}/pages/projects/${encodeURIComponent(project)}/deployments?env=production&per_page=${DEPLOYMENTS_PER_PAGE}&page=${page}`,
+      "Cloudflare Pages deployment list");
+    if (!Array.isArray(result)) throw new Error("Cloudflare Pages deployment list is malformed");
+    let oldestMs = Infinity;
+    for (const row of result) {
+      const createdMs = isRecord(row) && typeof row.created_on === "string" ? Date.parse(row.created_on) : Number.NaN;
+      if (!isRecord(row) || typeof row.url !== "string" || !origin.test(row.url) || !Number.isFinite(createdMs)) {
+        throw new Error("Cloudflare Pages deployment list has a malformed row");
+      }
+      oldestMs = Math.min(oldestMs, createdMs);
+      const stage = isRecord(row.latest_stage) ? row.latest_stage : {};
+      if (stage.name === "deploy" && stage.status === "success") deployments.push({ url: row.url, createdMs });
+    }
+    if (result.length < DEPLOYMENTS_PER_PAGE || oldestMs < sinceMs) break;
+  }
+  return deployments.sort((left, right) => left.createdMs - right.createdMs);
+}
+
+/** All files of one edition from one deployment, or null when that release did not carry the edition. */
+async function readDeployedEdition(origin: string, date: string, fetchImpl: typeof fetch): Promise<Edition[] | null> {
+  const files = await Promise.all(PUBLIC_DATASET_TOPICS.flatMap((topic) => EXTENSIONS.map(async (extension) => {
+    const identity = datasetEditionIdentity(`/datasets/${topic}/${date}.${extension}`)!;
+    const url = `${origin}/datasets/${topic}/${date}.${extension}`;
+    const response = await fetchImpl(url, { redirect: "error", signal: AbortSignal.timeout(30_000) });
+    if (response.status === 404) {
+      await response.body?.cancel();
+      return null;
+    }
+    if (!response.ok) {
+      await response.body?.cancel();
+      throw new Error(`${url} returned HTTP ${response.status}`);
+    }
+    return { ...identity, bytes: new Uint8Array(await response.arrayBuffer()) };
+  })));
+  const present = files.filter((file) => file !== null);
+  if (present.length === 0) return null;
+  if (present.length < files.length) throw new Error(`${origin} carries only ${present.length} of ${files.length} files for ${date}`);
+  return present;
+}
+
+async function readBackfillEditions(project: string, range: { from: string; to: string }, env: Env, fetchImpl: typeof fetch) {
+  const fromMs = Date.parse(`${range.from}T00:00:00Z`);
+  const toMs = Date.parse(`${range.to}T00:00:00Z`);
+  const deployments = await listProductionDeployments(project, fromMs + DAY_MS, env, fetchImpl);
+  const editions: Edition[] = [];
+  const missing: string[] = [];
+  for (let dayMs = fromMs; dayMs <= toMs; dayMs += DAY_MS) {
+    const date = new Date(dayMs).toISOString().slice(0, 10);
+    let files: Edition[] | null = null;
+    // A release publishes the previous UTC day. The extra hours cover one that crossed midnight.
+    for (const { url, createdMs } of deployments) {
+      if (createdMs < dayMs + DAY_MS || createdMs >= dayMs + 2.25 * DAY_MS) continue;
+      files = await readDeployedEdition(url, date, fetchImpl);
+      if (files) break;
+    }
+    if (files) editions.push(...files);
+    else missing.push(date);
+  }
+  return { editions, missing };
+}
+
+export async function publishDatasetEditions({
+  repoRoot = REPO_ROOT, outDir = "out", backfill, execute = false, client, env = process.env, fetchImpl = fetch,
+}: {
+  repoRoot?: string;
+  outDir?: string;
+  backfill?: { from: string; to: string };
+  execute?: boolean;
+  client?: Pick<SignedR2ObjectClient, "list" | "put">;
+  env?: Env;
+  fetchImpl?: typeof fetch;
+} = {}): Promise<{ files: number; created: number; existing: number; missing: string[]; dryRun: boolean }> {
+  const manifest = loadCloudflareAccountStateManifest(resolve(repoRoot, "scripts/ci/cloudflare-account-state-manifest.json"));
+  const datasetsDir = resolve(repoRoot, outDir, "datasets");
+  if (!backfill && !existsSync(datasetsDir)) throw new Error(`No dataset export at ${datasetsDir}`);
+  const { editions, missing } = backfill
+    ? await readBackfillEditions(manifest.pages.project, backfill, env, fetchImpl)
+    : { editions: readExportEditions(datasetsDir), missing: [] };
+  // A created object is permanent: nothing malformed may enter.
+  for (const edition of editions) assertDatasetEdition(edition, edition.bytes);
+  if (!execute) return { files: editions.length, created: 0, existing: 0, missing, dryRun: true };
+
+  if (manifest.pages.production.requiredR2Bindings?.SOCIAL_PREVIEWS !== SOCIAL_PREVIEW_BUCKET_NAME) {
+    throw new Error(`Account-state manifest must require SOCIAL_PREVIEWS=${SOCIAL_PREVIEW_BUCKET_NAME}`);
+  }
+  await preflightCloudflarePagesR2({
+    manifest, accountId: env.CLOUDFLARE_ACCOUNT_ID, apiToken: env.CLOUDFLARE_API_TOKEN, fetchImpl,
+  });
+  const r2 = client ?? new SignedR2ObjectClient({
+    bucket: SOCIAL_PREVIEW_BUCKET_NAME,
+    accessKeyEnv: "R2_SOCIAL_PREVIEWS_ACCESS_KEY_ID",
+    secretKeyEnv: "R2_SOCIAL_PREVIEWS_SECRET_ACCESS_KEY",
+  });
+  const stored = new Set(await r2.list(DATASET_EDITION_OBJECT_PREFIX));
+  const absent = editions.filter(({ key }) => !stored.has(key));
+  const { created, existing } = await createMissingR2Objects(r2, absent.map(({ key, bytes, extension }) => ({
+    key, bytes, options: {
+      contentType: DATASET_EDITION_CONTENT_TYPES[extension], cacheControl: DATASET_EDITION_CACHE_CONTROL,
+      customMetadata: { sha256: createHash("sha256").update(bytes).digest("hex") },
+    },
+  })));
+  return { files: editions.length, created, existing: editions.length - absent.length + existing, missing, dryRun: false };
+}
+
+export async function runDatasetEditionPublisherCli(argv = process.argv.slice(2)): Promise<void> {
+  const { values } = parseStrictCliArgs(argv, {
+    options: {
+      "out-dir": { type: "string" }, "backfill-from": { type: "string" }, "backfill-to": { type: "string" },
+      "dry-run": { type: "boolean" }, execute: { type: "boolean" }, help: { type: "boolean", short: "h" },
+    },
+    conflicts: [["dry-run", "execute"], ["out-dir", "backfill-from"], ["out-dir", "backfill-to"]],
+  });
+  if (writeCliHelpIfRequested(values, USAGE)) return;
+  const outDir = values["out-dir"] as string | undefined;
+  const from = values["backfill-from"] as string | undefined;
+  const to = (values["backfill-to"] as string | undefined) ?? from;
+  assertCliUsage(outDir === undefined || outDir.trim().length > 0, "--out-dir must be nonblank");
+  assertCliUsage(from !== undefined || to === undefined, "--backfill-to requires --backfill-from");
+  for (const date of [from, to]) {
+    assertCliUsage(date === undefined || datasetEditionIdentity(`/datasets/scores-latest/${date}.json`) !== null, "backfill dates must be YYYY-MM-DD");
+  }
+  assertCliUsage(from === undefined || from <= to!, "--backfill-from must not be after --backfill-to");
+  const result = await publishDatasetEditions({
+    outDir, execute: values.execute === true, ...(from === undefined ? {} : { backfill: { from, to: to! } }),
+  });
+  console.log(`[dataset-editions] ${result.dryRun ? "dry-run" : "published"}: ${result.files} valid files; ${result.created} created, ${result.existing} already permanent`);
+  if (result.missing.length > 0) console.log(`[dataset-editions] no surviving deployment for: ${result.missing.join(", ")}`);
+}
+
+runDirectCli(import.meta.url, () => runDatasetEditionPublisherCli(), { label: "publish-dataset-editions", usage: USAGE });

@@ -7,6 +7,7 @@ import { buildDailySocialTweetText, buildDailySocialAltText, type DailySocialSna
 import { getDailySocialEdition } from "@shared/lib/daily-social-schedule";
 import { onRequest } from "../social-posts/[[path]]";
 import { onRequest as serveEvergreenPreview } from "../og/v2/[[path]]";
+import { onRequest as serveDatasetEdition } from "../datasets/[[path]]";
 import { SOCIAL_PREVIEW_ASSET_OBJECT_PREFIX } from "@shared/lib/social-preview-storage";
 
 const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -222,5 +223,32 @@ describe("permanent evergreen preview assets", () => {
     expect([fallback.status, Buffer.from(await fallback.arrayBuffer())]).toEqual([200, ctx.bytes]);
     await Promise.all(pending);
     expect(ctx.get).toHaveBeenCalledOnce();
+  });
+});
+
+describe("dated dataset editions", () => {
+  const path = "scores-latest/2026-12-01.json";
+  const archived = { arrayBuffer: async () => new TextEncoder().encode("archived").buffer, text: async () => "", customMetadata: { sha256: "abc" } };
+  it.each([
+    ["the archive over the current export", path, async () => archived, 200, 200, "archived", {}],
+    ["a conditional read", path, async () => archived, 200, 304, "", { "If-None-Match": '"abc"' }],
+    ["the export when the archive has no copy", path, async () => null, 200, 200, "export", {}],
+    ["the export when the archive fails", path, async () => { throw new Error("R2 down"); }, 200, 200, "export", {}],
+    ["a proven absence", path, async () => null, 404, 404, "", {}],
+    ["an unproven absence", path, async () => { throw new Error("R2 down"); }, 404, 503, "", {}],
+    ["an impossible date from the export only", "scores-latest/2026-02-30.json", async () => archived, 404, 404, "export", {}],
+  ])("serves %s", async (_case, name, read, exportStatus, status, body, headers) => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const get = vi.fn(read as () => Promise<typeof archived | null>);
+    const response = await serveDatasetEdition({
+      request: new Request(`https://pharos.watch/datasets/${name}`, { headers: headers as Record<string, string> }),
+      env: { SOCIAL_PREVIEWS: { get, put: vi.fn() } }, next: async () => new Response("export", { status: exportStatus }),
+    });
+    expect([response.status, await response.text()]).toEqual([status, body]);
+    if (body === "archived") {
+      expect(get).toHaveBeenCalledWith("datasets/v1/scores-latest/2026-12-01.json");
+      expect([response.headers.get("content-type"), response.headers.get("access-control-allow-origin")]).toEqual(["application/json; charset=utf-8", "*"]);
+    }
+    if (body === "" && status !== 304) expect(response.headers.get("cache-control")).toBe("no-store");
   });
 });

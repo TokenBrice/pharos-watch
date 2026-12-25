@@ -1233,7 +1233,7 @@ describe("Cloudflare deployment credential scope", () => {
     expect(probe.step.run).toContain("await verifyPagesDeploymentNonces(process.env.DEPLOYMENT_URL)");
     const publisherName = "Publish immutable preview objects before Pages activation";
     const publisher = consumer(publisherName);
-    expect(publisher?.step.run).toBe("npm run publish:social-previews -- --out-dir out --execute");
+    expect(publisher?.step.run).toBe("npm run publish:social-previews -- --out-dir out --execute\nnpm run publish:dataset-editions -- --out-dir out --execute\n");
     expect(publisher?.step.if).toBeUndefined();
     expect(publisher?.step["continue-on-error"]).toBeUndefined();
     const artifactGate = consumer("Validate Pages artifact gates (size, CSS integrity, flags, phishing, SEO/continuity)");

@@ -76,6 +76,8 @@ describe("Pages function routes", () => {
     "/portfolio-bootstrap.js",
     "/media/defi-dad.jpg",
     "/openapi.json",
+    "/datasets/scores-latest/latest.csv",
+    "/datasets/stablecoin-cemetery.json",
   ])("serves public static asset %s without Functions", (path) => {
     expect(invokesFunctions(path)).toBe(false);
   });
@@ -103,6 +105,7 @@ describe("Pages function routes", () => {
     "/social-posts/2026-10-18.png",
     "/social-posts/2026-10-18.json",
     "/selector-snapshot/example",
+    "/datasets/scores-latest/2026-12-01.json",
   ])("retains middleware, redirects or Function-backed handling for %s", (path) => {
     expect(invokesFunctions(path)).toBe(true);
   });

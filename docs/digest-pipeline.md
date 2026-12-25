@@ -35,8 +35,6 @@ Each daily digest has four fields produced by the LLM:
 **Dependency:** runs 29 minutes after `snapshot-psi` writes the daily PSI row at 08:00 UTC
 **Dedup guard:** skips if the latest non-weekly, non-internal, non-blocked digest is <1 hour old, unless its text starts with a code fence or `force=true`
 
-See [Failure handling](#failure-handling) for corrective retries, publication holds, and degraded-source behavior.
-
 ### Data collection
 
 `DigestInputData` combines these collectors before the LLM call:
@@ -96,7 +94,7 @@ The digest intelligence pass runs after editorial candidates are built and befor
 
 - `riskTape`: compact reader-facing state for PSI, active depegs, Bank Run Gauge, DEWS, and the largest supply mover.
 - `storyClusters`: multi-signal coin clusters (combining depegs, DEWS, liquidity, flows, supply, yield, and redemption backstop exit context) plus a `market-macro` cluster so the writer synthesizes connected stories instead of listing isolated telemetry.
-- `dataNotes`: deterministic footer notes for routine coverage caveats (band-stable partial gauge valuation, partial 7d baseline coverage, standing depegs) kept out of narrative prose. Stored notes and `degradedSources` keep their machine codes. Telegram, the prompt and the snapshot page print them through `shared/lib/digest-data-notes.ts`, where an unknown code still prints its detail in words.
+- `dataNotes`: deterministic footer notes for routine coverage caveats (band-stable partial gauge valuation, partial 7d baseline coverage, standing depegs) kept out of narrative prose. Stored notes keep machine codes; every reader surface prints them through `shared/lib/digest-data-notes.ts`.
 - `changeSummary`: deterministic "what changed since yesterday" buckets (`newSignals`, `worsenedSignals`, `improvedSignals`, `resolvedSignals`, `repeatedSignals`) derived from the previous archived input.
 - `forwardLookOutcomes`: evaluation of yesterday's `nextTriggers` against today's input (`hit`, `missed`, `pending`, `expired`, `unavailable`); unavailable evidence is retained for audit but never counted as a hit or miss.
 - `nextTriggers`: optional band-anchored Watch Levels for depeg bps, supply velocity, DEWS, gauge, PSI, yield cooling and DEX follow-through, phrased in market/holder stakes. Yield-cooling triggers arm only when current APY meaningfully exceeds the cooling target. Supply triggers carry `stablecoinId` (symbol fallback for legacy rows only). The armed tuple (metric, comparator, threshold, target, label, rationale) is sticky across repetitions and rendered from that retained tuple; hits/misses re-arm, and the 3-edition TTL expires pending slots (`unavailable` stays `unavailable`). Depeg triggers use live deviation; a new incident start time arms a fresh threshold and resets TTL while prior outcomes stay unavailable across incidents.
@@ -142,13 +140,13 @@ Prompt assembly is owned by `worker/src/cron/daily-digest/prompt/`, factual supp
 
 ### Editorial style gate
 
-The daily and weekly prompts derive their voice and register rules from [Pharos Editorial Style](./editorial-style.md) through `buildEditorialPrompt(register)` in `shared/lib/editorial-style.ts`. The prompt and scanner use the same policy records.
+The daily and weekly prompts derive their voice and register rules from [Pharos Editorial Style](./editorial-style.md) through `buildEditorialPrompt(register)` in `shared/lib/editorial-style.ts`.
 
 Pass 1 scans the model-owned `title`, `text`, and `extended` fields before any compatibility mutation or persistence. Each finding records its rule id, severity, field, excerpt, and position. Hard findings count as `would-block` events. Advisory findings feed telemetry and review and never block.
 
-The gate mode comes from two validated D1 runtime values: `digest:style-gate-mode:daily` and `digest:style-gate-mode:weekly`. Each kind reads only its own key, and a missing or invalid value fails safe to `shadow` independently. The Access-authenticated `POST /api/trigger-digest` action accepts one explicitly scoped update, such as `{"styleGateMode":{"daily":"enforce"}}`; an unscoped string, unknown kind, invalid mode or two-kind update is rejected, and the response returns the full effective `{daily, weekly}` state. No deploy is needed after these controls exist. For the selected kind, shadow keeps `stripForbiddenDashes` active after the trustworthy raw scan and does not block an edition on a style finding. Enforce disables the repair and lets unresolved hard findings block after the corrective retry. The repair covers the same U+2012 through U+2015 range as `no-clause-dash`.
+The gate mode comes from two validated D1 runtime values: `digest:style-gate-mode:daily` and `digest:style-gate-mode:weekly`. Each kind reads only its own key, and a missing or invalid value fails safe to `shadow` independently. The Access-authenticated `POST /api/trigger-digest` action accepts one explicitly scoped update, such as `{"styleGateMode":{"daily":"enforce"}}`; an unscoped string, unknown kind, invalid mode or two-kind update is rejected, and the response returns the full effective `{daily, weekly}` state. For the selected kind, shadow keeps `stripForbiddenDashes` active after the trustworthy raw scan and does not block an edition on a style finding. Enforce disables the repair and lets unresolved hard findings block after the corrective retry. The repair covers the same U+2012 through U+2015 range as `no-clause-dash`.
 
-Mode updates are mode-only: they write only the selected kind's key and never queue `digest:force-run-request`. Force-running a daily edition requires a separate trigger with an empty body, `{}`, or `{"kind":"daily"}`; it is not a weekly readiness sample. The next scheduled edition is the first enforced observation. A D1 read failure propagates rather than falling back to shadow. If the mode write commits but the subsequent read/response fails, reconcile both exact keys and the original idempotency record before a new mutation; an HTTP error is not proof of rollback.
+Mode updates write only the selected kind's key and never queue `digest:force-run-request`. Force-running a daily edition requires a separate trigger with an empty body, `{}`, or `{"kind":"daily"}`; it is not a weekly readiness sample. A D1 read failure propagates rather than falling back to shadow. If the mode write commits but the subsequent read/response fails, reconcile both exact keys and the original idempotency record before a new mutation; an HTTP error is not proof of rollback.
 
 The [shadow telemetry](./runbooks/blocked-digest-edition.md#read-shadow-telemetry) and [promotion/rollback](./runbooks/blocked-digest-edition.md#promote-or-roll-back-enforcement) contracts own bounded `digest_meta.editorialStyleGate`, complete first-pass booleans, readiness windows, continuity resets, approvals and kind-local changes. Missing/truncated detail is not clean evidence; never pool daily/weekly observations.
 
@@ -168,7 +166,7 @@ When a blocking hard issue remains after the applicable retry, the digest row is
 
 `suppressed-lead` is a hard issue: a declared `meta.leadSignalId` that resolves to a suppressed editorial candidate fails validation instead of publishing. See [DEX liquidity admission gate](#dex-liquidity-admission-gate).
 
-Yield stories are sized by the money at the quoted venue: `yieldExposureUsd()` takes the smaller of venue TVL and market cap. A parent row projected from a linked variant never becomes a yield anomaly, because the variant has its own row. `blocked-yield-headline` is hard when a title pairs a rate with a coin whose yield signal may not lead. `yield-sized-by-market-cap` is hard when a sentence quotes a coin's rate next to its market cap while the venue holds less than half of it. Weekly validation also treats an uncorroborated leaderboard signal as suppressed.
+Yield stories are sized by the money at the quoted venue: `yieldExposureUsd()` takes the smaller of venue TVL and market cap. A parent row projected from a linked variant never becomes a yield anomaly. `blocked-yield-headline` is hard when a title pairs a rate with a coin whose yield signal may not lead. `yield-sized-by-market-cap` is hard when a sentence quotes a coin's rate next to its market cap while the venue holds less than half of it. Weekly validation also treats an uncorroborated leaderboard signal as suppressed.
 
 The active-depeg collector also computes **lifecycle review flags** over the full open-event set (`worker/src/lib/depeg-lifecycle.ts`): `stalled-collapse` (open ≥21d at ≥2,500 bps live deviation) and `chronic-shallow` (open ≥30d under 300 bps). USD-quote events measure against the current authoritative peg reference; native-quote events measure against the event-native reference. Flags are persisted to the `depeg:lifecycle-flags` cache entry and appended to cron metadata as `lifecycle-review: SYMBOL:kind|…` for owner review — see [`runbooks/depeg-lifecycle-review.md`](./runbooks/depeg-lifecycle-review.md). A failed active-depeg read, a stale stablecoins price cache, an open event without readable supply, or an open USD event without a usable current reference (`active-depeg-reference-unavailable`) leaves the prior cache entry in place instead of writing a fresh empty queue. Flagging never freezes or closes anything automatically.
 
@@ -554,7 +552,7 @@ A depeg recovery claim requires a positively observed closure classified by `cla
 
 Depeg movement and threshold claims require two fresh current observations on the same event, asset and peg/reference basis: the prior observation that armed the comparison and the current observation that evaluates it. Current-to-peak, peak-to-current or peak-to-peak comparisons cannot establish depeg movement or threshold outcomes; stored peaks remain historical context.
 
-These deterministic evidence and publication contracts are not a scoring-formula or methodology-version change; they apply prospectively and never rewrite published history.
+These contracts apply prospectively and never rewrite published history.
 
 ### Bank Run Gauge producer contract
 
@@ -566,7 +564,7 @@ The versioned flow cache separates classification-aware publications from older 
 
 Aggregate producer abort guards cannot establish per-coin completeness. A partial pool inventory may pass global TVL, top-ten and row-coverage checks, so digest evidence requires its own admission layers.
 
-DEX liquidity is a **single-source signal**: score, TVL, pool count, and the DEWS liquidity input descend from the same ingestion. Partial ingestion can therefore look like a coherent story. The four layers below provide producer visibility, collector comparability, editorial suppression, and publication validation; producer visibility alone does not withhold a claim.
+DEX liquidity is a **single-source signal**: score, TVL, pool count, and the DEWS liquidity input descend from the same ingestion. Partial ingestion can therefore look like a coherent story. Of the four layers below, producer visibility alone does not withhold a claim.
 
 **1. Producer visibility.** `computeDexLiquidityDriftSummary()` (`worker/src/cron/dex-liquidity/orchestrator-drift.ts`) confirms `major-tvl-cliff:<id>` at `qualityDriftSeverity: "high"` after two runs below 60% of a pre-event TVL baseline ≥$5M. Baselines cover published coins beyond the previous top ten and retain pending cliffs after a coin drops out. The run still publishes — the primary dataset must record real crises — while confirmed cliffs reach cron metadata, the status drift line, and the `/api/dex-liquidity` `199` warning on runs 2–6.
 
@@ -580,11 +578,11 @@ DEX liquidity is a **single-source signal**: score, TVL, pool count, and the DEW
 
 A rejected pair produces **no signal at all**, recorded as `liquidity-shift-<rejection>` in `degradedSources` so a withheld story is distinguishable from a quiet day. Admitted shifts carry `coverageClass`, `coverageConfidence`, `tvlChangePct`, and `expectedScoreDeltaFromTvl`.
 
-Magnitude is deliberately **not** an admission rule. A large drop is either a partial snapshot or a genuine crisis, and nothing in the pair distinguishes them; the collector has no access to prices, flows, or supply. Rejecting on magnitude here would discard real drains unread — exactly the events Pharos exists to report.
+Magnitude is deliberately **not** an admission rule. The pair alone cannot tell a partial snapshot from a genuine crisis, and rejecting here would discard real drains unread.
 
-**3. Editorial corroboration.** A liquidity candidate is suppressed unless an **independent pipeline** agrees on the same coin: an active depeg (prices), mint/burn pressure (transfer flows), or supply evidence (a supply-velocity signal, or being the week's largest supply mover). DEWS is deliberately excluded — its liquidity signal reads the same `dex_liquidity` rows, so a band move can be the artifact agreeing with itself. Market cap sizes a story and never corroborates one; the system prompt said otherwise until this change.
+**3. Editorial corroboration.** A liquidity candidate is suppressed unless an **independent pipeline** agrees on the same coin: an active depeg (prices), mint/burn pressure (transfer flows), or supply evidence (a supply-velocity signal, or being the week's largest supply mover). DEWS is deliberately excluded — its liquidity signal reads the same `dex_liquidity` rows, so a band move can be the artifact agreeing with itself. Market cap sizes a story and never corroborates one.
 
-Magnitude is judged here because corroborating evidence is available. An uncorroborated drop past `UNCORROBORATED_TVL_DROP_RATIO` (40%) is suppressed as an `unverified single-source DEX TVL collapse` at `artifactRisk: "high"`; its raw evidence is marked UNVERIFIED and may not be stated as fact in lead or body. An independently corroborated collapse is not suppressed.
+An uncorroborated drop past `UNCORROBORATED_TVL_DROP_RATIO` (40%) is suppressed as an `unverified single-source DEX TVL collapse` at `artifactRisk: "high"`; its raw evidence is marked UNVERIFIED and may not be stated as fact in lead or body. An independently corroborated collapse is not suppressed.
 
 Liquidity impact, DEWS band moves and ALERT+ breadth use a per-$1B market-cap basis consistent with depeg impact. Artifact-risk tiers outrank impact at any gap for every candidate kind, including liquidity/yield; their independent corroboration requirement is unchanged.
 
@@ -592,7 +590,7 @@ Liquidity impact, DEWS band moves and ALERT+ breadth use a per-$1B market-cap ba
 
 **Retraction propagation.** New-edition admission cannot retroactively validate archived evidence. `shared/lib/digest-signal-quarantine.ts` owns confirmed contaminated signals keyed by stablecoin, family and inclusive ingestion window; weekly collection and validation apply that registry without rewriting published daily history. Scope is the contaminated ingestion, not an entire date or coincidentally matching number.
 
-Coverage does not rescore liquidity. Composite score movement need not be proportional to TVL; prompt `tvl-implies` carries the expected contribution rather than implying a mismatch proves misconduct. Do not hold per-coin primary publication or impose a magnitude cap that rejects independently corroborated crises: these gates prevent an unverified editorial claim, never observation of a real crisis.
+Coverage does not rescore liquidity. Composite score movement need not be proportional to TVL; prompt `tvl-implies` carries the expected contribution rather than implying a mismatch proves misconduct. Do not hold per-coin primary publication or impose a magnitude cap that rejects independently corroborated crises.
 
 ### Mint/burn pressure admission gate
 

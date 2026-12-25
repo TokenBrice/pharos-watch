@@ -150,6 +150,7 @@ export const CLI_ARGV_POLICY = Object.freeze({
     strict("scripts/maintenance/probe-page-performance.mjs"),
     strict("scripts/maintenance/probe-runtime-gate.ts"),
     strict("scripts/maintenance/publish-daily-social.ts"),
+    strict("scripts/maintenance/publish-dataset-editions.ts"),
     strict("scripts/maintenance/publish-safety-score-map.ts"),
     strict("scripts/maintenance/publish-social-previews.ts"),
     strict("scripts/maintenance/pulse-report/build-pulse-pdf.mjs"),

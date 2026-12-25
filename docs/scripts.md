@@ -151,7 +151,7 @@ Effect and network describe capabilities across modes. Default identifies the st
 | [curation audits](#curation-audits) | local-write | remote | dry-run | `funding:reconcile`, `refresh:assurance-reports` |
 | [smoke and operations](#smoke-and-operations) | local-write | local | check | `lighthouse:static`, `smoke:static-export-ui`, `validate:worker-heavy-runtime-smoke`, `validate:worker-smoke` |
 | [one time and operator tools](#one-time-and-operator-tools) | local-write | none | write | `migrate:stablecoin-sidecar` |
-| [mutation safety](#mutation-safety) | remote-write | remote | dry-run | `offload:public-snapshots`, `publish:social-previews`, `register:telegram` |
+| [mutation safety](#mutation-safety) | remote-write | remote | dry-run | `offload:public-snapshots`, `publish:dataset-editions`, `publish:social-previews`, `register:telegram` |
 | [worker incident evidence and status profile](#worker-incident-evidence-and-status-profile) | local-write | local | write | `ops:benchmark-worker-compatibility` |
 | [worker incident evidence and status profile](#worker-incident-evidence-and-status-profile) | local-write | remote | write | `ops:d1-insights`, `ops:night-watch-worker`, `ops:worker-incidents`, `ops:worker-memory` |
 | [http route telemetry](#http-route-telemetry) | read-only | remote | check | `ops:http-telemetry` |
@@ -258,7 +258,7 @@ For live mutation, use the script-specific execute and confirmation guards and f
 
 Use `node --import tsx scripts/maintenance/register-telegram.ts --action all` to preview redacted payloads offline. `--check` and `--dry-run` are aliases. Only `--execute` calls the Bot API. Supply `TELEGRAM_BOT_TOKEN` and, for webhook or all, `TELEGRAM_WEBHOOK_SECRET` via environment. Automatic Worker reconciliation remains primary.
 
-`publish:social-previews` validates local assets offline by default. Only `--execute` checks production binding and lifecycle, renders missing images and creates absent permanent R2 objects. Follow [storage prerequisites](./deployment-process.md#social-preview-storage-prerequisites). For snapshot offload, copy, pointer publication and inline deletion preview by default and require `--execute` plus their [receipt gates](#operator-cli-contract). Verify is read-only. Restore writes scratch SQLite.
+`publish:social-previews` validates local assets offline by default. Only `--execute` checks production binding and lifecycle, renders missing images and creates absent permanent R2 objects. `publish:dataset-editions` does the same for dated dataset files. Follow [storage prerequisites](./deployment-process.md#social-preview-storage-prerequisites). For snapshot offload, copy, pointer publication and inline deletion preview by default and require `--execute` plus their [receipt gates](#operator-cli-contract). Verify is read-only. Restore writes scratch SQLite.
 
 ### Artifact Destinations
 

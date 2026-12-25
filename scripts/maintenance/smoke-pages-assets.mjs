@@ -3,6 +3,9 @@
 import { tsImport } from "tsx/esm/api";
 const { siteSessionCookie, siteDataSessionHeaders } = await tsImport("../lib/site-session.ts", import.meta.url);
 const { SITE_ORIGIN } = await tsImport("../../shared/lib/runtime-origins.ts", import.meta.url);
+const { assertDatasetEdition, datasetEditionIdentity, DATASET_EDITION_RETENTION_START } =
+  await tsImport("../../shared/lib/dataset-edition-storage.ts", import.meta.url);
+const { PUBLIC_DATASET_TOPICS } = await tsImport("../../shared/lib/api-endpoints/datasets.ts", import.meta.url);
 
 import {
   WARM_CACHE_YIELD_CANARY_IDS,
@@ -95,6 +98,20 @@ export async function fetchTopYieldIds(baseUrl, mode, rankingCount) {
     throw new Error(`Yield rankings returned invalid JSON at ${rankingsUrl}`);
   }
   return getTopYieldRankingIds(payload, rankingCount);
+}
+
+/** Editions two and thirty days old, which only the permanent archive can still serve. */
+export async function verifyRetainedDatasetEditions(baseUrl, now = Date.now()) {
+  const dates = [2, 30].map((days) => new Date(now - days * 86_400_000).toISOString().slice(0, 10))
+    .filter((date) => date >= DATASET_EDITION_RETENTION_START);
+  await Promise.all(dates.flatMap((date) => PUBLIC_DATASET_TOPICS.map(async (topic) => {
+    const path = `/datasets/${topic}/${date}.json`;
+    const response = await fetch(new URL(path, baseUrl), { signal: AbortSignal.timeout(DEFAULT_WAIT_TIMEOUT_MS) });
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    assert(response.ok, `Dated dataset edition ${path} returned HTTP ${response.status}`);
+    assertDatasetEdition(datasetEditionIdentity(path), bytes);
+  })));
+  return dates;
 }
 
 export function parseRouteOverride() {
@@ -314,6 +331,11 @@ export async function run() {
   console.log(
     `[smoke-pages-assets] Checking ${routes.length} Yield deep route(s) (${rankingCount} live rankings + source-family canaries) against ${baseUrl}`,
   );
+
+  if (mode === "live") {
+    const dates = await verifyRetainedDatasetEditions(baseUrl);
+    console.log(`[smoke-pages-assets] OK retained dataset editions (${dates.join(", ") || "none due yet"})`);
+  }
 
   const scriptChecks = new Map();
   const documentResults = await Promise.all(

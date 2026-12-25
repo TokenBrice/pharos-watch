@@ -8,6 +8,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import sharp from "sharp";
 import { R2ObjectExistsError, SignedR2ObjectClient, type R2PutOptions } from "../lib/r2-object-client";
+import { publishDatasetEditions, runDatasetEditionPublisherCli } from "../maintenance/publish-dataset-editions";
 import { publishSocialPreviews, runSocialPreviewPublisherCli } from "../maintenance/publish-social-previews";
 import { SOCIAL_PREVIEW_MAP_PATH } from "../lib/social-preview-build";
 import { SOCIAL_PREVIEW_BUCKET_NAME } from "../../shared/lib/social-preview-storage";
@@ -389,6 +390,48 @@ describe("permanent social preview publication", () => {
     await expect(publish({ execute: true, renderMissing })).rejects.toThrow("Invalid social preview PNG");
     expect(client.put).not.toHaveBeenCalled();
   });
+});
+
+describe("dated dataset edition archive", () => {
+  const topics = ["top-stablecoins", "depeg-history", "scores-latest", "peg-mechanism-distribution"];
+  const body = (topic: string, extension: string) => extension === "csv" ? `# Pharos pharos.watch | Endpoint: ${topic} | x\nid\n`
+    : JSON.stringify({ _meta: { endpoint: topic, ...(extension === "json" ? { rowCount: 0 } : {}) }, ...(extension === "json" ? { rows: [] } : {}) });
+
+  it("archives an export once, dry by default, and refuses a malformed edition", async () => {
+    const { repoRoot, write, client, stored, env, fetchImpl, noS3 } = await publicationFixture();
+    for (const topic of topics) for (const extension of ["csv", "json", "ndjson"]) write(`out/datasets/${topic}/2026-12-24.${extension}`, body(topic, extension));
+    const publish = (execute = false) => publishDatasetEditions({ repoRoot, client, env, fetchImpl, execute });
+    await expect(publish()).resolves.toEqual({ files: 12, created: 0, existing: 0, missing: [], dryRun: true });
+    noS3();
+    await expect(publish(true)).resolves.toMatchObject({ created: 12, existing: 0 });
+    write("out/datasets/scores-latest/2026-12-24.csv", `${body("scores-latest", "csv")}changed\n`);
+    await expect(publish(true)).resolves.toMatchObject({ created: 0, existing: 12 });
+    expect(stored.get("datasets/v1/scores-latest/2026-12-24.csv")?.bytes.toString()).toBe(body("scores-latest", "csv"));
+    write("out/datasets/depeg-history/2026-12-24.json", "<!DOCTYPE html>");
+    await expect(publish(true)).rejects.toThrow("Invalid dataset edition depeg-history/2026-12-24.json");
+  });
+
+  it("recovers the first release's bytes and names dates without a deployment", async () => {
+    const { repoRoot, client, env } = await publicationFixture();
+    const deployment = (id: string, created_on: string, status = "success") =>
+      ({ url: `https://${id}.stablecoin-dashboard.pages.dev`, created_on, latest_stage: { name: "deploy", status } });
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input));
+      if (url.hostname === "api.cloudflare.com") return Response.json({ success: true, result: [
+        deployment("late", "2026-12-02T15:00:00Z"), deployment("first", "2026-12-02T09:00:00Z"),
+        deployment("failed", "2026-12-02T08:00:00Z", "failure"), deployment("old", "2026-12-01T09:00:00Z"),
+      ] });
+      const [, , topic, file] = url.pathname.split("/");
+      return url.hostname.startsWith("first.") && file!.startsWith("2026-12-01.")
+        ? new Response(body(topic!, file!.split(".")[1]!)) : new Response("<html>", { status: 404 });
+    });
+    await expect(publishDatasetEditions({ repoRoot, client, env, fetchImpl, backfill: { from: "2026-12-01", to: "2026-12-02" } }))
+      .resolves.toEqual({ files: 12, created: 0, existing: 0, missing: ["2026-12-02"], dryRun: true });
+    expect(new Set(fetchImpl.mock.calls.map(([url]) => new URL(String(url)).hostname.split(".")[0]))).toEqual(new Set(["api", "first"]));
+  });
+
+  it.each([["--execute", "--dry-run"], ["--backfill-to=2026-12-01"], ["--backfill-from=2026-02-30"], ["--backfill-from=2026-12-02", "--backfill-to=2026-12-01"], ["--backfill-from=2026-12-01", "--out-dir=out"]])(
+    "rejects invalid usage %s %s", async (...argv) => { await expect(runDatasetEditionPublisherCli(argv.filter(Boolean))).rejects.toThrow(); });
 });
 
 describe("public snapshot archive CLI", () => {

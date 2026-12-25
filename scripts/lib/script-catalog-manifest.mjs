@@ -2,7 +2,7 @@
 // status. Effect and network describe capabilities. Mode describes the default.
 const groups = [
   ["remote-write", "remote", "dry-run", "one-time-and-operator-tools", "ci:upsert-red-issue"],
-  ["remote-write", "remote", "dry-run", "mutation-safety", "publish:social-previews offload:public-snapshots"],
+  ["remote-write", "remote", "dry-run", "mutation-safety", "publish:dataset-editions publish:social-previews offload:public-snapshots"],
   ["remote-write", "remote", "check", "daily-social-posters", "publish:daily-social"],
   ["local-write", "remote", "dry-run", "verified-worktree-bootstrap", "agent:worktree"],
   ["read-only", "none", "check", "local-workspace-preparation", "agent:doctor agent:closure-check"],
@@ -98,7 +98,7 @@ const credentials = [
   ["ops:worker-status-profile ops:d1 check:remote-d1-schema dependency-scenarios:compute", "CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_D1_DATABASE_ID"],
   ["ops:d1 check:remote-d1-schema ops:d1-insights ops:worker-incidents ops:cron-delivery ops:worker-status-profile dependency-scenarios:compute offload:public-snapshots check:remote-d1-baseline-ledger", "CLOUDFLARE_API_TOKEN"],
   ["offload:public-snapshots", "CLOUDFLARE_ACCOUNT_ID R2_PUBLIC_SNAPSHOT_ARCHIVE_ACCESS_KEY_ID R2_PUBLIC_SNAPSHOT_ARCHIVE_SECRET_ACCESS_KEY"],
-  ["publish:social-previews", "CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN R2_SOCIAL_PREVIEWS_ACCESS_KEY_ID R2_SOCIAL_PREVIEWS_SECRET_ACCESS_KEY"],
+  ["publish:dataset-editions publish:social-previews", "CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN R2_SOCIAL_PREVIEWS_ACCESS_KEY_ID R2_SOCIAL_PREVIEWS_SECRET_ACCESS_KEY"],
   ["publish:daily-social", "CLOUDFLARE_ACCOUNT_ID SAFETY_MAP_KV_TOKEN KV_NAMESPACE_ID"],
   ["publish:daily-social build:safety-score-map build:safety-score-map:monthly candidates:annotations candidates:ai-summaries calibrate:ddrr calibrate:yield-venue-risk check:registry-drift freeze-stablecoin", "PHAROS_API_KEY"],
   ["generate:public-datasets", "PUBLIC_DATASETS_API_KEY"],
@@ -120,7 +120,7 @@ const supports = [
   ["check:generated-artifacts generated:write", "--changed --staged --base --fix"],
   ["check:generated-artifacts", "--integrity-only"],
   ["postbuild preview:agent qa:visual ci:upsert-red-issue", "--dry-run --json"],
-  ["publish:social-previews register:telegram", "--dry-run --execute"],
+  ["publish:dataset-editions publish:social-previews register:telegram", "--dry-run --execute"],
   ["register:telegram", "--check"],
   ["migrate:stablecoin-sidecar", "--dry-run"],
   ["audit:dex-pricing-source-gaps audit:seo-render-budget", "--json"],
