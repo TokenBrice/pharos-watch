@@ -18,19 +18,21 @@ import { incrementReason, type TargetEnrichmentTelemetry } from "./route-telemet
  * gets a turn. Selection is never execution evidence.
  */
 function selectQuoterV2EnrichmentCandidates(
-  candidates: ReadonlyMap<string, readonly `0x${string}`[]>,
+  groups: ReadonlyMap<string, QuoterTargetGroup>,
   positions: ReadonlyMap<string, DexSourcePaginationState>,
 ): Map<string, `0x${string}`[]> {
   const selected = new Map<string, `0x${string}`[]>();
-  const ordered = [...candidates.entries()].map(([key, pools]) => {
-    const addresses = [...pools].sort();
+  const ordered = [...groups].map(([key, { adapterProfileId, chain, pools }]) => {
+    const addresses = [...pools.keys()].sort();
     const cursor = positions.get(key)?.cursor;
     // Compared by order, so a stored pool that has left the list still marks its place. No position starts at the head.
     const next = cursor ? addresses.findIndex((address) => address > cursor) : 0;
-    return { key, addresses, offset: Math.max(0, next), turnAt: positions.get(key)?.updatedAt ?? 0, used: 0 };
+    return { key, addresses, offset: Math.max(0, next), turnAt: positions.get(key)?.updatedAt ?? 0, used: 0,
+      shadow: Number(!isDexMeasuredExecutionDeploymentScoreEligible(adapterProfileId, chain)) };
   });
-  // Longest wait first: a group that a stopped run did not reach leads the next one.
-  ordered.sort((left, right) => left.turnAt - right.turnAt || left.key.localeCompare(right.key));
+  // Longest wait first: a group that a stopped run did not reach leads the next one. Shadow groups wait a day between
+  // turns, so they go last and cannot take a scored group's turn.
+  ordered.sort((left, right) => left.shadow - right.shadow || left.turnAt - right.turnAt || left.key.localeCompare(right.key));
   let remaining = QUOTER_V2_CAPTURE_MAX_POOLS;
   while (remaining > 0) {
     let added = false;
@@ -66,6 +68,7 @@ function isExcludedNonClQuoterCandidate(protocol: string, pool: PoolEntry): bool
 
 /** Address-bound recovery only; fingerprints continue through the unique-source candidate resolver. */
 type QuoterTargetReferences = Array<{ stablecoinId: string; pool: PoolEntry }>;
+type QuoterTargetGroup = { chain: string; adapterProfileId: DexMeasuredExecutionDeployment["adapterProfileId"]; pools: Map<`0x${string}`, QuoterTargetReferences> };
 
 export async function enrichQuoterV2ExecutionTargets(input: {
   /** Holds each group's rotation position; without it every run starts at the head. */
@@ -88,7 +91,7 @@ export async function enrichQuoterV2ExecutionTargets(input: {
   /** Acknowledge only once the stage that carries this run's targets is durable. */
   positionUpdates: PendingDexSourcePaginationUpdate[];
 }> {
-  const groups = new Map<string, { chain: string; adapterProfileId: DexMeasuredExecutionDeployment["adapterProfileId"]; pools: Map<`0x${string}`, QuoterTargetReferences> }>();
+  const groups = new Map<string, QuoterTargetGroup>();
   for (const [stablecoinId, metric] of input.metrics) {
     for (const pool of metric.pools) {
       if (pool.extra?.measuredExecutionTarget || pool.extra?.ammExecutionModel || pool.extra?.measurement?.synthetic) continue;
@@ -134,10 +137,7 @@ export async function enrichQuoterV2ExecutionTargets(input: {
   const positionUpdates: PendingDexSourcePaginationUpdate[] = [];
   const positions = new Map<string, DexSourcePaginationState>();
   for (const key of groups.keys()) positions.set(key, await readDexSourcePaginationState(input.db, positionKey(key)));
-  const selectedByGroup = selectQuoterV2EnrichmentCandidates(
-    new Map([...groups].map(([key, group]) => [key, [...group.pools.keys()]])),
-    positions,
-  );
+  const selectedByGroup = selectQuoterV2EnrichmentCandidates(groups, positions);
   const nowMs = Date.now();
   const deadline = nowMs + (input.deadline?.childCeilingMs(QUOTER_V2_CAPTURE_MAX_WALL_MS, nowMs) ?? QUOTER_V2_CAPTURE_MAX_WALL_MS);
   const rpcBudget = createDexMeasuredExecutionRpcBudget({ maxRequests: QUOTER_V2_CAPTURE_MAX_REQUESTS, deadlineMs: deadline });

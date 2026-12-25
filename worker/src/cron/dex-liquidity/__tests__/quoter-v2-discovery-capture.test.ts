@@ -265,15 +265,15 @@ describe("bounded quote identity rotation", () => {
     expect((await probe(db, 4, rest))[0]).toBe(addr(257));
   });
 
-  it("starts with the group that a stopped run did not reach", async () => {
+  it("leads with the scored group a stopped run missed, shadow last", async () => {
     const { db } = fixtures.open();
-    const pools = [row("pancakeswap", "bsc", "cg-concentrated"), ...listed(2)];
+    const pools = [...["bsc", "monad"].map((chain) => row("pancakeswap", chain, "cg-concentrated")), ...listed(2)];
     const clock = vi.spyOn(Date, "now");
     try {
       rpc.fetchEvmBlockNumber.mockImplementationOnce(async () => { clock.mockReturnValue(Date.now() + 91_000); return null; });
       await probe(db, 1, pools);
     } finally { clock.mockRestore(); }
     await probe(db, 2, pools);
-    expect(rpc.fetchEvmBlockNumber.mock.calls.map(([chain]) => chain)).toEqual(["bsc", "ethereum", "bsc"]);
+    expect(rpc.fetchEvmBlockNumber.mock.calls.map(([chain]) => chain)).toEqual(["bsc", "ethereum", "bsc", "monad"]);
   });
 });
