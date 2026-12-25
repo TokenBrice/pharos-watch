@@ -37,7 +37,7 @@ export interface SupplyMover {
   pctChange: number;
 }
 
-export function computeSupplyMovers(coins: readonly StablecoinData[], payloadObservedAtSec: number): {
+function computeSupplyMovers(coins: readonly StablecoinData[], payloadObservedAtSec: number): {
   ups: SupplyMover[];
   downs: SupplyMover[];
   upCount: number;
@@ -85,7 +85,7 @@ export function computeSupplyMovers(coins: readonly StablecoinData[], payloadObs
   };
 }
 
-export function selectPeakSupplyMover(
+function selectPeakSupplyMover(
   ups: readonly SupplyMover[],
   downs: readonly SupplyMover[],
 ): SupplyMover | null {

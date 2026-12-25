@@ -68,7 +68,8 @@ export function YieldRankChangeChip({ rankChip, compact = false }: { rankChip: Y
     <Tooltip>
       <TooltipTrigger asChild>
         <span
-          className={`inline-flex cursor-help items-center gap-0.5 rounded-full border border-border/40 bg-background/60 px-1.5 py-0 text-3xs font-medium ${rankChip.colorClass}`}
+          tabIndex={0}
+          className={`pharos-focus-ring inline-flex cursor-help items-center gap-0.5 rounded-full border border-border/40 bg-background/60 px-1.5 py-0 text-3xs font-medium ${rankChip.colorClass}`}
           aria-label={`Rank change: ${rankChip.signedRank}, driver ${rankChip.short}`}
         >
           <span aria-hidden="true">{rankChip.arrow}</span>
@@ -149,7 +150,10 @@ export function YieldPysValue({
       <span className="inline-flex items-center gap-1">
         <Tooltip>
           <TooltipTrigger asChild>
-            <span className={`cursor-help text-lg font-semibold leading-none ${pysColor}`}>
+            <span
+              tabIndex={0}
+              className={`pharos-focus-ring cursor-help rounded-xs text-lg font-semibold leading-none ${pysColor}`}
+            >
               {formatScore(row.pharosYieldScore)}
             </span>
           </TooltipTrigger>
@@ -188,7 +192,12 @@ export function YieldPysValue({
     return (
       <Tooltip>
         <TooltipTrigger asChild>
-          <span className={`cursor-help font-mono text-lg font-semibold tabular-nums ${pysColor}`}>{"—"}</span>
+          <span
+            tabIndex={0}
+            className={`pharos-focus-ring cursor-help rounded-xs font-mono text-lg font-semibold tabular-nums ${pysColor}`}
+          >
+            {"—"}
+          </span>
         </TooltipTrigger>
         <TooltipContent className="max-w-[220px] text-2xs">{pysNullReasonText}</TooltipContent>
       </Tooltip>
@@ -396,9 +405,9 @@ export function YieldSignalsIndicator({
     return (
       <Tooltip>
         <TooltipTrigger asChild>
-          <span className={warningSignalCount > 0
-            ? "inline-flex cursor-help items-center gap-1 text-state-warn"
-            : "inline-flex cursor-help items-center gap-1 text-state-warn"}
+          <span
+            tabIndex={0}
+            className="pharos-focus-ring inline-flex cursor-help items-center gap-1 rounded-xs text-state-warn"
           >
             <AlertTriangle
               className={warningSignalCount >= 2

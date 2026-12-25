@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { cn } from "@/lib/utils";
 import { API_PATHS } from "@shared/lib/api-endpoints";
@@ -171,7 +171,21 @@ export function ApiPreviewTabs({ examples }: { examples: ApiPreviewExamples }) {
   const exampleNote = `Exact response shape. The Safety grade and compliance fields come from the ${examples.asOfDate} release; market fields are illustrative.`;
   const [activeTab, setActiveTab] = useState<PreviewTabId>("risk-gate");
   const [activeMcpClient, setActiveMcpClient] = useState<McpClientId>("keyless");
+  const tabRefs = useRef<Partial<Record<PreviewTabId, HTMLButtonElement | null>>>({});
   const mcpConfig = MCP_CLIENTS.find((client) => client.id === activeMcpClient) ?? MCP_CLIENTS[0];
+
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") nextIndex = (index + 1) % PREVIEW_TABS.length;
+    else if (event.key === "ArrowLeft") nextIndex = (index - 1 + PREVIEW_TABS.length) % PREVIEW_TABS.length;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = PREVIEW_TABS.length - 1;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextTab = PREVIEW_TABS[nextIndex]!;
+    setActiveTab(nextTab.id);
+    tabRefs.current[nextTab.id]?.focus();
+  };
 
   return (
     <section
@@ -187,15 +201,22 @@ export function ApiPreviewTabs({ examples }: { examples: ApiPreviewExamples }) {
           </h2>
         </div>
         <div role="tablist" aria-label="Integration preview tabs" className="flex flex-wrap gap-2">
-          {PREVIEW_TABS.map((tab) => {
+          {PREVIEW_TABS.map((tab, index) => {
             const selected = tab.id === activeTab;
             return (
               <button
                 key={tab.id}
+                ref={(node) => {
+                  tabRefs.current[tab.id] = node;
+                }}
+                id={`api-preview-tab-${tab.id}`}
                 type="button"
                 role="tab"
                 aria-selected={selected}
+                aria-controls={`api-preview-panel-${tab.id}`}
+                tabIndex={selected ? 0 : -1}
                 onClick={() => setActiveTab(tab.id)}
+                onKeyDown={(event) => handleTabKeyDown(event, index)}
                 className={cn(
                   "pharos-control-pill pharos-focus-ring cursor-pointer",
                   selected && "border-foreground/40 bg-foreground text-background hover:bg-foreground/90",
@@ -208,88 +229,101 @@ export function ApiPreviewTabs({ examples }: { examples: ApiPreviewExamples }) {
         </div>
       </div>
 
-      {activeTab === "risk-gate" ? (
-        <div className="space-y-4">
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            One call for vault allocators, DEX routers, and treasury risk desks. Pass up to 25 canonical IDs or{" "}
-            <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">chain:address</code>{" "}
-            contracts to receive Safety Score, DEWS stress, peg deviation, depeg outlook, DEX liquidity, redemption capacity,
-            freeze controls, and MiCA/GENIUS status in one response. Every block states when its source was read, and a
-            missing input returns a reason instead of a default. Commercial or Institutional key required.
-          </p>
-          <div className={EXAMPLE_GRID_CLASS_NAME}>
-            <div className="min-w-0 space-y-4">
-              <CodePanel label="Request (curl)" code={RISK_GATE_CURL} />
-              <FieldList fields={RISK_GATE_FIELDS} />
-            </div>
-            <CodePanel label="Example response (200 OK)" code={examples.riskGateResponse} scroll />
+      <div
+        id="api-preview-panel-risk-gate"
+        role="tabpanel"
+        aria-labelledby="api-preview-tab-risk-gate"
+        hidden={activeTab !== "risk-gate"}
+        className={cn("space-y-4", activeTab !== "risk-gate" && "hidden")}
+      >
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          One call for vault allocators, DEX routers, and treasury risk desks. Pass up to 25 canonical IDs or{" "}
+          <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">chain:address</code>{" "}
+          contracts to receive Safety Score, DEWS stress, peg deviation, depeg outlook, DEX liquidity, redemption capacity,
+          freeze controls, and MiCA/GENIUS status in one response. Every block states when its source was read, and a
+          missing input returns a reason instead of a default. Commercial or Institutional key required.
+        </p>
+        <div className={EXAMPLE_GRID_CLASS_NAME}>
+          <div className="min-w-0 space-y-4">
+            <CodePanel label="Request (curl)" code={RISK_GATE_CURL} />
+            <FieldList fields={RISK_GATE_FIELDS} />
           </div>
-          <p className="pharos-meta">{exampleNote}</p>
+          <CodePanel label="Example response (200 OK)" code={examples.riskGateResponse} scroll />
         </div>
-      ) : null}
+        <p className="pharos-meta">{exampleNote}</p>
+      </div>
 
-      {activeTab === "compliance" ? (
-        <div className="space-y-4">
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            Structured EU MiCA and U.S. GENIUS Act dossiers across tracked stablecoins, preserving explicit{" "}
-            <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">not-reviewed</code>{" "}
-            nulls and statutory rulemaking dates. Query the full filtered registry or a single coin. Commercial or
-            Institutional key required.
-          </p>
-          <div className={EXAMPLE_GRID_CLASS_NAME}>
-            <div className="min-w-0 space-y-4">
-              <CodePanel label="Request (curl)" code={COMPLIANCE_CURL} />
-              <FieldList fields={COMPLIANCE_FIELDS} />
-            </div>
-            <CodePanel label="Example response (200 OK)" code={examples.complianceResponse} scroll />
+      <div
+        id="api-preview-panel-compliance"
+        role="tabpanel"
+        aria-labelledby="api-preview-tab-compliance"
+        hidden={activeTab !== "compliance"}
+        className={cn("space-y-4", activeTab !== "compliance" && "hidden")}
+      >
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          Structured EU MiCA and U.S. GENIUS Act dossiers across tracked stablecoins, preserving explicit{" "}
+          <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">not-reviewed</code>{" "}
+          nulls and statutory rulemaking dates. Query the full filtered registry or a single coin. Commercial or
+          Institutional key required.
+        </p>
+        <div className={EXAMPLE_GRID_CLASS_NAME}>
+          <div className="min-w-0 space-y-4">
+            <CodePanel label="Request (curl)" code={COMPLIANCE_CURL} />
+            <FieldList fields={COMPLIANCE_FIELDS} />
           </div>
-          <p className="pharos-meta">Dossier fields as reviewed in the {examples.asOfDate} release.</p>
+          <CodePanel label="Example response (200 OK)" code={examples.complianceResponse} scroll />
         </div>
-      ) : null}
+        <p className="pharos-meta">Dossier fields as reviewed in the {examples.asOfDate} release.</p>
+      </div>
 
-      {activeTab === "mcp" ? (
-        <div className="space-y-4">
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            Stateless Streamable HTTP MCP server at{" "}
-            <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">
-              {PUBLIC_API_HOST}{API_PATHS.mcp()}
-            </code>{" "}
-            exposing 24 read-only Pharos tools and URN dataset resources. Connect without a key for 3 keyless tools (
-            <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_safety_grades</code>,{" "}
-            <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_dependency_graph</code>,{" "}
-            <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_dependency_scenarios</code>
-            ) and 4 exempt public URN datasets; pass an{" "}
-            <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">
-              {PUBLIC_API_KEY_HEADER}
-            </code>{" "}
-            header (supporter or free partner key) to unlock 22 tools plus coin, digest, and snapshot URN resources, or
-            a Commercial / Institutional key for all 24 tools (adding{" "}
-            <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_risk_check</code>{" "}
-            and{" "}
-            <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_compliance</code>)
-            and compliance URN datasets.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {MCP_CLIENTS.map((client) => {
-              const selected = client.id === mcpConfig.id;
-              return (
-                <button
-                  key={client.id}
-                  type="button"
-                  onClick={() => setActiveMcpClient(client.id)}
-                  className={cn(
-                    "pharos-control-pill pharos-focus-ring cursor-pointer text-xs",
-                    selected && "border-foreground/40 bg-foreground text-background hover:bg-foreground/90",
-                  )}
-                >
-                  {client.label}
-                </button>
-              );
-            })}
-          </div>
-          <CodePanel label={`${mcpConfig.label} (${mcpConfig.fileHint})`} code={mcpConfig.snippet} />
+      <div
+        id="api-preview-panel-mcp"
+        role="tabpanel"
+        aria-labelledby="api-preview-tab-mcp"
+        hidden={activeTab !== "mcp"}
+        className={cn("space-y-4", activeTab !== "mcp" && "hidden")}
+      >
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          Stateless Streamable HTTP MCP server at{" "}
+          <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">
+            {PUBLIC_API_HOST}{API_PATHS.mcp()}
+          </code>{" "}
+          exposing 24 read-only Pharos tools and URN dataset resources. Connect without a key for 3 keyless tools (
+          <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_safety_grades</code>,{" "}
+          <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_dependency_graph</code>,{" "}
+          <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_dependency_scenarios</code>
+          ) and 4 exempt public URN datasets; pass an{" "}
+          <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">
+            {PUBLIC_API_KEY_HEADER}
+          </code>{" "}
+          header (supporter or free partner key) to unlock 22 tools plus coin, digest, and snapshot URN resources, or
+          a Commercial / Institutional key for all 24 tools (adding{" "}
+          <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_risk_check</code>{" "}
+          and{" "}
+          <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_compliance</code>)
+          and compliance URN datasets.
+        </p>
+        <div role="group" aria-label="MCP client configuration" className="flex flex-wrap gap-2">
+          {MCP_CLIENTS.map((client) => {
+            const selected = client.id === mcpConfig.id;
+            return (
+              <button
+                key={client.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setActiveMcpClient(client.id)}
+                className={cn(
+                  "pharos-control-pill pharos-focus-ring cursor-pointer text-xs",
+                  selected && "border-foreground/40 bg-foreground text-background hover:bg-foreground/90",
+                )}
+              >
+                {client.label}
+              </button>
+            );
+          })}
         </div>
-      ) : null}
+        <CodePanel label={`${mcpConfig.label} (${mcpConfig.fileHint})`} code={mcpConfig.snippet} />
+      </div>
     </section>
   );
 }

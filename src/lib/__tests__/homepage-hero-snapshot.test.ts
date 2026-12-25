@@ -301,7 +301,7 @@ describe("Homepage evidence persistence", () => {
       expect(parseHomepageEvidence(encode(boundary), now + 1)).toBeNull();
       expect(parseHomepageEvidence(encode(makeHomepageEvidence(now / 1000 + 1)), now)).toBeNull();
       const unknown = makeHomepageEvidence();
-      for (const lane of Object.values(unknown)) lane.meta = { ...lane.meta, updatedAt: null, ageSeconds: null, status: "unknown", reason: "missing-generation" };
+      for (const lane of [unknown.market, unknown.psi, unknown.incidents]) lane.meta = { ...lane.meta, updatedAt: null, ageSeconds: null, status: "unknown", reason: "missing-generation" };
       expect(parseHomepageEvidence(encode(unknown), now)).toBeNull();
       expect(reconcileHomepageEvidence(undefined, boundary, now + 1).data?.market.data).toBeNull();
     });

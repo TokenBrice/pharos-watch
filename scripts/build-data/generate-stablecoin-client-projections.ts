@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEAD_STABLECOINS } from "@shared/lib/dead-stablecoins";
@@ -25,6 +26,18 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, "../..");
 const STATIC_OUTPUT = resolve(REPO_ROOT, "src/generated/stablecoin-static-data.ts");
 const PALETTE_OUTPUT = resolve(REPO_ROOT, "src/generated/command-palette-search-data.ts");
+const MINT_BURN_CONTRACTS_DATA_PATH = resolve(REPO_ROOT, "worker/src/lib/mint-burn-contracts-data.ts");
+
+function readMintBurnTrackedIds(trackedIds: ReadonlySet<string>): string[] {
+  const source = readFileSync(MINT_BURN_CONTRACTS_DATA_PATH, "utf8");
+  const ids = new Set<string>();
+  const pattern = /(?:stablecoinId:\s*|(?:defaultFloorTransfer|ethereumTransfer|extendedTransfer)\(\s*)"([^"]+)"/g;
+  for (const match of source.matchAll(pattern)) {
+    const id = match[1];
+    if (id && trackedIds.has(id)) ids.add(id);
+  }
+  return [...ids];
+}
 
 const PEG_ORDER = getPegRouteOrder();
 
@@ -88,6 +101,7 @@ export interface StablecoinClientProjectionSources {
   activeTokenizedFunds: readonly { id: string }[];
   preLaunch: readonly StablecoinClientProjectionCoin[];
   dead: readonly unknown[];
+  mintBurnTrackedIds?: readonly string[];
   pegOrder?: readonly string[];
   pegCountOrder?: readonly string[];
 }
@@ -100,6 +114,7 @@ export function buildStablecoinClientProjections({
   activeTokenizedFunds,
   preLaunch,
   dead,
+  mintBurnTrackedIds = [],
   pegOrder = PEG_ORDER,
   pegCountOrder = PEG_COUNT_ORDER,
 }: StablecoinClientProjectionSources) {
@@ -146,6 +161,7 @@ export function buildStablecoinClientProjections({
     activePegCurrencies,
     preLaunchHubPegCurrencies,
     activeStablecoinIds: active.map((coin) => coin.id),
+    mintBurnTrackedIds: [...new Set(mintBurnTrackedIds)],
     homepageTopCoreStablecoins: coreAggregateActive.slice(0, 20).map(({ id, name, symbol }) => ({
       id,
       name,
@@ -178,6 +194,8 @@ export const PRE_LAUNCH_HUB_PEG_CURRENCIES = ${JSON.stringify(projection.preLaun
 
 export const ACTIVE_STABLECOIN_ID_SET: ReadonlySet<string> = new Set(${JSON.stringify(projection.activeStablecoinIds, null, 2)});
 
+export const MINT_BURN_TRACKED_STABLECOIN_ID_SET: ReadonlySet<string> = new Set(${JSON.stringify(projection.mintBurnTrackedIds, null, 2)});
+
 export const HOMEPAGE_TOP_CORE_STABLECOINS = ${JSON.stringify(projection.homepageTopCoreStablecoins, null, 2)} as const;
 `;
 }
@@ -199,6 +217,7 @@ export function runCli({ check = process.argv.includes("--check") } = {}): void 
     activeTokenizedFunds: ACTIVE_TOKENIZED_FUNDS,
     preLaunch: PRE_LAUNCH_STABLECOINS,
     dead: DEAD_STABLECOINS,
+    mintBurnTrackedIds: readMintBurnTrackedIds(new Set(TRACKED_STABLECOINS.map((coin) => coin.id))),
   });
 
   syncGeneratedArtifacts({

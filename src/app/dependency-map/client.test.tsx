@@ -6,7 +6,7 @@ import { installMatchMediaMock } from "@/test-utils/frontend";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeReportCardsV9Response, makeV9Card } from "@/test/fixtures/safety-score-v9";
 import { useDependencyGraph } from "@/hooks/use-dependency-graph";
-import { useStablecoins } from "@/hooks/use-stablecoins";
+import { useStablecoinMcaps } from "@/hooks/use-stablecoins";
 import DependencyMapPage from "./page";
 import { buildDependencyGraphEdges, filterDependencyGraphEdgesToLive } from "@shared/lib/dependency-graph";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
@@ -19,7 +19,7 @@ vi.mock("@/hooks/use-dependency-graph", () => ({
 }));
 
 vi.mock("@/hooks/use-stablecoins", () => ({
-  useStablecoins: vi.fn(),
+  useStablecoinMcaps: vi.fn(),
 }));
 
 const { useCoinStatesMock } = vi.hoisted(() => ({ useCoinStatesMock: vi.fn() }));
@@ -34,7 +34,7 @@ vi.mock("@/components/dependency-watershed/dependency-map-basin-list", () => ({
 const { DependencyMapClient } = await import("@/app/dependency-map/client");
 
 const mockUseDependencyGraph = vi.mocked(useDependencyGraph);
-const mockUseStablecoins = vi.mocked(useStablecoins);
+const mockUseStablecoins = vi.mocked(useStablecoinMcaps);
 
 function makeQueryResult(data: unknown) {
   return {
@@ -84,12 +84,9 @@ describe("DependencyMapClient", () => {
     );
     mockUseStablecoins.mockReturnValue(
       makeQueryResult({
-        peggedAssets: [
-          { id: "usdc-circle", circulating: { usd: 77_700_000_000 } },
-          { id: "usdt-tether", circulating: { usd: 143_000_000_000 } },
-          { id: "dai-makerdao", circulating: { usd: 5_300_000_000 } },
-        ],
-      }) as unknown as ReturnType<typeof useStablecoins>,
+        mcaps: { "usdc-circle": 77_700_000_000, "usdt-tether": 143_000_000_000, "dai-makerdao": 5_300_000_000 },
+        updatedAt: 1,
+      }) as unknown as ReturnType<typeof useStablecoinMcaps>,
     );
   });
 
@@ -101,7 +98,7 @@ describe("DependencyMapClient", () => {
     mockUseStablecoins.mockReturnValue({
       ...makeQueryResult(undefined),
       error: new Error("Stablecoins unavailable"),
-    } as unknown as ReturnType<typeof useStablecoins>);
+    } as unknown as ReturnType<typeof useStablecoinMcaps>);
     render(<DependencyMapClient />);
     expect(await screen.findByRole("group", { name: /Dependency watershed/ })).toBeTruthy();
     expect(screen.getByText(/Market-cap data is unavailable/)).toBeTruthy();
@@ -157,7 +154,7 @@ describe("DependencyMapClient", () => {
     mockUseStablecoins.mockReturnValue({
       ...makeQueryResult(undefined),
       isLoading: true,
-    } as unknown as ReturnType<typeof useStablecoins>);
+    } as unknown as ReturnType<typeof useStablecoinMcaps>);
     render(<DependencyMapClient />);
     // The summary renders before the dynamically imported graph resolves.
     expect(screen.getByText("Mapped direct exposure").nextElementSibling?.textContent).toBe("—");
@@ -172,7 +169,7 @@ describe("DependencyMapClient", () => {
     graph.updatedAt = nowSec - 60;
     const supply = mockUseStablecoins()!.data;
     const meta = { updatedAt: nowSec - 120, ageSeconds: 120, status: "fresh" as const };
-    mockUseStablecoins.mockReturnValue({ ...makeQueryResult(supply), meta, dataUpdatedAt: Date.now() } as unknown as ReturnType<typeof useStablecoins>);
+    mockUseStablecoins.mockReturnValue({ ...makeQueryResult(supply), meta, dataUpdatedAt: Date.now() } as unknown as ReturnType<typeof useStablecoinMcaps>);
     const view = render(<DependencyMapClient />);
     await screen.findByRole("group", { name: /Dependency watershed/ });
     const asOf = screen.getByText(/^market cap as of /).textContent;
@@ -180,7 +177,7 @@ describe("DependencyMapClient", () => {
 
     mockUseStablecoins.mockReturnValue({
       ...makeQueryResult(supply), meta, dataUpdatedAt: Date.now(), error: new Error("Stablecoins unavailable"),
-    } as unknown as ReturnType<typeof useStablecoins>);
+    } as unknown as ReturnType<typeof useStablecoinMcaps>);
     view.rerender(<DependencyMapClient />);
     expect(screen.getByText(/^market cap as of /).textContent).toBe(asOf);
     expect(screen.queryByText(/Market-cap data is unavailable/)).toBeNull();

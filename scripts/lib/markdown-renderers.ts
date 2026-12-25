@@ -100,6 +100,7 @@ import { buildStablecoinUrl } from "@shared/lib/urls";
 import { getPublicListingStatusReason, LISTING_POLICY_PATH } from "@shared/lib/metadata-copy";
 import {
   AI_SUMMARY_UNAVAILABLE_NOTICE,
+  buildStaticAiSummaryClaimValues,
   hasAvailableAiSummaryClaims,
   resolveAiSummaryClaims,
 } from "@shared/lib/ai-summary-claims";
@@ -300,7 +301,11 @@ export function renderStablecoinDetail(
   const assessment = eligible
     ? release ? release.assessments[id] ?? null : getSnapshotSafetyAssessment(id)
     : null;
-  const values = { "report-card.grade": assessment?.grade, "report-card.score": assessment?.score };
+  const values = {
+    ...buildStaticAiSummaryClaimValues(coin),
+    "report-card.grade": assessment?.grade,
+    "report-card.score": assessment?.score,
+  };
   const scoreLabel = assessment ? formatSnapshotSafetyScoreLabel(id, release) : null;
   const gradeSentence = scoreLabel ? `${coin.symbol} held ${scoreLabel} in Pharos's scores-latest release dataset.` : null;
   const resolvedSummary = summary?.text && hasAvailableAiSummaryClaims(summary.text, summary.claimTokens, values)

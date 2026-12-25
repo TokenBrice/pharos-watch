@@ -49,6 +49,14 @@ const scriptSrc = (csp: string | null) => directive(csp, "script-src");
 const imgSrc = (csp: string | null) => directive(csp, "img-src");
 
 describe("alias host redirect", () => {
+  it.each(["/%E0%A4%A", "/%ZZ", "/%61dmin/", "/__pharos_%63sp.json", "/__pharos_csp%2ejson", "/_next/%252e%252e/admin", "/_site-data%2f../admin", "/%2561dmin", "/%5cadmin", "/%00admin"])("rejects malformed or non-canonical encoded path %s with 404 no-store", async (path) => {
+    const res = await onRequest(ctx(new Request(`${PHAROS}${path}`), {}));
+    expect([res.status, res.headers.get("Cache-Control")]).toEqual([404, "no-store"]);
+  });
+  it("allows canonical percent-encoded dynamic asset segments", async () => {
+    const res = await onRequest(ctx(req("/_next/static/chunks/app/stablecoin/%5Bid%5D/page.js"), {}, async () => new Response("ok")));
+    expect(res.status).toBe(200);
+  });
   it.each([
     [`${ALIAS}/depeg/x?a=1`, 301, `${PHAROS}/depeg/x?a=1`],
     [`${ALIAS}/_not-found`, 301, `${PHAROS}/_not-found`],

@@ -43,12 +43,10 @@ describe("proxy HTTP contracts", () => {
 
   it("returns JSON errors with no-store unless explicitly overridden", async () => {
     const defaultResponse = jsonError(502, "upstream unavailable");
-    expect(defaultResponse.status).toBe(502);
-    expect(defaultResponse.headers.get("Cache-Control")).toBe("no-store");
+    expect([defaultResponse.status, defaultResponse.headers.get("Cache-Control"), defaultResponse.headers.get("X-Frame-Options"), defaultResponse.headers.get("Referrer-Policy")]).toEqual([502, "no-store", "DENY", "strict-origin-when-cross-origin"]);
     await expect(defaultResponse.json()).resolves.toEqual({ error: "upstream unavailable" });
-    const explicit = jsonError(429, "back off", { "Cache-Control": "private, max-age=5" });
-    expect(explicit.status).toBe(429);
-    expect(explicit.headers.get("Cache-Control")).toBe("private, max-age=5");
+    const explicit = jsonError(429, "back off", { "Cache-Control": "private, max-age=5", "Referrer-Policy": "no-referrer" });
+    expect([explicit.status, explicit.headers.get("Cache-Control"), explicit.headers.get("Referrer-Policy")]).toEqual([429, "private, max-age=5", "no-referrer"]);
     await expect(explicit.json()).resolves.toEqual({ error: "back off" });
   });
 

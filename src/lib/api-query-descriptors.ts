@@ -22,6 +22,7 @@ import type {
   NonUsdSharePoint,
   StablecoinChartPoint,
   StablecoinListResponse,
+  StablecoinMcapsResponse,
   SupplyHistoryPoint,
 } from "@shared/types/supply";
 import type {
@@ -174,6 +175,15 @@ export const FRONTEND_API_QUERY_DESCRIPTORS = {
     },
     "meta",
     createLazySchema<StablecoinListResponse>(async () => (await import("@shared/types/supply")).StablecoinListResponseSchema),
+  ),
+  stablecoinMcaps: defineApiQuery(
+    {
+      queryKey: ["stablecoin-mcaps"] as const,
+      path: API_PATHS.stablecoinMcaps(),
+      producerIntervalMs: DATA_SURFACE_PRODUCER_INTERVAL_MS.stablecoins,
+    },
+    "meta",
+    createLazySchema<StablecoinMcapsResponse>(async () => (await import("@shared/types/supply")).StablecoinMcapsResponseSchema),
   ),
   homepageSnapshot: HOMEPAGE_SNAPSHOT_QUERY_DESCRIPTOR,
   homepageHistory: defineApiQuery(
@@ -412,6 +422,15 @@ export const FRONTEND_API_QUERY_DESCRIPTORS = {
     },
     "meta",
     createLazySchema<PegSummaryResponse>(async () => (await import("@shared/types/peg")).PegSummaryResponseSchema),
+  ),
+  pegSummaryCoin: defineParameterizedApiQuery(
+    "meta",
+    createLazySchema<PegSummaryResponse>(async () => (await import("@shared/types/peg")).PegSummaryResponseSchema),
+    (stablecoinId: string) => ({
+      queryKey: ["peg-summary", stablecoinId] as const,
+      path: API_PATHS.pegSummary(stablecoinId),
+      producerIntervalMs: CRON_15MIN,
+    }),
   ),
   reportCardsV9: defineApiQuery(
     {

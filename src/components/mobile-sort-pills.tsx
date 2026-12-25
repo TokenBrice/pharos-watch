@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 type SortDirection = "asc" | "desc";
 
@@ -9,12 +9,16 @@ type SortDirection = "asc" | "desc";
 export function MobileMetricPill({
   className,
   children,
+  ...props
 }: {
   className?: string;
   children: ReactNode;
-}) {
+} & ComponentPropsWithoutRef<"span">) {
   return (
-    <span className={`rounded-full border border-border/60 bg-background/55 px-2 py-1${className ? ` ${className}` : ""}`}>
+    <span
+      {...props}
+      className={`rounded-full border border-border/60 bg-background/55 px-2 py-1${className ? ` ${className}` : ""}`}
+    >
       {children}
     </span>
   );

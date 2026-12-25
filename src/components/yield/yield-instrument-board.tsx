@@ -332,7 +332,11 @@ function YieldInstrumentRowBase({
                 if (event.key === "Enter" || event.key === " ") event.stopPropagation();
               }}
               className="pharos-focus-ring hidden items-center gap-1 rounded-full px-2 py-1 text-2xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground xl:inline-flex"
-              aria-label={`${workbenchLink.label} for ${row.symbol}`}
+              aria-label={
+                workbenchLink.isWorkbench
+                  ? `Deep dive — ${workbenchLink.label} for ${row.symbol}`
+                  : `${workbenchLink.label} for ${row.symbol}`
+              }
               title={workbenchLink.label}
             >
               <span className="truncate">{workbenchLink.isWorkbench ? "Deep dive" : "Opportunities"}</span>

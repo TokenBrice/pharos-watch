@@ -341,9 +341,10 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
   "peg-summary": {
     referenceOrder: 13,
     summary: "Peg summary",
-    description: "Per-coin peg scores, reference evidence, coverage-aware recent metrics, and aggregate peg-monitoring summary. Since v6.31, `unknownCoverageSeconds` excludes merged blind spans from occupancy/penalties; wholly blind `pegPct`/`recent90d.pegPct` stay null. Recent `observedDays` excludes blind spans (`coverageLimited`). `currentDeviationBps`/`pegReference` ignore the $1M floor. `coinsAtPeg` uses raw canonical thresholds; row deviations stay rounded. Optional nullable `observationStartedAt`: earliest observed history, without PegScore age/audit/four-year clamps. Optional nullable `price`: the live quote behind `currentDeviationBps` and its provenance, null when that observation is unavailable. Each coin row carries `listingClass` under Listing Policy 2.0.",
+    description: "Per-coin peg scores, reference evidence, coverage-aware recent metrics, and aggregate peg-monitoring summary. Optional `?stablecoin=<id>` projects the matching coin row (plus same-currency FX peer rows needed for non-USD NAV quote matching, with `summary: null`; unknown IDs return 404) while preserving producer freshness headers. Since v6.31, `unknownCoverageSeconds` excludes merged blind spans from occupancy/penalties; wholly blind `pegPct`/`recent90d.pegPct` stay null. Recent `observedDays` excludes blind spans (`coverageLimited`). `currentDeviationBps`/`pegReference` ignore the $1M floor. `coinsAtPeg` uses raw canonical thresholds; row deviations stay rounded. Optional nullable `observationStartedAt`: earliest observed history, without PegScore age/audit/four-year clamps. Optional nullable `price`: the live quote behind `currentDeviationBps` and its provenance, null when that observation is unavailable. Each coin row carries `listingClass` under Listing Policy 2.0.",
     tags: ["Peg Monitoring"],
     responseSchema: "PegSummaryResponse",
+    parameters: [STABLECOIN_QUERY_PARAM],
   },
   "depeg-events": {
     referenceOrder: 10,

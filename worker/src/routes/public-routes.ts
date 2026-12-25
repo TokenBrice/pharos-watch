@@ -9,7 +9,11 @@ import {
 
 export const PUBLIC_STATIC_ROUTES = [
   defineLazyDbRoute("stablecoins", () => import("../api/cache-handlers").then(({ handleStablecoins }) => handleStablecoins)),
-  defineLazyDbRoute("homepage-snapshot", () => import("../api/homepage").then(({ handleHomepageSnapshot }) => handleHomepageSnapshot)),
+  defineLazyDbRoute("stablecoin-mcaps", () => import("../api/stablecoin-mcaps").then(({ handleStablecoinMcaps }) => handleStablecoinMcaps)),
+  defineLazyStaticRoute("homepage-snapshot", async () => {
+    const { handleHomepageSnapshot } = await import("../api/homepage");
+    return ({ db, execCtx }) => handleHomepageSnapshot(db, execCtx);
+  }),
   defineLazyDbRoute("homepage-history", () => import("../api/homepage").then(({ handleHomepageHistory }) => handleHomepageHistory)),
   defineLazyDbUrlRoute("stablecoin-detail-snapshot-inputs", () => import("../api/stablecoin-detail/snapshot-inputs").then(({ handleDetailSnapshotInputs }) => handleDetailSnapshotInputs)),
   defineLazyDbRoute("stablecoin-charts", () => import("../api/cache-handlers").then(({ handleStablecoinCharts }) => handleStablecoinCharts)),
@@ -23,7 +27,7 @@ export const PUBLIC_STATIC_ROUTES = [
     return ({ db, url, request, requestLane }) => handleDepegEvents(db, url, requestLane, request);
   }),
   defineLazyDbUrlRoute("events", () => import("../api/events").then(({ handleEvents }) => handleEvents)),
-  defineLazyDbRoute("peg-summary", () => import("../api/peg-summary").then(({ handlePegSummary }) => handlePegSummary)),
+  defineLazyDbUrlRoute("peg-summary", () => import("../api/peg-summary").then(({ handlePegSummary }) => (db, url) => handlePegSummary(db, { url }))),
   defineLazyDbRoute("health", () => import("../api/health").then(({ handleHealth }) => handleHealth)),
   defineLazyDbRoute("usds-status", () => import("../api/cache-handlers").then(({ handleUsdsStatus }) => handleUsdsStatus)),
   defineLazyDbRoute("dex-liquidity", () => import("../api/dex-liquidity").then(({ handleDexLiquidity }) => handleDexLiquidity)),

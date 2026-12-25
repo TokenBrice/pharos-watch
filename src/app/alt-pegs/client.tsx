@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChartSkeleton } from "@/components/chart-skeleton";
@@ -86,11 +86,23 @@ export function AltPegsClient() {
     const range = searchParams.get("range");
     return range && isTimeRangeOption(range) ? range : DEFAULT_HISTORY_RANGE;
   }, [searchParams]);
-  const [shareRange, setShareRange] = useState<TimeRangeOption>(() =>
-    focusedChart === "share" ? focusedRange : DEFAULT_HISTORY_RANGE,
-  );
-  const [cohortRange, setCohortRange] = useState<TimeRangeOption>(() =>
-    focusedChart === "cohorts" ? focusedRange : DEFAULT_HISTORY_RANGE,
+  const shareRange = useMemo(() => {
+    const range = searchParams.get("shareRange");
+    return range && isTimeRangeOption(range) ? range : DEFAULT_HISTORY_RANGE;
+  }, [searchParams]);
+  const cohortRange = useMemo(() => {
+    const range = searchParams.get("cohortRange");
+    return range && isTimeRangeOption(range) ? range : DEFAULT_HISTORY_RANGE;
+  }, [searchParams]);
+
+  const writeOverviewRange = useCallback(
+    (param: "shareRange" | "cohortRange", range: TimeRangeOption) => {
+      replaceParams((params) => {
+        if (range === DEFAULT_HISTORY_RANGE) params.delete(param);
+        else params.set(param, range);
+      });
+    },
+    [replaceParams],
   );
 
   const openFocusedChart = useCallback(
@@ -105,9 +117,14 @@ export function AltPegsClient() {
   );
 
   const closeFocusedChart = useCallback(() => {
-    if (focusedChart === "share") setShareRange(focusedRange);
-    if (focusedChart === "cohorts") setCohortRange(focusedRange);
     replaceParams((params) => {
+      if (focusedChart === "share") {
+        if (focusedRange === DEFAULT_HISTORY_RANGE) params.delete("shareRange");
+        else params.set("shareRange", focusedRange);
+      } else if (focusedChart === "cohorts") {
+        if (focusedRange === DEFAULT_HISTORY_RANGE) params.delete("cohortRange");
+        else params.set("cohortRange", focusedRange);
+      }
       params.delete("view");
       params.delete("chart");
       params.delete("range");
@@ -242,9 +259,10 @@ export function AltPegsClient() {
             onOpenFocus={(range) => openFocusedChart("share", range)}
             onCloseFocus={closeFocusedChart}
             onRangeChange={(range) => {
-              setShareRange(range);
               if (focusedChart === "share") {
                 setFocusedRange("share", range);
+              } else {
+                writeOverviewRange("shareRange", range);
               }
             }}
           />
@@ -259,9 +277,10 @@ export function AltPegsClient() {
           onOpenFocus={(range) => openFocusedChart("cohorts", range)}
           onCloseFocus={closeFocusedChart}
           onRangeChange={(range) => {
-            setCohortRange(range);
             if (focusedChart === "cohorts") {
               setFocusedRange("cohorts", range);
+            } else {
+              writeOverviewRange("cohortRange", range);
             }
           }}
         />

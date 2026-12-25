@@ -353,6 +353,13 @@ const BASE_ENDPOINT_DEFINITIONS = [
     probeGroup: "public",
   }),
   publicGet({
+    key: "stablecoin-mcaps",
+    path: API_PATHS.stablecoinMcaps(),
+    publicApiAccess: "site-only",
+    cacheKeyIgnoresQuery: true,
+    strictContract: true,
+  }),
+  publicGet({
     // Dynamic shape; runtime routing is registered via DYNAMIC_ENDPOINT_DESCRIPTORS.
     key: "stablecoin-detail",
     path: DYNAMIC_API_PATHS.stablecoinDetail.template,
@@ -418,7 +425,7 @@ const BASE_ENDPOINT_DEFINITIONS = [
   publicGet({
     key: "peg-summary",
     path: API_PATHS.pegSummary(),
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: ["stablecoin"],
     strictContract: true,
     probeGroup: "public",
   }),

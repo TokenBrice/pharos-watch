@@ -163,11 +163,10 @@ describe("ops admin proxy", () => {
   });
 
   it("proxies dynamic admin mutations with admin and execution metadata headers", async () => {
-    const fetchSpy = opsApi.json("/api/api-keys/7/rotate", { ok: true }, 200, { "Idempotency-Key": "idem-123", "X-Execution-Certainty": "unknown", "X-Idempotent-Replay": "true" });
-    const res = await sendAuthed("api-keys/7/rotate", { method: "POST", headers: { Origin: OPS, "Idempotency-Key": "idem-123", "X-Pharos-Admin": "1" } });
-    expect([res.status, res.headers.get("Idempotency-Key"), res.headers.get("X-Execution-Certainty"), res.headers.get("X-Idempotent-Replay")]).toEqual([200, "idem-123", "unknown", "true"]);
-    expect(fetchSpy.getHistory()[0]).toMatchObject({ url: `${API}/api/api-keys/7/rotate`, method: "POST" });
-    expect([fetchSpy.getHistory()[0]?.headers["idempotency-key"], fetchSpy.getHistory()[0]?.headers["x-pharos-admin"]]).toEqual(["idem-123", "1"]);
+    const fetchSpy = opsApi.json("/api/api-keys/7/rotate", { ok: true }, 200, { "Idempotency-Key": "idem-123", "X-Execution-Certainty": "unknown", "X-Idempotent-Replay": "true", "X-Idempotency-Conflict": "request-mismatch", "X-Request-Id": "r1" });
+    const res = await sendAuthed("api-keys/7/rotate", { method: "POST", headers: { Origin: OPS, "Idempotency-Key": "idem-123", "X-Pharos-Admin": "1", "X-Request-Id": "r1" } });
+    expect([res.status, ...["Idempotency-Key", "X-Execution-Certainty", "X-Idempotent-Replay", "X-Idempotency-Conflict", "X-Request-Id", "X-Frame-Options", "Referrer-Policy"].map((h) => res.headers.get(h))]).toEqual([200, "idem-123", "unknown", "true", "request-mismatch", "r1", "DENY", "no-referrer"]);
+    expect(fetchSpy.getHistory()[0]).toMatchObject({ url: `${API}/api/api-keys/7/rotate`, method: "POST", headers: { "idempotency-key": "idem-123", "x-pharos-admin": "1", "x-request-id": "r1" } });
   });
 
   it("proxies dynamic admin mutations and leaves missing admin headers to the Worker", async () => {

@@ -137,29 +137,56 @@ function withHtmlCsp(response: Response, { request, env }: MiddlewareContext, pa
   });
 }
 
+function decodeCanonicalPathname(rawPathname: string): string | null {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(rawPathname);
+  } catch {
+    return null;
+  }
+  if (!rawPathname.includes("%")) return decoded;
+  const rawSegments = rawPathname.split("/");
+  const decodedSegments = decoded.split("/");
+  if (rawSegments.length !== decodedSegments.length) return null;
+  for (let i = 0; i < rawSegments.length; i++) {
+    const rawSeg = rawSegments[i]!;
+    const decSeg = decodedSegments[i]!;
+    if (decSeg === "." || decSeg === ".." || decSeg.includes("\\") || /[\u0000-\u001f\u007f]/.test(decSeg)) {
+      return null;
+    }
+    if (rawSeg.includes("%")) {
+      if (decSeg.includes("%") || decSeg.includes("?") || decSeg.includes("#")) return null;
+      if (rawSeg !== encodeURIComponent(decSeg)) return null;
+    }
+  }
+  return decoded;
+}
+
 export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
   const url = new URL(ctx.request.url);
+  const pathname = decodeCanonicalPathname(url.pathname);
+  if (pathname === null) return noindexTextNotFoundResponse();
 
   // The deployment inventory is fetched internally through ASSETS only.
-  if (url.pathname === `/${CSP_INVENTORY_FILE}`) return noindexTextNotFoundResponse();
+  if (pathname === `/${CSP_INVENTORY_FILE}`) return noindexTextNotFoundResponse();
 
-  if (matchesPassthrough(url.pathname) || !isNegotiableMethod(ctx.request.method)) {
+  if (matchesPassthrough(pathname) || !isNegotiableMethod(ctx.request.method)) {
     return ctx.next();
   }
 
   // The ops host shares its origin with the admin proxy, so public pages move
   // to the canonical site. A 302 keeps a path-list mistake out of caches.
   const operatorHost = url.origin === resolveOpsUiOrigin(ctx.env);
-  if (operatorHost && !isOperatorHostPath(url.pathname)) {
+  if (operatorHost && !isOperatorHostPath(pathname)) {
     return Response.redirect(`${SITE_ORIGIN}${url.pathname}${url.search}`, 302);
   }
 
   // Exact alias host only; the release pipeline still reads its marker here.
-  if (url.hostname === PAGES_APP_HOSTNAME && url.pathname !== "/__pharos_release.json") {
+  if (url.hostname === PAGES_APP_HOSTNAME && pathname !== "/__pharos_release.json") {
     return Response.redirect(`${SITE_ORIGIN}${url.pathname}${url.search}`, 301);
   }
 
-  if (/^\/(?:404|_not-found)\/?$/.test(url.pathname)) {
+  if (/^\/(?:404|_not-found)\/?$/.test(pathname)) {
     // Read the exported error page directly to bypass asset redirects and conditional responses.
     const asset = await ctx.next(new Request(new URL("/404", url), { method: ctx.request.method }));
     const headers = new Headers(asset.headers);
@@ -167,10 +194,10 @@ export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
     headers.delete("ETag");
     headers.delete("Last-Modified");
     const response = new Response(ctx.request.method === "HEAD" ? null : asset.body, { status: 404, headers });
-    return withHtmlCsp(response, ctx, url.pathname, operatorHost);
+    return withHtmlCsp(response, ctx, pathname, operatorHost);
   }
 
-  const directMarkdownCanonicalPath = getCanonicalPathForMarkdownAsset(url.pathname);
+  const directMarkdownCanonicalPath = getCanonicalPathForMarkdownAsset(pathname);
   if (directMarkdownCanonicalPath) {
     const directMarkdownResponse = await ctx.next();
     if (!directMarkdownResponse.ok && directMarkdownResponse.status !== 304) return directMarkdownResponse;
@@ -182,11 +209,11 @@ export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
   }
 
   const shouldTryMarkdown =
-    isNegotiableMarkdownRoute(url.pathname) && prefersMarkdown(ctx.request.headers.get("Accept"));
+    isNegotiableMarkdownRoute(pathname) && prefersMarkdown(ctx.request.headers.get("Accept"));
 
   if (shouldTryMarkdown && ctx.env.ASSETS) {
     const mdUrl = new URL(url);
-    mdUrl.pathname = getGeneratedMarkdownAssetPath(url.pathname) ?? url.pathname;
+    mdUrl.pathname = getGeneratedMarkdownAssetPath(pathname) ?? pathname;
     mdUrl.search = "";
     const mdResponse = await ctx.env.ASSETS.fetch(new Request(mdUrl.toString(), { method: "GET" }));
 
@@ -208,8 +235,8 @@ export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
   }
 
   const fallback = await ctx.next();
-  const negotiated = isNegotiableMarkdownRoute(url.pathname)
+  const negotiated = isNegotiableMarkdownRoute(pathname)
     ? withNegotiationHeaders(fallback, ctx.request.method)
     : fallback;
-  return withHtmlCsp(negotiated, ctx, url.pathname, operatorHost);
+  return withHtmlCsp(negotiated, ctx, pathname, operatorHost);
 };

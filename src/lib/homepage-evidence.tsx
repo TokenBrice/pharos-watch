@@ -6,7 +6,7 @@ import type { HomepageSnapshot } from "@shared/types/homepage";
 import { isRetainableHomepageLane } from "@/lib/retained-evidence-policy";
 
 const RetainedHomepageContext = createContext<HomepageSnapshot | null>(null);
-export type HomepageEvidenceLane = keyof HomepageSnapshot;
+export type HomepageEvidenceLane = "market" | "psi" | "incidents";
 
 /** Display-only evidence: never an initialData/setQueryData cache shortcut. */
 export function reconcileHomepageEvidence(

@@ -7,6 +7,7 @@ import {
   openSocialScorecard,
 } from "@shared/lib/social-scorecard";
 import { jsonError } from "../../lib/proxy-utils";
+import { applySecurityHeaders } from "../../lib/security-headers";
 
 interface ScorecardContext {
   request: Request;
@@ -35,12 +36,12 @@ async function readScorecard(context: ScorecardContext, id: string, imageOnly: b
     const { metadata, image } = openSocialScorecard(id, raw);
     const html = imageOnly ? null : scorecardHtml(id, metadata);
     const etag = `"${imageOnly ? metadata.imageSha256 : sha256Hex(html!)}"`;
-    const headers = {
+    const headers = applySecurityHeaders(new Headers({
       ...RESPONSE_HEADERS,
       "Content-Type": imageOnly ? "image/png" : "text/html; charset=utf-8",
       "Cache-Control": imageOnly ? "public, max-age=31536000, immutable" : "public, max-age=0, must-revalidate",
       ETag: etag,
-    };
+    }));
     if (etagMatches(context.request.headers.get("If-None-Match"), etag)) {
       return new Response(null, { status: 304, headers });
     }
