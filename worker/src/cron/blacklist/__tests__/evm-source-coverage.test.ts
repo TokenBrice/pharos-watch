@@ -136,6 +136,16 @@ describe("EVM blacklist contiguous coverage", () => {
       await scanRpc({ ...makeConfig(id), chain: { ...makeConfig(id).chain, chainId: id, evmChainId: 196 } }, new Map([[id, rpc]]), makeBudget());
       expect(vi.mocked(fetchAlchemyLogs).mock.calls[0]?.[4]).toBe(end);
     }
+    vi.clearAllMocks();
+    const polyRpc = makeRpc("polygon", [pubEp("https://poly.x", { operator: "alchemy", keyed: true })]);
+    vi.mocked(getChainRpc).mockReturnValue(polyRpc);
+    vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValue({ logs: [], complete: false, scannedToBlock: 0, calls: 1, maxDepth: 0 });
+    vi.mocked(getAlchemyBlockNumber).mockResolvedValue(11_250);
+    vi.mocked(fetchAlchemyLogs).mockImplementation(async (_u, _a, _t, _f, to) => emptyPageThrough(to));
+    const polyCfg = { ...makeConfig("polygon"), chain: { ...makeConfig("polygon").chain, chainId: "polygon", chainName: "Polygon", evmChainId: 137 } };
+    const polyRes = await scanRpc(polyCfg, new Map([["polygon", polyRpc]]), makeBudget());
+    expect([vi.mocked(fetchAlchemyLogs).mock.calls[0]?.[3], vi.mocked(fetchAlchemyLogs).mock.calls[0]?.[4], polyRes.scannedToBlock, polyRes.incomplete])
+      .toEqual([1, 10_800, 10_800, false]);
   });
 
   it.each([{ data: "malformed" }, { transactionHash: "malformed" }, { topics: ["malformed"] }])(
@@ -405,69 +415,22 @@ describe("EVM blacklist contiguous coverage", () => {
     expect(state).toMatchObject({ attempts: 3, quarantined: true, reason: "invalid-address", evidence: { blockNumber: "0x69" } });
   });
 
-  it("scans above the retired 99,999,999 fence and bounds Arbitrum ranges", async () => {
-    const fromBlock = 450_000_000;
-    const chainHead = 482_000_000;
-    const result = await scanExplorer(makeConfig(), fromBlock, chainHead);
+  it("bounds Arbitrum ranges, rejects cursor ahead, and advances only to shared minimum topic frontier", async () => {
+    const fromBlock = 450_000_000, chainHead = 482_000_000, expectedToBlock = fromBlock + EXPLORER_LOG_SCAN_WINDOWS.arbitrum - 1;
+    const arb = await scanExplorer(makeConfig(), fromBlock, chainHead);
+    expect(fetchEvmLogsForTopicWithCompleteness).toHaveBeenCalledWith(42161, expect.any(String), TOPIC_A, "key", fromBlock - 345_600, expectedToBlock, 8, limiter, expect.any(Object), undefined, undefined, undefined, expect.any(Number));
+    expect([expectedToBlock > 99_999_999, arb.incomplete, arb.failureSamples.includes("behind-safe-head")]).toEqual([true, true, true]);
+    expect(arb).toMatchObject({ scannedToBlock: expectedToBlock, safeHead: getEvmSafeHead(42161, chainHead), coverageOutcome: "incomplete" });
 
-    const expectedToBlock = fromBlock + EXPLORER_LOG_SCAN_WINDOWS.arbitrum - 1;
-    expect(fetchEvmLogsForTopicWithCompleteness).toHaveBeenCalledWith(
-      42161,
-      expect.any(String),
-      TOPIC_A,
-      "key",
-      fromBlock - 345_600, // One day of 0.25 s blocks.
-      expectedToBlock,
-      8, // The widened request does not split.
-      limiter,
-      expect.any(Object),
-      undefined, undefined, undefined, expect.any(Number),
-    );
-    expect(expectedToBlock).toBeGreaterThan(99_999_999);
-    expect(result).toMatchObject({
-      scannedToBlock: expectedToBlock,
-      safeHead: getEvmSafeHead(42161, chainHead),
-      coverageOutcome: "incomplete",
-    });
-    expect(result.incomplete).toBe(true);
-    expect(result.failureSamples).toContain("behind-safe-head");
-  });
-
-  it("fails visibly instead of treating a cursor ahead of the safe head as quiet", async () => {
-    const result = await scanExplorer(makeConfig(), 500_000_000, 482_000_000);
-
-    expect(result).toMatchObject({
-      rows: [],
-      scannedToBlock: null,
-      coverageOutcome: "cursor_ahead",
-      incomplete: true,
-      apiError: true,
-    });
+    vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockClear();
+    expect(await scanExplorer(makeConfig(), 500_000_000, 482_000_000)).toMatchObject({ rows: [], scannedToBlock: null, coverageOutcome: "cursor_ahead", incomplete: true, apiError: true });
     expect(fetchEvmLogsForTopicWithCompleteness).not.toHaveBeenCalled();
-  });
 
-  it("advances only to the minimum frontier shared by every topic", async () => {
     vi.mocked(fetchEvmLogsForTopicWithCompleteness)
       .mockResolvedValueOnce(emptyPageThrough(120))
-      .mockResolvedValueOnce({
-        logs: [],
-        complete: false,
-        scannedToBlock: 110,
-        calls: 3,
-        maxDepth: 8,
-        failureReason: "provider-timeout",
-      });
-
-    const result = await scanExplorer(makeConfig("arbitrum", [TOPIC_A, TOPIC_B]), 100, 10_000);
-
-    expect(result).toMatchObject({
-      scannedToBlock: 110,
-      coverageOutcome: "partial",
-      topicCount: 2,
-      coveredTopicCount: 2,
-      providerCalls: 4,
-      maxSplitDepth: 0, failureSamples: ["provider-timeout"],
-    });
+      .mockResolvedValueOnce({ logs: [], complete: false, scannedToBlock: 110, calls: 3, maxDepth: 8, failureReason: "provider-timeout" });
+    expect(await scanExplorer(makeConfig("arbitrum", [TOPIC_A, TOPIC_B]), 100, 10_000))
+      .toMatchObject({ scannedToBlock: 110, coverageOutcome: "partial", topicCount: 2, coveredTopicCount: 2, providerCalls: 4, maxSplitDepth: 0, failureSamples: ["provider-timeout"] });
   });
 
   it("checkpoints bootstrap windows across budget stops and provider gaps", async () => {

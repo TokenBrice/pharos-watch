@@ -25,7 +25,10 @@ import { logWorkerEventArgs } from "../lib/structured-log";
 
 async function loadBlacklistFeedFreshness(db: D1Database): Promise<CronTimestampLookupResult> {
   try {
-    const { configStates } = await loadBlacklistConfigStates(db);
+    const { configStates } = await loadBlacklistConfigStates(db, undefined, {
+      maxRetries: 0,
+      waitOutResourceWindow: false,
+    });
     const { oldestSuccessAt } = getOldestBlacklistSuccessAt(configStates);
     return oldestSuccessAt != null
       ? { timestamp: oldestSuccessAt, status: "ok" }

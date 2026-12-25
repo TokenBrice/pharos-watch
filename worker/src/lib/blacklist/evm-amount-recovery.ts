@@ -211,7 +211,10 @@ export async function recoverEvmBracketAmount(options: {
       const after = parseUint256Hex(values[1]);
       const outgoing = values[2];
       const incoming = values[3];
+      const maxLogResults = target.endpoint?.maxLogResults;
       if (before == null || after == null || !Array.isArray(outgoing) || !Array.isArray(incoming)
+        || (maxLogResults != null && (!Number.isSafeInteger(maxLogResults) || maxLogResults < 1
+          || outgoing.length >= maxLogResults || incoming.length >= maxLogResults))
         || !outgoing.every((log): log is AlchemyLogEntry => validRpcTransferLog(log, row, config)
           && log.topics[1].toLowerCase() === addressTopic)
         || !incoming.every((log): log is AlchemyLogEntry => validRpcTransferLog(log, row, config)

@@ -405,11 +405,12 @@ async function resolveRpcLogTarget(
     const chainHead = await getAlchemyBlockNumber(target.url, runBudget.subrequestBudget, signal, runBudget.deadlineMs);
     if (chainHead != null) {
       const chainWindow = RPC_LOG_SCAN_WINDOWS[chainId];
+      const defaultWindow = shouldPreferRpcLogScan(chainId) ? DEFAULT_RPC_LOG_SCAN_WINDOW[target.windowClass] : Infinity;
       const scanWindowBlocks = target.endpoint.operator === "dwellir"
         ? Math.min(chainWindow?.alchemy ?? DEFAULT_RPC_LOG_SCAN_WINDOW.alchemy, target.endpoint.maxLogBlockSpan ?? Infinity)
         : chainWindow != null
           ? chainWindow[target.windowClass]
-          : Math.min(DEFAULT_RPC_LOG_SCAN_WINDOW[target.windowClass], target.endpoint.maxLogBlockSpan ?? Infinity);
+          : Math.min(defaultWindow, target.endpoint.maxLogBlockSpan ?? Infinity);
       return {
         rpcUrl: target.url,
         endpoint: target.endpoint,

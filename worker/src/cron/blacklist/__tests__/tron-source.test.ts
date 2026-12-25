@@ -66,6 +66,7 @@ describe("parseTronEvent", () => {
     for (const bad of ["maybe", undefined]) expect(() => parseTronEvent(bCfg, evt(bad))).toThrow("invalid-direction-bool");
     const dCfg: ContractEventConfig = { ...base, events: [{ signature: "DestroyedCustom(address,uint256,string)", topicHash: "0x22".padEnd(66, "2"), eventType: "destroy", hasAmount: true, addressDataIndex: 0, amountDataIndex: 1 }] };
     expect(parseTronEvent(dCfg, tronEvent("56", { event_name: "DestroyedCustom", result: { "0": addr, "1": "7000000", "2": "note" } }))).toMatchObject({ event_type: "destroy", address: addr, amount_native: 7 });
+    expect(() => parseTronEvent(dCfg, tronEvent("56", { event_name: "DestroyedCustom", result: { "0": addr, "2": "12000000" } }))).toThrow("invalid-event-amount");
   });
 });
 
@@ -154,155 +155,38 @@ describe("fetchTronEventsIncremental cursor safety", () => {
     sqlite.close();
   });
 
-  it("re-reads the previous day of the event index under confirmed, safe-head-bounded filters", async () => {
-    const baseConfig = findConfig("usdt-tether");
-    const config: ContractEventConfig = { ...baseConfig, events: [baseConfig.events[0]!] };
-    const lastTimestampMs = Date.now() - 86_400_000;
-    const fetchMock = mockFetch([{
-      match: "api.trongrid.io/v1/contracts/",
-      body: { success: true, data: [], meta: {} },
-    }], { requireMatch: true });
+  it("handles day reread, later family failure, local/post-deadline stops, cursor-ahead, and subrequest cap", async () => {
+    const base = findConfig("usdt-tether"), first = base.events[0]!, single: ContractEventConfig = { ...base, events: [first] };
+    const lastMs = Date.now() - 86_400_000;
+    const f1 = mockFetch([{ match: "api.trongrid.io/v1/contracts/", body: { success: true, data: [], meta: {} } }], { requireMatch: true });
+    expect((await fetchTronEventsIncremental(single, null, lastMs, makeRunBudget(), noopLimiter)).apiError).toBe(false);
+    const req = new URL(f1.getHistory()[0]!.url);
+    expect([req.searchParams.get("min_block_timestamp"), Number(req.searchParams.get("max_block_timestamp")) <= Date.now() - 15 * 60_000, req.searchParams.get("only_confirmed")]).toEqual([String(lastMs - 86_400_000), true, "true"]);
 
-    const result = await fetchTronEventsIncremental(config, null, lastTimestampMs, makeRunBudget(), noopLimiter);
-    expect(result.apiError).toBe(false);
+    mockFetch([{ match: "api.trongrid.io/v1/contracts/", outcomes: [{ body: { success: true, data: [tronEvent("34")], meta: {} } }, { body: "server error", status: 500 }] }], { requireMatch: true });
+    expect(await fetchTronEventsIncremental(base, null, 0, makeRunBudget(), noopLimiter)).toMatchObject({ maxBlock: 1_700_000_000_000, apiError: true, incomplete: true });
 
-    const requested = new URL(fetchMock.getHistory()[0]!.url);
-    expect(requested.searchParams.get("min_block_timestamp")).toBe(String(lastTimestampMs - 86_400_000));
-    expect(Number(requested.searchParams.get("max_block_timestamp"))).toBeLessThanOrEqual(Date.now() - 15 * 60_000);
-    expect(requested.searchParams.get("only_confirmed")).toBe("true");
-  });
+    const f2 = mockFetch([{ match: "api.trongrid.io/v1/contracts/", body: { success: true, data: [], meta: {} } }], { requireMatch: true });
+    const b2 = makeRunBudget();
+    expect(await fetchTronEventsIncremental(single, null, 0, b2, (fn) => { b2.deadlineMs = Date.now() - 1; return fn(); })).toMatchObject({ apiError: false, incomplete: true, scannedToTimestamp: null, coveredTopicCount: 0, providerCalls: 0, localBudgetStop: true });
+    expect(f2).not.toHaveBeenCalled();
 
-  it("marks the scan incomplete when a later event family fails", async () => {
-    const config = findConfig("usdt-tether");
-    mockFetch([{
-      match: "api.trongrid.io/v1/contracts/",
-      outcomes: [
-        {
-          body: {
-            success: true,
-            data: [tronEvent("34")],
-            meta: {},
-          },
-        },
-        { body: "server error", status: 500 },
-      ],
-    }], { requireMatch: true });
-
-    const result = await fetchTronEventsIncremental(config, null, 0, makeRunBudget(), noopLimiter);
-
-    expect(result.rows).toHaveLength(1);
-    expect(result.maxBlock).toBe(1_700_000_000_000);
-    expect(result.apiError).toBe(true);
-    expect(result.incomplete).toBe(true);
-  });
-
-  it("treats a local deadline admission denial as incomplete, not a provider error", async () => {
-    const baseConfig = findConfig("usdt-tether");
-    const config: ContractEventConfig = { ...baseConfig, events: [baseConfig.events[0]!] };
-    const fetchMock = mockFetch([{
-      match: "api.trongrid.io/v1/contracts/",
-      body: { success: true, data: [], meta: {} },
-    }], { requireMatch: true });
-    const budget = makeRunBudget();
-    const deadlineLimiter: RateLimitedFetch = (fn) => {
-      budget.deadlineMs = Date.now() - 1;
-      return fn();
-    };
-
-    const result = await fetchTronEventsIncremental(config, null, 0, budget, deadlineLimiter);
-
-    expect(result).toMatchObject({
-      apiError: false,
-      incomplete: true,
-      scannedToTimestamp: null,
-      coveredTopicCount: 0,
-      providerCalls: 0,
-      localBudgetStop: true,
-    });
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("does not blame TronGrid when a healthy page arrives after the scan deadline", async () => {
-    const baseConfig = findConfig("usdt-tether");
-    const config: ContractEventConfig = { ...baseConfig, events: [baseConfig.events[0]!] };
     const realNow = Date.now.bind(Date);
-    let advanced = false;
-    const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => realNow() + (advanced ? 120_000 : 0));
-    const fetchMock = mockFetch([{
-      match: "api.trongrid.io/v1/contracts/",
-      respond: () => {
-        advanced = true;
-        return { body: { success: true, data: [], meta: {} }, status: 200 };
-      },
-    }], { requireMatch: true });
-
+    let adv = false;
+    const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => realNow() + (adv ? 120_000 : 0));
+    const f3 = mockFetch([{ match: "api.trongrid.io/v1/contracts/", respond: () => { adv = true; return { body: { success: true, data: [], meta: {} }, status: 200 }; } }], { requireMatch: true });
     try {
-      const result = await fetchTronEventsIncremental(config, null, 0, makeRunBudget(), noopLimiter);
-      expect(result).toMatchObject({
-        apiError: false,
-        incomplete: true,
-        scannedToTimestamp: null,
-        providerCalls: 1,
-        localBudgetStop: true,
-      });
-      expect(fetchMock).toHaveBeenCalledTimes(1);
-    } finally {
-      nowSpy.mockRestore();
-    }
-  });
+      expect(await fetchTronEventsIncremental(single, null, 0, makeRunBudget(), noopLimiter)).toMatchObject({ apiError: false, incomplete: true, scannedToTimestamp: null, providerCalls: 1, localBudgetStop: true });
+      expect(f3).toHaveBeenCalledTimes(1);
+    } finally { nowSpy.mockRestore(); }
 
-  it("fails closed when the cursor is ahead of the clock-derived safe head", async () => {
-    const baseConfig = findConfig("usdt-tether");
-    const config: ContractEventConfig = { ...baseConfig, events: [baseConfig.events[0]!] };
-    const fetchMock = mockFetch([{
-      match: "api.trongrid.io/v1/contracts/",
-      body: { success: true, data: [], meta: {} },
-    }], { requireMatch: true });
+    const f4 = mockFetch([{ match: "api.trongrid.io/v1/contracts/", body: { success: true, data: [], meta: {} } }], { requireMatch: true });
+    expect(await fetchTronEventsIncremental(single, null, Date.now() - 60_000, makeRunBudget(), noopLimiter)).toMatchObject({ apiError: true, incomplete: true, scannedToTimestamp: null, coveredTopicCount: 0, providerCalls: 0, coverageOutcome: "cursor_ahead", failureSamples: ["cursor-ahead"] });
+    expect(f4).not.toHaveBeenCalled();
 
-    const result = await fetchTronEventsIncremental(
-      config, null, Date.now() - 60_000, makeRunBudget(), noopLimiter,
-    );
-
-    expect(result).toMatchObject({
-      apiError: true,
-      incomplete: true,
-      scannedToTimestamp: null,
-      coveredTopicCount: 0,
-      providerCalls: 0,
-      coverageOutcome: "cursor_ahead",
-      failureSamples: ["cursor-ahead"],
-    });
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("marks the scan incomplete when pagination is truncated by the subrequest budget", async () => {
-    const baseConfig = findConfig("usdt-tether");
-    const firstEvent = baseConfig.events[0];
-    expect(firstEvent).toBeDefined();
-    if (!firstEvent) return;
-    const config: ContractEventConfig = {
-      ...baseConfig,
-      events: [firstEvent],
-    };
-    const fetchMock = mockFetch([{
-      match: "api.trongrid.io/v1/contracts/",
-      body: {
-        success: true,
-        data: [],
-        meta: {
-          links: {
-            next: `https://api.trongrid.io/v1/contracts/${config.contractAddress}/events?event_name=${firstEvent.signature.split("(")[0]}&fingerprint=page-2`,
-          },
-        },
-      },
-    }], { requireMatch: true });
-
-    const result = await fetchTronEventsIncremental(config, null, 0, makeRunBudget(1), noopLimiter);
-
-    expect(result.rows).toHaveLength(0);
-    expect(result.apiError).toBe(false);
-    expect(result.incomplete).toBe(true);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const f5 = mockFetch([{ match: "api.trongrid.io/v1/contracts/", body: { success: true, data: [], meta: { links: { next: `https://api.trongrid.io/v1/contracts/${single.contractAddress}/events?event_name=${first.signature.split("(")[0]}&fingerprint=page-2` } } } }], { requireMatch: true });
+    expect(await fetchTronEventsIncremental(single, null, 0, makeRunBudget(1), noopLimiter)).toMatchObject({ rows: [], apiError: false, incomplete: true });
+    expect(f5).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -140,24 +140,37 @@ export function parseTronEvent(config: ContractEventConfig, evt: TronEventResult
   if (!affectedAddress) throw new BlacklistDecodeError("invalid-address");
   const namedAmountVal = evt.result._balance || evt.result._value || evt.result.amount;
   let rawAmountVal: string | boolean | undefined = namedAmountVal;
-  if (!rawAmountVal) {
+  if (!rawAmountVal && eventDef.hasAmount) {
     const paramTypes = eventDef.signature.slice(eventDef.signature.indexOf("(") + 1, -1).split(",").map((p) => p.trim());
-    const amountPosition = paramTypes.length - 1;
-    const candidates: number[] = [];
     if (typeof eventDef.amountDataIndex === "number") {
-      const pos = typeof eventDef.addressDataIndex === "number"
-        ? eventDef.amountDataIndex
-        : eventDef.amountDataIndex + (eventDef.addressTopicIndex ?? 1);
-      if (pos >= 0 && pos < paramTypes.length && /^u?int\d*$/.test(paramTypes[pos] ?? "")) {
-        candidates.push(pos);
+      // Configured amountDataIndex is authoritative; never fall back to another positional slot.
+      let pos = -1;
+      if (typeof eventDef.addressDataIndex === "number") {
+        for (let indexed = 0; indexed <= 3; indexed++) {
+          if (paramTypes[indexed + eventDef.addressDataIndex] === "address"
+            && /^u?int\d*$/.test(paramTypes[indexed + eventDef.amountDataIndex] ?? "")) {
+            pos = indexed + eventDef.amountDataIndex;
+            break;
+          }
+        }
+      } else {
+        for (let indexed = eventDef.addressTopicIndex ?? 1; indexed <= 3; indexed++) {
+          if (/^u?int\d*$/.test(paramTypes[indexed + eventDef.amountDataIndex] ?? "")) {
+            pos = indexed + eventDef.amountDataIndex;
+            break;
+          }
+        }
       }
-    }
-    if (!candidates.includes(amountPosition)) candidates.push(amountPosition);
-    for (const idx of candidates) {
-      const candidate = evt.result[String(idx)];
-      if (typeof candidate === "string" && candidate.length > 0) {
-        rawAmountVal = candidate;
-        break;
+      if (pos >= 0 && pos < paramTypes.length) {
+        const candidate = evt.result[String(pos)];
+        if (typeof candidate === "string" && candidate.length > 0) rawAmountVal = candidate;
+      }
+    } else {
+      // Legacy fallback when amountDataIndex is unconfigured: only accept a verified trailing integer parameter.
+      const amountPosition = paramTypes.length - 1;
+      if (amountPosition >= 0 && /^u?int\d*$/.test(paramTypes[amountPosition] ?? "")) {
+        const candidate = evt.result[String(amountPosition)];
+        if (typeof candidate === "string" && candidate.length > 0) rawAmountVal = candidate;
       }
     }
   }

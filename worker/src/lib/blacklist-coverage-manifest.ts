@@ -43,7 +43,7 @@ const DEFERRED_BLACKLIST_COVERAGE_MANIFEST = [
   { symbol: "AID", stablecoinId: "aid-gaib", chainId: "base", reason: "deferred_contract_creation_verification" },
   { symbol: "TGBP", stablecoinId: "tgbp-tokenised", chainId: "base", reason: "deferred_contract_creation_verification" },
   { symbol: "TGBP", stablecoinId: "tgbp-tokenised", chainId: "bsc", reason: "deferred_contract_creation_verification" },
-  { symbol: "TUSD", stablecoinId: "tusd-trueusd", chainId: "bsc", reason: "deferred_contract_creation_verification" },
+  { symbol: "TUSD", stablecoinId: "tusd-trueusd", chainId: "bsc", contractAddress: "0x40af3827f39d0eacbf4a168f8d4ee67c121d11c9", reason: "deferred_contract_creation_verification" },
   { symbol: "TUSD", stablecoinId: "tusd-trueusd", chainId: "avalanche", reason: "deferred_contract_creation_verification" },
   { symbol: "TUSD", stablecoinId: "tusd-trueusd", chainId: "polygon", reason: "bridged_token_without_blacklist_events" },
   { symbol: "TUSD", stablecoinId: "tusd-trueusd", chainId: "optimism", reason: "bridged_token_without_blacklist_events" },
@@ -78,6 +78,7 @@ const DEFERRED_BLACKLIST_COVERAGE_MANIFEST = [
   symbol: BlacklistStablecoin;
   stablecoinId: string;
   chainId: string;
+  contractAddress?: string;
   reason: string;
   reviewer?: string;
   reviewedAt?: string;
@@ -126,7 +127,7 @@ export const WAIVED_BLACKLIST_COVERAGE_MANIFEST: readonly WaivedBlacklistCoverag
     symbol: "USDC",
     stablecoinId: "usdc-circle",
     chainId: "gnosis",
-    contractAddress: "0xddafbb505ad214d7b0b1f830fccc89b60fb7a83",
+    contractAddress: "0xddafbb505ad214d7b80b1f830fccc89b60fb7a83",
     reason: "bridged_token_without_blacklist_events",
   },
   {
@@ -172,6 +173,7 @@ function buildDeferredCoverageEntries(): BlacklistCoverageManifestEntry[] {
     stablecoinId: entry.stablecoinId,
     symbol: entry.symbol,
     chainId: entry.chainId,
+    ...("contractAddress" in entry && entry.contractAddress ? { contractAddress: entry.contractAddress } : {}),
     status: "deferred",
     reason: entry.reason,
     source: "worker/src/lib/blacklist-coverage-manifest.ts",
@@ -221,9 +223,15 @@ function buildOutOfScopeCoverageEntries(
   const trackedContractKeys = new Set<string>(
     configs.map((config) => deploymentContractKey(config.stablecoinId, config.chain.chainId, config.contractAddress)),
   );
-  const deferredChainKeys = new Set<string>(
-    DEFERRED_BLACKLIST_COVERAGE_MANIFEST.map((entry) => deploymentChainKey(entry.stablecoinId, entry.chainId)),
-  );
+  const deferredChainOnlyKeys = new Set<string>();
+  const deferredContractKeys = new Set<string>();
+  for (const entry of DEFERRED_BLACKLIST_COVERAGE_MANIFEST) {
+    if ("contractAddress" in entry && entry.contractAddress) {
+      deferredContractKeys.add(deploymentContractKey(entry.stablecoinId, entry.chainId, entry.contractAddress));
+    } else {
+      deferredChainOnlyKeys.add(deploymentChainKey(entry.stablecoinId, entry.chainId));
+    }
+  }
   const waivedChainOnlyKeys = new Set<string>();
   const waivedContractKeys = new Set<string>();
   for (const entry of WAIVED_BLACKLIST_COVERAGE_MANIFEST) {
@@ -277,7 +285,7 @@ function buildOutOfScopeCoverageEntries(
       const isTracked = trackedContractKeys.has(contractKey)
         || (!multiContractOnChain && trackedChainKeys.has(chainKey));
       const isWaived = waivedContractKeys.has(contractKey) || waivedChainOnlyKeys.has(chainKey);
-      const isDeferred = deferredChainKeys.has(chainKey);
+      const isDeferred = deferredContractKeys.has(contractKey) || deferredChainOnlyKeys.has(chainKey);
 
       if (isTracked || isWaived || isDeferred) continue;
 
