@@ -724,7 +724,7 @@ describe("CI workflow scope", () => {
         expect(steps[checkout].with?.ref, id).toBeUndefined();
       }
     }
-    expect(localJobs).toBe(3);
+    expect(localJobs).toBe(4);
   });
 
   it("caches installed dependencies only in secret-free jobs", () => {
@@ -797,7 +797,7 @@ describe("CI workflow scope", () => {
       const red = jobs[lane + "-red"];
       expect(red.permissions).toEqual({ actions: "read", contents: "read", issues: "write" });
       expect(red.if).toBe("${{ always() && github.ref == 'refs/heads/main' }}");
-      expect([...red.needs!].sort()).toEqual(Object.keys(jobs).filter((id) => !["node26-proof", "ci-report", lane + "-red"].includes(id)).sort());
+      expect([...red.needs!].sort()).toEqual(Object.keys(jobs).filter((id) => !["node26-proof", "ci-report", "advisory-invariants", lane + "-red"].includes(id)).sort());
       expect(red).toMatchObject({ concurrency: { group: lane + "-validation-red-publication", "cancel-in-progress": false } });
       const writers = red.steps!.filter((step) => step.env?.GH_TOKEN);
       expect(writers).toHaveLength(1);
