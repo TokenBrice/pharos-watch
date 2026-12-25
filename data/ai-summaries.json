@@ -4126,11 +4126,11 @@
   },
   "jpysc-sbi-startale": {
     "title": "Japan trust-bank JPY stablecoin",
-    "text": "JPYSC went live on June 24, 2026 as Japan's first trust-bank-issued yen stablecoin: SBI Shinsei Trust Bank issues it as a Type III electronic payment instrument, SBI VC Trade distributes it, and Startale Group built the rails. Reserves sit in segregated trust accounts that may hold up to half in {{term:treasury}}Japanese government bonds{{/term}}; the trustee's September 30 balance table showed nearly all of the trust property in ordinary and term yen deposits, with a small JGB slice. That table is issuer self-verification rather than independent {{term:attestation}}attestation{{/term}}, the deposit banks are unnamed, and the backing pillar is held back. On exit, JPYSC circulates only inside verified SBI VC Trade accounts, with no external-wallet withdrawals and no trading venue, so the tracked price is peg-derived and cannot show stress. Direct {{term:redemption}}redemption{{/term}} runs by application and identity checks, with yen paid to the holder's bank account within a standard two bank business days that verification can extend. Startale says public-chain circulation is technically ready and waiting on legal and tax clarity. SBI VC Trade's lending service and a DigiFT settlement partnership add uses inside that perimeter. Until the gate opens, the trust-law structure reaches only as far as SBI's own account network.",
-    "updatedAt": "2026-12-24",
+    "text": "JPYSC went live on June 24, 2026 as Japan's first trust-bank-issued yen stablecoin: SBI Shinsei Trust Bank issues it as a Type III electronic payment instrument, SBI VC Trade distributes it, and Startale Group built the rails. Reserves sit in segregated trust accounts allowing up to half in {{term:treasury}}Japanese government bonds{{/term}}; the September 30, 2026 balance table showed nearly all trust property in ordinary and term yen deposits, with a small JGB slice. That table is issuer self-verification rather than independent {{term:attestation}}attestation{{/term}}, and the deposit banks are unnamed. JPYSC circulates only inside verified SBI VC Trade accounts with external-wallet withdrawals disabled and zero trading venues, so quotes reflect contractual 1:1 yen par rather than market pricing. Direct {{term:redemption}}redemption{{/term}} runs by application and identity checks within a standard two bank business days that verification can extend. On December 25, 2026, after Japan approved its FY2027 Tax Reform Outline, SBI Group and Startale scheduled public Ethereum deposits and withdrawals for January 6, 2027. Until external circulation and secondary venues open, the trust-law structure stays inside SBI's account network.",
+    "updatedAt": "2026-12-25",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19"
+    "model": "gemini-4-neon",
+    "factsAsOf": "2026-12-25"
   },
   "rgbp-revolut": {
     "title": "Revolut pre-launch sterling stablecoin",

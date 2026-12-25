@@ -86,11 +86,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/stablecoins/coins.generated.json",
-      "sha256": "521d58f43ed0b6bdeee83a39c3e904c0457ce67629a82db954ae3ebf83104a20"
+      "sha256": "97b35e7e81143848b094e732253283273690f16bee14b9dcf4d98c01303ec6aa"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-full.generated.json",
-      "sha256": "89bf6126a2b3ef3bb0ea25d8e4acc5e670292ad4b1a1028c7f6fae83005b3034"
+      "sha256": "04238278a03e4366b2d41418abb4420a2bfe185422f06b9d46c2030b608cf949"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-runtime.generated.json",
@@ -1459,7 +1459,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-24-block-26699684-shock-coverage.json.gz"
     }
   ],
-  "digest": "e6eba0d40b30a375b0bd1ccae26a4a4c95f04f4aca6ff5d575f73940fc63a55d"
+  "digest": "2475709867858926494d2a21edbbb174574eeb4bc1c901626ab4eb23ffffa4da"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =
