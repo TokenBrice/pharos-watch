@@ -18,7 +18,7 @@ const XPR_INFO_HOSTS = [
   "https://api-xprnetwork-main.saltant.io",
 ] as const;
 const XPR_HYPERION_HOSTS = [
-  "https://api-xprnetwork-main.saltant.io",
+  "https://proton.eu.eosamsterdam.net",
   "https://proton.eosusa.io",
 ] as const;
 // Two steps (chain head, then three pinned reads together) share the caller's 12 s source budget. Two first hosts that
