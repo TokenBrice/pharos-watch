@@ -213,6 +213,30 @@ const HALTED_POLYGON_ZKEVM_FERRY_PIN = {
   verifiedAt: "2026-11-23",
 } as const;
 
+// The sFRAX Ferry pair of the same halted chain fails with the FRAX pair on the
+// issuer's zkEVM node. The zkEVM balance is terminal chain state as well: 99,985
+// sFRAX (about 0.1% of assets, published as unmapped exposure), read on-chain at
+// block 33391890 and implied by the issuer's balance sheet of 2026-12-24T23:23:59Z.
+const HALTED_POLYGON_ZKEVM_SFRAX_FERRY_PIN = {
+  ...HALTED_POLYGON_ZKEVM_FERRY_PIN,
+  holder: "0xe30521fe7f3beb6ad556887b50739d6c7ca667e6",
+  token: "0x2c37fb628b35dfdfd515d41b0caae11b542773c3",
+  rawBalance: 99_985_000_000_000_000_000_000n,
+  quantity: 99_985,
+  verifiedAt: "2026-12-25",
+} as const;
+
+const HALTED_POLYGON_ZKEVM_FERRY_PINS = [HALTED_POLYGON_ZKEVM_FERRY_PIN, HALTED_POLYGON_ZKEVM_SFRAX_FERRY_PIN];
+
+type FerrySymbol = "FRAX" | "sFRAX";
+
+// Ferry rows that may be read on-chain when the issuer's own read failed.
+const RECOVERABLE_FERRY_POSITIONS: ReadonlyArray<readonly [chain: string, holder: string, token: string, symbol: FerrySymbol]> = [
+  ...REVIEWED_FRAX_FERRY_POSITIONS.map(([chain, holder, token]) => [chain, holder, token, "FRAX"] as const),
+  ["ethereum", "0x602ccfee6b4ba8eb5e35cf26e05fdede379e578e", "0xa663b02cf0a4b149d2ad41910cb81e23e1c41c32", "sFRAX"],
+  [HALTED_POLYGON_ZKEVM_SFRAX_FERRY_PIN.chain, HALTED_POLYGON_ZKEVM_SFRAX_FERRY_PIN.holder, HALTED_POLYGON_ZKEVM_SFRAX_FERRY_PIN.token, "sFRAX"],
+];
+
 interface ReviewedFraxLpPosition {
   readonly chain: "optimism";
   readonly holder: string;
@@ -292,9 +316,9 @@ function decodePairReserves(hex: string): { reserve0: bigint; reserve1: bigint }
 
 function findRecoverableReviewedFerryRows(
   assets: readonly BalanceSheetAsset[],
-): Array<{ row: BalanceSheetAsset; chain: string; holder: string; token: string }> {
-  const recoverable: Array<{ row: BalanceSheetAsset; chain: string; holder: string; token: string }> = [];
-  for (const [chain, holder, token] of REVIEWED_FRAX_FERRY_POSITIONS) {
+): Array<{ row: BalanceSheetAsset; chain: string; holder: string; token: string; symbol: FerrySymbol }> {
+  const recoverable: Array<{ row: BalanceSheetAsset; chain: string; holder: string; token: string; symbol: FerrySymbol }> = [];
+  for (const [chain, holder, token, symbol] of RECOVERABLE_FERRY_POSITIONS) {
     const rows = assets.filter((asset) =>
       asset.category?.startsWith("asset:") &&
       asset.chain?.replaceAll("_", "-") === chain &&
@@ -305,11 +329,11 @@ function findRecoverableReviewedFerryRows(
     const row = rows[0]!;
     if (
       row.category !== "asset:contra" &&
-      row.tokenSymbol === "FRAX" &&
+      row.tokenSymbol === symbol &&
       row.totalValueUsd === 0 &&
       isIssuerAssetReadError(row)
     ) {
-      recoverable.push({ row, chain, holder, token });
+      recoverable.push({ row, chain, holder, token, symbol });
     }
   }
   return recoverable;
@@ -414,14 +438,11 @@ async function recoverErroredReviewedRows(
     ? ctx.attemptDeadlineMs - RECOVERY_DEADLINE_MARGIN_MS
     : undefined;
 
-  for (const { row, chain, holder, token } of ferryCandidates) {
-    const isHaltedZkevmPinRow =
-      chain === HALTED_POLYGON_ZKEVM_FERRY_PIN.chain &&
-      holder === HALTED_POLYGON_ZKEVM_FERRY_PIN.holder &&
-      token === HALTED_POLYGON_ZKEVM_FERRY_PIN.token;
-    const confirmsTerminalBlock =
-      isHaltedZkevmPinRow &&
-      payload.asOfBlock?.polygon_zkevm === HALTED_POLYGON_ZKEVM_FERRY_PIN.terminalBlock;
+  for (const { row, chain, holder, token, symbol } of ferryCandidates) {
+    // Set only while the issuer payload confirms the terminal block.
+    const terminalPin = HALTED_POLYGON_ZKEVM_FERRY_PINS.find((pin) =>
+      chain === pin.chain && holder === pin.holder && token === pin.token &&
+      payload.asOfBlock?.polygon_zkevm === pin.terminalBlock);
 
     let failureClass: string | null = null;
     const live = await catchAndWarn(
@@ -430,11 +451,11 @@ async function recoverErroredReviewedRows(
         const extraRpcUrls = [rpc?.rpcUrl, rpc?.fallbackRpcUrl].filter(
           (url): url is string => typeof url === "string" && url.length > 0,
         );
-        const maxCallTimeoutMs = confirmsTerminalBlock
+        const maxCallTimeoutMs = terminalPin
           ? RECOVERY_HALTED_CHAIN_TIMEOUT_MS
           : RECOVERY_LIVE_CHAIN_TIMEOUT_MS;
-        const maxRetries = confirmsTerminalBlock ? 0 : 1;
-        const legBudgetMs = confirmsTerminalBlock ? RECOVERY_HALTED_CHAIN_BUDGET_MS : undefined;
+        const maxRetries = terminalPin ? 0 : 1;
+        const legBudgetMs = terminalPin ? RECOVERY_HALTED_CHAIN_BUDGET_MS : undefined;
 
         const balBudget = computeRecoveryCallBudget(recoveryDeadlineMs, maxCallTimeoutMs, legBudgetMs);
         const balanceRaw = await runAdapterIo(
@@ -479,13 +500,12 @@ async function recoverErroredReviewedRows(
           throw new FraxRecoveryError("invalid-quantity", "computed quantity is invalid");
         }
         if (
-          confirmsTerminalBlock &&
-          (balanceRaw !== HALTED_POLYGON_ZKEVM_FERRY_PIN.rawBalance ||
-            Number(decimals) !== HALTED_POLYGON_ZKEVM_FERRY_PIN.decimals)
+          terminalPin &&
+          (balanceRaw !== terminalPin.rawBalance || Number(decimals) !== terminalPin.decimals)
         ) {
           throw new FraxRecoveryError(
             "terminal-pin-mismatch",
-            `live balance ${quantity} contradicts pinned terminal block ${HALTED_POLYGON_ZKEVM_FERRY_PIN.terminalBlock} balance ${HALTED_POLYGON_ZKEVM_FERRY_PIN.quantity}`,
+            `live balance ${quantity} contradicts pinned terminal block ${terminalPin.terminalBlock} balance ${terminalPin.quantity}`,
           );
         }
         return quantity;
@@ -505,12 +525,12 @@ async function recoverErroredReviewedRows(
         chain,
         holder,
         token,
-        symbol: "FRAX",
+        symbol,
         quantity: live,
         source: "onchain-rpc",
       });
     } else if (
-      confirmsTerminalBlock &&
+      terminalPin &&
       failureClass !== "terminal-pin-mismatch" &&
       failureClass !== "deadline-exceeded" &&
       failureClass !== "invalid-decimals" &&
@@ -522,11 +542,11 @@ async function recoverErroredReviewedRows(
         chain,
         holder,
         token,
-        symbol: "FRAX",
-        quantity: HALTED_POLYGON_ZKEVM_FERRY_PIN.quantity,
+        symbol,
+        quantity: terminalPin.quantity,
         source: "halted-chain-pin",
-        pinnedBlock: HALTED_POLYGON_ZKEVM_FERRY_PIN.terminalBlock,
-        verifiedAt: HALTED_POLYGON_ZKEVM_FERRY_PIN.verifiedAt,
+        pinnedBlock: terminalPin.terminalBlock,
+        verifiedAt: terminalPin.verifiedAt,
       });
     }
   }
@@ -743,7 +763,6 @@ export function adaptFraxBalanceSheet(
   let admittedRecoveredUsd = 0;
   let admittedRecoveredSentinelOffsetUsd = 0;
   if (subjectId === "frax-frax" && recoveredBalances.size > 0) {
-    const fraxPrice = nonnegativeFinite(payload.tokenPriceUsd?.FRAX);
     const recoverableFerryByRow = new Map(findRecoverableReviewedFerryRows(assets).map((entry) => [entry.row, entry]));
     const candidateRecovered = new Map<BalanceSheetAsset, RecoveredFraxBalance & { usd: number }>();
     let candidateRecoveredUsd = 0;
@@ -762,8 +781,9 @@ export function adaptFraxBalanceSheet(
         candidateSentinelOffsetUsd += row.totalValueUsd;
         continue;
       }
-      if (fraxPrice == null || fraxPrice <= 0) continue;
-      const usd = quantity * fraxPrice;
+      const price = nonnegativeFinite(payload.tokenPriceUsd?.[expected.symbol]);
+      if (price == null || price <= 0) continue;
+      const usd = quantity * price;
       if (!Number.isFinite(usd) || usd < 0) continue;
       candidateRecovered.set(row, { ...balance, quantity, usd });
       candidateRecoveredUsd += usd;
