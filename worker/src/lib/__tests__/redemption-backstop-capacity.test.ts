@@ -704,7 +704,7 @@ function fixedInput(row: RedemptionBackstopEntry, clockSec = rd2Now): ReportCard
 
 async function resolve(id: string, supply: number | null = supplyUsd, clockSec = rd2Now) {
   const config = getRedemptionBackstopConfig(id)!;
-  const capacity = await resolveRedemptionCapacity(DB, id, config.capacityModel, supply, clockSec);
+  const capacity = await resolveRedemptionCapacity(DB, id, config.capacityModel, supply, clockSec, { reserveSnapshotMetadata: null });
   const row = makeSupplyFullRedemption({
     stablecoinId: id, updatedAt: clockSec, ...capacity,
     routeFamily: config.routeFamily, accessModel: config.accessModel, holderEligibility: config.holderEligibility,
@@ -832,9 +832,8 @@ describe("RD2 legal entitlement remains eventual diagnostic evidence", () => {
   it("keeps unavailable wave-G capacity absent despite documented holder access and outputs", async () => {
     for (const id of ["mantrausd-mantra", "usdxl-last", "usdm-moneta", "iusd-initia"]) {
       const { capacity, row } = await resolve(id);
-      expect(capacity).toMatchObject({
-        ...MISSING_CAPACITY, eventualCapacityUsd: null,
-      });
+      expect(capacity).toMatchObject(MISSING_CAPACITY);
+      expect(capacity.eventualCapacityUsd ?? null).toBeNull();
       expectNoRetainedRoutes(id, row);
     }
   });

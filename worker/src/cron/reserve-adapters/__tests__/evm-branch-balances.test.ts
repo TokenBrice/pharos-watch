@@ -162,45 +162,23 @@ async function runBranches(config: LiveReservesConfig, network: AdapterNetworkSp
 
 type BranchResult = Awaited<ReturnType<typeof runBranches>>["result"];
 
-function expectNoShortfall(result: BranchResult) {
-  expect(result.warnings?.some((w) => w.code === "undercollateralized") ?? false).toBe(false);
-}
-
-function expectPartialBook(result: BranchResult) {
-  expectAdapterWarning(result, "branch-reserve-book-partial", "degraded");
-}
+const expectNoShortfall = (r: BranchResult) => expect(r.warnings?.some((w) => w.code === "undercollateralized") ?? false).toBe(false);
+const expectPartialBook = (r: BranchResult) => expectAdapterWarning(r, "branch-reserve-book-partial", "degraded");
 
 describe("branch valuation provenance", () => {
-  function expectPrice(result: BranchResult, priceObservation: Record<string, unknown>) {
-    expect(result.metadata?.details).toMatchObject({
-      branchObservations: [expect.objectContaining({ priceObservation })],
-    });
-  }
-
-  function runValuation(branch: unknown, network: AdapterNetworkSpec, params?: Record<string, unknown>) {
-    return runAdapter("evm-branch-balances", { ...coin, liveReservesConfig: makeBranchConfig([branch]) }, {
-      config: makeBranchConfig([branch], { params }),
-      nowSec: NOW_SEC,
-      network,
-    });
-  }
+  const expectPrice = (r: BranchResult, priceObservation: Record<string, unknown>) =>
+    expect(r.metadata?.details).toMatchObject({ branchObservations: [expect.objectContaining({ priceObservation })] });
+  const runValuation = (branch: unknown, network: AdapterNetworkSpec, params?: Record<string, unknown>) =>
+    runAdapter("evm-branch-balances", { ...coin, liveReservesConfig: makeBranchConfig([branch]) }, { config: makeBranchConfig([branch], { params }), nowSec: NOW_SEC, network });
 
   it.each([
     ["current market", { price: 1, timestamp: NOW_SEC - 30, confidence: 0.95 }, false],
     ["stale market", { price: 1, timestamp: NOW_SEC - 86401, confidence: 0.95 }, true],
     ["undated market", { price: 1, confidence: 0.95 }, true],
   ])("retains %s quote clocks without replacing them with the block clock", async (_label, quote, degraded) => {
-    const branch = usdcBranch();
-    const key = assetKey("ethereum", branch.token.address);
-    const { result } = await runValuation(branch, {
-      block: { timestamp: NOW_SEC },
-      rpc: singleTokenRpc(branch.token.address, 1_000_000n, 6n),
-      json: { [`${PRICES_BASE}/${key}`]: { coins: { [key]: quote } } },
-    });
-    expectPrice(result, {
-      sourceKind: "market-api", sourceLookup: key,
-      quoteTimestamp: "timestamp" in quote ? quote.timestamp : null, quoteConfidence: quote.confidence,
-    });
+    const branch = usdcBranch(), key = assetKey("ethereum", branch.token.address);
+    const { result } = await runValuation(branch, { block: { timestamp: NOW_SEC }, rpc: singleTokenRpc(branch.token.address, 1_000_000n, 6n), json: { [`${PRICES_BASE}/${key}`]: { coins: { [key]: quote } } } });
+    expectPrice(result, { sourceKind: "market-api", sourceLookup: key, quoteTimestamp: "timestamp" in quote ? quote.timestamp : null, quoteConfidence: quote.confidence });
     expect(result.warnings?.some((w) => w.code === "defillama-quote-quality") ?? false).toBe(degraded);
     expect(result.metadata?.details?.nominalReconciliation).toBeUndefined();
   });
@@ -208,139 +186,72 @@ describe("branch valuation provenance", () => {
   it("keeps a configured nominal price undated", async () => {
     const branch = wbtcBranch({ priceUsd: 60_000 });
     const { result } = await runValuation(branch, { rpc: singleTokenRpc(branch.token.address, 100_000_000n, 8n) });
-    expectPrice(result, {
-      sourceKind: "configured-nominal", sourceLookup: "config:WBTC:priceUsd", quoteTimestamp: null, quoteConfidence: null,
-    });
+    expectPrice(result, { sourceKind: "configured-nominal", sourceLookup: "config:WBTC:priceUsd", quoteTimestamp: null, quoteConfidence: null });
     expect(result.metadata?.details?.nominalReconciliation).toBeUndefined();
   });
 
   it("identifies a pinned oracle quote by contract, selector, token and the numbered block clock", async () => {
-    const branch = usdcBranch();
-    const oracle = "0x1111111111111111111111111111111111111111";
-    const selector = "0x41976e09";
+    const branch = usdcBranch(), oracle = "0x1111111111111111111111111111111111111111", selector = "0x41976e09";
     const oracleCall = `${oracle}:${selector}${branch.token.address.slice(2).padStart(64, "0")}`;
-    const { result } = await runValuation(branch, {
-      block: { timestamp: NOW_SEC },
-      rpc: singleTokenRpc(branch.token.address, 1_000_000n, 6n, { [oracleCall]: WAD }),
-    }, { priceOracle: { contract: oracle, selector, decimals: 18 } });
-    expectPrice(result, {
-      sourceKind: "pinned-oracle", sourceLookup: `ethereum:${oracle}:${selector}:${branch.token.address}`,
-      quoteTimestamp: NOW_SEC, quoteConfidence: null,
-    });
+    const { result } = await runValuation(branch, { block: { timestamp: NOW_SEC }, rpc: singleTokenRpc(branch.token.address, 1_000_000n, 6n, { [oracleCall]: WAD }) }, { priceOracle: { contract: oracle, selector, decimals: 18 } });
+    expectPrice(result, { sourceKind: "pinned-oracle", sourceLookup: `ethereum:${oracle}:${selector}:${branch.token.address}`, quoteTimestamp: NOW_SEC, quoteConfidence: null });
   });
 });
 
 describe("fetchEvmBranchBalancesReserves", () => {
-  function ethSlice(address: string, name: string, pct: number) {
-    return { sourceKey: `evm-branch-balances:ethereum:${address}`, name, pct, risk: "low" };
-  }
-
-  function runHoneyVault(options: HoneyOptions = {}, config = makeHoneyConfig()) {
-    return runBranches(config, honeyNetwork({ assetAddresses: [HONEY_ASSET], vaultAddresses: [HONEY_VAULT], ...options }));
-  }
-
-  const runWstEthBook = () => runBranches(makeBranchConfig([wstEthBranch()]), {
-    json: ethereumPrice(ADDR_B, 2000),
-    rpc: singleTokenRpc(ADDR_B, WAD, 18n),
-  });
+  const ethSlice = (address: string, name: string, pct: number) => ({ sourceKey: `evm-branch-balances:ethereum:${address}`, name, pct, risk: "low" });
+  const runHoneyVault = (options: HoneyOptions = {}, config = makeHoneyConfig()) => runBranches(config, honeyNetwork({ assetAddresses: [HONEY_ASSET], vaultAddresses: [HONEY_VAULT], ...options }));
+  const runWstEthBook = () => runBranches(makeBranchConfig([wstEthBranch()]), { json: ethereumPrice(ADDR_B, 2000), rpc: singleTokenRpc(ADDR_B, WAD, 18n) });
 
   it("preserves the legacy reserve result without redemption opt-in", async () => {
     const { result, network } = await runWstEthBook();
     expect(result.slices).toEqual([ethSlice(ADDR_B, "wstETH", 100)]);
     expect(result.metadata).not.toHaveProperty("redemption");
-    expect(network.rpcCalls.filter((c) => c.method === "eth_call").map((c) => c.selector))
-      .toEqual([BALANCE_OF_SELECTOR, DECIMALS_SELECTOR]);
+    expect(network.rpcCalls.filter((c) => c.method === "eth_call").map((c) => c.selector)).toEqual([BALANCE_OF_SELECTOR, DECIMALS_SELECTOR]);
   });
 
   it("emits HoneyFactory live direct capacity without changing reserve slices", async () => {
     const { result } = await runHoneyVault();
     expect(result.slices).toEqual([expectedSlice(`evm-branch-balances:berachain:${HONEY_ASSET}`, "USDC.e", 100, "low")]);
-    expect(result.metadata?.redemption).toEqual(expect.objectContaining({
-      capacityUsd: 8, capacityKind: "live-direct", freshnessKind: "same-run-onchain",
-      routeStatus: "open", routeStatusSource: "onchain", feeBps: 5,
-    }));
+    expect(result.metadata?.redemption).toEqual(expect.objectContaining({ capacityUsd: 8, capacityKind: "live-direct", freshnessKind: "same-run-onchain", routeStatus: "open", routeStatusSource: "onchain", feeBps: 5 }));
     expect(result.metadata).not.toHaveProperty("redemptionFeeBps");
   });
 
   it("publishes observed HoneyFactory closure and guard degradation", async () => {
     const config = makeHoneyConfig();
-    const paused = await runHoneyVault({ factoryPaused: true }, config);
-    expect(paused.result.metadata?.redemption).toMatchObject({
-      capacityUsd: 0, routeStatus: "paused", routeStatusSource: "onchain", routeStatusReason: "HoneyFactory paused() returned true",
-    });
-    const capGuarded = await runHoneyVault({ relativeCap: WAD - 1n }, config);
-    expect(capGuarded.result.metadata?.redemption).toMatchObject({ capacityUsd: 0, routeStatus: "degraded", routeStatusSource: "onchain" });
+    expect((await runHoneyVault({ factoryPaused: true }, config)).result.metadata?.redemption).toMatchObject({ capacityUsd: 0, routeStatus: "paused", routeStatusSource: "onchain", routeStatusReason: "HoneyFactory paused() returned true" });
+    expect((await runHoneyVault({ relativeCap: WAD - 1n }, config)).result.metadata?.redemption).toMatchObject({ capacityUsd: 0, routeStatus: "degraded", routeStatusSource: "onchain" });
   });
 
-  it.each([
-    { custody: false, wave5Length: 8, expectedCapacity: 32 },
-    { custody: true, wave5Length: 12, expectedCapacity: 28 },
-  ])("batches the configured four Honey assets into five dependency waves (custody=$custody)", async ({ custody, wave5Length, expectedCapacity }) => {
-    const config = makeHoneyConfig({
-      stableAssets: Array.from({ length: 4 }, (_, i) => ({ address: testAddress((0xa1 + i).toString(16)), decimals: 6 })),
-    });
+  it.each([{ custody: false, wave5Length: 8, expectedCapacity: 32 }, { custody: true, wave5Length: 12, expectedCapacity: 28 }])("batches the configured four Honey assets into five dependency waves (custody=$custody)", async ({ custody, wave5Length, expectedCapacity }) => {
+    const config = makeHoneyConfig({ stableAssets: Array.from({ length: 4 }, (_, i) => ({ address: testAddress((0xa1 + i).toString(16)), decimals: 6 })) });
     const { result, network } = await runBranches(config, honeyNetwork({ assetCount: 4, custody }));
-
     expect(result.metadata?.redemption).toMatchObject({ capacityUsd: expectedCapacity });
-    const honeyMembers = network.rpcCalls.filter((c) => c.viaMulticall && c.contract !== HONEY_ASSET);
-    const selectors = honeyMembers.map((c) => c.selector);
+    const honeyMembers = network.rpcCalls.filter((c) => c.viaMulticall && c.contract !== HONEY_ASSET), selectors = honeyMembers.map((c) => c.selector);
     expect(honeyMembers).toHaveLength(2 + 9 + 20 + 20 + wave5Length);
     expect(selectors.slice(0, 2)).toEqual([toFunctionSelector("honey()"), toFunctionSelector("numRegisteredAssets()")]);
-    expect(selectors[2]).toBe(toFunctionSelector("registeredAssets(uint256)"));
-    expect(selectors[11]).toBe(toFunctionSelector("vaults(address)"));
-    expect(selectors[31]).toBe(toFunctionSelector("asset()"));
-    expect(selectors[51]).toBe(toFunctionSelector("convertToAssets(uint256)"));
+    expect([selectors[2], selectors[11], selectors[31], selectors[51]]).toEqual(["registeredAssets(uint256)", "vaults(address)", "asset()", "convertToAssets(uint256)"].map(toFunctionSelector));
   });
 
   it("batches four same-chain branch balances and decimals reads into one Multicall3 wave", async () => {
-    const branches = Array.from({ length: 4 }, (_, i) => ({
-      name: `branch-${i}`, holder: testAddress((0xd1 + i).toString(16)),
-      token: { chain: "ethereum", address: testAddress((0xe1 + i).toString(16)), decimals: 6 },
-      risk: "low", priceUsd: 1,
-    }));
-    const { result, network } = await runBranches(makeBranchConfig(branches), {
-      rpc: Object.fromEntries(branches.flatMap((b, i) => [
-        [`${b.token.address}:${BALANCE_OF_SELECTOR}`, BigInt(i + 1) * 1_000_000n],
-        [`${b.token.address}:${DECIMALS_SELECTOR}`, 6n],
-      ])),
-    });
+    const branches = Array.from({ length: 4 }, (_, i) => ({ name: `branch-${i}`, holder: testAddress((0xd1 + i).toString(16)), token: { chain: "ethereum", address: testAddress((0xe1 + i).toString(16)), decimals: 6 }, risk: "low", priceUsd: 1 }));
+    const { result, network } = await runBranches(makeBranchConfig(branches), { rpc: Object.fromEntries(branches.flatMap((b, i) => [[`${b.token.address}:${BALANCE_OF_SELECTOR}`, BigInt(i + 1) * 1_000_000n], [`${b.token.address}:${DECIMALS_SELECTOR}`, 6n]])) });
     expect(result.slices).toHaveLength(4);
     expect(network.rpcCalls).toHaveLength(8);
     expect(network.rpcCalls.every((c) => c.viaMulticall)).toBe(true);
   });
 
-  function stableBranch(name: string, decimals: number, suffix = "1") {
-    return {
-      name,
-      holder: testAddress(`a${suffix}`),
-      token: { chain: "ethereum", address: testAddress(`b${suffix}`), decimals },
-      risk: "low",
-      priceUsd: 1,
-    };
-  }
+  const stableBranch = (name: string, decimals: number, suffix = "1") => ({ name, holder: testAddress(`a${suffix}`), token: { chain: "ethereum", address: testAddress(`b${suffix}`), decimals }, risk: "low", priceUsd: 1 });
 
   it("values a mixed-decimals basket correctly when on-chain decimals match config", async () => {
-    const b1 = testAddress("b1");
-    const b2 = testAddress("b2");
-    const { result } = await runBranches(makeBranchConfig([
-      stableBranch("Six-decimals stable", 6),
-      stableBranch("Eighteen-decimals stable", 18, "2"),
-    ]), { rpc: branchRpc({ balances: { [b1]: 3_000_000n, [b2]: 2n * WAD }, decimals: { [b1]: 6n, [b2]: 18n } }) });
-
+    const b1 = testAddress("b1"), b2 = testAddress("b2");
+    const { result } = await runBranches(makeBranchConfig([stableBranch("Six-decimals stable", 6), stableBranch("Eighteen-decimals stable", 18, "2")]), { rpc: branchRpc({ balances: { [b1]: 3_000_000n, [b2]: 2n * WAD }, decimals: { [b1]: 6n, [b2]: 18n } }) });
     expect(result.warnings).toBeUndefined();
-    expect(result.slices).toEqual([
-      ethSlice(b1, "Six-decimals stable", 60),
-      ethSlice(b2, "Eighteen-decimals stable", 40),
-    ]);
+    expect(result.slices).toEqual([ethSlice(b1, "Six-decimals stable", 60), ethSlice(b2, "Eighteen-decimals stable", 40)]);
   });
 
   it("emits a fatal warning when a branch token's on-chain decimals differ from config", async () => {
-    const b1 = testAddress("b1");
-    const { result } = await runBranches(
-      makeBranchConfig([stableBranch("M by M^0 (via UsualM wrapper)", 18)]),
-      { rpc: singleTokenRpc(b1, 50_000_000n, 6n) },
-      { validate: false },
-    );
+    const { result } = await runBranches(makeBranchConfig([stableBranch("M by M^0 (via UsualM wrapper)", 18)]), { rpc: singleTokenRpc(testAddress("b1"), 50_000_000n, 6n) }, { validate: false });
     expectAdapterWarning(result, "branch-token-decimals-mismatch", "fatal");
     expect(hasFatalWarnings(result.warnings)).toBe(true);
   });
@@ -651,23 +562,32 @@ describe("fetchEvmBranchBalancesReserves", () => {
     expectNoShortfall(result);
   });
 
-  it("supports the USDN wstETH holder balance plus token supply debt shape", async () => {
-    const wstEth = "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0";
-    const usdn = "0xde17a000ba631c5d7c2bd9fb692efea52d90dee2";
-    const { result } = await runBranches(
-      makeBranchConfig([{
-        name: "wstETH-backed USDN vault", holder: "0x656cb8c6d154aad29d8771384089be5b5141f01a",
-        token: ethToken(wstEth, 18), risk: "medium",
-      }], { params: { debtSelector: "0x18160ddd", debtContract: usdn, debtDecimals: 18, census: REVIEWED_CENSUS } }),
-      {
-        json: ethereumPrice(wstEth, 2879.58),
-        rpc: singleTokenRpc(wstEth, 729_665_660_446_827_366_025n, 18n, { [`${usdn}:totalSupply()`]: 1_256_625_428_863_930_548_011_778n }),
+  it("computes USDN wstETH balance, debt and live imbalance headroom (including measured zero)", async () => {
+    const wstEth = "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0", usdn = "0xde17a000ba631c5d7c2bd9fb692efea52d90dee2", proto = "0x656cb8c6d154aad29d8771384089be5b5141f01a";
+    const mk = (o: { bv?: bigint; pbv?: bigint; bl?: bigint; te?: bigint; lim?: bigint; paused?: bigint | null; fee?: bigint } = {}) => runAdapter("evm-branch-balances", "usdn-smardex", {
+      nowSec: NOW_SEC,
+      network: {
+        block: { timestamp: NOW_SEC },
+        json: ethereumPrice(wstEth, 1973.451103),
+        rpc: singleTokenRpc(wstEth, 375_514_725_000_000_000_000n, 18n, {
+          [`${usdn}:totalSupply()`]: 500_669_545_852_000_000_000_000n,
+          [`${proto}:0x5c222bad`]: BigInt(wstEth), [`${proto}:paused()`]: o.paused === undefined ? 0n : o.paused, [`${proto}:0x1bd9cc3b`]: o.fee ?? 4n,
+          [`${proto}:0xc49afb1b`]: o.bv ?? 252_105_649_000_000_000_000n, [`${proto}:0xd0970c76`]: o.pbv ?? 0n,
+          [`${proto}:0x6766735e`]: o.bl ?? 122_942_774_000_000_000_000n, [`${proto}:0x5d183d90`]: o.te ?? 369_688_276_000_000_000_000n,
+          [`${proto}:0xeaa7bbce`]: o.lim ?? 600n,
+        }),
       },
-    );
-    expect(result.slices).toEqual([expectedSlice(`evm-branch-balances:ethereum:${wstEth}`, "wstETH-backed USDN vault", 100, "medium")]);
-    expect(result.metadata?.totalDebtUsd).toBeCloseTo(1_256_625.43, 2);
-    expect(result.metadata?.collateralizationRatio).toBeGreaterThan(1);
-    expectNoShortfall(result);
+    });
+    const ok = (await mk()).result;
+    expect(ok.slices).toEqual([expectedSlice(`evm-branch-balances:ethereum:${wstEth}`, "wstETH-backed USDN vault", 100, "medium")]);
+    expect(ok.metadata?.redemption).toMatchObject({ capacityKind: "live-direct-bounded", feeBps: 4, routeStatus: "open", routeStatusSource: "onchain", outputAssetKeys: ["asset:wsteth"] });
+    expect((ok.metadata?.redemption as { capacityUsd: number }).capacityUsd).toBeCloseTo(38_140.64, 0);
+    // Exhausted imbalance headroom publishes measured zero, never missing.
+    expect((await mk({ bv: 230n * WAD })).result.metadata?.redemption).toMatchObject({ capacityUsd: 0, capacityRatioOfSupply: 0, routeStatus: "open", feeBps: 4 });
+    expect((await mk({ paused: 1n })).result.metadata?.redemption).toMatchObject({ capacityUsd: 0, routeStatus: "paused" });
+    const unread = (await mk({ paused: null })).result;
+    expect(unread.metadata).not.toHaveProperty("redemption");
+    expectAdapterWarning(unread, "usdn-redemption-unavailable", "info");
   });
 
   it("emits an undercollateralized warning when collateralizationRatio < 1.0", async () => {
@@ -1174,10 +1094,22 @@ const SNAPSHOTS = [
 ];
 
 type Snapshot = typeof SNAPSHOTS[number];
+const NUSD_TOKEN = "0x1b84765de8b7566e4ceaf4d0fd3c5af52d3dde4f";
 function networkFor(snapshot: Snapshot, options: {
   multicall?: boolean; missingBalance?: number; missingPrice?: number; wrongDecimals?: number;
+  poolPaused?: bigint; quote?: (lp: bigint) => bigint | null;
 } = {}): AdapterNetworkSpec {
-  const rpc: Record<string, AdapterRpcValue> = {};
+  const rpc: Record<string, AdapterRpcValue> = {
+    [`${POOL}:paused()`]: options.poolPaused ?? 0n,
+    [`${POOL}:0x5fd65f0f`]: abiWords(0n, 0n, 0n, 0n, 1_000_000n, 0n, BigInt(NUSD_TOKEN)),
+    [`${POOL}:0x82b86600`]: BigInt(TOKENS[1].address),
+    [`${TOKENS[1].address}:paused()`]: 0n,
+    [`${NUSD_TOKEN}:totalSupply()`]: 1_881_658n * WAD,
+    [`${POOL}:0x342a87a1`]: (call: AdapterRpcCall) => {
+      const amt = BigInt(`0x${call.data.slice(10, 74)}`);
+      return options.quote ? options.quote(amt) : (amt <= 400_000n * WAD ? (amt * 99_845n) / (100_000n * 10n ** 12n) : null);
+    },
+  };
   const coins: Record<string, unknown> = {};
   for (const [i, t] of TOKENS.entries()) {
     rpc[`${POOL}:${LP_BALANCE}${BigInt(i).toString(16).padStart(64, "0")}`] = i === options.missingBalance ? null : snapshot.lp[i];
@@ -1254,5 +1186,21 @@ describe("nUSD LP-attributable reserve observation", () => {
     const { result } = await runSnapshot(snapshot, { wrongDecimals: 1 });
     expect(result.metadata).toMatchObject({ valuationComplete: false, unknownExposurePct: 100 });
     expect(result.warnings).toEqual(expect.arrayContaining([expect.objectContaining({ code: "branch-token-decimals-mismatch", effect: "fatal" })]));
+  });
+
+  it("binary-searches NexusPool USDC quote below revert/cost cliffs, publishes measured zero, and fails closed on RPC error", async () => {
+    const ok = (await runSnapshot(SNAPSHOTS[0], { multicall: true })).result;
+    const red = ok.metadata?.redemption as { capacityUsd: number; feeBps: number; routeStatus: string; outputAssetKeys: string[] };
+    expect(red).toMatchObject({ routeStatus: "open", outputAssetKeys: ["usdc-circle"] });
+    expect(red.capacityUsd).toBeGreaterThan(397_000);
+    expect(red.capacityUsd).toBeLessThanOrEqual(400_000);
+    expect(red.feeBps).toBeCloseTo(15.5, 1);
+    const costCapped = (await runSnapshot(SNAPSHOTS[0], { multicall: true, quote: (lp) => (lp * (lp <= 200_000n * WAD ? 99_500n : 97_000n)) / (100_000n * 10n ** 12n) })).result;
+    expect((costCapped.metadata?.redemption as { capacityUsd: number }).capacityUsd).toBeLessThanOrEqual(200_000);
+    expect((await runSnapshot(SNAPSHOTS[0], { multicall: true, quote: () => null })).result.metadata?.redemption).toMatchObject({ capacityUsd: 0, capacityRatioOfSupply: 0, routeStatus: "open" });
+    expect((await runSnapshot(SNAPSHOTS[0], { multicall: true, poolPaused: 1n })).result.metadata?.redemption).toMatchObject({ capacityUsd: 0, routeStatus: "paused" });
+    const rpcErr = (await runSnapshot(SNAPSHOTS[0], { multicall: false })).result;
+    expect(rpcErr.metadata).not.toHaveProperty("redemption");
+    expectAdapterWarning(rpcErr, "nexus-pool-redemption-unavailable", "info");
   });
 });

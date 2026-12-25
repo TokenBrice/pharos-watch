@@ -1683,6 +1683,27 @@ const evmBranchBalancesParamsSchema = z
           addresses.add(address);
         });
       }),
+      z.object({
+        kind: z.literal("nexus-pool-one-token"),
+        poolAddress: EvmAddressSchema,
+        lpTokenAddress: EvmAddressSchema,
+        lpDecimals: z.number().int().nonnegative().max(18),
+        outputTokenIndex: z.number().int().nonnegative().max(16),
+        outputTokenAddress: EvmAddressSchema,
+        outputDecimals: z.number().int().nonnegative().max(18),
+        outputAssetId: z.string().trim().min(1),
+        maxCostBps: z.number().finite().positive().max(10_000).default(200),
+        minProbeTokens: z.number().int().positive().default(100),
+        ...RequiredSourceUrlsFields,
+      }).strict(),
+      z.object({
+        kind: z.literal("usdn-imbalance-headroom"),
+        protocolAddress: EvmAddressSchema,
+        expectedAssetAddress: EvmAddressSchema,
+        assetDecimals: z.number().int().nonnegative().max(18),
+        outputAssetId: z.string().trim().min(1),
+        ...RequiredSourceUrlsFields,
+      }).strict(),
     ]).optional(),
   })
   .strict();
@@ -3168,6 +3189,7 @@ const ADAPTER_DECLARATIONS = {
   }),
   "usdxl-facilitators": declareAdapter(usdxlFacilitatorsParamsSchema, ONCHAIN_DYNAMIC_MIX_NO_TELEMETRY_V1, {
     preferredFreshnessMode: "not-applicable",
+    redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
     validation: LATEST_STATE_WITH_UNKNOWN_CAP_VALIDATION,
   }),
   "usdd-data-platform": declareAdapter(usddDataPlatformParamsSchema, HTTP_DASHBOARD_COLLATERAL_V1, {

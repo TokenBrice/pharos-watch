@@ -224,7 +224,10 @@ describe("redemption backstop config consistency", () => {
     ["usde-ethena", "stablecoin-redeem", "reserve-sync-metadata", "dynamic-or-unclear"],
     ["ousd-origin-protocol", "stablecoin-redeem", "supply-full", "fee-bps"],
     ["frxusd-frax", "stablecoin-redeem", "reserve-sync-metadata", "dynamic-or-unclear"],
-    ["nusd-nexus", "stablecoin-redeem", "unquantified", "dynamic-or-unclear"],
+    ["nusd-nexus", "stablecoin-redeem", "reserve-sync-metadata", "dynamic-or-unclear"],
+    ["usdxl-last", "psm-swap", "reserve-sync-metadata", "dynamic-or-unclear"],
+    ["usdn-smardex", "collateral-redeem", "reserve-sync-metadata", "dynamic-or-unclear"],
+    ["pusd-polymarket", "stablecoin-redeem", "unquantified", "fee-bps"],
     // RD-2b (2026-12-07): the erc4626-instant execution certificates are consumed
     // only by the V9 exit lane; no executable-observer registry entry exists for
     // that model, and policies.ts withholds each adapter's reserve telemetry, so
@@ -260,34 +263,26 @@ describe("redemption backstop config consistency", () => {
   it("binds swanUSD's PSM exit to the same-run freePsmAssets telemetry, never to supply", () => {
     const config = REDEMPTION_BACKSTOP_CONFIGS["swanusd-swan"]!;
     expect(config.outputAssets).toEqual(["usds-sky"]);
-    expect(config.capacityModel).toEqual({
-      kind: "reserve-sync-metadata",
-      basis: "live-direct-telemetry",
-      requiredOutputAssetKeys: ["usds-sky"],
-    });
-    // The only reviewed term gap was capacity; live telemetry closes it, so no
-    // bounded-terms-gap may be re-introduced here.
+    expect(config.capacityModel).toEqual({ kind: "reserve-sync-metadata", basis: "live-direct-telemetry", requiredOutputAssetKeys: ["usds-sky"] });
     expect(config.v9RouteReviewTerms).toBeUndefined();
-    // No supply-ratio or fixed-USD fallback can stand in for a same-run read.
     expect(config.capacityModel).not.toHaveProperty("fallbackRatio");
     expect(config.capacityModel).not.toHaveProperty("fallbackUsd");
     for (const doc of config.docs ?? []) expect(doc.supports?.length, doc.url).toBeGreaterThan(0);
-    // The separate collateral-redemption rail is documented in notes only; one
-    // route config per id means it must never become configured capacity.
     expect(config.notes?.some((note) => note.includes("redeem(borrower"))).toBe(true);
   });
 
   it("non-issuer documented supply-full routes do not force issuer-term capacity basis", () => {
     const violations = entries
-      .filter(
-        ([, c]) =>
-          c.capacityModel.kind === "supply-full" &&
-          c.capacityModel.basis === "issuer-term-redemption" &&
-          c.routeFamily !== "offchain-issuer" &&
-          c.routeFamily !== "stablecoin-redeem",
-      )
+      .filter(([, c]) => c.capacityModel.kind === "supply-full" && c.capacityModel.basis === "issuer-term-redemption" && c.routeFamily !== "offchain-issuer" && c.routeFamily !== "stablecoin-redeem")
       .map(([id, c]) => `${id}: ${c.routeFamily}`);
     expect(violations).toEqual([]);
+  });
+
+  it("pins pusd-polymarket unresolved USDC.e output and susdf-falcon cooldownQueue", () => {
+    const pusd = REDEMPTION_BACKSTOP_CONFIGS["pusd-polymarket"]!;
+    expect(pusd.outputAssets).toBeUndefined();
+    expect(pusd).toMatchObject({ routeStatus: "unknown", unresolvedOutputAssetKeys: ["asset:polygon:usdc-e", "usdc-circle"], capacityModel: { kind: "unquantified" } });
+    expect(REDEMPTION_BACKSTOP_CONFIGS["susdf-falcon"]?.cooldownQueue).toBe(true);
   });
 
 });

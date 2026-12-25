@@ -28,6 +28,12 @@ import {
 import { decodeNonZeroAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { addressFromWord, decodeWords, decodeUintArray } from "./evm-branch-observation";
 import { observeHoneyFactoryRedemptionCapacity, type RedemptionCapacityObservation } from "./honey-factory";
+import {
+  buildUsdnImbalanceRedemptionObservation,
+  observeNexusPoolOneTokenRedemption,
+  readUsdnImbalanceHeadroomState,
+  type UsdnHeadroomState,
+} from "./evm-branch-redemptions";
 import { applyBabelFishAccounting } from "./babelfish";
 import type { BranchBalanceParams, BranchPriceObservation } from "./branch-balances";
 import { hasDegradingWarnings, hasFatalWarnings } from "./validate";
@@ -258,7 +264,7 @@ export const fetchEvmBranchBalancesReserves: AdapterFn = async (coin, config, si
   const debtSelector = params.debtSelector;
   const redemptionCapacityParams = params.redemptionCapacity;
 
-  const [balances, redemptionFeeBps, debtRaw, redemptionCapacity] = await Promise.all([
+  const [balances, redemptionFeeBps, debtRaw, redemptionCapacity, usdnHeadroomRead] = await Promise.all([
     Promise.all(balanceGroups).then((groups) => groups.flat()),
     probeOptionalRedemptionRateBps(
       input,
@@ -280,7 +286,26 @@ export const fetchEvmBranchBalancesReserves: AdapterFn = async (coin, config, si
           params.rpcUrl,
           params.fallbackRpcUrl,
         )
-      : Promise.resolve<RedemptionCapacityObservation>({ warnings: [] }),
+      : redemptionCapacityParams?.kind === "nexus-pool-one-token"
+        ? observeNexusPoolOneTokenRedemption(
+            input,
+            redemptionCapacityParams,
+            signal,
+            ctx,
+            params.rpcUrl,
+            params.fallbackRpcUrl,
+          )
+        : Promise.resolve<RedemptionCapacityObservation>({ warnings: [] }),
+    redemptionCapacityParams?.kind === "usdn-imbalance-headroom"
+      ? readUsdnImbalanceHeadroomState(
+          input,
+          redemptionCapacityParams,
+          signal,
+          ctx,
+          params.rpcUrl,
+          params.fallbackRpcUrl,
+        )
+      : Promise.resolve<{ state?: UsdnHeadroomState; warning?: LiveReserveWarning }>({}),
   ]);
 
   // A configured liability read is mandatory, not optional telemetry: do not
@@ -367,6 +392,20 @@ export const fetchEvmBranchBalancesReserves: AdapterFn = async (coin, config, si
       })).filter((entry): entry is readonly [string, number] => entry != null))
     : await fetchBranchPriceMap(balances, signal, priceMapWarnings, ctx, priceObservations);
 
+  const totalDebtUsd = debtRaw != null ? decimalNumberFromBigInt(debtRaw, debtDecimals) : undefined;
+  let usdnRedemption: RedemptionCapacityObservation = { warnings: usdnHeadroomRead.warning ? [usdnHeadroomRead.warning] : [] };
+  if (redemptionCapacityParams?.kind === "usdn-imbalance-headroom" && usdnHeadroomRead.state) {
+    const assetBranch = balances.find(
+      ({ branch }) => branch.token.address.toLowerCase() === redemptionCapacityParams.expectedAssetAddress.toLowerCase(),
+    );
+    usdnRedemption = buildUsdnImbalanceRedemptionObservation(
+      usdnHeadroomRead.state,
+      assetBranch ? priceMap.get(assetBranch.branch.name) : undefined,
+      assetBranch?.balanceRaw ?? null,
+      totalDebtUsd,
+    );
+  }
+
   const baseMetadata = {
     observedBlock: plan.observedBlock,
     ...(redemptionFeeBps != null
@@ -376,9 +415,10 @@ export const fetchEvmBranchBalancesReserves: AdapterFn = async (coin, config, si
         })
       : {}),
     ...(redemptionCapacity.metadata ?? {}),
+    ...(usdnRedemption.metadata ?? {}),
     ...nestRedemption,
   };
-  const commonWarnings = [...priceMapWarnings, ...redemptionCapacity.warnings];
+  const commonWarnings = [...priceMapWarnings, ...redemptionCapacity.warnings, ...usdnRedemption.warnings];
   if (plume && !nestRedemption) {
     commonWarnings.push(reserveInfoWarning(
       "pusd-redemption-unread",
@@ -386,7 +426,6 @@ export const fetchEvmBranchBalancesReserves: AdapterFn = async (coin, config, si
     ));
   }
 
-  const totalDebtUsd = debtRaw != null ? decimalNumberFromBigInt(debtRaw, debtDecimals) : undefined;
   const result = adaptBranchBalanceReserves({
     adapterKey: ADAPTER_KEY,
     balances,

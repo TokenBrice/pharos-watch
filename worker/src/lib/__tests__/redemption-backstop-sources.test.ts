@@ -242,9 +242,14 @@ describe("buildRedemptionBackstopEntry", () => {
     expect((await build(LUSD, route({ capacityModel: { ...resSyncCap, fallbackRatio: 1 }, costModel: { kind: "dynamic-or-unclear", confidence: "undisclosed-reviewed" } }), 1e6, null, { reserveInput, reserveSnapshotMetadata: snapNA(LUSD, { routeStatus: "unknown" }) })).reserveInput).toEqual(reserveInput);
   });
 
-  it("publishes unrestricted-holder access for native sUSDf unwrap without inheriting parent issuer KYC", async () => {
-    expect(await runCfg("susdf-falcon", 1e7, { reserveSnapshotMetadata: snapNA("susdf-falcon", { capacityUsd: 5e6, capacityKind: "live-direct", freshnessKind: "same-run-onchain" }, { source: "erc4626-single-asset" }) }))
-      .toMatchObject({ accessModel: "permissionless-onchain", holderEligibility: "any-holder", outputAssetType: "stable-single" });
+  it("publishes unrestricted-holder access and cooldownQueue cap for sUSDf, and masks pUSD USDC.e escrow", async () => {
+    const sSnap = (settlementDelaySec: number) => snapNA("susdf-falcon", { capacityUsd: 5e6, capacityKind: "live-direct", freshnessKind: "same-run-onchain", settlementDelaySec }, { source: "erc4626-single-asset" });
+    const instant = await runCfg("susdf-falcon", 1e7, { reserveSnapshotMetadata: sSnap(0) });
+    const queued = await runCfg("susdf-falcon", 1e7, { reserveSnapshotMetadata: sSnap(86_400) });
+    expect(instant).toMatchObject({ accessModel: "permissionless-onchain", holderEligibility: "any-holder", outputAssetType: "stable-single" });
+    expect(queued.score!).toBeLessThan(instant.score!);
+    const pusd = await runCfg("pusd-polymarket", 4.3e8, { reserveSnapshotMetadata: snapNA("pusd-polymarket", { capacityUsd: 4.59e8, capacityKind: "live-direct", freshnessKind: "same-run-onchain", routeStatus: "open", routeStatusSource: "onchain" }, { source: "escrow-balance" }) });
+    expect(pusd).toMatchObject({ resolutionState: "missing-capacity", routeStatus: "unknown", immediateCapacityUsd: null });
   });
 
   it.each(["usdso-somnia", "usdfc-secured-finance", "sparkusdtbc-spark", "sparkusdc-spark", USDR, "susdx-axis", "xgld-unitas"])(
