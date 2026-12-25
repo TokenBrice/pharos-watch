@@ -4,9 +4,11 @@ import { Buffer as NodeBuffer } from "node:buffer";
 import { stableJsonStringifyChunksV1, stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { safetyScorePublicationIdentitiesMatch } from "@shared/lib/safety-score-publication";
 import {
-  V9PublicRepresentationManifestSchema, V9_PUBLIC_FRAGMENT_MAX_BYTES,
+  V9PublicReadableRepresentationManifestSchema, V9PublicRepresentationManifestSchema,
+  V9_PUBLIC_FRAGMENT_MAX_BYTES,
   V9_PUBLIC_REPRESENTATION_MAX_BYTES, V9_SITE_MATERIALIZATIONS_MAX_BYTES,
   V9_PUBLIC_REPRESENTATION_MAX_FRAGMENTS,
+  V9_PUBLIC_READABLE_REPRESENTATION_VERSIONS,
   V9_PUBLIC_REPRESENTATION_VERSION, V9_PUBLIC_READ_GRACE_SEC,
   V9_PUBLIC_MATERIALIZATION_CACHE_KEY,
   type V9PublicRepresentationManifest,
@@ -396,14 +398,23 @@ type Selection = {
   metadata: string; publication_updated_at: number;
   health: string | null; health_updated_at: number | null;
   manifest: string | null;
+  projection_version: number | null;
   fragment_count: number;
   payload_type: string | null; payload_length: number | null; stored_bytes: number;
+};
+
+type LaggingSelection = {
+  generation_id: string;
+  payload_sha256: string;
+  manifest: string;
+  projection_version: number;
+  fragment_count: number;
 };
 
 async function selectRepresentation(db: D1Database, representationKey?: string): Promise<Selection | null> {
   const manifests = representationKey ? "safety_score_site_manifests" : "safety_score_public_manifests";
   const fragments = representationKey ? "safety_score_site_fragments" : "safety_score_public_fragments";
-  const bindings: (string | number)[] = [SAFETY_SCORE_V9_CACHE_KEYS.publicationHealth, V9_PUBLIC_REPRESENTATION_VERSION];
+  const bindings: (string | number)[] = [SAFETY_SCORE_V9_CACHE_KEYS.publicationHealth, ...V9_PUBLIC_READABLE_REPRESENTATION_VERSIONS];
   if (representationKey) bindings.push(representationKey);
   bindings.push(SAFETY_SCORE_V9_CACHE_KEYS.publication);
   // SAFETY: Table identifiers and optional clauses come only from the closed literal branches above/below; all data values are bound.
@@ -414,31 +425,33 @@ async function selectRepresentation(db: D1Database, representationKey?: string):
     coalesce(length(json_extract(p.value, '$.payload')), json_extract(p.value, '$.payloadChunks.payloadBytes')) AS payload_length,
     coalesce(json_extract(p.value, '$.payloadChunks.storedBytes'), length(CAST(p.value AS BLOB))) AS stored_bytes,
     p.updated_at AS publication_updated_at, h.value AS health, h.updated_at AS health_updated_at,
-    m.manifest AS manifest, (SELECT count(*) FROM ${fragments} f
+    m.manifest AS manifest, m.projection_version AS projection_version, (SELECT count(*) FROM ${fragments} f
       WHERE f.generation_id = m.generation_id AND f.projection_version = m.projection_version
         AND f.payload_sha256 = m.payload_sha256 ${representationKey ? "AND f.representation_key = m.representation_key" : ""}) AS fragment_count FROM cache p
     LEFT JOIN cache h ON h.key = ?
     LEFT JOIN ${manifests} m ON m.generation_id = json_extract(p.value, '$.identity.publicationGenerationId')
-      AND m.payload_sha256 = json_extract(p.value, '$.payloadSha256') AND m.projection_version = ?
+      AND m.payload_sha256 = json_extract(p.value, '$.payloadSha256') AND m.projection_version IN (?, ?)
       ${representationKey ? "AND m.representation_key = ?" : ""} AND m.retired_at IS NULL
-    WHERE p.key = ?`).bind(...bindings).first<Selection>();
+    WHERE p.key = ?
+    ORDER BY m.projection_version DESC LIMIT 1`).bind(...bindings).first<Selection>();
 }
 
 /** The newest still-selected representation of a generation accepted before the canonical one. */
 async function selectLaggingRepresentation(
   db: D1Database, canonicalGenerationId: string, canonicalPublishedAtSec: number, representationKey?: string,
-): Promise<{ manifest: string; fragment_count: number } | null> {
-  const bindings: (string | number)[] = [V9_PUBLIC_REPRESENTATION_VERSION, canonicalGenerationId, canonicalPublishedAtSec];
+): Promise<LaggingSelection | null> {
+  const bindings: (string | number)[] = [...V9_PUBLIC_READABLE_REPRESENTATION_VERSIONS, canonicalGenerationId, canonicalPublishedAtSec];
   if (representationKey) bindings.push(representationKey);
   // SAFETY: Table identifiers and the optional clause come only from closed literal branches; all data values are bound.
-  return db.prepare(`SELECT m.manifest AS manifest, (SELECT count(*) FROM ${representationKey ? "safety_score_site_fragments" : "safety_score_public_fragments"} f
+  return db.prepare(`SELECT m.generation_id AS generation_id, m.payload_sha256 AS payload_sha256,
+      m.manifest AS manifest, m.projection_version AS projection_version, (SELECT count(*) FROM ${representationKey ? "safety_score_site_fragments" : "safety_score_public_fragments"} f
       WHERE f.generation_id = m.generation_id AND f.projection_version = m.projection_version
         AND f.payload_sha256 = m.payload_sha256 ${representationKey ? "AND f.representation_key = m.representation_key" : ""}) AS fragment_count
     FROM ${representationKey ? "safety_score_site_manifests" : "safety_score_public_manifests"} m
-    WHERE m.retired_at IS NULL AND m.projection_version = ? AND m.generation_id != ?
+    WHERE m.retired_at IS NULL AND m.projection_version IN (?, ?) AND m.generation_id != ?
       AND json_extract(m.manifest, '$.publishedAtSec') < ?
       ${representationKey ? "AND m.representation_key = ?" : ""}
-    ORDER BY m.created_at DESC LIMIT 1`).bind(...bindings).first<{ manifest: string; fragment_count: number }>();
+    ORDER BY m.projection_version DESC, m.created_at DESC LIMIT 1`).bind(...bindings).first<LaggingSelection>();
 }
 
 function admitSelection(row: Selection) {
@@ -472,9 +485,9 @@ export async function loadV9PublicMaterializedResponse(db: D1Database, represent
   representationIdentity: { version: number; generationId: string; sha256: string };
 }> {
   try {
-    const row = await selectRepresentation(db, representationKey);
+    let row = await selectRepresentation(db, representationKey);
     if (!row) return unavailable("v9-snapshot-unavailable");
-    let lagging: { manifest: string; fragment_count: number } | null = null;
+    let lagging: LaggingSelection | null = null;
     let withinLagBudget = false;
     if (row.manifest == null) {
       const canonical = admitSelection(row);
@@ -485,29 +498,42 @@ export async function loadV9PublicMaterializedResponse(db: D1Database, represent
       // Only selected whole generations are readable; heavy owns materialization.
       lagging = await selectLaggingRepresentation(db, canonical.identity.publicationGenerationId, row.publication_updated_at, representationKey);
       if (lagging === null) {
-        if (representationKey?.startsWith("coin:")) {
-          const index = await loadActiveSafetyScoreIndex(db);
-          if (index.kind === "error") return unavailable(index.reason);
-          if (!safetyScorePublicationIdentitiesMatch(index.snapshot.safetyScoreIdentity, canonical.identity)
-            || index.snapshot.updatedAt !== row.publication_updated_at) return unavailable("v9-public-backfill-raced");
-          if (!index.snapshot.cards.some(card => card.id === representationKey.slice(5))) {
-            return unavailable("v9-coin-not-in-accepted-publication");
+        const retried = await selectRepresentation(db, representationKey);
+        if (!retried) return unavailable("v9-snapshot-unavailable");
+        if (retried.manifest != null) {
+          row = retried;
+          withinLagBudget = false;
+        } else {
+          const retriedCanonical = admitSelection(retried);
+          if (representationKey?.startsWith("coin:")) {
+            const index = await loadActiveSafetyScoreIndex(db);
+            if (index.kind === "error") return unavailable(index.reason);
+            if (!safetyScorePublicationIdentitiesMatch(index.snapshot.safetyScoreIdentity, retriedCanonical.identity)
+              || index.snapshot.updatedAt !== retried.publication_updated_at) return unavailable("v9-public-backfill-raced");
+            if (!index.snapshot.cards.some(card => card.id === representationKey.slice(5))) {
+              return unavailable("v9-coin-not-in-accepted-publication");
+            }
           }
+          return unavailable("v9-public-materialization-pending");
         }
-        return unavailable("v9-public-materialization-pending");
       }
     }
     const { metadata, identity, health } = admitSelection(row);
     const manifestText = lagging?.manifest ?? row.manifest!;
+    const selectedProjectionVersion = lagging?.projection_version ?? row.projection_version;
     const fragmentCount = lagging?.fragment_count ?? row.fragment_count;
     let manifest;
     try {
-      manifest = V9PublicRepresentationManifestSchema.parse(JSON.parse(manifestText));
-      if (stableJsonStringifyV1(manifest) !== manifestText) return unavailable("v9-public-manifest-invalid");
+      manifest = V9PublicReadableRepresentationManifestSchema.parse(JSON.parse(manifestText));
     } catch { return unavailable("v9-public-manifest-invalid"); }
+    if (stableJsonStringifyV1(manifest) !== manifestText || manifest.version !== selectedProjectionVersion) {
+      return unavailable("v9-public-manifest-invalid");
+    }
     if (manifest.representationKey !== representationKey) return unavailable("v9-public-representation-key-mismatch");
     if (lagging !== null) {
-      if (manifest.safetyScoreIdentity.publicationGenerationId === identity.publicationGenerationId
+      if (manifest.safetyScoreIdentity.publicationGenerationId !== lagging.generation_id
+        || manifest.payloadSha256 !== lagging.payload_sha256
+        || manifest.safetyScoreIdentity.publicationGenerationId === identity.publicationGenerationId
         || manifest.publishedAtSec >= row.publication_updated_at) return unavailable("v9-public-manifest-publication-mismatch");
     } else if (!safetyScorePublicationIdentitiesMatch(identity, manifest.safetyScoreIdentity)
       || manifest.payloadSha256 !== metadata.payloadSha256
