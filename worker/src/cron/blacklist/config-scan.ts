@@ -219,10 +219,18 @@ async function scanBlacklistConfig(args: {
   getChainTimestampCache: (chainId: string) => Map<string, number>;
 }): Promise<BlacklistScanResult> {
   if (args.config.chain.type === "tron") {
+    if (!args.tronReader && args.config.tronRpcBootstrap) {
+      return {
+        rows: [], latestCursor: args.lastBlock, nextCursor: null, scannedToCursor: null, safeHead: null,
+        apiError: true, incomplete: true, usedRpcLogs: false, coverageOutcome: "provider_error",
+        topicCount: args.config.events.length, coveredTopicCount: 0, providerCalls: 0, maxSplitDepth: 0,
+        failureSamples: ["tron-rpc-reader-unavailable"],
+      };
+    }
     const result = args.tronReader ? await fetchTronEventsWithRpc({
       config: args.config, apiKey: args.trongridApiKey, lastTimestampMs: args.lastBlock,
       runBudget: args.runBudget, rateLimit: args.tronLimiter, signal: args.signal, db: args.db,
-      reader: args.tronReader, eventApiAllowed: args.tronGridAllowed,
+      reader: args.tronReader, eventApiAllowed: args.tronGridAllowed && !args.config.tronRpcBootstrap,
     }) : await fetchTronEventsIncremental(
       args.config,
       args.trongridApiKey,

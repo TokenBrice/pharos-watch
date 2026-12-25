@@ -58,11 +58,14 @@ describe("parseTronEvent", () => {
     expect(() => parseTronEvent(usdt, tronEvent("ab", { result: {} }))).toThrow("invalid-address");
   });
 
-  it("resolves bool-direction Tron events via tronBoolKey and fails closed", () => {
-    const cfg: ContractEventConfig = { ...findConfig("usdt-tether"), events: [{ signature: "Blacklisted(address,bool)", topicHash: "0x11".padEnd(66, "1"), eventType: "blacklist", hasAmount: false, eventTypeFromDataBoolIndex: 0, tronBoolKey: "isBlacklisted" }] };
-    const evt = (isBlacklisted: string | boolean | undefined) => tronEvent("34", { event_name: "Blacklisted", result: { account: "0x44".padEnd(42, "4"), isBlacklisted } });
-    expect(["true", false, "1", "0"].map((v) => parseTronEvent(cfg, evt(v))?.event_type)).toEqual(["blacklist", "unblacklist", "blacklist", "unblacklist"]);
-    for (const bad of ["maybe", undefined]) expect(() => parseTronEvent(cfg, evt(bad))).toThrow("invalid-direction-bool");
+  it("resolves bool-direction, addressDataIndex, and amountDataIndex Tron events and fails closed", () => {
+    const base = findConfig("usdt-tether"), addr = "0x44".padEnd(42, "4");
+    const bCfg: ContractEventConfig = { ...base, events: [{ signature: "Blacklisted(address,bool)", topicHash: "0x11".padEnd(66, "1"), eventType: "blacklist", hasAmount: false, eventTypeFromDataBoolIndex: 0 }] };
+    const evt = (v: string | boolean | undefined) => tronEvent("34", { event_name: "Blacklisted", result: { "0": addr, "1": v } });
+    expect(["true", "false", false, "1", "0"].map((v) => parseTronEvent(bCfg, evt(v))?.event_type)).toEqual(["blacklist", "unblacklist", "unblacklist", "blacklist", "unblacklist"]);
+    for (const bad of ["maybe", undefined]) expect(() => parseTronEvent(bCfg, evt(bad))).toThrow("invalid-direction-bool");
+    const dCfg: ContractEventConfig = { ...base, events: [{ signature: "DestroyedCustom(address,uint256,string)", topicHash: "0x22".padEnd(66, "2"), eventType: "destroy", hasAmount: true, addressDataIndex: 0, amountDataIndex: 1 }] };
+    expect(parseTronEvent(dCfg, tronEvent("56", { event_name: "DestroyedCustom", result: { "0": addr, "1": "7000000", "2": "note" } }))).toMatchObject({ event_type: "destroy", address: addr, amount_native: 7 });
   });
 });
 

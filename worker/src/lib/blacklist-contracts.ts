@@ -22,6 +22,8 @@ export interface ContractEventConfig {
   startBlock?: number;     // Optional deployment/start block for initial sync bootstrapping
   /** Inclusive contiguous bootstrap windows from `startBlock`; see BlacklistContractSpec. */
   bootstrapWindows?: readonly (readonly [number, number])[];
+  /** When true on Tron, bootstrap from `startBlock` (and optional `bootstrapWindows`) via JSON-RPC. */
+  tronRpcBootstrap?: boolean;
   events: BlacklistEventDef[];
 }
 
@@ -649,6 +651,10 @@ function resolveBlacklistContractConfig(
     decimalsOverride: spec.decimalsOverride,
   });
 
+  if (spec.tronRpcBootstrap && (spec.chainId !== "tron" || typeof spec.startBlock !== "number"
+    || !Number.isSafeInteger(spec.startBlock) || spec.startBlock <= 0)) {
+    throw new Error(`tronRpcBootstrap for ${spec.stablecoinId} on ${spec.chainId} requires a Tron spec with positive integer startBlock`);
+  }
   return {
     configKey: buildBlacklistConfigKey(spec.chainId, resolvedContract.contractAddress),
     chain,
@@ -658,6 +664,7 @@ function resolveBlacklistContractConfig(
     decimals: resolvedContract.decimals,
     startBlock: spec.startBlock,
     ...(spec.bootstrapWindows ? { bootstrapWindows: spec.bootstrapWindows } : {}),
+    ...(spec.tronRpcBootstrap ? { tronRpcBootstrap: true } : {}),
     events: [...BLACKLIST_EVENT_FAMILIES[spec.eventFamily]],
   };
 }

@@ -170,24 +170,17 @@ function normalizeEvmAddress(address: string): string | null {
 }
 
 
-interface PaxosWipeContractEntry {
-  readonly contractAddress: string;
-  readonly decimals: number;
-}
+// Keyed by `${chainId}:${contractAddress.toLowerCase()}` so Paxos contracts on any chain
+// and decimal scale decode with `config.decimals` and `config.chain.chainId` row IDs.
+const PAXOS_WIPE_CONTRACTS: ReadonlySet<string> = new Set([
+  // PAXG (Ethereum)
+  "ethereum:0x45804880de22913dafe09f4980848ece6ecbaf78",
+  // USDP (Ethereum)
+  "ethereum:0x8e870d67f660d95d5be530380d0ec0bd388289e1",
+]);
 
-const PAXOS_WIPE_CONTRACTS: Readonly<Record<string, PaxosWipeContractEntry>> = {
-  "PAXG:ethereum": {
-    contractAddress: "0x45804880de22913dafe09f4980848ece6ecbaf78",
-    decimals: 18,
-  },
-  "USDP:ethereum": {
-    contractAddress: "0x8e870d67f660d95d5be530380d0ec0bd388289e1",
-    decimals: 18,
-  },
-};
-
-function getPaxosWipeContract(config: ContractEventConfig): PaxosWipeContractEntry | undefined {
-  return PAXOS_WIPE_CONTRACTS[`${config.stablecoin}:${config.chain.chainId}`];
+function isPaxosWipeContract(config: ContractEventConfig): boolean {
+  return PAXOS_WIPE_CONTRACTS.has(`${config.chain.chainId}:${config.contractAddress.toLowerCase()}`);
 }
 const PAXOS_SUPPLY_DECREASED = "0x1b7e18241beced0d7f41fbab1ea8ed468732edbcb74ec4420151654ca71c8a63";
 const ZERO_WORD = `0x${"0".repeat(64)}`;
@@ -248,8 +241,7 @@ export function extractDestroyAmountFromReceiptLogs<L extends ReceiptLog>(
   const normalizedAffectedAddress = normalizeEvmAddress(affectedAddress);
   if (!normalizedAffectedAddress) return null;
   const contract = config.contractAddress.toLowerCase();
-  const paxosWipe = getPaxosWipeContract(config);
-  if (paxosWipe && paxosWipe.contractAddress === contract && paxosWipe.decimals === config.decimals) {
+  if (isPaxosWipeContract(config)) {
     return row ? paxosWipeAmount(config, logs, normalizedAffectedAddress, row) : null;
   }
   let recovered: number | null = null;

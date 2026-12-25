@@ -97,6 +97,12 @@ it.each([
     expect(result.amount).toBe(receiptLogs === logs ? Number(amount) : null);
     expect(result.amountSource).toBe(receiptLogs === logs ? "event" : "unavailable");
   }
+  if (symbol === "USDP") {
+    vi.mocked(fetchJsonWithRetry).mockResolvedValueOnce({ response: new Response(null), body: { result: { logs } } });
+    expect((await recoverBlacklistAmountForRow(destroy, { ...paxos, decimals: 6 }, recoveryOptions())).amount).toBeCloseTo(Number(raw) / 1e6, 6);
+    vi.mocked(fetchJsonWithRetry).mockResolvedValueOnce({ response: new Response(null), body: { result: { logs } } });
+    expect((await recoverBlacklistAmountForRow(destroy, { ...paxos, contractAddress: other }, recoveryOptions())).amount).toBeNull();
+  }
 });
 
 describe("reconcileEvmEventBalance", () => {

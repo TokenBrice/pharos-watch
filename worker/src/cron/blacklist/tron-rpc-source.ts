@@ -103,16 +103,29 @@ export async function fetchTronEventsWithRpc(options: {
   const rows: BlacklistRow[] = [];
   let complete = false;
   let solidHeadValidated = false;
+  const rpcBootstrap = config.tronRpcBootstrap === true;
   try {
-    // The event API retains the existing unbounded-history bootstrap semantics.
-    if (lastTimestampMs === 0) throw new TronRpcError("tron-rpc-bootstrap-event-api");
+    // The event API retains the existing unbounded-history bootstrap semantics
+    // unless the contract explicitly opts into RPC bootstrap from startBlock.
+    if (lastTimestampMs === 0 && !rpcBootstrap) throw new TronRpcError("tron-rpc-bootstrap-event-api");
+    const bootstrapStartBlock = typeof config.startBlock === "number"
+      && Number.isSafeInteger(config.startBlock) && config.startBlock > 0
+      ? config.startBlock : null;
+    if (lastTimestampMs === 0 && bootstrapStartBlock == null) {
+      throw new TronRpcError("tron-rpc-missing-bootstrap-block");
+    }
     safeHead = Math.min(safeHead, (await reader.getSolidHead()).timestamp * 1000);
     solidHeadValidated = true;
     if (lastTimestampMs > safeHead) throw new TronRpcError("tron-rpc-cursor-ahead");
-    const from = await reader.findBlockAtTimestamp(lastTimestampMs);
+    const from = lastTimestampMs === 0 ? bootstrapStartBlock! : await reader.findBlockAtTimestamp(lastTimestampMs);
     const targetTo = Math.min((await reader.getSolidHead()).number, await reader.findBlockAtTimestamp(safeHead + 1) - 1);
+    if (lastTimestampMs === 0 && from > targetTo) throw new TronRpcError("tron-rpc-cursor-ahead");
+    const bootstrapWindowEnd = config.bootstrapWindows?.find(([, windowTo]) =>
+      lastTimestampMs === 0 ? windowTo >= from : windowTo > from,
+    )?.[1];
+    const rangeCap = bootstrapWindowEnd != null ? Math.min(targetTo, bootstrapWindowEnd) : targetTo;
     // Hydrate this bounded interval before another config consumes the shared request budget.
-    const to = Math.min(targetTo, from + MAX_TRON_RPC_WINDOWS_PER_SCAN * TRON_RPC_MAX_BLOCK_SPAN - 1);
+    const to = Math.min(rangeCap, from + MAX_TRON_RPC_WINDOWS_PER_SCAN * TRON_RPC_MAX_BLOCK_SPAN - 1);
     if (from > to) {
       complete = true;
       scannedToTimestamp = safeHead;
@@ -176,7 +189,7 @@ export async function fetchTronEventsWithRpc(options: {
   const trongrid = reader.successfulCalls.trongrid > successfulBefore.trongrid;
   telemetry.source = dwellir && trongrid ? "mixed-jsonrpc" : dwellir ? "dwellir-jsonrpc" : trongrid ? "trongrid-jsonrpc" : "unavailable";
   const rpcCalls = telemetry.dwellirCalls + telemetry.trongridRpcCalls;
-  if (!complete && options.eventApiAllowed && reason !== "tron-rpc-cursor-ahead"
+  if (!complete && options.eventApiAllowed && !rpcBootstrap && reason !== "tron-rpc-cursor-ahead"
     && reason !== "tron-rpc-stale-solid-head"
     && reason !== "tron-rpc-future-solid-head"
     && reason !== "tron-rpc-range-budget"

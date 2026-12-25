@@ -117,23 +117,50 @@ export function parseTronEvent(config: ContractEventConfig, evt: TronEventResult
   }
 
   if (typeof eventDef.eventTypeFromDataBoolIndex === "number") {
+    const boolPos = typeof eventDef.addressDataIndex === "number"
+      ? eventDef.eventTypeFromDataBoolIndex
+      : eventDef.eventTypeFromDataBoolIndex + (eventDef.addressTopicIndex ?? 1);
     const rawBool = eventDef.tronBoolKey
       ? evt.result[eventDef.tronBoolKey]
-      : (evt.result.isBlacklisted ?? evt.result._isBlacklisted ?? evt.result.restricted ?? evt.result["1"]);
+      : (evt.result.isBlacklisted ?? evt.result._isBlacklisted ?? evt.result.restricted ?? evt.result[String(boolPos)]);
     const parsedBool = parseTronDirectionBool(rawBool);
     if (parsedBool === null) throw new BlacklistDecodeError("invalid-direction-bool");
     eventType = parsedBool ? "blacklist" : "unblacklist";
   }
 
-  // A configured field is required; legacy Tether names may use positional "0".
+  // A configured field is required; addressDataIndex / addressTopicIndex map positional keys when unconfigured.
   const rawAddress = eventDef.tronResultKey
     ? evt.result[eventDef.tronResultKey]
-    : (evt.result._user || evt.result._blackListedUser || evt.result.account || evt.result._account || evt.result["0"]);
+    : typeof eventDef.addressDataIndex === "number"
+      ? (evt.result[String(eventDef.addressDataIndex)]
+        || evt.result._user || evt.result._blackListedUser || evt.result.account || evt.result._account)
+      : (evt.result._user || evt.result._blackListedUser || evt.result.account || evt.result._account
+        || evt.result[String((eventDef.addressTopicIndex ?? 1) - 1)]);
   const affectedAddress = canonicalTronAddress(typeof rawAddress === "string" ? rawAddress : "");
   if (!affectedAddress) throw new BlacklistDecodeError("invalid-address");
-  // Every configured Tron amount is the final uint256; USD1 has preceding indexed addresses.
-  const amountPosition = eventDef.signature.slice(eventDef.signature.indexOf("(") + 1, -1).split(",").length - 1;
-  const rawAmountVal = evt.result._balance || evt.result._value || evt.result.amount || evt.result[String(amountPosition)];
+  const namedAmountVal = evt.result._balance || evt.result._value || evt.result.amount;
+  let rawAmountVal: string | boolean | undefined = namedAmountVal;
+  if (!rawAmountVal) {
+    const paramTypes = eventDef.signature.slice(eventDef.signature.indexOf("(") + 1, -1).split(",").map((p) => p.trim());
+    const amountPosition = paramTypes.length - 1;
+    const candidates: number[] = [];
+    if (typeof eventDef.amountDataIndex === "number") {
+      const pos = typeof eventDef.addressDataIndex === "number"
+        ? eventDef.amountDataIndex
+        : eventDef.amountDataIndex + (eventDef.addressTopicIndex ?? 1);
+      if (pos >= 0 && pos < paramTypes.length && /^u?int\d*$/.test(paramTypes[pos] ?? "")) {
+        candidates.push(pos);
+      }
+    }
+    if (!candidates.includes(amountPosition)) candidates.push(amountPosition);
+    for (const idx of candidates) {
+      const candidate = evt.result[String(idx)];
+      if (typeof candidate === "string" && candidate.length > 0) {
+        rawAmountVal = candidate;
+        break;
+      }
+    }
+  }
   const rawAmountStr = typeof rawAmountVal === "string" ? rawAmountVal : undefined;
   const amount =
     eventDef.hasAmount && rawAmountStr && /^[0-9]+$/.test(rawAmountStr)

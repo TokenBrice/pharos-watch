@@ -189,67 +189,53 @@ describe("Tron freeze JSON-RPC row parity", () => {
     expect(parseTronRpcEvent(rCfg, { ...b, topics: [h("3"), h("a"), addressWord], data: "0x" }, BASE_SEC, 5)).toHaveLength(1);
     expect(parseTronRpcEvent(rCfg, { ...b, topics: [h("3"), h("b"), addressWord], data: "0x" }, BASE_SEC, 5)).toEqual([]);
     expect(() => parseTronRpcEvent(rCfg, { ...b, topics: [h("3")], data: "0x" }, BASE_SEC, 5)).toThrow("tron-rpc-unknown-event");
+    const dCfg = { ...usdt, events: [{ signature: "DestroyedBlackFunds(address,uint256)", topicHash: usdt.events[2].topicHash, eventType: "destroy" as const, hasAmount: true, addressDataIndex: 0, amountDataIndex: 1 }] };
+    expect(parseTronRpcEvent(dCfg, { ...b, topics: [usdt.events[2].topicHash], data: `0x${addressWord.slice(2)}${(7e6).toString(16).padStart(64, "0")}` }, BASE_SEC, 6)[0]).toMatchObject({ event_type: "destroy", address: affectedAddress, amount_native: 7 });
   });
 });
 
 describe("Tron freeze JSON-RPC scan", () => {
-  it("catches up a missed six-hour run across two bounded log windows", async () => {
-    const { scan, fetcher, runBudget } = harness({ head: 14_402, logs: [] });
-    expect(await scan()).toMatchObject({ incomplete: false, apiError: false,
-      scannedToTimestamp: blockTime(14_402) * 1000, failureSamples: [] });
-    const filters = fetcher.mock.calls.map(([, init]) => JSON.parse(String(init?.body)))
-      .filter((request) => request.method === "eth_getLogs" && request.params[0].address)
-      .map((request) => [Number(request.params[0].fromBlock), Number(request.params[0].toBlock)]);
-    expect(filters).toEqual([[2, 10_001], [10_002, 14_402]]);
-    expect(runBudget.subrequestBudget.count).toBe(fetcher.mock.calls.length);
-  });
+  it("proves quiet coverage, catches up missed windows, caps at 3 windows, handles stale/fallback heads, and guards budgets/cursors", async () => {
+    expect(await harness({ logs: [] }).scan()).toMatchObject({ rows: [], incomplete: false, apiError: false, scannedToTimestamp: blockTime(8) * 1000, topicCount: 3, coveredTopicCount: 3, tronRpc: { orderRepairSkippedRows: 0, orderRepairSkipReason: null, amountRepairSkippedRows: 0, amountRepairSkipReason: null } });
 
-  it("stops at three windows with a proven prefix and leaves longer debt incomplete", async () => {
-    const { scan, fetcher } = harness({ head: 40_000, logs: [], eventApiAllowed: true });
-    expect(await scan()).toMatchObject({ incomplete: true, apiError: false,
-      scannedToTimestamp: blockTime(30_001) * 1000, safeHead: blockTime(40_000) * 1000,
-      failureSamples: ["tron-rpc-range-budget"] });
-    const requests = fetcher.mock.calls.map(([, init]) => JSON.parse(String(init?.body)));
-    expect(requests.filter((request) => request.method === "eth_getLogs")).toHaveLength(3);
-    expect(fetcher.mock.calls.some(([url]) => String(url).includes("/v1/contracts/"))).toBe(false);
-  });
+    const c = harness({ head: 14_402, logs: [] });
+    expect(await c.scan()).toMatchObject({ incomplete: false, apiError: false, scannedToTimestamp: blockTime(14_402) * 1000, failureSamples: [] });
+    expect(c.fetcher.mock.calls.map(([, init]) => JSON.parse(String(init?.body))).filter((r) => r.method === "eth_getLogs" && r.params[0].address).map((r) => [Number(r.params[0].fromBlock), Number(r.params[0].toBlock)])).toEqual([[2, 10_001], [10_002, 14_402]]);
+    expect(c.runBudget.subrequestBudget.count).toBe(c.fetcher.mock.calls.length);
 
-  it.each([
-    { clockOffsetMs: 600_001, reason: "tron-rpc-stale-solid-head" },
-    { clockOffsetMs: -30_001, reason: "tron-rpc-future-solid-head" },
-  ])("rejects $reason without letting the event API renew the frontier", async ({ clockOffsetMs, reason }) => {
-    const { scan, fetcher } = harness({ nowMs: blockTime(308) * 1000 + clockOffsetMs,
-      gridAllowed: true, eventApiAllowed: true });
-    for (let attempt = 0; attempt < 2; attempt++) {
-      expect(await scan()).toMatchObject({ rows: [], incomplete: true, apiError: true,
-        maxBlock: blockTime(2) * 1000, scannedToTimestamp: null, coveredTopicCount: 0,
-        failureSamples: [reason] });
+    const r3 = harness({ head: 40_000, logs: [], eventApiAllowed: true });
+    expect(await r3.scan()).toMatchObject({ incomplete: true, apiError: false, scannedToTimestamp: blockTime(30_001) * 1000, safeHead: blockTime(40_000) * 1000, failureSamples: ["tron-rpc-range-budget"] });
+    expect(r3.fetcher.mock.calls.map(([, i]) => JSON.parse(String(i?.body))).filter((r) => r.method === "eth_getLogs")).toHaveLength(3);
+    expect(r3.fetcher.mock.calls.some(([u]) => String(u).includes("/v1/contracts/"))).toBe(false);
+
+    for (const { clockOffsetMs, reason } of [{ clockOffsetMs: 600_001, reason: "tron-rpc-stale-solid-head" }, { clockOffsetMs: -30_001, reason: "tron-rpc-future-solid-head" }]) {
+      const h = harness({ nowMs: blockTime(308) * 1000 + clockOffsetMs, gridAllowed: true, eventApiAllowed: true });
+      for (let a = 0; a < 2; a++) expect(await h.scan()).toMatchObject({ rows: [], incomplete: true, apiError: true, maxBlock: blockTime(2) * 1000, scannedToTimestamp: null, coveredTopicCount: 0, failureSamples: [reason] });
+      expect(h.fetcher.mock.calls.some(([u]) => String(u).includes("/v1/contracts/"))).toBe(false);
+      expect(await h.scan(0)).toMatchObject({ incomplete: false, tronRpc: { source: "trongrid-events" } });
     }
-    expect(fetcher.mock.calls.some(([url]) => String(url).includes("/v1/contracts/"))).toBe(false);
-    expect(await scan(0)).toMatchObject({ incomplete: false, tronRpc: { source: "trongrid-events" } });
-  });
 
-  it("uses a fresh fallback solid head after rejecting a stale Dwellir head", async () => {
-    const { scan } = harness({ gridAllowed: true, eventApiAllowed: true,
-      respond: (url) => url.includes("dwellir.com/walletsolidity/getnowblock")
-        ? Response.json({ blockID: hash(308).slice(2),
-          block_header: { raw_data: { number: 308, timestamp: blockTime(8) * 1000 } } }) : undefined });
-    expect(await scan()).toMatchObject({ incomplete: false, apiError: false,
-      scannedToTimestamp: blockTime(8) * 1000, tronRpc: { source: "trongrid-jsonrpc",
-        fallbackReason: "dwellir:tron-rpc-stale-solid-head", eventApiCalls: 0 } });
-  });
+    expect(await harness({ gridAllowed: true, eventApiAllowed: true, respond: (u) => u.includes("dwellir.com/walletsolidity/getnowblock") ? Response.json({ blockID: hash(308).slice(2), block_header: { raw_data: { number: 308, timestamp: blockTime(8) * 1000 } } }) : undefined }).scan())
+      .toMatchObject({ incomplete: false, apiError: false, scannedToTimestamp: blockTime(8) * 1000, tronRpc: { source: "trongrid-jsonrpc", fallbackReason: "dwellir:tron-rpc-stale-solid-head", eventApiCalls: 0 } });
 
-  it("does not renew freshness when the admitted head expires during an otherwise complete scan", async () => {
     const nowMs = blockTime(308) * 1000 + 9 * 60_000;
-    const { scan, fetcher } = harness({ nowMs, runtimeBudgetMs: 120_000, logs: [],
-      gridAllowed: true, eventApiAllowed: true, respond: (_url, request) => {
-        if (request.method === "eth_getLogs") vi.mocked(Date.now).mockReturnValue(nowMs + 60_001);
-        return undefined;
-      } });
-    expect(await scan()).toMatchObject({ rows: [], incomplete: true, apiError: true,
-      scannedToTimestamp: null, maxBlock: blockTime(2) * 1000,
-      failureSamples: ["tron-rpc-stale-solid-head"], tronRpc: { eventApiCalls: 0 } });
-    expect(fetcher.mock.calls.some(([url]) => String(url).includes("/v1/contracts/"))).toBe(false);
+    const exp = harness({ nowMs, runtimeBudgetMs: 120_000, logs: [], gridAllowed: true, eventApiAllowed: true, respond: (_u, r) => { if (r.method === "eth_getLogs") vi.mocked(Date.now).mockReturnValue(nowMs + 60_001); return undefined; } });
+    expect(await exp.scan()).toMatchObject({ rows: [], incomplete: true, apiError: true, scannedToTimestamp: null, maxBlock: blockTime(2) * 1000, failureSamples: ["tron-rpc-stale-solid-head"], tronRpc: { eventApiCalls: 0 } });
+    expect(exp.fetcher.mock.calls.some(([u]) => String(u).includes("/v1/contracts/"))).toBe(false);
+
+    for (const opts of [{ limit: 0 }, { expired: true }]) {
+      const b = harness({ ...opts, eventApiAllowed: true });
+      expect(await b.scan()).toMatchObject({ rows: [], incomplete: true, scannedToTimestamp: null, maxBlock: blockTime(2) * 1000, failureSamples: ["tron-rpc-budget-exhausted"] });
+      expect(b.fetcher).not.toHaveBeenCalled();
+    }
+
+    const z = harness({ eventApiAllowed: true });
+    expect(await z.scan(0)).toMatchObject({ incomplete: false, tronRpc: { source: "trongrid-events", dwellirCalls: 0, trongridRpcCalls: 0, eventApiCalls: 3, fallbackReason: "tron-rpc-bootstrap-event-api" } });
+    expect(z.fetcher.mock.calls.every(([u]) => String(u).includes("/v1/contracts/"))).toBe(true);
+
+    const ah = harness({ eventApiAllowed: true }), cursor = blockTime(9) * 1000;
+    expect(await ah.scan(cursor)).toMatchObject({ incomplete: true, scannedToTimestamp: null, maxBlock: cursor, safeHead: blockTime(8) * 1000, failureSamples: ["tron-rpc-cursor-ahead"] });
+    expect(ah.fetcher.mock.calls.some(([u]) => String(u).includes("/v1/contracts/"))).toBe(false);
   });
 
   it("uses the real transport to preserve inclusive timestamp cursors, all topics and local identities", async () => {
@@ -339,55 +325,31 @@ describe("Tron freeze JSON-RPC scan", () => {
     expect(result.failureSamples).toEqual([failure === "context" ? "tron-rpc-block-context-mismatch" : "tron-rpc-invalid-event-amount"]);
   });
 
-  it.each([{ limit: 0 }, { expired: true }])("does not fetch or advance when the shared budget is closed: %j", async (options) => {
-    const { scan, fetcher } = harness({ ...options, eventApiAllowed: true });
-    expect(await scan()).toMatchObject({ rows: [], incomplete: true, scannedToTimestamp: null,
-      maxBlock: blockTime(2) * 1000, failureSamples: ["tron-rpc-budget-exhausted"] });
-    expect(fetcher).not.toHaveBeenCalled();
-  });
-
   it("retains a TronGrid failure when the following boundary-header read exhausts the budget", async () => {
-    const { scan, fetcher, reader } = harness({ logs: [], gridAllowed: true, limit: 13,
-      respond: (_url, request) => {
-        if (request.method !== "eth_getLogs") return undefined;
-        const filter = request.params[0] as Filter;
-        if (!filter.address) return undefined;
-        if (Number(filter.fromBlock) === 4) return new Response("unavailable", { status: 503 });
-        if (Number(filter.toBlock) > 3) return Response.json({ jsonrpc: "2.0", id: request.id,
-          error: { code: -32005, message: "range too large" } });
-        return undefined;
-      } });
-    const result = await scan();
-    expect(result).toMatchObject({ incomplete: true, apiError: false, scannedToTimestamp: null,
-      failureSamples: ["tron-rpc-budget-exhausted"], tronRpc: {
-        fallbackReason: "tron-rpc-budget-exhausted", trongridFailureReason: "trongrid:tron-rpc-transport-error",
-      } });
+    const { scan, fetcher, reader } = harness({ logs: [], gridAllowed: true, limit: 13, respond: (_u, r) => {
+      if (r.method !== "eth_getLogs") return undefined;
+      const f = r.params[0] as Filter;
+      if (!f.address) return undefined;
+      if (Number(f.fromBlock) === 4) return new Response("unavailable", { status: 503 });
+      return Number(f.toBlock) > 3 ? Response.json({ jsonrpc: "2.0", id: r.id, error: { code: -32005, message: "range too large" } }) : undefined;
+    } });
+    expect(await scan()).toMatchObject({ incomplete: true, apiError: false, scannedToTimestamp: null, failureSamples: ["tron-rpc-budget-exhausted"], tronRpc: { fallbackReason: "tron-rpc-budget-exhausted", trongridFailureReason: "trongrid:tron-rpc-transport-error" } });
     expect(reader.failures).toContain("trongrid:tron-rpc-transport-error");
     expect(fetcher).toHaveBeenCalledTimes(13);
   });
 
-  it("uses the existing event-API bootstrap for a zero timestamp cursor", async () => {
-    const { scan, fetcher } = harness({ eventApiAllowed: true });
-    expect(await scan(0)).toMatchObject({ incomplete: false, tronRpc: {
-      source: "trongrid-events", dwellirCalls: 0, trongridRpcCalls: 0, eventApiCalls: 3,
-      fallbackReason: "tron-rpc-bootstrap-event-api",
-    } });
-    expect(fetcher.mock.calls.every(([url]) => String(url).includes("/v1/contracts/"))).toBe(true);
-  });
-
-  it("does not fall back or advance an already-ahead timestamp cursor", async () => {
-    const { scan, fetcher } = harness({ eventApiAllowed: true });
-    const cursor = blockTime(9) * 1000;
-    expect(await scan(cursor)).toMatchObject({ incomplete: true, scannedToTimestamp: null, maxBlock: cursor,
-      safeHead: blockTime(8) * 1000, failureSamples: ["tron-rpc-cursor-ahead"] });
+  it("supports opt-in tronRpcBootstrap from startBlock and bootstrapWindows without Event API fallback", async () => {
+    const { reader, fetcher, runBudget } = harness({ head: 8, eventApiAllowed: true, logs: [rawLog(4, 2)] });
+    const boot = (cfg: typeof usdt, ts: number) => fetchTronEventsWithRpc({
+      config: cfg, apiKey: "test-trongrid-key", lastTimestampMs: ts, runBudget,
+      rateLimit: (fn) => fn(), signal: new AbortController().signal, reader, eventApiAllowed: true,
+    });
+    const wCfg = { ...usdt, tronRpcBootstrap: true, startBlock: 2, bootstrapWindows: [[2, 5], [6, 8]] as const };
+    const s1 = await boot(wCfg, 0);
+    expect(s1).toMatchObject({ incomplete: true, apiError: false, scannedToTimestamp: blockTime(5) * 1000, failureSamples: ["tron-rpc-range-budget"] });
+    expect(s1.rows.map((r) => [r.block_number, r.amount_native])).toEqual([[4, 25]]);
+    expect(await boot(wCfg, s1.scannedToTimestamp!)).toMatchObject({ incomplete: false, apiError: false, scannedToTimestamp: blockTime(8) * 1000 });
+    expect(await boot({ ...usdt, tronRpcBootstrap: true }, 0)).toMatchObject({ incomplete: true, apiError: true, scannedToTimestamp: null, failureSamples: ["tron-rpc-missing-bootstrap-block"] });
     expect(fetcher.mock.calls.some(([url]) => String(url).includes("/v1/contracts/"))).toBe(false);
-  });
-
-  it("proves quiet all-topic coverage without inventing rows or repair skips", async () => {
-    const { scan } = harness({ logs: [] });
-    expect(await scan()).toMatchObject({ rows: [], incomplete: false, apiError: false,
-      scannedToTimestamp: blockTime(8) * 1000, topicCount: 3, coveredTopicCount: 3,
-      tronRpc: { orderRepairSkippedRows: 0, orderRepairSkipReason: null,
-        amountRepairSkippedRows: 0, amountRepairSkipReason: null } });
   });
 });
