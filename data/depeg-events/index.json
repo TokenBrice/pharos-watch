@@ -1,5 +1,23 @@
 [
   {
+    "slug": "apxusd-2026-11-14",
+    "stablecoinId": "apxusd-apyx",
+    "symbol": "apxUSD",
+    "pegType": "peggedUSD",
+    "direction": "below",
+    "peakDeviationBps": -1781,
+    "startedAt": 1794699110
+  },
+  {
+    "slug": "audd-2026-11-14-down",
+    "stablecoinId": "audd-novatti",
+    "symbol": "AUDD",
+    "pegType": "peggedAUD",
+    "direction": "below",
+    "peakDeviationBps": -960,
+    "startedAt": 1794647828
+  },
+  {
     "slug": "eurs-2026-11-10",
     "stablecoinId": "eurs-stasis",
     "symbol": "EURS",
@@ -97,6 +115,15 @@
     "direction": "above",
     "peakDeviationBps": 536,
     "startedAt": 1787692588
+  },
+  {
+    "slug": "musd-2026-08-22",
+    "stablecoinId": "meusd-mezo",
+    "symbol": "MUSD",
+    "pegType": "peggedUSD",
+    "direction": "below",
+    "peakDeviationBps": -706,
+    "startedAt": 1787370407
   },
   {
     "slug": "xaum-2026-08-14",
@@ -257,7 +284,7 @@
     "symbol": "EURS",
     "pegType": "peggedEUR",
     "direction": "above",
-    "peakDeviationBps": 713,
+    "peakDeviationBps": 875,
     "startedAt": 1783883080
   },
   {
@@ -266,10 +293,30 @@
     "symbol": "cNGN",
     "pegType": "peggedNGN",
     "direction": "below",
-    "peakDeviationBps": -509,
+    "peakDeviationBps": -668,
     "startedAt": 1783650896
   },
   {
+    "retainedPage": {
+      "id": 90453,
+      "stablecoinId": "usda-alpha-partner",
+      "symbol": "USDA",
+      "pegType": "peggedUSD",
+      "direction": "below",
+      "peakDeviationBps": -503,
+      "startedAt": 1783297163,
+      "endedAt": null,
+      "startPrice": 0.980372,
+      "peakPrice": 0.949453,
+      "recoveryPrice": null,
+      "pegReference": 0.9997486952703307,
+      "source": "live",
+      "confirmationSources": "pool:pancakeswap:cg_onchain",
+      "pendingReason": "low-confidence",
+      "closeReason": null,
+      "provenance": null,
+      "slug": "usda-2026-07-06"
+    },
     "slug": "usda-2026-07-06",
     "stablecoinId": "usda-alpha-partner",
     "symbol": "USDA",
@@ -284,7 +331,7 @@
     "symbol": "USDA",
     "pegType": "peggedUSD",
     "direction": "below",
-    "peakDeviationBps": -1205,
+    "peakDeviationBps": -1229,
     "startedAt": 1783297163
   },
   {
@@ -322,6 +369,15 @@
     "direction": "below",
     "peakDeviationBps": -8997,
     "startedAt": 1782453826
+  },
+  {
+    "slug": "kag-2026-06-25",
+    "stablecoinId": "kag-kinesis",
+    "symbol": "KAG",
+    "pegType": "peggedSILVER",
+    "direction": "below",
+    "peakDeviationBps": -884,
+    "startedAt": 1782420640
   },
   {
     "slug": "reusd-2026-06-24",
@@ -365,7 +421,7 @@
     "symbol": "REUR",
     "pegType": "peggedEUR",
     "direction": "below",
-    "peakDeviationBps": -6933,
+    "peakDeviationBps": -6934,
     "startedAt": 1782145197
   },
   {
@@ -374,7 +430,7 @@
     "symbol": "GYEN",
     "pegType": "peggedJPY",
     "direction": "below",
-    "peakDeviationBps": -6439,
+    "peakDeviationBps": -6454,
     "startedAt": 1782067771
   },
   {
@@ -401,7 +457,7 @@
     "symbol": "USDR",
     "pegType": "peggedUSD",
     "direction": "below",
-    "peakDeviationBps": -7492,
+    "peakDeviationBps": -9834,
     "startedAt": 1782038941
   },
   {
@@ -437,7 +493,7 @@
     "symbol": "MAI",
     "pegType": "peggedUSD",
     "direction": "below",
-    "peakDeviationBps": -1916,
+    "peakDeviationBps": -1917,
     "startedAt": 1781364925
   },
   {
@@ -475,6 +531,15 @@
     "direction": "above",
     "peakDeviationBps": 1508,
     "startedAt": 1780392000
+  },
+  {
+    "slug": "usda-2026-06-01",
+    "stablecoinId": "usda-alpha-partner",
+    "symbol": "USDA",
+    "pegType": "peggedUSD",
+    "direction": "below",
+    "peakDeviationBps": -626,
+    "startedAt": 1780343392
   },
   {
     "slug": "eurs-2026-06-01",
@@ -572,7 +637,7 @@
     "symbol": "pmUSD",
     "pegType": "peggedUSD",
     "direction": "below",
-    "peakDeviationBps": -6902,
+    "peakDeviationBps": -7186,
     "startedAt": 1777682936
   },
   {
@@ -1026,15 +1091,6 @@
     "startedAt": 1773863215
   },
   {
-    "slug": "reusd-2026-03-18-down-87852",
-    "stablecoinId": "reusd-resupply",
-    "symbol": "REUSD",
-    "pegType": "peggedUSD",
-    "direction": "below",
-    "peakDeviationBps": -580,
-    "startedAt": 1773859574
-  },
-  {
     "slug": "eurm-2026-03-17",
     "stablecoinId": "ceur-celo",
     "symbol": "EURm",
@@ -1042,15 +1098,6 @@
     "direction": "below",
     "peakDeviationBps": -656,
     "startedAt": 1773782144
-  },
-  {
-    "slug": "reusd-2026-03-17-down-87744",
-    "stablecoinId": "reusd-resupply",
-    "symbol": "REUSD",
-    "pegType": "peggedUSD",
-    "direction": "below",
-    "peakDeviationBps": -528,
-    "startedAt": 1773771343
   },
   {
     "slug": "gyen-2026-03-17-down-87738",
@@ -2041,5 +2088,41 @@
     "direction": "below",
     "peakDeviationBps": -1211,
     "startedAt": 1678500095
+  },
+  {
+    "slug": "brz-2023-03-01",
+    "stablecoinId": "brz-transfero",
+    "symbol": "BRZ",
+    "pegType": "peggedBRL",
+    "direction": "above",
+    "peakDeviationBps": 2001,
+    "startedAt": 1677628800
+  },
+  {
+    "slug": "brz-2023-02-18",
+    "stablecoinId": "brz-transfero",
+    "symbol": "BRZ",
+    "pegType": "peggedBRL",
+    "direction": "above",
+    "peakDeviationBps": 2312,
+    "startedAt": 1676678400
+  },
+  {
+    "slug": "brz-2023-02-11",
+    "stablecoinId": "brz-transfero",
+    "symbol": "BRZ",
+    "pegType": "peggedBRL",
+    "direction": "above",
+    "peakDeviationBps": 2653,
+    "startedAt": 1676073600
+  },
+  {
+    "slug": "brz-2023-02-07",
+    "stablecoinId": "brz-transfero",
+    "symbol": "BRZ",
+    "pegType": "peggedBRL",
+    "direction": "above",
+    "peakDeviationBps": 6156,
+    "startedAt": 1675728000
   }
 ]

@@ -6,7 +6,6 @@ import {
   WORKER_TRACKED_META_BY_ID,
 } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
-import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import {
@@ -57,7 +56,6 @@ const DEX_AGGREGATE_PRESERVE_IDS = new Set(["__global__"]);
 const DEX_LIQUIDITY_GENERATION_RETENTION_SEC = 3 * 60 * 60;
 /** Bound each prune pass so a retention shortening drains gradually instead of one oversized D1 delete in the cron tail. */
 const DEX_LIQUIDITY_PRUNE_MAX_GENERATIONS_PER_RUN = 16;
-const DEX_LIQUIDITY_HISTORY_RETENTION_SEC = 365 * DAY_SECONDS;
 const DEX_ROUTE_SET_HOLD_MAX_AGE_SEC = 60 * 60;
 const DEX_ROUTE_SET_HOLD_MIN_PRIOR_CAPACITY_USD = 100_000;
 const DEX_ROUTE_SET_HOLD_MAX_CAPACITY_RATIO = 0.5;
@@ -1079,26 +1077,6 @@ export async function pruneOldDexLiquidityGenerations(
   return dexLiquidityGenerationStore.prune(db, { nowSec, signal });
 }
 
-async function pruneOldDexLiquidityHistory(db: D1Database, nowSec: number, signal?: AbortSignal): Promise<number> {
-  throwIfAborted(signal);
-  const cutoff = nowSec - DEX_LIQUIDITY_HISTORY_RETENTION_SEC;
-  const result = await runWithOverloadRetry(
-    () =>
-      db
-        .prepare(
-          `/* pharos:dex-liquidity:history-retention-delete */
-           DELETE FROM dex_liquidity_history
-           WHERE snapshot_date < ?`,
-        )
-        .bind(cutoff)
-        .run(),
-    3,
-    signal,
-  );
-  throwIfAborted(signal);
-  return Number(result?.meta?.changes ?? 0);
-}
-
 /**
  * Stage liquidity scores (data rows, zero-score placeholders and the global
  * row) as a candidate generation. Nothing live changes here:
@@ -1461,8 +1439,8 @@ export async function persistScores(
     ]);
     await flushPendingRunRows();
 
-    // Preserve historical rows for the complete tracked catalog while pruning orphans.
-    const DEX_LIQUIDITY_TABLES = ["dex_liquidity", "dex_liquidity_history", "dex_discovery_meta"] as const;
+    // Preserve permanent daily history; prune orphans only from current and discovery state tables.
+    const DEX_LIQUIDITY_TABLES = ["dex_liquidity", "dex_discovery_meta"] as const;
     try {
       for (const table of DEX_LIQUIDITY_TABLES) {
         throwIfAborted(signal);
@@ -1542,25 +1520,9 @@ export async function writeHistoricalSnapshots(
       .filter(([, scoreResult]) => buildDexExitRouteHistoryJson(scoreResult) != null)
       .map(([id]) => id),
   );
-  let historyRowsPruned = 0;
-  let retentionPruneFailed = false;
-  const pruneHistory = async (): Promise<void> => {
-    try {
-      historyRowsPruned = await pruneOldDexLiquidityHistory(db, nowSec, signal);
-    } catch (err) {
-      rethrowIfAborted(err, signal);
-      retentionPruneFailed = true;
-      logWorkerEvent({
-        scope: "lib",
-        level: "warn",
-        event: "dex_liquidity_history_retention_prune_failed",
-        job: "sync-dex-liquidity",
-        source: "dex-liquidity-history",
-        message: "Daily DEX liquidity snapshot retention prune failed",
-        error: err,
-      });
-    }
-  };
+  // Daily DEX liquidity history is a permanent archive (no automatic age delete).
+  const historyRowsPruned = 0;
+  const retentionPruneFailed = false;
 
   try {
     throwIfAborted(signal);
@@ -1594,7 +1556,6 @@ export async function writeHistoricalSnapshots(
     const targetObservedIds = new Set([...existingObservedRows.keys(), ...incomingObservedIds]);
 
     if (canReuseHistoricalSnapshot(existingRows, expectedActiveIds, targetObservedIds, incomingRouteHistoryIds)) {
-      await pruneHistory();
       return {
         snapshotRowsWritten: 0,
         skipped: true,
@@ -1660,7 +1621,6 @@ export async function writeHistoricalSnapshots(
       ...prepareMultiRowInsertStatements(db, DEX_LIQUIDITY_HISTORY_INSERT_SQL, snapshotRows),
     ];
     await executeAtomicBatch(db, replacementStatements, { signal });
-    await pruneHistory();
     logWorkerEventArgs("handler", "info",
       `[dex-liquidity] Reconciled daily snapshot (${existingCount}/${existingObserved} -> ${snapshotRows.length}/${targetObservedIds.size}, incoming=${incomingObserved}) for ${new Date(todayMidnight * 1000).toISOString().slice(0, 10)}`,
     );

@@ -5,7 +5,7 @@ import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-sup
 
 import type { D1Database, D1PreparedStatement, D1Result } from "@shared/types/cloudflare-runtime";
 import { ACTIVE_YIELD_BEARING_STABLECOINS } from "@shared/lib/tracked-stablecoin-utils";
-import { YIELD_HISTORY_MAX_DAYS, YIELD_HISTORY_RAW_DAYS } from "@shared/lib/yield-history-policy";
+import { YIELD_HISTORY_RAW_DAYS } from "@shared/lib/yield-history-policy";
 import { computePYS } from "@shared/lib/yield-scoring";
 import {
   YIELD_BENCHMARK_KEY_CURRENCY,
@@ -878,11 +878,7 @@ describe("publishYieldCoordinatorResults", () => {
     expect(history[historyRetentionIndex]?.binds[0]).toBe(
       Math.floor(FIXED_NOW.getTime() / (1000 * DAY_SECONDS)) * DAY_SECONDS - YIELD_HISTORY_RAW_DAYS * DAY_SECONDS,
     );
-    const dailyRetentionIndex = history.findIndex(hasSql("pharos:yield-sync:daily-history-retention-delete"),
-    );
-    expect(history[dailyRetentionIndex]?.binds[0]).toBe(
-      Math.floor(FIXED_NOW.getTime() / 1000) - YIELD_HISTORY_MAX_DAYS * DAY_SECONDS,
-    );
+    expect(history.some(hasSql("pharos:yield-sync:daily-history-retention-delete"))).toBe(false);
     expect(handoffCleanupIndex).toBeGreaterThan(historyRetentionIndex);
     // The drain stops when a chunk reports no changes; an empty fixture must not
     // make it repeat the same coin for the whole 250,000-row budget.
@@ -1184,7 +1180,7 @@ describe("pruneYieldTables", () => {
     const prepare = db.prepare.bind(db);
     let retentionAttempts = 0;
     vi.spyOn(db, "prepare").mockImplementation((sql) => {
-      if (sql.includes("pharos:yield-sync:daily-history-retention-delete") && ++retentionAttempts === 1) {
+      if (sql.includes("pharos:yield-sync:history-retention-delete") && ++retentionAttempts === 1) {
         throw new Error("D1_ERROR: D1 DB is overloaded. Requests queued for too long.");
       }
       return prepare(sql);
@@ -1214,7 +1210,7 @@ describe("pruneYieldTables", () => {
   it("surfaces a missing mandatory daily-history table during retention", async () => {
     const db = mockD1([
       {
-        match: "pharos:yield-sync:daily-history-retention-delete",
+        match: "pharos:yield-sync:history-retention-delete",
         rows: [],
         throwError: new Error("D1_ERROR: no such table: yield_history_daily"),
       },

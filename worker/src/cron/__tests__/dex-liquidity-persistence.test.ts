@@ -65,11 +65,7 @@ if (!INACTIVE_TRACKED_STABLECOIN) {
 
 function makeDb(options: {
   historyError?: unknown;
-  candidateCoverage?: {
-    row_count: number;
-    active_asset_rows: number;
-    global_rows: number;
-  };
+  candidateCoverage?: { row_count: number; active_asset_rows: number; global_rows: number };
   deploymentOutcomeRows?: DexDeploymentCensusRow[];
   onCensusRead?: () => void;
   currentRouteRows?: Array<{ stablecoin_id: string; score_components_json: string | null }>;
@@ -78,17 +74,9 @@ function makeDb(options: {
   return mockD1([
     { match: "SELECT stablecoin_id, score_components_json", rows: options.currentRouteRows ?? [] },
     { match: "FROM dex_liquidity_history", rows: [], throwError: options.historyError },
-    {
-      match: "FROM dex_deployment_outcomes",
-      get rows() {
-        options.onCensusRead?.();
-        return (options.deploymentOutcomeRows ?? []).map((row) => ({ ...row }));
-      },
-    },
+    { match: "FROM dex_deployment_outcomes", get rows() { options.onCensusRead?.(); return (options.deploymentOutcomeRows ?? []).map((row) => ({ ...row })); } },
     { match: "SELECT DISTINCT stablecoin_id", rows: (options.orphanIds ?? []).map((stablecoin_id) => ({ stablecoin_id })) },
-    { match: "COUNT(*) AS row_count", rows: [options.candidateCoverage ?? {
-      row_count: ACTIVE_STABLECOINS.length + 1, active_asset_rows: ACTIVE_STABLECOINS.length, global_rows: 1,
-    }] },
+    { match: "COUNT(*) AS row_count", rows: [options.candidateCoverage ?? { row_count: ACTIVE_STABLECOINS.length + 1, active_asset_rows: ACTIVE_STABLECOINS.length, global_rows: 1 }] },
     { match: " RETURNING generation_id", rows: [{ generation_id: "expired" }] },
     { match: " RETURNING 1", rows: [{ "1": 1 }] },
     { match: "INSERT INTO dex_liquidity_publication_generations", rows: [] },
@@ -102,27 +90,15 @@ const DEX_LIQUIDITY_RUN_ROW_BIND_COUNT = 32;
 
 function extractDexLiquidityRunRows(statements: readonly MockPreparedStatement[]): unknown[][] {
   const rows: unknown[][] = [];
-  for (const statement of statements) {
-    if (statement.boundValues.length % DEX_LIQUIDITY_RUN_ROW_BIND_COUNT !== 0) {
-      throw new Error("DEX liquidity run-row statement has an incomplete bind group");
-    }
-    for (
-      let index = 0;
-      index < statement.boundValues.length;
-      index += DEX_LIQUIDITY_RUN_ROW_BIND_COUNT
-    ) {
-      rows.push(
-        statement.boundValues.slice(index, index + DEX_LIQUIDITY_RUN_ROW_BIND_COUNT),
-      );
-    }
+  for (const s of statements) {
+    if (s.boundValues.length % DEX_LIQUIDITY_RUN_ROW_BIND_COUNT !== 0) throw new Error("DEX liquidity run-row statement has an incomplete bind group");
+    for (let i = 0; i < s.boundValues.length; i += DEX_LIQUIDITY_RUN_ROW_BIND_COUNT) rows.push(s.boundValues.slice(i, i + DEX_LIQUIDITY_RUN_ROW_BIND_COUNT));
   }
   return rows;
 }
 
 function getPreparedBatchStatements(sqlFragment: string): MockPreparedStatement[] {
-  return vi.mocked(batchExecute).mock.calls.flatMap(([, statements]) =>
-    (statements as MockPreparedStatement[]).filter((statement) => statement.sql.includes(sqlFragment))
-  );
+  return vi.mocked(batchExecute).mock.calls.flatMap(([, stmts]) => (stmts as MockPreparedStatement[]).filter((s) => s.sql.includes(sqlFragment)));
 }
 
 
@@ -135,228 +111,84 @@ describe("dex-liquidity persistence", () => {
 
   it("persists scored rows, placeholders, and the global sentinel row", async () => {
     const metrics = initMetrics("usdt-tether", "USDT");
-    metrics.totalTvlUsd = 123_456;
-    metrics.totalVolume24hUsd = 22_222;
-    metrics.totalVolume7dUsd = 155_555;
-    metrics.poolCount = 2;
-    metrics.pairs = new Set(["USDT-USDC", "USDT-DAI"]);
-    metrics.chains = new Set(["Ethereum", "Base"]);
-    metrics.protocolTvl = { curve: 100_000, "uniswap-v3": 23_456 };
-    metrics.chainTvl = { Ethereum: 100_000, Base: 23_456 };
-    metrics.topPools = [
-      {
-        poolId: "ethereum:curve",
-        project: "curve",
-        chain: "Ethereum",
-        tvlUsd: 100_000,
-        symbol: "USDT-USDC",
-        volumeUsd1d: 10_000,
-        poolType: "curve-stableswap",
-        source: "dl",
-      },
-    ];
-    metrics.effectiveTvl = 100_111.7;
-
+    Object.assign(metrics, {
+      totalTvlUsd: 123_456, totalVolume24hUsd: 22_222, totalVolume7dUsd: 155_555, poolCount: 2,
+      pairs: new Set(["USDT-USDC", "USDT-DAI"]), chains: new Set(["Ethereum", "Base"]),
+      protocolTvl: { curve: 100_000, "uniswap-v3": 23_456 }, chainTvl: { Ethereum: 100_000, Base: 23_456 },
+      topPools: [{ poolId: "ethereum:curve", project: "curve", chain: "Ethereum", tvlUsd: 100_000, symbol: "USDT-USDC", volumeUsd1d: 10_000, poolType: "curve-stableswap", source: "dl" }],
+      effectiveTvl: 100_111.7,
+    });
+    const genId = buildDexLiquidityPublicationGenerationId(1_700_000_000);
     const result = await persistScores(
       makeDb(),
       new Map([["usdt-tether", metrics]]),
-      new Map([
-        [
-          "usdt-tether",
-          makeFullScoreResult({
-            tvl: 123_456,
-            vol24h: 22_222,
-            volumeAvailability: makeCompleteVolumeAvailability(22_222, 155_555),
-            score: 78,
-            hhi: 0.2222,
-            durability: 81,
-            components: {
-              tvlDepth: 70,
-              volumeActivity: 60,
-              poolQuality: 80,
-              durability: 81,
-              pairDiversity: 10,
-            },
-            weightedBalanceRatio: 0.91,
-            organicFrac: 0.67,
-            avgStress: 12.34,
-            lockedLiqPct: 0.55,
-            coverageClass: "mixed",
-            coverageConfidence: 0.85,
-            sourceMix: {
-              dl: { poolCount: 1, tvlUsd: 100_000 },
-              gecko_terminal: { poolCount: 1, tvlUsd: 23_456 },
-            },
-            balanceMeasuredTvlUsd: 120_000,
-            organicMeasuredTvlUsd: 120_000,
-          }),
-        ],
-      ]),
+      new Map([["usdt-tether", makeFullScoreResult({
+        tvl: 123_456, vol24h: 22_222, volumeAvailability: makeCompleteVolumeAvailability(22_222, 155_555),
+        score: 78, hhi: 0.2222, durability: 81,
+        components: { tvlDepth: 70, volumeActivity: 60, poolQuality: 80, durability: 81, pairDiversity: 10 },
+        weightedBalanceRatio: 0.91, organicFrac: 0.67, avgStress: 12.34, lockedLiqPct: 0.55,
+        coverageClass: "mixed", coverageConfidence: 0.85,
+        sourceMix: { dl: { poolCount: 1, tvlUsd: 100_000 }, gecko_terminal: { poolCount: 1, tvlUsd: 23_456 } },
+        balanceMeasuredTvlUsd: 120_000, organicMeasuredTvlUsd: 120_000,
+      })]]),
       {
-        totalTvl: 456_789,
-        totalVol24h: 99_999,
-        totalVol7d: 700_000,
+        totalTvl: 456_789, totalVol24h: 99_999, totalVol7d: 700_000,
         volumeAvailability: makeCompleteVolumeAvailability(99_999, 700_000),
-        poolCount: 12,
-        chainCount: 4,
-        protocolTvl: { curve: 200_000 },
-        chainTvl: { ethereum: 300_000 },
+        poolCount: 12, chainCount: 4, protocolTvl: { curve: 200_000 }, chainTvl: { ethereum: 300_000 },
       },
       1_700_000_000,
       new Map([["usdt-tether", 0.9], ["usdc-circle", 0.8], [INACTIVE_TRACKED_STABLECOIN.id, 0.7]]),
     );
 
     expect(result).toEqual({
-      placeholderCount: ACTIVE_STABLECOINS.length - 1,
-      orphanRowsDeleted: 0,
-      orphanCleanupFailed: false,
-      generationId: buildDexLiquidityPublicationGenerationId(1_700_000_000),
-      expectedRowCount: ACTIVE_STABLECOINS.length + 1,
-      candidateRowsWritten: ACTIVE_STABLECOINS.length + 1,
-      inactiveMetricRowsSkipped: 0,
-      inactiveMetricIdsSkipped: [],
+      placeholderCount: ACTIVE_STABLECOINS.length - 1, orphanRowsDeleted: 0, orphanCleanupFailed: false,
+      generationId: genId, expectedRowCount: ACTIVE_STABLECOINS.length + 1, candidateRowsWritten: ACTIVE_STABLECOINS.length + 1,
+      inactiveMetricRowsSkipped: 0, inactiveMetricIdsSkipped: [],
       exitRouteContinuity: {
-        baselineAvailable: true,
-        held: 0,
-        heldCoins: [],
-        heldCoinsOmitted: 0,
-        refused: ACTIVE_STABLECOINS.length,
-        refusedReasons: {
-          "empty-previous": 1,
-          "empty-candidate": ACTIVE_STABLECOINS.length - 1,
-        },
+        baselineAvailable: true, held: 0, heldCoins: [], heldCoinsOmitted: 0, refused: ACTIVE_STABLECOINS.length,
+        refusedReasons: { "empty-previous": 1, "empty-candidate": ACTIVE_STABLECOINS.length - 1 },
       },
       exitRouteSelection: {
-        baselineAvailable: true,
-        baselineUnavailableReason: null,
-        comparedCoins: ACTIVE_STABLECOINS.length,
-        unavailableCoins: 0,
-        changedCoins: 0,
-        routesAdded: 0,
-        routesRemoved: 0,
-        removalReasons: {},
-        topCoins: [],
-        topCoinsOmitted: 0,
+        baselineAvailable: true, baselineUnavailableReason: null, comparedCoins: ACTIVE_STABLECOINS.length,
+        unavailableCoins: 0, changedCoins: 0, routesAdded: 0, routesRemoved: 0, removalReasons: {}, topCoins: [], topCoinsOmitted: 0,
       },
       retention: {
-        cutoff: 1_700_000_000 - 3 * 60 * 60,
-        deletedRows: 2,
-        deletedRunRows: 1,
-        deletedGenerationRows: 1,
-        oldestRemainingAt: null,
-        durationMs: expect.any(Number),
-        error: null,
+        cutoff: 1_700_000_000 - 3 * 60 * 60, deletedRows: 2, deletedRunRows: 1, deletedGenerationRows: 1,
+        oldestRemainingAt: null, durationMs: expect.any(Number), error: null,
       },
     });
 
     const prepared = getPreparedBatchStatements("INSERT OR REPLACE INTO dex_liquidity_run_rows");
     const preparedRows = extractDexLiquidityRunRows(prepared);
     expect(preparedRows).toHaveLength(ACTIVE_STABLECOINS.length + 1);
-    expect(preparedRows.map((row) => row[1])).toEqual([
-      "usdt-tether",
-      ...ACTIVE_STABLECOINS.filter((coin) => coin.id !== "usdt-tether").map((coin) => coin.id),
-      "__global__",
-    ]);
+    expect(preparedRows.map((row) => row[1])).toEqual(["usdt-tether", ...ACTIVE_STABLECOINS.filter((c) => c.id !== "usdt-tether").map((c) => c.id), "__global__"]);
     const candidateCalls = vi.mocked(batchExecute).mock.calls.filter(([, statements]) =>
-      (statements as MockPreparedStatement[]).some((statement) =>
-        statement.sql.includes("INSERT OR REPLACE INTO dex_liquidity_run_rows")
-      )
-    );
+      (statements as MockPreparedStatement[]).some((s) => s.sql.includes("INSERT OR REPLACE INTO dex_liquidity_run_rows")));
     expect(DEX_LIQUIDITY_PERSISTENCE_BATCH_SIZE).toBe(15);
     expect(prepared).toHaveLength(Math.ceil(preparedRows.length / 3));
-    expect(candidateCalls).toHaveLength(
-      Math.ceil(preparedRows.length / DEX_LIQUIDITY_PERSISTENCE_BATCH_SIZE),
-    );
+    expect(candidateCalls).toHaveLength(Math.ceil(preparedRows.length / DEX_LIQUIDITY_PERSISTENCE_BATCH_SIZE));
     expect(candidateCalls.every(([, statements]) => statements.length <= 5)).toBe(true);
     expect(candidateCalls[candidateCalls.length - 1]?.[1]).toHaveLength(
-      Math.ceil(
-        (preparedRows.length % DEX_LIQUIDITY_PERSISTENCE_BATCH_SIZE
-          || DEX_LIQUIDITY_PERSISTENCE_BATCH_SIZE) / 3,
-      ),
-    );
+      Math.ceil((preparedRows.length % DEX_LIQUIDITY_PERSISTENCE_BATCH_SIZE || DEX_LIQUIDITY_PERSISTENCE_BATCH_SIZE) / 3));
     expect(prepared.length).toBeLessThan(preparedRows.length);
-    expect(prepared.every((statement) => statement.boundValues.length <= 3 * DEX_LIQUIDITY_RUN_ROW_BIND_COUNT)).toBe(true);
+    expect(prepared.every((s) => s.boundValues.length <= 3 * DEX_LIQUIDITY_RUN_ROW_BIND_COUNT)).toBe(true);
 
     const usdtRow = preparedRows.find((row) => row[1] === "usdt-tether");
     const usdcPlaceholder = preparedRows.find((row) => row[1] === "usdc-circle");
     const globalRow = preparedRows.find((row) => row[1] === "__global__");
 
     expect(usdtRow).toEqual([
-      buildDexLiquidityPublicationGenerationId(1_700_000_000),
-      "usdt-tether",
-      "USDT",
-      123_456,
-      22_222,
-      155_555,
-      1,
-      JSON.stringify(makeCompleteVolumeAvailability(22_222, 155_555)),
-      2,
-      2,
-      2,
-      JSON.stringify({ curve: 100_000, "uniswap-v3": 23_456 }),
-      JSON.stringify({ Ethereum: 100_000, Base: 23_456 }),
-      JSON.stringify(metrics.topPools),
-      null,
-      78,
-      0.2222,
-      12.34,
-      0.91,
-      0.67,
-      100_112,
-      81,
-      JSON.stringify({
-        tvlDepth: 70,
-        volumeActivity: 60,
-        poolQuality: 80,
-        durability: 81,
-        pairDiversity: 10,
-      }),
-      0.55,
-      "mixed",
-      0.85,
-      JSON.stringify({
-        dl: { poolCount: 1, tvlUsd: 100_000 },
-        gecko_terminal: { poolCount: 1, tvlUsd: 23_456 },
-      }),
-      120_000,
-      120_000,
-      LIQUIDITY_METHODOLOGY_VERSION,
-      0.9,
-      1_700_000_000,
+      genId, "usdt-tether", "USDT", 123_456, 22_222, 155_555, 1, JSON.stringify(makeCompleteVolumeAvailability(22_222, 155_555)),
+      2, 2, 2, JSON.stringify({ curve: 100_000, "uniswap-v3": 23_456 }), JSON.stringify({ Ethereum: 100_000, Base: 23_456 }),
+      JSON.stringify(metrics.topPools), null, 78, 0.2222, 12.34, 0.91, 0.67, 100_112, 81,
+      JSON.stringify({ tvlDepth: 70, volumeActivity: 60, poolQuality: 80, durability: 81, pairDiversity: 10 }),
+      0.55, "mixed", 0.85, JSON.stringify({ dl: { poolCount: 1, tvlUsd: 100_000 }, gecko_terminal: { poolCount: 1, tvlUsd: 23_456 } }),
+      120_000, 120_000, LIQUIDITY_METHODOLOGY_VERSION, 0.9, 1_700_000_000,
     ]);
     expect(usdcPlaceholder).toEqual([
-      buildDexLiquidityPublicationGenerationId(1_700_000_000),
-      "usdc-circle",
-      "USDC",
-      0,
-      0,
-      0,
-      1,
-      expect.any(String),
-      0,
-      0,
-      0,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      0,
-      null,
-      expect.any(String),
-      null,
-      "unobserved",
-      0,
-      null,
-      0,
-      0,
-      LIQUIDITY_METHODOLOGY_VERSION,
-      0.8,
-      1_700_000_000,
+      genId, "usdc-circle", "USDC", 0, 0, 0, 1, expect.any(String), 0, 0, 0,
+      null, null, null, null, null, null, null, null, null, 0, null, expect.any(String), null,
+      "unobserved", 0, null, 0, 0, LIQUIDITY_METHODOLOGY_VERSION, 0.8, 1_700_000_000,
     ]);
     // Placeholders retain no pool: the vacuous complete-zero window at the run's volume clock.
     expect(JSON.parse(String(usdcPlaceholder?.[7]))).toMatchObject({
@@ -364,50 +196,14 @@ describe("dex-liquidity persistence", () => {
     });
     expect(JSON.parse(String(usdcPlaceholder?.[22]))).toMatchObject({
       exitRouteObservations: [],
-      exitRouteObservationCoverage: {
-        status: "unknown",
-        retainedPoolCount: 0,
-        observationCount: 0,
-      },
-      dexDeploymentCensus: {
-        state: "discovery-deferral",
-        generationId: buildDexLiquidityPublicationGenerationId(1_700_000_000),
-        publishedAtSec: 1_700_000_000,
-      },
+      exitRouteObservationCoverage: { status: "unknown", retainedPoolCount: 0, observationCount: 0 },
+      dexDeploymentCensus: { state: "discovery-deferral", generationId: genId, publishedAtSec: 1_700_000_000 },
     });
     expect(globalRow).toEqual([
-      buildDexLiquidityPublicationGenerationId(1_700_000_000),
-      "__global__",
-      "__global__",
-      456_789,
-      99_999,
-      700_000,
-      1,
-      JSON.stringify(makeCompleteVolumeAvailability(99_999, 700_000)),
-      12,
-      0,
-      4,
-      JSON.stringify({ curve: 200_000 }),
-      JSON.stringify({ ethereum: 300_000 }),
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      0,
-      null,
-      null,
-      null,
-      "unobserved",
-      0,
-      null,
-      0,
-      0,
-      LIQUIDITY_METHODOLOGY_VERSION,
-      null,
-      1_700_000_000,
+      genId, "__global__", "__global__", 456_789, 99_999, 700_000, 1, JSON.stringify(makeCompleteVolumeAvailability(99_999, 700_000)),
+      12, 0, 4, JSON.stringify({ curve: 200_000 }), JSON.stringify({ ethereum: 300_000 }),
+      null, null, null, null, null, null, null, 0, null, null, null,
+      "unobserved", 0, null, 0, 0, LIQUIDITY_METHODOLOGY_VERSION, null, 1_700_000_000,
     ]);
 
     // Staging changes nothing live; commitDexLiquidityPublication() owns the cutover.
@@ -821,8 +617,9 @@ describe("dex-liquidity persistence", () => {
       return statements.length;
     });
 
+    const db = makeDb({ orphanIds: ["retired-asset"] });
     const result = await persistScores(
-      makeDb({ orphanIds: ["retired-asset"] }),
+      db,
       new Map([["usdt-tether", metrics]]),
       new Map([["usdt-tether", makeFullScoreResult()]]),
       globalTotals(1, 1, 1, makeCompleteVolumeAvailability(1, 1), 1, 1),
@@ -832,6 +629,7 @@ describe("dex-liquidity persistence", () => {
 
     expect(result.orphanCleanupFailed).toBe(true);
     expect(result.candidateRowsWritten).toBe(ACTIVE_STABLECOINS.length + 1);
+    expect(db.getHistory().some((entry) => entry.sql.includes("dex_liquidity_history"))).toBe(false);
   });
 
   it("uses a held route set for both current and daily history rows", async () => {

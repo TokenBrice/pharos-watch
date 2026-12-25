@@ -5,12 +5,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runAdmissionAuditCli } from "../audit-mint-burn-conservation-admission";
 import { MINT_BURN_CONFIGS } from "../../src/lib/mint-burn-contracts";
+import { transferMintBurn } from "../../src/lib/mint-burn-contracts-helpers";
 import reviewedSidecar from "../../src/lib/mint-burn-conservation-reviewed.json";
 import { renderMintBurnConservationRuntime } from "../../../scripts/maintenance/generate-mint-burn-conservation-runtime";
 import type { ReviewedConservationEntry } from "../../src/lib/mint-burn-conservation";
 
 const config = MINT_BURN_CONFIGS.find((item) => item.stablecoinId === "gusd-gemini")!;
 const reviewed = reviewedSidecar.entries.find((item) => item.stablecoinId === config.stablecoinId)!;
+const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 const directories: string[] = [];
 const word = (value: number) => `0x${value.toString(16).padStart(64, "0")}`;
 
@@ -20,42 +22,30 @@ beforeEach(() => {
   vi.spyOn(process.stdout, "write").mockImplementation(() => true);
 });
 afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
-  directories.splice(0).forEach((directory) => rmSync(directory, { recursive: true, force: true }));
+  vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs();
+  directories.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true }));
 });
 
 interface AdmissionFixture {
-  directory: string;
-  semanticDir: string;
-  sidecarPath: string;
-  runtimePath: string;
-  semanticPath: string;
+  directory: string; semanticDir: string; sidecarPath: string; runtimePath: string; semanticPath: string;
   review: typeof reviewed & { configDecimals: number; semanticVerdict: string };
 }
 
 function fixture(): AdmissionFixture {
   const directory = mkdtempSync(join(tmpdir(), "pharos-conservation-cli-"));
   directories.push(directory);
-  const semanticDir = join(directory, "semantic");
-  mkdirSync(semanticDir);
-  const sidecarPath = join(directory, "reviewed.json");
-  const runtimePath = join(directory, "runtime.json");
-  writeFileSync(sidecarPath, JSON.stringify(reviewedSidecar));
-  writeFileSync(runtimePath, "runtime-sentinel");
+  const semanticDir = join(directory, "semantic"); mkdirSync(semanticDir);
+  const sidecarPath = join(directory, "reviewed.json"), runtimePath = join(directory, "runtime.json");
+  writeFileSync(sidecarPath, JSON.stringify(reviewedSidecar)); writeFileSync(runtimePath, "runtime-sentinel");
   const review = { ...reviewed, configDecimals: config.decimals, semanticVerdict: "standard-transfer" };
   const semanticPath = join(semanticDir, `${config.stablecoinId}__${config.chain.chainId}-${config.contractAddress.toLowerCase()}.json`);
   writeFileSync(semanticPath, JSON.stringify(review));
   return { directory, semanticDir, sidecarPath, runtimePath, semanticPath, review };
 }
 
-// Real audit orchestration, with deterministic JSON-RPC wire responses. The
-// resulting journal is then replayed through the CLI's request-keyed reader.
 function installRpcFixture(failingSecondWindow = false) {
   const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(input, init);
-    const body = JSON.parse(await request.text()) as { id: number; method: string; params: unknown[] } | { id: number; method: string; params: unknown[] }[];
+    const body = JSON.parse(await new Request(input, init).text()) as { id: number; method: string; params: unknown[] } | { id: number; method: string; params: unknown[] }[];
     const reply = (call: { id: number; method: string; params: unknown[] }) => {
       let result: unknown;
       if (call.method === "eth_getBlockByNumber") {
@@ -63,15 +53,10 @@ function installRpcFixture(failingSecondWindow = false) {
         result = { number: `0x${block.toString(16)}`, timestamp: `0x${(1000 + block).toString(16)}`, hash: word(block) };
       } else if (call.method === "eth_call") {
         const pin = call.params[1] as { blockHash: string };
-        const data = (call.params[0] as { data: string }).data;
-        result = data === "0x0e136b19" ? word(0) : word(failingSecondWindow && pin.blockHash === word(98) ? 101 : 100);
-      } else if (call.method === "eth_getStorageAt") {
-        result = word(0);
-      } else if (call.method === "eth_getLogs") {
-        result = [];
-      } else {
-        throw new Error(`Unexpected fixture method ${call.method}`);
-      }
+        result = (call.params[0] as { data: string }).data === "0x0e136b19" ? word(0) : word(failingSecondWindow && pin.blockHash === word(98) ? 101 : 100);
+      } else if (call.method === "eth_getStorageAt") result = word(0);
+      else if (call.method === "eth_getLogs") result = [];
+      else throw new Error(`Unexpected fixture method ${call.method}`);
       return { jsonrpc: "2.0", id: call.id, result };
     };
     return new Response(JSON.stringify(Array.isArray(body) ? body.map(reply) : reply(body)), { headers: { "content-type": "application/json" } });
@@ -83,34 +68,22 @@ function installRpcFixture(failingSecondWindow = false) {
 async function seedJournal(f: AdmissionFixture, second = false, fail = false) {
   installRpcFixture(fail);
   const out = join(f.directory, "seed");
-  const run = runAdmissionAuditCli([
-    "--ids", config.stablecoinId, "--out", out, "--to-block", "102", "--window-blocks", "2",
-    ...(second ? ["--second-window-to", "98"] : []),
-  ], f);
-  if (fail) await expect(run).rejects.toThrow("audited window(s) not ok");
-  else await run;
+  const run = runAdmissionAuditCli(["--ids", config.stablecoinId, "--out", out, "--to-block", "102", "--window-blocks", "2", ...(second ? ["--second-window-to", "98"] : [])], f);
+  if (fail) await expect(run).rejects.toThrow("audited window(s) not ok"); else await run;
   return join(out, "journal.jsonl");
 }
 
 async function replayFixture(second = false, fail = false) {
-  const f = fixture();
-  const journal = await seedJournal(f, second, fail);
+  const f = fixture(), journal = await seedJournal(f, second, fail);
   return { f, journal, before: readFileSync(f.sidecarPath, "utf8") };
 }
-function expectUnchanged(f: AdmissionFixture, before: string) {
+const expectUnchanged = (f: AdmissionFixture, before: string) => {
   expect(readFileSync(f.sidecarPath, "utf8")).toBe(before);
   expect(readFileSync(f.runtimePath, "utf8")).toBe("runtime-sentinel");
-}
-
-function replayArgs(f: AdmissionFixture, journal: string, extra: string[] = []) {
-  return ["--ids", config.stablecoinId, "--out", join(f.directory, "replay"), "--replay", journal, ...extra];
-}
-function draftArgs(f: AdmissionFixture) {
-  return ["--semantic-dir", f.semanticDir, "--emit-sidecar-draft"];
-}
-function draft(f: AdmissionFixture): ReviewedConservationEntry[] {
-  return JSON.parse(readFileSync(join(f.directory, "replay", "sidecar-draft.json"), "utf8"));
-}
+};
+const replayArgs = (f: AdmissionFixture, journal: string, extra: string[] = []) => ["--ids", config.stablecoinId, "--out", join(f.directory, "replay"), "--replay", journal, ...extra];
+const draftArgs = (f: AdmissionFixture) => ["--semantic-dir", f.semanticDir, "--emit-sidecar-draft"];
+const draft = (f: AdmissionFixture): ReviewedConservationEntry[] => readJson(join(f.directory, "replay", "sidecar-draft.json"));
 
 describe("conservation admission CLI journal and write boundary", () => {
   it("keeps the reviewed XAUH implementation guard without a replacement semantic file", async () => {
@@ -132,36 +105,26 @@ describe("conservation admission CLI journal and write boundary", () => {
       .rejects.toThrow("unsupported (rebasing-supply-without-events)");
     expect(network).not.toHaveBeenCalled();
     expect(process.loadEnvFile).not.toHaveBeenCalled();
-    const result = JSON.parse(readFileSync(join(out, `${unsupported.chain.chainId}-${unsupported.contractAddress}.json`), "utf8"));
-    expect(result.window).toBeNull();
+    const result = readJson(join(out, `${unsupported.chain.chainId}-${unsupported.contractAddress}.json`));
+    expect([result.window, result.record.fromBlock, result.record.toBlock]).toEqual([null, null, null]);
     expect(result.record).toMatchObject({ status: "unsupported", reason: "rebasing-supply-without-events" });
-    expect(result.record.fromBlock).toBeNull();
-    expect(result.record.toBlock).toBeNull();
     expect(result.record).not.toHaveProperty("residualRaw");
     expect(readFileSync(join(out, "journal.jsonl"), "utf8").trim().split("\n")).toHaveLength(1);
   });
 
   it("audits Ethereum USDT while reporting Tron unsupported without an Alchemy route or semantic file", async () => {
-    const f = fixture();
-    const ethereum = MINT_BURN_CONFIGS.find((item) => item.stablecoinId === "usdt-tether" && item.chain.chainId === "ethereum")!;
-    const tron = MINT_BURN_CONFIGS.find((item) => item.stablecoinId === "usdt-tether" && item.chain.chainId === "tron")!;
-    const review = reviewedSidecar.entries.find((item) => item.stablecoinId === "usdt-tether" && item.chainId === "ethereum")!;
-    writeFileSync(join(f.semanticDir, `usdt-tether__ethereum-${ethereum.contractAddress}.json`), JSON.stringify({
-      ...review, configDecimals: ethereum.decimals, semanticVerdict: "config-events",
-    }));
+    const f = fixture(), out = join(f.directory, "usdt");
+    const ethereum = MINT_BURN_CONFIGS.find((i) => i.stablecoinId === "usdt-tether" && i.chain.chainId === "ethereum")!;
+    const tron = MINT_BURN_CONFIGS.find((i) => i.stablecoinId === "usdt-tether" && i.chain.chainId === "tron")!;
+    const review = reviewedSidecar.entries.find((i) => i.stablecoinId === "usdt-tether" && i.chainId === "ethereum")!;
+    writeFileSync(join(f.semanticDir, `usdt-tether__ethereum-${ethereum.contractAddress}.json`), JSON.stringify({ ...review, configDecimals: ethereum.decimals, semanticVerdict: "config-events" }));
     const network = installRpcFixture();
-    const out = join(f.directory, "usdt");
-    await expect(runAdmissionAuditCli([
-      "--ids", "usdt-tether", "--out", out, "--to-block", "102", "--window-blocks", "2",
-      "--semantic-dir", f.semanticDir,
-    ], f)).rejects.toThrow("unsupported (tron-historical-state-unavailable)");
+    await expect(runAdmissionAuditCli(["--ids", "usdt-tether", "--out", out, "--to-block", "102", "--window-blocks", "2", "--semantic-dir", f.semanticDir], f)).rejects.toThrow("unsupported (tron-historical-state-unavailable)");
     expect(network).toHaveBeenCalled();
-    expect(network.mock.calls.every(([request]) => (request as Request).url.startsWith("https://eth-mainnet.g.alchemy.com/"))).toBe(true);
-    const ethereumResult = JSON.parse(readFileSync(join(out, `ethereum-${ethereum.contractAddress}.json`), "utf8"));
-    expect(ethereumResult.record.status).toBe("ok");
-    const tronResult = JSON.parse(readFileSync(join(out, `tron-${tron.contractAddress}.json`), "utf8"));
-    expect(tronResult.config.address).toBe(tron.contractAddress);
-    expect(tronResult.window).toBeNull();
+    expect(network.mock.calls.every(([r]) => (r as Request).url.startsWith("https://eth-mainnet.g.alchemy.com/"))).toBe(true);
+    expect(readJson(join(out, `ethereum-${ethereum.contractAddress}.json`)).record.status).toBe("ok");
+    const tronResult = readJson(join(out, `tron-${tron.contractAddress}.json`));
+    expect([tronResult.config.address, tronResult.window]).toEqual([tron.contractAddress, null]);
     expect(tronResult.record).toMatchObject({ status: "unsupported", reason: "tron-historical-state-unavailable", address: tron.contractAddress });
     expect(tronResult.record).not.toHaveProperty("residualRaw");
   });
@@ -169,15 +132,13 @@ describe("conservation admission CLI journal and write boundary", () => {
   it("replays the original bytes and record without credentials, network, semantics, or implicit merge", async () => {
     const { f, journal, before } = await replayFixture();
     const network = vi.fn(() => { throw new Error("Replay reached network"); });
-    vi.stubGlobal("fetch", network);
-    vi.stubEnv("ALCHEMY_API_KEY", "");
+    vi.stubGlobal("fetch", network); vi.stubEnv("ALCHEMY_API_KEY", "");
     await runAdmissionAuditCli(replayArgs(f, journal), f);
     expect(network).not.toHaveBeenCalled();
-    const bytes = readFileSync(journal, "utf8");
+    const bytes = readFileSync(journal, "utf8"), fn = `${config.chain.chainId}-${config.contractAddress.toLowerCase()}.json`;
     expect(readFileSync(join(f.directory, "replay", "journal.jsonl"), "utf8")).toBe(bytes);
-    const filename = `${config.chain.chainId}-${config.contractAddress.toLowerCase()}.json`;
-    expect(readFileSync(join(f.directory, "replay", filename), "utf8")).toBe(readFileSync(join(f.directory, "seed", filename), "utf8"));
-    expect(JSON.parse(readFileSync(join(f.directory, "replay", filename), "utf8")).journalSha256).toBe(createHash("sha256").update(bytes).digest("hex"));
+    expect(readFileSync(join(f.directory, "replay", fn), "utf8")).toBe(readFileSync(join(f.directory, "seed", fn), "utf8"));
+    expect(readJson(join(f.directory, "replay", fn)).journalSha256).toBe(createHash("sha256").update(bytes).digest("hex"));
     expect(existsSync(join(f.directory, "replay", "sidecar-draft.json"))).toBe(false);
     expectUnchanged(f, before);
   });
@@ -271,5 +232,19 @@ describe("conservation admission CLI journal and write boundary", () => {
     await runAdmissionAuditCli(replayArgs(f, join(out, "journal.jsonl")), f);
     const fn = `${config.chain.chainId}-${config.contractAddress.toLowerCase()}.json`;
     expect(readFileSync(join(f.directory, "replay", fn), "utf8")).toBe(readFileSync(join(out, fn), "utf8"));
+  });
+
+  it("audits offline --candidate-specs entries and refuses --merge-into-sidecar", async () => {
+    const f = fixture(), out = join(f.directory, "cand"), specsPath = join(f.directory, "candidates.json");
+    const addr = "0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7", before = readFileSync(f.sidecarPath, "utf8");
+    writeFileSync(specsPath, JSON.stringify([{ chain: "avalanche", stablecoinId: "usdt-tether", contractAddressOverride: addr, decimalsOverride: 6, dustThreshold: 10_000, startBlock: 50_000_000, events: transferMintBurn(), tier: "extended" }]));
+    writeFileSync(join(f.semanticDir, `usdt-tether__avalanche-${addr}.json`), JSON.stringify({ ...f.review, chainId: "avalanche", stablecoinId: "usdt-tether", address: addr, configDecimals: 6, identity: { sourceVerified: true, externalMatches: [{ source: "test", value: addr }], onChain: { decimals: 6 } } }));
+    await expect(runAdmissionAuditCli(["--candidate-specs", specsPath, "--ids", "usdt-tether", "--out", out, ...draftArgs(f), "--merge-into-sidecar"], f)).rejects.toThrow("cannot be used together");
+    expectUnchanged(f, before);
+    installRpcFixture();
+    await runAdmissionAuditCli(["--candidate-specs", specsPath, "--ids", "usdt-tether", "--out", out, "--to-block", "102", "--window-blocks", "2", ...draftArgs(f)], f);
+    expect(readJson(join(out, `avalanche-${addr}.json`)).record.status).toBe("ok");
+    expect(readJson(join(out, "sidecar-draft.json"))[0]).toMatchObject({ chainId: "avalanche", stablecoinId: "usdt-tether", address: addr, disposition: "admitted" });
+    expectUnchanged(f, before);
   });
 });
