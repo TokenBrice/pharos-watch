@@ -36,8 +36,8 @@ export const CACHED_VAULT_RATE_MAX_AGE_SEC = 24 * 60 * 60;
 
 export const USDC_CIRCLE_ID = "usdc-circle";
 
-const ERC4626_NAV_MIN_RATIO = 0.5;
-const ERC4626_NAV_MAX_RATIO = 10;
+export const ERC4626_NAV_MIN_RATIO = 0.5;
+export const ERC4626_NAV_MAX_RATIO = 10;
 
 export interface CachedVaultRate {
   rate: number;

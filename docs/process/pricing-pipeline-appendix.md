@@ -71,7 +71,7 @@ The DEX bridge and the pool challenge now deliberately read from different stora
 
 ## Provider-Specific Normalization
 
-Curve and Coinbase USDC/USD translations use dated Bitstamp USDC/USD evidence and the older eligible input clock. Missing conversion gives no par fallback. Guarded Curve routes (previously used for pmUSD's `pmUSD/crvUSD` and `pmUSD/frxUSD` pools, retired on 2026-12-07 when pmUSD was frozen) enforce explicit quote-side exit depth, sell-input inventory and 5% sell-impact checks (`minSellDepthQuoteTokens`, `minSellInputBalanceTokens`, `smallQuoteTokens`, `impactQuoteTokens`). Coinbase records book and trade clocks separately.
+Curve and Coinbase USDC/USD translations use dated Bitstamp USDC/USD evidence and the older eligible input clock. Missing conversion gives no par fallback. Guarded Curve routes (none since pmUSD's freeze on 2026-12-07) enforce explicit exit depth, sell-input inventory and 5% sell-impact checks, listed under **Curve state** below. Coinbase records book and trade clocks separately.
 
 Primary provider implementations are normalized before their prices can enter the active 15-minute `sync-stablecoins` consensus. The exact-address lane stays outside the primary consensus and runs in two cohorts: the hourly corroboration pass and a quarter-hourly coverage refresh that re-observes rows it already prices plus rows with no price, under the same admission gates.
 
@@ -138,9 +138,9 @@ After market/oracle consensus, the provider registry under `worker/src/lib/autho
 
 ### Current Scope
 
-`AUTHORITATIVE_PRICE_PROVIDERS` in `worker/src/lib/authoritative-price-sources/index.ts` owns the current route roster. `ERC4626_NAV_VAULTS` in `erc4626-nav.ts` owns reviewed share/parent bindings; `INHERITED_TRACKED_PRICE_CONFIGS` in `inherited-tracked.ts` owns parent edges and scoped opt-ins. Consult those registries rather than a copied asset table.
+`AUTHORITATIVE_PRICE_PROVIDERS` in `worker/src/lib/authoritative-price-sources/index.ts` owns the current route roster. `ERC4626_NAV_VAULTS` in `erc4626-nav.ts` owns reviewed share/parent bindings; `INHERITED_TRACKED_PRICE_CONFIGS` in `inherited-tracked.ts` owns parent edges and scoped opt-ins.
 
-Route families are deliberately distinct: ERC-4626/Aave/Idle NAV and direct redemption resolve executable parent-denominated value; inherited wrappers and issuer conversions reuse explicitly trusted tracked parents; nominal references are unobserved. Exact market recovery and protocol accrual retain their own trust classes. Per-route modules under `worker/src/lib/authoritative-price-sources/` own the reviewed identity, code-pin and execution checks described below; none is implied by the vault/parent registries.
+Route families are deliberately distinct: ERC-4626/Aave/Idle NAV and direct redemption resolve executable parent-denominated value; inherited wrappers and issuer conversions reuse explicitly trusted tracked parents; nominal references are unobserved. Exact market recovery and protocol accrual retain their own trust classes. Per-route modules under `worker/src/lib/authoritative-price-sources/` own the reviewed identity, code-pin and execution checks described below.
 
 When a live override validates successfully, direct protocol/NAV quotes and high-confidence tracked-base inheritance are written with:
 
@@ -169,9 +169,12 @@ A failed live RPC remains a circuit failure even when the cached rate rescues pu
 does not record a live success or failure. Cron metadata exposes
 `cachedRateFallbacks` and the attempt ledger records the cached source per asset.
 
+After these reads settle, a shadow pass repeats the ERC-4626 rates in one Multicall3 aggregate per chain and RPC set
+(≤100 calls, never split, block number and timestamp included). `vaultNavBatchShadow` reports parity, batch clock age and
+one indeterminate reason per chain; it never prices, caches or moves a circuit.
+
 `erc4626-nav.ts` owns the explicit ERC-4626 route allowlist and parent-trust opt-ins; `defineRegistryErc4626NavVault` derives exact addresses and share/asset decimals from canonical contract metadata on the selected chain. Routes keep the vault rate denominated in
-the tracked parent asset. In particular, sUSDS reads its canonical Ethereum vault against tracked USDS, while sUSDe reads
-its canonical Ethereum staking vault against tracked USDe. The rate becomes a USD price only after multiplication by a
+the tracked parent asset. The rate becomes a USD price only after multiplication by a
 fresh trusted parent price; there is no synthetic `$1` parent or wrapper fallback, so a missing or untrusted parent leaves
 the wrapper unpriced.
 
