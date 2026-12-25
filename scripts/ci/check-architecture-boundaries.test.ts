@@ -217,6 +217,22 @@ describe("resolved architecture boundaries", () => {
     ]);
   });
 
+  it.each([
+    ["zod", 'import "zod";', "package:zod"],
+    ["policy JSON", 'import "@shared/data/safety-score-v9/policy.json";', "shared/data/safety-score-v9/policy.json"],
+  ])("rejects %s reached from definition copy", (_label, source, target) => {
+    const root = fixture();
+    writeText(root, "node_modules/zod/package.json", JSON.stringify({ name: "zod", main: "index.js" }));
+    writeText(root, "node_modules/zod/index.js", "module.exports = {};");
+    writeText(root, "shared/data/safety-score-v9/policy.json", "{}");
+    for (const file of ["lib/glossary.ts", "lib/methodology-context.ts", "components/methodology-hint.tsx", "components/term.tsx"]) {
+      writeText(root, `src/${file}`, "export {};");
+    }
+    writeText(root, "src/lib/definitions.ts", 'export * from "@shared/lib/scale";');
+    writeText(root, "shared/lib/scale.ts", source);
+    expectViolation(root, "definitions-light", `definitions-light: src/lib/definitions.ts -> shared/lib/scale.ts -> ${target}: forbidden dependency`);
+  });
+
   it("resolves import-equals and refuses escaped require loaders", () => {
     const root = fixture();
     writeText(root, ADAPTER, 'import transport = require("../../lib/fetch-retry"); export { transport };');
