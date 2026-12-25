@@ -19,40 +19,22 @@ stubCryptoForAuth();
 
 const DAY = 86_400;
 
+/** Only the fields read directly; `toMatchObject` checks the rest. */
 type Metrics = {
-  detectionRate: number | null;
-  recall: number | null;
   precision: number | null;
-  precisionUnavailableReason: string | null;
   falsePositiveDays: number | null;
   falseNegativeIncidents: number;
-  evaluableAnchors: number;
-  excludedAnchors: number;
-  partialAnchors: number;
   leadTimeDaysP50: number | null;
   leadTimeDaysP90: number | null;
-  granularity: string;
-  dataSource: string;
-  alertChurn: { averageAlertDaysPerAnchor: number | null; bandTransitions: number | null };
+  alertChurn: object;
   cohortMetrics: {
-    byPegType: Record<string, { anchors: number; evaluableAnchors: number; detected: number; recall: number | null }>;
-    negativeControlCount: number;
+    byPegType: Record<string, { recall: number | null }>;
     evaluableNegativeControlCount: number;
     observedNegativeControlDays: number;
   };
-  perAnchor: Array<{
-    stablecoinId: string;
-    onsetAt: number;
-    detected: boolean | null;
-    leadTimeDays: number | null;
-    firstAlertBand: string | null;
-    alertDays: number;
-    bandTransitions: number;
-    priorDayPeakScore: number | null;
-    evaluation: { availability: string; reasons: string[]; observedDays: number; expectedDays: number };
-  }>;
-  priorDayBounded?: { evaluableAnchors: number; detectionRate: number | null; perAnchor: unknown[] };
-  negativeControls: Array<{ falsePositiveDays: number | null; evaluation: Metrics["perAnchor"][number]["evaluation"] }>;
+  perAnchor: { onsetAt: number }[];
+  priorDayBounded?: { perAnchor: unknown[] };
+  negativeControls: unknown[];
 };
 
 function seedWindow(sqlite: DatabaseSync, stablecoinId: string, start: number, end: number, alertDay?: number) {

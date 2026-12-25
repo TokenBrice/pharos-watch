@@ -41,13 +41,19 @@ describe("backtest anchor fixture", () => {
     expect(evaluateBacktestWindow(...window).evaluation.availability).toBe("unavailable");
   });
 
-  it.each([
+  it.each<[object, number | null, (boolean | null)?]>([
     [{}, 97], [{ max_observed_at: DAY_SECONDS }, null], [{ max_observed_at: -1 }, null], [{ max_observed_at: null }, null],
-    [{ max_score: Infinity }, null], [{ max_band: "PANIC" }, null], [{ sample_count: 0 }, null], [{ sample_count: 1.5 }, null],
-  ])("admits a sealed day's peak only on the peak's own evidence: %o", (change, priorDayPeakScore) => {
-    const row = { snapshot_date: 0, score: 12, band: "CALM", observed_at: 60, max_score: 97, max_band: "DANGER", max_observed_at: 90, sample_count: 2 };
-    expect(evaluateBacktestWindow([{ ...row, ...change }], 0, DAY_SECONDS))
-      .toMatchObject({ evaluation: { availability: "available" }, priorDayPeakScore });
+    [{ max_score: Infinity }, null], [{ max_score: 101 }, null], [{ observed_at: null, max_score: 101 }, null, null],
+    [{ max_band: "PANIC" }, null], [{ sample_count: 0 }, null], [{ sample_count: 1.5 }, null],
+  ])("admits a peak as score, alert or coverage only on its own evidence: %o", (change, peak, expected = peak != null) => {
+    const rows = Array.from({ length: 14 }, (_, day) => {
+      const at = day * DAY_SECONDS;
+      return { snapshot_date: at, score: 12, band: "CALM", observed_at: at, max_score: 12, max_band: "CALM", max_observed_at: at, sample_count: 2 };
+    });
+    Object.assign(rows[0]!, { max_score: 97, max_band: "DANGER" }, change);
+    const { evaluation, alerts, priorDayPeakScore } = evaluateBacktestWindow(rows, 0, 14 * DAY_SECONDS);
+    const detected = evaluation.availability === "available" ? alerts.length > 0 : null;
+    expect({ detected, priorDayPeakScore }).toEqual({ detected: expected, priorDayPeakScore: peak });
   });
 
   it("keeps anchor metadata coherent", () => {

@@ -58,9 +58,9 @@ function hasDailySummary(row: BacktestDailyRow): boolean {
 function readClockedReadings(row: BacktestDailyRow): { at: number; band: string }[] {
   return [
     ...readClocked(row, row.observed_at, row.band),
-    ...(hasDailySummary(row)
-      ? [...readClocked(row, row.first_alert_at, row.first_alert_band), ...readClocked(row, row.max_observed_at, row.max_band)]
-      : []),
+    ...(hasDailySummary(row) ? readClocked(row, row.first_alert_at, row.first_alert_band) : []),
+    // A peak whose score is not valid evidence proves neither coverage nor an alert.
+    ...(readPeakScore(row) != null ? readClocked(row, row.max_observed_at, row.max_band) : []),
   ];
 }
 
