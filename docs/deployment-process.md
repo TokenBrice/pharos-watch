@@ -123,7 +123,7 @@ Configured resources alone are **not evidence of runtime health**.
 
    At most four creates run at once. After a failure no new image starts, and in-flight creates settle before activation is rejected.
 
-   The same step then runs `npm run publish:dataset-editions -- --out-dir out --execute`. It creates each absent dated `/datasets/` file under `datasets/v1/` with the same preflight and create-only rule. Each file must carry its own date; each edition needs all three formats with equal record counts. `--backfill-from <date> --backfill-to <date>` recovers dropped editions byte for byte from the first Pages deployment that served them and names unrecovered dates. The daily Pages canary reads the two- and thirty-day-old editions from 2027-01-01.
+   The same step runs `npm run publish:dataset-editions -- --out-dir out --execute`, creating absent dated `/datasets/` files under `datasets/v1/` with the same preflight and create-only rule (each file dated; all three formats with equal counts). `--backfill-from`/`--backfill-to` (also [`backfill-dataset-editions.yml`](../.github/workflows/backfill-dataset-editions.yml), main-only, dry-run default) copies dropped editions byte for byte from the first serving Pages deploy and names unrecovered dates. The daily canary reads two- and thirty-day-old editions from 2027-01-01.
 6. Verify the first affected production creation/read separately from deployment identity: dated PNG/metadata coherence, revalidatable HTML/body ETag, immutable image ETag, and an older static hash after replacement/rollback.
 
 The weekly account-state comparison (`weekly-validation.yml`, `check:cloudflare-account-state`) monitors the production binding, no-object-expiry lifecycle and permanent bucket lock rules. Its read-only `CLOUDFLARE_ACCOUNT_STATE_DRIFT_API_TOKEN` needs Account Workers R2 Storage Read for lifecycle and lock lookups. It compares them with `scripts/ci/cloudflare-account-state-manifest.json` and shares the publisher's binding and lifecycle checks in `scripts/lib/cloudflare-pages-r2.ts`. Neither one changes resources or lifecycle. A prior Pages deployment or the 14-day replay archive does not replace permanent R2 history.
@@ -319,7 +319,7 @@ These collectors write evidence; exit zero does not certify health, and night-wa
 Repository settings:
 
 - `main` requires pull requests and the aggregate `PR gate`, including administrators. [Testing: CI Pipeline](./testing.md#ci-pipeline) owns selected-lane success/skip rules; [critical coverage](./testing.md#critical-coverage-gate) owns weekly measurement and waiver review. Do not substitute a local runner, advisory check or expired waiver for the protected gate.
-- The GitHub `production` environment is restricted to `main` and is attached to the production-mutating jobs: the Worker deploy job, the Pages release job and the D1-writing [Dependency Scenarios Refresh](../.github/workflows/dependency-scenarios-refresh.yml) and [BCB SELIC Relay](../.github/workflows/bcb-selic-relay.yml) jobs.
+- The `main`-only `production` environment gates Worker deploy, Pages release, [Backfill Dataset Editions](../.github/workflows/backfill-dataset-editions.yml), [Dependency Scenarios Refresh](../.github/workflows/dependency-scenarios-refresh.yml) and [BCB SELIC Relay](../.github/workflows/bcb-selic-relay.yml).
 - Deploy to Cloudflare and Rebuild Pages share the `production-deploy` concurrency group and do not cancel an active release.
 
 Cloudflare credentials consumed by production-mutating jobs:

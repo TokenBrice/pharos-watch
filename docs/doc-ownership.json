@@ -1609,6 +1609,7 @@
       "sources": [
         "scripts/**",
         ".github/workflows/assurance-report-discovery.yml",
+        ".github/workflows/backfill-dataset-editions.yml",
         ".github/workflows/validation-archive-roll.yml",
         "assets/fonts/**",
         "public/critical-css-loader.js",
@@ -1650,7 +1651,7 @@
           ]
         },
         {
-          "sources": ["scripts/maintenance/publish-social-previews.ts", "scripts/maintenance/publish-dataset-editions.ts", "scripts/lib/cloudflare-pages-r2.ts"],
+          "sources": ["scripts/maintenance/publish-social-previews.ts", "scripts/maintenance/publish-dataset-editions.ts", "scripts/lib/cloudflare-pages-r2.ts", ".github/workflows/backfill-dataset-editions.yml"],
           "local": [
             { "path": "docs/og-images.md", "anchor": "1-route-cards" },
             { "path": "docs/deployment-process.md", "anchor": "social-preview-storage-prerequisites" }
@@ -1825,7 +1826,7 @@
           "tests": ["scripts/__tests__/watch-worker-cron.test.ts"]
         },
         {
-          "sources": [".github/workflows/assurance-report-discovery.yml", ".github/workflows/validation-archive-roll.yml"],
+          "sources": [".github/workflows/assurance-report-discovery.yml", ".github/workflows/backfill-dataset-editions.yml", ".github/workflows/validation-archive-roll.yml"],
           "tests": ["scripts/__tests__/ci-workflow-scope.test.ts"]
         }
       ]
