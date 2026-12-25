@@ -3,7 +3,7 @@
 import { tsImport } from "tsx/esm/api";
 const { siteSessionCookie, siteDataSessionHeaders } = await tsImport("../lib/site-session.ts", import.meta.url);
 const { SITE_ORIGIN } = await tsImport("../../shared/lib/runtime-origins.ts", import.meta.url);
-const { assertDatasetEdition, datasetEditionIdentity, DATASET_EDITION_RETENTION_START } =
+const { assertDatasetEdition, datasetEditionIdentity } =
   await tsImport("../../shared/lib/dataset-edition-storage.ts", import.meta.url);
 const { PUBLIC_DATASET_TOPICS } = await tsImport("../../shared/lib/api-endpoints/datasets.ts", import.meta.url);
 
@@ -99,6 +99,9 @@ export async function fetchTopYieldIds(baseUrl, mode, rankingCount) {
   }
   return getTopYieldRankingIds(payload, rankingCount);
 }
+
+/** Every edition from this date on must stay readable; the live canary enforces it. */
+const DATASET_EDITION_RETENTION_START = "2027-01-01";
 
 /** Editions two and thirty days old, which only the permanent archive can still serve. */
 export async function verifyRetainedDatasetEditions(baseUrl, now = Date.now()) {

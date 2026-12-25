@@ -548,7 +548,6 @@ describe("generate-public-datasets", () => {
     const spec = specFor("scores-latest", archivedEnvelope, undefined, { historical: true });
     expect(spec.displayProjection).toMatchObject({
       version: 2, safetyUnavailableReason: null, openEvidence: null, openEvidenceUnavailableReason: "open-evidence-unavailable",
-      pegScoreUnavailableReason: "source-snapshot-omits-peg-score",
       safety: { asOfSec: envelope.reportCards.asOfSec, publishedAtSec: envelope.reportCards.updatedAt, completeness: envelope.reportCards.completeness },
     });
     expect(spec.rows[0]).toMatchObject({

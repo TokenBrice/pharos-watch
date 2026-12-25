@@ -4,7 +4,7 @@ type YieldAnomaly = NonNullable<DigestInputData["yieldAnomalies"]>[number];
 type YieldSize = Pick<YieldAnomaly, "mcapUsd" | "sourceTvlUsd">;
 
 /** Dollars that earn the rate: the venue's own TVL, never more than the coin's market cap. Null when no TVL was read. */
-export function yieldExposureUsd({ mcapUsd, sourceTvlUsd }: YieldSize): number | null {
+function yieldExposureUsd({ mcapUsd, sourceTvlUsd }: YieldSize): number | null {
   return sourceTvlUsd == null ? null : Math.min(mcapUsd, sourceTvlUsd);
 }
 

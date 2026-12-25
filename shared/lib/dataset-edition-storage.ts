@@ -3,8 +3,6 @@ import { csvRecordWidths } from "./csv";
 
 /** Dated dataset editions live in the permanent social-preview bucket, beside its other immutable records. */
 export const DATASET_EDITION_OBJECT_PREFIX = "datasets/v1/";
-/** Every edition from this date on must stay readable; the live canary enforces it. */
-export const DATASET_EDITION_RETENTION_START = "2027-01-01";
 export const DATASET_EDITION_CACHE_CONTROL = "public, max-age=3600";
 export const DATASET_EDITION_CONTENT_TYPES = {
   csv: "text/csv; charset=utf-8",
