@@ -219,7 +219,7 @@ Before the first deployed cleanup, retain affected-row snapshots or verified Tim
 
 `cleanupFalseLinkedVariantSourceSwitches` in `worker/src/cron/yield-sync/history-repair.ts` owns the ranked-generation index pin and range-scan rationale; preserve that source-level constraint when changing cleanup.
 
-Yield history keeps full hourly rows for the newest 30 days and one close-of-day row per stablecoin/source for days 31–365 in `yield_history_daily`. The API merges both tiers without duplicating a day and continues to use raw rows while a historical day has not yet been materialized. Daily materialization precedes any later raw-row cleanup.
+Yield history keeps 30d hourly rows and permanent older daily closes in `yield_history_daily` (public API window stays 365d via `YIELD_HISTORY_MAX_DAYS`). The API merges both tiers without duplicates and uses raw rows until a day materializes; materialization precedes raw cleanup.
 
 The materializer drains at most 1,000 missing or newer daily closes per run below the 30-day raw cutoff, including cold-start and below-watermark backlogs. Raw observations are never pruned before a daily close at least as new exists for their source/day. Work beyond the cap stays in raw history for later runs; deleted values are never synthesized. Gaps are recovered only from separately reviewed retained raw data.
 

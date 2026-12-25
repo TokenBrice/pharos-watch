@@ -13885,6 +13885,7 @@
     "slug": "ousd-2024-12-06"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89873,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -13897,13 +13898,19 @@
     "peakPrice": 2599.6436920088377,
     "recoveryPrice": 2623.382907996984,
     "pegReference": 2639.2644703618244,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2024-12-06"
   },
   {
@@ -19236,6 +19243,7 @@
     "slug": "cgusd-2024-11-24-down-37051"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89871,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -19248,13 +19256,19 @@
     "peakPrice": 2719.6146091035835,
     "recoveryPrice": 2686.539463961492,
     "pegReference": 2675.737083506988,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2024-11-24"
   },
   {
@@ -28645,6 +28659,7 @@
     "slug": "susd-2024-11-11-up-44930"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89866,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -28657,13 +28672,19 @@
     "peakPrice": 2674.880865519149,
     "recoveryPrice": 2655.393407961491,
     "pegReference": 2638.486867769891,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2024-11-11-up-89866"
   },
   {
@@ -28733,6 +28754,7 @@
     "slug": "usdx-2024-11-11-up-41313"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89865,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -28745,13 +28767,19 @@
     "peakPrice": 2682.665941982059,
     "recoveryPrice": 2679.2031566738106,
     "pegReference": 2642.3154693769916,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2024-11-11-up-89865"
   },
   {
@@ -30803,6 +30831,7 @@
     "slug": "usdx-2024-11-06"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89864,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -30815,13 +30844,19 @@
     "peakPrice": 2739.333644330106,
     "recoveryPrice": 2683.957997170295,
     "pegReference": 2690.5296711019573,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2024-11-06-up-89864"
   },
   {
@@ -31111,6 +31146,7 @@
     "slug": "lusd-2024-11-06-down-46124"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89863,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -31123,13 +31159,19 @@
     "peakPrice": 2751.105626853655,
     "recoveryPrice": 2727.486741431626,
     "pegReference": 2698.2401846007374,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2024-11-06-up-89863"
   },
   {
@@ -31310,6 +31352,7 @@
     "slug": "usdp-2024-11-06"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89862,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -31322,13 +31365,19 @@
     "peakPrice": 2744.6207102047792,
     "recoveryPrice": 2734.142370543805,
     "pegReference": 2701.5466579782906,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2024-11-06-up-89862"
   },
   {
@@ -31399,6 +31448,7 @@
     "slug": "usdm-2024-11-06-up-57275"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89861,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -31411,13 +31461,19 @@
     "peakPrice": 2745.6324758363426,
     "recoveryPrice": 2739.4848612794817,
     "pegReference": 2703.7430157453296,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2024-11-06-up-89861"
   },
   {
@@ -72137,6 +72193,7 @@
     "slug": "lisusd-2024-07-24"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89856,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -72149,13 +72206,19 @@
     "peakPrice": 2428.395915220288,
     "recoveryPrice": 2416.316883966672,
     "pegReference": 2387.772556597553,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2024-07-24"
   },
   {
@@ -73655,6 +73718,7 @@
     "slug": "cgusd-2024-07-18"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89855,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -73667,13 +73731,19 @@
     "peakPrice": 2466.7593140865733,
     "recoveryPrice": 2459.6406937028537,
     "pegReference": 2430.250055858513,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2024-07-18"
   },
   {
@@ -82213,6 +82283,7 @@
     "slug": "uusd-2024-06-21-down-60972"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89854,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -82225,13 +82296,19 @@
     "peakPrice": 2371.1157636490284,
     "recoveryPrice": 2363.004493157264,
     "pegReference": 2335.685623180603,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2024-06-21"
   },
   {
@@ -85030,6 +85107,7 @@
     "slug": "uusd-2024-06-07-down-60941"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89853,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -85042,13 +85120,19 @@
     "peakPrice": 2380.9166890882143,
     "recoveryPrice": 2345.790466523632,
     "pegReference": 2339.3583497204977,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2024-06-06"
   },
   {
@@ -87539,6 +87623,7 @@
     "slug": "uusd-2024-05-22-down-60894"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89852,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -87551,13 +87636,19 @@
     "peakPrice": 2415.9819492724296,
     "recoveryPrice": 2409.5977014990076,
     "pegReference": 2379.130033912419,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2024-05-22"
   },
   {
@@ -94579,6 +94670,7 @@
     "slug": "mim-2024-04-22-down-46796"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89850,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -94591,13 +94683,19 @@
     "peakPrice": 2388.19,
     "recoveryPrice": 2384.817098031636,
     "pegReference": 2352.23042697192,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2024-04-22-up-89850"
   },
   {
@@ -98210,6 +98308,7 @@
     "slug": "uusd-2024-04-12-down-60768"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89845,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -98222,13 +98321,19 @@
     "peakPrice": 2408.7753851647326,
     "recoveryPrice": 2368.450754539254,
     "pegReference": 2360.0406403415022,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2024-04-12-up-89845"
   },
   {
@@ -98276,6 +98381,7 @@
     "slug": "usdb-2024-04-12-up-47873"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89844,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -98288,13 +98394,19 @@
     "peakPrice": 2400.57225399064,
     "recoveryPrice": 2395.4612092099187,
     "pegReference": 2364.396720491855,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2024-04-12-up-89844"
   },
   {
@@ -103842,28 +103954,6 @@
     "slug": "crvusd-2024-03-27"
   },
   {
-    "id": 27414,
-    "stablecoinId": "gho-aave",
-    "symbol": "GHO",
-    "pegType": "peggedUSD",
-    "direction": "below",
-    "peakDeviationBps": -119,
-    "startedAt": 1711548824,
-    "endedAt": 1711552443,
-    "startPrice": 0.9880788667993633,
-    "peakPrice": 0.9880788667993633,
-    "recoveryPrice": 0.9956946938167176,
-    "pegReference": 1,
-    "source": "backfill",
-    "constituentEventCount": 1,
-    "confirmationSources": null,
-    "pendingReason": null,
-    "closeReason": null,
-    "priceCoverage": null,
-    "provenance": null,
-    "slug": "gho-2024-03-27"
-  },
-  {
     "id": 46707,
     "stablecoinId": "mim-abracadabra",
     "symbol": "MIM",
@@ -107097,72 +107187,6 @@
     "priceCoverage": null,
     "provenance": null,
     "slug": "tusd-2024-03-20-down"
-  },
-  {
-    "id": 41047,
-    "stablecoinId": "usdp-paxos",
-    "symbol": "USDP",
-    "pegType": "peggedUSD",
-    "direction": "below",
-    "peakDeviationBps": -129,
-    "startedAt": 1710907298,
-    "endedAt": 1710910910,
-    "startPrice": 0.9871353455116941,
-    "peakPrice": 0.9871353455116941,
-    "recoveryPrice": 1.000940313376509,
-    "pegReference": 1,
-    "source": "backfill",
-    "constituentEventCount": 1,
-    "confirmationSources": null,
-    "pendingReason": null,
-    "closeReason": null,
-    "priceCoverage": null,
-    "provenance": null,
-    "slug": "usdp-2024-03-20"
-  },
-  {
-    "id": 26590,
-    "stablecoinId": "pyusd-paypal",
-    "symbol": "PYUSD",
-    "pegType": "peggedUSD",
-    "direction": "below",
-    "peakDeviationBps": -132,
-    "startedAt": 1710907287,
-    "endedAt": 1710910905,
-    "startPrice": 0.9867710678278605,
-    "peakPrice": 0.9867710678278605,
-    "recoveryPrice": 1.0019546861280506,
-    "pegReference": 1,
-    "source": "backfill",
-    "constituentEventCount": 1,
-    "confirmationSources": null,
-    "pendingReason": null,
-    "closeReason": null,
-    "priceCoverage": null,
-    "provenance": null,
-    "slug": "pyusd-2024-03-20-down"
-  },
-  {
-    "id": 40576,
-    "stablecoinId": "gusd-gemini",
-    "symbol": "GUSD",
-    "pegType": "peggedUSD",
-    "direction": "below",
-    "peakDeviationBps": -124,
-    "startedAt": 1710907271,
-    "endedAt": 1710910892,
-    "startPrice": 0.9875610316514846,
-    "peakPrice": 0.9875610316514846,
-    "recoveryPrice": 1.0008122841232285,
-    "pegReference": 1,
-    "source": "backfill",
-    "constituentEventCount": 1,
-    "confirmationSources": null,
-    "pendingReason": null,
-    "closeReason": null,
-    "priceCoverage": null,
-    "provenance": null,
-    "slug": "gusd-2024-03-20"
   },
   {
     "id": 49669,
@@ -121227,28 +121251,6 @@
     "priceCoverage": null,
     "provenance": null,
     "slug": "usdd-2024-01-31"
-  },
-  {
-    "id": 27316,
-    "stablecoinId": "gho-aave",
-    "symbol": "GHO",
-    "pegType": "peggedUSD",
-    "direction": "below",
-    "peakDeviationBps": -130,
-    "startedAt": 1706731652,
-    "endedAt": 1706735271,
-    "startPrice": 0.9870276880863039,
-    "peakPrice": 0.9870276880863039,
-    "recoveryPrice": 0.9936592891368032,
-    "pegReference": 1,
-    "source": "backfill",
-    "constituentEventCount": 1,
-    "confirmationSources": null,
-    "pendingReason": null,
-    "closeReason": null,
-    "priceCoverage": null,
-    "provenance": null,
-    "slug": "gho-2024-01-31-down-27316"
   },
   {
     "id": 28564,

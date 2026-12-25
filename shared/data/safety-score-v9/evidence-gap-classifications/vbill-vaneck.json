@@ -691,6 +691,31 @@
         "surface:c6253394967ea12157881648"
       ],
       "rationale": "Administrator documents establish daily direct VBILL fund redemption, permit delays and distinguish third-party swaps. No executable amount, funded redemption facility size or committed final completion bound is published; AUM and indicative liquidity are not capacity."
+    },
+    {
+      "_order": 2408,
+      "id": "sw3-20261225-vbill-vaneck-mint-reconciliation",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": "reconciliation",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 2/5 (2026-12-25)",
+      "rationale": "Checked VanEck VBILL and Securitize public disclosures on 2026-12-25. While Securitize Fund Services computes daily NAV (relayed via Chainlink NAVLink) and PwC is named as independent fund auditor, no public dated reconciliation matches combined Ethereum, Avalanche, BNB Chain, and Solana VBILL token liabilities (including bridge-in-flight) against State Street custodial Treasury/cash reserves; institutional audit reports and transfer-agent statements remain restricted to KYC-verified investors. Preserves existing unknown reconciliation datum without treating the authorityPosture string or daily NAV display as reconciliation evidence.",
+      "sourcesRefs": [
+        "source:8275d5f672183a7a19f5fa78"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3571f0d48df13af1aa28761e",
+        "surface:a62da260b75e994d33d40cea"
+      ]
     }
   ],
   "sourceObservations": [
@@ -765,6 +790,18 @@
         "excerpt": "The fund will be administered by Securitize Fund Services",
         "assertion": "Identifies VanEck Treasury Fund and its administrator; discloses suspension and liquidity risks without a funded redemption facility or executable amount."
       }
+    },
+    {
+      "_order": 3475,
+      "id": "source:8275d5f672183a7a19f5fa78",
+      "value": {
+        "url": "https://securitize.io/primary-market/vaneck-treasury-fund-vbill",
+        "observedAt": "2026-12-25T19:20:00Z",
+        "datumAsOf": null,
+        "location": "VanEck Treasury Fund (VBILL) primary market overview",
+        "excerpt": "Securitize Fund Services calculates daily NAV and PwC serves as independent fund auditor; investor financial statements and share-register reconciliations are gated to KYC-verified qualified purchasers.",
+        "assertion": "Public VBILL product and Securitize disclosures publish daily NAV and name PwC as auditor without publishing a public whole-fund, four-chain (Ethereum, Avalanche, BNB Chain, Solana) and bridge-in-flight token-liability-to-reserves reconciliation report."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -782,6 +819,16 @@
       "_order": 3359,
       "id": "surface:83ebb380284ff8478f37723d",
       "value": "https://api.wormholescan.io/api/v1/native-token-transfer/token-list"
+    },
+    {
+      "_order": 4035,
+      "id": "surface:3571f0d48df13af1aa28761e",
+      "value": "https://securitize.io/primary-market/vaneck-treasury-fund-vbill"
+    },
+    {
+      "_order": 4036,
+      "id": "surface:a62da260b75e994d33d40cea",
+      "value": "https://www.vaneck.com/us/en/vbill/"
     }
   ]
 }

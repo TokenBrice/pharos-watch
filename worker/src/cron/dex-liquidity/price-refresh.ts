@@ -20,30 +20,37 @@ import { TEMPO_PRICE_BUDGET_MS } from "./tempo-price";
 import type { DexPriceObs, PoolEntry, SourcePoolGraph } from "./types";
 
 const PRICE_REFRESH_POLICY = {
-  // Full demand (about 1,400 pools, 95 requests) needs 54 to 78 s and hit the 90 s budget in 5 of 26
-  // measured hours (2026-11-11 to 13); the readiness cutoff still bounds a late start.
+  // Full demand (~80 pool batches + up to 120 trade probes) fits inside 150 s once
+  // pre-refresh stages stop stalling and D1 breaker writes coalesce across successes.
   budgetMs: 150_000,
-  // Nov 11-13 evidence: max persistence 64.289 s + 15.711 s margin = 80 s;
-  // refresh-end/Tempo timings are unavailable. Margin also covers progress/USDA and
-  // the phase remainder (max 5.732 s). Reserve Tempo's separate 20 s cap before this boundary.
-  persistenceReserveMs: 80_000,
+  // Measured across 36 consecutive production runs (2026-12-24 to 25) after chunk
+  // batching: stagePersistence p50 = 18.3 s, p95 = 29.1 s, max = 30.1 s (fast colos
+  // 3.5-4.8 s). 45 s gives 1.5x observed max and +15 s over p95 while recovering 35 s
+  // of deadline headroom. Tempo's 20 s cap is reserved only when a Tempo book exists.
+  persistenceReserveMs: 45_000,
   requestTimeoutMs: 8_000,
-  maxRequests: 125,
+  maxRequests: 220,
   maxConsecutiveFailures: 3,
   // A pool read has no market clock (R3/R6), so a screened quote is clocked only by the newest
   // exact-pair CoinGecko trade at or above the dust floor. Trade probes are one request per pool:
-  // 40 at ~0.5 s plus 250 ms pacing fit inside the shared budget/deadline checks; the rest defer.
-  // Best pools and second-protocol pools share the cap one-for-one.
-  maxTradeRequests: 40,
+  // best pools and second-protocol pools share the cap one-for-one so multi-protocol consensus
+  // coins are never starved by rank-0 demand; coins already covered by >=2 fresh live-lane
+  // protocols defer behind coins still needing 1st or 2nd protocol coverage.
+  maxTradeRequests: 120,
   minTradeUsd: 1_000,
   // Trade prices are execution prints (fees/slippage); a qualifying print must sit within this band of the screened pool quote.
   maxTradeSpotDivergenceBps: 50,
 } as const;
 
-export function priceRefreshDeadlines(readinessDeadlineMs = Infinity, deadline?: SlotDeadline) {
+export function priceRefreshDeadlines(
+  readinessDeadlineMs = Infinity,
+  deadline?: SlotDeadline,
+  options?: { reserveTempoBudget?: boolean },
+) {
   const tempo = Math.min(deadline?.platformDeadlineMs ?? Infinity, readinessDeadlineMs)
     - PRICE_REFRESH_POLICY.persistenceReserveMs;
-  return { refresh: tempo - TEMPO_PRICE_BUDGET_MS, tempo };
+  const tempoReserve = options?.reserveTempoBudget === false ? 0 : TEMPO_PRICE_BUDGET_MS;
+  return { refresh: tempo - tempoReserve, tempo };
 }
 
 interface Contributor {
@@ -85,8 +92,9 @@ interface Probe {
   network: string;
   tokenIds: string[];
   poolReadAt: number;
-  /** 0: a coin's best-supported pool. 1: its best pool on another protocol. 2+: everything else. */
+  /** 0: a coin's best-supported pool (when 0 fresh protocols). 1: its best pool on a 2nd protocol. 2+: everything else. */
   rank: number;
+  stale: boolean;
   support: number;
   entries: ProbeEntry[];
 }
@@ -158,6 +166,7 @@ function planPriceRefresh(input: RefreshGraph) {
   const evidence = graphPriceEvidence({ ...input, metrics });
   const candidates = new Map<string, Candidate>();
   const unsupported: Array<Contributor & { reason: string }> = [];
+  const observedProtocolsByCoin = new Map<string, Set<string>>();
   let observedThisRun = 0;
   for (const [stablecoinId, graph] of metrics) {
     const byPool = new Map<string, DexPriceObs[]>();
@@ -172,6 +181,9 @@ function planPriceRefresh(input: RefreshGraph) {
       if (!observations?.length) continue;
       if (observations.every((row) => input.observedThisRun?.has(observationKey(stablecoinId, row)))) {
         observedThisRun++;
+        const protocols = observedProtocolsByCoin.get(stablecoinId) ?? new Set<string>();
+        for (const row of observations) protocols.add(row.protocol);
+        observedProtocolsByCoin.set(stablecoinId, protocols);
         continue;
       }
       // Multiple exact fallbacks collapse to one newly read quote; keep their smallest support bound.
@@ -217,7 +229,7 @@ function planPriceRefresh(input: RefreshGraph) {
     }
   }
   batches.sort(oldestBatchFirst);
-  return { candidates: [...candidates.values()], batches, unsupported, observedThisRun };
+  return { candidates: [...candidates.values()], batches, unsupported, observedThisRun, observedProtocolsByCoin };
 }
 
 /** Full contributor graph demand, including exact direct-evidence fallbacks; never the display top ten. */
@@ -245,6 +257,8 @@ export async function refreshPoolPrices(input: RefreshGraph & {
   signal?: AbortSignal;
   deadline?: SlotDeadline;
   readinessDeadlineMs?: number;
+  reserveTempoBudget?: boolean;
+  maxTradeRequests?: number;
 }) {
   const startedAtMs = Date.now();
   const plan = planPriceRefresh(input);
@@ -285,8 +299,11 @@ export async function refreshPoolPrices(input: RefreshGraph & {
   }
   for (const contributor of plan.unsupported) unchanged(contributor, contributor.reason);
   const wallDeadlineMs = startedAtMs + PRICE_REFRESH_POLICY.budgetMs;
-  const readinessDeadlineMs = priceRefreshDeadlines(input.readinessDeadlineMs, input.deadline).refresh;
+  const readinessDeadlineMs = priceRefreshDeadlines(input.readinessDeadlineMs, input.deadline, {
+    reserveTempoBudget: input.reserveTempoBudget,
+  }).refresh;
   const deadlineMs = Math.min(wallDeadlineMs, readinessDeadlineMs);
+  const maxTradeRequests = input.maxTradeRequests ?? PRICE_REFRESH_POLICY.maxTradeRequests;
   let blockedReason = !input.apiKey?.trim() ? "missing-api-key" : null;
   if (!blockedReason && plan.candidates.length && !input.signal?.aborted) {
     try {
@@ -296,6 +313,8 @@ export async function refreshPoolPrices(input: RefreshGraph & {
     }
   }
   let consecutiveFailures = 0;
+  let hasRecordedSuccess = false;
+  let hadFailureSinceLastWrite = false;
   function admissionFailure(): string | null {
     if (input.signal?.aborted) {
       summary.stopReason = "aborted";
@@ -328,20 +347,36 @@ export async function refreshPoolPrices(input: RefreshGraph & {
     }
     return admissionFailure();
   }
-  /** Returns false when the run aborted; otherwise records the provider outcome on the shared breaker. */
+  /** Returns false when the run aborted; otherwise persists failures and first/recovery successes immediately. */
   async function settleRead(success: boolean): Promise<boolean> {
     if (input.signal?.aborted) {
       blockedReason = "aborted";
       summary.stopReason = "aborted";
       return false;
     }
-    consecutiveFailures = success ? 0 : consecutiveFailures + 1;
-    try {
-      const outcome = await recordOutcome(input.db, CIRCUIT_SOURCE.CG_ONCHAIN, success);
-      summary.breakerWrites++;
-      if (outcome.after.state === "open") blockedReason = "circuit-open";
-    } catch {
-      blockedReason = "breaker-write-failed";
+    if (!success) {
+      consecutiveFailures++;
+      hadFailureSinceLastWrite = true;
+      try {
+        const outcome = await recordOutcome(input.db, CIRCUIT_SOURCE.CG_ONCHAIN, false);
+        summary.breakerWrites++;
+        if (outcome.after.state === "open") blockedReason = "circuit-open";
+      } catch {
+        blockedReason = "breaker-write-failed";
+      }
+      return true;
+    }
+    consecutiveFailures = 0;
+    if (!hasRecordedSuccess || hadFailureSinceLastWrite) {
+      try {
+        const outcome = await recordOutcome(input.db, CIRCUIT_SOURCE.CG_ONCHAIN, true);
+        summary.breakerWrites++;
+        hasRecordedSuccess = true;
+        hadFailureSinceLastWrite = false;
+        if (outcome.after.state === "open") blockedReason = "circuit-open";
+      } catch {
+        blockedReason = "breaker-write-failed";
+      }
     }
     return true;
   }
@@ -437,7 +472,12 @@ export async function refreshPoolPrices(input: RefreshGraph & {
                     // No recent above-floor volume: no trade can clock this read, so spend no probe on it.
                     : !(volumeH1Usd >= PRICE_REFRESH_POLICY.minTradeUsd) ? "market-observation-unverified" : null;
           if (!reason) {
-            const probe = probes.get(candidate) ?? { candidate, network: batch.network, tokenIds: tokenIds as string[], poolReadAt, rank: Infinity, support: 0, entries: [] };
+            const probe = probes.get(candidate) ?? {
+              candidate, network: batch.network, tokenIds: tokenIds as string[], poolReadAt,
+              rank: Infinity,
+              stale: candidate.oldestObservedAt == null || input.sourceStartedAtSec - candidate.oldestObservedAt > DEX_FRESHNESS_SEC,
+              support: 0, entries: [],
+            };
             const support = Math.min(contributor.pool.tvlUsd, contributor.evidence.tvl, parsed.tvlUsd);
             probe.entries.push({ contributor, side: side!, spot: price, support });
             probe.support = Math.max(probe.support, support);
@@ -448,22 +488,50 @@ export async function refreshPoolPrices(input: RefreshGraph & {
       }
     }
   }
-  // Ranking every coin's best pool first spent the whole cap before any second protocol was read, so no coin
-  // could gain a second price lane. Alternate the two queues (each by support, then oldest clock), then the rest.
+  // Prevent both rank-0 starvation and mega-cap crowding:
+  // - Coins with 0 fresh live-lane protocols place their best pool in rank 0 and best distinct
+  //   2nd protocol in rank 1.
+  // - Coins with 1 fresh live-lane protocol promote their best new protocol directly to rank 1
+  //   (unlocking 2-protocol consensus in 1 probe).
+  // - Coins that already have >=2 fresh live-lane protocols this run defer to rank 3+ so they do
+  //   not consume trade-probe budget ahead of coins needing 1st/2nd protocol coverage.
+  // Within rank 0 and rank 1, stale-clock pools precede already-fresh pools,
+  // then alternate rank 0 and rank 1 one-for-one (reserving up to half of maxTradeRequests for
+  // second-protocol consensus probes).
   const byCoin = new Map<string, Array<{ probe: Probe; support: number; protocol: string }>>();
   for (const probe of probes.values()) for (const entry of probe.entries) {
     const rows = byCoin.get(entry.contributor.stablecoinId) ?? [];
     rows.push({ probe, support: entry.support, protocol: entry.contributor.evidence.protocol });
     byCoin.set(entry.contributor.stablecoinId, rows);
   }
-  for (const rows of byCoin.values()) {
+  for (const [stablecoinId, rows] of byCoin) {
     rows.sort((a, b) => b.support - a.support);
+    const freshProtocols = plan.observedProtocolsByCoin.get(stablecoinId);
+    const freshCount = freshProtocols?.size ?? 0;
+    if (freshCount >= 2) {
+      for (const [index, { probe }] of rows.entries()) {
+        probe.rank = Math.min(probe.rank, index + 3);
+      }
+      continue;
+    }
+    if (freshCount === 1) {
+      const distinctNewProtocol = rows.findIndex((row) => !freshProtocols!.has(row.protocol));
+      for (const [index, { probe }] of rows.entries()) {
+        probe.rank = Math.min(probe.rank, index === distinctNewProtocol ? 1 : index + 2);
+      }
+      continue;
+    }
     const secondProtocol = rows.findIndex((row) => row.protocol !== rows[0]!.protocol);
     for (const [index, { probe }] of rows.entries()) {
-      probe.rank = Math.min(probe.rank, index === 0 ? 0 : index === secondProtocol ? 1 : index + 1);
+      probe.rank = Math.min(probe.rank, index === 0 ? 0 : index === secondProtocol ? 1 : index + 2);
     }
   }
-  const ordered = [...probes.values()].sort((a, b) => a.rank - b.rank || b.support - a.support || oldestFirst(a.candidate, b.candidate));
+  const ordered = [...probes.values()].sort((a, b) =>
+    a.rank - b.rank ||
+    Number(b.stale) - Number(a.stale) ||
+    b.support - a.support ||
+    oldestFirst(a.candidate, b.candidate),
+  );
   const [bestPools, secondProtocolPools] = [0, 1].map((rank) => ordered.filter((probe) => probe.rank === rank));
   const ranked = [
     ...Array.from({ length: Math.max(bestPools!.length, secondProtocolPools!.length) },
@@ -495,7 +563,7 @@ export async function refreshPoolPrices(input: RefreshGraph & {
     return null;
   }
   for (const [index, probe] of ranked.entries()) {
-    const deferredReason = index >= PRICE_REFRESH_POLICY.maxTradeRequests ? "trade-probe-deferred" : await acquireRead();
+    const deferredReason = index >= maxTradeRequests ? "trade-probe-deferred" : await acquireRead();
     if (deferredReason) {
       for (const entry of probe.entries) unchanged(entry.contributor, deferredReason, probe.poolReadAt);
       continue;

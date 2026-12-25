@@ -52,9 +52,9 @@
   ],
   "status": "quarantined",
   "listingStatusReview": {
-    "changedAt": "2026-12-18",
-    "reason": "DefiLlama reports positive supply but no price and excludes 4.94M exploit VUSD. CoinGecko deactivated VUSD and the official IOTA EVM RPC returns 404. No approved price source remains.",
-    "reviewBy": "2027-01-17",
+    "changedAt": "2026-12-25",
+    "reason": "IOTA EVM (block 13195528, 1M bridged) & L1 (5.12M incl. 4.94M exploit supply; Oct 19 USDT0 PSM relaunch, 62.3K net on DL 518) are live, but CoinGecko is frozen (Aug 15), DL price is null, GT pools have $0 vol, and no native IOTA Move supply probe exists.",
+    "reviewBy": "2027-01-24",
     "source": {
       "label": "DefiLlama VUSD supply and exploit exclusions",
       "url": "https://stablecoins.llama.fi/stablecoin/518"

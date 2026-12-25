@@ -35,6 +35,9 @@ import nonEntityDispositionsFile from "@shared/data/entities/non-entity-disposit
 import { classifyCustodyShare, createEntityResolver } from "@shared/lib/entities/resolve";
 import { LENDER_COLLATERAL_CLASS_VALUES, LoanCollateralExposureShardSchema } from "@shared/types/loan-collateral-exposure";
 import { buildClientEntityRegistry } from "../build-data/build-entity-registry";
+import { cdpDriftMessages, mintAssuranceViolationMessages, readLiveRatiosFile } from "../ci/check-safety-score-v9-data";
+import { detectCdpCollateralizationDrift } from "../lib/cdp-collateralization-drift";
+import { evaluateMintAssuranceBaseline, findMintAssuranceContradictions } from "../lib/safety-score-v9-mint-assurance-guard";
 import { validateEntityRegistry } from "../ci/check-entity-registry";
 import { buildLoanCollateralExposureIndex } from "../build-data/build-loan-collateral-exposure";
 
@@ -60,68 +63,73 @@ describe("stablecoin data gates", () => {
 
     const launched = { status: "pre-launch" as const, launchPhase: "launched" as const, listingStatusReview: { changedAt: "2026-10-01", reason: "No admitted price lane yet.", reviewBy: "2026-11-30" } };
     const quarantined = { ...launched, status: "quarantined" as const, launchPhase: undefined };
-    const t = Date.parse;
+    const overdue = (m: unknown, iso: string) => getOverdueListingStatusReviewIssue(m as never, Date.parse(iso));
     expect([
-      getOverdueListingStatusReviewIssue(launched, t("2026-11-29T23:59:59Z")),
-      getOverdueListingStatusReviewIssue({ ...launched, launchPhase: "beta" }, t("2027-01-01T00:00:00Z")),
-      getOverdueListingStatusReviewIssue(quarantined, t("2026-11-29T23:59:59Z")),
-      getOverdueListingStatusReviewIssue({ ...launched, launchPhase: "pilot" } as never, t("2027-06-01T00:00:00Z")),
+      overdue(launched, "2026-11-29T23:59:59Z"),
+      overdue({ ...launched, launchPhase: "beta" }, "2027-01-01T00:00:00Z"),
+      overdue(quarantined, "2026-11-29T23:59:59Z"),
+      overdue({ ...launched, launchPhase: "pilot" }, "2027-06-01T00:00:00Z"),
     ]).toEqual([null, null, null, null]);
-    expect(getOverdueListingStatusReviewIssue(launched, t("2026-11-30T00:00:00Z"))).toContain("promote it");
-    const qIssue = getOverdueListingStatusReviewIssue(quarantined, t("2026-11-30T00:00:00Z"));
+    expect(overdue(launched, "2026-11-30T00:00:00Z")).toContain("promote it");
+    const qIssue = overdue(quarantined, "2026-11-30T00:00:00Z");
     expect(qIssue).toContain("listingStatusReview.reviewBy 2026-11-30"); expect(qIssue).toContain("fresh evidence");
-    expect(getOverdueListingStatusReviewIssue(quarantined, t("2026-12-15T00:00:00Z"))).toContain("2026-11-30");
+    expect(overdue(quarantined, "2026-12-15T00:00:00Z")).toContain("2026-11-30");
     for (const review of [undefined, { ...quarantined.listingStatusReview, reviewBy: undefined }, { ...quarantined.listingStatusReview, reviewBy: "not-a-date" }, { ...quarantined.listingStatusReview, reviewBy: "2027-12-31" }])
-      expect(getOverdueListingStatusReviewIssue({ ...quarantined, listingStatusReview: review } as never, t("2027-06-01T00:00:00Z"))).toBeNull();
-    for (const status of ["active", "frozen", "delisted"] as const) expect(getOverdueListingStatusReviewIssue({ ...launched, status } as never, t("2027-06-01T00:00:00Z"))).toBeNull();
+      expect(overdue({ ...quarantined, listingStatusReview: review }, "2027-06-01T00:00:00Z")).toBeNull();
+    for (const status of ["active", "frozen", "delisted"] as const) expect(overdue({ ...launched, status }, "2027-06-01T00:00:00Z")).toBeNull();
     const snap = structuredClone(quarantined);
-    getOverdueListingStatusReviewIssue(snap, t("2026-11-30T00:00:00Z"));
+    overdue(snap, "2026-11-30T00:00:00Z");
     expect(snap).toEqual(quarantined);
 
     const sym = (id: string, symbol: string, o: Partial<StablecoinMeta> = {}) => makeMeta(id, { symbol, ...o });
-    expect(getCollidingSymbolContractIssues([sym("alpha-usd", "FIX", { contracts: [ETH_DEPLOY] }), sym("beta-usd", "FIX")])).toEqual([expect.stringContaining("beta-usd")]);
-    expect(getCollidingSymbolContractIssues([sym("alpha-usd", "FIX", { contracts: [ETH_DEPLOY] }), sym("beta-usd", "FIX", { tradedContracts: [ETH_DEPLOY] }), sym("gamma-usd", "FIX", { geckoId: "fixture-coin" }), sym("delta-usd", "FIX", { cmcSlug: "fixture-coin" })])).toEqual([]);
-    expect(getCollidingSymbolContractIssues([sym("alpha-usd", "FIX"), sym("solo-usd", "SOLO")])).toEqual([]);
+    const symIssues = getCollidingSymbolContractIssues;
+    expect(symIssues([sym("alpha-usd", "FIX", { contracts: [ETH_DEPLOY] }), sym("beta-usd", "FIX")])).toEqual([expect.stringContaining("beta-usd")]);
+    expect(symIssues([sym("alpha-usd", "FIX", { contracts: [ETH_DEPLOY] }), sym("beta-usd", "FIX", { tradedContracts: [ETH_DEPLOY] }), sym("gamma-usd", "FIX", { geckoId: "fixture-coin" }), sym("delta-usd", "FIX", { cmcSlug: "fixture-coin" })])).toEqual([]);
+    expect(symIssues([sym("alpha-usd", "FIX"), sym("solo-usd", "SOLO")])).toEqual([]);
 
     const cfg: NonNullable<StablecoinMeta["liveReservesConfig"]> = { adapter: "jpmorgan-nav", version: 1, semantics: "single-asset", inputs: { primary: { kind: "http-html", url: "https://example.com/nav" } } };
+    const termIssue = getTerminalLiveReserveConfigIssue;
     for (const status of ["frozen", "delisted"] as const) {
-      expect(getTerminalLiveReserveConfigIssue({ status, liveReservesConfig: cfg })).not.toBeNull();
-      expect([getTerminalLiveReserveConfigIssue({ status }), getTerminalLiveReserveConfigIssue({ status, liveReservesConfig: { ...cfg, suspended: { since: "2026-10-07", reason: "hold" } } })]).toEqual([null, null]);
+      expect(termIssue({ status, liveReservesConfig: cfg })).not.toBeNull();
+      expect([termIssue({ status }), termIssue({ status, liveReservesConfig: { ...cfg, suspended: { since: "2026-10-07", reason: "hold" } } })]).toEqual([null, null]);
     }
-    for (const status of ["active", "quarantined", "pre-launch"] as const) expect(getTerminalLiveReserveConfigIssue({ status, liveReservesConfig: cfg })).toBeNull();
+    for (const status of ["active", "quarantined", "pre-launch"] as const) expect(termIssue({ status, liveReservesConfig: cfg })).toBeNull();
   });
 
   it("enforces linked reserve types, commodity guards, dependency ownership, bridge names, reserve labels, algorithmic ban, and editorial coverage", () => {
-    const res = [{ name: "Untyped USDC", pct: 40, risk: "low" as const, coinId: "usdc-circle" }, { name: "Typed USDT", pct: 40, risk: "low" as const, coinId: "usdt-tether", depType: "collateral" as const }, { name: "Cash", pct: 20, risk: "low" as const }];
+    const COL = "collateral" as const, USDC = "usdc-circle";
+    const res = [{ name: "Untyped USDC", pct: 40, risk: "low" as const, coinId: USDC }, { name: "Typed USDT", pct: 40, risk: "low" as const, coinId: "usdt-tether", depType: COL }, { name: "Cash", pct: 20, risk: "low" as const }];
     expect(getReserveDependencyTypeLinkIssues({ reserves: res })).toHaveLength(1);
-    expect(getReserveDependencyTypeLinkIssues({ reserves: [{ ...res[0], depType: "collateral" }, ...res.slice(1)] })).toEqual([]);
-    expect(getLiveReserveDependencyTypeLinkIssues({ assets: [{ coinId: "usdc-circle" }, { coinId: "usdt-tether", depType: "guessed" }, { depType: "collateral" }, { coinId: "dai-maker", depType: "mechanism" }, { name: "Cash" }] })).toEqual([
+    expect(getReserveDependencyTypeLinkIssues({ reserves: [{ ...res[0], depType: COL }, ...res.slice(1)] })).toEqual([]);
+    expect(getLiveReserveDependencyTypeLinkIssues({ assets: [{ coinId: USDC }, { coinId: "usdt-tether", depType: "guessed" }, { depType: COL }, { coinId: "dai-maker", depType: "mechanism" }, { name: "Cash" }] })).toEqual([
       "liveReservesConfig.params.assets[0].coinId requires a valid depType declaration",
       "liveReservesConfig.params.assets[1].coinId requires a valid depType declaration",
       "liveReservesConfig.params.assets[2].depType requires a coinId declaration",
     ]);
-    expect(getLiveReserveDependencyTypeLinkIssues({ asset: { coinId: "usdc-circle", depType: "collateral" } })).toEqual([]);
+    expect(getLiveReserveDependencyTypeLinkIssues({ asset: { coinId: USDC, depType: COL } })).toEqual([]);
 
     const rwa = (pegCurrency: string) => flagsWith({ backing: "rwa-backed", pegCurrency, governance: "centralized", rwa: true });
     const slugIssue = getCommodityProtocolSlugIssue({ id: "vnxau-vnx", name: "VNX Gold", symbol: "VNXAU", flags: rwa("GOLD"), protocolSlug: "vnx" } as never);
     expect(slugIssue).toContain("non-dedicated protocolSlug"); expect(slugIssue).toContain("vnx");
     expect(getCommodityProtocolSlugIssue({ flags: rwa("GOLD"), protocolSlug: "tether-gold" } as never)).toBeNull();
 
-    const usdcR = [{ name: "USDC collateral", pct: 100, risk: "very-low" as const, coinId: "usdc-circle", depType: "collateral" as const }];
+    const usdcR = [{ name: "USDC collateral", pct: 100, risk: "very-low" as const, coinId: USDC, depType: COL }];
     const usdtb = (economicRole: "control-operator" | "exit-dependency" | "oracle-nav" | "basket-exposure") => ({
-      dependencies: [{ id: "usdtb-ethena", weight: 0.001, type: "collateral" as const }],
-      reserves: [{ name: "USDtb backing", pct: 30, risk: "low" as const, coinId: "usdtb-ethena", depType: "collateral" as const }],
-      dependencyReview: { reviewedAt: "2026-09-30", reviewer: "Fixture", confidence: "verified" as const, sources: [{ label: "Rails", url: "https://example.com/rails" }], rationale: "Reviewed.", relationships: [{ id: "usdtb-ethena", weight: 0.001, type: "collateral" as const, economicRole, reason: "Reviewed." }] },
+      dependencies: [{ id: "usdtb-ethena", weight: 0.001, type: COL }],
+      reserves: [{ name: "USDtb backing", pct: 30, risk: "low" as const, coinId: "usdtb-ethena", depType: COL }],
+      dependencyReview: { reviewedAt: "2026-09-30", reviewer: "Fixture", confidence: "verified" as const, sources: [{ label: "Rails", url: "https://example.com/rails" }], rationale: "Reviewed.", relationships: [{ id: "usdtb-ethena", weight: 0.001, type: COL, economicRole, reason: "Reviewed." }] },
     });
-    expect(getDependencyReserveOverlapIssues({ dependencies: [{ id: "usdc-circle", weight: 0.2, type: "mechanism" }], reserves: usdcR })).toEqual([]);
-    expect(getDependencyReserveOverlapIssues({ dependencies: [{ id: "usdc-circle", weight: 1, type: "collateral" }], reserves: usdcR })).toEqual(["usdc-circle::collateral is authored in both dependencies and linked reserves; keep reserve-backed relationships only in reserves"]);
-    for (const r of ["control-operator", "exit-dependency", "oracle-nav"] as const) expect(getDependencyReserveOverlapIssues(usdtb(r))).toEqual([]);
-    expect(getDependencyReserveOverlapIssues(usdtb("basket-exposure"))).toEqual(["usdtb-ethena::collateral is authored in both dependencies and linked reserves; keep reserve-backed relationships only in reserves"]);
+    const overlap = getDependencyReserveOverlapIssues;
+    expect(overlap({ dependencies: [{ id: USDC, weight: 0.2, type: "mechanism" }], reserves: usdcR })).toEqual([]);
+    expect(overlap({ dependencies: [{ id: USDC, weight: 1, type: COL }], reserves: usdcR })).toEqual(["usdc-circle::collateral is authored in both dependencies and linked reserves; keep reserve-backed relationships only in reserves"]);
+    for (const r of ["control-operator", "exit-dependency", "oracle-nav"] as const) expect(overlap(usdtb(r))).toEqual([]);
+    expect(overlap(usdtb("basket-exposure"))).toEqual(["usdtb-ethena::collateral is authored in both dependencies and linked reserves; keep reserve-backed relationships only in reserves"]);
 
     const goldRow = { name: "Allocated gold bars", pct: 100, risk: "very-low", assetClass: "commodity-allocated" } as never;
     const rwaPeg = (pegCurrency: string) => flagsWith({ backing: "rwa", pegCurrency, governance: "centralized", rwa: true });
-    expect([getCommodityAllocatedPegMatchIssues({ flags: rwaPeg("GOLD"), reserves: [goldRow] }), getCommodityAllocatedPegMatchIssues({ flags: rwaPeg("SILVER"), reserves: [goldRow] })]).toEqual([[], []]);
-    const usdGold = getCommodityAllocatedPegMatchIssues({ flags: rwaPeg("USD"), reserves: [goldRow] });
+    const commPeg = getCommodityAllocatedPegMatchIssues;
+    expect([commPeg({ flags: rwaPeg("GOLD"), reserves: [goldRow] }), commPeg({ flags: rwaPeg("SILVER"), reserves: [goldRow] })]).toEqual([[], []]);
+    const usdGold = commPeg({ flags: rwaPeg("USD"), reserves: [goldRow] });
     expect([usdGold.length, usdGold[0].includes("commodity-allocated"), usdGold[0].includes("USD")]).toEqual([1, true, true]);
 
     const usdg = TRACKED_META_BY_ID.get("usdg-paxos")!;
@@ -139,10 +147,11 @@ describe("stablecoin data gates", () => {
     expect(getTrackedAlgorithmicBackingIssue({ flags: BASE_FLAGS })).toBeNull();
 
     const edCoin = { id: "new-coin", mintAuthority: {}, proofOfReserves: { type: "independent-audit" } } as StablecoinMeta;
-    expect(getEditorialCoverageIssues(edCoin, new Map(), {})).toHaveLength(5);
-    expect(getEditorialCoverageIssues({ ...edCoin, status: "frozen" }, new Map(), {})).toEqual([]);
+    const edCov = getEditorialCoverageIssues;
+    expect(edCov(edCoin, new Map(), {})).toHaveLength(5);
+    expect(edCov({ ...edCoin, status: "frozen" }, new Map(), {})).toEqual([]);
     const parent = TRACKED_META_BY_ID.get("usdc-circle")!;
-    expect(getEditorialCoverageIssues({ ...edCoin, oneLiner: "Variant", variantOf: parent.id, mintAuthority: undefined, proofOfReserves: undefined }, TRACKED_META_BY_ID, { [edCoin.id]: { title: "T", text: "Text" } })).toEqual([]);
+    expect(edCov({ ...edCoin, oneLiner: "Variant", variantOf: parent.id, mintAuthority: undefined, proofOfReserves: undefined }, TRACKED_META_BY_ID, { [edCoin.id]: { title: "T", text: "Text" } })).toEqual([]);
     expect(getAboutSourceIssues([{ aboutSourceId: "coingecko" }, { nested: { aboutSourceId: "missing-source" } }])).toEqual([expect.stringContaining("missing-source")]);
   });
 });
@@ -158,35 +167,35 @@ describe("listing class precedence and unresolved mechanism review", () => {
   const gov = (c: StablecoinMeta, d = decisions) => getListingGovernanceIssues([c], d);
 
   it("enforces review-hold, variant, delisting, policyVersion 2.0, retired classes, and provenance rules", () => {
+    const CORE = "core-stablecoin", VAR = "stablecoin-variant", EXCL = "excluded", USDC = "usdc-circle";
     expect([gov(unresolved()), gov(unresolved({ flags: { ...coin.flags, navToken: true } }))]).toEqual([[], []]);
-    for (const lc of ["core-stablecoin", "tokenized-fund"] as const) {
+    for (const lc of [CORE, "tokenized-fund"] as const) {
       expect(gov(unresolved(), decide(lc))).toContain(classIs(`${lc}; expected review-hold (unresolved mechanism review)`));
-      expect(gov(unresolved({ variantOf: "usdc-circle" }), decide(lc))).toContain(classIs(`${lc}; expected stablecoin-variant (variantOf "usdc-circle")`));
+      expect(gov(unresolved({ variantOf: USDC }), decide(lc))).toContain(classIs(`${lc}; expected ${VAR} (variantOf "${USDC}")`));
       expect([
         gov({ ...coin, mechanismArchetype: "tbill", flags: { ...coin.flags, navToken: true } }, decide(lc)),
         gov({ ...coin, mechanismArchetype: "rwa-credit-fund", flags: { ...coin.flags, navToken: false } }, decide(lc)),
         gov({ ...coin, mechanismArchetypeReview: { ...review, disposition: "resolved" } }, decide(lc)),
       ]).toEqual([[], [], []]);
     }
-    expect(gov(coin, decide("stablecoin-variant"))).toEqual([classIs("stablecoin-variant (variantOf is absent); expected core-stablecoin or tokenized-fund")]);
-    expect(gov({ ...coin, mechanismArchetypeReview: { ...review, disposition: "resolved" } })).toEqual([invalidHold]);
-    for (const bad of [{ ...review, reviewedAt: "not-a-date" }, { ...review, sources: [] }, { ...review, sources: [{ label: "Bad", url: "not-a-url" }] }])
+    expect(gov(coin, decide(VAR))).toEqual([classIs(`${VAR} (variantOf is absent); expected ${CORE} or tokenized-fund`)]);
+    for (const bad of [{ ...review, disposition: "resolved" as const }, { ...review, reviewedAt: "not-a-date" }, { ...review, sources: [] }, { ...review, sources: [{ label: "Bad", url: "not-a-url" }] }])
       expect(gov({ ...coin, mechanismArchetypeReview: bad })).toEqual([invalidHold]);
-    expect([gov(unresolved({ status: "delisted" }), decide("excluded")), gov({ ...coin, status: "delisted", variantOf: "usdc-circle" }, decide("excluded"))]).toEqual([[], []]);
+    expect([gov(unresolved({ status: "delisted" }), decide(EXCL)), gov({ ...coin, status: "delisted", variantOf: USDC }, decide(EXCL))]).toEqual([[], []]);
     expect(gov(unresolved({ status: "delisted" }))).toEqual([classIs("review-hold; delisted assets must be excluded")]);
-    expect(gov({ ...coin, status: "delisted", variantOf: "usdc-circle" }, decide("stablecoin-variant"))).toEqual([classIs("stablecoin-variant; delisted assets must be excluded")]);
-    expect(gov(unresolved(), decide("excluded"))).toContain('listing-decisions.json marks non-delisted "fixture-usd" as excluded');
-    expect(gov(coin, { ...decisions, policyVersion: "1.0", listingClassById: { [coin.id]: "core-stablecoin" } })).toEqual([expect.stringContaining("listing-decisions.json[policyVersion]")]);
+    expect(gov({ ...coin, status: "delisted", variantOf: USDC }, decide(VAR))).toEqual([classIs(`${VAR}; delisted assets must be excluded`)]);
+    expect(gov(unresolved(), decide(EXCL))).toContain('listing-decisions.json marks non-delisted "fixture-usd" as excluded');
+    expect(gov(coin, { ...decisions, policyVersion: "1.0", listingClassById: { [coin.id]: CORE } })).toEqual([expect.stringContaining("listing-decisions.json[policyVersion]")]);
     for (const r of ["cash-equivalent", "stable-value-investment"]) expect(gov(coin, decide(r))).toEqual([expect.stringContaining("listing-decisions.json[listingClassById.fixture-usd]")]);
-    expect(gov(unresolved({ variantOf: "usdc-circle" }), decide("stablecoin-variant"))).toEqual([]);
-    expect(gov(unresolved({ variantOf: "usdc-circle" }))).toEqual([classIs('review-hold; expected stablecoin-variant (variantOf "usdc-circle")')]);
+    expect(gov(unresolved({ variantOf: USDC }), decide(VAR))).toEqual([]);
+    expect(gov(unresolved({ variantOf: USDC }))).toEqual([classIs(`review-hold; expected ${VAR} (variantOf "${USDC}")`)]);
     expect(gov({ ...coin, mechanismArchetype: "tbill", mechanismArchetypeReview: review })).toEqual([invalidHold]);
-    expect(gov({ ...coin, priceBasis: "contractual-par", exitMechanism: "discretionary" }, decide("core-stablecoin"))).toEqual([
+    expect(gov({ ...coin, priceBasis: "contractual-par", exitMechanism: "discretionary" }, decide(CORE))).toEqual([
       'priceBasis is reserved for sourced delisting records; remove it from "fixture-usd"',
       'exitMechanism is reserved for sourced delisting records; remove it from "fixture-usd"',
     ]);
-    expect(gov({ ...coin, status: "delisted", priceBasis: "contractual-par", exitMechanism: "discretionary" }, decide("excluded"))).toEqual([]);
-    expect(gov(coin, { ...decisions, listingClassById: { "unknown-id": "core-stablecoin", "xai-silo-finance": "core-stablecoin" } })).toEqual([
+    expect(gov({ ...coin, status: "delisted", priceBasis: "contractual-par", exitMechanism: "discretionary" }, decide(EXCL))).toEqual([]);
+    expect(gov(coin, { ...decisions, listingClassById: { "unknown-id": CORE, "xai-silo-finance": CORE } })).toEqual([
       'listing-decisions.json references unknown catalog ID "unknown-id"',
       'listing-decisions.json must classify cemetery ID "xai-silo-finance" as excluded',
       'listing-decisions.json is missing catalog ID "fixture-usd"',
@@ -198,36 +207,39 @@ describe("listing class precedence and unresolved mechanism review", () => {
     const peerFund: StablecoinMeta = { ...coin, id: "fund-b", symbol: "FB", dependencies: [{ id: "fund-a", weight: 1, type: "collateral" }] };
     const delisted: StablecoinMeta = { ...coin, id: "dead-a", symbol: "DA", status: "delisted", dependencies: [{ id: "fund-a", weight: 1, type: "collateral" }] };
     const nonLink: StablecoinMeta = { ...coin, id: "core-a", symbol: "CA", reserveReview: { reviewedAt: "2026-11-24", reviewer: "F", confidence: "verified", sources: [{ label: "F", url: "https://example.com/r" }], rationale: "F", compositionBasis: "F", scope: "full-composition", knownUnknownExposure: "None", knownUnknownExposurePct: 0, nonLinkDispositions: [{ reserveIndex: 0, reserveName: "Fund A", pct: 20, disposition: "basket-needs-split", candidateCoinIds: ["fund-a"], rationale: "unlinked" }] } };
+    const unlinked = getUnlinkedActiveTokenizedFundWarnings;
+    const allow = REVIEWED_LIVE_ADAPTER_ONLY_TOKENIZED_FUND_LINKS;
     const baseD = { ...decisions, listingClassById: { "fund-a": "tokenized-fund", "fund-b": "tokenized-fund", "dead-a": "excluded", "core-a": "core-stablecoin" } };
-    expect(getUnlinkedActiveTokenizedFundWarnings([fund, peerFund, delisted, nonLink], baseD, {})).toEqual([expect.stringContaining('active tokenized-fund "fund-a"'), expect.stringContaining('active tokenized-fund "fund-b"')]);
+    expect(unlinked([fund, peerFund, delisted, nonLink], baseD, {})).toEqual([expect.stringContaining('active tokenized-fund "fund-a"'), expect.stringContaining('active tokenized-fund "fund-b"')]);
     for (const linked of [
       { ...nonLink, dependencies: [{ id: "fund-a", weight: 0.2, type: "collateral" as const }] },
       { ...nonLink, reserves: [{ name: "Fund A", pct: 50, risk: "low" as const, coinId: "fund-a", depType: "collateral" as const }] },
       { ...nonLink, dependencyReview: { reviewedAt: "2026-11-24", reviewer: "F", confidence: "verified" as const, sources: [{ label: "D", url: "https://example.com" }], rationale: "L", relationships: [{ id: "fund-a", weight: 0.2, type: "collateral" as const, reason: "R" }] } },
-    ]) expect(getUnlinkedActiveTokenizedFundWarnings([fund, linked], baseD, {})).toEqual([]);
-    expect(getUnlinkedActiveTokenizedFundWarnings([{ ...fund, status: "quarantined" }], baseD, {})).toEqual([]);
+    ]) expect(unlinked([fund, linked], baseD, {})).toEqual([]);
+    expect(unlinked([{ ...fund, status: "quarantined" }], baseD, {})).toEqual([]);
 
+    const JAAA = "jaaa-janus-henderson-anemoy", JTRSY = "jtrsy-anemoy";
     const falconCoins: StablecoinMeta[] = [
-      { ...coin, id: "jaaa-janus-henderson-anemoy", symbol: "JAAA" }, { ...coin, id: "jtrsy-anemoy", symbol: "JTRSY" },
+      { ...coin, id: JAAA, symbol: "JAAA" }, { ...coin, id: JTRSY, symbol: "JTRSY" },
       { ...coin, id: "usdf-falcon", symbol: "USDf", liveReservesConfig: { adapter: "falcon", version: 1, semantics: "collateral-mix", inputs: { primary: { kind: "http-json", url: "https://example.com/falcon" } } } },
     ];
-    const falconD = { ...baseD, listingClassById: { "jaaa-janus-henderson-anemoy": "tokenized-fund", "jtrsy-anemoy": "tokenized-fund", "usdf-falcon": "core-stablecoin" } };
+    const falconD = { ...baseD, listingClassById: { [JAAA]: "tokenized-fund", [JTRSY]: "tokenized-fund", "usdf-falcon": "core-stablecoin" } };
     const staleMsg = (id: string) => expect.stringContaining(`active tokenized-fund "${id}" has a stale reviewed live-adapter link`);
-    expect(getUnlinkedActiveTokenizedFundWarnings(falconCoins, falconD, REVIEWED_LIVE_ADAPTER_ONLY_TOKENIZED_FUND_LINKS)).toEqual([]);
-    expect(getUnlinkedActiveTokenizedFundWarnings(falconCoins, falconD, REVIEWED_LIVE_ADAPTER_ONLY_TOKENIZED_FUND_LINKS, () => new Set(["jtrsy-anemoy"]))).toEqual([staleMsg("jaaa-janus-henderson-anemoy")]);
-    expect(getUnlinkedActiveTokenizedFundWarnings(falconCoins.slice(0, 2), falconD, REVIEWED_LIVE_ADAPTER_ONLY_TOKENIZED_FUND_LINKS)).toEqual([staleMsg("jaaa-janus-henderson-anemoy"), staleMsg("jtrsy-anemoy")]);
+    expect(unlinked(falconCoins, falconD, allow)).toEqual([]);
+    expect(unlinked(falconCoins, falconD, allow, () => new Set([JTRSY]))).toEqual([staleMsg(JAAA)]);
+    expect(unlinked(falconCoins.slice(0, 2), falconD, allow)).toEqual([staleMsg(JAAA), staleMsg(JTRSY)]);
 
     const falconRwa = extractAdapterMappedCoinIds("worker/src/cron/reserve-adapters/falcon.ts", "FALCON_TRACKED_RWA_ASSETS");
-    const allowIds = Object.keys(REVIEWED_LIVE_ADAPTER_ONLY_TOKENIZED_FUND_LINKS).sort();
-    expect(allowIds).toEqual(["jaaa-janus-henderson-anemoy", "jtrsy-anemoy"]);
-    for (const [id, link] of Object.entries(REVIEWED_LIVE_ADAPTER_ONLY_TOKENIZED_FUND_LINKS)) {
+    const allowIds = Object.keys(allow).sort();
+    expect(allowIds).toEqual([JAAA, JTRSY]);
+    for (const [id, link] of Object.entries(allow)) {
       expect(extractAdapterMappedCoinIds(link.adapterFile, link.mapName).has(id), id).toBe(true);
       const linker = TRACKED_META_BY_ID.get(link.linkerCoinId);
       expect([linker?.status ?? "active", linker?.liveReservesConfig?.adapter, linker?.liveReservesConfig?.suspended]).toEqual(["active", link.adapter, undefined]);
     }
-    const unlinkedNoAllow = getUnlinkedActiveTokenizedFundWarnings(TRACKED_STABLECOINS, listingDecisionsAsset, {});
+    const unlinkedNoAllow = unlinked(TRACKED_STABLECOINS, listingDecisionsAsset, {});
     expect([...falconRwa].filter((id) => unlinkedNoAllow.some((w) => w.includes(`"${id}"`))).sort()).toEqual(allowIds);
-    expect(getUnlinkedActiveTokenizedFundWarnings(TRACKED_STABLECOINS, listingDecisionsAsset)).toEqual([]);
+    expect(unlinked(TRACKED_STABLECOINS, listingDecisionsAsset)).toEqual([]);
   });
 });
 
@@ -261,60 +273,65 @@ const unblParent = () => makeMeta("parent", reviewed(false));
 
 describe("blacklistability review data checks", () => {
   it("enforces review coverage, evidence, parent consistency, and reserve candidates", () => {
+    const bl = findBlacklistabilityReviewIssues;
+    const msg = (id: string, m: string) => expect.objectContaining({ id, message: expect.stringContaining(m) });
+    const reqRev = (id: string) => [{ id, message: "stablecoin requires blacklistabilityReview" }];
     const direct = makeMeta("direct", { flags: { ...BASE_FLAGS, governance: "centralized" }, ...reviewed(true) });
     const inh = makeMeta("inherited", { reserves: [{ name: "Direct", pct: 100, risk: "low", coinId: "direct" }], ...reviewed("inherited") });
-    expect(findBlacklistabilityReviewIssues([direct, inh, makeMeta("missing")])).toEqual([{ id: "missing", message: "stablecoin requires blacklistabilityReview" }]);
+    expect(bl([direct, inh, makeMeta("missing")])).toEqual(reqRev("missing"));
     for (const sources of [undefined, []])
-      expect(findBlacklistabilityReviewIssues([makeMeta("unsupported", { blacklistabilityReview: { ...makeReview(false), sources, sourceFreeRationale: undefined } })])).toEqual([{ id: "unsupported", message: "blacklistabilityReview requires sources or sourceFreeRationale" }]);
-    expect(findBlacklistabilityReviewIssues([makeMeta("sourced", { blacklistabilityReview: { ...makeReview(false), sources: [{ label: "Docs", url: "https://example.com/token" }], sourceFreeRationale: undefined } })])).toEqual([]);
+      expect(bl([makeMeta("unsupported", { blacklistabilityReview: { ...makeReview(false), sources, sourceFreeRationale: undefined } })])).toEqual([{ id: "unsupported", message: "blacklistabilityReview requires sources or sourceFreeRationale" }]);
+    expect(bl([makeMeta("sourced", { blacklistabilityReview: { ...makeReview(false), sources: [{ label: "Docs", url: "https://example.com/token" }], sourceFreeRationale: undefined } })])).toEqual([]);
 
     for (const rel of parentRels) {
       for (const ps of [true, "possible", "inherited"] as const)
-        expect(findBlacklistabilityReviewIssues([makeMeta("child", { ...rel, ...reviewed(false) }), makeMeta("parent", reviewed(ps))])).toEqual([{ id: "child", message: `blacklistabilityReview.reviewedStatus cannot be false while declared parent "parent" resolves to ${String(ps)}` }]);
+        expect(bl([makeMeta("child", { ...rel, ...reviewed(false) }), makeMeta("parent", reviewed(ps))])).toEqual([{ id: "child", message: `blacklistabilityReview.reviewedStatus cannot be false while declared parent "parent" resolves to ${String(ps)}` }]);
       for (const reserves of [undefined, []])
-        expect(findBlacklistabilityReviewIssues([unblParent(), makeMeta("child", { ...rel, reserves, ...reviewed("inherited") })])).toEqual([{ id: "child", message: "blacklistabilityReview.reviewedStatus inherited has only declared parent(s) resolving to false (parent) and no exposed or custodial reserve candidate" }]);
-      expect(findBlacklistabilityReviewIssues([unblParent(), makeMeta("child", { ...rel, reserves: [{ name: "Parent", pct: 100, risk: "low", coinId: "parent" }], ...reviewed("inherited") })])).toEqual([expect.objectContaining({ id: "child", message: expect.stringContaining("only declared parent(s)") })]);
+        expect(bl([unblParent(), makeMeta("child", { ...rel, reserves, ...reviewed("inherited") })])).toEqual([{ id: "child", message: "blacklistabilityReview.reviewedStatus inherited has only declared parent(s) resolving to false (parent) and no exposed or custodial reserve candidate" }]);
+      expect(bl([unblParent(), makeMeta("child", { ...rel, reserves: [{ name: "Parent", pct: 100, risk: "low", coinId: "parent" }], ...reviewed("inherited") })])).toEqual([msg("child", "only declared parent(s)")]);
       for (const cs of [false, true, "possible", "inherited"] as const)
-        expect(findBlacklistabilityReviewIssues([makeMeta("parent", reviewed(true)), makeMeta("child", { ...rel, ...reviewed(cs) })])).toHaveLength(cs === false ? 1 : 0);
+        expect(bl([makeMeta("parent", reviewed(true)), makeMeta("child", { ...rel, ...reviewed(cs) })])).toHaveLength(cs === false ? 1 : 0);
       for (const status of ["pre-launch", "frozen", "quarantined", "delisted"] as const)
         for (const rs of [false, "inherited"] as const)
-          expect(findBlacklistabilityReviewIssues([makeMeta("parent", reviewed(rs === false)), makeMeta("child", { ...rel, status, ...reviewed(rs) })])).toEqual([]);
+          expect(bl([makeMeta("parent", reviewed(rs === false)), makeMeta("child", { ...rel, status, ...reviewed(rs) })])).toEqual([]);
     }
 
     for (const rs of [true, "possible", "inherited"] as const) {
       const p = unblParent(), r = makeMeta("reserve", reviewed(rs));
-      expect(findBlacklistabilityReviewIssues([p, r, makeMeta("child", { variantOf: p.id, ...reviewed("inherited"), reserves: [{ name: "P", pct: 99, risk: "low", coinId: p.id }, { name: "R", pct: 1, risk: "low", coinId: r.id }] })])).toEqual([]);
+      expect(bl([p, r, makeMeta("child", { variantOf: p.id, ...reviewed("inherited"), reserves: [{ name: "P", pct: 99, risk: "low", coinId: p.id }, { name: "R", pct: 1, risk: "low", coinId: r.id }] })])).toEqual([]);
     }
     type RF = Partial<NonNullable<StablecoinMeta["reserves"]>[number]>;
-    const checkRes = (fields: RF) => findBlacklistabilityReviewIssues([unblParent(), makeMeta("child", { variantOf: "parent", ...reviewed("inherited"), reserves: [{ name: "R", pct: 100, risk: "low", ...fields }] })]);
-    for (const f of [{ blacklistable: true }, { blacklistabilityExposure: "yes" }, { blacklistabilityExposure: "upstream" }, { blacklistabilityExposure: "possible" }, ...(["cash", "bank-deposit", "treasury-bill", "government-security", "repo", "money-market-fund", "private-credit", "public-credit", "tokenized-security", "fund-share", "commodity-allocated"] as const).map((assetClass) => ({ assetClass }))] satisfies RF[])
+    const checkRes = (fields: RF) => bl([unblParent(), makeMeta("child", { variantOf: "parent", ...reviewed("inherited"), reserves: [{ name: "R", pct: 100, risk: "low", ...fields }] })]);
+    const exp = (v: "yes" | "upstream" | "possible" | "no" | "unknown") => ({ blacklistabilityExposure: v });
+    for (const f of [{ blacklistable: true }, ...(["yes", "upstream", "possible"] as const).map(exp), ...(["cash", "bank-deposit", "treasury-bill", "government-security", "repo", "money-market-fund", "private-credit", "public-credit", "tokenized-security", "fund-share", "commodity-allocated"] as const).map((assetClass) => ({ assetClass }))] satisfies RF[])
       expect(checkRes(f)).toEqual([]);
-    for (const f of [{ blacklistabilityExposure: "no" }, { blacklistabilityExposure: "unknown" }, { assetClass: "cryptoasset" }, { assetClass: "protocol-position" }, { coinId: "child" }, { pct: 0, blacklistabilityExposure: "yes", sourceKey: "fixture:empty" }] satisfies RF[])
-      expect(checkRes(f)).toEqual([expect.objectContaining({ id: "child", message: expect.stringContaining("no exposed or custodial reserve candidate") })]);
+    for (const f of [exp("no"), exp("unknown"), { assetClass: "cryptoasset" }, { assetClass: "protocol-position" }, { coinId: "child" }, { pct: 0, ...exp("yes"), sourceKey: "fixture:empty" }] satisfies RF[])
+      expect(checkRes(f)).toEqual([msg("child", "no exposed or custodial reserve candidate")]);
 
     const p = unblParent(), other = makeMeta("other", reviewed("possible")), child = makeMeta("child", { ...parentRels[1], variantOf: other.id, ...reviewed(false) });
-    expect(findBlacklistabilityReviewIssues([p, other, child])).toEqual([expect.objectContaining({ id: "child", message: expect.stringContaining('"other"') })]);
-    expect(findBlacklistabilityReviewIssues([p, other, { ...child, ...reviewed("inherited") }])).toEqual([]);
-    expect(findBlacklistabilityReviewIssues([{ ...p, ...reviewed(true) }, { ...child, variantOf: p.id }])).toHaveLength(1);
-    expect(findBlacklistabilityReviewIssues([p, makeMeta("child", { variantOf: p.id, ...reviewed(false) })])).toEqual([]);
-    expect(findBlacklistabilityReviewIssues([makeMeta("parent"), makeMeta("child", { variantOf: "parent", ...reviewed("inherited") })])).toEqual([{ id: "parent", message: "stablecoin requires blacklistabilityReview" }]);
-    expect(findBlacklistabilityReviewIssues([makeMeta("reserve-based", reviewed("inherited"))])).toEqual([]);
+    expect(bl([p, other, child])).toEqual([msg("child", '"other"')]);
+    expect(bl([p, other, { ...child, ...reviewed("inherited") }])).toEqual([]);
+    expect(bl([{ ...p, ...reviewed(true) }, { ...child, variantOf: p.id }])).toHaveLength(1);
+    expect(bl([p, makeMeta("child", { variantOf: p.id, ...reviewed(false) })])).toEqual([]);
+    expect(bl([makeMeta("parent"), makeMeta("child", { variantOf: "parent", ...reviewed("inherited") })])).toEqual(reqRev("parent"));
+    expect(bl([makeMeta("reserve-based", reviewed("inherited"))])).toEqual([]);
   });
 });
 
 const makeCoin = (o: Partial<StablecoinMeta> = {}): StablecoinMeta => makeMeta("test-cdp", { name: "Test CDP", symbol: "TCDP", collateral: "ETH", pegMechanism: "CDP", mechanismArchetype: "cdp", detailProvider: "defillama", ...o });
 type OracleRisk = NonNullable<StablecoinMeta["oracleRisk"]>;
 type OracleBranch = NonNullable<OracleRisk["branches"]>[number];
-const completeBranch = (o: Partial<OracleBranch> = {}): OracleBranch => ({
-  id: "eth", label: "ETH", tier: "standard-external", summary: "ETH branch.", feeds: [{ provider: "Chainlink", path: "ETH / USD", chain: "ethereum" }],
+const STD = "standard-external" as const;
+const cb = (o: Partial<OracleBranch> = {}): OracleBranch => ({
+  id: "eth", label: "ETH", tier: STD, summary: "ETH branch.", feeds: [{ provider: "Chainlink", path: "ETH / USD", chain: "ethereum" }],
   fallbackBehavior: "Shuts down.", observedAt: "2026-07-13", collateralParameters: [{ asset: "ETH", minimumCollateralRatioPct: 110 }],
   liquidationMechanism: "Immediate.", liquidationDelaySec: 0, backstop: "Stability Pool.", shutdownOrBadDebtBehavior: "Bad debt to holders.",
   sources: [{ label: "Docs", url: "https://example.com/docs" }], ...o,
 });
-const reviewedMultiBranch = (o: Partial<OracleRisk> = {}): OracleRisk => ({
-  tier: "standard-external", summary: "Multi.",
+const mb = (o: Partial<OracleRisk> = {}): OracleRisk => ({
+  tier: STD, summary: "Multi.",
   branchApplicability: { disposition: "branches-required", reviewedAt: "2026-07-13", reviewer: "test", rationale: "Independent.", sources: [{ label: "Docs", url: "https://example.com/docs" }] },
-  branchModel: "multi-branch", reviewedAt: "2026-07-13", reviewer: "test", confidence: "verified", branches: [completeBranch()], ...o,
+  branchModel: "multi-branch", reviewedAt: "2026-07-13", reviewer: "test", confidence: "verified", branches: [cb()], ...o,
 });
 const runCoverageCli = (coins: readonly StablecoinMeta[], argv: readonly string[] = []) => {
   let stdout = "", stderr = "";
@@ -329,37 +346,39 @@ describe("oracleRisk coverage", () => {
     ({ disposition, reviewedAt: "2026-07-13", reviewer: "test", confidence: "verified" as const, rationale, sources: [{ label: "Src", url }] });
 
   it("enforces missing/incomplete profiles, retired options, allocation paths, and liquidation delay rules", () => {
+    const k = (kind: string, detail?: unknown) => expect.objectContaining(detail ? { kind, detail } : { kind });
     const enf = runCoverageCli([makeCoin()]);
     expect([enf.status, enf.stderr, enf.stdout.includes("oracleRisk coverage:"), enf.stdout.includes("test-cdp (TCDP): missing-profile")]).toEqual([1, "", true, true]);
     for (const opt of ["--advisory", "--advisory=true", "--advisory=false"]) {
-      for (const cs of [[], [makeCoin()], [makeCoin({ oracleRisk: reviewedMultiBranch() })]])
+      for (const cs of [[], [makeCoin()], [makeCoin({ oracleRisk: mb() })]])
         expect(runCoverageCli(cs, [opt])).toEqual({ status: 1, stderr: `Unknown argument: ${opt}\n`, stdout: "" });
     }
-    for (const oracleRisk of [{ tier: "standard-external", summary: "Missing." }, reviewedMultiBranch({ branches: undefined }), reviewedMultiBranch({ branches: [completeBranch({ liquidationDelaySec: undefined })] })] satisfies OracleRisk[]) {
+    for (const oracleRisk of [{ tier: STD, summary: "Missing." }, mb({ branches: undefined }), mb({ branches: [cb({ liquidationDelaySec: undefined })] })] satisfies OracleRisk[]) {
       const r = runCoverageCli([makeCoin({ oracleRisk })]);
       expect([r.status, r.stderr]).toEqual([1, ""]);
     }
 
-    const alloc = analyze(reviewedMultiBranch({ branchModel: "single-path", branches: undefined, branchApplicability: { ...reviewedMultiBranch().branchApplicability!, disposition: "top-level-only" }, paths: [{ id: "allocation", chain: "ethereum", address: "0x1111111111111111111111111111111111111111", pricingAuthority: "none", applicability: pathApp("not-applicable", "Direct.", "https://example.com/a") }] }), AS_OF);
+    const A1 = "0x1111111111111111111111111111111111111111";
+    const alloc = analyze(mb({ branchModel: "single-path", branches: undefined, branchApplicability: { ...mb().branchApplicability!, disposition: "top-level-only" }, paths: [{ id: "allocation", chain: "ethereum", address: A1, pricingAuthority: "none", applicability: pathApp("not-applicable", "Direct.", "https://example.com/a") }] }), AS_OF);
     expect([alloc.findings, alloc.branchNotApplicable, alloc.branchesRequired]).toEqual([[], 1, 0]);
-    const unrev = analyze(reviewedMultiBranch({ paths: [{ id: "market", chain: "ethereum", address: "0x1111111111111111111111111111111111111111", pricingAuthority: "external-price", branchId: "eth", applicability: pathApp("branches-required", "Market.", "https://example.com/m") }, { id: "new-facilitator", chain: "ethereum", address: "0x2222222222222222222222222222222222222222", pricingAuthority: "unknown" }] }), AS_OF);
+    const unrev = analyze(mb({ paths: [{ id: "market", chain: "ethereum", address: A1, pricingAuthority: "external-price", branchId: "eth", applicability: pathApp("branches-required", "Market.", "https://example.com/m") }, { id: "new-facilitator", chain: "ethereum", address: "0x2222222222222222222222222222222222222222", pricingAuthority: "unknown" }] }), AS_OF);
     expect([unrev.branchApplicabilityUnresolved, unrev.reviewedBranchApplicability]).toEqual([1, 0]);
-    expect(unrev.findings).toEqual([expect.objectContaining({ kind: "branch-applicability-unresolved" })]);
+    expect(unrev.findings).toEqual([k("branch-applicability-unresolved")]);
 
-    const prov = analyze({ tier: "standard-external", summary: "Std." });
+    const prov = analyze({ tier: STD, summary: "Std." });
     expect([prov.withOracleRisk, prov.completeProfiles]).toEqual([1, 0]);
-    expect(prov.findings).toContainEqual(expect.objectContaining({ kind: "missing-review-metadata", detail: "oracleRisk missing reviewedAt, reviewer, confidence" }));
-    expect(analyze(reviewedMultiBranch({ branches: undefined })).findings).toEqual([expect.objectContaining({ kind: "missing-branches" })]);
-    const inc = analyze(reviewedMultiBranch({ branches: [{ id: "eth", label: "ETH", tier: "standard-external", summary: "ETH." }] }));
+    expect(prov.findings).toContainEqual(k("missing-review-metadata", "oracleRisk missing reviewedAt, reviewer, confidence"));
+    expect(analyze(mb({ branches: undefined })).findings).toEqual([k("missing-branches")]);
+    const inc = analyze(mb({ branches: [{ id: "eth", label: "ETH", tier: STD, summary: "ETH." }] }));
     expect(inc.completeBranches).toBe(0);
-    expect(inc.findings).toEqual([expect.objectContaining({ kind: "missing-branch-evidence", detail: expect.stringContaining("eth branch") })]);
+    expect(inc.findings).toEqual([k("missing-branch-evidence", expect.stringContaining("eth branch"))]);
 
-    const noDelay = makeCoin({ oracleRisk: reviewedMultiBranch({ branches: [completeBranch({ liquidationDelaySec: undefined })] }) });
+    const noDelay = makeCoin({ oracleRisk: mb({ branches: [cb({ liquidationDelaySec: undefined })] }) });
     const ndRes = analyzeOracleRiskCoverage([noDelay], AS_OF);
     expect([ndRes.completeProfiles, ndRes.completeBranches, runCoverageCli([noDelay]).status]).toEqual([0, 0, 1]);
-    expect(ndRes.findings).toEqual([expect.objectContaining({ kind: "missing-branch-evidence", detail: "eth branch missing liquidationDelaySec" })]);
+    expect(ndRes.findings).toEqual([k("missing-branch-evidence", "eth branch missing liquidationDelaySec")]);
 
-    const uncallable = makeCoin({ oracleRisk: reviewedMultiBranch({ branches: [completeBranch({ liquidationState: "uncallable", liquidationDelaySec: undefined })] }) });
+    const uncallable = makeCoin({ oracleRisk: mb({ branches: [cb({ liquidationState: "uncallable", liquidationDelaySec: undefined })] }) });
     const ucRes = analyzeOracleRiskCoverage([uncallable], AS_OF), cli = runCoverageCli([uncallable]);
     expect([ucRes.completeProfiles, ucRes.completeBranches, ucRes.findings, cli.status, cli.stdout.includes("1/1 branches complete")]).toEqual([1, 1, [], 0, true]);
   });
@@ -399,30 +418,32 @@ describe("mechanism archetype coverage & frozen comparison invariants", () => {
   afterEach(() => { pairs.splice(0, pairs.length, ...origPairs); });
 
   it("enforces mechanism archetype coverage and frozen static comparison invariants", async () => {
-    expect(kinds(analyzeMechanismArchetypeCoverage([makeMeta("gap"), makeMeta("override", { mechanismArchetype: "tbill", archetypeOverride: true })]))).toEqual([{ id: "gap", kind: "missing-unresolved-review" }, { id: "override", kind: "invalid-override-review" }]);
-    const rInact = analyzeMechanismArchetypeCoverage([makeMeta("parent", { status: "pre-launch", mechanismArchetype: "cdp" }), makeMeta("child", { variantOf: "parent", variantKind: "strategy-vault" })]);
+    const mech = analyzeMechanismArchetypeCoverage;
+    expect(kinds(mech([makeMeta("gap"), makeMeta("override", { mechanismArchetype: "tbill", archetypeOverride: true })]))).toEqual([{ id: "gap", kind: "missing-unresolved-review" }, { id: "override", kind: "invalid-override-review" }]);
+    const rInact = mech([makeMeta("parent", { status: "pre-launch", mechanismArchetype: "cdp" }), makeMeta("child", { variantOf: "parent", variantKind: "strategy-vault" })]);
     expect(rInact).toMatchObject({ active: 1, direct: 0, inherited: 0, reviewedUnresolved: 0, resolved: 0 });
     expect(kinds(rInact)).toEqual([{ id: "child", kind: "missing-unresolved-review" }]);
-    const rUnres = analyzeMechanismArchetypeCoverage([makeMeta("parent"), makeMeta("child", { variantOf: "parent", variantKind: "strategy-vault", mechanismArchetypeReview: archReview("unresolved", "No parent.") })]);
+    const rUnres = mech([makeMeta("parent"), makeMeta("child", { variantOf: "parent", variantKind: "strategy-vault", mechanismArchetypeReview: archReview("unresolved", "No parent.") })]);
     expect(rUnres).toMatchObject({ active: 2, reviewedUnresolved: 0, resolved: 0 });
     expect(kinds(rUnres)).toEqual([{ id: "child", kind: "missing-classification" }, { id: "parent", kind: "missing-unresolved-review" }]);
-    const rev = archReview("resolved", "Reviewed."), rRes = analyzeMechanismArchetypeCoverage([makeMeta("gap", { mechanismArchetypeReview: rev }), makeMeta("override", { mechanismArchetype: "tbill", archetypeOverride: true, mechanismArchetypeReview: rev })]);
+    const rev = archReview("resolved", "Reviewed."), rRes = mech([makeMeta("gap", { mechanismArchetypeReview: rev }), makeMeta("override", { mechanismArchetype: "tbill", archetypeOverride: true, mechanismArchetypeReview: rev })]);
     expect(rRes).toMatchObject({ active: 2, direct: 1, inherited: 0, reviewedUnresolved: 0, resolved: 1 });
     expect(kinds(rRes)).toEqual([{ id: "gap", kind: "missing-classification" }]);
 
-    expect(() => comparePages.assertStaticComparePairs()).not.toThrow();
+    const assertPairs = () => comparePages.assertStaticComparePairs(), USDT = "usdt-tether", USDC = "usdc-circle";
+    expect(assertPairs).not.toThrow();
     const frozenId = [...FROZEN_IDS][0]!;
-    for (const pair of [[frozenId, "usdt-tether"], ["usdt-tether", frozenId]] as [string, string][]) {
+    for (const pair of [[frozenId, USDT], [USDT, frozenId]] as [string, string][]) {
       pairs.splice(0, pairs.length, pair);
-      expect(() => comparePages.assertStaticComparePairs()).toThrow("includes frozen stablecoin");
+      expect(assertPairs).toThrow("includes frozen stablecoin");
     }
     for (const [ps, err] of [
-      [[["usdt-tether", "usdt-tether"]], "cannot compare a coin with itself"],
-      [[["usdt-tether", "usdc-circle"], ["usdt-tether", "usdc-circle"]], "Duplicate static comparison slug"],
-      [[["usdt-tether", "usdc-circle"], ["usdc-circle", "usdt-tether"]], "Duplicate static comparison pair"],
+      [[[USDT, USDT]], "cannot compare a coin with itself"],
+      [[[USDT, USDC], [USDT, USDC]], "Duplicate static comparison slug"],
+      [[[USDT, USDC], [USDC, USDT]], "Duplicate static comparison pair"],
     ] as const) {
       pairs.splice(0, pairs.length, ...(ps as unknown as [string, string][]));
-      expect(() => comparePages.assertStaticComparePairs()).toThrow(err);
+      expect(assertPairs).toThrow(err);
     }
     pairs.splice(0, pairs.length, ...origPairs);
     const assertion = vi.spyOn(comparePages, "assertStaticComparePairs");
@@ -444,26 +465,28 @@ describe("entity registry & non-scoring loan-collateral exposure", () => {
 
   it("enforces ring-fencing, BBVA split, exposure layers, shared oracle feeds, and non-scoring loan-collateral shards", () => {
     const resolver = createEntityResolver({ groups: corporateGroupsFile.groups as never, entities: entitiesFile.entities as never, aliases: aliasesFile.aliases as never, dispositions: nonEntityDispositionsFile.dispositions as never });
-    const byId = resolver.entitiesById;
+    const byId = resolver.entitiesById, g = (id: string) => byId.get(id);
+    const rc = (raw: string, id: string) => resolver.resolveCustodyProvider(raw, id);
+    const rs = (raw: string, id: string) => resolver.resolveForScoring("custody-provider", raw, id);
     expect([
-      byId.get("the-bank-of-new-york-mellon")?.regulatoryPerimeter, byId.has("bny-mellon-na"),
-      byId.get("banking-circle-sa")?.corporateGroupId, byId.get("circle-internet-financial-llc")?.corporateGroupId,
-      byId.get("bbva-mexico")?.jurisdiction, byId.get("bbva-mexico")?.corporateGroupId, byId.get("bbva-sa")?.jurisdiction, byId.get("sofi-bank-n-a")?.regulatoryPerimeter,
+      g("the-bank-of-new-york-mellon")?.regulatoryPerimeter, byId.has("bny-mellon-na"),
+      g("banking-circle-sa")?.corporateGroupId, g("circle-internet-financial-llc")?.corporateGroupId,
+      g("bbva-mexico")?.jurisdiction, g("bbva-mexico")?.corporateGroupId, g("bbva-sa")?.jurisdiction, g("sofi-bank-n-a")?.regulatoryPerimeter,
     ]).toEqual(["us-state-trust-or-mtl", false, "group:banking-circle", "group:circle", "MX", "group:bbva", "ES", "us-federal-bank-or-trust"]);
-    expect([byId.get("banking-circle-sa")?.distinctFromIds.includes("circle-internet-financial-llc"), byId.get("bbva-mexico")?.distinctFromIds.includes("bbva-sa")]).toEqual([true, true]);
-    expect([resolver.resolveCustodyProvider("Banco Bilbao Vizcaya Argentaria, S.A.", "cetes-etherfuse").status, resolver.resolveCustodyProvider("Banco Bilbao Vizcaya Argentaria, S.A.", "usdc-circle").status]).toEqual(["entity", "unresolved"]);
-    for (const g of corporateGroupsFile.groups) expect(g.brandTokens.length).toBeGreaterThan(0);
-    for (const e of byId.values()) for (const s of e.distinctFromIds) expect(byId.get(s)?.distinctFromIds).toContain(e.id);
+    expect([g("banking-circle-sa")?.distinctFromIds.includes("circle-internet-financial-llc"), g("bbva-mexico")?.distinctFromIds.includes("bbva-sa")]).toEqual([true, true]);
+    expect([rc("Banco Bilbao Vizcaya Argentaria, S.A.", "cetes-etherfuse").status, rc("Banco Bilbao Vizcaya Argentaria, S.A.", "usdc-circle").status]).toEqual(["entity", "unresolved"]);
+    for (const grp of corporateGroupsFile.groups) expect(grp.brandTokens.length).toBeGreaterThan(0);
+    for (const e of byId.values()) for (const s of e.distinctFromIds) expect(g(s)?.distinctFromIds).toContain(e.id);
 
     const reg = buildClientEntityRegistry(), sparkRaw = "Coinbase, custodian of BTC backing borrower cbBTC collateral; not direct custodian of the vault's USDC receivable";
-    const sparkRes = resolver.resolveCustodyProvider(sparkRaw, "sparkusdc-spark");
-    const verified = resolver.resolveForScoring("custody-provider", "The Bank of New York Mellon", "fidd-fidelity");
-    const multi = resolver.resolveCustodyProvider("Paxos Trust Company, N.A. and qualified custodians or sub-custodians", "pyusd-paypal");
+    const sparkRes = rc(sparkRaw, "sparkusdc-spark"), verified = rs("The Bank of New York Mellon", "fidd-fidelity");
+    const multi = rc("Paxos Trust Company, N.A. and qualified custodians or sub-custodians", "pyusd-paypal");
+    const SPK = "sparkusdc-spark";
     expect([
-      sparkRes.status === "entity" && sparkRes.exposureLayer, resolver.resolveDirectCustodyProvider(sparkRaw, "sparkusdc-spark").status,
-      (reg.directCustodianCoinIdsByEntityId["coinbase-custody-trust-company-llc"] ?? []).includes("sparkusdc-spark"),
-      (reg.entityLinksByCoinId["sparkusdc-spark"] ?? []).filter((l) => l.exposureLayer === "direct" && l.surfaces.includes("custody-provider")).length,
-      resolver.resolveForScoring("custody-provider", "BNY", "tbill-openeden").status, resolver.resolve("custody-provider", "BNY", { coinId: "tbill-openeden" }).status,
+      sparkRes.status === "entity" && sparkRes.exposureLayer, resolver.resolveDirectCustodyProvider(sparkRaw, SPK).status,
+      (reg.directCustodianCoinIdsByEntityId["coinbase-custody-trust-company-llc"] ?? []).includes(SPK),
+      (reg.entityLinksByCoinId[SPK] ?? []).filter((l) => l.exposureLayer === "direct" && l.surfaces.includes("custody-provider")).length,
+      rs("BNY", "tbill-openeden").status, resolver.resolve("custody-provider", "BNY", { coinId: "tbill-openeden" }).status,
       verified.status === "entity" && verified.entity.id, multi.status === "non-entity" && multi.disposition.disposition,
       reg.sharedOracleFeeds.length >= 69, reg.sharedOracleFeeds[0]?.feedKey,
     ]).toEqual(["borrower-collateral", "ineligible-for-scoring", false, 0, "ineligible-for-scoring", "entity", "the-bank-of-new-york-mellon", "multi-party-unsplit", true, "feed:ethereum:0xf4030086522a5beea4988f8ca5b36dbc97bee88c"]);
@@ -485,49 +508,94 @@ describe("entity registry & non-scoring loan-collateral exposure", () => {
   });
 
   it("sums explicit custody shares, reads custodyProfile.knownUnknownExposurePct, and rejects MiCA NCA or OCC URL violations", () => {
+    const D = "2026-12-25", U = "https://example.com", ACME = "Acme Bank N.A.", CP = ["custody-provider"], V = { exposureLayer: "direct", confidence: "verified" }, NSI = "non-scoring-informational";
     const mkRoot = (coins: unknown[], entitiesOverride?: unknown[], aliasesOverride?: unknown[]) => {
       const r = mkdtempSync(join(tmpdir(), "pharos-ent-"));
+      const w = (rel: string, v: unknown) => writeFileSync(join(r, rel), JSON.stringify(v));
+      const wE = (n: string, v: unknown) => w(`shared/data/entities/${n}.json`, v);
       mkdirSync(join(r, "shared/data/entities"), { recursive: true }); mkdirSync(join(r, "shared/data/stablecoins"), { recursive: true });
-      writeFileSync(join(r, "shared/data/entities/corporate-groups.json"), JSON.stringify({ schemaVersion: 1, groups: [{ groupId: "group:acme", name: "Acme", brandTokens: ["acme"], ringFencingNote: "T" }] }));
-      writeFileSync(join(r, "shared/data/entities/entities.json"), JSON.stringify({ schemaVersion: 1, entities: entitiesOverride ?? [{ id: "acme-bank", kind: "legal-entity", legalName: "Acme Bank N.A.", displayName: "Acme", corporateGroupId: "group:acme", jurisdiction: "US", regulatoryPerimeter: "us-federal-bank-or-trust", roles: ["custodian"], sources: [{ label: "A", url: "https://example.com" }], reviewedAt: "2026-12-25", reviewer: "t", distinctFromIds: [] }] }));
-      writeFileSync(join(r, "shared/data/entities/aliases.json"), JSON.stringify({ schemaVersion: 1, aliases: aliasesOverride ?? [{ raw: "Acme Bank N.A.", surfaces: ["custody-provider"], entityId: "acme-bank", exposureLayer: "direct", confidence: "verified" }, { raw: "Acme Cash Desk", surfaces: ["custody-provider"], entityId: "acme-bank", exposureLayer: "direct", scopeCoinIds: ["usd-acme"], confidence: "verified" }] }));
-      writeFileSync(join(r, "shared/data/entities/non-entity-dispositions.json"), JSON.stringify({ schemaVersion: 1, dispositions: [{ raw: "Undisclosed", surfaces: ["custody-provider"], disposition: "undisclosed", rationale: "t" }] }));
-      writeFileSync(join(r, "shared/data/stablecoins/coins.generated.json"), JSON.stringify(coins));
+      wE("corporate-groups", { schemaVersion: 1, groups: [{ groupId: "group:acme", name: "Acme", brandTokens: ["acme"], ringFencingNote: "T" }] });
+      wE("entities", { schemaVersion: 1, entities: entitiesOverride ?? [{ id: "acme-bank", kind: "legal-entity", legalName: ACME, displayName: "Acme", corporateGroupId: "group:acme", jurisdiction: "US", regulatoryPerimeter: "us-federal-bank-or-trust", roles: ["custodian"], sources: [{ label: "A", url: U }], reviewedAt: D, reviewer: "t", distinctFromIds: [] }] });
+      wE("aliases", { schemaVersion: 1, aliases: aliasesOverride ?? [{ raw: ACME, surfaces: CP, entityId: "acme-bank", ...V }, { raw: "Acme Cash Desk", surfaces: CP, entityId: "acme-bank", scopeCoinIds: ["usd-acme"], ...V }] });
+      wE("non-entity-dispositions", { schemaVersion: 1, dispositions: [{ raw: "Undisclosed", surfaces: CP, disposition: "undisclosed", rationale: "t" }] });
+      w("shared/data/stablecoins/coins.generated.json", coins);
       return r;
     };
+    const pAcme = [{ name: ACME }];
     const ok = mkRoot([
-      { id: "usd-acme", status: "active", custodyProfile: { providers: [{ name: "Acme Bank N.A.", sharePct: 40 }, { name: "Acme Cash Desk", sharePct: 35 }] } },
-      { id: "eur-unk100", status: "active", reserveReview: { knownUnknownExposurePct: 0 }, custodyProfile: { knownUnknownExposurePct: 100, providers: [{ name: "Acme Bank N.A." }] } },
-      { id: "eur-absent", status: "active", reserveReview: { knownUnknownExposurePct: 0 }, custodyProfile: { providers: [{ name: "Acme Bank N.A." }] } },
-      { id: "eur-zero", status: "active", custodyProfile: { knownUnknownExposurePct: 0, providers: [{ name: "Acme Bank N.A." }] } },
+      { id: "usd-acme", status: "active", custodyProfile: { providers: [{ name: ACME, sharePct: 40 }, { name: "Acme Cash Desk", sharePct: 35 }] } },
+      { id: "eur-unk100", status: "active", reserveReview: { knownUnknownExposurePct: 0 }, custodyProfile: { knownUnknownExposurePct: 100, providers: pAcme } },
+      { id: "eur-absent", status: "active", reserveReview: { knownUnknownExposurePct: 0 }, custodyProfile: { providers: pAcme } },
+      { id: "eur-zero", status: "active", custodyProfile: { knownUnknownExposurePct: 0, providers: pAcme } },
     ]);
-    const over = mkRoot([{ id: "usd-acme", status: "active", custodyProfile: { providers: [{ name: "Acme Bank N.A.", sharePct: 60 }, { name: "Acme Cash Desk", sharePct: 50 }] } }]);
+    const over = mkRoot([{ id: "usd-acme", status: "active", custodyProfile: { providers: [{ name: ACME, sharePct: 60 }, { name: "Acme Cash Desk", sharePct: 50 }] } }]);
+    const micaCoin = (id: string, competentAuthority: string) => ({ id, status: "active", jurisdiction: { country: "Germany" }, mica: { authorizedEntity: "Acme GmbH", competentAuthority } });
     const micaBad = mkRoot(
-      [
-        { id: "eur-de", status: "active", jurisdiction: { country: "Germany" }, mica: { authorizedEntity: "Acme GmbH", competentAuthority: "BaFin" } },
-        { id: "usdc-fx", status: "active", jurisdiction: { country: "Germany" }, mica: { authorizedEntity: "Acme GmbH", competentAuthority: "ACPR" } },
-        { id: "eur-unk", status: "active", jurisdiction: { country: "Germany" }, mica: { authorizedEntity: "Acme GmbH", competentAuthority: "MysteryNCA" } },
-      ],
-      [{ id: "acme-eu", kind: "legal-entity", legalName: "Acme GmbH", displayName: "Acme EU", jurisdiction: "DE", regulatoryPerimeter: "eu-mica-emi-or-credit", roles: ["issuer"], sources: [{ label: "OCC", url: "https://www.occ.gov/topics/charters-and-licensing/genius-act/index-genius-act.html" }], reviewedAt: "2026-12-25", reviewer: "t", distinctFromIds: [] }],
-      [{ raw: "Acme GmbH", surfaces: ["mica-issuer"], entityId: "acme-eu", exposureLayer: "direct", confidence: "verified" }],
+      [micaCoin("eur-de", "BaFin"), micaCoin("usdc-fx", "ACPR"), micaCoin("eur-unk", "MysteryNCA")],
+      [{ id: "acme-eu", kind: "legal-entity", legalName: "Acme GmbH", displayName: "Acme EU", jurisdiction: "DE", regulatoryPerimeter: "eu-mica-emi-or-credit", roles: ["issuer"], sources: [{ label: "OCC", url: "https://www.occ.gov/topics/charters-and-licensing/genius-act/index-genius-act.html" }], reviewedAt: D, reviewer: "t", distinctFromIds: [] }],
+      [{ raw: "Acme GmbH", surfaces: ["mica-issuer"], entityId: "acme-eu", ...V }],
     );
     symlinkSync(join(process.cwd(), "shared/data/safety-score-v9"), join(micaBad, "shared/data/safety-score-v9"));
     mkdirSync(join(micaBad, "shared/data/loan-collateral-exposure"), { recursive: true });
-    const lcRec = { schemaVersion: 1, scoringRole: "non-scoring-informational", coinId: "usdc-fx", protocolEntityId: "acme-eu", exposureKind: "pooled-lending-supply", chain: "ethereum", collateralAssets: [{ label: "ETH", collateralClass: "native-eth", sharePct: null }], measurementBasis: "eligible-menu-only", asOf: "2026-12-25", reviewedAt: "2026-12-25", reviewer: "t", sources: [{ label: "S", url: "https://example.com" }] };
-    for (const s of ["morpho-vaults", "aave-euler-markets", "pendle-tranches"]) writeFileSync(join(micaBad, `shared/data/loan-collateral-exposure/${s}.json`), JSON.stringify({ schemaVersion: 1, shardId: s, scoringRole: "non-scoring-informational", records: [lcRec] }));
+    const lcRec = { schemaVersion: 1, scoringRole: NSI, coinId: "usdc-fx", protocolEntityId: "acme-eu", exposureKind: "pooled-lending-supply", chain: "ethereum", collateralAssets: [{ label: "ETH", collateralClass: "native-eth", sharePct: null }], measurementBasis: "eligible-menu-only", asOf: D, reviewedAt: D, reviewer: "t", sources: [{ label: "S", url: U }] };
+    for (const s of ["morpho-vaults", "aave-euler-markets", "pendle-tranches"]) writeFileSync(join(micaBad, `shared/data/loan-collateral-exposure/${s}.json`), JSON.stringify({ schemaVersion: 1, shardId: s, scoringRole: NSI, records: [lcRec] }));
     try {
       const reg = buildClientEntityRegistry(ok).entityLinksByCoinId;
-      expect(reg["usd-acme"]?.[0]).toMatchObject({ entityId: "acme-bank", sharePct: 75, shareBasis: "explicit-provider-share", wholeBookSingleProvider: false });
-      expect(reg["eur-unk100"]?.[0]).toMatchObject({ entityId: "acme-bank", sharePct: null, shareBasis: "unmeasured", wholeBookSingleProvider: false });
-      expect(reg["eur-absent"]?.[0]).toMatchObject({ entityId: "acme-bank", sharePct: null, shareBasis: "unmeasured", wholeBookSingleProvider: false });
-      expect(reg["eur-zero"]?.[0]).toMatchObject({ entityId: "acme-bank", sharePct: null, shareBasis: "single-named-provider-no-explicit-pct", wholeBookSingleProvider: true });
+      for (const [id, sharePct, shareBasis, wholeBookSingleProvider] of [
+        ["usd-acme", 75, "explicit-provider-share", false],
+        ["eur-unk100", null, "unmeasured", false],
+        ["eur-absent", null, "unmeasured", false],
+        ["eur-zero", null, "single-named-provider-no-explicit-pct", true],
+      ] as const) expect(reg[id]?.[0]).toMatchObject({ entityId: "acme-bank", sharePct, shareBasis, wholeBookSingleProvider });
       expect(() => buildClientEntityRegistry(over)).toThrow(/exceeds 100%/);
       const { violations } = validateEntityRegistry(micaBad);
-      expect(violations).toContainEqual(expect.objectContaining({ rule: "entity-jurisdiction-coin-mismatch", message: expect.stringContaining("FR") }));
-      expect(violations).toContainEqual(expect.objectContaining({ rule: "mica-competent-authority-unmapped", message: expect.stringContaining("MysteryNCA") }));
-      expect(violations).toContainEqual(expect.objectContaining({ rule: "entity-source-url-hygiene", message: expect.stringContaining("acme-eu") }));
+      for (const [rule, msg] of [
+        ["entity-jurisdiction-coin-mismatch", "FR"],
+        ["mica-competent-authority-unmapped", "MysteryNCA"],
+        ["entity-source-url-hygiene", "acme-eu"],
+      ] as const) expect(violations).toContainEqual(expect.objectContaining({ rule, message: expect.stringContaining(msg) }));
     } finally {
       for (const d of [ok, over, micaBad]) rmSync(d, { recursive: true, force: true });
     }
+  });
+
+  it("enforces CDP drift and D33 mint-assurance ratchet", () => {
+    const ov = (assetId: string, ratio: number | null, extra = {}) =>
+      ({ assetId, archetype: "cdp", reviewedAt: "2026-08-01", metrics: { collateralizationRatio: ratio }, components: {}, ...extra }) as never;
+    const nowSec = Date.UTC(2026, 11, 25) / 1_000, live = new Map([["a", 2.25], ["b", 2.15], ["d", 1.9], ["e", 1.3], ["z", 0.5], ["f", 2]]);
+    const det = detectCdpCollateralizationDrift, app = (state: string) => ({ metricApplicability: { collateralizationRatio: { state } } }), m = { metricsMeasuredAt: "2026-12-01" }, FC = "fiat-cash";
+    const ovs = [ov("a", 2, m), ov("b", 2, m), ov("c", 1.5), ov("d", null, app("unavailable")), ov("e", null, app("not-applicable")), ov("z", 0, m), ov("f", 1, { archetype: FC })];
+    expect(det(ovs, live, { nowSec }).map((r) => [r.assetId, r.dateSource, r.reasons])).toEqual([
+      ["a", "measured", ["ratio-divergence"]], ["c", "reviewed", ["stale-measurement"]], ["d", "reviewed", ["unrecorded-live-ratio"]], ["z", "measured", ["ratio-divergence"]],
+    ]);
+    expect(det(ovs, live, { relativeThreshold: 0.2, activeAssetIds: new Set(["a"]) })).toEqual([]);
+    for (const o of [{ relativeThreshold: -0.1 }, { staleAgeDays: 0 }]) expect(() => det(ovs, live, o)).toThrow(RangeError);
+    expect(cdpDriftMessages([ov("a", 2, { metricsMeasuredAt: "2026-08-01" }), ov("c", 1.5)], new Map([["a", 2.5]]), { nowSec })).toEqual([
+      expect.stringMatching(/25\.0% divergence.*overlay measuredAt 2026-08-01/), expect.stringContaining("overlay reviewedAt 2026-08-01"),
+    ]);
+    const dir = mkdtempSync(join(tmpdir(), "v9-ratios-"));
+    try {
+      const p = (n: string, v: unknown) => { const f = join(dir, n); writeFileSync(f, JSON.stringify(v)); return f; }, B = "bold-liquity";
+      expect(readLiveRatiosFile(p("m.json", { [B]: 2.4 })).get(B)).toBe(2.4);
+      for (const bad of [[{ results: [] }], { [B]: "x" }]) expect(() => readLiveRatiosFile(p("b.json", bad))).toThrow(/live-ratios-invalid/);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+
+    const rec = (id: string, m: Record<string, unknown>, por?: Record<string, unknown>, status?: string) => ({ id, status, mintAuthority: m, proofOfReserves: por });
+    const A = "attestation-only", P = "periodic-reconciliation", PER = "periodic";
+    const findings = findMintAssuranceContradictions([
+      rec("att", { reconciliation: PER, supervision: A }, { type: "self-reported", latestReport: { assuranceMethod: "unknown", liabilityReconciliation: "unknown" } }),
+      rec("rec", { reconciliation: PER }, { type: "self-reported", latestReport: { assuranceMethod: "self-verification", liabilityReconciliation: "full" } }),
+      rec("und", { reconciliation: PER, supervision: A }, { type: "attestation" }),
+      rec("frz", { reconciliation: PER }, undefined, "frozen"),
+    ], new Map([["att", ov("att", null, { archetype: FC, components: { assuranceAndReconciliation: { quality: "weak" } } })]]));
+    const und = [`${A}:undated-attestation-por`, `${P}:undated-attestation-por`] as const;
+    expect(findings.map((f) => [f.assetId, f.codes])).toEqual([
+      ["att", [`${A}:self-reported-por`, `${A}:weak-report-method`, `${A}:overlay-assurance-weak`, `${P}:report-unknown-liability-reconciliation`, `${P}:overlay-assurance-weak`]],
+      ["und", [...und]],
+    ]);
+    expect(evaluateMintAssuranceBaseline(findings, { fixed: [`${A}:missing-por`] }, { und: { codes: und, reason: "ok" } })).toEqual([
+      expect.stringContaining("liability-matching backing evidence"), expect.stringContaining("fixed: mint-vs-assurance contradiction resolved"),
+    ]);
+    expect(mintAssuranceViolationMessages()).toEqual([]);
   });
 });

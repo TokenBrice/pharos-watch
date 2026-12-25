@@ -1283,5 +1283,10 @@ describe("Cloudflare deployment credential scope", () => {
       const source = readRepoFile(path);
       for (const key of s3CredentialKeys) expect(source).not.toContain(key);
     }
+    const bf = readWorkflow("backfill-dataset-editions.yml"), j = bf.jobs.backfill as WorkflowJob, s = j.steps!, cf = ["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"];
+    expect([bf.permissions, j.permissions, j.if, j.environment, bf.concurrency, Object.keys(bf.on), bf.on.workflow_dispatch.inputs.execute.default, s.some((x) => x.run?.includes("${{"))])
+      .toEqual([{}, { contents: "read" }, onMain, { name: "production" }, { group: "backfill-dataset-editions", "cancel-in-progress": false }, ["workflow_dispatch"], false, false]);
+    expect(s.map((x) => Object.keys(x.env ?? {}).filter((k) => x.env![k].includes("secrets.")).sort()).filter((k) => k.length))
+      .toEqual([cf, [...cf, ...s3CredentialKeys]]);
   });
 });

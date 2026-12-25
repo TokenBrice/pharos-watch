@@ -369,6 +369,8 @@ export function executeEvmSingleCallQuotes(input: EvmSingleCallQuoteBatchInput, 
   executeMulticall: EvmQuotePlanSpec<EvmQuotePlanItem, EvmSingleCallQuoteOutcome>["executeMulticall"];
   retryFailedCallsIndividually: boolean;
   emptyRevert: "zero-output" | "failure";
+  /** Reverts that carry data. "failure" suits endpoints whose own revert proves nothing about the pool. */
+  dataRevert?: "zero-output" | "failure";
 }): Promise<EvmSingleCallQuoteOutcome[]> {
   const encoded = input.requests.map((request, index): EncodedEvmSingleCallQuoteRequest | null => {
     const amountInRaw = usdToRawAmount(
@@ -417,6 +419,9 @@ export function executeEvmSingleCallQuotes(input: EvmSingleCallQuoteBatchInput, 
       }),
       resolveResult: (request, result) => {
         if (!result.success) {
+          if (result.returnData !== "0x" && policy.dataRevert === "failure") {
+            return { targetId: request.target.targetId, inputUsd: request.inputUsd, failureReason: "quoter-revert" };
+          }
           return result.returnData === "0x" && policy.emptyRevert === "failure"
             ? { targetId: request.target.targetId, inputUsd: request.inputUsd, failureReason: "quoter-empty-revert" }
             : { targetId: request.target.targetId, inputUsd: request.inputUsd, point: materializeRevertedEvmQuotePoint(request, result) };

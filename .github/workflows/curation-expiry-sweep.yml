@@ -399,7 +399,7 @@ jobs:
             fi
             echo '```'
             echo
-            echo "## Reserve ratios below 1 without a haircut or a reason"
+            echo "## Reserve ratios below 1 and CDP collateralization drift"
             echo '```text'
             if [ -f agents/sweep/live-ratios.md ]; then head -40 agents/sweep/live-ratios.md; else echo "Ratio check unavailable."; fi
             echo '```'

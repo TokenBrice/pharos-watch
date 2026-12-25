@@ -53,6 +53,7 @@ import { admitV10ReserveObservation, resolveV10ReserveObservationDeploymentRefs 
 import { parseBoundedDateSec, ReviewEvidenceBuilder } from "@shared/lib/safety-score-v9/review-evidence";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
+import { parseIsoDateOrUtcInstantSec, reviewAdmissionSec } from "@shared/types/date-primitives";
 import type { V9QualityPillar } from "@shared/types/safety-score-v9-quality-pillars";
 import { ExitExecutionModelReviewSchema } from "@shared/types/exit-route";
 import { ReserveBoundedFactSchema } from "@shared/types/reserve-bounded-facts";
@@ -69,6 +70,7 @@ import { evidenceGapClassificationsFor } from "../src/lib/safety-score-v9/fact-s
 import { getSafetyScoreV9MechanismOverlayEvidence } from "../src/lib/safety-score-v9/extension-mechanism";
 import { resolveReviewedReserveAdmission } from "../src/lib/safety-score-v9/extension-reserves";
 import { REVIEWED_ECONOMIC_SUPPLY_PLAN_QUARANTINES } from "../src/lib/safety-score-v9/supply-attribution-contract";
+import { DEPLOYED_EXPOSURE_MAX_AGE_SEC } from "../src/cron/reserve-adapters/erc4626-single-asset";
 import {
   assertCliUsage,
   parseCliInteger,
@@ -287,12 +289,13 @@ export type EvidenceFamily =
   | "transfer-scope"
   | "reserve-observation"
   | "reserve-bound-fact"
+  | "erc4626-deployed-exposure"
   | "assurance-report";
 
 export const EVIDENCE_FAMILIES: readonly EvidenceFamily[] = [
   "execution-review", "physical-to-usd", "supply-plan", "supply-partition", "supply-row-exclusion", "supply-native-single-route",
   "mint-control", "bridge-control", "scoped-control-question", "transfer-review", "transfer-scope",
-  "reserve-observation", "reserve-bound-fact", "assurance-report",
+  "reserve-observation", "reserve-bound-fact", "erc4626-deployed-exposure", "assurance-report",
 ];
 
 export type EvidenceDisposition = "admitted" | "rejected" | "lapsed" | "unknown" | "inactive";
@@ -978,6 +981,32 @@ function enumerateProjections(
         });
       });
     });
+    if (meta.liveReservesConfig?.adapter === "erc4626-single-asset" && meta.liveReservesConfig.params?.deployedExposure != null) {
+      const source = "meta.liveReservesConfig/params/deployedExposure";
+      isolate("erc4626-deployed-exposure", assetId, source, () => {
+        const reviewedAt = RecordObject.parse(meta.liveReservesConfig!.params!.deployedExposure).reviewedAt;
+        if (typeof reviewedAt !== "string") throw new Error("malformed deployedExposure.reviewedAt");
+        const reviewedSec = parseIsoDateOrUtcInstantSec(reviewedAt);
+        if (!Number.isFinite(reviewedSec)) throw new Error("malformed deployedExposure.reviewedAt");
+        projections.push({
+          family: "erc4626-deployed-exposure", assetId, scope: "deployedExposure", source,
+          clocks: { reviewedAt },
+          startSec: reviewAdmissionSec(reviewedAt),
+          terms: [{
+            label: `reviewedAt + standingStructureMaxAgeSec (${DEPLOYED_EXPOSURE_MAX_AGE_SEC}s)`,
+            atSec: reviewedSec + DEPLOYED_EXPOSURE_MAX_AGE_SEC,
+            inclusive: true,
+          }],
+          ...(meta.liveReservesConfig?.suspended ? { inactiveReason: "live-reserves-suspended" } : {}),
+          admission: () => {
+            const liveRows = fixedInput.liveReserveMap[assetId];
+            return Array.isArray(liveRows) && liveRows.length > 0
+              ? { state: "admitted", reason: null }
+              : unknownJoin("live-reserve-snapshot-absent");
+          },
+        });
+      });
+    }
   }
   const liveObservations = Object.values(RecordObject.safeParse(fixedInput.liveReserveProvenanceMap).data ?? {})
     .filter((entry) => RecordObject.safeParse(entry).data?.reserveObservation != null).length;

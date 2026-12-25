@@ -831,6 +831,57 @@
               "url": "https://explorer.solana.com/address/DEkqHyPN7GMRJ5cArtQFAWefqbZb33Hyf6s5iCwjEonT"
             }
           ]
+        },
+        {
+          "chainId": "ink",
+          "contractOrTokenId": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "Reviewed 2026-12-25 at Ink blocks 64728391 (hash 0x70f58497075444db9631bd1fcba24d2db8c1211d7bdc6f9e850772e2bd302270, 2026-12-25T19:26:42.000Z) and 64728572 (hash 0x86b5a5f6938a1971b82b8cbc735f6e12fa6fdac260192430cad2f4a426e29413, 2026-12-25T19:29:43.000Z) via pinned https://rpc-gel.inkonchain.com reads (header hash matched before and after). Direct non-proxy contract (EIP-1967 implementation/admin/beacon slots all zero, owner()=0x8114a138a81e62ba5ae4afd543c40ec84b79ebb7, endpoint()=0xca29f3a6f966cb2fc0de625f8f325c0c46dbe958, totalSupply=562570424310745000000000000 at 18 decimals). Full 13639-byte runtime (keccak256 0xd73acf7e6cdc3d083b8dc3540a7eba3d4d1581f50e77fd14833501ef2026cd62) matches Sourcify exact-match Avalanche USDeOFT 0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34 with 0 non-immutable byte differences (all 160 differing bytes lie inside compiler-declared immutableReferences). USDeOFT inherits unmodified OpenZeppelin ERC-20 transfer/transferFrom with no pause, blacklist, allowlist, or upgradeability. Asset-level reviewedAt remains 2026-07-17 and does not refresh Ethereum, Plasma, or Solana.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match reference USDeOFT source and immutableReferences (Avalanche chain 43114)",
+              "url": "https://sourcify.dev/server/v2/contract/43114/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34?fields=all"
+            },
+            {
+              "label": "Ink official pinned RPC reads at blocks 64728391 and 64728572",
+              "url": "https://rpc-gel.inkonchain.com"
+            }
+          ]
+        },
+        {
+          "chainId": "avalanche",
+          "contractOrTokenId": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "Reviewed 2026-12-25 at Avalanche C-Chain block 104085073 (hash 0x10baf91c2eed69a589edc923b4c1dd30450e4994d6c7f30f8ea89acdcafd5103, 2026-12-25T19:28:30.000Z) via pinned https://avalanche-c-chain-rpc.publicnode.com reads (header hash matched before and after). Direct non-proxy contract (13639 bytes, EIP-1967 implementation slot zero, owner()=0x33038a97ed7e407914e23b67234728a965645cd4, totalSupply=339669000333121000000000000 at 18 decimals). Sourcify exact-match verifies USDeOFT, which inherits unmodified OpenZeppelin ERC-20 transfer/transferFrom with no local pause, blacklist, allowlist, or upgrade path.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Avalanche USDeOFT source",
+              "url": "https://sourcify.dev/server/v2/contract/43114/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34?fields=all"
+            },
+            {
+              "label": "Avalanche C-Chain PublicNode pinned RPC reads at block 104085073",
+              "url": "https://avalanche-c-chain-rpc.publicnode.com"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "Reviewed 2026-12-25 at Base block 75182145 (hash 0x1b2ae49ff98ca16addb95cde7ba97f21796016ee8c23db733834029912821bf0, 2026-12-25T19:26:44.000Z) via pinned https://mainnet.base.org reads (header hash matched before and after). Direct non-proxy contract (13886 bytes, EIP-1967 implementation/admin/beacon slots zero, owner()=0xd896f26f76ed089a1711284a00af497b19d65171, totalSupply=261891256001765000000000000 at 18 decimals). Sourcify exact-match verifies USDeOFT, which inherits unmodified OpenZeppelin ERC-20 transfer/transferFrom with no local pause, blacklist, allowlist, or upgrade path.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Base USDeOFT source",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34?fields=all"
+            },
+            {
+              "label": "Base official pinned RPC reads at block 75182145",
+              "url": "https://mainnet.base.org"
+            }
+          ]
         }
       ]
     },
@@ -4223,42 +4274,70 @@
     },
     {
       "assetId": "stcusd-cap",
-      "transferScopeAttestation": {
-        "kind": "single-deployment-attribution",
-        "version": 1,
-        "reviewedAt": "2026-09-21",
-        "expiresAt": "2027-09-21",
-        "reviewer": "Claude curation campaign 2026-09-21 (ChainSupplyAttribution)",
-        "deploymentKey": "ethereum:0x88887be419578051ff9f4eb6c858a951921d8888",
-        "exhaustiveLiability": true,
-        "sources": [
-          {
-            "label": "Pinned contract code, totalSupply and decimals at block 26025950 (0x802cead23edbf6891cc98d260b56b35c3d7164a5b0e390a0807a67a56cb495ce); reviewed sole registry liability deployment, no representation routes",
-            "url": "https://ethereum-rpc.publicnode.com"
-          },
-          {
-            "label": "Exact deployed liability token",
-            "url": "https://etherscan.io/address/0x88887be419578051ff9f4eb6c858a951921d8888"
-          }
-        ]
-      },
-      "reviewedAt": "2026-07-20",
-      "reviewer": "Claude ACC-B TRANSFER-FACT",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Swarm #3 Wave 4 Track 3C-1b Shard 1 (2026-12-25)",
       "deployments": [
         {
           "chainId": "ethereum",
           "contractOrTokenId": "0x88887be419578051ff9f4eb6c858a951921d8888",
           "scope": "canonical",
           "posture": "restrictable",
-          "evidence": "At Ethereum block 25575172 this ERC-1967 proxy reported symbol stcUSD and its implementation slot resolved to Sourcify exact-match StakedCap 0x42c0e0ef7c2f35de073f4d6f9c0e4483429c3d31. The verified implementation does not override share transfers, but it is UUPS and its _authorizeUpgrade is gated only by the protocol access-control contract set at initialize, so the holder of that access role can replace the token logic behind live balances.",
+          "evidence": "At Ethereum blocks 26709446 (hash 0x85cd5c0236fe20f07bc790b56a20e18e09b8e10d6322ddee44ebf254f8d352cb, 2026-12-25T19:26:11.000Z) and 26709466 (hash 0xbdb63d2a5421191fa82dc029a5fa5e340eadcac3a317a1ab295eb1912377432a, 2026-12-25T19:30:11.000Z), pinned https://ethereum-rpc.publicnode.com reads (header hash matched before and after) confirm ERC-1967 proxy 0x88887be419578051ff9f4eb6c858a951921d8888 (totalSupply=43990381612240432121965560 at 18 decimals) resolves to Sourcify exact-match StakedCap 0x42c0e0ef7c2f35de073f4d6f9c0e4483429c3d31. StakedCap does not override share transfers, but is UUPS with _authorizeUpgrade gated by checkAccess(bytes4(0)); Access proxy 0x7731129a10d51e18cde607c5c115f26503d2c683 returns true for Cap Timelock 0xd8236031d8279d82e615af2bfab5fc0127a329ab (getMinDelay()=86400), establishing live upgradeability.",
           "sources": [
             {
-              "label": "Sourcify verified StakedCap implementation (chain 1)",
-              "url": "https://sourcify.dev/server/v2/contract/1/0x42c0e0ef7c2f35de073f4d6f9c0e4483429c3d31"
+              "label": "Sourcify exact-match Ethereum StakedCap implementation",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x42c0e0ef7c2f35de073f4d6f9c0e4483429c3d31?fields=all"
             },
             {
-              "label": "Blockscout verified ERC1967Proxy at the token address",
-              "url": "https://eth.blockscout.com/address/0x88887be419578051ff9f4eb6c858a951921d8888?tab=contract"
+              "label": "Ethereum PublicNode pinned RPC reads at blocks 26709446 and 26709466",
+              "url": "https://ethereum-rpc.publicnode.com"
+            },
+            {
+              "label": "Ethereum observation block 26709466",
+              "url": "https://etherscan.io/block/26709466"
+            }
+          ]
+        },
+        {
+          "chainId": "megaeth",
+          "contractOrTokenId": "0x88887be419578051ff9f4eb6c858a951921d8888",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At MegaETH blocks 35429791 (hash 0xcbb728ceb8ffb59d542b357a15a46f7702e0e014c0ba3fa55e33533f751f5b7b, 2026-12-25T19:26:42.000Z), 35429973 (hash 0xc230d21f37542aa494ec4ef955a0e075196c191e1229304fa44e4b35dbafdfd1), and 35430031, pinned https://mainnet.megaeth.com/rpc reads (header hash matched before and after) bind EIP-1967 proxy 0x88887be419578051ff9f4eb6c858a951921d8888 (totalSupply=3741468435000000000000 at 18 decimals) to UUPS implementation 0x3b2bf0834130878e0568b8047061a77e234ef37b (proxiableUUID()=0x360894a1...bbc, UPGRADE_INTERFACE_VERSION()=5.0.0) with owner()=0x0000000035a7744f94e6949431ce20ea77312a55 (timelock getMinDelay()=86400). Read-only eth_call upgradeToAndCall(impl, 0x) succeeds from owner and reverts from 0x0000000000000000000000000000000000000001, establishing live UUPS upgradeability.",
+          "sources": [
+            {
+              "label": "MegaETH official pinned RPC reads at blocks 35429791, 35429973, 35430031",
+              "url": "https://mainnet.megaeth.com/rpc"
+            }
+          ]
+        },
+        {
+          "chainId": "katana",
+          "contractOrTokenId": "0x88887be419578051ff9f4eb6c858a951921d8888",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Katana blocks 51483992 (hash 0xd60b477c04856b227b8391a7d7f6bbeff152a28344614119195f81cdd7266a1c, 2026-12-25T19:26:43.000Z), 51484176 (hash 0xfae1687a1967d17864ada03233efff3820f7d58670d23d360800a985121f479e), and 51484232, pinned https://rpc.katana.network reads (header hash matched before and after) bind EIP-1967 proxy 0x88887be419578051ff9f4eb6c858a951921d8888 (totalSupply=89950971683000000000000 at 18 decimals) to UUPS implementation 0xdf784f64f0498e5d671cd6c50d2ded402959d306 (proxiableUUID()=0x360894a1...bbc, UPGRADE_INTERFACE_VERSION()=5.0.0) with owner()=0x0000000035a7744f94e6949431ce20ea77312a55 (timelock getMinDelay()=86400). Read-only eth_call upgradeToAndCall(impl, 0x) succeeds from owner and reverts from 0x0000000000000000000000000000000000000001, establishing live UUPS upgradeability.",
+          "sources": [
+            {
+              "label": "Katana official pinned RPC reads at blocks 51483992, 51484176, 51484232",
+              "url": "https://rpc.katana.network"
+            }
+          ]
+        },
+        {
+          "chainId": "tempo",
+          "contractOrTokenId": "0x20c0000000000000000000008ee4fcff88888888",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Tempo blocks 55624690 (hash 0x237dc160eede1248fca98a37d08b9ba52d7f62f6addaf32f28292a601f6af0b3, 2026-12-25T19:26:43.000Z), 55624896 (hash 0x2712991144991c0115c657ae0bc1dafdfce3fb8c71f4bfa45b2decf3be1c7b7a), and 55625037, pinned https://rpc.tempo.xyz reads (header hash matched before and after) show native TIP-20 token 0x20c0000000000000000000008ee4fcff88888888 (symbol stcUSD, decimals 6, totalSupply=267026522) is unpaused (paused()=false) with transferPolicyId()=1 (always-allow). Live DEFAULT_ADMIN_ROLE check hasRole(0x0000000035a7744f94e6949431ce20ea77312a55, 0x00...00) returns true, establishing live admin authority to replace the TIP-403 transfer policy or grant PAUSE_ROLE/BURN_BLOCKED_ROLE.",
+          "sources": [
+            {
+              "label": "Tempo official pinned RPC reads at blocks 55624690, 55624896, 55625037",
+              "url": "https://rpc.tempo.xyz"
+            },
+            {
+              "label": "Tempo TIP-20 holder controls specification",
+              "url": "https://docs.tempo.xyz/protocol/tip20/spec"
             }
           ]
         }
@@ -14079,6 +14158,345 @@
             {
               "label": "Ethereum PublicNode RPC pinned reads at block 26679224",
               "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "assetId": "audd-novatti",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Swarm #3 Wave 4 Track 3C-1b Shard 1 (2026-12-25)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x4cce605ed955295432958d8951d0b176c10720d5",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 26709446, hash 0x85cd5c0236fe20f07bc790b56a20e18e09b8e10d6322ddee44ebf254f8d352cb, timestamp 2026-12-25T19:26:11.000Z, pinned https://ethereum-rpc.publicnode.com reads (header hash matched before and after, observed 2026-12-25T19:26:49.899Z) bind AdminUpgradeabilityProxy 0x4cce605ed955295432958d8951d0b176c10720d5 to Sourcify-verified StableCoin implementation 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 and ProxyAdmin 0x0ac6d3de693072bc9a3e46ea2ac3bb554619598b (owner 0x0cc2ecc9b227f98c1628c1dbfb73bdfcab0623f2). StableCoin._beforeTokenTransfer enforces whenNotPaused via ERC20PausableUpgradeable (paused()=false, owner()=0x59a50cbd643347296e2cf5573b40eda3099d0c54, totalSupply=3904601041043 at 6 decimals), so live global pause and proxy upgradeability make holder transfers restrictable; no address blacklist exists.",
+          "sources": [
+            {
+              "label": "Sourcify verified Ethereum AUDD StableCoin implementation",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xc6114a25f69c8115b1778c1c301efa9bd7154e72?fields=all"
+            },
+            {
+              "label": "Ethereum PublicNode pinned RPC reads at block 26709446",
+              "url": "https://ethereum-rpc.publicnode.com"
+            },
+            {
+              "label": "Ethereum observation block 26709446",
+              "url": "https://etherscan.io/block/26709446"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x449b3317a6d1efb1bc3ba0700c9eaa4ffff4ae65",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Base block 75182145, hash 0x1b2ae49ff98ca16addb95cde7ba97f21796016ee8c23db733834029912821bf0, timestamp 2026-12-25T19:26:44.000Z, pinned https://mainnet.base.org reads (header hash matched before and after, observed 2026-12-25T19:26:53.756Z) bind AdminUpgradeabilityProxy 0x449b3317a6d1efb1bc3ba0700c9eaa4ffff4ae65 to Sourcify-verified StableCoin implementation 0x3c9ead9ac7732b76beac828ea4ab92d8b758383b and ProxyAdmin 0x0bc67421c729b8cd22a725e40d1c4f5ca3d32f9f (owner 0x31c9cf32b2e33e1a5561c1dcf3889f574f2977fa). StableCoin._beforeTokenTransfer enforces whenNotPaused (paused()=false, owner()=0xa375adbc3b5497f1c3eb20cbe986e115bd2b9127, totalSupply=3158444300000 at 6 decimals), so live global pause and proxy upgradeability make holder transfers restrictable.",
+          "sources": [
+            {
+              "label": "Sourcify verified Base AUDD StableCoin implementation",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x3c9ead9ac7732b76beac828ea4ab92d8b758383b?fields=all"
+            },
+            {
+              "label": "Base official RPC pinned reads at block 75182145",
+              "url": "https://mainnet.base.org"
+            },
+            {
+              "label": "Base observation block 75182145",
+              "url": "https://basescan.org/block/75182145"
+            }
+          ]
+        },
+        {
+          "chainId": "stellar",
+          "contractOrTokenId": "AUDD-GDC7X2MXTYSAKUUGAIQ7J7RPEIM7GXSAIWFYWWH4GLNFECQVJJLB2EEU",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Stellar Horizon ledger 66187067 (matched before and after reads, hash 025c6dfcf038534ccc9aa7999e7c0e02787e4837024529a5e35e328fe37fea89, closed_at 2026-12-25T19:26:19Z), issuer account GDC7X2MXTYSAKUUGAIQ7J7RPEIM7GXSAIWFYWWH4GLNFECQVJJLB2EEU (last_modified_ledger 66151359) reports flags auth_required=false, auth_revocable=false, auth_clawback_enabled=false, and auth_immutable=false, with thresholds 3/3/3 across seven weight-1 ed25519 signers (authorized supply 2691261.3270125 AUDD). Because auth_immutable is false, the active 3-of-7 issuer multisig retains protocol capability to enable authorization, revocation, or clawback flags on future ledgers, making transfers restrictable.",
+          "sources": [
+            {
+              "label": "Stellar Horizon AUDD issuer account state at ledger 66187067",
+              "url": "https://horizon.stellar.org/accounts/GDC7X2MXTYSAKUUGAIQ7J7RPEIM7GXSAIWFYWWH4GLNFECQVJJLB2EEU"
+            },
+            {
+              "label": "Stellar Horizon AUDD asset state at ledger 66187067",
+              "url": "https://horizon.stellar.org/assets?asset_code=AUDD&asset_issuer=GDC7X2MXTYSAKUUGAIQ7J7RPEIM7GXSAIWFYWWH4GLNFECQVJJLB2EEU"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "assetId": "cusd-cap",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Swarm #3 Wave 4 Track 3C-1b Shard 1 (2026-12-25)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 26709446 (hash 0x85cd5c0236fe20f07bc790b56a20e18e09b8e10d6322ddee44ebf254f8d352cb, 2026-12-25T19:26:11.000Z) and block 26709466 (hash 0xbdb63d2a5421191fa82dc029a5fa5e340eadcac3a317a1ab295eb1912377432a, 2026-12-25T19:30:11.000Z), pinned https://ethereum-rpc.publicnode.com reads (header hash matched before and after) bind ERC-1967 proxy 0xcccc62962d17b8914c62d74ffb843d73b2a3cccc (totalSupply=49470372313179765950329375 at 18 decimals, paused()=false) to Sourcify-verified CapToken implementation 0xbdaa34082f1a1a3c32190a672bc9dd1b69791b97. CapToken inherits UUPSUpgradeable with _authorizeUpgrade gated by checkAccess(bytes4(0)); Access proxy 0x7731129a10d51e18cde607c5c115f26503d2c683 returns true for checkAccess(0x00000000, 0xcccc62962d17b8914c62d74ffb843d73b2a3cccc, 0xd8236031d8279d82e615af2bfab5fc0127a329ab) where timelock getMinDelay()=86400. Live UUPS token upgradeability makes transfers restrictable; ordinary ERC-20 transfers are not currently blacklisted or paused.",
+          "sources": [
+            {
+              "label": "Sourcify verified Ethereum CapToken implementation",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xbdaa34082f1a1a3c32190a672bc9dd1b69791b97?fields=all"
+            },
+            {
+              "label": "Ethereum PublicNode pinned RPC reads at blocks 26709446 and 26709466",
+              "url": "https://ethereum-rpc.publicnode.com"
+            },
+            {
+              "label": "Ethereum observation block 26709466",
+              "url": "https://etherscan.io/block/26709466"
+            }
+          ]
+        },
+        {
+          "chainId": "megaeth",
+          "contractOrTokenId": "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At MegaETH blocks 35429791 (hash 0xcbb728ceb8ffb59d542b357a15a46f7702e0e014c0ba3fa55e33533f751f5b7b, 2026-12-25T19:26:42.000Z), 35429973 (hash 0xc230d21f37542aa494ec4ef955a0e075196c191e1229304fa44e4b35dbafdfd1), and 35430031, pinned https://mainnet.megaeth.com/rpc reads (header hash matched before and after) bind EIP-1967 proxy 0xcccc62962d17b8914c62d74ffb843d73b2a3cccc (totalSupply=4243404214000000000000 at 18 decimals) to UUPS implementation 0x3b2bf0834130878e0568b8047061a77e234ef37b (proxiableUUID()=0x360894a1...bbc, UPGRADE_INTERFACE_VERSION()=5.0.0) with owner()=0x0000000035a7744f94e6949431ce20ea77312a55 (timelock getMinDelay()=86400). Read-only eth_call upgradeToAndCall(impl, 0x) succeeds from owner and reverts from 0x0000000000000000000000000000000000000001, establishing live UUPS upgradeability behind live balances.",
+          "sources": [
+            {
+              "label": "MegaETH official pinned RPC reads at blocks 35429791, 35429973, 35430031",
+              "url": "https://mainnet.megaeth.com/rpc"
+            }
+          ]
+        },
+        {
+          "chainId": "katana",
+          "contractOrTokenId": "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Katana blocks 51483992 (hash 0xd60b477c04856b227b8391a7d7f6bbeff152a28344614119195f81cdd7266a1c, 2026-12-25T19:26:43.000Z), 51484174 (hash 0x261047ede5b9488c4c91030f1bc5e1aeb348b60624bc49683a79a473222d2892), and 51484231, pinned https://rpc.katana.network reads (header hash matched before and after) bind EIP-1967 proxy 0xcccc62962d17b8914c62d74ffb843d73b2a3cccc (totalSupply=2414163000000000000 at 18 decimals) to UUPS implementation 0xdf784f64f0498e5d671cd6c50d2ded402959d306 (proxiableUUID()=0x360894a1...bbc, UPGRADE_INTERFACE_VERSION()=5.0.0) with owner()=0x0000000035a7744f94e6949431ce20ea77312a55 (timelock getMinDelay()=86400). Read-only eth_call upgradeToAndCall(impl, 0x) succeeds from owner and reverts from 0x0000000000000000000000000000000000000001, establishing live UUPS upgradeability behind live balances.",
+          "sources": [
+            {
+              "label": "Katana official pinned RPC reads at blocks 51483992, 51484174, 51484231",
+              "url": "https://rpc.katana.network"
+            }
+          ]
+        },
+        {
+          "chainId": "tempo",
+          "contractOrTokenId": "0x20c0000000000000000000000520792dcccccccc",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Tempo blocks 55624690 (hash 0x237dc160eede1248fca98a37d08b9ba52d7f62f6addaf32f28292a601f6af0b3, 2026-12-25T19:26:43.000Z), 55624896, and 55625037, pinned https://rpc.tempo.xyz reads (header hash matched before and after) show native TIP-20 token 0x20c0000000000000000000000520792dcccccccc (1-byte native code, symbol cUSD, decimals 6, totalSupply=50909592840) is unpaused (paused()=false) with transferPolicyId()=1 (always-allow). Live DEFAULT_ADMIN_ROLE check hasRole(0x0000000035a7744f94e6949431ce20ea77312a55, 0x00...00) returns true, establishing live admin authority to replace the TIP-403 transfer policy or grant PAUSE_ROLE/BURN_BLOCKED_ROLE.",
+          "sources": [
+            {
+              "label": "Tempo official pinned RPC reads at blocks 55624690, 55624896, 55625037",
+              "url": "https://rpc.tempo.xyz"
+            },
+            {
+              "label": "Tempo TIP-20 holder controls specification",
+              "url": "https://docs.tempo.xyz/protocol/tip20/spec"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "assetId": "dusd-standx",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Swarm #3 Wave 4 Track 3C-1b Shard 1 (2026-12-25)",
+      "deployments": [
+        {
+          "chainId": "bsc",
+          "contractOrTokenId": "0xaf44a1e76f56ee12adbb7ba8acd3cbd474888122",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At BSC blocks 141464603 (hash 0xf0e48f0a0ad4153f5b68df14a3224e3bbc52d75a43cb149a31dea924998e5a16, 2026-12-25T19:29:04.000Z) and 141464811, pinned https://bsc-dataseed.binance.org reads (header hash matched before and after) bind custom-slot proxy 0xaf44a1e76f56ee12adbb7ba8acd3cbd474888122 (Sourcify-verified proxy reading implementation from storage slot 0x827d913d90d0c987a6f064bb327aef37980afaf247de25f9b07747de0af89dd1) to Sourcify exact-match StandDUSD implementation 0x2e8749ea4b3324376fa740f63abba2993d1ffdb2 (totalSupply=2723559134943 at 6 decimals, paused()=false). StandDUSD inherits ERC20PausableUpgradeable (_update gates all transfers on paused()), exposes PAUSER_ROLE pause()/unpause(), UUPS _authorizeUpgrade guarded by UPGRADER_ROLE, and MINTER_ROLE burnOnBehalfOf(account, value). At block 141464811, Safe 0x6c2404092cb1acfe9a06bc7de61bf619933edba5 holds DEFAULT_ADMIN_ROLE, PAUSER_ROLE, and UPGRADER_ROLE, and Settler 0x2c02f575cdd0cc87de89ae6a493b05a5ed95065a holds MINTER_ROLE.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match StandDUSD implementation on BSC",
+              "url": "https://sourcify.dev/server/v2/contract/56/0x2e8749ea4b3324376fa740f63abba2993d1ffdb2?fields=all"
+            },
+            {
+              "label": "Sourcify verified StandDUSD proxy on BSC",
+              "url": "https://sourcify.dev/server/v2/contract/56/0xaf44a1e76f56ee12adbb7ba8acd3cbd474888122?fields=all"
+            },
+            {
+              "label": "BNB Smart Chain official pinned RPC reads at blocks 141464603 and 141464811",
+              "url": "https://bsc-dataseed.binance.org"
+            }
+          ]
+        },
+        {
+          "chainId": "solana",
+          "contractOrTokenId": "DUSDt4AeLZHWYmcXnVGYdgAzjtzU5mXUVnTMdnSzAttM",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At finalized Solana slot 485913232 (finalized slot 485913231 blockTime 2026-12-25T19:26:22.000Z, via Alchemy Solana JSON-RPC), Token-2022 mint DUSDt4AeLZHWYmcXnVGYdgAzjtzU5mXUVnTMdnSzAttM (owner TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb, decimals 6, supply 637977723876, extensions metadataPointer and tokenMetadata only) retains live freezeAuthority H4Mp7WL282pdbY9V9N7AJnsQwB5yyrU1E7svfsH2Ur5h. That freeze authority is a 608-byte PDA owned by upgradeable program STANDKqqZERMKosYH2PAtNtnt6mig4CRPycsRwjuVhB, whose ProgramData 4XNF9sPKbX3SAor8mm8HDbWycw7qGC642NJs6mePqXQe (lastDeploySlot 321082378) has active upgradeAuthority 8BRbk69F5dnPrxvnnWMhmWVyqECWnGcYDfMT8G96JzBh, enabling program upgrades to invoke freeze authority over holder accounts.",
+          "sources": [
+            {
+              "label": "Alchemy Solana finalized JSON-RPC (keyless endpoint)",
+              "url": "https://solana-mainnet.g.alchemy.com/v2/"
+            },
+            {
+              "label": "Solana Explorer DUSD Token-2022 mint",
+              "url": "https://explorer.solana.com/address/DUSDt4AeLZHWYmcXnVGYdgAzjtzU5mXUVnTMdnSzAttM"
+            },
+            {
+              "label": "StandX official key addresses documentation",
+              "url": "https://docs.standx.com/docs/dusd-solutions/key-addresses"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "assetId": "krwq-iq",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Swarm #3 Wave 4 Track 3C-1b Shard 1 (2026-12-25)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xc00db6b41473d065027f5ed6fada20fde75f142e",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 26709446, hash 0x85cd5c0236fe20f07bc790b56a20e18e09b8e10d6322ddee44ebf254f8d352cb, timestamp 2026-12-25T19:26:11.000Z, pinned https://ethereum-rpc.publicnode.com reads (header hash matched before and after, observed 2026-12-25T19:26:48.716Z) bind TransparentUpgradeableProxy 0xc00db6b41473d065027f5ed6fada20fde75f142e (totalSupply=780661865004616295123565918 at 18 decimals) to Sourcify exact-match KRWQ implementation 0x350b6b5cf2bda130a9bee0a3cda86ec88e71dcca and live ProxyAdmin 0xff85d94fabb650c086c83b112e7126048a5e31bb (owner 0x56398b89d53e8731bca8c1b06886cfb14bd6b654). While current KRWQ uses standard ERC-20 transfers and allowance-gated minterBurnFrom without a local blacklist or pause, the live ProxyAdmin can replace token implementation logic behind live balances.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Ethereum KRWQ implementation",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x350b6b5cf2bda130a9bee0a3cda86ec88e71dcca?fields=all"
+            },
+            {
+              "label": "Ethereum PublicNode pinned RPC reads at block 26709446",
+              "url": "https://ethereum-rpc.publicnode.com"
+            },
+            {
+              "label": "Ethereum observation block 26709446",
+              "url": "https://etherscan.io/block/26709446"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x370923d39f139c64813f173a1bf0b4f9ba36a24f",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Base block 75182145, hash 0x1b2ae49ff98ca16addb95cde7ba97f21796016ee8c23db733834029912821bf0, timestamp 2026-12-25T19:26:44.000Z, pinned https://mainnet.base.org reads (header hash matched before and after, observed 2026-12-25T19:26:50.720Z) bind TransparentUpgradeableProxy 0x370923d39f139c64813f173a1bf0b4f9ba36a24f (totalSupply=447195040102516000000000000 at 18 decimals) to Sourcify exact-match KRWQOFT implementation 0x394b2763895d648abcd84c191c2a12ff9504de27 and live ProxyAdmin 0x748e1558937c34c9b503f472bb7b7badc99a3ce0 (owner 0x74986f1aaa569f09e369ed19e87e388de1976f9b). Current KRWQOFT inherits standard OFTUpgradeable/ERC20Upgradeable transfers with no local blacklist or pause, but live ProxyAdmin upgradeability makes transfers restrictable.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Base KRWQOFT implementation",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x394b2763895d648abcd84c191c2a12ff9504de27?fields=all"
+            },
+            {
+              "label": "Base official RPC pinned reads at block 75182145",
+              "url": "https://mainnet.base.org"
+            },
+            {
+              "label": "Base observation block 75182145",
+              "url": "https://basescan.org/block/75182145"
+            }
+          ]
+        },
+        {
+          "chainId": "polygon",
+          "contractOrTokenId": "0x44c3950a6ed303c863a6568ea18c1a01e504ffd2",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Polygon block 99680846, hash 0x46230c36c6fe016d9956df709df343aba67014ac8a1b4f5d769f2b454f6ff9b8, timestamp 2026-12-25T19:26:41.000Z, pinned https://polygon-bor-rpc.publicnode.com reads (header hash matched before and after, observed 2026-12-25T19:26:45.046Z) bind TransparentUpgradeableProxy 0x44c3950a6ed303c863a6568ea18c1a01e504ffd2 (totalSupply=38103621613315000000000000 at 18 decimals) to Sourcify exact-match KRWQOFT implementation 0x1dcb966101be76a6a06ac0f9ebfb7587ab1a77a8 and live ProxyAdmin 0x4583b85c6ddf3014c17e18bf4c719d268a9f8e15 (owner 0x78f2bcc625896adca1d9bfb9059f0b791ebdef4b). Live ProxyAdmin upgradeability makes transfers restrictable.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Polygon KRWQOFT implementation",
+              "url": "https://sourcify.dev/server/v2/contract/137/0x1dcb966101be76a6a06ac0f9ebfb7587ab1a77a8?fields=all"
+            },
+            {
+              "label": "Polygon PublicNode pinned RPC reads at block 99680846",
+              "url": "https://polygon-bor-rpc.publicnode.com"
+            }
+          ]
+        },
+        {
+          "chainId": "fraxtal",
+          "contractOrTokenId": "0xbe5b2eb217bb04a7ddd1a451e6a1567dc15e2fd6",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Fraxtal block 45708044, hash 0x8622c5910b9433195104bab3186b066dfb9b6d9bb0fb93857e124d9afef33226, timestamp 2026-12-25T19:26:39.000Z, pinned https://rpc.frax.com reads (header hash matched before and after, observed 2026-12-25T19:26:45.180Z) bind TransparentUpgradeableProxy 0xbe5b2eb217bb04a7ddd1a451e6a1567dc15e2fd6 (totalSupply=24580522466630000000000000 at 18 decimals) to Sourcify exact-match KRWQOFT implementation 0x07fb13555085cedb41546d5deb58eedeb6791874 and live ProxyAdmin 0x3faff366c59eb98cacc6247816e98ad800f5a2fb (owner 0x5493f3dbe06accd1f51568213de839498a2a3b83). Live ProxyAdmin upgradeability makes transfers restrictable.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Fraxtal KRWQOFT implementation",
+              "url": "https://sourcify.dev/server/v2/contract/252/0x07fb13555085cedb41546d5deb58eedeb6791874?fields=all"
+            },
+            {
+              "label": "Fraxtal official pinned RPC reads at block 45708044",
+              "url": "https://rpc.frax.com"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "assetId": "yousd-yield-optimizer",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Swarm #3 Wave 4 Track 3C-1b Shard 1 (2026-12-25)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x0000000f2eb9f69274678c76222b35eec7588a65",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 26709446, hash 0x85cd5c0236fe20f07bc790b56a20e18e09b8e10d6322ddee44ebf254f8d352cb, timestamp 2026-12-25T19:26:11.000Z, pinned https://ethereum-rpc.publicnode.com reads (header hash matched before and after, observed 2026-12-25T19:26:45.012Z) bind TransparentUpgradeableProxy 0x0000000f2eb9f69274678c76222b35eec7588a65 (totalSupply=11664685739609 at 6 decimals) to Sourcify exact-match YoVault implementation 0xc84a6e01bff58996540f1abc22355a9dfe0d78dc and live ProxyAdmin 0x12e81209d180ff0b3fbfbfe8fa9ffdb5990e1073 (owner 0x38ce5e45d0f5d03e83863bb19b3b1a272c186f48). YoVault._update enforces whenNotPaused on all share transfers (paused()=false, owner()=0x67b6f699f1c8040414032a3c2c88a54db144fcd2, authority()=0x9524e25079b1b04d904865704783a5aa0202d44d); global pause authority and live proxy upgradeability make transfers restrictable.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Ethereum YoVault implementation",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xc84a6e01bff58996540f1abc22355a9dfe0d78dc?fields=all"
+            },
+            {
+              "label": "Ethereum PublicNode pinned RPC reads at block 26709446",
+              "url": "https://ethereum-rpc.publicnode.com"
+            },
+            {
+              "label": "Ethereum observation block 26709446",
+              "url": "https://etherscan.io/block/26709446"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x0000000f2eb9f69274678c76222b35eec7588a65",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Base block 75182145, hash 0x1b2ae49ff98ca16addb95cde7ba97f21796016ee8c23db733834029912821bf0, timestamp 2026-12-25T19:26:44.000Z, pinned https://mainnet.base.org reads (header hash matched before and after, observed 2026-12-25T19:26:45.085Z) bind TransparentUpgradeableProxy 0x0000000f2eb9f69274678c76222b35eec7588a65 (totalSupply=3045139298058 at 6 decimals) to Sourcify exact-match YoVault implementation 0xc84a6e01bff58996540f1abc22355a9dfe0d78dc and live ProxyAdmin 0x12e81209d180ff0b3fbfbfe8fa9ffdb5990e1073 (owner 0x38ce5e45d0f5d03e83863bb19b3b1a272c186f48). YoVault._update enforces whenNotPaused on all share transfers (paused()=false, owner()=0x67b6f699f1c8040414032a3c2c88a54db144fcd2, authority()=0x9524e25079b1b04d904865704783a5aa0202d44d); global pause authority and live proxy upgradeability make transfers restrictable.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Base YoVault implementation",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0xc84a6e01bff58996540f1abc22355a9dfe0d78dc?fields=all"
+            },
+            {
+              "label": "Base official pinned RPC reads at block 75182145",
+              "url": "https://mainnet.base.org"
+            },
+            {
+              "label": "Base observation block 75182145",
+              "url": "https://basescan.org/block/75182145"
+            }
+          ]
+        },
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0x0000000f2eb9f69274678c76222b35eec7588a65",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Arbitrum block 536669625, hash 0x93c3c505b5feeddbd5151a10d7fcdd466cafdbd8e214eb0a383a9ddc210f040e, timestamp 2026-12-25T19:26:42.000Z, pinned https://arb1.arbitrum.io/rpc reads (header hash matched before and after, observed 2026-12-25T19:26:45.115Z) bind TransparentUpgradeableProxy 0x0000000f2eb9f69274678c76222b35eec7588a65 (totalSupply=107954574659 at 6 decimals) to Sourcify exact-match YoVault implementation 0xc84a6e01bff58996540f1abc22355a9dfe0d78dc and live ProxyAdmin 0x12e81209d180ff0b3fbfbfe8fa9ffdb5990e1073 (owner 0x38ce5e45d0f5d03e83863bb19b3b1a272c186f48). YoVault._update enforces whenNotPaused on all share transfers (paused()=false, owner()=0x67b6f699f1c8040414032a3c2c88a54db144fcd2, authority()=0x9524e25079b1b04d904865704783a5aa0202d44d); global pause authority and live proxy upgradeability make transfers restrictable.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Arbitrum YoVault implementation",
+              "url": "https://sourcify.dev/server/v2/contract/42161/0xc84a6e01bff58996540f1abc22355a9dfe0d78dc?fields=all"
+            },
+            {
+              "label": "Arbitrum official pinned RPC reads at block 536669625",
+              "url": "https://arb1.arbitrum.io/rpc"
+            },
+            {
+              "label": "Arbitrum observation block 536669625",
+              "url": "https://arbiscan.io/block/536669625"
             }
           ]
         }

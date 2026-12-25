@@ -846,19 +846,18 @@ describe("computeAndStoreDEWS", () => {
     expectScoringInput({ stablecoinId: "usd1-world-liberty-financial", blacklistEvents24h: 1, blacklistEvents7d: 3, hasBlacklistTracking: true });
   });
 
-  it("purges orphan stress rows while retaining eligible history across bounded batches", async () => {
+  it("purges orphan rolling rows while preserving permanent daily history across bounded batches", async () => {
     const orphanIds = Array.from({ length: 145 }, (_, i) => `orphan-${i}`);
     const { db, sqlite, priorTime } = await seededStressDb(["usdt-tether", "pyusd-paypal", ...orphanIds]);
 
     await computeAndStoreDEWS(db);
 
-    for (const table of ["stress_signals", "stress_signal_history"]) {
-      expect(sqlite.prepare(`SELECT DISTINCT stablecoin_id FROM ${table} ORDER BY stablecoin_id`).all())
-        .toEqual([{ stablecoin_id: "pyusd-paypal" }, { stablecoin_id: "usdt-tether" }]);
-      const clock = table === "stress_signals" ? "computed_at" : "snapshot_date";
-      expect(sqlite.prepare(`SELECT stablecoin_id, score FROM ${table} WHERE ${clock} = ? ORDER BY stablecoin_id`).all(priorTime))
-        .toEqual([{ stablecoin_id: "pyusd-paypal", score: 22 }, { stablecoin_id: "usdt-tether", score: 22 }]);
-    }
+    expect(sqlite.prepare("SELECT DISTINCT stablecoin_id FROM stress_signals ORDER BY stablecoin_id").all())
+      .toEqual([{ stablecoin_id: "pyusd-paypal" }, { stablecoin_id: "usdt-tether" }]);
+    expect(sqlite.prepare("SELECT stablecoin_id, score FROM stress_signals WHERE computed_at = ? ORDER BY stablecoin_id").all(priorTime))
+      .toEqual([{ stablecoin_id: "pyusd-paypal", score: 22 }, { stablecoin_id: "usdt-tether", score: 22 }]);
+    expect(sqlite.prepare("SELECT COUNT(DISTINCT stablecoin_id) AS count FROM stress_signal_history WHERE snapshot_date = ?").get(priorTime))
+      .toEqual({ count: 2 + orphanIds.length });
   });
 
   it("retires current stress rows for eligible assets with no current supply", async () => {

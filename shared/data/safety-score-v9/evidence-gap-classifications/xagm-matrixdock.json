@@ -291,6 +291,33 @@
         "surface:287bd1ac8b96bb1c13aa0188"
       ],
       "rationale": "Matrixdock publishes XAGm deployment addresses and a Sui coin type, plus network-discontinuation notices. It publishes no control inventory, reconciliation mandate, incident state, cap, economic-loss scope or materiality for the XAGm deployments, and the XAGm contract page omits the messenger that on-chain review establishes. The aggregate inventory stays bounded by undocumented authority and approval semantics; historical audit-only assurance remains as recorded and is not reinstated here."
+    },
+    {
+      "_order": 2424,
+      "id": "sw3-20261225-xagm-matrixdock-reserve-composition",
+      "assetId": "xagm-matrixdock",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 3 (2026-12-25)",
+      "rationale": "Verified 2026-12-25 on Matrixdock's official documentation and transparency surfaces plus pinned Ethereum block 26709444 and Sui checkpoint 359897814 reads. Matrixdock publishes Bureau Veritas physical vault audits semi-annually (January/July); the newest indexed XAGm audit remains SGMSG-26-00478 for 2026-06-30 (issued 2026-07-17), which exceeded the 120-day named-firm report budget in late October 2026. The on-chain FallbackReserveFeed (round 7, updated 2026-08-04) is a weak-live-probe and cannot replace an in-date independent reserve audit.",
+      "sourcesRefs": [
+        "source:239b36f32558cc87c5039b6d",
+        "source:a0a947fae66e8c091e78ec39"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cb49cd12ef98332426760b5d",
+        "surface:287bd1ac8b96bb1c13aa0188",
+        "surface:cadc6c71e50dd7f3713f9484"
+      ]
     }
   ],
   "sourceObservations": [
@@ -485,6 +512,30 @@
         "excerpt": "Messenger Contract The adaptor contract that connects XAUm to cross-chain protocols. Users call this contract when sending tokens and mint budgets to remote chains. Currently, this contract uses Chainlink's CCIP and LayerZero.",
         "assertion": "XAUm's documentation names its messenger adaptor and CCIP/LayerZero and states that privileged operations are time-locked, but publishes no delay value, signer roster, quorum, cap or economic-loss scope for the messenger or its owner."
       }
+    },
+    {
+      "_order": 3480,
+      "id": "source:239b36f32558cc87c5039b6d",
+      "value": {
+        "url": "https://docs.matrixdock.com/english/silver-token-xagm/physical-silver-vault-audit.md",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": "2026-07-17",
+        "location": "Physical Silver Vault Audit markdown index",
+        "excerpt": "Lists only one audit PDF: Matrixdock Silver Bureau Veritas Audit Jul 2026.pdf (covering June 30, 2026 physical inventory).",
+        "assertion": "No Bureau Veritas physical silver vault audit newer than the July 2026 semi-annual cycle (period end 2026-06-30) is published as of 2026-12-25."
+      }
+    },
+    {
+      "_order": 3481,
+      "id": "source:a0a947fae66e8c091e78ec39",
+      "value": {
+        "url": "https://www.matrixdock.com/transparency/underlying-assets?type=xagm&language=en",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": null,
+        "location": "Matrixdock XAGm underlying-assets transparency page",
+        "excerpt": "References semi-annual Bureau Veritas physical audits and on-chain FallbackReserveFeed (Ethereum block 26709444 read: round 7, 72,927.0 oz, updatedAt 2026-08-04T03:18:59Z, reconciling 0.0000% against ETH 33,101.091827204 + Sui 39,995.331647753 = 73,096.423474957 tokens * 0.997682192 ozPerToken).",
+        "assertion": "The matrixdock-frs adapter is a weak-live-probe and requires an in-date reviewed named-firm report; no post-June-2026 Bureau Veritas audit has been published prior to the January 2027 semi-annual cycle."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -549,14 +600,14 @@
       "value": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/smart-contract/contract-address.md"
     },
     {
-      "_order": 3400,
-      "id": "surface:e89b9ac5a2d5d9c7eb183a3f",
-      "value": "https://www.matrixdock.com/transparency/underlying-assets?type=xaum&language=en"
-    },
-    {
       "_order": 3401,
       "id": "surface:287bd1ac8b96bb1c13aa0188",
       "value": "https://www.matrixdock.com/transparency/underlying-assets?type=xagm&language=en"
+    },
+    {
+      "_order": 4038,
+      "id": "surface:cb49cd12ef98332426760b5d",
+      "value": "https://docs.matrixdock.com/english/silver-token-xagm/physical-silver-vault-audit.md"
     }
   ]
 }

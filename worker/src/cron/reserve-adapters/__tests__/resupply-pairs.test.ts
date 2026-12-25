@@ -633,9 +633,7 @@ function moneyNetwork(
   ]);
   for (const key of moneyKeys) priceMap.set(key, moneyPrice);
   const missing = scenario.missingPriceFor?.toLowerCase();
-  if (missing === "money:arbitrum") {
-    priceMap.delete(moneyKeys[0]);
-  } else if (missing) {
+  if (missing) {
     for (const key of priceMap.keys()) {
       if (key.endsWith(`:${missing}`)) priceMap.delete(key);
     }
@@ -706,7 +704,7 @@ describe("money-llamma adapter", () => {
     expect(output.metadata?.ratioUnavailableReason).toBe("not-comparable");
     expect(output.metadata?.details).toMatchObject({
       proofKind: "defi-money-llamma-onchain-census",
-      liabilityValuation: "market",
+      liabilityValuation: "par",
       softLiquidatedMoneyTokens: 2,
     });
     expect(output.metadata?.allChainBlocks).toHaveLength(3);
@@ -730,20 +728,19 @@ describe("money-llamma adapter", () => {
     await expect(runMoney(moneyNetwork({}, 2, { pegKeeperCoin: WETH }))).rejects.toThrow("not a reviewed MONEY pair");
   });
 
-  it("publishes an off-par MONEY price as info and market-values the debt", async () => {
-    const output = await fetchMoneyFixture({ moneyPrice: 1.02, baseSoftLiquidatedMoney: 0n });
+  it.each([0.5, 1.02])("keeps liabilities and CR at par when MONEY trades off-par at %s", async (moneyPrice) => {
+    const output = await fetchMoneyFixture({ moneyPrice, baseSoftLiquidatedMoney: 0n });
 
-    expect(output.metadata?.moneyPriceUsd).toBe(1.02);
-    expect(output.metadata?.totalLiabilitiesUsd).toBeCloseTo(1_500 * 1.02, 5);
-    expect(output.metadata?.collateralizationRatio).toBeCloseTo(380_000 / (1_500 * 1.02), 5);
+    expect(output.metadata?.moneyPriceUsd).toBe(moneyPrice);
+    expect(output.metadata?.totalLiabilitiesUsd).toBe(1_500);
+    expect(output.metadata?.supplyUsd).toBe(10_000_100);
+    expect(output.metadata?.collateralizationRatio).toBeCloseTo(380_000 / 1_500, 5);
+    expect(output.metadata?.details).toMatchObject({ liabilityValuation: "par" });
     expectWarnings(output, ["money-off-par"]);
   });
 
-  it("values the MONEY debt liability at par when DefiLlama has no MONEY price", async () => {
-    // The adapter reads its MONEY quote from the first chain leg; with no
-    // usable quote the debt falls back to par while collateral stays
-    // DefiLlama-priced.
-    const output = await fetchMoneyFixture({ missingPriceFor: "money:arbitrum", baseSoftLiquidatedMoney: 0n });
+  it("values liabilities at par and omits diagnostic price when DefiLlama has no MONEY quote", async () => {
+    const output = await fetchMoneyFixture({ missingPriceFor: MONEY, baseSoftLiquidatedMoney: 0n });
 
     expect(output.metadata?.moneyPriceUsd).toBeUndefined();
     expect(output.metadata?.totalReserveUsd).toBe(380_000);
@@ -751,7 +748,8 @@ describe("money-llamma adapter", () => {
     expect(output.metadata?.supplyUsd).toBe(10_000_100);
     expect(output.metadata?.collateralizationRatio).toBeCloseTo(380_000 / 1_500, 5);
     expect(output.metadata?.details).toMatchObject({ liabilityValuation: "par" });
-    expectWarnings(output, ["defillama-quote-missing", "liability-valued-at-par"]);
+    expectWarnings(output, ["defillama-quote-missing"]);
+    expect(output.warnings?.every((w) => w.effect === "info")).toBe(true);
   });
 
   it.each([0n, 2n])("checks the coverage shortfall only when %s MONEY was converted inside LLAMMA", async (convertedMoney) => {

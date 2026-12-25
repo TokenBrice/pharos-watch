@@ -115,7 +115,7 @@ describe("social card catalog", () => {
       expect(Math.abs(event.peakDeviationBps)).toBeLessThanOrEqual(10_000);
       expect(ruler.kind === "peg-ruler" && ruler.lows[index].price).toBeCloseTo(event.peakPrice!, 3);
     });
-    expect(byPath.get("/depeg/rubt-2026-02-19/")).toMatchObject({ title: "RUBT: depeg above peg", facts: [] });
+    expect(byPath.get("/depeg/rai-2026-03-25/")).toMatchObject({ title: "RAI: depeg above peg", facts: [] });
   });
 
   it("withholds the four reviewed BRZ peaks from retained incident previews", () => {

@@ -17,7 +17,7 @@ import { logWorkerEventArgs } from "../structured-log";
  * - PSI score: ecosystem-level stress context for individual coin scoring
  *
  * Persistence: current scores → `stress_signals` (7-day rolling);
- * daily snapshots → `stress_signal_history` (365-day rolling).
+ * daily snapshots → `stress_signal_history` (permanent daily archive).
  *
  */
 // DEWS cron job — independent 30-minute DB-only lane.
@@ -55,8 +55,8 @@ import { malformedInputDegradesRun } from "./malformed-input";
  *    collect scored results.
  * 8. Batch-upsert current scores to `stress_signals`.
  * 9. Write daily snapshot to `stress_signal_history` (once per UTC day).
- * 10. Delete orphan rows for coins removed from the PSI universe.
- * 11. Prune stale rows (signals > 7d, history > 365d).
+ * 10. Delete orphan current/rolling rows for coins removed from the PSI universe (`stress_signal_history` is preserved).
+ * 11. Prune stale rolling rows (`stress_signals` > 7d).
  *
  * Whole-source or unscopable cohort failures withhold the accepted generation.
  * Malformed eligible-asset core inputs are quarantined before scoring and

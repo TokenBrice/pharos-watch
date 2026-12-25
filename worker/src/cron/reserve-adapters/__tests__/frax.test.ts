@@ -25,8 +25,7 @@ function usdAssetRow(tokenSymbol: string, totalValueUsd: number) {
 }
 
 
-import fraxBalanceSheetFixture from "./fixtures/frax-balance-sheet.json";
-const FRAX_BALANCE_SHEET_FIXTURE = fraxBalanceSheetFixture as unknown as FraxBalanceSheetResponse;
+const FRAX_BALANCE_SHEET_FIXTURE = readGzipJsonFixture<FraxBalanceSheetResponse>(new NodeURL("./fixtures/frax-balance-sheet.json.gz", import.meta.url));
 
 const coverageWarning = (text: string) => expect.objectContaining({
   code: "asset-coverage-incomplete", effect: "fatal", message: expect.stringContaining(text),

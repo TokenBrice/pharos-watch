@@ -93,6 +93,90 @@
         "surface:ac62fda287212feb56d6dd6d"
       ],
       "rationale": "No current exact-GLDT independent reserve-and-liability reconciliation is published on the reviewed issuer and vault-report archive. Latest linked KPMG artifact is dated September 21, 2025 and signed October 2, covers 7.9kg/790 GLD certificates with sampled serials, expressly no assurance, and does not reconcile GLDT outstanding supply. The GLD NFT book is not the exact GLDT liability denominator."
+    },
+    {
+      "_order": 2346,
+      "id": "sw3-3a1-20261225-gldt-gold-dao-exit-capacity",
+      "assetId": "gldt-gold-dao",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "capacity",
+        "pillar": "exit",
+        "requiredDatum": "capacity",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:gldt-gold-dao:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "No funded cash-buyback facility size, daily redemption ceiling, or executable same-notional USD capacity bound is published on gldt.org, gold-dao.org/docs, or bity.com/en/gold/. Vaulted physical gold bar inventory backing GLD NFTs does not establish executable USD exit capacity.",
+      "sourcesRefs": [
+        "source:3b599c4f104ed1d3df52bc92",
+        "source:640af6a861f310546f58a25f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:372ce848a2404eb8e25c3154",
+        "surface:502ca797d27f38e78ff0c749",
+        "surface:01a89e41bb94a42a8e8aa2c1",
+        "surface:6987746369696053d13b3e7d"
+      ]
+    },
+    {
+      "_order": 2347,
+      "id": "sw3-3a1-20261225-gldt-gold-dao-exit-access",
+      "assetId": "gldt-gold-dao",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "access",
+        "pillar": "exit",
+        "requiredDatum": "access",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:gldt-gold-dao:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "While gldt.org states 'Everybody who owns GLD NFT' can participate in the ICP NFT swap, current physical redemption and cash-buyback eligibility/KYC/jurisdiction rules are absent from gldt.org, gold-dao.org/docs (which now covers only GOLDAO staking), and bity.com/en/gold/ (historical Bity help articles failed DNS). Current offchain physical/buyback access rules remain undisclosed.",
+      "sourcesRefs": [
+        "source:e5418c329c9674c767f4e100",
+        "source:82a62b29db5a7f4152129596"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:502ca797d27f38e78ff0c749",
+        "surface:574eb2e83ff34e4db508da0b",
+        "surface:01a89e41bb94a42a8e8aa2c1",
+        "surface:6987746369696053d13b3e7d"
+      ]
+    },
+    {
+      "_order": 2348,
+      "id": "sw3-3a1-20261225-gldt-gold-dao-exit-holderEligibility",
+      "assetId": "gldt-gold-dao",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "holderEligibility",
+        "pillar": "exit",
+        "requiredDatum": "holderEligibility",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:gldt-gold-dao:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "While gldt.org states 'Everybody who owns GLD NFT' can participate in the ICP NFT swap, current physical redemption and cash-buyback eligibility/KYC/jurisdiction rules are absent from gldt.org, gold-dao.org/docs (which now covers only GOLDAO staking), and bity.com/en/gold/ (historical Bity help articles failed DNS). Current offchain physical/buyback access rules remain undisclosed.",
+      "sourcesRefs": [
+        "source:135c2311ec69a36736aa2520",
+        "source:3da8dd6fc249b27de007f27d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:502ca797d27f38e78ff0c749",
+        "surface:574eb2e83ff34e4db508da0b",
+        "surface:01a89e41bb94a42a8e8aa2c1",
+        "surface:6987746369696053d13b3e7d"
+      ]
     }
   ],
   "sourceObservations": [
@@ -154,6 +238,78 @@
         "location": "What happened to GLDT?",
         "excerpt": "is run by the ORIGYN DAO since autumn 2026",
         "assertion": "Gold DAO identifies the operator change. Its former redemption guide redirects to general governance documentation."
+      }
+    },
+    {
+      "_order": 3399,
+      "id": "source:3b599c4f104ed1d3df52bc92",
+      "value": {
+        "url": "https://gldt.org/assets/index-DJ1P6tgy.js",
+        "observedAt": "2026-12-25T19:22:00Z",
+        "datumAsOf": null,
+        "location": "GLDT FAQ & overview",
+        "excerpt": "Each token is backed by a physical gold bar, produced and securely stored in Switzerland. ... There will always be a ratio of 100GLDT to 1g GLD NFT owned by the swap canister.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding capacity bound for gldt-gold-dao."
+      }
+    },
+    {
+      "_order": 3400,
+      "id": "source:640af6a861f310546f58a25f",
+      "value": {
+        "url": "https://bity.com/en/gold/",
+        "observedAt": "2026-12-25T19:20:00Z",
+        "datumAsOf": null,
+        "location": "Bity Gold product page",
+        "excerpt": "allowing you to redeem as little as 1 gram, with the security of a guaranteed buyback policy. (No buyback facility size or redemption capacity limit is stated.)",
+        "assertion": "Reviewed primary issuer documentation discloses no binding capacity bound for gldt-gold-dao."
+      }
+    },
+    {
+      "_order": 3401,
+      "id": "source:e5418c329c9674c767f4e100",
+      "value": {
+        "url": "https://gldt.org/assets/index-DJ1P6tgy.js",
+        "observedAt": "2026-12-25T19:22:00Z",
+        "datumAsOf": null,
+        "location": "FAQ: Who can participate in the swap?",
+        "excerpt": "Everybody who owns GLD NFT. See bity.com/gold for details of purchasing GLD NFTs.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding access bound for gldt-gold-dao."
+      }
+    },
+    {
+      "_order": 3402,
+      "id": "source:82a62b29db5a7f4152129596",
+      "value": {
+        "url": "https://www.gold-dao.org/docs",
+        "observedAt": "2026-12-25T19:20:00Z",
+        "datumAsOf": null,
+        "location": "Redirect target of docs.gold-dao.org",
+        "excerpt": "Gold DAO docs: How Gold DAO works, how to stake GOLDAO and how to claim rewards.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding access bound for gldt-gold-dao."
+      }
+    },
+    {
+      "_order": 3403,
+      "id": "source:135c2311ec69a36736aa2520",
+      "value": {
+        "url": "https://gldt.org/assets/index-DJ1P6tgy.js",
+        "observedAt": "2026-12-25T19:22:00Z",
+        "datumAsOf": null,
+        "location": "FAQ: Who can participate in the swap?",
+        "excerpt": "Everybody who owns GLD NFT. See bity.com/gold for details of purchasing GLD NFTs.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding holderEligibility bound for gldt-gold-dao."
+      }
+    },
+    {
+      "_order": 3404,
+      "id": "source:3da8dd6fc249b27de007f27d",
+      "value": {
+        "url": "https://www.gold-dao.org/docs",
+        "observedAt": "2026-12-25T19:20:00Z",
+        "datumAsOf": null,
+        "location": "Redirect target of docs.gold-dao.org",
+        "excerpt": "Gold DAO docs: How Gold DAO works, how to stake GOLDAO and how to claim rewards.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding holderEligibility bound for gldt-gold-dao."
       }
     }
   ],
@@ -217,6 +373,21 @@
       "_order": 3897,
       "id": "surface:501355d742e850e0b0bbdbfa",
       "value": "https://www.gold-dao.org/docs/faq/"
+    },
+    {
+      "_order": 3987,
+      "id": "surface:502ca797d27f38e78ff0c749",
+      "value": "https://gldt.org/assets/index-DJ1P6tgy.js"
+    },
+    {
+      "_order": 3988,
+      "id": "surface:01a89e41bb94a42a8e8aa2c1",
+      "value": "https://www.gold-dao.org/docs"
+    },
+    {
+      "_order": 3989,
+      "id": "surface:574eb2e83ff34e4db508da0b",
+      "value": "https://docs.gold-dao.org/"
     }
   ]
 }

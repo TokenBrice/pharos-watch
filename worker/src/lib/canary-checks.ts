@@ -39,6 +39,7 @@ import { checkTapeClassLiveness } from "./canary-checks-tape";
 import { checkPublicDatasetSnapshotCompleteness } from "./canary-checks-public-dataset";
 import type { WorkerCanaryMode } from "./worker-canary-mode";
 import { PRICING_CANARY_CHECKS } from "./canary-checks-pricing";
+import { HISTORY_CANARY_CHECKS } from "./canary-checks-history";
 
 export {
   normalizeWorkerCanaryMode,
@@ -179,6 +180,7 @@ interface WorkerCanaryRunRow {
 export interface CanaryCheckContext {
   latestPublishedDexGeneration?: Promise<DexPublishedGenerationRow | null>;
   latestDexCurrentSummary?: Promise<DexLatestGenerationSummaryRow>;
+  latestDexHistoryDay?: Promise<number | null>;
 }
 
 export type CanaryCheckDefinition = {
@@ -890,6 +892,7 @@ const CANARY_CHECKS: readonly CanaryCheckDefinition[] = [
     run: checkPublicDatasetSnapshotCompleteness,
   },
   ...PRICING_CANARY_CHECKS,
+  ...HISTORY_CANARY_CHECKS,
 ] as const;
 export const ACTIVE_CANARY_CHECK_IDS: readonly string[] = CANARY_CHECKS.map((definition) => definition.checkId);
 

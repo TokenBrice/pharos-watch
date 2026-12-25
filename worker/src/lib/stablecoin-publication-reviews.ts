@@ -226,6 +226,22 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     reviewedAt: Date.UTC(2026, 11, 24, 18, 34) / 1000,
     expiresAt: Date.UTC(2027, 0, 7, 18, 34) / 1000,
   },
+  {
+    stablecoinId: "nusd-neutrl",
+    owner: "ops",
+    reason:
+      "Reviewed 2026-12-25 19:08 UTC (DEC-20261225-5 D13). Drained Curve NUSD/USDC pool 0x7e19...3b09 ($26.5K reserve, $0 24h volume) was removed from primary pricing, leaving no admissible market quote. At Ethereum block 26709355 (2026-12-25T19:07:59Z), NUSD supply is 22,574,053.50 (matching DefiLlama detail 346, price null), CoinGecko nusd-2 is frozen at 2026-08-14T09:50:50Z, DexScreener returns no Ethereum pairs, and all GeckoTerminal pools are sub-floor with zero 24h volume. NusdRedemption (0xb3f07d3392102fc23264a78e2a1a8b6421123828) remains unpaused and actively paying 0.51 USDC per burned NUSD (latest payout 2026-12-25T04:49:35Z, block 26705103, tx 0xa656fde8...; treasury 0xfee69fa9c94b9d967390a4f4144e2746603ec1ed holds 1,853,755.74 USDC). NUSD stays active-unpriced while recovery payouts continue; Ops rechecks redemption status and markets by expiry.",
+    sources: [
+      "https://stablecoins.llama.fi/stablecoin/346",
+      "https://api.coingecko.com/api/v3/simple/price?ids=nusd-2&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
+      "https://api.dexscreener.com/token-pairs/v1/ethereum/0xe556aba6fe6036275ec1f87eda296be72c811bce",
+      "https://api.geckoterminal.com/api/v2/networks/eth/tokens/0xe556aba6fe6036275ec1f87eda296be72c811bce/pools",
+      "https://eth.blockscout.com/address/0xb3f07d3392102fc23264a78e2a1a8b6421123828",
+      "https://etherscan.io/tx/0xa656fde8b7094e5a13550933c74475c77e9cc90097774a3c8c5aa2700dac3e0b",
+    ],
+    reviewedAt: Date.UTC(2026, 11, 25, 19, 8) / 1000,
+    expiresAt: Date.UTC(2027, 0, 8, 19, 8) / 1000,
+  },
 ];
 
 /** Standing source-calendar review, separate from temporary gap acknowledgements.

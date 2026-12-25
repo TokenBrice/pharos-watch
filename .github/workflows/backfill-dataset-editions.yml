@@ -1,0 +1,170 @@
+name: Backfill Dataset Editions
+
+# One-click manual backfill of dated /datasets/<topic>/<date>.{csv,json,ndjson}
+# editions into permanent R2 (pharos-social-previews under datasets/v1/).
+# Copies exact bytes from the first production Pages deployment that served each
+# edition with create-only writes (If-None-Match: *). Defaults to dry-run; R2
+# write credentials are exposed only to the explicit --execute step.
+
+on:
+  workflow_dispatch:
+    inputs:
+      backfill_from:
+        description: "First UTC date to recover (YYYY-MM-DD, inclusive)"
+        required: true
+        type: string
+      backfill_to:
+        description: "Last UTC date to recover (YYYY-MM-DD, inclusive; defaults to backfill_from)"
+        required: false
+        type: string
+      execute:
+        description: "Create missing permanent R2 objects (leave unchecked for read-only dry-run)"
+        required: true
+        default: false
+        type: boolean
+
+permissions: {}
+
+concurrency:
+  group: backfill-dataset-editions
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    name: Backfill dataset editions
+    # Main-only before checkout or credential use: a feature-branch dispatch
+    # must never run branch code with production Cloudflare or R2 credentials.
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    environment:
+      name: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: $/.github/actions/setup-workspace
+        with:
+          # Production-credential job: plain uncached npm ci, no bootstrap needed.
+          cache-npm: "false"
+          node-modules-cache: "false"
+          bootstrap-generated: "false"
+      - name: Validate backfill parameters
+        id: plan
+        env:
+          INPUT_BACKFILL_FROM: ${{ inputs.backfill_from }}
+          INPUT_BACKFILL_TO: ${{ inputs.backfill_to }}
+          INPUT_EXECUTE: ${{ inputs.execute }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ymd='^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+          from="${INPUT_BACKFILL_FROM}"
+          to="${INPUT_BACKFILL_TO:-$from}"
+          execute="${INPUT_EXECUTE}"
+
+          if [[ "${#from}" -ne 10 || ! "$from" =~ $ymd ]]; then
+            echo "::error::Invalid backfill_from input (expected YYYY-MM-DD)."
+            exit 1
+          fi
+          if [[ "${#to}" -ne 10 || ! "$to" =~ $ymd ]]; then
+            echo "::error::Invalid backfill_to input (expected YYYY-MM-DD)."
+            exit 1
+          fi
+          if [[ "$execute" != "true" && "$execute" != "false" ]]; then
+            echo "::error::Invalid execute input (expected true or false)."
+            exit 1
+          fi
+
+          # Validate real calendar dates, ordering, bounded span, and non-future UTC dates before any API call.
+          node -e '
+            const [from, to] = process.argv.slice(1);
+            const parseDay = (s) => {
+              const [y, m, d] = s.split("-").map(Number);
+              const dt = new Date(Date.UTC(y, m - 1, d));
+              if (dt.toISOString().slice(0, 10) !== s) {
+                throw new Error(`Invalid calendar date: ${s}`);
+              }
+              return Math.floor(dt.getTime() / 1000);
+            };
+            const fromSec = parseDay(from);
+            const toSec = parseDay(to);
+            if (toSec < fromSec) {
+              throw new Error(`backfill_to (${to}) must be on or after backfill_from (${from})`);
+            }
+            const span = Math.floor((toSec - fromSec) / 86400) + 1;
+            if (span > 366) {
+              throw new Error(`backfill range exceeds 366 days (${span})`);
+            }
+            const todayUtc = new Date().toISOString().slice(0, 10);
+            if (from > todayUtc || to > todayUtc) {
+              throw new Error(`backfill dates must not be in the future (today UTC: ${todayUtc})`);
+            }
+          ' "$from" "$to"
+
+          {
+            echo "backfill_from=$from"
+            echo "backfill_to=$to"
+            echo "execute=$execute"
+          } >> "$GITHUB_OUTPUT"
+      - name: Dry-run dataset edition backfill
+        if: ${{ steps.plan.outputs.execute == 'false' }}
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          BACKFILL_FROM: ${{ steps.plan.outputs.backfill_from }}
+          BACKFILL_TO: ${{ steps.plan.outputs.backfill_to }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="${RUNNER_TEMP}/dataset-editions-backfill.log"
+          rc=0
+          npm run publish:dataset-editions -- \
+            --backfill-from "${BACKFILL_FROM}" \
+            --backfill-to "${BACKFILL_TO}" \
+            --dry-run | tee "${out}" || rc=$?
+          {
+            echo "## Dataset edition backfill (dry-run)"
+            echo ""
+            echo "- Range: \`${BACKFILL_FROM}\` to \`${BACKFILL_TO}\` (UTC)"
+            echo "- Mode: \`--dry-run\` (read-only; no R2 writes)"
+            echo "- Exit status: \`${rc}\`"
+            echo ""
+            echo '```text'
+            cat "${out}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "${rc}"
+      - name: Execute dataset edition backfill
+        if: ${{ steps.plan.outputs.execute == 'true' }}
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          R2_SOCIAL_PREVIEWS_ACCESS_KEY_ID: ${{ secrets.R2_SOCIAL_PREVIEWS_ACCESS_KEY_ID }}
+          R2_SOCIAL_PREVIEWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SOCIAL_PREVIEWS_SECRET_ACCESS_KEY }}
+          BACKFILL_FROM: ${{ steps.plan.outputs.backfill_from }}
+          BACKFILL_TO: ${{ steps.plan.outputs.backfill_to }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="${RUNNER_TEMP}/dataset-editions-backfill.log"
+          rc=0
+          npm run publish:dataset-editions -- \
+            --backfill-from "${BACKFILL_FROM}" \
+            --backfill-to "${BACKFILL_TO}" \
+            --execute | tee "${out}" || rc=$?
+          {
+            echo "## Dataset edition backfill (execute)"
+            echo ""
+            echo "- Range: \`${BACKFILL_FROM}\` to \`${BACKFILL_TO}\` (UTC)"
+            echo "- Mode: \`--execute\` (create-only R2 writes under \`datasets/v1/\`)"
+            echo "- Exit status: \`${rc}\`"
+            echo ""
+            echo '```text'
+            cat "${out}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "${rc}"

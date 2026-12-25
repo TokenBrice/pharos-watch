@@ -99,7 +99,7 @@ describe("getRedemptionBackstopConfig", () => {
       expect(config).toMatchObject({ routeFamily: "queue-redeem", accessModel: "whitelisted-onchain" });
       expect(costs(config)).toEqual([0, 0, 0]);
     } else {
-      expect(config.v9RouteReviewTerms?.missingScoringFields).toEqual(["capacity", "settlement", "cost"]);
+      expect(config.v9RouteReviewTerms?.missingScoringFields).toEqual(["capacity", "settlement", ...(id === "mxnt-tether" ? [] : ["cost"])]);
       expect(config.outputAssets).toBeUndefined();
     }
     expect(config.v9RouteReviewTerms?.scoringDisposition).toBe("bounded-terms-gap");

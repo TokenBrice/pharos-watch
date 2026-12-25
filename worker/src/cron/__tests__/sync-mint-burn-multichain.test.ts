@@ -11,57 +11,28 @@ import {
   USDT_CONTRACT,
 } from "./mint-burn.test-support";
 
-function seedCursor(sqlite: DatabaseSync, key: string, block: number) {
-  return sqlite.prepare("INSERT INTO mint_burn_sync_state (config_key, last_block) VALUES (?, ?)").run(key, block);
-}
+const seedCursor = (sqlite: DatabaseSync, key: string, block: number) =>
+  sqlite.prepare("INSERT INTO mint_burn_sync_state (config_key, last_block) VALUES (?, ?)").run(key, block);
+const readCursor = (sqlite: DatabaseSync, key: string) =>
+  sqlite.prepare("SELECT last_block FROM mint_burn_sync_state WHERE config_key = ?").get(key);
+const rowCount = (sqlite: DatabaseSync, table: string, where = "") =>
+  sqlite.prepare(`SELECT COUNT(*) AS count FROM ${table}${where ? ` WHERE ${where}` : ""}`).get();
 
-function readCursor(sqlite: DatabaseSync, key: string) {
-  return sqlite.prepare("SELECT last_block FROM mint_burn_sync_state WHERE config_key = ?").get(key);
-}
-
-// Stub MINT_BURN_CONFIGS with two critical configs on different chains so the
-// orchestrator must produce distinct chain contexts and emit events for both.
 vi.mock("../../lib/mint-burn-contracts", async () => {
-  // The hoisted factory runs before static bindings; use the registry-free builder to avoid a mock import cycle.
   const { makeMintBurnConfig } = await import("../../test-helpers/__shared/mint-burn-config");
   const transferEvent = (direction: "mint" | "burn") => ({
     signature: "Transfer(address,address,uint256)",
     topicHash: "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
     direction, amountEncoding: "transfer-value" as const,
-    filterTopic: { index: direction === "mint" ? 1 : 2,
-      value: "0x0000000000000000000000000000000000000000000000000000000000000000" },
+    filterTopic: { index: direction === "mint" ? 1 : 2, value: `0x${"0".repeat(64)}` },
   });
   return {
     MINT_BURN_CONFIGS: [
+      makeMintBurnConfig({ asset: { contractAddress: "0xdac17f958d2ee523a2206206994597c13d831ec7", tier: "critical" }, adapter: "mixed", events: [transferEvent("mint")] }),
       makeMintBurnConfig({
-        asset: {
-          contractAddress: "0xdac17f958d2ee523a2206206994597c13d831ec7",
-          tier: "critical",
-        },
-        adapter: "mixed",
-        events: [
-          transferEvent("mint"),
-        ],
-      }),
-      makeMintBurnConfig({
-        chain: {
-          chainId: "arbitrum",
-          chainName: "Arbitrum",
-          evmChainId: 42_161,
-          explorerUrl: "https://arbiscan.io",
-        },
-        asset: {
-          stablecoinId: "usdai-usd-ai",
-          symbol: "USDai",
-          contractAddress: "0x2bd7d6b2e6bfcf61716bf5d7167e4c6b62a3f9c0",
-          decimals: 18,
-          startBlock: 249_000_000,
-          tier: "critical",
-        },
-        adapter: "transfer-zero-address",
-        events: [
-          transferEvent("mint"),
-        ],
+        chain: { chainId: "arbitrum", chainName: "Arbitrum", evmChainId: 42_161, explorerUrl: "https://arbiscan.io" },
+        asset: { stablecoinId: "usdai-usd-ai", symbol: "USDai", contractAddress: "0x2bd7d6b2e6bfcf61716bf5d7167e4c6b62a3f9c0", decimals: 18, startBlock: 249_000_000, tier: "critical" },
+        adapter: "transfer-zero-address", events: [transferEvent("mint")],
       }),
     ],
   };
@@ -142,7 +113,12 @@ describe("syncMintBurn — multi-chain invariant", () => {
     expect(sqlite.prepare("SELECT chain_id FROM mint_burn_writer_epoch_coverage").all())
       .toEqual([{ chain_id: "arbitrum" }]);
     expect(new Set(vi.mocked(buildAlchemyUrl).mock.calls.map(([chain]) => chain))).toEqual(new Set(["ethereum", "arbitrum"]));
-    expect(JSON.parse(result.metadata).chainHeads).toEqual({ ethereum: heads[0], arbitrum: heads[1] });
+    const meta = JSON.parse(result.metadata);
+    expect(meta.chainHeads).toEqual({ ethereum: heads[0], arbitrum: heads[1] });
+    expect(meta.capacityTelemetry).toMatchObject({
+      requests: { returning: 0, neverAdmitted: 0, repairs: 0, total: meta.budgetUsed },
+      durationMs: { setupAndHeads: 0, conservationPrepass: 0, configPhase: 0, repairs: 0, publishAndRecalc: 0, total: 0 },
+    });
     for (const [i, config] of MINT_BURN_CONFIGS.entries()) {
       const chain = config.chain.chainId;
       expect(vi.mocked(getMintBurnFinalizedHead).mock.calls.find(([id]) => id === chain)?.[1][0]?.url).toContain(chain);
@@ -217,11 +193,8 @@ describe("syncMintBurn — multi-chain invariant", () => {
     expect(metadata.configSamples.find((summary: { chainId: string }) => summary.chainId === "arbitrum"))
       .toMatchObject({ attempted: true, advancedTo: 249_500_000 });
     expect(vi.mocked(fetchAlchemyLogs).mock.calls.every(([url]) => url.includes("arbitrum"))).toBe(true);
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM mint_burn_events").get()).toEqual({ count: 0 });
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM mint_burn_hourly").get()).toEqual({ count: 0 });
-    expect(readCursor(sqlite, `ethereum-${USDT_CONTRACT}`)).toEqual({ last_block: 21_999_999 });
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM mint_burn_scan_coverage WHERE chain_id = 'ethereum'").get())
-      .toEqual({ count: 0 });
+    expect([rowCount(sqlite, "mint_burn_events"), rowCount(sqlite, "mint_burn_hourly"), readCursor(sqlite, `ethereum-${USDT_CONTRACT}`), rowCount(sqlite, "mint_burn_scan_coverage", "chain_id = 'ethereum'")])
+      .toEqual([{ count: 0 }, { count: 0 }, { last_block: 21_999_999 }, { count: 0 }]);
   });
 
   it.each(["success", "headers", "materialization", "supply-prefix", "supply-prefix-materialization", "cursor-overload", "discovery-overload", "commit-overload"])("replays eventful holes through the materialization fence: %s", async (outcome) => {
@@ -274,22 +247,15 @@ describe("syncMintBurn — multi-chain invariant", () => {
       expect(result.status).toBe("ok");
       expect(metadata.quality.reasons).toEqual(["mint-burn-capacity-only-repair-debt"]);
       expect(metadata.coverageRepairs[0]).toMatchObject({ errors: 1, repairReason: "repair-runtime-exhausted" });
-      expect(sqlite.prepare("SELECT COUNT(*) AS count FROM mint_burn_scan_coverage").get()).toEqual({ count: 2 });
+      expect(rowCount(sqlite, "mint_burn_scan_coverage")).toEqual({ count: 2 });
       if (outcome === "cursor-overload") expect(metadata.coverageRepairs.map((r: { attempted: boolean }) => r.attempted)).toEqual([false]);
-      if (outcome === "commit-overload") expect(sqlite.prepare("SELECT COUNT(*) AS count FROM mint_burn_hourly").get()).toEqual({ count: 1 });
+      if (outcome === "commit-overload") expect(rowCount(sqlite, "mint_burn_hourly")).toEqual({ count: 1 });
       return;
     }
-    expect(metadata.coverageRepairs[0]).toMatchObject({
-      scanFrom: 22_000_000, scanTo: 22_000_000,
-      repairReason: outcome === "headers" ? "scan-coverage-unproven"
-        : failed ? "materialization-failed" : "proof-committed",
-    });
-    expect(readCursor(sqlite, key))
-      .toEqual({ last_block: 22_000_002 });
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM mint_burn_scan_coverage").get())
-      .toEqual({ count: outcome === "success" || (supply && !failed) ? 1 : 2 });
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM mint_burn_hourly").get())
-      .toEqual({ count: outcome === "success" || (supply && !failed) ? 1 : 0 });
+    expect(metadata.coverageRepairs[0]).toMatchObject({ scanFrom: 22_000_000, scanTo: 22_000_000,
+      repairReason: outcome === "headers" ? "scan-coverage-unproven" : failed ? "materialization-failed" : "proof-committed" });
+    expect([readCursor(sqlite, key), rowCount(sqlite, "mint_burn_scan_coverage"), rowCount(sqlite, "mint_burn_hourly")])
+      .toEqual([{ last_block: 22_000_002 }, { count: outcome === "success" || (supply && !failed) ? 1 : 2 }, { count: outcome === "success" || (supply && !failed) ? 1 : 0 }]);
     if (supply) expect((await supplyRepair.loadMintBurnSupplyProofRepairCursor(db, source)).lastBlock)
       .toBe(failed ? null : 22_000_000);
     if (outcome === "success" || (supply && !failed)) {
@@ -299,151 +265,95 @@ describe("syncMintBurn — multi-chain invariant", () => {
 
   it("withholds staged proof and cursor when required hourly materialization fails", async () => {
     const { sqlite, db } = await openMintBurnDb();
-    const key = `ethereum-${USDT_CONTRACT}`;
-    const timestamp = Math.floor(Date.now() / 1000) - 60;
+    const key = `ethereum-${USDT_CONTRACT}`, timestamp = Math.floor(Date.now() / 1000) - 60;
     seedCursor(sqlite, key, 21_999_999);
     vi.mocked(getMintBurnFinalizedHead).mockResolvedValue({ number: 22_000_000, timestamp, hash: `0x${"a".repeat(64)}` });
     vi.mocked(resolveBlockTimestamps).mockResolvedValue(new Map([[22_000_000, timestamp]]));
     vi.mocked(fetchAlchemyLogs).mockResolvedValue(mintBurnScanResult(22_000_000, [makeMintLog()]));
     vi.mocked(recalcAffectedHours).mockRejectedValue(new Error("required materialization failed"));
-    const result = await syncWithoutUsdai(db);
-    expect(JSON.parse(result.metadata).recalcFailed).toBe(true);
-    expect(JSON.parse(result.metadata).outputPublishedAt).toBeNull();
-    expect(readCursor(sqlite, key))
-      .toEqual({ last_block: 21_999_999 });
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM mint_burn_scan_coverage").get()).toEqual({ count: 0 });
+    const meta = JSON.parse((await syncWithoutUsdai(db)).metadata);
+    expect([meta.recalcFailed, meta.outputPublishedAt, readCursor(sqlite, key), rowCount(sqlite, "mint_burn_scan_coverage")])
+      .toEqual([true, null, { last_block: 21_999_999 }, { count: 0 }]);
   });
 
   it.each(["recalc", "cursor-commit"])("commits admitted progress and retains pending replay inputs after pending %s failure", async (failure) => {
     const { sqlite, db } = sqliteFixtures.open();
     const [admitted, pending] = MINT_BURN_CONFIGS;
     seedMintBurnAdmissions(sqlite, [admitted!]);
-    const admittedKey = `ethereum-${USDT_CONTRACT}`;
-    const pendingKey = `arbitrum-${pending!.contractAddress}`;
-    const timestamp = Math.floor(Date.now() / 1000) - 60;
-    const hour = Math.floor(timestamp / 3600) * 3600;
-    seedCursor(sqlite, admittedKey, 21_999_999);
-    seedCursor(sqlite, pendingKey, 249_499_999);
+    const admittedKey = `ethereum-${USDT_CONTRACT}`, pendingKey = `arbitrum-${pending!.contractAddress}`;
+    const timestamp = Math.floor(Date.now() / 1000) - 60, hour = Math.floor(timestamp / 3600) * 3600;
+    seedCursor(sqlite, admittedKey, 21_999_999); seedCursor(sqlite, pendingKey, 249_499_999);
     sqlite.prepare("INSERT INTO mint_burn_dirty_hours VALUES (?, ?, ?)").run(pending!.stablecoinId, "arbitrum", hour);
-    if (failure === "cursor-commit") sqlite.exec(`CREATE TRIGGER fail_pending_proof BEFORE INSERT ON mint_burn_scan_coverage
-      WHEN NEW.chain_id = 'arbitrum' BEGIN SELECT RAISE(ABORT, 'pending proof write failed'); END`);
+    if (failure === "cursor-commit") sqlite.exec("CREATE TRIGGER fail_pending_proof BEFORE INSERT ON mint_burn_scan_coverage WHEN NEW.chain_id = 'arbitrum' BEGIN SELECT RAISE(ABORT, 'pending proof write failed'); END");
     await restoreMintBurnBatch();
     const actualRecalc = (await vi.importActual<typeof PersistenceModule>("../../lib/mint-burn-pipeline/persistence")).recalcAffectedHours;
-    vi.mocked(getMintBurnFinalizedHead).mockImplementation(async (chain) => ({
-      number: chain === "ethereum" ? 22_000_000 : 249_500_000,
-      timestamp, hash: `0x${"a".repeat(64)}`,
-    }));
-    vi.mocked(resolveBlockTimestamps).mockImplementation(async (_url, blocks) => new Map(blocks.map((block) => [block, timestamp])));
-    vi.mocked(fetchAlchemyLogs).mockImplementation(async (_url, contract, _topics, _from, to) => (mintBurnScanResult(to, [makeMintLog({ contract, blockNumber: to, txHash: mintBurnTestHash(contract === USDT_CONTRACT ? 200 : 201) })])));
+    vi.mocked(getMintBurnFinalizedHead).mockImplementation(async (chain) => ({ number: chain === "ethereum" ? 22_000_000 : 249_500_000, timestamp, hash: `0x${"a".repeat(64)}` }));
+    vi.mocked(resolveBlockTimestamps).mockImplementation(async (_u, blocks) => new Map(blocks.map((b) => [b, timestamp])));
+    vi.mocked(fetchAlchemyLogs).mockImplementation(async (_u, contract, _t, _f, to) => mintBurnScanResult(to, [makeMintLog({ contract, blockNumber: to, txHash: mintBurnTestHash(contract === USDT_CONTRACT ? 200 : 201) })]));
     vi.mocked(recalcAffectedHours).mockImplementation(async (database, hours, options) => {
-      if ([...hours.values()].some((value) => value.chainId === "arbitrum")) {
-        expect(readCursor(sqlite, admittedKey))
-          .toEqual({ last_block: 22_000_000 });
+      if ([...hours.values()].some((v) => v.chainId === "arbitrum")) {
+        expect(readCursor(sqlite, admittedKey)).toEqual({ last_block: 22_000_000 });
         if (failure === "recalc") throw new Error("pending hourly write failed");
       }
       await actualRecalc(database, hours, options);
     });
-
     const result = await syncMintBurn(db, "alchemy-key");
-    expect(result.status).toBe("ok");
-    expect(JSON.parse(result.metadata)).toMatchObject({
-      recalcFailed: false,
-      pendingMaterialization: { failedCount: 1, failures: [{ key: pendingKey,
-        reason: failure === "recalc" ? "pending-hourly-recalc-failed" : "pending-cursor-commit-failed" }] },
-    });
-    expect(readCursor(sqlite, admittedKey))
-      .toEqual({ last_block: 22_000_000 });
-    expect(readCursor(sqlite, pendingKey))
-      .toEqual({ last_block: 249_499_999 });
-    expect(sqlite.prepare("SELECT config_key FROM mint_burn_scan_coverage").all()).toEqual([{ config_key: admittedKey }]);
-    expect(sqlite.prepare("SELECT chain_id FROM mint_burn_events ORDER BY chain_id").all())
-      .toEqual([{ chain_id: "arbitrum" }, { chain_id: "ethereum" }]);
-    // A successful aggregate rebuild settles its debt even if the following
-    // cursor/proof commit fails; the pending frontier still protects raw rows.
-    expect(sqlite.prepare("SELECT chain_id FROM mint_burn_dirty_hours").all())
-      .toEqual(failure === "recalc" ? [{ chain_id: "arbitrum" }] : []);
-    expect(sqlite.prepare("SELECT mint_count FROM mint_burn_hourly WHERE chain_id = 'ethereum'").get()).toEqual({ mint_count: 1 });
-
+    expect([result.status, JSON.parse(result.metadata)]).toEqual(["ok", expect.objectContaining({
+      recalcFailed: false, pendingMaterialization: { failedCount: 1, failures: [{ key: pendingKey, reason: failure === "recalc" ? "pending-hourly-recalc-failed" : "pending-cursor-commit-failed", error: expect.any(String) }], failuresTruncated: false },
+    })]);
+    expect([readCursor(sqlite, admittedKey), readCursor(sqlite, pendingKey), sqlite.prepare("SELECT config_key FROM mint_burn_scan_coverage").all(),
+      sqlite.prepare("SELECT chain_id FROM mint_burn_events ORDER BY chain_id").all(), sqlite.prepare("SELECT chain_id FROM mint_burn_dirty_hours").all(),
+      sqlite.prepare("SELECT mint_count FROM mint_burn_hourly WHERE chain_id = 'ethereum'").get()])
+      .toEqual([{ last_block: 22_000_000 }, { last_block: 249_499_999 }, [{ config_key: admittedKey }], [{ chain_id: "arbitrum" }, { chain_id: "ethereum" }],
+        failure === "recalc" ? [{ chain_id: "arbitrum" }] : [], { mint_count: 1 }]);
     if (failure === "cursor-commit") sqlite.exec("DROP TRIGGER fail_pending_proof");
     vi.mocked(recalcAffectedHours).mockImplementation(actualRecalc);
     await syncMintBurn(db, "alchemy-key");
-    expect(readCursor(sqlite, pendingKey))
-      .toEqual({ last_block: 249_500_000 });
-    expect(sqlite.prepare("SELECT mint_count FROM mint_burn_hourly WHERE chain_id = 'arbitrum'").get()).toEqual({ mint_count: 1 });
+    expect([readCursor(sqlite, pendingKey), sqlite.prepare("SELECT mint_count FROM mint_burn_hourly WHERE chain_id = 'arbitrum'").get()])
+      .toEqual([{ last_block: 249_500_000 }, { mint_count: 1 }]);
   });
 
   it.each(["missing", "reversed", "future"])("never certifies an invalid boundary, but retries a smaller prefix: %s", async (failure) => {
-    const { sqlite, db } = await openMintBurnDb();
-    const timestamp = Math.floor(Date.now() / 1000) - 60;
+    const { sqlite, db } = await openMintBurnDb(), timestamp = Math.floor(Date.now() / 1000) - 60;
     seedCursor(sqlite, `ethereum-${USDT_CONTRACT}`, 21_999_998);
     vi.mocked(getMintBurnFinalizedHead).mockResolvedValue({ number: 22_000_000, timestamp, hash: `0x${"a".repeat(64)}` });
     vi.mocked(fetchAlchemyLogs).mockResolvedValue(mintBurnScanResult(22_000_000));
-    vi.mocked(resolveBlockTimestamps).mockResolvedValue(failure === "missing" ? new Map() : new Map([
-      [21_999_999, timestamp], [22_000_000, failure === "reversed" ? timestamp - 1 : timestamp + 120],
-    ]));
+    vi.mocked(resolveBlockTimestamps).mockResolvedValue(failure === "missing" ? new Map() : new Map([[21_999_999, timestamp], [22_000_000, failure === "reversed" ? timestamp - 1 : timestamp + 120]]));
     await syncWithoutUsdai(db);
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM mint_burn_scan_coverage").get())
-      .toEqual({ count: failure === "missing" ? 0 : 1 });
-    expect(readCursor(sqlite, `ethereum-${USDT_CONTRACT}`))
-      .toEqual({ last_block: failure === "missing" ? 21_999_998 : 21_999_999 });
+    expect([rowCount(sqlite, "mint_burn_scan_coverage"), readCursor(sqlite, `ethereum-${USDT_CONTRACT}`)])
+      .toEqual([{ count: failure === "missing" ? 0 : 1 }, { last_block: failure === "missing" ? 21_999_998 : 21_999_999 }]);
   });
 
   it.each(["end", "first"])("bounds persistent %s-header failure retries and commits only a certified prefix", async (failure) => {
-    const { sqlite, db } = await openMintBurnDb();
-    const key = `ethereum-${USDT_CONTRACT}`;
-    const timestamp = Math.floor(Date.now() / 1000) - 60;
+    const { sqlite, db } = await openMintBurnDb(), key = `ethereum-${USDT_CONTRACT}`, timestamp = Math.floor(Date.now() / 1000) - 60;
     seedCursor(sqlite, key, 21_999_992);
     vi.mocked(getMintBurnFinalizedHead).mockResolvedValue({ number: 22_000_000, timestamp, hash: `0x${"a".repeat(64)}` });
-    vi.mocked(fetchAlchemyLogs).mockImplementation(async (_url, _address, _topics, _from, to) => (mintBurnScanResult(to)));
+    vi.mocked(fetchAlchemyLogs).mockImplementation(async (_u, _a, _t, _f, to) => mintBurnScanResult(to));
     const failedBlock = failure === "end" ? 22_000_000 : 21_999_993;
-    vi.mocked(resolveBlockTimestamps).mockImplementation(async (_url, blocks) =>
-      new Map(blocks.filter((block) => block !== failedBlock).map((block) => [block, timestamp])));
-    const result = await syncWithoutUsdai(db);
-    const summary = JSON.parse(result.metadata).configSamples.find((row: { key: string }) => row.key === key);
-    expect(summary).toMatchObject({
-      scanAttempts: failure === "end" ? 2 : 4,
-      advancedTo: failure === "end" ? 21_999_996 : null,
-      advanceReason: failure === "end" ? "partial-frontier" : "scan-coverage-unproven",
-    });
-    expect(readCursor(sqlite, key))
-      .toEqual({ last_block: failure === "end" ? 21_999_996 : 21_999_992 });
-    expect(sqlite.prepare("SELECT from_block, to_block FROM mint_burn_scan_coverage").all())
-      .toEqual(failure === "end" ? [{ from_block: 21_999_993, to_block: 21_999_996 }] : []);
+    vi.mocked(resolveBlockTimestamps).mockImplementation(async (_u, blocks) => new Map(blocks.filter((b) => b !== failedBlock).map((b) => [b, timestamp])));
+    const summary = JSON.parse((await syncWithoutUsdai(db)).metadata).configSamples.find((r: { key: string }) => r.key === key);
+    expect(summary).toMatchObject({ scanAttempts: failure === "end" ? 2 : 4, advancedTo: failure === "end" ? 21_999_996 : null, advanceReason: failure === "end" ? "partial-frontier" : "scan-coverage-unproven" });
+    expect([readCursor(sqlite, key), sqlite.prepare("SELECT from_block, to_block FROM mint_burn_scan_coverage").all()])
+      .toEqual([{ last_block: failure === "end" ? 21_999_996 : 21_999_992 }, failure === "end" ? [{ from_block: 21_999_993, to_block: 21_999_996 }] : []]);
     if (failure === "first") {
-      expect(summary.scanAttemptRanges.map((attempt: { scanTo: number }) => attempt.scanTo))
-        .toEqual([22_000_000, 21_999_996, 21_999_994, 21_999_993]);
-      const retry = await syncWithoutUsdai(db);
-      expect(JSON.parse(retry.metadata).configSamples[0]).toMatchObject({ scanAttempts: 4, advancedTo: null });
-      expect(JSON.parse(retry.metadata)).toMatchObject({ scanCoverageUnproven: 1, degradedSignal: true });
-      expect(retry.status).toBe("degraded");
-      expect(sqlite.prepare("SELECT COUNT(*) AS count FROM mint_burn_scan_coverage").get()).toEqual({ count: 0 });
+      expect(summary.scanAttemptRanges.map((a: { scanTo: number }) => a.scanTo)).toEqual([22_000_000, 21_999_996, 21_999_994, 21_999_993]);
+      const retry = await syncWithoutUsdai(db), retryMeta = JSON.parse(retry.metadata);
+      expect([retry.status, retryMeta.configSamples[0], retryMeta, rowCount(sqlite, "mint_burn_scan_coverage")])
+        .toEqual(["degraded", expect.objectContaining({ scanAttempts: 4, advancedTo: null }), expect.objectContaining({ scanCoverageUnproven: 1, degradedSignal: true }), { count: 0 }]);
     }
   });
 
   it("commits the exact proven prefix before a persistent interior timestamp failure near the start", async () => {
-    const { sqlite, db } = await openMintBurnDb();
-    const key = `ethereum-${USDT_CONTRACT}`;
-    const timestamp = Math.floor(Date.now() / 1000) - 60;
-    const failedBlock = 21_950_003;
+    const { sqlite, db } = await openMintBurnDb(), key = `ethereum-${USDT_CONTRACT}`, timestamp = Math.floor(Date.now() / 1000) - 60, failedBlock = 21_950_003;
     seedCursor(sqlite, key, 21_950_000);
     vi.mocked(getMintBurnFinalizedHead).mockResolvedValue({ number: 22_000_000, timestamp, hash: `0x${"a".repeat(64)}` });
-    vi.mocked(fetchAlchemyLogs).mockImplementation(async (_url, _address, _topics, from, to) => (mintBurnScanResult(to, from <= failedBlock && to >= failedBlock ? [makeMintLog({ blockNumber: failedBlock })] : [])));
-    vi.mocked(resolveBlockTimestamps).mockImplementation(async (_url, blocks) =>
-      new Map(blocks.filter((block) => block !== failedBlock).map((block) => [block, timestamp])));
-    const result = await syncWithoutUsdai(db);
-    expect(JSON.parse(result.metadata).configSamples[0]).toMatchObject({
-      scanAttempts: 2, advancedTo: failedBlock - 1, earliestMissingTimestampBlock: failedBlock, advanceReason: "partial-frontier",
-    });
-    expect(readCursor(sqlite, key))
-      .toEqual({ last_block: failedBlock - 1 });
-    expect(sqlite.prepare("SELECT from_block, to_block FROM mint_burn_scan_coverage").all())
-      .toEqual([{ from_block: 21_950_001, to_block: failedBlock - 1 }]);
-    const retry = await syncWithoutUsdai(db);
-    expect(JSON.parse(retry.metadata).configSamples[0]).toMatchObject({
-      scanFrom: failedBlock, scanAttempts: 1, advancedTo: null, advanceReason: "scan-coverage-unproven",
-    });
-    expect(readCursor(sqlite, key))
-      .toEqual({ last_block: failedBlock - 1 });
+    vi.mocked(fetchAlchemyLogs).mockImplementation(async (_u, _a, _t, from, to) => mintBurnScanResult(to, from <= failedBlock && to >= failedBlock ? [makeMintLog({ blockNumber: failedBlock })] : []));
+    vi.mocked(resolveBlockTimestamps).mockImplementation(async (_u, blocks) => new Map(blocks.filter((b) => b !== failedBlock).map((b) => [b, timestamp])));
+    expect(JSON.parse((await syncWithoutUsdai(db)).metadata).configSamples[0]).toMatchObject({ scanAttempts: 2, advancedTo: failedBlock - 1, earliestMissingTimestampBlock: failedBlock, advanceReason: "partial-frontier" });
+    expect([readCursor(sqlite, key), sqlite.prepare("SELECT from_block, to_block FROM mint_burn_scan_coverage").all()])
+      .toEqual([{ last_block: failedBlock - 1 }, [{ from_block: 21_950_001, to_block: failedBlock - 1 }]]);
+    expect(JSON.parse((await syncWithoutUsdai(db)).metadata).configSamples[0]).toMatchObject({ scanFrom: failedBlock, scanAttempts: 1, advancedTo: null, advanceReason: "scan-coverage-unproven" });
+    expect(readCursor(sqlite, key)).toEqual({ last_block: failedBlock - 1 });
   });
 
   it("isolates a disabled pending Dwellir-only route without blocking admitted Ethereum", async () => {

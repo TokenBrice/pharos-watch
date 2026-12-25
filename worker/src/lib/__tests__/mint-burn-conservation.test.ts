@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { sha256Hex } from "@shared/lib/sha256";
 import { mintBurnAlchemyEndpoint } from "../mint-burn-pipeline/rpc";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { MINT_BURN_CONFIGS } from "../mint-burn-contracts";
@@ -111,48 +112,22 @@ function fetchBoundaries(
 }
 
 type Boundaries = Awaited<ReturnType<typeof readBoundaries>>;
-function expectBoundary(result: Boundaries, key: string, status: BoundaryEvidence["status"]) {
-  expect(result.get(key)?.status).toBe(status);
-}
-
-function expectUnavailable(result: Boundaries, reason: string, key = "one") {
-  expect(result.get(key)).toEqual({ status: "unavailable", reason });
-}
-
+const expectBoundary = (result: Boundaries, key: string, status: BoundaryEvidence["status"]) => expect(result.get(key)?.status).toBe(status);
+const expectUnavailable = (result: Boundaries, reason: string, key = "one") => expect(result.get(key)).toEqual({ status: "unavailable", reason });
 type Batch = NonNullable<Awaited<ReturnType<typeof fetchEvmRpcBatchDetailed>>>;
-function queueBatches(...batches: Batch["results"][]) {
-  for (const results of batches) rpcMock.mockResolvedValueOnce({ results, errors: [] });
-}
-
-function rpc(delta = 1n) {
-  queueBatches(headers, [word(100n), word(100n + delta)], headers);
-}
-
-const disjointRequests: BoundaryRequest[] = [
-  request("one", 101),
-  request("two", 105),
-];
-function blockHeader(block: number) {
-  return { number: `0x${block.toString(16)}`, hash: word(BigInt(block)), timestamp: `0x${(900 + block).toString(16)}` };
-}
+const queueBatches = (...batches: Batch["results"][]) => { for (const results of batches) rpcMock.mockResolvedValueOnce({ results, errors: [] }); };
+const rpc = (delta = 1n) => queueBatches(headers, [word(100n), word(100n + delta)], headers);
+const disjointRequests: BoundaryRequest[] = [request("one", 101), request("two", 105)];
+const blockHeader = (block: number) => ({ number: `0x${block.toString(16)}`, hash: word(BigInt(block)), timestamp: `0x${(900 + block).toString(16)}` });
 const opening = (patch: Partial<ReturnType<typeof blockHeader>>) => ({ ...blockHeader(100), ...patch });
 const batchSizes = () => rpcMock.mock.calls.map((call) => call[1].length);
-function pooledRpc() {
-  rpcMock.mockImplementation(async (_chain, calls) => ({
-    results: calls.map((call) => call.method === "eth_call" ? word(100n) : blockHeader(Number(call.params[0]))),
-    errors: [],
-  }));
-}
-
+const pooledRpc = () => rpcMock.mockImplementation(async (_c, calls) => ({
+  results: calls.map((call) => call.method === "eth_call" ? word(100n) : blockHeader(Number(call.params[0]))), errors: [],
+}));
 function changePooledPhase(phase: number, change: (result: Batch) => void) {
   pooledRpc();
-  const normal = rpcMock.getMockImplementation()!;
-  let pass = 0;
-  rpcMock.mockImplementation(async (...args) => {
-    const result = (await normal(...args))!;
-    if (pass++ === phase) change(result);
-    return result;
-  });
+  const normal = rpcMock.getMockImplementation()!; let pass = 0;
+  rpcMock.mockImplementation(async (...args) => { const r = (await normal(...args))!; if (pass++ === phase) change(r); return r; });
 }
 
 describe("pooled conservation boundaries", () => {
@@ -160,122 +135,71 @@ describe("pooled conservation boundaries", () => {
     pooledRpc();
     const args = { ...boundaryInput(disjointRequests), maxBatchCalls: 3 };
     const result = await readBoundaries(args);
-    expect([...result.values()].map((item) => item.status)).toEqual(["ready", "ready"]);
-    expect(batchSizes()).toEqual([3, 1, 3, 1, 3, 1]);
-    expect(args.budget.count).toBe(6);
-    expect(rpcMock.mock.calls[0][2]).toMatchObject({
-      maxRetries: 0, timeoutMs: 15_000,
-    });
-    expect(rpcMock.mock.calls[0][0]).toBe("ethereum");
-    expect(rpcMock.mock.calls[0][2]?.chainRpcs?.get("ethereum")?.endpoints)
-      .toEqual(args.rpcEndpointsByChain.get("ethereum"));
+    expect([[...result.values()].map((i) => i.status), batchSizes(), args.budget.count, rpcMock.mock.calls[0][0], rpcMock.mock.calls[0][2]?.chainRpcs?.get("ethereum")?.endpoints])
+      .toEqual([["ready", "ready"], [3, 1, 3, 1, 3, 1], 6, "ethereum", args.rpcEndpointsByChain.get("ethereum")]);
+    expect(rpcMock.mock.calls[0][2]).toMatchObject({ maxRetries: 0, timeoutMs: 15_000 });
   });
   it("deduplicates shared headers but keeps per-request supply reads", async () => {
     pooledRpc();
     const result = await fetchBoundaries({}, [disjointRequests[0], { ...disjointRequests[0], key: "two" }]);
-    expectBoundary(result, "one", "ready");
-    expectBoundary(result, "two", "ready");
-    expect(batchSizes()).toEqual([2, 4, 2]);
+    expectBoundary(result, "one", "ready"); expectBoundary(result, "two", "ready"); expect(batchSizes()).toEqual([2, 4, 2]);
   });
   it.each(["header", "supply", "recheck"])("isolates a per-call %s error to its dependents", async (phase) => {
-    changePooledPhase(["header", "supply", "recheck"].indexOf(phase), (result) => {
-      result.results[0] = undefined;
-      result.errors.push({ index: 0, code: -32000 });
-    });
+    changePooledPhase(["header", "supply", "recheck"].indexOf(phase), (r) => { r.results[0] = undefined; r.errors.push({ index: 0, code: -32000 }); });
     const result = await fetchBoundaries({}, disjointRequests);
-    expectUnavailable(result, RPC_FAILED);
-    expectBoundary(result, "two", "ready");
+    expectUnavailable(result, RPC_FAILED); expectBoundary(result, "two", "ready");
   });
   it.each(["null", "throw"])("isolates a failed chunk (%s) without losing later chunks", async (kind) => {
     pooledRpc();
-    if (kind === "null") rpcMock.mockResolvedValueOnce(null);
-    else rpcMock.mockRejectedValueOnce(new Error("timeout"));
+    if (kind === "null") rpcMock.mockResolvedValueOnce(null); else rpcMock.mockRejectedValueOnce(new Error("timeout"));
     const result = await fetchBoundaries({ maxBatchCalls: 2 }, disjointRequests);
-    expectUnavailable(result, RPC_FAILED);
-    expectBoundary(result, "two", "ready");
+    expectUnavailable(result, RPC_FAILED); expectBoundary(result, "two", "ready");
   });
   it.each(["hash", "number", "timestamp", "malformed", "null"])("isolates recheck %s changes", async (field) => {
-    changePooledPhase(2, (result) => {
-      result.results[0] = field === "null" ? null : { ...blockHeader(100),
-        ...(field === "hash" ? { hash: word(999n) } : field === "number" ? { number: "0x99" }
-          : field === "timestamp" ? { timestamp: "0x999" } : { timestamp: "not-hex" }) };
-    });
+    changePooledPhase(2, (r) => { r.results[0] = field === "null" ? null : { ...blockHeader(100), ...(field === "hash" ? { hash: word(999n) } : field === "number" ? { number: "0x99" } : field === "timestamp" ? { timestamp: "0x999" } : { timestamp: "not-hex" }) }; });
     const result = await fetchBoundaries({}, disjointRequests);
-    expectUnavailable(result, field === "hash" || field === "timestamp" ? "boundary-reorg" : BAD_HEADER);
-    expectBoundary(result, "two", "ready");
+    expectUnavailable(result, field === "hash" || field === "timestamp" ? "boundary-reorg" : BAD_HEADER); expectBoundary(result, "two", "ready");
   });
   it.each(["header", "recheck"])("retries a null %s on the next admitted endpoint", async (phase) => {
-    changePooledPhase(phase === "header" ? 0 : 2, (result) => { result.results[0] = null; });
-    const { args, endpoints } = failoverInput();
-    const result = await readBoundaries(args);
+    changePooledPhase(phase === "header" ? 0 : 2, (r) => { r.results[0] = null; });
+    const { args, endpoints } = failoverInput(), result = await readBoundaries(args), calls = rpcMock.mock.calls;
     expectBoundary(result, "one", "ready");
-    const calls = rpcMock.mock.calls;
-    expect(calls.map((call) => call[1].length)).toEqual(phase === "header" ? [2, 1, 2, 2] : [2, 2, 2, 1]);
-    expect(calls[phase === "header" ? 1 : 3][2]?.chainRpcs?.get("ethereum")?.endpoints).toEqual([endpoints[1]]);
-    expect(args.budget.count).toBe(4);
+    expect([calls.map((c) => c[1].length), calls[phase === "header" ? 1 : 3][2]?.chainRpcs?.get("ethereum")?.endpoints, args.budget.count])
+      .toEqual([phase === "header" ? [2, 1, 2, 2] : [2, 2, 2, 1], [endpoints[1]], 4]);
   });
   it("does not retry away a validated boundary identity change", async () => {
-    changePooledPhase(2, (result) => { result.results[0] = opening({ hash: word(999n) }); });
+    changePooledPhase(2, (r) => { r.results[0] = opening({ hash: word(999n) }); });
     const { args } = failoverInput();
-    const result = await readBoundaries(args);
-    expectUnavailable(result, "boundary-reorg");
-    expect(rpcMock).toHaveBeenCalledTimes(3);
+    expectUnavailable(await readBoundaries(args), "boundary-reorg"); expect(rpcMock).toHaveBeenCalledTimes(3);
   });
   it("marks every dependent of a shared failed block, not unrelated ranges", async () => {
     pooledRpc();
-    rpcMock.mockResolvedValueOnce({
-      results: [blockHeader(100), undefined, blockHeader(104), blockHeader(106)],
-      errors: [{ index: 1 }],
-    });
+    rpcMock.mockResolvedValueOnce({ results: [blockHeader(100), undefined, blockHeader(104), blockHeader(106)], errors: [{ index: 1 }] });
     const result = await fetchBoundaries({}, [disjointRequests[0], request("two", 103), request("three", 105)]);
-    expectBoundary(result, "one", "unavailable");
-    expectBoundary(result, "two", "unavailable");
-    expectBoundary(result, "three", "ready");
+    expectBoundary(result, "one", "unavailable"); expectBoundary(result, "two", "unavailable"); expectBoundary(result, "three", "ready");
   });
   it("preserves finished rechecks when the budget exhausts mid-prepass", async () => {
     pooledRpc();
-    const args = { ...boundaryInput(disjointRequests), maxBatchCalls: 2, budget: { count: 0, limit: 5 } };
-    const result = await readBoundaries(args);
-    expectBoundary(result, "one", "ready");
-    expectUnavailable(result, NO_BUDGET, "two");
-    expect(args.budget.count).toBe(5);
+    const args = { ...boundaryInput(disjointRequests), maxBatchCalls: 2, budget: { count: 0, limit: 5 } }, result = await readBoundaries(args);
+    expectBoundary(result, "one", "ready"); expectUnavailable(result, NO_BUDGET, "two"); expect(args.budget.count).toBe(5);
   });
   it("caps POST timeouts to the deadline and stops subsequent phases", async () => {
     const clock = vi.spyOn(Date, "now").mockReturnValue(1000);
     try {
-      pooledRpc();
-      const normal = rpcMock.getMockImplementation()!;
-      rpcMock.mockImplementation(async (...args) => {
-        clock.mockReturnValue(1100);
-        return normal(...args);
-      });
+      pooledRpc(); const normal = rpcMock.getMockImplementation()!;
+      rpcMock.mockImplementation(async (...args) => { clock.mockReturnValue(1100); return normal(...args); });
       const result = await fetchBoundaries({ deadlineMs: 1100 });
-      expect(rpcMock.mock.calls[0][2]?.timeoutMs).toBe(100);
+      expect([rpcMock.mock.calls[0][2]?.timeoutMs, rpcMock.mock.calls.length]).toEqual([100, 1]);
       expectUnavailable(result, NO_BUDGET);
-      expect(rpcMock).toHaveBeenCalledTimes(1);
     } finally { clock.mockRestore(); }
   });
   it.each(["resolved", "rejected"])("propagates an in-flight abort after a %s RPC", async (kind) => {
     const controller = new AbortController();
-    rpcMock.mockImplementation(async () => {
-      controller.abort(new Error("cancelled"));
-      if (kind === "rejected") throw new Error("transport aborted");
-      return null;
-    });
+    rpcMock.mockImplementation(async () => { controller.abort(new Error("cancelled")); if (kind === "rejected") throw new Error("transport aborted"); return null; });
     await expect(fetchBoundaries({ signal: controller.signal })).rejects.toThrow("cancelled");
   });
-  it.each([
-    [null, BAD_HEADER],
-    [opening({ number: "0x99" }), BAD_HEADER],
-    [opening({ hash: word(0n) }), BAD_HEADER],
-    [opening({ number: "wrong" }), BAD_HEADER],
-    [opening({ number: "0x20000000000000" }), BAD_HEADER],
-    [opening({ timestamp: "0x0" }), "invalid-boundary-time"],
-    [opening({ timestamp: "0x999" }), "invalid-boundary-time"],
-    [opening({ hash: word(102n) }), "invalid-boundary-time"],
-  ])("rejects invalid initial header %j", async (header, reason) => {
-    pooledRpc();
-    queueBatches([header, blockHeader(102)]);
+  it.each([[null, BAD_HEADER], [opening({ number: "0x99" }), BAD_HEADER], [opening({ hash: word(0n) }), BAD_HEADER], [opening({ number: "wrong" }), BAD_HEADER], [opening({ number: "0x20000000000000" }), BAD_HEADER], [opening({ timestamp: "0x0" }), "invalid-boundary-time"], [opening({ timestamp: "0x999" }), "invalid-boundary-time"], [opening({ hash: word(102n) }), "invalid-boundary-time"]])("rejects invalid initial header %j", async (header, reason) => {
+    pooledRpc(); queueBatches([header, blockHeader(102)]);
     expectUnavailable(await fetchBoundaries(), reason);
   });
   it("rejects future boundary time and invalid supply words", async () => {
@@ -285,15 +209,10 @@ describe("pooled conservation boundaries", () => {
     expectUnavailable(await fetchBoundaries(), "invalid-total-supply-word");
   });
   it("skips unsupported identities and rejects invalid ranges or missing URLs without RPC", async () => {
-    const requests = [
-      { ...disjointRequests[0], key: "unsupported", config: { ...config, decimals: 99 } },
-      { ...disjointRequests[0], key: "invalid", fromBlock: 0 },
-      disjointRequests[0],
-    ];
+    const requests = [{ ...disjointRequests[0], key: "unsupported", config: { ...config, decimals: 99 } }, { ...disjointRequests[0], key: "invalid", fromBlock: 0 }, disjointRequests[0]];
     const result = await fetchBoundaries({ rpcEndpointsByChain: new Map() }, requests);
     expect(result.has("unsupported")).toBe(false);
-    expectUnavailable(result, "invalid-audit-range", "invalid");
-    expectUnavailable(result, RPC_FAILED);
+    expectUnavailable(result, "invalid-audit-range", "invalid"); expectUnavailable(result, RPC_FAILED);
     expect(rpcMock).not.toHaveBeenCalled();
     await expect(fetchBoundaries({ maxBatchCalls: 0 })).rejects.toThrow("invalid-conservation-batch-size");
   });
@@ -301,21 +220,15 @@ describe("pooled conservation boundaries", () => {
     pooledRpc();
     const requests = Array.from({ length: 51 }, (_, i) => request(String(i), 101 + i * 2));
     const result = await fetchBoundaries({ checkedAt: 2000 }, requests);
-    expect([...result.values()].every((item) => item.status === "ready")).toBe(true);
-    // 52 distinct headers (adjacent ranges share a boundary), 102 supply calls.
-    expect(batchSizes()).toEqual([52, 100, 2, 52]);
+    expect([[...result.values()].every((i) => i.status === "ready"), batchSizes()]).toEqual([true, [52, 100, 2, 52]]);
   });
   it("does not spend another POST on a request whose opening header already failed", async () => {
     rpcMock.mockResolvedValueOnce(null);
     const args = { ...boundaryInput(), maxBatchCalls: 1 };
-    const result = await readBoundaries(args);
-    expectUnavailable(result, RPC_FAILED);
-    expect(args.budget.count).toBe(1);
+    expectUnavailable(await readBoundaries(args), RPC_FAILED); expect(args.budget.count).toBe(1);
   });
   it("returns unavailable without any request after the pre-pass deadline", async () => {
-    const result = await fetchBoundaries({ deadlineMs: 0 });
-    expectUnavailable(result, NO_BUDGET);
-    expect(rpcMock).not.toHaveBeenCalled();
+    expectUnavailable(await fetchBoundaries({ deadlineMs: 0 }), NO_BUDGET); expect(rpcMock).not.toHaveBeenCalled();
   });
 });
 function auditInput(patch: Partial<Parameters<typeof completeAudit>[0]> = {}) {
@@ -334,96 +247,57 @@ describe("raw token conservation", () => {
   it("maps every sidecar entry to exactly one config, without duplicates or orphans", () => {
     const seen = new Map<string, number>();
     for (const entry of sidecarEntries) {
-      const key = entryKey(entry);
-      seen.set(key, (seen.get(key) ?? 0) + 1);
-      const matches = MINT_BURN_CONFIGS.filter((item) =>
-        configKey(item) === key);
-      expect(matches, key).toHaveLength(1);
-      expect(matches[0]!.decimals, key).toBe(entry.decimals);
+      const key = entryKey(entry); seen.set(key, (seen.get(key) ?? 0) + 1);
+      const matches = MINT_BURN_CONFIGS.filter((i) => configKey(i) === key);
+      expect(matches, key).toHaveLength(1); expect(matches[0]!.decimals, key).toBe(entry.decimals);
     }
     for (const [key, count] of seen) expect(count, key).toBe(1);
   });
   it("pins both reviewed OUSD proxy implementations at every audit boundary", () => {
-    // An Upgraded(address) event only fails the range that contains it; without a
-    // pinned implementation the next governor upgrade would let later ranges verify
-    // unreviewed token/vault code as ok. The EIP-1967 slots must pin exactly the
-    // implementations the review evidence names.
     const ousd = reviewedEntry("ousd-origin-protocol");
-    const identity = ousd.identity as unknown as {
-      proxy?: { implementation?: string };
-      vault?: { proxyAddress?: string; implementation?: string };
-    };
-    const views = new Map((ousd.invariantParams?.boundaryViews ?? []).map((view) => [view.name, view]));
-    const token = views.get("tokenImplementation");
-    const vault = views.get("vaultImplementation");
-    for (const [view, address, implementation] of [
-      [token, ousd.address, identity.proxy?.implementation],
-      [vault, identity.vault?.proxyAddress, identity.vault?.implementation],
-    ] as const) {
-      expect(view?.address).toBe(address);
-      expect(view?.call).toEqual(implementationCall);
-      expect(view?.expect).toBe(implementation);
+    const identity = ousd.identity as unknown as { proxy?: { implementation?: string }; vault?: { proxyAddress?: string; implementation?: string } };
+    const views = new Map((ousd.invariantParams?.boundaryViews ?? []).map((v) => [v.name, v]));
+    for (const [view, address, implementation] of [[views.get("tokenImplementation"), ousd.address, identity.proxy?.implementation], [views.get("vaultImplementation"), identity.vault?.proxyAddress, identity.vault?.implementation]] as const) {
+      expect([view?.address, view?.call, view?.expect]).toEqual([address, implementationCall, implementation]);
     }
   });
   it("leaves no configured contract on the generic unreviewed fallback", () => {
     const reviewed = new Set(sidecarEntries.map(entryKey));
-    const unreviewed = MINT_BURN_CONFIGS.filter((item) => !reviewed.has(configKey(item)));
-    expect(unreviewed.map((item) => `${item.chain.chainId}:${item.stablecoinId}`)).toEqual([]);
-    expect(MINT_BURN_CONFIGS.map((item) => eligibilityFor(item).reason)
-      .filter((reason) => reason === UNREVIEWED)).toEqual([]);
+    expect(MINT_BURN_CONFIGS.filter((i) => !reviewed.has(configKey(i))).map((i) => `${i.chain.chainId}:${i.stablecoinId}`)).toEqual([]);
+    expect(MINT_BURN_CONFIGS.map((i) => eligibilityFor(i).reason).filter((r) => r === UNREVIEWED)).toEqual([]);
   });
   it("admits exactly the sidecar's admitted entries", () => {
-    const admitted = new Set(sidecarEntries.filter((entry) => entry.disposition === "admitted")
-      .map(entryKey));
-    const eligible = new Set(MINT_BURN_CONFIGS.filter((item) => eligibilityFor(item).supported)
-      .map(configKey));
-    expect([...eligible].sort()).toEqual([...admitted].sort());
+    expect([...new Set(MINT_BURN_CONFIGS.filter((i) => eligibilityFor(i).supported).map(configKey))].sort())
+      .toEqual([...new Set(sidecarEntries.filter((e) => e.disposition === "admitted").map(entryKey))].sort());
   });
   it("returns an unsupported entry's specific reason and rejects off-vocabulary reasons", () => {
     const reason = "unpaired-supply-path:mintForBridge";
-    const base: ReviewedEntry = { chainId: config.chain.chainId, stablecoinId: config.stablecoinId,
-      address: config.contractAddress.toLowerCase(), decimals: config.decimals, disposition: "unsupported" };
-    expect(resolveEligibility({ ...base, unsupportedReason: reason }, config))
-      .toEqual({ supported: false, reason });
-    expect(resolveEligibility({ ...base, unsupportedReason: null }, config))
-      .toEqual({ supported: false, reason: UNREVIEWED });
-    expect(resolveEligibility(undefined, config))
-      .toEqual({ supported: false, reason: UNREVIEWED });
-    expect(validateEntry({ ...base, disposition: "unsupported", unsupportedReason: "made-up-reason" }))
-      .toHaveLength(1);
-    expect(isUnsupportedReason("zero-address-transfer-without-supply-change:transferToSelf")).toBe(true);
-    expect(isUnsupportedReason("unverified-implementation-source")).toBe(true);
+    const base: ReviewedEntry = { chainId: config.chain.chainId, stablecoinId: config.stablecoinId, address: config.contractAddress.toLowerCase(), decimals: config.decimals, disposition: "unsupported" };
+    expect([resolveEligibility({ ...base, unsupportedReason: reason }, config), resolveEligibility({ ...base, unsupportedReason: null }, config), resolveEligibility(undefined, config),
+      validateEntry({ ...base, disposition: "unsupported", unsupportedReason: "made-up-reason" }).length,
+      isUnsupportedReason("zero-address-transfer-without-supply-change:transferToSelf"), isUnsupportedReason("unverified-implementation-source")])
+      .toEqual([{ supported: false, reason }, { supported: false, reason: UNREVIEWED }, { supported: false, reason: UNREVIEWED }, 1, true, true]);
   });
   it("keeps Tron conservation explicitly unsupported without spending historical-state calls", async () => {
-    const tron = tokenConfig("usdt-tether", "tron");
-    const reason = "tron-historical-state-unavailable";
-    expect(isUnsupportedReason(reason)).toBe(true);
-    expect(eligibilityFor(tron)).toEqual({ supported: false, reason });
+    const tron = tokenConfig("usdt-tether", "tron"), reason = "tron-historical-state-unavailable";
+    expect([isUnsupportedReason(reason), eligibilityFor(tron)]).toEqual([true, { supported: false, reason }]);
     const args = boundaryInput([{ key: "tron", config: tron, fromBlock: tron.startBlock, toBlock: tron.startBlock + 9_999 }]);
     args.rpcEndpointsByChain = new Map([["tron", [endpoint()]]]);
-    expect(await readBoundaries(args)).toEqual(new Map());
-    expect(args.budget.count).toBe(0);
-    expect(rpcMock).not.toHaveBeenCalled();
+    expect([await readBoundaries(args), args.budget.count]).toEqual([new Map(), 0]); expect(rpcMock).not.toHaveBeenCalled();
     const record = auditInput({ config: tron, logs: [], boundary: ready(0n) });
     expect(record).toMatchObject({ status: "unsupported", reason, address: tron.contractAddress });
-    expect(record).not.toHaveProperty("supplyDeltaRaw");
-    expect(record).not.toHaveProperty("residualRaw");
+    expect(record).not.toHaveProperty("supplyDeltaRaw"); expect(record).not.toHaveProperty("residualRaw");
   });
   it("requires checksummed Tron Base58 identities and preserves their case", () => {
-    const tron = tokenConfig("usdt-tether", "tron");
-    const entry = sidecarEntries.find((item) => item.chainId === "tron" && item.stablecoinId === "usdt-tether")!;
+    const tron = tokenConfig("usdt-tether", "tron"), entry = sidecarEntries.find((i) => i.chainId === "tron" && i.stablecoinId === "usdt-tether")!;
     expect(validateEntry(entry)).toEqual([]);
     for (const address of [entry.address.toLowerCase(), `${entry.address.slice(0, -1)}u`, "0xa614f803b6fd780986a42c78ec9c7f77e6ded13c"]) {
-      expect(validateEntry({ ...entry, address })).toEqual([
-        expect.stringContaining("address must be a checksummed Tron Base58 value"),
-      ]);
+      expect(validateEntry({ ...entry, address })).toEqual([expect.stringContaining("address must be a checksummed Tron Base58 value")]);
     }
     const key = identityKey("tron", entry.stablecoinId, entry.address, entry.decimals);
-    expect(key).toContain(entry.address);
-    expect(key).not.toBe(identityKey("tron", entry.stablecoinId, entry.address.toLowerCase(), entry.decimals));
-    expect(JSON.parse(mintBurnConservationFingerprint(tron))[3]).toBe(entry.address);
-    expect(eligibilityFor({ ...tron, contractAddress: entry.address.toLowerCase() }))
-      .toEqual({ supported: false, reason: UNREVIEWED });
+    expect([key.includes(entry.address), key !== identityKey("tron", entry.stablecoinId, entry.address.toLowerCase(), entry.decimals),
+      JSON.parse(mintBurnConservationFingerprint(tron))[3], eligibilityFor({ ...tron, contractAddress: entry.address.toLowerCase() })])
+      .toEqual([true, true, entry.address, { supported: false, reason: UNREVIEWED }]);
   });
   it("rejects changed decimals, adapters and single-event configs", () => {
     for (const patch of [{ decimals: 18 }, { adapterKind: "mixed" as const }, { events: [config.events[0]] }]) {
@@ -431,30 +305,21 @@ describe("raw token conservation", () => {
     }
   });
   it("includes dust and atomic/bridge legs in exact BigInt arithmetic using canonical hash calls", async () => {
-    rpc();
-    const args = boundaryInput();
-    const boundaries = await readBoundaries(args);
-    const result = auditInput({ boundary: boundaries.get("one") });
-    expect(result).toMatchObject({ status: "ok", mintRaw: "2", burnRaw: "1", supplyDeltaRaw: "1", residualRaw: "0", fromBlock: 100 });
-    expect(args.budget.count).toBe(3);
-    expect(rpcMock.mock.calls[1][1]).toEqual(headers.map((header) => ({ method: "eth_call",
-      params: [{ to: config.contractAddress, data: "0x18160ddd" }, { blockHash: header.hash, requireCanonical: true }] })));
+    rpc(); const args = boundaryInput(), boundaries = await readBoundaries(args);
+    expect([auditInput({ boundary: boundaries.get("one") }), args.budget.count, rpcMock.mock.calls[1][1]]).toEqual([
+      expect.objectContaining({ status: "ok", mintRaw: "2", burnRaw: "1", supplyDeltaRaw: "1", residualRaw: "0", fromBlock: 100 }),
+      3, headers.map((h) => ({ method: "eth_call", params: [{ to: config.contractAddress, data: "0x18160ddd" }, { blockHash: h.hash, requireCanonical: true }] })),
+    ]);
   });
   it("deduplicates identical provider logs", async () => {
     const one = log("mint", 2n);
     expect(completeAudit({ ...input([one, one]), boundary: ready(2n) })).toMatchObject({ status: "ok", mintRaw: "2", logCount: 1 });
   });
   it.each(["removed", "hash", "word", "range", "topic", "duplicate"])("rejects %s raw-log corruption", async (kind) => {
-    const one = log("mint", 2n);
-    const rows = [one];
-    if (kind === "removed") one.removed = true;
-    if (kind === "hash") one.blockHash = "0x123";
-    if (kind === "word") one.data = "0x2";
-    if (kind === "range") one.blockNumber = "0x64";
-    if (kind === "topic") one.topics[0] = word(7n);
-    if (kind === "duplicate") rows.push({ ...one, data: word(3n) });
-    expect(completeAudit(input(rows)).status).toBe("unavailable");
-    expect(rpcMock).not.toHaveBeenCalled();
+    const one = log("mint", 2n), rows = [one];
+    if (kind === "removed") one.removed = true; else if (kind === "hash") one.blockHash = "0x123"; else if (kind === "word") one.data = "0x2";
+    else if (kind === "range") one.blockNumber = "0x64"; else if (kind === "topic") one.topics[0] = word(7n); else rows.push({ ...one, data: word(3n) });
+    expect(completeAudit(input(rows)).status).toBe("unavailable"); expect(rpcMock).not.toHaveBeenCalled();
   });
   it("does no RPC on partial coverage or exhausted budget", async () => {
     expect(auditInput({ complete: false }).reason).toBe("incomplete-log-range");
@@ -466,85 +331,60 @@ describe("raw token conservation", () => {
     await expect(fetchBoundaries({ signal: controller.signal })).rejects.toThrow();
   });
   it("requires boundary evidence, preserves unsupported status, and rejects incomplete or invalid ranges", () => {
-    expect(auditInput({ boundary: undefined }).reason).toBe("boundary-evidence-missing");
-    expect(auditInput({ fromBlock: 0 }).reason).toBe("invalid-audit-range");
-    expect(auditInput({ config: { ...config, decimals: 99 } }))
-      .toMatchObject({ status: "unsupported", reason: UNREVIEWED });
-    expect(auditInput({ boundary: { status: "unavailable", reason: RPC_FAILED } }).reason)
-      .toBe(RPC_FAILED);
+    expect([auditInput({ boundary: undefined }).reason, auditInput({ fromBlock: 0 }).reason, auditInput({ boundary: { status: "unavailable", reason: RPC_FAILED } }).reason])
+      .toEqual(["boundary-evidence-missing", "invalid-audit-range", RPC_FAILED]);
+    expect(auditInput({ config: { ...config, decimals: 99 } })).toMatchObject({ status: "unsupported", reason: UNREVIEWED });
   });
   it("rejects closing-log hash mismatch and ambiguous zero transfers", () => {
-    expect(completeAudit(input([{ ...log("mint", 2n), blockHash: word(99n) }])).reason)
-      .toBe("closing-log-hash-mismatch");
-    const ambiguous = log("mint", 1n);
-    ambiguous.topics[2] = word(0n);
+    expect(completeAudit(input([{ ...log("mint", 2n), blockHash: word(99n) }])).reason).toBe("closing-log-hash-mismatch");
+    const ambiguous = log("mint", 1n); ambiguous.topics[2] = word(0n);
     expect(completeAudit(input([ambiguous])).reason).toBe("ambiguous-zero-transfer");
   });
   it("rejects inconsistent log block hashes and ignores zero-value logs", () => {
-    expect(completeAudit(input([log("mint", 2n), { ...log("burn", 1n, 1), blockHash: word(99n) }])).reason)
-      .toBe("inconsistent-log-block-hash");
-    expect(completeAudit({ ...input([log("mint", 0n)]), boundary: ready(0n) }))
-      .toMatchObject({ status: "ok", logCount: 0, mintRaw: "0", burnRaw: "0" });
+    expect(completeAudit(input([log("mint", 2n), { ...log("burn", 1n, 1), blockHash: word(99n) }])).reason).toBe("inconsistent-log-block-hash");
+    expect(completeAudit({ ...input([log("mint", 0n)]), boundary: ready(0n) })).toMatchObject({ status: "ok", logCount: 0, mintRaw: "0", burnRaw: "0" });
   });
   it("detects eligible parser omissions and amount errors even with balanced raw net", () => {
     const args = input([log("mint", 1_000_000n)]);
     const validate = (rows: MintBurnRow[]) => validateMintBurnParsedConservation(config, args.logs, 101, 102, rows);
-    expect(() => validate([])).toThrow("count-mismatch");
     const row = { id: `ethereum-${word(20n)}-0`, direction: "mint", amount: 10_000, amount_raw: "1000000" } as MintBurnRow;
+    expect(() => validate([])).toThrow("count-mismatch");
     expect(() => validate([row])).not.toThrow();
     expect(() => validate([{ ...row, amount: 1 }])).toThrow("amount-or-identity");
     expect(() => validate([{ ...row, amount_raw: "999999" }])).toThrow("amount-or-identity");
   });
   it("atomically retains a mismatch through unavailable/older attempts until verified pass", async () => {
-    const { db } = openDatabase();
-    const mismatch = auditInput({ boundary: ready(3n) });
-    expect(await persistAudit(db, mismatch)).toEqual({ written: true });
-    // A rejected write is not a published verdict; callers must see it.
-    expect(await persistAudit(db, { ...mismatch, status: "unavailable", checkedAt: 1200 }))
-      .toEqual({ written: false });
+    const { db } = openDatabase(), mismatch = auditInput({ boundary: ready(3n) });
+    expect([await persistAudit(db, mismatch), await persistAudit(db, { ...mismatch, status: "unavailable", checkedAt: 1200 })]).toEqual([{ written: true }, { written: false }]);
     const read = async () => (await readMintBurnConservationRecords(db, [config])).get(mintBurnConservationCacheKey(config));
     expect(await read()).toEqual(mismatch);
-    for (const patch of [
-      { status: "ok", checkedAt: 1000 },
-      { status: "ok", fromBlock: 101, checkedAt: 1201 },
-      { status: "mismatch", fromBlock: 103, toBlock: 104, checkedAt: 1202 },
-      { status: "ok", fromBlock: 103, toBlock: 104, checkedAt: 1203 },
-    ] as const) {
-      await persistAudit(db, { ...mismatch, ...patch });
-      expect(await read()).toEqual(mismatch);
+    for (const patch of [{ status: "ok", checkedAt: 1000 }, { status: "ok", fromBlock: 101, checkedAt: 1201 }, { status: "mismatch", fromBlock: 103, toBlock: 104, checkedAt: 1202 }, { status: "ok", fromBlock: 103, toBlock: 104, checkedAt: 1203 }] as const) {
+      await persistAudit(db, { ...mismatch, ...patch }); expect(await read()).toEqual(mismatch);
     }
     const pass = { ...mismatch, status: "ok" as const, residualRaw: "0", checkedAt: 1201 };
-    expect(await persistAudit(db, pass)).toEqual({ written: true });
-    expect(await read()).toEqual(pass);
+    expect(await persistAudit(db, pass)).toEqual({ written: true }); expect(await read()).toEqual(pass);
   });
   it.each(["broken", "{}", '{"status":"mismatch"}'])("repairs invalid cached JSON %s", async (value) => {
-    const { db, sqlite } = openDatabase();
-    const pass = completeAudit(input());
+    const { db, sqlite } = openDatabase(), pass = completeAudit(input());
     sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(pass.key, value, 1000);
     await persistAudit(db, pass);
     expect((await readMintBurnConservationRecords(db, [config])).get(pass.key)).toEqual(pass);
   });
-
   it("readback rejects a corrupt INSERT OR IGNORE survivor and missing row", async () => {
     const { db, sqlite } = openDatabase();
-    const expected = { id: "test", stablecoin_id: config.stablecoinId, chain_id: "ethereum", direction: "mint",
-      amount: 10_000, block_number: 102, timestamp: 1100 } as MintBurnRow;
+    const expected = { id: "test", stablecoin_id: config.stablecoinId, chain_id: "ethereum", direction: "mint", amount: 10_000, block_number: 102, timestamp: 1100 } as MintBurnRow;
     const verify = (deadline?: number) => verifyPersistedMintBurnConservation(db, [expected], undefined, deadline);
     expect(await verify()).toBe("mismatch");
-    sqlite.prepare(`INSERT INTO mint_burn_events (id, stablecoin_id, symbol, chain_id, direction, amount,
-      tx_hash, block_number, timestamp, explorer_tx_url) VALUES (?, ?, 'GUSD', 'ethereum', 'mint', ?, 'tx', 102, 1100, '')`)
-      .run("test", config.stablecoinId, 9999);
+    sqlite.prepare("INSERT INTO mint_burn_events (id,stablecoin_id,symbol,chain_id,direction,amount,tx_hash,block_number,timestamp,explorer_tx_url) VALUES (?,?,'GUSD','ethereum','mint',?,'tx',102,1100,'')").run("test", config.stablecoinId, 9999);
     expect(await verify()).toBe("mismatch");
     sqlite.prepare("UPDATE mint_burn_events SET amount = 10000 WHERE id = 'test'").run();
     expect(await verify()).toBe("ok");
     expected.amount_raw = "1000000";
     expect(await verify()).toBe("mismatch");
     sqlite.prepare("UPDATE mint_burn_events SET amount_raw = ? WHERE id = 'test'").run(expected.amount_raw);
-    expect(await verify()).toBe("ok");
-    expect(await verify(0)).toBe("deadline");
+    expect([await verify(), await verify(0)]).toEqual(["ok", "deadline"]);
     const clock = vi.spyOn(Date, "now").mockReturnValueOnce(0).mockReturnValueOnce(2);
-    expect(await verify(1)).toBe("deadline");
-    clock.mockRestore();
+    expect(await verify(1)).toBe("deadline"); clock.mockRestore();
   });
 
 });
@@ -630,95 +470,55 @@ describe("reviewed alternative conservation laws", () => {
     ({ ...ready(delta), deprecated: { from: false, to: false } });
 
   it("guards the reviewed STT implementation at both boundaries and between them", () => {
-    const stt = reviewedEntry("stt-silvertimes");
-    const implementation = "0x67a9499cc6fe9f87a48371fae95c6f221177e0e8";
+    const stt = reviewedEntry("stt-silvertimes"), implementation = "0x67a9499cc6fe9f87a48371fae95c6f221177e0e8";
     expect(stt.windows?.some((w) => BigInt(w.mintRaw) > 0n && BigInt(w.burnRaw) > 0n)).toBe(true);
     expect(stt).toMatchObject({
-      chainId: "ethereum", decimals: 18, disposition: "admitted",
-      identity: { proxy: { implementation } },
+      chainId: "ethereum", decimals: 18, disposition: "admitted", identity: { proxy: { implementation } },
       address: "0x9f13a262ac5be07a8e6eac09d01daf00be5e0fce", conservationOnlyEvents: [upgradeGuard],
-      invariantParams: { boundaryViews: [{
-        address: stt.address, call: implementationCall, expect: implementation,
-      }] },
+      invariantParams: { boundaryViews: [{ address: stt.address, call: implementationCall, expect: implementation }] },
     });
   });
 
   it("guards disabled XAUH with the ZeppelinOS slot and non-indexed upgrades", () => {
-    const token = tokenConfig("xauh-herculis", "ethereum");
-    const entry = runtimeEntry(token)!;
-    const address = "0xa9b17f572341219703bc951725bdb3ca756b1a65";
-    const implementation = "0xcafe1ebf45f32b6302ff15e1e9c2026b54c0ec45";
+    const token = tokenConfig("xauh-herculis", "ethereum"), entry = runtimeEntry(token)!;
+    const address = "0xa9b17f572341219703bc951725bdb3ca756b1a65", implementation = "0xcafe1ebf45f32b6302ff15e1e9c2026b54c0ec45";
+    const pin = { implementation: word(BigInt(implementation)) }, boundary = { ...ready(0n), views: { from: pin, to: pin } }, guard = entry.conservationOnlyEvents![0]!;
     expect(token).toMatchObject({ enabled: false, startBlock: 25_904_429 });
-    expect(entry.invariantParams?.boundaryViews).toEqual([{
-      name: "implementation", address, expect: implementation,
-      call: { kind: "eth_getStorageAt", slot: "0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3" },
-    }]);
-    const pin = { implementation: word(BigInt(implementation)) };
-    const boundary = { ...ready(0n), views: { from: pin, to: pin } };
-    const guard = entry.conservationOnlyEvents![0]!;
-    expect(guard).toEqual({ ...upgradeGuard, topicArity: 1 });
-    expect(audit(token, entry, [], boundary).status).toBe("ok");
-    expect(audit(token, entry, [], { ...boundary, views: { from: pin, to: { implementation: word(0n) } } })
-      .reason).toBe("invariant-view-mismatch");
-    const upgrade = customLog(UPGRADED_TOPIC, [], [1n], { address });
-    expect(audit(token, entry, [eventBatch(guard, upgrade)], boundary).reason).toBe("proxy-upgraded-in-range");
+    expect([entry.invariantParams?.boundaryViews, guard]).toEqual([[{ name: "implementation", address, expect: implementation, call: { kind: "eth_getStorageAt", slot: "0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3" } }], { ...upgradeGuard, topicArity: 1 }]);
+    expect([audit(token, entry, [], boundary).status, audit(token, entry, [], { ...boundary, views: { from: pin, to: { implementation: word(0n) } } }).reason,
+      audit(token, entry, [eventBatch(guard, customLog(UPGRADED_TOPIC, [], [1n], { address }))], boundary).reason]).toEqual(["ok", "invariant-view-mismatch", "proxy-upgraded-in-range"]);
   });
 
   it("admits config-events laws only for custom-events adapters with summed mint and burn defs", () => {
-    expect(eligibilityFor(usdtConfig)).toEqual({ supported: true });
-    expect(resolveEligibility(usdtLaw, usdtConfig)).toEqual({ supported: true });
-    expect(resolveEligibility(usdtLaw, { ...usdtConfig, adapterKind: "mixed" }).supported).toBe(false);
-    expect(resolveEligibility({ ...usdtLaw, eventSet: "transfer" }, usdtConfig).supported).toBe(false);
-    // A summed burn may come from the sidecar def; dropping it leaves the law without burn coverage.
-    expect(resolveEligibility(usdtLaw, { ...usdtConfig, events: [usdtConfig.events[0]!] }).supported).toBe(true);
-    expect(resolveEligibility({ ...usdtLaw, conservationOnlyEvents: [] },
-      { ...usdtConfig, events: [usdtConfig.events[0]!] }).supported).toBe(false);
-    expect(resolveEligibility(ousdLaw, ousdConfig)).toEqual({ supported: true });
-    expect(resolveEligibility(usdoLaw, usdoConfig)).toEqual({ supported: true });
-    expect(resolveEligibility(ousdLaw, { ...ousdConfig, adapterKind: "custom-events" }).supported).toBe(false);
+    expect([eligibilityFor(usdtConfig), resolveEligibility(usdtLaw, usdtConfig), resolveEligibility(usdtLaw, { ...usdtConfig, adapterKind: "mixed" }).supported,
+      resolveEligibility({ ...usdtLaw, eventSet: "transfer" }, usdtConfig).supported, resolveEligibility(usdtLaw, { ...usdtConfig, events: [usdtConfig.events[0]!] }).supported,
+      resolveEligibility({ ...usdtLaw, conservationOnlyEvents: [] }, { ...usdtConfig, events: [usdtConfig.events[0]!] }).supported,
+      resolveEligibility(ousdLaw, ousdConfig), resolveEligibility(usdoLaw, usdoConfig), resolveEligibility(ousdLaw, { ...ousdConfig, adapterKind: "custom-events" }).supported])
+      .toEqual([{ supported: true }, { supported: true }, false, false, true, false, { supported: true }, { supported: true }, false]);
   });
 
   it("sums USDT config events plus DestroyedBlackFunds exactly and skips zero amounts", () => {
-    const issue = customLog(usdtConfig.events[0]!.topicHash, [], [5n], { index: 0 });
-    const redeem = customLog(usdtConfig.events[1]!.topicHash, [], [2n], { index: 1 });
-    const destroyed = customLog(DBF_TOPIC, [], [0xdac17f958n, 3n], { index: 2 });
-    const zeroDestroyed = customLog(DBF_TOPIC, [], [0xdac17f958n, 0n], { index: 3 });
-    const boundary = usdtBoundary(0n);
     const result = auditUsdt([
-      issueBatch(issue), eventBatch(usdtConfig.events[1]!, redeem),
-      eventBatch(destroyedFunds, destroyed, zeroDestroyed),
-    ], boundary);
+      issueBatch(customLog(usdtConfig.events[0]!.topicHash, [], [5n], { index: 0 })),
+      eventBatch(usdtConfig.events[1]!, customLog(usdtConfig.events[1]!.topicHash, [], [2n], { index: 1 })),
+      eventBatch(destroyedFunds, customLog(DBF_TOPIC, [], [0xdac17f958n, 3n], { index: 2 }), customLog(DBF_TOPIC, [], [0xdac17f958n, 0n], { index: 3 })),
+    ], usdtBoundary(0n));
     expect(result).toMatchObject({ status: "ok", mintRaw: "5", burnRaw: "5", supplyDeltaRaw: "0", residualRaw: "0", logCount: 3 });
   });
 
   it("detects a removed DestroyedBlackFunds event as a mismatch and fails closed on the deprecated guard", () => {
-    const issue = customLog(usdtConfig.events[0]!.topicHash, [], [5n]);
-    const destroyed = customLog(DBF_TOPIC, [], [0xdac17f958n, 3n], { index: 1 });
-    const boundary = usdtBoundary(2n);
-    const batches = [issueBatch(issue), { eventDef: destroyedFunds, logs: [destroyed] }];
-    expect(auditUsdt(batches, boundary))
-      .toMatchObject({ status: "ok", mintRaw: "5", burnRaw: "3", residualRaw: "0" });
-    // Dropping the DestroyedBlackFunds log leaves its supply decrease unexplained.
-    expect(auditUsdt(batches.filter((batch) => batch.eventDef !== destroyedFunds), boundary))
-      .toMatchObject({ status: "mismatch", burnRaw: "0", residualRaw: "3" });
-    expect(auditUsdt(batches, { ...boundary, deprecated: { from: true, to: false } }))
-      .toMatchObject({ status: "unsupported", reason: "deprecated-upgrade-forwarding" });
+    const boundary = usdtBoundary(2n), batches = [issueBatch(customLog(usdtConfig.events[0]!.topicHash, [], [5n])), { eventDef: destroyedFunds, logs: [customLog(DBF_TOPIC, [], [0xdac17f958n, 3n], { index: 1 })] }];
+    expect(auditUsdt(batches, boundary)).toMatchObject({ status: "ok", mintRaw: "5", burnRaw: "3", residualRaw: "0" });
+    expect(auditUsdt(batches.filter((b) => b.eventDef !== destroyedFunds), boundary)).toMatchObject({ status: "mismatch", burnRaw: "0", residualRaw: "3" });
+    expect(auditUsdt(batches, { ...boundary, deprecated: { from: true, to: false } })).toMatchObject({ status: "unsupported", reason: "deprecated-upgrade-forwarding" });
     expect(auditUsdt(batches, ready(2n))).toMatchObject({ reason: "invariant-view-missing" });
   });
 
   it("validates custom raw-log shape: arity, exact data words, topic0", () => {
-    const issue = customLog(usdtConfig.events[0]!.topicHash, [], [5n]);
-    const boundary = usdtBoundary(0n);
-    const cases = [
-      customLog(DBF_TOPIC, [word(1n)], [0n, 3n]),
-      customLog(DBF_TOPIC, [], [3n]),
-      { ...customLog(DBF_TOPIC, [], [0n, 3n]), data: "0x123" },
-      customLog(UPGRADED_TOPIC, [], [0n, 3n]),
-    ];
-    for (const [index, log] of cases.entries()) {
-      expect(auditUsdt([issueBatch(issue),
-        { eventDef: destroyedFunds, logs: [{ ...log, transactionHash: word(BigInt(40 + index)) }] }], boundary).reason)
-        .toBe("invalid-raw-log");
+    const issue = customLog(usdtConfig.events[0]!.topicHash, [], [5n]), boundary = usdtBoundary(0n);
+    const cases = [customLog(DBF_TOPIC, [word(1n)], [0n, 3n]), customLog(DBF_TOPIC, [], [3n]), { ...customLog(DBF_TOPIC, [], [0n, 3n]), data: "0x123" }, customLog(UPGRADED_TOPIC, [], [0n, 3n])];
+    for (const [index, l] of cases.entries()) {
+      expect(auditUsdt([issueBatch(issue), { eventDef: destroyedFunds, logs: [{ ...l, transactionHash: word(BigInt(40 + index)) }] }], boundary).reason).toBe("invalid-raw-log");
     }
   });
 
@@ -752,25 +552,14 @@ describe("reviewed alternative conservation laws", () => {
   });
 
   it("fails the OUSD law closed on saturation, pairing, legacy, upgrade and identity guards", () => {
-    const views = ousdViews();
-    const boundary: ReadyBoundary = { ...ready(14n), views };
-    expect(auditOusd(ousdBatches(), boundary)).toMatchObject({ status: "ok" });
-    expect(auditOusd(ousdBatches({ supply: UINT128_MAX }), boundary))
-      .toMatchObject({ reason: "rebase-supply-saturation" });
-    expect(auditOusd(ousdBatches({ supply: null }), boundary))
-      .toMatchObject({ reason: "vault-yield-rebase-pairing-failed" });
-    expect(auditOusd([...ousdBatches(), { eventDef: ousdLaw.conservationOnlyEvents![3]!,
-      logs: [customLog(UPGRADED_TOPIC, [word(1n)], [], { address: ousdConfig.contractAddress, index: 7 })] }], boundary))
-      .toMatchObject({ reason: "proxy-upgraded-in-range" });
-    expect(auditOusd([...ousdBatches(), { eventDef: ousdLaw.conservationOnlyEvents![2]!,
-      logs: [customLog(LEGACY_TOPIC, [], [1n, 1n, 1n], { address: ousdConfig.contractAddress, index: 7 })] }], boundary))
-      .toMatchObject({ reason: "legacy-total-supply-updated-encountered" });
-    expect(auditOusd(ousdBatches(), { ...boundary,
-      views: { from: { ...views.from, vaultAddress: word(1n) }, to: views.to } }))
-      .toMatchObject({ reason: "invariant-view-mismatch" });
-    expect(auditOusd(ousdBatches(), { ...ready(14n) })).toMatchObject({ reason: "invariant-view-missing" });
-    // yield <= fee is malformed for the reviewed vault flow
-    expect(auditOusd(ousdBatches({ yieldAmount: 2n }), boundary).reason).toBe("invalid-raw-log");
+    const views = ousdViews(), boundary: ReadyBoundary = { ...ready(14n), views };
+    expect([auditOusd(ousdBatches(), boundary).status, auditOusd(ousdBatches({ supply: UINT128_MAX }), boundary).reason,
+      auditOusd(ousdBatches({ supply: null }), boundary).reason,
+      auditOusd([...ousdBatches(), { eventDef: ousdLaw.conservationOnlyEvents![3]!, logs: [customLog(UPGRADED_TOPIC, [word(1n)], [], { address: ousdConfig.contractAddress, index: 7 })] }], boundary).reason,
+      auditOusd([...ousdBatches(), { eventDef: ousdLaw.conservationOnlyEvents![2]!, logs: [customLog(LEGACY_TOPIC, [], [1n, 1n, 1n], { address: ousdConfig.contractAddress, index: 7 })] }], boundary).reason,
+      auditOusd(ousdBatches(), { ...boundary, views: { from: { ...views.from, vaultAddress: word(1n) }, to: views.to } }).reason,
+      auditOusd(ousdBatches(), { ...ready(14n) }).reason, auditOusd(ousdBatches({ yieldAmount: 2n }), boundary).reason])
+      .toEqual(["ok", "rebase-supply-saturation", "vault-yield-rebase-pairing-failed", "proxy-upgraded-in-range", "legacy-total-supply-updated-encountered", "invariant-view-mismatch", "invariant-view-missing", "invalid-raw-log"]);
   });
 
   it("replays USDO share conversion through ordered BonusMultiplier events", () => {
@@ -1480,5 +1269,16 @@ describe("conditional range destruction proofs", () => {
       supplyBurnProof: { ...entry.supplyBurnProof, range: { law: "paired-supply-zero-transfers-v1", mintEvidence: "require-empty" } } })))
       .not.toBe(proof.configFingerprint);
     expect(completeProof({ ...args, config: { ...args.config, decimals: 6 } }).status).toBe("unavailable");
+  });
+
+  it("pins mintBurnScanFingerprint stability for every existing MINT_BURN_CONFIGS entry", () => {
+    expect([MINT_BURN_CONFIGS.length, new Set(MINT_BURN_CONFIGS.map(mintBurnConfigKey)).size]).toEqual([131, 131]);
+    expect(sha256Hex(MINT_BURN_CONFIGS.map((c) => `${mintBurnConfigKey(c)}:${mintBurnScanFingerprint(c)}`).sort().join("\n")))
+      .toBe("14bb692358c6f9e77b9109a7c56ab4432311040be38fda90ae110f3048d7d943");
+    const s = MINT_BURN_CONFIGS[0]!, b = mintBurnScanFingerprint(s);
+    expect(mintBurnScanFingerprint({ ...s, tier: "extended", enabled: false, symbol: "ALT" })).toBe(b);
+    for (const p of [{ startBlock: s.startBlock + 1 }, { startBlockSource: "x" }, { events: s.events.slice(0, 1) }]) {
+      expect(mintBurnScanFingerprint({ ...s, ...p })).not.toBe(b);
+    }
   });
 });

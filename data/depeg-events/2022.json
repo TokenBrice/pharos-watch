@@ -23122,6 +23122,7 @@
     "slug": "uusd-2022-09-20-up-59862"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 88965,
     "stablecoinId": "cadc-cad-coin",
     "symbol": "CADC",
@@ -23134,13 +23135,19 @@
     "peakPrice": 1.7638732228172076,
     "recoveryPrice": 1.0001464957242607,
     "pegReference": 1,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "cadc-2022-09-20"
   },
   {
@@ -24156,6 +24163,7 @@
     "slug": "cusd-2022-09-17-down-54743"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 88964,
     "stablecoinId": "cadc-cad-coin",
     "symbol": "CADC",
@@ -24168,13 +24176,19 @@
     "peakPrice": 1.7160250435528694,
     "recoveryPrice": 1.002006747721716,
     "pegReference": 1,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "cadc-2022-09-17"
   },
   {
@@ -26026,6 +26040,7 @@
     "slug": "cusd-2022-09-13-down-54732"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 88963,
     "stablecoinId": "cadc-cad-coin",
     "symbol": "CADC",
@@ -26038,13 +26053,19 @@
     "peakPrice": 1.851960823282762,
     "recoveryPrice": 1.0023054660844135,
     "pegReference": 1,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "cadc-2022-09-13"
   },
   {
@@ -29524,6 +29545,7 @@
     "slug": "uusd-2022-09-06-up-59801"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 88962,
     "stablecoinId": "cadc-cad-coin",
     "symbol": "CADC",
@@ -29536,13 +29558,19 @@
     "peakPrice": 1.8571526700340553,
     "recoveryPrice": 0.9977033202085415,
     "pegReference": 1,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "cadc-2022-09-06"
   },
   {
@@ -32627,6 +32655,7 @@
     "slug": "uusd-2022-08-30-down-59773"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 88961,
     "stablecoinId": "cadc-cad-coin",
     "symbol": "CADC",
@@ -32639,13 +32668,19 @@
     "peakPrice": 1.7100981926923617,
     "recoveryPrice": 1.000103727632087,
     "pegReference": 1,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "cadc-2022-08-30"
   },
   {
@@ -34299,6 +34334,7 @@
     "slug": "uusd-2022-08-24-down-59748"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 88960,
     "stablecoinId": "cadc-cad-coin",
     "symbol": "CADC",
@@ -34311,13 +34347,19 @@
     "peakPrice": 1.6870825665808116,
     "recoveryPrice": 0.9987954674332556,
     "pegReference": 1,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "cadc-2022-08-24"
   },
   {
@@ -37445,6 +37487,7 @@
     "slug": "uusd-2022-08-16-up-59710"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 88959,
     "stablecoinId": "cadc-cad-coin",
     "symbol": "CADC",
@@ -37457,13 +37500,19 @@
     "peakPrice": 1.6743631797351533,
     "recoveryPrice": 0.9902876095778151,
     "pegReference": 1,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "cadc-2022-08-16"
   },
   {
@@ -39337,6 +39386,7 @@
     "slug": "alusd-2022-08-10-down-55949"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 88958,
     "stablecoinId": "cadc-cad-coin",
     "symbol": "CADC",
@@ -39349,13 +39399,19 @@
     "peakPrice": 1.6597449430701066,
     "recoveryPrice": 0.9938165824585651,
     "pegReference": 1,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "cadc-2022-08-10"
   },
   {
@@ -42903,6 +42959,7 @@
     "slug": "uusd-2022-07-26-down-59626"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 88957,
     "stablecoinId": "cadc-cad-coin",
     "symbol": "CADC",
@@ -42915,13 +42972,19 @@
     "peakPrice": 1.6477156221289493,
     "recoveryPrice": 1.0047760425602434,
     "pegReference": 1,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "cadc-2022-07-26"
   },
   {
@@ -44333,6 +44396,7 @@
     "slug": "cusd-2022-07-22-down-54557"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 88956,
     "stablecoinId": "cadc-cad-coin",
     "symbol": "CADC",
@@ -44345,13 +44409,19 @@
     "peakPrice": 1.6543100539908084,
     "recoveryPrice": 1.0024731393634683,
     "pegReference": 1,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "cadc-2022-07-22"
   },
   {
@@ -45612,6 +45682,7 @@
     "slug": "susd-2022-07-19-up-44503"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 88955,
     "stablecoinId": "cadc-cad-coin",
     "symbol": "CADC",
@@ -45624,13 +45695,19 @@
     "peakPrice": 1.6186813856952373,
     "recoveryPrice": 0.9978195925901618,
     "pegReference": 1,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "cadc-2022-07-19"
   },
   {
@@ -46168,6 +46245,7 @@
     "slug": "dola-2022-07-17-up-30920"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 88954,
     "stablecoinId": "cadc-cad-coin",
     "symbol": "CADC",
@@ -46180,13 +46258,19 @@
     "peakPrice": 1.6727019186592853,
     "recoveryPrice": 0.9992896425530454,
     "pegReference": 1,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "cadc-2022-07-17"
   },
   {
@@ -47748,6 +47832,7 @@
     "slug": "uusd-2022-07-13-up-59584"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 88953,
     "stablecoinId": "cadc-cad-coin",
     "symbol": "CADC",
@@ -47760,13 +47845,19 @@
     "peakPrice": 1.3792335025005444,
     "recoveryPrice": 1.0000346878194304,
     "pegReference": 1,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "cadc-2022-07-13"
   },
   {
@@ -51212,6 +51303,7 @@
     "slug": "iron-2022-07-04-down-76400"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 88952,
     "stablecoinId": "cadc-cad-coin",
     "symbol": "CADC",
@@ -51224,13 +51316,19 @@
     "peakPrice": 1.6938182825943424,
     "recoveryPrice": 1.0022599425383714,
     "pegReference": 1,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "cadc-2022-07-04"
   },
   {
@@ -53756,6 +53854,7 @@
     "slug": "mim-2022-06-28-down-46407"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 88951,
     "stablecoinId": "cadc-cad-coin",
     "symbol": "CADC",
@@ -53768,13 +53867,19 @@
     "peakPrice": 1.6396185837484694,
     "recoveryPrice": 1.0017517462528653,
     "pegReference": 1,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "cadc-2022-06-28"
   },
   {
@@ -55793,6 +55898,7 @@
     "slug": "iron-2022-06-23-up-76373"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 88950,
     "stablecoinId": "cadc-cad-coin",
     "symbol": "CADC",
@@ -55805,13 +55911,19 @@
     "peakPrice": 1.676250373938537,
     "recoveryPrice": 1.0021166296368196,
     "pegReference": 1,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "cadc-2022-06-23"
   },
   {
@@ -57565,6 +57677,7 @@
     "slug": "mim-2022-06-18-down-46369"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 88949,
     "stablecoinId": "cadc-cad-coin",
     "symbol": "CADC",
@@ -57577,13 +57690,19 @@
     "peakPrice": 1.6250833900180401,
     "recoveryPrice": 1.0003204697041512,
     "pegReference": 1,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "cadc-2022-06-18"
   },
   {
@@ -83605,6 +83724,7 @@
     "slug": "lusd-2022-02-12-up-45666"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 88947,
     "stablecoinId": "cadc-cad-coin",
     "symbol": "CADC",
@@ -83617,13 +83737,19 @@
     "peakPrice": 1.6227021061788134,
     "recoveryPrice": 0.9994247201644251,
     "pegReference": 1,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "cadc-2022-02-12"
   },
   {
@@ -88316,28 +88442,6 @@
     "priceCoverage": null,
     "provenance": null,
     "slug": "gusd-2022-01-27-down-40342"
-  },
-  {
-    "id": 55753,
-    "stablecoinId": "alusd-alchemix",
-    "symbol": "ALUSD",
-    "pegType": "peggedUSD",
-    "direction": "below",
-    "peakDeviationBps": -517,
-    "startedAt": 1643307536,
-    "endedAt": 1643311105,
-    "startPrice": 0.9483166051768767,
-    "peakPrice": 0.9483166051768767,
-    "recoveryPrice": 1.0005004900077776,
-    "pegReference": 1,
-    "source": "backfill",
-    "constituentEventCount": 1,
-    "confirmationSources": null,
-    "pendingReason": null,
-    "closeReason": null,
-    "priceCoverage": null,
-    "provenance": null,
-    "slug": "alusd-2022-01-27-down-55753"
   },
   {
     "id": 30345,

@@ -75,9 +75,10 @@ import { parseStrictFiniteDecimal } from "./direct-api-json";
 import { DEX_CURVE_FETCH_CONCURRENCY } from "@shared/lib/cron-jobs";
 const PRIMARY_SOURCE_JSON_TIMEOUT_MS = 30_000;
 const POOL_IDENTITY_PHASE_BUDGET_MS = 30_000;
-/** DeFiLlama pool UUID → physical pool id. The pair never changes, so an entry has no expiry. */
+/** DeFiLlama pool UUID → physical pool id. Cached projects refresh via deterministic hourly rotation. */
 const POOL_IDENTITIES_CACHE_KEY = "dex-defillama-pool-identities";
 const POOL_IDENTITIES_CACHE_LIMIT = 10_000;
+const POOL_IDENTITY_REFRESH_PERIOD_HOURS = 24;
 const PoolIdentitiesSchema = z.record(z.string(), z.string());
 
 /**
@@ -183,6 +184,13 @@ function compactPrimaryPoolsForTrackedStablecoins(
   };
 }
 
+function isEligibleForPoolIdentityFetch(pool: LlamaPool, dexProjects: ReadonlySet<string>): boolean {
+  return dexProjects.has(pool.project) && pool.exposure !== "single" &&
+    pool.tvlUsd >= DEX_LIQUIDITY_POOL_MIN_TVL_USD &&
+    pool.project !== "curve-dex" && pool.project !== "uniswap-v4" &&
+    !isTrustworthyExactPoolId(pool.pool, pool.project);
+}
+
 /**
  * Name the physical pool behind every other DEX project's opaque provider UUID,
  * so exact-id dedupe sees one pool per coin. Runs before the Curve fan-out at
@@ -195,8 +203,7 @@ async function attachRemainingPoolIdentities(
   signal?: AbortSignal,
 ): Promise<string[]> {
   const projects = [...new Set(pools
-    .filter((pool) => dexProjects.has(pool.project) && pool.exposure !== "single" && pool.tvlUsd >= DEX_LIQUIDITY_POOL_MIN_TVL_USD &&
-      pool.project !== "curve-dex" && pool.project !== "uniswap-v4" && !isTrustworthyExactPoolId(pool.pool, pool.project))
+    .filter((pool) => isEligibleForPoolIdentityFetch(pool, dexProjects))
     .map((pool) => pool.project))];
   if (projects.length === 0) return [];
   const deadlineMs = Date.now() + POOL_IDENTITY_PHASE_BUDGET_MS;
@@ -224,23 +231,65 @@ async function attachRemainingPoolIdentities(
 }
 
 /**
- * Name the pools this run's identity reads left out from the last good join, so they
- * do not count again beside their direct or remembered rows. `uuids` holds the provider
- * id each row arrived with. The row is written only when a listed pool is new or changed.
+ * Load cached DefiLlama UUID -> physical pool mappings before querying
+ * `poolsPro?project=...`, skipping fetches for projects whose UUIDs are all
+ * known except one project per run selected by deterministic hourly rotation
+ * so cached mappings refresh periodically without re-fetching every project.
+ * Curve and Uniswap V4 keep their own fresh joins and holds.
  */
-async function recallPoolIdentities(
+async function loadCachedPoolIdentities(
   db: D1Database,
+  pools: LlamaPool[],
+  uuids: readonly string[],
+  dexProjects: ReadonlySet<string>,
+  signal?: AbortSignal,
+): Promise<Record<string, string>> {
+  const cached = await getCache(db, POOL_IDENTITIES_CACHE_KEY, signal);
+  const known = PoolIdentitiesSchema.catch({}).parse(tryParseJson(cached?.value, "dex pool identities"));
+  const projectHasUnknown = new Map<string, boolean>();
+  pools.forEach((pool, index) => {
+    if (!isEligibleForPoolIdentityFetch(pool, dexProjects)) return;
+    const uuid = uuids[index]!;
+    projectHasUnknown.set(pool.project, (projectHasUnknown.get(pool.project) ?? false) || !known[uuid]);
+  });
+  const cachedOnlyProjects = [...projectHasUnknown.entries()]
+    .filter(([, hasUnknown]) => !hasUnknown)
+    .map(([project]) => project)
+    .sort();
+  const refreshSlot = Math.floor(Date.now() / 3_600_000) % Math.max(cachedOnlyProjects.length, POOL_IDENTITY_REFRESH_PERIOD_HOURS);
+  const refreshProject = cachedOnlyProjects[refreshSlot] ?? null;
+  pools.forEach((pool, index) => {
+    const uuid = uuids[index]!;
+    if (
+      pool.pool === uuid &&
+      pool.project !== "curve-dex" &&
+      pool.project !== "uniswap-v4" &&
+      pool.project !== refreshProject &&
+      !projectHasUnknown.get(pool.project) &&
+      known[uuid]
+    ) {
+      pool.pool = known[uuid]!;
+    }
+  });
+  return known;
+}
+
+/**
+ * Name any remaining pools from the cache (e.g. a failed Uniswap V4 join) and
+ * persist newly resolved non-Curve UUID -> physical pool mappings.
+ */
+async function persistPoolIdentities(
+  db: D1Database,
+  known: Record<string, string>,
   pools: LlamaPool[],
   uuids: readonly string[],
   signal?: AbortSignal,
 ): Promise<void> {
-  const cached = await getCache(db, POOL_IDENTITIES_CACHE_KEY, signal);
-  const known = PoolIdentitiesSchema.catch({}).parse(tryParseJson(cached?.value, "dex pool identities"));
   const current = new Map<string, string>();
   let changed = false;
   pools.forEach((pool, index) => {
     const uuid = uuids[index]!;
-    if (pool.pool === uuid) pool.pool = known[uuid] ?? uuid;
+    if (pool.pool === uuid && pool.project !== "curve-dex") pool.pool = known[uuid] ?? uuid;
     // Curve has its own join and outage hold.
     if (pool.pool === uuid || pool.project === "curve-dex") return;
     current.set(uuid, pool.pool);
@@ -601,8 +650,9 @@ export async function fetchDataSources(
     });
   }
 
+  const knownPoolIdentities = await loadCachedPoolIdentities(db, pools, uuids, dexProjects, signal);
   poolIdentityFailedProjects.push(...await attachRemainingPoolIdentities(pools, dexProjects, signal));
-  await recallPoolIdentities(db, pools, uuids, signal);
+  await persistPoolIdentities(db, knownPoolIdentities, pools, uuids, signal);
 
   // DeFiLlama bodies are consumed before Curve opens its bounded request batch.
   let curvePayloads: (CurveApiPayload | null)[];
