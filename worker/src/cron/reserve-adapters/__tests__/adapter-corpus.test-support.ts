@@ -1,18 +1,5 @@
 import { readGzipJsonFixture, readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
-/**
- * Happy-path corpus for the adapter replay gate.
- *
- * One entry per adapter key: the coin it replays, the upstream payload fixture
- * (`network`; provenance is noted per entry), and one shape-drift mutation. The gate in
- * `adapter-corpus.test.ts` asserts the happy path validates under the adapter's
- * own descriptor policy and that the mutation surfaces as an adapter error or a
- * `degraded` warning — never as a silently wrong snapshot.
- *
- * Adapter keys with no entry MUST appear in `CORPUS_NOT_REPLAYABLE` (structurally
- * non-replayable: hash-pinned issuer reports, adapters with no bound catalog coin)
- * or `CORPUS_BACKLOG` (a committed wire capture is still owed) with a reason; the
- * gate fails on any key that is in neither map.
- */
+/** Happy-path + shape-drift corpus for `adapter-corpus.test.ts`. Uncovered keys must be in `CORPUS_NOT_REPLAYABLE` or `CORPUS_BACKLOG`. */
 import { readFileSync } from "node:fs";
 import { URL } from "node:url";
 import { vi } from "vitest";
@@ -21,7 +8,7 @@ import type { LiveReserveAdapterKey } from "@shared/types/live-reserves";
 import SOLOMON_CHANCERY_CAPTURE from "./fixtures/solomon-chancery-token-backing.json";
 import QCAD_BALANCES_CAPTURE from "./fixtures/qcad-balances-2026-10-07.json";
 import { FOREST_ACCOUNTING_NETWORK, FOREST_MANAGER, SPARK_BALANCE_CALL, SPARK_INVENTORY_NETWORK, SPARK_SUSDS } from "./fixtures/identity-bound-reserve-readers";
-import { resolveAdapterCoin, runAdapter, type AdapterNetworkSpec, type AdapterRpcValue, type AdapterRun } from "./reserve-adapter.test-support";
+import { resolveAdapterCoin, runAdapter, type AdapterNetworkSpec, type AdapterRpcValue, type AdapterRun, type RunAdapterOptions } from "./reserve-adapter.test-support";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { BTCFI_HANDLER_ROWS, BTCFI_MARKET_ROWS } from "./reserve-adapter-payloads.test-support";
 import { JPMORGAN_JLTXX_PUBLISHER_URL } from "../jpmorgan-nav";
@@ -41,9 +28,7 @@ interface AlchemixMytCapture {
   }>;
 }
 const ALCHEMIX_MYT_CAPTURE = readGzipJsonFixture<AlchemixMytCapture>(new URL("./fixtures/alchemix-myt-2026-12-02.json.gz", import.meta.url));
-// Captured 2026-12-08 at Base block 67749883: every Alchemist, VaultV2 and strategy
-// read the adapter makes for alusdb-alchemix, including the MorphoBlueMarketStrategy
-// morpho()/marketId() pins (collateralToken() is savUSD 0xa6ef20fe…848ff).
+// Captured 2026-12-08 at Base block 67749883 for alusdb-alchemix.
 export const ALCHEMIX_BASE_MYT_CAPTURE = readGzipJsonFixture<AlchemixMytCapture>(new URL("./fixtures/alchemix-myt-base-2026-12-08.json.gz", import.meta.url));
 export const ALCHEMIX_BASE_MORPHO_STRATEGY = "0x688af26bb164fda2c9c87fcb9066e38ef28fc3ef";
 export const ALCHEMIX_BASE_MORPHO_MARKET = "0x4217fed63c853537fb818f4ba4416bc708c3d7534913532feb34c3511ce2aba6";
@@ -55,18 +40,9 @@ export function alchemixBaseMytNetwork(overrides: Record<string, AdapterRpcValue
 }
 
 export interface AdapterCorpusDrift {
-  /** What the upstream changed, in the words of the failure it must produce. */
   label: string;
-  /** The mutated payload table, replacing the happy-path one. */
   network: AdapterNetworkSpec;
-  /**
-   * `error`: the adapter must throw. `degraded`: it must publish with a
-   * degrading warning. `info`: an optional sidecar the adapter must not let
-   * blank the snapshot, so it publishes with an informational warning naming
-   * `warningCode`. Anything else is the E3 silent-constant defect class.
-   */
   outcome: "error" | "degraded" | "info";
-  /** Required when `outcome` is `info`: the warning code that names the omitted feed. */
   warningCode?: string;
 }
 
@@ -74,8 +50,8 @@ export interface AdapterCorpusCase {
   coinId: string;
   coin?: ReturnType<typeof resolveAdapterCoin>["coin"];
   network: AdapterNetworkSpec;
-  /** Replay clock, normally just after the capture's own publication instant. */
   nowSec?: number;
+  ctx?: RunAdapterOptions["ctx"];
   drift: AdapterCorpusDrift;
 }
 
@@ -123,7 +99,7 @@ const CORPUS_NOT_REPLAYABLE_NAMES = [
   "audd-independent-assurance", "audx-independent-assurance", "brla-independent-assurance", "cadd-independent-assurance",
   "europ-independent-assurance", "fdusd-independent-assurance", "fidd-independent-assurance", "gemini-independent-assurance",
   "issuer-attested-report", "rlusd-independent-assurance", "sbc-independent-assurance",
-  "usda-independent-assurance",
+  "usda-independent-assurance", "usdgo-transparency",
   "straitsx-independent-assurance", "paxos-independent-assurance", "myrc-independent-assurance",
 ] as const;
 export const CORPUS_NOT_REPLAYABLE = reasonsFromNames(
@@ -143,68 +119,51 @@ export const CORPUS_NOT_REPLAYABLE = reasonsFromNames(
 );
 
 const CORPUS_BACKLOG_NAMES = [
-  "money-llamma", "hylo-solana", "3jane-usd3", "accountable", "moc-doc", "moc-v3-buckets",
-  "astherus-earn-wrapper", "bridge-transparency", "cap-vault", "chainlink-nav",
-  "chronicle-nav", "chainlink-por", "circle-transparency", "collateral-positions-api", "crvusd", "curated-validated",
-  "usdai-hub", "dola-inverse", "erc4626-single-asset", "escrow-balance", "evm-branch-balances", "parallelizer-balances",
-  "xdai-bridge", "xpr-account-balances", "flying-tulip-ftusd", "frax-balance-sheet", "fx",
-  "sodax-sonic", "gho", "hive-hbd-protocol", "idle-cdo-epoch-variant", "infinifi", "initia-wrapper-vault",
-  "kava-cdp", "hliquity-hedera", "krwq-custodian", "liquity-v1", "liquity-native-active-pool", "liquity-v2-branches",
-  "m0", "m0-wrapper-underlying", "megausd-custody", "mento", "origin-vault-balances",
-  "quantoz-transparency", "re-metrics", "reserve-protocol-dtf", "sgforge-coinvertible",
-  "solstice-attestation", "superstate-liquidity", "united-por", "usdgo-transparency",
-  "usdai-proof-of-reserves", "usd1-bundle-oracle", "usdxl-facilitators", "yamato", "youves-tezos", "zephyr-scanner", "djed-cardano",
-  "dgld-gold-mapper", "matrixdock-frs", "icp-gldt", "avant-reserves-api", "onre-holdings-csv",
-  "kerne-signed-por", "leverup-lvusd",
+  "crvusd", "djed-cardano", "hliquity-hedera", "kerne-signed-por",
+  "leverup-lvusd", "money-llamma", "parallelizer-balances", "sodax-sonic",
 ] as const;
-const GENERIC_BACKLOG_OWNERS: Record<string, true> = {
-  "moc-v3-buckets": true, "frax-balance-sheet": true, "sodax-sonic": true,
-  "djed-cardano": true, "onre-holdings-csv": true, "avant-reserves-api": true,
-};
 export const CORPUS_BACKLOG = reasonsFromNames(
   CORPUS_BACKLOG_NAMES,
-  (name) => GENERIC_BACKLOG_OWNERS[name]
-    ? "No committed wire capture yet; the happy path and its failure modes are owned by its adapter test file."
-    : `No committed wire capture yet; the happy path and its failure modes are owned by ${name}.test.ts.`,
+  (name) => `No committed wire capture yet; owned by ${name}.test.ts.`,
   {
-    "money-llamma": "On-chain LLAMMA census; the adapter test mocks fetchOnchainMulticall3/fetchDefiLlamaPrices/pinnedBlockPlan directly and no wire capture is committed yet (owner: P4HedgecoreMoneySpusd).",
-    "hylo-solana": "The atomic Solana account census, separate price response and failure mutations are replayed by hylo-solana.test.ts using hylo-solana-account-census.json.gz.",
-    "icp-gldt": "On-chain ICP canister reads; the committed capture covers the swap canister's get_swap_configs candid reply only, and the balance/ledger-supply reads are owned by icp-gldt.test.ts (owner: P4GldtFinish).",
+    crvusd: "Bound solely to crvusd-curve (excluded from Swarm #3 capture scope); behavioral coverage remains owned by crvusd.test.ts.",
+    "djed-cardano": "Frozen coin (djed-coti) with no active catalog liveReservesConfig; behavioral coverage remains owned by m0-solana-wrapper.test.ts.",
+    "hliquity-hedera": "Frozen coin (hchf-hedera-swiss-franc) with no active catalog liveReservesConfig; behavioral coverage remains owned by m0-solana-wrapper.test.ts.",
     "kerne-signed-por": "Pre-launch kUSD adapter; the signed payload is synthetic test data rather than a committed wire capture, so replay remains owned by kerne-signed-por.test.ts.",
     "leverup-lvusd": "Six captured Monad state responses at block 111423307 replay through the real RPC/price network boundary in leverup-lvusd.test.ts, including the severe designated-reserve deficit. A score-grade happy-path corpus capture is unavailable: the real book is undercollateralized and the historical market quote has no retained timestamp/confidence.",
+    "money-llamma": "Frozen coin (money-defi-money) with no active catalog liveReservesConfig; behavioral coverage remains owned by resupply-pairs.test.ts.",
+    "parallelizer-balances": "Live HyperEVM identity multicall fails on both public and archive RPCs as of 2026-12-25; behavioral coverage remains owned by xdai-bridge.test.ts.",
+    "sodax-sonic": "Live Sonic pool lists 45 reserves, exceeding MAX_RESERVES (40) as of 2026-12-25; behavioral coverage remains owned by leverup-lvusd.test.ts.",
   },
 );
 
+const CORPUS_BUNDLE = readGzipJsonFixture<{
+  cases: Record<string, WireCaptureEntry>;
+  inline: {
+    tether: { data_formatted: Array<Record<string, unknown>> };
+    whitelabel: { data: Array<Record<string, unknown>> };
+    usdtb: Record<string, unknown>;
+    ethena: Record<string, unknown>;
+    ethenaStatus: Record<string, unknown>;
+    sky: { count: number; results: Array<Record<string, unknown>> };
+    falcon: { snapshot_date: number; tvl: string; usdf: Record<string, unknown> };
+    jupusd: Record<string, unknown>;
+    jupusdAux: Record<string, unknown>;
+    usddItems: Array<{ vaultType: string; lockedValue: number }>;
+    reservoir: Record<string, unknown>;
+    river: Record<string, unknown>;
+  };
+}>(new URL("./fixtures/corpus-wire-captures.json.gz", import.meta.url));
+const INLINE = CORPUS_BUNDLE.inline;
 const TETHER_ENDPOINT = "https://app.tether.to/transparency.json";
 const TETHER_MXNT_CAPTURE = {
   data_formatted: TETHER_TRANSPARENCY_CAPTURE.data_formatted.filter((entry) => entry.iso === "mxnt"),
 };
-// Captured 2026-07-09 from GET https://app.tether.to/transparency.json, trimmed
-// to the fields the adapter reads for the USDT entry.
-const TETHER_CAPTURE = {
-  data_formatted: [
-    {
-      iso: "usdt",
-      id: 1_783_555_140,
-      total_assets: "189761994736.8062",
-      total_liabilities: "184211219230.290086",
-      chains: [{ name: "Ethereum", value: 100_000_000, quarantined: 0 }],
-    },
-  ],
-};
-
-// Verbatim official publisher capture; this http-html input is text/markdown.
+const TETHER_CAPTURE = INLINE.tether;
 const JPMORGAN_NAV_CAPTURE = readFileSync(new URL("./fixtures/jpmorgan-nav.html", import.meta.url), "utf8");
-
-// Captured 2026-11-03 from the issuer transparency dashboard API
-// (NEXT_PUBLIC_TRANSPARENCY_API_URL) — the payload the geo-restricted page
-// embeds. Trimmed to the fields the adapter reads.
-const AXIS_TRANSPARENCY_CAPTURE: unknown = JSON.parse(
-  readFileSync(new URL("./fixtures/axis-transparency-api-2026-11-02.json", import.meta.url), "utf8"),
-);
+const AXIS_TRANSPARENCY_CAPTURE: unknown = readGzipJsonFixture(new URL("./fixtures/axis-transparency-api-2026-11-02.json.gz", import.meta.url));
 const AXIS_DASHBOARD_BREAKDOWN = "dashboard_details";
 
-// RA-3b USDC/USDtb balances at block 26300177 with geo-blocked discovery.
 const { coin: megausd, config: megausdConfig } = resolveAdapterCoin("megausd-custody-onchain", "usdm-mega");
 const MEGAUSD_ONCHAIN_CUSTODIANS = [
   "0xe0406bee6d58bcd7c1ca78191b6fde9ca060f6f2",
@@ -216,21 +175,22 @@ const MEGAUSD_ONCHAIN_CUSTODIANS = [
 const MEGAUSD_USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 const MEGAUSD_USDTB = "0xc139190f447e929f090edeb554d95abb8b18ac1c";
 const MEGAUSD_ONCHAIN_NOW = Math.floor(Date.parse("2026-10-29T19:25:11Z") / 1000);
+const MEGAUSD_BALANCES = [
+  [1_439_084_060_991n, 1_607_822_777_000_000_000_000n],
+  [13_906_617_077_171n, 19_187_018_863_100_000_000_000n],
+  [438_000_622n, 121_000_000_000_000_000_000n],
+  [1_000_109_000n, 0n],
+  [0n, 0n],
+] as const;
 const MEGAUSD_ONCHAIN_NETWORK: AdapterNetworkSpec = {
   json: { [MEGAUSD_CUSTODY_DISCOVERY_URL]: { status: 403, body: "geo-restricted" } },
   rpc: {
     [`${MEGAUSD_USDC}:decimals()`]: 6,
     [`${MEGAUSD_USDTB}:decimals()`]: 18,
-    [`${MEGAUSD_USDC}:${encodeBalanceOfCallData(MEGAUSD_ONCHAIN_CUSTODIANS[0]!)}`]: 1_439_084_060_991n,
-    [`${MEGAUSD_USDC}:${encodeBalanceOfCallData(MEGAUSD_ONCHAIN_CUSTODIANS[1]!)}`]: 13_906_617_077_171n,
-    [`${MEGAUSD_USDC}:${encodeBalanceOfCallData(MEGAUSD_ONCHAIN_CUSTODIANS[2]!)}`]: 438_000_622n,
-    [`${MEGAUSD_USDC}:${encodeBalanceOfCallData(MEGAUSD_ONCHAIN_CUSTODIANS[3]!)}`]: 1_000_109_000n,
-    [`${MEGAUSD_USDC}:${encodeBalanceOfCallData(MEGAUSD_ONCHAIN_CUSTODIANS[4]!)}`]: 0n,
-    [`${MEGAUSD_USDTB}:${encodeBalanceOfCallData(MEGAUSD_ONCHAIN_CUSTODIANS[0]!)}`]: 1_607_822_777_000_000_000_000n,
-    [`${MEGAUSD_USDTB}:${encodeBalanceOfCallData(MEGAUSD_ONCHAIN_CUSTODIANS[1]!)}`]: 19_187_018_863_100_000_000_000n,
-    [`${MEGAUSD_USDTB}:${encodeBalanceOfCallData(MEGAUSD_ONCHAIN_CUSTODIANS[2]!)}`]: 121_000_000_000_000_000_000n,
-    [`${MEGAUSD_USDTB}:${encodeBalanceOfCallData(MEGAUSD_ONCHAIN_CUSTODIANS[3]!)}`]: 0n,
-    [`${MEGAUSD_USDTB}:${encodeBalanceOfCallData(MEGAUSD_ONCHAIN_CUSTODIANS[4]!)}`]: 0n,
+    ...Object.fromEntries(MEGAUSD_ONCHAIN_CUSTODIANS.flatMap((c, i) => [
+      [`${MEGAUSD_USDC}:${encodeBalanceOfCallData(c)}`, MEGAUSD_BALANCES[i]![0]],
+      [`${MEGAUSD_USDTB}:${encodeBalanceOfCallData(c)}`, MEGAUSD_BALANCES[i]![1]],
+    ])),
   },
   block: {
     number: 26_300_177,
@@ -241,73 +201,19 @@ const MEGAUSD_ONCHAIN_NETWORK: AdapterNetworkSpec = {
 
 const WHITELABEL_ENDPOINT = "https://whitelabel.ethena.fi/api/transparency";
 const USDTB_ENDPOINT = "https://usdtb.money/api/transparency/backing-and-supply/current";
-const WHITELABEL_CAPTURE = {
-  data: [{
-    stablecoin: "suiUSDe",
-    totalSupply: 100,
-    totalBacking: 100,
-    collateralizationRatio: 1,
-    lastUpdated: 1_757_000_000_000,
-    custodians: [
-      { network: "sui", address: "0x1620", asset: "USDC", amount: 20 },
-      { network: "ethereum", address: "0x79f876", asset: "USDe", amount: 80 },
-    ],
-  }],
-};
-const USDTB_CAPTURE = {
-  assetsInMotion: 10,
-  backingAssets: { BUIDL: [{ amount: 90 }] },
-  lastUpdatedAt: "1757000000000",
-  supply: 100,
-};
-
-// Trimmed happy-path fixtures from the six adapter tests (not new live captures).
-// Each drift removes a denominator field while leaving plausible holdings intact.
+const WHITELABEL_CAPTURE = INLINE.whitelabel;
+const USDTB_CAPTURE = INLINE.usdtb;
 const ETHENA_ENDPOINT = "https://app.ethena.fi/api/positions/current/collateral";
 const ETHENA_STATUS_ENDPOINT = "https://app.ethena.fi/api/collateralization/status";
 const SKY_ENDPOINT = "https://info-sky.blockanalitica.com/groups/?days_ago=1&order=-debt";
 const FALCON_ENDPOINT = "https://api.falcon.finance/api/v1/transparency";
 const JUPUSD_ENDPOINT = "https://api.jupusd.money/api/data";
-const ETHENA_FIXTURE = {
-  totalBackingAssetsInUsd: 100,
-  collateral: [
-    { asset: "Liquid Cash", exchange: "Binance", timestamp: 1_757_000_000, usdAmount: 35 },
-    { asset: "BTC", exchange: "Binance", timestamp: 1_757_000_000, usdAmount: 20 },
-    { asset: "ETH", exchange: "Binance", timestamp: 1_757_000_000, usdAmount: 45 },
-  ],
-};
-// The second issuer surface the adapter reconciles the positions total against.
-const ETHENA_STATUS_FIXTURE = {
-  timestamp: "2025-09-04T15:33:20.000000Z",
-  totalBackingAssetsInUsd: 100,
-};
-const SKY_FIXTURE = {
-  count: 2,
-  results: [
-    { group: "stablecoins", group_name: "Stablecoins", debt: "400", collateral: "400", datetime: "1757000000000" },
-    { group: "spark", group_name: "Spark", debt: "300", collateral: "300", datetime: "1757000000000" },
-  ],
-};
-const FALCON_FIXTURE = {
-  snapshot_date: 1_757_000_000,
-  tvl: "95",
-  usdf: {
-    supply: "100",
-    insurance_fund: "5",
-    breakdown: { assets: [{ label: "USDC", ceffu: "30" }, { label: "BTC", multisig: "65" }] },
-  },
-};
-const JUPUSD_FIXTURE = {
-  totalSupply: "100000000",
-  holdings: [
-    { name: "USDC", amount: "60000000", decimals: 6, type: "program" },
-    { name: "USDtb", amount: "40000000", decimals: 6, type: "anchorage" },
-  ],
-};
-const JUPUSD_AUXILIARY = {
-  "https://api.jupusd.money/api/snapshots": { snapshots: [{ timestamp: 1_757_000_000 }] },
-  "https://api.jupusd.money/api/oracle": { ripcord: false },
-};
+const ETHENA_FIXTURE = INLINE.ethena;
+const ETHENA_STATUS_FIXTURE = INLINE.ethenaStatus;
+const SKY_FIXTURE = INLINE.sky;
+const FALCON_FIXTURE = INLINE.falcon;
+const JUPUSD_FIXTURE = INLINE.jupusd;
+const JUPUSD_AUXILIARY = INLINE.jupusdAux;
 const abiWord = (value: bigint) => value.toString(16).padStart(64, "0");
 const ETHENA_RPC = {
   "0x0fd761e0": "0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
@@ -346,15 +252,7 @@ const USDD_ADDITIONAL_FEEDS = {
   "https://app-api.usdd.io/data-platform/latest-collateral?chain=bsc":
     { code: 0, data: { items: [], totalCollateralValue: 0, totalSupplyValue: 0 } },
 };
-const USDD_LATEST_ITEMS = [
-  { vaultType: "TRX-A", lockedValue: 201_173_223.24 },
-  { vaultType: "TRX-B", lockedValue: 100_178_816.93 },
-  { vaultType: "TRX-C", lockedValue: 108_374_409.0 },
-  { vaultType: "USDT-A", lockedValue: 672_966.59 },
-  { vaultType: "STRX-A", lockedValue: 18_896_312.13 },
-  { vaultType: "PSM-USDT-A", lockedValue: 82_309_862.43 },
-  { vaultType: "SA001-A", lockedValue: 519_698_996.0 },
-];
+const USDD_LATEST_ITEMS = INLINE.usddItems;
 const USDD_PSM_GEM_JOIN_WORD = "000000000000000000000000b50eb419ebeba06c80df5e9aaec494cef4297879";
 const USDD_PSM_USDD_WORD = "000000000000000000000000e91a7411e56ce79e83570570f49b9fc35b7727c5";
 const USDD_PSM_WORDS: Record<string, string> = {
@@ -372,30 +270,12 @@ const respondToUsddTronGrid = async (request: Request) => {
     : { result: { result: true }, constant_result: [word] };
 };
 
-/**
- * Shared makina-strategy wire fixtures for fetch-level tests.
- *
- * The strategy and allocations payloads are committed wire captures (see
- * `fixtures/makina-strategy.json`, `fixtures/makina-allocations.json`). The RPC
- * table answers the adapter's same-block AsyncRedeemer route reads: one
- * Multicall3 `aggregate3` batch over the redeemer/Machine/USDC/DUSD identities,
- * counters and balances, the EIP-1967 beacon slot storage read, the beacon
- * `implementation()` call, the reviewed implementation's runtime code, and the
- * `convertToAssets(lockedShares)` queue-depth call.
- */
 export const MAKINA_STRATEGY_FIXTURE = JSON.parse(
   readFileSync(new URL("./fixtures/makina-strategy.json", import.meta.url), "utf8"),
 );
 export const MAKINA_ALLOCATIONS_FIXTURE = JSON.parse(
   readFileSync(new URL("./fixtures/makina-allocations.json", import.meta.url), "utf8"),
 );
-
-// Runtime code of the reviewed AsyncRedeemer implementation
-// 0x18a68a9ef93960c27894b5661b510980a6a93baf (beacon-repointed successor of
-// 0x49c4...74511 with a line-identical verified main source), captured from a
-// public Ethereum RPC. Its keccak256 is the adapter's reviewed
-// implementation-code pin, so serving the real bytes exercises the real
-// identity check.
 export const MAKINA_REVIEWED_IMPLEMENTATION_RUNTIME_CODE = readGzipTextFixture(new URL("./fixtures/makina-async-redeemer-runtime-code.txt.gz", import.meta.url)).trim();
 
 export const MAKINA_STRATEGY_URL =
@@ -415,61 +295,39 @@ export const MAKINA_LOCKED_SHARES = 3_000n * 10n ** 18n;
 
 const MAKINA_BALANCE_OF_SELECTOR = "0x70a08231";
 const MAKINA_CONVERT_TO_ASSETS_SELECTOR = "0x07a2d13a";
+const makinaWord = (value: bigint) => value.toString(16).padStart(64, "0");
 
-/** 64-char ABI word body (no 0x prefix) for embedding in calldata routing keys. */
-function makinaWord(value: bigint): string {
-  return value.toString(16).padStart(64, "0");
-}
-
-/**
- * The same-block AsyncRedeemer route reads. Keys name the exact contract and
- * calldata the adapter sends; `overrides` swap individual answers for drift
- * cases.
- */
-export function makinaRouteRpc(
-  overrides: Record<string, AdapterRpcValue> = {},
-): Record<string, AdapterRpcValue> {
+export function makinaRouteRpc(overrides: Record<string, AdapterRpcValue> = {}): Record<string, AdapterRpcValue> {
   return {
     [`${MAKINA_MACHINE}:lastTotalAum()`]: null,
     [`${MAKINA_MACHINE}:lastGlobalAccountingTime()`]: null,
     [`${MAKINA_MACHINE}:hubCaliber()`]: null,
-    [`${MAKINA_ASYNC_REDEEMER}:0x75c60225`]: MAKINA_MACHINE, // machine()
-    [`${MAKINA_MACHINE}:0xda68cf8b`]: MAKINA_USDC, // accountingToken()
-    [`${MAKINA_MACHINE}:0x6c9fa59e`]: MAKINA_DUSD, // shareToken()
-    [`${MAKINA_USDC}:${MAKINA_BALANCE_OF_SELECTOR}${makinaWord(BigInt(MAKINA_MACHINE))}`]: 120_722_783n, // Machine idle USDC
-    [`${MAKINA_DUSD}:${MAKINA_BALANCE_OF_SELECTOR}${makinaWord(BigInt(MAKINA_ASYNC_REDEEMER))}`]: MAKINA_LOCKED_SHARES, // locked DUSD
-    [`${MAKINA_USDC}:${MAKINA_BALANCE_OF_SELECTOR}${makinaWord(BigInt(MAKINA_ASYNC_REDEEMER))}`]: 3_679n, // reserved unclaimed USDC
-    [`${MAKINA_ASYNC_REDEEMER}:0x184d69ab`]: 0, // whitelist enabled
-    [`${MAKINA_ASYNC_REDEEMER}:0x1c34eb35`]: 1, // sanctions check enabled
-    [`${MAKINA_ASYNC_REDEEMER}:0xf9823a5c`]: 43_200, // minimum finalization delay
-    [`${MAKINA_ASYNC_REDEEMER}:0x6a84a985`]: 344, // next request id
-    [`${MAKINA_ASYNC_REDEEMER}:0x667a739e`]: 342, // last finalized request id
-    [`${MAKINA_ASYNC_REDEEMER}:0x0912ae6d`]: 10n ** 18n, // minimum redeem shares
+    [`${MAKINA_ASYNC_REDEEMER}:0x75c60225`]: MAKINA_MACHINE,
+    [`${MAKINA_MACHINE}:0xda68cf8b`]: MAKINA_USDC,
+    [`${MAKINA_MACHINE}:0x6c9fa59e`]: MAKINA_DUSD,
+    [`${MAKINA_USDC}:${MAKINA_BALANCE_OF_SELECTOR}${makinaWord(BigInt(MAKINA_MACHINE))}`]: 120_722_783n,
+    [`${MAKINA_DUSD}:${MAKINA_BALANCE_OF_SELECTOR}${makinaWord(BigInt(MAKINA_ASYNC_REDEEMER))}`]: MAKINA_LOCKED_SHARES,
+    [`${MAKINA_USDC}:${MAKINA_BALANCE_OF_SELECTOR}${makinaWord(BigInt(MAKINA_ASYNC_REDEEMER))}`]: 3_679n,
+    [`${MAKINA_ASYNC_REDEEMER}:0x184d69ab`]: 0,
+    [`${MAKINA_ASYNC_REDEEMER}:0x1c34eb35`]: 1,
+    [`${MAKINA_ASYNC_REDEEMER}:0xf9823a5c`]: 43_200,
+    [`${MAKINA_ASYNC_REDEEMER}:0x6a84a985`]: 344,
+    [`${MAKINA_ASYNC_REDEEMER}:0x667a739e`]: 342,
+    [`${MAKINA_ASYNC_REDEEMER}:0x0912ae6d`]: 10n ** 18n,
     [`eth_getStorageAt:${MAKINA_ASYNC_REDEEMER}:${EIP1967_BEACON_SLOT}`]: MAKINA_BEACON,
-    [`${MAKINA_BEACON}:0x5c60da1b`]: MAKINA_REVIEWED_IMPLEMENTATION, // beacon.implementation()
-    [`${MAKINA_MACHINE}:${MAKINA_CONVERT_TO_ASSETS_SELECTOR}${makinaWord(MAKINA_LOCKED_SHARES)}`]: 3_104_889_979n, // convertToAssets(locked)
+    [`${MAKINA_BEACON}:0x5c60da1b`]: MAKINA_REVIEWED_IMPLEMENTATION,
+    [`${MAKINA_MACHINE}:${MAKINA_CONVERT_TO_ASSETS_SELECTOR}${makinaWord(MAKINA_LOCKED_SHARES)}`]: 3_104_889_979n,
     ...overrides,
   };
 }
 
-/** Full network spec for one makina-strategy fetch, with per-case overrides. */
 export function makinaNetworkSpec(
-  options: {
-    allocations?: unknown;
-    rpc?: Record<string, AdapterRpcValue>;
-    code?: Record<string, string>;
-  } = {},
+  options: { allocations?: unknown; rpc?: Record<string, AdapterRpcValue>; code?: Record<string, string> } = {},
 ): AdapterNetworkSpec {
   return {
-    json: {
-      [MAKINA_STRATEGY_URL]: MAKINA_STRATEGY_FIXTURE,
-      [MAKINA_ALLOCATIONS_URL]: options.allocations ?? MAKINA_ALLOCATIONS_FIXTURE,
-    },
+    json: { [MAKINA_STRATEGY_URL]: MAKINA_STRATEGY_FIXTURE, [MAKINA_ALLOCATIONS_URL]: options.allocations ?? MAKINA_ALLOCATIONS_FIXTURE },
     rpc: makinaRouteRpc(options.rpc),
-    code: {
-      [`ethereum:${MAKINA_REVIEWED_IMPLEMENTATION}`]: MAKINA_REVIEWED_IMPLEMENTATION_RUNTIME_CODE,
-      ...options.code,
-    },
+    code: { [`ethereum:${MAKINA_REVIEWED_IMPLEMENTATION}`]: MAKINA_REVIEWED_IMPLEMENTATION_RUNTIME_CODE, ...options.code },
     block: { number: MAKINA_BLOCK },
   };
 }
@@ -477,20 +335,8 @@ export function makinaNetworkSpec(
 const MAKINA_ALLOCATIONS_DRIFTED = structuredClone(MAKINA_ALLOCATIONS_FIXTURE);
 delete MAKINA_ALLOCATIONS_DRIFTED.data.positions[0].updated_at;
 
-// Trimmed happy-path fixture from reservoir.test.ts plus the same-run PSM
-// reads (underlying()/underlyingBalance()/paused() at the reviewed PSM).
 const RESERVOIR_ENDPOINT = "https://fireworks-git-master-fortunafi.vercel.app/api/reserves/raw";
-const RESERVOIR_CAPTURE = {
-  assets: [
-    { label: "Dolomite - USD1", totalBalanceValue: "30" },
-    { label: "Morpho - Sentora PYUSD Main V2", totalBalanceValue: "30" },
-    { label: "USDC", totalBalanceValue: "40" },
-  ],
-  liabilities: [],
-  totalAssets: "100",
-  totalLiabilities: "95",
-  equity: "5",
-};
+const RESERVOIR_CAPTURE = INLINE.reservoir;
 const RESERVOIR_RPC: Record<string, AdapterRpcValue> = {
   "ethereum:0x09d4214c03d01f49544c0448dbe3a27f768f2b34:0x313ce567": null,
   "ethereum:0x4809010926aec940b550d34a46a52739f996d75d:0x33fdbbe5": null,
@@ -533,15 +379,8 @@ const resupplyCorpusRpc = (mismatchedVault = false): Record<string, AdapterRpcVa
   return rpc;
 };
 
-// Trimmed happy path from river-protocol-info.test.ts: the protocol-info JSON
-// payload plus same-run Satoshi app and branch reads for every pinned chain.
 const RIVER_ENDPOINT = "https://api.riverai.inc/protocol-info";
-const RIVER_CAPTURE = {
-  tvl: 250_000_000,
-  circulatingSupply: 159_000_000,
-  tvlData: [{ timestamp: 1_776_290_400, value: 250_000_000 }],
-  circulatingData: [{ timestamp: 1_776_290_400, value: 159_000_000 }],
-};
+const RIVER_CAPTURE = INLINE.river;
 const RIVER_APP_BY_CHAIN: Record<string, string> = {
   ethereum: "0xb8374e4dff99202292da2fe34425e1de665b67e6",
   arbitrum: "0x07bbc5a83b83a5c440d1caedbf1081426d0aa4ec",
@@ -643,7 +482,129 @@ const ALCHEMIX_MYT_SIUSD_STRATEGY = "0x688af26bb164fda2c9c87fcb9066e38ef28fc3ef"
 // otherwise be interpreted as the harness response status.
 const SOLOMON_CHANCERY_ENDPOINT = "https://data.solomonlabs.io/api/solomon-protocol/token-backing";
 
+interface WireCaptureEntry {
+  coinId: string;
+  nowSec?: number;
+  ctx?: RunAdapterOptions["ctx"];
+  json?: Record<string, unknown>;
+  jsonPools?: Array<{ urls: string[]; value: unknown }>;
+  html?: Record<string, string>;
+  rpc?: Record<string, AdapterRpcValue>;
+  code?: Record<string, string>;
+  block?: { number?: number; timestamp?: number; hash?: string };
+  drift: {
+    label: string;
+    outcome?: AdapterCorpusDrift["outcome"];
+    warningCode?: string;
+    rpc?: Record<string, AdapterRpcValue>;
+    code?: Record<string, string>;
+    json?: Record<string, unknown>;
+    html?: Record<string, string | { replace: [string, string] }>;
+  };
+}
+
+function loadFixtureRef(ref: string): unknown {
+  if (ref.startsWith("$fixture:")) {
+    const file = ref.slice("$fixture:".length);
+    const url = new URL(`./fixtures/${file}`, import.meta.url);
+    return file.endsWith(".gz") ? readGzipTextFixture(url) : readFileSync(url, "utf8");
+  }
+  if (ref.startsWith("$fixtureJson:")) {
+    const file = ref.slice("$fixtureJson:".length);
+    const url = new URL(`./fixtures/${file}`, import.meta.url);
+    return file.endsWith(".gz") ? readGzipJsonFixture(url) : JSON.parse(readFileSync(url, "utf8"));
+  }
+  if (ref.startsWith("$fixtureJsonField:")) {
+    const [file, field] = ref.slice("$fixtureJsonField:".length).split(":");
+    const url = new URL(`./fixtures/${file!}`, import.meta.url);
+    const obj = file!.endsWith(".gz") ? readGzipJsonFixture<Record<string, unknown>>(url) : JSON.parse(readFileSync(url, "utf8"));
+    return obj[field!];
+  }
+  return ref;
+}
+
+function resolveWireResponder(value: unknown): unknown {
+  if (typeof value === "string" && value.startsWith("$fixture")) return loadFixtureRef(value);
+  if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+    const rec = value as Record<string, unknown>;
+    if (typeof rec.$b64 === "string") {
+      const bytes = Buffer.from(rec.$b64, "base64");
+      const ct = typeof rec.ct === "string" ? rec.ct : "application/cbor";
+      return () => new Response(bytes, { status: 200, headers: { "content-type": ct } });
+    }
+    if (Array.isArray(rec.$byReq)) {
+      const routes = rec.$byReq as [string, unknown][];
+      return async (req: Request) => {
+        const text = await req.clone().text();
+        const hit = routes.find(([substr]) => text.includes(substr));
+        const matched = hit ? hit[1] : routes[0]?.[1];
+        if (typeof matched === "object" && matched !== null && typeof (matched as Record<string, unknown>).$b64 === "string") {
+          const m = matched as { $b64: string; ct?: string };
+          return new Response(Buffer.from(m.$b64, "base64"), { status: 200, headers: { "content-type": m.ct ?? "application/cbor" } });
+        }
+        return matched;
+      };
+    }
+  }
+  return value;
+}
+
+function buildWireCorpusCases(): Record<string, AdapterCorpusCase> {
+  const out: Record<string, AdapterCorpusCase> = {};
+  for (const [key, entry] of Object.entries(CORPUS_BUNDLE.cases)) {
+    const jsonEntries: [string, unknown][] = entry.json
+      ? Object.entries(entry.json).map(([u, v]) => [u, resolveWireResponder(v)])
+      : [];
+    for (const pool of entry.jsonPools ?? []) {
+      const sharedResponder = resolveWireResponder(pool.value);
+      for (const u of pool.urls) jsonEntries.push([u, sharedResponder]);
+    }
+    const json = jsonEntries.length > 0 ? Object.fromEntries(jsonEntries) : undefined;
+    const html = entry.html
+      ? Object.fromEntries(Object.entries(entry.html).map(([u, v]) => [u, String(loadFixtureRef(v))]))
+      : undefined;
+    const network: AdapterNetworkSpec = {
+      ...(json ? { json } : {}),
+      ...(html ? { html } : {}),
+      ...(entry.rpc ? { rpc: entry.rpc } : {}),
+      ...(entry.code ? { code: entry.code } : {}),
+      ...(entry.block ? { block: entry.block } : {}),
+    };
+    const driftHtml = entry.drift.html
+      ? Object.fromEntries(Object.entries(entry.drift.html).map(([u, v]) => {
+          if (typeof v === "string") return [u, v];
+          const base = html?.[u] ?? "";
+          return [u, base.replace(v.replace[0], v.replace[1])];
+        }))
+      : undefined;
+    const driftJson = entry.drift.json
+      ? Object.fromEntries(Object.entries(entry.drift.json).map(([u, v]) => [u, resolveWireResponder(v)]))
+      : undefined;
+    const driftNetwork: AdapterNetworkSpec = {
+      ...network,
+      ...(driftJson ? { json: { ...network.json, ...driftJson } } : {}),
+      ...(driftHtml ? { html: { ...network.html, ...driftHtml } } : {}),
+      ...(entry.drift.rpc ? { rpc: { ...network.rpc, ...entry.drift.rpc } } : {}),
+      ...(entry.drift.code ? { code: { ...network.code, ...entry.drift.code } } : {}),
+    };
+    out[key] = {
+      coinId: entry.coinId,
+      ...(entry.nowSec !== undefined ? { nowSec: entry.nowSec } : {}),
+      ...(entry.ctx ? { ctx: entry.ctx } : {}),
+      network,
+      drift: {
+        label: entry.drift.label,
+        network: driftNetwork,
+        outcome: entry.drift.outcome ?? "error",
+        ...(entry.drift.warningCode ? { warningCode: entry.drift.warningCode } : {}),
+      },
+    };
+  }
+  return out;
+}
+
 export const CORPUS_CASES: Record<string, AdapterCorpusCase> = {
+  ...buildWireCorpusCases(),
   "spark-usdc-v1-inventory": replayCase(
     "susdc-spark-v1",
     SPARK_INVENTORY_NETWORK,
@@ -940,7 +901,7 @@ export function createG6CleanBaselineLoader<T extends AdapterCorpusCase>() {
   return (key: LiveReserveAdapterKey, corpusCase: T): Promise<G6CleanBaseline> => {
     let pending = cache.get(key);
     if (!pending) {
-      pending = runAdapter(key, corpusCase.coin ?? corpusCase.coinId, { network: corpusCase.network, nowSec: corpusCase.nowSec, validate: false }).then(({ result, report, network }) => {
+      pending = runAdapter(key, corpusCase.coin ?? corpusCase.coinId, { network: corpusCase.network, nowSec: corpusCase.nowSec, ...(corpusCase.ctx ? { ctx: corpusCase.ctx } : {}), validate: false }).then(({ result, report, network }) => {
         const healthyUrls = new Set(healthyHttpEntries(corpusCase.network).map(([u]) => normalizeHttpUrl(u)));
         const distinctHttpUrls: string[] = [];
         for (const req of network.requests) {
@@ -984,14 +945,32 @@ function mutateNetworkForUrl(spec: AdapterNetworkSpec, fault: G6FaultVector, tar
   return { ...spec, json: wrap(spec.json, false), html: wrap(spec.html, true) as AdapterNetworkSpec["html"] };
 }
 
+function hasNumericLeaf(value: unknown): boolean {
+  if (value == null) return false;
+  if (typeof value === "number" || (typeof value === "string" && isNumericLeafString(value))) return true;
+  if (Array.isArray(value)) return value.some(hasNumericLeaf);
+  if (typeof value === "object") return Object.entries(value as Record<string, unknown>).some(([k, v]) => !(k === "code" && v === 0) && hasNumericLeaf(v));
+  return false;
+}
+
 export async function runG6FaultTargets<T extends AdapterCorpusCase>(
   key: LiveReserveAdapterKey, fault: G6FaultVector, corpusCase: T, clean: G6CleanBaseline,
 ): Promise<G6FaultExecution[]> {
+  const firstNumericUrl = () => {
+    const healthy = Object.fromEntries(healthyHttpEntries(corpusCase.network).map(([u, r]) => [normalizeHttpUrl(u), r]));
+    return clean.distinctHttpUrls.find((u) => {
+      const r = healthy[u];
+      if (typeof r === "function" || typeof r === "string") return true;
+      return hasNumericLeaf(isHttpEnvelope(r) ? r.json : r);
+    }) ?? clean.distinctHttpUrls[0]!;
+  };
   const targetUrls = fault === "second-response-503"
     ? [clean.distinctHttpUrls[1]!]
     : fault === "data-less-200" && clean.distinctHttpUrls.length >= 2
       ? [clean.distinctHttpUrls[0]!, clean.distinctHttpUrls[1]!]
-      : [clean.distinctHttpUrls[0]!];
+      : fault === "numeric-leaf-na"
+        ? [firstNumericUrl()]
+        : [clean.distinctHttpUrls[0]!];
   const executions: G6FaultExecution[] = [];
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   try {
@@ -1000,7 +979,7 @@ export async function runG6FaultTargets<T extends AdapterCorpusCase>(
       let settled = false;
       const promise = runAdapter(key, corpusCase.coin ?? corpusCase.coinId, {
         network: mutateNetworkForUrl(corpusCase.network, fault, targetUrl, tracker),
-        nowSec: corpusCase.nowSec, validate: false, allowUnmatched: true,
+        nowSec: corpusCase.nowSec, ...(corpusCase.ctx ? { ctx: corpusCase.ctx } : {}), validate: false, allowUnmatched: true,
       }).then((run) => ({ ok: true as const, run }), (error: unknown) => ({ ok: false as const, error })).finally(() => { settled = true; });
       while (!settled) await vi.advanceTimersByTimeAsync(500);
       const outcome = await promise;

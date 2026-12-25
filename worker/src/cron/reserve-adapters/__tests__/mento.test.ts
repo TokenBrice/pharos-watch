@@ -1,5 +1,4 @@
-import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
-import { readFileSync } from "node:fs";
+import { readGzipJsonFixture, readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { dirname, join } from "node:path";
 import { fileURLToPath, URL } from "node:url";
 import { encodeAbiParameters, toFunctionSelector } from "viem/utils";
@@ -249,7 +248,7 @@ describe("mento adapter", () => {
   const compose = (...assets: ReturnType<typeof asset>[]) => adaptMentoReserveComposition({ collateral: { assets } });
 
   it("retains measured bridge shares separately from native issuer holdings", () => {
-    const captured = JSON.parse(readFileSync(join(FIXTURES_DIR, "mento-reserve-2026-09-30.json"), "utf8"));
+    const captured = readGzipJsonFixture<{ payload: unknown }>(join(FIXTURES_DIR, "mento-reserve-2026-09-30.json.gz"));
     const result = adaptMentoReserveComposition(captured.payload);
     const bridged = result.slices.filter((slice) => slice.intermediary);
     expect(bridged.map((slice) => [slice.coinId, slice.pct])).toEqual([

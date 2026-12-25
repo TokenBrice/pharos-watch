@@ -19,7 +19,6 @@ import { adaptBtcfi, fetchBtcfiReserves } from "../btcfi";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { BTCFI_HANDLER_ROWS, BTCFI_MARKET_ROWS } from "./reserve-adapter-payloads.test-support";
-import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, URL } from "node:url";
 import { adaptAxisIssuerClasses } from "../axis-issuer-classes";
@@ -668,9 +667,7 @@ const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
  * `dashboard_details.asset_classes` and `reserves_history`; venue inventories and
  * performance series are dropped.
  */
-const FIXTURE: unknown = JSON.parse(
-  readFileSync(join(FIXTURES_DIR, "axis-transparency-api-2026-11-02.json"), "utf8"),
-);
+const FIXTURE: unknown = readGzipJsonFixture(join(FIXTURES_DIR, "axis-transparency-api-2026-11-02.json.gz"));
 const SOURCE_TIMESTAMP = Math.floor(Date.parse("2026-11-02T08:46:44.936Z") / 1000);
 const NOW = Math.floor(Date.parse("2026-11-02T09:00:00Z") / 1000);
 

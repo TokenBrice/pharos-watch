@@ -670,7 +670,10 @@ export function installAdapterNetwork(spec: AdapterNetworkSpec = {}): AdapterNet
         requests.push({ url: request.url, method: request.method });
         if (request.method === "POST") {
           const raw = await request.clone().text();
-          const parsed: unknown = raw.length > 0 ? JSON.parse(raw) : null;
+          let parsed: unknown = null;
+          if (raw.length > 0) {
+            try { parsed = JSON.parse(raw); } catch { parsed = null; }
+          }
           if (isEvmJsonRpcRequest(parsed)) {
             const answer = await handleJsonRpc(request.url, parsed);
             return Response.json(jsonRpcResponse(parsed.id, answer));

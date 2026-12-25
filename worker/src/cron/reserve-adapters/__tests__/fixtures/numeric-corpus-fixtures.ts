@@ -19,28 +19,34 @@ import type {
 import type { FraxBalanceSheetResponse } from "../../frax";
 import type { UnitedPorPayload } from "../../united-por";
 
-// ---- Retired megausd-custody.test.ts payload capture ----
-export const MEGAUSD_URL = "https://app.megausd.money/api/transparency/backing-and-supply/current";
+const NUMERIC_DATA = readGzipJsonFixture<{
+  numeric: {
+    megausdBacking: BackingAndSupplyPayload;
+    kavaTotalCollateral: KavaCdpTotalsPayload;
+    kavaTotalPrincipal: KavaCdpPrincipalPayload;
+    kavaCdpParams: KavaCdpParamsPayload;
+    kavaPricefeedPrices: KavaPricefeedPricesPayload;
+    fraxFerryHolders: readonly (readonly string[])[];
+    fraxOwnedAssets: NonNullable<FraxBalanceSheetResponse["assets"]>;
+    zephyrCapture: {
+      total: number;
+      limit: number;
+      order: string;
+      results: Array<{
+        captured_at: string;
+        reserve_height: number;
+        previous_height: number;
+        hf_version: number;
+        on_chain: Record<string, string | number>;
+        pricing_record: Record<string, number>;
+        raw: Record<string, string>;
+      }>;
+    };
+  };
+}>(new URL("./corpus-wire-captures.json.gz", import.meta.url)).numeric;
 
-export const MEGAUSD_BACKING: BackingAndSupplyPayload = {
-  backingAssets: {
-    USDC: [
-      { amount: 1618402.389424, custodian: "0xE0406beE6D58bCd7C1cA78191b6fde9CA060F6f2" },
-      { amount: 15319532.925638, custodian: "0x343c18B0f1710B65cE33A7CE720b5D540215d343" },
-      { amount: 440, custodian: "0x01b3AfeBdA3ED0E55feDb10DAdA5eF8Dbe8f8d0C" },
-      { amount: 1000.109, custodian: "0x99F97f2822478f71e6ea8BD872e61DF10aE19ccd" },
-      { amount: 0, custodian: "0xF6a4347Fe4F2c8D7228d3d53ab8e0d0cFC507DDC" },
-    ],
-    USDm: [{ amount: 0, custodian: "0x343c18B0f1710B65cE33A7CE720b5D540215d343" }],
-    USDtb: [
-      { amount: 1607.822777, custodian: "0xE0406beE6D58bCd7C1cA78191b6fde9CA060F6f2" },
-      { amount: 19187.0188631, custodian: "0x343c18B0f1710B65cE33A7CE720b5D540215d343" },
-      { amount: 121, custodian: "0x01b3AfeBdA3ED0E55feDb10DAdA5eF8Dbe8f8d0C" },
-    ],
-  },
-  lastUpdatedAt: "2026-09-09T15:55:59.000Z",
-  supply: 31379.8289956866,
-};
+export const MEGAUSD_URL = "https://app.megausd.money/api/transparency/backing-and-supply/current";
+export const MEGAUSD_BACKING: BackingAndSupplyPayload = NUMERIC_DATA.megausdBacking;
 
 // ---- Retired liquity-v1.test.ts TroveManager fixture ----
 export const TROVE_MANAGER = "0xA39739EF8b0231DbFA0DcdA07d7e29faAbCf4bb2";
@@ -116,66 +122,10 @@ const ARCHIVE_LCD_ORIGIN = "https://api.data.kava.io";
 const TOTAL_COLLATERAL_URL = `${LCD_ORIGIN}/kava/cdp/v1beta1/totalCollateral`;
 const ARCHIVE_TOTAL_COLLATERAL_URL = `${ARCHIVE_LCD_ORIGIN}/kava/cdp/v1beta1/totalCollateral`;
 
-// Captured 2026-09-09 from the public Kava LCD (https://api.data.kava.io).
-const TOTAL_COLLATERAL: KavaCdpTotalsPayload = {
-  total_collateral: [
-    { collateral_type: "bnb-a", amount: { denom: "bnb", amount: "249610005372" } },
-    { collateral_type: "btcb-a", amount: { denom: "btcb", amount: "6256568578" } },
-    { collateral_type: "busd-a", amount: { denom: "busd", amount: "86207769963709" } },
-    { collateral_type: "busd-b", amount: { denom: "busd", amount: "10000000000" } },
-    { collateral_type: "hard-a", amount: { denom: "hard", amount: "0" } },
-    { collateral_type: "hbtc-a", amount: { denom: "hbtc", amount: "65000000000" } },
-    { collateral_type: "swp-a", amount: { denom: "swp", amount: "0" } },
-    { collateral_type: "ukava-a", amount: { denom: "ukava", amount: "40002642242977" } },
-    { collateral_type: "usdt-a", amount: { denom: "erc20/tether/usdt", amount: "102797461579" } },
-    { collateral_type: "xrpb-a", amount: { denom: "xrpb", amount: "172157183731604" } },
-  ],
-};
-
-const TOTAL_PRINCIPAL: KavaCdpPrincipalPayload = {
-  total_principal: [
-    { collateral_type: "bnb-a", amount: { denom: "usdx", amount: "354264229965" } },
-    { collateral_type: "btcb-a", amount: { denom: "usdx", amount: "1639014011659" } },
-    { collateral_type: "busd-a", amount: { denom: "usdx", amount: "837987882801" } },
-    { collateral_type: "busd-b", amount: { denom: "usdx", amount: "89533890" } },
-    { collateral_type: "xrpb-a", amount: { denom: "usdx", amount: "744848610287" } },
-    { collateral_type: "ukava-a", amount: { denom: "usdx", amount: "140555725875" } },
-    { collateral_type: "hard-a", amount: { denom: "usdx", amount: "5804835" } },
-    { collateral_type: "hbtc-a", amount: { denom: "usdx", amount: "3672104985666" } },
-    { collateral_type: "swp-a", amount: { denom: "usdx", amount: "4889684" } },
-    { collateral_type: "usdt-a", amount: { denom: "usdx", amount: "99397193555" } },
-  ],
-};
-
-const CDP_PARAMS: KavaCdpParamsPayload = {
-  params: {
-    collateral_params: [
-      { denom: "bnb", type: "bnb-a", spot_market_id: "bnb:usd", conversion_factor: "8", liquidation_ratio: "1.500000000000000000" },
-      { denom: "btcb", type: "btcb-a", spot_market_id: "btc:usd", conversion_factor: "8", liquidation_ratio: "1.500000000000000000" },
-      { denom: "busd", type: "busd-a", spot_market_id: "busd:usd", conversion_factor: "8", liquidation_ratio: "1.010000000000000000" },
-      { denom: "busd", type: "busd-b", spot_market_id: "busd:usd", conversion_factor: "8", liquidation_ratio: "1.100000000000000000" },
-      { denom: "xrpb", type: "xrpb-a", spot_market_id: "xrp:usd", conversion_factor: "8", liquidation_ratio: "1.500000000000000000" },
-      { denom: "ukava", type: "ukava-a", spot_market_id: "kava:usd", conversion_factor: "6", liquidation_ratio: "1.500000000000000000" },
-      { denom: "hard", type: "hard-a", spot_market_id: "hard:usd", conversion_factor: "6", liquidation_ratio: "1.500000000000000000" },
-      { denom: "hbtc", type: "hbtc-a", spot_market_id: "btc:usd", conversion_factor: "8", liquidation_ratio: "1.500000000000000000" },
-      { denom: "swp", type: "swp-a", spot_market_id: "swp:usd", conversion_factor: "6", liquidation_ratio: "1.500000000000000000" },
-      { denom: "erc20/tether/usdt", type: "usdt-a", spot_market_id: "usdt:usd", conversion_factor: "6", liquidation_ratio: "1.010000000000000000" },
-    ],
-  },
-};
-
-const PRICEFEED_PRICES: KavaPricefeedPricesPayload = {
-  prices: [
-    { market_id: "bnb:usd", price: "741.384999999999977262" },
-    { market_id: "btc:usd", price: "78662.295000000002910383" },
-    { market_id: "busd:usd", price: "1.000000000000000000" },
-    { market_id: "hard:usd", price: "0.001000000000000000" },
-    { market_id: "kava:usd", price: "0.060665000000000001" },
-    { market_id: "usdt:usd", price: "1.000000000000000000" },
-    { market_id: "usdx:usd", price: "0.660000000000000000" },
-    { market_id: "xrp:usd", price: "1.420849999999999976" },
-  ],
-};
+const TOTAL_COLLATERAL: KavaCdpTotalsPayload = NUMERIC_DATA.kavaTotalCollateral;
+const TOTAL_PRINCIPAL: KavaCdpPrincipalPayload = NUMERIC_DATA.kavaTotalPrincipal;
+const CDP_PARAMS: KavaCdpParamsPayload = NUMERIC_DATA.kavaCdpParams;
+const PRICEFEED_PRICES: KavaPricefeedPricesPayload = NUMERIC_DATA.kavaPricefeedPrices;
 
 const BANK_SUPPLY: KavaBankSupplyPayload = {
     amount: { denom: "usdx", amount: "10001377482335" },
@@ -222,35 +172,8 @@ export {
   kavaNetwork,
 };
 
-// ---- Frax balance-sheet capture ----
 export const BALANCE_SHEET_ENDPOINT = "https://api.frax.finance/v2/lfrax/balance-sheet/latest";
-
-// The zkEVM rows carry their terminal balances. A contra row offsets each, so that they add nothing to a test's total.
-export const ferryRows = (fraxPrice = 1) => [
-  ["arbitrum", "0x5a9bef8cea603aac78a523fb245c1a9264d50706", "0x17fc002b466eec40dae837fc4be5c67993ddbd6f"],
-  ["avalanche", "0x5dff474cea8a1fa929ac9a3ce2550376af11d2a8", "0xd24c2ad096400b6fbcd2ad8b24e7acbc21a1da64"],
-  ["boba", "0x5cba95f0c97cf281c37ca7a24d68578ea60d0dd0", "0x7562f525106f5d54e891e005867bf489b5988cd9"],
-  ["bsc", "0x10ef54f944639764d2d5efa272262f06cfaf09ae", "0x90c97f71e18723b0cf0dfa30ee176ab653e89f40"],
-  ...[
-    "0x06fa869caa1160754c6a0b744da6454c5ea325d4",
-    "0x32ddf80508cfd8fed8abe375582fc7cfd20372c4",
-    "0x3ef1d856ea62a2292b8690855042095a7ac48b4b",
-    "0x43959a388603dcb6b02ca084a55d4c7f3b442c57",
-    "0x6ac96f65156281a9383455d704b58a74ea9c9ec4",
-    "0x85c5f05ae4cb68190c695a22b292c3ba90696128",
-    "0x86e71075e55f0aad27d700017e0783458310c98a",
-    "0xa381d58e96ec3818c825e1fb264099448945cf8b",
-    "0xdae210bfb0cf8c81edb4b459e2e0ba14d553e2d9",
-    "0xfb788f9e20ef426a32a67986654750172a6c1788",
-  ].map((holder) => ["ethereum", holder, "0x853d955acef822db058eb8505911ed77f175b99e"]),
-  ["fantom", "0x088be716eca24b143fcc9ed06c6ae9977a469cce", "0xdc301622e621166bd8e82f2ca0a26c13ad0be355"],
-  ["optimism", "0xb781fcac4b8ef06891f9bad7db9c178b1ce67967", "0x2e3d870790dc77a83dd1d18184acc7439a53f475"],
-  ["polygon", "0x6f7f18c15b97dc9fac48ae7f986989f97d25dbc7", "0x45c32fa6df82ead1e2ef74d17b76547eddfaff89"],
-  ["polygon_zkevm", "0xeabd7625056bbd2c260f90d0b08759c69d971a5b", "0xff8544fed5379d9ffa8d47a74ce6b91e632ac44d"],
-  ["zksync", "0x31cda619b96c96bd7ed8463418e0f65c1ffc8d0a", "0xb4c1544cb4163f4c2eca1ae9ce999f63892d912a"],
-  ["ethereum", "0x602ccfee6b4ba8eb5e35cf26e05fdede379e578e", "0xa663b02cf0a4b149d2ad41910cb81e23e1c41c32", "sFRAX"],
-  ["polygon_zkevm", "0xe30521fe7f3beb6ad556887b50739d6c7ca667e6", "0x2c37fb628b35dfdfd515d41b0caae11b542773c3", "sFRAX"],
-].flatMap(([chain, address, tokenAddress, tokenSymbol = "FRAX"]) => {
+export const ferryRows = (fraxPrice = 1) => NUMERIC_DATA.fraxFerryHolders.flatMap(([chain, address, tokenAddress, tokenSymbol = "FRAX"]) => {
   const row = { chain, address, tokenAddress, tokenSymbol, category: "asset:owned:frax", totalValueUsd: 0, tokenQuantity: 0, tokenQuantityE18: "0" };
   if (chain !== "polygon_zkevm") return [row];
   const [tokenQuantity, tokenQuantityE18, price] = tokenSymbol === "sFRAX"
@@ -263,84 +186,22 @@ export const ferryRows = (fraxPrice = 1) => [
 });
 
 export const BALANCE_SHEET_SAMPLE: FraxBalanceSheetResponse = {
-    asOfTimestamp: "2026-04-04T13:03:47.000Z",
-    totalAssets: 123_010_191, tokenPriceUsd: { FRAX: 1, sFRAX: 1 },
-    assets: [
-    ...ferryRows(),
-    { tokenSymbol: "USDC", totalValueUsd: 415_981.93, category: "asset:owned:usd" },
-    { tokenSymbol: "USTB", totalValueUsd: 17_676.98, category: "asset:owned:usd" },
-    { tokenSymbol: "WTGXX", totalValueUsd: 51_149_947.74, category: "asset:owned:usd" },
-    { tokenSymbol: "WTGXX", totalValueUsd: 65_022.57, category: "asset:owned:usd" },
-    { tokenSymbol: "BUIDL", totalValueUsd: 10_000, category: "asset:owned:usd" },
-    { tokenSymbol: "USTB", totalValueUsd: 45_504_345.53, category: "asset:owned:usd" },
-    { tokenSymbol: "WTGXX", totalValueUsd: 8_265_342.81, category: "asset:owned:usd" },
-    { tokenSymbol: "BUIDL", totalValueUsd: 15_581_870.39, category: "asset:owned:usd" },
-    { tokenSymbol: "USDB", totalValueUsd: 2_000_003.7, category: "asset:owned:usd" },
-  ],
+  asOfTimestamp: "2026-04-04T13:03:47.000Z",
+  totalAssets: 123_010_191,
+  tokenPriceUsd: { FRAX: 1, sFRAX: 1 },
+  assets: [...ferryRows(), ...NUMERIC_DATA.fraxOwnedAssets],
 };
 
-// ---- Retired united-por.test.ts payload capture ----
 export const UNITED_POR_ENDPOINT = "https://u.tech/u-client-api/v1/public/u/por";
-
-// Captured 2026-07-09 from GET https://u.tech/u-client-api/v1/public/u/por
 export const UNITED_POR_PAYLOAD: UnitedPorPayload = {
-  accountName: "United Stables",
-  totalReserve: "1038136298.86",
-  totalToken: "1030959209.00",
-  updatedAt: "2026-07-09T16:10:01.559Z",
-  ripcord: false,
-  ripcordDetails: [],
+  accountName: "United Stables", totalReserve: "1038136298.86", totalToken: "1030959209.00",
+  updatedAt: "2026-07-09T16:10:01.559Z", ripcord: false, ripcordDetails: [],
 };
 
-// ---- Existing historical scanner fixture retained from zephyr-scanner.test.ts ----
 export const ZEPHYR_ENDPOINT = "https://zephyrprotocol.com/api/v1/reservesnapshots?limit=1&order=desc";
-export const ZEPHYR_CAPTURE = {
-    total: 580,
-    limit: 1,
-    order: "desc",
-    results: [{
-    captured_at: "2024-03-09T16:00:00.000Z",
-    reserve_height: 773828,
-    previous_height: 773827,
-    hf_version: 11,
-    on_chain: {
-      zeph_reserve_atoms: "3838581055538091486",
-      zeph_reserve: 3_838_581.055538091,
-      zsd_circ_atoms: "385036812914440613",
-      zsd_circ: 385_036.8129144406,
-      reserve_ratio: 3.173356,
-      reserve_ratio_ma: 3.218013,
-      zsd_yield_reserve_atoms: "315747159842202047",
-      zsd_yield_reserve: 315_747.159842202,
-    },
-    pricing_record: {
-      spot: 318310060000,
-      timestamp: 1710000000,
-      reserve_ratio: 3173355150000,
-      reserve_ratio_ma: 3218168250000,
-    },
-    raw: {
-      assets: "1221858966103193233",
-      liabilities: "385036812914440613",
-      zeph_reserve: "3838581055538091486",
-      num_stables: "385036812914440613",
-      zyield_reserve: "315747159842202047",
-      reserve_ratio: "3.173356",
-      reserve_ratio_ma: "3.218013",
-    },
-  }],
-};
+export const ZEPHYR_CAPTURE = NUMERIC_DATA.zephyrCapture;
 
-/**
- * Pinned swanUSD Monolith Lender state shared by the adapter test and the
- * corpus replay.
- *
- * Every word is the verbatim return data of one block-pinned read at Ethereum
- * block 26299913 (0x511909c46dc120a98158ce2e4448efcc536f871038d22645ba2ee24e16d0eb13,
- * 2026-10-29T17:31:59Z), captured from alchemy at 2026-10-29T18:19:44Z. Raw
- * capture: agents/swanusd/research/f/pinned-batch-26299913.json. Lane R2
- * independently derived the same balances and debt from separate pinned reads.
- */
+// Pinned swanUSD Monolith Lender state at Ethereum block 26299913 (2026-10-29T17:31:59Z).
 export const MONOLITH_LENDER_PIN = {
   blockNumber: 26_299_913,
   blockTimestamp: 1_793_295_119,
@@ -375,32 +236,24 @@ export function collateralPriceWord(price: bigint, reduceOnly: boolean, allowLiq
 }
 
 export function pinnedWords(overrides: Record<string, AdapterRpcValue> = {}): Record<string, AdapterRpcValue> {
-  const { lender, collateral, psmAsset, psmVault, coin } = MONOLITH_LENDER_PIN;
-  const base: Record<string, AdapterRpcValue> = {
-    [`ethereum:${lender}:coin()`]: MONOLITH_LENDER_PIN.coin,
-    [`ethereum:${lender}:collateral()`]: MONOLITH_LENDER_PIN.collateral,
-    [`ethereum:${lender}:psmAsset()`]: MONOLITH_LENDER_PIN.psmAsset,
-    [`ethereum:${lender}:psmVault()`]: MONOLITH_LENDER_PIN.psmVault,
-    [`ethereum:${lender}:psmAssetDecimals()`]: 18n,
-    [`ethereum:${lender}:getCollateralPrice()`]: collateralPriceWord(MONOLITH_LENDER_PIN.collateralPrice, false, true),
-    [`ethereum:${lender}:getFeedPrice()`]:
-      `0x${monolithWord(MONOLITH_LENDER_PIN.collateralPrice)}${monolithWord(BigInt(MONOLITH_LENDER_PIN.feedUpdatedAt))}`,
-    [`ethereum:${lender}:stalenessThreshold()`]: MONOLITH_LENDER_PIN.stalenessThreshold,
-    [`ethereum:${lender}:getSellAmountOut(uint256)`]: 10n ** 18n,
-    [`ethereum:${lender}:freePsmAssets()`]: MONOLITH_LENDER_PIN.freePsmAssets,
-    [`ethereum:${lender}:totalPaidDebt()`]: MONOLITH_LENDER_PIN.totalPaidDebt,
-    [`ethereum:${lender}:totalFreeDebt()`]: MONOLITH_LENDER_PIN.totalFreeDebt,
-    [`ethereum:${collateral}:decimals()`]: 18n,
-    [`ethereum:${collateral}:balanceOf(address)`]: MONOLITH_LENDER_PIN.collateralBalance,
-    [`ethereum:${psmAsset}:decimals()`]: 18n,
-    [`ethereum:${psmVault}:asset()`]: MONOLITH_LENDER_PIN.psmAsset,
-    [`ethereum:${psmVault}:balanceOf(address)`]: MONOLITH_LENDER_PIN.psmVaultShares,
-    [`ethereum:${psmVault}:maxWithdraw(address)`]: MONOLITH_LENDER_PIN.psmVaultMaxWithdraw,
-    [`ethereum:${coin}:decimals()`]: 18n,
-    [`ethereum:${coin}:totalSupply()`]: MONOLITH_LENDER_PIN.totalSupply,
+  const p = MONOLITH_LENDER_PIN;
+  const eth = (addr: string, fn: string) => `ethereum:${addr}:${fn}`;
+  return {
+    [eth(p.lender, "coin()")]: p.coin, [eth(p.lender, "collateral()")]: p.collateral,
+    [eth(p.lender, "psmAsset()")]: p.psmAsset, [eth(p.lender, "psmVault()")]: p.psmVault,
+    [eth(p.lender, "psmAssetDecimals()")]: 18n,
+    [eth(p.lender, "getCollateralPrice()")]: collateralPriceWord(p.collateralPrice, false, true),
+    [eth(p.lender, "getFeedPrice()")]: `0x${monolithWord(p.collateralPrice)}${monolithWord(BigInt(p.feedUpdatedAt))}`,
+    [eth(p.lender, "stalenessThreshold()")]: p.stalenessThreshold,
+    [eth(p.lender, "getSellAmountOut(uint256)")]: 10n ** 18n,
+    [eth(p.lender, "freePsmAssets()")]: p.freePsmAssets,
+    [eth(p.lender, "totalPaidDebt()")]: p.totalPaidDebt, [eth(p.lender, "totalFreeDebt()")]: p.totalFreeDebt,
+    [eth(p.collateral, "decimals()")]: 18n, [eth(p.collateral, "balanceOf(address)")]: p.collateralBalance,
+    [eth(p.psmAsset, "decimals()")]: 18n, [eth(p.psmVault, "asset()")]: p.psmAsset,
+    [eth(p.psmVault, "balanceOf(address)")]: p.psmVaultShares, [eth(p.psmVault, "maxWithdraw(address)")]: p.psmVaultMaxWithdraw,
+    [eth(p.coin, "decimals()")]: 18n, [eth(p.coin, "totalSupply()")]: p.totalSupply,
+    ...overrides,
   };
-  for (const [key, value] of Object.entries(overrides)) base[key] = value;
-  return base;
 }
 
 export function pinnedNetwork(overrides: Record<string, AdapterRpcValue> = {}): AdapterNetworkSpec {
