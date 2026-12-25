@@ -35,6 +35,8 @@ import nonEntityDispositionsFile from "@shared/data/entities/non-entity-disposit
 import { classifyCustodyShare, createEntityResolver } from "@shared/lib/entities/resolve";
 import { LENDER_COLLATERAL_CLASS_VALUES, LoanCollateralExposureShardSchema } from "@shared/types/loan-collateral-exposure";
 import { buildClientEntityRegistry } from "../build-data/build-entity-registry";
+import { cdpDriftMessages, mintAssuranceViolationMessages, readLiveRatiosFile } from "../ci/check-safety-score-v9-data";
+import { evaluateMintAssuranceBaseline, findMintAssuranceContradictions } from "../lib/safety-score-v9-mint-assurance-guard";
 import { validateEntityRegistry } from "../ci/check-entity-registry";
 import { buildLoanCollateralExposureIndex } from "../build-data/build-loan-collateral-exposure";
 
@@ -529,5 +531,32 @@ describe("entity registry & non-scoring loan-collateral exposure", () => {
     } finally {
       for (const d of [ok, over, micaBad]) rmSync(d, { recursive: true, force: true });
     }
+  });
+
+  it("enforces CDP drift parsing and mint-assurance ratchet", () => {
+    const ov = (assetId: string, assurance?: unknown, ratio: number | null = null) =>
+      ({ assetId, archetype: ratio !== null ? "cdp" : "fiat-cash", reviewedAt: "2026-12-01", metrics: ratio !== null ? { collateralizationRatio: ratio } : {}, components: assurance ? { assuranceAndReconciliation: assurance } : {} }) as never;
+    const findings = findMintAssuranceContradictions([
+      { id: "bad", mintAuthority: { reconciliation: "periodic", supervision: "attestation-only" }, proofOfReserves: { type: "self-reported" } },
+      { id: "inf", mintAuthority: { reconciliation: "unknown", controls: [{ authorityType: "issuer-backend", directMintAbility: "direct" }] }, proofOfReserves: { type: "self-reported", cadence: "monthly" } },
+      { id: "ok", mintAuthority: { reconciliation: "periodic", supervision: "attestation-only" }, proofOfReserves: { type: "independent-audit", latestReport: { assuranceMethod: "examination", liabilityReconciliation: "full" } } },
+      { id: "frz", status: "frozen", mintAuthority: { reconciliation: "periodic" } },
+    ], new Map([["bad", ov("bad", { quality: "weak" })]]));
+    expect(findings.map((f) => [f.assetId, f.codes])).toEqual([
+      ["bad", ["attestation-only:self-reported-por", "attestation-only:overlay-assurance-weak", "periodic-reconciliation:self-reported-por", "periodic-reconciliation:overlay-assurance-weak"]],
+      ["inf", ["inferred-periodic-reconciliation:self-reported-por"]],
+    ]);
+    expect(evaluateMintAssuranceBaseline(findings, { inf: ["inferred-periodic-reconciliation:self-reported-por"], fixed: ["attestation-only:missing-por"] })).toEqual([
+      expect.stringContaining("bad: new mint-vs-assurance contradiction"), expect.stringContaining("fixed: mint-vs-assurance contradiction resolved"),
+    ]);
+    expect(mintAssuranceViolationMessages()).toEqual([]);
+    expect(cdpDriftMessages([ov("a", undefined, 2)], new Map([["a", 2.5]]))).toEqual([expect.stringContaining("25.0% divergence")]);
+    const dir = mkdtempSync(join(tmpdir(), "v9-ratios-"));
+    try {
+      const p = (n: string, v: unknown) => { const f = join(dir, n); writeFileSync(f, JSON.stringify(v)); return f; };
+      expect(readLiveRatiosFile(p("m.json", { "bold-liquity": 2.4 })).get("bold-liquity")).toBe(2.4);
+      expect(readLiveRatiosFile(p("d.json", [{ success: true, results: [{ stablecoin_id: "bold-liquity", metadata: "{\"collateralizationRatio\":2.5}" }] }])).get("bold-liquity")).toBe(2.5);
+      expect(() => readLiveRatiosFile(p("b.json", { "bold-liquity": "x" }))).toThrow(/live-ratios-invalid/);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 });

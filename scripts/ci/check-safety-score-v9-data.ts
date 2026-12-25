@@ -1,15 +1,33 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { isCanonicalStablecoinId } from "@shared/lib/stablecoin-id";
+import { isRecord } from "@shared/lib/type-guards";
+import { parseIsoDateOrUtcInstantSec } from "@shared/types/date-primitives";
 import { V1005ExecutionCertificatesSchema } from "@shared/types/safety-score-v9-control-scope";
 import {
-  SafetyScoreV9MechanismReviewOverlayFileSchema, uncoveredCollateralizationRatios, type SafetyScoreV9MechanismReviewOverlay,
+  DEFAULT_CDP_DRIFT_RELATIVE_THRESHOLD,
+  DEFAULT_CDP_STALE_AGE_DAYS,
+  detectCdpCollateralizationDrift,
+  SafetyScoreV9MechanismReviewOverlayFileSchema,
+  uncoveredCollateralizationRatios,
+  type CdpCollateralizationDriftOptions,
+  type SafetyScoreV9MechanismReviewOverlay,
 } from "@shared/types/safety-score-v9-mechanism-overlays";
 import { buildRegistries, V9_ROOT } from "../build-data/build-safety-score-v9-sharded-registries";
-import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { CliUsageError, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { driftedArtifactPaths } from "../lib/generated-artifacts";
+import { decodeD1Rows } from "../lib/remote-d1";
 import { reportViolations, sourceViolation } from "../lib/report-violations.mts";
+import {
+  evaluateMintAssuranceBaseline,
+  findMintAssuranceContradictions,
+  MINT_ASSURANCE_CONTRADICTION_BASELINE,
+  readMintAssuranceCoinRecords,
+} from "../lib/safety-score-v9-mint-assurance-guard";
 
-const USAGE = "Usage: node --import tsx scripts/ci/check-safety-score-v9-data.ts [--json]";
+const USAGE =
+  "Usage: node --import tsx scripts/ci/check-safety-score-v9-data.ts [--json] " +
+  "[--live-ratios <wrangler-d1-or-map.json>] [--cdp-drift-threshold <ratio>] [--cdp-stale-days <days>] [--as-of <iso>]";
 
 export const readMechanismOverlays = () => SafetyScoreV9MechanismReviewOverlayFileSchema.parse(
   JSON.parse(readFileSync(join(V9_ROOT, "mechanism-review-overlays-v1.json"), "utf8")),
@@ -19,6 +37,71 @@ export const readMechanismOverlays = () => SafetyScoreV9MechanismReviewOverlayFi
 export function uncoveredRatioMessages(overlays: readonly SafetyScoreV9MechanismReviewOverlay[], liveRatioById?: ReadonlyMap<string, number>): string[] {
   return uncoveredCollateralizationRatios(overlays, liveRatioById).map((row) =>
     `${row.assetId}: ${row.source} ratio ${row.ratio} needs a collateralizationMeasurement at or below it, or a ratioBelowOneReason that covers it (haircut today: ${row.haircutRatio ?? "none"})`);
+}
+
+/** CDP overlays whose live ratio diverges from the curated overlay, is unrecorded, or is stale. */
+export function cdpDriftMessages(
+  overlays: readonly SafetyScoreV9MechanismReviewOverlay[],
+  liveRatioById?: ReadonlyMap<string, number>,
+  opts?: CdpCollateralizationDriftOptions,
+): string[] {
+  return detectCdpCollateralizationDrift(overlays, liveRatioById, opts).map((row) => {
+    const parts: string[] = [];
+    if (row.reasons.includes("ratio-divergence") && row.recordedRatio !== null && row.liveRatio !== null) {
+      const pct = row.relativeDivergence === Infinity ? "inf" : `${(row.relativeDivergence! * 100).toFixed(1)}%`;
+      parts.push(`live ${row.liveRatio.toFixed(4)} vs overlay ${row.recordedRatio} (${pct} divergence)`);
+    }
+    if (row.reasons.includes("unrecorded-live-ratio") && row.liveRatio !== null) {
+      parts.push(`live ratio ${row.liveRatio.toFixed(4)} while overlay metric is unrecorded`);
+    }
+    if (row.reasons.includes("stale-measurement") && row.ageDays !== null) {
+      parts.push(`overlay measuredAt ${row.measuredAt} is ${row.ageDays}d old`);
+    }
+    return `${row.assetId}: CDP collateralization drift (${row.reasons.join(", ")}): ${parts.join("; ")}`;
+  });
+}
+
+/**
+ * Parses either a Wrangler D1 JSON export of `reserve_composition` rows or a
+ * plain `{ "<assetId>": <ratio> }` JSON map into a validated ratio map.
+ */
+export function readLiveRatiosFile(filePath: string): Map<string, number> {
+  const raw = readFileSync(filePath, "utf8");
+  const parsed: unknown = JSON.parse(raw);
+  const out = new Map<string, number>();
+
+  if (Array.isArray(parsed)) {
+    const rows = decodeD1Rows<{ stablecoin_id?: unknown; metadata?: unknown }>(raw);
+    for (const row of rows) {
+      const id = row.stablecoin_id;
+      const meta: unknown = typeof row.metadata === "string" ? JSON.parse(row.metadata) : row.metadata;
+      const ratio = isRecord(meta) ? meta.collateralizationRatio : undefined;
+      if (typeof id !== "string" || !isCanonicalStablecoinId(id) || typeof ratio !== "number" || !Number.isFinite(ratio)) {
+        throw new Error(`live-ratios-invalid: ${String(id)} has no finite collateralizationRatio`);
+      }
+      out.set(id, ratio);
+    }
+    return out;
+  }
+
+  if (!isRecord(parsed)) throw new Error("live-ratios-invalid: expected Wrangler D1 JSON array or object map");
+  for (const [id, ratio] of Object.entries(parsed)) {
+    if (!isCanonicalStablecoinId(id) || typeof ratio !== "number" || !Number.isFinite(ratio)) {
+      throw new Error(`live-ratios-invalid: ${id} has no finite collateralizationRatio`);
+    }
+    out.set(id, ratio);
+  }
+  return out;
+}
+
+/** Cross-domain mint reconciliation/supervision vs reserve assurance ratchet violations. */
+export function mintAssuranceViolationMessages(
+  root = V9_ROOT,
+  overlays: readonly SafetyScoreV9MechanismReviewOverlay[] = readMechanismOverlays(),
+): string[] {
+  const records = readMintAssuranceCoinRecords(root);
+  const overlayById = new Map(overlays.map((overlay) => [overlay.assetId, overlay]));
+  return evaluateMintAssuranceBaseline(findMintAssuranceContradictions(records, overlayById));
 }
 
 export function checkSafetyScoreData(root = V9_ROOT): number {
@@ -39,14 +122,68 @@ export function checkSafetyScoreData(root = V9_ROOT): number {
 }
 
 runDirectCli(import.meta.url, () => {
-  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { json: { type: "boolean" } } });
+  const { values } = parseStrictCliArgs(process.argv.slice(2), {
+    options: {
+      json: { type: "boolean" },
+      "live-ratios": { type: "string" },
+      "cdp-drift-threshold": { type: "string" },
+      "cdp-stale-days": { type: "string" },
+      "as-of": { type: "string" },
+    },
+  });
   if (writeCliHelpIfRequested(values, USAGE)) return;
+
+  const relativeThreshold = values["cdp-drift-threshold"] === undefined
+    ? DEFAULT_CDP_DRIFT_RELATIVE_THRESHOLD
+    : Number(values["cdp-drift-threshold"]);
+  if (!Number.isFinite(relativeThreshold) || relativeThreshold < 0) {
+    throw new CliUsageError("--cdp-drift-threshold must be a finite non-negative number");
+  }
+  const staleAgeDays = values["cdp-stale-days"] === undefined
+    ? DEFAULT_CDP_STALE_AGE_DAYS
+    : Number(values["cdp-stale-days"]);
+  if (!Number.isInteger(staleAgeDays) || staleAgeDays <= 0) {
+    throw new CliUsageError("--cdp-stale-days must be a positive integer");
+  }
+  let asOfSec: number | undefined;
+  if (typeof values["as-of"] === "string") {
+    asOfSec = parseIsoDateOrUtcInstantSec(values["as-of"]);
+    if (!Number.isFinite(asOfSec)) {
+      throw new CliUsageError("--as-of must be a valid YYYY-MM-DD date or UTC ISO instant");
+    }
+  }
+
   const guard = "safety-score-v9-data";
   const violations = [];
   let summary;
   try {
-    summary = `Safety Score data OK (${checkSafetyScoreData()} shards)`;
-    violations.push(...uncoveredRatioMessages(readMechanismOverlays()).map((message) => sourceViolation(guard, message, V9_ROOT)));
+    const shards = checkSafetyScoreData();
+    const overlays = readMechanismOverlays();
+    const records = readMintAssuranceCoinRecords(V9_ROOT);
+    const activeIds = new Set(records.filter((record) => (record.status ?? "active") === "active").map((record) => record.id));
+    const overlayById = new Map(overlays.map((overlay) => [overlay.assetId, overlay]));
+    const liveRatios = typeof values["live-ratios"] === "string" ? readLiveRatiosFile(values["live-ratios"]) : undefined;
+
+    violations.push(
+      ...uncoveredRatioMessages(overlays, liveRatios).map((message) => sourceViolation(guard, message, V9_ROOT)),
+      ...evaluateMintAssuranceBaseline(findMintAssuranceContradictions(records, overlayById))
+        .map((message) => sourceViolation(guard, message, V9_ROOT)),
+    );
+    if (liveRatios !== undefined || asOfSec !== undefined) {
+      violations.push(
+        ...cdpDriftMessages(overlays, liveRatios, {
+          relativeThreshold,
+          staleAgeDays,
+          nowSec: asOfSec,
+          activeAssetIds: activeIds,
+        }).map((message) => sourceViolation(guard, message, V9_ROOT)),
+      );
+    }
+    const activeMeasuredCdpCount = overlays.filter(
+      (overlay) => overlay.archetype === "cdp" && activeIds.has(overlay.assetId) && overlay.metrics.collateralizationRatio != null,
+    ).length;
+    const baselinedCount = Object.keys(MINT_ASSURANCE_CONTRADICTION_BASELINE).length;
+    summary = `Safety Score data OK (${shards} shards; ${activeMeasuredCdpCount} active measured CDP overlays; ${baselinedCount} baselined mint-assurance pending #945)`;
   } catch (error) {
     violations.push(sourceViolation(guard, error instanceof Error ? error.message : String(error), V9_ROOT));
   }

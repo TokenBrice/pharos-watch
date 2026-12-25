@@ -85,21 +85,22 @@ describe("curation sweep executable workflow contract", () => {
 
   // Runs the real step and check; only the Wrangler read is a stub.
   it.each([
-    ["lists nothing for a clean set", [1], 0, 0, "1 current ratios checked"],
-    ["lists a low ratio without failing", [0.5], 0, 0, "usdc-circle: live ratio 0.5"],
-    ["does not call a retained snapshot live", [1], 10, 0, "0 current ratios checked, 0 to review, 1 without admitted evidence\nWithout admitted evidence, so they prove nothing about today: usdc-circle 1 (stale; fetched"],
-    ["fails on empty rows", [], 0, 1, "live-ratios-unavailable"],
-    ["fails on a boolean ratio, even in a rejected snapshot", [true], 0, 1, "live-ratios-unavailable"],
-    ["fails on a row without columns", [undefined], 0, 1, "live-ratios-unavailable"],
-  ])("live reserve ratios: %s", (_, ratios, ageDays, status, report) => {
+    ["lists nothing for a clean set", "usdc-circle", [1], 0, 0, "1 current ratios checked"],
+    ["lists a low ratio without failing", "usdc-circle", [0.5], 0, 0, "usdc-circle: live ratio 0.5"],
+    ["lists CDP live-vs-overlay drift without failing", "bold-liquity", [3.5], 0, 0, "bold-liquity: CDP collateralization drift (ratio-divergence)"],
+    ["does not call a retained snapshot live", "usdc-circle", [1], 10, 0, "0 current ratios checked, 0 to review, 1 without admitted evidence\nWithout admitted evidence, so they prove nothing about today: usdc-circle 1 (stale; fetched"],
+    ["fails on empty rows", "usdc-circle", [], 0, 1, "live-ratios-unavailable"],
+    ["fails on a boolean ratio, even in a rejected snapshot", "usdc-circle", [true], 0, 1, "live-ratios-unavailable"],
+    ["fails on a row without columns", "usdc-circle", [undefined], 0, 1, "live-ratios-unavailable"],
+  ])("live reserve ratios: %s", (_, coinId, ratios, ageDays, status, report) => {
     const dir = tempDir();
     for (const path of ["agents/sweep", "worker"]) mkdirSync(join(dir, path), { recursive: true });
-    const config = WORKER_TRACKED_META_BY_ID.get("usdc-circle")!.liveReservesConfig!;
+    const config = WORKER_TRACKED_META_BY_ID.get(coinId)!.liveReservesConfig!;
     const at = Math.floor(Date.now() / 1_000) - ageDays * 86_400;
     const results = ratios.map((collateralizationRatio) => collateralizationRatio === undefined ? {} : ({
-      stablecoin_id: "usdc-circle", source: config.adapter, config_fingerprint: computeLiveReserveConfigFingerprint(config),
+      stablecoin_id: coinId, source: config.adapter, config_fingerprint: computeLiveReserveConfigFingerprint(config),
       fetched_at: at, last_success_at: at, attempt_id: "a", last_success_attempt_id: "a", slices: collateralizationRatio === true ? "[]" : '[{"name":"Cash","pct":100,"risk":"low"}]',
-      metadata: JSON.stringify({ freshnessMode: "verified", sourceTimestamp: at, collateralizationRatio }),
+      metadata: JSON.stringify({ freshnessMode: coinId === "bold-liquity" ? "not-applicable" : "verified", sourceTimestamp: at, collateralizationRatio }),
     }));
     writeFileSync(join(dir, "npx"), `#!/bin/bash
 [ "$2" = wrangler ] && { echo '${JSON.stringify([{ success: true, results }])}'; exit; }
