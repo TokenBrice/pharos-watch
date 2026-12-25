@@ -545,6 +545,302 @@
         "surface:8e7c15269f3ea9c25bc84fec"
       ],
       "rationale": "Crown documents BRLV burn, reserve liquidation and BRL bank payout. The instant rail has unquantified daily account limits and funding conditions; standard settlement is expressly targeted and subject to commercially reasonable efforts and banking/liquidation conditions. No executable amount, quantified facility size or committed completed-payout deadline is published in the reviewed materials. Reserves, legal reserve rights and 24/7 marketing are not capacity."
+    },
+    {
+      "_order": 2299,
+      "id": "sw3-20261225-brlv-crown-cash-liquidity",
+      "assetId": "brlv-crown",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:f0435d4dce4ef30397f9f6dd",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 3 (2026-12-25)",
+      "rationale": "Verified 2026-12-25 from Crown BRLV technical note NT-12/2026 (base date 2026-12-03, signed 2026-12-04) and the Crown transparency page. The Cash and equivalents row (R$977.42; 0.000259%) discloses only the aggregate BRL balance without identifying the bank/custodian, whether the balance is on-demand cash versus a cash-equivalent instrument, or a maximum cash-realization interval (liquidityHorizon).",
+      "sourcesRefs": [
+        "source:752096f54bb33bd4f7e12b0e",
+        "source:c7d07a2df5f6268e32f6ae78"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2eb434190d35d0e67611b3eb",
+        "surface:3e71854e108696ab64499bca"
+      ]
+    },
+    {
+      "_order": 2314,
+      "id": "sw3-w4-brlv-crown-kc-32644fe59a054d3e16de-path-certificate-im",
+      "assetId": "brlv-crown",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:brlv-crown:32644fe59a054d3e16de:path:certificate-implementation-upgrade",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Re-verified on Base at pinned block 75182535 (2026-12-25T19:28:02Z). Crown publishes no address-bound MPC/HSM custody or human signer-independence attestation for Base EOA/delegated-EOA controllers (0x239d4a, 0x548634, 0x7ecf4c, 0xe4ebf3, 0x38e473, 0x8ce4d1, 0xc2f5fc). Extends existing Crown keyCustody non-disclosure C coverage to all newly derived control/path keys; no-scoring-path documentation factor only.",
+      "sourcesRefs": [
+        "source:549ab9ed3279a275984eba45",
+        "source:218aaacb1795fc7d4fe33e0a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:04c4578a3ee5bed7ffdb826f",
+        "surface:ec0e7e629fcd003c9af4fe94",
+        "surface:912d66012db5cb990763c4ad"
+      ]
+    },
+    {
+      "_order": 2315,
+      "id": "sw3-w4-brlv-crown-kc-460844728c6fa2b500db",
+      "assetId": "brlv-crown",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:brlv-crown:460844728c6fa2b500db",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Re-verified on Base at pinned block 75182535 (2026-12-25T19:28:02Z). Crown publishes no address-bound MPC/HSM custody or human signer-independence attestation for Base EOA/delegated-EOA controllers (0x239d4a, 0x548634, 0x7ecf4c, 0xe4ebf3, 0x38e473, 0x8ce4d1, 0xc2f5fc). Extends existing Crown keyCustody non-disclosure C coverage to all newly derived control/path keys; no-scoring-path documentation factor only.",
+      "sourcesRefs": [
+        "source:549ab9ed3279a275984eba45",
+        "source:218aaacb1795fc7d4fe33e0a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:04c4578a3ee5bed7ffdb826f",
+        "surface:ec0e7e629fcd003c9af4fe94",
+        "surface:912d66012db5cb990763c4ad"
+      ]
+    },
+    {
+      "_order": 2316,
+      "id": "sw3-w4-brlv-crown-kc-5c92e1ba44a09fa0e6aa",
+      "assetId": "brlv-crown",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:brlv-crown:5c92e1ba44a09fa0e6aa",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Re-verified on Base at pinned block 75182535 (2026-12-25T19:28:02Z). Crown publishes no address-bound MPC/HSM custody or human signer-independence attestation for Base EOA/delegated-EOA controllers (0x239d4a, 0x548634, 0x7ecf4c, 0xe4ebf3, 0x38e473, 0x8ce4d1, 0xc2f5fc). Extends existing Crown keyCustody non-disclosure C coverage to all newly derived control/path keys; no-scoring-path documentation factor only.",
+      "sourcesRefs": [
+        "source:549ab9ed3279a275984eba45",
+        "source:218aaacb1795fc7d4fe33e0a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:04c4578a3ee5bed7ffdb826f",
+        "surface:ec0e7e629fcd003c9af4fe94",
+        "surface:912d66012db5cb990763c4ad"
+      ]
+    },
+    {
+      "_order": 2317,
+      "id": "sw3-w4-brlv-crown-kc-8c4f128de0cc35fb052c",
+      "assetId": "brlv-crown",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:brlv-crown:8c4f128de0cc35fb052c",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Re-verified on Base at pinned block 75182535 (2026-12-25T19:28:02Z). Crown publishes no address-bound MPC/HSM custody or human signer-independence attestation for Base EOA/delegated-EOA controllers (0x239d4a, 0x548634, 0x7ecf4c, 0xe4ebf3, 0x38e473, 0x8ce4d1, 0xc2f5fc). Extends existing Crown keyCustody non-disclosure C coverage to all newly derived control/path keys; no-scoring-path documentation factor only.",
+      "sourcesRefs": [
+        "source:549ab9ed3279a275984eba45",
+        "source:218aaacb1795fc7d4fe33e0a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:04c4578a3ee5bed7ffdb826f",
+        "surface:ec0e7e629fcd003c9af4fe94",
+        "surface:912d66012db5cb990763c4ad"
+      ]
+    },
+    {
+      "_order": 2318,
+      "id": "sw3-w4-brlv-crown-kc-95831d07d78f64cb767f-path-gateway-native",
+      "assetId": "brlv-crown",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:brlv-crown:95831d07d78f64cb767f:path:gateway-native-role-upgrade",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Re-verified on Base at pinned block 75182535 (2026-12-25T19:28:02Z). Crown publishes no address-bound MPC/HSM custody or human signer-independence attestation for Base EOA/delegated-EOA controllers (0x239d4a, 0x548634, 0x7ecf4c, 0xe4ebf3, 0x38e473, 0x8ce4d1, 0xc2f5fc). Extends existing Crown keyCustody non-disclosure C coverage to all newly derived control/path keys; no-scoring-path documentation factor only.",
+      "sourcesRefs": [
+        "source:549ab9ed3279a275984eba45",
+        "source:218aaacb1795fc7d4fe33e0a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:04c4578a3ee5bed7ffdb826f",
+        "surface:ec0e7e629fcd003c9af4fe94",
+        "surface:912d66012db5cb990763c4ad"
+      ]
+    },
+    {
+      "_order": 2319,
+      "id": "sw3-w4-brlv-crown-kc-f2425dd5c07ad4b5bcc7",
+      "assetId": "brlv-crown",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:brlv-crown:f2425dd5c07ad4b5bcc7",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Re-verified on Base at pinned block 75182535 (2026-12-25T19:28:02Z). Crown publishes no address-bound MPC/HSM custody or human signer-independence attestation for Base EOA/delegated-EOA controllers (0x239d4a, 0x548634, 0x7ecf4c, 0xe4ebf3, 0x38e473, 0x8ce4d1, 0xc2f5fc). Extends existing Crown keyCustody non-disclosure C coverage to all newly derived control/path keys; no-scoring-path documentation factor only.",
+      "sourcesRefs": [
+        "source:549ab9ed3279a275984eba45",
+        "source:218aaacb1795fc7d4fe33e0a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:04c4578a3ee5bed7ffdb826f",
+        "surface:ec0e7e629fcd003c9af4fe94",
+        "surface:912d66012db5cb990763c4ad"
+      ]
+    },
+    {
+      "_order": 2320,
+      "id": "sw3-w4-brlv-crown-kc-f51d3dade8d681c3d34e-path-authorized-can",
+      "assetId": "brlv-crown",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:brlv-crown:f51d3dade8d681c3d34e:path:authorized-canonical-rewards",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Re-verified on Base at pinned block 75182535 (2026-12-25T19:28:02Z). Crown publishes no address-bound MPC/HSM custody or human signer-independence attestation for Base EOA/delegated-EOA controllers (0x239d4a, 0x548634, 0x7ecf4c, 0xe4ebf3, 0x38e473, 0x8ce4d1, 0xc2f5fc). Extends existing Crown keyCustody non-disclosure C coverage to all newly derived control/path keys; no-scoring-path documentation factor only.",
+      "sourcesRefs": [
+        "source:549ab9ed3279a275984eba45",
+        "source:218aaacb1795fc7d4fe33e0a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:04c4578a3ee5bed7ffdb826f",
+        "surface:ec0e7e629fcd003c9af4fe94",
+        "surface:912d66012db5cb990763c4ad"
+      ]
+    },
+    {
+      "_order": 2321,
+      "id": "sw3-w4-brlv-crown-kc-f51d3dade8d681c3d34e-path-authorized-rew",
+      "assetId": "brlv-crown",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:brlv-crown:f51d3dade8d681c3d34e:path:authorized-rewards-pause",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Re-verified on Base at pinned block 75182535 (2026-12-25T19:28:02Z). Crown publishes no address-bound MPC/HSM custody or human signer-independence attestation for Base EOA/delegated-EOA controllers (0x239d4a, 0x548634, 0x7ecf4c, 0xe4ebf3, 0x38e473, 0x8ce4d1, 0xc2f5fc). Extends existing Crown keyCustody non-disclosure C coverage to all newly derived control/path keys; no-scoring-path documentation factor only.",
+      "sourcesRefs": [
+        "source:549ab9ed3279a275984eba45",
+        "source:218aaacb1795fc7d4fe33e0a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:04c4578a3ee5bed7ffdb826f",
+        "surface:ec0e7e629fcd003c9af4fe94",
+        "surface:912d66012db5cb990763c4ad"
+      ]
+    },
+    {
+      "_order": 2322,
+      "id": "sw3-w4-brlv-crown-kc-f51d3dade8d681c3d34e-path-implementation",
+      "assetId": "brlv-crown",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:brlv-crown:f51d3dade8d681c3d34e:path:implementation-upgrade",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Re-verified on Base at pinned block 75182535 (2026-12-25T19:28:02Z). Crown publishes no address-bound MPC/HSM custody or human signer-independence attestation for Base EOA/delegated-EOA controllers (0x239d4a, 0x548634, 0x7ecf4c, 0xe4ebf3, 0x38e473, 0x8ce4d1, 0xc2f5fc). Extends existing Crown keyCustody non-disclosure C coverage to all newly derived control/path keys; no-scoring-path documentation factor only.",
+      "sourcesRefs": [
+        "source:549ab9ed3279a275984eba45",
+        "source:218aaacb1795fc7d4fe33e0a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:04c4578a3ee5bed7ffdb826f",
+        "surface:ec0e7e629fcd003c9af4fe94",
+        "surface:912d66012db5cb990763c4ad"
+      ]
+    },
+    {
+      "_order": 2323,
+      "id": "sw3-w4-brlv-crown-kc-f51d3dade8d681c3d34e-path-role-managemen",
+      "assetId": "brlv-crown",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:brlv-crown:f51d3dade8d681c3d34e:path:role-management",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Re-verified on Base at pinned block 75182535 (2026-12-25T19:28:02Z). Crown publishes no address-bound MPC/HSM custody or human signer-independence attestation for Base EOA/delegated-EOA controllers (0x239d4a, 0x548634, 0x7ecf4c, 0xe4ebf3, 0x38e473, 0x8ce4d1, 0xc2f5fc). Extends existing Crown keyCustody non-disclosure C coverage to all newly derived control/path keys; no-scoring-path documentation factor only.",
+      "sourcesRefs": [
+        "source:549ab9ed3279a275984eba45",
+        "source:218aaacb1795fc7d4fe33e0a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:04c4578a3ee5bed7ffdb826f",
+        "surface:ec0e7e629fcd003c9af4fe94",
+        "surface:912d66012db5cb990763c4ad"
+      ]
     }
   ],
   "sourceObservations": [
@@ -655,6 +951,54 @@
         "excerpt": "Proceeds are transferred to the client’s bank account.",
         "assertion": "The exact BRLV whitepaper describes burn, reserve-asset liquidation and bank payout; its instant-conversion marketing gives no amount allocation or committed completion bound."
       }
+    },
+    {
+      "_order": 3316,
+      "id": "source:752096f54bb33bd4f7e12b0e",
+      "value": {
+        "url": "https://dfg4lo8c2lfcn.cloudfront.net/report_brlv_12_2026_pt_e7e14df401.pdf",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": "2026-12-03",
+        "location": "Section 3 Composição das Reservas",
+        "excerpt": "Lists only aggregate category label 'Caixa e Equivalentes de Caixa' = R$ 977,42 (0,00%) without naming the depository institution, account type, or cash-realization SLA.",
+        "assertion": "The newest Crown BRLV technical note (NT-12/2026, base date 2026-12-03, signed 2026-12-04) does not disclose a liquidityHorizon or demand-deposit terms for the Cash and equivalents slice."
+      }
+    },
+    {
+      "_order": 3317,
+      "id": "source:c7d07a2df5f6268e32f6ae78",
+      "value": {
+        "url": "https://www.crown-brlv.com/transparencia/",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": null,
+        "location": "Crown BRLV Portuguese transparency index",
+        "excerpt": "No newer monthly report after NT-12/2026 and no cash-account institution or realization-horizon disclosure.",
+        "assertion": "Neither the transparency index nor the linked platform terms disclose maximum realization timing for the Cash and equivalents reserve slice."
+      }
+    },
+    {
+      "_order": 3345,
+      "id": "source:549ab9ed3279a275984eba45",
+      "value": {
+        "url": "https://basescan.org/block/75182535",
+        "observedAt": "2026-12-25T19:28:02Z",
+        "datumAsOf": "2026-12-25T19:28:02Z",
+        "location": "Base block 75182535 (hash 0xedb419a93c62ae53e626a5411357e5b88904b0de58c5fba4efc3c0a20b233a42)",
+        "excerpt": "eth_getCode confirms 0x239d4a24..., 0x548634f2..., 0x7ecf4c03..., 0xe4ebf321..., 0xc2f5fc35... have codeLen=0 (EOAs) and 0x38e47312..., 0x8ce4d15c... have codeLen=23 (EIP-7702 delegated EOAs).",
+        "assertion": "On-chain code reads establish EOA/delegated-EOA controller posture only and cannot reveal off-chain HSM/MPC custody or human approval independence."
+      }
+    },
+    {
+      "_order": 3346,
+      "id": "source:218aaacb1795fc7d4fe33e0a",
+      "value": {
+        "url": "https://docs.crown.fi",
+        "observedAt": "2026-12-25T19:28:02Z",
+        "datumAsOf": null,
+        "location": "Crown BRLV public documentation",
+        "excerpt": "No public Crown documentation binds MPC/HSM custody, signer independence, or internal approval policy to specific Base issuance, rewards, upgrade, or gateway EOA addresses.",
+        "assertion": "Key custody and human approval independence for these Base controller addresses remain undisclosed by the issuer."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -732,6 +1076,31 @@
       "_order": 3491,
       "id": "surface:8e7c15269f3ea9c25bc84fec",
       "value": "https://crown-2b36dce9.mintlify.app/whitepaper"
+    },
+    {
+      "_order": 3920,
+      "id": "surface:2eb434190d35d0e67611b3eb",
+      "value": "https://dfg4lo8c2lfcn.cloudfront.net/report_brlv_12_2026_pt_e7e14df401.pdf"
+    },
+    {
+      "_order": 3921,
+      "id": "surface:3e71854e108696ab64499bca",
+      "value": "https://www.crown-brlv.com/transparencia/"
+    },
+    {
+      "_order": 3933,
+      "id": "surface:04c4578a3ee5bed7ffdb826f",
+      "value": "https://docs.crown.fi"
+    },
+    {
+      "_order": 3934,
+      "id": "surface:ec0e7e629fcd003c9af4fe94",
+      "value": "https://crown.fi"
+    },
+    {
+      "_order": 3935,
+      "id": "surface:912d66012db5cb990763c4ad",
+      "value": "https://basescan.org/block/75182535"
     }
   ]
 }

@@ -147,7 +147,7 @@
       "rationale": "MegaUSD terms establish the exact direct USDm redemption to USDC or other supported assets for whitelisted Mint Users. Limits may be imposed, and service availability and timeliness are expressly unguaranteed. No numeric executable allowance, funded payout facility or committed completion bound is published in the re-opened agreement and terms; backing is not capacity."
     },
     {
-      "_order": 2311,
+      "_order": 2404,
       "id": "sw3-3a1-20261225-usdm-mega-exit-settlement",
       "assetId": "usdm-mega",
       "scope": {
@@ -235,7 +235,7 @@
       }
     },
     {
-      "_order": 3348,
+      "_order": 3465,
       "id": "source:acd662c6259b395ce44aefb9",
       "value": {
         "url": "https://app.megausd.money/mint-agreement",
@@ -247,7 +247,7 @@
       }
     },
     {
-      "_order": 3349,
+      "_order": 3466,
       "id": "source:b179627ecef2d10f0fc94e8b",
       "value": {
         "url": "https://app.megausd.money/terms",

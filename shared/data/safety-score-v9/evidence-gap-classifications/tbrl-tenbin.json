@@ -1,7 +1,7 @@
 {
   "entries": [
     {
-      "_order": 2330,
+      "_order": 2395,
       "id": "sw3-3a1-20261225-tbrl-tenbin-exit-settlement",
       "assetId": "tbrl-tenbin",
       "scope": {
@@ -27,7 +27,7 @@
       ]
     },
     {
-      "_order": 2331,
+      "_order": 2396,
       "id": "sw3-3a1-20261225-tbrl-tenbin-exit-cost",
       "assetId": "tbrl-tenbin",
       "scope": {
@@ -54,7 +54,7 @@
       ]
     },
     {
-      "_order": 2332,
+      "_order": 2397,
       "id": "sw3-3a1-20261225-tbrl-tenbin-exit-capacity",
       "assetId": "tbrl-tenbin",
       "scope": {

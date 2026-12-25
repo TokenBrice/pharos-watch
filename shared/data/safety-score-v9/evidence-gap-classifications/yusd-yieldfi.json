@@ -854,6 +854,136 @@
         "surface:2eacc548180e182b3c3d9705"
       ],
       "rationale": "The compiled control inventory is bounded because ten independently identified BridgeCCIP controls carry no issuer-published authority or key-custody boundary. YieldFi's directory publishes one Bridge address per chain, the common Administrator role registry and the BridgeCCIP burn/mint and LockBox lock/unlock semantics, but no signer identity, threshold, custody arrangement, approval policy, lane rate limit or peer set for any of them, and no incident register. This classification records that the whole-inventory review is limited by issuer non-disclosure rather than by an unsearched question; it asserts no safe-authority or incident-free conclusion and leaves the inventory gap open."
+    },
+    {
+      "_order": 2429,
+      "id": "sw3-w4-yusd-yieldfi-linea-authority-20261225",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:28d1f384eb7600af1c56",
+        "factorKey": "authority",
+        "routeKey": null,
+        "exposureId": "linea:0x4e559dbccbe87de66c6a9f3f25231096f24c2e28",
+        "requiredDatum": "authority"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "Dual-RPC reads at Linea block 32978558-32978561 (2026-12-24) confirmed legacy YTokenL2 0x4e559dbccbe87de66c6a9f3f25231096f24c2e28 is paused with 17.1137 yUSD supply (immaterial share). YieldFi docs (re-verified 2026-12-25) publish no confirmed Linea bridge contract, lockbox share, cap semantics, or incident disclosure for this paused deployment; authority remains researched non-disclosure.",
+      "sourcesRefs": [
+        "source:75dfbfb408b44da8b5a2076e",
+        "source:b9a4c3198d682c5fcc8b461f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:45419da839404ab7fd9e5a34",
+        "surface:dfd011f5188d071a3fcf332c"
+      ]
+    },
+    {
+      "_order": 2430,
+      "id": "sw3-w4-yusd-yieldfi-linea-capauthority-20261225",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:28d1f384eb7600af1c56",
+        "factorKey": "capAuthority",
+        "routeKey": null,
+        "exposureId": "linea:0x4e559dbccbe87de66c6a9f3f25231096f24c2e28",
+        "requiredDatum": "capAuthority"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "Dual-RPC reads at Linea block 32978558-32978561 (2026-12-24) confirmed legacy YTokenL2 0x4e559dbccbe87de66c6a9f3f25231096f24c2e28 is paused with 17.1137 yUSD supply (immaterial share). YieldFi docs (re-verified 2026-12-25) publish no confirmed Linea bridge contract, lockbox share, cap semantics, or incident disclosure for this paused deployment; capAuthority remains researched non-disclosure.",
+      "sourcesRefs": [
+        "source:75dfbfb408b44da8b5a2076e",
+        "source:b9a4c3198d682c5fcc8b461f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:45419da839404ab7fd9e5a34",
+        "surface:dfd011f5188d071a3fcf332c"
+      ]
+    },
+    {
+      "_order": 2431,
+      "id": "sw3-w4-yusd-yieldfi-linea-claimimpairment-20261225",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:28d1f384eb7600af1c56",
+        "factorKey": "claimImpairment",
+        "routeKey": null,
+        "exposureId": "linea:0x4e559dbccbe87de66c6a9f3f25231096f24c2e28",
+        "requiredDatum": "claimImpairment"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "Dual-RPC reads at Linea block 32978558-32978561 (2026-12-24) confirmed legacy YTokenL2 0x4e559dbccbe87de66c6a9f3f25231096f24c2e28 is paused with 17.1137 yUSD supply (immaterial share). YieldFi docs (re-verified 2026-12-25) publish no confirmed Linea bridge contract, lockbox share, cap semantics, or incident disclosure for this paused deployment; claimImpairment remains researched non-disclosure.",
+      "sourcesRefs": [
+        "source:75dfbfb408b44da8b5a2076e",
+        "source:b9a4c3198d682c5fcc8b461f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:45419da839404ab7fd9e5a34",
+        "surface:dfd011f5188d071a3fcf332c"
+      ]
+    },
+    {
+      "_order": 2432,
+      "id": "sw3-w4-yusd-yieldfi-linea-incidentstate-20261225",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:28d1f384eb7600af1c56",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "linea:0x4e559dbccbe87de66c6a9f3f25231096f24c2e28",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "Dual-RPC reads at Linea block 32978558-32978561 (2026-12-24) confirmed legacy YTokenL2 0x4e559dbccbe87de66c6a9f3f25231096f24c2e28 is paused with 17.1137 yUSD supply (immaterial share). YieldFi docs (re-verified 2026-12-25) publish no confirmed Linea bridge contract, lockbox share, cap semantics, or incident disclosure for this paused deployment; incidentState remains researched non-disclosure.",
+      "sourcesRefs": [
+        "source:75dfbfb408b44da8b5a2076e",
+        "source:b9a4c3198d682c5fcc8b461f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:45419da839404ab7fd9e5a34",
+        "surface:dfd011f5188d071a3fcf332c"
+      ]
+    },
+    {
+      "_order": 2433,
+      "id": "sw3-w4-yusd-yieldfi-linea-control-20261225",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:28d1f384eb7600af1c56",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:yusd-yieldfi:28d1f384eb7600af1c56"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "Dual-RPC reads at Linea block 32978558-32978561 (2026-12-24) confirmed legacy YTokenL2 0x4e559dbccbe87de66c6a9f3f25231096f24c2e28 is paused with 17.1137 yUSD supply (immaterial share). YieldFi docs (re-verified 2026-12-25) publish no confirmed Linea bridge contract, lockbox share, cap semantics, or incident disclosure for this paused deployment; control remains researched non-disclosure.",
+      "sourcesRefs": [
+        "source:75dfbfb408b44da8b5a2076e",
+        "source:b9a4c3198d682c5fcc8b461f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:45419da839404ab7fd9e5a34",
+        "surface:dfd011f5188d071a3fcf332c"
+      ]
     }
   ],
   "sourceObservations": [
@@ -1000,6 +1130,30 @@
         "excerpt": "Prime reconciles onchain balances and custody attestations (where applicable) to provide a reserves view ... Exposure is reported token-wise, protocol-wise, and chain-wise ... Liquidity is expressed as a liquidity ladder",
         "assertion": "Describes an analytics product that reports balances, exposure and liquidity. It publishes no dated per-deployment incident record, no bridge-lane authorization detail and no whole-series asset-liability reconciliation statement."
       }
+    },
+    {
+      "_order": 3486,
+      "id": "source:75dfbfb408b44da8b5a2076e",
+      "value": {
+        "url": "https://docs.yield.fi/",
+        "observedAt": "2026-12-25T19:35:00Z",
+        "datumAsOf": null,
+        "location": "YieldFi documentation index",
+        "excerpt": "Lists YieldFi yUSD multi-chain deployments and BridgeCCIP architecture without confirming an active bridge contract, lockbox share, role custody, or incident register for the paused legacy Linea YTokenL2 contract 0x4e559dbccbe87de66c6a9f3f25231096f24c2e28.",
+        "assertion": "YieldFi public documentation (re-verified 2026-12-25) does not publish bridge controller identity, cap semantics, claim-impairment bounds, or incident history for the paused legacy Linea yUSD token."
+      }
+    },
+    {
+      "_order": 3487,
+      "id": "source:b9a4c3198d682c5fcc8b461f",
+      "value": {
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-25T19:35:00Z",
+        "datumAsOf": "2026-12-25",
+        "location": "DefiLlama Hacks API (1,441 rows)",
+        "excerpt": "Zero YieldFi / yUSD entries across 1,441 recorded exploits as of 2026-12-25.",
+        "assertion": "No YieldFi or Linea yUSD exploit is listed in the DefiLlama hack dataset; absence of a listing does not prove no incident occurred."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -1107,6 +1261,11 @@
       "_order": 3281,
       "id": "surface:2eacc548180e182b3c3d9705",
       "value": "https://yield.fi/"
+    },
+    {
+      "_order": 4041,
+      "id": "surface:45419da839404ab7fd9e5a34",
+      "value": "https://docs.yield.fi/"
     }
   ]
 }

@@ -61,7 +61,7 @@
       "rationale": "No whole-supply reconciliation procedure and actual recurring cadence is published for all MUSD mint paths and cross-chain liabilities on a common backing observation clock. Docs disclose Trove accounting; security audits are not financial reconciliation. The owner-controlled mint list additionally authorizes InterestRateManager and EnclaveDebtManager. Per-position debt/fees and NTT lock/burn mechanics do not establish full supply-to-backing assurance or justify not-applicable."
     },
     {
-      "_order": 2286,
+      "_order": 2381,
       "assetId": "meusd-mezo",
       "scope": {
         "pillar": "backing",
@@ -89,7 +89,7 @@
       ]
     },
     {
-      "_order": 2287,
+      "_order": 2382,
       "assetId": "meusd-mezo",
       "scope": {
         "pillar": "backing",
@@ -154,7 +154,7 @@
       }
     },
     {
-      "_order": 3294,
+      "_order": 3449,
       "id": "source:6cba9e17c9ff9a9512184bb7",
       "value": {
         "url": "https://mezo.org/docs/developers/musd/",
@@ -220,7 +220,7 @@
       "value": "https://api.explorer.mezo.org/api/v2/smart-contracts/0x3ea98a11d349b515e628c1cc74ca999230744c43"
     },
     {
-      "_order": 3901,
+      "_order": 4019,
       "id": "surface:ed5932802f5890953785780a",
       "value": "https://mezo.org/docs/users/mainnet/enclaves/"
     },

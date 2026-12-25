@@ -368,7 +368,7 @@
       "rationale": "No deployment-scoped incident register, status page, post-mortem or explicit negative-incident disposition is published for the 0G PYUSDx lane: the issuer documentation describes controls and mechanics but publishes no incident history, and 0G is not among the documented chains. The compiled incidentState factor therefore stays unknown and no negative incident review can be authored from issuer evidence. This records issuer non-disclosure only: it asserts no incident-free finding and leaves the incident datum open."
     },
     {
-      "_order": 2305,
+      "_order": 2387,
       "id": "sw3-3a1-20261225-pyusdx-moonpay-exit-settlement",
       "assetId": "pyusdx-moonpay",
       "scope": {
@@ -579,7 +579,7 @@
       }
     },
     {
-      "_order": 3334,
+      "_order": 3453,
       "id": "source:9ee9b5c841b5f2de29462497",
       "value": {
         "url": "https://www.moonpay.com/legal/pyusdx_terms",
@@ -648,7 +648,7 @@
       "value": "https://www.moonpay.com/enterprise/pyusdx"
     },
     {
-      "_order": 3929,
+      "_order": 4021,
       "id": "surface:b907e8c1eef5a5ed58ec574f",
       "value": "https://dev.enterprise.moonpay.com/issuance/faq.md"
     },

@@ -97,7 +97,7 @@
       "rationale": "No executable redemption capacity bound, daily liquidity cap, or funded cash floor is published for the direct institutional M (M0) offchain-issuer redemption route. M0's MinterGateway documentation confirms that on-chain burnM(minter, amount) only reduces a Minter's $M debt obligation while backing U.S. Treasury collateral is held off-chain in Minter SPVs; on-chain collateral attestations are reserve-backing telemetry rather than executable USD payout capacity. M0's Liquidity documentation states that primary-market direct redemption requires onboarding with an Issuer and that Onchain Orchestration relies on dynamic solver quotes without a published aggregate capacity floor. Minter One Ltd (MXON) Website Terms of Use (March 2026, Section 2) explicitly state that \"Any services provided by Minter One will be subject to separate written agreements entered into between Minter One and the relevant counterparty\" and publish no redemption capacity schedule."
     },
     {
-      "_order": 2301,
+      "_order": 2379,
       "id": "sw3-3a1-20261225-m-m0-exit-settlement",
       "assetId": "m-m0",
       "scope": {
@@ -187,7 +187,7 @@
       }
     },
     {
-      "_order": 3327,
+      "_order": 3445,
       "id": "source:31054fea31958c70e29bd2af",
       "value": {
         "url": "https://www.mxon.co/terms-of-use",
@@ -199,7 +199,7 @@
       }
     },
     {
-      "_order": 3328,
+      "_order": 3446,
       "id": "source:a7e3049183f131ddafcc869c",
       "value": {
         "url": "https://docs.m0.org/build/accessing-liquidity",
@@ -233,12 +233,12 @@
       "value": "https://docs.m0.org/raw/api-reference/protocol/recipes/network-supply.md"
     },
     {
-      "_order": 3926,
+      "_order": 4017,
       "id": "surface:8664955c3af03f16b474ffa8",
       "value": "https://www.mxon.co/"
     },
     {
-      "_order": 3927,
+      "_order": 4018,
       "id": "surface:210e8bc42bd3cd91f53547f3",
       "value": "https://www.m0.org/faq"
     }

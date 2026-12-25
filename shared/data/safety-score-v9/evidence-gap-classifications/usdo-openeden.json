@@ -112,7 +112,7 @@
       "rationale": "USDO terms commit to processing and transmission \"within T+2 U.S. business days\" after acceptance, subject to the agreement, and current documentation identifies USDC as the primary redemption output. This conditional processing/transmission timeline is not a quantitative issuer-wide funded executable amount or a submission-to-final-receipt guarantee; reserves do not supply that missing capacity datum."
     },
     {
-      "_order": 2308,
+      "_order": 2405,
       "id": "sw3-3a1-20261225-usdo-openeden-exit-settlement",
       "assetId": "usdo-openeden",
       "scope": {
@@ -229,7 +229,7 @@
       }
     },
     {
-      "_order": 3340,
+      "_order": 3467,
       "id": "source:e2222abb12661f2185c997ac",
       "value": {
         "url": "https://1846699559-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FNjlMezbFeyn4pWdMN4xV%2Fuploads%2F6KSopl2YVcjSeb8gqeao%2FUSDO%20-%20User%20Agreement%20-%2020261014.pdf?alt=media&token=cf474fc9-af48-41fa-8f6f-756613bbb64c",
@@ -241,7 +241,7 @@
       }
     },
     {
-      "_order": 3341,
+      "_order": 3468,
       "id": "source:e97672da53632cf386b55ed0",
       "value": {
         "url": "https://docs.openeden.com/usdo/usdo-token/redemption-workflow",
@@ -253,7 +253,7 @@
       }
     },
     {
-      "_order": 3342,
+      "_order": 3469,
       "id": "source:14ffc62e44d90eb2ba82a3e6",
       "value": {
         "url": "https://docs.openeden.com/usdo/usdo-token/cut-off-time",
@@ -317,17 +317,17 @@
       "value": "https://docs.openeden.com/usdo/faq.md"
     },
     {
-      "_order": 3932,
+      "_order": 4028,
       "id": "surface:07f5ceacc776b13cca5cf0f0",
       "value": "https://docs.openeden.com/usdo/usdo-token/redemption-workflow"
     },
     {
-      "_order": 3933,
+      "_order": 4029,
       "id": "surface:f87584e3fbf4159ed95ae2b9",
       "value": "https://docs.openeden.com/usdo/usdo-token/cut-off-time"
     },
     {
-      "_order": 3934,
+      "_order": 4030,
       "id": "surface:7b21a9a19808ef5d95dfcaec",
       "value": "https://docs.openeden.com/usdo/developers/contracts.md"
     }

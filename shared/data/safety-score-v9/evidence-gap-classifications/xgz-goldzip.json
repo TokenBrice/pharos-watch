@@ -235,7 +235,7 @@
       "rationale": "The 5 October 2026 allocation CSV names Horsemart Service Limited for all 39 bar serials, but no custody continuity terms are published: the terms allow the operator to appoint and sub-delegate custodians and expressly disclaim liability for custodian insolvency, property loss in custody or transit, and the adequacy of custodian insurance, while clause 4.2 denies holders any proprietary interest in the bars. The docs name only HKGX-accredited vaults and a generic 'Regular audits by accredited firms' claim. Segregation, bankruptcy remoteness, an insurance schedule and a custodian failure or replacement procedure remain undisclosed."
     },
     {
-      "_order": 2340,
+      "_order": 2426,
       "id": "sw3-3a1-20261225-xgz-goldzip-exit-cost",
       "assetId": "xgz-goldzip",
       "scope": {

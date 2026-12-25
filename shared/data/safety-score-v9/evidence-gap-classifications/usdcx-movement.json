@@ -131,7 +131,7 @@
       "rationale": "Whole-allocation leverage cannot be inferred from 1:1 token backing or the inherited no-local-issuance exception. The reviewed issuer technical specification and developer terms do not establish a complete no-borrowing surface or contractual maximum across required layers. Retain existing P3 custodyEscrow and rehypothecationCorrelation C reviews unchanged."
     },
     {
-      "_order": 2312,
+      "_order": 2402,
       "id": "sw3-3a1-20261225-usdcx-movement-exit-settlement",
       "assetId": "usdcx-movement",
       "scope": {
@@ -247,7 +247,7 @@
       }
     },
     {
-      "_order": 3350,
+      "_order": 3461,
       "id": "source:840a1c0b58a608968a18d246",
       "value": {
         "url": "https://raw.githubusercontent.com/circlefin/evm-xreserve-contracts/master/src/xReserve.sol",
@@ -336,12 +336,12 @@
       "value": "https://eth.blockscout.com/address/0x8888888199b2Df864bf678259607d6D5EBb4e3Ce"
     },
     {
-      "_order": 3939,
+      "_order": 4026,
       "id": "surface:4a1aeb6e5a7afe6ae1565ee2",
       "value": "https://developers.circle.com/xreserve/tutorials/initiate-a-withdrawal-as-a-remote-blockchain"
     },
     {
-      "_order": 3940,
+      "_order": 4027,
       "id": "surface:e7085f440a8a0b4fb5ae5ed5",
       "value": "https://raw.githubusercontent.com/circlefin/evm-xreserve-contracts/master/src/xReserve.sol"
     }

@@ -455,6 +455,33 @@
         "surface:feadbd3b93ed7d944d20aaad"
       ],
       "rationale": "MoonPay promises segregated reserves for holders under its general terms. The public terms, Exodus guide and public examination portal do not identify which segregated accounts or custody agreement secure the holder claim for the migrated Solana XO mint. The former M0 relationship no longer corroborates that connection. The gap concerns the specific claim and account coverage. It does not establish a breach of segregation."
+    },
+    {
+      "_order": 2428,
+      "id": "sw3-w4-xo-exodus-keycustody-20261225",
+      "assetId": "xo-exodus",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:xo-exodus:802559da54afe8deb4af",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "The Solana XO program upgrade authority mtdMk1fmT9UuaE7NmqaVU6unuZ21F9AS9dpU4DyxYdW is verified on-chain as a single key, and neither Exodus nor MoonPay public product/legal surfaces disclose its off-chain key-custody architecture, human independence, or approval policy. keyCustody is documentation-only (no-scoring-path).",
+      "sourcesRefs": [
+        "source:ab9a2c8fe872e0ee6d56a60b",
+        "source:61e09643d0effc22a4e98905"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eea2296b5358351635fd92e6",
+        "surface:0741e5d02a42d5dd63d01c75",
+        "surface:e570a80a4bb5d851eece8439"
+      ]
     }
   ],
   "sourceObservations": [
@@ -649,6 +676,30 @@
         "excerpt": "Approved counterparties only.",
         "assertion": "MoonPay describes monthly examinations. Public visitors cannot inspect an XO reserve schedule or an account-level beneficiary designation through this page. No restricted report was accessed."
       }
+    },
+    {
+      "_order": 3484,
+      "id": "source:ab9a2c8fe872e0ee6d56a60b",
+      "value": {
+        "url": "https://www.exodus.com/support/support/en/articles/12626651-getting-started-with-exodus-pay",
+        "observedAt": "2026-12-25T19:35:00Z",
+        "datumAsOf": null,
+        "location": "Getting Started with Exodus Pay",
+        "excerpt": "Describes Exodus Pay user wallet setup and XO usage on Solana without disclosing Solana program upgrade-authority key custody, human approvers, or signing quorum.",
+        "assertion": "Exodus user documentation does not publish key-custody architecture or human approval policy for Solana program upgrade authority mtdMk1fmT9UuaE7NmqaVU6unuZ21F9AS9dpU4DyxYdW."
+      }
+    },
+    {
+      "_order": 3485,
+      "id": "source:61e09643d0effc22a4e98905",
+      "value": {
+        "url": "https://www.moonpay.com/legal/stablecoin_terms",
+        "observedAt": "2026-12-25T19:35:00Z",
+        "datumAsOf": null,
+        "location": "MoonPay Stablecoin Terms",
+        "excerpt": "Legal terms governing MoonPay-issued stablecoins on Solana; publishes no on-chain program upgrade-key custody attestation, signer roster, or operational quorum.",
+        "assertion": "MoonPay Stablecoin Terms do not disclose operational key-custody or human independence controls for the XO Solana upgrade authority EOA."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -691,6 +742,11 @@
       "_order": 3898,
       "id": "surface:eea2296b5358351635fd92e6",
       "value": "https://www.exodus.com/support/support/en/articles/12626651-getting-started-with-exodus-pay"
+    },
+    {
+      "_order": 4040,
+      "id": "surface:e570a80a4bb5d851eece8439",
+      "value": "https://www.exodus.com/investors/news-events/press-releases/detail/95/exodus-moonpay-and-m0-unveil-a-new-digital-dollar-for-everyday-payments"
     }
   ]
 }

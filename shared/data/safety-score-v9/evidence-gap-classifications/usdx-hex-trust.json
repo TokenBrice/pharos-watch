@@ -141,7 +141,7 @@
       "rationale": "Hex Trust USDX product materials and HTMI disclosures establish the issuer redemption channel for approved onboarded parties under agreements. The public surfaces do not publish an executable amount/limit, funded payout facility size or committed completion bound. Backing claims, custody and marketing statements are not executable redemption capacity."
     },
     {
-      "_order": 2310,
+      "_order": 2407,
       "id": "sw3-3a1-20261225-usdx-hex-trust-exit-settlement",
       "assetId": "usdx-hex-trust",
       "scope": {
@@ -304,7 +304,7 @@
       }
     },
     {
-      "_order": 3346,
+      "_order": 3473,
       "id": "source:919c988421a97ae42d90d898",
       "value": {
         "url": "https://www.htdigitalassets.com/",
@@ -316,7 +316,7 @@
       }
     },
     {
-      "_order": 3347,
+      "_order": 3474,
       "id": "source:08ea711d9a00f07f37e4fb73",
       "value": {
         "url": "https://www.htdigitalassets.com/disclaimer",
@@ -375,17 +375,17 @@
       "value": "https://www.hextrust.com/"
     },
     {
-      "_order": 3936,
+      "_order": 4032,
       "id": "surface:a2701a28efb30b52999e4d6a",
       "value": "https://www.htdigitalassets.com/sitemap.xml"
     },
     {
-      "_order": 3937,
+      "_order": 4033,
       "id": "surface:e7322b345b83aa026cb95c6d",
       "value": "https://www.htdigitalassets.com/faq"
     },
     {
-      "_order": 3938,
+      "_order": 4034,
       "id": "surface:b4b07e6268e05a8c4e072b6a",
       "value": "https://www.htdigitalassets.com/usdx"
     }

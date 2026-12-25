@@ -1920,6 +1920,18 @@
         "excerpt": "Redeem whenever you want. Burn the token and receive local currency in your bank account. No delays, no hidden fees.",
         "assertion": "Ripio's live wFIAT page claims on-demand redemption with no delays or hidden fees, directly contradicting the wFIAT Whitepaper p. 3 and publishing no binding terms, limits, fee schedule, or settlement SLA."
       }
+    },
+    {
+      "_order": 3438,
+      "id": "source:78db35bdb09c6d885706ac3d",
+      "value": {
+        "url": "https://horizon.stellar.org/accounts/GABYBMYEJIQWRINN27MLGXW3LQP3IH22VECAZ33YHO5SNYKCWIP5NI4U",
+        "observedAt": "2026-12-25T19:27:54Z",
+        "datumAsOf": "2026-12-25T19:27:54Z",
+        "location": "Stellar Horizon mainnet ledger 66187086 (hash 656123c978880da7c4f92c5957ae6e9b88d84b52b033c053da728fa775f6f474)",
+        "excerpt": "Admin GABYBMYEJIQWRINN27MLGXW3LQP3IH22VECAZ33YHO5SNYKCWIP5NI4U remains a single-key Ed25519 EOA (weight 1, thresholds 0/0/0, last_modified_ledger 65200559).",
+        "assertion": "Admin account posture is confirmed on-chain, while contract supply-cap internals remain unpublished."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -5009,7 +5021,7 @@
       "value": "https://allunity.com/trust-center/"
     },
     {
-      "_order": 3921,
+      "_order": 4010,
       "id": "surface:f4b92fa3378214ea65f00963",
       "value": "https://framerusercontent.com/assets/LL1R6F0Eu0cvvBOEaZSA3z0BAI.pdf"
     },
@@ -5082,6 +5094,26 @@
       "_order": 3997,
       "id": "surface:b33c3c66f90015fbae82cc5d",
       "value": "https://doma.io/proof-of-reserves"
+    },
+    {
+      "_order": 4011,
+      "id": "surface:d6363106d7269bf941bb6767",
+      "value": "https://kinesis.money/redemption/"
+    },
+    {
+      "_order": 4012,
+      "id": "surface:2dc1467f082838e372624d8b",
+      "value": "https://kinesis.money/fees/"
+    },
+    {
+      "_order": 3400,
+      "id": "surface:e89b9ac5a2d5d9c7eb183a3f",
+      "value": "https://www.matrixdock.com/transparency/underlying-assets?type=xaum&language=en"
+    },
+    {
+      "_order": 3896,
+      "id": "surface:1de0ba6a0b345a868983e4cd",
+      "value": "https://horizon.stellar.org/accounts/GABYBMYEJIQWRINN27MLGXW3LQP3IH22VECAZ33YHO5SNYKCWIP5NI4U"
     }
   ]
 }

@@ -280,7 +280,7 @@
       "rationale": "The exact Agant GBPA rail is confirmed through issuer product text and issuer-published reserve attestation workflow. The reviewed surfaces specify no executable redemption amount/limit, committed funded facility size or completed-payment SLA. The £1,000,000 callback threshold governs approvals, not capacity; reserves and marketing are not executable payout capacity. Public Holder/Distribution Agreements were not available in these reviewed surfaces."
     },
     {
-      "_order": 2319,
+      "_order": 2373,
       "id": "sw3-3a1-20261225-gbpa-agant-exit-settlement",
       "assetId": "gbpa-agant",
       "scope": {
@@ -313,7 +313,7 @@
       ]
     },
     {
-      "_order": 2320,
+      "_order": 2374,
       "id": "sw3-3a1-20261225-gbpa-agant-exit-cost",
       "assetId": "gbpa-agant",
       "scope": {

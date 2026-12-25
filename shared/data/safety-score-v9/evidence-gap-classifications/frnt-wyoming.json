@@ -2241,7 +2241,7 @@
       "rationale": "The exact Commission FRNT direct-LSP redemption right is confirmed. Current rules require submission within two Business Days subject to exceptions; the public LSP template describes wire initiation and privately communicated limits but is not an executed agreement. Neither is a funded executable amount/limit/facility or a committed completed-payment SLA. Reserve balances and the reserve-policy Liquidity Fund are not inferred as redemption capacity."
     },
     {
-      "_order": 2317,
+      "_order": 2371,
       "id": "sw3-3a1-20261225-frnt-wyoming-exit-settlement",
       "assetId": "frnt-wyoming",
       "scope": {
@@ -2269,7 +2269,7 @@
       ]
     },
     {
-      "_order": 2318,
+      "_order": 2372,
       "id": "sw3-3a1-20261225-frnt-wyoming-exit-cost",
       "assetId": "frnt-wyoming",
       "scope": {

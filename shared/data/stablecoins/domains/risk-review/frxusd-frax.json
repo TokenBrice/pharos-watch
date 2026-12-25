@@ -2572,13 +2572,12 @@
           "program:solana:E1ht9dUh1ZkgWWRRPCuN3kExEoF2FXiyADXeN3XyMHaQ",
           "account:solana:FSRTW4KPGifKL8yKcZ8mfoR9mKtAjwZiTHbHwgix8AQo"
         ],
-        "canRaiseCap": "unknown",
         "routeChecks": {
           "pausersAdminsUpgraders": "SPL Token 1-of-2 multisig 52e8UiVqx28VEqyiEqMbMVehFC3LheNGqnA9m82XF6GK holds both mintAuthority and freezeAuthority; either the OFTStore PDA (program E1ht9dUh1ZkgWWRRPCuN3kExEoF2FXiyADXeN3XyMHaQ) or admin FSRTW4KPGifKL8yKcZ8mfoR9mKtAjwZiTHbHwgix8AQo can sign. The admin is the vault of Squads V4 multisig 12YeSwsFkfdsJe5SnaXmbo6P5162Uegn1oRFRL4tHh5B (3-of-6, timelock 0, no config authority; members SwNPk1LUm99FqB1fUABpS5RWySurJHaKcbieCCTeQCs, 3gDtP4XdePHqoo1Ghuw5pLLeXxpenEkQYsQtntJTsHSh, 6ordxTGy9Msfwtd4i6Ugd3jd6LBVB5CYUFtQT4NCRGC5, A9jnk3NLx7Z6XsWdL3psvboiu9o9wSn2MLZLVE12VnTU, B8GybVK8Bjxa5MwVMrEPrXyVCP1GKAzeUe67kuyLhmoe, HJ3BjfGcuP6UEsdfjVpnT8GXp6jTALV8dEQS32zpvEWj), which also holds the OFT program upgrade authority with no delay.",
           "rateLimits": "Solana OFT DVN, peer, and rate-limit state were not independently decoded in this pass."
         },
-        "observedAt": "2026-12-06",
-        "observedBlock": 478348616,
+        "observedAt": "2026-12-25",
+        "observedBlock": 485914304,
         "sources": [
           {
             "label": "Frax frxUSD contract addresses",
@@ -2593,7 +2592,7 @@
             "url": "https://solana-mainnet.g.alchemy.com/v2/"
           }
         ],
-        "evidence": "Finalized Solana getAccountInfo reads at slots 478348322 and 478348616 (2026-12-06T22:22:30Z) confirm SPL mint GzX1ireZDU865FiMaKrdVB1H6AE8LAqWYCg6chrMrfBw (supply 350,080.443357586 frxUSD, 9 decimals) sets both mintAuthority and freezeAuthority to SPL Token 1-of-2 multisig 52e8UiVqx28VEqyiEqMbMVehFC3LheNGqnA9m82XF6GK, whose two signers are OFTStore PDA 7LS6y37WXXCyBHkBU6zVpiqaqbkXLr4P85ZhQi3eonSp (owned by program E1ht9dUh1ZkgWWRRPCuN3kExEoF2FXiyADXeN3XyMHaQ) and admin FSRTW4KPGifKL8yKcZ8mfoR9mKtAjwZiTHbHwgix8AQo. The admin branch is the vault of Squads V4 multisig 12YeSwsFkfdsJe5SnaXmbo6P5162Uegn1oRFRL4tHh5B (3-of-6, no timelock); the other branch is the OFT program through the OFTStore PDA."
+        "evidence": "At finalized Solana slot 485914304 (2026-12-25), mint GzX1ireZDU865FiMaKrdVB1H6AE8LAqWYCg6chrMrfBw (supply 350,080.443274771 frxUSD, 9 decimals) has mintAuthority=freezeAuthority=52e8UiVqx28VEqyiEqMbMVehFC3LheNGqnA9m82XF6GK (SPL Token 1-of-2 multisig). Signer 1 (7LS6y37WXXCyBHkBU6zVpiqaqbkXLr4P85ZhQi3eonSp) is an OFT PDA owned by E1ht9dUh1ZkgWWRRPCuN3kExEoF2FXiyADXeN3XyMHaQ; Signer 2 (FSRTW4KPGifKL8yKcZ8mfoR9mKtAjwZiTHbHwgix8AQo) is a plain SystemProgram EOA (11111111111111111111111111111111, dataLen=0). Because threshold=1, the external EOA can invoke SPL MintTo directly without any on-chain supply cap (unbounded)."
       },
       {
         "id": "aptos-frxusd-oft-module",
@@ -2621,13 +2620,13 @@
           "contract:aptos:0xe067037681385b86d8344e6b7746023604c6ac90ddc997ba3c58396c258ad17b",
           "account:aptos:0x6f9e27569fb34873f13a6868b3732b384f81c89fb525a623a969fdba155de21c"
         ],
-        "canRaiseCap": "unknown",
+        "canRaiseCap": true,
         "routeChecks": {
           "pausersAdminsUpgraders": "At aptos ledger version 8394325963 (block 1234314086), ObjectCore owner, OAppStore.admin, and OAppStore.delegate all equal 0x6f9e27569fb34873f13a6868b3732b384f81c89fb525a623a969fdba155de21c; OftImpl holds mint_ref and burn_ref with freeze_fungible_store_enabled=true. Read 2026-12-22 at ledger version 8615561160, 0x6f9e27569fb34873f13a6868b3732b384f81c89fb525a623a969fdba155de21c is a native 3-of-5 multisig (owners 0x62e8ce3fdec85af918b8bc539d217d1efc33969999796f6424dd00783dea61bc, 0x3ab89e94d789ce87c4a72b6e749e5be22cf10946aafc6d138fb102b6fa73e7b, 0x1a29d61eb524bec9dd10da839c0cdfd111f287a4736756cdf2e11460d0e8654a, 0xddef0c56000a4977ff95e03b67675cbb0cba1872555ce3a3a301ad2e097c8d48, 0x9b7e422a1c6008927fc4cdaf247b949c188b0330cd032f5365f0da4a9a633e1e). It can upgrade the package, blocklist or freeze holders, set fees and rate limits, and change peers. No delay was found; DVN and rate-limit settings were not decoded.",
           "rateLimits": "Move OFT peer, DVN, and rate-limit settings were not independently decoded in this pass."
         },
-        "observedAt": "2026-12-06",
-        "observedBlock": 1234314086,
+        "observedAt": "2026-12-25",
+        "observedBlock": 1278566926,
         "sources": [
           {
             "label": "Frax frxUSD contract addresses",
@@ -2642,7 +2641,7 @@
             "url": "https://explorer.aptoslabs.com/account/0xe067037681385b86d8344e6b7746023604c6ac90ddc997ba3c58396c258ad17b?network=mainnet"
           }
         ],
-        "evidence": "At pinned aptos ledger version 8394325963 (block 1234314086, 2026-12-06T22:21:26.838Z), OFT module account 0xe067037681385b86d8344e6b7746023604c6ac90ddc997ba3c58396c258ad17b hosts OftImpl/OftStore holding mint_ref and burn_ref for metadata 0xe4354602aa4311f36240dd57f3f3435ffccdbd0cd2963f1a69da39a2dbcd59b5 (freeze_fungible_store_enabled=true). ObjectCore.owner, OAppStore.admin, and OAppStore.delegate all equal 0x6f9e27569fb34873f13a6868b3732b384f81c89fb525a623a969fdba155de21c. The admin is a native 3-of-5 multisig; key custody and DVN settings are not certified."
+        "evidence": "At Aptos mainnet ledger_version 8653339340 (block_height 1278566926, 2026-12-25), oft_impl_config::Config exposes rate_limit_by_eid (handle 0x63febe6c65c6dd330155aff4abf2c345037f4778ada119a83d48fd513656f1a0) and OAppStore.admin/delegate=0x6f9e27569fb34873f13a6868b3732b384f81c89fb525a623a969fdba155de21c (3-of-5 native multisig) controls rate-limit configuration and package upgrades without delay (canRaiseCap=true -> raiseable)."
       },
       {
         "id": "movement-frxusd-oft-module",
@@ -2670,13 +2669,13 @@
           "contract:movement:0xe067037681385b86d8344e6b7746023604c6ac90ddc997ba3c58396c258ad17b",
           "account:movement:0xda80fe6404a059e99569ba06f8d87814b3a9521c8d6c78ac5ed4ca75ad867ab3"
         ],
-        "canRaiseCap": "unknown",
+        "canRaiseCap": true,
         "routeChecks": {
           "pausersAdminsUpgraders": "At movement ledger version 243137385 (block 108621972), ObjectCore owner, OAppStore.admin, and OAppStore.delegate all equal 0xda80fe6404a059e99569ba06f8d87814b3a9521c8d6c78ac5ed4ca75ad867ab3; OftImpl holds mint_ref and burn_ref with freeze_fungible_store_enabled=true. Read 2026-12-22 at ledger version 245876657, 0xda80fe6404a059e99569ba06f8d87814b3a9521c8d6c78ac5ed4ca75ad867ab3 is a native 3-of-5 multisig (owners 0x62e8ce3fdec85af918b8bc539d217d1efc33969999796f6424dd00783dea61bc, 0x3ab89e94d789ce87c4a72b6e749e5be22cf10946aafc6d138fb102b6fa73e7b, 0x1a29d61eb524bec9dd10da839c0cdfd111f287a4736756cdf2e11460d0e8654a, 0xddef0c56000a4977ff95e03b67675cbb0cba1872555ce3a3a301ad2e097c8d48, 0x9b7e422a1c6008927fc4cdaf247b949c188b0330cd032f5365f0da4a9a633e1e). It can upgrade the package, blocklist or freeze holders, set fees and rate limits, and change peers. No delay was found; DVN and rate-limit settings were not decoded.",
           "rateLimits": "Move OFT peer, DVN, and rate-limit settings were not independently decoded in this pass."
         },
-        "observedAt": "2026-12-06",
-        "observedBlock": 108621972,
+        "observedAt": "2026-12-25",
+        "observedBlock": 110223516,
         "sources": [
           {
             "label": "Frax frxUSD contract addresses",
@@ -2691,7 +2690,7 @@
             "url": "https://explorer.movementnetwork.xyz/account/0xe067037681385b86d8344e6b7746023604c6ac90ddc997ba3c58396c258ad17b?network=mainnet"
           }
         ],
-        "evidence": "At pinned movement ledger version 243137385 (block 108621972, 2026-12-06T22:21:24.986Z), OFT module account 0xe067037681385b86d8344e6b7746023604c6ac90ddc997ba3c58396c258ad17b hosts OftImpl/OftStore holding mint_ref and burn_ref for metadata 0xe4354602aa4311f36240dd57f3f3435ffccdbd0cd2963f1a69da39a2dbcd59b5 (freeze_fungible_store_enabled=true). ObjectCore.owner, OAppStore.admin, and OAppStore.delegate all equal 0xda80fe6404a059e99569ba06f8d87814b3a9521c8d6c78ac5ed4ca75ad867ab3. The admin is a native 3-of-5 multisig; key custody and DVN settings are not certified."
+        "evidence": "At Movement mainnet ledger_version 246368083 (block_height 110223516, 2026-12-25), oft_impl_config::Config exposes rate_limit_by_eid (handle 0x63febe6c65c6dd330155aff4abf2c345037f4778ada119a83d48fd513656f1a0) and OAppStore.admin/delegate=0xda80fe6404a059e99569ba06f8d87814b3a9521c8d6c78ac5ed4ca75ad867ab3 (3-of-5 native multisig) controls rate-limit configuration and package upgrades without delay (canRaiseCap=true -> raiseable)."
       },
       {
         "id": "robinhood-frxusd-oft-admin",

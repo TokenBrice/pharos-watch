@@ -89,7 +89,7 @@
       "rationale": "The required datum is the maximum contractual maturity of the MPD holding of xmd.treasury, which was the unmeasured residual bucket until the reserve reader named it on 2026-12-24. Metallicus public disclosures cover only the supported USDC/PYUSD/USDP basket and publish no instrument terms, backing schedule, or contractual maturity bound for MPD. Because the live slice carries assetClass other (for which maturity is required), maturityDaysMax stays issuer-undisclosed."
     },
     {
-      "_order": 2352,
+      "_order": 2427,
       "id": "sw3-3a1-20261225-xmd-metal-dollar-exit-output",
       "assetId": "xmd-metal-dollar",
       "scope": {

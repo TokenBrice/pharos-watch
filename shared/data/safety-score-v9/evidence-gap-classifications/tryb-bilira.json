@@ -114,7 +114,7 @@
       "rationale": "No numeric same-notional executable redemption capacity, daily TRYB throughput cap, or committed liquidity buffer floor is published by BiLira. The TRYB Terms of Use (last edited 2026-11-08, Sections 3.8, 3.13, 3.15-3.16) establish an eventual 1:1 TRY conversion right through the Platform alongside broad discretionary prohibition/blacklisting powers, and defer unaddressed operational terms to the Framework Agreement. The BiLira Framework Agreement provides that Turkish Lira withdrawal requests are processed on the same day \"subject to FAST transaction limits and cash balance remuneration rules\" without publishing a fixed numeric redemption capacity bound, daily aggregate limit, or funded payout commitment."
     },
     {
-      "_order": 2306,
+      "_order": 2401,
       "id": "sw3-3a1-20261225-tryb-bilira-exit-settlement",
       "assetId": "tryb-bilira",
       "scope": {
@@ -204,7 +204,7 @@
       }
     },
     {
-      "_order": 3335,
+      "_order": 3459,
       "id": "source:eb6a2751ea817819d8fc0030",
       "value": {
         "url": "https://www.bilira.co/en/legal-information/tryb-terms-of-use",
@@ -216,7 +216,7 @@
       }
     },
     {
-      "_order": 3336,
+      "_order": 3460,
       "id": "source:d233b3b3c115db6fb1936600",
       "value": {
         "url": "https://www.bilira.co/en/legal-information/framework-agreement",

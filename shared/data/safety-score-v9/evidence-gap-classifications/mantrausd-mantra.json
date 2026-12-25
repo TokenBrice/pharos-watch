@@ -186,7 +186,7 @@
       "rationale": "The exact mantraUSD institutional route is documented with standard T+2 settlement, expressly subject to delay or suspension. Neither the reviewed operating guide nor whitepaper publishes an executable redemption amount/limit, funded facility size or committed completion SLA. Treasury backing is not payout capacity."
     },
     {
-      "_order": 2302,
+      "_order": 2380,
       "id": "sw3-3a1-20261225-mantrausd-mantra-exit-settlement",
       "assetId": "mantrausd-mantra",
       "scope": {
@@ -312,7 +312,7 @@
       }
     },
     {
-      "_order": 3329,
+      "_order": 3447,
       "id": "source:81e0a77da68af049f4ce3219",
       "value": {
         "url": "https://assets.mantrausd.com/whitepaper.pdf",
@@ -324,7 +324,7 @@
       }
     },
     {
-      "_order": 3330,
+      "_order": 3448,
       "id": "source:a7036dac38dda3dbf8d78204",
       "value": {
         "url": "https://docs.mantrausd.com/how-it-works/minting-burning",

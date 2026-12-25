@@ -270,7 +270,7 @@
       "rationale": "The exact BlockTower South Africa issuer rail permits eligible-account ZARU redemption for fiat rand. Its current platform agreement explicitly supplies no processing-period guarantee. Minimum instruction and fee thresholds establish transaction requirements, not capacity. No executable amount/limit, funded facility size or committed completion SLA is published; reserves, par entitlement and banking scale are not capacity."
     },
     {
-      "_order": 2325,
+      "_order": 2434,
       "id": "sw3-3a1-20261225-zaru-blocktower-exit-settlement",
       "assetId": "zaru-blocktower",
       "scope": {
@@ -297,7 +297,7 @@
       ]
     },
     {
-      "_order": 2326,
+      "_order": 2435,
       "id": "sw3-3a1-20261225-zaru-blocktower-exit-cost",
       "assetId": "zaru-blocktower",
       "scope": {

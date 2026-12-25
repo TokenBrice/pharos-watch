@@ -210,7 +210,7 @@
       "rationale": "Quantoz documents direct USDQ redemption and states \"For amounts less than €1M: Requests will be processed within 1 business day\", with 3/5/20-business-day higher bands and separate notice requirements. These processing bands and the disclosed post-suspension \"2% per wallet and 5% of total reserves\" ceilings do not quantify an issuer-wide funded executable payout floor or guarantee final bank receipt."
     },
     {
-      "_order": 2309,
+      "_order": 2406,
       "id": "sw3-3a1-20261225-usdq-quantoz-exit-settlement",
       "assetId": "usdq-quantoz",
       "scope": {
@@ -289,7 +289,7 @@
       }
     },
     {
-      "_order": 3343,
+      "_order": 3470,
       "id": "source:89fa4e69c2516c114d62f8cf",
       "value": {
         "url": "https://www.quantoz.com/token-redemption/",
@@ -301,7 +301,7 @@
       }
     },
     {
-      "_order": 3344,
+      "_order": 3471,
       "id": "source:acc80f766f3552ecb7c2cf77",
       "value": {
         "url": "https://www.quantoz.com/documents/terms-of-service-q-s-30-4-2026.pdf",
@@ -313,7 +313,7 @@
       }
     },
     {
-      "_order": 3345,
+      "_order": 3472,
       "id": "source:b8afeebfa1657d828b026645",
       "value": {
         "url": "https://www.quantoz.com/documents/usdq-wp-1.4-30-04-2026.pdf",
@@ -332,7 +332,7 @@
       "value": "https://www.quantoz.com/documents/usdq-wp-1.4-30-04-2026.pdf"
     },
     {
-      "_order": 3935,
+      "_order": 4031,
       "id": "surface:52480b5b5c8c0a2e8910ab70",
       "value": "https://www.quantoz.com/resources"
     }

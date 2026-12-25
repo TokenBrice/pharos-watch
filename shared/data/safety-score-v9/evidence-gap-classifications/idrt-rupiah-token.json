@@ -142,7 +142,7 @@
       "rationale": "The IDRT issuer route documents bank payout and a withdrawal fee. Its advertised timing depends on the queue; no executable amount, processing ceiling, funded facility size or committed completion SLA is stated. Circulating supply and backing do not establish payout capacity."
     },
     {
-      "_order": 2300,
+      "_order": 2375,
       "id": "sw3-3a1-20261225-idrt-rupiah-token-exit-settlement",
       "assetId": "idrt-rupiah-token",
       "scope": {

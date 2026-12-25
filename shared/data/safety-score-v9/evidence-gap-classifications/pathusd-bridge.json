@@ -241,7 +241,7 @@
       "rationale": "Tempo identifies mainnet pathUSD as Bridge-issued and redeemable to USDC through Bridge. Bridge terms publish conditional processing and risk-based customer limits without numerical values. No executable redemption amount, funded payout facility or committed completion bound is published in these reviewed surfaces; backing and DEX quote-token roles are not capacity."
     },
     {
-      "_order": 2304,
+      "_order": 2386,
       "id": "sw3-3a1-20261225-pathusd-bridge-exit-settlement",
       "assetId": "pathusd-bridge",
       "scope": {
@@ -476,7 +476,7 @@
       }
     },
     {
-      "_order": 3333,
+      "_order": 3452,
       "id": "source:4a33de19e1631aaf382b3a9f",
       "value": {
         "url": "https://www.bridge.xyz/legal/bridge-stablecoin-terms/bridge-building-inc",
@@ -525,7 +525,7 @@
       "value": "https://reserves.bridge.xyz/path_usd"
     },
     {
-      "_order": 3928,
+      "_order": 4020,
       "id": "surface:99ee83cafbb3b55801552142",
       "value": "https://docs.tempo.xyz/protocol/exchange/pathUSD"
     }

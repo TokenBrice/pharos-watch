@@ -29,7 +29,7 @@
       "rationale": "FDUSD issued by FD121 (BVI) Limited is documented as redeemable through an eligible account for USD at par. Current terms allow cancellation, suspension, deferral and unspecified individual/aggregate limits, without an executable amount, funded payout facility size or committed completion SLA. Reserve balances and general 24/7 marketing are not redemption capacity."
     },
     {
-      "_order": 2315,
+      "_order": 2369,
       "id": "sw3-3a1-20261225-fdusd-first-digital-exit-settlement",
       "assetId": "fdusd-first-digital",
       "scope": {
@@ -58,7 +58,7 @@
       ]
     },
     {
-      "_order": 2316,
+      "_order": 2370,
       "id": "sw3-3a1-20261225-fdusd-first-digital-exit-cost",
       "assetId": "fdusd-first-digital",
       "scope": {

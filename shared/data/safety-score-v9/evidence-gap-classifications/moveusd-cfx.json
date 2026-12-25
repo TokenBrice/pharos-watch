@@ -136,7 +136,7 @@
       "rationale": "CFX documents MOVEUSD conversion back to regulated banking and customer-specific withdrawal quotes. The reviewed public surfaces publish no numeric executable redemption limit, funded payout facility size or committed completion bound. Illustrative UI amounts, deposit backing and indicative settlement descriptions are not capacity."
     },
     {
-      "_order": 2303,
+      "_order": 2383,
       "id": "sw3-3a1-20261225-moveusd-cfx-exit-settlement",
       "assetId": "moveusd-cfx",
       "scope": {
@@ -288,7 +288,7 @@
       }
     },
     {
-      "_order": 3331,
+      "_order": 3450,
       "id": "source:53bf8df4e6cb9294bb4a5e77",
       "value": {
         "url": "https://docs.cfx.to/docs/key-features.md",
@@ -300,7 +300,7 @@
       }
     },
     {
-      "_order": 3332,
+      "_order": 3451,
       "id": "source:18a97111ddb83100feb19c81",
       "value": {
         "url": "https://cfx.to/legal/terms-and-conditions",

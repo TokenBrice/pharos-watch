@@ -246,7 +246,7 @@
       "rationale": "Coinbase identifies ONED on Base and documents eligible-account redemption into USDC. The reviewed help page and custom-stablecoin legal terms publish no executable amount/limit, funded facility size or committed completion SLA. Custodied USDC backing and 1:1 entitlement are not redemption capacity."
     },
     {
-      "_order": 2321,
+      "_order": 2384,
       "id": "sw3-3a1-20261225-oned-gennius-exit-settlement",
       "assetId": "oned-gennius",
       "scope": {
@@ -274,7 +274,7 @@
       ]
     },
     {
-      "_order": 2322,
+      "_order": 2385,
       "id": "sw3-3a1-20261225-oned-gennius-exit-cost",
       "assetId": "oned-gennius",
       "scope": {

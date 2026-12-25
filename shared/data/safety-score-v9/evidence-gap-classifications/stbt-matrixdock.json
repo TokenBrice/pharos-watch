@@ -117,7 +117,7 @@
       "rationale": "STBT holder terms establish restricted redemption, and Matrixdock publishes \"T+0 days redemption available for daily global limit of $1M\" alongside ordinary T+2 processing. This global service ceiling is not an available funded buffer, guaranteed remaining daily allowance or issuer-wide executable lower bound."
     },
     {
-      "_order": 2323,
+      "_order": 2392,
       "id": "sw3-3a1-20261225-stbt-matrixdock-exit-settlement",
       "assetId": "stbt-matrixdock",
       "scope": {
@@ -145,7 +145,7 @@
       ]
     },
     {
-      "_order": 2324,
+      "_order": 2393,
       "id": "sw3-3a1-20261225-stbt-matrixdock-exit-cost",
       "assetId": "stbt-matrixdock",
       "scope": {

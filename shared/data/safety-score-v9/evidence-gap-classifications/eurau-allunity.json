@@ -196,7 +196,7 @@
       "rationale": "The exact AllUnity EURAU issuer channel has a documented par redemption right and compliance process. The current white paper and EMT policy publish no numerical executable redemption limit, funded facility size or binding completion SLA. Potential recovery limits are unquantified; reserve backing and a processing aim are not capacity."
     },
     {
-      "_order": 2299,
+      "_order": 2367,
       "id": "sw3-3a1-20261225-eurau-allunity-exit-settlement",
       "assetId": "eurau-allunity",
       "scope": {
@@ -223,6 +223,32 @@
         "surface:5a9c1fbf8ba0294805b6db05",
         "surface:57b3b381a3ce94ca12f5957f",
         "surface:ac85c57455d1f7f5bc4dbd10"
+      ]
+    },
+    {
+      "_order": 2330,
+      "id": "sw3-w4-eurau-stellar-admin-authority",
+      "assetId": "eurau-allunity",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:eurau-allunity:0f417bebf2834b774ffa",
+        "factorKey": "authority",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "authority"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Re-verified against Stellar Horizon mainnet at ledger 66187086 (2026-12-25T19:27:54Z): Soroban contract admin/upgrader GATH537V2O3FJWEUSEQMGTL7X5SPF7LFP54CL6UWJJYDR6BBFR2DXYXD still returns HTTP 404 (no ledger account entry), so on-chain signer thresholds do not exist to read, and AllUnity discloses no signer topology. Classifies authority gap U -> C without changing score.",
+      "sourcesRefs": [
+        "source:40d7df42dc2a3e7d5b9d48a7",
+        "source:57b39365d1f7e5d2477785e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e329dc780432ee1e09951bd4",
+        "surface:8a05e7826bb0fdd98c6b9f3a"
       ]
     }
   ],
@@ -346,6 +372,30 @@
         "excerpt": "Pursuant to Article 49 MiCAR, the holders of EURAU (the \"EURAU Holders\") have a statutory right of redemption against AllUnity at any time and at par value. The conditions for redemption and the corresponding procedure for redemption of EURAU detailed in the Redemption Policy under https://allunity.com/redemption-policy",
         "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for eurau-allunity."
       }
+    },
+    {
+      "_order": 3430,
+      "id": "source:40d7df42dc2a3e7d5b9d48a7",
+      "value": {
+        "url": "https://horizon.stellar.org/accounts/GATH537V2O3FJWEUSEQMGTL7X5SPF7LFP54CL6UWJJYDR6BBFR2DXYXD",
+        "observedAt": "2026-12-25T19:27:54Z",
+        "datumAsOf": "2026-12-25T19:27:54Z",
+        "location": "Stellar Horizon mainnet ledger 66187086 (hash 656123c978880da7c4f92c5957ae6e9b88d84b52b033c053da728fa775f6f474)",
+        "excerpt": "HTTP 404 Not Found — no Stellar ledger account entry exists for contract admin/upgrader/pauser GATH537V2O3FJWEUSEQMGTL7X5SPF7LFP54CL6UWJJYDR6BBFR2DXYXD.",
+        "assertion": "Because the admin address has no on-ledger Stellar account entry, signer weights and multisig thresholds cannot be read on-chain."
+      }
+    },
+    {
+      "_order": 3431,
+      "id": "source:57b39365d1f7e5d2477785e1",
+      "value": {
+        "url": "https://allunity.com",
+        "observedAt": "2026-12-25T19:27:54Z",
+        "datumAsOf": null,
+        "location": "AllUnity EURAU public documentation",
+        "excerpt": "AllUnity publishes no Stellar Soroban admin signer topology or multisig configuration for GATH537V2O3FJWEUSEQMGTL7X5SPF7LFP54CL6UWJJYDR6BBFR2DXYXD.",
+        "assertion": "Authority signer model for the unfunded Stellar admin address remains undisclosed."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -373,6 +423,16 @@
       "_order": 3435,
       "id": "surface:0ad1e5b7ccf9137eba0fe549",
       "value": "https://allunity.com/product-docs/issue-redeem-bridge"
+    },
+    {
+      "_order": 3938,
+      "id": "surface:e329dc780432ee1e09951bd4",
+      "value": "https://horizon.stellar.org/accounts/GATH537V2O3FJWEUSEQMGTL7X5SPF7LFP54CL6UWJJYDR6BBFR2DXYXD"
+    },
+    {
+      "_order": 3939,
+      "id": "surface:8a05e7826bb0fdd98c6b9f3a",
+      "value": "https://allunity.com"
     }
   ]
 }

@@ -172,6 +172,33 @@
         "surface:4e2a5010548847fe324e871c",
         "surface:fecff302f6d02ed3dfd14cc2"
       ]
+    },
+    {
+      "_order": 2368,
+      "id": "sw3-20261225-europ-schuman-reserve-composition",
+      "assetId": "europ-schuman",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 3 (2026-12-25)",
+      "rationale": "Verified 2026-12-25 against Schuman Financial's official WordPress media API and reserve-attestations page. The newest KPMG S.A. attestation remains period-end 2026-06-30 (signed 2026-07-03, uploaded 2026-07-21), which exceeded the 120-day named-firm report budget in late October 2026. No Q3 2026 (2026-09-30) or newer reserve composition has been published.",
+      "sourcesRefs": [
+        "source:3909f20604712a3e98118871",
+        "source:0834d693cbad254978a459d5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:787de8a934d178aab95d2208",
+        "surface:fe6f81f81bd94c25aede2e20",
+        "surface:29e11878ce723b4226928971"
+      ]
     }
   ],
   "sourceObservations": [
@@ -272,7 +299,7 @@
       }
     },
     {
-      "_order": 3316,
+      "_order": 3432,
       "id": "source:3b94e4af27552ccd5a482674",
       "value": {
         "url": "https://schuman.io/legal-center/",
@@ -284,7 +311,7 @@
       }
     },
     {
-      "_order": 3317,
+      "_order": 3433,
       "id": "source:45c4447fa63476eef9416af5",
       "value": {
         "url": "https://schuman.io/wp-content/uploads/2026.06.03%20B%20Platform%20T%26Cs%20v1.1.pdf",
@@ -293,6 +320,30 @@
         "location": "Platform T&Cs v1.1 (dated 2026-06-03), §4.4",
         "excerpt": "Schuman reserves the right to refuse or delay any withdrawal instruction as required for security, compliance, or regulatory reasons.",
         "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for europ-schuman."
+      }
+    },
+    {
+      "_order": 3434,
+      "id": "source:3909f20604712a3e98118871",
+      "value": {
+        "url": "https://schuman.io/wp-json/wp/v2/media?search=Salvus+Attestation&per_page=100",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": "2026-07-21",
+        "location": "WordPress media index query for Salvus Attestation",
+        "excerpt": "Returns 3 items; newest is SALVUS_Attestation_relative_au_nombre_de_jetons_EUROP_30_06_2026.pdf uploaded 2026-07-21T08:36:24.",
+        "assertion": "No KPMG attestation newer than period end 2026-06-30 is published in Schuman Financial's media index as of 2026-12-25."
+      }
+    },
+    {
+      "_order": 3435,
+      "id": "source:0834d693cbad254978a459d5",
+      "value": {
+        "url": "https://schuman.io/reserve-attestations/",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": null,
+        "location": "Schuman Financial reserve attestations page",
+        "excerpt": "Page lists no Q3 2026 (2026-09-30) or later KPMG EUROP reserve attestation PDF.",
+        "assertion": "Schuman Financial has not published an in-date whole-book EUROP reserve composition inside the 120-day named-firm report budget."
       }
     }
   ],
@@ -346,6 +397,16 @@
       "_order": 3613,
       "id": "surface:ef9b4b7e6f7c61061c82db5b",
       "value": "https://schuman.io/wp-content/uploads/2026.06.03%20A%20EUROP%20T%26Cs%20v1.1.pdf"
+    },
+    {
+      "_order": 4008,
+      "id": "surface:787de8a934d178aab95d2208",
+      "value": "https://schuman.io/wp-json/wp/v2/media?search=Salvus+Attestation&per_page=100"
+    },
+    {
+      "_order": 4009,
+      "id": "surface:fe6f81f81bd94c25aede2e20",
+      "value": "https://schuman.io/wp-json/wp/v2/media?per_page=30"
     }
   ]
 }
