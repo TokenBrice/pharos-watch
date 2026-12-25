@@ -22,11 +22,6 @@
 /learn/glossary/ /methodology/#definitions 301
 /learn/glossary /methodology/#definitions 301
 
-# The /learn/ overview hub duplicated the Mechanisms and Case Studies indexes
-# and was removed (design review, 2026-10-12).
-/learn/ /learn/case-studies/ 301
-/learn /learn/case-studies/ 301
-
 # Retired API documentation aliases resolve directly to the Reference document.
 /about/api/ /api/reference/ 301
 /about/api /api/reference/ 301
