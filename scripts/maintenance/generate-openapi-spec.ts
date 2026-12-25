@@ -11,7 +11,13 @@ import {
   PUBLIC_API_ARTIFACT_ENDPOINTS,
   PUBLIC_API_ARTIFACT_TAGS,
   type PublicApiArtifactEndpoint,
+  type PublicApiHeaderProfile,
 } from "../lib/public-api-artifact-catalog";
+import {
+  applyOpenApiFieldDictionary,
+  applyOpenApiFieldDictionaryWithAudit,
+  type OpenApiFieldDictionaryAudit,
+} from "../lib/openapi-field-dictionary";
 import {
   PUBLIC_API_ERROR_EXAMPLES,
   PUBLIC_API_RESPONSE_EXAMPLES,
@@ -84,7 +90,7 @@ function errorResponseContent(examples?: Record<string, PublicApiResponseExample
   };
 }
 
-const RETRY_AFTER_HEADER_DESCRIPTION = "Seconds to wait before retrying, sent with 429 and sometimes with 503.";
+const RETRY_AFTER_HEADER_DESCRIPTION = "Seconds to wait before retrying, sent with 429, rate-limited badge fallbacks, and sometimes with 503.";
 
 function retryAfterHeader(required: boolean) {
   return {
@@ -96,21 +102,73 @@ function retryAfterHeader(required: boolean) {
   };
 }
 
-const HEADER_DESCRIPTIONS = {
-  "Cache-Control": "Caching policy and remaining reuse lifetime.",
-  ETag: "Representation validator for If-None-Match when cacheable.",
-  "X-Data-Updated-At": "Producer timestamp in Unix seconds or unknown.",
-  "X-Data-Age": "Age of the served generation in seconds.",
-  "X-Data-Freshness": "Freshness verdict for this representation.",
-  "X-Data-Freshness-Budget": "Freshness budget in seconds.",
-  "X-Data-Freshness-Reason": "Machine-readable reason for a non-fresh verdict.",
-  Warning: "Additional freshness or availability warning.",
-  "X-Safety-Score-Status": "Safety Score publication state.",
-  "X-Safety-Score-Generation": "Served Safety Score generation.",
-  "X-Badge-Reason": "Reason for a neutral badge.",
-};
-const responseHeaders = (...names: (keyof typeof HEADER_DESCRIPTIONS)[]) =>
+interface HeaderDefinition {
+  description: string;
+  schema: { type: "string" } | { type: "integer"; minimum: number };
+}
+
+const HEADER_DEFINITIONS = {
+  "Cache-Control": { description: "Caching policy and remaining reuse lifetime.", schema: { type: "string" } },
+  ETag: { description: "Representation validator for If-None-Match when cacheable.", schema: { type: "string" } },
+  "X-Data-Updated-At": { description: "Producer timestamp in Unix seconds or unknown.", schema: { type: "string" } },
+  "X-Data-Age": { description: "Age of the served generation in seconds, or unavailable when unclocked.", schema: { type: "string" } },
+  "X-Data-Freshness": { description: "Freshness verdict for this representation.", schema: { type: "string" } },
+  "X-Data-Freshness-Budget": { description: "Freshness budget in seconds.", schema: { type: "string" } },
+  "X-Data-Freshness-Reason": { description: "Machine-readable reason for a non-fresh verdict.", schema: { type: "string" } },
+  Warning: { description: "Additional freshness or availability warning.", schema: { type: "string" } },
+  "X-RateLimit-Limit": { description: "Configured per-minute request limit for the authenticated API key.", schema: { type: "integer", minimum: 1 } },
+  "X-Safety-Score-Status": { description: "Safety Score publication state.", schema: { type: "string" } },
+  "X-Safety-Score-Generation": { description: "Served Safety Score generation.", schema: { type: "string" } },
+  "X-Safety-Score-Freshness-Budget": { description: "Safety Score consumer freshness budget in seconds.", schema: { type: "string" } },
+  "X-Badge-Reason": { description: "Reason for a neutral badge.", schema: { type: "string" } },
+  "X-Dependency-Scenario-Storage-Format": { description: "Storage encoding format supported by the dependency scenario reader.", schema: { type: "string" } },
+  "X-Worker-Version": { description: "Deployed Worker version identifier when available.", schema: { type: "string" } },
+  "X-Snapshot-Archive-Reason": { description: "Machine-readable reason when a daily snapshot archive is unavailable on 503.", schema: { type: "string" } },
+} as const satisfies Record<string, HeaderDefinition>;
+
+type OpenApiHeaderName = keyof typeof HEADER_DEFINITIONS;
+
+const responseHeaders = (...names: OpenApiHeaderName[]) =>
   Object.fromEntries(names.map((name) => [name, { $ref: `#/components/headers/${name}` }]));
+
+const FRESHNESS_HEADER_NAMES: readonly OpenApiHeaderName[] = [
+  "Cache-Control",
+  "X-Data-Updated-At",
+  "X-Data-Age",
+  "X-Data-Freshness",
+  "X-Data-Freshness-Budget",
+  "X-Data-Freshness-Reason",
+  "Warning",
+];
+
+function successHeadersForEndpoint(
+  endpoint: PublicApiArtifactEndpoint,
+  conditional: boolean,
+): Record<string, { $ref: string }> {
+  const profile: PublicApiHeaderProfile = endpoint.headerProfile ?? "freshness";
+  const names: OpenApiHeaderName[] = [];
+  switch (profile) {
+    case "cache-only":
+    case "immutable-snapshot":
+      names.push("Cache-Control");
+      break;
+    case "dependency-scenarios":
+      names.push("Cache-Control", "X-Dependency-Scenario-Storage-Format", "X-Worker-Version");
+      break;
+    case "safety-score-v9":
+      names.push(...FRESHNESS_HEADER_NAMES, "X-Safety-Score-Status", "X-Safety-Score-Generation", "X-Safety-Score-Freshness-Budget");
+      break;
+    case "risk-check":
+      names.push(...FRESHNESS_HEADER_NAMES, "X-Safety-Score-Status", "X-Safety-Score-Generation");
+      break;
+    case "freshness":
+      names.push(...FRESHNESS_HEADER_NAMES);
+      break;
+  }
+  if (conditional) names.push("ETag");
+  if (endpoint.security !== "none") names.push("X-RateLimit-Limit");
+  return responseHeaders(...names);
+}
 
 const NOT_FOUND_PATHS = new Set([
   "/api/events", "/api/stress-signals", "/api/digest-snapshot", "/api/mint-burn-flows",
@@ -121,6 +179,7 @@ function buildErrorResponses(endpoint: PublicApiArtifactEndpoint) {
   const protectedRoute = endpoint.security !== "none";
   const requiredPlans = getEndpointDefinitionByKey(endpoint.key)?.requiredKeyPlans;
   const planGated = Boolean(requiredPlans && requiredPlans.length > 0);
+  const immutableSnapshot = endpoint.headerProfile === "immutable-snapshot";
   return {
     ...(endpoint.path.includes("{") || NOT_FOUND_PATHS.has(endpoint.path)
       ? { "404": { description: "Requested resource not found", content: ERROR_RESPONSE_CONTENT } } : {}),
@@ -139,6 +198,7 @@ function buildErrorResponses(endpoint: PublicApiArtifactEndpoint) {
       ? {
         "403": {
           description: `API key plan not entitled (requires ${requiredPlans!.join(" or ")})`,
+          headers: responseHeaders("X-RateLimit-Limit"),
           content: errorResponseContent(PUBLIC_API_ERROR_EXAMPLES["403"]),
         },
       }
@@ -147,14 +207,20 @@ function buildErrorResponses(endpoint: PublicApiArtifactEndpoint) {
       ? {
         "429": {
           description: "Rate limit or monthly request quota exceeded",
-          headers: retryAfterHeader(true),
+          headers: {
+            ...retryAfterHeader(true),
+            ...(protectedRoute ? responseHeaders("X-RateLimit-Limit") : {}),
+          },
           content: errorResponseContent(PUBLIC_API_ERROR_EXAMPLES["429"]),
         },
       }
       : {}),
     "503": {
       description: "Service unavailable or cache not populated",
-      headers: retryAfterHeader(false),
+      headers: {
+        ...retryAfterHeader(false),
+        ...(immutableSnapshot ? responseHeaders("X-Snapshot-Archive-Reason") : {}),
+      },
       content: ERROR_RESPONSE_CONTENT,
     },
   };
@@ -185,9 +251,7 @@ function buildOperation(endpoint: PublicApiArtifactEndpoint) {
   ];
   const examples = validateAndCollectExamples(responseSchemas);
   const conditional = !getEndpointDefinitionByKey(endpoint.key)?.cacheBypass;
-  const headers = responseHeaders("Cache-Control", "X-Data-Updated-At", "X-Data-Age", "X-Data-Freshness",
-    "X-Data-Freshness-Budget", "X-Data-Freshness-Reason", "Warning");
-  if (conditional) Object.assign(headers, responseHeaders("ETag"));
+  const headers = successHeadersForEndpoint(endpoint, conditional);
   return {
     tags: endpoint.tags,
     summary: endpoint.summary,
@@ -320,7 +384,7 @@ function buildSharedSchemaNames(
   );
 }
 
-export function buildOpenApiResponseSchemas(
+function buildRawOpenApiResponseSchemas(
   responseSchemas: Record<string, z.ZodType> = PUBLIC_API_RESPONSE_SCHEMAS,
 ) {
   const registry = registerResponseSchemas(responseSchemas);
@@ -385,6 +449,18 @@ export function buildOpenApiResponseSchemas(
   ) as Record<string, Record<string, unknown>>;
 }
 
+export function buildOpenApiResponseSchemasWithAudit(
+  responseSchemas: Record<string, z.ZodType> = PUBLIC_API_RESPONSE_SCHEMAS,
+): { schemas: Record<string, Record<string, unknown>>; audit: OpenApiFieldDictionaryAudit } {
+  return applyOpenApiFieldDictionaryWithAudit(buildRawOpenApiResponseSchemas(responseSchemas));
+}
+
+export function buildOpenApiResponseSchemas(
+  responseSchemas: Record<string, z.ZodType> = PUBLIC_API_RESPONSE_SCHEMAS,
+) {
+  return applyOpenApiFieldDictionary(buildRawOpenApiResponseSchemas(responseSchemas));
+}
+
 function badgeOperation(head: boolean) {
   return {
     operationId: head ? "headSafetyBadge" : "getSafetyBadge",
@@ -399,7 +475,18 @@ function badgeOperation(head: boolean) {
     responses: {
       "200": {
         description: "Safety Score or neutral fallback badge",
-        headers: responseHeaders("Cache-Control", "X-Safety-Score-Status", "X-Safety-Score-Generation", "X-Badge-Reason"),
+        headers: {
+          ...responseHeaders(
+            "Cache-Control",
+            "ETag",
+            "X-Data-Updated-At",
+            "X-Data-Freshness-Budget",
+            "X-Safety-Score-Status",
+            "X-Safety-Score-Generation",
+            "X-Badge-Reason",
+          ),
+          ...retryAfterHeader(false),
+        },
         ...(head ? {} : { content: { "image/svg+xml": { schema: { type: "string" } } } }),
       },
       "404": { description: "Unknown or inactive stablecoin", ...(head ? {} : { content: ERROR_RESPONSE_CONTENT }) },
@@ -418,13 +505,13 @@ const mcpOperation = {
     properties: { jsonrpc: { const: "2.0" }, method: { type: "string" }, id: { type: ["string", "number", "null"] }, params: {} },
   } } } },
   responses: {
-    "200": { description: "JSON-RPC result or error", headers: responseHeaders("Cache-Control"),
+    "200": { description: "JSON-RPC result or error", headers: responseHeaders("Cache-Control", "X-RateLimit-Limit"),
       content: { "application/json": { schema: { type: "object", required: ["jsonrpc", "id"] } } } },
-    "202": { description: "Notification accepted", headers: responseHeaders("Cache-Control") },
+    "202": { description: "Notification accepted", headers: responseHeaders("Cache-Control", "X-RateLimit-Limit") },
     "400": { description: "Malformed JSON-RPC request or unsupported MCP version" },
     "401": { description: "Invalid API key" },
     "413": { description: "Request exceeds 16 KiB" },
-    "429": { description: "Request quota exceeded", headers: retryAfterHeader(true) },
+    "429": { description: "Request quota exceeded", headers: { ...retryAfterHeader(true), ...responseHeaders("X-RateLimit-Limit") } },
   },
 };
 
@@ -464,8 +551,8 @@ export function buildOpenApiDocument() {
       "/api/badge/{id}.svg": { get: badgeOperation(false), head: badgeOperation(true) },
     }),
     components: {
-      headers: Object.fromEntries(Object.entries(HEADER_DESCRIPTIONS).map(([name, description]) =>
-        [name, { description, schema: { type: "string" } }])),
+      headers: Object.fromEntries(Object.entries(HEADER_DEFINITIONS).map(([name, def]) =>
+        [name, { description: def.description, schema: def.schema }])),
       securitySchemes: {
         ApiKeyAuth: {
           type: "apiKey",

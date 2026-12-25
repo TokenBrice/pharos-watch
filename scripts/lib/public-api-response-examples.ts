@@ -15,6 +15,14 @@ const SAMPLE_META = {
   status: "fresh" as const,
 };
 
+const SAMPLE_MICA_REGIME = {
+  cliffRemediationDate: "2027-01-08",
+  latestReviewedAt: "2026-11-01",
+  oldestReviewedAt: "2026-10-15",
+  datedRows: 112,
+  undatedRows: 0,
+};
+
 const SAMPLE_GENIUS_REGIME = {
   publicLawDate: "2025-07-18",
   finalRulesIssuedAt: null,
@@ -38,6 +46,7 @@ const SAMPLE_COMPLIANCE_USDC = {
   navToken: false,
   yieldBearing: false,
   mica: {
+    reviewedAt: "2026-11-01",
     status: "authorized" as const,
     tokenType: "EMT" as const,
     authorizationType: "emi" as const,
@@ -1659,7 +1668,7 @@ export const PUBLIC_API_RESPONSE_EXAMPLES: Record<
       summary: "Filtered EU MiCA and U.S. GENIUS Act compliance list",
       value: {
         schemaVersion: 1,
-        regimes: { genius: SAMPLE_GENIUS_REGIME },
+        regimes: { mica: SAMPLE_MICA_REGIME, genius: SAMPLE_GENIUS_REGIME },
         summary: {
           totalCoins: 402,
           assessedCoins: 185,
@@ -1677,7 +1686,10 @@ export const PUBLIC_API_RESPONSE_EXAMPLES: Record<
       summary: "Single-asset EU MiCA and U.S. GENIUS Act dossier",
       value: {
         schemaVersion: 1,
-        regimes: { genius: SAMPLE_GENIUS_REGIME },
+        regimes: {
+          mica: { ...SAMPLE_MICA_REGIME, oldestReviewedAt: "2026-11-01", datedRows: 1, undatedRows: 0 },
+          genius: SAMPLE_GENIUS_REGIME,
+        },
         coin: SAMPLE_COMPLIANCE_USDC,
         _meta: SAMPLE_META,
       },
