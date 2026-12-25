@@ -155,6 +155,7 @@
     "check:cron-connections": "node --import tsx scripts/ci/check-cron-connection-budget.ts",
     "check:sql-safety": "node --import tsx scripts/ci/check-sql-interpolation-safety.ts",
     "check:stablecoin-data": "node --import tsx scripts/ci/check-stablecoin-data.ts",
+    "check:entity-registry": "node --import tsx scripts/ci/check-entity-registry.ts",
     "check:incident-review-keys": "node --import tsx scripts/ci/check-incident-review-keys.ts",
     "check:new-asset-evidence-packet": "node --import tsx scripts/ci/check-new-asset-evidence-packet.ts",
     "check:editorial-content": "node --import tsx scripts/ci/check-editorial-content.ts",

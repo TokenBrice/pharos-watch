@@ -174,6 +174,37 @@
       ]
     },
     {
+      "id": "entity-registry",
+      "requiredRefSets": ["integrity"],
+      "label": "Canonical entity registry and non-scoring loan-collateral exposure",
+      "risk": "high",
+      "sources": [
+        "shared/types/entities.ts",
+        "shared/data/entities/**",
+        "shared/lib/entities/**",
+        "shared/types/loan-collateral-exposure.ts",
+        "shared/data/loan-collateral-exposure/**",
+        "scripts/build-data/build-entity-registry.ts",
+        "scripts/build-data/build-loan-collateral-exposure.ts",
+        "scripts/ci/check-entity-registry.ts",
+        "docs/entity-registry.md"
+      ],
+      "docs": ["docs/entity-registry.md"],
+      "background": [
+        { "path": "docs/process/lender-collateral-books.md" },
+        { "path": "docs/scripts.md", "anchor": "build-and-generated-artifacts" }
+      ],
+      "checks": [
+        "npm run check:entity-registry",
+        "npx vitest run scripts/__tests__/check-stablecoin-data.test.ts"
+      ],
+      "rules": [
+        "Never merge distinct legal entities across jurisdictions or regulatory perimeters; enforce symmetric distinctFromIds and brandTokens unscoped alias restrictions.",
+        "Keep sharePct null whenever unmeasured (ADR-28); require explicit knownUnknownExposurePct === 0 or sharePct >= 99.5 for wholeBookSingleProvider.",
+        "Keep exposureLayer direct separate from look-through-issuer and borrower-collateral, and keep loan-collateral-exposure strictly unreachable from Safety Score v9 and dependency derivation."
+      ]
+    },
+    {
       "id": "shared-supply",
       "label": "Shared supply and peg reference helpers",
       "risk": "high",

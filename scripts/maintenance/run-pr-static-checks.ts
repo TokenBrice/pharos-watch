@@ -191,6 +191,7 @@ const PARALLEL_STATIC_CHECK_WEIGHTS = new Map<string, number>([
   ["check:doc-corpus-budget", 1],
   ["check:route-context-budgets", 2],
   ["check:safety-score-v9-data", 2],
+  ["check:entity-registry", 2],
   ["check:review-registry-wiring", 1],
   ["check:html-fixture-metadata", 1],
   ["check:sensitive-page-copy", 1],
@@ -215,6 +216,7 @@ export const STRUCTURAL_CHECKS = [
   "check:agent-skills",
   "check:agent-guides",
   "check:safety-score-v9-data",
+  "check:entity-registry",
   "check:review-registry-wiring",
 ] as const;
 
