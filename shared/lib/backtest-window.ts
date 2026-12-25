@@ -20,16 +20,17 @@ export interface BacktestDailyRow {
 
 /**
  * Published DEWS runs of a row's day, for a read `FROM stress_signal_history AS history`. NULL
- * when the day has no 0331 ledger. The published runs, not the ledger rows, are the measure: an
- * older Worker publishes without a ledger row.
+ * when the day has no 0331 ledger. The published clocks are the base, because an older Worker
+ * publishes without a ledger row. The ledger adds the runs that share a clock with another run.
  */
-export const BACKTEST_DAY_RUNS_SQL = `CASE WHEN EXISTS (
-    SELECT 1 FROM stress_signal_history_generations AS folded WHERE folded.snapshot_date = history.snapshot_date
-  ) THEN (
+export const BACKTEST_DAY_RUNS_SQL = `(
+    SELECT NULLIF(COUNT(*), 0) - COUNT(DISTINCT folded.generation_at)
+      FROM stress_signal_history_generations AS folded WHERE folded.snapshot_date = history.snapshot_date
+  ) + (
     SELECT COUNT(*) FROM surface_publication_generations AS published
      WHERE published.surface = 'dews' AND published.state = 'published'
        AND published.started_at >= history.snapshot_date AND published.started_at < history.snapshot_date + 86400
-  ) END`;
+  )`;
 
 /**
  * `strict` scores only readings with a recorded clock. `prior-day-bounded` also

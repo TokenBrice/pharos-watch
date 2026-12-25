@@ -122,15 +122,15 @@ describe("GET /api/backfill-dews?mode=backtest-metrics", () => {
     const { sqlite, db } = sqliteFixtures.open();
     const onsetDay = dayOf(second.onsetAt);
     seedAnchor(sqlite, second);
-    // Nine published runs a day; the ledger holds one row less, as after an older Worker's run.
-    sqlite.exec(`UPDATE stress_signal_history SET max_score = 20, max_band = 'WATCH', max_observed_at = observed_at, sample_count = 9;
+    // Ten runs a day at nine clocks: two share a second, and an older Worker's run has no ledger row.
+    sqlite.exec(`UPDATE stress_signal_history SET max_score = 20, max_band = 'WATCH', max_observed_at = observed_at, sample_count = 10;
       WITH RECURSIVE run(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM run WHERE n < 9)
       INSERT INTO surface_publication_generations (surface, generation_id, started_at, state)
         SELECT 'dews', 'dews:' || (snapshot_date + n), snapshot_date + n, 'published' FROM stress_signal_history, run;
-      WITH RECURSIVE run(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM run WHERE n < 8)
-      INSERT INTO stress_signal_history_generations SELECT snapshot_date, n, snapshot_date + n, 'digest' FROM stress_signal_history, run;`);
+      WITH RECURSIVE run(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM run WHERE n < 9)
+      INSERT INTO stress_signal_history_generations SELECT snapshot_date, n, snapshot_date + MIN(n, 8), 'digest' || n FROM stress_signal_history, run;`);
     sqlite.prepare(`UPDATE stress_signal_history SET score = 90, band = 'DANGER', observed_at = ?1 + 60, max_score = 95, max_band = 'DANGER',
-      max_observed_at = ?1 + 30, first_alert_at = ?1 - 3600, first_alert_band = 'ALERT', sample_count = 10 WHERE snapshot_date = ?2`).run(second.onsetAt, onsetDay);
+      max_observed_at = ?1 + 30, first_alert_at = ?1 - 3600, first_alert_band = 'ALERT', sample_count = 11 WHERE snapshot_date = ?2`).run(second.onsetAt, onsetDay);
     expect((await readMetrics(db)).perAnchor[1]).toMatchObject({
       detected: true, leadTimeDays: 3_600 / DAY, firstAlertBand: "ALERT", alertDays: 1, priorDayPeakScore: 20,
     });
@@ -138,7 +138,7 @@ describe("GET /api/backfill-dews?mode=backtest-metrics", () => {
     sqlite.prepare("UPDATE stress_signal_history SET first_alert_at = ? WHERE snapshot_date = ?").run(second.onsetAt + 1, onsetDay);
     expect((await readMetrics(db)).perAnchor[1]).toMatchObject({ detected: false, alertDays: 0, priorDayPeakScore: 20 });
     // A run without the coin, or an unknown summary, leaves the day partly observed: a miss is not proven.
-    for (const samples of [8, null]) {
+    for (const samples of [9, null]) {
       sqlite.prepare("UPDATE stress_signal_history SET sample_count = ? WHERE snapshot_date = ?").run(samples, onsetDay - DAY);
       expect((await readMetrics(db)).perAnchor[1]).toMatchObject({
         detected: null, priorDayPeakScore: null,
