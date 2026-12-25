@@ -216,7 +216,7 @@ describe("authoritative-price-sources", () => {
 
   it.each([
     ["usdk-kast", true, "protocol-redeem"], ["xo-exodus", false, null], ["usdnr-nerona", true, "protocol-redeem"], ["usdr-rise", true, "protocol-redeem"],
-    ["wm-m0", false, null], ["m-m0", false, null], ["oned-gennius", false, null], ["pyusdx-moonpay", false, null],
+    ["wm-m0", false, null], ["m-m0", false, null], ["weusd-picwe", false, null], ["oned-gennius", false, null], ["pyusdx-moonpay", false, null],
   ] as const)("preserves backfill / own market history for %s without synthesizing parent series", async (id, matched, source) => {
     const result = await fetchAuthoritativeHistoricalPriceSeries(
       makeHistoricalMeta(id, id, id.toUpperCase(), { flags: { governance: "centralized", rwa: true } }),

@@ -811,8 +811,8 @@ describe("reviewed same-chain provider partition", () => {
     expect(futureReview.unreviewedRouteSupplyShare).toBeCloseTo(0.08, 8);
   });
 
-  it.each(["usdt-tether", "tusd-trueusd", "idrx-idrx", "gldt-gold-dao"].flatMap(id =>
-    REVIEWED_PROVIDER_CHAIN_PARTITIONS.getAll(id).map(review => [id, review] as const)))("matches the %s catalog and splits its reviewed row by observed supply", (id, review) => {
+  it.each([["usdt-tether", "optimism"], ["tusd-trueusd", "bsc"], ["idrx-idrx", "solana"], ["gldt-gold-dao", "ethereum"], ["gldt-gold-dao", "base"]])("matches the %s catalog and splits its reviewed %s row by observed supply", (id, chain) => {
+    const review = REVIEWED_PROVIDER_CHAIN_PARTITIONS.getAll(id).find(({ chainId }) => chainId === chain)!;
     const clockSec = review.reviewedAtSec + 60;
     const split = (blockHash: string) => deriveReviewedProviderChainPartition({
       review, meta: ACTIVE_META_BY_ID.get(review.assetId)!, clockSec, supplyUsd: 100,
