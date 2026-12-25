@@ -245,10 +245,15 @@ describe("complete independent-liability censuses", () => {
     expect(await census(scoringClockSec + 1)).toMatchObject([{ status: "rejected" }, { status: "rejected" }]);
   });
 
-  it("returns no Solana chain split when that read passes its deadline", async () => {
-    vi.useFakeTimers();
-    const late = async () => { await vi.advanceTimersByTimeAsync(TRANSFER_MATERIALITY_CAPTURE_BUDGET.chainTimeoutMs); throw new Error("late"); };
-    expect(await observeSolanaChainPartitions({ chainRpcs: new Map() }, { observeEconomicSolanaMint: late })).toEqual(new Map());
+  it.each([0, 1])("refuses a valid Solana chain split only past its deadline (%s)", async (passed) => {
+    vi.useFakeTimers({ now: CLOCK * 1000 });
+    const rpc = censusDependencies(), mint = rpc.observeEconomicSolanaMint;
+    const late = vi.fn<typeof mint>(async (target) => {
+      await vi.advanceTimersByTimeAsync(passed * TRANSFER_MATERIALITY_CAPTURE_BUDGET.chainTimeoutMs);
+      return mint(target);
+    });
+    const { size } = await observeSolanaChainPartitions({ chainRpcs: new Map() }, { ...rpc, observeEconomicSolanaMint: late }).finally(vi.useRealTimers);
+    expect([late.mock.calls.length > 0, size > 0]).toEqual([true, !passed]);
   });
 
   it.each(["unavailable", "wrong-count", "future", "decimals", "missing-mint"] as const)(
