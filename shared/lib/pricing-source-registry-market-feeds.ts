@@ -177,6 +177,17 @@ export const PRICING_SOURCE_REGISTRY_MARKET_FEEDS = [
     defaultObservedAtMode: "upstream",
   }),
   definePricingSource(PRICING_SOURCE_PRESETS.hardProtocol, {
+    key: "uniswap-v4-onchain",
+    label: "Uniswap V4 on-chain",
+    shortLabel: "UniV4",
+    depegSourceFamily: "dex:uniswap-v4",
+    maxTrustedAgeSec: 300,
+    defaultWeight: 3,
+    freshnessKind: "upstream",
+    supportsUpstreamObservedAt: true,
+    defaultObservedAtMode: "upstream",
+  }),
+  definePricingSource(PRICING_SOURCE_PRESETS.hardProtocol, {
     key: "curve-oracle",
     label: "Curve oracle",
     shortLabel: "Curve oracle",

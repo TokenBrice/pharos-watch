@@ -28,11 +28,16 @@ describe("Curve authored configuration equivalence", () => {
     const routes = curveExpandedPostA19.routes
       .filter((route) => route.stablecoinId !== "pmusd-precious-metals" && route.stablecoinId !== "nusd-neutrl")
       .map((route) => ({ ...route, terminalQuoteAsset: "USDC" }));
-    expect(CURVE_POOL_CONFIGS).toHaveLength(38);
+    const postA19AddedIds = new Set(["dola-inverse-finance", "sdola-inverse-finance", "susdai-usd-ai", "susdat-saturn"]);
+    expect(CURVE_POOL_CONFIGS).toHaveLength(42);
     expect(policies).toHaveLength(13);
     // Strict equality distinguishes omitted optional keys from own undefined keys,
     // including nested hop, token role, rate-provider and base-pool descriptors.
-    expect({ routes: CURVE_POOL_CONFIGS, policies }).toStrictEqual({ routes, policies: curveExpandedPostA19.policies });
+    expect({
+      routes: CURVE_POOL_CONFIGS.filter((route) => !postA19AddedIds.has(route.stablecoinId)),
+      policies,
+    }).toStrictEqual({ routes, policies: curveExpandedPostA19.policies });
+    expect(CURVE_POOL_CONFIGS.filter((route) => postA19AddedIds.has(route.stablecoinId)).every((route) => route.sellGuard != null)).toBe(true);
   });
 });
 
