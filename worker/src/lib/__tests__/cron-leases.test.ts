@@ -37,30 +37,16 @@ function setLeaseClock() {
 
 function seededLeaseDb(expiresInSec: number, heartbeatAgeSec = 0) {
   const now = Math.floor(Date.now() / 1000);
-  return makeLeaseDb({
-    leases: [{
-      job: JOB,
-      lease_owner: "owner-a",
-      lease_until: now + expiresInSec,
-      heartbeat_at: now - heartbeatAgeSec,
-      updated_at: now - heartbeatAgeSec,
-    }],
-  });
+  return makeLeaseDb({ leases: [{ job: JOB, lease_owner: "owner-a", lease_until: now + expiresInSec, heartbeat_at: now - heartbeatAgeSec, updated_at: now - heartbeatAgeSec }] });
 }
 
 describe("cron lease primitives", () => {
   beforeEach(setLeaseClock);
-
-  it("acquires lease when previous lease is expired", async () => {
-    expect(await acquireCronLease(seededLeaseDb(-1, 60), JOB, "owner-b", 120)).toBe(true);
-  });
-
+  it("acquires lease when previous lease is expired", async () => { expect(await acquireCronLease(seededLeaseDb(-1, 60), JOB, "owner-b", 120)).toBe(true); });
   it("renews lease for current owner and rejects others", async () => {
     const db = seededLeaseDb(10);
-    expect(await renewCronLease(db, JOB, "owner-a", 120)).toBe(true);
-    expect(await renewCronLease(db, JOB, "owner-b", 120)).toBe(false);
+    expect([await renewCronLease(db, JOB, "owner-a", 120), await renewCronLease(db, JOB, "owner-b", 120)]).toEqual([true, false]);
   });
-
   it("release is owner-scoped", async () => {
     const db = seededLeaseDb(120);
     await releaseCronLease(db, JOB, "owner-b");
@@ -135,16 +121,11 @@ describe("D1 overload retry classification", () => {
   it("aborts retry backoff without waiting for the retry timer", async () => {
     vi.useFakeTimers();
     const controller = new AbortController();
-    const fn = vi.fn(async () => {
-      throw new Error("D1_ERROR: D1 DB is overloaded. Requests queued for too long.");
-    });
-
+    const fn = vi.fn(async () => { throw new Error("D1_ERROR: D1 DB is overloaded. Requests queued for too long."); });
     const promise = runWithOverloadRetry(fn, 3, controller.signal);
     await Promise.resolve();
     await Promise.resolve();
-
     controller.abort(new Error("retry aborted"));
-
     await expect(promise).rejects.toThrow("retry aborted");
     expect(fn).toHaveBeenCalledTimes(1);
   });
@@ -183,54 +164,38 @@ describe("runCronWithLease", () => {
     const result = await run(seededLeaseDb(600), async () => ({ itemCount: 1 }));
     expect([result.status, result.result]).toEqual(["skipped_locked", undefined]);
   });
-
   it("executes job and releases lease", async () => {
     const db = makeLeaseDb();
     expect(await run(db, async ({ leaseOwner }) => ({ leaseOwner }))).toMatchObject({ status: "ok", result: { leaseOwner: "owner-z" } });
     expect(await reacquire(db)).toBe(true);
   });
-
   it("emits lease state updates with lease_until from acquisition and renewal writes", async () => {
-    const updates: unknown[] = [];
-    const now = Math.floor(Date.now() / 1000);
-    const pending = run(makeLeaseDb(), finishAfter(1500), {
-      onLeaseState: ({ event, leaseUntil, heartbeatAt, leaseOwner }) => { updates.push([event, leaseUntil, heartbeatAt, leaseOwner]); },
-    });
+    const updates: unknown[] = [], now = Math.floor(Date.now() / 1000);
+    const pending = run(makeLeaseDb(), finishAfter(1500), { onLeaseState: ({ event, leaseUntil, heartbeatAt, leaseOwner }) => { updates.push([event, leaseUntil, heartbeatAt, leaseOwner]); } });
     await vi.advanceTimersByTimeAsync(1500);
     expect(await pending).toMatchObject({ status: "ok", result: "done" });
     expect(updates).toEqual([["acquired", now + 120, now, "owner-z"], ["renewed", now + 121, now + 1, "owner-z"]]);
   });
-
   it.each(["acquired", "renewed"])("isolates %s observer failures from the job, lease health and release", async (event) => {
-    const db = makeLeaseDb();
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const db = makeLeaseDb(), consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     const pending = run(db, finishAfter(1500), { maxRenewFailures: 1, onLeaseState: failOn(event) });
     await vi.advanceTimersByTimeAsync(1500);
-    expect(await pending).toMatchObject({
-      status: "ok", result: "done", renewFailures: 0, leaseRenewFailuresTotal: 0, leaseRenewSuccesses: 1,
-    });
-    expect(consoleError).toHaveBeenCalledWith(
-      expect.stringContaining(`[cron-lease] Lease state observer failed for sync-stablecoins (${event}):`));
+    expect(await pending).toMatchObject({ status: "ok", result: "done", renewFailures: 0, leaseRenewFailuresTotal: 0, leaseRenewSuccesses: 1 });
+    expect(consoleError).toHaveBeenCalledWith(expect.stringContaining(`[cron-lease] Lease state observer failed for sync-stablecoins (${event}):`));
     expect(await reacquire(db)).toBe(true);
   });
-
   it.each([["acquired", 0, ["acquired"]], ["renewed", 1, ["acquired", "renewed"]]] as const)(
     "stops the job without overlapping heartbeats and releases when a required %s observer fails", async (event, calls, expected) => {
-      const db = makeLeaseDb();
-      const seen: string[] = [];
-      const job = vi.fn(rejectAfterAbort());
+      const db = makeLeaseDb(), seen: string[] = [], job = vi.fn(rejectAfterAbort());
       vi.spyOn(console, "error").mockImplementation(() => {});
       const settled = run(db, job, { leaseStateObserverMode: "required", onLeaseState: failOn(event, seen) }).catch((error) => error);
       await vi.advanceTimersByTimeAsync(3_100);
       expect(await settled).toBeInstanceOf(CronLeaseStateObserverError);
-      expect(job).toHaveBeenCalledTimes(calls);
-      expect(seen).toEqual(expected);
-      expect(await reacquire(db)).toBe(true);
+      expect([job.mock.calls.length, seen, await reacquire(db)]).toEqual([calls, expected, true]);
     });
 
   it("resets thrown renew failures after a successful heartbeat", async () => {
-    const failure = new Error("permanent D1 renewal error");
-    const settled = vi.fn((error: unknown) => error);
+    const failure = new Error("permanent D1 renewal error"), settled = vi.fn((error: unknown) => error);
     const pending = run(makeRenewalDb([failure, 1, failure, failure]).db, rejectAfterAbort(), { maxRenewFailures: 2 }).catch(settled);
     await vi.advanceTimersByTimeAsync(3200);
     expect(settled).not.toHaveBeenCalled();
@@ -243,9 +208,7 @@ describe("runCronWithLease", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     const pending = run(db, finishAfter(1500), { maxRenewFailures: 1 });
     await vi.advanceTimersByTimeAsync(1500);
-    expect(await pending).toMatchObject({
-      status: "ok", result: "done", renewFailures: 0, leaseRenewAttempts: 1, leaseRenewSuccesses: 1, leaseRenewFailuresTotal: 0,
-    });
+    expect(await pending).toMatchObject({ status: "ok", result: "done", renewFailures: 0, leaseRenewAttempts: 1, leaseRenewSuccesses: 1, leaseRenewFailuresTotal: 0 });
     expect(observations.renewals).toBe(2);
   });
 
@@ -292,24 +255,53 @@ describe("runCronWithLease", () => {
     // A non-Error abort reason makes the wrapper fall back to its CronTimeoutError.
     expect(await abortRun(makeLeaseDb(), finishAfter(10))).toBeInstanceOf(CronTimeoutError);
   });
+
+  it("aborts cron-sentinel at ownershipBoundaryMs after a failed 280s renewal and re-arms on renewal", async () => {
+    const work400s = ({ signal }: { signal: AbortSignal }) => new Promise<string>((resolve, reject) => {
+      const done = setTimeout(() => resolve("done"), 400_000);
+      signal.addEventListener("abort", () => { clearTimeout(done); reject(signal.reason); }, { once: true });
+    });
+    const failed = vi.fn((error: unknown) => error);
+    const pending = runCronWithLease(makeRenewalDb([new Error("D1 renewal error")]).db, "cron-sentinel", work400s, { owner: "s1" }).catch(failed);
+    await vi.advanceTimersByTimeAsync(294_999);
+    expect(failed).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await pending).toBeInstanceOf(CronLeaseLostError);
+    expect(vi.getTimerCount()).toBe(0);
+    const ok = runCronWithLease(makeRenewalDb([1]).db, "cron-sentinel", work400s, { owner: "s2" });
+    await vi.advanceTimersByTimeAsync(400_000);
+    expect(await ok).toMatchObject({ status: "ok", result: "done", leaseRenewSuccesses: 1 });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("bounds hung renewal cleanup, ignores late renewal resolutions, and skips releasing uncertain leases", async () => {
+    let resolveRenewal!: (v: { success: true; meta: { changes: number } }) => void;
+    let releases = 0;
+    const events: string[] = [];
+    const db = { prepare: (sql: string) => ({ bind: () => ({ run: () => {
+      if (sql.includes("UPDATE cron_leases")) return new Promise((r) => { resolveRenewal = r; });
+      if (sql.includes("DELETE FROM cron_leases")) releases++;
+      return Promise.resolve({ success: true, meta: { changes: 1 } });
+    } }) }) } as unknown as D1Database;
+    const settled = runCronWithLease(db, "cron-sentinel", rejectAfterAbort(), {
+      owner: "s3", onLeaseState: ({ event }) => { events.push(event); },
+    }).catch((error) => error);
+    await vi.advanceTimersByTimeAsync(295_000 + CRON_ABANDONED_JOB_GRACE_MS);
+    expect(await settled).toBeInstanceOf(CronLeaseLostError);
+    expect([releases, events]).toEqual([0, ["acquired"]]);
+    resolveRenewal({ success: true, meta: { changes: 1 } });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect([releases, events, vi.getTimerCount()]).toEqual([0, ["acquired"], 0]);
+  });
 });
 
 describe("scheduled runtime timeout budgeting", () => {
   beforeEach(setLeaseClock);
-
-  function buildRuntime(db: D1Database, slotBudgetStartedAtMs: number) {
-    return createScheduledRuntimeContext(
-      { DB: db } as unknown as Parameters<typeof createScheduledRuntimeContext>[0],
-      makeExecutionContext().ctx,
-      {
-        cron: "*/15 * * * *",
-        scheduleKey: "quarterHourly",
-        scheduledTimeMs: null,
-        slotStartedAt: Math.floor(Date.now() / 1000),
-        slotBudgetStartedAtMs,
-      },
-    );
-  }
+  const buildRuntime = (db: D1Database, slotBudgetStartedAtMs: number) => createScheduledRuntimeContext(
+    { DB: db } as unknown as Parameters<typeof createScheduledRuntimeContext>[0], makeExecutionContext().ctx,
+    { cron: "*/15 * * * *", scheduleKey: "quarterHourly", scheduledTimeMs: null, slotStartedAt: Math.floor(Date.now() / 1000), slotBudgetStartedAtMs },
+  );
 
   /** The one error row, with no lease left behind. */
   function expectTimeoutRun(db: ReturnType<typeof makeLeaseDb>, slotStartedAt: number, error: unknown, metadata: object) {
@@ -319,8 +311,7 @@ describe("scheduled runtime timeout budgeting", () => {
   }
 
   it("truncates a late-starting job timeout and logs a controlled cron error", async () => {
-    const db = makeLeaseDb();
-    const remainingBudgetMs = 5_000;
+    const db = makeLeaseDb(), remainingBudgetMs = 5_000;
     const runtime = buildRuntime(db, Date.now() - (SCHEDULED_SLOT_JOB_BUDGET_MS - remainingBudgetMs));
     const runJob = vi.fn((signal: AbortSignal): Promise<void> =>
       new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true })));
@@ -333,8 +324,7 @@ describe("scheduled runtime timeout budgeting", () => {
   });
 
   it("logs a controlled error without starting a job after the slot budget is exhausted", async () => {
-    const db = makeLeaseDb();
-    const runtime = buildRuntime(db, Date.now() - SCHEDULED_SLOT_JOB_BUDGET_MS - 1);
+    const db = makeLeaseDb(), runtime = buildRuntime(db, Date.now() - SCHEDULED_SLOT_JOB_BUDGET_MS - 1);
     const runJob = vi.fn(async () => ({ itemCount: 1 }));
     await expect(runtime.runLeasedCron("snapshot-supply", runJob)).rejects.toBeInstanceOf(CronTimeoutError);
     expect(runJob).not.toHaveBeenCalled();
