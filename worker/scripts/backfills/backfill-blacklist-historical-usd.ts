@@ -9,29 +9,22 @@ import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import type { BlacklistStablecoin } from "@shared/types/blacklist";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
-import { throwIfAborted } from "../abort";
-import { invalidateBlacklistDerivedCaches } from "../blacklist-cache-invalidation";
-import { D1_BATCH_SIZE } from "../constants";
-import { buildInClause, executeAtomicBatch, runChunkedInRead } from "../db";
-import { isDefiLlamaContractQuoteExcluded } from "../defillama-contract-quote-exclusions";
+import { throwIfAborted } from "../../src/lib/abort";
+import { invalidateBlacklistDerivedCaches } from "../../src/lib/blacklist-cache-invalidation";
+import { D1_BATCH_SIZE } from "../../src/lib/constants";
+import { buildInClause, executeAtomicBatch, runChunkedInRead } from "../../src/lib/db";
+import { isDefiLlamaContractQuoteExcluded } from "../../src/lib/defillama-contract-quote-exclusions";
 import {
   projectEventTimePriceHistory,
   type EventTimePriceHistoryPoint,
-} from "../event-time-price";
+} from "../../src/lib/event-time-price";
 import {
   productionHistoricalMintPriceSourceLoader,
   resolveHistoricalMintPrice,
   type HistoricalMintPriceSourceLoader,
   type HistoricalPriceSeriesResult,
-} from "../mint-burn-historical-price-repair";
-import { SUPPLY_HISTORY_MARKET_PRICE_CLOCK_SQL, SUPPLY_HISTORY_MARKET_PRICE_SQL } from "../supply-history-db";
-
-export {
-  backfillBlacklistHistoricalUsdFromD1,
-  DEFAULT_BLACKLIST_D1_USD_BACKFILL_LIMIT,
-  resolveBlacklistEventTimePrice,
-  type BlacklistD1HistoricalUsdBackfillResult,
-} from "./d1-historical-usd";
+} from "../../src/lib/mint-burn-historical-price-repair";
+import { SUPPLY_HISTORY_MARKET_PRICE_CLOCK_SQL, SUPPLY_HISTORY_MARKET_PRICE_SQL } from "../../src/lib/supply-history-db";
 
 export const DEFAULT_HISTORICAL_BLACKLIST_USD_REPAIR_LIMIT = 100;
 export const MAX_HISTORICAL_BLACKLIST_USD_REPAIR_LIMIT = 500;

@@ -345,138 +345,75 @@ describe("Safety Score v9 backing exposure primitives", () => {
       .toEqual(evaluateReserves([{ ...base, risk: "very-high" } as unknown as V9ReserveExposureFactV2]));
   });
 
+  const OPTION_B1_POLICY = loadV9MethodologyPolicy({
+    ...POLICY.policy,
+    semantic: { ...POLICY.policy.semantic, backing: { ...POLICY.policy.semantic.backing, reserve: { ...POLICY.policy.semantic.backing.reserve, scoreReserveCustodianConcentration: true } } },
+  });
+
   it("identifies a reviewed common-mode concentration across separate exposures without double-charging custodians", () => {
     const issuerShared = evaluateReserves([
       exposure({ key: "a", weight: 0.2, issuer: "shared-issuer" }), exposure({ key: "b", weight: 0.2, issuer: "shared-issuer" }),
       exposure({ key: "c", weight: 0.3 }), exposure({ key: "d", weight: 0.3 }),
     ]);
-    expect(issuerShared.structuralReasons).toContainEqual(expect.objectContaining({
-      kind: "unsafe-backing", severity: "moderate", responsibility: "measured-adverse", materialShare: 0.4,
-    }));
-    const optionB1Policy = loadV9MethodologyPolicy({
-      ...POLICY.policy,
-      semantic: {
-        ...POLICY.policy.semantic,
-        backing: {
-          ...POLICY.policy.semantic.backing,
-          reserve: { ...POLICY.policy.semantic.backing.reserve, scoreReserveCustodianConcentration: true },
-        },
-      },
-    });
-    const custodianShared = evaluateV9ReserveExposures(
-      asset([
-        exposure({ key: "a", weight: 0.2, custodian: "entity:shared" }), exposure({ key: "b", weight: 0.2, custodian: "entity:shared" }),
-        exposure({ key: "c", weight: 0.3 }), exposure({ key: "d", weight: 0.3 }),
-      ]),
-      optionB1Policy,
-    );
+    expect(issuerShared.structuralReasons).toContainEqual(expect.objectContaining({ kind: "unsafe-backing", severity: "moderate", responsibility: "measured-adverse", materialShare: 0.4 }));
+    const custodianShared = evaluateV9ReserveExposures(asset([
+      exposure({ key: "a", weight: 0.2, custodian: "entity:shared" }), exposure({ key: "b", weight: 0.2, custodian: "entity:shared" }),
+      exposure({ key: "c", weight: 0.3 }), exposure({ key: "d", weight: 0.3 }),
+    ]), OPTION_B1_POLICY);
     expect(contrib(custodianShared, "reserve:concentration")).toMatchObject({ score: 92 });
     expect(custodianShared.structuralReasons.filter((r) => r.pathKey.includes("reserve-custodian"))).toEqual([]);
   });
 
   it("gates allocated-commodity custodian concentration behind scoreReserveCustodianConcentration (B-2 vs B-1)", () => {
-    const gold = (key: string, custodian: string) =>
-      exposure({ key, weight: 0.5, assetClass: "commodity-allocated", issuer: "physical-gold", custodian });
-    const optionB1Policy = loadV9MethodologyPolicy({
-      ...POLICY.policy,
-      semantic: {
-        ...POLICY.policy.semantic,
-        backing: {
-          ...POLICY.policy.semantic.backing,
-          reserve: { ...POLICY.policy.semantic.backing.reserve, scoreReserveCustodianConcentration: true },
-        },
-      },
-    });
-    const b2Shared = evaluateReserves([gold("gold-a", "shared-vault"), gold("gold-b", "shared-vault")]);
-    expect(contrib(b2Shared, "reserve:concentration")).toMatchObject({ score: 98, failureDomains: [] });
-
-    const separateCustodians = evaluateV9ReserveExposures(asset([gold("gold-a", "vault-a"), gold("gold-b", "vault-b")]), optionB1Policy);
-    const sharedCustodian = evaluateV9ReserveExposures(asset([gold("gold-a", "shared-vault"), gold("gold-b", "shared-vault")]), optionB1Policy);
-    const ordinaryIssuer = evaluateReserves([
-      exposure({ key: "cash-a", weight: 0.5, issuer: "bank", custodian: "bank-vault-a" }),
-      exposure({ key: "cash-b", weight: 0.5, issuer: "bank", custodian: "bank-vault-b" }),
-    ]);
-
+    const gold = (key: string, custodian: string) => exposure({ key, weight: 0.5, assetClass: "commodity-allocated", issuer: "physical-gold", custodian });
+    expect(contrib(evaluateReserves([gold("gold-a", "shared-vault"), gold("gold-b", "shared-vault")]), "reserve:concentration")).toMatchObject({ score: 98, failureDomains: [] });
+    const separateCustodians = evaluateV9ReserveExposures(asset([gold("gold-a", "vault-a"), gold("gold-b", "vault-b")]), OPTION_B1_POLICY);
+    const sharedCustodian = evaluateV9ReserveExposures(asset([gold("gold-a", "shared-vault"), gold("gold-b", "shared-vault")]), OPTION_B1_POLICY);
+    const ordinaryIssuer = evaluateReserves([exposure({ key: "cash-a", weight: 0.5, issuer: "bank", custodian: "bank-vault-a" }), exposure({ key: "cash-b", weight: 0.5, issuer: "bank", custodian: "bank-vault-b" })]);
     const separateConcentration = contrib(separateCustodians, "reserve:concentration");
     expect(separateConcentration).toMatchObject({ score: 75 });
-    expect(separateConcentration?.failureDomains).toEqual(expect.arrayContaining([
-      { kind: "reserve-custodian", key: "vault-a" }, { kind: "reserve-custodian", key: "vault-b" },
-    ]));
+    expect(separateConcentration?.failureDomains).toEqual(expect.arrayContaining([{ kind: "reserve-custodian", key: "vault-a" }, { kind: "reserve-custodian", key: "vault-b" }]));
     expect(separateConcentration?.failureDomains).not.toContainEqual({ kind: "reserve-issuer", key: "physical-gold" });
-    expect(contrib(sharedCustodian, "reserve:concentration")).toMatchObject({ score: 35 });
-    expect(contrib(ordinaryIssuer, "reserve:concentration")).toMatchObject({ score: 35 });
-    expect(contrib(separateCustodians, "reserve:gold-a")?.score).toBe(93.9);
+    expect([contrib(sharedCustodian, "reserve:concentration")?.score, contrib(ordinaryIssuer, "reserve:concentration")?.score, contrib(separateCustodians, "reserve:gold-a")?.score]).toEqual([35, 35, 93.9]);
   });
 
   it("preserves known reserves while charging an absent mechanism review at authored component weights", () => {
-    const gap: V9FactGapV3 = {
-      gapId: "gap:mechanism-review", reasonCode: "bounded-mechanism-review", ownerDomain: "backing",
-      policyRuleId: "v9.backing.mechanism-review", observationState: "missing",
-      path: { kind: "local-component", componentKey: "mechanism-risk-review" },
-      message: "No policy-independent mechanism review is present.", evidenceRefIds: [],
-      responsibility: "unresearched", causeProof: V9_UNRESEARCHED_CAUSE_PROOF,
-    };
+    const gap: V9FactGapV3 = { gapId: "gap:mechanism-review", reasonCode: "bounded-mechanism-review", ownerDomain: "backing", policyRuleId: "v9.backing.mechanism-review", observationState: "missing", path: { kind: "local-component", componentKey: "mechanism-risk-review" }, message: "No policy-independent mechanism review is present.", evidenceRefIds: [], responsibility: "unresearched", causeProof: V9_UNRESEARCHED_CAUSE_PROOF };
     const backingAsset = asset(["a", "b", "c", "d"].map((key) => exposure({ key, weight: 0.25 })), [gap]);
-    const reserve = evaluateReserveInput(backingAsset);
-    const result = createUnavailableV9BackingResult(backingAsset, unavailableReview(gap), POLICY);
-    const archetypePolicy = POLICY.policy.semantic.backing.archetypes["fiat-cash"];
-    const mechanismWeight = 1 - archetypePolicy.reserveWeight;
-    const mechanismContributions = result.contributions.filter((entry) => entry.source === "mechanism");
-
+    const reserve = evaluateReserveInput(backingAsset), result = createUnavailableV9BackingResult(backingAsset, unavailableReview(gap), POLICY);
+    const ap = POLICY.policy.semantic.backing.archetypes["fiat-cash"], mw = 1 - ap.reserveWeight, mc = result.contributions.filter((e) => e.source === "mechanism");
     expect(result).toMatchObject({ rateability: "rateable" });
-    expect(result.score).toBeCloseTo(reserve.score! * archetypePolicy.reserveWeight + 50 * mechanismWeight, 12);
+    expect(result.score).toBeCloseTo(reserve.score! * ap.reserveWeight + 50 * mw, 12);
     expect(result.score).toBeGreaterThan(50);
-    expect(mechanismContributions.map((entry) => entry.componentKey)).toEqual([
-      "mechanism:assurance-and-reconciliation", "mechanism:claim-and-segregation", "mechanism:custody-continuity",
-    ]);
-    for (const contribution of mechanismContributions) {
-      const componentKey = contribution.componentKey.replace("mechanism:", "");
-      expect(contribution).toMatchObject({ score: 50, observationState: "missing", evidenceRefIds: [] });
-      expect(contribution.normalizedWeight * mechanismWeight).toBeCloseTo(archetypePolicy.componentWeights[componentKey], 12);
+    expect(mc.map((e) => e.componentKey)).toEqual(["mechanism:assurance-and-reconciliation", "mechanism:claim-and-segregation", "mechanism:custody-continuity"]);
+    for (const c of mc) {
+      expect(c).toMatchObject({ score: 50, observationState: "missing", evidenceRefIds: [] });
+      expect(c.normalizedWeight * mw).toBeCloseTo(ap.componentWeights[c.componentKey.replace("mechanism:", "")], 12);
     }
     expect(result.unresolved).toEqual(expect.arrayContaining([expect.objectContaining({ code: "bounded-mechanism-review", treatment: "pillar" })]));
   });
-
   it("bounds proof-free unavailable reviews without relabelling them issuer silence or direct NR", () => {
-    const integrityGap: V9FactGapV3 = {
-      gapId: "gap:integrity", reasonCode: "missing-pillar-evidence", ownerDomain: "evidence",
-      policyRuleId: "v9.backing.mechanism-review", observationState: "unsupported",
-      path: { kind: "local-component", componentKey: "mechanism-risk-review" },
-      message: "The mechanism review design is unsupported.", evidenceRefIds: [],
-      responsibility: "unresearched", causeProof: V9_UNRESEARCHED_CAUSE_PROOF,
-    };
-    const archetypeGap: V9FactGapV3 = {
-      gapId: "gap:archetype", reasonCode: "missing-archetype", ownerDomain: "methodology",
-      policyRuleId: "v9.backing.mechanism-review", observationState: "missing",
-      path: { kind: "methodology", componentKey: "mechanism-risk-review" },
-      message: "The mechanism archetype is unresolved.", evidenceRefIds: [],
-      responsibility: "unresearched", causeProof: V9_UNRESEARCHED_CAUSE_PROOF,
-    };
+    const mkGap = (gapId: string, reasonCode: "missing-pillar-evidence" | "missing-archetype", ownerDomain: "evidence" | "methodology", observationState: "unsupported" | "missing", kind: "local-component" | "methodology", message: string): V9FactGapV3 =>
+      ({ gapId, reasonCode, ownerDomain, policyRuleId: "v9.backing.mechanism-review", observationState, path: { kind, componentKey: "mechanism-risk-review" }, message, evidenceRefIds: [], responsibility: "unresearched", causeProof: V9_UNRESEARCHED_CAUSE_PROOF });
+    const integrityGap = mkGap("gap:integrity", "missing-pillar-evidence", "evidence", "unsupported", "local-component", "The mechanism review design is unsupported.");
+    const archetypeGap = mkGap("gap:archetype", "missing-archetype", "methodology", "missing", "methodology", "The mechanism archetype is unresolved.");
     const exposures = [exposure({ key: "cash", weight: 1 })];
     const integrity = createUnavailableV9BackingResult(asset(exposures, [integrityGap]), unavailableReview(integrityGap), POLICY);
     const unresolvedArchetype = createUnavailableV9BackingResult(asset(exposures, [archetypeGap]), unavailableReview(archetypeGap, "unresolved"), POLICY);
-
-    expect(integrity).toMatchObject({ rateability: "rateable" });
+    expect([integrity.rateability, unresolvedArchetype.rateability]).toEqual(["rateable", "rateable"]);
     expect(integrity.contributions.filter(row => row.source === "mechanism").every(row => row.score === 50 && row.cause === "U")).toBe(true);
     expect(integrity.unresolved).toContainEqual(expect.objectContaining({ code: "missing-pillar-evidence" }));
-    expect(unresolvedArchetype).toMatchObject({ rateability: "rateable" });
     expect(unresolvedArchetype.unresolved).toContainEqual(expect.objectContaining({ code: "missing-archetype" }));
   });
-
   it("uses inclusive maturity bands and bounds missing maturity for treasury bills", () => {
-    const scores = [30, 31, null].map((maturityDaysMax) =>
-      contrib(evaluateReserves([{ ...exposure({ key: "bill", weight: 1, assetClass: "treasury-bill", issuer: "sovereign" }), maturityDaysMax }]), "reserve:bill")!.score);
-    expect(scores[0]).toBeCloseTo(96.3, 8);
-    expect(scores[1]).toBeCloseTo(95.1, 8);
-    expect(scores[2]).toBeCloseTo(96 * 0.55 + 98 * 0.3 + 50 * 0.15, 8);
+    const scores = [30, 31, null].map((maturityDaysMax) => contrib(evaluateReserves([{ ...exposure({ key: "bill", weight: 1, assetClass: "treasury-bill", issuer: "sovereign" }), maturityDaysMax }]), "reserve:bill")!.score);
+    expect(scores[0]).toBeCloseTo(96.3, 8); expect(scores[1]).toBeCloseTo(95.1, 8); expect(scores[2]).toBeCloseTo(96 * 0.55 + 98 * 0.3 + 50 * 0.15, 8);
   });
-
   it("ignores maturity for exempt cash but bounds an unknown liquidity horizon", () => {
-    const cash = exposure({ key: "cash", weight: 1 });
-    const evaluate = (overrides: Partial<V9ReserveExposureFactV2>) => evaluateReserves([{ ...cash, ...overrides }]);
-    expect(evaluate({ maturityDaysMax: 366 })).toEqual(evaluate({ maturityDaysMax: null }));
-    expect(contrib(evaluate({ liquidityHorizon: null }), "reserve:cash")!.score).toBeCloseTo(98 * 0.55 + 50 * 0.3 + 100 * 0.15, 8);
-    expect(contrib(evaluate({ liquidityHorizon: "immediate" }), "reserve:cash")!.score).toBeCloseTo(98.3, 8);
+    const cash = exposure({ key: "cash", weight: 1 }), ev = (o: Partial<V9ReserveExposureFactV2>) => evaluateReserves([{ ...cash, ...o }]);
+    expect(ev({ maturityDaysMax: 366 })).toEqual(ev({ maturityDaysMax: null }));
+    expect(contrib(ev({ liquidityHorizon: null }), "reserve:cash")!.score).toBeCloseTo(98 * 0.55 + 50 * 0.3 + 100 * 0.15, 8);
+    expect(contrib(ev({ liquidityHorizon: "immediate" }), "reserve:cash")!.score).toBeCloseTo(98.3, 8);
   });
 });
 
@@ -496,80 +433,28 @@ describe("Safety Score v9 wrapper backing inheritance", () => {
 
   it("preserves every explicit owner on an unavailable reserve envelope", () => {
     const base = missingReserveAsset(parentClaim(75, { tier: "pure" }));
-    const result = evaluateReserveInput({
-      ...base,
-      reserveStatus: { ...base.reserveStatus, gapIds: ["wrapper:gap:issuer", "wrapper:gap:producer"] },
-      gaps: [
-        { ...base.gaps[0]!, ...factorGap("reserve-composition", "C"), gapId: "wrapper:gap:issuer", responsibility: "issuer-undisclosed" },
-        { ...base.gaps[0]!, ...factorGap("reserve-composition", "A"), gapId: "wrapper:gap:producer", responsibility: "producer-failed" },
-      ],
-    });
-    expect(result.unresolved.map((reason) => reason.responsibility)).toEqual(["issuer-undisclosed", "producer-failed"]);
+    expect(evaluateReserveInput({ ...base, reserveStatus: { ...base.reserveStatus, gapIds: ["wrapper:gap:issuer", "wrapper:gap:producer"] }, gaps: [{ ...base.gaps[0]!, ...factorGap("reserve-composition", "C"), gapId: "wrapper:gap:issuer", responsibility: "issuer-undisclosed" }, { ...base.gaps[0]!, ...factorGap("reserve-composition", "A"), gapId: "wrapper:gap:producer", responsibility: "producer-failed" }] }).unresolved.map((r) => r.responsibility)).toEqual(["issuer-undisclosed", "producer-failed"]);
   });
-
   it("propagates an unavailable upstream's causal owner into the dependency reason", () => {
-    const result = evaluateReserves([stablecoinExposure("parent", 1, { issuer: "asset:parent" })], {
-      resolvedUpstreamExposures: [{
-        exposureKey: "parent", upstreamAssetId: "parent", score: null, evidenceLevel: "insufficient",
-        reasonCodes: ["missing-reserve-composition"],
-        reasons: [{ code: "missing-reserve-composition", responsibility: "issuer-undisclosed" }],
-        failureDomains: [{ kind: "reserve-issuer", key: "asset:parent" }],
-      }],
-    });
-    expect(result.unresolved).toContainEqual(expect.objectContaining({ code: "material-dependency-unavailable", responsibility: "issuer-undisclosed" }));
+    expect(evaluateReserves([stablecoinExposure("parent", 1, { issuer: "asset:parent" })], { resolvedUpstreamExposures: [{ exposureKey: "parent", upstreamAssetId: "parent", score: null, evidenceLevel: "insufficient", reasonCodes: ["missing-reserve-composition"], reasons: [{ code: "missing-reserve-composition", responsibility: "issuer-undisclosed" }], failureDomains: [{ kind: "reserve-issuer", key: "asset:parent" }] }] }).unresolved).toContainEqual(expect.objectContaining({ code: "material-dependency-unavailable", responsibility: "issuer-undisclosed" }));
   });
-
   it("attributes an unprojectable tracked reserve to the method unless an explicit gap owner wins", () => {
     const input = asset([stablecoinExposure("parent", 1, { issuer: "asset:parent" })]);
-    const methodOwned = evaluateReserveInput(input);
-    const producerOwned = evaluateReserveInput({
-      ...input, unresolvedUpstreamProjectionAttributions: [{ causalKey: "gap:dependency-projection:producer", responsibility: "producer-failed" }],
-    });
-    const mixedOwned = evaluateReserveInput({
-      ...input, unresolvedUpstreamProjectionAttributions: [
-        { causalKey: "gap:dependency-projection:issuer", responsibility: "issuer-undisclosed" },
-        { causalKey: "gap:dependency-projection:producer", responsibility: "producer-failed" },
-      ],
-    });
-    expect(methodOwned.unresolved).toContainEqual(expect.objectContaining({ code: "material-dependency-unavailable", responsibility: "method-unsupported" }));
-    expect(producerOwned.unresolved).toContainEqual(expect.objectContaining({ code: "material-dependency-unavailable", responsibility: "producer-failed" }));
-    expect(mixedOwned.unresolved.filter((r) => r.code === "material-dependency-unavailable").map((r) => r.responsibility))
-      .toEqual(["issuer-undisclosed", "producer-failed"]);
+    expect(evaluateReserveInput(input).unresolved).toContainEqual(expect.objectContaining({ code: "material-dependency-unavailable", responsibility: "method-unsupported" }));
+    expect(evaluateReserveInput({ ...input, unresolvedUpstreamProjectionAttributions: [{ causalKey: "gap:dependency-projection:producer", responsibility: "producer-failed" }] }).unresolved).toContainEqual(expect.objectContaining({ code: "material-dependency-unavailable", responsibility: "producer-failed" }));
+    expect(evaluateReserveInput({ ...input, unresolvedUpstreamProjectionAttributions: [{ causalKey: "gap:dependency-projection:issuer", responsibility: "issuer-undisclosed" }, { causalKey: "gap:dependency-projection:producer", responsibility: "producer-failed" }] }).unresolved.filter((r) => r.code === "material-dependency-unavailable").map((r) => r.responsibility)).toEqual(["issuer-undisclosed", "producer-failed"]);
   });
-
   it("refuses mechanism facts the archetype does not define", () => {
-    const evaluate = (keys: string[]) => evaluateV9ArchetypeBacking({ archetype: "fiat-cash", asset: asset([]),
-      components: keys.map((componentKey) => ({ componentKey, fact: { status: knownStatus(componentKey), quality: "strong" as const, failureDomains: [],
-        scopedAssessments: [{ scopeId: "all", share: 1, quality: "strong" as const, status: knownStatus("all") }] } })) }, POLICY);
-    expect(() => evaluate(["custody-continuity"])).toThrow("contract does not match policy");
-    expect(() => evaluate(["assurance-and-reconciliation", "claim-and-segregation", "custody-continuity"])).toThrow("not applicable to this component");
+    const ev = (keys: string[]) => evaluateV9ArchetypeBacking({ archetype: "fiat-cash", asset: asset([]), components: keys.map((componentKey) => ({ componentKey, fact: { status: knownStatus(componentKey), quality: "strong" as const, failureDomains: [], scopedAssessments: [{ scopeId: "all", share: 1, quality: "strong" as const, status: knownStatus("all") }] } })) }, POLICY);
+    expect(() => ev(["custody-continuity"])).toThrow("contract does not match policy");
+    expect(() => ev(["assurance-and-reconciliation", "claim-and-segregation", "custody-continuity"])).toThrow("not applicable to this component");
   });
-
   it("uses verified live parent backing without rerunning the child archetype", () => {
-    const liveAsset: V9BackingAssetInput = {
-      ...asset([stablecoinExposure("parent", 1, { issuer: "asset:parent", provenance: "live" })]),
-      assetId: "wrapper",
-      inheritedStablecoinBacking: parentClaim(82),
-    };
-    const failedFact = (key: string) => ({
-      status: knownStatus(`mechanism:${key}`), quality: "failed" as const,
-      failureDomains: [{ kind: "reserve-issuer" as const, key: `child:${key}` }],
-    });
-    const result = evaluateV9ArchetypeBacking({
-      archetype: "fiat-cash", asset: liveAsset,
-      components: [
-        { componentKey: "claim-and-segregation", fact: failedFact("claim") },
-        { componentKey: "custody-continuity", fact: failedFact("custody") },
-        { componentKey: "assurance-and-reconciliation", fact: failedFact("assurance") },
-      ],
-    }, POLICY);
-    expect(result.score).toBe(82);
-    expect(result.contributions).toEqual([
-      expect.objectContaining({ componentKey: "reserve:concentration", observationState: "known", provenance: "live" }),
-      expect.objectContaining({ componentKey: "reserve:inherited-backing:parent", observationState: "known", provenance: "live", upstreamAssetId: "parent" }),
-    ]);
-    expect(result.contributions.some((entry) => entry.source === "mechanism")).toBe(false);
-    expect(result.unresolved).toEqual([]);
+    const liveAsset: V9BackingAssetInput = { ...asset([stablecoinExposure("parent", 1, { issuer: "asset:parent", provenance: "live" })]), assetId: "wrapper", inheritedStablecoinBacking: parentClaim(82) };
+    const failedFact = (k: string) => ({ status: knownStatus(`mechanism:${k}`), quality: "failed" as const, failureDomains: [{ kind: "reserve-issuer" as const, key: `child:${k}` }] });
+    const result = evaluateV9ArchetypeBacking({ archetype: "fiat-cash", asset: liveAsset, components: [{ componentKey: "claim-and-segregation", fact: failedFact("claim") }, { componentKey: "custody-continuity", fact: failedFact("custody") }, { componentKey: "assurance-and-reconciliation", fact: failedFact("assurance") }] }, POLICY);
+    expect([result.score, result.contributions.some((e) => e.source === "mechanism"), result.unresolved]).toEqual([82, false, []]);
+    expect(result.contributions).toEqual([expect.objectContaining({ componentKey: "reserve:concentration", observationState: "known", provenance: "live" }), expect.objectContaining({ componentKey: "reserve:inherited-backing:parent", observationState: "known", provenance: "live", upstreamAssetId: "parent" })]);
   });
 
   it.each(["C", "U"] as const)("prices a sub-1 residual by its admitted %s cause", (cause) => {
@@ -1021,48 +906,26 @@ function d6Reserve(evidenceClass?: V9ReserveExposureFactV2["evidenceClass"]): V9
 
 describe("D6 issuer-attested reserve confidence", () => {
   it("discounts an admitted classification exactly once without adding uncertainty gaps", () => {
-    const policyMultiplier = POLICY.policy.semantic.backing.reserve.issuerAttestedConfidenceMultiplier;
-    const evaluate = (row: V9ReserveExposureFactV2) =>
-      evaluateReserveInput({ ...asset([row], [], knownStatus("evidence:reserve.envelope", "reserve.envelope")), assetId: "d6-fixture" });
-
-    const missingClass = evaluate(d6Reserve());
-    const baseline = evaluate(d6Reserve("independent"));
-    const discounted = evaluate(d6Reserve("issuer-attested"));
-    const staticValidated = evaluate(d6Reserve("static-validated"));
-    const baselineExposure = contrib(baseline, "reserve:cash")?.score;
-    const discountedExposure = contrib(discounted, "reserve:cash")?.score;
-    expect(baselineExposure).toBeDefined();
-    expect(discountedExposure).toBeCloseTo(baselineExposure! * policyMultiplier, 10);
-    expect(contrib(staticValidated, "reserve:cash")?.score).toBe(discountedExposure);
-    expect(contrib(missingClass, "reserve:cash")?.score).toBe(discountedExposure);
+    const pm = POLICY.policy.semantic.backing.reserve.issuerAttestedConfidenceMultiplier;
+    const ev = (row: V9ReserveExposureFactV2) => evaluateReserveInput({ ...asset([row], [], knownStatus("evidence:reserve.envelope", "reserve.envelope")), assetId: "d6-fixture" });
+    const missingClass = ev(d6Reserve()), baseline = ev(d6Reserve("independent")), discounted = ev(d6Reserve("issuer-attested")), staticValidated = ev(d6Reserve("static-validated"));
+    const bScore = contrib(baseline, "reserve:cash")?.score, dScore = contrib(discounted, "reserve:cash")?.score;
+    expect(bScore).toBeDefined();
+    expect(dScore).toBeCloseTo(bScore! * pm, 10);
+    expect([contrib(staticValidated, "reserve:cash")?.score, contrib(missingClass, "reserve:cash")?.score, discounted.unresolved]).toEqual([dScore, dScore, []]);
     expect(discounted.score).toBeLessThan(baseline.score!);
-    expect(discounted.unresolved).toEqual([]);
   });
-
   it("uses the admitted envelope's source strength for unidentified tails, never a known sibling's stronger source", () => {
-    const evaluate = (evidenceClass?: V9ReserveExposureFactV2["evidenceClass"]) => evaluateReserveInput({
-      ...asset([{ ...d6Reserve("independent"), weight: 0.9 }], [{
-        gapId: "gap:tail", ownerDomain: "backing", policyRuleId: "reserve.tail", observationState: "bounded-unknown",
-        reasonCode: "bounded-unknown-reserve-exposure", path: { kind: "local-component", componentKey: "tail" },
-        message: "Unresearched tail", evidenceRefIds: [],
-        responsibility: "unresearched", causeProof: V9_UNRESEARCHED_CAUSE_PROOF,
-      }], knownStatus("evidence:reserve.envelope", "reserve.envelope")),
-      assetId: "d6-fixture",
-      reserveResiduals: [{
-        residualId: "unknown", weight: 0.1,
-        status: { ...knownStatus("evidence:reserve.tail", "reserve.tail"), observationState: "bounded-unknown", evidenceRefIds: [], gapIds: ["gap:tail"] },
-      }],
+    const ev = (evidenceClass?: V9ReserveExposureFactV2["evidenceClass"]) => evaluateReserveInput({
+      ...asset([{ ...d6Reserve("independent"), weight: 0.9 }], [{ gapId: "gap:tail", ownerDomain: "backing", policyRuleId: "reserve.tail", observationState: "bounded-unknown", reasonCode: "bounded-unknown-reserve-exposure", path: { kind: "local-component", componentKey: "tail" }, message: "Unresearched tail", evidenceRefIds: [], responsibility: "unresearched", causeProof: V9_UNRESEARCHED_CAUSE_PROOF }], knownStatus("evidence:reserve.envelope", "reserve.envelope")),
+      assetId: "d6-fixture", reserveResiduals: [{ residualId: "unknown", weight: 0.1, status: { ...knownStatus("evidence:reserve.tail", "reserve.tail"), observationState: "bounded-unknown", evidenceRefIds: [], gapIds: ["gap:tail"] } }],
       reserveCompositionProvenance: "curated", reserveCompositionEvidenceClass: evidenceClass,
     });
-    const independent = evaluate("independent");
-    const attested = evaluate("issuer-attested");
-    const tailOf = (r: ReturnType<typeof evaluate>) => r.contributions.find(row => row.componentKey.startsWith("reserve:unclassified-residual:"));
+    const independent = ev("independent"), attested = ev("issuer-attested");
+    const tailOf = (r: ReturnType<typeof ev>) => r.contributions.find(row => row.componentKey.startsWith("reserve:unclassified-residual:"));
     expect(tailOf(independent)).toMatchObject({ score: unknownQuality("backing", "U"), wholeAssetWeight: 0.1, cause: "U" });
     for (const strength of ["issuer-attested", "static-validated", undefined] as const) {
-      expect(tailOf(evaluate(strength))).toMatchObject({
-        score: unknownQuality("backing", "U") * POLICY.policy.semantic.backing.reserve.issuerAttestedConfidenceMultiplier,
-        wholeAssetWeight: 0.1, cause: "U",
-      });
+      expect(tailOf(ev(strength))).toMatchObject({ score: unknownQuality("backing", "U") * POLICY.policy.semantic.backing.reserve.issuerAttestedConfidenceMultiplier, wholeAssetWeight: 0.1, cause: "U" });
     }
     expect(contrib(independent, "reserve:cash")!.score).toBe(contrib(attested, "reserve:cash")!.score);
   });

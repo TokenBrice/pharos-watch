@@ -245,7 +245,7 @@ function oracleTopology(
  * - Feeds without an address emit explicit feed-level `failureDomainKeys`
  *   (skipping bare chain tags so chain domains are never mislabeled as feeds).
  */
-export function deriveOracleFeedFailureDomains(
+function deriveOracleFeedFailureDomains(
   applicableBranches: readonly OracleRiskBranch[],
 ): V9FailureDomainRef[] {
   const domains: V9FailureDomainRef[] = [];

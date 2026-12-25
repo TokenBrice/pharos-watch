@@ -227,39 +227,21 @@ describe("Cap pinned scenario evidence", () => {
   });
 
   it("accepts the complete reviewed minimal proxy and its current pointer", async () => {
-    expect(await runCapCheck("fr-vault-runtime")).toMatchObject({
-      verdict: "holds",
-      observed: { cloneTarget: `0x${capCloneTarget}`, vault: capVault },
-    });
+    expect(await runCapCheck("fr-vault-runtime")).toMatchObject({ verdict: "holds", observed: { cloneTarget: `0x${capCloneTarget}`, vault: capVault } });
   });
-
   it("replays the entire proposer suffix through the evidence pin", async () => {
-    const context = capContext();
-    const check = capChecks.find((entry) => entry.id === "timelock-proposer")!;
-    expect(await check.run(context)).toMatchObject({
-      verdict: "holds",
-      observed: { minDelaySec: 86400, replayedProposers: [capDevSafe], cachedThroughBlock: 26176412 },
-    });
+    const context = capContext(), check = capChecks.find((e) => e.id === "timelock-proposer")!;
+    expect(await check.run(context)).toMatchObject({ verdict: "holds", observed: { minDelaySec: 86400, replayedProposers: [capDevSafe], cachedThroughBlock: 26176412 } });
     const logs = vi.mocked(context.chains[1]!.client.getLogs);
     expect(logs).toHaveBeenCalledTimes(35);
     expect(logs).toHaveBeenNthCalledWith(1, expect.objectContaining({ fromBlock: 26176413n, toBlock: 26186412n }));
     expect(logs).toHaveBeenLastCalledWith(expect.objectContaining({ toBlock: 26521648n }));
   });
-
-  it.each([
-    `0x003d3d373d3d3d363d73${capCloneTarget}5af43d82803e903d91602b57fd5bf3`,
-    `0x363d3d373d3d3d363d73${capCloneTarget}5af43d82803e903d91602b57fd5bf2`,
-    `0x613fff5f5260205ff300${capCloneTarget}${"00".repeat(15)}`,
-    `0x363d3d373d3d3d363d73${"0".repeat(40)}5af43d82803e903d91602b57fd5bf3`,
-  ])("detects a runtime or target change: %s", async (value) => {
+  it.each([`0x003d3d373d3d3d363d73${capCloneTarget}5af43d82803e903d91602b57fd5bf3`, `0x363d3d373d3d3d363d73${capCloneTarget}5af43d82803e903d91602b57fd5bf2`, `0x613fff5f5260205ff300${capCloneTarget}${"00".repeat(15)}`, `0x363d3d373d3d3d363d73${"0".repeat(40)}5af43d82803e903d91602b57fd5bf3`])("detects a runtime or target change: %s", async (value) => {
     expect((await runCapCheck("fr-vault-runtime", { bytecode: { value } })).verdict).toBe("changed");
   });
-
   it.each([undefined, "", "0x", "0x0", "0xzz"])("preserves missing or malformed runtime as unavailable: %s", async (value) => {
-    await expect(runCapCheck("fr-vault-runtime", { bytecode: { value } })).rejects.toMatchObject({
-      name: "ScenarioReadUnavailableError",
-      message: expect.stringContaining("Bytecode unavailable"),
-    });
+    await expect(runCapCheck("fr-vault-runtime", { bytecode: { value } })).rejects.toMatchObject({ name: "ScenarioReadUnavailableError", message: expect.stringContaining("Bytecode unavailable") });
   });
 });
 

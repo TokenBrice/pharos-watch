@@ -20,7 +20,7 @@ import {
 import { logWorkerEventArgs } from "../structured-log";
 import { blacklistRuntimeBudgetReached, type BlacklistRunBudget } from "./run-budget";
 
-export const DEFAULT_BLACKLIST_D1_USD_BACKFILL_LIMIT = 200;
+const DEFAULT_BLACKLIST_D1_USD_BACKFILL_LIMIT = 200;
 const MAX_BLACKLIST_D1_USD_BACKFILL_LIMIT = 500;
 
 interface BlacklistHistoricalUsdCandidateRow {

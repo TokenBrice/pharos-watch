@@ -43,7 +43,7 @@ export interface EventTimePriceResolution {
  * `abs(priceObservedAt - eventTimestamp) <= 86_400` seconds, boundaries inclusive.
  * Shared across mint/burn and FreezeWatch valuation lanes.
  */
-export const EVENT_TIME_PRICE_WINDOW_SEC = DAY_SECONDS;
+const EVENT_TIME_PRICE_WINDOW_SEC = DAY_SECONDS;
 
 function isWithinEventTimePriceWindow(observedAt: number, eventTimestamp: number): boolean {
   return Math.abs(observedAt - eventTimestamp) <= EVENT_TIME_PRICE_WINDOW_SEC;

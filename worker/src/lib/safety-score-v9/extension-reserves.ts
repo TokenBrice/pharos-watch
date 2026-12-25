@@ -5,10 +5,10 @@ import entitiesFile from "@shared/data/entities/entities.json";
 import nonEntityDispositionsFile from "@shared/data/entities/non-entity-dispositions.json";
 import { classifyCustodyShare, createEntityResolver } from "@shared/lib/entities/resolve";
 import type {
-  CanonicalEntitiesFile,
-  CorporateGroupsFile,
-  EntityAliasesFile,
-  NonEntityDispositionsFile,
+  CanonicalEntity,
+  CorporateGroup,
+  EntityAliasBinding,
+  NonEntityDisposition,
 } from "@shared/types/entities";
 import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
 import { compareText, domainDigest, normalizeFailureDomains } from "@shared/lib/safety-score-v9/primitives";
@@ -48,10 +48,10 @@ const REVIEWED_RESERVE_CLASSIFICATION_MAX_AGE_SEC =
   V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.reviewedReserveClassificationMaxAgeSec;
 
 const ENTITY_RESOLVER = createEntityResolver({
-  groups: (corporateGroupsFile as unknown as CorporateGroupsFile).groups,
-  entities: (entitiesFile as unknown as CanonicalEntitiesFile).entities,
-  aliases: (aliasesFile as unknown as EntityAliasesFile).aliases,
-  dispositions: (nonEntityDispositionsFile as unknown as NonEntityDispositionsFile).dispositions,
+  groups: (corporateGroupsFile as unknown as { groups: readonly CorporateGroup[] }).groups,
+  entities: (entitiesFile as unknown as { entities: readonly CanonicalEntity[] }).entities,
+  aliases: (aliasesFile as unknown as { aliases: readonly EntityAliasBinding[] }).aliases,
+  dispositions: (nonEntityDispositionsFile as unknown as { dispositions: readonly NonEntityDisposition[] }).dispositions,
 });
 const CANONICAL_ENTITY_BY_ID = ENTITY_RESOLVER.entitiesById;
 const resolveCustodyProvider = ENTITY_RESOLVER.resolveCustodyProvider.bind(ENTITY_RESOLVER);
