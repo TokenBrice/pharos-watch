@@ -47,6 +47,7 @@ const PositionDetailsEntrySchema = z.object({
   positions: z.array(z.object({
     closed: z.boolean().optional(),
     denied: z.boolean().optional(),
+    start: z.number().optional(),
     // Keep amount fields lenient here so closed/denied rows are filtered first
     // and open rows preserve independent `unparseable-collateral-balance` (fatal)
     // vs `unparseable-minted-balance` (liability warning) behavior.
@@ -268,6 +269,8 @@ export function adaptCollateralPositions(
     let totalBalance = 0n;
     for (const [positionIndex, position] of entry.positions.entries()) {
       if (position.closed || position.denied) continue;
+      // A proposed position cannot mint before its veto period ends, so its collateral backs nothing yet.
+      if (position.start !== undefined && position.start > nowSec) continue;
       const balance = parseCollateralBalance(position.collateralBalance, entry.decimals);
       if (balance == null) {
         throw new Error(
