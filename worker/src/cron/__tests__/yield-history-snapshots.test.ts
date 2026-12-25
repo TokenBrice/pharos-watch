@@ -487,7 +487,7 @@ describe("pruneYieldTables retention", () => {
     sqlite = null;
   });
 
-  it("prunes raw history at the 30-day raw policy while keeping the year of daily closes", async () => {
+  it("prunes raw history at the 30-day raw policy while preserving permanent daily closes beyond 365 days", async () => {
     const fixture = createDb();
     sqlite = fixture.sqlite;
     const nowSec = 1_800_000_000;
@@ -500,7 +500,7 @@ describe("pruneYieldTables retention", () => {
            (stablecoin_id, source_key, snapshot_date, recorded_at, is_best, apy, data_source, publication_state)
          VALUES ('coin-a', 'source-a', ?, ?, 1, 4.0, 'defillama', 'published')`,
       )
-      .run(nowSec - 100 * DAY_SECONDS, nowSec - 100 * DAY_SECONDS);
+      .run(nowSec - 400 * DAY_SECONDS, nowSec - 400 * DAY_SECONDS);
 
     await pruneYieldTables(fixture.db, nowSec, { allowDestructiveCleanup: false });
 
@@ -508,7 +508,7 @@ describe("pruneYieldTables retention", () => {
       { recorded_at: nowSec - 10 * DAY_SECONDS },
     ]);
     expect(sqlite.prepare("SELECT snapshot_date FROM yield_history_daily ORDER BY snapshot_date").all()).toEqual([
-      { snapshot_date: nowSec - 100 * DAY_SECONDS },
+      { snapshot_date: nowSec - 400 * DAY_SECONDS },
       { snapshot_date: Math.floor((nowSec - 40 * DAY_SECONDS) / DAY_SECONDS) * DAY_SECONDS },
     ]);
   });

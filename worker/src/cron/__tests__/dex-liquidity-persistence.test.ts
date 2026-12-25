@@ -821,8 +821,9 @@ describe("dex-liquidity persistence", () => {
       return statements.length;
     });
 
+    const db = makeDb({ orphanIds: ["retired-asset"] });
     const result = await persistScores(
-      makeDb({ orphanIds: ["retired-asset"] }),
+      db,
       new Map([["usdt-tether", metrics]]),
       new Map([["usdt-tether", makeFullScoreResult()]]),
       globalTotals(1, 1, 1, makeCompleteVolumeAvailability(1, 1), 1, 1),
@@ -832,6 +833,7 @@ describe("dex-liquidity persistence", () => {
 
     expect(result.orphanCleanupFailed).toBe(true);
     expect(result.candidateRowsWritten).toBe(ACTIVE_STABLECOINS.length + 1);
+    expect(db.getHistory().some((entry) => entry.sql.includes("dex_liquidity_history"))).toBe(false);
   });
 
   it("uses a held route set for both current and daily history rows", async () => {
