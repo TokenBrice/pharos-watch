@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExitExecutionModelReview, ExitRouteObservation } from "@shared/types/exit-route";
 import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
-import { deriveLenderBookObservationIdentity } from "@shared/lib/safety-score-v9/lender-book-registry";
+import { deriveLenderBookObservationIdentity, lenderBookAdmissionReason } from "@shared/lib/safety-score-v9/lender-book-registry";
+import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { SUPPLEMENTAL_RESTORE_MAX_AGE_SEC } from "@shared/lib/supply";
 import { mockD1 } from "@shared/test-utils/mock-d1";
@@ -54,7 +55,7 @@ async function readVault(previous: readonly ExitRouteObservation[] | null, nowSe
     loadPreviousRoutes: async () => previous })).observations;
 }
 
-const dex = makeDexRouteHoldFixture();
+const dex = makeDexRouteHoldFixture(), dexVal = { stablecoinId: "usdt-tether", rejectedAssetIds: new Set<string>(), upstreamReadFailures: ["curve-api:ethereum"] };
 const routeSet = (routes: unknown) => JSON.stringify({ exitRouteAdmissionPolicyVersion: 1, exitRouteObservations: routes, exitRouteObservationCoverage: dex.coverage });
 const deep = { ...dex.previousObservation, observedAt: T };
 
@@ -91,7 +92,7 @@ const HOLDS: Record<string, Hold> = {
       const poolReasons = new Map(reading === "contradictory" ? [[canonicalExitRouteScopedKey("Ethereum", deep.routeId), "token-reference-price-mismatch"]] : []);
       const held = selectStillFreshDexRouteSetHold({ ...dex.candidate, exitRouteObservations: [thin],
         ...(reading === "partial" ? { effectiveDepth: { coverage: "partial", amountUsd: 1, pausedPoolCount: 0, unknownPoolCount: 1 } } : {}),
-      } as typeof dex.candidate, prior as string | null, nowSec, undefined, { stablecoinId: "usdt-tether", rejectedAssetIds: new Set(), poolReasons });
+      } as typeof dex.candidate, prior as string | null, nowSec, undefined, { ...dexVal, poolReasons, upstreamReadFailures: reading === "no answer" ? dexVal.upstreamReadFailures : [] });
       return { row: held ? "held" : "current", clock: held?.observations[0]!.observedAt ?? nowSec, next: held && routeSet(held.observations) };
     },
   },
@@ -107,9 +108,10 @@ const HOLDS: Record<string, Hold> = {
         { ...row, adapterKey: "x", breakerKey: "x", lastAttemptedAt: nowSec, lastSuccessAt: nowSec, lastStatus: "ok", lastError: null, lastAttemptId: "a" } as never, Infinity);
       const next = String(db.getHistory().find(({ sql }) => sql.includes("INSERT INTO reserve_composition ("))!.binds[5]);
       const { lenderBookObservation: stored, lenderBookLatestAttemptFailure: failure } = JSON.parse(next);
-      // A held book always names the read that failed beside it.
       expect(failure?.reason).toBe(failure && (incoming as { reason?: string }).reason);
-      return { row: failure ? "held" : stored.status === "ok" ? "current" : "none", clock: stored.acquiredAtSec, next };
+      const adm = lenderBookAdmissionReason(stored, BOOK, nowSec, V9_CANDIDATE_POLICY_V1.policy.semantic.backing.lenderCollateralBook);
+      if (failure) expect([stored.acquiredAtSec, adm]).toEqual([T, nowSec - T > 28_800 ? "stale" : null]);
+      return { row: failure && adm === null ? "held" : !failure && stored.status === "ok" ? "current" : "none", clock: stored.acquiredAtSec, next };
     },
   },
   "supplemental supply": {
@@ -131,11 +133,10 @@ describe("last-good-reading holds", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  // Marked cells are today's behaviour, not a goal: the route set sees no difference between an unread and an
-  // emptied pool, and a lender book stands in for an unreconciled or emptied vault. Changing them is an Operator decision.
+  // Marked cells are today's behaviour, not a goal: a lender book still stands in for an unreconciled or emptied vault.
   it.each<[string, Record<Reading, Outcome["row"]>]>([
     ["vault", { "no answer": "held", partial: "held", contradictory: "none", "worse terms": "none", withdrawn: "current" }],
-    ["DEX route set", { "no answer": "held", partial: "current", contradictory: "current", "worse terms": "current", withdrawn: "held" /* marked */ }],
+    ["DEX route set", { "no answer": "held", partial: "current", contradictory: "current", "worse terms": "current", withdrawn: "current" }],
     ["lender book", { "no answer": "held", partial: "held", contradictory: "held" /* marked */, "worse terms": "current", withdrawn: "held" /* marked */ }],
     ["supplemental supply", { "no answer": "held", partial: "held", contradictory: "held", "worse terms": "current", withdrawn: "current" }],
   ])("%s tells the readings apart and keeps the original clock", async (name, expected) => {
@@ -156,10 +157,10 @@ describe("last-good-reading holds", () => {
     expect((await run(null, "no answer", T + 60)).row).not.toBe("held");
   });
 
-  it("ages a held route set by its deepest route only, so an older companion keeps its own clock", () => {
-    const companion = dex.observation("companion", 200_000, T - 3_600);
-    const held = (nowSec: number) => selectStillFreshDexRouteSetHold(dex.candidate, routeSet([deep, companion]), nowSec)?.observations.map(({ observedAt }) => observedAt);
-    expect(held(T + 60)).toEqual([T, T - 3_600]);
-    expect(held(T + 3_601)).toBeUndefined();
+  it("ages a held route set by its oldest carried route", () => {
+    const held = (at: number, now: number) => selectStillFreshDexRouteSetHold(
+      dex.candidate, routeSet([deep, dex.observation("companion", 200_000, at)]), now, undefined, dexVal,
+    )?.observations.map(({ observedAt }) => observedAt);
+    expect([held(T - 3_600, T + 60), held(T - 1_800, T + 60), held(T - 1_800, T + 1_801)]).toEqual([undefined, [T, T - 1_800], undefined]);
   });
 });
