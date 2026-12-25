@@ -15,7 +15,6 @@ import { BLACKLIST_SECTION_CONTENT } from "@/lib/methodology-content";
 import { METHODOLOGY_SECTION_ACCENT_CLASSES } from "@shared/lib/classification";
 import {
   BLACKLIST_CONTRACT_SPECS,
-  BLACKLIST_RETIRED_LEDGER_SPECS,
   BLACKLIST_TRACKED_STABLECOIN_ID_LIST,
   getBlacklistStablecoinById,
 } from "@shared/lib/blacklist-contract-specs";
@@ -23,9 +22,6 @@ import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-regist
 
 const TRACKED_ASSET_SYMBOLS = BLACKLIST_TRACKED_STABLECOIN_ID_LIST.map(
   (id) => CLIENT_TRACKED_META_BY_ID.get(id)?.symbol ?? getBlacklistStablecoinById(id) ?? id,
-);
-const RETIRED_LEDGER_SYMBOLS = BLACKLIST_RETIRED_LEDGER_SPECS.map(
-  (entry) => CLIENT_TRACKED_META_BY_ID.get(entry.stablecoinId)?.symbol ?? entry.stablecoin,
 );
 
 function formatSymbolList(symbols: readonly string[]): string {
@@ -51,8 +47,8 @@ export function BlacklistTrackerMethodologySection() {
         The Blacklist Tracker monitors issuer intervention events across {TRACKED_ASSET_SYMBOLS.length} assets (
         {formatSymbolList(TRACKED_ASSET_SYMBOLS)}) spanning {BLACKLIST_CONTRACT_SPECS.length} contract configs,
         including blacklist, unblacklist, block/unblock, account pause/unpause, and destroy/wipe actions across
-        supported EVM and Tron networks, while retired identities ({formatSymbolList(RETIRED_LEDGER_SYMBOLS)}) retain
-        their recorded ledger history without live scans.
+        supported EVM and Tron networks, while retired identities retain their recorded ledger history without live
+        scans.
         For GDLR, SDLR and STT on Ethereum, FreezeWatch counts only blocklist additions and releases
         with an indexed account. It excludes STT forced transfers from all event counts.
       </p>

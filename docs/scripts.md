@@ -102,7 +102,7 @@ Compare captures before and after an infrastructure change by `period`, `sortBy`
 
 ## GEO Citation Benchmark
 
-`npm run geo:benchmark` ([`run-geo-citation-benchmark.ts`](../scripts/maintenance/run-geo-citation-benchmark.ts)) validates the 75-question benchmark ([`geo-citation-benchmark-queries.json`](../scripts/maintenance/geo-citation-benchmark-queries.json)) offline against public routes, `public/llms.txt` and any built `out/` export (HTML, `index.md`, JSON-LD). Optional `--measure-referrals` (GA4) and `--measure-crawlers` (Cloudflare GraphQL) fail closed with missing-env diagnostics when credentials are absent.
+`npm run geo:benchmark` ([`run-geo-citation-benchmark.ts`](../scripts/maintenance/run-geo-citation-benchmark.ts)) validates [`geo-citation-benchmark-queries.json`](../scripts/maintenance/geo-citation-benchmark-queries.json) (75 queries) offline against routes, `public/llms.txt`, and `out/` (HTML, `index.md`, JSON-LD). `--measure-referrals` (GA4) and `--measure-crawlers` (Cloudflare GraphQL) fail closed when env credentials are absent.
 
 ## Routing Index
 
