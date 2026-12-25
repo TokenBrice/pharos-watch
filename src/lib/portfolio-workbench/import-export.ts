@@ -244,7 +244,7 @@ export async function resolvePortfolioImportLines(
   lines: readonly ParsedImportLine[],
   fetchImpl: typeof fetch = fetch,
 ): Promise<ResolvedImportItem[]> {
-  const results: (ResolvedImportItem | null)[] = new Array(lines.length).fill(null);
+  const results: (ResolvedImportItem | null)[] = Array.from({ length: lines.length }, () => null);
   const contractBatchIndices: number[] = [];
   const bareAddressIndices: number[] = [];
 
