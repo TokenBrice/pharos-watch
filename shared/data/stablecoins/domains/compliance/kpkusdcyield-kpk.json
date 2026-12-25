@@ -23,7 +23,8 @@
         "label": "KPK Morpho disclaimer; issuer disclosure accessed 2026-10-14",
         "url": "https://docs.kpk.io/vaults/resources/legal/morpho-disclaimer.md"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

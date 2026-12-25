@@ -11,7 +11,8 @@
         "label": "Tempo pathUSD documentation: Bridge issuance and USD backing",
         "url": "https://tempo.xyz/developers/docs/protocol/exchange/quote-tokens"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "unclear",

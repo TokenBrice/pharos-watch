@@ -1,3 +1,4 @@
+import { formatPharosUrn } from "@shared/lib/citation/urn";
 import { toMethodologyVersionLabel } from "@shared/lib/methodology-versions/base";
 import type { MethodologyChangelogDetailBlock, MethodologyChangelogRichText } from "@shared/types/editorial-content";
 import {
@@ -14,7 +15,7 @@ import {
 } from "@shared/lib/methodology-versions/archives";
 import { getListedDefinitions } from "../../src/lib/definitions";
 import { METHODOLOGY_INDEX_SECTION_CONTENT } from "../../src/lib/methodology-content";
-import { frontMatterBlock } from "./markdown-renderers";
+import { absolutizeMarkdownLinks, frontMatterBlock } from "./markdown-renderers";
 import { validateMethodologyVersion } from "./editorial-content";
 
 export type MethodologyChangelogKey = MethodologyChangelogMarkdownKey;
@@ -26,9 +27,11 @@ export function getMethodologyChangelogPath(key: MethodologyChangelogKey): strin
 }
 
 export function buildMethodologyIndexMarkdown(): string {
-  const body = METHODOLOGY_INDEX_SECTION_CONTENT.map((section) => section.markdown)
-    .join("\n\n")
-    .replace(/\n+$/, "");
+  const body = absolutizeMarkdownLinks(
+    METHODOLOGY_INDEX_SECTION_CONTENT.map((section) => section.markdown)
+      .join("\n\n")
+      .replace(/\n+$/, ""),
+  );
   const definitions = getListedDefinitions()
     .map((def) => `- **${def.term}**: ${def.text}`)
     .join("\n");
@@ -38,6 +41,7 @@ export function buildMethodologyIndexMarkdown(): string {
       canonical: "https://pharos.watch/methodology/",
       description:
         "Full methodology behind Pharos safety grades, peg scores, liquidity scores, PSI, DEWS, yield intelligence, and dependency propagation.",
+      urn: formatPharosUrn("page", "methodology"),
     }) +
     `# Methodology\n\n${body}\n\n## Definitions\n\n${definitions}\n`
   );
@@ -87,5 +91,6 @@ export function buildMethodologyChangelogMarkdown(key: MethodologyChangelogKey, 
     title: config.markdownTitle,
     canonical: `https://pharos.watch${archive?.path ?? config.publicPath}`,
     description: `${config.markdownTitle} - Pharos methodology version history.`,
+    urn: formatPharosUrn("methodology", config.markdownKey, (archive?.archive ?? config.currentLabel).toLowerCase()),
   }) + `# ${config.markdownTitle}\n\n${archiveLinks}\n\n${sections}\n`;
 }

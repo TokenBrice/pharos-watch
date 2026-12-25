@@ -11,7 +11,8 @@
         "label": "Morpho MetaMorpho v1.1: interest-accruing ERC-4626 share conversion",
         "url": "https://github.com/morpho-org/metamorpho/blob/main/src/v1.1/MetaMorphoV1_1.sol"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

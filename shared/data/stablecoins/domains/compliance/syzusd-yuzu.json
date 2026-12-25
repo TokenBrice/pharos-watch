@@ -11,7 +11,8 @@
         "label": "Yuzu Money terms: token and staking-wrapper rights",
         "url": "https://app.yuzu.money/terms"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

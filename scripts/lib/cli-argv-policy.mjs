@@ -21,6 +21,8 @@ export const CLI_ARGV_EXEMPTION_CATEGORIES = Object.freeze({
 
 export const CLI_ARGV_POLICY = Object.freeze({
   strict: Object.freeze([
+    strict("scripts/build-data/build-entity-registry.ts"),
+    strict("scripts/build-data/build-loan-collateral-exposure.ts"),
     strict("scripts/build-data/build-safety-score-v9-sharded-registries.ts"),
     strict("scripts/build-data/build-stablecoin-detail-snapshots.ts"),
     strict("scripts/build-data/generate-methodology-versions.ts"),
@@ -38,6 +40,7 @@ export const CLI_ARGV_POLICY = Object.freeze({
     strict("scripts/ci/check-dex-drift-owner.ts"),
     strict("scripts/ci/check-doc-corpus-budget.ts"),
     strict("scripts/ci/check-editorial-content.ts"),
+    strict("scripts/ci/check-entity-registry.ts"),
     strict("scripts/ci/check-env-contract.ts"),
     strict("scripts/ci/check-failure-scenarios.ts"),
     strict("scripts/ci/check-feature-flag-inlining.ts"),

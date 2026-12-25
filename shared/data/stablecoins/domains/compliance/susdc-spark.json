@@ -19,7 +19,8 @@
         "label": "Spark Savings V2: spUSDC value-accruing share and USDS backing",
         "url": "https://docs.spark.finance/products/spark-savings"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

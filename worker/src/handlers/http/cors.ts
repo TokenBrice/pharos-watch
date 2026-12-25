@@ -1,7 +1,8 @@
-import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
+import { API_HOSTNAME, SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { cloneResponse } from "@shared/lib/http-response";
 
 const DEFAULT_CORS_ORIGIN = SITE_ORIGIN;
+const MCP_REQUEST_HEADERS = "MCP-Protocol-Version, Mcp-Session-Id, Mcp-Method, Mcp-Name";
 
 function resolveAllowedCorsOrigins(configured: string): string[] {
   const values = configured
@@ -28,9 +29,9 @@ function corsHeaders(origin: string | null): Record<string, string> {
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     // X-Pharos-Admin is a routing marker sent by the site's admin panel
     // (src/lib/admin-access.ts) from both allowed origins; it is NEVER an
-    // authentication credential — admin trust comes from the CF Access JWT
+    // authentication credential -- admin trust comes from the CF Access JWT
     // (handlers/http/auth.ts trustedAdmin). Do not treat it as a secret.
-    "Access-Control-Allow-Headers": "Content-Type, Idempotency-Key, X-API-Key, X-Pharos-Admin, If-None-Match, If-Modified-Since",
+    "Access-Control-Allow-Headers": `Content-Type, Idempotency-Key, X-API-Key, X-Pharos-Admin, If-None-Match, If-Modified-Since, ${MCP_REQUEST_HEADERS}`,
     "Access-Control-Expose-Headers": "ETag, Age, Date, Cache-Control, X-Data-Age, X-Data-Updated-At, X-Data-Freshness, X-Data-Freshness-Reason, X-Data-Freshness-Budget, X-Safety-Score-Status, X-Safety-Score-Generation, X-Safety-Score-Freshness-Budget, Warning, Retry-After, X-RateLimit-Limit",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
@@ -49,6 +50,10 @@ function isPublicBadgePath(pathname: string): boolean {
   return pathname.startsWith("/api/badge/");
 }
 
+function isPublicMcpRequest(pathname: string, hostname?: string): boolean {
+  return pathname === "/api/mcp" && hostname === API_HOSTNAME;
+}
+
 function badgeCorsHeaders(): Record<string, string> {
   return {
     "Access-Control-Allow-Origin": "*",
@@ -63,16 +68,44 @@ function badgeCorsHeaders(): Record<string, string> {
   };
 }
 
-export function addCorsHeaders(response: Response, origin: string | null, pathname?: string): Response {
-  const headerEntries = pathname && isPublicBadgePath(pathname)
+/**
+ * Stateless public MCP CORS policy, strictly scoped to API_HOSTNAME so the ops
+ * host (which trusts ambient Cloudflare Access cookies) never gets ACAO: *.
+ * Never sets Access-Control-Allow-Credentials or echoes Mcp-Session-Id.
+ */
+function mcpCorsHeaders(): Record<string, string> {
+  return {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": `Content-Type, X-API-Key, Accept, ${MCP_REQUEST_HEADERS}`,
+    "Access-Control-Expose-Headers": "X-RateLimit-Limit, Retry-After, Cache-Control",
+    "Access-Control-Max-Age": "86400",
+    "X-Content-Type-Options": "nosniff",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+  };
+}
+
+export function addCorsHeaders(
+  response: Response,
+  origin: string | null,
+  pathname?: string,
+  hostname?: string,
+): Response {
+  const isBadge = pathname ? isPublicBadgePath(pathname) : false;
+  const isPublicMcp = pathname ? isPublicMcpRequest(pathname, hostname) : false;
+  const headerEntries = isBadge
     ? badgeCorsHeaders()
-    : corsHeaders(origin);
+    : isPublicMcp
+      ? mcpCorsHeaders()
+      : corsHeaders(origin);
   return cloneResponse(response, {
     mutateHeaders: (headers) => {
       for (const [key, value] of Object.entries(headerEntries)) {
         headers.set(key, value);
       }
-      if (pathname && isPublicBadgePath(pathname)) {
+      if (isBadge || isPublicMcp) {
         headers.delete("Vary");
       }
     },
@@ -81,8 +114,12 @@ export function addCorsHeaders(response: Response, origin: string | null, pathna
 
 export function handleCorsPreflight(request: Request, origin: string | null): Response | null {
   if (request.method !== "OPTIONS") return null;
-  if (isPublicBadgePath(new URL(request.url).pathname)) {
+  const url = new URL(request.url);
+  if (isPublicBadgePath(url.pathname)) {
     return new Response(null, { status: 204, headers: badgeCorsHeaders() });
+  }
+  if (isPublicMcpRequest(url.pathname, url.hostname)) {
+    return new Response(null, { status: 204, headers: mcpCorsHeaders() });
   }
   if (request.headers.has("Origin") && !origin) {
     return new Response(null, { status: 403, headers: corsHeaders(null) });

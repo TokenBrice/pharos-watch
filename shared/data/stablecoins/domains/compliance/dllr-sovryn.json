@@ -23,7 +23,8 @@
         "label": "Mynt protocol: DLLR mint and redeem against supported Bitcoin-backed stablecoins",
         "url": "https://github.com/DistributedCollective/mynt"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "unclear",

@@ -15,7 +15,8 @@
         "label": "USDD savings guide: users deposit USDD and receive sUSDD as interest accrues",
         "url": "https://docs.usdd.io/user-guide/usdd-savings"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

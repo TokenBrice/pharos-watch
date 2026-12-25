@@ -27,6 +27,7 @@
         "label": "USDU Finance docs: only the protocol mints USDU, holders redeem through vault liquidity (accessed 2026-11-20)",
         "url": "https://usdu.gitbook.io/docs/how-usdusdu-works/minting-and-redemption"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   }
 }

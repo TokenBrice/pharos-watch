@@ -1,0 +1,4848 @@
+{
+  "schemaVersion": 1,
+  "entities": [
+    {
+      "id": "aave",
+      "kind": "protocol-network",
+      "legalName": "Aave",
+      "displayName": "Aave",
+      "jurisdiction": "multi-chain",
+      "regulatoryPerimeter": "onchain-protocol",
+      "roles": [
+        "lending-protocol",
+        "infrastructure"
+      ],
+      "website": "https://aave.com",
+      "sources": [
+        {
+          "label": "Aave reference",
+          "url": "https://aave.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "accountable",
+      "kind": "legal-entity",
+      "legalName": "Accountable",
+      "displayName": "Accountable",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "unregulated-affiliate",
+      "roles": [
+        "attestor"
+      ],
+      "website": "https://www.accountable.capital",
+      "sources": [
+        {
+          "label": "Accountable reference",
+          "url": "https://www.accountable.capital"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "aegis-vault-ltd",
+      "kind": "legal-entity",
+      "legalName": "Aegis Vault Ltd.",
+      "displayName": "Aegis Vault Ltd.",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Aegis YUSD product presentation",
+          "url": "https://aegis.im/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "agant-finance-limited",
+      "kind": "legal-entity",
+      "legalName": "Agant Finance Limited",
+      "displayName": "Agant Finance Limited",
+      "jurisdiction": "GB",
+      "regulatoryPerimeter": "uk-fca",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Agant GBPA token design",
+          "url": "https://docs.agant.io/XDREhsGKwMiuddKPr5Rt/tokens/gbp-stablecoin-gbpa.md"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "agora-bermuda-limited",
+      "kind": "legal-entity",
+      "legalName": "Agora Bermuda Limited",
+      "displayName": "Agora Bermuda Limited",
+      "jurisdiction": "BM",
+      "regulatoryPerimeter": "bm-bma",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Agora blog: national trust bank charter filing",
+          "url": "https://www.agora.finance/blog/occ-national-trust-bank-charter"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "allunity-gmbh",
+      "kind": "legal-entity",
+      "legalName": "AllUnity GmbH",
+      "displayName": "AllUnity GmbH",
+      "jurisdiction": "DE",
+      "regulatoryPerimeter": "eu-mica-emi-or-credit",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "AllUnity CHFAU product page",
+          "url": "https://allunity.com/chfau"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "anchorage-digital-affiliate",
+      "kind": "legal-entity",
+      "legalName": "Anchorage Hold LLC",
+      "displayName": "Anchorage Digital (Non-Bank Affiliate)",
+      "corporateGroupId": "group:anchorage",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "unregulated-affiliate",
+      "roles": [
+        "custodian",
+        "infrastructure"
+      ],
+      "website": "https://www.anchorage.com",
+      "sources": [
+        {
+          "label": "Anchorage Digital corporate entities",
+          "url": "https://www.anchorage.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "anchorage-digital-bank-na"
+      ]
+    },
+    {
+      "id": "anchorage-digital-bank-na",
+      "kind": "legal-entity",
+      "legalName": "Anchorage Digital Bank, N.A.",
+      "displayName": "Anchorage Digital Bank, N.A. (OCC)",
+      "registeredNameAliases": [
+        "Anchorage Digital Bank, National Association"
+      ],
+      "corporateGroupId": "group:anchorage",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-federal-bank-or-trust",
+      "roles": [
+        "custodian",
+        "bank",
+        "issuer"
+      ],
+      "website": "https://www.anchorage.com",
+      "sources": [
+        {
+          "label": "OCC Anchorage Digital Bank, N.A. charter",
+          "url": "https://www.anchorage.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "anchorage-digital-affiliate"
+      ]
+    },
+    {
+      "id": "anchorx-global-limited",
+      "kind": "legal-entity",
+      "legalName": "AnchorX Global Limited",
+      "displayName": "AnchorX Global Limited",
+      "jurisdiction": "KZ",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "AnchorX AxCNH product page",
+          "url": "https://www.anchorx.org/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "anzens-inc",
+      "kind": "legal-entity",
+      "legalName": "Anzens Inc.",
+      "displayName": "Anzens Inc.",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Anzens USDA homepage",
+          "url": "https://www.anzens.com/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "arion-bank",
+      "kind": "legal-entity",
+      "legalName": "Arion Bank hf.",
+      "displayName": "Arion Bank",
+      "registeredNameAliases": [
+        "Arion Bank"
+      ],
+      "jurisdiction": "IS",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "bank"
+      ],
+      "website": "https://www.arionbanki.is",
+      "sources": [
+        {
+          "label": "Arion Bank reference",
+          "url": "https://www.arionbanki.is"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "audc-pty-ltd",
+      "kind": "legal-entity",
+      "legalName": "AUDC Pty Ltd",
+      "displayName": "AUDC Pty Ltd",
+      "jurisdiction": "AU",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "AUDD Coinbase listing announcement",
+          "url": "https://www.audd.digital/audd-launches-on-coinbase/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "avenia-ltda",
+      "kind": "legal-entity",
+      "legalName": "AVENIA SOCIEDADE PRESTADORA DE SERVICOS DE ATIVOS VIRTUAIS LTDA",
+      "displayName": "AVENIA SOCIEDADE PRESTADORA DE SERVICOS DE ATIVOS VIRTUAIS LTDA",
+      "jurisdiction": "BR",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "GENIUS Act Public Law 119-27: enacted payment-stablecoin definition",
+          "url": "https://www.govinfo.gov/content/pkg/PLAW-119publ27/html/PLAW-119publ27.htm"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "axelar",
+      "kind": "protocol-network",
+      "legalName": "Axelar",
+      "displayName": "Axelar",
+      "jurisdiction": "multi-chain",
+      "regulatoryPerimeter": "onchain-protocol",
+      "roles": [
+        "bridge-rail",
+        "infrastructure"
+      ],
+      "website": "https://axelar.network",
+      "sources": [
+        {
+          "label": "Axelar reference",
+          "url": "https://axelar.network"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "banco-genial-sa",
+      "kind": "legal-entity",
+      "legalName": "Banco Genial S.A.",
+      "displayName": "Banco Genial S.A.",
+      "jurisdiction": "BR",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "custodian",
+        "bank"
+      ],
+      "website": "https://www.genialinvestimentos.com.br",
+      "sources": [
+        {
+          "label": "Banco Genial S.A. reference",
+          "url": "https://www.genialinvestimentos.com.br"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "banking-circle-sa",
+      "kind": "legal-entity",
+      "legalName": "Banking Circle S.A.",
+      "displayName": "Banking Circle S.A.",
+      "corporateGroupId": "group:banking-circle",
+      "jurisdiction": "LU",
+      "regulatoryPerimeter": "eu-mica-emi-or-credit",
+      "roles": [
+        "issuer",
+        "bank",
+        "custodian",
+        "reserve-obligor"
+      ],
+      "website": "https://www.bankingcircle.com",
+      "sources": [
+        {
+          "label": "Banking Circle CSSF authorization & ESMA EMT register",
+          "url": "https://www.bankingcircle.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "circle-international-bermuda-ltd",
+        "circle-internet-financial-europe-sas",
+        "circle-internet-financial-llc",
+        "circle-national-trust"
+      ]
+    },
+    {
+      "id": "bbva-mexico",
+      "kind": "legal-entity",
+      "legalName": "BBVA México, S.A., Institución de Banca Múltiple, Grupo Financiero BBVA México",
+      "displayName": "BBVA México",
+      "jurisdiction": "MX",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "custodian",
+        "bank"
+      ],
+      "website": "https://www.bbva.mx",
+      "sources": [
+        {
+          "label": "BBVA México",
+          "url": "https://www.bbva.mx"
+        },
+        {
+          "label": "BHR México Etherfuse CETES attestation",
+          "url": "https://api.etherfuse.com/statement/attestation/f31235a0-1d2e-4a2c-8f57-0b3773ee59b6.pdf"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "bbva-sa"
+      ],
+      "corporateGroupId": "group:bbva"
+    },
+    {
+      "id": "bbva-sa",
+      "kind": "legal-entity",
+      "legalName": "Banco Bilbao Vizcaya Argentaria, S.A.",
+      "displayName": "BBVA (Spain)",
+      "corporateGroupId": "group:bbva",
+      "jurisdiction": "ES",
+      "regulatoryPerimeter": "eu-mica-emi-or-credit",
+      "roles": [
+        "custodian",
+        "bank"
+      ],
+      "website": "https://www.bbva.com",
+      "sources": [
+        {
+          "label": "BBVA corporate site",
+          "url": "https://www.bbva.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "bbva-mexico"
+      ]
+    },
+    {
+      "id": "bcp-technologies-ltd",
+      "kind": "legal-entity",
+      "legalName": "BCP Technologies Ltd",
+      "displayName": "BCP Technologies Ltd",
+      "jurisdiction": "GB",
+      "regulatoryPerimeter": "uk-fca",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "tGBP transparency",
+          "url": "https://www.tokenisedgbp.com/transparency"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "bermuda-commercial-bank",
+      "kind": "legal-entity",
+      "legalName": "Bermuda Commercial Bank Limited",
+      "displayName": "Bermuda Commercial Bank",
+      "registeredNameAliases": [
+        "Bermuda Commercial Bank"
+      ],
+      "jurisdiction": "BM",
+      "regulatoryPerimeter": "bm-bma",
+      "roles": [
+        "bank"
+      ],
+      "website": "https://www.bcb.bm",
+      "sources": [
+        {
+          "label": "Bermuda Commercial Bank reference",
+          "url": "https://www.bcb.bm"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "bilira-kripto-varl-k-al-m-sat-m-platformu-a-s",
+      "kind": "legal-entity",
+      "legalName": "Bilira Kripto Varlık Alım Satım Platformu A.Ş.",
+      "displayName": "Bilira Kripto Varlık Alım Satım Platformu A.Ş.",
+      "jurisdiction": "TR",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "BiLira TRYB product page",
+          "url": "https://www.bilira.co/en/product/tryb-stablecoin"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "bitgo-bank-and-trust-na",
+      "kind": "legal-entity",
+      "legalName": "BitGo Bank & Trust, N.A.",
+      "displayName": "BitGo Bank & Trust, N.A. (OCC)",
+      "corporateGroupId": "group:bitgo",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-federal-bank-or-trust",
+      "roles": [
+        "custodian",
+        "bank",
+        "issuer"
+      ],
+      "website": "https://www.bitgo.com",
+      "sources": [
+        {
+          "label": "BitGo Bank & Trust, N.A.",
+          "url": "https://www.bitgo.com/company/trust"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "bitgo-inc",
+        "bitgo-trust-company-inc"
+      ]
+    },
+    {
+      "id": "bitgo-inc",
+      "kind": "legal-entity",
+      "legalName": "BitGo, Inc.",
+      "displayName": "BitGo, Inc. (Affiliate)",
+      "corporateGroupId": "group:bitgo",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "unregulated-affiliate",
+      "roles": [
+        "infrastructure"
+      ],
+      "website": "https://www.bitgo.com",
+      "sources": [
+        {
+          "label": "BitGo corporate structure",
+          "url": "https://www.bitgo.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "bitgo-bank-and-trust-na",
+        "bitgo-trust-company-inc"
+      ]
+    },
+    {
+      "id": "bitgo-trust-company-inc",
+      "kind": "legal-entity",
+      "legalName": "BitGo Trust Company, Inc.",
+      "displayName": "BitGo Trust Company, Inc. (SD)",
+      "corporateGroupId": "group:bitgo",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-state-trust-or-mtl",
+      "roles": [
+        "custodian"
+      ],
+      "website": "https://www.bitgo.com",
+      "sources": [
+        {
+          "label": "BitGo Trust Company, Inc. South Dakota charter",
+          "url": "https://www.bitgo.com/company/trust"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "bitgo-bank-and-trust-na",
+        "bitgo-inc"
+      ]
+    },
+    {
+      "id": "blackrock-buidl-fund-ltd",
+      "kind": "legal-entity",
+      "legalName": "BlackRock USD Institutional Digital Liquidity Fund Ltd.",
+      "displayName": "BlackRock BUIDL Fund Ltd.",
+      "corporateGroupId": "group:blackrock",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer",
+        "reserve-obligor"
+      ],
+      "website": "https://www.blackrock.com",
+      "sources": [
+        {
+          "label": "BlackRock BUIDL Fund Ltd.",
+          "url": "https://securitize.io/blackrock/buidl"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "blackrock-inc"
+      ]
+    },
+    {
+      "id": "blackrock-inc",
+      "kind": "legal-entity",
+      "legalName": "BlackRock, Inc.",
+      "displayName": "BlackRock, Inc.",
+      "corporateGroupId": "group:blackrock",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "custodian",
+        "reserve-obligor"
+      ],
+      "website": "https://www.blackrock.com",
+      "sources": [
+        {
+          "label": "BlackRock, Inc.",
+          "url": "https://www.blackrock.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "blackrock-buidl-fund-ltd"
+      ]
+    },
+    {
+      "id": "blocktower-south-africa-ltd",
+      "kind": "legal-entity",
+      "legalName": "BlockTower South Africa (Pty) Ltd",
+      "displayName": "BlockTower South Africa (Pty) Ltd",
+      "jurisdiction": "ZA",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Issuer token terms",
+          "url": "https://zaru.network/blog/zar-universal-white-paper"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "blox-blockchain-sdn-bhd",
+      "kind": "legal-entity",
+      "legalName": "BLOX Blockchain Sdn. Bhd.",
+      "displayName": "BLOX Blockchain Sdn. Bhd.",
+      "jurisdiction": "MY",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Blox MYRC product term sheet",
+          "url": "https://www.blox.my/policies/product-term-sheet"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "bny-mellon-fund-management-lux",
+      "kind": "legal-entity",
+      "legalName": "BNY Mellon Fund Management (Luxembourg) S.A.",
+      "displayName": "BNY Mellon Fund Management (Luxembourg)",
+      "corporateGroupId": "group:bny-mellon",
+      "jurisdiction": "LU",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "custodian",
+        "reserve-obligor"
+      ],
+      "website": "https://www.bny.com",
+      "sources": [
+        {
+          "label": "BNY Mellon Fund Management (Luxembourg) S.A.",
+          "url": "https://www.bny.com/corporate/global/en.html"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "bny-mellon-sa-nv",
+        "bny-mellon-trust-company-na",
+        "the-bank-of-new-york-mellon"
+      ]
+    },
+    {
+      "id": "bny-mellon-sa-nv",
+      "kind": "legal-entity",
+      "legalName": "The Bank of New York Mellon SA/NV",
+      "displayName": "BNY Mellon SA/NV (Belgium)",
+      "corporateGroupId": "group:bny-mellon",
+      "jurisdiction": "BE",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "custodian",
+        "bank"
+      ],
+      "lei": "MMYX0N4ZEZ13Z4XCG897",
+      "website": "https://www.bny.com",
+      "sources": [
+        {
+          "label": "BNY Mellon SA/NV European bank subsidiary",
+          "url": "https://www.bny.com/corporate/global/en.html"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "bny-mellon-fund-management-lux",
+        "bny-mellon-trust-company-na",
+        "the-bank-of-new-york-mellon"
+      ]
+    },
+    {
+      "id": "bny-mellon-trust-company-na",
+      "kind": "legal-entity",
+      "legalName": "The Bank of New York Mellon Trust Company, N.A.",
+      "displayName": "BNY Mellon Trust Company, N.A.",
+      "registeredNameAliases": [
+        "BNY Mellon Trust Company, N.A."
+      ],
+      "corporateGroupId": "group:bny-mellon",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-federal-bank-or-trust",
+      "roles": [
+        "custodian",
+        "bank"
+      ],
+      "website": "https://www.bny.com",
+      "sources": [
+        {
+          "label": "OCC national trust charter (BNY Mellon Trust Company, N.A.)",
+          "url": "https://www.occ.treas.gov/topics/charters-and-licensing/financial-institution-lists/index-financial-institution-lists.html"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "bny-mellon-fund-management-lux",
+        "bny-mellon-sa-nv",
+        "the-bank-of-new-york-mellon"
+      ]
+    },
+    {
+      "id": "brale-inc",
+      "kind": "legal-entity",
+      "legalName": "Brale Inc.",
+      "displayName": "Brale Inc.",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Brale: MXNe listing identifies Brale issuance and the tracked token contracts",
+          "url": "https://brale.xyz/stablecoins/MXNe"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "bridge-building-inc",
+      "kind": "legal-entity",
+      "legalName": "Bridge Building Inc.",
+      "displayName": "Bridge Building Inc.",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "OCC Corporate Decision #1365: Bridge Ventures LLC conditional national trust bank charter",
+          "url": "https://www.occ.gov/topics/charters-and-licensing/interpretations-and-decisions/2026/cd1365.pdf"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "brinks-global-services-ltd",
+      "kind": "legal-entity",
+      "legalName": "Brink's Global Services Ltd.",
+      "displayName": "Brink's Global Services (UK)",
+      "corporateGroupId": "group:brinks",
+      "jurisdiction": "GB",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "custodian",
+        "subcustodian"
+      ],
+      "website": "https://www.brinks.com",
+      "sources": [
+        {
+          "label": "Brink's Global Services bullion vaulting",
+          "url": "https://www.brinks.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "brinks-hong-kong-ltd",
+        "brinks-singapore"
+      ]
+    },
+    {
+      "id": "brinks-hong-kong-ltd",
+      "kind": "legal-entity",
+      "legalName": "Brink's Hong Kong Limited",
+      "displayName": "Brink's Hong Kong Limited",
+      "registeredNameAliases": [
+        "Brink's Hong Kong Ltd."
+      ],
+      "corporateGroupId": "group:brinks",
+      "jurisdiction": "HK",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "custodian",
+        "subcustodian"
+      ],
+      "website": "https://www.brinks.com",
+      "sources": [
+        {
+          "label": "Brink's Hong Kong Limited bullion vaulting",
+          "url": "https://www.brinks.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "brinks-global-services-ltd",
+        "brinks-singapore"
+      ]
+    },
+    {
+      "id": "brinks-singapore",
+      "kind": "legal-entity",
+      "legalName": "Brink's Singapore Pte. Ltd.",
+      "displayName": "Brink's Singapore",
+      "corporateGroupId": "group:brinks",
+      "jurisdiction": "SG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "custodian",
+        "subcustodian"
+      ],
+      "website": "https://www.brinks.com",
+      "sources": [
+        {
+          "label": "Brink's Singapore bullion vaulting",
+          "url": "https://www.brinks.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "brinks-global-services-ltd",
+        "brinks-hong-kong-ltd"
+      ]
+    },
+    {
+      "id": "brl1-consortium-s-a",
+      "kind": "legal-entity",
+      "legalName": "BRL1 CONSORTIUM S.A.",
+      "displayName": "BRL1 CONSORTIUM S.A.",
+      "jurisdiction": "BR",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "BRL1 issuer reserve self-report for 2026-10-01",
+          "url": "https://drive.google.com/uc?export=download&id=1BuRUC6u3UTzf17kOChhKby_L9hE5IU73"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "caceis-bank",
+      "kind": "legal-entity",
+      "legalName": "CACEIS Bank",
+      "displayName": "CACEIS Bank",
+      "jurisdiction": "FR",
+      "regulatoryPerimeter": "eu-mica-emi-or-credit",
+      "roles": [
+        "custodian",
+        "bank"
+      ],
+      "website": "https://www.caceis.com",
+      "sources": [
+        {
+          "label": "CACEIS Bank reference",
+          "url": "https://www.caceis.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "cadc-reserve-trust",
+      "kind": "legal-entity",
+      "legalName": "CADC Reserve Trust",
+      "displayName": "CADC Reserve Trust",
+      "jurisdiction": "CA",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Loon CADC official site",
+          "url": "https://loon.finance/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "carniceria-tropical-sa",
+      "kind": "legal-entity",
+      "legalName": "Carniceria Tropical SA",
+      "displayName": "Steakhouse Financial (Carniceria Tropical SA)",
+      "jurisdiction": "PA",
+      "regulatoryPerimeter": "unregulated-affiliate",
+      "roles": [
+        "vault-curator"
+      ],
+      "website": "https://www.steakhouse.financial",
+      "sources": [
+        {
+          "label": "Steakhouse Financial (Carniceria Tropical SA) reference",
+          "url": "https://www.steakhouse.financial"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "casa-de-bolsa-base",
+      "kind": "legal-entity",
+      "legalName": "Casa de Bolsa BASE, S.A. de C.V.",
+      "displayName": "Casa de Bolsa BASE",
+      "registeredNameAliases": [
+        "Casa de Bolsa BASE"
+      ],
+      "jurisdiction": "MX",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "custodian"
+      ],
+      "website": "https://www.bancobase.com",
+      "sources": [
+        {
+          "label": "Casa de Bolsa BASE reference",
+          "url": "https://www.bancobase.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "catena-digital-pty-ltd",
+      "kind": "legal-entity",
+      "legalName": "Catena Digital Pty Ltd trading as Macropod Global",
+      "displayName": "Catena Digital Pty Ltd trading as Macropod Global",
+      "jurisdiction": "AU",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Macropod transparency page",
+          "url": "https://www.macropod.com/transparency"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "caverna-auctus-inc",
+      "kind": "legal-entity",
+      "legalName": "Caverna Auctus Inc. (Neutrl)",
+      "displayName": "Caverna Auctus Inc.",
+      "jurisdiction": "PA",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Neutrl Terms of Use",
+          "url": "https://www.neutrl.finance/legal/terms-of-use"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "ceffu",
+      "kind": "legal-entity",
+      "legalName": "Ceffu",
+      "displayName": "Ceffu",
+      "jurisdiction": "SG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "custodian"
+      ],
+      "website": "https://www.ceffu.com",
+      "sources": [
+        {
+          "label": "Ceffu reference",
+          "url": "https://www.ceffu.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "chainlink",
+      "kind": "protocol-network",
+      "legalName": "Chainlink",
+      "displayName": "Chainlink",
+      "jurisdiction": "multi-chain",
+      "regulatoryPerimeter": "onchain-protocol",
+      "roles": [
+        "oracle-network",
+        "infrastructure"
+      ],
+      "website": "https://chain.link",
+      "sources": [
+        {
+          "label": "Chainlink reference",
+          "url": "https://chain.link"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "chainlink-ccip",
+      "kind": "protocol-network",
+      "legalName": "Chainlink CCIP",
+      "displayName": "Chainlink CCIP",
+      "jurisdiction": "multi-chain",
+      "regulatoryPerimeter": "onchain-protocol",
+      "roles": [
+        "bridge-rail",
+        "infrastructure"
+      ],
+      "website": "https://chain.link/cross-chain",
+      "sources": [
+        {
+          "label": "Chainlink CCIP reference",
+          "url": "https://chain.link/cross-chain"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "chronicle",
+      "kind": "protocol-network",
+      "legalName": "Chronicle Protocol",
+      "displayName": "Chronicle",
+      "jurisdiction": "multi-chain",
+      "regulatoryPerimeter": "onchain-protocol",
+      "roles": [
+        "oracle-network",
+        "infrastructure"
+      ],
+      "website": "https://chroniclelabs.org",
+      "sources": [
+        {
+          "label": "Chronicle reference",
+          "url": "https://chroniclelabs.org"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "cimb-bank-berhad-singapore",
+      "kind": "legal-entity",
+      "legalName": "CIMB Bank Berhad Singapore Branch",
+      "displayName": "CIMB Bank Singapore",
+      "jurisdiction": "SG",
+      "regulatoryPerimeter": "sg-mas",
+      "roles": [
+        "bank"
+      ],
+      "website": "https://www.cimb.com.sg",
+      "sources": [
+        {
+          "label": "CIMB Bank Singapore reference",
+          "url": "https://www.cimb.com.sg"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "circle-cctp",
+      "kind": "protocol-network",
+      "legalName": "Circle CCTP",
+      "displayName": "Circle CCTP",
+      "jurisdiction": "multi-chain",
+      "regulatoryPerimeter": "onchain-protocol",
+      "roles": [
+        "bridge-rail",
+        "infrastructure"
+      ],
+      "website": "https://www.circle.com/cross-chain-transfer-protocol",
+      "sources": [
+        {
+          "label": "Circle CCTP reference",
+          "url": "https://www.circle.com/cross-chain-transfer-protocol"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "circle-international-bermuda-ltd",
+      "kind": "legal-entity",
+      "legalName": "Circle International Bermuda Limited",
+      "displayName": "Circle Bermuda",
+      "corporateGroupId": "group:circle",
+      "jurisdiction": "BM",
+      "regulatoryPerimeter": "bm-bma",
+      "roles": [
+        "issuer",
+        "custodian",
+        "reserve-obligor"
+      ],
+      "website": "https://www.circle.com",
+      "sources": [
+        {
+          "label": "BMA DABA register (Circle International Bermuda)",
+          "url": "https://www.circle.com/legal/licenses"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "banking-circle-sa",
+        "circle-internet-financial-europe-sas",
+        "circle-internet-financial-llc",
+        "circle-national-trust"
+      ]
+    },
+    {
+      "id": "circle-internet-financial-europe-sas",
+      "kind": "legal-entity",
+      "legalName": "Circle Internet Financial Europe SAS",
+      "displayName": "Circle Europe (SAS)",
+      "corporateGroupId": "group:circle",
+      "jurisdiction": "FR",
+      "regulatoryPerimeter": "eu-mica-emi-or-credit",
+      "roles": [
+        "issuer",
+        "reserve-obligor"
+      ],
+      "website": "https://www.circle.com",
+      "sources": [
+        {
+          "label": "ESMA MiCA EMT register (ACPR France)",
+          "url": "https://www.esma.europa.eu/sites/default/files/2024-12/EMTWP.csv"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "banking-circle-sa",
+        "circle-international-bermuda-ltd",
+        "circle-internet-financial-llc",
+        "circle-national-trust"
+      ]
+    },
+    {
+      "id": "circle-internet-financial-llc",
+      "kind": "legal-entity",
+      "legalName": "Circle Internet Financial, LLC",
+      "displayName": "Circle US (LLC)",
+      "corporateGroupId": "group:circle",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-state-trust-or-mtl",
+      "roles": [
+        "issuer",
+        "reserve-obligor",
+        "custodian"
+      ],
+      "website": "https://www.circle.com",
+      "sources": [
+        {
+          "label": "Circle US licenses",
+          "url": "https://www.circle.com/legal/licenses"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "banking-circle-sa",
+        "circle-international-bermuda-ltd",
+        "circle-internet-financial-europe-sas",
+        "circle-national-trust"
+      ]
+    },
+    {
+      "id": "circle-national-trust",
+      "kind": "legal-entity",
+      "legalName": "First National Digital Currency Bank, N.A.",
+      "displayName": "Circle National Trust (FNDCB, N.A.)",
+      "registeredNameAliases": [
+        "Circle National Trust"
+      ],
+      "corporateGroupId": "group:circle",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-federal-bank-or-trust",
+      "roles": [
+        "custodian",
+        "bank"
+      ],
+      "website": "https://www.circle.com",
+      "sources": [
+        {
+          "label": "First National Digital Currency Bank, N.A. charter",
+          "url": "https://www.circle.com/legal/licenses"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "banking-circle-sa",
+        "circle-international-bermuda-ltd",
+        "circle-internet-financial-europe-sas",
+        "circle-internet-financial-llc"
+      ]
+    },
+    {
+      "id": "coinbase-custody-trust-company-llc",
+      "kind": "legal-entity",
+      "legalName": "Coinbase Custody Trust Company, LLC",
+      "displayName": "Coinbase Custody",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-state-trust-or-mtl",
+      "roles": [
+        "custodian"
+      ],
+      "website": "https://www.coinbase.com/prime",
+      "sources": [
+        {
+          "label": "Coinbase Custody reference",
+          "url": "https://www.coinbase.com/prime"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "coinbase-inc",
+      "kind": "legal-entity",
+      "legalName": "Coinbase, Inc.",
+      "displayName": "Coinbase, Inc.",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-state-trust-or-mtl",
+      "roles": [
+        "issuer",
+        "custodian"
+      ],
+      "website": "https://www.coinbase.com",
+      "sources": [
+        {
+          "label": "Coinbase, Inc. reference",
+          "url": "https://www.coinbase.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "comtech-fzco",
+      "kind": "legal-entity",
+      "legalName": "Comtech FZCO",
+      "displayName": "Comtech FZCO",
+      "jurisdiction": "AE",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Comtech Digital Gold terms: issuer, gold ownership and physical redemption",
+          "url": "https://comtechgold.com/assets/pdf/Terms_and_Conditions.pdf"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "coordinate-origin-limited",
+      "kind": "legal-entity",
+      "legalName": "Coordinate Origin Limited",
+      "displayName": "Coordinate Origin Limited",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Axis legal issuer and platform operator",
+          "url": "https://www.axis.to/terms-of-service"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "copper-markets-ag",
+      "kind": "legal-entity",
+      "legalName": "Copper Markets (Switzerland) AG",
+      "displayName": "Copper",
+      "jurisdiction": "CH",
+      "regulatoryPerimeter": "ch-finma",
+      "roles": [
+        "custodian"
+      ],
+      "website": "https://copper.co",
+      "sources": [
+        {
+          "label": "Copper reference",
+          "url": "https://copper.co"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "crown-sociedade-prestadora-de-servicos-de-ativos-virtuais-ltda",
+      "kind": "legal-entity",
+      "legalName": "Crown Sociedade Prestadora de Serviços de Ativos Virtuais Ltda.",
+      "displayName": "Crown Sociedade Prestadora de Serviços de Ativos Virtuais Ltda.",
+      "jurisdiction": "BR",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Crown issuance, custody and intermediation terms",
+          "url": "https://dfg4lo8c2lfcn.cloudfront.net/Crown_Termos_Plataforma_ENG_aa655faffc.pdf"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "curve-finance",
+      "kind": "protocol-network",
+      "legalName": "Curve Finance",
+      "displayName": "Curve Finance",
+      "jurisdiction": "multi-chain",
+      "regulatoryPerimeter": "onchain-protocol",
+      "roles": [
+        "infrastructure"
+      ],
+      "website": "https://curve.fi",
+      "sources": [
+        {
+          "label": "Curve Finance reference",
+          "url": "https://curve.fi"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "dbs-bank-ltd",
+      "kind": "legal-entity",
+      "legalName": "DBS Bank Ltd",
+      "displayName": "DBS Bank Ltd",
+      "jurisdiction": "SG",
+      "regulatoryPerimeter": "sg-mas",
+      "roles": [
+        "bank"
+      ],
+      "website": "https://www.dbs.com.sg",
+      "sources": [
+        {
+          "label": "DBS Bank Ltd reference",
+          "url": "https://www.dbs.com.sg"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "deloitte-and-touche-llp",
+      "kind": "legal-entity",
+      "legalName": "Deloitte & Touche LLP",
+      "displayName": "Deloitte & Touche LLP (US)",
+      "corporateGroupId": "group:deloitte",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "attestor"
+      ],
+      "website": "https://www.deloitte.com",
+      "sources": [
+        {
+          "label": "Deloitte & Touche LLP US audit firm",
+          "url": "https://www.deloitte.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "deloitte-gmbh-wpg"
+      ]
+    },
+    {
+      "id": "deloitte-gmbh-wpg",
+      "kind": "legal-entity",
+      "legalName": "Deloitte GmbH Wirtschaftsprüfungsgesellschaft",
+      "displayName": "Deloitte GmbH (Germany)",
+      "corporateGroupId": "group:deloitte",
+      "jurisdiction": "DE",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "attestor"
+      ],
+      "website": "https://www.deloitte.com/de/",
+      "sources": [
+        {
+          "label": "Deloitte GmbH Wirtschaftsprufungsgesellschaft",
+          "url": "https://www.deloitte.com/de/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "deloitte-and-touche-llp"
+      ]
+    },
+    {
+      "id": "dialectic-meccanico-ltd",
+      "kind": "legal-entity",
+      "legalName": "Dialectic Meccanico Ltd.",
+      "displayName": "Dialectic Meccanico Ltd.",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Dialectic Meccanico Machine Terms v1.2 (official published PDF; SHA-256 f53e8e9e65095956520b278415bbb4628ebf267eab8150eab4f9b4003d8638e9)",
+          "url": "https://makina.finance/MeccanicoToS.pdf"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "ethena-bvi-ltd",
+      "kind": "legal-entity",
+      "legalName": "Ethena BVI Limited",
+      "displayName": "Ethena (BVI) Limited",
+      "corporateGroupId": "group:ethena",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "unregulated-affiliate",
+      "roles": [
+        "issuer"
+      ],
+      "website": "https://ethena.fi",
+      "sources": [
+        {
+          "label": "Ethena USDe issuer",
+          "url": "https://docs.ethena.fi"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "ethena-opco-ltd"
+      ]
+    },
+    {
+      "id": "ethena-opco-ltd",
+      "kind": "legal-entity",
+      "legalName": "Ethena OpCo Ltd.",
+      "displayName": "Ethena OpCo Ltd.",
+      "corporateGroupId": "group:ethena",
+      "jurisdiction": "unknown",
+      "regulatoryPerimeter": "unregulated-affiliate",
+      "roles": [
+        "issuer"
+      ],
+      "website": "https://ethena.fi",
+      "sources": [
+        {
+          "label": "Ethena sUSDe operator",
+          "url": "https://docs.ethena.fi"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "ethena-bvi-ltd"
+      ]
+    },
+    {
+      "id": "etherfuse-mx-s-a-de-c-v",
+      "kind": "legal-entity",
+      "legalName": "Etherfuse MX, S.A. de C.V.",
+      "displayName": "Etherfuse MX, S.A. de C.V.",
+      "jurisdiction": "MX",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Etherfuse CETES Stablebond overview",
+          "url": "https://etherfuse.com/products/stablebonds/cetes"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "euler",
+      "kind": "protocol-network",
+      "legalName": "Euler",
+      "displayName": "Euler",
+      "jurisdiction": "multi-chain",
+      "regulatoryPerimeter": "onchain-protocol",
+      "roles": [
+        "lending-protocol",
+        "infrastructure"
+      ],
+      "website": "https://euler.finance",
+      "sources": [
+        {
+          "label": "Euler reference",
+          "url": "https://euler.finance"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "falcon-digital-limited",
+      "kind": "legal-entity",
+      "legalName": "Falcon Digital Limited",
+      "displayName": "Falcon Digital Limited",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Falcon sUSDf variable-exchange-rate savings product",
+          "url": "https://docs.falcon.finance/earn/susdf-yield-bearing-token/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "fd121-limited",
+      "kind": "legal-entity",
+      "legalName": "FD121 (BVI) Limited",
+      "displayName": "FD121 (BVI) Limited",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "First Digital Labs transparency",
+          "url": "https://firstdigitallabs.webflow.io/transparency"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "fidelity-digital-assets-na",
+      "kind": "legal-entity",
+      "legalName": "Fidelity Digital Assets, National Association",
+      "displayName": "Fidelity Digital Assets, N.A.",
+      "corporateGroupId": "group:fidelity",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-federal-bank-or-trust",
+      "roles": [
+        "issuer",
+        "custodian"
+      ],
+      "website": "https://www.fidelitydigitalassets.com",
+      "sources": [
+        {
+          "label": "Fidelity Digital Assets, N.A.",
+          "url": "https://www.fidelitydigitalassets.com/stablecoin"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "fidelity-investments"
+      ]
+    },
+    {
+      "id": "fidelity-investments",
+      "kind": "legal-entity",
+      "legalName": "Fidelity Investments",
+      "displayName": "Fidelity Investments",
+      "corporateGroupId": "group:fidelity",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "custodian",
+        "reserve-obligor"
+      ],
+      "website": "https://www.fidelity.com",
+      "sources": [
+        {
+          "label": "Fidelity Investments",
+          "url": "https://www.fidelity.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "fidelity-digital-assets-na"
+      ]
+    },
+    {
+      "id": "figure-certificate-company",
+      "kind": "legal-entity",
+      "legalName": "Figure Certificate Company",
+      "displayName": "Figure Certificate Company",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "YLDS website: issuer asserts GENIUS Act yield exemption",
+          "url": "https://www.ylds.com/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "fireblocks-inc",
+      "kind": "legal-entity",
+      "legalName": "Fireblocks Inc.",
+      "displayName": "Fireblocks",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "custodian",
+        "infrastructure"
+      ],
+      "website": "https://www.fireblocks.com",
+      "sources": [
+        {
+          "label": "Fireblocks reference",
+          "url": "https://www.fireblocks.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "first-digital-trust-ltd",
+      "kind": "legal-entity",
+      "legalName": "First Digital Trust Limited",
+      "displayName": "First Digital Trust",
+      "jurisdiction": "HK",
+      "regulatoryPerimeter": "hk-trust",
+      "roles": [
+        "custodian"
+      ],
+      "website": "https://www.firstdigitaltrust.com",
+      "sources": [
+        {
+          "label": "First Digital Trust reference",
+          "url": "https://www.firstdigitaltrust.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "flagstar-bank-na",
+      "kind": "legal-entity",
+      "legalName": "Flagstar Bank N.A.",
+      "displayName": "Flagstar Bank, N.A.",
+      "registeredNameAliases": [
+        "Flagstar Bank, N.A."
+      ],
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-federal-bank-or-trust",
+      "roles": [
+        "bank"
+      ],
+      "website": "https://www.flagstar.com",
+      "sources": [
+        {
+          "label": "Flagstar Bank, N.A. reference",
+          "url": "https://www.flagstar.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "forte-securities-australia-pty-limited",
+      "kind": "legal-entity",
+      "legalName": "Forte Securities Australia Pty Limited",
+      "displayName": "Forte Securities Australia Pty Limited",
+      "jurisdiction": "AU",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Cointree AUDF Product Disclosure Statement",
+          "url": "https://www.cointree.com/company/pds/audf-pds/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "frax-inc",
+      "kind": "legal-entity",
+      "legalName": "Financial Reserves and Asset Exploration Inc. (dba FRAX Inc)",
+      "displayName": "Financial Reserves and Asset Exploration Inc.",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "frxUSD docs",
+          "url": "https://docs.frax.com/protocol/assets/frxusd/frxusd"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "gemini-trust-company-llc",
+      "kind": "legal-entity",
+      "legalName": "Gemini Trust Company, LLC",
+      "displayName": "Gemini Trust Company, LLC",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-state-trust-or-mtl",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "NYDFS virtual currency business activity",
+          "url": "https://www.dfs.ny.gov/virtual_currency_businesses"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "ggbr-ltd",
+      "kind": "legal-entity",
+      "legalName": "GGBR, Ltd",
+      "displayName": "GGBR, Ltd",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Goldfish official site",
+          "url": "https://goldfishgold.com/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "ggbr-trust",
+      "kind": "legal-entity",
+      "legalName": "GGBR Trust",
+      "displayName": "GGBR Trust",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "unknown",
+      "roles": [
+        "custodian"
+      ],
+      "website": "https://pharos.watch/about/",
+      "sources": [
+        {
+          "label": "Goldfish official site",
+          "url": "https://goldfishgold.com/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "gold-token-sa",
+      "kind": "legal-entity",
+      "legalName": "Gold Token SA (GTSA)",
+      "displayName": "Gold Token SA",
+      "jurisdiction": "CH",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "DGLD General Terms and Conditions",
+          "url": "https://dgld.ch/legal/general-terms-conditions-dgld-2"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "goldzip-company-limited",
+      "kind": "legal-entity",
+      "legalName": "GoldZip Company Limited",
+      "displayName": "GoldZip Company Limited",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Exact token product claim",
+          "url": "https://web.archive.org/web/20260306052812/https://goldzip.info/GZ_UPDATED_LITEPAPER_03.11.pdf"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "grupo-financiero-actinver",
+      "kind": "legal-entity",
+      "legalName": "Grupo Financiero Actinver, S.A. de C.V.",
+      "displayName": "Actinver",
+      "jurisdiction": "MX",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "custodian"
+      ],
+      "website": "https://www.actinver.com",
+      "sources": [
+        {
+          "label": "Actinver reference",
+          "url": "https://www.actinver.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "hashnote-international-short-duration-fund-ltd",
+      "kind": "legal-entity",
+      "legalName": "Hashnote International Short Duration Fund Ltd.",
+      "displayName": "Hashnote Short Duration Fund (USYC)",
+      "jurisdiction": "KY",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer",
+        "reserve-obligor"
+      ],
+      "website": "https://usyc.hashnote.com",
+      "sources": [
+        {
+          "label": "Hashnote Short Duration Fund (USYC) reference",
+          "url": "https://usyc.hashnote.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "herculis-house",
+      "kind": "legal-entity",
+      "legalName": "Herculis House",
+      "displayName": "Herculis House (Switzerland)",
+      "jurisdiction": "CH",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "custodian"
+      ],
+      "website": "https://herculis.ch",
+      "sources": [
+        {
+          "label": "Herculis House (Switzerland) reference",
+          "url": "https://herculis.ch"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "herculis-tokens-s-a",
+      "kind": "legal-entity",
+      "legalName": "Herculis Tokens S.A.",
+      "displayName": "Herculis Tokens S.A.",
+      "jurisdiction": "PA",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Herculis Gold Coin Terms and Conditions",
+          "url": "https://www.xauh.gold/xauh-terms-and-conditions.pdf"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "htmi-limited",
+      "kind": "legal-entity",
+      "legalName": "HTMI Limited",
+      "displayName": "HTMI Limited",
+      "jurisdiction": "HK",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Hex Trust Digital Assets USDX",
+          "url": "https://www.htdigitalassets.com/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "hyperlane",
+      "kind": "protocol-network",
+      "legalName": "Hyperlane",
+      "displayName": "Hyperlane",
+      "jurisdiction": "multi-chain",
+      "regulatoryPerimeter": "onchain-protocol",
+      "roles": [
+        "bridge-rail",
+        "infrastructure"
+      ],
+      "website": "https://hyperlane.xyz",
+      "sources": [
+        {
+          "label": "Hyperlane reference",
+          "url": "https://hyperlane.xyz"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "icbc-standard-bank",
+      "kind": "legal-entity",
+      "legalName": "ICBC Standard Bank Plc",
+      "displayName": "ICBC Standard Bank",
+      "registeredNameAliases": [
+        "ICBC Standard Bank"
+      ],
+      "jurisdiction": "GB",
+      "regulatoryPerimeter": "uk-fca",
+      "roles": [
+        "subcustodian",
+        "bank"
+      ],
+      "website": "https://www.icbcstandardbank.com",
+      "sources": [
+        {
+          "label": "ICBC Standard Bank reference",
+          "url": "https://www.icbcstandardbank.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "invesco-superstate-ustb-fund",
+      "kind": "legal-entity",
+      "legalName": "Invesco Short Duration US Government Securities Fund, a separate series of Superstate Asset Trust",
+      "displayName": "Invesco Short Duration US Government Securities Fund, a separate series of Superstate Asset Trust",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-state-trust-or-mtl",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Superstate USTB product page: fund share structure",
+          "url": "https://superstate.com/assets/ustb"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "itry-limited",
+      "kind": "legal-entity",
+      "legalName": "iTRY Limited",
+      "displayName": "iTRY Limited",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "iTRY Token Terms, updated 25 March 2026",
+          "url": "https://docs.brix.money/resources/terms-and-policies/itry-token-terms.md"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "jpmorgan-chase-bank-na",
+      "kind": "legal-entity",
+      "legalName": "JPMorgan Chase Bank, N.A.",
+      "displayName": "JPMorgan Chase Bank, N.A.",
+      "corporateGroupId": "group:jpmorgan",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-federal-bank-or-trust",
+      "roles": [
+        "bank",
+        "custodian"
+      ],
+      "website": "https://www.jpmorgan.com",
+      "sources": [
+        {
+          "label": "JPMorgan Chase Bank, N.A.",
+          "url": "https://www.jpmorgan.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "jpmorgan-se-dublin"
+      ]
+    },
+    {
+      "id": "jpmorgan-se-dublin",
+      "kind": "legal-entity",
+      "legalName": "J.P. Morgan SE, Dublin Branch",
+      "displayName": "J.P. Morgan SE (Dublin)",
+      "corporateGroupId": "group:jpmorgan",
+      "jurisdiction": "IE",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "bank",
+        "custodian"
+      ],
+      "website": "https://www.jpmorgan.com",
+      "sources": [
+        {
+          "label": "J.P. Morgan SE, Dublin Branch",
+          "url": "https://www.jpmorgan.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "jpmorgan-chase-bank-na"
+      ]
+    },
+    {
+      "id": "jpyc-inc",
+      "kind": "legal-entity",
+      "legalName": "JPYC Inc.",
+      "displayName": "JPYC Inc.",
+      "jurisdiction": "JP",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "JPYC official GitHub: funds-transfer token, issuing company and canonical contracts",
+          "url": "https://github.com/jpycoin"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "jtc-luxembourg",
+      "kind": "legal-entity",
+      "legalName": "JTC (Luxembourg) S.A.",
+      "displayName": "JTC Luxembourg",
+      "jurisdiction": "LU",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "infrastructure"
+      ],
+      "website": "https://www.jtcgroup.com",
+      "sources": [
+        {
+          "label": "JTC Luxembourg reference",
+          "url": "https://www.jtcgroup.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "kgstoken-llc",
+      "kind": "legal-entity",
+      "legalName": "KGSToken LLC (ОсОО «КейДжиЭсТокен»)",
+      "displayName": "KGSToken LLC",
+      "jurisdiction": "KG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "KGST issuer: som peg, payment purpose, reserves and issuer identity",
+          "url": "https://www.kgstoken.kg/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "kk-yap-and-associates",
+      "kind": "legal-entity",
+      "legalName": "KK Yap & Associates",
+      "displayName": "KK Yap & Associates",
+      "jurisdiction": "SG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "attestor"
+      ],
+      "website": "https://pharos.watch/about/",
+      "sources": [
+        {
+          "label": "StraitsX XSGD",
+          "url": "https://www.straitsx.com/xsgd"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "kms-labs-s-a",
+      "kind": "legal-entity",
+      "legalName": "KMS Labs S.A.",
+      "displayName": "KMS Labs S.A.",
+      "jurisdiction": "PA",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "KMS Labs terms: ERC20 KAG issuer and silver backing",
+          "url": "https://kmslabs.money/kms-labs-tcs/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "kpmg-llp",
+      "kind": "legal-entity",
+      "legalName": "KPMG LLP",
+      "displayName": "KPMG LLP (US)",
+      "corporateGroupId": "group:kpmg",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "attestor"
+      ],
+      "website": "https://kpmg.com",
+      "sources": [
+        {
+          "label": "KPMG LLP",
+          "url": "https://kpmg.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "kpmg-sa-neuchatel"
+      ]
+    },
+    {
+      "id": "kpmg-sa-neuchatel",
+      "kind": "legal-entity",
+      "legalName": "KPMG SA Neuchatel",
+      "displayName": "KPMG SA Neuchatel (Switzerland)",
+      "corporateGroupId": "group:kpmg",
+      "jurisdiction": "CH",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "attestor"
+      ],
+      "website": "https://kpmg.com/ch/",
+      "sources": [
+        {
+          "label": "KPMG SA Switzerland",
+          "url": "https://kpmg.com/ch/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "kpmg-llp"
+      ]
+    },
+    {
+      "id": "krona-two-sarl",
+      "kind": "legal-entity",
+      "legalName": "Krona Two S.à.r.l.",
+      "displayName": "Krona Two S.a.r.l.",
+      "jurisdiction": "LU",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "custodian"
+      ],
+      "website": "https://crown.br.com",
+      "sources": [
+        {
+          "label": "Krona Two S.a.r.l. reference",
+          "url": "https://crown.br.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "kstn-capital-ltd",
+      "kind": "legal-entity",
+      "legalName": "KSTN Capital Ltd",
+      "displayName": "KSTN Capital Ltd",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "unknown",
+      "roles": [
+        "custodian"
+      ],
+      "website": "https://pharos.watch/about/",
+      "sources": [
+        {
+          "label": "Doma General Terms and Conditions v3.0",
+          "url": "https://doma.io/terms-of-service"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "layerzero",
+      "kind": "protocol-network",
+      "legalName": "LayerZero",
+      "displayName": "LayerZero",
+      "jurisdiction": "multi-chain",
+      "regulatoryPerimeter": "onchain-protocol",
+      "roles": [
+        "bridge-rail",
+        "infrastructure"
+      ],
+      "website": "https://layerzero.network",
+      "sources": [
+        {
+          "label": "LayerZero reference",
+          "url": "https://layerzero.network"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "le-petit-bouffant-ltd",
+      "kind": "legal-entity",
+      "legalName": "Le Petit Bouffant, Ltd",
+      "displayName": "Le Petit Bouffant, Ltd",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "unknown",
+      "roles": [
+        "custodian"
+      ],
+      "website": "https://pharos.watch/about/",
+      "sources": [
+        {
+          "label": "Goldfish official site",
+          "url": "https://goldfishgold.com/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "lead-bank",
+      "kind": "legal-entity",
+      "legalName": "Lead Bank",
+      "displayName": "Lead Bank",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-state-trust-or-mtl",
+      "roles": [
+        "bank",
+        "custodian"
+      ],
+      "website": "https://www.lead.bank",
+      "sources": [
+        {
+          "label": "Lead Bank reference",
+          "url": "https://www.lead.bank"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "lhv-bank",
+      "kind": "legal-entity",
+      "legalName": "AS LHV Pank",
+      "displayName": "LHV Bank",
+      "registeredNameAliases": [
+        "LHV Bank"
+      ],
+      "jurisdiction": "EE",
+      "regulatoryPerimeter": "eu-mica-emi-or-credit",
+      "roles": [
+        "bank"
+      ],
+      "website": "https://www.lhv.ee",
+      "sources": [
+        {
+          "label": "LHV Bank reference",
+          "url": "https://www.lhv.ee"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "libeara",
+      "kind": "legal-entity",
+      "legalName": "Libeara Pte. Ltd.",
+      "displayName": "Libeara",
+      "corporateGroupId": "group:standard-chartered",
+      "jurisdiction": "SG",
+      "regulatoryPerimeter": "sg-mas",
+      "roles": [
+        "infrastructure",
+        "issuer"
+      ],
+      "website": "https://www.libeara.com",
+      "sources": [
+        {
+          "label": "Libeara tokenization platform",
+          "url": "https://www.libeara.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "standard-chartered-bank-sg",
+        "zodia-custody"
+      ]
+    },
+    {
+      "id": "liquity",
+      "kind": "protocol-network",
+      "legalName": "Liquity",
+      "displayName": "Liquity",
+      "jurisdiction": "multi-chain",
+      "regulatoryPerimeter": "onchain-protocol",
+      "roles": [
+        "infrastructure",
+        "lending-protocol"
+      ],
+      "website": "https://www.liquity.org",
+      "sources": [
+        {
+          "label": "Liquity reference",
+          "url": "https://www.liquity.org"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "loomis-international",
+      "kind": "legal-entity",
+      "legalName": "Loomis International AG",
+      "displayName": "Loomis International",
+      "corporateGroupId": "group:loomis",
+      "jurisdiction": "CH",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "custodian",
+        "subcustodian"
+      ],
+      "website": "https://www.loomis-international.com",
+      "sources": [
+        {
+          "label": "Loomis International bullion vaulting",
+          "url": "https://www.loomis-international.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "loomis-schweiz-ag"
+      ]
+    },
+    {
+      "id": "loomis-schweiz-ag",
+      "kind": "legal-entity",
+      "legalName": "Loomis Schweiz AG",
+      "displayName": "Loomis Schweiz AG (Switzerland)",
+      "corporateGroupId": "group:loomis",
+      "jurisdiction": "CH",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "custodian",
+        "subcustodian"
+      ],
+      "website": "https://www.loomis.ch",
+      "sources": [
+        {
+          "label": "Loomis Schweiz AG bullion custody",
+          "url": "https://www.loomis.ch"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "loomis-international"
+      ]
+    },
+    {
+      "id": "lumina-secure-s-a",
+      "kind": "legal-entity",
+      "legalName": "Lumina Secure S.A.",
+      "displayName": "Lumina Secure S.A.",
+      "jurisdiction": "PA",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Doma General Terms and Conditions v3.0",
+          "url": "https://doma.io/terms-of-service"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "m0-protocol",
+      "kind": "protocol-network",
+      "legalName": "M0 Protocol",
+      "displayName": "M0 Protocol",
+      "jurisdiction": "multi-chain",
+      "regulatoryPerimeter": "onchain-protocol",
+      "roles": [
+        "infrastructure",
+        "attestor"
+      ],
+      "website": "https://www.m0.org",
+      "sources": [
+        {
+          "label": "M0 Protocol reference",
+          "url": "https://www.m0.org"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "malca-amit-singapore",
+      "kind": "legal-entity",
+      "legalName": "Malca-Amit Singapore Pte. Ltd.",
+      "displayName": "Malca-Amit Singapore",
+      "jurisdiction": "SG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "custodian",
+        "subcustodian"
+      ],
+      "website": "https://www.malca-amit.com",
+      "sources": [
+        {
+          "label": "Malca-Amit Singapore reference",
+          "url": "https://www.malca-amit.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "marex-capital-markets-inc",
+      "kind": "legal-entity",
+      "legalName": "Marex Capital Markets Inc.",
+      "displayName": "Marex",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "prime-broker",
+        "custodian"
+      ],
+      "website": "https://www.marex.com",
+      "sources": [
+        {
+          "label": "Marex reference",
+          "url": "https://www.marex.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "megausd-ltd",
+      "kind": "legal-entity",
+      "legalName": "MegaUSD (BVI) Ltd",
+      "displayName": "MegaUSD (BVI) Ltd",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "MegaUSD holder terms and redemption conditions",
+          "url": "https://app.megausd.money/terms"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "mento-protocol",
+      "kind": "protocol-network",
+      "legalName": "Mento Protocol",
+      "displayName": "Mento Protocol",
+      "jurisdiction": "multi-chain",
+      "regulatoryPerimeter": "onchain-protocol",
+      "roles": [
+        "issuer",
+        "attestor",
+        "infrastructure"
+      ],
+      "website": "https://www.mento.org",
+      "sources": [
+        {
+          "label": "Mento Protocol reference",
+          "url": "https://www.mento.org"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "midas-software-gmbh",
+      "kind": "legal-entity",
+      "legalName": "Midas Software GmbH",
+      "displayName": "Midas Software GmbH",
+      "jurisdiction": "DE",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Midas exact mF-ONE launch disclosure and NAV pricing",
+          "url": "https://www.linkedin.com/posts/midasrwa_introducing-mf-one-a-tokenised-certificate-activity-7344356073312514050-pPoD"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "mks-pamp-sa",
+      "kind": "legal-entity",
+      "legalName": "MKS PAMP SA",
+      "displayName": "MKS PAMP SA",
+      "jurisdiction": "CH",
+      "regulatoryPerimeter": "ch-finma",
+      "roles": [
+        "custodian"
+      ],
+      "website": "https://www.mkspamp.com",
+      "sources": [
+        {
+          "label": "MKS PAMP SA reference",
+          "url": "https://www.mkspamp.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "monerium-hf",
+      "kind": "legal-entity",
+      "legalName": "Monerium hf",
+      "displayName": "Monerium hf",
+      "jurisdiction": "IS",
+      "regulatoryPerimeter": "eu-mica-emi-or-credit",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "GENIUS Act: foreign issuer and permitted issuer framework",
+          "url": "https://www.govinfo.gov/content/pkg/PLAW-119publ27/html/PLAW-119publ27.htm"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "moonpay-digital-assets-ltd",
+      "kind": "legal-entity",
+      "legalName": "MoonPay Digital Assets Limited",
+      "displayName": "MoonPay Digital Assets Ltd.",
+      "corporateGroupId": "group:moonpay",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "website": "https://www.moonpay.com",
+      "sources": [
+        {
+          "label": "MoonPay Digital Assets Limited",
+          "url": "https://www.moonpay.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "moonpay-usa-llc"
+      ]
+    },
+    {
+      "id": "moonpay-usa-llc",
+      "kind": "legal-entity",
+      "legalName": "MoonPay USA LLC",
+      "displayName": "MoonPay USA LLC",
+      "corporateGroupId": "group:moonpay",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-state-trust-or-mtl",
+      "roles": [
+        "issuer"
+      ],
+      "website": "https://www.moonpay.com",
+      "sources": [
+        {
+          "label": "MoonPay USA LLC",
+          "url": "https://www.moonpay.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "moonpay-digital-assets-ltd"
+      ]
+    },
+    {
+      "id": "moore-jhb-pty-ltd",
+      "kind": "legal-entity",
+      "legalName": "Moore Blockchain and Digital Assets JHB (Pty) Ltd",
+      "displayName": "Moore JHB (South Africa)",
+      "jurisdiction": "ZA",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "attestor"
+      ],
+      "website": "https://www.moore-southafrica.com",
+      "sources": [
+        {
+          "label": "Moore JHB (South Africa) reference",
+          "url": "https://www.moore-southafrica.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "morpho",
+      "kind": "protocol-network",
+      "legalName": "Morpho",
+      "displayName": "Morpho",
+      "jurisdiction": "multi-chain",
+      "regulatoryPerimeter": "onchain-protocol",
+      "roles": [
+        "lending-protocol",
+        "infrastructure"
+      ],
+      "website": "https://morpho.org",
+      "sources": [
+        {
+          "label": "Morpho reference",
+          "url": "https://morpho.org"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "newrails-uab",
+      "kind": "legal-entity",
+      "legalName": "Newrails, UAB",
+      "displayName": "Newrails, UAB",
+      "jurisdiction": "LT",
+      "regulatoryPerimeter": "eu-mica-emi-or-credit",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Newrails EURW MiCA whitepaper notified May 26, 2026",
+          "url": "https://cmpl-docs.newrails.xyz/docs/Newrails%20EURW%20WP%202026-05-26.xhtml"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "noon-ybs-issuer-ltd",
+      "kind": "legal-entity",
+      "legalName": "Noon YBS Issuer Ltd",
+      "displayName": "Noon YBS Issuer Ltd",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Noon USN docs",
+          "url": "https://docs.noon.capital/2.-usdusn-and-usdsusn/usdusn-and-usdsusn.md"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "nvio-pagos-el-salvador",
+      "kind": "legal-entity",
+      "legalName": "Nvío Pagos El Salvador, S.A. de C.V. (Juno)",
+      "displayName": "Nvío Pagos El Salvador, S.A. de C.V.",
+      "jurisdiction": "SV",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Juno MXNB disclosure document naming Nvio Pagos El Salvador as issuer",
+          "url": "https://buildwithjuno.com/Nvio_El%20Salvador_DIR_%2005.05.2026.pdf"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "old-vector-llc",
+      "kind": "legal-entity",
+      "legalName": "Old Vector LLC",
+      "displayName": "Old Vector LLC",
+      "jurisdiction": "KG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "A7A5 user agreement: Old Vector issuance and U.S. exclusion",
+          "url": "https://docs-en.a7a5.tech/legal/user-agreement.md"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "on-re-sac-ltd",
+      "kind": "legal-entity",
+      "legalName": "On Re SAC Ltd.",
+      "displayName": "On Re SAC Ltd.",
+      "jurisdiction": "BM",
+      "regulatoryPerimeter": "bm-bma",
+      "roles": [
+        "issuer",
+        "custodian"
+      ],
+      "website": "https://onre.finance",
+      "sources": [
+        {
+          "label": "On Re SAC Ltd. reference",
+          "url": "https://onre.finance"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "ondo-global-markets-limited",
+      "kind": "legal-entity",
+      "legalName": "Ondo Global Markets (BVI) Limited",
+      "displayName": "Ondo Global Markets (BVI) Limited",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Exact token product claim",
+          "url": "https://cdn.sanity.io/files/8k2tqa6n/production/a598be5156bcda440276f01eea9258f82f851bd0.pdf"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "openeden-digital-ltd",
+      "kind": "legal-entity",
+      "legalName": "OpenEden Digital Limited",
+      "displayName": "OpenEden Digital Ltd. (Bermuda)",
+      "corporateGroupId": "group:openeden",
+      "jurisdiction": "BM",
+      "regulatoryPerimeter": "bm-bma",
+      "roles": [
+        "issuer"
+      ],
+      "website": "https://openeden.com",
+      "sources": [
+        {
+          "label": "OpenEden Digital Limited BMA license",
+          "url": "https://openeden.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "treasury-bills-institutional-liquidity-ltd"
+      ]
+    },
+    {
+      "id": "paxos-digital-singapore-pte",
+      "kind": "legal-entity",
+      "legalName": "Paxos Digital Singapore Pte. Ltd.",
+      "displayName": "Paxos Digital Singapore (MAS)",
+      "corporateGroupId": "group:paxos",
+      "jurisdiction": "SG",
+      "regulatoryPerimeter": "sg-mas",
+      "roles": [
+        "issuer",
+        "custodian",
+        "reserve-obligor"
+      ],
+      "website": "https://www.paxos.com",
+      "sources": [
+        {
+          "label": "Paxos MAS Major Payment Institution license",
+          "url": "https://www.paxos.com/regulation-and-licensing"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "paxos-issuance-europe-oy",
+        "paxos-trust-company-llc",
+        "paxos-trust-company-na"
+      ]
+    },
+    {
+      "id": "paxos-issuance-europe-oy",
+      "kind": "legal-entity",
+      "legalName": "Paxos Issuance Europe Oy",
+      "displayName": "Paxos Issuance Europe Oy (Finland)",
+      "corporateGroupId": "group:paxos",
+      "jurisdiction": "FI",
+      "regulatoryPerimeter": "eu-mica-emi-or-credit",
+      "roles": [
+        "issuer",
+        "reserve-obligor"
+      ],
+      "website": "https://www.paxos.com",
+      "sources": [
+        {
+          "label": "ESMA MiCA EMT register (FIN-FSA)",
+          "url": "https://www.esma.europa.eu/sites/default/files/2024-12/EMTWP.csv"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "paxos-digital-singapore-pte",
+        "paxos-trust-company-llc",
+        "paxos-trust-company-na"
+      ]
+    },
+    {
+      "id": "paxos-trust-company-llc",
+      "kind": "legal-entity",
+      "legalName": "Paxos Trust Company, LLC",
+      "displayName": "Paxos Trust Company, LLC (NYDFS)",
+      "corporateGroupId": "group:paxos",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-state-trust-or-mtl",
+      "roles": [
+        "issuer",
+        "custodian",
+        "reserve-obligor"
+      ],
+      "website": "https://www.paxos.com",
+      "sources": [
+        {
+          "label": "Paxos NYDFS Trust charter",
+          "url": "https://www.paxos.com/regulation-and-licensing"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "paxos-digital-singapore-pte",
+        "paxos-issuance-europe-oy",
+        "paxos-trust-company-na"
+      ]
+    },
+    {
+      "id": "paxos-trust-company-na",
+      "kind": "legal-entity",
+      "legalName": "Paxos Trust Company, N.A.",
+      "displayName": "Paxos Trust Company, N.A. (OCC)",
+      "corporateGroupId": "group:paxos",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-federal-bank-or-trust",
+      "roles": [
+        "issuer",
+        "custodian",
+        "reserve-obligor"
+      ],
+      "website": "https://www.paxos.com",
+      "sources": [
+        {
+          "label": "Paxos OCC National Trust charter",
+          "url": "https://www.paxos.com/regulation-and-licensing"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "paxos-digital-singapore-pte",
+        "paxos-issuance-europe-oy",
+        "paxos-trust-company-llc"
+      ]
+    },
+    {
+      "id": "pendle",
+      "kind": "protocol-network",
+      "legalName": "Pendle",
+      "displayName": "Pendle",
+      "jurisdiction": "multi-chain",
+      "regulatoryPerimeter": "onchain-protocol",
+      "roles": [
+        "lending-protocol",
+        "infrastructure"
+      ],
+      "website": "https://pendle.finance",
+      "sources": [
+        {
+          "label": "Pendle reference",
+          "url": "https://pendle.finance"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "philoro-edelmetallhandel-ag",
+      "kind": "legal-entity",
+      "legalName": "Philoro Edelmetallhandel AG",
+      "displayName": "Philoro Edelmetallhandel AG",
+      "jurisdiction": "LI",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "subcustodian",
+        "custodian"
+      ],
+      "website": "https://philoro.li",
+      "sources": [
+        {
+          "label": "Philoro Edelmetallhandel AG reference",
+          "url": "https://philoro.li"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "pleasing-golden-international-limited",
+      "kind": "legal-entity",
+      "legalName": "Pleasing Golden International Limited",
+      "displayName": "Pleasing Golden International Limited",
+      "jurisdiction": "HK",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Pleasing Golden Terms of Sale & Service",
+          "url": "https://pleasing.gitbook.io/docs/legal/terms-of-sale-and-service"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "prometheus-solutions-ltd",
+      "kind": "legal-entity",
+      "legalName": "Prometheus Solutions Ltd",
+      "displayName": "Prometheus Solutions Ltd",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Matrixdock STBT product and terms portal",
+          "url": "https://www.matrixdock.com/stbt"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "pt-idrx-indo-inovasi",
+      "kind": "legal-entity",
+      "legalName": "PT IDRX Indo Inovasi",
+      "displayName": "PT IDRX Indo Inovasi",
+      "jurisdiction": "ID",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "IDRX official site",
+          "url": "https://idrx.co/en/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "pt-rupiah-token-indonesia",
+      "kind": "legal-entity",
+      "legalName": "PT Rupiah Token Indonesia",
+      "displayName": "PT Rupiah Token Indonesia",
+      "jurisdiction": "ID",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "GENIUS Act Public Law 119-27",
+          "url": "https://www.govinfo.gov/content/pkg/PLAW-119publ27/pdf/PLAW-119publ27.pdf"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "pwc-us",
+      "kind": "legal-entity",
+      "legalName": "PricewaterhouseCoopers LLP",
+      "displayName": "PwC",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "attestor"
+      ],
+      "website": "https://www.pwc.com",
+      "sources": [
+        {
+          "label": "PwC reference",
+          "url": "https://www.pwc.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "pyth",
+      "kind": "protocol-network",
+      "legalName": "Pyth Network",
+      "displayName": "Pyth Network",
+      "jurisdiction": "multi-chain",
+      "regulatoryPerimeter": "onchain-protocol",
+      "roles": [
+        "oracle-network",
+        "infrastructure"
+      ],
+      "website": "https://pyth.network",
+      "sources": [
+        {
+          "label": "Pyth Network reference",
+          "url": "https://pyth.network"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "qcad-digital-trust",
+      "kind": "legal-entity",
+      "legalName": "QCAD Digital Trust",
+      "displayName": "QCAD Digital Trust",
+      "jurisdiction": "CA",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Stablecorp QCAD product page",
+          "url": "https://stablecorp.ca/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "quantoz-payments-bv",
+      "kind": "legal-entity",
+      "legalName": "Quantoz Payments B.V.",
+      "displayName": "Quantoz Payments B.V.",
+      "corporateGroupId": "group:quantoz",
+      "jurisdiction": "NL",
+      "regulatoryPerimeter": "eu-mica-emi-or-credit",
+      "roles": [
+        "issuer"
+      ],
+      "website": "https://quantoz.com",
+      "sources": [
+        {
+          "label": "DNB / ESMA MiCA EMT register (Quantoz)",
+          "url": "https://www.esma.europa.eu/sites/default/files/2024-12/EMTWP.csv"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "stichting-quantoz"
+      ]
+    },
+    {
+      "id": "realfi-reserve-ltd",
+      "kind": "legal-entity",
+      "legalName": "RealFi Reserve Ltd.",
+      "displayName": "RealFi Reserve Ltd.",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "GENIUS Act: payment stablecoin definition and foreign-issuer provisions",
+          "url": "https://www.govinfo.gov/content/pkg/PLAW-119publ27/html/PLAW-119publ27.htm"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "redstone",
+      "kind": "protocol-network",
+      "legalName": "RedStone",
+      "displayName": "RedStone",
+      "jurisdiction": "multi-chain",
+      "regulatoryPerimeter": "onchain-protocol",
+      "roles": [
+        "oracle-network",
+        "infrastructure"
+      ],
+      "website": "https://redstone.finance",
+      "sources": [
+        {
+          "label": "RedStone reference",
+          "url": "https://redstone.finance"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "reservoir-protocol",
+      "kind": "protocol-network",
+      "legalName": "Reservoir Protocol",
+      "displayName": "Reservoir Protocol",
+      "jurisdiction": "multi-chain",
+      "regulatoryPerimeter": "onchain-protocol",
+      "roles": [
+        "issuer",
+        "attestor",
+        "infrastructure"
+      ],
+      "website": "https://reservoir.xyz",
+      "sources": [
+        {
+          "label": "Reservoir Protocol reference",
+          "url": "https://reservoir.xyz"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "resilience-ltd",
+      "kind": "legal-entity",
+      "legalName": "Resilience (BVI) Ltd",
+      "displayName": "Resilience (BVI) Ltd",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Re reUSD token purchase agreement",
+          "url": "https://storage.googleapis.com/re-files-production/docs/token_agreement_reUSD_v2.pdf"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "riftwriter-company-limited",
+      "kind": "legal-entity",
+      "legalName": "RiftWriter Company Limited",
+      "displayName": "RiftWriter Company Limited",
+      "jurisdiction": "unknown",
+      "regulatoryPerimeter": "unknown",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "rcUSD Purchase Agreement: issuer, face value and transfer terms",
+          "url": "https://r25-public.oss-cn-hongkong.aliyuncs.com/docs/2.%20rcUSD%20Purchase%20Agreement.pdf"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "ripple-prime",
+      "kind": "legal-entity",
+      "legalName": "Ripple Prime",
+      "displayName": "Ripple Prime (Hidden Road)",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "prime-broker",
+        "custodian"
+      ],
+      "website": "https://ripple.com",
+      "sources": [
+        {
+          "label": "Ripple Prime (Hidden Road) reference",
+          "url": "https://ripple.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "salvus-sas",
+      "kind": "legal-entity",
+      "legalName": "SALVUS SAS",
+      "displayName": "SALVUS SAS",
+      "jurisdiction": "FR",
+      "regulatoryPerimeter": "eu-mica-emi-or-credit",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Schuman Financial legal center: SALVUS SAS issuer and ACPR authorization disclosure",
+          "url": "https://schuman.io/legal-center/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "saturn",
+      "kind": "legal-entity",
+      "legalName": "Saturn",
+      "displayName": "Saturn",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Saturn docs",
+          "url": "https://saturncredit.gitbook.io/saturn-docs"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "securitize-llc",
+      "kind": "legal-entity",
+      "legalName": "Securitize, LLC",
+      "displayName": "Securitize",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "infrastructure",
+        "custodian"
+      ],
+      "website": "https://securitize.io",
+      "sources": [
+        {
+          "label": "Securitize reference",
+          "url": "https://securitize.io"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "sentora-digital-holdings-bvi",
+      "kind": "legal-entity",
+      "legalName": "Sentora Digital Holdings (BVI) Ltd",
+      "displayName": "Sentora Digital Holdings (Risk Curator)",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "unregulated-affiliate",
+      "roles": [
+        "vault-curator"
+      ],
+      "website": "https://sentora.com",
+      "sources": [
+        {
+          "label": "Sentora Digital Holdings (Risk Curator) reference",
+          "url": "https://sentora.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "sky-protocol",
+      "kind": "protocol-network",
+      "legalName": "Sky Protocol",
+      "displayName": "Sky Protocol (MakerDAO)",
+      "jurisdiction": "multi-chain",
+      "regulatoryPerimeter": "onchain-protocol",
+      "roles": [
+        "issuer",
+        "infrastructure"
+      ],
+      "website": "https://sky.money",
+      "sources": [
+        {
+          "label": "Sky Protocol (MakerDAO) reference",
+          "url": "https://sky.money"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "sld-y-asociados-sa",
+      "kind": "legal-entity",
+      "legalName": "SLD y Asociados S.A.",
+      "displayName": "SLD y Asociados S.A.",
+      "jurisdiction": "AR",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "attestor"
+      ],
+      "website": "https://pharos.watch/about/",
+      "sources": [
+        {
+          "label": "Independent public accountant certification for wBRL - March 2026",
+          "url": "https://action.ripio.com/hubfs/2026/wFIAT/ATTESTATION/20260331__wBRL__Token-Certification.pdf"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "societe-generale-forge",
+      "kind": "legal-entity",
+      "legalName": "Société Générale - FORGE",
+      "displayName": "Societe Generale-FORGE",
+      "registeredNameAliases": [
+        "Société Générale - Forge",
+        "Societe Generale-FORGE",
+        "Societe Generale - FORGE"
+      ],
+      "corporateGroupId": "group:societe-generale",
+      "jurisdiction": "FR",
+      "regulatoryPerimeter": "eu-mica-emi-or-credit",
+      "roles": [
+        "issuer",
+        "attestor"
+      ],
+      "website": "https://www.sgforge.com",
+      "sources": [
+        {
+          "label": "ESMA MiCA EMT register (ACPR France)",
+          "url": "https://www.sgforge.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "societe-generale-sa"
+      ]
+    },
+    {
+      "id": "societe-generale-sa",
+      "kind": "legal-entity",
+      "legalName": "Societe Generale S.A.",
+      "displayName": "Societe Generale S.A.",
+      "registeredNameAliases": [
+        "Société Générale S.A."
+      ],
+      "corporateGroupId": "group:societe-generale",
+      "jurisdiction": "FR",
+      "regulatoryPerimeter": "eu-mica-emi-or-credit",
+      "roles": [
+        "bank",
+        "custodian"
+      ],
+      "website": "https://www.societegenerale.com",
+      "sources": [
+        {
+          "label": "Societe Generale S.A. banking license",
+          "url": "https://www.societegenerale.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "societe-generale-forge"
+      ]
+    },
+    {
+      "id": "sofi-bank-n-a",
+      "kind": "legal-entity",
+      "legalName": "SoFi Bank, N.A.",
+      "displayName": "SoFi Bank, N.A.",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-federal-bank-or-trust",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "OCC Corporate Decision 1388: SoFi Bank payment-stablecoin operating subsidiary approval",
+          "url": "https://occ.gov/topics/charters-and-licensing/interpretations-and-decisions/2026/cd1388.pdf"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "solayer-labs-inc",
+      "kind": "legal-entity",
+      "legalName": "Solayer Labs, Inc.",
+      "displayName": "Solayer Labs, Inc.",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Solayer sUSD FAQ",
+          "url": "https://docs.solayer.org/susd/protocol-info/faqs.md"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "spark",
+      "kind": "protocol-network",
+      "legalName": "Spark Protocol",
+      "displayName": "Spark",
+      "jurisdiction": "multi-chain",
+      "regulatoryPerimeter": "onchain-protocol",
+      "roles": [
+        "lending-protocol",
+        "infrastructure"
+      ],
+      "website": "https://spark.fi",
+      "sources": [
+        {
+          "label": "Spark reference",
+          "url": "https://spark.fi"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "spiko-sicav",
+      "kind": "legal-entity",
+      "legalName": "SPIKO SICAV",
+      "displayName": "SPIKO SICAV",
+      "jurisdiction": "FR",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Spiko SICAV prospectus: EUTBL tokenized UCITS fund share",
+          "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "stable-mint-ltd",
+      "kind": "legal-entity",
+      "legalName": "Stable mint Ltd",
+      "displayName": "Stable mint Ltd",
+      "jurisdiction": "MT",
+      "regulatoryPerimeter": "eu-mica-emi-or-credit",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Stable Mint issuance and redemption terms",
+          "url": "https://stablemint.io/legal/terms-conditions/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "standard-chartered-bank-sg",
+      "kind": "legal-entity",
+      "legalName": "Standard Chartered Bank (Singapore) Ltd",
+      "displayName": "Standard Chartered Bank (Singapore)",
+      "registeredNameAliases": [
+        "Standard Chartered Bank (Singapore) Limited"
+      ],
+      "corporateGroupId": "group:standard-chartered",
+      "jurisdiction": "SG",
+      "regulatoryPerimeter": "sg-mas",
+      "roles": [
+        "bank",
+        "custodian"
+      ],
+      "website": "https://www.sc.com/sg/",
+      "sources": [
+        {
+          "label": "MAS Standard Chartered Bank (Singapore) Ltd",
+          "url": "https://www.sc.com/sg/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "libeara",
+        "zodia-custody"
+      ]
+    },
+    {
+      "id": "standard-custody-trust-company-llc",
+      "kind": "legal-entity",
+      "legalName": "Standard Custody & Trust Company, LLC",
+      "displayName": "Standard Custody & Trust Company, LLC",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-state-trust-or-mtl",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Ripple press release: Secures Federal Approval for National Trust Bank",
+          "url": "https://ripple.com/ripple-press/ripple-secures-federal-approval-to-establish-national-trust-bank/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "standx-issuer-ltd",
+      "kind": "legal-entity",
+      "legalName": "StandX Issuer Ltd",
+      "displayName": "StandX Issuer Ltd",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "StandX user terms and conditions",
+          "url": "https://docs.standx.com/docs/resources/user-terms-conditions"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "startale-group",
+      "kind": "legal-entity",
+      "legalName": "Startale Group",
+      "displayName": "Startale Group",
+      "jurisdiction": "SG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Startale USD",
+          "url": "https://usd.startale.com/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "state-street-bank-and-trust-company",
+      "kind": "legal-entity",
+      "legalName": "State Street Bank and Trust Company",
+      "displayName": "State Street Bank and Trust",
+      "corporateGroupId": "group:state-street",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-state-trust-or-mtl",
+      "roles": [
+        "bank",
+        "custodian"
+      ],
+      "website": "https://www.statestreet.com",
+      "sources": [
+        {
+          "label": "State Street Bank and Trust Company",
+          "url": "https://www.statestreet.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "state-street-global-advisors-europe"
+      ]
+    },
+    {
+      "id": "state-street-global-advisors-europe",
+      "kind": "legal-entity",
+      "legalName": "State Street Global Advisors Europe Limited",
+      "displayName": "State Street Global Advisors Europe",
+      "registeredNameAliases": [
+        "State Street Global Advisors Europe"
+      ],
+      "corporateGroupId": "group:state-street",
+      "jurisdiction": "IE",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "custodian",
+        "reserve-obligor"
+      ],
+      "website": "https://www.ssga.com",
+      "sources": [
+        {
+          "label": "State Street Global Advisors Europe Limited",
+          "url": "https://www.ssga.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "state-street-bank-and-trust-company"
+      ]
+    },
+    {
+      "id": "stichting-quantoz",
+      "kind": "legal-entity",
+      "legalName": "Stichting Quantoz",
+      "displayName": "Stichting Quantoz (Reserve Foundation)",
+      "corporateGroupId": "group:quantoz",
+      "jurisdiction": "NL",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "custodian"
+      ],
+      "website": "https://quantoz.com",
+      "sources": [
+        {
+          "label": "Stichting Quantoz reserve safeguarding foundation",
+          "url": "https://quantoz.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "quantoz-payments-bv"
+      ]
+    },
+    {
+      "id": "straitsx-sgd-issuance-pte-ltd",
+      "kind": "legal-entity",
+      "legalName": "StraitsX SGD Issuance Pte. Ltd.",
+      "displayName": "StraitsX SGD Issuance",
+      "corporateGroupId": "group:straitsx",
+      "jurisdiction": "SG",
+      "regulatoryPerimeter": "sg-mas",
+      "roles": [
+        "issuer"
+      ],
+      "website": "https://www.straitsx.com",
+      "sources": [
+        {
+          "label": "StraitsX MAS MPI license",
+          "url": "https://www.straitsx.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "straitsx-usd-issuance-pte-ltd"
+      ]
+    },
+    {
+      "id": "straitsx-usd-issuance-pte-ltd",
+      "kind": "legal-entity",
+      "legalName": "StraitsX USD Issuance Pte. Ltd.",
+      "displayName": "StraitsX USD Issuance",
+      "corporateGroupId": "group:straitsx",
+      "jurisdiction": "SG",
+      "regulatoryPerimeter": "sg-mas",
+      "roles": [
+        "issuer"
+      ],
+      "website": "https://www.straitsx.com",
+      "sources": [
+        {
+          "label": "StraitsX MAS MPI license",
+          "url": "https://www.straitsx.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "straitsx-sgd-issuance-pte-ltd"
+      ]
+    },
+    {
+      "id": "streamex-ltd",
+      "kind": "legal-entity",
+      "legalName": "Streamex, Ltd.",
+      "displayName": "Streamex, Ltd.",
+      "jurisdiction": "KY",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Streamex GLDY privacy notice: issuer disclosure",
+          "url": "https://www.streamex.com/privacy-policy/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "stss-limited",
+      "kind": "legal-entity",
+      "legalName": "STSS (Malta) Limited",
+      "displayName": "STSS (Malta) Limited",
+      "jurisdiction": "MT",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "STASIS Terms of Business: issuer entity and EURS redemption terms",
+          "url": "https://stasis.net/terms"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "stt-assets-limited",
+      "kind": "legal-entity",
+      "legalName": "STT Assets Limited",
+      "displayName": "STT Assets Limited",
+      "jurisdiction": "HK",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "SilverTimes Token Whitepaper v9.2",
+          "url": "https://www.silvertimes.io/docs/SilverTimes_Token_whitepaper_v9.2.pdf"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "suiusde-ltd",
+      "kind": "legal-entity",
+      "legalName": "suiUSDe Ltd",
+      "displayName": "suiUSDe Ltd",
+      "jurisdiction": "unknown",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "suiUSDe issuer terms",
+          "url": "https://www.esuidollar.io/legal/terms-of-service"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "super-money-sa-pty-ltd",
+      "kind": "legal-entity",
+      "legalName": "Super Money SA (Pty) Ltd (2022/614959/07)",
+      "displayName": "Super Money SA (Pty) Ltd",
+      "jurisdiction": "ZA",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Supercoin binding issuer, reserve and redemption terms",
+          "url": "https://www.supercoin.co.za/terms-of-service"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "tau-pty-ltd",
+      "kind": "legal-entity",
+      "legalName": "TAU Pty Ltd (ACN 649 232 995), trading as AUDX Token",
+      "displayName": "TAU Pty Ltd (ACN 649 232 995), trading as AUDX Token",
+      "jurisdiction": "AU",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "AUDX issuer home page",
+          "url": "https://www.audxtoken.com/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "techteryx",
+      "kind": "legal-entity",
+      "legalName": "Techteryx",
+      "displayName": "Techteryx",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "TUSD transparency",
+          "url": "https://tusd.io/transparency"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "telcoin-digital-asset-bank",
+      "kind": "legal-entity",
+      "legalName": "Telcoin Digital Asset Bank",
+      "displayName": "Telcoin Digital Asset Bank",
+      "corporateGroupId": "group:telcoin",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-state-trust-or-mtl",
+      "roles": [
+        "issuer",
+        "bank"
+      ],
+      "website": "https://www.telcoin.org",
+      "sources": [
+        {
+          "label": "Telcoin Digital Asset Bank",
+          "url": "https://www.telcoin.org"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "telcoin-llc"
+      ]
+    },
+    {
+      "id": "telcoin-llc",
+      "kind": "legal-entity",
+      "legalName": "Telcoin LLC",
+      "displayName": "Telcoin LLC",
+      "corporateGroupId": "group:telcoin",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-state-trust-or-mtl",
+      "roles": [
+        "issuer"
+      ],
+      "website": "https://www.telcoin.org",
+      "sources": [
+        {
+          "label": "Telcoin LLC",
+          "url": "https://www.telcoin.org"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "telcoin-digital-asset-bank"
+      ]
+    },
+    {
+      "id": "tenbin-assetco-spc-ltd",
+      "kind": "legal-entity",
+      "legalName": "Tenbin AssetCo (BVI) SPC Ltd.",
+      "displayName": "Tenbin AssetCo (BVI) SPC Ltd.",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Public Law 119-27, approved July 18, 2025; section 2 definitions of monetary value and payment stablecoin",
+          "url": "https://www.govinfo.gov/content/pkg/PLAW-119publ27/html/PLAW-119publ27.htm"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "tether-international-sa-de-cv",
+      "kind": "legal-entity",
+      "legalName": "Tether International, S.A. de C.V.",
+      "displayName": "Tether International (El Salvador)",
+      "corporateGroupId": "group:tether",
+      "jurisdiction": "SV",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer",
+        "reserve-obligor"
+      ],
+      "website": "https://tether.to",
+      "sources": [
+        {
+          "label": "Tether International S.A. de C.V.",
+          "url": "https://tether.to/en/transparency/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "tg-commodities-sa-de-cv"
+      ]
+    },
+    {
+      "id": "tg-commodities-sa-de-cv",
+      "kind": "legal-entity",
+      "legalName": "TG Commodities, S.A. de C.V.",
+      "displayName": "TG Commodities (Tether Gold)",
+      "corporateGroupId": "group:tether",
+      "jurisdiction": "SV",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer",
+        "reserve-obligor"
+      ],
+      "website": "https://gold.tether.to",
+      "sources": [
+        {
+          "label": "TG Commodities S.A. de C.V. (XAUt)",
+          "url": "https://gold.tether.to"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "tether-international-sa-de-cv"
+      ]
+    },
+    {
+      "id": "the-bank-of-new-york-mellon",
+      "kind": "legal-entity",
+      "legalName": "The Bank of New York Mellon",
+      "displayName": "BNY (The Bank of New York Mellon)",
+      "registeredNameAliases": [
+        "Bank of New York Mellon",
+        "The Bank of New York Mellon Corporation"
+      ],
+      "corporateGroupId": "group:bny-mellon",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-state-trust-or-mtl",
+      "roles": [
+        "custodian",
+        "bank",
+        "reserve-obligor"
+      ],
+      "lei": "HPFHU0OQ28E4N0NFVK49",
+      "website": "https://www.bny.com",
+      "sources": [
+        {
+          "label": "NYDFS / BNY corporate charter",
+          "url": "https://www.bny.com/corporate/global/en.html"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "bny-mellon-fund-management-lux",
+        "bny-mellon-sa-nv",
+        "bny-mellon-trust-company-na"
+      ]
+    },
+    {
+      "id": "tori-bvi-ltd",
+      "kind": "legal-entity",
+      "legalName": "Tori (BVI) Limited",
+      "displayName": "Tori (BVI) Limited",
+      "corporateGroupId": "group:tori",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "unregulated-affiliate",
+      "roles": [
+        "issuer"
+      ],
+      "website": "https://tori.finance",
+      "sources": [
+        {
+          "label": "Tori (BVI) Limited",
+          "url": "https://tori.finance"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "tori-foundation"
+      ]
+    },
+    {
+      "id": "tori-foundation",
+      "kind": "legal-entity",
+      "legalName": "Tori Foundation",
+      "displayName": "Tori Foundation",
+      "corporateGroupId": "group:tori",
+      "jurisdiction": "KY",
+      "regulatoryPerimeter": "unregulated-affiliate",
+      "roles": [
+        "issuer"
+      ],
+      "website": "https://tori.finance",
+      "sources": [
+        {
+          "label": "Tori Foundation",
+          "url": "https://tori.finance"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "tori-bvi-ltd"
+      ]
+    },
+    {
+      "id": "transfero-asset-management-ltd",
+      "kind": "legal-entity",
+      "legalName": "Transfero Asset Management LTD",
+      "displayName": "Transfero Asset Management LTD",
+      "jurisdiction": "BS",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Transfero BRZ stablecoin page",
+          "url": "https://transfero.com/brz-stablecoin"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "transguard-group",
+      "kind": "legal-entity",
+      "legalName": "TransGuard Group",
+      "displayName": "TransGuard Group",
+      "jurisdiction": "AE",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "custodian"
+      ],
+      "website": "https://transguardgroup.com",
+      "sources": [
+        {
+          "label": "TransGuard Group reference",
+          "url": "https://transguardgroup.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "treasury-bills-institutional-liquidity-ltd",
+      "kind": "legal-entity",
+      "legalName": "Treasury Bills Institutional Liquidity Limited",
+      "displayName": "OpenEden TBILL Fund Ltd. (BVI)",
+      "corporateGroupId": "group:openeden",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer",
+        "reserve-obligor"
+      ],
+      "website": "https://openeden.com",
+      "sources": [
+        {
+          "label": "OpenEden TBILL Fund",
+          "url": "https://openeden.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "openeden-digital-ltd"
+      ]
+    },
+    {
+      "id": "tron-dao-reserve",
+      "kind": "protocol-network",
+      "legalName": "TRON DAO Reserve",
+      "displayName": "TRON DAO Reserve",
+      "jurisdiction": "multi-chain",
+      "regulatoryPerimeter": "onchain-protocol",
+      "roles": [
+        "issuer",
+        "infrastructure"
+      ],
+      "website": "https://tdr.org",
+      "sources": [
+        {
+          "label": "TRON DAO Reserve reference",
+          "url": "https://tdr.org"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "umb-bank-na",
+      "kind": "legal-entity",
+      "legalName": "UMB Bank N.A.",
+      "displayName": "UMB Bank, N.A.",
+      "registeredNameAliases": [
+        "UMB Bank, N.A."
+      ],
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-federal-bank-or-trust",
+      "roles": [
+        "custodian",
+        "bank"
+      ],
+      "website": "https://www.umb.com",
+      "sources": [
+        {
+          "label": "UMB Bank, N.A. reference",
+          "url": "https://www.umb.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "unipay-pte-ltd",
+      "kind": "legal-entity",
+      "legalName": "Unipay Pte. Ltd. (Unitas)",
+      "displayName": "Unipay Pte. Ltd.",
+      "jurisdiction": "SG",
+      "regulatoryPerimeter": "sg-mas",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Unitas Terms of Service: Unipay Labs Limited and USDu/sUSDu legal terms",
+          "url": "https://docs.unitas.so/resources/terms-of-service.md"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "united-stables-limited",
+      "kind": "legal-entity",
+      "legalName": "United Stables Limited",
+      "displayName": "United Stables Limited",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "United Stables website: regulatory disclosure",
+          "url": "https://www.u.tech/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "united-states-treasury",
+      "kind": "sovereign-issuer",
+      "legalName": "United States Department of the Treasury",
+      "displayName": "U.S. Treasury",
+      "registeredNameAliases": [
+        "United States Treasury",
+        "U.S. Treasury"
+      ],
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "sovereign",
+      "roles": [
+        "reserve-obligor"
+      ],
+      "website": "https://home.treasury.gov",
+      "sources": [
+        {
+          "label": "U.S. Treasury reference",
+          "url": "https://home.treasury.gov"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "universal-digital-intl-limited",
+      "kind": "legal-entity",
+      "legalName": "Universal Digital INTL Limited",
+      "displayName": "Universal Digital INTL Limited",
+      "jurisdiction": "AE",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Crowe August 2026 reserve examination",
+          "url": "https://cdn.prod.website-files.com/68cf1072d23d4d5b68d8f496/6aba3d94e9697870784a49e5_Final%20USDU%20Examination%20Report%20-%20August%202026%20Countersigned.pdf"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "usual-dao",
+      "kind": "protocol-network",
+      "legalName": "Usual DAO",
+      "displayName": "Usual DAO",
+      "jurisdiction": "multi-chain",
+      "regulatoryPerimeter": "onchain-protocol",
+      "roles": [
+        "issuer",
+        "infrastructure"
+      ],
+      "website": "https://usual.money",
+      "sources": [
+        {
+          "label": "Usual DAO reference",
+          "url": "https://usual.money"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "usx-ltd",
+      "kind": "legal-entity",
+      "legalName": "USX Ltd",
+      "displayName": "USX Ltd",
+      "jurisdiction": "CH",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Solstice USX documentation: institutional minting and USDG redemption, DEX access for everyone else",
+          "url": "https://docs.solstice.finance/solstice-for-users/usx.md"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "vaneck-treasury-fund-ltd",
+      "kind": "legal-entity",
+      "legalName": "VanEck Treasury Fund, Ltd.",
+      "displayName": "VanEck Treasury Fund, Ltd.",
+      "jurisdiction": "VG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "GENIUS Act: payment stablecoin definition excludes securities",
+          "url": "https://www.govinfo.gov/content/pkg/PLAW-119publ27/html/PLAW-119publ27.htm"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "vnx-commodities-ag",
+      "kind": "legal-entity",
+      "legalName": "VNX Commodities AG",
+      "displayName": "VNX Commodities AG",
+      "corporateGroupId": "group:vnx",
+      "jurisdiction": "LI",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "website": "https://vnx.li",
+      "sources": [
+        {
+          "label": "VNX Commodities AG",
+          "url": "https://vnx.li"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "vnx-global-ltd"
+      ]
+    },
+    {
+      "id": "vnx-global-ltd",
+      "kind": "legal-entity",
+      "legalName": "VNX Global Ltd",
+      "displayName": "VNX Global Ltd",
+      "corporateGroupId": "group:vnx",
+      "jurisdiction": "BM",
+      "regulatoryPerimeter": "bm-bma",
+      "roles": [
+        "issuer"
+      ],
+      "website": "https://vnx.li",
+      "sources": [
+        {
+          "label": "VNX Global Ltd",
+          "url": "https://vnx.li"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "vnx-commodities-ag"
+      ]
+    },
+    {
+      "id": "vortx-servicos-fiduciarios",
+      "kind": "legal-entity",
+      "legalName": "Vórtx Serviços Fiduciários Ltda.",
+      "displayName": "Vortx Servicos Fiduciarios",
+      "jurisdiction": "BR",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "custodian"
+      ],
+      "website": "https://vortx.com.br",
+      "sources": [
+        {
+          "label": "Vortx Servicos Fiduciarios reference",
+          "url": "https://vortx.com.br"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "wagmi-sas-minteo",
+      "kind": "legal-entity",
+      "legalName": "WAGMI S.A.S. (Minteo)",
+      "displayName": "WAGMI S.A.S.",
+      "jurisdiction": "CO",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Minteo COPM introduction",
+          "url": "https://transparency.minteo.com/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "western-alliance-bank",
+      "kind": "legal-entity",
+      "legalName": "Western Alliance Bank",
+      "displayName": "Western Alliance Bank",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "us-state-trust-or-mtl",
+      "roles": [
+        "bank"
+      ],
+      "website": "https://www.westernalliancebancorporation.com",
+      "sources": [
+        {
+          "label": "Western Alliance Bank reference",
+          "url": "https://www.westernalliancebancorporation.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "western-asset-management",
+      "kind": "legal-entity",
+      "legalName": "Western Asset Management Company, LLC",
+      "displayName": "Western Asset Management",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "reserve-obligor"
+      ],
+      "website": "https://www.westernasset.com",
+      "sources": [
+        {
+          "label": "Western Asset Management reference",
+          "url": "https://www.westernasset.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "westpac-banking-corporation",
+      "kind": "legal-entity",
+      "legalName": "Westpac Banking Corporation",
+      "displayName": "Westpac",
+      "jurisdiction": "AU",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "bank"
+      ],
+      "website": "https://www.westpac.com.au",
+      "sources": [
+        {
+          "label": "Westpac reference",
+          "url": "https://www.westpac.com.au"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "wisdomtree-digital-management-inc",
+      "kind": "legal-entity",
+      "legalName": "WisdomTree Digital Management, Inc.",
+      "displayName": "WisdomTree Digital Management",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "website": "https://www.wisdomtree.com",
+      "sources": [
+        {
+          "label": "WisdomTree Digital Management reference",
+          "url": "https://www.wisdomtree.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "wisdomtree-digital-trust",
+      "kind": "legal-entity",
+      "legalName": "WisdomTree Digital Trust",
+      "displayName": "WisdomTree Digital Trust",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer",
+        "reserve-obligor"
+      ],
+      "website": "https://www.wisdomtree.com",
+      "sources": [
+        {
+          "label": "WisdomTree Digital Trust reference",
+          "url": "https://www.wisdomtree.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "wormhole",
+      "kind": "protocol-network",
+      "legalName": "Wormhole",
+      "displayName": "Wormhole",
+      "jurisdiction": "multi-chain",
+      "regulatoryPerimeter": "onchain-protocol",
+      "roles": [
+        "bridge-rail",
+        "infrastructure"
+      ],
+      "website": "https://wormhole.com",
+      "sources": [
+        {
+          "label": "Wormhole reference",
+          "url": "https://wormhole.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "wrappedcbdc-limited",
+      "kind": "legal-entity",
+      "legalName": "WrappedCBDC Limited",
+      "displayName": "WrappedCBDC Limited",
+      "jurisdiction": "NG",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "cNGN terms: issuer and redemption",
+          "url": "https://cngn.co/terms-and-condition"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "wyoming-stable-token-commission",
+      "kind": "sovereign-issuer",
+      "legalName": "Wyoming Stable Token Commission",
+      "displayName": "Wyoming Stable Token Commission",
+      "jurisdiction": "US",
+      "regulatoryPerimeter": "sovereign",
+      "roles": [
+        "issuer"
+      ],
+      "website": "https://stabletoken.wyo.gov",
+      "sources": [
+        {
+          "label": "Wyoming Stable Token Commission reference",
+          "url": "https://stabletoken.wyo.gov"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "xsy-foundation",
+      "kind": "legal-entity",
+      "legalName": "XSY Foundation",
+      "displayName": "XSY Foundation",
+      "jurisdiction": "unknown",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "YieldPoint core flows documentation: 1:1 UTY mint and 7-day async USDC redemption",
+          "url": "https://docs.yieldpoint.io/protocol/architecture/flows"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "yuzu-fintech-llc",
+      "kind": "legal-entity",
+      "legalName": "YUZU FINTECH LLC",
+      "displayName": "YUZU FINTECH LLC",
+      "jurisdiction": "GE",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "Staked yzUSD ERC-4626 vault documentation",
+          "url": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/staked-yzusd-syzusd"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "zarp-stablecoin-ltd",
+      "kind": "legal-entity",
+      "legalName": "ZARP Stablecoin (Pty) Ltd",
+      "displayName": "ZARP Stablecoin (Pty) Ltd",
+      "jurisdiction": "ZA",
+      "regulatoryPerimeter": "other-regulated",
+      "roles": [
+        "issuer"
+      ],
+      "sources": [
+        {
+          "label": "ZARP purchase and distribution page",
+          "url": "https://www.zarpstablecoin.com/get-zarp/"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "zephyr-protocol",
+      "kind": "protocol-network",
+      "legalName": "Zephyr Protocol",
+      "displayName": "Zephyr Protocol",
+      "jurisdiction": "multi-chain",
+      "regulatoryPerimeter": "onchain-protocol",
+      "roles": [
+        "attestor",
+        "infrastructure"
+      ],
+      "website": "https://www.zephyrprotocol.com",
+      "sources": [
+        {
+          "label": "Zephyr Protocol reference",
+          "url": "https://www.zephyrprotocol.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": []
+    },
+    {
+      "id": "zodia-custody",
+      "kind": "legal-entity",
+      "legalName": "Zodia Custody Limited",
+      "displayName": "Zodia Custody",
+      "corporateGroupId": "group:standard-chartered",
+      "jurisdiction": "GB",
+      "regulatoryPerimeter": "uk-fca",
+      "roles": [
+        "custodian"
+      ],
+      "website": "https://zodia-custody.com",
+      "sources": [
+        {
+          "label": "Zodia Custody UK FCA registration",
+          "url": "https://zodia-custody.com"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Entity Registry Curation (2026-12-25)",
+      "distinctFromIds": [
+        "libeara",
+        "standard-chartered-bank-sg"
+      ]
+    }
+  ]
+}

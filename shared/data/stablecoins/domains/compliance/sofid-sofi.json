@@ -11,7 +11,8 @@
         "label": "Kraken EEA asset restriction list naming SOFID",
         "url": "https://support.kraken.com/articles/where-is-kraken-licensed-or-regulated"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "apparent-payment-stablecoin",

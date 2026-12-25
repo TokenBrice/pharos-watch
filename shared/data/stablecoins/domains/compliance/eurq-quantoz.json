@@ -19,7 +19,8 @@
         "label": "Quantoz whitepapers page — the white-paper URL listed on the ESMA register for the EURQ row; EURQ Whitepaper v1.4 (30 Apr 2026)",
         "url": "https://www.quantoz.com/resources"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "apparent-payment-stablecoin",

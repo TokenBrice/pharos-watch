@@ -20,7 +20,8 @@
         "label": "Bridge CASH reserve dashboard: CASH is a fully backed US dollar stablecoin issued by Bridge, settling on Solana (accessed 2026-11-20)",
         "url": "https://reserves.bridge.xyz/cash"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "apparent-payment-stablecoin",

@@ -23,7 +23,8 @@
         "label": "Central Bank of Iceland supervised entities register: Monerium hf",
         "url": "https://cb.is/financial-supervision/regulated-activities/supervised-entities/?q=monerium&type="
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "apparent-payment-stablecoin",
