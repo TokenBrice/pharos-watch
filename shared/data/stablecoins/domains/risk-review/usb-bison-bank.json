@@ -1,0 +1,19 @@
+{
+  "id": "usb-bison-bank",
+  "blacklistabilityReview": {
+    "reviewedStatus": true,
+    "sources": [
+      {
+        "label": "Bison Bank USB MiCA White Paper (Solana Token-2022 allowlist and wallet freeze terms)",
+        "url": "https://bisonbank.com/wp-content/uploads/2026/04/Bison-Bank-USB-White-Paper_20260312-1.pdf"
+      },
+      {
+        "label": "Bison Bank launch announcement for EUB and USB",
+        "url": "https://bisonbank.com/bison-electronic-money-token-the-first-portuguese-stablecoin-is-launched-today/"
+      }
+    ],
+    "evidence": "Bison Bank's USB MiCA white paper states that USB uses the Solana Token-2022 Program Account State feature orchestrated via Fireblocks, supporting either an allowlist (whitelist) or a denylist (blacklist), with the allowlist restricting receipt, holding, and transfers to bank-approved institutional partner wallets. The white paper further states that Bison Bank may designate Blocked Wallets and freeze USB in holder wallets.",
+    "reviewer": "Pharos curation review",
+    "reviewedAt": "2026-12-25"
+  }
+}

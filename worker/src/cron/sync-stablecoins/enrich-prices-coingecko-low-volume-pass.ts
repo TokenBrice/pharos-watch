@@ -35,10 +35,6 @@ export const LOW_VOLUME_CG_FALLBACK_IDS = new Set([
   "audm-mento",
   "copm-mento",
   "chfm-mento",
-  "hchf-hedera-swiss-franc",
-  // 2026-09-28 missing-price audit: DefiLlama dropped MONEY's list price and
-  // coins entries (second episode in two days) and it has no DEX, CMC or CEX lane.
-  "money-defi-money",
   // 2026-09-30: HBD's low-volume quote remains inside the existing seven-day
   // budget, but CG-only intake rejects its stale market cap and carries supply.
   "hbd-hive",

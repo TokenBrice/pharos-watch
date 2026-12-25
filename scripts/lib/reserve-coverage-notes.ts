@@ -296,14 +296,6 @@ export const REVIEWED_LIVE_RESERVE_SOURCE_NOTES: Record<string, LiveReserveSourc
     scoreGradePlausible: false,
     note: "Require readable authorized dated Veda accounting or complete verified strategy decoding. 401 means access failure, not an empty portfolio. ERC-4626, escrow and single-balance configs omit accountant/deployed positions and cannot establish full reserves.",
   },
-  "weusd-picwe": {
-    sourceUrl: "https://web.archive.org/web/20260721102945/https://docs.picwe.org/what-is-weusd",
-    sourceQuality: "weak-proof",
-    expectedAdapterFamily: "complete EVM plus Movement mint-state collateral and liability census",
-    freshnessEvidence: "Reviewed 2026-10-07: docs still claim Phase 1 USDC but do not reconcile historical Movement dual reserves and multichain issuance.",
-    scoreGradePlausible: false,
-    note: "Require complete collateral-account discovery and matched native EVM/Movement issuance. Current 1:1 prose cannot resolve prior dual-reserve state or historical balance gaps; a single escrow or supply read would omit reserve perimeter.",
-  },
   "usdu-usdu-finance": {
     sourceUrl: "https://usdu.finance/wp-json/usdu-transparency/v1/backing-snapshot",
     sourceQuality: "weak-proof",

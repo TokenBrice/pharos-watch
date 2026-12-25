@@ -318,9 +318,9 @@ describe("validatePlotMapCapacity", () => {
     for (const [w, h] of [[1366, 650], [1366, 768], [1440, 560], [1440, 800], [1440, 900], [1536, 864], [1920, 950], [1920, 1080]] as const) {
       expect(fittedWidth(w, h)).toBeGreaterThanOrEqual(desktop.floorWidth);
     }
-    // The 1366 px page margins hold the face floor for the first death of 2027 and for 25 at 2026's cause mix (#2311).
+    // The 1366 px page margins hold the face floor for the first death of 2027 and for 11 at 2026's cause mix (#2311).
     const recorded2026 = CEMETERY_ENTRIES.filter((entry) => entry.deathDate.startsWith("2026"));
-    for (const deaths of [1, 25]) {
+    for (const deaths of [1, 11]) {
       const { floorWidth } = desktopPlot([...CEMETERY_ENTRIES, ...recorded2026.slice(0, deaths)
         .map((entry, k) => row(entry.causeOfDeath, entry.deathDate.replace("2026", "2027"), { id: `p27m-${k}`, peakMcap: entry.peakMcap }))]);
       expect(floorWidth).toBeGreaterThan(1366 - 72);

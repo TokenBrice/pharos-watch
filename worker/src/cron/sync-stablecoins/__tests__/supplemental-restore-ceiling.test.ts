@@ -584,7 +584,7 @@ describe("restoreMissingTrackedAssets", () => {
     expect(result.assets[0]).toMatchObject({ id, supplyRestored: true, pegMechanism: "rwa-backed" });
   });
 
-  it.each<[string, string, string[]?]>([["iusd-initia", "defillama-contract"], ["iusd-initia", "protocol-redeem"], ["susdc-spark", "dexscreener-exact"], ["weusd-picwe", "protocol-redeem"], ["weusd-picwe", "cached"],
+  it.each<[string, string, string[]?]>([["iusd-initia", "defillama-contract"], ["iusd-initia", "protocol-redeem"], ["susdc-spark", "dexscreener-exact"],
     ["iusd-initia", "cached", ["defillama-contract"]], ["iusd-initia", "cached"], ["iusd-initia", "cached", ["cached"]], ["iusd-initia", "cached", ["coingecko"]]])(
     "restores the supply of %s without a retired %s quote (%s)", (id, priceSource, agreeSources) => {
       const { asset: row } = track(asset({ id, symbol: id, circulating: { peggedUSD: 100 }, price: 0.99907, priceSource, agreeSources,

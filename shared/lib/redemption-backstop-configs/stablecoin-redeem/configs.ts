@@ -1813,19 +1813,6 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "Pareto epoch credit vault: allowlisted holders request USDC at vault NAV, directly between lending cycles or through Pareto's queue contract during a cycle; payment follows the next cycle and depends on borrower repayment, not on cash held in the vault.",
     ],
   }),
-  "weusd-picwe": defineReviewedStablecoinRedeemConfig(REVIEWED_YIELD_COVERAGE_WAVE_AT, {
-    outputAssets: ["usdc-circle"],
-    reviewedAt: "2026-12-22",
-    capacityModel: { kind: "fixed-usd", amountUsd: 4232, confidence: "documented-bound" },
-    costModel: fixedFee(100, "PicWe docs describe a 1% WEUSD redemption fee"),
-    docs: [
-      sourceRefFull("PicWe WEUSD", "https://web.archive.org/web/20260721102945/https://docs.picwe.org/what-is-weusd"),
-      sourceRef("PicWe mint and redeem", "https://web.archive.org/web/20260809051416/https://docs.picwe.org/mint-and-redeem", ["route", "fees"]),
-    ],
-    notes: [
-      "On-chain redeemable USDC reserves totalled 4,232 on 2026-12-22, under 1% of supply; BSC held 0.62 USDC against 21,393 WEUSD and the legacy Movement package, which carries about 95% of supply, held 58 USDT and 13 MOVE.",
-    ],
-  }),
   "autousd-auto-finance": erc4626InstantConfig({
     symbol: "USDC",
     fallback: { fallbackRatio: 0.05, basis: "strategy-buffer" },

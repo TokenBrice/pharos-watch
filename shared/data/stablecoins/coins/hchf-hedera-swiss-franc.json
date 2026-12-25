@@ -3,6 +3,17 @@
   "name": "Hedera Swiss Franc",
   "symbol": "HCHF",
   "oneLiner": "HCHF is HLiquity's Swiss-franc stablecoin on Hedera, minted from overcollateralized HBAR troves via Liquity-style borrowing and Stability Pool liquidations.",
+  "status": "frozen",
+  "frozenAt": "2026-12-25",
+  "obituary": {
+    "causeOfDeath": "liquidity-drain",
+    "deathDate": "2026-10-03",
+    "epitaph": "An immutable allowance bug let bots drain HCHF redemptions",
+    "obituary": "HLiquity's immutable HCHF wrapper on Hedera inherited an ungated transferFrom function, allowing bots to sweep any holder allowance granted for redemptions within seconds. Across four waves from July 8 to October 3, 2026, ten holders lost 5,907.60 HCHF, with further sweeps in October and December. With no upgradeable fix possible and Hedera retiring the atomic HIP-551 batch workaround around March 2027, circulating market cap fell from a $579K peak to $44K with zero DexScreener pairs. Pharos froze HCHF on December 25, 2026.",
+    "peakMcap": 579234,
+    "sourceUrl": "https://github.com/SwisscoastAG/HLiquity/blob/main/docs/security/incidents/2026-09-29-hchf-allowance-drain/README.md",
+    "sourceLabel": "HLiquity: HCHF allowance-drain incident report"
+  },
   "flags": {
     "backing": "crypto-backed",
     "pegCurrency": "CHF",
@@ -50,23 +61,6 @@
       "decimals": 8
     }
   ],
-  "liveReservesConfig": {
-    "adapter": "hliquity-hedera",
-    "version": 2,
-    "semantics": "collateral-mix",
-    "breakerScope": "hchf-hedera-swiss-franc",
-    "display": {
-      "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/contracts/0.0.6070118",
-      "label": "Hedera mirror node (HLiquity TroveManager)"
-    },
-    "inputs": {
-      "primary": {
-        "kind": "http-json",
-        "url": "https://mainnet-public.mirrornode.hedera.com/api/v1"
-      }
-    },
-    "params": {}
-  },
   "collateralQuality": "alt-lst-bridged-or-mixed",
   "custodyModel": "onchain",
   "governanceQuality": "immutable-code",

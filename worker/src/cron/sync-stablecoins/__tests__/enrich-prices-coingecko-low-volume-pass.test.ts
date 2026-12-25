@@ -180,7 +180,6 @@ describe("runCoingeckoLowVolumePass", () => {
       "celo-australian-dollar": 0.695,
       ccop: 0.00029996,
       cchf: 1.24,
-      "hedera-swiss-franc": 1.3888961972270923,
     } as const;
     mockCoingeckoPrices(quotes, observedAt);
     const assets = [
@@ -190,7 +189,6 @@ describe("runCoingeckoLowVolumePass", () => {
       makePeggedAsset({ id: "audm-mento", symbol: "AUDm", price: null, pegType: "peggedAUD" }),
       makePeggedAsset({ id: "copm-mento", symbol: "COPm", price: null, pegType: "peggedCOP" }),
       makePeggedAsset({ id: "chfm-mento", symbol: "CHFm", price: null, pegType: "peggedCHF" }),
-      makePeggedAsset({ id: "hchf-hedera-swiss-franc", symbol: "HCHF", price: null, pegType: "peggedCHF" }),
     ];
 
     const result = await runCoingeckoLowVolumePass(assets, null, {
@@ -200,7 +198,7 @@ describe("runCoingeckoLowVolumePass", () => {
       peggedCHF: quotes.cchf,
     });
 
-    expect(result).toEqual({ resolved: 7, failures: [] });
+    expect(result).toEqual({ resolved: 6, failures: [] });
     expect(assets.map(({ price }) => price)).toEqual(Object.values(quotes));
     expect(assets.every(({ priceSource }) => priceSource === "coingecko-low-volume")).toBe(true);
   });

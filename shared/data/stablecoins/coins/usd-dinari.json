@@ -16,9 +16,9 @@
     }
   ],
   "listingStatusReview": {
-    "changedAt": "2026-11-16",
-    "reason": "DefiLlama 465 price/supply pass. Safety Score new-asset evidence gate blocks active admission: 17 own open questions; unresolved Mint Authority control inventory (Ethereum, Arbitrum, Base, Plume). Close with pinned source/control proof, gap closure and passing admission receipt.",
-    "reviewBy": "2027-01-15"
+    "changedAt": "2026-12-25",
+    "reason": "DefiLlama 465 price and supply pass, but 17 open Safety Score evidence questions plus unverified v5.0.0 contract source and admin controls block active tracking.",
+    "reviewBy": "2027-02-23"
   },
   "oneLiner": "Dinari's Treasury-backed dollar distributes yield through daily rebasing; eligible account holders redeem through the issuer in USDC.",
   "mechanismArchetype": "tbill",

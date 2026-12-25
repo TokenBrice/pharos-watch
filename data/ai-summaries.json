@@ -4676,11 +4676,11 @@
   },
   "jusd-jusd-stable-token": {
     "title": "Polygon-minted dollar with undisclosed reserves",
-    "text": "JUSD is a long-tail dollar token with BSC and Polygon contracts, issuer/protocol-managed crypto collateral, and an unverified reserve composition. Pharos models its reserves as protocol-managed crypto collateral because public materials do not provide a reviewed, granular collateral breakdown: the 2023 whitepaper describes a diversified reserve but names no assets, custodians, or amounts and publishes no attestation. Canonical issuance sits on Polygon, where an owner EOA can call an uncapped mint, while the BSC deployment is a Chainport bridge representation, so BSC supply also depends on Chainport's lock-and-mint controls. The main risk is the limited transparency around reserve composition and live redemption depth. Since mid-July 2026 Pharos has held JUSD in quarantine because no permitted runtime source reports a positive circulating supply or market cap. Until JUSD publishes a third-party {{term:attestation}}attestation{{/term}} and discloses {{term:custody}}custody{{/term}}, the {{term:redemption}}redemption{{/term}} backstop and reserve quality remain unmodelled by Pharos.",
-    "updatedAt": "2026-10-19",
+    "text": "JUSD is a long-tail dollar token with BSC and Polygon contracts, issuer/protocol-managed crypto collateral, and an unverified reserve composition. The 2023 whitepaper describes a diversified reserve but names no assets, custodians, or amounts and publishes no {{term:attestation}}attestation{{/term}}. Canonical issuance sits on Polygon, where an owner EOA can call an uncapped mint, while the BSC deployment is a Chainport bridge representation subject to Chainport lock-and-mint controls. Although JUSD continues trading on centralized exchanges, CoinGecko reports zero circulating supply and market cap, DefiLlama omits it, and Polygon and BSC token totals do not establish verifiable circulation. Pharos delisted JUSD on December 25, 2026 for unverifiable circulating supply rather than recording a Cemetery failure.",
+    "updatedAt": "2026-12-25",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19"
+    "factsAsOf": "2026-12-25"
   },
   "jusd-juicedollar": {
     "title": "Juice Dollar wind-down",
@@ -6130,11 +6130,11 @@
   },
   "hlusd-hela": {
     "title": "HeLa's native runtime dollar",
-    "text": "HLUSD is the HeLa ecosystem's centralized dollar stablecoin and the native gas token of HeLa's own runtime, a chain Pharos does not model as a contract platform. HeLa's documentation states that HLUSD is fully backed by custodial USDC managed by a licensed financial institution in Australia, which it does not name, and that one HLUSD equals one dollar. No dated {{term:attestation}}attestation{{/term}}, auditor report or reserve-to-liability reconciliation is published, so the backing claim rests on issuer text alone. Issuance runs through on-chain MintProposer and MintVoter roles under an Admin that sets the quorum, and a parallel blacklist vote can stop a holder from sending any state-changing transaction. Pharos coverage depended on CoinGecko's price and market-cap row, which has been stale since August 14 2026, when Biconomy suspended HLUSD trading. With no tracked contract on a supported chain there is no on-chain supply path to replace it, so Pharos quarantined the coin on September 24 2026 and publishes no current report card for it. The durable constraint is that HLUSD's supply, reserves and {{term:redemption}}redemption{{/term}} can only be seen through HeLa's own disclosures.",
-    "updatedAt": "2026-10-19",
+    "text": "HLUSD is the HeLa ecosystem's centralized dollar stablecoin and the native gas token of HeLa's own runtime, a chain Pharos does not model as a contract platform. HeLa's documentation states that HLUSD is fully backed by custodial USDC managed by a licensed financial institution in Australia, which it does not name, and that one HLUSD equals one dollar. No dated {{term:attestation}}attestation{{/term}}, auditor report or reserve-to-liability reconciliation is published, so the backing claim rests on issuer text alone. Issuance runs through on-chain MintProposer and MintVoter roles under an Admin that sets the quorum, and a parallel blacklist vote can stop a holder from sending any state-changing transaction. CoinGecko deactivated hela-usd after Biconomy suspended HLUSD trading in August 2026, and no supported contract or native HeLa reader establishes circulating supply. Pharos delisted HLUSD on December 25, 2026 as an unverifiable-supply scope removal rather than a Cemetery entry.",
+    "updatedAt": "2026-12-25",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19"
+    "factsAsOf": "2026-12-25"
   },
   "xmd-metal-dollar": {
     "title": "A stablecoin basket on XPR Network",
@@ -7555,5 +7555,13 @@
         "factsAsOf": "2026-12-24"
       }
     ]
+  },
+  "usb-bison-bank": {
+    "title": "Portuguese bank dollar token gated by allowlist",
+    "text": "USB is a MiCA-authorized U.S. dollar electronic money token issued by Bison Bank S.A., a Lisbon credit institution supervised by Banco de Portugal. ESMA's interim register records the March 2026 white paper notification under FFG DTI 5HSDQW767 and DTI F6CCFFX18, and Bison Bank announced the launch of EUB and sister dollar token USB in May 2026. The white paper specifies Solana Token-2022 issuance orchestrated through Fireblocks, with par {{term:redemption}}redemption{{/term}} within two business days under Portuguese banking prudential rules. Transfers and holdings are restricted to pre-approved institutional partner wallets via home banking, and Bison Bank retains explicit authority to block and freeze wallets. Because no public Solana mint address or open-loop circulation is disclosed, Pharos keeps USB pre-launch.",
+    "updatedAt": "2026-12-25",
+    "authoredBy": "ai",
+    "model": "gemini-4-neon",
+    "factsAsOf": "2026-12-25"
   }
 }
