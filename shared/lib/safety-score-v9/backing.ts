@@ -1,6 +1,7 @@
 import { evaluateV9ReserveEligibilityEnvelope, resolveV9ReserveFactorBounds } from "./reserve-bound-facts";
 import type {
   V9EvidenceResponsibility,
+  V9FactStatusV2,
   V9FailureDomainRef,
   V9ReserveExposureFactV2,
 } from "../../types/safety-score-v9-facts";
@@ -612,15 +613,18 @@ function appendReserveExposureEvaluation(params: {
       materialityThreshold: threshold,
     });
     const upstreamLimitBinds = upstreamProjection.score !== null && upstreamProjection.score < score - SCORE_EPSILON;
-    if (upstreamProjection.score === null && !knownLocalAdverse) {
-      excluded = true;
-      cause = upstream.cause ?? "U";
-    } else {
-      score = upstreamProjection.score === null ? score : upstreamProjection.score;
-      cause = knownLocalAdverse ? "D" : upstream.score === null ? upstream.cause ?? "U"
-        : upstreamLimitBinds && (upstream.cause === "C" || upstream.cause === "U" || upstream.cause === "D") ? upstream.cause : cause;
+    // A local A/B exclusion keeps its own cause. The upstream reasons stay beside it.
+    if (!excluded) {
+      if (upstreamProjection.score === null && !knownLocalAdverse) {
+        excluded = true;
+        cause = upstream.cause ?? "U";
+      } else {
+        score = upstreamProjection.score === null ? score : upstreamProjection.score;
+        cause = knownLocalAdverse ? "D" : upstream.score === null ? upstream.cause ?? "U"
+          : upstreamLimitBinds && (upstream.cause === "C" || upstream.cause === "U" || upstream.cause === "D") ? upstream.cause : cause;
+      }
+      causeGapIds = uniqueSorted([...causeGapIds, ...(upstream.causeGapIds ?? [])]);
     }
-    causeGapIds = uniqueSorted([...causeGapIds, ...(upstream.causeGapIds ?? [])]);
     unresolved.push(...upstreamProjection.unresolved);
   } else if (exposure.trackedAssetId !== null && !seriallyResolvedUpstreamAssetIds.has(exposure.trackedAssetId)) {
     score = Math.min(score, unknownQuality("backing", cause, policy.policy.semantic));
@@ -953,9 +957,18 @@ export function evaluateV9ReserveExposures(
     return inheritedStablecoinReserveEvaluation(asset, inherited, policy, gapIndex, exposures);
   }
   const generic = evaluateGenericV9ReserveExposures(asset, policy, gapIndex);
-  return asset.admittedScoreCeiling === undefined
-    ? generic
-    : capExpiredReviewedReserveEvaluation(generic, asset.admittedScoreCeiling);
+  let ceiling = asset.admittedScoreCeiling;
+  if (ceiling === undefined && asset.reserveExposures.some((row) => row.selfReferential && row.status.observationState === "stale")) {
+    // Age drops the coin's claims on itself from the score, so the last admitted reading of the same rows stays a ceiling.
+    const known = (status: V9FactStatusV2): V9FactStatusV2 =>
+      status.observationState === "stale" ? { ...status, observationState: "known", gapIds: [] } : status;
+    ceiling = evaluateGenericV9ReserveExposures({ ...asset, reserveExposures: asset.reserveExposures.map((row) => ({
+      ...row, status: known(row.status),
+      ...(row.factorStatuses && { factorStatuses: Object.fromEntries(Object.entries(row.factorStatuses)
+        .map(([factor, status]) => [factor, known(status)])) as typeof row.factorStatuses }),
+    })) }, policy, gapIndex).score ?? undefined;
+  }
+  return ceiling === undefined ? generic : capExpiredReviewedReserveEvaluation(generic, ceiling);
 }
 
 function evaluateGenericV9ReserveExposures(
