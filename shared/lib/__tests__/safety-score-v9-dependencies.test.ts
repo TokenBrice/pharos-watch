@@ -841,8 +841,7 @@ describe("near-total admitted collateral parent limits", () => {
   });
 
   it("rejects a genuine shortfall at either gate", () => {
-    // Both final slices divide to the same binary64 weight. Even the smaller
-    // shortfall in the last case rounds to 99 if summed as a JS number.
+    // Both final slices share one binary64 weight, and a JS sum of the last case rounds to 99.
     expect(50.75999999999999 / 100).toBe(50.76 / 100);
     for (const split of [[98.99999999999999], [16.08, 16.08, 16.08, 50.75999999999999], [98, 0.9999999999999999]]) {
       const { rows, reserves } = splitClaims(split);

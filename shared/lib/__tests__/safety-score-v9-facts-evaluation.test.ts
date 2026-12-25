@@ -1042,8 +1042,8 @@ describe("Safety Score v9 fact evaluation", () => {
       });
       if (route.rowLost) {
         control.materialSupplyShare = null;
-        Object.assign(asset.supply, { selectedRouteSupplyShare: 1 - share, unknownRouteSupplyShare: share });
-        Object.assign(asset.supply.selectedBridgeRoutes[0]!, { deploymentRouteKey: "unmatched-chain:alpha:unlocated-supply", reviewState: "unmatched" });
+        asset.supply.unknownRouteSupplyShare = 1 - (asset.supply.selectedRouteSupplyShare = 1 - share);
+        Object.assign(asset.supply.selectedBridgeRoutes[0]!, { deploymentRouteKey: "x:unlocated-supply", reviewState: "unmatched" });
       }
       const { scoreInput, trace } = evalInputAsset(input);
       return { score: trace.preCapScore!, control: scoreInput.pillars.control.score, basis: scoreInput.pillars.control.structuralSignals.find((s) => s.kind === "material-bridge")?.responsibility };

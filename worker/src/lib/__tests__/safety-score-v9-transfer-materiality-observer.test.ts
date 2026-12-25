@@ -169,8 +169,7 @@ describe("complete independent-liability censuses", () => {
 
   it("keeps new Alchemy census readers state-only and outside log-scan inventories", () => {
     const configured = input().chainRpcs;
-    // Berachain and Ink Alchemy endpoints were promoted to reviewed full-log registry
-    // readers for CCIP history (wave-4 P2); the remaining census readers stay state-only.
+    // Berachain and Ink are reviewed full-log readers for CCIP history. Other census readers stay state-only.
     for (const chain of ["hyperevm", "linea", "scroll", "zksync", "abstract", "unichain", "worldchain", "megaeth", "stable"]) {
       expect(configured.get(chain)?.endpoints.find(endpoint => endpoint.operator === "alchemy"), chain)
         .toMatchObject({ position: "supplemental", stateHistory: "archive", logsHistory: "none" });
@@ -1009,8 +1008,7 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
     const reviewedControllerCount = meta.bridgeRouteRisk!.routes!.filter(
       (route) => route.issuanceModel === "bridge-representation" && route.controllerAddress,
     ).length;
-    // Exact materiality factors remain visible once per controller. Unknown
-    // incidents prevent the evaluator's formerly duplicated aggregate tier view.
+    // One witness per controller. Unknown incidents prevent a duplicated aggregate tier view.
     const materialityGapIds = expectOneMaterialityReasonPerGap(before, beforeReasons);
     expect(materialityGapIds).toHaveLength(reviewedControllerCount);
     expect(afterReasons.filter((reason) => reason.code === "runtime-bridge-materiality-unavailable")).toHaveLength(0);
@@ -1138,8 +1136,7 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
     const foreignAddress = `0x${"9".repeat(40)}`;
     displaced.contractAddress = foreignAddress;
     displaced.id = `${displaced.destinationChain}:${foreignAddress}`;
-    // The route set keeps full cardinality but no longer joins the packet's
-    // authoritative deployment keys, so no share may be allocated.
+    // Full cardinality, but no join to the packet's deployment keys: no share may be allocated.
     expect(review("sfrxusd-frax", generation("sfrxusd-frax"), profile)).toBeNull();
   });
 
@@ -1153,8 +1150,7 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
   });
 
   it("keeps real wsrUSD ineligible for independent-liability summation over its canonical escrow", async () => {
-    // The other tests deliberately mock synthetic disjoint inventories. This
-    // assertion instead binds C38's enrollment ruling to the real registry.
+    // Binds C38's enrollment ruling to the real registry, not to a mocked inventory.
     const actual = await vi.importActual<typeof SupplyAttributionContract>(
       "../safety-score-v9/supply-attribution-contract",
     );
@@ -1184,21 +1180,14 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
     expect(extension.assets[0]!.supplyReview).toBeNull();
     expect(extension.assets[0]!.admissionQuarantine).toBeUndefined();
     expect(compiled.controls.filter(control => control.controlKind === "bridge")).toHaveLength(20);
-    // Every exact controller witness remains despite the unresolved incident
-    // disposition preventing the aggregate's formerly duplicated tier view.
+    // One witness per controller, without the duplicated aggregate tier view.
     expect(expectOneMaterialityReasonPerGap(compiled, reasons)).toHaveLength(20);
     expect(compiled.economicControlReview.bridge.status.gapIds).toContain(`${assetId}:gap:economic-control:bridge`);
     expect(compiled.gaps.filter((gap) => gap.reasonCode === "missing-bridge-routes")).toHaveLength(1);
     expect(compiled.supply.selectedBridgeRoutes).toEqual([]);
   });
 
-  // idrt and GLDT both carry multi-deployment representation inventories whose
-  // raw totalSupply() rows must never be summed into a partition: GLDT is native
-  // on the Internet Computer and reaches Ethereum/Base/Arbitrum through Omnity's
-  // ICP-custody lock/mint bridge, so summing the four deployments would double
-  // count the same liability. No route may take a share.
-  // (vusd-virtue was the prior second fixture; it is quarantined as of the
-  // 2026-09-24 coverage review and no longer enters V9 evaluation.)
+  // Raw totalSupply() rows of representations must never be summed: GLDT's EVM tokens are locks of its Internet Computer supply.
   it.each(["idrt-rupiah-token", "gldt-gold-dao"])(
     "does not sum the excluded %s representation inventory",
     (assetId) => {

@@ -49,8 +49,7 @@ import {
 } from "./safety-score-v9-fact-set.test-support";
 const supplyReview = (...args: Parameters<typeof buildSafetyScoreV9SupplyAdmission>) => buildSafetyScoreV9SupplyAdmission(...args).review;
 
-// v10.38 per-source ceilings are authored in policy; the fact set must age the
-// chain-supply evidence against them, not against a worker interval literal.
+// v10.38 per-source ceilings are authored in policy, not in a worker interval literal.
 const SUPPLY_MAX_AGE_BY_SOURCE = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution
   .chainSupplyMaxAgeBySource;
 const PROVIDER_CHAIN_SUPPLY_CEILING_SEC =
@@ -300,7 +299,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
     });
     expect(bridgeControls).toHaveLength(1);
     expect(bridgeControls[0]).toMatchObject({
-      // Every XAUt0 route has a curated signing model, so the pooled control retains the weakest member quorum (1-of-2) while unreviewed custody/incidents keep it bounded-unknown.
+      // The pooled control keeps the weakest member quorum (1-of-2). Unreviewed custody and incidents keep it bounded-unknown.
       status: {
         applicability: { state: "required" },
         observationState: "bounded-unknown",
@@ -325,9 +324,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
     expect(xaut.economicControlReview.bridge.status.observationState).toBe("known");
     expect(bridgeControls.some((control) =>
       attribution!.representationGroup.routeIds.includes(control.deploymentKey))).toBe(false);
-    // Both the onlyOwner minter and its mint-capable upgrade authority reach
-    // the root XAUt claim, including gold locked for XAUt0 representations.
-    // Their loss scope must not shrink to the Ethereum-resident supply share.
+    // The onlyOwner minter and its upgrade authority reach the root XAUt claim, not only the Ethereum supply share.
     expect(
       xaut.controls
         .filter((control) => control.controlKind !== "bridge")
@@ -484,9 +481,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
       baseline.assets[0]!.economicControlReview?.bridge.status.observationState,
     ).toBe("bounded-unknown");
     const evaluated = evaluateFirstAsset(compileSafetyScoreV9FactSet(fixed, baseline));
-    // The measured denominator does not establish deployment-local loss scope.
-    // Keep the unresolved material semantics bounded in Control, without
-    // reintroducing a missing-data whole-coin ceiling.
+    // The denominator proves no deployment-local loss scope. Unresolved semantics stay bounded in Control.
     expect(evaluated.scoreInput.pillars.control.reasons.map(
       (reason) => reason.code,
     )).toContain("material-bridge-supply-unmatched");
@@ -613,9 +608,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
   });
 
   it("publishes an aggregate-only circulating quantity that intake never partitioned, and still bounds a broken producer promise", () => {
-    // A reviewed multi-route bridge profile can have an admitted aggregate
-    // quantity without a per-chain partition. Size from that quantity and
-    // retain the measured capacity prefix without inventing additional depth.
+    // An admitted aggregate without a per-chain partition sizes the request and adds no depth.
     const aggregateOnly = exactFixedInput({
       chainSupplyByChain: {},
       aggregateCirculating: { peggedUSD: 35_596_469.1 },
@@ -718,8 +711,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
     const evidenceOf = (asset: V9AssetFactsV3) =>
       asset.evidence.find((entry) => entry.evidenceId === "alpha:chain-supply")!;
 
-    // The provider source is listed in policy, so its evidence budget no longer
-    // moves with age: one 5,400 s ceiling at every observation.
+    // The provider source is listed in policy: one 5,400 s ceiling at every observation.
     const fresh = evidenceOf(compile(extension().sources.chainSupply.maxAgeSec!));
     expect(fresh.freshness).toMatchObject({
       state: "current", maxAgeSec: PROVIDER_CHAIN_SUPPLY_CEILING_SEC,
