@@ -10,6 +10,7 @@ import { buildPrStaticCheckPlan, STRUCTURAL_CHECKS } from "../maintenance/run-pr
 import { validateMethodologyVersion } from "../lib/editorial-content";
 import { buildMethodologyVersionArtifacts, deriveMethodologyVersions } from "../build-data/generate-methodology-versions";
 import { checkEditorialContent } from "../ci/check-editorial-content";
+import * as geo from "../maintenance/run-geo-citation-benchmark";
 import { mechanismExplainerIssues } from "../../src/lib/mechanism-explainers/editorial-check";
 import { withTempRepo } from "./helpers/test-state";
 import {
@@ -100,7 +101,7 @@ describe("authored editorial JSON", () => {
     expect(WeeklyContentSchema.safeParse({ ...weekly, summary: [{ ...weekly.summary[0], href: "//example.com" }] }).success).toBe(false);
   });
 
-  it("gates authored prose, preserves verbatim labels and ratchets legacy findings", () => {
+  it("gates authored prose, preserves verbatim labels and ratchets legacy findings", async () => {
     const notices = (title: string, message: string, status?: string) => JSON.stringify({ status, notices: [{ title, message }] });
     const weekly = WeeklyContentSchema.parse(load("src/data/changelogs/2026-08-23.json"));
     const history = MethodologyContentSchema.parse(load("shared/data/methodology-changelogs/depeg-dews/v6.json"));
@@ -134,7 +135,12 @@ describe("authored editorial JSON", () => {
       "shared/lib/methodology-versions/mint-authority.ts": "export {};",
       "shared/data/methodology-changelogs/index.ts": "export {};",
       "src/data/changelogs/index.ts": "export {};",
-      "src/lib/case-studies/index.ts": "export {};",
+      "src/lib/case-studies/index.ts": 'import"./usdc-svb-2023.json";',
+      "src/lib/case-studies/usdc-svb-2023.json": JSON.stringify({ ...(load("src/lib/case-studies/usdc-svb-2023.json") as object), subtitle: bad }),
+      "src/data/blog/posts/a.md": bad, "src/data/blog/index.ts": `const BLOG_POSTS=[{slug:"a",title:"${bad}"}];`,
+      "src/lib/mechanism-explainers/x.ts": `const content={h:"${bad}"};`, "data/failure-scenarios.json": '{"c":{"thesis":"low-risk"}}',
+      "shared/data/dead-stablecoins.json": `[{"id":"x","epitaph":"obituary","obituary":"${bad}"}]`,
+      "src/lib/compare-pages.ts": 'const COMPARISON_EDITORIAL={a:{intro:"low-risk"}};',
       "src/lib/case-studies/nested/prose.ts": "export {};",
       "src/lib/case-studies/nested/unregistered.json": "{}",
       "src/lib/case-studies/__mocks__/prose.ts": "export {};",
@@ -148,7 +154,9 @@ describe("authored editorial JSON", () => {
     }, (cwd) => {
       const issues = checkEditorialContent(cwd);
       const hard = issues.filter((issue) => issue.includes("[no-clause-dash]")).join("\n");
-      for (const key of ["demo.title", "[0].note", "[1].label", ".summary", ":headline", ":fieldNotes"]) expect(hard).toContain(key);
+      const all = issues.join("\n");
+      for (const k of ["demo.title", "[0].note", "[1].label", ".summary", ":headline", ":fieldNotes", "svb-2023.json:subtitle", "a.md:body", "a.title", "x.ts:h", "x.obituary"]) expect(hard).toContain(k);
+      expect(all).toContain("c.thesis"); expect(all).toContain("a.intro"); expect(all).not.toContain("x.epitaph");
       expect(issues.filter((issue) => issue.includes("[no-pillar-ranking]")).map((issue) => issue.split(" ")[0])).toEqual(["data/ai-summaries.json:ranked.text"]);
       expect(issues.filter((issue) => issue.includes("[fact-date]"))).toEqual(["dated", "month"].map((id, i) => `data/ai-summaries.json:${id}.factsAsOf [fact-date] The text states a fact of ${["2026-12-22", "2026-11"][i]}`));
       expect(hard).not.toContain("[0].label");
@@ -166,6 +174,8 @@ describe("authored editorial JSON", () => {
       expect(coinIssues.filter((issue) => issue.includes("long.json"))).toHaveLength(3);
       expect(coinIssues.filter((issue) => !issue.includes("bad.json") && !issue.includes("long.json"))).toEqual(["title", "message"].map((field) => `shared/data/stablecoins/coins/hard.json:notices[0].${field} [no-clause-dash] —`));
     });
+    expect(geo.evaluateOfflineReadiness()).toMatchObject({ status: "pass", totalQueries: 75, routesValid: 75 });
+    for (const r of [await geo.collectGa4AiReferrals({ env: {} }), await geo.collectCloudflareAiCrawlers({ env: {} })]) expect(r.reason).toBe("missing-credentials");
   });
 
   it("wires authored JSON validation into the owning structural guard", () => {

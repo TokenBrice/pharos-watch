@@ -202,6 +202,7 @@
     "analyze:gsc-performance": "node --import tsx scripts/maintenance/analyze-gsc-performance.mjs",
     "fetch:gsc-search-analytics": "node scripts/maintenance/fetch-gsc-search-analytics.mjs",
     "analyze:web-vitals": "node scripts/maintenance/analyze-web-vitals.mjs",
+    "geo:benchmark": "node --import tsx scripts/maintenance/run-geo-citation-benchmark.ts",
     "build:safety-score-map": "node --import tsx scripts/maintenance/build-safety-score-map.ts --edition=daily",
     "build:daily-social": "node --import tsx scripts/maintenance/build-daily-social.ts",
     "publish:daily-social": "node --import tsx scripts/maintenance/publish-daily-social.ts",

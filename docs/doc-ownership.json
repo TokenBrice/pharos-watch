@@ -1694,6 +1694,8 @@
             "scripts/maintenance/report-build-size.mjs",
             "scripts/maintenance/lighthouse-static-export.ts",
             "scripts/maintenance/analyze-web-vitals.mjs",
+            "scripts/maintenance/run-geo-citation-benchmark.ts",
+            "scripts/maintenance/geo-citation-benchmark-queries.json",
             "scripts/maintenance/__tests__/probe-page-performance.test.ts",
             "scripts/maintenance/__tests__/report-build-size.test.ts",
             "scripts/maintenance/__tests__/analyze-web-vitals.test.ts",

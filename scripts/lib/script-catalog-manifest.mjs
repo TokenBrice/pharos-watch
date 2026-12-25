@@ -67,6 +67,7 @@ const groups = [
   ["local-write", "none", "write", "curation-audits", "scenarios:approve"],
   ["read-only", "none", "check", "curation-audits", "audit:live-reserve-config-changes audit:mint-bridge-ownership audit:bridge-route-coverage"],
   ["local-write", "remote", "write", "web-vitals-analysis", "fetch:gsc-search-analytics analyze:web-vitals"],
+  ["local-write", "remote", "check", "geo-citation-benchmark", "geo:benchmark"],
   ["read-only", "none", "check", "web-vitals-analysis", "analyze:gsc-coverage analyze:gsc-performance"],
   ["local-write", "remote", "write", "safety-score-capture-time-replay", "safety-score-v9:live-withheld"],
   ["read-only", "remote", "check", "safety-score-capture-time-replay", "safety-score-v9:attribution-evidence"],
@@ -94,7 +95,7 @@ const credentials = [
   ["dev dev:proxy serve:static-export start", "SITE_API_SHARED_SECRET"],
   ["ops:watch-worker-cron ops:night-watch-worker", "CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET"],
   ["ops:worker-memory ops:worker-incidents ops:cron-delivery", "CLOUDFLARE_WORKERS_ANALYTICS_API_TOKEN CLOUDFLARE_ACCOUNT_ID"],
-  ["ops:http-telemetry", "CLOUDFLARE_ZONE_ANALYTICS_READ"],
+  ["ops:http-telemetry geo:benchmark", "CLOUDFLARE_ZONE_ANALYTICS_READ"],
   ["ops:worker-status-profile ops:d1 check:remote-d1-schema dependency-scenarios:compute", "CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_D1_DATABASE_ID"],
   ["ops:d1 check:remote-d1-schema ops:d1-insights ops:worker-incidents ops:cron-delivery ops:worker-status-profile dependency-scenarios:compute offload:public-snapshots check:remote-d1-baseline-ledger", "CLOUDFLARE_API_TOKEN"],
   ["offload:public-snapshots", "CLOUDFLARE_ACCOUNT_ID R2_PUBLIC_SNAPSHOT_ARCHIVE_ACCESS_KEY_ID R2_PUBLIC_SNAPSHOT_ARCHIVE_SECRET_ACCESS_KEY"],
@@ -112,6 +113,7 @@ const credentials = [
   ["check:safe-browsing", "GOOGLE_SAFE_BROWSING_API_KEY"],
   ["fetch:gsc-search-analytics", "GOOGLE_APPLICATION_CREDENTIALS"],
   ["analyze:web-vitals", "GA4_ACCESS_TOKEN GOOGLE_APPLICATION_CREDENTIALS CRUX_API_KEY"],
+  ["geo:benchmark", "GA4_PROPERTY_ID GA4_ACCESS_TOKEN GOOGLE_APPLICATION_CREDENTIALS"],
 ];
 
 const supports = [
@@ -123,7 +125,7 @@ const supports = [
   ["publish:dataset-editions publish:social-previews register:telegram", "--dry-run --execute"],
   ["register:telegram", "--check"],
   ["migrate:stablecoin-sidecar", "--dry-run"],
-  ["audit:dex-pricing-source-gaps audit:seo-render-budget check:assurance-freshness", "--json"],
+  ["audit:dex-pricing-source-gaps audit:seo-render-budget check:assurance-freshness geo:benchmark", "--json"],
   ["offload:public-snapshots ci:upsert-red-issue", "--execute"],
   ["publish:daily-social", "plan capture publish --dry-run"],
   ["agent:worktree", "--apply"],

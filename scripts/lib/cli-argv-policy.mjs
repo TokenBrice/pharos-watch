@@ -171,6 +171,7 @@ export const CLI_ARGV_POLICY = Object.freeze({
     strict("scripts/maintenance/report-ci-weekly.ts"),
     strict("scripts/maintenance/retire-tests.ts"),
     strict("scripts/maintenance/run-focused-checks.ts"),
+    strict("scripts/maintenance/run-geo-citation-benchmark.ts"),
     strict("scripts/maintenance/run-generated-artifacts.ts"),
     strict("scripts/maintenance/run-postbuild.ts"),
     strict("scripts/maintenance/run-pr-checks.ts"),

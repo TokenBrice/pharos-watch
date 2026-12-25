@@ -100,6 +100,10 @@ Supported selection options and the report schema are owned by [`capture-d1-insi
 
 Compare captures before and after an infrastructure change by `period`, `sortBy`, `_pharos.sqlFingerprint`, and `_pharos.sourcePaths`. Keep generated reports under `agents/` unless a durable methodology or source change requires documentation.
 
+## GEO Citation Benchmark
+
+`npm run geo:benchmark` ([`run-geo-citation-benchmark.ts`](../scripts/maintenance/run-geo-citation-benchmark.ts)) validates the 75-question benchmark ([`geo-citation-benchmark-queries.json`](../scripts/maintenance/geo-citation-benchmark-queries.json)) offline against public routes, `public/llms.txt` and any built `out/` export (HTML, `index.md`, JSON-LD). Optional `--measure-referrals` (GA4) and `--measure-crawlers` (Cloudflare GraphQL) fail closed with missing-env diagnostics when credentials are absent.
+
 ## Routing Index
 
 Effect and network describe capabilities across modes. Default identifies the starting mode. Commands requiring a phase can reject a missing phase. JSON includes credential names (some apply only to specific modes), selected supported flags and the guide anchor. Confirm exact requirements in command help. Regenerate with `npm run agent:scripts -- --write-doc` and verify with `--check-doc`.
@@ -148,6 +152,7 @@ Effect and network describe capabilities across modes. Default identifies the st
 | [operator cli contract](#operator-cli-contract) | local-write | none | dry-run | `doc-ownership:edit`, `tests:retire` |
 | [operator cli contract](#operator-cli-contract) | read-only | none | check | `editorial:prompt`, `editorial:scan`, `validate:sidecar-candidate` |
 | [curation audits](#curation-audits) | local-write | remote | dry-run | `funding:reconcile`, `refresh:assurance-reports` |
+| [geo citation benchmark](#geo-citation-benchmark) | local-write | remote | check | `geo:benchmark` |
 | [smoke and operations](#smoke-and-operations) | local-write | local | check | `lighthouse:static`, `smoke:static-export-ui`, `validate:worker-heavy-runtime-smoke`, `validate:worker-smoke` |
 | [one time and operator tools](#one-time-and-operator-tools) | local-write | none | write | `migrate:stablecoin-sidecar` |
 | [mutation safety](#mutation-safety) | remote-write | remote | dry-run | `offload:public-snapshots`, `publish:dataset-editions`, `publish:social-previews`, `register:telegram` |
