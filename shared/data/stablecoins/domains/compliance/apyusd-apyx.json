@@ -15,7 +15,8 @@
         "label": "Apyx documentation: apyUSD yield-bearing wrapper",
         "url": "https://docs.apyx.fi/technical-overview/protocol-contracts-overview/glossary"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

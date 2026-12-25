@@ -20,7 +20,8 @@
         "label": "MXNB issuer transparency: MXNB smart contract 0xF197FFC28c23E0309B5559e7a166f2c6164C80aA",
         "url": "https://mxnb.mx/en-US/transparency"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "apparent-payment-stablecoin",

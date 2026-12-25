@@ -19,7 +19,8 @@
         "label": "Structural ART/EMT exclusion; not a statement on EU offering, securities or CASP law. Exact variable-value share redemption mechanics.",
         "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

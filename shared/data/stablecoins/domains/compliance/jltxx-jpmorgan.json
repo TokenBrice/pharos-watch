@@ -3,11 +3,24 @@
   "mica": {
     "status": "out-of-scope",
     "references": [
-      { "label": "JLTXX Token Class factsheet: tokenized fund-share identity and defined investment policy", "url": "https://am.jpmorgan.com/content/dam/jpm-am-aem/americas/us/en/literature/fact-sheet/money-market/fs-ocltmm-t.pdf" },
-      { "label": "JPMorgan registered government money-market fund launch and shareholder subscription/redemption", "url": "https://am.jpmorgan.com/us/en/asset-management/institutional/about-us/media/press-releases/jp-morgan-asset-management-launches-second-tokenized-fund-on-ethereum/" },
-      { "label": "MiCA Article 2(4)(a): financial-instrument exclusion", "url": "https://www.esma.europa.eu/publications-and-data/interactive-single-rulebook/mica/article-2-scope" },
-      { "label": "ESMA Guidelines 1 and 4: tokenization preserves financial-instrument classification; pooled-return fund units", "url": "https://www.esma.europa.eu/sites/default/files/2025-03/ESMA75453128700-1323_Guidelines_on_the_conditions_and_criteria_for_the_qualification_of_CAs_as_FIs.pdf" }
-    ]
+      {
+        "label": "JLTXX Token Class factsheet: tokenized fund-share identity and defined investment policy",
+        "url": "https://am.jpmorgan.com/content/dam/jpm-am-aem/americas/us/en/literature/fact-sheet/money-market/fs-ocltmm-t.pdf"
+      },
+      {
+        "label": "JPMorgan registered government money-market fund launch and shareholder subscription/redemption",
+        "url": "https://am.jpmorgan.com/us/en/asset-management/institutional/about-us/media/press-releases/jp-morgan-asset-management-launches-second-tokenized-fund-on-ethereum/"
+      },
+      {
+        "label": "MiCA Article 2(4)(a): financial-instrument exclusion",
+        "url": "https://www.esma.europa.eu/publications-and-data/interactive-single-rulebook/mica/article-2-scope"
+      },
+      {
+        "label": "ESMA Guidelines 1 and 4: tokenization preserves financial-instrument classification; pooled-return fund units",
+        "url": "https://www.esma.europa.eu/sites/default/files/2025-03/ESMA75453128700-1323_Guidelines_on_the_conditions_and_criteria_for_the_qualification_of_CAs_as_FIs.pdf"
+      }
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "excluded-security",
