@@ -112,6 +112,30 @@
         "surface:7b51931c75aafe0501e8c311"
       ],
       "rationale": "The exact STASIS EURS issuer terms establish EUR 1 par redemption after customer registration. The reviewed terms and product page publish no executable amount/limit, funded redemption facility size or committed completion SLA. Unlimited-transaction marketing and reserve assets are not guaranteed payout capacity."
+    },
+    {
+      "_order": 2297,
+      "id": "sw3-3a1-20261225-eurs-stasis-exit-settlement",
+      "assetId": "eurs-stasis",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:eurs-stasis:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "STASIS Terms of Business (https://stasis.net/terms, 23,686 chars fetched and inspected in full on 2026-12-25) publish ZERO numeric settlement timeframe, business-day commitment, banking cutoff, or bank-credit completion SLA. §8.12 states only 'Once EURS is settled in our wallet, we will transfer Euros from our segregated bank account to your proprietary bank account', and §14.4 disclaims delay liability for third-party/force majeure events..",
+      "sourcesRefs": [
+        "source:755ea93d95e1cee322a0d63d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d907c058d42b2d00cc2b0e1"
+      ]
     }
   ],
   "sourceObservations": [
@@ -233,6 +257,18 @@
         "location": "Institutional business",
         "excerpt": "Transact unlimited amounts",
         "assertion": "The issuer markets unlimited transactions, but supplies no executable redemption amount, funded payout facility or completed-payment service level on this product page."
+      }
+    },
+    {
+      "_order": 3436,
+      "id": "source:755ea93d95e1cee322a0d63d",
+      "value": {
+        "url": "https://stasis.net/terms",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "STASIS Terms of Business, §8.11, §8.12, §14.4",
+        "excerpt": "8.11. We will redeem the EURS at par value and transfer the funds to the account specified by you or the holder of the EURS. 8.12. If you wish to redeem your EURS you must make a blockchain transaction and send the EURS to the STSS treasury wallet address. Once EURS is settled in our wallet, we will transfer Euros from our segregated bank account to your proprietary bank account. The EURS we redeem are frozen or subsequently burnt.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for eurs-stasis."
       }
     }
   ],

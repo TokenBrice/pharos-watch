@@ -140,6 +140,53 @@ export function getReviewedUniswapV4Deployment(chain: string): ReviewedUniswapV4
 }
 
 /**
+ * Official Fluid DexResolver, DexReservesResolver, DexFactory, and Liquidity
+ * Layer contracts from Instadapp/fluid-contracts-public (`deployments/deployments.md`).
+ * Runtime bytecode hashes and immutable FACTORY()/LIQUIDITY() bindings were
+ * verified live on 2026-12-25 across Ethereum, Arbitrum, Base, and Polygon
+ * (CREATE2-identical across all 4 chains).
+ */
+export const FLUID_DEX_DEPLOYMENT = {
+  adapterProfileId: DEX_MEASURED_ADAPTER_PROFILE_IDS.fluidDex,
+  protocol: "fluid",
+  resolverAddress: "0x11d80cff056cef4f9e6d23da8672fe9873e5cc07",
+  resolverCodeHash: "0x557f7395cba4ac1d126998cdc8b97d7ec3a120197bf31c5322c5dc9a8b1c2bd2",
+  reservesResolverAddress: "0x05bd8269a20c472b148246de20e6852091bf16ff",
+  reservesResolverCodeHash: "0x82b347361ebc80c598f1d26382c14beec81f53d6419773c8497204e4f71b37e1",
+  factoryAddress: "0x91716c4eda1fb55e84bf8b4c7085f84285c19085",
+  factoryCodeHash: "0x8127914bfb42dfaa98726e2a2dcd90b67480bab16a197926b19d3142754153d2",
+  liquidityLayerAddress: "0x52aa899454998be5b000ad077a46bbe360f4e497",
+  liquidityLayerCodeHash: "0xb3a458c72a3a0b3aa773f2c3e21d0eadfb06dacdc4568f447d9019d1c1451c35",
+} as const;
+
+export const FLUID_DEX_REVIEWED_DEPLOYMENTS = [
+  { ...FLUID_DEX_DEPLOYMENT, chain: "ethereum" },
+  { ...FLUID_DEX_DEPLOYMENT, chain: "arbitrum" },
+  { ...FLUID_DEX_DEPLOYMENT, chain: "base" },
+  { ...FLUID_DEX_DEPLOYMENT, chain: "polygon" },
+] as const;
+
+export type ReviewedFluidDexDeployment = typeof FLUID_DEX_REVIEWED_DEPLOYMENTS[number];
+
+export function getReviewedFluidDexDeployment(chain: string): ReviewedFluidDexDeployment | null {
+  const normalized = chain.trim().toLowerCase();
+  return FLUID_DEX_REVIEWED_DEPLOYMENTS.find((deployment) => deployment.chain === normalized) ?? null;
+}
+
+/**
+ * Shared physical resource key for Fluid's per-chain Liquidity Layer contract.
+ * Co-located Fluid DEX pools draw from the same Liquidity Layer, so sharing
+ * this resource key prevents V9 Exit capacity and diversification from
+ * double-counting overlapping pools on the same chain.
+ */
+export function buildFluidLiquidityLayerResourceKey(chain: string): string | null {
+  const deployment = getReviewedFluidDexDeployment(chain);
+  return deployment
+    ? `fluid-liquidity-layer:${deployment.chain}:${deployment.liquidityLayerAddress}`
+    : null;
+}
+
+/**
  * Exact retained-pool recovery within already-active QuoterV2 deployments.
  * Ordered tokens, decimals, fee, factory() and factory getPool() were checked
  * on 2026-10-14 at Ethereum 26189504, BSC 127562072 and Celo 80065279.

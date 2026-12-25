@@ -166,9 +166,11 @@ receives a new identity.
 A recorded `collateralizationRatio` more than 0.005 below 1 needs one of two records:
 a measurement whose ratio is at most 0.005 above it, or a `ratioBelowOneReason` with a
 source, a rationale and `downToRatio`, the lowest ratio the reason explains.
-`npm run check:safety-score-v9-data` enforces this for recorded ratios. The weekly
+`npm run check:safety-score-v9-data` enforces this for recorded ratios (and optionally
+checks CDP collateralization drift via `--live-ratios` / `--as-of`). The weekly
 [curation sweep](./safety-score-curation-expiry-sweep.md) applies the same rule to live
-reserve ratios and lists the coins that fail. There an expired overlay or measurement no
+reserve ratios, flags CDP collateralization drift (live divergence, unrecorded live
+ratios, or stale static ratios), and lists the coins that fail. There an expired overlay or measurement no
 longer counts, so a haircut Backing still applies is listed for renewal. Stale or other
 unadmitted snapshots are listed apart. Unreadable ratios fail the sweep.
 

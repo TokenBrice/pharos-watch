@@ -15,11 +15,14 @@ import {
   CURVE_STABLESWAP_NG_DEPLOYMENTS,
   CURVE_STABLESWAP_NG_FACTORY_DEPLOYMENT,
   UNISWAP_V4_DEPLOYMENT,
+  getReviewedFluidDexDeployment,
   getReviewedUniswapV4Deployment,
 } from "./measured-execution-deployment-policies";
+import { isValidFluidDirectZeroProof } from "./fluid-zero-quote-proof";
 import {
   CURVE_STABLESWAP_ADAPTER_PROFILE_ID,
   CURVE_STABLESWAP_NG_ADAPTER_PROFILE_ID,
+  isFluidDexMeasuredExecutionAdapter,
   isQuoterV2MeasuredExecutionAdapter,
   isUniswapV4MeasuredExecutionAdapter,
   normalizedKey,
@@ -88,6 +91,7 @@ export function validateMeasuredExecutionProfile(
   if (
     !isQuoterV2MeasuredExecutionAdapter(profile.adapterProfileId) &&
     !isUniswapV4MeasuredExecutionAdapter(profile.adapterProfileId) &&
+    !isFluidDexMeasuredExecutionAdapter(profile.adapterProfileId) &&
     profile.adapterProfileId !== "curve-cryptoswap-get-dy-v1" &&
     profile.adapterProfileId !== CURVE_STABLESWAP_ADAPTER_PROFILE_ID &&
     profile.adapterProfileId !== CURVE_STABLESWAP_NG_ADAPTER_PROFILE_ID &&
@@ -142,6 +146,41 @@ export function validateMeasuredExecutionProfile(
       evmProfile.executionEndpoint.address !== deployment.quoterAddress ||
       evmProfile.executionEndpoint.codeHash !== deployment.quoterCodeHash
     ) issues.push("invalid-uniswap-v4-identity");
+  } else if (isFluidDexMeasuredExecutionAdapter(profile.adapterProfileId)) {
+    const evmProfile = profile as DexMeasuredExecutionPublicProfile;
+    const provenance = evmProfile.fluidDexPoolProvenance;
+    const deployment = getReviewedFluidDexDeployment(evmProfile.chain);
+    if (
+      !deployment ||
+      evmProfile.protocol !== "fluid" ||
+      evmProfile.poolTokenAddresses?.length !== 2 ||
+      !evmProfile.poolTokenAddresses.includes(evmProfile.tokenIn.address) ||
+      !evmProfile.poolTokenAddresses.includes(evmProfile.tokenOut.address) ||
+      evmProfile.tokenIn.address === evmProfile.tokenOut.address ||
+      provenance == null ||
+      evmProfile.poolId !== canonicalExitRouteAssetKey(evmProfile.chain, provenance.poolAddress) ||
+      provenance.blockNumber !== evmProfile.blockNumber ||
+      provenance.blockHash !== evmProfile.blockHash ||
+      provenance.factoryAddress !== deployment.factoryAddress ||
+      provenance.factoryCodeHash !== deployment.factoryCodeHash ||
+      provenance.liquidityLayerAddress !== deployment.liquidityLayerAddress ||
+      provenance.liquidityLayerCodeHash !== deployment.liquidityLayerCodeHash ||
+      provenance.reservesResolverAddress !== deployment.reservesResolverAddress ||
+      provenance.reservesResolverCodeHash !== deployment.reservesResolverCodeHash ||
+      BigInt(provenance.outputWithdrawableLimitRaw) + BigInt(provenance.outputBorrowableLimitRaw) !==
+        BigInt(provenance.outputLiquidityLayerCapRaw) ||
+      provenance.poolTokenAddresses.length !== evmProfile.poolTokenAddresses.length ||
+      provenance.poolTokenAddresses.some((address, index) => address !== evmProfile.poolTokenAddresses![index]) ||
+      evmProfile.executionEndpoint.address !== deployment.resolverAddress ||
+      evmProfile.executionEndpoint.codeHash !== deployment.resolverCodeHash
+    ) issues.push("invalid-fluid-dex-identity");
+    if (provenance?.uncappedZeroQuotes.some((quote) => !isValidFluidDirectZeroProof(quote.directZeroProof, {
+      blockNumber: evmProfile.blockNumber,
+      blockHash: evmProfile.blockHash,
+      poolAddress: provenance.poolAddress,
+      swap0to1: evmProfile.tokenIn.address === provenance.poolTokenAddresses[0],
+      amountInRaw: quote.amountInRaw,
+    }))) issues.push("unproven-fluid-zero-quote");
   } else if (profile.adapterProfileId === CURVE_STABLESWAP_ADAPTER_PROFILE_ID) {
     const evmProfile = profile as DexMeasuredExecutionPublicProfile;
     if (

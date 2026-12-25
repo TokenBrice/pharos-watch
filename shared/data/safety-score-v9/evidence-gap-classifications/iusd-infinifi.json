@@ -336,6 +336,189 @@
         "surface:2a3f867796dc8f2f2faf4618"
       ],
       "rationale": "The required datum is a legally binding maximum contractual maturity (or public open-ended instrument clause) for infiniFi's JetStream farm (infinifi:jet-stream). Because the farm's exact held legal instrument is undisclosed and Jetstream's Cayman private-fund offering documents are strictly private and confidential, neither a finite maturityDaysMax nor an admissible maturity-applicability exclusion can be established from public disclosures."
+    },
+    {
+      "_order": 2303,
+      "id": "sw3-20261225-iusd-tau-liquidity",
+      "assetId": "iusd-infinifi",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:cdf919d83479121e08c78be5",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 3 (2026-12-25)",
+      "rationale": "Verified 2026-12-25 from infiniFi's live protocol API and Base Blockscout contract metadata. The TAU Tokenized Stocks Yield farm (infinifi:base-tau-tokenized, Base RWAEscrowRouterFarm 0xc39fb0D8597adDB96Ab599eCA23a1556De17Bfe3; $5,031,705.11) keeps only ~5% on Base for instant withdrawals while ~73% sits in tokenized equity carry vaults and ~17% as Hyperliquid short margin. No binding maximum whole-position realization horizon (liquidityHorizon) is published.",
+      "sourcesRefs": [
+        "source:7e35fd391ff20cf216e176a8",
+        "source:cb405227fca49da3980e4dcf"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9c44f4ca0b11de81f5836e09",
+        "surface:7700dced72c2992ac02fc3f1"
+      ]
+    },
+    {
+      "_order": 2304,
+      "id": "sw3-20261225-iusd-tau-maturity",
+      "assetId": "iusd-infinifi",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:cdf919d83479121e08c78be5",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 3 (2026-12-25)",
+      "rationale": "Verified 2026-12-25 from infiniFi's live protocol API and Base Blockscout. The TAU Tokenized Stocks Yield farm (RWAEscrowRouterFarm 0xc39fb0D8597adDB96Ab599eCA23a1556De17Bfe3) exposes only rolling bucket=1 metadata (maturityTimestampMs = now + 7d) and a high-level description of tokenized-stock carry vaults plus Hyperliquid short positions; no governing legal instrument establishing a finite maturityDaysMax or open-ended maturity clause is published.",
+      "sourcesRefs": [
+        "source:98366c8866af98378851a763",
+        "source:4ce7b34309c4640735907657"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9c44f4ca0b11de81f5836e09",
+        "surface:7700dced72c2992ac02fc3f1"
+      ]
+    },
+    {
+      "_order": 2305,
+      "id": "sw3-20261225-iusd-credi-liquidity",
+      "assetId": "iusd-infinifi",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:792dc2e42c6839e358aedcd8",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 3 (2026-12-25)",
+      "rationale": "Verified 2026-12-25 via infiniFi's live protocol API and Ethereum Blockscout. Credi Vault (infinifi:credi-vault, RWAEscrowRouterFarm 0x20eE3321405A2F30e94Cce419f3FE3135F7444fF; $5,029,461.59) finances UK B2B trade receivables and card settlement receivables; rolling bucket=1 metadata is not a guaranteed whole-position cash-realization interval (liquidityHorizon).",
+      "sourcesRefs": [
+        "source:cfa0a7c9b50914e170755b43",
+        "source:b77e3c6eaebf3c461a96a1dd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9c44f4ca0b11de81f5836e09",
+        "surface:85876485fee76dccac631f58"
+      ]
+    },
+    {
+      "_order": 2306,
+      "id": "sw3-20261225-iusd-credi-maturity",
+      "assetId": "iusd-infinifi",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:792dc2e42c6839e358aedcd8",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 3 (2026-12-25)",
+      "rationale": "Verified 2026-12-25 via infiniFi's live protocol API and Ethereum Blockscout. Credi Vault (RWAEscrowRouterFarm 0x20eE3321405A2F30e94Cce419f3FE3135F7444fF) describes 'short-duration real-world credit' without publishing a hard maximum contractual maturity (maturityDaysMax) for the underlying receivables or the infiniFi credit facility.",
+      "sourcesRefs": [
+        "source:871e67150f131d39f40a4cf5",
+        "source:e61e7ac63ec8684f34224ad1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9c44f4ca0b11de81f5836e09",
+        "surface:85876485fee76dccac631f58"
+      ]
+    },
+    {
+      "_order": 2307,
+      "id": "sw3-20261225-iusd-mezzanine-onre-liquidity",
+      "assetId": "iusd-infinifi",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:7641e03fb2cd48c3fac2d0f4",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 3 (2026-12-25)",
+      "rationale": "Verified 2026-12-25 via infiniFi's live protocol API and Ethereum Blockscout. Mezzanine OnRe Optimizer (Senior) (infinifi:mezzanine-onre-optimizer-senior, RWAEscrowRouterFarm 0xEA1CE66804441f7004822aE51F03C853743b25e0; $5,012,588.79) allocates to msOnRe over OnRe ONyc tokenized reinsurance positions across Ethereum and Solana; rolling bucket=2 metadata does not establish a binding maximum cash-realization interval (liquidityHorizon).",
+      "sourcesRefs": [
+        "source:4f4f7b7e60138d21c82580bd",
+        "source:e2da5c8cfd382932c05190a1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9c44f4ca0b11de81f5836e09",
+        "surface:9658f6fd848b883e0ebc71fc"
+      ]
+    },
+    {
+      "_order": 2308,
+      "id": "sw3-20261225-iusd-pharos-alpha-maturity",
+      "assetId": "iusd-infinifi",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:196ab9fe70d39fa2951413c0",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 3 (2026-12-25)",
+      "rationale": "Verified 2026-12-25 via infiniFi's live protocol API and Ethereum Blockscout. Pharos Alpha (infinifi:pharos-alpha, RWAEscrowRouterFarm 0xda450CBF8AB4B05eDAe01d95f8f9aBF3db4F1B5b; $1,005,533.51) discloses 3-month redemption lockup periods (already reflected in liquidityHorizon='over-seven-days'), but publishes neither the maximum contractual maturity (maturityDaysMax) of the ~70% Axil emerging-market consumer-credit portfolio nor a governing legal instrument establishing open-ended maturity.",
+      "sourcesRefs": [
+        "source:858d60f8cb118a4918973ab4",
+        "source:a43d66dfa9952f060f135e1a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9c44f4ca0b11de81f5836e09",
+        "surface:ab0e56e60795028e83cfa5ed"
+      ]
+    },
+    {
+      "_order": 2309,
+      "id": "sw3-20261225-iusd-yearn-flex-usdc-liquidity",
+      "assetId": "iusd-infinifi",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:e540949ccff14d9fb1527de8",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 3 (2026-12-25)",
+      "rationale": "Verified 2026-12-25 via infiniFi's live protocol API and Ethereum Blockscout. Flex infiniFi USDC yVault (infinifi:yearn-flex-usdc, ERC4626FarmWithMaturity 0xf4Fb7232840C477e77EC455E955F7811Ea56A721 -> Yearn V3 Vault 0x495A949d8b37AcCC28607CaFd02Cb600d9D90bfe; $500,612.31) supplies USDC to Flex borrowers; withdrawals beyond idle USDC rely on borrower collateral auctions with no guaranteed completion deadline, so whole-position liquidityHorizon is undisclosed.",
+      "sourcesRefs": [
+        "source:496db4f6476b4c7120170320",
+        "source:260ca5db10be5b31f4fee569"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9c44f4ca0b11de81f5836e09",
+        "surface:583ebf4925c7cab694192ac8",
+        "surface:d1623f1098975228ad74a160"
+      ]
     }
   ],
   "sourceObservations": [
@@ -542,6 +725,174 @@
         "excerpt": "Subscriptions are open on a rolling basis and swept into strategy weekly, with monthly withdrawal epochs... Strictly private and confidential. This is not an offer or solicitation. Any investment is made solely on the basis of the Fund's offering documents, which prevail over anything stated here.",
         "assertion": "Jetstream states its Cayman fund offering documents are strictly private and confidential and prevail over marketing prose, so neither the exact legal instrument held by infiniFi's escrow farm nor its admitted asset class, liquidity maximum, or contractual maturity bound is publicly disclosed."
       }
+    },
+    {
+      "_order": 3439,
+      "id": "source:7e35fd391ff20cf216e176a8",
+      "value": {
+        "url": "https://eth-api.infinifi.xyz/api/protocol/data",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": "2026-12-25",
+        "location": "data.farms[name='base-tau-tokenized']",
+        "excerpt": "Base RWAEscrowRouterFarm 0xc39fb0D8597adDB96Ab599eCA23a1556De17Bfe3 ($5,031,705.11, bucket=1, type=ILLIQUID): 'The remaining 5% stays on Base for instant withdrawals... withdrawals larger than the reserve unwind both legs together so the vault stays hedged.'",
+        "assertion": "Only 5% is held for instant withdrawals; no binding maximum cash-realization interval is published for unwinding 100% of the leveraged tokenized-stock carry and Hyperliquid short legs."
+      }
+    },
+    {
+      "_order": 3440,
+      "id": "source:cb405227fca49da3980e4dcf",
+      "value": {
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xc39fb0D8597adDB96Ab599eCA23a1556De17Bfe3",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": "2026-12-25",
+        "location": "Verified contract metadata",
+        "excerpt": "name=RWAEscrowRouterFarm, is_verified=true (same rolling-bucket escrow router pattern as JetStream).",
+        "assertion": "On-chain RWAEscrowRouterFarm exposes only rolling bucket metadata, not an enforceable whole-position realization SLA."
+      }
+    },
+    {
+      "_order": 3441,
+      "id": "source:98366c8866af98378851a763",
+      "value": {
+        "url": "https://eth-api.infinifi.xyz/api/protocol/data",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": "2026-12-25",
+        "location": "data.farms[name='base-tau-tokenized']",
+        "excerpt": "bucket=1, maturityTimestampMs=1798831397000 (rolling 1-week protocol bucket); description covers tokenized NVDA/GOOGL/AAPL/META carry vaults and Hyperliquid perpetual shorts with no contractual maturity maximum.",
+        "assertion": "The API maturityTimestampMs is a rolling protocol liquidity bucket, not a contractual maturity maximum or governing legal instrument clause."
+      }
+    },
+    {
+      "_order": 3442,
+      "id": "source:4ce7b34309c4640735907657",
+      "value": {
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xc39fb0D8597adDB96Ab599eCA23a1556De17Bfe3",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": "2026-12-25",
+        "location": "Verified contract metadata",
+        "excerpt": "name=RWAEscrowRouterFarm, is_verified=true.",
+        "assertion": "Neither the farm contract nor infiniFi's API discloses a legally binding maximum contractual maturity or governing open-ended instrument document for the held TAU vault claim."
+      }
+    },
+    {
+      "_order": 3327,
+      "id": "source:cfa0a7c9b50914e170755b43",
+      "value": {
+        "url": "https://eth-api.infinifi.xyz/api/protocol/data",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": "2026-12-25",
+        "location": "data.farms[name='credi-vault']",
+        "excerpt": "Ethereum RWAEscrowRouterFarm 0x20eE3321405A2F30e94Cce419f3FE3135F7444fF ($5,029,461.59, bucket=1, type=ILLIQUID): finances UK B2B trade receivables and Visa card settlement receivables; no redemption or liquidation SLA stated.",
+        "assertion": "infiniFi discloses no maximum cash-realization interval (liquidityHorizon) for exiting the Credi Vault private-credit farm."
+      }
+    },
+    {
+      "_order": 3328,
+      "id": "source:b77e3c6eaebf3c461a96a1dd",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x20eE3321405A2F30e94Cce419f3FE3135F7444fF",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": "2026-12-25",
+        "location": "Verified contract metadata",
+        "excerpt": "name=RWAEscrowRouterFarm, is_verified=true.",
+        "assertion": "On-chain farm is an RWAEscrowRouterFarm with only rolling bucket=1 metadata and no on-chain instant-redemption guarantee."
+      }
+    },
+    {
+      "_order": 3329,
+      "id": "source:871e67150f131d39f40a4cf5",
+      "value": {
+        "url": "https://eth-api.infinifi.xyz/api/protocol/data",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": "2026-12-25",
+        "location": "data.farms[name='credi-vault']",
+        "excerpt": "Describes 'short-duration real-world credit' (UK trade invoices and Visa card receivables) with bucket=1, maturityTimestampMs=1798831391000; no hard maximum invoice or facility maturity days disclosed.",
+        "assertion": "General 'short-duration' wording and rolling bucket timestamps do not establish a legally binding maximum contractual maturity (maturityDaysMax)."
+      }
+    },
+    {
+      "_order": 3330,
+      "id": "source:e61e7ac63ec8684f34224ad1",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x20eE3321405A2F30e94Cce419f3FE3135F7444fF",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": "2026-12-25",
+        "location": "Verified contract metadata",
+        "excerpt": "name=RWAEscrowRouterFarm, is_verified=true.",
+        "assertion": "No underlying credit facility agreement or loan-tape maximum maturity is publicly linked or disclosed."
+      }
+    },
+    {
+      "_order": 3331,
+      "id": "source:4f4f7b7e60138d21c82580bd",
+      "value": {
+        "url": "https://eth-api.infinifi.xyz/api/protocol/data",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": "2026-12-25",
+        "location": "data.farms[name='mezzanine-onre-optimizer-senior']",
+        "excerpt": "Ethereum RWAEscrowRouterFarm 0xEA1CE66804441f7004822aE51F03C853743b25e0 ($5,012,588.79, bucket=2, type=ILLIQUID): deploys USDG into OnRe ONyc tokenized reinsurance senior tranche (msOnRe) across Ethereum and Solana; no redemption SLA stated.",
+        "assertion": "Neither the API nor the farm contract discloses a binding maximum whole-position cash-realization interval (liquidityHorizon) for the senior msOnRe reinsurance-optimizer tranche."
+      }
+    },
+    {
+      "_order": 3332,
+      "id": "source:e2da5c8cfd382932c05190a1",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xEA1CE66804441f7004822aE51F03C853743b25e0",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": "2026-12-25",
+        "location": "Verified contract metadata",
+        "excerpt": "name=RWAEscrowRouterFarm, is_verified=true.",
+        "assertion": "On-chain contract is an RWAEscrowRouterFarm exposing only rolling bucket=2 metadata, not a guaranteed full-position redemption horizon."
+      }
+    },
+    {
+      "_order": 3333,
+      "id": "source:858d60f8cb118a4918973ab4",
+      "value": {
+        "url": "https://eth-api.infinifi.xyz/api/protocol/data",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": "2026-12-25",
+        "location": "data.farms[name='pharos-alpha']",
+        "excerpt": "Ethereum RWAEscrowRouterFarm 0xda450CBF8AB4B05eDAe01d95f8f9aBF3db4F1B5b ($1,005,533.51, bucket=13, type=ILLIQUID): allocates ~70% to Axil High Yield Consumer Credit (SEA/Mexico) and ~30% to JTRSY; 'Yield accrues through NAV appreciation over 3-month lockup periods, with redemptions available at the end of each period.'",
+        "assertion": "A 3-month redemption lockup period and rolling bucket=13 timestamp do not disclose the maximum contractual maturity (maturityDaysMax) of the underlying consumer-credit loans or a governing open-ended instrument clause."
+      }
+    },
+    {
+      "_order": 3334,
+      "id": "source:a43d66dfa9952f060f135e1a",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xda450CBF8AB4B05eDAe01d95f8f9aBF3db4F1B5b",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": "2026-12-25",
+        "location": "Verified contract metadata",
+        "excerpt": "name=RWAEscrowRouterFarm, is_verified=true.",
+        "assertion": "On-chain contract exposes only rolling bucket metadata and no contractual maximum maturity."
+      }
+    },
+    {
+      "_order": 3335,
+      "id": "source:496db4f6476b4c7120170320",
+      "value": {
+        "url": "https://eth-api.infinifi.xyz/api/protocol/data",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": "2026-12-25",
+        "location": "data.farms[name='yearn-flex-usdc']",
+        "excerpt": "Ethereum ERC4626FarmWithMaturity 0xf4Fb7232840C477e77EC455E955F7811Ea56A721 -> Yearn V3 Vault 0x495A949d8b37AcCC28607CaFd02Cb600d9D90bfe ($500,612.31, bucket=1, type=ILLIQUID): 'Flex has no lockup. Withdrawals use available USDC or sell borrower collateral through an auction that can be taken immediately.'",
+        "assertion": "Withdrawals exceeding idle USDC depend on borrower collateral auction execution and market bidder demand; no binding maximum whole-position cash-realization interval (liquidityHorizon) is established."
+      }
+    },
+    {
+      "_order": 3336,
+      "id": "source:260ca5db10be5b31f4fee569",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf4Fb7232840C477e77EC455E955F7811Ea56A721",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": "2026-12-25",
+        "location": "Verified contract metadata",
+        "excerpt": "name=ERC4626FarmWithMaturity, is_verified=true (underlying yvFlexInfiniFiUSDC EIP-1167 proxy -> Yearn V3 Vault 0xd8063123BBA3B480569244AE66BFE72B6c84b00d).",
+        "assertion": "ERC-4626 vault redeemability depends on underlying lending utilization and collateral auction clearance rather than a guaranteed maximum realization SLA."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -639,6 +990,36 @@
       "_order": 3733,
       "id": "surface:2a3f867796dc8f2f2faf4618",
       "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xf29E7a84de6B5efF82eb31A82FfE9CBB97C16639"
+    },
+    {
+      "_order": 4013,
+      "id": "surface:7700dced72c2992ac02fc3f1",
+      "value": "https://base.blockscout.com/api/v2/smart-contracts/0xc39fb0D8597adDB96Ab599eCA23a1556De17Bfe3"
+    },
+    {
+      "_order": 4014,
+      "id": "surface:85876485fee76dccac631f58",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x20eE3321405A2F30e94Cce419f3FE3135F7444fF"
+    },
+    {
+      "_order": 4015,
+      "id": "surface:9658f6fd848b883e0ebc71fc",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xEA1CE66804441f7004822aE51F03C853743b25e0"
+    },
+    {
+      "_order": 4016,
+      "id": "surface:ab0e56e60795028e83cfa5ed",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xda450CBF8AB4B05eDAe01d95f8f9aBF3db4F1B5b"
+    },
+    {
+      "_order": 3926,
+      "id": "surface:583ebf4925c7cab694192ac8",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xf4Fb7232840C477e77EC455E955F7811Ea56A721"
+    },
+    {
+      "_order": 3927,
+      "id": "surface:d1623f1098975228ad74a160",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x495A949d8b37AcCC28607CaFd02Cb600d9D90bfe"
     }
   ]
 }

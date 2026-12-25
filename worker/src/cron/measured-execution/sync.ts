@@ -6,6 +6,7 @@ import {
   type DexMeasuredExecutionRegistryBindingProof,
   type DexMeasuredExecutionStableSwapNgFactoryBindingProof,
   type DexMeasuredExecutionCurveCompositeProof,
+  type DexMeasuredExecutionFluidDexPoolProof,
   type DexMeasuredExecutionTarget,
   type DexMeasuredExecutionUniswapV4PoolProof,
 } from "@shared/types/measured-execution";
@@ -77,6 +78,14 @@ import {
   type UniswapV4RuntimeEvidence,
 } from "./uniswap-v4";
 import {
+  quoteFluidDexRequests,
+  resolveFluidDexPoolBindings,
+  validateFluidDexProfileProof,
+  verifyFluidDexDeployment,
+  type FluidDexDeployment,
+  type FluidDexRuntimeEvidence,
+} from "./fluid-dex";
+import {
   MAX_ADMISSION_ROTATION_CYCLES, MAX_ACTIVE_ADMISSION_ROTATION_CYCLES,
   MAX_EXPIRING_PRIORITY_RPC_REQUESTS, MEASURED_EXECUTION_ADMISSION_RUN_METADATA,
   MEASURED_EXECUTION_ADMISSION_SOURCE_KEY, MEASURED_EXECUTION_REFINEMENT_ROUNDS,
@@ -116,11 +125,13 @@ interface TargetQuoteState {
   curveStableSwapNgRuntimeEvidence: CurveStableSwapNgRuntimeEvidence | null;
   curveCompositeRuntimeEvidence: CurveCompositeRuntimeEvidence | null;
   uniswapV4RuntimeEvidence: UniswapV4RuntimeEvidence | null;
+  fluidDexRuntimeEvidence: FluidDexRuntimeEvidence | null;
   poolBindingProof: DexMeasuredExecutionPoolBindingProof | null;
   registryBindingProof: DexMeasuredExecutionRegistryBindingProof | null;
   stableSwapNgFactoryBindingProof: DexMeasuredExecutionStableSwapNgFactoryBindingProof | null;
   curveCompositeProof: DexMeasuredExecutionCurveCompositeProof | null;
   uniswapV4PoolProof: DexMeasuredExecutionUniswapV4PoolProof | null;
+  fluidDexPoolProof: DexMeasuredExecutionFluidDexPoolProof | null;
   points: DexMeasuredRawQuotePoint[];
   failedReason: string | null;
   stopped: boolean;
@@ -286,6 +297,40 @@ const DEX_EXACT_QUOTE_V1_COMPATIBILITY_RUNNERS: Readonly<
             patch: {
               endpointCodeHash: verified.codeHash,
               uniswapV4RuntimeEvidence: verified.runtimeEvidence,
+            },
+          }
+        : verified;
+    },
+  },
+  "fluid-dex": {
+    validate: validateFluidDexProfileProof,
+    quote: createMeasuredQuoteRunner(
+      ({ state, inputUsd }) => ({
+        target: state.target,
+        inputUsd,
+        endpointAddress: state.deployment!.config.endpointAddress,
+        outputLiquidityLayerCapRaw: BigInt(state.fluidDexPoolProof!.outputLiquidityLayerCapRaw),
+      }),
+      (input, requests) => quoteFluidDexRequests({
+        requests,
+        blockNumber: input.requests[0]!.state.blockNumber!,
+        blockHash: input.requests[0]!.state.blockHash!,
+        chainRpcs: input.chainRpcs,
+        signal: input.signal,
+        rpcBudget: input.rpcBudget,
+      }),
+    ),
+    verify: async ({ deployment, blockNumber, blockHash, chainRpcs, signal, rpcBudget }) => {
+      if (deployment.kind !== "fluid-dex") throw new TypeError("Fluid DEX deployment kind mismatch");
+      const verified = await verifyFluidDexDeployment({
+        deployment: deployment.config, blockNumber, blockHash: blockHash!, chainRpcs, signal, rpcBudget,
+      });
+      return verified.ok
+        ? {
+            ok: true,
+            patch: {
+              endpointCodeHash: verified.codeHash,
+              fluidDexRuntimeEvidence: verified.runtimeEvidence,
             },
           }
         : verified;
@@ -535,11 +580,13 @@ async function syncDexMeasuredExecutionLane(
     curveStableSwapNgRuntimeEvidence: null,
     curveCompositeRuntimeEvidence: null,
     uniswapV4RuntimeEvidence: null,
+    fluidDexRuntimeEvidence: null,
     poolBindingProof: null,
     registryBindingProof: null,
     stableSwapNgFactoryBindingProof: null,
     curveCompositeProof: null,
     uniswapV4PoolProof: null,
+    fluidDexPoolProof: null,
     points: [],
     failedReason: policyExcluded.has(target.targetId) ? "current-policy-target-excluded"
       : heldEmpty.has(target.targetId) ? "pool-uninitialized-or-empty" : oversized.has(target.targetId)
@@ -713,6 +760,43 @@ async function syncDexMeasuredExecutionLane(
   });
   markBudgetStop(states, rpcBudget.stopReason);
 
+  const fluidDexStatesByChain = new Map<string, TargetQuoteState[]>();
+  for (const state of states) {
+    if (
+      state.failedReason ||
+      state.deployment?.kind !== "fluid-dex" ||
+      state.blockNumber == null ||
+      !state.endpointCodeHash ||
+      !state.fluidDexRuntimeEvidence
+    ) {
+      continue;
+    }
+    const rows = fluidDexStatesByChain.get(state.target.chain) ?? [];
+    rows.push(state);
+    fluidDexStatesByChain.set(state.target.chain, rows);
+  }
+  await mapWithConcurrency([...fluidDexStatesByChain.values()], 3, async (rows) => {
+    const outcomes = await resolveFluidDexPoolBindings({
+      requests: rows.map((state) => ({
+        target: state.target,
+        deployment: state.deployment!.config as FluidDexDeployment,
+        runtimeEvidence: state.fluidDexRuntimeEvidence!,
+      })),
+      blockNumber: rows[0]!.blockNumber!,
+      blockHash: rows[0]!.blockHash!,
+      chainRpcs,
+      signal,
+      rpcBudget,
+    });
+    outcomes.forEach((outcome, index) => {
+      const state = rows[index]!;
+      if (outcome.proof) state.fluidDexPoolProof = outcome.proof;
+      else if (rpcBudget.stopReason) markBudgetStop([state], rpcBudget.stopReason);
+      else state.failedReason = outcome.failureReason ?? "fluid-pool-binding-failed";
+    });
+  });
+  markBudgetStop(states, rpcBudget.stopReason);
+
   const quoterStatesByChain = new Map<string, TargetQuoteState[]>();
   for (const state of states) {
     if (
@@ -779,6 +863,7 @@ async function syncDexMeasuredExecutionLane(
         state.endpointCodeHash != null &&
         (state.deployment.kind !== "quoter-v2" || state.poolBindingProof != null) &&
         (state.deployment.kind !== "uniswap-v4" || state.uniswapV4PoolProof != null) &&
+        (state.deployment.kind !== "fluid-dex" || state.fluidDexPoolProof != null) &&
         (state.deployment.kind !== "curve-stableswap" || state.registryBindingProof != null) &&
         (
           state.deployment.kind !== "curve-stableswap-ng" ||
@@ -963,6 +1048,9 @@ async function syncDexMeasuredExecutionLane(
           : {}),
         ...(state.uniswapV4PoolProof
           ? { uniswapV4PoolProof: state.uniswapV4PoolProof }
+          : {}),
+        ...(state.fluidDexPoolProof
+          ? { fluidDexPoolProof: state.fluidDexPoolProof }
           : {}),
         points: state.points,
       });

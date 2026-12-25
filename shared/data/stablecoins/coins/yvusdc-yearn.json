@@ -61,8 +61,8 @@
     },
     "params": {
       "deployedExposure": {
-        "basis": "Yearn v3 vault is an ERC-4626 share over USDC; deployed USDC is routed through the vault's strategy allocator",
-        "reviewedAt": "2026-09-11",
+        "basis": "Yearn v3 vault is an ERC-4626 share over USDC; deployed USDC is routed through the vault's strategy allocator (verified at Ethereum block 26709393)",
+        "reviewedAt": "2026-12-25T19:15:35Z",
         "sourceUrl": "https://yearn.fi/v3/1/0xbe53a109b494e5c9f97b9cd39fe969be68bf6204"
       },
       "redemptionLiquidity": {

@@ -193,6 +193,422 @@
         "surface:1646c3bb70a16c9c7d8f414b"
       ],
       "rationale": "The asset-level deployment-control component aggregates native Ethereum issuance and the twenty catalogued OFT representations. Reservoir publishes an address roster including the Ethereum adapter and twenty chain entries, and nothing on owner/delegate identity, signer sets, thresholds, key custody, endpoint or DVN administration, per-lane rate limits or incident dispositions. With the Ethereum adapter execution scope and incident state and the Monad/Pharos execution scopes unresolved in this shard, the aggregate control identity cannot be certified from public evidence. This is researched non-disclosure of the aggregate deployment-control datum; no safe-controller finding is asserted and the compiled gap stays open."
+    },
+    {
+      "_order": 2410,
+      "id": "sw3-w4-wsrusd-unichain-execscope-20261225",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wsrusd-reservoir:0a653008ad377ad14315",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "unichain:0x4809010926aec940b550d34a46a52739f996d75d",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "The unichain wsrUSD LayerZero OFT deployment (unichain:0x4809010926aec940b550d34a46a52739f996d75d, immaterial supply share) shares the same EOA OFT owner 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 and chain-local EndpointV2 admin posture as the Monad/Pharos routes already classified C. Reservoir's live documentation (re-verified 2026-12-25) lists the OFT address only and publishes no owner/delegate identity, EndpointV2 library/DVN/executor authority model, or complete reachable execution-path inventory. Records researched non-disclosure only; no safe-authority or bypass exclusion is asserted.",
+      "sourcesRefs": [
+        "source:246e5b02a86c22c05f623e73",
+        "source:c15e6c40dfa1f9a0e9e58065"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c6e100a4397b3eee06c92354",
+        "surface:1646c3bb70a16c9c7d8f414b"
+      ]
+    },
+    {
+      "_order": 2411,
+      "id": "sw3-w4-wsrusd-xdc-execscope-20261225",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wsrusd-reservoir:0aadaff39cd9ce35e2cb",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "xdc:0x4809010926aec940b550d34a46a52739f996d75d",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "The xdc wsrUSD LayerZero OFT deployment (xdc:0x4809010926aec940b550d34a46a52739f996d75d, immaterial supply share) shares the same EOA OFT owner 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 and chain-local EndpointV2 admin posture as the Monad/Pharos routes already classified C. Reservoir's live documentation (re-verified 2026-12-25) lists the OFT address only and publishes no owner/delegate identity, EndpointV2 library/DVN/executor authority model, or complete reachable execution-path inventory. Records researched non-disclosure only; no safe-authority or bypass exclusion is asserted.",
+      "sourcesRefs": [
+        "source:246e5b02a86c22c05f623e73",
+        "source:c15e6c40dfa1f9a0e9e58065"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c6e100a4397b3eee06c92354",
+        "surface:1646c3bb70a16c9c7d8f414b"
+      ]
+    },
+    {
+      "_order": 2412,
+      "id": "sw3-w4-wsrusd-worldchain-execscope-20261225",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wsrusd-reservoir:12785271eb9c3f065c75",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "worldchain:0x4809010926aec940b550d34a46a52739f996d75d",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "The worldchain wsrUSD LayerZero OFT deployment (worldchain:0x4809010926aec940b550d34a46a52739f996d75d, immaterial supply share) shares the same EOA OFT owner 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 and chain-local EndpointV2 admin posture as the Monad/Pharos routes already classified C. Reservoir's live documentation (re-verified 2026-12-25) lists the OFT address only and publishes no owner/delegate identity, EndpointV2 library/DVN/executor authority model, or complete reachable execution-path inventory. Records researched non-disclosure only; no safe-authority or bypass exclusion is asserted.",
+      "sourcesRefs": [
+        "source:246e5b02a86c22c05f623e73",
+        "source:c15e6c40dfa1f9a0e9e58065"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c6e100a4397b3eee06c92354",
+        "surface:1646c3bb70a16c9c7d8f414b"
+      ]
+    },
+    {
+      "_order": 2340,
+      "id": "sw3-w4-wsrusd-sonic-execscope-20261225",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wsrusd-reservoir:14a02c7e294aa6167497",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "sonic:0x4809010926aec940b550d34a46a52739f996d75d",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "The sonic wsrUSD LayerZero OFT deployment (sonic:0x4809010926aec940b550d34a46a52739f996d75d, immaterial supply share) shares the same EOA OFT owner 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 and chain-local EndpointV2 admin posture as the Monad/Pharos routes already classified C. Reservoir's live documentation (re-verified 2026-12-25) lists the OFT address only and publishes no owner/delegate identity, EndpointV2 library/DVN/executor authority model, or complete reachable execution-path inventory. Records researched non-disclosure only; no safe-authority or bypass exclusion is asserted.",
+      "sourcesRefs": [
+        "source:246e5b02a86c22c05f623e73",
+        "source:c15e6c40dfa1f9a0e9e58065"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c6e100a4397b3eee06c92354",
+        "surface:1646c3bb70a16c9c7d8f414b"
+      ]
+    },
+    {
+      "_order": 2413,
+      "id": "sw3-w4-wsrusd-base-execscope-20261225",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wsrusd-reservoir:24d9a33411d9bebc9edb",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "base:0x62344be8ca1c339b46274a4017dd87af436900b1",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "The base wsrUSD LayerZero OFT deployment (base:0x62344be8ca1c339b46274a4017dd87af436900b1, immaterial supply share) shares the same EOA OFT owner 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 and chain-local EndpointV2 admin posture as the Monad/Pharos routes already classified C. Reservoir's live documentation (re-verified 2026-12-25) lists the OFT address only and publishes no owner/delegate identity, EndpointV2 library/DVN/executor authority model, or complete reachable execution-path inventory. Records researched non-disclosure only; no safe-authority or bypass exclusion is asserted.",
+      "sourcesRefs": [
+        "source:246e5b02a86c22c05f623e73",
+        "source:c15e6c40dfa1f9a0e9e58065"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c6e100a4397b3eee06c92354",
+        "surface:1646c3bb70a16c9c7d8f414b"
+      ]
+    },
+    {
+      "_order": 2414,
+      "id": "sw3-w4-wsrusd-katana-execscope-20261225",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wsrusd-reservoir:281b017589cd4659eb18",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "katana:0x4809010926aec940b550d34a46a52739f996d75d",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "The katana wsrUSD LayerZero OFT deployment (katana:0x4809010926aec940b550d34a46a52739f996d75d, immaterial supply share) shares the same EOA OFT owner 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 and chain-local EndpointV2 admin posture as the Monad/Pharos routes already classified C. Reservoir's live documentation (re-verified 2026-12-25) lists the OFT address only and publishes no owner/delegate identity, EndpointV2 library/DVN/executor authority model, or complete reachable execution-path inventory. Records researched non-disclosure only; no safe-authority or bypass exclusion is asserted.",
+      "sourcesRefs": [
+        "source:246e5b02a86c22c05f623e73",
+        "source:c15e6c40dfa1f9a0e9e58065"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c6e100a4397b3eee06c92354",
+        "surface:1646c3bb70a16c9c7d8f414b"
+      ]
+    },
+    {
+      "_order": 2415,
+      "id": "sw3-w4-wsrusd-hyperevm-execscope-20261225",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wsrusd-reservoir:47d82647a176a1d42b2f",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "hyperevm:0x04716db62c085d9e08050fcf6f7d775a03d07720",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "The hyperevm wsrUSD LayerZero OFT deployment (hyperevm:0x04716db62c085d9e08050fcf6f7d775a03d07720, immaterial supply share) shares the same EOA OFT owner 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 and chain-local EndpointV2 admin posture as the Monad/Pharos routes already classified C. Reservoir's live documentation (re-verified 2026-12-25) lists the OFT address only and publishes no owner/delegate identity, EndpointV2 library/DVN/executor authority model, or complete reachable execution-path inventory. Records researched non-disclosure only; no safe-authority or bypass exclusion is asserted.",
+      "sourcesRefs": [
+        "source:246e5b02a86c22c05f623e73",
+        "source:c15e6c40dfa1f9a0e9e58065"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c6e100a4397b3eee06c92354",
+        "surface:1646c3bb70a16c9c7d8f414b"
+      ]
+    },
+    {
+      "_order": 2416,
+      "id": "sw3-w4-wsrusd-linea-execscope-20261225",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wsrusd-reservoir:48329d9a1c8f8710e365",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "linea:0x4809010926aec940b550d34a46a52739f996d75d",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "The linea wsrUSD LayerZero OFT deployment (linea:0x4809010926aec940b550d34a46a52739f996d75d, immaterial supply share) shares the same EOA OFT owner 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 and chain-local EndpointV2 admin posture as the Monad/Pharos routes already classified C. Reservoir's live documentation (re-verified 2026-12-25) lists the OFT address only and publishes no owner/delegate identity, EndpointV2 library/DVN/executor authority model, or complete reachable execution-path inventory. Records researched non-disclosure only; no safe-authority or bypass exclusion is asserted.",
+      "sourcesRefs": [
+        "source:246e5b02a86c22c05f623e73",
+        "source:c15e6c40dfa1f9a0e9e58065"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c6e100a4397b3eee06c92354",
+        "surface:1646c3bb70a16c9c7d8f414b"
+      ]
+    },
+    {
+      "_order": 2417,
+      "id": "sw3-w4-wsrusd-avalanche-execscope-20261225",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wsrusd-reservoir:48e3909ed24366d5d25d",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "avalanche:0x4809010926aec940b550d34a46a52739f996d75d",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "The avalanche wsrUSD LayerZero OFT deployment (avalanche:0x4809010926aec940b550d34a46a52739f996d75d, immaterial supply share) shares the same EOA OFT owner 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 and chain-local EndpointV2 admin posture as the Monad/Pharos routes already classified C. Reservoir's live documentation (re-verified 2026-12-25) lists the OFT address only and publishes no owner/delegate identity, EndpointV2 library/DVN/executor authority model, or complete reachable execution-path inventory. Records researched non-disclosure only; no safe-authority or bypass exclusion is asserted.",
+      "sourcesRefs": [
+        "source:246e5b02a86c22c05f623e73",
+        "source:c15e6c40dfa1f9a0e9e58065"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c6e100a4397b3eee06c92354",
+        "surface:1646c3bb70a16c9c7d8f414b"
+      ]
+    },
+    {
+      "_order": 2418,
+      "id": "sw3-w4-wsrusd-bsc-execscope-20261225",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wsrusd-reservoir:a580de94afb210385066",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "bsc:0x4809010926aec940b550d34a46a52739f996d75d",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "The bsc wsrUSD LayerZero OFT deployment (bsc:0x4809010926aec940b550d34a46a52739f996d75d, immaterial supply share) shares the same EOA OFT owner 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 and chain-local EndpointV2 admin posture as the Monad/Pharos routes already classified C. Reservoir's live documentation (re-verified 2026-12-25) lists the OFT address only and publishes no owner/delegate identity, EndpointV2 library/DVN/executor authority model, or complete reachable execution-path inventory. Records researched non-disclosure only; no safe-authority or bypass exclusion is asserted.",
+      "sourcesRefs": [
+        "source:246e5b02a86c22c05f623e73",
+        "source:c15e6c40dfa1f9a0e9e58065"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c6e100a4397b3eee06c92354",
+        "surface:1646c3bb70a16c9c7d8f414b"
+      ]
+    },
+    {
+      "_order": 2419,
+      "id": "sw3-w4-wsrusd-plume-execscope-20261225",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wsrusd-reservoir:b4f8907fee6242da5405",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "plume:0x0bbcc2c1991d0af8ec6a5ed922e6f5606923fe15",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "The plume wsrUSD LayerZero OFT deployment (plume:0x0bbcc2c1991d0af8ec6a5ed922e6f5606923fe15, immaterial supply share) shares the same EOA OFT owner 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 and chain-local EndpointV2 admin posture as the Monad/Pharos routes already classified C. Reservoir's live documentation (re-verified 2026-12-25) lists the OFT address only and publishes no owner/delegate identity, EndpointV2 library/DVN/executor authority model, or complete reachable execution-path inventory. Records researched non-disclosure only; no safe-authority or bypass exclusion is asserted.",
+      "sourcesRefs": [
+        "source:246e5b02a86c22c05f623e73",
+        "source:c15e6c40dfa1f9a0e9e58065"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c6e100a4397b3eee06c92354",
+        "surface:1646c3bb70a16c9c7d8f414b"
+      ]
+    },
+    {
+      "_order": 2420,
+      "id": "sw3-w4-wsrusd-plasma-execscope-20261225",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wsrusd-reservoir:b57d069420e6e092d2fb",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "plasma:0x4809010926aec940b550d34a46a52739f996d75d",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "The plasma wsrUSD LayerZero OFT deployment (plasma:0x4809010926aec940b550d34a46a52739f996d75d, immaterial supply share) shares the same EOA OFT owner 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 and chain-local EndpointV2 admin posture as the Monad/Pharos routes already classified C. Reservoir's live documentation (re-verified 2026-12-25) lists the OFT address only and publishes no owner/delegate identity, EndpointV2 library/DVN/executor authority model, or complete reachable execution-path inventory. Records researched non-disclosure only; no safe-authority or bypass exclusion is asserted.",
+      "sourcesRefs": [
+        "source:246e5b02a86c22c05f623e73",
+        "source:c15e6c40dfa1f9a0e9e58065"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c6e100a4397b3eee06c92354",
+        "surface:1646c3bb70a16c9c7d8f414b"
+      ]
+    },
+    {
+      "_order": 2421,
+      "id": "sw3-w4-wsrusd-megaeth-execscope-20261225",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wsrusd-reservoir:c4dcf58fc40a7452469b",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "megaeth:0x4809010926aec940b550d34a46a52739f996d75d",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "The megaeth wsrUSD LayerZero OFT deployment (megaeth:0x4809010926aec940b550d34a46a52739f996d75d, immaterial supply share) shares the same EOA OFT owner 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 and chain-local EndpointV2 admin posture as the Monad/Pharos routes already classified C. Reservoir's live documentation (re-verified 2026-12-25) lists the OFT address only and publishes no owner/delegate identity, EndpointV2 library/DVN/executor authority model, or complete reachable execution-path inventory. Records researched non-disclosure only; no safe-authority or bypass exclusion is asserted.",
+      "sourcesRefs": [
+        "source:246e5b02a86c22c05f623e73",
+        "source:c15e6c40dfa1f9a0e9e58065"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c6e100a4397b3eee06c92354",
+        "surface:1646c3bb70a16c9c7d8f414b"
+      ]
+    },
+    {
+      "_order": 2422,
+      "id": "sw3-w4-wsrusd-sei-execscope-20261225",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wsrusd-reservoir:c6dd4937c4015c848d4a",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "sei:0x4809010926aec940b550d34a46a52739f996d75d",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "The sei wsrUSD LayerZero OFT deployment (sei:0x4809010926aec940b550d34a46a52739f996d75d, immaterial supply share) shares the same EOA OFT owner 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 and chain-local EndpointV2 admin posture as the Monad/Pharos routes already classified C. Reservoir's live documentation (re-verified 2026-12-25) lists the OFT address only and publishes no owner/delegate identity, EndpointV2 library/DVN/executor authority model, or complete reachable execution-path inventory. Records researched non-disclosure only; no safe-authority or bypass exclusion is asserted.",
+      "sourcesRefs": [
+        "source:246e5b02a86c22c05f623e73",
+        "source:c15e6c40dfa1f9a0e9e58065"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c6e100a4397b3eee06c92354",
+        "surface:1646c3bb70a16c9c7d8f414b"
+      ]
+    },
+    {
+      "_order": 2423,
+      "id": "sw3-w4-wsrusd-berachain-execscope-20261225",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wsrusd-reservoir:cea49edc32728bb00945",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "berachain:0x316cd39632cac4f4cdfc21757c4500fe12f64514",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "The berachain wsrUSD LayerZero OFT deployment (berachain:0x316cd39632cac4f4cdfc21757c4500fe12f64514, immaterial supply share) shares the same EOA OFT owner 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 and chain-local EndpointV2 admin posture as the Monad/Pharos routes already classified C. Reservoir's live documentation (re-verified 2026-12-25) lists the OFT address only and publishes no owner/delegate identity, EndpointV2 library/DVN/executor authority model, or complete reachable execution-path inventory. Records researched non-disclosure only; no safe-authority or bypass exclusion is asserted.",
+      "sourcesRefs": [
+        "source:246e5b02a86c22c05f623e73",
+        "source:c15e6c40dfa1f9a0e9e58065"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c6e100a4397b3eee06c92354",
+        "surface:1646c3bb70a16c9c7d8f414b"
+      ]
+    },
+    {
+      "_order": 2352,
+      "id": "sw3-w4-wsrusd-arbitrum-execscope-20261225",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wsrusd-reservoir:f850436673d2d0b26637",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "arbitrum:0x4809010926aec940b550d34a46a52739f996d75d",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "The arbitrum wsrUSD LayerZero OFT deployment (arbitrum:0x4809010926aec940b550d34a46a52739f996d75d, immaterial supply share) shares the same EOA OFT owner 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 and chain-local EndpointV2 admin posture as the Monad/Pharos routes already classified C. Reservoir's live documentation (re-verified 2026-12-25) lists the OFT address only and publishes no owner/delegate identity, EndpointV2 library/DVN/executor authority model, or complete reachable execution-path inventory. Records researched non-disclosure only; no safe-authority or bypass exclusion is asserted.",
+      "sourcesRefs": [
+        "source:246e5b02a86c22c05f623e73",
+        "source:c15e6c40dfa1f9a0e9e58065"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c6e100a4397b3eee06c92354",
+        "surface:1646c3bb70a16c9c7d8f414b"
+      ]
     }
   ],
   "sourceObservations": [
@@ -278,6 +694,30 @@
         "location": "Smart Contract Addresses - OFT Addresses",
         "excerpt": "Core contracts (rUSD, srUSD, wsrUSD 0xd3fd63209fa2d55b07a0f6db36c2f43900be3094, PSM, Saving Module) are listed as Ethereum deployments; the OFT table lists wsrUSD on Berachain, Base, Plume, Sonic, World Chain, Arbitrum, Sei, Unichain, HyperEVM, BNB, Avalanche, Katana, Solana, Linea, Monad, Plasma, Megaeth, Tempo, XDC and Pharos, and lists the wsrUSD Ethereum OFT adapter 0xbb431abd156b960e5b77cc45c75f107e3991258a. No owner, delegate, DVN, executor, endpoint or rate-limit configuration is published.",
         "assertion": "The issuer publishes the address roster (including Monad and Pharos) and the Ethereum adapter address, without controller identities, execution paths or parameter configuration."
+      }
+    },
+    {
+      "_order": 3478,
+      "id": "source:246e5b02a86c22c05f623e73",
+      "value": {
+        "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses",
+        "observedAt": "2026-12-25T19:35:00Z",
+        "datumAsOf": null,
+        "location": "Smart Contract Addresses - OFT Addresses",
+        "excerpt": "Lists the wsrUSD Ethereum OFT adapter 0xbb431abd156b960e5b77cc45c75f107e3991258a and satellite OFT contract addresses across Berachain, Base, Plume, Sonic, World Chain, Arbitrum, Sei, Unichain, HyperEVM, BNB, Avalanche, Katana, Linea, Monad, Plasma, MegaETH, XDC and Pharos; publishes no owner, delegate, DVN, executor, endpoint or rate-limit configuration.",
+        "assertion": "Reservoir's live address roster (re-verified 2026-12-25) publishes contract addresses only without controller identities, EndpointV2 delegate permissions, DVN/executor configuration, or bounded execution paths."
+      }
+    },
+    {
+      "_order": 3479,
+      "id": "source:c15e6c40dfa1f9a0e9e58065",
+      "value": {
+        "url": "https://docs.reservoir.xyz/products/savings-srusd-and-wsrusd",
+        "observedAt": "2026-12-25T19:35:00Z",
+        "datumAsOf": null,
+        "location": "Savings - srUSD & wsrUSD",
+        "excerpt": "Describes wsrUSD ERC-4626 interest accrual and PSM-conditional redemption without disclosing multichain OFT owner/delegate execution scope or EndpointV2 library/DVN administration.",
+        "assertion": "Reservoir product documentation does not disclose bridge controller execution scope or cross-chain endpoint administration."
       }
     }
   ],

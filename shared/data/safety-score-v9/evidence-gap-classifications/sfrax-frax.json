@@ -64,6 +64,30 @@
         "surface:e7d9eab9d8ae2307416bd4ff"
       ],
       "rationale": "The issuer documents native sFRAX vault mechanics and a legacy per-chain address table, and its current LayerZero x Stargate page discloses a generic 3/6 multisig pattern plus that OFT settlement is delegated to LayerZero DVNs it does not operate. No reviewed issuer surface publishes the complete legacy sFRAX transport and economic-control specification: per-route DVN set and verification threshold, peer/endpoint-delegate bindings, escrow or lockbox supply conservation, representation-mint reconciliation, or per-route economic-loss and holder-claim scope. The retained 2026-10-15 route review also records that the Avalanche and Solana legacy representations remain opaque and that a LayerZero route is not inferred where the issuer table carries no label. Existing pinned route identities and reviewed tiers are preserved unchanged; this records the documentary omission only and asserts no incident, no verification absence and no complete execution reach."
+    },
+    {
+      "_order": 2333,
+      "id": "sw3-w4-sfrax-frax-keycustody-20261225",
+      "assetId": "sfrax-frax",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:sfrax-frax:f4a300d3b2023c620dc5",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": "ethereum:0xa663b02cf0a4b149d2ad41910cb81e23e1c41c32",
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "The 3-of-6 Gnosis Safe 0x831822660572bd54ebaa065c2acef662a6277d40 is verified on-chain, but Frax public documentation discloses no human signer independence, beneficiary identity, or independently attested operational-key custody/approval policy. keyCustody is documentation-only (no-scoring-path); this records researched non-disclosure only.",
+      "sourcesRefs": [
+        "source:2b56c48c3647d1d7444054f2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e629699d2c08c90f4daa015"
+      ]
     }
   ],
   "sourceObservations": [
@@ -138,6 +162,18 @@
         "excerpt": "Each multisig below is the LayerZero delegate of the chain's OFTs and lockboxes, and their owner",
         "assertion": "The current crosschain registry publishes per-chain Safes, thresholds and ProxyAdmins for the current frxUSD/sfrxUSD OFT and lockbox mesh, but it does not enumerate the controllers or verification configuration of the nine legacy sFRAX representation mints."
       }
+    },
+    {
+      "_order": 3456,
+      "id": "source:2b56c48c3647d1d7444054f2",
+      "value": {
+        "url": "https://docs.frax.finance/frax-v3-100-cr-and-more/sfrax",
+        "observedAt": "2026-12-25T19:35:00Z",
+        "datumAsOf": null,
+        "location": "Frax v3 sFRAX documentation",
+        "excerpt": "Documents the sFRAX ERC-4626 vault and governance/multisig references without naming individual Safe signers, organizational independence, or off-chain key-custody/signing procedures.",
+        "assertion": "Frax public sFRAX documentation does not disclose human signer identities, independence, or attested operational-key custody policy for parameter-control Safe 0x831822660572bd54ebaa065c2acef662a6277d40."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -200,6 +236,11 @@
       "_order": 3268,
       "id": "surface:e7d9eab9d8ae2307416bd4ff",
       "value": "https://docs.frax.com/protocol/crosschain/addresses"
+    },
+    {
+      "_order": 3940,
+      "id": "surface:9e629699d2c08c90f4daa015",
+      "value": "https://docs.frax.finance/frax-v3-100-cr-and-more/sfrax"
     }
   ]
 }

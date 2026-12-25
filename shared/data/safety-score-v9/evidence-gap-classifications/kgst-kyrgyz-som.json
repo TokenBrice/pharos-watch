@@ -246,6 +246,78 @@
         "surface:a818c42eca01a3cdf08123b9"
       ],
       "rationale": "KGSToken LLC's official website (https://www.kgstoken.kg/, re-read 2026-11-23 via r.jina.ai mirror) states 1:1 KGS reserve backing in licensed Kyrgyz banks but publishes no ordinary-holder redemption terms specifying the contractual payout asset, settlement rail, or executable same-notional output valuation."
+    },
+    {
+      "_order": 2349,
+      "id": "sw3-3a1-20261225-kgst-kyrgyz-som-exit-capacity",
+      "assetId": "kgst-kyrgyz-som",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "capacity",
+        "pillar": "exit",
+        "requiredDatum": "capacity",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:kgst-kyrgyz-som:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Resting on KGSToken LLC's public homepage (https://www.kgstoken.kg/) only: the homepage states that circulating KGST is backed 1:1 by cash or cash equivalents in licensed banks and notes Finnadzor registration, but publishes no executable redemption capacity, funded payout facility, daily limit, or redemption procedure.",
+      "sourcesRefs": [
+        "source:3efb4dfaca2b93cc6ade98b8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:787ab2a241d6defb038a36a2"
+      ]
+    },
+    {
+      "_order": 2350,
+      "id": "sw3-3a1-20261225-kgst-kyrgyz-som-exit-access",
+      "assetId": "kgst-kyrgyz-som",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "access",
+        "pillar": "exit",
+        "requiredDatum": "access",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:kgst-kyrgyz-som:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Resting on KGSToken LLC's public homepage (https://www.kgstoken.kg/) only: the homepage discloses only a contact email (info@kgstoken.kg) and 1:1 reserve backing statements, without publishing any public redemption access model, self-serve portal, API, or operational submission channel.",
+      "sourcesRefs": [
+        "source:f2f2b7ed338110203fccbb1a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:787ab2a241d6defb038a36a2"
+      ]
+    },
+    {
+      "_order": 2351,
+      "id": "sw3-3a1-20261225-kgst-kyrgyz-som-exit-holderEligibility",
+      "assetId": "kgst-kyrgyz-som",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "holderEligibility",
+        "pillar": "exit",
+        "requiredDatum": "holderEligibility",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:kgst-kyrgyz-som:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Resting on KGSToken LLC's public homepage (https://www.kgstoken.kg/) only: the homepage does not disclose which token holders are eligible for direct issuer redemption, KYC/onboarding criteria, jurisdictional restrictions, or retail versus institutional eligibility.",
+      "sourcesRefs": [
+        "source:cfc3679abb4009d8c03542aa"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:787ab2a241d6defb038a36a2"
+      ]
     }
   ],
   "sourceObservations": [
@@ -367,6 +439,42 @@
         "location": "KGST official website (via r.jina.ai mirror): Core Advantages, Attestation of Reserve, Important Disclosures",
         "excerpt": "KGST is a fully collateralized stablecoin backed by KGS fiat reserves held securely in licensed Kyrgyz banks ... Attestation process ensures that the total circulating supply of KGST stablecoins is continuously backed on a one-to-one basis by an equivalent value of cash or cash equivalents held securely in licensed banks and custodial institutions.",
         "assertion": "KGSToken LLC's official website describes KGS fiat reserve backing but publishes no contractual redemption output specification, payout rail/currency mechanics, or same-notional USD/fiat payout valuation procedure."
+      }
+    },
+    {
+      "_order": 3405,
+      "id": "source:3efb4dfaca2b93cc6ade98b8",
+      "value": {
+        "url": "https://www.kgstoken.kg/",
+        "observedAt": "2026-12-25T19:20:00Z",
+        "datumAsOf": null,
+        "location": "Attestation of Reserve & Important Disclosures (full page, 4,200 chars)",
+        "excerpt": "Attestation process ensures that the total circulating supply of KGST stablecoins is continuously backed on a one-to-one basis by an equivalent value of cash or cash equivalents held securely in licensed banks and custodial institutions. ... Licensing and Registration: Registration of the first public offering of \"KGST\" stablecoins by KGSToken LLC Contact Email info@kgstoken.kg",
+        "assertion": "Reviewed primary issuer documentation discloses no binding capacity bound for kgst-kyrgyz-som."
+      }
+    },
+    {
+      "_order": 3406,
+      "id": "source:f2f2b7ed338110203fccbb1a",
+      "value": {
+        "url": "https://www.kgstoken.kg/",
+        "observedAt": "2026-12-25T19:20:00Z",
+        "datumAsOf": null,
+        "location": "Full page (no redemption access or eligibility terms published)",
+        "excerpt": "The State Service for Regulation and Supervision of the Financial Market serves as the principal regulator overseeing cryptocurrency circulation, including the issuance and redemption of stablecoins. ... Contact Email info@kgstoken.kg",
+        "assertion": "Reviewed primary issuer documentation discloses no binding access bound for kgst-kyrgyz-som."
+      }
+    },
+    {
+      "_order": 3407,
+      "id": "source:cfc3679abb4009d8c03542aa",
+      "value": {
+        "url": "https://www.kgstoken.kg/",
+        "observedAt": "2026-12-25T19:20:00Z",
+        "datumAsOf": null,
+        "location": "Full page (no redemption access or eligibility terms published)",
+        "excerpt": "The State Service for Regulation and Supervision of the Financial Market serves as the principal regulator overseeing cryptocurrency circulation, including the issuance and redemption of stablecoins. ... Contact Email info@kgstoken.kg",
+        "assertion": "Reviewed primary issuer documentation discloses no binding holderEligibility bound for kgst-kyrgyz-som."
       }
     }
   ],

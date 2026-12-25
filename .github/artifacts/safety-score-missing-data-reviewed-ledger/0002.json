@@ -1,0 +1,1898 @@
+{
+  "schemaVersion": 2,
+  "segment": 2,
+  "description": "Durable reviewed outcomes for Safety Score V9 missing-data registry claim groups. Registry regeneration never deletes this history. Append segment 2; segment 0000 holds the frozen v1 history.",
+  "decisionFields": [
+    "claimGroupId",
+    "taskIds",
+    "workType",
+    "resolutionMode",
+    "decision",
+    "deferState",
+    "reviewedAt",
+    "reviewer",
+    "evidence",
+    "rationale",
+    "changeRefs",
+    "sentinels",
+    "nextReviewTrigger",
+    "factsClosed"
+  ],
+  "allowedDecisions": [
+    "promote",
+    "reject",
+    "defer"
+  ],
+  "historicalWorkTypeAliases": {
+    "DEPLOYMENT_CONTROL": "DEPLOYMENT_CONTROLS"
+  },
+  "decisions": [
+    {
+      "claimGroupId": "ACCESS_REVIEW:gpyusdse-galaxy",
+      "taskIds": [],
+      "workType": "ACCESS_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-09a8b0439ddb31b1)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId gpyusdse-galaxy:gap:access:transfer absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens ACCESS_REVIEW:gpyusdse-galaxy.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "ACCESS_REVIEW:gtusdcp-gauntlet",
+      "taskIds": [],
+      "workType": "ACCESS_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-f190d47fab94850d)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId gtusdcp-gauntlet:gap:access:transfer absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens ACCESS_REVIEW:gtusdcp-gauntlet.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "ACCESS_REVIEW:invusd-inverse-finance",
+      "taskIds": [],
+      "workType": "ACCESS_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-c7ca19515a4939ec)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId invusd-inverse-finance:gap:access:transfer absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens ACCESS_REVIEW:invusd-inverse-finance.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "ACCESS_REVIEW:jpydf-deltaforesight",
+      "taskIds": [],
+      "workType": "ACCESS_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-7f8dd0e2cc9bfd06)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId jpydf-deltaforesight:gap:access:transfer absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens ACCESS_REVIEW:jpydf-deltaforesight.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "ACCESS_REVIEW:nxusd-nereus",
+      "taskIds": [],
+      "workType": "ACCESS_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-9937d730f3049375)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId nxusd-nereus:gap:access:transfer absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens ACCESS_REVIEW:nxusd-nereus.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "ACCESS_REVIEW:siusd-infinifi",
+      "taskIds": [],
+      "workType": "ACCESS_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-cc0ff8cce450ab38)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId siusd-infinifi:gap:access:transfer absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens ACCESS_REVIEW:siusd-infinifi.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "ACCESS_REVIEW:steakusdc-steakhouse-base",
+      "taskIds": [],
+      "workType": "ACCESS_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-8bf0f23289fbe721)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId steakusdc-steakhouse-base:gap:access:transfer absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens ACCESS_REVIEW:steakusdc-steakhouse-base.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "ACCESS_REVIEW:susn-noon",
+      "taskIds": [],
+      "workType": "ACCESS_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-8a9bebb6a2ff5f05)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId susn-noon:gap:access:transfer absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens ACCESS_REVIEW:susn-noon.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "ACCESS_REVIEW:svzchf-frankencoin",
+      "taskIds": [],
+      "workType": "ACCESS_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-481aa3836b1ddab5)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId svzchf-frankencoin:gap:access:transfer absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens ACCESS_REVIEW:svzchf-frankencoin.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "ACCESS_REVIEW:tbrl-tenbin",
+      "taskIds": [],
+      "workType": "ACCESS_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-1557b0b437740ed1)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId tbrl-tenbin:gap:access:transfer absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens ACCESS_REVIEW:tbrl-tenbin.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "ACCESS_REVIEW:tmxn-tenbin",
+      "taskIds": [],
+      "workType": "ACCESS_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-f0f314a7e9747354)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId tmxn-tenbin:gap:access:transfer absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens ACCESS_REVIEW:tmxn-tenbin.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "ACCESS_REVIEW:wcop-ripio",
+      "taskIds": [],
+      "workType": "ACCESS_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-eaecd6024c24f46f)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId wcop-ripio:gap:access:transfer absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens ACCESS_REVIEW:wcop-ripio.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "BRIDGE_ROUTE_REVIEW:ftusd-flying-tulip",
+      "taskIds": [],
+      "workType": "BRIDGE_ROUTE_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-8b1886b27c12b30f)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId ftusd-flying-tulip:gap:economic-control:bridge::tier absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens BRIDGE_ROUTE_REVIEW:ftusd-flying-tulip.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "BRIDGE_ROUTE_REVIEW:kgst-kyrgyz-som",
+      "taskIds": [],
+      "workType": "BRIDGE_ROUTE_REVIEW",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 2 re-derived from verified-absent sentinels over 2 recorded task rows (V9G-31fc2114bd3d0e5c, V9G-780c0ac9681a4cdc)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId kgst-kyrgyz-som:gap:economic-control:bridge absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId kgst-kyrgyz-som:gap:economic-control:bridge::tier absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens BRIDGE_ROUTE_REVIEW:kgst-kyrgyz-som.",
+      "factsClosed": 2
+    },
+    {
+      "claimGroupId": "BRIDGE_ROUTE_REVIEW:usdv-delpho",
+      "taskIds": [],
+      "workType": "BRIDGE_ROUTE_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 2 re-derived from verified-absent sentinels over 2 recorded task rows (V9G-683d330a2b20f23d, V9G-fcaf0b704f2040c8)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usdv-delpho:gap:economic-control:bridge absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usdv-delpho:gap:economic-control:bridge::tier absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens BRIDGE_ROUTE_REVIEW:usdv-delpho.",
+      "factsClosed": 2
+    },
+    {
+      "claimGroupId": "DEPENDENCY_REVIEW:bread-bread-coop",
+      "taskIds": [],
+      "workType": "DEPENDENCY_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9S-645b3d09f2499dd5)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): reasonCode material-dependency-unavailable at \"backing:reserve:reserve:31fe6a19fe4a1c69b8ff10da:cause:8\" absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens DEPENDENCY_REVIEW:bread-bread-coop.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "DEPENDENCY_REVIEW:zchf-frankencoin",
+      "taskIds": [],
+      "workType": "DEPENDENCY_REVIEW",
+      "resolutionMode": "producer-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-400f85604f5124d1)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:effective-dependencies absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens DEPENDENCY_REVIEW:zchf-frankencoin.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "DEPLOYMENT_CONTROLS:cscbusdc-clearstar",
+      "taskIds": [
+        "V9G-1888114ce304fcdf",
+        "V9G-6bb2d6951ac68df8",
+        "V9G-e4b5b81877cc8ccd",
+        "V9G-a03105ef1f0e3f66"
+      ],
+      "workType": "DEPLOYMENT_CONTROLS",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): still-open split verdict; factsClosed 1 re-derived from verified-absent sentinels over 5 recorded task rows (1 of 5 recorded task rows map to verified-absent sentinels)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId cscbusdc-clearstar:gap:control:mint-meta:cscbusdc-clearstar:51cff8b60925333f3cd9:keyCustody absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): sentinel match present carries forward",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): sentinel match present carries forward",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): sentinel match present carries forward",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): sentinel match present carries forward"
+      ],
+      "rationale": "Mechanical split closure: some sentinels are checker-confirmed absent while sibling, adverse or successor obligations remain carried; on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "cscbusdc-clearstar:gap:control:mint-meta:cscbusdc-clearstar:244260a3f59a9cfacdb7:keyCustody",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "cscbusdc-clearstar:gap:control:mint-meta:cscbusdc-clearstar:3b05e05ea9fb0b7f54b9:keyCustody",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "cscbusdc-clearstar:gap:control:mint-meta:cscbusdc-clearstar:9041d7dcbb7a957e071d:keyCustody",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "cscbusdc-clearstar:gap:control:mint-meta:cscbusdc-clearstar:b0df5b536c4824390a51:keyCustody",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Re-review when the carried sentinels for DEPLOYMENT_CONTROLS:cscbusdc-clearstar become absent, or when new evidence replaces them.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "DEPLOYMENT_CONTROLS:ethenausdc-steakhouse",
+      "taskIds": [
+        "V9G-831afa91db916fee",
+        "V9G-b9161250907d8a3f"
+      ],
+      "workType": "DEPLOYMENT_CONTROLS",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): still-open split verdict; factsClosed 4 re-derived from verified-absent sentinels over 6 recorded task rows (4 of 6 recorded task rows map to verified-absent sentinels)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId ethenausdc-steakhouse:gap:control:mint-meta:ethenausdc-steakhouse:3750f8b4c022cb0127be:keyCustody absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId ethenausdc-steakhouse:gap:control:mint-meta:ethenausdc-steakhouse:5d5e39746311e26213fb:keyCustody absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId ethenausdc-steakhouse:gap:control:mint-meta:ethenausdc-steakhouse:acec6ba140026022eb0d:keyCustody absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId ethenausdc-steakhouse:gap:control:mint-meta:ethenausdc-steakhouse:b5de3eb6225df051bc52:keyCustody absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): sentinel match present carries forward",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): sentinel match present carries forward"
+      ],
+      "rationale": "Mechanical split closure: some sentinels are checker-confirmed absent while sibling, adverse or successor obligations remain carried; on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "ethenausdc-steakhouse:gap:control:mint-meta:ethenausdc-steakhouse:2e100b2f6f32ce6348f7:keyCustody",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "ethenausdc-steakhouse:gap:control:mint-meta:ethenausdc-steakhouse:19eaf935a6d75e215b00:keyCustody",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Re-review when the carried sentinels for DEPLOYMENT_CONTROLS:ethenausdc-steakhouse become absent, or when new evidence replaces them.",
+      "factsClosed": 4
+    },
+    {
+      "claimGroupId": "DEPLOYMENT_CONTROLS:usda-anzens",
+      "taskIds": [
+        "V9G-00b9886e2287ca3b"
+      ],
+      "workType": "DEPLOYMENT_CONTROLS",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): still-open split verdict; factsClosed 1 re-derived from verified-absent sentinels over 2 recorded task rows (1 of 2 recorded task rows map to verified-absent sentinels)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usda-anzens:gap:deployment-control:mint-meta:usda-anzens:db2a83cdb7394d19f377 absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): sentinel match present carries forward"
+      ],
+      "rationale": "Mechanical split closure: some sentinels are checker-confirmed absent while sibling, adverse or successor obligations remain carried; on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "usda-anzens:gap:deployment-controls",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Re-review when the carried sentinels for DEPLOYMENT_CONTROLS:usda-anzens become absent, or when new evidence replaces them.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "DEPLOYMENT_CONTROLS:usdv-delpho",
+      "taskIds": [],
+      "workType": "DEPLOYMENT_CONTROLS",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 5 re-derived from verified-absent sentinels over 5 recorded task rows (V9G-44f38196cf2c1a99, V9G-4fa4935da190175c, V9G-5643a1222a0ffa71, V9G-91c31f1ce181a4c7, V9G-9e2171054e5e6cf9)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usdv-delpho:gap:control:bridge-supply:usdv-delpho:32c1c40268375339576d:authority absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usdv-delpho:gap:control:bridge-supply:usdv-delpho:32c1c40268375339576d:claimImpairment absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usdv-delpho:gap:control:bridge-supply:usdv-delpho:32c1c40268375339576d:capAuthority absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usdv-delpho:gap:control:bridge-supply:usdv-delpho:32c1c40268375339576d:incidentState absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usdv-delpho:gap:deployment-control:bridge-supply:usdv-delpho:32c1c40268375339576d absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens DEPLOYMENT_CONTROLS:usdv-delpho.",
+      "factsClosed": 5
+    },
+    {
+      "claimGroupId": "EXIT_DEX_COVERAGE:a7a5-old-vector",
+      "taskIds": [],
+      "workType": "EXIT_DEX_COVERAGE",
+      "resolutionMode": "producer-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-dbb3bee6bf393d34)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId a7a5-old-vector:gap:exit-portfolio-coverage absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens EXIT_DEX_COVERAGE:a7a5-old-vector.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "EXIT_DEX_COVERAGE:usde-ethena",
+      "taskIds": [],
+      "workType": "EXIT_DEX_COVERAGE",
+      "resolutionMode": "producer-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-5589ffdcc3960e90)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usde-ethena:gap:exit-portfolio-coverage absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens EXIT_DEX_COVERAGE:usde-ethena.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "EXIT_OUTPUT:gldt-gold-dao",
+      "taskIds": [],
+      "workType": "EXIT_OUTPUT",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-d713c4ff0622ad48)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId gldt-gold-dao:gap:route:redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:physical-to-usd:gldt-gold-dao:output absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens EXIT_OUTPUT:gldt-gold-dao.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "EXIT_OUTPUT:u-united-stables",
+      "taskIds": [],
+      "workType": "EXIT_OUTPUT",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-8680df4902681391)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId u-united-stables:gap:route:redemption:redemption:bb7cfe27-10b3-44dc-ab9a-e3545970e7fb:redemption:u-united-stables:stablecoin-redeem:output absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens EXIT_OUTPUT:u-united-stables.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "EXIT_RUNTIME_ROUTE:apyusd-apyx",
+      "taskIds": [],
+      "workType": "EXIT_RUNTIME_ROUTE",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 2 re-derived from verified-absent sentinels over 2 recorded task rows (V9G-10c96d57966e8b23, V9G-5701ad6b16a7515c)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId apyusd-apyx:gap:exit-route:redemption:redemption:99ebec5b-142f-43da-bf11-4d54b019d7b6:redemption:apyusd-apyx:queue-redeem:cost absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId apyusd-apyx:gap:exit-route:redemption:redemption:99ebec5b-142f-43da-bf11-4d54b019d7b6:redemption:apyusd-apyx:queue-redeem:settlement absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens EXIT_RUNTIME_ROUTE:apyusd-apyx.",
+      "factsClosed": 2
+    },
+    {
+      "claimGroupId": "EXIT_RUNTIME_ROUTE:iusd-infinifi",
+      "taskIds": [],
+      "workType": "EXIT_RUNTIME_ROUTE",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-dcb6808f8a711468)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId iusd-infinifi:gap:exit-route:redemption:redemption:e74745be-e79f-4554-be63-656cb935cf40:redemption:iusd-infinifi:queue-redeem:settlement absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens EXIT_RUNTIME_ROUTE:iusd-infinifi.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "EXIT_RUNTIME_ROUTE:u-united-stables",
+      "taskIds": [],
+      "workType": "EXIT_RUNTIME_ROUTE",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-6d30e33fc1939027)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId u-united-stables:gap:exit-route:redemption:redemption:bb7cfe27-10b3-44dc-ab9a-e3545970e7fb:redemption:u-united-stables:stablecoin-redeem:cost absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens EXIT_RUNTIME_ROUTE:u-united-stables.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "EXIT_RUNTIME_ROUTE:usdn-smardex",
+      "taskIds": [],
+      "workType": "EXIT_RUNTIME_ROUTE",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-f230fe5afed2456c)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usdn-smardex:gap:exit-route:redemption:redemption:99ebec5b-142f-43da-bf11-4d54b019d7b6:redemption:usdn-smardex:collateral-redeem:settlement absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens EXIT_RUNTIME_ROUTE:usdn-smardex.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "EXIT_RUNTIME_ROUTE:zchf-frankencoin",
+      "taskIds": [],
+      "workType": "EXIT_RUNTIME_ROUTE",
+      "resolutionMode": "producer-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9S-1fd9f2ce12b747b2)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): reasonCode missing-same-notional-route at \"exit:missing-same-notional-route\" absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens EXIT_RUNTIME_ROUTE:zchf-frankencoin.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "MECHANISM_REVIEW:brz-transfero",
+      "taskIds": [],
+      "workType": "MECHANISM_REVIEW",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 3 re-derived from verified-absent sentinels over 3 recorded task rows (V9G-fb27f4cbf6589174, V9G-6b0e3fca95381d64, V9G-5f10c90fdd45a329)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId brz-transfero:gap:mechanism-review:assuranceAndReconciliation absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId brz-transfero:gap:mechanism-review:claimAndSegregation absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId brz-transfero:gap:mechanism-review:custodyContinuity absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens MECHANISM_REVIEW:brz-transfero.",
+      "factsClosed": 3
+    },
+    {
+      "claimGroupId": "MECHANISM_REVIEW:chfau-allunity",
+      "taskIds": [
+        "V9G-a16f279f49f58e0d"
+      ],
+      "workType": "MECHANISM_REVIEW",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): still-open split verdict; factsClosed 1 re-derived from verified-absent sentinels over 2 recorded task rows (V9G-b8fe8e0bd2bd22fe)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId chfau-allunity:gap:mechanism-review:assuranceAndReconciliation absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): sentinel match present carries forward"
+      ],
+      "rationale": "Mechanical split closure: some sentinels are checker-confirmed absent while sibling, adverse or successor obligations remain carried; on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "chfau-allunity:gap:mechanism-review:custodyContinuity",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Re-review when the carried sentinels for MECHANISM_REVIEW:chfau-allunity become absent, or when new evidence replaces them.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "MECHANISM_REVIEW:mxnt-tether",
+      "taskIds": [],
+      "workType": "MECHANISM_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-ee1ca59d59ab7a61)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId mxnt-tether:gap:mechanism-review:assuranceAndReconciliation absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens MECHANISM_REVIEW:mxnt-tether.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "MECHANISM_REVIEW:qcad-stablecorp",
+      "taskIds": [],
+      "workType": "MECHANISM_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-4f3cfbcc412c06a3)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId qcad-stablecorp:gap:mechanism-review:assuranceAndReconciliation absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens MECHANISM_REVIEW:qcad-stablecorp.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "MECHANISM_REVIEW:wmxn-ripio",
+      "taskIds": [],
+      "workType": "MECHANISM_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-d474ebdfca7a64f9)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId wmxn-ripio:gap:mechanism-review:assuranceAndReconciliation absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens MECHANISM_REVIEW:wmxn-ripio.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "MINT_AUTHORITY:cngn-compliant-naira",
+      "taskIds": [],
+      "workType": "MINT_AUTHORITY",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-25e59d3845d00002)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId cngn-compliant-naira:gap:economic-control:mint::upgrade absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens MINT_AUTHORITY:cngn-compliant-naira.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "MINT_AUTHORITY:fusd-finchain",
+      "taskIds": [],
+      "workType": "MINT_AUTHORITY",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-e0962fe1aed461e3)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId fusd-finchain:gap:economic-control:mint absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens MINT_AUTHORITY:fusd-finchain.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "MINT_AUTHORITY:sdai-sky",
+      "taskIds": [],
+      "workType": "MINT_AUTHORITY",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9S-08660b72896cef06)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): reasonCode missing-mint-authority absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens MINT_AUTHORITY:sdai-sky.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "ORACLE_PROFILE:bread-bread-coop",
+      "taskIds": [],
+      "workType": "ORACLE_PROFILE",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 2 re-derived from verified-absent sentinels over 2 recorded task rows (V9G-58aec761171ca75a, V9G-8f5b56eb55f1866b)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId bread-bread-coop:gap:economic-control:oracle absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId bread-bread-coop:gap:economic-control:oracle::tier absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens ORACLE_PROFILE:bread-bread-coop.",
+      "factsClosed": 2
+    },
+    {
+      "claimGroupId": "ORACLE_PROFILE:ylds-figure",
+      "taskIds": [],
+      "workType": "ORACLE_PROFILE",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 2 re-derived from verified-absent sentinels over 2 recorded task rows (V9G-1aa4e1ff80d2d142, V9G-86f4c5b08895e173)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId ylds-figure:gap:economic-control:oracle absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId ylds-figure:gap:economic-control:oracle::tier absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens ORACLE_PROFILE:ylds-figure.",
+      "factsClosed": 2
+    },
+    {
+      "claimGroupId": "PEG_INPUT:copm-minteo",
+      "taskIds": [],
+      "workType": "PEG_INPUT",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-de1a20cb06081d98)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId copm-minteo:gap:peg absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens PEG_INPUT:copm-minteo.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "PEG_INPUT:itry-brix",
+      "taskIds": [],
+      "workType": "PEG_INPUT",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-e68a614d1885e307)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId itry-brix:gap:peg absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens PEG_INPUT:itry-brix.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "PEG_INPUT:iusd-indigo-protocol",
+      "taskIds": [],
+      "workType": "PEG_INPUT",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-ec6d9e94ed9432e0)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId iusd-indigo-protocol:gap:peg absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens PEG_INPUT:iusd-indigo-protocol.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "PEG_INPUT:rcusd-r25",
+      "taskIds": [],
+      "workType": "PEG_INPUT",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-42703d992a682a9e)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId rcusd-r25:gap:peg absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens PEG_INPUT:rcusd-r25.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "PEG_INPUT:rusd-reservoir",
+      "taskIds": [],
+      "workType": "PEG_INPUT",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-0d90784f74ca0f70)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId rusd-reservoir:gap:peg absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens PEG_INPUT:rusd-reservoir.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "PEG_INPUT:tbrl-tenbin",
+      "taskIds": [],
+      "workType": "PEG_INPUT",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-eb5bbf1db6494066)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId tbrl-tenbin:gap:peg absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens PEG_INPUT:tbrl-tenbin.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "PEG_INPUT:usdr-rise",
+      "taskIds": [],
+      "workType": "PEG_INPUT",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-1a22715f55d7e937)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usdr-rise:gap:peg absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens PEG_INPUT:usdr-rise.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "PEG_INPUT:usdso-somnia",
+      "taskIds": [],
+      "workType": "PEG_INPUT",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-2e7a85e7c8d8d13a)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usdso-somnia:gap:peg absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens PEG_INPUT:usdso-somnia.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "PEG_INPUT:uusd-youves",
+      "taskIds": [],
+      "workType": "PEG_INPUT",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-7aae8ee89ee226ac)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId uusd-youves:gap:peg absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens PEG_INPUT:uusd-youves.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "PEG_INPUT:yzusd-yuzu",
+      "taskIds": [],
+      "workType": "PEG_INPUT",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-7b54bc490c3c7c28)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId yzusd-yuzu:gap:peg absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens PEG_INPUT:yzusd-yuzu.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:arcusdc-galaxy",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-54206f9d316588e5)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId arcusdc-galaxy:gap:lender-book absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:arcusdc-galaxy.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:armusdcs-wintermute",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-488dcb71baf1205e)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId armusdcs-wintermute:gap:lender-book absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:armusdcs-wintermute.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:bbqusdc-steakhouse",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-74d843923a96689b)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId bbqusdc-steakhouse:gap:lender-book absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:bbqusdc-steakhouse.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:brl1-brl1",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-34141814c565ac53)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId brl1-brl1:gap:reserve-composition absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:brl1-brl1.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:brlv-crown",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-ece62f833cfae0a5)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId brlv-crown:gap:reserve-composition absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:brlv-crown.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:buck-bucket-protocol",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-261803cac454a3bd)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId buck-bucket-protocol:gap:reserve-composition absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:buck-bucket-protocol.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:chfau-allunity",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-29746b33452ed269)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId chfau-allunity:gap:reserve-composition absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:chfau-allunity.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:ethenausdc-steakhouse",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-0a86378937a032d5)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId ethenausdc-steakhouse:gap:lender-book absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:ethenausdc-steakhouse.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:eurau-allunity",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-a1fd7598877e0789)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId eurau-allunity:gap:reserve-composition absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:eurau-allunity.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:gtusdc-gauntlet",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-e67834f021e14e3a)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId gtusdc-gauntlet:gap:lender-book absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:gtusdc-gauntlet.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:gusdcq-galaxy",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-74e5a9534397f4d0)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId gusdcq-galaxy:gap:lender-book absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:gusdcq-galaxy.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:gusdtq-galaxy",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-6f2e0cb921bb5ee0)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId gusdtq-galaxy:gap:lender-book absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:gusdtq-galaxy.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:idrx-idrx",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-6b26d2158a25d147)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId idrx-idrx:gap:reserve-composition absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:idrx-idrx.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:iusd-initia",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-f6d5d37c67891277)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId iusd-initia:gap:reserve-composition absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:iusd-initia.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:kpkusdcprime-kpk",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-f0b66ecfc6537ed2)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId kpkusdcprime-kpk:gap:lender-book absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:kpkusdcprime-kpk.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:kpkusdcyield-kpk",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-721808cf6941a069)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId kpkusdcyield-kpk:gap:lender-book absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:kpkusdcyield-kpk.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:krusdc-keyrock",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-9d4107775d65edbf)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId krusdc-keyrock:gap:lender-book absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:krusdc-keyrock.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:ousd-open-standard",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-bb168e3d7fe084a9)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId ousd-open-standard:gap:reserve-residual:reserve:6ab01299e2eee79e1066a25f absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:ousd-open-standard.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:pendleusdc-pendle",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-8efc0a754e7c4824)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId pendleusdc-pendle:gap:lender-book absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:pendleusdc-pendle.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:senpathusd-sentora",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-f080e88301e6a4ea)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId senpathusd-sentora:gap:lender-book absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:senpathusd-sentora.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:sirloinusdc-steakhouse",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-95e6718d8d75aacb)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId sirloinusdc-steakhouse:gap:lender-book absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:sirloinusdc-steakhouse.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:skymoneyusdtsavings-sky",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-045dd0b39c076044)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId skymoneyusdtsavings-sky:gap:lender-book absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:skymoneyusdtsavings-sky.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:sparkusdc-spark",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-09e832b8a4198f2f)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId sparkusdc-spark:gap:lender-book absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:sparkusdc-spark.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:sparkusdtbc-spark",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-58bb5727b9e747a8)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId sparkusdtbc-spark:gap:lender-book absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:sparkusdtbc-spark.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:steakcusdc-steakhouse",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-2f77c53c1ced7d38)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId steakcusdc-steakhouse:gap:lender-book absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:steakcusdc-steakhouse.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:steakeurcv-steakhouse",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-d4ca1b54dcffcf1a)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId steakeurcv-steakhouse:gap:lender-book absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:steakeurcv-steakhouse.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:steakusdg-steakhouse",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-d59efad25645fdf8)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId steakusdg-steakhouse:gap:lender-book absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:steakusdg-steakhouse.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:susd-solayer",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-1a2ac93120c1ec08)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId susd-solayer:gap:reserve-composition absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:susd-solayer.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:usd0-usual",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-47bb6a329e32299f)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usd0-usual:gap:reserve-composition absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:usd0-usual.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:usdg-paxos",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-826d7b02724af1ed)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usdg-paxos:reserve-bound:usdg-paxos:government-mmf-shares:2026-08-31:open-ended-maturity:unavailable absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:usdg-paxos.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:usdh-hubble",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-90e79c15abd19da7)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usdh-hubble:gap:reserve-composition absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:usdh-hubble.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:usdm-monetrix",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-9334478c0760aff9)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usdm-monetrix:gap:reserve-composition absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:usdm-monetrix.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:usdpt-western-union",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-f133c060f00e1995)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usdpt-western-union:reserve-bound:usdpt-western-union:two-cusip-mmf-shares:open-ended-maturity:unavailable absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:usdpt-western-union.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:usdxl-last",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-3e97f6b48b6386b8)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usdxl-last:gap:reserve-composition absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:usdxl-last.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:ylds-figure",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-0b8ff19f8f668f34)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId ylds-figure:gap:reserve-composition absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:ylds-figure.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:zarp-zarp",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-23d08ba85c84d129)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zarp-zarp:reserve-bound:zarp-zarp:call-current-accounts:maturity-applicability:unavailable absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:zarp-zarp.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:zchf-frankencoin",
+      "taskIds": [],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "producer-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 6 re-derived from verified-absent sentinels over 6 recorded task rows (V9G-4118b012b07cb0dd, V9G-6554180547cc8893, V9G-79de01bee969453c, V9G-ba2e4dad6710279e, V9G-c181e2c73fe617ed, V9G-d00a1113c8a8cae4)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:110fa719f73a2e4f46843431:stale absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:91020048724febe29e9f7c4b:stale absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:9590a174ca5687be95e08d3d:stale absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:a9d3383bd4da4c49cda44990:stale absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:c2cd8696adf39c862c7a9ab5:stale absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:ef0ac3be087c1767931e656a:stale absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_COMPOSITION:zchf-frankencoin.",
+      "factsClosed": 6
+    },
+    {
+      "claimGroupId": "RESERVE_SLICE:cusd-cap",
+      "taskIds": [],
+      "workType": "RESERVE_SLICE",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-692d62f418556715)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId cusd-cap:gap:reserve:reserve:9820e4da9360b19d9320efcf:liquidity absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_SLICE:cusd-cap.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_SLICE:deuro-deuro",
+      "taskIds": [],
+      "workType": "RESERVE_SLICE",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-8fd540c6e7474f09)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId deuro-deuro:gap:reserve:reserve:91020048724febe29e9f7c4b:liquidity absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_SLICE:deuro-deuro.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_SLICE:idrt-rupiah-token",
+      "taskIds": [],
+      "workType": "RESERVE_SLICE",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 2 re-derived from verified-absent sentinels over 2 recorded task rows (V9G-3e58f87d60e4ad89, V9G-8c3bc960cd87071f)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId idrt-rupiah-token:gap:reserve:reserve:a04ce16f6cdeba9c7105a50e:liquidity absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId idrt-rupiah-token:gap:reserve:reserve:a04ce16f6cdeba9c7105a50e:maturity absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_SLICE:idrt-rupiah-token.",
+      "factsClosed": 2
+    },
+    {
+      "claimGroupId": "RESERVE_SLICE:pathusd-bridge",
+      "taskIds": [],
+      "workType": "RESERVE_SLICE",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-8de0ba318d0a408d)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId pathusd-bridge:gap:reserve:reserve:1c4dd3588a3d275a0d87b130:maturity absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_SLICE:pathusd-bridge.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_SLICE:sbold-k3-capital",
+      "taskIds": [],
+      "workType": "RESERVE_SLICE",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-c1ac61ff69922d66)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId sbold-k3-capital:gap:reserve:reserve:c967128e84e617e34aef61e0:liquidity absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_SLICE:sbold-k3-capital.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_SLICE:usat-tether",
+      "taskIds": [],
+      "workType": "RESERVE_SLICE",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-4a1410f5fc1f1d0b)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usat-tether:gap:reserve:reserve:4a28c5b1649aad4b67f65051:maturity absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_SLICE:usat-tether.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_SLICE:usbd-bima",
+      "taskIds": [],
+      "workType": "RESERVE_SLICE",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-5e950d14103960ca)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usbd-bima:gap:reserve:reserve:7c68a0af082d0a1e2a0888c8:liquidity absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_SLICE:usbd-bima.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_SLICE:usdg-paxos",
+      "taskIds": [],
+      "workType": "RESERVE_SLICE",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 4 re-derived from verified-absent sentinels over 4 recorded task rows (V9G-820192c443551717, V9G-8a1ccb298b6e4563, V9G-9e5f720e9a59916c, V9G-d7b8602cd4ac73d6)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usdg-paxos:gap:reserve:reserve:60e6269db0863ac9295fad18:maturity absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usdg-paxos:gap:reserve:reserve:7153a708cb4ae55891f41ec2:maturity absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usdg-paxos:gap:reserve:reserve:b1af3f04368a65a70b436455:maturity absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usdg-paxos:gap:reserve:reserve:e28b774af2fc383cd452e6c4:maturity absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_SLICE:usdg-paxos.",
+      "factsClosed": 4
+    },
+    {
+      "claimGroupId": "RESERVE_SLICE:usdp-paxos",
+      "taskIds": [],
+      "workType": "RESERVE_SLICE",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 1 re-derived from verified-absent sentinels over 1 recorded task rows (V9G-935cdda5f0258af7)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usdp-paxos:gap:reserve:reserve:1b2fd4c390933bf636a4dd88:maturity absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_SLICE:usdp-paxos.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_SLICE:usdpt-western-union",
+      "taskIds": [],
+      "workType": "RESERVE_SLICE",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 2 re-derived from verified-absent sentinels over 2 recorded task rows (V9G-abc66824542590cb, V9G-ffc06bf7641a95d7)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usdpt-western-union:gap:reserve:reserve:5a93141d5c5742867a192dce:maturity absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId usdpt-western-union:gap:reserve:reserve:6185076df20d4fe92bdc7f66:maturity absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_SLICE:usdpt-western-union.",
+      "factsClosed": 2
+    },
+    {
+      "claimGroupId": "RESERVE_SLICE:zchf-frankencoin",
+      "taskIds": [],
+      "workType": "RESERVE_SLICE",
+      "resolutionMode": "producer-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sentinel-sweep/1798222774",
+      "evidence": [
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): closed verdict; factsClosed 24 re-derived from verified-absent sentinels over 24 recorded task rows (V9G-09689f51c3c400a4, V9G-188c13fc0d72f8e3, V9G-188f139fa23a935b, V9G-246b61d8e2939cca, V9G-25674c4ef498f597, V9G-2a7714353d1a5b97, V9G-36abf39976ed95d7, V9G-380513dc1a834cbe, V9G-442daa70a11f3793, V9G-47d4bbaeb8b4a392, V9G-4cf95a469899da40, V9G-69a95c8b12b11b8f, V9G-6fbabb2e989be520, V9G-7bb8011d001432ed, V9G-9af70b2638ed8818, V9G-9f76da1e0b4300f6, V9G-a0f1ec3829c4425b, V9G-b3713fc3391a0829, V9G-b5c2efa5ba42db74, V9G-b63f1f288af92a6c, V9G-c153302f20b46fde, V9G-e5d83a3d9ec310cd, V9G-f07d7ce82b972599, V9G-fba8db21d38164ca)",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:110fa719f73a2e4f46843431:maturity absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:110fa719f73a2e4f46843431:obligorConcentration absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:110fa719f73a2e4f46843431:liquidity absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:110fa719f73a2e4f46843431:assetClass absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:91020048724febe29e9f7c4b:maturity absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:91020048724febe29e9f7c4b:assetClass absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:91020048724febe29e9f7c4b:obligorConcentration absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:91020048724febe29e9f7c4b:liquidity absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:9590a174ca5687be95e08d3d:assetClass absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:9590a174ca5687be95e08d3d:liquidity absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:9590a174ca5687be95e08d3d:obligorConcentration absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:9590a174ca5687be95e08d3d:maturity absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:a9d3383bd4da4c49cda44990:assetClass absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:a9d3383bd4da4c49cda44990:obligorConcentration absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:a9d3383bd4da4c49cda44990:liquidity absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:a9d3383bd4da4c49cda44990:maturity absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:c2cd8696adf39c862c7a9ab5:assetClass absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:c2cd8696adf39c862c7a9ab5:obligorConcentration absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:c2cd8696adf39c862c7a9ab5:liquidity absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:c2cd8696adf39c862c7a9ab5:maturity absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:ef0ac3be087c1767931e656a:obligorConcentration absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:ef0ac3be087c1767931e656a:assetClass absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:ef0ac3be087c1767931e656a:maturity absent",
+        "registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8): gapId zchf-frankencoin:gap:reserve:reserve:ef0ac3be087c1767931e656a:liquidity absent"
+      ],
+      "rationale": "Mechanical sentinel closure: every machine-checkable sentinel on the latest decision is checker-confirmed absent on a replay-verified registry sweep in registry 19ef042dc8fc49144ec456885de001aa3213caa8f4faedebca01996022cd7be2 @ 1798222774 (missing-data identity 8de144af7fd66c152712154a3bea798aba086288c4e6154d81219696d0d974a8). No new issuer evidence was reviewed; factsClosed is re-derived from verified-absent sentinels over the decision's task rows and recorded here, never taken from the reviewer.",
+      "changeRefs": [],
+      "sentinels": [],
+      "nextReviewTrigger": "Re-review if a future missing-data registry reopens RESERVE_SLICE:zchf-frankencoin.",
+      "factsClosed": 24
+    }
+  ]
+}

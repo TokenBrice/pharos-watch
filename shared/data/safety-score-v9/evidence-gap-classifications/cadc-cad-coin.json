@@ -61,6 +61,33 @@
         "surface:df83ff84017901c6f66680e3"
       ],
       "rationale": "No numeric same-notional executable redemption capacity, daily payout limit, or funded liquidity floor is published for CADC. The Ontario Securities Commission decision (2026-10-22) and Loon Terms of Service (February 2026) establish 1:1 CAD redemption exclusively for onboarded Authorized Participants with Canadian bank accounts, note that there is no minimum or maximum issuance cap, and preserve suspension rights during forks, security incidents, or operational events without stating a redemption throughput ceiling or committed cash buffer. PayTrie's CADC FAQs (updated 2026-10-27) split rails at CAD 10,000 (Interac e-Transfer below CAD 10,000; wire transfer above CAD 10,000) and state that large OTC orders outside website maximums are handled by email without publishing the website maximums or aggregate daily redemption capacity."
+    },
+    {
+      "_order": 2293,
+      "id": "sw3-3a1-20261225-cadc-cad-coin-exit-settlement",
+      "assetId": "cadc-cad-coin",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:cadc-cad-coin:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Loon Terms of Service (February 2026) Section 17(j) commits only to executing accepted orders 'as soon as commercially reasonable' and disclaims delays from payment system timing, blockchain conditions, compliance reviews, or operational factors; Section 17(e) reserves unilateral suspension and decline rights without notice. Neither Loon's Support Centre, PayTrie's CADC FAQs, nor the October 22, 2026 Ontario Securities Commission decision establishes a binding maximum settlement SLA or business-day bank-credit deadline.",
+      "sourcesRefs": [
+        "source:3bf3de64cfe260f1f44d52d4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:91db793889ab6bcadc46b50d",
+        "surface:fb335181debb3fee1d5563af",
+        "surface:900314db459487bfecc23c86",
+        "surface:eaede0ca936d07672bf8e5bd"
+      ]
     }
   ],
   "sourceObservations": [
@@ -122,6 +149,18 @@
         "location": "PayTrie CADC FAQs — Can I buy and sell CADC via OTC? (Last updated 27 Oct, 2026)",
         "excerpt": "Yes, Paytrie has the ability to process large OTC orders outside of the maximum amounts available on the website. To request an OTC order, please send an email to otc@paytrie.com.",
         "assertion": "PayTrie references unspecified website maximums and email-based OTC handling without publishing numeric daily redemption limits or funded liquidity capacity."
+      }
+    },
+    {
+      "_order": 3310,
+      "id": "source:3bf3de64cfe260f1f44d52d4",
+      "value": {
+        "url": "https://loon.finance/terms-of-service",
+        "observedAt": "2026-12-25T19:19:00Z",
+        "datumAsOf": null,
+        "location": "Section 17(e) and Section 17(j) (Last Updated: February 2026)",
+        "excerpt": "17(j) You authorize us to execute your order as soon as commercially reasonable after submission and acceptance within the Authorized Channels. We are not responsible for delays caused by payment system timing, network congestion, blockchain conditions, compliance reviews, or other operational factors... 17(e) We reserve the right to (i) change, suspend, or discontinue any aspect of the CADC Services at any time, including hours of operation or availability of any feature, without notice and without liability, and (ii) decline to process any issuance or redemption without prior notice",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for cadc-cad-coin."
       }
     }
   ],
@@ -190,6 +229,11 @@
       "_order": 3803,
       "id": "surface:df83ff84017901c6f66680e3",
       "value": "https://paytrie.com/cadc"
+    },
+    {
+      "_order": 3919,
+      "id": "surface:fb335181debb3fee1d5563af",
+      "value": "https://loon.finance/support-centre/"
     }
   ]
 }

@@ -1,13 +1,4 @@
-/**
- * Corpus replay gate.
- *
- * Every registered adapter either replays a captured or explicitly synthetic
- * payload through the shared harness — proving `validateAdapterOutput` passes
- * and the emitted `freshnessMode` is one the descriptor admits — or carries a
- * reviewed exemption reason. Numeric rows also pin independent composition and
- * telemetry expectations. Each replayed adapter proves that an upstream failure
- * surfaces as an error or a `degraded` warning, not a plausible wrong snapshot.
- */
+/** Corpus replay gate: validates happy-path outputs, freshness modes, and drift/G6 fail-closed behavior. */
 import { describe, expect, it, vi } from "vitest";
 import { LIVE_RESERVE_ADAPTER_DEFINITIONS } from "@shared/lib/live-reserve-adapters";
 import { LIVE_RESERVE_ADAPTER_KEYS, type LiveReserveAdapterKey, type LiveReserveWarning } from "@shared/types/live-reserves";
@@ -425,8 +416,6 @@ describe("adapter corpus replay", () => {
     expect(stale, "corpus entries name adapter keys that no longer exist").toEqual([]);
 
     const backlogKeys = Object.keys(CORPUS_BACKLOG).sort();
-    // Vitest swallows console.* on green runs; process.stdout.write lands the
-    // debt report in the test output either way.
     process.stdout.write(
       `corpus backlog: ${backlogKeys.length} adapter(s) still owe a committed wire capture\n` +
         backlogKeys.map((key) => `  - ${key}`).join("\n") +
@@ -438,6 +427,7 @@ describe("adapter corpus replay", () => {
     const { result, network, config } = await runAdapter(key, corpusCase.coin ?? corpusCase.coinId, {
       network: corpusCase.network,
       nowSec: corpusCase.nowSec,
+      ...(corpusCase.ctx ? { ctx: corpusCase.ctx } : {}),
     });
 
     expect(result.slices.length).toBeGreaterThan(0);
@@ -469,22 +459,18 @@ describe("adapter corpus replay", () => {
   });
 
   it.each(caseEntries)("%s surfaces upstream failure or shape drift instead of publishing it", async (key, corpusCase) => {
-    // Retryable 5xx drift rows exercise the production 1 s + 2 s backoff. Fake
-    // only the timer primitives so the retry policy still runs, then advance it
-    // instead of sleeping on the wall clock.
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
       const { drift } = corpusCase;
       const runPromise = runAdapter(key, corpusCase.coin ?? corpusCase.coinId, {
         network: drift.network,
         nowSec: drift.nowSec ?? corpusCase.nowSec,
+        ...(corpusCase.ctx ? { ctx: corpusCase.ctx } : {}),
         validate: false,
       }).then(
         (value) => ({ status: "ok" as const, value }),
         (error: unknown) => ({ status: "error" as const, error }),
       );
-      // Let the first attempt settle before advancing, so its per-request
-      // timeout is disposed instead of firing during the backoff.
       await vi.advanceTimersByTimeAsync(0);
       await vi.runAllTimersAsync();
       const run = await runPromise;
@@ -718,8 +704,6 @@ describe("theo-thusd-redemption invariants", () => {
     expect(result.metadata?.totalReserveUsd).toBeUndefined();
     expect(result.metadata?.collateralizationRatio).toBeUndefined();
     expect(result.metadata?.sourceTimestamp).toBeUndefined();
-    // The producing block comes from Ethereum's latest header, and every state
-    // read is pinned to that Ethereum block through one Multicall3 batch.
     const ethereumEndpoints = (network.chainRpcs.get("ethereum")?.endpoints ?? []).map((endpoint) =>
       endpoint.url.replace(/\/$/, ""),
     );

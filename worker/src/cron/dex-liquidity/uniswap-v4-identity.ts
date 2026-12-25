@@ -7,6 +7,7 @@ import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { readCacheWithPolicy, writeCacheWithPolicy, type CachePolicy } from "../../lib/db-cache";
 import { fetchEvmBlockHeader, fetchEvmBlockNumber, fetchEvmMulticall3Aggregate3AtBlock, fetchEvmRpcBatch, fetchEvmStorageAtBlock, type EvmRpcOptions } from "../../lib/evm-rpc";
 import { rethrowIfAborted } from "../../lib/abort";
+import { mapWithConcurrency } from "../../lib/concurrency";
 import type { SlotDeadline } from "../../lib/cron-timeouts";
 import { buildUniswapV4MeasuredExecutionTarget } from "../measured-execution/inventory";
 import { computeUniswapV4PoolId, getUniswapV4Deployment, UNISWAP_V4_ADAPTER_PROFILE_ID, UNISWAP_V4_HOOK_FREE_ADDRESS, verifyUniswapV4Deployment, type UniswapV4Deployment } from "../measured-execution/uniswap-v4";
@@ -33,8 +34,11 @@ const TOKEN_ABI = parseAbi([
 const MAX_POOLS = 128;
 const MAX_REQUESTS = 384;
 const MIN_CHAIN_SETUP_REQUESTS = 4;
-const MAX_WALL_MS = 120_000;
+const MAX_WALL_MS = 45_000;
 const REQUEST_TIMEOUT_MS = 8_000;
+const V4_CACHED_STATE_BATCH_SIZE = 10;
+const V4_PRESCREEN_BATCH_SIZE = 20;
+const V4_PRESCREEN_MIN_POOLS = 4;
 const MAX_BLOCK_AGE_SEC = 30 * 60;
 const POOL_KEY_CACHE_VERSION = 1;
 const MAX_CACHED_POOL_KEYS = 2_000;
@@ -175,6 +179,12 @@ const DEFAULT_DEPENDENCIES: Dependencies = {
   verify: verifyUniswapV4Deployment,
 };
 
+export interface PreScreenedUniswapV4State {
+  sqrtPriceX96: bigint;
+  lpFee: number;
+  liquidity: bigint;
+}
+
 export async function readUniswapV4ExecutionCandidate(input: {
   deployment: UniswapV4Deployment;
   poolId: `0x${string}`;
@@ -182,6 +192,7 @@ export async function readUniswapV4ExecutionCandidate(input: {
   blockNumber: number;
   rpcOptions: EvmRpcOptions;
   cachedKey?: PoolKey;
+  preScreenedState?: PreScreenedUniswapV4State;
   onResolvedKey?: (key: PoolKey) => void;
   dependencies?: Pick<Dependencies, "rpcBatch" | "multicall" | "storage">;
 }): Promise<UniswapV4ExecutionCandidate | null> {
@@ -237,9 +248,18 @@ export async function readUniswapV4ExecutionCandidate(input: {
   // Hooked and native-currency keys remain excluded; native keys require an
   // independently reviewed metadata source instead of assuming wrapped ERC20.
   if (!key || !isEligibleHookFreeErc20Key(key)) return null;
+  if (input.preScreenedState && (
+    input.preScreenedState.sqrtPriceX96 <= 0n ||
+    input.preScreenedState.liquidity <= 0n ||
+    input.preScreenedState.lpFee !== key.feePips
+  )) {
+    return null;
+  }
   const calls = [
-    { label: "slot0", target: input.deployment.stateViewAddress, callData: encodeFunctionData({ abi: STATE_ABI, functionName: "getSlot0", args: [input.poolId] }), allowFailure: true },
-    { label: "liquidity", target: input.deployment.stateViewAddress, callData: encodeFunctionData({ abi: STATE_ABI, functionName: "getLiquidity", args: [input.poolId] }), allowFailure: true },
+    ...(input.preScreenedState ? [] : [
+      { label: "slot0", target: input.deployment.stateViewAddress, callData: encodeFunctionData({ abi: STATE_ABI, functionName: "getSlot0", args: [input.poolId] }), allowFailure: true },
+      { label: "liquidity", target: input.deployment.stateViewAddress, callData: encodeFunctionData({ abi: STATE_ABI, functionName: "getLiquidity", args: [input.poolId] }), allowFailure: true },
+    ]),
     ...[key.currency0, key.currency1].flatMap((currency, index) => [
       { label: `decimals${index}`, target: currency, callData: encodeFunctionData({ abi: TOKEN_ABI, functionName: "decimals" }), allowFailure: true },
       { label: `symbol${index}`, target: currency, callData: encodeFunctionData({ abi: TOKEN_ABI, functionName: "symbol" }), allowFailure: true },
@@ -249,8 +269,17 @@ export async function readUniswapV4ExecutionCandidate(input: {
   if (!results || results.length !== calls.length || results.some((row) => !row.success)) return null;
   const byLabel = new Map(results.map((row) => [row.label, row.returnData]));
   try {
-    const [sqrtPriceX96, , , lpFee] = decodeFunctionResult({ abi: STATE_ABI, functionName: "getSlot0", data: byLabel.get("slot0")! });
-    const liquidity = decodeFunctionResult({ abi: STATE_ABI, functionName: "getLiquidity", data: byLabel.get("liquidity")! });
+    let sqrtPriceX96: bigint;
+    let lpFee: number;
+    let liquidity: bigint;
+    if (input.preScreenedState) {
+      ({ sqrtPriceX96, lpFee, liquidity } = input.preScreenedState);
+    } else {
+      const [s, , , f] = decodeFunctionResult({ abi: STATE_ABI, functionName: "getSlot0", data: byLabel.get("slot0")! });
+      sqrtPriceX96 = s;
+      lpFee = f;
+      liquidity = decodeFunctionResult({ abi: STATE_ABI, functionName: "getLiquidity", data: byLabel.get("liquidity")! });
+    }
     if (sqrtPriceX96 <= 0n || liquidity <= 0n || lpFee !== key.feePips) return null;
     const tokens = [key.currency0, key.currency1].map((address, index) => ({
       address,
@@ -381,18 +410,24 @@ export async function enrichUniswapV4ExecutionTargets(input: {
     for (const entry of telemetry) incrementReason(entry.dropReasons, "rpc-unconfigured", entry.candidates);
     return telemetry;
   }
-  // Load immutable PoolId -> PoolKey caches so repeat runs spend 1 multicall on
-  // hook-free pools and 0 RPC calls on permanently ineligible hooked/native pools.
+  // Load immutable PoolId -> PoolKey caches in parallel (local D1 binding) so
+  // repeat runs spend batched multicalls on hook-free pools and 0 RPC calls on
+  // permanently ineligible hooked/native pools.
   const cachedKeysByChain = new Map<string, Map<string, PoolKey>>();
   if (input.db) {
     const readNowSec = Math.floor(Date.now() / 1_000);
-    for (const [chain, deployment] of deploymentsByChain) {
+    const db = input.db;
+    const reads = await mapWithConcurrency([...deploymentsByChain], 4, async ([chain, deployment]) => {
       try {
-        const read = await readCacheWithPolicy(input.db, poolKeyCachePolicy(deployment), readNowSec, input.signal);
-        if (read.usable) cachedKeysByChain.set(chain, new Map(Object.entries(read.value.keys)));
+        const read = await readCacheWithPolicy(db, poolKeyCachePolicy(deployment), readNowSec, input.signal);
+        return [chain, read.usable ? new Map(Object.entries(read.value.keys)) : null] as const;
       } catch (error) {
         rethrowIfAborted(error, input.signal);
+        return [chain, null] as const;
       }
+    });
+    for (const [chain, keys] of reads) {
+      if (keys) cachedKeysByChain.set(chain, keys);
     }
   }
   const activeProbes: PoolProbe[] = [];
@@ -479,20 +514,7 @@ export async function enrichUniswapV4ExecutionTargets(input: {
       };
       const pending: { pool: PoolEntry; target: DexMeasuredExecutionTarget }[] = [];
       const newlyResolvedKeys = new Map<string, PoolKey>();
-      for (const probe of chainProbes) {
-        if (budget.stopReason || identityStopReason) break;
-        if (Date.now() >= identityDeadlineMs) {
-          identityStopReason = "runtime-deadline-exceeded";
-          break;
-        }
-        const candidate = await readUniswapV4ExecutionCandidate({
-          deployment: probe.deployment, poolId: probe.poolId, retainedTvlUsd: probe.tvlUsd,
-          blockNumber: header.number, rpcOptions: identityRpcOptions, cachedKey: probe.cachedKey,
-          onResolvedKey: (key) => { newlyResolvedKeys.set(probe.poolId, key); },
-          dependencies: deps,
-        });
-        if (Date.now() >= identityDeadlineMs) identityStopReason = "runtime-deadline-exceeded";
-        if (identityStopReason) break;
+      const recordProbeCandidate = (probe: PoolProbe, candidate: UniswapV4ExecutionCandidate | null) => {
         for (const { stablecoinId, pool } of probe.references) {
           const target = candidate && buildUniswapV4MeasuredExecutionTarget({
             candidate, stablecoinId, chainAddressToId: input.chainAddressToId,
@@ -507,6 +529,171 @@ export async function enrichUniswapV4ExecutionTargets(input: {
             incrementReason(entryForChain(chain).dropReasons, "initialize-or-state-unresolved");
           }
         }
+      };
+
+      const cachedProbes = chainProbes.filter((probe) => probe.cachedKey != null);
+      const uncachedProbes = chainProbes.filter((probe) => probe.cachedKey == null);
+      const tokenMetaCache = new Map<string, { decimals: number; symbol: string }>();
+      const readCachedProbesIndividually = async (probesToRead: readonly PoolProbe[]) => {
+        for (const probe of probesToRead) {
+          if (budget.stopReason || identityStopReason) break;
+          if (Date.now() >= identityDeadlineMs) { identityStopReason = "runtime-deadline-exceeded"; break; }
+          const candidate = await readUniswapV4ExecutionCandidate({
+            deployment: probe.deployment, poolId: probe.poolId, retainedTvlUsd: probe.tvlUsd,
+            blockNumber: header.number, rpcOptions: identityRpcOptions, cachedKey: probe.cachedKey,
+            dependencies: deps,
+          });
+          if (Date.now() >= identityDeadlineMs) identityStopReason = "runtime-deadline-exceeded";
+          if (budget.stopReason || identityStopReason) break;
+          if (candidate) {
+            for (const token of candidate.tokens) tokenMetaCache.set(token.address, { decimals: token.decimals, symbol: token.symbol });
+          }
+          recordProbeCandidate(probe, candidate);
+        }
+      };
+
+      // Batch cached hook-free pools (up to 10 per Multicall3, deduplicating token
+      // decimals/symbol) so 40-80 repeat pools take ~5-8 RPCs instead of 40-80.
+      for (let start = 0; start < cachedProbes.length; start += V4_CACHED_STATE_BATCH_SIZE) {
+        if (budget.stopReason || identityStopReason) break;
+        if (Date.now() >= identityDeadlineMs) { identityStopReason = "runtime-deadline-exceeded"; break; }
+        const batch = cachedProbes.slice(start, start + V4_CACHED_STATE_BATCH_SIZE);
+        if (batch.length === 1) {
+          await readCachedProbesIndividually(batch);
+          continue;
+        }
+        const deployment = batch[0]!.deployment;
+        const missingTokens = new Set<`0x${string}`>();
+        const calls: Array<{ label: string; target: `0x${string}`; callData: `0x${string}`; allowFailure: true }> = [];
+        for (let idx = 0; idx < batch.length; idx++) {
+          const probe = batch[idx]!;
+          const key = probe.cachedKey!;
+          calls.push(
+            { label: `p${idx}-slot0`, target: deployment.stateViewAddress, callData: encodeFunctionData({ abi: STATE_ABI, functionName: "getSlot0", args: [probe.poolId] }), allowFailure: true },
+            { label: `p${idx}-liquidity`, target: deployment.stateViewAddress, callData: encodeFunctionData({ abi: STATE_ABI, functionName: "getLiquidity", args: [probe.poolId] }), allowFailure: true },
+          );
+          if (!tokenMetaCache.has(key.currency0)) missingTokens.add(key.currency0);
+          if (!tokenMetaCache.has(key.currency1)) missingTokens.add(key.currency1);
+        }
+        for (const currency of missingTokens) {
+          calls.push(
+            { label: `t-dec-${currency}`, target: currency, callData: encodeFunctionData({ abi: TOKEN_ABI, functionName: "decimals" }), allowFailure: true },
+            { label: `t-sym-${currency}`, target: currency, callData: encodeFunctionData({ abi: TOKEN_ABI, functionName: "symbol" }), allowFailure: true },
+          );
+        }
+        let results: Awaited<ReturnType<Dependencies["multicall"]>> = null;
+        try {
+          results = await deps.multicall(chain, calls, header.number, identityRpcOptions);
+        } catch (error) {
+          rethrowIfAborted(error, input.signal);
+        }
+        if (Date.now() >= identityDeadlineMs) identityStopReason = "runtime-deadline-exceeded";
+        if (budget.stopReason || identityStopReason) break;
+        if (!results || results.length !== calls.length) {
+          await readCachedProbesIndividually(batch);
+          continue;
+        }
+        const byLabel = new Map(results.map((row) => [row.label, row]));
+        for (const currency of missingTokens) {
+          const decRow = byLabel.get(`t-dec-${currency}`);
+          const symRow = byLabel.get(`t-sym-${currency}`);
+          if (!decRow?.success || !symRow?.success) continue;
+          try {
+            const decimals = decodeFunctionResult({ abi: TOKEN_ABI, functionName: "decimals", data: decRow.returnData });
+            const symbol = decodeFunctionResult({ abi: TOKEN_ABI, functionName: "symbol", data: symRow.returnData }).trim();
+            if (symbol && symbol.length <= 128) tokenMetaCache.set(currency, { decimals, symbol });
+          } catch { /* unreadable token metadata fails closed per pool below */ }
+        }
+        for (let idx = 0; idx < batch.length; idx++) {
+          const probe = batch[idx]!;
+          const key = probe.cachedKey!;
+          const slotRow = byLabel.get(`p${idx}-slot0`);
+          const liqRow = byLabel.get(`p${idx}-liquidity`);
+          const meta0 = tokenMetaCache.get(key.currency0);
+          const meta1 = tokenMetaCache.get(key.currency1);
+          let candidate: UniswapV4ExecutionCandidate | null = null;
+          if (slotRow?.success && liqRow?.success && meta0 && meta1) {
+            try {
+              const [sqrtPriceX96, , , lpFee] = decodeFunctionResult({ abi: STATE_ABI, functionName: "getSlot0", data: slotRow.returnData });
+              const liquidity = decodeFunctionResult({ abi: STATE_ABI, functionName: "getLiquidity", data: liqRow.returnData });
+              if (sqrtPriceX96 > 0n && liquidity > 0n && lpFee === key.feePips) {
+                const token1Price = sqrtRatioToSpotPrice(sqrtPriceX96, meta0.decimals, meta1.decimals);
+                if (Number.isFinite(token1Price) && token1Price > 0 && Number.isFinite(1 / token1Price)) {
+                  candidate = {
+                    chain: deployment.chain, poolId: probe.poolId,
+                    feePips: key.feePips, tickSpacing: key.tickSpacing, hookAddress: key.hookAddress,
+                    activeLiquidity: liquidity.toString(), tvlUsd: probe.tvlUsd,
+                    token0Price: 1 / token1Price, token1Price,
+                    tokens: [
+                      { address: key.currency0, decimals: meta0.decimals, symbol: meta0.symbol },
+                      { address: key.currency1, decimals: meta1.decimals, symbol: meta1.symbol },
+                    ],
+                  };
+                }
+              }
+            } catch { candidate = null; }
+          }
+          recordProbeCandidate(probe, candidate);
+        }
+      }
+
+      // Pre-screen uncached pools via batched StateView.getSlot0 + getLiquidity so
+      // empty/uninitialized pools never spend eth_getLogs or 25-step storage binary searches.
+      const preScreenedByPool = new Map<PoolProbe, PreScreenedUniswapV4State | null>();
+      if (uncachedProbes.length >= V4_PRESCREEN_MIN_POOLS) {
+        const deployment = uncachedProbes[0]!.deployment;
+        for (let start = 0; start < uncachedProbes.length; start += V4_PRESCREEN_BATCH_SIZE) {
+          if (budget.stopReason || identityStopReason) break;
+          if (Date.now() >= identityDeadlineMs) { identityStopReason = "runtime-deadline-exceeded"; break; }
+          const batch = uncachedProbes.slice(start, start + V4_PRESCREEN_BATCH_SIZE);
+          const calls = batch.flatMap((probe, idx) => [
+            { label: `pre${idx}-slot0`, target: deployment.stateViewAddress, callData: encodeFunctionData({ abi: STATE_ABI, functionName: "getSlot0", args: [probe.poolId] }), allowFailure: true },
+            { label: `pre${idx}-liquidity`, target: deployment.stateViewAddress, callData: encodeFunctionData({ abi: STATE_ABI, functionName: "getLiquidity", args: [probe.poolId] }), allowFailure: true },
+          ]);
+          const results = await deps.multicall(chain, calls, header.number, identityRpcOptions);
+          if (Date.now() >= identityDeadlineMs) identityStopReason = "runtime-deadline-exceeded";
+          if (identityStopReason) break;
+          if (!results || results.length !== calls.length) break;
+          const byLabel = new Map(results.map((row) => [row.label, row]));
+          for (let idx = 0; idx < batch.length; idx++) {
+            const probe = batch[idx]!;
+            const slotRow = byLabel.get(`pre${idx}-slot0`);
+            const liqRow = byLabel.get(`pre${idx}-liquidity`);
+            if (!slotRow?.success || !liqRow?.success) {
+              preScreenedByPool.set(probe, null);
+              continue;
+            }
+            try {
+              const [sqrtPriceX96, , , lpFee] = decodeFunctionResult({ abi: STATE_ABI, functionName: "getSlot0", data: slotRow.returnData });
+              const liquidity = decodeFunctionResult({ abi: STATE_ABI, functionName: "getLiquidity", data: liqRow.returnData });
+              preScreenedByPool.set(probe, sqrtPriceX96 > 0n && liquidity > 0n ? { sqrtPriceX96, lpFee, liquidity } : null);
+            } catch {
+              preScreenedByPool.set(probe, null);
+            }
+          }
+        }
+      }
+
+      for (const probe of uncachedProbes) {
+        if (budget.stopReason || identityStopReason) break;
+        if (Date.now() >= identityDeadlineMs) {
+          identityStopReason = "runtime-deadline-exceeded";
+          break;
+        }
+        if (preScreenedByPool.has(probe) && preScreenedByPool.get(probe) === null) {
+          recordProbeCandidate(probe, null);
+          continue;
+        }
+        const candidate = await readUniswapV4ExecutionCandidate({
+          deployment: probe.deployment, poolId: probe.poolId, retainedTvlUsd: probe.tvlUsd,
+          blockNumber: header.number, rpcOptions: identityRpcOptions, cachedKey: probe.cachedKey,
+          preScreenedState: preScreenedByPool.get(probe) ?? undefined,
+          onResolvedKey: (key) => { newlyResolvedKeys.set(probe.poolId, key); },
+          dependencies: deps,
+        });
+        if (Date.now() >= identityDeadlineMs) identityStopReason = "runtime-deadline-exceeded";
+        if (identityStopReason) break;
+        recordProbeCandidate(probe, candidate);
       }
       const finalHeader = await deps.header(chain, header.number, rpcOptions);
       if (!finalHeader || finalHeader.hash !== header.hash) { mark(budget.stopReason ?? "identity-block-reorg-or-unavailable"); continue; }

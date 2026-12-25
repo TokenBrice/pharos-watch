@@ -184,6 +184,34 @@
         "surface:de31cea5da7531cf2589cfe5"
       ],
       "rationale": "The exact mantraUSD institutional route is documented with standard T+2 settlement, expressly subject to delay or suspension. Neither the reviewed operating guide nor whitepaper publishes an executable redemption amount/limit, funded facility size or committed completion SLA. Treasury backing is not payout capacity."
+    },
+    {
+      "_order": 2380,
+      "id": "sw3-3a1-20261225-mantrausd-mantra-exit-settlement",
+      "assetId": "mantrausd-mantra",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:mantrausd-mantra:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "MANTRA USD Whitepaper v1.0 Section 2.2 and documentation publish a 'T+2 settlement' tier consistent with U.S. Treasury market operations for authorized institutional participants, but set no unconditional request-to-bank-credit deadline. Section 2.2 expressly warns that settlement may be delayed or suspended due to market stress, liquidity shortfalls, operational issues, regulatory action, or cyber incidents, and direct redemption depends on M0 permissioned Minters.",
+      "sourcesRefs": [
+        "source:81e0a77da68af049f4ce3219",
+        "source:a7036dac38dda3dbf8d78204"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e069bb0901a0b45cdd7fb550",
+        "surface:a8d244397618855020ea0f2a",
+        "surface:017a7fdb2ca9ff1e208cf48a",
+        "surface:de31cea5da7531cf2589cfe5"
+      ]
     }
   ],
   "sourceObservations": [
@@ -281,6 +309,30 @@
         "location": "Risk Disclosure Statement, section 2.2 (page 15)",
         "excerpt": "Settlement may be delayed or suspended due to:",
         "assertion": "The whitepaper qualifies standard T+2 settlement for liquidity shortfalls and other risks; it publishes no quantitative payout capacity or guaranteed completion maximum."
+      }
+    },
+    {
+      "_order": 3447,
+      "id": "source:81e0a77da68af049f4ce3219",
+      "value": {
+        "url": "https://assets.mantrausd.com/whitepaper.pdf",
+        "observedAt": "2026-12-25T19:21:00Z",
+        "datumAsOf": null,
+        "location": "Whitepaper v1.0, Section 2.2 Redemption Limitations and Settlement Delays (p. 15)",
+        "excerpt": "Redemptions for underlying collateral or fiat currency follow conventional T+2 settlement timelines, consistent with U.S. Treasury market operations. Settlement may be delayed or suspended due to: 1) market stress; 2) liquidity shortfalls; 3) operational issues; 4) regulatory action; or 5) cyber incidents. Users may be unable to exit positions promptly during periods of unstable market conditions.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for mantrausd-mantra."
+      }
+    },
+    {
+      "_order": 3448,
+      "id": "source:a7036dac38dda3dbf8d78204",
+      "value": {
+        "url": "https://docs.mantrausd.com/how-it-works/minting-burning",
+        "observedAt": "2026-12-25T19:20:00Z",
+        "datumAsOf": null,
+        "location": "Burning mantraUSD / Redemption Access",
+        "excerpt": "Direct redemptions are generally available only to authorized institutional participants. ... Settlement Timeline : T+2 settlement consistent with U.S. Treasury market operations",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for mantrausd-mantra."
       }
     }
   ],

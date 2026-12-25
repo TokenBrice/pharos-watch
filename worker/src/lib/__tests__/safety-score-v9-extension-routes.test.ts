@@ -174,24 +174,13 @@ describe("reviewed settlement output binding", () => {
       expect(rev.physicalResourceKeys).toContain(key);
       return makeExitRoute({ routeKey: id, routeId: obs.routeId, physicalResourceKeys: rev.physicalResourceKeys });
     });
-    const cap = distCap(routes, { requestedNotionalUsd: 1e5, maxCostBps: 200, comparisonWindowSec: 300, rawSupplyRequestUsd: 1e5 }, POL);
-    expect(cap.includedRouteKeys).toHaveLength(3); expect(cap.valuedExecutableUsd).toBe(1e5);
+    expect(distCap(routes, { requestedNotionalUsd: 1e5, maxCostBps: 200, comparisonWindowSec: 300, rawSupplyRequestUsd: 1e5 }, POL)).toMatchObject({ includedRouteKeys: expect.arrayContaining(["rusd-reservoir", "srusd-reservoir", "wsrusd-reservoir"]), valuedExecutableUsd: 1e5 });
   });
 
-  it.each([[USD, null], [trk(USDC), null], [trk("usdon-ondo"), 3600]] as const)("does not lend the USDon instant SLA to a different captured endpoint (%j)", (output, sla) => {
+  it.each([[USD, null], [trk(USDC), null], [trk("usdon-ondo"), 3600]] as const)("does not lend USDon instant SLA to %j", (output, sla) => {
     const id = "usyc-hashnote";
-    withCfg(id, {
-      settlementModel: "immediate",
-      outputAssetType: "stable-single",
-      outputAssets: ["usdon-ondo"],
-      v9RouteReviewTerms: {
-        settlementModel: "immediate",
-        reviewedAt: "2026-09-01",
-        docs: [{ label: "Fixture instant terms", url: "https://example.com/terms", supports: ["settlement"] }],
-      },
-    }, () => {
-      const { f } = redFx({ rowOverrides: { stablecoinId: id, settlementModel: "days", outputAssetType: "nav" }, output, clockSec: utc(2026, 9, 5, 12) });
-      expect(rev0(f, id)).toMatchObject({ settlementSlaSec: sla, settlementModel: "bounded-delay" });
+    withCfg(id, { settlementModel: "immediate", outputAssetType: "stable-single", outputAssets: ["usdon-ondo"], v9RouteReviewTerms: { settlementModel: "immediate", reviewedAt: "2026-09-01", docs: [{ label: "Fixture terms", url: "https://example.com/terms", supports: ["settlement"] }] } }, () => {
+      expect(rev0(redFx({ rowOverrides: { stablecoinId: id, settlementModel: "days", outputAssetType: "nav" }, output, clockSec: utc(2026, 9, 5, 12) }).f, id)).toMatchObject({ settlementSlaSec: sla, settlementModel: "bounded-delay" });
     });
   });
 });
@@ -343,11 +332,10 @@ describe("buildSafetyScoreV9RouteReviews physical-commodity outputs", () => {
     const row = mkFull({ stablecoinId: id, routeFamily: "offchain-issuer", routeStatus: "open", holderEligibility: "verified-customer" });
     const fixed = Object.assign(stub(row, clk), { aggregateCirculatingById: { [id]: { circulating: { peggedUSD: 2e7 } } }, directMetalReferences: obsAt === null ? {} : metalRef(obsAt, 1e3, hb ? 1e3 : 999) });
     fixed.pegDataById[id] = { pegCurrency: "GOLD", priceObservedAt: clk - DAY, pegReference: { valueUsd: 1010, usdPerTroyOunce: 1010, source: "median", contributorCount: 3, asOf: clk } } as FixedIn["pegDataById"][string];
-    const p2u = structuredClone(getCfg(id)!.physicalToUsd!);
-    p2u.reviewedAt = "2026-09-01";
-    p2u.reviewExpiresAt = "2027-01-01";
-    p2u.fees = { issuerFeeBps: 0, issuerFixedUsd: 0, deliveryUsdPerLot: 0, insuranceBps: 0, assayUsdPerLot: 0, taxBps: 0, conversionBps: 0 };
-    p2u.settlementLegs = [{ leg: "issuer-release", maximumBusinessDays: 1 }];
+    const p2u = Object.assign(structuredClone(getCfg(id)!.physicalToUsd!), {
+      reviewedAt: "2026-09-01", reviewExpiresAt: "2027-01-01", settlementLegs: [{ leg: "issuer-release", maximumBusinessDays: 1 }],
+      fees: { issuerFeeBps: 0, issuerFixedUsd: 0, deliveryUsdPerLot: 0, insuranceBps: 0, assayUsdPerLot: 0, taxBps: 0, conversionBps: 0 },
+    });
     withCfg(id, { physicalToUsd: p2u }, () => {
       const find = () => routeRevs(fixed, id).find((e) => e.routeId === `physical-to-usd:${id}`);
       const r = find();
@@ -360,7 +348,7 @@ describe("buildSafetyScoreV9RouteReviews physical-commodity outputs", () => {
     });
   });
 
-  it("values reviewed physical outputs without token-price or fiat substitution", () => {
+  it("values reviewed physical outputs across open and closed metal sessions without substitution", () => {
     const id = "dgld-gold-token-sa", row = mkFull({ stablecoinId: id, routeFamily: "offchain-issuer", settlementModel: "days", outputAssetType: "bluechip-collateral" });
     const fixed = Object.assign(stub(row), { directMetalReferences: metalRef(NOW, 5e3) });
     fixed.pegDataById[id] = { pegCurrency: "GOLD", pegReference: { valueUsd: 1e4, usdPerTroyOunce: 5e3, source: "fallback", contributorCount: 0, asOf: NOW } } as FixedIn["pegDataById"][string];
@@ -374,6 +362,9 @@ describe("buildSafetyScoreV9RouteReviews physical-commodity outputs", () => {
       const unb = rev0(fixed, id)?.output;
       expect(unb).toMatchObject({ unboundedDeliveryCap: 55, sameNotionalEligible: false });
       expect(unb!.valuation!.unitValueUsd).toBeGreaterThan(out!.valuation!.unitValueUsd);
+      const cClk = iso("2026-10-04T12:00:00Z"), cObs = iso("2026-10-02T20:59:00Z"), oClk = iso("2026-10-01T12:00:00Z");
+      expect(val0(Object.assign(stub(row, cClk), { directMetalReferences: metalRef(cObs, 5e3) }), id)).toMatchObject({ observedAtSec: cObs, maxAgeSec: DAY + 39 * 3600 });
+      expect(rev0(Object.assign(stub(row, oClk), { directMetalReferences: metalRef(oClk - DAY - 3600, 5e3) }), id)?.output).toBeNull();
       delete fixed.directMetalReferences.peggedGOLD;
       expect(rev0(fixed, id)?.output).toBeNull();
       Reflect.deleteProperty(fixed, "directMetalReferences");
@@ -384,9 +375,7 @@ describe("buildSafetyScoreV9RouteReviews physical-commodity outputs", () => {
 
 describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
   it("derives one retained route for a full-supply row without observations", () => {
-    const ret = retRed(stub(mkFull()), USDC);
-    expect(ret).toHaveLength(1);
-    expect(ret[0]).toMatchObject({ lane: "redemption", disposition: "observed", rejection: null, observation: { routeId: `redemption:${USDC}:offchain-issuer`, routeFamily: "issuer-redemption", scoreEligible: true, evidenceKind: "documented-terms" } });
+    expect(retRed(stub(mkFull()), USDC)).toMatchObject([{ lane: RED, disposition: "observed", rejection: null, observation: { routeId: `redemption:${USDC}:offchain-issuer`, routeFamily: "issuer-redemption", scoreEligible: true, evidenceKind: "documented-terms" } }]);
   });
 
   it("pairs every retained route with a matching route review", () => {
@@ -395,31 +384,28 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     expect(revs[0]).toMatchObject({ settlementModel: "atomic", settlementSlaSec: 0, modelConfidence: "medium" });
   });
 
-  it("keeps an unmarked documented-bound route scoreable under the existing projection", () => {
+  it("keeps an unmarked documented-bound route scoreable", () => {
     const row = mkFull(), f = stub(row);
-    expect(rev0(f, row.stablecoinId)).toMatchObject({ lane: "redemption", coverageClass: EX_LB });
+    expect(rev0(f, row.stablecoinId)).toMatchObject({ lane: RED, coverageClass: EX_LB });
     expect(retRed(f, row.stablecoinId)[0]).toMatchObject({ observation: { evidenceKind: "documented-terms", scoreEligible: true } });
   });
 
   it("retains legal entitlement diagnostics without mutating the frozen redemption row", () => {
-    const row = mkFull({ stablecoinId: "xo-exodus", settlementModel: "same-day", feeBps: 0 }), frozen = structuredClone(row), f = stub(row, utc(2026, 9, 7));
-    withCfg(row.stablecoinId, {
-      costModel: fixedFee(0, "Fixture same-request cost bound"),
-      v9RouteReviewTerms: boundedRouteTerms(["settlement"], "2026-07-01", "Fixture terms establish cost but not a completed settlement bound.", [{ label: "Fixture terms", url: "https://issuer.example/terms", supports: ["settlement"] }]),
-    }, () => {
-      expect(getCfg(row.stablecoinId)?.v9RouteReviewTerms).toMatchObject({ scoringDisposition: "bounded-terms-gap", missingScoringFields: ["settlement"] });
-      expect(retRed(f, row.stablecoinId)[0]!.observation).toMatchObject({ evidenceKind: "documented-terms", scoreEligible: false, executableUsd: 5e6 });
-      expect(rev0(f, row.stablecoinId)).toMatchObject({ lane: "redemption", coverageClass: DIAG, executionCosts: expect.arrayContaining([expect.objectContaining({ executionCostBps: 0 })]) });
+    const id = "xo-exodus", row = mkFull({ stablecoinId: id, settlementModel: "same-day", feeBps: 0 }), frozen = structuredClone(row), f = stub(row, utc(2026, 9, 7));
+    withCfg(id, { costModel: fixedFee(0, "Fixture cost bound"), v9RouteReviewTerms: boundedRouteTerms(["settlement"], "2026-07-01", "Fixture terms omit settlement bound.", [{ label: "Terms", url: "https://issuer.example/terms", supports: ["settlement"] }]) }, () => {
+      expect(getCfg(id)?.v9RouteReviewTerms).toMatchObject({ scoringDisposition: "bounded-terms-gap", missingScoringFields: ["settlement"] });
+      expect(retRed(f, id)[0]!.observation).toMatchObject({ evidenceKind: "documented-terms", scoreEligible: false, executableUsd: 5e6 });
+      expect(rev0(f, id)).toMatchObject({ lane: RED, coverageClass: DIAG, executionCosts: expect.arrayContaining([expect.objectContaining({ executionCostBps: 0 })]) });
       expect(row).toEqual(frozen); expect(row).not.toHaveProperty("v9RouteReviewTerms"); expect(row).not.toHaveProperty("scoringDisposition");
     });
   });
 
   it.each([["capacity"], ["settlement"], ["cost"]] as const)("retains captured terms while keeping only a %s capacity gap diagnostic", (field) => {
-    const row = mkFull({ feeBps: 7 }), f = stub(row), frozen = structuredClone(row);
-    expect(rev0(f, row.stablecoinId)?.coverageClass).toBe(EX_LB);
-    const before = retRed(f, row.stablecoinId);
-    withTerms(row.stablecoinId, boundedRouteTerms([field], "2026-07-01", "The omitted terms have no reviewed bound.", [{ label: "Terms", url: "https://example.com/terms", supports: ["settlement"] }]), () => {
-      const ret = retRed(f, row.stablecoinId), revs = routeRevs(f, row.stablecoinId);
+    const row = mkFull({ feeBps: 7 }), id = row.stablecoinId, f = stub(row), frozen = structuredClone(row);
+    expect(rev0(f, id)?.coverageClass).toBe(EX_LB);
+    const before = retRed(f, id);
+    withTerms(id, boundedRouteTerms([field], "2026-07-01", "Omitted terms have no reviewed bound.", [{ label: "Terms", url: "https://example.com/terms", supports: ["settlement"] }]), () => {
+      const ret = retRed(f, id), revs = routeRevs(f, id);
       expect(ret).toEqual(before); expect(ret).toMatchObject([{ observation: { executableUsd: 5e6 } }]);
       expect(revs).toMatchObject([{ coverageClass: field === "capacity" ? DIAG : EX_LB, settlementModel: "atomic", settlementSlaSec: 0 }]);
       expect([...revs[0]!.executionCosts].sort((a, b) => a.requestedNotionalUsd - b.requestedNotionalUsd)).toEqual(costPts([[1e5, 7], [1e6, 7], [5e6, 7], [25e6, 7]]));
@@ -429,31 +415,24 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
 
   it("uses each request point's cost before a scalar and recomputes unlike legacy requests", () => {
     const row = mkFull({ feeBps: null }), obs = obs0(row);
-    obs.requestedNotionalUsd = 1e6; obs.executionCostBps = 12;
-    obs.capacityCurve = [
-      exactCapacityPoint(1e5, 111),
-      exactCapacityPoint(1e6),
-      exactCapacityPoint(5e6),
-      { requestedNotionalUsd: 1e6, maxCostBps: 100, executableUsd: 1e6, completionRatio: 1 },
-    ];
+    Object.assign(obs, { requestedNotionalUsd: 1e6, executionCostBps: 12, capacityCurve: [exactCapacityPoint(1e5, 111), exactCapacityPoint(1e6), exactCapacityPoint(5e6), { requestedNotionalUsd: 1e6, maxCostBps: 100, executableUsd: 1e6, completionRatio: 1 }] });
     setObs(row, [obs]);
     withCfg(row.stablecoinId, { costModel: { kind: "fee-bps", feeBps: 10, minFeeUsd: 1e3, gasOrBridgeCostUsd: 100 }, v9RouteCostTerms: { feeBpsMax: 10 } }, () => {
       expect(rev0(stub(row), row.stablecoinId).executionCosts).toEqual(expect.arrayContaining([
-        { requestedNotionalUsd: 1e5, maxCostBps: 200, executionCostBps: 111 }, { requestedNotionalUsd: 1e6, maxCostBps: 200, executionCostBps: 12 },
-        { requestedNotionalUsd: 5e6, maxCostBps: 200, executionCostBps: expect.closeTo(10.2, 10) }, { requestedNotionalUsd: 1e6, maxCostBps: 100, executionCostBps: 11 },
+        ...costPts([[1e5, 111], [1e6, 12]]), { requestedNotionalUsd: 5e6, maxCostBps: 200, executionCostBps: expect.closeTo(10.2, 10) }, { requestedNotionalUsd: 1e6, maxCostBps: 100, executionCostBps: 11 },
       ]));
     });
   });
 
-  it.each([{ feeBpsMin: 25 }, { minFeeUsd: 1e3 }])("withholds a same-notional cost bound for minimum-only fees %j", (min) => {
+  it.each([{ feeBpsMin: 25 }, { minFeeUsd: 1e3 }])("withholds cost bound for minimum-only fees %j", (min) => {
     const row = mkFull({ feeBps: null });
     withCfg(row.stablecoinId, { costModel: { kind: "dynamic-or-unclear", confidence: "formula", feeModelKind: "formula", ...min }, v9RouteCostTerms: undefined }, () => {
       expect(rev0(stub(row), row.stablecoinId)).toMatchObject({ feeEvidence: "disclosed-unquantified" });
     });
   });
 
-  it("preserves the captured redemption model-confidence rollup", () => {
-    expect(rev0(stub(mkFull({ modelConfidence: "high" })), USDC)).toMatchObject({ lane: "redemption", executionCertainty: "bounded", modelConfidence: "high" });
+  it("preserves captured redemption model-confidence rollup", () => {
+    expect(rev0(stub(mkFull({ modelConfidence: "high" })), USDC)).toMatchObject({ lane: RED, executionCertainty: "bounded", modelConfidence: "high" });
   });
 
   it("projects reviewed fixed and minimum fees when captured rows omit feeBps", () => {

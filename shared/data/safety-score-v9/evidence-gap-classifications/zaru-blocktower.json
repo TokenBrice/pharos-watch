@@ -268,6 +268,61 @@
         "surface:f86d939e037d3271c7f27c83"
       ],
       "rationale": "The exact BlockTower South Africa issuer rail permits eligible-account ZARU redemption for fiat rand. Its current platform agreement explicitly supplies no processing-period guarantee. Minimum instruction and fee thresholds establish transaction requirements, not capacity. No executable amount/limit, funded facility size or committed completion SLA is published; reserves, par entitlement and banking scale are not capacity."
+    },
+    {
+      "_order": 2434,
+      "id": "sw3-3a1-20261225-zaru-blocktower-exit-settlement",
+      "assetId": "zaru-blocktower",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:zaru-blocktower:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "BlockTower's binding Platform User Agreement (Last updated Oct 27, 2026) Section 11 explicitly disclaims any settlement SLA or processing-period guarantee ('BlockTower provides no guarantee in relation to the Redemption processing period'), superseding any non-binding 'commercially reasonable' whitepaper phrasing. Section 17 further disclaims responsibility once redemption funds reach the holder's payment service provider.",
+      "sourcesRefs": [
+        "source:1a3a8971fbacb485d81bdce6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f86d939e037d3271c7f27c83",
+        "surface:15d03d97591765cddecdfec2",
+        "surface:fba0ea0d3272357940d6376a",
+        "surface:2ed9a33004c0f94c215522c1"
+      ]
+    },
+    {
+      "_order": 2435,
+      "id": "sw3-3a1-20261225-zaru-blocktower-exit-cost",
+      "assetId": "zaru-blocktower",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:zaru-blocktower:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "BlockTower's binding Platform User Agreement (Last updated Oct 27, 2026; Last-Modified Dec 14, 2026) Schedule 1 Part B establishes only a floor ('A minimum fee of R20 per transaction' on redemptions >= R10,000) with no maximum fee ceiling, and Clause 30 reserves unilateral fee amendments on prior written notice. ZARU Terms of Use (updated Sep 16, 2026) §12 permits advance-disclosed issuer charges and holder-paid bank fees, while Platform User Agreement §17 makes network fees holder-paid. Matches discovery.ts v9RouteReviewTerms (reviewed 2026-12-23): no complete numeric all-in deduction ceiling is published.",
+      "sourcesRefs": [
+        "source:fd2e9d4aace88de7872599ed",
+        "source:693eaa98ecaa3a7fc7fb2287"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f86d939e037d3271c7f27c83",
+        "surface:15d03d97591765cddecdfec2",
+        "surface:fba0ea0d3272357940d6376a",
+        "surface:2ed9a33004c0f94c215522c1"
+      ]
     }
   ],
   "sourceObservations": [
@@ -378,6 +433,42 @@
         "excerpt": "BlockTower provides no guarantee in relation to the Redemption processing period.",
         "assertion": "The agreement declines a processing-period guarantee; Schedule 1 gives a R10,000 minimum instruction and R20 minimum fee, not maximum capacity."
       }
+    },
+    {
+      "_order": 3371,
+      "id": "source:1a3a8971fbacb485d81bdce6",
+      "value": {
+        "url": "https://blocktower.tech/legal/platform-user-agreement",
+        "observedAt": "2026-12-25T19:22:35Z",
+        "datumAsOf": null,
+        "location": "Section 11 (REDEMPTIONS) & Section 17",
+        "excerpt": "BlockTower will make all reasonable efforts to process requests for Redemption each business day, but you acknowledge and agree that it may take time to reflect due to bank processing times and operational processes. BlockTower is subject to the processing time of its banking partners for these transactions. You accept and agree that BlockTower provides no guarantee in relation to the Redemption processing period.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for zaru-blocktower."
+      }
+    },
+    {
+      "_order": 3372,
+      "id": "source:fd2e9d4aace88de7872599ed",
+      "value": {
+        "url": "https://blocktower.tech/legal/platform-user-agreement",
+        "observedAt": "2026-12-25T19:22:35Z",
+        "datumAsOf": null,
+        "location": "Clause 30 & Schedule 1 Part B: Redemption Fees",
+        "excerpt": "Part B: Redemption Fees ... Standard redemption | A minimum fee of R20 per transaction. This fee is applied per redemption instruction. Minimum redemption amount | The minimum redemption per instruction is R10,000. Redemption instructions below this threshold will not be processed. ... Fee Changes: BlockTower reserves the right to amend the fees set out in Schedule 1 (Fees) on prior written notice to customers from time to time.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding cost bound for zaru-blocktower."
+      }
+    },
+    {
+      "_order": 3373,
+      "id": "source:693eaa98ecaa3a7fc7fb2287",
+      "value": {
+        "url": "https://blocktower.tech/legal/zaru-terms-of-use",
+        "observedAt": "2026-12-25T19:22:35Z",
+        "datumAsOf": null,
+        "location": "Last updated: Sep 16, 2026",
+        "excerpt": "In order to mint or redeem ZARU with BlockTower, you are required to open a BlockTower Account. ... Your use of ZARU and ZARU Services (as applicable), is subject to these Terms and the Platform User Agreement.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding cost bound for zaru-blocktower."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -425,6 +516,16 @@
       "_order": 1145,
       "id": "surface:51f6fd346e7fd759c63541e1",
       "value": "https://framerusercontent.com/assets/Q3LUtjT3Rql8mWBWWS6RfU5c4.pdf"
+    },
+    {
+      "_order": 3959,
+      "id": "surface:fba0ea0d3272357940d6376a",
+      "value": "https://blocktower.tech/issuance"
+    },
+    {
+      "_order": 3960,
+      "id": "surface:2ed9a33004c0f94c215522c1",
+      "value": "https://framerusercontent.com/assets/pbLBuQ5dcf9LCfFb3DHZ9qgc.pdf"
     }
   ]
 }

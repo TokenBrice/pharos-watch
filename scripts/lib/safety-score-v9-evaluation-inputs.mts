@@ -43,6 +43,7 @@ export const V9_SCORE_EVALUATOR_SOURCE_PATHS = [
   "shared/lib/exit-route-output.ts",
   "shared/lib/exit-route-scoring.ts",
   "shared/lib/fluid-swap-status.ts",
+  "shared/lib/fluid-zero-quote-proof.ts",
   "shared/lib/fnv1a.ts",
   "shared/lib/format.ts",
   "shared/lib/live-reserve-adapter-descriptors.ts",

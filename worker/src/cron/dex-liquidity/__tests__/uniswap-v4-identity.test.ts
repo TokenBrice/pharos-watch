@@ -282,6 +282,37 @@ describe("retained V4 target recovery", () => {
     const r3 = makePair();
     await enrich({ ...r3.f.input, db });
     expect([r3.order, !!r3.f.pool.extra?.measuredExecutionTarget]).toEqual([[POOL_ID], true]);
+
+    const keys: InitializePoolKey[] = [5, 10, 50, 100].map((feePips) => ({ ...KEY, feePips })), ids = keys.map(computeUniswapV4PoolId);
+    const makeMulti = (subset = ids) => {
+      const f = fixture();
+      const pools = subset.map((id, i) => ({ ...f.pool, poolId: `ethereum:${id}`, tvlUsd: 4e6 - i * 1e5, extra: { measurement: { ...f.pool.extra!.measurement! } } }));
+      f.input.metrics.get("usdc-circle")!.pools = pools;
+      f.d.rpcBatch.mockImplementation(async (_c, calls) => [[initializeLog("ethereum", keys[ids.indexOf(calls[0].params[0].topics[1])]!)]]);
+      let single = 0;
+      f.d.multicall.mockImplementation(async (_c, calls: { label: string }[]) => {
+        const fbFee = calls[0]?.label === "slot0" ? keys[single++]!.feePips : null;
+        return calls.map(({ label: l }) => {
+          const m = /^(?:pre|p)(\d+)-/.exec(l), i = m ? +m[1]! : 0, live = !m || !l.startsWith("pre") || i < 2;
+          if (l.endsWith("slot0")) return { label: l, success: true, returnData: enc(STATE_ABI, "getSlot0", [live ? 2n ** 96n : 0n, 0, 0, fbFee ?? keys[i]!.feePips]) };
+          if (l.endsWith("liquidity")) return { label: l, success: true, returnData: enc(STATE_ABI, "getLiquidity", live ? 10_000_000_000n : 0n) };
+          if (l.includes("dec")) return { label: l, success: true, returnData: enc(TOKEN_ABI, "decimals", 6) };
+          return { label: l, success: true, returnData: enc(TOKEN_ABI, "symbol", l.includes(TOKEN0) || l.endsWith("0") ? "USDC" : "USDT") };
+        });
+      });
+      return f;
+    };
+    // Pre-screen skips eth_getLogs for empty pools 2 & 3; cached pools 0 & 1 share 1 Multicall3, falling back per-pool on null.
+    const db2 = fixtures.open().db, m1 = makeMulti();
+    expect(await enrich({ ...m1.input, db: db2 })).toMatchObject([{ enriched: 2, dropReasons: { "initialize-or-state-unresolved": 2 } }]);
+    expect(m1.d.rpcBatch).toHaveBeenCalledTimes(2);
+    const m2 = makeMulti(ids.slice(0, 2));
+    expect(await enrich({ ...m2.input, db: db2 })).toMatchObject([{ enriched: 2, dropReasons: {} }]);
+    expect([m2.d.rpcBatch.mock.calls.length, m2.d.multicall.mock.calls.length]).toEqual([0, 1]);
+    const m3 = makeMulti(ids.slice(0, 2));
+    m3.d.multicall.mockResolvedValueOnce(null);
+    expect(await enrich({ ...m3.input, db: db2 })).toMatchObject([{ enriched: 2, dropReasons: {} }]);
+    expect([m3.d.rpcBatch.mock.calls.length, m3.d.multicall.mock.calls.length]).toEqual([0, 3]);
   });
 });
 

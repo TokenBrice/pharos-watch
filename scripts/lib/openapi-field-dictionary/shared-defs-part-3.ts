@@ -377,8 +377,14 @@ export const SHARED_DEFS_PART_3: Record<string, Record<string, string>> = {
     reason: "Machine-readable failure or anomaly reason for the canonical attempt, or null on clean completion.",
   },
 
+  // fluidDexPoolProvenance.uncappedZeroQuotes items
+  Shared_amountInRaw_directZeroProof: {
+    amountInRaw: "Exact input amount of the zero-output quote in raw token units.",
+    directZeroProof: "Same-block direct pool `swapIn` call whose revert proves zero capacity.",
+  },
+
   // ApiMetaEnvelopeSchema (_meta union across API responses)
-  Shared_Union_181: {
+  Shared_Union_180: {
     status: "Response freshness verdict (`fresh`, `degraded`, `stale`, or `unknown`) evaluated against producer age budgets.",
     warning: "Human-readable freshness or degradation warning message, or null when no warning applies.",
     dependencies: "Map of named upstream dependency keys to their independent freshness, generation, and status metadata, or null.",
@@ -574,7 +580,7 @@ export const SHARED_DEFS_PART_3: Record<string, Record<string, string>> = {
   },
 
   // DdrForecastReadinessBackstopSchema (DdrV2ResponseRow.prediction.backstop)
-  Shared_Union_58: {
+  Shared_Union_57: {
     version: "Identifier of the DDR readiness-backstop policy version governing this fallback lock schedule.",
     delaySec: "Configured maximum deferral delay in seconds after onset before the readiness backstop triggers.",
     backstopAt: "Scheduled Unix-second (UTC) timestamp when the readiness backstop deadline is reached, or null when unset.",

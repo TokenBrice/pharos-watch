@@ -124,6 +124,51 @@ async function fetchIndependentTokenPrices(
   return prices;
 }
 
+/** Optional in-run memo so serial direct-API adapters read/write the 200 KB D1 cache once per phase. */
+export interface IndependentTokenPriceMemo {
+  lastGood?: Map<string, [number | null, number]>;
+  dirty: boolean;
+  updatedKeys?: Set<string>;
+}
+
+export function createIndependentTokenPriceMemo(): IndependentTokenPriceMemo {
+  return { dirty: false, updatedKeys: new Set() };
+}
+
+function parseLastGoodPrices(raw: string | undefined, nowSec: number): Map<string, [number | null, number]> {
+  return new Map(Object.entries(
+    LastGoodPricesSchema.catch({}).parse(tryParseJson(raw, "dex independent token prices")),
+  ).filter(([, [, readAtSec]]) => nowSec - readAtSec <= 30 * LAST_GOOD_PRICES_MAX_AGE_SEC));
+}
+
+export async function flushIndependentTokenPriceMemo(
+  db: D1Database,
+  memo: IndependentTokenPriceMemo,
+  signal?: AbortSignal,
+): Promise<void> {
+  if (!memo.dirty || !memo.lastGood) return;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const cached = await getCache(db, LAST_GOOD_PRICES_CACHE_KEY, signal);
+  const merged = parseLastGoodPrices(cached?.value, nowSec);
+  const keysToMerge = memo.updatedKeys ?? memo.lastGood.keys();
+  for (const key of keysToMerge) {
+    const entry = memo.lastGood.get(key);
+    if (!entry) continue;
+    const existing = merged.get(key);
+    if (
+      !existing ||
+      entry[1] > existing[1] ||
+      (entry[1] === existing[1] && (entry[0] != null || existing[0] == null))
+    ) {
+      merged.set(key, entry);
+    }
+  }
+  await setCache(db, LAST_GOOD_PRICES_CACHE_KEY, JSON.stringify(Object.fromEntries(merged)), signal);
+  memo.lastGood = merged;
+  memo.updatedKeys?.clear();
+  memo.dirty = false;
+}
+
 /**
  * Current independent prices. A token without an answer keeps its last good price
  * of the past 24 hours, under the clock of that read. Throws when a failed read
@@ -135,14 +180,17 @@ export async function loadIndependentTokenPrices(
   keys: ReadonlySet<string>,
   signal?: AbortSignal,
   deadlineMs?: number,
+  memo?: IndependentTokenPriceMemo,
 ): Promise<IndependentTokenPrices> {
   if (keys.size === 0) return new Map();
   const nowSec = Math.floor(Date.now() / 1000);
-  const cached = await getCache(db, LAST_GOOD_PRICES_CACHE_KEY, signal);
-  // An expired price is not used, but it still proves that an empty answer is no finding about its token.
-  const lastGood = new Map(Object.entries(
-    LastGoodPricesSchema.catch({}).parse(tryParseJson(cached?.value, "dex independent token prices")),
-  ).filter(([, [, readAtSec]]) => nowSec - readAtSec <= 30 * LAST_GOOD_PRICES_MAX_AGE_SEC));
+  let lastGood = memo?.lastGood;
+  if (!lastGood) {
+    const cached = await getCache(db, LAST_GOOD_PRICES_CACHE_KEY, signal);
+    // An expired price is not used, but it still proves that an empty answer is no finding about its token.
+    lastGood = parseLastGoodPrices(cached?.value, nowSec);
+    if (memo) memo.lastGood = lastGood;
+  }
   const usable = (key: string) => {
     const entry = lastGood.get(key);
     return entry && nowSec - entry[1] <= LAST_GOOD_PRICES_MAX_AGE_SEC ? entry : null;
@@ -151,9 +199,13 @@ export async function loadIndependentTokenPrices(
   if (current) {
     for (const key of keys) {
       const priceUsd = current.get(key);
-      if (priceUsd !== undefined || usable(key)?.[0] == null) lastGood.set(key, [priceUsd ?? null, nowSec]);
+      if (priceUsd !== undefined || usable(key)?.[0] == null) {
+        lastGood.set(key, [priceUsd ?? null, nowSec]);
+        memo?.updatedKeys?.add(key);
+      }
     }
-    await setCache(db, LAST_GOOD_PRICES_CACHE_KEY, JSON.stringify(Object.fromEntries(lastGood)), signal);
+    if (memo) memo.dirty = true;
+    else await setCache(db, LAST_GOOD_PRICES_CACHE_KEY, JSON.stringify(Object.fromEntries(lastGood)), signal);
   }
   return new Map([...keys].map((key) => {
     const entry = usable(key);
@@ -169,6 +221,7 @@ export async function capDirectApiPoolValues(
   lookups: Pick<SymbolLookups, "chainAddressToId" | "symbolToChainScopedIds">,
   trackedPrices: ReadonlyMap<string, number>,
   signal?: AbortSignal,
+  memo?: IndependentTokenPriceMemo,
 ): Promise<void> {
   const keys = new Set<string>();
   const valued: { pool: DexApiPool; legs: PoolValueLeg[] }[] = [];
@@ -188,7 +241,7 @@ export async function capDirectApiPoolValues(
     valued.push({ pool, legs });
     for (const key of independentPriceKeys(pool.tvlUsd, legs)) keys.add(key);
   }
-  const prices = await loadIndependentTokenPrices(db, keys, signal);
+  const prices = await loadIndependentTokenPrices(db, keys, signal, undefined, memo);
   for (const { pool, legs } of valued) {
     const valueUsd = capPoolValueUsd(pool.tvlUsd, legs, prices);
     if (valueUsd < pool.tvlUsd) pool.valueBounded = true;

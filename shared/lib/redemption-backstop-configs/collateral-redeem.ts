@@ -682,9 +682,9 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         routeId: "redemption:usbd-bima:collateral-redeem",
         channel: "Bima TroveManager collateral redemption",
         suspendedAt: "2026-12-22",
-        reviewedAt: "2026-12-22",
+        reviewedAt: "2026-12-25",
         reviewer: "Pharos Bima redemption review",
-        reason: "Collateral redemption cannot execute on any chain with vault debt. The Ethereum vaults are empty. On Hemi and GOAT the total collateral ratio check that redeemCollateral requires reverts because Bima's price feed is frozen, and the Hemi esBTC branch sets its redemption fee at 100%. This is an on-chain observation as of the date shown, not an issuer announcement or an inferred onset. Peg Stability Modules are separate.",
+        reason: "Collateral redemption cannot execute on any chain with vault debt (re-verified 2026-12-25 at Ethereum block 26709454 and Hemi blocks 6030014/6030032). All three Ethereum TroveManagers hold zero collateral. On Hemi, BorrowerOperations.getTCR() required by redeemCollateral reverts with PriceFeed__FeedFrozenError, and the Hemi esBTC branch (100.004210 esBTC vs 5,527,850.35 USBD debt) sets redemptionFeeFloor = maxRedemptionFee = 100%. This is an on-chain observation as of the date shown, not an issuer announcement or an inferred onset. Peg Stability Modules are separate.",
         sources: [{
           url: "https://etherscan.io/address/0x8Ed4f24F71fFbfBA5109be1eD13c83b7cC657938#code",
           quote: "Cannot redeem when TCR < MCR",
@@ -722,7 +722,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       notes: [
         "The published mainnet implementation permits branch-specific redemptionFeeFloor, maxRedemptionFee and minuteDecayFactor parameters. redeemCollateral updates baseRate using this redemption's drawn collateral and starting debt supply before calculating the fee, so getRedemptionRateWithDecay alone is not a same-notional execution quote.",
         "BimaPSM contracts on Ethereum swap USBD against USDC, USDT, USDe and PYUSD, but their redeem-side balances totalled only a few hundred dollars on 2026-12-22. This route models only direct redemption into BTC-wrapper vault collateral.",
-        "As of 2026-12-22 no collateral redemption can execute: all three Ethereum TroveManagers hold zero collateral and zero debt, and Hemi BorrowerOperations.getTCR(), which redeemCollateral calls first, reverts with PriceFeed__FeedFrozenError. The Hemi esBTC branch, which holds almost all remaining collateral, also has redemptionFeeFloor = maxRedemptionFee = 100%, and the source rejects a fee equal to the collateral drawn. Capacity is unquantified, not a measured zero.",
+        "Re-verified on 2026-12-25 (Ethereum block 26709454, hash 0x45985b2015a467a921a34971eb96b4d915c392d550d8780428c6c2fc86d72261; Hemi blocks 6030014/6030032, hash 0xd6ca27380bdf1c13373179a39bfe33f5724b5a6613e0f8c7025a481f12f44063): no collateral redemption can execute. All three Ethereum TroveManagers hold 0 collateral, and Hemi BorrowerOperations.getTCR() (0x87FED36c...) reverts with PriceFeed__FeedFrozenError(0x8154aaf0...). The Hemi esBTC branch (TM5, 100.004210 esBTC vs 5,527,850.35 USBD debt) still sets redemptionFeeFloor = maxRedemptionFee = 100%, which TroveManager rejects. Capacity is unquantified, not a measured zero.",
       ],
     }),
     "deuro-deuro": defineLiveCollateralConfig({

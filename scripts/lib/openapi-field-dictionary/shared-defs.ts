@@ -6,6 +6,14 @@ import type { SchemaDictionaryFragment } from "./types";
  */
 export const SHARED_DEFS_DICTIONARY: SchemaDictionaryFragment = {
   paths: {
+    "SharedComponents.$defs.Shared_amountInRaw_directZeroProof.directZeroProof.blockHash":
+      "Pinned block hash of the direct pool call.",
+    "SharedComponents.$defs.Shared_amountInRaw_directZeroProof.directZeroProof.target":
+      "Fluid DEX pool contract that received the direct call.",
+    "SharedComponents.$defs.Shared_amountInRaw_directZeroProof.directZeroProof.callData":
+      "ABI-encoded `swapIn` call data sent to the pool.",
+    "SharedComponents.$defs.Shared_amountInRaw_directZeroProof.directZeroProof.returnData":
+      "Raw revert data returned by the pool.",
     "SharedComponents.$defs.Shared_aggregation_sampleCount_componentSampleCounts.componentSampleCounts.severity":
       "Count of intraday PSI samples contributing to the daily average severity sub-score.",
     "SharedComponents.$defs.Shared_aggregation_sampleCount_componentSampleCounts.componentSampleCounts.breadth":

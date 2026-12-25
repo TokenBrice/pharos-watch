@@ -18,7 +18,14 @@ import yzusd from "@shared/data/stablecoins/coins/yzusd-yuzu.json";
 import utyxsy from "@shared/data/stablecoins/coins/uty-xsy.json";
 import usn from "@shared/data/stablecoins/coins/usn-noon.json";
 import trusd from "@shared/data/stablecoins/coins/trusd-tori.json";
-import toriPayload from "./fixtures/accountable-tori-2026-09-30.json";
+type ToriPayload = Parameters<typeof adaptAccountableDashboard>[0] & {
+  data: {
+    ts: number | string; collateralization: number;
+    assetBreakdown: Record<string, Record<string, unknown>>;
+    reserves: { nested_split: { Ethereum: { USDC: number }; [k: string]: unknown }; total_reserves: { value: number }; total_supply: { value: number }; [k: string]: unknown };
+  };
+};
+const toriPayload = readGzipJsonFixture<ToriPayload>(new URL("./fixtures/accountable-tori-2026-09-30.json.gz", import.meta.url));
 import {
   dashboardPayload, datedSplit, fixtures, openAccountableStore, reserveBucket as bucket, runAccountablePayload, runReservePayload as runReserves,
   NEUTRL_ACCOUNTABLE_TEST_CONFIG, xsyBook,

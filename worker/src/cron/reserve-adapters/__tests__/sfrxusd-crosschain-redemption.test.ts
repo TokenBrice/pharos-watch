@@ -405,7 +405,7 @@ async function runProducerWithAttempt(attempt: SfrxusdCrosschainV9RouteAttempt) 
   });
   const routeSpy = vi.spyOn(crosschainObserver, "observeSfrxusdCrosschainRedemptionRoute").mockResolvedValueOnce(attempt);
   try {
-    return await runTrackedVault("sfrxusd-frax");
+    return await runTrackedVault("sfrxusd-frax", undefined, { nowSec: Date.parse("2026-12-26T00:00:00Z") / 1000 });
   } finally {
     routeSpy.mockRestore();
   }

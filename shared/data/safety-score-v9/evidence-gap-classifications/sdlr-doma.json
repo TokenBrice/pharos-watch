@@ -1,0 +1,121 @@
+{
+  "entries": [
+    {
+      "_order": 2356,
+      "id": "sw3-3a1-20261225-sdlr-doma-p2u-output",
+      "assetId": "sdlr-doma",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "output",
+        "pillar": "exit",
+        "requiredDatum": "output",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:physical-to-usd:sdlr-doma"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Scoped to the SDLR physical-to-USD route (physical-to-usd:sdlr-doma): Doma General Terms v4.0 (effective 2026-12-11) and Reserve Policy v2.0 (2026-10-26) do not disclose the physical silver vault location or custodian, preventing verified in-vault LBMA physical-to-USD monetization valuation. Delivery transport, insurance, and metal liquidation costs are also unbounded.",
+      "sourcesRefs": [
+        "source:aa2e4e3e8bdbcbf1ae6be40a",
+        "source:29ad9d658c48292762e1ba00"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f5af4715b59aaba49e61a0cb",
+        "surface:19672a9c74a7a1e81e9c7e85",
+        "surface:daaaa9201811fb1a595319f7",
+        "surface:b33c3c66f90015fbae82cc5d"
+      ]
+    },
+    {
+      "_order": 2357,
+      "id": "sw3-3a1-20261225-sdlr-doma-p2u-settlement",
+      "assetId": "sdlr-doma",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:physical-to-usd:sdlr-doma"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Scoped to the SDLR physical-to-USD route (physical-to-usd:sdlr-doma): Doma General Terms v4.0 Clause 14.2 sets a 10-Panama-business-day target explicitly suspended for force-majeure, custodial, transportation, security, regulatory, or liquidity delays, and Clause 15.4 states 10 business days is a target processing time and not a guaranteed settlement time. Secondary physical silver monetization timing after vault collection is likewise undisclosed.",
+      "sourcesRefs": [
+        "source:7d1b3e970fe06c59388a3347"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f5af4715b59aaba49e61a0cb",
+        "surface:19672a9c74a7a1e81e9c7e85"
+      ]
+    },
+    {
+      "_order": 2358,
+      "id": "sw3-3a1-20261225-sdlr-doma-exit-settlement",
+      "assetId": "sdlr-doma",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:sdlr-doma:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Scoped to the SDLR offchain-issuer route (redemption:sdlr-doma:offchain-issuer): Doma General Terms v4.0 Clause 14.2 suspends the 10-Panama-business-day processing window during custodial, transportation, security, regulatory, or liquidity delays; Clause 15.4 expressly states this is a target processing time and not a guaranteed settlement time; and Clause 15.5 permits Lumina Secure S.A. to suspend, delay, refuse, or limit any Digital Redemption.",
+      "sourcesRefs": [
+        "source:7d1b3e970fe06c59388a3347"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f5af4715b59aaba49e61a0cb",
+        "surface:19672a9c74a7a1e81e9c7e85"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 3418,
+      "id": "source:aa2e4e3e8bdbcbf1ae6be40a",
+      "value": {
+        "url": "https://doma.io/content/terms-of-service.en.json",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Public issuer documentation",
+        "excerpt": "Clause 12.1: redeem either (i) for Physical Metal or (ii) for Supported Stablecoins. Clause 13.2: minimum not less than 100 troy ounces of Physical Silver.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding output bound for sdlr-doma."
+      }
+    },
+    {
+      "_order": 3419,
+      "id": "source:29ad9d658c48292762e1ba00",
+      "value": {
+        "url": "https://doma.io/content/reserve-policy.en.json",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Public issuer documentation",
+        "excerpt": "Held in professional vault facilities operated by a professional vault operator of international standard, through the Issuer's designated custodian... title held by KSTN Capital Ltd.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding output bound for sdlr-doma."
+      }
+    },
+    {
+      "_order": 3420,
+      "id": "source:7d1b3e970fe06c59388a3347",
+      "value": {
+        "url": "https://doma.io/content/terms-of-service.en.json",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Public issuer documentation",
+        "excerpt": "Clause 15.4: This is a target processing time and not a guaranteed settlement time. Clause 15.5: The Issuer may suspend, delay, refuse, or limit any Digital Redemption.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for sdlr-doma."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": []
+}

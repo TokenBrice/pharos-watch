@@ -122,6 +122,32 @@
         "surface:9e0605afadd01e66d0596f60"
       ],
       "rationale": "JTRSY's issuer vault is asynchronous manager-batch redemption for USDC, with no guaranteed timing or published executable amount/funded capacity. Daily liquidity and AUM are not capacity; the separate Basin instant facility's 50M per-swap cap cannot be transplanted to this issuer rail."
+    },
+    {
+      "_order": 2332,
+      "id": "sw3-w4-jtrsy-stellar-cap-authority",
+      "assetId": "jtrsy-anemoy",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:jtrsy-anemoy:2f645c4dc370b96ae428",
+        "factorKey": "capAuthority",
+        "routeKey": null,
+        "exposureId": "stellar:CBHOEKLWTB6HR2A3IXHIIMQG5FOXWXS6EG4Q5YJDRPMXPCX7M24CYR2O",
+        "requiredDatum": "capAuthority"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Re-verified Stellar admin GABYBMYEJI... at ledger 66187086 (2026-12-25T19:27:54Z) as single-key Ed25519 EOA. Verified source code for deployed Soroban WASM for JTRSY (CBHOEKLWTB6HR2A3IXHIIMQG5FOXWXS6EG4Q5YJDRPMXPCX7M24CYR2O) is unpublished, so supply-cap authority semantics cannot be verified from primary source; immaterial-deployment documentation factor classified U -> C without score move.",
+      "sourcesRefs": [
+        "source:78db35bdb09c6d885706ac3d",
+        "source:72483dbad69486036f8c7bc8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:40811e8b8159f73a13534019",
+        "surface:1de0ba6a0b345a868983e4cd"
+      ]
     }
   ],
   "sourceObservations": [
@@ -255,6 +281,18 @@
         "location": "July 2026; Redemption via the ERC-7540 vault, Protocol notes",
         "excerpt": "Redemption requests wait for the manager's batch processing, so exit timing is not guaranteed.",
         "assertion": "The exact JTRSY share and issuer vault require manager fulfillment. Basin is a separate instant exit with its own cap and liquidity; its capacity cannot be attributed to the issuer vault."
+      }
+    },
+    {
+      "_order": 3444,
+      "id": "source:72483dbad69486036f8c7bc8",
+      "value": {
+        "url": "https://docs.centrifuge.io/developer/protocol/deployments/",
+        "observedAt": "2026-12-25T19:27:54Z",
+        "datumAsOf": null,
+        "location": "Centrifuge deployment registry for Stellar contract CBHOEKLWTB6HR2A3IXHIIMQG5FOXWXS6EG4Q5YJDRPMXPCX7M24CYR2O",
+        "excerpt": "Verified Rust source for deployed Soroban WASM for JTRSY is unpublished; exported methods include mint, burn, force_burn, pause, unpause, upgrade with no exported supply-cap method.",
+        "assertion": "Unpublished Soroban contract source prevents verifying whether an internal supply cap exists without decompiling proprietary bytecode."
       }
     }
   ],

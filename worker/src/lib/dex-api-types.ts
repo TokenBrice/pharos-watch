@@ -83,9 +83,19 @@ export interface DexPaginationPersistenceSummary {
   }>;
 }
 
+export interface FluidPoolTokenMeta {
+  token0Address: string;
+  token1Address: string;
+  token0Symbol: string;
+  token1Symbol: string;
+  token0Decimals: number;
+  token1Decimals: number;
+}
+
 export interface DexApiFetchResult {
   pools: DexApiPool[];
   fluidSwapStatuses?: Map<string, { observation: FluidSwapStatus; fingerprint: string | null }>;
+  fluidTokenMetaByPool?: Map<string, FluidPoolTokenMeta>;
   ok: boolean;
   degraded: boolean;
   errors: string[];
