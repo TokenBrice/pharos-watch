@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CHAIN_META } from "@shared/types/chain-identity";
 import { canonicalExitRouteScopedId } from "@shared/types/exit-route-identity";
 import { USER_AGENT } from "../../lib/constants";
 import { GT_API_BASE } from "../../lib/dex-cron-constants";
@@ -125,6 +126,24 @@ function parseOptionalPairRatio(value: string | null | undefined): number | null
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
+function extractGtRelationshipTokenAddress(chain: string, tokenId: string | null): string {
+  if (!tokenId) return "";
+  const providers = CHAIN_META[chain]?.providers;
+  for (const prefix of [providers?.coingecko, providers?.geckoTerminal, chain]) {
+    if (prefix && tokenId.startsWith(`${prefix}_`)) {
+      return tokenId.slice(prefix.length + 1);
+    }
+  }
+  // Non-EVM addresses (e.g. TON base64url jettons or Sui Move types) can contain
+  // underscores, whereas non-EVM network slugs never do; strip only the leading
+  // `<network>_` prefix. EVM networks such as `polygon_pos` keep trailing split.
+  if (CHAIN_META[chain]?.type === "other") {
+    const firstSep = tokenId.indexOf("_");
+    return firstSep >= 0 ? tokenId.slice(firstSep + 1) : tokenId;
+  }
+  return tokenId.split("_").pop() ?? "";
+}
+
 // Shared projection for both GT-shaped providers; the 24h volume and the
 // pool_created_at normalization are provider-specific and passed in.
 export function parseGtShapedPool<TVolume extends number | null>(
@@ -142,8 +161,8 @@ export function parseGtShapedPool<TVolume extends number | null>(
   const quoteTokenId = typeof pool.relationships?.quote_token?.data?.id === "string"
     ? pool.relationships.quote_token.data.id
     : null;
-  const baseTokenAddress = canonicalExitRouteScopedId(chain, baseTokenId?.split("_").pop() ?? "");
-  const quoteTokenAddress = canonicalExitRouteScopedId(chain, quoteTokenId?.split("_").pop() ?? "");
+  const baseTokenAddress = canonicalExitRouteScopedId(chain, extractGtRelationshipTokenAddress(chain, baseTokenId));
+  const quoteTokenAddress = canonicalExitRouteScopedId(chain, extractGtRelationshipTokenAddress(chain, quoteTokenId));
   if (!dexId || !poolAddress || !baseTokenAddress || !quoteTokenAddress) return null;
 
   return {
