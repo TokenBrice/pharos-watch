@@ -435,7 +435,7 @@ export function evaluateV9Chunk(input: {
     evaluatedById.set(asset.assetId, snapshot.evaluatedShim);
     if (input.exportedUpstreamIds.has(asset.assetId)) exportedUpstreams.push(snapshot);
 
-    const weakExit = extractV9WeakExitState(evaluatedAsset, asset, input.envelope.policy.semantic.unknownQuality.exit.U);
+    const weakExit = extractV9WeakExitState(evaluatedAsset, asset, input.envelope.policy.semantic.unknownQuality.exit.U, item.exitInputs);
     if (weakExit !== null) weakExitState.push([asset.assetId, weakExit]);
     const tokenizedFundState = extractV9InternalTokenizedFundState(evaluatedAsset);
     if (tokenizedFundState !== null) {

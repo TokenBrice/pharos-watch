@@ -1073,9 +1073,7 @@ describe("rejected-source route factor exclusion", () => {
     const fixed = exactFixedInput(), reviewed = reviewedFor(fixed);
     reviewed.assets[0]!.retainedRoutes = [{ lane: "redemption", observation: obs, disposition: "rejected",
       rejection: { code: "captured-reader-rejected", reason: "The captured producer rejected this route.", rejectedAtSec: fixed.clockSec } }];
-    if (withReview) {
-      reviewed.assets[0]!.routeReviews.push({ ...redemptionOf(routeReviews(queue, "alpha")), routeId: obs.routeId });
-    }
+    if (withReview) reviewed.assets[0]!.routeReviews.push({ ...redemptionOf(routeReviews(queue, "alpha")), routeId: obs.routeId });
     const compiled = compileIsolated(fixed, reviewed);
     expect(compiled.quarantines).toEqual([]);
     const asset = compiled.factSet.assets[0]!, route = asset.exitRoutes.find((r) => r.routeId === obs.routeId)!;
@@ -1130,10 +1128,8 @@ describe("compiled Control causal minimum regressions", () => {
 });
 
 describe("direct exit fact builder", () => {
-
   it("reports absent exit observations as missing, not a known zero-exit market", () => {
-    const fixed = exactFixedInput({ includeDexObservations: false, includeDexCoverage: false });
-    const reviewed = reviewedFor(fixed);
+    const fixed = exactFixedInput({ includeDexObservations: false, includeDexCoverage: false }), reviewed = reviewedFor(fixed);
     reviewed.assets[0]!.routeReviews = [];
     const ctx = factBuilderContext(fixed, reviewed);
     const res = buildRoutes(ctx, buildSupply(ctx));
@@ -1159,9 +1155,8 @@ describe("direct exit fact builder", () => {
         status, scoreEligibleCapabilityPoolCount: 0,
         unsupportedReasons: status === "populated" ? {} : { deploymentCensusUnavailable: 1 },
       });
-      if (status === "populated") {
-        d.dexDeploymentSupplyCoverageById.alpha = { ...VERIFIED_NO_POOLS, unknownChains: [] };
-      } else delete d.dexDeploymentSupplyCoverageById.alpha;
+      if (status === "populated") d.dexDeploymentSupplyCoverageById.alpha = { ...VERIFIED_NO_POOLS, unknownChains: [] };
+      else delete d.dexDeploymentSupplyCoverageById.alpha;
       const fixed = rebuildFixed(d);
       const rev = structuredClone(extension({ clockSec, registryFingerprint: fixed.registryFingerprint }));
       rev.assets[0]!.routeReviews = [];
@@ -1170,8 +1165,7 @@ describe("direct exit fact builder", () => {
     const cardOf = (p: ReturnType<typeof buildSafetyScoreV9Candidate>) => p.candidate.cards.find((c) => c.id === "alpha")!;
     const factsOf = (p: ReturnType<typeof buildSafetyScoreV9Candidate>) => p.compiledFacts.assets.find((a) => a.assetId === "alpha")!;
 
-    const base = run(t0, "populated");
-    const baseCard = cardOf(base);
+    const base = run(t0, "populated"), baseCard = cardOf(base);
     expect(baseCard.pillars.exit.score).toBe(0);
     expect(baseCard.pillars.exit.reasons).toContainEqual(expect.objectContaining({ code: "no-viable-exit-path", cause: "D" }));
     const emptyScore = baseCard.score!;
@@ -1181,9 +1175,7 @@ describe("direct exit fact builder", () => {
     });
     const t1 = t0 + 3_600;
     expect(cardOf(run(t1, "unknown")).score!).toBeGreaterThan(emptyScore);
-    const capped = run(t1, "unknown", accepted);
-    const cappedFacts = factsOf(capped);
-    const cappedCard = cardOf(capped);
+    const capped = run(t1, "unknown", accepted), cappedFacts = factsOf(capped), cappedCard = cardOf(capped);
     expect(cappedFacts.priorVerifiedEmptyExitCeiling).toEqual({ scoreCeiling: 0, verifiedAtSec: t0, sourceGenerationId: base.candidate.sourceGenerations.dex, maxAgeSec: 172_800 });
     expect(cappedFacts.exitStatus.observationState).toBe("missing");
     expect(cappedFacts.gaps).toContainEqual(expect.objectContaining({
@@ -1212,10 +1204,13 @@ describe("direct exit fact builder", () => {
     };
     expect(held(weak)).toEqual({ scoreCeiling: 27, verifiedAtSec, sourceGenerationId: "dex:then", inputMissingAtSec: now });
     expect(held(weak, true)).toBeUndefined();
-    // A price that is back leaves the producers two redemption runs to measure again.
+    // A price that is back leaves the producers two runs to measure again.
     expect(held({ ...weak, inputMissingAtSec: now - grace }, true)).toMatchObject({ inputMissingAtSec: now - grace });
     expect(held({ ...weak, inputMissingAtSec: now - grace - 1 }, true)).toBeUndefined();
     expect(held({}, true, { alpha: {} })).toMatchObject({ scoreCeiling: 0, verifiedAtSec });
+    // With payout coins too, unless the supply only ever was a total.
+    expect(held({ ...weak, chainRows: true }, true, { alpha: {} })).toMatchObject({ scoreCeiling: 27, inputMissingAtSec: now });
+    expect(held(weak, true, { alpha: {} })).toBeUndefined();
     expect(held({}, true)).toBeUndefined();
   });
 

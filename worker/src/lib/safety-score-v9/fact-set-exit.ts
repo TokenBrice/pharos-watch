@@ -1111,9 +1111,10 @@ export function resolveHeldExitCeiling(context: AssetBuildContext): Pick<V9Asset
   const { fixedInput, asset: { assetId } } = context;
   const witness = context.verifiedEmptyExitByAssetId?.[assetId];
   if (witness === undefined || witness.verifiedAtSec > fixedInput.clockSec) return {};
-  const missing = witness.payoutKeys === undefined
-    ? Object.keys(fixedInput.chainCirculatingById[assetId] ?? {}).length === 0
-    : witness.payoutKeys.some((key) => isUnpricedExitPayout(fixedInput, key));
+  // Only a coin that had chain rows can have lost them. An empty market without payout coins was proven from its rows.
+  const chainRowsLost = (witness.payoutKeys === undefined || witness.chainRows === true) &&
+    Object.keys(fixedInput.chainCirculatingById[assetId] ?? {}).length === 0;
+  const missing = chainRowsLost || witness.payoutKeys?.some((key) => isUnpricedExitPayout(fixedInput, key)) === true;
   const inputMissingAtSec = missing ? fixedInput.clockSec : witness.inputMissingAtSec;
   if (inputMissingAtSec === undefined || inputMissingAtSec > fixedInput.clockSec ||
     fixedInput.clockSec - inputMissingAtSec > context.extension.routeFreshness.redemptionMaxAgeSec) return {};
