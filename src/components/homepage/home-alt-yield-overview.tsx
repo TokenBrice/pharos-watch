@@ -19,6 +19,7 @@ import { getLogoSrc, logosById } from "@/lib/logos";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { formatPercent, formatScore } from "@shared/lib/format";
 import { dedupeYieldRankings } from "@shared/lib/yield-rankings";
+import { resolveYieldDisplaySafety } from "@/lib/yield-presentation";
 import { buildYieldStoryCallouts } from "@/lib/yield-story-callouts";
 import {
   YIELD_LANDING_RISK_BUDGET,
@@ -242,7 +243,7 @@ function LeaderRow({
             safetyScore={row.safetyScore}
             safetySrLabel={`Yield safety ${row.safetyGrade ?? "unrated"}${row.provenance?.usedDefaultSafety ? " (default safety)" : ""}`}
             opportunityDerived={isOpportunityDerivedSafety(row.provenance?.safetyProvenance)}
-            usedDefaultSafety={row.provenance?.usedDefaultSafety === true}
+            usedDefaultSafety={resolveYieldDisplaySafety(row).usedDefaultSafety}
             compact
           />
         </span>

@@ -49,7 +49,7 @@ import { resolveYieldRowBenchmark } from "@/lib/yield-benchmark";
 import type { YieldBenchmarkRegistry } from "@shared/types/yield";
 import type { CsvColumn } from "@/lib/exports/csv";
 import type { YieldViewModelRow } from "@/lib/yield-view-model";
-import { YIELD_LEADERBOARD_CSV_COLUMNS } from "@/lib/yield-presentation";
+import { resolveYieldDisplaySafety, YIELD_LEADERBOARD_CSV_COLUMNS } from "@/lib/yield-presentation";
 import { selectRowInvestmentWarningSignals } from "@/lib/yield-view-model-filter-axes";
 
 const SORT_KEY_LABELS: Record<YieldTableSortKey, string> = {
@@ -537,8 +537,7 @@ export function YieldMobileCard({
   );
   const resolvedBenchmark = resolveYieldRowBenchmark(row, benchmarks, riskFreeRate);
   const workbenchLink = getYieldWorkbenchLink(row.id);
-  // A default-safety score is a scoring input, not a measured Safety Score.
-  const usedDefaultSafety = row.provenance?.usedDefaultSafety === true;
+  const displaySafety = resolveYieldDisplaySafety(row);
 
   return (
     <article
@@ -601,12 +600,12 @@ export function YieldMobileCard({
           safetyScore={safetyScore}
           safetySrLabel={safetySrLabel}
           opportunityDerived={isOpportunityDerivedSafety(row.provenance?.safetyProvenance)}
-          usedDefaultSafety={usedDefaultSafety}
+          usedDefaultSafety={displaySafety.usedDefaultSafety}
           tokenizedFund={row.isTokenizedFund}
           compact
         />
         <YieldZoneChip
-          safetyScore={row.isTokenizedFund || usedDefaultSafety ? null : safetyScore}
+          safetyScore={displaySafety.safetyScore}
           apy30d={row.apy30d}
           benchmarkRate={resolvedBenchmark.rate}
         />
