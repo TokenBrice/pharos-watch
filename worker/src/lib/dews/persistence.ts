@@ -1,3 +1,4 @@
+import { logWorkerEventArgs } from "../structured-log";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { WORKER_FROZEN_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { throwIfAborted } from "../abort";
@@ -523,6 +524,10 @@ export async function persistDewsResults(params: {
         // History failure is visible to the caller, but cannot undo the accepted
         // generation or ledger proof. Only an aborted run also skips the steps below.
         await reconcileDailyDewsHistorySnapshot(params.db, params.results, params.nowSec, params.signal);
+      } catch (error) {
+        // A later failure below would replace this error.
+        logWorkerEventArgs("lib", "error", "[dews] Daily history write failed after publication:", error);
+        throw error;
       } finally {
         await runWithOverloadRetry(() =>
           params.db

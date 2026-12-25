@@ -1045,6 +1045,8 @@ describe("history and DEWS collectors", () => {
       expect(regime(inp)).toBe("TENSION");
       expect(riskTape(inp).find((i) => i.id === "risk-tape:dews")?.detail).toContain("9 band changes");
       const p = prompt(inp); expect(p).toContain("Full band-change count (last 24h): 9");
+      const gap = { complete: false, observedCount: 9, unavailableCount: 1 };
+      expect(prompt({ ...inp, dewsStress: { ...inp.dewsStress!, bandChangeCoverage: gap } })).toContain("Partial band-change count (last 24h): 9 (coins without a reading 24h earlier: 1)");
       expect(p).toContain(miss ? "ALERT+ known supply subtotal: $145.00M" : "ALERT+ supply: $145.00M");
       const br = buildCands(inp, null).find((c) => c.id === "dews:alert-plus-breadth");
       expect(br?.impactScore).toBe(0.1);
