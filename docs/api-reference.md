@@ -1150,7 +1150,7 @@ Deprecated (30-day notice started 2026-12-22; planned retirement 2027-01-22, whe
 
 ### `GET /api/safety-score-history-v2`
 
-Boundary-aware safety-score history with full score-model identity and transition kinds, plus optional `legacyHistory`: pre-V2 rows that no V2 row supersedes, in the legacy point shape. [Full endpoint contract](https://pharos.watch/openapi.json#/paths/~1api~1safety-score-history-v2/get).
+Boundary-aware safety-score history with model identity, transition kinds, read-time `boundaryCause` on methodology boundaries, and optional unmatched pre-V2 `legacyHistory`. [Full endpoint contract](https://pharos.watch/openapi.json#/paths/~1api~1safety-score-history-v2/get).
 
 - **Operation ID:** `safetyScoreHistoryV2`
 - **Path:** `/api/safety-score-history-v2`
