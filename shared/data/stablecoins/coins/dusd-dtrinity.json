@@ -5,6 +5,8 @@
   "oneLiner": "dUSD is dTRINITY's USD stablecoin minted 1:1 against yield-bearing reserve stablecoins, with Curve AMOs and stability operations defending the peg.",
   "marketAvailability": "legacy-or-wind-down",
   "status": "frozen",
+  "windDownAnnouncedAt": "2026-10-29",
+  "windDownSourceUrl": "https://x.com/dTRINITY_DeFi/status/2115908296821653978",
   "frozenAt": "2026-10-30",
   "flags": {
     "backing": "crypto-backed",

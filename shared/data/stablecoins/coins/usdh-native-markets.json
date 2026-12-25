@@ -4,6 +4,8 @@
   "symbol": "USDH",
   "oneLiner": "USDH is Native Markets' Hyperliquid dollar stablecoin issued by Bridge (Stripe), redeemable 1:1 against cash, U.S. Treasuries, repos, and tokenized treasuries.",
   "status": "frozen",
+  "windDownAnnouncedAt": "2026-05-14",
+  "windDownSourceUrl": "https://www.bridge.xyz/blog/an-update-on-usdh",
   "frozenAt": "2026-07-11",
   "flags": {
     "backing": "rwa-backed",

@@ -66,7 +66,7 @@
   "frozenAt": "2026-05-24",
   "obituary": {
     "causeOfDeath": "counterparty-failure",
-    "deathDate": "2026-05",
+    "deathDate": "2026-05-24",
     "epitaph": "A mint key broke the euro rail",
     "obituary": "StablR suspended EURR minting and redemption after a May 24, 2026 cybersecurity incident let an attacker mint unbacked EURR as part of a coordinated EURR/USDR exploit. StablR first put them at 4.5M, and on August 25 put unauthorised EURR in circulation at about 6.41M. It disclosed that the affected tokens were temporarily not backed 1:1 under MiCAR while recovery work continued. With no public restoration of minting, redemption, or full backing confirmed, Pharos freezes EURR as an archived incident asset rather than treating it as an active redeemable stablecoin.",
     "sourceUrl": "https://www.stablr.com/insights/stablr-discloses-cybersecurity-incident-affecting-usdr-and-eurr-token-operations",
