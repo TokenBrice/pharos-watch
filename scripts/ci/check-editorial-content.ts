@@ -248,7 +248,7 @@ const LEGACY_EDITORIAL = [
 const LEGACY_PILLAR_RANKING = [
   "119e43ecf57da72a49215fbd", "4d2688545784a250d6dc7961", "554fcba8b44128c1b5af18d2", "631c0a248683f9e41ac7470c",
   "6b34a2cc94f2776b236ea86e", "85733039e2b2bad1a972e525", "89ba6cf1f19411581eed5cfe", "a163e44c5c9f58e32ce4f6fe",
-  "bbbe1b04ad9e1932f5d8f38d", "bf3c3b9003d811e34831a3e3",
+  "bbbe1b04ad9e1932f5d8f38d",
 ];
 
 const summaries = z.record(z.string(), z.object({ title: z.string(), text: z.string(), updatedAt: z.string().optional(), factsAsOf: z.string().optional() }));

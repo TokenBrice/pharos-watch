@@ -2201,11 +2201,11 @@
   },
   "eurr-stablr": {
     "title": "A MiCA euro frozen by a mint-key breach",
-    "text": "EURR was StablR's MiCA-authorised euro e-money token, issued by a Malta EMI under MFSA supervision with Grant Thornton {{term:attestation}}attestations{{/term}} and a Bitfinex listing, until a May 24, 2026 cybersecurity incident halted it. An attacker compromised StablR's mint and governance key and printed unbacked EURR alongside its dollar sibling USDR. On May 29 StablR's board activated its MiCA Recovery Plan and notified the MFSA; minting and {{term:redemption}}redemption{{/term}} were suspended, and exchanges were asked to halt EURR trading, deposits and withdrawals. The hole has grown since the first disclosure. StablR initially cited 4.5 million unbacked EURR, and its August 25 notice put unauthorised EURR in circulation at about 6.41 million, close to half of the supply Pharos still tracks on Ethereum. StablR says the assets safeguarded before the incident were unaffected, but with redemption suspended, holders cannot reach them. Pharos no longer scores EURR; it sits in the archive as a frozen incident asset, because a report card presumes a working redemption promise. The Ethereum mint path was owner-controlled with no economic cap, so neither MiCA authorisation nor the attestations limited what one compromised key could issue.",
-    "updatedAt": "2026-10-19",
+    "text": "EURR was StablR's MiCA-authorised euro e-money token, issued by a Malta EMI under MFSA supervision with Grant Thornton {{term:attestation}}attestations{{/term}} and a Bitfinex listing, until a May 24, 2026 cybersecurity incident halted it. An attacker compromised StablR's mint and governance key and printed unbacked EURR alongside its dollar sibling USDR. On May 29 StablR's board activated its MiCA Recovery Plan and notified the MFSA; minting and {{term:redemption}}redemption{{/term}} were suspended, and exchanges were asked to halt EURR trading, deposits and withdrawals. StablR first cited 4.5 million unbacked EURR; its August 25 notice put unauthorised EURR in circulation at about 6.41 million. The supply on Ethereum had already risen by that amount by May 24, and it is about 37% of the 17.14 million EURR there. StablR says the assets safeguarded before the incident were unaffected, but with redemption suspended, holders cannot reach them. Pharos no longer scores EURR; it sits in the archive as a frozen incident asset, because a report card presumes a working redemption promise. The Ethereum mint path was owner-controlled with no economic cap, so neither MiCA authorisation nor the attestations limited what one compromised key could issue.",
+    "updatedAt": "2026-12-25",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19"
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-25"
   },
   "usdr-stablr": {
     "title": "MiCA EMT broken by a mint key",
@@ -3922,8 +3922,8 @@
   },
   "cjpy-yamato": {
     "title": "ETH-only yen CDP",
-    "text": "CJPY is Yamato's decentralized JPY stablecoin, minted from ETH-only {{term:cdp}}CDP{{/term}}s. The mechanism follows the Liquity v1 design: deposit ETH at 130% minimum collateralization, borrow CJPY with a one-time fee and no accruing interest, and use accumulated protocol fees to absorb underwater positions. Its {{term:redemption}}redemption{{/term}} route returns one yen worth of ETH per CJPY without a bank account, but only against pledges below the 130% minimum, so it gives no floor while no pledge is below it. The {{grade}} overall grade is set by the economic-control pillar, the weakest of the three: upgrade authority over Yamato and CurrencyOS sits with a 2-of-4 Safe, and the already-bound CurrencyOS route can burn any holder's CJPY balance without allowance, so the design has no named blacklist but does have an operator with reach. The loss buffer is small: the fee-funded pool behind the subrogation path is a sliver of outstanding debt, so a sharp ETH drawdown leans on redeemers buying CJPY rather than on reserves.",
-    "updatedAt": "2026-12-22",
+    "text": "CJPY is Yamato's decentralized JPY stablecoin, minted from ETH-only {{term:cdp}}CDP{{/term}}s. The mechanism follows the Liquity v1 design: deposit ETH at 130% minimum collateralization, borrow CJPY with a one-time fee and no accruing interest, and use accumulated protocol fees to absorb underwater positions. Its {{term:redemption}}redemption{{/term}} route returns one yen worth of ETH per CJPY without a bank account, but only against pledges below the 130% minimum, so it gives no floor while no pledge is below it. On the {{grade}} report card, the control pillar rests on two facts: upgrade authority over Yamato and CurrencyOS sits with a 2-of-4 Safe, and the already-bound CurrencyOS route can burn any holder's CJPY balance without allowance, so the design has no named blacklist but does have an operator with reach. The loss buffer is small: the fee-funded pool behind the subrogation path is a sliver of outstanding debt, so a sharp ETH drawdown leans on redeemers buying CJPY rather than on reserves.",
+    "updatedAt": "2026-12-25",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
     "factsAsOf": "2026-10-19",
