@@ -100,7 +100,7 @@ Eleven coins leave out issuer or protocol stock (same ruling; DEC-20261224-3 for
 | `myrc-blox` | $1.52M | $0.54M | 4,098,013.95 in one wallet, by ruling. 2,267,284.24 stay. |
 | `msusd-metronome` | $37.4M | $17.6M | 23,757,675.31: Metronome's own vault (18,167,383.68), the unlent part of its Morpho vault (5,162,101.00), a second strategy and its Safes. Borrowed msUSD and pool positions stay. |
 | `ausd-agora` | $108.1M | $92.1M | 15,870,636.55 that Agora holds back. One unnamed wallet with 5,933,927.55 stays. Not read: 162,633 (0.2%) on Sui, Injective and CORE. |
-| `mai-qidao` | $11.8M | $7.76M | 395,801,304 in 126 wallets on 12 chains that QiDao names, or runs as peg modules. 7,783,050 stay. Not read: 965,308 on Fantom, Moonbeam and Polygon zkEVM, which have stopped or lost their bridge. |
+| `mai-qidao` | $11.8M | $7.76M | 395,801,304 on 12 chains: 190.4M burned or in the MAI contracts, the rest QiDao's. 7,783,050 stay. Not read: 965,308 on Fantom, Moonbeam and Polygon zkEVM (stopped, or no bridge) and 10,860 on three unlisted chains. |
 
 USDQ follows [DefiLlama](#defillama-perimeter-reviews).
 

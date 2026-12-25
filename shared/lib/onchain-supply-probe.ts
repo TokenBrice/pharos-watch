@@ -841,14 +841,17 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "injective", address: "factory/inj1n636d9gzrqggdk66n2f97th0x8yuhfrtx520e7/ausd" },
     ],
   },
-  // Reviewed 2026-12-25 (DEC-20261225-2, #2813): QiDao mints MAI on each chain ahead of demand, so most of it waits in its
-  // own vaults, peg modules, managers and bridge wallets, 395.8M of 403.6M at the pins. Left out is every wallet with 100
-  // MAI or more that QiDao names in its supply list of 2026-08-10 or on its address page, and two peg modules that neither
-  // names: 0x4a00e5dea744b71f866c40a00e7190651c89bb0a (Polygon) and 0xa57fc9fdb45756086ef20b2d9a037841617b4241 (Ethereum).
+  // Reviewed 2026-12-25 (DEC-20261225-2, #2813): QiDao mints MAI on each chain ahead of demand, so 395.8M of 403.6M at the
+  // pins do not circulate: 190.4M sit at burn addresses or in the MAI contracts themselves, the rest in vaults, peg modules,
+  // managers and bridge wallets. Left out is every address with 100 MAI or more that QiDao names in its supply list of
+  // 2026-08-10 or on its address page, and two peg modules that neither names:
+  // 0x4a00e5dea744b71f866c40a00e7190651c89bb0a (Polygon) and 0xa57fc9fdb45756086ef20b2d9a037841617b4241 (Ethereum).
   // Smaller named wallets (492 MAI) and wallets without a known owner stay counted, 7,783,050 MAI in all. QiDao's list also
-  // names Axelar's bridge on Ethereum (2,763,273), so axlMAI is not counted. Not read: Fantom, whose bridge is dead
+  // names its wrapper for Axelar on Ethereum (2,763,273), so axlWMAI is not counted: of 2,620,210 read on nine chains,
+  // QiDao's own addresses hold all but 111,516, of which 100,000 are on Linea. Not read: Fantom, whose bridge is dead
   // (851,261, DEC-20261224-8), Moonbeam, stopped on 2026-08-10 (44,047), and Polygon zkEVM, stopped on 2026-07-03
-  // (70,000, of which QiDao's own addresses hold all but 35).
+  // (70,000, of which QiDao's own addresses hold all but 35). Cronos, Moonriver and Dogechain (10,860 in QiDao's list) are
+  // not in the catalog and not counted.
   // https://docs.mai.finance/docs/functions/smart-contract-addresses
   "mai-qidao": {
     preferMcap: true,

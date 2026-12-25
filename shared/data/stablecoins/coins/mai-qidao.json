@@ -133,8 +133,8 @@
     },
     {
       "type": "info",
-      "title": "MAI that QiDao holds itself does not count",
-      "message": "QiDao mints MAI ahead of demand. The supply leaves out 395.8 million MAI in its own vaults, peg modules, bridge contracts and team wallets, as named in its supply list of August 10, 2026 and on its address page, and in two more peg modules. Wallets without a known owner count, the largest with 1.2 million MAI on Optimism. About 0.9 million MAI on Fantom, Moonbeam and Polygon zkEVM does not count, because the bridge or the chain has stopped.",
+      "title": "Burned MAI and QiDao's own MAI do not count",
+      "message": "QiDao mints MAI ahead of demand. The supply leaves out 395.8 million MAI: 190 million sent to burn addresses or to the MAI contracts themselves, and the rest in QiDao's vaults, peg modules, bridge contracts and team wallets, nearly all named in its supply list of August 10, 2026 or on its address page. Wallets without a known owner count, the largest with 1.2 million on Optimism. About 0.9 million on Fantom, Moonbeam and Polygon zkEVM does not count, because the bridge or the chain has stopped.",
       "asOf": "2026-12-25",
       "sources": [
         {
