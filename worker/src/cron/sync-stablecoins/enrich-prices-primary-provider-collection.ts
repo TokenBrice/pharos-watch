@@ -1,7 +1,7 @@
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { WORKER_ACTIVE_STABLECOINS, WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
-import { CURVE_ORACLE_MAX_STALENESS_SEC } from "../../lib/curve-onchain";
+import { CURVE_ORACLE_MAX_STALENESS_SEC, type CurveWrapperMarketMark } from "../../lib/curve-onchain";
 import { fetchCoingeckoSimplePrices, type CoingeckoSimplePriceEntry } from "../../lib/coingecko-simple-price";
 import { fetchHiveNativeHbdPrice, type HiveVetoSignal } from "../../lib/hive-market-price";
 import type { HiveNativePriceQuote } from "@shared/types/hive-market-price";
@@ -358,6 +358,12 @@ export async function buildPrimaryPricePlan(
 
   const geckoIds = [...new Set(candidates.map((asset) => asset.geckoId).filter(isUsableGeckoId))];
   if (candidates.some((asset) => asset.id === "hbd-hive") && !geckoIds.includes("hive")) geckoIds.push("hive");
+  for (const config of CURVE_POOL_CONFIGS) {
+    const wrapperId = config.hop?.wrapper?.wrapperStablecoinId;
+    if (!wrapperId || !candidates.some((asset) => asset.id === config.stablecoinId)) continue;
+    const wrapperGeckoId = metaById.get(wrapperId)?.geckoId;
+    if (isUsableGeckoId(wrapperGeckoId) && !geckoIds.includes(wrapperGeckoId)) geckoIds.push(wrapperGeckoId);
+  }
 
   const candidateSymbolsUpper = [...new Set(candidates.map((asset) => asset.symbol.toUpperCase()))];
   const coinbaseSymbols = [
@@ -464,7 +470,16 @@ export async function collectPrimaryProviderQuotes(params: {
     );
   }
 
-  if (sourceAllowed.binance || sourceAllowed.kraken || sourceAllowed.bitstamp || sourceAllowed.coinbase || sourceAllowed.curve || sourceAllowed.usdsUniswapV4) {
+  const readFreshBitstampUsdMark = (symbol: "USDC" | "USDT") => {
+    const price = quoteMaps.bitstampPrices.get(symbol);
+    const observedAt = quoteMaps.bitstampObservedAtBySymbol.get(symbol);
+    return price != null && Number.isFinite(price) && price > 0 && observedAt != null &&
+      validatePricingSourceFreshness({ source: "bitstamp", observedAt, maxFutureSkewSec: CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC }).accepted
+      ? { price, observedAt }
+      : null;
+  };
+
+  if (sourceAllowed.binance || sourceAllowed.kraken || sourceAllowed.bitstamp || sourceAllowed.coinbase || sourceAllowed.usdsUniswapV4) {
     fetches.push(async () => {
       if (sourceAllowed.binance) {
         await runPrimaryProviderFetch(db, signal, CIRCUIT_SOURCE.BINANCE_PRICES, "Binance ticker", async () => {
@@ -513,18 +528,8 @@ export async function collectPrimaryProviderQuotes(params: {
         });
       }
 
-      const usdcPrice = quoteMaps.bitstampPrices.get("USDC");
-      const usdcObservedAt = quoteMaps.bitstampObservedAtBySymbol.get("USDC");
-      const usdcUsd = usdcPrice != null && Number.isFinite(usdcPrice) && usdcPrice > 0 && usdcObservedAt != null &&
-        validatePricingSourceFreshness({ source: "bitstamp", observedAt: usdcObservedAt, maxFutureSkewSec: CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC }).accepted
-        ? { price: usdcPrice, observedAt: usdcObservedAt }
-        : null;
-      const usdtPrice = quoteMaps.bitstampPrices.get("USDT");
-      const usdtObservedAt = quoteMaps.bitstampObservedAtBySymbol.get("USDT");
-      const usdtUsd = usdtPrice != null && Number.isFinite(usdtPrice) && usdtPrice > 0 && usdtObservedAt != null &&
-        validatePricingSourceFreshness({ source: "bitstamp", observedAt: usdtObservedAt, maxFutureSkewSec: CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC }).accepted
-        ? { price: usdtPrice, observedAt: usdtObservedAt }
-        : null;
+      const usdcUsd = readFreshBitstampUsdMark("USDC");
+      const usdtUsd = readFreshBitstampUsdMark("USDT");
 
       if (sourceAllowed.coinbase && coinbaseSymbols.length > 0) {
         await runPrimaryProviderFetch(db, signal, CIRCUIT_SOURCE.COINBASE_PRICES, "Coinbase ticker", async () => {
@@ -560,73 +565,6 @@ export async function collectPrimaryProviderQuotes(params: {
           }
           return isSuccessfulOutcome(outcome);
         });
-      }
-
-      if (sourceAllowed.curve && CURVE_POOL_CONFIGS.length > 0) {
-        if (!usdcUsd) {
-          logWorkerEventArgs("handler", "warn", "[primary-prices] Curve on-chain: USDC/USD dependency unavailable");
-        } else {
-          await runPrimaryProviderFetch(db, signal, CIRCUIT_SOURCE.CURVE_ONCHAIN, "Curve on-chain", async () => {
-            const outcome = await fetchCurveOnchainPrices(CURVE_POOL_CONFIGS, usdcUsd, signal, chainRpcs);
-            for (const [id, price] of outcome.value.prices) {
-              quoteMaps.curvePrices.set(id, price);
-            }
-            for (const [id, observedAt] of outcome.value.observedAtByCoinId) {
-              quoteMaps.curveObservedAtByCoinId.set(id, observedAt);
-            }
-            quoteMaps.curvePricePoolKeysByCoinId = outcome.value.pricePoolKeysByCoinId;
-            const sellGuardRejections = outcome.value.sellGuardRejections ?? [];
-            const rejectionReasonCounts: Partial<Record<PricingProviderRejectionReason, number>> = {};
-            const sellGuardRejectionCounts: Partial<Record<CurveSellGuardRejectionReason, number>> = {};
-            for (const rejection of sellGuardRejections) {
-              sellGuardRejectionCounts[rejection.reason] = (sellGuardRejectionCounts[rejection.reason] ?? 0) + 1;
-              const providerReason: PricingProviderRejectionReason =
-                rejection.reason === "rpc"
-                  ? "upstream-error"
-                  : rejection.reason === "impact"
-                    ? "price-rejected"
-                    : "missing-liquidity";
-              rejectionReasonCounts[providerReason] = (rejectionReasonCounts[providerReason] ?? 0) + 1;
-            }
-            const chainFailures = Object.values(outcome.value.unavailableChains ?? {});
-            const upstreamErrors = chainFailures.length || (outcome.kind === "upstream-error" ? 1 : 0);
-            if (upstreamErrors > 0) {
-              rejectionReasonCounts["upstream-error"] = (rejectionReasonCounts["upstream-error"] ?? 0) + upstreamErrors;
-            }
-            const errorMessage = chainFailures.length > 0 ? chainFailures.join("; ")
-              : outcome.kind === "upstream-error" ? outcome.reason : undefined;
-            const assetAttempts = sellGuardRejections.map((rejection) =>
-              createPricingAssetAttempt({
-                assetId: rejection.stablecoinId,
-                adapter: "curve-onchain",
-                source: "curve-onchain",
-                chain: rejection.chain,
-                target: rejection.poolAddress.toLowerCase(),
-                state: "attempted",
-                result: rejection.reason === "rpc" ? "failed" : "rejected",
-                rejectionClass: rejection.reason,
-                candidateAt: nowSec,
-                observedAt: null,
-              }),
-            );
-            const success = isSuccessfulOutcome(outcome);
-            providerDiagnostics.push({
-              source: "curve-onchain",
-              stage: "primary",
-              endpoint: "curve-onchain",
-              status: null,
-              ok: outcome.kind !== "upstream-error",
-              success,
-              candidateCount: new Set(CURVE_POOL_CONFIGS.map((config) => config.stablecoinId)).size,
-              resolvedCount: outcome.value.prices.size,
-              ...(Object.keys(rejectionReasonCounts).length > 0 ? { rejectionReasonCounts } : {}),
-              ...(Object.keys(sellGuardRejectionCounts).length > 0 ? { sellGuardRejectionCounts } : {}),
-              ...(errorMessage ? { errorMessage } : {}),
-              ...(assetAttempts.length > 0 ? { assetAttempts } : {}),
-            });
-            return success;
-          });
-        }
       }
 
       if (sourceAllowed.usdsUniswapV4) {
@@ -725,6 +663,99 @@ export async function collectPrimaryProviderQuotes(params: {
   // and reserve heap headroom for consensus assembly.
   await mapWithConcurrency(fetches, 2, (run) => run());
   throwIfAborted(signal);
+
+  // Curve runs after Bitstamp and CG settle so both the USDC/USD anchor and
+  // ERC-4626 wrapper market-vs-NAV sanity quotes are available without a race.
+  if (sourceAllowed.curve && CURVE_POOL_CONFIGS.length > 0) {
+    const usdcUsd = readFreshBitstampUsdMark("USDC");
+    if (!usdcUsd) {
+      logWorkerEventArgs("handler", "warn", "[primary-prices] Curve on-chain: USDC/USD dependency unavailable");
+    } else {
+      const wrapperMarketMarks = new Map<string, CurveWrapperMarketMark>();
+      for (const config of CURVE_POOL_CONFIGS) {
+        const wrapperId = config.hop?.wrapper?.wrapperStablecoinId;
+        if (!wrapperId || wrapperMarketMarks.has(wrapperId)) continue;
+        const wrapperGeckoId = WORKER_TRACKED_META_BY_ID.get(wrapperId)?.geckoId;
+        const cgEntry = wrapperGeckoId ? quoteMaps.cgQuotes.get(wrapperGeckoId) : undefined;
+        if (
+          cgEntry &&
+          Number.isFinite(cgEntry.price) &&
+          cgEntry.price > 0 &&
+          cgEntry.observedAt != null &&
+          validatePricingSourceFreshness({ source: "coingecko", observedAt: cgEntry.observedAt }).accepted
+        ) {
+          wrapperMarketMarks.set(wrapperId, { price: cgEntry.price, observedAt: cgEntry.observedAt });
+        }
+      }
+      await runPrimaryProviderFetch(db, signal, CIRCUIT_SOURCE.CURVE_ONCHAIN, "Curve on-chain", async () => {
+        const outcome = await fetchCurveOnchainPrices(
+          CURVE_POOL_CONFIGS,
+          usdcUsd,
+          signal,
+          chainRpcs,
+          ...(wrapperMarketMarks.size > 0 ? [wrapperMarketMarks] : []),
+        );
+        for (const [id, price] of outcome.value.prices) {
+          quoteMaps.curvePrices.set(id, price);
+        }
+        for (const [id, observedAt] of outcome.value.observedAtByCoinId) {
+          quoteMaps.curveObservedAtByCoinId.set(id, observedAt);
+        }
+        quoteMaps.curvePricePoolKeysByCoinId = outcome.value.pricePoolKeysByCoinId;
+        const sellGuardRejections = outcome.value.sellGuardRejections ?? [];
+        const rejectionReasonCounts: Partial<Record<PricingProviderRejectionReason, number>> = {};
+        const sellGuardRejectionCounts: Partial<Record<CurveSellGuardRejectionReason, number>> = {};
+        for (const rejection of sellGuardRejections) {
+          sellGuardRejectionCounts[rejection.reason] = (sellGuardRejectionCounts[rejection.reason] ?? 0) + 1;
+          const providerReason: PricingProviderRejectionReason =
+            rejection.reason === "rpc"
+              ? "upstream-error"
+              : rejection.reason === "impact"
+                ? "price-rejected"
+                : "missing-liquidity";
+          rejectionReasonCounts[providerReason] = (rejectionReasonCounts[providerReason] ?? 0) + 1;
+        }
+        const chainFailures = Object.values(outcome.value.unavailableChains ?? {});
+        const upstreamErrors = chainFailures.length || (outcome.kind === "upstream-error" ? 1 : 0);
+        if (upstreamErrors > 0) {
+          rejectionReasonCounts["upstream-error"] = (rejectionReasonCounts["upstream-error"] ?? 0) + upstreamErrors;
+        }
+        const errorMessage = chainFailures.length > 0 ? chainFailures.join("; ")
+          : outcome.kind === "upstream-error" ? outcome.reason : undefined;
+        const assetAttempts = sellGuardRejections.map((rejection) =>
+          createPricingAssetAttempt({
+            assetId: rejection.stablecoinId,
+            adapter: "curve-onchain",
+            source: "curve-onchain",
+            chain: rejection.chain,
+            target: rejection.poolAddress.toLowerCase(),
+            state: "attempted",
+            result: rejection.reason === "rpc" ? "failed" : "rejected",
+            rejectionClass: rejection.reason,
+            candidateAt: nowSec,
+            observedAt: null,
+          }),
+        );
+        const success = isSuccessfulOutcome(outcome);
+        providerDiagnostics.push({
+          source: "curve-onchain",
+          stage: "primary",
+          endpoint: "curve-onchain",
+          status: null,
+          ok: outcome.kind !== "upstream-error",
+          success,
+          candidateCount: new Set(CURVE_POOL_CONFIGS.map((config) => config.stablecoinId)).size,
+          resolvedCount: outcome.value.prices.size,
+          ...(Object.keys(rejectionReasonCounts).length > 0 ? { rejectionReasonCounts } : {}),
+          ...(Object.keys(sellGuardRejectionCounts).length > 0 ? { sellGuardRejectionCounts } : {}),
+          ...(errorMessage ? { errorMessage } : {}),
+          ...(assetAttempts.length > 0 ? { assetAttempts } : {}),
+        });
+        return success;
+      });
+      throwIfAborted(signal);
+    }
+  }
 
   // The native observer starts only after every earlier provider/body drains.
   // Its CG parent is dependency-only and never becomes a stablecoin candidate.
