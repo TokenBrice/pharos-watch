@@ -488,7 +488,7 @@ describe("reviewed Spiko and major-issuer route boundaries", () => {
 });
 
 describe("tokenized issuer route evidence boundaries", () => {
-  it.each(["kgst-kyrgyz-som", "wbrl-ripio", "wclp-ripio", "wcop-ripio", "wmxn-ripio", "wpen-ripio", "hlusd-hela"])(
+  it.each(["kgst-kyrgyz-som", "wbrl-ripio", "wclp-ripio", "wcop-ripio", "wmxn-ripio", "wpen-ripio"])(
     "does not infer %s capacity from backing or outstanding supply",
     (id) => {
       const config = getRedemptionBackstopConfig(id)!;
@@ -497,18 +497,9 @@ describe("tokenized issuer route evidence boundaries", () => {
       expect(config.settlementModel).toBe("days");
       expect(config.v9RouteReviewTerms?.missingScoringFields).toEqual(["capacity", "settlement", "cost"]);
       noTerms(config);
-      if (id !== "hlusd-hela") expect(config.routeStatus).toBe("unknown");
+      expect(config.routeStatus).toBe("unknown");
     },
   );
-
-  it("retains HLUSD's manual alternatives and OTC fee without inventing a sell minimum", () => {
-    const config = getRedemptionBackstopConfig("hlusd-hela")!;
-    expect(config).toMatchObject({ accessModel: "manual", executionModel: "opaque", outputAssets: ["usdc-circle", "usdt-tether"] });
-    expect(config.costModel.kind).toBe("fee-bps");
-    if (config.costModel.kind !== "fee-bps") throw new Error("Expected HLUSD's fixed OTC fee");
-    expect(config.costModel.feeBps).toBe(100);
-    expect(config.v9RouteReviewTerms?.minRedeemUsd).toBeUndefined();
-  });
 
   it("keeps USYC eventual-only without a holder-scoped executable measurement", () => {
     const config = getRedemptionBackstopConfig("usyc-hashnote")!;

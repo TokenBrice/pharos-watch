@@ -4,6 +4,17 @@
   "name": "Virtue USD",
   "symbol": "VUSD",
   "oneLiner": "VUSD is Virtue Money's CDP dollar on IOTA, minted by borrowing against overcollateralized IOTA and stIOTA positions with liquidation defending the peg.",
+  "status": "frozen",
+  "frozenAt": "2026-12-25",
+  "obituary": {
+    "causeOfDeath": "liquidity-drain",
+    "deathDate": "2026-08-28",
+    "epitaph": "A compromised Switchboard oracle minted 4.94 million unbacked VUSD",
+    "obituary": "On August 28, 2026, an attacker compromised all fourteen Switchboard IOTA oracle signing keys, reported $10,000,000 per IOTA, and minted 4,942,737.62 VUSD against 1.027 IOTA of collateral, cutting backing to 8.0% and freezing the protocol. Although Virtue announced a relaunch on October 19, 2026, the attacker-held VUSD was never burned, CoinGecko deactivated VUSD, the official IOTA EVM RPC returned HTTP 404, and DefiLlama reported only $62K of non-exploit supply with no price. Pharos froze VUSD under Operator ruling DEC-20261225-6 D3.",
+    "peakMcap": 2172851,
+    "sourceUrl": "https://x.com/Virtue_Money/article/2094074502447825150",
+    "sourceLabel": "Virtue Money: post-incident report"
+  },
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
@@ -49,15 +60,5 @@
       "message": "On 28 August 2026 an attacker took control of all fourteen Switchboard IOTA oracle signing keys, reported $10,000,000 per IOTA, and minted 4,942,737.62 VUSD against 1.027 IOTA of collateral, reducing protocol-wide backing to 8.0%. The manipulated feed then triggered 47 liquidation events across 45 users and the protocol was frozen. Virtue relaunched on 19 October 2026 with a peg stability module that mints VUSD 1:1 against USDT0. The attacker-held VUSD has not been burned. Sources: Virtue post-incident report https://x.com/Virtue_Money/article/2094074502447825150 and the 19 October relaunch update https://x.com/Virtue_Money.",
       "kind": "history"
     }
-  ],
-  "status": "quarantined",
-  "listingStatusReview": {
-    "changedAt": "2026-12-18",
-    "reason": "DefiLlama reports positive supply but no price and excludes 4.94M exploit VUSD. CoinGecko deactivated VUSD and the official IOTA EVM RPC returns 404. No approved price source remains.",
-    "reviewBy": "2027-01-17",
-    "source": {
-      "label": "DefiLlama VUSD supply and exploit exclusions",
-      "url": "https://stablecoins.llama.fi/stablecoin/518"
-    }
-  }
+  ]
 }

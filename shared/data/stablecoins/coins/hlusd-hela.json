@@ -57,11 +57,10 @@
       "message": "CoinGecko lists HLUSD without a supported Pharos contract platform. Runtime coverage uses the CoinGecko price and market-cap path while contract coverage remains intentionally absent."
     }
   ],
-  "status": "quarantined",
+  "status": "delisted",
   "listingStatusReview": {
-    "changedAt": "2026-12-18",
-    "reason": "CoinGecko removed hela-usd and Biconomy suspended trading. No supported contract or native HeLa reader establishes circulating supply.",
-    "reviewBy": "2027-01-17",
+    "changedAt": "2026-12-25",
+    "reason": "Delisted under DEC-20261225-6 D3. Biconomy suspended HLUSD trading, CoinGecko deactivated hela-usd, and no supported contract or native HeLa reader establishes circulating supply. Scope removal rather than Cemetery.",
     "source": {
       "label": "Biconomy announcement on the suspension of HLUSD trading",
       "url": "https://biconomy.zendesk.com/hc/en-us/articles/61142386396057-Biconomy-com-Announcement-on-the-Suspension-of-HLUSD-Trading"

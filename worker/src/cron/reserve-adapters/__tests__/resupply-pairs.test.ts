@@ -660,8 +660,18 @@ function moneyNetwork(
   return { rpc, json, block: { timestamp: 1_757_000_000 } };
 }
 
+const ARCHIVED_MONEY_COIN = {
+  id: "money-defi-money", name: "defi.money", symbol: "MONEY",
+  contracts: ["arbitrum", "optimism", "base"].map((chain) => ({ chain, address: "0x69420f9e38a4e60a62224c489be4bf7a94402496", decimals: 18 })),
+  liveReservesConfig: {
+    adapter: "money-llamma", version: 1, semantics: "collateral-mix", breakerScope: "money-defi-money",
+    display: { url: "https://docs.defi.money/", label: "defi.money" },
+    inputs: { primary: { kind: "onchain-evm", chain: "arbitrum", rpcMode: "public-rpc" } },
+  },
+} as unknown as Parameters<typeof runAdapter>[1];
+
 function runMoney(network: AdapterNetworkSpec) {
-  return runAdapter("money-llamma", "money-defi-money", { network, nowSec: MONEY_NOW_SEC });
+  return runAdapter("money-llamma", ARCHIVED_MONEY_COIN, { network, nowSec: MONEY_NOW_SEC });
 }
 
 async function fetchMoneyFixture(scenario: Partial<Scenario> = {}, marketCountOverride = 2) {

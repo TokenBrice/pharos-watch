@@ -57,7 +57,7 @@ describe("redemption backstop config consistency", () => {
   });
 
   it("does not apply a dated completion review override before its evidence date", () => {
-    const config = getRedemptionBackstopConfig("hlusd-hela")!;
+    const config = getRedemptionBackstopConfig("kgst-kyrgyz-som")!;
     const reviewed = config.v9RouteReviewTerms!;
     const reviewClockSec = Date.parse(`${reviewed.reviewedAt}T00:00:00Z`) / 1_000;
     for (const clockSec of [reviewClockSec - 1, reviewClockSec + 86_400]) {
@@ -70,6 +70,7 @@ describe("redemption backstop config consistency", () => {
         ...reviewed,
         settlementModel: "atomic" as const,
         settlementDelaySec: 0,
+        docs: [...(reviewed.docs ?? []), { label: "settlement", url: "https://example.com", supports: ["settlement" as const] }],
         missingScoringFields: reviewed.missingScoringFields!.filter((field) => field !== "settlement"),
       },
     };

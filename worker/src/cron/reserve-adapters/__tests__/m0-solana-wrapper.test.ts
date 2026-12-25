@@ -647,7 +647,18 @@ describe("adaptHliquityHederaState", () => {
   });
 });
 
-const runHchf = adapterFixture("hliquity-hedera", "hchf-hedera-swiss-franc", NOW_SEC);
+const ARCHIVED_HCHF_COIN = {
+  id: "hchf-hedera-swiss-franc", name: "Hedera Swiss Franc", symbol: "HCHF",
+  contracts: [{ chain: "hedera", address: "0.0.6070123", decimals: 8 }],
+  liveReservesConfig: {
+    adapter: "hliquity-hedera", version: 2, semantics: "collateral-mix", breakerScope: "hchf-hedera-swiss-franc",
+    display: { url: "https://mainnet-public.mirrornode.hedera.com/api/v1/contracts/0.0.6070118", label: "HLiquity" },
+    inputs: { primary: { kind: "http-json", url: "https://mainnet-public.mirrornode.hedera.com/api/v1" } },
+    params: {},
+  },
+} as unknown as Parameters<typeof adapterFixture>[1];
+
+const runHchf = adapterFixture("hliquity-hedera", ARCHIVED_HCHF_COIN, NOW_SEC);
 
 describe("fetchHliquityHederaReserves", () => {
   it("runs the pinned same-block census end to end", async () => {

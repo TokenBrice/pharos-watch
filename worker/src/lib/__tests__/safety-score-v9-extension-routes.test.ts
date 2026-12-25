@@ -1087,8 +1087,8 @@ describe("issuer stablecoin payout valuation", () => {
   });
 
   it("withholds basket valuation when one issuer payout has no price", () => {
-    withCfg("hlusd-hela", { reviewedAt: "2026-07-13" }, () => {
-      const { f, row } = redFx({ rowOverrides: { stablecoinId: "hlusd-hela", routeFamily: "offchain-issuer", outputAssetType: "stable-basket" }, pegDataById: { [USDC]: { currentDeviationBps: 0, priceObservedAt: NOW } } });
+    withCfg("usdo-openeden", { outputAssetType: "stable-basket", outputAssets: [USDC, USDT], reviewedAt: "2026-07-13" }, () => {
+      const { f, row } = redFx({ rowOverrides: { stablecoinId: "usdo-openeden", routeFamily: "offchain-issuer", outputAssetType: "stable-basket" }, pegDataById: { [USDC]: { currentDeviationBps: 0, priceObservedAt: NOW } } });
       expect(rev0(f, row.stablecoinId).output).toMatchObject({ kind: TRK, assetKeys: [USDC, USDT], valuation: null });
     });
   });

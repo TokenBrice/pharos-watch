@@ -484,13 +484,13 @@ export function buildRedemptionExitRouteObservation(
 // conversion rails and unmeasured eligible Trove debt cannot establish a
 // same-request fill. Keep the eventual profile without
 // inventing a slower SLA. Independent live observations bypass this fallback.
-export const UNPROVEN_ATOMIC_SUPPLY_ROUTES: ReadonlySet<string> = new Set([
-  "weusd-picwe", "hchf-hedera-swiss-franc",
-]);
+export const UNPROVEN_ATOMIC_SUPPLY_ROUTES: ReadonlySet<string> = new Set();
 
-// These routes no longer claim atomic settlement, but a retained row published
-// before 2026-12-22 still does and must not regain a same-request fill.
-const CORRECTED_ATOMIC_SUPPLY_ROUTES: ReadonlySet<string> = new Set(["xdai-gnosis", "fusd-freedom-dollar"]);
+// These routes no longer claim atomic settlement (or were frozen/retired),
+// but a retained row published earlier still does and must not regain a same-request fill.
+const CORRECTED_ATOMIC_SUPPLY_ROUTES: ReadonlySet<string> = new Set([
+  "xdai-gnosis", "fusd-freedom-dollar", "weusd-picwe", "hchf-hedera-swiss-franc",
+]);
 
 /**
  * Derives an explicitly-bounded exit-route observation from a published

@@ -212,20 +212,6 @@ export const REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS: readonly ReviewedRedempt
     allowedRouteFamilyIfProven: "stablecoin-redeem",
   }),
   reviewed({
-    id: "money-defi-money",
-    disposition: "defer",
-    reasonCode: "borrower-repay-only",
-    blocker:
-      "defi.money documents CDP repayment and PegKeeper operations, not permissionless MONEY redemption for protocol collateral.",
-    rationale: "The Curve-style borrowing architecture gives borrowers a repay path while holders depend on markets.",
-    evidenceNeeded: "Official holder redemption contract evidence with output, capacity, fees, and current status.",
-    evidenceUrls: [
-      "https://docs.defi.money/welcome/money/money-a-stablecoin",
-      "https://docs.defi.money/welcome/how-does-it-work/borrow-rate",
-    ],
-    allowedRouteFamilyIfProven: "collateral-redeem",
-  }),
-  reviewed({
     id: "msusd-metronome",
     disposition: "hard-reject",
     reasonCode: "secondary-market-only",

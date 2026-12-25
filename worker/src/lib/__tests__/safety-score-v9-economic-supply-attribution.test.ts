@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ACTIVE_META_BY_ID, ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { ACTIVE_META_BY_ID, ACTIVE_STABLECOINS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import type { BridgeRouteRiskProfile } from "@shared/types/stablecoin-meta-control-schemas";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { resolveChainId } from "@shared/types/chain-identity";
@@ -884,7 +884,7 @@ describe("reviewed same-chain provider partition", () => {
   });
 
   it("gives a Movement row to its only provider-counted token without a chain read", () => {
-    const id = "weusd-picwe", review = REVIEWED_PROVIDER_CHAIN_PARTITIONS.get(id)!, meta = structuredClone(ACTIVE_META_BY_ID.get(id)!);
+    const id = "weusd-picwe", review = REVIEWED_PROVIDER_CHAIN_PARTITIONS.get(id)!, meta = structuredClone(TRACKED_META_BY_ID.get(id)!);
     const fixedInput = makeV9FixedInput({ assetId: id, clockSec: review.reviewedAtSec + 60 });
     fixedInput.chainCirculatingById = { [id]: { Movement: { ...ZERO_HIST, current: 95 }, BSC: { ...ZERO_HIST, current: 5 } } };
     fixedInput.aggregateCirculatingById = { [id]: { circulating: { peggedUSD: 100 }, observedAtSec: review.reviewedAtSec } };

@@ -1,5 +1,28 @@
 {
   "id": "brz-transfero",
+  "mica": {
+    "status": "non-compliant",
+    "tokenType": "EMT",
+    "reviewedAt": "2026-12-25",
+    "references": [
+      {
+        "label": "Bit2Me (Bitcoinforme S.L., CNMV-authorized MiCA CASP) notice: BRZ purchases disabled 2025-02-25 and auto-conversion after 2025-03-21 for MiCA non-compliance (accessed 2026-12-25; DEC-20261225-6 D2)",
+        "url": "https://blog.bit2me.com/es/actualizacion-sobre-stablecoins-y-mica/"
+      },
+      {
+        "label": "ESMA interim MiCA EMT register (EMTWP.csv): no Transfero or BRZ EMT white paper notification (accessed 2026-12-25)",
+        "url": "https://www.esma.europa.eu/sites/default/files/2024-12/EMTWP.csv"
+      },
+      {
+        "label": "Transfero BRZ Token Holder Terms (v1.0, effective 2026-12-15): Sections 1.11-1.12 define Restricted Jurisdiction by Website list with no EEA exclusion (accessed 2026-12-25)",
+        "url": "https://framerusercontent.com/assets/liBuAfH3bbfKKLQtqzlgsZJQ8.pdf"
+      },
+      {
+        "label": "Transfero BRZ product page: no restricted-jurisdiction list published and states no geographic restrictions (accessed 2026-12-25)",
+        "url": "https://transfero.com/brz-stablecoin"
+      }
+    ]
+  },
   "genius": {
     "applicability": "apparent-payment-stablecoin",
     "applicabilityBasis": {

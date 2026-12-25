@@ -1,0 +1,25 @@
+{
+  "id": "usb-bison-bank",
+  "mica": {
+    "status": "authorized",
+    "tokenType": "EMT",
+    "authorizationType": "credit-institution",
+    "competentAuthority": "Banco de Portugal (BdP)",
+    "authorizedEntity": "BISON BANK, S.A.",
+    "reviewedAt": "2026-12-25",
+    "references": [
+      {
+        "label": "ESMA interim MiCA EMT register (EMTWP.csv): BISON BANK, S.A., Banco de Portugal (BdP), LEI 549300V4H4USWZUCE073, FFG DTI 5HSDQW767, DTI F6CCFFX18, USB white paper notified 2026-03-12, updated 2026-10-21 (accessed 2026-12-25; DEC-20261225-6 D3)",
+        "url": "https://www.esma.europa.eu/sites/default/files/2024-12/EMTWP.csv"
+      },
+      {
+        "label": "Bison Bank USB MiCA White Paper (dated 2026-03-12, offer start 2026-04-10)",
+        "url": "https://bisonbank.com/wp-content/uploads/2026/04/Bison-Bank-USB-White-Paper_20260312-1.pdf"
+      },
+      {
+        "label": "Bison Bank launch announcement for EUB and USB",
+        "url": "https://bisonbank.com/bison-electronic-money-token-the-first-portuguese-stablecoin-is-launched-today/"
+      }
+    ]
+  }
+}

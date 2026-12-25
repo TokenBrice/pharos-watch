@@ -3,6 +3,17 @@
   "name": "Gram Silver",
   "symbol": "GRAMS",
   "oneLiner": "GRAMS is Token Teknoloji's gram-silver stablecoin from Turkey, backed by one gram of physical silver per token held at Turkish bank custodians.",
+  "status": "frozen",
+  "frozenAt": "2026-12-25",
+  "obituary": {
+    "causeOfDeath": "regulatory",
+    "deathDate": "2026-12-18",
+    "epitaph": "Issuer liquidation and withdrawn reserve pages ended Gram Silver",
+    "obituary": "Turkey's Capital Markets Board (SPK) listed issuer Token Teknoloji A.S. among crypto-asset service providers in liquidation, and the issuer's product and reserve proof pages returned HTTP 404 without reconciling physical silver custody. Permitted market-data sources reported zero circulating supply and zero DexScreener pairs on Avalanche and Polygon after a peak market cap of $15.38M. Pharos froze GRAMS under Operator ruling DEC-20261225-6 D3.",
+    "peakMcap": 15384558,
+    "sourceUrl": "https://spk.gov.tr/kurumlar/kripto-varlik-hizmet-saglayicilar/tasfiye-surecinde-olanlar-listesi",
+    "sourceLabel": "Capital Markets Board of Turkey: providers in liquidation"
+  },
   "flags": {
     "backing": "rwa-backed",
     "pegCurrency": "SILVER",
@@ -52,38 +63,7 @@
   "collateralQuality": "rwa",
   "custodyModel": "institutional-unregulated",
   "governanceQuality": "single-entity",
-  "liveReservesConfig": {
-    "adapter": "single-asset",
-    "version": 2,
-    "semantics": "single-asset",
-    "breakerScope": "grams-token-teknoloji",
-    "display": {
-      "url": "https://www.token.com.tr/",
-      "label": "Token Teknoloji"
-    },
-    "inputs": {
-      "primary": {
-        "kind": "onchain-evm",
-        "chain": "avalanche",
-        "rpcMode": "public-rpc"
-      }
-    },
-    "params": {
-      "label": "Physical silver reserves",
-      "risk": "low"
-    }
-  },
   "launchDate": "2022-11-01",
-  "status": "quarantined",
-  "listingStatusReview": {
-    "changedAt": "2026-12-18",
-    "reviewBy": "2027-01-17",
-    "reason": "Avalanche supply remains active, but permitted sources show no positive circulating supply or market cap. Issuer product and reserve pages return 404.",
-    "source": {
-      "label": "CoinGecko Gram Silver market data",
-      "url": "https://api.coingecko.com/api/v3/simple/price?ids=gram-silver&vs_currencies=usd&include_market_cap=true"
-    }
-  },
   "mechanismArchetypeReview": {
     "disposition": "resolved",
     "reviewedAt": "2026-08-09",

@@ -3,6 +3,17 @@
   "name": "defi.money",
   "symbol": "MONEY",
   "oneLiner": "MONEY is defi.money's CDP-backed dollar stablecoin deployed on Arbitrum, Optimism, and Base.",
+  "status": "frozen",
+  "frozenAt": "2026-12-25",
+  "obituary": {
+    "causeOfDeath": "abandoned",
+    "deathDate": "2025-05-07",
+    "epitaph": "defi.money shut its web interface and 99.6% of MONEY supply drained away",
+    "obituary": "defi.money ended team support on May 7, 2025 and shut down its web interface on June 1, 2025, leaving borrowers and holders to interact directly with contracts on Arbitrum, Optimism, and Base. After peaking at $16.13M in circulating market cap, supply collapsed 99.6% to roughly $53K by December 25, 2026, with zero DexScreener pairs and stale secondary pricing. Pharos froze MONEY under Operator ruling DEC-20261225-6 D1.",
+    "peakMcap": 16133899,
+    "sourceUrl": "https://blog.defi.money/sunsetting-defimoney",
+    "sourceLabel": "defi.money: sunset notice"
+  },
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
@@ -46,23 +57,6 @@
     }
   ],
   "governanceQuality": "multisig",
-  "liveReservesConfig": {
-    "adapter": "money-llamma",
-    "version": 1,
-    "semantics": "collateral-mix",
-    "breakerScope": "money-defi-money",
-    "display": {
-      "url": "https://docs.defi.money/",
-      "label": "defi.money docs"
-    },
-    "inputs": {
-      "primary": {
-        "kind": "onchain-evm",
-        "chain": "arbitrum",
-        "rpcMode": "public-rpc"
-      }
-    }
-  },
   "windDownAnnouncedAt": "2025-05-07",
   "windDownSourceUrl": "https://blog.defi.money/sunsetting-defimoney",
   "launchDate": "2024-09-10",

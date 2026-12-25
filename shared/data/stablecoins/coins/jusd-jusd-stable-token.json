@@ -40,23 +40,6 @@
       "decimals": 18
     }
   ],
-  "liveReservesConfig": {
-    "adapter": "curated-validated",
-    "version": 1,
-    "semantics": "collateral-mix",
-    "breakerScope": "jusd-jusd-stable-token",
-    "display": {
-      "url": "https://jusd.app/whitepaper.pdf",
-      "label": "JUSD whitepaper"
-    },
-    "inputs": {
-      "primary": {
-        "kind": "onchain-evm",
-        "chain": "bsc",
-        "rpcMode": "public-rpc"
-      }
-    }
-  },
   "notices": [
     {
       "type": "info",
@@ -66,11 +49,10 @@
   ],
   "governanceQuality": "single-entity",
   "launchDate": "2023-09-15",
-  "status": "quarantined",
+  "status": "delisted",
   "listingStatusReview": {
-    "changedAt": "2026-12-18",
-    "reviewBy": "2027-01-17",
-    "reason": "CoinGecko reports zero circulating supply and market cap. DefiLlama omits JUSD, and Polygon and BSC token totals do not establish circulation.",
+    "changedAt": "2026-12-25",
+    "reason": "Delisted under DEC-20261225-6 D3. JUSD still trades on CEX venues, but CoinGecko reports zero circulating supply and market cap, DefiLlama omits it, and BSC/Polygon totals do not establish verifiable circulation. Not a failure report.",
     "source": {
       "label": "CoinGecko JUSD market data",
       "url": "https://www.coingecko.com/en/coins/jusd"

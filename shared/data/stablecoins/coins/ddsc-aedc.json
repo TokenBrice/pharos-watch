@@ -11,6 +11,15 @@
   "collateral": "The DDSC white paper (version 1.0, October 2025) commits 100% AED cash in segregated escrow accounts at qualified banks, ring-fenced from operating funds and reconciled daily against supply; custodian banks are not named. The issuer's transparency feed reported AED 48,280,499 of reserves against 48,280,499 DDSC on November 1 2026 and names Crowe as reserve attestor; no attestation report is posted on the page.",
   "pegMechanism": "CBUAE-licensed Dirham Payment Token issued by AEDC Stable Coin Network and Distribution L.L.C. as an upgradeable ERC-20 on ADI Chain, an EVM zk-rollup Layer 2 that settles to Ethereum. Authorized Distribution Partners onboard holders after KYC/KYB checks and process 1:1 AED issuance and redemption to UAE bank accounts; the issuer does not serve end users directly. Mints and burns run through an on-chain StableVault treasury.",
   "mechanismArchetype": "fiat-cash",
+  "llamaId": "458",
+  "detailProvider": "defillama",
+  "contracts": [
+    {
+      "chain": "adi",
+      "address": "0x1211f0cfe66739433c1330e21f4951b80e813479",
+      "decimals": 6
+    }
+  ],
   "links": [
     {
       "label": "Website",
@@ -40,6 +49,13 @@
   },
   "status": "pre-launch",
   "announcedDate": "2025-04-28",
+  "launchDate": "2026-02-16",
+  "launchPhase": "launched",
+  "listingStatusReview": {
+    "changedAt": "2026-12-25",
+    "reason": "Moved to launched under DEC-20261225-6 D3. DefiLlama 458 tracks $11.39M on ADI Chain, but runtime price gate fails closed (quote equals fixed 1/3.6725 AED peg; no CoinGecko or DEX venues) and active admission needs a full orchestrator pass.",
+    "reviewBy": "2027-02-23"
+  },
   "launchPhaseDetail": "DDSC is issued on ADI Chain mainnet. Pharos has not admitted it to runtime data, so Pharos shows no live price or supply for it. IHC, ADQ and First Abu Dhabi Bank announced a CBUAE-regulated dirham stablecoin on the ADI blockchain on April 28 2025, then to be issued by FAB. The October 2025 white paper names the issuer AEDC Stable Coin L.L.C., owned by Sirius Investment Holding (34%), IHC Capital Holding (33%) and 1968B SPV (33%), and records CBUAE in-principle approval on September 1 2025. The DDSC site now names AEDC Stable Coin Network and Distribution L.L.C. as the licensed issuer, holding Stored Value Facilities licence 05.01.01.018.2026.01 and Payment Token Services licence 09.01.01.004.2026.01. The CBUAE approved DDSC to go live on February 11 2026, and the ADI Chain explorer shows the first mint on February 16 2026 at token contract 0x1211f0cfe66739433c1330e21f4951b80e813479 (6 decimals). Authorized Distribution Partners onboard holders after KYC/KYB checks. IHC reported an AED 110 million DDSC transaction on May 21 2026, and a CBUAE no-objection certificate of July 3 2026 allows DDSC on selected VARA-regulated exchanges once its requirements are met; no platform was named. On November 1 2026 on-chain supply was 48,280,499 DDSC across 87 addresses, matching the issuer's transparency feed, which shows 657 DDSC in the issuance vault; the contract had minted 345,731,009 DDSC and burned 297,450,510 since February 2026. DefiLlama lists DDSC as stablecoin 458 at the exact ADI contract (reporting 41,838,198 DDSC on December 6 2026), but its list price still equals the dirham's official peg of 3.6725 per US dollar to every published decimal, so it is not a DDSC market quote; CoinGecko has no listing. On December 3 2026, DDSC announced a partnership with Hypernative for real-time onchain monitoring, transaction screening, and automated threat response. Its white paper calls it the Digital Dirham StableCoin, a separate instrument from the CBUAE's Digital Dirham CBDC.",
   "featuredContent": [
     {
@@ -127,6 +143,13 @@
       "title": "DDSC selects Hypernative for real-time onchain security",
       "description": "Announced at Proof of Talk Abu Dhabi, DDSC partnered with Hypernative for real-time onchain monitoring, transaction screening, and automated threat response, building on ADI Foundation's June 2026 selection of Hypernative for ADI Chain.",
       "sourceUrl": "https://www.hypernative.io/insights/blog/hypernative-becomes-real-time-security-partner-for-dirham-denominated-stablecoin-issuers-ddsc-and-rakbank"
+    },
+    {
+      "date": "2026-12-25",
+      "type": "milestone",
+      "title": "DefiLlama 458 tracks $11.39M circulating DDSC on ADI Chain; runtime price gate awaits market quote",
+      "description": "DefiLlama stablecoin id 458 binds the ADI Chain contract 0x1211f0cfe66739433c1330e21f4951b80e813479 with $11.39M in circulating value, but its $0.27229407760381213 price equals the official 1/3.6725 AED peg rate, detail chains are null, CoinGecko has no listing, and zero DexScreener pairs exist. DDSC moves to launched pre-launch status pending an observed market price and a full addition-orchestrator review.",
+      "sourceUrl": "https://stablecoins.llama.fi/stablecoin/458"
     }
   ]
 }

@@ -84,9 +84,11 @@ export const ATLAS_CELL_GUTTER = 2;
  * freeze of FPI takes q62 (and q61) to 151.3 KB; q60 keeps it within the same budget.
  * Freezing pmUSD takes q60 to 150.5 KB; q59 keeps it within the same budget.
  * Freezing USDz takes q59 to 150.65 KB; q58 keeps it within the same budget.
+ * The 2026-12-25 DEC-20261225-6 freeze batch (8 coins, 145 deaths) takes q58
+ * to 159.4 KB (q52 153.4 KB); q49 keeps the expanded atlas within the 150 KB budget.
  */
 export const ATLAS_WEBP_OPTIONS = {
-  quality: 58,
+  quality: 49,
   alphaQuality: 80,
   effort: 6,
 } as const;

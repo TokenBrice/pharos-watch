@@ -923,59 +923,6 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         "Modeled as a collateral redemption route into wstETH-backed vault value; protocol imbalance and validation windows can delay or restrict execution.",
       ],
     }),
-    "hchf-hedera-swiss-franc": defineReviewedCollateralConfig("2026-08-13", {
-      outputAssets: ["asset:hbar"],
-      costModel: documentedVariableFee(
-        "HLiquity redemption fee is dynamic; _calcRedemptionRate in the registry-identified source version 30f7253f635f6015267b0fcdb5554d259b76e5db (2024-05-18) caps the protocol fee at 100%; this is a ceiling, not the current rate",
-        "formula",
-      ),
-      v9RouteCostTerms: {
-        feeBpsMax: 10_000,
-        publishedFeeSchedule: {
-          reviewedAt: "2026-10-10",
-          reviewer: "Sol curation campaign 2026-10-11 (K4ExitTermsModel)",
-          docs: [sourceRef("HLiquity registry-identified _calcRedemptionRate 100% ceiling", "https://raw.githubusercontent.com/SwisscoastAG/HLiquity/30f7253f635f6015267b0fcdb5554d259b76e5db/packages/contracts/contracts/TroveManager.sol", ["fees"])],
-          rationale: "The exact registry-identified source caps redemptionFeeFloor plus post-redemption baseRate at DECIMAL_PRECISION. The 100% conservative deduction ceiling is valid without sampling state or assuming a fixed minimum; at this bound no positive output survives. Execution, Hedera transaction costs and capacity remain unproved.",
-        },
-      },
-      routeStatus: "open",
-      docs: [
-        sourceRef("HLiquity overview", "https://docs.hliquity.org/overview/overview", ["route", "access"]),
-        sourceRefFull(
-          "HLiquity redemptions and HCHF price stability",
-          "https://docs.hliquity.org/deep-dive/redemptions-and-hchf-price-stability",
-        ),
-        sourceRef("HLiquity borrowing", "https://docs.hliquity.org/deep-dive/borrowing", ["capacity", "route"]),
-        sourceRef("HLiquity Stability Pool and liquidations", "https://docs.hliquity.org/deep-dive/stability-pool-and-liquidations", [
-          "capacity",
-        ]),
-        sourceRef("HLiquity contract registry", "https://docs.hliquity.org/fundamentals/token-ids-pools-contracts", [
-          "route",
-          "access",
-        ]),
-        sourceRef("HLiquity verified source repository", "https://github.com/SwisscoastAG/HLiquity", [
-          "route",
-          "access",
-          "settlement",
-        ]),
-        sourceRef(
-          "HLiquity registry-identified TroveManager source (2024-05-18; fee ceiling reviewed 2026-10-07)",
-          "https://github.com/SwisscoastAG/HLiquity/blob/30f7253f635f6015267b0fcdb5554d259b76e5db/packages/contracts/contracts/TroveManager.sol#L1396-L1401",
-          ["fees"],
-        ),
-        sourceRef("Hedera mainnet mirror-node API", "https://mainnet-public.mirrornode.hedera.com", [
-          "capacity",
-          "route",
-        ]),
-      ],
-      notes: [
-        "Any HCHF holder can redeem against the lowest-collateral-ratio Troves; HCHF is burned and the protocol transfers face-value HBAR to the redeemer.",
-        "supply-full is the eventual system bound, not a guaranteed hot buffer: same-block capacity depends on current open Troves and their collateral.",
-        "Capacity scope reviewed 2026-10-07: entire-system debt and TCR/MCR establish liabilities and a system gate, not immediately redeemable net debt. Below-MCR troves, gas compensation, minimum-net-debt constraints and partial-redemption termination prevent using system debt as executable capacity. The configured HBAR route remains supply-full/documented-bound eventual-only until an exact eligible-trove or request observer exists.",
-        "Fee ceiling reviewed 2026-10-07: the registry identifies HCHF token 0.0.6070123 and source version 30f7253f635f6015267b0fcdb5554d259b76e5db; _calcRedemptionRate caps the dynamic protocol charge at 100%. This adverse ceiling does not claim a current fee or include Hedera network costs.",
-        "Reviewed 2026-12-23: because open allowances to HLiquity's contracts can be swept, a safe redemption by an ordinary account needs the approval and the redemption in one atomic batch. Hedera plans to stop supporting contract calls inside batches in March 2027, so re-review this route before then.",
-      ],
-    }),
     "jpydf-deltaforesight": defineReviewedCollateralConfig("2026-11-27", {
       outputAssetType: "mixed-collateral",
       outputAssets: ["asset:dusdc", "asset:dwsteth"],

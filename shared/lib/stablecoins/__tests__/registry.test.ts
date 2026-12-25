@@ -29,7 +29,6 @@ describe("registry universes", () => {
   it("QUARANTINED and DELISTED retain readable records without entering active", () => {
     expect(QUARANTINED_STABLECOINS.every(isQuarantinedStablecoinMeta)).toBe(true);
     expect(DELISTED_STABLECOINS.every(isDelistedStablecoinMeta)).toBe(true);
-    const isQuarantinedId = (id: string): boolean => QUARANTINED_STABLECOINS.some((coin) => coin.id === id);
     for (const coin of [...QUARANTINED_STABLECOINS, ...DELISTED_STABLECOINS]) {
       expect(ACTIVE_IDS.has(coin.id)).toBe(false);
       expect(READABLE_IDS.has(coin.id)).toBe(true);
@@ -41,12 +40,16 @@ describe("registry universes", () => {
         expect(coin.listingStatusReview?.reviewBy).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       }
     }
-    // The 2026-09-24 coverage review's runtime holds must stay out of the active
-    // publication contract while remaining readable detail records.
+    // The 2026-09-24 coverage review's runtime holds stay out of active publication
+    // while remaining readable detail records after DEC-20261225-6 D3 delisting/freezes.
+    expect(DELISTED_STABLECOINS.some((coin) => coin.id === "hlusd-hela")).toBe(true);
     for (const id of ["hlusd-hela", "vusd-virtue", "luausd-lumi-finance"]) {
-      expect(isQuarantinedId(id)).toBe(true);
       expect(ACTIVE_IDS.has(id)).toBe(false);
       expect(READABLE_IDS.has(id)).toBe(true);
+    }
+    for (const id of ["vusd-virtue", "luausd-lumi-finance"]) {
+      expect(FROZEN_IDS.has(id)).toBe(true);
+      expect(FROZEN_SNAPSHOTS_BY_ID.has(id)).toBe(true);
     }
   });
 
