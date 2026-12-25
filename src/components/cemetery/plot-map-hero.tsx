@@ -854,6 +854,17 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
     syncPanState();
   }, [syncPanState, viewportTick]);
 
+  // Entering a section zoom resets the pan to 0. Leaving it re-centers the pinned (else focused) grave, once the frame
+  // is pannable again: before that commit it has no scroll range.
+  const recenterRef = useRef(false);
+  useLayoutEffect(() => {
+    if (zoom) recenterRef.current = true;
+    if (zoom || !panState.active || !recenterRef.current) return;
+    recenterRef.current = false;
+    const id = pinnedId ?? document.activeElement?.id.replace(/^grave-/, "");
+    if (id) centerGraveInFrame(id, "auto");
+  }, [zoom, panState.active, pinnedId, centerGraveInFrame]);
+
   useEffect(() => {
     const frame = sceneRef.current?.frame();
     if (!frame || !panState.active || zoom !== null) return;
@@ -1406,7 +1417,7 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
 
   const panControls =
     panState.active && !zoom && eraStops.length > 0 ? (
-      <div className={styles.panBar} role="toolbar" aria-label="Pan headland by year" data-plot-pan-bar>
+      <div className={styles.panBar} role="group" aria-label="Pan headland by year" data-plot-pan-bar>
         <button
           type="button"
           className={styles.panStep}
