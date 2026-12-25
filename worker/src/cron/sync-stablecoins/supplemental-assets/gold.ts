@@ -15,8 +15,7 @@ import { DECIMALS_SELECTOR, encodeBalanceOfCallData, TOTAL_SUPPLY_SELECTOR } fro
 import { parseXautTransparencyDisclosure } from "../../../lib/safety-score-v9/xaut-supply-observer";
 import {
   buildXautTransparencySource, xautCirculatingLiabilityReconciles, XAUT_ASSET_ID, XAUT_CANONICAL_CHAIN_ID,
-  XAUT_CANONICAL_TOKEN_ADDRESS, XAUT_DISCLOSURE_MAX_AGE_SEC, XAUT_SUPPLY_ATTRIBUTION_MAX_AGE_SEC,
-  XAUT_SUPPLY_DISCLOSURE_MAX_AGE_SEC, XAUT_TREASURY_ADDRESS,
+  XAUT_CANONICAL_TOKEN_ADDRESS, XAUT_DISCLOSURE_MAX_AGE_SEC, XAUT_SUPPLY_ATTRIBUTION_MAX_AGE_SEC, XAUT_TREASURY_ADDRESS,
 } from "../../../lib/safety-score-v9/xaut-supply-attribution-contract";
 import type { DwellirNativeCapability } from "../../../lib/dwellir-native";
 import type { PeggedAsset } from "../enrich-prices";
@@ -62,9 +61,9 @@ async function readXautSupply(price: SupplementalPriceResolution | null, chainRp
     const now = Math.floor(Date.now() / 1000);
     const disclosureAgeSec = disclosure ? now - disclosure.sourceTimestampSec : null;
     if (!disclosure || disclosureAgeSec == null) return logXautWithheld("disclosure-unavailable", { status: result?.response.status ?? null });
-    if (disclosureAgeSec < 0 || disclosureAgeSec > XAUT_SUPPLY_DISCLOSURE_MAX_AGE_SEC) {
+    if (disclosureAgeSec < 0 || disclosureAgeSec > XAUT_DISCLOSURE_MAX_AGE_SEC) {
       return logXautWithheld(disclosureAgeSec < 0 ? "disclosure-future-dated" : "disclosure-stale", {
-        sourceTimestampSec: disclosure.sourceTimestampSec, disclosureAgeSec, maxDisclosureAgeSec: XAUT_SUPPLY_DISCLOSURE_MAX_AGE_SEC,
+        sourceTimestampSec: disclosure.sourceTimestampSec, disclosureAgeSec, maxDisclosureAgeSec: XAUT_DISCLOSURE_MAX_AGE_SEC,
       });
     }
     if (BigInt(disclosure.quarantinedRaw) !== 0n) return logXautWithheld("quarantined-supply-nonzero", { quarantinedRaw: disclosure.quarantinedRaw });
@@ -89,22 +88,6 @@ async function readXautSupply(price: SupplementalPriceResolution | null, chainRp
     const circulatingNative = Number(total - treasury) / 1_000_000;
     const mcap = circulatingNative * price.price;
     if (!Number.isFinite(mcap) || mcap < 0) return logXautWithheld("invalid-mcap");
-    if (disclosureAgeSec > XAUT_DISCLOSURE_MAX_AGE_SEC) {
-      logWorkerEvent({
-        scope: "handler",
-        level: "warn",
-        job: "sync-stablecoins",
-        event: "xaut-disclosure-extended-age-admitted",
-        message: "[gold] Admitted XAUT supply with disclosure older than 48h on exact finalized Ethereum match",
-        metadata: {
-          stablecoinId: XAUT_ASSET_ID,
-          sourceTimestampSec: disclosure.sourceTimestampSec,
-          disclosureAgeSec,
-          maxDisclosureAgeSec: XAUT_SUPPLY_DISCLOSURE_MAX_AGE_SEC,
-          blockTimestampSec: block.timestamp,
-        },
-      });
-    }
     return {
       mcap, circulatingNative, supplySource: "onchain-circulating-supply", supplyObservedAt: block.timestamp,
       valuationPriceUsd: price.price, valuationObservedAtSec: price.observedAt,
