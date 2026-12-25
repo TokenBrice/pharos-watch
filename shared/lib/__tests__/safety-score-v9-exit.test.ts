@@ -1,3 +1,4 @@
+import { buildFluidLiquidityLayerResourceKey } from "../measured-execution-deployment-policies";
 import { describe, expect, it } from "vitest";
 import { loadV9MethodologyPolicy, V9_CANDIDATE_POLICY_V1 } from "../safety-score-v9/policy";
 import type { V9AssetFactsBase } from "../../types/safety-score-v9-facts";
@@ -1270,5 +1271,15 @@ describe("v10.70 parent Exit", () => {
     const z = evalRoutes([dead, red], { serialParentExitCeilings: new Map([["p", 0]]) });
     expect([z.score, z.primaryRouteKey, z.reasons.includes("no-viable-exit-path"), z.routes.find((x) => x.routeKey === "red:p")!.capsApplied.includes("parent-exit-ceiling")]).toEqual([0, "red:p", false, true]);
     expect(evalRoutes([], { portfolioStatus: "incomplete", serialParentExitCeilings: new Map([["p", 30]]) }).score).toBe(50);
+  });
+
+  it("never double-sums co-located Fluid Liquidity Layer pools", () => {
+    const [eK, aK] = [buildFluidLiquidityLayerResourceKey("ethereum")!, buildFluidLiquidityLayerResourceKey("arbitrum")!];
+    const f = (k: string, ch: string, p: string, u: number, ks: string[]) => dexRoute({ routeKey: k, capacityCurve: [pt(1e7, u, 15)], failureDomains: [`chain:${ch}`, `dex-protocol:${p}`], physicalResourceKeys: ks });
+    const [e1, e2, a1, c1] = [f("f:e1", "ethereum", "fluid", 775e4, ["p:1", eK]), f("f:e2", "ethereum", "fluid", 75e5, ["p:2", eK]), f("f:a1", "arbitrum", "fluid", 4e6, ["p:3", aK]), f("c:e1", "ethereum", "curve", 372e3, ["p:4"])];
+    const q = { requestedNotionalUsd: 1e7, maxCostBps: 200, comparisonWindowSec: 86_400, rawSupplyRequestUsd: 1e7 };
+    const cap = (rs: V9ExitEvaluationRoute[]) => resolveV9DistinctExitCapacity(rs, q, P).valuedExecutableUsd;
+    const div = (rs: V9ExitEvaluationRoute[]) => evaluateV9Exit({ circulatingUsd: 1e8, routes: rs }, P).diversificationBonus;
+    expect([cap([e1, e2]), cap([e1, e2, a1]), cap([e1, e2, c1]), div([e1, e2]), div([e1, a1])]).toEqual([775e4, 1175e4, 8122e3, 0, 0]);
   });
 });
