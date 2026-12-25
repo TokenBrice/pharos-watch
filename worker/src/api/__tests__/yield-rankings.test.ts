@@ -451,12 +451,11 @@ describe("handleYieldRankings", () => {
     expect(row.provenance).toMatchObject({ sourceAgeSeconds: null, sourceFreshness: "unknown" });
   });
 
-  it.each(["live", "publish-time"] as const)("keeps rate product evidence independent of healthy EFFR with %s safety", async (br) => {
+  it.each(["live", "publish-time"] as const)("evaluates EFFR rate-derived product evidence with %s safety", async (br) => {
     const at = nowS(); if (br === "publish-time") failIdx();
     for (const st of ["healthy", "retained", "stale", "hardcoded"] as const) {
-      const prod = { ...baseBench, fetchedAt: st === "hardcoded" ? null : st === "stale" ? at - 49 * 3600 : at, ageSeconds: st === "hardcoded" ? null : st === "stale" ? 49 * 3600 : 0, source: st === "hardcoded" ? "hardcoded-fallback" : "fred", isFallback: st === "hardcoded", fallbackMode: st === "retained" ? "retained" : st === "hardcoded" ? "default" : null };
-      const row = await rowOf([mkRank({ id: "ustbl-spiko", dataSource: "rate-derived", yieldType: "nav-appreciation", benchmarkKey: "USD_EFFR", safetyScore: 66, safetyGrade: "B-", provenance: mkProv({ sourceKey: "rate-derived", sourceObservedAt: at, sourceAgeSeconds: 0, sourceFreshness: "fresh" }) })], { benchmarks: { USD: prod, USD_EFFR: { ...baseBench, key: "USD_EFFR", fetchedAt: at } } }, at);
-      expect(row.provenance?.benchmarkFreshness).toBe("healthy");
+      const prod = { ...baseBench, key: "USD_EFFR" as const, fetchedAt: st === "hardcoded" ? null : st === "stale" ? at - 49 * 3600 : at, ageSeconds: st === "hardcoded" ? null : st === "stale" ? 49 * 3600 : 0, source: st === "hardcoded" ? "hardcoded-fallback" : "nyfed-effr", isFallback: st === "hardcoded", fallbackMode: st === "retained" ? "retained" : st === "hardcoded" ? "default" : null };
+      const row = await rowOf([mkRank({ id: "ustbl-spiko", dataSource: "rate-derived", yieldType: "nav-appreciation", benchmarkKey: "USD_EFFR", safetyScore: 66, safetyGrade: "B-", provenance: mkProv({ sourceKey: "rate-derived", sourceObservedAt: at, sourceAgeSeconds: 0, sourceFreshness: "fresh" }) })], { benchmarks: { USD: { ...baseBench, fetchedAt: at }, USD_EFFR: prod } }, at);
       if (st === "stale" || st === "hardcoded") expect(row).toMatchObject({ pysNullReason: "source-stale", pharosYieldScore: null });
       else { expect(row.pharosYieldScore).not.toBeNull(); expect(row.warningSignals.includes("reference-benchmark-degraded")).toBe(st === "retained"); }
     }
@@ -471,7 +470,7 @@ describe("handleYieldRankings", () => {
       const { rankings } = await getJson(dbWith([
         mkRank({ id: "usyc-hashnote", dataSource: "protocol-api", safetyScore: 66, safetyGrade: "B-", warningSignals: ["aging"], provenance: mkProv({ sourceKey: "protocol-api:hashnote-usyc", sourceObservedAt: repAt }) }),
         mkRank({ id: "ustbl-spiko", dataSource: "rate-derived", benchmarkKey: "USD", safetyScore: 66, safetyGrade: "B-", warningSignals: ["aging"], provenance: mkProv({ sourceKey: "rate-derived", sourceObservedAt: fri, sourceMaxAgeSeconds: 5 * 86400 }) }),
-      ], { benchmarks: { USD: { ...baseBench, recordDate: "2027-01-15", fetchedAt: now, maxRecordAgeSec: 5 * 86400 } }, provenance: { ...basePay.provenance!, safetySnapshot: { ...basePay.provenance!.safetySnapshot, publishedAt: br === "degraded" ? fri : now } } }, now));
+      ], { benchmarks: { USD: { ...baseBench, recordDate: "2027-01-15", fetchedAt: now, maxRecordAgeSec: 5 * 86400 }, USD_EFFR: { ...baseBench, key: "USD_EFFR", recordDate: "2027-01-15", fetchedAt: now, maxRecordAgeSec: 5 * 86400 } }, provenance: { ...basePay.provenance!, safetySnapshot: { ...basePay.provenance!.safetySnapshot, publishedAt: br === "degraded" ? fri : now } } }, now));
       const nav = rankings.find((r) => r.dataSource === "protocol-api")!, fix = rankings.find((r) => r.dataSource === "rate-derived")!;
       expect(nav.provenance).toMatchObject({ sourceFreshness: fr, sourceMaxAgeSeconds: stAt - repAt });
       expect(nav.warningSignals.includes("aging")).toBe(ag); if (fr === "stale") expect(nav.pysNullReason).toBe("source-stale");
@@ -507,7 +506,7 @@ describe("handleYieldRankings", () => {
         if (exp) benchmarks[exp].recordDate = "2026-01-01";
         const bk = id === "eutbl-spiko" ? "EUR" : "USD_EFFR", bc = id === "eutbl-spiko" ? "EUR" : "USD";
         const row = await rowOf([mkRank({ id, dataSource: "rate-derived", yieldType: "nav-appreciation", benchmarkKey: bk, benchmarkCurrency: bc, safetyScore: 66, safetyGrade: "B-", provenance: mkProv({ sourceKey: "rate-derived", sourceObservedAt: at, sourceAgeSeconds: 0, sourceFreshness: "fresh", benchmarkKey: bk, benchmarkCurrency: bc }) })], { benchmarks }, at);
-        const reason = exp === (id === "ustbl-spiko" ? "USD" : "EUR") ? "source-stale" : exp === bk || (id === "eutbl-spiko" && exp === "USD") ? "benchmark-stale" : null;
+        const reason = exp === (id === "ustbl-spiko" ? "USD_EFFR" : "EUR") ? "source-stale" : id === "eutbl-spiko" && exp === "USD" ? "benchmark-stale" : null;
         expect(row.pysNullReason, `${id}/${exp}`).toBe(reason);
         expect(row.provenance?.sourceFreshness).toBe(reason === "source-stale" ? "stale" : "fresh");
         if (reason) expect(row.pharosYieldScore).toBeNull(); else expect(row.pharosYieldScore).toBeTypeOf("number");

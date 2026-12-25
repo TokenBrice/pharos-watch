@@ -41,13 +41,13 @@ function benchmarks() {
   return { ...registry, USD: usd, USD_EFFR: { ...usd, key: "USD_EFFR" as const, rate: 3.6 } };
 }
 
-async function resolve(product = benchmarks().USD, price = 1.001, previousRate = 1, dlPools: ReturnType<typeof makeDlYieldPool>[] = [], id = "sdai-sky") {
+async function resolve(product: ParsedYieldBenchmarkMeta = benchmarks().USD_EFFR, price = 1.001, previousRate = 1, dlPools: ReturnType<typeof makeDlYieldPool>[] = [], id = "sdai-sky") {
   const db = mockD1([
     { match: "pharos:yield-sync:tier1-previous-rate", rows: [{ stablecoin_id: id, exchange_rate: previousRate, recorded_at: now - 7 * DAY_SECONDS }] },
     { match: "yield-sync:price-anchor", rows: [{ price: 1, price_observed_at: now - 30 * DAY_SECONDS }] },
     { match: "yield-sync:price-latest", rows: [{ price, price_observed_at: now }] },
   ]);
-  const riskFreeRates = { ...benchmarks(), USD: product };
+  const riskFreeRates = { ...benchmarks(), USD_EFFR: { ...product, key: "USD_EFFR" as const } };
   const result = await resolveTrackedYieldSources({ db, startSec: now, sevenDaysAgoSec: now - 7 * DAY_SECONDS,
     dlPools, onChainRates: new Map([[id, { rate: 1, sourceObservedAt: now }]]), safetyScores: new Map(), riskFreeRates });
   return { ...result, riskFreeRates };
@@ -258,15 +258,15 @@ describe("derived source admission", () => {
     expect(legacy).toMatchObject({ source: "legacy-scalar", fetchedAt: now, lastMarketFetchedAt: now, ageSeconds: 60 });
   });
 
-  it.each(["healthy", "degraded", "stale"] as const)("preserves %s product evidence independently of EFFR", async (freshness) => {
+  it.each(["healthy", "degraded", "stale"] as const)("preserves %s EFFR product evidence", async (freshness) => {
     vi.useFakeTimers().setSystemTime(now * 1000);
-    const product = benchmarks().USD;
+    const product = benchmarks().USD_EFFR;
     product.recordDate = freshness === "stale" ? "2026-08-01" : "2026-09-25";
     if (freshness === "degraded") { product.isFallback = true; product.fallbackMode = "retained"; }
     const result = await resolve(product);
     const entry = result.resolved.find((row) => row.id === "ustbl-spiko" && row.yield?.dataSource === "rate-derived");
     expect(entry?.yield?.sourceObservedAt).toBe(Date.parse(product.recordDate) / 1_000);
-    expect(entry?.yield?.currentApy).toBeCloseTo(4.1);
+    expect(entry?.yield?.currentApy).toBeCloseTo(3.35);
     const input = baseEvaluationInput({
       startSec: now,
       resolved: entry ? [entry] : [],
@@ -274,7 +274,7 @@ describe("derived source admission", () => {
       safetyScores: new Map([["ustbl-spiko", { score: 80, grade: "B+" }]]),
       sourceHistory: new Map([["ustbl-spiko::rate-derived", [1, 2].map((day) => ({
         stablecoin_id: "ustbl-spiko", source_key: "rate-derived", recorded_at: now - day * DAY_SECONDS,
-        is_best: 1, apy: 4.1, source_tvl_usd: null, data_source: "rate-derived",
+        is_best: 1, apy: 3.35, source_tvl_usd: null, data_source: "rate-derived",
         yield_source: null, yield_type: null,
       }))]]),
     });
@@ -286,13 +286,13 @@ describe("derived source admission", () => {
     if (freshness === "healthy") expect(row?.pharosYieldScore).toBeTypeOf("number");
   });
 
-  it.each(["fred-dgs3mo", "treasury-yield-xml"])("models APY from the %s fixing, keeping its date across refetches", async (source) => {
+  it.each(["nyfed-effr", "fred-dff"])("models APY from the %s fixing, keeping its date across refetches", async (source) => {
     vi.useFakeTimers().setSystemTime(now * 1000);
-    const product = { ...benchmarks().USD, source, rate: 4, recordDate: "2026-09-25" };
+    const product = { ...benchmarks().USD_EFFR, source, rate: 4, recordDate: "2026-09-25" };
     for (const fetchedAt of [now - DAY_SECONDS, now]) {
       const result = await resolve({ ...product, fetchedAt, lastMarketFetchedAt: fetchedAt });
       const candidate = result.resolved.find((entry) => entry.id === "buidl-blackrock" && entry.yield?.dataSource === "rate-derived")?.yield;
-      expect(candidate?.currentApy).toBeCloseTo(3.84);
+      expect(candidate?.currentApy).toBeCloseTo(3.5);
       expect(candidate).toMatchObject({
         sourceObservedAt: now - 2 * DAY_SECONDS,
         sourceFetchedAt: fetchedAt,
@@ -328,10 +328,9 @@ describe("derived source admission", () => {
           }))]]),
         });
         const row = (await evaluateYieldSourcesCooperative(input, { yieldToEventLoop: () => Promise.resolve() })).evaluatedSources[0];
-        const productKey = id === "ustbl-spiko" ? "USD" : "EUR";
-        const hurdleKey = id === "eutbl-spiko" ? "EUR" : "USD_EFFR";
+        const productKey = id === "ustbl-spiko" ? "USD_EFFR" : "EUR";
         const reason = expired === productKey ? "source-stale"
-          : expired === hurdleKey || (id === "eutbl-spiko" && expired === "USD") ? "benchmark-stale" : null;
+          : id === "eutbl-spiko" && expired === "USD" ? "benchmark-stale" : null;
         expect(row.pysNullReason, `${id}/${expired}`).toBe(reason);
         expect(row.sourceFreshness).toBe(reason === "source-stale" ? "stale" : "fresh");
         if (reason) expect(row.pharosYieldScore).toBeNull();

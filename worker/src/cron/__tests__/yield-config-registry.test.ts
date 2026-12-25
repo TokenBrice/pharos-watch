@@ -481,21 +481,15 @@ describe("yield config registry", () => {
     })).toBe(true);
   });
 
-  it("distinguishes EFFR APY sources from EFFR PYS benchmark overrides", () => {
-    const effrApyConfigs = RATE_DERIVED_CONFIGS.filter((entry) => entry.label.toUpperCase().includes("EFFR"));
-    const effrOverrideOnlyConfigs = RATE_DERIVED_CONFIGS.filter(
-      (entry) => entry.benchmarkOverrideKey === "USD_EFFR" && !entry.label.toUpperCase().includes("EFFR"),
-    );
-
-    for (const config of effrApyConfigs) {
-      expect(config.benchmarkCurrency, config.stablecoinId).toBe("USD_EFFR");
-      expect(config.benchmarkOverrideKey, config.stablecoinId).toBe("USD_EFFR");
-    }
-
-    expect(effrOverrideOnlyConfigs.length).toBeGreaterThan(0);
-    for (const config of effrOverrideOnlyConfigs) {
-      expect(config.benchmarkOverrideKey, config.stablecoinId).toBe("USD_EFFR");
-      expect(config.benchmarkCurrency, config.stablecoinId).toBeUndefined();
+  it("aligns USD rate-derived configs on USD_EFFR and records quarantined gaps", () => {
+    const usdConfigs = RATE_DERIVED_CONFIGS.filter((entry) => entry.benchmarkOverrideKey === "USD_EFFR");
+    expect(usdConfigs.map((c) => [c.stablecoinId, c.spreadBps])).toEqual([
+      ["buidl-blackrock", 50], ["fusd-finchain", 25], ["ustbl-spiko", 25], ["wtgxx-wisdomtree", 25], ["ylds-figure", 35],
+    ]);
+    expect(RATE_DERIVED_CONFIGS.find((c) => c.stablecoinId === "eutbl-spiko")?.spreadBps).toBe(25);
+    for (const id of ["cgusd-cygnus-finance", "hbusdt-hyperbeat"]) {
+      expect(YIELD_ADAPTER_LIFECYCLE[id]?.reason?.code, id).toBe("accrual-ended");
+      expect(isPriceDerivedYieldEligible(id, INTENTIONAL_GAP_REASONS[id]), id).toBe(false);
     }
   });
 

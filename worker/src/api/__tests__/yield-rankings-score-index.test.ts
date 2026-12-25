@@ -285,9 +285,11 @@ describe("rankings score-index hydration", () => {
       fetchedAt: source === "product-fetch" ? deadline - 48 * 3600 : NOW,
       maxRecordAgeSec: source === "product-fixing" ? deadline - recordAt : 5 * 86400,
     };
-    payload.benchmarks = { USD: benchmark };
+    payload.benchmarks = isUsyc
+      ? { USD: benchmark }
+      : { USD: { ...payload.benchmarks!.USD!, recordDate: "2026-04-21", fetchedAt: NOW, maxRecordAgeSec: 5 * 86400 }, USD_EFFR: { ...benchmark, key: "USD_EFFR" } };
     payload.rankings = [makeYieldRanking({
-      id, dataSource: isUsyc ? "protocol-api" : "rate-derived", benchmarkKey: "USD",
+      id, dataSource: isUsyc ? "protocol-api" : "rate-derived", benchmarkKey: isUsyc ? "USD" : "USD_EFFR",
       provenance: makeYieldProvenance({
         sourceKey: isUsyc ? "protocol-api:hashnote-usyc" : "rate-derived",
         sourceObservedAt: source === "USYC-age-only" ? undefined : isUsyc ? usycObservedAt : recordAt,
@@ -313,7 +315,7 @@ describe("rankings score-index hydration", () => {
     });
     const expectedMeta = {
       stablecoinId: id, assessedAt: deadline, validUntil: deadline + 1, serveNow: deadline + 1,
-      boundary: isUsyc ? "usyc-nav-stale" : source === "product-fetch" ? "benchmark-fetch-stale:USD" : "benchmark-record-stale:USD",
+      boundary: isUsyc ? "usyc-nav-stale" : source === "product-fetch" ? "benchmark-fetch-stale:USD_EFFR" : "benchmark-record-stale:USD_EFFR",
     };
     const expired = await requestCoin(db, coinUrl(id));
     const expectExpiry = async (response: Response, metadata: typeof expectedMeta) => {

@@ -9,6 +9,8 @@
       "apyUSD shows the yield of its own vault again instead of a Royco tranche, and has a yield score again. The tranche stays in its list of sources.",
       "USDfr and USDat, whose main source is a Pendle fixed yield, can have a yield score. So can Pendle and Beefy yields listed as alternative sources on other coins.",
       "A Pendle yield can score for 48 hours after Pharos receives it, and a Beefy yield for six hours. After that the score is withheld. These rows are still marked as having no known observation time.",
+      "Modeled USD Treasury products now draw both their product yield and comparison hurdle from USD_EFFR, removing a 36 bps positive-excess mismatch against the 3-month T-bill series, and align fee spreads to primary prospectuses (BUIDL 50 bps, YLDS 35 bps, USTBL 25 bps, EUTBL 25 bps, FUSD 25 bps).",
+      "cgUSD's modeled proxy is quarantined after 81 days of frozen Base rebases since October 5, and retired hbUSDT is marked accrual-ended so noisy price-derived yield is excluded.",
       "The formula of the yield score and its weights do not change."
     ],
     "commits": [],
