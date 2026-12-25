@@ -597,7 +597,7 @@ describe("XAUT representation-group supply attribution contract", () => {
           ...attribution.observation,
           disclosure: {
             ...attribution.observation.disclosure,
-            sourceTimestampSec: CLOCK_SEC - 172_801,
+            sourceTimestampSec: CLOCK_SEC - 604_801,
           },
         },
       },

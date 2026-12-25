@@ -259,6 +259,17 @@
         "data/failure-scenarios.json"
       ],
       "origin": "#2815"
+    },
+    {
+      "id": "DEC-20261225-4",
+      "date": "2026-12-25",
+      "domain": "scores",
+      "question": "How long may the Safety Score of XAUT use the token figures that Tether publishes?",
+      "decision": "Seven days instead of 48 hours. XAUT goes from 73 B back to about 80 A-.",
+      "bindsTo": [
+        "worker/src/lib/safety-score-v9/xaut-supply-attribution-contract.ts"
+      ],
+      "origin": "#2813"
     }
   ]
 }
