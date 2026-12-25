@@ -229,6 +229,17 @@
         "worker/src/lib/safety-score-v9/fact-set-peg-supply.ts"
       ],
       "origin": "#2408, #2739, #2813"
+    },
+    {
+      "id": "DEC-20261225-3",
+      "date": "2026-12-25",
+      "domain": "failure-scenarios",
+      "question": "Does the owner approve the FDUSD failure scenario, exactly as written?",
+      "decision": "Approve fdusd-first-digital content 5a30a58499f0a282ef324cffcdbd21eab34cc9f360ee0c851496a040c7a7e870.",
+      "bindsTo": [
+        "data/failure-scenarios.json"
+      ],
+      "origin": "#2815"
     }
   ]
 }
