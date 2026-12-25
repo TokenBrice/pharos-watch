@@ -15,10 +15,17 @@ export const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11
 type TransferLog = Pick<EtherscanLogEntry, "address" | "topics" | "data" | "blockNumber" | "transactionHash" | "logIndex">
   & Partial<Pick<AlchemyLogEntry, "removed" | "blockHash">>;
 
+/** Subrequest ceiling that preserves a sixth of `limit` for later maintenance stages. */
+export function evmBracketProofSubrequestCeiling(
+  runBudget: Pick<BlacklistRunBudget, "subrequestBudget">,
+): number {
+  const { limit } = runBudget.subrequestBudget;
+  return Math.max(0, limit - Math.floor(limit / 6));
+}
+
 /** Leave a sixth of the run's subrequests for later repair, ledger and summary stages. */
 export function evmBracketProofAdmitted(runBudget: BlacklistRunBudget): boolean {
-  const { count, limit } = runBudget.subrequestBudget;
-  return limit - count >= Math.ceil(limit / 6);
+  return runBudget.subrequestBudget.count < evmBracketProofSubrequestCeiling(runBudget);
 }
 
 export interface EvmBracketRow {

@@ -673,7 +673,7 @@ describe("syncBlacklist", () => {
       expect(backfillAmounts).not.toHaveBeenCalled();
 
       const mockRepair = (n: number, expectCount?: number) => vi.mocked(backfillAmounts).mockImplementationOnce(async (_d, _k, _l, b) => {
-        if (expectCount != null) expect([b.subrequestBudget.count, b.subrequestBudget.limit]).toEqual([expectCount, 900]);
+        if (expectCount != null) expect([b.subrequestBudget.count, b.subrequestBudget.limit]).toEqual([expectCount, 750]);
         b.subrequestBudget.count += n;
         return { runtimeBudgetReached: false, attempted: n, resolved: n, retried: 0, unrecoverable: 0 };
       });
@@ -684,6 +684,29 @@ describe("syncBlacklist", () => {
       vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockImplementationOnce(async (_i, _c, _t, _k, _f, to, _d, _l, b) => { b.count = 500; return completeLogPage([], to); });
       mockRepair(150);
       expect(await runSync()).toMatchObject({ result: { status: "ok" }, meta: { scanSubrequestBudgetReached: false, subrequestBudgetReached: false, budgetUsed: 650, budgetLimit: 900, amountRepairOutcome: "ok", producerSummarySnapshot: true } });
+
+      // Coverage publication spending the 900th subrequest (899 -> 900) preserves pre-publication admission and reports final exhaustion.
+      const covNow = Math.floor(Date.now() / 1000), covPrior = covNow - 3600;
+      const covDb = makeDb(CONTRACT_CONFIGS.map((c) => {
+        const cur = c.chain.type === "tron" ? (covNow - 1800) * 1000 : c.chain.chainId === "base" ? 19_950_000 : 100;
+        return { config_key: c.configKey, last_block: cur, cursor_value: cur, cursor_kind: c.chain.type === "tron" ? "tron_timestamp_ms" : "evm_block", attempt_generation: 1, last_attempted_at: covPrior, last_succeeded_at: covPrior };
+      }));
+      vi.mocked(getChainRpc).mockImplementation((_r, id) => id === "base" || id === "ethereum" ? { ...baseChainRpcConfig(), chainId: id } : undefined);
+      vi.mocked(resolveTronBlacklistOrder).mockImplementationOnce(async (_d, ctx) => {
+        ctx.budget.count = 899;
+        return { blocksAttempted: 0, positionsResolved: 0, blocksDeferred: 0 };
+      });
+      installFetch(async (req) => {
+        if (req.url.includes("trongrid.io")) return emptyTronResponse();
+        const body = await req.json() as { id: number };
+        return jsonResp({ jsonrpc: "2.0", id: body.id, result: { number: "0x1312d00", hash: `0x${"11".repeat(32)}`, timestamp: `0x${(covNow - 100).toString(16)}` } });
+      });
+      try {
+        expect(await runSync({ db: covDb })).toMatchObject({ result: { status: "ok" }, meta: { scanSubrequestBudgetReached: false, subrequestBudgetReached: true, budgetUsed: 900, budgetLimit: 900, producerSnapshotSkipped: false, producerSummarySnapshot: true } });
+      } finally {
+        vi.mocked(getChainRpc).mockImplementation((_r, id) => id === "base" ? baseChainRpcConfig() : undefined);
+        installFetch(emptyTronResponse);
+      }
 
       vi.mocked(backfillAmounts).mockClear();
       vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockImplementationOnce(async (_i, _c, _t, _k, _f, to, _d, _l, b) => { b.count = 900; return completeLogPage([], to); });

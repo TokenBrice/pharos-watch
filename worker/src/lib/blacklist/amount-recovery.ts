@@ -27,7 +27,12 @@ import { ETHERSCAN_V2_BASE } from "../constants";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { fetchJsonWithRetry } from "../fetch-retry";
 import type { BlacklistRow, TRON_RELEASE_AMOUNT_NOT_TRACKED_REASON } from "./shared";
-import { blacklistRuntimeBudgetReached, blacklistSubrequestBudgetReached, type BlacklistRunBudget } from "./run-budget";
+import {
+  blacklistRuntimeBudgetReached,
+  blacklistSubrequestBudgetReached,
+  createCappedBlacklistSubrequestBudget,
+  type BlacklistRunBudget,
+} from "./run-budget";
 import { buildBlacklistAmountRepairQueueUpdate, refreshBlacklistAmountRepairQueue, MAX_LEGACY_EVM_REVIEW_ATTEMPTS } from "./amount-repair-queue";
 import {
   buildBlacklistAmountAttemptUpdate, buildRecoveredBlacklistAmountPersistence,
@@ -37,7 +42,12 @@ import {
 import { decodeBlacklistEvmPayload, type BlacklistEvmPayload } from "./evm-payload";
 import { BlacklistDecodeError } from "./decode-quarantine";
 import type { ChainRpcConfig } from "../chain-registry";
-import { evmBracketProofAdmitted, recoverEvmBracketAmount, TRANSFER_TOPIC } from "./evm-amount-recovery";
+import {
+  evmBracketProofAdmitted,
+  evmBracketProofSubrequestCeiling,
+  recoverEvmBracketAmount,
+  TRANSFER_TOPIC,
+} from "./evm-amount-recovery";
 
 // Read candidates one D1 batch chunk at a time.
 const BACKFILL_BATCH_SIZE = 100;
@@ -377,6 +387,8 @@ export interface BlacklistAmountBackfillOptions {
   maxRows?: number;
   /** Stop repair early enough for the remaining maintenance stages. */
   attemptDeadlineMs?: number;
+  /** Explicit subrequest ceiling for EVM repair; defaults to the 1/6th post-EVM reserve. */
+  attemptSubrequestLimit?: number;
   drpcApiKey?: string | null;
   chainRpcs?: Map<string, ChainRpcConfig>;
 }
@@ -414,8 +426,15 @@ async function recoverEvmEventAmount(opts: {
   let lastProvider: BlacklistRecoveryProvider = "none";
 
   if (row.event_type === "destroy") {
+    if (blacklistRuntimeBudgetReached(runBudget)) {
+      return { amount: null, amountSource: "unavailable", lastErrorClass: "runtime_budget", lastProvider };
+    }
+    if (blacklistSubrequestBudgetReached(runBudget)) {
+      return { amount: null, amountSource: "unavailable", lastErrorClass: "budget_exhausted", lastProvider };
+    }
     lastProvider = "event_receipt";
     onProviderAttempt?.(lastProvider);
+    const countBefore = runBudget.subrequestBudget.count;
     amount = await fetchDestroyAmountFromLog(
       row,
       config,
@@ -433,6 +452,14 @@ async function recoverEvmEventAmount(opts: {
         lastErrorClass: null,
         lastProvider,
       };
+    }
+    if (runBudget.subrequestBudget.count === countBefore) {
+      if (blacklistRuntimeBudgetReached(runBudget)) {
+        return { amount: null, amountSource: "unavailable", lastErrorClass: "runtime_budget", lastProvider };
+      }
+      if (blacklistSubrequestBudgetReached(runBudget)) {
+        return { amount: null, amountSource: "unavailable", lastErrorClass: "budget_exhausted", lastProvider };
+      }
     }
   }
 
@@ -500,7 +527,17 @@ export async function backfillAmounts(
     1,
     Math.min(MAX_EVM_REPAIR_ROWS_PER_RUN, Math.floor(options.maxRows ?? MAX_EVM_REPAIR_ROWS_PER_RUN)),
   );
-  const repairRunBudget = { ...runBudget, deadlineMs: Math.min(runBudget.deadlineMs, options.attemptDeadlineMs ?? runBudget.deadlineMs) };
+  const repairSubrequestLimit = options.attemptSubrequestLimit != null
+    ? Math.min(runBudget.subrequestBudget.limit, Math.floor(options.attemptSubrequestLimit))
+    : evmBracketProofSubrequestCeiling(runBudget);
+  const repairRunBudget: BlacklistRunBudget = {
+    ...runBudget,
+    subrequestBudget: createCappedBlacklistSubrequestBudget(
+      runBudget.subrequestBudget,
+      repairSubrequestLimit,
+    ),
+    deadlineMs: Math.min(runBudget.deadlineMs, options.attemptDeadlineMs ?? runBudget.deadlineMs),
+  };
   if (blacklistRuntimeBudgetReached(runBudget)) {
     return { runtimeBudgetReached: true, attempted: 0, resolved: 0, retried: 0, unrecoverable: 0 };
   }
@@ -537,7 +574,7 @@ export async function backfillAmounts(
       repairWindowExhausted = !runtimeBudgetHit;
       break;
     }
-    if (blacklistSubrequestBudgetReached(runBudget)) break;
+    if (blacklistSubrequestBudgetReached(repairRunBudget)) break;
     const result = await db
       .prepare(
         `/* blacklist-amount-recovery-evm-candidates */
@@ -640,7 +677,7 @@ export async function backfillAmounts(
         repairWindowExhausted = !runtimeBudgetHit;
         break;
       }
-      if (blacklistSubrequestBudgetReached(runBudget)) break;
+      if (blacklistSubrequestBudgetReached(repairRunBudget)) break;
 
       const attemptAt = Math.floor(Date.now() / 1000);
       const legacyReview = row.amount_status === "permanently_unavailable"
@@ -687,7 +724,7 @@ export async function backfillAmounts(
 
 
       // Destroy receipts share the reserve with freeze/release proofs.
-      if (config.chain.evmChainId != null && !evmBracketProofAdmitted(runBudget)) {
+      if (config.chain.evmChainId != null && blacklistSubrequestBudgetReached(repairRunBudget)) {
         stopPaging = true;
         break;
       }

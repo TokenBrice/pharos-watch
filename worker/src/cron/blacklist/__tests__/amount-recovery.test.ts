@@ -24,7 +24,11 @@ import {
 } from "@shared/test-utils/mock-d1";
 import type { BlacklistRow } from "../../../lib/blacklist/shared";
 import { CONTRACT_CONFIGS, type ContractEventConfig } from "../../../lib/blacklist-contracts";
-import { createBlacklistRunBudget, type BlacklistRunBudget } from "../../../lib/blacklist/run-budget";
+import {
+  createBlacklistRunBudget,
+  createCappedBlacklistSubrequestBudget,
+  type BlacklistRunBudget,
+} from "../../../lib/blacklist/run-budget";
 import {
   BLACKLIST_DERIVED_GENERATION_KEY,
   BLACKLIST_EVENT_COVERAGE_PROGRESS_KEY,
@@ -119,6 +123,34 @@ describe("enrichRowBalances", () => {
     expect(vi.mocked(fetchJsonWithRetry).mock.calls.every(([, , retries]) => retries === 0)).toBe(true);
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM blacklist_amount_repair_queue WHERE status = 'pending'").get())
       .toEqual({ n: rows - attempted });
+  });
+
+  it("caps multi-call EVM proofs at 750 without charging a failed attempt or spending post-EVM reserve", async () => {
+    const { db, sqlite } = sqliteFixtures.open();
+    const txHash = `0x${"ab".repeat(32)}`;
+    const rowId = `ethereum-${txHash}-0x5`;
+    await insertBlacklistRows(db, [makePendingBlacklistRow({
+      id: rowId, stablecoin: "USDT", chain_id: "ethereum", event_type: "blacklist",
+      config_key: recoveryConfig.configKey, contract_address: recoveryConfig.contractAddress,
+      address: ADDR1, tx_hash: txHash, block_number: 100,
+    })]);
+    vi.mocked(fetchJsonWithRetry).mockReset().mockResolvedValue({
+      response: new Response(null, { status: 200 }),
+      body: { status: "1", message: "OK", result: `0x${(100_000000n).toString(16).padStart(64, "0")}` },
+    });
+    const parentBudget = makeRunBudget({ subrequestBudget: { count: 749, limit: 900 } });
+    const evmBudget: BlacklistRunBudget = {
+      ...parentBudget,
+      subrequestBudget: createCappedBlacklistSubrequestBudget(parentBudget.subrequestBudget, 750),
+    };
+    const result = await backfillAmounts(db, "test-key", noopLimiter, evmBudget, undefined, { attemptSubrequestLimit: 750 });
+    expect(result).toEqual({ runtimeBudgetReached: false, attempted: 0, resolved: 0, retried: 0, unrecoverable: 0 });
+    expect([vi.mocked(fetchJsonWithRetry).mock.calls.length, parentBudget.subrequestBudget.count, parentBudget.subrequestBudget.limit - parentBudget.subrequestBudget.count])
+      .toEqual([1, 750, 150]);
+    expect(sqlite.prepare("SELECT amount_status, amount_attempt_count, amount_last_error_class FROM blacklist_events WHERE id = ?").get(rowId))
+      .toEqual({ amount_status: "recoverable_pending", amount_attempt_count: 0, amount_last_error_class: null });
+    expect(sqlite.prepare("SELECT status, attempt_count FROM blacklist_amount_repair_queue WHERE event_id = ?").get(rowId))
+      .toEqual({ status: "pending", attempt_count: 0 });
   });
 
   it.each([

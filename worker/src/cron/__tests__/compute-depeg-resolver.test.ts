@@ -729,7 +729,8 @@ describe("computeDepegResolver", () => {
       rowHash: "d".repeat(64), sealedPayload: { kind: "prediction" },
     });
     const result = await sealEligibleLocks({ stores, db: mockD1([]), ...singleIncident(row, incident), existingSealed: [existing], ...lockRun() });
-    expect(result).toMatchObject({ lockedCount: 0, noCallCount: 0, sealed: [existing] });
+    expect(result).toMatchObject({ lockedCount: 0, noCallCount: 0 });
+    expect(result.sealed).toEqual([existing]);
     expect(stores.sealPublicPrediction).not.toHaveBeenCalled();
     expect(stores.sealPublicNoCall).not.toHaveBeenCalled();
   });
