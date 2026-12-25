@@ -3,7 +3,17 @@ import { CHAIN_META } from "@shared/types/chain-identity";
 import type { ChainRpcConfig } from "./chain-registry";
 import { throwIfAborted } from "./abort";
 import { parseChainlinkLatestRoundData } from "./chainlink-round-data";
-import { fetchEtherscanProxyHex, fetchEvmCallHexAtBlock, fetchEvmMulticall3Aggregate3AtBlock, fetchJsonRpcHexAtUrl } from "./evm-rpc";
+import {
+  decodeMulticall3Aggregate3Result,
+  encodeMulticall3Aggregate3CallData,
+  fetchEtherscanProxyHex,
+  fetchEvmCallHexAtBlock,
+  fetchEvmMulticall3Aggregate3AtBlock,
+  fetchJsonRpcHexAtUrl,
+  MULTICALL3_ADDRESS,
+  type EvmMulticall3Call,
+  type EvmMulticall3Result,
+} from "./evm-rpc";
 import { DECIMALS_SELECTOR, LATEST_ROUND_DATA_SELECTOR } from "./evm-selectors";
 import { DRPC_NETWORK } from "@shared/lib/drpc";
 import { mapWithConcurrency } from "./concurrency";
@@ -58,27 +68,22 @@ export interface ChainlinkReferenceQuoteSnapshot {
 
 const FAILING_RUNS_WARN_THRESHOLD = 3;
 const ABI_UINT256_WORD_HEX = /^[0-9a-fA-F]{64}$/;
+const ABI_ROUND_DATA_WORDS_HEX = /^[0-9a-fA-F]{320}$/;
 const CHAINLINK_REFERENCE_FEED_MAX_CONCURRENCY = 3;
-const CHAINLINK_CHAIN_BATCH_TIMEOUT_MS = 4_000;
-/** One ABI word for decimals(); at least the four words the latestRoundData() parser reads. */
-const PREFETCHABLE_CALL_HEX: ReadonlyMap<string, RegExp> = new Map([
-  [DECIMALS_SELECTOR, /^0x[\da-f]{64}$/i],
-  [LATEST_ROUND_DATA_SELECTOR, /^0x[\da-f]{256,}$/i],
-]);
-type PrefetchedFeedCalls = ReadonlyMap<string, `0x${string}`>;
+const CHAINLINK_MULTICALL_MAX_CALLS = 100;
 
-// Verified against official Chainlink feed pages on 2026-03-19.
+// Verified against official Chainlink feed pages (DEC-20261225-1 D15: Polygon EUR/GBP/XAU/XAG).
 export const CHAINLINK_REFERENCE_FEEDS: readonly ChainlinkReferenceFeed[] = [
   {
     pegKey: "peggedEUR",
-    chainId: "base",
-    proxyAddress: "0xc91D87E81faB8f93699ECf7Ee9B44D11e1D53F0F",
+    chainId: "polygon",
+    proxyAddress: "0x73366Fe0AA0Ded304479862808e02506FE556a98",
     staleAfterSec: 6 * 3600,
   },
   {
     pegKey: "peggedGBP",
-    chainId: "base",
-    proxyAddress: "0xCceA6576904C118037695eB71195a5425E69Fa15",
+    chainId: "polygon",
+    proxyAddress: "0x099a2540848573e94fb1Ca0Fa420b00acbBc845a",
     staleAfterSec: 6 * 3600,
   },
   {
@@ -89,33 +94,29 @@ export const CHAINLINK_REFERENCE_FEEDS: readonly ChainlinkReferenceFeed[] = [
   },
   {
     pegKey: "peggedGOLD",
-    chainId: "arbitrum",
-    proxyAddress: "0x1F954Dc24a49708C26E0C1777f16750B5C6d5a2c",
+    chainId: "polygon",
+    proxyAddress: "0x0C466540B2ee1a31b441671eac0ca886e051E410",
     staleAfterSec: 12 * 3600,
   },
   {
     pegKey: "peggedSILVER",
-    chainId: "ethereum",
-    proxyAddress: "0x379589227b15F1a12195D3f2d90bBc9F31f95235",
+    chainId: "polygon",
+    proxyAddress: "0x461c7B8D370a240DdB46B402748381C3210136b3",
     staleAfterSec: 12 * 3600,
   },
 ] as const;
 
-async function fetchFeedDecimals(
-  feed: ChainlinkReferenceFeed,
-  signal?: AbortSignal,
-  chainRpcs?: Map<string, ChainRpcConfig>,
-  drpcApiKey?: string | null,
-  etherscanApiKey?: string | null,
-  prefetched?: PrefetchedFeedCalls,
-): Promise<number | null> {
-  const hex = await fetchChainlinkFeedCallHex(feed, DECIMALS_SELECTOR, signal, chainRpcs, drpcApiKey, etherscanApiKey, prefetched);
+function parseDecimalsWord(hex: string | null): number | null {
   if (!hex) return null;
   const stripped = hex.startsWith("0x") ? hex.slice(2) : hex;
-  if (!ABI_UINT256_WORD_HEX.test(stripped)) {
-    return null;
-  }
+  if (!ABI_UINT256_WORD_HEX.test(stripped)) return null;
   return Number(BigInt(`0x${stripped}`));
+}
+
+function hasExactRoundDataAbiWords(hex: string | null): hex is `0x${string}` {
+  if (!hex) return false;
+  const stripped = hex.startsWith("0x") ? hex.slice(2) : hex;
+  return ABI_ROUND_DATA_WORDS_HEX.test(stripped);
 }
 
 function getEvmChainId(chainId: string): number | null {
@@ -126,7 +127,7 @@ function getEvmChainId(chainId: string): number | null {
   return meta.evmChainId;
 }
 
-function getDrpcTargets(chainId: string, drpcApiKey?: string | null): DrpcRpcTarget[] {
+function buildDrpcTargets(chainId: string, drpcApiKey?: string | null): DrpcRpcTarget[] {
   const network = DRPC_NETWORK[chainId];
   if (!network) return [];
   return [
@@ -135,94 +136,70 @@ function getDrpcTargets(chainId: string, drpcApiKey?: string | null): DrpcRpcTar
   ].filter((value): value is DrpcRpcTarget => value != null);
 }
 
-function feedCallLabel(feed: ChainlinkReferenceFeed, selector: string): string {
-  return `${feed.chainId}:${feed.proxyAddress}:${selector}`;
-}
-
-/**
- * Read each chain's decimals and rounds in one aggregate over the same dRPC endpoints the
- * per-feed path tries first. Anything absent, failed or malformed keeps the per-feed path.
- */
-async function prefetchChainlinkFeedCalls(signal?: AbortSignal, drpcApiKey?: string | null): Promise<PrefetchedFeedCalls> {
-  const prefetched = new Map<string, `0x${string}`>();
-  const chainIds = [...new Set(CHAINLINK_REFERENCE_FEEDS.map((feed) => feed.chainId))];
-  await mapWithConcurrency(chainIds, CHAINLINK_REFERENCE_FEED_MAX_CONCURRENCY, async (chainId) => {
-    const extraRpcUrls = getDrpcTargets(chainId, drpcApiKey).map((target) => target.url);
-    if (extraRpcUrls.length === 0) return;
-    const reads = CHAINLINK_REFERENCE_FEEDS.filter((feed) => feed.chainId === chainId)
-      .flatMap((feed) => [...PREFETCHABLE_CALL_HEX].map(([selector, shape]) => ({ feed, selector, shape, label: feedCallLabel(feed, selector) })));
-    try {
-      const results = await fetchEvmMulticall3Aggregate3AtBlock(
-        chainId,
-        reads.map(({ feed, selector, label }) => ({ label, target: feed.proxyAddress, callData: selector })),
-        "latest",
-        { signal, extraRpcUrls, excludeSupplementalRpc: true, timeoutMs: CHAINLINK_CHAIN_BATCH_TIMEOUT_MS, maxRetries: 0 },
-      );
-      if (results?.length !== reads.length) return;
-      for (const [index, { label, shape }] of reads.entries()) {
-        const result = results[index]!;
-        if (result.label === label && result.success && shape.test(result.returnData)) prefetched.set(label, result.returnData);
-      }
-    } catch (error) {
-      throwIfAborted(signal);
-      logWorkerEventArgs("lib", "warn", `[chainlink-feeds] ${chainId} aggregate read failed; using per-feed reads:`, error);
-    }
-  });
-  return prefetched;
-}
-
-async function fetchChainlinkDrpcHex(
-  feed: ChainlinkReferenceFeed,
-  data: string,
+async function fetchChainDrpcMulticall(
+  chainId: string,
+  calls: readonly EvmMulticall3Call[],
   signal?: AbortSignal,
   drpcApiKey?: string | null,
-): Promise<`0x${string}` | null> {
-  for (const target of getDrpcTargets(feed.chainId, drpcApiKey)) {
+): Promise<EvmMulticall3Result[] | null> {
+  const targets = buildDrpcTargets(chainId, drpcApiKey);
+  if (targets.length === 0) return null;
+  const callData = encodeMulticall3Aggregate3CallData(calls);
+  const labels = calls.map((call) => call.label);
+  for (const target of targets) {
     throwIfAborted(signal);
     const result = await fetchJsonRpcHexAtUrl(
       target.url,
       "eth_call",
-      [{ to: feed.proxyAddress, data }, "latest"],
+      [{ to: MULTICALL3_ADDRESS, data: callData }, "latest"],
       { signal, timeoutMs: 10_000 },
     );
     if (!result) continue;
-    const methodLabel = data === DECIMALS_SELECTOR ? "decimals()" : "latestRoundData()";
-    logWorkerEventArgs("lib", "info", `[chainlink-feeds] ${feed.pegKey} recovered ${methodLabel} via dRPC (${target.label})`);
-    return result;
+    const decoded = decodeMulticall3Aggregate3Result(result, labels);
+    if (!decoded) continue;
+    logWorkerEventArgs("lib", "info", `[chainlink-feeds] ${chainId} batch (${calls.length} calls) recovered via dRPC (${target.label})`);
+    return decoded;
   }
-
   return null;
 }
 
-async function fetchChainlinkFeedCallHex(
+async function fetchChainMulticall(
+  chainId: string,
+  calls: readonly EvmMulticall3Call[],
+  signal?: AbortSignal,
+  chainRpcs?: Map<string, ChainRpcConfig>,
+  drpcApiKey?: string | null,
+): Promise<EvmMulticall3Result[] | null> {
+  if (calls.length === 0 || calls.length > CHAINLINK_MULTICALL_MAX_CALLS) return null;
+  const drpcDecoded = await fetchChainDrpcMulticall(chainId, calls, signal, drpcApiKey);
+  const results = drpcDecoded ?? await fetchEvmMulticall3Aggregate3AtBlock(chainId, calls, "latest", {
+    signal,
+    chainRpcs,
+    // Prevent implicit chunk splitting across different latest blocks.
+    multicallBatchSize: calls.length,
+  });
+  if (!results || results.length !== calls.length) return null;
+  for (let i = 0; i < calls.length; i++) {
+    if (results[i]!.label !== calls[i]!.label) return null;
+  }
+  return results;
+}
+
+async function fetchChainlinkFallbackCallHex(
   feed: ChainlinkReferenceFeed,
   data: string,
   signal?: AbortSignal,
   chainRpcs?: Map<string, ChainRpcConfig>,
-  drpcApiKey?: string | null,
   etherscanApiKey?: string | null,
-  prefetched?: PrefetchedFeedCalls,
 ): Promise<`0x${string}` | null> {
-  const batchedHex = prefetched?.get(feedCallLabel(feed, data));
-  if (batchedHex) return batchedHex;
-
-  const drpcHex = await fetchChainlinkDrpcHex(feed, data, signal, drpcApiKey);
-  if (drpcHex) {
-    return drpcHex;
-  }
-
   const rpcHex = await fetchEvmCallHexAtBlock(feed.chainId, feed.proxyAddress, data, "latest", {
     signal,
     chainRpcs,
   });
-  if (rpcHex) {
-    return rpcHex;
-  }
+  if (rpcHex) return rpcHex;
 
   const evmChainId = getEvmChainId(feed.chainId);
-  if (!etherscanApiKey || evmChainId == null) {
-    return null;
-  }
+  if (!etherscanApiKey || evmChainId == null) return null;
 
   const proxyHex = await fetchEtherscanProxyHex({
     evmChainId,
@@ -249,63 +226,112 @@ interface SingleFeedResult {
   outOfBudgetAt?: number;
 }
 
-async function fetchSingleFeedQuote(
+function decodeFeedQuote(
+  feed: ChainlinkReferenceFeed,
+  decimalsHex: string | null,
+  roundHex: string | null,
+  nowSec: number,
+): SingleFeedResult {
+  const decimals = parseDecimalsWord(decimalsHex);
+  if (decimals == null) return { counter: "decimalsUnavailable", quote: null };
+  if (!Number.isFinite(decimals) || decimals < 0 || decimals > 36) {
+    return { counter: "invalidDecimals", quote: null };
+  }
+  if (!hasExactRoundDataAbiWords(roundHex)) return { counter: "roundDataUnavailable", quote: null };
+  const round = parseChainlinkLatestRoundData(roundHex, `chainlink-feeds:${feed.pegKey}`);
+  if (round.invalidReason) return { counter: "invalidAnswers", quote: null };
+  const { answer, updatedAt } = round;
+  if (updatedAt > nowSec) return { counter: "invalidAnswers", quote: null };
+  const price = Number(answer) / (10 ** decimals);
+  if (!Number.isFinite(price) || price <= 0) return { counter: "invalidPrices", quote: null };
+  if (nowSec - updatedAt > feed.staleAfterSec) {
+    return { counter: "staleQuotes", quote: null, outOfBudgetAt: updatedAt };
+  }
+  return {
+    counter: null,
+    quote: {
+      pegKey: feed.pegKey,
+      price,
+      updatedAt,
+      chainId: feed.chainId,
+      proxyAddress: feed.proxyAddress,
+    },
+  };
+}
+
+async function fetchSingleFeedQuoteFallback(
   feed: ChainlinkReferenceFeed,
   nowSec: number,
   signal?: AbortSignal,
   chainRpcs?: Map<string, ChainRpcConfig>,
-  drpcApiKey?: string | null,
   etherscanApiKey?: string | null,
-  prefetched?: PrefetchedFeedCalls,
 ): Promise<SingleFeedResult> {
   try {
-    const decimals = await fetchFeedDecimals(feed, signal, chainRpcs, drpcApiKey, etherscanApiKey, prefetched);
-    if (decimals == null) {
-      return { counter: "decimalsUnavailable", quote: null };
-    }
+    const decimalsHex = await fetchChainlinkFallbackCallHex(feed, DECIMALS_SELECTOR, signal, chainRpcs, etherscanApiKey);
+    const decimals = parseDecimalsWord(decimalsHex);
+    if (decimals == null) return { counter: "decimalsUnavailable", quote: null };
     if (!Number.isFinite(decimals) || decimals < 0 || decimals > 36) {
       return { counter: "invalidDecimals", quote: null };
     }
-    const roundHex = await fetchChainlinkFeedCallHex(
-      feed,
-      LATEST_ROUND_DATA_SELECTOR,
-      signal,
-      chainRpcs,
-      drpcApiKey,
-      etherscanApiKey,
-      prefetched,
-    );
-    if (!roundHex) {
-      return { counter: "roundDataUnavailable", quote: null };
-    }
-    const round = parseChainlinkLatestRoundData(roundHex, `chainlink-feeds:${feed.pegKey}`);
-    if (round.invalidReason) {
-      return { counter: "invalidAnswers", quote: null };
-    }
-    const { answer, updatedAt } = round;
-    if (updatedAt > nowSec) return { counter: "invalidAnswers", quote: null };
-    const price = Number(answer) / (10 ** decimals);
-    if (!Number.isFinite(price) || price <= 0) {
-      return { counter: "invalidPrices", quote: null };
-    }
-    if (nowSec - updatedAt > feed.staleAfterSec) {
-      return { counter: "staleQuotes", quote: null, outOfBudgetAt: updatedAt };
-    }
-    return {
-      counter: null,
-      quote: {
-        pegKey: feed.pegKey,
-        price,
-        updatedAt,
-        chainId: feed.chainId,
-        proxyAddress: feed.proxyAddress,
-      },
-    };
+    const roundHex = await fetchChainlinkFallbackCallHex(feed, LATEST_ROUND_DATA_SELECTOR, signal, chainRpcs, etherscanApiKey);
+    return decodeFeedQuote(feed, decimalsHex, roundHex, nowSec);
   } catch (err) {
     if (signal?.aborted) throw err instanceof Error ? err : new Error(String(err));
     logWorkerEventArgs("lib", "warn", `[chainlink-feeds] ${feed.pegKey} fetch failed:`, err);
     return { counter: "fetchErrors", quote: null };
   }
+}
+
+async function fetchChainFeedQuotes(
+  chainId: string,
+  chainFeeds: readonly ChainlinkReferenceFeed[],
+  nowSec: number,
+  signal?: AbortSignal,
+  chainRpcs?: Map<string, ChainRpcConfig>,
+  drpcApiKey?: string | null,
+  etherscanApiKey?: string | null,
+): Promise<Map<string, SingleFeedResult>> {
+  const calls: EvmMulticall3Call[] = chainFeeds.flatMap((feed) => [
+    { label: `${feed.pegKey}:decimals`, target: feed.proxyAddress, callData: DECIMALS_SELECTOR, allowFailure: true },
+    { label: `${feed.pegKey}:latestRoundData`, target: feed.proxyAddress, callData: LATEST_ROUND_DATA_SELECTOR, allowFailure: true },
+  ]);
+  const out = new Map<string, SingleFeedResult>();
+  let batchResults: EvmMulticall3Result[] | null = null;
+  try {
+    batchResults = await fetchChainMulticall(chainId, calls, signal, chainRpcs, drpcApiKey);
+  } catch (err) {
+    if (signal?.aborted) throw err instanceof Error ? err : new Error(String(err));
+    logWorkerEventArgs("lib", "warn", `[chainlink-feeds] ${chainId} batch failed; falling back to per-feed reads:`, err);
+    batchResults = null;
+  }
+
+  if (batchResults) {
+    for (let i = 0; i < chainFeeds.length; i++) {
+      const feed = chainFeeds[i]!;
+      const dec = batchResults[i * 2]!;
+      const rnd = batchResults[i * 2 + 1]!;
+      try {
+        out.set(feed.pegKey, decodeFeedQuote(
+          feed,
+          dec.success ? dec.returnData : null,
+          rnd.success ? rnd.returnData : null,
+          nowSec,
+        ));
+      } catch (err) {
+        logWorkerEventArgs("lib", "warn", `[chainlink-feeds] ${feed.pegKey} decode failed:`, err);
+        out.set(feed.pegKey, { counter: "fetchErrors", quote: null });
+      }
+    }
+    return out;
+  }
+
+  const fallbackResults = await mapWithConcurrency(
+    chainFeeds,
+    CHAINLINK_REFERENCE_FEED_MAX_CONCURRENCY,
+    (feed) => fetchSingleFeedQuoteFallback(feed, nowSec, signal, chainRpcs, etherscanApiKey),
+  );
+  chainFeeds.forEach((feed, index) => out.set(feed.pegKey, fallbackResults[index]!));
+  return out;
 }
 
 export async function fetchChainlinkReferenceQuoteSnapshot(
@@ -332,15 +358,25 @@ export async function fetchChainlinkReferenceQuoteSnapshot(
   const outOfBudgetRounds: ChainlinkReferenceQuoteSnapshot["outOfBudgetRounds"] = {};
 
   throwIfAborted(signal);
-  const prefetched = await prefetchChainlinkFeedCalls(signal, drpcApiKey);
-  const results = await mapWithConcurrency(
-    CHAINLINK_REFERENCE_FEEDS,
+  const feedsByChain = new Map<string, ChainlinkReferenceFeed[]>();
+  for (const feed of CHAINLINK_REFERENCE_FEEDS) {
+    const group = feedsByChain.get(feed.chainId) ?? [];
+    group.push(feed);
+    feedsByChain.set(feed.chainId, group);
+  }
+  const chainEntries = Array.from(feedsByChain.entries());
+  const chainResults = await mapWithConcurrency(
+    chainEntries,
     CHAINLINK_REFERENCE_FEED_MAX_CONCURRENCY,
-    (feed) => fetchSingleFeedQuote(feed, nowSec, signal, chainRpcs, drpcApiKey, etherscanApiKey, prefetched),
+    ([chainId, feeds]) => fetchChainFeedQuotes(chainId, feeds, nowSec, signal, chainRpcs, drpcApiKey, etherscanApiKey),
   );
+  const resultByPeg = new Map<string, SingleFeedResult>();
+  for (const chainMap of chainResults) {
+    for (const [pegKey, result] of chainMap) resultByPeg.set(pegKey, result);
+  }
 
-  CHAINLINK_REFERENCE_FEEDS.forEach((feed, index) => {
-    const { counter, quote, outOfBudgetAt } = results[index];
+  for (const feed of CHAINLINK_REFERENCE_FEEDS) {
+    const { counter, quote, outOfBudgetAt } = resultByPeg.get(feed.pegKey) ?? { counter: "fetchErrors" as const, quote: null };
     if (counter) {
       summary[counter]++;
     }
@@ -351,7 +387,7 @@ export async function fetchChainlinkReferenceQuoteSnapshot(
       outOfBudgetRounds[feed.pegKey] = { updatedAt: outOfBudgetAt, staleAfterSec: feed.staleAfterSec };
     }
     perFeedOutcomes[feed.pegKey] = quote ? "success" : counter === "staleQuotes" ? "out-of-budget" : "failure";
-  });
+  }
 
   summary.usableQuotes = quotes.size;
 

@@ -159,6 +159,7 @@ const CHAINLINK_FX_CHAINS = {
   base: chainlinkFxChain("base", "Base", "https://basescan.org"),
   ethereum: chainlinkFxChain("ethereum", "Ethereum", "https://etherscan.io"),
   arbitrum: chainlinkFxChain("arbitrum", "Arbitrum", "https://arbiscan.io"),
+  polygon: chainlinkFxChain("polygon", "Polygon", "https://polygonscan.com"),
 };
 
 /**
