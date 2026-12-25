@@ -1,10 +1,10 @@
 [
   {
     "version": "10.73",
-    "title": "An open depeg keeps its penalty while the coin has no trusted price",
+    "title": "Open depegs and weak exits keep counting while a price is missing",
     "date": "2026-12-25",
     "effectiveAt": 1798212600,
-    "summary": "A coin that is off its peg now loses points for that on top of the points for its past depegs. When such a coin lost its price, this extra penalty was dropped at once, and the score could rise. It now stays until a trusted price returns or the depeg closes. On December 25 figures, 1 coin changes grade and 3 more change score within their grade.",
+    "summary": "A coin that is off its peg now loses points for that on top of the points for its past depegs. When such a coin lost its price, this extra penalty was dropped at once, and the score could rise. It now stays until a trusted price returns or the depeg closes. A weak exit result and the penalty for past depegs stay in a similar way. The evidence for USDGO and PYUSD is corrected. On December 25 figures, 1 coin changes grade and 4 more change score within their grade.",
     "impact": [
       "The coin keeps the penalty of its last trusted price, however long the outage lasts. The next trusted price on the same side of the peg replaces it, and a trusted price back at the peg ends it. A coin whose last trusted price was at its peg, or that never had a trusted price, gets no penalty from this rule. A price that our depeg check does not accept neither starts nor ends a penalty, even when it shows the coin at its peg.",
       "USDA (Alpha Partner) goes from 44 D to 38 F and cNGN from 44 to 42 D. Their last trusted prices are from November 19, 2026. wARS goes from 52 to 50 C-. Its last trusted price is from October 14, 2026. All three still show a price, about 14.8%, 6.9% and 7.1% below the peg. It comes from one source only, which our depeg check does not accept alone.",
