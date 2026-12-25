@@ -31,16 +31,18 @@
           "url": "https://api-scroll-mainnet.n.dwellir.com"
         }
       ],
-      "notes": "Pinned Scroll block 37074237 (2026-12-22): the same four token-registry branches remain enumerated. Protocol-priced collateral in ActivePool plus DefaultPool totals $59,850.32 against 118,550.89 USDQ of entire branch debt; collateralizationRatio = 0.504849. CoinGecko prices at the same time give 0.505. USDQ supply is 118,458.22 and Stability Pool deposits total 506.77, so liquidationCapacityRatio = 0.0042747. The October 2 snapshot (0.905990) is superseded; collateral amounts are unchanged and the fall is price. SCR still has shutdownTime 1775494874 and is not redeemable; the other three branches remain live/redeemable. Branch debt exceeds supply by 0.0782%; this review does not claim debt/supply equality or independent assurance. Whole branch-debt collateralization is measured from the complete registry, not inferred from supply. The July 15 historical snapshot (CR 0.676425, liquidationCapacityRatio 0.003830) remains historical; it is superseded numerically, not silently reused as current. CR remains below one and liquidation resources remain thin. Static risk-component assessments are retained; no evidence supports unconditional recapitalization or a recovery of the shutdown SCR branch.",
+      "notes": "Pinned Scroll block 37074237 (2026-12-22): the same four token-registry branches remain enumerated. Protocol-priced collateral in ActivePool plus DefaultPool totals $59,850.32 against 118,550.89 USDQ of entire branch debt; collateralizationRatio = 0.504849. CoinGecko prices at the same time give 0.505. USDQ supply is 118,458.22 and Stability Pool deposits total 506.77, so liquidationCapacityRatio = 0.0042747. The October 2 snapshot (0.905990) is superseded; collateral amounts are unchanged and the fall is price. SCR still has shutdownTime 1775494874 and is not redeemable; the other three branches remain live/redeemable. Branch debt exceeds supply by 0.0782%; this review does not claim debt/supply equality or independent assurance. Whole branch-debt collateralization is measured from the complete registry, not inferred from supply. The July 15 historical snapshot (CR 0.676425, liquidationCapacityRatio 0.003830) remains historical; it is superseded numerically, not silently reused as current. CR remains below one and liquidation resources remain thin. Static risk-component assessments are retained; no evidence supports unconditional recapitalization or a recovery of the shutdown SCR branch. 2026-12-25 re-read at Scroll block 37199829 (2026-12-25T19:13:03Z): four-branch protocol-priced collateral $61,594.41 over 118,565.13 USDQ branch debt (supply 118,458.22; shut-down SCR branch 89,733.83 debt vs $8.68 collateral) gives collateralizationRatio 0.519499, and Stability Pool deposits of 506.77 USDQ give liquidationCapacityRatio 0.004274.",
       "metrics": {
-        "collateralizationRatio": 0.504849,
-        "liquidationCapacityRatio": 0.0042747
+        "collateralizationRatio": 0.519499,
+        "liquidationCapacityRatio": 0.004274
       },
+      "metricsMeasuredAt": "2026-12-25",
       "collateralizationMeasurement": {
-        "measurementId": "usdq-quill:scroll:37074237",
-        "ratio": 0.504849,
-        "rationale": "All four Quill branches at Scroll block 37074237 held 59850.32 USD of collateral at protocol prices against 118550.89 USDQ of branch debt, leaving 58700.57 USD uncovered. The shut-down SCR branch carries 89733.83 USDQ of that debt.",
-        "sourceUrl": "https://scrollscan.com/address/0x358d90036e70542ae24b3813c0efecc1f8811442"
+        "measurementId": "usdq-quill:scroll:37199829",
+        "ratio": 0.519499,
+        "rationale": "All four Quill branches at Scroll block 37199829 (2026-12-25T19:13:03Z) held $61,594.41 of collateral at protocol prices against 118,565.13 USDQ of branch debt (ratio 0.519499), leaving $56,970.72 uncovered. The shut-down SCR branch carries 89,733.83 USDQ of that debt against $8.68 of collateral.",
+        "sourceUrl": "https://scrollscan.com/address/0x358d90036e70542ae24b3813c0efecc1f8811442",
+        "measuredAt": "2026-12-25T19:13:03Z"
       },
       "metricApplicability": {
         "collateralizationRatio": {

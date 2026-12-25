@@ -23,11 +23,12 @@
           "url": "https://zephyrprotocol.com/docs/zephyr_whitepaper.pdf"
         }
       ],
-      "notes": "Reviewed 2026-07-20. ZYS is a native yield-share claim on Zephyr's ZSD yield reserve, not a borrower-facing CDP, so it has no local collateralization parameters, borrowing positions, liquidation engine, system collateralization ratio, or committed liquidation pool. Those local CDP metrics and components are therefore structurally not applicable; ultimate ZSD solvency remains serial to the separately reviewed ZSD reserve mechanism. Zephyr's self-reported scanner snapshot captured 2026-07-19T23:46:28Z at reserve height 822991 reports 355,777.179070 ZSD in the yield reserve against 183,232.761929 ZYS, or 1.941668 ZSD per ZYS, while the upstream ZSD reserve ratios were 4.910867 spot and 4.537806 moving-average. Documentation identifies ZYS as a yield-reserve share and wallet RPC conversions as transfers between native asset types, but no independent assurance or executable conversion-capacity observation is available; backstop, branch isolation, shutdown/bad-debt, and structural redemption are therefore limited rather than credited from the parent. NOT established: independent verification of the scanner state, the ZYS conversion fee and capacity at a pinned native-chain transaction, yield-reserve segregation from broader protocol liabilities, oracle operator identity, a ZYS-specific loss waterfall, or any shutdown/wind-down process.",
+      "notes": "Reviewed 2026-07-20. ZYS is a native yield-share claim on Zephyr's ZSD yield reserve, not a borrower-facing CDP, so it has no local collateralization parameters, borrowing positions, liquidation engine, system collateralization ratio, or committed liquidation pool. Those local CDP metrics and components are therefore structurally not applicable; ultimate ZSD solvency remains serial to the separately reviewed ZSD reserve mechanism. Zephyr's self-reported scanner snapshot captured 2026-07-19T23:46:28Z at reserve height 822991 reports 355,777.179070 ZSD in the yield reserve against 183,232.761929 ZYS, or 1.941668 ZSD per ZYS, while the upstream ZSD reserve ratios were 4.910867 spot and 4.537806 moving-average. Documentation identifies ZYS as a yield-reserve share and wallet RPC conversions as transfers between native asset types, but no independent assurance or executable conversion-capacity observation is available; backstop, branch isolation, shutdown/bad-debt, and structural redemption are therefore limited rather than credited from the parent. NOT established: independent verification of the scanner state, the ZYS conversion fee and capacity at a pinned native-chain transaction, yield-reserve segregation from broader protocol liabilities, oracle operator identity, a ZYS-specific loss waterfall, or any shutdown/wind-down process. 2026-12-25 re-read from Zephyr reserve snapshot API at height 937096 (2026-12-25T19:14:43Z): analogous parent ZSD reserve ratios refreshed to 1.225939 spot and 1.221319 moving average (217,206.63 ZSD yield reserve / 108,787.52 ZYS = 1.996614 ZSD/ZYS); wrapper collateralizationRatio remains not-applicable.",
       "metrics": {
         "collateralizationRatio": null,
         "liquidationCapacityRatio": null
       },
+      "metricsMeasuredAt": "2026-12-25",
       "metricApplicability": {
         "collateralizationRatio": {
           "state": "not-applicable",
@@ -41,10 +42,10 @@
         }
       },
       "analogousMetrics": {
-        "underlyingZsdPerZys": 1.941668,
-        "yieldReserveZsd": 355777.17907,
-        "parentZsdReserveRatio": 4.910867,
-        "parentZsdReserveRatioMa": 4.537806
+        "underlyingZsdPerZys": 1.996614,
+        "yieldReserveZsd": 217206.632374,
+        "parentZsdReserveRatio": 1.225939,
+        "parentZsdReserveRatioMa": 1.221319
       },
       "components": {
         "collateralizationParameters": {
