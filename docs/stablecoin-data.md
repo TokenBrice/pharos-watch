@@ -145,7 +145,7 @@ For an active multi-deployment asset:
 
 For a native-issued token with a documented external message-validation transfer rail, author `bridgeRouteRisk.nativeExternalTransferReviews[]` separately from ordinary native issuance. Each review carries a unique `id`, exact reviewed-native `routeRefs`, `tier: "external-validated-network"`, UTC `reviewedAt`, `reviewer`, `rationale` and primary `sources`. A tier proves no peer, quorum or limit.
 
-If a control can mint or release on a native chain, author `outsiderReach[]` per `routeRef` from a pinned read: `issuer-signature` (on every incoming path, coin in `BRIDGE_ISSUER_SIGNERS`), `mint-limit` (capacity and refill over all incoming paths) or `escrow` (tokens held). Renew within 90 days. `npm run check:stablecoin-data` lists coins without one.
+If a control can mint or release on a native chain, author `outsiderReach[]` per `routeRef` from a pinned read: `issuer-signature` (on every incoming path, coin in `BRIDGE_ISSUER_SIGNERS`), `mint-limit` (capacity and refill over all incoming paths) or `escrow` (tokens held). Renew within 90 days. Without one, all supply there counts.
 
 A single-deployment asset without a route inventory may reference its exact authored contract directly. If a sole route exists, omitted references must not implicitly target a non-native or unresolved route unless a reviewed `noLocalIssuance` exception applies. Active multi-deployment assets require explicit native references unless that exception applies.
 

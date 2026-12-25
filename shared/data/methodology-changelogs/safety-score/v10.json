@@ -15,7 +15,8 @@
       "XO Cash goes from 42 to 43 D, because its review now records that it has no bridge. BUCK goes from 46 to 47 D with the December split of its reserve.",
       "eUSD (Own) is no longer tracked and has no score. About 9,794 eUSD were in circulation on December 24, 2026, and it trades too rarely for a current price. This is not a report of a failure. Its page stays as a read-only record.",
       "cUSD (Cap) and USD3 (3Jane) have their governance label back: concentrated. The incident history of their bridges to Katana and Base has now been read, and no incident was found. Scores do not change.",
-      "A known bridge weakness now counts from a 10% share of supply, also when nobody has checked the incident history of that bridge. Before, such a bridge counted from 15%. No score moves today.",
+      "A known bridge weakness now counts from a 10% share of supply, also when nobody has checked the incident history of that bridge or other facts about it are missing. Before, such a bridge counted from 15%. No score moves today.",
+      "When our data cannot place part of a coin's supply on a chain, that part now counts once, at the worst chain or bridge risk we know for the coin. A missing reading can no longer hide such a risk. If no such risk is known, it costs nothing. No score moves today.",
       "USDp (Parallel) shows eight chains as bridged copies. Its score does not change."
     ],
     "commits": [],
