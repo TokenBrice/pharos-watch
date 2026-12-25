@@ -104,14 +104,14 @@ export type { CommodityPeg } from "@shared/lib/commodity-median";
 /**
  * Fetch daily historical FX rates from api.frankfurter.dev (ECB data).
  * Returns USD-per-unit time series keyed by currency code.
- * On failure, returns {} so callers can preserve existing history.
+ * Returns null when the read failed, which is not the same as a range without fixings.
  */
 export async function fetchHistoricalFxRates(
   currencies: string[],
   startDate: string,
   endDate: string,
   signal?: AbortSignal,
-): Promise<Record<string, FxTimeSeries[]>> {
+): Promise<Record<string, FxTimeSeries[]> | null> {
   if (currencies.length === 0) return {};
   try {
     const url = `https://api.frankfurter.dev/v1/${startDate}..${endDate}?base=USD&symbols=${currencies.join(",")}`;
@@ -123,13 +123,13 @@ export async function fetchHistoricalFxRates(
     );
     if (!fetchResult?.response.ok) {
       logWorkerEventArgs("lib", "error", `[backfill-depegs] Frankfurter API returned ${fetchResult?.response.status ?? "no response"}`);
-      return {};
+      return null;
     }
     const raw = fetchResult.body;
     const parsed = FrankfurterTimeSeriesSchema.safeParse(raw);
     if (!parsed.success) {
       logWorkerEventArgs("lib", "warn", "[backfill-depegs] Frankfurter validation failed:", parsed.error.message);
-      return {};
+      return null;
     }
     const data = parsed.data;
 
@@ -158,7 +158,7 @@ export async function fetchHistoricalFxRates(
   } catch (err) {
     rethrowIfAborted(err, signal);
     logWorkerEventArgs("lib", "error", `[backfill-depegs] FX fetch failed:`, err);
-    return {};
+    return null;
   }
 }
 
@@ -389,6 +389,7 @@ export async function fetchHistoricalCommodityPeers(
     const geckoId = WORKER_TRACKED_META_BY_ID.get(meta.id)?.geckoId;
     if (!geckoId) return null;
     const prices = await fetchCgPriceHistoryHourly(geckoId, range, "usd", coingeckoApiKey, undefined, true);
+    if (!prices) return null;
     return {
       peg: meta.flags.pegCurrency as CommodityPeg,
       assetId: meta.id,

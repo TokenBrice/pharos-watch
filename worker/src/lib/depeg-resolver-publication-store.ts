@@ -820,7 +820,12 @@ export async function loadSealedPublicPredictions(
     const policyBinds = filters.predictionPolicyVersion ? [filters.predictionPolicyVersion] : [];
     const result = await db
       .prepare(
-        `SELECT *
+        `SELECT id, incident_key, event_id, assessment_id, outcome_kind, prediction_policy_version,
+                prediction_methodology_version, prediction_methodology_version_label, resolution_rubric_version,
+                duration_model_version, incident_grouping_version, support_rules_version, policy_delay_sec,
+                eligible_at, locked_at, event_age_at_lock_sec, lock_timing, lock_trigger, forecast_readiness_score,
+                forecast_readiness_version, readiness_threshold, backstop_at, backstop_delay_sec,
+                sealed_payload_json, row_hash, created_at
          FROM depeg_resolver_public_predictions
          ${whereSql} ${policySql}
          ORDER BY locked_at DESC, id DESC`,

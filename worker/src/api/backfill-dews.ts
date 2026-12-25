@@ -38,6 +38,8 @@ import { getDexLiquidityTrendTolerances, getDexTvlObservedAt, selectLiquidityObs
 import type { DexHistoryRow } from "../lib/dex-liquidity-response";
 import { parseOptionalDayWindow } from "../lib/backfill-day-window";
 import { parseJsonObject } from "../lib/json-parse";
+import { mapWithConcurrency } from "../lib/concurrency";
+import { deleteCapped } from "../lib/capped-delete";
 import { EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL } from "../lib/depeg-event-projection";
 
 interface DepegEventRow extends DepegTransitionEvidence {
@@ -300,17 +302,25 @@ async function handlePruneHistoryRepair(
     return jsonResponse(responseBody);
   }
 
-  const deleteSql = stablecoinId
-    ? "DELETE FROM stress_signal_history WHERE snapshot_date >= ? AND snapshot_date <= ? AND stablecoin_id = ?"
-    : "DELETE FROM stress_signal_history WHERE snapshot_date >= ? AND snapshot_date <= ?";
-  const deleteBinds = stablecoinId == null ? [startDay, endDay] : [startDay, endDay, stablecoinId];
-  const deleteResult = await db.prepare(deleteSql).bind(...deleteBinds).run();
+  const { pruned, cappedAtLimit } = await deleteCapped(
+    db,
+    stablecoinId
+      ? `DELETE FROM stress_signal_history WHERE rowid IN (SELECT rowid FROM stress_signal_history
+          WHERE snapshot_date >= ? AND snapshot_date <= ? AND stablecoin_id = ? LIMIT ?)`
+      : `DELETE FROM stress_signal_history WHERE rowid IN (SELECT rowid FROM stress_signal_history
+          WHERE snapshot_date >= ? AND snapshot_date <= ? LIMIT ?)`,
+    (limit) => [startDay, endDay, ...(stablecoinId ? [stablecoinId] : []), limit],
+    PRUNE_HISTORY_BATCH_ROWS,
+    PRUNE_HISTORY_RUN_ROWS,
+  );
   const boundaryAfter = await queryHistoryBoundary(db, stablecoinId, endDay);
 
   return jsonResponse({
     ...responseBody,
     dryRun: false,
-    prunedRows: deleteResult.meta?.changes ?? 0,
+    prunedRows: pruned,
+    // A capped run leaves rows inside the window; repeat the request to finish.
+    ...(cappedAtLimit ? { incomplete: true, reason: "prune-row-cap-reached" } : {}),
     oldestRemainingDay: boundaryAfter.oldestRemainingDay,
     nextRetainedDayAfterWindow: boundaryAfter.nextRetainedDayAfterWindow,
   });
@@ -636,6 +646,10 @@ async function readBacktestRows(db: D1Database, stablecoinId: string, windowStar
   return rows.results;
 }
 
+const BACKTEST_READ_CONCURRENCY = 4;
+const PRUNE_HISTORY_BATCH_ROWS = 1_000;
+const PRUNE_HISTORY_RUN_ROWS = 50_000;
+
 /** Opt-in diagnostics over date-bounded pre-0325 days, kept apart from every strict metric. */
 function summarizePriorDayBounded(entries: readonly { anchor: BacktestAnchor; rows: readonly BacktestDailyRow[] }[]) {
   const perAnchor = entries.map(({ anchor, rows }) => {
@@ -663,10 +677,10 @@ function summarizePriorDayBounded(entries: readonly { anchor: BacktestAnchor; ro
 }
 
 async function handleBacktestMetrics(db: D1Database, clockMode: BacktestClockMode): Promise<Response> {
-  const anchorRows = await Promise.all(BACKTEST_ANCHORS.map(async (anchor) => ({
+  const anchorRows = await mapWithConcurrency(BACKTEST_ANCHORS, BACKTEST_READ_CONCURRENCY, async (anchor) => ({
     anchor,
     rows: await readBacktestRows(db, anchor.stablecoinId, anchor.onsetAt - BACKTEST_LOOKBACK_DAYS * DAY_SECONDS, anchor.onsetAt),
-  })));
+  }));
   const perAnchor = anchorRows.map(({ anchor, rows }): BacktestMetricsPerAnchor => {
     const windowStart = anchor.onsetAt - BACKTEST_LOOKBACK_DAYS * DAY_SECONDS;
     const { alerts, evaluation, priorDayPeakScore } = evaluateBacktestWindow(rows, windowStart, anchor.onsetAt);
@@ -692,8 +706,10 @@ async function handleBacktestMetrics(db: D1Database, clockMode: BacktestClockMod
     };
   });
 
-  const negativeControls = await Promise.all(
-    BACKTEST_NEGATIVE_CONTROLS.map(async (control) => {
+  const negativeControls = await mapWithConcurrency(
+    BACKTEST_NEGATIVE_CONTROLS,
+    BACKTEST_READ_CONCURRENCY,
+    async (control) => {
       const rows = await readBacktestRows(db, control.stablecoinId, control.windowStart, control.windowEnd);
       const { alerts, evaluation } = evaluateBacktestWindow(rows, control.windowStart, control.windowEnd);
       return {
@@ -704,7 +720,7 @@ async function handleBacktestMetrics(db: D1Database, clockMode: BacktestClockMod
         firstAlertBand: alerts[0]?.band ?? null,
         evaluation,
       };
-    }),
+    },
   );
 
   const evaluable = perAnchor.filter((entry) => entry.detected !== null);

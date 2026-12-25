@@ -423,16 +423,16 @@ export async function snapshotPublicDataset(
   }
 
   if (sectionReadFailures.length > 0) {
-    return {
+    return createCronResult({
       status: "degraded",
       itemCount: 0,
-      metadata: JSON.stringify({
+      metadata: {
         reason: "public_snapshot_section_read_failed",
         snapshotDate,
         missingSections: sectionReadFailures.map((failure) => failure.section),
-        failedSections: sectionReadFailures,
-      }),
-    };
+        failedSections: sectionReadFailures.map((failure) => ({ ...failure })),
+      },
+    });
   }
 
   // Fail closed before the write-once insert: a successful read is not proof
@@ -481,15 +481,15 @@ export async function snapshotPublicDataset(
     });
   }
   if (sectionFindings.length > 0) {
-    return {
+    return createCronResult({
       status: "degraded",
       itemCount: 0,
-      metadata: JSON.stringify({
+      metadata: {
         reason: "public_snapshot_section_incomplete",
         snapshotDate,
-        incompleteSections: sectionFindings,
-      }),
-    };
+        incompleteSections: sectionFindings.map((finding) => ({ ...finding })),
+      },
+    });
   }
 
   const methodologyVersions = buildMethodologyVersions(

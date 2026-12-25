@@ -10,10 +10,11 @@ import { DEX_LIQUIDITY_PUBLISHED_ROW_FILTER } from "../../../lib/dex-liquidity";
 import { loadStablecoinsCache } from "../../../lib/stablecoins-cache";
 import { loadActiveAlertSafetySourceAssessment } from "../../../lib/alert-safety-source-cache";
 import { buildInClause, chunkArray } from "../../../lib/db";
+import { D1_SAFE_IN_CLAUSE_BIND_LIMIT } from "../../../lib/d1-primitives";
 import { classifyTelegramLogError, logTelegramEvent } from "../../../telegram/common/log";
 import { getMintBurnConfigsForStablecoin } from "../../../lib/mint-burn-contracts";
 import { perCoinFlowCacheKey } from "../../../lib/mint-burn-flows-service";
-import { getCache } from "../../../lib/db-cache";
+import { getCaches } from "../../../lib/db-cache";
 import { safeJsonParse } from "../../../lib/api-cache-read";
 
 import { TELEGRAM_FLOW_CONTEXT_MAX_AGE_SEC } from "@shared/lib/api-freshness";
@@ -133,9 +134,8 @@ async function loadLiquidityRows(
 
 /**
  * Reads cached 24h net mint/burn flow for the mint-burn-tracked subset of the requested ids
- * (no recompute) as one bounded Promise.all. Stale/missing/malformed entries are omitted so the
- * Context line only carries fresh, meaningful flow. D1 cache reads are not subject to the
- * repo-defined six-request outbound budget, and the set is bounded to tracked coins.
+ * (no recompute) in key batches. Stale, missing, malformed and unreadable entries are omitted, so the
+ * Context line only carries fresh, meaningful flow.
  */
 async function loadFlowRows(
   db: D1Database,
@@ -145,33 +145,30 @@ async function loadFlowRows(
   const trackedIds = Array.from(new Set(stablecoinIds)).filter((id) => getMintBurnConfigsForStablecoin(id).length > 0);
   if (trackedIds.length === 0) return new Map();
 
-  const entries = await Promise.all(
-    trackedIds.map(async (id) => {
-      try {
-        const cached = await getCache(db, perCoinFlowCacheKey(id, 24));
-        if (!cached) return null;
-        const parsed = safeJsonParse<{ netFlowUsd?: unknown; updatedAt?: unknown; scanCoverage?: { complete?: unknown } } | null>(
-          cached.value,
-          null,
-          "telegram-context-flow",
-        );
-        // A partial-coverage subtotal is not the coin's 24h flow.
-        if (!parsed || typeof parsed.netFlowUsd !== "number" || !Number.isFinite(parsed.netFlowUsd)
-          || parsed.scanCoverage?.complete === false) {
-          return null;
-        }
-        const updatedAt = typeof parsed.updatedAt === "number" ? parsed.updatedAt : cached.updatedAt;
-        if (nowSec - updatedAt > TELEGRAM_FLOW_CONTEXT_MAX_AGE_SEC) return null;
-        return { id, netFlowUsd: parsed.netFlowUsd, updatedAt };
-      } catch {
-        return null;
-      }
-    }),
-  );
-
   const out = new Map<string, { netFlowUsd: number; updatedAt: number }>();
-  for (const entry of entries) {
-    if (entry) out.set(entry.id, { netFlowUsd: entry.netFlowUsd, updatedAt: entry.updatedAt });
+  for (const batch of chunkArray(trackedIds, D1_SAFE_IN_CLAUSE_BIND_LIMIT)) {
+    let cachedByKey: Awaited<ReturnType<typeof getCaches>>;
+    try {
+      cachedByKey = await getCaches(db, batch.map((id) => perCoinFlowCacheKey(id, 24)));
+    } catch (error) {
+      logTelegramEvent({ level: "warn", message: "Telegram flow context unavailable", reason: "flow-cache-read-failed", errorClass: classifyTelegramLogError(error) });
+      continue;
+    }
+    for (const id of batch) {
+      const cached = cachedByKey.get(perCoinFlowCacheKey(id, 24));
+      if (!cached) continue;
+      const parsed = safeJsonParse<{ netFlowUsd?: unknown; updatedAt?: unknown; scanCoverage?: { complete?: unknown } } | null>(
+        cached.value,
+        null,
+        "telegram-context-flow",
+      );
+      // A partial-coverage subtotal is not the coin's 24h flow.
+      if (!parsed || typeof parsed.netFlowUsd !== "number" || !Number.isFinite(parsed.netFlowUsd)
+        || parsed.scanCoverage?.complete === false) continue;
+      const updatedAt = typeof parsed.updatedAt === "number" ? parsed.updatedAt : cached.updatedAt;
+      if (nowSec - updatedAt > TELEGRAM_FLOW_CONTEXT_MAX_AGE_SEC) continue;
+      out.set(id, { netFlowUsd: parsed.netFlowUsd, updatedAt });
+    }
   }
   return out;
 }

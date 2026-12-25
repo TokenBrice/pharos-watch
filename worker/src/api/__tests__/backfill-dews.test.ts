@@ -314,15 +314,16 @@ describe("handleBackfillDEWS", () => {
         ]),
         historyQuery(MIN_DAY, "", [], { first: { min_day: 1_772_323_200 } }),
         historyQuery(MIN_DAY, "snapshot_date > ?", [1_773_532_800], { first: { min_day: null } }),
-        historyQuery("DELETE", WINDOW, binds, { runMeta: { changes: 4 } }),
+        { match: "DELETE FROM stress_signal_history WHERE rowid IN", matchBinds: [...binds, 1_000], rows: [{}, {}, {}, {}], runMeta: { changes: 4 } },
       ]);
       expect((await repair(mockD1([]), "prune-history&endDay=2026-03-16")).status).toBe(400);
-      expect(await readJsonResponse(await repair(db, "prune-history"), 200)).toMatchObject({
+      const body = await readJsonResponse(await repair(db, "prune-history"), 200);
+      expect(body).toMatchObject({
         repair: "prune-history", dryRun: false, prunedRows: 4, usedDefaultWindow: true,
         oldestRemainingDay: 1_772_323_200, nextRetainedDayAfterWindow: null,
       });
+      expect(body).not.toHaveProperty("incomplete");
       db.assertAllMatchesUsed();
-      expect(db.getHistory().some(({ sql }) => sql.includes(`DELETE FROM stress_signal_history WHERE ${WINDOW}`))).toBe(true);
     } finally {
       vi.useRealTimers();
     }

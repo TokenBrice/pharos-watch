@@ -224,7 +224,7 @@ Admin-only per-coin attempt timeline for the live-reserve sync lane, querying `r
 | `coin` | `string`  | —       | Required stablecoin id (e.g. `usdc-circle`)                        |
 | `limit`| `integer` | `50`    | Number of attempts to return (1–200), newest first                  |
 
-**Response shape:** `{ "coin": string, "attempts": Array<{ stablecoinId, attemptedAt, adapterKey, breakerKey, attemptId, status, failureCategory, warningCodes, lastError, durationMs }> }`. `failureCategory` is the cron-classified failure (`network`, `upstream-http`, `parser-drift`, `validation`, `storage-write`, `circuit-open`, …); `warningCodes` are the attempt-scoped warning codes; `durationMs` reads the producer's current `metadata.durationMs`, with backward-compatible fallback to `metadata.diag.durationMs`. Only finite nonnegative numbers are accepted; absent or invalid timing stays `null`. A missing `coin` returns `400`.
+**Response shape:** `{ "coin": string, "attempts": Array<{ stablecoinId, attemptedAt, adapterKey, breakerKey, attemptId, status, failureCategory, warningCodes, lastError, durationMs }> }`. `failureCategory` is the cron-classified failure (`network`, `upstream-http`, `parser-drift`, `validation`, `storage-write`, `circuit-open`, …); `warningCodes` are the attempt-scoped warning codes, or `null` with `metadataUnavailable: true` when the stored metadata cannot be read; `durationMs` reads the producer's current `metadata.durationMs`, with backward-compatible fallback to `metadata.diag.durationMs`. Only finite nonnegative numbers are accepted; absent or invalid timing stays `null`. A missing `coin` returns `400`.
 
 ### `GET /api/request-source-stats`
 
@@ -535,19 +535,19 @@ Bounded DEWS prune preview: returns `totalMatchingRows`, an up-to-50-row `candid
 
 ### `POST /api/backfill-dews?repair=prune-history`
 
-Each write accepts at most seven inclusive UTC days. Wider windows, including the default when it spans more than a week, return `400` before reading history. Split these into explicit `startDay` and `endDay` ranges. Dry runs retain the full preview window.
+Each write accepts at most seven inclusive UTC days. Wider windows, including the default when it spans more than a week, return `400` before reading history. Split these into explicit `startDay` and `endDay` ranges. Dry runs retain the full preview window. A write that reaches its row cap returns `incomplete: true` with `reason: "prune-row-cap-reached"`; repeat it.
 
 Deletes bounded `stress_signal_history` windows that cannot be deterministically recomputed because historical daily snapshots do not retain the DEX trust metadata required to replay the live `$1M` divergence gate.
 
 **Query parameters**
 
-| Param        | Type                                   | Default             | Description                                                                        |
-| ------------ | -------------------------------------- | ------------------- | ---------------------------------------------------------------------------------- |
-| `repair`     | `"refresh-current" \| "prune-history"` | required for `POST` | Selects the DEWS repair mode                                                       |
-| `dry-run`    | `"true"`                               | —                   | Required for `GET` repair previews; optional on `POST` to preview without writes   |
-| `stablecoin` | `string`                               | —                   | Optional tracked stablecoin ID for `repair=prune-history`                          |
-| `startDay`   | `string`                               | `2026-03-09`        | Optional prune-window start day (`YYYY-MM-DD`, Unix seconds, or Unix milliseconds) |
-| `endDay`     | `string`                               | current UTC day     | Optional prune-window end day (`YYYY-MM-DD`, Unix seconds, or Unix milliseconds)   |
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| `repair` | `"refresh-current" \| "prune-history"` | required for `POST` | Selects the DEWS repair mode |
+| `dry-run` | `"true"` | — | Required for `GET` repair previews; optional on `POST` to preview without writes |
+| `stablecoin` | `string` | — | Optional tracked stablecoin ID for `repair=prune-history` |
+| `startDay` | `string` | `2026-03-09` | Optional prune-window start day (`YYYY-MM-DD`, Unix seconds, or Unix milliseconds) |
+| `endDay` | `string` | current UTC day | Optional prune-window end day (`YYYY-MM-DD`, Unix seconds, or Unix milliseconds) |
 
 ### `POST /api/trigger-digest`
 

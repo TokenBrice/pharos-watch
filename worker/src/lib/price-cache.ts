@@ -1,6 +1,6 @@
 import { batchExecute } from "./d1-primitives";
 import type { PriceConfidence, PriceObservedAtMode } from "@shared/types/price";
-import { parseJsonStringArray } from "./json-parse";
+import { parseJson } from "./json-parse";
 import { logWorkerEvent } from "./structured-log";
 
 export interface PriceCacheEntry {
@@ -18,6 +18,14 @@ export interface PriceCacheEntry {
 
 export function priceCacheObservationClock(entry: Pick<PriceCacheEntry, "observedAt" | "updatedAt" | "syncedAt">): number | null {
   return entry.observedAt ?? (entry.syncedAt == null ? entry.updatedAt : null);
+}
+
+/** Unreadable attribution stays absent (unknown), distinct from a stored empty list. */
+function parseStoredSources(value: string | null, assetId: string, column: string): string[] | undefined {
+  if (!value) return [];
+  const parsed = parseJson(value, `price_cache.${column}:${assetId}`);
+  return parsed.ok && Array.isArray(parsed.value)
+    ? parsed.value.filter((entry): entry is string => typeof entry === "string") : undefined;
 }
 
 export async function getPriceCache(db: D1Database): Promise<Map<string, PriceCacheEntry>> {
@@ -56,8 +64,8 @@ export async function getPriceCache(db: D1Database): Promise<Map<string, PriceCa
       observedAtMode: row.observed_at_mode ?? null,
       syncedAt: row.synced_at ?? row.updated_at,
       hasExplicitClocks: row.observed_at != null && row.synced_at != null,
-      agreeSources: parseJsonStringArray(row.agree_sources_json),
-      consensusSources: parseJsonStringArray(row.consensus_sources_json),
+      agreeSources: parseStoredSources(row.agree_sources_json, row.asset_id, "agree_sources_json"),
+      consensusSources: parseStoredSources(row.consensus_sources_json, row.asset_id, "consensus_sources_json"),
     });
   }
   return map;

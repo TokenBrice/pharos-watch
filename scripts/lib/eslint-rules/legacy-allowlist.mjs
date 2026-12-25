@@ -1,13 +1,10 @@
 // Exact counts at 8e2d8a9f1. Remove entries as sites are migrated.
 export const legacy = {
   "no-unbounded-worker-fanout": {
-    "worker/src/api/backfill-dews.ts": 2,
     "worker/src/api/status.ts": 1,
     "worker/src/cron/sync-fx-rates-sources.ts": 1,
     "worker/src/cron/sync-stablecoins/supplemental-assets/gold.ts": 1,
     "worker/src/cron/sync-stablecoins/supplemental-assets/onchain-supply.ts": 1,
-    "worker/src/cron/telegram/dispatch/dispatch-telegram-alerts-fanout.ts": 4,
-    "worker/src/cron/telegram/sources/telegram-alert-context.ts": 1,
     "worker/src/cron/yield-sync/sources-optional-royco.ts": 1,
     "worker/src/cron/yield-sync/sources-optional-vaults.ts": 3,
     "worker/src/cron/yield-sync/sources-rpc.ts": 1,
@@ -20,23 +17,9 @@ export const legacy = {
     "worker/src/lib/publication-contract.ts": 1,
     "worker/src/lib/safety-score-v9/deployment-supply-census-evm.ts": 2,
     "worker/src/lib/safety-score-v9/transfer-materiality-observer.ts": 1,
-    "worker/src/lib/status/cron-health.ts": 4,
     "worker/src/lib/status/derived-data.ts": 1,
     "worker/src/telegram/delivery/telegram.ts": 1,
     "worker/src/telegram/mini-app/telegram-mini-app-rate-limit.ts": 1
-  },
-  "require-cron-result-helper": {
-    "worker/src/cron/compute-depeg-resolver.ts": 1,
-    "worker/src/cron/dex-discovery/orchestrator.ts": 1,
-    "worker/src/cron/dex-liquidity/orchestrator.ts": 1,
-    "worker/src/cron/digest/platform.ts": 1,
-    "worker/src/cron/rpc-provider-parity/index.ts": 1,
-    "worker/src/cron/snapshot-public-dataset.ts": 2,
-    "worker/src/cron/sync-stablecoins/fallback.ts": 1,
-    "worker/src/cron/sync-stablecoins/metadata.ts": 1,
-    "worker/src/cron/sync-stablecoins/publication.ts": 2,
-    "worker/src/cron/sync-stablecoins/runtime.ts": 1,
-    "worker/src/cron/sync-yield-supplemental.ts": 1
   },
   "no-mono-uppercase-label": {
     "src/app/pharoswatchbot/command-manual.tsx": 1,

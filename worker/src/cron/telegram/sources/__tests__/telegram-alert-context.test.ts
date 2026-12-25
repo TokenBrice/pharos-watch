@@ -9,13 +9,16 @@ const mocks = vi.hoisted(() => ({
   loadActiveAlertSafetySourceAssessment: vi.fn(),
   loadStablecoinsCache: vi.fn(),
   logTelegramEvent: vi.fn(),
-  getCache: vi.fn(),
+  getCaches: vi.fn(),
   getMintBurnConfigsForStablecoin: vi.fn(),
 }));
 
 vi.mock("../../../../lib/alert-safety-source-cache", () => ({
   loadActiveAlertSafetySourceAssessment: mocks.loadActiveAlertSafetySourceAssessment,
 }));
+
+const flowCache = (updatedAt: number) => mocks.getCaches.mockImplementation(async (_db: unknown, keys: string[]) =>
+  new Map(keys.map((key) => [key, { value: JSON.stringify({ netFlowUsd: 12_300_000, updatedAt }), updatedAt }])));
 
 function liquidityRows(rows: Record<string, unknown>[] = []) {
   return makeNoopD1({
@@ -56,7 +59,7 @@ vi.mock("../../../../telegram/common/log", async (importOriginal) => ({
 }));
 
 vi.mock("../../../../lib/db-cache", () => ({
-  getCache: mocks.getCache,
+  getCaches: mocks.getCaches,
 }));
 
 vi.mock("../../../../lib/mint-burn-contracts", () => ({
@@ -69,7 +72,7 @@ describe("buildAlertContextLines", () => {
     mocks.loadStablecoinsCache.mockResolvedValue({ kind: "ok", payload: { peggedAssets: [] } });
     mocks.logTelegramEvent.mockReset();
     mocks.getMintBurnConfigsForStablecoin.mockReset().mockReturnValue([]);
-    mocks.getCache.mockReset().mockResolvedValue(null);
+    mocks.getCaches.mockReset().mockResolvedValue(new Map());
   });
 
   it("appends a fresh net mint/burn flow segment only for mint-burn-tracked coins", async () => {
@@ -77,11 +80,7 @@ describe("buildAlertContextLines", () => {
     mocks.getMintBurnConfigsForStablecoin.mockImplementation((id: string) =>
       id === "usdc-circle" ? [{ stablecoinId: id }] : [],
     );
-    mocks.getCache.mockImplementation(async (_db: unknown, key: string) =>
-      typeof key === "string" && key.includes("usdc-circle")
-        ? { value: JSON.stringify({ netFlowUsd: 12_300_000, updatedAt: nowSec }), updatedAt: nowSec }
-        : null,
-    );
+    flowCache(nowSec);
     const db = liquidityRows();
 
     const context = await buildAlertContextLines(db, ["usdc-circle", "dai-makerdao"]);
@@ -89,8 +88,8 @@ describe("buildAlertContextLines", () => {
     expect(context.get("usdc-circle")).toContain("24h flow +$12");
     expect(context.get("usdc-circle")).not.toContain("Flow24h");
     expect(context.get("dai-makerdao") ?? "").not.toContain("24h flow");
-    // The untracked coin never triggers a flow cache read (bounded to the tracked subset).
-    expect(mocks.getCache).toHaveBeenCalledTimes(1);
+    // One batched read names only the tracked coin.
+    expect(mocks.getCaches.mock.calls.map(([, keys]) => keys)).toEqual([[expect.stringContaining("usdc-circle")]]);
   });
 
   it.each([[21_599, true], [21_600, true], [21_601, false]])(
@@ -99,10 +98,7 @@ describe("buildAlertContextLines", () => {
       const now = 1_790_000_000;
       vi.spyOn(Date, "now").mockReturnValue(now * 1000);
       mocks.getMintBurnConfigsForStablecoin.mockReturnValue([{ stablecoinId: "usdc-circle" }]);
-      mocks.getCache.mockResolvedValue({
-        value: JSON.stringify({ netFlowUsd: 12_300_000, updatedAt: now - Number(age) }),
-        updatedAt: now - Number(age),
-      });
+      flowCache(now - age);
       const db = liquidityRows();
       const context = await buildAlertContextLines(db, ["usdc-circle"]);
       expect((context.get("usdc-circle") ?? "").includes("24h flow")).toBe(included);

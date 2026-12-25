@@ -8,6 +8,10 @@ import {
   shouldIncludeSafetyForSubscriber,
 } from "./dispatch-telegram-predicates";
 import type { SubscriberRow } from "./dispatch-telegram-routing";
+import { mapWithConcurrency } from "../../../lib/concurrency";
+
+/** Per loader group; the four groups run side by side. */
+const FANOUT_LOADER_CONCURRENCY = 3;
 
 export type LegacyFanoutAlertType = TelegramAlertJobType;
 export type PresetFanoutAlertType = TelegramPresetAlertType;
@@ -152,18 +156,18 @@ export async function loadFanoutSubscriptionInputs(
     perCoinSnoozeMap,
     explicitlyOffResults,
   ] = await Promise.all([
-    Promise.all(families.map((spec) => loadFamily(spec, new Map<string, SubscriberRow[]>(), "direct",
-      (stablecoinIds) => loaders.loadSubscriberRowsBatch(db, stablecoinIds, spec.family, nowSec, options)))),
-    Promise.all(presetFamilies.map((spec) => loadFamily(spec, emptyPresetResult(), "preset",
-      (stablecoinIds) => loaders.loadPresetSubscribers(db, stablecoinIds, spec.presetFamily, nowSec, options)))),
-    Promise.all(families.map((spec) => loadFamily(spec, [], "global",
-      () => loaders.loadGlobalSubscriberRows(db, spec.family, nowSec, options)))),
+    mapWithConcurrency(families, FANOUT_LOADER_CONCURRENCY, async (spec) => loadFamily(spec, new Map<string, SubscriberRow[]>(), "direct",
+      (stablecoinIds) => loaders.loadSubscriberRowsBatch(db, stablecoinIds, spec.family, nowSec, options))),
+    mapWithConcurrency(presetFamilies, FANOUT_LOADER_CONCURRENCY, async (spec) => loadFamily(spec, emptyPresetResult(), "preset",
+      (stablecoinIds) => loaders.loadPresetSubscribers(db, stablecoinIds, spec.presetFamily, nowSec, options))),
+    mapWithConcurrency(families, FANOUT_LOADER_CONCURRENCY, async (spec) => loadFamily(spec, [], "global",
+      () => loaders.loadGlobalSubscriberRows(db, spec.family, nowSec, options))),
     allStablecoinIds.length > 0
       ? timed("snooze-explicit-off", () =>
         loaders.loadPerCoinSnoozeMap(db, allStablecoinIds, nowSec, options))
       : new Map(),
-    Promise.all(families.map((spec) => loadFamily(spec, new Map<string, Set<string>>(), "snooze-explicit-off",
-      (stablecoinIds) => loaders.loadPerCoinExplicitlyOffMap(db, stablecoinIds, spec.family, options)))),
+    mapWithConcurrency(families, FANOUT_LOADER_CONCURRENCY, async (spec) => loadFamily(spec, new Map<string, Set<string>>(), "snooze-explicit-off",
+      (stablecoinIds) => loaders.loadPerCoinExplicitlyOffMap(db, stablecoinIds, spec.family, options))),
   ]);
 
   return {

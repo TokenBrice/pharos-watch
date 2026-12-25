@@ -1,3 +1,4 @@
+import { createCronResult } from "../lib/cron-result";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import type { DdrResponse, DdrRow } from "@shared/types/depeg-resolver";
 import { logCronEvent, type CronResult } from "../lib/cron-logger";
@@ -248,13 +249,14 @@ export async function computeDepegResolver(
       signal: options.signal,
       storeContracts,
     });
-    return {
+    return createCronResult({
       status: "degraded",
       itemCount: 0,
-      metadata: JSON.stringify({
+      metadata: {
+        reason: degradedReason,
         ddrRunId: options.ddrRunId,
         activeEvents: activeRows.length,
-        repairRequiredEvents: quarantinedEvents,
+        repairRequiredEvents: quarantinedEvents.map((event) => ({ ...event })),
         repairRequiredEventCount: quarantinedEvents.length,
         repairTaskPersistError,
         v2PreLockIncidentsClosed,
@@ -265,8 +267,8 @@ export async function computeDepegResolver(
         v2PublicationAttempted: false,
         ...reviewArtifactMetadata(degradedArtifacts),
         reviewRows: degradedArtifacts.reviewRows,
-      }),
-    };
+      },
+    });
   };
 
   const schedulerHealthFailures = [
