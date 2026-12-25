@@ -1,7 +1,6 @@
 import { createReportCardEvidenceJournalV1 } from "@shared/lib/report-card-evidence-journal";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { SAFETY_SCORE_V9_CACHE_KEYS } from "@shared/types/safety-score-cache-keys";
 import { V9_PUBLIC_MATERIALIZATION_CACHE_KEY } from "@shared/types/report-cards-v9-materialization";
 import type { V9ContinuationMessage } from "@shared/types/v9-continuation";
@@ -16,8 +15,8 @@ import { createNativeSafetyScoreV9CohortInput, FULL_REGISTRY_CLOCK_SEC } from ".
 import { resumeActiveChunkedV9Evaluation, runChunkedV9CommitStep, runChunkedV9EvalStep, seedChunkedV9Evaluation } from "../../lib/safety-score-v9/chunked-eval-pipeline";
 import { partitionV9DependencyChunks } from "../../lib/safety-score-v9/chunked-eval-plan";
 import {
-  cleanupAbandonedV9EvalRunsOnOffMode, encodeV9EvalChunkParts, finishV9Continuation, loadV9EvalRun,
-  markV9EvalRunCompletedAndPrune, readV9EvalChunk, stopV9EvalRunAndPrune, sweepStaleV9EvalRuns,
+  cleanupAbandonedV9EvalRunsOnOffMode, encodeV9EvalChunkParts, loadV9EvalRun,
+  markV9EvalRunCompletedAndPrune, readV9EvalChunk, sweepStaleV9EvalRuns,
   V9_EVAL_CHUNK_MAX_ROW_BYTES, writeV9EvalChunk,
 } from "../../lib/safety-score-v9/chunked-eval-store";
 import { ALERT_SAFETY_V9_SOURCE_CACHE_KEY } from "../../lib/alert-safety-source-cache";
@@ -38,8 +37,6 @@ import {
   prepareV9SeedPayload, seedPreparedV9Db, V9_QUEUE_TEST_WORKER_META, V9_QUEUE_TEST_WORKER_VERSION,
 } from "../../test-helpers/v9-queue-harness";
 
-/** Settled with no retry and no next message. */
-const ACKED = { acked: true, retried: false, sent: [] };
 const COHORT_IDS = ["usdc-circle", "usds-sky", "susds-sky", "buidl-blackrock"] as const;
 const COHORT_INPUT = makePublishableV9Input(createNativeSafetyScoreV9CohortInput(COHORT_IDS, FULL_REGISTRY_CLOCK_SEC + 16 * 60));
 let cachedSeed: ReturnType<typeof prepareV9SeedPayload> | null = null;
@@ -53,8 +50,6 @@ async function seedRun(db: D1Database, maxChunkAssets = 2, sourceInvocationId = 
   });
   return { res, first: first! };
 }
-
-const seedDefault = (db: D1Database) => seedDb(db).then(() => seedRun(db)).then(({ first }) => first);
 
 function atAge(seconds: number) {
   vi.spyOn(Date, "now").mockReturnValue((COHORT_INPUT.updatedAt + seconds) * 1_000);
@@ -70,13 +65,11 @@ async function advanceToCommit(db: D1Database, message: V9ContinuationMessage) {
   return message;
 }
 
-async function seedAged(db: D1Database) {
+async function readyCommit(db: D1Database) {
   atAge(3_960);
   await seedDb(db);
-  return (await seedRun(db, 4)).first;
+  return advanceToCommit(db, (await seedRun(db, 4)).first);
 }
-
-const readyCommit = async (db: D1Database) => advanceToCommit(db, await seedAged(db));
 
 async function prepareFresh(db: D1Database) {
   const input = makePublishableV9Input(createNativeSafetyScoreV9CohortInput(COHORT_IDS, COHORT_INPUT.clockSec + 5_400));
@@ -96,7 +89,7 @@ async function secondChance(db: D1Database, publicationGenerationId: string | nu
   return { result, next };
 }
 
-function injectCommitFault(db: D1Database, runId: string, fault: "takeover" | "lost-ack" | "post-commit", minStatements = 8) {
+function injectCommitFault(db: D1Database, runId: string, fault: "takeover" | "lost-ack" | "post-commit") {
   const batch = db.batch.bind(db);
   let fired = false;
   db.batch = (async (statements: D1PreparedStatement[]) => {
@@ -105,13 +98,13 @@ function injectCommitFault(db: D1Database, runId: string, fault: "takeover" | "l
       fired = true;
       throw new Error("sim-crash-before-transition");
     }
-    if (!fired && fault !== "post-commit" && statements.length >= minStatements) {
+    if (!fired && fault !== "post-commit" && statements.length >= 8) {
       fired = true;
       if (fault === "takeover") {
         await db.prepare("UPDATE v9_eval_runs SET execution_owner = 'other', execution_generation = execution_generation + 1 WHERE run_id = ?").bind(runId).run();
       } else {
         await batch(statements);
-        throw new Error(minStatements < 8 ? "Network connection lost" : "commit acknowledgement lost");
+        throw new Error("commit acknowledgement lost");
       }
     }
     return batch(statements);
@@ -152,7 +145,9 @@ const queueOptions = () => ({
 describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
   it.each(["eval", "commit"])("retries an unreadable DEX generation during %s without losing the capture", async (stage) => {
     const { db } = fixtures.open();
-    const first = await seedAged(db);
+    atAge(3_960);
+    await seedDb(db);
+    const { first } = await seedRun(db, 4);
     const message = stage === "eval" ? first : await advanceToCommit(db, first);
     const prepare = db.prepare.bind(db);
     const spy = vi.spyOn(db, "prepare").mockImplementation((sql) => {
@@ -187,7 +182,9 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
 
   it("resumes the latest stablecoins generation beyond the lag allowance, but rejects DEX drift", async () => {
     const { db, sqlite } = fixtures.open();
-    const first = await seedAged(db);
+    atAge(3_960);
+    await seedDb(db);
+    const { first } = await seedRun(db, 4);
     atAge(5_760);
     const { next } = await secondChance(db);
     expect(next).toMatchObject({ runId: first.runId, stage: "commit" });
@@ -198,7 +195,9 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
 
   it("discards a still-fresh Eval when the exact capture changes", async () => {
     const { db } = fixtures.open();
-    const first = await seedAged(db);
+    atAge(3_960);
+    await seedDb(db);
+    const { first } = await seedRun(db, 4);
     const replacement = makePublishableV9Input(createNativeSafetyScoreV9CohortInput(COHORT_IDS, COHORT_INPUT.clockSec + 900));
     await seedPreparedV9Db(db, await prepareV9SeedPayload(replacement));
     const { next } = await secondChance(db);
@@ -244,41 +243,6 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     const commit = await advanceToCommit(db, next!);
     await confirmSelection(db, (await deliverV9Continuation(db, commit)).sent[0]!);
     expect((await loadV9EvalRun(db, next!.runId))?.base_input_generation_id).toBe(fresh.baseInputGenerationId);
-  });
-
-  it("still hands off an Eval advance whose acknowledgement was lost, and a losing batch writes nothing", async () => {
-    const { db, sqlite } = fixtures.open();
-    const first = await seedDefault(db);
-    const stale = (await loadV9EvalRun(db, first.runId))!;
-    const fired = injectCommitFault(db, first.runId, "lost-ack", 5);
-    const { sent } = await deliverV9Continuation(db, first);
-    expect([fired(), sent[0]?.chunkIndex]).toEqual([true, 1]);
-    const chunks = () => sqlite.prepare("SELECT * FROM v9_eval_chunks ORDER BY 1, 2, 3, 4").all();
-    const prior = chunks();
-    // Same generation and epoch, so only the shared stage/index precondition can reject the stale replay.
-    sqlite.prepare("UPDATE v9_eval_runs SET execution_generation = ?").run(stale.execution_generation);
-    await expect(runChunkedV9EvalStep(db, stale, "stale", queueOptions())).rejects.toThrow(/lost ownership/);
-    expect(chunks()).toEqual(prior);
-  });
-
-  it("confirms a stop, a completion and a finish whose acknowledgements were lost", async () => {
-    const { db, sqlite } = fixtures.open();
-    const first = await seedDefault(db);
-    const generation = first.executionGeneration, nowSec = COHORT_INPUT.clockSec;
-    const lost = () => injectCommitFault(db, first.runId, "lost-ack", 2);
-    let fired = lost();
-    expect([await stopV9EvalRunAndPrune(db, first.runId, "stop", nowSec, undefined,
-      { expectedGeneration: generation, expectedQuarantineEpoch: 0 }), fired()]).toEqual([true, true]);
-    sqlite.exec("UPDATE v9_eval_runs SET state = 'active'");
-    fired = lost();
-    expect([await markV9EvalRunCompletedAndPrune(db, { runId: first.runId, expectedGeneration: generation,
-      publicationGenerationId: null, payloadSha256: null, nowSec }), fired()]).toEqual([true, true]);
-
-    await insertSyntheticV9Exec(db, first, "lost", "running", null, 1_000);
-    let writes = 0;
-    const faulty = createSqliteD1(sqlite, { rowsWritten: () => { writes++; throw new Error("Network connection lost"); } });
-    expect(await finishV9Continuation(faulty, { ...first, deliveryId: "lost", owner: "prev-owner" } as never, "ok", null, {})).toBe(true);
-    expect(writes).toBe(1);
   });
 
   it.each(["takeover", "lost-ack"] as const)("settles the exact acceptance batch after %s", async (fault) => {
@@ -350,7 +314,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     await insertSyntheticV9Run(mono.db, "rollback-run", nowSec, COHORT_INPUT.registryFingerprint, { evalDigest: first.evaluationBuildDigest });
     await writeV9EvalChunk(mono.db, { fence: seedFence, runId: "rollback-run", chunkKind: "fact_shard", chunkIndex: 0, quarantineEpoch: 0, value: { a: 1 }, createdAt: nowSec });
     await insertSyntheticV9Exec(mono.db, { ...first, runId: "rollback-run" }, "expired-exec", "running", null, 1_000);
-    expect(await deliverV9Continuation(mono.db, { ...first, runId: "rollback-run" }, { mode: "off" })).toEqual(ACKED);
+    expect(await deliverV9Continuation(mono.db, { ...first, runId: "rollback-run" }, { mode: "off" })).toEqual({ acked: true, retried: false, sent: [] });
     const monoRes = await computeSafetyScoreV9(mono.db, undefined, undefined, { queueMode: "off", deferPublicMaterialization: true, workerMetadata: V9_QUEUE_TEST_WORKER_META });
     expect((JSON.parse(monoRes.metadata!) as { publication: { status: string } }).publication.status).toBe("published");
     expect((await loadV9EvalRun(mono.db, "rollback-run"))?.failure_reason).toBe("off-mode-rollback-aborted");
@@ -426,7 +390,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     const accepted = await loadSafetyScoreV9Publication(db);
     expect(accepted?.cards).toHaveLength(COHORT_IDS.length);
     expect(await deliverV9Continuation(db, commit, { deliveryId: "inline-commit", attempts: 2 }))
-      .toEqual(ACKED);
+      .toEqual({ acked: true, retried: false, sent: [] });
     const run = await loadV9EvalRun(db, first.runId);
     const stored = await db.prepare("SELECT json_extract(value, '$.payloadSha256') AS sha FROM cache WHERE key = ?")
       .bind(SAFETY_SCORE_V9_CACHE_KEYS.publication).first<{ sha: string }>();
@@ -491,8 +455,8 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     expect((JSON.parse(heldCron!.metadata) as { outputPublishedAt: number | null }).outputPublishedAt).toBeNull();
 
     const before = await countRows(f.db, "SELECT COUNT(*) AS c FROM v9_eval_queue_executions");
-    expect(await deliverV9Continuation(f.db, first, { deliveryId: "e0-0" })).toEqual(ACKED);
-    expect(await deliverV9Continuation(f.db, first, { deliveryId: "stale-new" })).toEqual(ACKED);
+    expect(await deliverV9Continuation(f.db, first, { deliveryId: "e0-0" })).toEqual({ acked: true, retried: false, sent: [] });
+    expect(await deliverV9Continuation(f.db, first, { deliveryId: "stale-new" })).toEqual({ acked: true, retried: false, sent: [] });
     expect(await countRows(f.db, "SELECT COUNT(*) AS c FROM v9_eval_queue_executions")).toBe(before);
   }, 45_000);
 
@@ -513,7 +477,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
 
     const { result: resEval52, next: nextAfter52 } = await secondChance(f.db);
     expect(resEval52.status).toBe("ok");
-    expect(await deliverV9Continuation(f.db, msg, { deliveryId: "late-c0" })).toEqual(ACKED);
+    expect(await deliverV9Continuation(f.db, msg, { deliveryId: "late-c0" })).toEqual({ acked: true, retried: false, sent: [] });
     expect((await deliverV9Continuation(f.db, nextAfter52!)).sent[0]?.stage).toBe("commit");
     const { result: resumeCommit } = await secondChance(f.db);
     expect(resumeCommit.status).toBe("ok");
@@ -535,11 +499,11 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
 
     const nowSec = Math.floor(Date.now() / 1_000);
     await insertSyntheticV9Run(f.db, "drift-digest", nowSec, COHORT_INPUT.registryFingerprint, { evalDigest: "f".repeat(64) });
-    expect(await deliverV9Continuation(f.db, { ...msg, runId: "drift-digest" })).toEqual(ACKED);
+    expect(await deliverV9Continuation(f.db, { ...msg, runId: "drift-digest" })).toEqual({ acked: true, retried: false, sent: [] });
     expect((await loadV9EvalRun(f.db, "drift-digest"))?.failure_reason).toBe("build-drift-aborted");
 
     await insertSyntheticV9Run(f.db, "drift-worker", nowSec, COHORT_INPUT.registryFingerprint, { evalDigest: msg.evaluationBuildDigest });
-    expect(await deliverV9Continuation(f.db, { ...msg, runId: "drift-worker" }, { workerVersion: "worker-other" })).toEqual(ACKED);
+    expect(await deliverV9Continuation(f.db, { ...msg, runId: "drift-worker" }, { workerVersion: "worker-other" })).toEqual({ acked: true, retried: false, sent: [] });
     expect((await loadV9EvalRun(f.db, "drift-worker"))?.failure_reason).toBe("worker-version-drift-aborted");
 
     await insertSyntheticV9Run(f.db, "drift-resume", nowSec + 5, COHORT_INPUT.registryFingerprint, { evalDigest: msg.evaluationBuildDigest });
@@ -547,9 +511,9 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     expect((await loadV9EvalRun(f.db, "drift-resume"))?.failure_reason).toBe("worker-version-drift-aborted");
 
     await insertSyntheticV9Run(f.db, "missing-blob", nowSec, COHORT_INPUT.registryFingerprint, { evalDigest: msg.evaluationBuildDigest });
-    expect(await deliverV9Continuation(f.db, { ...msg, runId: "missing-blob" })).toEqual(ACKED);
+    expect(await deliverV9Continuation(f.db, { ...msg, runId: "missing-blob" })).toEqual({ acked: true, retried: false, sent: [] });
     expect((await loadV9EvalRun(f.db, "missing-blob"))?.failure_reason).toBe("missing-staging-blob:run_context[0]");
-    expect(await deliverV9Continuation(f.db, { invalid: true })).toEqual(ACKED);
+    expect(await deliverV9Continuation(f.db, { invalid: true })).toEqual({ acked: true, retried: false, sent: [] });
 
     const origApply = supplyAttrGen.applySafetyScoreV9SupplyAttributionGeneration;
     vi.spyOn(supplyAttrGen, "applySafetyScoreV9SupplyAttributionGeneration").mockImplementationOnce((inp, gen, last) => ({

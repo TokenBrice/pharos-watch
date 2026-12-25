@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MintAuthorityCoverageSummary } from "../../../types/stablecoin-client-meta";
 import type { StablecoinMeta } from "../../../types/stablecoin-meta-schemas";
+import { makeStablecoinMeta as makeCoin } from "../../../test-utils/stablecoin";
 import {
   NO_VERIFIED_RESERVE_REPORT_LABEL,
   POR_BADGE_STYLES,
@@ -12,6 +13,7 @@ import {
 } from "../badges";
 import { resolveMintAuthorityStatusKind } from "../mint-authority";
 import { lacksVerifiedReserveReport } from "../reserve-report";
+import { resolveMechanismArchetype } from "../resolve-mechanism-archetype";
 import { isThreatBand } from "../risk";
 
 type ProofOfReserves = NonNullable<StablecoinMeta["proofOfReserves"]>;
@@ -149,5 +151,26 @@ describe("resolveMintAuthorityStatusKind", () => {
       }))).toBe("governed-mint");
     }
     expect(resolveMintAuthorityStatusKind(summary())).toBe("governed-mint");
+  });
+});
+
+describe("resolveMechanismArchetype", () => {
+  const reg = (coins: StablecoinMeta[]): ReadonlyMap<string, StablecoinMeta> => new Map(coins.map((c) => [c.id, c]));
+
+  it.each([
+    ["parentless with archetype", makeCoin({ mechanismArchetype: "fiat-cash" }), [], "fiat-cash"],
+    ["parentless without archetype", makeCoin({}), [], null],
+    ["variant inherits parent", makeCoin({ id: "c", variantOf: "p", variantKind: "savings-passthrough" }), [makeCoin({ id: "p", mechanismArchetype: "cdp" })], "cdp"],
+    ["variant with archetypeOverride", makeCoin({ id: "c", variantOf: "p", variantKind: "strategy-vault", mechanismArchetype: "synthetic-delta-neutral", archetypeOverride: true }), [makeCoin({ id: "p", mechanismArchetype: "fiat-cash" })], "synthetic-delta-neutral"],
+    ["variant with unclassified parent", makeCoin({ id: "c", variantOf: "p", variantKind: "savings-passthrough", mechanismArchetype: "tbill" }), [makeCoin({ id: "p" })], null],
+    ["variant with missing parent and own archetype", makeCoin({ id: "c", variantOf: "missing", variantKind: "strategy-vault", mechanismArchetype: "tbill" }), [], "tbill"],
+    ["variant with missing parent and no archetype", makeCoin({ id: "c", variantOf: "missing", variantKind: "strategy-vault" }), [], null],
+  ] as const)("resolves %s", (_label, coin, parents, expected) => {
+    expect(resolveMechanismArchetype(coin, reg([...parents]))).toBe(expected);
+  });
+
+  it("returns own archetype without recursing on a self-cycle (variantOf === id)", () => {
+    const coin = makeCoin({ id: "self", variantOf: "self", variantKind: "savings-passthrough", mechanismArchetype: "fiat-cash" });
+    expect(resolveMechanismArchetype(coin, reg([coin]))).toBe("fiat-cash");
   });
 });
