@@ -605,6 +605,7 @@ export async function assembleV9ChunkedCandidate(input: {
   const internalLenderBacking = new Map<string, number>();
   const internalVerifiedEmpty = new Map<string, "verified-empty" | "positive-route">();
   const internalExitRoutes = new Map<string, SafetyScoreV9InternalExitRouteSummary>();
+  const weakExitState: V9EvalChunkSummaryPayload["weakExitState"] = [];
 
   // Replay openEvidence in exact topological order with advancing docGapIds union.
   const docGapIds = new Map<string, V9DocumentationClassification>();
@@ -633,6 +634,7 @@ export async function assembleV9ChunkedCandidate(input: {
     for (const [assetId, score] of summary.internalLenderBackingScores) internalLenderBacking.set(assetId, score);
     for (const [assetId, state] of summary.internalVerifiedEmptyExitState) internalVerifiedEmpty.set(assetId, state);
     for (const [assetId, routes] of summary.internalExitRoutes) internalExitRoutes.set(assetId, routes);
+    weakExitState.push(...summary.weakExitState);
     for (const card of summary.documentationCards) {
       allDocCards.push({
         assetId: card.assetId,
@@ -795,7 +797,7 @@ export async function assembleV9ChunkedCandidate(input: {
             [...internalVerifiedEmpty].sort(([left], [right]) => compareText(left, right)),
           ),
         }),
-    weakExitStateByAssetId: Object.fromEntries(input.chunkSummaries.flatMap((summary) => summary.weakExitState)),
+    ...(weakExitState.length === 0 ? {} : { weakExitStateByAssetId: Object.fromEntries(weakExitState) }),
   };
 
   return {
