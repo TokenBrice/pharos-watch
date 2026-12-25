@@ -312,7 +312,8 @@ function selectHistoricalEvmRoster(meta: Pick<(typeof PSI_ELIGIBLE_STABLECOINS)[
   const plan = REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id];
   // Before the lone-contract case: xDAI's only contract is WXDAI, a part of the native coin that its reader counts.
   if (leavesOutReviewedStock(meta.id) || CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS[meta.id] != null || plan?.escrowResidual != null ||
-    plan?.excludedBalances != null || plan?.nativeWorkflow != null || plan?.aggregateContracts?.some((leg) => leg.reader != null)) return null;
+    plan?.excludedBalances != null || plan?.nativeWorkflow != null || plan?.shareRates != null ||
+    plan?.aggregateContracts?.some((leg) => leg.reader != null)) return null;
   const single = selectSingleHistoricalEvmContract(meta);
   if (single) return [{ contract: single }];
   const legs = selectCuratedAggregateOnchainSupplyProbeContracts(meta);
