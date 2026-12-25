@@ -538,6 +538,8 @@ describe("frax balance-sheet fetch boundary", () => {
       ],
     });
 
+    const sfraxPayload = erroredZkevmPairPayload(TOT_FERRY, { FRAX: FRAX_PX, sFRAX: 1.15 }, HALTED_AT, SFRAX_ROWS);
+
     const opErrRow = (contractAddress: string, tokenAddress: string, tokenSymbol: string, totalValueUsd: number, suffix: string) => ({
       category: "asset:owned:unknown", chain: "optimism", address: OP_HOLDER, contractAddress, tokenAddress, tokenSymbol,
       totalValueUsd, tokenQuantity: -0.001, tokenQuantityE18: "-1000000000000000", description: `ERROR: optimism_fraxswap_v2_${suffix}`,
@@ -614,8 +616,8 @@ describe("frax balance-sheet fetch boundary", () => {
         const timeout = createTimeoutSignal({ timeoutMs: 20_000, timeoutReason: "adapter-timeout" });
         const network = installAdapterNetwork({
           chains: { "polygon-zkevm": ZKEVM_URL },
-          json: { [BALANCE_SHEET_ENDPOINT]: erroredZkevmPairPayload(TOT_FERRY, { FRAX: FRAX_PX, sFRAX: 1.15 }, HALTED_AT, SFRAX_ROWS) },
-          rpc: { ...SFRAX_RPC, [`ethereum:${ETH_FRAX}:balanceOf(address)`]: ETH_FERRY_BAL, [`ethereum:${ETH_FRAX}:decimals()`]: 18 },
+          json: { [BALANCE_SHEET_ENDPOINT]: sfraxPayload },
+          rpc: { ...SFRAX_RPC, ...ferryRpc(ETH_FERRY_BAL, null) },
         });
         const baseImpl = network.fetchSpy.getMockImplementation()!;
         network.fetchSpy.mockImplementation((input, init) => {
@@ -647,11 +649,11 @@ describe("frax balance-sheet fetch boundary", () => {
     });
 
     it.each([
-      ["FRAX", 0n, 99_985n * 10n ** 18n], ["sFRAX", ZKEVM_FERRY_BAL, 0n],
-    ])("fails closed when a live zkEVM %s read contradicts the pinned terminal block 33391890 balance", async (_symbol, frax, sfrax) => {
-      const { result } = await runFrax(erroredZkevmPairPayload(TOT_FERRY, { FRAX: FRAX_PX, sFRAX: 1.15 }, HALTED_AT, SFRAX_ROWS), {
+      ["FRAX", 18, 0n, 99_985n * 10n ** 18n], ["sFRAX", 6, ZKEVM_FERRY_BAL, 99_985n * 10n ** 18n], ["sFRAX", null, ZKEVM_FERRY_BAL, 0n],
+    ])("fails closed when a live zkEVM %s read contradicts its pin (decimals: %s)", async (_, decimals, frax, sfrax) => {
+      const { result } = await runFrax(sfraxPayload, {
         ...ferryRpc(ETH_FERRY_BAL, frax), ...SFRAX_RPC,
-        [`polygon-zkevm:${ZKEVM_SFRAX}:balanceOf(address)`]: sfrax, [`polygon-zkevm:${ZKEVM_SFRAX}:decimals()`]: 18,
+        [`polygon-zkevm:${ZKEVM_SFRAX}:balanceOf(address)`]: sfrax, [`polygon-zkevm:${ZKEVM_SFRAX}:decimals()`]: decimals,
       });
       expectFatalFailed(result.warnings, "ferry-balance-onchain-recovery", /polygon-zkevm.*terminal-pin-mismatch/);
       expect(result.metadata).not.toHaveProperty("pinnedHaltedChainFerryPositions");

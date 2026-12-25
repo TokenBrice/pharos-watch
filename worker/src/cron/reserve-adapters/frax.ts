@@ -474,6 +474,13 @@ async function recoverErroredReviewedRows(
         if (balanceRaw == null) {
           throw new FraxRecoveryError("rpc-unavailable", `balanceOf(${holder}) unavailable`);
         }
+        // Checked before the next read, whose failure would otherwise admit the pin over this balance.
+        if (terminalPin && balanceRaw !== terminalPin.rawBalance) {
+          throw new FraxRecoveryError(
+            "terminal-pin-mismatch",
+            `live raw balance ${balanceRaw} contradicts pinned terminal block ${terminalPin.terminalBlock} balance ${terminalPin.rawBalance}`,
+          );
+        }
 
         const decBudget = computeRecoveryCallBudget(recoveryDeadlineMs, maxCallTimeoutMs, legBudgetMs);
         const decimals = await runAdapterIo(
@@ -499,13 +506,10 @@ async function recoverErroredReviewedRows(
         if (!Number.isFinite(quantity) || quantity < 0) {
           throw new FraxRecoveryError("invalid-quantity", "computed quantity is invalid");
         }
-        if (
-          terminalPin &&
-          (balanceRaw !== terminalPin.rawBalance || Number(decimals) !== terminalPin.decimals)
-        ) {
+        if (terminalPin && Number(decimals) !== terminalPin.decimals) {
           throw new FraxRecoveryError(
             "terminal-pin-mismatch",
-            `live balance ${quantity} contradicts pinned terminal block ${terminalPin.terminalBlock} balance ${terminalPin.quantity}`,
+            `live decimals ${decimals} contradict pinned decimals ${terminalPin.decimals}`,
           );
         }
         return quantity;
