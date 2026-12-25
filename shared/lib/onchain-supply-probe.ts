@@ -806,7 +806,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // last digit on Ethereum, Monad, Polygon, Arbitrum, Katana and Solana, and within 0.003 on Avalanche: key account 0x080f...9cf5,
   // one Solana account, and four AUSD/USDC pairs from Agora's own factory
   // 0x8468587af422ad440f58a57e955eca6a970b5375. The pairs give depositors no shares, and only Agora's roles can empty
-  // them. 0x4a4593c5d963473a95f0762bd6df4571542af651 has 5,933,912.55 AUSD on four chains and no known owner; Agora
+  // them. 0x4a4593c5d963473a95f0762bd6df4571542af651 has 5,933,927.55 AUSD on five chains and no known owner; Agora
   // counts it as circulating, and so does this plan. Three chains are not read, 162,633 (0.2%) of the 92,312,759
   // Agora reports, which DEC-20261225-1 accepts: Sui (105,995.65) needs a holder exclusion its
   // reader does not have, Injective (55,762.62) has no reader and CORE (875) is not in CHAIN_META, so no catalog row
@@ -822,7 +822,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "ethereum", excludedHolders: [AGORA_RESERVE_WALLET, "0xa19d9d64ece53a3a85e2c30725d31d09bec157a9"] },
       ...[
         supplyProbeChain("monad", { excludedHolders: [AGORA_RESERVE_WALLET, "0xf33286e3222d1c829daceac48c0ec651f6452470"] }),
-        { chain: "immutable-zkevm", rpcUrl: "https://rpc.immutable.com", fallbackRpcUrl: "https://immutable-zkevm.drpc.org" },
+        { chain: "immutable-zkevm", rpcUrl: "https://rpc.immutable.com", fallbackRpcUrl: "https://immutable.gateway.tenderly.co" },
         supplyProbeChain("mantle"),
         { chain: "polygon", excludedHolders: [AGORA_RESERVE_WALLET, "0x1e0d1a788de8446aa17aa2f59927bf0b4d11c243"] },
         { chain: "avalanche", excludedHolders: [AGORA_RESERVE_WALLET, "0x12a0d0f4ea75a01c69ed6bfd20aa7d1ef1550458"] },
