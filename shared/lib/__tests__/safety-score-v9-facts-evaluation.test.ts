@@ -1014,7 +1014,7 @@ describe("Safety Score v9 fact evaluation", () => {
     expect(() => compileNativeV3FactSet(input)).toThrow(/review references unknown control control:missing-bridge/);
   });
 
-  it("keeps a known bridge weakness priced when only its incident clearance is missing", () => {
+  it("keeps a known bridge weakness priced whatever else about it is open", () => {
     type Control = V9AssetFactsV2["controls"][number];
     const run = (gaps?: Partial<Control>, route: { lapsedReview?: true; upperBound?: true; rowLost?: true; shared?: true } = {}, share = 0.4, tier: "external-lock-mint" | "external-validated-network" = "external-lock-mint") => {
       const input = coreFixture();
@@ -1060,12 +1060,13 @@ describe("Safety Score v9 fact evaluation", () => {
     // Between the 10% and 15% share floors no open question lifts the known tier out of the Control pillar.
     const small = (gaps?: Partial<Control>) => run(gaps, {}, 0.12, "external-validated-network").control;
     expect([small(), small({}), small({ claimImpairment: "unknown" })]).toEqual([65, 65, 65]);
-    for (const [gaps, route] of [
-      [{ capSemantics: { kind: "unknown", bound: null } }], [{ claimImpairment: "unknown" }], [{ scopedQuestionFresh: true }],
-      [{ authority: { authorityKey: "elm", model: "unknown", threshold: null } }], [{}, { lapsedReview: true }], [{}, { upperBound: true }],
-    ] as [Partial<Control>, { lapsedReview?: true; upperBound?: true }?][]) {
-      expect(run(gaps, route).basis, JSON.stringify([gaps, route])).toBe("integration-missing");
+    for (const gaps of [
+      { capSemantics: { kind: "unknown", bound: null } }, { claimImpairment: "unknown" }, { scopedQuestionFresh: true },
+      { authority: { authorityKey: "elm", model: "unknown", threshold: null } },
+    ] as Partial<Control>[]) {
+      expect(run(gaps).score, JSON.stringify(gaps)).toBeLessThanOrEqual(cleared.score);
     }
+    for (const route of [{ lapsedReview: true }, { upperBound: true }] as const) expect(run({}, route).basis).toBe("integration-missing");
   });
 
   it("does not turn pillar or diagnostic reasons into a global limited-evidence cap", () => {

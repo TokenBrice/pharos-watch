@@ -316,8 +316,8 @@ function hasCurrentAdmittedEvidenceRefs(
   );
 }
 
-/** Every fact about this reviewed bridge route is current except the clearance of its incident history. */
-export function isIncidentOnlyReviewedBridgeControl(
+/** The tier of this bridge route and the supply behind it are reviewed and current, whatever else about its control is open. */
+function isReviewedBridgeExposure(
   asset: V9AssetFactsV3,
   control: V9AssetFactsV3["controls"][number],
 ): boolean {
@@ -351,8 +351,18 @@ export function isIncidentOnlyReviewedBridgeControl(
     control.failureDomains.length > 0 &&
     control.status.applicability.state === "required" &&
     control.status.observationState === "bounded-unknown" &&
+    hasCurrentAdmittedEvidenceRefs(asset, control.status.evidenceRefIds)
+  );
+}
+
+/** Every fact about this reviewed bridge route is current except the clearance of its incident history. */
+export function isIncidentOnlyReviewedBridgeControl(
+  asset: V9AssetFactsV3,
+  control: V9AssetFactsV3["controls"][number],
+): boolean {
+  return (
+    isReviewedBridgeExposure(asset, control) &&
     control.status.gapIds.length > 0 &&
-    hasCurrentAdmittedEvidenceRefs(asset, control.status.evidenceRefIds) &&
     control.status.gapIds.every((gapId) => {
       const gap = asset.gaps.find((candidate) => candidate.gapId === gapId);
       return (
@@ -462,10 +472,9 @@ function structuralSignalFromControl(
     asset.economicControlReview.bridge.routes.some((route) => route.lapsedReview === true) &&
     reviewStatus.applicability.state === "required" &&
     reviewStatus.observationState === "bounded-unknown";
-  // Preserve reviewed deployment-scoped external-lock-mint deductions when a
-  // current bridge control is bounded-unknown solely for missing incident
-  // clearance. Mixed gaps, unreviewed permissions, missing/stale evidence, and
-  // lapsed bridge reviews stay fail-closed.
+  // Preserve reviewed deployment-scoped external-lock-mint deductions while other
+  // facts of a current bridge control are open. An open question must not lift a
+  // known loss. Stale evidence and lapsed bridge reviews stay fail-closed.
   const controlsCarryAdverseBridgeEvidence =
     (failure.kind === "material-bridge" || failure.kind === "peripheral-bridge") &&
     failure.materialSharePct !== null &&
@@ -476,7 +485,7 @@ function structuralSignalFromControl(
     hasCurrentAdmittedEvidenceRefs(asset, asset.economicControlReview.bridge.status.evidenceRefIds) &&
     controls.length > 0 &&
     controls.length === failure.controlKeys.length &&
-    controls.every((control) => isIncidentOnlyReviewedBridgeControl(asset, control));
+    controls.every((control) => isReviewedBridgeExposure(asset, control));
   const responsibility: V9EvidenceResponsibility =
     failure.kind !== "unreviewed-upgrade" &&
     ((reviewStatus.applicability.state === "required" && reviewStatus.observationState === "known") ||
