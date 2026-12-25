@@ -39,6 +39,7 @@ const LOAN_COLLATERAL_EXPOSURE_KIND_VALUES = [
   "borrow-market-collateral-mint",
   "pendle-pt-yt-tranche",
 ] as const;
+export type LoanCollateralExposureKind = (typeof LOAN_COLLATERAL_EXPOSURE_KIND_VALUES)[number];
 
 const LOAN_COLLATERAL_MEASUREMENT_BASIS_VALUES = [
   "pinned-onchain-block",
@@ -47,6 +48,7 @@ const LOAN_COLLATERAL_MEASUREMENT_BASIS_VALUES = [
   "curated-disclosure",
   "eligible-menu-only",
 ] as const;
+export type LoanCollateralMeasurementBasis = (typeof LOAN_COLLATERAL_MEASUREMENT_BASIS_VALUES)[number];
 
 const LOAN_COLLATERAL_SHARD_ID_VALUES = [
   "morpho-vaults",

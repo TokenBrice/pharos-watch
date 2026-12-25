@@ -38,7 +38,7 @@ export function ScrollToTop() {
       // Stacked above FeedbackButton in the page gutter (see feedback-button.tsx);
       // below lg both clear the bottom tab bar instead of straddling its edge.
       className={cn(
-        "fixed right-1 bottom-[calc(var(--mobile-bottom-nav-safe-height)+3rem)] z-chrome hidden size-8 animate-in fade-in duration-300 border-border/70 bg-background/90 shadow-sm backdrop-blur-sm lg:bottom-12",
+        "pharos-no-print fixed right-1 bottom-[calc(var(--mobile-bottom-nav-safe-height)+3rem)] z-chrome hidden size-8 animate-in fade-in duration-300 border-border/70 bg-background/90 shadow-sm backdrop-blur-sm lg:bottom-12",
         scrollingUp ? "sm:inline-flex" : "lg:inline-flex",
       )}
       aria-label="Scroll to top"

@@ -46,7 +46,7 @@ export function Footer() {
   return (
     <>
       <RouteSeeAlsoFooter />
-      <footer className="border-t border-border/70 py-1 sm:py-2">
+      <footer className="pharos-no-print border-t border-border/70 py-1 sm:py-2">
       <div className="mx-auto w-full max-w-[120rem] space-y-1 px-4 pb-12 sm:pb-0 lg:px-5 xl:px-9">
         {/* Side-by-side only from xl so 1024px–1279px keeps a full-width
             disclaimer instead of crushing it beside the explore pill strip. */}

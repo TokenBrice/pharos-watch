@@ -122,7 +122,7 @@ export default function RootLayout({
           <RouteChrome>
             <RegimeBarChrome>
               <RegimeBar />
-              <div className="h-[3px] shrink-0" />
+              <div className="pharos-no-print h-[3px] shrink-0" />
             </RegimeBarChrome>
             {/* Desktop primary nav (≥lg); replaces the retired left sidebar. */}
             <TopNav />
@@ -139,7 +139,7 @@ export default function RootLayout({
                 <Footer />
               </GlobalFooterChrome>
               <RouteChrome>
-                <div className="h-[var(--mobile-bottom-nav-safe-height)] shrink-0 lg:hidden" aria-hidden="true" />
+                <div className="pharos-no-print h-[var(--mobile-bottom-nav-safe-height)] shrink-0 lg:hidden" aria-hidden="true" />
               </RouteChrome>
             </div>
           </div>

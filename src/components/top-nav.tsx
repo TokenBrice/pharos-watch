@@ -393,7 +393,7 @@ export function TopNav() {
   return (
     <header
       className={cn(
-        "sticky hidden h-14 w-full items-center gap-1.5 border-b border-border/70 bg-background/85 px-3 backdrop-blur-md lg:flex xl:gap-2 xl:px-4 2xl:px-6",
+        "pharos-no-print sticky hidden h-14 w-full items-center gap-1.5 border-b border-border/70 bg-background/85 px-3 backdrop-blur-md lg:flex xl:gap-2 xl:px-4 2xl:px-6",
         anyChromePanelOpen ? "z-modal" : "z-chrome-header",
         topOffsetClass,
       )}

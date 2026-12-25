@@ -15,7 +15,7 @@ export function RouteSeeAlsoFooter() {
   if (links.length === 0) return null;
 
   return (
-    <div className="mx-auto w-full max-w-[120rem] px-4 pb-8 lg:px-5 xl:px-9">
+    <div className="pharos-no-print mx-auto w-full max-w-[120rem] px-4 pb-8 lg:px-5 xl:px-9">
       <SeeAlsoFooterView links={links} className="mt-0" />
     </div>
   );
