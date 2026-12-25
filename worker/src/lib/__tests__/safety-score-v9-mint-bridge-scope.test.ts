@@ -1858,13 +1858,14 @@ describe("native external-validation transfer tiers", () => {
     ["no record on controls past their review date", undefined, 100, "stale"],
     ["a limit on controls past their review date", { kind: "mint-limit", capacityTokens: 2e6, refillTokensPerSec: 0 }, 20, "stale"],
     ["no record on a stale control beside a current pauser", undefined, 100, "beside"],
-  ] as const)("counts one shared bridge on two native chains by %s", (_case, record, sharePct, age?: "stale" | "beside") => {
+    ["no control", undefined, 100, "none"],
+  ] as const)("counts one shared bridge on two native chains by %s", (_case, record, sharePct, age?: "stale" | "beside" | "none") => {
     const metadata = transferMeta();
     const routes = [ETHEREUM_ROUTE, BASE_ROUTE];
     Object.assign(metadata.bridgeRouteRisk!, {
       nativeExternalTransferReviews: undefined,
-      routes: routes.map((id) => route(id, { observedAt: "2026-10-01" })),
-      controls: routes.flatMap((routeRef, index) => [...(age === "beside" ? [bridgeControl({
+      routes: routes.map((id) => route(id, { observedAt: "2026-10-01", ...(age === "none" && { failureDomainKeys: ["bridge:layerzero"] }) })),
+      controls: age === "none" ? [] : routes.flatMap((routeRef, index) => [...(age === "beside" ? [bridgeControl({
         id: `pauser-${index}`, routeRefs: [routeRef], capabilities: ["pause"], failureDomainKeys: ["safe:pauser"], observedAt: "2026-10-01",
       })] : []), bridgeControl({
         id: `rail-${index}`, routeRefs: [routeRef], ...(age && { observedAt: "2025-10-01" }), capabilities: [record?.kind === "escrow" ? "escrow" : "bridge-mint"],

@@ -1,7 +1,6 @@
 import { describe, expect, it, afterEach, vi } from "vitest";
 import { V1005ExecutionCertificatesSchema } from "@shared/types/safety-score-v9-control-scope";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
-import { nativeBridgesWithoutReach } from "@shared/lib/safety-score-v9/bridge-outsider-reach";
 import { TRACKED_META_BY_ID, TRACKED_STABLECOINS, FROZEN_IDS } from "@shared/lib/stablecoins/registry";
 import listingDecisionsAsset from "@shared/data/stablecoins/listing-decisions.json";
 import {
@@ -285,14 +284,6 @@ describe("bridge outsider reach guards", () => {
     expect(naming("protocol:new-layerzero-rail")[0]).toContain("only as protocol:new-layerzero-rail");
     expect(naming("protocol:new-layerzero-rail", "protocol:layerzero")).toEqual([]);
     expect(naming("protocol:frax-ferry", "ccip-router:base:0x1")).toEqual([]);
-  });
-
-  it("lists native bridges whose record is missing or expired", () => {
-    const at = Date.parse("2026-12-25") / 1000;
-    expect(nativeBridgesWithoutReach(usdg.id, usdg.bridgeRouteRisk, at)).toEqual([]);
-    expect(nativeBridgesWithoutReach(usdg.id, usdg.bridgeRouteRisk, at + 91 * 86_400).length).toBeGreaterThan(0);
-    const { routes } = TRACKED_META_BY_ID.get("ceur-celo")!.bridgeRouteRisk!;
-    expect(nativeBridgesWithoutReach("ceur-celo", { routes }, at)[0]).toContain("protocol:wormhole on celo:");
   });
 });
 

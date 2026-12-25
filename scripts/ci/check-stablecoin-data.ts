@@ -14,7 +14,7 @@ import { DEDICATED_SINGLE_TOKEN_GOLD_PROTOCOL_SLUGS, isDedicatedSingleTokenGoldP
 import { CanonicalOrderAssetSchema } from "@shared/lib/stablecoins/schema";
 import { LISTING_POLICY_VERSION, type ListingDecisionRegistry } from "@shared/lib/stablecoins/listing-governance";
 import { isActiveStablecoinMeta, isPreLaunchStablecoinMeta, isReadableStablecoinMeta } from "@shared/lib/stablecoins/status";
-import { BRIDGE_ISSUER_SIGNERS, nativeBridgesWithoutReach, sharedBridgeNetwork } from "@shared/lib/safety-score-v9/bridge-outsider-reach";
+import { BRIDGE_ISSUER_SIGNERS, sharedBridgeNetwork } from "@shared/lib/safety-score-v9/bridge-outsider-reach";
 import { validateMintBridgeOwnership } from "@shared/lib/stablecoins/mint-bridge-ownership";
 import { validateVariantRelationships } from "@shared/lib/stablecoins/validate-variants";
 import { findCollateralProseReserveDriftFindings } from "@shared/lib/stablecoins/collateral-prose-reserve-drift";
@@ -1364,15 +1364,6 @@ function runStablecoinDataCheck(json: boolean): void {
 
     for (const issue of [...getBridgeIssuerSignatureIssues(coverageCoins), ...getUnsharedBridgeNameIssues(coverageCoins)]) {
       reportError(`${STABLECOIN_DATA_DIR}: ${issue}`);
-    }
-    // Without a current record a shared bridge counts for the whole supply on that chain.
-    const withoutReach = coverageCoins.filter((coin) => isActiveStablecoinMeta(coin) &&
-      nativeBridgesWithoutReach(coin.id, coin.bridgeRouteRisk, Date.now() / 1000).length > 0);
-    if (withoutReach.length > 0) {
-      reportWarning(
-        `bridge outsider reach: ${withoutReach.length} active coins have a native bridge that can mint or release and no current record: ` +
-          withoutReach.map((coin) => coin.id).join(", "),
-      );
     }
 
     for (const finding of analyzeOracleRiskCoverage(coverageCoins).findings) {

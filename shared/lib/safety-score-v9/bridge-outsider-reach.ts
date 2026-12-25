@@ -1,7 +1,6 @@
 import type {
   BridgeIssuerSigner,
   BridgeRouteControl,
-  BridgeRouteRiskProfile,
 } from "../../types/stablecoin-meta-control-schemas";
 import type { V9BridgeReachV1 } from "../../types/safety-score-v9-facts";
 import { normalizeDeploymentId } from "../../types/deployment-id";
@@ -140,29 +139,6 @@ const canMintOrRelease = (control: BridgeRouteControl) =>
 /** A pool can be recorded under its owner, which has the reading but not the capability. */
 export const reachesSupply = (control: BridgeRouteControl): boolean => canMintOrRelease(control) || control.outsiderReach !== undefined;
 
-/** Bridges that can mint or release on a coin's native chains and have no current record, or no control at all. */
-export function nativeBridgesWithoutReach(
-  assetId: string,
-  profile: Pick<BridgeRouteRiskProfile, "routes" | "controls"> | undefined,
-  clockSec: number,
-): string[] {
-  const native = (profile?.routes ?? []).filter((route) => route.routeClass === "native")
-    .map((route) => ({ route, id: normalizeDeploymentId(`${route.destinationChain}:${route.contractAddress}`) }));
-  const nativeIds = new Set(native.map(({ id }) => id));
-  const reaching = (profile?.controls ?? []).filter(reachesSupply);
-  const networks = (keys: readonly string[] | undefined) => [...new Set((keys ?? []).flatMap((key) => sharedBridgeNetwork(key) ?? []))];
-  return [
-    ...reaching.flatMap((control) => control.routeRefs.map(normalizeDeploymentId)
-      .filter((ref) => nativeIds.has(ref) && !currentOutsiderReach(assetId, control, ref, clockSec))
-      .map((ref) => `${control.id} on ${ref}`)),
-    // A route that names a shared network needs a control that says what the network can mint there.
-    ...native.flatMap(({ route, id }) => networks(route.failureDomainKeys)
-      .filter((network) => !reaching.some((control) => control.routeRefs.some((ref) => normalizeDeploymentId(ref) === id) &&
-        networks(control.failureDomainKeys).includes(network)))
-      .map((network) => `${network} on ${id}`)),
-  ];
-}
-
 interface OutsiderReach {
   /** Null without a current record. */
   mintTokens: number | null;
@@ -201,6 +177,8 @@ function outsiderReach(
 export function compileBridgeReach(args: {
   assetId: string;
   deploymentId: string;
+  /** Bridge names on the native route itself. */
+  routeKeys?: readonly string[];
   controls: readonly { control: BridgeRouteControl; failureDomainKeys: readonly string[] }[];
   clockSec: number;
   /** Share of the coin's supply that this many tokens are worth, or null without a current unit value. */
@@ -223,11 +201,9 @@ export function compileBridgeReach(args: {
       });
     }
   }
-  // A shared network that only an admin or validator record names has no reading of what it can move here.
-  if (reachByKey.size > 0) {
-    for (const key of args.controls.flatMap(({ failureDomainKeys }) => failureDomainKeys.map(sharedBridgeNetwork))) {
-      if (key !== null && !reachByKey.has(key)) reachByKey.set(key, { key, mintShare: null, releaseShare: 0 });
-    }
+  // A shared network that only the route or an admin or validator record names has no reading of what it can move here.
+  for (const key of [...args.routeKeys ?? [], ...args.controls.flatMap(({ failureDomainKeys }) => failureDomainKeys)].map(sharedBridgeNetwork)) {
+    if (key !== null && !reachByKey.has(key)) reachByKey.set(key, { key, mintShare: null, releaseShare: 0 });
   }
   return [...reachByKey.values()].sort((left, right) => (left.key < right.key ? -1 : 1));
 }

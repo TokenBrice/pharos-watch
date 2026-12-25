@@ -526,10 +526,11 @@ describe("commonModeSignalSeverity proportional materiality", () => {
     expect(compile([limit, { kind: "escrow", heldTokens: 5 }])).toEqual(row(0.1, 0.05));
     expect(compile([limit], { age: maxAge })).toEqual(row(0.1));
     for (const options of [{ age: maxAge + 1 }, { age: -1 }, { unit: null }]) expect(compile([limit], options)).toEqual(row(null));
-    const named = (name: string, capability: string) => ({ failureDomainKeys: [name], control: { capabilities: [capability], routeRefs: [deploymentId] } as unknown as BridgeRouteControl });
-    expect(compileBridgeReach({ assetId: "x", deploymentId, clockSec: start, tokenShare: () => 1,
-      controls: [named("contract:a", "bridge-mint"), named("safe:b", "admin"), named("protocol:layerzero", "validator")] }))
-      .toEqual(["contract:a", "protocol:layerzero-v2"].map((key) => ({ key, mintShare: null, releaseShare: 0 })));
+    const unread = (routeKeys: string[], ...controls: string[][]) => compileBridgeReach({ assetId: "x", deploymentId, clockSec: start, tokenShare: () => 1, routeKeys,
+      controls: controls.map(([name, capability]) => ({ failureDomainKeys: [name!], control: { capabilities: [capability], routeRefs: [deploymentId] } as unknown as BridgeRouteControl })) })
+      .map(({ key, mintShare }) => mintShare ?? key);
+    expect(unread([], ["contract:a", "bridge-mint"], ["safe:b", "admin"], ["protocol:layerzero", "validator"])).toEqual(["contract:a", "protocol:layerzero-v2"]);
+    expect(unread(["contract:r", "bridge:chainlink-ccip"], ["wormhole:ntt:eurm", "admin"])).toEqual(["protocol:chainlink-ccip", "protocol:wormhole"]);
     const counted = (mintShare: number | null, releaseShare: number, backing = 0) =>
       countedBridgeShare({ key: "k", mintShare, releaseShare }, 0.4, backing);
     expect([counted(null, 0), counted(0.1, 0), counted(0.9, 0), counted(0, 0.3, 0.2), counted(0, 0.2, 0.3)])
