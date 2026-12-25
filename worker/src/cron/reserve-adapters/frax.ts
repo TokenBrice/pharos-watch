@@ -867,11 +867,11 @@ export function adaptFraxBalanceSheet(
       const rows = assets.filter(asset => asset.category?.startsWith("asset:") &&
         asset.chain?.replaceAll("_", "-") === chain &&
         canonicalEvmAddress(asset.address) === holder && canonicalEvmAddress(asset.tokenAddress) === token);
-      if (rows.length === 1) {
+      if (rows.length === 1 && rows[0]!.tokenSymbol === symbol) {
         ferryRows.set(rows[0]!, symbol);
       } else {
         warnings.push(reserveFatalWarning("asset-coverage-incomplete",
-          `Frax balance-sheet expected one reviewed ${symbol} Ferry asset row on ${chain.replaceAll("-", "_")} (${holder}, ${token}), found ${rows.length}`));
+          `Frax balance-sheet expected one reviewed ${symbol} Ferry asset row on ${chain.replaceAll("-", "_")} (${holder}, ${token}), found ${rows.map(row => row.tokenSymbol).join(", ") || "none"}`));
       }
     }
     for (const [row, symbol] of ferryRows) {

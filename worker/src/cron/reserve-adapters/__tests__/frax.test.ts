@@ -38,7 +38,7 @@ describe("adaptFraxBalanceSheet", () => {
     ["ethereum", "address"], ["polygon_zkevm", "tokenAddress"], ["ethereum", "duplicate"],
     ["ethereum", "unvalued"], ["polygon_zkevm", "unvalued"],
     ["ethereum", "unmeasured"], ["polygon_zkevm", "zero-quantity"],
-    ["polygon_zkevm", "misvalued"], ["polygon_zkevm", "missing-price"], ["polygon_zkevm", "zeroed"], [null, "intact"],
+    ["polygon_zkevm", "misvalued"], ["polygon_zkevm", "missing-price"], ["polygon_zkevm", "zeroed"], ["polygon_zkevm", "tokenSymbol"], [null, "intact"],
     ["sFRAX", "missing"], ["sFRAX", "duplicate"], ["sFRAX", "zero-quantity"], ["sFRAX", "misvalued"], ["sFRAX", "zeroed"],
   ])("checks the Ferry census on %s (%s)", (failed, fault) => {
     const rows = ferryRows(0.98983889).flatMap<NonNullable<FraxBalanceSheetResponse["assets"]>[number]>(row => {
