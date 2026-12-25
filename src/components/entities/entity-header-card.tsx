@@ -8,12 +8,8 @@ import {
 } from "@/lib/entities/hub-model";
 
 export function EntityHeaderCard({ data }: { data: EntityHubData }) {
-  const { entity, corporateGroup, siblingEntities } = data;
+  const { entity, corporateGroup, groupMembers, notToBeConfusedWith } = data;
   const perimeterLabel = REGULATORY_PERIMETER_LABELS[entity.regulatoryPerimeter];
-  const isRegulated =
-    entity.regulatoryPerimeter !== "unregulated-affiliate" &&
-    entity.regulatoryPerimeter !== "unknown" &&
-    entity.regulatoryPerimeter !== "onchain-protocol";
 
   return (
     <section
@@ -27,15 +23,7 @@ export function EntityHeaderCard({ data }: { data: EntityHubData }) {
               <Building2 className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
               {ENTITY_KIND_LABELS[entity.kind]}
             </span>
-            <span
-              className={
-                isRegulated
-                  ? "inline-flex items-center rounded-full border border-state-positive bg-state-positive-subtle px-2.5 py-0.5 text-2xs font-medium text-state-positive"
-                  : entity.regulatoryPerimeter === "onchain-protocol"
-                    ? "inline-flex items-center rounded-full border border-state-info bg-state-info-subtle px-2.5 py-0.5 text-2xs font-medium text-state-info"
-                    : "inline-flex items-center rounded-full border border-state-warn bg-state-warn-subtle px-2.5 py-0.5 text-2xs font-medium text-state-warn"
-              }
-            >
+            <span className="inline-flex items-center rounded-full border border-border/60 bg-muted/40 px-2.5 py-0.5 text-2xs font-medium text-foreground">
               {perimeterLabel}
             </span>
             <span className="pharos-numeric inline-flex items-center rounded-full border border-border/60 bg-background px-2.5 py-0.5 text-2xs font-medium text-muted-foreground">
@@ -70,15 +58,15 @@ export function EntityHeaderCard({ data }: { data: EntityHubData }) {
 
         <dl className="grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-3">
           <div className="pharos-inset px-3 py-2.5">
-            <dt className="pharos-label">Active coins</dt>
+            <dt className="pharos-label">Active direct coins</dt>
             <dd className="pharos-numeric mt-1 text-xl font-semibold text-foreground">
-              {data.activeCoinCount}
+              {data.activeDirectCoinCount}
             </dd>
           </div>
           <div className="pharos-inset px-3 py-2.5">
             <dt className="pharos-label">Direct custody</dt>
             <dd className="pharos-numeric mt-1 text-xl font-semibold text-foreground">
-              {data.directCustodianCoinCount}
+              {data.activeDirectCustodianCoinCount}
             </dd>
           </div>
           <div className="pharos-inset px-3 py-2.5">
@@ -102,7 +90,7 @@ export function EntityHeaderCard({ data }: { data: EntityHubData }) {
         ))}
       </div>
 
-      {corporateGroup || siblingEntities.length > 0 ? (
+      {corporateGroup || groupMembers.length > 0 ? (
         <div className="rounded-lg border border-border/70 bg-muted/25 p-3.5 space-y-2.5">
           <div className="flex items-start gap-2">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-state-info" aria-hidden="true" />
@@ -120,14 +108,14 @@ export function EntityHeaderCard({ data }: { data: EntityHubData }) {
             </div>
           </div>
 
-          {siblingEntities.length > 0 ? (
+          {groupMembers.length > 0 ? (
             <div className="space-y-1.5">
               <p className="pharos-meta">
-                Separate legal entity &amp; regulatory perimeter ({siblingEntities.length}{" "}
-                {siblingEntities.length === 1 ? "sibling" : "siblings"}):
+                Separate legal entity &amp; regulatory perimeter ({groupMembers.length}{" "}
+                {groupMembers.length === 1 ? "group sibling" : "group siblings"}):
               </p>
               <ul className="flex flex-wrap gap-2">
-                {siblingEntities.map((sibling) => (
+                {groupMembers.map((sibling) => (
                   <li key={sibling.id}>
                     <Link
                       href={sibling.href}
@@ -145,6 +133,29 @@ export function EntityHeaderCard({ data }: { data: EntityHubData }) {
               </ul>
             </div>
           ) : null}
+        </div>
+      ) : null}
+      {notToBeConfusedWith.length > 0 ? (
+        <div className="rounded-lg border border-border/70 bg-muted/20 p-3.5 space-y-1.5">
+          <p className="text-xs font-semibold text-foreground">Not affiliated with</p>
+          <p className="text-xs text-muted-foreground">
+            Distinct, unrelated legal entities with similar names. Never merged in custody or corporate-group rollups.
+          </p>
+          <ul className="flex flex-wrap gap-2">
+            {notToBeConfusedWith.map((other) => (
+              <li key={other.id}>
+                <Link
+                  href={other.href}
+                  prefetch={false}
+                  className="pharos-focus-ring pharos-control-pill inline-flex min-h-9 items-center gap-1.5 px-2.5 py-1 text-xs sm:min-h-8"
+                  title={`${other.legalName} — Unrelated legal entity`}
+                >
+                  <span className="font-medium text-foreground">{other.displayName}</span>
+                  <span className="pharos-numeric text-2xs text-muted-foreground">{other.jurisdiction}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       ) : null}
     </section>

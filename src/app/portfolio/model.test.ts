@@ -131,10 +131,21 @@ describe("portfolio v2 workbench & entity hubs", () => {
 
   it("enforces hub indexability, ring-fencing, Screener links, and share labels", () => {
     const idx = new Set(idxIds());
-    for (const e of dirEntries()) expect(idx.has(e.id)).toBe(e.activeCoinCount >= MIN_IDX);
-    expect(hub("the-bank-of-new-york-mellon")?.siblingEntities.length).toBeGreaterThan(0);
+    for (const e of dirEntries()) expect(idx.has(e.id)).toBe(e.activeDirectCoinCount + e.activeBorrowMarketCoinCount >= MIN_IDX || hub(e.id)?.indexable === true);
+    expect(hub("the-bank-of-new-york-mellon")?.groupMembers.length).toBeGreaterThan(0);
+    expect(hub("banking-circle-sa")?.groupMembers).toEqual([]);
+    expect(hub("banking-circle-sa")?.notToBeConfusedWith.some((e) => e.id === "circle-internet-financial-llc")).toBe(true);
     expect(hub("morpho")?.borrowMarketRows.every((r) => r.record.scoringRole === "non-scoring-informational")).toBe(true);
-    expect([hub("morpho")?.screenerHref, hub("euler")?.screenerHref, hub("united-states-treasury")?.screenerHref]).toEqual(["/screener/?infra=morpho", "/screener/?infra=euler", null]);
+    expect([hub("morpho")?.screenerHref, hub("euler")?.screenerHref, hub("united-states-treasury")?.screenerHref]).toEqual([
+      "/screener/?infra=morpho",
+      "/screener/?infra=euler",
+      null,
+    ]);
+    expect(hub("blackrock-buidl-fund-ltd")?.screenerHref).toBe("/screener/?entities=blackrock-buidl-fund-ltd&includeFunds=true");
+    expect([hub("anchorage-digital-bank-na")?.screenerHref, hub("anchorage-digital-bank-na")?.screenerCustodyHref]).toEqual([
+      "/screener/?entities=anchorage-digital-bank-na",
+      "/screener/?custodians=anchorage-digital-bank-na",
+    ]);
     expect([fmtShare(null, "unmeasured", false), fmtShare(42.5, "explicit-provider-share", false)]).toEqual(["Share undisclosed", "42.5%"]);
   });
 });

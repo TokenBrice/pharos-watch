@@ -73,7 +73,7 @@ export async function generateMetadata({
     description: buildEntityDescription(
       data.entity.legalName,
       perimeterLabel,
-      data.activeCoinCount,
+      data.activeDirectCoinCount,
       data.borrowMarketRows.length,
     ),
     canonical: buildEntityUrl(slug),

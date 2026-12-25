@@ -291,17 +291,17 @@ export function EntitiesDirectoryClient({
                 </TableCell>
                 <TableCell className="text-right">
                   <span className="pharos-numeric text-xs font-semibold text-foreground">
-                    {entry.activeCoinCount}
+                    {entry.activeDirectCoinCount}
                   </span>
                 </TableCell>
                 <TableCell className="text-right">
                   <span className="pharos-numeric text-xs text-muted-foreground">
-                    {entry.directCustodianCoinCount > 0 ? entry.directCustodianCoinCount : "—"}
+                    {entry.activeDirectCustodianCoinCount}
                   </span>
                 </TableCell>
                 <TableCell className="text-right">
                   <span className="pharos-numeric text-xs text-muted-foreground">
-                    {entry.borrowMarketCoinCount > 0 ? entry.borrowMarketCoinCount : "—"}
+                    {entry.activeBorrowMarketCoinCount}
                   </span>
                 </TableCell>
               </TableRow>
