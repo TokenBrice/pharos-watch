@@ -719,6 +719,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "shared/lib/public-docs.ts",
       "src/lib/case-studies/**",
       "src/lib/datasets/public-dataset-current.ts",
+      "shared/lib/safety-score-display-scale.ts",
       "src/lib/definitions.ts",
       "src/lib/mechanism-explainers/**",
       "src/lib/safety-grade-snapshot.ts",

@@ -197,3 +197,31 @@ export class SignedR2ObjectClient implements R2ObjectClient {
     });
   }
 }
+
+export interface R2NewObject { key: string; bytes: Uint8Array; options: Omit<R2PutOptions, "ifNoneMatch"> }
+
+/** Create-only uploads, four at a time. A lost race to the same key counts as existing. */
+export async function createMissingR2Objects(
+  client: Pick<R2ObjectClient, "put">, objects: readonly R2NewObject[],
+): Promise<{ created: number; existing: number }> {
+  let created = 0;
+  let existing = 0;
+  let next = 0;
+  let failure: { error: unknown } | undefined;
+  // Stop claiming uploads after a failure, but let in-flight creates settle before the caller proceeds.
+  async function worker(): Promise<void> {
+    while (!failure && next < objects.length) {
+      const { key, bytes, options } = objects[next++]!;
+      try {
+        await client.put(key, bytes, { ...options, ifNoneMatch: "*" });
+        created++;
+      } catch (error) {
+        if (error instanceof R2ObjectExistsError) existing++;
+        else failure ??= { error };
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(4, objects.length) }, () => worker()));
+  if (failure) throw failure.error;
+  return { created, existing };
+}

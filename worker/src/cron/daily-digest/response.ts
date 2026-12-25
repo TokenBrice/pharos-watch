@@ -14,6 +14,8 @@ import { findDigestSafetyClaimMarkers } from "../../lib/digest-safety-context";
 import { findQuarantinedDigestSignalClaims } from "@shared/lib/digest-signal-quarantine";
 import { WORKER_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { DigestInputData } from "@shared/types/digest";
+import { formatCurrency } from "@shared/lib/format";
+import { round1, roundTo } from "@shared/lib/math";
 import {
   EDITORIAL_STYLE_HASH,
   EDITORIAL_STYLE_VERSION,
@@ -123,7 +125,15 @@ export interface DigestValidationProfile {
    * liquidity collapse precisely because suppression was advisory only.
    */
   suppressedCandidateIds?: string[];
+  /** Coins whose only yield signal may not lead; a title may not headline their rate. */
+  blockedYieldSymbols?: string[];
+  /** Size behind each quoted rate, so copy cannot pair it with the coin's market cap. */
+  yieldFacts?: readonly DigestYieldFact[];
 }
+
+/** One edition's reading of a coin's rate at one venue. */
+export type DigestYieldFact = Pick<NonNullable<DigestInputData["yieldAnomalies"]>[number],
+  "symbol" | "currentApy" | "mcapUsd" | "sourceTvlUsd" | "yieldSource">;
 
 export interface DigestDepegFact {
   symbol: string;
@@ -536,6 +546,16 @@ export function validateDigestModelOutput(
     });
   }
 
+  const headlinedYield = (YIELD_CLAIM.test(parsed.digestTitle) || quotesYieldPercent(parsed.digestTitle))
+    && profile.blockedYieldSymbols?.find((symbol) => sentenceMentionsSymbol(parsed.digestTitle, symbol));
+  if (headlinedYield) {
+    issues.push({
+      code: "blocked-yield-headline",
+      severity: "hard",
+      message: `Title headlines ${headlinedYield}'s rate, which is an uncorroborated single-venue signal and may not lead.`,
+    });
+  }
+
   const currentFingerprint = openingFingerprint(parsed.digestExtended);
   if (currentFingerprint) {
     const recentFingerprints = recent
@@ -662,11 +682,53 @@ export function validateDigestModelOutput(
   if (profile.depegFacts && profile.depegFacts.length > 0) {
     issues.push(...lintPriceBpsConsistency(fullCopy, profile.depegFacts));
   }
+  if (profile.yieldFacts) issues.push(...lintYieldSizing(fullCopy, profile.yieldFacts));
   if (profile.prevDepegFacts) {
     issues.push(...lintMovementClaims(fullCopy, profile.prevDepegFacts, profile.depegFacts));
   }
 
   return issues;
+}
+
+const YIELD_CLAIM = /\b(?:ap[yr]|yield(?:s|ed|ing)?|rates?|pays?|earns?)\b/i;
+/** Words that state a rate only next to a percentage; "offers" alone can mean anything. */
+const quotesYieldPercent = (text: string) => text.includes("%")
+  && (YIELD_CLAIM.test(text) || /\b(?:paid|paying|earned|earning|offer(?:s|ed|ing)?)\b/i.test(text));
+
+/**
+ * A venue's rate sized by the coin's market cap overstates the money that earns it.
+ * Each sentence binds to the coin's daily readings at the venue and rate it names, so
+ * that day's venue TVL supports the claim and another day's reading cannot refute it.
+ */
+function lintYieldSizing(copy: string, facts: readonly DigestYieldFact[]): DigestValidationIssue[] {
+  return copy.split(/(?<=[.!?])\s+|\n+/).flatMap((sentence) => {
+    if (!/\b(?:ap[yr]|yield(?:s|ed|ing)?)\b/i.test(sentence) && !quotesYieldPercent(sentence)) return [];
+    const amounts = [...sentence.matchAll(/\$([\d.,]*\d)\s?(billion|million|bn|b|m)\b/gi)]
+      .map(([, value, unit]) => Number(value!.replaceAll(",", "")) * (/^b/i.test(unit!) ? 1e9 : 1e6));
+    const rates = [...sentence.matchAll(/([\d.]*\d)\s?%/g)].map(([, value]) =>
+      ({ value: Number(value), places: value!.split(".")[1]?.length ?? 0 }));
+    const quotes = (usd: number) => amounts.some((amount) => Math.abs(amount - usd) <= usd * 0.02);
+    const narrow = (rows: DigestYieldFact[], matches: (row: DigestYieldFact) => boolean) => {
+      const hits = rows.filter(matches);
+      return hits.length > 0 ? hits : rows;
+    };
+    return [...new Set(facts.map(({ symbol }) => symbol))].flatMap((symbol) => {
+      if (!sentenceMentionsSymbol(sentence, symbol)) return [];
+      const readings = facts.filter((fact) => fact.symbol === symbol);
+      if (!readings.some(({ mcapUsd }) => quotes(mcapUsd))) return [];
+      const atVenue = narrow(readings.filter(({ sourceTvlUsd }) => sourceTvlUsd != null),
+        ({ yieldSource }) => Boolean(yieldSource) && sentence.toLowerCase().includes(yieldSource!.toLowerCase()));
+      // A reading that rounds to the quoted rate outranks its near neighbours from other days.
+      const exact = narrow(atVenue, ({ currentApy }) => rates.some(({ value, places }) => roundTo(currentApy, places) === value));
+      const bound = narrow(exact, ({ currentApy }) => rates.some(({ value }) => Math.abs(value - currentApy) < 1));
+      if (bound.length === 0 || bound.some((row) => row.sourceTvlUsd! >= row.mcapUsd / 2 || quotes(row.sourceTvlUsd!))) return [];
+      return [{
+        code: "yield-sized-by-market-cap",
+        severity: "hard" as const,
+        message: `Copy sizes ${symbol}'s rate by its market cap; the venue held ${formatCurrency(bound[0]!.sourceTvlUsd!)} at ${round1(bound[0]!.currentApy)}%.`,
+      }];
+    });
+  });
 }
 
 function sentenceMentionsSymbol(sentence: string, symbol: string): boolean {

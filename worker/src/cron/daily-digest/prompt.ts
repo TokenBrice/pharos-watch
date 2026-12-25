@@ -442,7 +442,7 @@ export function buildUserPrompt(
     lines.push("", "Yield Anomalies:");
     for (const anomaly of data.yieldAnomalies) {
       const venue = anomaly.yieldSource ? ` | venue ${anomaly.yieldSource}` : "";
-      const sourceTvl = anomaly.sourceTvlUsd != null ? ` | TVL ${formatCurrency(anomaly.sourceTvlUsd)}` : "";
+      const sourceTvl = anomaly.sourceTvlUsd != null ? ` | TVL ${formatCurrency(anomaly.sourceTvlUsd)}` : " | venue TVL unavailable";
       const split = anomaly.apyBase != null || anomaly.apyReward != null
         ? ` | base ${anomaly.apyBase != null ? `${round1(anomaly.apyBase)}%` : "n/a"} / reward ${anomaly.apyReward != null ? `${round1(anomaly.apyReward)}%` : "n/a"}`
         : "";

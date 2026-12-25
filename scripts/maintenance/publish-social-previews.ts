@@ -9,7 +9,7 @@ import { SOCIAL_PREVIEW_ASSET_CACHE_CONTROL, assertSocialPreviewPng, socialPrevi
 import { assertCliUsage, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { loadCloudflareAccountStateManifest } from "../lib/cloudflare-account-state-manifest.mjs";
 import { preflightCloudflarePagesR2 } from "../lib/cloudflare-pages-r2";
-import { R2ObjectExistsError, SignedR2ObjectClient } from "../lib/r2-object-client";
+import { createMissingR2Objects, SignedR2ObjectClient } from "../lib/r2-object-client";
 import { renderMissingSocialPreviewBuffers, SOCIAL_PREVIEW_MAP_PATH } from "../lib/social-preview-build";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -92,31 +92,14 @@ export async function publishSocialPreviews({
       assets.set(key, bytes);
     }
   }
-  const missing = missingKeys.map((key) => [key, assets.get(key)!] as const);
-  let created = 0;
-  let existing = identities.size - missing.length;
-  let next = 0;
-  let failure: { error: unknown } | undefined;
-  // Stop claiming uploads after a failure, but let in-flight creates settle before blocking activation.
-  async function publishWorker(): Promise<void> {
-    while (!failure && next < missing.length) {
-      const [key, bytes] = missing[next++];
-      try {
-        await r2.put(key, bytes, {
-          ifNoneMatch: "*", contentType: "image/png", cacheControl: SOCIAL_PREVIEW_ASSET_CACHE_CONTROL,
-          customMetadata: { "png-sha256": createHash("sha256").update(bytes).digest("hex") },
-        });
-        created++;
-      } catch (error) {
-        // A concurrent release already created this input-addressed identity.
-        if (error instanceof R2ObjectExistsError) existing++;
-        else failure ??= { error };
-      }
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(4, missing.length) }, () => publishWorker()));
-  if (failure) throw failure.error;
-  return { assets: identities.size, created, existing, dryRun: false };
+  const { created, existing } = await createMissingR2Objects(r2, missingKeys.map((key) => {
+    const bytes = assets.get(key)!;
+    return { key, bytes, options: {
+      contentType: "image/png", cacheControl: SOCIAL_PREVIEW_ASSET_CACHE_CONTROL,
+      customMetadata: { "png-sha256": createHash("sha256").update(bytes).digest("hex") },
+    } };
+  }));
+  return { assets: identities.size, created, existing: identities.size - missingKeys.length + existing, dryRun: false };
 }
 
 export async function runSocialPreviewPublisherCli(argv = process.argv.slice(2)): Promise<void> {

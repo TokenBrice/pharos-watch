@@ -275,6 +275,7 @@ export async function generateWeeklyRecap(
     },
   });
 
+  const { blockedLeads } = weeklyData.weeklySignals;
   const digestCopy = await requestDigestCopy({
     db,
     anthropicApiKey,
@@ -300,7 +301,9 @@ export async function generateWeeklyRecap(
       styleGateMode,
       recentMeta: recentWeeklyMeta,
       recentTitles: recentWeeklyMeta.flatMap(({ title }) => title ? [title] : []),
-      suppressedCandidateIds: weeklyData.weeklySignals.riskLeaderboard.filter((signal) => signal.suppressReason).map(({ id }) => id),
+      suppressedCandidateIds: blockedLeads.map(({ id }) => id),
+      blockedYieldSymbols: blockedLeads.filter(({ kind }) => kind === "yield").flatMap(({ symbols }) => symbols),
+      yieldFacts: weeklyData.dailyDigests.flatMap(({ inputData }) => inputData.yieldAnomalies ?? []),
       depegFacts: weeklyData.dailyDigests.at(-1)?.inputData.topDepegs,
       leadRequirements: buildWeeklyLeadRequirements(weeklyData),
       forbidSafetyClaims: safetyContext.status !== "available",

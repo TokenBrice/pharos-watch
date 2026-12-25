@@ -191,6 +191,7 @@ export async function generateDailyDigest(
       },
     },
   });
+  const blockedLeads = (inputData.editorialCandidates ?? []).filter((candidate) => candidate.suppressReason);
   const digestCopy = await requestDigestCopy({
     db,
     anthropicApiKey,
@@ -217,9 +218,9 @@ export async function generateDailyDigest(
           comparableDepegs(current, previous, inputData, previousInputData))),
       recentTitles,
       forbidSafetyClaims: inputData.safetyContext?.status !== "available",
-      suppressedCandidateIds: (inputData.editorialCandidates ?? [])
-        .filter((candidate) => candidate.suppressReason)
-        .map((candidate) => candidate.id),
+      suppressedCandidateIds: blockedLeads.map(({ id }) => id),
+      blockedYieldSymbols: blockedLeads.filter(({ kind }) => kind === "yield").flatMap(({ symbols }) => symbols),
+      yieldFacts: inputData.yieldAnomalies,
     },
   });
   if (digestCopy.kind === "circuit-open") {

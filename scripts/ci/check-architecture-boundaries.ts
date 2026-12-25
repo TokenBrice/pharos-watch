@@ -15,6 +15,11 @@ const ROOT = resolve(import.meta.dirname, "../..");
 const ADAPTERS = "worker/src/cron/reserve-adapters/";
 const SCRUBBER = "src/lib/api-key-verification-url.ts";
 const LIGHT = "src/lib/api-query-domains/stability-light.ts";
+/** Definition copy ships in client chunks on most routes: numbers only, no scoring schemas or policy data. */
+const DEFINITION_ENTRIES = [
+  "src/lib/definitions.ts", "src/lib/glossary.ts", "src/lib/methodology-context.ts",
+  "src/components/methodology-hint.tsx", "src/components/term.tsx",
+];
 const NETWORK_PACKAGES = /^(?:node:)?(?:https?|http2|net|tls|dgram)$|^(?:undici|node-fetch|cross-fetch|axios|openai|@anthropic-ai\/sdk)(?:\/|$)/;
 const NETWORK_GLOBALS: Record<string, true> = { fetch: true, XMLHttpRequest: true, WebSocket: true, EventSource: true };
 const GLOBAL_OBJECTS: Record<string, true> = { globalThis: true, window: true, self: true, global: true };
@@ -111,7 +116,7 @@ for (const [entry, importers] of TELEGRAM_PUBLIC_ENTRIES) {
   }
 }
 
-type Rule = "reserve-network" | "frontend-routes" | "verification-url" | "stability-light" | "telegram-public-surface"
+type Rule = "reserve-network" | "frontend-routes" | "verification-url" | "stability-light" | "definitions-light" | "telegram-public-surface"
   | "materialization-no-full-parser" | "homepage-warning-free" | "failure-scenario-checks";
 interface Module {
   dependencies: string[];
@@ -304,7 +309,7 @@ class DependencyGraph {
 
 /** One gate with independently selectable policies for synthetic graph tests. */
 export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] = [
-  "reserve-network", "frontend-routes", "verification-url", "stability-light", "telegram-public-surface",
+  "reserve-network", "frontend-routes", "verification-url", "stability-light", "definitions-light", "telegram-public-surface",
   "materialization-no-full-parser", "homepage-warning-free", "failure-scenario-checks",
 ]): string[] {
   // Entries and resolved dependencies use real paths; the root must share
@@ -359,6 +364,9 @@ export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] 
     } else if (rule === "stability-light") {
       walk(rule, [LIGHT], (file) => /^package:zod(?:\/|$)/.test(file)
         || /^shared\/types\/stability\.[cm]?tsx?$/.test(file) || file.startsWith("shared/types/stability/"));
+    } else if (rule === "definitions-light") {
+      walk(rule, DEFINITION_ENTRIES, (file) => /^package:zod(?:\/|$)/.test(file)
+        || file.startsWith("shared/data/safety-score-v9/") || /^shared\/types\/(?:safety-score-v9|report-cards-v9)/.test(file));
     } else if (rule === "telegram-public-surface") {
       const entries = sources("worker/src").filter((file) => !file.startsWith("worker/src/test-helpers/"));
       if (entries.length === 0) violations.add(`${rule}: no entrypoints`);
@@ -509,6 +517,6 @@ runDirectCli(import.meta.url, () => {
   });
   process.exitCode = reportViolations({
     guard: "architecture-boundaries", violations, json: values.json === true,
-    summary: violations.length ? undefined : "Architecture boundaries: OK (8 policies)",
+    summary: violations.length ? undefined : "Architecture boundaries: OK (9 policies)",
   });
 }, { label: "check:architecture-boundaries", usage: USAGE });

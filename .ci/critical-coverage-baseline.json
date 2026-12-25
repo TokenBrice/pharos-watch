@@ -31,6 +31,7 @@
     "shared/lib/psi-policy.ts": 100,
     "shared/lib/psi-view-model.ts": 95.8,
     "shared/lib/redemption-backstop-scoring.ts": 100,
+    "shared/lib/safety-score-display-scale.ts": 100,
     "shared/lib/safety-score-publication.ts": 100,
     "shared/lib/safety-score-v9-input-identity.ts": 100,
     "shared/lib/safety-score-v9-resource-bytes.ts": 100,

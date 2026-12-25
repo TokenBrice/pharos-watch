@@ -30,3 +30,12 @@ export function buildCsvBody<T>(data: T[], columns: CsvColumn<T>[]): string[] {
 export function buildCsv<T>(data: T[], columns: CsvColumn<T>[]): string {
   return buildCsvBody(data, columns).join("\n");
 }
+
+/** Field count of each record, or null when a quote is unclosed. An escaped quote reads as two adjacent quoted runs. */
+export function csvRecordWidths(text: string): number[] | null {
+  const unquoted = text.replace(/"[^"]*"/g, "");
+  if (unquoted.includes('"')) return null;
+  const records = unquoted.split("\n");
+  if (records.at(-1) === "") records.pop();
+  return records.map((record) => record.split(",").length);
+}

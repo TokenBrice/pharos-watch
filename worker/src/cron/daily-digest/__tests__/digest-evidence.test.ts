@@ -50,11 +50,13 @@ describe("canonical comparable digest evidence", () => {
     if (envelope !== null) sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('yield-rankings', ?, ?)")
       .run(envelope, ctx.nowSec);
     const row = sqlite.prepare(`INSERT INTO yield_data (stablecoin_id, source_key, symbol, current_apy, apy_7d, apy_30d,
-      yield_source, yield_type, data_source, is_best, updated_at, publication_generation_id, publication_state)
-      VALUES ('usdc-circle', ?, 'USDC', ?, 3, 3, 'USDC vault', 'lending-opportunity', 'protocol-api', 1, ?, ?, 'published')`);
+      yield_source, yield_type, data_source, is_best, updated_at, publication_generation_id, publication_state, warning_signals)
+      VALUES ('usdc-circle', ?, 'USDC', ?, 3, 3, 'USDC vault', 'lending-opportunity', 'protocol-api', 1, ?, ?, 'published', '["spike"]')`);
     row.run("older-vault", 5, ctx.nowSec - 3600, "older");
     row.run("linked-variant:gtusdc-gauntlet:protocol-api:morpho-net:test", 3, ctx.nowSec, "current");
     const result = await collectYieldAnomalies(ctx);
+    // A parent's copy of its variant's rate resolves triggers but never carries the warning itself.
+    expect.soft(result.value).toBeUndefined();
     expect.soft(result.degradedReasons).toEqual(apys === undefined ? ["yield-published-generation"] : []);
     expect.soft(ctx.evidence.yields).toEqual(apys?.map((currentApy) => ({ stablecoinId: "usdc-circle", symbol: "USDC", currentApy })));
   });

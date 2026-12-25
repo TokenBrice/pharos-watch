@@ -119,6 +119,8 @@ export interface WeeklyInputData {
   spikeMetrics: WeeklySpikeMetrics;
   weeklySignals: {
     riskLeaderboard: WeeklyRiskLeaderboardSignal[];
+    /** Suppressed or uncorroborated signals from every admitted candidate, not only the leaderboard rows: context, never the lead. */
+    blockedLeads: Pick<WeeklyRiskLeaderboardSignal, "id" | "kind" | "symbols">[];
     topDepegSignals: WeeklyDepegSignal[];
     topSupplySignals: { stablecoinId?: string; symbol: string; label: string; amountUsd: number }[];
     topDewsChanges: { symbol: string; from: string; to: string; score: number; mcapUsd: number | null; driver: string }[];
@@ -140,7 +142,16 @@ export interface WeeklyInputData {
       mcapUsd: number;
       date: string;
     }[];
-    topYieldAnomalies: { symbol: string; apy: number; warnings: string[]; mcapUsd: number; date: string }[];
+    topYieldAnomalies: {
+      symbol: string;
+      apy: number;
+      warnings: string[];
+      mcapUsd: number;
+      /** Where the rate is earned and how much money earns it; null on rows captured without them. */
+      yieldSource: string | null;
+      sourceTvlUsd: number | null;
+      date: string;
+    }[];
     topLiquidityShifts: { symbol: string; scoreDelta: number; mcapUsd: number; date: string }[];
   };
   /** Aggregate forward-look accountability across the week's daily editions. */

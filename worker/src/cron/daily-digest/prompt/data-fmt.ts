@@ -1,6 +1,7 @@
 import type { DigestInputData, DigestRedemptionBackstopContext } from "@shared/types/digest";
 import { formatCurrency } from "@shared/lib/format";
 import { round1 } from "@shared/lib/math";
+import { formatDigestDataNote } from "@shared/lib/digest-data-notes";
 import { selectMomentumCandidates } from "../editorial-candidates";
 import type { classifyRegime } from "./regime";
 
@@ -56,7 +57,7 @@ export function pushDataQualityLines(lines: string[], data: DigestInputData): vo
   if (data.dataNotes && data.dataNotes.length > 0) {
     lines.push(
       "  Deterministic Data Notes (published separately in the Data Notes footer; keep out of prose unless lead-critical):",
-      ...data.dataNotes.map((note) => `    - ${note}`),
+      ...data.dataNotes.map((note) => `    - ${formatDigestDataNote(note)}`),
     );
   }
 }
