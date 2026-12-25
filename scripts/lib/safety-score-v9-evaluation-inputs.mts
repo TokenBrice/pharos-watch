@@ -15,6 +15,7 @@ export const V9_SCORE_EVALUATOR_SOURCE_PATHS = [
   "shared/lib/chains/circulating.ts",
   "shared/lib/chains/index.ts",
   "shared/lib/classification/pegs.ts",
+  "shared/lib/classification/reserve-report.ts",
   "shared/lib/classification/resolve-implementation-launch-date.ts",
   "shared/lib/classification/resolve-mechanism-archetype.ts",
   "shared/lib/compare.ts",

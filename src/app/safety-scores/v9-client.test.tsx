@@ -419,6 +419,11 @@ describe("ReportCardsV9Client", () => {
     else expect(getMatrixRows()).toHaveLength(1);
   });
 
+  it("keeps the grade qualifiers when live data replaces the preview", async () => {
+    await renderWithCards([{ ...usdtCard(), provisional: true, gradeHold: { rawGrade: "B+", heldFromGenerationId: "gen-prev" } }]);
+    expect(getMatrixRows()[0]!.textContent).toMatch(/Provisional.*Grade held/);
+  });
+
   it("keeps the dated preview when the live publication is older, and lets a changed methodology win", async () => {
     holdPreviewClock();
     const older = mockCards([makeV9Card({ id: "asset-a", grade: "C", score: 55 })], { updatedAt: PREVIEW_PUBLISHED_AT_SEC - 600 });

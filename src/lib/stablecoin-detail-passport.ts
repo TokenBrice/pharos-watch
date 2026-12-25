@@ -5,10 +5,14 @@ import { hasBlacklistLedgerHistoryById } from "@shared/lib/blacklist-contract-sp
 import type { BlacklistStatus } from "@shared/lib/report-card-blacklist-matchers";
 import {
   BACKING_BADGE_STYLES,
+  FREEZE_STATUS_TAXONOMY,
+  FREEZE_STATUS_UNREVIEWED_LABEL,
   MECHANISM_ARCHETYPE_SHORT_LABELS,
-  POR_NEUTRAL_REPORT_LABEL,
   POR_TIER_STYLES,
-  getProofOfReservesStyle,
+  getProofOfReservesLabel,
+  lacksVerifiedReserveReport,
+  normalizeFreezeStatusFromReview,
+  type FreezeStatusKey,
 } from "@shared/lib/classification";
 import { GENIUS_REGIME_STATE } from "@shared/lib/compliance-regime-state";
 import { GENIUS_STATUS_SHORT_LABELS, GENIUS_STATUS_TEXT_CLS } from "@shared/lib/genius";
@@ -104,6 +108,14 @@ const ATTESTOR_PASSPORT_LABELS: Record<keyof typeof POR_TIER_STYLES, string> = {
   undisclosed: "Not disclosed",
 };
 
+const FREEZE_ARIA_LABELS: Record<FreezeStatusKey, string> = {
+  direct: "Freezable — issuer can freeze, block, or seize balances",
+  upstream: "Upstream freeze risk — freezing is inherited from an upstream issuer or collateral asset",
+  possible:
+    "Restrictable — admin surfaces could pause or restrict transfers but no holder-targeted freezing is confirmed",
+  "none-known": "Unfreezable — no issuer-level freeze, block, or seize capability",
+};
+
 function buildFreezePassportItem(
   coin: HeroPassportCoin,
   blacklistStatus: BlacklistStatus | null,
@@ -117,46 +129,27 @@ function buildFreezePassportItem(
       ? "#blacklist"
       : buildCoinTrackerLink(coin.id, "freezewatch", coin.symbol).href;
 
-  switch (blacklistStatus) {
-    case true:
-      return {
-        key: "freeze",
-        category: "Freeze",
-        value: "Yes",
-        href,
-        valueClass: FREEZE_TONE_RESTRICTED,
-        ariaLabel: "Freezable — issuer can freeze, block, or seize balances",
-      };
-    case "possible":
-      return {
-        key: "freeze",
-        category: "Freeze",
-        // One freeze vocabulary with the Freeze & seizure module.
-        value: "Restrictable",
-        href,
-        valueClass: FREEZE_TONE_RESTRICTED,
-        ariaLabel:
-          "Restrictable — admin surfaces could pause or restrict transfers but no holder-targeted freezing is confirmed",
-      };
-    case "inherited":
-      return {
-        key: "freeze",
-        category: "Freeze",
-        value: "Upstream risk",
-        href,
-        valueClass: FREEZE_TONE_RESTRICTED,
-        ariaLabel: "Upstream freeze risk — freezing is inherited from an upstream issuer or collateral asset",
-      };
-    default:
-      return {
-        key: "freeze",
-        category: "Freeze",
-        value: "No",
-        href,
-        valueClass: FREEZE_TONE_CLEAR,
-        ariaLabel: "Unfreezable — no issuer-level freeze, block, or seize capability",
-      };
+  const status = normalizeFreezeStatusFromReview(blacklistStatus);
+  if (status === null) {
+    // An unreviewed coin is not a finding that nobody can freeze it (ADR-29).
+    return {
+      key: "freeze",
+      category: "Freeze",
+      value: FREEZE_STATUS_UNREVIEWED_LABEL,
+      href,
+      valueClass: HERO_MUTED_CLASS,
+      ariaLabel: "Freeze powers not reviewed",
+    };
   }
+  const { passportLabel, tone } = FREEZE_STATUS_TAXONOMY[status];
+  return {
+    key: "freeze",
+    category: "Freeze",
+    value: passportLabel,
+    href,
+    valueClass: tone === "ok" ? FREEZE_TONE_CLEAR : FREEZE_TONE_RESTRICTED,
+    ariaLabel: FREEZE_ARIA_LABELS[status],
+  };
 }
 
 /**
@@ -330,14 +323,14 @@ export function buildHeroPassportItems({
     const tierStyle = attestorTier ? POR_TIER_STYLES[attestorTier] : null;
     // The engagement stays in the accessible name: the short visible value is
     // the tier, which must not hide whether the report is an examination.
-    const reportLabel = getProofOfReservesStyle(coin.proofOfReserves)?.label ?? POR_NEUTRAL_REPORT_LABEL;
+    const reportLabel = getProofOfReservesLabel(coin.proofOfReserves);
     items.push({
       key: "attestor",
       category: "Attestor",
       value: attestorTier ? ATTESTOR_PASSPORT_LABELS[attestorTier] : reportLabel,
       href: "#attestation",
       valueClass: tierStyle?.textCls,
-      ariaLabel: tierStyle
+      ariaLabel: tierStyle && !lacksVerifiedReserveReport(coin.proofOfReserves)
         ? `Reserve report: ${reportLabel}; ${tierStyle.label} — jump to Proof of Reserves`
         : `Reserve report: ${reportLabel} — jump to Proof of Reserves`,
     });

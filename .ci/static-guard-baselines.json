@@ -6,7 +6,7 @@
         "placeholderFallback": {
           "count": 1,
           "kind": "placeholderFallback",
-          "reason": "Legacy semantic placeholder pending explicit unavailable-state handling.",
+          "reason": "NR is the published no-grade label for a row without a report card; usedDefaultSafety records the substitution.",
           "fingerprints": [
             "a8817315bb3ae0be41ebc82d"
           ]
@@ -16,7 +16,7 @@
         "catchFailOpenReturn": {
           "count": 2,
           "kind": "catchFailOpenReturn",
-          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "reason": "Only a missing file in a caller-selected \"empty\" mode returns []; every other read error is rethrown.",
           "fingerprints": [
             "28d3c02af92e23aef8fa4cdc",
             "ee2cfc19f896da5edb0c42e0"
@@ -27,7 +27,7 @@
         "catchFailOpenReturn": {
           "count": 1,
           "kind": "catchFailOpenReturn",
-          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "reason": "Reader's own local browsing cache; an unreadable envelope means nothing is cached and the page fetches again.",
           "fingerprints": [
             "728574f4ad8f24b9f903c8c3"
           ]
@@ -37,7 +37,7 @@
         "placeholderFallback": {
           "count": 2,
           "kind": "placeholderFallback",
-          "reason": "Legacy semantic placeholder pending explicit unavailable-state handling.",
+          "reason": "CSV display labels only (NR, unknown); the null reason has its own column.",
           "fingerprints": [
             "b34168ac395b0857f2f2aacc",
             "1395cf2d983705dcc18d2e1b"
@@ -59,7 +59,7 @@
         "catchFailOpenReturn": {
           "count": 1,
           "kind": "catchFailOpenReturn",
-          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "reason": "Logs live-reserve-breaker-bulk-read-failed and falls back to per-outcome breaker writes.",
           "fingerprints": [
             "1d7d9190470de0e7730eee0e"
           ]
@@ -141,7 +141,7 @@
         "catchFailOpenReturn": {
           "count": 1,
           "kind": "catchFailOpenReturn",
-          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "reason": "Optional top-signal text in an alert; an unreadable column omits the line and changes no alert decision.",
           "fingerprints": [
             "add19d8f6f97b66a1eb3157a"
           ]
@@ -151,19 +151,9 @@
         "jsonEmptyFallback": {
           "count": 1,
           "kind": "jsonEmptyFallback",
-          "reason": "Legacy empty JSON fallback pending unavailable-state handling.",
+          "reason": "Decodes this run's own serialized metadata to append a field; no upstream or stored read.",
           "fingerprints": [
             "6661cf064f17e2421de1f4cc"
-          ]
-        }
-      },
-      "worker/src/lib/backfill-fx.ts": {
-        "catchFailOpenReturn": {
-          "count": 1,
-          "kind": "catchFailOpenReturn",
-          "reason": "Legacy catch fallback pending explicit failure propagation.",
-          "fingerprints": [
-            "fdb05c9da0ef02b064b69dd3"
           ]
         }
       },
@@ -171,7 +161,7 @@
         "jsonEmptyFallback": {
           "count": 1,
           "kind": "jsonEmptyFallback",
-          "reason": "Legacy empty JSON fallback pending unavailable-state handling.",
+          "reason": "Fails closed: the amount is set to null first and only a fully validated proof replaces it.",
           "fingerprints": [
             "e99f628e039c463c285409c9"
           ]
@@ -181,7 +171,7 @@
         "jsonEmptyFallback": {
           "count": 1,
           "kind": "jsonEmptyFallback",
-          "reason": "Legacy empty JSON fallback pending unavailable-state handling.",
+          "reason": "Fails closed: without lastWriteAdvanced === true the bucket is failed and the run is degraded and retryable.",
           "fingerprints": [
             "5a1bf6dc0ca3c3d48fe436c0"
           ]
@@ -191,7 +181,7 @@
         "catchFailOpenReturn": {
           "count": 1,
           "kind": "catchFailOpenReturn",
-          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "reason": "Fails closed: unreadable DEX sources give no corroboration.",
           "fingerprints": [
             "0de45835f4117ed7cbd3db55"
           ]
@@ -201,48 +191,9 @@
         "jsonEmptyFallback": {
           "count": 1,
           "kind": "jsonEmptyFallback",
-          "reason": "Legacy empty JSON fallback pending unavailable-state handling.",
+          "reason": "Decodes this run's own serialized error metadata; the classified error is persisted either way.",
           "fingerprints": [
             "455e666f66f0dabc746b1d6b"
-          ]
-        }
-      },
-      "worker/src/lib/historical-market-prices.ts": {
-        "catchFailOpenReturn": {
-          "count": 1,
-          "kind": "catchFailOpenReturn",
-          "reason": "Legacy catch fallback pending explicit failure propagation.",
-          "fingerprints": [
-            "4816a3ebb471a93b752b632e"
-          ]
-        }
-      },
-      "worker/src/lib/live-reserves/store-history-read.ts": {
-        "catchFailOpenReturn": {
-          "count": 1,
-          "kind": "catchFailOpenReturn",
-          "reason": "Legacy catch fallback pending explicit failure propagation.",
-          "fingerprints": [
-            "0de45835f4117ed7cbd3db55"
-          ]
-        },
-        "jsonEmptyFallback": {
-          "count": 1,
-          "kind": "jsonEmptyFallback",
-          "reason": "Legacy empty JSON fallback pending unavailable-state handling.",
-          "fingerprints": [
-            "d03f3997b7c6d89783eb03e9"
-          ]
-        }
-      },
-      "worker/src/lib/price-cache.ts": {
-        "jsonStringArrayFallback": {
-          "count": 2,
-          "kind": "jsonStringArrayFallback",
-          "reason": "Legacy array fallback pending validated decoding.",
-          "fingerprints": [
-            "960eef9701a237d5a342c66a",
-            "abecb8df958a7900aa5d48d1"
           ]
         }
       },
@@ -250,7 +201,7 @@
         "jsonEmptyFallback": {
           "count": 1,
           "kind": "jsonEmptyFallback",
-          "reason": "Legacy empty JSON fallback pending unavailable-state handling.",
+          "reason": "Decodes this attempt's own serialized metadata; the terminal identity fields are written either way.",
           "fingerprints": [
             "c188ef504d0cfa653c11423c"
           ]
@@ -260,19 +211,9 @@
         "catchFailOpenReturn": {
           "count": 1,
           "kind": "catchFailOpenReturn",
-          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "reason": "Reports status_transition_list_failed through onIssue before returning no rows.",
           "fingerprints": [
             "a00f016c3c976ddf5d81ecb2"
-          ]
-        }
-      },
-      "worker/src/lib/supply-integrity.ts": {
-        "catchFailOpenReturn": {
-          "count": 1,
-          "kind": "catchFailOpenReturn",
-          "reason": "Legacy catch fallback pending explicit failure propagation.",
-          "fingerprints": [
-            "1b99ce21f068e1617e57d46e"
           ]
         }
       },
@@ -280,19 +221,9 @@
         "catchFailOpenReturn": {
           "count": 1,
           "kind": "catchFailOpenReturn",
-          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "reason": "Fails open on purpose: a corrupt cached peak must not suppress a future peak-worsened event.",
           "fingerprints": [
             "599da0a202135ce8d68453f3"
-          ]
-        }
-      },
-      "worker/src/telegram/delivery/jobs.ts": {
-        "jsonEmptyFallback": {
-          "count": 1,
-          "kind": "jsonEmptyFallback",
-          "reason": "Legacy empty JSON fallback pending unavailable-state handling.",
-          "fingerprints": [
-            "c212c916274e8a48d95961b8"
           ]
         }
       },
@@ -300,7 +231,7 @@
         "catchFailOpenReturn": {
           "count": 1,
           "kind": "catchFailOpenReturn",
-          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "reason": "Records topCoins in unavailableFields before returning no rows.",
           "fingerprints": [
             "e6313920d176aadd9bf47f86"
           ]
@@ -485,17 +416,6 @@
           ]
         }
       },
-      "worker/src/api/backfill-dews.ts": {
-        "d1-heavy-table-scan": {
-          "count": 2,
-          "kind": "d1-heavy-table-scan",
-          "reason": "Existing D1 query pending a bounded or indexed replacement.",
-          "fingerprints": [
-            "08bddea2710de83d654038ab",
-            "f495c1c3cb22d65f9c5321bd"
-          ]
-        }
-      },
       "worker/src/api/og-depeg.ts": {
         "d1-heavy-table-scan": {
           "count": 1,
@@ -616,16 +536,6 @@
           ]
         }
       },
-      "worker/src/lib/depeg-resolver-errata-store.ts": {
-        "d1-heavy-table-scan": {
-          "count": 1,
-          "kind": "d1-heavy-table-scan",
-          "reason": "Existing D1 query pending a bounded or indexed replacement.",
-          "fingerprints": [
-            "63849415c3e66117aa8d7bd0"
-          ]
-        }
-      },
       "worker/src/lib/depeg-resolver-incident-store.ts": {
         "interpolation": {
           "count": 2,
@@ -651,14 +561,6 @@
         }
       },
       "worker/src/lib/depeg-resolver-publication-store.ts": {
-        "d1-heavy-table-scan": {
-          "count": 1,
-          "kind": "d1-heavy-table-scan",
-          "reason": "Existing D1 query pending a bounded or indexed replacement.",
-          "fingerprints": [
-            "12fb8caec4273be22a750a6f"
-          ]
-        },
         "interpolation": {
           "count": 2,
           "kind": "debt",
@@ -681,13 +583,12 @@
       },
       "worker/src/lib/dews/persistence.ts": {
         "d1-heavy-table-scan": {
-          "count": 3,
+          "count": 2,
           "kind": "d1-heavy-table-scan",
           "reason": "Existing D1 query pending a bounded or indexed replacement.",
           "fingerprints": [
             "ea562b358badeb0b9433d48b",
-            "6ec1788ccb7033b8484aa207",
-            "e3fc25a905d3491e24289c2a"
+            "6ec1788ccb7033b8484aa207"
           ]
         },
         "interpolation": {

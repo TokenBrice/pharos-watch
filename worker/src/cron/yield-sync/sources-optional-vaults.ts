@@ -41,9 +41,10 @@ const KongYboldVaultFields = {
 };
 const KongYboldResponseSchema = z.object({
   data: z.object({
-    ybold: z.object({ ...KongYboldVaultFields, tvl: z.object({ close: z.number() }) }),
+    ybold: z.object(KongYboldVaultFields),
     staked: z.object({
       ...KongYboldVaultFields,
+      tvl: z.object({ close: z.number() }),
       apy: z.object({ weeklyNet: z.number(), monthlyNet: z.number(), blockTime: z.string().regex(/^[0-9]+$/) }),
     }),
   }),
@@ -62,7 +63,7 @@ const YEARN_YBOLD_MAX_APY_PERCENT = 100;
  * Stability Pool return to holders who stake yBOLD into `ysyBOLD`, so the
  * published yield is the staked vault's and unstaked yBOLD earns nothing.
  * `weeklyNet` is the staked share price's 7-day return and `monthlyNet` its
- * 30-day one. TVL stays the yBOLD vault's own TVL.
+ * 30-day one. TVL is the staked vault's: unstaked yBOLD earns no part of it.
  *
  * Every unusable answer throws, so the run records the source as failed. The
  * identity checks stop a Yearn restructure from publishing an unrelated
@@ -76,8 +77,8 @@ export async function fetchYearnYboldSource(signal?: AbortSignal): Promise<Resol
       headers: { "Content-Type": "application/json", "User-Agent": USER_AGENT },
       body: JSON.stringify({
         query: `query($chainId: Int!, $ybold: String!, $staked: String!) {
-  ybold: vault(chainId: $chainId, address: $ybold) { address asset { address } tvl { close } meta { isRetired } }
-  staked: vault(chainId: $chainId, address: $staked) { address asset { address } apy { weeklyNet monthlyNet blockTime } meta { isRetired } }
+  ybold: vault(chainId: $chainId, address: $ybold) { address asset { address } meta { isRetired } }
+  staked: vault(chainId: $chainId, address: $staked) { address asset { address } tvl { close } apy { weeklyNet monthlyNet blockTime } meta { isRetired } }
 }`,
         variables: { chainId: 1, ybold: YEARN_YBOLD_VAULT, staked: YEARN_YSYBOLD_VAULT },
       }),
@@ -96,8 +97,8 @@ export async function fetchYearnYboldSource(signal?: AbortSignal): Promise<Resol
   ) throw new Error("Yearn Kong yBOLD vault identity changed");
   if (ybold.meta.isRetired || staked.meta.isRetired) throw new Error("Yearn retired a yBOLD vault");
 
-  const sourceTvlUsd = ybold.tvl.close;
-  if (sourceTvlUsd < YEARN_YBOLD_MIN_TVL_USD) throw new Error(`Yearn yBOLD TVL ${sourceTvlUsd} is below the publication floor`);
+  const sourceTvlUsd = staked.tvl.close;
+  if (sourceTvlUsd < YEARN_YBOLD_MIN_TVL_USD) throw new Error(`Yearn staked yBOLD TVL ${sourceTvlUsd} is below the publication floor`);
   const apy = staked.apy.weeklyNet * 100;
   if (apy < 0 || apy > YEARN_YBOLD_MAX_APY_PERCENT) throw new Error(`Yearn staked yBOLD 7-day return ${apy}% is outside the accepted range`);
   const providerApy30d = staked.apy.monthlyNet * 100;

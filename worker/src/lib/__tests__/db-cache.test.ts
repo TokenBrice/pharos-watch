@@ -215,7 +215,7 @@ describe("getPriceCache", () => {
     }
   });
 
-  it("falls back to empty source arrays when cached source JSON is malformed", async () => {
+  it("keeps malformed source JSON unknown instead of empty", async () => {
     const { db } = makeDb({
       fullRows: [
         { ...USDC_FULL_ROW, agree_sources_json: "{bad-json", consensus_sources_json: JSON.stringify({ not: "array" }) },
@@ -224,8 +224,8 @@ describe("getPriceCache", () => {
 
     const cache = await getPriceCache(db);
 
-    expect(cache.get("usdc-circle")?.agreeSources).toEqual([]);
-    expect(cache.get("usdc-circle")?.consensusSources).toEqual([]);
+    expect(cache.get("usdc-circle")?.agreeSources).toBeUndefined();
+    expect(cache.get("usdc-circle")?.consensusSources).toBeUndefined();
   });
 
   it("propagates missing metadata-column errors without fallback", async () => {

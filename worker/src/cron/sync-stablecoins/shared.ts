@@ -1,3 +1,4 @@
+import { createCronResult, type CronMetadataRecord } from "../../lib/cron-result";
 import { logWorkerEvent, logWorkerEventArgs } from "../../lib/structured-log";
 import { ChainPartitionProvenanceSchema, decodePublishedPegType, StablecoinListResponseSchema, SupplyChainGuardProvenanceSchema, SupplyObservedAtKindSchema } from "@shared/types/supply";
 import { PriceDerivationSchema, PricePublicationReasonSchema } from "@shared/types/price";
@@ -319,25 +320,38 @@ export function summarizeValidationIssues(issues: string): string {
   return `${issues.slice(0, VALIDATION_ISSUES_MAX_CHARS)}...`;
 }
 
-export function buildSyncMetadata(
-  metadata: Record<string, unknown>,
-  options?: {
-    cacheWriteMode?: SyncCacheWriteMode;
-    casSkipped?: boolean;
-    downstreamSafe?: boolean;
-    capabilities?: Partial<SyncCapabilities>;
-  },
-): string {
+interface SyncMetadataOptions {
+  cacheWriteMode?: SyncCacheWriteMode;
+  casSkipped?: boolean;
+  downstreamSafe?: boolean;
+  capabilities?: Partial<SyncCapabilities>;
+}
+
+function buildSyncMetadataRecord<T extends Record<string, unknown>>(metadata: T, options?: SyncMetadataOptions) {
   const capabilities: SyncCapabilities = {
     stablecoinsCache: options?.capabilities?.stablecoinsCache ?? options?.downstreamSafe ?? false,
     depegPipeline: options?.capabilities?.depegPipeline ?? false,
   };
-  return JSON.stringify({
+  return {
     ...metadata,
     cacheWriteMode: options?.cacheWriteMode ?? "no-write",
     casSkipped: options?.casSkipped ?? options?.cacheWriteMode === "skipped-newer",
     downstreamSafe: capabilities.stablecoinsCache,
     capabilities,
+  };
+}
+
+export function buildSyncMetadata(metadata: Record<string, unknown>, options?: SyncMetadataOptions): string {
+  return JSON.stringify(buildSyncMetadataRecord(metadata, options));
+}
+
+/** Every degraded early return names a machine-readable reason (ADR-31). */
+export function createDegradedSyncResult(
+  itemCount: number, metadata: Record<string, unknown> & { reason: string }, options?: SyncMetadataOptions,
+): CronResult {
+  return createCronResult({
+    status: "degraded", itemCount,
+    metadata: buildSyncMetadataRecord(metadata, options) as unknown as CronMetadataRecord & { reason: string },
   });
 }
 

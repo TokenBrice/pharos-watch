@@ -144,6 +144,7 @@ export async function buildBackfillPlan(opts: {
   const commodityPeers = commodityPegs.length > 0
     ? await fetchHistoricalCommodityPeers(commodityRange, coingeckoApiKey, commodityPegs, db)
     : {};
+  // A failed ECB read (null) leaves its currencies without a series, so execution skips those coins.
   const fxSeries = { ...fxSeriesPrimary, ...fxSeriesSecondary };
 
   return {

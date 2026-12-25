@@ -1,3 +1,4 @@
+import { resolveBlacklistStatusBucket } from "@shared/lib/blacklist-status-buckets";
 import type { BlacklistStatus } from "@shared/lib/report-card-blacklist-matchers";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { isBlacklistTrackedStablecoinId } from "@shared/lib/blacklist-contract-specs";
@@ -74,19 +75,7 @@ function resolveBlacklist(
     return createPresetStatus(BLACKLIST_STATUS_PRESETS.live);
   }
 
-  if (blacklistStatus === true) {
-    return createPresetStatus(BLACKLIST_STATUS_PRESETS.yes);
-  }
-
-  if (blacklistStatus === "inherited") {
-    return createPresetStatus(BLACKLIST_STATUS_PRESETS.upstream);
-  }
-
-  if (blacklistStatus === "possible") {
-    return createPresetStatus(BLACKLIST_STATUS_PRESETS.possible);
-  }
-
-  return createPresetStatus(BLACKLIST_STATUS_PRESETS.no);
+  return createPresetStatus(BLACKLIST_STATUS_PRESETS[resolveBlacklistStatusBucket(blacklistStatus)]);
 }
 
 function formatBlacklist(

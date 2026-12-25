@@ -22,7 +22,7 @@ import { PUBLIC_DATASET_CURRENT_DATE } from "@/lib/datasets/public-dataset-curre
 import { buildPharosOrganizationSummaryNode, safeJsonLd } from "@/lib/json-ld";
 import { buildPageMetadata } from "@/lib/page-metadata";
 import { buildPharosUrnJsonLdIdentifier } from "@/lib/pharos-urn-json-ld";
-import { getSnapshotSafetyAssessment } from "@/lib/safety-grade-snapshot";
+import { formatSafetyScoreCell, getSnapshotSafetyAssessment } from "@/lib/safety-grade-snapshot";
 import { MICA_CLIFF_EVENT_DATE } from "@shared/lib/compliance-regime-state";
 import { MICA_AUTHORIZATION_TYPE_LABELS, MICA_STATUS_BADGE_STYLES } from "@shared/lib/mica";
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
@@ -125,7 +125,7 @@ function MicaRow({ row }: { row: MicaComplianceRow }) {
         )}
       </td>
       <td className="pharos-numeric">
-        {safety ? `${safety.grade}${safety.score !== null ? ` (${safety.score})` : ""}` : <HubEmptyCell label="Not rated" />}
+        {safety ? formatSafetyScoreCell(safety) : <HubEmptyCell label="Not rated" />}
       </td>
     </tr>
   );

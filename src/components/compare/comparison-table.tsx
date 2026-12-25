@@ -12,6 +12,7 @@ import {
   MECHANISM_ARCHETYPE_SHORT_LABELS,
   THREAT_BAND_LABELS,
   THREAT_BAND_STYLES,
+  getFreezeStatusLabel,
   isThreatBand,
 } from "@shared/lib/classification";
 import {
@@ -344,18 +345,7 @@ function bindingCapSummary(coin: ComparisonCoinEntry): ReactNode {
 }
 
 function blacklistLabel(coin: ComparisonCoinEntry): string {
-  switch (coin.meta.blacklistStatus) {
-    case true:
-      return "Direct freeze power";
-    case "inherited":
-      return "Upstream freeze exposure";
-    case "possible":
-      return "Freeze power possible";
-    case false:
-      return "No known freeze power";
-    default:
-      return "Not reviewed";
-  }
+  return getFreezeStatusLabel(coin.meta.blacklistStatus, "liveCompareLabel");
 }
 
 function safetyGradeLabel(coin: ComparisonCoinEntry): ReactNode {

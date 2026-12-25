@@ -7,7 +7,9 @@ import {
   GOVERNANCE_LABELS,
   STABLECOIN_STATUS_LABELS,
   getProfilePegLabel,
-  getProofOfReservesStyle,
+  getProofOfReservesLabel,
+  lacksVerifiedReserveReport,
+  NO_VERIFIED_RESERVE_REPORT_LABEL,
 } from "@shared/lib/classification";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { getInfrastructureLabel } from "@shared/lib/infrastructure";
@@ -54,8 +56,8 @@ import { buildContractDeploymentParts } from "@/lib/contract-deployment-summary"
 import { PUBLIC_DATASET_CURRENT_DATE } from "@/lib/datasets/public-dataset-current";
 import { dateScore, formatFuzzyDate, isWithinPostLaunchRetentionWindow } from "@/lib/pre-launch";
 import type { FaqItem } from "@/lib/faq";
-import { lacksVerifiedReserveReport, normalizeWhitespace } from "@/lib/page-metadata";
-import { getSnapshotSafetyAssessment, type SnapshotReleasePin } from "@/lib/safety-grade-snapshot";
+import { normalizeWhitespace } from "@/lib/page-metadata";
+import { formatSafetyQualifierSuffix, getSnapshotSafetyAssessment, type SnapshotReleasePin } from "@/lib/safety-grade-snapshot";
 import { getCurrentRedemptionConfig } from "@/lib/redemption-review-currency";
 import { STABLECOIN_HISTORICAL_CONTEXT } from "@/lib/stablecoin-detail-historical-context";
 import { buildPegLandingUrl } from "@/lib/peg-landing";
@@ -246,14 +248,12 @@ function VariantRelationshipSummary({ coin }: { coin: StablecoinMeta }) {
   );
 }
 
-/** A reviewed absence or unretrievable report, never a named provider as positive evidence (ADR-29). */
-const NO_VERIFIED_RESERVE_REPORT = "no independently verified public reserve report";
-
 function describeReserveEvidence(coin: StablecoinMeta): string {
   const proof = coin.proofOfReserves;
-  if (lacksVerifiedReserveReport(proof)) return NO_VERIFIED_RESERVE_REPORT;
+  // Mid-sentence form of the shared absence label, never a named provider (ADR-29).
+  if (lacksVerifiedReserveReport(proof)) return NO_VERIFIED_RESERVE_REPORT_LABEL.replace(/^No/, "no");
   if (proof) {
-    const label = getProofOfReservesStyle(proof)?.label ?? proof.type.replace(/-/g, " ");
+    const label = getProofOfReservesLabel(proof);
     return proof.provider ? `${label} from ${proof.provider}` : label;
   }
   if (coin.liveReservesConfig?.adapter === "alchemix-myt") {
@@ -308,8 +308,8 @@ function buildSafetyAnswer(coin: StablecoinMeta, release?: SnapshotReleasePin): 
   }
 
   const gradeClause = assessment.score !== null
-    ? `${assessment.grade} (${assessment.score}/100)`
-    : assessment.grade;
+    ? `${assessment.grade} (${assessment.score}/100${formatSafetyQualifierSuffix(assessment)})`
+    : `${assessment.grade}${formatSafetyQualifierSuffix(assessment)}`;
   const tierSentence = {
     safe: "That grade is in the Score's upper band, which does not rule out losses.",
     neutral: "That is a middle-band grade: it meets baseline expectations but carries meaningful weaknesses.",
@@ -327,7 +327,7 @@ function buildSafetyAnswer(coin: StablecoinMeta, release?: SnapshotReleasePin): 
 function compactReserveEvidence(coin: StablecoinMeta): string {
   const proof = coin.proofOfReserves;
   if (!proof || lacksVerifiedReserveReport(proof)) return describeReserveEvidence(coin);
-  const label = getProofOfReservesStyle(proof)?.label ?? proof.type.replace(/-/g, " ");
+  const label = getProofOfReservesLabel(proof);
   const provider = proof.provider?.trim();
   // A trailing abbreviation ("S.r.l.") still reads as a name; a mid-field stop or clause does not.
   const named = provider && provider.length <= 60 && !/[();]|[.,]\s/.test(provider) ? ` from ${provider.replace(/\.$/, "")}` : "";
@@ -721,7 +721,7 @@ function buildBackingAnswer(coin: StablecoinMeta): string {
   }
 
   const proof = coin.proofOfReserves;
-  const proofLabel = getProofOfReservesStyle(proof)?.label ?? proof?.type.replace(/-/g, " ") ?? null;
+  const proofLabel = getProofOfReservesLabel(proof);
   // Some provider fields carry review prose rather than a name; only short names read as an attestor.
   const attestor = proof?.provider && proof.provider.length <= 80 && !/\.\s/.test(proof.provider) ? proof.provider : null;
   const periodEnd = proof?.latestReport?.periodEnd;
@@ -901,8 +901,8 @@ function ProofOfReservesValue({ coin, linkReserves }: { coin: StablecoinMeta; li
     );
   }
 
-  const style = getProofOfReservesStyle(proof);
-  const label = style?.label ?? proof.type.replace(/-/g, " ");
+  const label = getProofOfReservesLabel(proof);
+  if (lacksVerifiedReserveReport(proof)) return <span>{label}.</span>;
   const providerText = proof.provider ? `${label} by ${proof.provider}` : label;
 
   return (

@@ -104,3 +104,15 @@ jobs:
         run: >-
           node --import tsx worker/scripts/compute-dependency-scenarios.ts
           --mode publish --out-dir "${SCENARIO_OUT_DIR}"
+
+  incident:
+    needs: scenarios
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+      issues: write
+    uses: $/.github/workflows/upsert-incident-issue.yml
+    with:
+      key: dependency-scenarios-refresh
+      title: Dependency scenarios refresh failed
+      outcome: ${{ needs.scenarios.result == 'success' && 'success' || 'failure' }}

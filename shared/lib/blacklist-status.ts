@@ -1,17 +1,14 @@
+import { isBlacklistStatus } from "./classification/freeze";
 import {
   getBlacklistStatusLabel,
   type BlacklistStatus,
 } from "./report-card-blacklist-matchers";
 import { CLIENT_TRACKED_META_BY_ID } from "./stablecoins/client-registry";
 
-function isResolvedBlacklistStatus(value: unknown): value is BlacklistStatus {
-  return value === true || value === false || value === "possible" || value === "inherited";
-}
-
 function getTrackedBlacklistStatus(stablecoinId: string): BlacklistStatus | null {
   const metadata = CLIENT_TRACKED_META_BY_ID.get(stablecoinId);
   const reviewedStatus = metadata?.blacklistStatus;
-  if (isResolvedBlacklistStatus(reviewedStatus)) return reviewedStatus;
+  if (isBlacklistStatus(reviewedStatus)) return reviewedStatus;
   return null;
 }
 

@@ -33,6 +33,7 @@ import {
 } from "../../lib/reserve-checkpoint";
 import type { ScheduledCheckpointIdentity } from "../../lib/scheduled-checkpoint-primitives";
 import { createLeaseOwner } from "../../lib/cron-lease-primitives";
+import { boundedWindowWait } from "../../lib/d1-overload-retry";
 import { getReserveProducerPriority } from "../../lib/reserve-producer-priority";
 import { LIVE_RESERVE_CONTINUATION_BUDGETS, LIVE_RESERVE_PRODUCER_BUDGETS, resolveLiveReserveSyncBudgetConfig } from "../../cron/sync-live-reserves-config";
 
@@ -49,6 +50,12 @@ function checkpointIdentity(checkpoint: ScheduledRecoveryCheckpoint): ScheduledC
   };
 }
 
+/** Checkpoint writes may wait out a D1 window only inside the slot deadline and this claim's recovery lease. */
+function checkpointWindowWait(runtime: ScheduledRuntimeContext, checkpoint?: ScheduledRecoveryCheckpoint) {
+  const leaseUntil = checkpoint?.recoveryLeaseUntil;
+  return boundedWindowWait(runtime.deadline.platformDeadlineMs, leaseUntil == null ? null : leaseUntil * 1000 - 5_000);
+}
+
 function isReserveQueueExhausted(checkpoint: ScheduledRecoveryCheckpoint): boolean {
   return checkpoint.nextItemKey === null && checkpoint.itemsDone === checkpoint.itemsTotal;
 }
@@ -62,7 +69,8 @@ function checkpointTask(
     ...task,
     run: async (signal, reportProgress) => {
       const identity = checkpointIdentity(checkpoint);
-      await setLiveReserveCheckpointChildDisposition(runtime.db, identity, task.job, "running");
+      await setLiveReserveCheckpointChildDisposition(runtime.db, identity, task.job, "running",
+        undefined, checkpointWindowWait(runtime, checkpoint));
       try {
         const result = await task.run(signal, reportProgress);
         const checkpointAfterTask =
@@ -76,11 +84,13 @@ function checkpointTask(
               : checkpointAfterTask != null && !isReserveQueueExhausted(checkpointAfterTask)
                 ? checkpointAfterTask.itemsDone > 0 ? "continuation_pending" : "not_started"
                 : "completed";
-        await setLiveReserveCheckpointChildDisposition(runtime.db, identity, task.job, childDisposition);
+        await setLiveReserveCheckpointChildDisposition(runtime.db, identity, task.job, childDisposition,
+          undefined, checkpointWindowWait(runtime, checkpoint));
         return result;
       } catch (error) {
         try {
-          await setLiveReserveCheckpointChildDisposition(runtime.db, identity, task.job, "failed");
+          await setLiveReserveCheckpointChildDisposition(runtime.db, identity, task.job, "failed",
+            undefined, checkpointWindowWait(runtime, checkpoint));
         } catch (checkpointError) {
           logWorkerEventArgs("handler", "warn", `[hourly-live-reserves] Failed to mark ${task.job} checkpoint failed:`, checkpointError);
         }
@@ -208,7 +218,8 @@ async function recordContinuationTasks(
 ): Promise<ScheduledSlotSummary> {
   const reason = "reserve-cohort-continuation";
   for (const task of tasks) {
-    await setLiveReserveCheckpointChildDisposition(runtime.db, checkpoint, task.job, "not_started");
+    await setLiveReserveCheckpointChildDisposition(runtime.db, checkpoint, task.job, "not_started",
+      undefined, checkpointWindowWait(runtime));
     await logSkippedCronRun(runtime, {
       job: task.job, status: "skipped_neutral", reason,
       message: "Cohort tail waits for a fresh continuation budget after the reserve frontier settles",
@@ -256,7 +267,7 @@ export async function runFourHourlyReserveSyncSlot(runtime: ScheduledRuntimeCont
       slotStartedAt: runtime.slotStartedAt,
       invocationId: runtime.invocationId ?? createLeaseOwner("reserve-checkpoint"),
       workerVersion: runtime.workerVersion ?? null,
-    }));
+    }, checkpointWindowWait(runtime)));
   const identity = checkpointIdentity(checkpoint);
   const [reserveAdapterGroup, redemptionGroup, kinesisGroup, postSyncGroup] =
     buildReserveSyncSlotGroups(runtime, checkpoint);
@@ -297,25 +308,28 @@ export async function runFourHourlyReserveSyncSlot(runtime: ScheduledRuntimeCont
     && mainSummary.jobsSkipped === 0;
   if (!reserveStageCompleted || syncTask) {
     summaries.push(await recordContinuationTasks(runtime, identity, [...redemptionTasks, ...postSyncTasks]));
+    let handoff: "ready" | "superseded" | undefined;
     if (mainSummary.jobsErrored === 0 && mainSummary.jobsSkipped === 0) {
-      await continueLiveReserveCheckpoint(runtime.db, identity);
+      handoff = await continueLiveReserveCheckpoint(runtime.db, identity, null, checkpointWindowWait(runtime, checkpoint));
     } else if (mainFailedAfterQueueExhaustion) {
       const reason = mainSummary.jobs.find((job) => job.job === identity.job)?.reason;
       // One cron-only retry. The producer resumes at the exhausted frontier,
       // carrying its persisted cohort grade without fetching adapters again.
       if ((reason?.startsWith("reserve-seal-overload:") || reason?.startsWith("reserve-seal-deadline:")) && checkpointAfterMain.error == null) {
-        await continueLiveReserveCheckpoint(runtime.db, identity, reason);
+        await continueLiveReserveCheckpoint(runtime.db, identity, reason, checkpointWindowWait(runtime, checkpoint));
       } else {
         await finishLiveReserveCheckpoint(runtime.db, identity, {
           state: "failed", error: reason?.startsWith("reserve-seal") ? reason
             : "live reserve queue exhausted without a successful result",
-        });
+        }, checkpointWindowWait(runtime, checkpoint));
       }
     }
     const summary = mergeScheduledSlotSummaries(summaries);
     // Only successful, durably ready producer handoffs may chain immediately.
     // Failed tails below remain cron-recoverable, never a hot Queue retry loop.
-    if (mainSummary.jobsErrored === 0 && mainSummary.jobsSkipped === 0 && summary.jobsErrored === 0) {
+    // A superseded handoff already has a successor, so a second wakeup would duplicate it.
+    if (mainSummary.jobsErrored === 0 && mainSummary.jobsSkipped === 0 && summary.jobsErrored === 0
+      && handoff !== "superseded") {
       summary.reserveContinuation = {
         version: 1, scheduleKey: "fourHourlyReserveSync", slotStartedAt: checkpoint.slotStartedAt,
         attemptNo: checkpoint.attemptNo, executionGeneration: checkpoint.executionGeneration,
@@ -353,14 +367,14 @@ export async function runFourHourlyReserveSyncSlot(runtime: ScheduledRuntimeCont
     await finishLiveReserveCheckpoint(runtime.db, identity, {
       state: "completed",
       error: null,
-    });
+    }, checkpointWindowWait(runtime, checkpoint));
     // Only a completed cohort has no child D1 work left: an errored child may
     // be an abandoned one whose publication is still in flight.
     summary.reserveTailSettled = true;
   } else if (isReserveQueueExhausted(checkpointAfterChildren)) {
     // A settled failed consumer is still a real error, but retries need not
     // wait for a synthetic abandonment or the expired 15-minute claim.
-    await continueLiveReserveCheckpoint(runtime.db, identity);
+    await continueLiveReserveCheckpoint(runtime.db, identity, null, checkpointWindowWait(runtime, checkpoint));
   }
   return summary;
 }

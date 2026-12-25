@@ -33,6 +33,8 @@ const HEX_UINT256_PREFIX_RE = /^0x[\da-f]{64}/i;
 
 // get_dy(int128,int128,uint256) selector
 const GET_DY_SELECTOR = "0x5e0d443f";
+// get_dy(uint256,uint256,uint256) selector (Twocrypto and Tricrypto pools)
+const GET_DY_UINT256_SELECTOR = "0x556d6e9f";
 // get_dy_underlying(int128,int128,uint256) selector
 const GET_DY_UNDERLYING_SELECTOR = "0x07211ef7";
 
@@ -62,6 +64,8 @@ export interface CurveOnchainBatch {
   routeTypeByCoinId: Map<string, CurveRouteType>;
   hopDepthByCoinId: Map<string, number>;
   sellGuardRejections?: CurveSellGuardRejection[];
+  /** Chains without a usable block this run; only their own pools (and hops through them) go unpriced. */
+  unavailableChains?: Record<string, string>;
 }
 
 export interface UsdcUsdMark {
@@ -101,37 +105,32 @@ export async function fetchCurveOnchainPrices(
   // so calls are pinned to a single block and callers can enforce upstream freshness.
   const chains = Array.from(new Set(configs.map((c) => c.chain)));
   const blockByChain = new Map<string, { blockNumber: number; blockTimestamp: number }>();
-  type ChainResolution =
-    | { chain: string; blockNumber: number; blockTimestamp: number }
-    | { chain: string; error: string };
   // allSettled: a rejected chain must not leave sibling RPCs in flight while the
-  // caller opens more fetches; the first rejection is still rethrown once all settle.
-  const settledResolutions = await Promise.allSettled(
-    chains.map(async (chain): Promise<ChainResolution> => {
-      const blockNumber = await fetchEvmBlockNumber(chain, { chainRpcs, signal });
-      if (blockNumber == null) return { chain, error: `eth_blockNumber unavailable for ${chain}` };
-      const blockTimestamp = await fetchEvmBlockTimestamp(chain, blockNumber, { chainRpcs, signal });
-      if (blockTimestamp == null) return { chain, error: `eth_getBlockByNumber timestamp unavailable for ${chain}` };
-      return { chain, blockNumber, blockTimestamp };
-    }),
-  );
-  const chainResolutions: ChainResolution[] = settledResolutions.map((settled) => {
-    if (settled.status === "rejected") throw settled.reason;
-    return settled.value;
-  });
-  for (const entry of chainResolutions) {
-    if ("error" in entry) {
-      return { kind: "upstream-error", value: emptyBatch, reason: entry.error };
-    }
-    const blockAgeSec = Math.floor(Date.now() / 1000) - entry.blockTimestamp;
+  // caller opens more fetches. Only a caller abort is rethrown once all settle.
+  const settledBlocks = await Promise.allSettled(chains.map(async (chain) => {
+    const blockNumber = await fetchEvmBlockNumber(chain, { chainRpcs, signal });
+    if (blockNumber == null) throw new Error(`eth_blockNumber unavailable for ${chain}`);
+    const blockTimestamp = await fetchEvmBlockTimestamp(chain, blockNumber, { chainRpcs, signal });
+    if (blockTimestamp == null) throw new Error(`eth_getBlockByNumber timestamp unavailable for ${chain}`);
+    const blockAgeSec = Math.floor(Date.now() / 1000) - blockTimestamp;
     if (blockAgeSec < 0 || blockAgeSec > maxAgeSec) {
-      return {
-        kind: "upstream-error",
-        value: emptyBatch,
-        reason: `block outside freshness budget on ${entry.chain}: age ${blockAgeSec}s, budget ${maxAgeSec}s`,
-      };
+      throw new Error(`block outside freshness budget on ${chain}: age ${blockAgeSec}s, budget ${maxAgeSec}s`);
     }
-    blockByChain.set(entry.chain, { blockNumber: entry.blockNumber, blockTimestamp: entry.blockTimestamp });
+    return { blockNumber, blockTimestamp };
+  }));
+  const unavailableChains: Record<string, string> = {};
+  for (const [index, settled] of settledBlocks.entries()) {
+    const chain = chains[index]!;
+    if (settled.status === "fulfilled") {
+      blockByChain.set(chain, settled.value);
+      continue;
+    }
+    if (signal?.aborted) throw settled.reason;
+    unavailableChains[chain] = settled.reason instanceof Error ? settled.reason.message : String(settled.reason);
+    logWorkerEventArgs("lib", "warn", `[curve-onchain] skipping ${chain}: ${unavailableChains[chain]}`);
+  }
+  if (chains.length > 0 && blockByChain.size === 0) {
+    return { kind: "upstream-error", value: { ...emptyBatch, unavailableChains }, reason: Object.values(unavailableChains)[0]! };
   }
 
   const configsById = new Map<string, CurvePoolConfig[]>();
@@ -147,16 +146,17 @@ export async function fetchCurveOnchainPrices(
   let rpcThrows = 0;
 
   for (const config of configs) {
+    const block = blockByChain.get(config.chain);
+    if (!block) continue;
     rpcAttempts++;
     try {
       const inputAmount = getDyQuoteAmount(config);
-      const selector = config.useUnderlying ? GET_DY_UNDERLYING_SELECTOR : GET_DY_SELECTOR;
+      const selector = config.useUnderlying ? GET_DY_UNDERLYING_SELECTOR
+        : config.indexAbi === "uint256" ? GET_DY_UINT256_SELECTOR : GET_DY_SELECTOR;
       const calldata = encodeGetDy(selector, config.inputIndex, config.outputIndex, inputAmount);
 
       // Metapool get_dy_underlying makes cross-pool calls requiring more gas
       const gas = config.useUnderlying ? "0x7A120" : undefined; // 500K gas
-      const block = blockByChain.get(config.chain);
-      if (!block) continue; // unreachable: chains is built from configs
       const resultHex = await fetchEvmCallHexAtBlock(
         config.chain, config.poolAddress, calldata, block.blockNumber, { signal, gas, chainRpcs },
       );
@@ -247,13 +247,16 @@ export async function fetchCurveOnchainPrices(
     routeTypeByCoinId,
     hopDepthByCoinId,
     sellGuardRejections,
+    ...(Object.keys(unavailableChains).length > 0 ? { unavailableChains } : {}),
   };
 
   if (rpcAttempts > 0 && rpcThrows === rpcAttempts) {
     return { kind: "upstream-error", value, reason: "all Curve pool RPC calls threw" };
   }
   if (prices.size === 0) {
-    return { kind: "no-data", value };
+    // An unread chain cannot support a clean "no price" claim for the pools on it.
+    const [unavailableReason] = Object.values(unavailableChains);
+    return unavailableReason ? { kind: "upstream-error", value, reason: unavailableReason } : { kind: "no-data", value };
   }
   return { kind: "ok", value };
 }

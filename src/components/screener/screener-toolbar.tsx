@@ -8,7 +8,6 @@ import { useJustEntered } from "@/hooks/use-just-entered";
 import type { TablePaginationProps } from "@/components/table-pagination";
 import { getSafetyGradeBadgeClassName } from "@/lib/report-card-ui";
 import {
-  BLACKLISTABLE_VALUES,
   PEG_VALUES,
   SAFETY_EVIDENCE_VALUES,
   SAFETY_GRADE_VALUES,
@@ -25,6 +24,8 @@ import {
   COIN_STATE_LABELS,
   CUSTODY_MODEL_LABELS,
   ECONOMIC_CONTROL_LABEL,
+  FREEZE_STATUS_KEYS,
+  FREEZE_STATUS_TAXONOMY,
   GOVERNANCE_LABELS_SHORT,
   MECHANISM_ARCHETYPE_LABELS,
   MINT_AUTHORITY_FILTER_VALUES,
@@ -57,12 +58,6 @@ const LIFECYCLE_LABELS: Record<StablecoinStatus, string> = {
   frozen: "Frozen",
 };
 
-const BLACKLISTABLE_LABELS: Record<BlacklistableValue, string> = {
-  yes: "Yes",
-  no: "No",
-  possible: "Possible",
-};
-
 type FilterPillOption<V extends string> = { value: V; label: string; title?: string };
 
 const TYPE_OPTIONS: readonly FilterPillOption<GovernanceType>[] = GOVERNANCE_TYPE_VALUES.map(
@@ -71,7 +66,7 @@ const TYPE_OPTIONS: readonly FilterPillOption<GovernanceType>[] = GOVERNANCE_TYP
 const MECHANISM_OPTIONS: readonly FilterPillOption<MechanismArchetype>[] =
   MECHANISM_ARCHETYPE_VALUES.map((value) => ({ value, label: MECHANISM_ARCHETYPE_LABELS[value] }));
 const BLACKLISTABLE_OPTIONS: readonly FilterPillOption<BlacklistableValue>[] =
-  BLACKLISTABLE_VALUES.map((value) => ({ value, label: BLACKLISTABLE_LABELS[value] }));
+  FREEZE_STATUS_KEYS.map((key) => ({ value: FREEZE_STATUS_TAXONOMY[key].bucketKey, label: FREEZE_STATUS_TAXONOMY[key].shortLabel }));
 const LIFECYCLE_OPTIONS: readonly FilterPillOption<StablecoinStatus>[] =
   SCREENER_LIFECYCLE_VALUES.map((value) => ({ value, label: LIFECYCLE_LABELS[value] }));
 const STATE_OPTIONS: readonly FilterPillOption<ScreenerStateValue>[] = SCREENER_STATE_VALUES.map((value) => ({

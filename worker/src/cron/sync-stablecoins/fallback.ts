@@ -7,7 +7,7 @@ import { logWorkerEvent, logWorkerEventArgs } from "../../lib/structured-log";
 import type { CronProgressReporter } from "../../lib/cron-logger";
 import type { CoinGeckoMcapData } from "./supplemental-assets";
 import {
-  buildSyncMetadata,
+  createDegradedSyncResult,
   clearPriceMetadata,
   loadFreshFxRates,
   loadPreviousStablecoinsById,
@@ -95,27 +95,20 @@ export async function restoreFallbackCacheState({
 
 /** No cache write: the omitted tracked coins have no readable prior row to restore from (R2). */
 function buildUnreadablePreviousPublicationResult(assetCount: number, rowsRead: number): CronResult {
-  return {
-    status: "degraded",
-    itemCount: assetCount,
-    metadata: buildSyncMetadata({
-      reason: "previous-stablecoins-publication-unreadable",
-      previousCacheState: "error",
-      rowsRead,
-      rowsWritten: 0,
-      rowsDropped: 0,
-      sourceCoverage: { defillama: false, coingeckoFallbackAssets: rowsRead },
-      fallbackMode: "coingecko-supply-fallback",
-      validationFailures: 0,
-      upstreamFetchOk: false,
-      payloadAccepted: false,
-      cacheWriteSucceeded: false,
-      depegPipelineSucceeded: false,
-    }, {
-      cacheWriteMode: "no-write",
-      capabilities: { stablecoinsCache: false, depegPipeline: false },
-    }),
-  };
+  return createDegradedSyncResult(assetCount, {
+    reason: "previous-stablecoins-publication-unreadable",
+    previousCacheState: "error",
+    rowsRead,
+    rowsWritten: 0,
+    rowsDropped: 0,
+    sourceCoverage: { defillama: false, coingeckoFallbackAssets: rowsRead },
+    fallbackMode: "coingecko-supply-fallback",
+    validationFailures: 0,
+    upstreamFetchOk: false,
+    payloadAccepted: false,
+    cacheWriteSucceeded: false,
+    depegPipelineSucceeded: false,
+  });
 }
 
 export async function syncViaCoingeckoFallback(

@@ -12,10 +12,10 @@ import { readRecord } from "@shared/lib/type-guards";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { getOnchainSupplyHoldReason, prefersOnChainSupplyMcap } from "@shared/lib/onchain-supply-probe";
 import { hasMissingPrice, type PeggedAsset } from "./enrich-prices";
-import { buildSyncMetadata, type CronResult, type PriceSourceHealth, type TrackedCoverageRestoreResult } from "./shared";
+import { buildSyncMetadata, createDegradedSyncResult, type CronResult, type PriceSourceHealth, type TrackedCoverageRestoreResult } from "./shared";
 import type { CanonicalDeduplicationResult } from "./phase-helpers";
 import type { SupplyGapReconciliationResult } from "./supply-gap-reconciliation";
-import type { SupplyChainGuardResult } from "./chain-dropout-guard";
+import type { ChainDropoutStateMissingReason, SupplyChainGuardResult } from "./chain-dropout-guard";
 import type { GtProbeStats } from "../../lib/geckoterminal-price-probe-stats";
 import {
   createEmptyPriceSourceHealthDistribution,
@@ -580,6 +580,8 @@ export function buildStablecoinsSyncResult(input: {
   stalenessCheckFailureReason?: string;
   supplyGapReconciliation?: SupplyGapReconciliationResult | null;
   supplyChainGuard?: Omit<SupplyChainGuardResult, "state">;
+  /** Why the guard state row does not carry this supply generation. */
+  supplyChainGuardStateMissing?: ChainDropoutStateMissingReason;
   missingLegsNotStarted?: string[];
   trackedCoverage?: TrackedCoverageRestoreResult | null;
   gtProbe: { stats: GtProbeStats };
@@ -721,6 +723,8 @@ export function buildStablecoinsSyncResult(input: {
       unavailableAssetCount: guard.unavailableAssetIds.length,
       historyFetches: guard.historyFetches,
       stateReadFailed: guard.stateReadFailed,
+      stateGeneration: input.supplyChainGuardStateMissing ? null : input.syncStartSec,
+      ...(input.supplyChainGuardStateMissing ? { stateMissingReason: input.supplyChainGuardStateMissing } : {}),
     };
   }
   // R4: the status driver leads the findings; quarantine stays an
@@ -733,6 +737,7 @@ export function buildStablecoinsSyncResult(input: {
   const qualityReasons = [
     ...(degradedReason ? [degradedReason] : []),
     ...(supplyQuarantined ? ["supply-chain-dropout-quarantine"] : []),
+    ...(input.supplyChainGuardStateMissing ? ["supply-chain-guard-state-missing"] : []),
     ...depegObservation.reasons,
     ...(preferredNativeSupply ? [preferredNativeSupply.reason] : []),
     ...(input.missingLegsNotStarted?.length ? ["supply-missing-leg-not-started"] : []),
@@ -1001,27 +1006,17 @@ export function buildBlockedInvalidPayloadResult(input: CachePublicationMetadata
   validationContext: "main" | "fallback";
   stablecoinsCacheAgeSec: number | null;
 }): CronResult {
-  return {
-    status: "degraded",
-    itemCount: input.itemCount,
-    metadata: buildSyncMetadata({
-      rowsRead: input.rowsRead,
-      rowsWritten: 0,
-      rowsDropped: input.rowsDropped,
-      sourceCoverage: input.sourceCoverage,
-      fallbackMode: input.fallbackMode,
-      validationFailures: 1,
-      validationContext: input.validationContext,
-      stablecoinsCacheAgeSec: input.stablecoinsCacheAgeSec,
-      cacheWriteMode: "blocked-invalid-payload",
-    }, {
-      cacheWriteMode: "blocked-invalid-payload",
-      capabilities: {
-        stablecoinsCache: false,
-        depegPipeline: false,
-      },
-    }),
-  };
+  return createDegradedSyncResult(input.itemCount, {
+    reason: "stablecoins-payload-invalid",
+    rowsRead: input.rowsRead,
+    rowsWritten: 0,
+    rowsDropped: input.rowsDropped,
+    sourceCoverage: input.sourceCoverage,
+    fallbackMode: input.fallbackMode,
+    validationFailures: 1,
+    validationContext: input.validationContext,
+    stablecoinsCacheAgeSec: input.stablecoinsCacheAgeSec,
+  }, { cacheWriteMode: "blocked-invalid-payload" });
 }
 
 export function buildSkippedNewerCacheResult(input: CachePublicationMetadataBase & {

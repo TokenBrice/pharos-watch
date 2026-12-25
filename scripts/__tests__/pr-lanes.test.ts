@@ -100,7 +100,7 @@ describe("PR lane manifest", () => {
     expect(generator?.env.V9_RESOURCE_REQUIRED).toBe("${{ steps.classify.outputs.v9_resource_required }}");
     expect(prepare.outputs?.matrix).toBe("${{ steps.matrix.outputs.matrix }}");
     expect(prepare.outputs?.v9_contagion_required).toBe("${{ steps.classify.outputs.v9_contagion_required }}");
-    expect(Object.keys(WORKFLOW.jobs)).toEqual(["secrets", "prepare", "validation", "pages-artifact", "pr-gate"]);
+    expect(Object.keys(WORKFLOW.jobs)).toEqual(["secrets", "prepare", "validation", "critical-coverage", "pages-artifact", "pr-gate"]);
     expect(WORKFLOW.jobs["pr-gate"].needs).toEqual(["secrets", "prepare", "validation", "pages-artifact"]);
     expect(Object.keys(prepare.outputs ?? {})).toEqual([
       "docs_only", "docs_inline_succeeded", "matrix", "pages_critical_css_full_pass",

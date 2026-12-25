@@ -61,3 +61,15 @@ jobs:
           Evidence: public DDR row for incident \`${incident}\`"
                 echo "Opened curation follow-up for ${symbol} (${incident})"
               done
+
+  incident:
+    needs: watch
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+      issues: write
+    uses: $/.github/workflows/upsert-incident-issue.yml
+    with:
+      key: ddr-curation-watch
+      title: DDR curation watch failed
+      outcome: ${{ needs.watch.result == 'success' && 'success' || 'failure' }}

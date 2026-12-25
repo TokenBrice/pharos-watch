@@ -644,6 +644,7 @@ export async function computeSafetyScoreV9(
         deferPublicMaterialization: options.deferPublicMaterialization ?? true,
         maxChunkAssets: options.maxChunkAssets,
         signal: seedSignal,
+        deadlineMs: seedDeadlineMs,
       });
     } catch (error) {
       const failure = safeFailure(error, stage);

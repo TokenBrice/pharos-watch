@@ -6,6 +6,7 @@ import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-ru
 import type { PeggedAsset } from "../pegged-asset";
 import { rethrowIfAborted } from "../abort";
 import { recordOutcomeSafe, shouldAttemptFetch } from "../circuit-breaker";
+import { CIRCUIT_SOURCE } from "../constants";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
 import { ACTIVE_PRICE_COVERAGE_ALERT_GENERATIONS } from "../stablecoin-publication-coverage";
 import {
@@ -29,7 +30,7 @@ import { mentoBrokerProvider } from "./mento-broker";
 import { aidUsdcRedeemerProvider } from "./aid-usdc-redeemer";
 import { capCusdProvider } from "./cap-cusd";
 import { deuroEurcBridgeProvider } from "./deuro-eurc-bridge";
-import { erc4626NavProvider, previewRedeemProvider } from "./erc4626-nav";
+import { erc4626NavProvider, observeVaultNavBatchShadow, previewRedeemProvider, type VaultNavBatchShadowStats } from "./erc4626-nav";
 import { m0ExtensionProvider } from "./m0-extension";
 import { nusdSynapsePoolProvider } from "./nusd-synapse-pool";
 import {
@@ -130,6 +131,8 @@ export interface AuthoritativeLivePriceOverrideStats {
   timedOut: boolean;
   assetAttempts: PricingAssetAttemptRecord[];
   perAdapter?: Record<string, AuthoritativeLivePriceAdapterStats>;
+  /** Shadow comparison of batched vault reads; absent when no direct read was admitted. */
+  vaultNavBatchShadow?: VaultNavBatchShadowStats;
 }
 
 const MAX_AUTHORITATIVE_ASSET_ATTEMPTS = 512;
@@ -358,6 +361,7 @@ export async function fetchAuthoritativeLivePriceOverrides(
     stats.budgetMs = budgetMs;
     stats.candidateCount += prioritizedCandidates.length;
   }
+  const stageStartedAtMs = Date.now();
   const budgetSignal = budgetMs > 0 ? AbortSignal.timeout(budgetMs) : undefined;
   const liveSignal = signal && budgetSignal ? AbortSignal.any([signal, budgetSignal]) : (budgetSignal ?? signal);
   const circuitAttempts = new Map<string, Promise<boolean>>();
@@ -691,6 +695,18 @@ export async function fetchAuthoritativeLivePriceOverrides(
 
   if (options?.db && liveContext.vaultRateWrites && liveContext.vaultRateWrites.size > 0) {
     await writeVaultRateCache(options.db, liveContext.vaultRateWrites, Math.floor(Date.now() / 1000));
+  }
+
+  // Compare batched vault reads only after every price, circuit outcome and cached rate is settled.
+  const protocolRedeemAllowed = await circuitAttempts.get(CIRCUIT_SOURCE.PROTOCOL_REDEEM);
+  if (stats && protocolRedeemAllowed && !options?.localRepairOnly && !liveSignal?.aborted) {
+    stats.vaultNavBatchShadow = await observeVaultNavBatchShadow({
+      stablecoinIds: prioritizedCandidates.filter((_candidate, index) => dispatched[index]).map(({ asset }) => asset.id),
+      directRates: liveContext.vaultRateWrites ?? new Map(),
+      stageDeadlineMs: budgetMs > 0 ? stageStartedAtMs + budgetMs : Infinity,
+      chainRpcs: options?.chainRpcs,
+      signal: liveSignal,
+    });
   }
 
   return results;

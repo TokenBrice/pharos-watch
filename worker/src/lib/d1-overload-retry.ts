@@ -1,12 +1,29 @@
 import { abortReason, sleepWithSignal } from "./abort";
 
+/**
+ * Resets Cloudflare documents as retryable. Whether the statement committed is
+ * unknown, so they stay unclassified except for callers that verify before
+ * replay or only read. Memory and CPU limit resets fail again and stay out.
+ */
+const DOCUMENTED_RESET_ERRORS = [
+  "D1 DB reset because its code was updated",
+  "Internal error while starting up D1 DB storage caused object to be reset",
+  "Internal error in D1 DB storage caused object to be reset",
+  "Replica disconnected from primary",
+  "Cannot resolve D1 DB due to transient issue on remote node",
+] as const;
+
 /** Only a refusal before execution is safe to retry for a non-idempotent write. */
-export function d1RetryDisposition(err: unknown): "rejected" | "ambiguous" | null {
+export function d1RetryDisposition(
+  err: unknown,
+  options?: Pick<OverloadRetryOptions, "allowDocumentedResetErrors">,
+): "rejected" | "ambiguous" | null {
   const msg = String(err);
   if (
     msg.includes("D1 DB storage operation exceeded timeout") ||
     msg.includes("D1_ERROR: internal error; reference") ||
-    msg.includes("Network connection lost")
+    msg.includes("Network connection lost") ||
+    (options?.allowDocumentedResetErrors === true && DOCUMENTED_RESET_ERRORS.some((reset) => msg.includes(reset)))
   ) return "ambiguous";
   if (
     msg.includes("D1 DB is overloaded") ||
@@ -23,8 +40,11 @@ export function isD1DeadlineExpiredError(err: unknown): boolean {
   return err instanceof Error && err.message === D1_DEADLINE_EXPIRED_MESSAGE;
 }
 
-export function isRetriableD1OverloadError(err: unknown): boolean {
-  return d1RetryDisposition(err) != null;
+export function isRetriableD1OverloadError(
+  err: unknown,
+  options?: Pick<OverloadRetryOptions, "allowDocumentedResetErrors">,
+): boolean {
+  return d1RetryDisposition(err, options) != null;
 }
 
 const d1AbortReason = (signal: AbortSignal): unknown => abortReason(signal, () => new Error("aborted"));
@@ -62,8 +82,18 @@ export interface OverloadRetryOptions {
    * accounting; request paths keep the short backoff.
    */
   waitOutResourceWindow?: boolean;
+  /** Latest instant a window wait may end. Unlike `deadlineMs`, it never refuses an attempt or a short backoff. */
+  windowWaitLimitMs?: number;
   deadlineMs?: number;
+  /** Only for reads and for writes verified before replay; never a blanket default. */
+  allowDocumentedResetErrors?: true;
   onRetryWait?: (delayMs: number, info: { attempt: number; waitedOutWindow: boolean; reason: string }) => void;
+}
+
+/** Wait out a window only if it ends before the earliest limit; with no limit, keep the short backoff. */
+export function boundedWindowWait(...limitsMs: Array<number | null | undefined>): OverloadRetryOptions {
+  const windowWaitLimitMs = Math.min(...limitsMs.filter((limit): limit is number => limit != null));
+  return Number.isFinite(windowWaitLimitMs) ? { waitOutResourceWindow: true, windowWaitLimitMs } : {};
 }
 
 export async function runWithOverloadRetry<T>(
@@ -80,14 +110,15 @@ export async function runWithOverloadRetry<T>(
     try {
       return await fn();
     } catch (err) {
-      if (!isRetriableD1OverloadError(err) || attempt >= maxRetries) {
+      if (!isRetriableD1OverloadError(err, options) || attempt >= maxRetries) {
         throw err;
       }
       if (signal?.aborted) throw d1AbortReason(signal);
       const waitOutWindow: boolean =
         options?.waitOutResourceWindow === true
         && !waitedOutWindow
-        && (options.deadlineMs == null || options.deadlineMs - Date.now() >= D1_RESOURCE_WINDOW_MS + 1_000)
+        && Math.min(options.deadlineMs ?? Infinity, options.windowWaitLimitMs ?? Infinity) - Date.now()
+          >= D1_RESOURCE_WINDOW_MS + 1_000
         && (isD1ResourceWindowError(err) || isD1LongRunningImportError(err));
       const delayMs = waitOutWindow
         ? D1_RESOURCE_WINDOW_MS + Math.round(Math.random() * 1_000)

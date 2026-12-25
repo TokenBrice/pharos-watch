@@ -1,0 +1,40 @@
+name: Upsert Incident Issue
+
+# Called by the last job of a scheduled workflow, whose concurrency group serializes the issue.
+on:
+  workflow_call:
+    inputs:
+      key:
+        required: true
+        type: string
+      title:
+        required: true
+        type: string
+      outcome:
+        required: true
+        type: string
+      runbook:
+        required: false
+        type: string
+        default: docs/runbooks/workflow-incidents.md
+
+permissions:
+  contents: read
+
+jobs:
+  upsert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: ${{ inputs.key }}
+          title: ${{ inputs.title }}
+          outcome: ${{ inputs.outcome }}
+          runbook: ${{ inputs.runbook }}

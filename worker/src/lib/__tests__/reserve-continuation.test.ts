@@ -7,7 +7,8 @@ import { handleReserveContinuationBatch } from "../../handlers/reserve-continuat
 import { runFourHourlyReserveSyncSlot } from "../../handlers/scheduled/four-hourly-reserves";
 import { buildScheduledSlotSummary } from "../../handlers/scheduled/slot-summary";
 import { sendReserveContinuation } from "../reserve-continuation-send";
-import { createSlotDeadline } from "../cron-timeouts";
+import { sendQueueContinuationHandoff } from "../queue-continuation-consumer";
+import { createSlotDeadline, type SlotDeadline } from "../cron-timeouts";
 import { sealAcceptedReserveGeneration } from "../accepted-reserve-generation";
 
 vi.mock("../../handlers/scheduled/four-hourly-reserves", () => ({ runFourHourlyReserveSyncSlot: vi.fn() }));
@@ -195,13 +196,25 @@ describe("reserve Queue delivery semantics", () => {
     expect((await loadLiveReserveCheckpoint(f.db, f.message))?.state).toBe("ready");
   });
 
-  it("send failure leaves the durable handoff ready for cron and never retries producer work", async () => {
+  it.each([
+    ["sent", 1, 0, 60_000], ["sent", 2, 1, 60_000], ["failed", 2, 2, 60_000], ["failed", 1, 1, -59_000],
+    ["sent", 1, 0, 60_000, 15_000], ["validate-timeout", 0, 0, 60_000, 25_000],
+  ])("reports %s after %i sends (%i rejected, %i ms left, slow check %s) and leaves the handoff ready for cron", async (status, sends, rejected, leftMs, slowMs = 0) => {
     const f = await setup();
-    f.send.mockRejectedValueOnce(new Error("Queue unavailable"));
-    await sendReserveContinuation(f.env, f.message, createSlotDeadline(NOW * 1000));
-    expect(f.send).toHaveBeenCalledOnce();
+    vi.useFakeTimers({ now: NOW * 1000, toFake: ["Date", "setTimeout", "clearTimeout"] });
+    vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const controller = new AbortController(); setTimeout(() => controller.abort(), ms); return controller.signal;
+    });
+    for (let i = 0; i < rejected; i++) f.send.mockRejectedValueOnce(new Error("Queue unavailable"));
+    const account = vi.fn(async (_metrics: string) => undefined);
+    const result = sendQueueContinuationHandoff({ queue: f.env.RESERVE_CONTINUATION_QUEUE!, message: f.message, metrics: {}, failureMessage: "", account,
+      deadline: { platformDeadlineMs: Date.now() + leftMs } as SlotDeadline,
+      validate: async () => { await new Promise((resolve) => setTimeout(resolve, slowMs)); return null; } });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(await result).toBe(status);
+    expect(f.send).toHaveBeenCalledTimes(sends);
+    expect(JSON.parse(account.mock.calls[0][0])).toMatchObject({ sendStatus: status, sendAttempts: sends, validationDurationMs: Math.min(slowMs, 20_000) });
     expect((await loadLiveReserveCheckpoint(f.db, f.message))?.state).toBe("ready");
-    expect(runFourHourlyReserveSyncSlot).not.toHaveBeenCalled();
   });
 
   it.each(["malformed", "foreign-queue", "multi-message", "off"])("rejects %s without work", async (kind) => {

@@ -262,6 +262,8 @@ describe("HeroIdentityHeader", () => {
     has(renderHdr({ reportCard: null }, "failed"), "Grade unavailable");
     has(renderHdr({ reportCard: null }, "pending"), 'aria-label="Loading Safety Score"');
     lacks(renderHdr({ reportCard: null }), "Grade unavailable");
+    const savedAssessment = { grade: "B-", score: 61, provisional: true, gradeHoldRawGrade: "C+", dewsScore: null, dewsBand: null, liquidityScore: null, asOfMs: 1 } as const;
+    has(renderHdr({ reportCard: null, savedAssessment, pendingReads: { reportCard: true } }, "pending"), ">Provisional<", ">Grade held<");
   });
 
   it("hydrates initialRedeemability without a passport reserve placeholder", () => {

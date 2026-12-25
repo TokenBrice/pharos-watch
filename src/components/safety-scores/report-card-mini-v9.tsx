@@ -6,6 +6,7 @@ import { LazySection } from "@/components/lazy-section";
 import { Card, CardContent } from "@/components/ui/card";
 import { CompareRadarV9 } from "@/components/compare/radar-chart-v9";
 import { SafetyGradeBadge } from "@/components/safety-scores/safety-grade-badge";
+import { SafetyGradeQualifierLabels } from "@/components/safety-scores/safety-grade-qualifier-labels";
 import { SafetyScoreTopDriver } from "@/components/safety-scores/safety-score-top-driver";
 import { resolveSafetyCardTopDriver } from "@/components/safety-scores/safety-card-helpers";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
@@ -85,6 +86,14 @@ export const ReportCardMiniV9 = memo(function ReportCardMiniV9({
             versionVariant="tooltip-only"
             versionInteractive={false}
           />
+          {card.provisional || card.gradeHold ? (
+            <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+              <SafetyGradeQualifierLabels
+                provisional={card.provisional === true}
+                gradeHoldRawGrade={card.gradeHold?.rawGrade ?? null}
+              />
+            </div>
+          ) : null}
           {partial !== null ? (
             // One headline keeps the grid's radars near one baseline; the
             // full gap list and the score's assumption live in the summary.

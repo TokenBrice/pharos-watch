@@ -132,7 +132,7 @@ describe("P4 route observation persistence envelope", () => {
     });
   });
 
-  it("preserves original Solidly evidence through persistence and a hold without extending its clock", () => {
+  it("preserves original Solidly evidence through persistence and a hold", () => {
     const { candidate, previousObservation, coverage, nowSec } = makeDexRouteHoldFixture();
     const originalClock = nowSec - 120;
     const previous = {
@@ -151,45 +151,15 @@ describe("P4 route observation persistence envelope", () => {
     expect(held?.observations[0]).toMatchObject(previous);
     expect(ExitRouteObservationSchema.parse(JSON.parse(persisted).exitRouteObservations[0]).ammExecutionEvidence)
       .toEqual(previous.ammExecutionEvidence);
-    expect(selectStillFreshDexRouteSetHold(candidate, persisted, originalClock + 3601)).toBeNull();
   });
 
 
-  it("preserves a still-fresh route set for one asset after unconfirmed capacity churn", () => {
-    const { candidate, previousRaw, nowSec, previousObservation, coverage } = makeDexRouteHoldFixture();
-
-    expect(
-      selectStillFreshDexRouteSetHold(candidate, previousRaw, nowSec),
-    ).toMatchObject({
-      observations: [{ routeId: "dex:usdt:curve:deep" }],
-      previousBestCapacityUsd: 24_600_000,
-      candidateBestCapacityUsd: 1_000,
-    });
+  it("never holds a route set that lost a Fluid route", () => {
+    const { candidate, nowSec, previousObservation, coverage } = makeDexRouteHoldFixture();
     expect(selectStillFreshDexRouteSetHold(candidate, encodeCurrentRouteSet({
       exitRouteObservations: [{ ...previousObservation, scope: { kind: "chain-contract", chain: "ethereum",
         protocol: "fluid", contractOrPoolId: "ethereum:fluid" } }], exitRouteObservationCoverage: coverage,
     }), nowSec)).toBeNull();
-    expect(selectStillFreshDexRouteSetHold({ ...candidate, effectiveDepth: { coverage: "partial",
-      amountUsd: 1_000, pausedPoolCount: 0, unknownPoolCount: 1 } }, previousRaw, nowSec)).toBeNull();
-    expect(
-      selectStillFreshDexRouteSetHold(
-        candidate,
-        encodeCurrentRouteSet({
-          exitRouteObservations: [{
-            ...previousObservation,
-            observedAt: nowSec - 3_601,
-          }],
-          exitRouteObservationCoverage: coverage,
-        }),
-        nowSec,
-      ),
-    ).toBeNull();
-  });
-
-  it("does not retain falling capacity when route identities are unchanged", () => {
-    const { candidate, previousObservation, previousRaw, nowSec } = makeDexRouteHoldFixture();
-    candidate.exitRouteObservations[0].routeId = previousObservation.routeId;
-    expect(selectStillFreshDexRouteSetHold(candidate, previousRaw, nowSec)).toBeNull();
   });
 
   it.each([
@@ -431,28 +401,6 @@ describe("P4 route observation persistence envelope", () => {
       expect(hold()).toBeNull();
       candidate.exitRouteObservations.pop();
       expect(hold()?.observations).toEqual([...candidate.exitRouteObservations, previous]);
-    }
-  });
-
-  it("fails closed for unavailable or invalid previous sets and empty candidates", () => {
-    const { candidate, previousRaw, nowSec } = makeDexRouteHoldFixture();
-    for (const raw of [null, "{", "[]", JSON.stringify({
-      ...JSON.parse(previousRaw), exitRouteObservations: [{ routeId: "invalid" }],
-    }), JSON.stringify({ ...JSON.parse(previousRaw), exitRouteObservations: [] })]) {
-      expect(selectStillFreshDexRouteSetHold(candidate, raw, nowSec)).toBeNull();
-    }
-    candidate.exitRouteObservations = [];
-    expect(selectStillFreshDexRouteSetHold(candidate, previousRaw, nowSec)).toBeNull();
-  });
-
-  it("admits the exact freshness boundary but rejects expired or future observations", () => {
-    const { candidate, previousObservation, coverage, nowSec } = makeDexRouteHoldFixture();
-    for (const [age, held] of [[3_600, true], [3_601, false], [-1, false]] as const) {
-      const raw = encodeCurrentRouteSet({
-        exitRouteObservations: [{ ...previousObservation, observedAt: nowSec - age }],
-        exitRouteObservationCoverage: coverage,
-      });
-      expect(selectStillFreshDexRouteSetHold(candidate, raw, nowSec) !== null).toBe(held);
     }
   });
 

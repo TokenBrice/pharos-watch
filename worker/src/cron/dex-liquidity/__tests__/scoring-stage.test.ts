@@ -1,10 +1,7 @@
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import { DexMeasuredExecutionTargetSchema } from "@shared/types/measured-execution";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
-import type {
-  DexLiquidityPoolState as PoolState,
-  DexLiquidityScoringSourceState as SourceState,
-} from "../scoring-stage-contract";
+import type { DexLiquidityPoolState as PoolState, DexLiquidityScoringSourceState as SourceState } from "../scoring-stage-contract";
 import { initSourcePoolGraph } from "../pool-helpers";
 import {
   MissingDexLiquidityScoringStageError as MissingStageError,
@@ -113,9 +110,7 @@ function injectAmbiguousScoringStageCommits(db: D1Database): {
   const injectedDb = makeNoopD1({
     prepare: (sql: string) => wrapStatement(db.prepare(sql), sql),
     batch: async <T = unknown>(statements: D1PreparedStatement[]) => {
-      const result = await db.batch<T>(
-        statements.map((statement) => underlyingByStatement.get(statement as object) ?? statement),
-      );
+      const result = await db.batch<T>(statements.map((statement) => underlyingByStatement.get(statement as object) ?? statement));
       const chunks = statements.filter((statement) =>
         sqlByStatement.get(statement as object)?.includes("INSERT INTO dex_liquidity_scoring_stage_chunks"),
       );
@@ -193,34 +188,18 @@ function sourceState(): SourceState {
       sourceDateByPeg: { peggedEUR: "1970-01-01" },
       maxAgeSec: 21_600,
     },
-    stablecoinPriceById: new Map([
-      ["major", 1.0001],
-      ["minor", 0.9998],
-    ]),
+    stablecoinPriceById: new Map([["major", 1.0001], ["minor", 0.9998]]),
     primaryPriceById: new Map([["major", 1.0001], ["minor", 0.9998], ["soft-only", 0.92]]),
-    stablecoinMcapById: new Map([
-      ["major", 100_000_000_000],
-      ["minor", 5_000_000],
-    ]),
-    protocolTvlCaps: new Map([
-      ["curve", 25_000_000_000],
-      ["uniswap", 15_000_000_000],
-    ]),
-    priceObservations: new Map([
-      ["major", [{ price: 1.0001, tvl: 2_000_000, chain: "Ethereum", protocol: "curve" }]],
-      ["minor", []],
-    ]),
+    stablecoinMcapById: new Map([["major", 100_000_000_000], ["minor", 5_000_000]]),
+    protocolTvlCaps: new Map([["curve", 25_000_000_000], ["uniswap", 15_000_000_000]]),
+    priceObservations: new Map([["major", [{ price: 1.0001, tvl: 2_000_000, chain: "Ethereum", protocol: "curve" }]], ["minor", []]]),
     dlYieldsAvailable: true,
     dlProtocolsAvailable: true,
     primaryRawPoolCount: 12_345,
     failedSources: [],
     criticalSourceFailures: [],
     fallbackSignals: ["fixture-fallback"],
-    directApiSourceSummary: {
-      circuitEvents: [],
-      sourceWarnings: ["fixture warning"],
-      pagination: [],
-    },
+    directApiSourceSummary: { circuitEvents: [], sourceWarnings: ["fixture warning"], pagination: [] },
   };
 }
 
@@ -235,9 +214,7 @@ function poolState(totalPools = 7_402): PoolState {
     registryEvaluatedAtSec: 1_087,
     graphApiKeyConfigured: true,
     targetEnrichment: [{ adapterProfileId: "uniswap-v3-quoter-v2", chain: "ethereum", candidates: 128, attempted: 100, enriched: 90, dropReasons: { "enrichment-cap": 28, "descriptor-builder-unresolved": 10 } }],
-    fallback: {
-      weakCoverageCoinsBeforeFallback: 7,
-    },
+    fallback: { weakCoverageCoinsBeforeFallback: 7 },
     metrics,
     poolRejections: [],
     pancakeMeasuredExecutionTargets: new Map(),
@@ -248,14 +225,7 @@ function poolState(totalPools = 7_402): PoolState {
     stagedSkippedByUniqueDerivedIdentityCount: 1,
     stagedSkippedByOptionalWildcardIdentityCount: 0,
     stagedSkippedByAuthoritativeProtocolCount: 1,
-    stagedSkipDimensions: [
-      {
-        reason: "duplicate_exact_identity",
-        protocol: "curve",
-        chain: "ethereum",
-        count: 1,
-      },
-    ],
+    stagedSkipDimensions: [{ reason: "duplicate_exact_identity", protocol: "curve", chain: "ethereum", count: 1 }],
     directApiIntegration: {
       directApiDedupSkippedByAddress: 2,
       directApiDedupSkippedByDerivedIdentity: 1,
@@ -287,12 +257,7 @@ function populateMeasuredTargets(state: PoolState): void {
         referencePriceUsd: 1.0001,
         trackedAssetId: "major",
       },
-      tokenOut: {
-        address: "0x0000000000000000000000000000000000000002",
-        symbol: "USDC",
-        decimals: 6,
-        referencePriceUsd: 1,
-      },
+      tokenOut: { address: "0x0000000000000000000000000000000000000002", symbol: "USDC", decimals: 6, referencePriceUsd: 1 },
       retainedTvlUsd: 1_000_000 + index,
       retainedPoolPriceUsd: 1.0001,
       capturedAt: 1_000,
@@ -306,11 +271,7 @@ function populateMeasuredTargets(state: PoolState): void {
 }
 
 function withPayload(payload: string): StageChunk {
-  return {
-    payload,
-    payloadBytes: textEncoder.encode(payload).byteLength,
-    recordCount: payload.split("\n").length,
-  };
+  return { payload, payloadBytes: textEncoder.encode(payload).byteLength, recordCount: payload.split("\n").length };
 }
 
 afterEach(() => {
@@ -323,10 +284,7 @@ describe("DEX liquidity scoring stage", () => {
     const loadEvidence = vi.spyOn(measuredExecutionJoin, "loadDexMeasuredExecutionJoinEvidence").mockResolvedValue(null);
     const signal = new AbortController().signal;
     try {
-      await computeStablecoinScores(
-        db, new Map(), new Map(), new Map(), 20_999.75,
-        new Map(), signal, new Map(), "none", 1_000,
-      );
+      await computeStablecoinScores(db, new Map(), new Map(), new Map(), 20_999.75, new Map(), signal, new Map(), "none", 1_000);
       expect(loadEvidence).toHaveBeenCalledWith(db, 20_999, signal, {
         publishedAtCeilingSec: 20_999,
         getClosedSessionStartSec: expect.any(Function),
@@ -423,12 +381,8 @@ describe("DEX liquidity scoring stage", () => {
     expect(target).toMatchObject({ carriedFromSnapshot: true, tokenOut: { referencePriceUsd: 1.08 } });
     const pool = poolState(1);
     pool.metrics.get("major")!.pools[0]!.extra = { measuredExecutionTarget: target };
-    const decoded = decode(
-      encode(sourceState(), pool),
-    );
-    const staged = DexMeasuredExecutionTargetSchema.parse(
-      decoded.poolState.metrics.get("major")!.pools[0]!.extra!.measuredExecutionTarget,
-    );
+    const decoded = decode(encode(sourceState(), pool));
+    const staged = DexMeasuredExecutionTargetSchema.parse(decoded.poolState.metrics.get("major")!.pools[0]!.extra!.measuredExecutionTarget);
     expect(staged.carriedFromSnapshot).toBe(true);
     expect(staged.tokenOut.referencePriceUsd).toBe(1.08);
     // The real QuoterV2 plan's USD materializer values raw EURC output using
@@ -447,7 +401,7 @@ describe("DEX liquidity scoring stage", () => {
     pool.priceRefresh = {
       sourceStartedAtSec: 1, freshnessBudgetSec: 4500,
       demand: { networks: [], pools: 0, requests: 0, unsupportedAttributions: 0, observedThisRun: 0 },
-      requests: 0, tradeRequests: 0, breakerWrites: 0, refreshed: 0, unchangedByReason: { "not-returned": 1 },
+      requests: 0, tradeRequests: 0, secondProtocolTradeRequests: 0, breakerWrites: 0, refreshed: 0, unchangedByReason: { "not-returned": 1 },
       elapsedMs: 0, stopReason: "completed", byCoin: {}, byCoinOmitted: 0,
       batchFailures: {}, batchSplits: 0, failures: [], failuresOmitted: 0,
     };
@@ -457,15 +411,11 @@ describe("DEX liquidity scoring stage", () => {
     const chunks = encode(source, pool);
     const metricHeaders = chunks.flatMap((chunk) => chunk.payload.split("\n").map((line) => JSON.parse(line)))
       .filter((record) => record.kind === "metric");
-    expect(metricHeaders.map((record) => Object.keys(record.metric))).toEqual([
-      ["stablecoinId", "symbol"], ["stablecoinId", "symbol"],
-    ]);
+    expect(metricHeaders.map((record) => Object.keys(record.metric))).toEqual([["stablecoinId", "symbol"], ["stablecoinId", "symbol"]]);
 
     expect(chunks.length).toBeGreaterThan(10);
-    expect(chunks.every((chunk) => chunk.payloadBytes <= MAX_CHUNK_BYTES))
-      .toBe(true);
-    expect(chunks.every((chunk) => textEncoder.encode(chunk.payload).byteLength === chunk.payloadBytes))
-      .toBe(true);
+    expect(chunks.every((chunk) => chunk.payloadBytes <= MAX_CHUNK_BYTES)).toBe(true);
+    expect(chunks.every((chunk) => textEncoder.encode(chunk.payload).byteLength === chunk.payloadBytes)).toBe(true);
 
     const decoded = decode(chunks);
     expect([...decoded.sourceState.stablecoinPriceById]).toEqual([...source.stablecoinPriceById]);
@@ -482,8 +432,7 @@ describe("DEX liquidity scoring stage", () => {
     const originalMajor = pool.metrics.get("major")!;
     const decodedMajor = decoded.poolState.metrics.get("major")!;
     expect(decodedMajor.pools).toHaveLength(6_181);
-    expect(decodedMajor.pools.every((entry, index) => entry.poolId === originalMajor.pools[index]?.poolId))
-      .toBe(true);
+    expect(decodedMajor.pools.every((entry, index) => entry.poolId === originalMajor.pools[index]?.poolId)).toBe(true);
     expect(decodedMajor.pools[0]?.candidateFingerprint).toBe(opaquePool.candidateFingerprint);
     expect(Object.keys(decodedMajor)).toEqual(["stablecoinId", "symbol", "pools"]);
     expectTypeOf<SourcePoolGraph>().toEqualTypeOf<{ stablecoinId: string; symbol: string; pools: PoolEntry[] }>();
@@ -520,11 +469,7 @@ describe("DEX liquidity scoring stage", () => {
     const boundaryChunks = encode(source, pool, boundaryBytes);
     expect(boundaryChunks[0]?.payload).toBe(header);
     expect(boundaryChunks.every((chunk) => chunk.payloadBytes <= boundaryBytes)).toBe(true);
-    expect(
-      decode(boundaryChunks).sourceState.stablecoinMcapById.get(
-        "boundary-😀-asset",
-      ),
-    ).toBe(123);
+    expect(decode(boundaryChunks).sourceState.stablecoinMcapById.get("boundary-😀-asset")).toBe(123);
 
     const maxRecordBytes = Math.max(...lines.map((line) => textEncoder.encode(line).byteLength));
     expect(() => encode(source, pool, maxRecordBytes)).not.toThrow();
@@ -544,19 +489,11 @@ describe("DEX liquidity scoring stage", () => {
 
     expect(consumed).toEqual(retained);
     const decoded = decode(consumed);
-    expect([...decoded.poolState.pancakeMeasuredExecutionTargets]).toEqual(
-      [...retainedPool.pancakeMeasuredExecutionTargets],
-    );
-    expect([...decoded.poolState.slipstreamMeasuredExecutionTargets]).toEqual(
-      [...retainedPool.slipstreamMeasuredExecutionTargets],
-    );
-    const records = consumed
-      .flatMap((chunk) => chunk.payload.split("\n"))
-      .map((line) => JSON.parse(line) as { kind: string });
+    expect([...decoded.poolState.pancakeMeasuredExecutionTargets]).toEqual([...retainedPool.pancakeMeasuredExecutionTargets]);
+    expect([...decoded.poolState.slipstreamMeasuredExecutionTargets]).toEqual([...retainedPool.slipstreamMeasuredExecutionTargets]);
+    const records = consumed.flatMap((chunk) => chunk.payload.split("\n")).map((line) => JSON.parse(line) as { kind: string });
     expect(records.findIndex((record) => record.kind === "target")).toBeGreaterThan(0);
-    expect(records.findIndex((record) => record.kind === "target")).toBeLessThan(
-      records.findIndex((record) => record.kind === "metric"),
-    );
+    expect(records.findIndex((record) => record.kind === "target")).toBeLessThan(records.findIndex((record) => record.kind === "metric"));
     expect(consumingSource.stablecoinPriceById.size).toBe(0);
     expect(consumingSource.primaryPriceById?.size).toBe(0);
     expect(consumingSource.stablecoinMcapById.size).toBe(0);
@@ -574,16 +511,10 @@ describe("DEX liquidity scoring stage", () => {
     const expectedMajorPoolIds = pool.metrics.get("major")?.pools.map((entry) => entry.poolId);
     const sourceSlotStartedAt = 10_000;
     const previousSlotStartedAt = sourceSlotStartedAt - 30 * 60;
-    const onChunkBatchPersisted = vi.fn(async (_progress: {
-      chunkCount: number;
-      recordCount: number;
-      payloadBytes: number;
-    }) => {});
+    const onChunkBatchPersisted = vi.fn(async (_progress: { chunkCount: number; recordCount: number; payloadBytes: number; }) => {});
 
     const previous = await persistAt(harness.db, previousSlotStartedAt, 40);
-    const stored = await persistAt(harness.db, sourceSlotStartedAt, 40, {
-      sourceState: source, poolState: pool, onChunkBatchPersisted,
-    });
+    const stored = await persistAt(harness.db, sourceSlotStartedAt, 40, { sourceState: source, poolState: pool, onChunkBatchPersisted });
     expect(stored.chunkCount).toBeGreaterThan(0);
     expect(onChunkBatchPersisted).toHaveBeenLastCalledWith({
       chunkCount: stored.chunkCount,
@@ -609,9 +540,7 @@ describe("DEX liquidity scoring stage", () => {
       sourceDateByPeg: { peggedEUR: "1970-01-01" },
       maxAgeSec: 21_600,
     });
-    expect(loaded.poolState.metrics.get("major")?.pools.map((entry) => entry.poolId)).toEqual(
-      expectedMajorPoolIds,
-    );
+    expect(loaded.poolState.metrics.get("major")?.pools.map((entry) => entry.poolId)).toEqual(expectedMajorPoolIds);
 
     setStageState(harness.sqlite, stored.generationId, "consumed");
     const retried = await loadAt(harness.db, sourceSlotStartedAt);
@@ -641,9 +570,7 @@ describe("DEX liquidity scoring stage", () => {
     // including the initial two-statement manifest transaction.
     expect(stored.chunkCount).toBeGreaterThan(WRITE_BATCH_SIZE);
     expect(widths.every((width) => width <= WRITE_BATCH_SIZE)).toBe(true);
-    expect(widths.filter((width) => width === WRITE_BATCH_SIZE).length).toBe(
-      Math.floor(stored.chunkCount / WRITE_BATCH_SIZE),
-    );
+    expect(widths.filter((width) => width === WRITE_BATCH_SIZE).length).toBe(Math.floor(stored.chunkCount / WRITE_BATCH_SIZE));
     expect(widths.length).toBeLessThan(stored.chunkCount);
     const loaded = await loadAt(harness.db, 11_000);
     expect(loaded.sourceState).toEqual(expected.sourceState);
@@ -752,12 +679,7 @@ describe("DEX liquidity scoring stage", () => {
     const sourceSlotStartedAt = 16_000;
 
     const empty = await probeStage(harness.db, sourceSlotStartedAt);
-    expect(empty).toEqual({
-      manifestState: "missing",
-      syncStartedAt: null,
-      activeStageRun: false,
-      lastStageRunStatus: null,
-    });
+    expect(empty).toEqual({ manifestState: "missing", syncStartedAt: null, activeStageRun: false, lastStageRunStatus: null });
 
     const stored = await persistAt(harness.db, sourceSlotStartedAt);
     const nowSec = Math.floor(Date.now() / 1000);
@@ -779,9 +701,7 @@ describe("DEX liquidity scoring stage", () => {
       lastStageRunStatus: "error",
     });
 
-    harness.sqlite
-      .prepare(`UPDATE cron_leases SET lease_until = ? WHERE job = 'sync-dex-liquidity-stage'`)
-      .run(nowSec - 1);
+    harness.sqlite.prepare(`UPDATE cron_leases SET lease_until = ? WHERE job = 'sync-dex-liquidity-stage'`).run(nowSec - 1);
     setStageState(harness.sqlite, stored.generationId, "failed");
 
     const terminal = await probeStage(harness.db, sourceSlotStartedAt);
@@ -803,28 +723,20 @@ describe("DEX liquidity scoring stage", () => {
 
     expect(injected.ambiguousChunkCommits()).toBe(1);
     expect(injected.ambiguousFinalizationCommits()).toBe(1);
-    expect(injected.chunkRunBindings()).toHaveLength(
-      stored.chunkCount + Math.min(stored.chunkCount, WRITE_BATCH_SIZE),
-    );
+    expect(injected.chunkRunBindings()).toHaveLength(stored.chunkCount + Math.min(stored.chunkCount, WRITE_BATCH_SIZE));
     expect(injected.chunkRunBindings().every((bindings) =>
       bindings.length === 6
       && typeof bindings[2] === "string"
       && textEncoder.encode(bindings[2] as string).byteLength <= MAX_CHUNK_BYTES
     )).toBe(true);
-    expect(new Set(
-      injected.chunkRunBindings().map((bindings) => `${String(bindings[0])}:${String(bindings[1])}`),
-    ).size).toBe(stored.chunkCount);
+    expect(new Set(injected.chunkRunBindings().map((bindings) => `${String(bindings[0])}:${String(bindings[1])}`)).size).toBe(stored.chunkCount);
     expect(loaded.generationId).toBe(stored.generationId);
     expect(loaded.poolState.metrics.get("major")?.pools).toHaveLength(40);
     expect(harness.sqlite.prepare(
       `SELECT state, expected_chunk_count, written_chunk_count
          FROM dex_liquidity_scoring_stages
         WHERE generation_id = ?`,
-    ).get(stored.generationId)).toEqual({
-      state: "ready",
-      expected_chunk_count: stored.chunkCount,
-      written_chunk_count: stored.chunkCount,
-    });
+    ).get(stored.generationId)).toEqual({ state: "ready", expected_chunk_count: stored.chunkCount, written_chunk_count: stored.chunkCount });
   });
 
   it.each([7, 8, 9, 10])("round-trips closure valuation provenance and rejects an otherwise-ready v%s producer", async (legacy) => {
@@ -871,55 +783,33 @@ describe("DEX liquidity scoring stage", () => {
 
     const base = encode(sourceState(), poolState(0));
     expect(base).toHaveLength(1);
+    expect(() => decode([withPayload(`${base[0]!.payload}\n${JSON.stringify({ kind: "garbage" })}`)])).toThrow("unknown record kind");
     expect(() =>
-      decode([
-        withPayload(`${base[0]!.payload}\n${JSON.stringify({ kind: "garbage" })}`),
-      ])
-    ).toThrow("unknown record kind");
-    expect(() =>
-      decode([
-        withPayload(
-          `${base[0]!.payload}\n${JSON.stringify({
-            kind: "target",
-            lane: "bogus",
-            key: "bad",
-            target: { bad: true },
-          })}`,
-        ),
-      ])
+      decode([withPayload(`${base[0]!.payload}\n${JSON.stringify({ kind: "target", lane: "bogus", key: "bad", target: { bad: true } })}`)])
     ).toThrow("unknown target lane");
     // Old payloads lack the current volume, registry, provider identity or
     // carried-reference/raw-TVL admission basis; never relabel their evidence.
     const [header, ...rest] = base[0]!.payload.split("\n");
     const legacyHeader = JSON.parse(header!);
     delete legacyHeader.source.primaryPrices;
-    expect(decode([
-      withPayload([JSON.stringify(legacyHeader), ...rest].join("\n")),
-    ]).sourceState.primaryPriceById).toBeUndefined();
+    expect(decode([withPayload([JSON.stringify(legacyHeader),...rest].join("\n"))]).sourceState.primaryPriceById).toBeUndefined();
     for (const primaryPrices of [null, {}, [["bad", 0]], [["bad", -1]], [["bad"]], [["same", 1], ["same", 2]]]) {
       const invalidHeader = JSON.parse(header!);
       invalidHeader.source.primaryPrices = primaryPrices;
-      expect(() => decode([
-        withPayload([JSON.stringify(invalidHeader), ...rest].join("\n")),
-      ])).toThrow(/primary price/);
+      expect(() => decode([withPayload([JSON.stringify(invalidHeader),...rest].join("\n"))])).toThrow(/primary price/);
     }
     for (const schemaVersion of [1, 2, 3, 4, 5, 6, 12, 13, 14, 15]) {
       expect(() =>
-        decode([
-          withPayload([JSON.stringify({ ...JSON.parse(header!), schemaVersion }), ...rest].join("\n")),
-        ])
+        decode([withPayload([JSON.stringify({...JSON.parse(header!), schemaVersion }),...rest].join("\n"))])
       ).toThrow(`payload version ${schemaVersion}`);
     }
     const missingClockHeader = JSON.parse(header!);
     delete missingClockHeader.pool.registryEvaluatedAtSec;
-    expect(() => decode([
-      withPayload([JSON.stringify(missingClockHeader), ...rest].join("\n")),
-    ])).toThrow("registryEvaluatedAtSec");
+    expect(() => decode([withPayload([JSON.stringify(missingClockHeader),...rest].join("\n"))])).toThrow("registryEvaluatedAtSec");
 
     const invalidPool = poolState(1);
     invalidPool.metrics.get("major")!.pools[0]!.tvlUsd = Number.NaN;
-    expect(() => encode(sourceState(), invalidPool))
-      .toThrow("non-finite");
+    expect(() => encode(sourceState(), invalidPool)).toThrow("non-finite");
   });
 
   it("deletes consumed stages on the next bounded pass and abandons only rows older than two hours", async () => {
@@ -955,20 +845,11 @@ describe("DEX liquidity scoring stage", () => {
     const second = await pruneScoringStages(harness.db, "current-ready", nowSec);
     const third = await pruneScoringStages(harness.db, "current-ready", nowSec);
 
-    expect(first).toMatchObject({
-      cutoff,
-      deletedChunkRows: 6,
-      deletedStageRows: 2,
-      deletedRows: 8,
-      error: null,
-    });
+    expect(first).toMatchObject({ cutoff, deletedChunkRows: 6, deletedStageRows: 2, deletedRows: 8, error: null });
     expect(second.deletedStageRows).toBe(2);
     expect(third.deletedStageRows).toBe(1);
     expect(
-      harness.sqlite
-        .prepare("SELECT generation_id FROM dex_liquidity_scoring_stages ORDER BY generation_id")
-        .all()
-        .map((row) => row.generation_id),
+      harness.sqlite.prepare("SELECT generation_id FROM dex_liquidity_scoring_stages ORDER BY generation_id").all().map((row) => row.generation_id),
     ).toEqual(["current-ready", "ready-boundary", "writing-recent"]);
   });
 
@@ -1024,10 +905,7 @@ describe("DEX liquidity scoring stage", () => {
       }]],
     ]);
     const chunks = encode(source, poolState(1));
-    const corrupted = chunks.map((chunk) => ({
-      ...chunk,
-      payload: chunk.payload.replace('"observedAt":19900', '"observedAt":"bad"'),
-    }));
+    const corrupted = chunks.map((chunk) => ({...chunk, payload: chunk.payload.replace('"observedAt":19900', '"observedAt":"bad"') }));
     const decoded = decode(corrupted);
     expect(decoded.sourceState.priceObservations.get("stusds-sky")).toEqual([]);
     expect(decoded.sourceState.priceObservations.get("usdc-circle")).toHaveLength(1);

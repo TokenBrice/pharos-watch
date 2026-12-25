@@ -5,6 +5,7 @@ import {
   BACKING_PROSE_LABELS,
   GOVERNANCE_PROSE_LABELS,
   PEG_LABELS_SHORT,
+  getProfilePegLabel,
 } from "@shared/lib/classification";
 import { CEMETERY_ENTRIES } from "@shared/lib/cemetery-merged";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
@@ -51,7 +52,7 @@ import { PEG_HUB_PAGES } from "../../src/lib/peg-taxonomy";
 import { STABLECOIN_TAXONOMY_HUB_ROUTES } from "../../src/lib/stablecoin-taxonomy";
 import { DEFINITIONS_PATH, getListedDefinitions } from "../../src/lib/definitions";
 import { ARCHETYPE_CONTENT } from "../../src/lib/mechanism-explainers";
-import { formatSnapshotSafetyScoreLabel, getSnapshotSafetyAssessment } from "../../src/lib/safety-grade-snapshot";
+import { formatSafetyQualifierSuffix, formatSnapshotSafetyScoreLabel, getSnapshotSafetyAssessment } from "../../src/lib/safety-grade-snapshot";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
 
@@ -76,9 +77,15 @@ function stablecoinDescription(coin: StablecoinMeta): string {
   const governance = GOVERNANCE_PROSE_LABELS[coin.flags.governance] ?? coin.flags.governance;
   const backing = BACKING_PROSE_LABELS[coin.flags.backing] ?? coin.flags.backing;
   const peg = PEG_LABELS_SHORT[coin.flags.pegCurrency] ?? coin.flags.pegCurrency;
+  const reference = coin.flags.navToken
+    ? `with a ${getProfilePegLabel(
+        coin.flags,
+        coin.pegReferenceId ? TRACKED_META_BY_ID.get(coin.pegReferenceId)?.symbol : undefined,
+      )}`
+    : `pegged to ${peg}`;
 
   const scoreLabel = formatSnapshotSafetyScoreLabel(coin.id);
-  return `${governance} stablecoin ${backing} pegged to ${peg}.${scoreLabel ? ` ${scoreLabel}.` : ""}`;
+  return `${governance} stablecoin ${backing} ${reference}.${scoreLabel ? ` ${scoreLabel}.` : ""}`;
 }
 
 function tokenizedFundDescription(coin: StablecoinMeta): string {
@@ -244,7 +251,8 @@ const learnLinks = [
 function formatGrade(id: string): string | null {
   const assessment = getSnapshotSafetyAssessment(id);
   if (!assessment) return null;
-  return assessment.score !== null ? `${assessment.grade} ${assessment.score}/100` : assessment.grade;
+  const score = assessment.score !== null ? ` ${assessment.score}/100` : "";
+  return `${assessment.grade}${score}${formatSafetyQualifierSuffix(assessment)}`;
 }
 
 /** Grades come from one dated Safety Score release; a pair missing either grade stays structural. */

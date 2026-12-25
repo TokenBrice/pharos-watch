@@ -23,7 +23,7 @@ import { normalizeStablecoinsPayload } from "../shared";
 import { overlayCanonicalDetail } from "../../../api/stablecoin-detail/price";
 import type { PeggedAsset as Asset } from "../enrich-prices-shared";
 
-const mocks = vi.hoisted(() => ({ chart: vi.fn(), onchain: vi.fn(), solana: vi.fn(), nativeAggregate: vi.fn(), stellar: vi.fn(), contractSupply: vi.fn(), header: vi.fn(), getCache: vi.fn(), setCache: vi.fn() }));
+const mocks = vi.hoisted(() => ({ chart: vi.fn(), onchain: vi.fn(), solana: vi.fn(), nativeAggregate: vi.fn(), stellar: vi.fn(), contractSupply: vi.fn(), header: vi.fn(), getCache: vi.fn() }));
 vi.mock(import("../../../lib/fetch-retry"), async (importOriginal) => ({ ...(await importOriginal()), fetchTextWithRetry: mocks.chart }));
 vi.mock(import("../../reserve-adapters/onchain"), async (importOriginal) => ({ ...(await importOriginal()), fetchErc20TotalSupply: mocks.onchain }));
 vi.mock(import("../../../lib/evm-rpc"), async (importOriginal) => ({
@@ -32,7 +32,7 @@ vi.mock(import("../../../lib/evm-rpc"), async (importOriginal) => ({
 }));
 vi.mock(import("../../../lib/chain-observation"), async (importOriginal) => ({ ...(await importOriginal()), fetchSolanaTokenSupply: mocks.solana }));
 vi.mock(import("../supplemental-assets/stellar-supply"), async (importOriginal) => ({ ...(await importOriginal()), fetchStellarSupply: mocks.stellar, observeStellarSupply: async () => ({ rawSupply: await mocks.stellar(), observedAt: NOW - 9 }) }));
-vi.mock(import("../../../lib/db-cache"), async (importOriginal) => ({ ...(await importOriginal()), getCache: mocks.getCache, setCacheIfNewer: mocks.setCache }));
+vi.mock(import("../../../lib/db-cache"), async (importOriginal) => ({ ...(await importOriginal()), getCache: mocks.getCache }));
 vi.mock(import("../supplemental-assets/onchain-supply"), async (importOriginal) => ({
   ...(await importOriginal()), fetchCuratedAggregateOnChainMcap: mocks.nativeAggregate, fetchOnChainSupplyForContract: mocks.contractSupply,
 }));
@@ -44,7 +44,7 @@ import {
   guardChainDropouts,
   hasChainDropoutBaseline,
   loadChainDropoutState,
-  persistChainDropoutState,
+  serializeChainDropoutState,
   type ChainDropoutState as GuardState,
   type SupplyChainGuardResult as GuardResult,
 } from "../chain-dropout-guard";
@@ -96,7 +96,7 @@ function usdgXlayer(): Asset {
   return asset;
 }
 
-const persist = (result: GuardResult, now = NOW) => persistChainDropoutState(NO_DB, result, now);
+const serialized = (result: GuardResult) => (serializeChainDropoutState(result) as { value: string }).value;
 const loadState = () => loadChainDropoutState(NO_DB);
 
 function runGuard(asset: Asset, options: Partial<Omit<Parameters<typeof guardChainDropouts>[0], "assets">> = {}) {
@@ -173,18 +173,16 @@ function savedState(assetId: string, ...pairs: Omit<GuardState["pairs"][string],
 
 const bridgeState = () => savedState(USDG, baseline("xlayer", 100e6, LATE_NOW - 900), baseline("ethereum", 20e6, LATE_NOW - 900));
 
-async function persistForReload(result: GuardResult) {
-  await persist(result);
-  const saved = ChainDropoutStateSchema.parse(JSON.parse(mocks.setCache.mock.calls[0][2]));
-  mocks.getCache.mockResolvedValue({ value: JSON.stringify(saved), updatedAt: NOW });
-  return saved;
+function persistForReload(result: GuardResult) {
+  const value = serialized(result);
+  mocks.getCache.mockResolvedValue({ value, updatedAt: NOW });
+  return ChainDropoutStateSchema.parse(JSON.parse(value));
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(Date, "now").mockReturnValue(NOW * 1000);
   for (const read of [mocks.onchain, mocks.solana, mocks.chart, mocks.stellar, mocks.nativeAggregate, mocks.getCache]) read.mockResolvedValue(null);
-  mocks.setCache.mockResolvedValue({ written: true, skippedBecauseNewer: false });
   mocks.header.mockImplementation(async (_chain, number) => ({ number, hash: `0x${number}`, timestamp: NOW - 30 }));
 });
 afterEach(() => vi.restoreAllMocks());
@@ -399,7 +397,7 @@ describe("chain dropout guard", () => {
     expectRestored(day1, "quarantined", NOW);
     expect(xlayerRow(day1).current).toBeNull();
     expectSupply(day1, 1_645_300_000 + 1_427_900_000 + 63_600_000 + 1_200_000);
-    await persistForReload(first);
+    persistForReload(first);
     const loaded = await loadState();
     const day2 = aged();
     const second = await runGuard(day2, { now: NOW + DAY, ...loaded });
@@ -848,7 +846,7 @@ describe("chain dropout guard", () => {
     const confirmed = await runGuard(first);
     expect(xlayerRow(first).current).toBe(0);
     expectNoRestore(first);
-    const saved = await persistForReload(confirmed);
+    const saved = persistForReload(confirmed);
     expect(Object.values(saved.pairs)).toEqual([expect.objectContaining({ chainId: "xlayer", baselineUsd: 0, releasedAt: NOW })]);
 
     const loaded = await loadState();
@@ -904,7 +902,6 @@ describe("chain dropout guard", () => {
   it("recovers an invalidated hold and staggered expiry across retained and empty state", async () => {
     const now = LATE_NOW, t1 = now - DAY, t2 = t1 + 900, t3 = t2 + 900, t0 = now - MAX_CARRY_AGE;
     mocks.onchain.mockResolvedValueOnce(0n);
-    mocks.setCache.mockRejectedValueOnce(new Error("D1 write failed"));
     const eth = pairKey(USDG, "ethereum"), sol = pairKey(USDG, "solana");
     const st0 = savedState(USDG,
       heldBaseline("ethereum", 10e6, t1 - 900, t1, 100e6),
@@ -912,8 +909,7 @@ describe("chain dropout guard", () => {
       baseline("xlayer", 100e6, now - 900, now - 900));
     const zero = () => usdAsset(0, { Ethereum: leg(0), Solana: leg(0), "X Layer": leg(0, 100e6) });
     const a = zero(), r0 = await guardAt(a, now, structuredClone(st0));
-    await expect(persist(r0, now)).resolves.toBeUndefined();
-    expect([mocks.setCache.mock.calls.length, xlayerRow(a).current, a.chainCirculating!.Solana.current, a.circulating, a.supplyChainGuard?.concurrentGainUsd, r0.unavailableAssetIds]).toEqual([1, 0, null, {}, 0, [USDG]]);
+    expect([xlayerRow(a).current, a.chainCirculating!.Solana.current, a.circulating, a.supplyChainGuard?.concurrentGainUsd, r0.unavailableAssetIds]).toEqual([0, null, {}, 0, [USDG]]);
     expectRestored(a, "unavailable", t1);
     expectPair(r0, sol, { heldTotalUsd: null, quarantinedSince: t3 });
     const pub = normalize(a).peggedAssets[0];
@@ -969,7 +965,6 @@ describe("chain dropout guard", () => {
     expect(loaded.stateReadFailed).toBe(true);
     const cold = await runGuard(usdg(), { ...loaded, state: structuredClone(loaded.state) });
     expectQuarantine(cold, [day1.id]);
-    await persist(cold);
     const day2 = outage(0);
     const result = await runGuard(day2, {
       now: NOW + DAY, ...loaded, ...fromPublication(day1),
@@ -978,8 +973,11 @@ describe("chain dropout guard", () => {
     expectMissingLeg(day2, "Solana");
     expectGuard(day2, { status: "quarantined", quarantinedSince: NOW });
     expectSupply(day2, 948_800_000);
-    await persist(result, NOW + DAY);
-    expect(mocks.setCache).not.toHaveBeenCalled();
+    expect([cold, result].map(serializeChainDropoutState)).toEqual(Array(2).fill({ missingReason: "state-read-failed" }));
+    const [key, pair] = Object.entries(result.state.pairs)[0];
+    for (const [bad, missingReason] of [[{ baselineUsd: -1 }, "state-invalid"], [{ chainLabel: "é".repeat(5e5) }, "state-oversized"]] as const) {
+      expect(serializeChainDropoutState({ stateReadFailed: false, state: { version: 1, pairs: { [key]: { ...pair, ...bad } } } })).toEqual({ missingReason });
+    }
   });
 
   it.each([
@@ -1015,8 +1013,7 @@ describe("chain dropout guard", () => {
 
     let state = healthy.state;
     for (const now of [start + 900, start + 1800]) {
-      await persist({ ...healthy, state }, now);
-      mocks.getCache.mockResolvedValue({ value: mocks.setCache.mock.lastCall![2], updatedAt: now });
+      mocks.getCache.mockResolvedValue({ value: serialized({ ...healthy, state }), updatedAt: now });
       const loaded = await loadState();
       const outage = bridged(source, 0);
       const run = await runGuard(outage, { now, ...loaded });
@@ -1239,7 +1236,7 @@ describe("chain dropout guard", () => {
     const spiked = await run(spike, NOW);
     expectPair(spiked, key, { baselineUsd: prevDay, baselineSource: "list-prev-day", pendingIncreaseUsd: spike, pendingIncreaseAt: NOW });
     // The pending rise survives the strict state round trip; the honest lower read neither flags nor keeps it.
-    const back = await run(502_693.22, NOW + 900, await persistForReload(spiked));
+    const back = await run(502_693.22, NOW + 900, persistForReload(spiked));
     expect([back.flagged, back.quarantinedAssetIds, back.state.pairs[key]]).toEqual([0, [], undefined]);
     // A second distinct run raises the baseline to the lower observation (with its clock) and holds the rest.
     const confirmed = await run(spike + 1, NOW + 900, await armed());

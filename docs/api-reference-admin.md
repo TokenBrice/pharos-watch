@@ -224,7 +224,7 @@ Admin-only per-coin attempt timeline for the live-reserve sync lane, querying `r
 | `coin` | `string`  | —       | Required stablecoin id (e.g. `usdc-circle`)                        |
 | `limit`| `integer` | `50`    | Number of attempts to return (1–200), newest first                  |
 
-**Response shape:** `{ "coin": string, "attempts": Array<{ stablecoinId, attemptedAt, adapterKey, breakerKey, attemptId, status, failureCategory, warningCodes, lastError, durationMs }> }`. `failureCategory` is the cron-classified failure (`network`, `upstream-http`, `parser-drift`, `validation`, `storage-write`, `circuit-open`, …); `warningCodes` are the attempt-scoped warning codes; `durationMs` reads the producer's current `metadata.durationMs`, with backward-compatible fallback to `metadata.diag.durationMs`. Only finite nonnegative numbers are accepted; absent or invalid timing stays `null`. A missing `coin` returns `400`.
+**Response shape:** `{ "coin": string, "attempts": Array<{ stablecoinId, attemptedAt, adapterKey, breakerKey, attemptId, status, failureCategory, warningCodes, lastError, durationMs }> }`. `failureCategory` is the cron-classified failure (`network`, `upstream-http`, `parser-drift`, `validation`, `storage-write`, `circuit-open`, …); `warningCodes` are the attempt-scoped warning codes, or `null` with `metadataUnavailable: true` when the stored metadata cannot be read; `durationMs` reads the producer's current `metadata.durationMs`, with backward-compatible fallback to `metadata.diag.durationMs`. Only finite nonnegative numbers are accepted; absent or invalid timing stays `null`. A missing `coin` returns `400`.
 
 ### `GET /api/request-source-stats`
 
@@ -449,21 +449,21 @@ Backtest targets use effective reviewed-eligible incidents and their admitted on
 
 Default `GET` reconstructs stored-event diagnostics and labels them `summary.reconstruction: "diagnostic"`: they are recomputed, not the scores DEWS published at the time. Liquidity history is read only up to the latest onset, and each pre-event day admits only liquidity rows dated at or before that day's prediction cutoff. Supply velocity compares admitted native counts across comparable perimeters when checkpoints exist. Historical USD stocks provide the legacy fallback for USD pegs. Each non-USD lookback requires dated native counts at both ends, admitted by the evaluation time. Price evidence is never read for historical days, so the price family is scored unavailable rather than as a live null-price maximum. `events[].evaluation` reports availability (`available`, `partial`, `unavailable`), reasons and evaluated/expected pre-event days. Missing anchors stay unavailable. With no scored pre-event day, `predicted=null`; observed misses stay `false`. Summary `evaluableEvents` excludes these cases, `excludedEvents`/`partialEvents` disclose coverage, and `tpRate` uses only evaluable events (`null` if none); lead times cover detected events.
 
-Use `GET /api/backfill-dews?mode=backtest-metrics` for the curated anchor fixture metrics described below. Use `GET /api/backfill-dews?repair=...&dry-run=true` for repair previews; mutating repair runs are `POST`-only.
-
 ### `GET /api/backfill-dews?mode=backtest-metrics`
 
 Read-only calibration harness over curated historical depeg onsets (`BACKTEST_ANCHORS`), using retained `stress_signal_history` daily observations rather than rerunning today's live scoring formula.
 
 **Authentication:** admin only (same Cloudflare Access gate as the rest of `/api/backfill-dews`).
 
-**Granularity and coverage:** `"daily"`. The inclusive interval `[onsetAt - 14 days, onsetAt]` requires a valid observation at every UTC midnight inside its bounds that falls on a strictly prior full UTC day (`expectedDays`: 13 for intraday onsets, 14 for midnight onsets). The cutoff's own UTC day is still open at `onsetAt` and later runs reseal its row, so that row is scored (alerts and lead time) only when sealed at or before the cutoff and is otherwise neither scored nor counted as missing; `observedDays` counts every scored row, so it can exceed `expectedDays` by one. A valid observation has a finite score in `[0, 100]`, a recognized threat band, and a recorded generation clock (`observed_at`, since DEWS v6.60) at or after its UTC day and at or before the window's end (`onsetAt`). On a required day, a pre-0325 row keeps an unknown clock and adds `observation-clock-unavailable`, a row sealed after the cutoff adds `observed-after-cutoff`, and a missing day adds `incomplete-daily-history`. Windows that rely on legacy history, including the curated April anchors, therefore stay partial or unavailable until their days carry recorded clocks. Only fully observed windows are scored: `detected=true` means at least one `ALERT` / `WARNING` / `DANGER`, `false` means a fully observed non-alert window, and `null` means missing/partial coverage, even if a partial window contains an alert. Lead time is `onsetAt - observed_at` of the first alert row, in days.
+**Granularity and coverage:** `"daily"`. The inclusive interval `[onsetAt - 14 days, onsetAt]` requires a valid observation at every UTC midnight inside its bounds that falls on a strictly prior full UTC day (`expectedDays`: 13 for intraday onsets, 14 for midnight onsets). The cutoff's own UTC day is still open at `onsetAt`, so it is scored only on readings at or before the cutoff and never counts as missing; `observedDays` counts every scored day and can exceed `expectedDays` by one. A valid observation has a finite score in `[0, 100]`, a recognized threat band and a recorded clock (`observed_at`, since DEWS v6.60) inside its own UTC day. On a required day, a `NULL` clock adds `observation-clock-unavailable`, a clock outside the day adds `observation-clock-outside-day`, and a missing day adds `incomplete-daily-history`. Windows on pre-0325 history, including the curated April anchors, therefore stay partial or unavailable. Only fully observed windows are scored: `detected=true` means at least one `ALERT` / `WARNING` / `DANGER`, `false` means a fully observed non-alert window, and `null` means missing/partial coverage, even if a partial window contains an alert. Lead time is `onsetAt` minus the first alert clock, in days.
+
+**Clock mode:** `clock-mode=strict` is the default. `clock-mode=prior-day-bounded` adds a separate `priorDayBounded` section and changes no strict metric; other values return 400. It also admits `NULL`-clock rows from before 2026-12-04, on full days before the onset day, as read by the end of their UTC day. Their lead time is only a minimum (`leadTimeDaysMin`), and `boundedDays` counts them.
 
 **Denominators:** `evaluableAnchors` excludes all null outcomes; `excludedAnchors` includes absent and partial windows, with `partialAnchors` disclosed separately. Overall and peg-cohort recall use only evaluable anchors and are `null` when none are evaluable. `falseNegativeIncidents` counts only fully observed misses (zero when no anchors are evaluable). Lead-time percentiles and aggregate churn use scored anchors only; churn is `null` without evaluable anchors.
 
-**Negative controls:** the production control registry intentionally remains empty until independently verified calm windows are admitted. Every control uses the same complete-daily-coverage requirement. Its `falsePositiveDays` is `null` for missing/partial coverage, otherwise the observed alert-day count, including measured zero. Aggregate `falsePositiveDays` and `precision` are unavailable (`null`) without fully observed negative-control exposure; `precisionUnavailableReason` is `no-observed-negative-control-exposure`. `cohortMetrics` discloses `negativeControlCount`, `evaluableNegativeControlCount` and `observedNegativeControlDays` (only scored exposure).
+**Negative controls:** `cohortMetrics.negativeControlCohort` names the frozen cohort. `post-0325-calm-v1` is six large coins over 2026-12-06 to 2026-12-20, chosen for having no overlapping depeg event, never by score. Controls use the same complete-daily-coverage requirement. `falsePositiveDays` is `null` for missing/partial coverage, otherwise the observed alert-day count, including measured zero. Aggregate `falsePositiveDays` and `precision` are `null` without fully observed control exposure (`no-observed-negative-control-exposure`). `cohortMetrics` also discloses `negativeControlCount`, `evaluableNegativeControlCount` and `observedNegativeControlDays` (only scored exposure).
 
-With controls, the legacy diagnostic precision ratio is detected incident anchors divided by detected incident anchors plus control alert-days. These are different sampling units, not a statistically validated incident-level precision model. A zero denominator yields `precision=null` with `no-positive-outcomes`; otherwise the unavailable reason is null. No new negative controls or live DEWS methodology changes are implied.
+The diagnostic precision ratio is detected incident anchors divided by detected incident anchors plus control alert-days. These are different sampling units, not a validated incident-level precision model. `precision` is also `null` with `no-evaluable-anchors` or, for a zero denominator, `no-positive-outcomes`; otherwise the unavailable reason is null.
 
 **Response excerpt** (additional metrics/cohorts and negative controls come from `handleBacktestMetrics` in `worker/src/api/backfill-dews.ts`)
 
@@ -496,29 +496,30 @@ With controls, the legacy diagnostic precision ratio is detected incident anchor
 }
 ```
 
-| Field             | Type                         | Description                                                                                     |
-| ----------------- | ---------------------------- | ----------------------------------------------------------------------------------------------- |
+| Field | Type | Description |
+| --- | --- | --- |
 | `detectionRate`, `recall` | `number \| null` | Fraction of fully observed anchors with at least `ALERT`; `null` without evaluable anchors |
-| `leadTimeDaysP50` | `number \| null`             | 50th-percentile lead time in days across detected anchors; `null` when no anchors were detected |
-| `leadTimeDaysP90` | `number \| null`             | 90th-percentile lead time in days across detected anchors; `null` when no anchors were detected |
-| `granularity`     | `"daily"`                    | Snapshot granularity used to compute lead time                                                  |
-| `perAnchor`       | `BacktestMetricsPerAnchor[]` | One entry per anchor in the fixture (see below)                                                 |
+| `leadTimeDaysP50` | `number \| null` | 50th-percentile lead time in days across detected anchors; `null` when no anchors were detected |
+| `leadTimeDaysP90` | `number \| null` | 90th-percentile lead time in days across detected anchors; `null` when no anchors were detected |
+| `granularity` | `"daily"` | Snapshot granularity used to compute lead time |
+| `perAnchor` | `BacktestMetricsPerAnchor[]` | One entry per anchor in the fixture (see below) |
 
 **`BacktestMetricsPerAnchor`**
 
-| Field            | Type                                       | Description                                                                       |
-| ---------------- | ------------------------------------------ | --------------------------------------------------------------------------------- |
-| `stablecoinId`   | `string`                                   | Pharos stablecoin ID of the anchor                                                |
-| `onsetAt`        | `number`                                   | Unix seconds of the curated depeg onset                                           |
-| `detected`       | `boolean \| null`                          | Scored detection outcome; `null` for all incomplete daily windows |
-| `leadTimeDays`   | `number \| null`                           | Days from first elevated snapshot to onset; populated only when `detected=true` |
+| Field | Type | Description |
+| --- | --- | --- |
+| `stablecoinId` | `string` | Pharos stablecoin ID of the anchor |
+| `onsetAt` | `number` | Unix seconds of the curated depeg onset |
+| `detected` | `boolean \| null` | Scored detection outcome; `null` for all incomplete daily windows |
+| `leadTimeDays` | `number \| null` | Days from first elevated snapshot to onset; populated only when `detected=true` |
 | `firstAlertBand` | `"ALERT" \| "WARNING" \| "DANGER" \| null` | First observed elevated band, including in partial windows; null if none observed |
-| `alertDays`      | `number`                                   | Count of elevated (`ALERT`/`WARNING`/`DANGER`) snapshots inside the 14-day window  |
-| `bandTransitions`| `number`                                   | Number of band changes across those elevated snapshots                            |
-| `pegType`        | `string \| null`                           | `pegged<PEG_CURRENCY>` for PSI-eligible anchors; `null` otherwise                  |
-| `evaluation`     | `object`                                   | `availability` (`available`, `partial`, `unavailable`), `reasons`, `observedDays`, `expectedDays` |
+| `alertDays` | `number` | Count of elevated (`ALERT`/`WARNING`/`DANGER`) snapshots inside the 14-day window |
+| `bandTransitions` | `number` | Number of band changes across those elevated snapshots |
+| `priorDayPeakScore` | `number \| null` | Highest recorded daily peak before the onset day; `null` unless every required day has one |
+| `pegType` | `string \| null` | `pegged<PEG_CURRENCY>` for PSI-eligible anchors; `null` otherwise |
+| `evaluation` | `object` | `availability` (`available`, `partial`, `unavailable`), `reasons`, `observedDays`, `expectedDays` |
 
-`evaluation.reasons` is empty for complete coverage, `history-unavailable` for no retained rows, or `incomplete-daily-history` when rows exist but do not cover all required midnights with valid observations. Per-anchor `alertDays`, `firstAlertBand` and `bandTransitions` describe retained observations, not a scored outcome for excluded windows.
+`evaluation.reasons` is empty for complete coverage, `history-unavailable` for no retained rows, or the gap reasons above. Per-anchor `alertDays`, `firstAlertBand` and `bandTransitions` describe retained observations, not a scored outcome for excluded windows.
 
 ### `GET /api/backfill-dews?repair=refresh-current&dry-run=true`
 
@@ -534,19 +535,19 @@ Bounded DEWS prune preview: returns `totalMatchingRows`, an up-to-50-row `candid
 
 ### `POST /api/backfill-dews?repair=prune-history`
 
-Each write accepts at most seven inclusive UTC days. Wider windows, including the default when it spans more than a week, return `400` before reading history. Split these into explicit `startDay` and `endDay` ranges. Dry runs retain the full preview window.
+Each write accepts at most seven inclusive UTC days. Wider windows, including the default when it spans more than a week, return `400` before reading history. Split these into explicit `startDay` and `endDay` ranges. Dry runs retain the full preview window. A write that reaches its row cap returns `incomplete: true` with `reason: "prune-row-cap-reached"`; repeat it.
 
 Deletes bounded `stress_signal_history` windows that cannot be deterministically recomputed because historical daily snapshots do not retain the DEX trust metadata required to replay the live `$1M` divergence gate.
 
 **Query parameters**
 
-| Param        | Type                                   | Default             | Description                                                                        |
-| ------------ | -------------------------------------- | ------------------- | ---------------------------------------------------------------------------------- |
-| `repair`     | `"refresh-current" \| "prune-history"` | required for `POST` | Selects the DEWS repair mode                                                       |
-| `dry-run`    | `"true"`                               | —                   | Required for `GET` repair previews; optional on `POST` to preview without writes   |
-| `stablecoin` | `string`                               | —                   | Optional tracked stablecoin ID for `repair=prune-history`                          |
-| `startDay`   | `string`                               | `2026-03-09`        | Optional prune-window start day (`YYYY-MM-DD`, Unix seconds, or Unix milliseconds) |
-| `endDay`     | `string`                               | current UTC day     | Optional prune-window end day (`YYYY-MM-DD`, Unix seconds, or Unix milliseconds)   |
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| `repair` | `"refresh-current" \| "prune-history"` | required for `POST` | Selects the DEWS repair mode |
+| `dry-run` | `"true"` | — | Required for `GET` repair previews; optional on `POST` to preview without writes |
+| `stablecoin` | `string` | — | Optional tracked stablecoin ID for `repair=prune-history` |
+| `startDay` | `string` | `2026-03-09` | Optional prune-window start day (`YYYY-MM-DD`, Unix seconds, or Unix milliseconds) |
+| `endDay` | `string` | current UTC day | Optional prune-window end day (`YYYY-MM-DD`, Unix seconds, or Unix milliseconds) |
 
 ### `POST /api/trigger-digest`
 

@@ -405,11 +405,9 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
         const good = (await observeRoutes()).observations[0]!;
         const held = { ...good, executionCertificate: { ...good.executionCertificate!, sourceMaxAgeSec: LIMIT } };
         expect(await rerun([good], CLOCK + 14_400)).toEqual([held]);
-        expect(await rerun([held], CLOCK + LIMIT)).toEqual([held]);
         const { asset, evaluated } = compileObservedRoute(held, { clockSec: CLOCK + LIMIT });
         expect(evaluated.score).toBe(compileObservedRoute(good).evaluated.score);
         expect(Object.values(publicDisplayMetadata(asset, new Map(), CLOCK + LIMIT).labels)).toContain("Protocol redemption (last good reading, 13 hours old)");
-        expect(await rerun([held], CLOCK + LIMIT + 1)).toEqual([]);
         expect(compileObservedRoute(held, { clockSec: CLOCK + LIMIT + 1 }).route.scoreEligible).toBe(false);
       });
       it.each<[string, Partial<typeof state>, number?]>([

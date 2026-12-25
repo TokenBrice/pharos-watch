@@ -17,6 +17,9 @@ import { writeDewsPublishedGeneration } from "../dews-publication-pointer";
 import type { DewsComputedRow } from "./contracts";
 import { startOfUtcDaySec } from "@shared/lib/time-buckets";
 
+/** Normal expiry is one day of rows; a backlog drains over later runs. */
+const STRESS_HISTORY_PRUNE_RUN_ROWS = 5_000;
+
 const DEWS_TABLES = new Set([
   "stress_signals",
   "stress_signal_history",
@@ -483,8 +486,9 @@ export async function persistDewsResults(params: {
 
   const oldHistory = await runWithOverloadRetry(() =>
     params.db
-      .prepare(`/* pharos:dews:stress-history-prune-old */ DELETE FROM stress_signal_history WHERE snapshot_date < ? ${frozenClause}`)
-      .bind(params.nowSec - 365 * DAY_SECONDS, frozenIdsJson)
+      .prepare(`/* pharos:dews:stress-history-prune-old */ DELETE FROM stress_signal_history WHERE rowid IN (
+        SELECT rowid FROM stress_signal_history WHERE snapshot_date < ? ${frozenClause} LIMIT ?)`)
+      .bind(params.nowSec - 365 * DAY_SECONDS, frozenIdsJson, STRESS_HISTORY_PRUNE_RUN_ROWS)
       .run(),
     3,
     params.signal,

@@ -122,10 +122,14 @@ function withJobs(message: string, jobs: readonly string[] | undefined): { messa
   return { message: `${message} Jobs: ${shown.join(", ")}${more > 0 ? ` and ${more} more` : ""}.`, subjects: [...jobs] };
 }
 
-function makeCause(
+/** A warning or critical cause compiles only with a code from `RUNBOOK_BY_CODE`; an info code may omit one. */
+export type CauseCode<Severity extends StatusCause["severity"]> = "info" extends Severity
+  ? ([Severity] extends ["info"] ? string : RunbookCode) : RunbookCode;
+
+function makeCause<Severity extends StatusCause["severity"]>(
   layer: StatusCause["layer"],
-  code: string,
-  severity: StatusCause["severity"],
+  code: CauseCode<Severity>,
+  severity: Severity,
   message: string,
   details: CauseDetails = {},
 ): StatusCause {
@@ -1279,9 +1283,40 @@ export function evaluateDepegBlindReviewCauses(canaries: Pick<CanaryStatus, "che
   return causes;
 }
 
-const RUNBOOK_BASE = "https://github.com/TokenBrice/pharos-watch/blob/main/docs/runbooks";
+const DOCS_BASE = "https://github.com/TokenBrice/pharos-watch/blob/main/docs";
+const RUNBOOK_BASE = `${DOCS_BASE}/runbooks`;
 
-const RUNBOOK_BY_CODE: Record<string, string> = {
+const RUNBOOK_BY_CODE = {
+  fx_cached_fallback: `${DOCS_BASE}/process/worker-infrastructure-appendix.md#fx-and-metals-references`,
+  fx_source_stale: `${DOCS_BASE}/process/worker-infrastructure-appendix.md#fx-and-metals-references`,
+  fx_source_degraded: `${DOCS_BASE}/process/worker-infrastructure-appendix.md#fx-and-metals-references`,
+  dex_pricing_bridge_stale: `${DOCS_BASE}/status-dashboard.md#cron-error-escalation`,
+  dews_downstream_of_dex_liquidity: `${DOCS_BASE}/status-dashboard.md#cron-error-escalation`,
+  circuit_query_failed: `${RUNBOOK_BASE}/lease-and-breaker-recovery.md#clear-an-open-circuit-breaker`,
+  open_circuit_groups: `${RUNBOOK_BASE}/lease-and-breaker-recovery.md#clear-an-open-circuit-breaker`,
+  cron_error_runs: `${RUNBOOK_BASE}/cron-slot-abandonment.md#first-checks`,
+  unhealthy_crons_present: `${RUNBOOK_BASE}/cron-slot-abandonment.md#first-checks`,
+  multiple_unhealthy_crons: `${RUNBOOK_BASE}/cron-slot-abandonment.md#first-checks`,
+  cache_freshness_unavailable: `${DOCS_BASE}/status-dashboard.md#proportionate-impact-and-triage-rationale`,
+  cache_ratio_stale: `${DOCS_BASE}/status-dashboard.md#proportionate-impact-and-triage-rationale`,
+  cache_ratio_degraded: `${DOCS_BASE}/status-dashboard.md#proportionate-impact-and-triage-rationale`,
+  safety_score_publication_unavailable: `${DOCS_BASE}/status-dashboard.md#proportionate-impact-and-triage-rationale`,
+  safety_score_publication_missing: `${DOCS_BASE}/status-dashboard.md#proportionate-impact-and-triage-rationale`,
+  safety_score_publication_held: `${DOCS_BASE}/status-dashboard.md#proportionate-impact-and-triage-rationale`,
+  safety_score_publication_stale: `${DOCS_BASE}/status-dashboard.md#proportionate-impact-and-triage-rationale`,
+  safety_score_publication_size_headroom_low: `${DOCS_BASE}/status-dashboard.md#backend-contract-get-apistatus`,
+  mint_burn_health_query_failed: `${RUNBOOK_BASE}/mint-burn-integrity.md#first-checks`,
+  mint_burn_public_stale: `${RUNBOOK_BASE}/mint-burn-integrity.md#first-checks`,
+  mint_burn_public_degraded: `${RUNBOOK_BASE}/mint-burn-integrity.md#first-checks`,
+  missing_prices_stale: `${RUNBOOK_BASE}/stablecoins-cache.md`,
+  ddr_repair_debt_present: `${DOCS_BASE}/depeg-resolver.md#repair-debt-and-the-repair-task-runner`,
+  reserve_sync_query_failed: `${DOCS_BASE}/status-dashboard.md#live-reserve-sync-health`,
+  reserve_sync_stale: `${DOCS_BASE}/status-dashboard.md#live-reserve-sync-health`,
+  reserve_sync_degraded: `${DOCS_BASE}/status-dashboard.md#live-reserve-sync-health`,
+  reserve_sync_write_uncertain: `${DOCS_BASE}/status-dashboard.md#live-reserve-sync-health`,
+  reserve_cohort_slo_exceeded: `${DOCS_BASE}/status-dashboard.md#live-reserve-sync-health`,
+  redemption_capacity_coverage_floor: `${DOCS_BASE}/status-dashboard.md#live-reserve-sync-health`,
+  redemption_exit_provider_failures: `${DOCS_BASE}/status-dashboard.md#live-reserve-sync-health`,
   scheduled_delivery_stalled: `${RUNBOOK_BASE}/cron-delivery-stall.md`,
   scheduler_liveness_unavailable: `${RUNBOOK_BASE}/cron-delivery-stall.md`,
   heavy_scheduled_delivery_stalled: `${RUNBOOK_BASE}/cron-delivery-stall.md`,
@@ -1329,14 +1364,15 @@ const RUNBOOK_BY_CODE: Record<string, string> = {
   d1_rows_read_quota_warning: `${RUNBOOK_BASE}/db-connectivity.md#capacity-signals`,
   d1_rows_written_quota_watch: `${RUNBOOK_BASE}/db-connectivity.md#capacity-signals`,
   d1_rows_written_quota_warning: `${RUNBOOK_BASE}/db-connectivity.md#capacity-signals`,
-};
+} as const;
+export type RunbookCode = keyof typeof RUNBOOK_BY_CODE;
 
 /**
  * Merges the matching runbook URL into a cause when one is documented.
  * Returns the original cause if no runbook is registered for its code.
  */
 export function withRunbook(cause: StatusCause): StatusCause {
-  const runbookUrl = RUNBOOK_BY_CODE[cause.code];
+  const runbookUrl = (RUNBOOK_BY_CODE as Partial<Record<string, string>>)[cause.code];
   return runbookUrl ? { ...cause, runbookUrl } : cause;
 }
 

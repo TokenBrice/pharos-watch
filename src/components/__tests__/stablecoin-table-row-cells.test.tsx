@@ -48,24 +48,26 @@ function buildRow(): StablecoinTableRowCellProps {
   };
 }
 
+/** One row's cells; the model comes from the row's own inputs unless a case overrides it. */
+function renderCells(row: StablecoinTableRowCellProps, model = buildStablecoinTableRowModel({ ...row, variant: "default" })) {
+  return renderToStaticMarkup(<table><tbody><tr><StablecoinTableRowCells row={row} model={model} /></tr></tbody></table>);
+}
+
 describe("StablecoinTableRowCells peg deviation", () => {
   it.each([
     makeReportCardsV9PipelineGapCard("control", "A"),
-    makeReportCardsV9PartialCard("exit", "B", { grade: "A-" }),
+    makeReportCardsV9PartialCard("exit", "B", { grade: "B+", gradeHold: { rawGrade: "A-", heldFromGenerationId: "gen-prev" } }),
   ])("preserves $ratingStatus when rendering actual mobile and desktop safety cells", (card) => {
     const row = buildRow();
     const response = makeReportCardsV9Response({ cards: [card] });
     const table = buildV9SafetyTableMap(response, response.safetyScoreIdentity);
     if (table.status !== "available") throw new Error(table.reason);
     row.reportCards = table.value;
+    Object.assign(table.value[card.id]!, { provisional: card.grade !== null, gradeHold: card.gradeHold ?? null });
     row.isVisible = (column) => column === "grade" || column === "name";
-    const model = buildStablecoinTableRowModel({
-      coin: row.coin, pegScores: row.pegScores, reportCards: row.reportCards,
-      density: row.density, variant: "default",
-    });
-    const html = renderToStaticMarkup(<table><tbody><tr><StablecoinTableRowCells row={row} model={model} /></tr></tbody></table>);
+    const html = renderCells(row);
     const [mobile, desktop] = html.split("</td>");
-    expect(mobile).toContain(card.grade === null ? 'title="Pipeline gap · ' : 'title="Safety grade A- · ');
+    expect(mobile).toContain(card.grade === null ? 'title="Pipeline gap · ' : 'title="Safety grade B+ · ');
     expect(desktop).toContain(card.grade === null ? "data pipeline unavailable" : "awaiting curation");
     expect(html).not.toContain("Partial evidence:");
     if (card.grade === null) {
@@ -75,27 +77,12 @@ describe("StablecoinTableRowCells peg deviation", () => {
       expect(html).not.toContain("(0/100)");
     } else {
       expect(desktop).toContain(`Pharos grade: ${card.grade}`);
+      for (const cell of [mobile, desktop]) expect(cell).toMatch(/Provisional.*Grade held/);
     }
   });
   it("renders the published bps instead of recomputing from a newer price", () => {
     const row = buildRow();
-    const model = buildStablecoinTableRowModel({
-      coin: row.coin,
-      pegScores: row.pegScores,
-      dexLiquidity: row.dexLiquidity,
-      reportCards: row.reportCards,
-      density: row.density,
-      variant: row.variant ?? "default",
-    });
-    const html = renderToStaticMarkup(
-      <table>
-        <tbody>
-          <tr>
-            <StablecoinTableRowCells row={row} model={model} />
-          </tr>
-        </tbody>
-      </table>,
-    );
+    const html = renderCells(row);
 
     expect(html).toContain("-50 bps");
     expect(html).not.toContain("+200 bps");
@@ -113,9 +100,7 @@ describe("StablecoinTableRowCells peg deviation", () => {
       variant: "figmaOverview",
     });
     const model = { ...baseModel, pegDeviationBps: null, absPegDeviationBps: null, referenceNote: note };
-    const html = renderToStaticMarkup(
-      <table><tbody><tr><StablecoinTableRowCells row={row} model={model} /></tr></tbody></table>,
-    );
+    const html = renderCells(row, model);
 
     expect(html).toContain(`title="${note}"`);
     expect(html).toContain(`<span aria-hidden="true">${compact}</span>`);
@@ -148,9 +133,7 @@ describe("StablecoinTableRowCells peg deviation", () => {
       density: "spacious",
       variant: "figmaOverview",
     });
-    const html = renderToStaticMarkup(
-      <table><tbody><tr><StablecoinTableRowCells row={row} model={model} /></tr></tbody></table>,
-    );
+    const html = renderCells(row, model);
 
     expect(vi.mocked(RowSparkline).mock.calls[0]?.[0]?.positiveColor).toBe("var(--state-positive-solid)");
     expect(html).toContain("$3703.5202");
@@ -169,8 +152,7 @@ describe("StablecoinTableRowCells exceptional state", () => {
       isVisible: (column) => column === "name",
       coinState: { kind: "critical", notice: { type: "danger", title: "Chain halted" } },
     };
-    const model = buildStablecoinTableRowModel({ coin: row.coin, density: row.density, variant: "default" });
-    const html = renderToStaticMarkup(<table><tbody><tr><StablecoinTableRowCells row={row} model={model} /></tr></tbody></table>);
+    const html = renderCells(row);
     expect(html).toContain('data-coin-state="critical"');
     expect(html).toContain("details, Critical notice: Chain halted");
   });
@@ -185,8 +167,7 @@ describe("StablecoinTableRowCells supply availability", () => {
       supplyChainGuard: makeChainGapGuard(true),
     });
     row.isVisible = (column) => ["mcap", "change24h", "change7d"].includes(column);
-    const model = buildStablecoinTableRowModel({ coin: row.coin, density: row.density, variant: "default" });
-    const html = renderToStaticMarkup(<table><tbody><tr><StablecoinTableRowCells row={row} model={model} /></tr></tbody></table>);
+    const html = renderCells(row);
     expect(html).toContain("$50");
     expect(html.match(/>—<\/span>/g)).toHaveLength(2);
     expect(html).not.toContain("-50.00%");
@@ -203,12 +184,7 @@ describe("StablecoinTableRowCells supply availability", () => {
       },
     });
     row.isVisible = (column) => ["mcap", "change24h", "change7d"].includes(column);
-    const model = buildStablecoinTableRowModel({
-      coin: row.coin, density: row.density, variant: "default",
-    });
-    return renderToStaticMarkup(
-      <table><tbody><tr><StablecoinTableRowCells row={row} model={model} /></tr></tbody></table>,
-    );
+    return renderCells(row);
   }
 
   it("renders unavailable supply without a numeric market cap, contraction, or sparkline", () => {
@@ -270,12 +246,7 @@ describe("StablecoinTableRowCells liquidity availability", () => {
     const row = buildRow();
     row.isVisible = (column) => column === "name" || column === "liquidity";
     row.dexLiquidity = { [row.coin.id]: makeDexLiquidityData({ liquidityScore }) };
-    const model = buildStablecoinTableRowModel({
-      coin: row.coin, dexLiquidity: row.dexLiquidity, density: row.density, variant: "default",
-    });
-    const html = renderToStaticMarkup(
-      <table><tbody><tr><StablecoinTableRowCells row={row} model={model} /></tr></tbody></table>,
-    );
+    const html = renderCells(row);
     const spans = [...html.matchAll(/<span class="([^"]+)">([^<]*)<\/span>/g)];
     const expectedValue = liquidityScore === null ? "—" : String(liquidityScore);
     const expectedClass = liquidityScore === null ? "text-muted-foreground" : getScoreColor(liquidityScore);
@@ -284,7 +255,7 @@ describe("StablecoinTableRowCells liquidity availability", () => {
       value === expectedValue && className.includes(expectedClass),
     );
     expect(liquiditySpans.length).toBeGreaterThanOrEqual(2);
-    expect(model.liquidityScore).toBe(liquidityScore);
+    expect(buildStablecoinTableRowModel(row as Parameters<typeof buildStablecoinTableRowModel>[0]).liquidityScore).toBe(liquidityScore);
   });
 
   it.each([
@@ -311,12 +282,7 @@ describe("StablecoinTableRowCells liquidity availability", () => {
         } as unknown as NonNullable<StablecoinTableRowCellProps["reportCards"]>[string],
       },
     };
-    const model = buildStablecoinTableRowModel({
-      coin: row.coin, reportCards: row.reportCards, density: row.density, variant: "default",
-    });
-    const html = renderToStaticMarkup(
-      <table><tbody><tr><StablecoinTableRowCells row={row} model={model} /></tr></tbody></table>,
-    );
+    const html = renderCells(row);
     const [mobile, desktop] = html.split("</td>");
     expect(mobile).toContain("Not graded");
     expect(desktop).toContain("Not graded");

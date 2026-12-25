@@ -1,3 +1,4 @@
+import { createCronResult, type CronMetadataRecord } from "../../lib/cron-result";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { recordCronFailure, type CronProgressReporter, type CronResult } from "../../lib/cron-logger";
 import { rethrowIfAborted, throwIfAborted, yieldToEventLoop } from "../../lib/abort";
@@ -983,19 +984,18 @@ export async function syncDexDiscovery(
     await finalizeDexScreenerOutcome();
     const error = toErrorMessage(err);
     recordCronFailure("dex-discovery", err, { metadata: { stage: "orchestrator", fatal: true, runSeq } });
-    return {
+    return createCronResult({
       status: "error",
       itemCount: coinsCrawled,
-      metadata: JSON.stringify(buildRunMetadata({
+      metadata: { ...buildRunMetadata({
         outputPublishedAt: null,
-        reason: "dex-discovery-orchestrator-failed",
         finalizationTailBudgetMs: DEX_DISCOVERY_FINALIZATION_TAIL_BUDGET_MS,
         failedCoins,
         failedCoinErrors: Object.keys(failedCoinErrors).length > 0 ? failedCoinErrors : undefined,
         unresolvedChains: allUnresolvedChains.size > 0 ? [...allUnresolvedChains] : undefined,
         poolsBySource: Object.keys(poolsBySource).length > 0 ? poolsBySource : undefined,
         error,
-      })),
-    };
+      }) as CronMetadataRecord, reason: "dex-discovery-orchestrator-failed" },
+    });
   }
 }

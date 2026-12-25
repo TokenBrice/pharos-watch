@@ -4,7 +4,7 @@
 import complianceAsset from "@shared/data/stablecoins/coins.compliance.generated.json";
 import { CAUSE_META } from "@shared/lib/cause-of-death";
 import { CEMETERY_ENTRIES } from "@shared/lib/cemetery-merged";
-import { BACKING_LABELS, GOVERNANCE_LABELS, getProofOfReservesStyle, POR_NEUTRAL_REPORT_LABEL } from "@shared/lib/classification";
+import { BACKING_LABELS, GOVERNANCE_LABELS, getFreezeStatusLabel, getProofOfReservesLabel, lacksVerifiedReserveReport } from "@shared/lib/classification";
 import { LAUNCH_PHASE_LABELS, PRE_LAUNCH_UNPHASED_LABEL } from "@shared/lib/classification/pre-launch";
 import { MICA_STATUS_BADGE_STYLES } from "@shared/lib/mica";
 import { sortCemeteryCoins } from "@shared/lib/cemetery";
@@ -18,7 +18,7 @@ import type { PegCurrency } from "@shared/types/core";
 import { formatRegisterDeathDate } from "@/components/cemetery/cemetery-register-model";
 import { PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
 import { formatFuzzyDate, isLaunchedAwaitingData } from "@/lib/pre-launch";
-import { buildSafetyScoresPreview, SAFETY_SCORES_PREVIEW_MAX_ROWS } from "@/lib/safety-grade-snapshot";
+import { buildSafetyScoresPreview, formatSafetyQualifierSuffix, SAFETY_SCORES_PREVIEW_MAX_ROWS } from "@/lib/safety-grade-snapshot";
 
 /** MiCA status is shown only where EU authorization is the cohort's live question. */
 const MICA_AT_A_GLANCE_PEGS: ReadonlySet<PegCurrency> = new Set<PegCurrency>(["EUR", "GBP", "CHF"]);
@@ -60,14 +60,6 @@ export interface PegAtAGlanceRow {
 }
 
 /** Reviewed freeze capability from the registry's blacklistability review. */
-function describeFreezeCapability(status: AtAGlanceCoin["blacklistStatus"]): string {
-  if (status === true) return "Issuer can freeze";
-  if (status === "inherited") return "Via collateral";
-  if (status === "possible") return "Possible";
-  if (status === false) return "None found";
-  return "Not reviewed";
-}
-
 export function readDatedSupplyRankObservation(source?: {
   circulatingUsd?: unknown;
   supplyProvenance?: unknown;
@@ -94,9 +86,9 @@ function describeReserveEvidence(id: string): string {
   const coin = TRACKED_META_BY_ID.get(id);
   const proof = coin?.proofOfReserves;
   if (proof) {
-    const label = getProofOfReservesStyle(proof)?.label ?? POR_NEUTRAL_REPORT_LABEL;
+    const label = getProofOfReservesLabel(proof);
     const periodEnd = proof.latestReport?.periodEnd;
-    return periodEnd ? `${label} · ${periodEnd}` : label;
+    return periodEnd && !lacksVerifiedReserveReport(proof) ? `${label} · ${periodEnd}` : label;
   }
   if (coin?.liveReservesConfig) return "Live reserve feed";
   if (coin?.reserveReview?.scope === "selected-slices") return "Reviewed reserve scope";
@@ -131,8 +123,7 @@ export function buildPegAtAGlanceRows(
     if (!preview) continue;
     safetyPublishedAtSec = preview.publishedAtSec;
     for (const row of preview.rows) {
-      const status = `${row.provisional ? ", provisional" : ""}${row.gradeHoldRawGrade ? ", grade held" : ""}`;
-      scoresById.set(row.id, `${row.grade} (${row.score}${status})`);
+      scoresById.set(row.id, `${row.grade} (${row.score}${formatSafetyQualifierSuffix(row)})`);
     }
   }
 
@@ -146,7 +137,7 @@ export function buildPegAtAGlanceRows(
       symbol: coin.symbol,
       backing: BACKING_LABELS[coin.flags.backing] ?? coin.flags.backing,
       governance: GOVERNANCE_LABELS[coin.flags.governance] ?? coin.flags.governance,
-      freeze: describeFreezeCapability(coin.blacklistStatus),
+      freeze: getFreezeStatusLabel(coin.blacklistStatus, "pegHubLabel"),
       launchYear: /^\d{4}/.test(coin.launchDate ?? "") ? coin.launchDate!.slice(0, 4) : NOT_RECORDED,
       safetyScore: scoresById.get(coin.id) ?? "—",
       reserveEvidence: describeReserveEvidence(coin.id),

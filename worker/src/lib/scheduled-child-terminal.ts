@@ -4,7 +4,7 @@ import type { ScheduledExecutionFence } from "./scheduled-execution-contract";
 import { prepareProducerOutcomeStatements, type ProducerIdentity, type RecordProducerOutcomeInput } from "./producer-history";
 import { compactCronMetadataForPersistence } from "./cron-metadata-persistence";
 import { parseJsonObject } from "./json-parse";
-import { runWithOverloadRetry } from "./d1-overload-retry";
+import { runWithOverloadRetry, type OverloadRetryOptions } from "./d1-overload-retry";
 
 export interface ScheduledChildIdentity extends ProducerIdentity {
   slotStartedAt: number;
@@ -116,13 +116,15 @@ const CURRENT_FENCE_SQL = `EXISTS (SELECT 1 FROM cron_slot_executions
 
 export async function markScheduledChildStarted(
   db: D1Database, identity: ScheduledChildIdentity, startedAt: number, leaseOwner: string | null = null,
+  windowWait?: OverloadRetryOptions,
 ): Promise<string> {
   const key = await scheduledChildAttemptKey(identity);
   const f = identity.executionFence;
   const bindings = [...(f.kind === "reserve-continuation" ? [f.deliveryId] : []),
     f.scheduleKey, f.slotStartedAt, "running", f.owner, f.generation, f.invocationId];
   const guard = currentFenceSql(f);
-  await runWithOverloadRetry(() => prepareAttempt(db, identity, key, startedAt, leaseOwner, guard, bindings).run());
+  await runWithOverloadRetry(() => prepareAttempt(db, identity, key, startedAt, leaseOwner, guard, bindings).run(),
+    3, undefined, windowWait);
   const sql = f.kind === "reserve-continuation"
     ? `SELECT attempt_key FROM reserve_continuation_child_attempts
         WHERE attempt_key = ? AND started_at IS NOT NULL AND terminal_token IS NULL AND ${guard}`
@@ -136,6 +138,8 @@ export async function markScheduledChildStarted(
 
 export async function writeScheduledChildTerminal(
   db: D1Database, input: ScheduledChildTerminalInput,
+  // The run's work is done; losing this write would record it as failed.
+  windowWait: OverloadRetryOptions = { waitOutResourceWindow: true },
 ): Promise<{ accepted: boolean; attemptKey: string; token: string }> {
   const key = await scheduledChildAttemptKey(input.identity);
   const token = input.token ?? crypto.randomUUID();
@@ -191,8 +195,7 @@ export async function writeScheduledChildTerminal(
       executionSlotStartedAt: f.slotStartedAt, executionGeneration: f.generation,
       attemptTable: childAttemptTable(f) }),
   ];
-  // The run's work is done; losing this write would record it as failed.
-  const results = await runWithOverloadRetry(() => db.batch(statements), 3, undefined, { waitOutResourceWindow: true });
+  const results = await runWithOverloadRetry(() => db.batch(statements), 3, undefined, windowWait);
   if (results.some((result) => !result.success)) throw new Error("scheduled-child-terminal-batch-failed");
   const terminalReadSql = f.kind === "reserve-continuation"
     ? "SELECT terminal_token FROM reserve_continuation_child_attempts WHERE attempt_key = ?"

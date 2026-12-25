@@ -14,7 +14,7 @@ import {
 
 const USAGE = "Usage: npm run check:fetch-body-timeouts -- [--json]";
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
-const DEFAULT_ROOTS = ["worker/src"];
+const DEFAULT_ROOTS = ["worker/src", "functions", "shared/lib"];
 const EXCLUDED_DIRS = new Set(["__tests__", "__mocks__", "test-helpers"]);
 const FETCH_NAMES = new Set(["fetch", "fetchWithRetry"]);
 const BODY_READERS = new Set(["json", "text", "arrayBuffer"]);

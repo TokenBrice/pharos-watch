@@ -9,6 +9,7 @@ import {
   getMechanismArchetypeLabel,
   getMechanismArchetypeOneLiner,
   getMechanismExplainerPath,
+  lacksVerifiedReserveReport,
 } from "@shared/lib/classification";
 import { API_ORIGIN, SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { API_PATHS } from "@shared/lib/api-endpoints/paths";
@@ -168,15 +169,6 @@ function getReserveDifferentiator(coin: StablecoinMeta): string | null {
 }
 
 /**
- * Attestor tiers recording that no independently verified public reserve
- * report exists (`none`) or could be retrieved (`undisclosed`). Copy must not
- * turn such a record into positive reserve evidence (ADR-29).
- */
-export function lacksVerifiedReserveReport(proof: StablecoinMeta["proofOfReserves"]): boolean {
-  return proof?.attestorTier === "none" || proof?.attestorTier === "undisclosed";
-}
-
-/**
  * The provider as a short third-party attestor name, or null when the record
  * is issuer-reported or unverified, or when the provider field carries review
  * prose whose qualification a name-only snippet would drop.
@@ -201,7 +193,7 @@ function getMetadataDifferentiator(coin: StablecoinMeta, body: string): string |
     return source ? `Yield-bearing via ${source}.` : "Yield-bearing design.";
   }
 
-  if (coin.proofOfReserves?.type === "real-time") {
+  if (coin.proofOfReserves?.type === "real-time" && !lacksVerifiedReserveReport(coin.proofOfReserves)) {
     return "Real-time reserve reporting.";
   }
 

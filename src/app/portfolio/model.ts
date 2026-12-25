@@ -5,8 +5,11 @@ import {
 import { getResolvedBlacklistStatus } from "@shared/lib/blacklist-status";
 import {
   CUSTODY_MODEL_LABELS,
+  FREEZE_STATUS_TAXONOMY,
   GOVERNANCE_LABELS,
   PEG_METADATA,
+  normalizeFreezeStatusFromReview,
+  type FreezeStatusKey,
 } from "@shared/lib/classification";
 import { resolveCustodyModel } from "@shared/lib/report-card-policy";
 import type { PortfolioHolding } from "@/lib/portfolio-codec";
@@ -303,6 +306,13 @@ function buildConcentrationStrip(
   };
 }
 
+const FREEZE_STRIP_TONES: Record<FreezeStatusKey, ConcentrationTone> = {
+  direct: "danger",
+  upstream: "warn",
+  possible: "info",
+  "none-known": "positive",
+};
+
 /**
  * Client-computed portfolio concentration strips for Freeze, Governance,
  * Custody, and Peg. Preserves R1–R8: unreviewed freeze status or `"unknown"`
@@ -317,12 +327,8 @@ export function computePortfolioConcentrations(
   if (totalUsd <= 0) return [];
 
   const freeze = buildConcentrationStrip("freeze", "Freeze exposure", positiveHoldings, totalUsd, (coinId) => {
-    const status = getResolvedBlacklistStatus(coinId);
-    if (status === true) return { key: "direct", label: "Direct freeze", tone: "danger" };
-    if (status === "inherited") return { key: "upstream", label: "Upstream exposure", tone: "warn" };
-    if (status === "possible") return { key: "possible", label: "Possible controls", tone: "info" };
-    if (status === false) return { key: "unfreezable", label: "Unfreezable", tone: "positive" };
-    return null;
+    const key = normalizeFreezeStatusFromReview(getResolvedBlacklistStatus(coinId));
+    return key === null ? null : { key, label: FREEZE_STATUS_TAXONOMY[key].bucketLabel, tone: FREEZE_STRIP_TONES[key] };
   });
 
   const governance = buildConcentrationStrip("governance", "Governance", positiveHoldings, totalUsd, (coinId) => {

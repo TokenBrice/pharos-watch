@@ -33,7 +33,7 @@ import type { YieldTableSortKey } from "@/components/yield/yield-table-logic";
 import type { YieldViewModelRow } from "@/lib/yield-view-model";
 import { YIELD_TYPE_LABELS } from "@shared/lib/classification";
 import { getLogoSrc } from "@/lib/logos";
-import { formatYieldApyDelta } from "@/lib/yield-presentation";
+import { formatYieldApyDelta, resolveYieldDisplaySafety } from "@/lib/yield-presentation";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 
 function rowToneClass(warningCount: number, sourceRiskMaterial: boolean, highlighted: boolean): string {
@@ -127,10 +127,7 @@ function YieldInstrumentRowBase({
   const benchmarkRate = resolvedBenchmark.rate;
   const excess = benchmarkRate != null ? row.apy30d - benchmarkRate : null;
   const compactBenchmarkLabel = formatCompactBenchmarkLabel(resolvedBenchmark.label);
-  // A default-safety score is a scoring input, not a measured Safety Score: the
-  // badge and zone verdict read it as unavailable.
-  const usedDefaultSafety = row.provenance?.usedDefaultSafety === true;
-  const displayedSafetyScore = usedDefaultSafety ? null : safetyScore;
+  const { usedDefaultSafety, safetyScore: displayedSafetyScore } = resolveYieldDisplaySafety(row);
 
   return (
     <Fragment>
@@ -198,7 +195,7 @@ function YieldInstrumentRowBase({
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-5">
             {row.coinStates?.[0] ? <CoinStateChip state={row.coinStates[0]} /> : null}
-            <YieldZoneChip safetyScore={row.isTokenizedFund ? null : displayedSafetyScore} apy30d={row.apy30d} benchmarkRate={resolvedBenchmark.rate} />
+            <YieldZoneChip safetyScore={displayedSafetyScore} apy30d={row.apy30d} benchmarkRate={resolvedBenchmark.rate} />
             <span className="text-3xs font-medium text-muted-foreground">
               {YIELD_TYPE_LABELS[row.yieldType] ?? row.yieldType}
             </span>

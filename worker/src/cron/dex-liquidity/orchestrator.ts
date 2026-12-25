@@ -1,3 +1,4 @@
+import { createCronResult, type CronMetadataRecord } from "../../lib/cron-result";
 import { z } from "zod";
 import { attachFluidSwapStatuses } from "./fluid-swap-status";
 import { toErrorMessage } from "@shared/lib/error-utils";
@@ -407,13 +408,13 @@ async function consumeLoadedDexLiquidityScoringStage(
   if (staged.poolState.legacyRejectionScopes) {
     // Preserve the previous publication; never seed sticky unknown coverage from an old header.
     const reason = "pool-rejection-scope-unavailable";
-    return { status: "degraded", itemCount: 0, metadata: JSON.stringify({
+    return createCronResult({ status: "degraded", itemCount: 0, metadata: {
       reason, sourceSlotStartedAt: staged.sourceSlotStartedAt, sourceState: "ready", acceptedGeneration: null,
       failedSources: staged.sourceState.failedSources, subgraphFailures: staged.sourceState.subgraphFailures,
       ...buildPoolRejectionMetadata(staged.poolState.poolRejections,
         assessPoolRejectionCoverage(staged.poolState.poolRejections, null, new Map())),
       persistence: { generationId: null, skipped: true, skippedReason: reason },
-    }) };
+    } as unknown as CronMetadataRecord & { reason: string } });
   }
   const curveIdentityHold = await resolveCurveIdentityOutageHold(db, staged, signal);
   if (curveIdentityHold != null) {
