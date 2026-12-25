@@ -2,8 +2,8 @@
 
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { readSourceText } from "../lib/ts-ast.mts";
-import { writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readdirSync, writeFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import { buildStaticContentSecurityPolicy } from "@shared/lib/site-csp";
 
 const HEADERS_PATH = resolve(process.cwd(), "public/_headers");
@@ -59,6 +59,59 @@ function replaceManagedCspLines(contents: string): { next: string; errors: strin
   return { next: nextLines.join("\n"), errors, changed };
 }
 
+interface PagesRoutes {
+  include: readonly string[];
+  exclude: readonly string[];
+}
+
+/** Read by Pages at deploy time, never served. */
+const PAGES_CONTROL_FILES = new Set(["/_headers", "/_redirects", "/_routes.json"]);
+/** Local-only render output (gitignored); production serves it from a Function backed by R2. */
+const FUNCTION_BACKED_PREFIX = "/og/v2/";
+/** Static files that deliberately keep the revalidating `/*` cache rule. */
+const REVALIDATED_ASSETS = new Set(["/portfolio-bootstrap.js", "/fce37558ad19b24e90b37a7e5c2b5a57.txt"]);
+
+/**
+ * Pages wildcards span slashes, including when followed by a literal suffix.
+ * https://developers.cloudflare.com/pages/functions/routing/#functions-invocation-routes
+ */
+function matchesPagesRule(rule: string, path: string): boolean {
+  const pattern = rule.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*");
+  return new RegExp(`^${pattern}$`).test(path);
+}
+
+export function invokesPagesFunctions(path: string, routes: PagesRoutes): boolean {
+  return routes.include.some((rule) => matchesPagesRule(rule, path))
+    && !routes.exclude.some((rule) => matchesPagesRule(rule, path));
+}
+
+/** Every file in `public/` must skip Functions and own a cache rule beyond the `/*` fallback. */
+export function findPublicAssetGaps(paths: readonly string[], routes: PagesRoutes, headers: string): string[] {
+  const cacheRules: string[] = [];
+  let section = "";
+  for (const line of headers.split("\n")) {
+    if (line.startsWith("/")) section = line.trim();
+    else if (line.trim().startsWith("Cache-Control:") && section !== "/*") cacheRules.push(section);
+  }
+  return paths.flatMap((path) => {
+    if (PAGES_CONTROL_FILES.has(path) || path.startsWith(FUNCTION_BACKED_PREFIX) || path.endsWith("/.gitkeep")) return [];
+    const gaps: string[] = [];
+    if (invokesPagesFunctions(path, routes)) gaps.push(`${path}: add an exclude rule to public/_routes.json`);
+    if (!REVALIDATED_ASSETS.has(path) && !cacheRules.some((rule) => matchesPagesRule(rule, path))) {
+      gaps.push(`${path}: add a Cache-Control rule to public/_headers`);
+    }
+    return gaps;
+  });
+}
+
+function listPublicPaths(): string[] {
+  const root = resolve(process.cwd(), "public");
+  return readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => `/${relative(root, join(entry.parentPath, entry.name)).replaceAll("\\", "/")}`)
+    .sort();
+}
+
 export function runSiteCspSyncCheck(argv = process.argv.slice(2)): void {
   const { values } = parseStrictCliArgs(argv, { options: { write: { type: "boolean" } } });
   if (writeCliHelpIfRequested(values, "Usage: tsx scripts/ci/check-site-csp-sync.ts [--write]")) return;
@@ -83,7 +136,16 @@ export function runSiteCspSyncCheck(argv = process.argv.slice(2)): void {
     return;
   }
 
-  console.log("Site CSP/static header sync check passed.");
+  const routes = JSON.parse(readSourceText(resolve(process.cwd(), "public/_routes.json"))) as PagesRoutes;
+  const gaps = findPublicAssetGaps(listPublicPaths(), routes, contents);
+  if (gaps.length > 0) {
+    console.error("Public assets missing Pages routing or cache rules:");
+    for (const gap of gaps) console.error(`  ${gap}`);
+    process.exitCode = 1;
+    return;
+  }
+
+  console.log("Site CSP/static header and public asset routing check passed.");
 }
 
 runDirectCli(import.meta.url, () => runSiteCspSyncCheck());
