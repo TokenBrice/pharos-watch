@@ -318,7 +318,7 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
     incompleteRuntimeConfigs,
     subrequestBudgetHit: subrequestBudgetReached,
   });
-  const { oldestSuccessAt, neverSucceeded } = getOldestBlacklistSuccessAt(configStates);
+  const { oldestSuccessAt, neverSucceeded, onboardingConfigCount } = getOldestBlacklistSuccessAt(configStates);
   const coverageLaggingWithinTolerance = Object.values(scan.coverageVerdicts)
     .filter((verdict) => verdict === "lagging-within-tolerance").length;
   const scanStatus: SyncBlacklistResult["status"] =
@@ -375,7 +375,9 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
             producerGapMetricSnapshots = gapSnapshot.written;
           }
           operation = "materializeBlacklistSummarySnapshot";
-          const summarySnapshot = await materializeBlacklistSummarySnapshot(db, snapshotNow, oldestSuccessAt, behindConfigs, summaryFence);
+          const summarySnapshot = await materializeBlacklistSummarySnapshot(
+            db, snapshotNow, oldestSuccessAt, behindConfigs, summaryFence, onboardingConfigCount,
+          );
           producerSummarySnapshot = summarySnapshot.written;
           producerSnapshotReason = summarySnapshot.reason ?? null;
         } catch (error) {
@@ -490,6 +492,7 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
         shardSelectedConfigs: scan.shardConfigStates.length,
         shardBaseQuotaCount: scan.shardSelection.baseQuotaCount,
         shardOverdueCatchUpCount: scan.shardSelection.overdueCatchUpCount,
+        shardOnboardingSelectedCount: scan.shardSelection.onboardingSelectedCount,
         totalRosterConfigs: scan.shardSelection.totalRosterCount,
         ...(status !== "ok" ? {
           reason: reasons[0] ?? "blacklist-source-coverage-incomplete",
@@ -560,6 +563,7 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
         oldestConfigSuccessAgeSec:
           oldestSuccessAt == null ? null : Math.max(0, Math.floor(Date.now() / 1000) - oldestSuccessAt),
         configsNeverSucceeded: neverSucceeded,
+        onboardingConfigCount,
         enrichAttempted: counters.enrichCounters.attempted,
         enrichSucceeded: counters.enrichCounters.succeeded,
         enrichFailed: counters.enrichCounters.failed,

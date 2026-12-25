@@ -14,7 +14,7 @@
       "semanticDigest": "sha256:37b9add396e8213ab8e6ba4605b21f735fc06c9dc74b99664db1570a45670aec"
     },
     "mint-burn-flow": {
-      "version": "v6.56",
+      "version": "v6.57",
       "semanticDigest": "sha256:35940dcfc61c0c18eb52ce5df2927fafd26123ebc2ecbd27cb66275bd7b143a1"
     },
     "mint-authority": {
@@ -38,7 +38,7 @@
       "semanticDigest": "sha256:350bb758feadd17791262319b7d4e26904b636aec4f37e5a879371095ddea2e5"
     },
     "blacklist-tracker": {
-      "version": "v4.72",
+      "version": "v4.73",
       "semanticDigest": "sha256:ba10fb05e5d9c54a7199a7598b7921fe5dbed281de3b162376eac5d71c12407a"
     },
     "chain-health": {

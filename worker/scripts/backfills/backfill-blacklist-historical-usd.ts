@@ -41,7 +41,7 @@ interface BlacklistHistoricalUsdCandidateRow {
 }
 
 // ---------------------------------------------------------------------------
-// Layer 2: Offline / Admin Historical Chart Backfill (Dry-Run Default + CAS)
+// Layer 2: Programmatic Historical Chart Backfill Helper (Dry-Run Default + CAS)
 // ---------------------------------------------------------------------------
 
 export interface HistoricalBlacklistUsdRepairDisposition {
@@ -60,7 +60,7 @@ export interface HistoricalBlacklistUsdRepairDisposition {
 }
 
 export interface HistoricalBlacklistUsdRepairOptions {
-  /** Defaults to `true` (`--dry-run`); set `false` (`--apply`) to persist CAS updates. */
+  /** Defaults to `true`; set `false` to persist CAS updates. */
   dryRun?: boolean;
   limit?: number;
   stablecoin?: BlacklistStablecoin | null;
@@ -136,8 +136,9 @@ async function loadRepairSupplyHistory(
 }
 
 /**
- * Offline/admin historical chart backfill for FreezeWatch non-USD/gold/NAV
- * events predating `supply_history.price_observed_at`.
+ * Programmatic Layer-2 historical chart backfill helper for FreezeWatch
+ * non-USD/gold/NAV events predating `supply_history.price_observed_at`
+ * (no standalone CLI entrypoint).
  *
  * Precedence: `supply_history` (DEC-08) -> CoinGecko `market_chart/range` ->
  * DefiLlama `coingecko:{geckoId}` chart -> DefiLlama `{chain}:{address}` chart.

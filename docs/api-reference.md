@@ -760,8 +760,8 @@ Normalized issuer freeze, unfreeze, blacklist, and destruction events with optio
 
 ```json
 {
-  "currentVersion": "4.72",
-  "currentVersionLabel": "v4.72"
+  "currentVersion": "4.73",
+  "currentVersionLabel": "v4.73"
 }
 ```
 

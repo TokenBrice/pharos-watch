@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("../../../lib/blacklist/config-states", () => ({ loadBlacklistConfigStates: mocks.loadBlacklistConfigStates }));
 vi.mock("../sync-support", () => ({ recordApiErrorConfig: mocks.recordApiErrorConfig, recordProcessedRows: mocks.recordProcessedRows }));
-vi.mock("../../../lib/blacklist/state", () => ({ claimBlacklistConfigAttempt: mocks.claimBlacklistConfigAttempt, finalizeBlacklistConfigAttempt: mocks.finalizeBlacklistConfigAttempt, orderBlacklistConfigStatesFairly: mocks.orderBlacklistConfigStatesFairly, recordBlacklistConfigSkips: mocks.recordBlacklistConfigSkips }));
+vi.mock("../../../lib/blacklist/state", () => ({ claimBlacklistConfigAttempt: mocks.claimBlacklistConfigAttempt, finalizeBlacklistConfigAttempt: mocks.finalizeBlacklistConfigAttempt, isBlacklistConfigOnboarding: (s: { lastSucceededAt: number | null }) => s.lastSucceededAt == null || s.lastSucceededAt <= 0, orderBlacklistConfigStatesFairly: mocks.orderBlacklistConfigStatesFairly, recordBlacklistConfigSkips: mocks.recordBlacklistConfigSkips }));
 vi.mock("../../../lib/circuit-breaker", () => ({ shouldAttemptFetch: mocks.shouldAttemptFetch, recordOutcomeSafe: mocks.recordOutcomeSafe }));
 vi.mock("../evm-source", () => ({ fetchEvmEventsIncremental: mocks.fetchEvmEventsIncremental, shouldPreferRpcLogScan: vi.fn(() => true) }));
 vi.mock("../tron-source", () => ({ fetchTronEventsIncremental: mocks.fetchTronEventsIncremental }));
@@ -92,7 +92,7 @@ describe("blacklist config scan accounting", () => {
     expect(state.lastSucceededAt).toBeGreaterThan(10);
   });
   it("samples only the first six failed source scans without capping failure counts", async () => {
-    const states = Array.from({ length: 9 }, (_, i) => makeState(EVM_CONFIG, { configKey: `${EVM_CONFIG.configKey}-${i}` }));
+    const states = Array.from({ length: 9 }, (_, i) => makeState(EVM_CONFIG, { configKey: `${EVM_CONFIG.configKey}-${i}`, lastSucceededAt: 10 }));
     mocks.loadBlacklistConfigStates.mockResolvedValue({ configStates: states, zeroCursorConfigs: [] });
     for (let i = 0; i < 8; i++) mocks.fetchEvmEventsIncremental.mockResolvedValueOnce({ ...evmResult(), safeHead: 900, incomplete: true, coverageOutcome: "incomplete", failureSamples: ["behind-safe-head"] });
     const result = await scanBlacklistConfigs(scanArgs());
