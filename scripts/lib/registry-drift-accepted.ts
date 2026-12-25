@@ -112,6 +112,7 @@ export const REGISTRY_DRIFT_ACCEPTED: readonly RegistryDriftAcceptance[] = [
     "usdon-ondo": [3.503, "Ours leaves out Ondo's settlement Safes and its Solana program vault (DEC-20261224-1)."],
     "usdrf-realfi": [0.7621, "CoinGecko's 5.0M is about the Cardano part alone. Ours adds the 1.5M issued on Ethereum."],
     "usg-tangent": [1.692, "Ours leaves out the 3.0M in two Peg Keepers, which no debt backs. CoinGecko leaves out about half of it."],
+    "xdai-gnosis": [0.8332, "CoinGecko counts only the wrapped WXDAI. Ours counts the native coin, bridge mints less burns (DEC-20261224-4)."],
     "xmd-metal-dollar": [0.3854, "XPR Network holds 2.17M and Ethereum 317. CoinGecko's 836,600 matches neither."],
     "yousd-yield-optimizer": [0.2055, "CoinGecko's figure is the Base supply alone. Ours adds Ethereum and Arbitrum."],
   }),

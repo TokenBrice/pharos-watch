@@ -733,6 +733,15 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://api.agora.finance/v0/metrics",
     marketWide: false,
   },
+  // xDAI counts the native coin, not only wrapped WXDAI (DEC-20261224-4, #2780). Its stored days are repaired before this
+  // takes effect, so the chart has no step.
+  {
+    stablecoinId: "xdai-gnosis",
+    changedAt: RELEASE_2026_12_25_SECOND_CHANGED_AT,
+    chainIds: ["gnosis"],
+    evidenceUrl: "https://docs.gnosischain.com/about/tokens/xdai",
+    marketWide: false,
+  },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
   // tokenized fund shares from the cutover without restating pre-cutover core-stablecoins-v1
   // history; provider-sourced /api/stablecoin-charts may still include llamaId fund shares while
