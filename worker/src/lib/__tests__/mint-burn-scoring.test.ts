@@ -466,6 +466,7 @@ describe("buildFlightToQualityClassificationFromV9Snapshot", () => {
       updatedAt: Math.floor(Date.now() / 1000),
       cards: [
         makeWorkerV9Card({ id: "dai-makerdao", score: 50, grade: "C-" }),
+        makeWorkerV9Card({ id: "meusd-mezo", score: 90, grade: "A+" }), // bridge spoke only
         makeWorkerV9Card({ id: "untracked-token", score: 90, grade: "A+" }),
         makeWorkerV9Card({ id: "usdc-circle", score: 65, grade: "B-" }),
         risky,
@@ -478,7 +479,7 @@ describe("buildFlightToQualityClassificationFromV9Snapshot", () => {
     expect(result.kind).toBe("ok");
     if (result.kind !== "ok") throw new Error("Expected canonical V9 classification");
     const { classification } = result;
-    expect(MINT_BURN_COVERED_COIN_IDS.has("xauh-herculis")).toBe(false);
+    for (const id of ["xauh-herculis", "meusd-mezo"]) expect(MINT_BURN_COVERED_COIN_IDS.has(id)).toBe(false);
     expect(classification.safeIds).toEqual(new Set(["usdc-circle"]));
     expect(classification.riskyIds).toEqual(new Set(["usdt-tether"]));
     expect(result.classification.safetyScoreIdentity.model).toBe("v9");
