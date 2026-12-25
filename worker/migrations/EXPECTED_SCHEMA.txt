@@ -420,6 +420,7 @@ table	status_probe_runs
 table	status_state
 table	status_transitions
 table	stress_signal_history
+table	stress_signal_history_generations
 table	stress_signal_publication_rows
 table	stress_signals
 table	stress_signals_latest
@@ -581,6 +582,7 @@ trigger	trg_producer_retained_counts_delete
 trigger	trg_producer_retained_counts_identity
 trigger	trg_producer_retained_counts_insert
 trigger	trg_producer_retained_counts_productivity
+trigger	trg_stress_signal_history_daily_summary_rollback_guard
 trigger	trg_stress_signal_history_observed_at_rollback_guard
 trigger	trg_supply_history_guard_legacy_snapshot
 trigger	trg_supply_history_guard_measured_conversion
