@@ -83,6 +83,7 @@ import {
   type SafetyScoreV9DexExpiryWitness,
   type SafetyScoreV9ExpiredMeasuredExitRoutes,
   type SafetyScoreV9InternalExitRouteSummary,
+  type SafetyScoreV9WeakExitState,
 } from "./publication-assessment";
 
 // Rollout UTC epoch seconds (2026-11-20T08:00:00Z); earlier fixed scoring clocks omit the diagnostic.
@@ -484,6 +485,20 @@ interface V9InternalTokenizedFundState {
   lenderBackingScore: number | null;
   verifiedEmptyExitState: "verified-empty" | "positive-route" | null;
   exitRoutes: SafetyScoreV9InternalExitRouteSummary;
+}
+
+/** The weak Exit that a later run may have to hold, with the coins its measured routes pay out. */
+export function extractV9WeakExitState(
+  asset: Pick<V9EvaluatedAsset, "exit">,
+  facts: Pick<CompiledV9FactSetV3["assets"][number], "exitRoutes">,
+  unknownExitScore: number,
+): SafetyScoreV9WeakExitState | null {
+  const { score, primaryRouteKey, priorVerifiedEmptyExitCeiling: held, reasons, routes } = asset.exit;
+  if (held !== undefined) return held.inputMissingAtSec === undefined ? null : { heldInputMissingAtSec: held.inputMissingAtSec };
+  if (score === null || score >= unknownExitScore || (primaryRouteKey === null && !reasons.includes("no-viable-exit-path"))) return null;
+  const measured = new Set(routes.filter((route) => route.capacityPoint !== null).map((route) => route.routeKey));
+  const payoutKeys = [...new Set(facts.exitRoutes.flatMap((route) => measured.has(route.routeKey) ? route.output.assetKeys : []))].sort(compareText);
+  return payoutKeys.length === 0 ? null : { score, payoutKeys };
 }
 
 /** Authoritative extraction of internal tokenized-fund state for baseline & lender projections. */
@@ -927,7 +942,10 @@ function buildSafetyScoreV9CandidatePipeline(
   const internalLenderBackingScores = new Map<string, number>();
   const internalVerifiedEmptyExitState = new Map<string, "verified-empty" | "positive-route">();
   const internalExitRoutes = new Map<string, SafetyScoreV9InternalExitRouteSummary>();
-  const recordInternalTokenizedFundState = (asset: V9EvaluatedAsset): void => {
+  const weakExitState = new Map<string, SafetyScoreV9WeakExitState>();
+  const recordInternalExitState = (asset: V9EvaluatedAsset, facts: CompiledV9FactSetV3["assets"][number]): void => {
+    const weakExit = extractV9WeakExitState(asset, facts, policy.policy.semantic.unknownQuality.exit.U);
+    if (weakExit !== null) weakExitState.set(asset.assetId, weakExit);
     const state = extractV9InternalTokenizedFundState(asset);
     if (state === null) return;
     if (state.lenderBackingScore !== null) {
@@ -942,6 +960,7 @@ function buildSafetyScoreV9CandidatePipeline(
     internalLenderBackingScores.clear();
     internalVerifiedEmptyExitState.clear();
     internalExitRoutes.clear();
+    weakExitState.clear();
     fixedInput = input.fixedInputOwner.value ?? input.fixedInputOwner.reload();
     input.fixedInputOwner.value = fixedInput;
     extensionSource = streamExtension ? createSafetyScoreV9BaselineExtensionSource(fixedInput, extensionOptions) : null;
@@ -973,7 +992,7 @@ function buildSafetyScoreV9CandidatePipeline(
         // inherited (foreign) witness resolves at its owner.
         const factsById = new Map(compiledFacts!.assets.map((asset) => [asset.assetId, asset]));
         for (const asset of evaluatedSet.assets) {
-          recordInternalTokenizedFundState(asset);
+          recordInternalExitState(asset, factsById.get(asset.assetId)!);
           registerDocumentationAsset(documentation, policy, asset, factsById.get(asset.assetId)!);
         }
         for (const asset of evaluatedSet.assets) countDocumentationCard(documentation, asset);
@@ -985,7 +1004,7 @@ function buildSafetyScoreV9CandidatePipeline(
         const projected = evaluateValidatedV9FactSetForPublication(factOwner, policy, (asset, facts) => {
           // Register before counting or projecting: route-scoped diagnostics need
           // this asset's Exit admission, and the trace reads the same union.
-          recordInternalTokenizedFundState(asset);
+          recordInternalExitState(asset, facts);
           registerDocumentationAsset(documentation, policy, asset, facts);
           countDocumentationCard(documentation, asset);
           projector.project(publicProjectionInput(asset));
@@ -1143,6 +1162,7 @@ function buildSafetyScoreV9CandidatePipeline(
             [...internalVerifiedEmptyExitState].sort(([left], [right]) => compareText(left, right)),
           ),
         }),
+    ...(weakExitState.size === 0 ? {} : { weakExitStateByAssetId: Object.fromEntries(weakExitState) }),
   };
   const lenderCollateralBackingScoresByAssetId = Object.fromEntries(
     [...internalLenderBackingScores].sort(([left], [right]) => compareText(left, right)),

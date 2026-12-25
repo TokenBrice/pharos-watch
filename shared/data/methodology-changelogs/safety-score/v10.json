@@ -4,13 +4,17 @@
     "title": "An open depeg keeps its penalty while the coin has no trusted price",
     "date": "2026-12-25",
     "effectiveAt": 1798212600,
-    "summary": "A coin that is off its peg now loses points for that on top of the points for its past depegs. When such a coin lost its price, this extra penalty was dropped at once, and the score could rise. It now stays until a trusted price returns or the depeg closes. On December 25 figures, 1 coin changes grade and 2 more change score within their grade.",
+    "summary": "A coin that is off its peg now loses points for that on top of the points for its past depegs. When such a coin lost its price, this extra penalty was dropped at once, and the score could rise. It now stays until a trusted price returns or the depeg closes. On December 25 figures, 1 coin changes grade and 3 more change score within their grade.",
     "impact": [
       "The coin keeps the penalty of its last trusted price, however long the outage lasts. The next trusted price on the same side of the peg replaces it, and a trusted price back at the peg ends it. A coin whose last trusted price was at its peg, or that never had a trusted price, gets no penalty from this rule. A price that our depeg check does not accept neither starts nor ends a penalty, even when it shows the coin at its peg.",
       "USDA (Alpha Partner) goes from 44 D to 38 F and cNGN from 44 to 42 D. Their last trusted prices are from November 19, 2026. wARS goes from 52 to 50 C-. Its last trusted price is from October 14, 2026. All three still show a price, about 14.8%, 6.9% and 7.1% below the peg. It comes from one source only, which our depeg check does not accept alone.",
       "Short gaps count too. LUSD, for example, no longer moves from 81 to 82 A- each time its trusted price is missing for more than 20 minutes.",
       "The coin page marks such a penalty as held next to the peg history and gives the date of the last trusted price.",
-      "The public Peg Score does not change. It still leaves this penalty out while a coin has no trusted price."
+      "The penalty for past depegs becomes smaller with time. From now on it stops shrinking while a coin has no price at all, because nothing then shows that the coin holds its peg. With the next price, the full time since the depeg counts again. No score moves today because of this. WEUSD, for example, has a peg history of 77 of 100. A year without a price would have raised that figure to 86.",
+      "The public Peg Score does not change. It still leaves this penalty out while a coin has no trusted price.",
+      "A missing price or supply reading could raise the score through the exit part. A weak exit result now stays while the coin it pays out has no price, or while a coin's supply per chain is missing, however long that lasts. This covers only payout coins that Pharos tracks, so not a bridged copy such as USDC.e on Polygon. A held result ends with the next exit result, or about eight hours after the price or reading is back. The coin page marks it as held and gives its date. A good exit result is not kept longer than before.",
+      "No score moves today because of this. Without it, a lost USDC price would have lifted Indigo's iUSD from 43 D to 56 C and suiUSDe from 44 D to 57 C. A coin on a single chain, such as USDK, now also counts on that chain when its chain reading is missing.",
+      "USDGO goes from 60 to 61 C+. Its reserve is held in trust accounts apart from the bank's own assets, and an outside accountant examines it every month. Only clients of the issuing bank can redeem, and other holders have no enforceable rights against the bank, except under applicable law. The rating of the holder claim is now the middle one, as for USDPT and USAT, which have the same issuer and terms."
     ],
     "commits": [],
     "reconstructed": false

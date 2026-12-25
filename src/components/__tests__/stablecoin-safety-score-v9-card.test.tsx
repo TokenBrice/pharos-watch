@@ -90,7 +90,7 @@ describe("StablecoinSafetyScoreV9Card", () => {
         reasonCodes: [],
       },
     });
-    card.evidence.reasons = [{ code: "peg-price-unavailable-adverse-history", path: "peg", message: "No trusted price since Oct 14, 2026." }];
+    card.evidence.reasons = [{ code: "peg-price-unavailable-adverse-history", path: "peg", message: "No trusted price since Oct 14, 2026." }, { code: "missing-same-notional-route", path: "exit:held", message: "The exit result of Oct 13, 2026 stays." }];
     card.scoreTrace.stages.preCapScore = 86.9;
     card.scoreTrace.stages.deploymentAdjustmentPoints = 1.2;
     const response = makeReportCardsV9Response({ cards: [card] });
@@ -112,10 +112,10 @@ describe("StablecoinSafetyScoreV9Card", () => {
     expectText("Exit");
     expectText("Economic Control");
     expectText("Binding cap");
-    const trigger = screen.getByRole("button", { name: /Explain score adjustments.*Peg history.*, held.*Shared exposure.*Capped at 84/ });
+    const trigger = screen.getByRole("button", { name: /Explain score adjustments.*Peg history.*, held.*Shared exposure.*Exit score held.*Capped at 84/ });
     fireEvent.click(trigger);
     const dialog = screen.getByRole("dialog", { name: "Score adjustments" });
-    expect(dialog.textContent).toMatch(/Measured peg history.*No trusted price since Oct 14, 2026.*share a chain or bridge.*Less than two years/);
+    expect(dialog.textContent).toMatch(/Measured peg history.*No trusted price since Oct 14, 2026.*share a chain or bridge.*exit result of Oct 13.*Less than two years/);
     fireEvent.keyDown(dialog, { key: "Escape" });
     await waitFor(() => expect(document.activeElement).toBe(trigger));
     expectNoRole("dialog");

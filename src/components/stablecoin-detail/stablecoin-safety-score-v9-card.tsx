@@ -92,6 +92,8 @@ function ScoreModifiers({ card }: { card: StablecoinSafetyScoreV9DisplayCard }) 
   if (stages.deploymentAdjustmentPoints !== null && stages.deploymentAdjustmentPoints >= 0.05) {
     items.push({ key: "common-mode", label: `Shared exposure −${stages.deploymentAdjustmentPoints.toFixed(1)} pts`, reason: "Deployments that share a chain or bridge can fail together." });
   }
+  const heldExit = card.evidence.reasons.find((reason) => reason.path === "exit:held");
+  if (heldExit) items.push({ key: "exit", label: "Exit score held", reason: heldExit.message });
   if (card.bindingCap) {
     items.push({ key: "cap", label: `Capped at ${card.bindingCap.limit.toFixed(0)}`, reason: card.bindingCap.reason });
   }

@@ -43,6 +43,7 @@ vi.mock("../report-cards-snapshot", async (original) => ({
   loadExactDexPublicationGeneration: mocks.dexGeneration,
 }));
 const RUN = V9_CAPTURE_TEST_RUN;
+const captureNow = (db = mockD1()) => buildNativeSafetyScoreV9Capture(db);
 
 function fixture(scoringClock: number, fetchedAt = RUN - 48 * 3600 + 60, metadataValid = true, runAt = RUN) {
   const sources = makeV9CaptureFixtureSources(scoringClock, fetchedAt, metadataValid, runAt);
@@ -71,7 +72,7 @@ it.each([
         directMetalReferences: { peggedGOLD: gold } }), updated_at: updatedAt },
     ],
   }]);
-  const { input } = await buildNativeSafetyScoreV9Capture(db);
+  const { input } = await captureNow(db);
   expect(input.directMetalReferences).toEqual(admitted ? { peggedGOLD: gold } : {});
 });
 
@@ -83,11 +84,11 @@ it("keeps a missing bullion field distinct from a published empty map and an unr
       { key: "fx-rates", value: rates, updated_at: RUN },
       { key: "fx-rates-meta", value: JSON.stringify({ ratesSha256: sha256Hex(rates), directMetalReferences }), updated_at: RUN },
     ] }]);
-    const { input } = await buildNativeSafetyScoreV9Capture(db);
+    const { input } = await captureNow(db);
     expect(input.directMetalReferences).toEqual(directMetalReferences);
   }
   const db = mockD1([{ match: "SELECT key, value, updated_at FROM cache WHERE key IN", rows: [], throwError: "read failed" }]);
-  expect((await buildNativeSafetyScoreV9Capture(db)).input.directMetalReferences).toEqual({});
+  expect((await captureNow(db)).input.directMetalReferences).toEqual({});
 });
 
 it.each([false, true])("preserves the EUR summary only on legacy FX generations (admission enabled: %s)", async (enabled) => {
@@ -101,7 +102,7 @@ it.each([false, true])("preserves the EUR summary only on legacy FX generations 
     pegReference: { valueUsd: 1.1, source: "fx", contributorCount: 0, asOf: RUN } });
   mocks.peg.mockResolvedValue({ nowSec: RUN, pegDataById: new Map([[id, row]]), eventsByCoin: new Map(),
     admittedPegById: new Map(), lastAffectedAtById: new Map([[id, eventClock]]) });
-  const { input } = await buildNativeSafetyScoreV9Capture(mockD1());
+  const { input } = await captureNow();
   expect(input.pegDataById[id]?.currentDeviationBps).toBe(enabled ? null : row.currentDeviationBps);
   expect(input.pegDataById[id]?.pegReference).toEqual(enabled ? null : row.pegReference);
   expect(input.pegEvidenceById?.[id]).toEqual({ lastAffectedAtSec: eventClock, ...(enabled ? { admittedDeviationBps: null } : {}) });
@@ -124,7 +125,7 @@ describe("V9 consumed reserve scoring-clock admission", () => {
       sourceTimestamp: observed, settlementDelaySec: 60, capacityKind: "documented-bound",
       resolutionState: "resolved", immediateCapacityUsd: null, immediateCapacityRatio: null };
     loaded.redemptionBackstopMap[id] = entry;
-    const { input } = await buildNativeSafetyScoreV9Capture(mockD1());
+    const { input } = await captureNow();
     expect(input.redemptionBackstopMap[id]).toMatchObject({
       score: null, routeStatus: "unknown", resolutionState: "missing-capacity", updatedAt: observed,
     });
@@ -134,7 +135,7 @@ describe("V9 consumed reserve scoring-clock admission", () => {
     fixture(RUN + delta);
     const id = "iusd-infinifi";
     (await mocks.inputs()).liveReserveProvenanceMap.set(id, { source: "fixture", fetchedAt: RUN, attemptId: "later" });
-    const { input } = await buildNativeSafetyScoreV9Capture(mockD1());
+    const { input } = await captureNow();
     expect(input.v9PublicationInputHealth.redemption).toMatchObject({ state, generationId: "redemption:actual", updatedAtSec: RUN });
     expect(input.inputFreshness.redemptionBackstops.ageSeconds).toBe(delta);
     expect(input.liveReserveProvenanceMap[id].attemptId).toBe("later");
@@ -145,7 +146,7 @@ describe("V9 consumed reserve scoring-clock admission", () => {
   });
   it("uses unavailable for incompatible bindings while retaining actual run diagnostics", async () => {
     fixture(RUN + 1, RUN - 60, false);
-    const { input } = await buildNativeSafetyScoreV9Capture(mockD1());
+    const { input } = await captureNow();
     expect(input.v9PublicationInputHealth.redemption).toMatchObject({ state: "unavailable", generationId: "redemption:actual", updatedAtSec: RUN });
   });
   it("holds mode-less v1 input unavailable, then admits a newly sealed v2 run", async () => {
@@ -153,17 +154,17 @@ describe("V9 consumed reserve scoring-clock admission", () => {
     const loaded = await mocks.inputs();
     loaded.redemptionSnapshotProvenance.runMetadata.reserveViewSchemaVersion = 1;
     delete loaded.redemptionSnapshotProvenance.runMetadata.consumedReserveInputs["iusd-infinifi"].freshness.freshnessMode;
-    const old = await buildNativeSafetyScoreV9Capture(mockD1());
+    const old = await captureNow();
     expect(old.input.v9PublicationInputHealth.redemption.state).toBe("unavailable");
     expect(old.input.redemptionBackstopMap).toEqual({});
     fixture(RUN + 1, RUN - 60);
-    const current = await buildNativeSafetyScoreV9Capture(mockD1());
+    const current = await captureNow();
     expect(current.input.v9PublicationInputHealth.redemption.state).toBe("current");
     expect(current.input.redemptionBackstopMap["iusd-infinifi"]).toBeDefined();
   });
   it.each([[8 * 3600, "current"], [8 * 3600 + 1, "stale"]] as const)("preserves output expiry at %s seconds", async (delta, state) => {
     fixture(RUN + delta, RUN - 60);
-    const { input } = await buildNativeSafetyScoreV9Capture(mockD1());
+    const { input } = await captureNow();
     expect(input.v9PublicationInputHealth.redemption.state).toBe(state);
   });
   it("quarantines only the asset whose consumed reserve evidence lost admission", async () => {
@@ -180,7 +181,7 @@ describe("V9 consumed reserve scoring-clock admission", () => {
     census["iusd-infinifi"] = unverified;
     loaded.redemptionBackstopMap["iusd-infinifi"] = { ...base, reserveInput: unverified };
     mocks.inputs.mockResolvedValue(loaded);
-    const { input } = await buildNativeSafetyScoreV9Capture(mockD1());
+    const { input } = await captureNow();
     expect(input.v9PublicationInputHealth.redemption.state).toBe("current");
     expect(Object.keys(input.redemptionBackstopMap)).toEqual([other.id]);
     expect(input.inputFreshness.redemptionBackstops.stale).toBe(false);
@@ -205,7 +206,7 @@ describe("V9 consumed reserve scoring-clock admission", () => {
 
     // A rejected row's own version still participates in the single-methodology
     // publication guard; a mixed publication is a producer-level defect.
-    await expect(buildNativeSafetyScoreV9Capture(mockD1())).rejects.toThrow(/spans 2 DEX methodologies/);
+    await expect(captureNow()).rejects.toThrow(/spans 2 DEX methodologies/);
   });
 
   it("retains separately sealed Reservoir redemption evidence without upgrading undated composition", async () => {
@@ -229,7 +230,7 @@ describe("V9 consumed reserve scoring-clock admission", () => {
     } };
     loaded.redemptionSnapshotProvenance.runMetadata.consumedReserveInputs = { [assetId]: reserveInput };
     mocks.inputs.mockResolvedValue(loaded);
-    const { input } = await buildNativeSafetyScoreV9Capture(mockD1());
+    const { input } = await captureNow();
     expect(input.redemptionStale).toBe(false);
     expect(input.redemptionBackstopMap[assetId]?.reserveInput?.freshness.freshnessMode).toBe("unverified");
     expect(input.pipelineGapByAssetId?.[assetId]).toBeUndefined();
@@ -249,7 +250,7 @@ describe("V9 lender-book capture availability provenance", () => {
         fetchedAt: observedAtSec,
       });
     }
-    const { input } = await buildNativeSafetyScoreV9Capture(mockD1());
+    const { input } = await captureNow();
     const marker = input.liveReserveProvenanceMap["kpkusdcyield-kpk"];
     expect(marker).toMatchObject({
       source: "morpho-lender-book:capture-availability",
@@ -542,7 +543,7 @@ function directionalPegRow(pegScore: number | null): PegSummaryCoin {
   };
 }
 
-function loadCapture(pegDataById: Map<string, PegSummaryCoin>, eventsByCoin: Map<string, DepegEvent[]>, clockSec = CLOCK_SEC) {
+function loadCapture(pegDataById: Map<string, PegSummaryCoin>, eventsByCoin: Map<string, DepegEvent[]>, clockSec = CLOCK_SEC, cachedPrices: Record<string, unknown>[] = []) {
   mocks.dexGeneration.mockResolvedValue({ generationId: `dex-liquidity-${clockSec}`, updatedAt: clockSec });
   mocks.inputs.mockResolvedValue({
     stablecoinsCached: { kind: "ok", updatedAt: clockSec, payload: { peggedAssets: [] } },
@@ -562,7 +563,7 @@ function loadCapture(pegDataById: Map<string, PegSummaryCoin>, eventsByCoin: Map
     },
   });
   mocks.peg.mockResolvedValue({ nowSec: clockSec, pegDataById, eventsByCoin });
-  return buildNativeSafetyScoreV9Capture(mockD1());
+  return captureNow(mockD1([{ match: "FROM price_cache", rows: cachedPrices }]));
 }
 
 /** A row whose public score is exactly what its event set computes at the captured anchor. */
@@ -650,6 +651,17 @@ describe("Safety Score V9 directional peg capture", () => {
     const unkept = input.safetyScoreV9DirectionalPeg!.pegScoreById[ASSET_ID]!;
     expect(unkept).toBe(fixture.publicScore);
     expect(input.pegEvidenceById![ASSET_ID]).toEqual({ activeDiscountEventId: 1, keptPenalty: { pegScore: unkept - 18, sinceSec } });
+  });
+
+  it("dates the penalty of closed depegs at the last cached price of a coin without one", async () => {
+    const fixture = consistentPegData([depegEvent({ id: 1, peakDeviationBps: -900, startedAt: CLOCK_SEC - 300 * DAY, endedAt: CLOCK_SEC - 270 * DAY })]);
+    const observedAt = CLOCK_SEC - 200 * DAY;
+    const kept = async () => (await loadCapture(fixture.pegDataById, fixture.eventsByCoin, CLOCK_SEC,
+      [{ asset_id: ASSET_ID, price: 1, updated_at: CLOCK_SEC, observed_at: observedAt }])).input.pegEvidenceById?.[ASSET_ID]?.keptPenalty;
+    expect(await kept()).toBeUndefined();
+    Object.assign(fixture.pegDataById.get(ASSET_ID)!, { currentDeviationBps: null, currentPriceUnavailable: true });
+    expect(await kept()).toEqual({ sinceSec: observedAt,
+      pegScore: computePremiumWeightedPegScore(fixture.eventsByCoin.get(ASSET_ID)!, TRACKING_START_SEC, observedAt, PREMIUM_WEIGHT) });
   });
 
   it("classifies a discount by sign only, never by the direction label", async () => {
