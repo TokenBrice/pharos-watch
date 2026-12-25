@@ -244,7 +244,7 @@ const VerifiedEmptyExitWitnessSchema = z.strictObject({
   verifiedAtSec: UnixSecondsSchema,
   dexGenerationId: z.string().min(1),
   publicationGenerationId: z.string().min(1),
-  // 10.73 + DEC-20261225-4 D18: weak measured Exit (<50; omitted means verified-empty 0),
+  // 10.73 + DEC-20261225-5 D18: weak measured Exit (<50; omitted means verified-empty 0),
   // whether it was a complete measured weak Exit (eligible for D18 time-bounded carry/expiry),
   // the coins it pays out, whether the coin has a supply row per chain (absent: its supply is only a total),
   // and when one of its readings was last missing.
@@ -479,7 +479,7 @@ export function buildSafetyScoreV9AcceptedPublicationBaseline(
       : hasCardPositiveExitRoute(card);
     if (!positiveExitRoute) {
       const prior = priorVerifiedEmpty?.[card.id];
-      // DEC-20261225-4 D18: retain D18-eligible witnesses (verified-empty or completeMeasured)
+      // DEC-20261225-5 D18: retain D18-eligible witnesses (verified-empty or completeMeasured)
       // with original clock across unavailable runs (including past 48h so expiry stays NR),
       // stripping any stale inputMissingAtSec once the missing-input hold ends.
       // Incomplete #2835 weakExit witnesses carry only via heldInputMissingAtSec.

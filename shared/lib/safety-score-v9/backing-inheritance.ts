@@ -64,7 +64,7 @@ export function verifiedLiveLenderBookExposures(
   return verifiedLiveParentDenominatedExposures(asset, inherited);
 }
 
-/** DEC-20261225-4 D18 3b: compute the reserve score ceiling for an age-expired (>8h) complete lender book. */
+/** DEC-20261225-5 D18 3b: compute the reserve score ceiling for an age-expired (>8h) complete lender book. */
 export function expiredLenderBookReserveScoreCeiling(
   asset: Pick<V9BackingAssetInput, "assetId" | "lenderBook" | "reserveStatus" | "reserveExposures" | "reserveResiduals">,
   inherited: Pick<V9InheritedStablecoinBacking, "parentAssetId" | "parentBackingScore" | "weight">,

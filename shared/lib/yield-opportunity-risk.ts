@@ -378,7 +378,7 @@ export function resolveYieldRowSafety(input: YieldRowSafetyInput): YieldRowSafet
 
   if (assessedOpportunityRisk != null) {
     const linked = input.linkedVariantSafety;
-    // Linked-variant safety cap (DEC-20261225-4 D21): a parent row projecting a
+    // Linked-variant safety cap (DEC-20261225-5 D21): a parent row projecting a
     // tracked child vault cannot score higher than the child vault itself, and
     // inherits NR / pipeline-gap when the child is unrated.
     if (linked !== undefined) {

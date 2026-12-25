@@ -2201,7 +2201,7 @@ function evaluateBackingFacts(
       : { cdpLiquidationCapacitySelection: liquidationCapacitySelection }),
     ...(inheritedStablecoinBacking === undefined ? {} : { inheritedStablecoinBacking }),
     ...(asset.lenderBook === undefined ? {} : { lenderBook: asset.lenderBook }),
-    // v10.48 / DEC-20261225-4 D18 3b: age-expired reviewed compositions and
+    // v10.48 / DEC-20261225-5 D18 3b: age-expired reviewed compositions and
     // expired (>8h) lender books act as downward-only reserve ceilings.
     ...(admittedScoreCeiling === undefined ? {} : { admittedScoreCeiling }),
     trackRecordMonths: conservativeTrackRecordMonths(asset.implementation.launchedAtSec, identity.asOfSec),

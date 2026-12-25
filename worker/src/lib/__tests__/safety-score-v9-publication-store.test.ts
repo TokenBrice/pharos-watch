@@ -326,7 +326,7 @@ describe("Safety Score V9 publication store", () => {
     expect(sqlite.prepare("SELECT key FROM cache").all()).toEqual([]);
   });
 
-  it.each(["card", "legacy-schema", "unsupported-schema", "chronology", "membership", "foreign-gap", "parent", "health-clock"] as const)(
+  it.each(["card", "legacy-schema", "unsupported-schema", "chronology", "membership", "foreign-gap", "parent", "health-clock", "unpublished"] as const)(
     "refuses invalid %s before any accepted D1 write", async scenario => {
       const { sqlite, db } = database();
       const pub = mkPub();
@@ -339,6 +339,7 @@ describe("Safety Score V9 publication store", () => {
       if (scenario === "parent") pub.cards[0]!.dependencies.serial = [{ upstreamAssetId: pub.cards[0]!.id, score: null, blocked: false, ratingStatus: "pipeline-gap", partialEvidence: null }];
       const input = currentInput(pub);
       if (scenario === "health-clock") input.publicationHealth.acceptedAtSec = pub.publishedAtSec + 1;
+      if (scenario === "unpublished") delete input.publication;
       await expect(persist(db, input)).rejects.toThrow();
       expect(sqlite.prepare("SELECT key FROM cache").all()).toEqual([]);
     },

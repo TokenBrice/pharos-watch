@@ -150,7 +150,7 @@ export interface V9ScoreCoverage {
   pricedUnknownCeilings?: Partial<Record<V9QualityPillar, number>>;
   /** v10.50: bounded ceiling for an unavailable/excluded Exit priced via pricedUnknownPillars. */
   exitPricedUnknownCeiling?: number;
-  /** DEC-20261225-4 D18: prior complete measured Exit ceiling expired; transition to unavailable instead of 50. */
+  /** DEC-20261225-5 D18: prior complete measured Exit ceiling expired; transition to unavailable instead of 50. */
   exitCeilingExpired?: boolean;
   /** v10.57: additive downward-only deployment ceilings for lapsed/retired bridge reviews (never adverseAttribution). */
   lapsedBridgeDeploymentCeilings?: readonly V9ScopedRiskSignal[];

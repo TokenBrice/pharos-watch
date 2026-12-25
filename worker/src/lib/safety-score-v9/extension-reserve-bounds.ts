@@ -147,7 +147,7 @@ export function buildSafetyScoreV9ReserveBoundFacts(assetId: string, rows: reado
       }
     }
     // Live takes precedence only after admission. Keep at most one rejected
-    // candidate for diagnostics, and retain stale candidates (DEC-20261225-4 D18 3c)
+    // candidate for diagnostics, and retain stale candidates (DEC-20261225-5 D18 3c)
     // so compilation emits a typed stale gap and adverse bounds remain ceiling-only.
     const selected = allCandidates.find((candidate) => candidate.rejectionReason === null)
       ?? allCandidates.sort((a, b) => b.payload.asOfSec - a.payload.asOfSec)[0];

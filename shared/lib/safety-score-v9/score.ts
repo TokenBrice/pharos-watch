@@ -67,7 +67,7 @@ export interface V9PillarEvaluation {
   };
   /** v10.50/v10.70: bounded ceiling on priced-unknown substitution when a pillar is unavailable/excluded. */
   pricedUnknownScoreCeiling?: number;
-  /** DEC-20261225-4 D18: true when a prior complete measured Exit ceiling expired without a fresh measurement. */
+  /** DEC-20261225-5 D18: true when a prior complete measured Exit ceiling expired without a fresh measurement. */
   exitCeilingExpired?: boolean;
   /** v10.57: additive downward-only deployment ceilings for lapsed/retired bridge reviews. */
   lapsedBridgeDeploymentCeilings?: readonly V9ScopedRiskSignal[];

@@ -72,7 +72,7 @@ const ABI_ROUND_DATA_WORDS_HEX = /^[0-9a-fA-F]{320}$/;
 const CHAINLINK_REFERENCE_FEED_MAX_CONCURRENCY = 3;
 const CHAINLINK_MULTICALL_MAX_CALLS = 100;
 
-// Verified against official Chainlink feed pages (DEC-20261225-4 D15: Polygon EUR/GBP/XAU/XAG).
+// Verified against official Chainlink feed pages (DEC-20261225-5 D15: Polygon EUR/GBP/XAU/XAG).
 export const CHAINLINK_REFERENCE_FEEDS: readonly ChainlinkReferenceFeed[] = [
   {
     pegKey: "peggedEUR",

@@ -205,7 +205,7 @@ export const OPTIONAL_YIELD_SOURCES = {
  */
 export const PENDLE_SUPPLEMENTAL_FETCH_CADENCE_MS = DAY_MS;
 
-/** On-chain Chainlink NAV feeds updated on business days (DEC-20261225-4 D23 shadow freshness prep). */
+/** On-chain Chainlink NAV feeds updated on business days (DEC-20261225-5 D23 shadow freshness prep). */
 export const CHAINLINK_NAV_BUSINESS_DAY_SOURCE_KEYS: ReadonlySet<string> = new Set([
   "onchain:eutbl-spiko",
   "onchain:jaaa-janus-henderson-anemoy",

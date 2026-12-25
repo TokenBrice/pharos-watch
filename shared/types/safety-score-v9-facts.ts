@@ -1706,7 +1706,7 @@ export const V1019LenderBookFactSchema = z.strictObject({
   latestAttemptFailure: LenderBookFailedAttemptSchema.optional(),
   observation: LenderBookObservationSchema.nullable(),
   collaterals: z.array(LenderCollateralResolutionSchema),
-  /** DEC-20261225-4 D18 3b: age-expired (>8h) complete book retained as ceiling-only. */
+  /** DEC-20261225-5 D18 3b: age-expired (>8h) complete book retained as ceiling-only. */
   ceilingOnly: z.literal(true).optional(),
 }).superRefine((fact, ctx) => {
   const keys = fact.collaterals.map((collateral) => collateral.marketKey);
@@ -1775,7 +1775,7 @@ const V9AssetFactsBaseFields = {
     // v10.73: absent while the hold waits for a missing input instead of a time limit.
     maxAgeSec: z.number().int().positive().optional(),
     inputMissingAtSec: UnixSecondsSchema.optional(),
-    /** DEC-20261225-4 D18: once the ceiling budget expires, transition to unavailable instead of defaulting to 50. */
+    /** DEC-20261225-5 D18: once the ceiling budget expires, transition to unavailable instead of defaulting to 50. */
     expired: z.literal(true).optional(),
   }).strict().optional(),
   exitRoutes: canonicalArrayBy(V9ExitRouteFactV2Schema, (route) => route.routeKey),
