@@ -411,6 +411,9 @@ const AssetExtensionSchema = z
     dependencies: EffectiveDependenciesOverlaySchema.nullable(),
     reserveApplicability: ReserveApplicabilitySchema,
     reserveClassifications: canonicalArrayBy(ReserveClassificationSchema, (row) => row.exposureKey),
+    // Optional coin-level verified direct custodian failure domains (share: null
+    // for multi-provider or unmeasured profiles; zero invented shares per ADR-28).
+    custodyFailureDomains: CanonicalFailureDomainsSchema.optional(),
     reserveBoundFacts: canonicalArrayBy(ReserveBoundedFactSchema, (row) => row.factKey).optional(),
     reviewedStaticReserveRows: ReviewedStaticReserveRowsSchema.nullable().optional(),
     // v10.48: a whole-book, verified, dated reviewed composition that admission

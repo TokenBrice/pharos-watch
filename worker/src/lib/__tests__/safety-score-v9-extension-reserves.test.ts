@@ -1560,3 +1560,34 @@ describe("v10.53 regulator periodic-filing composition budget", () => {
     }
   });
 });
+
+describe("B1-3 ADR-28/29/30 reserve-custodian emitter gate", () => {
+  it("gates whole-book custodian attachment and coin-level projection on direct verified current custodian roles", async () => {
+    const { resolveVerifiedCustodyProfileDomains } = await import("../safety-score-v9/extension-reserves");
+    const clock = Date.UTC(2026, 11, 24) / 1_000;
+    const fidd = TRACKED_META_BY_ID.get("fidd-fidelity")!;
+    expect(resolveVerifiedCustodyProfileDomains(fidd, clock)).toEqual({
+      wholeBookCustodianDomain: { kind: "reserve-custodian", key: "entity:the-bank-of-new-york-mellon" },
+      coinLevelCustodyDomains: [{ kind: "reserve-custodian", key: "entity:the-bank-of-new-york-mellon" }],
+    });
+    // Single-provider unmeasured (knownUnknownExposurePct omitted, no sharePct) never invents 100% share.
+    const buidl = TRACKED_META_BY_ID.get("buidl-blackrock")!;
+    expect(resolveVerifiedCustodyProfileDomains(buidl, clock)).toEqual({
+      wholeBookCustodianDomain: null,
+      coinLevelCustodyDomains: [{ kind: "reserve-custodian", key: "entity:the-bank-of-new-york-mellon" }],
+    });
+    // Non-custodian foundation (usdq-quantoz, provider role "other") is excluded.
+    const usdq = TRACKED_META_BY_ID.get("usdq-quantoz")!;
+    expect(resolveVerifiedCustodyProfileDomains(usdq, clock)).toEqual({
+      wholeBookCustodianDomain: null,
+      coinLevelCustodyDomains: [],
+    });
+    // Stale or non-verified custodyProfile fails closed.
+    const stale = structuredClone(fidd);
+    stale.custodyProfile!.reviewedAt = "2020-01-01";
+    expect(resolveVerifiedCustodyProfileDomains(stale, clock)).toEqual({ wholeBookCustodianDomain: null, coinLevelCustodyDomains: [] });
+    const unverified = structuredClone(fidd);
+    unverified.custodyProfile!.confidence = "probable";
+    expect(resolveVerifiedCustodyProfileDomains(unverified, clock)).toEqual({ wholeBookCustodianDomain: null, coinLevelCustodyDomains: [] });
+  });
+});

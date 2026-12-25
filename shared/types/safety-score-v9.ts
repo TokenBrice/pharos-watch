@@ -861,6 +861,10 @@ const V9BackingPolicySchema = z
         nonCounterpartyReserveIssuerConcentrationExemptClasses: z
           .array(z.enum(["commodity-allocated"]))
           .default([]),
+        // B1-3 Operator policy gate: false (Option B-2) keeps reserve-custodian
+        // domains diagnostic-only with zero score/grade impact; true (Option B-1)
+        // enables reserve-custodian concentration scoring in backing.ts.
+        scoreReserveCustodianConcentration: z.boolean().default(false),
       })
       .strict(),
     structural: z

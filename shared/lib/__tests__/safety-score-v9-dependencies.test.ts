@@ -13,6 +13,7 @@ import {
 } from "../safety-score-v9/dependencies";
 import {
   commonModeSignalSeverity,
+  commonModeSignalsByAsset,
   type V9CommonModeContext,
   resolveV9WrapperFormDiscount,
 } from "../safety-score-v9/evaluate-set";
@@ -537,11 +538,40 @@ describe("commonModeSignalSeverity proportional materiality", () => {
       .toEqual([0.4, 0.1, 0.4, expect.closeTo(0.1, 9), 0]);
   });
 
-  it("keeps reserve-issuer diagnostic and serial control domains high", () => {
+  it("keeps reserve-issuer, reserve-custodian and oracle-feed diagnostic and serial control domains high", () => {
     expect(sev("reserve-issuer", "United States Treasury")).toBe("low");
-    for (const [kind, key] of [["mint-control", "mechanism:x"], ["reserve-custodian", "custodian:a"], ["upgrade-control", "admin:x"]] as const) {
+    expect(sev("reserve-custodian", "entity:the-bank-of-new-york-mellon")).toBe("low");
+    expect(sev("oracle-feed", "feed:ethereum:0xf4030086522a5beea4988f8ca5b36dbc97bee88c")).toBe("low");
+    for (const [kind, key] of [["mint-control", "mechanism:x"], ["upgrade-control", "admin:x"]] as const) {
       expect(sev(kind, key, context({ fantom: 0.01 }))).toBe("high");
     }
+  });
+
+  it("collects shared oracle-feed and custody-profile common modes as measured-adverse diagnostic signals", () => {
+    const known = {
+      applicability: { state: "required" as const, policyRuleId: "v9.test", rationale: null, gapId: null },
+      observationState: "known" as const, evidenceRefIds: ["ev:1"], gapIds: [],
+    };
+    const makeAsset = (assetId: string) => ({
+      assetId, assetIssuerKey: `issuer:${assetId}`, dependencies: { status: known, edges: [] },
+      reserveExposures: [], exitRoutes: [], controls: [],
+      custodyFailureDomains: { status: known, failureDomains: [{ kind: "reserve-custodian" as const, key: "entity:the-bank-of-new-york-mellon" }] },
+      oracle: { status: known, failureDomains: [{ kind: "oracle-feed" as const, key: "feed:ethereum:0xf4030086522a5beea4988f8ca5b36dbc97bee88c" }] },
+      peg: { status: known, failureDomains: [] },
+      supply: { status: known, failureDomains: [], circulatingUsd: 100, chainDistribution: null, selectedBridgeRoutes: [], selectedRouteSupplyShare: null, unknownRouteSupplyShare: null, unreviewedRouteSupplyShare: null },
+      bridge: { status: known, routes: [] }, dexExposureByDomain: new Map(),
+    });
+    const assets = [makeAsset("alpha"), makeAsset("beta")];
+    const plan = buildV9DependencyEvaluationPlan({ activeAssetIds: ["alpha", "beta"], assets });
+    expect(plan.commonModeGroups.map((g) => `${g.failureDomain.kind}:${g.failureDomain.key}`)).toEqual([
+      "oracle-feed:feed:ethereum:0xf4030086522a5beea4988f8ca5b36dbc97bee88c",
+      "reserve-custodian:entity:the-bank-of-new-york-mellon",
+    ]);
+    const signals = commonModeSignalsByAsset(plan, POLICY, new Map(assets.map((a) => [a.assetId, a as never])));
+    expect(signals.get("alpha")).toEqual([
+      expect.objectContaining({ severity: "low", responsibility: "measured-adverse", failureDomainKeys: ["oracle-feed:feed:ethereum:0xf4030086522a5beea4988f8ca5b36dbc97bee88c"] }),
+      expect.objectContaining({ severity: "low", responsibility: "measured-adverse", failureDomainKeys: ["reserve-custodian:entity:the-bank-of-new-york-mellon"] }),
+    ]);
   });
 
   it("prices an authored failure high when unattributed supply pushes its conservative upper bound to >=25%", () => {

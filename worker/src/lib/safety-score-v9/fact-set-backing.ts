@@ -38,6 +38,7 @@ import type {
 import { RESERVE_COMPOSITION_TOTAL_TOLERANCE_PCT, type ReserveSlice } from "@shared/types/reserves";
 import { computeSafetyScoreV9ReserveExposureKey } from "./fact-set-schema";
 import { compileSafetyScoreV9ReserveBoundFacts } from "./extension-reserve-bounds";
+import { resolveSliceCustodianDomain } from "./extension-reserves";
 import {
   addEvidence,
   addGap,
@@ -833,12 +834,14 @@ export function buildReserves(context: AssetBuildContext): {
       ? null
       : (raw.coinId ?? classification?.trackedAssetId ?? null);
     const issuerOrObligorKey = classification?.issuerOrObligorKey ?? raw.issuerOrObligor ?? null;
+    const rawCustodianDomain = selfReferential ? null : resolveSliceCustodianDomain(raw);
     // A token link may describe strategy denomination, not a direct holding.
     const assetClass = classification?.assetClass ?? raw.assetClass ?? null;
     const failureDomains = normalizeFailureDomains([
       ...(classification?.failureDomains ?? []),
       ...(issuerOrObligorKey ? [{ kind: "reserve-issuer" as const, key: issuerOrObligorKey }] : []),
       ...(trackedAssetId ? [{ kind: "reserve-issuer" as const, key: `asset:${trackedAssetId}` }] : []),
+      ...(rawCustodianDomain ? [rawCustodianDomain] : []),
     ]);
     // Obligor identity is an independent concentration factor, not a gate on
     // the admitted asset class or the holding's known liquidity and maturity.
@@ -1075,6 +1078,23 @@ export function buildReserves(context: AssetBuildContext): {
     reserveResiduals: residuals,
     ...compositionStrength,
     reserveBoundFacts,
+  };
+}
+
+export function buildCustodyFailureDomains(
+  context: AssetBuildContext,
+): V9AssetFactsV3["custodyFailureDomains"] {
+  const domains = context.asset.custodyFailureDomains;
+  if (!domains || domains.length === 0) return undefined;
+  const evidenceIds = componentResearchEvidence(context, "custody-profile");
+  assertKnownComponentEvidenceCurrent(context, "custody-profile", evidenceIds);
+  return {
+    status: createV9FactStatus({
+      applicability: requiredV9Applicability("v9.backing.custody-profile"),
+      observationState: "known",
+      evidenceRefIds: evidenceIds,
+    }),
+    failureDomains: normalizeFailureDomains(domains),
   };
 }
 

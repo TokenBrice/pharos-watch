@@ -1144,4 +1144,21 @@ describe("Morpho lender NAV branch materiality", () => {
     expect(navTier(branches, "single-source-or-laggy",
       lenderBook([]))).toEqual({ tier: "single-source-or-laggy", missingBranch: false });
   });
+
+  it("emits canonical feed:<chain>:<address> oracle failure domains only for current applicable branches", () => {
+    const profile = lendingProfile();
+    profile.branches![0]!.feeds = [
+      { provider: "Chainlink", path: "BTC/USD", chain: "ethereum", address: "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c" },
+    ];
+    const current = evaluate(profile);
+    expect(current.oracle.failureDomains).toEqual([
+      { kind: "oracle-feed", key: "feed:ethereum:0xf4030086522a5beea4988f8ca5b36dbc97bee88c" },
+    ]);
+    expect(current.control.components.find((c) => c.kind === "oracle")?.failureDomains).toContainEqual({
+      kind: "oracle-feed", key: "feed:ethereum:0xf4030086522a5beea4988f8ca5b36dbc97bee88c",
+    });
+    const stale = evaluate(profile, policy.evidence.evidenceExpiry.reviewedResearchMaxAgeSec + 1);
+    expect(stale.oracle.status.observationState).toBe("stale");
+    expect(stale.oracle.failureDomains).toBeUndefined();
+  });
 });

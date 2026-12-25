@@ -13,6 +13,22 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "sha256": "db2e6f466cfbcae96c42ff6e094d68bd1b377b3231d69ddb297aad3c2872e705"
     },
     {
+      "path": "shared/data/entities/aliases.json",
+      "sha256": "bf5470ece4ed47d77bf46783edb8a0c63ba0f4b2fb7ae82586eb6f58f40aaf7c"
+    },
+    {
+      "path": "shared/data/entities/corporate-groups.json",
+      "sha256": "5111e13c6dbb417a39304ce86d7d53f93daef3a864d18d3e8912eb60018977d1"
+    },
+    {
+      "path": "shared/data/entities/entities.json",
+      "sha256": "fccb14ba0b578abb928e734a6e3e1c990c67db20f398a49f248e1da9e06e671c"
+    },
+    {
+      "path": "shared/data/entities/non-entity-dispositions.json",
+      "sha256": "e98946d6a2e8b3bd47e2894ac5134710e7c1ad7cdadadedb28932d9f7be26110"
+    },
+    {
       "path": "shared/data/safety-score-v9/access-lookthrough-reviews-v1.json",
       "sha256": "38bda23acedc72d38320bbebb3c67f36fd3068db206755b3c1ff37d47d7054ca"
     },
@@ -54,7 +70,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/methodology-policy-candidate-v1.json",
-      "sha256": "c1ecfd5e1959450d5132e6098d2d9c7267050420c52b6a1d69787ae2e7603989"
+      "sha256": "5c65269d2a5b03e1d2ac42081fe3908fb1e15b54a906c06b93840517b2fa88a7"
     },
     {
       "path": "shared/data/safety-score-v9/reserve-bound-facts-v1.json",
@@ -203,6 +219,14 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     {
       "path": "shared/lib/dex-soroban-identity.ts",
       "sha256": "6f306ac2aa82f0703276fce1777f68f63fe4897401c2fc064965218dcfb7fc82"
+    },
+    {
+      "path": "shared/lib/entities/normalize.ts",
+      "sha256": "6434a4c1116465f8185786aa414e749d0c0695553382094f1665603a6ddb20cf"
+    },
+    {
+      "path": "shared/lib/entities/resolve.ts",
+      "sha256": "f8be8bd8df378cf49d8caa6109906b198fd8c0d581b65a436c638c996b0fcd6e"
     },
     {
       "path": "shared/lib/error-utils.ts",
@@ -554,7 +578,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/backing.ts",
-      "sha256": "1188212a102f71c198d5ab9e6edf7c7b6f9b539ebbfe6b43cfadbe2a31371cd0"
+      "sha256": "02110f4238cd0bc3e512155a46cc827cc4c724dfe27f825456d360818ba0b94c"
     },
     {
       "path": "shared/lib/safety-score-v9/bridge-outsider-reach.ts",
@@ -586,11 +610,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/control.ts",
-      "sha256": "d61f14cdb603ab949c976e729716d599b6c83b558ee6824dcc00b1528a371468"
+      "sha256": "fb4879b7792ea848f8124097cfa54207483e3cefa0ce6a795d9b91999dafd0ff"
     },
     {
       "path": "shared/lib/safety-score-v9/dependencies.ts",
-      "sha256": "7abc69bd0ba355e8903c6411dd15a1f55767a33ee5abc06a7e57392dabe81b7b"
+      "sha256": "7124ae826cae48482c4bd3a0368cb5ee71e22bbc8949d8ed0a39eb388350fa1a"
     },
     {
       "path": "shared/lib/safety-score-v9/documentation.ts",
@@ -606,7 +630,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/evaluate-set.ts",
-      "sha256": "6ffe2d6215cf0bcc6d9a3267eb4216379b038ae4ed85290993ae84bf97ac0868"
+      "sha256": "0d946b9352f7729a7b7bf6bfcf5d79efce961020682dc0a44f6a5ef4fe1903ac"
     },
     {
       "path": "shared/lib/safety-score-v9/evidence.ts",
@@ -730,7 +754,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/review-evidence.ts",
-      "sha256": "69d0cc69431844214a32e0e51325f3fe74f3248a140c50191fb09a9162f21a78"
+      "sha256": "75cb3f6c455529373c8d2a0f7bbf2c8077f7fba3e7a0c4928bda6567c6004b33"
     },
     {
       "path": "shared/lib/safety-score-v9/reviewed-registry.ts",
@@ -1018,7 +1042,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/reserves.ts",
-      "sha256": "be078a673306c39dd4e2581e43ec934af1d05fe58b95d9b5bab77d560a3466e1"
+      "sha256": "3fa435b8825a20fe7a41eb916d3ebf43f8ddbe97fd082a7378b68df9b5b64723"
     },
     {
       "path": "shared/types/safety-schema-primitives.ts",
@@ -1062,7 +1086,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/safety-score-v9-facts.ts",
-      "sha256": "91c250f383eb908135c84e7706b02c56d6ff4acb48099bf274f15f512427d314"
+      "sha256": "56b18be7ff9fabfd1e311b9ad71cde9684a71549fd9ced667c2260af88839cc9"
     },
     {
       "path": "shared/types/safety-score-v9-grade.ts",
@@ -1182,7 +1206,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/safety-score-v9.ts",
-      "sha256": "a22d0015736d5d6e270cd8a107a32e65bf89a46e7634ca8137318f0941e52bb9"
+      "sha256": "78f75a6fce0cbcb864f76fa37fe57bf9c1a69720c4f49621ad57c46e19b0fe8c"
     },
     {
       "path": "shared/types/sfrax-supply.ts",
@@ -1314,7 +1338,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-oracle.ts",
-      "sha256": "04ecbf1d960e2954ea8ebe3fe42511b703d9698305ae14e9e28d4424dea98f9e"
+      "sha256": "73880c78dec1e68019c9262763b6ceec0cdde00e0d8aab44c27434ff45fd9fb8"
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-peg-reference.ts",
@@ -1326,7 +1350,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-reserves.ts",
-      "sha256": "3012d80e2c5aea51d4a7f1f181254e9409cfbc7076f8dfdca0647533ff51609b"
+      "sha256": "6dbc2ab5efc8ac58d1a904f834370b1eda52bf9947c248a39e73c6973ac71f2c"
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-routes.ts",
@@ -1354,11 +1378,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension.ts",
-      "sha256": "6d745e716114e46b73e909bc9045961ec4a1d4c8abe900c84fe0a95eb0f623ed"
+      "sha256": "9fcf81be0ba9d97501027fee62463f51d024756f8ac6d7fa8d5bb55ad4a07b38"
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set-backing.ts",
-      "sha256": "4ed8019392affce10da2cae2cec800aab9c2c957cc8eb9b3e5212f81fd63a669"
+      "sha256": "e55d51946fb4826269e1d7ce2bf6cad3a08380b092715108478c31f33b1e8f1a"
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set-boundary.ts",
@@ -1386,7 +1410,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set-schema.ts",
-      "sha256": "504b7397baf3929bff16e478f7109e32b85dcdeee7f9b3043da43a818af85892"
+      "sha256": "f8f03776c6ea76c097f558cb80ce5d5ce58c2208346fda3393cd1c0ca8a6ae00"
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set-wrapper.ts",
@@ -1394,7 +1418,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set.ts",
-      "sha256": "0e79e32e4688f8906cfda41bb6962ccb40254524e273ede1705f4e3f8b632b57"
+      "sha256": "a96f4aabe3d535bd46fe5a29eabfa77af8ac4b215028136607cd81d166441cbf"
     },
     {
       "path": "worker/src/lib/safety-score-v9/lane-emitter-catalog.ts",
@@ -1471,7 +1495,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-25-block-26706857-shock-coverage.json.gz"
     }
   ],
-  "digest": "5435d9342ea8d9ff5a6ea208a6f76c6ad1b2ceb2f57e11a07539c080986dacc5"
+  "digest": "07a39318cea3de83a557d8057f7616aebe2b88d5cb907b75144b7688d6513785"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

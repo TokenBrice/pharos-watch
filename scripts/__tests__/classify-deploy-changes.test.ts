@@ -455,6 +455,26 @@ describe("hasWorkerDeployImpact", () => {
       expect(hasPagesDeployImpact([file]), file).toBe(true);
     }
   });
+
+  it("redeploys the Worker for entity registry edits while keeping non-scoring loan-collateral Pages-only", () => {
+    for (const file of [
+      "shared/data/entities/aliases.json",
+      "shared/lib/entities/resolve.ts",
+      "shared/types/entities.ts",
+    ]) {
+      expect(hasWorkerDeployImpact([file]), file).toBe(true);
+      expect(hasWorkerReleaseImpact([file]), file).toBe(true);
+    }
+    for (const file of [
+      "shared/data/loan-collateral-exposure/morpho-vaults.json",
+      "shared/lib/loan-collateral-exposure/index.ts",
+      "shared/types/loan-collateral-exposure.ts",
+    ]) {
+      expect(hasWorkerDeployImpact([file]), file).toBe(false);
+      expect(hasWorkerReleaseImpact([file]), file).toBe(false);
+      expect(hasPagesDeployImpact([file]), file).toBe(true);
+    }
+  });
 });
 
 describe("hasPagesDeployImpact", () => {

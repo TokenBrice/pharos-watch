@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { evaluateV9ReserveExposures } from "../safety-score-v9/backing";
 import { createUnavailableV9BackingResult, evaluateV9ArchetypeBacking } from "../safety-score-v9/archetypes/evaluation";
 import { type V9BackingAssetInput, v9StructuralSignalSharePct } from "../safety-score-v9/backing-primitives";
-import { unknownQuality, V9_CANDIDATE_POLICY_V1 } from "../safety-score-v9/policy";
+import { loadV9MethodologyPolicy, unknownQuality, V9_CANDIDATE_POLICY_V1 } from "../safety-score-v9/policy";
 import type {
   V9AssetFactsV2,
   V9FactGapV3,
@@ -345,21 +345,53 @@ describe("Safety Score v9 backing exposure primitives", () => {
       .toEqual(evaluateReserves([{ ...base, risk: "very-high" } as unknown as V9ReserveExposureFactV2]));
   });
 
-  it("identifies a reviewed common-mode concentration across separate exposures", () => {
-    const result = evaluateReserves([
-      exposure({ key: "a", weight: 0.2, custodian: "shared" }), exposure({ key: "b", weight: 0.2, custodian: "shared" }),
+  it("identifies a reviewed common-mode concentration across separate exposures without double-charging custodians", () => {
+    const issuerShared = evaluateReserves([
+      exposure({ key: "a", weight: 0.2, issuer: "shared-issuer" }), exposure({ key: "b", weight: 0.2, issuer: "shared-issuer" }),
       exposure({ key: "c", weight: 0.3 }), exposure({ key: "d", weight: 0.3 }),
     ]);
-    expect(result.structuralReasons).toContainEqual(expect.objectContaining({
+    expect(issuerShared.structuralReasons).toContainEqual(expect.objectContaining({
       kind: "unsafe-backing", severity: "moderate", responsibility: "measured-adverse", materialShare: 0.4,
     }));
+    const optionB1Policy = loadV9MethodologyPolicy({
+      ...POLICY.policy,
+      semantic: {
+        ...POLICY.policy.semantic,
+        backing: {
+          ...POLICY.policy.semantic.backing,
+          reserve: { ...POLICY.policy.semantic.backing.reserve, scoreReserveCustodianConcentration: true },
+        },
+      },
+    });
+    const custodianShared = evaluateV9ReserveExposures(
+      asset([
+        exposure({ key: "a", weight: 0.2, custodian: "entity:shared" }), exposure({ key: "b", weight: 0.2, custodian: "entity:shared" }),
+        exposure({ key: "c", weight: 0.3 }), exposure({ key: "d", weight: 0.3 }),
+      ]),
+      optionB1Policy,
+    );
+    expect(contrib(custodianShared, "reserve:concentration")).toMatchObject({ score: 92 });
+    expect(custodianShared.structuralReasons.filter((r) => r.pathKey.includes("reserve-custodian"))).toEqual([]);
   });
 
-  it("exempts allocated-commodity issuer domains while retaining custodian concentration", () => {
+  it("gates allocated-commodity custodian concentration behind scoreReserveCustodianConcentration (B-2 vs B-1)", () => {
     const gold = (key: string, custodian: string) =>
       exposure({ key, weight: 0.5, assetClass: "commodity-allocated", issuer: "physical-gold", custodian });
-    const separateCustodians = evaluateReserves([gold("gold-a", "vault-a"), gold("gold-b", "vault-b")]);
-    const sharedCustodian = evaluateReserves([gold("gold-a", "shared-vault"), gold("gold-b", "shared-vault")]);
+    const optionB1Policy = loadV9MethodologyPolicy({
+      ...POLICY.policy,
+      semantic: {
+        ...POLICY.policy.semantic,
+        backing: {
+          ...POLICY.policy.semantic.backing,
+          reserve: { ...POLICY.policy.semantic.backing.reserve, scoreReserveCustodianConcentration: true },
+        },
+      },
+    });
+    const b2Shared = evaluateReserves([gold("gold-a", "shared-vault"), gold("gold-b", "shared-vault")]);
+    expect(contrib(b2Shared, "reserve:concentration")).toMatchObject({ score: 98, failureDomains: [] });
+
+    const separateCustodians = evaluateV9ReserveExposures(asset([gold("gold-a", "vault-a"), gold("gold-b", "vault-b")]), optionB1Policy);
+    const sharedCustodian = evaluateV9ReserveExposures(asset([gold("gold-a", "shared-vault"), gold("gold-b", "shared-vault")]), optionB1Policy);
     const ordinaryIssuer = evaluateReserves([
       exposure({ key: "cash-a", weight: 0.5, issuer: "bank", custodian: "bank-vault-a" }),
       exposure({ key: "cash-b", weight: 0.5, issuer: "bank", custodian: "bank-vault-b" }),

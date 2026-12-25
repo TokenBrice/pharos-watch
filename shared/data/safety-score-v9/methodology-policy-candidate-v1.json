@@ -484,6 +484,7 @@
         "concentrationWeight": 0.15,
         "sovereignConcentrationExemptClasses": ["treasury-bill", "government-security"],
         "nonCounterpartyReserveIssuerConcentrationExemptClasses": ["commodity-allocated"],
+        "scoreReserveCustodianConcentration": false,
         "concentrationBands": [
           {
             "minShareInclusive": 0,
