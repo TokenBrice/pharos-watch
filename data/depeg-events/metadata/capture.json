@@ -1,10 +1,11 @@
 {
   "schemaVersion": 1,
-  "captureId": "sha256:1b8d9037a0996d357da81769b97414f6d1d4ba41d86fedaeb2082950f4f475ed",
-  "observationStartedAtISO": "2026-11-16T01:50:56.728Z",
-  "observedAtISO": "2026-11-16T01:51:07.801Z",
-  "sourceUrl": "https://api.pharos.watch/api/depeg-events",
-  "methodologyVersionLabel": "v6.48",
-  "eventCount": 34007,
-  "apiTotal": 34006
+  "shardSource": "fetched-ledger",
+  "captureId": "sha256:4bc5790dea5b2ff09dc96d04842815e2b1e6688e2ac91f783aaee22e0b07137b",
+  "observationStartedAtISO": "2026-12-25T20:43:54.268Z",
+  "observedAtISO": "2026-12-25T20:43:56.528Z",
+  "sourceUrl": "https://pharos.watch/_site-data/depeg-events",
+  "methodologyVersionLabel": "v6.62",
+  "eventCount": 33952,
+  "apiTotal": 33952
 }

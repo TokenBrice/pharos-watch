@@ -300,6 +300,13 @@
 /depeg/pusd-2026-03-19-down-87900/ /stablecoin/pusd-plume/ 301
 /depeg/pusd-2026-03-19-down-87900 /stablecoin/pusd-plume/ 301
 
+# Reviewed removal of Resupply reUSD CoinGecko scrvUSD mispricing artifacts (DEC-20261225-5 D9):
+# retired depeg event URLs resolve to the canonical coin page.
+/depeg/reusd-2026-03-17-down-87744/ /stablecoin/reusd-resupply/ 301
+/depeg/reusd-2026-03-17-down-87744 /stablecoin/reusd-resupply/ 301
+/depeg/reusd-2026-03-18-down-87852/ /stablecoin/reusd-resupply/ 301
+/depeg/reusd-2026-03-18-down-87852 /stablecoin/reusd-resupply/ 301
+
 # MiCA tracker moved to Compliance; /compliance/ is canonical.
 /mica/ /compliance/mica/ 301
 /mica /compliance/mica/ 301

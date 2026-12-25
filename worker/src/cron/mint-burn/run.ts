@@ -23,7 +23,7 @@ import { hasAdmittedMintBurnRpc } from "../../lib/mint-burn-pipeline/rpc";
 import { publishMintBurnScan } from "./recalc";
 import { pruneMintBurnRetention } from "./retention";
 import { runMintBurnSupplyReconciliation } from "../../lib/mint-burn-supply-reconciliation";
-import { completeMintBurnRun } from "./run-completion";
+import { buildMintBurnCapacityTelemetry, completeMintBurnRun, type MintBurnCapacityTelemetry } from "./run-completion";
 import { mintBurnPublicationMetadata } from "./publication-metadata";
 import { configTier, runMintBurnConfigPhase, type MintBurnRunConfigPhaseResult } from "./run-configs";
 import {
@@ -101,8 +101,9 @@ export class MintBurnRun {
     const lane = options.lane ?? "all";
     const jobName = resolveMintBurnJobName(lane, options.jobName);
     const reportProgress = options.onProgress;
-    const runTimestamp = Math.floor(Date.now() / 1000);
-    const deadlineMs = Date.now() + 9 * 60_000;
+    const runStartedAtMs = Date.now();
+    const runTimestamp = Math.floor(runStartedAtMs / 1000);
+    const deadlineMs = runStartedAtMs + 9 * 60_000;
 
     throwIfAborted(signal);
     const invalidatedSupplyProofs = await invalidateChangedMintBurnSupplyProofConfigs(db, new Map(MINT_BURN_CONFIGS.filter(requiresReviewedSupplyBurnProof).map((config) =>
@@ -198,9 +199,12 @@ export class MintBurnRun {
     enabledConfigs = enabledConfigs.filter((config) => !unsupportedKeys.has(mintBurnConfigKey(config)));
 
     if (enabledConfigs.length === 0) {
+      const setupAndHeadsMs = Math.max(0, Date.now() - runStartedAtMs);
+      const publishStartedAtMs = Date.now();
       const retention = lane === "critical"
         ? await pruneMintBurnRetention(db, runTimestamp, signal, { enabledConfigs: retentionConfigs, pendingAdmissionKeys: pendingRetentionKeys, deadlineMs })
         : null;
+      const nowMs = Date.now();
       const metadata = JSON.stringify({
         publication: mintBurnPublicationMetadata(publicationContext.publication),
         outputPublishedAt: null,
@@ -236,6 +240,18 @@ export class MintBurnRun {
         degradedStreak: 0,
         coverageRatio: 1,
         nullPricesHealed: 0,
+        capacityTelemetry: buildMintBurnCapacityTelemetry({
+          budgetCount: budget.count,
+          configBreakdown: [],
+          durationMs: {
+            setupAndHeads: setupAndHeadsMs,
+            conservationPrepass: 0,
+            configPhase: 0,
+            repairs: 0,
+            publishAndRecalc: Math.max(0, nowMs - publishStartedAtMs),
+            total: Math.max(0, nowMs - runStartedAtMs),
+          },
+        }),
         ...(retention ? { retention } : {}),
       });
 
@@ -338,7 +354,8 @@ export class MintBurnRun {
     const pendingCursorUpdates = new Map<string, number>();
     const pendingScanCoverage = new Map<string, MintBurnScanCoverage>();
 
-    const { phaseResult, recalcFailed, recalcError, pendingMaterializationFailures } = await this.scanAndMaterialize({
+    const setupAndHeadsMs = Math.max(0, Date.now() - runStartedAtMs);
+    const { phaseResult, recalcFailed, recalcError, pendingMaterializationFailures, scanDurationsMs } = await this.scanAndMaterialize({
       db,
       configs,
       lane,
@@ -375,6 +392,7 @@ export class MintBurnRun {
       deadlineMs,
     });
 
+    const postScanStartedAtMs = Date.now();
     const chainHeads = new Map(
       [...chainContexts.entries()].flatMap(([chainId, context]) =>
         context.chainHead == null ? [] : [[chainId, context.chainHead] as const]),
@@ -431,10 +449,19 @@ export class MintBurnRun {
       errorConsecutiveThreshold: ERROR_CONSECUTIVE_THRESHOLD,
       criticalContractsEnabled,
       pendingAdmissionKeys,
+      reactivationKeys,
       phase: phaseResult,
       attemptCoverage: attemptState.summary,
       coverageCycle: attemptState.coverageCycle,
       runDrilldown,
+      phaseDurationsMs: {
+        setupAndHeads: setupAndHeadsMs,
+        conservationPrepass: phaseResult.phaseDurationsMs?.conservationPrepass ?? 0,
+        configPhase: phaseResult.phaseDurationsMs?.configPhase ?? 0,
+        repairs: scanDurationsMs.repairs,
+        publishAndRecalc: scanDurationsMs.publish + Math.max(0, Date.now() - postScanStartedAtMs),
+        total: Math.max(0, Date.now() - runStartedAtMs),
+      },
       recalcFailed,
       signal,
     });
@@ -471,6 +498,12 @@ export class MintBurnRun {
         status = "degraded";
         completion.metadata.reason = "mint-burn-retention-failed";
       }
+    }
+    const completedAtMs = Date.now();
+    const capacityTelemetry = completion.metadata.capacityTelemetry as MintBurnCapacityTelemetry | undefined;
+    if (capacityTelemetry) {
+      capacityTelemetry.durationMs.publishAndRecalc = scanDurationsMs.publish + Math.max(0, completedAtMs - postScanStartedAtMs);
+      capacityTelemetry.durationMs.total = Math.max(0, completedAtMs - runStartedAtMs);
     }
     const metadata = JSON.stringify(completion.metadata);
 
@@ -515,15 +548,19 @@ export class MintBurnRun {
     recalcFailed: boolean;
     recalcError: string | null;
     pendingMaterializationFailures: Array<{ key: string; reason: string; error: string | null }>;
+    scanDurationsMs: { repairs: number; publish: number };
   }> {
     let phaseResult!: MintBurnRunConfigPhaseResult;
     let recalcFailed = false;
     let recalcError: string | null = null;
     let pendingMaterializationFailures: Array<{ key: string; reason: string; error: string | null }> = [];
+    let repairsMs = 0;
+    let publishMs = 0;
     const repairProofs: MintBurnScanCoverage[] = [];
     const supplyRepairRanges = new Map<string, { config: MintBurnContractConfig; toBlock: number }>();
     const deadlineMs = input.deadlineMs ?? Date.now() + 9 * 60_000;
     try {
+      const repairDiscoveryStartedAtMs = Date.now();
       const discoveries = await Promise.allSettled([
         loadMintBurnCoverageGaps(this.db, input.configs, input.lastBlocksAfterRun, input.runTimestamp),
         loadMintBurnSupplyProofRepairRanges(this.db, input.configs, input.lastBlocksAfterRun, input.runTimestamp),
@@ -538,6 +575,7 @@ export class MintBurnRun {
       const gaps = discoveries[0].status === "fulfilled" ? discoveries[0].value : [];
       const supplyRanges = discoveries[1].status === "fulfilled" ? discoveries[1].value : [];
       if (discoveryFailed) await idleMintBurnRepairD1(deadlineMs, input.signal);
+      repairsMs += Math.max(0, Date.now() - repairDiscoveryStartedAtMs);
       for (const range of supplyRanges) {
         supplyRepairRanges.set(`${mintBurnConfigKey(range.config)}:${range.fromBlock}`, range);
       }
@@ -557,6 +595,7 @@ export class MintBurnRun {
       } finally {
         input.budget.limit += repairReserve;
       }
+      const repairExecutionStartedAtMs = Date.now();
       phaseResult.coverageRepairs = discoveryFailed ? input.configs.map((config) => ({
         ...createMintBurnConfigSummary(config, mintBurnConfigKey(config), config.tier ?? "critical"),
         errors: 1, skippedReason: "repair-runtime-exhausted", repairReason: "repair-runtime-exhausted" as const,
@@ -564,6 +603,7 @@ export class MintBurnRun {
         { ...input, deadlineMs }, repairs, repairProofs, phaseResult.activeProviderDeferrals,
         { supplyProofRepair: true, ...(repairReserve > 0 ? { leadKeys, leadAllowance: repairReserve } : {}) },
       );
+      repairsMs += Math.max(0, Date.now() - repairExecutionStartedAtMs);
       for (const repair of phaseResult.coverageRepairs) {
         phaseResult.rowsRead += repair.rowsRead;
         phaseResult.rowsParsed += repair.rowsParsed;
@@ -572,10 +612,12 @@ export class MintBurnRun {
         phaseResult.rowsDropped += repair.rowsDropped;
       }
     } finally {
+      const publishStartedAtMs = Date.now();
       ({ recalcFailed, recalcError, pendingMaterializationFailures } = await publishMintBurnScan(this.db, input, {
         repairProofs, supplyRepairRanges, coverageRepairs: phaseResult?.coverageRepairs, deadlineMs,
       }));
+      publishMs = Math.max(0, Date.now() - publishStartedAtMs);
     }
-    return { phaseResult, recalcFailed, recalcError, pendingMaterializationFailures };
+    return { phaseResult, recalcFailed, recalcError, pendingMaterializationFailures, scanDurationsMs: { repairs: repairsMs, publish: publishMs } };
   }
 }

@@ -427,9 +427,11 @@
     "startedAt": 1767128451,
     "endedAt": null,
     "startPrice": 0.9899841660923916,
+    "onsetQuoteDomain": "usd",
     "peakPrice": 0.69002,
     "recoveryPrice": null,
     "pegReference": 1,
+    "admittedCoverage": [],
     "source": "live",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -443,7 +445,8 @@
       "gapStartedAt": 1791040635
     },
     "provenance": {
-      "auditVerdict": "disputed"
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false
     },
     "slug": "usda-2025-12-30-down-84557"
   },
@@ -514,6 +517,7 @@
     "slug": "usdglo-2025-12-30"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90942,
     "stablecoinId": "kau-kinesis",
     "symbol": "KAU",
@@ -526,6 +530,7 @@
     "peakPrice": 142.12727392205647,
     "recoveryPrice": 140.6507124035861,
     "pegReference": 139.7957743148562,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -546,8 +551,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391981
     },
     "slug": "kau-2025-12-30"
@@ -993,6 +998,7 @@
     "slug": "usdm-2025-12-29-up-58542"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90875,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -1005,6 +1011,7 @@
     "peakPrice": 138.57724818685017,
     "recoveryPrice": 138.87159794071627,
     "pegReference": 141.0302726451785,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -1025,13 +1032,14 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-12-29-down"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89921,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -1044,13 +1052,19 @@
     "peakPrice": 4324.630815595428,
     "recoveryPrice": 4333.527143779097,
     "pegReference": 4390.389066649912,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-12-29-down"
   },
   {
@@ -1142,6 +1156,7 @@
     "slug": "usdm-2025-12-29-up-58540"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 86760,
     "stablecoinId": "pgold-pleasing",
     "symbol": "PGOLD",
@@ -1154,13 +1169,19 @@
     "peakPrice": 4474.497346659284,
     "recoveryPrice": 4394.452348445575,
     "pegReference": 4365.956856119445,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "pgold-2025-12-29-up-86760"
   },
   {
@@ -1208,6 +1229,7 @@
     "slug": "meusd-2025-12-29-down-51055"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 86759,
     "stablecoinId": "pgold-pleasing",
     "symbol": "PGOLD",
@@ -1220,13 +1242,19 @@
     "peakPrice": 4506.447816244965,
     "recoveryPrice": 4491.321103043772,
     "pegReference": 4370.623197095074,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "pgold-2025-12-29-up-86759"
   },
   {
@@ -1252,6 +1280,7 @@
     "slug": "usdz-2025-12-29-down-36237"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 86758,
     "stablecoinId": "pgold-pleasing",
     "symbol": "PGOLD",
@@ -1264,13 +1293,19 @@
     "peakPrice": 4506.289993655474,
     "recoveryPrice": 4503.913026005913,
     "pegReference": 4372.1844256118,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "pgold-2025-12-29-up-86758"
   },
   {
@@ -1318,6 +1353,7 @@
     "slug": "usdz-2025-12-29-down-36236"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90874,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -1330,6 +1366,7 @@
     "peakPrice": 144.71589776361424,
     "recoveryPrice": 143.8173004190061,
     "pegReference": 142.5064775734027,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -1350,13 +1387,14 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-12-29-up"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89920,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -1369,13 +1407,19 @@
     "peakPrice": 4512.1577564521285,
     "recoveryPrice": 4476.7207972525175,
     "pegReference": 4430.256746562339,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-12-29-up"
   },
   {
@@ -1401,6 +1445,7 @@
     "slug": "usda-2025-12-29-down-28700"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 86757,
     "stablecoinId": "pgold-pleasing",
     "symbol": "PGOLD",
@@ -1413,13 +1458,19 @@
     "peakPrice": 4509.763596116106,
     "recoveryPrice": 4502.545501515561,
     "pegReference": 4374.526810404845,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "pgold-2025-12-29-up-86757"
   },
   {
@@ -1445,6 +1496,7 @@
     "slug": "usdz-2025-12-29-down-36235"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90873,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -1457,6 +1509,7 @@
     "peakPrice": 145.49915124253576,
     "recoveryPrice": 144.67566703693225,
     "pegReference": 142.8036014639117,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -1477,8 +1530,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-12-28-up"
@@ -1572,6 +1625,7 @@
     "slug": "usdm-2025-12-28"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90941,
     "stablecoinId": "kau-kinesis",
     "symbol": "KAU",
@@ -1584,6 +1638,7 @@
     "peakPrice": 156.93353307221358,
     "recoveryPrice": 143.70928358626352,
     "pegReference": 143.59929125882346,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -1604,8 +1659,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391981
     },
     "slug": "kau-2025-12-28-up-90941"
@@ -4258,6 +4313,7 @@
     "slug": "usdaf-2025-12-22-down-84867"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 86755,
     "stablecoinId": "pgold-pleasing",
     "symbol": "PGOLD",
@@ -4270,13 +4326,19 @@
     "peakPrice": 4415.536217233395,
     "recoveryPrice": 4424.465653958001,
     "pegReference": 4485.391337558386,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "pgold-2025-12-22-down-86755"
   },
   {
@@ -4390,6 +4452,7 @@
     "slug": "dgld-2025-12-22"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 86754,
     "stablecoinId": "pgold-pleasing",
     "symbol": "PGOLD",
@@ -4402,13 +4465,19 @@
     "peakPrice": 4397.522409165553,
     "recoveryPrice": 4421.426883202187,
     "pegReference": 4477.451212152788,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "pgold-2025-12-22-down-86754"
   },
   {
@@ -4742,6 +4811,7 @@
     "slug": "feusd-2025-12-21-up-57088"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89918,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -4754,13 +4824,19 @@
     "peakPrice": 4338.853800274196,
     "recoveryPrice": 4354.143917651949,
     "pegReference": 4405.326993044397,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-12-21"
   },
   {
@@ -15362,6 +15438,7 @@
     "slug": "reusd-2025-11-24-down-38058"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 86751,
     "stablecoinId": "pgold-pleasing",
     "symbol": "PGOLD",
@@ -15374,13 +15451,19 @@
     "peakPrice": 4045.5846663867155,
     "recoveryPrice": 4071.7105472668954,
     "pegReference": 4133.692445337306,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "pgold-2025-11-24"
   },
   {
@@ -15648,6 +15731,7 @@
     "slug": "a7a5-2025-11-24"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25046,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -15660,6 +15744,7 @@
     "peakPrice": 130.51391295548,
     "recoveryPrice": null,
     "pegReference": 4135.524273801006,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -15667,7 +15752,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-11-24"
   },
   {
@@ -16507,6 +16597,7 @@
     "slug": "usda-2025-11-22-up-59081"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25045,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -16519,6 +16610,7 @@
     "peakPrice": 132.7847085543468,
     "recoveryPrice": 130.9545642289897,
     "pegReference": 4061.654133576173,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -16526,7 +16618,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-11-22"
   },
   {
@@ -17611,6 +17708,7 @@
     "slug": "alusd-2025-11-20-down-56679"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25044,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -17623,6 +17721,7 @@
     "peakPrice": 136.65161914732394,
     "recoveryPrice": 131.88463563236692,
     "pegReference": 4071.9494091175557,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -17630,7 +17729,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-11-20"
   },
   {
@@ -18405,6 +18509,7 @@
     "slug": "usdb-2025-11-18-down-48874"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 86750,
     "stablecoinId": "pgold-pleasing",
     "symbol": "PGOLD",
@@ -18417,13 +18522,19 @@
     "peakPrice": 4000.852394820929,
     "recoveryPrice": 4039.1568103241366,
     "pegReference": 4061.5831947087613,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "pgold-2025-11-18"
   },
   {
@@ -20698,6 +20809,7 @@
     "slug": "usdm-2025-11-14-up-58440"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 86749,
     "stablecoinId": "pgold-pleasing",
     "symbol": "PGOLD",
@@ -20710,13 +20822,19 @@
     "peakPrice": 4144.78305707906,
     "recoveryPrice": 4093.418616785358,
     "pegReference": 4074.148837728709,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "pgold-2025-11-14"
   },
   {
@@ -20832,6 +20950,7 @@
     "slug": "usdb-2025-11-14-down-48860"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89917,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -20844,13 +20963,19 @@
     "peakPrice": 4177.252888434281,
     "recoveryPrice": 4147.566375168426,
     "pegReference": 4111.900548872693,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-11-14-up-89917"
   },
   {
@@ -21052,6 +21177,7 @@
     "slug": "usdb-2025-11-14-down-48859"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89916,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -21064,13 +21190,19 @@
     "peakPrice": 4206.094144478333,
     "recoveryPrice": 4170.593072666109,
     "pegReference": 4122.0085520994635,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-11-14-up-89916"
   },
   {
@@ -21140,6 +21272,7 @@
     "slug": "eurs-2025-11-14"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90869,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -21152,6 +21285,7 @@
     "peakPrice": 135.19528404902442,
     "recoveryPrice": 133.7393446633285,
     "pegReference": 132.39614635161837,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -21172,8 +21306,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-11-13-up-90869"
@@ -21312,6 +21446,7 @@
     "slug": "mim-2025-11-13-down-47154"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90868,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -21324,6 +21459,7 @@
     "peakPrice": 135.1238226253742,
     "recoveryPrice": 133.33651020282795,
     "pegReference": 132.94331074092128,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -21344,8 +21480,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-11-13-up-90868"
@@ -21505,6 +21641,7 @@
     "slug": "usdb-2025-11-13-down-48856"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 86748,
     "stablecoinId": "pgold-pleasing",
     "symbol": "PGOLD",
@@ -21517,16 +21654,23 @@
     "peakPrice": 4205.433858667804,
     "recoveryPrice": 4161.139794178383,
     "pegReference": 4126.074886109867,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "pgold-2025-11-13"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90867,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -21539,6 +21683,7 @@
     "peakPrice": 135.99128250508198,
     "recoveryPrice": 134.9179268669853,
     "pegReference": 133.5834770722474,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -21559,8 +21704,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-11-13-up-90867"
@@ -21588,6 +21733,7 @@
     "slug": "alusd-2025-11-13-down-56659"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89915,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -21600,16 +21746,23 @@
     "peakPrice": 4237.199124085554,
     "recoveryPrice": 4189.434303875954,
     "pegReference": 4170.6782011682235,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-11-13"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90866,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -21622,6 +21775,7 @@
     "peakPrice": 136.02346889095634,
     "recoveryPrice": 135.66202441065107,
     "pegReference": 133.7663817383406,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -21642,8 +21796,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-11-13-up-90866"
@@ -24981,6 +25135,7 @@
     "startedAt": 1762297275,
     "endedAt": null,
     "startPrice": 0.9827170934258186,
+    "onsetQuoteDomain": "usd",
     "peakPrice": 0.2447046288999343,
     "recoveryPrice": null,
     "pegReference": 1,
@@ -27533,6 +27688,7 @@
     "slug": "a7a5-2025-10-31"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25043,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -27545,6 +27701,7 @@
     "peakPrice": 131.70619440575194,
     "recoveryPrice": 127.37401394587259,
     "pegReference": 4015.3741199353085,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -27552,7 +27709,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-10-31"
   },
   {
@@ -28260,6 +28422,7 @@
     "slug": "usnd-2025-10-30-down-84766"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90863,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -28272,6 +28435,7 @@
     "peakPrice": 125.99571934108712,
     "recoveryPrice": 126.36156643135544,
     "pegReference": 128.07593139680625,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -28292,8 +28456,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-10-30-down"
@@ -29927,6 +30091,7 @@
     "slug": "usdz-2025-10-27-down-36143"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89913,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -29939,16 +30104,23 @@
     "peakPrice": 4082.3284912265513,
     "recoveryPrice": 4057.741366898262,
     "pegReference": 4016.5328842257572,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-10-27"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90862,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -29961,6 +30133,7 @@
     "peakPrice": 131.22041536773455,
     "recoveryPrice": 130.66816641992074,
     "pegReference": 129.1578542706629,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -29981,8 +30154,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-10-27"
@@ -30054,6 +30227,7 @@
     "slug": "usdz-2025-10-27-down-36141"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25042,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -30066,6 +30240,7 @@
     "peakPrice": 133.82645486616178,
     "recoveryPrice": 128.67903643291163,
     "pegReference": 3990.933064366909,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -30073,7 +30248,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-10-27"
   },
   {
@@ -32035,6 +32215,7 @@
     "slug": "meusd-2025-10-22-down-50993"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89911,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -32047,16 +32228,23 @@
     "peakPrice": 4024.1470553180943,
     "recoveryPrice": 4053.144663513407,
     "pegReference": 4104.263194199079,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-10-22-down-89911"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90861,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -32069,6 +32257,7 @@
     "peakPrice": 129.3701016863933,
     "recoveryPrice": 130.4485987549337,
     "pegReference": 131.95127930488,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -32089,8 +32278,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-10-22-down-90861"
@@ -32206,6 +32395,7 @@
     "slug": "usdm-2025-10-22-up-58423"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89910,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -32218,13 +32408,19 @@
     "peakPrice": 4028.6369218534874,
     "recoveryPrice": 4051.1551751426823,
     "pegReference": 4101.376576356175,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-10-22-down-89910"
   },
   {
@@ -32250,6 +32446,7 @@
     "slug": "reusd-2025-10-22"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90860,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -32262,6 +32459,7 @@
     "peakPrice": 129.37358496522765,
     "recoveryPrice": 130.99575545408976,
     "pegReference": 131.8090445506515,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -32282,8 +32480,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-10-22-down-90860"
@@ -32443,6 +32641,7 @@
     "slug": "usdz-2025-10-22-down-36112"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89909,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -32455,13 +32654,19 @@
     "peakPrice": 4159.306893203558,
     "recoveryPrice": 4144.727133390029,
     "pegReference": 4096.56296267759,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-10-22-up"
   },
   {
@@ -33213,6 +33418,7 @@
     "slug": "usdm-2025-10-20-up-58418"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89908,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -33225,13 +33431,19 @@
     "peakPrice": 4343.759092517337,
     "recoveryPrice": 4218.3074602455545,
     "pegReference": 4259.323590853633,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-10-20"
   },
   {
@@ -33257,6 +33469,7 @@
     "slug": "reusd-2025-10-20-down-37993"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90859,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -33269,6 +33482,7 @@
     "peakPrice": 139.3761940964199,
     "recoveryPrice": 134.0201705301629,
     "pegReference": 136.84742914255966,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -33289,8 +33503,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-10-20-up"
@@ -35496,6 +35710,7 @@
     "slug": "meusd-2025-10-17-down-50977"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90858,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -35508,6 +35723,7 @@
     "peakPrice": 139.85713027482717,
     "recoveryPrice": 139.53411670197104,
     "pegReference": 137.66483603553158,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -35528,8 +35744,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-10-17-up-90858"
@@ -35667,6 +35883,7 @@
     "slug": "usdb-2025-10-17-down-48777"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89907,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -35679,13 +35896,19 @@
     "peakPrice": 4365.541126413615,
     "recoveryPrice": 4341.224631736552,
     "pegReference": 4296.767265307581,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-10-17"
   },
   {
@@ -35711,6 +35934,7 @@
     "slug": "usdz-2025-10-17-down-36085"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90857,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -35723,6 +35947,7 @@
     "peakPrice": 140.35072997841846,
     "recoveryPrice": 139.40058626593736,
     "pegReference": 138.0212522520315,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -35743,8 +35968,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-10-17-up-90857"
@@ -35882,6 +36107,7 @@
     "slug": "usdz-2025-10-17-down-36083"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89906,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -35894,13 +36120,19 @@
     "peakPrice": 4375.512484788663,
     "recoveryPrice": 4373.07062029555,
     "pegReference": 4310.393629915697,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-10-16"
   },
   {
@@ -37488,6 +37720,7 @@
     "slug": "usdz-2025-10-14-down-36070"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90856,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -37500,6 +37733,7 @@
     "peakPrice": 131.8760202661835,
     "recoveryPrice": 132.15640509298575,
     "pegReference": 134.0570781264505,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -37520,8 +37754,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-10-14-down"
@@ -38869,6 +39103,7 @@
     "slug": "tryb-2025-10-13"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25041,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -38881,6 +39116,7 @@
     "peakPrice": 137.16548362973913,
     "recoveryPrice": 131.93169377143525,
     "pegReference": 4124.978335559716,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -38888,7 +39124,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-10-13"
   },
   {
@@ -40631,6 +40872,7 @@
     "slug": "reusd-2025-10-11-down-37959"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25040,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -40643,6 +40885,7 @@
     "peakPrice": 124.71175071228274,
     "recoveryPrice": 137.16548362973913,
     "pegReference": 4018.7721397229784,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -40650,7 +40893,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-10-11"
   },
   {
@@ -40707,6 +40955,7 @@
     "startedAt": 1760137325,
     "endedAt": 1780763801,
     "startPrice": 0.9822889156646578,
+    "onsetQuoteDomain": "usd",
     "peakPrice": 0.9821946236194906,
     "recoveryPrice": null,
     "pegReference": 1,
@@ -47320,28 +47569,6 @@
     "slug": "cgusd-2025-10-01-down-37216"
   },
   {
-    "id": 36789,
-    "stablecoinId": "usdo-openeden",
-    "symbol": "USDO",
-    "pegType": "peggedUSD",
-    "direction": "below",
-    "peakDeviationBps": -209,
-    "startedAt": 1759309336,
-    "endedAt": 1759312936,
-    "startPrice": 0.9791237926330764,
-    "peakPrice": 0.9791237926330764,
-    "recoveryPrice": 0.9987280125045992,
-    "pegReference": 1,
-    "source": "backfill",
-    "constituentEventCount": 1,
-    "confirmationSources": null,
-    "pendingReason": null,
-    "closeReason": null,
-    "priceCoverage": null,
-    "provenance": null,
-    "slug": "usdo-2025-10-01"
-  },
-  {
     "id": 58958,
     "stablecoinId": "usda-anzens",
     "symbol": "USDA",
@@ -47384,28 +47611,6 @@
     "priceCoverage": null,
     "provenance": null,
     "slug": "usdglo-2025-10-01"
-  },
-  {
-    "id": 26703,
-    "stablecoinId": "rlusd-ripple",
-    "symbol": "RLUSD",
-    "pegType": "peggedUSD",
-    "direction": "below",
-    "peakDeviationBps": -107,
-    "startedAt": 1759309296,
-    "endedAt": 1759312940,
-    "startPrice": 0.9892905652940177,
-    "peakPrice": 0.9892905652940177,
-    "recoveryPrice": 0.9997147877213757,
-    "pegReference": 1,
-    "source": "backfill",
-    "constituentEventCount": 1,
-    "confirmationSources": null,
-    "pendingReason": null,
-    "closeReason": null,
-    "priceCoverage": null,
-    "provenance": null,
-    "slug": "rlusd-2025-10-01"
   },
   {
     "id": 61450,
@@ -48046,6 +48251,7 @@
     "slug": "usda-2025-09-30-down-58955"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89905,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -48058,13 +48264,19 @@
     "peakPrice": 3798.6144354824196,
     "recoveryPrice": 3814.8217872509904,
     "pegReference": 3857.455839299069,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-09-30"
   },
   {
@@ -48816,6 +49028,7 @@
     "slug": "reusd-2025-09-29-down-37927"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25039,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -48828,6 +49041,7 @@
     "peakPrice": 124.02314399019185,
     "recoveryPrice": 122.91870105933872,
     "pegReference": 3839.57,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -48835,7 +49049,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-09-29"
   },
   {
@@ -51942,6 +52161,7 @@
     "slug": "usdz-2025-09-24-down-35962"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 84563,
     "stablecoinId": "uusd-youves",
     "symbol": "UUSD",
@@ -51949,8 +52169,9 @@
     "direction": "below",
     "peakDeviationBps": -1517,
     "startedAt": 1758736976,
-    "endedAt": null,
+    "endedAt": 1797301007,
     "startPrice": 0.9444370626672247,
+    "onsetQuoteDomain": "usd",
     "peakPrice": 0.848334927126376,
     "recoveryPrice": null,
     "pegReference": 1,
@@ -51958,7 +52179,7 @@
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
-    "closeReason": null,
+    "closeReason": "coverage-lost-supply",
     "priceCoverage": {
       "intervals": [],
       "atParIntervals": [],
@@ -54614,6 +54835,7 @@
     "slug": "ebusd-2025-09-18-down-84927"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25038,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -54626,6 +54848,7 @@
     "peakPrice": 120.63669166517917,
     "recoveryPrice": 116.98616106379612,
     "pegReference": 3658.5649999999996,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -54633,7 +54856,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-09-18"
   },
   {
@@ -60228,6 +60456,7 @@
     "slug": "yusd-2025-09-02-up-42028"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90853,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -60240,6 +60469,7 @@
     "peakPrice": 111.6962361479517,
     "recoveryPrice": 112.13568226128471,
     "pegReference": 113.41527497310676,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -60260,8 +60490,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-09-02-down"
@@ -64821,6 +65051,7 @@
     "slug": "usnd-2025-08-25-down-84675"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25037,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -64833,6 +65064,7 @@
     "peakPrice": 106.2605835435849,
     "recoveryPrice": 108.05830997430222,
     "pegReference": 3361.008807092783,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -64840,7 +65072,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-08-25"
   },
   {
@@ -69992,6 +70229,7 @@
     "slug": "reusd-2025-08-14-down-37797"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25036,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -70004,6 +70242,7 @@
     "peakPrice": 109.7733425671656,
     "recoveryPrice": 107.85971626104758,
     "pegReference": 3334.02174,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -70011,7 +70250,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-08-14"
   },
   {
@@ -72304,6 +72548,7 @@
     "slug": "usda-2025-08-08-up-58791"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25035,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -72316,6 +72561,7 @@
     "peakPrice": 111.1922763832235,
     "recoveryPrice": 110.13229948359067,
     "pegReference": 3393.55,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -72323,7 +72569,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-08-08"
   },
   {
@@ -74352,6 +74603,7 @@
     "slug": "usdm-2025-08-01-down-58129"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90852,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -74364,6 +74616,7 @@
     "peakPrice": 105.68911151782196,
     "recoveryPrice": 106.12821853262624,
     "pegReference": 107.35365953317307,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -74384,8 +74637,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-08-01-down"
@@ -74875,6 +75128,7 @@
     "slug": "usda-2025-07-31-down-28675"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25034,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -74887,6 +75141,7 @@
     "peakPrice": 107.7273246143163,
     "recoveryPrice": 104.33110813116646,
     "pegReference": 3291.0613350000003,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -74894,7 +75149,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-07-31"
   },
   {
@@ -80200,6 +80460,7 @@
     "slug": "usda-2025-07-18-up-58725"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25033,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -80212,6 +80473,7 @@
     "peakPrice": 109.2894679168848,
     "recoveryPrice": 108.67344055231958,
     "pegReference": 3352.56,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -80219,7 +80481,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-07-18"
   },
   {
@@ -81125,6 +81392,7 @@
     "slug": "reusd-2025-07-16-down-37701"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25032,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -81137,6 +81405,7 @@
     "peakPrice": 111.64574414805497,
     "recoveryPrice": 108.09838869171263,
     "pegReference": 3345.2749999999996,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -81144,7 +81413,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-07-16"
   },
   {
@@ -83238,6 +83512,7 @@
     "slug": "reusd-2025-07-10-down-37679"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25031,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -83250,6 +83525,7 @@
     "peakPrice": 111.41834449571606,
     "recoveryPrice": 106.7708660588013,
     "pegReference": 3322.87,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -83257,7 +83533,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-07-10"
   },
   {
@@ -83767,6 +84048,7 @@
     "slug": "usdm-2025-07-07"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25030,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -83779,6 +84061,7 @@
     "peakPrice": 109.21125998157551,
     "recoveryPrice": 107.17942144889027,
     "pegReference": 3336.6482925,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -83786,7 +84069,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-07-07"
   },
   {
@@ -84120,6 +84408,7 @@
     "slug": "usdm-2025-07-04-down-58041"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25029,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -84132,6 +84421,7 @@
     "peakPrice": 108.89148232319039,
     "recoveryPrice": 108.04302730136065,
     "pegReference": 3338.9793312500005,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -84139,7 +84429,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-07-04"
   },
   {
@@ -85111,6 +85406,7 @@
     "slug": "usdm-2025-06-30-down-58033"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25028,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -85123,6 +85419,7 @@
     "peakPrice": 107.5740279342244,
     "recoveryPrice": 106.27742837868114,
     "pegReference": 3310.3189625,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -85130,7 +85427,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-06-30"
   },
   {
@@ -88654,6 +88956,7 @@
     "slug": "reusd-2025-06-21-down-37624"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25027,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -88666,6 +88969,7 @@
     "peakPrice": 103.90685210445082,
     "recoveryPrice": 110.3801728193991,
     "pegReference": 3362.27107,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -88673,7 +88977,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-06-21"
   },
   {
@@ -92022,6 +92331,7 @@
     "slug": "usdz-2025-06-12-down-35910"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89904,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -92034,13 +92344,19 @@
     "peakPrice": 3344.0560712051333,
     "recoveryPrice": 3358.6565066606668,
     "pegReference": 3395.0433151868406,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-06-12"
   },
   {
@@ -92220,6 +92536,7 @@
     "slug": "btcusd-2025-06-12-down-63076"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25026,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -92232,6 +92549,7 @@
     "peakPrice": 100.59392505223316,
     "recoveryPrice": 108.23136339861674,
     "pegReference": 3383.127695,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -92239,7 +92557,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-06-12"
   },
   {
@@ -93651,6 +93974,7 @@
     "slug": "usdb-2025-06-09"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25025,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -93663,6 +93987,7 @@
     "peakPrice": 109.91947416990241,
     "recoveryPrice": 107.9822033493963,
     "pegReference": 3328.69657,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -93670,7 +93995,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-06-09"
   },
   {
@@ -100032,6 +100362,7 @@
     "slug": "zarp-2025-05-24"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25024,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -100044,6 +100375,7 @@
     "peakPrice": 100.96260733070528,
     "recoveryPrice": 106.38615156291159,
     "pegReference": 3350.02,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -100051,7 +100383,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-05-24"
   },
   {
@@ -100671,6 +101008,7 @@
     "slug": "usdz-2025-05-22"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90850,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -100683,6 +101021,7 @@
     "peakPrice": 105.57592850537424,
     "recoveryPrice": 105.97585074129562,
     "pegReference": 107.24453866319242,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -100703,8 +101042,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-05-22-down"
@@ -102355,6 +102694,7 @@
     "slug": "usdb-2025-05-20-down-48484"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89902,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -102367,13 +102707,19 @@
     "peakPrice": 3210.6386078202386,
     "recoveryPrice": 3221.8005774392127,
     "pegReference": 3263.6249034737725,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-05-20-down-89902"
   },
   {
@@ -102553,6 +102899,7 @@
     "slug": "alusd-2025-05-20-down-56578"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89901,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -102565,16 +102912,23 @@
     "peakPrice": 3205.1065374875116,
     "recoveryPrice": 3212.134266480656,
     "pegReference": 3256.4280428660945,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-05-20-down-89901"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90848,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -102587,6 +102941,7 @@
     "peakPrice": 103.2665753956956,
     "recoveryPrice": 103.64642795255344,
     "pegReference": 104.6889709785263,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -102607,8 +102962,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-05-20-down-90848"
@@ -104880,6 +105235,7 @@
     "slug": "zarp-2025-05-16"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25023,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -104892,6 +105248,7 @@
     "peakPrice": 101.62771722810191,
     "recoveryPrice": 101.97286027046465,
     "pegReference": 3228.854335,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -104899,7 +105256,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-05-16"
   },
   {
@@ -105343,6 +105705,7 @@
     "slug": "btcusd-2025-05-15-up-62955"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89900,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -105355,13 +105718,19 @@
     "peakPrice": 3138.4352710800854,
     "recoveryPrice": 3160.594951692353,
     "pegReference": 3197.0898906325933,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-05-15-down-89900"
   },
   {
@@ -105409,6 +105778,7 @@
     "slug": "feusd-2025-05-15-down-56911"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89899,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -105421,13 +105791,19 @@
     "peakPrice": 3133.049926037733,
     "recoveryPrice": 3150.8073117232366,
     "pegReference": 3195.432327735344,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-05-15-down-89899"
   },
   {
@@ -105453,6 +105829,7 @@
     "slug": "usdx-2025-05-15-down-41590"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90845,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -105465,6 +105842,7 @@
     "peakPrice": 100.7809422262793,
     "recoveryPrice": 101.40453241999494,
     "pegReference": 102.74007736671963,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -105485,8 +105863,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-05-15"
@@ -108369,6 +108747,7 @@
     "slug": "alusd-2025-05-11"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25022,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -108381,6 +108760,7 @@
     "peakPrice": 109.40648797634734,
     "recoveryPrice": 105.32721325284382,
     "pegReference": 3294.5801425,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -108388,7 +108768,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-05-11"
   },
   {
@@ -109515,6 +109900,7 @@
     "slug": "gyen-2025-05-09"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25021,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -109527,6 +109913,7 @@
     "peakPrice": 114.15332067058011,
     "recoveryPrice": 107.7008164674318,
     "pegReference": 3315.6331,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -109534,7 +109921,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-05-09"
   },
   {
@@ -109736,6 +110128,7 @@
     "slug": "alusd-2025-05-08"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89897,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -109748,13 +110141,19 @@
     "peakPrice": 3412.2671600863746,
     "recoveryPrice": 3387.9938222543933,
     "pegReference": 3346.107837369303,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-05-08"
   },
   {
@@ -109780,6 +110179,7 @@
     "slug": "feusd-2025-05-08-down-56877"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90842,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -109792,6 +110192,7 @@
     "peakPrice": 109.45504100760814,
     "recoveryPrice": 108.8438720460015,
     "pegReference": 107.6035482069456,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -109812,8 +110213,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-05-08-up"
@@ -110584,6 +110985,7 @@
     "slug": "usdx-2025-05-06-down-41564"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89896,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -110596,16 +110998,23 @@
     "peakPrice": 3327.0621238475765,
     "recoveryPrice": 3376.4196511294094,
     "pegReference": 3383.186054713139,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-05-06"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90840,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -110618,6 +111027,7 @@
     "peakPrice": 107.0123473100866,
     "recoveryPrice": 108.39397040869687,
     "pegReference": 108.75594834872291,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -110638,8 +111048,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-05-06-down"
@@ -110953,6 +111363,7 @@
     "slug": "usdf-2025-05-05-down-26605"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89895,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -110965,16 +111376,23 @@
     "peakPrice": 3256.4065824236804,
     "recoveryPrice": 3278.256645631497,
     "pegReference": 3308.976619510647,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-05-05-down-89895"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90839,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -110987,6 +111405,7 @@
     "peakPrice": 104.54263906463362,
     "recoveryPrice": 105.99002177538271,
     "pegReference": 106.40515075206793,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -111007,8 +111426,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-05-05-down"
@@ -111080,6 +111499,7 @@
     "slug": "usdf-2025-05-05-down-26604"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89894,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -111092,13 +111512,19 @@
     "peakPrice": 3243.523358446318,
     "recoveryPrice": 3264.2066028835325,
     "pegReference": 3297.8162514318788,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-05-05-down-89894"
   },
   {
@@ -113126,6 +113552,7 @@
     "slug": "btcusd-2025-04-30"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89893,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -113138,16 +113565,23 @@
     "peakPrice": 3313.0765707937103,
     "recoveryPrice": 3294.647491338737,
     "pegReference": 3259.8092076937846,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-04-30"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90836,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -113160,6 +113594,7 @@
     "peakPrice": 106.43826409416548,
     "recoveryPrice": 106.15846508754424,
     "pegReference": 104.85408412861223,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -113180,8 +113615,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-04-30-up"
@@ -115365,6 +115800,7 @@
     "slug": "usdx-2025-04-25-down-41526"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89892,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -115377,13 +115813,19 @@
     "peakPrice": 3365.808526159551,
     "recoveryPrice": 3354.38,
     "pegReference": 3313.7001448094456,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-04-24"
   },
   {
@@ -115805,6 +116247,7 @@
     "slug": "btcusd-2025-04-23"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89891,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -115817,16 +116260,23 @@
     "peakPrice": 3282.000626365394,
     "recoveryPrice": 3294.6939757326277,
     "pegReference": 3333.446251017746,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-04-23"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90835,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -115839,6 +116289,7 @@
     "peakPrice": 105.4142961587853,
     "recoveryPrice": 106.31140874728412,
     "pegReference": 107.51385445980027,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -115859,8 +116310,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-04-23-down-90835"
@@ -115910,6 +116361,7 @@
     "slug": "usdx-2025-04-23-down-41517"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90834,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -115922,6 +116374,7 @@
     "peakPrice": 105.20927970087004,
     "recoveryPrice": 106.0917509336936,
     "pegReference": 107.43468568880992,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -115942,8 +116395,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-04-23-down-90834"
@@ -116191,6 +116644,7 @@
     "slug": "zchf-2025-04-23"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25020,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -116203,6 +116657,7 @@
     "peakPrice": 115.79689817159345,
     "recoveryPrice": 107.37391720683424,
     "pegReference": 3341.016055,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -116210,7 +116665,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-04-23"
   },
   {
@@ -116346,6 +116806,7 @@
     "slug": "btcusd-2025-04-22-down-62903"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89890,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -116358,13 +116819,19 @@
     "peakPrice": 3401.523546411952,
     "recoveryPrice": 3381.407201820054,
     "pegReference": 3351.285973904029,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-04-22-up-89890"
   },
   {
@@ -116456,6 +116923,7 @@
     "slug": "mim-2025-04-22-up-47055"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90833,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -116468,6 +116936,7 @@
     "peakPrice": 110.13076739287466,
     "recoveryPrice": 108.74669261848908,
     "pegReference": 108.34039315307268,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -116488,8 +116957,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-04-22-up-90833"
@@ -116671,6 +117140,7 @@
     "slug": "usdx-2025-04-22-down-41507"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89889,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -116683,13 +117153,19 @@
     "peakPrice": 3487.684191450615,
     "recoveryPrice": 3386.9740441253107,
     "pegReference": 3418.681761880615,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-04-22-up-89889"
   },
   {
@@ -116715,6 +117191,7 @@
     "slug": "usdx-2025-04-22-down-41506"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90832,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -116727,6 +117204,7 @@
     "peakPrice": 112.06672585324846,
     "recoveryPrice": 110.0217986398344,
     "pegReference": 109.91745737004466,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -116747,8 +117225,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-04-22-up-90832"
@@ -116798,6 +117276,7 @@
     "slug": "btcusd-2025-04-22-down-62901"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25019,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -116810,6 +117289,7 @@
     "peakPrice": 108.58893078127905,
     "recoveryPrice": 115.79689817159345,
     "pegReference": 3384.8450000000003,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -116817,7 +117297,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-04-22"
   },
   {
@@ -118757,6 +119242,7 @@
     "slug": "feusd-2025-04-16-down-56814"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25018,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -118769,6 +119255,7 @@
     "peakPrice": 101.6216776289198,
     "recoveryPrice": 109.04618462212898,
     "pegReference": 3345.8034949999997,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -118776,7 +119263,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-04-16"
   },
   {
@@ -118956,6 +119448,7 @@
     "slug": "usdx-2025-04-15-up"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89887,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -118968,16 +119461,23 @@
     "peakPrice": 3229.622593305873,
     "recoveryPrice": 3261.416217751346,
     "pegReference": 3270.63735327048,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-04-15"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90829,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -118990,6 +119490,7 @@
     "peakPrice": 103.68402475114092,
     "recoveryPrice": 104.93865099799704,
     "pegReference": 105.12914795087863,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -119010,8 +119511,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-04-15-down"
@@ -121415,6 +121916,7 @@
     "slug": "usdm-2025-04-10-down-57788"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90828,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -121427,6 +121929,7 @@
     "peakPrice": 101.41318830370528,
     "recoveryPrice": 102.1652478065086,
     "pegReference": 103.18385174452439,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -121447,8 +121950,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-04-10-down-90828"
@@ -121652,6 +122155,7 @@
     "slug": "usdm-2025-04-10-down-57787"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90827,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -121664,6 +122168,7 @@
     "peakPrice": 99.96761012004484,
     "recoveryPrice": 101.14475694082876,
     "pegReference": 101.69399076166705,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -121684,8 +122189,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-04-10-down-90827"
@@ -121713,6 +122218,7 @@
     "slug": "usdz-2025-04-10"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89886,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -121725,13 +122231,19 @@
     "peakPrice": 3121.3139057006647,
     "recoveryPrice": 3146.3960809834666,
     "pegReference": 3162.624737809424,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-04-10-down-89886"
   },
   {
@@ -121867,6 +122379,7 @@
     "slug": "btcusd-2025-04-10-up-62870"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89885,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -121879,13 +122392,19 @@
     "peakPrice": 3087.5667044581537,
     "recoveryPrice": 3111.0293508431932,
     "pegReference": 3138.4819218378675,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-04-10-down-89885"
   },
   {
@@ -121933,6 +122452,7 @@
     "slug": "feusd-2025-04-10-up-56796"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90826,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -121945,6 +122465,7 @@
     "peakPrice": 99.04894401006447,
     "recoveryPrice": 100.06439273608896,
     "pegReference": 100.89175792474386,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -121965,8 +122486,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-04-10-down-90826"
@@ -122016,6 +122537,7 @@
     "slug": "btcusd-2025-04-10-up-62869"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89884,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -122028,13 +122550,19 @@
     "peakPrice": 3082.85,
     "recoveryPrice": 3084.641470976643,
     "pegReference": 3130.922250749997,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-04-09-down-89884"
   },
   {
@@ -122060,6 +122588,7 @@
     "slug": "usdm-2025-04-09-down-57786"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90825,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -122072,6 +122601,7 @@
     "peakPrice": 98.9311526330025,
     "recoveryPrice": 99.18458948992772,
     "pegReference": 100.55920288581893,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -122092,8 +122622,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-04-09-down-90825"
@@ -122209,6 +122739,7 @@
     "slug": "usdz-2025-04-09"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89883,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -122221,16 +122752,23 @@
     "peakPrice": 3062.8890116328207,
     "recoveryPrice": 3087.7788121806366,
     "pegReference": 3114.7464006195087,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-04-09-down-89883"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90824,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -122243,6 +122781,7 @@
     "peakPrice": 97.92343080637396,
     "recoveryPrice": 99.38945534176617,
     "pegReference": 100.14582025803143,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -122263,8 +122802,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-04-09-down-90824"
@@ -122424,6 +122963,7 @@
     "slug": "usdx-2025-04-09-down-41463"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89882,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -122436,16 +122976,23 @@
     "peakPrice": 3043.3443159634676,
     "recoveryPrice": 3070.568034640513,
     "pegReference": 3094.820363366865,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-04-09-down-89882"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90823,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -122458,6 +123005,7 @@
     "peakPrice": 97.68637624098773,
     "recoveryPrice": 99.0415757837921,
     "pegReference": 99.5257463163502,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -122478,8 +123026,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-04-09-down-90823"
@@ -122507,6 +123055,7 @@
     "slug": "usdb-2025-04-09-down"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90822,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -122519,6 +123068,7 @@
     "peakPrice": 97.26016566156912,
     "recoveryPrice": 98.3946642157734,
     "pegReference": 99.31905500245645,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -122539,8 +123089,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-04-09-down-90822"
@@ -122920,6 +123470,7 @@
     "slug": "feusd-2025-04-08-up-56794"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89881,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -122932,16 +123483,23 @@
     "peakPrice": 2969.741649458379,
     "recoveryPrice": 3047.38317222558,
     "pegReference": 3038.4071590900166,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-04-08"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90821,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -122954,6 +123512,7 @@
     "peakPrice": 95.41644935832672,
     "recoveryPrice": 97.86872503227454,
     "pegReference": 97.7428850527739,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -122974,8 +123533,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-04-08"
@@ -123355,6 +123914,7 @@
     "slug": "feusd-2025-04-07-up-56789"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90820,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -123367,6 +123927,7 @@
     "peakPrice": 95.16494568633264,
     "recoveryPrice": 95.76690032894416,
     "pegReference": 96.71174923580986,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -123387,8 +123948,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-04-07-down-90820"
@@ -123460,6 +124021,7 @@
     "slug": "usdx-2025-04-07-up-41457"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90819,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -123472,6 +124034,7 @@
     "peakPrice": 95.20398251215464,
     "recoveryPrice": 95.35699641309223,
     "pegReference": 96.76559935940767,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -123492,8 +124055,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-04-07-down-90819"
@@ -123565,6 +124128,7 @@
     "slug": "usdx-2025-04-07-down"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90818,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -123577,6 +124141,7 @@
     "peakPrice": 95.33260945181284,
     "recoveryPrice": 95.65269020333098,
     "pegReference": 96.80149944180621,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -123597,8 +124162,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-04-07-down-90818"
@@ -124611,6 +125176,7 @@
     "slug": "btcusd-2025-04-05-up-62853"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25017,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -124623,6 +125189,7 @@
     "peakPrice": 100.08491576729611,
     "recoveryPrice": 103.47224507624081,
     "pegReference": 3050.74,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -124630,7 +125197,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-04-05"
   },
   {
@@ -124722,6 +125294,7 @@
     "slug": "usdm-2025-04-04-down-57767"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90816,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -124734,6 +125307,7 @@
     "peakPrice": 96.90642410022524,
     "recoveryPrice": 97.5679434322395,
     "pegReference": 98.44787664571068,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -124754,8 +125328,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-04-04-down-90816"
@@ -124827,6 +125401,7 @@
     "slug": "satusd-2025-04-04-up-31846"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 90815,
     "stablecoinId": "cgo-comtech",
     "symbol": "CGO",
@@ -124839,6 +125414,7 @@
     "peakPrice": 96.749048714698,
     "recoveryPrice": 97.62945114337936,
     "pegReference": 98.58910803733981,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -124859,8 +125435,8 @@
       "confirmationPolicy": "threshold-crossing",
       "confirmationPointCount": 1,
       "confidenceTier": "medium",
-      "auditVerdict": "confirmed",
-      "pegScoreEligible": true,
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
       "updatedAt": 1793391945
     },
     "slug": "cgo-2025-04-04-down-90815"
@@ -124910,6 +125486,7 @@
     "slug": "feusd-2025-04-04-up-56777"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 89880,
     "stablecoinId": "xnk-kinka",
     "symbol": "XNK",
@@ -124922,13 +125499,19 @@
     "peakPrice": 3111.88599990863,
     "recoveryPrice": 3077.488190857129,
     "pegReference": 3065.089872074553,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "xnk-2025-04-04"
   },
   {
@@ -125394,6 +125977,7 @@
     "slug": "usdx-2025-04-03-down-41448"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 24998,
     "stablecoinId": "paxg-paxos",
     "symbol": "PAXG",
@@ -125406,13 +125990,19 @@
     "peakPrice": 3187.506306048791,
     "recoveryPrice": 3125.2918026670504,
     "pegReference": 3137.88,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
     "pendingReason": null,
     "closeReason": null,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "paxg-2025-04-03"
   },
   {
@@ -132412,6 +133002,7 @@
     "slug": "usdb-2025-03-03-down-48385"
   },
   {
+    "analyticRecoveryAt": null,
     "id": 25016,
     "stablecoinId": "gold-vro",
     "symbol": "VRO",
@@ -132424,6 +133015,7 @@
     "peakPrice": 101.71447525030123,
     "recoveryPrice": 102.2826823275939,
     "pegReference": 2886.093765,
+    "admittedCoverage": [],
     "source": "backfill",
     "constituentEventCount": 1,
     "confirmationSources": null,
@@ -132431,7 +133023,12 @@
     "closeReason": null,
     "retired": true,
     "priceCoverage": null,
-    "provenance": null,
+    "provenance": {
+      "confidenceTier": "medium",
+      "auditVerdict": "disputed",
+      "pegScoreEligible": false,
+      "updatedAt": 1798101979
+    },
     "slug": "vro-2025-03-03"
   },
   {
@@ -153848,28 +154445,6 @@
     "priceCoverage": null,
     "provenance": null,
     "slug": "usda-2025-01-13"
-  },
-  {
-    "id": 27266,
-    "stablecoinId": "usd0-usual",
-    "symbol": "USD0",
-    "pegType": "peggedUSD",
-    "direction": "above",
-    "peakDeviationBps": 151,
-    "startedAt": 1736802215,
-    "endedAt": 1736805817,
-    "startPrice": 1.015066107009103,
-    "peakPrice": 1.015066107009103,
-    "recoveryPrice": 1.0043645782132655,
-    "pegReference": 1,
-    "source": "backfill",
-    "constituentEventCount": 1,
-    "confirmationSources": null,
-    "pendingReason": null,
-    "closeReason": null,
-    "priceCoverage": null,
-    "provenance": null,
-    "slug": "usd0-2025-01-13-up"
   },
   {
     "id": 46174,

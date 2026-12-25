@@ -305,10 +305,10 @@ describe("DEX liquidity history atomic identity replacement", () => {
     });
     insertSnapshotRows(sqlite, ACTIVE_ID_LIST, new Set([incomingScoredId, richerExistingId]));
     const before = loadSnapshotIdentity(sqlite);
-    const retentionCutoff = NOW_SEC - 365 * 86_400;
+    const oldDay = SNAPSHOT_DATE - 400 * 86_400;
     sqlite.prepare(`INSERT INTO dex_liquidity_history
-      (stablecoin_id, total_tvl_usd, snapshot_date) VALUES ('expired', 1, ?), ('cutoff', 2, ?)`)
-      .run(retentionCutoff - 1, retentionCutoff);
+      (stablecoin_id, total_tvl_usd, snapshot_date) VALUES ('archived-400d', 1, ?)`)
+      .run(oldDay);
     const batchSpy = vi.spyOn(fixture.db, "batch");
 
     const result = await writeHistoricalSnapshots(
@@ -325,12 +325,13 @@ describe("DEX liquidity history atomic identity replacement", () => {
       snapshotRowsWritten: 0,
       skipped: true,
       writeFailed: false,
+      historyRowsPruned: 0,
+      retentionPruneFailed: false,
     });
     expect(batchSpy).not.toHaveBeenCalled();
     expect(loadSnapshotIdentity(sqlite)).toEqual(before);
-    expect(result.historyRowsPruned).toBe(1);
     expect(sqlite.prepare("SELECT stablecoin_id FROM dex_liquidity_history WHERE snapshot_date <= ?")
-      .all(retentionCutoff)).toEqual([{ stablecoin_id: "cutoff" }]);
+      .all(oldDay)).toEqual([{ stablecoin_id: "archived-400d" }]);
 
     // An empty score-map entry must not make the observed-row target
     // impossible to satisfy. Genuine new NR coverage must still reconcile.

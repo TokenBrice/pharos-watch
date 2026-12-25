@@ -26,6 +26,74 @@ import { isMintBurnCapacityOnlyRepairDebt } from "./repair-coverage";
 // threshold rather than letting it silently accumulate in run metadata.
 const NULL_PRICE_HISTORICAL_BACKLOG_WARN_THRESHOLD = 50;
 
+export interface MintBurnCapacityTelemetry {
+  requests: {
+    admitted: number;
+    returning: number;
+    neverAdmitted: number;
+    overhead: number;
+    repairs: number;
+    total: number;
+  };
+  durationMs: {
+    setupAndHeads: number;
+    conservationPrepass: number;
+    configPhase: number;
+    repairs: number;
+    publishAndRecalc: number;
+    total: number;
+  };
+}
+
+export function buildMintBurnCapacityTelemetry(input: {
+  budgetCount: number;
+  configBreakdown: readonly Pick<MintBurnRunConfigPhaseResult["configBreakdown"][number], "key" | "requestBudgetUsed">[];
+  coverageRepairs?: readonly Pick<NonNullable<MintBurnRunConfigPhaseResult["coverageRepairs"]>[number], "requestBudgetUsed">[];
+  pendingAdmissionKeys?: ReadonlySet<string>;
+  reactivationKeys?: ReadonlySet<string>;
+  durationMs?: Partial<MintBurnCapacityTelemetry["durationMs"]>;
+}): MintBurnCapacityTelemetry {
+  let admitted = 0;
+  let returning = 0;
+  let neverAdmitted = 0;
+  for (const summary of input.configBreakdown) {
+    const used = Math.max(0, summary.requestBudgetUsed ?? 0);
+    if (input.pendingAdmissionKeys?.has(summary.key)) {
+      if (input.reactivationKeys?.has(summary.key)) returning += used;
+      else neverAdmitted += used;
+    } else {
+      admitted += used;
+    }
+  }
+  let repairs = 0;
+  for (const repair of input.coverageRepairs ?? []) {
+    repairs += Math.max(0, repair.requestBudgetUsed ?? 0);
+  }
+  const total = Math.max(0, input.budgetCount);
+  const overhead = Math.max(0, total - admitted - returning - neverAdmitted - repairs);
+  const d = input.durationMs ?? {};
+  const setupAndHeads = Math.max(0, d.setupAndHeads ?? 0);
+  const conservationPrepass = Math.max(0, d.conservationPrepass ?? 0);
+  const configPhase = Math.max(0, d.configPhase ?? 0);
+  const repairsMs = Math.max(0, d.repairs ?? 0);
+  const publishAndRecalc = Math.max(0, d.publishAndRecalc ?? 0);
+  const totalMs = Math.max(
+    0,
+    d.total ?? (setupAndHeads + conservationPrepass + configPhase + repairsMs + publishAndRecalc),
+  );
+  return {
+    requests: { admitted, returning, neverAdmitted, overhead, repairs, total },
+    durationMs: {
+      setupAndHeads,
+      conservationPrepass,
+      configPhase,
+      repairs: repairsMs,
+      publishAndRecalc,
+      total: totalMs,
+    },
+  };
+}
+
 export interface CompleteMintBurnRunInput {
   db: D1Database;
   budget: { limit: number; count: number };
@@ -36,6 +104,7 @@ export interface CompleteMintBurnRunInput {
   enabledConfigs: MintBurnContractConfig[];
   configs: MintBurnContractConfig[];
   pendingAdmissionKeys?: ReadonlySet<string>;
+  reactivationKeys?: ReadonlySet<string>;
   configsDisabled: number;
   contractsTotal: number;
   lastBlocksAfterRun: Map<string, number>;
@@ -49,6 +118,7 @@ export interface CompleteMintBurnRunInput {
   /** Extended-lane full-pass verdict; `null` for the critical/all lanes. */
   coverageCycle: MintBurnCoverageCycleSummary | null;
   runDrilldown: { cacheKey: string; persistenceFailed: boolean };
+  phaseDurationsMs?: Partial<MintBurnCapacityTelemetry["durationMs"]>;
   recalcFailed?: boolean;
   signal?: AbortSignal;
 }
@@ -432,6 +502,17 @@ export async function completeMintBurnRun(input: CompleteMintBurnRunInput): Prom
     nullPriceBacklogError,
     roundtripSweepCount,
     roundtripsBacklogSaturated,
+    capacityTelemetry: buildMintBurnCapacityTelemetry({
+      budgetCount: input.budget.count,
+      configBreakdown: phase.configBreakdown,
+      coverageRepairs: phase.coverageRepairs,
+      pendingAdmissionKeys: input.pendingAdmissionKeys,
+      reactivationKeys: input.reactivationKeys,
+      durationMs: {
+        ...phase.phaseDurationsMs,
+        ...input.phaseDurationsMs,
+      },
+    }),
   });
 
   return { status, metadata, error };
