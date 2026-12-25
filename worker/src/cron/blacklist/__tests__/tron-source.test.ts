@@ -69,6 +69,11 @@ describe("parseTronEvent", () => {
     for (const bad of [{ "0": addr, "2": "12000000" }, { "0": addr, amount: "12000000" }]) {
       expect(() => parseTronEvent(dCfg, tronEvent("56", { event_name: "DestroyedCustom", result: bad }))).toThrow("invalid-event-amount");
     }
+    const usd1 = findConfig("usd1-world-liberty-financial");
+    expect(parseTronEvent(usd1, tronEvent("78", { event_name: "FrozenAccountDrained", result: { account: addr, "2": "75000000000000000000", amount: "75000000000000000000" } }))).toMatchObject({ event_type: "destroy", amount_native: 75 });
+    for (const bad of [{ account: addr, "2": 100, amount: "75" }, { account: addr, "2": "75", amount: 100 }, { account: addr, "2": "100", amount: "75" }, { account: addr, "2": "", amount: "75" }]) {
+      expect(() => parseTronEvent(usd1, tronEvent("78", { event_name: "FrozenAccountDrained", result: bad }))).toThrow("invalid-event-amount");
+    }
   });
 });
 

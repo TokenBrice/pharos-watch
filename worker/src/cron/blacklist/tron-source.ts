@@ -18,7 +18,7 @@ interface TronEventResult {
   transaction_id: string;
   event_index: number;
   event_name: string;
-  result: Record<string, string | boolean | undefined>;
+  result: Record<string, unknown>;
 }
 
 interface TronEventsResponse {
@@ -138,7 +138,7 @@ export function parseTronEvent(config: ContractEventConfig, evt: TronEventResult
         || evt.result[String((eventDef.addressTopicIndex ?? 1) - 1)]);
   const affectedAddress = canonicalTronAddress(typeof rawAddress === "string" ? rawAddress : "");
   if (!affectedAddress) throw new BlacklistDecodeError("invalid-address");
-  let rawAmountVal: string | boolean | undefined;
+  let rawAmountVal: unknown;
   if (eventDef.hasAmount) {
     const paramTypes = eventDef.signature.slice(eventDef.signature.indexOf("(") + 1, -1).split(",").map((p) => p.trim());
     if (typeof eventDef.amountDataIndex === "number") {
@@ -160,14 +160,20 @@ export function parseTronEvent(config: ContractEventConfig, evt: TronEventResult
           }
         }
       }
-      const posCandidate = pos >= 0 && pos < paramTypes.length ? evt.result[String(pos)] : undefined;
-      const posStr = typeof posCandidate === "string" && posCandidate.length > 0 ? posCandidate : undefined;
-      const keyCandidate = eventDef.tronAmountKey ? evt.result[eventDef.tronAmountKey] : undefined;
-      const keyStr = typeof keyCandidate === "string" && keyCandidate.length > 0 ? keyCandidate : undefined;
-      if (posStr !== undefined && keyStr !== undefined) {
-        rawAmountVal = posStr === keyStr ? posStr : undefined;
+      const posKey = pos >= 0 && pos < paramTypes.length ? String(pos) : undefined;
+      const keyName = eventDef.tronAmountKey;
+      const parseStrictDecimal = (value: unknown): string | null =>
+        typeof value === "string" && /^[0-9]+$/.test(value) ? value : null;
+      const posParsed = posKey !== undefined && Object.prototype.hasOwnProperty.call(evt.result, posKey) && evt.result[posKey] !== undefined
+        ? parseStrictDecimal(evt.result[posKey]) : undefined;
+      const keyParsed = keyName !== undefined && Object.prototype.hasOwnProperty.call(evt.result, keyName) && evt.result[keyName] !== undefined
+        ? parseStrictDecimal(evt.result[keyName]) : undefined;
+      if (posParsed === null || keyParsed === null) {
+        rawAmountVal = undefined;
+      } else if (posParsed !== undefined && keyParsed !== undefined) {
+        rawAmountVal = posParsed === keyParsed ? posParsed : undefined;
       } else {
-        rawAmountVal = posStr ?? keyStr;
+        rawAmountVal = posParsed ?? keyParsed;
       }
     } else if (eventDef.tronAmountKey) {
       rawAmountVal = evt.result[eventDef.tronAmountKey];

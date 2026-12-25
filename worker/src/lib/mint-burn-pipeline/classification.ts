@@ -51,10 +51,12 @@ interface BridgeClassificationOptions {
   requireCanonicalReceipt?: boolean;
 }
 
-function resolveScannedVerification(options?: BridgeClassificationOptions): {
-  blockHashesByTx: ReadonlyMap<string, string> | undefined;
-  scannedLogsByTx: ReadonlyMap<string, readonly ScannedLogIdentity[]> | undefined;
-} {
+interface ScannedVerificationIndex {
+  readonly blockHashesByTx: ReadonlyMap<string, string> | undefined;
+  readonly scannedLogsByTx: ReadonlyMap<string, readonly ScannedLogIdentity[]> | undefined;
+}
+
+function resolveScannedVerification(options?: BridgeClassificationOptions): ScannedVerificationIndex {
   const scannedLogs = options?.scannedLogs;
   if (!scannedLogs || scannedLogs.length === 0) {
     return { blockHashesByTx: options?.blockHashesByTx, scannedLogsByTx: undefined };
@@ -206,12 +208,13 @@ async function resolveTxContextBatch(
   txHashes: string[],
   budget: MintBurnRequestBudget,
   txContextCache: Map<string, MintBurnTxContext | null>,
+  scannedVerification: ScannedVerificationIndex,
   signal?: AbortSignal,
   options?: BridgeClassificationOptions,
 ): Promise<Map<string, TxContextResolution>> {
   const resolutions = new Map<string, TxContextResolution>();
   const uncached: string[] = [];
-  const { blockHashesByTx, scannedLogsByTx } = resolveScannedVerification(options);
+  const { blockHashesByTx, scannedLogsByTx } = scannedVerification;
 
   for (const txHash of txHashes) {
     const expectedHash = blockHashesByTx?.get(txHash)?.toLowerCase();
@@ -415,11 +418,24 @@ export async function classifyBridgeBurnRows(
     .filter((row) => hasBridgeDetection || ((rebaseVault || usycReceipt) && row.direction === "mint"))
     .map((row) => row.tx_hash));
   const txHashes = [...new Set([...receiptRequiredHashes, ...(requiresSupplyProof ? burnRows.map((row) => row.tx_hash) : [])])];
+  const batchOptions = rebaseVault || usycReceipt || requiresSupplyProof
+    ? { ...options, requireCanonicalReceipt: true }
+    : options;
+  const scannedVerification = txHashes.length > 0
+    ? resolveScannedVerification(batchOptions)
+    : { blockHashesByTx: undefined, scannedLogsByTx: undefined };
   const batchResults = await mapWithConcurrency(
     chunkTxHashes(txHashes),
     TX_CONTEXT_BATCH_CONCURRENCY,
-    (txHashBatch) => resolveTxContextBatch(rpcEndpoints, txHashBatch, budget, txContextCache, signal,
-      rebaseVault || usycReceipt || requiresSupplyProof ? { ...options, requireCanonicalReceipt: true } : options),
+    (txHashBatch) => resolveTxContextBatch(
+      rpcEndpoints,
+      txHashBatch,
+      budget,
+      txContextCache,
+      scannedVerification,
+      signal,
+      batchOptions,
+    ),
   );
   const txContextByHash = new Map<string, MintBurnTxContext | null>();
   let txContextShortfalls = 0;
