@@ -13,7 +13,7 @@
       }
     ],
     "evidence": "Bison Bank's USB MiCA white paper states that USB uses the Solana Token-2022 Program Account State feature orchestrated via Fireblocks, supporting either an allowlist (whitelist) or a denylist (blacklist), with the allowlist restricting receipt, holding, and transfers to bank-approved institutional partner wallets. The white paper further states that Bison Bank may designate Blocked Wallets and freeze USB in holder wallets.",
-    "reviewer": "Pharos DEC-20261225-6 D3 review",
+    "reviewer": "Pharos curation review",
     "reviewedAt": "2026-12-25"
   }
 }

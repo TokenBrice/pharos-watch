@@ -413,6 +413,11 @@ describe("buildStabilityInputForDay", () => {
       ["wtgxx-wisdomtree", Date.UTC(2026, 9, 30) / 1000], ["tbill-openeden", Date.UTC(2026, 9, 30) / 1000],
       ["jltxx-jpmorgan", Date.UTC(2026, 9, 3) / 1000], ["cetes-etherfuse", Date.UTC(2026, 10, 10) / 1000],
     ] as const) expect(live.get(id)?.windows[0]?.until).toBe(until);
+    for (const [id, until] of [
+      ["luausd-lumi-finance", Date.UTC(2026, 8, 24) / 1000],
+      ["gramg-token-teknoloji", Date.UTC(2026, 9, 30) / 1000],
+      ["grams-token-teknoloji", Date.UTC(2026, 9, 30) / 1000],
+    ] as const) expect(live.get(id)?.windows.map((w) => w.until)).toEqual([until]);
   });
 });
 

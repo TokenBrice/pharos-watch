@@ -823,7 +823,7 @@
     "peggedAssetRow": {
       "id": "ausdt-tether-alloy",
       "name": "Alloy Tether",
-      "symbol": "aUSD\u20ae",
+      "symbol": "aUSD₮",
       "pegType": "peggedUSD",
       "pegMechanism": "rwa-backed",
       "price": 0.9996619573423076,
@@ -3469,28 +3469,6 @@
       "supplySource": "supply-history",
       "circulating": {
         "peggedUSD": 3511753.760665786
-      },
-      "circulatingPrevDay": {},
-      "circulatingPrevWeek": {},
-      "circulatingPrevMonth": {},
-      "chainCirculating": {},
-      "chains": []
-    }
-  },
-  {
-    "id": "vusd-virtue",
-    "capturedAt": "2026-09-16T00:00:00.000Z",
-    "peggedAssetRow": {
-      "id": "vusd-virtue",
-      "name": "Virtue USD",
-      "symbol": "VUSD",
-      "pegType": "peggedUSD",
-      "pegMechanism": "crypto-backed",
-      "price": null,
-      "priceSource": "missing",
-      "supplySource": "supply-history",
-      "circulating": {
-        "peggedUSD": 574505.4189685495
       },
       "circulatingPrevDay": {},
       "circulatingPrevWeek": {},

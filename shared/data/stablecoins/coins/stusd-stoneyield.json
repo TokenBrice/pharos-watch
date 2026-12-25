@@ -10,7 +10,7 @@
     "causeOfDeath": "liquidity-drain",
     "deathDate": "2026-12-02",
     "epitaph": "Owner LP exit left $10.15 in USDC against 2.895 million stUSD",
-    "obituary": "Between December 1 and 2, 2026, the StoneYield owner exited liquidity pools and drained backing down to roughly 10.15 USDC in the strategy contract against 2.895 million stUSD outstanding, a 99.9996% loss with no holder unwrap path. CoinGecko froze on December 4 with zero active tickers, DexScreener returned zero pairs, and GeckoTerminal pools held only dust liquidity with zero volume. Pharos quarantined stUSD on December 18 and froze it under Operator ruling DEC-20261225-6 D3.",
+    "obituary": "Between December 1 and 2, 2026, the StoneYield owner exited liquidity pools and drained backing down to roughly 10.15 USDC in the strategy contract against 2.895 million stUSD outstanding, a 99.9996% loss with no holder unwrap path. CoinGecko froze on December 4 with zero active tickers, DexScreener returned zero pairs, and GeckoTerminal pools held only dust liquidity with zero volume. Pharos quarantined stUSD on December 18, 2026 and froze it on December 25, 2026.",
     "peakMcap": 2922009,
     "sourceUrl": "https://bscscan.com/token/0x806dd21af6de051fb811760a5768d04a99160eb9",
     "sourceLabel": "BscScan: StoneYield stUSD token contract"
@@ -75,7 +75,7 @@
   "mechanismArchetypeReview": {
     "disposition": "resolved",
     "reviewedAt": "2026-12-25",
-    "reviewer": "Pharos DEC-20261225-6 D3 freeze review",
+    "reviewer": "Pharos curation review",
     "rationale": "stUSD was a managed yield-bearing strategy vault share over USDC routed through a Venus-linked strategy layer on BNB Chain, rather than a direct fiat reserve claim like its USDC parent.",
     "sources": [
       {

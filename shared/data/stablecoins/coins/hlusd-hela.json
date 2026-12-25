@@ -60,7 +60,7 @@
   "status": "delisted",
   "listingStatusReview": {
     "changedAt": "2026-12-25",
-    "reason": "Delisted under DEC-20261225-6 D3. Biconomy suspended HLUSD trading, CoinGecko deactivated hela-usd, and no supported contract or native HeLa reader establishes circulating supply. Scope removal rather than Cemetery.",
+    "reason": "Biconomy suspended HLUSD trading, CoinGecko deactivated hela-usd, and no supported contract or native HeLa reader establishes circulating supply. Delisted as a scope removal rather than a Cemetery entry.",
     "source": {
       "label": "Biconomy announcement on the suspension of HLUSD trading",
       "url": "https://biconomy.zendesk.com/hc/en-us/articles/61142386396057-Biconomy-com-Announcement-on-the-Suspension-of-HLUSD-Trading"

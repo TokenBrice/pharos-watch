@@ -9,7 +9,7 @@
     "causeOfDeath": "regulatory",
     "deathDate": "2026-12-18",
     "epitaph": "Issuer liquidation and withdrawn reserve pages ended Gram Silver",
-    "obituary": "Turkey's Capital Markets Board (SPK) listed issuer Token Teknoloji A.S. among crypto-asset service providers in liquidation, and the issuer's product and reserve proof pages returned HTTP 404 without reconciling physical silver custody. Permitted market-data sources reported zero circulating supply and zero DexScreener pairs on Avalanche and Polygon after a peak market cap of $15.38M. Pharos froze GRAMS under Operator ruling DEC-20261225-6 D3.",
+    "obituary": "Turkey's Capital Markets Board (SPK) listed issuer Token Teknoloji A.S. among crypto-asset service providers in liquidation, and the issuer's product and reserve proof pages returned HTTP 404 without reconciling physical silver custody. After a peak market cap of $15.38M, market data providers report no circulating supply figure and zero DexScreener pairs on Avalanche and Polygon, while on-chain Avalanche totalSupply remains 4,063,800 GRAMS (observed December 25, 2026) and CoinGecko still shows quotes and volume. Pharos held GRAMS in quarantine (quarantine date December 18, 2026) and froze it on December 25, 2026.",
     "peakMcap": 15384558,
     "sourceUrl": "https://spk.gov.tr/kurumlar/kripto-varlik-hizmet-saglayicilar/tasfiye-surecinde-olanlar-listesi",
     "sourceLabel": "Capital Markets Board of Turkey: providers in liquidation"

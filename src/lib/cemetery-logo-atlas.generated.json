@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "revision": "c2b6f035dafa",
+  "revision": "f0e4f361ecdf",
   "cellSize": 48,
   "columns": 18,
   "rows": 15,
@@ -1288,7 +1288,7 @@
         650
       ]
     },
-    "vusd-virtue": {
+    "wemix-dollar-wemix": {
       "color": [
         600,
         650
@@ -1298,7 +1298,7 @@
         650
       ]
     },
-    "wemix-dollar-wemix": {
+    "weusd-picwe": {
       "color": [
         700,
         650
@@ -1308,7 +1308,7 @@
         650
       ]
     },
-    "weusd-picwe": {
+    "xai-silo-finance": {
       "color": [
         800,
         650
@@ -1318,7 +1318,7 @@
         650
       ]
     },
-    "xai-silo-finance": {
+    "xnk-kinka": {
       "color": [
         0,
         700
@@ -1328,7 +1328,7 @@
         700
       ]
     },
-    "xnk-kinka": {
+    "xtusd-xt": {
       "color": [
         100,
         700
@@ -1338,7 +1338,7 @@
         700
       ]
     },
-    "xtusd-xt": {
+    "xusd-stream-finance-xusd-2025-11": {
       "color": [
         200,
         700
@@ -1348,7 +1348,7 @@
         700
       ]
     },
-    "xusd-stream-finance-xusd-2025-11": {
+    "yu-yu-2025-11": {
       "color": [
         300,
         700
@@ -1358,7 +1358,7 @@
         700
       ]
     },
-    "yu-yu-2025-11": {
+    "yusd-yusd-stablecoin-2023-12": {
       "color": [
         400,
         700
@@ -1368,7 +1368,7 @@
         700
       ]
     },
-    "yusd-yusd-stablecoin-2023-12": {
+    "zeusd-zoth": {
       "color": [
         500,
         700
@@ -1378,7 +1378,7 @@
         700
       ]
     },
-    "zeusd-zoth": {
+    "zkusd-goal3": {
       "color": [
         600,
         700
@@ -1388,23 +1388,13 @@
         700
       ]
     },
-    "zkusd-goal3": {
+    "zusd-gmo-zusd-2025-06": {
       "color": [
         700,
         700
       ],
       "gray": [
         750,
-        700
-      ]
-    },
-    "zusd-gmo-zusd-2025-06": {
-      "color": [
-        800,
-        700
-      ],
-      "gray": [
-        850,
         700
       ]
     }

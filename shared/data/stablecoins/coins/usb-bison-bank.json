@@ -43,7 +43,7 @@
   "status": "pre-launch",
   "announcedDate": "2026-03-12",
   "launchPhase": "launching-soon",
-  "launchPhaseDetail": "Bison Bank S.A. notified its USB MiCA white paper to Banco de Portugal on March 12, 2026 (ESMA interim EMTWP register FFG DTI 5HSDQW767, DTI F6CCFFX18, offer start date April 10, 2026, updated October 21, 2026) and announced the launch of EUB and sister USD token USB on May 6, 2026. Pharos keeps USB in launching-soon rather than launched because no public Solana mint address is disclosed in the white paper or issuer pages, and the white paper restricts issuance, holding, and transfers to pre-approved allowlisted institutional partner wallets via Bison Bank home banking rather than open-loop public circulation.",
+  "launchPhaseDetail": "Bison Bank S.A. notified its USB MiCA white paper to Banco de Portugal on March 12, 2026 (ESMA interim EMTWP register LEI 549300V4H4USWZUCE073, FFG DTI 5HSDQW767, DTI F6CCFFX18, updated October 21, 2026), with the white paper setting an April 10, 2026 offer start date on Solana Token-2022 via Fireblocks, and announced the launch of EUB and sister USD token USB on May 6, 2026. Pharos keeps USB in launching-soon rather than launched because no public Solana mint address is disclosed in the white paper or issuer pages, and the white paper restricts issuance, holding, and transfers to pre-approved allowlisted institutional partner wallets via Bison Bank home banking rather than open-loop public circulation.",
   "featuredContent": [
     {
       "type": "article",
@@ -63,7 +63,7 @@
       "date": "2026-03-12",
       "type": "regulatory",
       "title": "Bison Bank notifies USB MiCA white paper to Banco de Portugal",
-      "description": "ESMA's interim MiCA EMT register records Bison Bank S.A. (LEI 549300V4H4USWZUCE073) white paper notification for USB (FFG DTI 5HSDQW767, DTI F6CCFFX18), naming Solana Token-2022 and Fireblocks infrastructure with an April 10, 2026 offer start date.",
+      "description": "ESMA's interim MiCA EMT register records Bison Bank S.A.'s (LEI 549300V4H4USWZUCE073) white paper notification for USB (FFG DTI 5HSDQW767, DTI F6CCFFX18) on March 12, 2026, updated October 21, 2026. Bison Bank's white paper specifies an April 10, 2026 offer start date using Solana Token-2022 and Fireblocks infrastructure.",
       "sourceUrl": "https://bisonbank.com/wp-content/uploads/2026/04/Bison-Bank-USB-White-Paper_20260312-1.pdf"
     },
     {

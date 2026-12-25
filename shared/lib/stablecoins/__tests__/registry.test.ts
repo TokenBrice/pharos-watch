@@ -29,6 +29,7 @@ describe("registry universes", () => {
   it("QUARANTINED and DELISTED retain readable records without entering active", () => {
     expect(QUARANTINED_STABLECOINS.every(isQuarantinedStablecoinMeta)).toBe(true);
     expect(DELISTED_STABLECOINS.every(isDelistedStablecoinMeta)).toBe(true);
+    const isQuarantinedId = (id: string): boolean => QUARANTINED_STABLECOINS.some((coin) => coin.id === id);
     for (const coin of [...QUARANTINED_STABLECOINS, ...DELISTED_STABLECOINS]) {
       expect(ACTIVE_IDS.has(coin.id)).toBe(false);
       expect(READABLE_IDS.has(coin.id)).toBe(true);
@@ -41,16 +42,17 @@ describe("registry universes", () => {
       }
     }
     // The 2026-09-24 coverage review's runtime holds stay out of active publication
-    // while remaining readable detail records after DEC-20261225-6 D3 delisting/freezes.
+    // while remaining readable detail records across quarantine, delisting, and freeze.
     expect(DELISTED_STABLECOINS.some((coin) => coin.id === "hlusd-hela")).toBe(true);
+    expect(isQuarantinedId("vusd-virtue")).toBe(true);
     for (const id of ["hlusd-hela", "vusd-virtue", "luausd-lumi-finance"]) {
       expect(ACTIVE_IDS.has(id)).toBe(false);
       expect(READABLE_IDS.has(id)).toBe(true);
     }
-    for (const id of ["vusd-virtue", "luausd-lumi-finance"]) {
-      expect(FROZEN_IDS.has(id)).toBe(true);
-      expect(FROZEN_SNAPSHOTS_BY_ID.has(id)).toBe(true);
-    }
+    expect(FROZEN_IDS.has("vusd-virtue")).toBe(false);
+    expect(FROZEN_SNAPSHOTS_BY_ID.has("vusd-virtue")).toBe(false);
+    expect(FROZEN_IDS.has("luausd-lumi-finance")).toBe(true);
+    expect(FROZEN_SNAPSHOTS_BY_ID.has("luausd-lumi-finance")).toBe(true);
   });
 
   it("preserves VCRED as a readable scope delisting, not a frozen or live instrument", () => {

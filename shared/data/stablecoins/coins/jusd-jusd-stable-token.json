@@ -52,7 +52,7 @@
   "status": "delisted",
   "listingStatusReview": {
     "changedAt": "2026-12-25",
-    "reason": "Delisted under DEC-20261225-6 D3. JUSD still trades on CEX venues, but CoinGecko reports zero circulating supply and market cap, DefiLlama omits it, and BSC/Polygon totals do not establish verifiable circulation. Not a failure report.",
+    "reason": "JUSD still trades on centralized exchanges, but CoinGecko reports zero circulating supply and market cap, DefiLlama omits it, and BSC and Polygon token totals do not establish verifiable circulation. Delisted for unverifiable supply rather than as a failure report.",
     "source": {
       "label": "CoinGecko JUSD market data",
       "url": "https://www.coingecko.com/en/coins/jusd"

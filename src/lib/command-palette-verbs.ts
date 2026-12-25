@@ -66,8 +66,6 @@ export type ParsedVerb =
  *   5. Name startsWith (first word).
  * Only the prefix tiers skip suppressed coins.
  */
-const SUPPRESSED_PALETTE_STATUSES: ReadonlySet<string> = new Set(["quarantined", "delisted", "frozen"]);
-
 export function paletteCoinCandidates(token: string): string[] {
   const t = token.trim().toLowerCase();
   if (!t) return [];
@@ -78,7 +76,7 @@ export function paletteCoinCandidates(token: string): string[] {
   for (const [id, name, symbol, status] of COMMAND_PALETTE_STABLECOINS) {
     if (id.toLowerCase() === t) return [id];
     if (symbol.toLowerCase() === t) exact.push(id);
-    if (status != null && SUPPRESSED_PALETTE_STATUSES.has(status)) continue;
+    if (status === "quarantined" || status === "delisted" || status === "frozen") continue;
     if (symbol.toLowerCase().startsWith(t)) symbols.push(id);
     if (id.toLowerCase().startsWith(t)) ids.push(id);
     if (name.toLowerCase().startsWith(t)) names.push(id);

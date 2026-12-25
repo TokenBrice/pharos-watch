@@ -13,10 +13,10 @@
     0.7152,
     0.0722
   ],
-  "inputSha256": "c2b6f035dafae5ea7d499a9029388ff476c4e5c8aefecd9b2d3514d3443dc7b0",
+  "inputSha256": "f0e4f361ecdfea9793311a5703f11fa9de6c865ed11394b1328c175f5f4e1f06",
   "image": {
-    "sha256": "e3fca5799c70c2c433eb18c8f677f0500f19223763410bdbe3b1dc25e2e01a80",
-    "bytes": 149738,
+    "sha256": "47d3e9e2e8e55a9868369a49d3b4100e019aa379aa33bf183a1a13b7e11689dd",
+    "bytes": 148132,
     "width": 898,
     "height": 748
   },
@@ -637,11 +637,6 @@
       "kernel": "lanczos3"
     },
     {
-      "logo": "/logos/vusd-virtue.png",
-      "sha256": "e72488a121bcdf80c4f11678667a53cbb9d948a9f5d4dfce5d82463fca87a474",
-      "kernel": "lanczos3"
-    },
-    {
       "logo": "/logos/wemix-dollar-wemix.png",
       "sha256": "4960dceb071e7c2b8d4dfa9b41adc354a7d7a0e250bd72f4754444140b0a7d5c",
       "kernel": "lanczos3"
@@ -1209,10 +1204,6 @@
     {
       "id": "vst-vesta-stable-2023-09",
       "logo": "/logos/cemetery/vst.png"
-    },
-    {
-      "id": "vusd-virtue",
-      "logo": "/logos/vusd-virtue.png"
     },
     {
       "id": "wemix-dollar-wemix",

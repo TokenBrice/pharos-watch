@@ -17,7 +17,7 @@
   ],
   "listingStatusReview": {
     "changedAt": "2026-12-25",
-    "reason": "Re-reviewed under DEC-20261225-6 D3. DefiLlama 465 price/supply pass, but 17 own open Safety Score questions and unverified v5.0.0 source/EOA admin block admission. Questionnaire drafted; 60d schema max dwell (Operator outer horizon 2027-03-16).",
+    "reason": "DefiLlama 465 price and supply pass, but 17 open Safety Score questions and unverified v5.0.0 contract source and admin controls block active tracking. Questionnaire drafted; next review February 23, 2027 (outer review horizon March 16, 2027).",
     "reviewBy": "2027-02-23"
   },
   "oneLiner": "Dinari's Treasury-backed dollar distributes yield through daily rebasing; eligible account holders redeem through the issuer in USDC.",

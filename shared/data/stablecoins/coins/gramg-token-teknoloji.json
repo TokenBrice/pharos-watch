@@ -9,7 +9,7 @@
     "causeOfDeath": "regulatory",
     "deathDate": "2026-12-18",
     "epitaph": "Turkey's Capital Markets Board listed issuer Token Teknoloji in liquidation",
-    "obituary": "Turkey's Capital Markets Board (SPK) listed issuer Token Teknoloji A.S. among crypto-asset service providers in liquidation, while the issuer's product and reserve proof pages returned HTTP 404 and conflicting English and Turkish disclosures never reconciled PAXG versus physical gold custody. Permitted market-data sources reported zero circulating supply and zero DexScreener pairs on Avalanche and Polygon after a peak market cap of $8.59M. Pharos froze GRAMG under Operator ruling DEC-20261225-6 D3.",
+    "obituary": "Turkey's Capital Markets Board (SPK) listed issuer Token Teknoloji A.S. among crypto-asset service providers in liquidation, while the issuer's product and reserve proof pages returned HTTP 404 and conflicting English and Turkish disclosures never reconciled PAXG versus physical gold custody. After a peak market cap of $8.59M, market data providers report no circulating supply figure and zero DexScreener pairs on Avalanche and Polygon, while on-chain Avalanche totalSupply remains 48,000 GRAMG (observed December 25, 2026) and CoinGecko still shows quotes and volume. Pharos held GRAMG in quarantine (quarantine date December 18, 2026) and froze it on December 25, 2026.",
     "peakMcap": 8586786,
     "sourceUrl": "https://spk.gov.tr/kurumlar/kripto-varlik-hizmet-saglayicilar/tasfiye-surecinde-olanlar-listesi",
     "sourceLabel": "Capital Markets Board of Turkey: providers in liquidation"
