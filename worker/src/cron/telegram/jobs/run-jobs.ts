@@ -2,7 +2,7 @@ import {
   TELEGRAM_FANOUT_MAX_PAGES_PER_RUN,
   TELEGRAM_FANOUT_PAGE_CHATS,
 } from "@shared/lib/telegram-delivery-policy";
-import { batchExecute, executeAtomicBatch } from "../../../lib/db";
+import { batchExecute, executeAtomicBatch, runFencedBestEffort } from "../../../lib/db";
 import { D1_BATCH_SIZE } from "../../../lib/constants";
 import { classifyTelegramLogError, logTelegramEvent } from "../../../telegram/common/log";
 import {
@@ -141,8 +141,8 @@ export async function fanOutPlanningTelegramJobs(
           else result.presetResolutionFailures += 1;
         }
         // SAFETY: telegramPlanningTable returns only literal table names.
-        await db.prepare(`UPDATE ${table} SET error = ? WHERE job_id = ? AND state = 'planning'`)
-          .bind(classifyTelegramLogError(error), job.job_id).run();
+        await runFencedBestEffort(db.prepare(`UPDATE ${table} SET error = ? WHERE job_id = ? AND state = 'planning'`)
+          .bind(classifyTelegramLogError(error), job.job_id), "failure-marking");
         logTelegramEvent({
           level: "warn",
           message: "telegram job fan-out page failed closed",

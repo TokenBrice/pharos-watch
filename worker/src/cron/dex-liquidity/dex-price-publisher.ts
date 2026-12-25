@@ -5,6 +5,7 @@ import { weightedMedian } from "@shared/lib/stats";
 import { relativeBps } from "@shared/lib/depeg-signals";
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
+import { runFencedBestEffort } from "../../lib/db";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD, DEX_PROTOCOL_SOURCE_MIN_TVL_USD, isBlockedDexId } from "../../lib/dex-cron-constants";
 import { isFreshDexPoolObservation } from "../../lib/depeg-trust-policy";
 import { validatePricingSourceFreshness } from "../../lib/pricing-source-freshness";
@@ -226,7 +227,9 @@ async function stageAndCommitDexPrices({
   const existingRows = await db.prepare("SELECT stablecoin_id FROM dex_prices").all<{ stablecoin_id: string }>();
   const existingIds = new Set((existingRows.results ?? []).map((row) => row.stablecoin_id));
   throwIfAborted(signal);
-  await db.prepare("DELETE FROM dex_price_run_rows WHERE generation_id = ?").bind(generationId).run();
+  await runFencedBestEffort(
+    db.prepare("DELETE FROM dex_price_run_rows WHERE generation_id = ?").bind(generationId), "owner-scoped-cleanup",
+  );
   throwIfAborted(signal);
 
   const priceStmts: D1PreparedStatement[] = [];

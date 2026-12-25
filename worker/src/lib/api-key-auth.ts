@@ -1,5 +1,6 @@
 import { logWorkerEventArgs } from "./structured-log";
 import { timingSafeCompare } from "./auth";
+import { runFencedBestEffort } from "./db";
 import {
   API_KEY_TOKEN_PATTERN,
   clearApiKeyCache,
@@ -70,11 +71,9 @@ async function authenticateLoadedApiKey(
     try {
       // Fenced on the exact credential that was just authenticated: a concurrent
       // rotation must win, so zero changes is a benign no-op, not a failure.
-      await db.prepare(
+      await runFencedBestEffort(db.prepare(
         "UPDATE api_keys SET secret_hash = ?, pepper_version = pepper_version + 1, updated_at = ? WHERE id = ? AND key_prefix = ? AND secret_hash = ?",
-      )
-        .bind(expectedHash, nowSec, row.id, row.key_prefix, row.secret_hash)
-        .run();
+      ).bind(expectedHash, nowSec, row.id, row.key_prefix, row.secret_hash), "loser-is-noop");
       clearApiKeyCache(parsed.prefix);
     } catch (err) {
       logWorkerEventArgs("lib", "warn", "[api-keys] API key pepper migration write unavailable; keeping previous hash until D1 recovers:", err);

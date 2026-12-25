@@ -1,4 +1,5 @@
 import { rethrowIfAborted } from "../../lib/abort";
+import { runFencedBestEffort } from "../../lib/db";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { runCappedPruneFamily } from "../shared/capped-delete";
@@ -185,13 +186,13 @@ export function createDexGenerationStore<ChildRowsKey extends string = "deletedC
       binds.push(toErrorMessage(reason).slice(0, spec.failureReasonMaxLength), generationId);
       try {
         await runWithOverloadRetry(
-          () => db.prepare(
+          () => runFencedBestEffort(db.prepare(
             // SAFETY: spec identifiers/predicates are fixed internal descriptors; failureState is escaped and values are bound.
             `UPDATE ${spec.manifestTable}
                 SET ${assignments.join(", ")}
               WHERE ${spec.columns.generationId} = ?
                 AND ${spec.failureTransitionWhere(spec.columns)}`,
-          ).bind(...binds).run(),
+          ).bind(...binds), "failure-marking"),
           3,
           options.signal,
         );

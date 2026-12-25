@@ -82,7 +82,7 @@ const groups = [
     check:dex-census-provider-drift check:unused-code check:sensitive-page-copy check:homepage-health-copy
     check:script-entrypoints check:cli-args-policy check:agent-skills check:architecture-boundaries check:structural
     check:cron-sync check:worker-config check:frozen-invariants check:verified-doc-links check:agent-guides
-    check:doc-sync check:env-contract check:migrations check:cron-connections check:sql-safety check:stablecoin-data
+    check:doc-sync check:env-contract check:migrations check:cron-connections check:sql-safety check:d1-write-fencing check:stablecoin-data
     check:incident-review-keys check:new-asset-evidence-packet check:editorial-content check:failure-scenarios
     check:dependency-review-gaps check:build-size check:phishing-signatures check:feature-flag-inlining
     check:calendar-horizon check:html-fixture-age check:html-fixture-metadata check:runtime-reachability`],
