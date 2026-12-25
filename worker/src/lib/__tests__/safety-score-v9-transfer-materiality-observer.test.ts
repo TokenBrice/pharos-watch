@@ -245,6 +245,12 @@ describe("complete independent-liability censuses", () => {
     expect(await census(scoringClockSec + 1)).toMatchObject([{ status: "rejected" }, { status: "rejected" }]);
   });
 
+  it("returns no Solana chain split when that read passes its deadline", async () => {
+    vi.useFakeTimers();
+    const late = async () => { await vi.advanceTimersByTimeAsync(TRANSFER_MATERIALITY_CAPTURE_BUDGET.chainTimeoutMs); throw new Error("late"); };
+    expect(await observeSolanaChainPartitions({ chainRpcs: new Map() }, { observeEconomicSolanaMint: late })).toEqual(new Map());
+  });
+
   it.each(["unavailable", "wrong-count", "future", "decimals", "missing-mint"] as const)(
     "keeps %s batched Solana evidence rejected without a partial partition",
     async fault => {
