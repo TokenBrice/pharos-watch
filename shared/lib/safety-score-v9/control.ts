@@ -626,16 +626,17 @@ function evaluateBridgePhase(context: ControlEvaluationContext): void {
     unattributedBridgeShare !== null && unattributedBridgeShare < unresolvedFullCeilingShareThreshold;
 
   const bridge = args.bridge;
+  const addNative = () => components.push({
+    componentKey: "bridge:native",
+    kind: "bridge",
+    posture: "single-chain-or-native",
+    score: policy.control.bridgeTierQuality["single-chain-or-native"],
+    binding: true,
+    controlKeys: [],
+    failureDomains: [],
+  });
   if (bridge.status.applicability.state === "not-applicable") {
-    components.push({
-      componentKey: "bridge:native",
-      kind: "bridge",
-      posture: "single-chain-or-native",
-      score: policy.control.bridgeTierQuality["single-chain-or-native"],
-      binding: true,
-      controlKeys: [],
-      failureDomains: [],
-    });
+    addNative();
   } else if (bridge.status.applicability.state === "unresolved" && !resolveV9StatusCauses([bridge.status], facts.gaps).excluded) {
     addReason("runtime-bridge-materiality-unavailable", "deployment-control", "bridge");
   } else if (bridge.status.observationState === "missing" && !resolveV9StatusCauses([bridge.status], facts.gaps).excluded) {
@@ -676,6 +677,10 @@ function evaluateBridgePhase(context: ControlEvaluationContext): void {
     );
     if (bridge.routes.length === 0 && (unresolvedBridgeResidueBinds || !hasUnresolvedSupplyRows)) {
       addReason("missing-bridge-route-rows", "deployment-control", "bridge:routes");
+    } else if (bridge.routes.length === 0 && completeSubthresholdUnresolvedJoins && facts.supply.selectedBridgeRoutes.every((row) =>
+      row.reviewedRouteKind === "native" || row === unlocatedV9SupplyRow(facts.supply.selectedBridgeRoutes))) {
+      // A lost chain row does not end the native bridge finding of the rows that were read.
+      addNative();
     }
     const seenBridgeControls = new Set<string>();
     for (const route of [...bridge.routes].sort((left, right) => compareText(left.controlKey, right.controlKey))) {

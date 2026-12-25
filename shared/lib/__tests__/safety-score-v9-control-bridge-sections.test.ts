@@ -96,9 +96,6 @@ describe("Safety Score v9 control bridge sections", () => {
         { deploymentRouteKey: "unmatched-chain:fixture-asset:tempo", supplyShare: share,
           reviewState: "unmatched" },
       ],
-      selectedRouteSupplyShare: 1 - share,
-      unreviewedRouteSupplyShare: 0,
-      unknownRouteSupplyShare: share,
     });
     const before = structuredClone(supply);
     const facts = { ...baseFacts([]), supply };
@@ -109,11 +106,12 @@ describe("Safety Score v9 control bridge sections", () => {
       expect.objectContaining({ componentKey: "bridge:native", score: V9_CANDIDATE_POLICY_V1.policy.semantic.control.bridgeTierQuality["single-chain-or-native"] }),
     ]);
     expect(admitted.reasons.map((reason) => reason.code)).not.toContain("missing-bridge-routes");
-    const unadmitted = evaluateV9EconomicControl(args({
-      facts, bridge: { status: missing("missing-native-census"), routes: [] },
-    }));
-    expect(unadmitted.components).toContainEqual(expect.objectContaining({ componentKey: "bridge:unverified" }));
+    const bridgeKey = (status: V9BridgeControlReview["status"]) =>
+      evaluateV9EconomicControl(args({ facts, bridge: { status, routes: [] } })).components.find(({ kind }) => kind === "bridge")?.componentKey;
+    expect(bridgeKey(missing("missing-native-census"))).toBe("bridge:unverified");
     expect(supply).toEqual(before);
+    supply.selectedBridgeRoutes[1]!.deploymentRouteKey = "x:unlocated-supply";
+    expect(bridgeKey(boundedUnknown("lost-row"))).toBe("bridge:native");
   });
   it("keeps a bounded bridge review's reviewed rows when the unattributed supply is immaterial", () => {
     const result = boundedReviewResult(0.02);
