@@ -309,13 +309,14 @@ interface HistoricalEvmLeg {
  * deployment, or every leg of a reviewed plan that only sums plain EVM totalSupply() reads.
  */
 function selectHistoricalEvmRoster(meta: Pick<(typeof PSI_ELIGIBLE_STABLECOINS)[number], "id" | "contracts">): HistoricalEvmLeg[] | null {
-  if (leavesOutReviewedStock(meta.id)) return null;
+  const plan = REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id];
+  // Before the lone-contract case: xDAI's only contract is WXDAI, a part of the native coin that its reader counts.
+  if (leavesOutReviewedStock(meta.id) || CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS[meta.id] != null || plan?.escrowResidual != null ||
+    plan?.excludedBalances != null || plan?.nativeWorkflow != null || plan?.aggregateContracts?.some((leg) => leg.reader != null)) return null;
   const single = selectSingleHistoricalEvmContract(meta);
   if (single) return [{ contract: single }];
-  const plan = REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id];
   const legs = selectCuratedAggregateOnchainSupplyProbeContracts(meta);
-  if (!plan || !legs || plan.canonicalSupplyChain != null || CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS[meta.id] != null || plan.escrowResidual != null ||
-    plan.excludedBalances != null || plan.nativeWorkflow != null || plan.aggregateContracts?.some((leg) => leg.reader != null)) return null;
+  if (!plan || !legs || plan.canonicalSupplyChain != null) return null;
   return legs.every(({ contract }) => onchainSupplyProbeFamily(contract) === "evm")
     ? legs.map(({ contract, config }) => ({ contract, allowZeroSupply: config.allowZeroSupply }))
     : null;
@@ -780,7 +781,7 @@ async function backfillHistoricalTotalSupply(
   const wrapperContract = wrapper ? selectSingleHistoricalEvmContract({ ...meta, contracts: meta.contracts?.filter(({ chain }) => chain === "ethereum") }) : null;
   const roster = wrapper ? wrapperContract && [{ contract: wrapperContract }] : selectHistoricalEvmRoster(meta);
   if (!roster) {
-    return { rows: 0, error: "unsupported-complete-roster: historical totalSupply backfill requires exactly one supported EVM deployment or a reviewed all-EVM additive roster" };
+    return { rows: 0, error: "unsupported-complete-roster: historical totalSupply backfill requires exactly one supported EVM deployment or a reviewed all-EVM additive roster, read only by totalSupply()" };
   }
 
   const legs = roster.flatMap((leg) => leg.contract.decimals == null ? [] : [{ ...leg, decimals: leg.contract.decimals }]);
