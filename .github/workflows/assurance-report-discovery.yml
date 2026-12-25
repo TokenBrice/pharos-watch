@@ -1,0 +1,76 @@
+name: Assurance Report Discovery
+
+on:
+  schedule:
+    - cron: "15 7 * * *"
+  workflow_dispatch:
+    inputs:
+      lead_days:
+        description: "Warn this many days before an age limit"
+        default: "21"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency: { group: assurance-report-discovery-publication, cancel-in-progress: false }
+
+jobs:
+  check:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      outcome: ${{ steps.read.outputs.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup-workspace
+      - name: Compare reviewed reports with official indexes
+        id: read
+        env:
+          LEAD_DAYS: ${{ inputs.lead_days || '21' }}
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/assurance-reports.md"
+          code=0
+          npm run --silent check:assurance-freshness -- --probe-indexes --lead-days "$LEAD_DAYS" > "$report" || code=$?
+          # A failed check prints no report. The run turns red and the issue stays as it is.
+          [[ "$code" -le 1 && -s "$report" ]]
+          if grep -q '^### ' "$report"; then outcome=failure; else outcome=success; fi
+          printf '\n[Run](%s). [What to do](%s).\n' "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/main/docs/runbooks/workflow-incidents.md#assurance-report-age" >> "$report"
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+          echo "outcome=$outcome" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: assurance-reports
+          path: ${{ runner.temp }}/assurance-reports.md
+          if-no-files-found: error
+          retention-days: 7
+
+  # Only this job may write issues; it never reads an outside source.
+  publish:
+    needs: check
+    if: ${{ needs.check.outputs.outcome != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: assurance-reports
+          path: ${{ runner.temp }}/assurance-reports
+      - name: Reconcile the assurance report issue
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: assurance-report-discovery
+          title: Assurance report discovery & freshness watch
+          outcome: ${{ needs.check.outputs.outcome }}
+          body-file: ${{ runner.temp }}/assurance-reports/assurance-reports.md

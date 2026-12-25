@@ -59,7 +59,7 @@ const groups = [
   ["local-write", "remote", "check", "curation-audits", `
     research:dwellir-rpc audit:coverage audit:price-source-depth audit:dependency-reconcile
     calibrate:ddrr check:registry-drift verify:detail-snapshot-sources verify:failure-scenarios`],
-  ["read-only", "remote", "check", "curation-audits", "ops:dwellir-audit freeze-stablecoin audit:pricing-providers calibrate:yield-venue-risk"],
+  ["read-only", "remote", "check", "curation-audits", "ops:dwellir-audit freeze-stablecoin audit:pricing-providers calibrate:yield-venue-risk check:assurance-freshness"],
   ["local-write", "remote", "write", "curation-audits", `
     candidates:annotations candidates:ai-summaries candidates:l2beat-bridge-routes
     audit:mint-burn-conservation-admission ci:census`],
@@ -123,7 +123,7 @@ const supports = [
   ["publish:dataset-editions publish:social-previews register:telegram", "--dry-run --execute"],
   ["register:telegram", "--check"],
   ["migrate:stablecoin-sidecar", "--dry-run"],
-  ["audit:dex-pricing-source-gaps audit:seo-render-budget", "--json"],
+  ["audit:dex-pricing-source-gaps audit:seo-render-budget check:assurance-freshness", "--json"],
   ["offload:public-snapshots ci:upsert-red-issue", "--execute"],
   ["publish:daily-social", "plan capture publish --dry-run"],
   ["agent:worktree", "--apply"],

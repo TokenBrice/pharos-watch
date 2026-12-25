@@ -1569,6 +1569,7 @@
       "risk": "medium",
       "sources": [
         "scripts/**",
+        ".github/workflows/assurance-report-discovery.yml",
         ".github/workflows/validation-archive-roll.yml",
         "assets/fonts/**",
         "public/critical-css-loader.js",
@@ -1614,6 +1615,13 @@
           "local": [
             { "path": "docs/og-images.md", "anchor": "1-route-cards" },
             { "path": "docs/deployment-process.md", "anchor": "social-preview-storage-prerequisites" }
+          ]
+        },
+        {
+          "sources": ["scripts/maintenance/check-assurance-report-freshness.ts", "scripts/maintenance/__tests__/check-assurance-report-freshness.test.ts", ".github/workflows/assurance-report-discovery.yml"],
+          "local": [
+            { "path": "docs/runbooks/workflow-incidents.md", "anchor": "assurance-report-age" },
+            { "path": "docs/live-reserves.md", "anchor": "metadata-contract" }
           ]
         },
         {
@@ -1739,6 +1747,10 @@
           "tests": ["scripts/__tests__/check-live-api-cache-policy.test.ts", "scripts/__tests__/ci-workflow-scope.test.ts"]
         },
         {
+          "sources": ["scripts/maintenance/check-assurance-report-freshness.ts"],
+          "tests": ["scripts/maintenance/__tests__/check-assurance-report-freshness.test.ts"]
+        },
+        {
           "sources": ["scripts/maintenance/freeze-validation-archive.ts"],
           "tests": ["scripts/maintenance/__tests__/freeze-validation-archive.test.ts"]
         },
@@ -1763,7 +1775,7 @@
           "tests": ["scripts/__tests__/watch-worker-cron.test.ts"]
         },
         {
-          "sources": [".github/workflows/validation-archive-roll.yml"],
+          "sources": [".github/workflows/assurance-report-discovery.yml", ".github/workflows/validation-archive-roll.yml"],
           "tests": ["scripts/__tests__/ci-workflow-scope.test.ts"]
         }
       ]

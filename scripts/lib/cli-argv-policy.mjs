@@ -101,6 +101,7 @@ export const CLI_ARGV_POLICY = Object.freeze({
     strict("scripts/maintenance/build-world-map-svg.ts"),
     strict("scripts/maintenance/build-test-timings.ts"),
     strict("scripts/maintenance/check-addition.ts"),
+    strict("scripts/maintenance/check-assurance-report-freshness.ts"),
     strict("scripts/maintenance/collect-changelog-week.ts"),
     strict("scripts/maintenance/collect-http-telemetry.ts"),
     strict("scripts/maintenance/capture-d1-insights.mjs"),

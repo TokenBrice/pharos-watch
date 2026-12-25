@@ -73,7 +73,7 @@ describe("CI workflow scope", () => {
   it.each([
     ["weekly-validation", "ci-report"], ["agent-maintenance-candidates", null],
     ["curation-expiry-sweep", null], ["ddr-curation-watch", null], ["ops-followups", null],
-    ["post-deploy-first-execution", null], ["scenario-verification", null],
+    ["post-deploy-first-execution", null], ["scenario-verification", null], ["assurance-report-discovery", null],
   ])("serializes %s issue publication without cancellation", (name, job) => {
     const workflow = readWorkflow(`${name}.yml`);
     expect((job ? workflow.jobs[job] : workflow).concurrency).toEqual({ group: `${name}-publication`, "cancel-in-progress": false });
@@ -332,7 +332,7 @@ describe("CI workflow scope", () => {
   });
 
   it("adopts a title-matched tracking issue only when the bot opened it", () => {
-    for (const name of ["scenario-verification", "post-deploy-first-execution", "agent-maintenance-candidates", "curation-expiry-sweep", "hypercore-usdc-cross-check", "worker-memory-monitor"]) {
+    for (const name of ["assurance-report-discovery", "scenario-verification", "post-deploy-first-execution", "agent-maintenance-candidates", "curation-expiry-sweep", "hypercore-usdc-cross-check", "worker-memory-monitor"]) {
       const workflow = readRepoFile(`.github/workflows/${name}.yml`);
       const lookup = workflow.includes("uses: $/.github/actions/upsert-incident-issue") ? readRepoFile(".github/actions/upsert-incident-issue/action.yml") : workflow;
       if (lookup !== workflow) {
