@@ -24,9 +24,7 @@ import {
   SCHEDULED_SLOT_CONTROLLED_ERROR_RESERVE_MS,
   type ResolvedCronTimeoutBudget,
 } from "./cron-timeouts";
-import {
-  runWithOverloadRetry,
-} from "./d1-overload-retry";
+import { boundedWindowWait, runWithOverloadRetry } from "./d1-overload-retry";
 import { setCache } from "./db-cache";
 import {
   recordProducerOutcome,
@@ -514,7 +512,8 @@ export async function logCronRun(
       const saved = await writeScheduledChildTerminal(db, {
         ...terminal, identity: scheduledIdentity, source: "real", token: terminalToken,
         startedAt: startSec, durationMs: Date.now() - startMs,
-      });
+      }, options?.deadline
+        ? boundedWindowWait(options.deadline.platformDeadlineMs + SCHEDULED_SLOT_CONTROLLED_ERROR_RESERVE_MS) : undefined);
       if (!saved.accepted) throw new CronChildTerminalSupersededError(
         saved.attemptKey, threw ? undefined : resolvedResult, threw ? null : outputPublishedAt, terminal.productivity.productive,
       );
@@ -551,7 +550,8 @@ export async function logCronRun(
 
   // Required admission evidence is outside error accounting: no marker means no work.
   if (operationSignal.aborted) throw operationSignal.reason;
-  if (scheduledIdentity) scheduledAttemptKey = await markScheduledChildStarted(db, scheduledIdentity, startSec);
+  if (scheduledIdentity) scheduledAttemptKey = await markScheduledChildStarted(
+    db, scheduledIdentity, startSec, null, boundedWindowWait(options?.deadline?.platformDeadlineMs));
   try {
     if (timeoutBudget.exhausted) {
       ac.abort(timeoutError);

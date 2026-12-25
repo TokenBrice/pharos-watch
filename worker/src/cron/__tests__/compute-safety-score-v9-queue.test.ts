@@ -89,7 +89,7 @@ async function secondChance(db: D1Database, publicationGenerationId: string | nu
   return { result, next };
 }
 
-function injectCommitFault(db: D1Database, runId: string, fault: "takeover" | "lost-ack" | "post-commit") {
+function injectCommitFault(db: D1Database, runId: string, fault: "takeover" | "lost-ack" | "post-commit", minStatements = 8) {
   const batch = db.batch.bind(db);
   let fired = false;
   db.batch = (async (statements: D1PreparedStatement[]) => {
@@ -98,13 +98,13 @@ function injectCommitFault(db: D1Database, runId: string, fault: "takeover" | "l
       fired = true;
       throw new Error("sim-crash-before-transition");
     }
-    if (!fired && fault !== "post-commit" && statements.length >= 8) {
+    if (!fired && fault !== "post-commit" && statements.length >= minStatements) {
       fired = true;
       if (fault === "takeover") {
         await db.prepare("UPDATE v9_eval_runs SET execution_owner = 'other', execution_generation = execution_generation + 1 WHERE run_id = ?").bind(runId).run();
       } else {
         await batch(statements);
-        throw new Error("commit acknowledgement lost");
+        throw new Error(minStatements < 8 ? "Network connection lost" : "commit acknowledgement lost");
       }
     }
     return batch(statements);
@@ -243,6 +243,22 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     const commit = await advanceToCommit(db, next!);
     await confirmSelection(db, (await deliverV9Continuation(db, commit)).sent[0]!);
     expect((await loadV9EvalRun(db, next!.runId))?.base_input_generation_id).toBe(fresh.baseInputGenerationId);
+  });
+
+  it("still hands off an Eval advance whose acknowledgement was lost, and a losing batch writes nothing", async () => {
+    const { db, sqlite } = fixtures.open();
+    await seedDb(db);
+    const { first } = await seedRun(db);
+    const stale = (await loadV9EvalRun(db, first.runId))!;
+    const fired = injectCommitFault(db, first.runId, "lost-ack", 5);
+    const { sent } = await deliverV9Continuation(db, first);
+    expect([fired(), sent[0]?.chunkIndex]).toEqual([true, 1]);
+    const chunks = () => sqlite.prepare("SELECT * FROM v9_eval_chunks ORDER BY 1, 2, 3, 4").all();
+    const prior = chunks();
+    // Same generation and epoch, so only the shared stage/index precondition can reject the stale replay.
+    sqlite.prepare("UPDATE v9_eval_runs SET execution_generation = ?").run(stale.execution_generation);
+    await expect(runChunkedV9EvalStep(db, stale, "stale", queueOptions())).rejects.toThrow(/lost ownership/);
+    expect(chunks()).toEqual(prior);
   });
 
   it.each(["takeover", "lost-ack"] as const)("settles the exact acceptance batch after %s", async (fault) => {

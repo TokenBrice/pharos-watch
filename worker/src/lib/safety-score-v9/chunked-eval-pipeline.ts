@@ -27,7 +27,8 @@ import { SAFETY_SCORE_V9_PEG_PROVENANCE_SEED_CACHE_KEY } from "./peg-provenance"
 import { throwIfAborted } from "../abort";
 import { executeAtomicBatch } from "../db";
 import { getCaches } from "../db-cache";
-import { runWithOverloadRetry } from "../d1-overload-retry";
+import { boundedWindowWait, runWithOverloadRetry } from "../d1-overload-retry";
+import { runVerifiedCas } from "../fenced-atomic-publish";
 import { logWorkerEvent } from "../structured-log";
 import { loadSafetyScoreV9AcceptedBaselineState } from "./accepted-projection-readers";
 import { buildSafetyScoreV9AcceptedProjections } from "./accepted-projections";
@@ -54,6 +55,7 @@ import {
   readV9EvalChunk,
   supersedeActiveV9EvalRuns,
   sweepStaleV9EvalRuns,
+  v9EvalRunMatches,
   workerVersionsMatch,
   writeV9EvalChunk,
   type V9EvalChunkWriteFence,
@@ -518,6 +520,7 @@ async function persistEpochStagingChunks(
     nowSec: number;
     fence: V9EvalChunkWriteFence;
     signal?: AbortSignal;
+    deadlineMs?: number;
   },
 ): Promise<{ totalChunkBytes: number }> {
   let totalChunkBytes = 0;
@@ -533,6 +536,7 @@ async function persistEpochStagingChunks(
       fence: input.fence,
     },
     input.signal,
+    input.deadlineMs,
   );
   totalChunkBytes += headerWrite.totalBytes;
 
@@ -548,6 +552,7 @@ async function persistEpochStagingChunks(
       fence: input.fence,
     },
     input.signal,
+    input.deadlineMs,
   );
   totalChunkBytes += commitWrite.totalBytes;
 
@@ -565,6 +570,7 @@ export interface SeedChunkedV9EvaluationInput {
   deferPublicMaterialization: boolean;
   maxChunkAssets?: number;
   signal?: AbortSignal;
+  deadlineMs?: number;
 }
 
 export interface SeedChunkedV9EvaluationResult {
@@ -716,6 +722,7 @@ export async function seedChunkedV9Evaluation(
         fence: seedFence,
       },
       input.signal,
+      input.deadlineMs,
     );
     let replayBytes = 0;
     if (input.fixedInputCacheValue !== undefined) {
@@ -735,6 +742,7 @@ export async function seedChunkedV9Evaluation(
           fence: seedFence,
         },
         input.signal,
+        input.deadlineMs,
       );
       replayBytes = replayWrite.totalBytes;
     }
@@ -746,26 +754,32 @@ export async function seedChunkedV9Evaluation(
       nowSec,
       fence: seedFence,
       signal: input.signal,
+      deadlineMs: input.deadlineMs,
     });
-    const transition = await runWithOverloadRetry(
-      () =>
-        input.db.batch([
-          input.db.prepare(
-            `UPDATE v9_eval_runs
-                SET stage = 'evaluating',
-                    next_chunk_index = 0,
-                    updated_at = ?
-              WHERE run_id = ?
-                AND state = 'active'
-                AND stage = 'seeded'
-                AND execution_generation = 1
-                AND worker_version = ?`,
-          ).bind(nowSec, runId, workerVersion),
-        ]),
-      3,
+    const entered = await runVerifiedCas(
+      async () =>
+        (await input.db.prepare(
+          `UPDATE v9_eval_runs
+              SET stage = 'evaluating',
+                  next_chunk_index = 0,
+                  updated_at = ?
+            WHERE run_id = ?
+              AND state = 'active'
+              AND stage = 'seeded'
+              AND execution_generation = 1
+              AND worker_version = ?`,
+        ).bind(nowSec, runId, workerVersion).run()).meta.changes === 1,
+      () => v9EvalRunMatches(input.db, runId, {
+        state: "active", stage: "evaluating", next_chunk_index: 0, quarantine_epoch: 0, execution_generation: 1,
+        execution_owner: input.sourceInvocationId, worker_version: workerVersion,
+        evaluation_build_digest: SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST,
+        registry_fingerprint: normalizedInput.registryFingerprint, fact_set_digest: artifacts.factSetDigest,
+        plan_digest: artifacts.planDigest, policy_digest: artifacts.policyDigest, updated_at: nowSec,
+      }),
       input.signal,
+      boundedWindowWait(input.deadlineMs),
     );
-    if (transition[0]?.meta.changes !== 1) {
+    if (!entered) {
       throw new Error(`V9 eval run ${runId} lost ownership before entering evaluating stage`);
     }
 
@@ -813,7 +827,7 @@ async function abortRunFenced(
   run: V9EvalRunRow,
   stage: "eval" | "commit",
   reason: string,
-  signal?: AbortSignal,
+  options: Pick<RunChunkedV9StageOptions, "signal" | "deadlineMs">,
   terminal: "failed" | "superseded" = "failed",
 ): Promise<Extract<V9ChunkedStageStepResult, { status: "aborted" }>> {
   const marked = await stopV9EvalRunAndPrune(
@@ -821,9 +835,14 @@ async function abortRunFenced(
     run.run_id,
     reason,
     Math.floor(Date.now() / 1_000),
-    signal,
-    { expectedGeneration: run.execution_generation, expectedQuarantineEpoch: run.quarantine_epoch },
+    options.signal,
+    {
+      expectedOwner: run.execution_owner,
+      expectedGeneration: run.execution_generation,
+      expectedQuarantineEpoch: run.quarantine_epoch,
+    },
     terminal,
+    options.deadlineMs,
   );
   if (!marked) throw new Error(`V9 eval run ${run.run_id} lost ownership handling ${reason}`);
   return { status: "aborted", stage, reason, superseded: terminal === "superseded", nextMessage: null };
@@ -834,9 +853,9 @@ function failRunOnMissingBlob(
   run: V9EvalRunRow,
   stage: "eval" | "commit",
   blobName: string,
-  signal?: AbortSignal,
+  options: Pick<RunChunkedV9StageOptions, "signal" | "deadlineMs">,
 ): Promise<Extract<V9ChunkedStageStepResult, { status: "aborted" }>> {
-  return abortRunFenced(db, run, stage, `missing-staging-blob:${blobName}`, signal);
+  return abortRunFenced(db, run, stage, `missing-staging-blob:${blobName}`, options);
 }
 
 async function requireRunOwnership(
@@ -870,14 +889,46 @@ async function completeRunOrThrow(
   payloadSha256: string | null,
   nowSec: number,
   action: string,
-  signal?: AbortSignal,
+  options: Pick<RunChunkedV9StageOptions, "signal" | "deadlineMs">,
 ): Promise<void> {
   const completed = await markV9EvalRunCompletedAndPrune(
     db,
-    { runId: run.run_id, expectedGeneration: run.execution_generation, publicationGenerationId, payloadSha256, nowSec },
-    signal,
+    {
+      runId: run.run_id, expectedOwner: run.execution_owner, expectedGeneration: run.execution_generation,
+      publicationGenerationId, payloadSha256, nowSec,
+    },
+    options.signal,
+    options.deadlineMs,
   );
   if (!completed) throw new Error(`V9 eval run ${run.run_id} lost ownership ${action}`);
+}
+
+/**
+ * Commit one stage transition. Every statement repeats the final CAS predicate
+ * (generation, epoch, worker version, stage and index), so a losing batch writes
+ * nothing. A lost acknowledgement counts as ours only when the whole post-image,
+ * including owner and artifact digests, reads back.
+ */
+function commitRunTransition(
+  db: D1Database,
+  run: V9EvalRunRow,
+  statements: D1PreparedStatement[],
+  next: Partial<V9EvalRunRow>,
+  signal: AbortSignal | undefined,
+  deadlineMs: number | undefined,
+): Promise<boolean> {
+  return runVerifiedCas(
+    async () => (await db.batch(statements)).at(-1)?.meta.changes === 1,
+    () => v9EvalRunMatches(db, run.run_id, {
+      state: "active", execution_owner: run.execution_owner, execution_generation: run.execution_generation,
+      quarantine_epoch: run.quarantine_epoch, next_chunk_index: run.next_chunk_index, worker_version: run.worker_version,
+      evaluation_build_digest: run.evaluation_build_digest, registry_fingerprint: run.registry_fingerprint,
+      fact_set_digest: run.fact_set_digest, plan_digest: run.plan_digest, policy_digest: run.policy_digest,
+      ...next,
+    }),
+    signal,
+    boundedWindowWait(deadlineMs),
+  );
 }
 
 async function escalateQuarantineEpoch(input: {
@@ -891,6 +942,7 @@ async function escalateQuarantineEpoch(input: {
   sourceInvocationId: string;
   workerVersion: string;
   signal?: AbortSignal;
+  deadlineMs?: number;
 }): Promise<{ quarantineEpoch: number; nextMessage: V9ContinuationMessage }> {
   const existingFailures = new Map(input.header.evaluationFailures);
   const existingQuarantines = new Set(input.header.quarantines.map((q) => q.assetId));
@@ -926,6 +978,8 @@ async function escalateQuarantineEpoch(input: {
     executionGeneration: input.run.execution_generation,
     expectedQuarantineEpoch: input.run.quarantine_epoch,
     workerVersion: input.workerVersion,
+    stage: input.run.stage,
+    nextChunkIndex: input.run.next_chunk_index,
   };
   const contextWrite = {
     runId: input.run.run_id,
@@ -947,6 +1001,8 @@ async function escalateQuarantineEpoch(input: {
                AND execution_generation = ?
                AND quarantine_epoch = ?
                AND worker_version = ?
+               AND stage = ?
+               AND next_chunk_index = ?
           )`,
     ).bind(
       input.run.run_id,
@@ -956,6 +1012,8 @@ async function escalateQuarantineEpoch(input: {
       input.run.execution_generation,
       input.run.quarantine_epoch,
       input.workerVersion,
+      input.run.stage,
+      input.run.next_chunk_index,
     ),
     ...buildWriteV9EvalChunkStatements(input.db, {
       ...contextWrite, chunkIndex: RUN_CONTEXT_HEADER_INDEX, value: artifacts.header,
@@ -976,7 +1034,9 @@ async function escalateQuarantineEpoch(input: {
           AND state = 'active'
           AND execution_generation = ?
           AND quarantine_epoch = ?
-          AND worker_version = ?`,
+          AND worker_version = ?
+          AND stage = ?
+          AND next_chunk_index = ?`,
     ).bind(
       nextEpoch,
       artifacts.header.chunkAssetIds.length,
@@ -987,10 +1047,15 @@ async function escalateQuarantineEpoch(input: {
       input.run.execution_generation,
       input.run.quarantine_epoch,
       input.workerVersion,
+      input.run.stage,
+      input.run.next_chunk_index,
     ),
   ];
-  const update = await runWithOverloadRetry(() => input.db.batch(statements), 3, input.signal);
-  if (update[update.length - 1]?.meta.changes !== 1) {
+  const escalated = await commitRunTransition(input.db, input.run, statements, {
+    stage: "evaluating", next_chunk_index: 0, quarantine_epoch: nextEpoch, chunk_count: artifacts.header.chunkAssetIds.length,
+    fact_set_digest: artifacts.factSetDigest, plan_digest: artifacts.planDigest, updated_at: nowSec,
+  }, input.signal, input.deadlineMs);
+  if (!escalated) {
     throw new Error(`V9 eval run ${input.run.run_id} lost ownership during quarantine escalation`);
   }
 
@@ -1121,7 +1186,7 @@ async function recheckV9RunCapture(
   pinned?: SafetyScoreV9CompilerInput,
 ) {
   const supersede = (reason: string) =>
-    abortRunFenced(db, run, pinned ? "eval" : "commit", reason, options.signal, "superseded");
+    abortRunFenced(db, run, pinned ? "eval" : "commit", reason, options, "superseded");
   if (
     header.runId !== run.run_id || header.quarantineEpoch !== run.quarantine_epoch ||
     header.clockSec !== run.clock_sec || header.evaluationBuildDigest !== run.evaluation_build_digest ||
@@ -1185,7 +1250,7 @@ export async function runChunkedV9EvalStep(
     options.signal,
     parseRunContextHeader,
   );
-  if (!header) return failRunOnMissingBlob(db, run, "eval", "run_context[0]", options.signal);
+  if (!header) return failRunOnMissingBlob(db, run, "eval", "run_context[0]", options);
 
   const pinned = await readV9EvalChunk<V9EvalPinnedInputBlob>(
     db,
@@ -1193,14 +1258,14 @@ export async function runChunkedV9EvalStep(
     options.signal,
     parsePinnedInputBlob,
   );
-  if (!pinned) return failRunOnMissingBlob(db, run, "eval", "run_context[1]", options.signal);
+  if (!pinned) return failRunOnMissingBlob(db, run, "eval", "run_context[1]", options);
   const commitContext = await readV9EvalChunk<V9EvalCommitContextBlob>(
     db,
     { runId: run.run_id, chunkKind: "run_context", chunkIndex: RUN_CONTEXT_COMMIT_INDEX, quarantineEpoch: run.quarantine_epoch },
     options.signal,
     parseCommitContextBlob,
   );
-  if (!commitContext) return failRunOnMissingBlob(db, run, "eval", "run_context[2]", options.signal);
+  if (!commitContext) return failRunOnMissingBlob(db, run, "eval", "run_context[2]", options);
 
   const denied = await recheckV9RunCapture(db, run, header, commitContext, options, pinned.fixedInput);
   if (denied) return denied;
@@ -1219,7 +1284,7 @@ export async function runChunkedV9EvalStep(
       parseUpstreamStatePayload(priorChunkIndex),
     );
     if (!upstreamPayload) {
-      return failRunOnMissingBlob(db, run, "eval", `upstream_state[${priorChunkIndex}]`, options.signal);
+      return failRunOnMissingBlob(db, run, "eval", `upstream_state[${priorChunkIndex}]`, options);
     }
     priorUpstreams.push(...upstreamPayload.upstreams);
   }
@@ -1239,7 +1304,7 @@ export async function runChunkedV9EvalStep(
       parseCumulativeDocGapsBlob,
     );
     if (!cumulativeDocGaps || cumulativeDocGaps.completedThroughChunkIndex !== chunkIndex - 1) {
-      return failRunOnMissingBlob(db, run, "eval", "run_context[3]", options.signal);
+      return failRunOnMissingBlob(db, run, "eval", "run_context[3]", options);
     }
     priorDocumentationGapEntries = cumulativeDocGaps.entries;
   }
@@ -1297,6 +1362,7 @@ export async function runChunkedV9EvalStep(
       sourceInvocationId,
       workerVersion: runningWorkerVersion,
       signal: options.signal,
+      deadlineMs: options.deadlineMs,
     });
     return {
       status: "quarantine-escalated",
@@ -1312,6 +1378,9 @@ export async function runChunkedV9EvalStep(
   const writeFence: V9EvalChunkWriteFence = {
     executionGeneration: run.execution_generation,
     expectedQuarantineEpoch: run.quarantine_epoch,
+    workerVersion: runningWorkerVersion,
+    stage: "evaluating",
+    nextChunkIndex: chunkIndex,
   };
 
   const statements: D1PreparedStatement[] = [
@@ -1383,8 +1452,10 @@ export async function runChunkedV9EvalStep(
     ),
   ];
 
-  const batchResult = await runWithOverloadRetry(() => db.batch(statements), 3, options.signal);
-  if (batchResult[batchResult.length - 1]?.meta.changes !== 1) {
+  const advanced = await commitRunTransition(db, run, statements, {
+    stage: nextStage, next_chunk_index: nextChunkIndex, updated_at: nowSec,
+  }, options.signal, options.deadlineMs);
+  if (!advanced) {
     throw new Error(`V9 eval run ${run.run_id} lost ownership advancing past chunk ${chunkIndex}`);
   }
 
@@ -1446,7 +1517,7 @@ async function prepareV9Commit(
     liveGenerationId === run.accepted_baseline_generation_id &&
     liveBaselineSha256 === run.accepted_baseline_sha256;
   if (!baselineMatchesPinned && liveBaseline?.publishedAtSec !== header.clockSec) {
-    return { result: await abortRunFenced(db, run, "commit", "accepted-baseline-drift", signal) };
+    return { result: await abortRunFenced(db, run, "commit", "accepted-baseline-drift", options) };
   }
 
   // A changed baseline at this exact clock may be our own durable commit.
@@ -1469,13 +1540,13 @@ async function prepareV9Commit(
       signal,
       parseChunkSummaryPayload(chunkIndex),
     );
-    if (!summary) return { result: await failRunOnMissingBlob(db, run, "commit", `chunk_summary[${chunkIndex}]`, signal) };
+    if (!summary) return { result: await failRunOnMissingBlob(db, run, "commit", `chunk_summary[${chunkIndex}]`, options) };
     chunkSummaries.push(summary);
   }
 
   const projectionFailures = chunkSummaries.flatMap((summary) => summary.projectionFailures);
   if (projectionFailures.length > 0) {
-    if (!baselineMatchesPinned) return { result: await abortRunFenced(db, run, "commit", "accepted-baseline-drift", signal) };
+    if (!baselineMatchesPinned) return { result: await abortRunFenced(db, run, "commit", "accepted-baseline-drift", options) };
     return { newFailures: projectionFailures, expiryWitnesses: new Map(header.expiryWitnesses) };
   }
 
@@ -1512,12 +1583,12 @@ async function prepareV9Commit(
     verifiedEmptyExitByAssetId: commitContext.verifiedEmptyExitByAssetId,
   });
 
-  if (!assembled) return { result: await failRunOnMissingBlob(db, run, "commit", `card_shard[${cardShardIndex}]`, signal) };
+  if (!assembled) return { result: await failRunOnMissingBlob(db, run, "commit", `card_shard[${cardShardIndex}]`, options) };
 
   const alreadyCommitted = liveGenerationId === assembled.publicationGenerationId &&
     liveBaseline?.publishedAtSec === header.clockSec;
   if (!baselineMatchesPinned && !alreadyCommitted) {
-    return { result: await abortRunFenced(db, run, "commit", "accepted-baseline-drift", signal) };
+    return { result: await abortRunFenced(db, run, "commit", "accepted-baseline-drift", options) };
   }
 
   const expiredRoutes = deserializeExpiredRoutes(commitContext.expiredRoutes);
@@ -1588,7 +1659,7 @@ async function commitV9Evaluation(
     options.signal,
     parseRunContextHeader,
   );
-  if (!header) return failRunOnMissingBlob(db, run, "commit", "run_context[0]", options.signal);
+  if (!header) return failRunOnMissingBlob(db, run, "commit", "run_context[0]", options);
 
   const commitContext = await readV9EvalChunk<V9EvalCommitContextBlob>(
     db,
@@ -1601,7 +1672,7 @@ async function commitV9Evaluation(
     options.signal,
     parseCommitContextBlob,
   );
-  if (!commitContext) return failRunOnMissingBlob(db, run, "commit", "run_context[2]", options.signal);
+  if (!commitContext) return failRunOnMissingBlob(db, run, "commit", "run_context[2]", options);
 
   const prepared = await prepareV9Commit(db, run, header, commitContext, options);
   if (prepared.result) return prepared.result;
@@ -1612,7 +1683,7 @@ async function commitV9Evaluation(
       options.signal,
       parsePinnedInputBlob,
     );
-    if (!pinned) return failRunOnMissingBlob(db, run, "commit", "run_context[1]", options.signal);
+    if (!pinned) return failRunOnMissingBlob(db, run, "commit", "run_context[1]", options);
     const escalated = await escalateQuarantineEpoch({
       db,
       run,
@@ -1624,6 +1695,7 @@ async function commitV9Evaluation(
       sourceInvocationId,
       workerVersion: runningWorkerVersion,
       signal: options.signal,
+      deadlineMs: options.deadlineMs,
     });
     return {
       status: "quarantine-escalated",
@@ -1717,7 +1789,7 @@ async function commitV9Evaluation(
       signal: options.signal,
     }).catch(() => undefined);
 
-    await completeRunOrThrow(db, run, null, null, nowSec, "completing held commit", options.signal);
+    await completeRunOrThrow(db, run, null, null, nowSec, "completing held commit", options);
     return {
       status: "held",
       stage: "commit",
@@ -1901,6 +1973,9 @@ async function commitV9Evaluation(
     const writeFence: V9EvalChunkWriteFence = {
       executionGeneration: run.execution_generation,
       expectedQuarantineEpoch: run.quarantine_epoch,
+      workerVersion: runningWorkerVersion,
+      stage: "committing",
+      nextChunkIndex: run.next_chunk_index,
     };
     const statements: D1PreparedStatement[] = [
       // Prune evaluation staging blobs only while this owner still holds the committing run.
@@ -1915,6 +1990,7 @@ async function commitV9Evaluation(
                  AND execution_generation = ?
                  AND quarantine_epoch = ?
                  AND worker_version = ?
+                 AND next_chunk_index = ?
             )`,
       ).bind(
         run.run_id,
@@ -1922,6 +1998,7 @@ async function commitV9Evaluation(
         run.execution_generation,
         run.quarantine_epoch,
         runningWorkerVersion,
+        run.next_chunk_index,
       ),
       ...buildWriteV9EvalChunkStatements(db, {
         runId: run.run_id,
@@ -1945,7 +2022,8 @@ async function commitV9Evaluation(
             AND stage = 'committing'
             AND execution_generation = ?
             AND quarantine_epoch = ?
-            AND worker_version = ?`,
+            AND worker_version = ?
+            AND next_chunk_index = ?`,
       ).bind(
         publication.publicationGenerationId,
         payloadSha256,
@@ -1954,10 +2032,14 @@ async function commitV9Evaluation(
         run.execution_generation,
         run.quarantine_epoch,
         runningWorkerVersion,
+        run.next_chunk_index,
       ),
     ];
-    const transitionResults = await runWithOverloadRetry(() => db.batch(statements), 3, options.signal);
-    if (transitionResults[transitionResults.length - 1]?.meta.changes !== 1) {
+    const materializing = await commitRunTransition(db, run, statements, {
+      stage: "materializing", materialize_step_count: 1, next_materialize_step: 0,
+      publication_generation_id: publication.publicationGenerationId, payload_sha256: payloadSha256, updated_at: updateNowSec,
+    }, options.signal, options.deadlineMs);
+    if (!materializing) {
       throw new Error(`V9 eval run ${run.run_id} lost ownership transitioning to materializing`);
     }
 
@@ -1990,7 +2072,7 @@ async function commitV9Evaluation(
     payloadSha256,
     Math.floor(Date.now() / 1_000),
     "completing commit",
-    options.signal,
+    options,
   );
   return {
     status: "published-materialized",
@@ -2049,7 +2131,7 @@ export async function runChunkedV9MaterializeStep(
       run.payload_sha256,
       Math.floor(Date.now() / 1_000),
       "completing materialize",
-      options.signal,
+      options,
     );
     return {
       status: "completed",
@@ -2114,7 +2196,10 @@ export async function resumeActiveChunkedV9Evaluation(input: {
   const reason = active.stage === "seeded" ? "incomplete-seed-aborted" : classifyRunBuildDrift(active, input.options.workerVersion);
   if (reason !== null) {
     const stopped = await stopV9EvalRunAndPrune(input.db, active.run_id, reason, nowSec, input.options.signal,
-      { expectedGeneration: active.execution_generation, expectedQuarantineEpoch: active.quarantine_epoch });
+      {
+        expectedOwner: active.execution_owner, expectedGeneration: active.execution_generation,
+        expectedQuarantineEpoch: active.quarantine_epoch,
+      }, "failed", input.options.deadlineMs);
     if (!stopped) throw new Error("V9 resume lost ownership");
     return null;
   }

@@ -89,8 +89,9 @@ const mockSlotCoTenancy = () => vi.mocked(getReserveProducerPriority).mockResolv
 });
 
 const expectCheckpointFinished = (attemptNo: number) => expect(finishLiveReserveCheckpoint).toHaveBeenCalledWith(
-  expect.anything(), expect.objectContaining({ attemptNo }), { state: "completed", error: null },
+  expect.anything(), expect.objectContaining({ attemptNo }), { state: "completed", error: null }, expect.anything(),
 );
+const childWrites = () => vi.mocked(setLiveReserveCheckpointChildDisposition).mock.calls.map((call) => call.slice(2, 4));
 
 describe("runFourHourlyReserveSyncSlot", () => {
   let runLeasedCron: ReturnType<typeof vi.fn>;
@@ -359,7 +360,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
       expect.objectContaining({ attemptNo: 2 }),
       {
         state: "failed", error: "live reserve queue exhausted without a successful result",
-      },
+      }, expect.anything(),
     );
   });
 
@@ -470,10 +471,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
 
     expect(summary.jobsSkipped).toBeGreaterThan(0);
     expect(finishLiveReserveCheckpoint).not.toHaveBeenCalled();
-    expect(vi.mocked(setLiveReserveCheckpointChildDisposition).mock.calls).not.toContainEqual([
-      expect.anything(), expect.anything(),
-      contendedJob, "completed",
-    ]);
+    expect(childWrites()).not.toContainEqual([contendedJob, "completed"]);
     const expectedJobsThroughContention = {
       // Consumers cannot observe a partial reserve generation.
       "sync-live-reserves": ["sync-kinesis-supply", "sync-live-reserves"],
@@ -530,7 +528,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
       runLeasedCron.mockClear();
       expect(await runFourHourlyReserveSyncSlot(buildRuntime(checkpoint))).toMatchObject({ jobsErrored: 0, jobsSkipped: 0 });
       expect(ranJobs()).toEqual(["cron-sentinel"]);
-      expect(finishLiveReserveCheckpoint).toHaveBeenCalledWith(expect.anything(), expect.anything(), { state: "completed", error: null });
+      expect(finishLiveReserveCheckpoint).toHaveBeenCalledWith(expect.anything(), expect.anything(), { state: "completed", error: null }, expect.anything());
       expect(JSON.parse(sentinelSourceStates.get("cron-sentinel:source:duration")!.value).status).toBe("ok");
     } finally { clock.mockRestore(); }
   });
@@ -541,9 +539,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
     const summary = await runFourHourlyReserveSyncSlot(buildRuntime(recoveryCheckpoint()));
 
     expect(summary.jobsSkipped).toBe(1);
-    expect(setLiveReserveCheckpointChildDisposition).toHaveBeenCalledWith(
-      expect.anything(), expect.anything(), "sync-kinesis-supply", "not_started",
-    );
+    expect(childWrites()).toContainEqual(["sync-kinesis-supply", "not_started"]);
     expect(finishLiveReserveCheckpoint).not.toHaveBeenCalled();
   });
 
@@ -588,9 +584,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
       "sync-kinesis-supply", "sync-live-reserves",
     ]);
     expect(checkCollateralDrift).not.toHaveBeenCalled();
-    expect(setLiveReserveCheckpointChildDisposition).toHaveBeenCalledWith(
-      expect.anything(), expect.anything(), "sync-live-reserves", "continuation_pending",
-    );
+    expect(childWrites()).toContainEqual(["sync-live-reserves", "continuation_pending"]);
     expect(finishLiveReserveCheckpoint).not.toHaveBeenCalled();
 
     const exhaustedCheckpoint = {

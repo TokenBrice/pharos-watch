@@ -10,7 +10,8 @@ import {
   assertSlotDeadline,
   SCHEDULED_SLOT_CONTROLLED_ERROR_RESERVE_MS,
 } from "./cron-timeouts";
-import { runWithOverloadRetry } from "./d1-overload-retry";
+import { boundedWindowWait, runWithOverloadRetry, type OverloadRetryOptions } from "./d1-overload-retry";
+import { DEFAULT_SCHEDULED_SLOT_POLICY } from "./scheduled-slot-policy";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { parseJsonObject } from "./json-parse";
 
@@ -249,11 +250,23 @@ export async function renewCronLease(db: D1Database, job: string, owner: string,
 }
 
 /** Release a lease if and only if caller still owns it. */
-export async function releaseCronLease(db: D1Database, job: string, owner: string): Promise<void> {
+export async function releaseCronLease(
+  db: D1Database, job: string, owner: string, windowWait?: OverloadRetryOptions,
+): Promise<void> {
   await runWithOverloadRetry(
     () => db.prepare("DELETE FROM cron_leases WHERE job = ? AND lease_owner = ?").bind(job, owner).run(),
-    3,
+    3, undefined, windowWait,
   );
+}
+
+/**
+ * Instant after which another reader may treat this lease as dead. Reconcilers
+ * use TTL expiry or heartbeat silence, so the earlier one governs, less a margin.
+ */
+function leaseOwnershipBoundaryMs(lease: { leaseUntil: number; heartbeatAt: number }): number {
+  const deadAtSec = Math.min(lease.leaseUntil, lease.heartbeatAt + DEFAULT_SCHEDULED_SLOT_POLICY.childSilenceSec);
+  // A tenth of a short lease, capped at 5 s, still leaves room to renew.
+  return deadAtSec * 1000 - Math.min(5_000, (deadAtSec - lease.heartbeatAt) * 100);
 }
 
 /**
@@ -345,6 +358,7 @@ export async function runCronWithLease<T, P extends { reason: string } = { reaso
     attempts++;
     acquisition = await runWithOverloadRetry(
       () => acquireCronLeaseState(db, job, owner, ttlSec, opts?.admissionPolicy), 3, opts?.abortSignal,
+      boundedWindowWait(opts?.deadline?.platformDeadlineMs, opts?.acquisitionWait?.deadlineMs),
     );
     assertSlotDeadline(opts?.deadline);
     if (acquisition.acquired) break;
@@ -374,12 +388,16 @@ export async function runCronWithLease<T, P extends { reason: string } = { reaso
     assertSlotDeadline(opts?.deadline);
   }
   const leaseWaitDurationMs = Date.now() - acquisitionStartedMs;
+  let ownershipBoundaryMs = leaseOwnershipBoundaryMs(acquisition);
+  // Waiting past the boundary buys nothing: the lease expires on its own by then.
+  const releaseLease = () => releaseCronLease(db, job, owner,
+    boundedWindowWait(ownershipBoundaryMs, opts?.deadline?.platformDeadlineMs));
   try {
     await notifyLeaseState("acquired", acquisition);
     assertSlotDeadline(opts?.deadline);
   } catch (error) {
     try {
-      await runWithOverloadRetry(() => releaseCronLease(db, job, owner), 2);
+      await releaseLease();
     } catch (releaseError) {
       logWorkerEventArgs("lib", "error", `[cron-lease] Failed to release lease for ${job} after observer failure:`, releaseError);
     }
@@ -405,7 +423,7 @@ export async function runCronWithLease<T, P extends { reason: string } = { reaso
   const markRenewError = () => {
     renewFailures++;
     leaseRenewFailuresTotal++;
-    if (renewFailures >= maxRenewFailures) {
+    if (renewFailures >= maxRenewFailures || Date.now() >= ownershipBoundaryMs) {
       abortForLeaseLoss(renewFailures);
     }
   };
@@ -417,9 +435,14 @@ export async function runCronWithLease<T, P extends { reason: string } = { reaso
 
   let renewalInFlight: Promise<void> | null = null;
   const timer = setInterval(() => {
-    if (renewalInFlight) return;
+    if (renewalInFlight) {
+      // A renewal that never settles cannot keep work running past the lease it failed to extend.
+      if (Date.now() >= ownershipBoundaryMs) abortForLeaseLoss(renewFailures);
+      return;
+    }
     leaseRenewAttempts++;
-    renewalInFlight = runWithOverloadRetry(() => renewCronLeaseState(db, job, owner, ttlSec), 2, opts?.abortSignal)
+    renewalInFlight = runWithOverloadRetry(() => renewCronLeaseState(db, job, owner, ttlSec), 2, opts?.abortSignal,
+      boundedWindowWait(ownershipBoundaryMs, opts?.deadline?.platformDeadlineMs))
       .then(async (renewal) => {
         if (!renewal.renewed) {
           markOwnershipLost();
@@ -427,6 +450,7 @@ export async function runCronWithLease<T, P extends { reason: string } = { reaso
         }
         leaseRenewSuccesses++;
         leaseLastRenewedAt = renewal.heartbeatAt;
+        ownershipBoundaryMs = leaseOwnershipBoundaryMs(renewal);
         renewFailures = 0;
         await notifyLeaseState("renewed", renewal);
         assertSlotDeadline(opts?.deadline);
@@ -504,7 +528,7 @@ export async function runCronWithLease<T, P extends { reason: string } = { reaso
     await renewalInFlight;
     if (shouldReleaseLease) {
       try {
-        await releaseCronLease(db, job, owner);
+        await releaseLease();
       } catch (releaseErr) {
         // Best-effort release: lease expiry still guarantees eventual progress.
         logWorkerEventArgs("lib", "error", `[cron-lease] Failed to release lease for ${job}:`, releaseErr);

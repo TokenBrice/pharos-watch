@@ -4,7 +4,8 @@ import { sha256Hex } from "@shared/lib/sha256";
 import type { V9ContinuationMessage } from "@shared/types/v9-continuation";
 import { throwIfAborted } from "../abort";
 import { executeAtomicBatch } from "../db";
-import { runWithOverloadRetry } from "../d1-overload-retry";
+import { boundedWindowWait, runWithOverloadRetry } from "../d1-overload-retry";
+import { runVerifiedCas } from "../fenced-atomic-publish";
 import { assertSlotDeadline, type SlotDeadline } from "../cron-timeouts";
 import { V9_MEMORY_LANE_LEASE_KEY } from "../v9-slot-window";
 
@@ -91,6 +92,9 @@ export interface V9EvalChunkWriteFence {
   executionGeneration: number;
   expectedQuarantineEpoch: number;
   workerVersion?: string;
+  /** Set both inside a stage transition: every write then shares the final CAS precondition. */
+  stage?: V9EvalRunStage;
+  nextChunkIndex?: number;
 }
 
 export type V9ContinuationClaimResult =
@@ -217,6 +221,8 @@ export function buildWriteV9EvalChunkStatements(
                AND execution_generation = ?
                AND quarantine_epoch = ?
                AND worker_version IS COALESCE(?, worker_version)
+               AND stage = COALESCE(?, stage)
+               AND next_chunk_index = COALESCE(?, next_chunk_index)
           )`,
     ).bind(
       input.runId,
@@ -226,6 +232,8 @@ export function buildWriteV9EvalChunkStatements(
       input.fence.executionGeneration,
       input.fence.expectedQuarantineEpoch,
       input.fence.workerVersion ?? null,
+      input.fence.stage ?? null,
+      input.fence.nextChunkIndex ?? null,
     ),
   ];
   let totalBytes = 0;
@@ -244,6 +252,8 @@ export function buildWriteV9EvalChunkStatements(
                AND execution_generation = ?
                AND quarantine_epoch = ?
                AND worker_version IS COALESCE(?, worker_version)
+               AND stage = COALESCE(?, stage)
+               AND next_chunk_index = COALESCE(?, next_chunk_index)
           )`,
       ).bind(
         input.runId,
@@ -260,6 +270,8 @@ export function buildWriteV9EvalChunkStatements(
         input.fence.executionGeneration,
         input.fence.expectedQuarantineEpoch,
         input.fence.workerVersion ?? null,
+        input.fence.stage ?? null,
+        input.fence.nextChunkIndex ?? null,
       ),
     );
   }
@@ -270,10 +282,11 @@ export async function writeV9EvalChunk(
   db: D1Database,
   input: Parameters<typeof buildWriteV9EvalChunkStatements>[1],
   signal?: AbortSignal,
+  deadlineMs?: number,
 ): Promise<{ totalBytes: number; partCount: number }> {
   throwIfAborted(signal);
   const { statements, totalBytes, partCount } = buildWriteV9EvalChunkStatements(db, input);
-  const results = await runWithOverloadRetry(() => db.batch(statements), 3, signal);
+  const results = await runWithOverloadRetry(() => db.batch(statements), 3, signal, boundedWindowWait(deadlineMs));
   for (let index = 1; index < statements.length; index++) {
     if ((results[index]?.meta.changes ?? 0) !== 1) {
       throw new Error(
@@ -578,46 +591,68 @@ export async function supersedeActiveV9EvalRuns(
   return runIds;
 }
 
+/**
+ * Primary readback of a transition's whole post-image. Callers pass owner,
+ * generation, epoch, stage, index and artifact digests where they apply, since a
+ * matching stage alone cannot show which execution committed it.
+ */
+export async function v9EvalRunMatches(
+  db: D1Database,
+  runId: string,
+  expected: Partial<V9EvalRunRow>,
+): Promise<boolean> {
+  const row = await loadV9EvalRun(db, runId);
+  return row !== null
+    && Object.entries(expected).every(([column, value]) => row[column as keyof V9EvalRunRow] === value);
+}
+
 export async function stopV9EvalRunAndPrune(
   db: D1Database,
   runId: string,
   reason: string,
   nowSec: number,
   signal: AbortSignal | undefined,
-  fence: { expectedGeneration: number; expectedQuarantineEpoch: number },
+  fence: { expectedOwner?: string; expectedGeneration: number; expectedQuarantineEpoch: number },
   terminal: "failed" | "superseded" = "failed",
+  deadlineMs?: number,
 ): Promise<boolean> {
   throwIfAborted(signal);
-  const { expectedGeneration, expectedQuarantineEpoch } = fence;
-  const results = await runWithOverloadRetry(
-    () => db.batch([
+  const { expectedOwner, expectedGeneration, expectedQuarantineEpoch } = fence;
+  return runVerifiedCas(
+    async () => (await db.batch([
       db.prepare(
         `UPDATE v9_eval_runs
             SET state = ?, stage = ?, failure_reason = ?, updated_at = ?, finished_at = ?
           WHERE run_id = ? AND state = 'active' AND execution_generation = ? AND quarantine_epoch = ?`,
       ).bind(terminal, terminal, reason.slice(0, 500), nowSec, nowSec, runId, expectedGeneration, expectedQuarantineEpoch),
       buildPruneChunksForRunStatement(db, runId, terminal, { expectedGeneration, expectedQuarantineEpoch }),
-    ]),
-    3,
+    ]))[0]?.meta.changes === 1,
+    () => v9EvalRunMatches(db, runId, {
+      state: terminal, stage: terminal, failure_reason: reason.slice(0, 500), finished_at: nowSec,
+      ...(expectedOwner === undefined ? {} : { execution_owner: expectedOwner }),
+      execution_generation: expectedGeneration, quarantine_epoch: expectedQuarantineEpoch,
+    }),
     signal,
+    boundedWindowWait(deadlineMs),
   );
-  return (results[0]?.meta.changes ?? 0) === 1;
 }
 
 export async function markV9EvalRunCompletedAndPrune(
   db: D1Database,
   input: {
     runId: string;
+    expectedOwner?: string;
     expectedGeneration: number;
     publicationGenerationId: string | null;
     payloadSha256: string | null;
     nowSec: number;
   },
   signal?: AbortSignal,
+  deadlineMs?: number,
 ): Promise<boolean> {
   throwIfAborted(signal);
-  const results = await runWithOverloadRetry(
-    () => db.batch([
+  return runVerifiedCas(
+    async () => (await db.batch([
       db.prepare(
         `UPDATE v9_eval_runs
             SET state = 'completed', stage = 'completed',
@@ -628,11 +663,17 @@ export async function markV9EvalRunCompletedAndPrune(
           WHERE run_id = ? AND state = 'active' AND execution_generation = ?`,
       ).bind(input.publicationGenerationId, input.payloadSha256, input.nowSec, input.nowSec, input.runId, input.expectedGeneration),
       buildPruneChunksForRunStatement(db, input.runId, "completed", { expectedGeneration: input.expectedGeneration }),
-    ]),
-    3,
+    ]))[0]?.meta.changes === 1,
+    () => v9EvalRunMatches(db, input.runId, {
+      state: "completed", stage: "completed", finished_at: input.nowSec,
+      execution_generation: input.expectedGeneration,
+      ...(input.expectedOwner === undefined ? {} : { execution_owner: input.expectedOwner }),
+      ...(input.publicationGenerationId === null ? {} : { publication_generation_id: input.publicationGenerationId }),
+      ...(input.payloadSha256 === null ? {} : { payload_sha256: input.payloadSha256 }),
+    }),
     signal,
+    boundedWindowWait(deadlineMs),
   );
-  return (results[0]?.meta.changes ?? 0) === 1;
 }
 
 export async function completeActiveV9EvalRunsForAcceptedGeneration(
@@ -674,8 +715,8 @@ export async function claimActiveV9EvalRunForCronResume(
   signal?: AbortSignal,
 ): Promise<V9EvalRunRow | null> {
   throwIfAborted(signal);
-  const update = await runWithOverloadRetry(
-    () => db.prepare(
+  const won = await runVerifiedCas(
+    async () => (await db.prepare(
       `UPDATE v9_eval_runs
           SET execution_generation = execution_generation + 1,
               execution_owner = ?,
@@ -684,11 +725,15 @@ export async function claimActiveV9EvalRunForCronResume(
           AND state = 'active'
           AND execution_generation = ?
           AND worker_version = ?`,
-    ).bind(input.owner, input.nowSec, input.runId, input.expectedGeneration, input.workerVersion).run(),
-    3,
+    ).bind(input.owner, input.nowSec, input.runId, input.expectedGeneration, input.workerVersion).run())
+      .meta.changes === 1,
+    () => v9EvalRunMatches(db, input.runId, {
+      state: "active", execution_owner: input.owner, execution_generation: input.expectedGeneration + 1,
+      worker_version: input.workerVersion,
+    }),
     signal,
   );
-  if (update.meta.changes !== 1) return null;
+  if (!won) return null;
   const claimed = await loadV9EvalRun(db, input.runId, signal);
   return claimed?.state === "active" && claimed.execution_owner === input.owner &&
     claimed.execution_generation === input.expectedGeneration + 1 ? claimed : null;
@@ -751,14 +796,14 @@ export async function claimV9Continuation(
     run.policy_digest !== currentPolicyDigest;
   if (buildDrift) {
     await stopV9EvalRunAndPrune(db, run.run_id, "build-drift-aborted", nowSec, undefined,
-      { expectedGeneration: run.execution_generation, expectedQuarantineEpoch: run.quarantine_epoch });
+      { expectedOwner: run.execution_owner, expectedGeneration: run.execution_generation, expectedQuarantineEpoch: run.quarantine_epoch });
     return { status: "build-drift", runId: run.run_id, reason: "build-drift-aborted" };
   }
 
   const runningWorkerVersion = normalizeWorkerVersion(input.workerVersion);
   if (!workerVersionsMatch(run.worker_version, runningWorkerVersion)) {
     await stopV9EvalRunAndPrune(db, run.run_id, "worker-version-drift-aborted", nowSec, undefined,
-      { expectedGeneration: run.execution_generation, expectedQuarantineEpoch: run.quarantine_epoch });
+      { expectedOwner: run.execution_owner, expectedGeneration: run.execution_generation, expectedQuarantineEpoch: run.quarantine_epoch });
     return { status: "build-drift", runId: run.run_id, reason: "worker-version-drift-aborted" };
   }
 
@@ -882,6 +927,7 @@ export async function claimV9Continuation(
         ),
         buildClaimRunUpdateStatement(message.executionGeneration),
       ]),
+      3, undefined, boundedWindowWait(input.deadline.platformDeadlineMs),
     );
   } else {
     const sameStageTarget =
@@ -939,6 +985,7 @@ export async function claimV9Continuation(
         ),
         buildClaimRunUpdateStatement(expectedRunGeneration),
       ]),
+      3, undefined, boundedWindowWait(input.deadline.platformDeadlineMs),
     );
   }
   assertSlotDeadline(input.deadline);
@@ -1045,10 +1092,12 @@ export async function finishV9Continuation(
   status: "ok" | "degraded" | "error",
   failureReason: string | null,
   metadata: unknown,
+  deadline?: SlotDeadline,
 ): Promise<boolean> {
   const nowSec = Math.floor(Date.now() / 1_000);
-  const result = await runWithOverloadRetry(() =>
-    db.prepare(
+  const storedReason = failureReason === null ? null : failureReason.slice(0, 500);
+  return runVerifiedCas(async () =>
+    (await db.prepare(
       `UPDATE v9_eval_queue_executions
           SET state = 'finished',
               result_status = ?,
@@ -1062,16 +1111,28 @@ export async function finishV9Continuation(
           AND state = 'running'`,
     ).bind(
       status,
-      failureReason === null ? null : failureReason.slice(0, 500),
+      storedReason,
       nowSec,
       nowSec,
       JSON.stringify(metadata),
       fence.deliveryId,
       fence.owner,
       fence.executionGeneration,
-    ).run(),
-  );
-  return result.meta.changes === 1;
+    ).run()).meta.changes === 1,
+  async () => {
+    const row = await db.prepare(
+      `SELECT state, result_status, failure_reason, execution_owner, execution_generation, finished_at
+         FROM v9_eval_queue_executions
+        WHERE delivery_id = ? AND run_id = ? AND stage = ? AND chunk_index IS ? AND quarantine_epoch = ?`,
+    ).bind(fence.deliveryId, fence.runId, fence.stage, fence.chunkIndex, fence.quarantineEpoch).first<{
+      state: string; result_status: string | null; failure_reason: string | null;
+      execution_owner: string; execution_generation: number; finished_at: number | null;
+    }>();
+    return row?.state === "finished" && row.result_status === status && row.failure_reason === storedReason
+      && row.execution_owner === fence.owner && row.execution_generation === fence.executionGeneration
+      && row.finished_at === nowSec;
+    // Another attempt may reclaim this delivery once its deadline passes.
+  }, undefined, boundedWindowWait(deadline?.platformDeadlineMs));
 }
 
 export function buildNextV9ContinuationMessage(
