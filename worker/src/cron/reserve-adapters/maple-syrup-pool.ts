@@ -8,8 +8,10 @@ import {
 import {
   addressObservation, customObservation, executeEvmObservationPlan, pinnedBlockPlan, uint256Observation,
 } from "../../lib/reserve-observation/evm-observation-plan";
-import { ERC4626_ASSET_SELECTOR, ERC4626_TOTAL_ASSETS_SELECTOR } from "./erc4626";
-import { fetchOnchainMulticall3, notApplicableFreshnessMetadata, requireOnchainInput } from "./helpers";
+import {
+  ERC4626_ASSET_SELECTOR, ERC4626_CONVERT_TO_ASSETS_SELECTOR, ERC4626_TOTAL_ASSETS_SELECTOR, computeErc4626NavConsistencyFromResult,
+} from "./erc4626";
+import { fetchOnchainMulticall3, requireOnchainInput, verifiedFreshnessMetadata } from "./helpers";
 import { buildRedemptionSnapshotMetadata } from "./redemption";
 import { buildUnknownExposureWarning, compositionPctFromRaw, decimalNumberFromBigInt, ratioFromRaw } from "./slice-math";
 import { reserveDegradedWarning } from "./warnings";
@@ -68,6 +70,8 @@ export const fetchMapleSyrupPoolReserves: AdapterFn = async (coin, config, signa
 
   // Any unread field throws, so the last accepted split stays until its own age limit. Nothing is read as zero.
   const pin = await pinnedBlockPlan({ chain, signal, ctx, requireHash: true });
+  const read = (calls: Parameters<typeof fetchOnchainMulticall3>[0]["calls"]) =>
+    fetchOnchainMulticall3({ chain, calls, stateBlockHash: pin.observedBlock.blockHash, signal, ctx: pin.ctx });
   const { values } = await executeEvmObservationPlan({
     adapterKey: KEY,
     fields: [
@@ -99,7 +103,7 @@ export const fetchMapleSyrupPoolReserves: AdapterFn = async (coin, config, signa
         ...(taker ? [uint(`taken${index}`, underlying, `${toFunctionSelector("deployedAssetsOf(address)")}${encodeAddress(taker)}`)] : []),
       ]),
     ],
-    read: (calls) => fetchOnchainMulticall3({ chain, calls, stateBlockHash: pin.observedBlock.blockHash, signal, ctx: pin.ctx }),
+    read,
   });
   const v = values as typeof values & Record<string, bigint>;
   const navAge = (ctx?.nowSec ?? Math.floor(Date.now() / 1000)) - v.nav.updatedAt;
@@ -136,9 +140,15 @@ export const fetchMapleSyrupPoolReserves: AdapterFn = async (coin, config, signa
       coinId: "usdc-circle", depType: "collateral" },
     { key: "untraced", raw: untraced, name: "Maple strategy money not traced to a holding", risk: "high" },
   ];
+  // What all shares convert to at the same block. It must agree with totalAssets(), and it is what redemption cash is compared with.
+  const { rawByLabel } = await executeEvmObservationPlan({ adapterKey: KEY, read, fields: [
+    uint("claim", POOL, `${ERC4626_CONVERT_TO_ASSETS_SELECTOR}${encodeUint256(v.totalSupply)}`)] });
+  const nav = computeErc4626NavConsistencyFromResult({ totalAssetsRaw: v.totalAssets, totalSupplyRaw: v.totalSupply,
+    convertResult: rawByLabel.get("claim") ?? null, warningCode: "erc4626-nav-divergence" });
+
   const pct = (raw: bigint) => compositionPctFromRaw(raw, v.totalAssets, KEY);
   const unknownExposurePct = pct(traced.dexLiquidity + untraced);
-  const warnings: LiveReserveWarning[] = [];
+  const warnings: LiveReserveWarning[] = [...nav.warnings];
   if (v.unrealizedLosses > 0n) warnings.push(reserveDegradedWarning("maple-unrealized-losses",
     `Maple marked ${decimalNumberFromBigInt(v.unrealizedLosses, 6)} USDC of the pool as impaired`));
   if (untraced > 0n) warnings.push(buildUnknownExposureWarning({ adapterKey: KEY, code: "maple-untraced-strategy",
@@ -147,18 +157,21 @@ export const fetchMapleSyrupPoolReserves: AdapterFn = async (coin, config, signa
     slices: rows.filter((row) => row.raw > 0n).map(({ key, raw, ...row }) => ({ sourceKey: `${KEY}:${key}`, ...row, pct: pct(raw) })),
     ...(warnings.length > 0 ? { warnings } : {}),
     metadata: {
-      ...notApplicableFreshnessMetadata({
+      // The split is only as fresh as the fund price in it, so a stored split expires with that price.
+      ...verifiedFreshnessMetadata(Math.min(pin.observedBlock.timestamp, v.nav.updatedAt)),
+      details: {
         proofKind: "maple-pool-strategies-and-wallets", pool: POOL, totalAssetsRaw: v.totalAssets.toString(),
         totalSupplyRaw: v.totalSupply.toString(), unrealizedLossesRaw: v.unrealizedLosses.toString(),
         rlusdBalanceRaw: v.rlusd.toString(), ustbBalanceRaw: v.ustb.toString(), ustbNavRaw: v.nav.answer.toString(),
         ustbNavUpdatedAt: v.nav.updatedAt, ustbWallet: USTB_WALLET,
-      }),
+        navConsistencyRatio: nav.navConsistencyRatio,
+      },
       observedBlock: pin.observedBlock,
       totalReserveUsd: decimalNumberFromBigInt(v.totalAssets, 6),
       unknownExposurePct,
       ...buildRedemptionSnapshotMetadata({
         capacityUsd: decimalNumberFromBigInt(v.poolCash, 6),
-        capacityRatioOfSupply: ratioFromRaw(v.poolCash, v.totalAssets),
+        capacityRatioOfSupply: ratioFromRaw(v.poolCash, nav.convertToAssetsRaw ?? v.totalAssets),
         capacityKind: "live-direct",
         freshnessKind: "same-run-onchain",
         routeStatus: "unknown",

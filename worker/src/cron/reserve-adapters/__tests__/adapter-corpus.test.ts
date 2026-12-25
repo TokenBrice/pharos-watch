@@ -37,6 +37,7 @@ import "../alchemix-myt";
 import "../theo-thusd-redemption";
 import {
   adapterFixture,
+  evaluateAdapterSnapshotAdmission,
   expectAdapterWarning,
   installAdapterNetwork,
   runAdapter,
@@ -81,9 +82,9 @@ const NUMERIC_CORPUS_CASES: Record<string, NumericAdapterCorpusCase> = {
       slices: [["loans", 46.41131055], ["rlusd", 26.19332956, "rlusd-ripple"], ["ustb", 14.81472375, "ustb-superstate"],
         ["aave", 11.16596668, "usdc-circle"], ["dex-liquidity", 1.40292818], ["usdc", 0.01174128, "usdc-circle"]].map(([key, pct, coinId]) =>
         expect.objectContaining({ sourceKey: `maple-syrup-pool:${key}`, pct: expect.closeTo(pct as number, 6), ...(coinId ? { coinId } : {}) })),
-      metadata: { freshnessMode: "not-applicable", totalReserveUsd: 641515375.52752, unknownExposurePct: expect.closeTo(1.40292818, 6),
+      metadata: { freshnessMode: "verified", sourceTimestamp: 1798121963, totalReserveUsd: 641515375.52752, unknownExposurePct: expect.closeTo(1.40292818, 6),
         redemption: { capacityUsd: 130.009191, capacityKind: "live-direct" } },
-      warnings: [], absentMetadata: ["sourceTimestamp"],
+      warnings: [], absentMetadata: [],
     },
   },
   "monetrix-hypercore": {
@@ -546,6 +547,24 @@ describe("adapter corpus replay", () => {
       );
       expect(degraded, `${key} (${fault} @ ${exec.targetUrl}) published cleanly without degraded warning`).toBe(true);
     }
+  });
+});
+
+describe("maple-syrup-pool invariants", () => {
+  const { coinId, nowSec, network } = NUMERIC_CORPUS_FIXTURES["maple-syrup-pool"];
+  const read = (rpc: Record<string, bigint> = {}) =>
+    runAdapter("maple-syrup-pool", coinId, { nowSec, network: { ...network, rpc: { ...network.rpc, ...rpc } } });
+
+  it("expires a stored split seven days after the fund price in it", async () => {
+    const run = await read();
+    expect([604_800, 604_801].map((age) => evaluateAdapterSnapshotAdmission(run, 1798121963 + age).reasons)).toEqual([[], ["stale"]]);
+  });
+
+  it("degrades when all shares do not convert to the booked assets", async () => {
+    const { result } = await read({ "convertToAssets(uint256)": 513212300422016n });
+    expectAdapterWarning(result, "erc4626-nav-divergence", "degraded");
+    expect(result.metadata?.redemption?.capacityRatioOfSupply).toBeCloseTo(130009191 / 513212300422016, 12);
+    expectAdapterWarning((await read({ "totalSupply()": 0n, "convertToAssets(uint256)": 0n })).result, "erc4626-nav-unavailable", "degraded");
   });
 });
 
