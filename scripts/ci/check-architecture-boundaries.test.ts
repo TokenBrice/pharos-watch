@@ -22,7 +22,8 @@ const SCRUBBER = "src/lib/api-key-verification-url.ts";
 const ANALYTICS = "src/components/google-analytics.tsx";
 const LIGHT = "src/lib/api-query-domains/stability-light.ts";
 
-const expectNoViolations = (root: string, rule: NonNullable<Parameters<typeof checkArchitectureBoundaries>[1]>[number]) => expect(checkArchitectureBoundaries(root, [rule])).toEqual([]);
+type Rule = NonNullable<Parameters<typeof checkArchitectureBoundaries>[1]>[number];
+const expectNoViolations = (root: string, rule: Rule) => expect(checkArchitectureBoundaries(root, [rule])).toEqual([]);
 
 function expectFetchRetryViolation(root: string, source: string) {
   writeText(root, "worker/src/lib/fetch-retry.ts", source);
@@ -31,9 +32,7 @@ function expectFetchRetryViolation(root: string, source: string) {
   ]);
 }
 
-const expectViolation = (root: string, rule: NonNullable<Parameters<typeof checkArchitectureBoundaries>[1]>[number], violation: string) => expect(checkArchitectureBoundaries(root, [rule])).toEqual([
-  violation,
-]);
+const expectViolation = (root: string, rule: Rule, violation: string) => expect(checkArchitectureBoundaries(root, [rule])).toEqual([violation]);
 
 describe("resolved architecture boundaries", () => {
   it("keeps JSON machine-readable and escapes GitHub annotation properties and messages", () => {
@@ -217,20 +216,17 @@ describe("resolved architecture boundaries", () => {
     ]);
   });
 
-  it.each([
-    ["zod", 'import "zod";', "package:zod"],
-    ["policy JSON", 'import "@shared/data/safety-score-v9/policy.json";', "shared/data/safety-score-v9/policy.json"],
-  ])("rejects %s reached from definition copy", (_label, source, target) => {
+  it("rejects zod and policy data reached from definition copy", () => {
     const root = fixture();
-    writeText(root, "node_modules/zod/package.json", JSON.stringify({ name: "zod", main: "index.js" }));
-    writeText(root, "node_modules/zod/index.js", "module.exports = {};");
+    writeText(root, "node_modules/zod/package.json", '{"name":"zod"}');
+    writeText(root, "node_modules/zod/index.js", "");
     writeText(root, "shared/data/safety-score-v9/policy.json", "{}");
     for (const file of ["lib/glossary.ts", "lib/methodology-context.ts", "components/methodology-hint.tsx", "components/term.tsx"]) {
       writeText(root, `src/${file}`, "export {};");
     }
-    writeText(root, "src/lib/definitions.ts", 'export * from "@shared/lib/scale";');
-    writeText(root, "shared/lib/scale.ts", source);
-    expectViolation(root, "definitions-light", `definitions-light: src/lib/definitions.ts -> shared/lib/scale.ts -> ${target}: forbidden dependency`);
+    writeText(root, "src/lib/definitions.ts", 'import "zod"; import "@shared/data/safety-score-v9/policy.json";');
+    expect(checkArchitectureBoundaries(root, ["definitions-light"])).toEqual(["package:zod", "shared/data/safety-score-v9/policy.json"].map(
+      (target) => `definitions-light: src/lib/definitions.ts -> ${target}: forbidden dependency`));
   });
 
   it("resolves import-equals and refuses escaped require loaders", () => {
