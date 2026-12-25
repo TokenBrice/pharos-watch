@@ -214,6 +214,21 @@
         "shared/data/stablecoins/listing-decisions.json"
       ],
       "origin": "#2739, #2790"
+    },
+    {
+      "id": "DEC-20261225-1",
+      "date": "2026-12-25",
+      "domain": "supply-scores-and-history",
+      "question": "How are the questions that were open after the third release of the 2026-12-24 issue pass settled?",
+      "decision": "The database clean-up of #2408 is planned for Sunday 2026-12-27, 09:00 to 11:00 UTC, not at night; whether it goes ahead is asked again on December 26. AUSD is published at Agora's own circulating count, about 92.15 instead of 108.1 million, without the 0.2% on Sui, Injective and CORE that Pharos cannot read. A depegged coin without a price keeps its last depeg penalty until a price returns. A script is prepared that adds the two missing FDUSD recoveries of December 23 (3.45 million) to the freeze tracker. The 12 stored hours with apxUSD burns, 11 of them from the issuer's own wallet, stay as they are. Two errors in the USDT supply are reported to DefiLlama: the missing Liquid supply and the double-counted Kusama supply.",
+      "bindsTo": [
+        "docs/supply-snapshot.md",
+        "shared/data/methodology-changelogs/mint-burn-flow/v6.json",
+        "shared/data/stablecoins/coins/ausd-agora.json",
+        "shared/lib/onchain-supply-probe.ts",
+        "worker/src/lib/safety-score-v9/fact-set-peg-supply.ts"
+      ],
+      "origin": "#2408, #2739, #2813"
     }
   ]
 }
