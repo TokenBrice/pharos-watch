@@ -496,8 +496,7 @@ export function buildPeg(context: AssetBuildContext): V9AssetFactsV2["peg"] {
     referenceKind: reference?.referenceKind ?? "other",
     referenceKey: reference?.referenceKey ?? `unresolved:${context.asset.assetId}`,
     methodologyVersion: peg.methodologyVersion,
-    pegScore: complete || hasPartialActiveDepegEvidence ||
-      ((!referenceAdmitted || peg.pegReferenceUnavailable === true) && historyAdmitted) ? pegScore : recordedPegScore,
+    pegScore: complete || hasPartialActiveDepegEvidence ? pegScore : recordedPegScore,
     // The v8 peg summary reports signed deviation; the v9 peg fact carries the
     // magnitude per its nonnegative schema contract.
     currentDeviationBps: complete && quoteClockKnown ? Math.abs(currentDeviationBps ?? 0) : null,

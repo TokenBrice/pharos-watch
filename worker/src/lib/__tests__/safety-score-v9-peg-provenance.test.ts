@@ -527,15 +527,15 @@ describe("direct peg fact builder", () => {
     });
   });
 
-  it.each([true, undefined])("does not hide an explicit current-price failure behind a quiet history: %s", (currentPriceUnavailable) => {
+  it.each(["currentPriceUnavailable", "pegReferenceUnavailable", undefined] as const)("does not hide an explicit read failure behind a quiet history: %s", (flag) => {
     const { baseInputGenerationId: _base, ...rest } = makeV9FixedInput({ currentDeviationBps: null, eventCount: 0, worstDeviationBps: null, lastEventAt: null, activeDepeg: false });
     const id = rest.activeAssetIds[0]!;
-    const c = factBuilderContext(createReportCardsFixedInput({ ...rest, pegDataById: { ...rest.pegDataById, [id]: { ...rest.pegDataById[id]!, currentPriceUnavailable } } }));
+    const c = factBuilderContext(createReportCardsFixedInput({ ...rest, pegDataById: { ...rest.pegDataById, [id]: { ...rest.pegDataById[id]!, ...(flag && { [flag]: true }) } } }));
     const peg = buildPeg(c);
-    expect(peg.status.observationState).toBe(currentPriceUnavailable ? "bounded-unknown" : "known");
-    expect([peg.currentDeviationBps, peg.pegScore === null]).toEqual(currentPriceUnavailable ? [null, true] : [0, false]);
-    if (currentPriceUnavailable) expect(gapCodes(c)).toContainEqual(expect.objectContaining({ causeProof: expect.objectContaining({ cause: "A", producerState: "producer-failed", rejectionCode: "peg-current-price-unavailable" }) }));
-    else expect(c.gaps.size).toBe(0);
+    expect(peg.status.observationState).toBe(flag ? "bounded-unknown" : "known");
+    expect([peg.currentDeviationBps, peg.pegScore === null]).toEqual(flag ? [null, true] : [0, false]);
+    if (flag === "currentPriceUnavailable") expect(gapCodes(c)).toContainEqual(expect.objectContaining({ causeProof: expect.objectContaining({ cause: "A", producerState: "producer-failed", rejectionCode: "peg-current-price-unavailable" }) }));
+    if (!flag) expect(c.gaps.size).toBe(0);
   });
 
   it("does not replace an absent peg observation with neutral peg values", () => {
