@@ -3,7 +3,7 @@
     "version": "7.72",
     "title": "AUSD and MAI that their issuers hold themselves no longer count, xDAI counts the native coin, and HBD its market price",
     "date": "2026-12-25",
-    "effectiveAt": 1798212600,
+    "effectiveAt": 1798210800,
     "summary": "The supplies of AUSD and MAI leave out tokens that their issuers, Agora and QiDao, hold themselves. The supply of xDAI is the native coin of Gnosis Chain, not only the part wrapped as WXDAI. HBD is valued at its market price instead of $1. Comparisons across this date are withheld, so the step does not look like a loss.",
     "impact": [
       "xDAI goes from 32.1 million to 38.5 million: what Gnosis Chain's bridge minted less what it burned. Its stored days, back to March 2, 2021, were corrected to the same count first, so the chart has no step. No Safety Score changes.",

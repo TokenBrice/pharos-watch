@@ -3,7 +3,7 @@
     "version": "10.73",
     "title": "Open depegs and weak exits keep counting while a price is missing",
     "date": "2026-12-25",
-    "effectiveAt": 1798212600,
+    "effectiveAt": 1798210800,
     "summary": "A coin that is off its peg now loses points for that on top of the points for its past depegs. When such a coin lost its price, this extra penalty was dropped at once, and the score could rise. It now stays until a trusted price returns or the depeg closes. A weak exit result and the penalty for past depegs stay in a similar way. The evidence for USDGO and PYUSD is corrected. On December 25 figures, 1 coin changes grade and 4 more change score within their grade. AUSD's step from 69 to 68 comes from its new supply count and is not part of this figure.",
     "impact": [
       "The coin keeps the penalty of its last trusted price, however long the outage lasts. The next trusted price on the same side of the peg replaces it, and a trusted price back at the peg ends it. A coin whose last trusted price was at its peg, or that never had a trusted price, gets no penalty from this rule. A price that our depeg check does not accept neither starts nor ends a penalty, even when it shows the coin at its peg.",

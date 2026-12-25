@@ -3,7 +3,7 @@
     "version": "6.56",
     "title": "Coins in wallets of their issuer or protocol no longer count as flows",
     "date": "2026-12-25",
-    "effectiveAt": 1798212600,
+    "effectiveAt": 1798210800,
     "summary": "Pharos leaves coins that their issuer or protocol still holds out of some supplies. Coins created in or destroyed from those wallets no longer count as mints or burns either. This was already so for apxUSD and now covers msUSD, AUSD, XAUm and GGBR.",
     "impact": [
       "The rule also covers two wallets that supply still counts: Metronome's contract that creates msUSD, and the wallet from which Agora destroys AUSD.",

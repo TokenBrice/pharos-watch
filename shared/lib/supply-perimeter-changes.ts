@@ -42,8 +42,8 @@ export const MARKET_PERIMETER_MARKERS: readonly MarketPerimeterMarker[] = [
 export const RELEASE_2026_12_24_CHANGED_AT = Date.parse("2026-12-24T23:30:00Z") / 1000;
 /** The same for the release after it (#2813), planned for a merge at 07:25 UTC. */
 const RELEASE_2026_12_25_CHANGED_AT = Date.parse("2026-12-25T07:30:00Z") / 1000;
-/** The same for the second release of that day (#2813, #2780). Provisional, planned for 15:30 UTC. */
-export const RELEASE_2026_12_25_SECOND_CHANGED_AT = Date.parse("2026-12-25T15:30:00Z") / 1000;
+/** The same for the second release of that day (#2813, #2780). Provisional, planned for 15:00 UTC. */
+export const RELEASE_2026_12_25_SECOND_CHANGED_AT = Date.parse("2026-12-25T15:00:00Z") / 1000;
 
 /**
  * changedAt is first publication of the redefined quantity; evidence may have been read earlier.
