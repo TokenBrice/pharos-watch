@@ -9,7 +9,19 @@ import { ScreenerTable } from "@/components/screener/screener-table";
 import { getSupplyChangePercent } from "@/components/stablecoin-directory/stablecoin-table-logic";
 import { useStablecoins } from "@/hooks/use-stablecoins";
 import { logosById } from "@/lib/logos";
-import { usePegSummary, useReportCardsV9Table, useStressSignals, useDexLiquidityTable } from "@/hooks/api-hooks";
+import {
+  useDexLiquidityTable,
+  usePegSummary,
+  useRedemptionBackstops,
+  useReportCardsV9Table,
+  useStressSignals,
+  useYieldRankingsSummary,
+} from "@/hooks/api-hooks";
+import {
+  EMPTY_SCREENER_CROSS_DOMAIN_PAYLOAD,
+  hydrateScreenerCrossDomainIndex,
+  type ScreenerCrossDomainPayload,
+} from "@/lib/screener-cross-domain";
 import { getNextSortState } from "@/hooks/use-sort";
 import { useUrlSearchSync } from "@/hooks/use-url-search-sync";
 import { useUrlFilters } from "@/hooks/use-url-filters";
@@ -68,7 +80,7 @@ const SCREENABLE_COINS = CLIENT_TRACKED_STABLECOINS
   });
 const SCREENABLE_FUND_COUNT = SCREENABLE_COINS.filter((entry) => entry.isTokenizedFund).length;
 
-const EXPORT_COLUMNS: CsvColumn<ScreenerRow>[] = [
+const BASE_EXPORT_COLUMNS: CsvColumn<ScreenerRow>[] = [
   { header: "id", accessor: (row) => row.id },
   { header: "symbol", accessor: (row) => row.symbol },
   { header: "name", accessor: (row) => row.name },
@@ -110,11 +122,60 @@ const EXPORT_COLUMNS: CsvColumn<ScreenerRow>[] = [
       ? null
       : MINT_AUTHORITY_SCORE_FILTER_CONFIG[row.mintAuthorityScoreBand].label,
   },
+  { header: "custodian_entities", accessor: (row) => row.directCustodianNames?.join("; ") ?? "" },
+  { header: "infra_rails", accessor: (row) => row.infraNames?.join("; ") ?? "" },
+  { header: "borrow_market_protocols", accessor: (row) => row.borrowProtocolIds?.join("; ") ?? "" },
+  { header: "mica_status", accessor: (row) => row.micaStatus ?? "" },
+  { header: "genius_status", accessor: (row) => row.geniusStatus ?? "" },
 ];
 
-export function ScreenerClient() {
+type LazyExportFeedState = "loaded" | "not-loaded" | "unavailable";
+
+function resolveLazyExportFeedState(
+  enabled: boolean,
+  hasData: boolean,
+  isLoading: boolean,
+  error: unknown,
+): LazyExportFeedState {
+  if (hasData) return "loaded";
+  if (!enabled) return "not-loaded";
+  if (error || !isLoading) return "unavailable";
+  return "not-loaded";
+}
+
+function buildScreenerExportColumns(
+  yieldFeedState: LazyExportFeedState,
+  redemptionFeedState: LazyExportFeedState,
+): CsvColumn<ScreenerRow>[] {
+  return [
+    ...BASE_EXPORT_COLUMNS,
+    {
+      header: "yield_apy_30d",
+      accessor: (row) => (yieldFeedState === "loaded" ? (row.yieldApy30d ?? "") : yieldFeedState),
+    },
+    {
+      header: "pys_score",
+      accessor: (row) => (yieldFeedState === "loaded" ? (row.pysScore ?? "") : yieldFeedState),
+    },
+    {
+      header: "redemption_route_family",
+      accessor: (row) =>
+        redemptionFeedState === "loaded" ? (row.redemptionRouteFamily ?? "") : redemptionFeedState,
+    },
+  ];
+}
+
+export function ScreenerClient({
+  crossDomainPayload = EMPTY_SCREENER_CROSS_DOMAIN_PAYLOAD,
+}: {
+  crossDomainPayload?: ScreenerCrossDomainPayload;
+} = {}) {
   const hasHydrated = useHydrated();
   const logos = logosById;
+  const crossDomainIndex = useMemo(
+    () => hydrateScreenerCrossDomainIndex(crossDomainPayload),
+    [crossDomainPayload],
+  );
   const {
     data: stablecoinsData,
     isLoading: isStablecoinsLoading,
@@ -163,6 +224,38 @@ export function ScreenerClient() {
     enabled: hasHydrated,
     fallback: SCREENER_FILTER_DEFAULTS,
   });
+
+  const [exportSourcesRequested, setExportSourcesRequested] = useState(false);
+  const yieldEnabled = hasHydrated && (filters.yieldMin > 0 || filters.pysMin > 0 || exportSourcesRequested);
+  const redemptionEnabled = hasHydrated && (filters.redemptionFamily.length > 0 || exportSourcesRequested);
+
+  const {
+    data: yieldData,
+    isLoading: isYieldLoading,
+    error: yieldError,
+  } = useYieldRankingsSummary({ enabled: yieldEnabled });
+  const {
+    data: redemptionData,
+    isLoading: isRedemptionLoading,
+    error: redemptionError,
+  } = useRedemptionBackstops({ enabled: redemptionEnabled });
+
+  const yieldExportState = resolveLazyExportFeedState(
+    yieldEnabled,
+    yieldData != null,
+    isYieldLoading,
+    yieldError,
+  );
+  const redemptionExportState = resolveLazyExportFeedState(
+    redemptionEnabled,
+    redemptionData != null,
+    isRedemptionLoading,
+    redemptionError,
+  );
+  const exportColumns = useMemo(
+    () => buildScreenerExportColumns(yieldExportState, redemptionExportState),
+    [yieldExportState, redemptionExportState],
+  );
 
   // Normalize legacy singular deep-link aliases (e.g. `/screener/?mechanism=cdp`)
   // into the canonical plural URL schema, once after hydration. Pins
@@ -217,6 +310,10 @@ export function ScreenerClient() {
   // Source-local projections must not be rebuilt (or readmitted) whenever a
   // sibling query arrives.
   const pegById = useMemo(() => buildPegSummaryCoinMap(pegData?.coins), [pegData?.coins]);
+  const yieldById = useMemo(
+    () => new Map((yieldData?.rankings ?? []).map((entry) => [entry.id, entry])),
+    [yieldData?.rankings],
+  );
   const safetyProjection = useMemo(
     () => reportData ? buildV9SafetyTableMap(reportData, reportData.safetyScoreIdentity) : null,
     [reportData],
@@ -292,10 +389,23 @@ export function ScreenerClient() {
         mintAuthorityScoreBadgeClassName: mintAuthorityScore?.badgeClassName ?? null,
         mintAuthorityScoreDetail: mintAuthorityScore?.detail ?? null,
         states: coinStates.get(meta.id),
+        chains: meta.chainIds,
+        directEntityIds: crossDomainIndex?.byCoinId.get(meta.id)?.directEntityIds,
+        directCustodianIds: crossDomainIndex?.byCoinId.get(meta.id)?.directCustodianIds,
+        directCustodianNames: crossDomainIndex?.byCoinId.get(meta.id)?.directCustodianNames,
+        infraEntityIds: crossDomainIndex?.byCoinId.get(meta.id)?.infraEntityIds,
+        infraNames: crossDomainIndex?.byCoinId.get(meta.id)?.infraNames,
+        hasBorrowExposure: crossDomainIndex?.byCoinId.get(meta.id)?.hasBorrowExposure ?? false,
+        borrowProtocolIds: crossDomainIndex?.byCoinId.get(meta.id)?.borrowProtocolIds,
+        micaStatus: crossDomainIndex?.byCoinId.get(meta.id)?.micaStatus ?? null,
+        geniusStatus: crossDomainIndex?.byCoinId.get(meta.id)?.geniusStatus ?? null,
+        yieldApy30d: yieldById.get(meta.id)?.apy30d ?? yieldById.get(meta.id)?.currentApy ?? null,
+        pysScore: yieldById.get(meta.id)?.pharosYieldScore ?? null,
+        redemptionRouteFamily: redemptionData?.coins[meta.id]?.routeFamily ?? null,
       });
     }
     return rows;
-  }, [stablecoinsData, pegById, safetyById, safetyPublicationAvailable, stressData, dexData, coinStates]);
+  }, [stablecoinsData, pegById, safetyById, safetyPublicationAvailable, stressData, dexData, coinStates, crossDomainIndex, yieldById, redemptionData]);
 
   const scoreFilterDataState = resolveScreenerFilterDataState(filters, {
     dews: { loading: isStressLoading, hasData: stressData != null, error: stressError },
@@ -304,6 +414,8 @@ export function ScreenerClient() {
     liquidity: { loading: isDexLoading, hasData: dexData != null, error: dexError },
     // Deadline states wait for the visitor's day clock: loading until then, never zero matches.
     clock: { loading: !clockReady, hasData: clockReady },
+    yield: { loading: isYieldLoading, hasData: yieldData != null, error: yieldError },
+    redemption: { loading: isRedemptionLoading, hasData: redemptionData != null, error: redemptionError },
   });
   const normalizedSearch = deferredSearch.trim().toLowerCase();
   const filteredRows = useMemo(() => {
@@ -443,6 +555,7 @@ export function ScreenerClient() {
     <div className="space-y-4">
       <ScreenerToolbar
         filters={filters}
+        crossDomainIndex={crossDomainIndex}
         searchQuery={searchInput}
         onSearchChange={setSearchInput}
         matchingRows={matchingRows}
@@ -454,7 +567,7 @@ export function ScreenerClient() {
         rightSlot={
           <TableExportMenu
             data={exportRows}
-            columns={EXPORT_COLUMNS}
+            columns={exportColumns}
             filename="screener"
             asOfISO={exportAsOfISO}
             sourceGenerations={sourceGenerations}
@@ -468,6 +581,9 @@ export function ScreenerClient() {
             triggerLabel={dataState === "loading" ? "Loading" : "Export"}
             triggerClassName="min-w-24"
             disabled={dataState !== "ready"}
+            onOpenChange={(open) => {
+              if (open) setExportSourcesRequested(true);
+            }}
           />
         }
       />

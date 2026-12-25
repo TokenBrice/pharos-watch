@@ -38,12 +38,12 @@ export function CoreTopRail() {
 
   if (chromeless) return null;
   if (!home && isBelowDesktop) {
-    return <div data-testid="core-top-rail-placeholder" aria-hidden="true" className="hidden min-h-10 lg:block" />;
+    return <div data-testid="core-top-rail-placeholder" aria-hidden="true" className="pharos-no-print hidden min-h-10 lg:block" />;
   }
   const ready = !editorial || readyEditorialPath === pathname;
 
   return (
-    <div className={home ? "min-h-10" : "hidden min-h-10 lg:block"}>
+    <div className={home ? "pharos-no-print min-h-10" : "pharos-no-print hidden min-h-10 lg:block"}>
       {ready ? <HomepageTape placement="top" /> : null}
     </div>
   );

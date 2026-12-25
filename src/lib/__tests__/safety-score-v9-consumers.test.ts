@@ -228,13 +228,11 @@ const cohort = () => resOf(
 );
 
 describe("compact score consumer equivalence", () => {
-  it("accepts optional local exposure in full, table and detail readers without table emission", () => {
+  it("accepts optional local exposure in full, table and detail readers and emits it", () => {
     const full = cohort(), exposure = { worstQuality: 60, coveredShare: 0.99, slices: [{ deploymentLabel: "Ethereum vault", share: 0.99, quality: 60 }], moreCount: 0 };
     full.cards[0]!.localAuthorityExposure = exposure;
     expect(CurrentSchema.parse(full).cards[0]!.localAuthorityExposure).toEqual(exposure);
     const table = toTable(full);
-    expect(table.cards[0]).not.toHaveProperty("localAuthorityExposure");
-    table.cards[0]!.localAuthorityExposure = exposure;
     expect(TableSchema.parse(table).cards[0]!.localAuthorityExposure).toEqual(exposure);
     expect(DetailSchema.parse(toDetail(full, full.cards[0]!.id)).cards[0]!.localAuthorityExposure).toEqual(exposure);
     expect(isOk(TableSchema, { ...table, cards: table.cards.map((c, i) => i === 0 ? { ...c, localAuthorityExposure: { ...exposure, slices: Array(4).fill(exposure.slices[0]) } } : c) })).toBe(false);

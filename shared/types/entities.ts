@@ -7,13 +7,14 @@ import {
 import { StablecoinLinkSchema } from "./stablecoin-meta-primitives";
 import { HttpUrlSchema } from "./validators";
 
-const ENTITY_KIND_VALUES = [
+export const ENTITY_KIND_VALUES = [
   "legal-entity",
   "protocol-network",
   "sovereign-issuer",
 ] as const;
+export type EntityKind = (typeof ENTITY_KIND_VALUES)[number];
 
-const ENTITY_ROLE_VALUES = [
+export const ENTITY_ROLE_VALUES = [
   "custodian",
   "subcustodian",
   "bank",
@@ -57,7 +58,7 @@ const EXPOSURE_LAYER_VALUES = [
 ] as const;
 export type ExposureLayer = (typeof EXPOSURE_LAYER_VALUES)[number];
 
-const REGULATORY_PERIMETER_VALUES = [
+export const REGULATORY_PERIMETER_VALUES = [
   "us-federal-bank-or-trust",
   "us-state-trust-or-mtl",
   "eu-mica-emi-or-credit",
@@ -72,6 +73,7 @@ const REGULATORY_PERIMETER_VALUES = [
   "sovereign",
   "unknown",
 ] as const;
+export type RegulatoryPerimeter = (typeof REGULATORY_PERIMETER_VALUES)[number];
 
 const ALIAS_CONFIDENCE_VALUES = ["verified", "probable"] as const;
 export type AliasConfidence = (typeof ALIAS_CONFIDENCE_VALUES)[number];
@@ -205,6 +207,7 @@ export const CanonicalEntitiesFileSchema = z
       });
     }
   });
+export type CanonicalEntitiesFile = z.output<typeof CanonicalEntitiesFileSchema>;
 
 const EntityAliasBindingSchema = z.strictObject({
   raw: CanonicalTextSchema,
@@ -282,6 +285,7 @@ const ClientEntitySummarySchema = z.strictObject({
   lei: z.string().regex(LEI_PATTERN).optional(),
   website: HttpUrlSchema.optional(),
 });
+export type ClientEntitySummary = z.output<typeof ClientEntitySummarySchema>;
 
 const ClientCorporateGroupSummarySchema = z.strictObject({
   groupId: CorporateGroupIdSchema,
@@ -290,6 +294,7 @@ const ClientCorporateGroupSummarySchema = z.strictObject({
   ringFencingNote: CanonicalTextSchema,
   memberEntityIds: z.array(EntityIdSchema),
 });
+export type ClientCorporateGroupSummary = z.output<typeof ClientCorporateGroupSummarySchema>;
 
 const ClientCoinEntityLinkSchema = z.strictObject({
   entityId: EntityIdSchema,

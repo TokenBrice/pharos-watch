@@ -4,6 +4,7 @@ import { ReviewChanges } from "./review-changes";
 import { triggerFileDownload } from "@/lib/exports/download";
 import { resetInvalidPortfolio } from "@/lib/portfolio-storage";
 import { useEffect, useMemo, useCallback, useState, useRef } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useReportCardsV9Table } from "@/hooks/api-hooks";
 import { useCoinStates } from "@/hooks/use-coin-states";
@@ -34,6 +35,7 @@ import {
   PORTFOLIO_COIN_OPTION_IDS,
   buildHeldCardIds,
   computePortfolioConcentrations,
+  formatUsd,
   groupDependencyExposure,
   rankExceptionalHoldings,
 } from "./model";
@@ -46,6 +48,8 @@ import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-regist
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { ECONOMIC_CONTROL_LABEL } from "@shared/lib/classification";
 import { describePartialEvidence, formatPartialEvidenceGap } from "@/lib/safety-score-reason-labels";
+import type { PortfolioWorkbenchStaticData } from "@/lib/portfolio-workbench/static-data";
+import type { PortfolioWorkbenchClocks } from "@/components/portfolio/workbench/portfolio-institutional-workbench";
 
 // ---------------------------------------------------------------------------
 // PortfolioClient
@@ -69,12 +73,21 @@ function pillarFillClass(score: number): string {
 
 const EMPTY_SCENARIO_COIN_IDS: readonly string[] = [];
 
-export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS, reviewDates = {} }: { scenarioCoinIds?: readonly string[]; reviewDates?: Record<string, string> } = {}) {
+const PortfolioInstitutionalWorkbench = dynamic(
+  () =>
+    import("@/components/portfolio/workbench/portfolio-institutional-workbench").then(
+      (mod) => mod.PortfolioInstitutionalWorkbench,
+    ),
+  { ssr: false },
+);
+
+export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS, reviewDates = {}, workbenchData }: { scenarioCoinIds?: readonly string[]; reviewDates?: Record<string, string>; workbenchData?: PortfolioWorkbenchStaticData } = {}) {
   const logos = logosById;
   const watchlist = useWatchlist();
   const [toast, setToast] = useState<string | null>(null);
   const [shareFallbackUrl, setShareFallbackUrl] = useState<string | null>(null);
   const [lastAddedCoinId, setLastAddedCoinId] = useState<string | null>(null);
+  const [workbenchClocks, setWorkbenchClocks] = useState<PortfolioWorkbenchClocks | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout>>(null);
 
   // Wait for the browser URL snapshot before exposing or writing holdings;
@@ -126,6 +139,10 @@ export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS, rev
   const heldCards = useMemo(
     () => (reportData?.cards ?? []).filter((card) => heldCardIds.has(card.id)),
     [reportData?.cards, heldCardIds],
+  );
+  const safetyCardsById = useMemo(
+    () => new Map(heldCards.map((card) => [card.id, { grade: card.grade, score: card.score }])),
+    [heldCards],
   );
   const v9Projection = useMemo(
     () => reportData
@@ -228,9 +245,74 @@ export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS, rev
     setLastAddedCoinId(null);
   }, []);
 
+  const handleMergeHoldings = useCallback(
+    async (items: readonly { coinId: string; amount: number }[]): Promise<number> => {
+      if (items.length === 0) return 0;
+      const existingById = new Map(portfolio.holdings.map((holding) => [holding.coinId, holding.amount]));
+      const toAdd: { coinId: string; amount: number }[] = [];
+      let updatedCount = 0;
+
+      for (const item of items) {
+        const existing = existingById.get(item.coinId);
+        if (existing !== undefined) {
+          portfolio.setAmount(item.coinId, existing + item.amount);
+          updatedCount += 1;
+        } else {
+          toAdd.push(item);
+        }
+      }
+      if (toAdd.length > 0) {
+        const added = await portfolio.addHoldings(toAdd);
+        updatedCount += added.length;
+      }
+      if (updatedCount > 0) {
+        setShareFallbackUrl(null);
+        showToast(`Imported ${updatedCount} ${updatedCount === 1 ? "holding" : "holdings"}`);
+      }
+      return updatedCount;
+    },
+    [portfolio, showToast],
+  );
+
+  const reportCardsClockIso =
+    typeof reportCardsMeta?.updatedAt === "number" &&
+    Number.isFinite(reportCardsMeta.updatedAt) &&
+    reportCardsMeta.updatedAt > 0
+      ? new Date(reportCardsMeta.updatedAt * 1000).toISOString()
+      : null;
+
   return (
-    <div>
+    <div data-pharos-print-root="portfolio">
       <div className={portfolio.initialized ? "space-y-6" : "hidden space-y-6 [html[data-portfolio-empty]_&]:block"}>
+        {/* Print-only Risk-Committee Tear-Sheet masthead renders first before holdings & analysis cards */}
+        {portfolio.totalUsd > 0 ? (
+          <section
+            className="pharos-print-only space-y-2 border-b border-border pb-4"
+            aria-label="Risk-Committee Tear-Sheet summary"
+          >
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 className="text-xl font-bold text-foreground">Pharos Risk-Committee Tear-Sheet</h2>
+              <span className="pharos-numeric text-sm font-semibold text-foreground">
+                Book size: {formatUsd(portfolio.totalUsd)} ({portfolio.holdings.length}{" "}
+                {portfolio.holdings.length === 1 ? "holding" : "holdings"})
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Source clocks (UTC): Safety Scores {workbenchClocks?.reportCards ?? reportCardsClockIso ?? "unavailable"} ·
+              Dependency Graph {workbenchClocks?.dependencyGraph ?? "unavailable"} · Scenarios{" "}
+              {workbenchClocks?.dependencyScenarios ?? "unavailable"} · Redemption{" "}
+              {workbenchClocks?.redemptionBackstops ?? "unavailable"} · Yield{" "}
+              {workbenchClocks?.yieldRankings ?? "unavailable"}.
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Methodology disclosures (ADR-28/30/34): Unavailable or unmeasured values stay explicitly undisclosed and
+              are never coerced to zero or split 1/N. Legal entities remain ring-fenced across jurisdictions; corporate
+              group rollups and borrow-market collateral disclosures are informational and excluded from Safety Score
+              weights and Dependency Map edges.
+            </p>
+          </section>
+        ) : null}
+
         {portfolio.holdings.length > 0 && (
           <QueryFreshnessNotices
             error={reportCardsError}
@@ -406,6 +488,20 @@ export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS, rev
 
         {concentrations.length > 0 && <PortfolioConcentrationCard strips={concentrations} />}
 
+        {portfolio.initialized ? (
+          <PortfolioInstitutionalWorkbench
+            holdings={portfolio.holdings}
+            totalUsd={portfolio.totalUsd}
+            safetyAggregateScore={v9Projection?.status === "available" ? v9Projection.value.score : null}
+            safetyCardsById={safetyCardsById}
+            reportCardsUpdatedAtSec={reportCardsMeta?.updatedAt ?? null}
+            reportCardsGenerationId={reportData?.safetyScoreIdentity.publicationGenerationId ?? null}
+            workbenchData={workbenchData}
+            onMergeHoldings={handleMergeHoldings}
+            onSourceClocksChange={setWorkbenchClocks}
+          />
+        ) : null}
+
         {portfolio.holdings.length > 0 && (
           <>
             <h2 className="pharos-label">Holdings safety grades</h2>
@@ -462,12 +558,14 @@ export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS, rev
 
             <PortfolioFailureScenariosCallout coinIds={heldScenarioIds} />
 
-            <TelegramSubscribeCommand
-              coinIds={portfolioCoinIds}
-              headingId="portfolio-telegram-command-heading"
-              heading="Follow book in Telegram"
-              description="Copies a Telegram command for DEWS, depeg, and safety alerts on your portfolio holdings."
-            />
+            <div className="pharos-no-print">
+              <TelegramSubscribeCommand
+                coinIds={portfolioCoinIds}
+                headingId="portfolio-telegram-command-heading"
+                heading="Follow book in Telegram"
+                description="Copies a Telegram command for DEWS, depeg, and safety alerts on your portfolio holdings."
+              />
+            </div>
           </>
         )}
       </div>

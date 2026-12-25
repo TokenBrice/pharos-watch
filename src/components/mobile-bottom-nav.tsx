@@ -27,7 +27,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="fixed inset-x-0 bottom-0 z-chrome-dock border-t border-border/70 bg-background/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      className="pharos-no-print fixed inset-x-0 bottom-0 z-chrome-dock border-t border-border/70 bg-background/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
     >
       <div className="mx-auto grid h-[var(--mobile-bottom-nav-height)] max-w-xl grid-cols-5">
         {MOBILE_ROUTE_ITEMS.map((item) => {

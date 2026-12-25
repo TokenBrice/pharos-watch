@@ -6,6 +6,7 @@ import { projectDependencyGraph } from "@shared/types/dependency-graph";
 import { makeReportCardsV9Response, makeV9Card } from "@/test/fixtures/safety-score-v9";
 import { DependencyExposureResults } from "./dependency-exposure-results";
 import { selectDependencyScenario, DependencyScenarioChange } from "./dependency-scenario-view";
+import { ContagionStressCard } from "@/components/portfolio/workbench/contagion-stress-card";
 
 const query = vi.hoisted(() => ({ data: undefined as DependencyScenariosResponse | undefined, isError: false, nowSec: 1000 }));
 vi.mock("@/hooks/use-dependency-scenarios", () => ({ useDependencyScenarios: () => query }));
@@ -128,5 +129,13 @@ describe("modeled dependency results", () => {
       expect(view.container.textContent).not.toContain("-60");
       view.unmount();
     }
+    const h = [{ coinId: "root", amount: 500 }], card = (now: number, gen: string) => render(<ContagionStressCard holdings={h} scenariosResponse={data} isLoading={false} nowSec={now} baselinePublicationGenerationId={gen} baselineScoresById={new Map()} />);
+    const s = card(901 + DEPENDENCY_SCENARIOS_FRESHNESS_BUDGET_SEC, "pub");
+    expect(s.getByRole("status").textContent).toContain("Numbers are withheld");
+    expect(s.queryByText("-60")).toBeNull();
+    s.unmount();
+    const m = card(1000, "other");
+    expect([m.getByRole("status").textContent, m.getByText(/Covers \$500 of \$500/).textContent]).toEqual([expect.stringContaining("baseline report cards"), expect.stringContaining("$500")]);
+    m.unmount();
   });
 });

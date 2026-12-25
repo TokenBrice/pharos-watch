@@ -47,7 +47,7 @@ export function MobileUtilityDock() {
       {showDock ? (
         <div
           className={cn(
-            "pointer-events-none fixed inset-x-0 bottom-[calc(var(--mobile-bottom-nav-safe-height)+0.875rem)] z-chrome flex max-w-[100vw] justify-end overflow-x-clip px-4 sm:hidden",
+            "pharos-no-print pointer-events-none fixed inset-x-0 bottom-[calc(var(--mobile-bottom-nav-safe-height)+0.875rem)] z-chrome flex max-w-[100vw] justify-end overflow-x-clip px-4 sm:hidden",
             !prefersReducedMotion && "animate-in fade-in slide-in-from-bottom-2 duration-200",
           )}
         >
