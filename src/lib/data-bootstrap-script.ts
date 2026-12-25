@@ -6,7 +6,8 @@ import { getSiteDataBootstrapPolicy } from "@/lib/api-url";
 import type { DataBootstrapConfig } from "@/lib/data-bootstrap";
 import { DEFAULT_REQUEST_TIMEOUT_MS } from "@/lib/request-lifecycle";
 
-export const DATA_BOOTSTRAP_SCRIPT_SRC = "/data-bootstrap.js";
+const DATA_BOOTSTRAP_CONFIG_VERSION = 1 as const;
+export const DATA_BOOTSTRAP_SCRIPT_SRC = "/data-bootstrap.js?v=1";
 
 /** Build-only JSON manifest; consumed by the static external `/data-bootstrap.js` loader. */
 export function getHomepageDataBootstrapJson(): string {
@@ -25,6 +26,7 @@ export function getStablecoinDetailDataBootstrapJson(id: string): string {
 
 function serializeDataBootstrapConfig(route: string, descriptors: { path: string; queryKey: readonly unknown[] }[]): string {
   const config: DataBootstrapConfig = {
+    version: DATA_BOOTSTRAP_CONFIG_VERSION,
     route,
     requests: descriptors.flatMap((descriptor) => {
       const url = resolveSiteDataProxyPath(descriptor.path, "GET");

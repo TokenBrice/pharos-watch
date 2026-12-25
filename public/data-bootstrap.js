@@ -9,7 +9,7 @@
   } catch {
     return;
   }
-  if (!config || typeof config !== "object" || !Array.isArray(config.requests) || !config.policy) return;
+  if (!config || typeof config !== "object" || config.version !== 1 || !Array.isArray(config.requests) || !config.policy) return;
   var host = window.location.hostname;
   if (window.__pharosDataBootstrap || window.location.pathname !== config.route || config.policy.disabled) return;
   if (

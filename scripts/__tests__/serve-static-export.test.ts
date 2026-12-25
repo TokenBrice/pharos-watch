@@ -13,18 +13,9 @@ const roots: string[] = [];
 const servers: Server[] = [];
 
 afterEach(async () => {
-  await Promise.all(
-    servers.splice(0).map(
-      (server) =>
-        new Promise<void>((resolve, reject) => {
-          server.close((error) => {
-            if (error) reject(error);
-            else resolve();
-          });
-        }),
-    ),
-  );
-  await Promise.all(roots.splice(0).map((root) => rm(root, { force: true, recursive: true })));
+  await Promise.all(servers.splice(0).map((s) => new Promise<void>((res, rej) => s.close((e) => (e ? rej(e) : res())))));
+  await Promise.all(roots.splice(0).map((r) => rm(r, { force: true, recursive: true })));
+  vi.unstubAllEnvs();
 });
 
 async function makeRoot() {
@@ -34,18 +25,10 @@ async function makeRoot() {
 }
 
 async function listen(server: Server) {
-  await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      server.off("error", reject);
-      resolve();
-    });
-  });
+  await new Promise<void>((res, rej) => server.once("error", rej).listen(0, "127.0.0.1", () => { server.off("error", rej); res(); }));
   servers.push(server);
   const address = server.address();
-  if (!address || typeof address === "string") {
-    throw new Error("Server did not bind to a TCP port");
-  }
+  if (!address || typeof address === "string") throw new Error("Server did not bind");
   return `http://127.0.0.1:${address.port}`;
 }
 
@@ -112,6 +95,11 @@ describe("serve-static-export", () => {
     await writeFile(path.join(root, "pharoswatchbot", "app", "index.html"), "<html><body>🌊é<script>self.__next_f.push([0])</script></body></html>");
     const { releaseSalt } = await markExportScripts(root);
     expect(parseReleaseSaltManifest(await readFile(path.join(root, "__pharos_csp.json"), "utf8")).releaseSalt).toBe(releaseSalt);
+    await writeFile(path.join(root, "pharoswatchbot", "app", "index.md"), "# Updated MD");
+    const afterMd = (await markExportScripts(root)).releaseSalt;
+    await writeFile(path.join(root, "_headers"), "/*\n  X-Test: 1\n");
+    const afterHeaders = (await markExportScripts(root)).releaseSalt;
+    expect(new Set([releaseSalt, afterMd, afterHeaders]).size).toBe(3);
     const baseUrl = await startExport(root);
     const res = await fetch(`${baseUrl}/pharoswatchbot/app/`);
     const csp = res.headers.get("Content-Security-Policy") ?? "";
@@ -158,89 +146,31 @@ describe("serve-static-export", () => {
   });
 
   it("proxies allowlisted /_site-data paths to their API upstream paths", async () => {
-    const upstream = createServer((req, res) => {
+    const upstream = await listen(createServer((req, res) => {
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-      res.end(
-        JSON.stringify({
-          url: req.url,
-          siteSecret: req.headers["x-pharos-site-proxy-secret"] ?? null,
-        }),
-      );
-    });
-    const upstreamBaseUrl = await listen(upstream);
-
-    const baseUrl = await startExport(await makeRoot(), { siteApiBaseUrl: upstreamBaseUrl });
-    const previousSecret = process.env.STATIC_EXPORT_SITE_API_SHARED_SECRET;
-    process.env.STATIC_EXPORT_SITE_API_SHARED_SECRET = "site-secret";
-
-    try {
-      const response = await fetch(`${baseUrl}/_site-data/stablecoins?limit=1`);
-
-      expect(response.status).toBe(200);
-      await expect(response.json()).resolves.toEqual({
-        url: "/api/stablecoins?limit=1",
-        siteSecret: "site-secret",
-      });
-    } finally {
-      if (previousSecret == null) {
-        delete process.env.STATIC_EXPORT_SITE_API_SHARED_SECRET;
-      } else {
-        process.env.STATIC_EXPORT_SITE_API_SHARED_SECRET = previousSecret;
-      }
-    }
+      res.end(JSON.stringify({ url: req.url, siteSecret: req.headers["x-pharos-site-proxy-secret"] ?? null }));
+    }));
+    const baseUrl = await startExport(await makeRoot(), { siteApiBaseUrl: upstream });
+    vi.stubEnv("STATIC_EXPORT_SITE_API_SHARED_SECRET", "site-secret");
+    const response = await fetch(`${baseUrl}/_site-data/stablecoins?limit=1`);
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ url: "/api/stablecoins?limit=1", siteSecret: "site-secret" });
   });
 
   it("proxies POST bodies and headers for public write endpoints", async () => {
-    const upstream = createServer((req, res) => {
+    const upstream = await listen(createServer((req, res) => {
       let body = "";
-      req.setEncoding("utf8");
-      req.on("data", (chunk) => {
-        body += chunk;
+      req.setEncoding("utf8").on("data", (c) => { body += c; }).on("end", () => {
+        res.writeHead(400, { "Content-Type": "application/json; charset=utf-8", "X-Upstream-Method": req.method ?? "" });
+        res.end(JSON.stringify({ method: req.method, url: req.url, contentType: req.headers["content-type"], body }));
       });
-      req.on("end", () => {
-        res.writeHead(400, {
-          "Content-Type": "application/json; charset=utf-8",
-          "X-Upstream-Method": req.method ?? "",
-        });
-        res.end(
-          JSON.stringify({
-            method: req.method,
-            url: req.url,
-            contentType: req.headers["content-type"],
-            body,
-          }),
-        );
-      });
-    });
-    const upstreamBaseUrl = await listen(upstream);
-
-    const baseUrl = await startExport(await makeRoot(), { apiBaseUrl: upstreamBaseUrl });
-
-    const claimResponse = await fetch(`${baseUrl}/api/donor-key-claims`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: "{not-json",
-    });
-    const feedbackResponse = await fetch(`${baseUrl}/api/feedback`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: "{not-json",
-    });
-
-    expect(claimResponse.status).toBe(400);
-    await expect(claimResponse.json()).resolves.toEqual({
-      method: "POST",
-      url: "/api/donor-key-claims",
-      contentType: "application/json",
-      body: "{not-json",
-    });
-    expect(feedbackResponse.status).toBe(400);
-    await expect(feedbackResponse.json()).resolves.toEqual({
-      method: "POST",
-      url: "/api/feedback",
-      contentType: "application/json",
-      body: "{not-json",
-    });
+    }));
+    const baseUrl = await startExport(await makeRoot(), { apiBaseUrl: upstream });
+    for (const url of ["/api/donor-key-claims", "/api/feedback"]) {
+      const r = await fetch(`${baseUrl}${url}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{not-json" });
+      expect(r.status).toBe(400);
+      await expect(r.json()).resolves.toEqual({ method: "POST", url, contentType: "application/json", body: "{not-json" });
+    }
   });
 
   it("refuses encoded traversal and unallowlisted site data without contacting upstream", async () => {

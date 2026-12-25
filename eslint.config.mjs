@@ -258,6 +258,12 @@ const eslintConfig = defineConfig([
     ignores: DESIGN_TEST_IGNORES,
     rules: { "pharos/require-cron-result-helper": "error" },
   },
+  {
+    // Intentional parser-time synchronous first-party data-bootstrap loader
+    // (docs/security-governance.md#csp-posture).
+    files: ["src/components/data-bootstrap-script.tsx"],
+    rules: { "@next/next/no-sync-scripts": "off" },
+  },
 ]);
 
 export default eslintConfig;

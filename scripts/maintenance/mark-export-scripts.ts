@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parse, type DefaultTreeAdapterTypes } from "parse5";
@@ -37,8 +38,8 @@ const CLASSIC_JS_MIME_TYPES = new Set([
 const BODY_TAIL_SCRIPT_PATTERN =
   /^\s*(?:requestAnimationFrame\(function\(\)\{\$RT=|\$R[A-Z]\b|\(self\.__next_f\s*=|self\.__next_f\.push\()/;
 
-function sha256Hex(content: string): string {
-  return createHash("sha256").update(content, "utf8").digest("hex");
+function sha256Hex(content: string | Uint8Array): string {
+  return createHash("sha256").update(content).digest("hex");
 }
 
 function escapeHtmlAttr(value: string): string {
@@ -193,14 +194,35 @@ export function externalizeHtmlInlineScripts(
   return { html: rewritten, externalizedCount: scripts.length };
 }
 
-export async function markExportScripts(root: string): Promise<{
+async function collectFunctionsSourceDigests(repoRoot: string): Promise<string[]> {
+  const functionsDir = join(repoRoot, "functions");
+  const entries = (await readdir(functionsDir, { recursive: true, withFileTypes: true }))
+    .filter((entry) => {
+      if (!entry.isFile()) return false;
+      const fullRel = join(entry.parentPath, entry.name).slice(functionsDir.length + 1).replaceAll("\\", "/");
+      if (fullRel.includes("__tests__/") || /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(fullRel)) return false;
+      return /\.(?:[cm]?[jt]sx?|json)$/.test(fullRel);
+    })
+    .map((entry) => join(entry.parentPath, entry.name).slice(functionsDir.length + 1).replaceAll("\\", "/"))
+    .sort();
+  return Promise.all(
+    entries.map(async (rel) => `fn:${rel}:${sha256Hex(await readFile(join(functionsDir, rel)))}`),
+  );
+}
+
+export async function markExportScripts(
+  root: string,
+  { repoRoot = process.cwd() }: { repoRoot?: string } = {},
+): Promise<{
   htmlCount: number;
   externalizedFiles: number;
   savedBytes: number;
   releaseSalt: string;
 }> {
   const start = performance.now();
-  const files = (await readdir(root, { recursive: true })).filter((file) => /\.html$/i.test(file)).sort();
+  const exported = (await readdir(root, { recursive: true })).sort();
+  const files = exported.filter((file) => /\.html$/i.test(file));
+  const markdownFiles = exported.filter((file) => /\.md$/i.test(file));
   if (!files.length) throw new Error("No exported HTML");
 
   const assets = new Map<string, string>();
@@ -217,11 +239,26 @@ export async function markExportScripts(root: string): Promise<{
         savedBytes += Buffer.byteLength(html, "utf8") - Buffer.byteLength(rewritten, "utf8");
         await writeFile(fullPath, rewritten, "utf8");
       }
-      digestLines.push(`${file.replaceAll("\\", "/")}:${sha256Hex(rewritten)}`);
+      digestLines.push(`html:${file.replaceAll("\\", "/")}:${sha256Hex(rewritten)}`);
     } catch (error) {
       throw new Error(`${file}: ${error}`, { cause: error });
     }
   }
+
+  for (const file of markdownFiles) {
+    digestLines.push(`md:${file.replaceAll("\\", "/")}:${sha256Hex(await readFile(join(root, file)))}`);
+  }
+
+  const headersPath = existsSync(join(root, "_headers"))
+    ? join(root, "_headers")
+    : join(repoRoot, "public/_headers");
+  digestLines.push(`headers:${sha256Hex(await readFile(headersPath))}`);
+  digestLines.push(`site-csp:${sha256Hex(await readFile(join(repoRoot, "shared/lib/site-csp.ts")))}`);
+  const releaseMarkerPath = join(root, "__pharos_release.json");
+  if (existsSync(releaseMarkerPath)) {
+    digestLines.push(`release:${sha256Hex(await readFile(releaseMarkerPath))}`);
+  }
+  digestLines.push(...await collectFunctionsSourceDigests(repoRoot));
 
   if (assets.size > 0) {
     const inlineDir = join(root, INLINE_SCRIPT_DIR);
@@ -237,7 +274,7 @@ export async function markExportScripts(root: string): Promise<{
   await writeFile(join(root, CSP_INVENTORY_FILE), manifestSource, "utf8");
 
   console.log(
-    `[mark-export-scripts] ${files.length} HTML, ${assets.size} externalized script(s), `
+    `[mark-export-scripts] ${files.length} HTML, ${markdownFiles.length} MD, ${assets.size} externalized script(s), `
     + `${savedBytes} HTML bytes saved, salt=${releaseSalt}, ${(performance.now() - start).toFixed(0)} ms`,
   );
   return { htmlCount: files.length, externalizedFiles: assets.size, savedBytes, releaseSalt };

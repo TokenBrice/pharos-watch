@@ -82,48 +82,53 @@ function getExecutableInlineScriptTags(html) {
     });
 }
 
-function getScriptTagNonce(scriptTag) {
-  const match = scriptTag.match(/\bnonce=(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
-  return match?.[1] ?? match?.[2] ?? match?.[3] ?? "";
+function getExternalizedInlineScriptPaths(html) {
+  const paths = [];
+  for (const match of html.matchAll(/<script\b[^>]*\bsrc=(?:"([^"]+)"|'([^']+)'|([^\s>]+))[^>]*>/gi)) {
+    const raw = match[1] ?? match[2] ?? match[3] ?? "";
+    const pathname = raw.split(/[?#]/, 1)[0];
+    if (pathname.startsWith("/_next/static/inline/") && pathname.endsWith(".js")) {
+      paths.push(pathname);
+    }
+  }
+  return paths;
 }
 
-export function assertNonceProtectedHtml(response, body, label, { requireInline = false } = {}) {
+export function assertStaticCspHtml(response, body, label, { requireExternalized = false } = {}) {
   const scriptSrc = getCspDirective(response.headers.get("Content-Security-Policy"), "script-src");
   assert(scriptSrc.includes("'self'"), `${label} CSP script-src is missing 'self'`);
   assert(!scriptSrc.includes("'unsafe-inline'"), `${label} CSP script-src still permits unsafe inline scripts`);
   assert(!scriptSrc.includes("'unsafe-eval'"), `${label} CSP script-src still permits unsafe-eval`);
+  assert(!/(?:^|\s)'nonce-/i.test(scriptSrc), `${label} CSP script-src must not include a nonce`);
 
   const inlineScripts = getExecutableInlineScriptTags(body);
-  if (inlineScripts.length === 0) {
-    if (requireInline) {
-      assert(/<script[^>]*\bsrc=/i.test(body), `${label} has no externalized scripts to verify`);
-    }
-    return;
-  }
-
-  const nonceMatch = scriptSrc.match(/(?:^|\s)'nonce-([^']+)'(?:\s|$)/);
-  const cspNonce = nonceMatch?.[1] ?? "";
-  assert(cspNonce, `${label} CSP script-src is missing a nonce`);
-
-  const missingNonceCount = inlineScripts.filter((scriptTag) => getScriptTagNonce(scriptTag) !== cspNonce).length;
   assert(
-    missingNonceCount === 0,
-    `${label} has ${missingNonceCount} inline script(s) without the CSP nonce`,
+    inlineScripts.length === 0,
+    `${label} has ${inlineScripts.length} executable inline script(s)`,
   );
+
+  const externalizedPaths = getExternalizedInlineScriptPaths(body);
+  if (requireExternalized) {
+    assert(
+      externalizedPaths.length > 0,
+      `${label} has no externalized /_next/static/inline/*.js script to verify`,
+    );
+  }
+  return externalizedPaths[0] ?? null;
 }
 
 // Probe the same immutable deployment as the verified release marker. Redirects
 // could otherwise send the probe to an older deployment on the public host.
-// Retry transient 404/5xx on 200-expected routes or a momentarily un-nonced CSP
-// (when /__pharos_csp.json has not yet finished propagating in env.ASSETS)
-// right after Cloudflare Pages upload completes, as patiently as the release
-// marker step: in run 51619748950 all six attempts (3 s apart) answered 404.
-export async function verifyPagesDeploymentNonces(
+// Retry transient 404/5xx on 200-expected routes right after Cloudflare Pages
+// upload completes, as patiently as the release marker step: in run 51619748950
+// all six attempts (3 s apart) answered 404.
+export async function verifyPagesDeploymentCsp(
   origin,
   fetchImpl = fetch,
   { attempts = 24, delayMs = 5_000, sleepImpl = sleep } = {},
 ) {
-  assert(Number.isInteger(attempts) && attempts >= 1, `verifyPagesDeploymentNonces requires positive integer attempts, got ${attempts}`);
+  assert(Number.isInteger(attempts) && attempts >= 1, `verifyPagesDeploymentCsp requires positive integer attempts, got ${attempts}`);
+  let inlineAssetPath = null;
   for (const [path, status] of [["/", 200], ["/404", 404], ["/stablecoin/usdt-tether/", 200]]) {
     const url = new URL(path, origin);
     for (let attempt = 1; attempt <= attempts; attempt++) {
@@ -136,18 +141,31 @@ export async function verifyPagesDeploymentNonces(
       }
       assert(response.status === status, `${url} expected HTTP ${status}, got ${response.status}`);
       assert(/^text\/html(?:;|$)/i.test(response.headers.get("content-type") ?? ""), `${url} expected HTML`);
-      try {
-        assertNonceProtectedHtml(response, body, url.href, { requireInline: true });
-      } catch (error) {
-        if (attempt < attempts && error instanceof Error && error.message.includes("CSP script-src is missing a nonce")) {
-          await sleepImpl(delayMs);
-          continue;
-        }
-        throw error;
-      }
-      console.log(`[pages-nonces] OK ${url} (HTTP ${status})`);
+      const foundAsset = assertStaticCspHtml(response, body, url.href, { requireExternalized: true });
+      if (!inlineAssetPath && foundAsset) inlineAssetPath = foundAsset;
+      console.log(`[pages-csp] OK ${url} (HTTP ${status})`);
       break;
     }
+  }
+
+  assert(inlineAssetPath, `${origin} produced no externalized /_next/static/inline/*.js asset to probe`);
+  const assetUrl = new URL(inlineAssetPath, origin);
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    const response = await fetchImpl(assetUrl, { redirect: "error", signal: AbortSignal.timeout(15_000) });
+    await response.body?.cancel();
+    const retryableStatus = response.status === 404 || response.status >= 500;
+    if (retryableStatus && attempt < attempts) {
+      await sleepImpl(delayMs);
+      continue;
+    }
+    assert(response.status === 200, `${assetUrl} expected HTTP 200, got ${response.status}`);
+    const contentType = response.headers.get("content-type") ?? "";
+    assert(
+      /^(?:application|text)\/(?:x-)?javascript(?:;|$)/i.test(contentType),
+      `${assetUrl} expected JavaScript content-type, got "${contentType}"`,
+    );
+    console.log(`[pages-csp] OK ${assetUrl} (HTTP 200)`);
+    break;
   }
 }
 
@@ -385,7 +403,7 @@ export async function run() {
       !ui.body.includes("Operator tooling is no longer available on the public host."),
       "Ops UI returned the public-host fallback shell",
     );
-    assertNonceProtectedHtml(ui.response, ui.body, "Ops UI");
+    assertStaticCspHtml(ui.response, ui.body, "Ops UI");
     console.log("[smoke-ops] OK ops UI via service token");
   } else {
     const location = ui.response.headers.get("Location") ?? "";
@@ -414,7 +432,7 @@ export async function run() {
       !adminApi.body.includes("API management is not available on the public host."),
       "Admin API UI returned the public-host fallback shell",
     );
-    assertNonceProtectedHtml(adminApi.response, adminApi.body, "Admin API UI");
+    assertStaticCspHtml(adminApi.response, adminApi.body, "Admin API UI");
     console.log("[smoke-ops] OK /admin-api/ via service token");
   } else {
     const location = adminApi.response.headers.get("Location") ?? "";

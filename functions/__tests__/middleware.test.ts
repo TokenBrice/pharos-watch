@@ -42,6 +42,7 @@ function ctx(request: Request, assetsFiles: Record<string, string>, next?: () =>
   return { request, env, next: fallback };
 }
 
+const h = (res: Response, name: string) => res.headers.get(name);
 function directive(csp: string | null, name: "script-src" | "img-src"): string {
   return csp?.split(";").map((d) => d.trim()).find((d) => d.startsWith(`${name} `)) ?? "";
 }
@@ -66,7 +67,7 @@ describe("alias host redirect", () => {
     ["https://abc123.stablecoin-dashboard.pages.dev/depeg/x", 200, null],
   ])("%s", async (url, status, location) => {
     const res = await onRequest(ctx(new Request(url), { "/depeg/x": "ok", "/__pharos_release.json": "{}" }));
-    expect([res.status, res.headers.get("Location")]).toEqual([status, location]);
+    expect([res.status, h(res, "Location")]).toEqual([status, location]);
   });
 });
 
@@ -80,9 +81,9 @@ describe("operator host gating", () => {
         const url = new URL(path, origin);
         const res = await onRequest(ctx(new Request(url, { method }), { [url.pathname]: "<html><script>1</script></html>" }));
         const redirected = origin.includes("ops.") && location;
-        expect([res.status, res.headers.get("Location")]).toEqual(redirected ? [302, location] : [200, null]);
+        expect([res.status, h(res, "Location")]).toEqual(redirected ? [302, location] : [200, null]);
         if (redirected) continue;
-        const csp = res.headers.get("Content-Security-Policy") ?? "";
+        const csp = h(res, "Content-Security-Policy") ?? "";
         expect(scriptSrc(csp)).toContain("https://challenges.cloudflare.com");
         expect(csp.includes("google")).toBe(!origin.includes("ops."));
       }
@@ -126,8 +127,8 @@ it.each(["/404", "/404/", "/_not-found", "/_not-found/"])("serves %s as a static
     const env = { ASSETS: { fetch: makeAssetsFetch(saltManifest) } };
     const response = await onRequest({ request, env, next });
     expect(response.status).toBe(404);
-    expect([response.headers.get("Cache-Control"), response.headers.get("CDN-Cache-Control"), response.headers.get("ETag")]).toEqual(["no-store", "no-store", null]);
-    expect(scriptSrc(response.headers.get("Content-Security-Policy"))).toBe("script-src 'self' https://www.googletagmanager.com/gtag/js https://challenges.cloudflare.com/turnstile/v0/api.js");
+    expect([response.headers.get("Cache-Control"), h(response, "CDN-Cache-Control"), h(response, "ETag")]).toEqual(["no-store", "no-store", null]);
+    expect(scriptSrc(h(response, "Content-Security-Policy"))).toBe("script-src 'self' https://www.googletagmanager.com/gtag/js https://challenges.cloudflare.com/turnstile/v0/api.js");
     expect(await response.text()).toBe(method === "HEAD" ? "" : '<script src="/_next/static/inline/a.js"></script>');
   }
 });
@@ -141,53 +142,50 @@ describe("pages middleware markdown negotiation", () => {
 
   it("serves GFM, robots front matter, HEAD, HTML fallback, and Vary merging", async () => {
     const gfm = await onRequest(ctx(mdRequest(undefined, { headers: { Accept: "text/markdown; variant=GFM" } }), files));
-    expect([gfm.status, gfm.headers.get("Content-Type"), gfm.headers.get("X-Robots-Tag"), gfm.headers.get("Link"), gfm.headers.get("Cloudflare-CDN-Cache-Control"), await gfm.text()])
+    expect([gfm.status, h(gfm, "Content-Type"), h(gfm, "X-Robots-Tag"), h(gfm, "Link"), h(gfm, "Cloudflare-CDN-Cache-Control"), await gfm.text()])
       .toEqual([200, "text/markdown; charset=utf-8; variant=GFM", null, null, "no-store", "# USDT Markdown"]);
-    expect(gfm.headers.get("Vary")).toContain("Accept");
+    expect(h(gfm, "Vary")).toContain("Accept");
 
     const md = '---\nrobots: "noindex, follow"\n---\n';
     const robots = await onRequest(ctx(mdRequest("/chains/astar/"), { "/chains/astar/index.md": md }));
-    expect([robots.headers.get("X-Robots-Tag"), await robots.text()]).toEqual(["noindex, follow", md]);
+    expect([h(robots, "X-Robots-Tag"), await robots.text()]).toEqual(["noindex, follow", md]);
 
     const head = await onRequest(ctx(mdRequest(undefined, { method: "HEAD", headers: { Accept: "text/markdown" } }), files));
     expect([head.status, await head.text()]).toEqual([200, ""]);
-    expect(head.headers.get("Content-Type")).toMatch(/text\/markdown/);
-    expect(head.headers.get("Vary")).toContain("Accept");
+    expect(h(head, "Content-Type")).toMatch(/text\/markdown/);
+    expect(h(head, "Vary")).toContain("Accept");
 
     const html = await onRequest(ctx(mdRequest(undefined, {}), files));
-    expect(html.status).toBe(200);
-    expect(html.headers.get("Content-Type")).toMatch(/text\/html/);
-    expect(html.headers.get("Vary")).toContain("Accept");
-    expect(scriptSrc(html.headers.get("Content-Security-Policy"))).not.toContain("'unsafe-inline'");
+    expect([html.status, h(html, "Content-Type"), h(html, "Vary")]).toEqual([200, expect.stringMatching(/text\/html/), expect.stringContaining("Accept")]);
+    expect(scriptSrc(h(html, "Content-Security-Policy"))).not.toContain("'unsafe-inline'");
 
     const vary = await onRequest(ctx(mdRequest(undefined, {}), files, async () => htmlResponse("<html>USDT HTML</html>", 200, { Vary: "Accept-Encoding" })));
-    expect(vary.headers.get("Vary")).toBe("Accept-Encoding, Accept");
+    expect(h(vary, "Vary")).toBe("Accept-Encoding, Accept");
   });
 
   it("does not rewrite unsupported routes, exact twins, API, static, POST, or missing .md", async () => {
     for (const path of ["/liquidity/", "/api/key-pickup/", "/pharoswatchbot/app/", "/freezewatch/", "/depeg/"]) {
       const res = await onRequest(ctx(mdRequest(path), { [`${path}index.html`]: "<html>HTML</html>", [`${path}index.md`]: "# Leak" }));
-      expect(res.headers.get("Content-Type"), path).toMatch(/text\/html/);
-      expect([res.headers.get("Vary"), await res.text()], path).toEqual(["Accept-Encoding", "<html>HTML</html>"]);
-      expect(res.headers.get("Content-Security-Policy"), path).not.toContain("nonce-");
+      expect([h(res, "Content-Type"), h(res, "Vary"), await res.text()], path).toEqual([expect.stringMatching(/text\/html/), "Accept-Encoding", "<html>HTML</html>"]);
+      expect(h(res, "Content-Security-Policy"), path).not.toContain("nonce-");
     }
 
     const about = await onRequest(ctx(mdRequest("/about/"), { "/about/index.md": "# About" }));
-    expect([about.status, about.headers.get("Content-Type"), await about.text()]).toEqual([200, "text/markdown; charset=utf-8; variant=GFM", "# About"]);
+    expect([about.status, h(about, "Content-Type"), await about.text()]).toEqual([200, "text/markdown; charset=utf-8; variant=GFM", "# About"]);
     const noindexDepeg = '---\nrobots: "noindex, follow"\n---\n# Event';
     const depeg = await onRequest(ctx(mdRequest("/depeg/example-event/"), { "/depeg/example-event/index.md": noindexDepeg }));
-    expect([depeg.headers.get("X-Robots-Tag"), await depeg.text()]).toEqual(["noindex, follow", noindexDepeg]);
+    expect([h(depeg, "X-Robots-Tag"), await depeg.text()]).toEqual(["noindex, follow", noindexDepeg]);
 
     for (const status of [200, 404]) {
       const body = '{"sentinel":"api response"}';
       const res = await onRequest(ctx(mdRequest("/api/stablecoins"), {}, async () => new Response(body, { status, headers: { "Content-Type": "application/json", "X-Sentinel": "preserved" } })));
-      expect([res.status, res.headers.get("Content-Type"), res.headers.get("X-Sentinel"), await res.text()]).toEqual([status, "application/json", "preserved", body]);
+      expect([res.status, h(res, "Content-Type"), h(res, "X-Sentinel"), await res.text()]).toEqual([status, "application/json", "preserved", body]);
     }
 
     for (const path of ["/_site-data/stablecoins", "/_next/static/app.html"]) {
       const body = "<html><script>window.sentinel = true;</script></html>";
       const res = await onRequest(ctx(req(path), {}, async () => htmlResponse(body, 202, { "Content-Security-Policy": "sentinel-policy" })));
-      expect([res.status, res.headers.get("Content-Security-Policy"), await res.text()]).toEqual([202, "sentinel-policy", body]);
+      expect([res.status, h(res, "Content-Security-Policy"), await res.text()]).toEqual([202, "sentinel-policy", body]);
     }
 
     const postNext = vi.fn(async () => new Response("POST passthrough", { status: 200 }));
@@ -196,7 +194,7 @@ describe("pages middleware markdown negotiation", () => {
     expect([post.status, await post.text()]).toEqual([200, "POST passthrough"]);
 
     const missing = await onRequest(ctx(mdRequest("/stablecoin/not-found/"), { "/stablecoin/not-found/index.html": "<html>HTML</html>" }));
-    expect(missing.headers.get("Content-Type")).toMatch(/text\/html/);
+    expect(h(missing, "Content-Type")).toMatch(/text\/html/);
   });
 
   it.each([
@@ -210,8 +208,8 @@ describe("pages middleware markdown negotiation", () => {
     ["/depeg/usdc-2023-03-11/index.md", "/depeg/usdc-2023-03-11/"],
   ])("marks direct generated markdown asset %s as noindex with canonical link", async (path, canonicalPath) => {
     const res = await onRequest(ctx(req(path, undefined, "https://preview.stablecoin-dashboard.pages.dev"), { [path]: "# Markdown export" }));
-    expect(res.headers.get("Content-Type")).toMatch(/text\/markdown/);
-    expect([res.status, res.headers.get("X-Robots-Tag"), res.headers.get("Link"), await res.text()])
+    expect(h(res, "Content-Type")).toMatch(/text\/markdown/);
+    expect([res.status, h(res, "X-Robots-Tag"), h(res, "Link"), await res.text()])
       .toEqual([200, "noindex, follow", `<${PHAROS}${canonicalPath}>; rel="canonical"`, "# Markdown export"]);
   });
 
@@ -231,58 +229,66 @@ describe("pages middleware markdown negotiation", () => {
     const html = '<script src="/_next/static/inline/a.js"></script><script type="application/ld+json">{}</script>';
     const nextHome = vi.fn(async () => htmlResponse(html, 200, { ETag: '"home1"' }));
     const first = await onRequest(ctx(req("/"), saltManifest, nextHome));
-    expect([first.status, first.headers.get("ETag"), first.headers.get("Cache-Control"), first.headers.get("CDN-Cache-Control"), await first.text()])
-      .toEqual([200, 'W/"home1-public-html"', "public, max-age=0, must-revalidate", "public, max-age=60, stale-while-revalidate=300", html]);
+    expect([first.status, h(first, "ETag"), h(first, "Cache-Control"), h(first, "CDN-Cache-Control"), h(first, "Cloudflare-CDN-Cache-Control"), await first.text()])
+      .toEqual([200, 'W/"home1-public-html"', "public, max-age=0, must-revalidate", "no-store", "no-store", html]);
     expect(store.has(`https://edge-cache.internal/${SALT}/public/html/`)).toBe(true);
-    expect(first.headers.get("Content-Security-Policy")).not.toContain("nonce-");
-    expect(imgSrc(first.headers.get("Content-Security-Policy"))).toContain("https://*.googletagmanager.com");
+    expect(h(first, "Content-Security-Policy")).not.toContain("nonce-");
+    expect(imgSrc(h(first, "Content-Security-Policy"))).toContain("https://*.googletagmanager.com");
 
+    store.get(`https://edge-cache.internal/${SALT}/public/html/`)!.headers = [["Content-Type", "text/html"], ["ETag", 'W/"home1-public-html"']];
     const hit = await onRequest(ctx(req("/"), {}, nextHome));
-    expect([hit.status, await hit.text(), nextHome.mock.calls.length]).toEqual([200, html, 1]);
+    expect([hit.status, h(hit, "X-Frame-Options"), h(hit, "CDN-Cache-Control"), await hit.text(), nextHome.mock.calls.length]).toEqual([200, "DENY", "no-store", html, 1]);
+    expect(scriptSrc(h(hit, "Content-Security-Policy"))).toContain("script-src 'self'");
     expect([(await onRequest(ctx(req("/", { method: "HEAD" }), {}, nextHome))).status, (await onRequest(ctx(req("/", { headers: { "If-None-Match": 'W/"home1-public-html"' } }), {}, nextHome))).status]).toEqual([200, 304]);
 
     const mdFiles = { ...saltManifest, "/stablecoin/usdt-tether/index.md": "# USDT", "/stablecoin/usdt-tether/index.html": html };
     const mdRes = await onRequest(ctx(mdRequest("/stablecoin/usdt-tether/"), mdFiles));
-    expect([mdRes.status, mdRes.headers.get("ETag"), mdRes.headers.get("CDN-Cache-Control"), mdRes.headers.get("Vary")])
+    expect([mdRes.status, h(mdRes, "ETag"), h(mdRes, "CDN-Cache-Control"), h(mdRes, "Vary")])
       .toEqual([200, `W/"${SALT}-public-md"`, "no-store", "Accept-Encoding, Accept"]);
     expect(store.has(`https://edge-cache.internal/${SALT}/public/md/stablecoin/usdt-tether/`)).toBe(true);
     expect((await onRequest(ctx(req("/stablecoin/usdt-tether/", { headers: { Accept: "text/markdown", "If-None-Match": `W/"${SALT}-public-html"` } }), mdFiles))).status).toBe(200);
     expect((await onRequest(ctx(req("/stablecoin/usdt-tether/", { headers: { Accept: "text/markdown", "If-None-Match": `W/"${SALT}-public-md"` } }), mdFiles))).status).toBe(304);
 
-    const ops = await onRequest(ctx(req("/status/", undefined, "https://ops.pharos.watch"), saltManifest, async () => htmlResponse(html)));
-    expect(ops.headers.get("CDN-Cache-Control")).toBe("no-store");
-    expect([...store.keys()].some((k) => k.includes("/ops/"))).toBe(false);
-    expect((await onRequest(ctx(req(manifest), saltManifest))).status).toBe(404);
+    const staticCc = { "Cache-Control": "public, max-age=0, must-revalidate" };
+    const cc = async (r: Request, s = 200) => h(await onRequest(ctx(r, saltManifest, async () => htmlResponse(html, s, staticCc))), "Cache-Control");
+    expect([await cc(req("/status/", undefined, "https://ops.pharos.watch")), await cc(req("/api/key-pickup/")), await cc(req("/missing/"), 404)])
+      .toEqual(["private, no-store", "private, no-store", "no-store"]);
+    expect([...store.keys()].some((k) => /\/ops\/|key-pickup|missing/.test(k))).toBe(false);
+    for (const bad of [manifest, "/%61dmin/", "/admin%2F", "/pharoswatchbot/%61pp/", "/%ZZ"]) {
+      const r = await onRequest(ctx(req(bad), saltManifest, nextHome));
+      expect([r.status, h(r, "Cache-Control")], bad).toEqual([404, "no-store"]);
+    }
+    expect(nextHome.mock.calls.length).toBe(1);
   });
 
   it("bypasses edge cache cleanly when manifest is missing or malformed while keeping static CSP", async () => {
     const put = vi.fn();
     vi.stubGlobal("caches", { default: { match: vi.fn(), put } });
-    for (const inv of [{}, { [manifest]: "{" }, { [manifest]: '{"v":2,"releaseSalt":"bad"}' }]) {
+    for (const inv of [{}, { [manifest]: "{" }, { [manifest]: '{"v":2,"releaseSalt":"bad"}' }] as Record<string, string>[]) {
       resetReleaseSaltCacheForTests();
       const res = await onRequest(ctx(req("/"), { ...inv, "/index.html": "<html>ok</html>" }));
       expect([res.status, await res.text()]).toEqual([200, "<html>ok</html>"]);
-      expect(scriptSrc(res.headers.get("Content-Security-Policy"))).toContain("script-src 'self'");
+      expect(scriptSrc(h(res, "Content-Security-Policy"))).toContain("script-src 'self'");
     }
     expect(put).not.toHaveBeenCalled();
   });
 
   it("passes an HTML 304 revalidation through without mutating headers or body", async () => {
     const res = await onRequest(ctx(req("/share/scorecard/x/", { headers: { "If-None-Match": '"page"' } }), {}, async () => new Response(null, { status: 304, headers: { "Content-Type": "text/html", ETag: '"page"' } })));
-    expect([res.status, res.headers.get("ETag"), res.headers.get("Content-Security-Policy"), await res.text()]).toEqual([304, '"page"', null, ""]);
+    expect([res.status, h(res, "ETag"), h(res, "Content-Security-Policy"), await res.text()]).toEqual([304, '"page"', null, ""]);
   });
 
   it.each(["GET", "HEAD"])("retains direct Markdown SEO headers on %s 304", async (method) => {
     const res = await onRequest({ request: req("/methodology/index.md", { method, headers: { "If-None-Match": '"md"' } }), env: {}, next: async () => new Response(null, { status: 304, headers: { ETag: '"md"' } }) });
-    expect([res.status, res.body, res.headers.get("ETag"), res.headers.get("X-Robots-Tag"), res.headers.get("Link")]).toEqual([304, null, '"md"', "noindex, follow", `<${PHAROS}/methodology/>; rel="canonical"`]);
+    expect([res.status, res.body, h(res, "ETag"), h(res, "X-Robots-Tag"), h(res, "Link")]).toEqual([304, null, '"md"', "noindex, follow", `<${PHAROS}/methodology/>; rel="canonical"`]);
   });
 
   it("allows Telegram bridge script and framing only on the Mini App route", async () => {
     const res = await onRequest(ctx(req("/pharoswatchbot/app/"), saltManifest, async () => htmlResponse("<html></html>", 200, { "X-Frame-Options": "DENY", ETag: '"tg"' })));
-    const csp = res.headers.get("Content-Security-Policy") ?? "";
+    const csp = h(res, "Content-Security-Policy") ?? "";
     expect(scriptSrc(csp)).toContain("https://telegram.org");
     expect(csp).toContain("frame-ancestors https://telegram.org https://*.telegram.org");
-    expect([res.headers.get("X-Frame-Options"), res.headers.get("X-Robots-Tag"), res.headers.get("ETag")]).toEqual([null, "noindex, nofollow", 'W/"tg-miniapp-html"']);
+    expect([h(res, "X-Frame-Options"), h(res, "X-Robots-Tag"), h(res, "ETag")]).toEqual([null, "noindex, nofollow", 'W/"tg-miniapp-html"']);
   });
 
   it("keeps the static CSP free of unsafe inline script execution and nonces", () => {

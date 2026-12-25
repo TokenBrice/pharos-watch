@@ -28,6 +28,7 @@ let browser: EventTarget & { location: { hostname: string; pathname: string } };
 
 function config(overrides: Partial<DataBootstrapConfig> = {}): DataBootstrapConfig {
   return {
+    version: 1,
     route: "/",
     requests: [{ key: JSON.stringify(key), url }],
     accept: PUBLIC_API_ACCEPT,
@@ -255,6 +256,7 @@ describe("document data bootstrap", () => {
     browser.location.hostname = "pharos.watch";
     vi.stubEnv("NEXT_PUBLIC_API_BASE", "https://custom.example");
     startDataBootstrap(config({ policy: getSiteDataBootstrapPolicy() }));
+    startDataBootstrap({ ...config(), version: 2 as unknown as 1 });
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 

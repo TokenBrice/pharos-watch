@@ -1262,7 +1262,7 @@ describe("Cloudflare deployment credential scope", () => {
     expect(marker?.env.CLOUDFLARE_API_TOKEN).toBeUndefined();
     const probe = effective[effective.indexOf(marker!) + 1];
     expect(probe.env.DEPLOYMENT_URL).toBe(marker?.env.DEPLOYMENT_URL);
-    expect(probe.step.run).toContain("await verifyPagesDeploymentNonces(process.env.DEPLOYMENT_URL)");
+    expect(probe.step.run).toContain("await verifyPagesDeploymentCsp(process.env.DEPLOYMENT_URL)");
     const publisherName = "Publish immutable preview objects before Pages activation";
     const publisher = consumer(publisherName);
     expect(publisher?.step.run).toBe("npm run publish:social-previews -- --out-dir out --execute\nnpm run publish:dataset-editions -- --out-dir out --execute\n");

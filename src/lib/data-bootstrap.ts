@@ -28,6 +28,7 @@ declare global {
 }
 
 export interface DataBootstrapConfig {
+  version: 1;
   route: string;
   requests: { key: string; url: string }[];
   accept: string;

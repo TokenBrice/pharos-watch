@@ -80,33 +80,15 @@ function syntheticBuild({
   return buildRoot;
 }
 
-function runReport(buildRoot: string, { budgets = {}, check = true }: {
-  budgets?: Record<string, string>;
-  check?: boolean;
-} = {}) {
+function runReport(buildRoot: string, { budgets = {}, check = true }: { budgets?: Record<string, string>; check?: boolean } = {}) {
   const summaryPath = join(buildRoot, "step-summary.md");
   writeFileSync(summaryPath, "");
-  const stdout: string[] = [];
-  const stderr: string[] = [];
-  const log = vi.spyOn(console, "log").mockImplementation((...args: unknown[]) => {
-    stdout.push(args.map(String).join(" "));
-  });
-  const error = vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
-    stderr.push(args.map(String).join(" "));
-  });
+  const out: string[] = [], err: string[] = [];
+  const log = vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => { out.push(a.map(String).join(" ")); });
+  const error = vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => { err.push(a.map(String).join(" ")); });
   try {
-    const status = runReportBuildSize({
-      cwd: buildRoot,
-      argv: check ? ["--check"] : [],
-      env: { ...process.env, GITHUB_STEP_SUMMARY: summaryPath, ...budgets },
-      publicRoutePaths: PUBLIC_ROUTE_PATHS,
-    });
-    return {
-      status,
-      stdout: `${stdout.join("\n")}\n`,
-      stderr: `${stderr.join("\n")}\n`,
-      stepSummary: readFileSync(summaryPath, "utf8"),
-    };
+    const status = runReportBuildSize({ cwd: buildRoot, argv: check ? ["--check"] : [], env: { ...process.env, GITHUB_STEP_SUMMARY: summaryPath, ...budgets }, publicRoutePaths: PUBLIC_ROUTE_PATHS });
+    return { status, stdout: `${out.join("\n")}\n`, stderr: `${err.join("\n")}\n`, stepSummary: readFileSync(summaryPath, "utf8") };
   } finally {
     log.mockRestore();
     error.mockRestore();
@@ -117,11 +99,7 @@ function runReport(buildRoot: string, { budgets = {}, check = true }: {
 function runReportProcess(buildRoot: string, { check = true }: { check?: boolean } = {}) {
   const summaryPath = join(buildRoot, "step-summary.md");
   writeFileSync(summaryPath, "");
-  const result = spawnSync(process.execPath, check ? [SCRIPT, "--check"] : [SCRIPT], {
-    cwd: buildRoot,
-    encoding: "utf8",
-    env: { ...process.env, GITHUB_STEP_SUMMARY: summaryPath },
-  });
+  const result = spawnSync(process.execPath, check ? [SCRIPT, "--check"] : [SCRIPT], { cwd: buildRoot, encoding: "utf8", env: { ...process.env, GITHUB_STEP_SUMMARY: summaryPath } });
   return { ...result, stepSummary: readFileSync(summaryPath, "utf8") };
 }
 
@@ -178,50 +156,24 @@ describe("report-build-size", () => {
 
   it("blocks an exceeded named payload byte ceiling and identifies its asset", () => {
     const result = runReport(syntheticBuild(), { budgets: { PHAROS_SIZE_BUDGET_LARGEST_JS_BYTES: "100" } });
-
     expect(result.status).toBe(1);
     expect(result.stdout).toContain("OVER largest JS chunk: 500 B / 100 B (+400 B (+400.0%); blocking)");
-    expect(result.stderr).toContain(
-      `largest JS chunk exceeds its byte ceiling (500 B / 100 B); responsible: ${ZOD_CHUNK}`,
-    );
-    expect(result.stepSummary).toContain(
-      "| largest JS chunk | 500 B | 100 B | +400 B (+400.0%) | blocking | ⚠️ |",
-    );
-    expect(result.stepSummary).toContain(
-      `| largest HTML file | ${SHELL_HTML.length} B | 2.64 MiB |`,
-    );
-    expect(result.stepSummary).toContain(
-      "File headroom and classic-Zod reach are advisory diagnostics.",
-    );
-    expect(result.stepSummary).toContain(
-      `| classic Zod HTML references | ${(100 / HTML_FILES).toFixed(1)}% | 75.0% |`,
-    );
+    expect(result.stderr).toContain(`largest JS chunk exceeds its byte ceiling (500 B / 100 B); responsible: ${ZOD_CHUNK}`);
+    expect(result.stepSummary).toContain("| largest JS chunk | 500 B | 100 B | +400 B (+400.0%) | blocking | ⚠️ |");
+    expect(result.stepSummary).toContain(`| largest HTML file | ${SHELL_HTML.length} B | 2.64 MiB |`);
+    expect(result.stepSummary).toContain("File headroom and classic-Zod reach are advisory diagnostics.");
+    expect(result.stepSummary).toContain(`| classic Zod HTML references | ${(100 / HTML_FILES).toFixed(1)}% | 75.0% |`);
   });
 
   it("gates /cemetery/ on its own raw HTML, gzip HTML and RSC flight ceilings", () => {
-    const build = syntheticBuild({
-      extraFiles: {
-        "out/cemetery/index.html": CEMETERY_HTML,
-        "out/cemetery/index.txt": "cemetery-flight".padEnd(CEMETERY_FLIGHT_BYTES, "0"),
-      },
-    });
-    const result = runReport(build, {
-      budgets: {
-        PHAROS_SIZE_BUDGET_CEMETERY_HTML_BYTES: "1000",
-        PHAROS_SIZE_BUDGET_CEMETERY_HTML_GZIP_BYTES: "1000",
-        PHAROS_SIZE_BUDGET_CEMETERY_FLIGHT_BYTES: "100",
-      },
-    });
-
+    const build = syntheticBuild({ extraFiles: { "out/cemetery/index.html": CEMETERY_HTML, "out/cemetery/index.txt": "cemetery-flight".padEnd(CEMETERY_FLIGHT_BYTES, "0") } });
+    const result = runReport(build, { budgets: { PHAROS_SIZE_BUDGET_CEMETERY_HTML_BYTES: "1000", PHAROS_SIZE_BUDGET_CEMETERY_HTML_GZIP_BYTES: "1000", PHAROS_SIZE_BUDGET_CEMETERY_FLIGHT_BYTES: "100" } });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("- cemetery html exceeds its byte ceiling");
     expect(result.stderr).toContain("responsible: out/cemetery/index.html (html)");
     expect(result.stdout).toContain("  ok cemetery html gzip:");
     expect(result.stderr).not.toContain("cemetery html gzip exceeds");
-    expect(result.stderr).toContain(
-      `- cemetery RSC flight exceeds its byte ceiling (${CEMETERY_FLIGHT_BYTES} B / 100 B); `
-      + "responsible: out/cemetery/index.txt (RSC flight)",
-    );
+    expect(result.stderr).toContain(`- cemetery RSC flight exceeds its byte ceiling (${CEMETERY_FLIGHT_BYTES} B / 100 B); responsible: out/cemetery/index.txt (RSC flight)`);
   });
 
   it.each(PROSE_ROUTE_SAMPLES)(
@@ -348,8 +300,14 @@ describe("report-build-size", () => {
   });
 
   it("blocks --check on missing build or eager chunk; advisory without --check", () => {
-    const m = runReport(syntheticBuild({ extraFiles: { "out/index.html": '<script src="/_next/static/chunks/m.js"></script>' } }));
-    expect([m.status, m.stderr]).toEqual([1, expect.stringContaining("missing eager JS chunk: /_next/static/chunks/m.js")]);
+    const m = runReport(syntheticBuild({ extraFiles: { "out/index.html": '<script src="/_next/static/chunks/m.js"></script><script src="/_next/static/inline/a.js"></script><script src="/data-bootstrap.js?v=1"></script>' } }));
+    expect([m.status, m.stderr]).toEqual([1, expect.stringContaining("missing eager JS chunk: /_next/static/inline/a.js")]);
+    expect(m.stderr).toContain("missing eager JS chunk: /data-bootstrap.js");
+    const ok = runReport(syntheticBuild({ extraFiles: {
+      "out/index.html": `${SHELL_HTML}<script src="/_next/static/inline/a.js"></script><script src="/data-bootstrap.js?v=1"></script>`,
+      "out/_next/static/inline/a.js": "x".repeat(400), "out/data-bootstrap.js": "y".repeat(200),
+    } }), { budgets: { PHAROS_SIZE_BUDGET_HOME_HTML_BYTES: "450" } });
+    expect([ok.status, ok.stdout, ok.stderr]).toEqual([1, expect.stringContaining("2 scripts + 1 inline"), expect.stringContaining("home html exceeds")]);
     const emptyRoot = emptyRoots.makeRoot();
 
     const gated = runReportProcess(emptyRoot, { check: true }), advisory = runReportProcess(emptyRoot, { check: false });
