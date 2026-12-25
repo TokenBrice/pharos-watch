@@ -58,7 +58,7 @@ These same-origin Pages surfaces are **not** Worker API routes. Bindings/admissi
 | Endpoint | Pages owner / contract |
 | --- | --- |
 | `GET /_site-data/*` | `functions/_site-data/[[path]].ts`; admitted website reads, signed internal hop via optional `SITE_API` service binding (URL fetch when absent), and site-data attribution. |
-| `POST /selector-snapshot`, `GET /selector-snapshot/:sid` | `functions/selector-snapshot/[[path]].ts`; verified KV snapshots, [sharing contract](./screener-page.md#snapshot-sharing). |
+| `POST /_site-data/selector-snapshot`, `GET /selector-snapshot/:sid` | `functions/_site-data/selector-snapshot.ts`, `functions/selector-snapshot/[[path]].ts`; session-gated creation, verified KV snapshots, [sharing contract](./screener-page.md#snapshot-sharing). |
 | `POST /_site-data/scorecard` | `functions/_site-data/scorecard.ts`, `functions/lib/social-scorecard.ts`; local browser-session admission, trusted public-assessment capture, D1 attempt quotas and sealed permanent `SOCIAL_PREVIEWS` R2 records, [dated scorecards](./og-images.md#dated-scorecards). |
 | `GET /share/scorecard/:id/`, `GET /share/scorecard/:id.png` (also HEAD) | `functions/share/scorecard/[[path]].ts`; public retained assessments, revalidatable HTML/immutable PNG, no live source reads. |
 | `GET /og/v2/:filename.png` (also HEAD) | `functions/og/v2/[[path]].ts`; per-POP `caches.default` cache ahead of PNG-checked bundled static bytes (when present) and permanent `SOCIAL_PREVIEWS` R2 primary/archive store, [storage prerequisites](./deployment-process.md#social-preview-storage-prerequisites). |

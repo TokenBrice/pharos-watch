@@ -8,6 +8,7 @@ import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { recomputeVerifiedSelectorSnapshot } from "../lib/selector-canonical-snapshot";
 import { makeAltYieldSource, makeYieldRanking } from "@shared/test-utils/yield-ranking-fixtures";
 import { computeSelectorSnapshotSid, validateVerifiedSelectorSnapshot } from "@shared/lib/selector/snapshot";
+import { onRequest as onCreateRequest } from "../_site-data/selector-snapshot";
 import { onRequest } from "../selector-snapshot/[[path]]";
 import { makeKV } from "./helpers/mock-kv";
 import { makePagesProxyContext } from "./helpers/pages-context";
@@ -131,6 +132,19 @@ describe("canonical selector snapshot recomputation", () => {
     expect(reportCardsFetch?.headers[SITE_DATA_PROXY_SECRET_HEADER.toLowerCase()]).toBe("test-secret");
   });
 
+  it("reads every canonical source through the service binding when configured", async () => {
+    const payloads = canonicalPayloads();
+    const fetchMock = mockFetch([], { requireMatch: true });
+    const SITE_API = { fetch: vi.fn(async (request: Request) => Response.json(payloads.get(new URL(request.url).pathname))) };
+    const output = await recomputeVerifiedSelectorSnapshot(
+      input, new Request("https://pharos.watch/selector-snapshot"),
+      { SITE_API, SITE_API_ORIGIN: "https://site-api.pharos.watch", SITE_API_SHARED_SECRET: "test-secret" }, 1_700_000_000_000,
+    );
+    expect(output.recommended.map((coin) => coin.id)).toEqual(["usdc-circle"]);
+    expect(SITE_API.fetch).toHaveBeenCalledTimes(payloads.size);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("retains stale-200 supply evidence through canonical recomputation, KV storage and replay", async () => {
     const payloads = canonicalPayloads();
     const freshness = {
@@ -152,13 +166,13 @@ describe("canonical selector snapshot recomputation", () => {
     expect(output.timestamp).toBe(1_700_000_000_000);
     expect(output.verification?.canonicalSources).toEqual(evidence);
     expect(output.recommended.map((coin) => coin.id)).toEqual(["usdc-circle"]);
-    const created = await onRequest(makePagesProxyContext({
-      mountPath: "/selector-snapshot", env,
-      request: new Request("https://pharos.watch/selector-snapshot", {
-        method: "POST", headers: { Origin: "https://pharos.watch" },
+    const created = await onCreateRequest({
+      env: { ...env, SITE_SESSION_ENFORCEMENT: "observe" },
+      request: new Request("https://pharos.watch/_site-data/selector-snapshot", {
+        method: "POST", headers: { Origin: "https://pharos.watch", "Content-Type": "application/json" },
         body: JSON.stringify({ input }),
       }),
-    }));
+    });
     expect(created.status).toBe(200);
     const { sid } = await created.json() as { sid: string };
     const stored = JSON.parse(env.SELECTOR_SNAPSHOTS.__getStore().get(`s:${sid}`)!);

@@ -162,8 +162,8 @@ async function pickSameDay(step: string) {
 
 describe("SelectorClient — state machine", () => {
   it.each(["aborted", "superseded"] as const)("preserves %s share POST cancellation", async (kind) => {
-    const error = new request.RequestFailure(kind, "/selector-snapshot/", "Cancelled share");
-    const post = vi.spyOn(request, "requestJson").mockRejectedValue(error);
+    const error = new request.RequestFailure(kind, "/_site-data/selector-snapshot", "Cancelled share");
+    const post = vi.spyOn(request, "requestResponse").mockRejectedValue(error);
     const pane = vi.spyOn(resultPane, "ResultPane").mockReturnValue(<></>);
     try {
       renderAt(treasuryResult);
@@ -179,7 +179,7 @@ describe("SelectorClient — state machine", () => {
     let rejectCopy!: (error: Error) => void;
     const writeText = vi.fn((_text: string) => new Promise<void>((_, reject) => { rejectCopy = reject; }));
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
-    installSnapshotFetch({ sid: "a".repeat(32) });
+    mockFetch([{ match: "/_site-data/selector-snapshot", body: { sid: "a".repeat(32) } }], { requireMatch: true });
     const search = "p=treasury&h=6mplus&d=zero&v=custody&u=any&step=result";
     renderAt(search);
     let pending!: Promise<void>;
@@ -214,7 +214,7 @@ describe("SelectorClient — state machine", () => {
     const response = new Promise<{ body: { sid: string } }>((resolve) => {
       finish = () => resolve({ body: { sid: "a".repeat(32) } });
     });
-    mockFetch([{ match: "/selector-snapshot/", respond: () => response }], { requireMatch: true });
+    mockFetch([{ match: "/_site-data/selector-snapshot", respond: () => response }], { requireMatch: true });
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
     try {

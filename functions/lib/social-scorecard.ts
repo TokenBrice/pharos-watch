@@ -4,12 +4,6 @@ import { API_ORIGIN, SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { clientAddressLimiterSubject, hashClientIp } from "@shared/lib/client-ip-hash";
 import { SOCIAL_SCORECARD_DAILY_QUOTA } from "@shared/lib/pages-storage";
 import { SOCIAL_SCORECARD_OBJECT_PREFIX, type SocialPreviewBucket } from "@shared/lib/social-preview-storage";
-import {
-  hasSiteSessionSigningKey,
-  readSiteSessionCookie,
-  SITE_SESSION_HINT_HEADER,
-  verifySiteSessionToken,
-} from "@shared/lib/site-session-token";
 import { SITE_DATA_CLIENT_IP_HEADER, SITE_DATA_PROXY_SECRET_HEADER } from "@shared/lib/site-data-lane";
 import type { D1Database } from "@shared/types/cloudflare-runtime";
 import {
@@ -31,6 +25,7 @@ import { SocialScorecardCreateSchema, type SealedSocialScorecard, type SocialSco
 import { readBoundedRequestBody } from "./bounded-request-body";
 import { jsonError } from "./proxy-utils";
 import { rejectIfNotSiteDataUiOrigin } from "./site-data-origin";
+import { rejectWithoutSiteSession, type SiteSessionAdmissionEnv } from "./site-session-admission";
 import { isSlidingWindowRateLimited } from "./sliding-window-rate-limit";
 import { fetchUpstreamProxy, type ProxyServiceBinding } from "./upstream-proxy";
 
@@ -45,7 +40,7 @@ export function resetSocialScorecardRateLimitStateForTests(): void {
   createTimestampsByNetworkHash.clear();
 }
 
-export interface SocialScorecardEnv {
+export interface SocialScorecardEnv extends SiteSessionAdmissionEnv {
   SOCIAL_PREVIEWS?: SocialPreviewBucket;
   DB?: D1Database;
   SELECTOR_SNAPSHOT_IP_HASH_SECRET?: string;
@@ -53,9 +48,6 @@ export interface SocialScorecardEnv {
   SITE_API_SHARED_SECRET?: string;
   SITE_ORIGIN?: string;
   OPS_UI_ORIGIN?: string;
-  SITE_SESSION_ENFORCEMENT?: string;
-  SITE_SESSION_SIGNING_KEY?: string;
-  SITE_SESSION_SIGNING_KEY_PREVIOUS?: string;
 }
 
 /** Null when the coin has no published grade, so nothing to date: a definite answer, not an outage to retry. */
@@ -184,16 +176,8 @@ export async function createSocialScorecard(request: Request, env: SocialScoreca
   const denied = rejectIfNotSiteDataUiOrigin(request, env, () => jsonError(404, "Not found"));
   if (denied) return denied;
   if (request.method !== "POST") return jsonError(405, "Method not allowed", { Allow: "POST" });
-  // Fail closed: only the explicit observe mode skips the session check.
-  if (env.SITE_SESSION_ENFORCEMENT !== "observe") {
-    if (!hasSiteSessionSigningKey(env.SITE_SESSION_SIGNING_KEY)) return jsonError(503, "Site session is not configured");
-    const session = await verifySiteSessionToken({
-      token: readSiteSessionCookie(request.headers.get("Cookie")),
-      keys: [env.SITE_SESSION_SIGNING_KEY, env.SITE_SESSION_SIGNING_KEY_PREVIOUS],
-      nowSec: Math.floor(Date.now() / 1000),
-    });
-    if (!session.ok) return jsonError(401, "Site session required", { [SITE_SESSION_HINT_HEADER]: "required" });
-  }
+  const sessionDenied = await rejectWithoutSiteSession(request, env);
+  if (sessionDenied) return sessionDenied;
   if (!env.SOCIAL_PREVIEWS) return jsonError(503, "Scorecard store is not configured");
   if (!env.DB) return jsonError(503, "Scorecard quota store is not configured");
   const secret = env.SELECTOR_SNAPSHOT_IP_HASH_SECRET?.trim();

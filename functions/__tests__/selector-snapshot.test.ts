@@ -3,6 +3,8 @@ import { createHash, createHmac } from "node:crypto";
 import type { D1Database, KVNamespace } from "@shared/types/cloudflare-runtime";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
+import { SITE_SESSION_COOKIE_NAME, SITE_SESSION_HINT_HEADER } from "@shared/lib/site-session-constants";
+import { mintSiteSessionToken } from "@shared/lib/site-session-token";
 import { makeKV, type TestKVNamespace } from "./helpers/mock-kv";
 import { makePagesProxyContext } from "./helpers/pages-context";
 import {
@@ -29,6 +31,7 @@ vi.mock("../lib/selector-canonical-snapshot", () => ({
   recomputeVerifiedSelectorSnapshot: recomputeVerifiedSelectorSnapshotMock,
 }));
 
+import { onRequest as onCreateRequest } from "../_site-data/selector-snapshot";
 import { onRequest } from "../selector-snapshot/[[path]].ts";
 
 const databases = createLatestSchemaFixtureTracker();
@@ -59,6 +62,8 @@ interface MakeEnvOverrides {
   SITE_API_ORIGIN?: string;
   SITE_API_SHARED_SECRET?: string;
   SELECTOR_SNAPSHOT_IP_HASH_SECRET?: string | undefined;
+  SITE_SESSION_ENFORCEMENT?: string | undefined;
+  SITE_SESSION_SIGNING_KEY?: string;
 }
 
 function makeEnv(overrides: MakeEnvOverrides = {}) {
@@ -77,6 +82,8 @@ function makeEnv(overrides: MakeEnvOverrides = {}) {
     SELECTOR_SNAPSHOT_IP_HASH_SECRET: pepperProvided
       ? overrides.SELECTOR_SNAPSHOT_IP_HASH_SECRET
       : "selector-snapshot-test-pepper-32-bytes",
+    SITE_SESSION_ENFORCEMENT: "SITE_SESSION_ENFORCEMENT" in overrides ? overrides.SITE_SESSION_ENFORCEMENT : "observe",
+    SITE_SESSION_SIGNING_KEY: overrides.SITE_SESSION_SIGNING_KEY,
   };
 }
 
@@ -91,7 +98,7 @@ const postHeadersWithIp = (ip: string) => ({ ...POST_HEADERS, "CF-Connecting-IP"
 const ipHash = (ip: string, pepper: string) => createHmac("sha256", pepper).update(ip).digest("hex").slice(0, 32);
 
 function postRequest(body: unknown, headers: HeadersInit = POST_HEADERS): Request {
-  return new Request("https://pharos.watch/selector-snapshot", {
+  return new Request("https://pharos.watch/_site-data/selector-snapshot", {
     method: "POST",
     body: typeof body === "string" ? body : JSON.stringify(body),
     headers,
@@ -104,7 +111,7 @@ function getRequest(sid: string): Request {
 
 type Env = ReturnType<typeof makeEnv>;
 const sendPost = (body: unknown = buildSelectorSnapshotOutput(), env: Env = makeEnv(), headers: HeadersInit = POST_HEADERS) =>
-  onRequest(snapshotContext(postRequest(body, headers), env));
+  onCreateRequest({ request: postRequest(body, headers), env });
 const sendGet = (sid: string, env: Env = makeEnv()) =>
   onRequest(snapshotContext(getRequest(sid), env));
 
@@ -309,10 +316,10 @@ describe("selector-snapshot Pages Function", () => {
           else { controller.enqueue(new Uint8Array([0xc3, 0x28])); controller.close(); }
         },
       });
-      const response = await onRequest(snapshotContext(new Request("https://pharos.watch/selector-snapshot", {
+      const response = await onCreateRequest({ request: new Request("https://pharos.watch/_site-data/selector-snapshot", {
         method: "POST", headers: postHeadersWithIp(failure === "stream error" ? "203.0.113.210" : "203.0.113.211"),
         body, duplex: "half",
-      } as RequestInit & { duplex: "half" }), env));
+      } as RequestInit & { duplex: "half" }), env });
       expect(response.status).toBe(400);
       expect(db.__getQuotaRows().size).toBe(0);
       expect(recomputeVerifiedSelectorSnapshotMock).not.toHaveBeenCalled();
@@ -329,8 +336,8 @@ describe("selector-snapshot Pages Function", () => {
 
     it.each([
       { label: "Content-Length advertises an oversized payload", headers: { ...POST_HEADERS, "Content-Length": String(200 * 1024) }, padding: "" },
-      { label: "the body itself exceeds the size cap", headers: POST_HEADERS, padding: "x".repeat(101 * 1024) },
-      { label: "a multibyte body exceeds the byte cap", headers: POST_HEADERS, padding: "🙂".repeat(30 * 1024) },
+      { label: "the body itself exceeds the size cap", headers: POST_HEADERS, padding: "x".repeat(9 * 1024) },
+      { label: "a multibyte body exceeds the byte cap", headers: POST_HEADERS, padding: "🙂".repeat(3 * 1024) },
     ])("returns 413 when $label", async ({ headers, padding }) => {
       const body = padding ? { ...buildSelectorSnapshotOutput(), oversizedTestPadding: padding } : buildSelectorSnapshotOutput();
       expect((await sendPost(body, makeEnv(), headers)).status).toBe(413);
@@ -341,10 +348,10 @@ describe("selector-snapshot Pages Function", () => {
       { label: "Content-Length falsely claims a small body", headers: { ...POST_HEADERS, "Content-Length": "1" } },
     ])("cancels the request stream and returns 413 when $label", async ({ headers }) => {
       const cancel = vi.fn();
-      const body = new ReadableStream<Uint8Array>({ start(c) { c.enqueue(new Uint8Array(101 * 1024)); }, cancel });
-      const response = await onRequest(snapshotContext(new Request("https://pharos.watch/selector-snapshot", {
+      const body = new ReadableStream<Uint8Array>({ start(c) { c.enqueue(new Uint8Array(9 * 1024)); }, cancel });
+      const response = await onCreateRequest({ request: new Request("https://pharos.watch/_site-data/selector-snapshot", {
         method: "POST", body, headers, duplex: "half",
-      } as RequestInit & { duplex: "half" })));
+      } as RequestInit & { duplex: "half" }), env: makeEnv() });
       expect(response.status).toBe(413);
       expect(cancel).toHaveBeenCalled();
     });
@@ -398,12 +405,26 @@ describe("selector-snapshot Pages Function", () => {
       expect((await sendPost(buildSelectorSnapshotOutput(), makeEnv({ SELECTOR_SNAPSHOTS: kv }))).status).toBe(503);
     });
 
-    it("returns 405 when POST is sent with a sid segment", async () => {
-      const response = await onRequest(snapshotContext(new Request(`https://pharos.watch/selector-snapshot/${SAMPLE_SID}`, {
-        method: "POST", body: JSON.stringify(buildSelectorSnapshotOutput()), headers: POST_HEADERS,
-      })));
-      expect(response.status).toBe(405);
-      expect(response.headers.get("Allow")).toBe("GET");
+    it("rejects a non-JSON content type before reading the body", async () => {
+      expect((await sendPost(undefined, makeEnv(), { ...POST_HEADERS, "Content-Type": "text/plain" })).status).toBe(415);
+      expect(recomputeVerifiedSelectorSnapshotMock).not.toHaveBeenCalled();
+    });
+
+    it("requires a signed browser session unless the mode is exactly observe", async () => {
+      const key = "selector-session-test-key";
+      const token = await mintSiteSessionToken({ key, kind: "browser", nowSec: Math.floor(Date.now() / 1000) });
+      const db = makeD1();
+      for (const mode of [undefined, "enforce"]) {
+        const env = makeEnv({ DB: db, SITE_SESSION_ENFORCEMENT: mode, SITE_SESSION_SIGNING_KEY: key });
+        const denied = await sendPost(undefined, env);
+        expect(denied.status).toBe(401);
+        expect(denied.headers.get(SITE_SESSION_HINT_HEADER)).toBe("required");
+        expect((await sendPost(undefined, { ...env, SITE_SESSION_SIGNING_KEY: "" })).status).toBe(503);
+        expect(db.__getQuotaRows().size).toBe(0);
+        expect(recomputeVerifiedSelectorSnapshotMock).not.toHaveBeenCalled();
+      }
+      const env = makeEnv({ DB: db, SITE_SESSION_ENFORCEMENT: "enforce", SITE_SESSION_SIGNING_KEY: key });
+      expect((await sendPost(undefined, env, { ...POST_HEADERS, Cookie: `${SITE_SESSION_COOKIE_NAME}=${token}` })).status).toBe(200);
     });
   });
 
@@ -653,21 +674,29 @@ describe("selector-snapshot Pages Function", () => {
     });
 
     it.each([
-      { label: "POST", request: () => postRequest(buildSelectorSnapshotOutput()) },
-      { label: "GET", request: () => getRequest(SAMPLE_SID) },
-    ])("returns 500 when the KV binding is missing on $label", async ({ request }) => {
-      expect((await onRequest(snapshotContext(request(), makeEnv({ SELECTOR_SNAPSHOTS: undefined })))).status).toBe(500);
+      { label: "POST", send: (env: Env) => sendPost(undefined, env) },
+      { label: "GET", send: (env: Env) => sendGet(SAMPLE_SID, env) },
+    ])("returns 500 when the KV binding is missing on $label", async ({ send }) => {
+      expect((await send(makeEnv({ SELECTOR_SNAPSHOTS: undefined }))).status).toBe(500);
     });
   });
 
   describe("unsupported methods", () => {
     it.each([
-      { method: "PUT", url: "https://pharos.watch/selector-snapshot" },
+      { method: "POST", url: "https://pharos.watch/selector-snapshot" },
+      { method: "POST", url: `https://pharos.watch/selector-snapshot/${SAMPLE_SID}` },
       { method: "DELETE", url: `https://pharos.watch/selector-snapshot/${SAMPLE_SID}` },
     ])("returns 405 with Allow on $method", async ({ method, url }) => {
       const response = await onRequest(snapshotContext(new Request(url, { method, headers: { Origin: "https://pharos.watch" } })));
       expect(response.status).toBe(405);
-      expect(response.headers.get("Allow")).toBe("GET, POST");
+      expect(response.headers.get("Allow")).toBe("GET");
+    });
+
+    it("exposes creation only as POST", async () => {
+      const response = await onCreateRequest({ request: new Request("https://pharos.watch/_site-data/selector-snapshot", { headers: { Origin: "https://pharos.watch" } }), env: makeEnv() });
+      expect(response.status).toBe(405);
+      expect(response.headers.get("Allow")).toBe("POST");
+      expect(response.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
     });
   });
 });
