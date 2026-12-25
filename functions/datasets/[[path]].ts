@@ -54,12 +54,12 @@ export async function onRequest({ request, env, next }: Context): Promise<Respon
     await bundled.body?.cancel();
     return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
-  // A plain GET, because a HEAD or conditional read returns no bytes to check.
-  const bundled = await next(new Request(request.url));
-  const bytes = new Uint8Array(await bundled.arrayBuffer());
-  const headers = new Headers(bundled.headers);
-  headers.set("Cache-Control", "no-store");
   try {
+    // A plain GET, because a HEAD or conditional read returns no bytes to check.
+    const bundled = await next(new Request(request.url));
+    const bytes = new Uint8Array(await bundled.arrayBuffer());
+    const headers = new Headers(bundled.headers);
+    headers.set("Cache-Control", "no-store");
     if (!bundled.ok) throw new Error(`export returned HTTP ${bundled.status}`);
     assertDatasetEdition(edition, bytes);
     return new Response(request.method === "HEAD" ? null : bytes, { headers });

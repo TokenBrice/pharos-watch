@@ -12,12 +12,11 @@ import { SOCIAL_PREVIEW_ASSET_OBJECT_PREFIX } from "@shared/lib/social-preview-s
 
 const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
 async function context(path: string, bytes = png, overrides: Record<string, unknown> = {}) {
-  const at = Date.parse("2026-09-14T12:00:00Z") / 1000;
   const date = /^\d{4}-\d{2}-\d{2}/.exec(path)?.[0] ?? "2026-09-14";
+  const at = (Date.parse(`${date}T12:00:00Z`) || Date.UTC(2026, 8, 14, 12)) / 1000;
   const snapshot: DailySocialSnapshot = {
-    schemaVersion: 1, ...getDailySocialEdition(Date.parse(`${date}T12:00:00Z`) / 1000 || at), editionDate: date,
-    scheduledAt: Date.parse(`${date}T12:00:00Z`) / 1000 || at,
-    capturedAt: (Date.parse(`${date}T12:00:00Z`) / 1000 || at) - 600, asOf: (Date.parse(`${date}T12:00:00Z`) / 1000 || at) - 900,
+    schemaVersion: 1, ...getDailySocialEdition(at), editionDate: date,
+    scheduledAt: at, capturedAt: at - 600, asOf: at - 900,
     title: "Growth", subtitle: "Seven-day change", unit: "usd",
     rows: [{ id: "usdc-circle", name: "USD Coin", symbol: "USDC", value: 1000000, context: "+1%" }],
     highlights: [], source: "Pharos", methodology: "Seven-day dollar growth.",
@@ -230,21 +229,24 @@ describe("dated dataset editions", () => {
   const path = "scores-latest/2026-12-01.json";
   const exported = (asOfISO: string) => JSON.stringify({ _meta: { endpoint: "scores-latest", asOfISO, rowCount: 0 }, rows: [] });
   const archived = { arrayBuffer: async () => new TextEncoder().encode("archived").buffer, text: async () => "", customMetadata: { sha256: "abc" } };
+  const down = async () => { throw new Error("down"); };
   it.each([
     ["the archive over the current export", path, async () => archived, 200, 200, "archived", {}],
     ["a conditional read", path, async () => archived, 200, 304, "", { "If-None-Match": '"abc"' }],
     ["the export when the archive has no copy", path, async () => null, 200, 200, "export", {}],
-    ["a verified export when the archive fails", path, async () => { throw new Error("R2 down"); }, 200, 200, exported("2026-12-01T08:00:00Z"), {}],
-    ["no export from another day when the archive fails", path, async () => { throw new Error("R2 down"); }, 200, 503, "", {}, exported("2026-11-07T08:00:00Z")],
+    ["a verified export when the archive fails", path, down, 200, 200, exported("2026-12-01T08:00:00Z"), {}],
+    ["no export from another day when the archive fails", path, down, 200, 503, "", {}, exported("2026-11-07T08:00:00Z")],
+    ["no export that fails to load", path, down, 200, 503, "", {}, down],
+    ["no export cut mid-read", path, down, 200, 503, "", {}, async () => new Response(new ReadableStream({ start: down }))],
     ["a proven absence", path, async () => null, 404, 404, "", {}],
-    ["an unproven absence", path, async () => { throw new Error("R2 down"); }, 404, 503, "", {}],
+    ["an unproven absence", path, down, 404, 503, "", {}],
     ["an impossible date from the export only", "scores-latest/2026-02-30.json", async () => archived, 404, 404, "export", {}],
   ])("serves %s", async (_case, name, read, exportStatus, status, body, headers, bundled = body.startsWith("{") ? body : "export") => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const get = vi.fn(read as () => Promise<typeof archived | null>);
     const response = await serveDatasetEdition({
       request: new Request(`https://pharos.watch/datasets/${name}`, { headers: headers as Record<string, string> }),
-      env: { SOCIAL_PREVIEWS: { get, put: vi.fn() } }, next: async () => new Response(bundled, { status: exportStatus }),
+      env: { SOCIAL_PREVIEWS: { get, put: vi.fn() } }, next: typeof bundled === "string" ? async () => new Response(bundled, { status: exportStatus }) : bundled,
     });
     expect([response.status, await response.text()]).toEqual([status, body]);
     if (body === "archived") {

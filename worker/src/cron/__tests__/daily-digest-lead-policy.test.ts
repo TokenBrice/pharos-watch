@@ -257,14 +257,14 @@ describe("liquidity lead gating and total order", () => {
     ["USDS Rate Peaks At 43.74%, Then Eases", "Quiet day.", "blocked-yield-headline"],
     ["USDS Supply Falls 3%", "$USDS, a $4.5B coin, saw its yield hit 43.7%.", "yield-sized-by-market-cap"],
     ["USDS Supply Falls 3%", "A $107M vault on the $4.52B $USDS saw its yield hit 43.7%.", null],
-    ["USDS Supply Falls 3%", "USDS pays 43% on $4.52B.", "yield-sized-by-market-cap"],
+    ["USDS Supply Falls 3%", "USDS pays 12.4% on $4.52B.", "yield-sized-by-market-cap"],
     ["USDS Supply Falls 3%", "USDS offers 43.7% at Vault on $4.52 billion, with $900M at Other.", "yield-sized-by-market-cap"],
     ["USDS Supply Falls 3%", "USDS fell 3% to $4.52B.", null],
   ])("checks who earns a venue's rate: %s / %s", (digestTitle, digestText, code) => {
     const found = validateDigestModelOutput(modelOutput(digestTitle, digestText),
       { kind: "weekly", blockedYieldSymbols: ["USDS"], yieldFacts: [
-        // Three editions of the same week; each claim binds to the reading it names.
-        [111e6, 43.2, "Vault"], [107e6, 43.7, "Vault"], [900e6, 12, "Other"],
+        // Three editions of one week; an exact rate outranks a near one.
+        [2.3e9, 43.2, "Vault"], [107e6, 43.7, "Vault"], [900e6, 12, "Other"],
       ].map(([sourceTvlUsd, currentApy, yieldSource]) => ({ symbol: "USDS", mcapUsd: 4.52e9, sourceTvlUsd, currentApy, yieldSource }) as DigestYieldFact) })
       .filter((issue) => /yield/.test(issue.code));
     expect(found.map((issue) => [issue.code, issue.severity])).toEqual(code ? [[code, "hard"]] : []);

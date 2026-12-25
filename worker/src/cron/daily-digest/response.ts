@@ -15,7 +15,7 @@ import { findQuarantinedDigestSignalClaims } from "@shared/lib/digest-signal-qua
 import { WORKER_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { DigestInputData } from "@shared/types/digest";
 import { formatCurrency } from "@shared/lib/format";
-import { round1 } from "@shared/lib/math";
+import { round1, roundTo } from "@shared/lib/math";
 import {
   EDITORIAL_STYLE_HASH,
   EDITORIAL_STYLE_VERSION,
@@ -705,7 +705,8 @@ function lintYieldSizing(copy: string, facts: readonly DigestYieldFact[]): Diges
     if (!/\b(?:ap[yr]|yield(?:s|ed|ing)?)\b/i.test(sentence) && !quotesYieldPercent(sentence)) return [];
     const amounts = [...sentence.matchAll(/\$([\d.,]*\d)\s?(billion|million|bn|b|m)\b/gi)]
       .map(([, value, unit]) => Number(value!.replaceAll(",", "")) * (/^b/i.test(unit!) ? 1e9 : 1e6));
-    const rates = [...sentence.matchAll(/([\d.]*\d)\s?%/g)].map(([, value]) => Number(value));
+    const rates = [...sentence.matchAll(/([\d.]*\d)\s?%/g)].map(([, value]) =>
+      ({ value: Number(value), places: value!.split(".")[1]?.length ?? 0 }));
     const quotes = (usd: number) => amounts.some((amount) => Math.abs(amount - usd) <= usd * 0.02);
     const narrow = (rows: DigestYieldFact[], matches: (row: DigestYieldFact) => boolean) => {
       const hits = rows.filter(matches);
@@ -717,7 +718,9 @@ function lintYieldSizing(copy: string, facts: readonly DigestYieldFact[]): Diges
       if (!readings.some(({ mcapUsd }) => quotes(mcapUsd))) return [];
       const atVenue = narrow(readings.filter(({ sourceTvlUsd }) => sourceTvlUsd != null),
         ({ yieldSource }) => Boolean(yieldSource) && sentence.toLowerCase().includes(yieldSource!.toLowerCase()));
-      const bound = narrow(atVenue, ({ currentApy }) => rates.some((rate) => Math.abs(rate - currentApy) < 1));
+      // A reading that rounds to the quoted rate outranks its near neighbours from other days.
+      const exact = narrow(atVenue, ({ currentApy }) => rates.some(({ value, places }) => roundTo(currentApy, places) === value));
+      const bound = narrow(exact, ({ currentApy }) => rates.some(({ value }) => Math.abs(value - currentApy) < 1));
       if (bound.length === 0 || bound.some((row) => row.sourceTvlUsd! >= row.mcapUsd / 2 || quotes(row.sourceTvlUsd!))) return [];
       return [{
         code: "yield-sized-by-market-cap",
