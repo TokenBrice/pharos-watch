@@ -9,30 +9,35 @@ import { getDexMeasuredExecutionDeployment, isDexMeasuredExecutionDeploymentScor
 import { createDexMeasuredExecutionRpcBudget } from "../measured-execution/profiles";
 import { captureQuoterV2Pools, QUOTER_V2_CAPTURE_MAX_POOLS, QUOTER_V2_CAPTURE_MAX_REQUESTS, QUOTER_V2_CAPTURE_MAX_WALL_MS } from "./quoter-v2-pool-capture";
 import { normalizeProtocol } from "./pool-helpers";
+import { readDexSourcePaginationState, type DexSourcePaginationState, type PendingDexSourcePaginationUpdate } from "./source-pagination-state";
 import type { SourcePoolGraph, PoolEntry, SymbolLookups } from "./types";
 import { incrementReason, type TargetEnrichmentTelemetry } from "./route-telemetry";
 
-/** Bounded, hourly-rotating identity probes; selection is never execution evidence. */
-export function selectQuoterV2EnrichmentCandidates(
-  candidates: ReadonlyMap<string, readonly `0x${string}`[]>,
-  capturedAt: number,
+/**
+ * Each group continues after the last pool it moved past, whatever its pool count does meanwhile, so every listed pool
+ * gets a turn. Selection is never execution evidence.
+ */
+function selectQuoterV2EnrichmentCandidates(
+  groups: ReadonlyMap<string, QuoterTargetGroup>,
+  positions: ReadonlyMap<string, DexSourcePaginationState>,
 ): Map<string, `0x${string}`[]> {
-  const groups = [...candidates.entries()]
-    .filter(([, addresses]) => addresses.length > 0)
-    .sort(([left], [right]) => left.localeCompare(right));
   const selected = new Map<string, `0x${string}`[]>();
-  if (groups.length === 0) return selected;
-  const cycle = Math.floor(capturedAt / 3600);
-  const groupOffset = cycle % groups.length;
-  const stride = Math.max(1, Math.floor(QUOTER_V2_CAPTURE_MAX_POOLS / groups.length));
-  const ordered = groups.map(([key, addresses]) => ({
-    key, addresses: [...addresses].sort(), offset: (cycle * stride) % addresses.length, used: 0,
-  }));
+  const ordered = [...groups].map(([key, { adapterProfileId, chain, pools }]) => {
+    const addresses = [...pools.keys()].sort();
+    const cursor = positions.get(key)?.cursor;
+    // Compared by order, so a stored pool that has left the list still marks its place. No position starts at the head.
+    const next = cursor ? addresses.findIndex((address) => address > cursor) : 0;
+    return { key, addresses, offset: Math.max(0, next), turnAt: positions.get(key)?.updatedAt ?? 0, used: 0,
+      shadow: Number(!isDexMeasuredExecutionDeploymentScoreEligible(adapterProfileId, chain)) };
+  });
+  // Longest wait first: a group that a stopped run did not reach leads the next one. Shadow groups wait a day between
+  // turns, so they go last and cannot take a scored group's turn.
+  ordered.sort((left, right) => left.shadow - right.shadow || left.turnAt - right.turnAt || left.key.localeCompare(right.key));
   let remaining = QUOTER_V2_CAPTURE_MAX_POOLS;
   while (remaining > 0) {
     let added = false;
-    for (let index = 0; index < ordered.length && remaining > 0; index++) {
-      const group = ordered[(index + groupOffset) % ordered.length];
+    for (const group of ordered) {
+      if (remaining === 0) break;
       if (group.used === group.addresses.length) continue;
       const addresses = selected.get(group.key) ?? [];
       addresses.push(group.addresses[(group.offset + group.used) % group.addresses.length]);
@@ -44,6 +49,10 @@ export function selectQuoterV2EnrichmentCandidates(
     if (!added) break;
   }
   return selected;
+}
+
+function positionKey(groupKey: string): string {
+  return `quoter-v2-enrichment:${groupKey}`;
 }
 
 function isExcludedNonClQuoterCandidate(protocol: string, pool: PoolEntry): boolean {
@@ -59,8 +68,11 @@ function isExcludedNonClQuoterCandidate(protocol: string, pool: PoolEntry): bool
 
 /** Address-bound recovery only; fingerprints continue through the unique-source candidate resolver. */
 type QuoterTargetReferences = Array<{ stablecoinId: string; pool: PoolEntry }>;
+type QuoterTargetGroup = { chain: string; adapterProfileId: DexMeasuredExecutionDeployment["adapterProfileId"]; pools: Map<`0x${string}`, QuoterTargetReferences> };
 
 export async function enrichQuoterV2ExecutionTargets(input: {
+  /** Holds each group's rotation position; without it every run starts at the head. */
+  db?: D1Database;
   metrics: Map<string, SourcePoolGraph>;
   chainAddressToId: SymbolLookups["chainAddressToId"];
   stablecoinPriceById: Map<string, number>;
@@ -74,8 +86,12 @@ export async function enrichQuoterV2ExecutionTargets(input: {
   untrackedCounterpartyPoolKeys?: ReadonlySet<string>;
   /** When false, skip score-ineligible shadow deployments whose targets are discarded outside the daily shadow slot. */
   includeShadowDeployments?: boolean;
-}): Promise<{ exactPoolCount: number; exactCapableAssets: string[]; telemetry: TargetEnrichmentTelemetry }> {
-  const groups = new Map<string, { chain: string; adapterProfileId: DexMeasuredExecutionDeployment["adapterProfileId"]; pools: Map<`0x${string}`, QuoterTargetReferences> }>();
+}): Promise<{
+  exactPoolCount: number; exactCapableAssets: string[]; telemetry: TargetEnrichmentTelemetry;
+  /** Acknowledge only once the stage that carries this run's targets is durable. */
+  positionUpdates: PendingDexSourcePaginationUpdate[];
+}> {
+  const groups = new Map<string, QuoterTargetGroup>();
   for (const [stablecoinId, metric] of input.metrics) {
     for (const pool of metric.pools) {
       if (pool.extra?.measuredExecutionTarget || pool.extra?.ammExecutionModel || pool.extra?.measurement?.synthetic) continue;
@@ -118,10 +134,10 @@ export async function enrichQuoterV2ExecutionTargets(input: {
   const answered = new Set<PoolEntry>();
   const assets = new Set<string>();
   let exactPoolCount = 0;
-  const selectedByGroup = selectQuoterV2EnrichmentCandidates(
-    new Map([...groups].map(([key, group]) => [key, [...group.pools.keys()]])),
-    input.capturedAt,
-  );
+  const positionUpdates: PendingDexSourcePaginationUpdate[] = [];
+  const positions = new Map<string, DexSourcePaginationState>();
+  for (const key of groups.keys()) positions.set(key, await readDexSourcePaginationState(input.db, positionKey(key)));
+  const selectedByGroup = selectQuoterV2EnrichmentCandidates(groups, positions);
   const nowMs = Date.now();
   const deadline = nowMs + (input.deadline?.childCeilingMs(QUOTER_V2_CAPTURE_MAX_WALL_MS, nowMs) ?? QUOTER_V2_CAPTURE_MAX_WALL_MS);
   const rpcBudget = createDexMeasuredExecutionRpcBudget({ maxRequests: QUOTER_V2_CAPTURE_MAX_REQUESTS, deadlineMs: deadline });
@@ -146,6 +162,15 @@ export async function enrichQuoterV2ExecutionTargets(input: {
       throwIfAborted(input.signal);
       if (!timeout.aborted) throw error;
       return null;
+    });
+    const position = positions.get(key)!;
+    // A failed read gets one more try at the same place. Then the group moves on, so one bad pool cannot hold it.
+    const held = !result?.ok && (position.updatedAt == null || position.pagesFetched > 0);
+    if (position.revision) positionUpdates.push({
+      sourceKey: positionKey(key), cursor: held ? position.cursor : selected.at(-1)!,
+      cycleStartedAt: position.cycleStartedAt ?? input.capturedAt, nowSec: input.capturedAt, completed: false,
+      pagesFetched: held ? 0 : selected.length, diagnostics: [],
+      expectedRevision: position.revision, generation: crypto.randomUUID(),
     });
     if (!result?.ok) {
       incrementReason(groupTelemetry.dropReasons, result === null ? "deadline-exhausted" : "source-failure",
@@ -204,5 +229,5 @@ export async function enrichQuoterV2ExecutionTargets(input: {
         !admitted.has(address) ? "enrichment-cap" : Date.now() >= deadline ? "deadline-exhausted" : "request-budget-exhausted", deferred);
     }
   }
-  return { exactPoolCount, exactCapableAssets: [...assets].sort(), telemetry };
+  return { exactPoolCount, exactCapableAssets: [...assets].sort(), telemetry, positionUpdates };
 }

@@ -61,9 +61,7 @@ describe("adaptFraxBalanceSheet", () => {
       ],
     }, "frax-frax");
     if (failedChain) {
-      expect(result.warnings ?? []).toContainEqual(expect.objectContaining({
-        code: "asset-coverage-incomplete", effect: "fatal", message: expect.stringContaining(failedChain),
-      }));
+      expect(result.warnings ?? []).toContainEqual(coverageWarning(failedChain));
     } else {
       expect(result.warnings).toBeUndefined();
       if (fault === "zero") expect(result.slices.map(row => row.pct)).toEqual([100]);
@@ -255,9 +253,7 @@ describe("adaptFraxBalanceSheet", () => {
           tokenQuantity: 26_726_654.50505021, tokenQuantityE18: "26726654505050208452707927",
           totalValueUsd: 26_453_440.210306153, ...fault },
       ] }, "frax-frax", TRACKED_META_BY_ID.get("frax-frax")!.contracts);
-      expect(result.warnings ?? []).toContainEqual(expect.objectContaining({
-        code: "asset-coverage-incomplete", effect: "fatal",
-      }));
+      expectAdapterWarning(result, "asset-coverage-incomplete", "fatal");
       expect(result.slices.some(row => row.sourceKey === "frax-balance-sheet:frax")).toBe(false);
     },
   );
@@ -279,7 +275,7 @@ describe("adaptFraxBalanceSheet", () => {
     expect(tinySlice?.depType).toBe("collateral");
   });
 
-  it("aggregates by tokenSymbol and produces correct slices", () => {
+  it("aggregates by tokenSymbol and maps active coinIds while keeping pre-launch assets visible", () => {
     const result = adaptFraxBalanceSheet(BALANCE_SHEET_SAMPLE);
     expect(result.slices.length).toBe(5);
 
@@ -289,21 +285,13 @@ describe("adaptFraxBalanceSheet", () => {
     expect(byName("BUIDL")!.pct).toBeGreaterThan(10);
     expect(byName("USDB")!.pct).toBeGreaterThan(1);
     expect(byName("USDC")!.pct).toBeLessThan(1);
-  });
 
-  it("maps active coinIds while keeping pre-launch assets visible", () => {
-    const result = adaptFraxBalanceSheet(BALANCE_SHEET_SAMPLE);
-    const ustb = result.slices.find((s) => s.name.startsWith("USTB"));
-    const wtgxx = result.slices.find((s) => s.name.startsWith("WTGXX"));
-    const buidl = result.slices.find((s) => s.name.startsWith("BUIDL"));
-    const usdc = result.slices.find((s) => s.name.startsWith("USDC"));
-    const usdb = result.slices.find((s) => s.name.startsWith("USDB"));
-    expect(ustb!.coinId).toBe("ustb-superstate");
-    expect(wtgxx).toMatchObject({ coinId: "wtgxx-wisdomtree", depType: "collateral" });
-    expect(buidl!.coinId).toBe("buidl-blackrock");
-    expect(usdc!.coinId).toBe("usdc-circle");
-    expect(usdb).toMatchObject({ name: "USDB (Bridge)" });
-    expect(usdb!.coinId).toBeUndefined();
+    expect(byName("WTGXX")).toMatchObject({ coinId: "wtgxx-wisdomtree", depType: "collateral" });
+    expect(byName("USTB")!.coinId).toBe("ustb-superstate");
+    expect(byName("BUIDL")!.coinId).toBe("buidl-blackrock");
+    expect(byName("USDC")!.coinId).toBe("usdc-circle");
+    expect(byName("USDB")!.name).toBe("USDB (Bridge)");
+    expect(byName("USDB")!.coinId).toBeUndefined();
   });
 
   it("keeps subject reserves visible without emitting a self dependency", () => {
@@ -411,31 +399,11 @@ describe("adaptFraxBalanceSheet", () => {
   });
 
   it("keeps source total-assets gaps explicit instead of renormalizing mapped rows", () => {
-    const result = adaptFraxBalanceSheet({
-      ...BALANCE_SHEET_SAMPLE,
-      totalAssets: 200_000_000,
-    });
+    const result = adaptFraxBalanceSheet({ ...BALANCE_SHEET_SAMPLE, totalAssets: 200_000_000 });
 
-    expect(result.slices).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          name: "Unmapped Frax balance-sheet total-assets gap",
-          risk: "high",
-        }),
-      ]),
-    );
-    expect(result.warnings).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          code: "source-total-gap",
-          effect: "degraded",
-        }),
-      ]),
-    );
-    expect(result.metadata).toMatchObject({
-      sourceTotalAssetsUsd: 200_000_000,
-      sourceTotalGapPct: expect.any(Number),
-    });
+    expect(result.slices).toContainEqual(expect.objectContaining({ name: "Unmapped Frax balance-sheet total-assets gap", risk: "high" }));
+    expectAdapterWarning(result, "source-total-gap", "degraded");
+    expect(result.metadata).toMatchObject({ sourceTotalAssetsUsd: 200_000_000, sourceTotalGapPct: expect.any(Number) });
   });
 
   it("maps current frxUSD balance-sheet symbols from recorded fixture without degrading or withholding warnings", () => {
@@ -445,14 +413,10 @@ describe("adaptFraxBalanceSheet", () => {
   });
 
   it("skips non-asset categories", () => {
-    const withLiability: FraxBalanceSheetResponse = {
-      ...BALANCE_SHEET_SAMPLE,
-      assets: [
-        ...BALANCE_SHEET_SAMPLE.assets!,
-        { tokenSymbol: "frxUSD", totalValueUsd: 50_000_000, category: "liability:remaining_frax_supply" },
-      ],
-    };
-    const result = adaptFraxBalanceSheet(withLiability);
+    const result = adaptFraxBalanceSheet({ ...BALANCE_SHEET_SAMPLE, assets: [
+      ...BALANCE_SHEET_SAMPLE.assets!,
+      { tokenSymbol: "frxUSD", totalValueUsd: 50_000_000, category: "liability:remaining_frax_supply" },
+    ] });
     expect(result.slices.find((s) => s.name.includes("frxUSD"))).toBeUndefined();
   });
 });
@@ -461,16 +425,16 @@ describe("frax balance-sheet fetch boundary", () => {
   // runAdapter also runs output validation, so these slices reach the sync
   // core's fatal-warning gate instead of being rejected as malformed first.
   const runFraxBook = adapterFixture("frax-balance-sheet", "frax-frax");
+  const runRows = (rows: readonly object[]) => runFraxBook({ json: { [BALANCE_SHEET_ENDPOINT]: {
+    asOfTimestamp: BALANCE_SHEET_SAMPLE.asOfTimestamp, totalAssets: 100,
+    assets: rows.map((row) => ({ ...row, category: "asset:owned:usd" })),
+  } } }, { nowSec: 1_775_307_827 });
 
   it.each([
     { label: "an overstated row", rows: [{ tokenSymbol: "USDC", totalValueUsd: 100.51 }] },
     { label: "a duplicated row", rows: [{ tokenSymbol: "USDC", totalValueUsd: 100 }, { tokenSymbol: "USDC", totalValueUsd: 100 }] },
   ])("withholds $label above totalAssets with a fatal source-rows-exceed-total warning", async ({ rows }) => {
-    const { result } = await runFraxBook({ json: { [BALANCE_SHEET_ENDPOINT]: {
-        asOfTimestamp: BALANCE_SHEET_SAMPLE.asOfTimestamp,
-        totalAssets: 100,
-        assets: rows.map((row) => ({ ...row, category: "asset:owned:usd" })),
-      } } }, { nowSec: 1_775_307_827 });
+    const { result } = await runRows(rows);
     expectAdapterWarning(result, "source-rows-exceed-total", "fatal");
     expect(result.metadata).not.toHaveProperty("sourceTotalGapPct");
   });
@@ -479,11 +443,7 @@ describe("frax balance-sheet fetch boundary", () => {
     { rows: [{ tokenSymbol: "USDC", totalValueUsd: 200 }, { tokenSymbol: "ETH", totalValueUsd: -100 }], error: /net asset is negative/ },
     { rows: [{ tokenSymbol: "USDC", totalValueUsd: 100 }, { tokenSymbol: "ETH", totalValueUsd: null }], error: /unavailable/ },
   ])("rejects invalid headline accounting", async ({ rows, error }) => {
-    await expect(runFraxBook({ json: { [BALANCE_SHEET_ENDPOINT]: {
-        asOfTimestamp: BALANCE_SHEET_SAMPLE.asOfTimestamp,
-        totalAssets: 100,
-        assets: rows.map((row) => ({ ...row, category: "asset:owned:usd" })),
-      } } }, { nowSec: 1_775_307_827 })).rejects.toThrow(error);
+    await expect(runRows(rows)).rejects.toThrow(error);
   });
 
   it.each([false, true])("nets signed contra entries without inflating capacity (inconsistent sign: %s)", async (mismatch) => {
@@ -541,6 +501,18 @@ describe("frax balance-sheet fetch boundary", () => {
     const encodeReserves = (r0: bigint, r1: bigint, ts = 1_795_475_155n) =>
       `0x${[r0, r1, ts].map((v) => v.toString(16).padStart(64, "0")).join("")}`;
 
+    const HALTED_AT = { polygon_zkevm: ZKEVM_BLK };
+    const READ_ERROR = { tokenQuantity: -0.0001, tokenQuantityE18: "0", totalValueUsd: 0 };
+    const ETH_SFRAX = "0xa663b02cf0a4b149d2ad41910cb81e23e1c41c32";
+    const ZKEVM_SFRAX = "0x2c37fb628b35dfdfd515d41b0caae11b542773c3";
+    const ZKEVM_SFRAX_FERRY = "0xe30521fe7f3beb6ad556887b50739d6c7ca667e6";
+    const SFRAX_ROWS = [
+      ["ethereum", "0x602ccfee6b4ba8eb5e35cf26e05fdede379e578e", ETH_SFRAX],
+      ["polygon_zkevm", ZKEVM_SFRAX_FERRY, ZKEVM_SFRAX],
+    ].map(([chain, address, tokenAddress]) => ({ ...READ_ERROR, chain, address, tokenAddress, tokenSymbol: "sFRAX", category: "asset:owned:frax", description: "ERROR: sFRAX" }));
+
+    const SFRAX_RPC = { [`ethereum:${ETH_SFRAX}:balanceOf(address)`]: 20n * 10n ** 18n, [`ethereum:${ETH_SFRAX}:decimals()`]: 18 };
+
     const opKey = (c: string, m: string) => `optimism:${c}:${m}`;
     const ferryRpc = (eth: bigint | null = ETH_FERRY_BAL, zk: bigint | null = ZKEVM_FERRY_BAL) => ({
       [`ethereum:${ETH_FRAX}:balanceOf(address)`]: eth, ...(eth !== null ? { [`ethereum:${ETH_FRAX}:decimals()`]: 18 } : {}),
@@ -559,12 +531,14 @@ describe("frax balance-sheet fetch boundary", () => {
         ...FERRY_ROWS.map((row) => {
           const dir = row.chain === "ethereum" && row.address === ETH_ZKEVM_FERRY ? "ethereum->polygon_zkevm"
             : row.chain === "polygon_zkevm" && row.address === ZKEVM_FERRY ? "polygon_zkevm->ethereum" : null;
-          return dir ? { ...row, tokenQuantity: -0.0001, tokenQuantityE18: "0", totalValueUsd: 0, description: `ERROR: FraxFerry - FRAX ${dir}` } : row;
+          return dir ? { ...row, ...READ_ERROR, description: `ERROR: FraxFerry - FRAX ${dir}` } : row;
         }),
         usdAssetRow("USDC", totalAssets - extraAssets.reduce((s, a) => s + a.totalValueUsd, 0)),
         ...extraAssets,
       ],
     });
+
+    const sfraxPayload = erroredZkevmPairPayload(TOT_FERRY, { FRAX: FRAX_PX, sFRAX: 1.15 }, HALTED_AT, SFRAX_ROWS);
 
     const opErrRow = (contractAddress: string, tokenAddress: string, tokenSymbol: string, totalValueUsd: number, suffix: string) => ({
       category: "asset:owned:unknown", chain: "optimism", address: OP_HOLDER, contractAddress, tokenAddress, tokenSymbol,
@@ -618,7 +592,7 @@ describe("frax balance-sheet fetch boundary", () => {
 
     it("recovers the zkEVM Ferry pair on-chain with verified holder calldata and admits observed zeros", async () => {
       const recoveredUsd = (7_085.77478002 + 5_603.41599996) * FRAX_PX;
-      const run = await runFrax(erroredZkevmPairPayload(TOT_FERRY, { FRAX: FRAX_PX }, { polygon_zkevm: ZKEVM_BLK }), ferryRpc());
+      const run = await runFrax(erroredZkevmPairPayload(TOT_FERRY, { FRAX: FRAX_PX }, HALTED_AT), ferryRpc());
       expectClean(run);
       expectAdapterWarning(run.result, "ferry-balance-onchain-recovery", "info");
       expect(run.network.rpcCalls.map((c) => [c.chain, c.contract, c.data])).toEqual([
@@ -642,8 +616,8 @@ describe("frax balance-sheet fetch boundary", () => {
         const timeout = createTimeoutSignal({ timeoutMs: 20_000, timeoutReason: "adapter-timeout" });
         const network = installAdapterNetwork({
           chains: { "polygon-zkevm": ZKEVM_URL },
-          json: { [BALANCE_SHEET_ENDPOINT]: erroredZkevmPairPayload(TOT_FERRY, { FRAX: FRAX_PX }, { polygon_zkevm: ZKEVM_BLK }) },
-          rpc: { [`ethereum:${ETH_FRAX}:balanceOf(address)`]: ETH_FERRY_BAL, [`ethereum:${ETH_FRAX}:decimals()`]: 18 },
+          json: { [BALANCE_SHEET_ENDPOINT]: sfraxPayload },
+          rpc: { ...SFRAX_RPC, ...ferryRpc(ETH_FERRY_BAL, null) },
         });
         const baseImpl = network.fetchSpy.getMockImplementation()!;
         network.fetchSpy.mockImplementation((input, init) => {
@@ -657,7 +631,7 @@ describe("frax balance-sheet fetch boundary", () => {
         });
         try {
           const res = await runFraxBook(network, { signal: timeout.signal, ctx: { attemptDeadlineMs: start + 20_000 }, nowSec: NOW, validate: false });
-          expect(Date.now() - start).toBeLessThan(10_000);
+          expect(Date.now() - start).toBeLessThan(12_000);
           return res;
         } finally {
           network.fetchSpy.mockImplementation(baseImpl);
@@ -667,18 +641,26 @@ describe("frax balance-sheet fetch boundary", () => {
 
       expectClean(run);
       expect(run.result.warnings).toContainEqual(expect.objectContaining({ code: "ferry-balance-onchain-recovery-failed", effect: "info", message: expect.stringMatching(/polygon-zkevm.*rpc-unavailable/) }));
-      expect(run.result.metadata).toMatchObject({ recoveredFerryRowCount: 2, pinnedHaltedChainFerryPositions: [`polygon-zkevm:${ZKEVM_FERRY}@33391890`], pinnedHaltedChainFerryVerifiedAt: "2026-11-23" });
-      expect(zkevmUrls).toEqual([ZKEVM_URL, "https://polygon-zkevm.drpc.org"]);
+      expect(run.result.metadata).toMatchObject({
+        recoveredFerryRowCount: 4, recoveredFerryCollateralUsd: expect.closeTo((7_085.77478002 + 5_603.41599996) * FRAX_PX + (20 + 99_985) * 1.15, 4),
+        pinnedHaltedChainFerryPositions: [`polygon-zkevm:${ZKEVM_SFRAX_FERRY}@33391890`, `polygon-zkevm:${ZKEVM_FERRY}@33391890`], pinnedHaltedChainFerryVerifiedAt: "2026-11-23",
+      });
+      expect(zkevmUrls).toEqual(Array(2).fill([ZKEVM_URL, "https://polygon-zkevm.drpc.org"]).flat());
     });
 
-    it("fails closed when a live zkEVM read contradicts the pinned terminal block 33391890 balance", async () => {
-      const { result } = await runFrax(erroredZkevmPairPayload(TOT_FERRY, { FRAX: FRAX_PX }, { polygon_zkevm: ZKEVM_BLK }), ferryRpc(ETH_FERRY_BAL, 0n));
+    it.each([
+      ["FRAX", 18, 0n, 99_985n * 10n ** 18n], ["sFRAX", 6, ZKEVM_FERRY_BAL, 99_985n * 10n ** 18n], ["sFRAX", null, ZKEVM_FERRY_BAL, 0n],
+    ])("fails closed when a live zkEVM %s read contradicts its pin (decimals: %s)", async (_, decimals, frax, sfrax) => {
+      const { result } = await runFrax(sfraxPayload, {
+        ...ferryRpc(ETH_FERRY_BAL, frax), ...SFRAX_RPC,
+        [`polygon-zkevm:${ZKEVM_SFRAX}:balanceOf(address)`]: sfrax, [`polygon-zkevm:${ZKEVM_SFRAX}:decimals()`]: decimals,
+      });
       expectFatalFailed(result.warnings, "ferry-balance-onchain-recovery", /polygon-zkevm.*terminal-pin-mismatch/);
       expect(result.metadata).not.toHaveProperty("pinnedHaltedChainFerryPositions");
     });
 
     it("skips on-chain recovery with zero RPC calls when attemptDeadlineMs is too close", async () => {
-      const { result, network } = await runFrax(erroredZkevmPairPayload(TOT_FERRY, { FRAX: FRAX_PX }, { polygon_zkevm: ZKEVM_BLK }), undefined, { ctx: { attemptDeadlineMs: Date.now() + 500 } });
+      const { result, network } = await runFrax(erroredZkevmPairPayload(TOT_FERRY, { FRAX: FRAX_PX }, HALTED_AT), undefined, { ctx: { attemptDeadlineMs: Date.now() + 500 } });
       expect(network.requests.map((r) => r.url)).toEqual([BALANCE_SHEET_ENDPOINT]);
       expectFatalFailed(result.warnings, "ferry-balance-onchain-recovery", /deadline-exceeded/);
       expect(result.metadata).not.toHaveProperty("pinnedHaltedChainFerryPositions");
@@ -687,7 +669,7 @@ describe("frax balance-sheet fetch boundary", () => {
     it.each([
       ["missing polygon_zkevm block", TOT_FERRY, { FRAX: FRAX_PX }, undefined, ferryRpc(ETH_FERRY_BAL, null), /polygon-zkevm.*rpc-unavailable/],
       ["advanced polygon_zkevm block", TOT_FERRY, { FRAX: FRAX_PX }, { polygon_zkevm: 33_391_891 }, ferryRpc(ETH_FERRY_BAL, null), /polygon-zkevm.*rpc-unavailable/],
-      ["ethereum RPC failure", TOT_FERRY, { FRAX: FRAX_PX }, { polygon_zkevm: ZKEVM_BLK }, ferryRpc(null, ZKEVM_FERRY_BAL), /ethereum.*rpc-unavailable/],
+      ["ethereum RPC failure", TOT_FERRY, { FRAX: FRAX_PX }, HALTED_AT, ferryRpc(null, ZKEVM_FERRY_BAL), /ethereum.*rpc-unavailable/],
       ["above 1% immateriality ceiling", 1_000_000, { FRAX: 1 }, undefined, ferryRpc(20_000n * 10n ** 18n, 5_000n * 10n ** 18n), null],
       ["missing FRAX price", TOT_FERRY, null, undefined, ferryRpc(), null],
     ] as const)("fails closed on %s", async (label, totalAssets, prices, asOfBlock, rpc, pattern) => {
@@ -695,9 +677,9 @@ describe("frax balance-sheet fetch boundary", () => {
     });
 
     it("skips recovery with zero RPC calls when an unreviewed issuer error row is present", async () => {
-      const { result, network } = await runFrax(erroredZkevmPairPayload(1_000_000, { FRAX: 1 }, { polygon_zkevm: ZKEVM_BLK }, [{
+      const { result, network } = await runFrax(erroredZkevmPairPayload(1_000_000, { FRAX: 1 }, HALTED_AT, [{
         chain: "ethereum", address: "0xb1748c79709f4ba2dd82834b8c82d4a505003f27", tokenAddress: ETH_FRAX, tokenSymbol: "FRAX",
-        category: "asset:owned:frax", tokenQuantity: -0.0001, tokenQuantityE18: "0", totalValueUsd: 0, description: "ERROR: non-Ferry read failed",
+        category: "asset:owned:frax", ...READ_ERROR, description: "ERROR: non-Ferry read failed",
       }]));
       expect(network.requests.map((r) => r.url)).toEqual([BALANCE_SHEET_ENDPOINT]);
       expectAdapterWarning(result, "asset-coverage-incomplete", "fatal");
@@ -720,7 +702,7 @@ describe("frax balance-sheet fetch boundary", () => {
 
     const OP_BLKS = { optimism: OP_BLK, polygon_zkevm: ZKEVM_BLK };
     it.each([
-      ["missing asOfBlock.optimism", { polygon_zkevm: ZKEVM_BLK }, TOT_FIVE, {}, /missing-as-of-block/],
+      ["missing asOfBlock.optimism", HALTED_AT, TOT_FIVE, {}, /missing-as-of-block/],
       ["Optimism RPC failure", OP_BLKS, TOT_FIVE, { [opKey(OP_FRAX_WETH_PAIR, "getReserves()")]: null }, /rpc-unavailable/],
       ["pair token mismatch", OP_BLKS, TOT_FIVE, { [opKey(OP_FRAX_WETH_PAIR, "token1()")]: "0x1111111111111111111111111111111111111111" }, /pair-token-mismatch/],
       ["positive frax_fxs LP missing partner FXS leg", OP_BLKS, TOT_FIVE, { [opKey(OP_FRAX_FXS_PAIR, "balanceOf(address)")]: 1_000_000_000_000_000_000n }, /missing-partner-leg/],
