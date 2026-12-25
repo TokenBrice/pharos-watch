@@ -31,6 +31,7 @@ concurrency:
 
 jobs:
   backfill:
+    name: Backfill dataset editions
     # Main-only before checkout or credential use: a feature-branch dispatch
     # must never run branch code with production Cloudflare or R2 credentials.
     if: ${{ github.ref == 'refs/heads/main' }}
@@ -120,20 +121,23 @@ jobs:
         run: |
           set -euo pipefail
           out="${RUNNER_TEMP}/dataset-editions-backfill.log"
+          rc=0
           npm run publish:dataset-editions -- \
             --backfill-from "${BACKFILL_FROM}" \
             --backfill-to "${BACKFILL_TO}" \
-            --dry-run | tee "${out}"
+            --dry-run | tee "${out}" || rc=$?
           {
             echo "## Dataset edition backfill (dry-run)"
             echo ""
             echo "- Range: \`${BACKFILL_FROM}\` to \`${BACKFILL_TO}\` (UTC)"
             echo "- Mode: \`--dry-run\` (read-only; no R2 writes)"
+            echo "- Exit status: \`${rc}\`"
             echo ""
             echo '```text'
             cat "${out}"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          exit "${rc}"
       - name: Execute dataset edition backfill
         if: ${{ steps.plan.outputs.execute == 'true' }}
         env:
@@ -147,17 +151,20 @@ jobs:
         run: |
           set -euo pipefail
           out="${RUNNER_TEMP}/dataset-editions-backfill.log"
+          rc=0
           npm run publish:dataset-editions -- \
             --backfill-from "${BACKFILL_FROM}" \
             --backfill-to "${BACKFILL_TO}" \
-            --execute | tee "${out}"
+            --execute | tee "${out}" || rc=$?
           {
             echo "## Dataset edition backfill (execute)"
             echo ""
             echo "- Range: \`${BACKFILL_FROM}\` to \`${BACKFILL_TO}\` (UTC)"
             echo "- Mode: \`--execute\` (create-only R2 writes under \`datasets/v1/\`)"
+            echo "- Exit status: \`${rc}\`"
             echo ""
             echo '```text'
             cat "${out}"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          exit "${rc}"

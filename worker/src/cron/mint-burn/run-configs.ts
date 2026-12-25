@@ -361,7 +361,8 @@ export async function runMintBurnConfigPhase(input: {
       const targetMembers = chunk.filter((member) => member.config.events.some((ev) => eventDefLabel(ev) === label));
       if (targetMembers.length < 2) continue;
 
-      let fetched: Awaited<ReturnType<typeof fetchMintBurnLogsMultiAddress>>;
+      let fetched: Awaited<ReturnType<typeof fetchMintBurnLogsMultiAddress>> | undefined;
+      const budgetBefore = input.budget.count;
       try {
         fetched = await withRpcRequestScope(
           { kind: "operation", key: `prefetch:${anchor.chain.chainId}:${label}`, affectsRun: !anchorPending },
@@ -383,8 +384,9 @@ export async function runMintBurnConfigPhase(input: {
         stagedByKey.clear();
         logWorkerEventArgs("handler", "warn", `[sync-mint-burn] pending-prefetch-exception: ${anchor.chain.chainId}:${label}`, error);
         return;
+      } finally {
+        prefetchCallsUsed += Math.max(fetched?.calls ?? 0, Math.max(0, input.budget.count - budgetBefore));
       }
-      prefetchCallsUsed += fetched.calls;
       if (fetched.forkConflict) {
         // Cross-half or cross-direction fork conflict: fail closed for the entire chunk.
         stagedByKey.clear();

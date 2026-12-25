@@ -41,7 +41,8 @@ const HISTORY_WALK_SQL = {
       UNION ALL
       SELECT (SELECT MIN(snapshot_date) FROM dex_liquidity_history WHERE snapshot_date > days.day)
         FROM days WHERE days.day IS NOT NULL)
-    SELECT MIN(day) AS firstDay, MAX(day) AS lastDay, COUNT(day) AS dayCount
+    SELECT MIN(day) AS firstDay, MAX(day) AS lastDay, COUNT(day) AS dayCount,
+      COALESCE(SUM(day % 86400 <> 0 OR day > ?1), 0) AS invalidBuckets
       FROM days WHERE day IS NOT NULL`,
   dews: `/* pharos:canary:history-continuity:stress_signal_history */
     WITH RECURSIVE days(day) AS (
@@ -49,7 +50,8 @@ const HISTORY_WALK_SQL = {
       UNION ALL
       SELECT (SELECT MIN(snapshot_date) FROM stress_signal_history WHERE snapshot_date > days.day)
         FROM days WHERE days.day IS NOT NULL)
-    SELECT MIN(day) AS firstDay, MAX(day) AS lastDay, COUNT(day) AS dayCount
+    SELECT MIN(day) AS firstDay, MAX(day) AS lastDay, COUNT(day) AS dayCount,
+      COALESCE(SUM(day % 86400 <> 0 OR day > ?1), 0) AS invalidBuckets
       FROM days WHERE day IS NOT NULL`,
   yieldDaily: `/* pharos:canary:history-continuity:yield_history_daily */
     WITH RECURSIVE days(day) AS (
@@ -57,7 +59,8 @@ const HISTORY_WALK_SQL = {
       UNION ALL
       SELECT (SELECT MIN(snapshot_date) FROM yield_history_daily WHERE snapshot_date > days.day)
         FROM days WHERE days.day IS NOT NULL)
-    SELECT MIN(day) AS firstDay, MAX(day) AS lastDay, COUNT(day) AS dayCount
+    SELECT MIN(day) AS firstDay, MAX(day) AS lastDay, COUNT(day) AS dayCount,
+      COALESCE(SUM(day % 86400 <> 0 OR day > ?1), 0) AS invalidBuckets
       FROM days WHERE day IS NOT NULL`,
 } as const;
 
@@ -117,6 +120,7 @@ interface DailyWalkRow {
   firstDay: number | null;
   lastDay: number | null;
   dayCount: number | null;
+  invalidBuckets: number | null;
 }
 
 interface SentinelRow {
@@ -166,9 +170,11 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
-function isValidWalkRow(row: DailyWalkRow | null): row is { firstDay: number | null; lastDay: number | null; dayCount: number } {
-  if (!row || !isNonNegativeSafeInt(row.dayCount)) return false;
-  if (row.dayCount === 0) return row.firstDay == null && row.lastDay == null;
+function isValidWalkRow(
+  row: DailyWalkRow | null,
+): row is { firstDay: number | null; lastDay: number | null; dayCount: number; invalidBuckets: number } {
+  if (!row || !isNonNegativeSafeInt(row.dayCount) || !isNonNegativeSafeInt(row.invalidBuckets)) return false;
+  if (row.dayCount === 0) return row.firstDay == null && row.lastDay == null && row.invalidBuckets === 0;
   return isNonNegativeSafeInt(row.firstDay) && isNonNegativeSafeInt(row.lastDay) && row.lastDay >= row.firstDay;
 }
 
@@ -200,17 +206,19 @@ async function checkHistoryDailyContinuity(
       bucketUnixSecondsToUtcDay(observedAt - YIELD_HISTORY_RAW_DAYS * DAY_SECONDS) - DAY_SECONDS;
 
     const dexWalk = await runWithOverloadRetry(
-      () => db.prepare(HISTORY_WALK_SQL.dex).first<DailyWalkRow>(),
+      () => db.prepare(HISTORY_WALK_SQL.dex).bind(todayMidnight).first<DailyWalkRow>(),
       undefined,
       signal,
     );
     if (!isValidWalkRow(dexWalk)) {
       return failedResult("history-continuity-query-unusable", { table: "dex_liquidity_history" });
     }
-    context.latestDexHistoryDay = Promise.resolve(dexWalk.lastDay);
+    if (dexWalk.invalidBuckets === 0) {
+      context.latestDexHistoryDay = Promise.resolve(dexWalk.lastDay);
+    }
 
     const dewsWalk = await runWithOverloadRetry(
-      () => db.prepare(HISTORY_WALK_SQL.dews).first<DailyWalkRow>(),
+      () => db.prepare(HISTORY_WALK_SQL.dews).bind(todayMidnight).first<DailyWalkRow>(),
       undefined,
       signal,
     );
@@ -219,7 +227,7 @@ async function checkHistoryDailyContinuity(
     }
 
     const yieldWalk = await runWithOverloadRetry(
-      () => db.prepare(HISTORY_WALK_SQL.yieldDaily).first<DailyWalkRow>(),
+      () => db.prepare(HISTORY_WALK_SQL.yieldDaily).bind(todayMidnight).first<DailyWalkRow>(),
       undefined,
       signal,
     );
@@ -237,7 +245,7 @@ async function checkHistoryDailyContinuity(
     }
 
     let rawYield: { expected: number; present: number; startDay: number; endDay: number; capped: boolean } | null = null;
-    if (yieldWalk.lastDay != null) {
+    if (yieldWalk.lastDay != null && yieldWalk.invalidBuckets === 0) {
       const afterDailyStart = yieldWalk.lastDay + DAY_SECONDS;
       if (afterDailyStart <= yesterdayMidnight) {
         const spanDays = Math.floor((yesterdayMidnight - afterDailyStart) / DAY_SECONDS) + 1;
@@ -279,6 +287,10 @@ async function checkHistoryDailyContinuity(
         pushUnique(errorReasons, "history-start-missing");
         details.push(`${key}:history-start-missing`);
         continue;
+      }
+      if (walk.invalidBuckets > 0) {
+        pushUnique(errorReasons, "history-invalid-bucket");
+        details.push(`${key}:history-invalid-bucket(${walk.invalidBuckets})`);
       }
       if (hasDateGap(walk)) {
         pushUnique(errorReasons, "history-date-gap");

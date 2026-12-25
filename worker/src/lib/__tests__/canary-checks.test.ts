@@ -187,7 +187,9 @@ function healthyD1(dex: {
 
 const HC = "pharos:canary:", CONT = `${HC}history-continuity:`, DAY = 86_400;
 const FD = 1_771_459_200, FW = 1_772_755_200, FY = 1_783_641_600;
-const walkRow = (firstDay: number, lastDay: number) => ({ firstDay, lastDay, dayCount: (lastDay - firstDay) / DAY + 1 });
+const walkRow = (firstDay: number, lastDay: number, invalidBuckets = 0) => ({
+  firstDay, lastDay, dayCount: (lastDay - firstDay) / DAY + 1, invalidBuckets,
+});
 
 function continuityFixtures(today: number, ov: Record<string, unknown> = {}, yFloor = FY) {
   const yEnd = today - 31 * DAY;
@@ -729,8 +731,9 @@ describe("history canaries", () => {
 
   it.each([
     ["ok", {}, AT, "ok", ""],
-    ["gap", { dex: { firstDay: FD, lastDay: TODAY, dayCount: 100 } }, AT, "error", "history-date-gap"],
-    ["empty", { dex: { firstDay: null, lastDay: null, dayCount: 0 } }, AT, "error", "history-start-missing"],
+    ["gap", { dex: { firstDay: FD, lastDay: TODAY, dayCount: 100, invalidBuckets: 0 } }, AT, "error", "history-date-gap"],
+    ["invalid bucket", { dex: walkRow(FD, TODAY, 1) }, AT, "error", "history-invalid-bucket"],
+    ["empty", { dex: { firstDay: null, lastDay: null, dayCount: 0, invalidBuckets: 0 } }, AT, "error", "history-start-missing"],
     ["null sentinel", { s: { dex: FD, dews: null, yieldDaily: FY } }, AT, "error", "history-start-missing"],
     ["dex truncated", { dex: walkRow(FD + DAY, TODAY) }, AT, "error", "history-start-truncated"],
     ["yield sentinel truncated", { y: walkRow(FY - 10 * DAY, YEND), s: { dex: FD, dews: FW, yieldDaily: FY + DAY } }, AT, "error", "history-start-truncated"],
@@ -788,5 +791,14 @@ describe("history canaries", () => {
     expect(await get(P_Y).run(db, AT, {})).toMatchObject({ status: "ok", metadata: { currentRows: 1, missingRows: 0, apyMismatch: 0 } });
     expect(await get("dex-history-systemic-spike").run(db, AT, {})).toMatchObject({ status: "ok", metadata: { comparison: "insufficient-overlap" } });
     expect((await get("history-daily-continuity").run(db, AT, {})).executionStatus).toBe("completed");
+    // Off-midnight bucket masking a missing middle day and a future-day bucket must fail continuity.
+    insH.run("usdc-circle", 3e9, TODAY - 2 * DAY);
+    insH.run("usdc-circle", 3e9, TODAY - 2 * DAY + 12 * 3600);
+    const ctx: { latestDexHistoryDay?: Promise<number | null> } = {};
+    const bad = await get("history-daily-continuity").run(db, AT, ctx);
+    expect([bad.status, bad.error?.includes("history-invalid-bucket"), ctx.latestDexHistoryDay]).toEqual(["error", true, undefined]);
+    sqlite.prepare("DELETE FROM dex_liquidity_history WHERE snapshot_date = ?").run(TODAY - 2 * DAY + 12 * 3600);
+    insH.run("usdc-circle", 3e9, TODAY - DAY); insH.run("usdc-circle", 3e9, TODAY + DAY);
+    expect((await get("history-daily-continuity").run(db, AT, {})).error).toContain("history-invalid-bucket");
   });
 });

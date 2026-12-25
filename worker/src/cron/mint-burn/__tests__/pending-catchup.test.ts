@@ -364,5 +364,14 @@ describe("pending-admission catch-up budget", () => {
     batches.length = 0; vi.mocked(syncMintBurnConfigWithRetries).mockClear(); fork = false; vi.setSystemTime((NOW + 330) * 1000);
     const expired = await run({ configs: [...pend], pendingAdmissionKeys: new Set(pend.map(configKey)), reactivationKeys: new Set() });
     expect([batches.length, expired.contractsProcessed, expired.contractsSkipped]).toEqual([0, 0, 3]);
+    // A pending prefetch throwing after consuming a budgeted RPC must still count toward prefetchMaxCalls.
+    vi.setSystemTime(NOW * 1000);
+    let calls = 0;
+    vi.stubGlobal("fetch", vi.fn(async () => { calls++; throw new Error("boom"); }));
+    await run({
+      configs: [...ret, ...pend.slice(0, 2)], pendingAdmissionKeys: new Set([...ret, ...pend.slice(0, 2)].map(configKey)),
+      reactivationKeys: new Set(ret.map(configKey)), prefetchMaxCalls: 1,
+    });
+    expect(calls).toBe(1);
   });
 });
