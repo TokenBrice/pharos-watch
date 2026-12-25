@@ -1,0 +1,4 @@
+[
+  {"date":"2026-11-11","kind":"governance","label":"Hyperbeat stops updating hbUSDT share rate during vault wind-down","severity":"med","href":"https://docs.hyperbeat.org/resources/retired-products","note":"2026-11-11: Hyperbeat posts its last hbUSDT share-rate update as part of retiring the vault product."},
+  {"date":"2026-11-18","kind":"governance","label":"Hyperbeat closes hbUSDT deposits, routing remaining exits via USD+","severity":"high","href":"https://docs.hyperbeat.org/resources/retired-products","note":"2026-11-18: Hyperbeat pauses public hbUSDT deposits during vault wind-down; holders exit into Hyperbeat's USD+ vault and withdraw from USD+ to USDC."}
+]

@@ -1,0 +1,4 @@
+[
+  {"date":"2026-09-08","kind":"governance","label":"MGP-19 passes Mento Governance to move GBPm issuance control to Celo","severity":"med","href":"https://forum.mento.org/t/mgp-19-bringing-stable-asset-issuance-home-to-celo-governance/139","note":"2026-09-08: MGP-19 passed Mento Governance, approving the transfer of issuance governance for GBPm and all 15 Mento stablecoins to Celo Governance."},
+  {"date":"2026-11-17","kind":"governance","label":"GBPm ownership and proxy admin transfer from Mento Safe to Celo Governance","severity":"high","href":"https://celo.blockscout.com/tx/0x6d90f2f992c6cc2677a0a805dd0fad7e9bd2ec97c4fe4a500c15329e14dbd1f7","note":"2026-11-17: GBPm token ownership and EIP-1967 proxy admin moved on chain from the Mento Safe to Celo Governance at Celo block 83011949 under MGP-19."}
+]

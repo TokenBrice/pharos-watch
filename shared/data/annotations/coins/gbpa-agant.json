@@ -1,0 +1,3 @@
+[
+  {"date":"2026-07-01","kind":"governance","label":"Agant activates upgraded Ethereum GBPA proxy implementation at block 25438318","severity":"low","href":"https://etherscan.io/block/25438318","note":"2026-07-01: Agant activated the current verified Ethereum GBPA transparent-proxy implementation at block 25438318, replacing the initial 2026-01-25 deployment logic."}
+]

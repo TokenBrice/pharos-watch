@@ -1,0 +1,4 @@
+[
+  {"date":"2026-08-17","kind":"governance","label":"MGP-18 places KESm V2 Broker pool in wind-down, capping limits at 110%","severity":"med","href":"https://forum.celo.org/t/mgp-18-mento-v2-deprecation/13740","note":"2026-08-17: Mento proposal MGP-18 places V2 Broker pools, including KESm, in wind-down with trading limits capped at 110% of outstanding supply while keeping direct redemption into USDm open with no sunset deadline."},
+  {"date":"2026-09-08","kind":"governance","label":"MGP-19 passes, assigning KESm issuance authority to Celo Governance","severity":"med","href":"https://forum.celo.org/t/state-of-stablecoins-on-celo-mgp-19-follow-up/14293","note":"2026-09-08: MGP-19 passes, assigning issuance authority over KESm and all 15 Mento stable assets to Celo Governance."}
+]

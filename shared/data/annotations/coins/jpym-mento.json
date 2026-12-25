@@ -1,0 +1,4 @@
+[
+  {"date":"2026-09-08","kind":"governance","label":"MGP-19 passes, assigning JPYm issuance authority to Celo Governance","severity":"med","href":"https://forum.celo.org/t/state-of-stablecoins-on-celo-mgp-19-follow-up/14293","note":"2026-09-08: MGP-19 passes, confirming on-chain issuance authority over JPYm and all 15 Mento stable assets sits with Celo Governance while Mento Labs provides technical operations."},
+  {"date":"2026-11-17","kind":"governance","label":"JPYm ownership and proxy admin transfer from Mento Safe to Celo Governance","severity":"med","href":"https://celo.blockscout.com/tx/0x6d90f2f992c6cc2677a0a805dd0fad7e9bd2ec97c4fe4a500c15329e14dbd1f7","note":"2026-11-17: At Celo block 83011949, JPYm token ownership and EIP-1967 proxy admin authority transfer from the Mento Safe to Celo Governance."}
+]
