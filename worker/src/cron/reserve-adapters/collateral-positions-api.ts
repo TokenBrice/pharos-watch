@@ -242,6 +242,15 @@ function parsePositionLiability(position: PositionDetailsEntry["positions"][numb
   return { raw: minted, decimals, token: position.zchf ?? undefined };
 }
 
+/**
+ * The positions that count for collateral, debt and pinned balances alike. A proposed position cannot mint before its veto
+ * period ends, so it backs nothing yet; one that still reports debt counts.
+ */
+function isActivePosition(position: PositionDetailsEntry["positions"][number], nowSec: number): boolean {
+  if (position.closed || position.denied) return false;
+  return position.start === undefined || position.start <= nowSec || (parsePositionLiability(position)?.raw ?? 0n) > 0n;
+}
+
 export function adaptCollateralPositions(
   details: PositionDetailsPayload,
   prices: PriceMappingPayload,
@@ -268,9 +277,7 @@ export function adaptCollateralPositions(
   for (const entry of Object.values(details)) {
     let totalBalance = 0n;
     for (const [positionIndex, position] of entry.positions.entries()) {
-      if (position.closed || position.denied) continue;
-      // A proposed position cannot mint before its veto period ends, so its collateral backs nothing yet.
-      if (position.start !== undefined && position.start > nowSec) continue;
+      if (!isActivePosition(position, nowSec)) continue;
       const balance = parseCollateralBalance(position.collateralBalance, entry.decimals);
       if (balance == null) {
         throw new Error(
@@ -294,9 +301,10 @@ export function adaptCollateralPositions(
     if (!Number.isFinite(usdValue)) {
       throw new Error(`collateral-positions-api invalid-collateral-valuation: ${entry.symbol}`);
     }
-    // Anyone can open a position with one unit of a token. Under half a millionth of a dollar it is worth zero.
-    if (usdValue === 0) continue;
     priceTimestamps.push(priceInfo?.timestamp);
+    // Anyone can open a position with one unit of a token. Under half a millionth of a dollar it is worth zero, but only at
+    // a price that is dated like the others.
+    if (usdValue === 0) continue;
 
     const risk = inferRisk(entry.symbol);
     const unknown = !isKnownAsset(entry.symbol);
@@ -357,7 +365,7 @@ export function adaptCollateralPositions(
   const debtPriceTimestamps: unknown[] = [];
   for (const entry of Object.values(details)) {
     for (const [positionIndex, position] of entry.positions.entries()) {
-      if (position.closed || position.denied) continue;
+      if (!isActivePosition(position, nowSec)) continue;
       const liability = parsePositionLiability(position);
       if (liability == null) {
         mintedCoverageComplete = false;
@@ -512,9 +520,10 @@ async function fetchBridgeBasketImmediateRedeemableUsd(
   signal: AbortSignal,
   ctx?: AdapterContext,
 ): Promise<BridgeBasketProbe | null> {
+  const nowSec = ctx?.nowSec ?? Math.floor(Date.now() / 1000);
   // Re-read open positions beside the bridges: the API payload carries no block.
   const openPositions = Object.values(details).flatMap((entry) => entry.positions
-    .filter((position) => !position.closed && !position.denied)
+    .filter((position) => isActivePosition(position, nowSec))
     .map((position) => ({ token: entry.address, position })));
   const positionCalls = openPositions.map(({ token, position }, index) => ({
     label: `position:${index}`,
@@ -545,7 +554,6 @@ async function fetchBridgeBasketImmediateRedeemableUsd(
       chain: basket.chain, signal, rpcUrl: basket.rpcUrl, fallbackRpcUrl: basket.fallbackRpcUrl, timeoutMs: 12_000,
     };
     const plan = await pinnedBlockPlan({ ...rpc, ctx });
-    const nowSec = ctx?.nowSec ?? Math.floor(Date.now() / 1000);
     const blockTimestamp = plan.observedBlock.timestamp;
     if (nowSec - blockTimestamp > LIVE_RESERVE_FRESHNESS_SEC || blockTimestamp > nowSec + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC) return null;
     const results = await fetchOnchainMulticall3({ ...rpc, ctx: plan.ctx, calls: [...calls, ...positionCalls] });
