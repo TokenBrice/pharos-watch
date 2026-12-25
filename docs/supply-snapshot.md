@@ -272,7 +272,7 @@ CETES uses complete clocked native stock valued at the admitted CoinGecko or Def
 
 **RPC authority:** `shared/lib/chain-rpc-registry.ts` owns public, curated-supply and attribution endpoint profiles. `shared/lib/onchain-supply-probe.ts` selects reviewed deployments and per-asset overrides before runtime fallbacks. Source-owned order, primary-only overrides and exclusions remain deliberate; consolidation adds no provider or retry. In particular, `polygon-rpc.com` is excluded for zero-valued call responses, and syzUSD's Pharos supply leg remains ZAN-primary without fallback because the alternative dRPC route does not support the required `eth_call`.
 
-CDP's [Flare reader](./process/supply-snapshot-appendix.md#flare-reader) supports latest-state supply only. The pruned route grants no archive or log capability and stays outside `PUBLIC_RPC_URLS`.
+CDP's [Flare reader](./process/supply-snapshot-appendix.md#flare-reader) supports latest-state supply only.
 
 **Key gotcha:** The list endpoint returns `circulating` values already in USD for all peg types. Do **not** multiply by price --- that double-converts. The detail endpoint (`stablecoins.llama.fi/stablecoin/{id}`) returns native currency values for non-USD pegs, but the list endpoint is already converted.
 
@@ -284,7 +284,7 @@ XRPL issued-currency deployments use `currency.issuer`, `decimals: null` and exp
 
 The gateway response and a subsequent [`ledger`](https://xrpl.org/docs/references/http-websocket-apis/public-api-methods/ledger-methods/ledger) read must both explicitly report `validated: true`. The second read is pinned to the gateway hash and checks both returned hashes and indices; its closed-ledger `close_time` supplies the observation clock after conversion from the Ripple epoch. `NAV_SUPPLY_LEDGER_FRESHNESS` retains the 600-second age and 60-second future-skew limits. The read profile, fallback order and body-draining rules are owned by [RPC read admission details](./process/worker-infrastructure-appendix.md#rpc-read-admission-details); a node that omits explicit validation cannot supply this evidence, and Ripple's public Clio gateway omits that flag and is not an eligible fallback.
 
-For the delisted OUSG, the [four-register review](./process/supply-snapshot-appendix.md#ousg) documents the redemption-recipient exclusion. Active assets still require complete reads, including explicitly allowed zeros. A missing register withholds a new partition or fallback.
+Active assets require complete reads, including explicitly allowed zeros. A missing register withholds a new partition or fallback.
 
 ### Supply admission and nullable helpers
 

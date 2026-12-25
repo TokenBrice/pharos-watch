@@ -95,6 +95,7 @@ export const REGISTRY_DRIFT_ACCEPTED: readonly RegistryDriftAcceptance[] = [
     "jtrsy-anemoy": [0.5502, "CoinGecko's figure is the Ethereum supply alone. Ours counts eleven chains."],
     "krwq-iq": [1.573, "CoinGecko adds Base's 447.2M, which is backed by KRWQ locked on Ethereum."],
     "lisusd-lista": [1.207, "Ours leaves out 7.2M in the USDT PSM and 2.1M unlent in Lista Lending, both supplied by Lista's own vault (DEC-20261224-1)."],
+    "mai-qidao": [1.524, "CoinGecko repeats a QiDao feed that stopped on 2026-08-10. Ours leaves out more of QiDao's own wallets and Fantom (DEC-20261225-2)."],
     "meusd-mezo": [3.989, "Ours leaves out 14.2M that Mezo's own contracts hold (DEC-20261224-1)."],
     "money-defi-money": [188.2, "Ours leaves out the MONEY in 14 PegKeepers (DEC-20261224-1)."],
     "mxne-real-mxn": [0.1386, "Five Brale deployments hold 10.3M. CoinGecko's figure matches none of them."],

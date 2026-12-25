@@ -86,7 +86,7 @@ Nine coins take the full chain count under owner ruling DEC-20261224-1 ([#2813](
 | `thbill-theo` | $117.4M | $45.0M | 42,678,179.60 on Ethereum, which holds the tokens bridged to four chains. |
 | `onyc-onre` | $254.5M | $261.5M | 222,410,362.03 on Solana and Ethereum, two separate issues. |
 
-Ten coins leave out issuer or protocol stock (same ruling; DEC-20261224-3 for GGBR and IDRX's retired mint, DEC-20261224-4 for MYRC, DEC-20261225-1 for AUSD's unread chains; read 2026-12-24 and 25).
+Eleven coins leave out issuer or protocol stock (same ruling; DEC-20261224-3 for GGBR and IDRX's retired mint, DEC-20261224-4 for MYRC, DEC-20261225-1 for AUSD's unread chains, DEC-20261225-2 for MAI; read 2026-12-24 and 25).
 
 | Coin | Before | After | Left out, and what stays |
 | --- | ---: | ---: | --- |
@@ -100,6 +100,7 @@ Ten coins leave out issuer or protocol stock (same ruling; DEC-20261224-3 for GG
 | `myrc-blox` | $1.52M | $0.54M | 4,098,013.95 in one wallet, by ruling. 2,267,284.24 stay. |
 | `msusd-metronome` | $37.4M | $17.6M | 23,757,675.31: Metronome's own vault (18,167,383.68), the unlent part of its Morpho vault (5,162,101.00), a second strategy and its Safes. Borrowed msUSD and pool positions stay. |
 | `ausd-agora` | $108.1M | $92.1M | 15,870,636.55 that Agora holds back. One unnamed wallet with 5,933,927.55 stays. Not read: 162,633 (0.2%) on Sui, Injective and CORE. |
+| `mai-qidao` | $11.8M | $7.76M | 395,801,304 in 126 wallets on 12 chains that QiDao names, or runs as peg modules. 7,783,050 stay. Not read: 965,308 on Fantom, Moonbeam and Polygon zkEVM, which have stopped or lost their bridge. |
 
 USDQ follows [DefiLlama](#defillama-perimeter-reviews).
 
