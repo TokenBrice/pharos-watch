@@ -98,6 +98,7 @@ export const REGISTRY_DRIFT_ACCEPTED: readonly RegistryDriftAcceptance[] = [
     "meusd-mezo": [3.989, "Ours leaves out 14.2M that Mezo's own contracts hold (DEC-20261224-1)."],
     "money-defi-money": [188.2, "Ours leaves out the MONEY in 14 PegKeepers (DEC-20261224-1)."],
     "mxne-real-mxn": [0.1386, "Five Brale deployments hold 10.3M. CoinGecko's figure matches none of them."],
+    "msusd-metronome": [2.12, "Ours leaves out the 23.8M msUSD that Metronome holds itself (DEC-20261224-1)."],
     "myrc-blox": [2.343, "CoinGecko counts 3.3M of the 4.1M MYRC in the wallet that ours leaves out as Blox's own (DEC-20261224-4), and leaves out Ethereum."],
     "oned-gennius": [0.00005188, "Base holds 10.7M, as in Coinbase's proof of reserves. CoinGecko shows 556."],
     "strusd-tori": [1.359, "CoinGecko adds Monad, whose strUSD is locked on Ethereum."],
