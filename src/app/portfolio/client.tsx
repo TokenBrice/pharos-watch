@@ -4,6 +4,7 @@ import { ReviewChanges } from "./review-changes";
 import { triggerFileDownload } from "@/lib/exports/download";
 import { resetInvalidPortfolio } from "@/lib/portfolio-storage";
 import { useEffect, useMemo, useCallback, useState, useRef } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useReportCardsV9Table } from "@/hooks/api-hooks";
 import { useCoinStates } from "@/hooks/use-coin-states";
@@ -69,6 +70,14 @@ function pillarFillClass(score: number): string {
 
 const EMPTY_SCENARIO_COIN_IDS: readonly string[] = [];
 
+const PortfolioInstitutionalWorkbench = dynamic(
+  () =>
+    import("@/components/portfolio/workbench/portfolio-institutional-workbench").then(
+      (mod) => mod.PortfolioInstitutionalWorkbench,
+    ),
+  { ssr: false },
+);
+
 export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS, reviewDates = {} }: { scenarioCoinIds?: readonly string[]; reviewDates?: Record<string, string> } = {}) {
   const logos = logosById;
   const watchlist = useWatchlist();
@@ -126,6 +135,10 @@ export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS, rev
   const heldCards = useMemo(
     () => (reportData?.cards ?? []).filter((card) => heldCardIds.has(card.id)),
     [reportData?.cards, heldCardIds],
+  );
+  const safetyCardsById = useMemo(
+    () => new Map(heldCards.map((card) => [card.id, { grade: card.grade, score: card.score }])),
+    [heldCards],
   );
   const v9Projection = useMemo(
     () => reportData
@@ -227,6 +240,35 @@ export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS, rev
   const handleAutoFocusHandled = useCallback(() => {
     setLastAddedCoinId(null);
   }, []);
+
+  const handleMergeHoldings = useCallback(
+    async (items: readonly { coinId: string; amount: number }[]): Promise<number> => {
+      if (items.length === 0) return 0;
+      const existingById = new Map(portfolio.holdings.map((holding) => [holding.coinId, holding.amount]));
+      const toAdd: { coinId: string; amount: number }[] = [];
+      let updatedCount = 0;
+
+      for (const item of items) {
+        const existing = existingById.get(item.coinId);
+        if (existing !== undefined) {
+          portfolio.setAmount(item.coinId, existing + item.amount);
+          updatedCount += 1;
+        } else {
+          toAdd.push(item);
+        }
+      }
+      if (toAdd.length > 0) {
+        const added = await portfolio.addHoldings(toAdd);
+        updatedCount += added.length;
+      }
+      if (updatedCount > 0) {
+        setShareFallbackUrl(null);
+        showToast(`Imported ${updatedCount} ${updatedCount === 1 ? "holding" : "holdings"}`);
+      }
+      return updatedCount;
+    },
+    [portfolio, showToast],
+  );
 
   return (
     <div>
@@ -405,6 +447,17 @@ export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS, rev
         )}
 
         {concentrations.length > 0 && <PortfolioConcentrationCard strips={concentrations} />}
+
+        {portfolio.initialized ? (
+          <PortfolioInstitutionalWorkbench
+            holdings={portfolio.holdings}
+            totalUsd={portfolio.totalUsd}
+            safetyAggregateScore={v9Projection?.status === "available" ? v9Projection.value.score : null}
+            safetyCardsById={safetyCardsById}
+            reportCardsUpdatedAtSec={reportCardsMeta?.updatedAt ?? null}
+            onMergeHoldings={handleMergeHoldings}
+          />
+        ) : null}
 
         {portfolio.holdings.length > 0 && (
           <>

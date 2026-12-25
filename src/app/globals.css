@@ -12,6 +12,7 @@
 @import "../styles/charts.css";
 @import "../styles/tables.css";
 @import "../styles/animations.css";
+@import "../styles/print.css";
 
 /* Tailwind v4 scans plain text, so keep non-browser prose/data/test fixtures out
    of the generated utility set. Runtime class maps in shared/lib stay included. */

@@ -1,0 +1,54 @@
+/* Printable Risk-Committee Tear-Sheet rules (/portfolio/ v2 workbench). */
+.pharos-print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  body {
+    background: #fff !important;
+    background-image: none !important;
+    color: #111 !important;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  header,
+  nav,
+  footer,
+  aside,
+  .pharos-no-print,
+  [data-slot="toast"],
+  [role="status"] {
+    display: none !important;
+  }
+
+  .pharos-print-only {
+    display: block !important;
+  }
+
+  .pharos-print-block {
+    display: block !important;
+  }
+
+  .pharos-card-shell,
+  [data-slot="card"] {
+    background: #fff !important;
+    background-image: none !important;
+    border: 1px solid #d4d4d8 !important;
+    box-shadow: none !important;
+  }
+
+  .pharos-print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+}

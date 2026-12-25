@@ -140,3 +140,60 @@ describe("portfolio page model", () => {
     ]);
   });
 });
+
+import type { DependencyScenarioArtifact } from "@shared/types/dependency-scenarios";
+import { computePortfolioComplianceReadiness } from "@/lib/portfolio-workbench/compliance-readiness";
+import { simulatePortfolioContagionScenario } from "@/lib/portfolio-workbench/contagion-simulator";
+import { computePortfolioEntityConcentration } from "@/lib/portfolio-workbench/entity-exposure";
+import { computePortfolioExitYieldOverlay } from "@/lib/portfolio-workbench/exit-yield-overlay";
+import { buildPortfolioRiskPackCsv, buildPortfolioRiskPackJson, parsePortfolioImportText, resolvePortfolioImportLines } from "@/lib/portfolio-workbench/import-export";
+import { computePortfolioLoanCollateralExposure } from "@/lib/portfolio-workbench/loan-collateral";
+import { MIN_INDEXABLE_ENTITY_ACTIVE_COINS, buildEntityHubData, formatEntityShareLabel, getEntityDirectoryEntries, getIndexableEntityIds } from "@/lib/entities/hub-model";
+
+describe("portfolio v2 workbench and entity hubs", () => {
+  it("computes compliance readiness, entity ring-fencing, borrow collateral, exit/yield, contagion, and CSV/resolve import", async () => {
+    const book = [{ coinId: "usdc-circle", amount: 600 }, { coinId: "usdt-tether", amount: 400 }];
+    const comp = computePortfolioComplianceReadiness(book)!;
+    expect(comp.mica.assessedUsd + comp.mica.unassessedUsd).toBe(1000);
+    expect(comp.genius.assessedUsd + comp.genius.unassessedUsd).toBe(1000);
+
+    const ent = computePortfolioEntityConcentration(book)!;
+    expect(ent.custodyResolvedUsd + ent.unavailableUsd).toBe(1000);
+    for (const row of ent.legalEntities) for (const c of row.contributions) if (c.sharePct === null) expect(c.knownAttributedUsd).toBeNull();
+
+    const borrow = computePortfolioLoanCollateralExposure([{ coinId: "steakusdg-steakhouse", amount: 1000 }])!;
+    expect(borrow.disclaimer).toContain("excluded from Safety Score");
+    expect(borrow.protocols.some((p) => p.protocolEntityId === "morpho")).toBe(true);
+
+    const ey = computePortfolioExitYieldOverlay(book, null, null, { rankings: [{ id: "usdt-tether", apy30d: 8, currentApy: 8, pharosYieldScore: 70, yieldSource: "t" }] } as never)!;
+    expect(ey.blendedApy30d).toBe(8);
+    expect(ey.apyExcludedCoinIds).toEqual(["usdc-circle"]);
+
+    const sc: DependencyScenarioArtifact["scenarios"][number] = {
+      id: "usdc-depeg", rootId: "usdc-circle",
+      shock: { assetId: "usdc-circle", kind: "depeg", activeDepegBps: 500, template: "one-day-history-and-exit-held" },
+      assumptions: ["USDC depeg"], failures: [],
+      results: [{ assetId: "usdc-circle", publishedScore: 90, publishedGrade: "A", publishedRatingStatus: "rated", publishedPartialEvidence: null, modeledScore: 50, modeledGrade: "C", modeledRatingStatus: "rated", modeledPartialEvidence: null, deltaScore: -40, minHop: 0, roles: ["root"] }],
+    };
+    const sim = simulatePortfolioContagionScenario(sc, [...book, { coinId: "unscored", amount: 200 }])!;
+    expect(sim).toMatchObject({ beforeWeightedScore: 90, afterWeightedScore: 50, deltaWeightedScore: -40, impactedUsd: 600, downgradedCount: 1 });
+    expect(sim.excludedCoinIds).toContain("unscored");
+
+    const lines = parsePortfolioImportText("symbol,amount\nUSDC,500\nethereum:0xdac17f958d2ee523a2206206994597c13d831ec7,250");
+    const mockFetch = async () => new Response(JSON.stringify({ mode: "batch", matchedCount: 1, unresolvedCount: 0, results: [{ input: lines[1]!.identifier, chain: "ethereum", address: "0xdac17f958d2ee523a2206206994597c13d831ec7", normalizedAddress: "0xdac17f958d2ee523a2206206994597c13d831ec7", matched: true, reason: null, coin: { id: "usdt-tether", symbol: "USDT", name: "Tether", geckoId: "tether", status: "active", pegCurrency: "USD", governance: "centralized", navToken: false }, deployment: { chain: "ethereum", chainName: "Ethereum", evmChainId: 1, address: "0xdac17f958d2ee523a2206206994597c13d831ec7", normalizedAddress: "0xdac17f958d2ee523a2206206994597c13d831ec7", decimals: 6, role: "canonical" }, links: { compliance: "/a", riskCheck: "/b", detail: "/c", summary: "/d" } }] }), { status: 200 });
+    expect((await resolvePortfolioImportLines(lines, mockFetch as typeof fetch)).map((r) => r.coinId)).toEqual(["usdc-circle", "usdt-tether"]);
+
+    const pack = { holdings: book, totalUsd: 1000, safetyAggregateScore: 85, safetyCardsById: new Map(), compliance: comp, entityConcentration: ent, loanCollateral: borrow, exitYield: ey, sourceClocks: {} };
+    expect(buildPortfolioRiskPackCsv(pack)).toContain("usdc-circle,USDC,600");
+    expect(JSON.parse(buildPortfolioRiskPackJson(pack)).schema).toBe("pharos-portfolio-risk-pack-v2");
+  });
+
+  it("enforces entity hub >=2 active coin indexability, ring-fencing, and ADR-28 share labels", () => {
+    const idx = new Set(getIndexableEntityIds());
+    for (const e of getEntityDirectoryEntries()) expect(idx.has(e.id)).toBe(e.activeCoinCount >= MIN_INDEXABLE_ENTITY_ACTIVE_COINS);
+    expect(buildEntityHubData("the-bank-of-new-york-mellon")?.siblingEntities.length).toBeGreaterThan(0);
+    expect(buildEntityHubData("morpho")?.borrowMarketRows.every((r) => r.record.scoringRole === "non-scoring-informational")).toBe(true);
+    expect(formatEntityShareLabel(null, "unmeasured", false)).toBe("Share undisclosed");
+    expect(formatEntityShareLabel(42.5, "explicit-provider-share", false)).toBe("42.5%");
+  });
+});

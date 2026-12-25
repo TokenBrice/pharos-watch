@@ -45,6 +45,15 @@ const res = (...cards: ReturnType<typeof makeV9Card>[]) => makeReportCardsV9Resp
 vi.mock("@/hooks/api-hooks", () => ({
   usePegSummary: () => ({ data: { coins: [{ id: USDC, currentDeviationBps: 1, activeDepeg: false }] } }),
   useReportCardsV9Table: (options: { enabled: boolean }) => { reportQueryOptions(options); return { ...reportCardsState, refetch: vi.fn() }; },
+  useDexLiquidityTable: () => ({ data: undefined, isLoading: false, error: null, dataUpdatedAt: 0, meta: null, refetch: vi.fn() }),
+  useRedemptionBackstops: () => ({ data: undefined, isLoading: false, error: null, dataUpdatedAt: 0, meta: null, refetch: vi.fn() }),
+  useYieldRankingsSummary: () => ({ data: undefined, isLoading: false, error: null, dataUpdatedAt: 0, meta: null, refetch: vi.fn() }),
+}));
+vi.mock("@/hooks/use-dependency-graph", () => ({
+  useDependencyGraph: () => ({ data: undefined, isLoading: false, error: null, dataUpdatedAt: 0, meta: null, refetch: vi.fn() }),
+}));
+vi.mock("@/hooks/use-dependency-scenarios", () => ({
+  useDependencyScenarios: () => ({ data: undefined, isLoading: false, error: null, dataUpdatedAt: 0, nowSec: 0, refetch: vi.fn() }),
 }));
 vi.mock("@/hooks/use-coin-states", () => ({ useCoinStates: () => ({ byId: coinStates.byId, liveReady: true }) }));
 vi.mock("@/lib/clipboard", () => ({ copyText: (...args: unknown[]) => copyTextMock(...args) }));
