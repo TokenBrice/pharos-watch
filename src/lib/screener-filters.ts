@@ -62,7 +62,7 @@ export const SAFETY_EVIDENCE_VALUES = ["strong", "adequate", "limited", "insuffi
 export type SafetyEvidenceValue = (typeof SAFETY_EVIDENCE_VALUES)[number];
 
 /** Blacklistability buckets: the reviewed status under its shared URL keys. */
-export const BLACKLISTABLE_VALUES = BLACKLIST_STATUS_BUCKET_ORDER;
+const BLACKLISTABLE_VALUES = BLACKLIST_STATUS_BUCKET_ORDER;
 export type BlacklistableValue = BlacklistStatusBucketKey;
 
 /** Lifecycle rows published in the screener; policy-withheld records stay detail-only. */

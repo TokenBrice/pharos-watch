@@ -316,7 +316,7 @@ export function encodeMulticall3Aggregate3CallData(calls: readonly EvmMulticall3
   return `${MULTICALL3_AGGREGATE3_SELECTOR}${encodeUint256(32)}${encodeUint256(calls.length)}${offsets.join("")}${encodedCalls.join("")}` as `0x${string}`;
 }
 
-export function decodeMulticall3Aggregate3Result(
+function decodeMulticall3Aggregate3Result(
   result: `0x${string}`,
   labels: readonly string[],
 ): EvmMulticall3Result[] | null {
