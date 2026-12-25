@@ -509,8 +509,15 @@ export async function runAdmissionAuditCli(
     const envAlchemyKey = process.env.ALCHEMY_API_KEY?.trim() || undefined;
     const envDwellirKey = process.env.DWELLIR_API_KEY?.trim() || undefined;
     // Replay never reaches the network; placeholders match whichever providers the journal recorded.
-    const journalUsesDwellir = replayEntries.some((entry) => entry.url.includes(".n.dwellir.com"));
-    const journalUsesAlchemy = replayEntries.some((entry) => entry.url.includes(".g.alchemy.com"));
+    const hasHostSuffix = (rawUrl: string, suffix: string): boolean => {
+      try {
+        return new URL(rawUrl).hostname.toLowerCase().endsWith(suffix);
+      } catch {
+        return false;
+      }
+    };
+    const journalUsesDwellir = replayEntries.some((entry) => hasHostSuffix(entry.url, ".n.dwellir.com"));
+    const journalUsesAlchemy = replayEntries.some((entry) => hasHostSuffix(entry.url, ".g.alchemy.com"));
     const effectiveAlchemyKey = replayPath !== null
       ? (envAlchemyKey ?? (journalUsesAlchemy || !journalUsesDwellir ? "replay-no-network" : undefined))
       : envAlchemyKey;
