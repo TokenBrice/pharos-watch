@@ -15,6 +15,7 @@ import {
 import { DEX_DEAD_POOL_TVL_MIN_USD, DEX_VOLUME_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/dex-volume-availability";
 import { computeLiquidityScore, initLiquidityFallbackCounters } from "../pool-helpers";
 import { isPlausibleDexObservationPrice } from "../../../lib/dex-liquidity-price-sanity";
+import { classifyDexObservationLineage } from "../../../lib/dex-liquidity-price-lineage";
 import type { LiquiditySourceMixByFamily } from "../types";
 import { makeObs, makePool, scorePoolGraph, withCompleteVolume } from "./scoring-test-builders";
 import { captureObservedPoolPrices, measurePriceRefreshDemand, priceRefreshDeadlines, refreshPoolPrices } from "../price-refresh";
@@ -791,5 +792,23 @@ describe("accumulateGlobalAggregate", () => {
     expect(chainTvl.ethereum).toBe(totalTvl - (baseChain === "base" ? baseTvlUsd : 0));
     expect(seen.get(`ethereum:${metapool.poolId}`)?.tvl).toBe(12_900_000 - overlapTvl);
     expect(metapool.tvlUsd).toBe(12_900_000);
+  });
+
+  it("classifies every lineage gap reason cleanly", () => {
+    const mark = { stablecoinId: "usdc-circle", priceUsd: 1, observedAtSec: 2_000, source: "binance" };
+    const base = makeObs({ chain: "Ethereum", protocol: "curve", sourceFamily: "direct_api", identityConfidence: "exact", observedAt: 1_500, poolKey: `ethereum:0x${"a".repeat(40)}`, counterpartyPrice: mark });
+    const cases: [Partial<DexPriceObs>, string][] = [
+      [{ counterpartyPrice: undefined }, "lineage-absent"],
+      [{ mergedLineage: { upstreamKeys: [], providerFamily: null, venueFamily: null } }, "merged-receipt-unproven"],
+      [{ identityConfidence: "ticker" }, "identity-not-exact"],
+      [{ sourceFamily: "dl" }, "source-not-direct"],
+      [{ observedAt: 2_500 }, "counterparty-mark-invalid"],
+      [{ counterpartyPrice: { ...mark, source: "  " } }, "counterparty-mark-invalid"],
+      [{ poolKey: `base:0x${"a".repeat(40)}` }, "pool-key-invalid"],
+      [{ poolKey: "ethereum:bad" }, "pool-key-invalid"],
+      [{ counterpartyPrice: { ...mark, upstreamKeys: [] } }, "counterparty-lineage-unproven"],
+      [{ counterpartyPrice: { ...mark, source: "unknown-feed" } }, "counterparty-venue-unmapped"],
+    ];
+    for (const [patch, expected] of cases) expect(classifyDexObservationLineage({ ...base, ...patch })).toBe(expected);
   });
 });
