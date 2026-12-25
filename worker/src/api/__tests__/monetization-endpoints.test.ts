@@ -310,7 +310,7 @@ function buildRiskCheckMockDb(nowSec: number, options?: {
     queryRows("FROM depeg_resolver_prediction_lock_state ls"),
     { match: "FROM depeg_resolver_publication_snapshots", first: null, rows: [] },
     { match: "FROM depeg_resolver_publication_snapshot_refs", first: null, rows: [] },
-    queryRows("SELECT *\n         FROM depeg_resolver_prediction_errata", options?.ddrErratum
+    queryRows("\n         FROM depeg_resolver_prediction_errata", options?.ddrErratum
         ? [{ id: 1, public_prediction_id: 42, incident_key: "inc-777", event_id: 777, assessment_id: 10, reason: "upstream_data_error", operator_note: "test erratum", replacement_assessment_id: null, replacement_row_hash: null, row_hash_before: "b".repeat(64), created_at: freshAt, created_by: "test" }]
         : []),
   ]);
@@ -372,7 +372,7 @@ function freezeNow(nowSec = NOW_SEC) {
 }
 const riskUrl = (query = "") => new URL(`https://api.pharos.watch/api/risk-check${query && "?"}${query}`);
 const hasSql = (sqls: string[], fragment: string) => sqls.some((sql) => sql.includes(fragment));
-const ERRATA_SQL = "SELECT *\n         FROM depeg_resolver_prediction_errata";
+const ERRATA_SQL = "\n         FROM depeg_resolver_prediction_errata";
 
 describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
   afterEach(() => vi.useRealTimers());
