@@ -1216,6 +1216,9 @@ describe("direct exit fact builder", () => {
     expect(held({ ...weak, inputMissingAtSec: now - grace }, true)).toMatchObject({ inputMissingAtSec: now - grace });
     expect(held({ ...weak, inputMissingAtSec: now - grace - 1 }, true)).toBeUndefined();
     expect(held({}, true, { alpha: {} })).toMatchObject({ scoreCeiling: 0, verifiedAtSec });
+    // With payout coins too, but not where the supply never was more than a total.
+    expect(held({ ...weak, chainRows: true }, true, { alpha: {} })).toMatchObject({ scoreCeiling: 27, inputMissingAtSec: now });
+    expect(held(weak, true, { alpha: {} })).toBeUndefined();
     expect(held({}, true)).toBeUndefined();
   });
 

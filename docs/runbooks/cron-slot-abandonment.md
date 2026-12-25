@@ -167,7 +167,7 @@ Diagnose from evidence before choosing a remedy. First establish whether the inv
 
 Never hand-write projections, delete accepted state or clear a live lease to force reseeding. A dedicated fenced reseed tool requires separate owner approval; it is not this recovery procedure.
 
-**One exception: rollback from Safety Score 10.73.** Older heavy Workers reject the baseline's new witness fields (`payoutKeys`, `scoreCeiling`, `inputMissingAtSec`) as `-invalid`, so no run publishes. Once the older Worker is active and earlier leases have settled, the owner runs this and leaves `updated_at` as it is:
+**One exception: rollback from Safety Score 10.73.** Older heavy Workers reject the baseline's new witness fields (`payoutKeys`, `scoreCeiling`, `chainRows`, `inputMissingAtSec`) as `-invalid`, so no run publishes. Once the older Worker is active and earlier leases have settled, the owner runs this and leaves `updated_at` as it is:
 
 ```sql
 UPDATE cache SET value = json_remove(value, '$.baseline.verifiedEmptyExitByAssetId')

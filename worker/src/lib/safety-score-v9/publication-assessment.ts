@@ -244,9 +244,11 @@ const VerifiedEmptyExitWitnessSchema = z.strictObject({
   verifiedAtSec: UnixSecondsSchema,
   dexGenerationId: z.string().min(1),
   publicationGenerationId: z.string().min(1),
-  // 10.73: a weak measured Exit (absent: zero), the coins it pays out, and when one of its readings was last missing.
+  // 10.73: a weak measured Exit (absent: zero), the coins it pays out, whether the coin has a supply row per chain
+  // (absent: its supply is only a total), and when one of its readings was last missing.
   scoreCeiling: ScoreSchema.optional(),
   payoutKeys: z.array(z.string().min(1)).min(1).optional(),
+  chainRows: z.literal(true).optional(),
   inputMissingAtSec: UnixSecondsSchema.optional(),
 });
 export type SafetyScoreV9VerifiedEmptyExitWitness = z.infer<typeof VerifiedEmptyExitWitnessSchema>;
@@ -255,7 +257,7 @@ const DEFAULT_VERIFIED_EMPTY_EXIT_CARRY_MAX_AGE_SEC = 172_800;
 
 /** The weak Exit an asset measured in this run, or the earlier one that this run held. */
 export type SafetyScoreV9WeakExitState =
-  | { score: number; payoutKeys: string[] }
+  | { score: number; payoutKeys: string[]; sourceGenerationId: string; redemptionObservedAtSec?: number; chainRows?: true }
   | { heldInputMissingAtSec: number };
 
 export interface BuildAcceptedBaselineVerifiedEmptyOptions {
@@ -368,7 +370,7 @@ export function buildSafetyScoreV9AcceptedPublicationBaseline(
       ? internalExitStateByAssetId?.[card.id] === "verified-empty"
       : isCardVerifiedEmptyExit(card);
     if (verifiedEmpty || weakExit) {
-      const observedAt = observedAtByAssetId?.[card.id];
+      const observedAt = weakExit?.redemptionObservedAtSec ?? observedAtByAssetId?.[card.id];
       const verifiedAtSec =
         observedAt !== undefined && Number.isInteger(observedAt) && observedAt > 0 && observedAt <= publication.publishedAtSec
           ? observedAt
@@ -377,9 +379,11 @@ export function buildSafetyScoreV9AcceptedPublicationBaseline(
         card.id,
         {
           verifiedAtSec,
-          dexGenerationId: publication.sourceGenerations.dex ?? publication.publicationGenerationId,
+          dexGenerationId: weakExit?.sourceGenerationId ?? publication.sourceGenerations.dex ?? publication.publicationGenerationId,
           publicationGenerationId: publication.publicationGenerationId,
           ...(weakExit ? { payoutKeys: weakExit.payoutKeys } : {}),
+          // Rows lost before the Exit was measured again are still lost.
+          ...(weakExit && (weakExit.chainRows ?? priorVerifiedEmpty?.[card.id]?.chainRows) ? { chainRows: true as const } : {}),
           ...(weakExit && !verifiedEmpty ? { scoreCeiling: weakExit.score } : {}),
         },
       ]);

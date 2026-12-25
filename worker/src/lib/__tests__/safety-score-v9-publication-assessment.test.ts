@@ -23,7 +23,7 @@ import { evaluateV9FactSet } from "@shared/lib/safety-score-v9/evaluate-set";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { createV9FactGapV3 } from "@shared/lib/safety-score-v9/reasons";
 import { createReportCardsFixedInput } from "../../test-helpers/report-cards-fixed-input";
-import { buildSafetyScoreV9Candidate } from "../safety-score-v9/candidate";
+import { buildSafetyScoreV9Candidate, extractV9WeakExitState } from "../safety-score-v9/candidate";
 import { fixtureChainSupply } from "./fixtures/safety-score-v9-full-registry-input";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 
@@ -588,10 +588,18 @@ describe("Safety Score V9 publication assessment", () => {
     const fundPub1 = publicationAt([ungradedFund], 3_600, "fund1");
     expect(exitWitnesses(fundPub1, recorded)).toEqual(recorded);
     expect(exitWitnesses(fundPub1, recorded, { internalExitStateByAssetId: { alpha: "positive-route" } })).toBeUndefined();
-    // A weak measured Exit records its payout coins; a run that holds it keeps its date, and any other run ends it.
+    // A weak measured Exit records its payout coins and its own reading; a run that holds it keeps its date, and any other run ends it.
     const weakBase = (weakExitStateByAssetId: object, prior = {}) => exitWitnesses(fundPub1, prior, { weakExitStateByAssetId });
-    const weak = weakBase({ alpha: { score: 27, payoutKeys: ["usdc-circle"] } });
-    expect(weak).toMatchObject({ alpha: { verifiedAtSec: t0 + 3_600, scoreCeiling: 27, payoutKeys: ["usdc-circle"] } });
+    const measure = (lane: string, chainRows: boolean) => ({ alpha: extractV9WeakExitState(
+      { exit: { score: 27, primaryRouteKey: "a", reasons: [], routes: [{ routeKey: "a", capacityPoint: {} }] } } as never,
+      { exitRoutes: [{ routeKey: "a", lane, sourceGenerationId: `${lane}:1`, output: { assetKeys: ["usdc-circle"] } }] } as never,
+      50, { redemptionObservedAtSec: t0 + 60, chainRows })! });
+    const weak = weakBase(measure("redemption", true));
+    expect(weak).toEqual({ alpha: { verifiedAtSec: t0 + 60, dexGenerationId: "redemption:1", publicationGenerationId: fundPub1.publicationGenerationId,
+      scoreCeiling: 27, payoutKeys: ["usdc-circle"], chainRows: true } });
+    expect(weakBase(measure("dex", false))!.alpha).toMatchObject({ verifiedAtSec: t0 + 3_600, dexGenerationId: "dex:1" });
+    expect(weakBase(measure("dex", false))!.alpha).not.toHaveProperty("chainRows");
+    expect(weakBase(measure("dex", false), weak)!.alpha).toHaveProperty("chainRows", true);
     expect(weakBase({ alpha: { heldInputMissingAtSec: t0 + 9 } }, weak)).toEqual({ alpha: { ...weak!.alpha, inputMissingAtSec: t0 + 9 } });
     expect(weakBase({}, weak)).toBeUndefined();
   });

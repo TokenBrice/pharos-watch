@@ -487,18 +487,24 @@ interface V9InternalTokenizedFundState {
   exitRoutes: SafetyScoreV9InternalExitRouteSummary;
 }
 
-/** The weak Exit that a later run may have to hold, with the coins its measured routes pay out. */
+/** The weak Exit that a later run may have to hold, with the coins its measured routes pay out and its own reading. */
 export function extractV9WeakExitState(
   asset: Pick<V9EvaluatedAsset, "exit">,
   facts: Pick<CompiledV9FactSetV3["assets"][number], "exitRoutes">,
   unknownExitScore: number,
+  inputs: ReturnType<typeof projectV9PublicationAssetFacts>["exitInputs"],
 ): SafetyScoreV9WeakExitState | null {
   const { score, primaryRouteKey, priorVerifiedEmptyExitCeiling: held, reasons, routes } = asset.exit;
   if (held !== undefined) return held.inputMissingAtSec === undefined ? null : { heldInputMissingAtSec: held.inputMissingAtSec };
   if (score === null || score >= unknownExitScore || (primaryRouteKey === null && !reasons.includes("no-viable-exit-path"))) return null;
-  const measured = new Set(routes.filter((route) => route.capacityPoint !== null).map((route) => route.routeKey));
-  const payoutKeys = [...new Set(facts.exitRoutes.flatMap((route) => measured.has(route.routeKey) ? route.output.assetKeys : []))].sort(compareText);
-  return payoutKeys.length === 0 ? null : { score, payoutKeys };
+  const measuredKeys = new Set(routes.filter((route) => route.capacityPoint !== null).map((route) => route.routeKey));
+  const measured = facts.exitRoutes.filter((route) => measuredKeys.has(route.routeKey));
+  const payoutKeys = [...new Set(measured.flatMap((route) => route.output.assetKeys))].sort(compareText);
+  if (payoutKeys.length === 0) return null;
+  const reading = measured.find((route) => route.routeKey === primaryRouteKey) ?? measured[0]!;
+  return { score, payoutKeys, sourceGenerationId: reading.sourceGenerationId,
+    ...(reading.lane === "redemption" && inputs.redemptionObservedAtSec !== null ? { redemptionObservedAtSec: inputs.redemptionObservedAtSec } : {}),
+    ...(inputs.chainRows ? { chainRows: true } : {}) };
 }
 
 /** Authoritative extraction of internal tokenized-fund state for baseline & lender projections. */
@@ -699,6 +705,10 @@ export function projectV9PublicationAssetFacts(
     display: publicDisplayMetadata(asset, metaById, fixedInput.clockSec),
     backingFromLiveReserves: asset.reserveExposures.some((exposure) => exposure.provenance === "live"),
     dexObservedAtSec: fixedInput.dexLiqMap[asset.assetId]?.updatedAt ?? null,
+    exitInputs: {
+      redemptionObservedAtSec: fixedInput.redemptionBackstopMap[asset.assetId]?.updatedAt ?? null,
+      chainRows: Object.keys(fixedInput.chainCirculatingById[asset.assetId] ?? {}).length > 0,
+    },
     dependencyMetadata: {
       ...publicDependencyMetadata(asset, factSet, fixedInput, metaById.get(asset.assetId)),
       reserveCompositionAdmission: reserveRejections?.has(asset.assetId) && asset.gaps.some((gap) =>
@@ -719,6 +729,7 @@ function projectCandidatePublicationFacts(
   const scoreGradeLiveReserveIds = new Set<string>();
   const dependencyMetadataByAssetId = new Map<string, ReturnType<typeof projectV9PublicationAssetFacts>["dependencyMetadata"]>();
   const dexObservedAtSec = new Map<string, number>();
+  const exitInputsByAssetId = new Map<string, ReturnType<typeof projectV9PublicationAssetFacts>["exitInputs"]>();
   const metaById = input.registry?.metaById ?? ACTIVE_META_BY_ID;
   for (const asset of factSet.assets) {
     const projected = projectV9PublicationAssetFacts(asset, factSet, input.fixedInput, metaById, reserveRejections);
@@ -726,10 +737,11 @@ function projectCandidatePublicationFacts(
     if (projected.backingFromLiveReserves) scoreGradeLiveReserveIds.add(asset.assetId);
     dependencyMetadataByAssetId.set(asset.assetId, projected.dependencyMetadata);
     if (projected.dexObservedAtSec !== null) dexObservedAtSec.set(asset.assetId, projected.dexObservedAtSec);
+    exitInputsByAssetId.set(asset.assetId, projected.exitInputs);
   }
   return {
     affectedAssetIds: quarantineAffectedAssetIds(factSet, quarantines),
-    displayByAssetId, scoreGradeLiveReserveIds, dependencyMetadataByAssetId, dexObservedAtSec,
+    displayByAssetId, scoreGradeLiveReserveIds, dependencyMetadataByAssetId, dexObservedAtSec, exitInputsByAssetId,
   };
 }
 
@@ -944,7 +956,7 @@ function buildSafetyScoreV9CandidatePipeline(
   const internalExitRoutes = new Map<string, SafetyScoreV9InternalExitRouteSummary>();
   const weakExitState = new Map<string, SafetyScoreV9WeakExitState>();
   const recordInternalExitState = (asset: V9EvaluatedAsset, facts: CompiledV9FactSetV3["assets"][number]): void => {
-    const weakExit = extractV9WeakExitState(asset, facts, policy.policy.semantic.unknownQuality.exit.U);
+    const weakExit = extractV9WeakExitState(asset, facts, policy.policy.semantic.unknownQuality.exit.U, publicationFacts.exitInputsByAssetId.get(asset.assetId)!);
     if (weakExit !== null) weakExitState.set(asset.assetId, weakExit);
     const state = extractV9InternalTokenizedFundState(asset);
     if (state === null) return;
