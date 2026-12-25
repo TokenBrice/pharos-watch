@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {
-  DISCLOSURE_SUMMARY_RESET_CLASS,
   DisclosureChevron,
   DisclosurePanel,
 } from "@/components/disclosure-panel";
@@ -39,17 +38,15 @@ export function MethodologyVersionCard({
   const dateLabel = formatMethodologyDisplayDate(entry.date);
 
   return (
-    <details
+    <DisclosurePanel
       id={entryId}
       open={defaultOpen}
-      className="pharos-card-shell group/disclosure scroll-mt-36 overflow-hidden"
-    >
-      <summary
-        className={cn(
-          DISCLOSURE_SUMMARY_RESET_CLASS,
-          "rounded-xl px-5 py-4 transition-colors hover:bg-muted/30 focus-visible:ring-inset focus-visible:ring-offset-0 sm:px-6",
-        )}
-      >
+      variant="plain"
+      chevronPosition="none"
+      className="pharos-card-shell scroll-mt-36 overflow-hidden"
+      summaryClassName="block w-full rounded-xl px-5 py-4 text-left text-foreground transition-colors hover:bg-muted/30 focus-visible:ring-inset focus-visible:ring-offset-0 sm:min-h-0 sm:px-6"
+      contentClassName="mt-0 space-y-4 border-t border-border/50 px-5 pb-5 pt-4 text-sm leading-relaxed text-muted-foreground sm:px-6"
+      summary={
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 flex-1 space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -68,8 +65,8 @@ export function MethodologyVersionCard({
             <DisclosureChevron />
           </span>
         </div>
-      </summary>
-      <div className="space-y-4 border-t border-border/50 px-5 pb-5 pt-4 text-sm leading-relaxed text-muted-foreground sm:px-6">
+      }
+    >
         {entry.impact.length > 0 && (
           <div className="pharos-inset px-4 py-3">
             <p className="pharos-label">Impact notes</p>
@@ -115,7 +112,6 @@ export function MethodologyVersionCard({
             </DisclosurePanel>
           )}
         </div>
-      </div>
-    </details>
+    </DisclosurePanel>
   );
 }

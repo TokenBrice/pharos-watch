@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Copy, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { formatElapsedSeconds } from "@shared/lib/format";
 import { OPERATOR_VERDICT_TONE } from "@shared/lib/classification";
 import { assessFreshnessTimestamp } from "@shared/lib/api-freshness-age";
@@ -258,14 +259,17 @@ export function CronDetailPanel({
           ) : null}
           {row.cron.inFlight.message ? <div className="mt-2 break-words">{row.cron.inFlight.message}</div> : null}
           {detailInFlight?.metadata && Object.keys(detailInFlight.metadata).length > 0 ? (
-            <details className="mt-3 text-xs">
-              <summary className="pharos-focus-ring flex min-h-11 cursor-pointer items-center rounded-md">
-                Full progress metadata
-              </summary>
+            <DisclosurePanel
+              variant="plain"
+              className="mt-3 text-xs"
+              summary="Full progress metadata"
+              summaryClassName="flex w-full min-h-11 items-center justify-between font-normal sm:min-h-11"
+              contentClassName="mt-0"
+            >
               <pre className="mt-2 max-h-40 max-w-full overflow-auto rounded-md bg-background/60 p-2 text-xs text-foreground">
                 {JSON.stringify(detailInFlight.metadata, null, 2)}
               </pre>
-            </details>
+            </DisclosurePanel>
           ) : null}
         </section>
       ) : null}
@@ -284,14 +288,17 @@ export function CronDetailPanel({
       )}
 
       {authoritativeLatestRun?.error ? (
-        <details className="mt-4 text-xs">
-          <summary className="pharos-focus-ring flex min-h-11 cursor-pointer items-center rounded-md text-state-danger-strong">
-            Latest run error
-          </summary>
+        <DisclosurePanel
+          variant="plain"
+          className="mt-4 text-xs"
+          summary="Latest run error"
+          summaryClassName="flex w-full min-h-11 items-center justify-between font-normal text-state-danger-strong hover:text-state-danger-strong sm:min-h-11"
+          contentClassName="mt-0"
+        >
           <pre className="mt-2 max-h-40 max-w-full overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted p-2 text-xs">
             {authoritativeLatestRun.error}
           </pre>
-        </details>
+        </DisclosurePanel>
       ) : null}
 
       {metadataSummary.length > 0 ? (
@@ -350,29 +357,33 @@ export function CronDetailPanel({
       ) : null}
 
       {detailLatestRun?.metadata && Object.keys(detailLatestRun.metadata).length > 0 ? (
-        <details className="mt-4 text-xs">
-          <summary className="pharos-focus-ring flex min-h-11 cursor-pointer items-center rounded-md text-muted-foreground">
-            Full run metadata
-          </summary>
+        <DisclosurePanel
+          variant="plain"
+          className="mt-4 text-xs"
+          summary="Full run metadata"
+          summaryClassName="flex w-full min-h-11 items-center justify-between font-normal text-muted-foreground sm:min-h-11"
+          contentClassName="mt-0"
+        >
           <pre className="mt-2 max-h-56 max-w-full overflow-auto rounded-md bg-muted p-2 text-xs">
             {JSON.stringify(detailLatestRun.metadata, null, 2)}
           </pre>
-        </details>
+        </DisclosurePanel>
       ) : null}
 
       {row.cron.latestEvent ? (
-        <details className="mt-4 text-xs">
-          <summary className="pharos-focus-ring flex min-h-11 cursor-pointer items-center rounded-md text-muted-foreground">
-            Latest cron event
-          </summary>
-          <div className="mt-2 min-w-0 border-y border-border/55 py-2">
-            <div className="font-medium text-foreground">{row.cron.latestEvent.message}</div>
-            <div className="mt-1 break-all font-mono text-muted-foreground">
-              {row.cron.latestEvent.eventType} · {row.cron.latestEvent.severity} ·{" "}
-              {formatTimestamp(row.cron.latestEvent.recordedAt)}
-            </div>
+        <DisclosurePanel
+          variant="plain"
+          className="mt-4 text-xs"
+          summary="Latest cron event"
+          summaryClassName="flex w-full min-h-11 items-center justify-between font-normal text-muted-foreground sm:min-h-11"
+          contentClassName="mt-2 min-w-0 border-y border-border/55 py-2"
+        >
+          <div className="font-medium text-foreground">{row.cron.latestEvent.message}</div>
+          <div className="mt-1 break-all font-mono text-muted-foreground">
+            {row.cron.latestEvent.eventType} · {row.cron.latestEvent.severity} ·{" "}
+            {formatTimestamp(row.cron.latestEvent.recordedAt)}
           </div>
-        </details>
+        </DisclosurePanel>
       ) : null}
     </aside>
   );

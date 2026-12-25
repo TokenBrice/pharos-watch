@@ -244,6 +244,11 @@ const eslintConfig = defineConfig([
     rules: { "pharos/no-raw-table": "error", "pharos/no-raw-svg": "error", "pharos/no-math-random": "error" },
   },
   {
+    files: ["src/components/**/*.{ts,tsx}", "src/app/**/*.{ts,tsx}"],
+    ignores: [...DESIGN_TEST_IGNORES, "**/*test-support.*"],
+    rules: { "pharos/no-bare-details": "error" },
+  },
+  {
     files: ["src/hooks/**/*.{ts,tsx,mts,cts}"],
     ignores: DESIGN_TEST_IGNORES,
     rules: { "pharos/require-polling-window": "error" },

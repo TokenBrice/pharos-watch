@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Download, ImageOff, ZoomIn } from "lucide-react";
 import { CopyButton } from "@/components/copy-button";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import {
   Dialog,
   DialogContent,
@@ -191,10 +192,13 @@ export function SafetyMapPoster() {
           Download poster (PNG, {POSTER_WIDTH}&nbsp;&times;&nbsp;{POSTER_HEIGHT})
         </a>
       </div>
-      <details className="text-sm text-muted-foreground">
-        <summary className="pharos-focus-ring w-fit cursor-pointer rounded-sm py-2 font-medium hover:text-foreground">
-          Embed the map
-        </summary>
+      <DisclosurePanel
+        variant="plain"
+        className="text-sm text-muted-foreground"
+        summary="Embed the map"
+        summaryClassName="rounded-sm py-2 text-sm font-medium text-muted-foreground"
+        contentClassName="mt-0"
+      >
         {MAP_EMBEDS.map(([format, snippet]) => (
           <div key={format} role="group" aria-label={`${format} embed`} className="mb-2">
             <div className="flex items-center gap-2">
@@ -204,7 +208,7 @@ export function SafetyMapPoster() {
             <code className="block break-words text-xs">{snippet}</code>
           </div>
         ))}
-      </details>
+      </DisclosurePanel>
     </div>
   );
 }

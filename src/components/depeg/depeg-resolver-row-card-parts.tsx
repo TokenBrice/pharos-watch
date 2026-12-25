@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { LockKeyhole } from "lucide-react";
+import { DisclosureChevron, DisclosurePanel } from "@/components/disclosure-panel";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 import type { DdrDuration, DdrFactor, DdrV2ResponseRow } from "@shared/types/depeg-resolver";
@@ -99,15 +100,7 @@ function SignalPull({ killWeight, anchorWeight }: { killWeight: number; anchorWe
 }
 
 const DISCLOSURE_SUMMARY =
-  "pharos-focus-ring -mx-1 flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md px-1 text-muted-foreground hover:text-foreground sm:min-h-0 sm:py-1";
-
-function DisclosureChevron() {
-  return (
-    <span aria-hidden="true" className="ml-auto inline-block text-muted-foreground/60 transition-transform group-open:rotate-90">
-      ›
-    </span>
-  );
-}
+  "-mx-1 flex w-full min-h-11 items-center gap-2 rounded-md px-1 font-normal text-muted-foreground hover:text-foreground sm:min-h-0 sm:py-1";
 
 export function DepegResolverRowCard({ row, logos, marketCapUsd }: DepegResolverRowCardProps) {
   const predictionState = getPredictionState(row);
@@ -293,30 +286,36 @@ export function DepegResolverRowCard({ row, logos, marketCapUsd }: DepegResolver
 
         {/* Causes — collapsed by default, at-a-glance pull stays in the summary */}
         {showTension ? (
-          <details className="group border-t border-border/50 pt-3">
-            <summary className={DISCLOSURE_SUMMARY}>
-              <span className="pharos-label group-hover:text-foreground">
-                Will it recover?
-              </span>
-              <span className="pharos-meta">
-                <span className="pharos-numeric">{kills.length}</span> kill {kills.length === 1 ? "signal" : "signals"} ·{" "}
-                <span className="pharos-numeric">{anchors.length}</span> {anchors.length === 1 ? "anchor" : "anchors"}
-              </span>
-              <span className="ml-auto hidden w-24 shrink-0 sm:block">
-                <SignalPull killWeight={killWeight} anchorWeight={anchorWeight} />
-              </span>
-              <DisclosureChevron />
-            </summary>
-            <div className="mt-3 space-y-3">
-              <div className="sm:hidden">
-                <SignalPull killWeight={killWeight} anchorWeight={anchorWeight} />
-              </div>
-              <div className="grid grid-cols-1 gap-x-5 gap-y-3 @[26rem]/ddr:grid-cols-2">
-                <FactorList kind="kill" factors={kills} />
-                <FactorList kind="anchor" factors={anchors} />
-              </div>
+          <DisclosurePanel
+            variant="plain"
+            chevronPosition="none"
+            className="border-t border-border/50 pt-3"
+            summaryClassName={DISCLOSURE_SUMMARY}
+            contentClassName="mt-3 space-y-3"
+            summary={
+              <>
+                <span className="pharos-label group-hover:text-foreground">
+                  Will it recover?
+                </span>
+                <span className="pharos-meta">
+                  <span className="pharos-numeric">{kills.length}</span> kill {kills.length === 1 ? "signal" : "signals"} ·{" "}
+                  <span className="pharos-numeric">{anchors.length}</span> {anchors.length === 1 ? "anchor" : "anchors"}
+                </span>
+                <span className="ml-auto hidden w-24 shrink-0 sm:block">
+                  <SignalPull killWeight={killWeight} anchorWeight={anchorWeight} />
+                </span>
+                <DisclosureChevron className="ml-auto sm:ml-0" />
+              </>
+            }
+          >
+            <div className="sm:hidden">
+              <SignalPull killWeight={killWeight} anchorWeight={anchorWeight} />
             </div>
-          </details>
+            <div className="grid grid-cols-1 gap-x-5 gap-y-3 @[26rem]/ddr:grid-cols-2">
+              <FactorList kind="kill" factors={kills} />
+              <FactorList kind="anchor" factors={anchors} />
+            </div>
+          </DisclosurePanel>
         ) : null}
 
         <PredictionDetails row={row} frozen />
@@ -432,25 +431,25 @@ function PredictionDetails({ row, frozen }: { row: DdrV2ResponseRow; frozen: boo
   if (!frozen && items.length === 0) return null;
 
   return (
-    <details className="group border-t border-border/50 pt-2.5">
-      <summary className={DISCLOSURE_SUMMARY}>
-        <span className="text-xs">{frozen ? "Prediction details" : "Related context"}</span>
-        <DisclosureChevron />
-      </summary>
-      <div className="mt-2.5 space-y-2.5">
-        {frozen ? <LockMetadataStrip row={row} showAnchoredDuration /> : null}
-        {items.length ? (
-          <dl className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs">
-            {items.map((item) => (
-              <div key={item.label} className="flex items-center gap-1.5">
-                <dt className="text-muted-foreground">{item.label}</dt>
-                <dd className="pharos-numeric text-foreground">{item.value}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
-      </div>
-    </details>
+    <DisclosurePanel
+      variant="plain"
+      className="border-t border-border/50 pt-2.5"
+      summary={frozen ? "Prediction details" : "Related context"}
+      summaryClassName={cn(DISCLOSURE_SUMMARY, "justify-between text-xs")}
+      contentClassName="mt-2.5 space-y-2.5"
+    >
+      {frozen ? <LockMetadataStrip row={row} showAnchoredDuration /> : null}
+      {items.length ? (
+        <dl className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs">
+          {items.map((item) => (
+            <div key={item.label} className="flex items-center gap-1.5">
+              <dt className="text-muted-foreground">{item.label}</dt>
+              <dd className="pharos-numeric text-foreground">{item.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+    </DisclosurePanel>
   );
 }
 

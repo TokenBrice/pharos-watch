@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { GitCompareArrows, LayoutGrid, Network, Table2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FilterSearchInput } from "@/components/filter-search-input";
 import { QueryFreshnessNotices } from "@/components/query-freshness-notices";
@@ -312,29 +313,30 @@ function V9Controls({
         </div>
       </div>
 
-      <details className="pharos-card-shell px-4 py-3 md:hidden">
-        <summary className="pharos-focus-ring flex min-h-11 cursor-pointer items-center rounded-lg text-sm font-medium text-foreground">
-          Filter and sort ratings
-        </summary>
-        <div className="space-y-4 pt-3">
-          <div className="space-y-2">
-            <span className="pharos-label">Filter by grade</span>
-            <div className="flex flex-wrap gap-1.5">{gradeButtons}</div>
-          </div>
-          <div className="space-y-2">
-            <span className="pharos-label">Peg</span>
-            <div className="flex flex-wrap gap-1.5">
-              <PegFilterButtons pegFilter={pegFilter} onChange={onPegFilterChange} />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <span className="pharos-label">Sort by</span>
-            <div className="flex flex-wrap gap-1.5">
-              <SortButtons sortKey={sortKey} onChange={onSortChange} />
-            </div>
+      <DisclosurePanel
+        variant="plain"
+        className="pharos-card-shell px-4 py-3 md:hidden"
+        summary="Filter and sort ratings"
+        summaryClassName="flex w-full min-h-11 items-center justify-between rounded-lg text-sm font-medium text-foreground sm:min-h-11"
+        contentClassName="mt-0 space-y-4 pt-3"
+      >
+        <div className="space-y-2">
+          <span className="pharos-label">Filter by grade</span>
+          <div className="flex flex-wrap gap-1.5">{gradeButtons}</div>
+        </div>
+        <div className="space-y-2">
+          <span className="pharos-label">Peg</span>
+          <div className="flex flex-wrap gap-1.5">
+            <PegFilterButtons pegFilter={pegFilter} onChange={onPegFilterChange} />
           </div>
         </div>
-      </details>
+        <div className="space-y-2">
+          <span className="pharos-label">Sort by</span>
+          <div className="flex flex-wrap gap-1.5">
+            <SortButtons sortKey={sortKey} onChange={onSortChange} />
+          </div>
+        </div>
+      </DisclosurePanel>
     </div>
   );
 }
