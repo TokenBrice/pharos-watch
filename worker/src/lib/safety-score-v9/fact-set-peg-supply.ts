@@ -3,7 +3,7 @@ import { resolveChainId } from "@shared/types/chain-identity";
 import { isObservedPrice, resolveIssuerNavPegMaxAgeSec } from "@shared/lib/pricing-source-policy";
 import { getReferenceMarket } from "@shared/lib/reference-market-hours";
 import { getPegReferenceEvidence, hasCurrentPegAdmission } from "./reference-evidence";
-import { isV9RepresentationGroupRoute } from "@shared/lib/safety-score-v9/facts";
+import { isV9RepresentationGroupRoute, V9_UNLOCATED_SUPPLY_LABEL } from "@shared/lib/safety-score-v9/facts";
 import { deriveV9WindowedPegScore } from "@shared/lib/safety-score-v9/formula";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import {
@@ -878,7 +878,7 @@ export function buildSupply(context: AssetBuildContext): V9AssetFactsV2["supply"
     ...(review?.providerRowExclusions === undefined ? {} : { providerRowExclusions: review.providerRowExclusions }),
     failureDomains: normalizeFailureDomains([
       ...chains.flatMap((chain) =>
-        isV9RepresentationGroupRoute(chain)
+        isV9RepresentationGroupRoute(chain) || chain === V9_UNLOCATED_SUPPLY_LABEL
           ? []
           : [{
               kind: "chain" as const,

@@ -49,7 +49,7 @@ import {
 } from "./exit";
 import {
   V9_LEGACY_RESPONSIBILITY_BY_REASON,
-  V9_UNLOCATED_SUPPLY_LABEL,
+  unlocatedV9SupplyRow,
 } from "./facts";
 import {
   createV9GapIndex,
@@ -383,12 +383,6 @@ export function isIncidentOnlyReviewedBridgeControl(
   );
 }
 
-/** Share of the supply that no captured chain row accounts for. */
-function unlocatedSupplyShare(asset: V9AssetFactsV3): number {
-  return Math.min(1, asset.supply.selectedBridgeRoutes.find((row) =>
-    row.deploymentRouteKey.endsWith(`:${V9_UNLOCATED_SUPPLY_LABEL}`))?.supplyShare ?? 0);
-}
-
 function structuralSignalFromControl(
   asset: V9AssetFactsV3,
   failure: V9EconomicControlResult["structuralFailures"][number],
@@ -465,7 +459,7 @@ function structuralSignalFromControl(
   const knownBridgeRouteUnderPartialLapse =
     (failure.kind === "material-bridge" || failure.kind === "peripheral-bridge") &&
     asset.economicControlReview.bridge.lapsedReview !== true &&
-    (unlocatedSupplyShare(asset) > 0 || asset.economicControlReview.bridge.routes.some((route) => route.lapsedReview === true)) &&
+    asset.economicControlReview.bridge.routes.some((route) => route.lapsedReview === true) &&
     reviewStatus.applicability.state === "required" &&
     reviewStatus.observationState === "bounded-unknown";
   // Preserve reviewed deployment-scoped external-lock-mint deductions when a
@@ -1527,27 +1521,14 @@ function controlPillar(
       }
     }
   }
-  const unlocatedShare = unlocatedSupplyShare(asset);
-  if (unlocatedShare > 0) {
-    // A lost chain row takes its deployment loss out of the score, so its supply is priced like a lapsed bridge review.
-    const key = `unlocated-supply:${asset.assetId}`;
-    // The gap can also collapse the bridge review, which drops the losses of the other routes. Then only native supply is clear.
-    const native = asset.supply.selectedBridgeRoutes.reduce((sum, row) => sum + (row.reviewedRouteKind === "native" ? row.supplyShare : 0), 0);
-    const exposureShare = result.components.some(({ kind, controlKeys }) => kind === "bridge" && controlKeys.length > 0)
-      ? unlocatedShare : Math.max(unlocatedShare, 1 - native);
-    lapsedBridgeDeploymentCeilings.push({
-      signalKey: key, exposureKey: key, riskEventKey: key, failureDomainKeys: [key],
-      economicLossScope: "deployment",
-      uncertainty: true,
-      exposureShare,
-      exposedScore: bridgeFloor,
-      reason: "Part of the supply has no captured chain row (capped at 45)",
-    });
-    const localQuality = result.components.flatMap((component) => component.kind === "mint" && component.score !== null &&
-      asset.controls.some((control) => component.controlKeys.includes(control.controlKey) && control.controlKind !== "bridge" &&
-        control.economicLossScope === "deployment") ? [component.score] : []);
-    if (localQuality.length > 0) pillar.deploymentAuthorities = [...(pillar.deploymentAuthorities ?? []), {
-      deploymentKey: key, quality: Math.min(...localQuality), share: exposureShare, failureDomainKeys: [], sourceSignals: [],
+  const unlocated = unlocatedV9SupplyRow(asset.supply.selectedBridgeRoutes);
+  if (unlocated) {
+    pillar.unlocatedSupply = { key: unlocated.deploymentRouteKey, share: unlocated.supplyShare };
+    // Any deployment-local authority could hold the missing supply, so the weakest one takes it.
+    if (pillar.deploymentAuthorities.length > 0) pillar.deploymentAuthorities = [...pillar.deploymentAuthorities, {
+      deploymentKey: unlocated.deploymentRouteKey, share: unlocated.supplyShare,
+      quality: Math.min(...pillar.deploymentAuthorities.map((authority) => authority.quality)),
+      failureDomainKeys: [], sourceSignals: [],
     }];
   }
   if (lapsedBridgeDeploymentCeilings.length > 0) {

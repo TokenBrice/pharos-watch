@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { V9DeploymentControlFactV2 } from "../../types/safety-score-v9-facts";
 import { evaluateV9EconomicControl } from "../safety-score-v9/control";
 import { resolveV9ScopedRisk } from "../safety-score-v9/scoped-risk";
-import { provenNullShareDeploymentBound, evaluateV9SubthresholdUnresolvedBridgeJoins } from "../safety-score-v9/control-bridge-join";
+import { provenNullShareDeploymentBound, providerRowExclusionShares, evaluateV9SubthresholdUnresolvedBridgeJoins } from "../safety-score-v9/control-bridge-join";
 import { V9_CANDIDATE_POLICY_V1, loadV9MethodologyPolicy, unknownQuality } from "../safety-score-v9/policy";
 import {
   boundedUnknown,
@@ -64,14 +64,7 @@ function boundedReviewResult(
         supply: makeSupplyPartition({
           status: supplyKnown ? requiredKnown("supply") : boundedUnknown("supply"),
           routes: selectSupplyRow
-            ? [
-                {
-                  deploymentRouteKey: reviewed.deploymentKey,
-                  supplyShare: reviewedShare,
-                  reviewState: "selected-reviewed",
-                  reviewedRouteKind: "controlled",
-                },
-              ]
+            ? [{ deploymentRouteKey: reviewed.deploymentKey, supplyShare: reviewedShare, reviewState: "selected-reviewed", reviewedRouteKind: "controlled" }]
             : [],
           selectedRouteSupplyShare: reviewedShare,
           unknownRouteSupplyShare: unattributedShare,
@@ -173,21 +166,15 @@ describe("Safety Score v9 control bridge sections", () => {
       ...baseFacts([control]),
       supply: makeSupplyPartition({
         routes: [
-          {
-            deploymentRouteKey: "ethereum:0xnative",
-            supplyShare: 1 - ambiguousShare,
-            reviewState: "selected-reviewed",
-            reviewedRouteKind: "native",
-          },
-          {
-            deploymentRouteKey: "ambiguous-chain:fixture-asset:xlayer",
-            supplyShare: ambiguousShare,
-            reviewState: "unmatched",
-          },
+          { deploymentRouteKey: "ethereum:0xnative", supplyShare: 1 - ambiguousShare, reviewState: "selected-reviewed", reviewedRouteKind: "native" },
+          { deploymentRouteKey: "ambiguous-chain:fixture-asset:xlayer", supplyShare: ambiguousShare, reviewState: "unmatched" },
         ],
       }),
     });
     const materialityPath = `control:${control.controlKey}:materiality`;
+    // Supply without a chain row could sit on the ambiguous chain.
+    const open = factsWithAmbiguousRow(1).supply.selectedBridgeRoutes[1]!, gap = { ...open, deploymentRouteKey: "x:unlocated-supply" };
+    expect([[gap], [gap, open]].map((rows) => providerRowExclusionShares("x", { selectedBridgeRoutes: rows }).unknown)).toEqual([1, 0]);
 
     const immaterialFacts = factsWithAmbiguousRow(0.0002);
     expect(provenNullShareDeploymentBound(immaterialFacts, control)).toBeCloseTo(0.0002, 12);
@@ -316,14 +303,16 @@ function nullShareDeploymentScenario(scenario: NullShareDeploymentScenario) {
   };
 }
 
+const nullShareScenario = (gapShare: number | null, includeGapRow: boolean, reviewedBridge = false, status = boundedUnknown("control.null-share")): NullShareDeploymentScenario =>
+  ({ controlKey: "bridge:null-share", deploymentKey: "solana:gapdeployment", status, gapShare, includeGapRow, reviewedBridge });
 const NULL_SHARE_DEPLOYMENT_SCENARIOS = {
-  subthreshold: { controlKey: "bridge:null-share-subthreshold", deploymentKey: "solana:gapdeployment", status: boundedUnknown("control.null-share-subthreshold"), gapShare: DEP_THRESHOLD - 0.001, includeGapRow: true, reviewedBridge: false },
-  absent: { controlKey: "bridge:null-share-absent-row", deploymentKey: "solana:absentdeployment", status: boundedUnknown("control.null-share-absent-row"), gapShare: 0, includeGapRow: false, reviewedBridge: false },
-  material: { controlKey: "bridge:null-share-material", deploymentKey: "solana:materialdeployment", status: boundedUnknown("control.null-share-material"), gapShare: DEP_THRESHOLD + 0.05, includeGapRow: true, reviewedBridge: false },
-  noPartition: { controlKey: "bridge:null-share-no-partition", deploymentKey: "solana:unpartitioned", status: boundedUnknown("control.null-share-no-partition"), gapShare: null, includeGapRow: false, reviewedBridge: false },
-  inventorySubthreshold: { controlKey: "bridge:inventory-null-share", deploymentKey: "solana:inventorygap", status: boundedUnknown("control.inventory-null-share"), gapShare: DEP_THRESHOLD - 0.001, includeGapRow: true, reviewedBridge: true },
-  inventoryKnownSubthreshold: { controlKey: "bridge:inventory-known-null-share", deploymentKey: "solana:knowninventorygap", status: requiredKnown("control.inventory-known-null-share"), gapShare: DEP_THRESHOLD - 0.001, includeGapRow: true, reviewedBridge: true },
-} satisfies Record<string, NullShareDeploymentScenario>;
+  subthreshold: nullShareScenario(DEP_THRESHOLD - 0.001, true),
+  absent: nullShareScenario(0, false),
+  material: nullShareScenario(DEP_THRESHOLD + 0.05, true),
+  noPartition: nullShareScenario(null, false),
+  inventorySubthreshold: nullShareScenario(DEP_THRESHOLD - 0.001, true, true),
+  inventoryKnownSubthreshold: nullShareScenario(DEP_THRESHOLD - 0.001, true, true, requiredKnown("control.null-share")),
+};
 
 type ChainLabelPoolOptions = { withPoolControl?: boolean; namedUnmatched?: { key: string; share: number; withControl?: boolean }[] };
 

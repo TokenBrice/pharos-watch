@@ -58,6 +58,7 @@ import {
   isV9RepresentationGroupRoute,
   isV9UncanonicalizedChainPoolRoute,
   readCompiledV9FactSetForEvaluation,
+  unlocatedV9SupplyRow,
   type V9EvaluationFactSetRead,
 } from "./facts";
 import { deserializeV9FactShard, serializeV9FactShard } from "./fact-shard";
@@ -280,8 +281,8 @@ export interface V9ConservativeShareBounds {
 
 export interface V9BridgeDomainExposure {
   shareBounds: V9ConservativeShareBounds;
-  /** Supply no reviewed route accounts for. An open network can reach it. */
-  unattributedShare: number;
+  /** Supply without a chain row. An open network can reach it. */
+  unlocatedShare: number;
   holdingSlices?: V9StructuralSignal["holdingSlices"];
   reviewedTiers: readonly V9BridgeRouteTier[];
   reviewedTiersComplete: boolean;
@@ -782,7 +783,7 @@ function summarizeBridgeDomainExposure(
         key,
         {
           shareBounds: { lower, upper },
-          unattributedShare: unresolvedShare,
+          unlocatedShare: unlocatedV9SupplyRow(asset.supply.selectedBridgeRoutes)?.supplyShare ?? 0,
           holdingSlices: holdingsByDomain.get(key),
           reviewedTiers: [...(tiersByDomain.get(key) ?? [])].sort(compareText),
           reviewedTiersComplete: !unresolvedJoin && !unresolvedDomains.has(key),
@@ -936,9 +937,9 @@ function commonModeShareForDomain(
       if (!exposure) return { share: null, mature: false };
       if (exposure.reviewedTiersComplete) return { share: exposure.shareBounds.upper, mature: false };
       // An open question on one copy leaves the known share of the network in place.
-      const known = exposure.shareBounds.lower;
+      const known = clampShare(exposure.shareBounds.lower + exposure.unlocatedShare);
       return isV9MaterialShare(known, materiality.commonModeShareThreshold)
-        ? { share: clampShare(known + exposure.unattributedShare), mature: false, partlyUnresolved: true }
+        ? { share: known, mature: false, partlyUnresolved: true }
         : { share: null, mature: false };
     }
     default:
@@ -1227,6 +1228,10 @@ export function commonModeSignalsByAsset(
       // share the unattributed chain pool. Each event retains its domain key.
       const pooled = (group.failureDomain.kind === "bridge-route" || group.failureDomain.kind === "chain") &&
         ownShare !== null && unlocatedV9ExposureShare(ownShare, located) > 0;
+      // The score prices supply without a chain row once, on this slice.
+      const unlocated = pooled ? unlocatedV9SupplyRow(assetsById.get(assetId)!.supply.selectedBridgeRoutes) : undefined;
+      const pricedSlices = unlocated && holdingSlices
+        ? [...holdingSlices, { key: unlocated.deploymentRouteKey, share: unlocated.supplyShare }] : holdingSlices;
       let reason: string;
       if (pooled) {
         const measured = located > 0 ? `${formatCommonModeSharePct(located)} measured` : "Share unmeasured";
@@ -1266,7 +1271,7 @@ export function commonModeSignalsByAsset(
                   ? `common-mode-slice:${assetId}:${key}`
                   : deploymentExposureKey(localDeploymentKeys),
               riskEventKey: deploymentRiskEventKey("common-mode", [key]),
-              ...(severity !== "low" && holdingSlices && { holdingSlices }),
+              ...(severity !== "low" && pricedSlices && { holdingSlices: pricedSlices }),
             }
           : {}),
         recoveryPath:

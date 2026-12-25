@@ -1043,8 +1043,13 @@ function buildSupplyReview(
   const totalUsd = censusAdmitted || requiresExhaustiveProviderSupply || unreconciled !== null
     ? aggregateUsd
     : chains.reduce((sum, chain) => sum + chainRows[chain]!.current, 0);
+  // A read gap must not admit a supply that would be ineligible with every row present.
+  const { [V9_UNLOCATED_SUPPLY_LABEL]: gap, ...located } = chainRows;
+  const [firstChain] = Object.keys(located);
+  const eligibilityInput = hasEconomicSupplyPlan || !gap || firstChain === undefined ? fixedInput : { ...fixedInput, chainCirculatingById:
+    { [assetId]: { ...located, [firstChain]: { current: located[firstChain]!.current + gap.current } } } };
   if (chains.length === 0 || totalUsd === null || totalUsd <= 0 ||
-    (!censusAdmitted && requiresExhaustiveProviderSupply && (hasEconomicSupplyPlan || !(V9_UNLOCATED_SUPPLY_LABEL in chainRows)) && !hasCompleteEligibleProviderSupply(fixedInput, assetId, options.meta ?
+    (!censusAdmitted && requiresExhaustiveProviderSupply && !hasCompleteEligibleProviderSupply(eligibilityInput, assetId, options.meta ?
       { contracts: options.meta.contracts, bridgeRouteRisk: profile } : ACTIVE_META_BY_ID.get(assetId)))) return null;
 
   const routes = profile?.routes ?? [];

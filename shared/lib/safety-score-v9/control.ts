@@ -48,6 +48,7 @@ import {
   type V9OracleBranchKind,
   type V9OracleBranchReview,
 } from "./control-primitives";
+import { unlocatedV9SupplyRow } from "./facts";
 
 const ORACLE_BRANCHES = [
   "feed",
@@ -101,6 +102,7 @@ export function evaluateV9EconomicControl(args: EvaluateV9EconomicControlArgs): 
   const materialShareThreshold = policy.materiality.deploymentMaterialSharePct / 100;
   const unresolvedFullCeilingShareThreshold = policy.materiality.unresolvedDeploymentFullCeilingSharePct / 100;
   const unresolvedCohort = unresolvedDeploymentCohort(facts, facts.controls);
+  const unlocatedShare = unlocatedV9SupplyRow(facts.supply.selectedBridgeRoutes)?.supplyShare ?? 0;
   const controlBinding = (control: V9DeploymentControlFactV2, bound: number | null = null) =>
     bindingByMateriality(
       control,
@@ -120,6 +122,7 @@ export function evaluateV9EconomicControl(args: EvaluateV9EconomicControlArgs): 
         ? unresolvedFullCeilingShareThreshold
         : materialShareThreshold,
       bound,
+      unlocatedShare,
     );
   const controlsByKey = new Map(controls.map((control) => [control.controlKey, control]));
   const issuanceFacts = facts.issuanceFacts;

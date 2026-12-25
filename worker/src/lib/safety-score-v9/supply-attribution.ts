@@ -1,6 +1,7 @@
 import { economicPartitionInventoryDigest } from "@shared/lib/safety-score-v9/economic-partition";
 import { V9_UNLOCATED_SUPPLY_LABEL } from "@shared/lib/safety-score-v9/facts";
 import { selectCuratedAggregateOnchainSupplyProbeContracts } from "@shared/lib/onchain-supply-probe";
+import { resolveChainId } from "@shared/types/chain-identity";
 import { sha256Hex } from "@shared/lib/sha256";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { supplyAttributionPinMaxAgeSec, V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
@@ -91,7 +92,9 @@ function withUnlocatedSupply(fixedInput: Readonly<SafetyScoreV9CompilerInput>, a
   if (aggregate === null) return rows;
   const unlocated = aggregate - Object.values(rows).reduce((sum, row) => sum + row.current, 0);
   return unlocated > Math.max(policy.conservationAbsoluteToleranceUsd, aggregate * policy.conservationRelativeTolerance)
-    ? { ...rows, [V9_UNLOCATED_SUPPLY_LABEL]: { current: unlocated } } : rows;
+    // A chain of the coin whose row is lost stays known, with nothing measured on it.
+    ? { ...Object.fromEntries((meta?.contracts ?? []).filter(({ chain }) => !Object.keys(rows).some((row) => resolveChainId(row) === resolveChainId(chain)))
+      .map(({ chain }) => [chain, { current: 0 }])), ...rows, [V9_UNLOCATED_SUPPLY_LABEL]: { current: unlocated } } : rows;
 }
 
 /** Keep the captured rows intact for diagnostics even if allocation fails. */

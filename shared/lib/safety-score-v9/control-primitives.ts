@@ -439,14 +439,16 @@ export function bindingByMateriality(
   control: V9DeploymentControlFactV2,
   materialShareThreshold: number,
   provenNullShareBound: number | null = null,
+  unlocatedShare = 0,
 ): boolean {
   if (control.economicLossScope === "global-claim" || control.economicLossScope === "reserve-claim") return true;
   if (control.economicLossScope === "access-only") return false;
   // A missing deployment share is not evidence of immateriality. Keep it
   // fail-closed unless the producer supplied an exact share or a reconciled
   // supply partition proves an upper bound for the control's deployment.
+  // Supply without a chain row could sit on this deployment, so it adds to its share.
   const share = control.materialSupplyShare ?? provenNullShareBound;
-  return share === null || share >= materialShareThreshold;
+  return share === null || share + unlocatedShare >= materialShareThreshold;
 }
 export type V9ControlPolicy = V9ValidatedPolicyEnvelope["policy"]["semantic"]["control"];
 export type V9GovernedIssuancePolicy = V9ControlPolicy["governedIssuance"];
