@@ -106,7 +106,8 @@ function templateKey(coin: ReserveTemplateCoinMeta): string | null {
 
 /** Minimal coin shape needed for reserve resolution; satisfied by both the fat and client registries. */
 export type ReserveTemplateCoinMeta = Pick<StablecoinMeta, "reserves" | "flags" | "collateralQuality">
-  & Partial<Pick<StablecoinMeta, "id" | "reserveReview">>;
+  & Partial<Pick<StablecoinMeta, "id">>
+  & { reserveReview?: Pick<NonNullable<StablecoinMeta["reserveReview"]>, "nonLinkDispositions"> };
 
 const TEMPLATE_SUPPRESSED_IDS = new Set([
   // Pareto discloses a FalconX private-credit facility, not a percentage reserve composition.
