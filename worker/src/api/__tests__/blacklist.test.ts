@@ -5,7 +5,12 @@ import { afterEach, describe, it, expect, vi } from "vitest";
 import { mockD1, findD1HistoryEntry } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { makeBlacklistRow } from "../../test-helpers/__shared/fixtures";
+import { CONTRACT_CONFIGS } from "../../lib/blacklist-contracts";
+import { includeActiveTrackedIds } from "../../lib/exclude-frozen";
 import { handleBlacklist } from "../blacklist";
+
+const ACTIVE_KEYS = includeActiveTrackedIds(CONTRACT_CONFIGS, (c) => c.stablecoinId).map((c) => c.configKey);
+const syncStateRows = (ts: number) => ACTIVE_KEYS.map((config_key) => ({ config_key, last_block: 1, cursor_value: 1, attempt_generation: 1, last_succeeded_at: ts }));
 
 const fixtures = createLatestSchemaFixtureTracker();
 function insertEvent(sqlite: ReturnType<typeof fixtures.open>["sqlite"], row: ReturnType<typeof makeBlacklistRow>) {
@@ -187,44 +192,30 @@ describe("handleBlacklist", () => {
     expect((await handleBlacklist(db, url)).status).toBe(400);
   });
 
-  it("derives freshness from sync-blacklist cron timestamp", async () => {
+  it("dates freshness from roster-wide oldest success across fresh, partial-shard, missed-slot, and empty pages", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-06-15T12:00:00Z"));
-    const now = Math.floor(Date.now() / 1000);
-    const eventTs = now - 14 * 86400;
-    const db = mockD1([
+    const now = Math.floor(Date.now() / 1000), eventTs = now - 14 * 86400;
+    const freshRes = await handleBlacklist(mockD1([
       queryRows("blacklist_events", [makeBlacklistRow({ timestamp: eventTs })]),
-      { match: "cron_runs", rows: [], first: { started_at: now - 30 } },
-    ]);
-    const res = await handleBlacklist(db, blacklistUrl());
-    const age = res.headers.get("X-Data-Age");
-    const body = await res.json() as BlacklistResponse;
-    expect(age).toBe("30");
-    expect(body.methodology!.asOf).toBe(eventTs);
-  });
+      { match: "blacklist_sync_state", rows: syncStateRows(now - 30) },
+    ]), blacklistUrl());
+    expect([freshRes.headers.get("X-Data-Age"), freshRes.headers.get("X-Data-Updated-At"), ((await freshRes.json()) as BlacklistResponse).methodology!.asOf])
+      .toEqual(["30", String(now - 30), eventTs]);
 
-  it("dates an empty page's methodology envelope from the confirmed producer output, never the request clock", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-06-15T12:00:00Z"));
-    const now = Math.floor(Date.now() / 1000);
-    // sync-blacklist's last confirmed output; the quiet filtered read observed nothing.
-    const producerTs = now - 600;
     const { sqlite, db } = fixtures.open();
-    sqlite.prepare(`INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata)
-      VALUES ('sync-blacklist', ?, 100, 'ok', ?)`)
-      .run(producerTs, JSON.stringify({ outputPublishedAt: producerTs }));
-
-    const res = await handleBlacklist(
-      db,
-      blacklistUrl("?stablecoin=AID&eventType=destroy"),
-    );
-    const body = await res.json() as BlacklistResponse;
-
-    expect(body.events).toEqual([]);
-    expect(res.headers.get("X-Data-Updated-At")).toBe(String(producerTs));
-    // ADR-33/R6: the envelope's clock names the confirmed observation this read
-    // was dated against, not the request second.
-    expect(body.methodology?.asOf).toBe(producerTs);
+    sqlite.prepare("INSERT INTO cron_runs (job,started_at,duration_ms,status,metadata) VALUES ('sync-blacklist',?,100,'ok',?)")
+      .run(now - 30, JSON.stringify({ outputPublishedAt: now - 30 }));
+    const put = sqlite.prepare("INSERT OR REPLACE INTO blacklist_sync_state (config_key,last_succeeded_at) VALUES (?,?)");
+    for (const [lag, partial] of [[3 * 86400, true], [4 * 86400, false]] as const) {
+      for (const [i, k] of ACTIVE_KEYS.entries()) put.run(k, !partial || i === 0 ? now - lag : now - 30);
+      const res = await handleBlacklist(db, blacklistUrl());
+      expect([res.headers.get("X-Data-Updated-At"), res.headers.get("X-Data-Age"), res.headers.get("Cache-Control")]).toEqual([String(now - lag), String(lag), "no-store"]);
+    }
+    for (const k of ACTIVE_KEYS) put.run(k, now - 600);
+    const emptyRes = await handleBlacklist(db, blacklistUrl("?stablecoin=AID&eventType=destroy"));
+    const emptyBody = await emptyRes.json() as BlacklistResponse;
+    expect([emptyBody.events, emptyRes.headers.get("X-Data-Updated-At"), emptyBody.methodology?.asOf]).toEqual([[], String(now - 600), now - 600]);
   });
 
 

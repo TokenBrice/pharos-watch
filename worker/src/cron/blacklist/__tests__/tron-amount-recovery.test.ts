@@ -318,6 +318,23 @@ describe("recoverTronFreezeAmountForRow", () => {
       .toMatchObject({ amount: 1, lastErrorClass: null });
   });
 
+  it("matches unindexed and bool-direction Tron receipt freeze logs", async () => {
+    const tokenHex = (await tronBase58ToHex(config.contractAddress))!.toLowerCase();
+    const addrWord = `0x${FREEZE_ADDRESS.slice(2).padStart(64, "0")}`;
+    const boolTopic = `0x${"9".repeat(64)}`;
+    const boolCfg = { ...config, events: [{ signature: "Blacklisted(address,bool)", topicHash: boolTopic, eventType: "blacklist" as const, hasAmount: false, eventTypeFromDataBoolIndex: 0 }] };
+    for (const [cfg, topics, data, expected] of [
+      [config, [freezeTopic], addrWord, 5],
+      [boolCfg, [boolTopic, addrWord], `0x${"0".repeat(63)}1`, 5],
+      [boolCfg, [boolTopic, addrWord], `0x${"0".repeat(64)}`, null],
+    ] as const) {
+      await stubPreFreezeInflow(5_000_000n);
+      vi.mocked(fetchTronTransactionInfo).mockResolvedValueOnce({ blockNumber: FREEZE_BLOCK, timestampMs: FREEZE_MS, succeeded: true, logs: [{ address: tokenHex, topics: [...topics], data }] });
+      expect(await recoverTronFreezeAmountForRow(await makeRow(), cfg, provider()))
+        .toMatchObject(expected == null ? { amount: null, lastErrorClass: "evidence_mismatch" } : { amount: expected, lastErrorClass: null });
+    }
+  });
+
   it("rejects excessive decimal-scaled output rather than excessive raw units", async () => {
     await stubEvidence([{ timestampMs: FREEZE_MS - 60_000, value: (BigInt(Number.MAX_SAFE_INTEGER) + 100n) * 10n ** 18n, direction: "in" }]);
     expect(await recoverTronFreezeAmountForRow(await makeRow(), { ...config, decimals: 18 }, provider()))

@@ -20,6 +20,8 @@ import {
 import {
   buildBlacklistCoverageManifest,
   getDeferredBlacklistCoverage,
+  getSupportedBlacklistChainIds,
+  WAIVED_BLACKLIST_COVERAGE_MANIFEST,
 } from "../blacklist-coverage-manifest";
 import {
   BLACKLIST_TRACKED_STABLECOIN_IDS,
@@ -181,10 +183,9 @@ describe("blacklist-contracts shared metadata alignment", () => {
       "BlockPlaced(address)", "BlockReleased(address)", "DestroyedBlockedFunds(address,uint256)",
     ]);
     const manifest = buildBlacklistCoverageManifest(ACTIVE_STABLECOINS, CONTRACT_CONFIGS);
-    expect(manifest.some((entry) => entry.stablecoinId === "usdt-tether" && entry.chainId === "bsc"
-      && entry.status === "tracked")).toBe(false);
-    expect(manifest.some((entry) => entry.contractAddress?.toLowerCase()
-      === "0x94b008aa00579c1307b0ef2c499ad98a8ce58e58")).toBe(false);
+    expect(manifest.some((e) => e.stablecoinId === "usdt-tether" && e.chainId === "bsc" && e.status === "tracked")).toBe(false);
+    expect(manifest.some((e) => e.contractAddress?.toLowerCase() === "0x94b008aa00579c1307b0ef2c499ad98a8ce58e58" && e.status === "tracked")).toBe(false);
+    expect(manifest).toContainEqual(expect.objectContaining({ stablecoinId: "usdt-tether", chainId: "optimism", status: "waived", contractAddress: "0x94b008aa00579c1307b0ef2c499ad98a8ce58e58" }));
   });
 
   it("keeps the coverage manifest aligned with tracker configs and deferred rows", () => {
@@ -234,16 +235,20 @@ describe("blacklist-contracts shared metadata alignment", () => {
     }));
   });
 
-  it("represents every active direct-Yes assessment in the coverage manifest", () => {
+  it("represents every active direct-Yes coin and supported-chain deployment in the coverage manifest", () => {
     const resolved = resolveBlacklistStatuses(ACTIVE_STABLECOINS);
+    const chains = getSupportedBlacklistChainIds(CONTRACT_CONFIGS);
     const manifest = buildBlacklistCoverageManifest(ACTIVE_STABLECOINS, CONTRACT_CONFIGS);
-    const manifestIds = new Set(manifest.map((entry) => entry.stablecoinId));
-    const missing = ACTIVE_STABLECOINS
-      .filter((meta) => resolved.get(meta.id) === true)
-      .map((meta) => meta.id)
-      .filter((id) => !manifestIds.has(id));
-
-    expect(missing).toEqual([]);
+    const ids = new Set(manifest.map((e) => e.stablecoinId));
+    const directYes = ACTIVE_STABLECOINS.filter((m) => resolved.get(m.id) === true);
+    expect(directYes.map((m) => m.id).filter((id) => !ids.has(id))).toEqual([]);
+    const missingDeployments = directYes.flatMap((m) => (m.contracts ?? [])
+      .filter((c) => chains.has(c.chain) && !manifest.some((e) => e.stablecoinId === m.id && e.chainId === c.chain && (e.contractAddress == null || e.contractAddress.toLowerCase() === c.address.toLowerCase())))
+      .map((c) => `${m.id}:${c.chain}:${c.address}`));
+    expect(missingDeployments).toEqual([]);
+    expect(WAIVED_BLACKLIST_COVERAGE_MANIFEST.length).toBeGreaterThanOrEqual(6);
+    expect(manifest).toContainEqual(expect.objectContaining({ stablecoinId: "ausd-agora", chainId: "ethereum", status: "out-of-scope" }));
+    expect(manifest).toContainEqual(expect.objectContaining({ stablecoinId: "buidl-blackrock", chainId: "ethereum", contractAddress: "0x6a9da2d710bb9b700acde7cb81f10f1ff8c89041", status: "out-of-scope" }));
   });
 
   it("separates enum support from live tracker coverage", () => {

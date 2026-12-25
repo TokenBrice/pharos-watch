@@ -34,178 +34,60 @@ function makeRunBudget(subrequestLimit = 100): BlacklistRunBudget {
   };
 }
 
-const tronEvent = (id: string) => ({
-  block_number: 100,
-  block_timestamp: 1_700_000_000_000,
-  transaction_id: id.repeat(32),
-  event_index: 0,
-  event_name: "AddedBlackList",
-  result: { _blackListedUser: "0xaa".padEnd(42, "a") },
+const tronEvent = (id: string, overrides: Record<string, unknown> = {}) => ({
+  block_number: 100, block_timestamp: 1_700_000_000_000, transaction_id: id.repeat(32),
+  event_index: 0, event_name: "AddedBlackList", result: { _blackListedUser: "0xaa".padEnd(42, "a") }, ...overrides,
 });
 
 describe("parseTronEvent", () => {
-  it("parses legacy USDT AddedBlackList via _blackListedUser key", () => {
-    const config = findConfig("usdt-tether");
-    const row = parseTronEvent(config, tronEvent("ab"));
-    expect(row).not.toBeNull();
-    expect(row!.event_type).toBe("blacklist");
-    expect(row!.address).toBe("0xaa".padEnd(42, "a"));
-    expect(row!.amount_status).toBe("recoverable_pending");
-    expect(row!.amount_last_error_class).toBeNull();
+  it("parses legacy USDT freeze, release, destroy, positional fallback, and USD1 Freeze/Unfreeze", () => {
+    const usdt = findConfig("usdt-tether"), usd1 = findConfig("usd1-world-liberty-financial");
+    expect(parseTronEvent(usdt, tronEvent("ab"))).toMatchObject({ event_type: "blacklist", address: "0xaa".padEnd(42, "a"), amount_status: "recoverable_pending", amount_last_error_class: null });
+    for (const [cfg, evt] of [
+      [usdt, tronEvent("bc", { event_name: "RemovedBlackList", result: { _user: "0xaa".padEnd(42, "a") } })],
+      [usd1, tronEvent("bd", { event_name: "Unfreeze", result: { caller: "0x11".padEnd(42, "1"), account: "0x22".padEnd(42, "2") } })],
+    ] as const) {
+      expect(parseTronEvent(cfg, evt)).toMatchObject({ event_type: "unblacklist", amount_native: null, amount_source: "unavailable", amount_status: "permanently_unavailable", amount_last_error_class: "tron_release_amount_not_tracked" });
+    }
+    expect(parseTronEvent(usdt, tronEvent("cd", { event_index: 1, event_name: "DestroyedBlackFunds", result: { _blackListedUser: "0xbb".padEnd(42, "b"), _balance: "12345000000" } })))
+      .toMatchObject({ event_type: "destroy", amount_native: 12345, amount_status: "resolved" });
+    expect(() => parseTronEvent(usdt, tronEvent("cd", { event_index: 1, event_name: "DestroyedBlackFunds", result: { _blackListedUser: "0xbb".padEnd(42, "b") } }))).toThrow("invalid-event-amount");
+    expect(parseTronEvent(usd1, tronEvent("ef", { event_name: "Freeze", result: { caller: "0x11".padEnd(42, "1"), account: "0x22".padEnd(42, "2") } }))).toMatchObject({ event_type: "blacklist", address: "0x22".padEnd(42, "2") });
+    expect(parseTronEvent(usdt, tronEvent("12", { result: { "0": "0x33".padEnd(42, "3") } }))?.address).toBe("0x33".padEnd(42, "3"));
+    expect(parseTronEvent(usdt, tronEvent("12", { event_name: "Transfer", result: {} }))).toBeNull();
+    expect(() => parseTronEvent(usdt, tronEvent("ab", { result: {} }))).toThrow("invalid-address");
   });
 
-  it("marks amountless Tron unblacklist events permanently unavailable with an explicit reason", () => {
-    const usdtRow = parseTronEvent(findConfig("usdt-tether"), {
-      block_number: 150,
-      block_timestamp: 1_700_000_050_000,
-      transaction_id: "bc".repeat(32),
-      event_index: 0,
-      event_name: "RemovedBlackList",
-      result: { _user: "0xaa".padEnd(42, "a") },
-    });
-    expect(usdtRow).toMatchObject({
-      event_type: "unblacklist",
-      amount_native: null,
-      amount_source: "unavailable",
-      amount_status: "permanently_unavailable",
-      amount_last_error_class: "tron_release_amount_not_tracked",
-    });
-
-    const usd1Row = parseTronEvent(findConfig("usd1-world-liberty-financial"), {
-      block_number: 151,
-      block_timestamp: 1_700_000_060_000,
-      transaction_id: "bd".repeat(32),
-      event_index: 0,
-      event_name: "Unfreeze",
-      result: { caller: "0x11".padEnd(42, "1"), account: "0x22".padEnd(42, "2") },
-    });
-    expect(usd1Row).toMatchObject({
-      event_type: "unblacklist",
-      amount_native: null,
-      amount_source: "unavailable",
-      amount_status: "permanently_unavailable",
-      amount_last_error_class: "tron_release_amount_not_tracked",
-    });
-  });
-
-  it("parses legacy USDT DestroyedBlackFunds with amount from _balance", () => {
-    const config = findConfig("usdt-tether");
-    const row = parseTronEvent(config, {
-      block_number: 200,
-      block_timestamp: 1_700_000_100_000,
-      transaction_id: "cd".repeat(32),
-      event_index: 1,
-      event_name: "DestroyedBlackFunds",
-      result: { _blackListedUser: "0xbb".padEnd(42, "b"), _balance: "12345000000" },
-    });
-    expect(row).not.toBeNull();
-    expect(row!.event_type).toBe("destroy");
-    expect(row!.amount_native).toBe(12345);
-    expect(() => parseTronEvent(config, { block_number: 200, block_timestamp: 1_700_000_100_000,
-      transaction_id: "cd".repeat(32), event_index: 1, event_name: "DestroyedBlackFunds",
-      result: { _blackListedUser: "0xbb".padEnd(42, "b") } })).toThrow("invalid-event-amount");
-    expect(row!.amount_status).toBe("resolved");
-  });
-
-  it("parses USD1 Freeze via tronResultKey=account", () => {
-    const config = findConfig("usd1-world-liberty-financial");
-    const row = parseTronEvent(config, {
-      block_number: 300,
-      block_timestamp: 1_700_000_200_000,
-      transaction_id: "ef".repeat(32),
-      event_index: 0,
-      event_name: "Freeze",
-      result: { caller: "0x11".padEnd(42, "1"), account: "0x22".padEnd(42, "2") },
-    });
-    expect(row).not.toBeNull();
-    expect(row!.event_type).toBe("blacklist");
-    expect(row!.address).toBe("0x22".padEnd(42, "2"));
-  });
-
-  it("returns null on unknown event name", () => {
-    const config = findConfig("usdt-tether");
-    const row = parseTronEvent(config, {
-      block_number: 400,
-      block_timestamp: 1_700_000_300_000,
-      transaction_id: "tx_noop",
-      event_index: 0,
-      event_name: "Transfer",
-      result: {},
-    });
-    expect(row).toBeNull();
-  });
-
-  it("rejects a recognized event without required address evidence", () => {
-    const config = findConfig("usdt-tether");
-    expect(() => parseTronEvent(config, {
-      block_number: 401,
-      block_timestamp: 1_700_000_300_000,
-      transaction_id: "ab".repeat(32),
-      event_index: 1,
-      event_name: "AddedBlackList",
-      result: {},
-    })).toThrow("invalid-address");
-  });
-
-  it("falls back to positional slot 0 when no named key matches", () => {
-    const config = findConfig("usdt-tether");
-    const row = parseTronEvent(config, {
-      block_number: 500,
-      block_timestamp: 1_700_000_400_000,
-      transaction_id: "12".repeat(32),
-      event_index: 0,
-      event_name: "AddedBlackList",
-      result: { "0": "0x33".padEnd(42, "3") },
-    });
-    expect(row).not.toBeNull();
-    expect(row!.address).toBe("0x33".padEnd(42, "3"));
+  it("resolves bool-direction Tron events via tronBoolKey and fails closed", () => {
+    const cfg: ContractEventConfig = { ...findConfig("usdt-tether"), events: [{ signature: "Blacklisted(address,bool)", topicHash: "0x11".padEnd(66, "1"), eventType: "blacklist", hasAmount: false, eventTypeFromDataBoolIndex: 0, tronBoolKey: "isBlacklisted" }] };
+    const evt = (isBlacklisted: string | boolean | undefined) => tronEvent("34", { event_name: "Blacklisted", result: { account: "0x44".padEnd(42, "4"), isBlacklisted } });
+    expect(["true", false, "1", "0"].map((v) => parseTronEvent(cfg, evt(v))?.event_type)).toEqual(["blacklist", "unblacklist", "blacklist", "unblacklist"]);
+    for (const bad of ["maybe", undefined]) expect(() => parseTronEvent(cfg, evt(bad))).toThrow("invalid-direction-bool");
   });
 });
 
 describe("TronGrid pagination validation", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
+  afterEach(() => { vi.unstubAllGlobals(); });
 
   it("accepts only the same HTTPS endpoint, contract, and event", () => {
-    const config = findConfig("usdt-tether");
-    const eventName = "AddedBlackList";
-    const valid = `https://api.trongrid.io/v1/contracts/${config.contractAddress}/events?event_name=${eventName}&fingerprint=abc`;
-
-    expect(validateTronPaginationUrl(valid, config.contractAddress, eventName)).toBe(valid);
-    expect(
-      validateTronPaginationUrl(
-        `https://example.com/v1/contracts/${config.contractAddress}/events?event_name=${eventName}`,
-        config.contractAddress,
-        eventName,
-      ),
-    ).toBeNull();
-    expect(
-      validateTronPaginationUrl(
-        `https://api.trongrid.io/v1/contracts/${config.contractAddress}/events?event_name=RemovedBlackList`,
-        config.contractAddress,
-        eventName,
-      ),
-    ).toBeNull();
+    const { contractAddress } = findConfig("usdt-tether"), eventName = "AddedBlackList";
+    const valid = `https://api.trongrid.io/v1/contracts/${contractAddress}/events?event_name=${eventName}&fingerprint=abc`;
+    expect([
+      validateTronPaginationUrl(valid, contractAddress, eventName),
+      validateTronPaginationUrl(`https://example.com/v1/contracts/${contractAddress}/events?event_name=${eventName}`, contractAddress, eventName),
+      validateTronPaginationUrl(`https://api.trongrid.io/v1/contracts/${contractAddress}/events?event_name=RemovedBlackList`, contractAddress, eventName),
+    ]).toEqual([valid, null, null]);
   });
 
   it("rejects a cyclic next link without issuing another request", async () => {
-    const baseConfig = findConfig("usdt-tether");
-    const firstEvent = baseConfig.events[0]!;
-    const config: ContractEventConfig = { ...baseConfig, events: [firstEvent] };
-    const eventName = firstEvent.signature.split("(")[0];
-    const next = `https://api.trongrid.io/v1/contracts/${config.contractAddress}/events?event_name=${eventName}&fingerprint=repeat`;
-    const fetchMock = mockFetch([{
-      match: "api.trongrid.io/v1/contracts/",
-      outcomes: [
-        { body: { success: true, data: [], meta: { links: { next } } }, status: 200 },
-        { body: { success: true, data: [], meta: { links: { next } } }, status: 200 },
-      ],
-    }], { requireMatch: true });
-
-    const result = await fetchTronEventsIncremental(config, "secret", 0, makeRunBudget(), noopLimiter);
-
-    expect(result).toMatchObject({ apiError: true, incomplete: true, providerCalls: 2 });
+    const base = findConfig("usdt-tether"), firstEvent = base.events[0]!;
+    const config: ContractEventConfig = { ...base, events: [firstEvent] };
+    const next = `https://api.trongrid.io/v1/contracts/${config.contractAddress}/events?event_name=${firstEvent.signature.split("(")[0]}&fingerprint=repeat`;
+    const fetchMock = mockFetch([{ match: "api.trongrid.io/v1/contracts/", outcomes: [
+      { body: { success: true, data: [], meta: { links: { next } } }, status: 200 },
+      { body: { success: true, data: [], meta: { links: { next } } }, status: 200 },
+    ] }], { requireMatch: true });
+    expect(await fetchTronEventsIncremental(config, "secret", 0, makeRunBudget(), noopLimiter)).toMatchObject({ apiError: true, incomplete: true, providerCalls: 2 });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

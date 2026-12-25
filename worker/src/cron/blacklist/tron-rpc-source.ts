@@ -1,39 +1,84 @@
-import { decodeStrictAddressWord } from "../../lib/evm-abi-codec";
-import { readDataWord, type RateLimitedFetch } from "../../lib/evm-logs";
-import type { ContractEventConfig } from "../../lib/blacklist-contracts";
-import type { BlacklistRow, TronScanTelemetry } from "../../lib/blacklist/shared";
+import { canonicalTronAddress } from "@shared/lib/tron-address";
+import { type RateLimitedFetch } from "../../lib/evm-logs";
+import { getBlacklistEventByTopic, type ContractEventConfig } from "../../lib/blacklist-contracts";
+import { buildBlacklistRow, type BlacklistRow, type TronScanTelemetry } from "../../lib/blacklist/shared";
+import { decodeBlacklistEvmPayload, type BlacklistEvmPayload } from "../../lib/blacklist/evm-payload";
+import { BlacklistDecodeError } from "../../lib/blacklist/decode-quarantine";
 import type { BlacklistRunBudget } from "../../lib/blacklist/run-budget";
 import { TronJsonRpcReader, TronRpcError, type TronRpcLog } from "../../lib/tron-jsonrpc";
 import { throwIfAborted } from "../../lib/abort";
 import { TRON_RPC_MAX_BLOCK_SPAN } from "@shared/lib/tron-jsonrpc";
-import { fetchTronEventsIncremental, parseTronEvent, TRON_INDEXING_SAFETY_MS,
+import { fetchTronEventsIncremental, TRON_INDEXING_SAFETY_MS,
   type FetchTronEventsIncrementalResult } from "./tron-source";
 
 const MAX_TRON_RPC_WINDOWS_PER_SCAN = 3;
 
 export function parseTronRpcEvent(
   config: ContractEventConfig, log: TronRpcLog, timestamp: number, transactionLogIndex: number,
-): BlacklistRow {
-  const event = config.events.find((event) => event.topicHash.toLowerCase() === log.topics[0]);
-  if (!event) throw new TronRpcError("tron-rpc-unknown-event");
-  const addressWord = log.topics[event.addressTopicIndex ?? 1];
-  if (!/^0x0{24}[0-9a-f]{40}$/i.test(addressWord ?? "")) throw new TronRpcError("tron-rpc-invalid-event-address");
-  const address = decodeStrictAddressWord(`0x${addressWord!.slice(2)}`)!;
-  const amountWord = event.hasAmount ? readDataWord(log.data, event.amountDataIndex ?? 0) : null;
-  if (event.hasAmount && (amountWord == null || !/^0x[0-9a-f]{64}$/i.test(amountWord))) {
+): BlacklistRow[] {
+  const topic0 = log.topics[0]?.toLowerCase();
+  const event = getBlacklistEventByTopic(config, topic0, log.topics);
+  if (!event) {
+    const filteredEvents = topic0 != null
+      ? config.events.filter((candidate) => candidate.topicHash === topic0 && candidate.indexedTopicFilter != null)
+      : [];
+    if (filteredEvents.length > 0 && filteredEvents.every((candidate) => {
+      const actual = log.topics[candidate.indexedTopicFilter!.index];
+      return typeof actual === "string" && /^0x[0-9a-f]{64}$/i.test(actual);
+    })) {
+      return [];
+    }
+    throw new TronRpcError("tron-rpc-unknown-event");
+  }
+
+  let payload: BlacklistEvmPayload;
+  try {
+    payload = decodeBlacklistEvmPayload(event, log, config.decimals);
+  } catch (error) {
+    if (error instanceof BlacklistDecodeError) {
+      if (error.reason === "invalid-direction-bool") throw new TronRpcError("tron-rpc-invalid-direction-bool");
+      if (error.reason === "invalid-address-array") throw new TronRpcError("tron-rpc-invalid-address-array");
+      throw new TronRpcError("tron-rpc-invalid-event-address");
+    }
+    throw error;
+  }
+
+  if (event.hasAmount && (payload.amount == null || !Number.isFinite(payload.amount))) {
     throw new TronRpcError("tron-rpc-invalid-event-amount");
   }
-  const row = parseTronEvent(config, {
-    block_number: log.blockNumber, block_timestamp: timestamp * 1000,
-    transaction_id: log.transactionHash.slice(2), event_index: transactionLogIndex,
-    event_name: event.signature.split("(")[0],
-    result: { [event.tronResultKey ?? "_blackListedUser"]: address,
-      ...(amountWord ? { _balance: BigInt(amountWord).toString() } : {}) },
+
+  const txHash = log.transactionHash.slice(2);
+  if (!/^[0-9a-f]{64}$/i.test(txHash)
+    || !Number.isSafeInteger(transactionLogIndex) || transactionLogIndex < 0
+    || !Number.isSafeInteger(log.blockNumber) || log.blockNumber < 0
+    || !Number.isSafeInteger(timestamp) || timestamp < 0) {
+    throw new TronRpcError("tron-rpc-invalid-log-identity");
+  }
+
+  const isBatch = Array.isArray(payload.address);
+  const rawAddresses: readonly string[] = Array.isArray(payload.address) ? payload.address : [payload.address];
+  return rawAddresses.map((rawAddress, index) => {
+    const address = canonicalTronAddress(rawAddress);
+    if (!address) throw new TronRpcError("tron-rpc-invalid-event-address");
+    const arraySuffix = isBatch ? `-${index}` : "";
+    const row = buildBlacklistRow({
+      id: `${config.chain.chainId}-${txHash}-${transactionLogIndex}${arraySuffix}`,
+      stablecoin: config.stablecoin,
+      chain: config.chain,
+      eventType: payload.eventType,
+      address,
+      amount: isBatch ? null : payload.amount,
+      txHash,
+      blockNumber: log.blockNumber,
+      timestamp,
+      contractAddress: config.contractAddress,
+      configKey: config.configKey,
+      eventSignature: event.signature,
+      eventTopic0: log.topics[0] ?? null,
+    });
+    row.transaction_index = log.transactionIndex;
+    return row;
   });
-  if (!row) throw new TronRpcError("tron-rpc-unknown-event");
-  row.transaction_index = log.transactionIndex;
-  row.event_topic0 = log.topics[0];
-  return row;
 }
 
 export async function fetchTronEventsWithRpc(options: {
@@ -89,7 +134,7 @@ export async function fetchTronEventsWithRpc(options: {
             throw new TronRpcError("tron-rpc-timestamp-outside-window");
           }
           const indices = await reader.getTransactionLogIndices(number, logs);
-          const blockRows = logs.map((log) => {
+          const blockRows = logs.flatMap((log) => {
             const local = indices.get(log.logIndex);
             if (log.blockHash !== block.hash || local == null) throw new TronRpcError("tron-rpc-block-context-mismatch");
             return parseTronRpcEvent(config, log, block.timestamp, local);

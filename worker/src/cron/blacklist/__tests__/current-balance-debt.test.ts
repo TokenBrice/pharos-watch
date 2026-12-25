@@ -323,6 +323,12 @@ describe("durable current snapshot reconciliation", () => {
     await publishBlacklistEventCoverage(db, { configStates, committedScans }, null, context().runBudget);
     expect((await collectWeeklyBlacklistPeriods(db, periods)).current?.coverage.reason)
       .toBe("weekly-blacklist-coverage-invalid");
+
+    vi.mocked(fetchEvmBlockHeader).mockClear();
+    const unsupported = new Map([[extending.config.chain.chainId, { chainId: extending.config.chain.chainId, chainName: extending.config.chain.chainName, type: "evm" as const, explorerUrl: "https://x", endpoints: [{ url: "https://dw.x", operator: "dwellir" as const, keyed: true, position: "registry" as const, stateHistory: "archive" as const, logsHistory: "full" as const, finalizedTagUnsupported: true }] }]]);
+    await publishBlacklistEventCoverage(db, { configStates, committedScans }, "repaired", context().runBudget, unsupported);
+    expect(vi.mocked(fetchEvmBlockHeader).mock.calls.some(([c, s]) => c === extending.config.chain.chainId && s === "finalized")).toBe(false);
+    expect((await collectWeeklyBlacklistPeriods(db, periods)).current?.coverage.reason).toBe("weekly-blacklist-coverage-missing");
   });
 
   it("captures a withheld Tron identity after transaction order recovery", async () => {

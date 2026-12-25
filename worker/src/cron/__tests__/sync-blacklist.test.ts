@@ -108,7 +108,8 @@ function baseChainRpcConfig(): ChainRpcConfig {
   };
 }
 
-vi.mock("../../lib/bigint", () => ({
+vi.mock("../../lib/bigint", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../lib/bigint")>(),
   decimalNumberFromBigInt: vi.fn((value: bigint, decimals: number) => Number(value) / Math.pow(10, decimals)),
 }));
 vi.mock("../../lib/db", async (importOriginal) => ({
@@ -141,7 +142,11 @@ import * as tronReplayProvider from "../../lib/blacklist/tron-replay-provider";
 import { invalidateBlacklistDerivedCaches } from "../../lib/blacklist-cache-invalidation";
 import { materializeBlacklistGapMetrics } from "../../lib/blacklist-gaps";
 import { handleBlacklistSummary, materializeBlacklistSummarySnapshot } from "../../lib/blacklist-summary-service";
-import { BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY } from "../../lib/blacklist-cache-keys";
+import {
+  BLACKLIST_EVENT_COVERAGE_KEY,
+  BLACKLIST_EVENT_COVERAGE_PROGRESS_KEY,
+  BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY,
+} from "../../lib/blacklist-cache-keys";
 
 function completeLogPage<T>(logs: T[], scannedToBlock: number) {
   return { logs, complete: true, scannedToBlock, calls: 1, maxDepth: 0 };
@@ -1089,5 +1094,44 @@ describe("syncBlacklist", () => {
     } finally {
       baseConfig.startBlock = previousStartBlock;
     }
+  });
+
+  it("accumulates 3-shard coverage across the full roster and resets on generation rotation", async () => {
+    const peers = [2, 3].map((i) => ({ ...CONTRACT_CONFIGS[1], configKey: `base-s${i}`, contractAddress: `0x${String(i).repeat(40)}` }));
+    CONTRACT_CONFIGS.push(...peers);
+    const { sqlite, db } = sqliteFixtures.open();
+    sqlite.function("unixepoch", () => Math.floor(Date.now() / 1000));
+    vi.mocked(batchExecute).mockImplementation((await vi.importActual<typeof import("../../lib/db")>("../../lib/db")).batchExecute);
+    vi.mocked(getChainRpc).mockImplementation((_r, id) => id === "base" || id === "ethereum" ? { ...baseChainRpcConfig(), chainId: id } : undefined);
+    const t0 = Math.floor(Date.now() / 1000), prior = t0 - 3600;
+    const seed = sqlite.prepare("INSERT INTO blacklist_sync_state (config_key,last_block,cursor_value,cursor_kind,attempt_generation,last_attempted_at,last_succeeded_at) VALUES (?,?,?,?,1,?,?)");
+    for (const c of CONTRACT_CONFIGS) {
+      const cur = c.chain.type === "tron" ? (t0 - 1800) * 1000 : c.chain.chainId === "base" ? 19_950_000 : 100;
+      seed.run(c.configKey, cur, cur, c.chain.type === "tron" ? "tron_timestamp_ms" : "evm_block", prior, prior);
+    }
+    vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockImplementation(async (_c, _a, _t, _k, _f, to) => completeLogPage([], to));
+    vi.mocked(fetchAlchemyLogs).mockImplementation(async (_r, _a, _t, _f, to) => completeLogPage([], to));
+    installFetch(async (req) => {
+      if (req.url.includes("trongrid.io")) return emptyTronResponse();
+      const b = await req.json() as { id: number; params?: unknown[] };
+      const fin = b.params?.[0] === "finalized";
+      return jsonResp({ jsonrpc: "2.0", id: b.id, result: { number: `0x${(fin ? 20_000_000 : Number(b.params?.[0])).toString(16)}`, hash: `0x${"11".repeat(32)}`, timestamp: `0x${(fin ? t0 - 100 : t0 - 1500).toString(16)}` } });
+    });
+    const val = (k: string) => sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(k)?.value as string | undefined;
+    const spans = () => Object.keys(JSON.parse(val(BLACKLIST_EVENT_COVERAGE_PROGRESS_KEY)!).spans).length;
+    try {
+      expect((await runSync({ db, shardCount: 3 })).meta).toMatchObject({ shardCount: 3, shardSelectedConfigs: 3, totalRosterConfigs: 5, oldestConfigSuccessAt: prior, outputPublishedAt: prior });
+      expect([spans(), val(BLACKLIST_EVENT_COVERAGE_KEY)]).toEqual([3, undefined]);
+      vi.setSystemTime((t0 + 60) * 1000);
+      await runSync({ db, shardCount: 3 });
+      expect([spans(), val(BLACKLIST_EVENT_COVERAGE_KEY)]).toEqual([4, undefined]);
+      vi.setSystemTime((t0 + 120) * 1000);
+      expect((await runSync({ db, shardCount: 3 })).meta).toMatchObject({ oldestConfigSuccessAt: t0, outputPublishedAt: t0 });
+      expect(val(BLACKLIST_EVENT_COVERAGE_KEY)).toBeDefined();
+      await invalidateBlacklistDerivedCaches(db);
+      vi.setSystemTime((t0 + 180) * 1000);
+      await runSync({ db, shardCount: 3 });
+      expect([spans(), val(BLACKLIST_EVENT_COVERAGE_KEY)]).toEqual([1, undefined]);
+    } finally { CONTRACT_CONFIGS.splice(-2, 2); }
   });
 });

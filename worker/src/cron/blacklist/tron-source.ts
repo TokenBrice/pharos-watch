@@ -18,7 +18,7 @@ interface TronEventResult {
   transaction_id: string;
   event_index: number;
   event_name: string;
-  result: Record<string, string>;
+  result: Record<string, string | boolean | undefined>;
 }
 
 interface TronEventsResponse {
@@ -95,10 +95,20 @@ function buildTronEventsUrl(args: {
   return url.toString();
 }
 
+function parseTronDirectionBool(value: unknown): boolean | null {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "string") {
+    const normalized = value.trim().toLowerCase();
+    if (normalized === "true" || normalized === "1") return true;
+    if (normalized === "false" || normalized === "0") return false;
+  }
+  return null;
+}
+
 export function parseTronEvent(config: ContractEventConfig, evt: TronEventResult): BlacklistRow | null {
   const eventDef = getBlacklistEventBySignature(config, evt.event_name);
   if (!eventDef) return null;
-  const eventType = eventDef.eventType;
+  let eventType = eventDef.eventType;
   if (!/^[0-9a-f]{64}$/i.test(evt.transaction_id)
     || !Number.isSafeInteger(evt.event_index) || evt.event_index < 0
     || !Number.isSafeInteger(evt.block_number) || evt.block_number < 0
@@ -106,14 +116,25 @@ export function parseTronEvent(config: ContractEventConfig, evt: TronEventResult
     throw new BlacklistDecodeError("invalid-log-identity");
   }
 
+  if (typeof eventDef.eventTypeFromDataBoolIndex === "number") {
+    const rawBool = eventDef.tronBoolKey
+      ? evt.result[eventDef.tronBoolKey]
+      : (evt.result.isBlacklisted ?? evt.result._isBlacklisted ?? evt.result.restricted ?? evt.result["1"]);
+    const parsedBool = parseTronDirectionBool(rawBool);
+    if (parsedBool === null) throw new BlacklistDecodeError("invalid-direction-bool");
+    eventType = parsedBool ? "blacklist" : "unblacklist";
+  }
+
   // A configured field is required; legacy Tether names may use positional "0".
-  const affectedAddress = canonicalTronAddress(eventDef.tronResultKey
-    ? (evt.result[eventDef.tronResultKey] ?? "")
-    : (evt.result._user || evt.result._blackListedUser || evt.result["0"] || ""));
+  const rawAddress = eventDef.tronResultKey
+    ? evt.result[eventDef.tronResultKey]
+    : (evt.result._user || evt.result._blackListedUser || evt.result.account || evt.result._account || evt.result["0"]);
+  const affectedAddress = canonicalTronAddress(typeof rawAddress === "string" ? rawAddress : "");
   if (!affectedAddress) throw new BlacklistDecodeError("invalid-address");
   // Every configured Tron amount is the final uint256; USD1 has preceding indexed addresses.
   const amountPosition = eventDef.signature.slice(eventDef.signature.indexOf("(") + 1, -1).split(",").length - 1;
-  const rawAmountStr = evt.result._balance || evt.result._value || evt.result.amount || evt.result[String(amountPosition)];
+  const rawAmountVal = evt.result._balance || evt.result._value || evt.result.amount || evt.result[String(amountPosition)];
+  const rawAmountStr = typeof rawAmountVal === "string" ? rawAmountVal : undefined;
   const amount =
     eventDef.hasAmount && rawAmountStr && /^[0-9]+$/.test(rawAmountStr)
       ? decimalNumberFromBigInt(BigInt(rawAmountStr), config.decimals) : null;

@@ -18,6 +18,23 @@ import { blacklistCanonicalEventCountSql } from "@shared/lib/blacklist-event-ord
 import { canonicalTronAddress } from "@shared/lib/tron-address";
 import { mapBlacklistEventRow, type BlacklistEventRow } from "../lib/blacklist-api";
 import { BLACKLIST_PUBLIC_EVENT_SQL } from "../lib/blacklist/shared";
+import { loadBlacklistConfigStates } from "../lib/blacklist/config-states";
+import { getOldestBlacklistSuccessAt } from "../lib/blacklist/state";
+import type { CronTimestampLookupResult } from "../lib/api-freshness";
+import { logWorkerEventArgs } from "../lib/structured-log";
+
+async function loadBlacklistFeedFreshness(db: D1Database): Promise<CronTimestampLookupResult> {
+  try {
+    const { configStates } = await loadBlacklistConfigStates(db);
+    const { oldestSuccessAt } = getOldestBlacklistSuccessAt(configStates);
+    return oldestSuccessAt != null
+      ? { timestamp: oldestSuccessAt, status: "ok" }
+      : { timestamp: null, status: "missing" };
+  } catch (error) {
+    logWorkerEventArgs("api", "warn", "[blacklist] Failed to load roster-wide freshness:", error);
+    return { timestamp: null, status: "lookup_failed" };
+  }
+}
 
 const VALID_CHAIN_NAMES = getSupportedBlacklistChainNames();
 const VALID_CHAIN_IDS = getSupportedBlacklistChainIds();
@@ -181,6 +198,7 @@ export const handleBlacklist = async (db: D1Database, url: URL): Promise<Respons
     freshness: {
       producerJob: "sync-blacklist",
       maxAgeSec: API_FRESHNESS_MAX_AGE_SEC.blacklist,
+      resolveClock: () => loadBlacklistFeedFreshness(db),
     },
     cacheControl: CACHE_PROFILES.producerBacked,
     buildExtraBody: (events, _total, producerClock) => {

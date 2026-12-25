@@ -103,7 +103,9 @@ describe("Tron freeze JSON-RPC row parity", () => {
       fields[key] = value;
     }
     const legacy = parseTronEvent(usdt, { ...fixture.tronGridEvent, result: fields });
-    const row = parseTronRpcEvent(usdt, log, Number(fixture.blockHeader.timestamp), fixture.tronGridEvent.event_index);
+    const rows = parseTronRpcEvent(usdt, log, Number(fixture.blockHeader.timestamp), fixture.tronGridEvent.event_index);
+    expect(rows).toHaveLength(1);
+    const [row] = rows;
     expect(row).toEqual({ ...legacy, transaction_index: log.transactionIndex, event_topic0: log.topics[0] });
     expect(row.id).toBe(`tron-${fixture.tronGridEvent.transaction_id}-1`);
     expect(log.logIndex).not.toBe(fixture.tronGridEvent.event_index);
@@ -117,8 +119,8 @@ describe("Tron freeze JSON-RPC row parity", () => {
     const legacy = parseTronEvent(usd1, { block_number: log.blockNumber, block_timestamp: BASE_SEC * 1000,
       transaction_id: log.transactionHash.slice(2), event_index: 1,
       event_name: event.signature.split("(")[0], result: { account: affectedAddress, _balance: "25" } });
-    expect(parseTronRpcEvent(usd1, log, BASE_SEC, 1)).toEqual({ ...legacy,
-      transaction_index: log.transactionIndex, event_topic0: event.topicHash });
+    expect(parseTronRpcEvent(usd1, log, BASE_SEC, 1)).toEqual([{ ...legacy,
+      transaction_index: log.transactionIndex, event_topic0: event.topicHash }]);
   });
 
   it.each([
@@ -136,7 +138,7 @@ describe("Tron freeze JSON-RPC row parity", () => {
       [amountKey]: "25" };
     const legacy = parseTronEvent(usd1, { block_number: log.blockNumber, block_timestamp: BASE_SEC * 1000,
       transaction_id: log.transactionHash.slice(2), event_index: 1, event_name: eventName, result: fields });
-    const row = parseTronRpcEvent(usd1, log, BASE_SEC, 1);
+    const [row] = parseTronRpcEvent(usd1, log, BASE_SEC, 1);
     expect(legacy?.amount_status).toBe("resolved");
     expect(row).toEqual({ ...legacy, transaction_index: log.transactionIndex, event_topic0: event.topicHash });
   });
@@ -151,18 +153,18 @@ describe("Tron freeze JSON-RPC row parity", () => {
   });
 
   it("keeps amount-less freezes unavailable, terminalizes releases, and accepts only an emitted zero as zero", () => {
-    const freeze = parseTronRpcEvent(usdt, normalize(captured[0].rpcLog), BASE_SEC, 1);
+    const [freeze] = parseTronRpcEvent(usdt, normalize(captured[0].rpcLog), BASE_SEC, 1);
     expect(freeze).toMatchObject({
       amount_native: null, amount_source: "unavailable", amount_status: "recoverable_pending",
       amount_last_error_class: null,
     });
-    const release = parseTronRpcEvent(usdt, normalize(captured[2].rpcLog), BASE_SEC, 1);
+    const [release] = parseTronRpcEvent(usdt, normalize(captured[2].rpcLog), BASE_SEC, 1);
     expect(release).toMatchObject({
       event_type: "unblacklist", amount_native: null, amount_source: "unavailable",
       amount_status: "permanently_unavailable", amount_last_error_class: "tron_release_amount_not_tracked",
     });
     const destroy = { ...normalize(captured[1].rpcLog), data: `0x${"0".repeat(64)}` };
-    expect(parseTronRpcEvent(usdt, destroy, BASE_SEC, 1)).toMatchObject({
+    expect(parseTronRpcEvent(usdt, destroy, BASE_SEC, 1)[0]).toMatchObject({
       amount_native: 0, amount_source: "event", amount_status: "resolved",
     });
   });
@@ -172,6 +174,21 @@ describe("Tron freeze JSON-RPC row parity", () => {
       .toThrow("tron-rpc-invalid-event-amount");
     const invalid = { ...normalize(captured[0].rpcLog), topics: [usdt.events[0].topicHash, `0x${"f".repeat(64)}`] };
     expect(() => parseTronRpcEvent(usdt, invalid, BASE_SEC, 1)).toThrow("tron-rpc-invalid-event-address");
+  });
+
+  it("decodes unindexed, bool-direction, array, and role-filtered Tron logs", () => {
+    const b = normalize(captured[0].rpcLog), tx = b.transactionHash.slice(2), h = (c: string) => `0x${c.repeat(64)}`;
+    expect(parseTronRpcEvent(usdt, { ...b, topics: [usdt.events[2].topicHash], data: `0x${addressWord.slice(2)}${(42e6).toString(16).padStart(64, "0")}` }, BASE_SEC, 3)[0]).toMatchObject({ id: `tron-${tx}-3`, event_type: "destroy", address: affectedAddress, amount_native: 42 });
+    const bCfg = { ...usdt, events: [{ signature: "Blacklisted(address,bool)", topicHash: h("1"), eventType: "blacklist" as const, hasAmount: false, eventTypeFromDataBoolIndex: 0 }] };
+    expect(["1", "0"].map((d) => parseTronRpcEvent(bCfg, { ...b, topics: [h("1"), addressWord], data: `0x${"0".repeat(63)}${d}` }, BASE_SEC, 2)[0]?.event_type)).toEqual(["blacklist", "unblacklist"]);
+    expect(() => parseTronRpcEvent(bCfg, { ...b, topics: [h("1"), addressWord], data: `0x${"0".repeat(63)}2` }, BASE_SEC, 2)).toThrow("tron-rpc-invalid-direction-bool");
+    const aCfg = { ...usdt, events: [{ signature: "AccountsBlocked(address[])", topicHash: h("2"), eventType: "blacklist" as const, hasAmount: false, addressArrayData: true }] };
+    const a2 = `0x${"cd".repeat(20)}`;
+    expect(parseTronRpcEvent(aCfg, { ...b, topics: [h("2")], data: `0x${"0".repeat(62)}20${"0".repeat(63)}2${addressWord.slice(2)}${"0".repeat(24)}${a2.slice(2)}` }, BASE_SEC, 4).map((x) => [x.id, x.address])).toEqual([[`tron-${tx}-4-0`, affectedAddress], [`tron-${tx}-4-1`, a2]]);
+    const rCfg = { ...usdt, events: [{ signature: "RoleGranted(bytes32,address,address)", topicHash: h("3"), eventType: "blacklist" as const, hasAmount: false, addressTopicIndex: 2, indexedTopicFilter: { index: 1 as const, value: h("a") } }] };
+    expect(parseTronRpcEvent(rCfg, { ...b, topics: [h("3"), h("a"), addressWord], data: "0x" }, BASE_SEC, 5)).toHaveLength(1);
+    expect(parseTronRpcEvent(rCfg, { ...b, topics: [h("3"), h("b"), addressWord], data: "0x" }, BASE_SEC, 5)).toEqual([]);
+    expect(() => parseTronRpcEvent(rCfg, { ...b, topics: [h("3")], data: "0x" }, BASE_SEC, 5)).toThrow("tron-rpc-unknown-event");
   });
 });
 

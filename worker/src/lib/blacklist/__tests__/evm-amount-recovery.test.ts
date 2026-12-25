@@ -250,6 +250,14 @@ describe("EVM bracket recovery", () => {
     expect(options.runBudget.subrequestBudget.count).toBe(rejectFirst ? 2 : 1);
   });
 
+  it("falls back to Dwellir archive+full-logs batch while rejecting recent/noBatch/disabled", async () => {
+    mockRpcBracket(bracketResults());
+    const ep = (url: string, o: Partial<RpcEndpoint> = {}): RpcEndpoint => ({ url, operator: "dwellir", keyed: true, position: "registry", stateHistory: "archive", logsHistory: "full", ...o });
+    const chainRpcs = new Map<string, ChainRpcConfig>([["ethereum", { chainId: "ethereum", chainName: "Ethereum", type: "evm", explorerUrl: "https://etherscan.io", endpoints: [ep("https://r.t", { stateHistory: "recent" }), ep("https://nb.t", { noBatch: true }), ep("https://d.t", { routingDisabled: true }), ep("https://ok.t")] }]]);
+    expect(await recoverBlacklistAmountForRow({ ...row, event_type: "blacklist" }, config, { ...recoveryOptions(), chainRpcs, drpcApiKey: null })).toMatchObject({ amount: 90, lastProvider: "chain_rpc" });
+    expect(vi.mocked(fetchJsonWithRetry).mock.calls.map(([u]) => String(u))).toEqual(["https://ok.t"]);
+  });
+
   it.each(["blacklist", "unblacklist"])("resolves a no-transfer %s with four sequential numbered reads", async (event_type) => {
     mockBracket(12_500000n, 12_500000n);
     const mock = vi.mocked(fetchJsonWithRetry);

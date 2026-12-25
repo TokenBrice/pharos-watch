@@ -29,6 +29,8 @@ import {
   type TronTrc20Transfer,
 } from "./tron-replay-provider";
 import type { BlacklistRecoveryErrorClass } from "./amount-recovery";
+import { BlacklistDecodeError } from "./decode-quarantine";
+import { decodeBlacklistEvmPayload } from "./evm-payload";
 
 /**
  * Tron freeze amounts are not in the event payload and TronGrid exposes no
@@ -93,7 +95,7 @@ class TronReplayEvidenceError extends Error {
   }
 }
 
-type TronReceiptLogs = ReadonlyArray<{ address: string; topics: readonly string[] }>;
+type TronReceiptLogs = ReadonlyArray<{ address: string; topics: readonly string[]; data?: string }>;
 
 function resolveTronConfig(row: TronReplayRow): ContractEventConfig | undefined {
   if (row.config_key) return getBlacklistConfigByKey(row.config_key);
@@ -108,14 +110,28 @@ function countMatchingFreezeLogs(
   tokenHex: string,
   logs: TronReceiptLogs,
 ): number {
-  const addressTopic = `0x${addressHex.slice(2).padStart(64, "0")}`.toLowerCase();
-  return logs.filter((log) => {
-    if (log.address.toLowerCase() !== tokenHex) return false;
+  const normalizedAccount = addressHex.toLowerCase();
+  let matches = 0;
+  for (const log of logs) {
+    if (log.address.toLowerCase() !== tokenHex) continue;
     const eventDef = getBlacklistEventByTopic(config, log.topics[0], log.topics);
-    if (eventDef?.eventType !== "blacklist" || eventDef.hasAmount) return false;
-    const addressIndex = eventDef.addressTopicIndex ?? 1;
-    return log.topics[addressIndex]?.toLowerCase() === addressTopic;
-  }).length;
+    if (!eventDef || eventDef.hasAmount) continue;
+    try {
+      const payload = decodeBlacklistEvmPayload(
+        eventDef,
+        { topics: log.topics, data: log.data ?? "0x" },
+        config.decimals,
+      );
+      if (payload.eventType !== "blacklist") continue;
+      const addresses = Array.isArray(payload.address) ? payload.address : [payload.address];
+      if (addresses.some((addr) => addr.toLowerCase() === normalizedAccount)) {
+        matches++;
+      }
+    } catch (error) {
+      if (!(error instanceof BlacklistDecodeError)) throw error;
+    }
+  }
+  return matches;
 }
 
 export interface TronTransferLedgerSum {
