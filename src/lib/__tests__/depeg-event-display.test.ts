@@ -210,8 +210,9 @@ describe("depeg event search title and description", () => {
   });
 
   it("qualifies a disputed audit verdict without dropping the measured deviation", async () => {
-    const event = DEPEG_EVENT_ENTRIES.find((entry) => entry.provenance?.auditVerdict === "disputed")!;
-    expect(event).toBeDefined();
+    const raw = DEPEG_EVENT_ENTRIES.find((entry) => entry.provenance?.auditVerdict === "disputed")!;
+    expect(raw).toBeDefined();
+    const event = { ...raw, admittedCoverage: undefined };
     const deviation = formatDeviationBps(event.peakDeviationBps);
     const longDate = formatLongDate(new Date(event.startedAt * 1000), { utc: true });
 

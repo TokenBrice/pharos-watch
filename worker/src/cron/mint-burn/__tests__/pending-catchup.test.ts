@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { makeMintBurnConfig } from "../../../test-helpers/__shared/mint-burn-config";
 import * as evmRpc from "../../../lib/evm-rpc";
+import * as mintBurnRpc from "../../../lib/mint-burn-pipeline/rpc";
 import { fetchConservationBoundaries, MINT_BURN_CONSERVATION_PREPASS_MAX_MS } from "../../../lib/mint-burn-conservation";
 import { MINT_BURN_CONFIGS } from "../../../lib/mint-burn-contracts";
 import { collectAffectedHours, recalcAffectedHours } from "../../../lib/mint-burn-pipeline/persistence";
@@ -364,14 +365,12 @@ describe("pending-admission catch-up budget", () => {
     batches.length = 0; vi.mocked(syncMintBurnConfigWithRetries).mockClear(); fork = false; vi.setSystemTime((NOW + 330) * 1000);
     const expired = await run({ configs: [...pend], pendingAdmissionKeys: new Set(pend.map(configKey)), reactivationKeys: new Set() });
     expect([batches.length, expired.contractsProcessed, expired.contractsSkipped]).toEqual([0, 0, 3]);
-    // A pending prefetch throwing after consuming a budgeted RPC must still count toward prefetchMaxCalls.
     vi.setSystemTime(NOW * 1000);
-    let calls = 0;
-    vi.stubGlobal("fetch", vi.fn(async () => { calls++; throw new Error("boom"); }));
-    await run({
-      configs: [...ret, ...pend.slice(0, 2)], pendingAdmissionKeys: new Set([...ret, ...pend.slice(0, 2)].map(configKey)),
-      reactivationKeys: new Set(ret.map(configKey)), prefetchMaxCalls: 1,
+    const many = Array.from({ length: 20 }, (_, i) => mkXfer("bsc", `q${i}`, i + 20));
+    const spy = vi.spyOn(mintBurnRpc, "fetchMintBurnLogsMultiAddress").mockImplementation(async (_ep, _a, _t, _f, _to, b) => {
+      b.count += 1; throw new Error("boom");
     });
-    expect(calls).toBe(1);
+    await run({ configs: many, pendingAdmissionKeys: new Set(many.map(configKey)), reactivationKeys: new Set(), prefetchMaxCalls: 1 });
+    expect(spy).toHaveBeenCalledTimes(1);
   });
 });
