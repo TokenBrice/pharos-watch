@@ -54,7 +54,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/methodology-policy-candidate-v1.json",
-      "sha256": "4a8f5f4d18d89f0405ba93bb60c30d0a239832c5d2dec129465fc9c7fdc078db"
+      "sha256": "c1ecfd5e1959450d5132e6098d2d9c7267050420c52b6a1d69787ae2e7603989"
     },
     {
       "path": "shared/data/safety-score-v9/reserve-bound-facts-v1.json",
@@ -286,7 +286,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/peg-score.ts",
-      "sha256": "9d81a312da8b013ce38fd4a83dc21955fb73155e675185b8a3960476246418cd"
+      "sha256": "ffbdcab0f878edd8a139eb65efa8649afe43632093f8e49f07bfcf1e3df9fe59"
     },
     {
       "path": "shared/lib/peg-taxonomy.ts",
@@ -294,7 +294,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/peg-utils.ts",
-      "sha256": "baff78f94a6675edeac011fc45e8f2d02523794984818dbdd6cb2412ab350e90"
+      "sha256": "9a661180eed81b1a58208639f25f2be1b2815228f7b272e1014c4cb31eba977c"
     },
     {
       "path": "shared/lib/physical-commodity-delivery.ts",
@@ -590,7 +590,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/evaluate-asset.ts",
-      "sha256": "58984214384811e57432952336b1bda4e635d1da141ab89edf63f6e5c6a06fdc"
+      "sha256": "dfd1208812b74fff540355f77ba8a2f4241049a346f99ed31ce5a3783cf53a6b"
     },
     {
       "path": "shared/lib/safety-score-v9/evaluate-set.ts",
@@ -690,7 +690,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/public.ts",
-      "sha256": "a549e6f79f8482adba152b09b9c017f0151feaab66df0aad9da92d1255010f9a"
+      "sha256": "a030dd323d3b015a9aa954809d8eb1a84f93b8c1754b7fbcd3a0d99f712b7bb3"
     },
     {
       "path": "shared/lib/safety-score-v9/reasons.ts",
@@ -730,7 +730,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/score.ts",
-      "sha256": "5913e82af3130e9c7e7cc3e29dc7e87c8092b4505878829fffd8ff72748ba1d2"
+      "sha256": "cca74156cb9557d458e9c28aede56d7b02a049a6e917ca0e94f9d0a28a56df6f"
     },
     {
       "path": "shared/lib/safety-score-v9/stress.ts",
@@ -1050,7 +1050,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/safety-score-v9-facts.ts",
-      "sha256": "cf5839e81a7a153fa897ca5cd0abe6215c9a787ed28c4d9347bdd0fd65891dcd"
+      "sha256": "9158d626d2f188095e15723e6fdcc8a5b38dcf77e86e12afd0337a2c355e65c8"
     },
     {
       "path": "shared/types/safety-score-v9-grade.ts",
@@ -1370,7 +1370,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set-peg-supply.ts",
-      "sha256": "91d50f24af44daefef19bbdfad7bfb65d638bb4e89b0a7d885f5623a7d543270"
+      "sha256": "93b50965c2e411c90460f6fd35d9c5c4f2d73ab7a9964c006d34c0bd93303253"
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set-schema.ts",
@@ -1390,7 +1390,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/native-input.ts",
-      "sha256": "7c288813dc09e6325b5d6d5bb03181ab954a8d39864da7973b86f29c4e999d27"
+      "sha256": "049d4710b42be9aa9659e7eb7640a84a2c1914697167c9475ef4806b477c5902"
     },
     {
       "path": "worker/src/lib/safety-score-v9/peg-provenance.ts",
@@ -1459,7 +1459,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-24-block-26699684-shock-coverage.json.gz"
     }
   ],
-  "digest": "e6eba0d40b30a375b0bd1ccae26a4a4c95f04f4aca6ff5d575f73940fc63a55d"
+  "digest": "2f9a27ac8e2a4a5065bae7ca3c949d8d4a773a906cfb130ab58b7bf95208225b"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =
