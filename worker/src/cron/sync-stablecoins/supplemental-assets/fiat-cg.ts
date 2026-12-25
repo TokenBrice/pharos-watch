@@ -230,7 +230,9 @@ export async function fetchFiatCoinGeckoTokens(
         // with llamaId=null + low volume → upstream last_updated_at exceeds 15min.
         // USD3 asks DefiLlama's contract quote first. The CoinGecko-keyed copy of that quote expires after 15 minutes, and
         // CoinGecko's own spot was 0.6% lower on 2026-12-25, so a late quote would move the market cap without a token moving.
-        let priceResolution = meta.id === "usd3-3jane" ? null : resolveSupplementalPrice(priceData, cgData, meta.geckoId);
+        const quote = resolveSupplementalPrice(priceData, cgData, meta.geckoId);
+        const datedQuote = quote?.observedAt == null ? null : quote;
+        let priceResolution = meta.id === "usd3-3jane" ? null : datedQuote;
         if (!priceResolution) {
           const contractQuote = resolveSupplementalContractPrice(
             priceData,
@@ -244,7 +246,9 @@ export async function fetchFiatCoinGeckoTokens(
             previousTrustedPrice: previousTrustedPrices.get(meta.id),
           }).accepted))) priceResolution = contractQuote;
         }
-        priceResolution ??= resolveSupplementalPrice(priceData, cgData, meta.geckoId) ?? resolveLowVolumeCoinGeckoPrice(cgData, meta.geckoId);
+        const isBuidl = meta.id === "buidl-blackrock";
+        const needsDatedQuote = isBuidl || meta.id === "msusd-metronome" || meta.id === "ausd-agora" || meta.id === "m-m0";
+        priceResolution ??= datedQuote ?? resolveLowVolumeCoinGeckoPrice(cgData, meta.geckoId) ?? (needsDatedQuote ? null : quote);
         const pegReferencePrice = toPositiveFiniteNumber(fxFallbackRates?.[pKey]);
         if (nativeWorkflow === "hive-debt") {
           if (!hiveSupply) return null;
@@ -277,11 +281,9 @@ export async function fetchFiatCoinGeckoTokens(
         // pricing reads it again and may then refuse, so nothing is valued, not even at par. Solayer sUSD uses its payout.
         // BUIDL, msUSD, AUSD and M need a dated quote: without one the last chain-read supply stands. M has none of its
         // own, so mUSD's quote values its supply through the 1:1 route that also prices M.
-        const isBuidl = meta.id === "buidl-blackrock";
         const mQuote = meta.id === "m-m0" && !priceResolution
           ? await resolveVaultNavSupplyPrice(meta.id, previousAssetsById ?? new Map(), db, signal, chainRpcs, previousAssetsById) : null;
-        const needsQuote = isBuidl || meta.id === "msusd-metronome" || meta.id === "ausd-agora" || (meta.id === "m-m0" && !mQuote);
-        if (needsQuote || ((priceResolution || replaySnapshot === null) && prefersReviewedNativeFiatSupply(meta) && meta.id !== "susd-solayer")) {
+        if ((needsDatedQuote && !mQuote) || ((priceResolution || replaySnapshot === null) && prefersReviewedNativeFiatSupply(meta) && meta.id !== "susd-solayer")) {
           const candidate = buildSupplementalAsset({
             meta, ...priceQuote, nowSec, mcap: null, supplySource: "onchain-supply-withheld",
           });
