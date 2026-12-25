@@ -112,7 +112,8 @@ describe("DigestSnapshot", () => {
       totalMcapUsd: 1e9, activeDepegCount: 1,
       topDepegs: [{ stablecoinId: "usdc-circle", symbol: "USDC", bps: -5000, currentBps: -100, severityBasis: "current", mcapUsd: 1e8 }],
       redemptionBackstops: [{ stablecoinId: "usdc-circle", symbol: "USDC", effectiveExitScore: 92, immediateCapacityUsd: 5e8, immediateCapacityRatio: 0.5 }],
-      dataNotes: ["Partial band-stable coverage"],
+      dataNotes: ["mint-burn-gauge-valuation-partial-band-stable: 3 weighted coin(s) withheld; band holds", "future-note: kept detail"],
+      degradedSources: ["mint-burn-gauge-stale", "mint-burn-gauge-read", "yield-anomalies-query"],
     });
     render(<DigestSnapshot date="2026-09-01" />);
     const links = screen.getAllByText("USDC");
@@ -121,7 +122,9 @@ describe("DigestSnapshot", () => {
     expect(row.textContent).toContain("-100 bps below peg");
     expect(row.textContent).toContain("historical peak -5000 bps");
     expect(row.textContent).not.toContain("-5000 bps below peg");
-    expectText("Partial band-stable coverage");
+    expectText("The mint and burn gauge leaves out 3 coins with flows that have no dollar value. Its band would be the same with them.");
+    expectText("Kept detail");
+    expectText("Incomplete inputs at capture: mint and burn flows, yields");
   });
 
   it("labels a peak fallback and legacy capture as historical with current unavailable", () => {

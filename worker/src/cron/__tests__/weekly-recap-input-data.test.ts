@@ -153,11 +153,17 @@ describe("weekly recap canonical candidate aggregation", () => {
   });
 
   it("filters archived operational yield advisories before the weekly top-N ranking", () => {
-    const anomaly = (symbol: string, warnings: string[], mcapUsd: number) => ({ symbol, currentApy: 5, apy7d: 5, apy30d: 5, warnings, mcapUsd });
+    const anomaly = (symbol: string, warnings: string[], mcapUsd: number, sourceTvlUsd?: number) =>
+      ({ symbol, currentApy: 5, apy7d: 5, apy30d: 5, warnings, mcapUsd, sourceTvlUsd, yieldSource: "Vault" });
     const weekly = buildWeeklyInputData(Array.from({ length: 7 }, (_, index) => row(index, {
-      yieldAnomalies: index === 0 ? [anomaly("AGED", ["aging"], 9e12), anomaly("MIXD", ["aging", "reward-heavy"], 1e9)] : [],
+      yieldAnomalies: index === 0 ? [anomaly("AGED", ["aging"], 9e12), anomaly("BIG", ["spike"], 4.52e9, 107e6), anomaly("MIXD", ["aging", "reward-heavy"], 1e9)] : [],
+      // Persisted before rates were sized by their venue.
+      editorialCandidates: index === 0 ? [candidate("yield:big", "yield", 4545, "BIG")] : [],
     })))!;
-    expect(weekly.weeklySignals.topYieldAnomalies.map((entry) => [entry.symbol, entry.warnings])).toEqual([["MIXD", ["reward-heavy"]]]);
+    // A venue's rate ranks on the venue's TVL, not the coin's market cap.
+    expect(weekly.weeklySignals.topYieldAnomalies.map((entry) => [entry.symbol, entry.warnings])).toEqual([["MIXD", ["reward-heavy"]], ["BIG", ["spike"]]]);
+    expect(weekly.weeklySignals.riskLeaderboard).toMatchObject([{ id: "weekly:yield:big", corroborated: false, impactScore: 5.107 }]);
+    expect(buildWeeklyPrompt(weekly)).toMatch(/BIG: 5% APY at Vault, \$107\S* venue TVL, spike/);
   });
 
   it.each(["legacy", "partial"] as const)("withholds the weekly full ALERT+ maximum for %s daily census evidence", (kind) => {

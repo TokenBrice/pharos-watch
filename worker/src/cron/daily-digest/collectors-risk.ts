@@ -2,6 +2,7 @@ import { projectV9CompactPartialEvidence, projectV9EvidencePillars } from "@shar
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import type { DigestInputData, DigestRedemptionBackstopContext } from "@shared/types/digest";
 import { round1 } from "@shared/lib/math";
+import { yieldExposureUsd } from "./yield-exposure";
 import { selectInvestmentWarningSignals } from "@shared/lib/yield-warning-signals";
 import { getCirculatingRawOrNull, isOutageFallbackCarry } from "@shared/lib/supply";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
@@ -643,6 +644,9 @@ export async function collectYieldAnomalies(
         .map((row) => ({ stablecoinId: row.stablecoin_id, symbol: row.symbol, currentApy: row.current_apy }));
     }
     const candidates = observations
+      // A parent row projected from a linked variant repeats the variant's rate. The
+      // variant has its own row and size, so the parent never carries that warning.
+      .filter((row) => !row.source_key.startsWith("linked-variant:"))
       .map((row) => {
         let warnings: string[] = [];
         try {
@@ -681,7 +685,7 @@ export async function collectYieldAnomalies(
         };
       })
       .filter((row): row is NonNullable<typeof row> => row !== null)
-      .sort((a, b) => b.mcapUsd * b.warnings.length - a.mcapUsd * a.warnings.length)
+      .sort((a, b) => yieldExposureUsd(b) * b.warnings.length - yieldExposureUsd(a) * a.warnings.length)
       .slice(0, 5);
 
     const averages = await loadSevenDaySampleAverages(ctx, candidates, degradedReasons);

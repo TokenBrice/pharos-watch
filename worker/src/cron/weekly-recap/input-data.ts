@@ -29,6 +29,7 @@ import { logMalformedJsonPath } from "../../lib/json-decode-observability";
 import { isWatchdogCriticalDigestDegradedSource } from "../digest-input-quality";
 import { rollupDigestInputs, type RollupSummary } from "../daily-digest/collectors-shared";
 import { currentDepegBps } from "../daily-digest/digest-evidence";
+import { yieldExposureUsd, yieldImpactScore } from "../daily-digest/yield-exposure";
 import {
   activeDepegEditorialCandidateId,
   buildBlacklistActivityCandidate,
@@ -178,14 +179,19 @@ function collectCanonicalWeeklyRiskCandidates(parsed: WeeklyParsedRow[]): Weekly
       // Grades come only from period-admitted transitions below: a cached
       // candidate can name a move recorded outside this week's period.
       if (kind == null || kind === "depeg" || kind === "blacklist" || kind === "grade") continue;
+      // Older editions scored a venue's rate on the coin's whole market cap.
+      const anomaly = kind === "yield" ? row.inputData.yieldAnomalies?.find((entry) =>
+        candidate.stablecoinId && entry.stablecoinId ? entry.stablecoinId === candidate.stablecoinId
+          : candidate.symbols.includes(entry.symbol)) : undefined;
+      const impactScore = anomaly ? yieldImpactScore(anomaly) : candidate.impactScore;
       keep({
         id: `weekly:${candidate.id}`,
         kind,
         label: `${row.date} ${candidate.title}: ${candidate.headlineFacts.join("; ")}`,
         symbols: candidate.symbols,
         date: row.date,
-        impactScore: candidate.impactScore,
-        severityScore: candidate.impactScore,
+        impactScore,
+        severityScore: impactScore,
         artifactRisk: candidate.artifactRisk,
         ...(kind === "yield" || kind === "liquidity"
           ? { corroborated: candidate.headlineFacts.some((fact) => fact.startsWith("corroborated by")) }
@@ -932,10 +938,12 @@ function collectWeeklyTopSignals(
           apy: anomaly.currentApy,
           warnings,
           mcapUsd: anomaly.mcapUsd,
+          yieldSource: anomaly.yieldSource ?? null,
+          sourceTvlUsd: anomaly.sourceTvlUsd ?? null,
           date: d.date,
         }];
       }),
-    (row) => row.mcapUsd,
+    yieldExposureUsd,
   );
   const topLiquidityShifts = topSignals(
     parsed,

@@ -11,6 +11,7 @@ import type {
 } from "@shared/types/digest";
 import { formatCurrency } from "@shared/lib/format";
 import { round1 } from "@shared/lib/math";
+import { yieldImpactScore } from "./yield-exposure";
 import { THREAT_BAND_ORDER } from "@shared/lib/classification";
 import {
   getDepegEditorialImpactScore,
@@ -463,10 +464,6 @@ function addRiskCandidates(
     const highApy = anomaly.currentApy >= 100;
     const target: CoinIdentity = { stablecoinId: anomaly.stablecoinId, symbol: anomaly.symbol };
     const corroboration = yieldCorroboration(data, target);
-    const effectiveSizeUsd = Math.min(anomaly.mcapUsd, anomaly.sourceTvlUsd ?? anomaly.mcapUsd);
-    const impactScore = (effectiveSizeUsd / 1_000_000_000)
-      * Math.max(1, Math.abs(anomaly.currentApy - anomaly.apy30d))
-      + anomaly.warnings.length * 5;
     const suppressReason = corroboration
       ? undefined
       : highApy
@@ -481,7 +478,7 @@ function addRiskCandidates(
       ...(anomaly.stablecoinId ? { stablecoinId: anomaly.stablecoinId } : {}),
       title: `${anomaly.symbol} yield warning`,
       symbols: [anomaly.symbol],
-      impactScore,
+      impactScore: yieldImpactScore(anomaly),
       novelty: yieldNovelty(anomaly, previousData),
       confidence: confidenceForData(data.degradedSources, "yield"),
       artifactRisk: artifactRiskForSuppression(suppressReason, highApy ? "medium" : "low"),

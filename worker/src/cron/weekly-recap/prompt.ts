@@ -342,10 +342,10 @@ export function buildWeeklyPrompt(
     }
   }
   if (data.weeklySignals.topYieldAnomalies.length > 0) {
-    lines.push("  Yield anomalies needing corroboration (do not make an uncorroborated yield warning P1):");
+    lines.push("  Yield anomalies needing corroboration (do not make an uncorroborated yield warning P1; size a rate by its venue TVL, never by the coin's market cap):");
     for (const anomaly of data.weeklySignals.topYieldAnomalies) {
       lines.push(
-        `    ${anomaly.date} ${anomaly.symbol}: ${round1(anomaly.apy)}% APY, ${formatSignalMcap(anomaly.mcapUsd)}, ${anomaly.warnings.join(", ")}`,
+        `    ${anomaly.date} ${anomaly.symbol}: ${round1(anomaly.apy)}% APY${anomaly.yieldSource ? ` at ${anomaly.yieldSource}` : ""}, ${anomaly.sourceTvlUsd == null ? "venue TVL unavailable" : `${formatCurrency(anomaly.sourceTvlUsd)} venue TVL`}, ${anomaly.warnings.join(", ")}`,
       );
     }
   }

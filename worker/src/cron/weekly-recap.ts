@@ -275,6 +275,9 @@ export async function generateWeeklyRecap(
     },
   });
 
+  // An uncorroborated single-venue yield or liquidity signal may be context, never the lead.
+  const blockedLeads = weeklyData.weeklySignals.riskLeaderboard.filter((signal) =>
+    signal.suppressReason || signal.corroborated === false);
   const digestCopy = await requestDigestCopy({
     db,
     anthropicApiKey,
@@ -300,7 +303,9 @@ export async function generateWeeklyRecap(
       styleGateMode,
       recentMeta: recentWeeklyMeta,
       recentTitles: recentWeeklyMeta.flatMap(({ title }) => title ? [title] : []),
-      suppressedCandidateIds: weeklyData.weeklySignals.riskLeaderboard.filter((signal) => signal.suppressReason).map(({ id }) => id),
+      suppressedCandidateIds: blockedLeads.map(({ id }) => id),
+      blockedYieldSymbols: blockedLeads.filter(({ kind }) => kind === "yield").flatMap(({ symbols }) => symbols),
+      yieldFacts: weeklyData.weeklySignals.topYieldAnomalies,
       depegFacts: weeklyData.dailyDigests.at(-1)?.inputData.topDepegs,
       leadRequirements: buildWeeklyLeadRequirements(weeklyData),
       forbidSafetyClaims: safetyContext.status !== "available",

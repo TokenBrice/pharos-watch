@@ -140,7 +140,16 @@ export interface WeeklyInputData {
       mcapUsd: number;
       date: string;
     }[];
-    topYieldAnomalies: { symbol: string; apy: number; warnings: string[]; mcapUsd: number; date: string }[];
+    topYieldAnomalies: {
+      symbol: string;
+      apy: number;
+      warnings: string[];
+      mcapUsd: number;
+      /** Where the rate is earned and how much money earns it; null on rows captured without them. */
+      yieldSource: string | null;
+      sourceTvlUsd: number | null;
+      date: string;
+    }[];
     topLiquidityShifts: { symbol: string; scoreDelta: number; mcapUsd: number; date: string }[];
   };
   /** Aggregate forward-look accountability across the week's daily editions. */

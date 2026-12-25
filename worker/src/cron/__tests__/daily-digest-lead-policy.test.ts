@@ -250,6 +250,17 @@ describe("liquidity lead gating and total order", () => {
     expect(blocked).toContainEqual(expect.objectContaining({ code: "suppressed-lead", severity: "hard" }));
   });
 
+  it.each([
+    ["USDS Rate Peaks At 43.74%, Then Eases", "Quiet day.", "blocked-yield-headline"],
+    ["USDS Supply Falls 3%", "$USDS, a $4.5B coin, saw its yield hit 43.7%.", "yield-sized-by-market-cap"],
+    ["USDS Supply Falls 3%", "A $107M vault on the $4.52B $USDS saw its yield hit 43.7%.", null],
+  ])("checks who earns a venue's rate: %s / %s", (digestTitle, digestText, code) => {
+    const found = validateDigestModelOutput({ digestTitle, digestText, digestExtended: "A.\n\nB.\n\nC.", digestMeta: null, strippedDashCount: 0, usedRawTextFallback: false },
+      { kind: "weekly", blockedYieldSymbols: ["USDS"], yieldFacts: [{ symbol: "USDS", mcapUsd: 4.52e9, sourceTvlUsd: 107e6 }] })
+      .filter((issue) => /yield/.test(issue.code));
+    expect(found.map((issue) => [issue.code, issue.severity])).toEqual(code ? [[code, "hard"]] : []);
+  });
+
   const cand = (id: string, artifactRisk: DigestEditorialCandidate["artifactRisk"], impactScore: number, extra: Partial<DigestEditorialCandidate> = {}): DigestEditorialCandidate =>
     ({ id, kind: "supply", title: id, symbols: [], artifactRisk, impactScore, novelty: "new", confidence: "high", headlineFacts: [], whyItMatters: id, ...extra });
   const perms = <T,>(vs: T[]): T[][] => vs.length <= 1 ? [vs] : vs.flatMap((v, i) => perms(vs.filter((_, j) => j !== i)).map((r) => [v, ...r]));

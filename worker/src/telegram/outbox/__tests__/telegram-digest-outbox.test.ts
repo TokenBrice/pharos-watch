@@ -212,7 +212,7 @@ describe("Telegram digest outbox", () => {
     const caption = "<b>Safety Score map · 2026-07-10</b>\n$100B graded across 318 coins";
     await enqueueDaily(db, {
       mapImageUrl: mapUrl(), mapDate: "2026-07-10", caption, editionNumber: 8,
-      details: { tape: ["PSI 94.5 BEDROCK"], dataNotes: ["A & B"] },
+      details: { tape: ["PSI 94.5 BEDROCK"], dataNotes: ["A & B", "supply-7d-baseline-partial: 300 of 321 observed core coins carry a prior-week baseline"] },
       appendixHtml: "<blockquote expandable><b>Tracking Changes</b>\nbC3M grade</blockquote>",
     });
     const spy = mockFetch([
@@ -225,7 +225,7 @@ describe("Telegram digest outbox", () => {
     ]);
     const body = JSON.parse(String(spy.mock.calls[0]![1]?.body));
     expect(body.text).toMatch(/^<b>Daily Signal<\/b>\nDaily #8 · PSI 94.5 BEDROCK/);
-    expect(body.text).toContain("<blockquote expandable><b>Data notes</b>\nA &amp; B</blockquote>");
+    expect(body.text).toContain("<blockquote expandable><b>Data notes</b>\nA &amp; B\nThe 7-day supply change covers 300 of 321 core coins.</blockquote>");
     expect(body.text).not.toContain(caption);
     expect(body.link_preview_options).toEqual({ is_disabled: true });
     const photo = spy.mock.calls[2]![1]!.body as FormData;

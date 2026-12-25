@@ -14,6 +14,7 @@ import { findDigestSafetyClaimMarkers } from "../../lib/digest-safety-context";
 import { findQuarantinedDigestSignalClaims } from "@shared/lib/digest-signal-quarantine";
 import { WORKER_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { DigestInputData } from "@shared/types/digest";
+import { formatCurrency } from "@shared/lib/format";
 import {
   EDITORIAL_STYLE_HASH,
   EDITORIAL_STYLE_VERSION,
@@ -123,6 +124,10 @@ export interface DigestValidationProfile {
    * liquidity collapse precisely because suppression was advisory only.
    */
   suppressedCandidateIds?: string[];
+  /** Coins whose only yield signal may not lead; a title may not headline their rate. */
+  blockedYieldSymbols?: string[];
+  /** Size behind each quoted rate, so copy cannot pair it with the coin's market cap. */
+  yieldFacts?: { symbol: string; mcapUsd: number; sourceTvlUsd?: number | null }[];
 }
 
 export interface DigestDepegFact {
@@ -536,6 +541,16 @@ export function validateDigestModelOutput(
     });
   }
 
+  const headlinedYield = YIELD_CLAIM.test(parsed.digestTitle)
+    && profile.blockedYieldSymbols?.find((symbol) => sentenceMentionsSymbol(parsed.digestTitle, symbol));
+  if (headlinedYield) {
+    issues.push({
+      code: "blocked-yield-headline",
+      severity: "hard",
+      message: `Title headlines ${headlinedYield}'s rate, which is an uncorroborated single-venue signal and may not lead.`,
+    });
+  }
+
   const currentFingerprint = openingFingerprint(parsed.digestExtended);
   if (currentFingerprint) {
     const recentFingerprints = recent
@@ -662,11 +677,31 @@ export function validateDigestModelOutput(
   if (profile.depegFacts && profile.depegFacts.length > 0) {
     issues.push(...lintPriceBpsConsistency(fullCopy, profile.depegFacts));
   }
+  if (profile.yieldFacts) issues.push(...lintYieldSizing(fullCopy, profile.yieldFacts));
   if (profile.prevDepegFacts) {
     issues.push(...lintMovementClaims(fullCopy, profile.prevDepegFacts, profile.depegFacts));
   }
 
   return issues;
+}
+
+const YIELD_CLAIM = /\b(?:apy|yields?|rates?|pays?|earns?)\b/i;
+
+/** A venue's rate sized by the coin's market cap overstates the money that earns it. */
+function lintYieldSizing(copy: string, facts: NonNullable<DigestValidationProfile["yieldFacts"]>): DigestValidationIssue[] {
+  return copy.split(/(?<=[.!?])\s+|\n+/).flatMap((sentence) => {
+    if (!/\b(?:apy|yields?)\b/i.test(sentence)) return [];
+    const amounts = [...sentence.matchAll(/\$([\d.]+)\s?(billion|million|b|m)\b/gi)]
+      .map(([, value, unit]) => Number(value) * (/^b/i.test(unit!) ? 1e9 : 1e6));
+    const quotes = (usd: number) => amounts.some((amount) => Math.abs(amount - usd) <= usd * 0.02);
+    const fact = facts.find(({ symbol, mcapUsd, sourceTvlUsd }) => sourceTvlUsd != null && sourceTvlUsd < mcapUsd / 2
+      && sentenceMentionsSymbol(sentence, symbol) && quotes(mcapUsd) && !quotes(sourceTvlUsd));
+    return fact ? [{
+      code: "yield-sized-by-market-cap",
+      severity: "hard" as const,
+      message: `Copy sizes ${fact.symbol}'s rate by its market cap; the venue holds ${formatCurrency(fact.sourceTvlUsd!)}.`,
+    }] : [];
+  });
 }
 
 function sentenceMentionsSymbol(sentence: string, symbol: string): boolean {
