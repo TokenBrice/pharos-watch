@@ -303,7 +303,8 @@ export function adaptKavaCdpState(state: KavaCdpState): AdapterResult {
       `${ADAPTER_KEY}: Kava's oracle values ${(proxyPricedUsd / totalCollateralUsd * 100).toFixed(1)}% of collateral at another asset's price; reserve total and ratio withheld`,
     ));
   }
-  if (collateralizationRatio != null && collateralizationRatio < 1) {
+  // A withheld ratio cannot also support a coverage claim.
+  if (proxyPricedUsd === 0 && collateralizationRatio != null && collateralizationRatio < 1) {
     warnings.push(reserveDegradedWarning(
       "reserve-undercollateralized",
       `${ADAPTER_KEY}: CDP collateral covers ${(collateralizationRatio * 100).toFixed(2)}% of market-valued USDX principal`,

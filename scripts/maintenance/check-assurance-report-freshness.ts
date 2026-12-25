@@ -86,18 +86,19 @@ export function assessAssuranceReport(report: BoundReport, index: IndexReading, 
   const { coin, config, reportDate } = report;
   const latest = coin.proofOfReserves?.latestReport;
   const { evidence, backing } = V9_CANDIDATE_POLICY_V1.policy.semantic;
+  // Each limit runs from the report its own evidence cites; the two can be different issues.
   const limits = [{
-    name: "live reserve",
+    name: "live reserve", reportDate,
     endsAtSec: report.asOfSec + resolveLiveReserveSourceAgeBudget(config.scoring?.maxSourceAgeSec,
       getLiveReserveAdapterValidationPolicy(config.adapter)?.maxSourceAgeSec, LIVE_RESERVE_FRESHNESS_SEC).sourceAgeBudgetSec,
   }];
   // A method without a scoring quality is a weak reading, which has no age limit.
   const methodQuality: Readonly<Record<string, unknown>> = backing.reserveScope.financialMethodQuality;
   if (latest?.periodEnd && methodQuality[latest.assuranceMethod] != null) limits.push({
-    name: "Safety Score", endsAtSec: Date.parse(`${latest.periodEnd}T00:00:00Z`) / 1000 + evidence.evidenceExpiry.assuranceReportMaxAgeSec,
+    name: "Safety Score", reportDate: latest.periodEnd, endsAtSec: Date.parse(`${latest.periodEnd}T00:00:00Z`) / 1000 + evidence.evidenceExpiry.assuranceReportMaxAgeSec,
   });
-  const describe = (rows: typeof limits) => `${reportDate} report; ${rows.map(({ name, endsAtSec }) =>
-    `${name} limit ${endsAtSec < nowSec ? "ended" : "ends"} ${isoMinute(endsAtSec)} (${((endsAtSec - nowSec) / DAY_SEC).toFixed(1)}d)`).join(", ")}`;
+  const describe = (rows: typeof limits) => rows.map(({ name, reportDate: evidenceDate, endsAtSec }) =>
+    `${name} limit of the ${evidenceDate} report ${endsAtSec < nowSec ? "ended" : "ends"} ${isoMinute(endsAtSec)} (${((endsAtSec - nowSec) / DAY_SEC).toFixed(1)}d)`).join(", ");
   const findings: AssuranceFinding[] = [];
   const add = (status: AssuranceStatus, detail: string) => findings.push({ status, product: report.product, stablecoinId: coin.id, detail });
 
@@ -112,12 +113,17 @@ export function assessAssuranceReport(report: BoundReport, index: IndexReading, 
     add(index.state === "reviewed-is-newest" ? "expiring-soon-awaiting-issuer" : "expiring-soon-index-not-read", describe(expiring));
   }
   return { product: report.product, stablecoinId: coin.id, reportDate, index: index.state,
-    limits: limits.map(({ name, endsAtSec }) => ({ name, endsAt: new Date(endsAtSec * 1000).toISOString() })), findings };
+    limits: limits.map(({ endsAtSec, ...limit }) => ({ ...limit, endsAt: new Date(endsAtSec * 1000).toISOString() })), findings };
 }
 
-export function renderAssuranceReport(report: { indexesProbed: boolean; leadDays: number; products: unknown[]; unbound: string[]; findings: AssuranceFinding[] }): string {
+export function renderAssuranceReport(report: {
+  leadDays: number; products: { index: IndexReading["state"] }[]; unbound: string[]; findings: AssuranceFinding[];
+}): string {
+  const probed = report.products.filter(({ index }) => index !== "not-probed");
+  const unavailable = probed.filter(({ index }) => index === "unavailable").length;
   return [
-    `${report.products.length} reviewed assurance reports checked, ${report.leadDays}-day lead, official indexes ${report.indexesProbed ? "read" : "not read"}.`
+    `${report.products.length} reviewed assurance reports checked, ${report.leadDays}-day lead. Official indexes: ${probed.length === 0 ? "not probed"
+      : `${probed.length - unavailable} of ${probed.length} probes succeeded, ${unavailable} unavailable`}.`
       + (report.unbound.length > 0 ? ` Without a live feed: ${report.unbound.join(", ")}.` : ""),
     ...STATUSES.flatMap((status) => {
       const rows = report.findings.filter((finding) => finding.status === status);
@@ -145,12 +151,11 @@ runDirectCli(import.meta.url, async () => {
   const { bound, unbound } = bindAssuranceReports(ACTIVE_STABLECOINS, MANIFEST_SOURCES);
   const selected = values.product === undefined ? bound : bound.filter(({ product }) => product === values.product);
   if (selected.length === 0) throw new CliUsageError(`Unknown --product. Use one of: ${bound.map(({ product }) => product).join(", ")}`);
-  const indexesProbed = values["probe-indexes"] === true;
   const products = await mapWithConcurrency(selected, PROBE_CONCURRENCY, async (report) => assessAssuranceReport(report,
-    indexesProbed ? await readOfficialIndex(report, LIVE_RESERVE_ADAPTER_FETCHERS[report.config.adapter]) : { state: "not-probed" },
+    values["probe-indexes"] === true ? await readOfficialIndex(report, LIVE_RESERVE_ADAPTER_FETCHERS[report.config.adapter]) : { state: "not-probed" },
     leadDays, Date.now() / 1000));
   const findings = products.flatMap((row) => row.findings);
-  const report = { generatedAt: new Date().toISOString(), leadDays, indexesProbed, products, unbound, findings };
+  const report = { generatedAt: new Date().toISOString(), leadDays, products, unbound, findings };
   process.stdout.write(values.json === true ? `${JSON.stringify(report, null, 2)}\n` : renderAssuranceReport(report));
   if (findings.some(({ status }) => !status.startsWith("expiring-soon"))) process.exitCode = 1;
 }, { label: "check:assurance-freshness", usage: USAGE });

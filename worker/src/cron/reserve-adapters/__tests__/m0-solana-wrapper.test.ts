@@ -271,6 +271,13 @@ describe("adaptKavaCdpState", () => {
     expect(result.metadata?.unknownExposurePct).toBe(0);
   });
 
+  it.each([[true, []], [false, ["reserve-undercollateralized"]]])("claims undercollateralization only on comparable value (proxy-priced=%s)", (proxy, codes) => {
+    const state = makeState();
+    state.principal.total_principal[0]!.amount.amount = "300000000000000";
+    if (!proxy) state.collateral.total_collateral.find((row) => row.amount.denom === "hbtc")!.amount.amount = "0";
+    expect(adaptKavaCdpState(state).warnings?.map(({ code }) => code).filter((code) => code !== "collateral-proxy-priced")).toEqual(codes);
+  });
+
   it("counts a priced but unreviewed denom as unknown exposure", () => {
     const state = makeState();
     for (const row of [...state.params.params.collateral_params.filter((p) => p.denom === "hbtc"), ...state.collateral.total_collateral.map((c) => c.amount).filter((a) => a.denom === "hbtc")]) row.denom = "ibc/NEW";

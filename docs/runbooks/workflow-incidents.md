@@ -34,7 +34,8 @@ GitHub starts this repository's `schedule` runs hours after their cron time, con
 
 - `newer-report-published`: review it under [report-backed registration](../live-reserves.md#adding-a-new-adapter).
 - `period-desync`: renew the coin's `latestReport`, reserve composition and custody review together.
-- `index-probe-unavailable`: the index was not read. It never means that no newer report exists.
+- `index-probe-unavailable`: the index was not read. It never means that no newer report exists. The summary counts these apart from successful probes.
+- Each limit names its own report; the two can differ.
 
 ## Response and verification
 

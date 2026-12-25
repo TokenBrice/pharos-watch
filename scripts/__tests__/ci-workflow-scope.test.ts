@@ -331,6 +331,12 @@ describe("CI workflow scope", () => {
     }
   });
 
+  it("lets only the assurance publish job write issues", () => {
+    const { permissions, jobs } = readWorkflow("assurance-report-discovery.yml") as Workflow;
+    expect([permissions, jobs.check.permissions, Object.keys(jobs)]).toEqual([{ contents: "read" }, undefined, ["check", "publish"]]);
+    expect(jobs.publish.permissions).toEqual({ contents: "read", issues: "write" });
+  });
+
   it("adopts a title-matched tracking issue only when the bot opened it", () => {
     for (const name of ["assurance-report-discovery", "scenario-verification", "post-deploy-first-execution", "agent-maintenance-candidates", "curation-expiry-sweep", "hypercore-usdc-cross-check", "worker-memory-monitor"]) {
       const workflow = readRepoFile(`.github/workflows/${name}.yml`);

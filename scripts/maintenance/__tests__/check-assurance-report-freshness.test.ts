@@ -2,7 +2,7 @@ import { LIVE_RESERVE_ADAPTER_DEFINITIONS } from "@shared/lib/live-reserve-adapt
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { describe, expect, it } from "vitest";
 import { MANIFEST_SOURCES } from "../../../shared/data/live-reserves/independent-assurance";
-import { assessAssuranceReport, bindAssuranceReports, readOfficialIndex, type AssuranceCoin, type IndexReading } from "../check-assurance-report-freshness";
+import { assessAssuranceReport, bindAssuranceReports, readOfficialIndex, renderAssuranceReport, type AssuranceCoin, type IndexReading } from "../check-assurance-report-freshness";
 
 const DAY = 86_400;
 const manifest = MANIFEST_SOURCES.GUSD as { officialIndexUrl: string; reportDate: string; reportAsOf: string };
@@ -43,6 +43,18 @@ describe("assurance report freshness", () => {
 
   it.each([["examination", 2], ["self-verification", 1]])("limits a report by %s to %i clocks", (method, clocks) => {
     expect(assessAssuranceReport(bind(coin("a", {}, method)).bound[0]!, newest, 21, asOf).limits).toHaveLength(clocks);
+  });
+
+  it("dates each limit by its own evidence and counts failed probes", () => {
+    const bound = bind(coin("a", {}, "examination", "2026-09-30")).bound[0]!;
+    const { findings } = assessAssuranceReport(bound, newest, 999, asOf);
+    const detail = findings.find(({ status }) => status === "expiring-soon-awaiting-issuer")!.detail;
+    expect(detail).toContain(`live reserve limit of the ${manifest.reportDate} report ends`);
+    expect(detail).toContain("Safety Score limit of the 2026-09-30 report ends");
+    const summary = (...states: IndexReading["state"][]) =>
+      renderAssuranceReport({ leadDays: 21, products: states.map((index) => ({ index })), unbound: [], findings: [] });
+    expect(summary("newer", "unavailable", "unavailable")).toContain("Official indexes: 1 of 3 probes succeeded, 2 unavailable.");
+    expect(summary("not-probed")).toContain("Official indexes: not probed.");
   });
 
   const verified = { freshnessMode: "verified" };
