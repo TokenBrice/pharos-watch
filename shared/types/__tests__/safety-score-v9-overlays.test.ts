@@ -3,7 +3,10 @@ import mechanismOverlays from "@shared/data/safety-score-v9/mechanism-review-ove
 import transferOverlays from "@shared/data/safety-score-v9/transfer-review-overlays-v1.json";
 import stablecoinsGenerated from "@shared/data/stablecoins/coins.generated.json";
 import type { StablecoinMeta } from "../stablecoin-meta-schemas";
-import { SafetyScoreV9MechanismReviewOverlayFileSchema, uncoveredCollateralizationRatios, type SafetyScoreV9MechanismReviewOverlay } from "../safety-score-v9-mechanism-overlays";
+import {
+  detectCdpCollateralizationDrift, SafetyScoreV9MechanismReviewOverlayFileSchema,
+  uncoveredCollateralizationRatios, type SafetyScoreV9MechanismReviewOverlay,
+} from "../safety-score-v9-mechanism-overlays";
 import { SafetyScoreV9ReviewedTransferFileSchema } from "../safety-score-v9-transfer-overlays";
 import { V1005CompiledVotingControlSchema, V1005IssuanceProcessSchema } from "../safety-score-v9-facts";
 import { makeCompiledVotingControl, makeOperationalIssuanceProcess } from "../../lib/__tests__/safety-score-v9-fixtures.test-support";
@@ -198,5 +201,23 @@ describe("shared Safety Score V9 overlay boundaries", () => {
     });
 
     expect(violations).toEqual([]);
+  });
+
+  it("detects CDP collateralization drift", () => {
+    const ov = (assetId: string, ratio: number | null, extra: Record<string, unknown> = {}) =>
+      ({ assetId, archetype: "cdp", reviewedAt: "2026-08-01", metrics: { collateralizationRatio: ratio }, ...extra }) as unknown as SafetyScoreV9MechanismReviewOverlay;
+    const nowSec = Date.UTC(2026, 11, 25) / 1_000, live = new Map([["a", 2.25], ["b", 2.15], ["d", 1.9], ["e", 1.3], ["z", 0.5], ["f", 2.0]]);
+    const overlays = [
+      ov("a", 2, { metricsMeasuredAt: "2026-12-01" }), ov("b", 2, { metricsMeasuredAt: "2026-12-01" }), ov("c", 1.5),
+      ov("d", null, { metricApplicability: { collateralizationRatio: { state: "unavailable" } } }),
+      ov("e", null, { metricApplicability: { collateralizationRatio: { state: "not-applicable" } } }),
+      ov("z", 0, { metricsMeasuredAt: "2026-12-01" }), ov("f", 1, { archetype: "fiat-cash" }),
+    ];
+    expect(detectCdpCollateralizationDrift(overlays, live, { nowSec }).map((r) => [r.assetId, r.reasons])).toEqual([
+      ["a", ["ratio-divergence"]], ["c", ["stale-measurement"]], ["d", ["unrecorded-live-ratio"]], ["z", ["ratio-divergence"]],
+    ]);
+    expect(detectCdpCollateralizationDrift(overlays, live, { relativeThreshold: 0.2, activeAssetIds: new Set(["a"]) })).toEqual([]);
+    expect(() => detectCdpCollateralizationDrift(overlays, live, { relativeThreshold: -0.1 })).toThrow(RangeError);
+    expect(() => detectCdpCollateralizationDrift(overlays, live, { staleAgeDays: 0 })).toThrow(RangeError);
   });
 });
