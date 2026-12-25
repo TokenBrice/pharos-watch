@@ -16,7 +16,7 @@ import {
   type RedemptionRouteFamily,
 } from "@shared/types/redemption";
 import type { ScreenerFilters } from "@/lib/screener-filters";
-import { getScreenerCrossDomainIndex } from "@/lib/screener-cross-domain";
+import type { ScreenerCrossDomainIndex } from "@/lib/screener-cross-domain";
 
 const MICA_OPTIONS: readonly { value: MicaStatus; label: string }[] = MICA_STATUS_VALUES.map(
   (value) => ({ value, label: MICA_STATUS_BADGE_STYLES[value].label }),
@@ -40,14 +40,15 @@ function toggleValue<V extends string>(current: readonly V[], value: V): V[] {
 
 export function ScreenerCrossDomainFacets({
   filters,
+  index,
   onChange,
 }: {
   filters: ScreenerFilters;
+  index: ScreenerCrossDomainIndex;
   onChange: (next: ScreenerFilters) => void;
 }) {
   const idPrefix = useId();
   const [entitySearch, setEntitySearch] = useState("");
-  const index = useMemo(() => getScreenerCrossDomainIndex(), []);
 
   const filteredCustodians = useMemo(() => {
     const q = entitySearch.trim().toLowerCase();

@@ -148,20 +148,22 @@ import { computePortfolioEntityConcentration } from "@/lib/portfolio-workbench/e
 import { computePortfolioExitYieldOverlay } from "@/lib/portfolio-workbench/exit-yield-overlay";
 import { buildPortfolioRiskPackCsv, buildPortfolioRiskPackJson, parsePortfolioImportText, resolvePortfolioImportLines } from "@/lib/portfolio-workbench/import-export";
 import { computePortfolioLoanCollateralExposure } from "@/lib/portfolio-workbench/loan-collateral";
+import { buildPortfolioWorkbenchStaticData } from "@/lib/portfolio-workbench/server-data";
 import { MIN_INDEXABLE_ENTITY_ACTIVE_COINS, buildEntityHubData, formatEntityShareLabel, getEntityDirectoryEntries, getIndexableEntityIds } from "@/lib/entities/hub-model";
 
 describe("portfolio v2 workbench and entity hubs", () => {
   it("computes compliance readiness, entity ring-fencing, borrow collateral, exit/yield, contagion, and CSV/resolve import", async () => {
+    const staticData = buildPortfolioWorkbenchStaticData();
     const book = [{ coinId: "usdc-circle", amount: 600 }, { coinId: "usdt-tether", amount: 400 }];
-    const comp = computePortfolioComplianceReadiness(book)!;
+    const comp = computePortfolioComplianceReadiness(book, staticData.complianceByCoinId)!;
     expect(comp.mica.assessedUsd + comp.mica.unassessedUsd).toBe(1000);
     expect(comp.genius.assessedUsd + comp.genius.unassessedUsd).toBe(1000);
 
-    const ent = computePortfolioEntityConcentration(book)!;
+    const ent = computePortfolioEntityConcentration(book, staticData)!;
     expect(ent.custodyResolvedUsd + ent.unavailableUsd).toBe(1000);
     for (const row of ent.legalEntities) for (const c of row.contributions) if (c.sharePct === null) expect(c.knownAttributedUsd).toBeNull();
 
-    const borrow = computePortfolioLoanCollateralExposure([{ coinId: "steakusdg-steakhouse", amount: 1000 }])!;
+    const borrow = computePortfolioLoanCollateralExposure([{ coinId: "steakusdg-steakhouse", amount: 1000 }], staticData)!;
     expect(borrow.disclaimer).toContain("excluded from Safety Score");
     expect(borrow.protocols.some((p) => p.protocolEntityId === "morpho")).toBe(true);
 

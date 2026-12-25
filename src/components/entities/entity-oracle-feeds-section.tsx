@@ -61,7 +61,7 @@ export function EntityOracleFeedsSection({
                       key={coinId}
                       href={buildStablecoinUrl(coinId)}
                       prefetch={false}
-                      className="pharos-focus-ring rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-2xs font-medium text-foreground hover:bg-accent"
+                      className="pharos-focus-ring inline-flex min-h-7 items-center rounded-full border border-border/60 bg-muted/40 px-2.5 py-0.5 text-2xs font-medium text-foreground hover:bg-accent"
                     >
                       {meta?.symbol ?? coinId}
                     </Link>

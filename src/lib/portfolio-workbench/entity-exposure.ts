@@ -1,18 +1,7 @@
-import {
-  CLIENT_CORPORATE_GROUP_BY_ID,
-  CLIENT_ENTITY_BY_ID,
-  CLIENT_SHARED_ORACLE_FEEDS,
-  getClientEntityLinksForCoin,
-  getDirectCustodianLinksForCoin,
-} from "@shared/lib/entities/client-registry";
 import type { DependencyGraphResponse } from "@shared/types/dependency-graph";
-import type {
-  CanonicalOracleFeedEntry,
-  EntityKind,
-  EntityRole,
-  RegulatoryPerimeter,
-} from "@shared/types/entities";
+import type { EntityKind, EntityRole, RegulatoryPerimeter } from "@shared/types/entities";
 import type { PortfolioHolding } from "@/lib/portfolio-codec";
+import type { PortfolioWorkbenchStaticData } from "./static-data";
 
 export interface EntityHoldingContribution {
   coinId: string;
@@ -33,13 +22,9 @@ export interface PortfolioLegalEntityRow {
   corporateGroupId: string | null;
   corporateGroupName: string | null;
   roles: readonly EntityRole[];
-  /** Sum of holdingUsd * sharePct / 100 across coins with measured sharePct. */
   knownShareUsd: number;
-  /** Sum of full holdingUsd where single-named-provider wholeBookSingleProvider holds with null sharePct. */
   wholeBookSingleProviderUsd: number;
-  /** Sum of full holdingUsd where sharePct is null and multi-provider (NEVER split 1/N). */
   unmeasuredShareUsd: number;
-  /** Distinct positive holdings exposed to this legal entity. */
   coinIds: string[];
   contributions: EntityHoldingContribution[];
 }
@@ -53,12 +38,16 @@ export interface PortfolioCorporateGroupRow {
   knownShareUsd: number;
   wholeBookSingleProviderUsd: number;
   unmeasuredShareUsd: number;
-  /** Distinct held coins touching any legal entity in this group. */
   coinIds: string[];
 }
 
 export interface PortfolioSharedOracleFeedRow {
-  feed: CanonicalOracleFeedEntry;
+  feed: {
+    feedKey: string;
+    chain: string;
+    address: string;
+    coinIds: readonly string[];
+  };
   heldCoinIds: string[];
   heldUsd: number;
   sharedAcrossHoldings: boolean;
@@ -83,9 +72,7 @@ export interface PortfolioCommonModeGroupRow {
 
 export interface PortfolioEntityConcentrationSummary {
   totalUsd: number;
-  /** Held USD in coins with at least one resolved direct custody entity. */
   custodyResolvedUsd: number;
-  /** Held USD in coins with zero resolved direct custody entities (undisclosed / on-chain / missing). */
   unavailableUsd: number;
   unavailableCoinIds: string[];
   legalEntities: PortfolioLegalEntityRow[];
@@ -105,6 +92,10 @@ export interface PortfolioEntityConcentrationSummary {
  */
 export function computePortfolioEntityConcentration(
   holdings: readonly PortfolioHolding[],
+  staticData: Pick<
+    PortfolioWorkbenchStaticData,
+    "entitiesById" | "groupsById" | "directCustodyByCoinId" | "infraByCoinId" | "sharedOracleFeeds"
+  >,
   dependencyGraph?: DependencyGraphResponse | null,
 ): PortfolioEntityConcentrationSummary | null {
   const positive = holdings.filter((h) => h.amount > 0);
@@ -128,16 +119,16 @@ export function computePortfolioEntityConcentration(
   const unavailableCoinIds: string[] = [];
 
   for (const holding of positive) {
-    // Strictly direct custody layer (`exposureLayer === "direct"` on `custody-provider`).
-    const directLinks = getDirectCustodianLinksForCoin(holding.coinId);
+    const directLinks = staticData.directCustodyByCoinId[holding.coinId] ?? [];
     if (directLinks.length === 0) {
       unavailableUsd += holding.amount;
       unavailableCoinIds.push(holding.coinId);
       continue;
     }
     custodyResolvedUsd += holding.amount;
-    for (const link of directLinks) {
-      let bucket = legalMap.get(link.entityId);
+    for (const [entityId, sharePct, wholeBookFlag] of directLinks) {
+      const wholeBookSingleProvider = wholeBookFlag === 1;
+      let bucket = legalMap.get(entityId);
       if (!bucket) {
         bucket = {
           knownShareUsd: 0,
@@ -146,14 +137,13 @@ export function computePortfolioEntityConcentration(
           coinIds: new Set(),
           contributions: [],
         };
-        legalMap.set(link.entityId, bucket);
+        legalMap.set(entityId, bucket);
       }
       bucket.coinIds.add(holding.coinId);
-      const knownAttributedUsd =
-        link.sharePct !== null ? (holding.amount * link.sharePct) / 100 : null;
+      const knownAttributedUsd = sharePct !== null ? (holding.amount * sharePct) / 100 : null;
       if (knownAttributedUsd !== null) {
         bucket.knownShareUsd += knownAttributedUsd;
-      } else if (link.wholeBookSingleProvider) {
+      } else if (wholeBookSingleProvider) {
         bucket.wholeBookSingleProviderUsd += holding.amount;
       } else {
         bucket.unmeasuredShareUsd += holding.amount;
@@ -161,8 +151,8 @@ export function computePortfolioEntityConcentration(
       bucket.contributions.push({
         coinId: holding.coinId,
         holdingUsd: holding.amount,
-        sharePct: link.sharePct,
-        wholeBookSingleProvider: link.wholeBookSingleProvider,
+        sharePct,
+        wholeBookSingleProvider,
         knownAttributedUsd,
       });
     }
@@ -170,22 +160,21 @@ export function computePortfolioEntityConcentration(
 
   const legalEntities: PortfolioLegalEntityRow[] = [...legalMap.entries()]
     .flatMap(([entityId, bucket]): PortfolioLegalEntityRow[] => {
-      const entity = CLIENT_ENTITY_BY_ID.get(entityId);
-      if (!entity) return [];
-      const group = entity.corporateGroupId
-        ? CLIENT_CORPORATE_GROUP_BY_ID.get(entity.corporateGroupId)
-        : undefined;
+      const tuple = staticData.entitiesById[entityId];
+      if (!tuple) return [];
+      const [displayName, legalName, kind, jurisdiction, regulatoryPerimeter, corporateGroupId, roles] = tuple;
+      const group = corporateGroupId ? staticData.groupsById[corporateGroupId] : undefined;
       return [
         {
           entityId,
-          displayName: entity.displayName,
-          legalName: entity.legalName,
-          kind: entity.kind,
-          jurisdiction: entity.jurisdiction,
-          regulatoryPerimeter: entity.regulatoryPerimeter,
-          corporateGroupId: entity.corporateGroupId ?? null,
-          corporateGroupName: group?.name ?? null,
-          roles: entity.roles,
+          displayName,
+          legalName,
+          kind,
+          jurisdiction,
+          regulatoryPerimeter,
+          corporateGroupId,
+          corporateGroupName: group?.[0] ?? null,
+          roles,
           knownShareUsd: bucket.knownShareUsd,
           wholeBookSingleProviderUsd: bucket.wholeBookSingleProviderUsd,
           unmeasuredShareUsd: bucket.unmeasuredShareUsd,
@@ -200,7 +189,6 @@ export function computePortfolioEntityConcentration(
       return rightTotal - leftTotal || right.coinIds.length - left.coinIds.length || left.displayName.localeCompare(right.displayName);
     });
 
-  // Informational corporate group rollup (strictly UI-only; never merged in scoring)
   const groupAcc = new Map<
     string,
     {
@@ -237,13 +225,13 @@ export function computePortfolioEntityConcentration(
 
   const corporateGroups: PortfolioCorporateGroupRow[] = [...groupAcc.entries()]
     .flatMap(([groupId, bucket]): PortfolioCorporateGroupRow[] => {
-      const group = CLIENT_CORPORATE_GROUP_BY_ID.get(groupId);
+      const group = staticData.groupsById[groupId];
       if (!group) return [];
       return [
         {
           groupId,
-          name: group.name,
-          ringFencingNote: group.ringFencingNote,
+          name: group[0],
+          ringFencingNote: group[1],
           memberEntityIds: [...bucket.memberEntityIds].sort(),
           memberDisplayNames: [...bucket.memberDisplayNames].sort(),
           knownShareUsd: bucket.knownShareUsd,
@@ -259,56 +247,47 @@ export function computePortfolioEntityConcentration(
       return rightTotal - leftTotal || left.name.localeCompare(right.name);
     });
 
-  // Shared oracle feeds touching held coins
-  const sharedOracleFeeds: PortfolioSharedOracleFeedRow[] = CLIENT_SHARED_ORACLE_FEEDS.flatMap((feed) => {
-    const heldCoinIds = feed.coinIds.filter((coinId) => holdingAmountById.has(coinId));
-    if (heldCoinIds.length === 0) return [];
-    const heldUsd = heldCoinIds.reduce((sum, id) => sum + (holdingAmountById.get(id) ?? 0), 0);
-    return [
-      {
-        feed,
-        heldCoinIds: heldCoinIds.sort(),
-        heldUsd,
-        sharedAcrossHoldings: heldCoinIds.length >= 2,
-      },
-    ];
-  }).sort(
-    (left, right) =>
-      Number(right.sharedAcrossHoldings) - Number(left.sharedAcrossHoldings) ||
-      right.heldUsd - left.heldUsd ||
-      right.heldCoinIds.length - left.heldCoinIds.length,
-  );
+  const sharedOracleFeeds: PortfolioSharedOracleFeedRow[] = staticData.sharedOracleFeeds
+    .flatMap(([feedKey, chain, address, coinIds]) => {
+      const heldCoinIds = coinIds.filter((coinId) => holdingAmountById.has(coinId));
+      if (heldCoinIds.length === 0) return [];
+      const heldUsd = heldCoinIds.reduce((sum, id) => sum + (holdingAmountById.get(id) ?? 0), 0);
+      return [
+        {
+          feed: { feedKey, chain, address, coinIds },
+          heldCoinIds: heldCoinIds.sort(),
+          heldUsd,
+          sharedAcrossHoldings: heldCoinIds.length >= 2,
+        },
+      ];
+    })
+    .sort(
+      (left, right) =>
+        Number(right.sharedAcrossHoldings) - Number(left.sharedAcrossHoldings) ||
+        right.heldUsd - left.heldUsd ||
+        right.heldCoinIds.length - left.heldCoinIds.length,
+    );
 
-  // Bridge & protocol infrastructure rails across held coins
   const infraAcc = new Map<string, Set<string>>();
   for (const holding of positive) {
-    for (const link of getClientEntityLinksForCoin(holding.coinId)) {
-      const entity = CLIENT_ENTITY_BY_ID.get(link.entityId);
-      if (!entity || entity.kind !== "protocol-network") continue;
-      if (
-        !link.surfaces.includes("bridge-protocol") &&
-        !link.surfaces.includes("oracle-provider") &&
-        !link.surfaces.includes("infrastructure-tag")
-      ) {
-        continue;
-      }
-      const set = infraAcc.get(entity.id) ?? new Set<string>();
+    for (const entityId of staticData.infraByCoinId[holding.coinId] ?? []) {
+      const set = infraAcc.get(entityId) ?? new Set<string>();
       set.add(holding.coinId);
-      infraAcc.set(entity.id, set);
+      infraAcc.set(entityId, set);
     }
   }
 
   const infraRails: PortfolioInfraRailRow[] = [...infraAcc.entries()]
     .flatMap(([entityId, coinSet]): PortfolioInfraRailRow[] => {
-      const entity = CLIENT_ENTITY_BY_ID.get(entityId);
-      if (!entity) return [];
+      const tuple = staticData.entitiesById[entityId];
+      if (!tuple) return [];
       const heldCoinIds = [...coinSet].sort();
       const heldUsd = heldCoinIds.reduce((sum, id) => sum + (holdingAmountById.get(id) ?? 0), 0);
       return [
         {
           entityId,
-          displayName: entity.displayName,
-          roles: entity.roles,
+          displayName: tuple[0],
+          roles: tuple[6],
           heldCoinIds,
           heldUsd,
           sharedAcrossHoldings: heldCoinIds.length >= 2,
@@ -322,7 +301,6 @@ export function computePortfolioEntityConcentration(
         left.displayName.localeCompare(right.displayName),
     );
 
-  // Live common-mode groups from /api/dependency-graph/v1 affecting >=2 held coins (or >=1)
   const liveCommonModeGroups: PortfolioCommonModeGroupRow[] = (
     dependencyGraph?.commonModeGroups ?? []
   )

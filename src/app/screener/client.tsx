@@ -17,7 +17,11 @@ import {
   useStressSignals,
   useYieldRankingsSummary,
 } from "@/hooks/api-hooks";
-import type { ScreenerCrossDomainIndex } from "@/lib/screener-cross-domain";
+import {
+  EMPTY_SCREENER_CROSS_DOMAIN_PAYLOAD,
+  hydrateScreenerCrossDomainIndex,
+  type ScreenerCrossDomainPayload,
+} from "@/lib/screener-cross-domain";
 import { getNextSortState } from "@/hooks/use-sort";
 import { useUrlSearchSync } from "@/hooks/use-url-search-sync";
 import { useUrlFilters } from "@/hooks/use-url-filters";
@@ -128,9 +132,17 @@ const EXPORT_COLUMNS: CsvColumn<ScreenerRow>[] = [
   { header: "redemption_route_family", accessor: (row) => row.redemptionRouteFamily ?? "" },
 ];
 
-export function ScreenerClient() {
+export function ScreenerClient({
+  crossDomainPayload = EMPTY_SCREENER_CROSS_DOMAIN_PAYLOAD,
+}: {
+  crossDomainPayload?: ScreenerCrossDomainPayload;
+} = {}) {
   const hasHydrated = useHydrated();
   const logos = logosById;
+  const crossDomainIndex = useMemo(
+    () => hydrateScreenerCrossDomainIndex(crossDomainPayload),
+    [crossDomainPayload],
+  );
   const {
     data: stablecoinsData,
     isLoading: isStablecoinsLoading,
@@ -180,25 +192,6 @@ export function ScreenerClient() {
     fallback: SCREENER_FILTER_DEFAULTS,
   });
 
-  const needsCrossDomainIndex =
-    filters.entities.length > 0 ||
-    filters.custodians.length > 0 ||
-    filters.infra.length > 0 ||
-    filters.hasBorrowExposure ||
-    filters.mica.length > 0 ||
-    filters.genius.length > 0;
-  const [crossDomainIndex, setCrossDomainIndex] = useState<ScreenerCrossDomainIndex | null>(null);
-  useEffect(() => {
-    if (!hasHydrated || crossDomainIndex !== null) return;
-    let cancelled = false;
-    void import("@/lib/screener-cross-domain").then((mod) => {
-      if (!cancelled) setCrossDomainIndex(mod.getScreenerCrossDomainIndex());
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [hasHydrated, crossDomainIndex]);
-
   const {
     data: yieldData,
     isLoading: isYieldLoading,
@@ -208,7 +201,7 @@ export function ScreenerClient() {
     data: redemptionData,
     isLoading: isRedemptionLoading,
     error: redemptionError,
-  } = useRedemptionBackstops({ enabled: hasHydrated });
+  } = useRedemptionBackstops({ enabled: hasHydrated && filters.redemptionFamily.length > 0 });
 
   // Normalize legacy singular deep-link aliases (e.g. `/screener/?mechanism=cdp`)
   // into the canonical plural URL schema, once after hydration. Pins
@@ -367,7 +360,6 @@ export function ScreenerClient() {
     liquidity: { loading: isDexLoading, hasData: dexData != null, error: dexError },
     // Deadline states wait for the visitor's day clock: loading until then, never zero matches.
     clock: { loading: !clockReady, hasData: clockReady },
-    crossDomain: { loading: needsCrossDomainIndex && crossDomainIndex === null, hasData: crossDomainIndex !== null },
     yield: { loading: isYieldLoading, hasData: yieldData != null, error: yieldError },
     redemption: { loading: isRedemptionLoading, hasData: redemptionData != null, error: redemptionError },
   });
@@ -509,6 +501,7 @@ export function ScreenerClient() {
     <div className="space-y-4">
       <ScreenerToolbar
         filters={filters}
+        crossDomainIndex={crossDomainIndex}
         searchQuery={searchInput}
         onSearchChange={setSearchInput}
         matchingRows={matchingRows}

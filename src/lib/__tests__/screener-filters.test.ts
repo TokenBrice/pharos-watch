@@ -545,7 +545,8 @@ describe("normalizeScreenerDeepLinkAliases", () => {
   );
 });
 
-import { getScreenerCrossDomainIndex } from "@/lib/screener-cross-domain";
+import { hydrateScreenerCrossDomainIndex } from "@/lib/screener-cross-domain";
+import { buildScreenerCrossDomainPayload } from "@/lib/screener-cross-domain-server";
 
 describe("screener cross-domain facets", () => {
   it("round-trips cross-domain URL params, filters rows strictly, and indexes canonical entities", () => {
@@ -560,7 +561,7 @@ describe("screener cross-domain facets", () => {
     expect(applyFilters(rows, { ...SCREENER_FILTER_DEFAULTS, custodians: ["the-bank-of-new-york-mellon"], infra: ["morpho"], hasBorrowExposure: true, mica: ["authorized"], yieldMin: 5, pysMin: 60, redemptionFamily: ["offchain-issuer"], chains: ["ethereum"] }).map((r) => r.id)).toEqual(["a"]);
     expect(applyFilters(rows, { ...SCREENER_FILTER_DEFAULTS, chains: ["solana"] }).map((r) => r.id)).toEqual(["b"]);
 
-    const index = getScreenerCrossDomainIndex();
+    const index = hydrateScreenerCrossDomainIndex(buildScreenerCrossDomainPayload());
     expect(index.custodianOptions.some((o) => o.value === "the-bank-of-new-york-mellon")).toBe(true);
     expect(index.byCoinId.get("steakusdg-steakhouse")?.hasBorrowExposure).toBe(true);
   });

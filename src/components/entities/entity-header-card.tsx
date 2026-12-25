@@ -59,7 +59,7 @@ export function EntityHeaderCard({ data }: { data: EntityHubData }) {
                 href={entity.website}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="pharos-focus-ring inline-flex items-center gap-1 rounded-sm font-medium text-brand-accent-text underline-offset-4 hover:underline"
+                className="pharos-focus-ring inline-flex min-h-8 items-center gap-1 rounded-sm py-1 font-medium text-brand-accent-text underline-offset-4 hover:underline"
               >
                 <span>Official site</span>
                 <ExternalLink className="h-3 w-3" aria-hidden="true" />

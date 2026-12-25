@@ -44,6 +44,7 @@ import { GENIUS_STATUS_SHORT_LABELS } from "@shared/lib/genius";
 import { MICA_STATUS_BADGE_STYLES } from "@shared/lib/mica";
 import { GENIUS_AUTHORIZATION_STATUS_VALUES, MICA_STATUS_VALUES } from "@shared/types/compliance-vocabulary";
 import { RedemptionRouteFamilySchema } from "@shared/types/redemption";
+import type { ScreenerCrossDomainIndex } from "@/lib/screener-cross-domain";
 import { DEADLINE_HORIZON_DAYS } from "@shared/lib/coin-state";
 import { CUSTODY_MODEL_VALUES, type CustodyModel } from "@shared/types/custody";
 import type { ReportCardGrade } from "@shared/types/report-card-grade";
@@ -248,6 +249,7 @@ function resolveGradeSelectValue(grades: readonly ReportCardGrade[]): string {
 
 interface ScreenerToolbarProps {
   filters: ScreenerFilters;
+  crossDomainIndex?: ScreenerCrossDomainIndex;
   searchQuery?: string;
   onSearchChange?: (value: string) => void;
   matchingRows: number;
@@ -264,6 +266,7 @@ const COMPACT_SELECT_CLASS =
 
 export function ScreenerToolbar({
   filters,
+  crossDomainIndex,
   searchQuery = "",
   onSearchChange,
   matchingRows,
@@ -751,8 +754,8 @@ export function ScreenerToolbar({
           onChange={(next) => update("pegs", next)}
         />
 
-        {showAllFilters ? (
-          <ScreenerCrossDomainFacets filters={filters} onChange={onChange} />
+        {showAllFilters && crossDomainIndex ? (
+          <ScreenerCrossDomainFacets filters={filters} index={crossDomainIndex} onChange={onChange} />
         ) : null}
       </div>
     </div>

@@ -1,19 +1,25 @@
-import { CLIENT_ENTITY_BY_ID } from "@shared/lib/entities/client-registry";
-import {
-  LOAN_COLLATERAL_DISCLAIMER,
-  getLoanCollateralExposuresForCoin,
-} from "@shared/lib/loan-collateral-exposure";
 import type {
   LoanCollateralClass,
-  LoanCollateralSummaryRecord,
+  LoanCollateralExposureKind,
+  LoanCollateralMeasurementBasis,
 } from "@shared/types/loan-collateral-exposure";
 import type { PortfolioHolding } from "@/lib/portfolio-codec";
+import type { PortfolioWorkbenchStaticData } from "./static-data";
+
+export interface PortfolioLoanCollateralRecordView {
+  protocolEntityId: string;
+  exposureKind: LoanCollateralExposureKind;
+  chain: string;
+  measurementBasis: LoanCollateralMeasurementBasis;
+  asOf: string;
+  collateralClasses: readonly LoanCollateralClass[];
+}
 
 export interface PortfolioLoanCollateralHoldingRow {
   coinId: string;
   amountUsd: number;
   weightPct: number;
-  records: readonly LoanCollateralSummaryRecord[];
+  records: readonly PortfolioLoanCollateralRecordView[];
   protocolIds: string[];
   collateralClasses: LoanCollateralClass[];
 }
@@ -37,6 +43,10 @@ export interface PortfolioLoanCollateralSummary {
 
 export function computePortfolioLoanCollateralExposure(
   holdings: readonly PortfolioHolding[],
+  staticData: Pick<
+    PortfolioWorkbenchStaticData,
+    "loanCollateralByCoinId" | "loanCollateralDisclaimer" | "entitiesById"
+  >,
 ): PortfolioLoanCollateralSummary | null {
   const positive = holdings.filter((h) => h.amount > 0);
   const totalPortfolioUsd = positive.reduce((sum, h) => sum + h.amount, 0);
@@ -47,8 +57,19 @@ export function computePortfolioLoanCollateralExposure(
   let exposedUsd = 0;
 
   for (const holding of positive) {
-    const records = getLoanCollateralExposuresForCoin(holding.coinId);
-    if (records.length === 0) continue;
+    const tuples = staticData.loanCollateralByCoinId[holding.coinId] ?? [];
+    if (tuples.length === 0) continue;
+
+    const records: PortfolioLoanCollateralRecordView[] = tuples.map(
+      ([protocolEntityId, exposureKind, chain, measurementBasis, asOf, collateralClasses]) => ({
+        protocolEntityId,
+        exposureKind,
+        chain,
+        measurementBasis,
+        asOf,
+        collateralClasses,
+      }),
+    );
 
     exposedUsd += holding.amount;
     const protocolIds = [...new Set(records.map((record) => record.protocolEntityId))].sort();
@@ -87,7 +108,7 @@ export function computePortfolioLoanCollateralExposure(
   const protocols: PortfolioLoanCollateralProtocolSummary[] = [...protocolAcc.entries()]
     .map(([protocolEntityId, entry]) => ({
       protocolEntityId,
-      protocolName: CLIENT_ENTITY_BY_ID.get(protocolEntityId)?.displayName ?? protocolEntityId,
+      protocolName: staticData.entitiesById[protocolEntityId]?.[0] ?? protocolEntityId,
       heldUsd: entry.heldUsd,
       coinIds: [...entry.coinIds].sort(),
       recordCount: entry.recordCount,
@@ -95,7 +116,7 @@ export function computePortfolioLoanCollateralExposure(
     .sort((left, right) => right.heldUsd - left.heldUsd || left.protocolName.localeCompare(right.protocolName));
 
   return {
-    disclaimer: LOAN_COLLATERAL_DISCLAIMER,
+    disclaimer: staticData.loanCollateralDisclaimer,
     totalPortfolioUsd,
     exposedUsd,
     exposedSharePct: (exposedUsd / totalPortfolioUsd) * 100,

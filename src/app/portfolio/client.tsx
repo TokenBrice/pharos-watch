@@ -47,6 +47,7 @@ import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-regist
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { ECONOMIC_CONTROL_LABEL } from "@shared/lib/classification";
 import { describePartialEvidence, formatPartialEvidenceGap } from "@/lib/safety-score-reason-labels";
+import type { PortfolioWorkbenchStaticData } from "@/lib/portfolio-workbench/static-data";
 
 // ---------------------------------------------------------------------------
 // PortfolioClient
@@ -78,7 +79,7 @@ const PortfolioInstitutionalWorkbench = dynamic(
   { ssr: false },
 );
 
-export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS, reviewDates = {} }: { scenarioCoinIds?: readonly string[]; reviewDates?: Record<string, string> } = {}) {
+export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS, reviewDates = {}, workbenchData }: { scenarioCoinIds?: readonly string[]; reviewDates?: Record<string, string>; workbenchData?: PortfolioWorkbenchStaticData } = {}) {
   const logos = logosById;
   const watchlist = useWatchlist();
   const [toast, setToast] = useState<string | null>(null);
@@ -455,6 +456,7 @@ export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS, rev
             safetyAggregateScore={v9Projection?.status === "available" ? v9Projection.value.score : null}
             safetyCardsById={safetyCardsById}
             reportCardsUpdatedAtSec={reportCardsMeta?.updatedAt ?? null}
+            workbenchData={workbenchData}
             onMergeHoldings={handleMergeHoldings}
           />
         ) : null}

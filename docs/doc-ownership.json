@@ -193,6 +193,7 @@
         "src/lib/portfolio-workbench/**",
         "src/components/portfolio/workbench/**",
         "src/lib/screener-cross-domain.ts",
+        "src/lib/screener-cross-domain-server.ts",
         "src/components/screener/screener-cross-domain-facets.tsx",
         "docs/entity-registry.md"
       ],

@@ -15,6 +15,10 @@ import { computePortfolioComplianceReadiness } from "@/lib/portfolio-workbench/c
 import { computePortfolioEntityConcentration } from "@/lib/portfolio-workbench/entity-exposure";
 import { computePortfolioExitYieldOverlay } from "@/lib/portfolio-workbench/exit-yield-overlay";
 import { computePortfolioLoanCollateralExposure } from "@/lib/portfolio-workbench/loan-collateral";
+import {
+  EMPTY_PORTFOLIO_WORKBENCH_STATIC_DATA,
+  type PortfolioWorkbenchStaticData,
+} from "@/lib/portfolio-workbench/static-data";
 import { BorrowCollateralDrawer } from "./borrow-collateral-drawer";
 import { CommonModeConcentrationCard } from "./common-mode-concentration-card";
 import { ComplianceReadinessStrip } from "./compliance-readiness-strip";
@@ -34,6 +38,7 @@ export interface PortfolioInstitutionalWorkbenchProps {
   safetyAggregateScore: number | null;
   safetyCardsById: ReadonlyMap<string, { grade: ReportCardGrade | null; score: number | null }>;
   reportCardsUpdatedAtSec?: number | null;
+  workbenchData?: PortfolioWorkbenchStaticData;
   onMergeHoldings: (items: readonly PortfolioHolding[]) => Promise<number>;
 }
 
@@ -43,6 +48,7 @@ export function PortfolioInstitutionalWorkbench({
   safetyAggregateScore,
   safetyCardsById,
   reportCardsUpdatedAtSec,
+  workbenchData = EMPTY_PORTFOLIO_WORKBENCH_STATIC_DATA,
   onMergeHoldings,
 }: PortfolioInstitutionalWorkbenchProps) {
   const hasPositiveHoldings = totalUsd > 0;
@@ -56,16 +62,16 @@ export function PortfolioInstitutionalWorkbench({
   const { data: yieldData, isLoading: isYieldLoading } = useYieldRankingsSummary();
 
   const compliance = useMemo(
-    () => computePortfolioComplianceReadiness(holdings),
-    [holdings],
+    () => computePortfolioComplianceReadiness(holdings, workbenchData.complianceByCoinId),
+    [holdings, workbenchData.complianceByCoinId],
   );
   const entityConcentration = useMemo(
-    () => computePortfolioEntityConcentration(holdings, graphData),
-    [holdings, graphData],
+    () => computePortfolioEntityConcentration(holdings, workbenchData, graphData),
+    [holdings, workbenchData, graphData],
   );
   const loanCollateral = useMemo(
-    () => computePortfolioLoanCollateralExposure(holdings),
-    [holdings],
+    () => computePortfolioLoanCollateralExposure(holdings, workbenchData),
+    [holdings, workbenchData],
   );
   const exitYield = useMemo(
     () => computePortfolioExitYieldOverlay(holdings, redemptionsData, dexData, yieldData),

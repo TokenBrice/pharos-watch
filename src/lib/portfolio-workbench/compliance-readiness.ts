@@ -1,9 +1,9 @@
-import complianceAsset from "@shared/data/stablecoins/coins.compliance.generated.json";
 import { GENIUS_REGIME_STATE, isGeniusRegimeEffective } from "@shared/lib/compliance-regime-state";
 import { GENIUS_STATUS_SHORT_LABELS } from "@shared/lib/genius";
 import { MICA_STATUS_BADGE_STYLES } from "@shared/lib/mica";
 import type { GeniusAuthorizationStatus, MicaStatus } from "@shared/types/compliance-vocabulary";
 import type { PortfolioHolding } from "@/lib/portfolio-codec";
+import type { CompactComplianceTuple } from "./static-data";
 
 export type ComplianceBucketTone = "positive" | "warn" | "danger" | "info" | "neutral";
 
@@ -34,25 +34,6 @@ export interface PortfolioComplianceReadiness {
   mica: RegimeReadinessStrip;
   genius: RegimeReadinessStrip;
 }
-
-interface ComplianceProjectionEntry {
-  id: string;
-  mica?: { status: MicaStatus };
-  genius?: { authorizationStatus: GeniusAuthorizationStatus };
-}
-
-const COMPLIANCE_MAP: ReadonlyMap<
-  string,
-  { micaStatus: MicaStatus | null; geniusStatus: GeniusAuthorizationStatus | null }
-> = new Map(
-  (complianceAsset as ComplianceProjectionEntry[]).map((entry) => [
-    entry.id,
-    {
-      micaStatus: entry.mica?.status ?? null,
-      geniusStatus: entry.genius?.authorizationStatus ?? null,
-    },
-  ]),
-);
 
 const MICA_ORDER: readonly MicaStatus[] = [
   "authorized",
@@ -92,6 +73,7 @@ const GENIUS_TONE: Record<GeniusAuthorizationStatus, ComplianceBucketTone> = {
 
 export function computePortfolioComplianceReadiness(
   holdings: readonly PortfolioHolding[],
+  complianceByCoinId: Readonly<Record<string, CompactComplianceTuple>>,
 ): PortfolioComplianceReadiness | null {
   const positive = holdings.filter((h) => h.amount > 0);
   const totalUsd = positive.reduce((sum, h) => sum + h.amount, 0);
@@ -166,7 +148,7 @@ export function computePortfolioComplianceReadiness(
       "EU MiCA readiness",
       "Dollar-weighted EU Markets in Crypto-Assets status across entered holdings.",
       MICA_ORDER,
-      (coinId) => COMPLIANCE_MAP.get(coinId)?.micaStatus ?? null,
+      (coinId) => complianceByCoinId[coinId]?.[0] ?? null,
       (status) => MICA_STATUS_BADGE_STYLES[status].label,
       (status) => MICA_TONE[status],
     ),
@@ -177,7 +159,7 @@ export function computePortfolioComplianceReadiness(
         ? "Dollar-weighted US GENIUS Act authorization posture across entered holdings."
         : "Pre-effective rulemaking posture (implementation signals, not present-day federal licenses).",
       GENIUS_ORDER,
-      (coinId) => COMPLIANCE_MAP.get(coinId)?.geniusStatus ?? null,
+      (coinId) => complianceByCoinId[coinId]?.[1] ?? null,
       (status) => GENIUS_STATUS_SHORT_LABELS[status],
       (status) => GENIUS_TONE[status],
     ),
