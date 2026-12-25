@@ -15,6 +15,7 @@ export const USDT_CONTRACT = "0xdac17f958d2ee523a2206206994597c13d831ec7";
 
 /** `INSERT OR IGNORE INTO mint_burn_events` bind tuples seen by either batch path. */
 export const mintBurnEventInsertBinds: unknown[][] = [];
+const scannedLogsByTx = new Map<string, AlchemyLogsModule.AlchemyLogEntry[]>();
 
 // --- Module-level mocks shared by every syncMintBurn suite ---
 // `MINT_BURN_CONFIGS` stays per-suite: each suite pins its own config fixture.
@@ -24,10 +25,7 @@ vi.mock("../../lib/alchemy-logs", async (importOriginal) => ({
   buildAlchemyUrl: vi.fn((chainId: string) => `https://${chainId}.g.alchemy.example/v2/`),
   getAlchemyBlockNumber: vi.fn(async (url: string) => (url.includes("ethereum") ? 22_000_000 : 250_000_000)),
   getAlchemyTransactionContextBatchMany: vi.fn(async (_url: string, txHashes: string[]) =>
-    new Map(txHashes.map((txHash) => [txHash, {
-      tx: { hash: txHash, to: "0xrouter", input: "0x96f4e9f9" },
-      receipt: { transactionHash: txHash, to: "0xrouter", logs: [] },
-    }])),
+    new Map(txHashes.map((txHash) => [txHash, defaultTxContext(txHash)])),
   ),
   fetchAlchemyLogs: vi.fn(async () => ({ logs: [], complete: true, scannedToBlock: 22_000_000, calls: 1, maxDepth: 0 })),
   resolveBlockTimestamps: vi.fn(async () => new Map()),
@@ -96,6 +94,7 @@ async function recordMintBurnBatch(_db: D1Database, statements: D1PreparedStatem
 /** Restores every shared boundary mock to its neutral default. */
 export function resetMintBurnMocks(): void {
   mintBurnEventInsertBinds.length = 0;
+  scannedLogsByTx.clear();
   vi.mocked(buildAlchemyUrl).mockClear();
   vi.mocked(createBudget).mockReset().mockImplementation((limit = 200) => ({ count: 0, limit }));
   vi.mocked(decodeUint256AtSlotOrNull).mockReset().mockReturnValue(50_000);
@@ -107,10 +106,7 @@ export function resetMintBurnMocks(): void {
     return number == null ? null : { number, timestamp: 1_700_000_000, hash: `0x${"a".repeat(64)}` };
   });
   vi.mocked(getAlchemyTransactionContextBatchMany).mockReset().mockImplementation(async (_url, txHashes: string[]) =>
-    new Map(txHashes.map((txHash) => [txHash, {
-      tx: { hash: txHash, to: "0xrouter", input: "0x96f4e9f9" },
-      receipt: { transactionHash: txHash, to: "0xrouter", logs: [] },
-    }])),
+    new Map(txHashes.map((txHash) => [txHash, defaultTxContext(txHash)])),
   );
   vi.mocked(fetchAlchemyLogs).mockReset().mockResolvedValue({
     logs: [],
@@ -156,59 +152,50 @@ export function seedMintBurnAdmissions(sqlite: DatabaseSync, configs: readonly M
   }
 }
 
+const EMPTY_TABLES = [
+  "SELECT config_key, config_fingerprint FROM mint_burn_supply_proof_configs",
+  "SELECT config_fingerprint FROM mint_burn_supply_proof_configs",
+  "INSERT OR IGNORE INTO mint_burn_supply_proof_configs",
+  "mint_burn_publication_policy", "pharos:mint-burn-scan-coverage:read", "pharos:mint-burn-legacy-evidence",
+  "pharos:mint-burn-scan-coverage:merge", "pharos:mint-burn-scan-coverage:compact",
+  "pharos:mint-burn-writer-epoch:merge", "pharos:mint-burn-writer-epoch:compact",
+  "pharos:mint-burn-writer-epoch:certify-hours", "pharos:mint-burn-coverage-gaps",
+  "pharos:mint-burn-decode-quarantine-receipts", "INSERT INTO cache", "DELETE FROM cache WHERE key >= ? AND key < ?",
+  "supply_history", "mint_burn_hourly", "mint_burn_writer_epoch_hours", "mint_burn_events",
+  "SELECT config_key, deferred_until FROM mint_burn_config_deferral", "INSERT OR REPLACE INTO mint_burn_config_deferral",
+];
+
 /** The table set every syncMintBurn run touches, with per-suite price rows. */
 export function makeMintBurnDb(options: MintBurnDbOptions = {}): D1Database {
   const runState = options.runState === undefined ? { degradedStreak: 0, lastConfigKey: null } : options.runState;
-  const runStateRow = runState
-    ? { degraded_streak: runState.degradedStreak, last_config_key: runState.lastConfigKey ?? null }
-    : null;
+  const runStateRow = runState ? { degraded_streak: runState.degradedStreak, last_config_key: runState.lastConfigKey ?? null } : null;
   const db = mockD1([
-    { match: "SELECT config_key, config_fingerprint FROM mint_burn_supply_proof_configs", rows: [] },
-    { match: "SELECT config_fingerprint FROM mint_burn_supply_proof_configs", rows: [] },
-    { match: "INSERT OR IGNORE INTO mint_burn_supply_proof_configs", rows: [] },
+    ...EMPTY_TABLES.map((match) => ({ match, rows: [] })),
     { match: "pharos:mint-burn:proof-retention-delete", rows: [], runMeta: { changes: 0 } },
     { match: "oldest_remaining_at FROM mint_burn_supply_proofs proof", rows: [{ oldest_remaining_at: null }] },
     { match: "oldest_eligible_at FROM mint_burn_supply_proofs proof", rows: [{ oldest_eligible_at: null }] },
     { match: "mint_burn_admission", rows: admissionRows(options.admittedConfigs ?? []) },
-    { match: "mint_burn_publication_policy", rows: [] },
-    { match: "pharos:mint-burn-scan-coverage:read", rows: [] },
-    { match: "pharos:mint-burn-legacy-evidence", rows: [] },
     { match: "mint_burn_run_state", rows: runStateRow ? [runStateRow] : [], first: runStateRow },
     { match: "mint_burn_sync_state", rows: options.syncRows ?? [] },
-    { match: "pharos:mint-burn-scan-coverage:merge", rows: [] },
-    { match: "pharos:mint-burn-scan-coverage:compact", rows: [] },
-    { match: "pharos:mint-burn-writer-epoch:merge", rows: [] },
-    { match: "pharos:mint-burn-writer-epoch:compact", rows: [] },
-    { match: "pharos:mint-burn-writer-epoch:certify-hours", rows: [] },
-    { match: "pharos:mint-burn-coverage-gaps", rows: [] },
-    { match: "pharos:mint-burn-decode-quarantine-receipts", rows: [] },
-    {
-      match: "price_cache",
-      rows: options.priceRows ?? [
-        { asset_id: "usdt-tether", price: 1.0 },
-        { asset_id: "usdc-circle", price: 0.999 },
-      ],
-    },
+    { match: "price_cache", rows: options.priceRows ?? [{ asset_id: "usdt-tether", price: 1.0 }, { asset_id: "usdc-circle", price: 0.999 }] },
     { match: "SELECT value, updated_at FROM cache WHERE key = ?", rows: options.cacheRows ?? [] },
-    { match: "INSERT INTO cache", rows: [] },
-    { match: "DELETE FROM cache WHERE key >= ? AND key < ?", rows: [] },
-    { match: "supply_history", rows: [] },
-    { match: "mint_burn_hourly", rows: [] },
-    { match: "mint_burn_writer_epoch_hours", rows: [] },
-    { match: "mint_burn_events", rows: [] },
-    { match: "SELECT config_key, deferred_until FROM mint_burn_config_deferral", rows: [] },
-    { match: "INSERT OR REPLACE INTO mint_burn_config_deferral", rows: [] },
     ...(options.cacheRows ? ([{ match: "cache", rows: options.cacheRows }] satisfies MockTableConfig[]) : []),
   ]);
   const batch = db.batch.bind(db);
   db.batch = async <T = unknown>(statements: D1PreparedStatement[]) => {
-    for (const statement of statements) {
-      const { sql = "", boundValues = [] } = statement as unknown as { sql?: string; boundValues?: unknown[] };
-      if (sql.includes("INSERT OR IGNORE INTO mint_burn_events")) mintBurnEventInsertBinds.push([...boundValues]);
-    }
+    await recordMintBurnBatch(db, statements);
     return batch<T>(statements);
   };
   return db;
+}
+
+function defaultTxContext(txHash: string) {
+  const logs = scannedLogsByTx.get(txHash) ?? [makeMintBurnMintLog({ txHash })];
+  const blockHash = logs[0]?.blockHash ?? mintBurnTestHash(2);
+  return {
+    tx: { hash: txHash, to: "0xrouter", input: "0x96f4e9f9", blockHash },
+    receipt: { transactionHash: txHash, to: "0xrouter", status: "0x1", blockHash, logs },
+  };
 }
 
 /** A zero-address `Transfer` log (a mint) for `contract`. */
@@ -241,6 +228,13 @@ export function mintBurnScanResult(
   scannedToBlock: number, logs: AlchemyLogsModule.AlchemyLogEntry[] = [],
   overrides: { complete?: boolean; calls?: number; maxDepth?: number } = {},
 ) {
+  for (const log of logs) {
+    const existing = scannedLogsByTx.get(log.transactionHash) ?? [];
+    const idx = existing.findIndex((entry) => entry.logIndex === log.logIndex);
+    if (idx >= 0) existing[idx] = log;
+    else existing.push(log);
+    scannedLogsByTx.set(log.transactionHash, existing);
+  }
   return { logs, complete: true, scannedToBlock, calls: 1, maxDepth: 0, ...overrides };
 }
 

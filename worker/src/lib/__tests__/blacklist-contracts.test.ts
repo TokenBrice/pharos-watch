@@ -20,6 +20,7 @@ import {
 import {
   buildBlacklistCoverageManifest,
   getDeferredBlacklistCoverage,
+  getSupportedBlacklistChainIds,
 } from "../blacklist-coverage-manifest";
 import {
   BLACKLIST_TRACKED_STABLECOIN_IDS,
@@ -36,74 +37,23 @@ import { parseEvmLogsWithCoverage, shouldPreferRpcLogScan } from "../../cron/bla
 const trackedBlacklistStatuses = resolveBlacklistStatuses(TRACKED_STABLECOINS);
 
 describe("blacklist-contracts shared metadata alignment", () => {
-  it("keeps upstream declarative tracked IDs identical to resolved BLACKLIST_TRACKED_STABLECOIN_IDS", () => {
+  it("aligns declarative tracked IDs, direct-freezable flags, shared metadata contracts, topic lookups, and canonical ABI hashes", () => {
     const resolvedIds = [...BLACKLIST_TRACKED_STABLECOIN_IDS].sort();
-    expect(CONTRACT_CONFIGS).toHaveLength(BLACKLIST_CONTRACT_SPECS.length);
-    expect([...UPSTREAM_BLACKLIST_TRACKED_STABLECOIN_IDS].sort()).toEqual(resolvedIds);
-    expect([...BLACKLIST_TRACKED_STABLECOIN_ID_LIST].sort()).toEqual(resolvedIds);
-    expect(new Set(BLACKLIST_TRACKED_STABLECOIN_ID_LIST).size).toBe(BLACKLIST_TRACKED_STABLECOIN_ID_LIST.length);
-  });
-
-  it("marks every blacklist-tracked stablecoin as directly freezable", () => {
-    const mismatches = [...new Set(CONTRACT_CONFIGS.map((config) => config.stablecoinId))]
-      .filter((stablecoinId) => trackedBlacklistStatuses.get(stablecoinId) !== true);
-
-    expect(mismatches).toEqual([]);
-  });
-
-  it("resolves each tracked contract from shared stablecoin metadata", () => {
-    for (const config of CONTRACT_CONFIGS) {
-      const meta = TRACKED_META_BY_ID.get(config.stablecoinId);
-      expect(meta, `missing tracked metadata for ${config.stablecoinId}`).toBeDefined();
-
-      const deployments = [
-        ...(meta?.contracts ?? []),
-        ...(meta?.tradedContracts ?? []),
-      ].filter((deployment) => deployment.chain === config.chain.chainId);
-
-      const matchingDeployment = deployments.find(
-        (deployment) =>
-          deployment.address.toLowerCase() === config.contractAddress.toLowerCase()
-          && deployment.decimals === config.decimals,
-      );
-
-      expect(
-        matchingDeployment,
-        `expected ${config.stablecoinId} ${config.chain.chainId} blacklist contract to be declared in shared metadata`,
-      ).toBeDefined();
+    expect([CONTRACT_CONFIGS.length, [...UPSTREAM_BLACKLIST_TRACKED_STABLECOIN_IDS].sort(), [...BLACKLIST_TRACKED_STABLECOIN_ID_LIST].sort(), new Set(BLACKLIST_TRACKED_STABLECOIN_ID_LIST).size])
+      .toEqual([BLACKLIST_CONTRACT_SPECS.length, resolvedIds, resolvedIds, BLACKLIST_TRACKED_STABLECOIN_ID_LIST.length]);
+    expect([...new Set(CONTRACT_CONFIGS.map((c) => c.stablecoinId))].filter((id) => trackedBlacklistStatuses.get(id) !== true)).toEqual([]);
+    for (const c of CONTRACT_CONFIGS) {
+      const m = TRACKED_META_BY_ID.get(c.stablecoinId);
+      expect(m, `missing tracked metadata for ${c.stablecoinId}`).toBeDefined();
+      expect([...(m?.contracts ?? []), ...(m?.tradedContracts ?? [])].find((d) => d.chain === c.chain.chainId && d.address.toLowerCase() === c.contractAddress.toLowerCase() && d.decimals === c.decimals),
+        `expected ${c.stablecoinId} ${c.chain.chainId} in shared metadata`).toBeDefined();
+      const hashes = getBlacklistTopicHashes(c);
+      expect(new Set(hashes).size).toBe(hashes.length);
+      for (const e of c.events) expect(e.topicHash, `${c.configKey}: ${e.signature}`).toBe(keccak256(toBytes(e.signature)));
     }
-  });
-
-  it("resolves blacklist event lookups by topic hash and bare signature name", () => {
-    const ethereumUsdt = CONTRACT_CONFIGS.find((config) => config.stablecoinId === "usdt-tether" && config.chain.chainId === "ethereum");
-    expect(ethereumUsdt).toBeDefined();
-
-    const destroyEvent = getBlacklistEventByTopic(
-      ethereumUsdt!,
-      "0x61e6e66b0d6339b2980aecc6ccc0039736791f0ccde9ed512e789a7fbdd698c6",
-    );
-    expect(destroyEvent?.eventType).toBe("destroy");
-    expect(destroyEvent?.hasAmount).toBe(true);
-
-    const tronBlacklistEvent = getBlacklistEventBySignature(ethereumUsdt!, "AddedBlackList");
-    expect(tronBlacklistEvent?.eventType).toBe("blacklist");
-  });
-
-  it("deduplicates blacklist topic hashes per contract config", () => {
-    for (const config of CONTRACT_CONFIGS) {
-      const topicHashes = getBlacklistTopicHashes(config);
-      expect(new Set(topicHashes).size).toBe(topicHashes.length);
-    }
-  });
-
-  it("matches every configured topic to its canonical ABI signature", () => {
-    for (const config of CONTRACT_CONFIGS) {
-      for (const event of config.events) {
-        expect(event.topicHash, `${config.configKey}: ${event.signature}`).toBe(
-          keccak256(toBytes(event.signature)),
-        );
-      }
-    }
+    const ethUsdt = CONTRACT_CONFIGS.find((c) => c.stablecoinId === "usdt-tether" && c.chain.chainId === "ethereum")!;
+    expect(getBlacklistEventByTopic(ethUsdt, "0x61e6e66b0d6339b2980aecc6ccc0039736791f0ccde9ed512e789a7fbdd698c6")).toMatchObject({ eventType: "destroy", hasAmount: true });
+    expect(getBlacklistEventBySignature(ethUsdt, "AddedBlackList")?.eventType).toBe("blacklist");
   });
 
   const makeIndexedLogs = (
@@ -181,82 +131,54 @@ describe("blacklist-contracts shared metadata alignment", () => {
       "BlockPlaced(address)", "BlockReleased(address)", "DestroyedBlockedFunds(address,uint256)",
     ]);
     const manifest = buildBlacklistCoverageManifest(ACTIVE_STABLECOINS, CONTRACT_CONFIGS);
-    expect(manifest.some((entry) => entry.stablecoinId === "usdt-tether" && entry.chainId === "bsc"
-      && entry.status === "tracked")).toBe(false);
-    expect(manifest.some((entry) => entry.contractAddress?.toLowerCase()
-      === "0x94b008aa00579c1307b0ef2c499ad98a8ce58e58")).toBe(false);
+    expect(manifest.some((e) => e.stablecoinId === "usdt-tether" && e.chainId === "bsc" && e.status === "tracked")).toBe(false);
+    expect(manifest.some((e) => e.contractAddress?.toLowerCase() === "0x94b008aa00579c1307b0ef2c499ad98a8ce58e58" && e.status === "tracked")).toBe(false);
+    expect(manifest).toContainEqual(expect.objectContaining({ stablecoinId: "usdt-tether", chainId: "optimism", status: "waived", contractAddress: "0x94b008aa00579c1307b0ef2c499ad98a8ce58e58" }));
   });
 
-  it("keeps the coverage manifest aligned with tracker configs and deferred rows", () => {
+  it("keeps the coverage manifest aligned with configs, deferred rows, A7A5 Tron, and enum support", () => {
     const manifest = buildBlacklistCoverageManifest(ACTIVE_STABLECOINS, CONTRACT_CONFIGS);
-    const trackedManifestKeys = new Set(
-      manifest
-        .filter((entry) => entry.status === "tracked")
-        .map((entry) => `${entry.chainId}-${entry.contractAddress?.toLowerCase()}`),
-    );
-
-    for (const config of CONTRACT_CONFIGS) {
-      expect(
-        trackedManifestKeys.has(`${config.chain.chainId}-${config.contractAddress.toLowerCase()}`),
-        `missing manifest entry for ${config.configKey}`,
-      ).toBe(true);
-    }
-
-    const deferred = getDeferredBlacklistCoverage();
-    expect(deferred).toHaveLength(26);
-    const deferredEntries = manifest.filter((entry) => entry.status === "deferred");
-    expect(deferredEntries).toHaveLength(deferred.length);
+    const trackedKeys = new Set(manifest.filter((e) => e.status === "tracked").map((e) => `${e.chainId}-${e.contractAddress?.toLowerCase()}`));
+    for (const c of CONTRACT_CONFIGS) expect(trackedKeys.has(`${c.chain.chainId}-${c.contractAddress.toLowerCase()}`), `missing ${c.configKey}`).toBe(true);
+    const deferred = getDeferredBlacklistCoverage(), deferredEntries = manifest.filter((e) => e.status === "deferred");
+    expect([deferred.length, deferredEntries.length]).toEqual([26, 26]);
     const wave1 = deferredEntries.filter((e) => e.stablecoinId === "usdf-falcon" || e.stablecoinId === "usdgo-osl");
-    expect(wave1.map((e) => `${e.stablecoinId}:${e.chainId}`)).toEqual([
-      "usdf-falcon:bsc", "usdf-falcon:base", "usdf-falcon:xdc", "usdf-falcon:solana", "usdgo-osl:solana", "usdgo-osl:morph-l2",
-    ]);
-    expect(wave1.every((e) => e.reviewedAt === "2026-11-26" && e.reviewer === "FreezeWatch Wave-1 Ethereum pilot review")).toBe(true);
+    expect([wave1.map((e) => `${e.stablecoinId}:${e.chainId}`), wave1.every((e) => e.reviewedAt === "2026-11-26" && e.reviewer === "FreezeWatch Wave-1 Ethereum pilot review")])
+      .toEqual([["usdf-falcon:bsc", "usdf-falcon:base", "usdf-falcon:xdc", "usdf-falcon:solana", "usdgo-osl:solana", "usdgo-osl:morph-l2"], true]);
+    expect([TRACKED_META_BY_ID.get("a7a5-old-vector")?.contracts?.find((c) => c.chain === "tron")?.address, CONTRACT_CONFIGS.some((c) => c.stablecoinId === "a7a5-old-vector" && c.chain.chainId === "tron")])
+      .toEqual(["TLeVfrdym8RoJreJ23dAGyfJDygRtiWKBZ", false]);
+    expect(manifest).toContainEqual(expect.objectContaining({ stablecoinId: "a7a5-old-vector", symbol: "A7A5", chainId: "tron", status: "deferred", reason: "deferred_tron_result_key_verification" }));
+    const trackedSymbols = new Set(CONTRACT_CONFIGS.map((c) => c.stablecoin)), deferredSymbols = new Set(deferred.map((e) => e.symbol));
+    expect(BLACKLIST_STABLECOINS.filter((s) => !trackedSymbols.has(s) && !deferredSymbols.has(s))).toEqual([]);
   });
 
-  it("names A7A5's material Tron deployment as explicitly deferred coverage", () => {
-    const tronDeployment = TRACKED_META_BY_ID.get("a7a5-old-vector")?.contracts?.find(
-      (contract) => contract.chain === "tron",
-    );
-    expect(tronDeployment?.address).toBe("TLeVfrdym8RoJreJ23dAGyfJDygRtiWKBZ");
-    expect(CONTRACT_CONFIGS.some(
-      (config) => config.stablecoinId === "a7a5-old-vector" && config.chain.chainId === "tron",
-    )).toBe(false);
-
-    // /api/blacklist-summary builds coverage.unsupportedDeferred from this manifest;
-    // a deployment absent from both it and CONTRACT_CONFIGS is presented as out of scope.
-    const manifest = buildBlacklistCoverageManifest(ACTIVE_STABLECOINS, CONTRACT_CONFIGS);
-    expect(manifest).toContainEqual(expect.objectContaining({
-      stablecoinId: "a7a5-old-vector",
-      symbol: "A7A5",
-      chainId: "tron",
-      status: "deferred",
-      reason: "deferred_tron_result_key_verification",
-    }));
-  });
-
-  it("represents every active direct-Yes assessment in the coverage manifest", () => {
+  it("represents every active direct-Yes coin and supported-chain deployment in the coverage manifest", () => {
     const resolved = resolveBlacklistStatuses(ACTIVE_STABLECOINS);
+    const chains = getSupportedBlacklistChainIds(CONTRACT_CONFIGS);
     const manifest = buildBlacklistCoverageManifest(ACTIVE_STABLECOINS, CONTRACT_CONFIGS);
-    const manifestIds = new Set(manifest.map((entry) => entry.stablecoinId));
-    const missing = ACTIVE_STABLECOINS
-      .filter((meta) => resolved.get(meta.id) === true)
-      .map((meta) => meta.id)
-      .filter((id) => !manifestIds.has(id));
-
-    expect(missing).toEqual([]);
+    const ids = new Set(manifest.map((e) => e.stablecoinId));
+    const directYes = ACTIVE_STABLECOINS.filter((m) => resolved.get(m.id) === true);
+    expect(directYes.map((m) => m.id).filter((id) => !ids.has(id))).toEqual([]);
+    const missingDeployments = directYes.flatMap((m) => (m.contracts ?? [])
+      .filter((c) => chains.has(c.chain) && !manifest.some((e) => e.stablecoinId === m.id && e.chainId === c.chain && (e.contractAddress == null || e.contractAddress.toLowerCase() === c.address.toLowerCase())))
+      .map((c) => `${m.id}:${c.chain}:${c.address}`));
+    expect(missingDeployments).toEqual([]);
+    expect(manifest.filter((e) => e.status === "waived").length).toBeGreaterThanOrEqual(6);
+    for (const e of manifest.filter((x) => x.status === "waived" || x.status === "deferred")) {
+      if (e.contractAddress?.startsWith("0x")) expect(e.contractAddress).toMatch(/^0x[0-9a-f]{40}$/i);
+      const m = TRACKED_META_BY_ID.get(e.stablecoinId);
+      const hits = [...(m?.contracts ?? []), ...(m?.tradedContracts ?? [])].filter((c) => c.chain === e.chainId && (!e.contractAddress || c.address.toLowerCase() === e.contractAddress.toLowerCase()));
+      expect(hits, `${e.status}:${e.stablecoinId}:${e.chainId}`).toHaveLength(1);
+    }
+    const overlaps = TRACKED_STABLECOINS.flatMap((m) => (m.contracts ?? []).filter((c) => manifest.filter((e) => e.stablecoinId === m.id && e.chainId === c.chain && (!e.contractAddress || e.contractAddress.toLowerCase() === c.address.toLowerCase())).length > 1).map((c) => `${m.id}:${c.chain}:${c.address}`));
+    expect(overlaps).toEqual([]);
+    expect(manifest).toContainEqual(expect.objectContaining({ stablecoinId: "usdc-circle", chainId: "gnosis", status: "waived", contractAddress: "0xddafbb505ad214d7b80b1f830fccc89b60fb7a83" }));
+    expect(manifest).toContainEqual(expect.objectContaining({ stablecoinId: "tusd-trueusd", chainId: "bsc", status: "deferred", contractAddress: "0x40af3827f39d0eacbf4a168f8d4ee67c121d11c9" }));
+    expect(manifest).toContainEqual(expect.objectContaining({ stablecoinId: "ausd-agora", chainId: "ethereum", status: "out-of-scope" }));
+    expect(manifest).toContainEqual(expect.objectContaining({ stablecoinId: "buidl-blackrock", chainId: "ethereum", contractAddress: "0x6a9da2d710bb9b700acde7cb81f10f1ff8c89041", status: "out-of-scope" }));
   });
 
-  it("separates enum support from live tracker coverage", () => {
-    const trackedSymbols = new Set(CONTRACT_CONFIGS.map((config) => config.stablecoin));
-    const deferredSymbols = new Set(getDeferredBlacklistCoverage().map((entry) => entry.symbol));
-    const missing = BLACKLIST_STABLECOINS.filter(
-      (symbol) => !trackedSymbols.has(symbol) && !deferredSymbols.has(symbol),
-    );
-
-    expect(missing).toEqual([]);
-  });
-
-  it("resolves canonical live-tracked vs retired-archive FreezeWatch helpers without ticker collisions", () => {
+  it("separates live-tracked vs retired-archive FreezeWatch helpers without ticker collisions", () => {
     const ids = ["usdf-falcon", "usdgo-osl", "usda-avalon", "aeur-anchored-coins", "usdf-astherus", "usdf-flipcash", "usda-anzens"];
     expect(ids.map(getBlacklistStablecoinById)).toEqual(["USDF", "USDGO", null, null, null, null, null]);
     expect(ids.map(isBlacklistTrackedStablecoinId)).toEqual([true, true, false, false, false, false, false]);

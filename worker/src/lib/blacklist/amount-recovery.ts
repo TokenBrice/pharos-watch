@@ -170,10 +170,18 @@ function normalizeEvmAddress(address: string): string | null {
 }
 
 
-const PAXOS_WIPE_CONTRACTS: Readonly<Record<string, string>> = {
-  "paxg-paxos": "0x45804880de22913dafe09f4980848ece6ecbaf78",
-  "usdp-paxos": "0x8e870d67f660d95d5be530380d0ec0bd388289e1",
-};
+// Keyed by `${chainId}:${contractAddress.toLowerCase()}` so Paxos contracts on any chain
+// and decimal scale decode with `config.decimals` and `config.chain.chainId` row IDs.
+const PAXOS_WIPE_CONTRACTS: ReadonlySet<string> = new Set([
+  // PAXG (Ethereum)
+  "ethereum:0x45804880de22913dafe09f4980848ece6ecbaf78",
+  // USDP (Ethereum)
+  "ethereum:0x8e870d67f660d95d5be530380d0ec0bd388289e1",
+]);
+
+function isPaxosWipeContract(config: ContractEventConfig): boolean {
+  return PAXOS_WIPE_CONTRACTS.has(`${config.chain.chainId}:${config.contractAddress.toLowerCase()}`);
+}
 const PAXOS_SUPPLY_DECREASED = "0x1b7e18241beced0d7f41fbab1ea8ed468732edbcb74ec4420151654ca71c8a63";
 const ZERO_WORD = `0x${"0".repeat(64)}`;
 
@@ -212,7 +220,7 @@ function paxosWipeAmount(
   const accountWord = `0x${account.slice(2).padStart(64, "0")}`;
   if (!wipe || wipe.topics.length !== 2 || wipe.topics[1].toLowerCase() !== accountWord || wipe.data !== "0x") return null;
   const index = Number(wipe.logIndex);
-  if (row.id !== `ethereum-${row.tx_hash.toLowerCase()}-0x${index.toString(16)}`) return null;
+  if (row.id !== `${config.chain.chainId}-${row.tx_hash.toLowerCase()}-0x${index.toString(16)}`) return null;
   const decrease = byIndex.get(index + 1), burn = byIndex.get(index + 2);
   const sameEvent = (log: ReceiptLog) => log.address.toLowerCase() === contract
     && log.transactionHash.toLowerCase() === row.tx_hash.toLowerCase() && Number(log.blockNumber) === row.block_number
@@ -233,7 +241,7 @@ export function extractDestroyAmountFromReceiptLogs<L extends ReceiptLog>(
   const normalizedAffectedAddress = normalizeEvmAddress(affectedAddress);
   if (!normalizedAffectedAddress) return null;
   const contract = config.contractAddress.toLowerCase();
-  if (config.chain.chainId === "ethereum" && config.decimals === 18 && PAXOS_WIPE_CONTRACTS[config.stablecoinId] === contract) {
+  if (isPaxosWipeContract(config)) {
     return row ? paxosWipeAmount(config, logs, normalizedAffectedAddress, row) : null;
   }
   let recovered: number | null = null;

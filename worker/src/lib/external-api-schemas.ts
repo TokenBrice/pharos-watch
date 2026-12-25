@@ -11,7 +11,7 @@ const TronEventResultSchema = z.object({
   _balance: z.string().optional(),
   _value: z.string().optional(),
   "0": z.string().optional(),
-  "1": z.string().optional(),
+  "1": z.union([z.string(), z.boolean()]).optional(),
 }).passthrough();
 
 const TronEventSchema = z.object({
@@ -53,6 +53,7 @@ export const TronTransactionInfoSchema = z.object({
   log: z.array(z.object({
     address: z.string(),
     topics: z.array(z.string()),
+    data: z.string().optional(),
   })).optional(),
 });
 

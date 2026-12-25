@@ -1,6 +1,13 @@
 /** Receipt-bound bridge proofs. No selector or transaction-wide topic authorizes an exclusion. */
 import { decodeAbiParameters, decodeEventLog, encodePacked, keccak256, parseAbiItem, parseAbiParameters, toEventSelector } from "viem/utils";
-import { USYC_ETHEREUM_RECEIPT_PROOF, type MintBurnCcipBridgeDetectionConfig, type MintBurnCctpBridgeDetectionConfig, type MintBurnLayerZeroOftBridgeDetectionConfig } from "./mint-burn-contracts";
+import {
+  USYC_ETHEREUM_RECEIPT_PROOF,
+  type MintBurnBridgeDetectionConfig,
+  type MintBurnCcipBridgeDetectionConfig,
+  type MintBurnCctpBridgeDetectionConfig,
+  type MintBurnLayerZeroOftBridgeDetectionConfig,
+  type MintBurnWormholeNttBridgeDetectionConfig,
+} from "./mint-burn-contracts";
 import type { MintBurnBridgeClassifiableRow, MintBurnTxContext } from "./mint-burn-bridge-classifier-types";
 import type { MintBurnRow } from "./mint-burn-pipeline/types";
 
@@ -27,7 +34,15 @@ export const BRIDGE_TOPICS = {
   oftReceived: topic("OFTReceived(bytes32,uint32,address,uint256)"),
   packetSent: topic("PacketSent(bytes,bytes,address)"),
   packetDelivered: topic("PacketDelivered((uint32,bytes32,uint64),address)"),
+  nttTransferSent: topic("TransferSent(bytes32,bytes32,uint256,uint256,uint16,uint64)"),
+  nttTransferRedeemed: topic("TransferRedeemed(bytes32)"),
+  nttSendTransceiverMessage: topic("SendTransceiverMessage(uint16,(bytes32,bytes32,bytes,bytes))"),
+  nttReceivedMessage: topic("ReceivedMessage(bytes32,uint16,bytes32,uint64)"),
+  nttMessageAttestedTo: topic("MessageAttestedTo(bytes32,address,uint8)"),
 };
+const NTT_SEND_TRANSCEIVER_MESSAGE_DATA = parseAbiParameters(
+  "uint16 recipientChain, (bytes32 sourceNttManagerAddress, bytes32 recipientNttManagerAddress, bytes nttManagerPayload, bytes transceiverPayload) message",
+);
 const CCTP_DEPOSITS = {
   1: parseAbiItem("event DepositForBurn(uint64 indexed nonce, address indexed burnToken, uint256 amount, address indexed depositor, bytes32 mintRecipient, uint32 destinationDomain, bytes32 destinationTokenMessenger, bytes32 destinationCaller)"),
   2: parseAbiItem("event DepositForBurn(address indexed burnToken, uint256 amount, address indexed depositor, bytes32 mintRecipient, uint32 destinationDomain, bytes32 destinationTokenMessenger, bytes32 destinationCaller, uint256 maxFee, uint32 indexed minFinalityThreshold, bytes hookData)"),
@@ -354,60 +369,211 @@ function classifyNativeGovernor(rows: MintBurnBridgeClassifiableRow[], logs: Log
   }
 }
 
-export function classifyLayerZeroOft(rows: MintBurnBridgeClassifiableRow[], detection: MintBurnLayerZeroOftBridgeDetectionConfig, contexts: Map<string, MintBurnTxContext | null>): void {
+function classifyLayerZeroOftTx(
+  txRows: MintBurnBridgeClassifiableRow[],
+  logs: Log[],
+  detection: MintBurnLayerZeroOftBridgeDetectionConfig,
+  used: Set<Log>,
+  unprovenTransfers: Set<Log>,
+): void {
   const tokenAddress = detection.tokenAddress.toLowerCase(), endpoint = detection.endpointAddress.toLowerCase();
-  for (const [hash, txRows] of groupRowsByTx(rows)) {
-    const logs = receiptLogs(contexts.get(hash) ?? null), used = new Set<Log>();
-    if (!logs) { markContextUnavailable(txRows); continue; }
-    for (const event of logs) {
-      if (!detection.knownBridgeContractAddresses.some((entry) => entry.toLowerCase() === event.address) || !address(event.topics[2])) continue;
-      const send = isEvent(event, event.address, BRIDGE_TOPICS.oftSent, 3, 3);
-      if (!send && !isEvent(event, event.address, BRIDGE_TOPICS.oftReceived, 3, 2)) continue;
-      const data = words(event);
-      const packet = logs.some((log) => {
-        try {
-          if (send && isEvent(log, endpoint, BRIDGE_TOPICS.packetSent, 1)) {
-            const [payload] = decodeAbiParameters(PACKET_SENT_DATA, log.data as `0x${string}`);
-            return payload.slice(0, 4) === "0x01" && payload.length >= 228
-              && payload.slice(20, 28) === detection.endpointId.toString(16).padStart(8, "0")
-              && payload.slice(28, 92) === addressWord(detection.oappAddress).slice(2)
-              && payload.slice(92, 100) === BigInt(data[0]).toString(16).padStart(8, "0")
-              && `0x${payload.slice(164, 228)}` === event.topics[1]
-              && keccak256(`0x${payload.slice(4, 164)}`) === event.topics[1]
-              && Number(log.logIndex) < Number(event.logIndex);
-          }
-          if (!send && isEvent(log, endpoint, BRIDGE_TOPICS.packetDelivered, 1, 4)) {
-            const [origin, receiver] = decodeAbiParameters(PACKET_DELIVERED_DATA, log.data as `0x${string}`);
-            return receiver.toLowerCase() === detection.oappAddress.toLowerCase() && BigInt(origin.srcEid) === BigInt(data[0])
-              && keccak256(encodePacked(["uint64", "uint32", "bytes32", "uint32", "bytes32"],
-                [origin.nonce, origin.srcEid, origin.sender, detection.endpointId, addressWord(receiver)])) === event.topics[1]
-              && Number(log.logIndex) > Number(event.logIndex);
-          }
-        } catch { /* Malformed endpoint evidence is not a route proof. */ }
-        return false;
-      });
-      // OFT amounts are local-decimal integers; source debit can differ from remote credit (fees/dust).
-      const recipient = !send && event.topics[2] === ZERO && detection.zeroRecipientAddress
-        ? addressWord(detection.zeroRecipientAddress) : event.topics[2];
-      const transfer = matchTransfer(logs, used, tokenAddress, event, send ? event.topics[2] : ZERO, send ? ZERO : recipient, data[1]);
-      if (!transfer) continue;
-      if (packet) markTransfer(txRows, transfer, used);
-      else for (const row of transferRows(txRows, transfer)) {
-        row.bridge_review_reason = "known-bridge-pool-without-bridge-signal";
-        row.burn_type = "review_required"; row.burn_review_reason = row.bridge_review_reason;
+  for (const event of logs) {
+    if (!detection.knownBridgeContractAddresses.some((entry) => entry.toLowerCase() === event.address) || !address(event.topics[2])) continue;
+    const send = isEvent(event, event.address, BRIDGE_TOPICS.oftSent, 3, 3);
+    if (!send && !isEvent(event, event.address, BRIDGE_TOPICS.oftReceived, 3, 2)) continue;
+    const data = words(event);
+    // OFT amounts are local-decimal integers; source debit can differ from remote credit (fees/dust).
+    const debitMode = detection.debitMode ?? "direct";
+    let transfer: Log | undefined;
+    let funding: Log | undefined;
+    if (send) {
+      if (debitMode === "pull-then-burn") {
+        const adapterBurn = matchTransfer(logs, used, tokenAddress, event, addressWord(event.address), ZERO, data[1]);
+        if (!adapterBurn) continue;
+        funding = matchTransfer(logs, used, tokenAddress, adapterBurn, event.topics[2], addressWord(event.address), data[1]);
+        if (!funding) continue;
+        transfer = adapterBurn;
+      } else {
+        transfer = matchTransfer(logs, used, tokenAddress, event, event.topics[2], ZERO, data[1]);
       }
+    } else {
+      const recipient = event.topics[2] === ZERO && detection.zeroRecipientAddress
+        ? addressWord(detection.zeroRecipientAddress) : event.topics[2];
+      transfer = matchTransfer(logs, used, tokenAddress, event, ZERO, recipient, data[1]);
     }
-    markUnresolved(txRows, logs, contexts.get(hash) ?? null, detection.knownBridgeContractAddresses, tokenAddress);
+    if (!transfer) continue;
+    const packet = logs.some((log) => {
+      try {
+        if (send && isEvent(log, endpoint, BRIDGE_TOPICS.packetSent, 1)) {
+          const [payload] = decodeAbiParameters(PACKET_SENT_DATA, log.data as `0x${string}`);
+          return payload.slice(0, 4) === "0x01" && payload.length >= 228
+            && payload.slice(20, 28) === detection.endpointId.toString(16).padStart(8, "0")
+            && payload.slice(28, 92) === addressWord(detection.oappAddress).slice(2)
+            && payload.slice(92, 100) === BigInt(data[0]).toString(16).padStart(8, "0")
+            && `0x${payload.slice(164, 228)}` === event.topics[1]
+            && keccak256(`0x${payload.slice(4, 164)}`) === event.topics[1]
+            && Number(transfer.logIndex) < Number(log.logIndex)
+            && Number(log.logIndex) < Number(event.logIndex);
+        }
+        if (!send && isEvent(log, endpoint, BRIDGE_TOPICS.packetDelivered, 1, 4)) {
+          const [origin, receiver] = decodeAbiParameters(PACKET_DELIVERED_DATA, log.data as `0x${string}`);
+          return receiver.toLowerCase() === detection.oappAddress.toLowerCase() && BigInt(origin.srcEid) === BigInt(data[0])
+            && keccak256(encodePacked(["uint64", "uint32", "bytes32", "uint32", "bytes32"],
+              [origin.nonce, origin.srcEid, origin.sender, detection.endpointId, addressWord(receiver)])) === event.topics[1]
+            && Number(log.logIndex) > Number(event.logIndex);
+        }
+      } catch { /* Malformed endpoint evidence is not a route proof. */ }
+      return false;
+    });
+    if (packet) {
+      if (funding) used.add(funding);
+      markTransfer(txRows, transfer, used);
+    } else {
+      unprovenTransfers.add(transfer);
+    }
   }
 }
 
-function markUnresolved(rows: MintBurnBridgeClassifiableRow[], logs: Log[], ctx: MintBurnTxContext | null, pools: string[], tokenAddress: string): void {
+/**
+ * Receipt-bound Wormhole NTT classifier (Mode.BURNING).
+ * - Outbound burn: Transfer(nttManager, 0, amount) -> SendTransceiverMessage(recipientChain, { sourceNttManagerAddress: nttManager, ... })
+ *   on configured transceiver -> TransferSent(recipient, refundAddress, amount, fee, recipientChain, msgSequence) on nttManager.
+ * - Inbound mint: contiguous ReceivedMessage(...) on configured transceiver -> MessageAttestedTo(digest, transceiver, uint8) on nttManager
+ *   -> TransferRedeemed(digest) on nttManager -> [optional exact Mint(nttManager, recipient, amount)] -> Transfer(0, recipient, amount).
+ */
+function classifyWormholeNtt(
+  rows: MintBurnBridgeClassifiableRow[],
+  logs: Log[],
+  detection: MintBurnWormholeNttBridgeDetectionConfig,
+  used: Set<Log>,
+  unprovenTransfers?: Set<Log>,
+): void {
+  const tokenAddress = detection.tokenAddress.toLowerCase();
+  const manager = detection.nttManagerAddress.toLowerCase();
+  const managerWord = addressWord(manager);
+  const transceivers = new Set(detection.transceiverAddresses.map((entry) => entry.toLowerCase()));
+
+  for (const event of logs) {
+    if (event.address !== manager) continue;
+
+    // Outbound burn proof: TransferSent(bytes32 indexed recipient, bytes32 indexed refundAddress, uint256 amount, uint256 fee, uint16 recipientChain, uint64 msgSequence)
+    if (isEvent(event, manager, BRIDGE_TOPICS.nttTransferSent, 3, 4)) {
+      const data = words(event);
+      const amount = data[0];
+      const recipientChain = BigInt(data[2]);
+      const msgSequence = BigInt(data[3]);
+      if (BigInt(amount) === 0n || recipientChain > 0xffffn || msgSequence > 0xffffffffffffffffn) continue;
+      const burn = matchTransfer(logs, used, tokenAddress, event, managerWord, ZERO, amount);
+      if (!burn) continue;
+      const transceiverSend = logs.find((log) => {
+        if (used.has(log) || !transceivers.has(log.address)) return false;
+        if (Number(log.logIndex) <= Number(burn.logIndex) || Number(log.logIndex) >= Number(event.logIndex)) return false;
+        if (!isEvent(log, log.address, BRIDGE_TOPICS.nttSendTransceiverMessage, 1)) return false;
+        try {
+          const [decodedChain, message] = decodeAbiParameters(NTT_SEND_TRANSCEIVER_MESSAGE_DATA, log.data as `0x${string}`);
+          return BigInt(decodedChain) === recipientChain
+            && message.sourceNttManagerAddress.toLowerCase() === managerWord;
+        } catch {
+          return false;
+        }
+      });
+      if (!transceiverSend) continue;
+      used.add(transceiverSend);
+      markTransfer(rows, burn, used);
+      continue;
+    }
+
+    // Inbound mint proof: contiguous ReceivedMessage(transceiver) -> MessageAttestedTo(digest, transceiver, uint8)
+    // -> TransferRedeemed(bytes32 indexed digest) -> [optional exact Mint] -> Transfer(0, recipient, amount).
+    if (isEvent(event, manager, BRIDGE_TOPICS.nttTransferRedeemed, 2, 0) && event.topics[1] !== ZERO) {
+      const digest = event.topics[1]!;
+      const eventIndex = Number(event.logIndex);
+      const eventPos = logs.indexOf(event);
+      const next1 = logs[eventPos + 1];
+      const next2 = logs[eventPos + 2];
+      const isValidMintTransfer = (log: Log): boolean =>
+        !used.has(log) && isEvent(log, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1)
+        && log.topics[1] === ZERO && address(log.topics[2]) != null && log.data !== ZERO;
+      const isManagerMintCompanion = (companion: Log): boolean =>
+        !used.has(companion) && isEvent(companion, tokenAddress, BRIDGE_TOPICS.mint, 3, 1)
+        && companion.topics[1] === managerWord;
+      const isExactMintCompanion = (companion: Log, transfer: Log): boolean =>
+        isManagerMintCompanion(companion) && companion.topics[2] === transfer.topics[2]
+        && companion.data === transfer.data;
+
+      let mintTransfer: Log | undefined;
+      let mintCompanion: Log | undefined;
+      let mintProofValid = false;
+      if (next1 && isValidMintTransfer(next1)) {
+        mintTransfer = next1;
+        mintProofValid = Number(next1.logIndex) === eventIndex + 1;
+      } else if (next1 && next2 && isManagerMintCompanion(next1) && isValidMintTransfer(next2)) {
+        mintCompanion = next1;
+        mintTransfer = next2;
+        mintProofValid = isExactMintCompanion(next1, next2)
+          && Number(next1.logIndex) === eventIndex + 1
+          && Number(next2.logIndex) === eventIndex + 2;
+      }
+      if (!mintTransfer) continue;
+
+      const attestation = logs[eventPos - 1];
+      const transceiverReceive = logs[eventPos - 2];
+      const attestWords = attestation && !used.has(attestation)
+        && isEvent(attestation, manager, BRIDGE_TOPICS.nttMessageAttestedTo, 1, 3)
+        && Number(attestation.logIndex) === eventIndex - 1
+        ? words(attestation)
+        : null;
+      const attestedTransceiver = attestWords ? address(attestWords[1]) : null;
+      const attestationValid = attestWords != null
+        && attestWords[0] === digest
+        && attestedTransceiver != null
+        && transceivers.has(attestedTransceiver)
+        && BigInt(attestWords[2]) <= 0xffn;
+
+      const receiveWords = attestationValid && transceiverReceive && !used.has(transceiverReceive)
+        && transceiverReceive.address === attestedTransceiver
+        && isEvent(transceiverReceive, attestedTransceiver, BRIDGE_TOPICS.nttReceivedMessage, 1, 4)
+        && Number(transceiverReceive.logIndex) === eventIndex - 2
+        ? words(transceiverReceive)
+        : null;
+      const receiveValid = receiveWords != null
+        && receiveWords[0] !== ZERO
+        && BigInt(receiveWords[1]) <= 0xffffn
+        && BigInt(receiveWords[3]) <= 0xffffffffffffffffn;
+
+      if (mintProofValid && attestationValid && receiveValid) {
+        used.add(transceiverReceive!);
+        used.add(attestation!);
+        if (mintCompanion) used.add(mintCompanion);
+        markTransfer(rows, mintTransfer, used);
+      } else {
+        unprovenTransfers?.add(mintTransfer);
+      }
+    }
+  }
+}
+
+function knownBridgeAddressesFor(detection: MintBurnBridgeDetectionConfig): string[] {
+  switch (detection.protocol) {
+    case "ccip":
+      return [...detection.knownBridgePoolAddresses, ...(detection.externalMinterAddress ? [detection.externalMinterAddress] : [])];
+    case "cctp":
+      return [...detection.knownBridgePoolAddresses];
+    case "layerzero-oft":
+      return [...detection.knownBridgeContractAddresses];
+    case "wormhole-ntt":
+      return [detection.nttManagerAddress, ...detection.knownBridgePoolAddresses];
+  }
+}
+
+function markUnresolved(rows: MintBurnBridgeClassifiableRow[], logs: Log[], ctx: MintBurnTxContext | null, pools: string[], tokenAddresses: ReadonlySet<string>): void {
   const known = new Set(pools.map((pool) => pool.toLowerCase()));
   for (const row of rows) {
     if (row.flow_type !== "standard") continue;
-    const knownMinter = row.direction === "mint" && logs.some((log) => isEvent(log, tokenAddress, BRIDGE_TOPICS.mint, 3, 1)
+    const knownMinter = row.direction === "mint" && logs.some((log) => tokenAddresses.has(log.address)
+      && isEvent(log, log.address, BRIDGE_TOPICS.mint, 3, 1)
       && known.has(address(log.topics[1]) ?? "") && address(log.topics[2]) === row.counterparty?.toLowerCase()
-      && logs.some((transfer) => isEvent(transfer, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1) && transfer.topics[1] === ZERO
+      && logs.some((transfer) => isEvent(transfer, log.address, BRIDGE_TOPICS.transfer, 3, 1) && transfer.topics[1] === ZERO
         && transfer.topics[2] === log.topics[2] && transfer.data === log.data && Number(transfer.logIndex) === Number(log.logIndex) + 1
         && row.id.endsWith(`-${row.tx_hash}-${Number(transfer.logIndex)}`)));
     if (!known.has(row.counterparty?.toLowerCase() ?? "") && !knownMinter) continue;
@@ -417,15 +583,60 @@ function markUnresolved(rows: MintBurnBridgeClassifiableRow[], logs: Log[], ctx:
   }
 }
 
-export function classifyPoolBridge(rows: MintBurnBridgeClassifiableRow[], detection: MintBurnCcipBridgeDetectionConfig | MintBurnCctpBridgeDetectionConfig, contexts: Map<string, MintBurnTxContext | null>): void {
+/**
+ * Runs one or more bridge detectors over each transaction sharing a single `used` log set:
+ * 1. All protocol proof matchers execute first.
+ * 2. Unproven OFT signals & `markUnresolved()` execute over the union of known pools/adapters.
+ * 3. CCIP native-governor proofs clear only exact non-bridge governor rows.
+ */
+export function classifyCompositeBridge(
+  rows: MintBurnBridgeClassifiableRow[],
+  detections: readonly MintBurnBridgeDetectionConfig[],
+  contexts: Map<string, MintBurnTxContext | null>,
+): void {
+  if (detections.length === 0) return;
+  const unionPools = [...new Set(detections.flatMap(knownBridgeAddressesFor))];
+  const tokenAddresses = new Set(detections.map((d) => d.tokenAddress.toLowerCase()));
+
   for (const [hash, txRows] of groupRowsByTx(rows)) {
-    const ctx = contexts.get(hash) ?? null, logs = receiptLogs(ctx), used = new Set<Log>();
+    const ctx = contexts.get(hash) ?? null;
+    const logs = receiptLogs(ctx);
+    const used = new Set<Log>();
     if (!logs) { markContextUnavailable(txRows); continue; }
-    if (detection.protocol === "cctp") classifyCctp(txRows, logs, detection, used);
-    else classifyCcip(txRows, logs, detection, used);
-    markUnresolved(txRows, logs, ctx, [...detection.knownBridgePoolAddresses,
-      ...(detection.protocol === "ccip" && detection.externalMinterAddress ? [detection.externalMinterAddress] : [])], detection.tokenAddress.toLowerCase());
-    // CCIP consumes its movements first; native proof clears only the remaining exact rows.
-    if (detection.protocol === "ccip") classifyNativeGovernor(txRows, logs, detection, used);
+
+    const unprovenBridgeTransfers = new Set<Log>();
+    for (const detection of detections) {
+      switch (detection.protocol) {
+        case "cctp":
+          classifyCctp(txRows, logs, detection, used);
+          break;
+        case "ccip":
+          classifyCcip(txRows, logs, detection, used);
+          break;
+        case "layerzero-oft":
+          classifyLayerZeroOftTx(txRows, logs, detection, used, unprovenBridgeTransfers);
+          break;
+        case "wormhole-ntt":
+          classifyWormholeNtt(txRows, logs, detection, used, unprovenBridgeTransfers);
+          break;
+      }
+    }
+
+    for (const transfer of unprovenBridgeTransfers) {
+      if (used.has(transfer)) continue;
+      for (const row of transferRows(txRows, transfer)) {
+        if (row.flow_type !== "standard") continue;
+        row.bridge_review_reason = "known-bridge-pool-without-bridge-signal";
+        row.burn_type = "review_required";
+        row.burn_review_reason = row.bridge_review_reason;
+      }
+    }
+
+    markUnresolved(txRows, logs, ctx, unionPools, tokenAddresses);
+
+    // Bridge protocols consume their movements first; native proof clears only the remaining exact rows.
+    for (const detection of detections) {
+      if (detection.protocol === "ccip") classifyNativeGovernor(txRows, logs, detection, used);
+    }
   }
 }

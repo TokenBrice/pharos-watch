@@ -68,6 +68,12 @@ export interface BlacklistContractSpec {
    * block proven for every topic as the resumable cursor.
    */
   bootstrapWindows?: readonly (readonly [number, number])[];
+  /**
+   * When true on Tron, bootstrap from `startBlock` (and optional `bootstrapWindows`)
+   * over JSON-RPC instead of the TronGrid Event API (needed when Event API drops
+   * destroy parameters). Does not affect contracts without this flag.
+   */
+  tronRpcBootstrap?: boolean;
   eventFamily: BlacklistEventFamilyId;
 }
 

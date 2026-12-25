@@ -1,6 +1,6 @@
-import { buildAlchemyUrl, fetchAlchemyLogs, getAlchemyBlockNumber, resolveBlockTimestamps,
+import { buildAlchemyUrl, fetchAlchemyLogs, fetchAlchemyLogsMultiAddress, getAlchemyBlockNumber, resolveBlockTimestamps,
   type AlchemyLogEntry, type AlchemyLogsFetchResult, type AlchemyTopicFilter, type ResolveBlockTimestampOptions } from "../alchemy-logs";
-import { createMintBurnLogIdentityValidator } from "../mint-burn-log-identity";
+import { createMintBurnLogIdentityValidator, type MintBurnLogIdentityValidator } from "../mint-burn-log-identity";
 import type { ChainRpcConfig, RpcEndpoint } from "../chain-registry";
 import { throwIfAborted } from "../abort";
 import { budgetExhausted, type SubrequestBudget } from "../evm-logs";
@@ -12,20 +12,57 @@ export function mintBurnAlchemyEndpoint(url: string): RpcEndpoint {
   return { url, operator: "alchemy", keyed: true, position: "registry", stateHistory: "archive", logsHistory: "full" };
 }
 
-/** The supplied map must be the scheduled runtime's already-admitted map; never builds Dwellir. */
+function isAdmittedMintBurnDwellirEndpoint(endpoint: RpcEndpoint): boolean {
+  return endpoint.operator === "dwellir"
+    && endpoint.position === "registry"
+    && !endpoint.routingDisabled
+    && endpoint.logsHistory === "full"
+    && endpoint.finalizedTagUnsupported !== true;
+}
+
+/** True iff `chainId` has at least one admitted mint/burn RPC endpoint under the supplied keys/registry. */
+export function hasAdmittedMintBurnRpc(chainId: string, apiKey: string,
+  chainRpcs?: ReadonlyMap<string, ChainRpcConfig>): boolean {
+  if (chainId === "tron") return true;
+  const chainEndpoints = chainRpcs?.get(chainId)?.endpoints ?? [];
+  if (chainEndpoints.some(isAdmittedMintBurnDwellirEndpoint)) return true;
+  return Boolean(apiKey && buildAlchemyUrl(chainId, apiKey));
+}
+
+/**
+ * The supplied map must be the scheduled runtime's already-admitted map; never builds Dwellir.
+ * Chains outside ALCHEMY_CHAINS require an admitted registry-position Dwellir full-logs route
+ * with finalized-tag support (excluding supplemental routes, retained-only chains such as monad,
+ * and finalizedTagUnsupported chains such as viction).
+ */
 export function mintBurnRpcEndpoints(chainId: string, apiKey: string,
   chainRpcs?: ReadonlyMap<string, ChainRpcConfig>): readonly RpcEndpoint[] {
   if (chainId === "tron") return [];
-  const url = buildAlchemyUrl(chainId, apiKey);
-  if (!url) throw new Error(`Failed to build ${chainId} Alchemy URL`);
-  const dwellir = chainRpcs?.get(chainId)?.endpoints.find((endpoint) => endpoint.operator === "dwellir"
-    && !endpoint.routingDisabled && endpoint.logsHistory === "full");
-  // Log/header support does not imply arbitrary historical state. Conservation
-  // filters its separate hash-pinned state phase by stateHistory.
-  const incumbent = chainRpcs?.get(chainId)?.endpoints.find((endpoint) => endpoint.url === url);
-  const alchemy = { ...mintBurnAlchemyEndpoint(url),
-    ...(incumbent?.finalizedTagUnsupported ? { finalizedTagUnsupported: true } : {}) };
-  return dwellir ? [dwellir, alchemy] : [alchemy];
+  const chainEndpoints = chainRpcs?.get(chainId)?.endpoints ?? [];
+  const dwellir = chainEndpoints.find(isAdmittedMintBurnDwellirEndpoint);
+  const incumbentAlchemyUrl = apiKey ? buildAlchemyUrl(chainId, apiKey) : null;
+  if (incumbentAlchemyUrl) {
+    // Log/header support does not imply arbitrary historical state. Conservation
+    // filters its separate hash-pinned state phase by stateHistory.
+    const incumbent = chainEndpoints.find((endpoint) => endpoint.url === incumbentAlchemyUrl);
+    const alchemy = { ...mintBurnAlchemyEndpoint(incumbentAlchemyUrl),
+      ...(incumbent?.finalizedTagUnsupported ? { finalizedTagUnsupported: true } : {}) };
+    return dwellir ? [dwellir, alchemy] : [alchemy];
+  }
+  if (!dwellir) {
+    throw new Error(`No admitted mint/burn RPC endpoints for ${chainId}`);
+  }
+  // Secondary Alchemy failover behind Dwellir on CCIP_ARCHIVE_ALCHEMY_CHAINS (e.g. berachain, ink, xlayer):
+  // retain the registry endpoint's measured maxLogBlockSpan verbatim.
+  const secondaryAlchemy = chainEndpoints.find(
+    (endpoint) =>
+      endpoint.operator === "alchemy"
+      && endpoint.position === "registry"
+      && !endpoint.routingDisabled
+      && endpoint.logsHistory === "full"
+      && endpoint.finalizedTagUnsupported !== true,
+  );
+  return secondaryAlchemy ? [dwellir, secondaryAlchemy] : [dwellir];
 }
 
 /** CHAIN owns tag capability admission and strict number/hash/timestamp validation. */
@@ -54,7 +91,7 @@ export async function getMintBurnFinalizedHead(chainId: string, endpoints: reado
   });
 }
 
-function validateLogRange(result: AlchemyLogsFetchResult | null, contractAddress: string,
+export function validateMintBurnLogRange(result: AlchemyLogsFetchResult | null, contractAddress: string,
   topics: readonly AlchemyTopicFilter[], fromBlock: number, toBlock: number,
   priorLogs: readonly AlchemyLogEntry[] = []): AlchemyLogsFetchResult | null {
   if (!result) return null;
@@ -69,6 +106,148 @@ function validateLogRange(result: AlchemyLogsFetchResult | null, contractAddress
     return { ...result, logs: [], complete: false, scannedToBlock: fromBlock - 1,
       failureReason: error instanceof Error ? error.message : "invalid-raw-log" };
   }
+}
+
+export interface MintBurnMultiAddressLogsResult {
+  /** Per-lowercase-address complete, identity-validated fetch results with isolated log arrays. */
+  resultsByAddress: Map<string, AlchemyLogsFetchResult>;
+  calls: number;
+  forkConflict?: boolean;
+}
+
+/**
+ * Multi-address eth_getLogs prefetch with shared identity & cross-blockHash validation
+ * across address-split halves, block-range pages, failover endpoints and mint/burn directions.
+ * Returns only proven complete per-address results; incomplete addresses are omitted so
+ * callers fall back cleanly to single-address scanning.
+ */
+export async function fetchMintBurnLogsMultiAddress(
+  endpoints: readonly RpcEndpoint[],
+  contractAddresses: readonly string[],
+  topics: AlchemyTopicFilter[],
+  fromBlock: number,
+  toBlock: number,
+  budget: SubrequestBudget,
+  signal?: AbortSignal,
+  options?: {
+    deadlineMs?: number;
+    maxCalls?: number;
+    endpointHeads?: Map<string, number>;
+    validator?: MintBurnLogIdentityValidator;
+  },
+): Promise<MintBurnMultiAddressLogsResult> {
+  const uniqueAddresses = [...new Set(contractAddresses.map((address) => address.toLowerCase()))];
+  if (endpoints.length === 0 || uniqueAddresses.length === 0) {
+    return { resultsByAddress: new Map(), calls: 0 };
+  }
+
+  const validator = options?.validator ?? createMintBurnLogIdentityValidator();
+  let remainingCalls = options?.maxCalls != null ? Math.max(0, Math.floor(options.maxCalls)) : Number.MAX_SAFE_INTEGER;
+  let totalCalls = 0;
+  let pendingAddresses = [...uniqueAddresses];
+  const provenByAddress = new Map<string, AlchemyLogsFetchResult>();
+
+  const validateCompletedBatch = (
+    batchResults: Map<string, AlchemyLogsFetchResult>,
+    requested: readonly string[],
+  ): { accepted: string[]; forkConflict: boolean } => {
+    const completedAddresses = requested.filter((addr) => batchResults.get(addr)?.complete === true);
+    if (completedAddresses.length === 0) return { accepted: [], forkConflict: false };
+    const completedSet = new Set(completedAddresses);
+    const combinedLogs: AlchemyLogEntry[] = [];
+    for (const addr of completedAddresses) {
+      combinedLogs.push(...batchResults.get(addr)!.logs);
+    }
+    try {
+      const validated = validator.validateBatch(combinedLogs, completedSet, topics, fromBlock, toBlock);
+      const buckets = new Map<string, AlchemyLogEntry[]>(completedAddresses.map((addr) => [addr, []]));
+      for (const log of validated) {
+        buckets.get(log.address.toLowerCase())!.push(log);
+      }
+      for (const addr of completedAddresses) {
+        const raw = batchResults.get(addr)!;
+        provenByAddress.set(addr, {
+          logs: buckets.get(addr)!.slice(),
+          complete: true,
+          scannedToBlock: Math.max(fromBlock - 1, Math.min(toBlock, raw.scannedToBlock)),
+          calls: raw.calls,
+          maxDepth: raw.maxDepth,
+        });
+      }
+      return { accepted: completedAddresses, forkConflict: false };
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "invalid-raw-log";
+      return { accepted: [], forkConflict: reason === "inconsistent-log-block-hash" };
+    }
+  };
+
+  if (endpoints.length === 1) {
+    if (remainingCalls <= 0 || budgetExhausted(budget) || (options?.deadlineMs != null && Date.now() >= options.deadlineMs)) {
+      return { resultsByAddress: new Map(), calls: 0 };
+    }
+    const endpoint = endpoints[0]!;
+    const batch = await fetchAlchemyLogsMultiAddress(
+      endpoint.url, pendingAddresses, topics, fromBlock, toBlock, budget, signal,
+      {
+        ...(options?.deadlineMs != null ? { deadlineMs: options.deadlineMs } : {}),
+        maxSplitCalls: remainingCalls,
+        endpoint,
+        respectEndpointLogSpan: true,
+      },
+    );
+    totalCalls += batch.calls;
+    const outcome = validateCompletedBatch(batch.resultsByAddress, pendingAddresses);
+    if (outcome.forkConflict) {
+      provenByAddress.clear();
+      return { resultsByAddress: new Map(), calls: totalCalls, forkConflict: true };
+    }
+    return { resultsByAddress: provenByAddress, calls: totalCalls };
+  }
+
+  for (const endpoint of endpoints) {
+    throwIfAborted(signal);
+    if (pendingAddresses.length === 0 || remainingCalls <= 0 || budgetExhausted(budget)
+      || (options?.deadlineMs != null && Date.now() >= options.deadlineMs)) break;
+
+    let endpointHead = options?.endpointHeads?.get(endpoint.url);
+    if (endpointHead == null) {
+      if (remainingCalls <= 1) break;
+      const before = budget.count;
+      const head = await getAlchemyBlockNumber(endpoint.url, budget, signal, options?.deadlineMs);
+      const headCalls = budget.count - before;
+      totalCalls += headCalls;
+      remainingCalls -= headCalls;
+      if (head == null || !Number.isSafeInteger(head) || head < 0) continue;
+      endpointHead = head;
+      options?.endpointHeads?.set(endpoint.url, endpointHead);
+    }
+    if (endpointHead < toBlock || remainingCalls <= 0) continue;
+
+    const batch = await fetchAlchemyLogsMultiAddress(
+      endpoint.url, pendingAddresses, topics, fromBlock, toBlock, budget, signal,
+      {
+        ...(options?.deadlineMs != null ? { deadlineMs: options.deadlineMs } : {}),
+        maxSplitCalls: remainingCalls,
+        endpoint,
+        headBlock: endpointHead,
+        respectEndpointLogSpan: true,
+      },
+    );
+    totalCalls += batch.calls;
+    remainingCalls -= batch.calls;
+
+    const outcome = validateCompletedBatch(batch.resultsByAddress, pendingAddresses);
+    if (outcome.forkConflict) {
+      provenByAddress.clear();
+      return { resultsByAddress: new Map(), calls: totalCalls, forkConflict: true };
+    }
+    if (outcome.accepted.length > 0) {
+      const acceptedSet = new Set(outcome.accepted);
+      pendingAddresses = pendingAddresses.filter((addr) => !acceptedSet.has(addr));
+    }
+  }
+
+  return { resultsByAddress: provenByAddress, calls: totalCalls };
 }
 
 /** Resume only at the proven contiguous frontier, discarding logs beyond an unproven gap. */
@@ -97,8 +276,18 @@ export async function fetchMintBurnLogs(endpoints: readonly RpcEndpoint[], contr
       calls: budget.count - before, maxDepth: result.maxSplitDepth, failureReason: result.reason ?? undefined };
   }
   if (endpoints.length === 1) {
-    return validateLogRange(await fetchAlchemyLogs(endpoints[0].url, contractAddress, topics, fromBlock, toBlock, budget, signal,
-      options?.deadlineMs != null ? { deadlineMs: options.deadlineMs } : undefined), contractAddress, topics, fromBlock, toBlock, options?.priorLogs);
+    const endpoint = endpoints[0]!;
+    const needsEndpointOptions = endpoint.operator === "dwellir"
+      || endpoint.maxLogBlockSpan != null
+      || endpoint.maxLogResults != null;
+    const logOptions = options?.deadlineMs != null || needsEndpointOptions
+      ? {
+          ...(options?.deadlineMs != null ? { deadlineMs: options.deadlineMs } : {}),
+          ...(needsEndpointOptions ? { endpoint, respectEndpointLogSpan: true } : {}),
+        }
+      : undefined;
+    return validateMintBurnLogRange(await fetchAlchemyLogs(endpoint.url, contractAddress, topics, fromBlock, toBlock, budget, signal, logOptions),
+      contractAddress, topics, fromBlock, toBlock, options?.priorLogs);
   }
   let combined: AlchemyLogsFetchResult | null = null;
   let start = fromBlock;
@@ -117,8 +306,9 @@ export async function fetchMintBurnLogs(endpoints: readonly RpcEndpoint[], contr
         failureReason: "provider-head-lag" };
       continue;
     }
-    const result = validateLogRange(await fetchAlchemyLogs(endpoint.url, contractAddress, topics, start, endpointTo, budget, signal,
-      endpoint.operator === "dwellir" ? { ...options, endpoint } : options?.deadlineMs != null ? { deadlineMs: options.deadlineMs } : undefined),
+    const result = validateMintBurnLogRange(await fetchAlchemyLogs(endpoint.url, contractAddress, topics, start, endpointTo, budget, signal,
+      { ...(options?.deadlineMs != null ? { deadlineMs: options.deadlineMs } : {}),
+        endpoint, headBlock: endpointHead, respectEndpointLogSpan: true }),
       contractAddress, topics, start, endpointTo);
     if (!result) continue;
     if (result.complete && endpointTo < toBlock) {
@@ -136,10 +326,10 @@ export async function fetchMintBurnLogs(endpoints: readonly RpcEndpoint[], contr
       combined.complete = result.complete;
       combined.failureReason = result.failureReason;
     }
-    if (result.complete) return validateLogRange(combined, contractAddress, topics, fromBlock, toBlock, options?.priorLogs);
+    if (result.complete) return validateMintBurnLogRange(combined, contractAddress, topics, fromBlock, toBlock, options?.priorLogs);
     start = Math.max(start, result.scannedToBlock + 1);
   }
-  return validateLogRange(combined, contractAddress, topics, fromBlock, toBlock, options?.priorLogs);
+  return validateMintBurnLogRange(combined, contractAddress, topics, fromBlock, toBlock, options?.priorLogs);
 }
 
 export async function resolveMintBurnBlockTimestamps(endpoints: readonly RpcEndpoint[], blocks: number[],

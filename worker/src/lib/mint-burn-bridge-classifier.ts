@@ -9,14 +9,13 @@
  * Pure function: no I/O, no DB access.
  * Async orchestration wrapper: ../mint-burn-pipeline/classification.ts
  */
-import type { MintBurnBridgeDetectionConfig } from "./mint-burn-contracts";
+import { normalizeMintBurnBridgeDetections, type MintBurnBridgeDetection } from "./mint-burn-contracts-types";
 import type {
   MintBurnBridgeClassifiableRow,
   MintBurnTxContext,
 } from "./mint-burn-bridge-classifier-types";
 import {
-  classifyLayerZeroOft,
-  classifyPoolBridge,
+  classifyCompositeBridge,
   setDefaultClassification,
 } from "./mint-burn-bridge-classifier-protocols";
 
@@ -27,19 +26,15 @@ export type {
 
 export function classifyBridgeAwareBurnRows(
   rows: MintBurnBridgeClassifiableRow[],
-  detection: MintBurnBridgeDetectionConfig | undefined,
+  detection: MintBurnBridgeDetection | undefined,
   txContextByHash: Map<string, MintBurnTxContext | null>,
 ): void {
   for (const row of rows) {
     setDefaultClassification(row);
   }
 
-  if (!detection) return;
+  const detectors = normalizeMintBurnBridgeDetections(detection);
+  if (detectors.length === 0) return;
 
-  if (detection.protocol === "layerzero-oft") {
-    classifyLayerZeroOft(rows, detection, txContextByHash);
-    return;
-  }
-
-  classifyPoolBridge(rows, detection, txContextByHash);
+  classifyCompositeBridge(rows, detectors, txContextByHash);
 }

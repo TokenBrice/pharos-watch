@@ -28,10 +28,11 @@ import {
 } from "../../scripts/lib/cli-args.mjs";
 import { MINT_BURN_CONFIGS } from "../src/lib/mint-burn-contracts";
 import type { MintBurnContractConfig, MintBurnEventDef } from "../src/lib/mint-burn-contracts";
-import { buildAlchemyUrl, fetchAlchemyLogs, getAlchemyBlockNumber } from "../src/lib/alchemy-logs";
+import { getAlchemyBlockNumber } from "../src/lib/alchemy-logs";
 import type { AlchemyLogEntry } from "../src/lib/alchemy-logs";
+import { buildChainRpcs, type RpcEndpoint } from "../src/lib/chain-registry";
 import { eventDefTopicFilters } from "../src/cron/mint-burn/sync-config";
-import { mintBurnAlchemyEndpoint } from "../src/lib/mint-burn-pipeline/rpc";
+import { fetchMintBurnLogs, mintBurnRpcEndpoints } from "../src/lib/mint-burn-pipeline/rpc";
 import { renderMintBurnConservationRuntime } from "../../scripts/maintenance/generate-mint-burn-conservation-runtime";
 import { fetchEvmRpcBatchDetailed } from "../src/lib/evm-rpc";
 import {
@@ -53,8 +54,8 @@ const USAGE = `Usage: npm run audit:mint-burn-conservation-admission -- --ids <c
 
 Audits the raw-token conservation equation (mint - burn = totalSupply delta) for
 every MINT_BURN_CONFIGS config of the requested stablecoin ids over a frozen
-window, using the production audit path. Credentials: ALCHEMY_API_KEY (env or
-ignored root .env.local).
+window, using the production audit path. Credentials: ALCHEMY_API_KEY and/or
+DWELLIR_API_KEY (env or ignored root .env.local).
 
 Options:
   --ids <csv>              Comma-separated stablecoin ids (required)
@@ -200,28 +201,32 @@ function installReplayingFetch(journalExchanges: readonly JournalExchange[], onE
   }) as typeof fetch;
 }
 
-async function fetchBlockTimestamp(rpcUrl: string, block: number, budget: { count: number; limit: number }): Promise<number | null> {
-  budget.count++;
-  const result = await fetchEvmRpcBatchDetailed(undefined,
-    [{ method: "eth_getBlockByNumber", params: [`0x${block.toString(16)}`, false] }],
-    { extraRpcUrls: [rpcUrl], maxRetries: 0, timeoutMs: 30_000 });
-  const header = result && result.errors.length === 0 ? result.results[0] : null;
-  if (header === null || header === undefined || typeof header !== "object" || !("timestamp" in header) ||
-    typeof header.timestamp !== "string" || !/^0x[0-9a-f]+$/i.test(header.timestamp)) return null;
-  return Number(BigInt(header.timestamp));
+async function fetchBlockTimestamp(endpoints: readonly RpcEndpoint[], block: number, budget: { count: number; limit: number }): Promise<number | null> {
+  for (const endpoint of endpoints) {
+    budget.count++;
+    const result = await fetchEvmRpcBatchDetailed(undefined,
+      [{ method: "eth_getBlockByNumber", params: [`0x${block.toString(16)}`, false] }],
+      { extraRpcUrls: [endpoint.url], maxRetries: 0, timeoutMs: 30_000 });
+    const header = result && result.errors.length === 0 ? result.results[0] : null;
+    if (header !== null && header !== undefined && typeof header === "object" && "timestamp" in header &&
+      typeof header.timestamp === "string" && /^0x[0-9a-f]+$/i.test(header.timestamp)) {
+      return Number(BigInt(header.timestamp));
+    }
+  }
+  return null;
 }
 
 /**
  * Last block with timestamp <= target, by binary search over eth_getBlockByNumber.
  * Block timestamps are non-decreasing, so the usual ordered-search invariant applies.
  */
-async function findBlockAtOrBefore(rpcUrl: string, toBlock: number, target: number,
+async function findBlockAtOrBefore(endpoints: readonly RpcEndpoint[], toBlock: number, target: number,
   budget: { count: number; limit: number }): Promise<number | null> {
   let lo = 0;
   let hi = toBlock;
   while (lo < hi) {
     const mid = lo + ((hi - lo + 1) >> 1);
-    const timestamp = await fetchBlockTimestamp(rpcUrl, mid, budget);
+    const timestamp = await fetchBlockTimestamp(endpoints, mid, budget);
     if (timestamp === null) return null;
     if (timestamp <= target) lo = mid;
     else hi = mid - 1;
@@ -229,17 +234,17 @@ async function findBlockAtOrBefore(rpcUrl: string, toBlock: number, target: numb
   return lo;
 }
 
-async function resolveWindow(rpcUrl: string, toBlock: number, windowSeconds: number, windowBlocks: number | null,
+async function resolveWindow(endpoints: readonly RpcEndpoint[], toBlock: number, windowSeconds: number, windowBlocks: number | null,
   budget: { count: number; limit: number }): Promise<AuditWindow | null> {
   if (windowBlocks !== null) {
     const fromBlock = toBlock - windowBlocks + 1;
     return fromBlock >= 1 ? { fromBlock, toBlock } : null;
   }
-  const toTimestamp = await fetchBlockTimestamp(rpcUrl, toBlock, budget);
+  const toTimestamp = await fetchBlockTimestamp(endpoints, toBlock, budget);
   if (toTimestamp === null) return null;
   const target = toTimestamp - windowSeconds;
   if (target < 0) return null;
-  const boundary = await findBlockAtOrBefore(rpcUrl, toBlock, target, budget);
+  const boundary = await findBlockAtOrBefore(endpoints, toBlock, target, budget);
   if (boundary === null) return null;
   const fromBlock = boundary + 1;
   return fromBlock <= toBlock ? { fromBlock, toBlock } : null;
@@ -480,24 +485,9 @@ export async function runAdmissionAuditCli(
   const lawFor: MintBurnConservationLawResolver = (config) =>
     candidateEntryFor(reviews.get(reviewedConservationIdentityKey(config.chain.chainId, config.stablecoinId, config.contractAddress, config.decimals)), config);
   const networkConfigs = configs.filter((config) => lawFor(config)?.disposition !== "unsupported");
-  const rpcUrlByChain = new Map<string, string>();
-  if (networkConfigs.length > 0) {
-    const envFile = resolve(REPO_ROOT, ".env.local");
-    if (existsSync(envFile)) process.loadEnvFile(envFile);
-    const alchemyApiKey = process.env.ALCHEMY_API_KEY?.trim();
-    // Replay never reaches the network; a placeholder only shapes the redacted match URL.
-    const apiKeyForUrls = alchemyApiKey != null && alchemyApiKey.length > 0
-      ? alchemyApiKey : replayPath !== null ? "replay-no-network" : null;
-    assertCliUsage(apiKeyForUrls !== null, "ALCHEMY_API_KEY not found in env or .env.local");
-    for (const chainId of new Set(networkConfigs.map((config) => config.chain.chainId))) {
-      const url = buildAlchemyUrl(chainId, apiKeyForUrls);
-      assertCliUsage(url !== null, `no Alchemy endpoint for chain ${chainId}`);
-      rpcUrlByChain.set(chainId, url!);
-    }
-  }
-
   const exchanges: JournalExchange[] = [];
   let replayHeader: JournalRunHeader | null = null;
+  let replayEntries: JournalExchange[] = [];
   let replayedJournal: string | null = null;
   if (replayPath !== null) {
     assertCliUsage(existsSync(replayPath), `journal not found: ${replayPath}`);
@@ -509,8 +499,53 @@ export async function runAdmissionAuditCli(
       throw new CliUsageError(`journal ${replayPath} has no run header`);
     }
     replayHeader = first;
-    installReplayingFetch(parsed.filter((line): line is JournalExchange => line.kind === "exchange"),
-      (exchange) => exchanges.push(exchange));
+    replayEntries = parsed.filter((line): line is JournalExchange => line.kind === "exchange");
+  }
+
+  const rpcEndpointsByChain = new Map<string, readonly RpcEndpoint[]>();
+  if (networkConfigs.length > 0) {
+    const envFile = resolve(REPO_ROOT, ".env.local");
+    if (existsSync(envFile)) process.loadEnvFile(envFile);
+    const envAlchemyKey = process.env.ALCHEMY_API_KEY?.trim() || undefined;
+    const envDwellirKey = process.env.DWELLIR_API_KEY?.trim() || undefined;
+    // Replay never reaches the network; placeholders match whichever providers the journal recorded.
+    const hasHostSuffix = (rawUrl: string, suffix: string): boolean => {
+      try {
+        return new URL(rawUrl).hostname.toLowerCase().endsWith(suffix);
+      } catch {
+        return false;
+      }
+    };
+    const journalUsesDwellir = replayEntries.some((entry) => hasHostSuffix(entry.url, ".n.dwellir.com"));
+    const journalUsesAlchemy = replayEntries.some((entry) => hasHostSuffix(entry.url, ".g.alchemy.com"));
+    const effectiveAlchemyKey = replayPath !== null
+      ? (envAlchemyKey ?? (journalUsesAlchemy || !journalUsesDwellir ? "replay-no-network" : undefined))
+      : envAlchemyKey;
+    const effectiveDwellirKey = replayPath !== null
+      ? (journalUsesDwellir ? (envDwellirKey ?? "replay-no-network") : undefined)
+      : envDwellirKey;
+    assertCliUsage(effectiveAlchemyKey != null || effectiveDwellirKey != null,
+      "ALCHEMY_API_KEY or DWELLIR_API_KEY not found in env or .env.local");
+    const chainRpcs = buildChainRpcs(
+      effectiveAlchemyKey,
+      undefined,
+      effectiveDwellirKey ? { dwellirApiKey: effectiveDwellirKey } : undefined,
+    );
+    for (const chainId of new Set(networkConfigs.map((config) => config.chain.chainId))) {
+      let endpoints: readonly RpcEndpoint[];
+      try {
+        endpoints = mintBurnRpcEndpoints(chainId, effectiveAlchemyKey ?? "", chainRpcs);
+      } catch (error) {
+        assertCliUsage(false, error instanceof Error ? error.message : `no admitted RPC endpoint for chain ${chainId}`);
+        throw error;
+      }
+      assertCliUsage(endpoints.length > 0, `no admitted RPC endpoint for chain ${chainId}`);
+      rpcEndpointsByChain.set(chainId, endpoints);
+    }
+  }
+
+  if (replayPath !== null) {
+    installReplayingFetch(replayEntries, (exchange) => exchanges.push(exchange));
   } else {
     installJournalingFetch((exchange) => exchanges.push(exchange));
   }
@@ -520,7 +555,7 @@ export async function runAdmissionAuditCli(
   const windowsByChain = new Map<string, ChainWindows>();
   if (replayHeader !== null) {
     checkedAt = replayHeader.checkedAt;
-    for (const chainId of rpcUrlByChain.keys()) {
+    for (const chainId of rpcEndpointsByChain.keys()) {
       const stored = replayHeader.windows[chainId];
       assertCliUsage(stored != null, `journal header has no window for chain ${chainId}`);
       windowsByChain.set(chainId, {
@@ -531,20 +566,24 @@ export async function runAdmissionAuditCli(
     }
   } else {
     checkedAt = Math.floor(Date.now() / 1000);
-    for (const [chainId, rpcUrl] of rpcUrlByChain) {
+    for (const [chainId, endpoints] of rpcEndpointsByChain) {
       let toBlock = toBlockArg;
       if (toBlock === null) {
-        const head = await getAlchemyBlockNumber(rpcUrl, budget);
+        let head: number | null = null;
+        for (const endpoint of endpoints) {
+          head = await getAlchemyBlockNumber(endpoint.url, budget);
+          if (head !== null) break;
+        }
         assertCliUsage(head !== null, `chain head unavailable for ${chainId}`);
         toBlock = head! - HEAD_CONFIRMATION_BLOCKS;
         assertCliUsage(toBlock >= 1, `derived window end below genesis for ${chainId}`);
       }
-      const primary = await resolveWindow(rpcUrl, toBlock, windowSeconds, windowBlocks, budget);
+      const primary = await resolveWindow(endpoints, toBlock, windowSeconds, windowBlocks, budget);
       assertCliUsage(primary !== null, `could not resolve a window for ${chainId}`);
       let second: AuditWindow | null = null;
       if (secondWindowTo !== null) {
         const secondTo = secondWindowTo === "auto" ? primary!.fromBlock - 1 : secondWindowTo;
-        second = await resolveWindow(rpcUrl, secondTo, windowSeconds, windowBlocks, budget);
+        second = await resolveWindow(endpoints, secondTo, windowSeconds, windowBlocks, budget);
         assertCliUsage(second !== null, `could not resolve the second window for ${chainId}`);
         assertCliUsage(second!.toBlock < primary!.fromBlock || second!.fromBlock > primary!.toBlock,
           "the second window must be disjoint from the primary window");
@@ -568,10 +607,11 @@ export async function runAdmissionAuditCli(
   }
   const boundaries = await fetchConservationBoundaries({
     requests: boundaryRequests,
-    rpcEndpointsByChain: new Map([...rpcUrlByChain].map(([chainId, url]) => [chainId, [mintBurnAlchemyEndpoint(url)]])),
+    rpcEndpointsByChain,
     budget, checkedAt, lawFor,
   });
 
+  const endpointHeadsByChain = new Map<string, Map<string, number>>();
   const audits: ConfigAudit[] = [];
   for (const config of configs) {
     if (lawFor(config)?.disposition === "unsupported") {
@@ -584,20 +624,25 @@ export async function runAdmissionAuditCli(
       audits.push({ config, window: null, record });
       continue;
     }
-    const rpcUrl = rpcUrlByChain.get(config.chain.chainId)!;
+    const endpoints = rpcEndpointsByChain.get(config.chain.chainId)!;
+    let endpointHeads = endpointHeadsByChain.get(config.chain.chainId);
+    if (!endpointHeads) {
+      endpointHeads = new Map<string, number>();
+      endpointHeadsByChain.set(config.chain.chainId, endpointHeads);
+    }
     for (const window of windowsOf(config)) {
       const batches: Array<{ eventDef: MintBurnEventDef; logs: AlchemyLogEntry[] }> = [];
       const conservationBatches: ConservationLogBatch[] = [];
       let complete = true;
       for (const eventDef of config.events) {
-        const fetched = await fetchAlchemyLogs(rpcUrl, config.contractAddress, eventDefTopicFilters(eventDef),
-          window.fromBlock, window.toBlock, budget);
+        const fetched = await fetchMintBurnLogs(endpoints, config.contractAddress, eventDefTopicFilters(eventDef),
+          window.fromBlock, window.toBlock, budget, undefined, { endpointHeads });
         if (!fetched || !fetched.complete || fetched.scannedToBlock < window.toBlock) complete = false;
         if (fetched) batches.push({ eventDef, logs: fetched.logs });
       }
       for (const eventDef of lawFor(config)?.conservationOnlyEvents ?? []) {
-        const fetched = await fetchAlchemyLogs(rpcUrl, eventDef.emitter ?? config.contractAddress,
-          eventDefTopicFilters(eventDef), window.fromBlock, window.toBlock, budget);
+        const fetched = await fetchMintBurnLogs(endpoints, eventDef.emitter ?? config.contractAddress,
+          eventDefTopicFilters(eventDef), window.fromBlock, window.toBlock, budget, undefined, { endpointHeads });
         if (!fetched || !fetched.complete || fetched.scannedToBlock < window.toBlock) complete = false;
         if (fetched) conservationBatches.push({ eventDef, logs: fetched.logs });
       }

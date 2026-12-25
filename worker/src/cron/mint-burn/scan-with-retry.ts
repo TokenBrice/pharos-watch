@@ -1,7 +1,7 @@
 import { throwIfAborted } from "../../lib/abort";
 import { withRpcRequestScope } from "../../lib/rpc-request-observer";
 import { conservationOnlyEventDefsFor, fetchConservationBoundaries, needsMintBurnConservationBoundaries } from "../../lib/mint-burn-conservation";
-import { syncMintBurnConfig, type SyncMintBurnConfigInput, type SyncMintBurnConfigResult } from "./sync-config";
+import { eventDefLabel, syncMintBurnConfig, type SyncMintBurnConfigInput, type SyncMintBurnConfigResult } from "./sync-config";
 import { TRON_RPC_MAX_BLOCK_SPAN } from "@shared/lib/tron-jsonrpc";
 import { isDurableMintBurnDecodeReceipt } from "../../lib/mint-burn-pipeline/scan-policy";
 
@@ -9,16 +9,23 @@ export const MINT_BURN_MAX_SCAN_ATTEMPTS = 4;
 // Header, pinned supply/state, then header recheck: three healthy batch requests.
 export const MINT_BURN_RETRY_BOUNDARY_REQUESTS = 3;
 
-/** Fund logs plus event timestamps and proof headers, even with cold caches. */
+/**
+ * Fund logs plus event timestamps and proof headers, even with cold caches.
+ * `prefetchedEventCount` discounts ONLY attempt-0 standard config events already
+ * proven at the exact prefetched range; conservation-only sidecar events stay charged.
+ */
 export function mintBurnScanRequestFloor(input: Pick<SyncMintBurnConfigInput,
-  "config" | "fromBlock" | "scanTo" | "rpcEndpoints" | "endpointHeads">): number {
+  "config" | "fromBlock" | "scanTo" | "rpcEndpoints" | "endpointHeads"> & { prefetchedEventCount?: number }): number {
   const preferred = input.rpcEndpoints[0];
   const pages = input.config.chain.chainId === "tron"
     ? Math.ceil((input.scanTo - input.fromBlock + 1) / TRON_RPC_MAX_BLOCK_SPAN)
     : preferred?.operator === "dwellir" && preferred.maxLogBlockSpan
     ? Math.ceil((input.scanTo - input.fromBlock + 1) / preferred.maxLogBlockSpan) : 1;
-  const headRequest = input.rpcEndpoints.length > 1 && preferred && !input.endpointHeads?.has(preferred.url) ? 1 : 0;
-  return pages * (input.config.events.length + conservationOnlyEventDefsFor(input.config).length) + headRequest + 2;
+  const discounted = Math.max(0, Math.min(input.config.events.length, Math.floor(input.prefetchedEventCount ?? 0)));
+  const unprefetchedEvents = input.config.events.length - discounted;
+  const logEventsToFetch = unprefetchedEvents + conservationOnlyEventDefsFor(input.config).length;
+  const headRequest = logEventsToFetch > 0 && input.rpcEndpoints.length > 1 && preferred && !input.endpointHeads?.has(preferred.url) ? 1 : 0;
+  return pages * logEventsToFetch + headRequest + 2;
 }
 
 /** A failed large scan never licenses a cursor skip. Re-run successively smaller
@@ -41,7 +48,17 @@ export async function syncMintBurnConfigWithRetries(input: SyncMintBurnConfigInp
   for (let attempt = 0; ; attempt++) {
     throwIfAborted(input.signal);
     const remaining = Math.max(0, input.configBudgetLimit - used);
-    const minimumRequests = mintBurnScanRequestFloor({ ...input, scanTo }) + (attempt > 0 ? boundaryRequests : 0);
+    // Discount ONLY on attempt 0 at the exact prefetched range; never discount retries or next ranges.
+    const exactPrefetch = attempt === 0
+      && input.prefetchedLogs != null
+      && input.prefetchedLogs.fromBlock === input.fromBlock
+      && input.prefetchedLogs.scanTo === scanTo
+      ? input.prefetchedLogs
+      : undefined;
+    const prefetchedEventCount = exactPrefetch
+      ? input.config.events.filter((eventDef) => exactPrefetch.byEventLabel.get(eventDefLabel(eventDef))?.complete === true).length
+      : 0;
+    const minimumRequests = mintBurnScanRequestFloor({ ...input, scanTo, prefetchedEventCount }) + (attempt > 0 ? boundaryRequests : 0);
     const halfTo = input.fromBlock + Math.floor((scanTo - input.fromBlock) / 2);
     const retryMinimum = mintBurnScanRequestFloor({ ...input, scanTo: halfTo }) + boundaryRequests;
     const canReserveRetry = attempt < MINT_BURN_MAX_SCAN_ATTEMPTS - 1
@@ -60,7 +77,7 @@ export async function syncMintBurnConfigWithRetries(input: SyncMintBurnConfigInp
       conservationBoundary = boundaries.get(input.key);
     }
     result = await withRpcRequestScope({ kind: "config-attempt", key: input.key, affectsRun: true }, () =>
-      syncMintBurnConfig({ ...input, scanTo, conservationBoundary,
+      syncMintBurnConfig({ ...input, scanTo, conservationBoundary, prefetchedLogs: exactPrefetch,
         configBudgetLimit: Math.max(0, attemptBudget.limit - attemptBudget.count) }), () => false);
     used += attemptBudget.count + result.summary.requestBudgetUsed;
     attempts.push({ scanTo, requestBudgetUsed: attemptBudget.count + result.summary.requestBudgetUsed,
