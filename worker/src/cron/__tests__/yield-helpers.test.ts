@@ -48,7 +48,7 @@ it("binds V2 history to the reviewed deposit, provider clock and publication saf
     ["/v0/vaults-v1?limit=1000", { data: [] }], ["/v0/vaults-v2?limit=1000", { data: [row] }],
     [`/v0/tokens/${chain_id}:${asset}/price`, { data: { chain_id, address: asset, timestamp, price: 0.05 } }],
     [`/v1/vaults-v2/${key}/state`, { data: { chain_id, address: vault_address, last_accrual_timestamp: timestamp, total_assets: "10000000000000" } }],
-    [`/v0/vaults-v2/${key}/apy/history?lookback=six_hours`, { params: row, data: [{ timestamp, apy: 0.02, apy_excluding_loss: 0.04 }] }],
+    [`/v0/vaults-v2/${key}/apy/history?lookback=seven_days`, { params: row, data: [{ timestamp, apy: 0.02, apy_excluding_loss: 0.04 }] }],
   ]);
   vi.spyOn(globalThis, "fetch").mockImplementation(async url => Response.json(replies.get(String(url).replace("https://api.morpho.org", ""))));
   const fetchVaults = () => fetchMorphoVaultSources(undefined, MORPHO_V2_VAULTS);
@@ -64,182 +64,73 @@ it("binds V2 history to the reviewed deposit, provider clock and publication saf
   expect(await fetchVaults()).toMatchObject({ candidates: [], degradedReason: "morpho-vault-identity-mismatch" });
 });
 
-describe("getRankingStaleThresholdMs", () => {
-  it("keeps price-derived rows on the daily snapshot threshold", () => {
-    expect(getRankingStaleThresholdMs("price-derived", "price-derived")).toBe(PRICE_DERIVED_STALE_THRESHOLD_MS);
-  });
-
-  it("uses the daily benchmark window for rate-derived rows", () => {
-    expect(getRankingStaleThresholdMs("rate-derived", "rate-derived")).toBe(RATE_DERIVED_STALE_THRESHOLD_MS);
-  });
-
-  it("uses the supplemental threshold for protocol-api rows", () => {
-    const k = (s: string) => getRankingStaleThresholdMs("protocol-api", `protocol-api:${s}:ethereum:0x1`);
+describe("getRankingStaleThresholdMs and getComparisonAnchorStaleThresholdMs", () => {
+  it("resolves stale and anchor thresholds across source classes", () => {
+    const day45 = 45 * 86_400_000;
+    const cases: Array<[string, string, number]> = [
+      ["price-derived", "price-derived", PRICE_DERIVED_STALE_THRESHOLD_MS],
+      ["rate-derived", "rate-derived", RATE_DERIVED_STALE_THRESHOLD_MS],
+      ["onchain", "onchain:sky-ssr", STALE_THRESHOLD_MS],
+      ["onchain", "onchain:eutbl-spiko", BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC * 1000],
+      ["onchain", "onchain:mglo-midas-fasanara", day45],
+      ["onchain", "aave-v3-onchain:ethereum:0xasset", SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS],
+      ["onchain", "compound-v3:ethereum:0xasset", SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS],
+      ["protocol-api", "protocol-api:beefy:ethereum:0x1", SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS],
+      ["protocol-api", "protocol-api:morpho-vault:ethereum:0x1", MORPHO_SUPPLEMENTAL_STALE_THRESHOLD_MS],
+      ["protocol-api", "protocol-api:morpho-net:ethereum:0x1", STALE_THRESHOLD_MS],
+      ["protocol-api", "protocol-api:pendle:ethereum:0xpool", PENDLE_SUPPLEMENTAL_STALE_THRESHOLD_MS],
+      ["protocol-api", "protocol-api:hashnote-usyc", SLOW_NAV_SOURCE_STALE_THRESHOLD_MS],
+      ["protocol-api", "protocol-api:re-protocol-reusd", SLOW_NAV_SOURCE_STALE_THRESHOLD_MS],
+      ["protocol-api", "protocol-api:jltxx", BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC * 1000],
+      ["defillama", "protocol-api:hashnote-usyc", STALE_THRESHOLD_MS],
+    ];
+    for (const [src, key, expected] of cases) expect(getRankingStaleThresholdMs(src, key), `${src}:${key}`).toBe(expected);
     expect(MORPHO_SUPPLEMENTAL_STALE_THRESHOLD_MS).toBe(CRON_INTERVALS["sync-yield-supplemental"] * 2000);
-    expect([k("beefy"), k("morpho-vault"), k("morpho-net")]).toEqual([
-      SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS, MORPHO_SUPPLEMENTAL_STALE_THRESHOLD_MS, STALE_THRESHOLD_MS,
-    ]);
     expect(getRankingAgingThresholdMs("protocol-api", "protocol-api:morpho-vault:ethereum:0x1")).toBe(21_600_000);
-  });
-
-  it("uses the daily pendle budget for pendle rows", () => {
-    expect(getRankingStaleThresholdMs("protocol-api", "protocol-api:pendle:ethereum:0xpool")).toBe(
-      PENDLE_SUPPLEMENTAL_STALE_THRESHOLD_MS,
-    );
-  });
-
-  it("matches slow protocol-native NAV sources to their adapter freshness window", () => {
-    expect(getRankingStaleThresholdMs("protocol-api", "protocol-api:hashnote-usyc")).toBe(
-      SLOW_NAV_SOURCE_STALE_THRESHOLD_MS,
-    );
-    expect(getRankingStaleThresholdMs("protocol-api", "protocol-api:re-protocol-reusd")).toBe(
-      SLOW_NAV_SOURCE_STALE_THRESHOLD_MS,
-    );
-    expect(getRankingStaleThresholdMs("protocol-api", "protocol-api:jltxx")).toBe(
-      BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC * 1000,
-    );
-    // Friday holiday: Thursday's price is still the newest at the Tuesday 00:55 UTC run.
-    expect(classifyYieldSourceAgeTier({
-      dataSource: "protocol-api", sourceKey: "protocol-api:jltxx",
-      sourceAgeSeconds: (Date.parse("2026-12-29T00:55:00Z") - Date.parse("2026-12-24T00:00:00Z")) / 1000,
-    })).toBe("aging");
-    expect(classifyYieldSourceAgeTier({
-      dataSource: "protocol-api", sourceKey: "protocol-api:jltxx",
-      sourceAgeSeconds: BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC + 1,
-    })).toBe("stale");
-    expect(getRankingStaleThresholdMs("defillama", "protocol-api:hashnote-usyc")).toBe(STALE_THRESHOLD_MS);
-  });
-
-  it("uses the supplemental threshold for optional onchain source keys", () => {
-    expect(getRankingStaleThresholdMs("onchain", "aave-v3-onchain:ethereum:0xasset")).toBe(
-      SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS,
-    );
-    expect(getRankingStaleThresholdMs("onchain", "compound-v3:ethereum:0xasset")).toBe(
-      SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS,
-    );
-  });
-
-  it("keeps deterministic onchain rows on the hourly threshold", () => {
-    expect(getRankingStaleThresholdMs("onchain", "onchain:sky-ssr")).toBe(STALE_THRESHOLD_MS);
-  });
-});
-
-describe("getComparisonAnchorStaleThresholdMs", () => {
-  it("uses the full intentional anchor window for price-derived sources", () => {
-    expect(getComparisonAnchorStaleThresholdMs("price-derived", "price-derived")).toBe(45 * 24 * 3600 * 1000);
-  });
-
-  it("retains the two-week guard for ordinary exchange-rate anchors", () => {
-    expect(getComparisonAnchorStaleThresholdMs("onchain", "onchain:test")).toBe(14 * 24 * 3600 * 1000);
+    expect(classifyYieldSourceAgeTier({ dataSource: "protocol-api", sourceKey: "protocol-api:jltxx",
+      sourceAgeSeconds: (Date.parse("2026-12-29T00:55:00Z") - Date.parse("2026-12-24T00:00:00Z")) / 1000 })).toBe("aging");
+    expect(classifyYieldSourceAgeTier({ dataSource: "protocol-api", sourceKey: "protocol-api:jltxx",
+      sourceAgeSeconds: BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC + 1 })).toBe("stale");
+    for (const [src, key, expected] of [
+      ["price-derived", "price-derived", day45], ["onchain", "onchain:test", 14 * 86_400_000],
+      ["onchain", "onchain:mglo-midas-fasanara", day45], ["onchain", "onchain:susdat-saturn", day45],
+    ] as const) expect(getComparisonAnchorStaleThresholdMs(src, key), `${src}:${key}`).toBe(expected);
   });
 });
 
 describe("computeApyFromRate", () => {
-  it("returns 0 for identical rates", () => {
+  it("handles valid, invalid, overflowing and extreme rate annualization", () => {
     expect(computeApyFromRate(1.05, 1.05, 30)).toBe(0);
-  });
-
-  it("keeps invalid inputs and windows unavailable with a reason", () => {
-    expect(computeApyFromRate(0, 1, 1)).toEqual({ reason: "invalid-input" });
-    expect(computeApyFromRate(1, 0, 1)).toEqual({ reason: "invalid-input" });
-    expect(computeApyFromRate(Infinity, 1, 7)).toEqual({ reason: "invalid-input" });
-    for (const days of [0, -1, NaN, Infinity]) {
-      expect(computeApyFromRate(1, 1, days)).toEqual({ reason: "invalid-window" });
-    }
-  });
-
-  it("rejects overflow without turning it into a zero yield observation", () => {
-    expect(computeApyFromRate(1, 1e-20, 7)).toEqual({ reason: "non-finite-annualization" });
-    expect(computeApyFromPrice(1, 1e-20, 7)).toEqual({ reason: "non-finite-annualization" });
-  });
-
-  it("returns negative APY for decreasing rate", () => {
     expect(computeApyFromRate(0.99, 1.0, 7)).toBeLessThan(0);
-  });
-
-  it("computes expected APY for a 7-day vault rate change", () => {
-    // Rate went from 1.0 to 1.001 over 7 days
-    // (1.001)^(365.25/7) - 1 ≈ 0.05343 → 5.34%
     expect(computeApyFromRate(1.001, 1.0, 7)).toBeCloseTo(5.34, 0);
-  });
-
-  it("aliases computeApyFromPrice", () => {
     expect(computeApyFromRate(1.05, 1.0, 30)).toBe(computeApyFromPrice(1.05, 1.0, 30));
-  });
-
-  it.each([[1.02, 1, 3], [1.02117, 0.990602, 182 / 24]])("flags extreme deterministic annualization at rate %s", (rate, previous, days) => {
-    const apy = computeApyFromRate(rate, previous, days);
-    expect(apy).toBeGreaterThan(DETERMINISTIC_APY_SANITY_MAX);
-    if (typeof apy !== "number") throw new Error(apy.reason);
-    expect(isDeterministicApyWithinSanityBounds(apy)).toBe(false);
+    for (const [a, b, d, reason] of [
+      [0, 1, 1, "invalid-input"], [1, 0, 1, "invalid-input"], [Infinity, 1, 7, "invalid-input"],
+      [1, 1, 0, "invalid-window"], [1, 1, -1, "invalid-window"], [1, 1, NaN, "invalid-window"], [1, 1, Infinity, "invalid-window"],
+      [1, 1e-20, 7, "non-finite-annualization"],
+    ] as const) expect(computeApyFromRate(a, b, d)).toEqual({ reason });
+    expect(computeApyFromPrice(1, 1e-20, 7)).toEqual({ reason: "non-finite-annualization" });
+    for (const [rate, prev, days] of [[1.02, 1, 3], [1.02117, 0.990602, 182 / 24]] as const) {
+      const apy = computeApyFromRate(rate, prev, days);
+      expect(apy).toBeGreaterThan(DETERMINISTIC_APY_SANITY_MAX);
+      expect(isDeterministicApyWithinSanityBounds(apy as number)).toBe(false);
+    }
     expect(isDeterministicApyWithinSanityBounds(5)).toBe(true);
     expect(isDeterministicApyWithinSanityBounds(Number.POSITIVE_INFINITY)).toBe(false);
   });
 });
 
-const pysNullReasonOf = (input: Omit<Parameters<typeof scoreYieldPys>[0], "nullReason">) =>
-  scoreYieldPys({ ...input, nullReason: null }).pysNullReason;
-
-const expectNullReason = (apy30d: number, apyVarianceScore: number | null, scalingFactor: number) => expect(
-  pysNullReasonOf({ apy30d, safetyScore: 80, apyVarianceScore, scalingFactor }),
-);
-
 describe("scoreYieldPys null reason ladder", () => {
-  it("returns null when inputs yield a positive PYS", () => {
-    expectNullReason(5, 0.1, 8).toBeNull();
-  });
-
-  it("flags apy-non-positive for zero or negative apy30d", () => {
-    expectNullReason(0, 0.1, 8).toBe("apy-non-positive");
-    expectNullReason(-1, 0.1, 8).toBe("apy-non-positive");
-  });
-
-  it("flags missing-inputs when apy30d is not finite", () => {
-    expect(
-      pysNullReasonOf({ apy30d: Number.NaN, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: 8 }),
-    ).toBe("missing-inputs");
-  });
-
-  it("flags scaling-invalid for zero or non-finite scaling factor", () => {
-    expectNullReason(5, 0.1, 0).toBe("scaling-invalid");
-    expect(
-      pysNullReasonOf({ apy30d: 5, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: Number.NaN }),
-    ).toBe("scaling-invalid");
-  });
-
-  it("flags effective-yield-non-positive when benchmark wipes apy", () => {
-    // benchmarkSpread = apy30d - benchmarkRate = 0.1 - 100 = -99.9
-    // benchmarkAdjustment = -99.9 * 0.25 = -24.975
-    // effectiveYield = max(0, apy30d + adjustment) = max(0, 0.1 - 24.975) = 0
-    expect(
-      pysNullReasonOf({
-        apy30d: 0.1,
-        benchmarkRate: 100,
-        safetyScore: 80,
-        apyVarianceScore: 0.1,
-        scalingFactor: 8,
-      }),
-    ).toBe("effective-yield-non-positive");
-  });
-
-  it("flags missing-inputs for source math outside the PYS envelope", () => {
-    expectNullReason(301, 0.1, 8).toBe("missing-inputs");
-    // A finite but overflowing hurdle re-base makes effective yield infinite.
-    expect(
-      pysNullReasonOf({
-        apy30d: 5,
-        benchmarkRate: -1e308,
-        benchmarkCurrency: "EUR",
-        usdBenchmarkRate: 1e308,
-        safetyScore: 80,
-        apyVarianceScore: 0.1,
-        scalingFactor: 8,
-      }),
-    ).toBe("missing-inputs");
-  });
-
-  it("flags missing-inputs when variance is unavailable", () => {
-    expectNullReason(5, null, 8).toBe("missing-inputs");
+  it("classifies null reasons across inputs, scaling, benchmarks and envelope", () => {
+    const base = { apy30d: 5, safetyScore: 80, apyVarianceScore: 0.1 as number | null, scalingFactor: 8, nullReason: null };
+    const cases: Array<[Partial<typeof base> & { benchmarkRate?: number; benchmarkCurrency?: string; usdBenchmarkRate?: number }, string | null]> = [
+      [{}, null], [{ apy30d: 0 }, "apy-non-positive"], [{ apy30d: -1 }, "apy-non-positive"],
+      [{ apy30d: Number.NaN }, "missing-inputs"], [{ scalingFactor: 0 }, "scaling-invalid"],
+      [{ scalingFactor: Number.NaN }, "scaling-invalid"], [{ apy30d: 0.1, benchmarkRate: 100 }, "effective-yield-non-positive"],
+      [{ apy30d: 301 }, "missing-inputs"], [{ benchmarkRate: -1e308, benchmarkCurrency: "EUR", usdBenchmarkRate: 1e308 }, "missing-inputs"],
+      [{ apyVarianceScore: null }, "missing-inputs"],
+    ];
+    for (const [over, expected] of cases) expect(scoreYieldPys({ ...base, ...over }).pysNullReason).toBe(expected);
   });
 });
 

@@ -1,3 +1,4 @@
+import { THIRTY_DAYS_SECONDS } from "@shared/lib/time-constants";
 import type { OnChainRateValue } from "./sources-rpc";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { getComparisonAnchorStaleThresholdMs } from "../../lib/yield-ranking-helpers";
@@ -53,6 +54,36 @@ function resolveMeasuredSourceTvlUsd(params: {
     }
   }
   return null;
+}
+
+const THIRTY_DAY_ONCHAIN_FALLBACK_IDS: ReadonlySet<string> = new Set(["susdat-saturn"]);
+
+async function loadTier1ThirtyDayFallbackRow(
+  db: D1Database,
+  stablecoinId: string,
+  startSec: number,
+  sevenDaysAgoSec: number,
+  signal?: AbortSignal,
+): Promise<{ exchangeRate: number | null; recordedAt: number } | undefined> {
+  const earliestSec = startSec - THIRTY_DAYS_SECONDS;
+  const row = await runWithOverloadRetry(() => db
+    .prepare(
+      `SELECT /* pharos:yield-sync:tier1-30d-fallback-rate */
+         exchange_rate, COALESCE(source_observed_at, recorded_at) AS recorded_at
+       FROM yield_history
+       WHERE stablecoin_id = ?
+         AND source_key = ?
+         AND recorded_at >= ?
+         AND recorded_at <= ?
+         AND exchange_rate > 0
+         AND (publication_generation_id IS NULL OR publication_state = 'published')
+       ORDER BY recorded_at ASC, rowid ASC
+       LIMIT 1`,
+    )
+    .bind(stablecoinId, buildOnChainSourceKey(stablecoinId), earliestSec, sevenDaysAgoSec)
+    .first<{ exchange_rate: number | null; recorded_at: number }>(),
+    3, signal, { waitOutResourceWindow: true });
+  return row ? { exchangeRate: row.exchange_rate, recordedAt: row.recorded_at } : undefined;
 }
 
 export async function loadTier1PrevRateRows(
@@ -222,6 +253,7 @@ export async function resolveTrackedYieldSources(params: {
     const morphoNetConfig = morphoNetConfigById.get(id);
     const comparisonPoolId = morphoNetConfig?.corroboratingPoolId;
     let hasAnySource = false;
+    let onChainEnvelopeRejected = false;
     const holder = holders.has(id);
     const rateConfig = onChainRateConfigById.get(id);
     const morphoFallbackChain = morphoNetConfig ? rateConfig?.chain : undefined;
@@ -250,7 +282,7 @@ export async function resolveTrackedYieldSources(params: {
         onChainTvlUsd: onChainRate.sourceTvlUsd,
       });
 
-      const observation = deriveOnChainRateObservation({
+      let observation = deriveOnChainRateObservation({
         id,
         symbol,
         rate,
@@ -260,6 +292,30 @@ export async function resolveTrackedYieldSources(params: {
         sourceTvlUsd,
         returnDenomination: rateConfig.returnDenomination,
       });
+      if (observation.rejection?.rejectionReason === "apy-sanity-envelope") {
+        onChainEnvelopeRejected = true;
+        if (THIRTY_DAY_ONCHAIN_FALLBACK_IDS.has(id)) {
+          const fallbackPrevRow = await loadTier1ThirtyDayFallbackRow(
+            params.db, id, params.startSec, params.sevenDaysAgoSec, params.signal,
+          );
+          if (fallbackPrevRow && fallbackPrevRow.recordedAt !== usablePrevRow?.recordedAt) {
+            const fallbackObservation = deriveOnChainRateObservation({
+              id,
+              symbol,
+              rate,
+              previousRate: fallbackPrevRow,
+              sourceObservedAt: onChainRate.sourceObservedAt,
+              nativePoolId,
+              sourceTvlUsd,
+              returnDenomination: rateConfig.returnDenomination,
+            });
+            if (fallbackObservation.source) {
+              observation = fallbackObservation;
+              onChainEnvelopeRejected = false;
+            }
+          }
+        }
+      }
       if (observation.source) {
         const source = observation.source;
         if (rateConfig.tvlRead && onChainRate.sourceTvlUsd == null && sourceTvlUsd != null) source.sourceTvlFromPool = true;
@@ -391,6 +447,7 @@ export async function resolveTrackedYieldSources(params: {
     const shouldTryPriceDerived =
       (meta.flags.navToken || PRICE_DERIVED_FALLBACK_IDS.has(id))
       && isPriceDerivedYieldEligible(id, INTENTIONAL_GAP_REASONS[id])
+      && !onChainEnvelopeRejected
       && (!hasAnySource || allDlSourcesZero);
     if (shouldTryPriceDerived) {
       const priceDerived = await getPriceDerivedApy(params.db, id, params.signal);

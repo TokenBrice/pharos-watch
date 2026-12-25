@@ -275,6 +275,24 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
     inputAmount:
       "0x0000000000000000000000000000000000000000000000000000000000000000",
   },
+  // Reviewed 2026-12-25 (DEC-20261225-1 D21): ysyBOLD stakes yBOLD (flat 1.0 PPS);
+  // Ethereum block 26706530 verified convertToAssets(1e18) = 1.13703234 (0 bps exit fee).
+  erc4626Rate("ybold-yearn", "ethereum", "0x23346b04a7f55b8760e5860aa5a77383d63491cd", 18, 18, 18, {
+    assetCoinId: "ybold-yearn", expectedAssetAddress: "0x9f4330700a36b29952869fac9b33f45eedd8a3d8",
+  }),
+  // Reviewed 2026-12-25 (DEC-20261225-1 D23): sUSDai executable redemptionSharePrice()
+  // (0xecab31a0) on Arbitrum returns conservative redemption NAV (exact and padded calls
+  // matched on Arbitrum mainnet); separate from optimistic convertToAssets deposit price
+  // and starts a fresh `onchain:susdai-usd-ai` series without splicing DL history.
+  {
+    stablecoinId: "susdai-usd-ai",
+    chain: "arbitrum",
+    contract: "0x0b2b2b2076d95dda7817e785989fe353fe955ef9",
+    selector: "0xecab31a0",
+    decimals: 18,
+    inputAmount:
+      "0x0000000000000000000000000000000000000000000000000000000000000000",
+  },
 ];
 ON_CHAIN_RATE_CONFIGS.sort((a, b) => a.stablecoinId.localeCompare(b.stablecoinId));
 

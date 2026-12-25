@@ -189,7 +189,7 @@ describe("derived source admission", () => {
         excessYield: null, pharosYieldScore: null, pysNullReason: "missing-inputs",
         yieldSource: expect.stringContaining("XAUt"),
         warningSignals: expect.arrayContaining(["benchmark-unit-mismatch"]),
-        provenance: { evidenceCompleteness: 0.5714, scoreQualification: "NR" },
+        provenance: { evidenceCompleteness: 0.7143, scoreQualification: "NR" },
       });
       expect(row.currentApy).toBeCloseTo(5);
       expect(row.provenance).not.toHaveProperty("benchmarkFreshness");
@@ -208,6 +208,25 @@ describe("derived source admission", () => {
       expect(rows.some((row) => row.yield?.sourceKey === `onchain:${idle}` && row.yield.currentApy === 0)).toBe(true);
       expect(rows.some((row) => row.yield?.dataSource === "price-derived")).toBe(asksPrice);
     }
+  });
+
+  it("uses 30d anchor fallback on sUSDat sanity breach and bans silent price-derived fallback", async () => {
+    vi.useFakeTimers().setSystemTime(now * 1000);
+    const id = "susdat-saturn";
+    const mk = (fallbackRow: Record<string, unknown> | null) => resolveTrackedYieldSources({
+      db: mockD1([
+        { match: "pharos:yield-sync:tier1-previous-rate", rows: [{ stablecoin_id: id, source_key: `onchain:${id}`, exchange_rate: 1.0, recorded_at: now - 7 * DAY_SECONDS }] },
+        { match: "pharos:yield-sync:tier1-30d-fallback-rate", rows: fallbackRow ? [fallbackRow] : [], first: fallbackRow },
+        { match: "supply_history", rows: [{ snapshot_date: now - 10 * DAY_SECONDS, price: 1.0 }, { snapshot_date: now, price: 1.01 }] },
+      ]),
+      startSec: now, sevenDaysAgoSec: now - 7 * DAY_SECONDS, dlPools: [],
+      onChainRates: new Map([[id, { rate: 1.06, sourceObservedAt: now }]]),
+      safetyScores: new Map(), riskFreeRates: baseEvaluationInput().riskFreeRates,
+    });
+    const recovered = (await mk({ exchange_rate: 1.05, recorded_at: now - 30 * DAY_SECONDS })).resolved.filter((e) => e.id === id);
+    expect(recovered.some((e) => e.yield?.dataSource === "onchain" && e.yield.comparisonAnchorObservedAt === now - 30 * DAY_SECONDS)).toBe(true);
+    const rejected = (await mk(null)).resolved.filter((e) => e.id === id);
+    expect(rejected.some((e) => e.yield?.dataSource === "price-derived")).toBe(false);
   });
 
   it("does not project a bootstrap anchor into a parent yield opportunity", () => {

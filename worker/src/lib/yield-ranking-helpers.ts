@@ -5,6 +5,8 @@ import type { YieldBenchmarkFreshness } from "@shared/lib/yield-benchmark-freshn
 import { assessYieldEvidence } from "@shared/lib/yield-evidence";
 import { isFiniteNumber } from "@shared/lib/type-guards";
 import {
+  CHAINLINK_NAV_BUSINESS_DAY_SOURCE_KEYS,
+  CHAINLINK_NAV_MONTHLY_EPOCH_SOURCE_KEYS,
   PENDLE_SUPPLEMENTAL_FETCH_CADENCE_MS,
   OPTIONAL_YIELD_SOURCES,
   getUsycNavFreshness,
@@ -183,6 +185,14 @@ export function readDefiLlamaBatchTimestamp(value: unknown, nowSec = Infinity): 
 export function getRankingStaleThresholdMs(dataSource: string, sourceKey?: string | null): number {
   if (dataSource === "price-derived") return PRICE_DERIVED_STALE_THRESHOLD_MS;
   if (dataSource === "rate-derived") return RATE_DERIVED_STALE_THRESHOLD_MS;
+  if (dataSource === "onchain" && sourceKey != null) {
+    if (CHAINLINK_NAV_MONTHLY_EPOCH_SOURCE_KEYS.has(sourceKey)) {
+      return LONG_HORIZON_COMPARISON_ANCHOR_STALE_THRESHOLD_MS;
+    }
+    if (CHAINLINK_NAV_BUSINESS_DAY_SOURCE_KEYS.has(sourceKey)) {
+      return BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC * 1000;
+    }
+  }
   if (dataSource === "protocol-api" && sourceKey === OPTIONAL_YIELD_SOURCES.jltxx.sourceKey) {
     return BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC * 1000;
   }
@@ -238,9 +248,15 @@ export function classifyYieldSourceAgeTier(input: {
 
 export function getComparisonAnchorStaleThresholdMs(
   dataSource: string,
-  _sourceKey?: string | null,
+  sourceKey?: string | null,
 ): number {
-  if (dataSource === "price-derived") {
+  if (
+    dataSource === "price-derived"
+    || (dataSource === "onchain" && sourceKey != null && (
+      CHAINLINK_NAV_MONTHLY_EPOCH_SOURCE_KEYS.has(sourceKey)
+      || sourceKey === "onchain:susdat-saturn"
+    ))
+  ) {
     return LONG_HORIZON_COMPARISON_ANCHOR_STALE_THRESHOLD_MS;
   }
   return COMPARISON_ANCHOR_STALE_THRESHOLD_MS;
