@@ -8,7 +8,7 @@
   "obituary": {
     "causeOfDeath": "abandoned",
     "deathDate": "2026-08-15",
-    "epitaph": "Lumi Finance went 404 with LUAUSD stranded at $0.44 and $58 in DEX pools",
+    "epitaph": "Lumi Finance went 404 with LUAUSD at $0.44 and $58 in DEX pools",
     "obituary": "Lumi Finance's floor-price synthetic dollar peaked at $8.33M in circulating market cap before losing its peg and liquidity on Arbitrum. CoinGecko deactivated LUAUSD on August 15, 2026 at $0.4429, lumi.finance returns HTTP 404, and remaining Arbitrum DEX pools held roughly $58 in total reserves with zero trading volume. After holding LUAUSD in quarantine since September 24, 2026, Pharos froze it on December 25, 2026.",
     "peakMcap": 8329956,
     "sourceUrl": "https://arbiscan.io/token/0x1dd6b5f9281c6b4f043c02a83a46c2772024636c",

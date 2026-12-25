@@ -8,7 +8,7 @@
   "obituary": {
     "causeOfDeath": "liquidity-drain",
     "deathDate": "2026-10-03",
-    "epitaph": "An immutable allowance bug let bots drain HCHF redemptions on sight",
+    "epitaph": "An immutable allowance bug let bots drain HCHF redemptions",
     "obituary": "HLiquity's immutable HCHF wrapper on Hedera inherited an ungated transferFrom function, allowing bots to sweep any holder allowance granted for redemptions within seconds. Across four waves from July 8 to October 3, 2026, ten holders lost 5,907.60 HCHF, with further sweeps in October and December. With no upgradeable fix possible and Hedera retiring the atomic HIP-551 batch workaround around March 2027, circulating market cap fell from a $579K peak to $44K with zero DexScreener pairs. Pharos froze HCHF on December 25, 2026.",
     "peakMcap": 579234,
     "sourceUrl": "https://github.com/SwisscoastAG/HLiquity/blob/main/docs/security/incidents/2026-09-29-hchf-allowance-drain/README.md",
