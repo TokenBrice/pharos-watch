@@ -146,6 +146,8 @@ export const fetchMapleSyrupPoolReserves: AdapterFn = async (coin, config, signa
   const nav = computeErc4626NavConsistencyFromResult({ totalAssetsRaw: v.totalAssets, totalSupplyRaw: v.totalSupply,
     convertResult: rawByLabel.get("claim") ?? null, warningCode: "erc4626-nav-divergence" });
 
+  const claimRaw = nav.convertToAssetsRaw ?? 0n;
+
   const pct = (raw: bigint) => compositionPctFromRaw(raw, v.totalAssets, KEY);
   const unknownExposurePct = pct(traced.dexLiquidity + untraced);
   const warnings: LiveReserveWarning[] = [...nav.warnings];
@@ -171,7 +173,8 @@ export const fetchMapleSyrupPoolReserves: AdapterFn = async (coin, config, signa
       unknownExposurePct,
       ...buildRedemptionSnapshotMetadata({
         capacityUsd: decimalNumberFromBigInt(v.poolCash, 6),
-        capacityRatioOfSupply: ratioFromRaw(v.poolCash, nav.convertToAssetsRaw ?? v.totalAssets),
+        // Without a converted claim that covers the cash, no share of the supply is known to be redeemable.
+        capacityRatioOfSupply: claimRaw >= v.poolCash ? ratioFromRaw(v.poolCash, claimRaw) : undefined,
         capacityKind: "live-direct",
         freshnessKind: "same-run-onchain",
         routeStatus: "unknown",

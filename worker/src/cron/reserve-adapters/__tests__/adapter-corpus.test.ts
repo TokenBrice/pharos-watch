@@ -564,7 +564,10 @@ describe("maple-syrup-pool invariants", () => {
     const { result } = await read({ "convertToAssets(uint256)": 513212300422016n });
     expectAdapterWarning(result, "erc4626-nav-divergence", "degraded");
     expect(result.metadata?.redemption?.capacityRatioOfSupply).toBeCloseTo(130009191 / 513212300422016, 12);
-    expectAdapterWarning((await read({ "totalSupply()": 0n, "convertToAssets(uint256)": 0n })).result, "erc4626-nav-unavailable", "degraded");
+    const unproven = (await read({ "totalSupply()": 0n, "convertToAssets(uint256)": 0n })).result;
+    expectAdapterWarning(unproven, "erc4626-nav-unavailable", "degraded");
+    const short = (await read({ "convertToAssets(uint256)": 130009190n })).result;
+    for (const { metadata } of [unproven, short]) expect(metadata?.redemption).not.toHaveProperty("capacityRatioOfSupply");
   });
 });
 
