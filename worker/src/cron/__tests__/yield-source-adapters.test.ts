@@ -813,64 +813,44 @@ describe("fetchReProtocolReusdSource", () => {
     cleanupYieldSourceTest();
   });
 
-  it("publishes the latest valid reUSD observation when both Re products are present", async () => {
-    mockFetch([{
-      match: "api.re.xyz/price",
-      body: {
-        success: true,
-        data: {
-          reUSD: [
-            { apy: 8.4, date: "2026-07-14", price: 1.099 },
-            { apy: 8.1, date: "2026-07-15", price: 1.1 },
-          ],
-          reUSDe: [
-            { apy: 24.63, date: "2026-07-14", price: 1.388167 },
-            { apy: 12.24, date: "2026-07-15", price: 1.388632 },
-          ],
-        },
-      },
-    }]);
+  const price = (reUSD?: unknown[]) => mockFetch([{
+    match: "api.re.xyz/price",
+    body: { success: true, data: { reUSD, reUSDe: [{ apy: 12.24, date: "2026-07-15", price: 1.38 }] } },
+  }]);
 
+  it("compounds the 7-day NAV return and ignores the published apy", async () => {
+    // Recorded 2026-12-24: the row said 8.75% while its own NAVs give 7.97%.
+    price([
+      { apy: 7.3, date: "2026-07-07", price: 1.120474 }, { apy: 7.36, date: "2026-07-08", price: 1.120705 },
+      { apy: 7.65, date: "2026-07-14", price: 1.122117 }, { apy: 8.75, date: "2026-07-15", price: 1.122354 },
+    ]);
+    const apy = expect.closeTo(((1.122354 / 1.120705) ** (365.25 / 7) - 1) * 100, 8);
     await expect(fetchReProtocolReusdSource()).resolves.toEqual({
-      currentApy: 8.1,
-      apyBase: 8.1,
+      currentApy: apy,
+      apyBase: apy,
       apyReward: null,
       sourcePool: "0x5086bf358635B81D8C47C66d1C8b9E567Db70c72",
       sourceTvlUsd: null,
       dataSource: "protocol-api",
-      exchangeRate: 1.1,
+      exchangeRate: 1.122354,
       sourceKey: "protocol-api:re-protocol-reusd",
       yieldSource: "Re Protocol Basis-Plus (reUSD)",
       yieldType: "nav-appreciation",
       sourceObservedAt: Date.parse("2026-07-15T00:00:00Z") / 1000,
-      comparisonAnchorObservedAt: null,
+      comparisonAnchorObservedAt: Date.parse("2026-07-08T00:00:00Z") / 1000,
     });
   });
 
+  const anchor = { date: "2026-07-05", price: 1.08 };
   it.each([
-    {
-      name: "does not substitute reUSDe when the reUSD series is absent",
-      data: { reUSDe: [{ apy: 15, date: "2026-07-15", price: 1.38 }] },
-    },
-    {
-      name: "fails closed when reUSD observations are stale",
-      data: { reUSD: [{ apy: 8, date: "2026-07-12", price: 1.09 }] },
-    },
-    {
-      name: "fails closed on malformed or out-of-envelope observations",
-      data: {
-        reUSD: [
-          { apy: 501, date: "2026-07-15", price: 1.09 },
-          { apy: 8, date: "not-a-date", price: 1.09 },
-          { apy: 8, date: "2026-07-15", price: 0 },
-        ],
-      },
-    },
-  ])("$name", async ({ data }) => {
-    mockFetch([{
-      match: "api.re.xyz/price",
-      body: { success: true, data },
-    }]);
+    ["the reUSD series is absent", undefined],
+    ["the latest NAV is stale", [anchor, { date: "2026-07-12", price: 1.09 }]],
+    ["no NAV is seven days old", [{ date: "2026-07-09", price: 1.08 }, { date: "2026-07-15", price: 1.09 }]],
+    ["the anchor is over ten days old", [{ date: "2026-07-04", price: 1.08 }, { date: "2026-07-15", price: 1.09 }]],
+    ["rows are malformed", [anchor, { date: "not-a-date", price: 1.09 }, { date: "2026-07-15", price: 0 }]],
+    ["the return leaves the envelope", [anchor, { date: "2026-07-15", price: 1.2 }]],
+  ])("fails closed when %s", async (_name, rows) => {
+    price(rows);
     await expect(fetchReProtocolReusdSource()).resolves.toBeNull();
   });
 });
@@ -1136,12 +1116,12 @@ describe("fetchYearnYboldSource", () => {
   const ybold = {
     address: YBOLD_VAULT,
     asset: { address: "0x6440f144b7e50D6a8439336510312d2F54beB01D" },
-    tvl: { close: 9_594_808.057747766 },
     meta: { isRetired: false },
   };
   const staked = {
     address: "0x23346B04a7f55b8760E5860AA5A77383D63491cD",
     asset: { address: YBOLD_VAULT },
+    tvl: { close: 9_594_808.057747766 },
     apy: { net: 0.38181960960335415, weeklyNet: 0.13905424243652442, monthlyNet: 0.38181960960335415, blockTime: "1797987599" },
     meta: { isRetired: false },
   };
@@ -1185,7 +1165,7 @@ describe("fetchYearnYboldSource", () => {
     ["no 7-day return", { data: { ybold, staked: { ...staked, apy: { ...staked.apy, weeklyNet: null } } } }, "malformed"],
     ["a 7-day return above the envelope", { data: { ybold, staked: { ...staked, apy: { ...staked.apy, weeklyNet: 2.5 } } } }, "7-day return"],
     ["a 30-day return above the envelope", { data: { ybold, staked: { ...staked, apy: { ...staked.apy, monthlyNet: 2.5 } } } }, "30-day return"],
-    ["a TVL below the publication floor", { data: { ybold: { ...ybold, tvl: { close: 1_000 } }, staked } }, "TVL"],
+    ["a TVL below the publication floor", { data: { ybold, staked: { ...staked, tvl: { close: 1_000 } } } }, "TVL"],
     ["an observation from the future", { data: { ybold, staked: { ...staked, apy: { ...staked.apy, blockTime: "1798988561" } } } }, "observation time"],
   ])("fails loudly on %s", async (_name, body, message) => {
     mockFetch([{ match: "kong.yearn.fi/api/gql", ...(body ? { body } : { respond: () => new Response("", { status: 503 }) }) }]);

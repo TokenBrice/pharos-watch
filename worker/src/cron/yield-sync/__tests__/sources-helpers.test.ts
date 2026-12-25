@@ -327,10 +327,10 @@ describe("pinned native yield", () => {
       return Response.json(url.endsWith("/get_info") ? info : url.includes("table=accounts") ? cash
         : url.includes("table=markets.enbl") ? rows.flags ?? flags() : rows.market ?? market);
     });
-  it("compounds the Metal X borrow rate before utilization and reserves at one irreversible block", async () => {
+  it("compounds the Metal X supply rate after utilization and reserves at one irreversible block", async () => {
     const fetch = serve();
     const source = await run();
-    expect(source?.currentApy).toBeCloseTo(3.03970632, 7);
+    expect(source?.currentApy).toBeCloseTo(3.01570914, 7);
     expect(source?.sourceTvlUsd).toBeCloseTo(1532658.3773, 3);
     expect(source?.chain).toBe("xpr");
     expect(source?.sourceObservedAt).toBe(Date.parse(timestamp + "Z") / 1000 - 0.5);
@@ -358,7 +358,7 @@ describe("pinned native yield", () => {
 
   it("fails over per XPR read and throws once both hosts fail", async () => {
     const fetch = serve({}, (url) => url.startsWith("https://proton.greymass.com") ? 503 : url.startsWith(primary) ? 504 : undefined);
-    expect((await run())?.currentApy).toBeCloseTo(3.03970632, 7);
+    expect((await run())?.currentApy).toBeCloseTo(3.01570914, 7);
     expect(fetch.mock.calls.filter(([url]) => String(url).startsWith("https://proton.eosusa.io/v2/"))).toHaveLength(3);
     const headers = fetch.mock.calls[1]![1]?.headers as Record<string, string>;
     expect([headers.Accept, Boolean(headers["User-Agent"])]).toEqual(["application/json", true]);

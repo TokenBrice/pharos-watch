@@ -158,14 +158,16 @@ export async function fetchMetalXSource(
   const sourceTvlUsd = yieldTokenTvlUsd(liquidity, 6, prices?.get("xmd-metal-dollar"));
   if (sourceTvlUsd == null) return null;
 
-  // Metal X compounds variable borrow interest over a Gregorian year, then
-  // applies utilization and the supplier fraction. Exclude LOAN incentives.
+  // Suppliers earn the borrow rate times utilization and their reserve-free
+  // fraction each half second, compounded over a Gregorian year. Compounding
+  // before those fractions overstates it. Exclude LOAN incentives.
   const u = Number(debt) / Number(liquidity);
   const model = m.variable_interest_model;
   const rate = model.base_rate_half_second + (u < model.kink
     ? model.slope_half_second * u / model.kink
     : model.slope_half_second + model.jump_slope_half_second * (u - model.kink) / (1 - model.kink));
-  const apy = 100 * u * (1 - m.reserve_factor) * Math.expm1(365.2425 * DAY_SECONDS * 2 * Math.log1p(rate));
+  const supplyRate = rate * u * (1 - m.reserve_factor);
+  const apy = 100 * Math.expm1(365.2425 * DAY_SECONDS * 2 * Math.log1p(supplyRate));
   if (!isDeterministicApyWithinSanityBounds(apy) || apy < MIN_LENDING_POOL_APY) return null;
   return {
     dataSource: "onchain", chain: "xpr", sourceKey: buildOnChainSourceKey("xmd-metal-dollar"),

@@ -79,7 +79,6 @@ const HashnotePriceReportsSchema = z.object({
 });
 
 const RePriceObservationSchema = z.object({
-  apy: z.number().nullable().optional(),
   date: z.iso.date().nullable().optional(),
   price: z.number().nullable().optional(),
 });
@@ -94,8 +93,8 @@ const HASHNOTE_MIN_LOOKBACK_SEC = 5 * DAY_SECONDS;
 const RE_REUSD_PRICE_URL = "https://api.re.xyz/price";
 const RE_REUSD_CONTRACT = "0x5086bf358635B81D8C47C66d1C8b9E567Db70c72";
 const RE_REUSD_MAX_FRESHNESS_SEC = 3 * DAY_SECONDS;
-const RE_REUSD_MIN_APY_PERCENT = -100;
-const RE_REUSD_MAX_APY_PERCENT = 500;
+const RE_REUSD_LOOKBACK_SEC = 7 * DAY_SECONDS;
+const RE_REUSD_MAX_LOOKBACK_SEC = 10 * DAY_SECONDS;
 
 export async function fetchHashnoteUsycSource(signal?: AbortSignal): Promise<ResolvedYield | null> {
   const result = await fetchProtocolJson(HASHNOTE_PRICE_REPORTS_URL, signal);
@@ -160,6 +159,10 @@ export async function fetchHashnoteUsycSource(signal?: AbortSignal): Promise<Res
   };
 }
 
+/**
+ * reUSD's 7-day return, compounded from Re's own daily NAV series. The row's
+ * `apy` is not read: on 2026-12-24 it said 8.75% while its NAVs gave 7.97%.
+ */
 export async function fetchReProtocolReusdSource(signal?: AbortSignal): Promise<ResolvedYield | null> {
   const result = await fetchProtocolJson(RE_REUSD_PRICE_URL, signal);
   if (!result?.response.ok) return null;
@@ -179,31 +182,31 @@ export async function fetchReProtocolReusdSource(signal?: AbortSignal): Promise<
         ? Date.parse(`${observation.date}T00:00:00Z`) / 1000
         : Number.NaN;
       return {
-        apy: getFiniteNumber(observation.apy),
         observedAt,
         price: getFiniteNumber(observation.price),
       };
     })
     .filter((observation) =>
-      observation.apy != null &&
-      observation.apy >= RE_REUSD_MIN_APY_PERCENT &&
-      observation.apy <= RE_REUSD_MAX_APY_PERCENT &&
       Number.isFinite(observation.observedAt) &&
       observation.price != null &&
       observation.price > 0,
     )
     .sort((a, b) => b.observedAt - a.observedAt);
   const latest = parsed[0];
-  if (!latest || latest.apy == null || latest.price == null) return null;
+  if (!latest || latest.price == null) return null;
 
   const nowSec = Math.floor(Date.now() / 1000);
   if (latest.observedAt > nowSec || nowSec - latest.observedAt > RE_REUSD_MAX_FRESHNESS_SEC) {
     return null;
   }
+  const anchor = parsed.find((observation) => observation.observedAt <= latest.observedAt - RE_REUSD_LOOKBACK_SEC);
+  if (anchor?.price == null || latest.observedAt - anchor.observedAt > RE_REUSD_MAX_LOOKBACK_SEC) return null;
+  const apy = annualizeNavReturn(latest.price, anchor.price, (latest.observedAt - anchor.observedAt) / DAY_SECONDS);
+  if (typeof apy !== "number" || !isDeterministicApyWithinSanityBounds(apy)) return null;
 
   return {
-    currentApy: latest.apy,
-    apyBase: latest.apy,
+    currentApy: apy,
+    apyBase: apy,
     apyReward: null,
     sourcePool: RE_REUSD_CONTRACT,
     sourceTvlUsd: null,
@@ -213,6 +216,6 @@ export async function fetchReProtocolReusdSource(signal?: AbortSignal): Promise<
     yieldSource: OPTIONAL_YIELD_SOURCES.re.yieldSource,
     yieldType: OPTIONAL_YIELD_SOURCES.re.yieldType,
     sourceObservedAt: latest.observedAt,
-    comparisonAnchorObservedAt: null,
+    comparisonAnchorObservedAt: anchor.observedAt,
   };
 }
