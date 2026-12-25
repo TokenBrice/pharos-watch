@@ -37,6 +37,7 @@ export interface PortfolioStressSimulationResult {
   impactedSharePct: number;
   impactedCount: number;
   downgradedCount: number;
+  withoutStressedScoreCount: number;
   rows: SimulatedHoldingImpact[];
 }
 
@@ -77,6 +78,7 @@ export function simulatePortfolioContagionScenario(
   let impactedUsd = 0;
   let impactedCount = 0;
   let downgradedCount = 0;
+  let withoutStressedScoreCount = 0;
   const excludedCoinIds: string[] = [];
 
   const rows: SimulatedHoldingImpact[] = positive.map((holding) => {
@@ -119,8 +121,11 @@ export function simulatePortfolioContagionScenario(
       impactedUsd += holding.amount;
       impactedCount += 1;
     }
-    if ((gradeChanged && deltaScore !== null && deltaScore < 0) || scoreLost) {
+    if (gradeChanged && deltaScore !== null && deltaScore < 0) {
       downgradedCount += 1;
+    }
+    if (modeledScore === null) {
+      withoutStressedScoreCount += 1;
     }
 
     return {
@@ -171,6 +176,7 @@ export function simulatePortfolioContagionScenario(
     impactedSharePct: (impactedUsd / totalUsd) * 100,
     impactedCount,
     downgradedCount,
+    withoutStressedScoreCount,
     rows,
   };
 }

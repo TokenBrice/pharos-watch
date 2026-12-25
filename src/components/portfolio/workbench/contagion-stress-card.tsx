@@ -268,6 +268,11 @@ export function ContagionStressCard({
                         of {simulation.rows.length}
                       </span>
                     </dd>
+                    {simulation.withoutStressedScoreCount > 0 ? (
+                      <p className="mt-0.5 text-2xs text-muted-foreground">
+                        {simulation.withoutStressedScoreCount} without a stressed score
+                      </p>
+                    ) : null}
                   </div>
                 </dl>
 

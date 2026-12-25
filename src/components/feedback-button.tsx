@@ -31,7 +31,7 @@ export function FeedbackButton() {
         title="Send feedback"
         // Icon-only and pinned strictly to the xl page gutter (xl:px-9 leaves 36px)
         // with ScrollToTop stacked above it, so it never crowds content below xl.
-        className="pharos-focus-ring fixed right-1 bottom-3 z-chrome hidden size-8 items-center justify-center rounded-md border border-border/70 bg-background/90 text-muted-foreground backdrop-blur-sm transition-colors hover:border-border hover:bg-card hover:text-foreground xl:flex"
+        className="pharos-no-print pharos-focus-ring fixed right-1 bottom-3 z-chrome hidden size-8 items-center justify-center rounded-md border border-border/70 bg-background/90 text-muted-foreground backdrop-blur-sm transition-colors hover:border-border hover:bg-card hover:text-foreground xl:flex"
       >
         <MessageSquarePlus aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
       </button>

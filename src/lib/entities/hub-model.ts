@@ -39,7 +39,6 @@ import {
   LOAN_COLLATERAL_MEASUREMENT_BASIS_LABELS,
   REGULATORY_PERIMETER_LABELS,
   SURFACE_TO_GROUP_LABEL,
-  formatEntityShareLabel,
 } from "./labels";
 
 export {
@@ -49,21 +48,15 @@ export {
   LOAN_COLLATERAL_EXPOSURE_KIND_LABELS,
   LOAN_COLLATERAL_MEASUREMENT_BASIS_LABELS,
   REGULATORY_PERIMETER_LABELS,
-  formatEntityShareLabel,
 };
 
 import {
   MIN_INDEXABLE_ENTITY_ACTIVE_COINS,
   getActiveExposedCoinIdsForEntity,
-  getIndexableEntityIds,
   isEntityHubIndexable,
 } from "./entity-indexing";
 
-export {
-  MIN_INDEXABLE_ENTITY_ACTIVE_COINS,
-  getIndexableEntityIds,
-  isEntityHubIndexable,
-};
+export { isEntityHubIndexable };
 
 interface ComplianceProjectionRecord {
   id: string;

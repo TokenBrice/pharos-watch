@@ -97,9 +97,12 @@
     position: static !important;
   }
 
-  /* Hide only explicitly marked non-print chrome inside the portfolio print root.
-     Keep [role="status"], loading, stale, and unavailable notices visible in print. */
-  [data-pharos-print-root="portfolio"] .pharos-no-print {
+  /* Hide explicitly marked non-print chrome across the whole page (including
+     TopNav, Header, CoreTopRail, RegimeBar, Footer, See Also, MobileBottomNav,
+     MobileUtilityDock, ScrollToTop, FeedbackButton, and interactive toolbars)
+     whenever the portfolio tear-sheet is mounted. Keep [role="status"], loading,
+     stale, and unavailable notices visible in print. */
+  body:has([data-pharos-print-root="portfolio"]) .pharos-no-print {
     display: none !important;
   }
 
@@ -109,6 +112,55 @@
 
   [data-pharos-print-root="portfolio"] .pharos-print-block {
     display: block !important;
+  }
+
+  /* Force high-contrast dark ink on dark:-styled grade badges/pills when printing
+     from dark theme so dark-mode print matches light-mode print readability. */
+  :root.dark [data-pharos-print-root="portfolio"] [data-slot="badge"][class*="dark:text-"],
+  [data-pharos-print-root="portfolio"] [data-slot="badge"][class*="dark:text-"] {
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  :root.dark [data-pharos-print-root="portfolio"] [class*="dark:text-emerald-"],
+  [data-pharos-print-root="portfolio"] [class*="dark:text-emerald-"] {
+    color: #047857 !important;
+  }
+
+  :root.dark [data-pharos-print-root="portfolio"] [class*="dark:text-blue-"],
+  [data-pharos-print-root="portfolio"] [class*="dark:text-blue-"] {
+    color: #1d4ed8 !important;
+  }
+
+  :root.dark [data-pharos-print-root="portfolio"] [class*="dark:text-sky-"],
+  [data-pharos-print-root="portfolio"] [class*="dark:text-sky-"] {
+    color: #0369a1 !important;
+  }
+
+  :root.dark [data-pharos-print-root="portfolio"] [class*="dark:text-amber-"],
+  [data-pharos-print-root="portfolio"] [class*="dark:text-amber-"] {
+    color: #b45309 !important;
+  }
+
+  :root.dark [data-pharos-print-root="portfolio"] [class*="dark:text-orange-"],
+  [data-pharos-print-root="portfolio"] [class*="dark:text-orange-"] {
+    color: #c2410c !important;
+  }
+
+  :root.dark [data-pharos-print-root="portfolio"] [class*="dark:text-red-"],
+  [data-pharos-print-root="portfolio"] [class*="dark:text-red-"],
+  :root.dark [data-pharos-print-root="portfolio"] [class*="dark:text-rose-"],
+  [data-pharos-print-root="portfolio"] [class*="dark:text-rose-"] {
+    color: #b91c1c !important;
+  }
+
+  :root.dark [data-pharos-print-root="portfolio"] [class*="dark:text-zinc-"],
+  [data-pharos-print-root="portfolio"] [class*="dark:text-zinc-"],
+  :root.dark [data-pharos-print-root="portfolio"] [class*="dark:text-slate-"],
+  [data-pharos-print-root="portfolio"] [class*="dark:text-slate-"],
+  :root.dark [data-pharos-print-root="portfolio"] [class*="dark:text-neutral-"],
+  [data-pharos-print-root="portfolio"] [class*="dark:text-neutral-"] {
+    color: #334155 !important;
   }
 
   [data-pharos-print-root="portfolio"] .pharos-card-shell,

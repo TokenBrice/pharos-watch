@@ -5,7 +5,6 @@ import {
   CLIENT_ACTIVE_STABLECOINS,
   CLIENT_TRACKED_META_BY_ID,
 } from "@shared/lib/stablecoins/client-registry";
-import { ResolveResponseSchema } from "@shared/types/resolve";
 import { buildApiUrl } from "@/lib/api-url";
 import { triggerFileDownload } from "@/lib/exports/download";
 import type { PortfolioHolding } from "@/lib/portfolio-codec";
@@ -190,6 +189,57 @@ export function parsePortfolioImportText(rawText: string): ParsedImportLine[] {
   return parsed;
 }
 
+interface ResolveCoinSummary {
+  id: string;
+  symbol: string;
+}
+
+function isResolveCoinSummary(value: unknown): value is ResolveCoinSummary {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as { id?: unknown }).id === "string" &&
+    typeof (value as { symbol?: unknown }).symbol === "string"
+  );
+}
+
+function parseResolveBatchPayload(
+  raw: unknown,
+): { results: { matched: boolean; reason: string | null; coin: ResolveCoinSummary | null }[] } | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const obj = raw as { mode?: unknown; results?: unknown };
+  if (obj.mode !== "batch" || !Array.isArray(obj.results)) return null;
+  const results: { matched: boolean; reason: string | null; coin: ResolveCoinSummary | null }[] = [];
+  for (const item of obj.results) {
+    if (typeof item !== "object" || item === null) return null;
+    const row = item as { matched?: unknown; reason?: unknown; coin?: unknown };
+    if (typeof row.matched !== "boolean") return null;
+    const coin = row.coin === null ? null : isResolveCoinSummary(row.coin) ? row.coin : null;
+    if (row.coin !== null && coin === null) return null;
+    const reason = typeof row.reason === "string" ? row.reason : null;
+    results.push({ matched: row.matched, reason, coin });
+  }
+  return { results };
+}
+
+function parseResolveAddressPayload(
+  raw: unknown,
+): { ambiguousCoin: boolean; matches: { coin: ResolveCoinSummary }[] } | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const obj = raw as { mode?: unknown; ambiguousCoin?: unknown; matches?: unknown };
+  if (obj.mode !== "address" || typeof obj.ambiguousCoin !== "boolean" || !Array.isArray(obj.matches)) {
+    return null;
+  }
+  const matches: { coin: ResolveCoinSummary }[] = [];
+  for (const item of obj.matches) {
+    if (typeof item !== "object" || item === null) return null;
+    const coin = (item as { coin?: unknown }).coin;
+    if (!isResolveCoinSummary(coin)) return null;
+    matches.push({ coin });
+  }
+  return { ambiguousCoin: obj.ambiguousCoin, matches };
+}
+
 export async function resolvePortfolioImportLines(
   lines: readonly ParsedImportLine[],
   fetchImpl: typeof fetch = fetch,
@@ -296,8 +346,8 @@ export async function resolvePortfolioImportLines(
         }
         continue;
       }
-      const parsed = ResolveResponseSchema.safeParse(await response.json());
-      if (!parsed.success || parsed.data.mode !== "batch") {
+      const batchData = parseResolveBatchPayload(await response.json());
+      if (!batchData) {
         for (const idx of slice) {
           results[idx] = {
             ...lines[idx]!,
@@ -310,7 +360,6 @@ export async function resolvePortfolioImportLines(
         }
         continue;
       }
-      const batchData = parsed.data;
       slice.forEach((idx, pos) => {
         const item = batchData.results[pos];
         if (item?.matched && item.coin && ACTIVE_ID_SET.has(item.coin.id)) {
@@ -366,8 +415,8 @@ export async function resolvePortfolioImportLines(
         };
         continue;
       }
-      const parsed = ResolveResponseSchema.safeParse(await response.json());
-      if (!parsed.success || parsed.data.mode !== "address") {
+      const addressData = parseResolveAddressPayload(await response.json());
+      if (!addressData) {
         results[idx] = {
           ...line,
           status: "unresolved",
@@ -378,7 +427,7 @@ export async function resolvePortfolioImportLines(
         };
         continue;
       }
-      if (parsed.data.ambiguousCoin) {
+      if (addressData.ambiguousCoin) {
         results[idx] = {
           ...line,
           status: "unresolved",
@@ -389,7 +438,7 @@ export async function resolvePortfolioImportLines(
         };
         continue;
       }
-      const match = parsed.data.matches[0];
+      const match = addressData.matches[0];
       if (match && ACTIVE_ID_SET.has(match.coin.id)) {
         results[idx] = {
           ...line,
@@ -457,7 +506,7 @@ export interface PortfolioRiskPackInput {
   sourceClocks: Readonly<Record<string, string | null>>;
 }
 
-export function buildPortfolioRiskPackJson(input: PortfolioRiskPackInput): string {
+function buildPortfolioRiskPackJson(input: PortfolioRiskPackInput): string {
   const payload = {
     schema: "pharos-portfolio-risk-pack-v2",
     disclaimers: [
@@ -506,7 +555,7 @@ export function buildPortfolioRiskPackJson(input: PortfolioRiskPackInput): strin
   return JSON.stringify(payload, null, 2);
 }
 
-export function buildPortfolioRiskPackCsv(input: PortfolioRiskPackInput): string {
+function buildPortfolioRiskPackCsv(input: PortfolioRiskPackInput): string {
   const headers = [
     "coin_id",
     "symbol",

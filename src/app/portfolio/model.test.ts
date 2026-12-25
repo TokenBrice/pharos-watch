@@ -66,15 +66,21 @@ describe("portfolio page model", () => {
   });
 });
 
+import { vi } from "vitest";
 import type { DependencyScenarioArtifact } from "@shared/types/dependency-scenarios";
 import { computePortfolioComplianceReadiness as compFn } from "@/lib/portfolio-workbench/compliance-readiness";
 import { simulatePortfolioContagionScenario as simFn } from "@/lib/portfolio-workbench/contagion-simulator";
 import { computePortfolioEntityConcentration as entFn } from "@/lib/portfolio-workbench/entity-exposure";
 import { computePortfolioExitYieldOverlay as eyFn } from "@/lib/portfolio-workbench/exit-yield-overlay";
-import { buildPortfolioRiskPackCsv as csvFn, buildPortfolioRiskPackJson as jsonFn, parsePortfolioImportText as parseImp, resolvePortfolioImportLines as resolveImp } from "@/lib/portfolio-workbench/import-export";
+import { downloadPortfolioRiskPack as dlPack, parsePortfolioImportText as parseImp, resolvePortfolioImportLines as resolveImp } from "@/lib/portfolio-workbench/import-export";
 import { computePortfolioLoanCollateralExposure as loanFn } from "@/lib/portfolio-workbench/loan-collateral";
 import { buildPortfolioWorkbenchStaticData as buildSd } from "@/lib/portfolio-workbench/server-data";
-import { MIN_INDEXABLE_ENTITY_ACTIVE_COINS as MIN_IDX, buildEntityHubData as hub, formatEntityShareLabel as fmtShare, getEntityDirectoryEntries as dirEntries, getIndexableEntityIds as idxIds } from "@/lib/entities/hub-model";
+import { MIN_INDEXABLE_ENTITY_ACTIVE_COINS as MIN_IDX, getIndexableEntityIds as idxIds } from "@/lib/entities/entity-indexing";
+import { buildEntityHubData as hub, getEntityDirectoryEntries as dirEntries } from "@/lib/entities/hub-model";
+import { formatEntityShareLabel as fmtShare } from "@/lib/entities/labels";
+
+const dlMock = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/exports/download", () => ({ triggerFileDownload: (...a: unknown[]) => dlMock(...a) }));
 
 describe("portfolio v2 workbench & entity hubs", () => {
   it("computes workbench projections, contagion parity, group dedup, and CSV import", async () => {
@@ -101,11 +107,11 @@ describe("portfolio v2 workbench & entity hubs", () => {
       id: "s1", rootId: U, shock: { assetId: U, kind: "depeg", activeDepegBps: 500, template: "one-day-history-and-exit-held" }, assumptions: ["d"], failures: [],
       results: [
         { ...b, assetId: U, publishedScore: 50, publishedGrade: "C", modeledScore: null, modeledGrade: null, modeledRatingStatus: "pipeline-gap", deltaScore: null, minHop: 0, roles: ["root"] },
-        { ...b, assetId: T, publishedScore: 90, publishedGrade: "A", modeledScore: 88, modeledGrade: "A", modeledRatingStatus: "rated", deltaScore: -2, minHop: 1, roles: ["c"] },
+        { ...b, assetId: T, publishedScore: 90, publishedGrade: "A", modeledScore: 78, modeledGrade: "B+", modeledRatingStatus: "rated", deltaScore: -12, minHop: 1, roles: ["c"] },
       ],
     };
     expect(simFn(sc, [{ coinId: U, amount: 500 }, { coinId: T, amount: 500 }, { coinId: "x", amount: 200 }])).toMatchObject({
-      beforeWeightedScore: 90, afterWeightedScore: 88, deltaWeightedScore: -2, coveredUsd: 500, impactedUsd: 1000, excludedCoinIds: [U, "x"],
+      beforeWeightedScore: 90, afterWeightedScore: 78, deltaWeightedScore: -12, coveredUsd: 500, impactedUsd: 1000, downgradedCount: 1, withoutStressedScoreCount: 2, excludedCoinIds: [U, "x"],
     });
 
     const a = "0xdac17f958d2ee523a2206206994597c13d831ec7";
@@ -116,8 +122,11 @@ describe("portfolio v2 workbench & entity hubs", () => {
     ]);
 
     const pack = { holdings: book, totalUsd: 1000, safetyAggregateScore: 85, safetyCardsById: new Map(), compliance: comp, entityConcentration: ent, loanCollateral: borrow, exitYield: ey, sourceClocks: {} };
-    expect(csvFn(pack)).toContain(`${U},USDC,600`);
-    expect(JSON.parse(jsonFn(pack)).schema).toBe("pharos-portfolio-risk-pack-v2");
+    dlMock.mockClear();
+    dlPack("csv", pack);
+    dlPack("json", pack);
+    expect(String(dlMock.mock.calls[0]?.[0]?.[0])).toContain(`${U},USDC,600`);
+    expect(JSON.parse(String(dlMock.mock.calls[1]?.[0]?.[0])).schema).toBe("pharos-portfolio-risk-pack-v2");
   });
 
   it("enforces hub indexability, ring-fencing, Screener links, and share labels", () => {

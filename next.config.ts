@@ -200,7 +200,7 @@ const baseConfig: NextConfig = {
           // These small modules otherwise get copied into many lazy detail and
           // table chunks. Let webpack group by consumers to avoid eager imports.
           pharosDetailShared: {
-            test: /[\\/](?:src[\\/](?:components[\\/]table[\\/].+\.tsx?|lib[\\/]safety-score-reason-labels\.ts)|shared[\\/]types[\\/](?:chain-identity|peg|depeg-event-projection|reference-admission|fx-reference|price|mint-burn|safety-score-v9-public-(?:causes|evidence-facts|witness-texts))\.ts)$/,
+            test: /[\\/](?:src[\\/](?:components[\\/]table[\\/].+\.tsx?|lib[\\/](?:safety-score-reason-labels|entities[\\/]labels)\.ts)|shared[\\/](?:lib[\\/](?:genius|mica)|types[\\/](?:chain-identity|peg|depeg-event-projection|reference-admission|fx-reference|price|mint-burn|report-cards-v9-projections|dependency-graph|dependency-scenarios|safety-score-v9-public-(?:causes|evidence-facts|witness-texts)))\.ts)$/,
             chunks: "all",
             minChunks: 2,
             priority: 35,
