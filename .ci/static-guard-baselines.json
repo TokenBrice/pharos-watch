@@ -1768,14 +1768,13 @@
       },
       "worker/src/lib/report-cards-v9-materialization.ts": {
         "safety": {
-          "count": 5,
+          "count": 4,
           "kind": "safety",
           "reason": "Legacy SQL reviews retained only for the listed statements.",
           "fingerprints": [
             "7cac2ff45b8d6087963bac25",
             "c35d3ca278997e4efa77ee62",
             "b1013a4af828ae2d544673a0",
-            "d68e03855e4a23c10958b634",
             "ae2fc47e4029d6e74202dc66"
           ]
         }

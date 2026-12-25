@@ -440,18 +440,29 @@ async function selectRepresentation(db: D1Database, representationKey?: string):
 async function selectLaggingRepresentation(
   db: D1Database, canonicalGenerationId: string, canonicalPublishedAtSec: number, representationKey?: string,
 ): Promise<LaggingSelection | null> {
-  const bindings: (string | number)[] = [...V9_PUBLIC_READABLE_REPRESENTATION_VERSIONS, canonicalGenerationId, canonicalPublishedAtSec];
-  if (representationKey) bindings.push(representationKey);
-  // SAFETY: Table identifiers and the optional clause come only from closed literal branches; all data values are bound.
-  return db.prepare(`SELECT m.generation_id AS generation_id, m.payload_sha256 AS payload_sha256,
-      m.manifest AS manifest, m.projection_version AS projection_version, (SELECT count(*) FROM ${representationKey ? "safety_score_site_fragments" : "safety_score_public_fragments"} f
+  if (representationKey) {
+    return db.prepare(`SELECT m.generation_id AS generation_id, m.payload_sha256 AS payload_sha256,
+      m.manifest AS manifest, m.projection_version AS projection_version, (SELECT count(*) FROM safety_score_site_fragments f
       WHERE f.generation_id = m.generation_id AND f.projection_version = m.projection_version
-        AND f.payload_sha256 = m.payload_sha256 ${representationKey ? "AND f.representation_key = m.representation_key" : ""}) AS fragment_count
-    FROM ${representationKey ? "safety_score_site_manifests" : "safety_score_public_manifests"} m
+        AND f.payload_sha256 = m.payload_sha256 AND f.representation_key = m.representation_key) AS fragment_count
+    FROM safety_score_site_manifests m
     WHERE m.retired_at IS NULL AND m.projection_version IN (?, ?) AND m.generation_id != ?
       AND json_extract(m.manifest, '$.publishedAtSec') < ?
-      ${representationKey ? "AND m.representation_key = ?" : ""}
-    ORDER BY m.projection_version DESC, m.created_at DESC LIMIT 1`).bind(...bindings).first<LaggingSelection>();
+      AND m.representation_key = ?
+    ORDER BY m.projection_version DESC, m.created_at DESC LIMIT 1`)
+      .bind(...V9_PUBLIC_READABLE_REPRESENTATION_VERSIONS, canonicalGenerationId, canonicalPublishedAtSec, representationKey)
+      .first<LaggingSelection>();
+  }
+  return db.prepare(`SELECT m.generation_id AS generation_id, m.payload_sha256 AS payload_sha256,
+      m.manifest AS manifest, m.projection_version AS projection_version, (SELECT count(*) FROM safety_score_public_fragments f
+      WHERE f.generation_id = m.generation_id AND f.projection_version = m.projection_version
+        AND f.payload_sha256 = m.payload_sha256) AS fragment_count
+    FROM safety_score_public_manifests m
+    WHERE m.retired_at IS NULL AND m.projection_version IN (?, ?) AND m.generation_id != ?
+      AND json_extract(m.manifest, '$.publishedAtSec') < ?
+    ORDER BY m.projection_version DESC, m.created_at DESC LIMIT 1`)
+    .bind(...V9_PUBLIC_READABLE_REPRESENTATION_VERSIONS, canonicalGenerationId, canonicalPublishedAtSec)
+    .first<LaggingSelection>();
 }
 
 function admitSelection(row: Selection) {

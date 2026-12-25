@@ -76,7 +76,7 @@ export const StablecoinDetailResponseSchema = z.object({
    * dated history for current unavailable supply.
    */
   currentSupplyUnavailableReason: SupplyUnavailableReasonSchema.optional(),
-  historyUnavailableReason: z.string().min(1).optional(),
+  historyUnavailableReason: z.string().min(1).optional().describe("Machine-readable reason code when historical supply series could not be loaded (for example, a failed D1 history read). Absent when history loaded normally."),
   tokensSource: DetailTokensSourceSchema.optional().describe("Series served in tokens[]. A provider series can measure a different quantity from currentCirculatingUSD, most often coingecko-market-cap. GET /api/supply-history serves the supply Pharos accepted each day, with its source per row. Absent when tokens[] is empty or on a response cached before this field existed."),
   tokens: z.array(StablecoinDetailTokenSchema).optional(),
 }).passthrough();
