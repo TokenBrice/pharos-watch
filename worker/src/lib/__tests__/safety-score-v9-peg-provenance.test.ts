@@ -533,7 +533,7 @@ describe("direct peg fact builder", () => {
     const c = factBuilderContext(createReportCardsFixedInput({ ...rest, pegDataById: { ...rest.pegDataById, [id]: { ...rest.pegDataById[id]!, currentPriceUnavailable } } }));
     const peg = buildPeg(c);
     expect(peg.status.observationState).toBe(currentPriceUnavailable ? "bounded-unknown" : "known");
-    expect(peg.currentDeviationBps).toBe(currentPriceUnavailable ? null : 0);
+    expect([peg.currentDeviationBps, peg.pegScore === null]).toEqual(currentPriceUnavailable ? [null, true] : [0, false]);
     if (currentPriceUnavailable) expect(gapCodes(c)).toContainEqual(expect.objectContaining({ causeProof: expect.objectContaining({ cause: "A", producerState: "producer-failed", rejectionCode: "peg-current-price-unavailable" }) }));
     else expect(c.gaps.size).toBe(0);
   });

@@ -342,7 +342,10 @@ export function buildPeg(context: AssetBuildContext): V9AssetFactsV2["peg"] {
     ((!peg?.activeDepeg || anyOpenPeakBps !== null) &&
       (directionalDiscountPeakById?.[assetId] == null || peg?.activeDepeg === true) &&
       capturedDirectionalPegScore !== undefined);
-  const recordedPegScore = reference !== null && !unresolvedReference && directionalConsistencyHolds ? pegScore : null;
+  const historyAdmitted = reference !== null && !unresolvedReference && directionalConsistencyHolds;
+  // Without a price only recorded adverse evidence keeps a penalty. A clean history has none to keep.
+  const adverseHistory = activeDepeg || (peg?.eventCount ?? 0) > 0 || (peg?.worstDeviationBps ?? null) !== null;
+  const recordedPegScore = historyAdmitted && adverseHistory ? pegScore : null;
   if (!peg || !isObservedPrice(peg)) {
     const hasAuditedDiscount = directionalPeg !== undefined && activeDepegBps !== null &&
       reference !== null && !unresolvedReference;
@@ -435,7 +438,7 @@ export function buildPeg(context: AssetBuildContext): V9AssetFactsV2["peg"] {
     pegScore !== null &&
     currentDeviationBps === null &&
     peg.currentPriceUnavailable === true &&
-    (activeDepeg || peg.eventCount > 0 || peg.worstDeviationBps !== null);
+    adverseHistory;
   let status: V9FactStatusV2;
   if (evidence?.freshness.state === "stale") {
     status = missingLocalFact(context, {
@@ -493,7 +496,8 @@ export function buildPeg(context: AssetBuildContext): V9AssetFactsV2["peg"] {
     referenceKind: reference?.referenceKind ?? "other",
     referenceKey: reference?.referenceKey ?? `unresolved:${context.asset.assetId}`,
     methodologyVersion: peg.methodologyVersion,
-    pegScore: hasPartialActiveDepegEvidence ? pegScore : recordedPegScore,
+    pegScore: complete || hasPartialActiveDepegEvidence ||
+      ((!referenceAdmitted || peg.pegReferenceUnavailable === true) && historyAdmitted) ? pegScore : recordedPegScore,
     // The v8 peg summary reports signed deviation; the v9 peg fact carries the
     // magnitude per its nonnegative schema contract.
     currentDeviationBps: complete && quoteClockKnown ? Math.abs(currentDeviationBps ?? 0) : null,
