@@ -19,12 +19,18 @@ import { readDeviationProjection, relativeBps } from "@shared/lib/depeg-signals"
 import { computeFreezableSummary } from "@shared/lib/freezewatch/freezable-summary";
 import { aggregateCoinFlows24h } from "@shared/lib/mint-burn-coin-helpers";
 import { currentAdmissionUnavailableReason, REFERENCE_INTRADAY_BUDGET_SEC } from "@shared/lib/reference-admission";
-import { getNextReferenceSessionTransitionSec, getReferenceMarket, isLegacyReferenceDeviationHeld } from "@shared/lib/reference-market-hours";
+import {
+  getReferenceMarket,
+  getReferenceSessionState,
+  isLegacyReferenceDeviationHeld,
+  isReferenceMarketClosed,
+  type ReferenceMarket,
+} from "@shared/lib/reference-market-hours";
 import { hasReviewedProtocolInternalFlowSince } from "@shared/lib/reviewed-protocol-internal-flows";
 import { WORKER_ACTIVE_IDS, WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getCirculatingRawOrNull, getUsdMarketCapBaselineOrNull } from "@shared/lib/supply";
 import { buildSupplyObservationProvenance, isSupplyWindowComparable } from "@shared/lib/supply-provenance";
-import { DAY_SECONDS } from "@shared/lib/time-constants";
+import { DAY_SECONDS, HOUR_SECONDS } from "@shared/lib/time-constants";
 import type { HomepageLaneMeta, HomepagePulse } from "@shared/types/homepage";
 import type { MintBurnFlowsResponse } from "@shared/types/mint-burn";
 import {
@@ -48,6 +54,20 @@ function minPositiveMs(...values: ReadonlyArray<number | null | undefined>): num
     }
   }
   return min;
+}
+
+/** Next Unix-second boundary where the reference market opens or closes after `nowSec`. */
+function getNextReferenceSessionTransitionSec(market: ReferenceMarket | null, nowSec: number): number | null {
+  if (market === null) return null;
+  const session = getReferenceSessionState(market, nowSec);
+  if (!session.open) return session.nextOpenSec;
+  // Each step equals the market's shortest closure (metals' daily hour, FX's full holiday
+  // or weekend), so probing cannot jump over the closure that ends this session.
+  const stepSec = market === "metal" ? HOUR_SECONDS : DAY_SECONDS;
+  for (let atSec = nowSec + stepSec; atSec <= nowSec + 8 * DAY_SECONDS; atSec += stepSec) {
+    if (isReferenceMarketClosed(market, atSec)) return getReferenceSessionState(market, atSec).closureStartSec;
+  }
+  return null;
 }
 
 function readUnroundedCoinDeviation(

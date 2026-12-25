@@ -144,6 +144,12 @@ describe("HomeAltMiniCardGrid locked layout (Q6/Q7)", () => {
     v.rerender(<QueryClientProvider client={v.client}><HomeAltMiniCardGrid /></QueryClientProvider>);
     act(() => { vi.advanceTimersByTime(0); });
     expect([tile(/Active depegs/)?.includes("Reference not yet updated"), tile(/Active depegs/)?.includes("120 bps"), snapshotState.refetch.mock.calls.length]).toEqual([true, false, 1]);
+    // Peg health outlives an earlier lead expiry, then is withheld whole while refetches keep returning the same snapshot.
+    const pegHealth = { coinsAtPeg: 77, totalTracked: 88, medianDeviationBps: 9, buckets: { healthy: 1, mild: 0, moderate: 0, severe: 0 }, referenceExpiryAtMs: 2_005_000 };
+    const show = (expiry: number) => { snapshotState.data = makePulseSnapshot({ observedAtSec: 1999, nextExpiryAtMs: 2_000_000, pegHealth: { ...pegHealth, referenceExpiryAtMs: expiry } }); v.rerender(<QueryClientProvider client={v.client}><HomeAltMiniCardGrid /></QueryClientProvider>); return tile(/Peg health/); };
+    expect(show(2_005_000)).toMatch(/77\/88.*9 bps/);
+    act(() => { vi.advanceTimersByTime(5_000); });
+    expect([tile(/Peg health/), show(2_005_000), show(3_000_000)]).toEqual(["Peg health—Updating", "Peg health—Updating", expect.stringContaining("77/88")]);
     vi.useRealTimers();
   });
 });

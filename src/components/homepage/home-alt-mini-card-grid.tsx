@@ -112,6 +112,18 @@ function MobilePulseKpiGrid(): React.JSX.Element {
     return () => clearTimeout(timer);
   }, [nextExpiryAtMs, pulseObservedAtSec, refetchSnapshot]);
 
+  // An earlier lead or horizon expiry can own the timer above. Peg health still expires on
+  // time when that revalidation fails or returns the same snapshot.
+  const pegReferenceExpiryAtMs = pulse?.pegHealth?.referenceExpiryAtMs ?? null;
+  useEffect(() => {
+    if (pegReferenceExpiryAtMs == null) return;
+    const timer = setTimeout(
+      () => setExpiryClockMs((clockMs) => Math.max(clockMs, Date.now())),
+      Math.min(Math.max(0, pegReferenceExpiryAtMs - Date.now()), 2_147_483_647),
+    );
+    return () => clearTimeout(timer);
+  }, [pegReferenceExpiryAtMs]);
+
   const activeDepegs = pulse?.activeDepegs ?? null;
   const horizonExpired =
     nowMs > 0
@@ -148,12 +160,12 @@ function MobilePulseKpiGrid(): React.JSX.Element {
     : null;
   const hasOpenIncidents = activeDepegs?.hasOpenIncidents ?? false;
 
-  const pegHealth = pulse?.pegHealth ?? null;
-  const pegHealthReferenceExpired =
-    nowMs > 0
-    && pegHealth?.referenceExpiryAtMs != null
-    && nowMs >= pegHealth.referenceExpiryAtMs;
-  const pegBuckets = pegHealthReferenceExpired ? undefined : pegHealth?.buckets;
+  // Every peg-health figure depends on the same references, so expiry withholds the whole
+  // tile until a snapshot with a later expiry arrives.
+  const pegHealth = pegReferenceExpiryAtMs != null && nowMs >= pegReferenceExpiryAtMs
+    ? null
+    : (pulse?.pegHealth ?? null);
+  const pegBuckets = pegHealth?.buckets;
   const pegBucketTotal = pegBuckets
     ? pegBuckets.healthy + pegBuckets.mild + pegBuckets.moderate + pegBuckets.severe
     : 0;

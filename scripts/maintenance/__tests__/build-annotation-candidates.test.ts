@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   aggregateFreezeWaveCandidates, candidateId, collectLocalRegistryCandidates,
-  fetchTapeEvents, fetchTapeJson, runAnnotationCandidates, type AnnotationSnapshot,
+  fetchTapeEvents, fetchTapeJson, mergeSnapshots, runAnnotationCandidates, type AnnotationSnapshot,
 } from "../build-annotation-candidates";
 import { makeCoin } from "../../__tests__/stablecoin-catalog.test-support";
 
@@ -172,5 +172,17 @@ describe("retained annotation replay", () => {
     writeFileSync(join(r, "agents/h2/annotation-candidates.json"), JSON.stringify({ version: 1, generatedAt: "2026-09-07T20:00:00.000Z", coverage: [], candidates: w3 }));
     await runAnnotationCandidates(["--replay", "agents"], r);
     expect(readFileSync(join(r, "agents/annotation-candidates.md"), "utf8")).toContain("3 freeze events (1 destroyed) · amount unavailable");
+    // Explicit ids never absorb the snapshot's unreviewed tape:c, so the wave stays open; closing with no ids at all fails.
+    const close = (...a: string[]) => runAnnotationCandidates(["--record-decision", ...a, "--status", "dismissed", "--reason", "w"], r);
+    await close(w[0].id!, "--source-ids", "tape:b");
+    expect(JSON.parse(readFileSync(join(r, "shared/data/annotations/review-ledger.json"), "utf8")).entries[w[0].id!].sourceIds).toEqual(["tape:a", "tape:b"]);
+    await expect(close("freeze-wave:none:2026-09-07")).rejects.toThrow("No source event ids found");
+    await expect(close(w[0].id!, "--source-ids", ",")).rejects.toThrow("at least one event id");
+    // One whole fact per event, from its newest observation, in any order and through an already merged snapshot.
+    const snap = (hour: string, ...e: Parameters<typeof mk>[]): AnnotationSnapshot => ({ version: 1, generatedAt: `2026-09-07T${hour}:00:00.000Z`, coverage: [], candidates: aggregateFreezeWaveCandidates(e.map((x) => mk(...x)), () => null) });
+    const old = snap("08", ["a", "freeze.destroyed", "critical", 9e6, "Tron"], ["b", "freeze.blocked", "warning", 5e5, "Tron"]);
+    const fresh = snap("16", ["a", "freeze.blocked", "warning", null, "Base"]);
+    const merged = (...s: AnnotationSnapshot[]) => mergeSnapshots(s, "", "2026-09-07T20:00:00.000Z");
+    for (const m of [merged(old, fresh), merged(fresh, old), merged(merged(old), fresh)]) expect(m.candidates[0]).toMatchObject({ description: "2 freeze events · amount unavailable · Base, Tron", severity: "med", sourceEvents: [{ id: "tape:a", amountUsd: null, destroyed: false }, { id: "tape:b", amountUsd: 5e5 }] });
   });
 });

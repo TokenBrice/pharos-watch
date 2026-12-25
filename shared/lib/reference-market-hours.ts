@@ -170,25 +170,6 @@ export function getReferenceMarketReopen(market: ReferenceMarket | null, nowSec:
   return market === null ? null : getReferenceSessionState(market, nowSec).nextOpenSec;
 }
 
-/** Next Unix-second boundary where the reference market opens or closes after `nowSec`. */
-export function getNextReferenceSessionTransitionSec(market: ReferenceMarket | null, nowSec: number): number | null {
-  if (market === null) return null;
-  const session = getReferenceSessionState(market, nowSec);
-  if (!session.open) return session.nextOpenSec;
-  const day = sessionDay(market, nowSec);
-  const current = intervalForDay(market, day);
-  if (!current) return null;
-  let end = current.end;
-  if (market === "fx") {
-    for (let forward = 1; forward <= 7; forward++) {
-      const next = intervalForDay(market, day + forward * DAY_SECONDS);
-      if (next?.start !== end) break;
-      end = next.end;
-    }
-  }
-  return end;
-}
-
 /** How long references get to reprice after a reopen before a stored deviation counts as open-market evidence. */
 export const REFERENCE_MARKET_REOPEN_GRACE_SEC = 6 * HOUR_SECONDS;
 

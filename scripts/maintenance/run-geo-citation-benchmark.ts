@@ -633,12 +633,11 @@ export async function collectGa4AiReferrals({
     if (
       dimNames.some((name, idx) => name !== GA4_EXPECTED_DIMENSIONS[idx])
       || metricNames.some((name, idx) => name !== GA4_EXPECTED_METRICS[idx])
-      || ((payload.rowCount ?? 0) > 0 && (!payload.rows || payload.rows.length === 0))
     ) {
       return {
         status: "unavailable",
         reason: "ga4-invalid-envelope",
-        detail: "GA4 runReport headers or rowCount did not match requested dimensions/metrics",
+        detail: "GA4 runReport headers did not match requested dimensions/metrics",
         days,
         propertyId,
         domains: [],
@@ -646,11 +645,22 @@ export async function collectGa4AiReferrals({
       };
     }
     const rows = payload.rows ?? [];
-    if ((payload.rowCount ?? 0) > GA4_ROW_LIMIT || rows.length >= GA4_ROW_LIMIT) {
+    if ((payload.rowCount ?? 0) >= GA4_ROW_LIMIT || rows.length >= GA4_ROW_LIMIT) {
       return {
         status: "unavailable",
         reason: "ga4-result-truncated",
         detail: `GA4 runReport hit or exceeded the ${GA4_ROW_LIMIT}-row cap (rows=${rows.length}, rowCount=${payload.rowCount ?? "unspecified"})`,
+        days,
+        propertyId,
+        domains: [],
+        totalSessions: null,
+      };
+    }
+    if (payload.rowCount !== undefined && payload.rowCount !== rows.length) {
+      return {
+        status: "unavailable",
+        reason: "ga4-row-count-mismatch",
+        detail: `GA4 runReport declared ${payload.rowCount} rows but returned ${rows.length}`,
         days,
         propertyId,
         domains: [],

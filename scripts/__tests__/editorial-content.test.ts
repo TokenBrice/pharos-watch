@@ -180,9 +180,10 @@ describe("authored editorial JSON", () => {
     expect(geo.UNOBSERVABLE_AI_ROBOTS_DIRECTIVES).toEqual(["Google-Extended", "Applebot-Extended"]);
     const ga4Env = { GA4_PROPERTY_ID: "123", GA4_ACCESS_TOKEN: "tok" };
     const badEnv = await geo.collectGa4AiReferrals({ env: ga4Env, fetchImpl: async () => Response.json({}) });
-    const trunc = await geo.collectGa4AiReferrals({ env: ga4Env, fetchImpl: async () => Response.json({ dimensionHeaders: [{ name: "sessionSource" }, { name: "landingPagePlusQueryString" }], metricHeaders: [{ name: "sessions" }, { name: "engagedSessions" }, { name: "screenPageViews" }], rowCount: 10001, rows: [{ dimensionValues: [{ value: "chatgpt.com" }, { value: "/" }], metricValues: [{ value: "1" }, { value: "1" }, { value: "1" }] }] }) });
-    const badMetric = await geo.collectGa4AiReferrals({ env: ga4Env, fetchImpl: async () => Response.json({ dimensionHeaders: [{ name: "sessionSource" }, { name: "landingPagePlusQueryString" }], metricHeaders: [{ name: "sessions" }, { name: "engagedSessions" }, { name: "screenPageViews" }], rowCount: 1, rows: [{ dimensionValues: [{ value: "chatgpt.com" }, { value: "/" }], metricValues: [{ value: "bad" }, { value: "1" }, { value: "1" }] }] }) });
-    expect([badEnv.reason, trunc.reason, badMetric.reason]).toEqual(["ga4-invalid-envelope", "ga4-result-truncated", "ga4-invalid-metric-value"]);
+    const ga4 = (rowCount: number, value = "1") => geo.collectGa4AiReferrals({ env: ga4Env, fetchImpl: async () => Response.json({ dimensionHeaders: [{ name: "sessionSource" }, { name: "landingPagePlusQueryString" }], metricHeaders: [{ name: "sessions" }, { name: "engagedSessions" }, { name: "screenPageViews" }], rowCount, rows: [{ dimensionValues: [{ value: "chatgpt.com" }, { value: "/" }], metricValues: [{ value }, { value: "1" }, { value: "1" }] }] }) });
+    const [trunc, short, badMetric, ok] = [await ga4(10_000), await ga4(2), await ga4(1, "bad"), await ga4(1)];
+    expect([short.status, short.totalSessions, ok.totalSessions]).toEqual(["unavailable", null, 1]);
+    expect([badEnv.reason, trunc.reason, short.reason, badMetric.reason]).toEqual(["ga4-invalid-envelope", "ga4-result-truncated", "ga4-row-count-mismatch", "ga4-invalid-metric-value"]);
   });
 
   it("wires authored JSON validation into the owning structural guard", () => {

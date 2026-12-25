@@ -66,6 +66,8 @@ const FreezeWaveEventFactSchema = z.object({
   amountUsd: z.number().finite().positive().nullable(),
   destroyed: z.boolean(),
   chain: z.string().min(1).nullable(),
+  // Snapshot generation that read this fact. Kept on merge, because a merged snapshot is newer than its facts.
+  observedAt: z.string().datetime().optional(),
 });
 type FreezeWaveEventFact = z.infer<typeof FreezeWaveEventFactSchema>;
 
@@ -728,6 +730,38 @@ export function summarizeCollection(coverage: readonly SourceCoverage[]): Annota
   };
 }
 
+interface FreezeWaveMerge {
+  base: Candidate;
+  sourceIds: Set<string>;
+  eventsById: Map<string, FreezeWaveEventFact>;
+  /** Highest severity among observations that lacked a fact for one of their events. */
+  fallbackSeverity?: string;
+}
+
+/** The newest observation wins whole; equal generations break ties on content, so input order never matters. */
+function supersedesFact(next: FreezeWaveEventFact, prior: FreezeWaveEventFact): boolean {
+  const ageDelta = Date.parse(next.observedAt ?? "") - Date.parse(prior.observedAt ?? "");
+  return ageDelta === 0 ? JSON.stringify(next) > JSON.stringify(prior) : ageDelta > 0;
+}
+
+function addWaveObservation(waves: Map<string, FreezeWaveMerge>, candidate: Candidate, generatedAt: string): void {
+  const id = candidateId(candidate);
+  const wave: FreezeWaveMerge = waves.get(id) ?? { base: candidate, sourceIds: new Set(), eventsById: new Map() };
+  waves.set(id, wave);
+  const facts = candidate.sourceEvents ?? [];
+  for (const fact of facts) {
+    const observed = { ...fact, observedAt: fact.observedAt ?? generatedAt };
+    const prior = wave.eventsById.get(fact.id);
+    if (!prior || supersedesFact(observed, prior)) wave.eventsById.set(fact.id, observed);
+  }
+  for (const sourceId of candidate.sourceIds ?? []) {
+    wave.sourceIds.add(sourceId);
+    if (!facts.some((fact) => fact.id === sourceId)) {
+      wave.fallbackSeverity = pickHigherSeverity(wave.fallbackSeverity, candidate.severity);
+    }
+  }
+}
+
 export function mergeSnapshots(
   snapshots: AnnotationSnapshot[],
   existingBody: string,
@@ -735,52 +769,26 @@ export function mergeSnapshots(
 ): AnnotationSnapshot & { collection: AnnotationCollection } {
   const candidates = new Map<string, Candidate>();
   const coverage = new Map<string, AnnotationSnapshot["coverage"][number]>();
-  const upsert = (candidate: Candidate) => {
-    const id = candidateId(candidate);
-    const existing = candidates.get(id);
-    if (!existing) {
-      candidates.set(id, candidate);
-      return;
-    }
-    if (existing.sourceIds?.length || candidate.sourceIds?.length) {
-      const mergedSourceIds = [...new Set([...(existing.sourceIds ?? []), ...(candidate.sourceIds ?? [])])].sort();
-      const eventsById = new Map<string, FreezeWaveEventFact>();
-      for (const fact of [...(existing.sourceEvents ?? []), ...(candidate.sourceEvents ?? [])]) {
-        const prior = eventsById.get(fact.id);
-        eventsById.set(fact.id, prior
-          ? {
-              id: fact.id,
-              severity: pickHigherSeverity(prior.severity, fact.severity),
-              amountUsd: fact.amountUsd ?? prior.amountUsd,
-              destroyed: prior.destroyed || fact.destroyed,
-              chain: fact.chain ?? prior.chain,
-            }
-          : fact);
-      }
-      const summary = summarizeFreezeWave(
-        mergedSourceIds,
-        eventsById,
-        pickHigherSeverity(existing.severity, candidate.severity),
-      );
-      const base = existing.queueRow ? candidate : existing;
-      candidates.set(id, {
-        ...base,
-        id,
-        queueRow: undefined,
-        description: summary.description,
-        severity: summary.severity,
-        sourceIds: summary.sourceIds,
-        ...(summary.sourceEvents.length > 0 ? { sourceEvents: summary.sourceEvents } : {}),
-      });
-      return;
-    }
-    candidates.set(id, candidate);
-  };
+  const waves = new Map<string, FreezeWaveMerge>();
   for (const snapshot of snapshots) {
     for (const entry of snapshot.coverage) coverage.set(JSON.stringify(entry), entry);
-    for (const candidate of snapshot.candidates) upsert(candidate);
+    for (const candidate of snapshot.candidates) {
+      if (candidate.sourceIds?.length) addWaveObservation(waves, candidate, snapshot.generatedAt);
+      else candidates.set(candidateId(candidate), candidate);
+    }
   }
-  for (const candidate of readQueueCandidates(existingBody)) upsert(candidate);
+  for (const candidate of readQueueCandidates(existingBody)) candidates.set(candidateId(candidate), candidate);
+  // Collected waves replace their rendered queue rows, which carry no per-event facts.
+  for (const [id, wave] of waves) {
+    const { sourceEvents, ...summary } = summarizeFreezeWave([...wave.sourceIds], wave.eventsById, wave.fallbackSeverity);
+    candidates.set(id, {
+      ...wave.base,
+      id,
+      queueRow: undefined,
+      ...summary,
+      sourceEvents: sourceEvents.length > 0 ? sourceEvents : undefined,
+    });
+  }
   const subsumedIds = new Set<string>();
   for (const candidate of candidates.values()) {
     for (const sourceId of candidate.sourceIds ?? []) subsumedIds.add(sourceId);
@@ -877,20 +885,36 @@ function readReviewLedger(path: string, explicit: boolean): ReviewLedger {
   return { schemaVersion: REVIEW_LEDGER_SCHEMA_VERSION, domain: "annotations", lastQuarterlyReviewAt: null, entries: {} };
 }
 
-function resolveWaveSourceIds(root: string, id: string, rawFlag: unknown, priorSourceIds?: readonly string[]): string[] | undefined {
-  const collected = new Set<string>(priorSourceIds ?? []);
+/**
+ * Event ids a decision covers. Explicit `--source-ids` are exactly what the reviewer read, so
+ * the snapshot, which may hold newer unreviewed events, is only a fallback when they are omitted.
+ * Prior ledger ids count as reviewed only when their decision closed the wave.
+ */
+function resolveWaveSourceIds(
+  root: string,
+  id: string,
+  rawFlag: unknown,
+  prior: ReviewLedger["entries"][string] | undefined,
+  closing: boolean,
+): string[] | undefined {
+  let decided: readonly string[] = [];
   if (typeof rawFlag === "string") {
-    for (const part of rawFlag.split(",").map((item) => item.trim()).filter(Boolean)) {
-      collected.add(part);
+    decided = rawFlag.split(",").map((item) => item.trim()).filter(Boolean);
+    assertCliUsage(decided.length > 0, "--source-ids must list at least one event id");
+  } else {
+    const snapshotPath = resolve(root, "agents/annotation-candidates.json");
+    if (existsSync(snapshotPath)) {
+      const snapshot = AnnotationSnapshotSchema.parse(JSON.parse(readFileSync(snapshotPath, "utf8")));
+      decided = snapshot.candidates.find((candidate) => candidateId(candidate) === id)?.sourceIds ?? [];
     }
   }
-  const snapshotPath = resolve(root, "agents/annotation-candidates.json");
-  if (existsSync(snapshotPath)) {
-    const snapshot = AnnotationSnapshotSchema.parse(JSON.parse(readFileSync(snapshotPath, "utf8")));
-    const match = snapshot.candidates.find((candidate) => candidateId(candidate) === id);
-    for (const sourceId of match?.sourceIds ?? []) collected.add(sourceId);
-  }
-  return collected.size > 0 ? [...collected].sort() : undefined;
+  assertCliUsage(
+    !closing || decided.length > 0,
+    `No source event ids found for ${id}: pass --source-ids <id,...> or replay a snapshot that contains this wave before closing it`,
+  );
+  const reviewed = prior && !OPEN_STATUSES.has(prior.status) ? prior.sourceIds ?? [] : [];
+  const sourceIds = [...new Set([...reviewed, ...decided])].sort();
+  return sourceIds.length > 0 ? sourceIds : undefined;
 }
 
 /** Upsert one reviewer decision, or stamp the quarterly review, and rewrite canonical ledger bytes. */
@@ -904,11 +928,14 @@ function recordReview(ledgerPath: string, ledger: ReviewLedger, values: Readonly
       QUEUE_ID_RE.test(id),
       `--record-decision must be a printed queue row id (tape:, freeze-wave:, launch:, notice:, compliance:, or legacy:), got ${id}`,
     );
-    const sourceIds = id.startsWith("freeze-wave:") || typeof values["source-ids"] === "string"
-      ? resolveWaveSourceIds(root, id, values["source-ids"], ledger.entries[id]?.sourceIds)
+    const status = requireCliString(values.status, "--status");
+    const isWave = id.startsWith("freeze-wave:");
+    const sourceIds = isWave || typeof values["source-ids"] === "string"
+      ? resolveWaveSourceIds(root, id, values["source-ids"], ledger.entries[id],
+          isWave && (status === "promoted" || status === "dismissed"))
       : undefined;
     const entry = ReviewLedgerEntrySchema.parse({
-      status: requireCliString(values.status, "--status"),
+      status,
       decidedAt,
       reason: requireCliString(values.reason, "--reason"),
       ...(typeof values.trigger === "string" ? { trigger: values.trigger } : {}),
@@ -973,12 +1000,13 @@ export async function runAnnotationCandidates(argv: string[], root = ROOT,
   if (values.help) {
     process.stdout.write("Usage: candidates:annotations [--replay <directory> | --fetch-history [--history-dir <dir>]] [--json] [--review-ledger <ledger.json>]\n" +
       "       candidates:annotations --record-decision <row-id> --status <promoted|dismissed|deferred|watched> --reason <text>\n" +
-      "         [--trigger <text>] [--reviewed-by <name>] [--decided-at <ISO>] [--review-ledger <ledger.json>]\n" +
+      "         [--trigger <text>] [--reviewed-by <name>] [--source-ids <id,...>] [--decided-at <ISO>] [--review-ledger <ledger.json>]\n" +
       "       candidates:annotations --record-quarterly-review [--decided-at <ISO>] [--review-ledger <ledger.json>]\n" +
       "Default: collect a bounded 14-day tape window and local launch signals.\n" +
       "--fetch-history: download and replay 90 days of completed candidate runs in agents/annotation-history by default.\n" +
       "--replay: merge all retained annotation snapshots offline, preserving local rows and ledger decisions.\n" +
       `Reads decisions from ${DEFAULT_REVIEW_LEDGER_PATH}; deferred and watched rows need --trigger.\n` +
+      "--source-ids: comma-separated freeze-wave event ids reviewed; defaults to the wave's ids in the local snapshot, and closing a wave needs one or the other.\n" +
       "Queue runs write agents/annotation-candidates.{md,json} only; record runs write only the ledger.\n");
     return;
   }
