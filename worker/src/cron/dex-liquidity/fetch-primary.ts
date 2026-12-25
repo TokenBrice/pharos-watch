@@ -1,7 +1,10 @@
 import { z } from "zod";
 import { CURVE_LITE_DEPLOYMENTS } from "@shared/lib/dex-deployment-coverage";
+import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import { isRecord } from "@shared/lib/type-guards";
 import { canonicalExitRouteChain } from "@shared/types/exit-route-identity";
-import { fetchJsonWithRetry } from "../../lib/fetch-retry";
+import { FetchRequestNotStartedError } from "../../lib/abort";
+import { fetchJsonWithRetry, type FetchWithRetryBodyResult } from "../../lib/fetch-retry";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { getCache, setCache } from "../../lib/db-cache";
 import { USER_AGENT, CIRCUIT_SOURCE } from "../../lib/constants";
@@ -60,13 +63,17 @@ import {
   defiLlamaPoolEnrichedUrl,
   isDefiLlamaPoolIdentityExcluded,
   parseDefiLlamaEnrichedPoolPayload,
+  poolIdentityTokenSet,
+  type NonCurveCachedIdentity,
 } from "./defillama-v4-identity";
 import {
   attachDefiLlamaCurvePoolIdentities,
   curveTokenSet,
   DEFILLAMA_CURVE_IDENTITIES_MAX_RESPONSE_BYTES,
   DEFILLAMA_CURVE_IDENTITIES_TIMEOUT_MS,
+  type CurveCacheEntry,
   type CurveCachedIdentity,
+  type CurveNegativeCachedIdentity,
 } from "./defillama-curve-identity";
 import { recordPoolRejection } from "./process-pools";
 import { requirePoolIdentity } from "./process-pool-admission-identity";
@@ -88,17 +95,76 @@ const CURVE_IDENTITIES_CACHE_LIMIT = 2_000;
 const POOL_IDENTITY_REFRESH_PERIOD_HOURS = 24;
 const POOL_IDENTITY_REFRESH_SLICE_MAX = 16;
 const POOL_IDENTITY_REFRESH_UNCACHED_SKIP_THRESHOLD = 64;
-/** Hard per-run cap on non-Curve `poolsEnriched` lookups so a cold cache stays well inside Cloudflare's subrequest ceiling. */
+const POOL_IDENTITY_REFRESH_RESERVE_MIN = 4;
+const POOL_IDENTITY_TAIL_RESERVE_MAX = 24;
+const POOL_IDENTITY_NEGATIVE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+/** Shared per-run cap on `poolsEnriched` lookups across Curve + non-Curve (Curve runs first). */
+const MAX_POOL_IDENTITY_LOOKUPS_PER_RUN = 300;
+/** Per-phase cap on non-Curve `poolsEnriched` lookups so a cold cache stays well inside Cloudflare's subrequest ceiling. */
 const MAX_NON_CURVE_POOL_IDENTITY_LOOKUPS_PER_RUN = 200;
-const PoolIdentitiesSchema = z.record(z.string(), z.string());
-const CurveCachedIdentitiesSchema = z.record(
-  z.string(),
-  z.object({
-    poolAddress: z.string(),
-    chain: z.string(),
-    tokens: z.string(),
-  }),
-);
+
+interface PoolIdentityFetchBudget {
+  remaining: number;
+  rateLimitedStatus: number | null;
+}
+
+function parseCurveIdentityCache(raw: unknown): Record<string, CurveCacheEntry> {
+  if (!isRecord(raw)) return {};
+  const parsed: Record<string, CurveCacheEntry> = {};
+  for (const [uuid, value] of Object.entries(raw)) {
+    if (!isRecord(value) || typeof value.chain !== "string" || typeof value.tokens !== "string") continue;
+    if (value.poolAddress === null) {
+      if (typeof value.updatedAt === "number" && Number.isFinite(value.updatedAt)) {
+        parsed[uuid] = { poolAddress: null, chain: value.chain, tokens: value.tokens, updatedAt: value.updatedAt };
+      }
+      continue;
+    }
+    if (typeof value.poolAddress === "string") {
+      const normalized = canonicalEvmAddress(value.poolAddress);
+      if (normalized && normalized === value.poolAddress) {
+        parsed[uuid] = { poolAddress: normalized, chain: value.chain, tokens: value.tokens };
+      }
+    }
+  }
+  return parsed;
+}
+
+function parseNonCurveIdentityCache(raw: unknown): {
+  rawKnown: Record<string, NonCurveCachedIdentity | string>;
+  structuredKnown: Map<string, NonCurveCachedIdentity>;
+} {
+  const rawKnown: Record<string, NonCurveCachedIdentity | string> = {};
+  const structuredKnown = new Map<string, NonCurveCachedIdentity>();
+  if (!isRecord(raw)) return { rawKnown, structuredKnown };
+  for (const [uuid, value] of Object.entries(raw)) {
+    if (typeof value === "string") {
+      // Legacy bare-string entry: retain unlisted entries on write, but never trust as validated.
+      rawKnown[uuid] = value;
+      continue;
+    }
+    if (
+      !isRecord(value) ||
+      typeof value.project !== "string" ||
+      typeof value.chain !== "string" ||
+      typeof value.tokens !== "string" ||
+      typeof value.updatedAt !== "number" ||
+      !Number.isFinite(value.updatedAt)
+    ) {
+      continue;
+    }
+    if (value.id !== null && (typeof value.id !== "string" || value.id.length === 0)) continue;
+    const entry: NonCurveCachedIdentity = {
+      id: value.id,
+      project: value.project,
+      chain: value.chain,
+      tokens: value.tokens,
+      updatedAt: value.updatedAt,
+    };
+    rawKnown[uuid] = entry;
+    structuredKnown.set(uuid, entry);
+  }
+  return { rawKnown, structuredKnown };
+}
 
 /**
  * Per-source body caps for the primary DEX sources. Measured 2026-09-23 against
@@ -203,15 +269,62 @@ function compactPrimaryPoolsForTrackedStablecoins(
   };
 }
 
-function selectHourlyRefreshSlice(sortedUuids: readonly string[], maxSlice: number): Set<string> {
+function selectHourlyRefreshSlice(sortedUuids: readonly string[], maxSlice: number, nowMs: number): Set<string> {
   if (sortedUuids.length === 0) return new Set();
-  const hour = Math.floor(Date.now() / 3_600_000);
+  const hour = Math.floor(nowMs / 3_600_000);
   const sliceSize = sortedUuids.length >= POOL_IDENTITY_REFRESH_PERIOD_HOURS
     ? Math.min(maxSlice, Math.ceil(sortedUuids.length / POOL_IDENTITY_REFRESH_PERIOD_HOURS))
     : 1;
   const slotCount = Math.max(Math.ceil(sortedUuids.length / sliceSize), POOL_IDENTITY_REFRESH_PERIOD_HOURS);
   const slot = hour % slotCount;
   return new Set(sortedUuids.slice(slot * sliceSize, (slot + 1) * sliceSize));
+}
+
+function selectBoundedIdentityTargets<T>(
+  uncachedSorted: readonly T[],
+  refreshTargets: readonly T[],
+  budgetLimit: number,
+  nowMs: number,
+): { selected: T[]; deferredUncached: T[] } {
+  if (budgetLimit <= 0) {
+    return { selected: [], deferredUncached: [...uncachedSorted] };
+  }
+  // Always reserve a small slice for cached refreshes even under a full uncached backlog.
+  const refreshCap = uncachedSorted.length < POOL_IDENTITY_REFRESH_UNCACHED_SKIP_THRESHOLD
+    ? refreshTargets.length
+    : Math.min(refreshTargets.length, POOL_IDENTITY_REFRESH_RESERVE_MIN);
+  const selectedRefresh = refreshTargets.slice(0, Math.min(refreshCap, budgetLimit));
+  const uncachedBudget = Math.max(0, budgetLimit - selectedRefresh.length);
+
+  if (uncachedSorted.length <= uncachedBudget) {
+    return { selected: [...uncachedSorted, ...selectedRefresh], deferredUncached: [] };
+  }
+  if (uncachedBudget === 0) {
+    return { selected: [...selectedRefresh], deferredUncached: [...uncachedSorted] };
+  }
+
+  // Reserve a rotating tail slice so persistently unresolvable high-priority UUIDs
+  // can never starve the deferred tail.
+  const tailCount = uncachedBudget >= 4
+    ? Math.min(
+        uncachedSorted.length - 1,
+        Math.max(1, Math.min(POOL_IDENTITY_TAIL_RESERVE_MAX, Math.floor(uncachedBudget / 8))),
+      )
+    : 0;
+  const headCount = uncachedBudget - tailCount;
+  const head = uncachedSorted.slice(0, headCount);
+  const overflow = uncachedSorted.slice(headCount);
+  const hour = Math.floor(nowMs / 3_600_000);
+  const tailStart = overflow.length > 0 ? (hour * Math.max(1, tailCount)) % overflow.length : 0;
+  const tail: T[] = [];
+  const selectedTailIndexes = new Set<number>();
+  for (let i = 0; i < tailCount && i < overflow.length; i++) {
+    const idx = (tailStart + i) % overflow.length;
+    selectedTailIndexes.add(idx);
+    tail.push(overflow[idx]!);
+  }
+  const deferredUncached = overflow.filter((_, idx) => !selectedTailIndexes.has(idx));
+  return { selected: [...head, ...tail, ...selectedRefresh], deferredUncached };
 }
 
 function isEligibleForPoolIdentityFetch(pool: LlamaPool, dexProjects: ReadonlySet<string>): boolean {
@@ -238,6 +351,7 @@ function poolIdentityLookupPriority(project: string): number {
 async function attachCurvePoolIdentities(
   db: D1Database,
   pools: LlamaPool[],
+  budget: PoolIdentityFetchBudget,
   signal?: AbortSignal,
 ): Promise<CurveIdentityAttachment> {
   const curvePools = pools.filter((pool) => pool.project === "curve-dex");
@@ -246,78 +360,118 @@ async function attachCurvePoolIdentities(
     return { curvePoolCount: 0, attachedPoolCount: 0, unmatchedPoolCount: 0, status: "ok" };
   }
 
+  const nowMs = Date.now();
   const cachedRow = await getCache(db, CURVE_IDENTITIES_CACHE_KEY, signal);
-  const cachedByUuid: Record<string, CurveCachedIdentity> = CurveCachedIdentitiesSchema.catch({}).parse(
-    tryParseJson(cachedRow?.value, "dex curve pool identities"),
-  );
+  const rawCachedByUuid = parseCurveIdentityCache(tryParseJson(cachedRow?.value, "dex curve pool identities"));
 
-  // Partition EVM-eligible Curve pools into valid cached vs uncached.
+  // Partition EVM-eligible Curve pools into valid positive cache, fresh negative cache, vs uncached.
   const cachedPhysicalClaimants = new Map<string, Set<string>>();
-  const eligibleByUuid = new Map<string, LlamaPool>();
+  const eligibleByUuid = new Map<string, { uuid: string; chain: string; tokens: string; tvlUsd: number }>();
   for (const pool of curvePools) {
-    if (curveTokenSet(pool.underlyingTokens) === null) continue;
-    if (!eligibleByUuid.has(pool.pool)) eligibleByUuid.set(pool.pool, pool);
-  }
-  const matchingCachedUuids: string[] = [];
-  const uncachedUuids: string[] = [];
-  for (const [uuid, pool] of eligibleByUuid) {
-    const cached = cachedByUuid[uuid];
-    const chain = canonicalExitRouteChain(pool.chain);
     const tokens = curveTokenSet(pool.underlyingTokens);
-    if (cached && cached.chain === chain && cached.tokens === tokens) {
-      matchingCachedUuids.push(uuid);
+    if (tokens === null) continue;
+    const chain = canonicalExitRouteChain(pool.chain);
+    const existing = eligibleByUuid.get(pool.pool);
+    if (!existing || pool.tvlUsd > existing.tvlUsd) {
+      eligibleByUuid.set(pool.pool, { uuid: pool.pool, chain, tokens, tvlUsd: pool.tvlUsd });
+    }
+  }
+  const matchingPositiveCached: Record<string, CurveCachedIdentity> = {};
+  const uncachedTargets: Array<{ uuid: string; chain: string; tokens: string; tvlUsd: number }> = [];
+  for (const target of eligibleByUuid.values()) {
+    const cached = rawCachedByUuid[target.uuid];
+    if (cached && cached.chain === target.chain && cached.tokens === target.tokens) {
+      if (cached.poolAddress === null) {
+        if (nowMs - cached.updatedAt < POOL_IDENTITY_NEGATIVE_CACHE_TTL_MS) continue;
+        uncachedTargets.push(target);
+        continue;
+      }
+      matchingPositiveCached[target.uuid] = cached;
       const physicalKey = `${cached.chain}:${cached.poolAddress}`;
       const claimants = cachedPhysicalClaimants.get(physicalKey) ?? new Set<string>();
-      claimants.add(uuid);
+      claimants.add(target.uuid);
       cachedPhysicalClaimants.set(physicalKey, claimants);
     } else {
-      uncachedUuids.push(uuid);
+      uncachedTargets.push(target);
     }
   }
   const collidingCachedUuids = new Set<string>();
   for (const claimants of cachedPhysicalClaimants.values()) {
     if (claimants.size > 1) for (const uuid of claimants) collidingCachedUuids.add(uuid);
   }
-  const cleanCachedUuids = matchingCachedUuids.filter((uuid) => !collidingCachedUuids.has(uuid)).sort();
-  const refreshUuids = uncachedUuids.length < POOL_IDENTITY_REFRESH_UNCACHED_SKIP_THRESHOLD
-    ? selectHourlyRefreshSlice(cleanCachedUuids, POOL_IDENTITY_REFRESH_SLICE_MAX)
-    : new Set<string>();
-  const toFetchUuids = [
-    ...uncachedUuids,
-    ...[...collidingCachedUuids].sort(),
-    ...[...refreshUuids],
-  ];
+  const cleanPositiveCached: Record<string, CurveCachedIdentity> = {};
+  const cleanCachedUuids: string[] = [];
+  for (const [uuid, entry] of Object.entries(matchingPositiveCached)) {
+    if (collidingCachedUuids.has(uuid)) {
+      const target = eligibleByUuid.get(uuid);
+      if (target) uncachedTargets.push(target);
+      continue;
+    }
+    cleanPositiveCached[uuid] = entry;
+    cleanCachedUuids.push(uuid);
+  }
+  cleanCachedUuids.sort();
+  uncachedTargets.sort((left, right) => right.tvlUsd - left.tvlUsd || left.uuid.localeCompare(right.uuid));
+
+  const refreshUuids = selectHourlyRefreshSlice(cleanCachedUuids, POOL_IDENTITY_REFRESH_SLICE_MAX, nowMs);
+  const refreshTargets = [...refreshUuids].map((uuid) => eligibleByUuid.get(uuid)!);
+  const { selected: toFetchTargets, deferredUncached } = selectBoundedIdentityTargets(
+    uncachedTargets,
+    refreshTargets,
+    budget.rateLimitedStatus === null ? budget.remaining : 0,
+    nowMs,
+  );
 
   const fetchedRows: unknown[] = [];
-  const cleanEmptyUuids = new Set<string>();
-  let failedFetchCount = 0;
-  if (toFetchUuids.length > 0) {
+  let failedFetchCount = deferredUncached.length;
+  if (toFetchTargets.length > 0 && budget.rateLimitedStatus === null) {
     const deadlineMs = Date.now() + CURVE_IDENTITY_PHASE_BUDGET_MS;
-    await mapWithConcurrency(toFetchUuids, DEX_CURVE_FETCH_CONCURRENCY, async (uuid) => {
-      if (Date.now() >= deadlineMs) {
+    await mapWithConcurrency(toFetchTargets, DEX_CURVE_FETCH_CONCURRENCY, async (target) => {
+      if (budget.rateLimitedStatus !== null || budget.remaining <= 0) {
         failedFetchCount++;
         return;
       }
-      const res = await fetchJsonWithRetry<unknown>(
-        defiLlamaPoolEnrichedUrl(uuid),
-        { headers: { "User-Agent": USER_AGENT }, signal },
-        0,
-        {
-          timeoutMs: DEFILLAMA_CURVE_IDENTITIES_TIMEOUT_MS,
-          maxResponseBytes: DEFILLAMA_CURVE_IDENTITIES_MAX_RESPONSE_BYTES,
-        },
-      );
+      const remainingMs = deadlineMs - Date.now();
+      if (remainingMs <= 0) {
+        failedFetchCount++;
+        return;
+      }
+      budget.remaining--;
+      let res: FetchWithRetryBodyResult<unknown> | null;
+      try {
+        res = await fetchJsonWithRetry<unknown>(
+          defiLlamaPoolEnrichedUrl(target.uuid),
+          { headers: { "User-Agent": USER_AGENT }, signal },
+          0,
+          {
+            timeoutMs: Math.min(DEFILLAMA_CURVE_IDENTITIES_TIMEOUT_MS, remainingMs),
+            deadlineMs,
+            maxResponseBytes: DEFILLAMA_CURVE_IDENTITIES_MAX_RESPONSE_BYTES,
+            beforeRequest: () => budget.rateLimitedStatus === null,
+            onResponse: (response) => {
+              if (response.status === 402 || response.status === 429) {
+                budget.rateLimitedStatus = response.status;
+              }
+            },
+          },
+        );
+      } catch (error) {
+        if (error instanceof FetchRequestNotStartedError) {
+          failedFetchCount++;
+          return;
+        }
+        throw error;
+      }
+      if (res?.response.status === 402 || res?.response.status === 429) {
+        budget.rateLimitedStatus = res.response.status;
+      }
       if (!res?.response.ok) {
         failedFetchCount++;
         return;
       }
-      const parsed = parseDefiLlamaEnrichedPoolPayload(res.body, uuid);
+      const parsed = parseDefiLlamaEnrichedPoolPayload(res.body, target.uuid);
       if (!parsed.ok) {
         failedFetchCount++;
-        return;
-      }
-      if (parsed.row === null) {
-        cleanEmptyUuids.add(uuid);
         return;
       }
       fetchedRows.push(parsed.row);
@@ -325,33 +479,52 @@ async function attachCurvePoolIdentities(
   }
 
   const freshValidByUuid = new Map<string, CurveCachedIdentity>();
-  const evictedUuids = new Set<string>();
+  const cleanNonMatchByUuid = new Map<string, CurveNegativeCachedIdentity>();
+  const evictedUuids = new Set<string>(collidingCachedUuids);
   const attachedPoolCount = attachDefiLlamaCurvePoolIdentities(pools, { data: fetchedRows }, {
-    cleanEmptyUuids,
-    cachedByUuid,
-    out: { freshValidByUuid, evictedUuids },
+    cachedByUuid: cleanPositiveCached,
+    nowMs,
+    out: { freshValidByUuid, cleanNonMatchByUuid, evictedUuids },
   });
+  for (const uuid of freshValidByUuid.keys()) evictedUuids.delete(uuid);
+  for (const uuid of cleanNonMatchByUuid.keys()) evictedUuids.delete(uuid);
 
+  const nextWrites = new Map<string, CurveCacheEntry>([
+    ...freshValidByUuid.entries(),
+    ...cleanNonMatchByUuid.entries(),
+  ]);
   let cacheChanged = false;
   for (const uuid of evictedUuids) {
-    if (Object.prototype.hasOwnProperty.call(cachedByUuid, uuid)) {
+    if (Object.prototype.hasOwnProperty.call(rawCachedByUuid, uuid)) {
       cacheChanged = true;
       break;
     }
   }
   if (!cacheChanged) {
-    for (const [uuid, entry] of freshValidByUuid) {
-      const prev = cachedByUuid[uuid];
-      if (!prev || prev.poolAddress !== entry.poolAddress || prev.chain !== entry.chain || prev.tokens !== entry.tokens) {
+    for (const [uuid, entry] of nextWrites) {
+      const prev = rawCachedByUuid[uuid];
+      if (
+        !prev ||
+        prev.poolAddress !== entry.poolAddress ||
+        prev.chain !== entry.chain ||
+        prev.tokens !== entry.tokens ||
+        (prev.poolAddress === null && entry.poolAddress === null)
+      ) {
         cacheChanged = true;
         break;
       }
     }
   }
   if (cacheChanged) {
-    const nextEntries: [string, CurveCachedIdentity][] = [
-      ...Object.entries(cachedByUuid).filter(([uuid]) => !evictedUuids.has(uuid) && !freshValidByUuid.has(uuid)),
-      ...freshValidByUuid.entries(),
+    const nextEntries: [string, CurveCacheEntry][] = [
+      ...Object.entries(rawCachedByUuid).filter(([uuid, entry]) => {
+        if (evictedUuids.has(uuid) || nextWrites.has(uuid)) return false;
+        if (entry.poolAddress === null && nowMs - entry.updatedAt >= POOL_IDENTITY_NEGATIVE_CACHE_TTL_MS) {
+          return false;
+        }
+        return true;
+      }),
+      ...nextWrites.entries(),
     ].slice(-CURVE_IDENTITIES_CACHE_LIMIT);
     try {
       await setCache(db, CURVE_IDENTITIES_CACHE_KEY, JSON.stringify(Object.fromEntries(nextEntries)), signal);
@@ -377,9 +550,11 @@ async function attachCurvePoolIdentities(
       attachedPoolCount,
       curvePoolCount,
       unmatchedPoolCount,
-      fetchedCount: toFetchUuids.length,
-      cachedCount: cleanCachedUuids.length - refreshUuids.size,
+      fetchedCount: toFetchTargets.length,
+      deferredCount: deferredUncached.length,
+      cachedCount: Math.max(0, cleanCachedUuids.length - refreshUuids.size),
       failedFetchCount,
+      ...(budget.rateLimitedStatus != null ? { rateLimitedStatus: budget.rateLimitedStatus } : {}),
     },
   });
   return { curvePoolCount, attachedPoolCount, unmatchedPoolCount, status };
@@ -396,96 +571,168 @@ async function attachNonCurvePoolIdentities(
   pools: LlamaPool[],
   uuids: readonly string[],
   dexProjects: ReadonlySet<string>,
+  budget: PoolIdentityFetchBudget,
   signal?: AbortSignal,
 ): Promise<string[]> {
+  const nowMs = Date.now();
   const cached = await getCache(db, POOL_IDENTITIES_CACHE_KEY, signal);
-  const known = PoolIdentitiesSchema.catch({}).parse(tryParseJson(cached?.value, "dex pool identities"));
+  const { rawKnown, structuredKnown } = parseNonCurveIdentityCache(
+    tryParseJson(cached?.value, "dex pool identities"),
+  );
 
-  const eligibleByUuid = new Map<string, { uuid: string; project: string; chain: string; tvlUsd: number }>();
-  const cachedPhysicalClaimants = new Map<string, Set<string>>();
+  const excludedCachedUuids = new Set<string>();
+  const eligibleByUuid = new Map<string, { uuid: string; project: string; chain: string; tokens: string; tvlUsd: number }>();
   pools.forEach((pool, index) => {
-    if (!isEligibleForPoolIdentityFetch(pool, dexProjects)) return;
     const uuid = uuids[index]!;
+    if (pool.project === "curve-dex") return;
+    if (isDefiLlamaPoolIdentityExcluded(pool.project, pool.chain)) {
+      if (Object.prototype.hasOwnProperty.call(rawKnown, uuid)) {
+        excludedCachedUuids.add(uuid);
+      }
+      return;
+    }
+    if (!isEligibleForPoolIdentityFetch(pool, dexProjects)) return;
     const chain = canonicalExitRouteChain(pool.chain);
+    const tokens = poolIdentityTokenSet(pool.project, chain, pool.underlyingTokens);
+    if (!tokens) return;
     const existing = eligibleByUuid.get(uuid);
     if (!existing || pool.tvlUsd > existing.tvlUsd) {
-      eligibleByUuid.set(uuid, { uuid, project: pool.project, chain, tvlUsd: pool.tvlUsd });
-    }
-    const cachedId = known[uuid];
-    if (cachedId) {
-      const key = `${pool.project}:${chain}:${cachedId}`;
-      const claimants = cachedPhysicalClaimants.get(key) ?? new Set<string>();
-      claimants.add(uuid);
-      cachedPhysicalClaimants.set(key, claimants);
+      eligibleByUuid.set(uuid, { uuid, project: pool.project, chain, tokens, tvlUsd: pool.tvlUsd });
     }
   });
-  if (eligibleByUuid.size === 0) return [];
+
+  if (eligibleByUuid.size === 0) {
+    if (excludedCachedUuids.size > 0) {
+      const nextEntries = Object.entries(rawKnown)
+        .filter(([uuid]) => !excludedCachedUuids.has(uuid))
+        .slice(-POOL_IDENTITIES_CACHE_LIMIT);
+      try {
+        await setCache(db, POOL_IDENTITIES_CACHE_KEY, JSON.stringify(Object.fromEntries(nextEntries)), signal);
+      } catch (cacheError) {
+        if (signal?.aborted) throw cacheError;
+      }
+    }
+    return [];
+  }
+
+  // Re-validate every cached entry against (project, chain, tokens). Legacy bare strings
+  // and mismatched entries are treated as unvalidated/stale and queued for revalidation.
+  const validPositiveCached = new Map<string, NonCurveCachedIdentity & { id: string }>();
+  const cachedPhysicalClaimants = new Map<string, Set<string>>();
+  const uncachedTargets: Array<{ uuid: string; project: string; chain: string; tokens: string; tvlUsd: number }> = [];
+  for (const target of eligibleByUuid.values()) {
+    const entry = structuredKnown.get(target.uuid);
+    const metaMatches =
+      entry != null &&
+      entry.project === target.project &&
+      entry.chain === target.chain &&
+      entry.tokens === target.tokens &&
+      !isDefiLlamaPoolIdentityExcluded(entry.project, entry.chain);
+    if (metaMatches && entry.id === null) {
+      if (nowMs - entry.updatedAt < POOL_IDENTITY_NEGATIVE_CACHE_TTL_MS) continue;
+      uncachedTargets.push(target);
+      continue;
+    }
+    if (metaMatches && typeof entry.id === "string" && entry.id.length > 0) {
+      validPositiveCached.set(target.uuid, { ...entry, id: entry.id });
+      const key = `${entry.project}:${entry.chain}:${entry.id}`;
+      const claimants = cachedPhysicalClaimants.get(key) ?? new Set<string>();
+      claimants.add(target.uuid);
+      cachedPhysicalClaimants.set(key, claimants);
+      continue;
+    }
+    uncachedTargets.push(target);
+  }
 
   const collidingCachedUuids = new Set<string>();
   for (const claimants of cachedPhysicalClaimants.values()) {
     if (claimants.size > 1) for (const uuid of claimants) collidingCachedUuids.add(uuid);
   }
+  const cleanPositiveCached = new Map<string, NonCurveCachedIdentity & { id: string }>();
   const cleanCachedUuids: string[] = [];
-  const uncachedTargets: Array<{ uuid: string; project: string; chain: string; tvlUsd: number }> = [];
-  for (const target of eligibleByUuid.values()) {
-    if (known[target.uuid] && !collidingCachedUuids.has(target.uuid)) {
-      cleanCachedUuids.push(target.uuid);
-    } else {
-      uncachedTargets.push(target);
+  for (const [uuid, entry] of validPositiveCached) {
+    if (collidingCachedUuids.has(uuid)) {
+      const target = eligibleByUuid.get(uuid);
+      if (target) uncachedTargets.push(target);
+      continue;
     }
+    cleanPositiveCached.set(uuid, entry);
+    cleanCachedUuids.push(uuid);
   }
   cleanCachedUuids.sort();
-  const refreshUuids = uncachedTargets.length < POOL_IDENTITY_REFRESH_UNCACHED_SKIP_THRESHOLD
-    ? selectHourlyRefreshSlice(cleanCachedUuids, POOL_IDENTITY_REFRESH_SLICE_MAX)
-    : new Set<string>();
-
-  // Pre-attach clean cached non-rotated pools so they spend zero subrequests.
-  pools.forEach((pool, index) => {
-    const uuid = uuids[index]!;
-    if (
-      pool.pool === uuid &&
-      eligibleByUuid.has(uuid) &&
-      known[uuid] &&
-      !collidingCachedUuids.has(uuid) &&
-      !refreshUuids.has(uuid)
-    ) {
-      pool.pool = known[uuid]!;
-    }
-  });
-
-  const lookupTargets = [
-    ...uncachedTargets,
-    ...[...refreshUuids].map((uuid) => eligibleByUuid.get(uuid)!),
-  ].sort(
+  uncachedTargets.sort(
     (left, right) =>
       poolIdentityLookupPriority(left.project) - poolIdentityLookupPriority(right.project) ||
       right.tvlUsd - left.tvlUsd ||
       left.uuid.localeCompare(right.uuid),
   );
 
+  const refreshUuids = selectHourlyRefreshSlice(cleanCachedUuids, POOL_IDENTITY_REFRESH_SLICE_MAX, nowMs);
+  const refreshTargets = [...refreshUuids]
+    .map((uuid) => eligibleByUuid.get(uuid)!)
+    .sort(
+      (left, right) =>
+        poolIdentityLookupPriority(left.project) - poolIdentityLookupPriority(right.project) ||
+        right.tvlUsd - left.tvlUsd ||
+        left.uuid.localeCompare(right.uuid),
+    );
+  const phaseCap = budget.rateLimitedStatus === null
+    ? Math.min(MAX_NON_CURVE_POOL_IDENTITY_LOOKUPS_PER_RUN, budget.remaining)
+    : 0;
+  const { selected: boundedTargets, deferredUncached } = selectBoundedIdentityTargets(
+    uncachedTargets,
+    refreshTargets,
+    phaseCap,
+    nowMs,
+  );
+
   const failedProjects = new Set<string>();
   const rowsByProject = new Map<string, unknown[]>();
-  const cleanlyResolvedUuids = new Set<string>();
-  const evictedUuids = new Set<string>();
-
-  const boundedTargets = lookupTargets.slice(0, MAX_NON_CURVE_POOL_IDENTITY_LOOKUPS_PER_RUN);
-  for (const deferred of lookupTargets.slice(MAX_NON_CURVE_POOL_IDENTITY_LOOKUPS_PER_RUN)) {
+  for (const deferred of deferredUncached) {
     failedProjects.add(deferred.project);
   }
 
-  if (boundedTargets.length > 0) {
+  if (boundedTargets.length > 0 && budget.rateLimitedStatus === null) {
     const deadlineMs = Date.now() + POOL_IDENTITY_PHASE_BUDGET_MS;
     await mapWithConcurrency(boundedTargets, DEX_CURVE_FETCH_CONCURRENCY, async (target) => {
-      if (Date.now() >= deadlineMs) {
+      if (budget.rateLimitedStatus !== null || budget.remaining <= 0) {
         failedProjects.add(target.project);
         return;
       }
-      const res = await fetchJsonWithRetry<unknown>(
-        defiLlamaPoolEnrichedUrl(target.uuid),
-        { headers: { "User-Agent": USER_AGENT }, signal },
-        0,
-        { timeoutMs: DEFILLAMA_POOL_IDENTITIES_TIMEOUT_MS, maxResponseBytes: DEFILLAMA_POOL_IDENTITIES_MAX_RESPONSE_BYTES },
-      );
+      const remainingMs = deadlineMs - Date.now();
+      if (remainingMs <= 0) {
+        failedProjects.add(target.project);
+        return;
+      }
+      budget.remaining--;
+      let res: FetchWithRetryBodyResult<unknown> | null;
+      try {
+        res = await fetchJsonWithRetry<unknown>(
+          defiLlamaPoolEnrichedUrl(target.uuid),
+          { headers: { "User-Agent": USER_AGENT }, signal },
+          0,
+          {
+            timeoutMs: Math.min(DEFILLAMA_POOL_IDENTITIES_TIMEOUT_MS, remainingMs),
+            deadlineMs,
+            maxResponseBytes: DEFILLAMA_POOL_IDENTITIES_MAX_RESPONSE_BYTES,
+            beforeRequest: () => budget.rateLimitedStatus === null,
+            onResponse: (response) => {
+              if (response.status === 402 || response.status === 429) {
+                budget.rateLimitedStatus = response.status;
+              }
+            },
+          },
+        );
+      } catch (error) {
+        if (error instanceof FetchRequestNotStartedError) {
+          failedProjects.add(target.project);
+          return;
+        }
+        throw error;
+      }
+      if (res?.response.status === 402 || res?.response.status === 429) {
+        budget.rateLimitedStatus = res.response.status;
+      }
       if (!res?.response.ok) {
         failedProjects.add(target.project);
         return;
@@ -495,76 +742,83 @@ async function attachNonCurvePoolIdentities(
         failedProjects.add(target.project);
         return;
       }
-      cleanlyResolvedUuids.add(target.uuid);
-      if (parsed.row === null) {
-        evictedUuids.add(target.uuid);
-        return;
-      }
       const projectRows = rowsByProject.get(target.project) ?? [];
       projectRows.push(parsed.row);
       rowsByProject.set(target.project, projectRows);
     });
   }
 
+  // Apply eligibility/exclusions and cached fallback FIRST, then run ONE unified
+  // per-project injectivity pass over ALL fresh + cached candidates before persisting.
+  const eligibleUuids = new Set(eligibleByUuid.keys());
+  const eligibleProjects = new Set<string>();
+  for (const target of eligibleByUuid.values()) eligibleProjects.add(target.project);
+
+  const freshValidByUuid = new Map<string, NonCurveCachedIdentity & { id: string }>();
+  const cleanNonMatchByUuid = new Map<string, NonCurveCachedIdentity>();
+  const evictedUuids = new Set<string>([...excludedCachedUuids, ...collidingCachedUuids]);
   let attachedPoolCount = 0;
-  for (const [project, rows] of rowsByProject) {
-    attachedPoolCount += attachDefiLlamaPoolIdentities(pools, project, { data: rows });
+  for (const project of eligibleProjects) {
+    attachedPoolCount += attachDefiLlamaPoolIdentities(
+      pools,
+      project,
+      { data: rowsByProject.get(project) ?? [] },
+      {
+        eligibleUuids,
+        cachedByUuid: cleanPositiveCached,
+        nowMs,
+        out: { freshValidByUuid, cleanNonMatchByUuid, evictedUuids },
+      },
+    );
   }
+  for (const uuid of freshValidByUuid.keys()) evictedUuids.delete(uuid);
+  for (const uuid of cleanNonMatchByUuid.keys()) evictedUuids.delete(uuid);
 
-  // If a cleanly fetched pool did not attach to a physical id, evict any stale cached entry.
-  pools.forEach((pool, index) => {
-    const uuid = uuids[index]!;
-    if (cleanlyResolvedUuids.has(uuid) && pool.pool === uuid) {
-      evictedUuids.add(uuid);
-    }
-  });
-
-  // Enforce physical-id injectivity across cached + freshly attached rows per project.
-  const claimantsByProjectPhysicalKey = new Map<string, Set<string>>();
-  pools.forEach((pool, index) => {
-    const uuid = uuids[index]!;
-    if (pool.project === "curve-dex" || pool.pool === uuid) return;
-    const key = `${pool.project}:${canonicalExitRouteChain(pool.chain)}:${pool.pool}`;
-    const set = claimantsByProjectPhysicalKey.get(key) ?? new Set<string>();
-    set.add(uuid);
-    claimantsByProjectPhysicalKey.set(key, set);
-  });
-  pools.forEach((pool, index) => {
-    const uuid = uuids[index]!;
-    if (pool.project === "curve-dex" || pool.pool === uuid) return;
-    const key = `${pool.project}:${canonicalExitRouteChain(pool.chain)}:${pool.pool}`;
-    if ((claimantsByProjectPhysicalKey.get(key)?.size ?? 0) > 1) {
-      pool.pool = uuid;
-      evictedUuids.add(uuid);
-    }
-  });
-
-  // Fall back to cached names for transient failures (never for proven-evicted UUIDs),
-  // then persist newly resolved or evicted non-Curve UUID mappings.
-  const current = new Map<string, string>();
+  const nextWrites = new Map<string, NonCurveCachedIdentity>([
+    ...freshValidByUuid.entries(),
+    ...cleanNonMatchByUuid.entries(),
+  ]);
   let changed = false;
   for (const uuid of evictedUuids) {
-    if (Object.prototype.hasOwnProperty.call(known, uuid)) {
+    if (Object.prototype.hasOwnProperty.call(rawKnown, uuid)) {
       changed = true;
       break;
     }
   }
-  pools.forEach((pool, index) => {
-    const uuid = uuids[index]!;
-    if (pool.pool === uuid && pool.project !== "curve-dex" && !evictedUuids.has(uuid) && known[uuid]) {
-      pool.pool = known[uuid]!;
+  if (!changed) {
+    for (const [uuid, entry] of nextWrites) {
+      const prev = structuredKnown.get(uuid);
+      if (
+        !prev ||
+        prev.id !== entry.id ||
+        prev.project !== entry.project ||
+        prev.chain !== entry.chain ||
+        prev.tokens !== entry.tokens ||
+        (prev.id === null && entry.id === null)
+      ) {
+        changed = true;
+        break;
+      }
     }
-    if (pool.pool === uuid || pool.project === "curve-dex") return;
-    current.set(uuid, pool.pool);
-    changed ||= known[uuid] !== pool.pool;
-  });
+  }
   if (changed) {
     try {
-      await setCache(db, POOL_IDENTITIES_CACHE_KEY, JSON.stringify(Object.fromEntries([
+      const nextEntries: [string, NonCurveCachedIdentity | string][] = [
         // A pool can leave the listing for some runs, so names stay until newer ones need the room.
-        ...Object.entries(known).filter(([uuid]) => !evictedUuids.has(uuid) && !current.has(uuid)),
-        ...current,
-      ].slice(-POOL_IDENTITIES_CACHE_LIMIT))), signal);
+        ...Object.entries(rawKnown).filter(([uuid, entry]) => {
+          if (evictedUuids.has(uuid) || nextWrites.has(uuid)) return false;
+          if (
+            typeof entry !== "string" &&
+            entry.id === null &&
+            nowMs - entry.updatedAt >= POOL_IDENTITY_NEGATIVE_CACHE_TTL_MS
+          ) {
+            return false;
+          }
+          return true;
+        }),
+        ...nextWrites.entries(),
+      ].slice(-POOL_IDENTITIES_CACHE_LIMIT);
+      await setCache(db, POOL_IDENTITIES_CACHE_KEY, JSON.stringify(Object.fromEntries(nextEntries)), signal);
     } catch (cacheError) {
       if (signal?.aborted) throw cacheError;
       // Non-critical: this run already has the names it needs, and the next one writes again.
@@ -572,7 +826,7 @@ async function attachNonCurvePoolIdentities(
   }
 
   const failedList = [...failedProjects].sort();
-  if (lookupTargets.length > 0 || failedList.length > 0) {
+  if (boundedTargets.length > 0 || deferredUncached.length > 0 || failedList.length > 0) {
     logWorkerEvent({
       scope: "lib",
       job: "sync-dex-liquidity",
@@ -581,10 +835,11 @@ async function attachNonCurvePoolIdentities(
       message: "Joined exact DeFiLlama pool identities",
       metadata: {
         fetchedCount: boundedTargets.length,
-        deferredCount: Math.max(0, lookupTargets.length - boundedTargets.length),
-        cachedCount: cleanCachedUuids.length - refreshUuids.size,
+        deferredCount: deferredUncached.length,
+        cachedCount: Math.max(0, cleanCachedUuids.length - refreshUuids.size),
         attachedPoolCount,
         failedProjects: failedList,
+        ...(budget.rateLimitedStatus != null ? { rateLimitedStatus: budget.rateLimitedStatus } : {}),
       },
     });
   }
@@ -875,9 +1130,14 @@ export async function fetchDataSources(
 
   // Both DL bodies have been released. Resolve Curve exact identities first
   // (deduplicated + D1-cached), then non-Curve DEX pool identities (Fluid, V4,
-  // and remaining DEX projects), before Curve's 4-wide chain fan-out.
-  const curveIdentityAttachment = await attachCurvePoolIdentities(db, pools, signal);
-  const poolIdentityFailedProjects = await attachNonCurvePoolIdentities(db, pools, uuids, dexProjects, signal);
+  // and remaining DEX projects) under a shared lookup budget and 402/429 stop,
+  // before Curve's 4-wide chain fan-out.
+  const poolIdentityBudget: PoolIdentityFetchBudget = {
+    remaining: MAX_POOL_IDENTITY_LOOKUPS_PER_RUN,
+    rateLimitedStatus: null,
+  };
+  const curveIdentityAttachment = await attachCurvePoolIdentities(db, pools, poolIdentityBudget, signal);
+  const poolIdentityFailedProjects = await attachNonCurvePoolIdentities(db, pools, uuids, dexProjects, poolIdentityBudget, signal);
 
   // DeFiLlama bodies are consumed before Curve opens its bounded request batch.
   let curvePayloads: (CurveApiPayload | null)[];

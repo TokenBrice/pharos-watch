@@ -43,60 +43,30 @@ export function indexFluidSwapStatuses(
   }
 }
 
-/** DefiLlama's pool_old (and optional poolTokenAddress) must name the same Fluid deployment. */
-export function indexFluidDefiLlamaAliases(index: FluidSwapStatusIndex, payload: unknown): void {
-  if (!payload || typeof payload !== "object" || !("data" in payload) || !Array.isArray(payload.data)) {
-    throw new Error("Fluid DefiLlama alias index was not an array");
-  }
-  const uuids = new Set<string>();
-  const physicalKeys = new Set<string>();
-  const ambiguous = new Set<string>();
-  for (const value of payload.data as unknown[]) {
-    const row = readRecord(value);
-    if (!row || typeof row.pool !== "string" || row.project !== "fluid-dex" || typeof row.chain !== "string") continue;
-    const chain = canonicalExitRouteChain(row.chain);
-    const key = `${chain}:defillama:${row.pool}`;
-    if (uuids.has(row.pool)) ambiguous.add(row.pool);
-    uuids.add(row.pool);
-    const oldId = typeof row.pool_old === "string" ? row.pool_old.split("-") : [];
-    const address = addressOf(oldId[1]);
-    if (oldId.length !== 2 || canonicalExitRouteChain(oldId[0]!) !== chain || !address) continue;
-    const physicalKey = canonicalExitRouteAssetKey(chain, address);
-    if (physicalKeys.has(physicalKey)) ambiguous.add(physicalKey);
-    physicalKeys.add(physicalKey);
-    const poolTokenAddressOk =
-      typeof row.poolTokenAddress !== "string" ||
-      row.poolTokenAddress.trim().length === 0 ||
-      addressOf(row.poolTokenAddress) === address;
-    if (!poolTokenAddressOk) continue;
-    const physical = index.get(physicalKey);
-    if (physical?.fingerprint && physical.fingerprint === tokenFingerprint(chain, row.underlyingTokens)) {
-      index.set(key, physical);
-    }
-  }
-  for (const [key, item] of index) {
-    const [chain, namespace, uuid] = key.split(":");
-    if (namespace === "defillama" && (ambiguous.has(uuid!) ||
-      (item.observation.poolAddress && ambiguous.has(canonicalExitRouteAssetKey(chain!, item.observation.poolAddress))))) {
-      index.delete(key);
-    }
-  }
-}
-
 export function attachFluidSwapStatuses(metrics: ReadonlyMap<string, SourcePoolGraph>, index?: FluidSwapStatusIndex): void {
   for (const graph of metrics.values()) {
     for (const pool of graph.pools) {
       if (pool.project !== "fluid") continue;
       const alias = pool.poolId.includes(":defillama:");
+      const needsFingerprint = alias || pool.source === "dl";
       const entry = index?.get(pool.poolId);
       const chain = canonicalExitRouteChain(pool.chain);
       const prefix = `fp:${chain}:fluid:`;
       const fingerprint = pool.candidateFingerprint;
-      const verified = entry && (!alias || (entry.fingerprint && fingerprint?.startsWith(prefix) &&
-        entry.fingerprint === tokenFingerprint(chain, fingerprint.slice(prefix.length).split(":"))));
+      const fingerprintMatches = Boolean(
+        entry?.fingerprint &&
+        fingerprint?.startsWith(prefix) &&
+        entry.fingerprint === tokenFingerprint(chain, fingerprint.slice(prefix.length).split(":")),
+      );
+      const verified = entry != null && (!needsFingerprint || fingerprintMatches);
       pool.extra ??= {};
-      pool.extra.fluidSwapStatus = verified ? entry.observation
-        : unknownFluidSwapStatus(alias ? "fluid-pool-identity-unverified" : "fluid-swap-state-missing");
+      pool.extra.fluidSwapStatus = verified
+        ? entry.observation
+        : unknownFluidSwapStatus(
+            alias || (needsFingerprint && entry != null)
+              ? "fluid-pool-identity-unverified"
+              : "fluid-swap-state-missing",
+          );
     }
   }
 }

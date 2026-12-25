@@ -7,7 +7,7 @@ import { createLatestSchemaSqlite as mkSqlite } from "@shared/test-utils/latest-
 import { matchFirst, mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { makeStablecoin } from "@shared/test-utils/stablecoin";
 import { createKnownPoolIdentityIndex } from "../../lib/dex-liquidity-pool-identity/pool-identity";
-import { indexFluidDefiLlamaAliases, indexFluidSwapStatuses, type FluidSwapStatusIndex } from "../dex-liquidity/fluid-swap-status";
+import { indexFluidSwapStatuses, type FluidSwapStatusIndex } from "../dex-liquidity/fluid-swap-status";
 import type { DexApiPool } from "../../lib/dex-api-types";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import type { CronProgressReporter, CronProgressUpdate, CronResult } from "../../lib/cron-logger";
@@ -445,15 +445,14 @@ describe("dex liquidity scoring stage cycle", () => {
     expect(fetchSrcs).toHaveBeenCalledOnce(); expect(fetchV3).toHaveBeenCalledOnce();
   });
 
-  it.each([false, true])("checks the retained Fluid alias before capturing a live quote (paused %s)", async (paused) => {
+  it.each([false, true])("checks the retained Fluid pool before capturing a live quote (paused %s)", async (paused) => {
     const now = nowS();
     vi.spyOn(Date, "now").mockReturnValue(now * 1000);
     const address = "0x97f32e5091d0e6aee24beb398e6592ae111dee9c";
     const tokens = ["0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "0xd0580192e98ea6ceb9c7b6191ed2e27560911697"];
-    const pool = llamaPool({ pool: "e3a3baab-c962-525b-a9a7-231325714c8b", chain: "Ethereum", project: "fluid-dex", symbol: "USDC-TRUSD", tvlUsd: 2_593_517, underlyingTokens: tokens });
+    const pool = llamaPool({ pool: address, chain: "Ethereum", project: "fluid-dex", symbol: "USDC-TRUSD", tvlUsd: 2_593_517, underlyingTokens: tokens });
     const index: FluidSwapStatusIndex = new Map();
     indexFluidSwapStatuses(index, "ethereum", [{ address, token0Address: tokens[0], token1Address: tokens[1], state: { isSwapAndArbitragePaused: paused } }], now);
-    indexFluidDefiLlamaAliases(index, { data: [{ ...pool, pool_old: `Ethereum-${address}`, poolTokenAddress: address }] });
     vm(fetchFluid).mockResolvedValueOnce(apiRes([], { fluidSwapStatuses: index }));
     vm(fetchSrcs).mockResolvedValueOnce(fx.primary({ pools: [pool], rawPoolCount: 1, dexProjects: new Set([pool.project]) }));
     const real = await vi.importActual<typeof import("../dex-liquidity/process-pools")>("../dex-liquidity/process-pools");
@@ -464,7 +463,7 @@ describe("dex liquidity scoring stage cycle", () => {
     });
     const refresh = vi.spyOn(priceRef, "refreshPoolPrices");
     await stageSrc();
-    expect([...(refresh.mock.calls[0]![0].observedThisRun ?? [])]).toEqual(paused ? [] : [js([USDC, `ethereum:defillama:${pool.pool}`, 1, now])]);
+    expect([...(refresh.mock.calls[0]![0].observedThisRun ?? [])]).toEqual(paused ? [] : [js([USDC, `ethereum:${address}`, 1, now])]);
   });
 
   it("threads tracked stablecoin cache prices into direct API conversion, observations and the scorer", async () => {

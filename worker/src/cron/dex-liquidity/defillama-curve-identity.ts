@@ -14,11 +14,21 @@ export interface CurveCachedIdentity {
   tokens: string;
 }
 
+export interface CurveNegativeCachedIdentity {
+  poolAddress: null;
+  chain: string;
+  tokens: string;
+  updatedAt: number;
+}
+
+export type CurveCacheEntry = CurveCachedIdentity | CurveNegativeCachedIdentity;
+
 interface CurveIdentityAttachmentOptions {
-  cleanEmptyUuids?: ReadonlySet<string>;
   cachedByUuid?: Readonly<Record<string, CurveCachedIdentity>>;
+  nowMs?: number;
   out?: {
     freshValidByUuid: Map<string, CurveCachedIdentity>;
+    cleanNonMatchByUuid?: Map<string, CurveNegativeCachedIdentity>;
     evictedUuids: Set<string>;
   };
 }
@@ -43,9 +53,10 @@ export function attachDefiLlamaCurvePoolIdentities(
   payload: unknown,
   options?: CurveIdentityAttachmentOptions,
 ): number {
-  const cleanEmptyUuids = options?.cleanEmptyUuids ?? new Set<string>();
   const cachedByUuid = options?.cachedByUuid ?? {};
+  const nowMs = options?.nowMs ?? Date.now();
   const freshValidByUuid = options?.out?.freshValidByUuid;
+  const cleanNonMatchByUuid = options?.out?.cleanNonMatchByUuid;
   const evictedUuids = options?.out?.evictedUuids;
   if (!payload || typeof payload !== "object" || !("data" in payload)) return 0;
   const fetchedRows = payload.data;
@@ -108,10 +119,6 @@ export function attachDefiLlamaCurvePoolIdentities(
     candidates.set(uuid, entry);
     if (entry === null) evictedUuids?.add(uuid);
   }
-  for (const uuid of cleanEmptyUuids) {
-    candidates.set(uuid, null);
-    evictedUuids?.add(uuid);
-  }
 
   for (const pool of pools) {
     if (pool.project !== "curve-dex" || candidates.has(pool.pool)) continue;
@@ -134,34 +141,46 @@ export function attachDefiLlamaCurvePoolIdentities(
     uuidsByPhysicalKey.set(physicalKey, claimants);
   }
 
+  const collidingUuids = new Set<string>();
   for (const claimants of uuidsByPhysicalKey.values()) {
     if (claimants.size > 1) {
       for (const uuid of claimants) {
+        collidingUuids.add(uuid);
         candidates.set(uuid, null);
         if (freshByUuid.has(uuid)) freshByUuid.set(uuid, null);
+        evictedUuids?.add(uuid);
       }
     }
   }
 
   let attached = 0;
+  const attachedFreshUuids = new Set<string>();
+  const poolMetaByUuid = new Map<string, { chain: string; tokens: string }>();
   for (const pool of pools) {
     if (pool.project !== "curve-dex") continue;
-    const identity = candidates.get(pool.pool);
-    if (
-      !identity ||
-      identity.chain !== canonicalExitRouteChain(pool.chain) ||
-      identity.tokens !== curveTokenSet(pool.underlyingTokens)
-    ) {
+    const uuid = pool.pool;
+    const chain = canonicalExitRouteChain(pool.chain);
+    const tokens = curveTokenSet(pool.underlyingTokens);
+    if (tokens && !poolMetaByUuid.has(uuid)) {
+      poolMetaByUuid.set(uuid, { chain, tokens });
+    }
+    const identity = candidates.get(uuid);
+    if (!identity || identity.chain !== chain || identity.tokens !== tokens) {
       continue;
     }
     pool.pool = identity.poolAddress;
     attached++;
+    if (freshByUuid.has(uuid)) attachedFreshUuids.add(uuid);
   }
 
-  if (freshValidByUuid) {
-    for (const [uuid, entry] of freshByUuid) {
-      if (entry != null && candidates.get(uuid) != null) {
-        freshValidByUuid.set(uuid, entry);
+  for (const [uuid, entry] of freshByUuid) {
+    if (entry != null && candidates.get(uuid) != null && attachedFreshUuids.has(uuid)) {
+      freshValidByUuid?.set(uuid, entry);
+    } else if (!collidingUuids.has(uuid)) {
+      evictedUuids?.add(uuid);
+      const meta = poolMetaByUuid.get(uuid);
+      if (meta && cleanNonMatchByUuid) {
+        cleanNonMatchByUuid.set(uuid, { poolAddress: null, chain: meta.chain, tokens: meta.tokens, updatedAt: nowMs });
       }
     }
   }
