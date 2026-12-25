@@ -23,6 +23,7 @@ import susd from "@shared/data/stablecoins/coins/susd-solayer.json";
 import usd3 from "@shared/data/stablecoins/coins/usd3-3jane.json";
 import msusd from "@shared/data/stablecoins/coins/msusd-metronome.json";
 import m from "@shared/data/stablecoins/coins/m-m0.json";
+import ausd from "@shared/data/stablecoins/coins/ausd-agora.json";
 
 const fetchWithRetryMock = vi.fn();
 const probeTrackedTokenSupplyMock = vi.fn();
@@ -322,20 +323,21 @@ describe("fetchFiatCoinGeckoTokens", () => {
     }
   });
 
-  it("values msUSD and M only at a dated quote, never at a nominal dollar", async () => {
-    FIAT_CG_METAS.push(...[msusd, m].map((meta) => ({ ...meta, flags: { ...meta.flags, pegCurrency: "USD" } }) as unknown as (typeof FIAT_CG_METAS)[number]));
+  it("values msUSD, AUSD and M only at a dated quote, never at a nominal dollar", async () => {
+    FIAT_CG_METAS.push(...[msusd, ausd, m].map((meta) => ({ ...meta, flags: { ...meta.flags, pegCurrency: "USD" } }) as unknown as (typeof FIAT_CG_METAS)[number]));
     try {
-      fetchWithRetryMock.mockImplementation(async () => jsonResponse({ coins: { [`coingecko:${msusd.geckoId}`]: { price: 0.86 } } }));
+      const undated = Object.fromEntries([msusd, ausd].map(({ geckoId }) => [`coingecko:${geckoId}`, { price: 0.86 }]));
+      fetchWithRetryMock.mockImplementation(async () => jsonResponse({ coins: undated }));
       const supply = vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockImplementation(async (_chain, _to, data) =>
         (data === TOTAL_SUPPLY_SELECTOR ? 100n : 1n) * 10n ** 18n);
       const read = async (usd?: number) => (await fetchFiatCoinGeckoTokens(usd ? { [msusd.geckoId]: { usd, last_updated_at: nowSec } } : {},
-        undefined, undefined, undefined, undefined, undefined, undefined, undefined, nowSec, new Map())).slice(-2);
+        undefined, undefined, undefined, undefined, undefined, undefined, undefined, nowSec, new Map())).slice(-3);
       expect((await read(0.83))[0]).toMatchObject({ supplySource: "onchain-circulating-supply", valuationPriceUsd: 0.83 });
       supply.mockClear();
-      expect(await read()).toEqual([msusd, m].map(({ id }) =>
+      expect(await read()).toEqual([msusd, ausd, m].map(({ id }) =>
         expect.objectContaining({ id, price: null, circulating: {}, supplySource: "onchain-supply-withheld" })));
       expect(supply.mock.calls.filter(([, to]) => [...msusd.contracts, ...m.contracts].some(({ address }) => address === to))).toEqual([]);
-    } finally { FIAT_CG_METAS.splice(-2); }
+    } finally { FIAT_CG_METAS.splice(-3); }
   });
 
   it("withholds wm-m0 rather than publishing CoinGecko fallback", async () => {

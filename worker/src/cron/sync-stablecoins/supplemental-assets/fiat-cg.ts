@@ -247,7 +247,7 @@ export async function fetchFiatCoinGeckoTokens(
           }).accepted))) priceResolution = contractQuote;
         }
         const isBuidl = meta.id === "buidl-blackrock";
-        const needsDatedQuote = isBuidl || meta.id === "msusd-metronome" || meta.id === "m-m0";
+        const needsDatedQuote = isBuidl || meta.id === "msusd-metronome" || meta.id === "ausd-agora" || meta.id === "m-m0";
         priceResolution ??= datedQuote ?? resolveLowVolumeCoinGeckoPrice(cgData, meta.geckoId) ?? (needsDatedQuote ? null : quote);
         const pegReferencePrice = toPositiveFiniteNumber(fxFallbackRates?.[pKey]);
         if (nativeWorkflow === "hive-debt") {
@@ -279,7 +279,7 @@ export async function fetchFiatCoinGeckoTokens(
         const priceQuote = { priceResolution, priceConfidence };
         // A quote that publication would reject never values native stock. Without the price cache that is unknown, since
         // pricing reads it again and may then refuse, so nothing is valued, not even at par. Solayer sUSD uses its payout.
-        // BUIDL, msUSD and M need a dated quote: without one the last chain-read supply stands. M has none of its
+        // BUIDL, msUSD, AUSD and M need a dated quote: without one the last chain-read supply stands. M has none of its
         // own, so mUSD's quote values its supply through the 1:1 route that also prices M.
         const mQuote = meta.id === "m-m0" && !priceResolution
           ? await resolveVaultNavSupplyPrice(meta.id, previousAssetsById ?? new Map(), db, signal, chainRpcs, previousAssetsById) : null;

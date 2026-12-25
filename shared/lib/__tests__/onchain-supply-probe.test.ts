@@ -192,6 +192,11 @@ describe("curated on-chain supply paths", () => {
       .toBe("0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2");
   });
 
+  it("takes only AUSD0 on Plasma out of AUSD's Ethereum row", () => {
+    expect(selectCuratedAggregateOnchainSupplyProbeContracts(TRACKED_META_BY_ID.get("ausd-agora")!)!
+      .flatMap(({ config }) => config.addsToCanonical ? [] : [config.chain])).toEqual(["ethereum", "plasma"]);
+  });
+
   it("prefers USG's keeper-adjusted issuer-native stock over a CoinGecko market cap", () => {
     const meta = TRACKED_META_BY_ID.get("usg-tangent")!;
     expect(prefersOnChainSupplyMcap(meta)).toBe(true);
@@ -204,7 +209,7 @@ describe("curated on-chain supply paths", () => {
       "cadd-cad-digital", "krwq-iq", "xofm-mento", "zarm-mento", "tgbp-tokenised", "cadc-cad-coin", "jpym-mento", "strusd-tori", "asusdf-astherus",
       "usat-tether", "yousd-yield-optimizer", "usdat-saturn", "usdsc-startale", "usdx-hex-trust",
       "apyusd-apyx", "chfm-mento", "brz-transfero", "eurau-allunity", "zaru-blocktower", "audx-aussie-dollar-token",
-      "usdon-ondo", "money-defi-money", "lisusd-lista", "meusd-mezo", "apxusd-apyx", "idrx-idrx", "myrc-blox", "cusd-cap", "xmd-metal-dollar", "kgst-kyrgyz-som", "usdrf-realfi", "msusd-metronome", "m-m0"]) {
+      "usdon-ondo", "money-defi-money", "lisusd-lista", "meusd-mezo", "apxusd-apyx", "idrx-idrx", "myrc-blox", "cusd-cap", "xmd-metal-dollar", "kgst-kyrgyz-som", "usdrf-realfi", "msusd-metronome", "ausd-agora", "m-m0"]) {
       expect([prefersReviewedNativeFiatSupply(TRACKED_META_BY_ID.get(id)!), requiresOnchainSupplyStateClock(id)]).toEqual([true, true]);
     }
     // A gross packet cannot be admitted or restored for a coin that leaves out reviewed stock.
@@ -226,23 +231,15 @@ describe("curated on-chain supply paths", () => {
     const selected = selectCuratedAggregateOnchainSupplyProbeContracts(meta)!;
     expect(selected.map(({ contract }) => contract.chain))
       .toEqual(["ethereum", "base", "avalanche", "worldchain", "stellar", "solana", "cronos", "plasma", "arc", "ink"]);
-    expect(selected.find(({ config }) => config.chain === "worldchain")?.config).toMatchObject({
-      rpcUrl: "https://worldchain-mainnet.g.alchemy.com/public",
-      fallbackRpcUrl: "https://480.rpc.thirdweb.com",
-    });
-    expect(selected.find(({ config }) => config.chain === "cronos")?.config).toMatchObject({
-      rpcUrl: "https://evm.cronos.org",
-      fallbackRpcUrl: "https://cronos-evm-rpc.publicnode.com",
-    });
-    expect(selected.find(({ config }) => config.chain === "arc")?.config).toMatchObject({
-      rpcUrl: "https://rpc.mainnet.arc.io",
-      fallbackRpcUrl: "https://arc.drpc.org",
-    });
-    const plasmaConfig = selected.find(({ config }) => config.chain === "plasma")?.config;
-    expect(plasmaConfig?.rpcUrl).toBeUndefined();
-    expect(plasmaConfig?.fallbackRpcUrl).toBeUndefined();
+    const config = (chain: string) => selected.find((row) => row.config.chain === chain)?.config;
+    expect(["worldchain", "cronos", "arc", "plasma"].map((chain) => [config(chain)?.rpcUrl, config(chain)?.fallbackRpcUrl])).toEqual([
+      ["https://worldchain-mainnet.g.alchemy.com/public", "https://480.rpc.thirdweb.com"],
+      ["https://evm.cronos.org", "https://cronos-evm-rpc.publicnode.com"],
+      ["https://rpc.mainnet.arc.io", "https://arc.drpc.org"],
+      [undefined, undefined],
+    ]);
     expect(SUPPLY_RPC_DEFAULTS.plasma).toEqual({ rpcUrl: "https://rpc.plasma.to" });
-    expect(selected.find(({ config }) => config.chain === "solana")?.config.excludedTokenAccounts).toEqual([
+    expect(config("solana")?.excludedTokenAccounts).toEqual([
       "89LjSs8wP3EZNCKcs8aCxngQaEuyhUyGE4STkFwNgRT3",
       "HQHDva1bR4vqxvz6Y8yaLvqkD4AeWCDso8aJ9v5rfLHY",
       "A6sLLUWebvoUUnQoCiB45ktetd34iamfD8kwTsBSReAb",

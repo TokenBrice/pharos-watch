@@ -41,6 +41,8 @@ export const MARKET_PERIMETER_MARKERS: readonly MarketPerimeterMarker[] = [
 const RELEASE_2026_12_24_CHANGED_AT = Date.parse("2026-12-24T23:30:00Z") / 1000;
 /** The same for the release after it (#2813), planned for a merge at 07:25 UTC. */
 const RELEASE_2026_12_25_CHANGED_AT = Date.parse("2026-12-25T07:30:00Z") / 1000;
+/** The same for the second release of that day (#2813, #2780). Provisional, planned for 15:30 UTC. */
+const RELEASE_2026_12_25_SECOND_CHANGED_AT = Date.parse("2026-12-25T15:30:00Z") / 1000;
 
 /**
  * changedAt is first publication of the redefined quantity; evidence may have been read earlier.
@@ -720,6 +722,15 @@ export const SUPPLY_PERIMETER_CHANGES = [
     changedAt: RELEASE_2026_12_25_CHANGED_AT,
     chainIds: ["ethereum", "solana", "noble", "linea", "soneium", "rise", "fluent", "bsc", "base", "optimism", "plume"],
     evidenceUrl: "https://etherscan.io/token/0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b?a=0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+    marketWide: false,
+  },
+  // AUSD leaves out 15,870,637 tokens that Agora holds back (15% of 108,183,397) and 162,633 on Sui, Injective and CORE
+  // that no reader can count yet (DEC-20261225-1).
+  {
+    stablecoinId: "ausd-agora",
+    changedAt: RELEASE_2026_12_25_SECOND_CHANGED_AT,
+    chainIds: ["ethereum", "monad", "polygon", "avalanche", "arbitrum", "katana", "solana", "sui", "injective"],
+    evidenceUrl: "https://api.agora.finance/v0/metrics",
     marketWide: false,
   },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
