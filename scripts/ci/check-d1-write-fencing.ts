@@ -51,22 +51,26 @@ const VALUE = String.raw`(?:\?\d*|'[^']*'|\$\{|excluded\.|\w+\.\w+|\(\s*SELECT\b
 const FENCE_COLUMN = String.raw`(?:[\w.$\{\}]*(?:owner|generation|state|token|attempt|claimed_?at)[\w.]*|\bvalue\b)(?:'\s*\)|\})?`;
 const FENCE_PATTERN = new RegExp(String.raw`${FENCE_COLUMN}\s*(?:=|\bIS\b(?!\s+(?:NOT\s+)?NULL)|\bIN\s*\()\s*(?:'|${VALUE})`, "i");
 const CHANGES_FENCE_PATTERN = /\bchanges\(\)\s*(?:=\s*[1-9]|>\s*0|<>\s*0|!=\s*0|>=\s*[1-9])/i;
-const WRITE_PATTERN = /^\s*(?:WITH\b[\s\S]*?\)\s*)?(?:INSERT|REPLACE|UPDATE|DELETE)\b/i;
 
 function stripSqlComments(sql: string): string {
   return sql.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/--[^\n]*/g, " ").replace(/\s+/g, " ").trim();
 }
 
-/** The statement's own WHERE clause: a subquery, a CTE or a SELECT list never supplies it. */
-function topLevelWhere(sql: string): string {
+/** The first of these keywords outside strings, subqueries and CTE bodies. */
+function topLevelKeyword(sql: string, keywords: string): { keyword: string; rest: string } | null {
   let depth = 0;
-  for (const match of sql.matchAll(/'(?:[^']|'')*'|[()]|\bWHERE\b/gi)) {
+  for (const match of sql.matchAll(new RegExp(String.raw`'(?:[^']|'')*'|[()]|\b(?:${keywords})\b`, "gi"))) {
     if (match[0] === "(") depth += 1;
     else if (match[0] === ")") depth -= 1;
-    else if (depth === 0 && match[0].toUpperCase() === "WHERE") return sql.slice(match.index + match[0].length);
+    else if (depth === 0 && !match[0].startsWith("'")) return { keyword: match[0].toUpperCase(), rest: sql.slice(match.index + match[0].length) };
   }
-  return "";
+  return null;
 }
+
+const topLevelWhere = (sql: string): string => topLevelKeyword(sql, "WHERE")?.rest ?? "";
+/** UPDATE, DELETE, INSERT, REPLACE, or SELECT for a read; null for anything else. */
+const statementVerb = (sql: string): string | null => topLevelKeyword(sql, "INSERT|REPLACE|UPDATE|DELETE|SELECT")?.keyword ?? null;
+const isWrite = (sql: string): boolean => /^(?:INSERT|REPLACE|UPDATE|DELETE)$/.test(statementVerb(sql) ?? "");
 
 /** A named ownership column, or a written column compared with its old value. */
 function hasFence(sql: string): boolean {
@@ -165,7 +169,7 @@ function isDiscarded(call: ts.Node): boolean {
 function unfencedWrites(statements: readonly string[]): number[] {
   let carriesFence = false;
   return statements.flatMap((sql, index) => {
-    if (!WRITE_PATTERN.test(sql)) return [];
+    if (!isWrite(sql)) return [];
     carriesFence = hasFence(sql) || (carriesFence && CHANGES_FENCE_PATTERN.test(topLevelWhere(sql)));
     return carriesFence ? [] : [index + 1];
   });
@@ -194,7 +198,7 @@ export function scanD1WriteFencingSource(source: string, file: string): D1WriteF
     if (method === "run" && node.arguments.length === 0 && isDiscarded(node)) {
       const sql = statementSql(node.expression.expression);
       if (sql === null) report.unresolvedRuns += 1;
-      else if (/^(?:WITH\b[\s\S]*\)\s*)?(?:UPDATE|DELETE)\b/i.test(sql) && hasFence(sql) && !isTimePrune(sql)) add(node, "discarded-cas", sql.slice(0, 160));
+      else if (/^(?:UPDATE|DELETE)$/.test(statementVerb(sql) ?? "") && hasFence(sql) && !isTimePrune(sql)) add(node, "discarded-cas", sql.slice(0, 160));
     } else if (method === "batch" && node.arguments.length === 1 && isDiscarded(node)) {
       const batch = resolveConst(node.arguments[0]!);
       const statements = ts.isArrayLiteralExpression(batch)
@@ -202,7 +206,7 @@ export function scanD1WriteFencingSource(source: string, file: string): D1WriteF
       const known = statements.filter((sql) => sql !== null);
       if (known.length < statements.length) {
         add(node, "raw-multi-write-batch", "statements are not statically resolvable");
-      } else if (known.filter((sql) => WRITE_PATTERN.test(sql)).length > 1) {
+      } else if (known.filter(isWrite).length > 1) {
         const unfenced = unfencedWrites(known);
         if (unfenced.length) add(node, "raw-multi-write-batch", `no provable fence on statement ${unfenced.join(", ")} of ${known.length}`);
       }
