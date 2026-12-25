@@ -2,7 +2,7 @@ import { projectMentoMarketPhase } from "../redemption-backstop-capacity/mento-p
 import { ACTIVE_META_BY_ID, ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import { isScoredPegEvent } from "@shared/lib/peg-utils";
-import { computePremiumWeightedPegScore, getPegIncidentCoverage } from "@shared/lib/peg-score";
+import { computeKeptPenaltyPegScore, computePremiumWeightedPegScore, getPegIncidentCoverage } from "@shared/lib/peg-score";
 import { getReferenceMarket } from "@shared/lib/reference-market-hours";
 import { parseDirectMetalReferences } from "./reference-evidence";
 import {
@@ -702,6 +702,8 @@ export async function buildNativeSafetyScoreV9Capture(
     directionalPegScoreById[stablecoinId] = computePremiumWeightedPegScore(
       events, trackingStartSec, clockSec, pegPremiumWeight, pegCurrency,
     );
+    const keptPenalty = computeKeptPenaltyPegScore(events, trackingStartSec, clockSec, pegPremiumWeight, pegCurrency);
+    if (keptPenalty) pegEvidenceById[stablecoinId] = { ...pegEvidenceById[stablecoinId], keptPenalty };
   }
   const safetyScoreV9DirectionalPeg = {
     premiumWeight: pegPremiumWeight,

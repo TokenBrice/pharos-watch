@@ -323,7 +323,11 @@ export function buildPeg(context: AssetBuildContext): V9AssetFactsV2["peg"] {
     )
       ? directionalPeg.pegScoreById[context.asset.assetId]
       : undefined;
-  const historyScore = !peg ? null : directionalPeg === undefined ? peg.pegScore : capturedDirectionalPegScore ?? null;
+  // Reviewed rule DEC-20261225-1: an open depeg keeps its last active penalty until a trusted price returns.
+  const keptPenalty = capturedDirectionalPegScore == null ? undefined : historyEvidence?.keptPenalty;
+  const historyScore = !peg ? null : directionalPeg === undefined ? peg.pegScore :
+    keptPenalty?.pegScore ?? capturedDirectionalPegScore ?? null;
+  const keptPenaltySince = keptPenalty === undefined ? {} : { depegPenaltyKeptSinceSec: keptPenalty.sinceSec };
   const uncertainEnd = historyEvidence?.lastUncertainAffectedAtSec;
   const lastAffectedAtSec = uncertainEnd == null ? historyEvidence?.lastAffectedAtSec :
     Math.max(historyEvidence?.lastAffectedAtSec ?? uncertainEnd, uncertainEnd);
@@ -365,6 +369,7 @@ export function buildPeg(context: AssetBuildContext): V9AssetFactsV2["peg"] {
       referenceKey: reference?.referenceKey ?? `unresolved:${context.asset.assetId}`,
       methodologyVersion: context.fixedInput.methodologyVersion,
       pegScore: recordedPegScore,
+      ...(recordedPegScore === null ? {} : keptPenaltySince),
       currentDeviationBps: null,
       activeDepeg: hasAuditedDiscount ? true : null,
       activeDepegBps: hasAuditedDiscount ? activeDepegBps : null,
@@ -489,6 +494,7 @@ export function buildPeg(context: AssetBuildContext): V9AssetFactsV2["peg"] {
       evidenceRefIds,
     });
   }
+  const publishedPegScore = complete || hasPartialActiveDepegEvidence ? pegScore : recordedPegScore;
   return {
     status,
     pegKey,
@@ -496,7 +502,8 @@ export function buildPeg(context: AssetBuildContext): V9AssetFactsV2["peg"] {
     referenceKind: reference?.referenceKind ?? "other",
     referenceKey: reference?.referenceKey ?? `unresolved:${context.asset.assetId}`,
     methodologyVersion: peg.methodologyVersion,
-    pegScore: complete || hasPartialActiveDepegEvidence ? pegScore : recordedPegScore,
+    pegScore: publishedPegScore,
+    ...(publishedPegScore === null ? {} : keptPenaltySince),
     // The v8 peg summary reports signed deviation; the v9 peg fact carries the
     // magnitude per its nonnegative schema contract.
     currentDeviationBps: complete && quoteClockKnown ? Math.abs(currentDeviationBps ?? 0) : null,

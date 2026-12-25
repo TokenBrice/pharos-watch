@@ -43,6 +43,7 @@ import { projectV9CompactPartialEvidence, type V9EvidenceCause, type V9PartialEv
 import { projectExitExecutionCertificate } from "./exit-execution";
 import { V9_PUBLIC_EVIDENCE_RESPONSIBILITIES as RESPONSIBILITIES } from "../../types/safety-score-v9-vocabulary";
 import { countV9EvidenceObligations } from "../../types/safety-score-v9-public-evidence-facts";
+import { formatUtcDayLabel } from "../format";
 import { round4 } from "../math";
 import type { V9DependencyEconomicRole } from "../../types/dependency-types";
 import type { V9AccessPostureResult } from "./access-posture";
@@ -1296,6 +1297,15 @@ function projectScoreTrace(
   };
 }
 
+function publicEvidenceReasons(input: V9PublicCardProjectionInput): readonly V9PillarReason[] {
+  const reasons = input.evidenceReasons ?? [];
+  const keptSinceSec = input.scoreInput.peg.depegPenaltyKeptSinceSec;
+  return keptSinceSec === undefined ? reasons : [...reasons, {
+    code: "peg-price-unavailable-adverse-history", path: "peg", responsibility: "measured-adverse",
+    message: `No trusted price since ${formatUtcDayLabel(new Date(keptSinceSec * 1000))}, so the open depeg keeps its last penalty.`,
+  }];
+}
+
 function allPublicReasonCodes(
   input: V9PublicCardProjectionInput,
   ungradedTokenizedFund = false,
@@ -1308,7 +1318,7 @@ function allPublicReasonCodes(
     ...input.scoreInput.peg.reasons.map((reason) => reason.code),
     ...input.scoreInput.dependencyReasons.map((reason) => reason.code),
     ...(input.scoreInput.methodologyReasons ?? []).map((reason) => reason.code),
-    ...(input.evidenceReasons ?? []).map((reason) => reason.code),
+    ...publicEvidenceReasons(input).map((reason) => reason.code),
     ...(input.access.reasons ?? []).map((reason) => reason.code),
     ...(input.reasonCodes ?? []),
   ]);
@@ -1406,7 +1416,7 @@ function projectSafetyScoreV9CardUnchecked(input: V9PublicCardProjectionInput): 
     evidence: {
       level: overallEvidenceLevel(input),
       freshness: overallFreshness(input),
-      reasons: canonicalPublicReasons(input.evidenceReasons ?? []),
+      reasons: canonicalPublicReasons(publicEvidenceReasons(input)),
     },
     accessPosture: {
       transfer: input.access.transfer,

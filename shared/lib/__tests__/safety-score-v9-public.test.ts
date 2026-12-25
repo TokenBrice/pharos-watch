@@ -976,6 +976,14 @@ describe("Safety Score v9 public projection", () => {
     expect([c.pillars.backing.reasons, c.evidence.reasons, c.accessPosture.reasons]).toEqual([[r], [r], [r]]);
   });
 
+  it("says since when an open depeg keeps its penalty without a trusted price", () => {
+    const i = rfx("kept-depeg"), code = "peg-price-unavailable-adverse-history";
+    i.scoreInput.peg = { ...i.scoreInput.peg, depegPenaltyKeptSinceSec: Date.UTC(2026, 9, 14, 5) / 1000 };
+    const c = resolveW(pc(i));
+    expect(c.evidence.reasons).toEqual([{ code, path: "peg", message: "No trusted price since Oct 14, 2026, so the open depeg keeps its last penalty." }]);
+    expect(c.reasonCodes).toContain(code);
+  });
+
   it("rejects conflicting renderings but publishes distinct paths for the same reason code", () => {
     const r1 = { code: "bounded-mechanism-review" as const, path: "backing:mechanism:custody", message: "First rendering." }, r2 = { ...r1, message: "Second rendering." };
     const s1 = { ...r1, responsibility: "method-unsupported" as const }, s2 = { ...s1, message: r2.message };

@@ -83,7 +83,11 @@ function ScoreModifiers({ card }: { card: StablecoinSafetyScoreV9DisplayCard }) 
   const { stages } = card.scoreTrace;
   const items: Array<{ key: string; label: string; reason: string }> = [];
   if (stages.pegMultiplier !== null && Math.abs(stages.pegMultiplier - 1) >= 0.005) {
-    items.push({ key: "peg", label: `Peg history ×${stages.pegMultiplier.toFixed(2)}`, reason: "Measured peg history multiplies the pillar score." });
+    const held = card.evidence.reasons.find((reason) => reason.code === "peg-price-unavailable-adverse-history");
+    items.push({
+      key: "peg", label: `Peg history ×${stages.pegMultiplier.toFixed(2)}${held ? ", held" : ""}`,
+      reason: `Measured peg history multiplies the pillar score.${held ? ` ${held.message}` : ""}`,
+    });
   }
   if (stages.deploymentAdjustmentPoints !== null && stages.deploymentAdjustmentPoints >= 0.05) {
     items.push({ key: "common-mode", label: `Shared exposure −${stages.deploymentAdjustmentPoints.toFixed(1)} pts`, reason: "Deployments that share a chain or bridge can fail together." });
