@@ -685,12 +685,12 @@ describe("collateral book completeness", () => {
     await expect(runAdapter("collateral-positions-api", "deuro-deuro", { network, nowSec: BRIDGE_NOW })).rejects.toThrow();
   });
 
-  it.each(["zero", "closed", "denied"] as const)("keeps an explicitly %s constituent out of the active book", (state) => {
+  it.each(["zero", "dust", "closed", "denied"] as const)("keeps an explicitly %s constituent out of the active book", (state) => {
     const details = {
       ...POSITIONS_PAYLOAD,
-      ignored: positionAsset("0xignored", "Ignored", "DAI", 18, [{ collateralBalance: state === "zero" ? "0" : "unreadable", ...(state !== "zero" ? { [state]: true } : {}) }]),
+      ignored: positionAsset("0xignored", "Ignored", "DAI", 18, [{ collateralBalance: { zero: "0", dust: "1" }[state as string] ?? "unreadable", [state]: true }]),
     };
-    const result = adaptCollateralPositions(details, BASE_PRICES, 0, null, {}, BRIDGE_NOW);
+    const result = adaptCollateralPositions(details, { ...BASE_PRICES, "0xignored": { price: { usd: 1 }, timestamp: 1 } }, 0, null, {}, BRIDGE_NOW);
     expect(result.metadata?.totalReserveUsd).toBe(100_000);
     expect(result.slices).toEqual([expectedSlice("collateral-positions-api:wbtc", "WBTC (Wrapped BTC)", 100, "medium")]);
   });

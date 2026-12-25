@@ -288,9 +288,11 @@ export function adaptCollateralPositions(
     }
 
     const usdValue = valueUsdFromBigIntPrice(totalBalance, entry.decimals, usdPrice);
-    if (!Number.isFinite(usdValue) || usdValue <= 0) {
+    if (!Number.isFinite(usdValue)) {
       throw new Error(`collateral-positions-api invalid-collateral-valuation: ${entry.symbol}`);
     }
+    // Anyone can open a position with one unit of a token. Under half a millionth of a dollar it is worth zero.
+    if (usdValue === 0) continue;
     priceTimestamps.push(priceInfo?.timestamp);
 
     const risk = inferRisk(entry.symbol);
