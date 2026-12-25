@@ -63,7 +63,7 @@ export const content: ArchetypeContent = {
     {
       id: "fractional-conversion-based",
       title: "Fractional and conversion-based",
-      body: "FRAX v1 paired partial collateral with an algorithmic remainder before migrating to a fully collateralized model. HBD mints against a single protocol-native base coin under conversion rules with a debt-ratio haircut. These designs limit the death-spiral surface by capping issuance rather than relying purely on arbitrage.",
+      body: "FRAX v1 paired partial collateral with an algorithmic remainder. Legacy FRAX now relies on AMOs and a balance sheet made mostly of Frax's own tokens. HBD mints against a single protocol-native base coin under conversion rules with a debt-ratio haircut. These designs limit the death-spiral surface by capping issuance rather than relying purely on arbitrage.",
     },
     {
       id: "cdp-psm-hybrids",

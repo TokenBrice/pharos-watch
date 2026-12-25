@@ -973,6 +973,21 @@ export const V1005InProcessAssetIssuanceFactsSchema = z.union([
 ]);
 
 /**
+ * What parties outside the issuer could mint or release through one bridge name
+ * on this control's deployment, as shares of the coin's supply.
+ */
+const V9BridgeReachV1Schema = z
+  .object({
+    key: CanonicalTextSchema,
+    /** Null: no current proof, so the whole deployment supply counts. */
+    mintShare: FractionSchema.nullable(),
+    /** Escrowed tokens. They back supply on other chains. */
+    releaseShare: FractionSchema,
+  })
+  .strict();
+export type V9BridgeReachV1 = z.infer<typeof V9BridgeReachV1Schema>;
+
+/**
  * Reviewed control posture shared by the compiled control fact
  * (`V9DeploymentControlFactV2`) and the producer-side control review overlay
  * (`worker/src/lib/safety-score-v9/fact-set-schema.ts`): every compiled field
@@ -1014,6 +1029,7 @@ export const V9DeploymentControlFactBaseSchema = z
     authority: V9ControlAuthoritySchema,
     delaySec: z.number().int().nonnegative().nullable(),
     materialSupplyShare: FractionSchema.nullable(),
+    bridgeReach: canonicalArrayBy(V9BridgeReachV1Schema, (reach) => reach.key, 1).optional(),
     // A reviewer authored a scoped open question naming this control, and that
     // review is fresh at compile time. Grants the bounded scoped-gap ceiling
     // instead of the control-unverified ceiling while the question stays open.

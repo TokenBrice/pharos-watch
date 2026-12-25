@@ -1,5 +1,6 @@
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import type { LiveReserveWarning } from "@shared/types/live-reserves";
+import { parseQuantityHex } from "../../lib/bigint";
 import { fetchEvmRpcBatch, parseUint256Hex, type EvmRpcBatchCall } from "../../lib/evm-rpc";
 import { decimalNumberFromBigInt, notApplicableFreshnessMetadata, requireOnchainInput, reserveDegradedWarning } from "./helpers";
 import { EIP1967_IMPLEMENTATION_SLOT, implementationAddressFromSlot } from "../../lib/reserve-observation/onchain-identity";
@@ -37,8 +38,8 @@ const SOURCE_URLS = [
   "https://rootstock.blockscout.com/address/0x9bfbbdb1bf118e15249bb70460a1f4886511b53c?tab=contract",
 ];
 
-function uint(value: unknown, label: string): bigint {
-  const parsed = parseUint256Hex(value);
+function uint(value: unknown, label: string, parse = parseUint256Hex): bigint {
+  const parsed = parse(value);
   if (parsed == null) throw new Error(`${KEY}: invalid ${label}`);
   return parsed;
 }
@@ -49,7 +50,7 @@ function header(value: unknown): { number: string; hash: string; timestamp: numb
     || typeof block.hash !== "string" || !/^0x[0-9a-f]{64}$/i.test(block.hash)) {
     throw new Error(`${KEY}: malformed block header`);
   }
-  const timestamp = Number(uint(block.timestamp, "block timestamp"));
+  const timestamp = Number(uint(block.timestamp, "block timestamp", parseQuantityHex));
   if (!Number.isSafeInteger(timestamp) || timestamp <= 0) throw new Error(`${KEY}: invalid block timestamp`);
   return { number: block.number, hash: block.hash, timestamp };
 }
@@ -114,7 +115,8 @@ export const fetchMocDocReserves: AdapterFn = async (coin, config, signal, ctx) 
       throw new Error(`${KEY}: contract identity mismatch`);
     }
   }
-  const nums = values.map((value, i) => i === 15 ? 0n : uint(value, `read ${i}`));
+  const nums = values.map((value, i) => i === 15 ? 0n
+    : uint(value, `read ${i}`, calls[i]!.method === "eth_call" ? parseUint256Hex : parseQuantityHex));
   const [, , , , , , , , , collateral, accounted, wallet, liability, supply, price, , locked, remainder,
     coverage, state, paused, freeDoc, liquidationThreshold, peg, reservePrecision, mocPrecision, leveraged, protectedThreshold] = nums;
   const oracleRaw = values[15];

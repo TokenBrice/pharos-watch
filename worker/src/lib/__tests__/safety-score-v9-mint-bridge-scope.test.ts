@@ -12,7 +12,7 @@ import type {
 import { v9RepresentationGroupRouteKey } from "@shared/lib/safety-score-v9/facts";
 import { evaluateV9EconomicControl } from "@shared/lib/safety-score-v9/control";
 import { evaluateV9FactSet } from "@shared/lib/safety-score-v9/evaluate-set";
-import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
+import { loadV9MethodologyPolicy, V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { reviewedScope, SCOPE_CLOCK, weightedQuorum } from "@shared/lib/__tests__/safety-score-v9-control-scope.test-support";
 import { assert, describe, expect, it, vi } from "vitest";
 import { buildSafetyScoreV9BaselineExtension as buildExtension } from "../safety-score-v9/extension";
@@ -910,10 +910,8 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
   });
 
   it("synthesizes an unknown bridge authority when covering overlays have no authority", () => {
-    // `bridgeAuthority()` always yields an authority for an authored control, so the
-    // unattributed fallback is only reachable by driving the merge directly. It must
-    // synthesize an explicitly unknown authority keyed to the route, so a bridge
-    // control with no attributable controller never reads as a safe one.
+    // Only a direct merge reaches the unattributed fallback. It must give an explicitly
+    // unknown authority keyed to the route, never one that reads as safe.
     expect(mergedBridgeAuthority([], BASE_ROUTE)).toEqual({
       authorityKey: `bridge-route:${BASE_ROUTE}`,
       model: "unknown",
@@ -1849,6 +1847,43 @@ describe("native external-validation transfer tiers", () => {
     expect(adapted.review.status.applicability.state).toBe("not-applicable");
     expect(adapted.review.routes).toEqual([]);
     expect(adapted.controls).toEqual([]);
+  });
+
+  it.each([
+    ["no record", undefined, 100],
+    ["a limit plus one day of refill", { kind: "mint-limit", capacityTokens: 1e6, refillTokensPerSec: 1e6 / 86_400 }, 20],
+    ["an expired limit", { kind: "mint-limit", capacityTokens: 1, refillTokensPerSec: 0, observedAt: "2026-07-01" }, 100],
+    ["a signer that does not issue this coin", { kind: "issuer-signature", signer: "paxos" }, 100],
+    ["an escrow", { kind: "escrow", heldTokens: 2e6 }, 20],
+    ["no record on controls past their review date", undefined, 100, "stale"],
+    ["a limit on controls past their review date", { kind: "mint-limit", capacityTokens: 2e6, refillTokensPerSec: 0 }, 20, "stale"],
+    ["no record on a stale control beside a current pauser", undefined, 100, "beside"],
+    ["no control", undefined, 100, "none"],
+  ] as const)("counts one shared bridge on two native chains by %s", (_case, record, sharePct, age?: "stale" | "beside" | "none") => {
+    const metadata = transferMeta();
+    const routes = [ETHEREUM_ROUTE, BASE_ROUTE];
+    Object.assign(metadata.bridgeRouteRisk!, {
+      nativeExternalTransferReviews: undefined,
+      routes: routes.map((id) => route(id, { observedAt: "2026-10-01", ...(age === "none" && { failureDomainKeys: ["bridge:layerzero"] }) })),
+      controls: age === "none" ? [] : routes.flatMap((routeRef, index) => [...(age === "beside" ? [bridgeControl({
+        id: `pauser-${index}`, routeRefs: [routeRef], capabilities: ["pause"], failureDomainKeys: ["safe:pauser"], observedAt: "2026-10-01",
+      })] : []), bridgeControl({
+        id: `rail-${index}`, routeRefs: [routeRef], ...(age && { observedAt: "2025-10-01" }), capabilities: [record?.kind === "escrow" ? "escrow" : "bridge-mint"],
+        failureDomainKeys: [["protocol:layerzero-oft", "protocol:layerzero-endpoint-v2"][index]!],
+        ...(record && { outsiderReach: [{
+          routeRef, observedAt: "2026-10-01", observedBlock: 1, evidence: "Fixture reading.", sources: [SOURCE], ...record,
+        }] }),
+      })]),
+    });
+    const { asset, compiled } = compileFixture(metadata, { clockSec });
+    expect(asset.economicControlReview.bridge.status.applicability.state).toBe("not-applicable");
+    const { policy } = V9_CANDIDATE_POLICY_V1;
+    const signals = evaluateV9FactSet(compiled, loadV9MethodologyPolicy({
+      ...policy, policyId: "safety-score-v9-native-bridge-test",
+      semantic: { ...policy.semantic, materiality: { ...policy.semantic.materiality, commonControlMinAssets: 1 } },
+    })).assets[0]!.scoreInput.dependencyStructuralSignals;
+    expect(signals.find((signal) => signal.failureDomainKeys.includes("bridge-route:protocol:layerzero-v2"))!.materialSharePct)
+      .toBeCloseTo(sharePct, 6);
   });
 
   it.each(["stale", "future", "stale-deployment", "unknown-deployment"] as const)(

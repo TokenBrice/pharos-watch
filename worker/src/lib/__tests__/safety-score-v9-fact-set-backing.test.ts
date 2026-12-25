@@ -744,8 +744,8 @@ describe("direct backing reserve builder", () => {
     const ord = comp(false), own = comp(true);
     expect(own.asset.reserveExposures[0]).toMatchObject({ selfReferential: true, status: { observationState: "stale" } });
     expect(own.asset.reserveCompositionProvenance).toBeUndefined();
-    expect(own.score.score).toBe(ord.score.score);
-    expect(own.score.contributions.find((r) => r.componentKey === "reserve:unclassified-residual:unidentified")?.score).toBe(40);
+    expect([ord.score.score, own.score.score]).toEqual([41.5, 6.225]);
+    expect(own.score.contributions.find((r) => r.componentKey === "reserve:unclassified-residual:unidentified")?.score).toBe(6.225);
   });
 
   it("rejects reserve weights exceeding the whole-asset denominator", () => {

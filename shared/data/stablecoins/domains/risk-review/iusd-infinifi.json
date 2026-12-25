@@ -271,7 +271,7 @@
         "semantics": "unknown",
         "scope": "unknown",
         "reviewDisposition": "unresolved",
-        "reviewNote": "At Ethereum block 26688777, PortalHub 0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61 mapped iUSD on this chain to this token. Its total supply of 655.797175 iUSD equalled the iUSD held by OutlandVault 0x4197f2adfce9fdeb36b02e96737ddf646c841e45 on Ethereum, so these units are already inside Ethereum totalSupply. Portal messages, not holder deposits, keep the two balances matched. Messages arrive through Chainlink CCIP connectors, with a governance override on a 3-hour timelock.",
+        "reviewNote": "At Ethereum block 26688777, PortalHub 0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61 mapped iUSD on this chain to this token. Its total supply of 655.797175 iUSD equalled the iUSD held by OutlandVault 0x4197f2adfce9fdeb36b02e96737ddf646c841e45 on Ethereum, so these units are already inside Ethereum totalSupply. Portal messages, not holder deposits, keep the two balances matched. Messages arrive through Chainlink CCIP connectors, with a governance override on a 3-hour timelock. At Base block 74775705 (2026-12-24T20:51:56Z) two RPC operators returned the same two minters of this token: PortalOutpost 0x5855e6b9b3cd6960fa3e751a87353c3e40401b9b, which mints after a message from Ethereum, and gateway 0xa171c4a6e0d73db80911a0c003508fb235f29b63, which mints against USDC deposited on Base. This is therefore not a pure lock-and-mint bridge, and the row stays unresolved.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-12-22",
         "observedBlock": 73931703,
@@ -279,6 +279,10 @@
           {
             "label": "Outland PortalHub (per-chain vault and asset mapping)",
             "url": "https://eth.blockscout.com/address/0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61"
+          },
+          {
+            "label": "Verified OutlandGatewayV2 source (Base)",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x7954d563cbd9ee121a77805bce5fe3c44f296d33?fields=sources"
           }
         ]
       },
@@ -295,7 +299,7 @@
         "semantics": "unknown",
         "scope": "unknown",
         "reviewDisposition": "unresolved",
-        "reviewNote": "At Ethereum block 26688777, PortalHub 0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61 mapped iUSD on this chain to this token. Its total supply of 260.873012 iUSD equalled the iUSD held by OutlandVault 0x77776f422b7eb0a95ccd35fbd088a5957d4408ea on Ethereum, so these units are already inside Ethereum totalSupply. Portal messages, not holder deposits, keep the two balances matched. Messages arrive through Chainlink CCIP connectors, with a governance override on a 3-hour timelock.",
+        "reviewNote": "At Ethereum block 26688777, PortalHub 0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61 mapped iUSD on this chain to this token. Its total supply of 260.873012 iUSD equalled the iUSD held by OutlandVault 0x77776f422b7eb0a95ccd35fbd088a5957d4408ea on Ethereum, so these units are already inside Ethereum totalSupply. Portal messages, not holder deposits, keep the two balances matched. Messages arrive through Chainlink CCIP connectors, with a governance override on a 3-hour timelock. At Monad block 133687144 (2026-12-24T20:52:10Z) two RPC operators returned the same two minters of this token: PortalOutpost 0x7092a43ae5407666c78dbea657a1891f42b3dfcc, which mints after a message from Ethereum, and gateway 0xc8ed9fcff2f02d6b650519b2e38c6bad3a7b75fe, which mints against USDC deposited on Monad. This is therefore not a pure lock-and-mint bridge, and the row stays unresolved.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-12-22",
         "observedBlock": 133127540,
@@ -303,6 +307,10 @@
           {
             "label": "Outland PortalHub (per-chain vault and asset mapping)",
             "url": "https://eth.blockscout.com/address/0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61"
+          },
+          {
+            "label": "Verified OutlandGatewayV1 source (Monad)",
+            "url": "https://sourcify.dev/server/v2/contract/143/0xe1e9f8340042c39c60cc5ae898da1b257b53f3da?fields=sources"
           }
         ]
       }

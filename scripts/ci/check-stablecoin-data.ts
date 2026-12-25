@@ -14,6 +14,7 @@ import { DEDICATED_SINGLE_TOKEN_GOLD_PROTOCOL_SLUGS, isDedicatedSingleTokenGoldP
 import { CanonicalOrderAssetSchema } from "@shared/lib/stablecoins/schema";
 import { LISTING_POLICY_VERSION, type ListingDecisionRegistry } from "@shared/lib/stablecoins/listing-governance";
 import { isActiveStablecoinMeta, isPreLaunchStablecoinMeta, isReadableStablecoinMeta } from "@shared/lib/stablecoins/status";
+import { BRIDGE_ISSUER_SIGNERS, sharedBridgeNetwork } from "@shared/lib/safety-score-v9/bridge-outsider-reach";
 import { validateMintBridgeOwnership } from "@shared/lib/stablecoins/mint-bridge-ownership";
 import { validateVariantRelationships } from "@shared/lib/stablecoins/validate-variants";
 import { findCollateralProseReserveDriftFindings } from "@shared/lib/stablecoins/collateral-prose-reserve-drift";
@@ -86,6 +87,30 @@ const LOGOS_FILE = "data/logos.json";
 
 const errors: string[] = [];
 const warnings: string[] = [];
+
+/** An issuer signature takes the whole bridge share away, so the signer must be a reviewed link to this coin. */
+export function getBridgeIssuerSignatureIssues(
+  coins: readonly Pick<StablecoinMeta, "id" | "bridgeRouteRisk">[],
+): string[] {
+  return coins.flatMap((coin) => (coin.bridgeRouteRisk?.controls ?? []).flatMap((control) =>
+    (control.outsiderReach ?? []).flatMap((reach) =>
+      reach.kind === "issuer-signature" && !BRIDGE_ISSUER_SIGNERS[reach.signer].assetIds.includes(coin.id)
+        ? [`${coin.id}: ${control.id} names ${reach.signer} as issuer signer, but BRIDGE_ISSUER_SIGNERS has no reviewed link to this coin`]
+        : [])));
+}
+
+const BRIDGE_NETWORK_HINT = /layer-?zero|stargate|-oft|ccip|wormhole|-ntt|hyperlane|axelar/;
+
+/** A record that names a shared network only by an unknown name hides that other coins share it. */
+export function getUnsharedBridgeNameIssues(
+  coins: readonly Pick<StablecoinMeta, "id" | "bridgeRouteRisk">[],
+): string[] {
+  return coins.flatMap((coin) => [...(coin.bridgeRouteRisk?.routes ?? []), ...(coin.bridgeRouteRisk?.controls ?? [])]
+    .flatMap(({ id, failureDomainKeys: names = [] }) => names.some((name) => sharedBridgeNetwork(name) !== null)
+      ? []
+      : names.filter((name) => !name.includes("0x") && BRIDGE_NETWORK_HINT.test(name))
+        .map((name) => `${coin.id}: ${id} names its bridge network only as ${name}; add the name to BRIDGE_NETWORK_ALIASES`)));
+}
 
 function reportError(message: string): void {
   errors.push(message);
@@ -1335,6 +1360,10 @@ function runStablecoinDataCheck(json: boolean): void {
           `${redemptionDispositions.missingIds.join(", ")} ` +
           `(npm run audit:coverage -- --domain=redemption-coverage)`,
       );
+    }
+
+    for (const issue of [...getBridgeIssuerSignatureIssues(coverageCoins), ...getUnsharedBridgeNameIssues(coverageCoins)]) {
+      reportError(`${STABLECOIN_DATA_DIR}: ${issue}`);
     }
 
     for (const finding of analyzeOracleRiskCoverage(coverageCoins).findings) {

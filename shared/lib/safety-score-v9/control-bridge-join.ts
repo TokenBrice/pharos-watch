@@ -1,7 +1,7 @@
 import type { V9DeploymentControlFactV2 } from "../../types/safety-score-v9-facts";
 import type { V9Severity } from "../../types/safety-score-v9";
 import { resolveChainId } from "../../types/chain-identity";
-import { isV9UncanonicalizedChainPoolRoute, V9_AMBIGUOUS_CHAIN_ROUTE_PREFIX } from "./facts";
+import { isV9UncanonicalizedChainPoolRoute, unlocatedV9SupplyRow, V9_AMBIGUOUS_CHAIN_ROUTE_PREFIX } from "./facts";
 import { uniqueSorted } from "./primitives";
 import {
   controlCanRepresent,
@@ -127,10 +127,13 @@ export function providerRowExclusionShares(
   assetId: string,
   supply: Pick<V9EconomicControlAssetFacts["supply"], "selectedBridgeRoutes" | "providerRowExclusions">,
 ): ProviderRowExclusionShares {
-  if (!supply.providerRowExclusions?.length) return NO_PROVIDER_ROW_EXCLUSIONS;
-  const byDeployment = new Map<string, number>();
-  let unknown = 0, unreviewed = 0;
-  for (const exclusion of supply.providerRowExclusions) {
+  // Supply without a chain row is a read gap, which the score prices once. It stays residue while a chain of the coin has no resolved route.
+  const unlocated = supply.selectedBridgeRoutes.some((row) => row.deploymentRouteKey.startsWith(V9_AMBIGUOUS_CHAIN_ROUTE_PREFIX))
+    ? undefined : unlocatedV9SupplyRow(supply.selectedBridgeRoutes);
+  if (!supply.providerRowExclusions?.length && !unlocated) return NO_PROVIDER_ROW_EXCLUSIONS;
+  const byDeployment = new Map<string, number>(unlocated && [[unlocated.deploymentRouteKey, unlocated.supplyShare]]);
+  let unknown = unlocated?.supplyShare ?? 0, unreviewed = 0;
+  for (const exclusion of supply.providerRowExclusions ?? []) {
     if (exclusion.review.assetId !== assetId || byDeployment.has(exclusion.deploymentRouteKey)) continue;
     const row = supply.selectedBridgeRoutes.find(candidate => candidate.deploymentRouteKey === exclusion.deploymentRouteKey);
     if (!row || row.reviewState === "selected-reviewed" || !bridgeSharesReconcile(row.supplyShare, exclusion.supplyShare)) continue;

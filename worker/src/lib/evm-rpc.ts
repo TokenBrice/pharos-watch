@@ -10,6 +10,7 @@ import {
 import { recordDwellirCredits } from "./rpc-provider-budget";
 import { getRpcRequestObserver } from "./rpc-request-observer";
 import { ETHERSCAN_V2_BASE } from "./constants";
+import { decodeUint256Word } from "./evm-abi-codec";
 import { encodeAddress, encodeUint256 } from "./evm-selectors";
 import { fetchJsonWithRetry, fetchTextWithRetry } from "./fetch-retry";
 import type { BodyReadObserver } from "./response-body";
@@ -1034,9 +1035,9 @@ export async function fetchEvmRpcBatchDetailed(
   });
 }
 
+/** Exactly one ABI word: a cut-off reply is unread, never a smaller number. */
 export function parseUint256Hex(value: unknown): bigint | null {
-  if (typeof value !== "string" || !/^0x[0-9a-fA-F]{1,64}$/.test(value)) return null;
-  return BigInt(value);
+  return typeof value === "string" ? decodeUint256Word(value) : null;
 }
 
 export async function fetchJsonRpcHexAtUrl(
@@ -1227,7 +1228,7 @@ export async function fetchEvmUint256AtBlock(
   options?: EvmRpcOptions,
 ): Promise<bigint | null> {
   const outcome = await fetchEvmCallOutcome(
-    chainId, to, data, blockNumberOrTag, options, (value) => value !== "0x" && value.length <= 66,
+    chainId, to, data, blockNumberOrTag, options, (value) => parseUint256Hex(value) != null,
   );
   return outcome.status === "data" ? parseUint256Hex(outcome.value) : null;
 }

@@ -396,9 +396,8 @@ describe("runPostEnrichmentPricePipeline", () => {
     expect(asset.priceSource).toBe("dexscreener-exact");
   });
 
-  // CR-43 / m6: pre-6.38 par rows (`protocol-redeem`) are never rewritten once a route
-  // publishes nominal references, so the cached-fallback lane must age them out on the
-  // source's own 15-minute registry budget, measured from the row's write clock.
+  // CR-43 / m6: old par rows (`protocol-redeem`) must age out on the source's own
+  // 15-minute budget, measured from the row's write clock.
   it.each([
     [899, 1.27],
     [900, null],
@@ -433,6 +432,7 @@ describe("runPostEnrichmentPricePipeline", () => {
   it.each([
     ["iusd-initia", "defillama-contract", null],
     ["iusd-initia", "protocol-redeem", null],
+    ["weusd-picwe", "protocol-redeem", null],
     ["usdr-rise", "defillama-contract", null],
     ["alusdb-alchemix", "defillama-contract", 0.99907],
     ["svzchf-frankencoin", "dexscreener-exact", null, "base"],

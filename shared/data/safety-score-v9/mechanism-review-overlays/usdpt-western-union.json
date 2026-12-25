@@ -25,13 +25,36 @@
         {
           "label": "Anchorage Digital and Western Union launch announcement (federally regulated issuance, custody, settlement and treasury management for USDPT on Solana)",
           "url": "https://www.anchorage.com/insights/anchorage-digital-western-union-partner-launch-usdpt-federally-regulated-stablecoin-solana"
+        },
+        {
+          "label": "Anchorage Digital Bank Covered Stablecoin Terms, effective October 13 2025 (sections 1, 3, 5 and 6; read December 24 2026)",
+          "url": "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-terms"
+        },
+        {
+          "label": "Deloitte USDPT reserve examination for October 31 2026, signed November 20 2026 (segregated, unencumbered fiduciary trust accounts for holders)",
+          "url": "https://learn.anchorage.com/10.31.26_USDPT-Stablecoin-Attestation-Report.pdf"
         }
       ],
-      "notes": "Western Union's official USDPT page states USDPT is issued by Anchorage Digital Bank, N.A., a US national trust bank, redeemable 1:1 for US dollars, with each token matched by reserves including bank deposits, US Treasury bills, and similar cash equivalents. The OCC's active trust-bank list as of 30 June 2026 records Anchorage Digital Bank National Association under charter 25243, confirming prudential OCC supervision of the issuing bank. The 31 May 2026 USDPT Reserve Report, examined by an independent accountant under AICPA attestation standards against the AICPA 2025 Criteria for Stablecoin Reporting (opinion dated 26 June 2026; the signing firm's name appears only as a signature image and is not machine-readable), reports 1,500,372 redeemable USDPT on Solana against $1,603,106 of reserve assets ($150,241 demand deposits at FDIC-insured depository institutions, of which $0 uninsured, plus $1,452,865 in a money market fund identified by CUSIP 09248U874), a $102,734 surplus, and states the Company maintains reserve assets 'in segregated fiduciary trust accounts that are unencumbered and held for the benefit of USDPT token holders'. An OCC-supervised national trust bank issuing against examined, unencumbered fiduciary trust accounts held for the benefit of holders anchors strong claim and segregation; purchase/redemption rights are referenced to issuer-maintained terms that were not separately published in the reviewed packet, which is noted but does not lower the tier given the fiduciary trust form. Custody continuity is adequate: the independently examined report itemizes the custody forms (FDIC-insured bank deposits plus a specific money market fund) inside the fiduciary trust structure, so a single commercial-bank failure does not orphan the reserve, but the depository bank(s) and the MMF custodian are not named, the split across banks is undisclosed, and no custodian-replacement terms are published. Assurance and reconciliation is adequate: the May 2026 examination fully reconciles itemized reserves to redeemable supply on the named Solana mint under the AICPA stablecoin criteria, but USDPT launched 4 May 2026 and this first report is the only one published at review, so a recurring monthly cadence is not yet demonstrated. NOT established: custodian names and allocations, any sub-custodian (e.g. for the MMF), the terms text governing redemption eligibility, and any examination later than 31 May 2026.",
+      "notes": "Western Union's official USDPT page states USDPT is issued by Anchorage Digital Bank, N.A., a US national trust bank, redeemable 1:1 for US dollars, with each token matched by reserves including bank deposits, US Treasury bills, and similar cash equivalents. The OCC's active trust-bank list as of 30 June 2026 records Anchorage Digital Bank National Association under charter 25243, confirming prudential OCC supervision of the issuing bank. The 31 May 2026 USDPT Reserve Report, examined by an independent accountant under AICPA attestation standards against the AICPA 2025 Criteria for Stablecoin Reporting (opinion dated 26 June 2026; the signing firm's name appears only as a signature image and is not machine-readable), reports 1,500,372 redeemable USDPT on Solana against $1,603,106 of reserve assets ($150,241 demand deposits at FDIC-insured depository institutions, of which $0 uninsured, plus $1,452,865 in a money market fund identified by CUSIP 09248U874), a $102,734 surplus, and states the Company maintains reserve assets 'in segregated fiduciary trust accounts that are unencumbered and held for the benefit of USDPT token holders'. Claim and segregation has its own review of December 24 2026. Custody continuity is adequate: the independently examined report itemizes the custody forms (FDIC-insured bank deposits plus a specific money market fund) inside the fiduciary trust structure, so a single commercial-bank failure does not orphan the reserve, but the depository bank(s) and the MMF custodian are not named, the split across banks is undisclosed, and no custodian-replacement terms are published. Assurance and reconciliation is adequate: the May 2026 examination fully reconciles itemized reserves to redeemable supply on the named Solana mint under the AICPA stablecoin criteria, but USDPT launched 4 May 2026 and this first report is the only one published at review, so a recurring monthly cadence is not yet demonstrated. NOT established: custodian names and allocations, any sub-custodian (e.g. for the MMF), and any examination later than 31 May 2026.",
       "metrics": {},
       "components": {
         "claimAndSegregation": {
-          "quality": "strong"
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-12-24T20:46:44Z",
+            "reviewer": "Pharos holder claim review 2026-12-24 (DEC-20261224-8)",
+            "rationale": "The terms that govern every stablecoin Anchorage Digital Bank issues place the reserve in a South Dakota express trust with the bank as trustee, and Deloitte's examination for October 31 2026 reports segregated, unencumbered fiduciary trust accounts held for USDPT holders. That supports segregation. The claim of most holders is weak: the terms give a holder who is not an Anchorage client \"no enforceable rights against ADB\", except under applicable law, the bank redeems only for clients, and the right to redeem passes on only when the new holder becomes a client. The trust agreement is not published. Segregation is examined, but the holder's own claim is not, so the rating is limited instead of strong, like RLUSD.",
+            "sources": [
+              {
+                "label": "Anchorage Digital Bank Covered Stablecoin Terms, effective October 13 2025 (sections 1, 3, 5 and 6; read December 24 2026)",
+                "url": "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-terms"
+              },
+              {
+                "label": "Deloitte USDPT reserve examination for October 31 2026, signed November 20 2026 (segregated, unencumbered fiduciary trust accounts for holders)",
+                "url": "https://learn.anchorage.com/10.31.26_USDPT-Stablecoin-Attestation-Report.pdf"
+              }
+            ]
+          }
         },
         "custodyContinuity": {
           "quality": "adequate"

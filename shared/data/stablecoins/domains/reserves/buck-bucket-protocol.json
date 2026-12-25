@@ -2,37 +2,23 @@
   "id": "buck-bucket-protocol",
   "reserves": [
     {
-      "name": "BUCK V1 CDP bucket collateral (36 non-zero buckets)",
-      "pct": 6.13,
+      "name": "BUCK V1 Reservoir stablecoin balances (nearly all USDB)",
+      "pct": 67.77,
       "risk": "high",
-      "assetClass": "other",
-      "issuerOrObligor": "Bucket Protocol V1 CDP buckets and their crypto, LST, LP, and stablecoin collateral",
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "Bucket Protocol V2 (USDB); minor Circle, Tether, Agora and First Digital balances",
       "riskFactors": [
-        "market",
-        "liquidity",
         "counterparty",
+        "custody",
+        "liquidity",
         "smart-contract",
         "concentration"
       ],
       "liquidityHorizon": "unknown"
     },
     {
-      "name": "BUCK V1 Reservoir stablecoin balances",
-      "pct": 2.08,
-      "risk": "low",
-      "assetClass": "stablecoin",
-      "issuerOrObligor": "Circle, Tether, Agora, First Digital, and other Sui stablecoin issuers via Bucket V1 Reservoir contracts",
-      "riskFactors": [
-        "counterparty",
-        "custody",
-        "liquidity",
-        "smart-contract"
-      ],
-      "liquidityHorizon": "immediate"
-    },
-    {
       "name": "BUCK V1 stable-swap LP reservoir positions",
-      "pct": 91.79,
+      "pct": 16.7,
       "risk": "very-high",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Bucket V1 Reservoir LP wrappers across Cetus, Scallop, and Bluefin on Sui",
@@ -44,11 +30,26 @@
         "basis"
       ],
       "liquidityHorizon": "unknown"
+    },
+    {
+      "name": "BUCK V1 CDP bucket collateral (28 non-zero buckets)",
+      "pct": 15.53,
+      "risk": "high",
+      "assetClass": "other",
+      "issuerOrObligor": "Bucket Protocol V1 CDP buckets and their crypto, LST, LP, and stablecoin collateral",
+      "riskFactors": [
+        "market",
+        "liquidity",
+        "counterparty",
+        "smart-contract",
+        "concentration"
+      ],
+      "liquidityHorizon": "unknown"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-09-05",
-    "reviewer": "Pharos closeout BUCK-only recomputation of the Codex pinned inventory",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
     "confidence": "verified",
     "sources": [
       {
@@ -72,10 +73,6 @@
         "url": "https://github.com/Bucket-Protocol/bucket-protocol-sdk/blob/legacy/sdk/src/constants/object.ts"
       },
       {
-        "label": "Pinned Sui checkpoint 303739938 (2026-07-27T22:52:41.565Z)",
-        "url": "https://suiscan.xyz/mainnet/checkpoint/303739938"
-      },
-      {
         "label": "Sui GraphQL endpoint used for checkpoint-pinned object reads",
         "url": "https://graphql.mainnet.sui.io/graphql"
       },
@@ -84,33 +81,33 @@
         "url": "https://suiscan.xyz/mainnet/checkpoint/359428180"
       }
     ],
-    "rationale": "Removed the V2 USDB CDP and PSM groups from BUCK's direct composition and recomputed the envelope over the V1-only basis of the pinned Sui checkpoint 303739938 inventory (2026-07-27T22:52:41.565Z, recorded by the applied 2026-08-29 Codex review). Bucket's migration guide assigns the V2 CDP and PSM to the USDB liability, disables BUCK minting in phase 2, and converts BUCK to USDB 1:1 with no protocol fee; V2 collateral therefore backs USDB rather than BUCK and is recorded here as a conversion dependency instead of BUCK-owned reserve rows. The retained V1 groups are the recorded CDP bucket collateral $205,174.97, Reservoir USDC/USDT/AUSD/FDUSD/misc stable balances $69,775.39, and stable-swap LP face balances $3,074,810.29, totaling $3,349,760.65 and normalizing to 6.13%, 2.08%, and 91.79%. Verification reads taken 2026-09-05: checkpoint-pinned Reservoir object reads return $61,409.62 of direct stable balances led by USDC $59,526.08, and the V1 Well objects hold about $12,600 of further stablecoin reserves, so the recorded $69,775.39 aggregate sits between the two readings and its per-issuer split is not decomposable from the record; the group therefore stays as one aggregate row. The live census the same day shows 29 non-zero buckets against 36 at the pinned checkpoint and a Reservoir USDC balance of $54,547.71, so the legacy system remains live while it winds down. The conversion dependency is load-bearing for holders: BUCK total supply is 25,970,456.35 (BUCK TreasuryCap read 2026-09-05 and corroborated by DefiLlama), the V2 migration PSM already holds 2,218,904.46 BUCK against 2,218,904.42 USDB issued, and the BUCK savings flask holds 507,920.04 BUCK, while direct V1 collateral covers only a fraction of outstanding BUCK. BUCK held in the migration PSM, the savings flask, and the LP positions is circular or internal and excluded. This is a dated on-chain inventory, not an independent solvency attestation; stale oracle readings, heterogeneous CDP collateral, and the LP composition remain unresolved below.",
-    "compositionBasis": "Pinned Sui checkpoint 303739938 object reads from the applied 2026-08-29 Codex inventory, restricted to the V1 contracts after removing the V2 USDB CDP and PSM groups, and renormalized over the $3,349,760.65 V1-only basis; verified 2026-09-05 with checkpoint-pinned Reservoir and Well reads plus a live protocol census",
-    "compositionAsOf": "2026-07-27",
+    "rationale": "At Sui checkpoint 359428180 (2026-12-24T11:38:57Z) the V1 Reservoirs held 643,286.35 USDB and 1,764.38 of all other stablecoins, plus 79,800.23 BUCKETUS LP and 79,162.90 Bluefin stable LP tokens, counted at face value. The 28 non-zero CDP buckets held about $147,850 of collateral at market prices. That is $951,864 in total: 67.77% stablecoins, 16.70% LP positions and 15.53% CDP collateral. It stands against about 16.1 million BUCK. Balances matched on a second operator. The stablecoin row is rated high risk, because USDB is Bucket's own newer dollar and the public discharge fee on the USDB Reservoir is 100%, so holders cannot withdraw that USDB directly (DEC-20261224-8). Pharos does not list USDB, so there is no dependency link. V2 collateral backs USDB, not BUCK, and is not counted: Bucket's guide converts BUCK to USDB 1:1 with no protocol fee. BUCK held in the migration PSM, the savings flask and the LP positions is circular and left out. This is a dated on-chain inventory, not an independent solvency attestation. It replaces the split of July 27, 2026.",
+    "compositionBasis": "Sui checkpoint 359428180 object reads of the Bucket V1 Reservoirs and CDP buckets, over their $951,864 total; stablecoins and LP tokens at face value, CDP collateral at market prices",
+    "compositionAsOf": "2026-12-24",
     "scope": "full-composition",
-    "knownUnknownExposure": "All three rows are group-level aggregates of the dated inventory: the V1 CDP row aggregates heterogeneous on-chain collateral types (36 non-zero buckets at the pinned checkpoint) that need constituent-level valuation and dependency joins; the Reservoir stable row cannot be split by issuer from the record; and the V1 stable-swap LP positions are observed by face value with their underlying BUCK/stablecoin composition not established, so a large share of LP face may itself be circular BUCK. Several V1 token prices were stale at the pinned checkpoint, so the percentages are a dated inventory rather than a current solvency claim. The mix has since changed. At Sui checkpoint 359428180 on 2026-12-24 the V1 Reservoirs held 643,286.35 USDB, 79,800.23 BUCKETUS LP and 79,162.90 Bluefin stable LP tokens, and 1,764.38 of all other stablecoins. The 28 non-zero CDP buckets held about $147,850 of collateral at market prices, not counting three small positions with no available price (staked house SUI, Typus TLP and one LP token). On those values the split would be about 15.53% CDP collateral, 67.77% Reservoir stablecoins, nearly all USDB, and 16.7% LP positions. The public discharge fee on the USDB Reservoir is 100%, so holders cannot withdraw that USDB directly. The slices above still show the July split.",
+    "knownUnknownExposure": "All three rows are group-level aggregates. The CDP row mixes many on-chain collateral types and leaves out three small positions with no available price (staked house SUI, Typus TLP and one LP token). The LP rows are counted at face value; their split between BUCK and other stablecoins is not established, so part of that face may itself be circular BUCK.",
     "knownUnknownExposurePct": 100,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
-        "reserveName": "BUCK V1 CDP bucket collateral (36 non-zero buckets)",
-        "pct": 6.13,
-        "disposition": "basket-needs-split",
-        "rationale": "The pinned V1 measurement observes 36 non-zero buckets, including stale-oracle and LP-like assets; no reconciled constituent table supports a safe dependency split."
+        "reserveName": "BUCK V1 Reservoir stablecoin balances (nearly all USDB)",
+        "pct": 67.77,
+        "disposition": "insufficient-evidence",
+        "rationale": "643,286.35 of 645,050.73 units are USDB, Bucket's V2 dollar, which Pharos does not list. The other 1,764.38 units are minor stablecoin balances."
       },
       {
         "reserveIndex": 1,
-        "reserveName": "BUCK V1 Reservoir stablecoin balances",
-        "pct": 2.08,
-        "disposition": "basket-needs-split",
-        "rationale": "The recorded $69,775.39 aggregate covers USDC, USDT, AUSD, FDUSD, and minor stables across Reservoir and related V1 objects, but the record does not decompose the per-issuer amounts, and checkpoint-pinned reads confirm the split is not recoverable without mixing measurements."
+        "reserveName": "BUCK V1 stable-swap LP reservoir positions",
+        "pct": 16.7,
+        "disposition": "insufficient-evidence",
+        "rationale": "Face balances of the BUCKETUS and Bluefin stable LP tokens are observed, but the read does not establish their underlying stablecoin/BUCK split or a redeemable value. The BUCKETUS pool is itself a Cetus USDC/BUCK LP position, so a material share of the face value may be circular BUCK."
       },
       {
         "reserveIndex": 2,
-        "reserveName": "BUCK V1 stable-swap LP reservoir positions",
-        "pct": 91.79,
-        "disposition": "insufficient-evidence",
-        "rationale": "Cetus, Scallop, and Bluefin LP face balances are observable, but the measurement does not establish their underlying stablecoin/BUCK split or a redeemable value at the checkpoint; the BUCKETUS pool is itself a Cetus USDC/BUCK LP position, so a material share of the face value may be circular BUCK."
+        "reserveName": "BUCK V1 CDP bucket collateral (28 non-zero buckets)",
+        "pct": 15.53,
+        "disposition": "basket-needs-split",
+        "rationale": "The December read observes 28 non-zero buckets, including LP-like assets; no reconciled constituent table supports a safe dependency split."
       }
     ]
   },

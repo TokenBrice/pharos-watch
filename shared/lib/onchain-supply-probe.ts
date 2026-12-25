@@ -27,6 +27,10 @@ export interface CuratedOnchainSupplyContractConfig {
   stellarAssetCode?: string;
   /** Issuer-documented Solana pre-mint/treasury SPL token accounts subtracted atomically at the same finalized slot. */
   excludedTokenAccounts?: readonly string[];
+  /** A Token-2022 mint whose scaled-UI multiplier, read in the same account snapshot, turns raw units into tokens. */
+  scaledUi?: true;
+  /** Tokens issued here, or minted after a burn on the plan's `canonicalSupplyChain`: they come on top of its supply instead of out of it. */
+  addsToCanonical?: true;
   /** Issuer or protocol wallets identified by public evidence, subtracted from this EVM leg at its own pinned block, or from an XPR leg right after its supply. */
   excludedHolders?: readonly string[];
   /** Their deposits in an EVM contract that keeps its own books, read as `selector(holder)` in token units at the same block. */
@@ -745,6 +749,55 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "bsc", excludedHolders: ["0xaa57f36dd5ef2ac471863ec46277f976f272ec0c", "0x8f73b65b4caaf64fba2af91cc5d4a2a1318e5d8c"] },
     ],
   },
+  // Reviewed 2026-12-24 (DEC-20261224-1, #2813): 23,757,675.31 of 44,966,870.39 msUSD belong to Metronome. ProxyOFT
+  // burns on the source chain and mints on the target, and no contract locks msUSD, so all five supplies add up.
+  // On Ethereum: the vault that Metronome's AMO 0x82ed3fc9d93112124b04b6c7b35394a5aba8af39 minted into and owns 99.994% of
+  // (18,167,383.68 idle); the unlent part of the Morpho vault that a strategy of that vault owns 99.9999% of
+  // (5,162,101.00); a second strategy; and the DAO Safe, which governs the AMO and collects the fees. Elsewhere: the
+  // Safes that govern Metronome there, and on Base its recovery wallet. Borrowed msUSD stays counted, and so does
+  // msUSD in exchange pools, because Metronome does not list its positions. Two RPC operators agreed at Ethereum block
+  // 26702655, OP Mainnet 161272946, Base 74771549, Hemi 6023161 and Plasma 41168169.
+  // https://sourcify.dev/server/v2/contract/1/0xd33dfae3418fc666958dde0c8f7dee2562ab3ce0?fields=sources
+  // https://paragraph.com/@metronomedao/metronome-recovery-update
+  "msusd-metronome": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "ethereum", excludedHolders: [
+        "0x4c73f025a1947ec770327b9956fc61f535f72c22",
+        "0x5c9d6e4573fdc5262d1f398911ca59d7e7d9886e",
+        "0x603921f83443dff470410eca896c43626debc090",
+        "0xd1de3f9cd4ae2f23da941a67ca4c739f8dd9af33",
+      ] },
+      { chain: "optimism", excludedHolders: ["0xe01df4ac1e1e57266900e62c37f12c986495a618"] },
+      { chain: "base", excludedHolders: ["0xe01df4ac1e1e57266900e62c37f12c986495a618", "0x3132d5bae89d248deda77aba04a43255ef188264"] },
+      supplyProbeChain("plasma", { excludedHolders: ["0xe01df4ac1e1e57266900e62c37f12c986495a618"] }),
+      { chain: "hemi", rpcUrl: "https://rpc.hemi.network/rpc", fallbackRpcUrl: "https://hemi.drpc.org",
+        excludedHolders: ["0x468f87db090bc61c690cd86430b5407675b99242"] },
+    ],
+  },
+  // Reviewed 2026-12-24 (#2813): M exists once, on Ethereum. The HubPortal locks what other chains mint, so Ethereum's
+  // supply is the total and each chain moves out of it. At Ethereum block 26702904 the portal held 156,403,153.01 M and
+  // every readable chain together showed 156,383,994.48, Solana with its new mint only (slot 485547022). The old mint
+  // mzerokyEX9TNDoK4o2YZQBDmMzjokAeN6M2g2S3pLJo still shows 15,470,452.38 M. The portal does not cover it, so it stays out;
+  // its holders could not be read. The new mint counts raw units times its scaled-UI multiplier.
+  // Seven more chains hold about 50,500 M, nearly all on Mantra, and stay unattributed. Noble's 1,267,524.31 M
+  // sits in its own portal and stays under Ethereum, because the catalog has no Noble contract.
+  // https://github.com/m0-platform/solana-m/blob/45d2409c23b54ccdec833fc3483b6f1b9196ab3e/programs/earn/src/instructions/admin/initialize.rs#L200-L220
+  "m-m0": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "ethereum" },
+      { chain: "solana", address: "mzerojk9tg56ebsrEAhfkyc9VgKjTW2zDqp6C5mhjzH", scaledUi: true },
+      ...plainDeployments("monad", "arbitrum", "bsc", "base"),
+      { chain: "linea", fallbackRpcUrl: SUPPLY_RPC_DEFAULTS.linea.rpcUrl },
+      { chain: "hyperevm", fallbackRpcUrl: HYPEREVM_HISTORY_RPC_URL },
+      ...defaultDeployments("soneium", "rise", "fluent"),
+    ],
+    canonicalSupplyChain: "ethereum",
+    escrowResidual: { escrowAddress: "0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd", unattributedChainLabel: "M unattributed bridge escrow" },
+  },
   // Reviewed 2026-12-24 (DEC-20261224-1, #2813): 14,211,413.21 of 18,967,740.33 MUSD belong to Mezo itself.
   // Its bootstrap-loan contract 0x391ecc7ffefc48cff41d0f2bb36e38b82180b993, which TroveManager and
   // BorrowerOperations both name as pcv(), deposited 14,172,031.98 in the Stability Pool. The pool holds the
@@ -923,8 +976,11 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   },
   // USD3 is issued only on Ethereum. Reviewed 2026-12-24: CCIP lockbox 0xa035…0855 held 43,449.805008
   // of 95,170,308.137285 (block 26699716), equal to Base's supply (block 74593421).
+  // Preferred since its CoinGecko id was added (2026-12-25), so the exact chain count stays published
+  // instead of CoinGecko's cap. Both count about 95.32M USD3.
   // https://docs.3jane.xyz/developers/addresses.md
   "usd3-3jane": {
+    preferMcap: true,
     aggregateContracts: [
       { chain: "ethereum" },
       { chain: "base", allowZeroSupply: true },
@@ -1066,11 +1122,21 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // replica query and the DFINITY ICRC REST indexer agree to the unit, and
   // CoinGecko publishes exactly that figure) against Base 5,345.40392636 +
   // Ethereum 7.64444464 + Arbitrum 0, so every bridge leg is far below the 10%
-  // deployment floor.
+  // deployment floor. The official token 0x084b…f383b works the other way: the
+  // GLDT swap canister burns GLDT on ICP before it mints there. Read 2026-12-24:
+  // 494,000 on ICP and 300 on Ethereum, together the 494,300 of the issuer's own
+  // feed and exactly the 4,943 grams of locked gold.
+  // https://api.gldt.org/v1/tokens/gldt/bridge/supply
+  // CoinGecko's cap has only the ICP tokens, so it never replaces this count.
   "gldt-gold-dao": {
+    preferMcap: true,
     aggregateContracts: [
-      ...plainDeployments("icp", "ethereum", "base"),
+      { chain: "icp" },
+      { chain: "ethereum", address: "0x86856814e74456893cfc8946bedcbb472b5fa856" },
+      { chain: "base", address: "0x86856814e74456893cfc8946bedcbb472b5fa856" },
       { chain: "arbitrum", allowZeroSupply: true },
+      { chain: "ethereum", address: "0x084b8b9819573a5ebc92b834e06608e0f41f383b", addsToCanonical: true, allowZeroSupply: true },
+      { chain: "base", address: "0x084b8b9819573a5ebc92b834e06608e0f41f383b", addsToCanonical: true, allowZeroSupply: true },
     ],
     canonicalSupplyChain: "icp",
   },
@@ -2460,7 +2526,9 @@ export function selectSingleOnchainSupplyProbeContract(meta: Pick<StablecoinMeta
   const contracts = meta.contracts ?? [];
   if (contracts.length !== 1) return null;
   const [contract] = contracts;
-  return contract && supportsOnchainSupplyProbe(contract) && !lacksReviewedSupplyLeg(meta, contract) ? contract : null;
+  // One remaining contract away from the canonical chain is a bridge copy, not the coin's supply.
+  const onCanonicalChain = (CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS[meta.id] ?? contract?.chain) === contract?.chain;
+  return contract && onCanonicalChain && supportsOnchainSupplyProbe(contract) && !lacksReviewedSupplyLeg(meta, contract) ? contract : null;
 }
 
 export function selectSupplementalOnchainSupplyProbeContract(meta: Pick<StablecoinMeta, "id" | "contracts">): OnchainSupplyContract | null {

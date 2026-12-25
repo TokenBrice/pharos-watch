@@ -47,6 +47,7 @@ const PositionDetailsEntrySchema = z.object({
   positions: z.array(z.object({
     closed: z.boolean().optional(),
     denied: z.boolean().optional(),
+    start: z.number().optional(),
     // Keep amount fields lenient here so closed/denied rows are filtered first
     // and open rows preserve independent `unparseable-collateral-balance` (fatal)
     // vs `unparseable-minted-balance` (liability warning) behavior.
@@ -241,6 +242,17 @@ function parsePositionLiability(position: PositionDetailsEntry["positions"][numb
   return { raw: minted, decimals, token: position.zchf ?? undefined };
 }
 
+/**
+ * The positions that count for collateral, debt and pinned balances alike. A proposed position cannot mint before its veto
+ * period ends, so it backs nothing yet; one that reports debt counts, also when that debt cannot be read in full.
+ */
+function isActivePosition(position: PositionDetailsEntry["positions"][number], nowSec: number): boolean {
+  if (position.closed || position.denied) return false;
+  if (position.start === undefined || position.start <= nowSec) return true;
+  const liability = parsePositionLiability(position);
+  return liability ? liability.raw > 0n : [position.minted, position.principal, position.interest].some((debt) => debt !== undefined);
+}
+
 export function adaptCollateralPositions(
   details: PositionDetailsPayload,
   prices: PriceMappingPayload,
@@ -267,7 +279,7 @@ export function adaptCollateralPositions(
   for (const entry of Object.values(details)) {
     let totalBalance = 0n;
     for (const [positionIndex, position] of entry.positions.entries()) {
-      if (position.closed || position.denied) continue;
+      if (!isActivePosition(position, nowSec)) continue;
       const balance = parseCollateralBalance(position.collateralBalance, entry.decimals);
       if (balance == null) {
         throw new Error(
@@ -288,10 +300,13 @@ export function adaptCollateralPositions(
     }
 
     const usdValue = valueUsdFromBigIntPrice(totalBalance, entry.decimals, usdPrice);
-    if (!Number.isFinite(usdValue) || usdValue <= 0) {
+    if (!Number.isFinite(usdValue)) {
       throw new Error(`collateral-positions-api invalid-collateral-valuation: ${entry.symbol}`);
     }
     priceTimestamps.push(priceInfo?.timestamp);
+    // Anyone can open a position with one unit of a token. Under half a millionth of a dollar it is worth zero, but only at
+    // a price that is dated like the others.
+    if (usdValue === 0) continue;
 
     const risk = inferRisk(entry.symbol);
     const unknown = !isKnownAsset(entry.symbol);
@@ -352,7 +367,7 @@ export function adaptCollateralPositions(
   const debtPriceTimestamps: unknown[] = [];
   for (const entry of Object.values(details)) {
     for (const [positionIndex, position] of entry.positions.entries()) {
-      if (position.closed || position.denied) continue;
+      if (!isActivePosition(position, nowSec)) continue;
       const liability = parsePositionLiability(position);
       if (liability == null) {
         mintedCoverageComplete = false;
@@ -507,9 +522,10 @@ async function fetchBridgeBasketImmediateRedeemableUsd(
   signal: AbortSignal,
   ctx?: AdapterContext,
 ): Promise<BridgeBasketProbe | null> {
+  const nowSec = ctx?.nowSec ?? Math.floor(Date.now() / 1000);
   // Re-read open positions beside the bridges: the API payload carries no block.
   const openPositions = Object.values(details).flatMap((entry) => entry.positions
-    .filter((position) => !position.closed && !position.denied)
+    .filter((position) => isActivePosition(position, nowSec))
     .map((position) => ({ token: entry.address, position })));
   const positionCalls = openPositions.map(({ token, position }, index) => ({
     label: `position:${index}`,
@@ -540,7 +556,6 @@ async function fetchBridgeBasketImmediateRedeemableUsd(
       chain: basket.chain, signal, rpcUrl: basket.rpcUrl, fallbackRpcUrl: basket.fallbackRpcUrl, timeoutMs: 12_000,
     };
     const plan = await pinnedBlockPlan({ ...rpc, ctx });
-    const nowSec = ctx?.nowSec ?? Math.floor(Date.now() / 1000);
     const blockTimestamp = plan.observedBlock.timestamp;
     if (nowSec - blockTimestamp > LIVE_RESERVE_FRESHNESS_SEC || blockTimestamp > nowSec + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC) return null;
     const results = await fetchOnchainMulticall3({ ...rpc, ctx: plan.ctx, calls: [...calls, ...positionCalls] });

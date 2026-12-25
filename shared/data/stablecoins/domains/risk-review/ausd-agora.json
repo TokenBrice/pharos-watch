@@ -622,7 +622,32 @@
             "url": "https://www.agora.finance/blog/ausd-now-borderless-onchain"
           }
         ],
-        "evidence": "At Ethereum block 25770633 (2026-08-16 22:31:23Z), the verified AgoraMintBurnOFTAdapter at 0x9CaB7Ede13dc56652E44D2404E969C212f22689b reported token() = the AUSD proxy, endpoint() = LayerZero Endpoint V2 0x1a44076050125825900e736c501f859c50fe728c, owner() and ACCESS_CONTROL_MANAGER_ROLE = 0xb805ff516f02db3a2dc1791bd28d77c109b37570, PAUSER_ROLE = 0x0a8370fb80b149f7e91b5ecb7282b7cde1f16498, RATE_LIMIT_MANAGER_ROLE = 0xf433d65bc5726cea42e729a7038753ba81623391, and paused() = false. Its proxy admin was 0x1a7254f247346db01dc3666c10cb88828624ea14, whose verified role-based admin read returned code-empty EOA 0x519385ab42dfd123bcfe2fa0ec1bc2f013f72528. The adapter source enforces pause and inbound/outbound rate-limit checks and burns source AUSD/mints destination AUSD after LayerZero delivery. The bridge roles and upgrade/admin surfaces are retained here rather than compiled as native Mint Authority."
+        "evidence": "At Ethereum block 25770633 (2026-08-16 22:31:23Z), the verified AgoraMintBurnOFTAdapter at 0x9CaB7Ede13dc56652E44D2404E969C212f22689b reported token() = the AUSD proxy, endpoint() = LayerZero Endpoint V2 0x1a44076050125825900e736c501f859c50fe728c, owner() and ACCESS_CONTROL_MANAGER_ROLE = 0xb805ff516f02db3a2dc1791bd28d77c109b37570, PAUSER_ROLE = 0x0a8370fb80b149f7e91b5ecb7282b7cde1f16498, RATE_LIMIT_MANAGER_ROLE = 0xf433d65bc5726cea42e729a7038753ba81623391, and paused() = false. Its proxy admin was 0x1a7254f247346db01dc3666c10cb88828624ea14, whose verified role-based admin read returned code-empty EOA 0x519385ab42dfd123bcfe2fa0ec1bc2f013f72528. The adapter source enforces pause and inbound/outbound rate-limit checks and burns source AUSD/mints destination AUSD after LayerZero delivery. The bridge roles and upgrade/admin surfaces are retained here rather than compiled as native Mint Authority.",
+        "outsiderReach": [
+          {
+            "routeRef": "ethereum:0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
+            "kind": "mint-limit",
+            "capacityTokens": 10000000,
+            "refillTokensPerSec": 694.4444,
+            "observedAt": "2026-12-24",
+            "observedBlock": 26702639,
+            "evidence": "Read from two public operators at Ethereum block 26702639: one incoming limit of 10M AUSD per 4 hours covers messages from Avalanche, Base, Katana and Monad. No address is exempt from it. The rate-limit manager can exempt single messages. Every path requires Deutsche Telekom, Horizen, Canary, Twinstake and either Google or Frax, none of them Agora.",
+            "sources": [
+              {
+                "label": "AUSD Ethereum LayerZero adapter",
+                "url": "https://etherscan.io/address/0x9cab7ede13dc56652e44d2404e969c212f22689b"
+              },
+              {
+                "label": "Verified adapter source",
+                "url": "https://eth.blockscout.com/address/0x446666f26be625ea11bdd29641d0a1c63efc0ca8"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "ausd-ethereum-layerzero-adapter-owner",
@@ -702,6 +727,254 @@
           }
         ],
         "evidence": "At Ethereum block 25770633 (2026-08-16 22:31:23Z), the adapter proxy admin resolved to 0x1a7254f247346db01dc3666c10cb88828624ea14 and its verified role-based admin read returned code-empty EOA 0x519385ab42dfd123bcfe2fa0ec1bc2f013f72528. This bridge-representation upgrade/admin authority is retained under Bridge Risk and is not a native AUSD mint-authority control."
+      },
+      {
+        "id": "ausd-monad-layerzero-oft-adapter",
+        "label": "AUSD Monad LayerZero MintBurnOFTAdapter",
+        "routeRefs": [
+          "monad:0x00000000efe302beaa2b3e6e1b18d08d69a9012a"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "pause",
+          "rate-limit",
+          "upgrade",
+          "peer-config"
+        ],
+        "controllerChain": "monad",
+        "controllerAddress": "0xb805ff516f02db3a2dc1791bd28d77c109b37570",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft",
+          "contract:monad:0x9cab7ede13dc56652e44d2404e969c212f22689b",
+          "eoa:monad:0xb805ff516f02db3a2dc1791bd28d77c109b37570",
+          "eoa:monad:0xf433d65bc5726cea42e729a7038753ba81623391",
+          "proxy-admin:monad:0x1a7254f247346db01dc3666c10cb88828624ea14"
+        ],
+        "authorityType": "eoa",
+        "capDescription": "Incoming and outgoing transfers are each limited to 10M AUSD per 4 hours. The rate-limit manager can change both at once.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 133683224,
+        "sources": [
+          {
+            "label": "AUSD Monad LayerZero adapter",
+            "url": "https://monadscan.com/address/0x9cab7ede13dc56652e44d2404e969c212f22689b"
+          }
+        ],
+        "evidence": "At Monad block 133683224, two public operators returned the same adapter state. The adapter holds no AUSD. Its owner is 0xb805ff516f02db3a2dc1791bd28d77c109b37570 and its rate-limit manager is 0xf433d65bc5726cea42e729a7038753ba81623391, both addresses without code. Its EIP-1967 admin is 0x1a7254f247346db01dc3666c10cb88828624ea14.",
+        "outsiderReach": [
+          {
+            "routeRef": "monad:0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
+            "kind": "mint-limit",
+            "capacityTokens": 10000000,
+            "refillTokensPerSec": 694.4444,
+            "observedAt": "2026-12-24",
+            "observedBlock": 133683224,
+            "evidence": "Read from two public operators at Monad block 133683224: one incoming limit of 10M AUSD per 4 hours covers messages from Avalanche, Base, Ethereum and Katana. No address is exempt from it. The rate-limit manager can exempt single messages. Every path requires Deutsche Telekom, Horizen, Canary, Twinstake and Frax, none of them Agora.",
+            "sources": [
+              {
+                "label": "AUSD Monad LayerZero adapter",
+                "url": "https://monadscan.com/address/0x9cab7ede13dc56652e44d2404e969c212f22689b"
+              },
+              {
+                "label": "Verified adapter source",
+                "url": "https://eth.blockscout.com/address/0x446666f26be625ea11bdd29641d0a1c63efc0ca8"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ausd-avalanche-layerzero-oft-adapter",
+        "label": "AUSD Avalanche LayerZero MintBurnOFTAdapter",
+        "routeRefs": [
+          "avalanche:0x00000000efe302beaa2b3e6e1b18d08d69a9012a"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "pause",
+          "rate-limit",
+          "upgrade",
+          "peer-config"
+        ],
+        "controllerChain": "avalanche",
+        "controllerAddress": "0xb805ff516f02db3a2dc1791bd28d77c109b37570",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft",
+          "contract:avalanche:0x9cab7ede13dc56652e44d2404e969c212f22689b",
+          "eoa:avalanche:0xb805ff516f02db3a2dc1791bd28d77c109b37570",
+          "eoa:avalanche:0xf433d65bc5726cea42e729a7038753ba81623391",
+          "proxy-admin:avalanche:0x1a7254f247346db01dc3666c10cb88828624ea14"
+        ],
+        "authorityType": "eoa",
+        "capDescription": "Incoming and outgoing transfers are each limited to 5M AUSD per 4 hours. The rate-limit manager can change both at once.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 104005133,
+        "sources": [
+          {
+            "label": "AUSD Avalanche LayerZero adapter",
+            "url": "https://snowtrace.io/address/0x9cab7ede13dc56652e44d2404e969c212f22689b"
+          }
+        ],
+        "evidence": "At Avalanche block 104005133, two public operators returned the same adapter state. The adapter holds no AUSD. Its owner is 0xb805ff516f02db3a2dc1791bd28d77c109b37570 and its rate-limit manager is 0xf433d65bc5726cea42e729a7038753ba81623391, both addresses without code. Its EIP-1967 admin is 0x1a7254f247346db01dc3666c10cb88828624ea14.",
+        "outsiderReach": [
+          {
+            "routeRef": "avalanche:0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
+            "kind": "mint-limit",
+            "capacityTokens": 5000000,
+            "refillTokensPerSec": 347.2222,
+            "observedAt": "2026-12-24",
+            "observedBlock": 104005133,
+            "evidence": "Read from two public operators at Avalanche block 104005133: one incoming limit of 5M AUSD per 4 hours covers messages from Base, Ethereum, Katana and Monad. No address is exempt from it. The rate-limit manager can exempt single messages. Every path requires Deutsche Telekom, Horizen, Canary, Twinstake and either Google or Frax, none of them Agora.",
+            "sources": [
+              {
+                "label": "AUSD Avalanche LayerZero adapter",
+                "url": "https://snowtrace.io/address/0x9cab7ede13dc56652e44d2404e969c212f22689b"
+              },
+              {
+                "label": "Verified adapter source",
+                "url": "https://eth.blockscout.com/address/0x446666f26be625ea11bdd29641d0a1c63efc0ca8"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ausd-katana-layerzero-oft-adapter",
+        "label": "AUSD Katana LayerZero MintBurnOFTAdapter",
+        "routeRefs": [
+          "katana:0x00000000efe302beaa2b3e6e1b18d08d69a9012a"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "pause",
+          "rate-limit",
+          "upgrade",
+          "peer-config"
+        ],
+        "controllerChain": "katana",
+        "controllerAddress": "0xb805ff516f02db3a2dc1791bd28d77c109b37570",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft",
+          "contract:katana:0x9cab7ede13dc56652e44d2404e969c212f22689b",
+          "eoa:katana:0xb805ff516f02db3a2dc1791bd28d77c109b37570",
+          "eoa:katana:0xf433d65bc5726cea42e729a7038753ba81623391",
+          "proxy-admin:katana:0x1a7254f247346db01dc3666c10cb88828624ea14"
+        ],
+        "authorityType": "eoa",
+        "capDescription": "Incoming and outgoing transfers are each limited to 5M AUSD per 4 hours. The rate-limit manager can change both at once.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 51401538,
+        "sources": [
+          {
+            "label": "AUSD Katana LayerZero adapter",
+            "url": "https://katanascan.com/address/0x9cab7ede13dc56652e44d2404e969c212f22689b"
+          }
+        ],
+        "evidence": "At Katana block 51401538, two public operators returned the same adapter state. The adapter holds no AUSD. Its owner is 0xb805ff516f02db3a2dc1791bd28d77c109b37570 and its rate-limit manager is 0xf433d65bc5726cea42e729a7038753ba81623391, both addresses without code. Its EIP-1967 admin is 0x1a7254f247346db01dc3666c10cb88828624ea14.",
+        "outsiderReach": [
+          {
+            "routeRef": "katana:0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
+            "kind": "mint-limit",
+            "capacityTokens": 5000000,
+            "refillTokensPerSec": 347.2222,
+            "observedAt": "2026-12-24",
+            "observedBlock": 51401538,
+            "evidence": "Read from two public operators at Katana block 51401538: one incoming limit of 5M AUSD per 4 hours covers messages from Avalanche, Base, Ethereum and Monad. No address is exempt from it. The rate-limit manager can exempt single messages. Every path requires Deutsche Telekom, Horizen, Canary, Twinstake and Frax, none of them Agora.",
+            "sources": [
+              {
+                "label": "AUSD Katana LayerZero adapter",
+                "url": "https://katanascan.com/address/0x9cab7ede13dc56652e44d2404e969c212f22689b"
+              },
+              {
+                "label": "Verified adapter source",
+                "url": "https://eth.blockscout.com/address/0x446666f26be625ea11bdd29641d0a1c63efc0ca8"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ausd-base-layerzero-oft-adapter",
+        "label": "AUSD Base LayerZero MintBurnOFTAdapter",
+        "routeRefs": [
+          "base:0x00000000efe302beaa2b3e6e1b18d08d69a9012a"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "pause",
+          "rate-limit",
+          "upgrade",
+          "peer-config"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0xb805ff516f02db3a2dc1791bd28d77c109b37570",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft",
+          "contract:base:0x9cab7ede13dc56652e44d2404e969c212f22689b",
+          "eoa:base:0xb805ff516f02db3a2dc1791bd28d77c109b37570",
+          "eoa:base:0xf433d65bc5726cea42e729a7038753ba81623391",
+          "proxy-admin:base:0x1a7254f247346db01dc3666c10cb88828624ea14"
+        ],
+        "authorityType": "eoa",
+        "capDescription": "Incoming and outgoing transfers are each limited to 10M AUSD per 8 hours. The rate-limit manager can change both at once.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 74769884,
+        "sources": [
+          {
+            "label": "AUSD Base LayerZero adapter",
+            "url": "https://basescan.org/address/0x9cab7ede13dc56652e44d2404e969c212f22689b"
+          }
+        ],
+        "evidence": "At Base block 74769884, two public operators returned the same adapter state. The adapter holds no AUSD. Its owner is 0xb805ff516f02db3a2dc1791bd28d77c109b37570 and its rate-limit manager is 0xf433d65bc5726cea42e729a7038753ba81623391, both addresses without code. Its EIP-1967 admin is 0x1a7254f247346db01dc3666c10cb88828624ea14.",
+        "outsiderReach": [
+          {
+            "routeRef": "base:0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
+            "kind": "mint-limit",
+            "capacityTokens": 10000000,
+            "refillTokensPerSec": 347.2222,
+            "observedAt": "2026-12-24",
+            "observedBlock": 74769884,
+            "evidence": "Read from two public operators at Base block 74769884: one incoming limit of 10M AUSD per 8 hours covers messages from Avalanche, Ethereum, Katana and Monad. No address is exempt from it. The rate-limit manager can exempt single messages. Every path requires Deutsche Telekom, Horizen, Canary, Twinstake and Frax, none of them Agora.",
+            "sources": [
+              {
+                "label": "AUSD Base LayerZero adapter",
+                "url": "https://basescan.org/address/0x9cab7ede13dc56652e44d2404e969c212f22689b"
+              },
+              {
+                "label": "Verified adapter source",
+                "url": "https://eth.blockscout.com/address/0x446666f26be625ea11bdd29641d0a1c63efc0ca8"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "ausd-plasma-ausd0-oft-adapter-owner",

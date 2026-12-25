@@ -315,7 +315,7 @@ describe("pinned native yield", () => {
     variable_interest_model: { base_rate_half_second: 0, slope_half_second: 7.9365e-10, jump_slope_half_second: 1.269841e-8, kink: 0.9 },
   });
   const run = (start = now, score = 61) => fetchMetalXSource(start, signal, prices("xmd-metal-dollar", 0.9747270015787918), score);
-  const primary = "https://api-xprnetwork-main.saltant.io/v2/";
+  const primary = "https://proton.eu.eosamsterdam.net/v2/";
   const cash = delta("accounts", { amount: 323364.324118, symbol: "XMD" });
   const flags = (redeem_enabled = true) => delta("markets.enbl", { underlying_symbol, mint_enabled: true, redeem_enabled });
   /** Answers by path; `down` returns the status of a host that must fail. */
@@ -346,11 +346,14 @@ describe("pinned native yield", () => {
     const late = { ...market, deltas: [{ ...market.deltas[0], timestamp: "2026-12-18T17:48:18.000" }] };
     for (const [rows, error] of [
       [{ market: { ...market, last_indexed_block: pin - 1 } }, "invalid-response"], [{ market: { deltas: [] } }, "invalid-response"],
-      [{ market: late }, "unconfirmed-row"], [{ flags: flags(false) }, "invalid-response"],
+      [{ market: late }, "unconfirmed-row"], [{ flags: flags(false) }, "unsupported-market"],
     ] as const) {
+      fetch.mockClear();
       serve(rows);
       await expect(run()).rejects.toThrow(error);
     }
+    // A disabled market is not asked again at the next host, which may still show it enabled.
+    expect(fetch).toHaveBeenCalledTimes(4);
   });
 
   it("fails over per XPR read and throws once both hosts fail", async () => {

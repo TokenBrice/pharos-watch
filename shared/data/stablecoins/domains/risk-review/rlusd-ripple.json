@@ -538,7 +538,24 @@
             "url": "https://eth.blockscout.com/address/0x863c8754c298d3efec3863f2a46f1c71a355ce6c"
           }
         ],
-        "evidence": "Pinned block 26098750: token.hasRole(MINTER_ROLE, NTT)=true and hasRole(BURNER_ROLE, NTT)=true; NTT.token() matches this route, mode()=1, getThreshold()=1, getTransceivers()=[0x7b17afd3a51ca042cb70a8a334bc4f171fd74089], isPaused()=false. Manager/transceiver owner and pauser both equal 0x395886e76217ae8ac89340a51083667582d68722; gateway.owner()=0x863c8754c298d3efec3863f2a46f1c71a355ce6c. The current transceiver reports type wormhole and consistencyLevel 202; its Wormhole core current Guardian set index 7 returns 19 addresses and expirationTime 0. Exact peers and rate limits are recorded in routeChecks; peer 57 points to the separate XRPL EVM manager, not the XRPL issued-currency issuer. A forged accepted transfer can mint the same native liability; native status does not remove the external validator failure domain. No active RLUSD-specific compromise was established by this observation."
+        "evidence": "Pinned block 26098750: token.hasRole(MINTER_ROLE, NTT)=true and hasRole(BURNER_ROLE, NTT)=true; NTT.token() matches this route, mode()=1, getThreshold()=1, getTransceivers()=[0x7b17afd3a51ca042cb70a8a334bc4f171fd74089], isPaused()=false. Manager/transceiver owner and pauser both equal 0x395886e76217ae8ac89340a51083667582d68722; gateway.owner()=0x863c8754c298d3efec3863f2a46f1c71a355ce6c. The current transceiver reports type wormhole and consistencyLevel 202; its Wormhole core current Guardian set index 7 returns 19 addresses and expirationTime 0. Exact peers and rate limits are recorded in routeChecks; peer 57 points to the separate XRPL EVM manager, not the XRPL issued-currency issuer. A forged accepted transfer can mint the same native liability; native status does not remove the external validator failure domain. No active RLUSD-specific compromise was established by this observation.",
+        "outsiderReach": [
+          {
+            "routeRef": "ethereum:0x8292bb45bf1ee4d140127049757c2e0ff06317ed",
+            "kind": "mint-limit",
+            "capacityTokens": 13000000,
+            "refillTokensPerSec": 150.463,
+            "observedAt": "2026-12-24",
+            "observedBlock": 26702635,
+            "evidence": "Read from two public operators at Ethereum block 26702635: the Wormhole NTT manager mints and holds no RLUSD. Its five incoming limits add up to 13M RLUSD and refill over 86,400 seconds. The manager's owner is the 0x395886e76217ae8ac89340a51083667582d68722 multisig.",
+            "sources": [
+              {
+                "label": "Ripple RLUSD mainnet token addresses",
+                "url": "https://docs.ripple.com/products/stablecoin/overview/token-addresses"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "rlusd-ethereum-ntt-owner",
@@ -1052,7 +1069,24 @@
             "url": "https://base.blockscout.com/address/0x4d664381afc9e6eb9d29572e226c6cb6b9b30395"
           }
         ],
-        "evidence": "Pinned block 52041924: token.hasRole(MINTER_ROLE, NTT)=true and hasRole(BURNER_ROLE, NTT)=true; NTT.token() matches this route, mode()=1, getThreshold()=1, getTransceivers()=[0x7b17afd3a51ca042cb70a8a334bc4f171fd74089], isPaused()=false. Manager/transceiver owner and pauser both equal 0x395886e76217ae8ac89340a51083667582d68722; gateway.owner()=0x4d664381afc9e6eb9d29572e226c6cb6b9b30395. The current transceiver reports type wormhole and consistencyLevel 202; its Wormhole core current Guardian set index 7 returns 19 addresses and expirationTime 0. Exact peers and rate limits are recorded in routeChecks; peer 57 points to the separate XRPL EVM manager, not the XRPL issued-currency issuer. A forged accepted transfer can mint the same native liability; native status does not remove the external validator failure domain. No active RLUSD-specific compromise was established by this observation."
+        "evidence": "Pinned block 52041924: token.hasRole(MINTER_ROLE, NTT)=true and hasRole(BURNER_ROLE, NTT)=true; NTT.token() matches this route, mode()=1, getThreshold()=1, getTransceivers()=[0x7b17afd3a51ca042cb70a8a334bc4f171fd74089], isPaused()=false. Manager/transceiver owner and pauser both equal 0x395886e76217ae8ac89340a51083667582d68722; gateway.owner()=0x4d664381afc9e6eb9d29572e226c6cb6b9b30395. The current transceiver reports type wormhole and consistencyLevel 202; its Wormhole core current Guardian set index 7 returns 19 addresses and expirationTime 0. Exact peers and rate limits are recorded in routeChecks; peer 57 points to the separate XRPL EVM manager, not the XRPL issued-currency issuer. A forged accepted transfer can mint the same native liability; native status does not remove the external validator failure domain. No active RLUSD-specific compromise was established by this observation.",
+        "outsiderReach": [
+          {
+            "routeRef": "base:0x8d58c0c60b8d6b88fa98b291a646db34d0f98258",
+            "kind": "mint-limit",
+            "capacityTokens": 13000000,
+            "refillTokensPerSec": 150.463,
+            "observedAt": "2026-12-24",
+            "observedBlock": 74770088,
+            "evidence": "Read from two public operators at Base block 74770088: the Wormhole NTT manager mints and holds no RLUSD. Its five incoming limits add up to 13M RLUSD and refill over 86,400 seconds. The manager's owner is the 0x395886e76217ae8ac89340a51083667582d68722 multisig.",
+            "sources": [
+              {
+                "label": "Ripple RLUSD mainnet token addresses",
+                "url": "https://docs.ripple.com/products/stablecoin/overview/token-addresses"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "rlusd-base-ntt-owner",
@@ -1578,7 +1612,24 @@
             "url": "https://explorer.optimism.io/address/0x4d664381afc9e6eb9d29572e226c6cb6b9b30395"
           }
         ],
-        "evidence": "Pinned block 157637209: token.hasRole(MINTER_ROLE, NTT)=true and hasRole(BURNER_ROLE, NTT)=true; NTT.token() matches this route, mode()=1, getThreshold()=1, getTransceivers()=[0x7b17afd3a51ca042cb70a8a334bc4f171fd74089], isPaused()=false. Manager/transceiver owner and pauser both equal 0x395886e76217ae8ac89340a51083667582d68722; gateway.owner()=0x4d664381afc9e6eb9d29572e226c6cb6b9b30395. The current transceiver reports type wormhole and consistencyLevel 202; its Wormhole core current Guardian set index 7 returns 19 addresses and expirationTime 0. Exact peers and rate limits are recorded in routeChecks; peer 57 points to the separate XRPL EVM manager, not the XRPL issued-currency issuer. A forged accepted transfer can mint the same native liability; native status does not remove the external validator failure domain. No active RLUSD-specific compromise was established by this observation."
+        "evidence": "Pinned block 157637209: token.hasRole(MINTER_ROLE, NTT)=true and hasRole(BURNER_ROLE, NTT)=true; NTT.token() matches this route, mode()=1, getThreshold()=1, getTransceivers()=[0x7b17afd3a51ca042cb70a8a334bc4f171fd74089], isPaused()=false. Manager/transceiver owner and pauser both equal 0x395886e76217ae8ac89340a51083667582d68722; gateway.owner()=0x4d664381afc9e6eb9d29572e226c6cb6b9b30395. The current transceiver reports type wormhole and consistencyLevel 202; its Wormhole core current Guardian set index 7 returns 19 addresses and expirationTime 0. Exact peers and rate limits are recorded in routeChecks; peer 57 points to the separate XRPL EVM manager, not the XRPL issued-currency issuer. A forged accepted transfer can mint the same native liability; native status does not remove the external validator failure domain. No active RLUSD-specific compromise was established by this observation.",
+        "outsiderReach": [
+          {
+            "routeRef": "optimism:0x8d58c0c60b8d6b88fa98b291a646db34d0f98258",
+            "kind": "mint-limit",
+            "capacityTokens": 17000000,
+            "refillTokensPerSec": 196.7593,
+            "observedAt": "2026-12-24",
+            "observedBlock": 161272805,
+            "evidence": "Read from two public operators at OP Mainnet block 161272805: the Wormhole NTT manager mints and holds no RLUSD. Its five incoming limits add up to 17M RLUSD and refill over 86,400 seconds. The manager's owner is the 0x395886e76217ae8ac89340a51083667582d68722 multisig.",
+            "sources": [
+              {
+                "label": "Ripple RLUSD mainnet token addresses",
+                "url": "https://docs.ripple.com/products/stablecoin/overview/token-addresses"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "rlusd-optimism-ntt-owner",
@@ -2104,7 +2155,24 @@
             "url": "https://explorer.inkonchain.com/address/0x4d664381afc9e6eb9d29572e226c6cb6b9b30395"
           }
         ],
-        "evidence": "Pinned block 57374785: token.hasRole(MINTER_ROLE, NTT)=true and hasRole(BURNER_ROLE, NTT)=true; NTT.token() matches this route, mode()=1, getThreshold()=1, getTransceivers()=[0x7b17afd3a51ca042cb70a8a334bc4f171fd74089], isPaused()=false. Manager/transceiver owner and pauser both equal 0x395886e76217ae8ac89340a51083667582d68722; gateway.owner()=0x4d664381afc9e6eb9d29572e226c6cb6b9b30395. The current transceiver reports type wormhole and consistencyLevel 202; its Wormhole core current Guardian set index 7 returns 19 addresses and expirationTime 0. Exact peers and rate limits are recorded in routeChecks; peer 57 points to the separate XRPL EVM manager, not the XRPL issued-currency issuer. A forged accepted transfer can mint the same native liability; native status does not remove the external validator failure domain. No active RLUSD-specific compromise was established by this observation."
+        "evidence": "Pinned block 57374785: token.hasRole(MINTER_ROLE, NTT)=true and hasRole(BURNER_ROLE, NTT)=true; NTT.token() matches this route, mode()=1, getThreshold()=1, getTransceivers()=[0x7b17afd3a51ca042cb70a8a334bc4f171fd74089], isPaused()=false. Manager/transceiver owner and pauser both equal 0x395886e76217ae8ac89340a51083667582d68722; gateway.owner()=0x4d664381afc9e6eb9d29572e226c6cb6b9b30395. The current transceiver reports type wormhole and consistencyLevel 202; its Wormhole core current Guardian set index 7 returns 19 addresses and expirationTime 0. Exact peers and rate limits are recorded in routeChecks; peer 57 points to the separate XRPL EVM manager, not the XRPL issued-currency issuer. A forged accepted transfer can mint the same native liability; native status does not remove the external validator failure domain. No active RLUSD-specific compromise was established by this observation.",
+        "outsiderReach": [
+          {
+            "routeRef": "ink:0x8d58c0c60b8d6b88fa98b291a646db34d0f98258",
+            "kind": "mint-limit",
+            "capacityTokens": 17000000,
+            "refillTokensPerSec": 196.7593,
+            "observedAt": "2026-12-24",
+            "observedBlock": 64645980,
+            "evidence": "Read from two public operators at Ink block 64645980: the Wormhole NTT manager mints and holds no RLUSD. Its five incoming limits add up to 17M RLUSD and refill over 86,400 seconds. The manager's owner is the 0x395886e76217ae8ac89340a51083667582d68722 multisig.",
+            "sources": [
+              {
+                "label": "Ripple RLUSD mainnet token addresses",
+                "url": "https://docs.ripple.com/products/stablecoin/overview/token-addresses"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "rlusd-ink-ntt-owner",
@@ -2630,7 +2698,24 @@
             "url": "https://unichain.blockscout.com/address/0x4d664381afc9e6eb9d29572e226c6cb6b9b30395"
           }
         ],
-        "evidence": "Pinned block 60124837: token.hasRole(MINTER_ROLE, NTT)=true and hasRole(BURNER_ROLE, NTT)=true; NTT.token() matches this route, mode()=1, getThreshold()=1, getTransceivers()=[0x7b17afd3a51ca042cb70a8a334bc4f171fd74089], isPaused()=false. Manager/transceiver owner and pauser both equal 0x395886e76217ae8ac89340a51083667582d68722; gateway.owner()=0x4d664381afc9e6eb9d29572e226c6cb6b9b30395. The current transceiver reports type wormhole and consistencyLevel 202; its Wormhole core current Guardian set index 7 returns 19 addresses and expirationTime 0. Exact peers and rate limits are recorded in routeChecks; peer 57 points to the separate XRPL EVM manager, not the XRPL issued-currency issuer. A forged accepted transfer can mint the same native liability; native status does not remove the external validator failure domain. No active RLUSD-specific compromise was established by this observation."
+        "evidence": "Pinned block 60124837: token.hasRole(MINTER_ROLE, NTT)=true and hasRole(BURNER_ROLE, NTT)=true; NTT.token() matches this route, mode()=1, getThreshold()=1, getTransceivers()=[0x7b17afd3a51ca042cb70a8a334bc4f171fd74089], isPaused()=false. Manager/transceiver owner and pauser both equal 0x395886e76217ae8ac89340a51083667582d68722; gateway.owner()=0x4d664381afc9e6eb9d29572e226c6cb6b9b30395. The current transceiver reports type wormhole and consistencyLevel 202; its Wormhole core current Guardian set index 7 returns 19 addresses and expirationTime 0. Exact peers and rate limits are recorded in routeChecks; peer 57 points to the separate XRPL EVM manager, not the XRPL issued-currency issuer. A forged accepted transfer can mint the same native liability; native status does not remove the external validator failure domain. No active RLUSD-specific compromise was established by this observation.",
+        "outsiderReach": [
+          {
+            "routeRef": "unichain:0x8d58c0c60b8d6b88fa98b291a646db34d0f98258",
+            "kind": "mint-limit",
+            "capacityTokens": 17000000,
+            "refillTokensPerSec": 196.7593,
+            "observedAt": "2026-12-24",
+            "observedBlock": 67396034,
+            "evidence": "Read from two public operators at Unichain block 67396034: the Wormhole NTT manager mints and holds no RLUSD. Its five incoming limits add up to 17M RLUSD and refill over 86,400 seconds. The manager's owner is the 0x395886e76217ae8ac89340a51083667582d68722 multisig.",
+            "sources": [
+              {
+                "label": "Ripple RLUSD mainnet token addresses",
+                "url": "https://docs.ripple.com/products/stablecoin/overview/token-addresses"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "rlusd-unichain-ntt-owner",

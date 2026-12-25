@@ -1,5 +1,28 @@
 [
   {
+    "version": "10.72",
+    "title": "Shared bridges count on home chains, and a missing price no longer removes a depeg penalty",
+    "date": "2026-12-25",
+    "effectiveAt": 1798183800,
+    "summary": "Many coins depend on the same few bridge networks. That shared risk now counts on a coin's home chains too, and AUSD falls from 87 A+ to 69 B-. A coin without a current price keeps the penalty for its past depegs. The evidence of several other coins is corrected, and eUSD (Own) is no longer tracked. On December 25 figures, 2 coins change grade and 6 more change score within their grade.",
+    "impact": [
+      "Shared bridges: one failure of a network such as LayerZero, Chainlink CCIP or Wormhole can create or release tokens of many coins at once. Until now this counted for bridged copies, but mostly not on a coin's home chains. It now counts there by one rule for all coins. If the issuer must sign every mint, the bridge counts for nothing. A proven limit counts with 24 hours of refill, at most the supply on that chain. A bridge that only releases tokens it holds counts for those tokens. If the limit is unknown, unread or older than 90 days, the whole supply on that chain counts. Different names of one network count as one. When one chain is unclear, the known share on the other chains still counts.",
+      "AUSD goes from 87 A+ to 69 B-. It can be minted through LayerZero on Ethereum, Monad, Avalanche, Katana and Base. Five outside companies approve each transfer, and the issuer Agora is not one of them. Each chain has a limit of 5 or 10 million AUSD that refills within 4 to 8 hours. With one day of refill, that is more than the supply on each of these chains, which hold 81% of all AUSD. No other coin changes score through this rule. For PYUSD, PAXG and USDG, Paxos must sign every LayerZero mint on the home chains.",
+      "Coins without a current price: the penalty for past depegs stays. Before, it was dropped at once, and the score could rise. IDRT goes from 59 to 58 C. The penalty fades with time, as it does for every coin after a depeg.",
+      "FRAX goes from 42 to 43 D and is now reviewed as a crypto-backed coin that defends its peg through market operations, not as a Treasury fund. About 76% of the assets on its own balance sheet are FRAX, sFRAX and LFRAX. The Treasury funds that Frax shows belong to frxUSD. sFRAX goes from 39 F to 40 D with it.",
+      "syrupUSDC now shows one row for each holding of Maple's pool, read from Maple's own wallets, with RLUSD and USTB as coins it depends on. With the holdings of December 25 its score stays at 50 C-, just above 49 D, so it can change grade from one day to the next.",
+      "USDPT goes from 66 to 65 B- and USAT from 74 to 72 B. Only clients of the issuing bank can redeem, and its terms give other holders no enforceable rights against the bank, except under applicable law. The rating of the holder claim is now the middle one, as for RLUSD.",
+      "XO Cash goes from 42 to 43 D, because its review now records that it has no bridge. BUCK goes from 46 to 47 D with the December split of its reserve.",
+      "eUSD (Own) is no longer tracked and has no score. About 9,794 eUSD were in circulation on December 24, 2026, and it trades too rarely for a current price. This is not a report of a failure. Its page stays as a read-only record.",
+      "cUSD (Cap) and USD3 (3Jane) have their governance label back: concentrated. The incident history of their bridges to Katana and Base has now been read, and no incident was found. Scores do not change.",
+      "A known bridge weakness now counts from a 10% share of supply, also when nobody has checked the incident history of that bridge or other facts about it are missing. Before, such a bridge counted from 15%. No score moves today.",
+      "When our data cannot place part of a coin's supply on a chain, that part now counts once, at the worst chain or bridge risk we know for the coin. A missing reading can no longer hide such a risk. If no such risk is known, it costs nothing. No score moves today.",
+      "USDp (Parallel) shows eight chains as bridged copies. Its score does not change."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "10.71",
     "title": "Known weaknesses keep counting, and many reserves, exits and supplies are read again",
     "date": "2026-12-24",

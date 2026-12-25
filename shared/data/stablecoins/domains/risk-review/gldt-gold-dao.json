@@ -236,6 +236,84 @@
             "url": "https://2669388926-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FhyYilEcr51QGR1f1ZQ8w%2Fuploads%2F1ybIyXj78WyXQ1UO6Clj%2FGoldDAO_Whitepaper.pdf?alt=media&token=7dce3beb-cc89-406f-a2df-a83b3737a021"
           }
         ]
+      },
+      {
+        "id": "ethereum:0x084b8b9819573a5ebc92b834e06608e0f41f383b",
+        "destinationChain": "ethereum",
+        "contractAddress": "0x084b8b9819573a5ebc92b834e06608e0f41f383b",
+        "protocol": "GLDT swap canister vouchers and LayerZero OFT",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "external-validated-network",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Official Ethereum token (UUPS proxy, implementation 0x3edee9cc86d58036587fb00a8b6f68a81572b708, verified source). The GLDT swap canister burns GLDT on ICP and signs a voucher; claimFromIcp mints it once and has no mint cap in the contract. LayerZero moves tokens to and from Base only when both LayerZero Labs and Nethermind (Twinstake) confirm. The voucher signer is 0x0a82d20142d067c8af32f48664bddfb65ecae507. Admin signer 0x216c1e5f2b9eb767cec5c7d4dfa2d02b5a0aa143 can change settings and code without delay, and operator 0xf3ef7b81501ded1da05108d5944d4efa02c8146f can only pause. At Ethereum block 26702935 the supply was 300 GLDT and neither path was paused.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26702935,
+        "sourceChain": "icp",
+        "canonicalChain": "icp",
+        "controllerChain": "ethereum",
+        "controllerAddress": "0x216c1e5f2b9eb767cec5c7d4dfa2d02b5a0aa143",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft-v2",
+          "icp:6f6ua-hqaaa-aaaar-qairq-cai",
+          "contract:ethereum:0x084b8b9819573a5ebc92b834e06608e0f41f383b"
+        ],
+        "sources": [
+          {
+            "label": "GLDT token on Ethereum",
+            "url": "https://etherscan.io/address/0x084b8b9819573a5ebc92b834e06608e0f41f383b#code"
+          },
+          {
+            "label": "GLDT supply per chain (issuer API)",
+            "url": "https://api.gldt.org/v1/tokens/gldt/bridge/supply"
+          },
+          {
+            "label": "LayerZero verifier addresses",
+            "url": "https://metadata.layerzero-api.com/v1/metadata/dvns"
+          }
+        ]
+      },
+      {
+        "id": "base:0x084b8b9819573a5ebc92b834e06608e0f41f383b",
+        "destinationChain": "base",
+        "contractAddress": "0x084b8b9819573a5ebc92b834e06608e0f41f383b",
+        "protocol": "GLDT swap canister vouchers and LayerZero OFT",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "external-validated-network",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Official Base token (UUPS proxy, implementation 0x3edee9cc86d58036587fb00a8b6f68a81572b708, verified source). The GLDT swap canister burns GLDT on ICP and signs a voucher; claimFromIcp mints it once and has no mint cap in the contract. LayerZero moves tokens to and from Ethereum only when both LayerZero Labs and Nethermind (Twinstake) confirm. The voucher signer is 0x0a82d20142d067c8af32f48664bddfb65ecae507. Admin signer 0x216c1e5f2b9eb767cec5c7d4dfa2d02b5a0aa143 can change settings and code without delay, and operator 0xf3ef7b81501ded1da05108d5944d4efa02c8146f can only pause. At Base block 74787914 the supply was 0 GLDT and neither path was paused.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 74787914,
+        "sourceChain": "icp",
+        "canonicalChain": "icp",
+        "controllerChain": "base",
+        "controllerAddress": "0x216c1e5f2b9eb767cec5c7d4dfa2d02b5a0aa143",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft-v2",
+          "icp:6f6ua-hqaaa-aaaar-qairq-cai",
+          "contract:base:0x084b8b9819573a5ebc92b834e06608e0f41f383b"
+        ],
+        "sources": [
+          {
+            "label": "GLDT token on Base",
+            "url": "https://basescan.org/address/0x084b8b9819573a5ebc92b834e06608e0f41f383b#code"
+          },
+          {
+            "label": "GLDT supply per chain (issuer API)",
+            "url": "https://api.gldt.org/v1/tokens/gldt/bridge/supply"
+          },
+          {
+            "label": "LayerZero verifier addresses",
+            "url": "https://metadata.layerzero-api.com/v1/metadata/dvns"
+          }
+        ]
       }
     ]
   }

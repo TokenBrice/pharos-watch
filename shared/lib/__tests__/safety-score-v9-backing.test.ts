@@ -172,6 +172,10 @@ describe("v10.01 cause-aware reserve quality", () => {
     const upstream = { exposureKey: "gold", upstreamAssetId: "parent", score: 90, evidenceLevel: "strong" as const, reasonCodes: [], failureDomains: [], cause: null, causeGapIds: [] };
     const uncertain = evaluateReserveInput({ ...asset([row], [gap]), resolvedUpstreamExposures: [upstream] });
     expect(contrib(uncertain, "reserve:gold")).toMatchObject({ score: 90, cause: "U", causeGapIds: [gap.gapId] });
+    const stale = factorGap("assetClass", "A");
+    const excluded = evaluateReserveInput({ ...asset([{ ...row, status: { ...row.status, gapIds: [stale.gapId] } }], [stale]),
+      resolvedUpstreamExposures: [{ ...upstream, score: 20, cause: "U" }] });
+    expect(contrib(excluded, "reserve:gold")).toMatchObject({ cause: "A", scoringDisposition: "excluded-pipeline" });
     const measured = evaluateReserves([{
       ...row, status: knownStatus("current-credit"), assetClass: "private-credit", liquidityHorizon: "over-seven-days", maturityDaysMax: 1000,
     }], { resolvedUpstreamExposures: [upstream] });

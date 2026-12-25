@@ -1,6 +1,7 @@
 import { V9_CHAIN_SUPPLY_PROVIDER_SOURCE_ID, type V9StructuralSignal } from "../../types/safety-score-v9";
 import type { V9AssetFactsV3 } from "../../types/safety-score-v9-facts";
 import { sortedRecord } from "../compare";
+import { bridgeNetworkKey, countedBridgeShare } from "./bridge-outsider-reach";
 import { domainDigest } from "./primitives";
 import { isKnownRequired } from "./control-primitives";
 import { V9_CANDIDATE_POLICY_V1 } from "./policy";
@@ -96,7 +97,7 @@ export function economicAllocationGap(
     const domains = control?.failureDomains.filter(d => d.kind === "bridge-route");
     if (!control || !review || review.lapsedReview || !isKnownRequired(control.status) ||
       control.scope !== "deployment" || control.economicLossScope !== "deployment" || control.incidentState === "unknown" ||
-      (sharedBridgeDomains.some(key => bridgeDomains.has(key)) && !control.capabilities.includes("bridge-mint")) ||
+      ([...bridgeDomains].some(key => sharedBridgeDomains.includes(bridgeNetworkKey(key))) && !control.capabilities.includes("bridge-mint")) ||
       control.materialSupplyShare !== row.supplyShare || !domains?.length || domains.length !== bridgeDomains.size ||
       [...bridgeDomains].some(key => !domains.some(d => d.key === key))) return `bridge-control:${deploymentKey}`;
   }
@@ -110,15 +111,20 @@ export function economicAllocationGap(
     const matches = signals.filter(signal => signal.failureDomainKeys.includes(key));
     const signal = matches[0];
     const slices = signal?.holdingSlices;
-    const owed = allocations.filter(a => a.bridgeDomains?.has(domain));
+    const owed = allocations.flatMap(a => {
+      if (![...a.bridgeDomains ?? []].some(name => bridgeNetworkKey(name) === domain)) return [];
+      const reach = bridges.find(c => c.deploymentKey === a.deploymentKey)?.bridgeReach?.find(r => r.key === domain);
+      const share = countedBridgeShare(reach, a.supplyUsd / aggregateUsd);
+      return share === 0 ? [] : [{ key: a.deploymentKey, share }];
+    });
     // The evaluator omits holding slices on low-severity signals, but still owes the exact share.
-    const share = owed.reduce((sum, a) => sum + a.supplyUsd / aggregateUsd, 0);
+    const share = owed.reduce((sum, a) => sum + a.share, 0);
     if (matches.length !== 1 || signal.economicLossScope !== "deployment" || signal.materialSharePct == null ||
       !Number.isFinite(signal.materialSharePct) || (signal.materialSharePct === 0) !== (share === 0) ||
       Math.abs(signal.materialSharePct / 100 - share) > share * policy.conservationRelativeTolerance ||
       (signal.severity !== "low" && !slices) ||
       (slices && (slices.length !== owed.length || owed.some(a =>
-        !slices.some(slice => slice.key === a.deploymentKey && slice.share === a.supplyUsd / aggregateUsd))))) {
+        !slices.some(slice => slice.key === a.key && slice.share === a.share))))) {
       return `bridge-exposure:${domain}`;
     }
   }

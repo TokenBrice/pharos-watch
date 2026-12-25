@@ -847,7 +847,27 @@
             "url": "https://ethereum-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Ethereum block 26095810 (2026-10-01), the OFTWrapper at 0xa2c323fe5a74adffad2bf3e007e36bb029606444 returned the canonical PYUSD token and LayerZero V2 endpoint, with owner 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b. At block 26689040 (2026-12-22), SupplyControl listed the wrapper with a 760,000,000 PYUSD rolling capacity and an 8,797 PYUSD-per-second refill, up from 660,000,000 and 7,639 at block 26095810 and 560,000,000 and 6,482 at block 25711753. Bridge mint/burn and administrator exposure remains in Bridge Risk; native controller-manager powers remain in Mint Authority."
+        "evidence": "At Ethereum block 26095810 (2026-10-01), the OFTWrapper at 0xa2c323fe5a74adffad2bf3e007e36bb029606444 returned the canonical PYUSD token and LayerZero V2 endpoint, with owner 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b. At block 26689040 (2026-12-22), SupplyControl listed the wrapper with a 760,000,000 PYUSD rolling capacity and an 8,797 PYUSD-per-second refill, up from 660,000,000 and 7,639 at block 26095810 and 560,000,000 and 6,482 at block 25711753. Bridge mint/burn and administrator exposure remains in Bridge Risk; native controller-manager powers remain in Mint Authority.",
+        "outsiderReach": [
+          {
+            "routeRef": "ethereum:0x6c3ea9036406852006290770bedfcaba0e23a0e8",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26702644,
+            "evidence": "Read from two public operators at Ethereum block 26702644: of 190 LayerZero networks, only Arbitrum, Ink, Polygon, Solana, Stable, Stellar, X Layer can send PYUSD here, and each path requires LayerZero Labs, Canary and Paxos, with no optional signer.",
+            "sources": [
+              {
+                "label": "Ethereum verified PYUSD OFTWrapper",
+                "url": "https://eth.blockscout.com/address/0xa2c323fe5a74adffad2bf3e007e36bb029606444?tab=contract"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "pyusd-arbitrum-oft-wrapper",
@@ -889,7 +909,27 @@
             "url": "https://github.com/paxosglobal/pyusd-contract"
           }
         ],
-        "evidence": "At Arbitrum block 535803790 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0xfab5891ed867a1195303251912013b92c4fc3a1d as a supply controller with a 200,000,000 PYUSD rolling capacity with a 2,315 PYUSD-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+        "evidence": "At Arbitrum block 535803790 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0xfab5891ed867a1195303251912013b92c4fc3a1d as a supply controller with a 200,000,000 PYUSD rolling capacity with a 2,315 PYUSD-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b.",
+        "outsiderReach": [
+          {
+            "routeRef": "arbitrum:0x46850ad61c2b7d64d08c9c754f45254596696984",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 536388611,
+            "evidence": "Read from two public operators at Arbitrum block 536388611: of 190 LayerZero networks, only Ethereum, Solana can send PYUSD here, and each path requires LayerZero Labs, Canary and Paxos, with no optional signer.",
+            "sources": [
+              {
+                "label": "PYUSD Arbitrum LayerZero wrapper",
+                "url": "https://arbiscan.io/address/0xfab5891ed867a1195303251912013b92c4fc3a1d"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "pyusd-stable-oft-wrapper",
@@ -932,7 +972,27 @@
             "url": "https://github.com/paxosglobal/pyusd-contract"
           }
         ],
-        "evidence": "At Stable block 51588528 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x2eb79387fa1a6ef6dc8e25401c8fdc291cc542c7 as a supply controller with a 100,000,000 PYUSD rolling capacity with a 1,158 PYUSD-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+        "evidence": "At Stable block 51588528 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x2eb79387fa1a6ef6dc8e25401c8fdc291cc542c7 as a supply controller with a 100,000,000 PYUSD rolling capacity with a 1,158 PYUSD-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b.",
+        "outsiderReach": [
+          {
+            "routeRef": "stable:0x28f1f38a9f7db1f769a71af0a13e8bace2ab0e9f",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 51824307,
+            "evidence": "Read from two public operators at Stable block 51824307: of 190 LayerZero networks, only Ethereum can send PYUSD here, and that path requires LayerZero Labs, Canary and Paxos, with no optional signer.",
+            "sources": [
+              {
+                "label": "PYUSD Stable LayerZero wrapper",
+                "url": "https://stablescan.xyz/address/0x2eb79387fa1a6ef6dc8e25401c8fdc291cc542c7"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "pyusd-xlayer-oft-wrapper",
@@ -975,7 +1035,27 @@
             "url": "https://github.com/paxosglobal/pyusd-contract"
           }
         ],
-        "evidence": "At X Layer block 79210858 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x3D032b9558044879621C043AfD9cCaB3f79fD09B as a supply controller with a 5,000,000 PYUSD rolling capacity with a 1,389 PYUSD-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+        "evidence": "At X Layer block 79210858 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x3D032b9558044879621C043AfD9cCaB3f79fD09B as a supply controller with a 5,000,000 PYUSD rolling capacity with a 1,389 PYUSD-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b.",
+        "outsiderReach": [
+          {
+            "routeRef": "xlayer:0x87b4a8176b3df6b71e26cc095edcaf4db07506b4",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 79375212,
+            "evidence": "Read from two public operators at X Layer block 79375212: of 190 LayerZero networks, only Ethereum can send PYUSD here, and that path requires LayerZero Labs, Canary and Paxos, with no optional signer.",
+            "sources": [
+              {
+                "label": "PYUSD X Layer LayerZero wrapper",
+                "url": "https://www.oklink.com/xlayer/address/0x3D032b9558044879621C043AfD9cCaB3f79fD09B"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "pyusd-polygon-oft-wrapper",
@@ -1018,7 +1098,27 @@
             "url": "https://github.com/paxosglobal/pyusd-contract"
           }
         ],
-        "evidence": "At Polygon block 99516246 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x2292E82E7a53B1d055A64e4bdeC4e9f91318D377 as a supply controller with a 5,000,000 PYUSD rolling capacity with a 1,389 PYUSD-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+        "evidence": "At Polygon block 99516246 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x2292E82E7a53B1d055A64e4bdeC4e9f91318D377 as a supply controller with a 5,000,000 PYUSD rolling capacity with a 1,389 PYUSD-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b.",
+        "outsiderReach": [
+          {
+            "routeRef": "polygon:0x99af3eea856556646c98c8b9b2548fe815240750",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 99625797,
+            "evidence": "Read from two public operators at Polygon block 99625797: of 190 LayerZero networks, only Ethereum can send PYUSD here, and that path requires LayerZero Labs, Canary and Paxos, with no optional signer.",
+            "sources": [
+              {
+                "label": "PYUSD Polygon LayerZero wrapper",
+                "url": "https://polygonscan.com/address/0x2292E82E7a53B1d055A64e4bdeC4e9f91318D377"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "pyusd-ink-oft-wrapper",
@@ -1061,7 +1161,27 @@
             "url": "https://github.com/paxosglobal/pyusd-contract"
           }
         ],
-        "evidence": "At Ink block 64481484 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x2201c64071ebb4Da0eac122D8877C7AF24Bf8D7e as a supply controller with a 5,000,000 PYUSD rolling capacity with a 1,389 PYUSD-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+        "evidence": "At Ink block 64481484 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x2201c64071ebb4Da0eac122D8877C7AF24Bf8D7e as a supply controller with a 5,000,000 PYUSD rolling capacity with a 1,389 PYUSD-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b.",
+        "outsiderReach": [
+          {
+            "routeRef": "ink:0x142cdc44890978b506e745bb3bd11607b7f7faef",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 64645815,
+            "evidence": "Read from two public operators at Ink block 64645815: of 190 LayerZero networks, only Ethereum can send PYUSD here, and that path requires LayerZero Labs, Canary and Paxos, with no optional signer.",
+            "sources": [
+              {
+                "label": "PYUSD Ink LayerZero wrapper",
+                "url": "https://explorer.inkonchain.com/address/0x2201c64071ebb4Da0eac122D8877C7AF24Bf8D7e"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "pyusd-solana-layerzero-oft-store",
@@ -1099,7 +1219,27 @@
             "url": "https://solscan.io/token/2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo"
           }
         ],
-        "evidence": "At Solana slot 484772538 (2026-12-22), the PYUSD mint authority was the threshold-one Token-2022 multisig DRXA1H9SjZPyPCEeuAWpfwk8GqVW6dZsKFAtdfpFwApX, and LayerZero OFT store AuVW19qwit2bxZqcspGZLsbq2ZiqosvryTNXE8UZSeGh was one of its six signers."
+        "evidence": "At Solana slot 484772538 (2026-12-22), the PYUSD mint authority was the threshold-one Token-2022 multisig DRXA1H9SjZPyPCEeuAWpfwk8GqVW6dZsKFAtdfpFwApX, and LayerZero OFT store AuVW19qwit2bxZqcspGZLsbq2ZiqosvryTNXE8UZSeGh was one of its six signers.",
+        "outsiderReach": [
+          {
+            "routeRef": "solana:2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 485533511,
+            "evidence": "Read from two public operators at Solana slot 485533511: of 190 LayerZero networks, only Arbitrum, Ethereum, Stellar can send PYUSD here, and each path requires LayerZero Labs, Canary and Paxos, with no optional signer.",
+            "sources": [
+              {
+                "label": "PYUSD Solana LayerZero OFT store",
+                "url": "https://solscan.io/account/AuVW19qwit2bxZqcspGZLsbq2ZiqosvryTNXE8UZSeGh"
+              },
+              {
+                "label": "LayerZero verifier addresses",
+                "url": "https://metadata.layerzero-api.com/v1/metadata"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "pyusd-ethereum-path-messenger",
@@ -1148,7 +1288,27 @@
             "url": "https://docs.paxos.com/guides/path/supported-networks.md"
           }
         ],
-        "evidence": "At Ethereum block 26689040 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x40D16A860e295fb4E096Cdb5e99C32721194add4 as a PYUSD supply controller with a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill and any mint or burn address. sendTo is open to anyone."
+        "evidence": "At Ethereum block 26689040 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x40D16A860e295fb4E096Cdb5e99C32721194add4 as a PYUSD supply controller with a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill and any mint or burn address. sendTo is open to anyone.",
+        "outsiderReach": [
+          {
+            "routeRef": "ethereum:0x6c3ea9036406852006290770bedfcaba0e23a0e8",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26702708,
+            "evidence": "Paxos runs PATH and documents its own attestation as the only route from a burn to a mint. The verified Ethereum messenger mints only with a Paxos witness and a Paxos attestor signature. Ethereum block 26702708 returned the same two signer roles.",
+            "sources": [
+              {
+                "label": "Paxos PATH: burn, attestation and mint",
+                "url": "https://docs.paxos.com/guides/path/how-it-works.md"
+              },
+              {
+                "label": "Paxos PATH messenger on Ethereum",
+                "url": "https://etherscan.io/address/0x40D16A860e295fb4E096Cdb5e99C32721194add4"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "pyusd-arbitrum-path-messenger",
@@ -1193,7 +1353,27 @@
             "url": "https://docs.paxos.com/guides/path/supported-networks.md"
           }
         ],
-        "evidence": "At Arbitrum block 535803790 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x9DB353112A0b78cC12aEAD618f792c826D5C679A as a PYUSD supply controller with a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill and any mint or burn address. sendTo is open to anyone."
+        "evidence": "At Arbitrum block 535803790 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x9DB353112A0b78cC12aEAD618f792c826D5C679A as a PYUSD supply controller with a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill and any mint or burn address. sendTo is open to anyone.",
+        "outsiderReach": [
+          {
+            "routeRef": "arbitrum:0x46850ad61c2b7d64d08c9c754f45254596696984",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 536392170,
+            "evidence": "Paxos runs PATH and documents its own attestation as the only route from a burn to a mint. The verified Ethereum messenger mints only with a Paxos witness and a Paxos attestor signature. Arbitrum block 536392170 returned the same two signer roles.",
+            "sources": [
+              {
+                "label": "Paxos PATH: burn, attestation and mint",
+                "url": "https://docs.paxos.com/guides/path/how-it-works.md"
+              },
+              {
+                "label": "Paxos PATH messenger on Arbitrum",
+                "url": "https://arbiscan.io/address/0x9DB353112A0b78cC12aEAD618f792c826D5C679A"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "pyusd-xlayer-path-messenger",
@@ -1238,7 +1418,27 @@
             "url": "https://docs.paxos.com/guides/path/supported-networks.md"
           }
         ],
-        "evidence": "At X Layer block 79210858 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0xbD600eb915D96830584833F722a7803b43575481 as a PYUSD supply controller with a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill and any mint or burn address. sendTo is open to anyone."
+        "evidence": "At X Layer block 79210858 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0xbD600eb915D96830584833F722a7803b43575481 as a PYUSD supply controller with a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill and any mint or burn address. sendTo is open to anyone.",
+        "outsiderReach": [
+          {
+            "routeRef": "xlayer:0x87b4a8176b3df6b71e26cc095edcaf4db07506b4",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 79376251,
+            "evidence": "Paxos runs PATH and documents its own attestation as the only route from a burn to a mint. The verified Ethereum messenger mints only with a Paxos witness and a Paxos attestor signature. X Layer block 79376251 returned the same two signer roles.",
+            "sources": [
+              {
+                "label": "Paxos PATH: burn, attestation and mint",
+                "url": "https://docs.paxos.com/guides/path/how-it-works.md"
+              },
+              {
+                "label": "Paxos PATH messenger on X Layer",
+                "url": "https://www.oklink.com/xlayer/address/0xbD600eb915D96830584833F722a7803b43575481"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "pyusd-polygon-path-messenger",
@@ -1372,7 +1572,27 @@
             "url": "https://docs.paxos.com/guides/path/supported-networks.md"
           }
         ],
-        "evidence": "At Solana slot 484772538 (2026-12-22), PATH messenger PDA HVU44QhbeMGuMvmnqsjsoRmZiSB6iFp1z2rXEiJnpgEU was one of the six signers of the threshold-one PYUSD mint multisig. It signed a 35,000,000 PYUSD mint in PATH CompleteSend (slot 483188526)."
+        "evidence": "At Solana slot 484772538 (2026-12-22), PATH messenger PDA HVU44QhbeMGuMvmnqsjsoRmZiSB6iFp1z2rXEiJnpgEU was one of the six signers of the threshold-one PYUSD mint multisig. It signed a 35,000,000 PYUSD mint in PATH CompleteSend (slot 483188526).",
+        "outsiderReach": [
+          {
+            "routeRef": "solana:2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+            "kind": "issuer-signature",
+            "signer": "paxos",
+            "observedAt": "2026-12-24",
+            "observedBlock": 485536304,
+            "evidence": "Paxos runs PATH and documents its own attestation as the only route from a burn to a mint. The PATH program was live at Solana slot 485536304.",
+            "sources": [
+              {
+                "label": "Paxos PATH: burn, attestation and mint",
+                "url": "https://docs.paxos.com/guides/path/how-it-works.md"
+              },
+              {
+                "label": "Paxos PATH program on Solana",
+                "url": "https://solscan.io/account/PATHoSqtK84oEVFGj6vdrRx9dvh1vhDYuBqGmX3eC5Y"
+              }
+            ]
+          }
+        ]
       }
     ]
   }

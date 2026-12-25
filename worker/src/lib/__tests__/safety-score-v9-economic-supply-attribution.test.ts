@@ -484,8 +484,8 @@ describe("reviewed economic supply accounting", () => {
     vi.spyOn(ACTIVE_META_BY_ID, "get").mockReturnValue(input.meta as StablecoinMeta);
     const review = () => buildReview(fixed, "alpha", input.meta.bridgeRouteRisk);
     const legacy = review()!;
-    expect(legacy.selectedBridgeRoutes.map(row => row.supplyShare)).toEqual([0.2, 0.8]);
-    expect(legacy.selectedRouteSupplyShare).toBe(1);
+    expect(legacy.selectedBridgeRoutes.map(row => row.supplyShare * 6)).toEqual([1, 4, 1]);
+    expect(legacy.selectedRouteSupplyShare).toBeCloseTo(5 / 6);
     vi.spyOn(REVIEWED_ECONOMIC_SUPPLY_PLANS, "has").mockImplementation(assetId => assetId === "alpha");
     vi.spyOn(REVIEWED_ECONOMIC_SUPPLY_PLANS, "get").mockReturnValue(input.plan);
     expect(review()).toBeNull();
@@ -811,8 +811,8 @@ describe("reviewed same-chain provider partition", () => {
     expect(futureReview.unreviewedRouteSupplyShare).toBeCloseTo(0.08, 8);
   });
 
-  it.each(["usdt-tether", "tusd-trueusd", "idrx-idrx"])("matches the %s catalog and splits its reviewed row by observed supply", id => {
-    const review = REVIEWED_PROVIDER_CHAIN_PARTITIONS.get(id)!;
+  it.each([["usdt-tether", "optimism"], ["tusd-trueusd", "bsc"], ["idrx-idrx", "solana"], ["gldt-gold-dao", "ethereum"], ["gldt-gold-dao", "base"]])("matches the %s catalog and splits its reviewed %s row by observed supply", (id, chain) => {
+    const review = REVIEWED_PROVIDER_CHAIN_PARTITIONS.getAll(id).find(({ chainId }) => chainId === chain)!;
     const clockSec = review.reviewedAtSec + 60;
     const split = (blockHash: string) => deriveReviewedProviderChainPartition({
       review, meta: ACTIVE_META_BY_ID.get(review.assetId)!, clockSec, supplyUsd: 100,
@@ -822,11 +822,12 @@ describe("reviewed same-chain provider partition", () => {
       })),
     })?.map(row => row.supplyUsd);
     const hashes = [`0x${"a".repeat(64)}`, "1".repeat(44)];
-    if (review.chainId === "solana") {
-      hashes.reverse();
+    if (review.chainId === "solana") hashes.reverse();
+    if (review.adapterSourceUrls[0]!.includes("/pharos-watch/")) {
       // A holder exclusion on these legs would break the reviewed sum, which no run compares.
-      expect(new Set(selectCuratedAggregateOnchainSupplyProbeContracts(ACTIVE_META_BY_ID.get(id)!)!.map(({ config }) => config).filter(({ chain }) => chain === "solana")))
-        .toEqual(new Set(review.deployments.map(({ address }) => ({ chain: "solana", address }))));
+      expect(new Set(selectCuratedAggregateOnchainSupplyProbeContracts(ACTIVE_META_BY_ID.get(id)!)!
+        .map(({ config: { addsToCanonical: _, allowZeroSupply: _zero, ...config } }) => config).filter(({ chain }) => chain === review.chainId)))
+        .toEqual(new Set(review.deployments.map(({ address }) => ({ chain: review.chainId, address }))));
     }
     expect(hashes.map(split)).toEqual([[20, 80], undefined]);
   });

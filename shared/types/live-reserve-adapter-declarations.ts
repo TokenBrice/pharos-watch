@@ -3010,6 +3010,16 @@ const ADAPTER_DECLARATIONS = {
     preferredFreshnessMode: "verified",
     validation: VERIFIED_ONLY_VALIDATION,
   }),
+  "maple-syrup-pool": declareAdapter(noParamsSchema, ONCHAIN_DYNAMIC_MIX_DIRECT_CAPACITY_V1, {
+    sourceOriginClass: "onchain-observation",
+    preferredFreshnessMode: "verified",
+    // The daily USTB fund price dates the split.
+    validation: {
+      ...VERIFIED_ONLY_VALIDATION,
+      maxSourceAgeSec: DISCLOSURE_SOURCE_MAX_AGE_SEC,
+      maxUnknownExposurePct: MATERIAL_UNKNOWN_EXPOSURE_PCT,
+    },
+  }),
   "saturn-susdat": declareAdapter(noParamsSchema, ONCHAIN_DYNAMIC_MIX_NO_TELEMETRY_V1, {
     preferredFreshnessMode: "verified",
     validation: VERIFIED_ONLY_VALIDATION,

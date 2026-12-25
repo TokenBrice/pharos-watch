@@ -22,6 +22,20 @@
       "url": "https://ap-organization-1.gitbook.io/alpha-partners"
     }
   ],
+  "notices": [
+    {
+      "type": "info",
+      "title": "USDA on APChain is not counted",
+      "message": "On December 24, 2026, 275.1 million USDA existed on APChain, the issuer's own chain. Pharos names them here but does not count them, because the issuer has not said how many of them it holds itself. The supply on this page is the USDA on BNB Smart Chain.",
+      "asOf": "2026-12-24",
+      "sources": [
+        {
+          "label": "APChain RPC: USDA supply at block 16633972",
+          "url": "https://rpc.apchain.io"
+        }
+      ]
+    }
+  ],
   "contracts": [
     {
       "chain": "bsc",

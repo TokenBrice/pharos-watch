@@ -472,6 +472,22 @@
           "pausersAdminsUpgraders": "At Celo block 86071817, the Mento Safe was owner and pauser of the manager and transceiver. Both are ERC-1967 proxies (manager implementation 0xe4724b4bebb997da43709fef56e0b8ca60851977, transceiver implementation 0xfd96331886e79ccdf1d01e6fe682c04cb3407344) whose owner-only upgrade(address) lets the Safe replace their logic.",
           "caps": "The manager's limits bound this cross-chain accounting route and do not create independent native liabilities on Celo."
         },
+        "outsiderReach": [
+          {
+            "routeRef": "celo:0xc45ecf20f3cd864b32d9794d6f76814ae8892e20",
+            "kind": "escrow",
+            "heldTokens": 4255984.92,
+            "observedAt": "2026-12-24",
+            "observedBlock": 86245831,
+            "evidence": "Read from two public operators at Celo block 86245831: the Wormhole NTT manager 0x7431419fe761e7da37587245c55a35e5a356c91b runs in locking mode and holds 4,255,984.92 JPYm. It releases these tokens and mints none.",
+            "sources": [
+              {
+                "label": "JPYm bridge escrow",
+                "url": "https://celoscan.io/address/0x7431419fe761e7da37587245c55a35e5a356c91b"
+              }
+            ]
+          }
+        ],
         "observedAt": "2026-12-22",
         "observedBlock": 86071817,
         "sources": [

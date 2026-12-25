@@ -162,6 +162,7 @@ describe("curated on-chain supply paths", () => {
     { id: "xmd-metal-dollar", chains: ["xpr", "ethereum"], zero: ["ethereum"] },
     { id: "kgst-kyrgyz-som", chains: ["bsc", "tron"], zero: ["tron"] },
     { id: "usdrf-realfi", chains: ["cardano", "ethereum"], zero: [] },
+    { id: "msusd-metronome", chains: ["ethereum", "optimism", "base", "plasma", "hemi"], zero: [] },
     { id: "xaum-matrixdock", chains: ["ethereum", "bsc", "sui", "plume", "solana", "stellar", "hyperevm", "arc"], zero: ["plume", "hyperevm"] },
     { id: "idrx-idrx", chains: ["polygon", "base", "bsc", "celo", "klaytn", "monad", "gnosis", "etherlink", "worldchain", "solana", "solana"], zero: ["etherlink"] },
   ])("requires the complete reviewed NAV roster and accounting policy for $id", ({ id, chains, zero, canonical, decimals }) => {
@@ -197,12 +198,13 @@ describe("curated on-chain supply paths", () => {
     expect(prefersOnChainSupplyMcap(TRACKED_META_BY_ID.get("mxne-real-mxn")!)).toBe(true);
     expect(prefersOnChainSupplyMcap(TRACKED_META_BY_ID.get("jtrsy-anemoy")!)).toBe(true);
     expect(prefersOnChainSupplyMcap(TRACKED_META_BY_ID.get("usdcx-movement")!)).toBe(true);
+    expect(prefersOnChainSupplyMcap(TRACKED_META_BY_ID.get("usd3-3jane")!)).toBe(true);
     expect(selectSingleOnchainSupplyProbeContract(meta)?.chain).toBe("ethereum");
     for (const id of ["eurc-circle", "eurcv-societe-generale-forge", "brla-brla-digital", "zchf-frankencoin", "euri-banking-circle",
       "cadd-cad-digital", "krwq-iq", "xofm-mento", "zarm-mento", "tgbp-tokenised", "cadc-cad-coin", "jpym-mento", "strusd-tori", "asusdf-astherus",
       "usat-tether", "yousd-yield-optimizer", "usdat-saturn", "usdsc-startale", "usdx-hex-trust",
       "apyusd-apyx", "chfm-mento", "brz-transfero", "eurau-allunity", "zaru-blocktower", "audx-aussie-dollar-token",
-      "usdon-ondo", "money-defi-money", "lisusd-lista", "meusd-mezo", "apxusd-apyx", "idrx-idrx", "myrc-blox", "cusd-cap", "xmd-metal-dollar", "kgst-kyrgyz-som", "usdrf-realfi"]) {
+      "usdon-ondo", "money-defi-money", "lisusd-lista", "meusd-mezo", "apxusd-apyx", "idrx-idrx", "myrc-blox", "cusd-cap", "xmd-metal-dollar", "kgst-kyrgyz-som", "usdrf-realfi", "msusd-metronome", "m-m0"]) {
       expect([prefersReviewedNativeFiatSupply(TRACKED_META_BY_ID.get(id)!), requiresOnchainSupplyStateClock(id)]).toEqual([true, true]);
     }
     // A gross packet cannot be admitted or restored for a coin that leaves out reviewed stock.

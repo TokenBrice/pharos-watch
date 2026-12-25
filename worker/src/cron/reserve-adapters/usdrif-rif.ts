@@ -1,4 +1,5 @@
 import { tokenUnitsOrThrow } from "./slice-math";
+import { parseQuantityHex } from "../../lib/bigint";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import { encodeAddress, encodeUint256, BALANCE_OF_SELECTOR, DECIMALS_SELECTOR, PAUSED_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
@@ -6,7 +7,6 @@ import {
   toBlockTag,
   fetchEvmRpcBatch,
   fetchEvmRpcBatchDetailed,
-  parseUint256Hex,
   type EvmRpcBatchCall,
 } from "../../lib/evm-rpc";
 import {
@@ -124,7 +124,7 @@ const requireAddress = strictAddressDecoder(ADAPTER_KEY);
 const requireBool = strictBoolDecoder(ADAPTER_KEY);
 
 function requireRpcUint(value: unknown, label: string): bigint {
-  const parsed = parseUint256Hex(value);
+  const parsed = parseQuantityHex(value);
   if (parsed == null) throw new Error(`${ADAPTER_KEY}: ${label} read failed`);
   return parsed;
 }

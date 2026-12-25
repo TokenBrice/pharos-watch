@@ -759,6 +759,22 @@
         },
         "capDescription": "CCIP releases use configured per-route rate limits, but these are not immutable whole-escrow bounds: EOA 0x238faec6db0d168ba1bcf924aa96ff131ea99af2 can change them without delay. The pool owner, a 48-hour timelock, can change the rate-limit administrator and router, or appoint a rebalancer whose withdrawLiquidity transfers escrowed syzUSD without consuming route limits. The pool does not mint independent native liabilities; exhaustive execution and affected-liability reach remain unresolved.",
         "canRaiseCap": true,
+        "outsiderReach": [
+          {
+            "routeRef": "plasma:0xc8a8df9b210243c55d31c73090f06787ad0a1bf6",
+            "kind": "escrow",
+            "heldTokens": 5494384.12,
+            "observedAt": "2026-12-24",
+            "observedBlock": 41170177,
+            "evidence": "Read from two public operators at Plasma block 41170177: CCIP pool 0x31672de4726227feb22f2dfbcfa985c71bea86b2 is a lock-release pool and holds 5,494,384.12 syzUSD. It releases these tokens and mints none.",
+            "sources": [
+              {
+                "label": "syzUSD bridge escrow",
+                "url": "https://plasmascan.to/address/0x31672de4726227feb22f2dfbcfa985c71bea86b2"
+              }
+            ]
+          }
+        ],
         "observedAt": "2026-12-22",
         "observedBlock": 41002985,
         "sources": [

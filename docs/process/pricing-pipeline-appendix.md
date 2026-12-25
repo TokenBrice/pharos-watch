@@ -199,14 +199,14 @@ freshness check: parent freshness is measured from the original `observedAt` aga
 When inheritance is accepted, the override carries the parent source, confidence, observed-at timestamp,
 observed-at mode, and replay-safety status for diagnostics.
 
-`INHERITED_TRACKED_PRICE_CONFIGS` owns the current parent graph. Fee haircuts and market-price-wins policies belong to each configured edge; their identity and trust semantics are described here, not repeated as a second roster.
+`INHERITED_TRACKED_PRICE_CONFIGS` owns the current parent graph. Market-price-wins policies belong to each configured edge; their identity and trust semantics are described here.
 
-WEUSD is market-price-wins: a usable live market quote is never replaced by the 0.99 redemption floor. "Usable" means
+On a market-price-wins edge, a usable live market quote is never replaced by the parent price. "Usable" means
 the incumbent is a current registry-admitted market observation — every composite component is a non-retired,
 non-protocol, non-cached source and its `priceObservedAt` passes that source's `maxTrustedAgeSec` and future-skew
 window; a restored or carry-forward row that only refreshed `priceSyncedAt`, or protocol-redeem/cached provenance,
 does not suppress the fresh fallback. Historical replay likewise uses market history rather than synthesizing the
-redemption floor; unavailable market history fails closed by preserving existing replay rows.
+parent price; without it, existing replay rows are kept. WEUSD has no edge and needs a market quote (DEC-20261224-8).
 
 For the other inheritance paths, this prevents thin secondary-market child-token prints, or missing child-market
 coverage, from dragging PegScore away from the executable value of the tracked parent rail.
@@ -322,12 +322,12 @@ When authoritative pricing removes every Jupiter fallback candidate, the run clo
 
 ### CoinGecko low-volume lane
 
-Some tracked stablecoins trade so little that CoinGecko's upstream `last_updated_at` sits hours to days behind. The strict 15-minute freshness gates used elsewhere reject these prices and leave `priceSource: "missing"`.
+Some stablecoins trade so little that CoinGecko's `last_updated_at` is hours to days old. The 15-minute gates elsewhere reject these prices and leave `priceSource: "missing"`.
 
-`fetchFiatCoinGeckoTokens` in `worker/src/cron/sync-stablecoins/supplemental-assets/fiat-cg.ts` runs a relaxed fallback for CoinGecko-only supplemental assets:
+`fetchFiatCoinGeckoTokens` in `worker/src/cron/sync-stablecoins/supplemental-assets/fiat-cg.ts` runs a relaxed fallback for CoinGecko-only supplemental assets (USD3 tries step 2 before step 1):
 
-1. Try `resolveSupplementalPrice` first (the standard 15-minute gate).
-2. If there is no `geckoId` but the asset has one unambiguous supported supply contract, try the same DefiLlama coins endpoint with an exact `chain:contract` key. Five coins use a reviewed contract: dUSD (Dialectic), svZCHF, sAID (gone from CoinGecko) and USD3 on Ethereum, GLDT on ICP. Accepted quotes must include a matching DefiLlama symbol, confidence of at least `0.8`, a fresh upstream timestamp (within the 3-hour `defillama-contract` registry budget), pass the contract fill-default check across unrelated assets, and pass the shared peg-aware reasonableness bounds before publishing as `source: "defillama-contract"` or normalizing the same on-chain total-supply fallback.
+1. Try `resolveSupplementalPrice` first (standard 15-minute gate). An undated quote comes after step 3, never for BUIDL, msUSD or M.
+2. Try the same DefiLlama coins endpoint with an exact `chain:contract` key. Five coins have a reviewed contract: dUSD (Dialectic), svZCHF, sAID (gone from CoinGecko) and USD3 on Ethereum, GLDT on ICP. If they have a `geckoId`, the quote must also pass publication validation, which needs the price cache. Other assets need one unambiguous supported supply contract and no `geckoId`. Accepted quotes have a matching DefiLlama symbol, confidence of at least `0.8` and an upstream timestamp within the 3-hour `defillama-contract` budget. They pass the contract fill-default check across unrelated assets and the shared peg-aware bounds, then publish as `source: "defillama-contract"` or value the on-chain fallback supply.
 3. If that returns null but `cgData[geckoId].usd` is a positive finite number, build a resolution with `source: "coingecko-low-volume"`, `priceConfidence: "fallback"`, and `priceObservedAtMode: "upstream"` from `last_updated_at`; a missing upstream clock rejects the low-volume resolution instead of publishing a local-fetch quote.
 4. NAV/yield-bearing assets (`flags.navToken || flags.yieldBearing`) are never par-valued. An admitted reserve NAV
    may use trusted FX conversion for its denomination; an FX reference alone never values supply. When all three

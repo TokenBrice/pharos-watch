@@ -455,6 +455,7 @@
         "controllerChain": "celo",
         "controllerAddress": "0x58099b74f4acd642da77b4b7966b4138ec5ba458",
         "failureDomainKeys": [
+          "protocol:wormhole-ntt",
           "safe:celo:0x58099b74f4acd642da77b4b7966b4138ec5ba458",
           "contract:celo:0x5f8a1e50f83f53951b89fc73ead80b27045c67fd"
         ],
@@ -492,7 +493,24 @@
             "url": "https://forno.celo.org"
           }
         ],
-        "evidence": "At Celo block 86072640 this Safe no longer owns the Celo EURm token. It still owns the Wormhole NTT manager 0x5f8a1e50f83f53951b89fc73ead80b27045c67fd, which is an authorized Celo EURm minter, and the manager's verified upgrade function is owner-only. The Safe can therefore replace that minter's logic with no timelock. Threshold is 2 of 4, with no modules and a zero guard."
+        "evidence": "At Celo block 86072640 this Safe no longer owns the Celo EURm token. It still owns the Wormhole NTT manager 0x5f8a1e50f83f53951b89fc73ead80b27045c67fd, which is an authorized Celo EURm minter, and the manager's verified upgrade function is owner-only. The Safe can therefore replace that minter's logic with no timelock. Threshold is 2 of 4, with no modules and a zero guard.",
+        "outsiderReach": [
+          {
+            "routeRef": "celo:0xd8763cba276a3738e6de85b4b3bf5fded6d6ca73",
+            "kind": "mint-limit",
+            "capacityTokens": 1000000,
+            "refillTokensPerSec": 11.5741,
+            "observedAt": "2026-12-24",
+            "observedBlock": 86246037,
+            "evidence": "Read from two public operators at Celo block 86246037: Wormhole NTT manager 0x5f8a1e50f83f53951b89fc73ead80b27045c67fd mints and holds no EURm. Only Polygon and Monad can send, each with an incoming limit of 500,000 EURm that refills over 86,400 seconds.",
+            "sources": [
+              {
+                "label": "EURm Celo NTT manager",
+                "url": "https://celoscan.io/address/0x5f8a1e50f83f53951b89fc73ead80b27045c67fd"
+              }
+            ]
+          }
+        ]
       }
     ]
   }

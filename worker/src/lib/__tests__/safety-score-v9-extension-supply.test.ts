@@ -27,7 +27,7 @@ import {
 } from "../safety-score-v9/extension-supply";
 import { deploymentSupplyCensusTargets } from "../safety-score-v9/deployment-supply-census";
 import { transferMaterialScope } from "../safety-score-v9/extension-access-lookthrough";
-import { safetyScoreV9ChainRows } from "../safety-score-v9/supply-attribution";
+import { safetyScoreV9ChainAllocation, safetyScoreV9ChainRows } from "../safety-score-v9/supply-attribution";
 import { deriveXautRepresentationGroupSupplyAttribution } from "../safety-score-v9/xaut-supply-attribution-contract";
 import { makeV9FixedInput, makeXautObservation, v9TestClockSec } from "../../test-helpers/v9-fixed-input";
 import { CURATED_NATIVE_SINGLE_ROUTE_SUPPLY_ATTRIBUTION } from "../safety-score-v9/curated-single-route-supply";
@@ -269,6 +269,11 @@ describe("buildSafetyScoreV9SupplyAdmission review", () => {
   it("returns null without supply rows and without routes on a multi-chain asset", () => {
     expect(buildSupplyReview(fixedInputStub({}), "alpha", undefined)).toBeNull();
     expect(buildSupplyReview(fixedInputStub({ ethereum: { current: 60 }, tron: { current: 40 } }), "alpha", undefined)).toBeNull();
+    // No clock on the aggregate.
+    const lost = (id: string) => ({ chainCirculatingById: { [id]: { Arbitrum: { current: 60 } } }, aggregateCirculatingById: { [id]: { circulating: { peggedUSD: 100 }, observedAtSec: null } } }) as never;
+    expect(buildSupplyReview(lost("usdai-usd-ai"), "usdai-usd-ai", ACTIVE_META_BY_ID.get("usdai-usd-ai")!.bridgeRouteRisk)).toBeNull();
+    // The chain of a lost row stays known.
+    expect(safetyScoreV9ChainAllocation(lost("pyusd-paypal"), "pyusd-paypal").chainRows).toMatchObject({ cardano: { current: 0 } });
   });
 
   it("does not substitute yzUSD chain rows for aggregate-only syzUSD supply", () => {
@@ -280,7 +285,7 @@ describe("buildSafetyScoreV9SupplyAdmission review", () => {
       },
     } as unknown as ReportCardsFixedInput;
     expect(safetyScoreV9ChainRows(fixedInput, "syzusd-yuzu")).toEqual({});
-    expect(buildSupplyReview(fixedInput, "syzusd-yuzu", syzusdRiskReview.bridgeRouteRisk as BridgeRouteRiskProfile)).toBeNull();
+    expect(buildSupplyReview(fixedInput, "syzusd-yuzu", syzusdRiskReview.bridgeRouteRisk as BridgeRouteRiskProfile)!.unknownRouteSupplyShare).toBe(1);
   });
 
   it("reconciles per-chain supply onto single reviewed routes and buckets the rest", () => {
@@ -590,7 +595,7 @@ describe("curated native single-route supply attribution", () => {
   });
 
   it("lets observed chain rows win over the curated attribution", () => {
-    const review = xdaiReview({ chainRows: { gnosis: { current: 123 } } })!;
+    const review = xdaiReview({ chainRows: { gnosis: { current: 123 } }, aggregate: { circulating: { peggedUSD: 123 } } })!;
     expect(review.selectedBridgeRoutes).toHaveLength(1);
     expect(review.selectedBridgeRoutes[0]).toMatchObject({ deploymentRouteKey: XDAI_ROUTE_ID, supplyUsd: 123 });
   });

@@ -47,6 +47,7 @@
     "shared/lib/safety-score-v9/backing-inheritance.ts": 100,
     "shared/lib/safety-score-v9/backing-primitives.ts": 100,
     "shared/lib/safety-score-v9/backing.ts": 98.8,
+    "shared/lib/safety-score-v9/bridge-outsider-reach.ts": 87.5,
     "shared/lib/safety-score-v9/compile.ts": 97.8,
     "shared/lib/safety-score-v9/contagion.ts": 97.8,
     "shared/lib/safety-score-v9/control-bridge-join.ts": 99.2,

@@ -86,8 +86,10 @@ export function buildNonUsdShareCoreMembers(options: {
         : null;
 
     const isEligibleCurrent = isActiveStablecoinMeta(coin) || (frozenFrom != null && frozenFrom > cutoverSec);
-    const inV2 = currentCoreIds.has(coin.id) && isEligibleCurrent;
-    const v2InactiveFrom = isActiveStablecoinMeta(coin) ? null : frozenFrom;
+    // Members admitted after the v1 snapshot and reclassified out later keep their published days.
+    const leftV2 = !currentCoreIds.has(coin.id) && postCutoverExitSec != null;
+    const inV2 = leftV2 || (currentCoreIds.has(coin.id) && isEligibleCurrent);
+    const v2InactiveFrom = leftV2 ? postCutoverExitSec : isActiveStablecoinMeta(coin) ? null : frozenFrom;
 
     if (!inV1 && !inV2) continue;
 

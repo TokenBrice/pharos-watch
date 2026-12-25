@@ -657,15 +657,19 @@ describe("handleBackfillSupplyHistory", () => {
     ["sums past an unstarted chain", "susdt-spark", plan, { firstBlock: 2e9 }, 1_500],
     ["sums past a codeless contract", "susdt-spark", plan, { code: "0x" }, 1_500],
     ["skips an unreadable leg", "susdt-spark", plan, { code: "0x60" }, 0],
-  ] as const)("totalSupply fallback %s", async (_, id, chains, arb: { firstBlock?: number; code?: string }, usd) => {
-    const source = psiEligibleMocks.metaById.get(id)!;
-    const fixture = { ...source, contracts: chains.map((chain) => ({ ...source.contracts![0], chain, decimals: chain === "xlayer" ? 18 : 6 })) } as PsiEligibleCoin;
+    ["refuses a provider cap for a reviewed plan", "usd3-3jane", ["ethereum", "base"], { cap: 1e9 }, null],
+    ["refuses a bridge copy", "usd3-3jane", ["base"], {}, null],
+    ["refuses a held coin", "sbold-k3-capital", ["ethereum"], {}, null],
+  ] as const)("totalSupply fallback %s", async (_, id, chains, arb: { firstBlock?: number; code?: string; cap?: number }, usd) => {
+    const source = psiEligibleMocks.metaById.get(id) ?? psiEligibleMocks.metaById.get("susdt-spark")!;
+    const fixture = { ...source, id, contracts: chains.map((chain) => ({ ...source.contracts![0], chain, decimals: chain === "xlayer" ? 18 : 6 })) } as PsiEligibleCoin;
     setEligible(fixture);
+    psiEligibleMocks.metaById.set(id, fixture);
     const ts = Date.parse("2026-04-09");
     evmRpcMocks.resolveClosestBlockAtOrBeforeTimestamp.mockResolvedValue(77);
     const spy = stubFetch(async (input, init) => {
       const url = reqUrl(input);
-      if (url.includes("/market_chart")) return Response.json({ market_caps: [[ts, 0]], prices: [[ts, 1]] });
+      if (url.includes("/market_chart")) return Response.json({ market_caps: [[ts, arb.cap ?? 0]], prices: [[ts, 1]] });
       if (url.includes("/coins/")) return Response.json({});
       const chain = /fake-(\w+)-rpc/.exec(url)?.[1];
       const { id: rpcId, method } = JSON.parse(String(init?.body)) as { id: number; method: string };

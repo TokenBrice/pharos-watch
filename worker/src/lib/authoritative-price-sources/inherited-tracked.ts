@@ -28,11 +28,9 @@ const USDNR_NERONA_ID = "usdnr-nerona";
 const USDR_RISE_ID = "usdr-rise";
 const USDN_NOBLE_ID = "usdn-noble";
 const WM_M0_ID = "wm-m0";
-const WEUSD_PICWE_ID = "weusd-picwe";
 
 interface InheritedTrackedPriceConfig {
   parentId: string;
-  multiplier?: number;
   allowFreshNonReplaySafeParent?: boolean;
   allowFreshReplaySafeSingleSourceParent?: boolean;
   requireReportedSingleSourceConfidence?: boolean;
@@ -83,13 +81,6 @@ const INHERITED_TRACKED_PRICE_CONFIGS = {
   [USDR_RISE_ID]: {
     parentId: M_M0_ID,
     allowFreshReplaySafeSingleSourceParent: true,
-  },
-  // WEUSD's 0.99 redemption floor is only a missing-price fallback. A usable
-  // secondary-market quote must remain visible so depeg detection sees discounts.
-  [WEUSD_PICWE_ID]: {
-    parentId: USDC_CIRCLE_ID,
-    multiplier: 0.99,
-    marketPriceWins: true,
   },
 } as const satisfies Record<string, InheritedTrackedPriceConfig>;
 
@@ -152,12 +143,7 @@ async function replayInheritedTrackedPriceSeries(
     granularity: "hourly",
     coingeckoApiKey: context.coingeckoApiKey ?? null,
   });
-  if (!series.prices) return null;
-
-  const multiplier = config.multiplier ?? 1;
-  return multiplier === 1
-    ? series.prices
-    : series.prices.map((point) => ({ ...point, price: point.price * multiplier }));
+  return series.prices;
 }
 
 export const inheritedTrackedPriceProvider: PriceSourceProvider = {
@@ -196,7 +182,7 @@ export const inheritedTrackedPriceProvider: PriceSourceProvider = {
       return par && !("kind" in par) ? par : null;
     }
 
-    return buildParentDerivedLiveOverride(parent, config.multiplier ?? 1);
+    return buildParentDerivedLiveOverride(parent, 1);
   },
   matchesHistoricalPrices(stablecoinId: string): boolean {
     return !getInheritedTrackedPriceConfig(stablecoinId)?.marketPriceWins;

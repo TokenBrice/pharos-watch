@@ -23,10 +23,13 @@ import {
   CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS,
   getOnchainSupplyHoldReason,
   isKinesisWrapperSupplyId,
+  isPinnedNativeSharesWorkflow,
   isProviderBackfillFencedByNativeCutover,
+  leavesOutReviewedStock,
   onchainSupplyProbeFamily,
   REVIEWED_ONCHAIN_SUPPLY_PLANS,
   selectCuratedAggregateOnchainSupplyProbeContracts,
+  selectSingleOnchainSupplyProbeContract,
 } from "@shared/lib/onchain-supply-probe";
 import { D1_BATCH_SIZE, DEFILLAMA_BASE, DEFILLAMA_API, DEFILLAMA_COINS, USER_AGENT } from "../../src/lib/constants";
 import { chunkArray } from "@shared/lib/collections";
@@ -290,10 +293,10 @@ function validateSupplyBackfillCursor(payload: unknown): SupplyBackfillContinuat
 // Protocol TVL from DefiLlama can diverge from token market cap (e.g. XAUT TVL includes
 // multi-chain reserves that far exceed the token's market cap).
 
-function selectSingleHistoricalEvmContract(contracts?: ContractDeployment[]): ContractDeployment | null {
-  if (contracts?.length !== 1) return null;
-  const [contract] = contracts;
-  return onchainSupplyProbeFamily(contract) === "evm" ? contract : null;
+/** The live reader's selection, so a held coin or a copy off the canonical chain is never replayed either. */
+function selectSingleHistoricalEvmContract(meta: Parameters<typeof selectSingleOnchainSupplyProbeContract>[0]): ContractDeployment | null {
+  const contract = selectSingleOnchainSupplyProbeContract(meta);
+  return contract && onchainSupplyProbeFamily(contract) === "evm" ? contract : null;
 }
 
 interface HistoricalEvmLeg {
@@ -306,7 +309,8 @@ interface HistoricalEvmLeg {
  * deployment, or every leg of a reviewed plan that only sums plain EVM totalSupply() reads.
  */
 function selectHistoricalEvmRoster(meta: Pick<(typeof PSI_ELIGIBLE_STABLECOINS)[number], "id" | "contracts">): HistoricalEvmLeg[] | null {
-  const single = selectSingleHistoricalEvmContract(meta.contracts);
+  if (leavesOutReviewedStock(meta.id)) return null;
+  const single = selectSingleHistoricalEvmContract(meta);
   if (single) return [{ contract: single }];
   const plan = REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id];
   const legs = selectCuratedAggregateOnchainSupplyProbeContracts(meta);
@@ -773,7 +777,7 @@ async function backfillHistoricalTotalSupply(
   }
 
   const wrapper = isKinesisWrapperSupplyId(meta.id);
-  const wrapperContract = wrapper ? selectSingleHistoricalEvmContract(meta.contracts?.filter(({ chain }) => chain === "ethereum")) : null;
+  const wrapperContract = wrapper ? selectSingleHistoricalEvmContract({ ...meta, contracts: meta.contracts?.filter(({ chain }) => chain === "ethereum") }) : null;
   const roster = wrapper ? wrapperContract && [{ contract: wrapperContract }] : selectHistoricalEvmRoster(meta);
   if (!roster) {
     return { rows: 0, error: "unsupported-complete-roster: historical totalSupply backfill requires exactly one supported EVM deployment or a reviewed all-EVM additive roster" };
@@ -871,7 +875,7 @@ async function backfillCommodity(
   let fencedNativeCutoverDays = 0;
   if (marketHistory?.prices.length) {
     fallthroughReason =
-      "CoinGecko market caps all zero and historical on-chain totalSupply unavailable";
+      "CoinGecko market caps all zero or not admitted, and historical on-chain totalSupply unavailable";
     // Use the first valid exact-timestamp cap/price pair per UTC day.
     // A price without a matching cap remains eligible for historical on-chain replay.
     const cgMcapByTimestamp = new Map<number, number>();
@@ -898,8 +902,9 @@ async function backfillCommodity(
         }
         continue;
       }
-      const cgMcap = cgMcapByTimestamp.get(ts);
-      const resolvedMcap = resolveMarketCap(cgMcap, undefined, price);
+      // JLTXX's caps from before its native cutover stay: the fence above stops the later ones.
+      const capAdmitted = isCoinGeckoSupplyAuthority(meta, snapshotDate) || isPinnedNativeSharesWorkflow(meta);
+      const resolvedMcap = capAdmitted ? resolveMarketCap(cgMcapByTimestamp.get(ts), undefined, price) : 0;
       if (!Number.isFinite(resolvedMcap) || resolvedMcap <= 0) {
         missingMarketCapDates.add(snapshotDate);
         continue;

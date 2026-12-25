@@ -20,6 +20,9 @@ import hbd from "@shared/data/stablecoins/coins/hbd-hive.json";
 import eutbl from "@shared/data/stablecoins/coins/eutbl-spiko.json";
 import wm from "@shared/data/stablecoins/coins/wm-m0.json";
 import susd from "@shared/data/stablecoins/coins/susd-solayer.json";
+import usd3 from "@shared/data/stablecoins/coins/usd3-3jane.json";
+import msusd from "@shared/data/stablecoins/coins/msusd-metronome.json";
+import m from "@shared/data/stablecoins/coins/m-m0.json";
 
 const fetchWithRetryMock = vi.fn();
 const probeTrackedTokenSupplyMock = vi.fn();
@@ -42,7 +45,7 @@ vi.mock("@shared/lib/stablecoins/worker-runtime-registry", () => {
     ...[aa, zsd, zys, syrup].map(coin),
     { ...ustb, flags: { ...ustb.flags, pegCurrency: "USD" } },
     { ...hbd, flags: { ...hbd.flags, pegCurrency: "USD" } },
-    ...[buidl, usyc, reusd, dusd, susd].map((meta) => ({ ...meta, flags: { ...meta.flags, pegCurrency: "USD" } })),
+    ...[buidl, usyc, reusd, dusd, susd, usd3].map((meta) => ({ ...meta, flags: { ...meta.flags, pegCurrency: "USD" } })),
     eutbl,
   ],
   });
@@ -96,6 +99,7 @@ import { normalizeStablecoinsPayload, restoreMissingTrackedAssets, reviewedOncha
 import { overlayFallbackCuratedAggregateSupply } from "../../fallback-intake";
 import { captureChainSplitProvenance } from "../../../../lib/safety-score-v9/capture";
 import { validatePublishedAssetPrice } from "../../../../lib/price-publish-policy";
+import { TOTAL_SUPPLY_SELECTOR } from "../../../../lib/evm-selectors";
 
 function supplyReads() {
   probeTrackedTokenSupplyMock.mockImplementation(async (_meta, input) => {
@@ -114,7 +118,7 @@ function scanner(clock: unknown) {
   } : { coins: {} }));
 }
 const emptyPrices = () => jsonResponse({ coins: {} });
-const withheld = [buidl, usyc, susd].map(meta => expect.objectContaining({
+const withheld = [buidl, usyc, susd, usd3].map(meta => expect.objectContaining({
   id: meta.id, price: null, circulating: {}, supplySource: "onchain-supply-withheld",
   chainCirculating: Object.fromEntries(meta.contracts.map(c => [CHAIN_META[c.chain].name, { chainId: c.chain, current: null }])),
 }));
@@ -197,9 +201,7 @@ describe("fetchFiatCoinGeckoTokens", () => {
     fetchHiveHbdProtocolSupplyMock.mockRejectedValue(new Error("nodes disagree"));
     fetchWithRetryMock.mockImplementation(emptyPrices);
     try {
-      const assets = await fetchFiatCoinGeckoTokens({
-        [hbd.geckoId]: { usd: 0.98, usd_market_cap: 99_000_000, last_updated_at: observedAt },
-      });
+      const assets = await fetchFiatCoinGeckoTokens({ [hbd.geckoId]: { usd: 0.98, usd_market_cap: 99_000_000, last_updated_at: observedAt } });
       expect(assets.some((asset) => asset.id === hbd.id)).toBe(false);
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('"reason":"hive-native-supply-unavailable"'));
     } finally {
@@ -226,26 +228,16 @@ describe("fetchFiatCoinGeckoTokens", () => {
 
   it("publishes DefiLlama-delisted reUSD from its CoinGecko supplemental source", async () => {
     fetchWithRetryMock.mockImplementationOnce(emptyPrices);
-    const price = 1.11;
-    const marketCap = 351_324_232.3378745;
-
-    const result = await fetchFiatCoinGeckoTokens({
-      [reusd.geckoId!]: { usd: price, usd_market_cap: marketCap, last_updated_at: nowSec },
-    });
-
+    const result = await fetchFiatCoinGeckoTokens({ [reusd.geckoId!]: { usd: 1.11, usd_market_cap: 351_324_232.3378745, last_updated_at: nowSec } });
     expect(result.find((asset) => asset.id === reusd.id))
-      .toMatchObject({ id: reusd.id, price, priceSource: "coingecko", priceObservedAt: nowSec, circulating: { peggedUSD: expect.any(Number) } });
+      .toMatchObject({ id: reusd.id, price: 1.11, priceSource: "coingecko", priceObservedAt: nowSec, circulating: { peggedUSD: expect.any(Number) } });
   });
 
   it.each([usyc, buidl])("values $id native stock instead of its CoinGecko cap", async (meta) => {
     fetchWithRetryMock.mockImplementationOnce(emptyPrices);
     supplyReads();
-
-    const result = await fetchFiatCoinGeckoTokens({
-      [meta.geckoId!]: { usd: 1.14, usd_market_cap: coinGeckoCap, last_updated_at: nowSec },
-    });
-
-    const asset = result.find((row) => row.id === meta.id)!;
+    const asset = (await fetchFiatCoinGeckoTokens({ [meta.geckoId!]: { usd: 1.14, usd_market_cap: coinGeckoCap, last_updated_at: nowSec } }))
+      .find((row) => row.id === meta.id)!;
     expect(asset).toMatchObject({
       id: meta.id, price: 1.14, priceSource: "coingecko", priceObservedAt: nowSec, supplySource: "onchain-total-supply", supplyObservedAt: expect.any(Number),
       chainCirculating: { Ethereum: { chainId: "ethereum" }, BSC: { chainId: "bsc" }, Solana: { chainId: "solana" },
@@ -284,19 +276,10 @@ describe("fetchFiatCoinGeckoTokens", () => {
 
   it.each([usyc, buidl])("withholds $id supply instead of its CoinGecko cap", async (meta) => {
     fetchWithRetryMock.mockImplementationOnce(emptyPrices);
-
-    const result = await fetchFiatCoinGeckoTokens({
-      [meta.geckoId!]: { usd: 1.14, usd_market_cap: coinGeckoCap, last_updated_at: nowSec },
-    });
-
+    const result = await fetchFiatCoinGeckoTokens({ [meta.geckoId!]: { usd: 1.14, usd_market_cap: coinGeckoCap, last_updated_at: nowSec } });
     expect(result.find((row) => row.id === meta.id)).toEqual(expect.objectContaining({
-      id: meta.id,
-      price: 1.14,
-      priceSource: "coingecko",
-      priceObservedAt: nowSec,
-      supplySource: "onchain-supply-withheld",
-      supplyUnavailableReason: undefined,
-      circulating: {},
+      id: meta.id, price: 1.14, priceSource: "coingecko", priceObservedAt: nowSec,
+      supplySource: "onchain-supply-withheld", supplyUnavailableReason: undefined, circulating: {},
       chainCirculating: Object.fromEntries(meta.contracts.map(c => [CHAIN_META[c.chain].name, { chainId: c.chain, current: null }])),
     }));
     if (meta.id === buidl.id) {
@@ -311,10 +294,7 @@ describe("fetchFiatCoinGeckoTokens", () => {
 
   it("does not invent USTB supply or par when its current market observations are unavailable", async () => {
     fetchWithRetryMock.mockImplementationOnce(emptyPrices);
-
-    const result = await fetchFiatCoinGeckoTokens({});
-
-    expect(result.find((asset) => asset.id === ustb.id)).toBeUndefined();
+    expect((await fetchFiatCoinGeckoTokens({})).find((asset) => asset.id === ustb.id)).toBeUndefined();
     expect(probeTrackedTokenSupplyMock.mock.calls.map(([meta]) => meta.id)).toEqual(["ftusd-flying-tulip"]);
   });
 
@@ -342,6 +322,22 @@ describe("fetchFiatCoinGeckoTokens", () => {
     }
   });
 
+  it("values msUSD and M only at a dated quote, never at a nominal dollar", async () => {
+    FIAT_CG_METAS.push(...[msusd, m].map((meta) => ({ ...meta, flags: { ...meta.flags, pegCurrency: "USD" } }) as unknown as (typeof FIAT_CG_METAS)[number]));
+    try {
+      fetchWithRetryMock.mockImplementation(async () => jsonResponse({ coins: { [`coingecko:${msusd.geckoId}`]: { price: 0.86 } } }));
+      const supply = vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockImplementation(async (_chain, _to, data) =>
+        (data === TOTAL_SUPPLY_SELECTOR ? 100n : 1n) * 10n ** 18n);
+      const read = async (usd?: number) => (await fetchFiatCoinGeckoTokens(usd ? { [msusd.geckoId]: { usd, last_updated_at: nowSec } } : {},
+        undefined, undefined, undefined, undefined, undefined, undefined, undefined, nowSec, new Map())).slice(-2);
+      expect((await read(0.83))[0]).toMatchObject({ supplySource: "onchain-circulating-supply", valuationPriceUsd: 0.83 });
+      supply.mockClear();
+      expect(await read()).toEqual([msusd, m].map(({ id }) =>
+        expect.objectContaining({ id, price: null, circulating: {}, supplySource: "onchain-supply-withheld" })));
+      expect(supply.mock.calls.filter(([, to]) => [...msusd.contracts, ...m.contracts].some(({ address }) => address === to))).toEqual([]);
+    } finally { FIAT_CG_METAS.splice(-2); }
+  });
+
   it("withholds wm-m0 rather than publishing CoinGecko fallback", async () => {
     FIAT_CG_METAS.push({ ...wm, flags: { ...wm.flags, pegCurrency: "USD", yieldBearing: false, navToken: false } } as (typeof FIAT_CG_METAS)[number]);
     try {
@@ -353,48 +349,24 @@ describe("fetchFiatCoinGeckoTokens", () => {
 
   it("keeps fresh CoinGecko market cap when its on-chain partition cannot be read", async () => {
     fetchWithRetryMock.mockImplementationOnce(emptyPrices);
+    const result = await fetchFiatCoinGeckoTokens({ "flying-tulip-usd": { usd: 1, usd_market_cap: 868_459.9588768134, last_updated_at: nowSec } });
 
-    const result = await fetchFiatCoinGeckoTokens({
-      "flying-tulip-usd": {
-        usd: 1,
-        usd_market_cap: 868_459.9588768134,
-        last_updated_at: nowSec,
-      },
-    });
-
-    expect(result.map((asset) => asset.id)).toEqual(["ftusd-flying-tulip", buidl.id, usyc.id, susd.id]);
+    expect(result.map((asset) => asset.id)).toEqual(["ftusd-flying-tulip", buidl.id, usyc.id, susd.id, usd3.id]);
     expect(result.find((asset) => asset.id === "ftusd-flying-tulip")).toMatchObject({
-      id: "ftusd-flying-tulip",
-      supplySource: "coingecko-fallback",
-      supplyObservedAt: nowSec,
-      circulating: { peggedUSD: 868_459.9588768134 },
-      chainCirculating: {},
+      supplySource: "coingecko-fallback", supplyObservedAt: nowSec, circulating: { peggedUSD: 868_459.9588768134 }, chainCirculating: {},
     });
-    expect(result.find((asset) => asset.id === usyc.id)).toMatchObject({
-      price: null, circulating: {}, supplySource: "onchain-supply-withheld",
-    });
+    expect(result.find((asset) => asset.id === usyc.id)).toMatchObject({ price: null, circulating: {}, supplySource: "onchain-supply-withheld" });
     expect(probeTrackedTokenSupplyMock).not.toHaveBeenCalled();
     expect(fetchErc20TotalSupplyMock).toHaveBeenCalledTimes(1);
   });
 
   it("uses curated aggregate on-chain supply when CoinGecko market cap is stale", async () => {
     fetchWithRetryMock.mockImplementationOnce(emptyPrices);
-    probeTrackedTokenSupplyMock.mockImplementation(async (_meta, input) => {
-      if (input.chain === "ethereum") return 1_884_739_402_999n;
-      if (input.chain === "sonic") return 37_578_423_196n;
-      if (input.chain === "bsc") return 15_179_716_900n;
-      return null;
-    });
+    probeTrackedTokenSupplyMock.mockImplementation(async (_meta, { chain }) =>
+      ({ ethereum: 1_884_739_402_999n, sonic: 37_578_423_196n, bsc: 15_179_716_900n })[chain as string] ?? null);
+    const result = await fetchFiatCoinGeckoTokens({ "flying-tulip-usd": { usd: 1, usd_market_cap: 868_459.9588768134, last_updated_at: nowSec - 7 * 86_400 } });
 
-    const result = await fetchFiatCoinGeckoTokens({
-      "flying-tulip-usd": {
-        usd: 1,
-        usd_market_cap: 868_459.9588768134,
-        last_updated_at: nowSec - 7 * 24 * 60 * 60,
-      },
-    });
-
-    expect(result.map((asset) => asset.id)).toEqual(["ftusd-flying-tulip", buidl.id, usyc.id, susd.id]);
+    expect(result.map((asset) => asset.id)).toEqual(["ftusd-flying-tulip", buidl.id, usyc.id, susd.id, usd3.id]);
     const ftusd = result.find((asset) => asset.id === "ftusd-flying-tulip")!;
     expect(ftusd.chainCirculating?.Ethereum).not.toHaveProperty("circulatingPrevDay");
     expect(ftusd).toMatchObject({ id: "ftusd-flying-tulip", supplySource: "onchain-total-supply", supplyObservedAt: expect.any(Number),
@@ -437,17 +409,9 @@ describe("fetchFiatCoinGeckoTokens", () => {
 
   it("publishes DUSD from its Ethereum-canonical roster when the CoinGecko cap is stale", async () => {
     fetchWithRetryMock.mockImplementationOnce(emptyPrices);
-    probeTrackedTokenSupplyMock.mockImplementation(async (_meta, input) => {
-      if (input.chain === "ethereum") return 1_557_829_462_801_000_000_000_000n;
-      if (input.chain === "ink") return 14_928_115_493_000_000_000_000n;
-      return null;
-    });
-
-    const result = await fetchFiatCoinGeckoTokens({
-      [dusd.geckoId!]: { usd: 1.12, usd_market_cap: 1_761_714.26, last_updated_at: nowSec - 25 * 60 * 60 },
-    });
-    const row = result.find((asset) => asset.id === dusd.id);
-
+    probeTrackedTokenSupplyMock.mockImplementation(async (_meta, { chain }) =>
+      ({ ethereum: 1_557_829_462_801_000_000_000_000n, ink: 14_928_115_493_000_000_000_000n })[chain as string] ?? null);    const row = (await fetchFiatCoinGeckoTokens({ [dusd.geckoId!]: { usd: 1.12, usd_market_cap: 1_761_714.26, last_updated_at: nowSec - 25 * 60 * 60 } }))
+      .find((asset) => asset.id === dusd.id);
     expect(row).toMatchObject({ price: 1.12, priceSource: "coingecko-low-volume", supplySource: "onchain-total-supply" });
     // USD values: Ink is reallocated out of the Ethereum total, not summed.
     expect(row?.circulating?.peggedUSD).toBeCloseTo(1_557_829.462801 * 1.12, 4);
@@ -455,18 +419,24 @@ describe("fetchFiatCoinGeckoTokens", () => {
     expect(row?.chainCirculating?.Ink?.current).toBeCloseTo(14_928.115493 * 1.12, 4);
   });
 
+  it.each([["defillama-contract", 1.2], ["coingecko", 1.19]])("values USD3's exact chain stock from %s", async (priceSource, price) => {
+    // Past the mirror's 15 minutes.
+    const coins = price === 1.2 ? { [`ethereum:${usd3.contracts[0]!.address}`]: { price, symbol: "USD3", timestamp: nowSec - 1_000, confidence: 0.99 } } : {};
+    fetchWithRetryMock.mockImplementation(async () => jsonResponse({ coins }));
+    probeTrackedTokenSupplyMock.mockImplementation(async (_meta, input) => input.chain === "ethereum" ? 95_000_000_000_000n : null);
+    fetchErc20TotalSupplyMock.mockResolvedValue(1_000_000_000_000n);
+    const cg = { [usd3.geckoId]: { usd: 1.19, usd_market_cap: 1e9, last_updated_at: nowSec } };
+    const rows = await fetchFiatCoinGeckoTokens(cg, undefined, undefined, undefined, undefined, undefined, undefined, undefined, nowSec, new Map());
+    const row = rows.find((asset) => asset.id === usd3.id);
+    expect(row).toMatchObject({ priceSource, supplySource: "onchain-total-supply", circulatingNative: 95_000_000 });
+    // Base's locked copy comes out of the Ethereum row.
+    expect([row?.chainCirculating?.Ethereum?.current, row?.chainCirculating?.Base?.current]).toEqual([94e6 * price, 1e6 * price]);
+  });
+
   it("skips NAV supply fallback when the price lane is missing instead of par-valuing", async () => {
     fetchWithRetryMock.mockImplementationOnce(emptyPrices);
-
-    const result = await fetchFiatCoinGeckoTokens({ susds: { usd_market_cap: 0 } });
-
-    expect(result).toEqual([
-      ...withheld,
-    ]);
-    const susdsProbeCalls = probeTrackedTokenSupplyMock.mock.calls.filter(
-      ([probeMeta]) => probeMeta != null && typeof probeMeta === "object" && "id" in probeMeta && probeMeta.id === "susds-sky",
-    );
-    expect(susdsProbeCalls).toHaveLength(0);
+    expect(await fetchFiatCoinGeckoTokens({ susds: { usd_market_cap: 0 } })).toEqual(withheld);
+    expect(probeTrackedTokenSupplyMock.mock.calls.filter(([meta]) => meta?.id === "susds-sky")).toHaveLength(0);
   });
 
   it("reports AA's missing admitted NAV separately from an unreadable totalSupply", async () => {
@@ -474,11 +444,11 @@ describe("fetchFiatCoinGeckoTokens", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       const result = await fetchFiatCoinGeckoTokens({});
-      expect(result.find((asset) => asset.id === "aa-falconx-mev-capital")).toBeUndefined();
-      expect(probeTrackedTokenSupplyMock.mock.calls.filter(([meta]) => meta?.id === "aa-falconx-mev-capital")).toHaveLength(0);
+      expect(result.find((asset) => asset.id === aa.id)).toBeUndefined();
+      expect(probeTrackedTokenSupplyMock.mock.calls.filter(([meta]) => meta?.id === aa.id)).toHaveLength(0);
       expect(warn.mock.calls.map(([line]) => JSON.parse(String(line)))).toContainEqual(expect.objectContaining({
         event: "supplemental-supply-withheld",
-        metadata: expect.objectContaining({ stablecoinId: "aa-falconx-mev-capital", reason: "nav-price-unavailable" }),
+        metadata: expect.objectContaining({ stablecoinId: aa.id, reason: "nav-price-unavailable" }),
       }));
     } finally {
       warn.mockRestore();
@@ -488,15 +458,9 @@ describe("fetchFiatCoinGeckoTokens", () => {
   it.each([true, false])("protocol-redeem NAV supply available=%s", async (available) => {
     fetchWithRetryMock.mockImplementationOnce(emptyPrices);
     if (available) {
-      probeTrackedTokenSupplyMock.mockImplementation(async (_meta, input) =>
-        input.chain === "ethereum" ? 3_000_000_000_000_000_000_000_000n : null,
-      );
+      probeTrackedTokenSupplyMock.mockImplementation(async (_meta, input) => input.chain === "ethereum" ? 3_000_000n * 10n ** 18n : null);
       resolveVaultNavSupplyPriceMock.mockResolvedValue({
-        price: 1.04,
-        source: "protocol-redeem",
-        confidence: "high",
-        observedAt: Math.floor(Date.now() / 1000) - 60,
-        observedAtMode: "local_fetch",
+        price: 1.04, source: "protocol-redeem", confidence: "high", observedAt: nowSec - 60, observedAtMode: "local_fetch",
         metadata: { inheritedFrom: "usdc-circle" },
       });
     }
@@ -506,20 +470,14 @@ describe("fetchFiatCoinGeckoTokens", () => {
     if (available) {
       const susds = result.find((asset) => asset.id === "susds-sky");
       expect(susds).toMatchObject({
-        id: "susds-sky",
-        price: null,
-        circulating: { peggedUSD: 3_120_000 },
+        id: "susds-sky", price: null, circulating: { peggedUSD: 3_120_000 },
         chainCirculating: { Ethereum: { current: 3_120_000, chainId: "ethereum" } },
       });
       expect(susds?.priceSource).toBeUndefined();
       expect([susds?.supplyObservedAt, susds?.supplyObservedAtKind]).toEqual([observedAt, "pinned-state"]);
     } else {
-      expect(result).toEqual([
-        ...withheld,
-      ]);
-      expect(resolveVaultNavSupplyPriceMock.mock.calls.filter(([id]) => id === "susds-sky")).toHaveLength(1);
-      expect(resolveVaultNavSupplyPriceMock.mock.calls.filter(([id]) => id === "aa-falconx-mev-capital")).toHaveLength(1);
-      expect(resolveVaultNavSupplyPriceMock.mock.calls.filter(([id]) => id === buidl.id)).toHaveLength(0);
+      expect(result).toEqual(withheld);
+      expect(["susds-sky", aa.id, buidl.id].map((id) => resolveVaultNavSupplyPriceMock.mock.calls.filter(([called]) => called === id).length)).toEqual([1, 1, 0]);
     }
   });
 

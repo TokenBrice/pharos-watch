@@ -31,6 +31,7 @@ import {
   CORE_AGGREGATE_V1_NON_ACTIVE_MEMBER_IDS,
   CORE_AGGREGATE_V1_NON_ACTIVE_MEMBER_LIST,
   CORE_AGGREGATE_V2_POST_CUTOVER_EXIT_DATES,
+  getCoreAggregatePostCutoverEntrySec,
   getCoreAggregatePostCutoverExitSec,
 } from "../aggregate-universe-v1";
 import { getListingClass, isTokenizedFundId } from "../listing-governance";
@@ -141,7 +142,7 @@ describe("core stablecoin aggregate universe", () => {
     expect(CORE_AGGREGATE_V1_MEMBER_IDS.has("apxusd-apyx")).toBe(false);
     expect(CORE_AGGREGATE_V1_MEMBER_IDS.has("susds-sky")).toBe(false);
     for (const [id, date] of Object.entries(CORE_AGGREGATE_V2_POST_CUTOVER_EXIT_DATES)) {
-      expect(CORE_AGGREGATE_V1_MEMBER_IDS.has(id)).toBe(true);
+      expect(CORE_AGGREGATE_V1_MEMBER_IDS.has(id) || getCoreAggregatePostCutoverEntrySec(id) != null).toBe(true);
       expect(filterCoreAggregateStablecoins([{ id }])).toEqual([]);
       expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(getCoreAggregatePostCutoverExitSec(id)!).toBeGreaterThan(CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC);

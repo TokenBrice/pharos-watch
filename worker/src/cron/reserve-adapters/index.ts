@@ -80,6 +80,7 @@ export const LIVE_RESERVE_ADAPTER_FETCHERS: Record<LiveReserveAdapterKey, Adapte
   "m0-wrapper-underlying": lazyAdapter(() => import("./m0-wrapper-underlying").then((mod) => mod.fetchM0WrapperUnderlyingReserves)),
   "m0-solana-wrapper": lazyAdapter(() => import("./m0-solana-wrapper").then((mod) => mod.fetchM0SolanaWrapperReserves)),
   "makina-strategy": lazyAdapter(() => import("./makina-strategy").then((mod) => mod.fetchMakinaStrategyReserves)),
+  "maple-syrup-pool": lazyAdapter(() => import("./maple-syrup-pool").then((mod) => mod.fetchMapleSyrupPoolReserves)),
   "matrixdock-frs": lazyAdapter(() => import("./matrixdock-frs").then((mod) => mod.fetchMatrixdockFrsReserves)),
   "megausd-custody": lazyAdapter(() => import("./custody-inventory").then((mod) => mod.fetchCustodyInventoryReserves)),
   "megausd-custody-onchain": lazyAdapter(() =>

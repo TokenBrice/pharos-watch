@@ -228,7 +228,11 @@ export async function fetchFiatCoinGeckoTokens(
         // CG-only stablecoins with slow upstream tickers don't surface as
         // `priceSource: missing`. Diagnosis pattern: detailProvider="coingecko"
         // with llamaId=null + low volume → upstream last_updated_at exceeds 15min.
-        let priceResolution = resolveSupplementalPrice(priceData, cgData, meta.geckoId);
+        // USD3 asks DefiLlama's contract quote first. The CoinGecko-keyed copy of that quote expires after 15 minutes, and
+        // CoinGecko's own spot was 0.6% lower on 2026-12-25, so a late quote would move the market cap without a token moving.
+        const quote = resolveSupplementalPrice(priceData, cgData, meta.geckoId);
+        const datedQuote = quote?.observedAt == null ? null : quote;
+        let priceResolution = meta.id === "usd3-3jane" ? null : datedQuote;
         if (!priceResolution) {
           const contractQuote = resolveSupplementalContractPrice(
             priceData,
@@ -242,9 +246,9 @@ export async function fetchFiatCoinGeckoTokens(
             previousTrustedPrice: previousTrustedPrices.get(meta.id),
           }).accepted))) priceResolution = contractQuote;
         }
-        if (!priceResolution) {
-          priceResolution = resolveLowVolumeCoinGeckoPrice(cgData, meta.geckoId);
-        }
+        const isBuidl = meta.id === "buidl-blackrock";
+        const needsDatedQuote = isBuidl || meta.id === "msusd-metronome" || meta.id === "m-m0";
+        priceResolution ??= datedQuote ?? resolveLowVolumeCoinGeckoPrice(cgData, meta.geckoId) ?? (needsDatedQuote ? null : quote);
         const pegReferencePrice = toPositiveFiniteNumber(fxFallbackRates?.[pKey]);
         if (nativeWorkflow === "hive-debt") {
           if (!hiveSupply) return null;
@@ -275,12 +279,15 @@ export async function fetchFiatCoinGeckoTokens(
         const priceQuote = { priceResolution, priceConfidence };
         // A quote that publication would reject never values native stock. Without the price cache that is unknown, since
         // pricing reads it again and may then refuse, so nothing is valued, not even at par. Solayer sUSD uses its payout.
-        const isBuidl = meta.id === "buidl-blackrock";
-        if (isBuidl || ((priceResolution || replaySnapshot === null) && prefersReviewedNativeFiatSupply(meta) && meta.id !== "susd-solayer")) {
+        // BUIDL, msUSD and M need a dated quote: without one the last chain-read supply stands. M has none of its
+        // own, so mUSD's quote values its supply through the 1:1 route that also prices M.
+        const mQuote = meta.id === "m-m0" && !priceResolution
+          ? await resolveVaultNavSupplyPrice(meta.id, previousAssetsById ?? new Map(), db, signal, chainRpcs, previousAssetsById) : null;
+        if ((needsDatedQuote && !mQuote) || ((priceResolution || replaySnapshot === null) && prefersReviewedNativeFiatSupply(meta) && meta.id !== "susd-solayer")) {
           const candidate = buildSupplementalAsset({
             meta, ...priceQuote, nowSec, mcap: null, supplySource: "onchain-supply-withheld",
           });
-          if (replaySnapshot === null || (isBuidl && !validateAssetPricingSourceFreshness(meta.id, {
+          if (replaySnapshot === null || !priceResolution || (isBuidl && !validateAssetPricingSourceFreshness(meta.id, {
             source: candidate.priceSource || "defillama", observedAt: assetPriceObservationClock(candidate),
             observedAtMode: candidate.priceObservedAtMode, nowSec: syncStartSec ?? runNowSec,
           }).accepted) || !validatePublishedAssetPrice({
@@ -293,8 +300,8 @@ export async function fetchFiatCoinGeckoTokens(
         // delisting) fall back to the authoritative protocol-redeem NAV route
         // for supply valuation only; the published price stays with the live
         // override stage. Fail-closed: no trusted NAV -> the coin stays out.
-        let navSupplyPrice: number | undefined;
-        let navSupplyObservedAt: number | null | undefined;
+        let navSupplyPrice = mQuote?.price;
+        let navSupplyObservedAt = mQuote?.observedAt;
         const requiresClassScope = nativeWorkflow === "pinned-native-shares";
         const reserveNav = navLikeAsset && (!priceResolution || requiresClassScope)
           ? await loadReserveNavSupplyPrice(meta, db, nowSec) : null;
@@ -325,7 +332,7 @@ export async function fetchFiatCoinGeckoTokens(
           ? await fetchSusdSolayerNavPrice({ assetsById: new Map(), chainRpcs }, signal) : undefined;
         const priceForSupply = payout !== undefined ? payout?.price : navLikeAsset
           ? priceResolution?.price ?? navSupplyPrice
-          : priceResolution?.price ?? pegReferencePrice ?? usdPegDefault;
+          : priceResolution?.price ?? navSupplyPrice ?? pegReferencePrice ?? usdPegDefault;
 
         if (nativeWorkflow === "zephyr-scanner") {
           if (!zephyrProtocolStats) {

@@ -1536,18 +1536,19 @@ describe("chain dropout guard", () => {
     async function run(asset: Asset, now: number, state = emptyState(), price: number | null = 1, publication = fromPublication()) {
       mocks.contractSupply.mockClear();
       const observation = { usd: null, price }, listObservations = new Map([[asset, observation]]);
-      const unreconciledAssets = await addReviewedMissingLegs({ assets: [asset], listObservations,
+      const { unreconciled: unreconciledAssets, notStarted } = await addReviewedMissingLegs({ assets: [asset], listObservations,
         ...publication, hasGuardBaseline: (id, chain) => hasChainDropoutBaseline(state, id, chain), now });
       const result = await runGuard(asset, { now, state, unreconciledAssets, ...publication });
       settleMissingLegProvenance([asset], listObservations);
-      return { state: result.state, listed: observation.usd, seen: [mocks.contractSupply.mock.calls.length, currentSupply(asset), asset.supplyRestored] };
+      return { state: result.state, listed: observation.usd, notStarted, seen: [mocks.contractSupply.mock.calls.length, currentSupply(asset), asset.supplyRestored] };
     }
 
     it("counts Polygon USDm once through every provider and read state", async () => {
       mockLeg(1.5e6);
       // A provider zero leaves a zero baseline: it neither starts the coin nor makes the first read a pending rise.
       const zeroed = () => savedState(USDM, baseline("polygon", 0, START - DAY));
-      expect((await run(usdm(), START - 1, zeroed())).seen).toEqual([0, 5e6, undefined]);
+      expect(await run(usdm(), START - 1, zeroed())).toMatchObject({ seen: [0, 5e6, undefined], notStarted: [] });
+      expect(await run(usdm({}, 7e6), START + DAY)).toMatchObject({ seen: [0, 7e6, undefined], notStarted: ["cusd-celo:polygon"] });
       const first = usdm();
       const { state, seen } = await run(first, START, zeroed());
       expect(seen).toEqual([1, 6.5e6, undefined]);

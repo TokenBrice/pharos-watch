@@ -16,6 +16,8 @@ import {
   type V9CommonModeContext,
   resolveV9WrapperFormDiscount,
 } from "../safety-score-v9/evaluate-set";
+import { BRIDGE_OUTSIDER_REACH_MAX_AGE_SEC, compileBridgeReach, countedBridgeShare } from "../safety-score-v9/bridge-outsider-reach";
+import type { BridgeRouteControl } from "../../types/stablecoin-meta-control-schemas";
 import { resolveUnavailabilityRoots } from "../safety-score-v9/unavailability-roots";
 import { V9_CANDIDATE_POLICY_V1 } from "../safety-score-v9/policy";
 import { evaluateV9ReserveExposures } from "../safety-score-v9/backing";
@@ -68,6 +70,9 @@ function edge(upstreamAssetId: string, dependencyType: "wrapper" | "mechanism" |
     weight, failureDomains: [],
   };
 }
+
+const childPlan = (...edges: V9DependencyPlanningEdge[]) => dependencyPlan(["child", "parent"], [asset("parent"), asset("child", edges)]);
+const pairPlan = (edge: V9DependencyPlanningEdge) => dependencyPlan(["a", "b"], [asset("a"), asset("b", [edge])]);
 
 function roleEdge(
   edgeKey: string, upstreamAssetId: string, economicRole: V9DependencyEconomicRole, weight: number,
@@ -151,7 +156,7 @@ describe("buildV9DependencyEvaluationPlan", () => {
   });
 
   it("suppresses a duplicate basket role when the same upstream is serial", () => {
-    const plan = dependencyPlan(["child", "parent"], [asset("parent"), asset("child", [edge("parent", "collateral", 0.8), edge("parent", "wrapper")])]);
+    const plan = childPlan(edge("parent", "collateral", 0.8), edge("parent", "wrapper"));
     expect(plan.serialPaths).toHaveLength(1);
     expect(plan.basketPaths).toHaveLength(0);
     expect(plan.suppressedRoles).toEqual([expect.objectContaining({ reason: "serial-role-dominates", suppressedEdgeKey: "collateral:parent" })]);
@@ -164,7 +169,7 @@ describe("buildV9DependencyEvaluationPlan", () => {
       .toEqual(["slice:a", "slice:z"].map((key) => ({ key, exposure: key, evidence: [`evidence:${key}`] })));
     expect(plan.suppressedRoles).toEqual([]);
     expect(dependencyPlan(["parent", "child"], [asset("child", [...edges].reverse()), asset("parent")])).toEqual(plan);
-    expect(() => dependencyPlan(["child", "parent"], [asset("parent"), asset("child", [edges[0]!, edges[0]!])])).toThrow(/duplicate/i);
+    expect(() => childPlan(edges[0]!, edges[0]!)).toThrow(/duplicate/i);
   });
 
   it("marks SCC members and serial descendants while leaving basket consumers bounded", () => {
@@ -260,15 +265,12 @@ describe("buildV9DependencyEvaluationPlan", () => {
   });
 
   it("resolves exit, control/operator, and oracle/NAV roles from only their relevant upstream dimensions", () => {
-    const plan = dependencyPlan(["child", "parent"], [
-      asset("parent"),
-      asset("child", [
-        roleEdge("basket:parent", "parent", "basket-exposure", 0.3),
-        roleEdge("exit:parent", "parent", "exit-dependency", 0.75),
-        roleEdge("control:parent", "parent", "control-operator", 0.4),
-        roleEdge("oracle:parent", "parent", "oracle-nav", 0.6),
-      ]),
-    ]);
+    const plan = childPlan(
+      roleEdge("basket:parent", "parent", "basket-exposure", 0.3),
+      roleEdge("exit:parent", "parent", "exit-dependency", 0.75),
+      roleEdge("control:parent", "parent", "control-operator", 0.4),
+      roleEdge("oracle:parent", "parent", "oracle-nav", 0.6),
+    );
     expect(plan.serialPaths).toHaveLength(0);
     expect(plan.basketPaths).toHaveLength(1);
     expect(plan.exitPaths).toHaveLength(1);
@@ -286,9 +288,7 @@ describe("buildV9DependencyEvaluationPlan", () => {
 
   it("records unavailable exit access and preserves exact diagnostic attribution", () => {
     const rail = domain("reserve-custodian", "bank-a");
-    const plan = dependencyPlan(["child", "parent"], [
-      asset("parent"), asset("child", [{ ...roleEdge("exit:parent", "parent", "exit-dependency", 0.4, [rail]), evidenceRefIds: ["evidence:rail"] }]),
-    ]);
+    const plan = childPlan({ ...roleEdge("exit:parent", "parent", "exit-dependency", 0.4, [rail]), evidenceRefIds: ["evidence:rail"] });
     const resolved = resolveV9DependencyInputs(plan, [{ assetId: "parent", score: 90, backingScore: 90, exitScore: 84 }])
       .find((input) => input.assetId === "child")!;
     expect(resolved.cycleBlocked).toBe(false);
@@ -302,7 +302,7 @@ describe("buildV9DependencyEvaluationPlan", () => {
 
   it.each(["C", "U"] as const)("retains numeric %s role provenance for diagnostics", (cause) => {
     for (const score of [25, 80]) {
-      const plan = dependencyPlan(["child", "parent"], [asset("parent"), asset("child", [roleEdge("operator", "parent", "control-operator", 1)])]);
+      const plan = childPlan(roleEdge("operator", "parent", "control-operator", 1));
       const resolved = resolveV9DependencyInputs(plan, [{
         assetId: "parent", score: 80, backingScore: 90, controlScore: score,
         dimensionCauses: { control: cause }, causeGapIds: ["topology:missing"], limitedEvidenceCauses: [cause],
@@ -368,10 +368,10 @@ describe("buildV9DependencyEvaluationPlan", () => {
   it("rejects omissions and dependencies outside the active set", () => {
     expect(() => dependencyPlan(["a", "b"], [asset("a")])).toThrow(/exact active asset set/);
     expect(() => dependencyPlan(["a"], [asset("a", [edge("missing", "wrapper")])])).toThrow(/Invalid.*dependency/);
-    expect(() => dependencyPlan(["a", "b"], [asset("a"), asset("b", [{ ...roleEdge("invalid-role", "a", "basket-exposure", 0.5), economicRole: "unknown-role" } as never])])).toThrow(/supported economic role/);
-    expect(() => dependencyPlan(["a", "b"], [asset("a"), asset("b", [roleEdge("partial-serial", "a", "serial-claim", 0.5)])])).toThrow(/must cover the whole claim/);
-    expect(() => dependencyPlan(["a", "b"], [asset("a"), asset("b", [{ ...roleEdge("exit-without-domain", "a", "exit-dependency", 1), failureDomains: [] }])])).toThrow(/requires a failure domain/);
-    expect(() => dependencyPlan(["a", "b"], [asset("a"), asset("b", [{ ...roleEdge("control-without-evidence", "a", "control-operator", 1), evidenceRefIds: [] }])])).toThrow(/requires evidence attribution/);
+    expect(() => pairPlan({ ...roleEdge("invalid-role", "a", "basket-exposure", 0.5), economicRole: "unknown-role" } as never)).toThrow(/supported economic role/);
+    expect(() => pairPlan(roleEdge("partial-serial", "a", "serial-claim", 0.5))).toThrow(/must cover the whole claim/);
+    expect(() => pairPlan({ ...roleEdge("exit-without-domain", "a", "exit-dependency", 1), failureDomains: [] })).toThrow(/requires a failure domain/);
+    expect(() => pairPlan({ ...roleEdge("control-without-evidence", "a", "control-operator", 1), evidenceRefIds: [] })).toThrow(/requires evidence attribution/);
   });
 });
 
@@ -424,12 +424,13 @@ describe("commonModeSignalSeverity proportional materiality", () => {
   ): V9CommonModeContext => ({
     supplyExposure: { shareBySlug: new Map(Object.entries(shareBySlug)), unattributedShare, unmatchedChainLabelPoolShare, complete: supplyComplete },
     dexExposureByDomain: new Map(Object.entries(dexExposureByDomain)),
-    bridgeExposureByDomain: new Map(Object.entries(bridgeExposureByDomain).map(([key, e]) => [key, { ...e, reviewedTiersComplete: e.reviewedTiersComplete ?? true }])) as V9CommonModeContext["bridgeExposureByDomain"],
+    bridgeExposureByDomain: new Map(Object.entries(bridgeExposureByDomain).map(([key, e]) => [key, { ...e, unlocatedShare: 0, reviewedTiersComplete: e.reviewedTiersComplete ?? true }])) as V9CommonModeContext["bridgeExposureByDomain"],
   });
   const failClosed = context({}, 1, {}, {}, false);
   const defaultReviews = new Map(resolveChainMaturityAdmissionsAt().reviews.map((review) => [review.chainSlug, review]));
   const sev = (kind: Parameters<typeof commonModeSignalSeverity>[0]["kind"], key: string, ctx = failClosed) =>
     commonModeSignalSeverity({ kind, key }, ctx, materiality, defaultReviews);
+  const celo = (...args: Parameters<typeof context>) => sev("chain", "celo", context(...args));
   const BANDS = [[0.0999, "low"], [0.1, "moderate"], [0.2499, "moderate"], [0.25, "high"]] as const;
 
   it("keeps reviewed mature chains diagnostic regardless of exposure", () => {
@@ -451,26 +452,26 @@ describe("commonModeSignalSeverity proportional materiality", () => {
     expect(materiality.commonModeShareThreshold).toBe(0.1);
     expect(materiality.commonModeHighShareThreshold).toBe(0.25);
     for (const [share, severity] of BANDS) {
-      expect(sev("chain", "celo", context({ celo: share }))).toBe(severity);
+      expect(celo({ celo: share })).toBe(severity);
       expect(sev("chain", "Celo", context({ celo: share }))).toBe(severity);
     }
-    expect(sev("chain", "celo", context({}, 0))).toBe("low");
-    expect(sev("chain", "celo", context({}, 0.000812))).toBe("low");
-    expect(sev("chain", "celo", context({}, 0.1))).toBe("moderate");
-    expect(sev("chain", "celo", context({}, 0.25))).toBe("high");
-    expect(sev("chain", "celo", context({}, 0.000812, {}, {}, false))).toBe("high");
-    expect(sev("chain", "celo", context({ celo: 0.0999 }, 0.0002))).toBe("moderate");
-    expect(sev("chain", "celo", context({}, 0, {}, {}, false))).toBe("high");
+    expect(celo({}, 0)).toBe("low");
+    expect(celo({}, 0.000812)).toBe("low");
+    expect(celo({}, 0.1)).toBe("moderate");
+    expect(celo({}, 0.25)).toBe("high");
+    expect(celo({}, 0.000812, {}, {}, false)).toBe("high");
+    expect(celo({ celo: 0.0999 }, 0.0002)).toBe("moderate");
+    expect(celo({}, 0, {}, {}, false)).toBe("high");
     expect(sev("chain", "celo")).toBe("high");
-    expect(sev("chain", "celo", context({}, 0.36))).toBe("high");
+    expect(celo({}, 0.36)).toBe("high");
     expect(sev("chain", "unknown-l2", context({}, 0.36))).toBe("low");
   });
 
   it("excludes an immaterial unrecognized-label pool from the unattributed add-on (RULED D-J)", () => {
-    expect(sev("chain", "celo", context({ celo: 0.099 }, 0.099, {}, {}, true, 0.099))).toBe("low");
-    expect(sev("chain", "celo", context({ celo: 0.099 }, 0.1, {}, {}, true, 0.1))).toBe("moderate");
-    expect(sev("chain", "celo", context({ celo: 0.08 }, 0.16, {}, {}, true, 0.08))).toBe("moderate");
-    expect(sev("chain", "celo", context({ celo: 0.08 }, 0.08, {}, {}, true, 0))).toBe("moderate");
+    expect(celo({ celo: 0.099 }, 0.099, {}, {}, true, 0.099)).toBe("low");
+    expect(celo({ celo: 0.099 }, 0.1, {}, {}, true, 0.1)).toBe("moderate");
+    expect(celo({ celo: 0.08 }, 0.16, {}, {}, true, 0.08)).toBe("moderate");
+    expect(celo({ celo: 0.08 }, 0.08, {}, {}, true, 0)).toBe("moderate");
   });
 
   it("grades DEX common mode on conservative capacity bounds while mature venues stay diagnostic", () => {
@@ -486,17 +487,54 @@ describe("commonModeSignalSeverity proportional materiality", () => {
 
   it("grades bridge common mode by reviewed exposure without tier overrides", () => {
     const domainKey = "bridge-route:protocol:chainlink-ccip";
-    const bridgeCtx = (lower: number, upper: number, reviewedTiers: readonly string[], reviewedTiersComplete = true) =>
-      context({}, 0, {}, { [domainKey]: { shareBounds: { lower, upper }, reviewedTiers, reviewedTiersComplete } });
+    const ccip = (lower: number, upper: number, reviewedTiers: readonly string[], reviewedTiersComplete = true) =>
+      sev("bridge-route", "protocol:chainlink-ccip", context({}, 0, {}, { [domainKey]: { shareBounds: { lower, upper }, reviewedTiers, reviewedTiersComplete } }));
     for (const [share, severity] of BANDS) {
       for (const tier of ["canonical-rollup-bridge", "opaque-or-unknown"] as const) {
-        expect(sev("bridge-route", "protocol:chainlink-ccip", bridgeCtx(share, share, [tier]))).toBe(severity);
+        expect(ccip(share, share, [tier])).toBe(severity);
       }
     }
-    expect(sev("bridge-route", "protocol:chainlink-ccip", bridgeCtx(0.01, 0.2499, ["external-validated-network"]))).toBe("moderate");
-    expect(sev("bridge-route", "protocol:chainlink-ccip", bridgeCtx(0.01, 0.0499, ["external-validated-network"], false))).toBe("high");
-    expect(sev("bridge-route", "protocol:chainlink-ccip", bridgeCtx(0, 1, ["external-validated-network"]))).toBe("high");
+    expect(ccip(0.01, 0.2499, ["external-validated-network"])).toBe("moderate");
+    expect(ccip(0.01, 0.0499, ["external-validated-network"], false)).toBe("high");
+    expect(ccip(0.12, 1, ["external-validated-network"], false)).toBe("moderate");
+    expect(ccip(0, 1, ["external-validated-network"])).toBe("high");
     expect(sev("bridge-route", "protocol:chainlink-ccip")).toBe("high");
+  });
+
+  it("compiles what outsiders can mint or release per bridge network", () => {
+    const deploymentId = "ethereum:0xabc", observedAt = "2026-10-01", start = Date.parse(observedAt) / 1000;
+    const limit = { kind: "mint-limit", capacityTokens: 10, refillTokensPerSec: 0 };
+    const compile = (records: readonly (Record<string, unknown> | null)[], { assetId = "usdg-paxos", age = 0, unit = 1 as number | null } = {}) => {
+      const controls = records.map((record, index) => ({
+        failureDomainKeys: [["protocol:layerzero-oft", "bridge:layerzero"][index % 2]!],
+        control: {
+          capabilities: [record?.kind === "escrow" ? "escrow" : "bridge-mint"], routeRefs: [deploymentId],
+          ...(record && { outsiderReach: [{ routeRef: deploymentId, observedAt, ...record }] }),
+        } as unknown as BridgeRouteControl,
+      }));
+      const run = (rows: typeof controls) => compileBridgeReach({ assetId, deploymentId, controls: rows, clockSec: start + age,
+        tokenShare: (tokens) => unit === null ? null : tokens * unit / 100 });
+      expect(run([...controls].reverse())).toEqual(run(controls));
+      return run(controls).map(({ key, mintShare, releaseShare }) => [key, mintShare, releaseShare]);
+    };
+    const row = (mintShare: number | null, releaseShare = 0) => [["protocol:layerzero-v2", mintShare, releaseShare]];
+    const signed = { kind: "issuer-signature", signer: "paxos" }, maxAge = BRIDGE_OUTSIDER_REACH_MAX_AGE_SEC;
+    expect(compile([signed])).toEqual(row(0));
+    expect(compile([signed], { assetId: "ausd-agora" })).toEqual(row(null));
+    expect(compile([limit, { ...limit, refillTokensPerSec: 10 / 86_400 }])).toEqual(row(expect.closeTo(0.3, 9) as never));
+    expect(compile([limit, null])).toEqual(row(null));
+    expect(compile([limit, { kind: "escrow", heldTokens: 5 }])).toEqual(row(0.1, 0.05));
+    expect(compile([limit], { age: maxAge })).toEqual(row(0.1));
+    for (const options of [{ age: maxAge + 1 }, { age: -1 }, { unit: null }]) expect(compile([limit], options)).toEqual(row(null));
+    const unread = (routeKeys: string[], ...controls: string[][]) => compileBridgeReach({ assetId: "x", deploymentId, clockSec: start, tokenShare: () => 1, routeKeys,
+      controls: controls.map(([name, capability]) => ({ failureDomainKeys: [name!], control: { capabilities: [capability], routeRefs: [deploymentId] } as unknown as BridgeRouteControl })) })
+      .map(({ key, mintShare }) => mintShare ?? key);
+    expect(unread([], ["contract:a", "bridge-mint"], ["safe:b", "admin"], ["protocol:layerzero", "validator"])).toEqual(["contract:a", "protocol:layerzero-v2"]);
+    expect(unread(["contract:r", "bridge:chainlink-ccip"], ["wormhole:ntt:eurm", "admin"])).toEqual(["protocol:chainlink-ccip", "protocol:wormhole"]);
+    const counted = (mintShare: number | null, releaseShare: number, backing = 0) =>
+      countedBridgeShare({ key: "k", mintShare, releaseShare }, 0.4, backing);
+    expect([counted(null, 0), counted(0.1, 0), counted(0.9, 0), counted(0, 0.3, 0.2), counted(0, 0.2, 0.3)])
+      .toEqual([0.4, 0.1, 0.4, expect.closeTo(0.1, 9), 0]);
   });
 
   it("keeps reserve-issuer diagnostic and serial control domains high", () => {
@@ -507,7 +545,7 @@ describe("commonModeSignalSeverity proportional materiality", () => {
   });
 
   it("prices an authored failure high when unattributed supply pushes its conservative upper bound to >=25%", () => {
-    expect(sev("chain", "celo", context({ celo: 0.2 }, 0.05))).toBe("high");
+    expect(celo({ celo: 0.2 }, 0.05)).toBe("high");
   });
 
   it("resolves versioned measured-execution protocol keys to their venue family", () => {
@@ -804,8 +842,7 @@ describe("near-total admitted collateral parent limits", () => {
   });
 
   it("rejects a genuine shortfall at either gate", () => {
-    // Both final slices divide to the same binary64 weight. Even the smaller
-    // shortfall in the last case rounds to 99 if summed as a JS number.
+    // Both final slices share one binary64 weight, and a JS sum of the last case rounds to 99.
     expect(50.75999999999999 / 100).toBe(50.76 / 100);
     for (const split of [[98.99999999999999], [16.08, 16.08, 16.08, 50.75999999999999], [98, 0.9999999999999999]]) {
       const { rows, reserves } = splitClaims(split);

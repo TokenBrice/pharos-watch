@@ -140,11 +140,7 @@ describe("adaptCollateralPositions", () => {
         "0xpaxg": positionAsset("0xPAXG", "Paxos Gold", "PAXG", 18, [{ collateralBalance: "60000000000000000000" }]),
         "0xxaut": positionAsset("0xXAUT", "Tether Gold", "XAUt", 18, [{ collateralBalance: "40000000000000000000" }]),
       },
-      {
-        "0xpaxg": { price: { usd: 1 } },
-        "0xxaut": { price: { usd: 1 } },
-      },
-      0,
+      { "0xpaxg": { price: { usd: 1 } }, "0xxaut": { price: { usd: 1 } } }, 0,
     );
 
     expect(result.slices).toEqual([
@@ -158,10 +154,7 @@ describe("adaptCollateralPositions", () => {
       {
         "0xchfau": positionAsset("0xCHFAU", "AllUnity CHF", "CHFAU", 6, [{ collateralBalance: "250000000000", minted: "0", zchfDecimals: 18 }]),
       },
-      {
-        "0xchfau": { price: { usd: 1.25 } },
-      },
-      0,
+      { "0xchfau": { price: { usd: 1.25 } } }, 0,
     );
 
     expect(result.warnings?.map((warning) => warning.code) ?? []).not.toContain("unknown-asset");
@@ -170,57 +163,20 @@ describe("adaptCollateralPositions", () => {
     ]);
   });
 
-  it("emits the assets-to-liability ratio from position minted debt", () => {
-    const result = adaptCollateralPositions(
-      {
-        "0xbtc": {
-          ...COLLATERAL_POSITIONS_BY_ASSET["0xbtc"],
-          positions: [
-            {
-              collateralBalance: "100000000",
-              minted: "50000000000000000000000",
-              zchf: "0xZCHF",
-              zchfDecimals: 18,
-            },
-          ],
-        },
-      },
-      {
-        "0xbtc": { price: { usd: 100_000 }, timestamp: 1_780_000_000 },
-        "0xzchf": { price: { usd: 1.25 }, timestamp: 1_780_000_000 },
-      },
-      2,
-      undefined,
-      {},
-      1_780_000_000,
-    );
+  const zchfDebt = (minted: string) => adaptCollateralPositions(
+    { "0xbtc": { ...COLLATERAL_POSITIONS_BY_ASSET["0xbtc"], positions: [{ collateralBalance: "100000000", minted, zchf: "0xZCHF", zchfDecimals: 18 }] } },
+    { "0xbtc": { price: { usd: 100_000 }, timestamp: 1_780_000_000 }, "0xzchf": { price: { usd: 1.25 }, timestamp: 1_780_000_000 } },
+    2, undefined, {}, 1_780_000_000,
+  );
 
-    expect(result.metadata).toMatchObject({
-      totalReserveUsd: 100_000,
-      totalLiabilitiesUsd: 62_500,
-      collateralizationRatio: 1.6,
-    });
+  it("emits the assets-to-liability ratio from position minted debt", () => {
+    const result = zchfDebt("50000000000000000000000");
+    expect(result.metadata).toMatchObject({ totalReserveUsd: 100_000, totalLiabilitiesUsd: 62_500, collateralizationRatio: 1.6 });
     expect(result.warnings ?? []).not.toContainEqual(expect.objectContaining({ code: "unparseable-minted-balance" }));
   });
 
   it("fails closed on a Frankencoin position whose minted debt cannot be parsed", () => {
-    const result = adaptCollateralPositions(
-      {
-        "0xbtc": {
-          ...COLLATERAL_POSITIONS_BY_ASSET["0xbtc"],
-          positions: [{ collateralBalance: "100000000", minted: "not-an-integer", zchf: "0xZCHF", zchfDecimals: 18 }],
-        },
-      },
-      {
-        "0xbtc": { price: { usd: 100_000 }, timestamp: 1_780_000_000 },
-        "0xzchf": { price: { usd: 1.25 }, timestamp: 1_780_000_000 },
-      },
-      2,
-      undefined,
-      {},
-      1_780_000_000,
-    );
-
+    const result = zchfDebt("not-an-integer");
     expect(result.metadata).toMatchObject({ totalReserveUsd: 100_000, mintedCoverageComplete: false });
     expect(result.metadata?.totalLiabilitiesUsd).toBeUndefined();
     expectAdapterWarning(result, "unparseable-minted-balance", "degraded");
@@ -239,24 +195,12 @@ describe("adaptCollateralPositions", () => {
   it("parses large raw collateral balances through bigint decimal conversion", () => {
     const result = adaptCollateralPositions(
       {
-        "0xusdc": positionAsset("0xUSDC", "USD Coin", "USDC", 18, [
-            { collateralBalance: "100000000000000000000000123456" },
-          ]),
-        "0xdai": positionAsset("0xDAI", "Dai Stablecoin", "DAI", 18, [
-            { collateralBalance: "100000000000000000000000123456" },
-          ]),
+        "0xusdc": positionAsset("0xUSDC", "USD Coin", "USDC", 18, [{ collateralBalance: "100000000000000000000000123456" }]),
+        "0xdai": positionAsset("0xDAI", "Dai Stablecoin", "DAI", 18, [{ collateralBalance: "100000000000000000000000123456" }]),
       },
-      {
-        "0xusdc": { price: { usd: 1 } },
-        "0xdai": { price: { usd: 1 } },
-      },
-      0,
+      { "0xusdc": { price: { usd: 1 } }, "0xdai": { price: { usd: 1 } } }, 0,
     );
-
-    expect(result.metadata).toMatchObject({
-      assetCount: 2,
-      activePositionCount: 2,
-    });
+    expect(result.metadata).toMatchObject({ assetCount: 2, activePositionCount: 2 });
     expect(result.slices).toEqual([
       expectedSlice("collateral-positions-api:usdc", "USDC (USD Coin)", 50, "low", "usdc-circle", "collateral"),
       expectedSlice("collateral-positions-api:dai", "DAI (Dai Stablecoin)", 50, "low", "dai-makerdao", "collateral"),
@@ -279,10 +223,8 @@ describe("adaptCollateralPositions", () => {
 });
 
 
-// The catalog config for deuro-deuro owns the basket: runAdapter drives the
-// real nine-bridge roster, so a renamed param or dropped bridge fails the run
-// with the exact unanswered calldata. This mirror only carries the amounts the
-// assertions read back.
+// runAdapter drives the real nine-bridge roster of deuro-deuro. This mirror only
+// carries the amounts the assertions read back.
 const POSITIONS_URL = "https://api.deuro.com/ecosystem/collateral/positions/details";
 const PRICES_URL = "https://api.deuro.com/prices/mapping";
 const DEURO = "0xba3f535bbcccca2a154b573ca6c5a49baae0a3ea";
@@ -594,6 +536,7 @@ describe("collateral positions liability admission through fetch and validation"
     ["mixed Frankencoin and dEURO debt fields", { minted: "1000000000000000000", zchfDecimals: 18 }, true],
     ["missing debt identity", { deuro: undefined }, false],
     ["unknown debt identity", { deuro: "0xunknown" }, false],
+    ["unread interest before a reported start", { start: now + 1, interest: undefined }, true],
   ] satisfies Array<[string, Partial<Position>, boolean]>)("withholds an incomplete denominator: %s", async (_name, patch, unparseable) => {
     const { result, report } = await runLiabilities({ ...debtPosition, ...patch }, now);
     expect(report.valid).toBe(true);
@@ -610,9 +553,9 @@ describe("collateral positions liability admission through fetch and validation"
     }
   });
 
-  it("values dEURO debt as principal plus accrued interest", async () => {
+  it("values dEURO debt as principal plus accrued interest, also before a reported start", async () => {
     const { result } = await runLiabilities(
-      { ...debtPosition, principal: "2000000000000000000", interest: "500000000000000000" },
+      { ...debtPosition, start: now + 1, principal: "2000000000000000000", interest: "500000000000000000" },
       now,
     );
     expect(result.metadata?.mintedCoverageComplete).toBe(true);
@@ -660,8 +603,9 @@ describe("collateral positions liability admission through fetch and validation"
     expect(result.metadata).toMatchObject({ totalLiabilitiesUsd: 1.2, collateralizationRatio: 2, mintedCoverageComplete: true });
   });
 
-  it.each(["closed", "denied"] as const)("excludes %s positions from both sides", async (flag) => {
-    const { result } = await runLiabilities({ collateralBalance: "1000000", [flag]: true }, now);
+  it.each(["closed", "denied", "proposed"] as const)("excludes %s positions from both sides and the pinned read", async (flag) => {
+    const { result } = await runLiabilities({ collateralBalance: "1000000", [flag]: true, start: now + Number(flag === "proposed") }, now);
+    expect(result.warnings).toBeUndefined();
     expect(result.metadata).toMatchObject({ totalReserveUsd: 1.2, totalLiabilitiesUsd: 1.2, collateralizationRatio: 1 });
   });
 });
@@ -685,13 +629,13 @@ describe("collateral book completeness", () => {
     await expect(runAdapter("collateral-positions-api", "deuro-deuro", { network, nowSec: BRIDGE_NOW })).rejects.toThrow();
   });
 
-  it.each(["zero", "closed", "denied"] as const)("keeps an explicitly %s constituent out of the active book", (state) => {
+  it.each(["zero", "dust", "closed", "denied", "proposed"] as const)("keeps an explicitly %s constituent out of the active book", (state) => {
     const details = {
       ...POSITIONS_PAYLOAD,
-      ignored: positionAsset("0xignored", "Ignored", "DAI", 18, [{ collateralBalance: state === "zero" ? "0" : "unreadable", ...(state !== "zero" ? { [state]: true } : {}) }]),
+      ignored: positionAsset("0xignored", "Ignored", "DAI", 18, [{ collateralBalance: { zero: "0", dust: "1" }[state as string] ?? "unreadable", [state]: true, start: BRIDGE_NOW + Number(state === "proposed") }]),
     };
-    const result = adaptCollateralPositions(details, BASE_PRICES, 0, null, {}, BRIDGE_NOW);
-    expect(result.metadata?.totalReserveUsd).toBe(100_000);
+    const result = adaptCollateralPositions(details, { ...BASE_PRICES, "0xignored": { price: { usd: 1 }, timestamp: 1 } }, 0, null, {}, BRIDGE_NOW);
+    expect(result.metadata).toMatchObject({ totalReserveUsd: 100_000, sourceTimestamp: state === "dust" ? 1 : BRIDGE_NOW });
     expect(result.slices).toEqual([expectedSlice("collateral-positions-api:wbtc", "WBTC (Wrapped BTC)", 100, "medium")]);
   });
 });

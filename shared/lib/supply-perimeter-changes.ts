@@ -39,6 +39,8 @@ export const MARKET_PERIMETER_MARKERS: readonly MarketPerimeterMarker[] = [
  * one from an earlier UTC day than the deploy counts a daily row of the old quantity as new.
  */
 const RELEASE_2026_12_24_CHANGED_AT = Date.parse("2026-12-24T23:30:00Z") / 1000;
+/** The same for the release after it (#2813), planned for a merge at 07:25 UTC. */
+const RELEASE_2026_12_25_CHANGED_AT = Date.parse("2026-12-25T07:30:00Z") / 1000;
 
 /**
  * changedAt is first publication of the redefined quantity; evidence may have been read earlier.
@@ -700,6 +702,24 @@ export const SUPPLY_PERIMETER_CHANGES = [
     changedAt: RELEASE_2026_12_24_CHANGED_AT,
     chainIds: ["robinhood"],
     evidenceUrl: "https://uusd.ai/developers",
+    marketWide: false,
+  },
+  // === 2026-12-25 issuer and protocol stock (DEC-20261224-1, #2813) ===
+  // msUSD leaves out 23,757,675 tokens that Metronome holds itself (53% of 44,966,870).
+  {
+    stablecoinId: "msusd-metronome",
+    changedAt: RELEASE_2026_12_25_CHANGED_AT,
+    chainIds: ["ethereum", "optimism", "base", "plasma", "hemi"],
+    evidenceUrl: "https://etherscan.io/address/0x4c73f025a1947ec770327b9956fc61f535f72c22",
+    marketWide: false,
+  },
+  // M keeps its total. Its rows change: Solana loses the old mint's 15,470,452 M, which no bridge deposit covers. Noble's
+  // 1,267,524 M has no contract we can read and joins the Ethereum row. Linea, Soneium, RISE, Fluent, BNB Chain and Base leave it.
+  {
+    stablecoinId: "m-m0",
+    changedAt: RELEASE_2026_12_25_CHANGED_AT,
+    chainIds: ["ethereum", "solana", "noble", "linea", "soneium", "rise", "fluent", "bsc", "base", "optimism", "plume"],
+    evidenceUrl: "https://etherscan.io/token/0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b?a=0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
     marketWide: false,
   },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude

@@ -692,6 +692,44 @@ function validateExactAuthority(control: z.output<z.ZodObject<typeof AuthorityCo
   }
 }
 
+/** Issuers that sign bridge messages themselves. `BRIDGE_ISSUER_SIGNERS` holds the reviewed link to their coins. */
+const BRIDGE_ISSUER_SIGNER_VALUES = ["paxos"] as const;
+export type BridgeIssuerSigner = (typeof BRIDGE_ISSUER_SIGNER_VALUES)[number];
+
+const BridgeOutsiderReachBase = {
+  routeRef: DeploymentIdSchema,
+  observedAt: ReviewDateSchema,
+  /** Block or slot of the read. */
+  observedBlock: PositiveIntegerSchema,
+  evidence: z.string().min(12),
+  sources: z.array(StablecoinLinkSchema).min(1),
+};
+
+/**
+ * What parties outside the issuer alone could make this control mint or
+ * release on one deployment. Absent or expired means the whole supply there.
+ */
+const BridgeOutsiderReachSchema = /* @__PURE__ */ (() => z.discriminatedUnion("kind", [
+  z.object({
+    ...BridgeOutsiderReachBase,
+    kind: z.literal("issuer-signature"),
+    /** Must sign on every incoming path of the deployment. */
+    signer: z.enum(BRIDGE_ISSUER_SIGNER_VALUES),
+  }).strict(),
+  z.object({
+    ...BridgeOutsiderReachBase,
+    kind: z.literal("mint-limit"),
+    /** Full capacity in whole tokens, summed over the incoming paths. */
+    capacityTokens: z.number().finite().nonnegative(),
+    refillTokensPerSec: z.number().finite().nonnegative(),
+  }).strict(),
+  z.object({
+    ...BridgeOutsiderReachBase,
+    kind: z.literal("escrow"),
+    heldTokens: z.number().finite().nonnegative(),
+  }).strict(),
+]))();
+
 const BridgeRouteControlSchema = /* @__PURE__ */ (() => z
   .object({
     // Kebab-case without a nested quantifier: `^[a-z0-9]+(?:-[a-z0-9]+)*$` accepts
@@ -714,11 +752,24 @@ const BridgeRouteControlSchema = /* @__PURE__ */ (() => z
     controllerChain: z.string().min(1).optional(),
     controllerAddress: z.string().min(1).optional(),
     ...AuthorityControlFields,
+    outsiderReach: z.array(BridgeOutsiderReachSchema).min(1).optional(),
     sameChainSystemTransport: V9SameChainSystemTransportSchema.optional(),
   })
   .strict()
   .superRefine((control, ctx) => {
     validateExactAuthority(control, control.controllerChain, control.controllerAddress, ctx, "bridge");
+    const routeRefs = new Set(control.routeRefs.map(normalizeDeploymentId));
+    const reached = new Set<string>();
+    for (const [index, reach] of (control.outsiderReach ?? []).entries()) {
+      const routeRef = normalizeDeploymentId(reach.routeRef);
+      if (!routeRefs.has(routeRef) || reached.has(routeRef)) {
+        issue(ctx, ["outsiderReach", index, "routeRef"], "Outsider reach must bind each of this control's routeRefs at most once");
+      }
+      reached.add(routeRef);
+      if (reach.kind === "escrow" && control.capabilities.includes("bridge-mint")) {
+        issue(ctx, ["outsiderReach", index, "kind"], "An escrow balance does not limit a control that can mint");
+      }
+    }
     const transport = control.sameChainSystemTransport;
     if ((control.authorityType === "chain-consensus") !== (transport != null)) {
       issue(ctx, undefined, "Chain consensus authority requires the typed same-chain transport family");

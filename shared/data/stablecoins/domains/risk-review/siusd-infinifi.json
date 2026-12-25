@@ -123,7 +123,7 @@
         "semantics": "unknown",
         "scope": "unknown",
         "reviewDisposition": "unresolved",
-        "reviewNote": "Two RPC operators read symbol() siUSD, 18 decimals and a supply of 617,393.722544 here on 2026-12-24. At Ethereum block 26702206 OutlandVault 0x4197f2adfce9fdeb36b02e96737ddf646c841e45 held exactly that many siUSD, so these units are already inside the Ethereum total. As with iUSD, messages through PortalHub 0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61, not holder deposits, keep the two balances matched, and the 4-of-7 infiniFi Safe can upgrade the token with no timelock.",
+        "reviewNote": "Two RPC operators read symbol() siUSD, 18 decimals and a supply of 617,393.722544 here on 2026-12-24. At Ethereum block 26702206 OutlandVault 0x4197f2adfce9fdeb36b02e96737ddf646c841e45 held exactly that many siUSD, so these units are already inside the Ethereum total. As with iUSD, messages through PortalHub 0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61, not holder deposits, keep the two balances matched, and the 4-of-7 infiniFi Safe can upgrade the token with no timelock. At Base block 74775705 (2026-12-24T20:51:56Z) two RPC operators returned the same two minters of this token: PortalOutpost 0x5855e6b9b3cd6960fa3e751a87353c3e40401b9b, which mints after a message from Ethereum, and gateway 0xa171c4a6e0d73db80911a0c003508fb235f29b63, which mints against USDC deposited on Base. This is therefore not a pure lock-and-mint bridge, and the row stays unresolved.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-12-24",
         "observedBlock": 74745153,
@@ -135,6 +135,10 @@
           {
             "label": "infiniFi contract addresses documentation",
             "url": "https://docs.infinifi.xyz/dev-docs/contracts.md"
+          },
+          {
+            "label": "Verified OutlandGatewayV2 source (Base)",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x7954d563cbd9ee121a77805bce5fe3c44f296d33?fields=sources"
           }
         ]
       },
@@ -151,7 +155,7 @@
         "semantics": "unknown",
         "scope": "unknown",
         "reviewDisposition": "unresolved",
-        "reviewNote": "Two RPC operators read symbol() siUSD, 18 decimals and a supply of 2,305,271.437540 here on 2026-12-24. At Ethereum block 26702206 OutlandVault 0x77776f422b7eb0a95ccd35fbd088a5957d4408ea held exactly that many siUSD, so these units are already inside the Ethereum total. As with iUSD, messages through PortalHub 0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61, not holder deposits, keep the two balances matched, and the 4-of-7 infiniFi Safe can upgrade the token with no timelock.",
+        "reviewNote": "Two RPC operators read symbol() siUSD, 18 decimals and a supply of 2,305,271.437540 here on 2026-12-24. At Ethereum block 26702206 OutlandVault 0x77776f422b7eb0a95ccd35fbd088a5957d4408ea held exactly that many siUSD, so these units are already inside the Ethereum total. As with iUSD, messages through PortalHub 0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61, not holder deposits, keep the two balances matched, and the 4-of-7 infiniFi Safe can upgrade the token with no timelock. At Monad block 133687144 (2026-12-24T20:52:10Z) two RPC operators returned the same two minters of this token: PortalOutpost 0x7092a43ae5407666c78dbea657a1891f42b3dfcc, which mints after a message from Ethereum, and gateway 0xc8ed9fcff2f02d6b650519b2e38c6bad3a7b75fe, which mints against USDC deposited on Monad. This is therefore not a pure lock-and-mint bridge, and the row stays unresolved.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-12-24",
         "observedBlock": 133666831,
@@ -163,6 +167,10 @@
           {
             "label": "infiniFi contract addresses documentation",
             "url": "https://docs.infinifi.xyz/dev-docs/contracts.md"
+          },
+          {
+            "label": "Verified OutlandGatewayV1 source (Monad)",
+            "url": "https://sourcify.dev/server/v2/contract/143/0xe1e9f8340042c39c60cc5ae898da1b257b53f3da?fields=sources"
           }
         ]
       }

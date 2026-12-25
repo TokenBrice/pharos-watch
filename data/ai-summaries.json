@@ -1269,11 +1269,11 @@
   },
   "frax-frax": {
     "title": "Legacy FRAX, partly backed by Frax paper",
-    "text": "FRAX abandoned its {{term:algorithmic}}fractional-algorithmic{{/term}} origins for a protocol balance sheet made mostly of Frax's own tokens. On the issuer's Legacy FRAX balance sheet, FRAX, sFRAX and LFRAX far outweigh the frxUSD and Ethena USDe sleeves, while the tokenized {{term:treasury}}T-bill{{/term}} funds WisdomTree WTGXX, Superstate USTB and BlackRock BUIDL are held as reserves of Frax's successor dollar, frxUSD. That self-issued block is the problem the report card keeps flagging: the issuer publishes self-reported USD values with no independent NAV reconciliation for legacy FRAX. The {{grade}} overall grade sits beside a peg history with a long tail of episodes across more than three years of tracking, a token still prone to drift below par, and stress monitoring that has not stayed at the calm end of the scale. Frax's successor dollar, frxUSD, now sits inside the reserve. The durable constraint is circularity: a legacy dollar backed largely by its own tokens and its own liquidity.",
+    "text": "FRAX abandoned its {{term:algorithmic}}fractional-algorithmic{{/term}} origins for a protocol balance sheet made mostly of Frax's own tokens. On the issuer's Legacy FRAX balance sheet, FRAX, sFRAX and LFRAX far outweigh the frxUSD and Ethena USDe sleeves, while the tokenized {{term:treasury}}T-bill{{/term}} funds WisdomTree WTGXX, Superstate USTB and BlackRock BUIDL are held as reserves of Frax's successor dollar, frxUSD. The report card rates the peg defense as weak: holders have no right to redeem, and on 24 December 2026 the assets from outside Frax covered only about 62% of what legacy FRAX owed outside Frax. The legacy pool also reads its price feeds without checking their age. The {{grade}} overall grade sits beside a peg history with a long tail of episodes across more than three years of tracking, a token still prone to drift below par, and stress monitoring that has not stayed at the calm end of the scale. Frax's successor dollar, frxUSD, now sits inside the reserve. The durable constraint is circularity: a legacy dollar backed largely by its own tokens and its own liquidity.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
@@ -1753,11 +1753,11 @@
   },
   "buck-bucket-protocol": {
     "title": "Sui's legacy dollar in migration",
-    "text": "BUCK is Bucket Protocol's original Sui dollar, minted from {{term:overcollateralization}}overcollateralized{{/term}} {{term:cdp}}CDP{{/term}} vaults against SUI, BTC, ETH, and LSTs, with a {{term:psm}}PSM{{/term}} built to swap against USDC and USDT. It is now a legacy asset: Bucket's current stablecoin is USDB, the official migration converts BUCK to USDB 1:1 with no fee, and the V1 system is in exit-only wind-down with new CDP borrowing closed, although the legacy PSM contracts can still mint BUCK against deposits. That conversion path is load-bearing for holders, because the V1 collateral still attributable to BUCK covers only a fraction of outstanding supply, now largely USDB held in the legacy PSM reservoirs alongside CDP collateral and stable-swap LP positions, so Pharos scores no usable reserve composition. The {{term:psm}}PSM{{/term}} swap into USDC and USDT is the exit route Pharos scores, although the reservoirs behind it were effectively empty on 22 December 2026 and the practical exit runs through the USDB conversion and then USDB liquidity. The report card carries a {{grade}} overall grade. The V1 oracle topology is opaque, with forty registered collateral branches fed almost entirely by threshold-one Supra or whitelisted-rule oracles, and the admin and upgrade caps sit with a single weighted multisig whose key holders are not disclosed. The peg record is long and scarred, a long tail of episodes including one extreme crash, though recent history has been quiet. Holders therefore depend on Bucket keeping the fee-free USDB conversion open while those admin and upgrade powers remain in place.",
+    "text": "BUCK is Bucket Protocol's original Sui dollar, minted from {{term:overcollateralization}}overcollateralized{{/term}} {{term:cdp}}CDP{{/term}} vaults against SUI, BTC, ETH, and LSTs, with a {{term:psm}}PSM{{/term}} built to swap against USDC and USDT. It is now a legacy asset: Bucket's current stablecoin is USDB, the official migration converts BUCK to USDB 1:1 with no fee, and the V1 system is in exit-only wind-down with new CDP borrowing closed, although the legacy PSM contracts can still mint BUCK against deposits. That conversion path is load-bearing for holders, because the V1 collateral still attributable to BUCK covers only a fraction of outstanding supply: about $0.95 million stood against 16.1 million BUCK on 24 December 2026. Most of it is USDB in the legacy PSM reservoirs, which holders cannot withdraw directly, alongside CDP collateral and stable-swap LP positions. The {{term:psm}}PSM{{/term}} swap into USDC and USDT is the exit route Pharos scores, although the reservoirs behind it were effectively empty on 22 December 2026 and the practical exit runs through the USDB conversion and then USDB liquidity. The report card carries a {{grade}} overall grade. The V1 oracle topology is opaque, with forty registered collateral branches fed almost entirely by threshold-one Supra or whitelisted-rule oracles, and the admin and upgrade caps sit with a single weighted multisig whose key holders are not disclosed. The peg record is long and scarred, a long tail of episodes including one extreme crash, though recent history has been quiet. Holders therefore depend on Bucket keeping the fee-free USDB conversion open while those admin and upgrade powers remain in place.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-12-22",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
@@ -3377,17 +3377,17 @@
   },
   "syrupusdc-maple": {
     "title": "Institutional lending, vaulted",
-    "text": "Maple's syrupUSDC turns USDC into an ERC-4626 receipt for institutional lending. Maple's own disclosures state the token is not backed by USDC one-to-one and carries no redemption guarantee. Deposits fund overcollateralized fixed-rate loans plus supporting yield strategies held in a segregated portfolio, and value accrues through NAV. Withdrawals are served by a FIFO queue as liquidity becomes available; Maple's FAQ still cites 30 days, but its legal risk disclosure promises no maximum period. The Network Firm verifies loan collateral from custodian feeds, but only for syrupUSDC and syrupUSDT combined and without naming custodians or their allocations, so the custody evidence behind the backing pillar is incomplete. The economic-control pillar is held back because the bridge controls behind syrupUSDC's deployments on other chains remain unresolved in Pharos's review. The report card carries a {{grade}} overall grade. A private-credit book denominated in someone else's dollar carries two credit stories: the USDC dependency is scored from independent data, while borrower performance inside the pool rests on Maple's own disclosure.",
-    "updatedAt": "2026-12-24",
+    "text": "Maple's syrupUSDC turns USDC into an ERC-4626 receipt for institutional lending. Maple's own disclosures state the token is not backed by USDC one-to-one and carries no redemption guarantee. The pool mainly holds overcollateralized fixed-rate loans, RLUSD, shares of the USTB Treasury fund and USDC supplied to Aave, so syrupUSDC also depends on RLUSD and USTB. Value accrues through NAV. Withdrawals are served by a FIFO queue as liquidity becomes available; Maple's FAQ still cites 30 days, but its legal risk disclosure promises no maximum period. The Network Firm verifies loan collateral from custodian feeds for syrupUSDC, syrupUSDT and syrupUSDG, and gives an amount for syrupUSDC. It names no custodians and does not compare reserves with the tokens issued, so the custody evidence behind the backing pillar is incomplete. The economic-control pillar is held back because the bridge controls behind syrupUSDC's deployments on other chains remain unresolved in Pharos's review. The report card carries a {{grade}} overall grade. The RLUSD, USTB and Aave positions can be read on-chain, while borrower performance inside the pool rests on Maple's own disclosure.",
+    "updatedAt": "2026-12-25",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
+        "factsAsOf": "2026-12-24"
       }
     ]
   },
@@ -7380,25 +7380,11 @@
   },
   "eusd-own": {
     "title": "Robinhood Chain CDP dollar backed mostly by USDG",
-    "text": "Own eUSD is an overcollateralized dollar stablecoin on Robinhood Chain with {{supplyUsd}} in supply, minted through four risk-grouped collateral managers, Fables concentrated-liquidity LP vaults managed by EUSDLiquidityManager, and a 1:1 USDG peg stability module. On-chain reads at the November 27, 2026 review show net external backing dominated by Paxos USDG across the PSM and Fables LP vaults, alongside smaller frxUSD LP, legacy tokenized S&P 500 (eSPY) and WETH collateral positions; protocol-minted eUSD sitting inside LP ranges is excluded from external reserves. Holders can swap out 1:1 for USDG at zero fee while PSM reserves last, a route the module cannot pause, or redeem permissionlessly against riskiest positions at oracle price. The eUSD token contract is non-proxy with no transfer freeze list, yet a 3-of-5 Safe holds DEFAULT_ADMIN_ROLE without a timelock, permitting immediate minter-proxy upgrades or allowance-free burns. The economic-control pillar of the {{grade}} report card reflects that key structure. In addition, frxUSD collateral prices off the USDG Chainlink feed rather than a native feed. Security reports published in Own's repository are multi-agent adversarial reviews rather than named third-party firm audits, leaving governance custody and oracle proxy basis as the durable constraints.",
+    "text": "Own eUSD is an overcollateralized dollar stablecoin on Robinhood Chain with about 9,794 eUSD in circulation on December 24, 2026, minted through four risk-grouped collateral managers, Fables concentrated-liquidity LP vaults managed by EUSDLiquidityManager, and a 1:1 USDG peg stability module. On-chain reads at the November 27, 2026 review show net external backing dominated by Paxos USDG across the PSM and Fables LP vaults, alongside smaller frxUSD LP, legacy tokenized S&P 500 (eSPY) and WETH collateral positions; protocol-minted eUSD sitting inside LP ranges is excluded from external reserves. Holders can swap out 1:1 for USDG at zero fee while PSM reserves last, a route the module cannot pause, or redeem permissionlessly against riskiest positions at oracle price. The eUSD token contract is non-proxy with no transfer freeze list, yet a 3-of-5 Safe holds DEFAULT_ADMIN_ROLE without a timelock, permitting immediate minter-proxy upgrades or allowance-free burns. In addition, frxUSD collateral prices off the USDG Chainlink feed rather than a native feed. Security reports published in Own's repository are multi-agent adversarial reviews rather than named third-party firm audits, leaving governance custody and oracle proxy basis as the durable constraints. Pharos removed eUSD from active tracking on December 25, 2026 because it trades too rarely for a current price, not because of a reported failure.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
-    "claimTokens": [
-      {
-        "token": "grade",
-        "placeholder": "{{grade}}",
-        "source": "report-card.grade",
-        "factsAsOf": "2026-12-07"
-      },
-      {
-        "token": "supplyUsd",
-        "placeholder": "{{supplyUsd}}",
-        "source": "stablecoin.circulating-usd",
-        "factsAsOf": "2026-12-07"
-      }
-    ]
+    "factsAsOf": "2026-12-24"
   },
   "usdcx-canton": {
     "title": "Canton Network dollar backed by Circle xReserve",

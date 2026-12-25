@@ -30,7 +30,11 @@ import { getSafetyScoreV9WrapperAllocationReview, getSafetyScoreV9WrapperLocalRe
 import { computeSafetyScoreV9ReviewedTransferFactsDigest, getSafetyScoreV9ReviewedTransferFact, type SafetyScoreV9ReviewedTransferFact } from "./extension-transfer";
 import { SAME_NOTIONAL_EXIT_OBSERVATION_FRESHNESS_POLICY } from "@shared/lib/redemption-backstop-scoring";
 import { type SafetyScoreV9TransferMaterialityGeneration } from "./transfer-materiality";
-import { buildSafetyScoreV9RetainedRoutes, buildSafetyScoreV9RouteReviews } from "./extension-routes";
+import {
+  buildSafetyScoreV9RetainedRoutes,
+  buildSafetyScoreV9RouteReviews,
+  expectedTrackedStablecoinUnitValueUsd,
+} from "./extension-routes";
 import { buildSafetyScoreV9SupplyAdmission, type ReviewedProviderRowExclusionRow } from "./extension-supply";
 import { normalizeSafetyScoreV9CompilerInput, type SafetyScoreV9CompilerInput } from "./native-input";
 import { safetyScoreV9ChainRows, safetyScoreV9ChainSupplySourceGenerationId } from "./supply-attribution";
@@ -690,6 +694,12 @@ export function createSafetyScoreV9BaselineExtensionSource(
           chainRows,
           supplyAdmission.censusDiagnostics,
           reviewedIncidents,
+          (tokens) => {
+            const row = supplyReview?.selectedBridgeRoutes.find((candidate) => candidate.supplyShare > 0);
+            const unitValueUsd = expectedTrackedStablecoinUnitValueUsd(fixedInput, assetId);
+            return row === undefined || unitValueUsd === null
+              ? null : (tokens * unitValueUsd * row.supplyShare) / row.supplyUsd;
+          },
         );
         admissionPath = "controlReview";
         const incidentControlRoute = routeSafetyScoreV9ControlIncidents(

@@ -5,6 +5,7 @@ import {
   V9_AMBIGUOUS_CHAIN_ROUTE_PREFIX,
   V9_REPRESENTATION_GROUP_ROUTE_PREFIX,
   V9_UNCANONICALIZED_CHAIN_POOL_ROUTE_PREFIX,
+  V9_UNLOCATED_SUPPLY_LABEL,
 } from "@shared/lib/safety-score-v9/facts";
 import { economicPartitionInventoryDigest, economicAllocationGap } from "@shared/lib/safety-score-v9/economic-partition";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
@@ -1042,8 +1043,13 @@ function buildSupplyReview(
   const totalUsd = censusAdmitted || requiresExhaustiveProviderSupply || unreconciled !== null
     ? aggregateUsd
     : chains.reduce((sum, chain) => sum + chainRows[chain]!.current, 0);
+  // A read gap must not admit a supply that would be ineligible with every row present.
+  const { [V9_UNLOCATED_SUPPLY_LABEL]: gap, ...located } = chainRows;
+  const [firstChain] = Object.keys(located);
+  const eligibilityInput = hasEconomicSupplyPlan || !gap || firstChain === undefined ? fixedInput : { ...fixedInput, chainCirculatingById:
+    { [assetId]: { ...located, [firstChain]: { current: located[firstChain]!.current + gap.current } } } };
   if (chains.length === 0 || totalUsd === null || totalUsd <= 0 ||
-    (!censusAdmitted && requiresExhaustiveProviderSupply && !hasCompleteEligibleProviderSupply(fixedInput, assetId, options.meta ?
+    (!censusAdmitted && requiresExhaustiveProviderSupply && !hasCompleteEligibleProviderSupply(eligibilityInput, assetId, options.meta ?
       { contracts: options.meta.contracts, bridgeRouteRisk: profile } : ACTIVE_META_BY_ID.get(assetId)))) return null;
 
   const routes = profile?.routes ?? [];
@@ -1101,6 +1107,10 @@ function buildSupplyReview(
   for (const [chain, { sourceChain, supplyUsd }] of [...supplyByChain.entries()].sort(([left], [right]) =>
     compareText(left, right),
   )) {
+    if (chain === V9_UNLOCATED_SUPPLY_LABEL) {
+      addUnmatched(chain, supplyUsd, false);
+      continue;
+    }
     if (resolveChainId(sourceChain) === null) {
       // Raw provider labels are exact supply observations but not canonical
       // chain identities. Pool them conservatively so aliases cannot each

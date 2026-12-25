@@ -6,6 +6,9 @@ import {
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import type { AdapterFn, AdapterResult } from "./types";
+import { fetchOnchainRawCall } from "./onchain";
+import { decodeUint256Word } from "../../lib/evm-abi-codec";
+import { TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 import {
   buildCoverageShortfallWarnings,
   fetchIcrcLedgerTotalSupply,
@@ -34,6 +37,11 @@ const GLDT_PER_GRAM = 100;
 const BASE_UNITS_PER_GLDT = 10n ** BigInt(GLDT_DECIMALS);
 const BASE_UNITS_PER_GRAM = BASE_UNITS_PER_GLDT * BigInt(GLDT_PER_GRAM);
 
+// The issuer's own token on Ethereum and Base. The swap canister burns GLDT on the ledger before it mints there, so these
+// tokens claim the same gold on top of the ledger supply. OneSec's copies stay locked in the ledger supply.
+const OFFICIAL_EVM_TOKEN = "0x084b8b9819573a5ebc92b834e06608e0f41f383b";
+const OFFICIAL_EVM_CHAINS = ["ethereum", "base"] as const;
+
 // `FractionalizationConfig` case names from the swap canister's candid interface
 // (`get_swap_configs`). GLDT's GLD bars are uniform, so only `General` is supported.
 const GENERAL_FRACTIONALIZATION_CASE = "General";
@@ -55,7 +63,7 @@ export interface IcpGldtState {
   swapConfigs: IcpGldtSwapConfig[];
   /** Number of NFTs the swap canister holds per config, parallel to `swapConfigs`. */
   balances: bigint[];
-  /** GLDT ledger `icrc1_total_supply` in 8-dp base units. */
+  /** GLDT ledger `icrc1_total_supply` plus the official EVM supplies, in 8-dp base units. */
   supplyBaseUnits: bigint;
   /** Unverified query-signature timestamp of the swap-config read, in nanoseconds. */
   querySignatureTimeNanos: bigint | null;
@@ -303,6 +311,8 @@ export const fetchIcpGldtReserves: AdapterFn = async (_coin, config, signal, ctx
   if (supplyBaseUnits == null) {
     throw new Error(`${ADAPTER_KEY}: GLDT ledger supply could not be read`);
   }
+  // Checked before the EVM supplies are added, which could hide an empty ledger.
+  if (supplyBaseUnits <= 0n) throw new Error(`${ADAPTER_KEY}: GLDT ledger supply is not positive`);
 
   const swapConfigs = parseIcpGldtSwapConfigs(decodeCandidReply(swapQuery.reply));
 
@@ -327,11 +337,19 @@ export const fetchIcpGldtReserves: AdapterFn = async (_coin, config, signal, ctx
     return parseBalance(decodeCandidReply(query.reply));
   });
 
+  const evmSupplies = await mapWithConcurrency(OFFICIAL_EVM_CHAINS, 2, async (chain) => {
+    const supply = decodeUint256Word(await fetchOnchainRawCall({
+      chain, contract: OFFICIAL_EVM_TOKEN, data: TOTAL_SUPPLY_SELECTOR, signal, ctx,
+    }));
+    if (supply == null) throw new Error(`${ADAPTER_KEY}: official GLDT supply on ${chain} could not be read`);
+    return supply;
+  });
+
   return adaptIcpGldtState(
     {
       swapConfigs,
       balances,
-      supplyBaseUnits,
+      supplyBaseUnits: evmSupplies.reduce((total, supply) => total + supply, supplyBaseUnits),
       querySignatureTimeNanos: swapQuery.querySignatureTimeNanos,
     },
     params,

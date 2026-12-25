@@ -47,16 +47,16 @@
   "notices": [
     {
       "type": "warning",
-      "title": "Solana supply may count the same M twice",
-      "message": "DefiLlama adds the legacy mint’s balance to the newer mint’s scaled balance. These gross balances may overlap after migration. Solana coverage remains incomplete until Pharos can reconcile both mints and bridge escrow with total M issuance.",
+      "title": "15.5 million M on Solana's old mint are not counted",
+      "message": "M0 moved Solana to a new mint. On December 24, 2026, the old mint still showed 15.47 million M. The M locked on Ethereum covers the new mint and the other chains Pharos can read, but not the old mint, so Pharos leaves the old tokens out of the Solana row. The total supply shown here is the supply on Ethereum and does not change. Pharos could not read who holds the old tokens.",
       "chains": [
         "solana"
       ],
-      "asOf": "2026-12-12",
+      "asOf": "2026-12-24",
       "sources": [
         {
-          "label": "DefiLlama: Solana M supply",
-          "url": "https://github.com/DefiLlama/peggedassets-server/blob/3966fc41b8c1afc396c05b26575426ecdc0bd414/src/adapters/peggedAssets/m-by-m%5E0/index.ts#L56-L60"
+          "label": "Etherscan: M locked on Ethereum for other chains",
+          "url": "https://etherscan.io/token/0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b?a=0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd"
         },
         {
           "label": "M0: Solana mint migration",

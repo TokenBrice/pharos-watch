@@ -1,0 +1,233 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 937,
+      "reviewId": "r3rest-usd3-3jane-ethereum-20261224",
+      "assetId": "usd3-3jane",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc",
+        "controlIds": [
+          "usd3-ccip-owner-timelock",
+          "usd3-ccip-rate-limit-safe",
+          "usd3-ethereum-ccip-lockbox"
+        ]
+      },
+      "reviewedAt": "2026-12-24T21:36:03Z",
+      "reviewer": "Pharos bridge incident review 2026-12-24 (governance label)",
+      "windowStartSec": 1796842847,
+      "windowEndSec": 1798147031,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:bdd71364e084508a95f718bf",
+        "source:13e377a78bc46d4221c0d64e",
+        "source:4ce72694f50b76799aa5a5fd",
+        "source:a08edf9e3421520d6b811565",
+        "source:f932b764c878b014dd772d1a",
+        "source:0396a71671c150e9e22bfc1e",
+        "source:8861e4c71fe32f551c5bd70d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c2c9dbd6bfdf4a484fe56350",
+        "surface:97c29b2e1c38ebb999146dc0",
+        "surface:2395b6633ce21cffba19f908",
+        "surface:fcabde91d5fb0ecfcf17274b",
+        "surface:a18b99e55ebf93eb9a283ff7"
+      ]
+    },
+    {
+      "_order": 938,
+      "reviewId": "r3rest-usd3-3jane-base-20261224",
+      "assetId": "usd3-3jane",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x03bd1feb4b9be3d968d2cff39422da310a8b2f31",
+        "controlIds": [
+          "usd3-base-ccip-pool",
+          "usd3-base-upgrade-timelock",
+          "usd3-ccip-owner-timelock",
+          "usd3-ccip-rate-limit-safe"
+        ]
+      },
+      "reviewedAt": "2026-12-24T21:36:03Z",
+      "reviewer": "Pharos bridge incident review 2026-12-24 (governance label)",
+      "windowStartSec": 1796843042,
+      "windowEndSec": 1798145094,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:4d8d7a1417e10cdb1b56dc5e",
+        "source:f9fb78c6c866d81ed9ac5ce0",
+        "source:4ce72694f50b76799aa5a5fd",
+        "source:a08edf9e3421520d6b811565",
+        "source:f932b764c878b014dd772d1a",
+        "source:0396a71671c150e9e22bfc1e",
+        "source:8861e4c71fe32f551c5bd70d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c2c9dbd6bfdf4a484fe56350",
+        "surface:2d32ca752839c0c6cd02116b",
+        "surface:2395b6633ce21cffba19f908",
+        "surface:fcabde91d5fb0ecfcf17274b",
+        "surface:a18b99e55ebf93eb9a283ff7"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 5034,
+      "id": "source:bdd71364e084508a95f718bf",
+      "value": {
+        "label": "Ethereum state at block 26702859",
+        "url": "https://ethereum-rpc.publicnode.com",
+        "observedAt": "2026-12-24T21:32:51Z",
+        "location": "Block 26702859, hash 0xc0df58dd5bdcf684bf76fa735948631706363253d6718b7289dddfa7fa44b0f5; lockbox balance and remote pool also read on a second operator",
+        "excerpt": "The lockbox held 260,329.176349 USD3, equal to the supply on Base. Base is the pool's only remote chain, rate limits are on and full, and CCIP's emergency stop is not set for this route."
+      }
+    },
+    {
+      "_order": 5035,
+      "id": "source:13e377a78bc46d4221c0d64e",
+      "value": {
+        "label": "Pool and lockbox logs since creation",
+        "url": "https://rpc.mevblocker.io",
+        "observedAt": "2026-12-24T21:35:20Z",
+        "location": "Blocks 26594577 to 26702859, 70 logs",
+        "excerpt": "16 deposits, 4 withdrawals, one ownership transfer to the timelock and the setup events. No unmatched withdrawal."
+      }
+    },
+    {
+      "_order": 5036,
+      "id": "source:4ce72694f50b76799aa5a5fd",
+      "value": {
+        "label": "3Jane contract addresses",
+        "url": "https://docs.3jane.xyz/developers/addresses.md",
+        "observedAt": "2026-12-24T21:35:20Z",
+        "location": "Bridge contracts on Ethereum and Base",
+        "excerpt": "Names the same pools, lockbox and Base token that were read."
+      }
+    },
+    {
+      "_order": 5037,
+      "id": "source:a08edf9e3421520d6b811565",
+      "value": {
+        "label": "3Jane risk page",
+        "url": "https://docs.3jane.xyz/risks.md",
+        "observedAt": "2026-12-24T21:35:20Z",
+        "location": "Risks to suppliers and merchants",
+        "excerpt": "No bridge incident or suspension is described."
+      }
+    },
+    {
+      "_order": 5038,
+      "id": "source:f932b764c878b014dd772d1a",
+      "value": {
+        "label": "DefiLlama hacks list",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-24T21:04:11Z",
+        "location": "1,441 rows, all fields",
+        "excerpt": "No row concerns 3Jane, USD3 or CCIP."
+      }
+    },
+    {
+      "_order": 5039,
+      "id": "source:0396a71671c150e9e22bfc1e",
+      "value": {
+        "label": "Rekt leaderboard",
+        "url": "https://rekt.news/leaderboard",
+        "observedAt": "2026-12-24T21:04:11Z",
+        "location": "339 entries",
+        "excerpt": "No entry concerns 3Jane, USD3 or CCIP."
+      }
+    },
+    {
+      "_order": 5040,
+      "id": "source:8861e4c71fe32f551c5bd70d",
+      "value": {
+        "label": "CCIP security advisories",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security/advisories",
+        "observedAt": "2026-12-24T21:35:20Z",
+        "location": "Published advisories",
+        "excerpt": "No published security advisory."
+      }
+    },
+    {
+      "_order": 5041,
+      "id": "source:4d8d7a1417e10cdb1b56dc5e",
+      "value": {
+        "label": "Base state at block 74783202",
+        "url": "https://mainnet.base.org",
+        "observedAt": "2026-12-24T21:32:51Z",
+        "location": "Block 74783202, hash 0x6ba009fc1e4e024af139e55f0e7059d951fd2669a06fbe074e1f6713519e4cdb; same values on a second operator",
+        "excerpt": "totalSupply() 260,329.176349 USD3, equal to the Ethereum lockbox. Ethereum is the pool's only remote chain, rate limits are on and full, and CCIP's emergency stop is not set for this route."
+      }
+    },
+    {
+      "_order": 5042,
+      "id": "source:f9fb78c6c866d81ed9ac5ce0",
+      "value": {
+        "label": "Second Base operator",
+        "url": "https://base-rpc.publicnode.com",
+        "observedAt": "2026-12-24T21:32:51Z",
+        "location": "Block 74783202",
+        "excerpt": "Confirms supply, pool owner, remote pool, rate limits and the emergency stop."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2732,
+      "id": "surface:c2c9dbd6bfdf4a484fe56350",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.3jane.xyz/risks.md",
+        "finding": "3Jane's website, risk page and contract list read for bridge, CCIP, Base, incident and pause terms. No incident or suspension notice found. 3Jane links no status page, and its posts on X and Discord were not searched."
+      }
+    },
+    {
+      "_order": 2733,
+      "id": "surface:97c29b2e1c38ebb999146dc0",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.mevblocker.io",
+        "finding": "Every log of the pool and the lockbox from creation through block 26702859 was read. 16 deposits match the 16 mints on Base and 4 withdrawals match the 4 burns, amount by amount. Ownership moved once, from the deployer to the one-day timelock at block 26617603. No other caller was authorized on the lockbox."
+      }
+    },
+    {
+      "_order": 2734,
+      "id": "surface:2395b6633ce21cffba19f908",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,441 rows and all fields searched for 3Jane, USD3, Chainlink and CCIP on 2026-12-24. No row concerns 3Jane, USD3 or CCIP."
+      }
+    },
+    {
+      "_order": 2735,
+      "id": "surface:fcabde91d5fb0ecfcf17274b",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard",
+        "finding": "All 339 listed entries checked. None concerns 3Jane, USD3 or CCIP. A leaderboard is not a complete archive."
+      }
+    },
+    {
+      "_order": 2736,
+      "id": "surface:a18b99e55ebf93eb9a283ff7",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security/advisories",
+        "finding": "The provider lists no published security advisory. This does not rule out an undisclosed one."
+      }
+    },
+    {
+      "_order": 2737,
+      "id": "surface:2d32ca752839c0c6cd02116b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mainnet.base.org",
+        "finding": "Every log of the token and its pool from creation through block 74773595 was read. All 16 mints and 4 burns came through the pool and match deposits and withdrawals on Ethereum, amount by amount. Mint and burn rights were granted only to the pool. The deployer lost its admin role at block 69647745."
+      }
+    }
+  ]
+}

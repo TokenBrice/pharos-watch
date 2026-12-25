@@ -435,7 +435,23 @@
             "url": "https://forno.celo.org"
           }
         ],
-        "evidence": "At Celo block 75026011, the official GBPm NTT configuration identified Celo as the LOCKING hub with the NTT Manager 0x7895D03FfDeb14a57eF79c21C3eA14dADf2a7c3f and Wormhole Transceiver 0xcB55fE41C5437Ad6449C2978B061958C1EC1AB5f. Current reads showed the reciprocal Monad peers, threshold 1, one enabled transceiver, nominal 500,000e18 per-direction limits over 86,400 seconds, and implementation slots for both bridge contracts. The local Mento Safe (2-of-4 since 2026-12-08) is the controller of this bridge machinery."
+        "evidence": "At Celo block 75026011, the official GBPm NTT configuration identified Celo as the LOCKING hub with the NTT Manager 0x7895D03FfDeb14a57eF79c21C3eA14dADf2a7c3f and Wormhole Transceiver 0xcB55fE41C5437Ad6449C2978B061958C1EC1AB5f. Current reads showed the reciprocal Monad peers, threshold 1, one enabled transceiver, nominal 500,000e18 per-direction limits over 86,400 seconds, and implementation slots for both bridge contracts. The local Mento Safe (2-of-4 since 2026-12-08) is the controller of this bridge machinery.",
+        "outsiderReach": [
+          {
+            "routeRef": "celo:0xccf663b1ff11028f0b19058d0f7b674004a40746",
+            "kind": "escrow",
+            "heldTokens": 763,
+            "observedAt": "2026-12-24",
+            "observedBlock": 86245831,
+            "evidence": "Read from two public operators at Celo block 86245831: the Wormhole NTT manager 0x7895d03ffdeb14a57ef79c21c3ea14dadf2a7c3f runs in locking mode and holds 763.00 GBPm. It releases these tokens and mints none.",
+            "sources": [
+              {
+                "label": "GBPm bridge escrow",
+                "url": "https://celoscan.io/address/0x7895d03ffdeb14a57ef79c21c3ea14dadf2a7c3f"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "gbpm-monad-ntt-safe",

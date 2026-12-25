@@ -84,6 +84,7 @@ import {
   readSolanaTokenAccount,
 } from "../../../lib/chain-observation";
 import { observeSolanaTokenSupply } from "../../../lib/native-token-supply";
+import { scaledSolanaRawAmount } from "../../../lib/solana-observation";
 import { jsonRequestExecutor } from "../../../lib/json-request";
 import { mapWithConcurrency } from "../../../lib/concurrency";
 import type { PeggedAsset } from "../enrich-prices";
@@ -470,13 +471,14 @@ async function adjustOnChainSupplyForExcludedBalances(input: {
   };
 }
 
-async function readClockedSolanaExcludedSupply(input: {
+async function readClockedSolanaAccountSupply(input: {
   mintAddress: string;
   decimals: number;
   excludedTokenAccounts: readonly string[];
+  scaledUi?: boolean;
   signal: AbortSignal;
   chainRpcs?: Map<string, ChainRpcConfig>;
-}): Promise<{ rawSupply: bigint; excludedRaw: bigint; observedAt: number; supplySource: "onchain-circulating-supply" }> {
+}): Promise<{ rawSupply: bigint; excludedRaw: bigint; observedAt: number; supplySource: SupplementalOnChainSupplySource }> {
   const census = await fetchSolanaAccounts(
     [input.mintAddress, ...input.excludedTokenAccounts],
     input.signal,
@@ -484,25 +486,28 @@ async function readClockedSolanaExcludedSupply(input: {
   );
   const observedAt = census.observedBlock.timestamp;
   const mintAccount = census.accounts.get(input.mintAddress);
-  let mint: ReturnType<typeof readSolanaMint>;
+  let supplyRaw: bigint;
   let excludedBalances: bigint[];
   try {
-    mint = readSolanaMint(mintAccount, observedAt);
-    // A scaled-UI mint whose multiplier is 1 displays exactly its raw amounts.
-    if (mint.decimals !== input.decimals || mint.multiplier !== 1) {
+    const mint = readSolanaMint(mintAccount, observedAt);
+    // A scaled-UI mint whose multiplier is 1 displays exactly its raw amounts. Any other multiplier needs a reviewed `scaledUi` leg.
+    if (mint.decimals !== input.decimals || (input.scaledUi ? !mint.scaledUi : mint.multiplier !== 1)) {
       throw new Error("Solana mint decimals or scaled-UI accounting mismatch");
     }
+    const shown = (raw: bigint) => input.scaledUi ? scaledSolanaRawAmount(raw, mint.multiplier) : raw;
+    supplyRaw = shown(mint.rawSupply);
     excludedBalances = input.excludedTokenAccounts.map((accountAddress) =>
-      readSolanaTokenAccount(census.accounts.get(accountAddress), input.mintAddress, mintAccount!.owner).amount,
+      shown(readSolanaTokenAccount(census.accounts.get(accountAddress), input.mintAddress, mintAccount!.owner).amount),
     );
   } catch (error) {
     throw new OnchainSupplyValidationError(error instanceof Error ? error.message : String(error));
   }
-  const adjustedRaw = computeExcludedBalanceAdjustedSupplyRaw(mint.rawSupply, excludedBalances);
+  const adjustedRaw = computeExcludedBalanceAdjustedSupplyRaw(supplyRaw, excludedBalances);
   if (adjustedRaw == null) {
     throw new OnchainSupplyValidationError("configured Solana excluded balances are greater than or equal to total supply");
   }
-  return { rawSupply: adjustedRaw, excludedRaw: mint.rawSupply - adjustedRaw, observedAt, supplySource: "onchain-circulating-supply" };
+  return { rawSupply: adjustedRaw, excludedRaw: supplyRaw - adjustedRaw, observedAt,
+    supplySource: excludedBalances.length > 0 ? "onchain-circulating-supply" : "onchain-total-supply" };
 }
 
 /** Mints of one token on Solana can be exchanged for each other, so their supplies add up only at one slot. */
@@ -581,6 +586,7 @@ export async function fetchOnChainSupplyForContract(input: {
     hotwallet?: readonly string[];
     stellarAssetCode?: string;
     excludedTokenAccounts?: readonly string[];
+    scaledUi?: boolean;
     excludedHolders?: readonly string[];
     excludedDeposits?: CuratedOnchainSupplyContractConfig["excludedDeposits"];
   };
@@ -657,13 +663,14 @@ export async function fetchOnChainSupplyForContract(input: {
     const stellarAddress = input.curated?.stellarAssetCode
       ? `${input.curated.stellarAssetCode}-${supplyContract.address}`
       : supplyContract.address;
-    const hasSolanaExcludedAccounts = family === "solana" && Boolean(input.curated?.excludedTokenAccounts?.length);
+    const readsSolanaAccounts = family === "solana" && Boolean(input.curated?.excludedTokenAccounts?.length || input.curated?.scaledUi);
     const clockedSupply: { rawSupply: bigint; excludedRaw?: bigint; observedAt: number; supplySource?: SupplementalOnChainSupplySource } | null | undefined =
-      hasSolanaExcludedAccounts
-        ? await readClockedSolanaExcludedSupply({
+      readsSolanaAccounts
+        ? await readClockedSolanaAccountSupply({
           mintAddress: supplyContract.address,
           decimals,
-          excludedTokenAccounts: input.curated!.excludedTokenAccounts!,
+          excludedTokenAccounts: input.curated!.excludedTokenAccounts ?? [],
+          scaledUi: input.curated!.scaledUi,
           signal: supplySignal,
           chainRpcs: input.chainRpcs,
         })
@@ -692,7 +699,7 @@ export async function fetchOnChainSupplyForContract(input: {
       observedAt = clockedSupply.observedAt;
       const stateAge = Math.floor(Date.now() / 1000) - observedAt;
       const maxFutureSkew = LEDGER_CLOCK_SKEW_FAMILIES.has(family) ? NAV_SUPPLY_LEDGER_FRESHNESS.maxFutureSkewSec : 0;
-      if ((stateClockRequired || hasSolanaExcludedAccounts) && (stateAge < -maxFutureSkew || stateAge > JOINED_SUPPLY_OBSERVATION_MAX_AGE_SEC)) {
+      if ((stateClockRequired || readsSolanaAccounts) && (stateAge < -maxFutureSkew || stateAge > JOINED_SUPPLY_OBSERVATION_MAX_AGE_SEC)) {
         return reject("supply-state-stale-or-future");
       }
     }
@@ -968,6 +975,8 @@ export async function fetchCuratedAggregateOnChainMcap(
   let canonicalResult: ContractOnChainMcapResult | null = null;
   let representationMcap = 0;
   let representationExcludedSupply = 0;
+  let addedMcap = 0;
+  let addedSupply = 0;
   const representationLegs: ContractOnChainMcapResult[] = [];
   // Read a bounded batch of legs before opening the next one; bodies drain
   // inside each reader. The first leg stays alone so an unreadable roster
@@ -1014,6 +1023,9 @@ export async function fetchCuratedAggregateOnChainMcap(
       if (canonicalSupplyChain) {
         if (result.chain === canonicalSupplyChain) {
           canonicalResult = result;
+        } else if (batch[index]!.config.addsToCanonical) {
+          addedMcap += result.mcap;
+          addedSupply += result.nativeSupply ?? Number.NaN;
         } else {
           representationMcap += result.mcap;
           representationExcludedSupply += result.excludedSupply ?? 0;
@@ -1143,6 +1155,8 @@ export async function fetchCuratedAggregateOnChainMcap(
         chainId: canonicalResult.chain,
       };
     }
+    totalMcap += addedMcap;
+    totalNativeSupply += addedSupply;
   }
 
   if (

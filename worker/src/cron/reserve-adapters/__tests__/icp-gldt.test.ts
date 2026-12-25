@@ -6,6 +6,7 @@ import { promisify } from "node:util";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { decodeCandidReply, icpLabelId, icpLebEncode, icpPrincipalBytes, icpPrincipalText, queryIcpCanister } from "../icp";
 import { jsonResponse, mockFetch } from "@shared/test-utils/mock-fetch";
+import { buildChainRpcs } from "../../../lib/chain-registry";
 import { decodeIcpQueryFixture, icpReplyFixtureResponse } from "./icp-gldt.test-support";
 import { expectedSlice, expectValidAdapterOutput, resolveAdapterCoin } from "./reserve-adapter.test-support";
 import {
@@ -27,10 +28,8 @@ const PARAMS = {
   risk: "low" as const,
 };
 
-// Live `get_swap_configs` reply from the GLDT swap canister (221 bytes). Its
-// `GeneralFractionalizationConfig` declares `division, ledger_id, swap_fee`; a
-// hand-written fixture had assumed `division, swap_fee, ledger_id`, which made
-// every prod run fail on `swap_fee is not a candid nat`.
+// Live `get_swap_configs` reply of the GLDT swap canister (221 bytes). The field order
+// is `division, ledger_id, swap_fee`; another order failed every production run.
 const SWAP_CONFIG_REPLY = JSON.parse(
   readFileSync(join(FIXTURES_DIR, "icp-gldt-get-swap-configs.json"), "utf8"),
 ) as { capturedAt: string; source: string; replyHex: string };
@@ -51,6 +50,14 @@ const SWAP_CONFIGS = [
 ];
 
 const BALANCES = [85n, 26n, 6n, 5n];
+const CTX = { chainRpcs: buildChainRpcs() };
+/** Supply of the official EVM token: 300 GLDT on Ethereum, none on Base. */
+const word = (value: bigint) => `0x${value.toString(16).padStart(64, "0")}`;
+const evmSupplyRoute = (onEthereum: () => string | null = () => word(30_000_000_000n)) => ({
+  match: (request: Request) => ["ethereum", "base"].some((chain) =>
+    CTX.chainRpcs.get(chain)!.endpoints.some(({ url }) => request.url.startsWith(url))),
+  respond: (request: Request) => jsonResponse({ jsonrpc: "2.0", id: 1, result: request.url.includes("eth") ? onEthereum() : word(0n) }),
+});
 // Recorded census supply: 594,499.7 GLDT in 8-dp base units.
 const SUPPLY = 59_449_970_000_000n;
 
@@ -66,10 +73,8 @@ function state(overrides: Partial<IcpGldtState> = {}): IcpGldtState {
 
 describe("ICP wire codecs", () => {
   it("rejects malformed CBOR and preserves boundary fallback in-process", async () => {
-    // The bounded input list is the PR-tier proof of the rejection/fallback
-    // branch; the deep-nesting vector and the external kill deadline stay in
-    // the nightly child-process case below, where a decoder hang cannot wedge
-    // a PR worker.
+    // PR-tier proof of the rejection branch; the deep-nesting vector and the kill
+    // deadline stay in the nightly child-process case below.
     const malformed = [
       "", "5f", "5f58", "5f5801", "5f4100", "5f6100ff", "5f5fff",
       "58", "5900", "5a000000", "5bffffffffffffffff", "5b0000000000000002ff",
@@ -216,10 +221,8 @@ describe("parseIcpGldtSwapConfigs", () => {
 
 describe("encodeIcpGldtBalanceOfArg", () => {
   it("encodes the icrc7_balance_of account the way the canister's candid parser accepts", () => {
-    // The canister traps on a record field that inlines a composite opcode
-    // ("unknown opcode -18": an inline `opt` subaccount), so composite field
-    // types must be type-table references. The live canisters answered
-    // 85/26/6/5 for exactly these bytes.
+    // The canister traps on an inline composite field type ("unknown opcode -18"), so
+    // these must be type-table references. Live canisters answered 85/26/6/5 for these bytes.
     expect(Buffer.from(encodeIcpGldtBalanceOfArg(SWAP)).toString("hex")).toBe(
       "4449444c046d7b6e006c02b3b0dac30368ad86ca8305016d02010301010a0000000002300223010100",
     );
@@ -306,9 +309,10 @@ describe("fetchIcpGldtReserves query boundary", () => {
           request.url.includes(`/canister/${SWAP}/`) ? SWAP_CONFIG_REPLY.replyHex : "4449444c016d77010001ff",
           "hex",
         ))) },
+      evmSupplyRoute(),
     ], { requireMatch: true });
     const { coin, config } = resolveAdapterCoin("icp-gldt", "gldt-gold-dao");
-    await expect(fetchIcpGldtReserves(coin, config, new AbortController().signal)).rejects.toThrow(/is negative/);
+    await expect(fetchIcpGldtReserves(coin, config, new AbortController().signal, CTX)).rejects.toThrow(/is negative/);
   });
 
   it.each([
@@ -340,12 +344,15 @@ describe("fetchIcpGldtReserves query boundary", () => {
     const expectedExpiry = BigInt(nowMs + 300_000) * 1_000_000n;
     vi.spyOn(Date, "now").mockReturnValue(nowMs);
     const queries: Array<{ canisterId: string; methodName: string; expiry: bigint; integerHeaders: number[] }> = [];
+    let officialOnEthereum: string | null = word(30_000_000_000n);
+    let ledgerSupply = SUPPLY.toString();
     const failedHosts: string[] = [];
     const fetchSpy = mockFetch([
       {
         match: `https://icrc-api.internetcomputer.org/api/v1/ledgers/${LEDGER}`,
-        respond: () => jsonResponse({ icrc1_metadata: { icrc1_total_supply: SUPPLY.toString() } }),
+        respond: () => jsonResponse({ icrc1_metadata: { icrc1_total_supply: ledgerSupply } }),
       },
+      evmSupplyRoute(() => officialOnEthereum),
       {
         match: (request) => new URL(request.url).pathname.endsWith("/query"),
         respond: async (request) => {
@@ -382,15 +389,21 @@ describe("fetchIcpGldtReserves query boundary", () => {
     ], { requireMatch: true });
     const { coin, config } = resolveAdapterCoin("icp-gldt", "gldt-gold-dao");
 
-    const result = await fetchIcpGldtReserves(coin, config, new AbortController().signal);
+    const result = await fetchIcpGldtReserves(coin, config, new AbortController().signal, CTX);
 
     expectValidAdapterOutput("icp-gldt", result, { now: Math.floor(nowMs / 1000) });
     expect(result.metadata?.totalReserveQuantity).toBeCloseTo(5945, 6);
-    expect(result.metadata?.supplyTokens).toBeCloseTo(594_499.7, 6);
+    expect(result.metadata?.supplyTokens).toBeCloseTo(594_799.7, 6);
     expect(queries).toHaveLength(5);
     expect(queries.map((query) => query.canisterId).sort()).toEqual([SWAP, ...SWAP_CONFIGS.map((config) => config.canisterId)].sort());
     expect(queries.every((query) => query.expiry === expectedExpiry && query.integerHeaders.length === 1)).toBe(true);
     expect(failedHosts.length > 0).toBe(boundaryHost === "ic0.app");
     fetchSpy.assertAllRoutesUsed();
+    for (const unread of [null, "0x00"]) {
+      officialOnEthereum = unread;
+      await expect(fetchIcpGldtReserves(coin, config, new AbortController().signal, CTX)).rejects.toThrow(/official GLDT supply on ethereum/);
+    }
+    ledgerSupply = "0";
+    await expect(fetchIcpGldtReserves(coin, config, new AbortController().signal, CTX)).rejects.toThrow(/ledger supply is not positive/);
   });
 });

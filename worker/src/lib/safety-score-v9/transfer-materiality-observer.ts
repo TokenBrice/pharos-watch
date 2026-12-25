@@ -399,8 +399,11 @@ export async function observeSolanaChainPartitions(
         }))));
     // The latest second this read can end; the capture checks each row against the real scoring clock.
     const readEndSec = Math.ceil((Date.now() + chainTimeoutMs) / 1_000);
-    return await observeChainDeployments("solana", targets, readEndSec, input.chainRpcs,
+    const rows = await observeChainDeployments("solana", targets, readEndSec, input.chainRpcs,
       { ...DEFAULT_DEPENDENCIES, ...dependencyOverrides }, timeout.signal);
+    // A reader can answer after the deadline without noticing the abort.
+    throwIfAborted(timeout.signal);
+    return rows;
   } catch {
     throwIfAborted(input.signal);
     return new Map();

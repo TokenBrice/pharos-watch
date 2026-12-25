@@ -162,6 +162,7 @@ export function resolveSupplementalPrice(
 
   const dlEntry = priceData.coins[`coingecko:${geckoId}`];
   const dlPrice = toPositiveFiniteNumber(dlEntry?.price);
+  const direct = resolveSupplementalCoinGeckoPrice(cgData, geckoId);
   if (dlPrice != null) {
     const observedAt = toPositiveFiniteNumber(dlEntry?.timestamp) ?? null;
     const resolution = {
@@ -171,10 +172,11 @@ export function resolveSupplementalPrice(
       observedAtMode: observedAt != null ? "upstream" as const : null,
     };
     const freshResolution = normalizeFreshSupplementalPriceResolution(resolution);
-    if (freshResolution) return freshResolution;
+    // A quote without an upstream time never beats a dated one.
+    if (freshResolution && (freshResolution.observedAt != null || direct?.observedAt == null)) return freshResolution;
   }
 
-  return resolveSupplementalCoinGeckoPrice(cgData, geckoId);
+  return direct;
 }
 
 export function resolveSupplementalCoinGeckoPrice(cgData: CoinGeckoMcapData, geckoId?: string): SupplementalPriceResolution | null {

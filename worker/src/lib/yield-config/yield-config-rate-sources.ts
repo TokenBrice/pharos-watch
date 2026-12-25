@@ -79,7 +79,10 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
     "0xea953ea6634d55dac6697c436b1e81a679db5882", 18, "unitas", "Unitas savings (sUSDu)"),
   erc4626Rate("susdc-spark", "ethereum", "0x28b3a8fb53b741a8fd78c0fb9a6b2393d896a43d", 6, 6, 6),
   erc4626Rate("susdt-spark", "ethereum", "0xe2e7a17dff93280dec073c995595155283e3c372", 6, 6, 6),
-  erc4626Rate("syrupusdc-maple", "ethereum", "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b", 6, 6, 6),
+  // The `maple-syrup-pool` reserve adapter names no single asset; asset() is USDC.
+  erc4626Rate("syrupusdc-maple", "ethereum", "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b", 6, 6, 6, {
+    assetCoinId: "usdc-circle", expectedAssetAddress: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+  }),
   erc4626Rate("syrupusdt-maple", "ethereum", "0x356b8d89c1e1239cbbb9de4815c39a1474d5ba7d", 6, 6, 6),
   erc4626Rate("yvusdc-yearn", "ethereum", "0xbe53a109b494e5c9f97b9cd39fe969be68bf6204", 6, 6, 6),
   erc4626Rate("gtusdc-gauntlet", "ethereum", "0xdd0f28e19c1780eb6396170735d45153d261490d", 18, 6, 6),

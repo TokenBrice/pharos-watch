@@ -30,15 +30,15 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/incident-reviews-v1.json",
-      "sha256": "85f415d99aa06b10510afe62761635127c33b42161bb9b5a7df06a087d853f95"
+      "sha256": "efc6d86070769477718d5a7c8e9758216a5a3fdf6c7080ee8566b0c3b4fe34e5"
     },
     {
       "path": "shared/data/safety-score-v9/incident-runtime-v1.generated.json",
-      "sha256": "7f6c12d769f0d1ddab5e90946d19bcf6ab047777fc22331019934e80889133c0"
+      "sha256": "2e32cead9c5ecf7461a5ccb007a2b33b5c04f4e43e1e10d45f0844fa58b69d0b"
     },
     {
       "path": "shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json",
-      "sha256": "376ddaff3793c22ab1d1c56e4a0deaa8412d254d5c9f174b1f8b04b170af7188"
+      "sha256": "b439e2431b91d91f9d75c69662cc3dc33a70e0f454fcbd2b2318de5f1226b148"
     },
     {
       "path": "shared/data/safety-score-v9/lane-screening-emitter-inventory-v1.json",
@@ -50,11 +50,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/mechanism-review-overlays-v1.json",
-      "sha256": "0913441d477c1dfd0d7ebc3ef26c948de3aa6e159b7dc6f30e1303a31470614b"
+      "sha256": "a9ff6f9533b194bda7d01a5b2f76da418267117b45a12148e218edadae62adf3"
     },
     {
       "path": "shared/data/safety-score-v9/methodology-policy-candidate-v1.json",
-      "sha256": "4489e546762219978098792d2dff91697295223ae1a1e340a04eb1d5833128c6"
+      "sha256": "4a8f5f4d18d89f0405ba93bb60c30d0a239832c5d2dec129465fc9c7fdc078db"
     },
     {
       "path": "shared/data/safety-score-v9/reserve-bound-facts-v1.json",
@@ -70,7 +70,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/supply-attribution-reviews-v1.json",
-      "sha256": "71ff513450384d34d3de365cc2ce45f4870001c2c4cd276baef683b73ca8b517"
+      "sha256": "c592b3fdea81a6eba316277e7a62561b7a18d72ebe545849b3dffadf7a055d5d"
     },
     {
       "path": "shared/data/safety-score-v9/transfer-review-overlays-v1.json",
@@ -86,19 +86,19 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/stablecoins/coins.generated.json",
-      "sha256": "d0bb08af8b77183aec6e3d428b5d314378f355a2d3aa04b7ca17ab63cc81db2f"
+      "sha256": "521d58f43ed0b6bdeee83a39c3e904c0457ce67629a82db954ae3ebf83104a20"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-full.generated.json",
-      "sha256": "69230244b2af016e7c06e621e8b770c5a118b654c0ae1e7ef6eaf767426e8c82"
+      "sha256": "89bf6126a2b3ef3bb0ea25d8e4acc5e670292ad4b1a1028c7f6fae83005b3034"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-runtime.generated.json",
-      "sha256": "9087677a3bffb60b42204406ae9607b0f7d76caeb9e39e02d356a588978903f5"
+      "sha256": "6b80f1f6c1454345a353a699265eb5c05a3a9bcd104de4d59e27ecb61739038e"
     },
     {
       "path": "shared/data/stablecoins/listing-decisions.json",
-      "sha256": "f351f878fe34ef9caa0e3fe8d762ce3005a8520f9ee0b0a6ad9ff05e3d690ee3"
+      "sha256": "142363687503cd586e6a447c475748ce98139974403733bb390c73a5971549c1"
     },
     {
       "path": "shared/lib/abort.ts",
@@ -115,6 +115,10 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     {
       "path": "shared/lib/chain-rpc-registry.ts",
       "sha256": "07634124fafb230b8e11abcc711f2f3f186c39c96d962fa47f454d3173adbba5"
+    },
+    {
+      "path": "shared/lib/chains/circulating.ts",
+      "sha256": "a3a5979df78a2a68518eb1508dced4be95bdd7c34914a9e90e052a13042df35a"
     },
     {
       "path": "shared/lib/chains/index.ts",
@@ -205,6 +209,10 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "sha256": "85ceafdcef84c5c50b025f2d7d3e3f0975892680b97c7e5ad903acf153311af7"
     },
     {
+      "path": "shared/lib/evm-rpc-capabilities.ts",
+      "sha256": "c167d779dc6ddde235aa95698942952af0cafe7512a7b487c33137dcb3f4821c"
+    },
+    {
       "path": "shared/lib/exit-route-capacity-point.ts",
       "sha256": "c238a0638b113ffd35ab9c104b97ab111ab6114db4b99ef7cdaaa7807cbf3d09"
     },
@@ -247,6 +255,10 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     {
       "path": "shared/lib/onchain-supply-excluded-representations.ts",
       "sha256": "983c22d32e78c00a613d8cc01bf3b4e9ef4a6c77e2878fc2ade1e9dbef7f36db"
+    },
+    {
+      "path": "shared/lib/onchain-supply-probe.ts",
+      "sha256": "daedf9cea2f3bd2f2ed4b07b0d8371722fe68c7caad59eed90713be13a687629"
     },
     {
       "path": "shared/lib/p4-exit-route-amm-simulation.ts",
@@ -346,11 +358,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/redemption-backstop-configs/offchain-issuer/commodity.ts",
-      "sha256": "5f79dde66d1e8db0442fb6f31a83addd91f8a04881c63028f0765dc234744728"
+      "sha256": "bb226687e333b546e44e8fb1f82407016920ef8c92bc0258c15cb8e1ec6c56f6"
     },
     {
       "path": "shared/lib/redemption-backstop-configs/offchain-issuer/coverage-and-stablecoin-audit.ts",
-      "sha256": "fd388ef99358d8d00b25098372ca678310d1b0b865513eca4f146a121bea82de"
+      "sha256": "d4061be74482509ef7db96e977ff31fbab44b48445c9c1cdff17831b37bb3611"
     },
     {
       "path": "shared/lib/redemption-backstop-configs/offchain-issuer/discovery.ts",
@@ -378,7 +390,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/redemption-backstop-configs/psm-and-basket.ts",
-      "sha256": "b0f8f83a844029f85bd131e2f829988ed40f3828af85f7b940bc37364730a32c"
+      "sha256": "a56248b3abf77fc8b57b526b4730eb9628f0f2ec73448da95f5aa12558a2a5e4"
     },
     {
       "path": "shared/lib/redemption-backstop-configs/queue-redeem.ts",
@@ -530,7 +542,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/backing.ts",
-      "sha256": "13650ae7f63952b6b46460bfb59055815a37d2ede4689f50c9556fcefcdc2e14"
+      "sha256": "1188212a102f71c198d5ab9e6edf7c7b6f9b539ebbfe6b43cfadbe2a31371cd0"
+    },
+    {
+      "path": "shared/lib/safety-score-v9/bridge-outsider-reach.ts",
+      "sha256": "f3370728163ffaab86848b1cd06e2f93d3e02116792e235129ba16f41f20e079"
     },
     {
       "path": "shared/lib/safety-score-v9/compile.ts",
@@ -538,7 +554,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/control-bridge-join.ts",
-      "sha256": "808dfa05fcde9aa33d27ebc09f13cede045aeec5db48a9684f083e271944ab24"
+      "sha256": "4b3153a8233472629035355f4aac099de47a99dc3adffb1cf49e1b2362637eb7"
     },
     {
       "path": "shared/lib/safety-score-v9/control-component-keys.ts",
@@ -550,7 +566,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/control-primitives.ts",
-      "sha256": "956fd8381b64ea56414ae551c3f04fe75bbbf337ef3b61a787e0b4b37f56f276"
+      "sha256": "68d3853c9d06c2da78987054e33d2a38134083016c9d7d02e836f30b693683fd"
     },
     {
       "path": "shared/lib/safety-score-v9/control-scope.ts",
@@ -558,7 +574,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/control.ts",
-      "sha256": "add4e568a13f406aeb060db96822874a4dcd650bab6ceb594702e708bdc8b7fa"
+      "sha256": "d61f14cdb603ab949c976e729716d599b6c83b558ee6824dcc00b1528a371468"
     },
     {
       "path": "shared/lib/safety-score-v9/dependencies.ts",
@@ -570,15 +586,15 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/economic-partition.ts",
-      "sha256": "44de945f61966e7c5a236255a6e22cf2406bbc2b3494fb6090fea62e141b42f7"
+      "sha256": "dcaacfefdba1fe9bfa0cf27afc4bae4f0b0706e6e0b01a70e4c770ff5a327edc"
     },
     {
       "path": "shared/lib/safety-score-v9/evaluate-asset.ts",
-      "sha256": "6bca07dc9bff354ddcfcbc4e37f7804d2445d041d62d1b1ddbf43635a71e7c18"
+      "sha256": "58984214384811e57432952336b1bda4e635d1da141ab89edf63f6e5c6a06fdc"
     },
     {
       "path": "shared/lib/safety-score-v9/evaluate-set.ts",
-      "sha256": "d51d0db0604e49d86a78383aa93eeab8a9a1e43e8784f74938b7640b4a82a396"
+      "sha256": "80e9d8282dc5c5540c2ebd5357312afc320ada6b2025e7fa6a322bf5d4ccb28f"
     },
     {
       "path": "shared/lib/safety-score-v9/evidence.ts",
@@ -602,11 +618,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/facts.ts",
-      "sha256": "960fe0fa4de56a4ce10cdeb8f92e5d9459c8ea113a58a48b5a654fbdad171ad1"
+      "sha256": "1a4130d54e65cf9f94e37f9008cd4c234655e3f0d092229ff507023b456abd63"
     },
     {
       "path": "shared/lib/safety-score-v9/formula.ts",
-      "sha256": "5a2b13fecec5911a85ed5e08650131f98f8f113b760f02ea5c55637f0a79a755"
+      "sha256": "955fbd208e435eb4ddae8e46ae4905215bcfcffbfd7dda1e8933664cc0926ad3"
     },
     {
       "path": "shared/lib/safety-score-v9/gap-index.ts",
@@ -714,7 +730,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/score.ts",
-      "sha256": "9387365b2e954cda68cc67cef05b849fc21aaf7bca4056338f6d1ca333cf1368"
+      "sha256": "5913e82af3130e9c7e7cc3e29dc7e87c8092b4505878829fffd8ff72748ba1d2"
     },
     {
       "path": "shared/lib/safety-score-v9/stress.ts",
@@ -793,6 +809,10 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "sha256": "886f5db2b6dcff5a0cd2d09e29721ac9739b1ab2eb137633ab1e58cb9beb00fa"
     },
     {
+      "path": "shared/lib/supply-perimeter-changes.ts",
+      "sha256": "9809c9c75f7b7cc5022f2cfa1a552880328dbc293c1ddbe8211d7381cffcb768"
+    },
+    {
       "path": "shared/lib/supply.ts",
       "sha256": "c9954b01d72e1f5a2ca44961a330ac6256ee39a98330e39efd21f680cd3c7598"
     },
@@ -807,6 +827,10 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     {
       "path": "shared/lib/type-guards.ts",
       "sha256": "83706c5817593e80545524e0b6f5b863d70006c4598e14c1de01c0c6b3b90cf6"
+    },
+    {
+      "path": "shared/types/aggregate-universe-constants.ts",
+      "sha256": "b87694c9dfc98dae752206921f79a78be024028c74c64efa1b91517851c62921"
     },
     {
       "path": "shared/types/bluechip.ts",
@@ -898,7 +922,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/live-reserve-adapter-declarations.ts",
-      "sha256": "b2bfa9272aa57ec0e33ca19810839992e8418920760b2f3f53dca2c21af2a2b3"
+      "sha256": "6540e0821c79c6bf9c907afe86b5d6238f2c9d070820aa41ce51c1c37bb6acaa"
     },
     {
       "path": "shared/types/live-reserve-adapter-policy.ts",
@@ -906,7 +930,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/live-reserve-core.ts",
-      "sha256": "c22ca5c3c0ab2654b8780c276668773bbcb8855f88d95196a8c01b41f245bbb8"
+      "sha256": "c37cfc1d8fa31b21f13fe4fda67a026d47fcd3f0e45681d4a6269657af12d3c6"
     },
     {
       "path": "shared/types/measured-execution.ts",
@@ -1026,7 +1050,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/safety-score-v9-facts.ts",
-      "sha256": "bad6a9e44d9f7b5d2e54c23ddc40db2026e3c03adab4379f05d6291160e66b8d"
+      "sha256": "cf5839e81a7a153fa897ca5cd0abe6215c9a787ed28c4d9347bdd0fd65891dcd"
     },
     {
       "path": "shared/types/safety-score-v9-grade.ts",
@@ -1149,12 +1173,16 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "sha256": "a22d0015736d5d6e270cd8a107a32e65bf89a46e7634ca8137318f0941e52bb9"
     },
     {
+      "path": "shared/types/sfrax-supply.ts",
+      "sha256": "554f3a7bab75dd3b5113c578183be1aef75ecea9ee55a3b11d8cfa0631707aa9"
+    },
+    {
       "path": "shared/types/stablecoin-lifecycle.ts",
       "sha256": "3de378c6dd1834ba700c52ecfb232e24bf31df637e11f9d5c593e43b9abbc911"
     },
     {
       "path": "shared/types/stablecoin-meta-control-schemas.ts",
-      "sha256": "892df6eca1f13e14f8e4faacec5ff92c0d6b59e9fa0df0489a2351fa452bc064"
+      "sha256": "8e227d4130d8df97c9e167efdc6fca8651f012d03b2c213e7c5fad8f2195caa3"
     },
     {
       "path": "shared/types/stablecoin-meta-mint-authority-refinements.ts",
@@ -1254,7 +1282,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-bridge.ts",
-      "sha256": "f23939ef0447cd26fc638ccde7ab917c7de734aae875ebceedc9bc005c24496a"
+      "sha256": "f253668f9cb5b366538d2101c2f6336d1aa8644d88e60d88876cefddca9a64a4"
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-dependencies.ts",
@@ -1270,7 +1298,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-mint.ts",
-      "sha256": "6ef872209fea1e51a50f4adb6835597b8cf5b43bf1ba8c5802ad5ad93fda4afa"
+      "sha256": "198b5bd104aa4cb040ed218cdf32e2ed03bed216f1590a9be9d1159b9d45c477"
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-oracle.ts",
@@ -1290,7 +1318,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-routes.ts",
-      "sha256": "e2f81e1c11843d2dd361f1e7f48d040c77a3c032617615bbe9887cbbf4bef871"
+      "sha256": "8031b7c7ed2d78dc6588b7114b71e7a7f65a675cd9847acccaa064c3d620ced9"
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-shared.ts",
@@ -1302,7 +1330,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-supply.ts",
-      "sha256": "a32c5ab14faf39ab956a3b0650bdcd4f9bd59a30ac053b9185367ec0940d8f2a"
+      "sha256": "7c4f031702ddbc1f5c6c0377c6b1191ab67aebd8324cbcec496e911f52b69cbb"
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-transfer.ts",
@@ -1314,7 +1342,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension.ts",
-      "sha256": "6ca51a59ec94beda9bfce85081512bc41a04a95ac5a83bbb4f281943615f0883"
+      "sha256": "6d745e716114e46b73e909bc9045961ec4a1d4c8abe900c84fe0a95eb0f623ed"
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set-backing.ts",
@@ -1342,7 +1370,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set-peg-supply.ts",
-      "sha256": "a42f40ef4ad9bf29f7e78eb9d7281e1447fffe2986d3ad33d379dfec9b49b35e"
+      "sha256": "91d50f24af44daefef19bbdfad7bfb65d638bb4e89b0a7d885f5623a7d543270"
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set-schema.ts",
@@ -1398,7 +1426,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/supply-attribution.ts",
-      "sha256": "bb65c6726c59e14d03b07c4289bf93175009ffddf5f3519f6321524f415ece87"
+      "sha256": "953cd0cdd935ad88f7cae352e5064548bebd2e9a0f6702f31f0ff79cd35a11a7"
     },
     {
       "path": "worker/src/lib/safety-score-v9/transfer-materiality.ts",
@@ -1431,7 +1459,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-24-block-26699684-shock-coverage.json.gz"
     }
   ],
-  "digest": "2fcbe8e7344d0defdbd2ae93a68cf09b0d3e023eb98073129e12baab3f80429f"
+  "digest": "e6eba0d40b30a375b0bd1ccae26a4a4c95f04f4aca6ff5d575f73940fc63a55d"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =
