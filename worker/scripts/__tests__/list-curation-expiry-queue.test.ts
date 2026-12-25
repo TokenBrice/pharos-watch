@@ -45,50 +45,20 @@ function isoDaysAgo(days: number): string {
 
 function curatedMeta(id: string, compositionAsOf: string, reviewOverrides: Record<string, unknown> = {}): StablecoinMeta {
   return {
-    id,
-    name: id,
-    symbol: id.toUpperCase(),
-    flags: {},
-    reserves: [
-      {
-        name: "USDC backing",
-        pct: 100,
-        risk: "low",
-        coinId: "usdc-circle",
-        depType: "collateral",
-      },
-    ],
+    id, name: id, symbol: id.toUpperCase(), flags: {},
+    reserves: [{ name: "USDC backing", pct: 100, risk: "low", coinId: "usdc-circle", depType: "collateral" }],
     reserveReview: {
-      reviewedAt: compositionAsOf,
-      reviewer: "test",
-      confidence: "verified",
-      scope: "full-composition",
-      knownUnknownExposurePct: 0,
-      compositionAsOf,
-      sources: [{ label: "test", url: "https://example.com/" }],
-      ...reviewOverrides,
+      reviewedAt: compositionAsOf, reviewer: "test", confidence: "verified", scope: "full-composition",
+      knownUnknownExposurePct: 0, compositionAsOf, sources: [{ label: "test", url: "https://example.com/" }], ...reviewOverrides,
     },
   } as unknown as StablecoinMeta;
 }
 
-function replayFixture(options: {
-  liveReserveMap?: Record<string, unknown>;
-  liveToFallbackCoins?: string[];
-  supplyById?: Record<string, number | null>;
-} = {}) {
+function replayFixture(o: { liveReserveMap?: Record<string, unknown>; liveToFallbackCoins?: string[]; supplyById?: Record<string, number | null> } = {}) {
   return {
     pipeline: {
-      fixedInput: {
-        clockSec: CLOCK_SEC,
-        liveReserveMap: options.liveReserveMap ?? {},
-        liveToFallbackCoins: options.liveToFallbackCoins ?? [],
-      },
-      evaluatedSet: {
-        assets: Object.entries(options.supplyById ?? {}).map(([assetId, circulatingUsd]) => ({
-          assetId,
-          stressState: { exitPortfolio: { circulatingUsd } },
-        })),
-      },
+      fixedInput: { clockSec: CLOCK_SEC, liveReserveMap: o.liveReserveMap ?? {}, liveToFallbackCoins: o.liveToFallbackCoins ?? [] },
+      evaluatedSet: { assets: Object.entries(o.supplyById ?? {}).map(([assetId, circulatingUsd]) => ({ assetId, stressState: { exitPortfolio: { circulatingUsd } } })) },
     },
   };
 }
@@ -114,43 +84,28 @@ describe("buildCurationExpiryQueue", () => {
     const rows = buildCurationExpiryQueue(
       replayFixture({
         liveReserveMap: { "live-covered": [{ name: "live", pct: 100, risk: "low" }] },
-        supplyById: {
-          "big-expiring": 5_000_000,
-          "small-expiring": 10_000,
-          "unknown-supply-expiring": null,
-        },
+        supplyById: { "big-expiring": 5_000_000, "small-expiring": 10_000, "unknown-supply-expiring": null },
       }),
-      10,
-      metaById,
+      10, metaById,
     );
-
-    expect(rows.map((row) => [row.assetId, row.supplyUsd])).toEqual([
-      ["unknown-supply-expiring", null],
-      ["big-expiring", 5_000_000],
-      ["small-expiring", 10_000],
-    ]);
-    expect(rows.every((row) => row.hasCollateralLinks)).toBe(true);
-    expect(rows.every((row) => row.adapterState === "none")).toBe(true);
+    expect(rows.map((r) => [r.assetId, r.supplyUsd])).toEqual([["unknown-supply-expiring", null], ["big-expiring", 5_000_000], ["small-expiring", 10_000]]);
+    expect(rows.every((r) => r.hasCollateralLinks && r.adapterState === "none")).toBe(true);
   });
 
   it("distinguishes null, missing and observed zero supply in deterministic ordering and rendered totals", () => {
     const ids = ["zero", "unknown-z", "known", "unknown-a"];
     const rows = buildCurationExpiryQueue(
       replayFixture({ supplyById: { zero: 0, "unknown-z": null, known: 42 } }),
-      10,
-      new Map(ids.map((id) => [id, curatedMeta(id, isoDaysAgo(30))])),
+      10, new Map(ids.map((id) => [id, curatedMeta(id, isoDaysAgo(30))])),
     );
-    expect(rows.map((row) => [row.assetId, row.supplyUsd, row.supplyAvailability])).toEqual([
-      ["unknown-a", null, "unavailable"],
-      ["unknown-z", null, "unavailable"],
-      ["known", 42, "known"],
-      ["zero", 0, "known"],
+    expect(rows.map((r) => [r.assetId, r.supplyUsd, r.supplyAvailability])).toEqual([
+      ["unknown-a", null, "unavailable"], ["unknown-z", null, "unavailable"], ["known", 42, "known"], ["zero", 0, "known"],
     ]);
     expect(rows[0].supplyUnavailableReason).toBe("missing-captured-supply");
-    const markdown = renderCurationExpiryQueue(rows, 10);
-    expect(markdown).toContain("2 known, 2 unavailable; known-supply subtotal USD 42 (not a full-cohort total)");
-    expect(markdown).toContain("| unknown-a | unavailable | missing-captured-supply |");
-    expect(markdown).toContain("| zero | 0 | known |");
+    const md = renderCurationExpiryQueue(rows, 10);
+    expect(md).toContain("2 known, 2 unavailable; known-supply subtotal USD 42 (not a full-cohort total)");
+    expect(md).toContain("| unknown-a | unavailable | missing-captured-supply |");
+    expect(md).toContain("| zero | 0 | known |");
   });
 });
 
@@ -170,27 +125,17 @@ function emptySources(o: Partial<CurationExpirySources> = {}): CurationExpirySou
   return s;
 }
 
-function familyReplay(options: {
-  supplyById?: Record<string, number | null>;
-  liveReserveMap?: Record<string, unknown>;
-  compiledAssets?: unknown[] | null;
-  extensionAssets?: unknown[] | null;
-  economicModels?: Record<string, string>;
-} = {}) {
-  const base = replayFixture({ supplyById: options.supplyById, liveReserveMap: options.liveReserveMap });
+function familyReplay(o: { supplyById?: Record<string, number | null>; liveReserveMap?: Record<string, unknown>; compiledAssets?: unknown[] | null; extensionAssets?: unknown[] | null; economicModels?: Record<string, string> } = {}) {
+  const base = replayFixture({ supplyById: o.supplyById, liveReserveMap: o.liveReserveMap });
   return {
     pipeline: {
       ...base.pipeline,
       fixedInput: {
-        ...base.pipeline.fixedInput,
-        baseInputGenerationId: "base-gen",
-        sourceGeneration: "source-gen",
-        safetyScoreV9SupplyAttributionById: Object.fromEntries(
-          Object.entries(options.economicModels ?? {}).map(([id, model]) => [id, { model }]),
-        ),
+        ...base.pipeline.fixedInput, baseInputGenerationId: "base-gen", sourceGeneration: "source-gen",
+        safetyScoreV9SupplyAttributionById: Object.fromEntries(Object.entries(o.economicModels ?? {}).map(([id, model]) => [id, { model }])),
       },
-      ...(options.compiledAssets === null ? {} : { compiledFacts: { assets: options.compiledAssets ?? [] } }),
-      ...(options.extensionAssets === null ? {} : { extension: { assets: options.extensionAssets ?? [] } }),
+      ...(o.compiledAssets === null ? {} : { compiledFacts: { assets: o.compiledAssets ?? [] } }),
+      ...(o.extensionAssets === null ? {} : { extension: { assets: o.extensionAssets ?? [] } }),
     },
   };
 }
@@ -413,6 +358,19 @@ describe("buildCurationExpiryReport evidence families", () => {
     expect(report.lapsed.map((row) => [row.family, row.scope.split(" ")[0]])).toEqual([["scoped-control-question", "bridge-control"]]);
   });
 
+  it("enrolls erc4626-deployed-exposure on the 90d standing-structure budget", () => {
+    const mk = (id: string, reviewedAt: string) => ({
+      ...curatedMeta(id, isoDaysAgo(2)),
+      liveReservesConfig: { adapter: "erc4626-single-asset", params: { deployedExposure: { basis: "Reviewed allocation", reviewedAt } } },
+    }) as unknown as StablecoinMeta;
+    const maxDays = V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.standingStructureMaxAgeSec / DAY;
+    const rep = buildCurationExpiryReport(familyReplay({ liveReserveMap: { due: [{ name: "x", pct: 100, risk: "low" }] } }), 10, emptySources({
+      metaById: new Map([["due", mk("due", isoDaysAgo(maxDays - 5))], ["lapsed", mk("lapsed", isoDaysAgo(maxDays + 1))], ["fresh", mk("fresh", isoDaysAgo(10))]]),
+    }));
+    expect([rowKeys(rep.upcoming), rowKeys(rep.lapsed)]).toEqual([[["erc4626-deployed-exposure", "due", "admitted"]], [["erc4626-deployed-exposure", "lapsed", "lapsed"]]]);
+    expect(rep.census.find((r) => r.family === "erc4626-deployed-exposure")).toMatchObject({ records: 3, upcoming: 1, lapsed: 1, later: 1 });
+  });
+
   it("keeps a live-covered asset's family rows even though its reserve-composition row is skipped", () => {
     const report = buildCurationExpiryReport(
       familyReplay({ liveReserveMap: { "live-covered": [{ name: "live", pct: 100, risk: "low" }] } }),
@@ -569,14 +527,7 @@ function certifiedReview(assetId: string, boundarySec: number) {
   const review = executionReview(assetId, isoSec(CLOCK_SEC - 20 * DAY), isoSec(boundarySec));
   return {
     review,
-    compiled: {
-      assetId,
-      exitRoutes: [{
-        routeKey: `redemption:${assetId}`,
-        scoreEligible: true,
-        executionCertificate: { reviewDigest: exitExecutionReviewDigest(review) },
-      }],
-    },
+    compiled: { assetId, exitRoutes: [{ routeKey: `redemption:${assetId}`, scoreEligible: true, executionCertificate: { reviewDigest: exitExecutionReviewDigest(review) } }] },
   };
 }
 
@@ -604,27 +555,17 @@ describe("renewal calendar and absolute horizon", () => {
   it("groups upcoming rows by the UTC Monday of their effective boundary", () => {
     const sunday = certifiedReview("expires-sunday", Date.parse("2026-11-29T23:59:59Z") / 1_000);
     const monday = certifiedReview("expires-monday", Date.parse("2026-11-30T00:00:00Z") / 1_000);
-    const report = buildCurationExpiryReport(
-      familyReplay({ compiledAssets: [sunday.compiled, monday.compiled] }),
-      200,
-      emptySources({ executionReviews: [sunday.review, monday.review] }),
-    );
-    expect(groupRenewalCalendar(report.upcoming).map((week) => [week.weekStart, week.rows.map((row) => row.assetId)]))
-      .toEqual([["2026-11-23", ["expires-sunday"]], ["2026-11-30", ["expires-monday"]]]);
-    const markdown = renderCurationExpiryReport(report, { byWeek: true });
-    expect(markdown).toContain("## Renewal calendar by UTC week (Monday start)");
-    expect(markdown).toContain("| 2026-11-23 | 2026-11-29 | 2026-11-15 | execution-review | execution-review | expires-sunday |");
-    expect(markdown).toContain("| 2026-11-30 | 2026-11-30 | 2026-11-16 | execution-review | execution-review | expires-monday |");
+    const report = buildCurationExpiryReport(familyReplay({ compiledAssets: [sunday.compiled, monday.compiled] }), 200, emptySources({ executionReviews: [sunday.review, monday.review] }));
+    expect(groupRenewalCalendar(report.upcoming).map((w) => [w.weekStart, w.rows.map((r) => r.assetId)])).toEqual([["2026-11-23", ["expires-sunday"]], ["2026-11-30", ["expires-monday"]]]);
+    const md = renderCurationExpiryReport(report, { byWeek: true });
+    expect(md).toContain("## Renewal calendar by UTC week (Monday start)");
+    expect(md).toContain("| 2026-11-23 | 2026-11-29 | 2026-11-15 | execution-review | execution-review | expires-sunday |");
+    expect(md).toContain("| 2026-11-30 | 2026-11-30 | 2026-11-16 | execution-review | execution-review | expires-monday |");
   });
 
   it("adds the calendar only on request, leaving the default report byte-identical", () => {
     const row = certifiedReview("default-window", CLOCK_SEC + 5 * DAY);
-    const report = buildCurationExpiryReport(
-      familyReplay({ compiledAssets: [row.compiled] }),
-      10,
-      emptySources({ executionReviews: [row.review] }),
-      CLOCK_SEC,
-    );
+    const report = buildCurationExpiryReport(familyReplay({ compiledAssets: [row.compiled] }), 10, emptySources({ executionReviews: [row.review] }), CLOCK_SEC);
     expect(report.horizon).toBeNull();
     const plain = renderCurationExpiryReport(report);
     expect(plain.startsWith("# Safety Score evidence pre-expiry queue (lookahead 10d)\n")).toBe(true);
@@ -641,62 +582,46 @@ describe("renewal calendar and absolute horizon", () => {
     const inside = certifiedReview("expires-inside", HORIZON.startSec - 1);
     const atHorizon = certifiedReview("expires-at-horizon", HORIZON.startSec);
     const report = buildCurationExpiryReport(
-      familyReplay({ compiledAssets: [inside.compiled, atHorizon.compiled] }),
-      10,
-      emptySources({ executionReviews: [inside.review, atHorizon.review] }),
-      CLOCK_SEC,
-      HORIZON,
+      familyReplay({ compiledAssets: [inside.compiled, atHorizon.compiled] }), 10,
+      emptySources({ executionReviews: [inside.review, atHorizon.review] }), CLOCK_SEC, HORIZON,
     );
-    expect(report.lookaheadDays).toBeNull();
-    expect(report.horizon).toEqual(HORIZON);
-    expect(report.upcoming.map((row) => [row.assetId, row.lastAdmittedSec]))
-      .toEqual([["expires-inside", HORIZON.startSec - 1]]);
-    expect(report.census.find((row) => row.family === "execution-review")).toMatchObject({ upcoming: 1, later: 1 });
-    const markdown = renderCurationExpiryReport(report);
-    expect(markdown.startsWith("# Safety Score evidence pre-expiry queue (horizon 2027-01-19, exclusive UTC start)\n")).toBe(true);
-    expect(markdown).toContain("## Curated reserve pre-expiry queue (horizon 2027-01-19, exclusive UTC start)");
+    expect([report.lookaheadDays, report.horizon]).toEqual([null, HORIZON]);
+    expect(report.upcoming.map((r) => [r.assetId, r.lastAdmittedSec])).toEqual([["expires-inside", HORIZON.startSec - 1]]);
+    expect(report.census.find((r) => r.family === "execution-review")).toMatchObject({ upcoming: 1, later: 1 });
+    const md = renderCurationExpiryReport(report);
+    expect(md.startsWith("# Safety Score evidence pre-expiry queue (horizon 2027-01-19, exclusive UTC start)\n")).toBe(true);
+    expect(md).toContain("## Curated reserve pre-expiry queue (horizon 2027-01-19, exclusive UTC start)");
   });
 
   it("applies the absolute horizon to the curated composition queue", () => {
-    // The 30-day-old composition stops being admitted on its 38th day (2026-08-28).
     const metaById = new Map([["composition-due", curatedMeta("composition-due", isoDaysAgo(30))]]);
-    const beforeBoundary = buildCurationExpiryQueue(replayFixture(), 10, metaById, undefined, parseCurationExpiryHorizon("2026-08-27"));
-    const afterBoundary = buildCurationExpiryQueue(replayFixture(), 10, metaById, undefined, parseCurationExpiryHorizon("2026-08-29"));
-    expect(beforeBoundary).toEqual([]);
-    expect(afterBoundary.map((row) => row.assetId)).toEqual(["composition-due"]);
+    expect(buildCurationExpiryQueue(replayFixture(), 10, metaById, undefined, parseCurationExpiryHorizon("2026-08-27"))).toEqual([]);
+    expect(buildCurationExpiryQueue(replayFixture(), 10, metaById, undefined, parseCurationExpiryHorizon("2026-08-29")).map((r) => r.assetId)).toEqual(["composition-due"]);
   });
 
   it("rejects --horizon usage errors at the CLI boundary", () => {
     const dir = mkdtempSync(join(tmpdir(), "expiry-queue-flags-"));
     try {
-      const replayPath = join(dir, "replay.json");
-      const outputPath = join(dir, "queue.md");
+      const replayPath = join(dir, "replay.json"), outputPath = join(dir, "queue.md");
       writeFileSync(replayPath, JSON.stringify({
         pipeline: {
           fixedInput: { clockSec: Date.parse("2026-10-01T00:00:00Z") / 1_000, liveReserveMap: {}, liveToFallbackCoins: [] },
-          compiledFacts: { assets: [] },
-          extension: { assets: [] },
-          evaluatedSet: { assets: [] },
+          compiledFacts: { assets: [] }, extension: { assets: [] }, evaluatedSet: { assets: [] },
         },
       }));
       const run = (...args: string[]) => runCurationExpiryQueue(["--replay", replayPath, ...args]);
       expect(run("--horizon", "2027-01-19", "--by-week", "--output", outputPath)).toBe(0);
-      const markdown = readFileSync(outputPath, "utf8");
-      expect(markdown.startsWith("# Safety Score evidence pre-expiry queue (horizon 2027-01-19, exclusive UTC start)")).toBe(true);
-      expect(markdown).toContain("## Renewal calendar by UTC week (Monday start)");
-      expect(markdown).not.toContain("usdy-ondo-finance");
-
-      expect(() => run("--days", "10", "--horizon", "2027-01-19")).toThrow(expect.objectContaining({
-        exitCode: 2, message: expect.stringContaining("--days and --horizon cannot be used together"),
-      }));
-
-      expect(() => run("--horizon", "2027-02-30")).toThrow(expect.objectContaining({
-        exitCode: 2, message: expect.stringContaining("--horizon must be a UTC calendar date in YYYY-MM-DD form"),
-      }));
-
-      expect(() => run("--horizon", "2026-09-01")).toThrow(expect.objectContaining({
-        exitCode: 2, message: expect.stringContaining("is not after the capture clock"),
-      }));
+      const md = readFileSync(outputPath, "utf8");
+      expect(md.startsWith("# Safety Score evidence pre-expiry queue (horizon 2027-01-19, exclusive UTC start)")).toBe(true);
+      expect(md).toContain("## Renewal calendar by UTC week (Monday start)");
+      expect(md).not.toContain("usdy-ondo-finance");
+      for (const [args, msg] of [
+        [["--days", "10", "--horizon", "2027-01-19"], "--days and --horizon cannot be used together"],
+        [["--horizon", "2027-02-30"], "--horizon must be a UTC calendar date in YYYY-MM-DD form"],
+        [["--horizon", "2026-09-01"], "is not after the capture clock"],
+      ] as const) {
+        expect(() => run(...args)).toThrow(expect.objectContaining({ exitCode: 2, message: expect.stringContaining(msg) }));
+      }
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

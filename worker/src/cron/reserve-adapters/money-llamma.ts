@@ -713,7 +713,9 @@ export const fetchMoneyReserves: AdapterFn = async (_coin, config, signal, ctx) 
     signal,
     ctx,
   );
-  warnings.push(...moneyPriceWarnings);
+  warnings.push(
+    ...moneyPriceWarnings.map((warning) => reserveInfoWarning(warning.code, warning.message)),
+  );
   const marketPrice = CHAIN_LEGS
     .map((chain) => moneyPriceMap.get(`money:${chain}`))
     .find((price) => price != null && Number.isFinite(price) && price > 0) ?? null;

@@ -749,6 +749,7 @@ describe("money-llamma adapter", () => {
     expect(output.metadata?.collateralizationRatio).toBeCloseTo(380_000 / 1_500, 5);
     expect(output.metadata?.details).toMatchObject({ liabilityValuation: "par" });
     expectWarnings(output, ["defillama-quote-missing"]);
+    expect(output.warnings?.every((w) => w.effect === "info")).toBe(true);
   });
 
   it.each([0n, 2n])("checks the coverage shortfall only when %s MONEY was converted inside LLAMMA", async (convertedMoney) => {
