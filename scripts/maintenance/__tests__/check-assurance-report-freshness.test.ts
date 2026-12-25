@@ -19,7 +19,9 @@ const newest: IndexReading = { state: "reviewed-is-newest" };
 describe("assurance report freshness", () => {
   it("binds the coin that reads the manifest's index, not a ticker twin", () => {
     const other = { inputs: inputs("https://example.com") };
-    const pdf = { ...other, adapter: "attestation-pdf-index", params: { reviewedReport: { balanceDate: "2026-09-30" } } };
+    const pdf = { ...other, adapter: "attestation-pdf-index", params: {
+      slices: [{ name: "Cash", pct: 100, risk: "very-low" }], reviewedReport: { url: "https://example.com/r.pdf", balanceDate: "2026-09-30" },
+    } };
     const { bound, unbound } = bind(coin("twin", other), coin("gusd"), coin("pdf", pdf));
     expect([bound.map((row) => [row.coin.id, row.reportDate]), unbound]).toEqual([[["gusd", manifest.reportDate], ["pdf", "2026-09-30"]], ["MYRC"]]);
   });

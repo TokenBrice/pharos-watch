@@ -1618,13 +1618,6 @@
           ]
         },
         {
-          "sources": ["scripts/maintenance/check-assurance-report-freshness.ts", "scripts/maintenance/__tests__/check-assurance-report-freshness.test.ts", ".github/workflows/assurance-report-discovery.yml"],
-          "local": [
-            { "path": "docs/runbooks/workflow-incidents.md", "anchor": "assurance-report-age" },
-            { "path": "docs/live-reserves.md", "anchor": "metadata-contract" }
-          ]
-        },
-        {
           "sources": ["scripts/maintenance/freeze-validation-archive.ts", "scripts/maintenance/__tests__/freeze-validation-archive.test.ts", ".github/workflows/validation-archive-roll.yml"],
           "local": [
             { "path": "docs/process/pre-cliff-baseline.md" },
@@ -1669,6 +1662,13 @@
           "local": [
             { "path": "docs/testing.md", "anchor": "performance-guardrails" },
             { "path": "docs/scripts.md", "anchor": "operator-cli-contract" }
+          ]
+        },
+        {
+          "sources": ["scripts/maintenance/check-assurance-report-freshness.ts", "scripts/maintenance/__tests__/check-assurance-report-freshness.test.ts", "scripts/lib/reserve-index-probe.*", ".github/workflows/assurance-report-discovery.yml"],
+          "local": [
+            { "path": "docs/runbooks/workflow-incidents.md", "anchor": "assurance-report-age" },
+            { "path": "docs/live-reserves.md", "anchor": "adding-a-new-adapter" }
           ]
         }
       ],
@@ -1747,7 +1747,7 @@
           "tests": ["scripts/__tests__/check-live-api-cache-policy.test.ts", "scripts/__tests__/ci-workflow-scope.test.ts"]
         },
         {
-          "sources": ["scripts/maintenance/check-assurance-report-freshness.ts"],
+          "sources": ["scripts/maintenance/check-assurance-report-freshness.ts", "scripts/lib/reserve-index-probe.*"],
           "tests": ["scripts/maintenance/__tests__/check-assurance-report-freshness.test.ts"]
         },
         {

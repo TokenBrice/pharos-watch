@@ -1,16 +1,16 @@
 import { mapWithConcurrency } from "@shared/lib/concurrency";
 import { IndependentAssuranceManifestSchema, independentAssuranceSourceTimestamp } from "@shared/lib/independent-assurance";
-import { getLiveReserveAdapterValidationPolicy } from "@shared/lib/live-reserve-adapters";
+import { getLiveReserveAdapterValidationPolicy, parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { resolveLiveReserveSourceAgeBudget } from "@shared/lib/live-reserve-freshness";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { MANIFEST_SOURCES } from "../../shared/data/live-reserves/independent-assurance";
-import { LIVE_RESERVE_ADAPTER_FETCHERS, type AdapterFn } from "../../worker/src/cron/reserve-adapters";
-import { UNDATED_INDEX_REPORT_CANDIDATE_WARNING_CODE } from "../../worker/src/cron/reserve-adapters/independent-assurance";
-import { LIVE_RESERVE_FRESHNESS_SEC } from "../../worker/src/lib/live-reserve-policy";
-import { NEWER_UNREVIEWED_REPORT_WARNING_CODE } from "../../worker/src/lib/live-reserves/store-shared";
 import { CliUsageError, parseCliInteger, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import {
+  LIVE_RESERVE_ADAPTER_FETCHERS, LIVE_RESERVE_FRESHNESS_SEC, NEWER_UNREVIEWED_REPORT_WARNING_CODE,
+  UNDATED_INDEX_REPORT_CANDIDATE_WARNING_CODE, type ReserveIndexReader,
+} from "../lib/reserve-index-probe.mjs";
 
 const DAY_SEC = 86_400;
 const DEFAULT_LEAD_DAYS = 21;
@@ -48,9 +48,9 @@ export function bindAssuranceReports(coins: readonly AssuranceCoin[], manifests:
     // Tickers repeat across issuers, so an adapter that names no product must read the manifest's own index.
     if (manifest && (params.product !== undefined || ("url" in primary && primary.url === manifest.officialIndexUrl))) {
       bound.push({ product, coin, config, reportDate: manifest.reportDate, asOfSec: independentAssuranceSourceTimestamp(manifest) });
-    } else if (config.adapter === "attestation-pdf-index" && config.params?.reviewedReport) {
-      const { balanceDate } = config.params.reviewedReport;
-      bound.push({ product, coin, config, reportDate: balanceDate, asOfSec: Date.parse(`${balanceDate}T00:00:00Z`) / 1000 });
+    } else if (config.adapter === "attestation-pdf-index") {
+      const balanceDate = parseLiveReserveAdapterParams(config.adapter, config.params).reviewedReport?.balanceDate;
+      if (balanceDate) bound.push({ product, coin, config, reportDate: balanceDate, asOfSec: Date.parse(`${balanceDate}T00:00:00Z`) / 1000 });
     }
   }
   const products = new Set(bound.map((row) => row.product));
@@ -58,10 +58,10 @@ export function bindAssuranceReports(coins: readonly AssuranceCoin[], manifests:
 }
 
 /** Runs the production adapter, so discovery, hosts and date rules cannot drift from what the Worker accepts. */
-export async function readOfficialIndex(report: BoundReport, fetchReserves: AdapterFn, retries = 1): Promise<IndexReading> {
+export async function readOfficialIndex(report: BoundReport, fetchReserves: ReserveIndexReader, retries = 1): Promise<IndexReading> {
   const { coin, config, reportDate } = report;
   try {
-    const { warnings = [], metadata } = await fetchReserves(coin as Parameters<AdapterFn>[0], config, AbortSignal.timeout(PROBE_TIMEOUT_MS));
+    const { warnings = [], metadata } = await fetchReserves(coin as Parameters<ReserveIndexReader>[0], config, AbortSignal.timeout(PROBE_TIMEOUT_MS));
     const warning = (code: string) => warnings.find((row) => row.code === code)?.message;
     const newer = warning(NEWER_UNREVIEWED_REPORT_WARNING_CODE);
     if (newer) return { state: "newer", detail: newer };

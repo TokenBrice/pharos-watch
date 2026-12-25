@@ -885,7 +885,7 @@ describe("weekly recap safety identity", () => {
     expect(prompt).not.toContain("Top grade transitions by mcap");
   });
 
-  const tier = (name: string, range: string, sharePct: number) => ({ tier: name, range, count: 2, mcapUsd: sharePct * 1e9, sharePct, leaders: [] });
+  const tier = <T extends string>(name: T, range: string, sharePct: number) => ({ tier: name, range, count: 2, mcapUsd: sharePct * 1e9, sharePct, leaders: [] });
   const censusCapture: DigestSafetyMapCapture = {
     imageUrl: "https://pharos.watch/safety-scores/map.png?date=2026-07-26",
     freshness: "carried-forward",
