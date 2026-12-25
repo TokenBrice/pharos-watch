@@ -800,7 +800,7 @@ describe("accumulateGlobalAggregate", () => {
     const cases: [Partial<DexPriceObs>, string][] = [
       [{ counterpartyPrice: undefined }, "lineage-absent"],
       [{ mergedLineage: { upstreamKeys: [], providerFamily: null, venueFamily: null } }, "merged-receipt-unproven"],
-      [{ identityConfidence: "ticker" }, "identity-not-exact"],
+      [{ identityConfidence: "none" }, "identity-not-exact"],
       [{ sourceFamily: "dl" }, "source-not-direct"],
       [{ observedAt: 2_500 }, "counterparty-mark-invalid"],
       [{ counterpartyPrice: { ...mark, source: "  " } }, "counterparty-mark-invalid"],
