@@ -31,7 +31,7 @@ Mint and burn events measure token creation and destruction, not investor intent
 
 Disabled contracts may keep reviewed supply laws for offline audits without entering scans, flow totals or FTQ; pausing an enabled feed grants no such exception.
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-mint-burn-flow -->`v6.56`<!-- GENERATED-END: methodology-version-mint-burn-flow -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-mint-burn-flow -->`v6.57`<!-- GENERATED-END: methodology-version-mint-burn-flow -->
 - **Public changelog page:** `/methodology/mint-burn-flow-changelog/`
 - **Structured changelog:** `shared/data/methodology-changelogs/mint-burn-flow/`
 

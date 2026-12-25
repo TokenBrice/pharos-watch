@@ -1,5 +1,11 @@
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import { buildBlacklistContractBalanceKey, getBlacklistPriceAssetId } from "@shared/lib/blacklist";
+import {
+  buildBlacklistContractBalanceKey,
+  computeBlacklistAmountUsdAtEvent,
+  getBlacklistPriceAssetId,
+} from "@shared/lib/blacklist";
+import { loadEventTimePriceContextBatch } from "../../lib/event-time-price";
+import { resolveBlacklistEventTimePrice } from "../../lib/blacklist/d1-historical-usd";
 import { blacklistEventOrderSql } from "@shared/lib/blacklist-event-order";
 import { canonicalBlacklistAddress } from "@shared/lib/tron-address";
 import { CONTRACT_CONFIGS } from "../../lib/blacklist-contracts";
@@ -212,9 +218,18 @@ export async function processFetchedBlacklistRows(
     };
   }
 
-  const assetPriceUsd = getBlacklistPriceAssetId(options.config.stablecoin)
+  const priceAssetId = getBlacklistPriceAssetId(options.config.stablecoin);
+  const assetPriceUsd = priceAssetId
     ? await fetchBlacklistAssetPriceFromCache(options.db, options.config.stablecoin)
     : null;
+  const eventTimePriceContext = priceAssetId
+    ? await loadEventTimePriceContextBatch(
+        options.db,
+        [priceAssetId],
+        undefined,
+        Math.min(...newRows.map((row) => row.timestamp)),
+      )
+    : undefined;
 
   const enrichCounters = await enrichRowBalances({
     rows: newRows,
@@ -225,9 +240,14 @@ export async function processFetchedBlacklistRows(
     etherscanLimiter: options.etherscanLimiter,
     runBudget: options.runBudget,
     signal: options.signal,
+    eventTimePriceContext,
   });
 
   for (const row of newRows) {
+    if (row.amount_native != null && row.amount_usd_at_event == null) {
+      const eventPrice = resolveBlacklistEventTimePrice(options.config.stablecoin, row.timestamp, eventTimePriceContext);
+      row.amount_usd_at_event = computeBlacklistAmountUsdAtEvent(options.config.stablecoin, row.amount_native, eventPrice);
+    }
     if (shouldSuppressAsMirrorZero(row.stablecoin, row.event_type, row.amount_native, row.amount_source)) {
       row.suppression_reason = "circle_mirror_zero_balance";
       row.amount_status = "permanently_unavailable";

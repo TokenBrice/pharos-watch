@@ -52,9 +52,12 @@ export function ApiFreeAccess() {
         <li className="min-w-0">
           <h3 className={ITEM_TITLE_CLASS_NAME}>Safety Score grades &amp; MCP trial</h3>
           <p className={ITEM_BODY_CLASS_NAME}>
-            Current grade and score for every tracked stablecoin via REST or keyless{" "}
-            <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_safety_grades</code>{" "}
-            on <a href={`#${API_PAGE_ANCHORS.integrationPreview}`} className="pharos-prose-link text-foreground">/api/mcp</a>.
+            Current grade and score for every tracked stablecoin via REST, plus 3 keyless MCP tools (
+            <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_safety_grades</code>,{" "}
+            <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_dependency_graph</code>,{" "}
+            <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_dependency_scenarios</code>
+            ) and 4 exempt URN datasets on{" "}
+            <a href={`#${API_PAGE_ANCHORS.integrationPreview}`} className="pharos-prose-link text-foreground">/api/mcp</a>.
           </p>
           <div className="mt-2 flex min-w-0 items-center gap-1">
             <code className="min-w-0 font-mono text-xs text-foreground [overflow-wrap:anywhere]">{FREE_GRADES_CURL}</code>

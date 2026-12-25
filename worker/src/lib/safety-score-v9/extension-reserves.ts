@@ -1,5 +1,17 @@
 import type { DependencyRejectionReason } from "@shared/lib/dependency-derivation";
-import { compareText, domainDigest } from "@shared/lib/safety-score-v9/primitives";
+import aliasesFile from "@shared/data/entities/aliases.json";
+import corporateGroupsFile from "@shared/data/entities/corporate-groups.json";
+import entitiesFile from "@shared/data/entities/entities.json";
+import nonEntityDispositionsFile from "@shared/data/entities/non-entity-dispositions.json";
+import { classifyCustodyShare, createEntityResolver } from "@shared/lib/entities/resolve";
+import type {
+  CanonicalEntity,
+  CorporateGroup,
+  EntityAliasBinding,
+  NonEntityDisposition,
+} from "@shared/types/entities";
+import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
+import { compareText, domainDigest, normalizeFailureDomains } from "@shared/lib/safety-score-v9/primitives";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { hasIndependentLiveCompositionDates, hasIndependentReserveObservationDates } from "@shared/lib/report-card-policy";
@@ -12,6 +24,7 @@ import {
 } from "@shared/lib/safety-score-v9/reserve-admission";
 import { admitV10ReserveReportScope, admitV10ReserveObservation, shouldApplyV10ReserveReportScope, resolveV10ReserveObservationDeploymentRefs } from "@shared/lib/safety-score-v9/reserve-scope";
 import { normalizeDeploymentId } from "@shared/types/deployment-id";
+import type { V9FailureDomainRef } from "@shared/types/safety-score-v9-facts";
 import type { V9ReserveCompositionAdmission } from "@shared/types/safety-score-v9-public";
 import type { ReserveObservationEnvelope, ReserveScopedAdmission } from "@shared/types/safety-score-v9-reserve-scope";
 import type { SafetyScoreV9CompilerInput } from "./native-input";
@@ -34,6 +47,138 @@ import type { ReviewEvidenceBuilder } from "@shared/lib/safety-score-v9/review-e
 const REVIEWED_RESERVE_CLASSIFICATION_MAX_AGE_SEC =
   V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.reviewedReserveClassificationMaxAgeSec;
 
+const ENTITY_RESOLVER = createEntityResolver({
+  groups: (corporateGroupsFile as unknown as { groups: readonly CorporateGroup[] }).groups,
+  entities: (entitiesFile as unknown as { entities: readonly CanonicalEntity[] }).entities,
+  aliases: (aliasesFile as unknown as { aliases: readonly EntityAliasBinding[] }).aliases,
+  dispositions: (nonEntityDispositionsFile as unknown as { dispositions: readonly NonEntityDisposition[] }).dispositions,
+});
+const CANONICAL_ENTITY_BY_ID = ENTITY_RESOLVER.entitiesById;
+const resolveCustodyProvider = ENTITY_RESOLVER.resolveCustodyProvider.bind(ENTITY_RESOLVER);
+
+const SCORING_CUSTODIAN_ROLES: ReadonlySet<string> = new Set([
+  "custodian",
+  "subcustodian",
+  "bank",
+]);
+
+export interface VerifiedCustodyProfileDomains {
+  readonly wholeBookCustodianDomain: V9FailureDomainRef | null;
+  readonly coinLevelCustodyDomains: V9FailureDomainRef[];
+}
+
+/**
+ * Resolve an explicit slice-level `custodianEntityId` against the canonical
+ * entity registry. Fails closed if the entity does not exist or lacks a
+ * custodian/subcustodian/bank role.
+ */
+export function resolveSliceCustodianDomain(
+  slice: Pick<ReserveSlice, "custodianEntityId">,
+): V9FailureDomainRef | null {
+  if (!slice.custodianEntityId) return null;
+  const entity = CANONICAL_ENTITY_BY_ID.get(slice.custodianEntityId);
+  if (!entity || !entity.roles.some((role) => SCORING_CUSTODIAN_ROLES.has(role))) {
+    return null;
+  }
+  return { kind: "reserve-custodian", key: `entity:${entity.id}` };
+}
+
+/**
+ * ADR-28/29/30 fail-closed custodian emitter gate.
+ *
+ * Emits canonical `reserve-custodian` domains from `meta.custodyProfile` ONLY
+ * when ALL of the following hold:
+ * 1. `custodyProfile.confidence === "verified"` with non-empty `sources`
+ * 2. `custodyProfile.reviewedAt` is valid, not future-dated, and within `V9_REVIEW_EVIDENCE_MAX_AGE_SEC`
+ * 3. Alias resolves with `exposureLayer === "direct"` and `confidence === "verified"`
+ * 4. Both provider row role AND canonical entity roles include `"custodian" | "subcustodian" | "bank"`
+ *    (excluding non-custodian foundations/fund-managers such as `usdq-quantoz`)
+ * 5. `wholeBookCustodianDomain` attaches to reserve exposures ONLY for a single
+ *    provider with explicit `knownUnknownExposurePct === 0` OR `sharePct >= 99.5`
+ *    (NEVER `(knownUnknownExposurePct ?? 0) === 0`).
+ * Multi-provider or unmeasured profiles emit ONLY into `coinLevelCustodyDomains`
+ * with `share: null` (zero invented shares).
+ */
+export function resolveVerifiedCustodyProfileDomains(
+  meta: V9ExtensionRegistryMeta,
+  clockSec: number,
+): VerifiedCustodyProfileDomains {
+  const profile = meta.custodyProfile;
+  if (
+    !profile ||
+    profile.confidence !== "verified" ||
+    profile.sources.length === 0 ||
+    profile.providers.length === 0
+  ) {
+    return { wholeBookCustodianDomain: null, coinLevelCustodyDomains: [] };
+  }
+  const reviewedAtSec = Date.parse(`${profile.reviewedAt}T00:00:00.000Z`) / 1_000;
+  if (
+    !Number.isFinite(reviewedAtSec) ||
+    reviewedAtSec > clockSec ||
+    clockSec - reviewedAtSec > V9_REVIEW_EVIDENCE_MAX_AGE_SEC
+  ) {
+    return { wholeBookCustodianDomain: null, coinLevelCustodyDomains: [] };
+  }
+
+  const resolved: Array<{ entityId: string; wholeBookSingleProvider: boolean }> = [];
+  for (const provider of profile.providers) {
+    if (provider.sharePct === 0) continue;
+    if (!SCORING_CUSTODIAN_ROLES.has(provider.role)) continue;
+    const match = resolveCustodyProvider(provider.name, meta.id, { scoringEligibleOnly: true });
+    if (match.status !== "entity") continue;
+    if (!match.entity.roles.some((role) => SCORING_CUSTODIAN_ROLES.has(role))) continue;
+    const share = classifyCustodyShare({
+      providerSharePct: provider.sharePct,
+      totalProvidersCount: profile.providers.length,
+      knownUnknownExposurePct: profile.knownUnknownExposurePct,
+    });
+    resolved.push({
+      entityId: match.entity.id,
+      wholeBookSingleProvider: share.wholeBookSingleProvider,
+    });
+  }
+  if (resolved.length === 0) {
+    return { wholeBookCustodianDomain: null, coinLevelCustodyDomains: [] };
+  }
+
+  const coinLevelCustodyDomains = normalizeFailureDomains(
+    resolved.map((entry) => ({
+      kind: "reserve-custodian" as const,
+      key: `entity:${entry.entityId}`,
+    })),
+  );
+  const wholeBookCustodianDomain: V9FailureDomainRef | null =
+    profile.providers.length === 1 && resolved.length === 1 && resolved[0]!.wholeBookSingleProvider
+      ? { kind: "reserve-custodian", key: `entity:${resolved[0]!.entityId}` }
+      : null;
+
+  return { wholeBookCustodianDomain, coinLevelCustodyDomains };
+}
+
+export function addCustodyProfileEvidence(
+  meta: V9ExtensionRegistryMeta,
+  resolved: VerifiedCustodyProfileDomains,
+  evidence: ReviewEvidenceBuilder,
+): void {
+  const profile = meta.custodyProfile;
+  if (!profile || resolved.coinLevelCustodyDomains.length === 0) return;
+  evidence.add({
+    componentKeys: ["custody-profile"],
+    sourceId: "stablecoin-meta.custody-profile",
+    reviewedAt: profile.reviewedAt,
+    publishedBy: "unknown",
+    confidence: "verified",
+    sources: profile.sources,
+    payload: {
+      custodyProfile: profile,
+      custodyFailureDomains: resolved.coinLevelCustodyDomains,
+      wholeBookCustodianDomain: resolved.wholeBookCustodianDomain,
+    },
+    maxAgeSec: V9_REVIEW_EVIDENCE_MAX_AGE_SEC,
+  });
+}
+
 export function buildSafetyScoreV9ReserveClassifications(slices: readonly ReserveSlice[]) {
   const byKey = new Map<string, ReserveSlice>();
   for (const slice of slices) {
@@ -44,6 +189,7 @@ export function buildSafetyScoreV9ReserveClassifications(slices: readonly Reserv
     .sort(([left], [right]) => compareText(left, right))
     .map(([exposureKey, slice]) => {
       const issuerOrObligorKey = slice.issuerOrObligor ?? (slice.coinId ? `asset:${slice.coinId}` : null);
+      const sliceCustodianDomain = slice.selfReferential ? null : resolveSliceCustodianDomain(slice);
       return {
         exposureKey,
         classificationKey: `source-native:${exposureKey}`,
@@ -52,7 +198,10 @@ export function buildSafetyScoreV9ReserveClassifications(slices: readonly Reserv
         riskFactors: [...(slice.riskFactors ?? [])].sort(compareText),
         liquidityHorizon: slice.liquidityHorizon ?? null,
         maturityDaysMax: slice.maturityDaysMax ?? null,
-        failureDomains: issuerOrObligorKey ? [{ kind: "reserve-issuer" as const, key: issuerOrObligorKey }] : [],
+        failureDomains: normalizeFailureDomains([
+          ...(issuerOrObligorKey ? [{ kind: "reserve-issuer" as const, key: issuerOrObligorKey }] : []),
+          ...(sliceCustodianDomain ? [sliceCustodianDomain] : []),
+        ]),
         trackedAssetId: slice.coinId ?? null,
         ...(slice.unclassifiedResidual ? { unclassifiedResidual: true } : {}),
       };
@@ -92,9 +241,14 @@ function overlayReviewedReserveClassification(
   const liquidityHorizon = live.liquidityHorizon ?? reviewed.liquidityHorizon ?? null;
   const maturityDaysMax = live.maturityDaysMax ?? reviewed.maturityDaysMax ?? null;
   const trackedAssetId = live.coinId ?? (reviewedLinkAllowed ? reviewed.coinId : null) ?? null;
+  const sliceCustodianDomain =
+    nonLinkDisposition === "own-liability"
+      ? null
+      : (resolveSliceCustodianDomain(live) ?? resolveSliceCustodianDomain(reviewed));
   const usesReviewedMetadata =
     (live.assetClass == null && reviewed.assetClass != null) ||
     (live.issuerOrObligor == null && (reviewed.issuerOrObligor != null || reviewed.coinId != null)) ||
+    (live.custodianEntityId == null && reviewed.custodianEntityId != null) ||
     (reviewedLinkAllowed && live.coinId == null && reviewed.coinId != null) ||
     (!live.riskFactors?.length && Boolean(reviewed.riskFactors?.length)) ||
     (live.liquidityHorizon == null && reviewed.liquidityHorizon != null) ||
@@ -120,9 +274,10 @@ function overlayReviewedReserveClassification(
     ...(nonLinkDisposition === "own-liability"
       ? { ownLiabilityDecision: { reviewKey, reserveName: reviewed.name, pct: reviewed.pct } }
       : {}),
-    failureDomains: issuerOrObligorKey
-      ? [{ kind: "reserve-issuer", key: issuerOrObligorKey }]
-      : classification.failureDomains,
+    failureDomains: normalizeFailureDomains([
+      ...(issuerOrObligorKey ? [{ kind: "reserve-issuer" as const, key: issuerOrObligorKey }] : classification.failureDomains),
+      ...(sliceCustodianDomain ? [sliceCustodianDomain] : []),
+    ]),
   };
 }
 
@@ -270,13 +425,27 @@ export function buildReviewedReserveClassifications(
   const classifications: ReserveClassification[] = buildSafetyScoreV9ReserveClassifications(liveReserves).map(
     ({ unclassifiedResidual: _unclassifiedResidual, ...classification }) => classification,
   );
+  const { wholeBookCustodianDomain } = resolveVerifiedCustodyProfileDomains(meta, clockSec);
+  const liveByExposureKey = new Map(liveReserves.map((live) => [computeSafetyScoreV9ReserveExposureKey(live), live]));
+  const attachWholeBookCustodian = (rows: ReserveClassification[]): ReserveClassification[] => {
+    if (!wholeBookCustodianDomain) return rows;
+    return rows.map((row) => {
+      const live = liveByExposureKey.get(row.exposureKey);
+      if (row.trackedAssetDisposition === "own-liability" || row.unclassifiedResidual || live?.selfReferential) {
+        return row;
+      }
+      return {
+        ...row,
+        failureDomains: normalizeFailureDomains([...row.failureDomains, wholeBookCustodianDomain]),
+      };
+    });
+  };
   const review = meta.reserveReview;
-  if (!review) return classifications;
+  if (!review) return attachWholeBookCustodian(classifications);
   const reviewedByExposureKey = new Map<string, {
     reviewed: ReserveSlice;
     nonLinkDisposition: ReserveClassification["trackedAssetDisposition"];
   }>();
-  const liveByExposureKey = new Map(liveReserves.map((live) => [computeSafetyScoreV9ReserveExposureKey(live), live]));
   const unclassifiedExposureKeys = new Set<string>();
 
   // Admission validates authored indexes before sorting or reconciling static rows.
@@ -312,7 +481,7 @@ export function buildReviewedReserveClassifications(
   }
 
   const reviewKey = domainDigest("safety-score-v9.reserve-classification-review.v1", review).slice(0, 16);
-  return classifications.map((classification) => {
+  return attachWholeBookCustodian(classifications.map((classification) => {
     const live = liveByExposureKey.get(classification.exposureKey);
     const match = reviewedByExposureKey.get(classification.exposureKey);
     const reviewedClassification = live && match
@@ -334,7 +503,7 @@ export function buildReviewedReserveClassifications(
             ? { publishedResidualCategory: true as const } : {}),
         }
       : reviewedClassification;
-  });
+  }));
 }
 
 type ReviewedStaticReserveRows = NonNullable<ExtensionAsset["reviewedStaticReserveRows"]>;

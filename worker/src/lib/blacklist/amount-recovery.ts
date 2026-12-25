@@ -1,7 +1,13 @@
 import { z } from "zod";
 import { logWorkerEventArgs } from "../structured-log";
-import { computeBlacklistAmountUsdAtEvent } from "@shared/lib/blacklist";
+import {
+  computeBlacklistAmountUsdAtEvent,
+  getBlacklistPriceAssetId,
+  isBlacklistStablecoin,
+} from "@shared/lib/blacklist";
 import type { BlacklistAmountStatus } from "@shared/types/blacklist";
+import { loadEventTimePriceContextBatch, type EventTimePriceContext } from "../event-time-price";
+import { resolveBlacklistEventTimePrice } from "./d1-historical-usd";
 import { rethrowIfAborted, throwIfAborted } from "../abort";
 import {
   getBlacklistConfigByContract,
@@ -99,6 +105,7 @@ export async function enrichRowBalances(opts: {
   etherscanLimiter: RateLimitedFetch;
   runBudget: BlacklistRunBudget;
   signal?: AbortSignal;
+  eventTimePriceContext?: EventTimePriceContext;
 }): Promise<{ attempted: number; succeeded: number; failed: number }> {
   const { rows, config, etherscanApiKey, etherscanLimiter, runBudget, signal } =
     opts;
@@ -109,8 +116,8 @@ export async function enrichRowBalances(opts: {
     if (blacklistRuntimeBudgetReached(runBudget)) break;
     if (blacklistSubrequestBudgetReached(runBudget)) break;
     if (row.amount_native != null) {
-      // No historically attributed non-USD quote is available in this lane.
-      row.amount_usd_at_event ??= computeBlacklistAmountUsdAtEvent(config.stablecoin, row.amount_native);
+      const eventPrice = resolveBlacklistEventTimePrice(config.stablecoin, row.timestamp, opts.eventTimePriceContext);
+      row.amount_usd_at_event ??= computeBlacklistAmountUsdAtEvent(config.stablecoin, row.amount_native, eventPrice);
       continue;
     }
     if (row.amount_status === "permanently_unavailable") continue;
@@ -142,7 +149,8 @@ export async function enrichRowBalances(opts: {
         });
 
         row.amount_native = amount;
-        row.amount_usd_at_event = computeBlacklistAmountUsdAtEvent(config.stablecoin, amount);
+        const eventPrice = resolveBlacklistEventTimePrice(config.stablecoin, row.timestamp, opts.eventTimePriceContext);
+        row.amount_usd_at_event = computeBlacklistAmountUsdAtEvent(config.stablecoin, amount, eventPrice);
         row.amount_source = amountSource;
         row.amount_status = recoveryAmountStatus(amount, row.event_type, lastErrorClass);
         row.amount_last_error_class = lastErrorClass;
@@ -173,10 +181,19 @@ function normalizeEvmAddress(address: string): string | null {
 // Keyed by `${chainId}:${contractAddress.toLowerCase()}` so Paxos contracts on any chain
 // and decimal scale decode with `config.decimals` and `config.chain.chainId` row IDs.
 const PAXOS_WIPE_CONTRACTS: ReadonlySet<string> = new Set([
-  // PAXG (Ethereum)
+  // PAXG (Ethereum, 18 dec)
   "ethereum:0x45804880de22913dafe09f4980848ece6ecbaf78",
-  // USDP (Ethereum)
+  // USDP (Ethereum, 18 dec)
   "ethereum:0x8e870d67f660d95d5be530380d0ec0bd388289e1",
+  // PYUSD (Ethereum / Arbitrum / Ink, 6 dec — live wipe proven on Ethereum tx 0x2e681c28)
+  "ethereum:0x6c3ea9036406852006290770bedfcaba0e23a0e8",
+  "arbitrum:0x46850ad61c2b7d64d08c9c754f45254596696984",
+  "ink:0x142cdc44890978b506e745bb3bd11607b7f7faef",
+  // USDG (Ethereum / Arbitrum / Mantle / Robinhood, 6 dec — source-proven TokenAdminFacet, no live wipe observed yet)
+  "ethereum:0xe343167631d89b6ffc58b88d6b7fb0228795491d",
+  "arbitrum:0x004b506865409877c9fa29bfb1eba929984b9bbc",
+  "mantle:0x063c1d1ef6e9099ce3e8e9ad5c6173d12c49c086",
+  "robinhood:0x5fc5360d0400a0fd4f2af552add042d716f1d168",
 ]);
 
 function isPaxosWipeContract(config: ContractEventConfig): boolean {
@@ -324,6 +341,7 @@ type RecoverableAmountRow = {
   address: string;
   block_number: number;
   tx_hash: string;
+  timestamp?: number;
 };
 
 
@@ -334,6 +352,7 @@ export interface RecoverBlacklistAmountForRowOptions {
   etherscanLimiter: RateLimitedFetch;
   runBudget: BlacklistRunBudget;
   signal?: AbortSignal;
+  eventTimePriceContext?: EventTimePriceContext;
 }
 
 export interface RecoverBlacklistAmountForRowResult {
@@ -456,9 +475,12 @@ export async function recoverBlacklistAmountForRow(
     signal: options.signal,
   });
 
+  const eventPrice = row.timestamp != null
+    ? resolveBlacklistEventTimePrice(config.stablecoin, row.timestamp, options.eventTimePriceContext)
+    : null;
   return {
     amount,
-    amountUsd: computeBlacklistAmountUsdAtEvent(config.stablecoin, amount),
+    amountUsd: computeBlacklistAmountUsdAtEvent(config.stablecoin, amount, eventPrice),
     amountSource,
     amountStatus: recoveryAmountStatus(amount, row.event_type, lastErrorClass),
     lastErrorClass,
@@ -520,7 +542,7 @@ export async function backfillAmounts(
       .prepare(
         `/* blacklist-amount-recovery-evm-candidates */
          SELECT events.id, events.chain_id, events.event_type, events.address, events.block_number,
-                events.stablecoin, events.tx_hash, events.config_key, events.contract_address,
+                events.stablecoin, events.tx_hash, events.timestamp, events.config_key, events.contract_address,
                 events.amount_attempt_count, events.amount_last_attempted_at,
                 events.amount_last_error_class, events.amount_last_provider, events.amount_source,
                 events.amount_native, events.amount_usd_at_event, events.amount_status,
@@ -567,6 +589,7 @@ export async function backfillAmounts(
         block_number: number;
         stablecoin: string;
         tx_hash: string;
+        timestamp: number;
         config_key: string | null;
         contract_address: string | null;
         amount_attempt_count: number | null;
@@ -583,6 +606,26 @@ export async function backfillAmounts(
       }>();
 
     if (!result.results?.length) break;
+
+    const nonUsdAssetIds = new Set<string>();
+    let earliestTimestamp = Number.POSITIVE_INFINITY;
+    for (const row of result.results) {
+      if (!isBlacklistStablecoin(row.stablecoin)) continue;
+      const assetId = getBlacklistPriceAssetId(row.stablecoin);
+      if (!assetId) continue;
+      nonUsdAssetIds.add(assetId);
+      if (typeof row.timestamp === "number" && Number.isFinite(row.timestamp) && row.timestamp < earliestTimestamp) {
+        earliestTimestamp = row.timestamp;
+      }
+    }
+    const pagePriceContext = nonUsdAssetIds.size > 0
+      ? await loadEventTimePriceContextBatch(
+          db,
+          [...nonUsdAssetIds],
+          undefined,
+          Number.isFinite(earliestTimestamp) ? earliestTimestamp : undefined,
+        )
+      : undefined;
 
     const stmts: D1PreparedStatement[] = [];
     const outcomes: Array<"resolved" | "retry" | "unrecoverable"> = [];
@@ -686,12 +729,15 @@ export async function backfillAmounts(
 
       amountStatus = recoveryAmountStatus(amount, row.event_type, lastErrorClass);
       if (amount != null) {
+        const eventPrice = typeof row.timestamp === "number" && Number.isFinite(row.timestamp)
+          ? resolveBlacklistEventTimePrice(config.stablecoin, row.timestamp, pagePriceContext)
+          : null;
         const persistence = buildRecoveredBlacklistAmountPersistence(db, {
           eventId: row.id,
           eventType: row.event_type,
           config,
           amount,
-          amountUsd: computeBlacklistAmountUsdAtEvent(config.stablecoin, amount),
+          amountUsd: computeBlacklistAmountUsdAtEvent(config.stablecoin, amount, eventPrice),
           amountSource,
           amountStatus: "resolved",
           attemptedAt: attemptAt,

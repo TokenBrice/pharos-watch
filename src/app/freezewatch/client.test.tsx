@@ -449,7 +449,7 @@ describe("static FreezeWatch routes", () => {
       const events = params.coin === "usdc" ? "freeze or release" : "freeze, release or wipe";
       expect(page.querySelector("form h2")?.textContent).toContain(`${events} events`);
       expect(page.textContent).toContain(`no recorded ${events} events`);
-      expect(page.querySelectorAll("tbody tr")).toHaveLength(params.coin === "paxg" ? 1 : 6);
+      expect(page.querySelectorAll("tbody tr")).toHaveLength(params.coin === "paxg" ? 1 : params.coin === "usdt" ? 11 : 12);
     }
   });
 

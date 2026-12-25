@@ -117,7 +117,7 @@ export const CRON_SCHEDULE_DEFINITIONS = {
     triggerSchedules: ["9 * * * *", "24 * * * *", "39 * * * *", "54 * * * *"],
     ...CRON_SCHEDULE_CADENCES.statusSelfCheckOffset,
   },
-  sixHourlyBlacklist: { cpuPlacement: "sub-hourly-allowed", schedule: "3 */6 * * *", ...CRON_SCHEDULE_CADENCES.sixHourlyBlacklist },
+  sixHourlyBlacklist: { cpuPlacement: "sub-hourly-allowed", schedule: "3 */2 * * *", ...CRON_SCHEDULE_CADENCES.sixHourlyBlacklist },
   halfHourlyMintBurnCritical: {
     cpuPlacement: "hourly-physical-required",
     schedule: "4,34 * * * *",
@@ -570,6 +570,8 @@ const CRON_JOB_DEFINITIONS_BASE: readonly CronJobDefinitionInput[] = [
     label: "Blacklist sync",
     group: "multi-hourly",
     scheduleKey: "sixHourlyBlacklist",
+    // Three 2-hour cohort shards cover the full roster within the preserved 6-hour logical SLA.
+    intervalSec: 6 * 3600,
     triggerMode: "isolated",
     statusImpact: "critical",
     maxConnections: 1, // Rate-limited sequential Etherscan/TronGrid/RPC calls

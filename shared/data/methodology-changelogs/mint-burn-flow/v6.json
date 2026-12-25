@@ -1,5 +1,19 @@
 [
   {
+    "version": "6.57",
+    "title": "Add 12 verified Ethereum bridge-detection rails",
+    "date": "2026-12-25",
+    "effectiveAt": 1798214400,
+    "summary": "Enables receipt-proven Ethereum bridge exclusion across 12 verified CCIP, LayerZero OFT, and Wormhole NTT rails so cross-chain transfers are not counted as net issuance (DEC-20261225-6 D8).",
+    "impact": [
+      "Adds Chainlink CCIP detection for XSGD, XUSD, and reUSD; LayerZero OFT detection for satUSD, USDX, EUROP, AID, frxUSD, AUSD, plus pull-then-burn OFT debit handling for MXNB and YUSD.",
+      "Adds Wormhole NTT detection for RLUSD while preserving strict contiguous MessageAttestedTo proofs and supporting both ReceivedMessage and ReceivedRelayedMessage transceiver events.",
+      "Bridge exclusions apply forward under updated per-config scan fingerprints, with bounded eight-day retained-range repair reclassifying recent closed hours."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "6.56",
     "title": "Coins in wallets of their issuer or protocol no longer count as flows",
     "date": "2026-12-25",

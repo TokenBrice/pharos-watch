@@ -25,7 +25,7 @@ const KEYLESS_MCP_CALL = JSON.stringify({
 
 const MCP_CLIENTS: readonly { id: McpClientId; label: string; fileHint: string; snippet: string }[] = [
   {
-    // Anonymous lane: no key header, only get_safety_grades, rate-limited per client network.
+    // Anonymous lane: no key header, 3 keyless tools and 4 exempt URN datasets, rate-limited per client network.
     id: "keyless",
     label: "No key",
     fileHint: "curl, anonymous get_safety_grades",
@@ -254,16 +254,20 @@ export function ApiPreviewTabs({ examples }: { examples: ApiPreviewExamples }) {
             <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">
               {PUBLIC_API_HOST}{API_PATHS.mcp()}
             </code>{" "}
-            exposing eight read-only Pharos tools. Connect without a key to call{" "}
-            <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_safety_grades</code>;
-            pass an{" "}
+            exposing 24 read-only Pharos tools and URN dataset resources. Connect without a key for 3 keyless tools (
+            <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_safety_grades</code>,{" "}
+            <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_dependency_graph</code>,{" "}
+            <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_dependency_scenarios</code>
+            ) and 4 exempt public URN datasets; pass an{" "}
             <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">
               {PUBLIC_API_KEY_HEADER}
             </code>{" "}
-            header (supporter or free partner key) to unlock six core tools, or a Commercial / Institutional key for{" "}
+            header (supporter or free partner key) to unlock 22 tools plus coin, digest, and snapshot URN resources, or
+            a Commercial / Institutional key for all 24 tools (adding{" "}
             <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_risk_check</code>{" "}
             and{" "}
-            <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_compliance</code>.
+            <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_compliance</code>)
+            and compliance URN datasets.
           </p>
           <div className="flex flex-wrap gap-2">
             {MCP_CLIENTS.map((client) => {

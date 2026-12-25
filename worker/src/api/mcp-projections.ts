@@ -849,7 +849,6 @@ export function buildCuratedReserveFallbackResponse(stablecoinId: string): Respo
 const APPROVED_FAILURE_SCENARIO_CATALOG = [
   { coinId: "usds-sky", title: "How does USDS break?", reviewedAt: "2026-11-29T17:51:36.467Z" },
   { coinId: "crvusd-curve", title: "How does crvUSD break?", reviewedAt: "2026-12-24T14:47:08.648Z" },
-  { coinId: "fdusd-first-digital", title: "How does FDUSD break?", reviewedAt: "2026-12-25T09:37:05.245Z" },
   { coinId: "usdc-circle", title: "How does USDC break?", reviewedAt: "2026-11-29T17:52:08.218Z" },
   { coinId: "gho-aave", title: "How does GHO break?", reviewedAt: "2026-11-29T17:52:22.749Z" },
   { coinId: "usde-ethena", title: "How does USDe break?", reviewedAt: "2026-11-29T17:52:35.536Z" },
@@ -858,6 +857,20 @@ const APPROVED_FAILURE_SCENARIO_CATALOG = [
   { coinId: "lusd-liquity", title: "How does LUSD break?", reviewedAt: "2026-11-29T17:53:24.703Z" },
   { coinId: "pyusd-paypal", title: "How does PYUSD break?", reviewedAt: "2026-11-29T17:53:49.336Z" },
   { coinId: "pusd-polymarket", title: "How does pUSD break?", reviewedAt: "2026-11-29T17:54:02.283Z" },
+  { coinId: "dai-makerdao", title: "How does DAI break?", reviewedAt: "2026-12-25T17:05:01.654Z" },
+  { coinId: "usdg-paxos", title: "How does USDG break?", reviewedAt: "2026-12-25T17:05:00.979Z" },
+  { coinId: "rlusd-ripple", title: "How does RLUSD break?", reviewedAt: "2026-12-25T17:05:00.756Z" },
+  { coinId: "xaut-tether", title: "How does XAUT break?", reviewedAt: "2026-12-25T17:05:03.001Z" },
+  { coinId: "paxg-paxos", title: "How does PAXG break?", reviewedAt: "2026-12-25T17:05:02.770Z" },
+  { coinId: "usdf-falcon", title: "How does USDf break?", reviewedAt: "2026-12-25T17:05:03.223Z" },
+  { coinId: "eurc-circle", title: "How does EURC break?", reviewedAt: "2026-12-25T17:05:00.518Z" },
+  { coinId: "usdtb-ethena", title: "How does USDtb break?", reviewedAt: "2026-12-25T17:05:02.554Z" },
+  { coinId: "fdusd-first-digital", title: "How does FDUSD break?", reviewedAt: "2026-12-25T09:37:05.245Z" },
+  { coinId: "bold-liquity", title: "How does BOLD break?", reviewedAt: "2026-12-25T17:05:01.427Z" },
+  { coinId: "susds-sky", title: "How does sUSDS break?", reviewedAt: "2026-12-25T17:05:01.875Z" },
+  { coinId: "susde-ethena", title: "How does sUSDe break?", reviewedAt: "2026-12-25T17:05:02.331Z" },
+  { coinId: "usd0-usual", title: "How does USD0 break?", reviewedAt: "2026-12-25T17:05:01.204Z" },
+  { coinId: "frxusd-frax", title: "How does frxUSD break?", reviewedAt: "2026-12-25T17:05:02.103Z" },
 ] as const;
 
 export function buildApprovedFailureScenariosResourceResponse(): Response {

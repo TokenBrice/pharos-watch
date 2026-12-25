@@ -271,6 +271,7 @@
     "worker/src/lib/dex-liquidity-price-lineage.ts": 100,
     "worker/src/lib/dex-liquidity-price-sanity.ts": 100,
     "worker/src/lib/dex-price-estimators.ts": 100,
+    "worker/src/lib/event-time-price.ts": 85,
     "worker/src/lib/evm-rpc.ts": 99.8,
     "worker/src/lib/freshness-sentinels.ts": 90.9,
     "worker/src/lib/geckoterminal-price-probe-stats.ts": 100,

@@ -40,9 +40,11 @@ export interface V9DependencyPlanningAsset {
   assetId: string;
   dependencies: { edges: readonly V9DependencyPlanningEdge[] };
   reserveExposures: readonly ({ exposureKey: string } & FailureDomainCarrier)[];
+  custodyFailureDomains?: FailureDomainCarrier;
   exitRoutes: readonly ({ routeKey: string } & FailureDomainCarrier)[];
   controls: readonly ({ controlKey: string } & FailureDomainCarrier & Partial<Pick<V9DeploymentControlFactV2, "executionScopeComplete" | "capabilities" | "claimImpairment">> &
     { executionScope?: V9DeploymentControlFactV2["executionScope"] | true; executionScopeContributors?: V9DeploymentControlFactV2["executionScopeContributors"] | true })[];
+  oracle?: FailureDomainCarrier;
   peg: FailureDomainCarrier;
   supply: FailureDomainCarrier;
   /** Assets to evaluate first without depending on them: a lapsed review read as if in date still prices them. */
@@ -362,10 +364,19 @@ function collectCommonModes(
     }
   }
   for (const asset of assets) {
+    const exposureCustodianKeys = new Set<string>();
     for (const exposure of asset.reserveExposures) {
       for (const domain of exposure.failureDomains) {
         add(domain, { assetId: asset.assetId, owner: "backing", pathKey: exposure.exposureKey });
+        if (domain.kind === "reserve-custodian") {
+          exposureCustodianKeys.add(domainKey(normalizeFailureDomain(domain)));
+        }
       }
+    }
+    for (const domain of asset.custodyFailureDomains?.failureDomains ?? []) {
+      const normalized = normalizeFailureDomain(domain);
+      if (exposureCustodianKeys.has(domainKey(normalized))) continue;
+      add(normalized, { assetId: asset.assetId, owner: "backing", pathKey: "custody-profile" });
     }
     for (const route of asset.exitRoutes) {
       for (const domain of route.failureDomains) {
@@ -377,6 +388,9 @@ function collectCommonModes(
       for (const domain of control.failureDomains) {
         add(domain, { assetId: asset.assetId, owner: "control", pathKey: control.controlKey });
       }
+    }
+    for (const domain of asset.oracle?.failureDomains ?? []) {
+      add(domain, { assetId: asset.assetId, owner: "control", pathKey: "economic-control:oracle" });
     }
     for (const domain of asset.peg.failureDomains) {
       add(domain, { assetId: asset.assetId, owner: "peg", pathKey: "peg" });

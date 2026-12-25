@@ -43,6 +43,16 @@ export const BLACKLIST_STABLECOINS = [
   "GDLR",
   "SDLR",
   "STT",
+  "VBILL",
+  "USDAI",
+  "OUSD",
+  "SOFID",
+  "PYUSDX",
+  "USDAT",
+  "BRLA",
+  "MUSD",
+  "USDCV",
+  "COPM",
 ] as const;
 
 export type BlacklistStablecoin = (typeof BLACKLIST_STABLECOINS)[number];
@@ -98,6 +108,9 @@ export const BlacklistResponseSchema = z.object({
   total: z.number(),
   totalExact: z.boolean().optional(),
   nextCursor: z.string().nullable().optional(),
+  coverage: z.object({
+    onboardingConfigCount: z.number().int().nonnegative(),
+  }).optional(),
   methodology: MethodologyEnvelopeSchema.optional(),
 });
 export type BlacklistResponse = z.infer<typeof BlacklistResponseSchema>;
@@ -279,6 +292,7 @@ const BlacklistDataQualitySchema = z.object({
 /** Producer-observed refresh: when totals were rebuilt and which configs have not reached their safe head. */
 const BlacklistSummaryRefreshSchema = z.object({
   observedAt: z.number(),
+  onboardingConfigCount: z.number().int().nonnegative().optional(),
   behindConfigs: z.array(z.object({
     configKey: z.string(),
     symbol: z.string(),

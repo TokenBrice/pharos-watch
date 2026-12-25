@@ -90,7 +90,13 @@ const DEFAULT_BUDGETS = {
   // Page TXT re-measured 2026-12-03 after the CP-5 SEO export: BUCK
   // __PAGE__.txt 241,058 B left 0.4% under 242,000 B, so it moves to 248,000 B
   // (~2.8% headroom) so routine FAQ and data refreshes do not false-fail CI.
-  heavyDetailHtmlBytes: 924_000,
+  // Re-baselined 2026-12-25 from 924,000 B after DEC-20261225-6 D6 published
+  // dai-makerdao's failure scenario (moving DAI from 725 KiB to 916 KiB /
+  // ~938 KB HTML and into HEAVY_DETAIL_ROUTES alongside crvUSD/MAI/BUCK/GHO/
+  // PYUSD). Rounded to 960,000 B (~2.3% headroom; DAI's page TXT ceiling moves
+  // from 145,000 B to 248,000 B and the other five heavy routes gain 36,000 B
+  // HTML slack under the shared tier; ratchet down when payload work lands).
+  heavyDetailHtmlBytes: 960_000,
   heavyDetailPageTxtBytes: 248_000,
   // Counting SSR preloads adds 15,205 B to the 2026-12-03 detail measurement
   // (916,764 B total). Preserve the previous narrow headroom, rounded to 1 KB.
@@ -118,7 +124,11 @@ const DEFAULT_BUDGETS = {
   safetyScoresEagerJsGzipBytes: 781_000,
   stablecoinsEagerJsGzipBytes: 368_000,
   statusEagerJsGzipBytes: 661_000,
-  screenerEagerJsGzipBytes: 683_000,
+  // Re-baselined 2026-12-25 from 683,000 B: main (08fd2032b, #2842) already
+  // measured 682,991 B (-9 B headroom) after adding cross-domain entity,
+  // blacklist, and MiCA filters, so #2843's +19 B shared FreezeWatch/methodology
+  // metadata crossed 683,000 B (683,010 B). Move to 700,000 B (~2.5% headroom).
+  screenerEagerJsGzipBytes: 700_000,
   portfolioEagerJsGzipBytes: 660_000,
   // Cemetery server-renders the plot-map hero and Autopsy Register, with shared
   // register rows in its RSC flight, plus inlined critical CSS in the HTML.
@@ -180,7 +190,6 @@ const BUDGET_ENV = {
 const REPRESENTATIVE_DETAIL_ROUTES = [
   "stablecoin/usdc-circle",
   "stablecoin/usdt-tether",
-  "stablecoin/dai-makerdao",
   "stablecoin/usde-ethena",
   "stablecoin/eurc-circle",
 ];
@@ -188,6 +197,7 @@ const REPRESENTATIVE_DETAIL_ROUTES = [
 // profiles; PR builds inline critical CSS only on gated routes, so an ungated
 // heavy page would be measured un-inlined (or not at all).
 const HEAVY_DETAIL_ROUTES = [
+  "stablecoin/dai-makerdao",
   "stablecoin/crvusd-curve",
   "stablecoin/mai-qidao",
   "stablecoin/buck-bucket-protocol",
