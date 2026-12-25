@@ -40,7 +40,7 @@ import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import { hasCompleteEligibleProviderSupply, REVIEWED_ECONOMIC_SUPPLY_PLANS } from "./supply-attribution-contract";
 import { safetyScoreV9ChainSupplyObservedAtSec, safetyScoreV9ChainSupplyMaxAgeSec } from "./supply-attribution";
 import { evaluateV9Exit, isV9CreditableNonAtomicRedemption, projectV9ExitEvaluationRoute, selectV9ExitCirculatingUsd, selectV9ExitStressRequest } from "@shared/lib/safety-score-v9/exit";
-import { loadV9CandidateMethodologyPolicy, V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
+import { loadV9CandidateMethodologyPolicy, unknownQuality, V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import type { V9ValidatedPolicyEnvelope } from "@shared/types/safety-score-v9";
 import { admitExitExecutionCertificate, exitExecutionInputGenerationId, exitExecutionReviewDigest, resolveExitExecutionBoundPoint, validateExitExecutionModelReviews } from "@shared/lib/safety-score-v9/exit-execution";
 import reviewedExecutionModels from "@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json";
@@ -1388,22 +1388,23 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
   const coverage = context.fixedInput.dexLiqMap[context.asset.assetId]?.exitRouteObservationCoverage;
   const fluidStateUnknown = coverage != null && hasUnresolvedFluidSwaps(coverage.unsupportedReasons);
   const unresolvedFluidMessage = "Fluid swap state is unresolved, so the independent exit census is incomplete.";
-  if (routes.length === 0) {
-    const resolvePriorVerifiedEmptyExitCeiling = (): V9AssetFactsV3["priorVerifiedEmptyExitCeiling"] => {
-      if (fluidStateUnknown) return undefined;
-      const witness = context.verifiedEmptyExitByAssetId?.[context.asset.assetId];
-      if (witness === undefined) return undefined;
-      const maxAgeSec = policy.policy.semantic.exit.verifiedEmptyCarryMaxAgeSec;
-      if (witness.verifiedAtSec > context.fixedInput.clockSec || context.fixedInput.clockSec - witness.verifiedAtSec > maxAgeSec) {
-        return undefined;
-      }
-      return {
-        scoreCeiling: 0,
-        verifiedAtSec: witness.verifiedAtSec,
-        sourceGenerationId: witness.dexGenerationId,
-        maxAgeSec,
-      };
+  const resolvePriorVerifiedEmptyExitCeiling = (): V9AssetFactsV3["priorVerifiedEmptyExitCeiling"] => {
+    if (fluidStateUnknown) return undefined;
+    const witness = context.verifiedEmptyExitByAssetId?.[context.asset.assetId];
+    if (witness === undefined) return undefined;
+    const maxAgeSec = policy.policy.semantic.exit.verifiedEmptyCarryMaxAgeSec;
+    if (witness.verifiedAtSec > context.fixedInput.clockSec) return undefined;
+    const scoreCeiling = Math.min(unknownQuality("exit", null, policy.policy.semantic), witness.score ?? 0);
+    const expired = context.fixedInput.clockSec - witness.verifiedAtSec > maxAgeSec;
+    return {
+      scoreCeiling,
+      verifiedAtSec: witness.verifiedAtSec,
+      sourceGenerationId: witness.dexGenerationId,
+      maxAgeSec,
+      ...(expired ? { expired: true as const } : {}),
     };
+  };
+  if (routes.length === 0) {
     // Local 0/0 pool coverage proves global exhaustion only when the captured
     // deployment census also accounts for every supply-bearing chain.
     const locallyEmptySurface =
@@ -1748,6 +1749,9 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
       ),
     );
   }
+  const priorCeiling = !routes.some((route) => route.scoreEligible && route.status.observationState === "known" && !route.routeSuspension)
+    ? resolvePriorVerifiedEmptyExitCeiling()
+    : undefined;
   return {
     exitStatus: createV9FactStatus({
       applicability: requiredV9Applicability("v9.exit.same-notional-route"),
@@ -1756,5 +1760,6 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
       gapIds: portfolioGapIds,
     }),
     exitRoutes: routes,
+    ...(priorCeiling === undefined ? {} : { priorVerifiedEmptyExitCeiling: priorCeiling }),
   };
 }

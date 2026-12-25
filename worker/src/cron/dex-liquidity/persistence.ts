@@ -256,6 +256,8 @@ interface DexRouteClosureValuation {
   rejectedAssetIds: ReadonlySet<string>;
   poolReasons?: ReadonlyMap<string, string>;
   omittedRouteIds?: ReadonlySet<string>;
+  /** DEC-20261225-1 D18 (I2): run-level upstream read failures/degradations permitting the 1h route-set hold. */
+  upstreamReadFailures?: readonly string[];
 }
 
 function affectedClosureStarts(route: ExitRouteObservation, valuation: DexRouteClosureValuation, nowSec: number, poolReason?: string): number[] {
@@ -561,16 +563,13 @@ export function selectStillFreshDexRouteSetHold(
   }
 
   const carriedBestCapacityUsd = Math.max(0, ...carriedNonFiat.map(stressCapacityUsd));
-  const carriedBestObservation = carriedNonFiat.find(
-    (observation) =>
-      stressCapacityUsd(observation) === carriedBestCapacityUsd,
-  );
-  if (
-    carriedBestObservation === undefined ||
-    carriedBestObservation.observedAt > nowSec ||
-    nowSec - carriedBestObservation.observedAt > DEX_ROUTE_SET_HOLD_MAX_AGE_SEC
-  ) {
-    onDecision?.(carriedBestObservation?.observedAt != null && carriedBestObservation.observedAt > nowSec ? "prior-future" : "prior-too-old");
+  // DEC-20261225-1 D18 (I5): enforce the 1-hour hold clock across every carried route, not only the best-capacity route.
+  if (carriedNonFiat.some((observation) => observation.observedAt > nowSec)) {
+    onDecision?.("prior-future");
+    return null;
+  }
+  if (carriedNonFiat.some((observation) => nowSec - observation.observedAt > DEX_ROUTE_SET_HOLD_MAX_AGE_SEC)) {
+    onDecision?.("prior-too-old");
     return null;
   }
   if (
@@ -578,6 +577,20 @@ export function selectStillFreshDexRouteSetHold(
     candidateBestCapacityUsd > carriedBestCapacityUsd * DEX_ROUTE_SET_HOLD_MAX_CAPACITY_RATIO
   ) {
     onDecision?.(carriedBestCapacityUsd < DEX_ROUTE_SET_HOLD_MIN_PRIOR_CAPACITY_USD ? "capacity-below-floor" : "not-collapsed");
+    return null;
+  }
+  // DEC-20261225-1 D18 (I2): require explicit upstream read-failure evidence before holding a >=50% capacity drop.
+  const hasUpstreamReadFailure =
+    (valuation?.upstreamReadFailures?.length ?? 0) > 0 ||
+    carriedNonFiat.some((route) => {
+      if (candidateIds.has(route.routeId) || route.scope.kind !== "chain-contract") return false;
+      const reason = valuation?.poolReasons?.get(
+        canonicalExitRouteScopedKey(route.scope.chain, route.scope.contractOrPoolId),
+      );
+      return isOperationalDexMeasuredFailure(reason);
+    });
+  if (!hasUpstreamReadFailure) {
+    onDecision?.("no-read-failure-evidence");
     return null;
   }
   const heldSetModified = heldObservations.length !== previous.observations.length ||
@@ -1060,6 +1073,7 @@ export async function persistScores(
   retainedPoolsByStablecoin?: ReadonlyMap<string, LiquidityMetrics["topPools"]>,
   curveIdentityStatus?: CurveIdentityAttachment["status"],
   curveNavRejectionsByStablecoin?: ReadonlyMap<string, ReadonlyArray<CurveNavQuoteRejectionRecord>>,
+  upstreamReadFailures?: readonly string[],
 ): Promise<PersistScoresResult> {
   let placeholderCount = 0;
   let orphanRowsDeleted = 0;
@@ -1242,9 +1256,10 @@ export async function persistScores(
             incrementReason(exitRouteContinuity.refusedReasons, reason);
           }
         },
-        removal ? {
-          stablecoinId: id, rejectedAssetIds: removal.closureValuationRejectedAssetIds ?? new Set(),
-          poolReasons: removal.poolReasons, omittedRouteIds: removal.omittedRouteIds,
+        removal || (upstreamReadFailures?.length ?? 0) > 0 ? {
+          stablecoinId: id, rejectedAssetIds: removal?.closureValuationRejectedAssetIds ?? new Set(),
+          poolReasons: removal?.poolReasons, omittedRouteIds: removal?.omittedRouteIds,
+          ...(upstreamReadFailures?.length ? { upstreamReadFailures } : {}),
         } : undefined,
       );
       const persistedScoreResult: FullScoreResult =

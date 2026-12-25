@@ -120,6 +120,8 @@ export function buildLenderBookFact(context: AssetBuildContext): V1019LenderBook
   const reason = failure ? "malformed" : observation
     ? lenderBookAdmissionReason(observation, context.asset.assetId, context.fixedInput.clockSec, policy)
     : bundle === undefined ? "legacy-unobserved" : "missing-observation";
+  const staleCeilingOnly = reason === "stale" && observation?.status === "ok" && !failure;
+  let staleGapId: string | undefined;
   if (reason !== null) {
     // Typed unavailability is local and preserves the producer outcome. Invalid
     // admitted identities/digests instead enter the existing asset quarantine.
@@ -135,19 +137,23 @@ export function buildLenderBookFact(context: AssetBuildContext): V1019LenderBook
       attempted: attemptedObservation || failure !== undefined, evidenceRefIds,
     });
     const gap = context.gaps.get(gapId)!;
-    return {
-      status: createV9FactStatus({ applicability: requiredV9Applicability(RULE),
-        observationState: gap.observationState,
-        evidenceRefIds: gap.evidenceRefIds, gapIds: [gapId] }),
-      observation: observation ?? null, collaterals: [],
-      ...(latestAttemptStatus ? { latestAttemptStatus, latestAttemptFailure } : {}),
-    };
+    if (!staleCeilingOnly || gap.observationState !== "stale") {
+      return {
+        status: createV9FactStatus({ applicability: requiredV9Applicability(RULE),
+          observationState: gap.observationState,
+          evidenceRefIds: gap.evidenceRefIds, gapIds: [gapId] }),
+        observation: observation ?? null, collaterals: [],
+        ...(latestAttemptStatus ? { latestAttemptStatus, latestAttemptFailure } : {}),
+      };
+    }
+    staleGapId = gapId;
+    evidenceRefIds.push(...gap.evidenceRefIds);
   }
   if (!observation || observation.status !== "ok") throw new Error("Admitted lender book must have successful deployments");
   const classRegistry = getLenderCollateralClassesRegistry();
   const sourceReason = acceptedSourceReason(bundle, context.fixedInput.clockSec);
   const collaterals: LenderCollateralResolution[] = [];
-  const gapIds: string[] = [];
+  const gapIds: string[] = staleGapId ? [staleGapId] : [];
   let acceptedSourceStatus: V1019LenderBookFact["acceptedSourceStatus"];
   for (const deployment of observation.deployments) {
     for (const market of deployment.markets) {
@@ -245,10 +251,11 @@ export function buildLenderBookFact(context: AssetBuildContext): V1019LenderBook
   }
   return {
     status: createV9FactStatus({ applicability: requiredV9Applicability(RULE),
-      observationState: gapIds.length ? "bounded-unknown" : "known",
+      observationState: staleGapId ? "stale" : gapIds.length ? "bounded-unknown" : "known",
       evidenceRefIds: uniqueSorted(evidenceRefIds), gapIds: uniqueSorted(gapIds) }),
     ...(acceptedSourceStatus ? { acceptedSourceStatus } : {}),
     ...(latestAttemptStatus ? { latestAttemptStatus, latestAttemptFailure } : {}),
+    ...(staleGapId ? { ceilingOnly: true as const } : {}),
     observation, collaterals: collaterals.sort((a, b) => compareText(a.marketKey, b.marketKey)),
   };
 }

@@ -132,12 +132,13 @@ describe("reserve bound compiler admission", () => {
   it("does not hide a genuine duplicate inside the live source", () => {
     expect(() => buildSafetyScoreV9ReserveBoundFacts("ousd-origin-protocol", [...ousdRows, ...ousdRows], { clockSec: 1790972600 })).toThrow("Duplicate canonical key");
   });
-  it("omits expired observations instead of reviving the older reviewed quantity", () => {
-    expect(buildSafetyScoreV9ReserveBoundFacts("ousd-origin-protocol", ousdRows, {
+  it("retains expired live observations as stale diagnostics instead of reviving older reviewed quantities", () => {
+    const selected = buildSafetyScoreV9ReserveBoundFacts("ousd-origin-protocol", ousdRows, {
       clockSec: 1790972111 + 10801,
       liveMaxAgeSec: null,
       liveProvenance: { source: "origin-vault-balances", fetchedAt: 1790972117, boundedFactsGeneration: { sourceGenerationId: "ethereum:26106961", observedAtSec: 1790972111, maxAgeSec: 10800 } },
-    })).toEqual([]);
+    });
+    expect(selected.map((row) => [row.provenance.kind, row.asOfSec])).toEqual([["producer-observation", 1790972111]]);
   });
   it.each(["fresh", "generation-mismatch", "expired"] as const)("selects an admissible live revision or the current authored revision (%s)", (state) => {
     const clockSec = 1791070000;

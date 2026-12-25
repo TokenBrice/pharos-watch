@@ -140,9 +140,12 @@ async function retainFreshLenderBook(
   const prior = LenderBookObservationSchema.safeParse(
     metadata && typeof metadata === "object" ? Reflect.get(metadata, "lenderBookObservation") : undefined,
   );
-  if (!prior.success || prior.data.status !== "ok" ||
-      lenderBookAdmissionReason(prior.data, composition.stablecoinId, clockSec, policy) !== null ||
-      incoming.data.acquiredAtSec < prior.data.acquiredAtSec) return composition;
+  if (!prior.success || prior.data.status !== "ok") return composition;
+  const priorReason = lenderBookAdmissionReason(prior.data, composition.stablecoinId, clockSec, policy);
+  // DEC-20261225-1 D18 3b: retain age-expired (>8h) valid books past budget as ceiling-only, never re-dating clocks.
+  if ((priorReason !== null && priorReason !== "stale") || incoming.data.acquiredAtSec < prior.data.acquiredAtSec) {
+    return composition;
+  }
   const contracts = WORKER_TRACKED_META_BY_ID.get(composition.stablecoinId)?.contracts ?? [];
   if (prior.data.deployments.some(deployment => !contracts.some(contract =>
     contract.chain === deployment.chain && canonicalEvmAddress(contract.address) === deployment.vault))) return composition;

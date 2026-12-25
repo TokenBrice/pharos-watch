@@ -244,10 +244,10 @@ const VerifiedEmptyExitWitnessSchema = z.strictObject({
   verifiedAtSec: UnixSecondsSchema,
   dexGenerationId: z.string().min(1),
   publicationGenerationId: z.string().min(1),
+  /** DEC-20261225-1 D18: last complete measured Exit score (<50); omitted means verified-empty (0). */
+  score: ScoreSchema.optional(),
 });
 export type SafetyScoreV9VerifiedEmptyExitWitness = z.infer<typeof VerifiedEmptyExitWitnessSchema>;
-
-const DEFAULT_VERIFIED_EMPTY_EXIT_CARRY_MAX_AGE_SEC = 172_800;
 
 export interface BuildAcceptedBaselineVerifiedEmptyOptions {
   priorVerifiedEmptyExitByAssetId?: Readonly<Record<string, SafetyScoreV9VerifiedEmptyExitWitness>>;
@@ -334,34 +334,77 @@ function hasCardPositiveExitRoute(card: SafetyScoreV9CurrentResponse["cards"][nu
   );
 }
 
+const V9_EXIT_UNKNOWN_QUALITY = 50;
+
+function resolveCardCompleteMeasuredExit(
+  card: SafetyScoreV9CurrentResponse["cards"][number],
+  observedAt: number | undefined,
+  asOfSec: number,
+  publishedAtSec: number,
+): { score: number; verifiedAtSec: number; isVerifiedEmpty: boolean } | null {
+  const pickClock = (candidateClock?: number | null): number =>
+    candidateClock !== undefined && candidateClock !== null && Number.isInteger(candidateClock) && candidateClock > 0 && candidateClock <= publishedAtSec
+      ? candidateClock
+      : asOfSec;
+  if (isCardVerifiedEmptyExit(card)) {
+    return { score: 0, verifiedAtSec: pickClock(observedAt), isVerifiedEmpty: true };
+  }
+  const breakdowns = "breakdowns" in card && card.breakdowns !== null ? card.breakdowns : null;
+  const disposition = card.pillars.exit.aggregationDisposition ?? "included";
+  const score = card.pillars.exit.score;
+  if (
+    card.ratingStatus !== "rated" ||
+    disposition !== "included" ||
+    score === null ||
+    score >= V9_EXIT_UNKNOWN_QUALITY ||
+    breakdowns === null ||
+    breakdowns.exit.primaryRoute === null ||
+    breakdowns.exit.primaryRoute.score === null ||
+    (breakdowns.exit.limitedEvidenceCauses?.length ?? 0) > 0 ||
+    breakdowns.exit.primaryRoute.capacityEvidenceTier === "unknown" ||
+    breakdowns.exit.primaryRoute.capacity?.evidenceKind === "generic-tvl-proxy" ||
+    breakdowns.exit.primaryRoute.capacity?.evidenceKind === "synthetic-or-fallback" ||
+    breakdowns.exit.primaryRoute.components.some((component) => component.cause != null && component.cause !== "D")
+  ) {
+    return null;
+  }
+  return {
+    score,
+    verifiedAtSec: pickClock(observedAt ?? breakdowns.exit.primaryRoute.capacity?.observedAtSec),
+    isVerifiedEmpty: false,
+  };
+}
+
 export function buildSafetyScoreV9AcceptedPublicationBaseline(
   publication: SafetyScoreV9CurrentResponse,
   dexExpiryByAssetId: Readonly<Record<string, SafetyScoreV9DexExpiryWitness[]>> = {},
   verifiedEmptyOptions: BuildAcceptedBaselineVerifiedEmptyOptions = {},
 ): SafetyScoreV9AcceptedPublicationBaseline {
   const witnessEntries = Object.entries(dexExpiryByAssetId).sort(([left], [right]) => compareCodeUnits(left, right));
-  const carryMaxAgeSec = verifiedEmptyOptions.verifiedEmptyCarryMaxAgeSec ?? DEFAULT_VERIFIED_EMPTY_EXIT_CARRY_MAX_AGE_SEC;
   const observedAtByAssetId = verifiedEmptyOptions.observedAtByAssetId;
   const priorVerifiedEmpty = verifiedEmptyOptions.priorVerifiedEmptyExitByAssetId;
   const internalExitStateByAssetId = verifiedEmptyOptions.internalExitStateByAssetId;
   const verifiedEmptyEntries: Array<[string, SafetyScoreV9VerifiedEmptyExitWitness]> = [];
   for (const card of publication.cards) {
     const ungradedFund = isUngradedTokenizedFundCard(card);
-    const verifiedEmpty = ungradedFund
+    const observedAt = observedAtByAssetId?.[card.id];
+    const measured = ungradedFund
       ? internalExitStateByAssetId?.[card.id] === "verified-empty"
-      : isCardVerifiedEmptyExit(card);
-    if (verifiedEmpty) {
-      const observedAt = observedAtByAssetId?.[card.id];
-      const verifiedAtSec =
-        observedAt !== undefined && Number.isInteger(observedAt) && observedAt > 0 && observedAt <= publication.publishedAtSec
-          ? observedAt
-          : publication.asOfSec;
+        ? {
+            score: 0,
+            verifiedAtSec: observedAt !== undefined && Number.isInteger(observedAt) && observedAt > 0 && observedAt <= publication.publishedAtSec ? observedAt : publication.asOfSec,
+            isVerifiedEmpty: true,
+          }
+        : null
+      : resolveCardCompleteMeasuredExit(card, observedAt, publication.asOfSec, publication.publishedAtSec);
+    if (measured !== null) {
       verifiedEmptyEntries.push([
         card.id,
         {
-          verifiedAtSec,
+          verifiedAtSec: measured.verifiedAtSec,
           dexGenerationId: publication.sourceGenerations.dex ?? publication.publicationGenerationId,
           publicationGenerationId: publication.publicationGenerationId,
+          ...(!measured.isVerifiedEmpty && measured.score > 0 ? { score: measured.score } : {}),
         },
       ]);
       continue;
@@ -371,12 +414,9 @@ export function buildSafetyScoreV9AcceptedPublicationBaseline(
       : hasCardPositiveExitRoute(card);
     if (!positiveExitRoute) {
       const prior = priorVerifiedEmpty?.[card.id];
-      if (
-        prior !== undefined &&
-        prior.verifiedAtSec <= publication.asOfSec &&
-        publication.asOfSec - prior.verifiedAtSec <= carryMaxAgeSec &&
-        prior.verifiedAtSec <= publication.publishedAtSec
-      ) {
+      // DEC-20261225-1 D18 (Astra C2 #3): retain original witness clock without refreshing across
+      // unavailable runs, including past 48h so expiry transitions to unavailable instead of 50.
+      if (prior !== undefined && prior.verifiedAtSec <= publication.asOfSec && prior.verifiedAtSec <= publication.publishedAtSec) {
         verifiedEmptyEntries.push([card.id, prior]);
       }
     }

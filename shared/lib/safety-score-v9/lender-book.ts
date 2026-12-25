@@ -42,9 +42,30 @@ export function evaluateV1019LenderBook(
   policy: V9ValidatedPolicyEnvelope,
 ): V1019LenderBookEvaluation | null {
   if (
+    fact.ceilingOnly === true ||
+    (fact.status.observationState !== "known" && fact.status.observationState !== "bounded-unknown")
+  ) return null;
+  return evaluateLenderBookCore(fact, parentBacking, policy);
+}
+
+/** DEC-20261225-1 D18 3b: evaluate an age-expired (>8h) complete lender book as a ceiling only. */
+export function evaluateV1019LenderBookCeiling(
+  fact: V1019LenderBookFact,
+  parentBacking: number,
+  policy: V9ValidatedPolicyEnvelope,
+): V1019LenderBookEvaluation | null {
+  if (fact.ceilingOnly !== true || fact.status.observationState !== "stale") return null;
+  return evaluateLenderBookCore(fact, parentBacking, policy);
+}
+
+function evaluateLenderBookCore(
+  fact: V1019LenderBookFact,
+  parentBacking: number,
+  policy: V9ValidatedPolicyEnvelope,
+): V1019LenderBookEvaluation | null {
+  if (
     (!Number.isFinite(parentBacking) || parentBacking < 0 || parentBacking > 100) ||
     fact.status.applicability.state !== "required" ||
-    (fact.status.observationState !== "known" && fact.status.observationState !== "bounded-unknown") ||
     fact.observation?.status !== "ok"
   ) return null;
   const observation = fact.observation;

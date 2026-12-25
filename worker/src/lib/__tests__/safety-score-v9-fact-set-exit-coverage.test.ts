@@ -1192,9 +1192,12 @@ describe("direct exit fact builder", () => {
     expect(cappedCard.score).toBe(emptyScore);
     expect(cappedCard.pillars.exit.reasons.some((r) => r.code === "no-viable-exit-path")).toBe(false);
     expect(cappedCard.scoreTrace.aggregation?.pricedUnknownPillars).toContainEqual(expect.objectContaining({ pillar: "exit", score: 0 }));
+    const lowAccepted = { ...accepted, verifiedEmptyExitByAssetId: { alpha: { ...accepted.verifiedEmptyExitByAssetId!.alpha, score: 25 } } };
+    const lowCapped = run(t1, "unknown", lowAccepted);
+    expect(cardOf(lowCapped).scoreTrace.aggregation?.pricedUnknownPillars).toContainEqual(expect.objectContaining({ pillar: "exit", score: 25 }));
     const expired = run(t0 + 172_801, "unknown", accepted);
-    expect(factsOf(expired).priorVerifiedEmptyExitCeiling).toBeUndefined();
-    expect(cardOf(expired).score!).toBeGreaterThan(emptyScore);
+    expect(factsOf(expired).priorVerifiedEmptyExitCeiling?.expired).toBe(true);
+    expect(cardOf(expired)).toMatchObject({ ratingStatus: "not-rated", score: null, grade: "NR" });
     const posFixed = exactFixedInput({ clockSec: t1 });
     const recovered = buildSafetyScoreV9Candidate({
       fixedInput: posFixed, extension: extension({ clockSec: t1, registryFingerprint: posFixed.registryFingerprint }), publishedAtSec: t1, acceptedPublication: accepted,
