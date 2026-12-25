@@ -3,17 +3,15 @@ import { encodeAbiParameters, keccak256, parseAbiParameters } from "viem/utils";
 import { classifyBridgeAwareBurnRows } from "../mint-burn-bridge-classifier";
 import {
   MINT_BURN_CONFIGS,
-  normalizeMintBurnBridgeDetections,
   validateMintBurnBridgeDetection,
   type MintBurnCcipBridgeDetectionConfig,
   type MintBurnLayerZeroOftBridgeDetectionConfig,
   type MintBurnWormholeNttBridgeDetectionConfig,
 } from "../mint-burn-contracts";
+import { normalizeMintBurnBridgeDetections } from "../mint-burn-contracts-types";
 import {
   ccipBridgeDetection,
   cctpBridgeDetection,
-  CCTP_DEPLOYMENTS_BY_CHAIN,
-  LAYERZERO_V2_ENDPOINTS_BY_CHAIN,
   layerZeroOftBridgeDetection,
   wormholeNttBridgeDetection,
 } from "../mint-burn-contracts-helpers";
@@ -258,12 +256,16 @@ describe("multi-chain helpers, Wormhole NTT and composite detection", () => {
       expect(cfg.deployments.map((d) => d.version)).toEqual([1, 2]);
       validateMintBurnBridgeDetection(cfg);
     }
-    expect(["linea", "sonic", "worldchain", "ink", "xlayer", "arc", "plasma"].every((c) => CCTP_DEPLOYMENTS_BY_CHAIN[c]?.[0]?.version === 2)).toBe(true);
+    for (const c of ["linea", "sonic", "worldchain", "ink", "xlayer", "arc", "plasma"]) {
+      const cfg = cctpBridgeDetection([], "usdc-circle", c);
+      expect(cfg.deployments.map((d) => d.version)).toEqual([2]);
+      validateMintBurnBridgeDetection(cfg);
+    }
     expect(() => cctpBridgeDetection([], "usdc-circle", "fantom")).toThrow(/Unreviewed/);
     const baseCcip = ccipBridgeDetection([pool], "usdc-circle", undefined, undefined, undefined, "base");
     validateMintBurnBridgeDetection(baseCcip);
-    expect([LAYERZERO_V2_ENDPOINTS_BY_CHAIN.base.eid, LAYERZERO_V2_ENDPOINTS_BY_CHAIN.sonic.endpointAddress, LAYERZERO_V2_ENDPOINTS_BY_CHAIN.ink.endpointAddress, layerZeroOftBridgeDetection([pool], "usdc-circle", "base").endpointId])
-      .toEqual([30184, "0x6f475642a6e85809b1c36fa62763669b1b48dd5b", "0xca29f3a6f966cb2fc0de625f8f325c0c46dbe958", 30184]);
+    expect([layerZeroOftBridgeDetection([pool], "usdc-circle", "base").endpointId, layerZeroOftBridgeDetection([pool], "usdc-circle", "sonic").endpointAddress, layerZeroOftBridgeDetection([pool], "usdc-circle", "ink").endpointAddress])
+      .toEqual([30184, "0x6f475642a6e85809b1c36fa62763669b1b48dd5b", "0xca29f3a6f966cb2fc0de625f8f325c0c46dbe958"]);
     expect(() => layerZeroOftBridgeDetection([pool], "usdc-circle", "fantom")).toThrow(/Unreviewed/);
     const nttCfg = wormholeNttBridgeDetection(mgr, [xcvr], "usdc-circle", "ethereum");
     validateMintBurnBridgeDetection(nttCfg);

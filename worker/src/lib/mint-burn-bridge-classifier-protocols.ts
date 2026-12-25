@@ -434,10 +434,6 @@ function classifyLayerZeroOftTx(
   }
 }
 
-export function classifyLayerZeroOft(rows: MintBurnBridgeClassifiableRow[], detection: MintBurnLayerZeroOftBridgeDetectionConfig, contexts: Map<string, MintBurnTxContext | null>): void {
-  classifyCompositeBridge(rows, [detection], contexts);
-}
-
 /**
  * Receipt-bound Wormhole NTT classifier (Mode.BURNING).
  * - Outbound burn: Transfer(nttManager, 0, amount) -> SendTransceiverMessage(recipientChain, { sourceNttManagerAddress: nttManager, ... })
@@ -445,7 +441,7 @@ export function classifyLayerZeroOft(rows: MintBurnBridgeClassifiableRow[], dete
  * - Inbound mint: contiguous ReceivedMessage(...) on configured transceiver -> MessageAttestedTo(digest, transceiver, uint8) on nttManager
  *   -> TransferRedeemed(digest) on nttManager -> [optional exact Mint(nttManager, recipient, amount)] -> Transfer(0, recipient, amount).
  */
-export function classifyWormholeNtt(
+function classifyWormholeNtt(
   rows: MintBurnBridgeClassifiableRow[],
   logs: Log[],
   detection: MintBurnWormholeNttBridgeDetectionConfig,
@@ -639,8 +635,4 @@ export function classifyCompositeBridge(
       if (detection.protocol === "ccip") classifyNativeGovernor(txRows, logs, detection, used);
     }
   }
-}
-
-export function classifyPoolBridge(rows: MintBurnBridgeClassifiableRow[], detection: MintBurnCcipBridgeDetectionConfig | MintBurnCctpBridgeDetectionConfig, contexts: Map<string, MintBurnTxContext | null>): void {
-  classifyCompositeBridge(rows, [detection], contexts);
 }

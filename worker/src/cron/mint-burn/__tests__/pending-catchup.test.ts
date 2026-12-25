@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { makeMintBurnConfig } from "../../../test-helpers/__shared/mint-burn-config";
 import * as evmRpc from "../../../lib/evm-rpc";
-import { fetchConservationBoundaries } from "../../../lib/mint-burn-conservation";
+import { fetchConservationBoundaries, MINT_BURN_CONSERVATION_PREPASS_MAX_MS } from "../../../lib/mint-burn-conservation";
 import { MINT_BURN_CONFIGS } from "../../../lib/mint-burn-contracts";
 import { collectAffectedHours, recalcAffectedHours } from "../../../lib/mint-burn-pipeline/persistence";
 import { commitMintBurnMaterializedCoverage, mintBurnScanFingerprint } from "../../../lib/mint-burn-pipeline/scan-coverage";
@@ -11,7 +11,7 @@ import { mintBurnTapeEligibleSql } from "../../../lib/mint-burn-tape-claim";
 import { createMintBurnConfigSummary } from "../sync-config";
 import { mintBurnScanRequestFloor, syncMintBurnConfigWithRetries } from "../scan-with-retry";
 import { mintBurnConfigKey as configKey } from "../../../lib/mint-burn-contract-identity";
-import { MINT_BURN_MULTI_ADDRESS_BATCH_SIZE, MINT_BURN_PREFETCH_MAX_MS, runMintBurnConfigPhase } from "../run-configs";
+import { runMintBurnConfigPhase } from "../run-configs";
 import { transferMintBurn } from "../../../lib/mint-burn-contracts-helpers";
 import type * as ScanRetryModule from "../scan-with-retry";
 
@@ -308,11 +308,11 @@ describe("pending-admission catch-up budget", () => {
     expect([sizes, vi.mocked(syncMintBurnConfigWithRetries).mock.calls.every(([s]) => s.prefetchedLogs?.byEventLabel.size === 2),
       mintBurnScanRequestFloor({ config: cfgs[0]!, fromBlock: 1, scanTo: 100, rpcEndpoints: [ep] }),
       mintBurnScanRequestFloor({ config: cfgs[0]!, fromBlock: 1, scanTo: 100, rpcEndpoints: [ep], prefetchedEventCount: 2 })])
-      .toEqual([[MINT_BURN_MULTI_ADDRESS_BATCH_SIZE, MINT_BURN_MULTI_ADDRESS_BATCH_SIZE, 2, 2], true, 4, 2]);
+      .toEqual([[16, 16, 2, 2], true, 4, 2]);
     sizes.length = 0; vi.mocked(syncMintBurnConfigWithRetries).mockClear();
     await run(2);
     expect([sizes, vi.mocked(syncMintBurnConfigWithRetries).mock.calls.slice(16).every(([s]) => s.prefetchedLogs == null)])
-      .toEqual([[MINT_BURN_MULTI_ADDRESS_BATCH_SIZE, MINT_BURN_MULTI_ADDRESS_BATCH_SIZE], true]);
+      .toEqual([[16, 16], true]);
   });
 
   it("bounds interleaved prefetch retained cache to <=16 and enforces prefetch wall-clock deadline", async () => {
@@ -332,14 +332,14 @@ describe("pending-admission catch-up budget", () => {
         prefetchCalls++;
         for (const a of Array.isArray(b.params[0].address) ? b.params[0].address : [b.params[0].address]) retained.add(a.toLowerCase());
         maxRetained = Math.max(maxRetained, retained.size);
-        if (expireClock) vi.setSystemTime(Date.now() + MINT_BURN_PREFETCH_MAX_MS);
+        if (expireClock) vi.setSystemTime(Date.now() + MINT_BURN_CONSERVATION_PREPASS_MAX_MS);
       }
       return new Response(JSON.stringify({ jsonrpc: "2.0", id: b.id, result: b.method === "eth_getLogs" ? [] : "0x1000" }));
     }));
     const ep = { url: "https://e.test", operator: "alchemy" as const, keyed: true, position: "registry" as const, stateHistory: "archive" as const, logsHistory: "full" as const };
     const ctx = () => new Map([["ethereum", { chainHead: 100, rpcEndpoints: [ep], endpointHeads: new Map([[ep.url, 100]]), chainTimestampCache: new Map(), txContextCache: new Map() }]]);
     await runMintBurnConfigPhase({ ...input(), configs: cfgs, pendingAdmissionKeys: new Set(), lane: "extended", budget: { count: 0, limit: 200 }, lastBlocksAfterRun: new Map(lastBlocks), chainContexts: ctx() });
-    expect([maxRetained <= MINT_BURN_MULTI_ADDRESS_BATCH_SIZE, maxRetained, retained.size]).toEqual([true, MINT_BURN_MULTI_ADDRESS_BATCH_SIZE, 0]);
+    expect([maxRetained <= 16, maxRetained, retained.size]).toEqual([true, 16, 0]);
     prefetchCalls = 0; expireClock = true;
     await runMintBurnConfigPhase({ ...input(), configs: cfgs.slice(0, 4).filter((_, i) => i % 2 === 0), pendingAdmissionKeys: new Set(), lane: "extended", budget: { count: 0, limit: 200 }, lastBlocksAfterRun: new Map(), chainContexts: ctx() });
     expect(prefetchCalls).toBe(1);

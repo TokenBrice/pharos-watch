@@ -21,7 +21,6 @@ import {
   buildBlacklistCoverageManifest,
   getDeferredBlacklistCoverage,
   getSupportedBlacklistChainIds,
-  WAIVED_BLACKLIST_COVERAGE_MANIFEST,
 } from "../blacklist-coverage-manifest";
 import {
   BLACKLIST_TRACKED_STABLECOIN_IDS,
@@ -164,7 +163,7 @@ describe("blacklist-contracts shared metadata alignment", () => {
       .filter((c) => chains.has(c.chain) && !manifest.some((e) => e.stablecoinId === m.id && e.chainId === c.chain && (e.contractAddress == null || e.contractAddress.toLowerCase() === c.address.toLowerCase())))
       .map((c) => `${m.id}:${c.chain}:${c.address}`));
     expect(missingDeployments).toEqual([]);
-    expect(WAIVED_BLACKLIST_COVERAGE_MANIFEST.length).toBeGreaterThanOrEqual(6);
+    expect(manifest.filter((e) => e.status === "waived").length).toBeGreaterThanOrEqual(6);
     for (const e of manifest.filter((x) => x.status === "waived" || x.status === "deferred")) {
       if (e.contractAddress?.startsWith("0x")) expect(e.contractAddress).toMatch(/^0x[0-9a-f]{40}$/i);
       const m = TRACKED_META_BY_ID.get(e.stablecoinId);

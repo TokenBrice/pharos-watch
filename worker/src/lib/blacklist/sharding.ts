@@ -31,12 +31,12 @@ export interface BlacklistShardSelection {
   byProviderClass: Record<BlacklistProviderClass, BlacklistProviderClassShardSummary>;
 }
 
-export function classifyBlacklistProvider(config: Pick<ContractEventConfig, "chain">): BlacklistProviderClass {
+function classifyBlacklistProvider(config: Pick<ContractEventConfig, "chain">): BlacklistProviderClass {
   if (config.chain.type === "tron") return "tron";
   return shouldPreferRpcLogScan(config.chain.chainId) ? "rpc-log" : "etherscan";
 }
 
-export function isBlacklistConfigOverdue(
+function isBlacklistConfigOverdue(
   state: Pick<BlacklistConfigState, "lastSucceededAt" | "consecutiveFailures">,
   nowSec: number,
   maxFreshAgeSec = CRON_INTERVALS["sync-blacklist"],

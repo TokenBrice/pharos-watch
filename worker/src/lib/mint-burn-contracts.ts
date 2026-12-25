@@ -13,10 +13,6 @@ export type {
   MintBurnType,
   MintBurnWormholeNttBridgeDetectionConfig,
 } from "./mint-burn-contracts-types";
-export {
-  isMintBurnBridgeDetectionList,
-  normalizeMintBurnBridgeDetections,
-} from "./mint-burn-contracts-types";
 import {
   isMintBurnBridgeDetectionList,
   type MintBurnBridgeDetection,

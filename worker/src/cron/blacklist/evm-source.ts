@@ -28,12 +28,11 @@ import {
 import {
   BLACKLIST_INDEX_REREAD_SEC,
   buildBlacklistRow,
-  EXPLORER_PRIMARY_CHAIN_IDS,
   shouldPreferRpcLogScan,
   type BlacklistRow,
   type BlacklistScanCoverageOutcome,
 } from "../../lib/blacklist/shared";
-export { EXPLORER_PRIMARY_CHAIN_IDS, shouldPreferRpcLogScan };
+export { shouldPreferRpcLogScan };
 import {
   blacklistRuntimeBudgetReached,
   blacklistShouldStopBeforeNextConfig,
@@ -46,12 +45,12 @@ const INDEXING_SAFETY_SEC = 15 * 60;
 const UNKNOWN_CHAIN_BLOCK_INTERVAL_SEC = 2;
 
 /** Safe per-call eth_getLogs block span for EVM chains without an explicit override. */
-export const DEFAULT_RPC_LOG_SCAN_WINDOW = { alchemy: 10_000, fallback: 10_000 } as const;
+const DEFAULT_RPC_LOG_SCAN_WINDOW = { alchemy: 10_000, fallback: 10_000 } as const;
 
 /** Explorer scans are normally cursor-to-safe-head. Arbitrum is explicitly
  * bounded because its high block height makes an accidental genesis-to-head
  * query both slow and difficult to prove complete. */
-export const EXPLORER_LOG_SCAN_WINDOWS: Readonly<Record<string, number>> = {
+const EXPLORER_LOG_SCAN_WINDOWS: Readonly<Record<string, number>> = {
   arbitrum: 25_000_000,
 };
 /** Per-chain `eth_getLogs` windows. Gnosis is capped at 9_000 because dRPC's free

@@ -42,7 +42,7 @@ const CCTP_V2_STANDARD_DEPLOYMENT = {
   messageTransmitter: "0x81d40f21f12a8f0e3252bccb954d722d4c464b64",
 };
 
-export const CCTP_DEPLOYMENTS_BY_CHAIN: Readonly<Record<string, readonly MintBurnCctpBridgeDetectionConfig["deployments"][number][]>> = {
+const CCTP_DEPLOYMENTS_BY_CHAIN: Readonly<Record<string, readonly MintBurnCctpBridgeDetectionConfig["deployments"][number][]>> = {
   ethereum: [
     { version: 1, tokenMessenger: "0xbd3fa81b58ba92a82136038b25adec7066af3155",
       tokenMinter: "0xc4922d64a24675e16e1586e3e3aa56c06fabe907", messageTransmitter: "0x0a992d191deec32afe36203ad87d7d289a738f81" },
@@ -127,7 +127,7 @@ export function ccipBridgeDetection(
 const LAYERZERO_V2_ENDPOINT_LEGACY = "0x1a44076050125825900e736c501f859c50fe728c";
 const LAYERZERO_V2_ENDPOINT_CREATE3 = "0x6f475642a6e85809b1c36fa62763669b1b48dd5b";
 
-export const LAYERZERO_V2_ENDPOINTS_BY_CHAIN: Readonly<Record<string, { readonly eid: number; readonly endpointAddress: string }>> = {
+const LAYERZERO_V2_ENDPOINTS_BY_CHAIN: Readonly<Record<string, { readonly eid: number; readonly endpointAddress: string }>> = {
   ethereum: { eid: 30101, endpointAddress: LAYERZERO_V2_ENDPOINT_LEGACY },
   bsc: { eid: 30102, endpointAddress: LAYERZERO_V2_ENDPOINT_LEGACY },
   avalanche: { eid: 30106, endpointAddress: LAYERZERO_V2_ENDPOINT_LEGACY },

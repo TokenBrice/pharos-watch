@@ -13,7 +13,7 @@ import {
   recordBlacklistConfigSkips,
   type BlacklistConfigState,
 } from "../../../lib/blacklist/state";
-import { classifyBlacklistProvider, selectBlacklistShardStates } from "../../../lib/blacklist/sharding";
+import { selectBlacklistShardStates } from "../../../lib/blacklist/sharding";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 
 const EVM_CONFIG = CONTRACT_CONFIGS.find((config) => config.chain.type !== "tron")!;
@@ -169,7 +169,7 @@ describe("blacklist fair state", () => {
     const now = 1_800_000_000, ok = now - 3600, old = now - CRON_INTERVALS["sync-blacklist"] - 60;
     const mk = (c: typeof eth, k: string, a: number | null, s: number | null, f = 0) => makeState(c, { configKey: k, lastAttemptedAt: a, lastSucceededAt: s, consecutiveFailures: f });
     const st = [mk(eth, "e1", ok - 30, ok), mk(eth, "e2", ok - 20, ok), mk(eth, "e3", ok - 10, old), mk(eth, "e4", ok, ok, 1), mk(base, "b1", ok - 30, ok), mk(base, "b2", ok - 20, ok), mk(base, "b3", ok - 10, ok), mk(TRON_CONFIG, "t1", ok - 30, ok), mk(TRON_CONFIG, "t2", ok - 10, ok)];
-    expect([eth, base, TRON_CONFIG].map(classifyBlacklistProvider)).toEqual(["etherscan", "rpc-log", "tron"]);
+    expect([eth, base, TRON_CONFIG].map((c) => Object.entries(selectBlacklistShardStates([makeState(c)], { shardCount: 1, nowSec: now }).byProviderClass).find(([, v]) => v.total === 1)![0])).toEqual(["etherscan", "rpc-log", "tron"]);
     expect(selectBlacklistShardStates(st, { shardCount: 1, nowSec: now }).selectedStates.map((s) => s.configKey)).toEqual(orderBlacklistConfigStatesFairly(st).map((s) => s.configKey));
     const sh = selectBlacklistShardStates(st, { shardCount: 3, nowSec: now });
     expect([sh.baseQuotaCount, sh.overdueCatchUpCount, [...sh.selectedKeys].sort()]).toEqual([4, 2, ["b1", "e1", "e2", "e3", "e4", "t1"]]);

@@ -14,7 +14,7 @@ import { blacklistCanonicalEventFilterSql } from "@shared/lib/blacklist-event-or
 export const BLACKLIST_PUBLIC_EVENT_SQL = blacklistCanonicalEventFilterSql();
 
 /** Chains that prefer Etherscan v2 explorer log scans before RPC failover. */
-export const EXPLORER_PRIMARY_CHAIN_IDS: ReadonlySet<string> = new Set(["ethereum", "arbitrum", "polygon"]);
+const EXPLORER_PRIMARY_CHAIN_IDS: ReadonlySet<string> = new Set(["ethereum", "arbitrum", "polygon"]);
 
 export function shouldPreferRpcLogScan(chainId: string): boolean {
   return chainId !== "tron" && !EXPLORER_PRIMARY_CHAIN_IDS.has(chainId);

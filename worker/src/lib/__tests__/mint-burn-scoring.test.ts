@@ -18,9 +18,9 @@ import {
   getMintBurnConfigsForStablecoin,
   MINT_BURN_BRIDGE_VALIDATION_ERRORS,
   MINT_BURN_CONFIGS,
-  normalizeMintBurnBridgeDetections,
   validateMintBurnBridgeDetection,
 } from "../mint-burn-contracts";
+import { normalizeMintBurnBridgeDetections } from "../mint-burn-contracts-types";
 import { MINT_BURN_CONFIG_SPECS } from "../mint-burn-contracts-data";
 import { MINT_BURN_COVERED_COIN_IDS } from "../../cron/depeg-resolver/mint-burn-coverage";
 import { getMintBurnConservationRuntimeEntry, requiresReviewedSupplyBurnProof } from "../mint-burn-conservation";

@@ -94,7 +94,7 @@ interface WaivedBlacklistCoverageEntry {
   readonly reviewedAt?: string;
 }
 
-export const WAIVED_BLACKLIST_COVERAGE_MANIFEST: readonly WaivedBlacklistCoverageEntry[] = [
+const WAIVED_BLACKLIST_COVERAGE_MANIFEST: readonly WaivedBlacklistCoverageEntry[] = [
   {
     symbol: "USDT",
     stablecoinId: "usdt-tether",

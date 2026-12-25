@@ -1,5 +1,6 @@
 import type { MintBurnBridgeClassifiableRow, MintBurnTxContext } from "../mint-burn-bridge-classifier";
-import { normalizeMintBurnBridgeDetections, type MintBurnContractConfig } from "../mint-burn-contracts";
+import type { MintBurnContractConfig } from "../mint-burn-contracts";
+import { normalizeMintBurnBridgeDetections } from "../mint-burn-contracts-types";
 import { BRIDGE_TOPICS } from "../mint-burn-bridge-classifier-protocols";
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { decodeAbiParameters, encodeAbiParameters, encodePacked, keccak256, parseAbiParameters } from "viem/utils";
