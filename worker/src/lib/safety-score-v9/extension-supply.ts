@@ -1044,7 +1044,7 @@ function buildSupplyReview(
     ? aggregateUsd
     : chains.reduce((sum, chain) => sum + chainRows[chain]!.current, 0);
   if (chains.length === 0 || totalUsd === null || totalUsd <= 0 ||
-    (!censusAdmitted && requiresExhaustiveProviderSupply && !(V9_UNLOCATED_SUPPLY_LABEL in chainRows) && !hasCompleteEligibleProviderSupply(fixedInput, assetId, options.meta ?
+    (!censusAdmitted && requiresExhaustiveProviderSupply && (hasEconomicSupplyPlan || !(V9_UNLOCATED_SUPPLY_LABEL in chainRows)) && !hasCompleteEligibleProviderSupply(fixedInput, assetId, options.meta ?
       { contracts: options.meta.contracts, bridgeRouteRisk: profile } : ACTIVE_META_BY_ID.get(assetId)))) return null;
 
   const routes = profile?.routes ?? [];

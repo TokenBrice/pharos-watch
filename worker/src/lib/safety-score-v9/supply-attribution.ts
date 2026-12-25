@@ -87,7 +87,8 @@ function withUnlocatedSupply(fixedInput: Readonly<SafetyScoreV9CompilerInput>, a
   if (Object.keys(rows).length === 0 && ((meta?.contracts?.length ?? 0) <= 1 ||
     REVIEWED_SUPPLY_ATTRIBUTION_ENVELOPE.independentLiabilityAssetIds.includes(assetId) || (supply?.observedAtSec !== null && (selectCuratedAggregateOnchainSupplyProbeContracts(meta!)?.length ?? 0) <= 1))) return rows;
   const policy = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;
-  const aggregate = getCirculatingRawOrNull(supply) ?? 0;
+  const aggregate = getCirculatingRawOrNull(supply);
+  if (aggregate === null) return rows;
   const unlocated = aggregate - Object.values(rows).reduce((sum, row) => sum + row.current, 0);
   return unlocated > Math.max(policy.conservationAbsoluteToleranceUsd, aggregate * policy.conservationRelativeTolerance)
     ? { ...rows, [V9_UNLOCATED_SUPPLY_LABEL]: { current: unlocated } } : rows;

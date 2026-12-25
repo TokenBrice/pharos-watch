@@ -484,8 +484,8 @@ describe("reviewed economic supply accounting", () => {
     vi.spyOn(ACTIVE_META_BY_ID, "get").mockReturnValue(input.meta as StablecoinMeta);
     const review = () => buildReview(fixed, "alpha", input.meta.bridgeRouteRisk);
     const legacy = review()!;
-    expect(legacy.selectedBridgeRoutes.map(row => row.supplyShare)).toEqual([0.2, 0.8]);
-    expect(legacy.selectedRouteSupplyShare).toBe(1);
+    expect(legacy.selectedBridgeRoutes.map(row => row.supplyShare * 6)).toEqual([1, 4, 1]);
+    expect(legacy.selectedRouteSupplyShare).toBeCloseTo(5 / 6);
     vi.spyOn(REVIEWED_ECONOMIC_SUPPLY_PLANS, "has").mockImplementation(assetId => assetId === "alpha");
     vi.spyOn(REVIEWED_ECONOMIC_SUPPLY_PLANS, "get").mockReturnValue(input.plan);
     expect(review()).toBeNull();
